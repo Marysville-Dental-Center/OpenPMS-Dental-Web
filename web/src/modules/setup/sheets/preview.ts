@@ -9,7 +9,11 @@ export function usePreview(): { blockedOf: (def: Def) => Blocked; show: (def: De
   const open = useOpenPaper();
   return {
     blockedOf: ({ SheetType }) =>
-      isPaper(SheetType) ? {} : { why: "It arranges the Chart of the Windows app, and is no paper." },
+      isPaper(SheetType)
+        ? {}
+        : SheetType === "ChartModule"
+          ? { why: "It arranges the Chart of the Windows app, and is no paper." }
+          : { why: "It stands beside the pages of a patient, and is no paper." },
     show: ({ SheetDefNum }, language = "") =>
       open({
         paper: { SheetDef: SheetDefNum, ...(language && { Language: language }) },

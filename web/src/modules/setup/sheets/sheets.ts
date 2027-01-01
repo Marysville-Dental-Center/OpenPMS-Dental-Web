@@ -24,8 +24,8 @@ export const kindName = (kind: Kind): string => asTheyAre[kind] ?? kind.replace(
 export const nameOf = ({ Description }: Pick<Def, "Description">): string => Description.trim() || "(no description)";
 
 const ofDashboard: readonly Kind[] = ["PatientDashboard", "PatientDashboardWidget"];
-/** The Chart's arranges a window of the Windows app. All others are papers. */
-export const isPaper = (kind: Kind): boolean => kind !== "ChartModule";
+/** The Chart's arranges a window of the Windows app, and a dashboard stands beside a patient's pages. All others are papers. */
+export const isPaper = (kind: Kind): boolean => kind !== "ChartModule" && !ofDashboard.includes(kind);
 
 const collate = new Intl.Collator("en-US", { sensitivity: "base", numeric: true }).compare;
 /** By kind, then by name. Those of the dashboard have a setup of their own. */

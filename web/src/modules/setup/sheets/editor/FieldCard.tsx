@@ -15,6 +15,7 @@ import { fromField, toField } from "../../colors";
 import { ColorCell } from "../../EditList";
 import { mayBeOnPhones } from "../kinds";
 import { specialOf } from "./byProgram";
+import { isDashboard } from "./dashboard";
 import type { Def, Draft, FieldDef } from "./draft";
 import styles from "./Editor.module.css";
 import { FormPart } from "./FormPart";
@@ -177,6 +178,7 @@ export function FieldCard({
   );
 }
 
+const noWords = "The server doesn't say which there are. A word in brackets can be typed all the same, as [nameFL].";
 /** Words as the Windows app stores them, with its line ends. */
 const stored = (text: string) => text.replace(/\r?\n/g, "\r\n");
 const typedOf = (text: string) => text.replace(/\r\n/g, "\n");
@@ -218,7 +220,9 @@ function Words({
               ? (["line", { text: "A field of an exam sheet", why: later, onSelect: () => {} }] as const)
               : []),
           ]}
-          {...(readOnly ? { needs: "Setup" } : { why: offered.why })}
+          {...(readOnly
+            ? { needs: "Setup" }
+            : { why: offered.why ?? (offered.kind?.Words.length === 0 ? noWords : undefined) })}
         >
           Insert a field
         </MenuButton>
@@ -283,16 +287,19 @@ function Letters({
           onChange={(TextAlign) => TextAlign && work.set({ TextAlign })}
         />
       )}
-      <div className={styles.wide}>
-        <ChoiceField<string>
-          label="Growth"
-          none="They differ"
-          value={growth}
-          choices={[...growths, ...(isOwnGrowth ? [] : [{ value: growth, text: `${growth} (kept as it is)` }])]}
-          readOnly={readOnly}
-          onChange={(next) => work.set({ GrowthBehavior: next as NonNullable<FieldDef["GrowthBehavior"]> })}
-        />
-      </div>
+      {/* Nothing grows on a dashboard. */}
+      {!isDashboard(def) && (
+        <div className={styles.wide}>
+          <ChoiceField<string>
+            label="Growth"
+            none="They differ"
+            value={growth}
+            choices={[...growths, ...(isOwnGrowth ? [] : [{ value: growth, text: `${growth} (kept as it is)` }])]}
+            readOnly={readOnly}
+            onChange={(next) => work.set({ GrowthBehavior: next as NonNullable<FieldDef["GrowthBehavior"]> })}
+          />
+        </div>
+      )}
       <CheckField
         label="Bold"
         checked={common(fields, "FontIsBold") ?? false}
@@ -348,7 +355,7 @@ function Room({ work, def, field, readOnly }: { work: DeskWork; def: Def; field:
     while (height < work.desk.height && missingAt(height) > 0) height++;
     work.set({ Height: height });
   };
-  if (missing === 0 && !grown) return null;
+  if (isDashboard(def) || (missing === 0 && !grown)) return null;
   return (
     <div className={`${styles.wide} ${styles.ticks}`}>
       {missing > 0 && <p className={styles.fault}>{`${wordsOf(def.SheetType).of(missing)}.`}</p>}

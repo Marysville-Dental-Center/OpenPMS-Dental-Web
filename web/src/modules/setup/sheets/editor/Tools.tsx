@@ -6,6 +6,7 @@ import { CheckField, ChoiceField } from "../../../../ui/Field";
 import { useKeys } from "../../../../ui/keys";
 import { MenuButton, type MenuEntries } from "../../../../ui/Menu";
 import { newCharts, newSpecials, newTables, whyNoChart } from "./byProgram";
+import { isDashboard } from "./dashboard";
 import type { Draft } from "./draft";
 import styles from "./Editor.module.css";
 import { hasTabOrder } from "./forms";
@@ -91,14 +92,9 @@ export function Tools({
     // Only a treatment plan has it, so nobody is told about it elsewhere.
     ...(offered.kind ? one("SigBoxPractice") : []),
     "line",
-    {
-      text: kindOfField("OutputText"),
-      why: offered.why,
-      entries: (offered.kind?.OutputTexts ?? []).map((name) => ({
-        text: name,
-        onSelect: () => work.startPlacing({ type: "OutputText", FieldName: name }),
-      })),
-    },
+    ...many("OutputText", ({ OutputTexts }) =>
+      OutputTexts.map((name) => ({ text: name, type: "OutputText", FieldName: name })),
+    ),
     ...one("PatImage"),
     // Most kinds have none of these, so they are there only once the server says so.
     ...(offered.kind
@@ -136,16 +132,18 @@ export function Tools({
         <Button icon="delete" {...none} {...closed} onPress={work.remove} aria={{ "aria-keyshortcuts": "Delete" }}>
           Delete
         </Button>
-        <Button
-          {...closed}
-          {...(!work.shown.some(({ field }) => hasTabOrder(field)) && {
-            why: "Nothing is typed or chosen on this layout.",
-          })}
-          pressed={work.counting !== null}
-          onPress={work.counting === null ? work.startCounting : work.stopCounting}
-        >
-          Tab key order
-        </Button>
+        {!isDashboard(draft.def) && (
+          <Button
+            {...closed}
+            {...(!work.shown.some(({ field }) => hasTabOrder(field)) && {
+              why: "Nothing is typed or chosen on this layout.",
+            })}
+            pressed={work.counting !== null}
+            onPress={work.counting === null ? work.startCounting : work.stopCounting}
+          >
+            Tab key order
+          </Button>
+        )}
         <ChoiceField
           label="Grid"
           value={work.grid}

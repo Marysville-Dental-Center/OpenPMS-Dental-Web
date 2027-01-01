@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What a layout's own properties may be: after FormSheetDef, the page buttons of FormSheetDefEdit, and SheetDefs of the Windows app.
+
 import { matches, standIns } from "../../../../app/font-measures.data";
 import { isOnePageKind } from "../../../../app/sheets/drawing";
 import { isKnown } from "../../../../app/sheets/letters";
 import { type Kind, kindName, nameFault } from "../sheets";
+import { hasRefusedWord, isDashboard } from "./dashboard";
 import { changesOf, type Def, type Draft, type FieldDef, type Item, type Whole } from "./draft";
 import { isMainTable, wrongForms } from "./forms";
 import { lowest, pageCount, pageSize, pagesNeeded, roomOf } from "./pages";
@@ -92,7 +94,9 @@ export interface FieldFault {
   /** "“Welcome”: it stands outside the paper." */
   text: string;
 }
-function faultOfField(field: FieldDef, width: number, height: number): string | null {
+function faultOfField(field: FieldDef, width: number, height: number, isOnScreen: boolean): string | null {
+  if (isOnScreen && field.FieldType === "StaticText" && hasRefusedWord(field))
+    return "[patientPortalCredentials] can't stand on a dashboard: looking at it would make a password for the patient.";
   const { FieldType, XPos = 0, YPos = 0, Width = 0, Height = 0, FontSize } = field;
   if (FieldType === "MobileHeader") return field.UiLabelMobile?.trim() ? null : "It has no words.";
   const isLine = FieldType === "Line";
@@ -126,7 +130,7 @@ export function fieldFaults({ def, items }: Draft, base: Whole | null): readonly
   const named = new Map(items.map(({ key, field }) => [key, fieldName(field)]));
   const wrong = [
     ...items.filter(isNew).flatMap(({ key, field }) => {
-      const text = faultOfField(field, width, height);
+      const text = faultOfField(field, width, height, isDashboard(def));
       return text ? [{ key, text }] : [];
     }),
     ...wrongForms({ def, items }, isNew, gone),

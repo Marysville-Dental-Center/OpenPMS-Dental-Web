@@ -8,6 +8,7 @@ import { Card } from "../../../../ui/Card";
 import { CheckField, ChoiceField, TextField } from "../../../../ui/Field";
 import { mayBeOnPhones, maySaveToImages } from "../kinds";
 import { type Kind, kindName } from "../sheets";
+import { isDashboard } from "./dashboard";
 import type { Def } from "./draft";
 import styles from "./Editor.module.css";
 import { pageCount } from "./pages";
@@ -37,6 +38,7 @@ export function Properties({ work, readOnly }: { work: LayoutWork; readOnly: boo
       onChange={(value) => set({ [name]: value }, name)}
     />
   );
+  const isOnScreen = isDashboard(def);
   const family = def.FontName ?? "";
   const [less, more] = [whyNoPageLess(draft), whyNoPageMore(def)];
   const turnTo = (PageCount: number) => set({ PageCount });
@@ -83,35 +85,41 @@ export function Properties({ work, readOnly }: { work: LayoutWork; readOnly: boo
         </div>
         {number("Width")}
         {number("Height")}
-        <p className={`${styles.wide} ${styles.quiet}`}>{`In hundredths of an inch. The page is ${inchesOf(def)}.`}</p>
-        <div className={`${styles.wide} ${styles.ticks}`}>
-          <CheckField
-            label="Landscape"
-            checked={def.IsLandscape ?? false}
-            readOnly={readOnly}
-            onChange={(IsLandscape) => set({ IsLandscape })}
-          />
-        </div>
-        <fieldset className={`${styles.wide} ${styles.pages}`}>
-          <legend className="only-read">Pages</legend>
-          <output>{`Pages: ${pageCount(def)}`}</output>
-          <Button
-            icon="remove"
-            iconOnly
-            {...(readOnly ? { needs: "Setup" } : less && { why: less })}
-            onPress={() => turnTo(pageCount(def) - 1)}
-          >
-            Remove page
-          </Button>
-          <Button
-            icon="add"
-            iconOnly
-            {...(readOnly ? { needs: "Setup" } : more && { why: more })}
-            onPress={() => turnTo(pageCount(def) + 1)}
-          >
-            Add page
-          </Button>
-        </fieldset>
+        <p className={`${styles.wide} ${styles.quiet}`}>
+          {isOnScreen ? "In points of the screen." : `In hundredths of an inch. The page is ${inchesOf(def)}.`}
+        </p>
+        {!isOnScreen && (
+          <>
+            <div className={`${styles.wide} ${styles.ticks}`}>
+              <CheckField
+                label="Landscape"
+                checked={def.IsLandscape ?? false}
+                readOnly={readOnly}
+                onChange={(IsLandscape) => set({ IsLandscape })}
+              />
+            </div>
+            <fieldset className={`${styles.wide} ${styles.pages}`}>
+              <legend className="only-read">Pages</legend>
+              <output>{`Pages: ${pageCount(def)}`}</output>
+              <Button
+                icon="remove"
+                iconOnly
+                {...(readOnly ? { needs: "Setup" } : less && { why: less })}
+                onPress={() => turnTo(pageCount(def) - 1)}
+              >
+                Remove page
+              </Button>
+              <Button
+                icon="add"
+                iconOnly
+                {...(readOnly ? { needs: "Setup" } : more && { why: more })}
+                onPress={() => turnTo(pageCount(def) + 1)}
+              >
+                Add page
+              </Button>
+            </fieldset>
+          </>
+        )}
         <div className={`${styles.wide} ${styles.ticks}`}>
           {mayBeOnPhones(def) && (
             <CheckField
@@ -126,12 +134,14 @@ export function Properties({ work, readOnly }: { work: LayoutWork; readOnly: boo
               {faults.HasMobileLayout}
             </p>
           )}
-          <CheckField
-            label="Bypass lock date"
-            checked={def.BypassGlobalLock === "BypassAlways"}
-            readOnly={readOnly}
-            onChange={(isOn) => set({ BypassGlobalLock: isOn ? "BypassAlways" : "NeverBypass" })}
-          />
+          {!isOnScreen && (
+            <CheckField
+              label="Bypass lock date"
+              checked={def.BypassGlobalLock === "BypassAlways"}
+              readOnly={readOnly}
+              onChange={(isOn) => set({ BypassGlobalLock: isOn ? "BypassAlways" : "NeverBypass" })}
+            />
+          )}
           {maySaveToImages(def) && <ToImages {...{ def, readOnly }} onChange={(to) => set(to)} />}
         </div>
       </div>

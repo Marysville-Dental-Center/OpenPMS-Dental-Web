@@ -623,3 +623,29 @@ test("a table: added in its size, with its columns to read, and it says what can
     service.read = null;
   }
 });
+
+test("who signs in a box: said as long as the patient would sign all, and set beside it", async () => {
+  const page = openAt("/setup/forms/sheets/9501");
+  const box = { FieldType: "SigBox", FieldName: "", Language: "", XPos: 40, YPos: 600, Width: 300, Height: 60 };
+  const whole = page.routes["GET /api/v1/sheetdefs/{}/Whole"]?.(1, {}, 9501) as {
+    Fields: { SheetFieldDefNum: number }[];
+  };
+  const Fields = whole.Fields.map(({ SheetFieldDefNum }) => ({ SheetFieldDefNum }));
+  page.routes[save]?.(
+    1,
+    { SheetDefNum: 9501, SheetDef: {}, Fields: [...Fields, { ...box, FieldName: "second" }] },
+    undefined,
+    page.etagOf("sheetdefs", 9501),
+  );
+  await screen.findByText("Properties");
+  const told = /none is the practice's: the patient will be asked to sign all of them/;
+  fireEvent.click(await screen.findByRole("button", { name: told }));
+  const choice = screen.getByLabelText<HTMLSelectElement>("Who signs here");
+  const value = [...choice.options].find(({ text }) => text === "The dentist")?.value;
+  fireEvent.change(choice, { target: { value } });
+  await waitFor(() => expect(screen.queryByRole("button", { name: told })).toBeNull());
+  await expectNoAxeFaults();
+  press("Save");
+  await screen.findByText("The layout is saved.");
+  expect(JSON.stringify(sentFields(page))).toContain("_dentist_signature");
+});

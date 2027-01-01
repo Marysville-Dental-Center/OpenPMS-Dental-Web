@@ -19,6 +19,7 @@ import { Texts } from "../LayoutPanel";
 import { usePreview } from "../preview";
 import { type Def, isPaper, languageName, languagesOf, nameOf } from "../sheets";
 import { Clashes } from "./Clashes";
+import { isDashboard, offeredOnDashboard } from "./dashboard";
 import type { Draft, Whole } from "./draft";
 import styles from "./Editor.module.css";
 import { FieldCard } from "./FieldCard";
@@ -41,6 +42,7 @@ import {
   isNewRevision,
   takenOutText,
 } from "./rules";
+import { allForPatient } from "./signers";
 import { Tools } from "./Tools";
 import { useDesk } from "./useDesk";
 import { type LayoutWork, useLayout } from "./useLayout";
@@ -86,12 +88,16 @@ function Opened({ work }: { work: LayoutWork }) {
   const fields = useMemo(() => items.map(({ field }) => field), [items]);
   const languages = languagesOf(fields);
   const unknown = fields.filter(({ FieldType }) => !isFieldKnown(FieldType)).length;
-  const isOfChart = !isPaper(base.SheetDef.SheetType ?? "None");
+  const isOfChart = base.SheetDef.SheetType === "ChartModule";
+  /** It stands on the screen, and is no paper. */
+  const isOnScreen = isDashboard(def);
   const readOnly = !may("Setup") || isOfChart;
   const [view, setView] = useState<"paper" | "phone">("paper");
   const isPhone = view === "phone" && mayBeOnPhones(def);
   const desk = useDesk(work, language, readOnly, isPhone);
-  const offered = useOffered(base.SheetDef.SheetType);
+  const given = useOffered(base.SheetDef.SheetType);
+  const offered = useMemo(() => (isOnScreen ? offeredOnDashboard(given) : given), [isOnScreen, given]);
+  const allSigned = useMemo(() => allForPatient(draft), [draft]);
   const lying = useMemo(() => lyingOn(def, items, base), [def, items, base]);
   const lyingKeys = useMemo(() => new Set(lying.flat().map(({ key }) => key)), [lying]);
   // A treatment plan that nobody can sign is no fault, so it is said and not refused; only to whoever has changed its fields.
@@ -99,7 +105,11 @@ function Opened({ work }: { work: LayoutWork }) {
   const notes: readonly FieldFault[] = [
     ...lying.map(([one, other]) => ({
       key: one.key,
-      text: `${calledOf(one.field)} and ${calledOf(other.field)} lie on each other, and print on each other.`,
+      text: `${calledOf(one.field)} and ${calledOf(other.field)} lie on each other${isOnScreen ? "" : ", and print on each other"}.`,
+    })),
+    ...allSigned.map((key) => ({
+      key,
+      text: "Two or more signature boxes, and none is the practice's: the patient will be asked to sign all of them.",
     })),
     ...noSignature.map((one) => ({ key: "", text: `${noSignatureText}${one ? ` (${languageName(one)})` : ""}.` })),
   ];
@@ -217,17 +227,19 @@ function Opened({ work }: { work: LayoutWork }) {
       <div className={styles.columns}>
         <div className={styles.main}>
           <Card
-            title={isPhone ? "On a phone" : "Paper"}
+            title={isPhone ? "On a phone" : isOnScreen ? "Beside a patient" : "Paper"}
             icon="forms"
             actions={
-              <LanguageChoice
-                work={desk}
-                draft={draft}
-                language={language}
-                languages={languages}
-                readOnly={readOnly}
-                onLanguage={setLanguage}
-              />
+              !isOnScreen && (
+                <LanguageChoice
+                  work={desk}
+                  draft={draft}
+                  language={language}
+                  languages={languages}
+                  readOnly={readOnly}
+                  onLanguage={setLanguage}
+                />
+              )
             }
           >
             {mayBeOnPhones(def) && (
@@ -294,7 +306,7 @@ function Opened({ work }: { work: LayoutWork }) {
               {unknown > 0 &&
                 ` ${unknown} of them ${unknown === 1 ? "is" : "are"} of a kind that this page doesn't know, and kept as ${unknown === 1 ? "it is" : "they are"}.`}
             </p>
-            {!isOfChart && <Texts whole={now} />}
+            {isPaper(def.SheetType ?? "None") && <Texts whole={now} />}
           </Card>
           <Properties work={work} readOnly={readOnly} />
         </div>

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the program draws by itself: tables, tooth charts and legends, the inserter's barcode, the charts of a screening (FormSheetFieldGrid, …Special, …Chart).
 // A layout says where they stand; their columns, their widths and some of their sizes are the program's, and the server says them (`getSheetKind`).
+import { namesOnDashboard } from "./dashboard";
 import type { Draft, FieldDef } from "./draft";
 import type { New, SheetKind } from "./offered";
 
@@ -13,6 +14,7 @@ export const specialOf = (kind: SheetKind | null, { FieldType, FieldName }: Fiel
 
 /** Names as people say them. What isn't among them goes by its own. */
 const names: Readonly<Record<string, string>> = {
+  ...namesOnDashboard,
   toothChart: "Tooth chart",
   toothChartLegend: "Legend of the tooth chart",
   ChartSealantComplete: "Screening chart: done",
@@ -31,13 +33,18 @@ export function chartWithin({ XPos = 0, YPos = 0, Width = 0, Height = 0 }: Field
 }
 
 const sized = ({ Width, Height }: { Width: number; Height: number }) => ({ Width, Height });
-export const newTables = ({ Grids }: SheetKind): readonly New[] =>
+export const newTables = ({ Grids, SheetType }: SheetKind): readonly New[] =>
   Grids.map(
     (one): New => ({
-      text: one.FieldName,
+      text: calledByProgram(one.FieldName),
       type: "Grid",
       FieldName: one.FieldName,
-      more: { ...sized(one), FontName: "", FontSize: 8.5, GrowthBehavior: "DownGlobal" },
+      more: {
+        ...sized(one),
+        FontName: "",
+        FontSize: 8.5,
+        GrowthBehavior: SheetType === "PatientDashboardWidget" ? "None" : "DownGlobal",
+      },
     }),
   );
 export const newSpecials = ({ Specials }: SheetKind): readonly New[] =>

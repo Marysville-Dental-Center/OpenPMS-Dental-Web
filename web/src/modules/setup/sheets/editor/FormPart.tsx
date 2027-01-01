@@ -29,6 +29,7 @@ import {
   withTabPlace,
 } from "./forms";
 import { listOf, type Offered, whyNotList } from "./offered";
+import { nameFor, signerOf, signers } from "./signers";
 import type { DeskWork } from "./useDesk";
 import { WholeField } from "./WholeField";
 
@@ -135,6 +136,16 @@ export function FormPart({
             readOnly={readOnly}
             onChange={(FieldName) => work.set({ FieldName })}
           />
+          {FieldType === "SigBox" && (
+            <ChoiceField
+              label="Who signs here"
+              hint={signerOf(field) === "patient" ? undefined : `Name for reports: ${field.ReportableName}`}
+              value={signerOf(field)}
+              choices={signers}
+              readOnly={readOnly}
+              onChange={(signer) => work.set({ ReportableName: nameFor(field, signer) })}
+            />
+          )}
           <CheckField
             label="Whoever is signed in can sign with a button"
             checked={field.CanElectronicallySign ?? false}

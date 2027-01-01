@@ -24,7 +24,7 @@ Each is of use by itself.
 
 A layout with something of a later part opens from part 4 on all the same. What can't be changed yet shows at its place, can't be moved by chance, and is saved as it is.
 
-**Not in this editor:** the layouts of the Chart module and of the patient dashboard. They arrange a window of the Windows program and no paper. The list has those of the Chart and says so; those of the dashboard it leaves out.
+**Not in this editor:** the layouts of the Chart module. They arrange a window of the Windows program and no paper. The list has them and says so. **A dashboard** opens here from [its own list](#dashboards).
 
 ## The list
 
@@ -38,12 +38,11 @@ Built, in `web/src/modules/setup/sheets`. Two lists, each by kind and then by na
 | Duplicate | **Copy**. It gets the name with a 2 behind it, as there. All fields go along, in each language, whatever kind they are |
 | Double click | The panel of the layout, with **Edit** |
 | Defaults, Tools | **Defaults** and **Import** above the list, **Export** in the menu of a layout: [files](#files), [defaults](#defaults) |
-| The layouts of the dashboard | Left out, as there |
+| The layouts of the dashboard | Left out, as there. They have [a list of their own](#dashboards) |
 
 **A layout's panel** has its name to change, its kind, page, font, number of fields, languages, whether it has a layout for phones, and **In use by**. An older layout without a name shows as "(no description)".
 
-**Preview** is the layout as the web server prints it, with the name of each field in its place: `GET /app/papers/SheetDefs/{SheetDefNum}`. So it isn't a second drawing, and it has nobody's data. It is off until the web server has that address (`layoutPaper` in
-`web/src/modules/setup/sheets/preview.ts`).
+**Preview** is the layout as the web server prints it, with the name of each field in its place: `GET /app/papers/SheetDefs/{SheetDefNum}`. So it isn't a second drawing, and it has nobody's data. In the editor it is that of the language that one looks at, as it is saved.
 
 **Texts that don't fit.** A fixed text that is too long for its place is cut off on paper, and nobody sees it in the list of a program. So once the list stands, every layout is measured, and says "2 texts don't fit". The panel names them, with the language and how many lines are missing,
 and also the fonts for which the web server makes no paper. Counted are fixed texts that don't grow, as they stand: what the words in brackets become can be longer.
@@ -132,7 +131,9 @@ each letter that is typed would be slow. Two programs with the same cases are le
 2. `measure.test.ts` also has the places that `crates/paper/tests/papers.rs` works out by hand, and checks that the numbers name the fonts and heights of the sources.
 3. GitHub's run compares the numbers with the real font files (`--check --all`). Liberation's are made from them. Carlito's widths are those of Calibri so far, and the file says so, also that its heights are to be proved.
 4. **The yardstick is the real drawing.** `GET /app/papers/SheetDefs/{SheetDefNum}` draws a layout with the name of each field in its place, as it prints. The look takes three layouts (a letter with a growing text, a form with check boxes, a label) in the editor and
-   as this PDF, in the same size, and lays one over the other. The same for a filled one: the page that fills it, and `GET /app/papers/Sheets/{SheetNum}`. What is off by more than a letter's stroke is a fault. To be built with the editor.
+   as this PDF, in the same size, and lays one over the other. The same for a filled one: the page that fills it, and `GET /app/papers/Sheets/{SheetNum}`. What is off by more than a letter's stroke is a fault.
+   Done by hand on 2027-01-01 on a real web server with its fonts, with a letter, a form with boxes and a label: each line of each text stands on the other to a letter's stroke, in all fonts, sizes and alignments that were tried, and a text that grows moves what is below by as much as the card says. So does a routing slip as the browser prints it.
+   **A sheet that is being filled does not fit yet:** there the browser still breaks the lines, at other places than the paper. That is the [last step](#the-same-on-the-screen-and-on-paper) of the table above.
 5. A letter, a consent and a label that the Windows program has printed, with invented data, are compared once by hand. `crates/paper` names what such a print has to settle, as where a tab stands and whether a line breaks after a hyphen.
 
 ## The editor
@@ -252,6 +253,11 @@ For patient forms, medical histories, consents and exams. A list and no paper: h
 - **Each box is added by itself**, with the value that it stands for: "Gender: Male", then "Gender: Female".
 - **The choices of a list** are written one by one and moved up and down, or taken from one of the program's lists. A list's name decides what filling makes of it, so an old one keeps its own.
 
+### Who signs
+
+At a signature box one sets who signs there: the patient, the dentist, a witness or the staff. It is kept in the box's name for reports, as the ending `_dentist_signature`, `_witness_signature` or `_staff_signature`; what stood before it stays.
+Two or more boxes of which none is the practice's are named under **To look at**: the patient will be asked to sign all of them. It holds nothing up.
+
 ### What is checked before it is saved
 
 With a list of everything that is wrong, not one after the other, and a click goes to the field. Nothing is taken away without a word. **What has stood there for years holds nothing up:** a rule counts for a field
@@ -297,8 +303,16 @@ A layout goes into a file and comes from one in the form of the Windows app (XML
 Which layout is taken when nobody chooses one: for statements, invoices, receipts, limited statements and the patient's label for the whole practice; for prescriptions, treatment plans and the Chart of the Windows app also by clinic.
 
 - A clinic has **As the practice**, and what it has. Choosing for it what the practice has anyway is the same, and is stored as such.
-- What one has chosen for several clinics is saved together, the practice first. Only what has changed is sent, each with what stood there when the panel was opened. If somebody else has changed it meanwhile, nothing is written over: the panel says so, and shows the newer one.
+- What one has chosen for several clinics is saved together, the practice first. Only what has changed is sent, each with what stood there when the panel was opened. If somebody else has changed it meanwhile, nothing is written over: the panel says so and names what stands there now, and only the next save puts one's own in its place.
 - A layout that is gone stands there as "(missing)" until another is chosen.
+
+## Dashboards
+
+What stands beside the pages of a patient is a layout too, of the kind `PatientDashboardWidget`. Its list is `/setup/forms?view=dashboards`, and **Edit** there opens it here.
+
+- **What can stand on one:** text, the patient's picture, the appointments, the insurance of the patient and of the family, the tooth chart and its legend, lines and frames. Each has the size that one gives it. The server's answer about a kind of sheet says nothing of these fields, so the page has this list itself (`dashboard.ts`).
+- **What it doesn't have:** pages, landscape, languages, a phone layout, the order of the Tab key, a lock date, growth, a preview. It is for the screen, and nothing is filled in.
+- The words that make a user name and a password for the patient are refused, as looking at the dashboard would make them.
 
 ## Two people at one layout
 
@@ -346,7 +360,7 @@ Yes to all six, 2027-01-01:
 2. **Delete without a question** in the editor, as it can be undone. Deleting a whole layout asks.
 3. **Arrows with Shift by 10.** The Windows program moves by 7.
 4. **Two fields on each other after aligning** are refused, as now.
-5. **Layouts of the Chart module and the dashboard** stay with the Windows program.
+5. **Layouts of the Chart module** stay with the Windows program. Those of a dashboard did too at first; since 2027-01-01 the editor opens them, as the web app shows dashboards itself.
 6. **The order of the parts:** letters and labels before forms.
 
 ## Related

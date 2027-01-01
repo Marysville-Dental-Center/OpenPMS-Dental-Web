@@ -24,7 +24,10 @@ const withSize: readonly FieldDef["FieldType"][] = [
 ];
 /** Tables, the charts of a screening and the tooth chart's legend have the size that the program gives them. */
 export const isSizable = ({ FieldType, FieldName }: FieldDef): boolean =>
-  withSize.includes(FieldType) || (FieldType === "Special" && FieldName !== "toothChartLegend");
+  withSize.includes(FieldType) ||
+  (FieldType === "Special" && FieldName !== "toothChartLegend") ||
+  // The appointments on a dashboard are no table of a paper: they have the room that one gives them.
+  (FieldType === "Grid" && FieldName === "ApptsGrid");
 
 /** From top to bottom, and from left to right in a row: as one goes through them with Tab, and as they stand in the list. */
 export const inReadingOrder = (items: readonly Item[]): readonly Item[] =>
