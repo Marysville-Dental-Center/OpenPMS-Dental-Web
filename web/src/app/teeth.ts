@@ -43,9 +43,12 @@ function ordinal(tooth: string): number {
   return isToothId(tooth) && isPrimary(tooth) ? 33 + primaryTeeth.indexOf(tooth) : placeOfTooth(tooth);
 }
 
+/** The teeth of a range as it is stored: "2,3,4". */
+export const teethOf = (range: string): readonly string[] => range.replaceAll(" ", "").split(",").filter(Boolean);
+
 /** "2,3,4,5,9" is 2-5,9. Three in a row make a dash, and no dash goes from one jaw into the other. */
 export function rangeShown(stored: string, numbering: Numbering): string {
-  const teeth = [...new Set(stored.replaceAll(" ", "").split(",").filter(Boolean))];
+  const teeth = [...new Set(teethOf(stored))];
   // An entry that is no tooth comes from an old version or an import: then the text stays as it is.
   if (teeth.some((tooth) => !isToothId(tooth) && !besides(tooth))) return stored;
   if (teeth.length > 2) teeth.sort((one, other) => ordinal(one) - ordinal(other));

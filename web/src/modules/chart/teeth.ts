@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Teeth as the program stores and writes them (Tooth in the Windows app). Inside, a tooth always has its American name.
+import { teethOf } from "../../app/teeth";
 import {
   isPrimary,
   isRightSide,
@@ -39,8 +40,6 @@ export function quadrantOf(tooth: string): "UR" | "UL" | "LL" | "LR" | "" {
 /** 1 to 32 for the permanent teeth, and the primary ones behind them from A to T. */
 const ordinal = (tooth: ToothId): number => (isPrimary(tooth) ? 32 + tooth.charCodeAt(0) - 64 : placeNumber(tooth));
 
-export const teethOf = (range: string): readonly string[] => range.replaceAll(" ", "").split(",").filter(Boolean);
-
 /** "2,3,4,5,9" as "2-5,9". Three in a row make a dash, and no dash goes from one jaw to the other. */
 export function showRange(range: string, numbering: Numbering): string {
   const all = teethOf(range);
@@ -74,4 +73,14 @@ export function showSextant(sextant: string, numbering: Numbering): string {
   return /^[1-6]$/.test(sextant) ? `0${Number(sextant) + 2}` : "00";
 }
 
-export { isPrimary, isToothId, isUpper, type Numbering, placeNumber, type ToothId, teethInDrawingOrder, toothOfNumber };
+export {
+  isPrimary,
+  isToothId,
+  isUpper,
+  type Numbering,
+  placeNumber,
+  type ToothId,
+  teethInDrawingOrder,
+  teethOf,
+  toothOfNumber,
+};
