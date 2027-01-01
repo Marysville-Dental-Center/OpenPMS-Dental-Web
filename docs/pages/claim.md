@@ -48,6 +48,8 @@ claim can be deleted.
 **Print** and **Preview** show the claim on its form, filled in from today's records, in the [viewer](../web-server.md#papers); of a claim that was sent the page says so, with the day, and where the payer may have it already, that too.
 After Print it asks whether the claim printed: with Yes it counts as sent today (`markClaimsPrinted`). Both need `ClaimSend`.
 
+**Label** has the address of the carrier, on the practice's first layout for it (`fillSheet`).
+
 **View EOB** leads to the insurance payment and its EOB, **View ERA** to the ERA, **History** to what was sent last; an insurance payment opens with a double click. Of several EOBs or ERAs one chooses.
 
 **One person at a time.** Who may change the claim holds it while the page is open (`takeClaimEditLock`, `keepClaimEditLock`, `giveBackClaimEditLock`). For others the page shows it, says who has it since when, and looks again; once it is
@@ -119,7 +121,7 @@ fees; and what is left then goes to the first. It stands in the fields, and some
 | | |
 |---|---|
 | The panel for a new claim that another module opens (`openPanel("claim", …)`), and a preauthorization from the treatment plan | With the treatment plan |
-| Attachments, labels, the EOB of a preauthorization, Ins Overpaid and Ins Underpaid | Later; the buttons say so |
+| Attachments, the EOB of a preauthorization, Ins Overpaid and Ins Underpaid | Later; the buttons say so |
 | Editing one procedure of the claim beyond its payment, and a total payment that was entered; the medical part (UB04), the Canadian part, Place of Service, Crown, Bridge, or Denture, Narrative | Later |
 | Canada: paying lab fees with their procedure | With the claims for Canada |
 | A name for the browser's window in the hold | The hold goes by the address of the computer, with "Web" before it ([G15](../parity.md#operations-that-are-missing)). Two pages of one person at one computer share it |

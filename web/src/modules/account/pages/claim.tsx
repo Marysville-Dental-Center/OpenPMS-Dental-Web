@@ -41,7 +41,7 @@ import { HoldBar } from "../claims/HoldBar";
 import { useClaim } from "../claims/OfClaim";
 import { makingWith, useClaimSaves } from "../claims/saves";
 import { Underpaid } from "../claims/Underpaid";
-import { useClaimPaper } from "../claims/useClaimPaper";
+import { useCarrierLabel, useClaimPaper } from "../claims/useClaimPaper";
 import { useFreshClaim } from "../claims/useFreshClaim";
 import { useHold } from "../claims/useHold";
 import type { Lists } from "../lists";
@@ -220,6 +220,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
   // A claim that New Claim made just now: it is kept with Save, or taken back. Then come the claims of the other plans.
   const fresh = useFreshClaim(data, lists);
   const paper = useClaimPaper(data, saves);
+  const label = useCarrierLabel(data.InsPlans.find((one) => one.PlanNum === Claim.PlanNum)?.CarrierNum);
   const paperOff = fresh.isNew
     ? { why: "Save the new claim first." }
     : heldBy
@@ -309,7 +310,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
       ...(eras.length === 0 && { why: "No ERA came for this claim." }),
     },
     "line",
-    notYet("Label"),
+    { text: "Label", onSelect: label.print, ...(label.why && { why: label.why }) },
     { text: "Preview", onSelect: paper, ...paperOff },
     { text: "History", onSelect: () => void history() },
     "line",

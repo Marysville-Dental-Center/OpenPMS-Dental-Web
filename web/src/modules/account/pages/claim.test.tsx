@@ -397,6 +397,18 @@ test("a line for the status history", async () => {
   );
 });
 
+test("the label has the carrier of the claim's plan", async () => {
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:made-up");
+  open();
+  await list();
+  await choose(/^Label/);
+  await waitFor(() => expect(sent.map(({ name }) => name)).toContain("POST /app/papers/Sheets"));
+  expect(sent.find(({ name }) => name === "POST /app/papers/Sheets")?.body).toEqual({
+    BuiltIn: "LabelCarrier",
+    CarrierNum: 1,
+  });
+});
+
 test("Delete asks, and leads back to the account", async () => {
   open();
   await list();
