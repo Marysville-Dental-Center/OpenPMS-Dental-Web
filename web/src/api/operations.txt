@@ -61,6 +61,7 @@ createPatField
 createPatRestriction
 createPayorType
 createPerioExam
+createPlannedAppointment
 createPopup
 createProcedureGroupNote
 createProcedures
@@ -71,6 +72,7 @@ createTaskAttachment
 createTaskList
 createTaskNote
 createTaskSubscription
+createToothInitial
 createTreatPlan
 createUserGroup
 createZipCode
@@ -116,6 +118,7 @@ deleteTaskAttachment
 deleteTaskList
 deleteTaskNote
 deleteTaskSubscription
+deleteToothInitial
 deleteTreatPlan
 deleteUserGroup
 deleteVitalsign
@@ -219,6 +222,7 @@ getTaskListTree
 getTaskNote
 getTaskSubscription
 getTaskView
+getToothInitial
 getTreatPlan
 getTreatPlanEdit
 getTreatPlanModule
@@ -328,6 +332,7 @@ releaseClaimSeatHold
 reopenCommInboxItem
 reopenTask
 reorderApptFieldDefs
+reorderPlannedAppointments
 reorderProviders
 replaceAppointmentTypes
 replaceOperatorys
@@ -376,6 +381,7 @@ setImageCategoryShownForClaimAttach
 setItemPermissions
 setPatientStatus
 setPerioExamSkippedTeeth
+setPlannedAppointmentsDone
 setRecallTypeTriggers
 setToothMarks
 setTreatPlanPriorities
@@ -438,6 +444,7 @@ updateTask
 updateTaskAttachment
 updateTaskList
 updateTaskNote
+updateToothInitial
 updateTreatPlan
 updateTreatPlanFees
 updateUserGroup

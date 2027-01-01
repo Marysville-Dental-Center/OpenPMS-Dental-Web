@@ -739,7 +739,9 @@ export interface Schemas {
   TasksRefreshed: { TaskListNums: Array<number>; TaskNums: Array<number>; DeletedTaskListNums: Array<number>; DeletedTaskNums: Array<number> };
   ToothChartDrawn: { Procedures: Array<{ ProcNum: number; ProcDate: string | null; CodeNum: number; ProcStatus: Schemas["ProcStatOfRow"]; ToothNum: string; ToothRange: string; Surf: string; IsLingualClassV: boolean; ProvNum: number | null; HideGraphics: boolean }>; ToothInitials: Array<Schemas["ToothInitial"]>; OrthoHardwares: Array<Schemas["OrthoHardware"]> };
   ToothInitial: { ToothInitialNum?: number; PatNum?: number | null; ToothNum?: string; InitialType?: Schemas["ToothInitialType"]; Movement?: number; DrawingSegment?: string; ColorDraw?: number; SecDateTEntry?: string | null; SecDateTEdit?: string | null; DrawText?: string };
+  ToothInitialCreate: { PatNum: number | null; ToothNum: string; InitialType: Schemas["ToothInitialType"]; Movement?: number; DrawingSegment?: string; ColorDraw?: number; DrawText?: string };
   ToothInitialType: "Missing" | "Hidden" | "Primary" | "ShiftM" | "ShiftO" | "ShiftB" | "Rotate" | "TipM" | "TipB" | "Drawing" | "Text";
+  ToothInitialUpdate: { PatNum?: number | null; ToothNum?: string; InitialType?: Schemas["ToothInitialType"]; Movement?: number; DrawingSegment?: string; ColorDraw?: number; DrawText?: string };
   ToothMarkType: "Missing" | "Hidden" | "Primary" | "ShiftM" | "ShiftO" | "ShiftB" | "Rotate" | "TipM" | "TipB";
   ToothMarks: { Items: Array<Schemas["ToothInitial"]> };
   TreatPlan: { TreatPlanNum?: number; PatNum?: number | null; DateTP?: string | null; Heading?: string; Note?: string; Signature?: string; SigIsTopaz?: boolean; ResponsParty?: number | null; DocNum?: number | null; TPStatus?: Schemas["TreatPlanStatus"]; SecUserNumEntry?: number | null; SecDateEntry?: string | null; SecDateTEdit?: string | null; UserNumPresenter?: number | null; TPType?: Schemas["TreatPlanType"]; SignaturePractice?: string; DateTSigned?: string | null; DateTPracticeSigned?: string | null; SignatureText?: string; SignaturePracticeText?: string; MobileAppDeviceNum?: number | null; DateTDeclined?: string | null; TreatPlanNumChosen?: number | null; ResponsPartyName?: Schemas["PatientNames"] | null; Document?: { DocNum: number; Description: string; IsFileThere: boolean | null } | null };
@@ -881,6 +883,7 @@ export interface Operations {
   createPatRestriction: { Body: Schemas["PatRestrictionCreate"]; Answer: Schemas["PatRestriction"] };
   createPayorType: { Body: Schemas["PayorTypeCreate"]; Answer: Schemas["PayorType"] };
   createPerioExam: { Body: Schemas["PerioExamNew"]; Answer: Schemas["PerioExamWhole"] };
+  createPlannedAppointment: { Body: { PatNum: number; ProcNums?: Array<number>; AppointmentTypeNum?: number | null; Pattern?: string; ProvNum?: number | null; ProvHyg?: number | null; ClinicNum?: number | null; IsHygiene?: boolean; Priority?: Schemas["ApptPriority"]; Note?: string }; Answer: Schemas["Appointment"] };
   createPopup: { Body: Schemas["PopupCreate"]; Answer: Schemas["Popup"] };
   createProcedureGroupNote: { Body: Schemas["ProcedureGroupNoteNew"]; Answer: Schemas["ProcedureGroupNote"] };
   createProcedures: { Body: { PatNum: number; Source?: "Chart" | "TreatmentPlan" | "Dictation" | "QuickCharge" | "SalesTax" | "Screening" | "RepeatingCharge" | "Hl7" | "OrthoAuto" | "Appointment"; AptDate?: string | null; SalesTaxProcNums?: Array<number>; TreatPlanNums?: Array<number>; TeethSelected?: Array<string>; MultiVisitGroups?: Array<Array<number>>; IsDraft?: boolean; Entries: Array<Schemas["ProcedureEntry"]>; Edited?: Schemas["ProcedureEntryEdited"]; EditedEntries?: Array<Schemas["ProcedureEntryEdited"]> }; Answer: Schemas["ProceduresWritten"] };
@@ -891,6 +894,7 @@ export interface Operations {
   createTaskList: { Body: Schemas["TaskListCreate"]; Answer: Schemas["TaskListSaved"] };
   createTaskNote: { Body: Schemas["TaskNoteNew"]; Answer: Schemas["TaskNoteSaved"] };
   createTaskSubscription: { Body: Schemas["TaskSubscriptionNew"]; Answer: Schemas["TaskSubscription"] };
+  createToothInitial: { Body: Schemas["ToothInitialCreate"]; Answer: Schemas["ToothInitial"] };
   createTreatPlan: { Body: Schemas["TreatPlanNew"]; Answer: Schemas["TreatPlan"] };
   createUserGroup: { Body: Schemas["UserGroupCreate"]; Answer: Schemas["UserGroup"] };
   createZipCode: { Body: Schemas["ZipCodeCreate"]; Answer: Schemas["ZipCode"] };
@@ -936,6 +940,7 @@ export interface Operations {
   deleteTaskList: { Path: { TaskListNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteTaskNote: { Path: { TaskNoteNum: number }; Query?: { KeepDone?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteTaskSubscription: { Path: { TaskSubscriptionNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteToothInitial: { Path: { ToothInitialNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteTreatPlan: { Path: { TreatPlanNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteUserGroup: { Path: { UserGroupNum: number }; Answer: undefined };
   deleteVitalsign: { Path: { VitalsignNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -1039,6 +1044,7 @@ export interface Operations {
   getTaskNote: { Path: { TaskNoteNum: number }; Answer: Schemas["TaskNote"] };
   getTaskSubscription: { Path: { TaskSubscriptionNum: number }; Answer: Schemas["TaskSubscription"] };
   getTaskView: { Query: { Tab: Schemas["TaskViewTab"]; TaskListNum?: number; TopTaskListNum?: number; PatNum?: number; AptNum?: number; Date?: string; FinishedSince?: string; IncludeArchived?: boolean; SortByAppointment?: boolean; ClinicNum?: number; Filter?: "None" | "Clinic" | "Region"; FilterClinicNums?: Array<number>; FilterRegions?: Array<number>; FilterPatNum?: number; FilterDateFrom?: string; FilterDateTo?: string; Limit?: number; Offset?: number }; Answer: Schemas["TaskView"] };
+  getToothInitial: { Path: { ToothInitialNum: number }; Answer: Schemas["ToothInitial"] };
   getTreatPlan: { Path: { TreatPlanNum: number }; Answer: Schemas["TreatPlan"] };
   getTreatPlanEdit: { Path: { PatNum: number }; Query?: { TreatPlanNum?: number }; Answer: Schemas["TreatPlanEditWindow"] };
   getTreatPlanModule: { Path: { PatNum: number }; Query?: { AsOf?: string; SortByTooth?: boolean; TreatPlanNum?: number; Parts?: Array<Schemas["TreatPlanModulePart"]> }; Answer: Schemas["TreatPlanModule"] };
@@ -1148,6 +1154,7 @@ export interface Operations {
   reopenCommInboxItem: { Path: { InboxItemNum: number }; Answer: Schemas["CommInboxItem"] };
   reopenTask: { Path: { TaskNum: number }; Body: {  }; Answer: Schemas["TaskSaved"] };
   reorderApptFieldDefs: { Body: { Items: Array<{ ApptFieldDefNum: number; ItemOrder: number }> }; Answer: undefined };
+  reorderPlannedAppointments: { Body: { PatNum: number; AptNums: Array<number> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   reorderProviders: { Body: { ProvNums?: Array<number>; IsAlphabetized?: boolean }; Answer: undefined };
   replaceAppointmentTypes: { Body: Schemas["AppointmentTypeWholeListUpdate"]; Answer: Schemas["AppointmentTypeWholeList"] };
   replaceOperatorys: { Body: Schemas["OperatoryWholeListUpdate"]; Answer: Schemas["OperatoryWholeList"] };
@@ -1196,6 +1203,7 @@ export interface Operations {
   setItemPermissions: { Body: Schemas["GroupPermissionItemsSet"]; Answer: undefined };
   setPatientStatus: { Path: { PatNum: number }; Body: { PatStatus: Schemas["PatientStatus"]; Reason: "OtherAppointments" | "NewAppointment" | "AppointmentMoved" | "Automation" | "AppointmentForDeleted"; DeleteFutureAppointments?: boolean }; Answer: Schemas["Patient"] };
   setPerioExamSkippedTeeth: { Path: { PerioExamNum: number }; Body: { ToothNums: Array<number> }; Answer: Schemas["PerioExamWhole"] };
+  setPlannedAppointmentsDone: { Body: { PatNum: number; IsDone: boolean }; Answer: { AptNums: Array<number> } };
   setRecallTypeTriggers: { Path: { RecallTypeNum: number }; Body: { CodeNums: Array<number> }; Answer: Schemas["RecallTriggerList"] };
   setToothMarks: { Body: { PatNum: number; IsDictated?: boolean; ClearTypes?: Array<Schemas["ToothMarkType"]>; Changes?: Array<{ ToothNum: string; InitialType: Schemas["ToothMarkType"]; Do: "Set" | "Add" | "Clear"; Movement?: number }> }; Answer: Schemas["ToothMarks"] };
   setTreatPlanPriorities: { Body: { PatNum: number; Priority?: number | null; Plans: Array<{ TreatPlanNum: number; ProcNums: Array<number> }> }; Answer: Schemas["TreatPlansInStep"] };
@@ -1258,6 +1266,7 @@ export interface Operations {
   updateTaskAttachment: { Path: { TaskAttachmentNum: number }; Body: Schemas["TaskAttachmentUpdate"]; Answer: Schemas["TaskAttachment"] };
   updateTaskList: { Path: { TaskListNum: number }; Body: Schemas["TaskListUpdate"]; Answer: Schemas["TaskListSaved"] };
   updateTaskNote: { Path: { TaskNoteNum: number }; Body: Schemas["TaskNoteChange"]; Answer: Schemas["TaskNoteSaved"] };
+  updateToothInitial: { Path: { ToothInitialNum: number }; Body: Schemas["ToothInitialUpdate"]; Answer: Schemas["ToothInitial"] };
   updateTreatPlan: { Path: { TreatPlanNum: number }; Body: Schemas["TreatPlanChange"]; Answer: Schemas["TreatPlan"] };
   updateTreatPlanFees: { Body: { PatNum: number; TreatPlanNum?: number | null }; Answer: Schemas["ProceduresWritten"] };
   updateUserGroup: { Path: { UserGroupNum: number }; Body: Schemas["UserGroupUpdate"]; Answer: Schemas["UserGroup"] };
@@ -1332,6 +1341,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createPatRestriction: ["POST", "/patrestrictions"],
   createPayorType: ["POST", "/payortypes"],
   createPerioExam: ["POST", "/perioexams"],
+  createPlannedAppointment: ["POST", "/appointments/Planned"],
   createPopup: ["POST", "/popups"],
   createProcedureGroupNote: ["POST", "/procedurelogs/GroupNote"],
   createProcedures: ["POST", "/procedurelogs/Batch"],
@@ -1342,6 +1352,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createTaskList: ["POST", "/tasklists"],
   createTaskNote: ["POST", "/tasknotes"],
   createTaskSubscription: ["POST", "/tasksubscriptions"],
+  createToothInitial: ["POST", "/toothinitials"],
   createTreatPlan: ["POST", "/treatplans"],
   createUserGroup: ["POST", "/usergroups"],
   createZipCode: ["POST", "/zipcodes"],
@@ -1387,6 +1398,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteTaskList: ["DELETE", "/tasklists/{TaskListNum}"],
   deleteTaskNote: ["DELETE", "/tasknotes/{TaskNoteNum}"],
   deleteTaskSubscription: ["DELETE", "/tasksubscriptions/{TaskSubscriptionNum}"],
+  deleteToothInitial: ["DELETE", "/toothinitials/{ToothInitialNum}"],
   deleteTreatPlan: ["DELETE", "/treatplans/{TreatPlanNum}"],
   deleteUserGroup: ["DELETE", "/usergroups/{UserGroupNum}"],
   deleteVitalsign: ["DELETE", "/vitalsigns/{VitalsignNum}"],
@@ -1490,6 +1502,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getTaskNote: ["GET", "/tasknotes/{TaskNoteNum}"],
   getTaskSubscription: ["GET", "/tasksubscriptions/{TaskSubscriptionNum}"],
   getTaskView: ["GET", "/tasks/View"],
+  getToothInitial: ["GET", "/toothinitials/{ToothInitialNum}"],
   getTreatPlan: ["GET", "/treatplans/{TreatPlanNum}"],
   getTreatPlanEdit: ["GET", "/patients/{PatNum}/TreatPlanEdit"],
   getTreatPlanModule: ["GET", "/treatplanmodules/{PatNum}"],
@@ -1599,6 +1612,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   reopenCommInboxItem: ["POST", "/comm/inbox/items/{InboxItemNum}/Reopen"],
   reopenTask: ["POST", "/tasks/{TaskNum}/Reopen"],
   reorderApptFieldDefs: ["POST", "/apptfielddefs/Reorder"],
+  reorderPlannedAppointments: ["POST", "/appointments/Planned/Reorder"],
   reorderProviders: ["POST", "/providers/Reorder"],
   replaceAppointmentTypes: ["PUT", "/appointmenttypes"],
   replaceOperatorys: ["PUT", "/operatories"],
@@ -1647,6 +1661,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setItemPermissions: ["POST", "/grouppermissions/SetItems"],
   setPatientStatus: ["POST", "/patients/{PatNum}/SetStatus"],
   setPerioExamSkippedTeeth: ["PUT", "/perioexams/{PerioExamNum}/SkippedTeeth"],
+  setPlannedAppointmentsDone: ["POST", "/appointments/Planned/Done"],
   setRecallTypeTriggers: ["POST", "/recalltypes/{RecallTypeNum}/Triggers"],
   setToothMarks: ["POST", "/toothinitials/SetMarks"],
   setTreatPlanPriorities: ["POST", "/treatplans/Priorities"],
@@ -1709,6 +1724,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateTaskAttachment: ["PUT", "/taskattachments/{TaskAttachmentNum}"],
   updateTaskList: ["PUT", "/tasklists/{TaskListNum}"],
   updateTaskNote: ["PUT", "/tasknotes/{TaskNoteNum}"],
+  updateToothInitial: ["PUT", "/toothinitials/{ToothInitialNum}"],
   updateTreatPlan: ["PUT", "/treatplans/{TreatPlanNum}"],
   updateTreatPlanFees: ["POST", "/procedurelogs/UpdateFees"],
   updateUserGroup: ["PUT", "/usergroups/{UserGroupNum}"],

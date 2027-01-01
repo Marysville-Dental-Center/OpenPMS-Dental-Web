@@ -5,7 +5,7 @@ the window of the Windows app shows, checks, asks and saves; the operations; the
 [the order of work](../plan.md#working-in-parallel).
 
 **Status.** 2027-01-01. In `web/src/modules/chart`: the page to look at, entering treatment, the progress notes with what is done with them, Edit
-Procedure, missing and primary teeth, and movements. Planned appointments, drawing and the teeth through time come next. [What there is](#what-is-built).
+Procedure, missing and primary teeth, movements, planned appointments, and drawing. The teeth through time come next. [What there is](#what-is-built).
 
 **Read from** the Windows app at `08423b3832` and the API's specification at `3e7ade59`. Names like `FillProgNotes` are methods of `ControlChart`
 (`OpenPmsDental/Main Modules/ControlChart.cs` and its parts `ControlChart.*.cs`), unless another class is named. What was not read: [the end](#what-was-not-read).
@@ -757,9 +757,9 @@ A comma with a space goes on to the next tooth, so that each can have its own su
 | Missing, Not Missing, Hidden, Primary, Permanent | The same buttons; also in the right-click menu of a tooth |
 | Edentulous, Set All Primary, Set All Permanent, Set Mixed Dentition; Unhide with its list | The same |
 | - and + for Shift, Rotate, Tip; the fields; Apply; Clear for Selected or All Teeth | The same |
-| Pointer, Pen, Eraser, Change Color, Move Text | The same tools, in phase 3 as soon as the tooth chart has them |
+| Pointer, Pen, Eraser, Change Color, Move Text | The same tools. The eraser also erases with one press |
 | Ten colors, black, Other | The same |
-| Text: Add, Delete, double click to change | The same; typed right on the chart |
+| Text: Add, Delete, double click to change | The same, typed in the tab. In the list, Ctrl and an arrow key move a text, and the Delete key takes it away |
 | Ortho: Show grids, ortho mode, graphics, hidden, exam day | Tab Ortho, with the place Ortho chart |
 | Hardware: Add Single, Prescriptions, Copy, Delete, Hide, Unhide, double click on a piece | Ortho chart (phase 7). Until then only shown |
 | Ortho grids in place of the list; double click opens the ortho chart | A third switch above the list, with the ortho chart |
@@ -768,12 +768,13 @@ A comma with a space goes on to the next tooth, so that each can have its own su
 
 | In the Windows app | In the web app |
 |---|---|
-| Add | **Add**: the panel Appointment as planned, with the marked procedures |
+| Add | **Add**: a panel with the planned procedures that are on no planned appointment, by priority, those marked in the progress notes ticked, and a note. `createPlannedAppointment` makes it; length and providers come from the procedures |
 | Delete, Done, Show Completed | The same |
-| Up, Down | Drag the row, or Up and Down |
-| Pinboard | **Schedule**: the book opens beside it ([ui.md](../ui.md#the-appointment-book)); **Pinboard** stays in the `...` menu, and by dragging |
-| Double click | Click: the panel Appointment |
-| Right click > Scheduling | The same, and in the `...` menu |
+| Up, Down | Up and Down, in the row below the list and in the menu |
+| Pinboard | **Pinboard**, as soon as the pinboard of the appointment book can be reached from other pages; until then it says so. Later also **Schedule**: the book opens beside it ([ui.md](../ui.md#the-appointment-book)) |
+| Double click | The same, or Enter: the panel Appointment |
+| Right click > Scheduling | The same; **Lab Case** too, for this appointment |
+| Columns Note and Scheduling | Below the row, so that nothing scrolls sideways |
 
 ### Show and the list
 
@@ -821,6 +822,8 @@ What is different from the drawing, and what isn't there:
 | Entering treatment | The line, the six statuses, surfaces, date, diagnosis, prognosis, priority, quick buttons, the practice's buttons, Procedure List, and the panel that asks for what lacks. It needs a server that makes the entries itself (C1); the page asks for that and says so where it isn't there. Not there: one's own buttons, the six pictures of a new patient, the reminder of preauthorizations (C3) |
 | Automations | After entering as completed, Set Complete, and completing an appointment: messages, commlogs, restricting the patient's scheduling or allowing it again, the patient's status. `listAutomationsToRun` says which. Forms and letters to fill in or print are named in words until the forms are here. A status for a patient who still has appointments in the future stays as it is, and that is said |
 | Missing/Primary, Movements | All of it. The field of a movement that was typed stays when another movement is changed by its button |
+| Planned Appts | Adding, deleting, the order, Done, Show Completed, Scheduling and the lab case. Not there: the pinboard, and the question for a planned appointment when the Chart is left |
+| Draw | All of it, beside the small tooth chart. What is drawn shows at once and is stored one after the other; what is refused goes away again, and that is said. With the large tooth chart once it stands within the page |
 | Statuses, deleting, Edit All | Set Complete for procedures, an appointment or a task; Existing Current and Other; Delete; Edit All; visits that belong together. What is open after a procedure was completed isn't asked for yet |
 | Notes | Group notes: new, typed, changed, locked, made invalid, added to; two people in one note. Signing: several notes at once, the one or two boxes of a group note, and what is added to a locked one. **Change User** lets a second person sign in for it, as soon as the web server can; until then it says so. Signing on a signature pad stays in the Windows app. **Auto Note** and **Edit Auto Note** at each of them, with the shared composer ([app](../../web/src/app/README.md)). Dictation and printing come with their shared parts |
 | Edit Procedure | From a row, and for one that isn't entered yet from the questions: [procedure.md](procedure.md) |

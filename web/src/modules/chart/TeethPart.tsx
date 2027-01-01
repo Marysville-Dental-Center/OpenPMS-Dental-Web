@@ -6,7 +6,7 @@ import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import { type Day, shortDate } from "../../ui/dates";
 import { MenuButton } from "../../ui/Menu";
-import { ToothChart, ToothChartWords, type ToothId } from "../../ui/tooth-chart";
+import { type ChartContent, type ChartTool, ToothChart, ToothChartWords, type ToothId } from "../../ui/tooth-chart";
 import styles from "./Chart.module.css";
 import type { Filter } from "./filters";
 import { laterEntry } from "./Later";
@@ -24,6 +24,8 @@ export function TeethPart({
   planned,
   teeth,
   onTeeth: select,
+  tool,
+  withDrawings,
   isLarge,
   onLarge,
 }: {
@@ -36,6 +38,10 @@ export function TeethPart({
   planned: ReadonlySet<number> | null;
   teeth: readonly ToothId[];
   onTeeth: (teeth: readonly ToothId[]) => void;
+  /** From the tab Draw: what a press does in place of selecting. */
+  tool: ChartTool | undefined;
+  /** Adds what is drawn and still on its way to the server. */
+  withDrawings: (content: ChartContent) => ChartContent;
   isLarge: boolean;
   onLarge: () => void;
 }) {
@@ -47,6 +53,8 @@ export function TeethPart({
   const day = chosenDay && days.includes(chosenDay) ? chosenDay : today;
   const own = useMemo(() => ownProviders(chart, lists, User.UserNum, today), [chart, lists, User.UserNum, today]);
   const { content, below } = useMemo(() => onTeeth(chart, shown, day, lists, own), [chart, shown, day, lists, own]);
+
+  const shownContent = useMemo(() => withDrawings(content), [withDrawings, content]);
 
   const first = days[0];
   const chosen = showRange(teeth.join(","), numberingOf(lists.pref("UseInternationalToothNumbers")));
@@ -92,7 +100,7 @@ export function TeethPart({
         </section>
       ) : (
         <div className={isLarge ? styles.teethLarge : styles.teeth}>
-          <ToothChart label="Teeth" content={content} selected={teeth} onSelect={select} />
+          <ToothChart label="Teeth" content={shownContent} tool={tool} selected={teeth} onSelect={select} />
         </div>
       )}
       <div className={styles.slider}>

@@ -221,19 +221,27 @@ function statesOf(marks: readonly Mark[]): ToothState[] {
 function drawingsOf(marks: readonly Mark[]): Drawing[] {
   return marks
     .filter((mark) => mark.InitialType === "Drawing")
-    .map(({ DrawingSegment = "", ColorDraw }) => ({
+    .map(({ ToothInitialNum, DrawingSegment = "", ColorDraw }) => ({
+      ...(ToothInitialNum !== undefined && { id: ToothInitialNum }),
       color: colorAt(ColorDraw, "#000000"),
       points: DrawingSegment.split(";").filter(Boolean).map(pointOf).filter(isPoint),
     }));
 }
 
 function labelsOf(marks: readonly Mark[]): Label[] {
-  return marks.flatMap(({ InitialType, DrawText = "", ColorDraw }) => {
+  return marks.flatMap(({ ToothInitialNum, InitialType, DrawText = "", ColorDraw }) => {
     const cut = DrawText.indexOf(";");
     const point = pointOf(DrawText.slice(0, cut));
     const at = isPoint(point) ? point : { x: 0, y: 0 };
     return InitialType === "Text" && cut >= 0
-      ? [{ text: DrawText.slice(cut + 1), color: colorAt(ColorDraw, "#000000"), at }]
+      ? [
+          {
+            ...(ToothInitialNum !== undefined && { id: ToothInitialNum }),
+            text: DrawText.slice(cut + 1),
+            color: colorAt(ColorDraw, "#000000"),
+            at,
+          },
+        ]
       : [];
   });
 }

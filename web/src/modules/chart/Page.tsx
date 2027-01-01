@@ -16,6 +16,8 @@ import type { ToothId } from "../../ui/tooth-chart";
 import { useAutomations } from "./automations/useAutomations";
 import styles from "./Chart.module.css";
 import { columnsOf } from "./columns";
+import { DrawTab, firstPen, toolFor } from "./draw/DrawTab";
+import { useDrawings } from "./draw/useDrawings";
 import { Enter } from "./enter/Enter";
 import type { QuickButton } from "./enter/names";
 import { factsOf } from "./info";
@@ -25,6 +27,7 @@ import { ListHead } from "./ListHead";
 import { LongSegments } from "./LongSegments";
 import type { ChartView, Lists } from "./lists";
 import { Live } from "./live";
+import { linesMarked } from "./marking";
 import { MissingTab } from "./marks/MissingTab";
 import { MovementsTab } from "./marks/MovementsTab";
 import type { Mark } from "./marks/marks";
@@ -32,9 +35,9 @@ import { Notes } from "./Notes";
 import { draftsText, useDrafts } from "./note/drafts";
 import { NoteInRow } from "./note/NoteText";
 import { Pictures } from "./PicturesPart";
-import { PlannedTab } from "./PlannedTab";
 import { Plans } from "./PlansPart";
-import { countPlanned } from "./planned";
+import { PlannedTab } from "./planned/PlannedTab";
+import { countPlanned } from "./planned/planned";
 import { currentPlans, plansMarked, proceduresOn } from "./plans";
 import { RowPanel } from "./RowPanel";
 import type { useChart } from "./reading";
@@ -188,6 +191,21 @@ export function Everything({
     [live, PatNum, isAudit, onShown],
   );
 
+  const tabs: readonly (readonly [Tab, string])[] = [
+    ...partsOfPage(lists, limits, countPlanned(chart.PlannedAppts ?? [])),
+  ];
+  const tab = tabs.some(([one]) => one === kept.tab) ? kept.tab : "enter";
+  const marks = chart.ToothInitials ?? noMarks;
+  const drawings = useDrawings(PatNum);
+  const [pen, setPen] = useState(firstPen);
+  // Only while one sees the tools: elsewhere a press selects teeth.
+  const isDrawing = tab === "draw" && !isLarge && !kept.isNotesOnly;
+  const tool = isDrawing ? toolFor(pen, marks, drawings) : undefined;
+  const proceduresMarked = useMemo(
+    () => new Set(linesMarked(marked, byKey).flatMap(({ row }) => (row.Procedure ? [row.ObjectNum] : []))),
+    [marked, byKey],
+  );
+
   // ---- Drawing ------------------------------------------------------------------------------------------------------------------------
 
   const teethPart = (
@@ -200,6 +218,8 @@ export function Everything({
       planned={onPlans}
       teeth={teethTyped.length > 0 ? teethTyped : teeth}
       onTeeth={setTeeth}
+      tool={tool}
+      withDrawings={drawings.shown}
       isLarge={isLarge}
       onLarge={() => router.history.push(`/patients/${chart.PatNum}/chart${isLarge ? "" : "/teeth"}`)}
     />
@@ -215,15 +235,11 @@ export function Everything({
 
   const marking = {
     PatNum,
-    marks: chart.ToothInitials ?? noMarks,
+    marks,
     numbering: numberingOf(lists.pref("UseInternationalToothNumbers")),
     teeth,
   };
   const { isPlain } = limits;
-  const tabs: readonly (readonly [Tab, string])[] = [
-    ...partsOfPage(lists, limits, countPlanned(chart.PlannedAppts ?? [])),
-  ];
-  const tab = tabs.some(([one]) => one === kept.tab) ? kept.tab : "enter";
   const status = statusOf({
     isChanging: reading.isChanging,
     showsPlans,
@@ -297,7 +313,7 @@ export function Everything({
               )}
               {tab === "missing" && <MissingTab {...marking} onTeeth={setTeeth} />}
               {tab === "movements" && <MovementsTab {...marking} />}
-              {tab === "draw" && <LaterPart>Here one draws and writes on the tooth chart.</LaterPart>}
+              {tab === "draw" && <DrawTab lists={lists} marks={marks} pen={pen} onPen={setPen} drawings={drawings} />}
               {tab === "ortho" && (
                 <LaterPart>
                   The ortho chart and its hardware. The hardware of the last exam shows on the teeth.
@@ -307,7 +323,9 @@ export function Everything({
                 <PlannedTab
                   chart={chart}
                   lists={lists}
+                  live={live}
                   today={today}
+                  marked={proceduresMarked}
                   showsCompleted={kept.showsCompleted}
                   onShowCompleted={(showsCompleted) => keep({ showsCompleted })}
                 />

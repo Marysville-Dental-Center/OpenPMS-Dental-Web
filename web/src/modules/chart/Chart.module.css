@@ -317,6 +317,12 @@
   min-height: 0;
 }
 
+/* Where the upper row has no height of its own, a list that went by its rows would change with its own scroll bar, back and forth. */
+:global(:root[data-density="touch"]) .work > .list {
+  flex: none;
+  height: 20rem;
+}
+
 .space {
   flex: 1;
 }

@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import type { Schemas } from "../../api/types";
 import { columnsOf, columnsOffered } from "./columns";
 import { type Fact, factsOf, fieldsOf, partsOf, showAge, summaryOf } from "./info";
-import { countPlanned, type Planned, plannedLines, releaseOf } from "./planned";
+import { countPlanned, type Planned, plannedLines, releaseOf } from "./planned/planned";
 import { currentPlans, planLines } from "./plans";
 import type { Chart } from "./rows";
 import { codes, linesOf, makeChart, makeLists, PatNum, placeColor, procedure, today } from "./testing";

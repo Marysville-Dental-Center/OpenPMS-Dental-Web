@@ -1,54 +1,78 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The planned appointments, for looking.
-import { useMemo } from "react";
-import { useOpenPanel } from "../../app/panels";
-import { Button } from "../../ui/Button";
-import type { Day } from "../../ui/dates";
-import { CheckField } from "../../ui/Field";
-import type { Column } from "../../ui/grid/arrange";
-import { Grid } from "../../ui/grid/Grid";
-import styles from "./Chart.module.css";
-import { Later, laterEntry } from "./Later";
-import type { Lists } from "./lists";
-import { type PlannedLine, plannedLines } from "./planned";
-import type { Chart } from "./rows";
+// The planned appointments: the visits that the patient needs, in their order. Note and scheduling stand below their row, so that nothing scrolls
+// sideways.
+import { useMemo, useState } from "react";
+import { useSidePanel } from "../../../app/panel";
+import { useOpenPanel } from "../../../app/panels";
+import { useRights } from "../../../app/rights";
+import { Button, blockedText } from "../../../ui/Button";
+import type { Day } from "../../../ui/dates";
+import { CheckField } from "../../../ui/Field";
+import type { Column } from "../../../ui/grid/arrange";
+import { Grid } from "../../../ui/grid/Grid";
+import type { Key } from "../../../ui/grid/select";
+import styles from "../Chart.module.css";
+import { Later, laterEntry } from "../Later";
+import type { Lists } from "../lists";
+import type { Live } from "../live";
+import type { Chart } from "../rows";
+import { NewPlannedPanel } from "./NewPlannedPanel";
+import { besides, type PlannedLine, plannedLines } from "./planned";
+import { usePlanned } from "./usePlanned";
 
 const columns: readonly Column<PlannedLine>[] = [
-  {
-    id: "place",
-    head: "#",
-    width: 25,
-    align: "center",
-    text: (line) => String(line.place),
-    sortBy: (line) => line.place,
-  },
-  { id: "minutes", head: "Min", width: 35, text: (line) => String(line.minutes), sortBy: (line) => line.minutes },
-  { id: "procedures", head: "Procedures", width: 150, grow: 2, isWrapped: true, text: (line) => line.procedures },
-  { id: "note", head: "Note", width: 90, grow: 2, isWrapped: true, text: (line) => line.planned.Note },
-  { id: "scheduled", head: "DateSched", width: 84, text: (line) => line.scheduled, sortBy: (line) => line.day },
-  { id: "release", head: "Scheduling", width: 110, grow: 1, isWrapped: true, text: (line) => line.release },
+  { id: "place", head: "#", width: 32, align: "center", text: (line) => String(line.place) },
+  { id: "minutes", head: "Min", width: 44, text: (line) => String(line.minutes) },
+  { id: "procedures", head: "Procedures", width: 76, grow: 1, isWrapped: true, text: (line) => line.procedures },
+  { id: "scheduled", head: "DateSched", width: 80, text: (line) => line.scheduled },
 ];
 const rowKey = (line: PlannedLine) => line.planned.AptNum;
+const lookOf = ({ ink, ground }: PlannedLine) => ({ ink, ground });
+const noteOf = ({ planned: { Note }, release }: PlannedLine) =>
+  [Note, release && `Scheduling: ${release}`].filter(Boolean).join("\n") || undefined;
+const nothing: readonly never[] = [];
+const noKeys: ReadonlySet<Key> = new Set();
+
 export function PlannedTab({
   chart,
   lists,
+  live,
   today,
+  marked: markedRows,
   showsCompleted,
   onShowCompleted,
 }: {
   chart: Chart;
   lists: Lists;
+  live: Live;
   today: Day;
+  /** Procedures that are marked in the progress notes: a new one begins with them. */
+  marked: ReadonlySet<number>;
   showsCompleted: boolean;
   onShowCompleted: (shows: boolean) => void;
 }) {
-  const lines = useMemo(
-    () => plannedLines(chart.PlannedAppts ?? [], showsCompleted, lists, today),
-    [chart.PlannedAppts, showsCompleted, lists, today],
-  );
+  const all = chart.PlannedAppts ?? nothing;
+  const lines = useMemo(() => plannedLines(all, showsCompleted, lists, today), [all, showsCompleted, lists, today]);
+  const [marked, setMarked] = useState(noKeys);
+  const chosen = lines.filter((line) => marked.has(rowKey(line)));
+  const { open: openSide } = useSidePanel();
   const openPanel = useOpenPanel();
-  const open = ({ planned }: PlannedLine) => void openPanel("appointment", { AptNum: planned.AptNum });
+  const { missing } = useRights();
+  const { remove, move, setDone, isSaving } = usePlanned(chart.PatNum, all);
   const isDone = chart.Family.Members.find((one) => one.PatNum === chart.PatNum)?.PlannedIsDone ?? false;
+
+  const open = ({ planned }: PlannedLine) => void openPanel("appointment", { AptNum: planned.AptNum });
+  const add = () =>
+    void openSide(<NewPlannedPanel live={live} planned={all} marked={markedRows} />, { name: "new planned" });
+  const needsOne = chosen.length !== 1 && { why: chosen.length === 0 ? "Mark one first." : "Mark only one." };
+  const whyNotDelete = blockedText(missing("AppointmentDelete"));
+  const { above, below } = besides(lines, chosen.length === 1 ? chosen[0] : undefined);
+  const up = needsOne || (!above && { why: "It is the first one." });
+  const down = needsOne || (!below && { why: "It is the last one." });
+  const go = (beside: PlannedLine | undefined) => {
+    const [one] = chosen;
+    if (one && beside) void move(one.planned.AptNum, beside.planned.AptNum);
+  };
   return (
     <>
       <div className={styles.list}>
@@ -57,23 +81,75 @@ export function PlannedTab({
           rows={lines}
           columns={columns}
           rowKey={rowKey}
+          rowLook={lookOf}
+          note={noteOf}
+          noteFrom="minutes"
+          keepsOrder
+          selection="many"
+          selected={marked}
+          onSelect={setMarked}
           onOpen={open}
-          menu={([line]) => [
-            { text: "Open...", onSelect: () => line && open(line) },
-            ...["Schedule", "Scheduling", "Up", "Down", "Delete"].map((text) => laterEntry(text)),
-          ]}
+          menu={(rows) => {
+            const [line] = rows;
+            const isOne = rows.length === 1 && line;
+            const single = isOne ? {} : { why: "Mark only one." };
+            return [
+              { text: "Open...", onSelect: () => line && open(line), ...single },
+              {
+                text: "Scheduling...",
+                onSelect: () =>
+                  line && void openPanel("appointment", { AptNum: line.planned.AptNum, opensAt: "Scheduling" }),
+                ...single,
+              },
+              laterEntry("Pinboard"),
+              {
+                text: "Lab Case",
+                onSelect: () =>
+                  line && void openPanel("lab-case", { PatNum: chart.PatNum, AptNum: line.planned.AptNum }),
+                ...single,
+              },
+              "line",
+              { text: "Up", onSelect: () => go(above), ...up },
+              { text: "Down", onSelect: () => go(below), ...down },
+              "line",
+              {
+                text: "Delete",
+                isDanger: true,
+                onSelect: () => void remove(rows),
+                ...(whyNotDelete && { why: whyNotDelete }),
+              },
+            ];
+          }}
           startsCompact
           empty="No planned appointments."
         />
       </div>
       <div className={styles.row}>
-        <Button icon="add" onPress={() => void openPanel("appointment", { PatNum: chart.PatNum, IsPlanned: true })}>
+        <Button icon="add" onPress={add} {...missing("AppointmentCreate")}>
           Add
         </Button>
+        <Button
+          busy={isSaving}
+          onPress={() => void remove(chosen)}
+          {...(chosen.length === 0 ? { why: "Mark one first." } : whyNotDelete && { why: whyNotDelete })}
+        >
+          Delete
+        </Button>
         <Later kind="plain">Pinboard</Later>
+        <Button icon="up" iconOnly busy={isSaving} onPress={() => go(above)} {...up}>
+          Up
+        </Button>
+        <Button icon="down" iconOnly busy={isSaving} onPress={() => go(below)} {...down}>
+          Down
+        </Button>
         <span className={styles.space} />
         <CheckField label="Show Completed" checked={showsCompleted} onChange={onShowCompleted} />
-        <CheckField label="Done" checked={isDone} readOnly onChange={() => {}} />
+        <CheckField
+          label="Done"
+          checked={isDone}
+          readOnly={!isDone && all.length > 0 && whyNotDelete !== undefined}
+          onChange={(is) => void setDone(is)}
+        />
       </div>
     </>
   );

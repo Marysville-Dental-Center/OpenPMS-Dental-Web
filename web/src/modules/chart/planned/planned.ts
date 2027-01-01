@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The planned appointments (ChartModules.MakePlannedApt and ControlChart.FillPlanned in the Windows app).
-import type { Schemas } from "../../api/types";
-import { fromArgb } from "../../ui/colors";
-import { type Day, shortDate } from "../../ui/dates";
-import type { Lists } from "./lists";
-import { dayOf } from "./rows";
+import type { Schemas } from "../../../api/types";
+import { fromArgb } from "../../../ui/colors";
+import { type Day, shortDate } from "../../../ui/dates";
+import type { Lists } from "../lists";
+import { dayOf, groupCode, type Line } from "../rows";
 
 export type Planned = Schemas["ChartModulePlanned"];
 
@@ -108,4 +108,30 @@ export function releaseOf(release: Planned["Release"]): string {
           : `Online until ${until}`;
   }
   return release.RuleName ? `Auto: ${release.RuleName}, ${text.charAt(0).toLowerCase()}${text.slice(1)}` : text;
+}
+
+// ---- The order, and what a new one can have --------------------------------------------------------------------------------------------
+
+export const besides = (lines: readonly PlannedLine[], line: PlannedLine | undefined) => {
+  const at = line ? lines.indexOf(line) : -1;
+  return at < 0 ? { above: undefined, below: undefined } : { above: lines[at - 1], below: lines[at + 1] };
+};
+
+/** All numbers in their new order: one goes to the place of another, and those between move up by one. */
+export function movedTo(all: readonly Planned[], AptNum: number, beside: number): readonly number[] {
+  const numbers = all.toSorted((one, other) => one.ItemOrder - other.ItemOrder).map((one) => one.AptNum);
+  const [from, to] = [numbers.indexOf(AptNum), numbers.indexOf(beside)];
+  if (from < 0 || to < 0) return numbers;
+  const rest = numbers.filter((one) => one !== AptNum);
+  return [...rest.slice(0, to), AptNum, ...rest.slice(to)];
+}
+
+/** What is planned and on no planned appointment yet: by priority, those without one last, then as it was entered. */
+export function toPlan(lines: readonly Line[], lists: Pick<Lists, "def">): readonly Line[] {
+  const place = ({ row }: Line) => lists.def(row.Procedure?.Priority)?.ItemOrder ?? Number.MAX_SAFE_INTEGER;
+  return lines
+    .filter(({ row: { Procedure: procedure }, code }) =>
+      Boolean(procedure?.ProcStatus === "TP" && !procedure.PlannedAptNum && code !== groupCode),
+    )
+    .toSorted((one, other) => place(one) - place(other));
 }

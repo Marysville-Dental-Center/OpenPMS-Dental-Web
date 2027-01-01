@@ -713,15 +713,18 @@ function muchTreatment() {
     Note: "",
     Rows: members.map((row) => ({ ProcNum: row.ObjectNum, Priority: row.Procedure.Priority ?? null })),
   });
-  const planning = (AptNum, ProcDescript, Procs, more = {}) => ({
-    AptNum,
-    ItemOrder: AptNum,
-    Pattern: "XXXXXXXXXXXX",
-    Note: "",
-    ProcDescript,
-    Procs: Procs.map(({ ObjectNum, Procedure }) => ({ ProcNum: ObjectNum, ProcStatus: Procedure.ProcStatus })),
-    ...more,
-  });
+  const planning = (AptNum, ProcDescript, Procs, more = {}) => {
+    for (const { Procedure } of Procs) Procedure.PlannedAptNum = AptNum;
+    return {
+      AptNum,
+      ItemOrder: AptNum,
+      Pattern: "XXXXXXXXXXXX",
+      Note: "",
+      ProcDescript,
+      Procs: Procs.map(({ ObjectNum, Procedure }) => ({ ProcNum: ObjectNum, ProcStatus: Procedure.ProcStatus })),
+      ...more,
+    };
+  };
   return {
     ProgressNotes: rows,
     ToothInitials: [
@@ -1072,6 +1075,13 @@ function savesOf(refuse, change) {
       },
       ...more,
     });
+  const markWith = (number) => {
+    for (const [PatNum, chart] of made) {
+      const mark = chart.ToothInitials?.find((one) => one.ToothInitialNum === Number(number));
+      if (mark) return { PatNum, chart, mark };
+    }
+    throw refuse(404, "not_found", "It isn't there any more.");
+  };
   const newest = (row) => row.Procedure.Notes?.[0];
   const write = (found, session, Note) => {
     const { row } = found;
@@ -1219,6 +1229,103 @@ function savesOf(refuse, change) {
         chart.ToothInitials = marks;
         touch({ PatNum }, "toothinitial.updated");
         return { Items: marks };
+      },
+    ],
+    [
+      /^POST \/api\/v1\/toothinitials$/,
+      (session, { PatNum, ...fields }) => {
+        needs(session, "ChartModule");
+        last += 1;
+        const made1 = { ToothInitialNum: last, PatNum, ...fields };
+        const chart = chartOf(PatNum);
+        chart.ToothInitials = [...(chart.ToothInitials ?? []), made1];
+        touch({ PatNum }, "toothinitial.created");
+        return made1;
+      },
+    ],
+    [/^GET \/api\/v1\/toothinitials\/(\d+)$/, (_session, _query, number) => markWith(number).mark],
+    [
+      /^PUT \/api\/v1\/toothinitials\/(\d+)$/,
+      (session, fields, number) => {
+        needs(session, "ChartModule");
+        const { PatNum, mark } = markWith(number);
+        Object.assign(mark, fields);
+        touch({ PatNum }, "toothinitial.updated");
+        return mark;
+      },
+    ],
+    [
+      /^DELETE \/api\/v1\/toothinitials\/(\d+)$/,
+      (session, _body, number) => {
+        needs(session, "ChartModule");
+        const { PatNum, chart, mark } = markWith(number);
+        chart.ToothInitials = chart.ToothInitials.filter((one) => one !== mark);
+        touch({ PatNum }, "toothinitial.deleted");
+        return undefined;
+      },
+    ],
+    [
+      /^POST \/api\/v1\/appointments\/Planned$/,
+      (session, { PatNum, ProcNums, Note = "" }) => {
+        needs(session, "AppointmentCreate");
+        last += 1;
+        const rows = ProcNums.map((number) => find(number).row);
+        for (const row of rows) row.Procedure.PlannedAptNum = last;
+        const chart = chartOf(PatNum);
+        chart.PlannedAppts = [
+          ...(chart.PlannedAppts ?? []),
+          {
+            AptNum: last,
+            ItemOrder: last,
+            Pattern: "X".repeat(6 * rows.length),
+            Note,
+            ProcDescript: rows
+              .map((row) => `${row.Procedure.ToothNum ?? ""} ${codeOf(row.Procedure.CodeNum).AbbrDesc}`.trim())
+              .join(", "),
+            Procs: rows.map((row) => ({ ProcNum: row.ObjectNum, ProcStatus: "TP" })),
+          },
+        ];
+        touch({ PatNum }, "appointment.created");
+        return { AptNum: last, PatNum, AptStatus: "Planned" };
+      },
+    ],
+    [
+      /^POST \/api\/v1\/appointments\/Planned\/Reorder$/,
+      (session, { PatNum, AptNums }) => {
+        needs(session, "ChartModule");
+        const chart = chartOf(PatNum);
+        chart.PlannedAppts = AptNums.map((AptNum, index) => ({
+          ...chart.PlannedAppts.find((one) => one.AptNum === AptNum),
+          ItemOrder: index + 1,
+        }));
+        touch({ PatNum }, "appointment.updated");
+        return undefined;
+      },
+    ],
+    [
+      /^POST \/api\/v1\/appointments\/Planned\/Done$/,
+      (session, { PatNum, IsDone }) => {
+        needs(session, "ChartModule");
+        const chart = chartOf(PatNum);
+        const AptNums = IsDone ? (chart.PlannedAppts ?? []).map((one) => one.AptNum) : [];
+        if (IsDone) chart.PlannedAppts = [];
+        chart.patient = { ...chart.patient, PlannedIsDone: IsDone };
+        touch({ PatNum }, "appointment.deleted");
+        return { AptNums };
+      },
+    ],
+    [
+      /^POST \/api\/v1\/appointments\/Remove$/,
+      (session, { AptNums, Source }) => {
+        // Those of the book are deleted there.
+        if (Source !== "Chart") return pass;
+        needs(session, "AppointmentDelete");
+        for (const [PatNum, chart] of made) {
+          if (!chart.PlannedAppts?.some((one) => AptNums.includes(one.AptNum))) continue;
+          chart.PlannedAppts = chart.PlannedAppts.filter((one) => !AptNums.includes(one.AptNum));
+          touch({ PatNum }, "appointment.deleted");
+        }
+        return { AptNums, ProcNumsCompleted: [] };
       },
     ],
     [

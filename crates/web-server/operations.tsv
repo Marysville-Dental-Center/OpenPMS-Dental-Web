@@ -61,6 +61,7 @@ POST	/patfields	createPatField	save
 POST	/patrestrictions	createPatRestriction	save
 POST	/payortypes	createPayorType	save
 POST	/perioexams	createPerioExam	save
+POST	/appointments/Planned	createPlannedAppointment	save
 POST	/popups	createPopup	save
 POST	/procedurelogs/GroupNote	createProcedureGroupNote	save
 POST	/procedurelogs/Batch	createProcedures	save
@@ -71,6 +72,7 @@ POST	/taskattachments	createTaskAttachment	save
 POST	/tasklists	createTaskList	save
 POST	/tasknotes	createTaskNote	save
 POST	/tasksubscriptions	createTaskSubscription	save
+POST	/toothinitials	createToothInitial	save
 POST	/treatplans	createTreatPlan	save
 POST	/usergroups	createUserGroup	save
 POST	/zipcodes	createZipCode	save
@@ -116,6 +118,7 @@ DELETE	/taskattachments/{TaskAttachmentNum}	deleteTaskAttachment	save
 DELETE	/tasklists/{TaskListNum}	deleteTaskList	save
 DELETE	/tasknotes/{TaskNoteNum}	deleteTaskNote	save
 DELETE	/tasksubscriptions/{TaskSubscriptionNum}	deleteTaskSubscription	save
+DELETE	/toothinitials/{ToothInitialNum}	deleteToothInitial	save
 DELETE	/treatplans/{TreatPlanNum}	deleteTreatPlan	save
 DELETE	/usergroups/{UserGroupNum}	deleteUserGroup	save
 DELETE	/vitalsigns/{VitalsignNum}	deleteVitalsign	save
@@ -219,6 +222,7 @@ GET	/tasklists/Tree	getTaskListTree	read
 GET	/tasknotes/{TaskNoteNum}	getTaskNote	read
 GET	/tasksubscriptions/{TaskSubscriptionNum}	getTaskSubscription	read
 GET	/tasks/View	getTaskView	read
+GET	/toothinitials/{ToothInitialNum}	getToothInitial	read
 GET	/treatplans/{TreatPlanNum}	getTreatPlan	read
 GET	/patients/{PatNum}/TreatPlanEdit	getTreatPlanEdit	read
 GET	/treatplanmodules/{PatNum}	getTreatPlanModule	read
@@ -328,6 +332,7 @@ POST	/claims/{ClaimNum}/ReleaseSeatHold	releaseClaimSeatHold	save
 POST	/comm/inbox/items/{InboxItemNum}/Reopen	reopenCommInboxItem	save
 POST	/tasks/{TaskNum}/Reopen	reopenTask	save
 POST	/apptfielddefs/Reorder	reorderApptFieldDefs	save
+POST	/appointments/Planned/Reorder	reorderPlannedAppointments	save
 POST	/providers/Reorder	reorderProviders	save
 PUT	/appointmenttypes	replaceAppointmentTypes	save
 PUT	/operatories	replaceOperatorys	save
@@ -376,6 +381,7 @@ POST	/definitions/{DefNum}/ShowForClaimAttach	setImageCategoryShownForClaimAttac
 POST	/grouppermissions/SetItems	setItemPermissions	save
 POST	/patients/{PatNum}/SetStatus	setPatientStatus	save
 PUT	/perioexams/{PerioExamNum}/SkippedTeeth	setPerioExamSkippedTeeth	save
+POST	/appointments/Planned/Done	setPlannedAppointmentsDone	save
 POST	/recalltypes/{RecallTypeNum}/Triggers	setRecallTypeTriggers	save
 POST	/toothinitials/SetMarks	setToothMarks	save
 POST	/treatplans/Priorities	setTreatPlanPriorities	save
@@ -438,6 +444,7 @@ PUT	/tasks/{TaskNum}	updateTask	save
 PUT	/taskattachments/{TaskAttachmentNum}	updateTaskAttachment	save
 PUT	/tasklists/{TaskListNum}	updateTaskList	save
 PUT	/tasknotes/{TaskNoteNum}	updateTaskNote	save
+PUT	/toothinitials/{ToothInitialNum}	updateToothInitial	save
 PUT	/treatplans/{TreatPlanNum}	updateTreatPlan	save
 POST	/procedurelogs/UpdateFees	updateTreatPlanFees	save
 PUT	/usergroups/{UserGroupNum}	updateUserGroup	save
