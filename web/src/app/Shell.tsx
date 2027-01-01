@@ -26,7 +26,7 @@ import { Gated, useGate } from "./mayOpen";
 import { OverPart } from "./OverPart";
 import { PatientHeader } from "./PatientHeader";
 import { useSidePanel } from "./panel";
-import { nameOf, usePatient, usePatients } from "./patient";
+import { usePatient } from "./patient";
 import {
   addressFor,
   type Destination,
@@ -40,6 +40,7 @@ import {
 } from "./places";
 import { RoomProvider, room, useMeasuredRoom } from "./room";
 import { Search } from "./Search";
+import { SelectedInWay, SelectedLine } from "./SelectedPatient";
 import { loadSelectPatient, SelectPatient } from "./SelectPatient";
 import styles from "./Shell.module.css";
 import { useSession } from "./session";
@@ -133,6 +134,7 @@ function Ways({
   addressOf,
   onGo,
   few,
+  showsWho = false,
 }: {
   now: Destination["name"] | undefined;
   /** Nothing where one first has to choose a patient. */
@@ -140,10 +142,9 @@ function Ways({
   onGo: (way: Destination) => void;
   /** So many stand there, the rest behind "More". */
   few?: number | undefined;
+  /** The page isn't a patient's. */
+  showsWho?: boolean;
 }) {
-  const { PatNum, follows } = usePatient();
-  const { rows } = usePatients(PatNum === null ? [] : [PatNum]);
-  const patient = rows?.[0];
   const counts = useCounts();
   const rest = few === undefined ? [] : destinations.slice(few);
   const inRest = rest.reduce((sum, way) => sum + (counts.get(way.place) ?? 0), 0);
@@ -157,12 +158,7 @@ function Ways({
             <span className={styles.words}>
               {way.name}
               {/* The selected patient is never further away than this, also on pages that aren't theirs. */}
-              {way.name === "Patients" && now !== "Patients" && patient && (
-                <small>
-                  {!follows && <Icon name="pin" />}
-                  {nameOf(patient)}
-                </small>
-              )}
+              {way.name === "Patients" && showsWho && <SelectedInWay />}
             </span>
             {counts.has(way.place) && <span className={styles.count}>{counts.get(way.place)}</span>}
           </>
@@ -227,6 +223,8 @@ export function Shell() {
   const ofPatient =
     gate.is !== "open" ? undefined : inAddress ? Number(inAddress) : whose?.tab ? whose.PatNum : undefined;
   const now = ofPatient || inAddress ? "Patients" : destinationAt(path);
+  /** On a patient's own page the patient's header says who it is, also where one isn't let in and it says nothing. */
+  const showsWho = !ofPatient && !inAddress;
 
   useScroll(main);
   const over = useRef<HTMLDivElement>(null);
@@ -298,7 +296,15 @@ export function Shell() {
             <Tooth />
             <span className={styles.brandName}>Open PMS</span>
           </Link>
-          {!isUpright && <Ways now={now} addressOf={addressOf} onGo={go} few={space >= room.little ? 3 : undefined} />}
+          {!isUpright && (
+            <Ways
+              now={now}
+              addressOf={addressOf}
+              onGo={go}
+              few={space >= room.little ? 3 : undefined}
+              showsWho={showsWho}
+            />
+          )}
           <Search ref={search} />
           <NewMenu isNarrow={space >= room.little} />
           <div className={styles.side}>
@@ -327,6 +333,7 @@ export function Shell() {
           onSelectPatient={() => selectPatient()}
         />
       )}
+      {isUpright && showsWho && <SelectedLine onSelectPatient={() => selectPatient()} />}
       <div className={styles.bars}>
         {!isConnected && (
           <Bar kind="warning" actions={path !== "/offline" && <Link to="/offline">Schedule copy</Link>}>

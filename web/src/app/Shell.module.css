@@ -98,7 +98,7 @@
   cursor: pointer;
 }
 
-.way svg {
+.way > svg {
   display: none;
 }
 
@@ -118,22 +118,6 @@
 
 .words {
   display: grid;
-}
-
-.words small {
-  display: block;
-  overflow: hidden;
-  max-width: 7.5rem;
-  font-size: 0.71875rem;
-  font-weight: 400;
-  text-overflow: ellipsis;
-}
-
-.words small svg {
-  display: inline;
-  width: 0.75rem;
-  height: 0.75rem;
-  vertical-align: -0.125rem;
 }
 
 .count {
@@ -297,10 +281,6 @@
   .way[aria-current] {
     background: var(--accent-subtle);
     color: var(--accent-strong);
-  }
-
-  .words small {
-    display: none;
   }
 }
 

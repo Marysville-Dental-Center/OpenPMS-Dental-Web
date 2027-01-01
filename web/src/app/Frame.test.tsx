@@ -140,11 +140,37 @@ test("the patient stays from tab to tab, and is one click or key away on other p
   key("3", { altKey: true });
   await screen.findByRole("heading", { level: 1, name: "Tasks" });
   expect(screen.queryByRole("region", { name: "Patient" })).toBeNull();
-  await screen.findByRole("link", { name: /^Patients\s*Sample, Anna$/ });
+  await screen.findByRole("link", { name: /^Patients\s*Sample, Anna\s*· 41$/ });
   await expectNoAxeFaults();
   key("2", { altKey: true });
   await screen.findByRole("heading", { level: 1, name: "Chart" });
   expect(location.pathname).toBe("/patients/912/chart");
+});
+
+test("where the ways stand at the foot the selected patient has a line of their own, right after a search too", async () => {
+  const list = { matches: true, addEventListener: () => {}, removeEventListener: () => {} };
+  vi.stubGlobal("matchMedia", (query: string) => ({ ...list, matches: query.includes("max-width") }));
+  window.history.replaceState(null, "", "/tasks");
+  render(<Frame />);
+  const line = within(await screen.findByRole("region", { name: "Selected patient" }));
+  expect(line.queryByRole("button")).toBeNull();
+  const search = async (words: string, name: RegExp) => {
+    fireEvent.change(screen.getByRole("combobox", { name: /^Search/ }), { target: { value: words } });
+    fireEvent.click(await screen.findByRole("option", { name }));
+  };
+  await search("Sample", /^Sample, Anna/);
+  await line.findByText("Sample, Anna");
+  line.getByText("41 years · #912");
+  await search("Sample", /^Sample, Ben/);
+  await line.findByText("Sample, Ben");
+  expect(line.queryByText("Sample, Anna")).toBeNull();
+  await expectNoAxeFaults(screen.getByRole("region", { name: "Selected patient" }));
+  fireEvent.click(line.getByRole("button", { name: "Select Patient" }));
+  await screen.findByRole("complementary", { name: "Select Patient" });
+  // On the patient's own pages their header says it, and it stands there once.
+  fireEvent.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Patients" }));
+  await within(await screen.findByRole("region", { name: "Patient" })).findByText("Sample, Ben");
+  expect(screen.queryByRole("region", { name: "Selected patient" })).toBeNull();
 });
 
 test("Select Patient: typing, arrows and Enter; the module stays", async () => {
