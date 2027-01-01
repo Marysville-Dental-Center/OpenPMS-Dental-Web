@@ -153,7 +153,7 @@ The page must never show one patient's image as another's. So it was decided:
 
 ## Not done, not tried
 
-- Every save but the line in the log for a download, and every button for one. So the page doesn't look for files that were put into the patient's folder outside of the program (`adoptPatientFiles`).
+- Every button that saves, but the download, which writes its line in the log. So the page doesn't look for files that were put into the patient's folder outside of the program (`adoptPatientFiles`).
 - **Videos and other files** aren't opened: the page says to use the Windows app. They can be downloaded. A video needs `media-src blob:` in the security policy.
   A file that is still in its note isn't shown either.
 - The web server reads no DICOM file yet ([web-server.md](../web-server.md#pictures)): such an X-ray says that it can't be shown.

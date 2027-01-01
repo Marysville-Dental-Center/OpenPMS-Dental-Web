@@ -105,7 +105,8 @@ the page shows the names of the fields as they are stored.
 
 ## Not done, not tried
 
-- Nothing that changes a mount is built, no "Adjusted", no zoom of the whole mount.
+- No button changes a mount yet. The rules, saves and undo for moving, unmounting, taking out, splitting, drawing and the layers are written and tested
+  (`web/src/modules/imaging/changes`); retaking and the window of its slots aren't. No "Adjusted", no zoom of the whole mount.
 - Drawings and findings on a mount don't show; a line above it says so, with their number.
 - Shown in Chromium with made-up pictures, looked at, and checked with axe. Not beside the Windows app on the same mount, not on a tablet, not in another browser.
 - Text: the letters of another font break their lines elsewhere.

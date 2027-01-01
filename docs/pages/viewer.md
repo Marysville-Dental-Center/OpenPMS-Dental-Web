@@ -115,7 +115,7 @@ The rules of [Imaging](images.md#whose-image-it-is), and:
 
 ## Not done, not tried
 
-- Everything that saves. What the viewer part can't do yet stands in [image-viewer.md](../image-viewer.md): filters, crop, other angles, stored drawings. Above the image it says which of them it has.
+- Everything that saves: the rules, the saves and the way back are written and tested (`web/src/modules/imaging/changes`), and no button uses them yet. What the viewer part can't do yet stands in [image-viewer.md](../image-viewer.md): filters, crop, other angles, stored drawings. Above the image it says which of them it has.
 - **Color photos** come from the web server with their brightness, contrast and filters, at most 4096 points long; of a larger one the page says so. Not the file itself: it lacks these,
   and a browser would turn it as the camera says, which the record does already. They show turned and cropped as stored and can be made larger, smaller and moved
   like an X-ray (`ZoomView` in `web/src/ui/image-viewer`), but not turned, flipped or changed for looking.
