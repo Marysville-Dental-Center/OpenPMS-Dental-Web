@@ -100,6 +100,9 @@ export function screensOf(memory: QueryClient, PatNum: number): readonly Screen[
   ];
 }
 
+/** Saves that the API answers without this page's screen: asked for it, it does nothing (`screen_not_offered`). Their events say what has changed. */
+const withoutScreen: ReadonlySet<Name> = new Set(["createTask", "decideWorkflowPredeterminations"]);
+
 export interface Sending {
   /** The version that was read. */
   etag?: string | null | undefined;
@@ -162,7 +165,12 @@ export function useSend<N extends Name>(
       const { inputs, etag } = request;
       const screens = screensOf(memory, PatNum);
       const once = (now: Inputs<N>) =>
-        save(now, { screens, etag, ...(signers && { signers }), ...(deletes && { deletes }) });
+        save(now, {
+          ...(!withoutScreen.has(name) && { screens }),
+          etag,
+          ...(signers && { signers }),
+          ...(deletes && { deletes }),
+        });
       const saved: Saved<N> =
         typeof inputs === "function"
           ? (await saveAsking<N>((answers) => once((inputs as (answers: Answers) => Inputs<N>)(answers)))).saved
@@ -173,7 +181,7 @@ export function useSend<N extends Name>(
         readAgain(memory, ...screens.map((one) => [one.name, one.inputs]));
       return notDone(saved.error, makes);
     },
-    [memory, PatNum, save, saveAsking],
+    [memory, name, PatNum, save, saveAsking],
   );
   const again = useCallback(
     (sending: Sending) => {

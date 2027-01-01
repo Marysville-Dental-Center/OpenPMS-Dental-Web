@@ -31,16 +31,20 @@ const of = (numbers: number[], read: typeof appointments | undefined = appointme
 
 test("a group on one appointment shows its day and has nothing to schedule", () => {
   expect(of([1, 2])).toEqual({ visits: [{ AptNum: 70, text: "01/14/2027, 10:00 AM" }], toSchedule: null });
-  expect(of([1, 3]).visits.map((visit) => visit.text)).toEqual(["Today, 12:05 PM", "01/14/2027, 10:00 AM"]);
+  expect(of([1, 3]).visits.map((visit) => visit.text)).toEqual([
+    "1 of 2 today, 12:05 PM",
+    "1 of 2 on 01/14/2027, 10:00 AM",
+  ]);
   // Before the appointments are read, or when they can't be.
   expect(scheduleOf(912, [{ ProcNum: 1, isDone: false }], appointmentsOf(plan), undefined, today).visits).toEqual([
     { AptNum: 70, text: "Scheduled" },
   ]);
 });
 
-test("as long as one has no day, Schedule is for the rest", () => {
+test("as long as one has no day, the visit says how many are on it, and Schedule is for the rest", () => {
+  expect(of([1, 4], []).visits).toEqual([{ AptNum: 70, text: "1 of 2 scheduled" }]);
   expect(of([1, 4, 5])).toEqual({
-    visits: [{ AptNum: 70, text: "01/14/2027, 10:00 AM" }],
+    visits: [{ AptNum: 70, text: "1 of 3 on 01/14/2027, 10:00 AM" }],
     toSchedule: { PatNum: 912, ProcNums: [4, 5] },
   });
 });

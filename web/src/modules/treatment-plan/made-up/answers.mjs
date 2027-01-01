@@ -37,6 +37,8 @@ const told = ({ method, path }) =>
 export const begin = ({ patients, change, screen }) => {
   const answers = patterns(treatmentPlanAnswers(patients, refuse));
   return async (asked) => {
+    if (asked.path.startsWith("/workflow/") && asked.request.headers["openpms-screen"])
+      throw refuse(422, "screen_not_offered", "This save doesn't answer with that screen");
     const made = await answers(asked);
     if (!made || asked.method === "GET" || asked.path.startsWith("/workflow/")) return made;
     const [name, query] = (asked.request.headers["openpms-screen"] ?? "").split("?");

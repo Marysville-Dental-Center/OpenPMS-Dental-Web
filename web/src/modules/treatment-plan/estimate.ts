@@ -80,7 +80,7 @@ export function estimateOf(
     isLimited,
     asOf,
     today,
-  }: { plan: Pick<Plan, "TPStatus" | "DateTP">; payer: Payer; isLimited: boolean; asOf: Day; today: Day },
+  }: { plan: Pick<Plan, "TPStatus" | "DateTP" | "Rows">; payer: Payer; isLimited: boolean; asOf: Day; today: Day },
 ): Estimate {
   const paid = sum.first + sum.second;
   const discount = sum.discount - sum.aboveFee;
@@ -103,7 +103,7 @@ export function estimateOf(
 }
 
 function basisOf(
-  plan: Pick<Plan, "TPStatus" | "DateTP">,
+  plan: Pick<Plan, "TPStatus" | "DateTP" | "Rows">,
   payer: Payer,
   isLimited: boolean,
   asOf: Day,
@@ -111,7 +111,17 @@ function basisOf(
 ): string {
   if (isSaved(plan)) return plan.DateTP ? `As saved on ${shortDate(plan.DateTP)}` : "As it was saved";
   const day = `As of ${asOf === today ? "today" : shortDate(asOf)}`;
-  return payer === "insurance" ? `${day}, ${isLimited ? "with" : "without"} maximum and deductible` : day;
+  // As in the Windows app, what is on an appointment is estimated as of its day. Their rows say which.
+  const count = isLimited
+    ? (plan.Rows ?? []).filter((row) => row.IsByAppointment && row.EstimateDate !== asOf).length
+    : 0;
+  const visits =
+    count === 0
+      ? ""
+      : count === 1
+        ? ". One procedure with an appointment is as of its day"
+        : `. ${count} procedures with an appointment are as of its day`;
+  return (payer === "insurance" ? `${day}, ${isLimited ? "with" : "without"} maximum and deductible` : day) + visits;
 }
 
 function troubleOf(plan: Pick<Plan, "TPStatus">, off: readonly ProcedureRow[]): string {

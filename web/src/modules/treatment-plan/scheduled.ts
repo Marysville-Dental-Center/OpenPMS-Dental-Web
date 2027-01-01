@@ -16,7 +16,10 @@ export function timeOf(moment: string): string {
 
 export interface Visit {
   AptNum: number;
-  /** "1/14/2027, 10:00 AM", or "Today, 9:00 AM". Without its time as long as the appointments aren't read, or can't be. */
+  /**
+   * "01/14/2027, 10:00 AM", or "Today, 9:00 AM". Without its time as long as the appointments aren't read, or can't be. Where others of the group
+   * aren't on it: "3 of 27 on 01/14/2027, 10:00 AM".
+   */
   text: string;
 }
 export interface GroupSchedule {
@@ -59,9 +62,12 @@ export function scheduleOf(
     .map((AptNum) => ({ AptNum, moment: appointments?.find((one) => one.AptNum === AptNum)?.AptDateTime ?? "" }))
     .sort((one, other) => one.moment.localeCompare(other.moment))
     .map(({ AptNum, moment }): Visit => {
-      if (!moment) return { AptNum, text: "Scheduled" };
+      const count = open.filter((row) => hasDay(row) && row.AptNum === AptNum).length;
+      const some = count < rows.length ? `${count} of ${rows.length} ` : "";
+      if (!moment) return { AptNum, text: some ? `${some}scheduled` : "Scheduled" };
       const day = moment.slice(0, 10);
-      return { AptNum, text: `${day === today ? "Today" : shortDate(day)}, ${timeOf(moment)}` };
+      const on = day === today ? (some ? "today" : "Today") : `${some && "on "}${shortDate(day)}`;
+      return { AptNum, text: `${some}${on}, ${timeOf(moment)}` };
     });
   const rest = open.filter((row) => !hasDay(row));
   if (rest.length === 0) return { visits, toSchedule: null };

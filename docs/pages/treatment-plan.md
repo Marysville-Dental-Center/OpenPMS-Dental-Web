@@ -407,7 +407,8 @@ declines the others and makes the plan it was saved from the active one. Its ans
 
 ## What it saves
 
-Every save names this screen, `Openpms-Screen: getTreatPlanModule?PatNum=...` with the same parameters as the page's read, and its answer brings the page anew. The
+Every save names this screen, `Openpms-Screen: getTreatPlanModule?PatNum=...` with the same parameters as the page's read, and its answer brings the page anew. Two
+don't take a screen and refuse one (`screen_not_offered`): `decideWorkflowPredeterminations`, which answers with the decisions, and `createTask` for a withdrawal. The
 API writes the audit trail.
 
 | Save | Operation | Checked by | What else it changes |
@@ -575,11 +576,11 @@ Beside a panel and on a tablet held upright the cards stand below the procedures
 | Part of the page | How |
 |---|---|
 | Plans | Segments, a menu from six on. A double click, or Open under "...", opens the plan's panel. Status, day, signatures and who is responsible stand in a line below a saved plan |
-| Procedures | One `Grid`. Each priority begins with a row of its own: the practice's color as a dot, its name, its sums, and the day of its appointment, or **Schedule** for what has none |
+| Procedures | One `Grid`. Each priority begins with a row of its own: the practice's color as a dot, its name, its sums, and the day of its appointment, or **Schedule** for what has none. Where only some are on it, it says how many: "3 of 27 on 01/04/2027" |
 | A row | The name with its marks (Done, Sub, X, U, P, PreAuth ...); below it code, surfaces and what is to be known of the estimate. Its menu has the old buttons, with each priority in it |
 | Several rows | The bar at the foot: their sum, Set Priority, Plan Appt, Schedule, the rest under "..." |
 | Columns | Fee, Insurance and Patient first; the others of the practice's *Display Fields* in the menu, with the order and the sums. A last row has the totals when another column than the three shows |
-| Estimate | How fee, insurance and discount lead to the patient's part. Where they don't, it says so, and the API's amount stands. **Change** has *Estimates as of* and *Use Ins Max and Deduct* |
+| Estimate | How fee, insurance and discount lead to the patient's part. Where they don't, it says so, and the API's amount stands. What is on an appointment is estimated as of its day, as in the Windows app: the rows say so, and the line below the sum how many they are. **Change** has *Estimates as of* and *Use Ins Max and Deduct* |
 | Benefits | What is left; **Show all** has every amount of the old boxes |
 | Note | Changed in place, saved when one leaves it, and before Save TP |
 

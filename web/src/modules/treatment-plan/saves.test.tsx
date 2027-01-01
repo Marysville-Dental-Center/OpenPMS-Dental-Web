@@ -387,6 +387,8 @@ test("what was decided stands at once; what went out meanwhile is read again", a
   await waitFor(() => expect(result.current.use.list.states?.size).toBe(1));
   await act(async () => void (await result.current.use.decide("Yes", [2])));
   expect(saves()[0]?.body).toEqual({ PatNum: 912, ProcNums: [2], Decision: "Yes" });
+  // The API refuses this save when it is asked for a screen.
+  expect(saves()[0]?.headers.get("Openpms-Screen")).toBeNull();
   await waitFor(() => expect([...(result.current.use.list.states?.keys() ?? [])]).toEqual([1, 2]));
   const asked = () => sent.filter((one) => one.path === "/workflow/predeterminations").length;
   expect(asked()).toBe(1);

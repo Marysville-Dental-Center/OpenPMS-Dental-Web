@@ -717,6 +717,7 @@ test("a predetermination that went out is withdrawn by a task, in a list that on
   fireEvent.click(screen.getByRole("button", { name: "Create Task" }));
   await screen.findByText("The task is in Office / Payers");
   expect(saves()[0]?.body).toMatchObject({ TaskListNum: 2, ObjectType: "Patient", KeyNum: 912 });
+  expect(saves()[0]?.headers.get("Openpms-Screen")).toBeNull();
 });
 
 test("a discount says what it comes to, for all when none is selected", async () => {
