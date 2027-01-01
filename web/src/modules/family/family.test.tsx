@@ -328,6 +328,29 @@ test("a field that a colleague has changed meanwhile shows both, and a date that
   );
 });
 
+test("a patient field that can't be read holds up nothing else on the page, and never goes out itself (22)", async () => {
+  granted = ["FamilyModule", "PatientEdit", "PatientSSNView"];
+  others["POST /api/v1/patients/912/ShowField"] = (say) => say(200, { SSN: "900000001" });
+  others["POST /api/v1/patients/913/SetGuarantor"] = (say) => say(200, { Guarantor: 913, Members: [] });
+  open("/patients/912/family");
+  fireEvent.click(await screen.findByRole("button", { name: /^Change Member since/ }));
+  const date = screen.getByRole("textbox", { name: "Member since" });
+  fireEvent.change(date, { target: { value: "13/45" } });
+
+  fireEvent.click(within(await card("Patient information")).getByRole("button", { name: /^View/ }));
+  expect(await screen.findByText("900-00-0001")).toBeTruthy();
+  fireEvent.click(within(await more("More for Ben Sample")).getByRole("menuitem", { name: /Set Guarantor/ }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Set Guarantor" }));
+  await waitFor(() =>
+    expect(asked.filter(({ name }) => name === "POST /api/v1/patients/913/SetGuarantor")).toHaveLength(1),
+  );
+
+  fireEvent.keyDown(date, { key: "Enter" });
+  await pause();
+  expect(asked.some(({ name }) => name.includes("/patfields"))).toBe(false);
+  expect((date as HTMLInputElement).value).toBe("13/45");
+});
+
 test("payor types: one is added beside the page, and one with the day of another isn't sent (33)", async () => {
   const first = { PayorTypeNum: 1, PatNum: 912, DateStart: "2019-04-02", SopCode: "EX002", Note: "" };
   let all = [first];

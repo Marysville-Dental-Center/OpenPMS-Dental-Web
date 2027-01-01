@@ -29,7 +29,7 @@ const title = "Discount plan";
 export function useDropDiscountPlan(onScreen: OnScreen) {
   const confirm = useAsk();
   const choose = useChoose();
-  const { save, isSaving } = useSave("dropDiscountPlanSub");
+  const { save, isSaving } = useSave("dropDiscountPlanSub", { isAside: true });
   /** `sub`: as it stands on the screen. */
   const drop = async (sub: Schemas["DiscountPlanSub"], SubNote: string): Promise<string | undefined | null> => {
     const text = "The discounts of the patient's treatment planned procedures are then gone.";

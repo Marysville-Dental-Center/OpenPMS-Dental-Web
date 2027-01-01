@@ -26,7 +26,7 @@ const isMasked = (kind: string): kind is Masked => kind in masked;
 /** What was shown on request. It is kept only as long as the page is there, and never for another patient. */
 function useView(PatNum: number) {
   const tell = useTell();
-  const { save, isSaving } = useSave("showPatientField");
+  const { save, isSaving } = useSave("showPatientField", { isAside: true });
   const [seen, setSeen] = useState<Partial<Record<Masked, string>>>({});
   const view = async (kind: Masked) => {
     const { Field } = masked[kind];

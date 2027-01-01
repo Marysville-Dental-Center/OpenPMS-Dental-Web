@@ -33,9 +33,10 @@ export function useFamilyChanges({ answer, lists, onScreen }: Given) {
   const { select } = usePatient();
   const ask = useAsk();
   const tell = useTell();
-  const setGuarantor = useSave("setPatientGuarantor", { words: inDoubt });
+  // They take nothing out of a field, so one on the page that can't be read, as a patient field, holds none of them up.
+  const setGuarantor = useSave("setPatientGuarantor", { words: inDoubt, isAside: true });
   const remove = useSave("deletePatient");
-  const join = useSave("addToSuperFamily", { words: inDoubt });
+  const join = useSave("addToSuperFamily", { words: inDoubt, isAside: true });
   const leave = useSave("removeFromSuperFamily");
   const disband = useSave("disbandSuperFamily");
   const sync = useSave("syncPatientClones");
