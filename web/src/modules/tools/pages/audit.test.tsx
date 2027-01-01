@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The Audit Trail for the practice and for one patient, one entry of it, and the trail of one record.
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { lost, open, Refusal } from "../testing";
 
@@ -180,4 +180,20 @@ test("the connection breaks between two answers: what is there stays, and says t
   });
   await screen.findByText(/Only the newest ones are here/);
   expect((await rows())[0]?.textContent).toContain("Line 1");
+});
+
+test("the entries come on paper once the audit trail has it", async () => {
+  const print = vi.fn();
+  vi.stubGlobal("print", print);
+  const { of } = open("/audit", { has });
+  const found = await rows();
+  fireEvent.click(screen.getByRole("button", { name: "Print" }));
+  await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+  expect(of("POST /audit/trail/Printing").map(({ body }) => body)).toEqual([
+    { Kind: "AuditTrail", Action: "Previewed" },
+  ]);
+  const paper = document.querySelector("[data-paper]");
+  expect(paper?.textContent).toMatch(/Audit Trail\d\d\/\d\d\/2026 to/);
+  expect(paper?.querySelectorAll("tbody tr").length).toBeGreaterThanOrEqual(found.length);
+  vi.unstubAllGlobals();
 });

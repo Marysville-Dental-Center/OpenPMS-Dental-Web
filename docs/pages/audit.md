@@ -63,5 +63,4 @@ Each says since when such changes are entered at all, as the window does. Who ma
 
 | What | Why |
 |---|---|
-| **Print** | Printing of lists comes for all pages together. The button says so |
 | The trail of an ortho chart, with its days to choose from (`FormAuditOrtho`) | It belongs to the place `ortho-chart` |

@@ -20,7 +20,7 @@ Checks and fixes that the server runs over the practice's records. The windows a
 | Old | Checks for one time that were run |
 | Tools | Each first asks the server how much there is to do, says it, and begins after a question |
 | Runs | What was run, by whom and how it ended, the last 30 days at first |
-| Save | The results as a file |
+| Save, Print | The results as a file or on paper, on paper of the marked checks alone where some are marked. The audit trail has the printing |
 
 **Operations:** `listMaintenanceChecks`, `updateMaintenanceChecks`, `listMaintenanceRuns`; for the checks `runAccountingMaintenanceCheck`, `runAppointmentsMaintenanceCheck`, `runClaimsMaintenanceCheck`,
 `runClinicalMaintenanceCheck`, `runEmailMaintenance`, `runImagesMaintenanceCheck`, `runInsuranceMaintenanceCheck`, `runLedgerMaintenanceCheck`, `runPatientsMaintenanceCheck`, `runProceduresMaintenanceCheck`,
@@ -34,7 +34,6 @@ Checks and fixes that the server runs over the practice's records. The windows a
 
 | What | Why |
 |---|---|
-| **Print** | Printing of lists comes for all pages together. **Save** is there |
 | The Canadian checks | For practices in Canada; the Windows app shows them only there |
 | `MySQLServerOptionsValidate`, and the tools InnoDB, Optimize and Redundant Indexes | Work of the server's administrator |
 | The tools Appt Procs, Conversion Payment Dates (`FormDatabaseMaintConvPayDates`), Ins Pay Fix (`FormInsPayFix`), Insurance Plan Type, Pay Plan Payments, Repeat Charge | The Windows app has them; the page names each |

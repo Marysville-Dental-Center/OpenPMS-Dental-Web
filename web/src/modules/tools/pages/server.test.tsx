@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the server does for its records: Database Maintenance and Backup.
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { lost, open } from "../testing";
 
@@ -170,4 +170,19 @@ test("a check that has an explanation shows it, and one that only a patient's ru
   fireEvent.contextMenu(await row("ClaimPaymentCheckAmt"));
   fireEvent.click(await screen.findByRole("menuitem", { name: "Explain" }));
   expect(await screen.findByText(/do not match the amounts of the claims/)).toBeTruthy();
+});
+
+test("what the checks said comes on paper, of the marked ones alone", async () => {
+  const print = vi.fn();
+  vi.stubGlobal("print", print);
+  const { of } = open("/tools/maintenance", { has });
+  await mark("AppointmentsNoDateOrProcs");
+  press("Check");
+  await screen.findByText("AppointmentsNoDateOrProcs: 2 found");
+  press("Print");
+  await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+  expect(of("POST /audit/trail/Printing")[0]?.body).toEqual({ Kind: "DatabaseMaintenance", Action: "Previewed" });
+  const cells = [...document.querySelectorAll("[data-paper] tbody td")].map((one) => one.textContent);
+  expect(cells).toEqual(["AppointmentsNoDateOrProcs", "AppointmentsNoDateOrProcs: 2 found"]);
+  vi.unstubAllGlobals();
 });

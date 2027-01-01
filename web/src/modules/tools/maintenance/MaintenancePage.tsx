@@ -6,6 +6,7 @@ import { useInPractice } from "../../../app/clock";
 import { useApi } from "../../../app/data";
 import { keep } from "../../../app/exports";
 import { PatientField } from "../../../app/PatientField";
+import { listOf, PrintList } from "../../../app/PrintList";
 import { useSidePanel } from "../../../app/panel";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
@@ -13,7 +14,7 @@ import { isInDoubt, useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
-import { useToday } from "../../../ui/dates";
+import { shortDate, useToday } from "../../../ui/dates";
 import { CheckField } from "../../../ui/Field";
 import type { Column } from "../../../ui/grid/arrange";
 import { Grid } from "../../../ui/grid/Grid";
@@ -286,9 +287,19 @@ function Checks({ isOld, head }: { isOld: boolean; head: React.ReactNode }) {
           <Button why={said.size === 0 ? "Nothing was run yet." : undefined} onPress={write}>
             Save
           </Button>
-          <Button icon="print" why="Not here yet: save the results, or print them in the Windows app.">
-            Print
-          </Button>
+          <PrintList
+            grid={listOf(
+              ["Name", "Results"],
+              [...said]
+                .filter(([name]) => marked.size === 0 || marked.has(name))
+                .map(([name, { text }]) => ({ key: name, cells: [name, text] })),
+            )}
+            log={{ Kind: "DatabaseMaintenance" }}
+            title={title}
+            about={[shortDate(today), ...(PatNum ? [`Patient #${PatNum}`] : [])]}
+            why={said.size === 0 ? "Nothing was run yet." : undefined}
+            isRead={running === null}
+          />
         </>
       }
     >

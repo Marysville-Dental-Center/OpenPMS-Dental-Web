@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Audit Trail: who did what and when, for the practice or one patient (FormAudit). The filters stand in the address, as numbers, days and the
 // names of permissions; what is found is only on the screen.
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ask } from "../../../api/client";
 import { useAddress } from "../../../app/address";
 import { useInPractice } from "../../../app/clock";
 import { type Lists, prefOf, useLists } from "../../../app/lists";
 import { PatientField } from "../../../app/PatientField";
+import { daysOnPaper, PrintList } from "../../../app/PrintList";
 import { useSidePanel } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
 import { usePatient } from "../../../app/patient";
@@ -16,7 +17,7 @@ import { Button } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
 import { type Day, useToday } from "../../../ui/dates";
 import { TextField } from "../../../ui/Field";
-import { Grid } from "../../../ui/grid/Grid";
+import { Grid, type GridHandle } from "../../../ui/grid/Grid";
 import type { MenuEntries } from "../../../ui/Menu";
 import { PickField } from "../../../ui/PickField";
 import { Loading, Nothing } from "../../../ui/States";
@@ -73,6 +74,7 @@ function Trail({ lists }: { lists: Lists<"Prefs" | "Userods"> }) {
   const { PatNum: selected } = usePatient();
   const { missingAny } = useRights();
   const openPanel = useOpenPanel();
+  const grid = useRef<GridHandle>(null);
   const { open, close } = useSidePanel();
 
   const users = useMemo(
@@ -123,9 +125,25 @@ function Trail({ lists }: { lists: Lists<"Prefs" | "Userods"> }) {
           <Button onPress={again} why={fault ? "Put the dates right first." : undefined}>
             Refresh
           </Button>
-          <Button icon="print" why="Not here yet: print the Audit Trail in the Windows app.">
-            Print
-          </Button>
+          <PrintList
+            grid={grid}
+            log={{ Kind: "AuditTrail" }}
+            title={title}
+            about={[
+              daysOnPaper(filter.from, filter.to),
+              ...(filter.PermType ? [`Permission: ${filter.PermType}`] : []),
+              ...(filter.UserNum === null
+                ? []
+                : [
+                    `User: ${users.find(({ value }) => value === String(filter.UserNum))?.text ?? `#${filter.UserNum}`}`,
+                  ]),
+              ...(filter.PatNum === null ? [] : [`Patient: #${filter.PatNum}`]),
+              ...(filter.LogSource ? [`Log Source: ${filter.LogSource}`] : []),
+              countText(lines?.length ?? 0, hasMore, filter),
+            ].filter(Boolean)}
+            isAcross
+            isRead={lines !== undefined && !isReading && !fault}
+          />
         </>
       }
     >
@@ -192,6 +210,7 @@ function Trail({ lists }: { lists: Lists<"Prefs" | "Userods"> }) {
           <div className={`${styles.list} ${isReading ? styles.old : ""}`} aria-busy={isReading}>
             <Grid
               label={title}
+              handle={grid}
               rows={lines}
               columns={columns}
               rowKey={rowKey}

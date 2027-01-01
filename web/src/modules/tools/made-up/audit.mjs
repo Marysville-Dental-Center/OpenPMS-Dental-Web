@@ -107,6 +107,7 @@ export function auditRoutes({ today, needs }) {
     };
   };
   return {
+    "POST /audit/trail/Printing": () => undefined,
     "GET /audit/trail": ({ query, session }) => {
       needs(session, "AuditTrail");
       const is = (name, has) => !query.has(name) || has(query.get(name));
