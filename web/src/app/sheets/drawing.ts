@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A sheet that the API has filled, as it goes on paper: what can be drawn, and as what it is measured.
 import type { Schemas } from "../../api/types";
-import type { Content, Growth, Layout } from "./measure";
+import { type Content, type Growth, type Layout, linesCutOff } from "./measure";
 
 export type Filled = Pick<Schemas["SheetFilled"], "Sheet" | "Fields">;
 export type SheetField = Schemas["SheetField"];
@@ -85,3 +85,14 @@ export function layoutOf({ Sheet, Fields }: Filled): Layout<SheetField> {
     }),
   };
 }
+
+/** Texts that are longer than a place which doesn't grow. The browser's print has all of them; the web server's PDF, and a filed one, ends there. */
+export const longerThanPlace = (sheets: readonly Filled[]): readonly string[] => [
+  ...new Set(
+    sheets.flatMap((sheet) =>
+      layoutOf(sheet).fields.flatMap((field) =>
+        field.content.kind === "text" && linesCutOff(field) > 0 ? [field.content.text] : [],
+      ),
+    ),
+  ),
+];
