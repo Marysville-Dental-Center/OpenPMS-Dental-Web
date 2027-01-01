@@ -16,7 +16,27 @@ export function useAddress(file: Blob): string | null {
   return address;
 }
 
-/** A picture turned, flipped and cropped as it is stored. What is cropped away shows with `isWhole`. */
+/** How large a picture is once it is turned and cropped. */
+export const shownSize = (picture: MountPicture, document: MountedDocument): Size =>
+  cropOf(document, picture) ?? turnedSize(picture, document.DegreesRotated ?? 0);
+
+/** A picture turned, flipped and cropped as it is stored, in a space as large as `shownSize`. */
+export function Placed({ picture, document }: { picture: MountPicture; document: MountedDocument }) {
+  const address = useAddress(picture.file);
+  return (
+    address && (
+      <image
+        href={address}
+        width={picture.width}
+        height={picture.height}
+        preserveAspectRatio="none"
+        transform={`matrix(${placeInSlot(shownSize(picture, document), picture, document).join(" ")})`}
+      />
+    )
+  );
+}
+
+/** The same, as large as there is room. What is cropped away shows with `isWhole`. */
 export function Still({
   picture,
   document,
@@ -28,20 +48,11 @@ export function Still({
   isWhole?: boolean;
   label: string;
 }) {
-  const address = useAddress(picture.file);
   const shown = isWhole ? { ...document, CropW: 0, CropH: 0 } : document;
-  const size: Size = cropOf(shown, picture) ?? turnedSize(picture, document.DegreesRotated ?? 0);
+  const { width, height } = shownSize(picture, shown);
   return (
-    <svg className={styles.still} viewBox={`0 0 ${size.width} ${size.height}`} role="img" aria-label={label}>
-      {address && (
-        <image
-          href={address}
-          width={picture.width}
-          height={picture.height}
-          preserveAspectRatio="none"
-          transform={`matrix(${placeInSlot(size, picture, shown).join(" ")})`}
-        />
-      )}
+    <svg className={styles.still} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label}>
+      <Placed picture={picture} document={shown} />
     </svg>
   );
 }

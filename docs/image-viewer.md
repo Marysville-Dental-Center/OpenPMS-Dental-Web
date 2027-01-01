@@ -29,6 +29,9 @@ below of a PNG or JPEG, and the web server sends it; not yet of a DICOM file.
 - **A length** is given in the unit of the scale. Without a scale it says "pixels", and the line under the image says "scale not known". `spacingOfScale` reads the
   scale as the Windows app stores it.
 
+`ZoomView` is for pictures in color: the same buttons, keys, wheel and fingers for larger, smaller and moving, without WebGL. It gets the picture as SVG, turned and cropped by the page, and
+changes nothing of it.
+
 Not in it: color photos, noise reduction, sharpening, local contrast, gamma, invert, crop, turns other than by 90 degrees, drawings that are stored. The 8-bit picture
 between its two drawing steps is the place where the filters will go in; noise reduction and sharpening of DICOM come before the window.
 

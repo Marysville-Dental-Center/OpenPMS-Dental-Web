@@ -95,6 +95,18 @@ export function zoomedAt(view: Size, image: Size, turn: Turn, look: Look, factor
   });
 }
 
+/** One of two fingers moves from `before` to `at`, the other rests: what lies between them stays between them. */
+export function pinched(view: Size, image: Size, turn: Turn, look: Look, before: Point, at: Point, other: Point): Look {
+  const middle = (point: Point) => ({ x: (point.x + other.x) / 2, y: (point.y + other.y) / 2 });
+  const apart = (point: Point) => Math.max(1, Math.hypot(point.x - other.x, point.y - other.y));
+  const moved = {
+    ...look,
+    panX: look.panX + middle(at).x - middle(before).x,
+    panY: look.panY + middle(at).y - middle(before).y,
+  };
+  return zoomedAt(view, image, turn, moved, apart(at) / apart(before), middle(at));
+}
+
 /** The look with its pan held so that part of the picture stays in view. */
 export function panned(view: Size, image: Size, turn: Turn, look: Look): Look {
   const scale = scaleOf(view, image, turn, look);

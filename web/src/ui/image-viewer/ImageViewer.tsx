@@ -6,8 +6,8 @@ import {
   type Orientation,
   type Point,
   panned,
+  pinched,
   placement,
-  type Size,
   scaleOf,
   toPicture,
   toView,
@@ -19,6 +19,7 @@ import {
 import styles from "./ImageViewer.module.css";
 import { faultOf, type ViewerImage } from "./image";
 import { lengthText } from "./measure";
+import { ARROWS, type ScreenSize, watchSize } from "./onScreen";
 import { createRenderer, DrawingFailed, type Renderer } from "./renderer";
 import {
   clampWindowing,
@@ -45,8 +46,6 @@ export type ImageViewerProps = {
 };
 
 type Line = { points: Point[]; cursor: Point };
-/** Pixels of the screen, and how many of them make one CSS pixel. */
-type ScreenSize = Size & { ratio: number };
 type Graphics = "starting" | "ready" | "missing" | "lost";
 
 /** Movement that is still a click or a tap, in CSS pixels. */
@@ -280,14 +279,7 @@ export function ImageViewer({ image, label, settings, onSettings, readOnlyReason
     const other = [...pointers.current].find(([id]) => id !== event.pointerId)?.[1];
     if (before) pointers.current.set(event.pointerId, at);
     if (before && other) {
-      const middle = (point: Point) => ({ x: (point.x + other.x) / 2, y: (point.y + other.y) / 2 });
-      const apart = (point: Point) => Math.max(1, Math.hypot(point.x - other.x, point.y - other.y));
-      const moved = {
-        ...look,
-        panX: look.panX + middle(at).x - middle(before).x,
-        panY: look.panY + middle(at).y - middle(before).y,
-      };
-      setLook(zoomedAt(view, image, turn, moved, apart(at) / apart(before), middle(at)));
+      setLook(pinched(view, image, turn, look, before, at, other));
       return;
     }
     if (line && drag.current?.button !== 2) setLine({ ...line, cursor: onPicture(toPicture(matrix, at)) });
@@ -448,13 +440,6 @@ export function ImageViewer({ image, label, settings, onSettings, readOnlyReason
   );
 }
 
-const ARROWS: Record<string, Point> = {
-  ArrowLeft: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 },
-  ArrowUp: { x: 0, y: -1 },
-  ArrowDown: { x: 0, y: 1 },
-};
-
 /** OpenPmsDental/User Controls/ControlImageDisplay.cs, RightDrag. It divides whole numbers, so the rest is cut off. */
 function draggedLevels(from: Levels, x: number, y: number): Levels {
   return {
@@ -475,34 +460,6 @@ function orientationText({ turn, flipped }: Orientation): string {
 function wordsOf(error: unknown): string {
   if (error instanceof DrawingFailed) return error.message;
   throw error;
-}
-
-/** Tells the size of the canvas in pixels of the screen, now and after each change. */
-function watchSize(canvas: HTMLCanvasElement, onSize: (size: ScreenSize) => void): () => void {
-  let last: ScreenSize = { width: 0, height: 0, ratio: 1 };
-  const tell = (width: number, height: number) => {
-    if (width === last.width && height === last.height) return;
-    last = { width, height, ratio: canvas.clientWidth ? width / canvas.clientWidth : 1 };
-    onSize(last);
-  };
-  const estimate = () =>
-    tell(Math.round(canvas.clientWidth * devicePixelRatio), Math.round(canvas.clientHeight * devicePixelRatio));
-  const observer = new ResizeObserver(([entry]) => {
-    // The exact number, where the browser has it: one pixel off, and the whole picture would be resampled.
-    const exact = entry?.devicePixelContentBoxSize?.[0];
-    if (exact) tell(exact.inlineSize, exact.blockSize);
-    else estimate();
-  });
-  try {
-    observer.observe(canvas, { box: "device-pixel-content-box" });
-  } catch {
-    observer.observe(canvas);
-    window.addEventListener("resize", estimate); // also comes when the browser's own zoom changes
-  }
-  return () => {
-    observer.disconnect();
-    window.removeEventListener("resize", estimate);
-  };
 }
 
 type SliderProps = {

@@ -10,12 +10,13 @@ import type { Turn } from "../../ui/image-viewer/geometry";
 import { ImageViewer, type ViewSettings } from "../../ui/image-viewer/ImageViewer";
 import type { ViewerImage } from "../../ui/image-viewer/image";
 import { spacingOfScale } from "../../ui/image-viewer/measure";
+import { ZoomView } from "../../ui/image-viewer/ZoomView";
 import { Empty, Failed } from "../../ui/States";
 import { dayOf } from "./categories";
 import styles from "./DocumentPicture.module.css";
 import { useOpened } from "./full";
 import { LARGEST, loadSmaller } from "./pictures";
-import { Still } from "./Still";
+import { Placed, Still, shownSize } from "./Still";
 import { useLoaded } from "./useLoaded";
 
 type View = Schemas["DocumentView"];
@@ -53,7 +54,13 @@ export function DocumentPicture({ view }: { view: View }) {
     <div className={styles.picture}>
       <Notes notes={notes} />
       <div className={styles.stage}>
-        {color ? <Still picture={color} document={document} label={label} /> : <FirstLook view={view} />}
+        {color ? (
+          <ZoomView size={shownSize(color, document)} label={label}>
+            <Placed picture={color} document={document} />
+          </ZoomView>
+        ) : (
+          <FirstLook view={view} />
+        )}
       </div>
     </div>
   );

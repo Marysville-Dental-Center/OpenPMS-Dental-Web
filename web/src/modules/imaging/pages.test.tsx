@@ -289,8 +289,9 @@ test("a window that begins with an image stays on its patient", async () => {
 
 test("a photo shows with the look of its record, and a file that is no picture says so", async () => {
   start("/images/912003");
-  await screen.findByRole("img", { name: /^Smile, front/ }, { timeout: 5000 });
-  await waitFor(() => expect(screen.queryByText("Loading full image")).toBeNull());
+  await screen.findByRole("application", { name: /^Smile, front/ }, { timeout: 5000 });
+  expect(screen.queryByText("Loading full image")).toBeNull();
+  await expectNoAxeFaults();
   expect(asked.filter((one) => one.startsWith("GET /app/images/912003/"))).toContain("GET /app/images/912003/Full");
   // The file itself would be without brightness, contrast and filters, and turned twice.
   expect(asked.some((one) => one.endsWith("/documents/912003/File"))).toBe(false);
