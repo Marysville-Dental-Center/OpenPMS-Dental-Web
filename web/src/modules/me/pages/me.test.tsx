@@ -129,30 +129,41 @@ test("the answer with the PIN is lost: it asks for the very same one, and who le
   expect(other?.headers.get("Idempotency-Key")).toBe(one?.headers.get("Idempotency-Key"));
 });
 
+const inSetup = "Your e-mail address is changed in Setup.";
+const features = [["/emailaddresses", "OwnAddressChecked"]] as const;
+const none = { Items: [], Next: null, ServerDateTime: "2027-01-12T09:00:00-08:00" };
+const without = ({ name }: { name: string }) => (name === "GET /emailaddresses" ? none : undefined);
+
 test("one's own mail address says when it has to be signed in again", async () => {
   const { of } = open("/me?part=email");
   await screen.findByText("The mail service refused it. Sign in again.");
   expect(of("GET /emailaddresses")[0]?.query).toEqual({ UserNum: "1" });
-  // It is theirs alone, so they need no permission.
-  await screen.findByRole("button", { name: "Edit" });
   await expectNoAxeFaults();
 });
 
-test("one that the practice or a clinic sends from too is changed in Setup, by whoever may", async () => {
-  open("/me?part=email", { prefs: { EmailDefaultAddressNum: "7" } });
-  await screen.findByText(/is changed in Setup, Manage, E-mail\.$/);
-  expect(screen.getByRole("button", { name: "Open" })).toBeTruthy();
-  open("/me?part=email", { rows: { Clinics: [{ ClinicNum: 4, EmailAddressNum: 7 }] } });
-  await screen.findByText(/is changed in Setup, Manage, E-mail\.$/);
-  open("/me?part=email", { prefs: { EmailDefaultAddressNum: "7" }, has: ["Setup"] });
+test("one's own address is changed here when the server lists OwnAddressChecked, or with Setup", async () => {
+  open("/me?part=email", { features });
   await screen.findByRole("button", { name: "Edit" });
+  expect(screen.queryByText(inSetup)).toBeNull();
+  open("/me?part=email", { has: ["Setup"] });
+  await screen.findByRole("button", { name: "Edit" });
+  expect(screen.queryByText(inSetup)).toBeNull();
+  open("/me?part=email");
+  await screen.findByText(inSetup);
+  expect(screen.getByRole("button", { name: "Open" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
 });
 
-test("who has no address adds one without a permission", async () => {
-  const none = { Items: [], Next: null, ServerDateTime: "2027-01-12T09:00:00-08:00" };
-  open("/me?part=email", { instead: ({ name }) => (name === "GET /emailaddresses" ? none : undefined) });
+test("who has no address adds one when the server lists OwnAddressChecked, or with Setup", async () => {
+  open("/me?part=email", { instead: without, features });
+  await screen.findByRole("button", { name: "Add" });
+  open("/me?part=email", { instead: without, has: ["Setup"] });
+  await screen.findByRole("button", { name: "Add" });
+  open("/me?part=email", { instead: without });
   await screen.findByText(/You have none/);
-  expect(screen.getByRole("button", { name: "Add" }).getAttribute("aria-disabled")).toBeNull();
+  await screen.findByText(inSetup);
+  expect(screen.queryByRole("button", { name: "Add" })).toBeNull();
+  await expectNoAxeFaults();
 });
 
 test("About: the versions, what is down, and the earlier versions", async () => {

@@ -23,7 +23,7 @@ export default function EmailAddress({ inputs, onClose }: PanelProps<"email-addr
   const blocked = useAddressBlocked();
   const number = "EmailAddressNum" in inputs ? inputs.EmailAddressNum : undefined;
   const row = lists?.EmailAddresses.find(({ EmailAddressNum }) => EmailAddressNum === number);
-  const allowed = blocked(row ?? inputs);
+  const allowed = blocked(row ?? ("UserNum" in inputs ? inputs : {}));
   const isOff = Boolean(allowed.needs || allowed.why);
   // A new one can't be looked at: without the permission there is nothing to show.
   if (lists && isKnown && (row || (number === undefined && !isOff)))

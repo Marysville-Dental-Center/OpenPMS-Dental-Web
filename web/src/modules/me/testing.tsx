@@ -58,11 +58,14 @@ export function open(
     instead,
     prefs = {},
     rows = {},
+    features = [],
   }: {
     has?: readonly string[];
     instead?: (asked: Asked) => object | undefined;
     prefs?: Record<string, string>;
     rows?: Record<string, readonly object[]>;
+    /** What this server can beside what every one can: `["/emailaddresses", "OwnAddressChecked"]`. */
+    features?: readonly (readonly [path: string, feature: string])[];
   } = {},
 ) {
   cleanup();
@@ -72,12 +75,10 @@ export function open(
   const ServerDateTime = `${today}T09:00:00-08:00`;
   const rowsOf = (name: string): readonly object[] =>
     name === "Prefs"
-      ? Object.entries({ EasyNoClinics: "1", EmailDefaultAddressNum: "1", EmailNotifyAddressNum: "0", ...prefs }).map(
-          ([PrefName, ValueString]) => ({
-            PrefName,
-            ValueString,
-          }),
-        )
+      ? Object.entries({ EasyNoClinics: "1", ...prefs }).map(([PrefName, ValueString]) => ({
+          PrefName,
+          ValueString,
+        }))
       : name === "UserOdPrefs"
         ? made.prefs()
         : name === "ForkSettings"
@@ -99,7 +100,7 @@ export function open(
     }),
     "GET /capabilities": () => ({
       TimeZone: "America/Los_Angeles",
-      Parts: [],
+      Parts: [{ Name: "core", Resources: features.map(([Path, one]) => ({ Path, Since: "1.0", Features: [one] })) }],
       Implementation: "Made up",
       Version: "1.2.3",
       ApiVersion: "1.0",

@@ -25,8 +25,8 @@ In this order. It stands, with the words whose sense was turned, in one file (`w
 
 ## One's own e-mail address
 
-It needs no permission as long as it is one's own alone. One that the practice sends from (the default, or the one for notices), or a clinic, is changed by whoever may open Setup; for the others it opens to read. While the
-page can't tell, it opens to read too. The certificates for encrypted mail stay with Setup.
+Somebody with Setup changes it, as any other. Without Setup it can be added and changed here when the server lists the feature `OwnAddressChecked` at `/emailaddresses`; with any other server it stands here to read, and "Your
+e-mail address is changed in Setup". The certificates for encrypted mail stay with Setup.
 
 ## How it saves
 

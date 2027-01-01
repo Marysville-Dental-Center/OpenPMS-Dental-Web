@@ -224,14 +224,15 @@ export function Mail() {
     <Card
       title="Your own address"
       actions={
-        <Button
-          {...(!own && blocked)}
-          onPress={() =>
-            void openPanel("email-address", own ? { EmailAddressNum: own.EmailAddressNum ?? 0 } : { UserNum })
-          }
-        >
-          {!own ? "Add" : isShut ? "Open" : "Edit"}
-        </Button>
+        (own || !isShut) && (
+          <Button
+            onPress={() =>
+              void openPanel("email-address", own ? { EmailAddressNum: own.EmailAddressNum ?? 0 } : { UserNum })
+            }
+          >
+            {!own ? "Add" : isShut ? "Open" : "Edit"}
+          </Button>
+        )
       }
     >
       {own ? (
@@ -247,15 +248,11 @@ export function Mail() {
               { name: "Last download", value: when(own.LastReceivedAt) },
             ]}
           />
-          {isShut && (
-            <p className={styles.quiet}>
-              The practice or a clinic sends from this address too, so it is changed in Setup, Manage, E-mail.
-            </p>
-          )}
         </>
       ) : (
         <p>You have none. Mail then goes out from the practice's address.</p>
       )}
+      {isShut && <p className={styles.quiet}>Your e-mail address is changed in Setup.</p>}
     </Card>
   );
 }
