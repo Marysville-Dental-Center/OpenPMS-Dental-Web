@@ -32,9 +32,9 @@ const isLost = (error: unknown): boolean =>
     (error.status >= 500 || [408, 429].includes(error.status) || error.code === "record_busy"));
 
 export function useCopies() {
-  const { save: upload } = useSave("uploadDocumentFile");
-  const { save: create } = useSave("createDocument");
-  const { save: discard } = useSave("discardDocumentFile");
+  const { save: upload } = useSave("uploadDocumentFile", { hasOwnRule: true });
+  const { save: create } = useSave("createDocument", { hasOwnRule: true });
+  const { save: discard } = useSave("discardDocumentFile", { hasOwnRule: true });
   const tell = useTell();
   const waiting = useRef<Work[]>([]);
   const isGoing = useRef(false);
