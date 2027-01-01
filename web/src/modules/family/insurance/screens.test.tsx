@@ -359,6 +359,22 @@ test("pending insurance that somebody else has converted says so, and what can't
   await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("already converted or deleted"));
 });
 
+test("a colleague has changed the pending insurance meanwhile: what was typed stays, and the next save goes through", async () => {
+  await review();
+  const phone = await screen.findByLabelText("Phone");
+  fireEvent.change(phone, { target: { value: "555-0199" } });
+  others["GET /inspendings/5"] = (say) => say(200, { ...pending, GroupName: "Example Group" });
+  others["PUT /inspendings/5"] = (say) => say(412, problem(412, "precondition_failed"));
+  await press("Save changes");
+  await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Somebody else has changed this"));
+  expect(screen.getByLabelText("Phone")).toHaveProperty("value", "555-0199");
+  expect(screen.getByLabelText("Group Name")).toHaveProperty("value", "Example Group");
+  others["PUT /inspendings/5"] = (say) => say(200, pending);
+  await press("Save changes");
+  await isClosed("Group Name");
+  expect(sent("PUT /inspendings/5").at(-1)?.body).toMatchObject({ Phone: "555-0199", GroupName: "Example Group" });
+});
+
 const savings = { DiscountPlanNum: 1, Description: "Sample Savings", FeeSchedNum: null, DefNum: 961, PlanNote: "Yearly" };
 
 test("a discount plan is chosen with its dates; the plan's own note is sent only when it was changed", async () => {

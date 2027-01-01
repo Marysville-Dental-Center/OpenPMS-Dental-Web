@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
+import { useTell } from "../../../app/notice";
 import { PatientField } from "../../../app/PatientField";
 import { useUnsaved } from "../../../app/panel";
 import { isCancelled, useSaveAsking } from "../../../app/questions";
@@ -101,6 +102,7 @@ function Form({ answer, onScreen, onClose }: Given) {
   const finish = useSave("saveInsPlanEdit");
   const takeBack = useSave("cancelNewInsPlanEdit");
   const saveAsking = useSaveAsking();
+  const tell = useTell();
 
   const isUnsaved = chosen !== null;
   useUnsaved(isUnsaved);
@@ -161,6 +163,8 @@ function Form({ answer, onScreen, onClose }: Given) {
     const options = { etag: added.etag, screens: [onScreen.screen] };
     const { saved } = await saveAsking((Answers) => finish.save({ Body: { ...body, Answers } }, options));
     if (saved.ok) {
+      const { Warnings } = saved.data;
+      if (Warnings.length > 0) tell({ kind: "warning", text: Warnings.join("\n") });
       onClose();
       return true;
     }
