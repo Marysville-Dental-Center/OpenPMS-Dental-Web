@@ -2,6 +2,7 @@
 // A whole family at once. Nothing of what is typed stands in the address; after the save it shows the family.
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { useClinicHere } from "../../../app/clinicHere";
 import { useLists } from "../../../app/lists";
 import { useOpenPanel } from "../../../app/panels";
 import { usePatient } from "../../../app/patient";
@@ -22,6 +23,7 @@ export default function AddFamilyPage() {
   const lock = useLock("PatientEdit");
   const [saved, setSaved] = useState<{ guarantor: number; wantsComm: boolean }>();
   const openPanel = useOpenPanel();
+  const worksIn = useClinicHere();
   // Not before the form is gone, or it would ask whether to leave it.
   useEffect(() => {
     if (!saved) return;
@@ -38,10 +40,11 @@ export default function AddFamilyPage() {
   // The frame asks about what isn't saved, as for every way out of a page.
   const cancel = () => router.history.push((PatNum && addressFor("family", "", PatNum)) || "/");
   const hasBillingTypes = lists && definitions(lists, "BillingTypes", 0).length > 0;
-  if (lists && hasBillingTypes && !saved && lock === "")
+  if (lists && hasBillingTypes && worksIn !== undefined && !saved && lock === "")
     return (
       <AddFamily
         lists={lists}
+        worksIn={worksIn}
         carriers={lists.Carriers}
         onCancel={cancel}
         onSaved={(guarantor, wantsComm) => setSaved({ guarantor, wantsComm })}

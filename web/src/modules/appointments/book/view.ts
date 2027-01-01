@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A view of the appointment book: which operatories and providers have a column, and what stands on an appointment. The rules are those of
 // the Windows app (ApptViewItemL.cs).
+import { prefOf } from "../../../app/lists";
 import { type Block, type BookLists, minutesOf, type Operatory, type Provider } from "./answers";
 
 /** One thing that a view shows on an appointment. */
@@ -64,8 +65,14 @@ const plainFacts: readonly Fact[] = (
 
 const byOrder = (one: { ItemOrder: number }, other: { ItemOrder: number }) => one.ItemOrder - other.ItemOrder;
 
-/** The views in the practice's order; the first twelve have a key. */
-export const viewsOf = (lists: BookLists): BookLists["ApptViews"] => [...lists.ApptViews].sort(byOrder);
+/**
+ * The views in the practice's order; the first twelve have a key. With clinics those of the clinic one works in, 0 being the headquarters with
+ * the views of no clinic.
+ */
+export const viewsOf = (lists: BookLists, clinic: number | undefined = 0): BookLists["ApptViews"] =>
+  lists.ApptViews.filter(
+    (one) => prefOf(lists.Prefs, "EasyNoClinics") !== "0" || (one.ClinicNum || 0) === clinic,
+  ).toSorted(byOrder);
 
 /** With "only those who work that day": whether this operatory has somebody, by the hours of the day. */
 function isStaffed(operatory: Operatory, view: BookLists["ApptViews"][number], blocks: readonly Block[]): boolean {

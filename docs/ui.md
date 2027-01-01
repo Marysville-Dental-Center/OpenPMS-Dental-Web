@@ -60,10 +60,19 @@ Windows app. What is no longer needed stands at the end of its menu, with the re
 
 Only a list with many columns scrolls sideways, and only in itself. `npm run look` checks that at 1280, 1024 and 820 pixels.
 
+### The clinic one works in
+
+With clinics the header has the clinic one works in, and the way to another: one's own, and **Headquarters** for who isn't kept to some. One begins where the practice wants it
+(`ClinicTrackLast`): where one was last; or where somebody was last in this browser, else in the clinic of the computer; or in one's own clinic. The views of the appointment book, one's tasks
+and somebody new follow it. `useClinicHere()` of `app/clinicHere.tsx` is the only place that says which it is; 0 is the headquarters, and what a practice without clinics has. As money is booked
+by it, it is never guessed: until it is known it is `undefined`, nothing begins that goes by it, and when it can't be read the header says so, with **Retry**.
+
+A new payment, an income transfer and a card's charge go to the clinic that the practice's setting names ("Default Clinic for patient payments"): the one one works in, the patient's, or the
+one one works in and at the headquarters the patient's. Only `paymentClinicOf()` of `app/paymentClinic.ts` decides that.
+
 ### Not built yet
 
-The patient's picture, allergies and popups; the family and today's patients in Select Patient; numbers at Tasks, Alerts and CRM; the
-choice of a clinic; **Show on the right side**; saved lists; "In the Windows app" as a line on each page; the tour; changing keys.
+The patient's picture, allergies and popups; the family and today's patients in Select Patient; numbers at Tasks, Alerts and CRM; **Show on the right side**; saved lists; "In the Windows app" as a line on each page; the tour; changing keys.
 
 ### The patient
 
@@ -221,7 +230,7 @@ had a place deletes it, as in the Windows app.
 **Here now:** a day and a week as the practice's views show them, the cards beside the day, the list, the status, moving and lengths, by mouse and by key, with Undo; the
 appointment's menu; the pinboard. **Not yet:** blockouts to change, labels and cards on paper, the confirmation text,
 the reminders, the provider changed on the pinboard, second copies for the other provider, the marks of preauthorizations and of the payer's
-history, and the choice of a clinic. The book opens with the view that the person used last, on any computer.
+history. The book opens with the view that the person used last, on any computer.
 
 ## The chart
 

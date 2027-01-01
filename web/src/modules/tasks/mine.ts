@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The tasks that are the person's own: how many are new, and which of them come up over the page (FormOpenDentalTasks.cs,
 // TaskReminderCatchUp.cs).
+import type { Operations } from "../../api/types";
 import type { MyTask } from "./answers";
 import { isAfter, isReminder } from "./reminder";
 
@@ -29,6 +30,10 @@ export const comingUp = (items: readonly MyTask[], { me, usesRepeating, now }: H
     if (isReminder(one.Task, usesRepeating)) return !isFuture(one, now);
     return (one.LastNoteUserNum ?? one.Task.UserNum) !== me;
   });
+
+/** One's tasks, as the clinic one works in has them; the headquarters has all. */
+export const mineAsked = (clinic: number | undefined): Omit<Operations["getMyTasks"], "Answer"> =>
+  clinic ? { Query: { ClinicNum: clinic } } : {};
 
 /** Of a blocked list nothing is seen; who wants it still hears it. */
 export const isSeen = ({ IsListBlocked }: MyTask): boolean => !IsListBlocked;

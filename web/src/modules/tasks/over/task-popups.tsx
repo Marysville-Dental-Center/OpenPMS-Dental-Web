@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Tasks that come up over any page: what others have just filed for one, and reminders at their time. And the number beside Tasks.
 import { useEffect, useRef, useState } from "react";
+import { useClinicHere } from "../../../app/clinicHere";
 import { useNow, useTimeAt } from "../../../app/clock";
 import { useCount } from "../../../app/counts";
 import { useApi } from "../../../app/data";
@@ -11,7 +12,7 @@ import { Button } from "../../../ui/Button";
 import { Tile } from "../../../ui/Mark";
 import { type Mine, type MyTask, type Practice, userName } from "../answers";
 import { useDoes } from "../does";
-import { comingUp, DueReminders, isHeard, isSeen, newCount } from "../mine";
+import { comingUp, DueReminders, isHeard, isSeen, mineAsked, newCount } from "../mine";
 import { named } from "../names";
 import { ask } from "../reading";
 import { isReminder } from "../reminder";
@@ -34,7 +35,9 @@ function Coming({ practice }: { practice: Practice }) {
   const me = useMe(practice);
   const { day, minutes } = useNow();
   const now = useTimeAt()(day, minutes);
-  const mine = useApi("getMyTasks", {}).data?.data;
+  const clinic = useClinicHere();
+  const asked = mineAsked(clinic);
+  const mine = useApi("getMyTasks", asked, { isOn: clinic !== undefined }).data?.data;
   const [shown, setShown] = useState<readonly MyTask[]>([]);
   const [due] = useState(() => new DueReminders());
   const openPanel = useOpenPanel();
@@ -60,7 +63,7 @@ function Coming({ practice }: { practice: Practice }) {
     const take = ({ Items, BlockedMakesSound }: Mine) =>
       last.current(comingUp(Items, { me: me.UserNum, usesRepeating, now }), BlockedMakesSound);
     // What isn't in the answer is done, deleted, or not this person's. Without an answer the task is in the lists all the same.
-    ask("getMyTasks", { Query: { TaskNums: [Key] } }, { background: true }).then(
+    ask("getMyTasks", { Query: { ...asked.Query, TaskNums: [Key] } }, { background: true }).then(
       ({ data }) => take(data),
       () => {},
     );

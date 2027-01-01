@@ -38,6 +38,10 @@ export type Outcome =
   /** `notes`: what didn't go as wanted, although the patient is saved. */
   | { kind: "saved"; answer: Schemas["PatientEdit"]; etag: string | null; notes: readonly string[] };
 
+/** Nobody is asked for a clinic that was only guessed. */
+const unknownClinic =
+  "The patient is saved, but the consent did not reach the prescribing service: it is not known in which clinic you work. Press Retry at Clinic in the header, and tick it again.";
+
 export interface Opened {
   PatNum: number;
   /** Of the answer with which the window opened. */
@@ -45,7 +49,7 @@ export interface Opened {
   today: Day;
   timeAt: TimeAt;
   /** The clinic one works in. */
-  worksIn: number;
+  worksIn: number | undefined;
 }
 
 const anyway = { yes: "Yes", no: "No" };
@@ -149,10 +153,14 @@ async function finish(
   }
   if (now.SharesHistory && !before.SharesHistory) {
     const isOwnClinic = !isOn(lists, "EasyNoClinics") && !isOn(lists, "ElectronicRxClinicUseSelected");
-    const shared = await tools.share({ PatNum, ClinicNum: isOwnClinic ? now.ClinicNum : worksIn });
-    // It is stored only once the service knows of it.
-    const stored = shared.ok ? await tools.save({ Note: { Consent: ["ShareMedicationHistoryErx"] } }, etag) : shared;
-    if (!stored.ok) notes.push(consentNote(stored.error));
+    const ClinicNum = isOwnClinic ? now.ClinicNum : worksIn;
+    if (ClinicNum === undefined) notes.push(unknownClinic);
+    else {
+      const shared = await tools.share({ PatNum, ClinicNum });
+      // It is stored only once the service knows of it.
+      const stored = shared.ok ? await tools.save({ Note: { Consent: ["ShareMedicationHistoryErx"] } }, etag) : shared;
+      if (!stored.ok) notes.push(consentNote(stored.error));
+    }
   }
   if (now.BillingType !== before.BillingType) await tools.billingTypeSet();
   return notes.filter((note) => note !== undefined);

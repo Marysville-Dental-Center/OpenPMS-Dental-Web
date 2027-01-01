@@ -11,6 +11,7 @@ import {
 import { Suspense } from "react";
 import { Loading } from "../ui/States";
 import { pageParts } from "./built";
+import { ClinicProvider } from "./clinicHere";
 import { PracticeTime } from "./clock";
 import { DoubtProvider } from "./doubt";
 import { MenuPage } from "./MenuPage";
@@ -26,13 +27,15 @@ const root = createRootRoute({
   component: () => (
     <PracticeTime>
       <SidePanelProvider>
-        <PatientProvider asksFirst>
-          <NoticeProvider>
-            <DoubtProvider>
-              <Shell />
-            </DoubtProvider>
-          </NoticeProvider>
-        </PatientProvider>
+        <ClinicProvider>
+          <PatientProvider asksFirst>
+            <NoticeProvider>
+              <DoubtProvider>
+                <Shell />
+              </DoubtProvider>
+            </NoticeProvider>
+          </PatientProvider>
+        </ClinicProvider>
       </SidePanelProvider>
     </PracticeTime>
   ),

@@ -507,7 +507,13 @@ function openAddFamily() {
       <SidePanelProvider>
         <NoticeProvider>
           <main>
-            <AddFamily lists={lists} carriers={given.Carriers as never} onCancel={() => {}} onSaved={saved} />
+            <AddFamily
+              lists={lists}
+              worksIn={0}
+              carriers={given.Carriers as never}
+              onCancel={() => {}}
+              onSaved={saved}
+            />
           </main>
         </NoticeProvider>
       </SidePanelProvider>

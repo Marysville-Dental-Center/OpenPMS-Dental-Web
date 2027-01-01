@@ -2,6 +2,7 @@
 // Tasks: one's lists at the left, what is in the open one in the middle, one task beside it (UserControlTasks.cs).
 import { useEffect, useRef, useState } from "react";
 import { useAddress } from "../../app/address";
+import { useClinicHere } from "../../app/clinicHere";
 import { useApi } from "../../app/data";
 import { useSidePanel } from "../../app/panel";
 import { nameOf, usePatient, usePatients } from "../../app/patient";
@@ -122,7 +123,8 @@ function Area({ practice, tree }: { practice: Practice; tree: Tree }) {
   const now = chosen?.key === keyOf(place) ? chosen : null;
   const showing = now?.showing ?? first;
   const filter = now?.filter ?? null;
-  const Query = questionOf(place, showing, filter, { PatNum, ClinicNum: null });
+  const clinic = useClinicHere();
+  const Query = questionOf(place, showing, filter, { PatNum, ClinicNum: clinic || null });
   const answer = useApi("getTaskView", { Query }, { keepsLast: true });
   const isNobody = place.tab === "User" && !place.list;
   const view = answer.data?.data;

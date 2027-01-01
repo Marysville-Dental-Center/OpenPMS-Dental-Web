@@ -61,11 +61,14 @@ const atFirst = 3;
 
 export function AddFamily({
   lists,
+  worksIn,
   carriers,
   onCancel,
   onSaved,
 }: {
   lists: EditLists;
+  /** The clinic in which the family begins. */
+  worksIn: number;
   carriers: readonly Carrier[];
   onCancel: () => void;
   /** The form is still there, and has nothing any more that isn't saved. */
@@ -75,7 +78,6 @@ export function AddFamily({
   const ask = useAsk();
   const tell = useTell();
   const { missing } = useRights();
-  const { worksIn } = useOwnClinics();
   const [first] = useState(() => newFamily(worksIn, lists));
   const [family, setFamily] = useState(first);
   const [count, setCount] = useState(atFirst);

@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
 import type { Operations } from "../../../api/types";
+import { useClinicHere } from "../../../app/clinicHere";
 import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
@@ -14,7 +15,6 @@ import { NotAuthorized, useLock } from "../lock";
 import { definitions, noBillingTypes } from "./choices";
 import { EditPatient, type Shell, type ShellProps } from "./EditPatient";
 import { type EditLists, editListNames } from "./lists";
-import { useOwnClinics } from "./own-clinics";
 import type { SectionName } from "./sections";
 import { type Opened, useFamilyScreen } from "./usePatientForm";
 
@@ -41,6 +41,7 @@ const bodyOf = (who: Exclude<Who, { PatNum: number }>, worksIn: number): Operati
 export function OpenPatient({ who, ...given }: Given & { who: Who }) {
   const { lists, error, refetch } = useLists(...editListNames);
   const lock = useLock("PatientEdit");
+  const worksIn = useClinicHere();
   const title = "PatNum" in who ? "Edit patient" : "New patient";
   const without = (children: ReactNode) =>
     given.shell({ title, message: null, isSaving: false, isUnsaved: false, children });
@@ -50,10 +51,11 @@ export function OpenPatient({ who, ...given }: Given & { who: Who }) {
   if (definitions(lists, "BillingTypes", 0).length === 0)
     return without(<Failed title="The patient cannot be edited now.">{<p>{noBillingTypes}</p>}</Failed>);
   const shared = { ...given, lists, without };
+  if (!("PatNum" in who) && worksIn === undefined) return without(<Loading />);
   return "PatNum" in who ? (
     <Existing {...shared} PatNum={who.PatNum} begin={who.section} />
   ) : (
-    <Started {...shared} who={who} />
+    <Started {...shared} who={who} worksIn={worksIn ?? 0} />
   );
 }
 
@@ -135,11 +137,10 @@ function Noted({ shell, ...props }: ShellProps & { shell: Shell }) {
 }
 
 /** The patient is made at once, so that referrals can be added; until the save nothing lists this patient. */
-function Started({ who, ...shared }: Shared & { who: Exclude<Who, { PatNum: number }> }) {
+function Started({ who, worksIn, ...shared }: Shared & { who: Exclude<Who, { PatNum: number }>; worksIn: number }) {
   const start = useSave("startPatient", { record: "the new patient" });
   const cancel = useSave("cancelNewPatient");
   const familyScreen = useFamilyScreen();
-  const { worksIn } = useOwnClinics();
   const [PatNum, setPatNum] = useState<number>();
   const [error, setError] = useState<unknown>();
   const now = useRef({ isHere: false, isStarted: false, PatNum: 0, isSaved: false });

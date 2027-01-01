@@ -3,6 +3,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useAddress } from "../../../app/address";
+import { useClinicHere } from "../../../app/clinicHere";
 import { useTimeAt } from "../../../app/clock";
 import { useApi } from "../../../app/data";
 import { isPrefOn, prefOf, useLists } from "../../../app/lists";
@@ -95,7 +96,8 @@ export default function Schedule() {
   const isAllowed = !needed.needs;
 
   const { lists, error, refetch } = useLists(...bookLists);
-  const views = useMemo(() => (lists ? viewsOf(lists) : nothing), [lists]);
+  const clinic = useClinicHere();
+  const views = useMemo(() => (lists ? viewsOf(lists, clinic) : nothing), [lists, clinic]);
   const { number, keep } = useView(wanted, lists, isAllowed);
   // `list=1` is how it was written before.
   const usual = lists && isPrefOn(lists.Prefs, "ApptModuleDefaultToWeek") ? "week" : "day";

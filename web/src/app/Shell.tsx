@@ -13,6 +13,7 @@ import { useKeys } from "../ui/keys";
 import { MenuButton } from "../ui/Menu";
 import { Bell } from "./Bell";
 import { overParts } from "./built";
+import { ClinicMenu } from "./clinicHere";
 import { useCounts } from "./counts";
 import { takeChange, takePosition } from "./data";
 import { NewMenu, PersonMenu } from "./HeaderMenus";
@@ -293,6 +294,7 @@ export function Shell() {
         <Search ref={search} />
         <NewMenu isNarrow={isNarrow} />
         <div className={styles.side}>
+          <ClinicMenu />
           <Bell />
           <Link
             to="/setup"
