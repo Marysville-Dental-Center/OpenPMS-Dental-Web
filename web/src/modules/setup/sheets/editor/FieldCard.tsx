@@ -2,7 +2,6 @@
 // What one sets of the fields that are chosen: their place, and of texts, lines, frames and pictures all that they have (FormSheetFieldOutput, …Static, …Line,
 // …Rect, …Image). Of several only what they have in common shows; what one sets counts for all of them.
 import { type ReactNode, useRef, useState } from "react";
-import { later } from "../../../../app/later";
 import { useLists } from "../../../../app/lists";
 import { linesCutOff } from "../../../../app/sheets/measure";
 import { words } from "../../../../app/sheets/room";
@@ -17,6 +16,7 @@ import { specialOf } from "./byProgram";
 import { isDashboard } from "./dashboard";
 import type { Def, Draft, FieldDef } from "./draft";
 import styles from "./Editor.module.css";
+import { ExamWord } from "./ExamWord";
 import { FormPart } from "./FormPart";
 import type { Offered } from "./offered";
 import { withTextOnPhone } from "./onPhone";
@@ -212,6 +212,7 @@ function Words({
   readOnly: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const [isExam, setExam] = useState(false);
   const text = typedOf(field.FieldValue ?? "");
   const insert = (word: string) => {
     const area = box.current?.querySelector("textarea");
@@ -235,16 +236,28 @@ function Words({
           entries={[
             ...(offered.kind?.Words ?? []).map((word) => ({ text: word, onSelect: () => insert(word) })),
             ...(offered.kind?.HasExamWords
-              ? (["line", { text: "A field of an exam sheet", why: later, onSelect: () => {} }] as const)
+              ? (["line", { text: "A field of an exam sheet", onSelect: () => setExam(true) }] as const)
               : []),
           ]}
           {...(readOnly
             ? { needs: "Setup" }
-            : { why: offered.why ?? (offered.kind?.Words.length === 0 ? noWords : undefined) })}
+            : {
+                why:
+                  offered.why ?? (offered.kind?.Words.length === 0 && !offered.kind.HasExamWords ? noWords : undefined),
+              })}
         >
           Insert a field
         </MenuButton>
       </div>
+      {isExam && !readOnly && (
+        <ExamWord
+          onInsert={(word) => {
+            insert(word);
+            setExam(false);
+          }}
+          onClose={() => setExam(false)}
+        />
+      )}
     </div>
   );
 }

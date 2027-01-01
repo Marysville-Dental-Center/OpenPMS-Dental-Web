@@ -57,7 +57,13 @@ export function makeSheets({ lists, refuse, check, touch }) {
         ],
         { HasMobileLayout: true, RevID: 3 },
       ),
-      layout(9502, "ExamSheet", "Made-up exam", [field(9611, "InputField", "misc")], { DateTCreated: null }),
+      layout(
+        9502,
+        "ExamSheet",
+        "Made-up exam",
+        [field(9611, "InputField", "misc", { ReportableName: "Made-up answer" })],
+        { DateTCreated: null },
+      ),
       layout(9503, "Statement", "Made-up statement", [field(9621, "Grid", "StatementMain")]),
       layout(
         9504,

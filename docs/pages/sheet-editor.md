@@ -196,6 +196,7 @@ Everything that the mouse can do has a key. A screen reader hears the field's na
 
 - **Pictures that cover the page** are chosen in the list or with Tab, so that they don't take every click. So is what lies under another field.
 - **A new picture** (.png, .jpg, .gif, .bmp) goes from this computer to the practice's pictures (`uploadPracticeFile`) and stands in its own size, or as large as the page allows. One of the same name with other content is refused: sheets that were filled show the one that is there. Width and height keep its shape while one types, unless one doesn't want it.
+- **A field of an exam sheet**, at the words in brackets of a patient's or a referral letter: one chooses the exam and its field, and the letter has what the patient's last exam of this kind has there.
 - **Fit height** and **Fit width** make the place of a fixed text as small as all its words allow on paper, at the width or the height that it has. Words in brackets count as they stand.
 - **Mouse and keys** above the paper lists what no button says.
 - **Show** takes kinds of fields out of view while one works on others that lie on or under them. It changes nothing of the layout, and what one adds, or goes to from a list, is in view again.

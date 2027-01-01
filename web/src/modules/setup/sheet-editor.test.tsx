@@ -3,6 +3,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
+import { examFields } from "./sheets/editor/ExamWord";
 import { service } from "./sheets/editor/offered";
 import { openAt } from "./testing";
 
@@ -802,4 +803,46 @@ test("a new picture: sent with its sum, placed in its own size, and its height f
   expect([value("Width"), value("Height")]).toEqual(["300", "60"]);
   await expectNoAxeFaults();
   vi.unstubAllGlobals();
+});
+
+test("a field of an exam sheet: its exam and its name, as a word in brackets where the cursor stands", async () => {
+  offersForms({ HasExamWords: true });
+  try {
+    await open();
+    key(/Welcome/, " ");
+    press("Insert a field");
+    fireEvent.click(await screen.findByRole("menuitem", { name: "A field of an exam sheet" }));
+    const own = within(await screen.findByRole("group", { name: "A field of an exam sheet" }));
+    fireEvent.click(own.getByRole("button", { name: /^Insert/ }));
+    expect(screen.getByLabelText<HTMLTextAreaElement>("Words").value).toBe("Welcome");
+    fireEvent.change(own.getByLabelText("Its field"), { target: { value: "Made-up answer" } });
+    await expectNoAxeFaults();
+    fireEvent.click(own.getByRole("button", { name: "Insert" }));
+    expect(screen.getByLabelText<HTMLTextAreaElement>("Words").value).toMatch(
+      /^(Welcome)?\[ExamSheet:Made-up exam;Made-up answer\](Welcome)?$/,
+    );
+    expect(screen.queryByRole("group", { name: "A field of an exam sheet" })).toBeNull();
+  } finally {
+    service.read = null;
+  }
+});
+
+test("what can be asked of an exam, each name once", () => {
+  const field = (FieldType: "CheckBox" | "InputField" | "ComboBox" | "StaticText", FieldName: string, more = {}) => ({
+    FieldType,
+    FieldName,
+    ...more,
+  });
+  expect(
+    examFields([
+      field("InputField", "misc", { ReportableName: "Story" }),
+      field("InputField", "misc"),
+      field("CheckBox", "misc", { RadioButtonGroup: "Race", ReportableName: "first" }),
+      field("CheckBox", "misc", { RadioButtonGroup: "Race", ReportableName: "second" }),
+      field("CheckBox", "Gender", { RadioButtonValue: "Male" }),
+      field("ComboBox", "", { ReportableName: "Grade" }),
+      field("ComboBox", ""),
+      field("StaticText", "Words"),
+    ]),
+  ).toEqual(["Gender", "Grade", "Race", "Story"]);
 });
