@@ -3,8 +3,9 @@
 **What this is.** In which order the Open PMS web app is built, what can be used after each phase, how one knows that a phase has reached parity,
 and how several people or helpers work at the same time. What is in each phase, place by place, is in [parity.md](parity.md#the-places).
 
-**Status.** 2026-12-31. The repository has a skeleton that builds and does nothing yet. Two pieces are built now, by the owner's word: the
-[first slice](#the-smallest-first-slice) and the [helper](helper.md).
+**Status.** 2027-01-01. The owner has said yes to building all pages in this order. Most have their page, beyond the order of the phases, as several build at
+the same time. None of the tests at the end of a phase has been passed yet: the pages are tried against a real server with made-up patients now.
+The [first slice](#the-smallest-first-slice) and the [helper](helper.md) came first.
 
 ## The idea of the order
 

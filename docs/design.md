@@ -4,7 +4,7 @@
 stays current, what happens when something fails, and how it is kept safe, fast and testable. How it looks and is used is in
 [ui.md](ui.md). What it must be able to do is in [parity.md](parity.md).
 
-**Status.** Design, 2026-12-31. Nothing is built. Where something has to be tried before it can be relied on, the text says **Spike** and a
+**Status.** 2027-01-01. Designed on 2026-12-31 and being built ([plan.md](plan.md)). What is built and differs from here is changed here too. Where something has to be tried before it can be relied on, the text says **Spike** and a
 number; the spikes are listed in [obstacles.md](obstacles.md#spikes).
 
 **Words used here.**

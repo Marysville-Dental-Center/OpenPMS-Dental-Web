@@ -3,9 +3,11 @@
 The web app version of [Open PMS - Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental), a practice management program for dental offices: schedule,
 patients, accounts, treatment plans, charts, images, insurance, reports and setup, in a browser on any computer or tablet of the practice.
 
-**Status (2026-12-31): designed, and begun.** There are a web server with sessions, a page with menus, search and
-Select Patient, a tooth chart, and a viewer for X-rays. They work with made-up answers or the API's trial server. Most places still say where they are in the
-Windows app. Nothing here can be used in a practice.
+**Status (January 1, 2027): being built, in the open. Not yet for a practice.** Most places of the [plan](docs/parity.md#the-places) have their page: the
+appointment book and its lists, family and insurance, account and claims, treatment plans, the chart with its 3D tooth chart and perio chart, images,
+billing, tasks, reports and setup. They are tried now, save by save, against a real [OpenPMS server](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-API-Service)
+with made-up patients, and that still finds faults. Some pages need operations that come with the next version of that server. What isn't there yet says so in
+its place, and where the Windows app has it. There is no release and no way to install it.
 
 ![Wireframe of the appointment book, with invented patients](docs/images/wire-appointments.svg)
 
@@ -16,6 +18,7 @@ Windows app. Nothing here can be used in a practice.
 - **Runs in the practice.** One program on the practice's own server, beside the [OpenPMS API](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-API). No
   cloud, and nothing is sent to anybody.
 - **Never touches the database.** Everything goes through the API, which checks each request.
+- **Keeps nothing about patients in the browser:** no storage, no cache, no names in addresses.
 - **Beside the Windows app**, on the same data, area by area.
 - **Nothing to install on most computers.** Scanners and printers in the network are reached by the web server. Only a computer with an X-ray sensor
   needs a small helper program.
@@ -36,6 +39,18 @@ Windows app. Nothing here can be used in a practice.
 | [Plan](docs/plan.md) | Phases, the first slice to click, working in parallel, the test at the end of each phase |
 | [Obstacles](docs/obstacles.md) | What can go wrong, ways around it, and the small try-outs that come first |
 | [Decisions](docs/decisions.md) | The choices with what speaks for and against them, and the owner's answers |
+
+How it runs: a browser in the practice speaks to the **web server**, a program beside the OpenPMS server on the practice's own Linux computer. The web server holds
+the session and speaks to the **API** with a certificate of its own. The API alone decides and alone reaches the **database**.
+
+```mermaid
+flowchart LR
+  B["Browser<br/>any computer or tablet of the practice"] -->|"HTTPS"| W["Web server<br/>this repository"]
+  H["Helper<br/>only beside an X-ray sensor"] --> W
+  W -->|"TLS with a certificate on both sides"| A["OpenPMS API"]
+  P["Open PMS for Windows"] -->|"TLS with a certificate on both sides"| A
+  A --> D[("Database<br/>and images")]
+```
 
 Start with the design's [goals](docs/design.md#1-goals) and the [owner's answers](docs/decisions.md#the-owners-answers).
 
