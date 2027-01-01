@@ -48,6 +48,8 @@ let canHandOver = true;
 /** The session: with the staff, with the patient, or ended. */
 let held: "no" | "yes" | "ended" = "no";
 let lists = listsAnswer(layout, [], boxes());
+/** Counts up when somebody changes the plans: "" at first. */
+let version = "";
 let onSign: () => Reply | "lost" = () => [200, { DeclinedTreatPlanNums: [], ChangedTreatPlanNums: [] }];
 
 const row = (number: number, PatAmt: number, Descript: string) =>
@@ -88,7 +90,7 @@ function answer({ method, address }: Asked): Reply | "lost" {
           ETags: plans.map((one) => ({
             Resource: "treatplans",
             Key: one.TreatPlanNum,
-            ETag: `"p${one.TreatPlanNum}"`,
+            ETag: `"p${one.TreatPlanNum}${version}"`,
           })),
         }),
         Patient: { PatNum: 912, LName: "Demo", FName: "Ines", PatStatus: "Patient" },
@@ -119,6 +121,7 @@ class Stream extends EventTarget {
 beforeEach(() => {
   noteServerTime("2026-12-31T20:00:00Z");
   held = "no";
+  version = "";
   canHandOver = true;
   asked.length = 0;
   lists = listsAnswer(layout, [], boxes());
@@ -199,7 +202,7 @@ test("on this screen: the rows and sums in the place of the paper, both sign, an
   expect(location.search).toBe("?plan=4");
   await screen.findByText(/Declined: Filling on 14/);
   expect(signs()).toHaveLength(1);
-  expect(signs()[0]?.headers.get("If-Match")).toBe('"v1"');
+  expect(signs()[0]?.headers.get("If-Match")).toBe('"p4"');
   expect(signs()[0]?.body).toEqual({
     Patient: { SignatureText: "Ines Demo", ...strokes },
     Practice: { Digital: true },
@@ -233,6 +236,20 @@ test("when the plan changes while somebody signs, the signature was for the old 
   Stream.last?.say("change", { Type: "system.changes_unknown", EventNum: 3 });
   await screen.findByText(/Look at it as it is now, and sign again/);
   expect(screen.queryByText("Signed here, not saved yet")).toBeNull();
+});
+
+test("any newer version of the plan is another one to sign, though its rows look the same; and the save goes with the one shown", async () => {
+  await open();
+  draw("Patient sign here");
+  await screen.findByText("Signed here, not saved yet");
+  version = "b";
+  Stream.last?.say("change", { Type: "system.changes_unknown", EventNum: 3 });
+  await screen.findByText(/Look at it as it is now, and sign again/);
+  expect(screen.queryByText("Signed here, not saved yet")).toBeNull();
+  draw("Patient sign here");
+  press("Save");
+  await waitFor(() => expect(signs()).toHaveLength(1));
+  expect(signs()[0]?.headers.get("If-Match")).toBe('"p4b"');
 });
 
 test("a refusal says why, and nothing is lost of what was drawn", async () => {
@@ -295,6 +312,20 @@ test("the patient chooses between the options and signs the one chosen, with its
   await screen.findByText("The patient chose Filling on 14.");
   press("Show it");
   await waitFor(() => expect(location.pathname).toBe("/treatment-plans/5/sign"));
+});
+
+test("what the patient signs is the version that was handed over, whatever has changed since", async () => {
+  await open();
+  press("Hand to patient");
+  press("Hand over");
+  // Told in the moment before the page knows that the patient has it.
+  version = "c";
+  Stream.last?.say("change", { Type: "system.changes_unknown", EventNum: 3 });
+  await screen.findByRole("heading", { name: choice });
+  draw("Patient sign here");
+  press("Sign");
+  await screen.findByText(giveBack);
+  expect(signs()[0]?.headers.get("If-Match")).toBe('"p4"');
 });
 
 test("the staff says among which plans: five at most, the open one always", async () => {

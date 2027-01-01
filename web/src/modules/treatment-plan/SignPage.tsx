@@ -2,7 +2,7 @@
 // Sign TP (FormTPsign of the Windows app): what is signed, and beside it where the patient and the practice sign. It is signed on this screen,
 // or the tablet goes to the patient.
 import { useRouter } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Answer, HandedSaves, Named } from "../../api/client";
 import type { Operations } from "../../api/types";
 import { useAddress } from "../../app/address";
@@ -195,11 +195,15 @@ function Sign({
   const kept = can.is === "signed" ? can.DocNum : copy && plan.IsFileThere ? plan.DocNum : null;
   const isOpen = kept === null && (can.is === "yes" || can.is === "lost");
 
+  /** Of the plan that is drawn here, which is the one in the page's answer. With it the signature goes, so none is for a plan that nobody has seen. */
+  const shownVersion = (number: number) =>
+    versionOf(screen, "treatplans", number) ?? (number === TreatPlanNum ? read.etag : undefined);
   // Somebody has changed what is signed here while a signature was drawn: that one was for the plan as it was.
-  const bound = boundTo(own);
+  const bound = `${shownVersion(TreatPlanNum)} ${boundTo(own)}`;
   const [seen, setSeen] = useState(bound);
   const [isNew, setNew] = useState(false);
-  if (bound !== seen) {
+  // While a save is on its way the new version may be one's own. Only when it was refused is it somebody else's.
+  if (bound !== seen && !isSaving) {
     setSeen(bound);
     if ([boxes.Patient, boxes.Practice].some((box) => box.strokes.length > 0 || box.isElectronic)) {
       setNew(true);
@@ -237,7 +241,7 @@ function Sign({
       TreatPlanNum,
       { ...Body, ...(NoCopy && { NoCopy }) },
       {
-        etag: read.etag,
+        etag: shownVersion(TreatPlanNum),
         // Only for a box in which something was done.
         signers: [Body.Patient && signers.Patient.signer, Body.Practice && signers.Practice.signer],
       },
@@ -260,6 +264,12 @@ function Sign({
   const [isAsking, setAsking] = useState(false);
   /** What the patient has to choose from. Null: nobody has it. */
   const [offered, setOffered] = useState<Offered | null>(null);
+  /** The versions of what the patient holds. What changes here meanwhile is another plan than the one they read. */
+  const given = useRef<ReadonlyMap<number, string | null | undefined>>(new Map());
+  const handOver = (options: Offered) => {
+    given.current = new Map(options.map(({ plan: { TreatPlanNum: number } }) => [number, shownVersion(number)]));
+    setOffered(options);
+  };
   const [after, setAfter] = useState<(ReturnType<typeof signedLines> & { number: number; heading: string }) | null>(
     null,
   );
@@ -271,8 +281,7 @@ function Sign({
     const Patient = { ...emptyBox(before.SignatureText), strokes, ...(name && { name }) };
     const Practice = emptyBox(before.SignaturePracticeText);
     const signed = signBody(before, option.estimate.patient, { Patient, Practice }, ClinicNum);
-    const etag = isOpened ? read.etag : versionOf(screen, "treatplans", number);
-    const done = await sign(number, signed ?? {}, { etag });
+    const done = await sign(number, signed ?? {}, { etag: given.current.get(number) });
     if (done.is === "done") {
       setAfter({ ...done.data, number, heading: headingOf(option) });
       setTrouble(null);
@@ -318,7 +327,7 @@ function Sign({
             {isOpen && !right && (
               <Button
                 {...handBlocked}
-                onPress={() => (canBeOffered(options).length > 1 ? setAsking(true) : setOffered([own]))}
+                onPress={() => (canBeOffered(options).length > 1 ? setAsking(true) : handOver([own]))}
               >
                 Hand to patient
               </Button>
@@ -417,7 +426,7 @@ function Sign({
           options={options}
           onHand={(next) => {
             setAsking(false);
-            setOffered(next);
+            handOver(next);
           }}
           onClose={() => setAsking(false)}
         />

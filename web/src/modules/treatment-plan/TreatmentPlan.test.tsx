@@ -764,6 +764,28 @@ test("a discount says what it comes to, for all when none is selected", async ()
   expect(saves()[0]?.body).toMatchObject({ ProcNums: [1, 2], Percent: 0 });
 });
 
+test("the discount goes with the versions of the fees that one read, not with those that came meanwhile", async () => {
+  const plans = (ETag: string, fee: number) =>
+    anna({ TreatPlans: [planAnswer(50, "Active", "First", { Rows: [{ ...filling, ETag, FeeAmt: fee }] })] });
+  answers["POST /api/v1/procedurelogs/Discount"] = { Items: [], Warnings: [] };
+  answers["/api/v1/referencedata"] = listsAnswer({ TreatPlanDiscountPercent: "10" });
+  answers[`${screens}912`] = plans('"1"', 230);
+  await open();
+  Stream.last?.say("position", { Series: "a", EventNum: 1 });
+  await waitFor(() => expect(reads()).toHaveLength(2));
+  press("More for this plan");
+  choose("Discount");
+  const dialog = within(screen.getByRole("dialog"));
+  const said = dialog.getByText(/^10% of /).textContent;
+  answers[`${screens}912`] = plans('"2"', 999);
+  Stream.last?.say("change", { EventNum: 2, Type: "procedure.updated", PatNum: 912, ServerDateTime: "" });
+  await waitFor(() => expect(reads()).toHaveLength(3));
+  expect(dialog.getByText(/^10% of /).textContent).toBe(said);
+  fireEvent.click(dialog.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(saves()).toHaveLength(1));
+  expect(saves()[0]?.body).toMatchObject({ ETags: { 1: '"1"' } });
+});
+
 test("Save TP asks for the heading where the practice wants it, saves the note first, and shows the new plan", async () => {
   answers["/api/v1/referencedata"] = listsAnswer({ TreatPlanPromptSave: "1" });
   answers["PUT /api/v1/treatplans/50"] = {};

@@ -32,7 +32,7 @@ import {
   selectionActions,
   waitsForServer,
 } from "./actions";
-import { isSaved, type PreAuth, type Screen } from "./answers";
+import { isSaved, type Plan, type PreAuth, type Screen } from "./answers";
 import { BenefitsCard, EstimateCard, NoteCard, PreAuthsCard } from "./Cards";
 import { useCan } from "./can";
 import { columnChoices, partsOfRow } from "./choices";
@@ -241,9 +241,12 @@ function Everything({
 
   // ---- What is done ----
 
-  const [form, setForm] = useState<{ is: "discount" | "heading" | "withdraw"; rows: readonly ProcedureRow[] } | null>(
-    null,
-  );
+  const [form, setForm] = useState<
+    | { is: "heading" | "withdraw"; rows: readonly ProcedureRow[] }
+    // With the plan as it was then: the sum that one reads is of those fees, so their versions go with the save.
+    | { is: "discount"; rows: readonly ProcedureRow[]; plan: Plan }
+    | null
+  >(null);
   const commitNote = useRef<(() => Promise<boolean>) | null>(null);
   const register = useCallback((commit: (() => Promise<boolean>) | null) => {
     commitNote.current = commit;
@@ -308,7 +311,7 @@ function Everything({
     if (name === "Open") {
       if (these[0]) openRow(these[0]);
       else openPlan();
-    } else if (name === "Discount") setForm({ is: "discount", rows: some });
+    } else if (name === "Discount" && plan) setForm({ is: "discount", rows: some, plan });
     else if (name === "Update Fees") await rowSaves.updateFees(plan, () => address.chooseDay(null));
     else if (name === "Save TP") {
       if (commitNote.current && !(await commitNote.current())) return;
@@ -607,13 +610,13 @@ function Everything({
           />
         </div>
       </div>
-      {form?.is === "discount" && plan && (
+      {form?.is === "discount" && (
         <DiscountForm
-          plan={plan}
+          plan={form.plan}
           rows={form.rows}
           percent={lists.discountPercent}
           onSave={async (percent) => {
-            const done = await rowSaves.discount(plan, form.rows, percent);
+            const done = await rowSaves.discount(form.plan, form.rows, percent);
             if (done.is !== "done") report(done);
           }}
           onClose={() => setForm(null)}
