@@ -1,0 +1,160 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { expect, test } from "vitest";
+import { listsOf } from "../testing";
+import { attach, onPlan, planRows } from "./pay-plans";
+import {
+  chargeRows,
+  freeSplits,
+  isOn,
+  outstanding,
+  payCharge,
+  payRows,
+  planned,
+  propose,
+  restName,
+  splitFault,
+  splitOn,
+  storedSplits,
+} from "./splits";
+import { adjusted, ofPlan, owed, payer, work } from "./testing";
+
+const prefs = { RigorousAccounting: "0", PrepaymentUnearnedType: "41", TpUnearnedType: "42", PayPlansVersion: "2" };
+const lists = listsOf({ prefs });
+const byHand = listsOf({ prefs: { ...prefs, RigorousAccounting: "2" } });
+const short = (splits: readonly { ProcNum: number; AdjNum: number; UnearnedType: number; amount: number }[]) =>
+  splits.map(({ ProcNum, AdjNum, UnearnedType, amount }) => [ProcNum || AdjNum || `unearned ${UnearnedType}`, amount]);
+
+test("an amount pays the oldest first, and the rest is Unearned; planned work gets nothing", () => {
+  expect(short(propose({ amount: 5000, payer, charges: owed }, lists))).toEqual([
+    [11, 3880],
+    [12, 1120],
+  ]);
+  expect(short(propose({ amount: 8500, payer, charges: owed }, lists))).toEqual([
+    [11, 3880],
+    [12, 1435],
+    [13, 1285],
+    ["unearned 41", 1900],
+  ]);
+});
+
+test("what was selected goes first, then the one who pays", () => {
+  const first = new Set(["procedure 13"]);
+  expect(short(propose({ amount: 2000, payer, charges: owed, first }, lists))).toEqual([
+    [13, 1285],
+    [11, 715],
+  ]);
+  const ofBen = { ...payer, PatNum: 2 };
+  expect(short(propose({ amount: 2000, payer: ofBen, charges: owed, prefersPayer: true }, lists))[0]).toEqual([13, 1285]);
+});
+
+test("nothing is proposed for nothing, for money given back, and where the practice splits by hand", () => {
+  expect(propose({ amount: 0, payer, charges: owed }, lists)).toEqual([]);
+  expect(propose({ amount: -500, payer, charges: owed }, lists)).toEqual([]);
+  expect(propose({ amount: 500, payer, charges: owed }, byHand)).toEqual([]);
+});
+
+test("no credit pays a plan's charge for planned work by itself", () => {
+  const charges = [ofPlan(21, 50, { IsPlanned: true }), ofPlan(22, 30)];
+  expect(propose({ amount: 3000, payer, charges }, lists)).toMatchObject([{ PayPlanChargeNum: 22, amount: 3000 }]);
+});
+
+test("the list: what is left before this payment, what it takes, what is left then", () => {
+  const splits = propose({ amount: 5000, payer, charges: owed }, lists);
+  const rows = chargeRows(owed, splits, lists);
+  expect(rows.map(({ code, tooth, type, original, open, here, left }) => [code, tooth, type, original, open, here, left])).toEqual([
+    ["EX001", "19", "Procedure", 32000, 3880, 3880, 0],
+    ["Adjust", "", "Adjustment", 1435, 1435, 1120, 315],
+    ["EX001", "19", "Procedure", 32000, 1285, 0, 1285],
+    ["EX001", "19", "Procedure", 32000, 20000, 0, 20000],
+  ]);
+  expect(outstanding(rows).map(({ key }) => key)).toEqual(["procedure 11", "adjustment 12", "procedure 13"]);
+  expect(planned(rows).map(({ key }) => key)).toEqual(["procedure 14"]);
+});
+
+test("a settled charge shows only when this payment is on it", () => {
+  const settled = [work(11, 0)];
+  expect(outstanding(chargeRows(settled, [], lists))).toEqual([]);
+  expect(outstanding(chargeRows(settled, [splitOn(work(11, 0), 100, lists)], lists))).toHaveLength(1);
+});
+
+test("Pay: each row in full as far as the payment goes, and in full without an amount", () => {
+  const rows = outstanding(chargeRows(owed, [], lists));
+  expect(short(payRows(rows, 5000, [], lists))).toEqual([
+    [11, 3880],
+    [12, 1120],
+  ]);
+  expect(short(payRows(rows, 0, [], lists))).toEqual([
+    [11, 3880],
+    [12, 1435],
+    [13, 1285],
+  ]);
+  const before = payRows(rows.slice(0, 1), 3880, [], lists);
+  expect(payRows(rows.slice(1), 3880, before, lists)).toEqual(before);
+});
+
+test("an amount typed beside a charge: one split, a changed one, none", () => {
+  const charge = work(11, 38.8);
+  const one = payCharge(charge, 2000, [], lists);
+  expect(short(one)).toEqual([[11, 2000]]);
+  expect(short(payCharge(charge, 1500, one, lists))).toEqual([[11, 1500]]);
+  expect(payCharge(charge, 0, one, lists)).toEqual([]);
+});
+
+test("two stored splits on a charge stay two: the last one takes the change", () => {
+  const stored = storedSplits([
+    { SplitNum: 1, SplitAmt: 10, PatNum: 1, ProcNum: 11 },
+    { SplitNum: 2, SplitAmt: 5, PatNum: 1, ProcNum: 11 },
+  ]);
+  const amounts = (amount: number) =>
+    payCharge(work(11, 38.8), amount, stored, lists).map((one) => [one.SplitNum, one.amount]);
+  expect(amounts(1800)).toEqual([
+    [1, 1000],
+    [2, 800],
+  ]);
+  expect(amounts(1000)).toEqual([[1, 1000]]);
+});
+
+test("a split has what its charge has: planned work its own type, a plan's charge who pays the plan", () => {
+  expect(splitOn(work(14, 200, {}, { ProcStatus: "TP" }), 100, lists)).toMatchObject({ ProcNum: 14, UnearnedType: 42 });
+  const interest = ofPlan(21, 5, { PlanPart: "Interest", ProcNum: 11 });
+  expect(splitOn(interest, 500, lists)).toMatchObject({ PatNum: 2, ProcNum: 0, PayPlanDebitType: "Interest" });
+  expect(splitOn(interest, 500, listsOf({ prefs: { ...prefs, PayPlansVersion: "4" } })).PatNum).toBe(1);
+  expect(isOn(splitOn(interest, 500, lists), ofPlan(21, 50))).toBe(false);
+  expect(splitOn(adjusted(12, 5, { ProcNum: 11 }), 500, lists)).toMatchObject({ AdjNum: 12, ProcNum: 0 });
+});
+
+test("money on nothing stands by itself, and where it goes has a name", () => {
+  const splits = propose({ amount: 8500, payer, charges: owed }, lists);
+  expect(short(freeSplits(owed, splits))).toEqual([["unearned 41", 1900]]);
+  expect(restName(payer, lists)).toBe("Unearned (Prepayment)");
+  expect(restName(payer, byHand)).toBe("a split without a procedure for GRAY");
+});
+
+test("Edit Payment Split: what can't be", () => {
+  const split = splitOn(work(11, 38.8), 1000, lists);
+  const fault = (more: object, of = lists) => splitFault({ ...split, ...more }, owed, of);
+  expect(fault({})).toBeUndefined();
+  expect(fault({ UnearnedType: 41 })).toMatch(/^Cannot have an unallocated split/);
+  expect(fault({ UnearnedType: 41, isEditAnyway: true })).toBeUndefined();
+  expect(fault({ UnearnedType: 41 }, byHand)).toBeUndefined();
+  expect(fault({ ProcNum: 14, UnearnedType: 42, PayPlanNum: 15 })).toMatch(/^Treatment planned unearned/);
+  expect(fault({ AdjNum: 12 })).toMatch(/both a procedure and an adjustment/);
+  expect(fault({ ProcNum: 0 })).toMatch(/^You must attach/);
+  expect(fault({ ProcNum: 0, ProvNum: 0 }, byHand)).toBe("Please select an unearned type or a provider.");
+});
+
+test("payment plans: one is taken, several are shown, a closed one is asked about", () => {
+  const plan = { Type: "Patient" as const, PayPlanNum: 15, PatNum: 1, Date: "2026-02-10", IsClosed: false, TotalCost: 840 };
+  const closed = { ...plan, PayPlanNum: 16, IsClosed: true };
+  expect(attach([])).toBe("none");
+  expect(attach([plan, closed])).toBe("choose");
+  expect(attach([plan])).toEqual({ plan });
+  expect(attach([closed])).toMatchObject({ question: expect.stringContaining("is closed") });
+  expect(planRows([plan, closed], lists)).toHaveLength(2);
+  expect(planRows([plan, closed], lists, { activeOnly: true })).toMatchObject([
+    { key: 15, date: "02/10/2026", category: "None", totalCost: 84000, isActive: true },
+  ]);
+  const split = splitOn(ofPlan(21, 50), 1000, lists);
+  expect(onPlan(split, 15)).toMatchObject({ PayPlanChargeNum: 21, PayPlanDebitType: "Principal" });
+  expect(onPlan(split, 0)).toMatchObject({ PayPlanNum: 0, PayPlanChargeNum: 0, PayPlanDebitType: "Unknown" });
+});

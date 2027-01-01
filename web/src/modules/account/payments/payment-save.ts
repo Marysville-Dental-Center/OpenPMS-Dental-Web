@@ -1,0 +1,191 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// What a payment sends, what has to be put right first, and what can be done with it. No card is charged here: a payment by card has a place
+// of its own.
+import type { Schemas } from "../../../api/types";
+import type { Rights } from "../../../app/rights";
+import type { Blocked } from "../../../ui/Button";
+import type { Day } from "../../../ui/dates";
+import { type Cents, toDollars } from "../../../ui/money";
+import type { Lists } from "../lists";
+import { cents } from "../words";
+import { freeSplit, isEnforced, type Payer, type Split, totalOf } from "./splits";
+
+type Window = Schemas["PaymentEditWindow"];
+type Body = Schemas["PaymentSave"];
+
+/** The fields of the payment as they are typed. */
+export interface Fields {
+  PayDate: Day;
+  /** 0: none chosen. A transfer has none. */
+  PayType: number;
+  amount: Cents;
+  ClinicNum: number;
+  CheckNum: string;
+  BankBranch: string;
+  PayNote: string;
+  /** Income transfer: money goes from one split to another. */
+  isTransfer: boolean;
+}
+
+/** What a new payment begins with. */
+export const newFields = (today: Day, lists: Lists, ClinicNum: number): Fields => ({
+  PayDate: today,
+  PayType: lists.defs("PaymentTypes").find((one) => !one.IsHidden)?.DefNum ?? 0,
+  amount: 0,
+  ClinicNum,
+  CheckNum: "",
+  BankBranch: "",
+  PayNote: "",
+  isTransfer: false,
+});
+
+export const storedFields = (stored: Schemas["Payment"]): Fields => ({
+  PayDate: stored.PayDate ?? "",
+  PayType: stored.PayType ?? 0,
+  amount: cents(stored.PayAmt),
+  ClinicNum: stored.ClinicNum ?? 0,
+  CheckNum: stored.CheckNum ?? "",
+  BankBranch: stored.BankBranch ?? "",
+  PayNote: stored.PayNote ?? "",
+  isTransfer: !stored.PayType,
+});
+
+/** Left to split; below nothing when the splits are more than the payment. */
+export const leftToSplit = ({ amount }: Pick<Fields, "amount">, splits: readonly Split[]): Cents =>
+  amount - totalOf(splits);
+
+/** What is left of a payment becomes a split on no charge: Unearned, or the provider's. A transfer has nothing left. */
+export function withRest(fields: Fields, splits: readonly Split[], payer: Payer, lists: Lists): readonly Split[] {
+  const left = leftToSplit(fields, splits);
+  return fields.isTransfer || left <= 0
+    ? splits
+    : [...splits, freeSplit({ ...payer, ClinicNum: fields.ClinicNum }, left, lists)];
+}
+
+/** In the order and the words of the Windows app. What only the account knows, the API asks. */
+export function paymentFault(
+  fields: Fields,
+  splits: readonly Split[],
+  lists: Lists,
+  { today }: { today: Day },
+): string | undefined {
+  const { amount, PayDate, PayType, isTransfer } = fields;
+  if (!PayDate) return "Please fix data entry errors first.";
+  const mayBeLater = lists.isOn("FutureTransDatesAllowed") || lists.isOn("AccountAllowFutureDebits");
+  if (PayDate > today && !mayBeLater) return "Payment date cannot be in the future.";
+  if (isTransfer && amount !== 0) return "Amount must be zero for a transfer.";
+  if (!isTransfer && amount === 0 && splits.length === 0) return "Please enter an amount or create payment splits.";
+  if (!isTransfer && amount !== 0 && !PayType) return "A payment type must be selected.";
+  const isFree = (one: Split) => !one.ProcNum && !one.AdjNum && !one.UnearnedType && !one.PayPlanNum;
+  if (isEnforced(lists) && splits.some(isFree))
+    return "A procedure, adjustment, unearned type, or payment plan must be selected for each of the payment splits. In order to save this payment, verify that all attached payment splits meet this criteria.";
+  if (amount !== totalOf(splits)) return "Split totals must equal payment amount.";
+  return splits.some((one) => one.amount !== 0) ? undefined : "Please create payment splits.";
+}
+
+const splitBody = (one: Split): Schemas["PaymentDraftSplit"] => ({
+  ...(one.SplitNum && { SplitNum: one.SplitNum }),
+  PatNum: one.PatNum,
+  SplitAmt: toDollars(one.amount),
+  ProvNum: one.ProvNum || null,
+  ClinicNum: one.ClinicNum || null,
+  ProcNum: one.ProcNum || null,
+  AdjNum: one.AdjNum || null,
+  PayPlanNum: one.PayPlanNum || null,
+  PayPlanChargeNum: one.PayPlanChargeNum || null,
+  ...(one.PayPlanNum && { PayPlanDebitType: one.PayPlanDebitType }),
+  UnearnedType: one.UnearnedType || null,
+  ...(one.isEditAnyway && { IsEditAnyway: true }),
+});
+
+/**
+ * The whole payment with all its splits; a stored one that is not named is deleted. A new payment leaves out splits of nothing. What belongs to
+ * a card or to an account of the practice isn't named, so it stays as it is.
+ */
+export function paymentBody(
+  { PatNum, Payment: stored }: Pick<Window, "PatNum" | "Payment">,
+  fields: Fields,
+  splits: readonly Split[],
+  { isFromCollections = false } = {},
+): Body {
+  const isOfTransfer = fields.isTransfer || (fields.amount === 0 && !fields.PayType);
+  return {
+    ...(stored?.PayNum && { PayNum: stored.PayNum }),
+    PatNum: stored?.PatNum ?? PatNum,
+    PayDate: fields.PayDate,
+    PayType: isOfTransfer ? null : fields.PayType,
+    ClinicNum: fields.ClinicNum || null,
+    PayAmt: toDollars(fields.amount),
+    CheckNum: fields.CheckNum,
+    BankBranch: fields.BankBranch,
+    PayNote: fields.PayNote,
+    ...(isFromCollections && { IsFromCollections: true }),
+    Splits: splits.filter((one) => stored || one.amount !== 0).map(splitBody),
+  };
+}
+
+/** The answer to `plan_overpaid` goes into a field of its own. */
+export function planOverpayment(answer: string | undefined): Pick<Body, "PlanOverpayment"> {
+  return answer === "Principal" || answer === "Prepayment" ? { PlanOverpayment: answer } : {};
+}
+
+export type PaymentAction = "save" | "changeAmount" | "addSplit" | "delete" | "refund";
+
+const because = (isSo: boolean, why: string): Blocked => (isSo ? { why } : {});
+const first = (...blocks: readonly Blocked[]): Blocked => blocks.find((one) => one.needs || one.why) ?? {};
+
+/** Why something can't be done with it now. An empty one can. */
+export function paymentBlocks(
+  { Payment: stored, Deposit, Splits }: Pick<Window, "Payment" | "Deposit" | "Splits">,
+  { missing }: Pick<Rights, "missing">,
+  { today }: { today: Day },
+): Record<PaymentAction, Blocked> {
+  const create = missing("PaymentCreate", { day: today });
+  if (!stored) {
+    const notYet: Blocked = { why: "Save the payment first." };
+    return { save: create, changeAmount: create, addSplit: create, delete: notYet, refund: notYet };
+  }
+  const edit = missing("PaymentEdit", { day: stored.PayDate ?? undefined });
+  // Splits alone may be added later, with a permission of its own.
+  const late = missing("SplitCreatePastLockDate");
+  const add = edit.needs || edit.why ? (late.needs || late.why ? edit : {}) : {};
+  return {
+    save: add,
+    addSplit: add,
+    changeAmount: first(edit, because(Boolean(Deposit), "This payment is on a deposit, so its amount can't change.")),
+    delete: first(
+      edit,
+      because(
+        Boolean(Deposit) && cents(stored.PayAmt) !== 0,
+        "This payment is attached to a deposit. Not allowed to delete.",
+      ),
+    ),
+    refund: first(
+      create,
+      because(
+        Splits.some((one) => cents(one.SplitAmt) < 0),
+        "Cannot refund payments that have negative splits.",
+      ),
+      because(
+        Splits.some((one) => one.PayPlanNum),
+        "Cannot refund payments attached to payment plans.",
+      ),
+    ),
+  };
+}
+
+export const deleteQuestion = "This will delete the entire payment and all splits.";
+
+/** After this payment: the family's balance as the account shows it, less what the payment changes on its members. */
+export function afterPayment(
+  { BalTotal, EstBal }: Pick<Schemas["AccountModuleAging"], "BalTotal" | "EstBal">,
+  { before, now }: { before: readonly Split[]; now: readonly Split[] },
+  isInFamily: (PatNum: number) => boolean,
+) {
+  const of = (splits: readonly Split[]) => totalOf(splits.filter((one) => isInFamily(one.PatNum)));
+  const less = of(now) - of(before);
+  return {
+    total: { before: cents(BalTotal), after: cents(BalTotal) - less },
+    estimate: { before: cents(EstBal), after: cents(EstBal) - less },
+  };
+}

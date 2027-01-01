@@ -239,6 +239,7 @@ DELETE	/orthorxs/{OrthoRxNum}	deleteOrthoRx	save
 DELETE	/patfields/{PatFieldNum}	deletePatField	save
 DELETE	/patfielddefs/{PatFieldDefNum}	deletePatFieldDef	save
 DELETE	/patrestrictions/{PatRestrictionNum}	deletePatRestriction	save
+DELETE	/payments/{PayNum}	deletePayment	save
 DELETE	/payortypes/{PayorTypeNum}	deletePayorType	save
 POST	/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/DeletePending	deletePendingRecurringCharge	save
 DELETE	/perioexams/{PerioExamNum}	deletePerioExam	save
@@ -427,6 +428,7 @@ GET	/appointments/NewEdit	getNewAppointmentEdit	read
 GET	/adjustments/NewEdit	getNewAdjustmentEdit	read
 GET	/deposits/NewEdit	getNewDepositEdit	read
 GET	/rxpats/NewEditData	getNewRxPatEdit	read
+GET	/payments/NewEdit	getNewPaymentEdit	read
 GET	/patients/NextChartNumber	getNextChartNumber	read
 GET	/operatories/{OperatoryNum}	getOperatory	read
 GET	/patientnotes/{PatNum}/OrthoLock	getOrthoChartLock	read
@@ -449,6 +451,7 @@ GET	/patientnotes/{PatNum}	getPatientNote	read
 GET	/patients/{PatNum}/Referrals	getPatientReferrals	read
 GET	/patients/Merge	getPatientsToMerge	read
 GET	/payplantemplates/{PayPlanTemplateNum}	getPayPlanTemplate	read
+GET	/payments/{PayNum}/Edit	getPaymentEdit	read
 GET	/payortypes/{PayorTypeNum}	getPayorType	read
 GET	/patients/{PatNum}/PerioChart	getPerioChart	read
 GET	/pharmacies/{PharmacyNum}/Whole	getPharmacyWhole	read
@@ -760,6 +763,7 @@ POST	/patients/ReformatPhoneNumbers	reformatPhoneNumbers	save
 POST	/tasks/RefreshDated	refreshDatedTasks	save
 POST	/rxpats/ErxRefresh	refreshErx	save
 POST	/rxpats/ErxClinic	registerErxClinic	save
+POST	/payments/{PayNum}/Refund	refundPayment	save
 POST	/claims/{ClaimNum}/ReleaseSeatHold	releaseClaimSeatHold	save
 POST	/requiredfields/Remove	removeRequiredFields	save
 POST	/comm/inbox/items/{InboxItemNum}/Reopen	reopenCommInboxItem	save
@@ -855,6 +859,7 @@ POST	/orthocharts/Save	saveOrthoChart	save
 POST	/orthocharttabs/SaveColumns	saveOrthoChartColumns	save
 POST	/patfielddefs/Save	savePatFieldDef	save
 POST	/patients/{PatNum}/Save	savePatientEdit	save
+POST	/payments/Save	savePayment	save
 PUT	/perioexams/{PerioExamNum}/Measures	savePerioExam	save
 POST	/pharmacies/Save	savePharmacy	save
 POST	/preferences/Save	savePreferences	save

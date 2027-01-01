@@ -239,6 +239,7 @@ deleteOrthoRx
 deletePatField
 deletePatFieldDef
 deletePatRestriction
+deletePayment
 deletePayorType
 deletePendingRecurringCharge
 deletePerioExam
@@ -427,6 +428,7 @@ getNewAppointmentEdit
 getNewAdjustmentEdit
 getNewDepositEdit
 getNewRxPatEdit
+getNewPaymentEdit
 getNextChartNumber
 getOperatory
 getOrthoChartLock
@@ -449,6 +451,7 @@ getPatientNote
 getPatientReferrals
 getPatientsToMerge
 getPayPlanTemplate
+getPaymentEdit
 getPayorType
 getPerioChart
 getPharmacyWhole
@@ -760,6 +763,7 @@ reformatPhoneNumbers
 refreshDatedTasks
 refreshErx
 registerErxClinic
+refundPayment
 releaseClaimSeatHold
 removeRequiredFields
 reopenCommInboxItem
@@ -855,6 +859,7 @@ saveOrthoChart
 saveOrthoChartColumns
 savePatFieldDef
 savePatientEdit
+savePayment
 savePerioExam
 savePharmacy
 savePreferences

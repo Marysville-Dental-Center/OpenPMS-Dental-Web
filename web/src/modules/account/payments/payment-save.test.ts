@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { expect, test } from "vitest";
+import { listsOf } from "../testing";
+import {
+  afterPayment,
+  type Fields,
+  newFields,
+  paymentBlocks,
+  paymentBody,
+  paymentFault,
+  planOverpayment,
+  storedFields,
+  withRest,
+} from "./payment-save";
+import { propose, splitOn, storedSplits } from "./splits";
+import { owed, payer, windowOf, work } from "./testing";
+
+const today = "2026-12-31";
+const prefs = { RigorousAccounting: "0", PrepaymentUnearnedType: "41" };
+const lists = listsOf({ prefs });
+const fields = (more: Partial<Fields> = {}): Fields => ({ ...newFields(today, lists, 0), amount: 5000, ...more });
+const splits = propose({ amount: 5000, payer, charges: owed }, lists);
+
+test("a new payment begins today with the first type", () => {
+  expect(newFields(today, lists, 3)).toMatchObject({ PayDate: today, PayType: 21, amount: 0, ClinicNum: 3, isTransfer: false });
+  expect(storedFields({ PayType: 0, PayAmt: 0, PayDate: today }).isTransfer).toBe(true);
+});
+
+test("what is left becomes Unearned; a transfer and too many splits stay as they are", () => {
+  expect(withRest(fields({ amount: 6000 }), splits, payer, lists).at(-1)).toMatchObject({ amount: 1000, UnearnedType: 41 });
+  expect(withRest(fields(), splits, payer, lists)).toBe(splits);
+  expect(withRest(fields({ amount: 100 }), splits, payer, lists)).toBe(splits);
+  expect(withRest(fields({ amount: 0, isTransfer: true }), splits, payer, lists)).toBe(splits);
+});
+
+test("what has to be put right, in the words of Open PMS", () => {
+  const fault = (more: Partial<Fields>, of = splits, by = lists) => paymentFault(fields(more), of, by, { today });
+  expect(fault({})).toBeUndefined();
+  expect(fault({ PayDate: "" })).toBe("Please fix data entry errors first.");
+  expect(fault({ PayDate: "2027-01-01" })).toBe("Payment date cannot be in the future.");
+  const later = listsOf({ prefs: { ...prefs, FutureTransDatesAllowed: "1" } });
+  expect(fault({ PayDate: "2027-01-01" }, splits, later)).toBeUndefined();
+  expect(fault({ isTransfer: true })).toBe("Amount must be zero for a transfer.");
+  expect(fault({ amount: 0 }, [])).toBe("Please enter an amount or create payment splits.");
+  expect(fault({ PayType: 0 })).toBe("A payment type must be selected.");
+  expect(fault({ amount: 4000 })).toBe("Split totals must equal payment amount.");
+  const free = splits.map((one) => ({ ...one, ProcNum: 0, AdjNum: 0 }));
+  expect(fault({}, free)).toMatch(/^A procedure, adjustment, unearned type, or payment plan must be selected/);
+  expect(fault({}, free, listsOf({ prefs: { RigorousAccounting: "1" } }))).toBeUndefined();
+});
+
+test("a new payment is sent without a number and without splits of nothing", () => {
+  const nothing = splitOn(work(13, 12.85), 0, lists);
+  const body = paymentBody(windowOf(), fields({ CheckNum: "1077" }), [...splits, nothing]);
+  expect(body).toMatchObject({ PatNum: 1, PayDate: today, PayType: 21, PayAmt: 50, CheckNum: "1077", ClinicNum: null });
+  expect(body).not.toHaveProperty("PayNum");
+  expect(body.Splits).toEqual([
+    expect.objectContaining({ PatNum: 1, SplitAmt: 38.8, ProcNum: 11, AdjNum: null, UnearnedType: null }),
+    expect.objectContaining({ SplitAmt: 11.2, ProcNum: null, AdjNum: 12 }),
+  ]);
+  expect(body.Splits[0]).not.toHaveProperty("PayPlanDebitType");
+});
+
+test("a stored one names itself and each of its splits; a transfer has no type", () => {
+  const Payment = { PayNum: 7, PatNum: 2, PayAmt: 10, PayType: 21, PayDate: today };
+  const stored = storedSplits([{ SplitNum: 70, SplitAmt: 10, PatNum: 1, ProcNum: 11, PayPlanNum: 15, PayPlanDebitType: "Principal" }]);
+  const body = paymentBody(windowOf({ Payment }), storedFields(Payment), stored);
+  expect(body).toMatchObject({ PayNum: 7, PatNum: 2, PayAmt: 10 });
+  expect(body.Splits[0]).toMatchObject({ SplitNum: 70, PayPlanNum: 15, PayPlanDebitType: "Principal" });
+  expect(paymentBody(windowOf(), fields({ isTransfer: true, amount: 0 }), []).PayType).toBe(null);
+});
+
+test("the answer about a plan that is paid too much has a place of its own", () => {
+  expect(planOverpayment("Principal")).toEqual({ PlanOverpayment: "Principal" });
+  expect(planOverpayment("No")).toEqual({});
+  expect(planOverpayment(undefined)).toEqual({});
+});
+
+const rights = (...lacking: string[]) => ({
+  missing: (name: string) => (lacking.includes(name) ? { needs: name } : {}),
+});
+const blocksOf = (window: Parameters<typeof paymentBlocks>[0], ...lacking: string[]) =>
+  paymentBlocks(window, rights(...lacking) as never, { today });
+
+test("what can't be done with it", () => {
+  const Payment = { PayNum: 7, PayAmt: 10, PayDate: today };
+  const Splits = [{ SplitAmt: 10 }];
+  const stored = windowOf({ Payment, Splits });
+  expect(blocksOf(windowOf())).toMatchObject({ save: {}, delete: { why: "Save the payment first." } });
+  expect(blocksOf(windowOf(), "PaymentCreate").save).toEqual({ needs: "PaymentCreate" });
+  expect(Object.values(blocksOf(stored))).toEqual([{}, {}, {}, {}, {}]);
+  // With SplitCreatePastLockDate alone splits are added, and nothing else changes.
+  const late = blocksOf(stored, "PaymentEdit");
+  expect([late.addSplit, late.save, late.changeAmount, late.delete]).toEqual([
+    {},
+    {},
+    { needs: "PaymentEdit" },
+    { needs: "PaymentEdit" },
+  ]);
+  expect(blocksOf(stored, "PaymentEdit", "SplitCreatePastLockDate").save).toEqual({ needs: "PaymentEdit" });
+  const deposited = blocksOf({ ...stored, Deposit: { DepositNum: 3, DateDeposit: today, Amount: 10 } });
+  expect(deposited.changeAmount.why).toMatch(/on a deposit/);
+  expect(deposited.delete.why).toBe("This payment is attached to a deposit. Not allowed to delete.");
+  expect(blocksOf({ ...stored, Splits: [{ SplitAmt: -1 }] }).refund.why).toMatch(/negative splits/);
+  expect(blocksOf({ ...stored, Splits: [{ SplitAmt: 1, PayPlanNum: 15 }] }).refund.why).toMatch(/payment plans/);
+});
+
+test("after this payment: what it takes off the family, and not what goes to somebody else", () => {
+  const before = storedSplits([{ SplitAmt: 10, PatNum: 1 }]);
+  const now = storedSplits([
+    { SplitAmt: 85, PatNum: 1 },
+    { SplitAmt: 20, PatNum: 9 },
+  ]);
+  expect(afterPayment({ BalTotal: 212.4, EstBal: 85 }, { before, now }, (one) => one < 3)).toEqual({
+    total: { before: 21240, after: 13740 },
+    estimate: { before: 8500, after: 1000 },
+  });
+});
