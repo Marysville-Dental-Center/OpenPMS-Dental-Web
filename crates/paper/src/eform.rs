@@ -467,6 +467,9 @@ fn fill(whole: &mut [f64], room: f64) {
     }
 }
 
+/// A field with its place in its row and its width.
+type Placed<'a> = (f64, f64, &'a FormField);
+
 struct Form<'a> {
     fonts: &'a Fonts,
 }
@@ -475,7 +478,7 @@ impl<'a> Form<'a> {
     /// The fields of a row, or of several where they have no room beside each other.
     fn row(&self, fields: &[FormField], width: f64) -> Result<Vec<Drawn>, PaperError> {
         let widths = widths(fields, width);
-        let (mut rows, mut x): (Vec<Vec<(f64, f64, &FormField)>>, f64) = (Vec::new(), 0.0);
+        let (mut rows, mut x) = (Vec::<Vec<Placed<'_>>>::new(), 0.0);
         for (field, wide) in fields.iter().zip(widths).filter(|(field, _)| !field.is_hidden) {
             let whole = wide + field.space_right + if field.is_boxed { 2.0 * PADDING } else { PADDING };
             match rows.last_mut() {
@@ -490,7 +493,7 @@ impl<'a> Form<'a> {
         rows.iter().map(|row| self.beside(row)).collect()
     }
 
-    fn beside(&self, row: &[(f64, f64, &FormField)]) -> Result<Drawn, PaperError> {
+    fn beside(&self, row: &[Placed<'_>]) -> Result<Drawn, PaperError> {
         let mut all = Drawn::default();
         // The words above the answers end at the same height.
         let mut words_end: f64 = 0.0;

@@ -157,7 +157,7 @@ impl Whole {
     /// What has to be looked up for it.
     pub fn named(&self) -> Vec<Named> {
         let one = |field: &Field| match field.field_type.as_str() {
-            "PatientList" => field.value_string.trim().parse().ok().filter(|number| *number > 0).map(Named::Person),
+            "PatientList" => field.value_string.trim().parse().ok().filter(|number: &i64| *number > 0).map(Named::Person),
             "InsPick" => insurance(&field.value_string),
             _ => None,
         };

@@ -436,10 +436,12 @@ async fn perio_exam(State(app): Shared, Path(exam): Path<i64>, RawQuery(query): 
 
 /// The words for what an electronic form has by its number only. Empty: it isn't there any more, as in the Windows app.
 async fn name_of(app: &App, session: &Session, named: Named) -> Result<String, Refusal> {
-    let ask = async |path: String| match whole(pass_on::read(app, session, &path, None).await?).await {
-        Ok(answer) => Ok(serde_json::from_slice::<Value>(&answer).map_err(|_| Failure::Unreadable)?),
-        Err(Failure::Refused(problem)) if problem.status == 404 => Ok(Value::Null),
-        Err(why) => Err(Refusal::from(why)),
+    let ask = async |path: String| -> Result<Value, Refusal> {
+        match whole(pass_on::read(app, session, &path, None).await?).await {
+            Ok(answer) => Ok(serde_json::from_slice(&answer).map_err(|_| Failure::Unreadable)?),
+            Err(Failure::Refused(problem)) if problem.status == 404 => Ok(Value::Null),
+            Err(why) => Err(why.into()),
+        }
     };
     let person = async |number: &Value| -> Result<String, Refusal> {
         let Some(number) = number.as_i64().filter(|number| *number > 0) else { return Ok(String::new()) };
