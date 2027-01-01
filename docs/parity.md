@@ -1179,17 +1179,17 @@ screen, one action for a whole save. A new operation comes last. What is left:
 | G2 | One search field for name, phone, birth date, number | `searchPatients` takes each in a field of its own, and all must fit | One more member, `Text`, that may fit any of them. Until then the page decides by what is typed | A member | 1 |
 | G3 | The patient's bar on pages of a record (claim, payment) | `searchPatients` with `PatNums` gives the names; the picture is only in `getFamilyModule` | `Picture` as one more part of `searchPatients` | A part | 2 |
 | G4 | Forms still missing, in the panel of an appointment | `getAppointmentEdit` has parts; forms are in `getPatientForms` and `listFormsDue` | One more part of `getAppointmentEdit`. Until then a second request | A part | 2 |
-| G5 | A file was exported: a line in the audit trail | `logPrinting` knows *Printed* and *Previewed* | A third `Action`, *Exported* | A value | 2 |
 | G6 | Small pictures of X-rays when the web server stands far from the files | `getDocumentFile` gives the whole file; the web server makes it smaller | Nothing at first. If measuring shows a need: the longest side as a parameter | A parameter | 4 |
 | G7 | The web server asks for the names of the sign-in page and finds a badge | `getSignInScreen` and `findAuthDirectoryUsers` are for the practice's own program on its workstations | The web server is registered the same way, and the description says so | Text | 0 |
 | G10 | The scanners and printers in the network: name, address, the mark of its certificate, which computers use it | `setPrinter` keeps a printer's name for a computer and a kind of paper; the computers' settings know only what is attached to them | One more preference with the list, saved with `savePreferences` | A value | 2 |
-| G8 | Daycare: children, parents, rooms, their log | Nothing | Plain table operations for five tables, generated like the others | 5 tables | 7 |
-| G9 | Accounts at a dental laboratory for sending cases | Nothing | Plain table operations for one table | 1 table | 7 |
 | G11 | Canadian claims: sending, asking, reading the answer | `listCanadianNetworks`, `importCanadianCarriers`; the messages themselves are made by the Windows app | The messages are made and read in the API, as for the other claims: an action to send one and a read of its answer, designed when its turn comes | Rules of its own | 7, step 9 |
 | G12 | Central Manager: several practices at once | Each practice's API knows only its own practice | Nothing in the API: the web server asks the API of each practice, each with its own sign-in. To be checked in the design of step 10 | None so far | 7, step 10 |
 
-**In numbers:** 7 small additions to what exists (G1 to G6 and G10, one of them only if needed), 1 change of a description (G7), 6 tables with
-plain operations (G8, G9), and the messages of the Canadian claims networks (G11). **Only G11 needs new operations with rules of their own.**
+**Taken off the list on 2026-12-31** (their numbers aren't given again): that a list was exported is told with `logAuditLines`, which gets a kind for it (G5). Daycare (G8) and accounts
+at a dental laboratory (G9) are not built in the API: a database that Open PMS makes has no tables for daycare, and such accounts come only with the sending of cases, in phase 7.
+
+**In numbers:** 6 small additions to what exists (G1 to G4, G6 and G10, one of them only if needed), 1 change of a description (G7), and the messages of the Canadian claims networks (G11).
+**Only G11 needs new operations with rules of their own.**
 
 **Still to be checked, page by page.** Each page's design begins with a list of what it shows and saves beside the operations it uses. For the
 windows whose operations couldn't be read from the source, that is the first real check:
@@ -1204,7 +1204,7 @@ windows whose operations couldn't be read from the source, that is the first rea
 <!-- /generated -->
 
 Seen from the other side: of the 464 tables in the source of the Windows app, 352 have operations named after them. The other 112 belong mostly to
-services the Windows app no longer offers, to its own upkeep, or are written by operations with another name; G8 and G9 are the ones found
+services the Windows app no longer offers, to its own upkeep, or are written by operations with another name; daycare and the accounts at a laboratory are the ones found
 among them that a page needs.
 
 ## New features, and which program lacks one

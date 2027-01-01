@@ -84,7 +84,7 @@ pictures; the speed goals hold with 30 simulated people.
 **Usable for:** schedule and everything about appointments, check-in, confirmations, recall, patients and families, insurance of a patient, payments by cash, check and saved or
 hosted card, statements of one patient, scanning insurance cards and papers, commlog, tasks, texts and e-mail to a patient, forms, clocking in and out.
 
-**Needs:** spikes 3 and 8; a preference for the scanners and printers in the network (G10); operations G3 to G5 help but aren't needed.
+**Needs:** spikes 3 and 8; a preference for the scanners and printers in the network (G10); G3 and G4 help but aren't needed.
 
 **Parity is measured by:** tasks 1 to 3 of the [five everyday tasks](ui.md#five-everyday-tasks) and 25 more from the front desk's day, each done in both apps on
 the same data; records and audit lines compared. Those the owner chooses work with it for two weeks and go back to the Windows app only for what
@@ -175,8 +175,9 @@ its own. Each step is a project that can be used when it is done; until then its
 | What needs several practices on the web app comes last | Central Manager (10): there must be practices to look at |
 
 The steps follow one another, two at a time where they don't meet (1 with 2, 3 with 4, 7 with 8). If a practice waits for a later step, the owner can
-move it up; only 5 before 6 is fixed. Steps 8 and 9 need [additions to the API](parity.md#operations-that-are-missing) first (G8, G11), so these are
-ordered when the step before begins.
+move it up; only 5 before 6 is fixed. Step 9 needs [additions to the API](parity.md#operations-that-are-missing) first (G11), so they are ordered when the
+step before begins. Step 8 has nothing to stand on so far: a database that Open PMS makes has no tables for daycare, and the API doesn't know them. Before it the owner is asked
+whether a practice needs it.
 
 **Parity is measured by:** the same way, one after the other.
 
@@ -236,13 +237,18 @@ Since 2026-12-31. Each folder is changed only by the one who has it. Others ask.
 | Who | Folders | What |
 |---|---|---|
 | **Server** | `crates/web-server` (but not its `helper_*.rs`), `crates/api-client`, `web/src/api`, `docs/web-server.md`, the scripts that generate from the specification | Sessions, sign-in, passing on, events, headers, logs; spikes 5 and 1; the types |
-| **Page** | `web/src/ui`, `web/src/app`, `web/src/modules/appointments`, `docs/ui.md` | Shared parts, the grid, the frame, search with old names, the first slice's page. At first with made-up answers |
-| **Helper** | `crates/helper`, `crates/helper-protocol`, `crates/web-server/src/helper_*.rs` | Pieces 1 to 6 of [helper.md](helper.md#in-which-order-it-is-built). *Server* only mounts its part of the web server |
-| Nobody yet | `crates/paper`, `crates/scanning`, the other folders of `web/src/modules` | Modules begin when the shared parts stand |
+| **Page** | `web/src/ui` (but not the two folders named below), `web/src/app`, `web/src/modules/appointments`, `docs/ui.md` | Shared parts, the grid, the frame, search with old names, the first slice's page. At first with made-up answers |
+| **Helper** | `crates/helper`, `crates/helper-protocol`, `crates/web-server/src/helper_*.rs` | Pieces 1 to 5 of [helper.md](helper.md#in-which-order-it-is-built). *Server* only mounts its part of the web server |
+| **Sensor** | `crates/helper-sensor` | Pieces 6 and 7 of the same: the part with TWAIN, window, tray, setup; on Windows |
+| **Paper** | `crates/paper` | Spike 3 |
+| **Scanning** | `crates/scanning` | Spike 8, the part in the network |
+| **Image viewer** | `web/src/ui/image-viewer` | Spike 2 |
+| **Tooth chart** | `web/src/ui/tooth-chart` | Spike 6 |
+| Nobody yet | The other folders of `web/src/modules` | Modules begin when the shared parts stand |
 | Coordinator | All other documents, `docs/inventory`, the files in the top folder, `.github` | What concerns all; reads and pushes |
 
 *Server* and *Page* meet in [web-server.md](web-server.md) and nowhere else. A new library is a line in [decisions.md](decisions.md#building-blocks) first, and goes in with its lock file in a
-commit of its own, so that two lock files don't meet. Rust is compiled and tested by GitHub for each push; on a shared computer only when the running server is needed.
+commit of its own, so that two lock files don't meet. A license that `deny.toml` doesn't list goes to the coordinator first. All commits go out through the coordinator. Rust is compiled and tested by GitHub for each push; on a shared computer only when the running server is needed.
 
 **Who can work at the same time**
 
