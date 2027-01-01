@@ -6,6 +6,7 @@ import {
   api,
   ask,
   currentSession,
+  giveBack,
   readPicture,
   type Session,
   setSession,
@@ -81,6 +82,33 @@ test("the sign-in by ticket shows that our own page asks, and names the chosen u
   await signInWithWindows(6);
   expect(sent().address).toBe("/app/signin/windows?UserNum=6");
   expect(sent().headers).toMatchObject({ "openpms-csrf": "signin" });
+});
+
+test("a closing window gives back what it holds, and nobody waits for the answer", () => {
+  const fetch = vi.fn<typeof globalThis.fetch>().mockRejectedValue(new TypeError("gone"));
+  vi.stubGlobal("fetch", fetch);
+  const free = { Path: { PatNum: 912 }, Body: { Holder: "Free" } } as const;
+  // Nobody is signed in, or a patient has the page: the server would refuse it.
+  giveBack("setOrthoChartLock", free);
+  setSession({ ...SESSION, InHand: true });
+  giveBack("setOrthoChartLock", free);
+  expect(fetch).not.toHaveBeenCalled();
+
+  setSession(SESSION);
+  expect(giveBack("setOrthoChartLock", free)).toBeUndefined();
+  const [address, request] = fetch.mock.calls[0] as [string, RequestInit];
+  expect(address).toBe("/api/v1/patientnotes/912/SetOrthoLock");
+  expect(request).toMatchObject({ method: "POST", keepalive: true, body: '{"Holder":"Free"}' });
+  expect((request.headers as Headers).get("Openpms-Csrf")).toBe("c1");
+  expect((request.headers as Headers).get("Idempotency-Key")).toBeTruthy();
+});
+
+test("no other request outlives its page", async () => {
+  setSession(SESSION);
+  const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(Response.json({}));
+  vi.stubGlobal("fetch", fetch);
+  await ask("setOrthoChartLock", { Path: { PatNum: 912 }, Body: { Holder: "Free" } });
+  expect(fetch.mock.calls[0]?.[1]?.keepalive).toBeUndefined();
 });
 
 test("an error has its code, and the end of the session is known everywhere", async () => {

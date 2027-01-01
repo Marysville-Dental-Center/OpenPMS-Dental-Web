@@ -302,6 +302,7 @@ getOperatory
 getOrthoChartLock
 getOrthoChartWindow
 getOrthoHardware
+getPatField
 getPatRestriction
 getPatient
 getPatientAppointments

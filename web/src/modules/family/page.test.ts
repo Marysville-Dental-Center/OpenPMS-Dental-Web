@@ -2,11 +2,11 @@
 // The parts of the page as it is divided now, and its two changes in place. Case numbers are those of docs/pages/family.md, part 8.
 import { expect, test } from "vitest";
 import type { Schemas } from "../../api/types";
+import { changeOf, noWayBack } from "../../app/fields/changes";
 import { missingIn } from "../../app/rights";
 import type { Blocked } from "../../ui/Button";
 import { cardActions, elsewhere } from "./card-actions";
 import { coverageCards, discountCard, pendingCards } from "./coverage";
-import { changeOf, noWayBack } from "./field-changes";
 import { divide, inTwo } from "./information";
 import { recallLines, referralLines, spokenInterval } from "./lines";
 import { type MemberActionName, memberActions, memberCards } from "./member-cards";
@@ -190,7 +190,7 @@ const def = (FieldType: "Text" | "PickList" | "Date" | "Checkbox" | "Currency") 
   ({ PatFieldDefNum: 5, FieldName: "Parking", FieldType }) as const;
 const change = (type: Parameters<typeof def>[0], typed: string, before?: string, lists = listsOf()) => {
   const stored = before === undefined ? undefined : { PatFieldNum: 31, FieldValue: before };
-  return changeOf(def(type), { PatNum: 912, stored, typed }, lists, today);
+  return changeOf(def(type), { PatNum: 912, stored, typed }, lists.all("PatFieldPickItems"), today);
 };
 
 test("a patient field: made, changed, emptied, and nothing when it was new and stays empty (31)", () => {

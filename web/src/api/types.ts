@@ -1472,6 +1472,7 @@ export interface Operations {
   getOrthoChartLock: { Path: { PatNum: number }; Answer: Schemas["OrthoChartLock"] };
   getOrthoChartWindow: { Path: { PatNum: number }; Query?: { Parts?: Array<"Ortho"> }; Answer: Schemas["OrthoChartWindow"] };
   getOrthoHardware: { Path: { OrthoHardwareNum: number }; Answer: Schemas["OrthoHardware"] };
+  getPatField: { Path: { PatFieldNum: number }; Answer: Schemas["PatField"] };
   getPatRestriction: { Path: { PatRestrictionNum: number }; Answer: Schemas["PatRestriction"] };
   getPatient: { Path: { PatNum: number }; Query?: { Parts?: Array<"MessageFacts">; ForPrint?: boolean }; Answer: Schemas["Patient"] };
   getPatientAppointments: { Path: { PatNum: number }; Query?: { WithOpenTasks?: boolean }; Answer: Schemas["PatientAppointments"] };
@@ -2208,6 +2209,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getOrthoChartLock: ["GET", "/patientnotes/{PatNum}/OrthoLock"],
   getOrthoChartWindow: ["GET", "/patients/{PatNum}/OrthoChart"],
   getOrthoHardware: ["GET", "/orthohardwares/{OrthoHardwareNum}"],
+  getPatField: ["GET", "/patfields/{PatFieldNum}"],
   getPatRestriction: ["GET", "/patrestrictions/{PatRestrictionNum}"],
   getPatient: ["GET", "/patients/{PatNum}"],
   getPatientAppointments: ["GET", "/patients/{PatNum}/AppointmentsShown"],

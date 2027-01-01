@@ -205,6 +205,8 @@ Neither a key nor the button Back leads out of it, and a page that is loaded ane
 **Give back** ends it too. The web server holds the session meanwhile: it answers one of the saves that were named for the patient, the reads named with them, and nothing else, for 30 minutes at the most
 ([web-server.md](web-server.md)). Where it can't do that yet, the button says so and hands nothing over. After either of them somebody of the staff signs in with a password; the Windows account of the computer isn't offered, where there is a form.
 The same person goes on where they were.
+If something that was filled isn't saved, **Give back** asks the patient first. Five minutes before the end, and again two minutes before it, a line says so; the second one has **I need more time**
+as long as the web server gives any.
 
 ### 3.4 Forged requests
 

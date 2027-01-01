@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A patient field of the practice, changed where it stands: what may be typed, what is asked, and what the save is.
 import type { Schemas } from "../../api/types";
-import type { ListRows } from "../../app/lists";
 import { type Day, readDate, shortDate } from "../../ui/dates";
 import { readMoney, toDollars } from "../../ui/money";
-import type { Lists } from "./lists";
+import type { ListRows } from "../lists";
 
+type Item = ListRows["PatFieldPickItems"];
 type Stored = Schemas["PatField"] | undefined;
 type Def = Pick<ListRows["PatFieldDefs"], "PatFieldDefNum" | "FieldName" | "FieldType">;
 
@@ -15,6 +15,18 @@ export type FieldChange =
   | { kind: "create"; body: Schemas["PatFieldCreate"]; asks?: string }
   | { kind: "update"; PatFieldNum: number; body: Schemas["PatFieldUpdate"]; asks?: string }
   | { kind: "delete"; PatFieldNum: number; asks?: string };
+
+/** The kinds that staff change. */
+export type Kind = "Text" | "PickList" | "Date" | "Checkbox" | "Currency";
+const kinds: readonly string[] = ["Text", "PickList", "Date", "Checkbox", "Currency"] satisfies Kind[];
+const isKind = (type: string): type is Kind => kinds.includes(type);
+
+/**
+ * How a field is changed. Null: not by hand. What a financing company tells is entered by its own window alone, and the old window opens nothing for it
+ * (`PatFieldL.OpenPatField`).
+ */
+export const kindOf = ({ FieldType = "Text" }: Pick<Def, "FieldType">): Kind | null =>
+  isKind(FieldType) ? FieldType : null;
 
 /** What is stored for what was typed. Blank stands for no value. */
 function read(type: Def["FieldType"], typed: string, today: Day): { value: string } | { fault: string } {
@@ -32,9 +44,8 @@ function read(type: Def["FieldType"], typed: string, today: Day): { value: strin
 }
 
 /** What can be picked: without hidden ones, but with the patient's own. */
-export function choicesOf(PatFieldDefNum: number, value: string, lists: Lists) {
-  return lists
-    .all("PatFieldPickItems")
+export function choicesOf(PatFieldDefNum: number, value: string, items: readonly Item[]) {
+  return items
     .filter((item) => item.PatFieldDefNum === PatFieldDefNum && (!item.IsHidden || item.Name === value))
     .toSorted((one, other) => one.ItemOrder - other.ItemOrder);
 }
@@ -44,7 +55,7 @@ export const noWayBack = "You will not be able to revert this change because the
 export function changeOf(
   def: Def,
   { PatNum, stored, typed }: { PatNum: number; stored: Stored; typed: string },
-  lists: Lists,
+  items: readonly Item[],
   today: Day,
 ): FieldChange {
   const before = stored?.FieldValue ?? "";
@@ -60,7 +71,7 @@ export function changeOf(
   if (value === before) return { kind: "none" };
   const isLeavingHidden =
     type === "PickList" &&
-    choicesOf(def.PatFieldDefNum, before, lists).some((item) => item.Name === before && item.IsHidden);
+    choicesOf(def.PatFieldDefNum, before, items).some((item) => item.Name === before && item.IsHidden);
   const asks = isLeavingHidden ? { asks: noWayBack } : {};
   return value
     ? { kind: "update", PatFieldNum, body: { FieldValue: value }, ...asks }

@@ -508,7 +508,7 @@ Panel from the right, one at a time: patient-edit, family-changes, patient-recal
   Everything of part 1, Insurance Plans, is at `patient-insurance`, behind All of insurance.
 - **Recall and Referrals** (`lines.ts`): a line for each, with Scheduled or Not scheduled, and with the status of a patient who was referred out; notes and
   the phone number below.
-- **Patient fields** (`field-changes.ts`) are changed in place: click or Enter, type, Enter saves, Esc leaves it as it was; for a finger there are two buttons. A box to tick
+- **Patient fields** (`app/fields`, also for the ortho chart and the appointment) are changed in place: click or Enter, type, Enter saves, Esc leaves it as it was; for a finger there are two buttons. A box to tick
   is saved at once. All of the practice's fields are shown, also empty ones. If a colleague was faster, what is stored now stands beside what was typed.
 - **Payor types** (`payor-types.ts`) are a card with the newest first, where the practice has that field in its list. One is added, changed and deleted in the
   panel at the right.

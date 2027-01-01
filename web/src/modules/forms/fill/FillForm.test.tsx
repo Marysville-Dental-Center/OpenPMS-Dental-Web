@@ -376,6 +376,8 @@ test("a new sheet is stored before the patient gets it, and given back without D
   const city = handed().getByRole("textbox", { name: "City" });
   await act(async () => void fireEvent.change(city, { target: { value: "Bend" } }));
   await press("Give back");
+  // The patient is asked first, as the answer isn't saved.
+  await press("Give back anyway");
   await screen.findByText("Thank you. Please give this back to our staff.");
   await act(async () => setSession({ ...session, SessionId: "s2" }));
   localStorage.clear();

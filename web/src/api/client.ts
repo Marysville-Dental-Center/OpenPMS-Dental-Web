@@ -21,6 +21,10 @@ export interface Session {
   CanHandOver?: boolean;
   /** A patient has it: it answers what was named and nothing else, and leads nowhere but to a sign-in. */
   InHand?: boolean;
+  /** When the web server takes it from the patient. Not there: this web server doesn't tell it yet. */
+  HandEndsAt?: string;
+  /** The patient can have more time, once more at least (`moreTime`). */
+  CanExtendHand?: boolean;
 }
 
 /** The ways to sign in. */
@@ -195,7 +199,13 @@ async function send(
   }
 }
 
-async function once(method: string, address: string, body: unknown, options: Options, csrf: string | undefined) {
+async function once(
+  method: string,
+  address: string,
+  body: unknown,
+  options: Options & { keepalive?: true },
+  csrf: string | undefined,
+) {
   const headers = new Headers({ Accept: "application/json" });
   const asked = session;
   if (asked) headers.set("Openpms-Session", asked.SessionId);
@@ -212,6 +222,7 @@ async function once(method: string, address: string, body: unknown, options: Opt
   if (second) headers.set("Openpms-Sign-As-2", second);
   const request: RequestInit = { method, headers, credentials: "same-origin", cache: "no-store" };
   if (options.signal) request.signal = options.signal;
+  if (options.keepalive) request.keepalive = true;
   // The browser itself writes the kind of a form with a file, as only it knows where its parts end.
   if (body instanceof Blob || body instanceof FormData) request.body = body;
   else if (body !== undefined) {
@@ -329,6 +340,13 @@ export async function handOver(saves: HandedSaves, reads: readonly Named[] = [])
   if (session?.SessionId === before?.SessionId) setSession(now);
 }
 
+/** The patient who has it needs more time. What they may do stays the same. Refused with `no_more_time` when none is left. */
+export async function moreTime(): Promise<void> {
+  const before = session;
+  const now = await own<Session>("POST", "hand/more", undefined, before?.CsrfToken);
+  if (session?.SessionId === before?.SessionId) setSession(now);
+}
+
 export async function signOut(): Promise<void> {
   if (session) await own("POST", "signout", undefined, session.CsrfToken);
   setSession(null);
@@ -440,4 +458,20 @@ export async function api<Name extends keyof Operations>(
   ...rest: Rest<Name>
 ): Promise<Operations[Name]["Answer"]> {
   return (await ask(name, ...rest)).data;
+}
+
+/** What a page holds for its user alone, and gives back. Nothing that somebody typed is ever among these. */
+type Held = {
+  setOrthoChartLock: { Path: { PatNum: number }; Body: { Holder: "Free" } };
+};
+
+/**
+ * For a window that closes: gives back what it holds. The browser sends it although the page is gone, and nobody hears whether it arrived, so it is
+ * never for a save. Whoever holds something must be able to lose it without this: a computer that is switched off says nothing.
+ */
+export function giveBack<Name extends keyof Held>(name: Name, inputs: Held[Name]): void {
+  // Nobody is signed in any more, or a patient has the page: then the server would refuse it.
+  if (!session || session.InHand) return;
+  const options = { idempotencyKey: crypto.randomUUID(), keepalive: true } as const;
+  once(PATHS[name][0], addressOf(name, inputs as never), inputs.Body, options, session.CsrfToken).catch(() => {});
 }

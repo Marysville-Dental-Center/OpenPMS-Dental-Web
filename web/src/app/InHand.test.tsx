@@ -11,6 +11,7 @@ import { expectNoAxeFaults } from "../ui/testing";
 import { isInHand } from "./hand";
 import { handOverBlocked, InHand } from "./InHand";
 import { NoticeProvider } from "./notice";
+import { SidePanelProvider, useUnsaved } from "./panel";
 import { SessionGate } from "./session";
 
 // What a browser knows by itself.
@@ -26,6 +27,9 @@ let canHold = true;
 let refuses: [status: number, body?: unknown] | null = null;
 /** So long the web server thinks about it. */
 let thinks = Promise.resolve();
+/** When the web server ends it, and how often it gives more time. Null: it says nothing of either. */
+let ends: { at: number; more: number } | null = null;
+const told = () => (ends ? { HandEndsAt: new Date(ends.at).toISOString(), CanExtendHand: ends.more > 0 } : {});
 /** The web server knows that a patient has it. */
 let isHeld = false;
 const session = {
@@ -44,6 +48,7 @@ beforeEach(() => {
   refuses = null;
   thinks = Promise.resolve();
   isHeld = false;
+  ends = null;
   asked.length = 0;
   bodies.length = 0;
   history.replaceState(null, "", "/plan");
@@ -69,7 +74,12 @@ beforeEach(() => {
       await thinks;
       if (refuses) return say(...refuses);
       isHeld = true;
-      return say(200, { ...session, CanHandOver: true, InHand: true });
+      return say(200, { ...session, CanHandOver: true, InHand: true, ...told() });
+    }
+    if (address === "/app/hand/more") {
+      if (!ends?.more) return say(409, { code: "no_more_time", title: "", status: 409 });
+      ends = { at: ends.at + 15 * 60_000, more: ends.more - 1 };
+      return say(200, { ...session, CanHandOver: true, InHand: true, ...told() });
     }
     if (isHeld && signedIn && address !== "/app/session") return say(403, { code: "in_hand", title: "", status: 403 });
     if (signedIn && address.startsWith("/api/")) return say(200, { Own: address });
@@ -84,6 +94,13 @@ afterEach(() => {
   localStorage.clear();
   vi.unstubAllGlobals();
 });
+
+/** What the patient fills. */
+function Name() {
+  const [name, setName] = useState("");
+  useUnsaved(name !== "");
+  return <input aria-label="Name" value={name} onChange={(event) => setName(event.target.value)} />;
+}
 
 let question: ReturnType<typeof useAsk>;
 const pressed = vi.fn();
@@ -114,13 +131,20 @@ function Plan() {
           <button type="button" onClick={() => setDone(true)}>
             Sign
           </button>
+          <Name />
         </InHand>
       )}
     </main>
   );
 }
 function open() {
-  const root = createRootRoute({ component: Outlet });
+  const root = createRootRoute({
+    component: () => (
+      <SidePanelProvider>
+        <Outlet />
+      </SidePanelProvider>
+    ),
+  });
   const routes = ["/plan", "/other"].map((path) =>
     createRoute({ getParentRoute: () => root, path, component: path === "/plan" ? Plan : () => <h1>Other page</h1> }),
   );
@@ -223,7 +247,36 @@ test("a touch keeps it awake; after 25 minutes it says so, and after 30 it goes 
   expect(screen.queryByText(/Please finish within five minutes/)).toBeNull();
   after(26);
   expect(screen.getByText(/Please finish within five minutes/)).toBeTruthy();
+  after(28.5);
+  expect(screen.getByText(/Your time is nearly over/)).toBeTruthy();
   after(31);
+  clock.mockRestore();
+  await screen.findByText(words);
+  expect(asked).toContain("POST /app/signout");
+});
+
+test("the patient can have more time in the last two minutes, as long as the web server gives any", async () => {
+  const began = Date.now();
+  ends = { at: began + 30 * 60_000, more: 1 };
+  await hand();
+  const clock = vi.spyOn(Date, "now");
+  const after = (minutes: number) => {
+    clock.mockReturnValue(began + minutes * 60_000);
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  };
+  const more = () => screen.queryByRole("button", { name: "I need more time" });
+  after(26);
+  expect(more()).toBeNull();
+  after(28.5);
+  fireEvent.click(more() as HTMLElement);
+  await waitFor(() => expect(screen.queryByText(/nearly over/)).toBeNull());
+  after(31);
+  expect(screen.getByRole("heading", { name: "Your treatment plan" })).toBeTruthy();
+  // That was the last one: only the line is left.
+  after(43.5);
+  expect(screen.getByText(/nearly over/)).toBeTruthy();
+  expect(more()).toBeNull();
+  after(46);
   clock.mockRestore();
   await screen.findByText(words);
   expect(asked).toContain("POST /app/signout");
@@ -308,6 +361,25 @@ test("given back, the session ends, and only a password leads on to where the st
   await waitFor(() => expect(staff()).toBeTruthy());
   expect(isInHand()).toBe(false);
   expect(screen.queryByRole("heading", { name: "Your treatment plan" })).toBeNull();
+});
+
+test("with answers that aren't saved the patient is asked before it is given back", async () => {
+  await hand();
+  fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Ines" } });
+  const give = () => fireEvent.click(screen.getByRole("button", { name: "Give back" }));
+  give();
+  const asks = screen.getByRole("dialog", { name: "Go back to the form?" });
+  expect(asks.textContent).toContain("Your answers aren't saved yet.");
+  await expectNoAxeFaults();
+  fireEvent.click(screen.getByRole("button", { name: "Go back to the form" }));
+  expect(screen.queryByRole("dialog", { name: "Go back to the form?" })).toBeNull();
+  expect((screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement).value).toBe("Ines");
+  expect(asked).not.toContain("POST /app/signout");
+
+  give();
+  fireEvent.click(screen.getByRole("button", { name: "Give back anyway" }));
+  await screen.findByText(words);
+  expect(asked).toContain("POST /app/signout");
 });
 
 test("when all is done the session ends at once", async () => {

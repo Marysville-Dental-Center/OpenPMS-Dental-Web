@@ -302,6 +302,7 @@ GET	/operatories/{OperatoryNum}	getOperatory	read
 GET	/patientnotes/{PatNum}/OrthoLock	getOrthoChartLock	read
 GET	/patients/{PatNum}/OrthoChart	getOrthoChartWindow	read
 GET	/orthohardwares/{OrthoHardwareNum}	getOrthoHardware	read
+GET	/patfields/{PatFieldNum}	getPatField	read
 GET	/patrestrictions/{PatRestrictionNum}	getPatRestriction	read
 GET	/patients/{PatNum}	getPatient	read
 GET	/patients/{PatNum}/AppointmentsShown	getPatientAppointments	read

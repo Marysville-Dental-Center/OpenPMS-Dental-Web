@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Schemas } from "../../../api/types";
+import { InPlace, InPlaceList, ReadOnly } from "../../../app/fields/InPlace";
 import { wordsFor } from "../../../app/form";
 import { useOpenPanel } from "../../../app/panels";
 import { useRights } from "../../../app/rights";
@@ -10,7 +11,7 @@ import { useSave } from "../../../app/saving";
 import { type Blocked, Button, blockedText } from "../../../ui/Button";
 import { Card, Facts } from "../../../ui/Card";
 import { dayWords, shortDate, timeText, useToday } from "../../../ui/dates";
-import { CheckField, ChoiceField, TextField } from "../../../ui/Field";
+import { CheckField } from "../../../ui/Field";
 import { dollars } from "../../../ui/money";
 import { ActivityRow, LinkRow, Rows } from "../../../ui/Rows";
 import { minutesOf } from "../book/answers";
@@ -106,18 +107,23 @@ export function OwnFields({ edit, window, lists }: { edit: Edit; window: Window;
   return (
     <Card title="Fields" icon="forms">
       {why && <p className={styles.quiet}>{why}</p>}
-      <div className={styles.own}>
-        {window.ApptFields.map((one) => (
-          <OwnField
-            key={`${one.FieldName} ${one.FieldValue}`}
-            AptNum={edit.AptNum}
-            name={one.FieldName}
-            value={one.FieldValue}
-            list={lists.ApptFieldDefs.find((each) => each.FieldName === one.FieldName)}
-            readOnly={why !== undefined}
-          />
-        ))}
-      </div>
+      <InPlaceList hasHint={!why}>
+        {window.ApptFields.map(({ FieldName, FieldValue }) =>
+          why ? (
+            <ReadOnly key={FieldName} name={FieldName}>
+              {FieldValue}
+            </ReadOnly>
+          ) : (
+            <OwnField
+              key={FieldName}
+              AptNum={edit.AptNum}
+              name={FieldName}
+              value={FieldValue}
+              list={lists.ApptFieldDefs.find((each) => each.FieldName === FieldName)}
+            />
+          ),
+        )}
+      </InPlaceList>
     </Card>
   );
 }
@@ -126,52 +132,33 @@ function OwnField({
   name,
   value,
   list,
-  readOnly,
 }: {
   AptNum: number;
   name: string;
   value: string;
   list: EditLists["ApptFieldDefs"][number] | undefined;
-  readOnly: boolean;
 }) {
   const memory = useQueryClient();
   const { save, isSaving } = useSave("setAppointmentField");
-  const [text, setText] = useState(value);
-  const [fault, setFault] = useState("");
-  const keep = async (FieldValue: string) => {
-    if (FieldValue === value) return;
+  const items = list?.FieldType === "PickList" ? list.PickList.split(/\r?\n/).filter(Boolean) : [];
+  const onSend = async (FieldValue: string) => {
+    if (FieldValue === value) return { done: true } as const;
     const saved = await save(
       { Path: { AptNum }, Body: { FieldName: name, FieldValue } },
       { screens: screensOf(memory) },
     );
-    setFault(saved.ok ? "" : wordsFor(saved.error));
+    return saved.ok ? ({ done: true } as const) : { done: false as const, fault: wordsFor(saved.error) };
   };
-  if (list?.FieldType === "PickList") {
-    const items = list.PickList.split(/\r?\n/).filter(Boolean);
-    const all = value && !items.includes(value) ? [value, ...items] : items;
-    return (
-      <ChoiceField
-        label={name}
-        value={text}
-        readOnly={readOnly || isSaving}
-        fault={fault}
-        choices={[{ value: "", text: "None" }, ...all.map((item) => ({ value: item, text: item }))]}
-        onChange={(next) => {
-          setText(next);
-          void keep(next);
-        }}
-      />
-    );
-  }
   return (
-    <div className={styles.field}>
-      <TextField label={name} value={text} readOnly={readOnly} fault={fault} onChange={setText} />
-      {text !== value && (
-        <Button busy={isSaving} onPress={() => void keep(text)}>
-          Save
-        </Button>
-      )}
-    </div>
+    <InPlace
+      name={name}
+      type={list?.FieldType ?? "Text"}
+      before={value}
+      // One that the practice has taken off the list stays what it is.
+      choices={value && !items.includes(value) ? [value, ...items] : items}
+      isSaving={isSaving}
+      onSend={onSend}
+    />
   );
 }
 
