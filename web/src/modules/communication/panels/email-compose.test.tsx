@@ -414,6 +414,7 @@ test("changed after that it is another message: it asks first, and goes with a k
 });
 
 test("refused by the mail service: it says why, and the next try corrects the same message", async () => {
+  granted.push("Setup");
   sends = [{ status: 200, body: { SentOrReceived: "SendFailed", FailReason: "No such address", HtmlType: "Regular" } }];
   await open();
   change(await textField(), "Hello");
@@ -423,6 +424,12 @@ test("refused by the mail service: it says why, and the next try corrects the sa
   sends = [no("address_not_ready")];
   press("Send");
   await screen.findByText(/The address in From has no password or sign-in that works/);
+  // Its setup opens in a tab of its own, so what one wrote stays.
+  const opened = vi.fn();
+  vi.stubGlobal("open", opened);
+  press("Email Addresses");
+  expect(opened).toHaveBeenCalledWith("/setup/manage/e-mail", "_blank", "noopener");
+  expect((await textField()).value).toBe("Hello");
   expect(sentOnes()[1]?.body).toEqual({ EmailMessageNum: 801, EmailAddressNum: 1, FromAddress: "office@example.com" });
 });
 

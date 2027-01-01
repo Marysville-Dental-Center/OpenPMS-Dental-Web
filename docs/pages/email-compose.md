@@ -53,7 +53,7 @@ Read from the Windows app at 87620d5e0 (release 1.0.4).
 | What happens | What the panel does |
 |---|---|
 | The mail service refuses it | It is stored as not sent. The panel says why, and the next Send is the same message, corrected |
-| The API refuses it | The panel says why: an address that is none, a From without a password, an attachment whose file is gone. Nothing was stored |
+| The API refuses it | The panel says why: an address that is none, a From without a password, an attachment whose file is gone. Nothing was stored. For the From, **Email Addresses** opens its setup in a tab of its own (`Setup`), and what one wrote stays |
 | **No answer came**, or `save_in_doubt` | What one wrote stays, and the panel says that the message may have gone. Send again without a change is the same request with the same `Idempotency-Key`, so it is never sent twice |
 | **Save after that** | The draft would be a second message, so the panel asks first |
 | **No answer came to Save** | The panel is closed under a question, and **Save again** sends the same draft with its key. So no second draft comes of it |

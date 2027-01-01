@@ -117,6 +117,8 @@ export function EmailForm({
   const [draft, setDraft] = useState(begun.start);
   const [stored, setStored] = useState(begun.stored);
   const [message, setMessage] = useState<string | null>(null);
+  /** The message that the address in From brought about: the way to its setup stands beside it, and beside no other one. */
+  const [ofAddress, setOfAddress] = useState<string | null>(null);
   /** No answer came. What is here may have been sent or saved. */
   const [isOpen, setOpen] = useState<"send" | "save" | null>(null);
   const [taken, setTaken] = useState<"changed" | "sent" | "deleted" | null>(null);
@@ -367,7 +369,11 @@ export function EmailForm({
         setBase({ ...draft, files });
       }
     } else if (went.is === "taken") setTaken(went.how);
-    else if (went.is === "refused") setMessage(`Not ${did}. ${wordsOf(went.error)}`);
+    else if (went.is === "refused") {
+      const words = `Not ${did}. ${wordsOf(went.error)}`;
+      setMessage(words);
+      setOfAddress(went.error instanceof ApiError && went.error.code === "address_not_ready" ? words : null);
+    }
   };
 
   const send = async () => {
@@ -466,7 +472,22 @@ export function EmailForm({
       </Bar>
     ),
     message && (
-      <Bar key="message" kind="danger" onClose={() => setMessage(null)}>
+      <Bar
+        key="message"
+        kind="danger"
+        onClose={() => setMessage(null)}
+        actions={
+          message === ofAddress && (
+            // In a tab of its own: what one wrote stays here, and Send tries again.
+            <Button
+              {...rights.missing("Setup")}
+              onPress={() => window.open("/setup/manage/e-mail", "_blank", "noopener")}
+            >
+              Email Addresses
+            </Button>
+          )
+        }
+      >
         {message}
       </Bar>
     ),
