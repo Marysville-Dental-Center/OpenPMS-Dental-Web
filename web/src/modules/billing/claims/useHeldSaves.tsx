@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What is done with a claim that is held: sent, sent again, printed and mailed, or dated on the preparation day.
+
 import { useRef, useState } from "react";
 import { ask as askApi } from "../../../api/client";
 import { useTell } from "../../../app/notice";
@@ -12,6 +13,7 @@ import { PdfPanel } from "../PdfPanel";
 import { wordsFor } from "../parts";
 import { canSend, type Delivery, type Mailing, notWaiting, prepDateQuestion, retryOf, sentWords } from "./held";
 import { CancelMailing, MarkMailed } from "./MailingPanels";
+import { versionOfClaim } from "./version";
 
 export type Way = "Same" | "Mail" | "Fax";
 export type Labels = "Packet" | "Sheet" | "None";
@@ -180,11 +182,12 @@ export function useHeldSaves(refetch: () => Promise<void>) {
       ),
     keepWaiting: (ClaimNum: number) =>
       void run(async () => {
-        need(await wait({ Path: { ClaimNum } }));
+        need(await wait({ Path: { ClaimNum } }, { etag: await versionOfClaim(ClaimNum) }));
         return "The claim goes on waiting for its seat.";
       }),
     sendOnPrepDate: (ClaimNum: number) =>
       void run(async () => {
+        const etag = await versionOfClaim(ClaimNum);
         const isSure = await ask({
           title: "Send on the preparation date?",
           text: prepDateQuestion,
@@ -192,7 +195,7 @@ export function useHeldSaves(refetch: () => Promise<void>) {
           isCareful: true,
         });
         if (!isSure) return null;
-        need(await release({ Path: { ClaimNum }, Body: { On: "PrepDate" } }));
+        need(await release({ Path: { ClaimNum }, Body: { On: "PrepDate" } }, { etag }));
         return "The claim waits to be sent, dated on the preparation day.";
       }),
   };

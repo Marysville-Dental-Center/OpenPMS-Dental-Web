@@ -96,15 +96,16 @@ export function Eobs(props: EobsProps) {
     tell({ kind: "done", text: "The EOB is added." });
   };
   const drop = async (num: number) => {
-    const isSure = await ask({
-      title: "Delete this EOB?",
-      text: "Its file is deleted too.",
-      yes: "Delete",
-      isDanger: true,
-    });
-    if (!isSure) return;
     try {
+      // Before the question: what somebody changes while it stands isn't deleted along.
       const { etag } = await askApi("getEobAttach", { Path: { EobAttachNum: num } });
+      const isSure = await ask({
+        title: "Delete this EOB?",
+        text: "Its file is deleted too.",
+        yes: "Delete",
+        isDanger: true,
+      });
+      if (!isSure) return;
       const saved = await remove({ Path: { EobAttachNum: num } }, { etag });
       if (!saved.ok) throw saved.error;
       setShown(null);

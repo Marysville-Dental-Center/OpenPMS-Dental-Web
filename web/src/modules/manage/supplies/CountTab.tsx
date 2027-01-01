@@ -133,7 +133,13 @@ export function CountTab({ practice }: { practice: Practice }) {
     if (row.lineNum === null) return true;
     const Path = { SupplyCountLineNum: row.lineNum };
     try {
-      const { etag } = await askApi("getSupplyCountLine", { Path });
+      const { data, etag } = await askApi("getSupplyCountLine", { Path });
+      // Somebody has gone on counting it: that isn't taken away unseen.
+      if (data.QtyCounted !== row.counted) {
+        say(`${row.name}: somebody else has counted it meanwhile, ${qtyText(data.QtyCounted)} by now.`);
+        void answer.refetch();
+        return false;
+      }
       const saved = await deleteLine({ Path }, { etag, screens: screens(order) });
       if (!saved.ok) say(`${row.name}: ${supplyWords(saved.error)}`);
       if (!order.includes(row.SupplyNum)) setOrder([...order, row.SupplyNum]);

@@ -23,6 +23,9 @@ class Stream extends EventTarget {
   close() {}
 }
 
+/** The server takes these only with the version of the claim. */
+const wantsVersion = /^POST \/claims\/\d+\/(Delete|WaitForSeat|ReleaseSeatHold)$/;
+
 /** Opens the page at an address. `instead` may answer before the made-up practice does: a body, or a `Refusal` thrown. */
 export function open(
   address: string,
@@ -69,6 +72,11 @@ export function open(
       body: typeof body === "string" ? JSON.parse(body) : body,
     };
     asked.push(one);
+    if (wantsVersion.test(name) && !one.headers.get("If-Match"))
+      return Response.json(
+        { type: "", title: "If-Match is missing", status: 428, code: "if_match_required" },
+        { status: 428 },
+      );
     const isPdf = (given: unknown): given is string => typeof given === "string" && given.startsWith("%PDF");
     const say = (given: unknown, status: number) =>
       new Response(given === undefined ? null : isPdf(given) ? given : JSON.stringify(given), {

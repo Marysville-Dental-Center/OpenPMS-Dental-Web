@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The view "Waiting to Send": filters, the list, what goes with Send, and what became of the last week.
+
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
@@ -22,6 +23,7 @@ import { WeekSums } from "./Sent";
 import { useChecks } from "./useChecks";
 import { usePrinting } from "./usePrinting";
 import { useSending } from "./useSending";
+import { versionOfClaim } from "./version";
 import { WaitingList } from "./WaitingList";
 import {
   type Claim,
@@ -299,9 +301,14 @@ function useRowSaves(setWrong: (wrong: string | null) => void) {
     else setWrong(wordsFor(answer.error));
   };
   const remove = async (claim: Claim) => {
-    const isSure = await ask({ title: "Delete this claim?", text: claimName(claim), yes: "Delete", isDanger: true });
-    if (!isSure) return;
-    finish(await deleteClaim({ Path: { ClaimNum: claim.ClaimNum } }, { screens }), "The claim is deleted.");
+    const { ClaimNum } = claim;
+    try {
+      const etag = await versionOfClaim(ClaimNum);
+      const isSure = await ask({ title: "Delete this claim?", text: claimName(claim), yes: "Delete", isDanger: true });
+      if (isSure) finish(await deleteClaim({ Path: { ClaimNum } }, { etag, screens }), "The claim is deleted.");
+    } catch (error) {
+      setWrong(wordsFor(error));
+    }
   };
   const settle = async (claim: Claim, Outcome: "Sent" | "NotSent") => {
     const LegacySendNum = claim.LegacySend?.LegacySendNum;

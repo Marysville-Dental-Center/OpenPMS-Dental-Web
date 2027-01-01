@@ -191,6 +191,7 @@ export function claimAnswers(today, Refusal) {
       ];
       return { Claims: gone.map(({ ClaimNum }) => ({ ClaimNum, ClaimStatus: "S" })), BatchNum: 12 };
     },
+    "GET /claims/{}/Edit": ({ nums }) => ({ ClaimNum: nums[0], Claim: { ClaimNum: nums[0], ETag: `"c${nums[0]}"` } }),
     "POST /claims/{}/Delete": ({ nums }) => void take(nums),
     "GET /claims/History": ({ query }) => {
       const [from, to] = [query.get("DateFrom") ?? "", query.get("DateTo") ?? ""];

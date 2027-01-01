@@ -205,6 +205,19 @@ test("the count: each scan counts, also the same item twice at once", async () =
   await expectNoAxeFaults(document.body);
 });
 
+test("a count that somebody else went on with isn't taken away unseen", async () => {
+  const { of, store } = openAt("/supplies?tab=count", { has });
+  await screen.findByText(/1 of 1 rows counted/);
+  const page = within(document.body);
+  scan(page, "000032");
+  await waitFor(() => expect(field(page, "Counted, Bonding agent, 5 ml").value).toBe("1"));
+  const line = store.counting().lines.find((one) => one.SupplyNum === 32);
+  Object.assign(line ?? {}, { QtyCounted: 4 });
+  leave(field(page, "Counted, Bonding agent, 5 ml"), "");
+  await screen.findByText(/somebody else has counted it meanwhile, 4 by now/);
+  expect(of(`DELETE /supplycountlines/${line?.SupplyCountLineNum}`)).toHaveLength(0);
+});
+
 test("the answer to a scan is lost: it is said, and the next scan is another one", async () => {
   const { of, office } = openAt("/supplies?tab=count", { has });
   await screen.findByText(/1 of 1 rows counted/);

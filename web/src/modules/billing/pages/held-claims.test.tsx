@@ -109,3 +109,14 @@ test("somebody without the permission is told so, and nothing is asked that woul
   await screen.findByText(/Claim Send/);
   expect(asked.filter(({ name }) => /clearinghouse|claim/i.test(name))).toEqual([]);
 });
+
+test("a claim goes on waiting for its seat, or is sent on the preparation date, with its version", async () => {
+  const { of } = open(address, { has });
+  await list();
+  await choose("Specimen, Finn", "Keep Waiting");
+  await screen.findByText("The claim goes on waiting for its seat.");
+  await choose("Model, Carla", "Send on Prep Date");
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Send on Prep Date" }));
+  await screen.findByText(/^The claim waits to be sent/);
+  expect(of("POST /claims/48655/ReleaseSeatHold")[0]?.headers.get("If-Match")).toBe('"c48655"');
+});

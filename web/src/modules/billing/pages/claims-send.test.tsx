@@ -147,3 +147,13 @@ test("one that can't be marked as sent is named, and nothing is printed again", 
   expect(of("POST /audit/trail/Printing").filter(({ body }) => body.Action === "Printed")).toHaveLength(1);
   vi.restoreAllMocks();
 });
+
+test("a claim is deleted with the version of when it was asked about", async () => {
+  const { of } = open(address, { has: [...has, "ClaimDelete"] });
+  await list();
+  fireEvent.contextMenu(screen.getByText("Specimen, Finn"));
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Delete/ }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
+  await screen.findByText("The claim is deleted.");
+  expect(of("POST /claims/48906/Delete")[0]?.headers.get("If-Match")).toBe('"c48906"');
+});

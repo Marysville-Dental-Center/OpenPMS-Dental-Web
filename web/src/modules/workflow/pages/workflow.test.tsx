@@ -227,6 +227,18 @@ test("a template is previewed as typed, and deleted after a question", async () 
   });
 });
 
+test("a job is deleted as it was when it was asked about, and not with what a colleague changed while the question stood", async () => {
+  const server = serve();
+  open("/workflow?tab=jobs");
+  fireEvent.contextMenu(await row("Recall, due next month"));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete..." }));
+  const dialog = within(await screen.findByRole("dialog"));
+  await isSavedMeanwhile(server, "/workflow/jobs/2", { Description: "Theirs" });
+  press("Delete", dialog);
+  await waitFor(() => expect(server.saves()).toHaveLength(1));
+  expect(server.saves()[0]).toMatchObject({ name: "DELETE /workflow/jobs/2", ifMatch: '"7"' });
+});
+
 test("sending is turned off only with a reason, and after a question", async () => {
   const { saves } = serve();
   open("/workflow?tab=settings");

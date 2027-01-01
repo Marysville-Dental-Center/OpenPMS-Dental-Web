@@ -50,6 +50,10 @@ export function useJobActs() {
   };
 
   const deleteJob = async ({ JobNum, Name }: Job): Promise<boolean> => {
+    const Path = { JobNum };
+    // Before the question: what somebody changes while it stands isn't deleted along.
+    const version = await versionOf(() => read("getWorkflowJob", { Path }));
+    if ("error" in version) return say(version.error);
     const isSure = await ask({
       title: `Delete the job ${Name}?`,
       text: "What it did stays in the history. Templates that belong only to this job are deleted with it.",
@@ -58,9 +62,6 @@ export function useJobActs() {
       isDanger: true,
     });
     if (!isSure) return false;
-    const Path = { JobNum };
-    const version = await versionOf(() => read("getWorkflowJob", { Path }));
-    if ("error" in version) return say(version.error);
     const saved = await remove.save({ Path }, version);
     void refetch();
     return saved.ok || say(saved.error);
@@ -91,6 +92,12 @@ export function useDeleteTemplate() {
   const { refetch } = useTemplates(false);
   const { save, isSaving } = useSave("deleteWorkflowTemplate");
   const deleteTemplate = async ({ TemplateNum }: Template, name: string): Promise<boolean> => {
+    const Path = { TemplateNum };
+    const version = await versionOf(() => read("getWorkflowTemplate", { Path }));
+    if ("error" in version) {
+      tell({ kind: "danger", text: wordsFor(version.error) });
+      return false;
+    }
     const isSure = await ask({
       title: `Delete the template ${name}?`,
       text: "Messages already sent keep their text.",
@@ -99,9 +106,7 @@ export function useDeleteTemplate() {
       isDanger: true,
     });
     if (!isSure) return false;
-    const Path = { TemplateNum };
-    const version = await versionOf(() => read("getWorkflowTemplate", { Path }));
-    const saved = "error" in version ? { ok: false as const, error: version.error } : await save({ Path }, version);
+    const saved = await save({ Path }, version);
     void refetch();
     if (!saved.ok) tell({ kind: "danger", text: wordsFor(saved.error) });
     return saved.ok;
