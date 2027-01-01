@@ -12,6 +12,7 @@ export const CHANGED_BY: { readonly [name: string]: readonly { readonly Types: r
   getClaimHistory: [{"Types": ["etrans.*", "clearinghouse.created", "clearinghouse.updated", "clearinghouse.deleted"], "By": "All"}, {"Types": ["system.screens_changed"], "By": "All"}],
   getClaimPaymentEdit: [{"Types": ["claimpayment.*"], "By": "Key"}, {"Types": ["claimproc.*", "claim.*", "patient.*"], "By": "PatNum"}, {"Types": ["eobattach.*", "deposit.*", "insplan.*", "carrier.*"], "By": "All"}, {"Types": ["system.screens_changed"], "By": "PatNum"}],
   getClaimsToSend: [{"Types": ["claim.*", "claimproc.*", "etrans.*", "procedure.*", "patient.*", "patplan.*"], "By": "PatNum"}, {"Types": ["insplan.*", "carrier.*", "clearinghouse.created", "clearinghouse.updated", "clearinghouse.deleted", "procedurecode.*"], "By": "All"}, {"Types": ["system.screens_changed"], "By": "PatNum"}],
+  getClockEventTimecard: [{"Types": ["clockevent.*", "timeadjust.*", "payperiod.*", "employee.*"], "By": "All"}],
   getDepositList: [{"Types": ["deposit.*"], "By": "All"}, {"Types": ["system.screens_changed"], "By": "All"}],
   getDepositWhole: [{"Types": ["deposit.*"], "By": "Key"}, {"Types": ["patient.*", "system.screens_changed"], "By": "PatNum"}],
   getDocumentView: [{"Types": ["document.*", "imagedraw.*", "documentadjust.*", "mount.*", "mountitem.*"], "By": "PatNum"}, {"Types": ["system.screens_changed"], "By": "PatNum"}],
@@ -53,6 +54,7 @@ export const CHANGED_BY: { readonly [name: string]: readonly { readonly Types: r
   listCardTransactions: [{"Types": ["cardtransaction.*", "recurringcharge.*"], "By": "All"}, {"Types": ["payment.*", "adjustment.*", "patient.updated", "patient.deleted"], "By": "PatNum"}],
   listCareCreditResponses: [{"Types": ["carecredit.response.updated"], "By": "All"}, {"Types": ["patient.updated", "patient.deleted"], "By": "PatNum"}],
   listCarriersShown: [{"Types": ["carrier.*", "insplan.*", "system.screens_changed"], "By": "All"}],
+  listClockStates: [{"Types": ["clockevent.*", "employee.*", "userod.*", "userclinic.*", "clinic.*"], "By": "All"}],
   listConfirmations: [{"Types": ["appointment.*"], "By": "Day"}, {"Types": ["appointment.*", "patient.updated", "patient.deleted", "patient.family_changed"], "By": "PatNum"}, {"Types": ["procedure.*"], "By": "PatNum"}, {"Types": ["procedurecode.*"], "By": "All"}, {"Types": ["clinic.*"], "By": "All"}],
   listDueRecurringCharges: [{"Types": ["recurringcharge.*", "creditcard.*", "programproperty.*"], "By": "All"}, {"Types": ["payment.*", "paysplit.*", "procedure.*", "claimproc.*", "adjustment.*", "payplan.*", "payplancharge.*", "patient.*"], "By": "PatNum"}, {"Types": ["system.screens_changed"], "By": "All"}],
   listFamilyPopups: [{"Types": ["popup.*", "patient.updated", "patient.deleted", "patient.family_changed", "system.screens_changed"], "By": "PatNum"}],
@@ -70,5 +72,6 @@ export const CHANGED_BY: { readonly [name: string]: readonly { readonly Types: r
   listRecallList: [{"Types": ["recall.*", "commlog.*", "patient.updated", "patient.deleted", "patient.family_changed", "patient.balances_updated", "patplan.*", "inssub.*", "insplan.*", "carrier.*", "system.screens_changed"], "By": "PatNum"}, {"Types": ["recalltype.*", "recalltrigger.*", "definition.*", "clinic.*"], "By": "All"}, {"Types": ["appointment.*"], "By": "PatNum"}, {"Types": ["procedure.*"], "By": "PatNum"}, {"Types": ["procedurecode.*"], "By": "All"}],
   listRecallReminders: [{"Types": ["commlog.*", "recall.*", "patient.updated", "patient.deleted"], "By": "PatNum"}, {"Types": ["clinic.*", "definition.*"], "By": "All"}],
   listRecurringChargeHistory: [{"Types": ["recurringcharge.*"], "By": "All"}, {"Types": ["payment.*", "patient.updated", "patient.deleted"], "By": "PatNum"}],
+  listTimeCardsManaged: [{"Types": ["clockevent.*", "timeadjust.*", "employee.*", "payperiod.*", "userod.*", "userclinic.*", "clinic.*"], "By": "All"}],
   listTransworldHistory: [{"Types": ["patient.updated", "patient.deleted"], "By": "PatNum"}, {"Types": ["system.screens_changed"], "By": "PatNum"}],
 };

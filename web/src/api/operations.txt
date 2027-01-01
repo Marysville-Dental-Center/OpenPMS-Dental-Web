@@ -1,3 +1,5 @@
+ackSigMessageButton
+ackSigMessages
 acknowledgeCareCreditErrors
 acknowledgeEras
 addFamily
@@ -14,6 +16,7 @@ attachEraClaim
 attachLabCases
 autoProcessEra
 breakAppointment
+calculateClockEventOvertime
 cancelClearinghouseMailing
 cancelFeeToolRun
 cancelNewAppointment
@@ -34,6 +37,7 @@ checkPostalAddress
 classifyCommContact
 cleanUpFeeScheds
 clearBlockouts
+clearClockEventCalculations
 clearTCodes
 combineCarriers
 combineEmployers
@@ -108,6 +112,7 @@ createRecallType
 createReferral
 createRxPat
 createSheets
+createSigMessage
 createSite
 createStateAbbr
 createStatementDocument
@@ -116,6 +121,7 @@ createTaskAttachment
 createTaskList
 createTaskNote
 createTaskSubscription
+createTimeAdjust
 createToothInitial
 createTreatPlan
 createUserGroup
@@ -138,6 +144,7 @@ deleteCarrier
 deleteChartView
 deleteClaimPayment
 deleteClaimWithProcedures
+deleteClockEvent
 deleteCommlog
 deleteContact
 deleteCounty
@@ -190,6 +197,7 @@ deleteTaskAttachment
 deleteTaskList
 deleteTaskNote
 deleteTaskSubscription
+deleteTimeAdjust
 deleteToothInitial
 deleteTreatPlan
 deleteUnusedEmployees
@@ -244,6 +252,7 @@ getClaimsToSend
 getClearinghouseDelivery
 getClearinghouseIntervention
 getClearinghouseMailingDocument
+getClockEventTimecard
 getCodeGroupsReset
 getCommCall
 getCommCallRecording
@@ -346,6 +355,7 @@ getSettingsCatalog
 getSheet
 getSheetDefWhole
 getSheetWhole
+getSigMessage
 getSite
 getStateAbbr
 getStatement
@@ -399,6 +409,7 @@ listClearinghouseDeliveries
 listClearinghouseInterventions
 listClearinghouseMailings
 listClearinghousePayers
+listClockStates
 listCommCalls
 listCommContactPatientMatches
 listCommContactTimeline
@@ -445,6 +456,7 @@ listOrthoAutoClaims
 listOutstandingClaims
 listPatRestrictions
 listPatientsForLabels
+listPayPeriods
 listPayments
 listPayorTypes
 listPharmClinics
@@ -470,12 +482,14 @@ listRxDefs
 listRxNorms
 listRxPats
 listSchedulingReleases
+listSigMessages
 listSites
 listSnomeds
 listStatementMailings
 listTaskListCounts
 listTaskSubscriptions
 listTasks
+listTimeCardsManaged
 listTransworldHistory
 listUserGroups
 listUserOdPrefs
@@ -525,6 +539,7 @@ previewWorkflowJob
 previewWorkflowTemplate
 printClearinghouseMailings
 printRxPats
+punchClockEvent
 putCommContactInInbox
 reassignPrimaryProviders
 rebuildPatientPhoneIndex
@@ -619,6 +634,7 @@ setLanguagePat
 setOrthoChartLock
 setOrthoHardwaresHidden
 setPatientStatus
+setPayPeriodNote
 setPerioExamSkippedTeeth
 setPlannedAppointmentsDone
 setQuickPasteNotes
@@ -665,6 +681,7 @@ updateBlockout
 updateCarrier
 updateClaimPayment
 updateClaimsCustomTracking
+updateClockEvent
 updateCommContact
 updateCommNote
 updateCommlog
@@ -716,6 +733,7 @@ updateTask
 updateTaskAttachment
 updateTaskList
 updateTaskNote
+updateTimeAdjust
 updateToothInitial
 updateTransworldAccountStatus
 updateTreatPlan

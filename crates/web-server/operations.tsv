@@ -1,3 +1,5 @@
+POST	/sigmessages/AckButton	ackSigMessageButton	save
+POST	/sigmessages/AckMany	ackSigMessages	save
 POST	/carecredit/responses/Acknowledge	acknowledgeCareCreditErrors	save
 POST	/etranss/AcknowledgeEras	acknowledgeEras	save
 POST	/patients/AddFamily	addFamily	save
@@ -14,6 +16,7 @@ POST	/etranss/{EtransNum}/AttachClaim	attachEraClaim	save
 POST	/labcases/Attach	attachLabCases	save
 POST	/etranss/{EtransNum}/AutoProcess	autoProcessEra	save
 POST	/appointments/{AptNum}/Break	breakAppointment	save
+POST	/clockevents/Calculate	calculateClockEventOvertime	save
 POST	/clearinghouse/mailings/{MailingNum}/Cancel	cancelClearinghouseMailing	save
 POST	/fees/ToolRuns/{RunNum}/Cancel	cancelFeeToolRun	save
 POST	/appointments/{AptNum}/CancelNew	cancelNewAppointment	save
@@ -34,6 +37,7 @@ POST	/programs/AddressCheck	checkPostalAddress	save
 POST	/comm/contacts/{ContactNum}/Classify	classifyCommContact	save
 POST	/feescheds/CleanUp	cleanUpFeeScheds	save
 POST	/schedules/ClearBlockouts	clearBlockouts	save
+POST	/clockevents/ClearCalculations	clearClockEventCalculations	save
 POST	/procedurecodes/ClearTCodes	clearTCodes	save
 POST	/carriers/{CarrierNum}/Combine	combineCarriers	save
 POST	/employers/Combine	combineEmployers	save
@@ -108,6 +112,7 @@ POST	/recalltypes	createRecallType	save
 POST	/referrals	createReferral	save
 POST	/rxpats	createRxPat	save
 POST	/sheets/SaveNew	createSheets	save
+POST	/sigmessages	createSigMessage	save
 POST	/sites	createSite	save
 POST	/stateabbrs	createStateAbbr	save
 POST	/statements/{StatementNum}/Document	createStatementDocument	save
@@ -116,6 +121,7 @@ POST	/taskattachments	createTaskAttachment	save
 POST	/tasklists	createTaskList	save
 POST	/tasknotes	createTaskNote	save
 POST	/tasksubscriptions	createTaskSubscription	save
+POST	/timeadjusts	createTimeAdjust	save
 POST	/toothinitials	createToothInitial	save
 POST	/treatplans	createTreatPlan	save
 POST	/usergroups	createUserGroup	save
@@ -138,6 +144,7 @@ DELETE	/carriers/{CarrierNum}	deleteCarrier	save
 DELETE	/chartviews/{ChartViewNum}	deleteChartView	save
 DELETE	/claimpayments/{ClaimPaymentNum}	deleteClaimPayment	save
 POST	/claims/{ClaimNum}/Delete	deleteClaimWithProcedures	save
+DELETE	/clockevents/{ClockEventNum}	deleteClockEvent	save
 DELETE	/commlogs/{CommlogNum}	deleteCommlog	save
 DELETE	/contacts/{ContactNum}	deleteContact	save
 DELETE	/counties/{CountyNum}	deleteCounty	save
@@ -190,6 +197,7 @@ DELETE	/taskattachments/{TaskAttachmentNum}	deleteTaskAttachment	save
 DELETE	/tasklists/{TaskListNum}	deleteTaskList	save
 DELETE	/tasknotes/{TaskNoteNum}	deleteTaskNote	save
 DELETE	/tasksubscriptions/{TaskSubscriptionNum}	deleteTaskSubscription	save
+DELETE	/timeadjusts/{TimeAdjustNum}	deleteTimeAdjust	save
 DELETE	/toothinitials/{ToothInitialNum}	deleteToothInitial	save
 DELETE	/treatplans/{TreatPlanNum}	deleteTreatPlan	save
 POST	/employees/DeleteUnused	deleteUnusedEmployees	save
@@ -244,6 +252,7 @@ GET	/claims/ToSend	getClaimsToSend	read
 GET	/clearinghouse/deliveries/{DeliveryNum}	getClearinghouseDelivery	read
 GET	/clearinghouse/interventions/{InterventionNum}	getClearinghouseIntervention	read
 GET	/clearinghouse/mailings/{MailingNum}/document	getClearinghouseMailingDocument	read
+GET	/clockevents/Timecard	getClockEventTimecard	read
 GET	/codegroups/Reset	getCodeGroupsReset	read
 GET	/comm/calls/{CallNum}	getCommCall	read
 GET	/comm/calls/{CallNum}/recording	getCommCallRecording	read
@@ -346,6 +355,7 @@ GET	/settings/catalog	getSettingsCatalog	read
 GET	/sheets/{SheetNum}	getSheet	read
 GET	/sheetdefs/{SheetDefNum}/Whole	getSheetDefWhole	read
 GET	/sheets/{SheetNum}/Whole	getSheetWhole	read
+GET	/sigmessages/{SigMessageNum}	getSigMessage	read
 GET	/sites/{SiteNum}	getSite	read
 GET	/stateabbrs/{StateAbbrNum}	getStateAbbr	read
 GET	/statements/{StatementNum}	getStatement	read
@@ -399,6 +409,7 @@ GET	/clearinghouse/deliveries	listClearinghouseDeliveries	read
 GET	/clearinghouse/interventions	listClearinghouseInterventions	read
 GET	/clearinghouse/mailings	listClearinghouseMailings	read
 GET	/clearinghouse/payers	listClearinghousePayers	read
+GET	/clockevents/States	listClockStates	read
 GET	/comm/calls	listCommCalls	read
 GET	/comm/contacts/{ContactNum}/PatientMatches	listCommContactPatientMatches	read
 GET	/comm/contacts/{ContactNum}/timeline	listCommContactTimeline	read
@@ -445,6 +456,7 @@ GET	/patplans/OrthoDue	listOrthoAutoClaims	read
 GET	/claims/Outstanding	listOutstandingClaims	read
 GET	/patrestrictions	listPatRestrictions	read
 POST	/patients/ForLabels	listPatientsForLabels	read
+GET	/payperiods	listPayPeriods	read
 GET	/payments	listPayments	read
 GET	/payortypes	listPayorTypes	read
 GET	/pharmclinics	listPharmClinics	read
@@ -470,12 +482,14 @@ GET	/rxdefs	listRxDefs	read
 GET	/rxnorms	listRxNorms	read
 GET	/rxpats	listRxPats	read
 GET	/scheduling/releases	listSchedulingReleases	read
+GET	/sigmessages	listSigMessages	read
 GET	/sites	listSites	read
 GET	/snomeds	listSnomeds	read
 GET	/workflow/statementmailings	listStatementMailings	read
 GET	/tasklists/Counts	listTaskListCounts	read
 GET	/tasksubscriptions	listTaskSubscriptions	read
 GET	/tasks	listTasks	read
+GET	/clockevents/Manage	listTimeCardsManaged	read
 GET	/transworld/history	listTransworldHistory	read
 GET	/usergroups	listUserGroups	read
 GET	/userodprefs	listUserOdPrefs	read
@@ -525,6 +539,7 @@ POST	/workflow/jobs/{JobNum}/Preview	previewWorkflowJob	save
 POST	/workflow/templates/{TemplateNum}/Preview	previewWorkflowTemplate	save
 GET	/clearinghouse/mailings/Print	printClearinghouseMailings	read
 POST	/rxpats/Print	printRxPats	save
+POST	/clockevents/Punch	punchClockEvent	save
 POST	/comm/inbox	putCommContactInInbox	save
 POST	/patients/ReassignPrimaryProviders	reassignPrimaryProviders	save
 POST	/patients/RebuildPhoneIndex	rebuildPatientPhoneIndex	save
@@ -619,6 +634,7 @@ POST	/languagepats/Set	setLanguagePat	save
 POST	/patientnotes/{PatNum}/SetOrthoLock	setOrthoChartLock	save
 POST	/orthohardwares/SetHidden	setOrthoHardwaresHidden	save
 POST	/patients/{PatNum}/SetStatus	setPatientStatus	save
+POST	/payperiods/{PayPeriodNum}/SetNote	setPayPeriodNote	save
 PUT	/perioexams/{PerioExamNum}/SkippedTeeth	setPerioExamSkippedTeeth	save
 POST	/appointments/Planned/Done	setPlannedAppointmentsDone	save
 PUT	/quickpastecats	setQuickPasteNotes	save
@@ -665,6 +681,7 @@ POST	/schedules/{ScheduleNum}/Blockout	updateBlockout	save
 PUT	/carriers/{CarrierNum}	updateCarrier	save
 PUT	/claimpayments/{ClaimPaymentNum}	updateClaimPayment	save
 POST	/claims/CustomTracking	updateClaimsCustomTracking	save
+PUT	/clockevents/{ClockEventNum}	updateClockEvent	save
 PUT	/comm/contacts/{ContactNum}	updateCommContact	save
 PUT	/comm/notes/{NoteNum}	updateCommNote	save
 PUT	/commlogs/{CommlogNum}	updateCommlog	save
@@ -716,6 +733,7 @@ PUT	/tasks/{TaskNum}	updateTask	save
 PUT	/taskattachments/{TaskAttachmentNum}	updateTaskAttachment	save
 PUT	/tasklists/{TaskListNum}	updateTaskList	save
 PUT	/tasknotes/{TaskNoteNum}	updateTaskNote	save
+PUT	/timeadjusts/{TimeAdjustNum}	updateTimeAdjust	save
 PUT	/toothinitials/{ToothInitialNum}	updateToothInitial	save
 POST	/transworld/accounts/Status	updateTransworldAccountStatus	save
 PUT	/treatplans/{TreatPlanNum}	updateTreatPlan	save

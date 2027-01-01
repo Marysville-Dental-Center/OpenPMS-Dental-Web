@@ -1,0 +1,33 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(15rem, 1fr);
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.staff {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-3);
+}
+
+.grid {
+  display: flex;
+  max-height: 24rem;
+}
+
+.clock p {
+  margin: 0;
+}
+
+@container manage (max-width: 34rem) {
+  .parts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

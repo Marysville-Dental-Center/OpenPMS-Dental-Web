@@ -1,0 +1,120 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.lights {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.light {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  min-height: var(--control);
+  padding: var(--space-2);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-field);
+  background: var(--surface-raised);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.light:hover {
+  background: var(--button-hover);
+}
+
+.light[aria-disabled="true"] {
+  cursor: default;
+}
+
+.light small {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.on {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+  font-weight: var(--bold);
+}
+
+.on small {
+  font-weight: normal;
+}
+
+/* The practice's color of what lit it. The word beside it says the same */
+.light i {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-right: 0.375rem;
+  border: 1px solid var(--stroke-strong);
+  border-radius: 50%;
+}
+
+.send {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.choices > span:first-child {
+  min-width: 3.5rem;
+  color: var(--text-secondary);
+}
+
+.typed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-4);
+}
+
+.history {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--gridline);
+}
+
+.history li > div {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.history small {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}

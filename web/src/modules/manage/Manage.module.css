@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.page {
+  /* What is only read out stands within it, and doesn't make the window longer */
+  position: relative;
+  padding: 0 var(--page-side) var(--page-side);
+  container: manage / inline-size;
+}
+
+.parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: var(--space-3);
+}
+
+@container manage (max-width: 60rem) {
+  .parts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The clock is what most people come for */
+  .parts > :nth-child(2) {
+    order: -1;
+  }
+}
