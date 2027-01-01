@@ -213,14 +213,19 @@ export function AddressPanel({
     const forgets =
       row?.CredentialState === "Stored" &&
       (body.EmailUsername !== row.EmailUsername || body.AuthenticationType !== row.AuthenticationType);
-    if (forgets) {
+    const isNewPassword = body.AuthenticationType === "None" && draft.password !== "";
+    if (forgets && !isNewPassword) {
       const text = `What is stored for ${row.EmailUsername} is forgotten then, and the address sends and receives nothing until ${body.AuthenticationType === "None" ? "it has a password" : "someone signs in"}.`;
       if (!(await ask({ title: "Change how it signs in?", text, yes: "Change it", isCareful: true }))) return undefined;
     }
     let number = key;
     if (row) {
-      const fault = await save(row, changed(body, stored(first)));
-      if (fault) return fault;
+      const changes = changed(body, stored(first));
+      const isBoth = isNewPassword && Object.keys(changes).length > 0;
+      // In one save: the server lets no stored password go to another server, and would refuse the address without it. The specification doesn't
+      // name `Password` there yet.
+      const fault = await save(row, isBoth ? ({ ...changes, Password: draft.password } as typeof changes) : changes);
+      if (fault || isBoth) return fault;
     } else {
       const made = await create.save({ Body: body });
       again("EmailAddresses");

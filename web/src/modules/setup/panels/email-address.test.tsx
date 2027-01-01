@@ -55,3 +55,25 @@ test("a new one without the permission, and one that is gone, say so", async () 
   start({ EmailAddressNum: 1 }, ["Setup"]);
   expect(await screen.findByText("This address isn't there any more.")).toBeTruthy();
 });
+
+test("with something else of the address a new password goes in the same save, as the server wants it for another mail server", async () => {
+  const { last, asked } = start({ EmailAddressNum: 9001 }, ["Setup"]);
+  const edit = await panel("Edit Email Address");
+  fireEvent.change(edit.getByLabelText(/^Outgoing Port/), { target: { value: "465" } });
+  fireEvent.change(edit.getByLabelText(/^New password/), { target: { value: "made-up" } });
+  fireEvent.click(edit.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(last("PUT /api/v1/emailaddresses/{}")?.body).toEqual({ ServerPort: 465, Password: "made-up" }),
+  );
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Edit Email Address" })).toBeNull());
+  expect(asked.some(({ name }) => name.endsWith("/Password"))).toBe(false);
+});
+
+test("a new password alone goes alone", async () => {
+  const { last, asked } = start({ EmailAddressNum: 9001 }, ["Setup"]);
+  const edit = await panel("Edit Email Address");
+  fireEvent.change(edit.getByLabelText(/^New password/), { target: { value: "made-up" } });
+  fireEvent.click(edit.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(last("POST /api/v1/emailaddresses/{}/Password")?.body).toEqual({ Password: "made-up" }));
+  expect(asked.some(({ name }) => name.startsWith("PUT"))).toBe(false);
+});

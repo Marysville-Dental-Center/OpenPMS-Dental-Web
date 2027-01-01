@@ -34,7 +34,7 @@ The form of one address also opens as a panel from other modules: `openPanel("em
 | | Rule |
 |---|---|
 | Addresses | Each user name once, and one address for a user. Those of single users show with Security Admin only. The default and the WebMail Notify address can't be those of a single user, and can't be deleted, nor one that a clinic uses |
-| Password | Typed new, never shown. The server keeps it. It is saved by itself after the address |
+| Password | Typed new, never shown. The server keeps it. With a change of the address it goes in the same save, as the server wants it anew for another mail server; alone it is saved by itself |
 | Gmail, Microsoft 365 | A sign-in at the mail service, for an address that is saved. Where the service gives a code, one types it there and the page waits. Otherwise the browser ends at a page that it can't reach, and one puts the address of that page here, as no program of this computer listens for it |
 | Another user name or kind | Forgets what is stored; that is asked first |
 | Certificate | For Direct. The file is checked first, and what it brings and replaces is asked |
