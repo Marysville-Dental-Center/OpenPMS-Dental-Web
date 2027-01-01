@@ -243,7 +243,7 @@ test("the same when that read doesn't say how new it is", async () => {
 test("what one wanted to delete and couldn't is read, when somebody else has changed it meanwhile", async () => {
   const { shown } = await open();
   const { result } = renderHook(() => useSave("deleteTreatPlan"), { wrapper });
-  act(() => void result.current.save({ Path: { TreatPlanNum: 4 } }, { deletes: screens }));
+  act(() => void result.current.save({ Path: { TreatPlanNum: 4 } }, { etag: '"1"', deletes: screens }));
   changed("by somebody else");
   // Longer than a change waits for a save.
   await pass(6_000);
