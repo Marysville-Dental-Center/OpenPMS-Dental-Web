@@ -42,14 +42,14 @@ const defs = [
 
 /** Invented codes with invented names. */
 const codes = [
-  ["T1001", "Sample filling", "SampFil", "Surf"],
-  ["T1002", "Sample crown", "SampCr", "Tooth"],
-  ["T1003", "Sample build-up", "SampBu", "Tooth"],
-  ["T1004", "Sample cleaning", "SampCl", "Mouth"],
-  ["T1005", "Sample gum care", "SampGc", "Quad"],
-  ["T1006", "Sample partial", "SampPa", "ToothRange"],
-  ["T1007", "Sample pictures", "SampPi", "Mouth"],
-  ["T1008", "Sample splint", "SampSp", "Arch"],
+  ["EX001", "Sample filling", "SampFil", "Surf"],
+  ["EX002", "Sample crown", "SampCr", "Tooth"],
+  ["EX003", "Sample build-up", "SampBu", "Tooth"],
+  ["EX004", "Sample cleaning", "SampCl", "Mouth"],
+  ["EX005", "Sample gum care", "SampGc", "Quad"],
+  ["EX006", "Sample partial", "SampPa", "ToothRange"],
+  ["EX007", "Sample pictures", "SampPi", "Mouth"],
+  ["EX008", "Sample splint", "SampSp", "Arch"],
 ].map(([ProcCode, Descript, AbbrDesc, TreatArea], index) => ({
   CodeNum: 501 + index,
   ProcCode,

@@ -534,9 +534,9 @@ Address: `/patients/912/treatment-plan?plan=5531&asOf=2027-01-12`. Without `plan
 | [Save TP] [Delete] [Plan Appt] [Plan + Release] [Schedule]               | [Next visit] [Wait]        |
 |                                                                          | +- Show                    |
 | Priority Tth Surf Code   Description      Fee Pri Ins Discount      Pat  | [x] Use Ins Max and Deduct |
-| 1        3   MO   T1001  Sample filling 200.00  120.00    30.00    50.00 | [x] Fees  [x] Ins Est ...  |
+| 1        3   MO   EX001  Sample filling 200.00  120.00    30.00    50.00 | [x] Fees  [x] Ins Est ...  |
 |                          Subtotal       200.00  120.00    30.00    50.00 | Sort by: Tooth | Entered   |
-| 2        14       T1002  Sample crown   900.00  400.00   100.00   400.00 | +- Benefits                |
+| 2        14       EX002  Sample crown   900.00  400.00   100.00   400.00 | +- Benefits                |
 |                          Subtotal       900.00  400.00   100.00   400.00 |             Pri      Sec   |
 |                          Total        1,100.00  520.00   130.00   450.00 | Family     ...             |
 +-Note --------------------------------------------------------------------+----------------------------+

@@ -708,7 +708,7 @@ Until its phase a button stands in its place and says that it comes later.
 
 ## 8. Cases for the tests
 
-Made-up people: Anna Sample (1, guarantor), Ben Sample (2), Cara Sample (3, merged, balance 0). Carrier "Example Dental". Codes `T1001`, `T1002`.
+Made-up people: Anna Sample (1, guarantor), Ben Sample (2), Cara Sample (3, merged, balance 0). Carrier "Example Dental". Codes `EX001`, `EX002`.
 
 | | Given | Must appear |
 |---|---|---|
@@ -763,7 +763,7 @@ Made-up people: Anna Sample (1, guarantor), Ben Sample (2), Cara Sample (3, merg
 | 49 | Insurance Payment Plan, balance 300.00, insurance estimate 200.00 | Total 300.00 |
 | 50 | Click on one of two payments for the same procedure | Its rows and the procedure, not the other payment |
 | 51 | Super family: head Zoe Sample, guarantors Carl, Bea, and Abe (inactive) | Zoe, Bea, Carl, Abe |
-| 52 | Repeat charges `T1001` from 3/1/2027 and `T1002` from 2/1/2027 | `T1002` first |
+| 52 | Repeat charges `EX001` from 3/1/2027 and `EX002` from 2/1/2027 | `EX002` first |
 | 53 | Insurance payment with `Overpaid` −12.5; a balance of 1234.5 in Patients | "Insurance Overpayment: -12.50"; "1234.50" |
 
 ## 9. Questions
