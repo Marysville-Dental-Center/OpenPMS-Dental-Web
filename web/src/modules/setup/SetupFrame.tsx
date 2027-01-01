@@ -8,6 +8,7 @@ import { TextField } from "../../ui/Field";
 import { Icon } from "../../ui/Icon";
 import { Empty } from "../../ui/States";
 import { entryAt, find, findGone, groupAt, marked } from "./entries";
+import { useInfos } from "./preferences/infos";
 import styles from "./Setup.module.css";
 
 export function SetupFrame({
@@ -116,7 +117,7 @@ export function Entries({
 const most = 40;
 
 function WhatWasFound({ typed }: { typed: string }) {
-  const found = find(typed);
+  const found = find(typed, useInfos());
   const gone = findGone(typed);
   if (found.length + gone.length === 0)
     return (

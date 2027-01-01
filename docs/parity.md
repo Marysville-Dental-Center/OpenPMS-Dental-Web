@@ -1358,7 +1358,7 @@ still missing:
 
 <!-- generated:features -->
 
-New features written down: 30. In both programs: 3.
+New features written down: 37. In both programs: 3.
 
 | Lacks it | Feature | Since | Place | Phase |
 |---|---|---|---|---|
@@ -1393,6 +1393,13 @@ New features written down: 30. In both programs: 3.
 | Web app | Files that came with an e-mail go to a patient's images in one step | 2027-01-01 | E-mail inbox | 6 |
 | Windows app | Before and afters that make themselves, shared with the patient by one press | 2027-01-01 | Imaging | 4 |
 | Windows app | Who is calling shows on every page, also where no softphone is | 2027-01-01 | Phone | 7 |
+| Windows app | A view of the book shows while it is edited how it will look | 2027-01-01 | Setup of appointments | 6 |
+| Windows app | Below an auto note stands how it will read | 2027-01-01 | Auto notes and quick paste | 6 |
+| Windows app | A mount's layout is drawn while it is edited, and saved as a whole | 2027-01-01 | Setup of imaging | 6 |
+| Windows app | Each tool of Database Maintenance that can count says how much there is to do before it begins | 2027-01-01 | Database maintenance | 6 |
+| Windows app | Who runs a job over the whole practice may leave the page; it is shown again with Stop | 2027-01-01 | Tools | 6 |
+| Windows app | A merge names what does not match also for discount plans, billing types and allergies | 2027-01-01 | Merge | 6 |
+| Windows app | Two people who change different fields of one setting both keep their changes | 2027-01-01 | Setup | 6 |
 <!-- /generated -->
 
 ## Known differences

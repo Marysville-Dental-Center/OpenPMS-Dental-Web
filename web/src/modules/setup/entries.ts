@@ -8,6 +8,7 @@ import { addressOf } from "./definitions";
 import { insurancePages } from "./insurance/pages";
 import { managePages } from "./manage/pages";
 import { practicePage } from "./practice/page";
+import { type Infos, saidWith } from "./preferences/infos";
 import { addressOfPage, pages, securityPage } from "./preferences/pages";
 import { reminderPages } from "./reminders/pages";
 
@@ -215,6 +216,8 @@ export interface Found {
   address: string;
   /** What one does there, or the words of the category. */
   about: string;
+  /** Of a single setting, by which more is said about it. */
+  setting?: string;
 }
 
 const about = new Map([...allPlaces()].map(({ address, what }) => [address, what]));
@@ -248,14 +251,17 @@ const settings: readonly Found[] = [
               where,
               address,
               about: [title, row.hint].filter((one) => one && one !== row.text).join(". "),
+              setting: row.name,
             },
           ],
     ),
   ),
 );
 
+const wordsIn = (typed: string) => typed.toLowerCase().split(/\s+/).filter(Boolean);
+
 /** All words have to be there, in the name, the place or what is said about it. What has them in its name stands first. */
-export function find(typed: string): readonly Found[] {
+export function find(typed: string, infos: Infos = {}): readonly Found[] {
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
   const all: Found[] = [
@@ -279,7 +285,16 @@ export function find(typed: string): readonly Found[] {
   ];
   const fits = (text: string) => words.every((word) => text.toLowerCase().includes(word));
   const named = all.filter(({ name }) => fits(name));
-  return [...named, ...all.filter((one) => !named.includes(one) && fits(`${one.name} ${one.where} ${one.about}`))];
+  const placed = all.filter((one) => !named.includes(one) && fits(`${one.name} ${one.where} ${one.about}`));
+  const said = all.flatMap((one) => {
+    const info = one.setting ? infos[one.setting] : undefined;
+    if (!info || named.includes(one) || placed.includes(one)) return [];
+    const text = `${one.name} ${one.where} ${one.about}`;
+    if (!fits(`${text} ${info.join(" ")}`)) return [];
+    const words = wordsIn(typed).filter((word) => !text.toLowerCase().includes(word));
+    return [{ ...one, about: saidWith(info, words) ?? one.about }];
+  });
+  return [...named, ...placed, ...said];
 }
 
 /** Of what isn't needed any more, by the same words. */

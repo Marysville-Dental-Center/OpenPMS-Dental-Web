@@ -6,6 +6,7 @@ import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { groupsOf } from "../entries";
 import { pagesShown, rowOf } from "./edit";
+import { useInfos } from "./infos";
 import styles from "./Preferences.module.css";
 import { addressOfPage, noLanguage } from "./pages";
 import type { Group, Row, Way } from "./rows";
@@ -36,6 +37,7 @@ export function Rows({ group: { hint, rows }, settings }: { group: Group; settin
 
 function Choice({ row, settings }: { row: Row; settings: Settings }) {
   const { lists, draft, faults, see, isLocked, valueNow, change } = settings;
+  const info = useInfos()[row.name];
   if (!lists) return null;
   const none = rowOf(noLanguage) as Row;
   return (
@@ -47,6 +49,7 @@ function Choice({ row, settings }: { row: Row; settings: Settings }) {
         fault={faults[row.name]}
         why={isLocked ? "You may look at it only" : row.why?.(see)}
         practice={lists}
+        info={info}
         onChange={(value) => void change(row, value)}
         other={{ value: valueNow(none), onChange: (value) => void change(none, value) }}
       />

@@ -61,6 +61,32 @@
   justify-self: end;
 }
 
+/* What more is said about it: a small button at the end of the line, and the text below all of it */
+.informed {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-1);
+}
+
+/* The fields of a card stand under each other, also of those about which nothing more is said */
+:has(> .informed) > :is(.setting, .way):not(.informed) {
+  padding-right: calc(2.25rem + var(--space-1));
+}
+
+.ask {
+  align-self: start;
+}
+
+.info {
+  grid-column: 1 / -1;
+  padding: var(--space-2) 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.info p {
+  margin: 0 0 var(--space-1);
+}
+
 /* With a line below the words the field stands beside both */
 .setting:not(.block) > div:has(p) > div > :not(p) {
   grid-row: 1 / span 2;

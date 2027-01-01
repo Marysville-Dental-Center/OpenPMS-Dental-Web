@@ -7,6 +7,7 @@ import { insurancePages } from "../insurance/pages";
 import { managePages } from "../manage/pages";
 import { practicePage } from "../practice/page";
 import { reminderPages } from "../reminders/pages";
+import type { Infos } from "./infos";
 import { noLanguage, pages, securityPage } from "./pages";
 import { faultOf, type Group, isOn, isSame, marksIn, minutesOf, type Page, type Row, type See, words } from "./rows";
 
@@ -171,17 +172,21 @@ export function wordsOf(row: Row, value: string, nameOf: (row: Row, value: strin
   }
 }
 
-/** Settings with all the words in their name or their heading, page by page. */
+const saidOf = (row: Group["rows"][number], infos: Infos): string =>
+  row.kind === "way" ? "" : (infos[row.name]?.join(" ") ?? "");
+
+/** Settings with all the words in their name, their heading or what is said about them, page by page. */
 export function findSettings(
   typed: string,
   see: See,
+  infos: Infos = {},
 ): readonly { page: Page; groups: readonly Group[]; count: number }[] {
   const sought = typed.toLowerCase().split(/\s+/).filter(Boolean);
   if (sought.length === 0) return [];
   return pagesShown(see).flatMap((page) => {
     const groups = groupsShown(page, see).flatMap((group) => {
       const rows = group.rows.filter((row) =>
-        sought.every((word) => `${row.text} ${group.title}`.toLowerCase().includes(word)),
+        sought.every((word) => `${row.text} ${group.title} ${saidOf(row, infos)}`.toLowerCase().includes(word)),
       );
       return rows.length > 0 ? [{ ...group, rows }] : [];
     });

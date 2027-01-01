@@ -4,6 +4,7 @@ import { troubleOf } from "../../../app/problems";
 import { Card } from "../../../ui/Card";
 import { Empty, Failed, Loading } from "../../../ui/States";
 import { findSettings, groupsShown, pagesShown } from "../preferences/edit";
+import { useInfos } from "../preferences/infos";
 import styles from "../preferences/Preferences.module.css";
 import { addressOfPage, pages } from "../preferences/pages";
 import type { Group, Page } from "../preferences/rows";
@@ -79,7 +80,7 @@ const most = 10;
 
 /** With a word in the search: the settings with it, which can be changed there and then. */
 function Found({ typed, settings }: { typed: string; settings: Settings }) {
-  const found = findSettings(typed, settings.see);
+  const found = findSettings(typed, settings.see, useInfos());
   const all = found.reduce((sum, { count }) => sum + count, 0);
   if (all === 0) return null;
   return (

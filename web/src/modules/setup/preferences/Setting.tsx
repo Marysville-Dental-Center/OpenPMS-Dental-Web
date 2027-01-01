@@ -39,21 +39,44 @@ export interface SettingProps {
   /** Why it can't be changed. */
   why: string | undefined;
   practice: Practice;
+  /** More about it, in paragraphs, to read when one asks for it. */
+  info?: readonly string[] | undefined;
   onChange: (value: string) => void;
   /** Another setting that goes with it. */
   other: { value: string; onChange: (value: string) => void };
 }
 
 export function Setting(props: SettingProps) {
-  const { row, before, why, practice } = props;
+  const { row, before, why, practice, info } = props;
+  const [isOpen, setOpen] = useState(false);
   const was =
     before === undefined ? undefined : `Was: ${wordsOf(row, before, (one, value) => nameIn(practice, one, value))}`;
   const hint = [why ?? row.hint, was].filter(Boolean).join(". ") || undefined;
   return (
     <div
-      className={`${styles.setting} ${before === undefined ? "" : styles.changed} ${isBlock(row) ? styles.block : ""}`}
+      className={`${styles.setting} ${before === undefined ? "" : styles.changed} ${isBlock(row) ? styles.block : ""} ${info ? styles.informed : ""}`}
     >
       <Control {...props} hint={hint} />
+      {info && (
+        <span className={styles.ask}>
+          <Button
+            kind="subtle"
+            icon="info"
+            iconOnly
+            aria={{ "aria-expanded": isOpen, "aria-label": `About ${row.text}` }}
+            onPress={() => setOpen(!isOpen)}
+          >
+            About this setting
+          </Button>
+        </span>
+      )}
+      {info && isOpen && (
+        <section aria-label={`About ${row.text}`} className={styles.info}>
+          {info.map((one) => (
+            <p key={one}>{one}</p>
+          ))}
+        </section>
+      )}
     </div>
   );
 }

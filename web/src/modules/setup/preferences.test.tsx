@@ -14,6 +14,7 @@ import {
   savingOf,
   withChange,
 } from "./preferences/edit";
+import { infos } from "./preferences/infos.data";
 import { addressOfPage, pages, reasonFault } from "./preferences/pages";
 import { isOn, isSame, minutesOf, type Row, type See, shownOf, storedOf, timeValue } from "./preferences/rows";
 import { openAt } from "./testing";
@@ -232,4 +233,21 @@ test("every page is there, and one who may not change them sees them", async () 
     await screen.findByRole("heading", { name: one.title, level: 2 });
   }
   expect(screen.queryByText(/changed$/)).toBeNull();
+});
+
+test("what the Windows app says about a setting can be read, and is found by its words", async () => {
+  // Each text belongs to a setting that is there.
+  expect(Object.keys(infos).filter((name) => !rowOf(name))).toEqual([]);
+  expect(find("triple")).toEqual([]);
+  expect(find("triple", infos)[0]).toMatchObject({ about: expect.stringContaining("triple click") });
+  expect(findSettings("triple", seeing(), infos)[0]?.count).toBe(1);
+  openAt("/setup/preferences/ortho");
+  const button = await screen.findByRole("button", { name: "About Visit Codes" });
+  expect(button.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(button);
+  const text = screen.getByRole("region", { name: "About Visit Codes" });
+  expect(text.textContent).toMatch(/periodic maintenance visits/);
+  await expectNoAxeFaults();
+  fireEvent.click(button);
+  expect(screen.queryByRole("region", { name: "About Visit Codes" })).toBeNull();
 });
