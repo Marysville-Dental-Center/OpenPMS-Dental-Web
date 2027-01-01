@@ -1283,12 +1283,13 @@ still missing:
 
 <!-- generated:features -->
 
-New features written down: 2. In both programs: 0.
+New features written down: 3. In both programs: 0.
 
 | Lacks it | Feature | Since | Place | Phase |
 |---|---|---|---|---|
 | Windows app | Undo in the perio chart | 2027-01-01 | Perio chart | 3 |
 | Windows app | The day of the last look into the monitoring service | 2027-01-01 | Prescriptions | 3 |
+| Windows app | The teeth through time, played | 2027-01-01 | Tooth chart | 3 |
 <!-- /generated -->
 
 ## Known differences

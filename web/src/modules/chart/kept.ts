@@ -21,6 +21,8 @@ export interface Kept {
   showsPlans: boolean;
   /** Teeth and what one does are away, so that the list has the whole page. */
   isNotesOnly: boolean;
+  /** The tooth chart is large, with what one does beside it; the list is away. */
+  isLarge: boolean;
   /** Pictures of one category, or all. Null: the strip is closed. */
   pictures: number | "all" | null;
   showsCompleted: boolean;
@@ -35,6 +37,7 @@ const start: Kept = {
   tab: "enter",
   showsPlans: false,
   isNotesOnly: false,
+  isLarge: false,
   pictures: null,
   showsCompleted: false,
   entry: { of: null, chosen: nothingChosen },

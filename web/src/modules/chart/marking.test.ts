@@ -45,17 +45,19 @@ test("marked rows that no longer show don't count, and why a button is grey", ()
 
 test("each kind leads to its own place, and the panel of the row comes back", () => {
   const opened: unknown[] = [];
-  const open = (row: Row) => placeFor(only(row), async (...given) => opened.push(given) > 0)?.();
+  const open = (row: Row) => placeFor(only(row), async (...given) => opened.push(given) > 0, 912)?.();
   const lab = other("LabCase", { LabCase: { LaboratoryNum: 1, LaboratoryName: "Example" } });
-  for (const row of [filling, visit, call, lab]) open(row);
+  const rx = other("Rx");
+  for (const row of [filling, visit, call, lab, rx]) open(row);
   const back = { comesBack: true };
   expect(opened).toEqual([
     ["procedure", { ProcNum: filling.ObjectNum }, back],
     ["appointment", { AptNum: visit.ObjectNum }, back],
     ["commlog", { CommlogNum: call.ObjectNum }, back],
     ["lab-case", { LabCaseNum: lab.ObjectNum }, back],
+    ["prescriptions", { PatNum: 912, RxNum: rx.ObjectNum }, back],
   ]);
-  const nowhere = placeFor(only(group), async () => true) ?? placeFor(only(other("Sheet")), async () => true);
+  const nowhere = placeFor(only(group), async () => true, 912) ?? placeFor(only(other("Sheet")), async () => true, 912);
   expect(nowhere).toBeUndefined();
 });
 

@@ -33,9 +33,11 @@ export const whyNotAny = (count: number, isAudit: boolean): string | undefined =
 export function placeFor(
   { row: { ObjectType, ObjectNum }, isGroupNote }: { row: Pick<Row, "ObjectType" | "ObjectNum">; isGroupNote: boolean },
   openPanel: ReturnType<typeof useOpenPanel>,
+  PatNum: number,
+  /** From a panel one comes back to it; from the list there is nothing to come back to. */
+  back: { comesBack?: boolean } = { comesBack: true },
 ): (() => void) | undefined {
   if (isGroupNote) return undefined;
-  const back = { comesBack: true };
   switch (ObjectType) {
     case "Procedure":
       return () => void openPanel("procedure", { ProcNum: ObjectNum }, back);
@@ -45,6 +47,8 @@ export function placeFor(
       return () => void openPanel("commlog", { CommlogNum: ObjectNum }, back);
     case "LabCase":
       return () => void openPanel("lab-case", { LabCaseNum: ObjectNum }, back);
+    case "Rx":
+      return () => void openPanel("prescriptions", { PatNum, RxNum: ObjectNum }, back);
     default:
       return undefined;
   }

@@ -6,6 +6,7 @@ import { useDensity } from "../../app/density";
 import { useSidePanel } from "../../app/panel";
 import { useOpenPanel } from "../../app/panels";
 import type { QuickButton } from "../../app/picking/names";
+import { useRights } from "../../app/rights";
 import { useSession } from "../../app/session";
 import { Button } from "../../ui/Button";
 import { PageHead } from "../../ui/Card";
@@ -22,18 +23,19 @@ import { useDrawings } from "./draw/useDrawings";
 import { Enter } from "./enter/Enter";
 import { factsOf } from "./info";
 import { chosenFor, type Kept, type Tab } from "./kept";
-import { Later, LaterPart, laterEntry } from "./Later";
+import { LaterPart, laterEntry } from "./Later";
 import { ListHead } from "./ListHead";
 import { LongSegments } from "./LongSegments";
 import type { ChartView, Lists } from "./lists";
 import { Live } from "./live";
-import { linesMarked } from "./marking";
+import { linesMarked, placeFor } from "./marking";
 import { MissingTab } from "./marks/MissingTab";
 import { MovementsTab } from "./marks/MovementsTab";
 import type { Mark } from "./marks/marks";
 import { Notes } from "./Notes";
 import { draftsText, useDrafts } from "./note/drafts";
 import { NoteInRow } from "./note/NoteText";
+import { OnTeeth } from "./OnTeeth";
 import { Pictures } from "./PicturesPart";
 import { Plans } from "./PlansPart";
 import { PlannedTab } from "./planned/PlannedTab";
@@ -78,7 +80,7 @@ const noTeeth: readonly ToothId[] = [];
 const noQuicks: readonly QuickButton[] = [];
 
 export function Everything({
-  isLarge,
+  isLarge: isOwnWindow,
   lists,
   kept,
   keep,
@@ -94,6 +96,8 @@ export function Everything({
 }) {
   const today = useToday();
   const router = useRouter();
+  // Within the page it is no other address, which would be another opening of the patient.
+  const isLarge = isOwnWindow || kept.isLarge;
   const { User } = useSession().session;
   const isUpright = useMatches("(max-width: 52rem)");
   const isTouch = useDensity() === "touch";
@@ -139,6 +143,7 @@ export function Everything({
 
   const { open } = useSidePanel();
   const openPanel = useOpenPanel();
+  const { missing } = useRights();
   const treatment = chart.PatientNote?.Treatment ?? "";
   const facts = useMemo(
     () => (lists.isOn("EasyHideClinical") ? null : factsOf(chart, lists, today)),
@@ -151,12 +156,12 @@ export function Everything({
   const [live] = useState(() => new Live(now));
   useEffect(() => live.set(now), [live, now]);
   const chosen = chosenFor(kept.entry, chart.PatNum, lists.isOn("AutoResetTPEntryStatus"));
-  /** A procedure opens where it is changed. In audit, and when it is deleted, one sees what it was, with all its notes. */
+  /** A row opens where it is changed. In audit, and when a procedure is deleted, one sees what it was, with all its notes. */
   const openRow = (line: Line) => {
-    const { ObjectType, ObjectNum: ProcNum, Procedure: procedure } = line.row;
+    const isOver = boxes.audit || line.row.Procedure?.ProcStatus === "D";
+    const edit = isOver ? undefined : placeFor(line, openPanel, chart.PatNum, {});
     if (line.isGroupNote) acts.openGroupNote(line);
-    else if (ObjectType === "Procedure" && !boxes.audit && procedure?.ProcStatus !== "D")
-      void openPanel("procedure", { ProcNum });
+    else if (edit) edit();
     else void open(<RowPanel live={live} line={line.key} />, { name: `chart ${line.key}` });
   };
   const automations = useAutomations(chart.PatNum);
@@ -199,7 +204,7 @@ export function Everything({
   const drawings = useDrawings(PatNum);
   const [pen, setPen] = useState(firstPen);
   // Only while one sees the tools: elsewhere a press selects teeth.
-  const isDrawing = tab === "draw" && !isLarge && !kept.isNotesOnly;
+  const isDrawing = tab === "draw" && (isLarge || !kept.isNotesOnly);
   const tool = isDrawing ? toolFor(pen, marks, drawings) : undefined;
   const proceduresMarked = useMemo(
     () => new Set(linesMarked(marked, byKey).flatMap(({ row }) => (row.Procedure ? [row.ObjectNum] : []))),
@@ -212,6 +217,7 @@ export function Everything({
     <TeethPart
       chart={chart}
       rows={rows}
+      lines={byKey}
       filter={filter}
       lists={lists}
       today={today}
@@ -221,18 +227,12 @@ export function Everything({
       tool={tool}
       withDrawings={drawings.shown}
       isLarge={isLarge}
-      onLarge={() => router.history.push(`/patients/${chart.PatNum}/chart${isLarge ? "" : "/teeth"}`)}
+      onLarge={() => {
+        keep({ isLarge: !isLarge });
+        if (isOwnWindow) router.history.push(`/patients/${chart.PatNum}/chart`);
+      }}
     />
   );
-  if (isLarge)
-    return (
-      <div className={styles.page}>
-        <h1 className="only-read">Tooth Chart</h1>
-        {trouble}
-        {teethPart}
-      </div>
-    );
-
   const marking = {
     PatNum,
     marks,
@@ -256,7 +256,9 @@ export function Everything({
           title="Chart"
           actions={
             <>
-              <Later kind="plain">New Rx</Later>
+              <Button onPress={() => void openPanel("prescriptions", { PatNum })} {...missing("RxCreate")}>
+                New Rx
+              </Button>
               {!limits.isMedical && (
                 <Button onPress={() => router.history.push(`/patients/${PatNum}/perio`)}>Perio Chart</Button>
               )}
@@ -269,8 +271,13 @@ export function Everything({
                   { text: "Medical", onSelect: () => router.history.push(`/patients/${PatNum}/medical`) },
                   laterEntry("Consent"),
                   laterEntry("Exam Sheet"),
-                  laterEntry("Rx Manage"),
-                  laterEntry("eRx"),
+                  { text: "Rx Manage", onSelect: () => router.history.push(`/patients/${PatNum}/prescriptions`) },
+                  { text: "eRx", onSelect: () => void openPanel("erx", { PatNum }), ...missing("RxCreate") },
+                  {
+                    text: "eRx: Pending, Refill Requests, Errors",
+                    onSelect: () => void openPanel("erx", { PatNum, Page: "RefillsErrors" }),
+                    ...missing("RxCreate"),
+                  },
                   laterEntry("Ortho Chart"),
                   laterEntry(
                     "Programs",
@@ -283,11 +290,11 @@ export function Everything({
             </>
           }
         >
-          <SideLine note={treatment} facts={facts} live={live} isAlone={kept.isNotesOnly} />
+          <SideLine note={treatment} facts={facts} live={live} isAlone={isLarge || kept.isNotesOnly} />
         </PageHead>
         {trouble}
-        {!kept.isNotesOnly && (
-          <div className={styles.top}>
+        {(isLarge || !kept.isNotesOnly) && (
+          <div className={`${styles.top} ${isLarge ? styles.large : ""}`}>
             {teethPart}
             <section className={styles.work} aria-label="Enter and plan">
               <LongSegments
@@ -331,10 +338,20 @@ export function Everything({
                 />
               )}
             </section>
-            <Side note={treatment} facts={facts} live={live} />
+            {isLarge ? (
+              <OnTeeth lines={all} teeth={teeth} numbering={marking.numbering} onOpen={openRow} />
+            ) : (
+              <Side note={treatment} facts={facts} live={live} />
+            )}
           </div>
         )}
-        <section ref={notes} className={styles.notes} aria-label={showsPlans ? "Treatment Plans" : "Progress Notes"}>
+        <section
+          ref={notes}
+          className={styles.notes}
+          // It stays as it is, with what is typed in it and how far it is scrolled.
+          hidden={isLarge}
+          aria-label={showsPlans ? "Treatment Plans" : "Progress Notes"}
+        >
           <ListHead
             live={live}
             lists={lists}
@@ -377,7 +394,9 @@ export function Everything({
           )}
         </section>
       </div>
-      <Pictures chart={chart} lists={lists} open={kept.pictures} onOpen={(pictures) => keep({ pictures })} />
+      {!isLarge && (
+        <Pictures chart={chart} lists={lists} open={kept.pictures} onOpen={(pictures) => keep({ pictures })} />
+      )}
     </div>
   );
 }

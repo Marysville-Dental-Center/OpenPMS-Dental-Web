@@ -14,7 +14,7 @@ import { dateAndTime, signers } from "./rows";
 export function RowPanel({ live, line: key }: { live: Live; line: string }) {
   const { open, close } = useSidePanel();
   const openPanel = useOpenPanel();
-  const { lines, lists } = useNow(live);
+  const { PatNum, lines, lists } = useNow(live);
   const line = lines.get(key);
   if (!line)
     return (
@@ -26,7 +26,7 @@ export function RowPanel({ live, line: key }: { live: Live; line: string }) {
   const kind = kindOf(line);
   const notes = row.Procedure?.Notes ?? [];
   const group = groupOf(line, lines);
-  const edit = placeFor(line, openPanel);
+  const edit = placeFor(line, openPanel, PatNum);
   const text = longText(line);
   return (
     <Panel

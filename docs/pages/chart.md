@@ -5,7 +5,8 @@ the window of the Windows app shows, checks, asks and saves; the operations; the
 [the order of work](../plan.md#working-in-parallel).
 
 **Status.** 2027-01-01. In `web/src/modules/chart`: the page to look at, entering treatment, the progress notes with what is done with them, Edit
-Procedure, missing and primary teeth, movements, planned appointments, and drawing. The teeth through time come next. [What there is](#what-is-built).
+Procedure, missing and primary teeth, movements, planned appointments, drawing, and the teeth
+through time, also large. [What there is](#what-is-built).
 
 **Read from** the Windows app at `08423b3832` and the API's specification at `3e7ade59`. Names like `FillProgNotes` are methods of `ControlChart`
 (`OpenPmsDental/Main Modules/ControlChart.cs` and its parts `ControlChart.*.cs`), unless another class is named. What was not read: [the end](#what-was-not-read).
@@ -612,7 +613,7 @@ Needed from other parts of this repository: [the drawing tools and a picture of 
 
 ## The page
 
-Address `/patients/{PatNum}/chart`. `/chart/teeth` is the same page with the tooth chart large.
+Address `/patients/{PatNum}/chart`. **Large** makes the teeth large within this page, which is no second opening of the patient; `/chart/teeth` is the same in a window of its own.
 
 ### Wide screen
 
@@ -708,11 +709,11 @@ A comma with a space goes on to the next tooth, so that each can have its own su
 |---|---|
 | Print; Print Progress Notes | **Print** > Progress Notes, a PDF with preview |
 | Print > Visit Summary, Record Visit | Dictation (phase 7): Print > Visit Summary; Record Visit beside Dictate |
-| New Rx; Rx Manage | Button New Rx; tab Prescriptions of the patient |
-| eRx; Refresh, Pending Prescriptions, Refill Requests, Transaction Errors | Button eRx with its arrow (phase 7). Refresh: left out, the page does it when eRx is closed |
+| New Rx; Rx Manage | Button **New Rx**; **Rx Manage** under `...` ([prescriptions.md](prescriptions.md)) |
+| eRx; Refresh, Pending Prescriptions, Refill Requests, Transaction Errors | **eRx** under `...`, and one entry for the service's list of the other three. Refresh: left out, the page does it when eRx is closed |
 | LabCase, Perio Chart, Consent, Exam Sheet | The same buttons |
 | Ortho and its tabs | Button named as the practice's first ortho tab, arrow for the others (place Ortho chart) |
-| Tooth Chart > Show Big | **Large** in the corner of the tooth chart, or its address in a window of its own. It follows changes |
+| Tooth Chart > Show Big | **Large** in the corner of the tooth chart: the teeth stand beside the tabs, and below these what was planned and done on the chosen ones. Under `...` also in a window of its own. It follows changes |
 | Tooth Chart > Save to Images | `...` and right click of the tooth chart |
 | CCD, EHR | Tab EHR of the patient (phase 7) |
 | HL7 button | Open, with C4 (phase 7) |
@@ -723,12 +724,19 @@ A comma with a space goes on to the next tooth, so that each can have its own su
 | Commlog (only with eClinicalWorks) | Commlog is on every page of a patient |
 | Panel of eClinicalWorks, its hidden buttons, its own layout | Left out ([decided](#decided)); shown as "In the Windows app" |
 
+### The teeth through time
+
+Under the teeth the slider has one step for each day on which one of the shown procedures was planned, entered or done, and today. On an earlier day the line below it
+says what that day brought: "Planned: 14 Sample crown. Completed: 3 MO Sample filling". **Play** goes through the days from the first to today, or on from the day that one
+looks at, each for a quarter of a second to one second, so that all of it takes about twelve seconds. **Stop**, or a hand on the slider, ends it there. It asks the API for nothing:
+what the teeth were like follows from the rows that are there ([which procedures](#tooth-chart)).
+
 ### Tooth chart, slider, notes, Patient Info
 
 | In the Windows app | In the web app |
 |---|---|
 | Click, second click, drag over teeth | The same. By keyboard: arrow keys and Space |
-| Date slider and its date | The same; also with the arrow keys |
+| Date slider and its date | The same; also with the arrow keys. A line says what was planned, done and found on that day. New: [Play](#the-teeth-through-time) |
 | Line of text below the chart | The same |
 | Grip at the corner; double click on it | The line between left and right; double click for the usual size |
 | Treatment note; saved when the mouse or cursor leaves | The same field; saved when the cursor leaves and with `Ctrl+S`. When only the mouse leaves: left out |
@@ -823,12 +831,12 @@ What is different from the drawing, and what isn't there:
 | Automations | After entering as completed, Set Complete, and completing an appointment: messages, commlogs, restricting the patient's scheduling or allowing it again, the patient's status. `listAutomationsToRun` says which. Forms and letters to fill in or print are named in words until the forms are here. A status for a patient who still has appointments in the future stays as it is, and that is said |
 | Missing/Primary, Movements | All of it. The field of a movement that was typed stays when another movement is changed by its button |
 | Planned Appts | Adding, deleting, the order, Done, Show Completed, Scheduling and the lab case. Not there: the pinboard, and the question for a planned appointment when the Chart is left |
-| Draw | All of it, beside the small tooth chart. What is drawn shows at once and is stored one after the other; what is refused goes away again, and that is said. With the large tooth chart once it stands within the page |
+| Draw | All of it, beside the small tooth chart. What is drawn shows at once and is stored one after the other; what is refused goes away again, and that is said. With the large teeth too |
 | Statuses, deleting, Edit All | Set Complete for procedures, an appointment or a task; Existing Current and Other; Delete; Edit All; visits that belong together. What is open after a procedure was completed isn't asked for yet |
 | Notes | Group notes: new, typed, changed, locked, made invalid, added to; two people in one note. Signing: several notes at once, the one or two boxes of a group note, and what is added to a locked one. **Change User** lets a second person sign in for it, as soon as the web server can; until then it says so. Signing on a signature pad stays in the Windows app. **Auto Note** and **Edit Auto Note** at each of them, with the shared composer ([app](../../web/src/app/README.md)). Dictation and printing come with their shared parts |
 | Edit Procedure | From a row, and for one that isn't entered yet from the questions: [procedure.md](procedure.md) |
 | Chart views | New, changed, moved, deleted, with boxes, dates and columns |
-| The large tooth chart | Has an address of its own now (`/chart/teeth`), and the API enters each way there and back as an opening of the patient. It is to stand within the same page, so that it is none |
+| The large tooth chart | The same page with other parts in view: the drawing goes on, and the list keeps what is typed in it and how far it is scrolled. In a window of its own (`/chart/teeth`) it is an opening of the patient. Not there: Save to Images and Print |
 | Medical, not dental | By the practice's preference only. A clinic's own mark waits for the choice of a clinic in the frame |
 | Strip of pictures | Opens Imaging and not yet the picture itself |
 | Tab Ortho | The hardware of the last exam shows on the teeth; Show Graphics, Show Hidden, the exam day and the grids aren't there |

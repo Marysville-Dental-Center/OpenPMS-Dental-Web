@@ -176,7 +176,7 @@
 /* As wide as the drawing may be for the height of the row */
 .teeth {
   align-self: center;
-  width: min(100%, 17.75rem);
+  width: min(100%, 17rem);
 }
 
 .words {
@@ -185,24 +185,89 @@
   overflow: auto;
 }
 
-/* As large as the window lets it be seen whole */
+.room {
+  display: grid;
+  justify-items: center;
+}
+
+/* As large as the room beside the tabs lets it be seen whole */
+.roomLarge {
+  container-type: size;
+  display: grid;
+  flex: 1;
+  min-height: 18rem;
+  place-items: center;
+}
+
 .teethLarge {
-  align-self: center;
-  justify-self: center;
-  width: max(20rem, min(100%, (100dvh - 19rem) * 1.335));
+  width: min(100cqw, 100cqh * 1.335);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.125rem var(--space-3);
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-small);
+  list-style: none;
+}
+
+.onTeeth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-content: start;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.onTeeth li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--stroke);
+}
+
+.onTeeth button {
+  justify-content: start;
+  color: inherit;
+  overflow-wrap: anywhere;
+  text-align: left;
+  white-space: normal;
 }
 
 .slider {
-  display: grid;
+  display: flex;
   flex: none;
-  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
   color: var(--text-secondary);
   font-size: var(--text-small);
 }
 
+/* No higher than its words, as the card has no room to spare. For a finger it is as large as all buttons. */
+:global(:root:not([data-density="touch"])) .slider button {
+  min-height: 0;
+  padding: 0.0625rem 0.5rem;
+}
+
+.begin {
+  white-space: nowrap;
+}
+
+.then {
+  display: inline-flex;
+  align-items: center;
+}
+
 .slider input {
+  flex: 1;
   min-width: 0;
   accent-color: var(--accent);
 }
@@ -406,12 +471,23 @@
     grid-template-rows: 19.25rem;
   }
 
+  .teeth {
+    width: min(100%, 15.75rem);
+  }
+
   .side {
     display: none;
   }
 
   .sideLine {
     display: contents;
+  }
+}
+
+/* For a finger the card grows with its teeth. */
+@container (min-width: 42.01rem) {
+  :global(:root[data-density="touch"]) .teeth {
+    width: min(100%, 17.75rem);
   }
 }
 
@@ -432,5 +508,34 @@
   .plans {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 10rem minmax(0, 1fr) auto;
+  }
+}
+
+/* ---- The large teeth, with what one does beside them ---- */
+
+.page > section[hidden] {
+  display: none;
+}
+
+.page > .top.large {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 24.5rem;
+  grid-template-rows: minmax(0, 1fr) 11rem;
+  min-height: 30rem;
+}
+
+.large > :first-child {
+  grid-row: 1 / -1;
+}
+
+@container (max-width: 56rem) {
+  .page > .top.large {
+    grid-template-columns: minmax(0, 1fr);
+    flex: none;
+    grid-template-rows: 32rem auto auto;
+  }
+
+  .large > :first-child {
+    grid-row: auto;
   }
 }

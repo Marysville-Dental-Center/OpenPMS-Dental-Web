@@ -4,20 +4,35 @@ import { useMemo, useState } from "react";
 import { useSession } from "../../app/session";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
+import { fromArgb } from "../../ui/colors";
 import { type Day, shortDate } from "../../ui/dates";
+import { Status } from "../../ui/Mark";
 import { MenuButton } from "../../ui/Menu";
 import { type ChartContent, type ChartTool, ToothChart, ToothChartWords, type ToothId } from "../../ui/tooth-chart";
 import styles from "./Chart.module.css";
 import type { Filter } from "./filters";
 import { laterEntry } from "./Later";
 import type { Lists } from "./lists";
-import type { Chart, Row } from "./rows";
+import { type Chart, keyOf, type Line, type Row } from "./rows";
+import { TimeSlider } from "./TimeSlider";
 import { numberingOf, showRange } from "./teeth";
 import { daysOf, onTeeth, ownProviders, rowsOnTeeth } from "./teethContent";
+import { happenedOn } from "./time";
+
+/** Places in the practice's colors of the tooth chart. */
+const legend = [
+  ["Planned", 0],
+  ["Completed", 1],
+  ["Existing, current provider", 2],
+  ["Existing, other provider", 3],
+  ["Referred", 4],
+  ["Condition", 16],
+] as const;
 
 export function TeethPart({
   chart,
   rows,
+  lines,
   filter,
   lists,
   today,
@@ -31,6 +46,8 @@ export function TeethPart({
 }: {
   chart: Chart;
   rows: readonly Row[];
+  /** The same with their words, by key. */
+  lines: ReadonlyMap<string, Line>;
   filter: Filter;
   lists: Lists;
   today: Day;
@@ -56,7 +73,15 @@ export function TeethPart({
 
   const shownContent = useMemo(() => withDrawings(content), [withDrawings, content]);
 
-  const first = days[0];
+  /** What happened on the day that one looks at. */
+  const happened = useMemo(
+    () =>
+      happenedOn(
+        shown.flatMap((row) => lines.get(keyOf(row)) ?? []),
+        day,
+      ),
+    [shown, lines, day],
+  );
   const chosen = showRange(teeth.join(","), numberingOf(lists.pref("UseInternationalToothNumbers")));
   return (
     <Card
@@ -99,27 +124,32 @@ export function TeethPart({
           <ToothChartWords content={content} />
         </section>
       ) : (
-        <div className={isLarge ? styles.teethLarge : styles.teeth}>
-          <ToothChart label="Teeth" content={shownContent} tool={tool} selected={teeth} onSelect={select} />
+        // The same elements in both sizes, so that the drawing goes on and doesn't begin anew.
+        <div className={isLarge ? styles.roomLarge : styles.room}>
+          <div className={isLarge ? styles.teethLarge : styles.teeth}>
+            <ToothChart label="Teeth" content={shownContent} tool={tool} selected={teeth} onSelect={select} />
+          </div>
         </div>
       )}
-      <div className={styles.slider}>
-        <span>{first && first !== today ? shortDate(first) : ""}</span>
-        <input
-          type="range"
-          aria-label="The teeth as they were on"
-          min={0}
-          max={days.length - 1}
-          value={days.indexOf(day)}
-          aria-valuetext={shortDate(day)}
-          onChange={(event) => setDay(days[Number(event.target.value)] ?? null)}
-        />
-        <output>{day === today ? "Today" : shortDate(day)}</output>
-      </div>
-      {below && (
+      <TimeSlider days={days} day={day} today={today} isLarge={isLarge} onDay={setDay} />
+      {happened && (isLarge || day !== today) && (
+        <p className={`${styles.quiet} ${isLarge ? "" : styles.cut}`} title={happened} role="status">
+          {shortDate(day)}: <span className={styles.dark}>{happened}</span>
+        </p>
+      )}
+      {below && (isLarge || day === today) && (
         <p className={`${styles.quiet} ${styles.cut}`} title={below}>
           Below the chart: <span className={styles.dark}>{below}</span>
         </p>
+      )}
+      {isLarge && (
+        <ul className={styles.legend}>
+          {legend.map(([name, place]) => (
+            <li key={name}>
+              <Status color={fromArgb(lists.defsOf("ChartGraphicColors")[place]?.ItemColor ?? 0)}>{name}</Status>
+            </li>
+          ))}
+        </ul>
       )}
     </Card>
   );
