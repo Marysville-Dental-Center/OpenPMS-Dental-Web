@@ -1259,9 +1259,9 @@ setPayPeriodNote
 setPendingSupplementalClaimProc
 setPerioExamSkippedTeeth
 setPlannedAppointmentsDone
+setProceduresCpoe
 setProgramLinkHiddenClinics
 setProviderErxEnabled
-setProceduresCpoe
 setQuickPasteNotes
 setReactivationStatus
 setRecallStatuses

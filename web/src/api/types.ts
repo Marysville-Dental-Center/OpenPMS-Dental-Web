@@ -3267,9 +3267,9 @@ export interface Operations {
   setPendingSupplementalClaimProc: { Path: { ClaimProcNum: number }; Body: { InsOverpay?: number; InsUnderpay?: number; ToSupplemental?: boolean; Context?: "OverpaidUnderpaid" }; Answer: Schemas["ClaimProc"] };
   setPerioExamSkippedTeeth: { Path: { PerioExamNum: number }; Body: { ToothNums: Array<number> }; Answer: Schemas["PerioExamWhole"] };
   setPlannedAppointmentsDone: { Body: { PatNum: number; IsDone: boolean }; Answer: { AptNums: Array<number> } };
+  setProceduresCpoe: { Body: { ProcNums: Array<number>; Source?: "RadiologyOrders" | "EditProcedure" }; Answer: Schemas["ProceduresApproved"] };
   setProgramLinkHiddenClinics: { Path: { ProgramNum: number }; Body: { ClinicNums: Array<number> }; Answer: undefined };
   setProviderErxEnabled: { Body: { NationalProviderID: string; IsEnabled: boolean; ErxType: Schemas["ErxOption"] }; Answer: Schemas["ProviderErx"] };
-  setProceduresCpoe: { Body: { ProcNums: Array<number>; Source?: "RadiologyOrders" | "EditProcedure" }; Answer: Schemas["ProceduresApproved"] };
   setQuickPasteNotes: { Query?: { Confirm?: Array<"abbreviation_in_use"> }; Body: Schemas["QuickPasteWholeListUpdate"]; Answer: Schemas["QuickPasteWholeList"] };
   setReactivationStatus: { Body: { PatNums: Array<number>; ReactivationStatus: number | null }; Answer: Schemas["ReactivationList"] };
   setRecallStatuses: { Body: { RecallNums: Array<number>; RecallStatus: number | null }; Answer: Schemas["RecallStatusResult"] };
@@ -4742,9 +4742,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setPendingSupplementalClaimProc: ["POST", "/claimprocs/{ClaimProcNum}/PendingSupplemental"],
   setPerioExamSkippedTeeth: ["PUT", "/perioexams/{PerioExamNum}/SkippedTeeth"],
   setPlannedAppointmentsDone: ["POST", "/appointments/Planned/Done"],
+  setProceduresCpoe: ["POST", "/procedurelogs/Cpoe"],
   setProgramLinkHiddenClinics: ["POST", "/programs/{ProgramNum}/SetHiddenClinics"],
   setProviderErxEnabled: ["POST", "/providererxs/SetEnabled"],
-  setProceduresCpoe: ["POST", "/procedurelogs/Cpoe"],
   setQuickPasteNotes: ["PUT", "/quickpastecats"],
   setReactivationStatus: ["POST", "/reactivations/SetStatus"],
   setRecallStatuses: ["POST", "/recalls/SetStatus"],
