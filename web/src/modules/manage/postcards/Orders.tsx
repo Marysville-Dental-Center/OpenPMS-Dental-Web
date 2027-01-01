@@ -95,6 +95,8 @@ export function Orders({
         { value: "NotPlaced", label: "It isn't there" },
         { value: "SendAgain", label: "Send it again" },
       ],
+      // Enter would say that it isn't there, and then the mailing can be ordered a second time.
+      isCareful: true,
     });
     if (said === "SendAgain") {
       const isSure = await ask({

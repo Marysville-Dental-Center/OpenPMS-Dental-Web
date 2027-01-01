@@ -84,6 +84,10 @@ test("an order in doubt is settled by a person, and another one is asked about",
   expect(postcards.made).toHaveLength(1);
   press("Settle...");
   const question = within(await screen.findByRole("dialog"));
+  const buttons = question.getAllByRole("button");
+  expect(buttons.map((one) => one.textContent)).toEqual(["It isn't there", "Send it again", "Cancel"]);
+  expect(document.activeElement).toBe(buttons[2]);
+  expect(new Set(buttons.map((one) => one.className)).size).toBe(1);
   await expectNoAxeFaults(document.body);
   question.getByText(/did not find it/);
   fireEvent.click(question.getByRole("button", { name: "It isn't there" }));
