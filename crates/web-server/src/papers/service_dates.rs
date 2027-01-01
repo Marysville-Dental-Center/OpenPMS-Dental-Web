@@ -272,7 +272,7 @@ pub fn fill(account: &Account, choices: Choices<'_>) -> Option<Layout> {
         content: Content::Grid(Grid { columns, rows, ..Grid::default() }),
     };
     let fields = vec![text(0, "Service Date View".into(), 13.0), text(1, whose, 10.0), text(2, format!("Date {}", day(Some(today))), 10.0), table];
-    Some(Layout { width: PAGE.0, height: PAGE.1, one_page: false, landscape: true, fields })
+    Some(Layout { width: PAGE.0, height: PAGE.1, one_page: false, landscape: true, may_cut: false, fields })
 }
 
 #[cfg(test)]
