@@ -27,7 +27,7 @@ export function SelectPayPlan({
   const [chosen, setChosen] = useState<number | null>(null);
   const now = rows.find((one) => one.key === chosen) ?? rows[0];
   const amount = (row: PlanRow, name: "totalCost" | "balance" | "due") => (
-    <td className={styles.amount}>{showMoney(row[name])}</td>
+    <td className={styles.amount}>{row[name] === null ? "" : showMoney(row[name])}</td>
   );
   return (
     <Dialog

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
 import { listsOf } from "../testing";
-import { attach, onPlan, planRows } from "./pay-plans";
+import { onPlan, planRows, plansFor, toChoose } from "./pay-plans";
 import {
   chargeRows,
   freeSplits,
@@ -149,7 +149,7 @@ test("Edit Payment Split: what can't be", () => {
   expect(fault({ ProcNum: 0, ProvNum: 0 }, byHand)).toBe("Please select an unearned type or a provider.");
 });
 
-test("payment plans: one is taken, several are shown, a closed one is asked about", () => {
+test("payment plans as they are shown to choose, and on and off one", () => {
   const plan = {
     Type: "Patient" as const,
     PayPlanNum: 15,
@@ -159,10 +159,6 @@ test("payment plans: one is taken, several are shown, a closed one is asked abou
     TotalCost: 840,
   };
   const closed = { ...plan, PayPlanNum: 16, IsClosed: true };
-  expect(attach([])).toBe("none");
-  expect(attach([plan, closed])).toBe("choose");
-  expect(attach([plan])).toEqual({ plan });
-  expect(attach([closed])).toMatchObject({ question: expect.stringContaining("is closed") });
   expect(planRows([plan, closed], lists)).toHaveLength(2);
   expect(planRows([plan, closed], lists, { activeOnly: true })).toMatchObject([
     { key: 15, date: "02/10/2026", category: "None", totalCost: 84000, isActive: true },
@@ -194,4 +190,37 @@ test("what a charge is, in the words of its work", () => {
   expect(typeText(work(11, 38.8), lists)).toBe("Made-up filling");
   expect(typeText(ofPlan(21, 50), lists)).toBe("Payment Plan Charge: Unattached");
   expect(typeText(ofPlan(21, 5, { PlanPart: "Interest" }), lists)).toBe("Payment Plan Charge: Interest");
+});
+
+test("the plans that a split can go on", () => {
+  const free = { UnearnedType: 41, ProcNum: 0, AdjNum: 0 };
+  const plan = { PayPlanNum: 15, PatNum: 1, Guarantor: 2, PayPlanDate: "2026-05-01", IsDynamic: true };
+  const plans = [
+    plan,
+    plan,
+    { ...plan, PayPlanNum: 14, PayPlanDate: "2026-02-10", IsDynamic: false, Guarantor: 7 },
+    { ...plan, PayPlanNum: 13, PlanNum: 61 },
+  ];
+  const ahead = listsOf({ prefs: { RigorousAccounting: "0", DynamicPayPlanPrepaymentUnearnedType: "43" } });
+  const found = (split: object, more: object = {}) => {
+    const given = { lists: ahead, isPlannedWork: false, isOutside: false, family: new Set([1, 2]), ...more };
+    const answer = plansFor({ ...free, ...split }, plans, given);
+    return "refusal" in answer ? answer.refusal : answer.plans.map((one) => one.PayPlanNum);
+  };
+  // By date, each once, and none of insurance.
+  expect(found({})).toEqual([14, 15]);
+  // Of another family only what this one pays.
+  expect(found({}, { isOutside: true })).toEqual([15]);
+  expect(found({}, { isOutside: true, family: new Set([9]) })).toMatch(/with a guarantor in this family/);
+  // Paid ahead for a plan: only on one that makes its charges itself.
+  expect(found({ UnearnedType: 43 })).toEqual([15]);
+  expect(found({ UnearnedType: 43, ProcNum: 11 })).toMatch(/^A payment plan prepayment cannot also/);
+  expect(found({ ProcNum: 14, UnearnedType: 42 }, { isPlannedWork: true })).toMatch(/^Treatment planned unearned/);
+});
+
+test("a plan of another family shows what is known of it, and no amounts", () => {
+  const plan = { PayPlanNum: 19, PatNum: 8, PayPlanDate: "2026-03-01", IsDynamic: true };
+  expect(planRows([toChoose(plan, [])], lists)).toMatchObject([{ key: 19, totalCost: null, balance: null }]);
+  const known = { Type: "Dynamic" as const, PayPlanNum: 19, PatNum: 8, Date: null, IsClosed: false, Balance: 5 };
+  expect(toChoose(plan, [known])).toBe(known);
 });

@@ -51,6 +51,7 @@ let sent: { name: string; body: Record<string, unknown> | undefined; etag: strin
 /** What a save answers instead, by its path, one after the other: "lost" is no answer. */
 let refusals: Record<string, ("lost" | { status: number; code: string; [more: string]: unknown })[]>;
 let asked: string[];
+let payPlans: object[];
 
 /** The practice's day, as the page has it. */
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());
@@ -118,6 +119,7 @@ async function serve(address: string, { method = "GET", body, headers }: Request
     asked.push(`${path}${url.search}`);
     return say(200, window);
   }
+  if (path === "/payplans") return say(200, { Items: payPlans, Next: null });
   if (path === "/adjustments/NewEdit") return say(200, { IsGuarantorInCollections: true });
   if (method === "GET") return say(204);
   const name = `${method} ${path}${url.search}`;
@@ -140,6 +142,7 @@ class Stream extends EventTarget {
 }
 
 beforeEach(() => {
+  payPlans = [];
   granted = all;
   prefs = {
     RigorousAccounting: "0",
@@ -371,6 +374,13 @@ test("a split goes on one of several payment plans", async () => {
       { ...plan, PayPlanNum: 16, Date: "2026-12-31" },
     ],
   });
+  const of = { PatNum: 1, Guarantor: 1 };
+  payPlans = [
+    { ...of, PayPlanNum: 15, PayPlanDate: "2026-02-10" },
+    { ...of, PayPlanNum: 16, PayPlanDate: "2026-12-31" },
+    // An insurance's is never offered.
+    { ...of, PayPlanNum: 17, PayPlanDate: "2026-12-31", PlanNum: 61 },
+  ];
   open();
   type(await amount(), "10");
   await waitFor(() => expect(part(filling).value).toBe("10.00"));

@@ -1261,6 +1261,7 @@ export interface Schemas {
   PayPlanItem: { PayPlanNum: number; LinkType: "Adjustment" | "Procedure"; FKey: number };
   PayPlanLink: { PayPlanLinkNum?: number; PayPlanNum?: number | null; LinkType?: Schemas["PayPlanLinkType"]; FKey?: number; AmountOverride?: number; SecDateTEntry?: string | null };
   PayPlanLinkType: "None" | "Adjustment" | "Procedure" | "OrthoCase";
+  PayPlanList: { Items: Array<Schemas["PayPlan"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   PayPlanProduction: { PayPlanLinkNum: number; LinkType: "Adjustment" | "Procedure"; FKey: number; PatNum: number; DateCredit: string | null; DateProduction: string | null; ProvNum: number | null; ClinicNum: number | null; CodeNum: number | null; ProcStatus?: Schemas["ProcStatOfRow"] | null; ToothNum: string; Descript: string; AdjType: number | null; Amount: number; AmountOverride: number | null; Charged: number; Paid: number };
   PayPlanProductionRemoved: (Schemas["PayPlanWhole"]) & ({ NotRemoved: Array<number> });
   PayPlanSaveLink: { PayPlanLinkNum?: number; LinkType: Schemas["PayPlanLinkType"]; FKey: number; AmountOverride?: number };
@@ -3037,6 +3038,7 @@ export interface Operations {
   listPayPeriods: { Query?: { Offset?: number; Limit?: number; Date?: string }; Answer: Schemas["PayPeriodList"] };
   listPayPlanTemplates: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; IsHidden?: boolean }; Answer: Schemas["PayPlanTemplateList"] };
   listPaySimpleWebhooks: { Query: { ClinicNum: number }; Answer: Schemas["SystemPaySimpleWebhookList"] };
+  listPayPlans: { Query?: { Offset?: number; Limit?: number; PatNum?: number; Guarantor?: number; PlanNum?: number; InsSubNum?: number; IsClosed?: boolean; IsDynamic?: boolean; PlanCategory?: number; ConcernsPatNums?: Array<number>; PayPlanNums?: Array<number>; PatNums?: Array<number>; IsInsurance?: boolean }; Answer: Schemas["PayPlanList"] };
   listPayTerminals: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number }; Answer: Schemas["PayTerminalList"] };
   listPayments: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; PatNum?: number; PayType?: number; DepositNum?: number; PaymentSource?: Schemas["CreditCardSource"]; ProcessStatus?: Schemas["ProcessStat"]; ExternalId?: string; SecDateTEdit?: string; PayDateFrom?: string; PayDateTo?: string; DateEntryFrom?: string; Unattached?: boolean; PayNums?: Array<number>; PatNums?: Array<number>; ClinicNums?: Array<number>; PayTypes?: Array<number>; ProcessStatuses?: Array<Schemas["ProcessStat"]> }; Answer: Schemas["PaymentList"] };
   listPayorTypes: { Query?: { Offset?: number; Limit?: number; PatNum?: number; SopCode?: string }; Answer: Schemas["PayorTypeList"] };
@@ -4584,6 +4586,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listPayPeriods: ["GET", "/payperiods"],
   listPayPlanTemplates: ["GET", "/payplantemplates"],
   listPaySimpleWebhooks: ["GET", "/paysimple/webhooks"],
+  listPayPlans: ["GET", "/payplans"],
   listPayTerminals: ["GET", "/payterminals"],
   listPayments: ["GET", "/payments"],
   listPayorTypes: ["GET", "/payortypes"],

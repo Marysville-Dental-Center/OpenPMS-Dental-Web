@@ -948,6 +948,7 @@ GET	/patients/ForStatus	listPatientsForStatus	read
 GET	/payperiods	listPayPeriods	read
 GET	/payplantemplates	listPayPlanTemplates	read
 GET	/paysimple/webhooks	listPaySimpleWebhooks	read
+GET	/payplans	listPayPlans	read
 GET	/payterminals	listPayTerminals	read
 GET	/payments	listPayments	read
 GET	/payortypes	listPayorTypes	read

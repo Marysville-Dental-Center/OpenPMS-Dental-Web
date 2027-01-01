@@ -948,6 +948,7 @@ listPatientsForStatus
 listPayPeriods
 listPayPlanTemplates
 listPaySimpleWebhooks
+listPayPlans
 listPayTerminals
 listPayments
 listPayorTypes
