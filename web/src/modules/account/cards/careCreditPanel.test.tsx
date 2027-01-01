@@ -99,6 +99,16 @@ test("the link begins with what the patient owes, by the patient's own provider"
   );
 });
 
+test("an amount below zero, which the API doesn't take, goes nowhere", async () => {
+  start(true);
+  const amount = await screen.findByLabelText("Amount");
+  fireEvent.change(amount, { target: { value: "-5" } });
+  fireEvent.blur(amount);
+  await screen.findByText(/^Number must be greater than or equal to/);
+  await press("OK");
+  expect(asked).toEqual([]);
+});
+
 test("an application, a lookup, the reports; promotions need Setup", async () => {
   has = ["AccountModule"];
   start();

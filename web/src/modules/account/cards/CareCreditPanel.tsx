@@ -61,6 +61,7 @@ export function SelfService({ balance, onClose, ...patient }: Patient & { balanc
       <MoneyField
         label="Amount"
         value={amount}
+        min={0}
         onChange={(next, fault) => {
           setWrong(fault !== null);
           setAmount(next);
