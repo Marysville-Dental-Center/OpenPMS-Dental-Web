@@ -133,16 +133,14 @@ export interface Schemas {
   CommItemSource: "User" | "WebSched" | "ProgramLink" | "ApptReminder" | "EServices" | "SupplementalBackup" | "ApptThankYou" | "FHIR" | "NewPatThankYou" | "MsgToPay" | "MassEmail";
   CommSentOrReceived: "Neither" | "Sent" | "Received";
   Commlog: { CommlogNum?: number; PatNum?: number | null; CommDateTime?: string | null; CommType?: number | null; Note?: string; Mode_?: Schemas["CommItemMode"]; SentOrReceived?: Schemas["CommSentOrReceived"]; UserNum?: number | null; Signature?: string; SigIsTopaz?: boolean; DateTStamp?: string | null; DateTimeEnd?: string | null; CommSource?: Schemas["CommItemSource"]; ProgramNum?: number | null; DateTEntry?: string | null; ReferralNum?: number | null; CommReferralBehavior?: Schemas["EnumCommReferralBehavior"] };
+  CommlogBatch: { Origin: "Window" | "Autosave" | "RecallList" | "ReactivationList" | "TextMessage" | "Appointment" | "Postcard" | "Letter" | "DiscountPlan" | "RepeatingCharge" | "Import" | "Referral"; Items: Array<Schemas["CommlogItem"]> };
+  CommlogBatchResult: { Items: Array<{ Commlog: Schemas["Commlog"]; Created: boolean }> };
   CommlogChange: (Schemas["CommlogUpdate"]) & ({ Drawn?: Schemas["CommlogDrawn"]; OfNewEntry?: "Autosave" | "Save" });
   CommlogCreate: { PatNum?: number | null; CommDateTime: string | null; CommType?: number | null; Note: string; Mode_: Schemas["CommItemMode"]; SentOrReceived: Schemas["CommSentOrReceived"]; UserNum?: number | null; Signature?: string; SigIsTopaz?: boolean; DateTimeEnd?: string | null; CommSource?: Schemas["CommItemSource"]; ProgramNum?: number | null; ReferralNum?: number | null; CommReferralBehavior?: Schemas["EnumCommReferralBehavior"] };
   CommlogDrawn: { Strokes: Array<Array<Array<number>>>; BoxWidth?: number; BoxHeight?: number };
   CommlogHist: { CommlogHistNum?: number; HistSource?: Schemas["CommlogHistSource"]; DateTStamp?: string | null; DateTEntry?: string | null; CommlogNum?: number; PatNum?: number; CommDateTime?: string | null; CommType?: number; Note?: string; Mode_?: Schemas["CommItemMode"]; SentOrReceived?: Schemas["CommSentOrReceived"]; UserNum?: number; Signature?: string; DateTimeEnd?: string | null; CommSource?: Schemas["CommItemSource"]; ProgramNum?: number; ReferralNum?: number; CommReferralBehavior?: Schemas["EnumCommReferralBehavior"] };
   CommlogHistList: { Items: Array<Schemas["CommlogHist"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   CommlogHistSource: "WrapUp";
-  CommlogBatch: { Origin: "Window" | "Autosave" | "RecallList" | "ReactivationList" | "TextMessage" | "Appointment" | "Postcard" | "Letter" | "DiscountPlan" | "RepeatingCharge" | "Import" | "Referral"; Items: Array<Schemas["CommlogItem"]> };
-  CommlogBatchResult: { Items: Array<{ Commlog: Schemas["Commlog"]; Created: boolean }> };
-  CommlogCreate: { PatNum?: number | null; CommDateTime: string | null; CommType?: number | null; Note: string; Mode_: Schemas["CommItemMode"]; SentOrReceived: Schemas["CommSentOrReceived"]; UserNum?: number | null; Signature?: string; SigIsTopaz?: boolean; DateTimeEnd?: string | null; CommSource?: Schemas["CommItemSource"]; ProgramNum?: number | null; ReferralNum?: number | null; CommReferralBehavior?: Schemas["EnumCommReferralBehavior"] };
-  CommlogDrawn: { Strokes: Array<Array<Array<number>>>; BoxWidth?: number; BoxHeight?: number };
   CommlogItem: { PatNum?: number | null; ReferralNum?: number | null; CommDateTime?: string | null; TypeAuto?: "APPT" | "FIN" | "RECALL" | "MISC" | "TEXT" | "ODHQ" | "REACT" | "FHIR" | null; CommType?: number | null; Mode_: Schemas["CommItemMode"]; SentOrReceived: Schemas["CommSentOrReceived"]; Note: string; DateTimeEnd?: string | null; CommSource?: Schemas["CommItemSource"]; ProgramNum?: number | null; CommReferralBehavior?: Schemas["EnumCommReferralBehavior"] };
   CommlogList: { Items: Array<Schemas["Commlog"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   CommlogNew: (Schemas["CommlogCreate"]) & ({ Autosave?: boolean; Drawn?: Schemas["CommlogDrawn"] });
@@ -640,9 +638,9 @@ export interface Operations {
   createClaimPayment: { Body: Schemas["ClaimPaymentToCreate"]; Answer: Schemas["ClaimPayment"] };
   createClaimsFromProcedures: { Body: { PatNum: number; ProcNums: Array<number>; ClaimType: "P" | "S" | "PreAuth" | "Med" | "Other"; PlanNum?: number | null; InsSubNum?: number | null; PatRelat?: string | null; HasPriClaim?: boolean; HasSecClaim?: boolean; HasTertiaryClaim?: boolean; Source?: "Account" | "TreatPlan" | "ProcNotBilled" | "OrthoAuto" | "RepeatCharge"; IsTickedByProvider?: boolean; PatPlanNum?: number | null; OrthoDateBanding?: string | null; OrthoMonthsTreat?: number | null; Step?: "Lead" | "Others"; LeadClaimNum?: number | null; PickMedicalClaim?: boolean; Answers?: Schemas["ClaimAnswers"] }; Answer: Schemas["ClaimCreateResult"] };
   createCommlog: { Body: Schemas["CommlogNew"]; Answer: Schemas["Commlog"] };
+  createCommlogs: { Body: Schemas["CommlogBatch"]; Answer: Schemas["CommlogBatchResult"] };
   createDisease: { Body: Schemas["DiseaseCreate"]; Answer: Schemas["Disease"] };
   createDiseaseDef: { Body: Schemas["DiseaseDefNew"]; Answer: Schemas["DiseaseDef"] };
-  createCommlogs: { Body: Schemas["CommlogBatch"]; Answer: Schemas["CommlogBatchResult"] };
   createDocument: { Body: Schemas["DocumentRecord"]; Answer: Schemas["Document"] };
   createEhrMeasureEvent: { Body: Schemas["EhrMeasureEventCreate"]; Answer: Schemas["EhrMeasureEvent"] };
   createFamilyHealth: { Body: Schemas["FamilyHealthCreate"]; Answer: Schemas["FamilyHealth"] };
@@ -879,8 +877,8 @@ export interface Operations {
   unarchiveTaskList: { Path: { TaskListNum: number }; Body: {  }; Answer: Schemas["TaskListSaved"] };
   undoClaimSends: { Body: { EtransNums: Array<number> }; Answer: { ClaimNums: Array<number> } };
   ungroupProcMultiVisits: { Body: Schemas["ProcMultiVisitProcs"]; Answer: Schemas["ProcMultiVisitGroup"] };
-  updateAllergy: { Path: { AllergyNum: number }; Body: Schemas["AllergyUpdate"]; Answer: Schemas["Allergy"] };
   unscheduleAppointment: { Path: { AptNum: number }; Body: { UnschedStatus?: number | null; Broken?: Schemas["AppointmentBroken"]; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
+  updateAllergy: { Path: { AllergyNum: number }; Body: Schemas["AllergyUpdate"]; Answer: Schemas["Allergy"] };
   updateClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { Context?: "DepositEdit" }; Body: Schemas["ClaimPaymentToUpdate"]; Answer: Schemas["ClaimPayment"] };
   updateCommlog: { Path: { CommlogNum: number }; Body: Schemas["CommlogChange"]; Answer: Schemas["Commlog"] };
   updateDisease: { Path: { DiseaseNum: number }; Body: Schemas["DiseaseUpdate"]; Answer: Schemas["Disease"] };
@@ -941,9 +939,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createClaimPayment: ["POST", "/claimpayments"],
   createClaimsFromProcedures: ["POST", "/claims/FromProcedures"],
   createCommlog: ["POST", "/commlogs"],
+  createCommlogs: ["POST", "/commlogs/Batch"],
   createDisease: ["POST", "/diseases"],
   createDiseaseDef: ["POST", "/diseasedefs"],
-  createCommlogs: ["POST", "/commlogs/Batch"],
   createDocument: ["POST", "/documents"],
   createEhrMeasureEvent: ["POST", "/ehrmeasureevents"],
   createFamilyHealth: ["POST", "/familyhealths"],
@@ -1180,8 +1178,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   unarchiveTaskList: ["POST", "/tasklists/{TaskListNum}/Unarchive"],
   undoClaimSends: ["POST", "/etranss/UndoClaimSend"],
   ungroupProcMultiVisits: ["POST", "/procmultivisits/Ungroup"],
-  updateAllergy: ["PUT", "/allergies/{AllergyNum}"],
   unscheduleAppointment: ["POST", "/appointments/{AptNum}/Unschedule"],
+  updateAllergy: ["PUT", "/allergies/{AllergyNum}"],
   updateClaimPayment: ["PUT", "/claimpayments/{ClaimPaymentNum}"],
   updateCommlog: ["PUT", "/commlogs/{CommlogNum}"],
   updateDisease: ["PUT", "/diseases/{DiseaseNum}"],

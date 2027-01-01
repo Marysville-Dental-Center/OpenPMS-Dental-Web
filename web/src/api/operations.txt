@@ -24,9 +24,9 @@ createBillingStatements
 createClaimPayment
 createClaimsFromProcedures
 createCommlog
+createCommlogs
 createDisease
 createDiseaseDef
-createCommlogs
 createDocument
 createEhrMeasureEvent
 createFamilyHealth
@@ -263,8 +263,8 @@ takeImageOutOfMount
 unarchiveTaskList
 undoClaimSends
 ungroupProcMultiVisits
-updateAllergy
 unscheduleAppointment
+updateAllergy
 updateClaimPayment
 updateCommlog
 updateDisease

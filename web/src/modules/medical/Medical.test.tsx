@@ -54,7 +54,7 @@ test("the chart is opened first, then everything stands on one page", async () =
   ]);
   expect(order[1]).toContain("Parts=FamilyHealth,Tobacco");
   expect(within(allergies).getAllByRole("row")).toHaveLength(3);
-  expect(allergies.textContent).toContain("Rash, 4/2/2018");
+  expect(allergies.textContent).toContain("Rash, 04/02/2018");
   const names = screen.getAllByRole("heading", { level: 2 }).map((one) => one.textContent);
   expect(names).toEqual([
     "Allergies",
@@ -68,7 +68,7 @@ test("the chart is opened first, then everything stands on one page", async () =
   const vitals = screen.getByRole("table", { name: "Vital Signs" });
   expect(within(vitals).getAllByRole("button", { name: /^\d/ })[0]?.textContent).toBe("11/12/2026");
   expect(screen.getByRole("region", { name: "Tobacco Use" }).textContent).toContain(
-    "Never smoked · assessed 5/14/2026",
+    "Never smoked · assessed 05/14/2026",
   );
   await press("Show Inactive 1", within(screen.getByRole("region", { name: "Allergies" })));
   expect(screen.getByRole("button", { name: "MISSING ALLERGY" })).toBeTruthy();
@@ -106,7 +106,7 @@ test("an allergy: only what changed is sent, with its version, a key and the scr
   expect(headers?.get("If-Match")).toBe('"31.1"');
   expect(headers?.get("Idempotency-Key")).toBeTruthy();
   expect(headers?.get("Openpms-Screen")).toContain("getMedicalHistory?PatNum=912");
-  expect(screen.getByRole("table", { name: "Allergies" }).textContent).toContain("Rash on the arms, 4/2/2018");
+  expect(screen.getByRole("table", { name: "Allergies" }).textContent).toContain("Rash on the arms, 04/02/2018");
   expect(read("chartmodules/912/MedicalHistory")).toHaveLength(1);
 });
 
@@ -122,7 +122,7 @@ test("somebody else was faster: theirs is taken over, mine stays, and a person s
   if (mark) mark.ETag = '"31.9"';
   await press("Save", edit);
   expect((await edit.findByRole("alert")).textContent).toContain("Someone else changed this just now");
-  expect((edit.getByLabelText("Date Adverse Reaction") as HTMLInputElement).value).toBe("5/5/2019");
+  expect((edit.getByLabelText("Date Adverse Reaction") as HTMLInputElement).value).toBe("05/05/2019");
   expect((edit.getByLabelText("Reaction Description") as HTMLInputElement).value).toBe("Mine");
   await press("Save", edit);
   await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
@@ -238,7 +238,7 @@ test("several problems at once; what was refused stays to be sent again, what wa
 
 test("vital signs go as a whole, and a pregnancy that is linked stays", async () => {
   await open();
-  await press("5/14/2026", within(screen.getByRole("table", { name: "Vital Signs" })));
+  await press("05/14/2026", within(screen.getByRole("table", { name: "Vital Signs" })));
   const edit = await panel("Edit Vital Sign");
   type(edit.getByLabelText("Weight (lbs.)"), "x");
   await press("Save", edit);

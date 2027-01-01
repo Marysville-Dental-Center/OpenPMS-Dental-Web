@@ -5,11 +5,11 @@ import { ApiError } from "../../api/client";
 import type { Operations } from "../../api/types";
 import { useApi } from "../../app/data";
 import { isPrefOn, useLists } from "../../app/lists";
+import { useOpening } from "../../app/opening";
 import { troubleOf } from "../../app/problems";
 import { permissionName } from "../../app/rights";
 import type { Screen } from "../../app/saving";
 import { type History, listNames, type MedicalLists, type Names, namesOf } from "./history";
-import { useOpening } from "./opening";
 
 export interface Medical {
   PatNum: number;

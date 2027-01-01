@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The page opens the patient's chart first, as the Chart module does. Perio has the same file.
+// A page beside the Chart opens the patient's chart first, as the Chart module does: Perio, Medical.
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import type { Operations } from "../../api/types";
-import { useApi } from "../../app/data";
+import type { Operations } from "../api/types";
+import { useApi } from "./data";
 
 type Asked = Omit<Operations["getChartModule"], "Answer">;
 

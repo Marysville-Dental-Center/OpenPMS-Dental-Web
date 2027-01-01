@@ -96,7 +96,7 @@ test("the views of a report lie side by side, with the sums over all tables", as
 
 test("an entry of the menu with its own days leads to more options", async () => {
   await start("/reports/last-month?from=2020-01-01&to=2020-01-02", "Production and Income: Last Month");
-  expect(await screen.findByText("12/1/2026 - 12/31/2026")).toBeTruthy();
+  expect(await screen.findByText("12/01/2026 - 12/31/2026")).toBeTruthy();
   expect(runs()).toEqual([{ DateFrom: "2026-12-01", DateTo: "2026-12-31", Options: { View: "Monthly" }, Wait: 2 }]);
   press("More Options");
   await screen.findByRole("heading", { level: 1, name: "Production and Income" });
@@ -130,7 +130,7 @@ test("printing is entered first, and the paper has every row", async () => {
     body: { Kind: "Report", Report: "AgingAR", Action: "Previewed" },
   });
   expect(paper).toContain("Example Dental");
-  expect(paper).toContain("As of 1/12/2027");
+  expect(paper).toContain("As of 01/12/2027");
   expect(document.querySelectorAll("[data-paper] tbody tr")).toHaveLength(25);
   window.dispatchEvent(new Event("afterprint"));
   await waitFor(() => expect(document.querySelector("[data-paper]")).toBeNull());
@@ -155,7 +155,7 @@ test("the file has the name of the report and its period", async () => {
   await screen.findByRole("grid", { name: "Patient Payments" });
   press("Export");
   fireEvent.click(screen.getByRole("menuitem", { name: "For a spreadsheet (.csv)" }));
-  expect(kept[0]?.name).toBe("Daily Payments 12-1-2026 - 12-31-2026.csv");
+  expect(kept[0]?.name).toBe("Daily Payments 12-01-2026 - 12-31-2026.csv");
   expect(await kept[0]?.text).toContain('"Check: 5"');
   expect(await screen.findByText(/The file is on this computer now/)).toBeTruthy();
 });

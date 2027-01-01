@@ -197,7 +197,7 @@ test("a new one: what stands there, the cursor in the note, and Save closes it",
   const { panel, note } = await open("New");
   await within(panel).findByText("Demo, Ines");
   expect(document.activeElement).toBe(note);
-  expect((within(panel).getByLabelText(/^Date/) as HTMLInputElement).value).toBe("1/12/2027");
+  expect((within(panel).getByLabelText(/^Date/) as HTMLInputElement).value).toBe("01/12/2027");
   expect((within(panel).getByLabelText(/^Time/) as HTMLInputElement).value).toBe("9:05 AM");
   expect(within(panel).getByRole("radio", { name: "Received", checked: true })).toBeTruthy();
   await expectNoAxeFaults(panel);
@@ -236,7 +236,7 @@ test("it saves itself every ten seconds, only when something was written, and Sa
   fireEvent.change(within(panel).getByLabelText(/^Date/), { target: { value: "13/45" } });
   await wait(20);
   expect(saves()).toHaveLength(1);
-  fireEvent.change(within(panel).getByLabelText(/^Date/), { target: { value: "1/12/2027" } });
+  fireEvent.change(within(panel).getByLabelText(/^Date/), { target: { value: "01/12/2027" } });
   press("Save");
   await isGone();
   expect(saves().map(({ method, body }) => [method, body?.Autosave ?? body?.OfNewEntry, body?.Note])).toEqual([

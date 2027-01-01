@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The made-up practice as the server of a test: the same answers that `npm run pretend` gives (made-up/answers.mjs).
 import { act } from "@testing-library/react";
-import { Problem } from "../../../dev/world.mjs";
 import { begin, lists } from "./made-up/answers.mjs";
 import { referenceData } from "./made-up/day.mjs";
 
@@ -107,7 +106,9 @@ export class Practice {
       const result = await this.#answer({ ...asked, method, path, given, session, request });
       return result ? say(result.body) : new Response(null, { status: 204 });
     } catch (error) {
-      if (error instanceof Problem) return say(error.problem, error.problem.status);
+      // As dev/world.mjs refuses.
+      const { problem } = error as { problem?: { status: number } };
+      if (problem) return say(problem, problem.status);
       throw error;
     }
   };

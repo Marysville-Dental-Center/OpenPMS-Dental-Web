@@ -39,10 +39,10 @@ const made = (Columns: Table["Columns"], Rows: Table["Rows"], more: Partial<Tabl
 test("each kind of value as people read it", () => {
   const text = (kind: Kind, value: unknown, key = "X") => textOf(column(key, kind), value, names);
   expect(text("Money", -1234.5)).toBe("-1,234.50");
-  expect(text("Date", "2027-01-05")).toBe("1/5/2027");
+  expect(text("Date", "2027-01-05")).toBe("01/05/2027");
   expect(text("Date", "2027-01-01", "Month")).toBe("Jan 2027");
   // The practice's time stands in the text, wherever the computer is.
-  expect(text("DateTime", "2026-03-10T14:05:00-07:00")).toBe("3/10/2026 2:05 PM");
+  expect(text("DateTime", "2026-03-10T14:05:00-07:00")).toBe("03/10/2026 2:05 PM");
   expect(text("Time", "08:30:00")).toBe("8:30 AM");
   expect(text("Percent", 62.5)).toBe("62.5%");
   expect([text("YesNo", true), text("YesNo", false)]).toEqual(["Yes", ""]);

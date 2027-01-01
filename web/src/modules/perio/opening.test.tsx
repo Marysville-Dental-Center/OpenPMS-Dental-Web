@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The page opens the patient's chart first, as the Chart module does.
-import { readFileSync } from "node:fs";
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { lazy, type ReactNode, Suspense } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { newMemory, takeChange, useApi } from "../../app/data";
-import { useOpening } from "./opening";
+import { useOpening } from "../../app/opening";
 import { asked, begin, known, problem, serve } from "./testServer";
 import { usePerio } from "./usePerio";
 
@@ -99,9 +98,4 @@ test("who comes from the patient's Chart has it open already, also while this pa
     "/api/v1/chartmodules/912?Pa",
     "/api/v1/chartmodules/913?Pa",
   ]);
-});
-
-test("Medical opens it the same way", () => {
-  const [own, other] = ["perio", "medical"].map((name) => readFileSync(`src/modules/${name}/opening.ts`, "utf8"));
-  expect(other?.replace("Perio has", "Medical has")).toBe(own);
 });

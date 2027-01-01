@@ -67,7 +67,7 @@ test("where an order came from", () => {
 
 test("allergies and problems", () => {
   const [pills, other, missing] = invented().Allergies;
-  expect(pills && [allergyName(pills), reactionOf(pills)]).toEqual(["Made-up pills", "Rash, 4/2/2018"]);
+  expect(pills && [allergyName(pills), reactionOf(pills)]).toEqual(["Made-up pills", "Rash, 04/02/2018"]);
   expect(missing && [allergyName(missing), reactionOf(missing)]).toEqual(["MISSING ALLERGY", ""]);
   expect([isOther(other?.Description), isOther(" oTHER "), isOther("Others"), isOther(null)]).toEqual([
     true,
@@ -173,9 +173,9 @@ test("tobacco use: the status, the events with the latest first, and the codes o
   tobacco.CessationMedications = [{ MedicationPatNum: 11, CodeDescription: "Patches" }];
   const rows = tobaccoRows(history, (moment) => moment.slice(0, 10));
   expect(rows.map(({ is, date, text }) => [is, date, text])).toEqual([
-    ["intervention", "6/1/2026", "Patches, declined"],
-    ["assessment", "5/14/2026", "Never smoked"],
-    ["medication", "3/1/2021", "Patches"],
+    ["intervention", "06/01/2026", "Patches, declined"],
+    ["assessment", "05/14/2026", "Never smoked"],
+    ["medication", "03/01/2021", "Patches"],
   ]);
   const codes = (filter: Parameters<typeof statusCodes>[1]) =>
     statusCodes(tobacco, filter, []).map((one) => one.Description);

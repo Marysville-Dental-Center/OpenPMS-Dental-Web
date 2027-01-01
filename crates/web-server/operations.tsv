@@ -24,9 +24,9 @@ POST	/workflow/statements/Create	createBillingStatements	save
 POST	/claimpayments	createClaimPayment	save
 POST	/claims/FromProcedures	createClaimsFromProcedures	save
 POST	/commlogs	createCommlog	save
+POST	/commlogs/Batch	createCommlogs	save
 POST	/diseases	createDisease	save
 POST	/diseasedefs	createDiseaseDef	save
-POST	/commlogs/Batch	createCommlogs	save
 POST	/documents	createDocument	save
 POST	/ehrmeasureevents	createEhrMeasureEvent	save
 POST	/familyhealths	createFamilyHealth	save
@@ -263,8 +263,8 @@ POST	/mounts/{MountNum}/TakeOut	takeImageOutOfMount	save
 POST	/tasklists/{TaskListNum}/Unarchive	unarchiveTaskList	save
 POST	/etranss/UndoClaimSend	undoClaimSends	save
 POST	/procmultivisits/Ungroup	ungroupProcMultiVisits	save
-PUT	/allergies/{AllergyNum}	updateAllergy	save
 POST	/appointments/{AptNum}/Unschedule	unscheduleAppointment	save
+PUT	/allergies/{AllergyNum}	updateAllergy	save
 PUT	/claimpayments/{ClaimPaymentNum}	updateClaimPayment	save
 PUT	/commlogs/{CommlogNum}	updateCommlog	save
 PUT	/diseases/{DiseaseNum}	updateDisease	save
