@@ -9,7 +9,8 @@ export type Wanted =
   | { is: "sheet"; SheetNum: number }
   /** `body`: by which the text of the letter is found that somebody has written for it (app/letters/body.ts). */
   | { is: "new sheet"; fill: Schemas["SheetFill"]; body?: string }
-  | { is: "copied sheet"; SheetNum: number; isPreFill: boolean }
+  /** `SheetDefNum`: the layout that somebody has chosen, as the one it was made from is gone. */
+  | { is: "copied sheet"; SheetNum: number; isPreFill: boolean; SheetDefNum?: number }
   | { is: "eForm"; EFormNum: number }
   | { is: "new eForm"; EFormDefNum: number }
   | null;
@@ -24,7 +25,11 @@ export function wantedIn(number: number | undefined, address: InAddress): Wanted
   const ScreenGroupNum = numberIn(address.ScreenGroupNum);
   if (!PatNum && !ScreenGroupNum) return null;
   const from = PatNum && numberIn(address.From);
-  if (from) return { is: "copied sheet", SheetNum: from, isPreFill: address.How === "prefill" };
+  if (from) {
+    const isPreFill = address.How === "prefill";
+    const chosen = isPreFill && numberIn(address.SheetDefNum);
+    return { is: "copied sheet", SheetNum: from, isPreFill, ...(chosen && { SheetDefNum: chosen }) };
+  }
   const EFormDefNum = numberIn(address.EFormDefNum);
   if (address.Is === "eForm") return PatNum && EFormDefNum ? { is: "new eForm", EFormDefNum } : null;
   const SheetDefNum = numberIn(address.SheetDefNum);

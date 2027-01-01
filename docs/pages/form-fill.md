@@ -17,7 +17,7 @@ Numbers only. They come from [Forms](patient-forms.md), which also asks for proc
 | `…&Body=3` | A new letter whose text somebody has written beside the Chart ([visit-summary.md](visit-summary.md#two-more-of-the-same-kind)): the number finds it in the memory of the page, and after a reload it is gone |
 | `…&ScreenGroupNum=&ScreenPatNum=&ProvNum=` | The sheet of a screening, stored or new; without `PatNum` of somebody without a name. Save goes back to [the group](public-health.md#one-screening-with-a-sheet) |
 | `/forms/0?PatNum=&From=&How=copy` | A copy of another sheet, with its answers, of today |
-| `/forms/0?PatNum=&From=&How=prefill` | Its layout filled anew, with what the patient answered there |
+| `/forms/0?PatNum=&From=&How=prefill` | Its layout filled anew, with what the patient answered there. Is that layout gone, one chooses another one of its kind, and `&SheetDefNum=` names it |
 
 The patient is [opened first](communication.md#operations), and nothing of the sheet shows before. A new sheet is stored only with Save, and goes on at its own number then.
 
@@ -175,7 +175,6 @@ Without `SheetEdit` a sheet can be read, and the page names what is missing.
 |---|---|
 | A new referral letter with a tooth chart or a table of procedures | The Windows app keeps it as a PDF. Its Save, Print, Create PDF and Email say so |
 | The drawn tooth chart, mounts (they can be chosen), and tables other than those of procedures | Their place on the paper says so. They stay as they are when the sheet is saved |
-| Choosing another layout at Pre-Fill | On purpose for now: it fills the same layout |
 | Signature pads | They come with [the helper](../helper.md) |
 
 ## Related

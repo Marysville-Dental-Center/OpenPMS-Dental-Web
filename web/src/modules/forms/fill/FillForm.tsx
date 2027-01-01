@@ -4,14 +4,16 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ApiError, ask } from "../../../api/client";
+import type { Schemas } from "../../../api/types";
 import { useAddress } from "../../../app/address";
 import type { PageProps } from "../../../app/built";
 import { useInPractice, useTimeAt } from "../../../app/clock";
 import { handedText, withBody } from "../../../app/letters/body";
-import { useLists } from "../../../app/lists";
+import { type Lists, useLists } from "../../../app/lists";
 import { anyModule, blockedOpening, useOpening } from "../../../app/opening";
 import { troubleOf } from "../../../app/problems";
 import { useWhose } from "../../../app/whose";
+import { Button } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
 import { Empty, Failed, Loading } from "../../../ui/States";
 import { notYet } from "../later";
@@ -147,7 +149,7 @@ async function begin(
   wanted: NonNullable<Wanted>,
   now: string,
   notes: AutoNotes,
-  layouts: readonly { SheetDefNum: number }[],
+  layouts: Lists<"SheetDefs">["SheetDefs"],
   signal: AbortSignal,
 ): Promise<Opened> {
   const whole = async (SheetNum: number) => ask("getSheetWhole", { Path: { SheetNum } }, { signal });
@@ -170,14 +172,24 @@ async function begin(
   if (wanted.is !== "copied sheet") throw new Error("An eForm is no sheet");
   const { data } = await whole(wanted.SheetNum);
   if (!wanted.isPreFill) return copyOf(data, now, notes);
-  const { SheetDefNum, PatNum } = data.Sheet;
-  if (!SheetDefNum || !PatNum || !layouts.some((one) => one.SheetDefNum === SheetDefNum)) throw new NoLayout();
+  const { PatNum, SheetType } = data.Sheet;
+  const SheetDefNum = wanted.SheetDefNum ?? data.Sheet.SheetDefNum;
+  if (!SheetDefNum || !PatNum || !layouts.some((one) => one.SheetDefNum === SheetDefNum))
+    throw new NoLayout(SheetType, wanted.SheetNum);
   const opened = await fill({ SheetDefNum, PatNum, FromSheetNum: wanted.SheetNum });
   return { ...opened, from: { SheetNum: wanted.SheetNum, IsPreFill: true } };
 }
 
 /** The layout from which the earlier form was made isn't there any more. */
-class NoLayout extends Error {}
+class NoLayout extends Error {
+  readonly SheetType;
+  readonly from;
+  constructor(SheetType: Schemas["Sheet"]["SheetType"], from: number) {
+    super();
+    this.SheetType = SheetType;
+    this.from = from;
+  }
+}
 /** The page was loaded anew, and the text of the letter was in its memory alone. */
 class NoText extends Error {}
 
@@ -209,12 +221,37 @@ function Start({ PatNum, wanted }: Given & { PatNum: number | null }) {
         <p>{notYet}</p>
       </Words>
     );
-  if (error instanceof NoLayout)
+  if (error instanceof NoLayout) {
+    const others = (lists?.SheetDefs ?? [])
+      .filter((one) => one.SheetType === error.SheetType)
+      .sort((one, other) => one.Description.localeCompare(other.Description, "en-US", { sensitivity: "base" }));
     return (
       <Words heading="The layout of this form is gone">
-        <p>So it can't be filled anew. Copy takes over its answers as they are.</p>
+        <p>
+          {others.length > 0
+            ? "Choose another one to fill from the patient's record. Copy takes over the answers as they are."
+            : "So it can't be filled anew. Copy takes over its answers as they are."}
+        </p>
+        {others.length > 0 && (
+          <ul className={styles.layouts} aria-label="Layouts">
+            {others.map(({ SheetDefNum, Description }) => (
+              <li key={SheetDefNum}>
+                <Button
+                  onPress={() =>
+                    history.replace(
+                      `/forms/0?PatNum=${PatNum}&From=${error.from}&How=prefill&SheetDefNum=${SheetDefNum}`,
+                    )
+                  }
+                >
+                  {Description}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
       </Words>
     );
+  }
   if (error instanceof NoText)
     return (
       <Words heading="The text of this letter isn't here any more">

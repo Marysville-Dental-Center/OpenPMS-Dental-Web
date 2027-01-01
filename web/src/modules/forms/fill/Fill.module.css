@@ -43,6 +43,15 @@
   gap: var(--space-2);
 }
 
+.layouts {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .hint {
   margin: 0;
   padding: var(--space-3);

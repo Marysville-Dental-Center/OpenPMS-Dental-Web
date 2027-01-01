@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A sheet in its frame, against made-up answers: what comes first, what is saved, and what happens when that goes wrong.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { ApiError, setSession } from "../../../api/client";
 import { Frame } from "../../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
@@ -717,6 +717,31 @@ test("Pre-Fill fills the layout anew with the earlier sheet", async () => {
   await open("/forms/0?PatNum=912&From=7&How=prefill");
   expect(asked.find(({ path }) => path === "/sheets/Fill")?.body).toEqual({
     SheetDefNum: 72,
+    PatNum: 912,
+    FromSheetNum: 7,
+  });
+});
+
+test("Pre-Fill of a form whose layout is gone: one chooses another one of its kind", async () => {
+  const before = lists.SheetDefs as { SheetDefNum: number; SheetType: string }[];
+  onTestFinished(() => {
+    lists.SheetDefs = before;
+  });
+  const [def] = before;
+  lists.SheetDefs = [
+    { ...def, SheetDefNum: 74, Description: "New Registration" },
+    { ...def, SheetDefNum: 75, Description: "An Exam", SheetType: "ExamSheet" },
+  ];
+  window.history.replaceState(null, "", "/forms/0?PatNum=912&From=7&How=prefill");
+  render(<Frame />);
+  const choices = within(await screen.findByRole("list", { name: "Layouts" }));
+  expect(choices.getAllByRole("button").map((one) => one.textContent)).toEqual(["New Registration"]);
+  expect(wasAsked("/sheets/Fill")).toBe(0);
+  await expectNoAxeFaults();
+  fireEvent.click(choices.getByRole("button"));
+  await waitFor(() => expect(wasAsked("/sheets/Fill")).toBe(1));
+  expect(asked.find(({ path }) => path === "/sheets/Fill")?.body).toEqual({
+    SheetDefNum: 74,
     PatNum: 912,
     FromSheetNum: 7,
   });

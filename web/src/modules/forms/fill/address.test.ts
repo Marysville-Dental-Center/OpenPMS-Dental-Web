@@ -34,6 +34,13 @@ test("the address says which form, by numbers", () => {
     SheetNum: 7,
     isPreFill: true,
   });
+  // With the layout that somebody chose for it.
+  expect(wantedIn(0, { PatNum: "912", From: "7", How: "prefill", SheetDefNum: "72" })).toEqual({
+    is: "copied sheet",
+    SheetNum: 7,
+    isPreFill: true,
+    SheetDefNum: 72,
+  });
   // A text that was written elsewhere is named by a number, never in the address itself.
   expect(wantedIn(0, { PatNum: "912", BuiltIn: "ReferralLetter", Body: "3" })).toMatchObject({ body: "3" });
   expect(wantedIn(0, { PatNum: "912", BuiltIn: "ReferralLetter", Body: "Dear" })).not.toHaveProperty("body");
