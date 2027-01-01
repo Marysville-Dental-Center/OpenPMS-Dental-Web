@@ -106,6 +106,40 @@ test("a class that a colleague changes while one is asked isn't deleted: the ver
   await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
 });
 
+test("a course is added, changed and deleted", async () => {
+  const { of } = open("/school?part=courses");
+  await screen.findByText("Sample Clinic I");
+  press("Add");
+  await screen.findByLabelText(/^Course ID/);
+  const made = await panel("New Dental School Course");
+  type(/^Course ID/, "EX 303", made);
+  type(/^Description/, "Sample Clinic III", made);
+  press("Save", made);
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  expect(of("POST /schoolcourses").map(({ body }) => body)).toEqual([
+    { CourseID: "EX 303", Descript: "Sample Clinic III" },
+  ]);
+  await show("Sample Clinic II", "Dental School Courses");
+  await screen.findByLabelText(/^Course ID/);
+  const one = await panel("Dental School Course");
+  type(/^Course ID/, "EX 203", one);
+  press("Save", one);
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  expect(of("PUT /schoolcourses/2").map(({ body }) => body)).toEqual([{ CourseID: "EX 203" }]);
+  await show("Sample Clinic II", "Dental School Courses");
+  await screen.findByLabelText(/^Course ID/);
+  press("Delete", await panel("Dental School Course"));
+  press("Delete", within(await screen.findByRole("dialog", { name: "Delete this Course?" })));
+  await waitFor(() => expect(of("DELETE /schoolcourses/2")).toHaveLength(1));
+  const versions = [...of("PUT /schoolcourses/2"), ...of("DELETE /schoolcourses/2")].map((each) =>
+    each.headers.get("If-Match"),
+  );
+  // Each with the version that was read for it.
+  expect(versions[0]).toBeTruthy();
+  expect(versions[1]).toBeTruthy();
+  expect(versions[1]).not.toBe(versions[0]);
+});
+
 test("requirements are copied beside what is there, never twice, with the version of the list", async () => {
   const { of, colleague } = open("/school?part=needed");
   await screen.findByText("Two crowns");

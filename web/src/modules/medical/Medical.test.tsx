@@ -279,6 +279,38 @@ const papers = () => {
   return texts;
 };
 
+test("a relative's problem: what is missing is said, then it is added, changed and deleted, each with its version", async () => {
+  await open();
+  const card = within(screen.getByRole("region", { name: "Family Health History" }));
+  await press(/^Add/, card);
+  const made = await panel("Family Health Edit");
+  await press("Save", made);
+  expect(made.getByText("Problem required.")).toBeTruthy();
+  type(made.getByLabelText(/^Name/), "Made-up aunt");
+  await pick(made, /^Problem/, /^Made-up asthma/);
+  await press("Save", made);
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  expect(sent()[0]).toEqual([
+    "POST",
+    "familyhealths",
+    expect.objectContaining({ PatNum: 912, PersonName: "Made-up aunt", DiseaseDefNum: 4 }),
+  ]);
+  await press("Parent", card);
+  const edit = await panel("Family Health Edit");
+  type(edit.getByLabelText(/^Name/), "Made-up father");
+  await press("Save", edit);
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  await press("Parent", card);
+  await press("Delete", await panel("Family Health Edit"));
+  await press("Delete", within(await screen.findByRole("dialog")));
+  await waitFor(() => expect(saves()).toHaveLength(3));
+  expect(sent().slice(1)).toEqual([
+    ["PUT", "familyhealths/51", { PersonName: "Made-up father" }],
+    ["DELETE", "familyhealths/51", {}],
+  ]);
+  for (const { headers } of saves().slice(1)) expect(headers.get("If-Match")).toMatch(/^"51/);
+});
+
 test("the medications on paper, as the page shows them, and only after the audit trail has it", async () => {
   const texts = papers();
   await open();

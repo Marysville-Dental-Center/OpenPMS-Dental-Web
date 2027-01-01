@@ -720,6 +720,30 @@ describe("hardware", () => {
     expect(versions).toContain('PUT /orthohardwares/4 "h1"');
   });
 
+  test("a row of like brackets is hidden and shown again as a whole; a wire is deleted after a question", async () => {
+    await open("?tab=0");
+    const list = await screen.findByRole("grid", { name: "Hardware" }, { timeout: 4000 });
+    const inMenu = async (row: string, name: string) => {
+      fireEvent.contextMenu(within(list).getByText(row));
+      fireEvent.click(await screen.findByRole("menuitem", { name }));
+    };
+    await inMenu("UR6-UR4", "Hide");
+    await screen.findByText("3 pieces hidden");
+    press("Undo");
+    await screen.findByText("3 pieces shown again");
+    await inMenu("UR6-UL6", "Delete");
+    const dialog = await screen.findByRole("dialog", { name: "Delete selected?" });
+    expect(dialog.textContent).toContain("1 piece of 12/10/2026");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await screen.findByText("1 piece deleted");
+    const saves = asked.filter(({ method, path }) => method !== "GET" && path.startsWith("/orthohardwares"));
+    expect(saves.map(({ body }) => body)).toEqual([
+      { OrthoHardwareNums: [1, 2, 3], IsHidden: true },
+      { OrthoHardwareNums: [1, 2, 3], IsHidden: false },
+      { OrthoHardwareNums: [4] },
+    ]);
+  });
+
   test("before adding it asks when today was not copied yet", async () => {
     await open("?tab=0");
     await screen.findByRole("grid", { name: "Hardware" }, { timeout: 4000 });

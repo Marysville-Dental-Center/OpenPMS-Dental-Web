@@ -253,6 +253,26 @@ test("a care plan needs a goal", async () => {
   expect(of("POST /ehrcareplans")[0]?.body).toMatchObject({ SnomedEducation: "EX101", DatePlanned: "2026-12-31" });
 });
 
+test("a care plan that is there: only its new instructions go, and it is deleted after a question", async () => {
+  const { of } = open(at("care-plans"));
+  const row = { name: /, open (Made-up goal: brushing|care plan)/ };
+  await click(await screen.findByRole("button", row));
+  await screen.findByLabelText("Instructions");
+  const edit = await panel("Care Plan Edit");
+  type(edit.getByLabelText("Instructions"), "Soft brush, three minutes.");
+  await press("Save", edit);
+  await waitFor(() => expect(of("PUT /ehrcareplans/1")).toHaveLength(1));
+  expect(of("PUT /ehrcareplans/1")[0]?.body).toEqual({ Instructions: "Soft brush, three minutes." });
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  await click(await screen.findByRole("button", row));
+  await screen.findByLabelText("Instructions");
+  await press("Delete", await panel("Care Plan Edit"));
+  await sayYes();
+  await waitFor(() => expect(of("DELETE /ehrcareplans/1")).toHaveLength(1));
+  for (const one of [...of("PUT /ehrcareplans/1"), ...of("DELETE /ehrcareplans/1")])
+    expect(one.headers.get("If-Match")).toBeTruthy();
+});
+
 test("an amendment: what is missing, without dates of its own, and its scan after it", async () => {
   const { of } = open(at("amendments"));
   const edit = await addNew("Edit Amendment", "Source Name");
