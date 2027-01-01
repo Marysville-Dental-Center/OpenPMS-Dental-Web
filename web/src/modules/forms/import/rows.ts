@@ -419,6 +419,15 @@ function eachOfOneName(row: Row, name: string, entries: readonly Entry[], isUnkn
   }));
 }
 
+/** "Other", and not what. `texts`: what the chart calls its own entries of that name. Nothing to say when one of them is as vague. */
+export function vagueWords(texts: readonly string[]): string | undefined {
+  const named = texts.map((one) => one.replace(/\s+/g, " ").trim());
+  if (named.includes("")) return undefined;
+  const has =
+    named.length > 0 ? ` The chart has ${named.map((one) => `“${one}”`).join(", ")}, which may be another one.` : "";
+  return `The form says "Other", and not what.${has} Ask the patient.`;
+}
+
 /** Allergies and problems: a box for Yes, one for No, or both, of each name on the form. */
 function boxRows(start: string, section: string, entries: readonly Entry[], form: Answers): Row[] {
   const fields = form.startingWith(start);
@@ -430,6 +439,8 @@ function boxRows(start: string, section: string, entries: readonly Entry[], form
     const active = all.filter((one) => one.isActive);
     const now = active.length > 0 ? "Y" : all.length > 0 ? "N" : "";
     const row = healthRow(fieldName, section, name, now, active[0] ?? all[0] ?? null, given);
+    if (given === "Y" && active.length > 0 && isSameName(name, "Other"))
+      return [{ ...row, hint: vagueWords(active.map(({ text }) => text)) }];
     if (given !== "N" || active.length === 0) return [row];
     const isUnknown = (isSameName(name, "Other") && areDifferent(active)) || !all[0]?.isActive;
     return eachOfOneName(row, name, active, isUnknown);

@@ -255,6 +255,30 @@ test("Yes and No: a No stops, no answer changes nothing, and nobody guesses whic
   ]);
 });
 
+test("Other, and not what, is a line to look at, whatever the chart calls its own", () => {
+  const Allergies = [allergy(1, "Other", { Reaction: "Aspirin" })];
+  const rowsFor = (field: ReturnType<typeof box>, chart: object) => rowsOfEForm(aroundOf([field], chart));
+  for (const field of [box("allergy:Other", "X"), yesNo("allergy:Other", "Y"), text("allergiesOther", "other")]) {
+    const [known, vague, ...others] = rowsFor(field, { Allergies });
+    expect([known?.name, known?.given, known?.isTicked]).not.toContain("Yes");
+    expect(vague).toMatchObject({ name: "Other", given: "Yes", nowText: "", isTicked: false, kind: "shown" });
+    expect(vague?.hint).toBe(
+      'The form says "Other", and not what. The chart has “Aspirin”, which may be another one. Ask the patient.',
+    );
+    expect(others).toEqual([]);
+  }
+  // Nothing in the chart yet: it is offered, and nobody has ticked it.
+  const [alone] = rowsFor(box("allergy:Other", "X"), {});
+  expect(alone).toMatchObject({ name: "Other", valueText: "Add", isTicked: false, hint: expect.stringMatching(/Ask/) });
+  // The chart is as vague as the form, as after this very form: there is nothing to ask.
+  const same = rowsFor(box("allergy:Other", "X"), { Allergies: [allergy(1, "Other")] });
+  expect(same.map(({ name, given, hint }) => [name, given, hint])).toEqual([["Other", "Yes", undefined]]);
+  // Typed with its name it is the chart's own.
+  expect(short(aroundOf([text("allergiesOther", "aspirin")], { Allergies }))).toEqual([["Other - Aspirin", "", false]]);
+  const Problems = [{ DiseaseNum: 1, Description: "Other", PatNote: "Made-up cough", IsActive: true }] as never;
+  expect(rowsFor(box("problem:Other", "X"), { Problems }).at(-1)?.hint).toMatch(/“Made-up cough”/);
+});
+
 test("None names each active one, and not what came after the form; None beside a name stops nothing", () => {
   const Allergies = [allergy(1, "Made-up pills"), allergy(2, "Made-up latex", { DateTStamp: after })];
   const none = box("allergiesNone", "X");

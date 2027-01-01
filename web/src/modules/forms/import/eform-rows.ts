@@ -19,6 +19,7 @@ import {
   patientRows,
   type Row,
   referralName,
+  vagueWords,
 } from "./rows";
 
 type Body = Schemas["PatientFormImport"];
@@ -123,7 +124,7 @@ interface Group {
 }
 
 const isOther = ({ name }: Pick<Entry, "name">) => isSameName(name, "Other");
-const calledOf = (one: Entry) => (isOther(one) ? `Other - ${one.text}` : one.name);
+const calledOf = (one: Entry) => (isOther(one) && one.text.trim() ? `Other - ${one.text}` : one.name);
 const plainText = (text: string) => text.replaceAll("\r\n", "\n").trim().toLowerCase();
 
 /** An entry that came, or was changed, after the form. The form keeps its time without the seconds. */
@@ -196,7 +197,9 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
   const saysNone = noneField?.ValueString === "X";
   // What the form names counts then, and "None" stops nothing.
   const saysBoth = saysNone && named.length > 0;
-  const isNamed = (entry: Entry) => has(named, entry.name) || (isOther(entry) && has(named, entry.text));
+  // "Other" alone names none of those that the chart calls by a text.
+  const isNamed = (entry: Entry) =>
+    isOther(entry) && entry.text.trim() ? has(named, entry.text) : has(named, entry.name);
 
   const ofEntry = (entry: Entry): Row[] => {
     const row = entryRow(group, entry, isNamed(entry) ? "Yes" : null);
@@ -236,7 +239,9 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
   };
   const add = (field: Field | undefined, name: string, Unlisted: "Definition" | "Other"): Row[] => {
     const isUnlisted = Unlisted === "Other" && !has(group.listed, name);
+    const isVague = isSameName(name, "Other");
     const hints = [
+      isVague && vagueWords([]),
       isUnlisted && `The practice's list doesn't have it: it is added as "Other".`,
       hintFor(name, names),
       saysBoth && noneToo,
@@ -249,7 +254,7 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
       nowText: "",
       entry: null,
     };
-    const isTicked = !isUnlisted || group.asOther;
+    const isTicked = !isVague && (!isUnlisted || group.asOther);
     return marked(around, field, acting(row, "Add", group.add(name, Unlisted), isTicked, hints.join(" ") || undefined));
   };
   const ofChart = (name: string) => group.active.some((one) => isSameName(one.name, name));
@@ -263,8 +268,24 @@ function namedRows(around: AroundEForm, group: Group): Row[] {
       !(!has(group.listed, name) && group.active.some((one) => isOther(one) && isSameName(one.text, name))) &&
       typed.findIndex((one) => isSameName(one, name)) === at,
   );
+  // The chart's own "Other" isn't the one of the form. It would vanish with nothing to do, so it has a line of its own to be looked at.
+  const vague =
+    has(named, "Other") && ofChart("Other") && vagueWords(group.active.filter(isOther).map(({ text }) => text));
   return [
     ...group.active.flatMap(ofEntry),
+    ...(vague
+      ? [
+          {
+            ...entryRow(group, { number: 0, name: "Other", text: "", changedAt: null }, "Yes"),
+            key: `${group.list} other`,
+            name: "Other",
+            now: "",
+            nowText: "",
+            entry: null,
+            hint: vague,
+          },
+        ]
+      : []),
     ...fromBoxes.flatMap(({ field, name }) => add(field, name, "Definition")),
     ...fromText.flatMap((name) => add(typedField, name, "Other")),
   ];

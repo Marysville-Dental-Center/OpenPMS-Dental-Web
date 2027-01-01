@@ -165,6 +165,7 @@ the browser back, in their name and only if they may; else the form waits in the
 
 ### Rules that are easily missed
 
+- "Other" on the form, and not what, is never ticked. Where the chart calls its own "Other" by a name, it has a line of its own all the same, to be looked at.
 - What makes an allergy, a problem or a medication inactive is asked about once more before it is saved, all of it in one question and each by its name; also in the import of a sheet.
 - "None" beside a named allergy or problem: what is named counts, and "None" stops nothing. The staff is told.
 - A name that was typed and has a box of its own on the form: the box counts.

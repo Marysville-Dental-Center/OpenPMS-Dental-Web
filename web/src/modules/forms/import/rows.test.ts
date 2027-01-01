@@ -232,6 +232,14 @@ const medication = (MedicationPatNum: number, MedName: string, more: object = {}
     ...more,
   }) as never;
 
+test("Other, and not what, is said to be looked at where the chart calls its own by a name", () => {
+  const of = (Reaction: string) =>
+    rowsOf(history([box("allergy:Other", "Y")], { Allergies: [allergy(1, "Other", { Reaction })] }));
+  expect(of("Aspirin")[0]).toMatchObject({ name: "Other", isTicked: false });
+  expect(of("Aspirin")[0]?.hint).toMatch(/says "Other", and not what\. The chart has “Aspirin”/);
+  expect(of("")[0]?.hint).toBeUndefined();
+});
+
 test("the medical history stops, sets active again and adds, and stops first", () => {
   const all = history(
     [
