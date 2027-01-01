@@ -419,7 +419,8 @@ test("a line of the Status History is changed by its own permission, with its ve
   expect(sent[0]).toMatchObject({
     name: "PUT /claimtrackings/4",
     etag: '"t1"',
-    body: { TrackingDefNum: 5, TrackingErrorDefNum: 0, Note: "After" },
+    // Beside the status, which the claim takes from it, only what was changed.
+    body: { TrackingDefNum: 5, Note: "After" },
   });
 });
 
@@ -525,6 +526,44 @@ test("Reasons underpaid: changed by somebody else, what was typed stays; without
   granted = all.filter((one) => one !== "ClaimSentEdit");
   open();
   expect((await reasons()).readOnly).toBe(true);
+});
+
+test("Reasons underpaid: a colleague saves while somebody types, and the page has heard of it: the version goes on which one began", async () => {
+  for (const theirs of [{ ReasonUnderPaid: "Their reason" }, { ClaimNote: "Their note" }]) {
+    sent = [];
+    claim = dataOf();
+    const memory = open();
+    type(await reasons(), "Other reason");
+    claim = dataOf({ claim: { ...theirs, ETag: '"c2"' } });
+    await act(() => memory.invalidateQueries({ queryKey: ["getClaimEdit"] }));
+    press("Save the reasons");
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ etag: '"c1"', body: { Claim: { ReasonUnderPaid: "Other reason" } } });
+    cleanup();
+  }
+});
+
+test("Ins Overpaid: what a colleague has entered for the same procedure is said before it is changed", async () => {
+  const paid = { Status: "Received" as const };
+  const ClaimProcs = [row(1, 11, { ...paid, InsPayAmt: 51.4 }), row(2, 12, { ...paid, InsPayAmt: 76 })];
+  claim = dataOf({ claim: { ClaimStatus: "R" }, ClaimProcs });
+  open();
+  await list();
+  await choose(/^Ins Overpaid or Underpaid/);
+  const field = async (at: number) =>
+    (await screen.findAllByRole("textbox", { name: /^Ins Underpaid,/ }))[at] as HTMLElement;
+  type(await field(0), "7.5");
+  const waits = (ClaimProcNum: number, ProcNum: number) =>
+    row(ClaimProcNum, ProcNum, { Status: "NotReceived", IsOverpay: true, InsEstTotalOverride: 3 });
+  const panel = screen.getByRole("complementary", { name: "Pending Supplemental Payments" });
+  const save = () => fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
+  claim = dataOf({ claim: { ClaimStatus: "R", ETag: '"c2"' }, ClaimProcs: [...ClaimProcs, waits(8, 11)] });
+  save();
+  await screen.findByText(/^Someone else changed this meanwhile: EX001 underpaid 3\.00/);
+  expect(sent).toEqual([]);
+  save();
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({ name: "POST /claimprocs/8/PendingSupplemental", body: { InsUnderpay: 7.5 } });
 });
 
 test("Ins Overpaid waits on the claim, and To Supplemental asks first", async () => {

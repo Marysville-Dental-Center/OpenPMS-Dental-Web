@@ -14,7 +14,7 @@ import { PickField } from "../../../ui/PickField";
 import { Segments } from "../../../ui/Segments";
 import type { Lists } from "../lists";
 import styles from "./Payment.module.css";
-import { countOf, type Filter, filtered, type Group, type GroupBy, grouped, noFilter } from "./rows";
+import { atOnce, countOf, type Filter, filtered, firstOf, type Group, type GroupBy, grouped, noFilter } from "./rows";
 import { type ChargeRow, isOn, outstanding, planned, type Split } from "./splits";
 
 const typeNames = {
@@ -71,7 +71,8 @@ export function SplitList({
   const [showsFilter, setShowsFilter] = useState(false);
   const change = (more: Partial<Filter>) => setFilter((now) => ({ ...now, ...more }));
   const shown = filtered(tab === "Outstanding" ? outstanding(rows) : planned(rows), filter);
-  const groups = grouped(shown, by, lists, nameOf);
+  const [most, setMost] = useState(atOnce);
+  const { groups, hidden } = firstOf(grouped(shown, by, lists, nameOf), most);
   const count = countOf(filter) + Number(attachedOnly && !isAllocating) + Number(isSuper);
   // Where there is little room, what tells two charges apart stays, and what this payment does.
   const isNarrow = useMedia(narrow);
@@ -296,9 +297,22 @@ export function SplitList({
             {groups.map((group) => (
               <Fragment key={group.key}>
                 {by !== "None" && heading(group)}
-                {group.rows.map(row)}
+                {group.shown.map(row)}
               </Fragment>
             ))}
+            {hidden.length > 0 && (
+              <tr>
+                <td colSpan={columns} className={styles.rest}>
+                  <span>{`${hidden.length.toLocaleString("en-US")} later ones with ${showMoney(hidden.reduce((all, one) => all + one.open, 0))} are not shown. The total has them.`}</span>
+                  <Button
+                    onPress={() => setMost(most + atOnce)}
+                  >{`Show ${Math.min(atOnce, hidden.length)} more`}</Button>
+                  {hidden.length > atOnce && (
+                    <Button onPress={() => setMost(Number.POSITIVE_INFINITY)}>Show all</Button>
+                  )}
+                </td>
+              </tr>
+            )}
             {free.map((one) => {
               const name = one.UnearnedType ? lists.defName(one.UnearnedType) || "Unearned" : "Unallocated";
               return (

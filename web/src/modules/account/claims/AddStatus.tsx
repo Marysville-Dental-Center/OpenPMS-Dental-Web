@@ -91,10 +91,15 @@ function Form({
     if (fault || status === null) return false;
     if (status === 0 && !(await ask({ title: "Set the status to none?", text: noFilter, yes: "OK" }))) return false;
     setSaving(true);
-    const body = { TrackingDefNum: status, TrackingErrorDefNum: error, Note };
+    // The status always goes, as the claim takes it from the line that was saved last.
+    const changes = {
+      TrackingDefNum: status,
+      ...(error !== before.error && { TrackingErrorDefNum: error }),
+      ...(Note !== before.Note && { Note }),
+    };
     const saved = first
-      ? await saves.changeTracking(first.entry.ClaimTrackingNum ?? 0, body, first.etag)
-      : await saves.track(body);
+      ? await saves.changeTracking(first.entry.ClaimTrackingNum ?? 0, changes, first.etag)
+      : await saves.track({ TrackingDefNum: status, TrackingErrorDefNum: error, Note });
     setSaving(false);
     if (saved.ok) onClose();
     else setMessage({ text: wordsOf(saved.error), isDoubt: isInDoubt(saved.error) });

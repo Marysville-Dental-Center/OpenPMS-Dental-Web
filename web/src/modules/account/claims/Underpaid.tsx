@@ -15,17 +15,23 @@ import type { useClaimSaves } from "./saves";
 
 export function Underpaid({
   text,
+  etag,
   blocked,
   save,
 }: {
   text: string;
+  /** Of the claim as it is now. */
+  etag: string;
   blocked: Blocked;
   save: ReturnType<typeof useClaimSaves>["save"];
 }) {
-  const [draft, setDraft] = useState<{ before: string; text: string } | null>(null);
+  /** With the version on which one began to type: what comes later in the background is not what somebody has seen and decided on. */
+  const [draft, setDraft] = useState<{ before: string; text: string; etag: string; isRefused: boolean } | null>(null);
   const [isSaving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
   const memory = useQueryClient();
+  // Once it was said that the claim is another one, saving again goes on from that one.
+  if (draft?.isRefused && draft.etag !== etag) setDraft({ ...draft, etag, isRefused: false });
   const isChanged = draft !== null && draft.text !== text;
   const isOthers = draft !== null && draft.before !== text;
   useUnsaved(isChanged);
@@ -38,12 +44,13 @@ export function Underpaid({
     if (draft === null || isSaving) return;
     setMessage(null);
     setSaving(true);
-    const saved = await save({ Claim: { ReasonUnderPaid: draft.text } });
+    const saved = await save({ Claim: { ReasonUnderPaid: draft.text } }, draft.etag);
     setSaving(false);
     if (saved.ok) return end();
     const { error } = saved;
     if (error instanceof ApiError && error.status === 412) {
       setMessage({ text: "Someone else changed this claim meanwhile. Look at it, and save again.", isDoubt: false });
+      setDraft((now) => now && { ...now, isRefused: true });
       void memory.invalidateQueries({ queryKey: ["getClaimEdit"] });
     } else if (!isCancelled(error)) setMessage({ text: wordsOf(error), isDoubt: isInDoubt(error) });
   };
@@ -54,7 +61,7 @@ export function Underpaid({
         rows={2}
         value={draft?.text ?? text}
         readOnly={Boolean(reason)}
-        onChange={(next) => setDraft((begun) => ({ before: begun?.before ?? text, text: next }))}
+        onChange={(next) => setDraft((begun) => ({ before: text, etag, isRefused: false, ...begun, text: next }))}
       />
       {message && <Bar kind={message.isDoubt ? "warning" : "danger"}>{message.text}</Bar>}
       {isOthers && isChanged && (

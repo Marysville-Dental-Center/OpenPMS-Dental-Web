@@ -532,6 +532,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
         >
           <Underpaid
             text={Claim.ReasonUnderPaid ?? ""}
+            etag={Claim.ETag}
             blocked={fresh.isNew ? { why: "Save the claim first." } : blocks.save}
             save={saves.save}
           />

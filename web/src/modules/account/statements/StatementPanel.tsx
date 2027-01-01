@@ -94,6 +94,8 @@ function Form({
   const { missing } = useRights();
   const saves = useStatementSaves();
   const [edit, setEdit] = useState<Edit>({});
+  /** The version on which somebody began to type. What comes later in the background shows, but it is not what they decided on. */
+  const [begun, setBegun] = useState<string | null>(null);
   const [boxes, setBoxes] = useState(noBoxes);
   const [isKept, setKept] = useState(!isFresh);
   const [isMailing, setMailing] = useState(opensEmail);
@@ -105,7 +107,14 @@ function Form({
   const isChanged = update !== undefined || wrong.size > 0;
   useUnsaved(isChanged || !isKept);
 
-  const change = (more: Edit) => setEdit((before) => ({ ...before, ...more }));
+  const change = (more: Edit) => {
+    setBegun((before) => before ?? stored.ETag);
+    setEdit((before) => ({ ...before, ...more }));
+  };
+  const settle = (next: Edit = {}) => {
+    setEdit(next);
+    setBegun(null);
+  };
   const note = (field: string, fault: string | null) =>
     setWrong((before) => {
       const next = new Set(before);
@@ -113,9 +122,13 @@ function Form({
       else next.add(field);
       return next;
     });
-  const failed = (error: unknown) => {
-    const isOld = error instanceof ApiError && error.status === 412;
-    if (isOld) saves.reread();
+  const failed = (error: unknown, isOther = false) => {
+    const isOld = isOther || (error instanceof ApiError && error.status === 412);
+    if (isOld) {
+      saves.reread();
+      // It is said now: saving again goes on from what shows then.
+      setBegun(null);
+    }
     setMessage({
       text: isOld ? "Someone else changed this statement meanwhile. Please look at it and save again." : wordsOf(error),
       isDoubt: isInDoubt(error),
@@ -141,18 +154,24 @@ function Form({
       return false;
     }
     if (!all) return true;
-    let etag = stored.ETag;
+    let etag = begun ?? stored.ETag;
     const isArchived = needsNewDocument(stored, all);
     if (isArchived) {
       const question = { title: "Change the statement?", text: newDocumentQuestion, yes: "Change", isCareful: true };
       if (stored.IsSent && !(await ask(question))) return false;
+      // Taking the copy away makes another version, so a colleague's change has to be seen before.
+      try {
+        if ((await saves.versionOf(StatementNum)) !== etag) return failed(null, true);
+      } catch (error) {
+        return failed(error);
+      }
       const cleared = await saves.clear(StatementNum);
       if (!cleared.ok) return failed(cleared.error);
       etag = cleared.etag;
     }
     const saved = await saves.update(StatementNum, updateBody({ ...now, ...more }, all), etag);
     if (!saved.ok) return failed(saved.error);
-    setEdit({});
+    settle();
     return isArchived ? draw(false) : true;
   };
   const during = async (act: () => Promise<boolean>): Promise<boolean> => {
@@ -177,7 +196,7 @@ function Form({
     if (stored.IsSent) return true;
     const marked = await saves.markSent(StatementNum);
     if (marked.ok) return true;
-    setEdit({ IsSent: true });
+    settle({ IsSent: true });
     setMessage({ text: [words, wordsOf(marked.error)].filter(Boolean).join(" "), isDoubt: isInDoubt(marked.error) });
     return false;
   };

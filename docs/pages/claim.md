@@ -115,7 +115,7 @@ Every save goes with an `Idempotency-Key`. "Version" is the `If-Match` of the cl
 | Recalculate Estimates | `saveClaimEdit`, version | `Recalculate`, and no field |
 | Send | `sendClaims` | The claim, `Context` `EditClaim` |
 | Resend | `resendClaim`, version | `AsReplacement` |
-| Enter Payment | `receiveClaimPayment`, the version at which one began to enter it | The amounts of each row, what it becomes (`Status`) and its `SecDateTEdit`; `InsPayEst` only where it was changed. The payment plan where one is asked for; supplemental and corrected rows keep theirs. As Total: one new row, or the amount spread over the procedures with `ClaimPayByTotalSplitsAuto`. Supplemental: a new row for each chosen procedure |
+| Enter Payment | `receiveClaimPayment`, the version at which one began to enter it | The amounts of each row, what it becomes (`Status`) and its `SecDateTEdit`; `InsPayEst`, Allowed, Remarks and Pay Tracking only where they were changed, and of a correction only the amounts that are others. The payment plan where one is asked for; supplemental and corrected rows keep theirs. As Total: one new row, or the amount spread over the procedures with `ClaimPayByTotalSplitsAuto`. Supplemental: a new row for each chosen procedure |
 | Mark all as received, after By Procedure left rows open | `updateClaimProc` for each, with its version | `Context` `MarkAllReceived`, `Status` |
 | Total Payment: Save, Delete | `saveClaimProc`, `deleteClaimProc`, version of the row | Only what was changed; `Context` `ClaimProcWindow` |
 | EOB of a preauthorization | `attachEob`, `deleteEobAttach` | `ClaimNumPreAuth` |
@@ -125,7 +125,7 @@ Every save goes with an `Idempotency-Key`. "Version" is the `If-Match` of the cl
 | Delete | `deleteClaimWithProcedures`, version | `Context` `EditClaim` |
 | Finalize Payment | `createClaimPaymentBatch`, then `updateClaimPayment` with its version, then `finalizeClaimPaymentDates` | This claim only, or all that wait. Cancel takes the new payment back: `deleteClaimPayment` |
 
-**Questions** of the API (409 `question`) are asked in its words, and the same is sent again with the answers. **A lost answer** (`save_in_doubt`) is shown and never sent again by the page. A payment that
+**Questions** of the API (409 `question`) are asked in its words, and the same is sent again with the answers. **Typed while somebody else saves:** the version that goes along is the one on which one began, and only what was changed is sent. Where the API has no version, for the pending supplementals, the page reads the claim before it saves, and says what stands there now. **A lost answer** (`save_in_doubt`) is shown and never sent again by the page. A payment that
 somebody sends again is the same save, with the same key and version, so it is entered once; also when the claim on the screen has changed by then. After a change the version is an old one, and the API refuses it.
 The check has no version: until its answer is there, the page is closed and only that save can go again ([design.md](../design.md#7-two-people-one-record)).
 

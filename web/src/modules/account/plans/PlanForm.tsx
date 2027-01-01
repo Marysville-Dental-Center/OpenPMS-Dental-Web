@@ -103,6 +103,8 @@ export function PlanForm({
   const [isTyping, setTyping] = useState(!stored);
   const [isChoosing, setChoosing] = useState(!stored);
   const [message, setMessage] = useState<{ texts: readonly string[]; isDoubt: boolean } | null>(null);
+  /** The answer to one's own save got lost: a newer plan is then probably one's own. */
+  const [isOwn, setOwn] = useState(false);
   const [busy, setBusy] = useState<"save" | "other" | null>(null);
   const [end, setEnd] = useState<{ address: string | null } | null>(null);
 
@@ -151,7 +153,7 @@ export function PlanForm({
     !isDynamic && { why: onlyThere },
     begun.IsUnfinished && { why: "A save of this plan isn't finished yet. It can be changed when it is." },
     !stored && begun.IsGuarantorInCollections && { why: inCollections },
-    isNewer && { why: "Someone else changed this plan meanwhile." },
+    isNewer && !isOwn && { why: "Someone else changed this plan meanwhile." },
   );
   const noChange = firstOf(noSave, isClosed && { why: "The plan is closed. Reopen it first." });
   const noProduction = firstOf(noChange, terms.isLocked && { why: "The plan is locked." });
@@ -174,8 +176,15 @@ export function PlanForm({
     if (isCancelled(error)) return setMessage(null);
     const isOld = error instanceof ApiError && error.status === 412;
     if (isOld) saves.reread();
+    setOwn(isInDoubt(error));
     setMessage({
-      texts: [isOld ? "Someone else changed this plan meanwhile. What you typed is not saved." : wordsOf(error)],
+      texts: [
+        !isOld
+          ? wordsOf(error)
+          : isOwn
+            ? "The plan is another one by now, probably by your own save before. What you typed since then is not saved."
+            : "Someone else changed this plan meanwhile. What you typed is not saved.",
+      ],
       isDoubt: isInDoubt(error),
     });
   };
@@ -415,7 +424,9 @@ export function PlanForm({
       </PageHead>
       {isNewer && (
         <Bar kind="warning" actions={<Button onPress={onShowNewer}>Show it as it is now</Button>}>
-          Someone else changed this plan meanwhile. What you typed can't be saved any more.
+          {isOwn
+            ? "The plan has changed since you saved it. That was probably your own save, whose answer got lost. Press Save once more to be sure: it is saved only once."
+            : "Someone else changed this plan meanwhile. What you typed can't be saved any more."}
         </Bar>
       )}
       {!stored && isOff(noSave) && <Bar kind="info">{blockedText(noSave) ?? ""}</Bar>}

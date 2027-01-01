@@ -3,7 +3,7 @@
 // money has come or gone.
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ask as askApi } from "../../../api/client";
 import { useUnsaved } from "../../../app/panel";
 import { isInDoubt, useSave } from "../../../app/saving";
@@ -24,6 +24,10 @@ import { screensOf } from "./saves";
 const title = "Pending Supplemental Payments";
 const Context = "OverpaidUnderpaid" as const;
 
+/** "overpaid 12.00", to tell one reading from another and to say it. */
+const standsAs = ({ over, under }: Pick<Pending, "over" | "under">): string =>
+  over ? `overpaid ${showMoney(over)}` : under ? `underpaid ${showMoney(under)}` : "nothing";
+
 export const Overpaid = (given: Opened) => (
   <OfClaim title={title} {...given}>
     {(read) => <Form {...read} {...given} />}
@@ -37,6 +41,8 @@ function Form({ data, lists, onClose }: { data: Data; lists: Lists; onClose: () 
   const { save: remove } = useSave("deleteClaimProc");
   /** What is typed, by the procedure. What is stored comes from the claim, so that after a save only the rest is sent. */
   const [typed, setTyped] = useState<Readonly<Record<number, { over: Cents; under: Cents }>>>({});
+  /** What stood there when one began to type in a row: a save that finds something else says so first. */
+  const begun = useRef(new Map<number, string>());
   const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set());
   const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
   const [isSaving, setSaving] = useState(false);
@@ -66,6 +72,21 @@ function Form({ data, lists, onClose }: { data: Data; lists: Lists; onClose: () 
     setMessage(null);
     setSaving(true);
     try {
+      const now = (await askApi("getClaimEdit", { Path: { ClaimNum: data.ClaimNum } })).data;
+      const isOther = (one: Pending) => {
+        const was = begun.current.get(one.of.ProcNum ?? 0);
+        return was !== undefined && was !== standsAs(one);
+      };
+      const others = pendingOf(now).filter(isOther);
+      if (others.length > 0) {
+        for (const one of others) begun.current.set(one.of.ProcNum ?? 0, standsAs(one));
+        void memory.invalidateQueries({ queryKey: ["getClaimEdit"] });
+        setMessage({
+          text: `Someone else changed this meanwhile: ${others.map((one) => `${rowOf(one.of, now, lists).code} ${standsAs(one)}`).join("; ")}. What you typed still stands here; saving again puts it in place of theirs.`,
+          isDoubt: false,
+        });
+        return false;
+      }
       for (const step of steps) {
         const Path = { ClaimProcNum: step.ClaimProcNum };
         if (step.is === "delete") {
@@ -124,6 +145,8 @@ function Form({ data, lists, onClose }: { data: Data; lists: Lists; onClose: () 
               else next.add(`${number} ${name}`);
               return next;
             });
+            const stored = pendingOf(data).find(({ of }) => of.ProcNum === one.of.ProcNum);
+            if (stored && !begun.current.has(number)) begun.current.set(number, standsAs(stored));
             if (fault === null)
               setTyped((before) => ({ ...before, [number]: { over: one.over, under: one.under, [name]: value ?? 0 } }));
           }}

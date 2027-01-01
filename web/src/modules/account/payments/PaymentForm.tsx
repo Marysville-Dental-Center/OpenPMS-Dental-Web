@@ -160,6 +160,8 @@ export function PaymentForm({
   const [editing, setEditing] = useState<{ split: Split; isNew: boolean } | null>(null);
   const [isRefunding, setRefunding] = useState(wantsRefund);
   const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
+  /** The answer to one's own save got lost: a newer payment is then probably one's own. */
+  const [isOwnChange, setOwnChange] = useState(false);
   const [busy, setBusy] = useState<"save" | "delete" | "leave" | null>(null);
   /** Saved or gone, and where one goes then. */
   const [end, setEnd] = useState<{ address: string | null } | null>(null);
@@ -277,10 +279,13 @@ export function PaymentForm({
     if (isCancelled(error)) return null;
     const isOld = error instanceof ApiError && error.status === 412;
     const text = isOld
-      ? "Someone else changed this payment meanwhile. What you typed is not saved."
+      ? isOwnChange
+        ? "The payment is another one by now, probably by your own save before. What you typed since then is not saved."
+        : "Someone else changed this payment meanwhile. What you typed is not saved."
       : isInDoubt(error)
         ? "No answer came, so the payment may be saved already. Press Save again: it is saved only once. Or look at the account first."
         : wordsOf(error);
+    setOwnChange(isInDoubt(error));
     return { text, isDoubt: isInDoubt(error) };
   };
   /** What a save sends, or why it can't. */
@@ -459,7 +464,9 @@ export function PaymentForm({
       </PageHead>
       {isNewer && (
         <Bar kind="warning" actions={<Button onPress={onShowNewer}>Show it as it is now</Button>}>
-          Someone else changed this payment meanwhile. What you typed can't be saved any more.
+          {isOwnChange
+            ? "The payment has changed since you saved it. That was probably your own save, whose answer got lost. Press Save once more to be sure: it is saved only once."
+            : "Someone else changed this payment meanwhile. What you typed can't be saved any more."}
         </Bar>
       )}
       {isRefunding && isOff(noRefund) && (

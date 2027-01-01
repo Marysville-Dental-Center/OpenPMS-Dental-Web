@@ -76,7 +76,9 @@ export function grouped(
   for (const row of rows) {
     const { PatNum, ProvNum, ClinicNum } = row.charge;
     const key = by === "None" ? "" : [PatNum, ProvNum ?? 0, by === "Provider" ? "" : (ClinicNum ?? 0)].join(" ");
-    groups.set(key, [...(groups.get(key) ?? []), row]);
+    const own = groups.get(key);
+    if (own) own.push(row);
+    else groups.set(key, [row]);
   }
   return [...groups].map(([key, members]) => {
     const { charge, provider } = members[0] as ChargeRow;
@@ -92,4 +94,25 @@ export function grouped(
       here: members.reduce((all, one) => all + one.here, 0),
     };
   });
+}
+
+/** So many charges stand in the list at first, and come with each "Show more": an old account of a large family has thousands. */
+export const atOnce = 100;
+
+/** The first `most` charges in their order, and all that this payment is on, as `shown`. `hidden`: the others, which wait below. */
+export function firstOf(
+  groups: readonly Group[],
+  most: number,
+): { groups: readonly (Group & { shown: readonly ChargeRow[] })[]; hidden: readonly ChargeRow[] } {
+  const hidden: ChargeRow[] = [];
+  let count = 0;
+  const left = groups.map((group) => ({
+    ...group,
+    shown: group.rows.filter((row) => {
+      if (++count <= most || row.here !== 0) return true;
+      hidden.push(row);
+      return false;
+    }),
+  }));
+  return { groups: left.filter(({ shown }) => shown.length > 0), hidden };
 }

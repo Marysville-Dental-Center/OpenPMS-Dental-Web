@@ -315,7 +315,8 @@ export function AdjustmentForm({
         {`To read only. ${why}`}
       </Bar>
     ),
-    (wasChanged || (isOld && isChanged && busy === null)) && (
+    // After a lost answer the newer one is probably one's own, and the message below says what to do.
+    (wasChanged || (isOld && isChanged && busy === null && !message?.isDoubt)) && (
       <Bar
         key="changed"
         kind="warning"

@@ -117,7 +117,7 @@ export function leftOfPrimary({ BenefitsLeft }: Answer): string | null {
   return `${showMoney(cents(first.Remaining))} of ${showMoney(cents(first.AnnualMax))}`;
 }
 
-/** What insurance still pays this year, of the first two plans; or what is left of the discount plan. */
+/** What insurance still pays this year, of the first two coverages that the API names, whose plan is there; or what is left of the discount plan. */
 export function remaining(answer: Answer): { name: string; tables: readonly Table[] } {
   const show = (value: number | null | undefined) =>
     value === null || value === undefined ? "" : plain(toCents(value));

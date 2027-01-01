@@ -248,3 +248,14 @@
   display: block;
   color: var(--text-secondary);
 }
+
+/* Below the first charges of a long list: how many wait, and the way to them. */
+.list td.rest {
+  padding: var(--space-3) 1.125rem;
+  color: var(--text-secondary);
+  white-space: normal;
+}
+
+.rest > * {
+  margin-right: var(--space-3);
+}

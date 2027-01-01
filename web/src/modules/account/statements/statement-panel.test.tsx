@@ -2,7 +2,7 @@
 // A statement is made, shown, changed, sent and taken back: what goes to the API in which order. No e-mail leaves.
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../../api/client";
@@ -139,11 +139,13 @@ function show(panel: ReactNode) {
     ),
   });
   const router = createRouter({ routeTree: root, history: createMemoryHistory({ initialEntries: ["/"] }) });
+  const memory = newMemory();
   render(
-    <QueryClientProvider client={newMemory()}>
+    <QueryClientProvider client={memory}>
       <RouterProvider router={router as never} />
     </QueryClientProvider>,
   );
+  return memory;
 }
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const names = () => sent.map(({ name }) => name);
@@ -212,6 +214,33 @@ test("changed by somebody else: it says so, and keeps what was typed", async () 
   press("Save");
   expect(await screen.findByText(/^Someone else changed this statement meanwhile/)).toBeTruthy();
   expect(((await note()) as HTMLTextAreaElement).value).toBe("Thank you");
+});
+
+test("a colleague saves while somebody types, the page hears of it, and the version goes on which one began", async () => {
+  for (const isArchived of [false, true]) {
+    sent = [];
+    row = { ...row, Note: "", NoteBold: "", DocNum: isArchived ? 50 : null, IsSent: false };
+    const memory = show(<StatementPanel StatementNum={5} onClose={() => {}} />);
+    fireEvent.change(await note(), { target: { value: "Mine" } });
+    const first = version;
+    // Another field. It shows, and mine still stands beside it.
+    row = { ...row, NoteBold: "Theirs" };
+    version += 1;
+    await act(() => memory.invalidateQueries({ queryKey: ["getStatementEdit"] }));
+    await waitFor(() => expect((screen.getByLabelText("Bold Note") as HTMLTextAreaElement).value).toBe("Theirs"));
+    refusals["PUT /statements/5"] = [{ status: 412, code: "precondition_failed" }];
+    press("Save");
+    await screen.findByText(/^Someone else changed this statement meanwhile/);
+    // Without a copy the API refuses it by the version; a copy isn't even taken away.
+    expect(sent.map(({ etag }) => etag)).toEqual(isArchived ? [] : [`"s${first}"`]);
+    refusals = {};
+    press("Save");
+    await waitFor(() => expect(names()).toContain("PUT /statements/5"));
+    await waitFor(() => expect(row.Note).toBe("Mine"));
+    expect(row.NoteBold).toBe("Theirs");
+    expect(sent.find(({ body }) => body?.Note === "Mine")?.body).toEqual({ Note: "Mine" });
+    cleanup();
+  }
 });
 
 test("by e-mail: it is filed, its PDF goes along, and then it counts as sent", async () => {

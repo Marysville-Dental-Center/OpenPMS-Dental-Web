@@ -264,18 +264,9 @@ describe("a payment", () => {
       const body = paymentBody(changeLine(payment, "1", { insPay: 0 }), lists);
       expect(body).toEqual({
         Mode: "InPlace",
-        Procedures: [
-          expect.objectContaining({
-            ClaimProcNum: 1,
-            InsPayAmt: 0,
-            DedApplied: 5,
-            Remarks: "B7",
-            SecDateTEdit: expect.any(String),
-          }),
-        ],
+        // Its payment plan, its deductible and its remarks stay as they are stored.
+        Procedures: [{ ClaimProcNum: 1, Status: "Received", InsPayAmt: 0, SecDateTEdit: expect.any(String) }],
       });
-      // Its payment plan stays as it is.
-      expect(body.Procedures?.[0]).not.toHaveProperty("PayPlanNum");
       expect(compare(data, payment)).toBeUndefined();
     });
     test("not on a check, not a total, and not what waits for its payment", () => {
@@ -317,8 +308,6 @@ describe("a payment", () => {
           InsPayAmt: 51.4,
           WriteOff: 0,
           DedApplied: 0,
-          AllowedOverride: -1,
-          Remarks: "",
           PayPlanNum: 0,
           SecDateTEdit: "2026-12-16T09:00:01Z",
         },

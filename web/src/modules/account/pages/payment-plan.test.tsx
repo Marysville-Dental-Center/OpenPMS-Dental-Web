@@ -9,7 +9,7 @@ import {
   RouterProvider,
   useParams,
 } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../../api/client";
 import { PracticeTime } from "../../../app/clock";
@@ -145,12 +145,13 @@ function open(address = "/payment-plans/7") {
   });
   const history = createMemoryHistory({ initialEntries: [address] });
   const router = createRouter({ routeTree: root.addChildren([page, account]), history });
+  const memory = newMemory();
   render(
-    <QueryClientProvider client={newMemory()}>
+    <QueryClientProvider client={memory}>
       <RouterProvider router={router as never} />
     </QueryClientProvider>,
   );
-  return history;
+  return Object.assign(history, { invalidateQueries: memory.invalidateQueries.bind(memory) });
 }
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const press = (name: string | RegExp) => fireEvent.click(button(name));
@@ -240,6 +241,26 @@ test("changed terms are saved with the version that was read; the down payment a
   expect(await screen.findByText(/^Someone else changed this plan meanwhile/)).toBeTruthy();
   expect(sent[0]).toMatchObject({ etag: '"w1"', body: { PayPlanNum: 7, PayAmt: 50 } });
   expect((screen.getByLabelText("Payment Amount") as HTMLInputElement).value).toBe("50.00");
+});
+
+test("the answer to one's own save got lost: the newer plan is not called somebody else's, and Save may be pressed again", async () => {
+  window = storedPlan();
+  const memory = open();
+  await schedule();
+  press("Edit");
+  type("Payment Amount", "50");
+  refusals["POST /payplans/SaveDynamic"] = [{ status: 503, code: "save_in_doubt" }];
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  // It was saved, and the page hears of it.
+  window = { ...storedPlan(), WholeETag: '"w2"' } as typeof window;
+  await act(() => memory.invalidateQueries({ queryKey: ["getPayPlanEdit"] }));
+  await screen.findByText(/^The plan has changed since you saved it\. That was probably your own save/);
+  expect(screen.queryByText(/Someone else/)).toBe(null);
+  expect(isOff("Save")).toBe(false);
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(2));
+  expect(sent[1]).toEqual(sent[0]);
 });
 
 test("Close Plan asks first, and a closed plan is opened again", async () => {

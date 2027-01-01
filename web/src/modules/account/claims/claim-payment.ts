@@ -304,19 +304,27 @@ export function paymentBody(payment: Payment, lists: Lists, DateCP?: Day): Entry
       const { of, kind } = one;
       const isNew = kind !== "stored";
       const Status = statusAfter(payment, one);
+      const before = amountsOf(of);
+      // The amounts are the payment itself. Of a correction only those that were put right.
+      const sends = (name: "insPay" | "writeOff" | "deduct") => !isCorrection || one[name] !== before[name];
       const follows = kind === "Supplemental" ? { FromClaimProcNum: of.ClaimProcNum ?? 0 } : {};
       return {
         ClaimProcNum: isNew ? 0 : (of.ClaimProcNum ?? 0),
         ...(isNew && { RowKey: one.key, NewRow: kind, ...follows }),
         ...(Status && { Status }),
         ...((isPreAuth || one.insEst !== one.insEstBefore) && { InsPayEst: toDollars(one.insEst) }),
-        InsPayAmt: toDollars(one.insPay),
-        WriteOff: toDollars(one.writeOff),
-        DedApplied: toDollars(one.deduct),
-        AllowedOverride: one.allowed === null ? -1 : toDollars(one.allowed),
-        Remarks: one.remarks,
+        ...(sends("insPay") && { InsPayAmt: toDollars(one.insPay) }),
+        ...(sends("writeOff") && { WriteOff: toDollars(one.writeOff) }),
+        ...(sends("deduct") && { DedApplied: toDollars(one.deduct) }),
+        // Beside them only what was changed.
+        ...((isNew || one.allowed !== before.allowed) && {
+          AllowedOverride: one.allowed === null ? -1 : toDollars(one.allowed),
+        }),
+        ...((isNew || one.remarks !== (of.Remarks ?? "")) && { Remarks: one.remarks }),
         ...(!keepsPlans && { PayPlanNum }),
-        ...((showsTracking || isNew) && { ClaimPaymentTracking: one.tracking }),
+        ...((isNew || (showsTracking && one.tracking !== (of.ClaimPaymentTracking ?? 0))) && {
+          ClaimPaymentTracking: one.tracking,
+        }),
         ...(of.SecDateTEdit && { SecDateTEdit: of.SecDateTEdit }),
       };
     });

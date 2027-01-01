@@ -63,6 +63,8 @@ export function useStatementSaves() {
           return { ok: false as const, error };
         }
       },
+      versionOf: async (StatementNum: number): Promise<string> =>
+        (await ask("getStatementEdit", { Path: { StatementNum } })).data.Statement.ETag,
       documentOf: async (StatementNum: number): Promise<number | null> => {
         try {
           return (await ask("getStatementEdit", { Path: { StatementNum } })).data.Statement.DocNum ?? null;

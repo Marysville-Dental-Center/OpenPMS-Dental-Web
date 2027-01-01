@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { listsOf } from "../testing";
 import { allocate, unearnedOf } from "./allocate";
-import { countOf, filtered, grouped, noFilter } from "./rows";
+import { countOf, filtered, firstOf, grouped, noFilter } from "./rows";
 import { type Charge, chargeRows, propose } from "./splits";
 import { owed, payer, work } from "./testing";
 
@@ -32,6 +32,14 @@ test("Group By: each patient and provider with the sum of what is left", () => {
     ["GRAY \u00b7 Sample, Ben", 1285, 1],
   ]);
   expect(grouped(rows, "ClinicAndProvider", lists, name)[0]?.name).toBe("GRAY \u00b7 Unassigned \u00b7 Sample, Anna");
+});
+
+test("a long list: the first ones and what is paid, and a group still has all of its charges", () => {
+  const paid = rows.map((one, at) => (at === 3 ? { ...one, here: 100 } : one));
+  const { groups, hidden } = firstOf(grouped(paid, "None", lists, String), 2);
+  expect(keys(groups[0]?.shown ?? [])).toEqual([0, 1, 3].map((at) => rows[at]?.key));
+  expect(groups[0]?.rows).toHaveLength(4);
+  expect(keys(hidden)).toEqual([rows[2]?.key]);
 });
 
 const ahead = (SplitNum: number, amount: number, more: Partial<Charge> = {}): Charge => ({

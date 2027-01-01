@@ -68,8 +68,9 @@ export function useClaimSaves({ ClaimNum, ETag }: { ClaimNum: number; ETag: stri
       screens: screensOf(memory, ...(names.length > 0 ? names : (["getClaimEdit", "getAccountModule"] as const))),
     });
     const ofClaim = () => ({ etag: ETag, ...options() });
-    const saveClaim = async (body: Schemas["ClaimEditSave"]) =>
-      (await asking((Answers) => save({ Path, Body: { ...body, Answers } }, ofClaim()))).saved;
+    /** `etag`: the version on which somebody began to type, where that isn't the one of this hook. */
+    const saveClaim = async (body: Schemas["ClaimEditSave"], etag = ETag) =>
+      (await asking((Answers) => save({ Path, Body: { ...body, Answers } }, { ...ofClaim(), etag }))).saved;
     return {
       save: saveClaim,
       recalculate: () => saveClaim(recalculateBody),
