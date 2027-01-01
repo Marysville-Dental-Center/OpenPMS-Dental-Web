@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // All that one can narrow the list by. It counts with OK, so that a long list isn't read for each field.
 import { useState } from "react";
+import { useClinics } from "../../../app/clinics";
 import { useLists } from "../../../app/lists";
 import { Button } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
@@ -28,6 +29,7 @@ export function FilterPanel({
   const [faults, setFaults] = useState<Partial<Record<"from" | "to", string | null>>>({});
   const change = (next: Partial<Filter>) => setFilter({ ...filter, ...next });
   const { lists } = useLists("Providers", "Clinics", "Sites", "Prefs");
+  const clinics = useClinics(lists);
   const on = (name: string) => lists?.Prefs.find((one) => one.PrefName === name)?.ValueString === "1";
   const wrong = faults.from ?? faults.to;
   const done = () => {
@@ -80,15 +82,15 @@ export function FilterPanel({
           choices={providerChoices(lists?.Providers ?? [])}
           onChange={(provider) => change({ provider })}
         />
-        {lists && !on("EasyNoClinics") && lists.Clinics.length > 0 && (
+        {clinics?.isOn && (
           <PickField
             label="Clinic"
             none="All"
             canBeNone
             value={filter.clinic}
             choices={[
-              { value: 0, text: "Unassigned" },
-              ...lists.Clinics.map((one) => ({
+              ...(clinics.may(0) ? [{ value: 0, text: "Unassigned" }] : []),
+              ...clinics.rows(filter.clinic).map((one) => ({
                 value: one.ClinicNum,
                 text: one.Description,
                 short: one.Abbr,

@@ -23,6 +23,7 @@ export function usualAddress(ClinicNum: number | null, lists: FromLists): Addres
 export function addressChoices(UserNum: number, lists: FromLists): readonly { value: number; text: string }[] {
   const left = new Set([
     ...["EmailDefaultAddressNum", "EmailNotifyAddressNum"].map((name) => Number(prefOf(lists.Prefs, name))),
+    // every clinic: an address of one is nobody's to choose.
     ...(hasClinics(lists) ? lists.Clinics.map((one) => one.EmailAddressNum ?? 0) : []),
   ]);
   const own = (one: Address) => one.UserNum === UserNum;

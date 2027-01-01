@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One appointment as a whole (Edit Appointment of the Windows app): a page for one that is stored, and a panel beside the book for a new one.
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useClinics } from "../../../app/clinics";
 import { useNow } from "../../../app/clock";
 import { defsOf, isPrefOn } from "../../../app/lists";
 import { worksIn } from "../../../app/providers";
@@ -67,7 +68,9 @@ export function EditAppointment({
   const isPlanned = mine.AptStatus === "Planned";
   const locked = blockedText(blocked);
   const readOnly = locked !== undefined;
-  const hasClinics = !isPrefOn(lists.Prefs, "EasyNoClinics");
+  const clinics = useClinics(lists);
+  /** As it is stored: an appointment of another clinic keeps it. */
+  const stands = window.Appointment?.ClinicNum;
   const operatory = lists.Operatories.find(
     (one) => one.OperatoryNum === (window.Appointment?.Op ?? edit.operatory),
   )?.OpName;
@@ -283,13 +286,13 @@ export function EditAppointment({
       {hasMore && (
         <>
           <Fields>
-            {hasClinics && (
+            {clinics?.isOn && (
               <PickField
                 label="Clinic"
                 none="Unassigned"
-                canBeNone
+                canBeNone={clinics.may(0) || !stands}
                 value={mine.ClinicNum}
-                choices={lists.Clinics.map((one) => ({
+                choices={clinics.rows(stands).map((one) => ({
                   value: one.ClinicNum,
                   text: one.Description,
                   short: one.Abbr,

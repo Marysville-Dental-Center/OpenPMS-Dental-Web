@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What each of the three parts can be narrowed by. It counts with OK.
 import { useState } from "react";
+import { useClinics } from "../../../app/clinics";
 import { defsOf, isPrefOn, type Lists, prefOf, useLists } from "../../../app/lists";
 import { Button } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
@@ -29,7 +30,8 @@ export function RecallFilters({
 }) {
   const [filter, setFilter] = useState(first);
   const [faults, setFaults] = useState<Partial<Record<"from" | "to", string | null>>>({});
-  const { lists } = useLists("Providers", "Clinics", "Sites", "RecallTypes", "Defs");
+  const { lists } = useLists("Providers", "Clinics", "Sites", "RecallTypes", "Defs", "Prefs");
+  const clinics = useClinics(lists);
   const change = (next: Partial<Filter>) => setFilter({ ...filter, ...next });
   const wrong = faults.from ?? faults.to;
   const showing = new Set(prefOf(prefs, "RecallTypesShowingInList").split(",").filter(Boolean).map(Number));
@@ -93,15 +95,17 @@ export function RecallFilters({
             />
           </>
         )}
-        {lists && prefOf(prefs, "EasyNoClinics") === "0" && (
+        {clinics?.isOn && (
           <PickField
             label="Clinic"
             none="All"
             canBeNone
             value={filter.clinic}
             choices={[
-              { value: 0, text: "Unassigned" },
-              ...lists.Clinics.map((one) => ({ value: one.ClinicNum, text: one.Description, isHidden: one.IsHidden })),
+              ...(clinics.may(0) ? [{ value: 0, text: "Unassigned" }] : []),
+              ...clinics
+                .rows(filter.clinic)
+                .map((one) => ({ value: one.ClinicNum, text: one.Description, isHidden: one.IsHidden })),
             ]}
             onChange={(clinic) => change({ clinic })}
           />

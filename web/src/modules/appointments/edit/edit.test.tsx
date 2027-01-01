@@ -243,3 +243,52 @@ test("a field of the practice that a colleague changes meanwhile isn't written o
   await waitFor(() => expect(sent()).toEqual(["Theirs", "Mine"]));
   await settle();
 });
+
+test("somebody who is limited to some clinics is offered these, and the appointment's own", async () => {
+  practice.set({ EasyNoClinics: "0" });
+  const { AptNum } = await oneOf("2027-07-01");
+  const clinics = ["North", "South", "East"].map((Description, at) => ({
+    ClinicNum: at + 1,
+    Description,
+    Abbr: Description,
+    ItemOrder: at,
+    IsHidden: false,
+  }));
+  const [mine, own] = clinics;
+  practice.instead.set("/referencedata", ({ query }) => ({
+    status: 200,
+    body: {
+      Items: (made.referenceData((query.get("Lists") ?? "").split(",")) as { Name: string }[]).map((one) =>
+        one.Name === "Clinics" ? { ...one, Rows: clinics } : one,
+      ),
+      ServerDateTime: new Date().toISOString(),
+    },
+  }));
+  practice.instead.set("/auth/me", () => ({
+    status: 200,
+    body: {
+      User: { UserNum: 1, UserName: "Fran Dummy" },
+      Permissions: all.map((PermType) => ({ PermType })),
+      Clinics: { Enabled: true, IsRestricted: true, ClinicNums: [mine?.ClinicNum] },
+    },
+  }));
+  // The appointment stands in the second one.
+  const stored = await practice.fetch(`/api/v1/appointments/${AptNum}/Edit`, { headers: new Headers() });
+  const window = (await stored.json()) as { Appointment: object };
+  practice.instead.set(`/appointments/${AptNum}/Edit`, () => ({
+    status: 200,
+    body: { ...window, Appointment: { ...window.Appointment, ClinicNum: 2 } },
+  }));
+  history.replaceState(null, "", `/appointments/${AptNum}`);
+  render(<Frame />);
+  await screen.findByRole("heading", { name: "Procedures" });
+  press("More fields");
+  const field = await within(main()).findByRole("combobox", { name: "Clinic" });
+  expect(field.textContent).toContain("South");
+  fireEvent.click(field);
+  const offered = (await screen.findAllByRole("option")).map((one) => one.textContent ?? "");
+  const named = clinics.filter(({ Description }) => offered.some((one) => one.includes(Description)));
+  expect(named).toEqual([mine, own]);
+  expect(offered).toHaveLength(2);
+  await settle();
+});
