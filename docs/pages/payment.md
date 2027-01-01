@@ -62,7 +62,11 @@ What only the account knows is asked by the API (409 `question`): a charge that 
 
 After a new claim Allocate Unearned opens by itself (`ShowAllocateUnearnedPaymentPrompt`, something Unearned, and a part of the claim that the patient owes). The claims of the other plans are made when one saves or cancels it.
 
-After Save a new payment stays open at its own address, with its receipt to come; Allocate Unearned leads back to the account. When somebody else has saved the payment meanwhile, what was typed stays, and one chooses when to see the newer one.
+After Save a new payment stays open at its own address, with **Print Receipt**; Allocate Unearned leads back to the account. When somebody else has saved the payment meanwhile, what was typed stays, and one chooses when to see the newer one.
+
+**Print Receipt** shows what the card company gave for the payment (`Payment.Receipt`) as a strip of paper, and prints it; the audit trail hears of it. **E-Mail Receipt**, where the practice allows it (`AllowEmailCCReceipt`), opens a new e-mail to the patient with the same paper.
+
+**Refund (work not performed)** is Refund with what comes off the account: for each split on a procedure or an adjustment an adjustment of the type `RefundAdjustmentType`, which one can change or leave out. Both go in one save.
 
 **Charge card...** opens the panel Card, and Return and Void are for a payment by card: [cards.md](cards.md#charging-a-card).
 
@@ -70,8 +74,6 @@ After Save a new payment stays open at its own address, with its receipt to come
 
 | | |
 |---|---|
-| Print Receipt, E-Mail Receipt | With the statements |
 | A payment link | Later, in the Windows app until then |
-| Refund (work not performed) | Later |
 | "None (Income Transfer)" for a new payment, and the Income Transfer Manager | Later. A transfer that is stored opens here |
 | The deposit account, and recurring charges | The choice of an account is left to the API's first one (`DepositAccountNum` is not sent) |

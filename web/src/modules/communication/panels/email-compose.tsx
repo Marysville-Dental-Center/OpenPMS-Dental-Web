@@ -267,7 +267,10 @@ function beginning({
   // A message that goes on as another one is as it was; an answer, and one to somebody, gets an autograph.
   if (start?.fromText) return start;
   const from = lists.EmailAddresses.find((one) => one.EmailAddressNum === start?.from) ?? own;
-  const files = attach.flatMap((one) => ("DocNum" in one ? [{ DisplayedFileName: one.name, DocNum: one.DocNum }] : []));
+  const files = attach.flatMap((one): Draft["files"] => {
+    if ("DocNum" in one) return [{ DisplayedFileName: one.name, DocNum: one.DocNum }];
+    return "ActualFileName" in one ? [{ DisplayedFileName: one.name, ActualFileName: one.ActualFileName }] : [];
+  });
   const draft = start ?? { ...emptyDraft, to: split(to ?? patient?.Email ?? ""), subject, files };
   const autograph = autographOf(lists.EmailAutographs, from);
   return {

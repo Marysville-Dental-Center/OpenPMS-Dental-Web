@@ -17,6 +17,8 @@ import { Wrong } from "./Wrong";
  */
 export type EmailAttach =
   | { name: string; DocNum: number }
+  /** A file that the page has made, and has given to the API already (`uploadEmailAttach`). */
+  | { name: string; ActualFileName: string }
   | {
       name: string;
       paper:

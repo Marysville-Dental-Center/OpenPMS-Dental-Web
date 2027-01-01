@@ -7,13 +7,13 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
-import { later } from "../../../app/later";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
-import { useUnsaved } from "../../../app/panel";
+import { useSidePanel, useUnsaved } from "../../../app/panel";
+import { useOpenPanel } from "../../../app/panels";
 import { isCancelled } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
-import { isInDoubt } from "../../../app/saving";
+import { isInDoubt, useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { type Blocked, Button, blockedText } from "../../../ui/Button";
 import { Card, PageHead } from "../../../ui/Card";
@@ -55,7 +55,10 @@ import {
   type Fields as Typed,
   withRest,
 } from "./payment-save";
+import { Receipt } from "./ReceiptPanel";
 import { Refund } from "./Refund";
+import { receiptForm, receiptName } from "./receipt";
+import { workOf } from "./refund-work";
 import { SplitList } from "./SplitList";
 import { usePaymentSaves } from "./saves";
 import {
@@ -121,6 +124,9 @@ export function PaymentForm({
   const tell = useTell();
   const saves = usePaymentSaves();
   const account = `/patients/${PatNum}/account`;
+  const panel = useSidePanel();
+  const openPanel = useOpenPanel();
+  const { save: upload } = useSave("uploadEmailAttach");
   const memory = useQueryClient();
   const goOn = useGoOn(PatNum);
   /** New Claim asked for this: the claims of the other plans are made afterwards, also when one allocates nothing. */
@@ -158,11 +164,11 @@ export function PaymentForm({
   const [source, setSource] = useState<"Family" | "Agency" | null>(null);
   const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set());
   const [editing, setEditing] = useState<{ split: Split; isNew: boolean } | null>(null);
-  const [isRefunding, setRefunding] = useState(wantsRefund);
+  const [refunding, setRefunding] = useState<"payment" | "work" | null>(wantsRefund ? "payment" : null);
   const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
   /** The answer to one's own save got lost: a newer payment is then probably one's own. */
   const [isOwnChange, setOwnChange] = useState(false);
-  const [busy, setBusy] = useState<"save" | "delete" | "leave" | null>(null);
+  const [busy, setBusy] = useState<"save" | "delete" | "leave" | "email" | null>(null);
   /** Saved or gone, and where one goes then. */
   const [end, setEnd] = useState<{ address: string | null } | null>(null);
   const [card, setCard] = useState<Task | null>(null);
@@ -351,7 +357,6 @@ export function PaymentForm({
   };
   useKeys([{ keys: "Ctrl+S", does: "Save", run: () => void save() }]);
 
-  const notYet = (text: string): MenuEntry => ({ text, onSelect: () => {}, why: later });
   const original = originalOf(begun);
   const undo = (Kind: "Refund" | "Void"): MenuEntry => ({
     text: Kind === "Refund" ? "Return" : "Void",
@@ -367,16 +372,68 @@ export function PaymentForm({
   const byCard: Blocked = isCard ? { why: "A payment by card goes back with Return or Void." } : {};
   const unsaved: Blocked = isChanged ? { why: "Save the payment first." } : {};
   const firstOf = (...all: readonly Blocked[]): Blocked => all.find(isOff) ?? {};
+  const openReceipt = () =>
+    void panel.open(
+      <Receipt receipt={stored?.Receipt ?? ""} PatNum={stored?.PatNum ?? PatNum} onClose={panel.close} />,
+      {
+        name: `receipt ${stored?.PayNum}`,
+      },
+    );
+  /** The same paper as Print Receipt, with an e-mail to the patient whose payment it is. */
+  const emailReceipt = async () => {
+    if (busy || !stored) return;
+    setMessage(null);
+    setBusy("email");
+    const kept = await upload({ Body: await receiptForm(stored.Receipt ?? "") });
+    setBusy(null);
+    if (!kept.ok)
+      return setMessage({ text: `The receipt could not be attached. ${wordsOf(kept.error)}`, isDoubt: false });
+    const { ActualFileName } = kept.data;
+    await openPanel("email-compose", {
+      PatNum: stored.PatNum ?? PatNum,
+      Attach: [{ name: receiptName, ActualFileName }],
+      Subject: `Receipt for payment received ${date(stored.PayDate)}`,
+      MsgType: "PaymentReceipt",
+    });
+  };
+  const noReceipt: Blocked = stored?.Receipt?.trim() ? {} : { why: "There is no receipt for this payment." };
+  const wordsForSplit = ({ ProcNum, AdjNum, PatNum: whose }: (typeof begun.Splits)[number]) => {
+    const isOnIt = ({ charge }: ChargeRow) =>
+      ProcNum
+        ? charge.Type === "Procedure" && charge.ProcNum === ProcNum
+        : charge.Type === "Adjustment" && charge.AdjNum === AdjNum;
+    const row = rows.find(isOnIt);
+    const name = row ? [row.date, row.tooth && `#${row.tooth}`, row.code].filter(Boolean).join(" ") : "";
+    return [name || (ProcNum ? "Procedure" : "Adjustment"), nameOf(whose ?? 0)].filter(Boolean).join(", ");
+  };
+  const refundType = lists.text("RefundAdjustmentType");
+  const noWorkRefund: Blocked = Number(refundType)
+    ? {}
+    : {
+        why: "Refund adjustment type has not been set. Please go to Setup | Preferences | Account - General | Adjustments to fix this.",
+      };
   const more: MenuEntries = [
-    notYet("E-Mail Receipt"),
+    ...(lists.isOn("AllowEmailCCReceipt")
+      ? [
+          {
+            text: "E-Mail Receipt",
+            onSelect: () => void emailReceipt(),
+            ...firstOf(rights.missing("EmailSend"), noReceipt),
+          },
+        ]
+      : []),
     "line",
     {
       text: "Delete Splits",
       onSelect: () => setSplits([]),
       ...(isAllocating || splits.length === 0 ? { why: "There are none." } : isLocked ? blocks.changeAmount : {}),
     },
-    { text: "Refund", onSelect: () => setRefunding(true), ...firstOf(byCard, blocks.refund, unsaved) },
-    notYet("Refund (work not performed)"),
+    { text: "Refund", onSelect: () => setRefunding("payment"), ...firstOf(byCard, blocks.refund, unsaved) },
+    {
+      text: "Refund (work not performed)",
+      onSelect: () => setRefunding("work"),
+      ...firstOf(byCard, blocks.refund, noWorkRefund, unsaved),
+    },
     undo("Refund"),
     undo("Void"),
     "line",
@@ -444,7 +501,7 @@ export function PaymentForm({
                 Save
               </Button>
             ) : (
-              <Button icon="print" why={later}>
+              <Button icon="print" {...noReceipt} onPress={openReceipt}>
                 Print Receipt
               </Button>
             )}
@@ -469,8 +526,8 @@ export function PaymentForm({
             : "Someone else changed this payment meanwhile. What you typed can't be saved any more."}
         </Bar>
       )}
-      {isRefunding && isOff(noRefund) && (
-        <Bar kind="info" onClose={() => setRefunding(false)}>
+      {refunding && isOff(noRefund) && (
+        <Bar kind="info" onClose={() => setRefunding(null)}>
           {`Refund: ${blockedText(noRefund)}`}
         </Bar>
       )}
@@ -743,12 +800,14 @@ export function PaymentForm({
           onClose={closeCard}
         />
       )}
-      {isRefunding && stored && !isOff(noRefund) && (
+      {refunding && stored && !isOff(noRefund) && (
         <Refund
           amount={cents(stored.PayAmt)}
           PayType={stored.PayType ?? 0}
           lists={lists}
-          onClose={() => setRefunding(false)}
+          key={refunding}
+          work={refunding === "work" ? workOf(begun.Splits, Number(refundType), wordsForSplit) : undefined}
+          onClose={() => setRefunding(null)}
           onRefund={async (body) => {
             const back = await saves.refund(stored.PayNum ?? 0, body, begun.WholeETag ?? "");
             if (!back.ok) return failed(back.error) ?? { text: "Nothing was refunded.", isDoubt: false };

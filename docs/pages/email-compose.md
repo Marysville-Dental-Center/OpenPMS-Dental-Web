@@ -19,7 +19,8 @@ Read from the Windows app at 87620d5e0 (release 1.0.4).
 
 `Attach` is a list of either
 
-- **an image of the patient**, `{ name, DocNum }`. The API copies its file; or
+- **an image of the patient**, `{ name, DocNum }`. The API copies its file;
+- **a file that the page has made** and has given to the API already (`uploadEmailAttach`), `{ name, ActualFileName }`, as the receipt of a card payment; or
 - **a paper that the web server makes**, `{ name, paper: { kind: "Statement", StatementNum } }`, `{ kind: "Sheet", SheetNum }` (as it is stored, or the PDF that was filed of it), or `{ kind: "TreatmentPlan", TreatPlanNum }`. The panel has it made
   as it opens, gives it to the API (`uploadEmailAttach`), and attaches it under `name`. Nothing is sent or saved before that, and **Show** in its menu shows it. One that fails is named above the
   message with the reason and **Retry**, and Send asks whether the message shall go without it.

@@ -560,6 +560,18 @@ test("images of the patient go along, by their number; a paper of a treatment pl
   });
 });
 
+test("a file that the page has made and given to the API already goes along under its name", async () => {
+  const Attach = [{ name: "Receipt.pdf", ActualFileName: "b/78" }];
+  await open({ PatNum: 912, Subject: "Receipt", MsgType: "PaymentReceipt", Attach });
+  await textField();
+  press("Send");
+  await isGone();
+  expect(sentOnes()[0]?.body).toMatchObject({
+    MsgType: "PaymentReceipt",
+    Attachments: [{ DisplayedFileName: "Receipt.pdf", ActualFileName: "b/78" }],
+  });
+});
+
 test("to somebody else than the patient; an address that isn't known stays empty", async () => {
   await open({ PatNum: 912, To: "lab@example.com" });
   await screen.findByRole("button", { name: "Remove lab@example.com" });

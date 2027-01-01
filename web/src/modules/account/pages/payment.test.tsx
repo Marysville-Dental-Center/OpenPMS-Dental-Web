@@ -121,11 +121,13 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   const name = `${method} ${path}${url.search}`;
   const head = new Headers(headers);
   const [etag, key] = [head.get("If-Match"), head.get("Idempotency-Key")];
-  sent.push({ name, body: body ? JSON.parse(String(body)) : undefined, etag, key });
+  const given = body instanceof FormData ? body : body && JSON.parse(String(body));
+  sent.push({ name, body: given || undefined, etag, key });
   const refusal = refusals[name]?.shift();
   if (refusal === "lost") throw new TypeError("no answer");
   if (refusal) return say(refusal.status, { type: "about:blank", title: "Refused", ...refusal });
   if (method === "DELETE") return say(204);
+  if (path === "/emailattaches/Files") return say(201, { ActualFileName: "b/78" });
   if (path === "/cardtransactions/Start") return say(201, { CardTransaction: cardTransaction });
   if (isCard) return say(200, { ...cardTransaction, State: "Sent" });
   return say(200, { Payment: { PayNum: 7 }, Splits: [], LedgerSaveNum: 1 });
@@ -634,4 +636,54 @@ test.each([
   press("Done");
   await screen.findByText(/Somebody has to settle it/);
   expect([isOff("Save"), isOff("Charge card...")]).toEqual([false, true]);
+});
+
+test("Print Receipt shows what the card company gave for the payment; without one it says so", async () => {
+  URL.createObjectURL = () => "blob:made-up";
+  URL.revokeObjectURL = () => {};
+  window = stored();
+  open("/payments/7");
+  const button = await screen.findByRole("button", { name: "Print Receipt" });
+  expect(button.getAttribute("aria-disabled")).toBe("true");
+  cleanup();
+  const { Payment } = window;
+  window = stored({ Payment: { ...Payment, Receipt: "Made-up receipt\r\nTotal 50.00" } as typeof Payment });
+  open("/payments/7");
+  fireEvent.click(await screen.findByRole("button", { name: "Print Receipt" }));
+  const panel = await screen.findByRole("complementary", { name: "Receipt" });
+  expect(await within(panel).findByTitle("Receipt")).toBeTruthy();
+});
+
+test("E-Mail Receipt gives the same paper to the API, where the practice allows it", async () => {
+  prefs = { ...prefs, AllowEmailCCReceipt: "1" };
+  granted = [...all, "EmailSend"];
+  window = stored();
+  const { Payment } = window;
+  window = stored({ Payment: { ...Payment, Receipt: "Made-up receipt" } as typeof Payment });
+  open("/payments/7");
+  await screen.findByRole("button", { name: "Print Receipt" });
+  press("More actions");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "E-Mail Receipt" }));
+  await waitFor(() => expect(sent.map(({ name }) => name)).toEqual(["POST /emailattaches/Files"]));
+  const form = sent[0]?.body as unknown as FormData;
+  expect((form.get("File") as File).name).toBe("Receipt.pdf");
+});
+
+test("Refund of work that was not performed: what the payment was on comes off the account in the same save", async () => {
+  prefs = { ...prefs, RefundAdjustmentType: "31" };
+  window = stored();
+  open("/payments/7");
+  await screen.findByRole("button", { name: "Print Receipt" });
+  press("More actions");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Refund (work not performed)" }));
+  const panel = within(await screen.findByRole("region", { name: "Refund (work not performed)" }));
+  // What was paid ahead is no work.
+  expect(panel.getAllByRole("button", { name: /^Leave out/ })).toHaveLength(1);
+  fireEvent.click(panel.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({
+    name: "POST /payments/7/Refund",
+    etag: '"w1"',
+    body: { PayAmt: 50, Adjustments: [{ AdjType: 31, AdjAmt: -38.8, ProcNum: 11, PatNum: 1, AdjDate: today }] },
+  });
 });
