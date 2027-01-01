@@ -25,6 +25,8 @@ export interface Lists {
   opened: ReadonlySet<number>;
   /** How wide the list is for this person, in pixels; null: as the page likes. */
   width: number | null;
+  /** Where something new goes while no category is chosen (`ImageCategoryDefault`); 0: the practice has set none. */
+  usual: number;
 }
 
 export interface Definition {
@@ -44,7 +46,15 @@ export function listsOf({ Defs, Prefs, UserOdPrefs }: PracticeLists<"Defs" | "Pr
     hasTeeth: !isPrefOn(Prefs, "PracticeIsMedicalOnly"),
     opened: new Set(own("ImageCategoryExpanded").map((row) => row.Fkey)),
     width: width > 0 ? width : null,
+    usual: Number(prefOf(Prefs, "ImageCategoryDefault")) || 0,
   };
+}
+
+/** Where something new goes: where one is, if that isn't hidden. After Defs.cs, GetImageCategoryForNew. */
+export function categoryForNew(now: number | undefined, { categories, usual }: Lists): Definition | undefined {
+  const open = categories.filter((one) => !one.IsHidden);
+  const by = (number: number | undefined) => open.find((one) => one.DefNum === number);
+  return by(now) ?? by(usual) ?? open[0];
 }
 
 /** The day in the practice: the API writes times in its zone. */

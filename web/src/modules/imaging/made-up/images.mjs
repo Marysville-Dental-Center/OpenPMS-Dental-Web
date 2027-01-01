@@ -4,7 +4,7 @@
 import { createCipheriv } from "node:crypto";
 import { crc32, deflateSync } from "node:zlib";
 import { staff } from "../../../../dev/people.mjs";
-import { needs, refuse } from "../../../../dev/world.mjs";
+import { File, needs, refuse } from "../../../../dev/world.mjs";
 import { film } from "./film.mjs";
 
 const day = (number) =>
@@ -249,11 +249,18 @@ const presets = new Map();
 /** Patients whose folder was looked through, and documents whose note a file was made of. */
 const adopted = new Set();
 const converted = new Set();
+/** The blank forms of the practice. */
+const forms = ["Consent for an extraction.pdf", "Medical history.pdf", "Receipt of privacy practices.pdf"];
+/** Documents that were brought in since, by their number: from the 900th of their patient on. And files that were given and not yet recorded. */
+const brought = new Map();
+const files = new Map();
 /** Small pictures that a page has given: of which version, and the bytes. By "d912004" and "m912". */
 const smalls = new Map();
 const smallOf = (key, version) => (smalls.get(key)?.version === version ? smalls.get(key).bytes : undefined);
 /** As it was at the beginning, for the next test. */
 export function forgetSaves() {
+  brought.clear();
+  files.clear();
   adopted.clear();
   converted.clear();
   smalls.clear();
@@ -311,6 +318,7 @@ function documentOf(DocNum, patients) {
       ...(slot === 4 && { CropX: 40, CropY: 20, CropW: 600, CropH: 460 }),
     };
   if (!isMany && slot === 17) made = { ...xray, Description: "Retake", MountItemNum: beside };
+  made ??= brought.get(DocNum);
   if (!made) return undefined;
   const {
     ending,
@@ -760,6 +768,38 @@ export function savesOf({ patients, change }) {
       for (const { DocNum } of Items) tellDocument(DocNum, "created");
       return { Items, CountRecategorized: 0 };
     },
+    "GET /practicefiles": ({ query }) => ({
+      Items:
+        query.get("Folder") === "Forms"
+          ? forms.map((Name) => ({ Name, Size: 41_000, ModifiedAt: "2026-02-03T09:00:00-08:00" }))
+          : [],
+    }),
+    "GET /practicefiles/File": ({ query }) => {
+      if (!forms.includes(query.get("Name"))) throw refuse(404, "file_missing", "The file isn't there");
+      return new File("application/pdf", pdf(query.get("Name")));
+    },
+    // What the page sends beside the file, in place of a form with both.
+    "POST /documents/Files": ({ given: { PatNum, Extension, FileKey, Sha256, Origin } }) => {
+      const before = files.get(FileKey);
+      if (before) return before;
+      const stored = { PatNum, FileName: `Invented${FileKey.slice(0, 8)}${Extension}`, FileKey, Size: 41_000, Sha256 };
+      files.set(FileKey, { ...stored, Origin });
+      return stored;
+    },
+    "POST /documents/Files/Discard": ({ given: { FileKey } }) => void files.delete(FileKey),
+    "POST /documents": ({ session, answer, given: { Sha256: _, Origin, PatNum, FileName, ...fields } }) => {
+      if (Origin !== "ImagesForm") needs(session, "ImageCreate");
+      const DocNum = PatNum * 1000 + 900 + brought.size;
+      brought.set(DocNum, { ending: FileName.split(".").pop(), DateCreated: taken, FileName, ...fields });
+      tellDocument(DocNum, "created");
+      answer.setHeader("ETag", versionOf(DocNum));
+      return documentOf(DocNum, patients).Document;
+    },
+    // The made-up tasks are in their own module. One of them has the first X-ray attached.
+    "GET /taskattachments": ({ query }) => ({
+      Items: [912001].includes(Number(query.get("DocNum"))) ? [{ TaskAttachmentNum: 1, TaskNum: 502 }] : [],
+      Next: null,
+    }),
     "POST /documents/{}/ConvertNote": ({ nums: [DocNum] }) => {
       if (!documentOf(DocNum, patients)?.IsNoteFile)
         throw refuse(409, "no_note_file", "The note of this document holds no file");
@@ -795,7 +835,7 @@ export function savesOf({ patients, change }) {
     "PUT /documents/{}": ({ nums: [DocNum], session, request, answer, given: { Reason, SlotTeethToo, ...fields } }) => {
       const before = documentOf(DocNum, patients)?.Document;
       if (!before) throw refuse(404, "not_found", "There is no such image");
-      needs(session, "ImageEdit");
+      if (!brought.has(DocNum)) needs(session, "ImageEdit");
       if (request.headers["if-match"] !== versionOf(DocNum))
         throw refuse(412, "precondition_failed", "Changed by somebody else");
       const isTurned = (fields.DegreesRotated ?? before.DegreesRotated) !== before.DegreesRotated && Reason !== "Flip";
@@ -810,9 +850,9 @@ export function savesOf({ patients, change }) {
       answer.setHeader("ETag", versionOf(DocNum));
       return documentOf(DocNum, patients).Document;
     },
-    "DELETE /documents/{}": ({ nums: [DocNum], session, request }) => {
+    "DELETE /documents/{}": ({ nums: [DocNum], url, session, request }) => {
       if (!documentOf(DocNum, patients)) throw refuse(404, "not_found", "There is no such image");
-      needs(session, "ImageDelete");
+      if (url.searchParams.get("Reason") !== "Cancelled") needs(session, "ImageDelete");
       if (request.headers["if-match"] !== versionOf(DocNum)) throw old();
       gone.add(DocNum);
       tellDocument(DocNum, "deleted");

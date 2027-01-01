@@ -111,3 +111,7 @@
     min-height: 0;
   }
 }
+
+.headPlace {
+  display: contents;
+}

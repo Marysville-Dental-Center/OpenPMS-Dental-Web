@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
 import { fileKindOf, type ImageRow, keyOf, kindOf } from "./answers";
-import { categoriesOf, type Lists, listsOf } from "./categories";
+import { categoriesOf, categoryForNew, type Lists, listsOf } from "./categories";
 import { teethWords } from "./teeth";
 
 const lists: Lists = {
@@ -16,6 +16,7 @@ const lists: Lists = {
   hasTeeth: true,
   opened: new Set(),
   width: null,
+  usual: 0,
 };
 const row = (number: number, day: string, DocCategory: number | null, more: Partial<ImageRow> = {}): ImageRow => ({
   DocNum: number,
@@ -99,4 +100,13 @@ test("teeth are named as the practice does", () => {
   expect(teethWords("3,19", 1)).toBe("Teeth: 16, 36");
   expect(teethWords("3", 3)).toBe("Tooth: 6 (3)");
   expect(teethWords("", 0)).toBe("");
+});
+
+test("something new goes where one is, else to the practice's usual category, else to the first", () => {
+  const into = (now: number | undefined, usual = 0) => categoryForNew(now, { ...lists, usual })?.ItemName;
+  expect(into(4)).toBe("Empty");
+  expect(into(1, 4)).toBe("Empty");
+  expect(into(undefined, 3)).toBe("X-rays");
+  expect(into(0)).toBe("X-rays");
+  expect(categoryForNew(1, { ...lists, categories: [] })).toBeUndefined();
 });

@@ -622,6 +622,7 @@ GET	/payortypes	listPayorTypes	read
 GET	/pharmclinics	listPharmClinics	read
 GET	/popups	listPopups	read
 GET	/cardtransactions/Portal	listPortalPayments	read
+GET	/practicefiles	listPracticeFiles	read
 GET	/preferences	listPreferences	read
 GET	/procbuttonquicks	listProcButtonQuicks	read
 GET	/refattaches/ProcTrack	listProceduresReferred	read
@@ -655,6 +656,7 @@ GET	/supplylots	listSupplyLots	read
 GET	/supplyneededs/Shown	listSupplyNeededsShown	read
 GET	/supplyorders	listSupplyOrders	read
 GET	/supplyprocpendings/Shown	listSupplyProcPendingsShown	read
+GET	/taskattachments	listTaskAttachments	read
 GET	/tasklists/Counts	listTaskListCounts	read
 GET	/tasksubscriptions	listTaskSubscriptions	read
 GET	/tasks	listTasks	read

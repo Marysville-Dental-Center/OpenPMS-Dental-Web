@@ -14,6 +14,7 @@ import { dayOf } from "./categories";
 import { toDelete, toDeleteMount, toEdit } from "./changes/rights";
 import { nameOfRow } from "./changes/whole";
 import { useDownload } from "./Download";
+import { useFindTasks } from "./FindTasks";
 import { useInfo } from "./Info";
 import { COPY, type Out, useOut, waitingFor } from "./out/useOut";
 import { fitsInSlot } from "./useListDrag";
@@ -103,6 +104,7 @@ export function useEntries({
   const view = read?.Document.PatNum === patNum ? read : undefined;
   const download = useDownload(view);
   const openInfo = useInfo(patNum);
+  const findTasks = useFindTasks();
   const out = useOut(patNum);
   if (!row) return [];
 
@@ -143,6 +145,7 @@ export function useEntries({
     ...(!isMount && hasTeeth
       ? [{ text: "Teeth", keys: "T", onSelect: () => openInfo({ docNum: DocNum }, "teeth") }]
       : []),
+    ...(!isMount ? [{ text: "Find Tasks", onSelect: () => findTasks(DocNum, nameOfRow(row)) }] : []),
     ...(leaving.length > 0 ? (["line"] as const) : []),
     ...leaving,
     ...(download ? [download] : !isMount && !view && row.FileName ? [notRead] : []),

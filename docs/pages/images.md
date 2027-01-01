@@ -4,7 +4,7 @@
 delete. Its parts: [the viewer](viewer.md), [mounts](mount.md), [an item's details](image-info.md), [new images](image-import.md).
 
 **Status.** 2027-01-01. The Windows app's windows are read (at `08423b383`). Built for phase 1, in `web/src/modules/imaging`: the page, with the list, the strip, the chosen image, mount,
-video or PDF, note and signature, in the look of the design; and what one does to a whole item: the menu of list and strip, Info, Teeth, Delete, Move to Patient, another category; and to several: Delete, Group into Mount; Print, Export and Copy; and what is opened and how wide the list is stay for the person. Import and Mount / Acquire stand there and say that they are in the Windows app; **Camera** is a menu with the way to the [Unassigned captures](unassigned-images.md). The images of a mount can be moved, turned and taken out ([mounts](mount.md)). Against made-up answers so far. What is still missing stands [below](#not-done-not-tried).
+video or PDF, note and signature, in the look of the design; and what one does to a whole item: the menu of list and strip, Info, Teeth, Delete, Move to Patient, Find Tasks, another category; blank forms of the practice; and to several: Delete, Group into Mount; Print, Export and Copy; and what is opened and how wide the list is stay for the person. Import and Mount / Acquire stand there and say that they are in the Windows app; **Camera** is a menu with the way to the [Unassigned captures](unassigned-images.md). The images of a mount can be moved, turned and taken out ([mounts](mount.md)). Against made-up answers so far. What is still missing stands [below](#not-done-not-tried).
 
 **Read for it:** `Main Modules/ControlImages*.cs` (nine files), `ImageSelector.xaml.cs`, `WindowingSlider`, `ZoomSlider`, `Forms/FormImagePickerPatient*.cs`, `Api/Images/ImagesCalls.cs`.
 Of `Imaging/ImageStore.cs` only the parts that file, move and delete.
@@ -58,8 +58,8 @@ What the security log says is written by the API with the save.
 | Delete several | As above, for each | One question with each by name and day, and what goes along; below them those that stay, each with the reason | The same, one after another, as the API has no save for several | 4, built |
 | Group into Mount... | `ImageCreate`; `ImageEdit` by date and `SignedImageEdit` for each | Only single images ([mounts](mount.md#group-into-mount)) | `groupImagesIntoMount` | 4, built |
 | Move to Patient... | `ImageDelete` by date; signed: `SignedImageEdit` too | Not to the same patient; not while a task, a laboratory order, a sheet, a statement or a saved treatment plan has it. Asks, and says what goes along: a whole mount, the other image of a pair | `moveImagesToPatient`, which enters it in the log of both patients | 4, built |
-| Forms | `ImagingModule` | Without any: says how blank forms get into the list | `getPracticeFile`, then as a [new image](image-import.md) with `Origin` `ImagesForm`. Its details open; Cancel there takes it back | 4 |
-| Find Tasks | | | `listTaskAttachments` | 4 |
+| Forms | `ImagingModule` | A panel that names the patient and the category, with the practice's blank forms (`listPracticeFiles`); each press adds one. Without any: says how they get into the list | `getPracticeFile`, then as a [new image](image-import.md) with `Origin` `ImagesForm`. Its [details](image-info.md) open; Cancel there takes it back | 4, built |
+| Find Tasks | | The tasks that have this document attached, in a panel; a press opens the task. Not for a mount, as none can be attached | `listTaskAttachments`, `searchTasks` | 4, built |
 
 **Delete and Move to Patient can't be taken back.** Right before the question the item is read from the server, so the question names what is there now, and the save goes with that
 version. If somebody changed it since, nothing is done. When no answer comes, the page says that it may have been deleted or moved, reads the list again, and never sends it a
@@ -122,7 +122,7 @@ The image beside the list has the buttons for its size and no others; brightness
 as large as there is room, with buttons and a menu for its slots ([mounts](mount.md)). Info stands above the image.
 
 **One menu** for an item: a right click in the list or the strip, the menu key, or **...** above the image. Who opens it on an item chooses that one, so that the menu is always for what shows. In it, as far as it fits the item: Open large, Info,
-Teeth | Print, Export, Export TIFF, Copy, Copy without drawings, Download | Split into Single Images, Group into Mount... | Move to Patient..., Delete. A category has **Print All in Category** in its own menu, and beside the list when it is chosen. With several chosen it has Group into Mount... and Delete, for all of them. Keys for the chosen item: `Alt+Enter`, `T`, `Delete`; in an open mount they are for the image of the chosen slot, and without one for the mount.
+Teeth, Find Tasks | Print, Export, Export TIFF, Copy, Copy without drawings, Download | Split into Single Images, Group into Mount... | Move to Patient..., Delete. A category has **Print All in Category** in its own menu, and beside the list when it is chosen. With several chosen it has Group into Mount... and Delete, for all of them. Keys for the chosen item: `Alt+Enter`, `T`, `Delete`; in an open mount they are for the image of the chosen slot, and without one for the mount.
 
 **From the list into a mount:** while a mount is open, a single image is dragged from the list or the strip onto a slot ([mounts](mount.md#what-one-does-with-it)).
 
@@ -177,7 +177,7 @@ The page must never show one patient's image as another's. So it was decided:
 | Drag onto the mount that shows | The same ([mounts](mount.md)) |
 | Files dropped onto a category | The same ([new images](image-import.md)) |
 | Drag out to another program | **Export** |
-| Right click: Print, Delete, Info, Find Tasks, Split into Single Images, Group into Mount... | The same menu, also at **...** and with the menu key. Find Tasks isn't built yet |
+| Right click: Print, Delete, Info, Find Tasks, Split into Single Images, Group into Mount... | The same menu, also at **...** and with the menu key |
 | Print, with Print All in Category; Delete | The same in the menus; key Delete. All in Category is one print for the images and one for each PDF, not a single one |
 | Info, Teeth, Sign | [An item's details](image-info.md) |
 | Enhance, and the two sliders | [Viewer](viewer.md) |
@@ -185,7 +185,7 @@ The page must never show one patient's image as another's. So it was decided:
 | Unsaved photos, at the arrow of Camera | **Unassigned captures** in the menu Camera. It leads to the page for all patients; who has none of its three rights (Image Create, Image Edit, Image Delete) hears so there |
 | Mount / Acquire, Camera, Quick photos, Video window | Take X-rays and photos: places of their own, phase 4 |
 | Export, with Export TIFF; Copy, with Copy without drawings | The same in the menu; key Ctrl+C. The browser asks where the file goes, or puts it among the downloads |
-| Forms | The same |
+| Forms, with the names at its arrow | **Forms**: the names in a panel |
 | Move to Patient... | In the item's menu |
 | Buttons of other programs | The same place in the toolbar |
 | Note and signature below the image | The same |
@@ -196,7 +196,6 @@ The page must never show one patient's image as another's. So it was decided:
 
 ## Not done, not tried
 
-- Forms and Find Tasks.
 - **Videos:** which part plays is chosen in the Windows app (**Set start**, **Set end**), and so is **Save frame as photo**. The whole file comes before it plays, so a long film lets one wait. Tried with a made-up film in Chromium.
 - Other files aren't opened: one downloads them.
 - A DICOM file that came by the folder gets its first brightness and contrast (`prepareDocumentImage`) in the Windows app, as the web server doesn't read the file yet.

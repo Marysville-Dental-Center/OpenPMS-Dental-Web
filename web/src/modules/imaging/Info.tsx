@@ -53,15 +53,29 @@ import { numberingOf, teethWords } from "./teeth";
 
 export type Described = { docNum: number } | { mountNum: number };
 
+/** Something that was just brought in. Until its details are saved, closing the panel takes it back. */
+export interface IsNew {
+  /** What it is, as in "The form was taken back." */
+  word: string;
+  /** Saved, or it couldn't be taken back. It is kept here as the panel may be drawn anew, as after the audit trail. */
+  kept: { current: boolean };
+  onTakenBack: () => void;
+}
+
 /** `openInfo({ docNum }, "teeth")`: with the keyboard at the teeth. */
-export function useInfo(patNum: number): (what: Described, part?: "teeth") => void {
+export function useInfo(patNum: number): (what: Described, part?: "teeth" | IsNew) => void {
   const { open } = useSidePanel();
   return useCallback(
     (what, part) => {
       const isImage = "docNum" in what;
-      const name = `details of ${isImage ? `document ${what.docNum}` : `mount ${what.mountNum}`} ${part ?? ""}`;
+      const name = `details of ${isImage ? `document ${what.docNum}` : `mount ${what.mountNum}`} ${part === "teeth" ? part : ""}`;
       const panel = isImage ? (
-        <ImagePanel patNum={patNum} docNum={what.docNum} isAtTeeth={part === "teeth"} />
+        <ImagePanel
+          patNum={patNum}
+          docNum={what.docNum}
+          isAtTeeth={part === "teeth"}
+          isNew={typeof part === "object" ? part : undefined}
+        />
       ) : (
         <MountPanel patNum={patNum} mountNum={what.mountNum} />
       );
@@ -73,7 +87,17 @@ export function useInfo(patNum: number): (what: Described, part?: "teeth") => vo
 
 type Lists = PracticeLists<"Defs" | "Prefs" | "UserOdPrefs" | "Providers">;
 
-function ImagePanel({ patNum, docNum, isAtTeeth }: { patNum: number; docNum: number; isAtTeeth: boolean }) {
+function ImagePanel({
+  patNum,
+  docNum,
+  isAtTeeth,
+  isNew,
+}: {
+  patNum: number;
+  docNum: number;
+  isAtTeeth: boolean;
+  isNew: IsNew | undefined;
+}) {
   const view = useApi("getDocumentView", { Path: { DocNum: docNum } }, { shown: { PatNums: [patNum] } });
   const practice = useLists("Defs", "Prefs", "UserOdPrefs", "Providers");
   const shown = view.data?.data;
@@ -94,6 +118,7 @@ function ImagePanel({ patNum, docNum, isAtTeeth }: { patNum: number; docNum: num
       lists={practice.lists}
       ofSlot={place && (slot?.ItemOrder ?? 0) > 0 ? (slot?.ToothNumbers ?? "") : undefined}
       isAtTeeth={isAtTeeth}
+      isNew={isNew}
     />
   );
 }
@@ -199,11 +224,13 @@ function OfImage({
   lists,
   ofSlot,
   isAtTeeth,
+  isNew,
 }: {
   view: Schemas["DocumentView"];
   lists: Lists;
   ofSlot: string | undefined;
   isAtTeeth: boolean;
+  isNew: IsNew | undefined;
 }) {
   const { Document: document, Place } = view;
   const { DocNum = 0, PatNum } = document;
@@ -221,11 +248,19 @@ function OfImage({
   const [isTried, setTried] = useState(false);
   const [isForSlot, setForSlot] = useState(false);
   const { save, isSaving } = useSave("updateDocument");
+  const { save: takeBack } = useSave("deleteDocument");
+  const isTaking = useRef(false);
+  const [isKept, setKept] = useState(isNew?.kept.current ?? true);
+  const keepIt = () => {
+    if (isNew) isNew.kept.current = true;
+    setKept(true);
+  };
   const { refused, clear, message } = useSending();
   const isChanged = isUnsaved || isForSlot || Boolean(faults.when || faults.teeth);
   useUnsaved(isChanged);
 
-  const why = blockedText(toDescribe(missing, document, today));
+  // The details of something new belong to making it.
+  const why = isNew ? undefined : blockedText(toDescribe(missing, document, today));
   const readOnly = why !== undefined;
   const { toothNumbers, hasTeeth } = listsOf(lists);
   const numbering = numberingOf(toothNumbers);
@@ -251,8 +286,28 @@ function OfImage({
     }
     forget();
     setForSlot(false);
-    if (isChanged) tell({ kind: "done", text: "Saved" });
+    if (isChanged || !isKept) tell({ kind: "done", text: "Saved" });
+    keepIt();
     return true;
+  };
+  /** Closes it; something new that nobody saved goes with it. One that can't be taken back stays, and the next time the panel closes. */
+  const leave = async () => {
+    if (isTaking.current) return;
+    if (!isNew || isNew.kept.current) return close();
+    isTaking.current = true;
+    const { name, inputs } = viewOf({ patNum, docNum: DocNum });
+    const gone = await takeBack(
+      { Path: { DocNum }, Query: { Reason: "Cancelled" } },
+      { etag: view.ETag, screens: [listOf(patNum)], deletes: [{ name, inputs }] },
+    );
+    isTaking.current = false;
+    if (!gone.ok) {
+      keepIt();
+      return void refused(gone.error, { name, inputs });
+    }
+    tell({ kind: "done", text: `The ${isNew.word} was taken back.` });
+    close();
+    isNew.onTakenBack();
   };
 
   const slot = Place && (Place.ItemOrder > 0 ? `Slot ${Place.ItemOrder}` : "Unmounted image");
@@ -271,10 +326,17 @@ function OfImage({
           [whenWords(stored.DateCreated), stored.Description].filter(Boolean).join(": ")
         )
       }
-      onClose={close}
+      onClose={() => void leave()}
       isUnsaved={isChanged}
       isSaving={isSaving}
-      message={message ?? (why && <Bar kind="info">To read only. {why}</Bar>)}
+      message={
+        message ??
+        (why ? (
+          <Bar kind="info">To read only. {why}</Bar>
+        ) : (
+          !isKept && <Bar kind="info">{`This ${isNew?.word} is new. Save keeps it, Cancel takes it back.`}</Bar>
+        ))
+      }
       buttons={
         <Button
           onPress={() =>

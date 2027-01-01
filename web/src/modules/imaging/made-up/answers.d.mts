@@ -3,4 +3,4 @@
 export function begin(world: {
   patients: readonly { PatNum: number }[];
   change: (event: object) => void;
-}): (asked: object) => Promise<{ body?: unknown } | undefined>;
+}): (asked: object) => Promise<{ body?: unknown; bytes?: Uint8Array<ArrayBuffer>; type?: string } | undefined>;

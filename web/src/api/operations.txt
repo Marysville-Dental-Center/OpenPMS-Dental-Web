@@ -622,6 +622,7 @@ listPayorTypes
 listPharmClinics
 listPopups
 listPortalPayments
+listPracticeFiles
 listPreferences
 listProcButtonQuicks
 listProceduresReferred
@@ -655,6 +656,7 @@ listSupplyLots
 listSupplyNeededsShown
 listSupplyOrders
 listSupplyProcPendingsShown
+listTaskAttachments
 listTaskListCounts
 listTaskSubscriptions
 listTasks

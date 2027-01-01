@@ -55,6 +55,9 @@ let permissions: { PermType: string; DateLimit?: string }[] = [];
 /** Documents that a colleague has deleted. */
 const deleted = new Set<number>();
 
+/** The tasks that are found, and what was searched for. */
+const taskSearch: { Items: unknown[]; asked: unknown } = { Items: [], asked: null };
+
 const json = (status: number, body?: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), {
     status,
@@ -73,18 +76,29 @@ const answers = begin({ patients, change: () => {} });
 /** Saves, and what only they need, as the made-up web server answers them. */
 async function saveAnswer(method: string, url: URL, text: string, sent: Headers): Promise<Response | undefined> {
   const name = `${method} ${url.pathname.replace("/api/v1", "")}`;
-  if (method === "GET" && !/imageadjustpresets|mountdefs/.test(name)) return undefined;
+  if (method === "GET" && !/imageadjustpresets|mountdefs|practicefiles|taskattachments/.test(name)) return undefined;
   const given = JSON.parse(text);
   const headers = new Headers({ "Content-Type": "application/json" });
   const session = { user: { has: permissions.map(({ PermType }) => PermType) } };
   const request = { headers: { "if-match": sent.get("If-Match") } };
   const answer = { setHeader: (name: string, value: string) => headers.set(name, value) };
   try {
-    const made = await answers({ name, method, url, given, body: given, session, request, answer });
+    const made = await answers({
+      name,
+      method,
+      url,
+      query: url.searchParams,
+      given,
+      body: given,
+      session,
+      request,
+      answer,
+    });
     // What is open and how wide the list is goes a little later by itself, perhaps in the next test.
     if (name === "POST /userodprefs/Set") settings.push(given.Items);
     else if (isByItself(name)) byItself.push({ what: name, body: given });
     else if (made && method !== "GET") saves.push({ what: name, body: given });
+    if (made?.bytes) return new Response(made.bytes, { headers: { "Content-Type": made.type ?? "" } });
     return made && new Response(JSON.stringify(made.body ?? {}), { headers });
   } catch (error) {
     const { problem } = error as { problem: { status: number } };
@@ -127,11 +141,17 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
   if (url.pathname === "/api/v1/patients/912")
     // The whole birth date is for the paper alone, and has to be asked for so.
     return json(200, { ...patients[0], ...(url.searchParams.get("ForPrint") !== "true" && { Birthdate: null }) });
+  if (url.pathname === "/api/v1/tasks/Search") {
+    taskSearch.asked = JSON.parse(String(body));
+    return json(200, { Items: taskSearch.Items, HasMore: false });
+  }
   if (/popups/i.test(url.pathname)) return json(200, { Items: [] });
   const other = instead.get(url.pathname);
   if (other instanceof Promise) await other;
   else if (other) return json(other.status, { type: "about:blank", title: "No", ...other });
-  const made = await saveAnswer(method, url, String(body ?? "{}"), given);
+  // Of a form with a file what stands beside the file.
+  const sentText = body instanceof FormData ? await (body.get("Document") as Blob).text() : String(body ?? "{}");
+  const made = await saveAnswer(method, url, sentText, given);
   if (made) return made;
   const answer = imagesAnswer(method, url, patients);
   if (answer === undefined) return json(204);
@@ -1242,6 +1262,7 @@ test("one menu by right click in the list and in the strip, by the menu key, and
     "Open largeEnter",
     "InfoAlt+Enter",
     "TeethT",
+    "Find Tasks",
     "Print",
     "Export",
     expect.stringMatching(/^Copy( What is drawn.*)?Ctrl\+C$/),
@@ -1940,4 +1961,115 @@ test("Unassigned captures are at Camera, for who may file, change or delete imag
   await waitFor(() => expect(isOff(captures())).toBe(false));
   fireEvent.click(captures());
   await waitFor(() => expect(location.pathname).toBe("/images/unassigned"));
+});
+
+const forms = async () => {
+  press("Forms");
+  const box = await inPlainPanel("Forms");
+  await box.findByRole("button", { name: "Medical history.pdf" }, { timeout: 5000 });
+  return box;
+};
+const sent = (name: string) => saves.filter(({ what }) => what === name).map(({ body }) => body);
+
+test("a blank form goes into the chosen category, and its details open; Cancel there takes it back", async () => {
+  start("/patients/912/images?document=912006");
+  await tree();
+  const box = await forms();
+  expect(panel().textContent).toMatch(/For Sample, P912, born 03\/12\/1985. The form goes into "Letters"/);
+  await expectNoAxeFaults();
+  fireEvent.click(box.getByRole("button", { name: "Medical history.pdf" }));
+  const info = await inPanel("Item Info");
+  await info.findByText("This form is new. Save keeps it, Cancel takes it back.");
+  await waitFor(() => expect(location.search).toBe("?document=912900"));
+  const [file] = sent("POST /documents/Files");
+  const [record] = sent("POST /documents");
+  expect(file).toMatchObject({ PatNum: 912, Extension: ".pdf", Origin: "ImagesForm" });
+  expect(record).toMatchObject({ PatNum: 912, DocCategory: 105, ImgType: "Document", Origin: "ImagesForm" });
+  expect(record?.Sha256).toBe(file?.Sha256);
+  await expectNoAxeFaults();
+
+  fireEvent.click(info.getByRole("button", { name: "Cancel" }));
+  await screen.findByText("The form was taken back.");
+  expect(asked).toContain("DELETE /api/v1/documents/912900");
+  await waitFor(() => expect(item(/Referral letter/).getAttribute("aria-selected")).toBe("true"));
+  expect(panel()).toBeNull();
+});
+
+test("a form whose details are saved stays, also after its audit trail", async () => {
+  start("/patients/912/images");
+  await tree();
+  fireEvent.click((await forms()).getByRole("button", { name: "Medical history.pdf" }));
+  const info = await inPanel("Item Info");
+  fireEvent.change(info.getByRole("textbox", { name: /^Description/ }), { target: { value: "History, to sign" } });
+  fireEvent.click(info.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(screen.queryByText(/This form is new/)).toBeNull(), { timeout: 5000 });
+  await waitFor(() => expect(item(/History, to sign/)).toBeTruthy());
+  fireEvent.click(info.getByRole("button", { name: "Audit Trail" }));
+  const trail = await inPlainPanel("Audit Trail for Document");
+  fireEvent.click(trail.getAllByRole("button", { name: "Close" })[0] as HTMLElement);
+  fireEvent.click((await inPanel("Item Info")).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(panel()).toBeNull());
+  expect(asked.some((one) => one.startsWith("DELETE"))).toBe(false);
+});
+
+test("a form that failed half way goes on with the same file, and who gives up takes the file back", async () => {
+  start("/patients/912/images?document=912006");
+  await tree();
+  const box = await forms();
+  instead.set("/api/v1/documents", { status: 503, code: "store_unavailable" });
+  fireEvent.click(box.getByRole("button", { name: "Medical history.pdf" }));
+  await box.findByText("The form was not added.");
+  instead.clear();
+  fireEvent.click(box.getByRole("button", { name: "Try again" }));
+  const info = await inPanel("Item Info");
+  expect(sent("POST /documents/Files")).toHaveLength(1);
+  expect(sent("POST /documents")).toHaveLength(1);
+  fireEvent.click(info.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(panel()).toBeNull());
+
+  const again = await forms();
+  instead.set("/api/v1/documents", { status: 503, code: "store_unavailable" });
+  fireEvent.click(again.getByRole("button", { name: "Medical history.pdf" }));
+  await again.findByText("The form was not added.");
+  const { FileKey } = sent("POST /documents/Files")[1] as { FileKey: string };
+  fireEvent.click(again.getByRole("button", { name: "Close" }));
+  await waitFor(() => expect(sent("POST /documents/Files/Discard")).toEqual([{ FileKey }]));
+});
+
+test("when nobody knows whether a form was added, it isn't sent again and its file stays", async () => {
+  start("/patients/912/images?document=912006");
+  await tree();
+  const box = await forms();
+  instead.set("/api/v1/documents", { status: 504, code: "save_in_doubt" });
+  fireEvent.click(box.getByRole("button", { name: "Medical history.pdf" }));
+  await box.findByText(/^Nobody knows whether the form was added/);
+  expect(box.queryByRole("button", { name: "Try again" })).toBeNull();
+  fireEvent.click(box.getByRole("button", { name: "Close" }));
+  await waitFor(() => expect(panel()).toBeNull());
+  expect(asked.filter((one) => one === "POST /api/v1/documents")).toHaveLength(1);
+  expect(sent("POST /documents/Files/Discard")).toEqual([]);
+});
+
+test("Find Tasks names the tasks that have the document attached", async () => {
+  const task = {
+    TaskNum: 502,
+    TaskListPath: "Front desk / Insurance",
+    Descript: "Ask for the card",
+    TaskStatus: "Done",
+  };
+  const before = taskSearch.Items;
+  taskSearch.Items = [{ ...task, DateTimeOriginal: "2026-05-13T23:30:00-07:00", DateTimeEntry: null, Notes: [] }];
+  start("/patients/912/images?document=912001");
+  await tree();
+  fireEvent.contextMenu(item(/Bitewing right/));
+  await chooseRead(/^Find Tasks/);
+  const box = await inPlainPanel("Find Tasks");
+  await box.findByRole("button", { name: "Ask for the card" }, { timeout: 5000 });
+  expect(box.getByText(/Front desk \/ Insurance · 05\/13\/2026/)).toBeTruthy();
+  expect(taskSearch.asked).toMatchObject({ TaskNums: [502], IncludeDone: true });
+  await expectNoAxeFaults();
+  taskSearch.Items = before;
+  fireEvent.contextMenu(item(/Periapical/));
+  await chooseRead(/^Find Tasks/);
+  await screen.findByRole("heading", { name: "No task has it attached" });
 });

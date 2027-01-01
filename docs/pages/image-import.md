@@ -2,8 +2,8 @@
 
 Scan, import, paste, and files that come by themselves from a folder. Part of [Imaging](images.md). X-rays and the camera have their own place (`capture`, phase 4).
 
-**Status.** 2026-12-31. Read in the Windows app at `08423b383`: what `ControlImages*.cs` and `ControlImageDisplay*.cs` do when something is brought in. The drivers of the scanners were not read, as no
-scanner on USB is taken over (owner, 2026-12-31). Nothing is built; phases 2 and 4.
+**Status.** 2027-01-01. Read in the Windows app at `08423b383`: what `ControlImages*.cs` and `ControlImageDisplay*.cs` do when something is brought in. The drivers of the scanners were not read, as no
+scanner on USB is taken over (owner, 2026-12-31). Built is the way of one file into the store and the record (`web/src/modules/imaging/bring.ts`), and with it **Forms** of [Imaging](images.md). The rest: phases 2 and 4.
 
 ## What a new item gets
 
@@ -28,7 +28,7 @@ scanner on USB is taken over (owner, 2026-12-31). Nothing is built; phases 2 and
 | Import Automatically | `ImageCreate` | A folder; Start; each new file goes into the next free slot, or in as a single image, and then leaves the folder. Files that were there before are left alone | The same |
 | Forms | `ImagingModule` | [Imaging](images.md) | The same, with `Origin` `ImagesForm` |
 
-Each new document is entered in the log by the API. `FileKey`, made once for each file, makes it safe to send again. A file that was given but not recorded is taken back with `discardDocumentFile`. Too
+Each new document is entered in the log by the API. `FileKey`, made once for each file, makes it safe to send again. A file that was given but not recorded is taken back with `discardDocumentFile`, but not while nobody knows whether it was recorded. Too
 large or empty: the API says so, and the page names the file and the limit.
 
 ## Decided, so that no image gets into another chart
@@ -64,7 +64,7 @@ Buttons in the toolbar of Imaging; a panel with one line for each file: picture 
 
 ## Not done, not tried
 
-Nothing is built. Whether a browser may delete files of a folder that a person chose, and how often it asks, has to be tried.
+Only Forms is built, and tried against made-up answers. Whether a browser may delete files of a folder that a person chose, and how often it asks, has to be tried.
 
 ## Related
 

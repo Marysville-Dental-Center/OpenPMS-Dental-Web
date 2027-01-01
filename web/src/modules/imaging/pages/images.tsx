@@ -2,11 +2,12 @@
 // The place "Imaging" (docs/pages/images.md): a patient's images under their categories, the chosen one beside them.
 import { useRouter } from "@tanstack/react-router";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import type { Schemas } from "../../../api/types";
 import { type InAddress, useAddress } from "../../../app/address";
 import type { PageProps } from "../../../app/built";
 import { useTell } from "../../../app/notice";
+import { useSidePanel } from "../../../app/panel";
 import { usePatient } from "../../../app/patient";
 import { addressFor } from "../../../app/places";
 import { type Permission, useRights } from "../../../app/rights";
@@ -18,10 +19,12 @@ import { Menu, MenuButton, type MenuEntries, type MenuEntry } from "../../../ui/
 import { Empty, Loading } from "../../../ui/States";
 import { useAdopted } from "../adopt";
 import { type ImageRow, keyOf } from "../answers";
-import { type Category, categoriesOf, type Lists } from "../categories";
+import { type Category, categoriesOf, categoryForNew, type Lists } from "../categories";
 import { NOT_YET } from "../changes/rights";
 import { choosing, only, type Several } from "../changes/several";
 import { nameOfRow } from "../changes/whole";
+import { FormsPanel } from "../Forms";
+import { useInfo } from "../Info";
 import { ChosenDocument, NotHere } from "../Item";
 import { ItemHead } from "../ItemHead";
 import { keep, openedSetting, widthSetting } from "../keep";
@@ -49,6 +52,8 @@ export default function Images({ number: patNum }: PageProps) {
 }
 
 function OnePatient({ patNum }: { patNum: number }) {
+  /** In the page's head, for what needs to know which category is chosen. */
+  const [head, setHead] = useState<HTMLElement | null>(null);
   return (
     <div className={styles.page}>
       <PageHead
@@ -57,6 +62,7 @@ function OnePatient({ patNum }: { patNum: number }) {
           <>
             <Camera />
             <Button why={NOT_YET}>Import</Button>
+            <span className={styles.headPlace} ref={setHead} />
             <Button icon="imaging" why={NOT_YET}>
               Mount / Acquire
             </Button>
@@ -69,7 +75,7 @@ function OnePatient({ patNum }: { patNum: number }) {
         patNum={patNum}
         isOpening
       >
-        {(module) => <WithLists>{(lists) => <Checked patNum={patNum} module={module} lists={lists} />}</WithLists>}
+        {(module) => <WithLists>{(lists) => <Checked {...{ patNum, module, lists, head }} />}</WithLists>}
       </Query>
     </div>
   );
@@ -99,11 +105,21 @@ function Camera() {
   );
 }
 
-function Checked({ patNum, module, lists }: { patNum: number; module: Schemas["ImagesModule"]; lists: Lists }) {
+function Checked({
+  patNum,
+  module,
+  lists,
+  head,
+}: {
+  patNum: number;
+  module: Schemas["ImagesModule"];
+  lists: Lists;
+  head: HTMLElement | null;
+}) {
   if (module.PatNum !== patNum) return <NotHere />;
   if (module.Family.Members.find((one) => one.PatNum === patNum)?.PatStatus === "Deleted")
     return <Empty title="This patient was deleted" />;
-  return <ImagesOf patNum={patNum} rows={module.Images ?? []} lists={lists} />;
+  return <ImagesOf patNum={patNum} rows={module.Images ?? []} lists={lists} head={head} />;
 }
 
 // ---- What is chosen stands in the address, so that Back, a bookmark and a second tab come to the same image ----
@@ -176,7 +192,17 @@ function useRested(item: string | null): string | null {
 
 // ---- The page -------------------------------------------------------------------------------------------------------------------------
 
-function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly ImageRow[]; lists: Lists }) {
+function ImagesOf({
+  patNum,
+  rows,
+  lists,
+  head,
+}: {
+  patNum: number;
+  rows: readonly ImageRow[];
+  lists: Lists;
+  head: HTMLElement | null;
+}) {
   useAdopted(patNum);
   const router = useRouter();
   const tell = useTell();
@@ -299,6 +325,27 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
   const printAllOf = usePrintAll(patNum);
   const [categoryMenu, setCategoryMenu] = useState<{ category: Category; at: Point } | null>(null);
   const receiver = useRef<Receiver | null>(null);
+
+  // ---- New ones ---------------------------------------------------------------------------------------------------------------------------
+
+  const { open: openBeside } = useSidePanel();
+  const openInfo = useInfo(patNum);
+  const openForms = () => {
+    const into = categoryForNew(category?.number, lists);
+    const onAdded = (docNum: number) => {
+      const before = latest.current.chosen;
+      flushSync(() => choose({ item: `document ${docNum}` }));
+      const onTakenBack = () => {
+        const { chosen: now } = latest.current;
+        if (now && "item" in now && now.item === `document ${docNum}`)
+          flushSync(() => choose(before ?? { category: into?.DefNum ?? 0 }));
+      };
+      openInfo({ docNum }, { word: "form", kept: { current: false }, onTakenBack });
+    };
+    void openBeside(<FormsPanel patNum={patNum} category={into} onAdded={onAdded} />, {
+      name: `forms for ${patNum} into ${into?.DefNum}`,
+    });
+  };
 
   // ---- Dragged to another category -----------------------------------------------------------------------------------------------------
 
@@ -463,6 +510,7 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
         />
       )}
       {ghost}
+      {head && createPortal(<Button onPress={openForms}>Forms</Button>, head)}
     </div>
   );
 }

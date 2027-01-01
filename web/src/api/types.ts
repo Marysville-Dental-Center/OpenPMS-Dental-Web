@@ -972,6 +972,8 @@ export interface Schemas {
   PortalPaymentList: { Items: Array<Schemas["PortalPayment"]>; Count: number; Offset: number; Next: Schemas["NextLink"]; Covers: Schemas["Covers"] };
   PostalAddress: { Address: string; Address2: string; City: string; State: string; Zip: string };
   PostalAddressCheck: { Result: "Found" | "NotFound" | "NotReadable" | "NotEnough"; Address: Schemas["PostalAddress"] | null; Confirmation: "Confirmed" | "UnitMissing" | "UnitNotConfirmed" | "NotConfirmed" | "Unknown" | null; Message: string | null };
+  PracticeFile: { Name: string; Size: number; ModifiedAt: string | null };
+  PracticeFileList: { Items: Array<Schemas["PracticeFile"]> };
   PracticeFolder: "SheetImages" | "ClaimForms" | "EmailImages" | "Wiki" | "LetterTemplates" | "Forms";
   Pref: { PrefNum?: number; PrefName?: string; ValueString?: string; Comments?: string };
   PrefList: { Items: Array<Schemas["Pref"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
@@ -1318,6 +1320,7 @@ export interface Schemas {
   TaskAbout: { IsGone: boolean; PatNum: number | null; LName?: string; FName?: string; Preferred?: string; MiddleI?: string; Appointment?: { AptNum: number; AptStatus: Schemas["ApptStatus"]; AptDateTime: string | null; ProcDescript: string; Note: string } };
   TaskAttachment: { TaskAttachmentNum?: number; TaskNum?: number | null; DocNum?: number | null; TextValue?: string; Description?: string };
   TaskAttachmentCreate: { TaskNum: number | null; DocNum?: number | null; TextValue?: string; Description: string };
+  TaskAttachmentList: { Items: Array<Schemas["TaskAttachment"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   TaskAttachmentShown: (Schemas["TaskAttachment"]) & ({ Document?: { Description: string; DateCreated: string | null; DocCategory: number; PatNum: number } | null });
   TaskAttachmentUpdate: { DocNum?: number | null; TextValue?: string; Description?: string };
   TaskChange: (Schemas["TaskUpdate"]) & ({ CopyToTaskListNums?: Array<number>; Notify?: boolean; NotesChanged?: boolean; MarkRead?: boolean; MarkUnread?: boolean; Reason?: "Cut" | "SentToMe" | null });
@@ -2159,6 +2162,7 @@ export interface Operations {
   listPharmClinics: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; PharmacyNum?: number }; Answer: Schemas["PharmClinicList"] };
   listPopups: { Query?: { Offset?: number; Limit?: number; PatNum?: number; IsArchived?: boolean; PopupNumArchive?: number; IncludeFamily?: boolean; ActiveOnly?: boolean }; Answer: Schemas["PopupList"] };
   listPortalPayments: { Query: { DateFrom: string; DateTo: string; PatNum?: number; ClinicNums?: Array<number>; Offset?: number; Limit?: number }; Answer: Schemas["PortalPaymentList"] };
+  listPracticeFiles: { Query: { Folder: Schemas["PracticeFolder"] }; Answer: Schemas["PracticeFileList"] };
   listPreferences: { Query?: { Offset?: number; Limit?: number; PrefName?: string; PrefNames?: Array<string> }; Answer: Schemas["PrefList"] };
   listProcButtonQuicks: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["ProcButtonQuickList"] };
   listProceduresReferred: { Query: { DateFrom: string; DateTo: string; WithCompleted?: boolean; Offset?: number; Limit?: number; Opened?: boolean }; Answer: Schemas["ProceduresReferred"] };
@@ -2192,6 +2196,7 @@ export interface Operations {
   listSupplyNeededsShown: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["SupplyNeededsShown"] };
   listSupplyOrders: { Query?: { Offset?: number; Limit?: number; SupplierNum?: number; Received?: boolean }; Answer: Schemas["SupplyOrderList"] };
   listSupplyProcPendingsShown: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["SupplyProcPendingsShown"] };
+  listTaskAttachments: { Query?: { Offset?: number; Limit?: number; TaskNum?: number; DocNum?: number; TaskNums?: Array<number> }; Answer: Schemas["TaskAttachmentList"] };
   listTaskListCounts: { Query?: { Parent?: number; Trunk?: "Main" | "Subscribed" | "Repeating" | "Day" | "Week" | "Month"; Date?: string; TaskType?: "Normal" | "Reminder" | "All"; UserNum?: number; TopTaskListNum?: number; ClinicNum?: number; IncludeArchived?: boolean }; Answer: Schemas["TaskListCountList"] };
   listTaskSubscriptions: { Query?: { Offset?: number; Limit?: number; UserNum?: number; TaskListNum?: number; TaskNum?: number }; Answer: Schemas["TaskSubscriptionList"] };
   listTasks: { Query?: { Offset?: number; Limit?: number; TaskListNum?: number; TaskStatus?: Schemas["TaskStatusEnum"]; ObjectType?: Schemas["TaskObjectType"]; KeyNum?: number; UserNum?: number; IsRepeating?: boolean; DateType?: Schemas["TaskDateType"]; PriorityDefNum?: number; Category?: number; ReminderGroupId?: string; IncludeSubLists?: boolean; ExcludeDone?: boolean; DateStart?: string; DateEnd?: string; KeyNums?: Array<number>; DateTaskStart?: string; DateTaskEnd?: string; DateTimeFinishedStart?: string; DescriptContains?: string; HasNotes?: boolean; TaskNums?: Array<number> }; Answer: Schemas["TaskPage"] };
@@ -3195,6 +3200,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listPharmClinics: ["GET", "/pharmclinics"],
   listPopups: ["GET", "/popups"],
   listPortalPayments: ["GET", "/cardtransactions/Portal"],
+  listPracticeFiles: ["GET", "/practicefiles"],
   listPreferences: ["GET", "/preferences"],
   listProcButtonQuicks: ["GET", "/procbuttonquicks"],
   listProceduresReferred: ["GET", "/refattaches/ProcTrack"],
@@ -3228,6 +3234,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listSupplyNeededsShown: ["GET", "/supplyneededs/Shown"],
   listSupplyOrders: ["GET", "/supplyorders"],
   listSupplyProcPendingsShown: ["GET", "/supplyprocpendings/Shown"],
+  listTaskAttachments: ["GET", "/taskattachments"],
   listTaskListCounts: ["GET", "/tasklists/Counts"],
   listTaskSubscriptions: ["GET", "/tasksubscriptions"],
   listTasks: ["GET", "/tasks"],

@@ -239,6 +239,20 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       OpenPmsDental/User Controls/ControlVideoPlayer.cs (timerPoll_Tick,
       TogglePlay, StepFrame, SaveThumbnailIfMissing), the fork's own part,
       AGPL-3.0-or-later
+  web/src/modules/imaging/Forms.tsx, bring.ts and categories.ts
+    a blank form of the practice goes among a patient's images, and where
+    something new goes, written anew
+      from OpenPmsDental/Main Modules/ControlImages.cs (menuForms_Click),
+      OpenPmsDentalBusiness/Imaging/ImageStore.cs (ImportForm) and
+      OpenPmsDentalBusiness/Data Interface/Defs.cs (GetImageCategoryForNew)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later, and
+      OpenPmsDental/Main Modules/ControlImages.Reads.cs (ShowInfoOfNew), the
+      fork's own part, AGPL-3.0-or-later
+  web/src/modules/imaging/FindTasks.tsx
+    the tasks that have a document attached, written anew
+      from OpenPmsDental/User Controls/ControlImageDisplay.cs
+      (ToolBarTasks_Click)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
   web/src/modules/imaging/signature.ts
     a stored signature, opened with the text of what was signed, written anew
       from OpenPmsDentalBusiness/UI/SignatureBox.cs (SetSigString, OnPaint)
