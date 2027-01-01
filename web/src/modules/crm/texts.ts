@@ -4,6 +4,7 @@ import { ApiError } from "../../api/client";
 import type { Schemas } from "../../api/types";
 import { troubleOf } from "../../app/problems";
 import { isInDoubt } from "../../app/saving";
+import { noTexting } from "../../app/texting";
 import { type Around, clockText, oneLine } from "./words";
 
 export type Text = Schemas["CommText"];
@@ -59,7 +60,7 @@ const reasons: Readonly<Record<string, string>> = {
   no_text_consent: "Their chart says not OK to text, or a chart with this number does (Edit Patient, Text OK).",
   not_textable:
     "This number cannot take texts: only mobile numbers that are not toll-free, and not the practice's own.",
-  sending_disabled: "Texting is turned off for the practice. A user with Workflow Setup can turn it on.",
+  sending_disabled: noTexting(),
   not_on_test_allowlist: "Only the test numbers can be texted now (the practice's test mode).",
 };
 const unknownConsent =
@@ -79,10 +80,11 @@ export interface May {
   isBlocked?: boolean;
 }
 
-/** `refused`: the code with which the last text was refused, until the next check. */
-export function mayText(check: Check | undefined, refused?: string): May {
+/** `refused`: the code with which the last text was refused, until the next check. `hasService`: whether one of the lines takes texts. */
+export function mayText(check: Check | undefined, refused?: string, hasService?: boolean): May {
   const code = refused ?? (check && !check.Allowed ? (check.Code ?? "") : "");
   const reason = reasons[code];
+  if (code === "sending_disabled") return { reason: noTexting(undefined, hasService) };
   if (reason) return { reason, ...(code === "no_text_consent" && { isInChart: true }) };
   if (code === "daily_limit") return { message: dailyLimit, isProblem: true, isBlocked: true };
   if (code === "consent_unknown") return { message: unknownConsent, isProblem: true };
@@ -135,7 +137,8 @@ export function outcomeOf(text: Text, around: Around): Outcome {
 export function refusalOf(error: unknown): Outcome {
   const problem = { isProblem: true, isDone: false };
   const { code = "", status = 0 } = error instanceof ApiError ? error : {};
-  if (reasons[code]) return { ...problem, message: `Not sent: ${reasons[code]}`, refused: code };
+  const reason = code === "sending_disabled" ? noTexting(error) : reasons[code];
+  if (reason) return { ...problem, message: `Not sent: ${reason}`, refused: code };
   if (code === "quiet_hours") return { message: "", isProblem: false, isDone: false, refused: code };
   if (status === 429 || code === "daily_limit")
     return { ...problem, message: "Not sent: the practice has sent the most texts it sends in a day." };

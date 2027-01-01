@@ -48,9 +48,8 @@ export function TextCard({
   const send = useSave("sendCommText", { hasOwnRule: true });
   const fill = useSave("previewWorkflowTemplate");
   const check = useApi("checkCommTextable", { Query: { ContactNum } }, { isOn: may("TextMessageView") });
-  const lines = (useApi("listCommLines", {}).data?.data.Items ?? []).filter(
-    ({ CanText, State }) => CanText && State !== "Disabled",
-  );
+  const known = useApi("listCommLines", {}).data?.data.Items;
+  const lines = (known ?? []).filter(({ CanText, State }) => CanText && State !== "Disabled");
   const templates = (useApi("listWorkflowTemplates", { Query: { Channel: "Text" } }).data?.data.Items ?? []).toSorted(
     (one, other) => (one.Name ?? "").localeCompare(other.Name ?? "", "en-US"),
   );
@@ -61,7 +60,11 @@ export function TextCard({
 
   const length = lengthOf(words);
   // The next check knows better than the text that was refused before it.
-  const state = mayText(check.data?.data, check.dataUpdatedAt > at ? undefined : outcome?.refused);
+  const state = mayText(
+    check.data?.data,
+    check.dataUpdatedAt > at ? undefined : outcome?.refused,
+    known?.some(({ CanText }) => CanText),
+  );
   const isBlocked = length.isEmpty || length.isProblem || state.isBlocked;
   const from = lines.find(({ LineNum }) => LineNum === line) ?? lines.find((one) => one.IsDefaultForTexts) ?? lines[0];
   const sendIt = async () => {

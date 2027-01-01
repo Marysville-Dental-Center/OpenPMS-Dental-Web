@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One e-mail: what it is, what one writes in it, and what of that goes to the API (the window Edit Email Message, FormEmailMessageEdit).
 import type { Schemas } from "../../../api/types";
-import { type Lists, prefOf } from "../../../app/lists";
 import { isAddress, isSame as isSameAddress, join, simple, split } from "./address";
 import { hiddenIn } from "./fill";
 import { readable } from "./text";
@@ -113,25 +112,15 @@ export interface Faults {
 }
 
 /** Why it can't be sent. Saving asks for nothing. */
-export function faultsOf(
-  draft: Draft,
-  prefs: Lists<"Prefs">["Prefs"],
-  maySee: { Birthdate: boolean; SSN: boolean },
-  /** What stood there from the beginning: a short address of the eServices may stay. */
-  before = "",
-): Faults {
+export function faultsOf(draft: Draft, maySee: { Birthdate: boolean; SSN: boolean }): Faults {
   const faults: Faults = {};
   if (draft.from === null || !draft.fromText) faults.from = "Sender address is required.";
   const all = [...draft.to, ...draft.cc, ...draft.bcc];
   const wrong = all.find((one) => !isAddress(one));
   if (all.length === 0) faults.to = "At least one recipient is required.";
   else if (wrong) faults.to = `"${wrong}" is no e-mail address.`;
-  const short = prefOf(prefs, "RedirectShortURLsFromHQ")
-    .split(",")
-    .find((one) => one && draft.text.includes(one) && !before.includes(one));
   const hidden = hiddenIn(`${draft.subject}\n${draft.text}`, maySee);
-  if (short) faults.text = `Message cannot contain the URL ${short} as this is only allowed for eServices.`;
-  else if (hidden) faults.text = hidden;
+  if (hidden) faults.text = hidden;
   return faults;
 }
 

@@ -3,6 +3,7 @@
 import { ApiError } from "../../api/client";
 import type { Schemas } from "../../api/types";
 import { isInDoubt } from "../../app/saving";
+import { noTexting } from "../../app/texting";
 
 /** As many characters as a text may have. */
 export const longest = 2048;
@@ -13,7 +14,7 @@ const reasons: Record<string, string> = {
   opted_out: "They replied STOP: no texts are sent to them until they reply START.",
   no_text_consent: "Their chart says not OK to text, or a chart with this number does (Edit Patient, Text OK).",
   not_textable: "This number can't take texts: only mobile numbers that are not toll-free, and not the practice's own.",
-  sending_disabled: "Texting is turned off for the practice. Who has Workflow Setup can turn it on.",
+  sending_disabled: noTexting(),
   not_on_test_allowlist: "Only the test numbers can be texted now (the practice's test mode).",
   daily_limit: "The practice has sent the most texts it sends in a day. Try again tomorrow.",
 };
@@ -54,7 +55,7 @@ export function refusalOf(error: unknown): { text: string; isOpen: boolean } | n
     };
   const code = error instanceof ApiError ? error.code : "";
   if (code === "consent_unknown") return { text: `Not sent. ${unknown} Try again in a few minutes.`, isOpen: false };
-  const reason = reasons[code];
+  const reason = code === "sending_disabled" ? noTexting(error) : reasons[code];
   return reason ? { text: `Not sent. ${reason}`, isOpen: false } : null;
 }
 

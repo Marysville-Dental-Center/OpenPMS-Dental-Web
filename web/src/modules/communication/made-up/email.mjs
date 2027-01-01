@@ -68,7 +68,6 @@ export const lists = {
     ["EmailDefaultAddressNum", "1"],
     ["EnableEmailAddressAutoComplete", "1"],
     ["PatientCommunicationDateFormat", "dddd, MMMM d"],
-    ["RedirectShortURLsFromHQ", ""],
   ].map(([PrefName, ValueString]) => ({ PrefName, ValueString })),
 };
 

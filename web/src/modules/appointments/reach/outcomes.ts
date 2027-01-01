@@ -3,6 +3,7 @@
 import { ApiError } from "../../../api/client";
 import { mayHaveGone } from "../../../app/open";
 import { troubleOf } from "../../../app/problems";
+import { noTexting } from "../../../app/texting";
 
 export type Outcome = (
   | { is: "sent"; note?: string }
@@ -28,7 +29,6 @@ const ofEverybody = new Set([
   "address_not_ready",
 ]);
 const own: Record<string, string> = {
-  sending_disabled: "Sending is switched off for the practice.",
   daily_limit: "The practice has sent the most texts it sends in a day.",
   consent_unknown: "It can't be read now who wants no messages, so none goes out. Try again in a few minutes.",
   sending_limit: "The address has reached its limit at the mail service.",
@@ -51,7 +51,7 @@ const reasons: Record<string, string> = {
   no_text_consent: "Not OK to text",
   quiet_hours: "Quiet hours",
   daily_limit: "The practice's limit for today is reached",
-  sending_disabled: "Sending is switched off",
+  sending_disabled: "No text service is set up, or texting is turned off",
   not_on_test_allowlist: "Not on the list for tests",
   consent_unknown: "It can't be read whether they want texts",
 };
@@ -75,7 +75,7 @@ export function outcomeOf(error: unknown, isSend: boolean): Outcome {
   // They began while this was running: from now on everybody is left alone, unless somebody says so.
   if (code === "quiet_hours")
     return { is: "waiting", isQuiet: true, stops: "From now on patients are left alone at this hour." };
-  const stops = own[code];
+  const stops = code === "sending_disabled" ? noTexting(error) : own[code];
   if (stops) return { is: "waiting", stops };
   // The sign-in has ended, a right is missing, too many at once, or the server is away or has a fault.
   const isAll =

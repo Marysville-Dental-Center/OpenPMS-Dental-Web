@@ -216,7 +216,7 @@ export function EmailForm({
   // ---- Text --------------------------------------------------------------------------------------------------------------------------
 
   const maySee = { Birthdate: rights.may("PatientDOBView"), SSN: rights.may("PatientSSNView") };
-  const faults = faultsOf(draft, lists.Prefs, maySee, begun.start.text);
+  const faults = faultsOf(draft, maySee);
   const shown = wasTried ? faults : {};
 
   const insert = async ({ EmailTemplateNum, Subject, BodyText }: Template) => {
