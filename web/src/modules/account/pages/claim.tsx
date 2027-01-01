@@ -24,7 +24,7 @@ import { shortDate, useToday } from "../../../ui/dates";
 import type { Key } from "../../../ui/grid/select";
 import { Icon } from "../../../ui/Icon";
 import { Mark } from "../../../ui/Mark";
-import { MenuButton, type MenuEntries, type MenuEntry, SplitButton } from "../../../ui/Menu";
+import { MenuButton, type MenuEntries, SplitButton } from "../../../ui/Menu";
 import { dollars } from "../../../ui/money";
 import { Empty, Failed, Loading, Locked } from "../../../ui/States";
 import { AddStatus } from "../claims/AddStatus";
@@ -39,6 +39,7 @@ import { EnterPayment, modeNames } from "../claims/EnterPayment";
 import { FinalizePayment, wordsOf } from "../claims/FinalizePayment";
 import { HoldBar } from "../claims/HoldBar";
 import { useClaim } from "../claims/OfClaim";
+import { Overpaid } from "../claims/OverpaidPanel";
 import { makingWith, useClaimSaves } from "../claims/saves";
 import { Underpaid } from "../claims/Underpaid";
 import { useCarrierLabel, useClaimPaper } from "../claims/useClaimPaper";
@@ -293,15 +294,19 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
     onSelect: () => pay(mode),
     ...blocks[modeOf[mode]],
   }));
-  const notYet = (text: string): MenuEntry => ({ text, onSelect: () => {}, why: later });
   const send = () => void run("send", saves.send, "The claim was sent.");
   const more: MenuEntries = [
     ...(main === "pay" ? [] : payEntries.map((one) => ({ ...one, text: `Enter Payment: ${one.text}` }))),
     ...(main === "pay" && Claim.ClaimStatus === "P" ? [{ text: "Send", onSelect: send, ...blocks.send }] : []),
     { text: modeNames.InPlace, onSelect: () => pay("InPlace"), ...blocks.correct },
     { text: "Split Claim", onSelect: () => void split(), ...blocks.split },
-    notYet("Ins Overpaid"),
-    notYet("Ins Underpaid"),
+    {
+      text: "Ins Overpaid or Underpaid",
+      onSelect: () =>
+        void open(<Overpaid ClaimNum={ClaimNum} onClose={close} />, { name: `claim overpaid ${ClaimNum}` }),
+      ...(blocks.save.why && { why: blocks.save.why }),
+      ...(fresh.isNew && { why: "Save the new claim first." }),
+    },
     { text: "Finalize Payment", onSelect: () => finalize(false), ...blocks.finalize },
     "line",
     {

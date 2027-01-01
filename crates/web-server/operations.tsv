@@ -193,6 +193,7 @@ DELETE	/carriers/{CarrierNum}	deleteCarrier	save
 DELETE	/chartviews/{ChartViewNum}	deleteChartView	save
 DELETE	/claimforms/{ClaimFormNum}	deleteClaimForm	save
 DELETE	/claimpayments/{ClaimPaymentNum}	deleteClaimPayment	save
+DELETE	/claimprocs/{ClaimProcNum}	deleteClaimProc	save
 POST	/claims/{ClaimNum}/Delete	deleteClaimWithProcedures	save
 DELETE	/clearinghouses/{ClearinghouseNum}	deleteClearinghouse	save
 DELETE	/clockevents/{ClockEventNum}	deleteClockEvent	save
@@ -351,6 +352,7 @@ GET	/claimforms/{ClaimFormNum}	getClaimForm	read
 GET	/claimforms/{ClaimFormNum}/Whole	getClaimFormWhole	read
 GET	/claims/History	getClaimHistory	read
 GET	/claimpayments/{ClaimPaymentNum}/Edit	getClaimPaymentEdit	read
+GET	/claimprocs/{ClaimProcNum}	getClaimProc	read
 GET	/claims/Owner	getClaimsOwner	read
 GET	/claims/ToSend	getClaimsToSend	read
 GET	/clearinghouses/{ClearinghouseNum}	getClearinghouse	read
@@ -952,6 +954,7 @@ POST	/orthohardwares/SetHidden	setOrthoHardwaresHidden	save
 POST	/patients/{PatNum}/SetStatus	setPatientStatus	save
 POST	/patients/SetStatuses	setPatientStatuses	save
 POST	/payperiods/{PayPeriodNum}/SetNote	setPayPeriodNote	save
+POST	/claimprocs/{ClaimProcNum}/PendingSupplemental	setPendingSupplementalClaimProc	save
 PUT	/perioexams/{PerioExamNum}/SkippedTeeth	setPerioExamSkippedTeeth	save
 POST	/appointments/Planned/Done	setPlannedAppointmentsDone	save
 POST	/programs/{ProgramNum}/SetHiddenClinics	setProgramLinkHiddenClinics	save

@@ -1825,6 +1825,7 @@ export interface Operations {
   deleteChartView: { Path: { ChartViewNum: number }; Answer: undefined };
   deleteClaimForm: { Path: { ClaimFormNum: number }; Answer: undefined };
   deleteClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { DeleteEobs?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteClaimProc: { Path: { ClaimProcNum: number }; Query?: { Context?: "AddEstimateCancel" | "OverpaidUnderpaid" | "NewClaimIncompleteProcedures" | "InsuranceAdjustment" | "ClaimProcWindow" | "NewProcedureCancel"; Opener?: "ProcEdit" | "EraClaimPay"; InsEditLog?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteClaimWithProcedures: { Path: { ClaimNum: number }; Query?: { Context?: "EditClaim" }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteClearinghouse: { Path: { ClearinghouseNum: number }; Answer: undefined };
   deleteClockEvent: { Path: { ClockEventNum: number }; Answer: undefined };
@@ -1983,6 +1984,7 @@ export interface Operations {
   getClaimFormWhole: { Path: { ClaimFormNum: number }; Answer: Schemas["ClaimFormWhole"] };
   getClaimHistory: { Query: { DateFrom: string; DateTo: string; Types?: Array<Schemas["EtransType"]>; ItemsBefore?: string }; Answer: Schemas["ClaimHistory"] };
   getClaimPaymentEdit: { Path: { ClaimPaymentNum: number }; Query?: { Parts?: Array<Schemas["ClaimPaymentEditPart"]> }; Answer: Schemas["ClaimPaymentEditData"] };
+  getClaimProc: { Path: { ClaimProcNum: number }; Answer: Schemas["ClaimProc"] };
   getClaimsOwner: { Answer: Schemas["ClaimsOwner"] };
   getClaimsToSend: { Query?: { ClaimNums?: Array<number>; Parts?: Array<"Validation"> }; Answer: Schemas["ClaimsToSend"] };
   getClearinghouse: { Path: { ClearinghouseNum: number }; Answer: Schemas["Clearinghouse"] };
@@ -2584,6 +2586,7 @@ export interface Operations {
   setPatientStatus: { Path: { PatNum: number }; Body: { PatStatus: Schemas["PatientStatus"]; Reason: "OtherAppointments" | "NewAppointment" | "AppointmentMoved" | "Automation" | "AppointmentForDeleted"; DeleteFutureAppointments?: boolean }; Answer: Schemas["Patient"] };
   setPatientStatuses: { Body: { PatNums: Array<number>; StatusBefore: Schemas["PatientStatus"]; PatStatus: Schemas["PatientStatus"] }; Answer: Schemas["PatientStatusesResult"] };
   setPayPeriodNote: { Path: { PayPeriodNum: number }; Body: { EmployeeNum: number; Note: string }; Answer: Schemas["PayPeriodNote"] };
+  setPendingSupplementalClaimProc: { Path: { ClaimProcNum: number }; Body: { InsOverpay?: number; InsUnderpay?: number; ToSupplemental?: boolean; Context?: "OverpaidUnderpaid" }; Answer: Schemas["ClaimProc"] };
   setPerioExamSkippedTeeth: { Path: { PerioExamNum: number }; Body: { ToothNums: Array<number> }; Answer: Schemas["PerioExamWhole"] };
   setPlannedAppointmentsDone: { Body: { PatNum: number; IsDone: boolean }; Answer: { AptNums: Array<number> } };
   setProgramLinkHiddenClinics: { Path: { ProgramNum: number }; Body: { ClinicNums: Array<number> }; Answer: undefined };
@@ -2945,6 +2948,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteChartView: ["DELETE", "/chartviews/{ChartViewNum}"],
   deleteClaimForm: ["DELETE", "/claimforms/{ClaimFormNum}"],
   deleteClaimPayment: ["DELETE", "/claimpayments/{ClaimPaymentNum}"],
+  deleteClaimProc: ["DELETE", "/claimprocs/{ClaimProcNum}"],
   deleteClaimWithProcedures: ["POST", "/claims/{ClaimNum}/Delete"],
   deleteClearinghouse: ["DELETE", "/clearinghouses/{ClearinghouseNum}"],
   deleteClockEvent: ["DELETE", "/clockevents/{ClockEventNum}"],
@@ -3103,6 +3107,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getClaimFormWhole: ["GET", "/claimforms/{ClaimFormNum}/Whole"],
   getClaimHistory: ["GET", "/claims/History"],
   getClaimPaymentEdit: ["GET", "/claimpayments/{ClaimPaymentNum}/Edit"],
+  getClaimProc: ["GET", "/claimprocs/{ClaimProcNum}"],
   getClaimsOwner: ["GET", "/claims/Owner"],
   getClaimsToSend: ["GET", "/claims/ToSend"],
   getClearinghouse: ["GET", "/clearinghouses/{ClearinghouseNum}"],
@@ -3704,6 +3709,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setPatientStatus: ["POST", "/patients/{PatNum}/SetStatus"],
   setPatientStatuses: ["POST", "/patients/SetStatuses"],
   setPayPeriodNote: ["POST", "/payperiods/{PayPeriodNum}/SetNote"],
+  setPendingSupplementalClaimProc: ["POST", "/claimprocs/{ClaimProcNum}/PendingSupplemental"],
   setPerioExamSkippedTeeth: ["PUT", "/perioexams/{PerioExamNum}/SkippedTeeth"],
   setPlannedAppointmentsDone: ["POST", "/appointments/Planned/Done"],
   setProgramLinkHiddenClinics: ["POST", "/programs/{ProgramNum}/SetHiddenClinics"],

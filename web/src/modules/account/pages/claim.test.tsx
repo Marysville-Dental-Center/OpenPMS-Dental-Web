@@ -397,6 +397,33 @@ test("a line for the status history", async () => {
   );
 });
 
+test("Ins Overpaid waits on the claim, and To Supplemental asks first", async () => {
+  claim = dataOf({
+    claim: { ClaimStatus: "R" },
+    ClaimProcs: [
+      row(1, 11, { Status: "Received", InsPayAmt: 51.4 }),
+      row(2, 12, { Status: "Received", InsPayAmt: 76 }),
+      row(3, 12, { IsOverpay: true, InsEstTotalOverride: -20 }),
+    ],
+  });
+  open();
+  await list();
+  await choose(/^Ins Overpaid or Underpaid/);
+  const panel = await screen.findByRole("complementary", { name: "Pending Supplemental Payments" });
+  await expectNoAxeFaults();
+  press("To Supplemental");
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }));
+  expect(sent).toEqual([]);
+  type(within(panel).getAllByRole("textbox", { name: /^Ins Underpaid,/ })[0] as HTMLElement, "7.5");
+  fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("complementary", { name: "Pending Supplemental Payments" })).toBe(null),
+  );
+  expect(saves()).toEqual([
+    ["POST /claimprocs/1/PendingSupplemental", { InsUnderpay: 7.5, Context: "OverpaidUnderpaid" }],
+  ]);
+});
+
 test("the label has the carrier of the claim's plan", async () => {
   vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:made-up");
   open();

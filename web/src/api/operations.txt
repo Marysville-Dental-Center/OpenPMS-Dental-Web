@@ -193,6 +193,7 @@ deleteCarrier
 deleteChartView
 deleteClaimForm
 deleteClaimPayment
+deleteClaimProc
 deleteClaimWithProcedures
 deleteClearinghouse
 deleteClockEvent
@@ -351,6 +352,7 @@ getClaimForm
 getClaimFormWhole
 getClaimHistory
 getClaimPaymentEdit
+getClaimProc
 getClaimsOwner
 getClaimsToSend
 getClearinghouse
@@ -952,6 +954,7 @@ setOrthoHardwaresHidden
 setPatientStatus
 setPatientStatuses
 setPayPeriodNote
+setPendingSupplementalClaimProc
 setPerioExamSkippedTeeth
 setPlannedAppointmentsDone
 setProgramLinkHiddenClinics
