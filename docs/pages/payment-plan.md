@@ -24,7 +24,7 @@ What the page works out is only from what it shows: the running balance (what wa
 |---|---|
 | **Production** | The patient's own procedures and adjustments with something left and on no plan (`getAccountCharges` with `Transfer`, `Planned`, `Unattached`, without `Offsetting`); planned work counts with its tax. A check mark puts one on the plan, **Amount Override** only a part of it. Nothing at all is allowed: then the plan is for an amount alone. **Handle Treatment Planned:** await completion, or treat as complete |
 | **Terms** | Date of Agreement (today), Date of First Payment (a month from now), Down Payment, APR, either Number of Payments or Payment Amount, Charge Frequency (monthly), Interest Start Date once there is an APR, Guarantor (one of the family), Category, Note, Locked |
-| **Templates** | `listPayPlanTemplates`. Its terms take the place of those typed. Of a stored plan the down payment stays: "You cannot change the downpayment. Would you like to apply everything else from the template?" |
+| **Templates** | `listPayPlanTemplates`. Its terms take the place of those typed. With clinics each says whose it is. Of a stored plan the down payment stays: With an interest rate it needs the Date of First Payment. "You cannot change the downpayment. Would you like to apply everything else from the template?" |
 
 Typing the number of payments takes the amount away, and the other way around.
 

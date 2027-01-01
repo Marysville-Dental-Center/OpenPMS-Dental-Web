@@ -307,6 +307,7 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   updateMount: ["getImagesModule"],
   updateOrthoHardware: ["getChartModule"],
   updatePatField: ["getFamilyModule", "getChartModule", "getAccountModule"],
+  updatePatPlan: ["getFamilyModule"],
   updatePatient: ["getFamilyModule", "getChartModule", "getAccountModule", "getPatientAppointments"],
   updatePatientNote: ["getFamilyModule", "getChartModule", "getAccountModule"],
   updatePayorType: ["getFamilyModule", "getChartModule"],

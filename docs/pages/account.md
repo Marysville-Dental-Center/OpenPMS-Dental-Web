@@ -246,7 +246,9 @@ Shown only if one of the others is (`:4661`).
 | "Date Start", "Tx Months Total", "Months in Treatment" | `DateFirstProc`, `MonthsTotal`, `MonthsInTreatment` |
 | "Months Rem" | `MonthsTotal` − `MonthsInTreatment`, not below 0 **(screen sum)** |
 
-Beside it "Ortho Placement Date" and "Patient Ortho Months Treat", each with **Default** and **Override**.
+In its menu "Ortho Placement Date" and "Patient Ortho Months Treat", each with **Default**, which acts at once, and **Override...**, which opens **Pat Ortho Info** with both. Only what was changed is sent; the months are a number between 0 and
+255. A double click on a row of a plan that is InitialPlusPeriodic opens **Ortho Patient Setup**: the plan's fee (Use Default Fee) or one of the patient's own, and the next claim date, always the first of a month. A date needs a completed procedure
+of Ortho Placement Procedures (`OrthoPlacementProcsList`, without it the codes with D8). For other plans the page says why there is no setup.
 
 ### 1.7 Service Date View
 
@@ -525,7 +527,7 @@ Several rows: as in every grid. A click in the ledger takes the selection in Pay
 | Hidden Splits | `payment` | `:925` |
 | Communications Log | Commlog, e-mail, questionnaire or sheet | `:769` |
 | Ortho Cases | `ortho-case` | `:823` |
-| Auto Ortho, a plan's row | `ortho-case`, fee and next claim | Only InitialPlusPeriodic (`:744`) |
+| Auto Ortho, a plan's row | Ortho Patient Setup, a panel: fee and next claim (`updatePatPlan`) | Only InitialPlusPeriodic (`:744`) |
 | Patient Information | A patient field in place; else the patient in `family` | `:830` |
 
 When a panel saved, the page shows the save's answer. When it closed without saving, nothing happens.

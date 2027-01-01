@@ -8,7 +8,6 @@ import { type Permission, useRights } from "../../app/rights";
 import { later, sentenceOf } from "./actions";
 import type { CommRow } from "./comm-log";
 import type { Entry } from "./entry-words";
-import type { OrthoRow } from "./ortho";
 
 export interface Opening {
   /** What opens, as Open PMS calls it. */
@@ -49,17 +48,6 @@ export const openingOfCommunication = ({ Type, Number: number }: CommRow): Openi
   Type === "Commlog"
     ? { name: "Commlog", panel: { id: "commlog", CommlogNum: number } }
     : { name: ofCommunication[Type] };
-
-/** Only the rows of a plan open something. */
-export const openingOfOrtho = ({ isPeriodic }: OrthoRow): Opening | null =>
-  isPeriodic === undefined
-    ? null
-    : {
-        name: "Auto Ortho",
-        ...(!isPeriodic && {
-          why: "To view this setup window, the insurance plan must be set to have an Ortho Claim Type of Initial Plus Periodic.",
-        }),
-      };
 
 export function useOpening(): (opening: Opening | null) => void {
   const tell = useTell();

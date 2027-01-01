@@ -337,7 +337,13 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
     ...(main === "pay" && Claim.ClaimStatus === "P" ? [{ text: "Send", onSelect: send, ...blocks.send }] : []),
     { text: modeNames.InPlace, onSelect: () => pay("InPlace"), ...blocks.correct },
     ...totals.map(({ of, text, off }) => ({ text, onSelect: () => openTotal(of), ...off })),
-    { text: "Split Claim", onSelect: () => void split(), ...blocks.split },
+    {
+      text: "Split Claim",
+      onSelect: () => void split(),
+      ...blocks.split,
+      // What is typed would be gone with the row, without a word.
+      ...(payment && { why: "A payment is typed that is not saved yet. Save Payment first, or cancel it." }),
+    },
     {
       text: "Ins Overpaid or Underpaid",
       onSelect: () =>

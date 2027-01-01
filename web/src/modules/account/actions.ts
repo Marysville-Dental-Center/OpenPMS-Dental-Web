@@ -215,9 +215,9 @@ export const orthoCaseActions = ({
 /** Of the section Auto Ortho. */
 export const autoOrthoActions: readonly Action[] = [
   action("placement-default", "Ortho Placement Date: Default"),
-  action("placement-override", "Ortho Placement Date: Override"),
+  action("placement-override", "Ortho Placement Date: Override..."),
   action("months-default", "Patient Ortho Months Treat: Default"),
-  action("months-override", "Patient Ortho Months Treat: Override"),
+  action("months-override", "Patient Ortho Months Treat: Override..."),
 ];
 
 /** Whether it can be done, and if not, why: the permission first, as nothing else helps without it. */

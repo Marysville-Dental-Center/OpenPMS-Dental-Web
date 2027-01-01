@@ -1281,6 +1281,7 @@ PUT	/orthohardwares/{OrthoHardwareNum}	updateOrthoHardware	save
 PUT	/orthohardwarespecs/{OrthoHardwareSpecNum}	updateOrthoHardwareSpec	save
 PUT	/orthorxs/{OrthoRxNum}	updateOrthoRx	save
 PUT	/patfields/{PatFieldNum}	updatePatField	save
+PUT	/patplans/{PatPlanNum}	updatePatPlan	save
 PUT	/patients/{PatNum}	updatePatient	save
 PUT	/patientnotes/{PatNum}	updatePatientNote	save
 PUT	/payperiods/{PayPeriodNum}	updatePayPeriod	save

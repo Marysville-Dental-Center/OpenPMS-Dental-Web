@@ -1281,6 +1281,7 @@ updateOrthoHardware
 updateOrthoHardwareSpec
 updateOrthoRx
 updatePatField
+updatePatPlan
 updatePatient
 updatePatientNote
 updatePayPeriod

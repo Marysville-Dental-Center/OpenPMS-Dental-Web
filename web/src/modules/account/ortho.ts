@@ -20,6 +20,7 @@ export interface OrthoRow {
   strip?: string | undefined;
   /** For the rows of an insurance plan: whether it is paid in installments, which is what can be set up. */
   isPeriodic?: boolean;
+  PatPlanNum?: number | undefined;
 }
 
 const several = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
@@ -63,6 +64,7 @@ function planRows({ PatNum, Insurance = [], Ortho }: Answer, lists: Lists): read
       look: { isBold },
       strip,
       isPeriodic,
+      PatPlanNum: PatPlan.PatPlanNum,
     });
     return [
       row(places[index] ?? "Other Ins", "", true),

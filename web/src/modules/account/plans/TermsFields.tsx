@@ -4,9 +4,9 @@
 import { useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
+import { useTell } from "../../../app/notice";
 import { DateField } from "../../../ui/DateField";
 import { useAsk } from "../../../ui/Dialog";
-import { useToday } from "../../../ui/dates";
 import { CheckField, ChoiceField, Fields, NoteField, TextField } from "../../../ui/Field";
 import { MenuButton } from "../../../ui/Menu";
 import { MoneyField } from "../../../ui/MoneyField";
@@ -211,30 +211,39 @@ function NumberField({
 /** Templates: the terms of one in place of those that are typed. */
 export function Templates({
   terms,
+  lists,
   isStored,
   why,
   onChange,
 }: {
   terms: Terms;
+  lists: Lists;
   isStored: boolean;
   why: string | undefined;
   onChange: (terms: Terms) => void;
 }) {
   const ask = useAsk();
-  const today = useToday();
+  const tell = useTell();
   const { data } = useApi("listPayPlanTemplates", { Query: { IsHidden: false, Limit: 100 } });
   const all = data?.data.Items ?? [];
+  const nameOf = ({ PayPlanTemplateName, ClinicNum }: Schemas["PayPlanTemplate"]) =>
+    [PayPlanTemplateName || "Without a name", lists.hasClinics && ClinicNum && lists.clinic(ClinicNum)]
+      .filter(Boolean)
+      .join(", ");
   const use = async (one: Schemas["PayPlanTemplate"]) => {
+    // The day from which interest counts is so many periods after it.
+    if ((one.APR ?? 0) > 0 && !terms.DatePayPlanStart)
+      return tell({ kind: "info", text: "Please enter a valid date for 'Date of First Payment'." });
     const question = templateQuestion(terms, one, isStored);
     if (question && !(await ask({ title: "Use this template?", text: question, yes: "Yes", no: "No" }))) return;
-    onChange(withTemplate({ ...terms, DatePayPlanStart: terms.DatePayPlanStart || today }, one, { isStored }));
+    onChange(withTemplate(terms, one, { isStored }));
   };
   return (
     <MenuButton
       {...(why && { why })}
       entries={
         all.length > 0
-          ? all.map((one) => ({ text: one.PayPlanTemplateName || "Without a name", onSelect: () => void use(one) }))
+          ? all.map((one) => ({ text: nameOf(one), onSelect: () => void use(one) }))
           : [{ text: "No templates", onSelect: () => {}, why: "They are made in the setup of accounts." }]
       }
     >

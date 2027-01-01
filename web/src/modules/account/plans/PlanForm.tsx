@@ -335,6 +335,7 @@ export function PlanForm({
       actions={
         <Templates
           terms={terms}
+          lists={lists}
           isStored={stored !== null}
           why={blockedText(noProduction)}
           onChange={(next) => change(next)}

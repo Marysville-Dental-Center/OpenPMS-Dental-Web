@@ -92,6 +92,7 @@ Three steps: Waiting to Send (or why it waits), Sent, Received, with their days.
 
 | Action | Not now |
 |---|---|
+| Split | While a payment is typed that isn't saved yet |
 | Save, Recalculate, Split, payments | Sent or received: needs `ClaimSentEdit`, by the day it was sent; a preauthorization `PreAuthSentEdit` |
 | Send, Resend | `ClaimSend`. A claim whose work isn't seated yet waits |
 | As Total | Not for a preauthorization, nor for a PPO plan; with `ClaimPayByTotalSplitsAuto` not once a procedure is received |
