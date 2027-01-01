@@ -2,6 +2,7 @@
 // Operatories (FormOperatories.cs, FormOperatoryEdit.cs): their order, one of them in a panel, and combining several into one.
 import { useState } from "react";
 import { ApiError, ask } from "../../api/client";
+import { type Clinics, useClinics } from "../../app/clinics";
 import { useApi } from "../../app/data";
 import { defsOf, type Lists, useLists } from "../../app/lists";
 import { useSidePanel } from "../../app/panel";
@@ -16,7 +17,6 @@ import { useAsk } from "../../ui/Dialog";
 import { CheckField, ChoiceField } from "../../ui/Field";
 import { Panel } from "../../ui/Panel";
 import { Failed, Loading } from "../../ui/States";
-import { type Clinics, useClinics } from "./account/clinics";
 import { faultText, useSaid, versionFor } from "./asking";
 import { type EditColumn, EditList } from "./EditList";
 import { changesOf, draftOf, faultOf, inOrder, type Operatory, placesOf, providersFor } from "./operatory";

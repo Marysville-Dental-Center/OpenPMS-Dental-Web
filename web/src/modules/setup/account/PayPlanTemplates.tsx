@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Pay Plan Templates (FormPayPlanTemplates.cs, FormPayPlanTemplateEdit.cs). None is deleted: one that isn't needed any more is hidden.
 import { useState } from "react";
+import { useClinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { isPrefOn, useLists } from "../../../app/lists";
 import { useRights } from "../../../app/rights";
@@ -18,7 +19,6 @@ import {
   templateFault,
   templateOf,
 } from "./account";
-import { useClinics } from "./clinics";
 
 const table: Table<"PayPlanTemplateNum"> = {
   lists: [],

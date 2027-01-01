@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One rule set (FrmSchedulingRuleEdit.xaml.cs): its parts at the left, one of them at the right, all saved together.
 import { type ReactNode, useState } from "react";
+import type { Clinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { defsOf, type Lists } from "../../../app/lists";
 import { useUnsaved } from "../../../app/panel";
 import { useSave } from "../../../app/saving";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
-import type { Clinics } from "../account/clinics";
 import { faultText } from "../asking";
 import { Booking, Cancellation, General, Hours, Releases, Requests, StaffTasks, Statuses, VisitTypes } from "./parts";
 import { bodyOf, changesOf, type Draft, draftOf, type Rule, ruleFault, type Section, sections } from "./rule";

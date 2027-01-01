@@ -2,6 +2,7 @@
 // Dunning messages (FormDunningSetup.cs, FormDunningEdit.cs): the words on statements that are overdue.
 import { useState } from "react";
 import type { Schemas } from "../../../api/types";
+import { useClinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { defsOf, isPrefOn, useLists } from "../../../app/lists";
 import { useRights } from "../../../app/rights";
@@ -13,7 +14,6 @@ import { Rows } from "../lists/Rows";
 import { inOrder } from "../lists/rules";
 import { changed, type Table, useTable } from "../table";
 import { allClinics, type Dunning, type DunningDraft, type DunningSieve, dunningFault, showsDunning } from "./account";
-import { useClinics } from "./clinics";
 
 const table: Table<"DunningNum"> = {
   lists: [],

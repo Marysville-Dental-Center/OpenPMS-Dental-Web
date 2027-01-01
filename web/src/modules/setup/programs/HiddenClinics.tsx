@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // For which clinics a link has no button (FormProgramLinkHideClinics.cs). Saved by itself.
 import { useState } from "react";
+import type { Clinics } from "../../../app/clinics";
 import { useSave } from "../../../app/saving";
 import { PickManyField } from "../../../ui/PickField";
-import type { Clinics } from "../account/clinics";
 import { faultText, useListsAgain } from "../asking";
 import type { Whole } from "./link";
 

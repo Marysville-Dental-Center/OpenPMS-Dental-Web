@@ -2,6 +2,7 @@
 // The setup of one program link (FormProgramLinkEdit.cs and the windows that single links had). All of it is saved together; passwords and keys go
 // to the server and never come back.
 import { type ReactNode, useState } from "react";
+import { useClinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { useLists } from "../../../app/lists";
@@ -14,7 +15,6 @@ import { useAsk } from "../../../ui/Dialog";
 import { CheckField, ChoiceField, NoteField, SwitchField, TextField } from "../../../ui/Field";
 import { Panel } from "../../../ui/Panel";
 import { Loading } from "../../../ui/States";
-import { useClinics } from "../account/clinics";
 import { faultText, useListsAgain } from "../asking";
 import { Picture, pictureFrom } from "../chart/Picture";
 import { Certificates } from "./Certificates";

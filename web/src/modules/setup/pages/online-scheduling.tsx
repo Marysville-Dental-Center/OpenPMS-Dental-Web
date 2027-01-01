@@ -2,6 +2,7 @@
 // Online Scheduling (FrmSchedulingRules.xaml.cs): the rule sets by which patients book on the website, and the one that is open below them.
 import { useState } from "react";
 import { ask as askApi } from "../../../api/client";
+import { useClinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
@@ -10,7 +11,6 @@ import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { useAsk } from "../../../ui/Dialog";
 import { Nothing } from "../../../ui/States";
-import { useClinics } from "../account/clinics";
 import { faultText } from "../asking";
 import { EditList } from "../EditList";
 import { ListPage } from "../ListPage";

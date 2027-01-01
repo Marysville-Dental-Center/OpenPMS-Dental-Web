@@ -2,6 +2,7 @@
 // HIE (FormHieSetup.cs): summaries of care that go by themselves into the folder of a health information exchange, by clinic.
 import { useState } from "react";
 import type { Schemas } from "../../../api/types";
+import { useClinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
 import { useSidePanel } from "../../../app/panel";
@@ -13,7 +14,6 @@ import { useAsk } from "../../../ui/Dialog";
 import { timeText } from "../../../ui/dates";
 import { Mark } from "../../../ui/Mark";
 import { TimeField } from "../../../ui/TimeField";
-import { useClinics } from "../account/clinics";
 import { faultText } from "../asking";
 import { EditList } from "../EditList";
 import { ListPage } from "../ListPage";

@@ -2,6 +2,7 @@
 // Fee Schedule Groups (FormFeeSchedGroups.cs, FormFeeSchedGroupEdit.cs).
 import { useState } from "react";
 import { ask as read } from "../../../api/client";
+import { useClinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { isPrefOn, type Lists, useLists } from "../../../app/lists";
 import { useSidePanel } from "../../../app/panel";
@@ -10,7 +11,6 @@ import { useSave } from "../../../app/saving";
 import { Button } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
 import { ChoiceField, TextField } from "../../../ui/Field";
-import { useClinics } from "../account/clinics";
 import { faultText } from "../asking";
 import { EditList } from "../EditList";
 import { ListPage } from "../ListPage";
