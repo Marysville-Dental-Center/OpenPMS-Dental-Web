@@ -2,7 +2,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { loadEnv, type Plugin } from "vite";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 import { headersOfDevelopment } from "./dev/headers.mjs";
 
 // The tests run where it is another day than in the practice, so that a page shows if it takes the computer's day for the practice's.
@@ -38,10 +38,30 @@ export default defineConfig(({ mode }) => {
     build: { assetsInlineLimit: 0, modulePreload: { polyfill: false } },
     // The colors are checked for contrast, so the tests get to see them.
     test: {
-      environment: "happy-dom",
       css: { include: /\.css\?raw/ },
-      setupFiles: "./src/app/tests.ts",
       testTimeout: 30_000,
+      // A test's name says its suite: one.test.ts needs nothing around it, and everything else is a page's test. So none can be in neither.
+      projects: [
+        {
+          extends: true,
+          test: {
+            name: "unit",
+            include: ["src/**/*.test.ts"],
+            environment: "node",
+            isolate: false,
+            setupFiles: "./src/app/tests-unit.ts",
+          },
+        },
+        {
+          extends: true,
+          test: {
+            name: "page",
+            exclude: [...configDefaults.exclude, "src/**/*.test.ts"],
+            environment: "happy-dom",
+            setupFiles: "./src/app/tests.ts",
+          },
+        },
+      ],
     },
   };
 });

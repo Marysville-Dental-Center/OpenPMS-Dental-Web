@@ -14,6 +14,8 @@
     "lint": "biome ci .",
     "format": "biome check --write .",
     "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:page": "vitest run --project page",
     "build": "vite build && node tools/size.mjs",
     "pretend": "node dev/pretend.mjs",
     "look": "node tools/look.mjs",

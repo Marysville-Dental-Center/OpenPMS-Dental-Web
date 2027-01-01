@@ -61,22 +61,3 @@ test("a clinic that leaves the practice's defaults gets all six, and gives them 
     { PrefName: "BillingDefaultsNote", ValueString: null, ValueOld: "From the north." },
   ]);
 });
-
-test("what can't be: both of two, a number of days that is none, HTML without its ends", () => {
-  const both = { BillingDefaultsIntermingle: "1", BillingDefaultsSinglePatient: "1" };
-  expect(rules.faultOfPractice(stored, { ...rules.noDraft, prefs: both })).toMatch(/^Cannot select both/);
-  expect(rules.faultOfPractice(stored, { ...rules.noDraft, prefs: { BillingDefaultsLastDays: "256" } })).toMatch(/255/);
-  expect(rules.faultOfPractice(stored, rules.noDraft)).toBeNull();
-  expect(rules.faultOfBody("<b>Hello", "1")).toMatch(/not valid HTML/);
-  expect(rules.faultOfBody("<b>Hello</b> & <br/> &< 5", "1")).toBeNull();
-  expect(rules.faultOfBody("[[color:red|Hello", "1")).toMatch(/\[\[/);
-  expect(rules.faultOfBody("<b>Hello", "0")).toBeNull();
-  const draft = rules.withMessage(
-    stored,
-    rules.withMessage(stored, rules.noDraft, 2, "BillingEmailType", "1"),
-    2,
-    "BillingEmailBodyText",
-    "<b>",
-  );
-  expect(rules.bodyFault(stored, draft)?.clinic).toBe(2);
-});

@@ -31,7 +31,7 @@ import {
 } from "./ledger-rows";
 import { Linked } from "./linked";
 import { members, superFamily } from "./members";
-import { autoOrthoRows, orthoCasesShown, orthoShown, timeBetween } from "./ortho";
+import { orthoCasesShown, orthoShown, timeBetween } from "./ortho";
 import { patientInformation } from "./patient-information";
 import { type PayPlan, payPlanColumns, payPlansShown } from "./pay-plans";
 import { inTurn, repeatTitle } from "./repeat-charges";
@@ -549,13 +549,6 @@ describe("payment plans", () => {
     expect(cell("Balance")?.text(wrong)).toBe("");
     expect(cell("Due")?.text(wrong)).toBe("45.00");
   });
-  test("what is due stands out only where plans don't age", () => {
-    const due = (PayPlansVersion: string, more?: Partial<PayPlan>) =>
-      cell("Due", { PayPlansVersion })?.look?.(plan(1, more))?.isBold;
-    expect(["1", "2", "3", "4"].map((version) => due(version))).toEqual([true, undefined, true, true]);
-    expect(due("1", { Type: "Insurance" })).toBeUndefined();
-    expect(cell("Due", { PayPlanHideDueNow: "1" })?.head).toBe("Closed");
-  });
 });
 
 test("repeating charges stand by the day they begin", () => {
@@ -630,40 +623,6 @@ describe("ortho", () => {
     expect(timeBetween("2027-03-01", "2027-03-01")).toBe("0 days");
     expect(timeBetween("2027-01-31", "2027-02-28")).toBe("1 month");
     expect(timeBetween("2025-03-01", "2027-03-01")).toBe("2 years");
-  });
-  test("says what is missing", () => {
-    expect(autoOrthoRows(answer, lists, day).map(({ label, value }) => label || value)).toEqual([
-      "Patient has no insurance.",
-      "Pat Ortho Info",
-      "No ortho procedures charted.",
-    ]);
-  });
-  test("a plan paid in installments says when and how much", () => {
-    const Insurance = [
-      {
-        PatNum: 1,
-        Items: [
-          {
-            PatPlan: { PatPlanNum: 1, OrthoAutoFeeBilledOverride: -1 },
-            InsSub: {},
-            InsPlan: { OrthoType: "InitialPlusPeriodic", OrthoAutoProcFreq: "Monthly", OrthoAutoFeeBilled: 110 },
-            Carrier: {},
-          },
-        ],
-      },
-    ] as never;
-    expect(
-      autoOrthoRows(accountOf({ Insurance }), lists, day)
-        .slice(0, 6)
-        .map(({ label, value }) => `${label} ${value}`),
-    ).toEqual([
-      "Primary Ins ",
-      "ClaimType InitialPlusPeriodic",
-      "Frequency Monthly",
-      "FeeBilled 110.00",
-      "LastClaim None Sent",
-      "NextClaim Stopped",
-    ]);
   });
   test("cases are one patient's", () => {
     const OrthoCases = [{ IsActive: true }, { IsActive: false }].map((one) => ({

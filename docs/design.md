@@ -741,7 +741,7 @@ Each error shown to a person has the request number, so support can find it. Not
 
 | Level | What | How |
 |---|---|---|
-| Rules | What colors a tooth, how a time bar is laid out, money, dates, what an event touches | Vitest, no browser |
+| Units | Each rule by itself: what colors a tooth, how a time bar is laid out, money, dates, what a form sends, what an event touches | Vitest without a browser: `npm run test:unit`, all together in seconds |
 | Parts | The shared controls: keyboard, focus, reading out | Testing Library, axe-core, pictures compared |
 | Pages | Each page with made-up answers that are checked against the specification | Vitest in a browser, mock answers (MSW) |
 | Web server | Sessions, the list of operations, headers, refused requests, logs without patient data | Rust tests with a stand-in API |
@@ -750,6 +750,13 @@ Each error shown to a person has the request number, so support can find it. Not
 | Paper and pictures | PDFs and X-rays against those of the Windows app | Compared point by point, with allowed differences listed |
 | **Parity** | The same task done in both apps on the same data; then the records and the audit lines are compared | A script for each page before it is called done |
 | By hand | The owner does ten everyday tasks at the end of each phase, without help | [plan.md](plan.md#the-test-with-the-owner) |
+
+**Which suite a test is in, its file's name says.** `one.test.ts` is a unit test: it needs nothing around it, no page, no network and nothing that another
+file left behind, for these files share their modules and run in any order. Every other test, usually `one.test.tsx`, is in the suite of the pages
+(`npm run test:page`). So each test is in exactly one. A unit test that asks for a page or the network is red and says what to do. `npm run test` runs both.
+
+Whoever changes something runs all unit tests, and the page tests of what was changed. A rule gets its cases as unit tests; a page's test shows that the
+page asks the rule, and what it does with an answer, a refusal and silence.
 
 The API's trial server is a copy of the API with a made-up practice, for trying clients
 ([described in the Windows app's repository](https://github.com/Marysville-Dental-Center/OpenPMS-Dental/blob/main/docs/specs/api-trial.md)). For tests there,

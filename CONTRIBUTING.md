@@ -22,6 +22,7 @@ cargo deny check                                 # needs cargo-deny
 
 cd web
 npm ci --ignore-scripts
+npm run test:unit                                # the rules, without a page: seconds, so after every change
 npm run check                                    # types, Biome, tests, build
 npm run look                                     # opens the built pages in Chrome: widths, axe, the browser's storage
 
