@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { expect, test } from "vitest";
+import { amountText } from "./amounts";
+import * as one from "./era";
+import { era, eraClaim, matched, message, procedure } from "./invented";
+
+const entered = eraClaim(1, { IsEntered: true, MatchKind: "Attached", Claim: matched(501, { ClaimStatus: "R" }) });
+const detached = eraClaim(2, { MatchKind: "Detached", Claim: null, DoNamesDiffer: null });
+const unmatched = eraClaim(3, { MatchKind: "None", Claim: null, DoNamesDiffer: null });
+const open = eraClaim(4);
+
+test("the payment is in balance when it is the claims less the adjustments", () => {
+  expect(one.balanceOf(message())).toEqual({
+    claims: 123_040,
+    adjustments: 2500,
+    calculated: 120_540,
+    payment: 120_540,
+    isEven: true,
+  });
+  expect(one.balanceOf(message({ Amount: 1000 })).isEven).toBe(false);
+  expect(one.balanceOf(message({ IsCredit: false })).payment).toBe(-120_540);
+  expect(one.balanceOf(message({ UnknownAmounts: ["Amount"] }))).toMatchObject({ payment: null, isEven: null });
+});
+
+test("an amount that can't be read stays empty", () => {
+  expect(amountText(eraClaim(1, { Paid: 0, UnknownAmounts: ["Paid"] }), "Paid")).toBe("");
+  expect(amountText(eraClaim(1, { Paid: 0 }), "Paid")).toBe("0.00");
+  expect(one.totalText([open, eraClaim(5, { UnknownAmounts: ["Paid"] })], "Paid")).toBe("");
+  expect(one.totalText([open, eraClaim(5)], "Paid")).toBe("152.00");
+});
+
+test("the columns are those that were set up, with Recd and Patient always there", () => {
+  expect(one.columnsOf([])).toHaveLength(11);
+  expect(one.columnsOf(["InsPaid", "Something else"])).toEqual(["Recd", "Patient", "InsPaid"]);
+  expect(one.columnsOf(["Patient", "Recd", "Allowed"])).toEqual(["Patient", "Recd", "Allowed"]);
+});
+
+test("each claim says how far it is", () => {
+  expect([entered, detached, unmatched, open].map(one.enteredOf)).toEqual(["yes", "detached", "unmatched", "no"]);
+  expect(one.stepsText(one.stepsOf([entered, entered, detached, unmatched, open]))).toBe(
+    "2 received, 1 to enter, 1 without a match, 1 detached",
+  );
+  const part = eraClaim(6, { NotEnteredPaid: 28 });
+  expect(one.enteredOf(part)).toBe("part");
+  expect(one.enteredHint(part)).toMatch(/^\$28\.00 of this payment isn't entered yet/);
+  expect(one.enteredHint(eraClaim(6, { UnknownAmounts: ["NotEnteredPaid"] }))).toMatch(/also when it is 0/);
+  const maybe = eraClaim(7, { MayBeEntered: true });
+  expect(one.enteredOf(maybe)).toBe("maybe");
+  expect(one.enteredHint(maybe)).toMatch(/was not entered from this ERA/);
+  expect(one.enteredHint({ ...maybe, UnknownAmounts: ["Paid"] })).toMatch(/can't be read/);
+  expect(one.enteredHint(open)).toBe("");
+});
+
+test("Enter goes to the next step of a claim", () => {
+  expect([entered, detached, unmatched, open].map(one.openingOf)).toEqual(["claim", "pick", "pick", "payment"]);
+  expect(one.openingOf(eraClaim(6, { NotEnteredPaid: 28 }))).toBe("claim");
+});
+
+test("the next claim is below, then from the top, and never one that is done", () => {
+  const claims = [open, entered, detached, unmatched];
+  expect(one.nextToEnter(claims, 4)?.ClpSegmentIndex).toBe(3);
+  expect(one.nextToEnter(claims, 3)?.ClpSegmentIndex).toBe(4);
+  expect(one.nextToEnter([entered, detached], 1)).toBeUndefined();
+});
+
+test("a claim keeps its place when the ERA is read again", () => {
+  const places = one.inOrder([eraClaim(1), eraClaim(2), eraClaim(3)], [3, 1]);
+  expect(places.map(({ ClpSegmentIndex }) => ClpSegmentIndex)).toEqual([3, 1, 2]);
+});
+
+test("the parts that the payer made of one claim go together, and only a claim picked by hand takes the number", () => {
+  const parts = [
+    eraClaim(1, { SplitWith: [2, 3] }),
+    eraClaim(2, { SplitWith: [1, 3] }),
+    eraClaim(3, { SplitWith: [1, 2], MatchKind: "Detached" }),
+  ];
+  const [main = open] = parts;
+  expect(one.attachesOf(parts, main, 501, false)).toEqual([
+    { ClpSegmentIndex: 1, ClaimNum: 501 },
+    { ClpSegmentIndex: 2, ClaimNum: 501 },
+  ]);
+  expect(one.attachesOf(parts, main, 777, true)).toEqual([
+    { ClpSegmentIndex: 1, ClaimNum: 777, ClaimIdentifier: "48809" },
+    { ClpSegmentIndex: 2, ClaimNum: 777 },
+  ]);
+  expect(one.attachesOf([open], { ...open, ControlNumber: "0" }, 777, true)).toEqual([
+    { ClpSegmentIndex: 4, ClaimNum: 777 },
+  ]);
+  expect(one.attachesOf([entered], entered, 501, false)).toEqual([]);
+});
+
+test("Detach warns of a received claim and of several", () => {
+  expect(one.detachOf([])).toHaveProperty("refused");
+  expect(one.detachOf([detached])).toHaveProperty("refused");
+  expect(one.detachOf([open])).toEqual({ chosen: [open], question: "" });
+  expect(one.detachOf([unmatched, detached])).toEqual({ chosen: [unmatched], question: "" });
+  const both = one.detachOf([entered, open]);
+  expect(both).toMatchObject({ question: expect.stringMatching(/will not reverse any payment.*\n.*at once/) });
+});
+
+test("Find Claim Matches is for claims that aren't attached", () => {
+  expect(one.findAgainOf([])).toHaveProperty("refused");
+  expect(one.findAgainOf([detached, entered])).toEqual({ refused: "Only manually detached rows can be selected." });
+  expect(one.findAgainOf([detached, open])).toEqual({ chosen: [2], question: "" });
+  expect(one.foundAgain([eraClaim(2), unmatched, eraClaim(9)], [2, 3])).toEqual([{ claim: eraClaim(2), num: 501 }]);
+});
+
+test("a button that is off says why", () => {
+  expect(one.finalizeOff(era())).toBeNull();
+  const claims = message({ Claims: [entered, open, unmatched] });
+  expect(one.finalizeOff(era({ BatchRefusal: "ClaimsNotReceived", Message: claims }))).toBe(
+    "Enter or detach each claim first: 1 to enter, 1 without a match.",
+  );
+  expect(one.autoProcessOff(era({ AutoProcessRefusal: "Status" }))).toMatch(/Unprocessed, Partial, or NotFinalized/);
+  expect(one.deleteOff(era({ DeleteRefusal: "ReceivedClaims" }))).toMatch(/received claims/);
+});
+
+test("the fee of a procedure less its adjustments is what is paid", () => {
+  const adjustment = (Code: string, Amount: number) => ({
+    Group: { Code, Descript: null },
+    Reason: null,
+    Amount,
+    IsDeductible: false,
+    UnknownAmounts: [],
+  });
+  const paid = procedure(1, {
+    Fee: 100,
+    Adjustments: [adjustment("PR", 20), adjustment("CO", 10), adjustment("OA", 5)],
+  });
+  expect(one.procedureSums(paid)).toEqual({ patient: 2000, contract: 1000, payer: 0, other: 500, calculated: 6500 });
+  expect(one.claimCalculated(eraClaim(1, { Fee: 100, Procedures: [paid], Adjustments: [adjustment("CO", 1)] }))).toBe(
+    6400,
+  );
+});
+
+test("names, dates and codes read as staff know them", () => {
+  expect(one.nameText(open.Patient)).toBe("Model, Carla");
+  expect(one.datesText(open)).toBe("12/16/2026");
+  expect(one.datesText(eraClaim(1, { DateServiceTo: "2026-12-18" }))).toBe("12/16/2026 to 12/18/2026");
+  expect(one.datesText(eraClaim(1, { DateServiceFrom: null, DateServiceTo: null }))).toBe("");
+  expect(one.codeText({ Code: "CHK", Descript: "Check" })).toBe("CHK - Check");
+  expect(one.patientsOf([open, entered, detached])).toEqual([912]);
+});

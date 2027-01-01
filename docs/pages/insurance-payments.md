@@ -1,0 +1,68 @@
+# Batch Insurance (`insurance-payments`)
+
+**Address** `/insurance/payments` · **size** L · **phase** 5 · [parity.md](../parity.md#manage)
+
+Checks and transfers of insurance companies, each with the claims that it pays. The windows are `FormClaimPayList`, `FormClaimPayBatch` and
+`FormClaimPayEdit`.
+
+## What it shows
+
+| What | Rule |
+|---|---|
+| The list | The last ten days at first, oldest first, the newest in view. Clinic and payment group; the newest 1,000, older ones on demand |
+| A row | Date, type, amount, partial, carrier, group, clinic, note, whether the EOB is scanned |
+| A payment | Its data, and how much of its amount is attached |
+| Attached claims | Number, service date, clinic, status, carrier, patient, fee, payment, in the order of the EOB |
+| Outstanding claims | Sent claims and received ones with an amount that is on no payment. Carriers that begin with the payment's stand first |
+
+## What staff do
+
+Whoever may open the list may open a payment.
+
+| To do | Rule |
+|---|---|
+| Add | `InsPayCreate`. Type, amount, date, date issued, check number, bank-branch, carrier, group, note. Then the claims are attached |
+| What must be there | A date, not in the future unless `AllowFutureInsPayments`; a carrier; an amount, also 0.00; a type. Fields that the practice requires are asked about |
+| Deposit | With `ShowAutoDeposit` one is made with the payment (`DepositSlips`), but not for a type that is left out of deposits |
+| Attach | The marked outstanding claims, below the others. Only what is received has an amount |
+| Enter payment | Opens a claim that is not received yet; afterwards it is attached |
+| Order | Drag a row, or Up and Down |
+| Detach | Asks; the claim is outstanding again |
+| Save | Off until the claims come to the amount. Then the payment is locked, and claims of a further insurance are named, unless `PromptForSecondaryClaim` asks for them elsewhere |
+| A locked payment | `InsPayEdit` for its date. Another amount is asked about, and makes the payment partial again |
+| EOB | Open, or scan |
+| Delete | Asks. Not with an EOB, and not on a deposit |
+| Go to Account | On a claim's row |
+
+## Operations
+
+| For | Operation |
+|---|---|
+| The list | `listInsurancePayments` |
+| A payment | `getClaimPaymentEdit`, `listOutstandingClaims` |
+| Save | `createClaimPayment`, `updateClaimPayment`, `deleteClaimPayment` |
+| Claims | `attachClaimsToClaimPayment`, `detachClaimsFromClaimPayment`, `setClaimPaymentRowOrder` |
+| After a payment made from a claim or an ERA | `finalizeClaimPaymentDates` |
+| Aging | `updateFamiliesAging` with `AgingCalculateOnBatchClaimReceipt` |
+
+## The page
+
+- Payments whose claims don't come to their amount can be shown alone.
+- A new payment is typed at the right, beside the list. **Save and attach claims** opens it.
+- Under the amount stands what is attached and what is still missing.
+- The outstanding claims are looked for by carrier, name or claim ID.
+- Clinics only where there are any.
+
+**Keys:** arrows move, Space marks, Enter opens the claim.
+
+**Tablet:** date, carrier, amount, partial. **Phone:** looking only.
+
+## What is missing
+
+| What | Why |
+|---|---|
+| Charging a payer's card | The card companies' own windows are for the Windows app |
+
+## Related
+
+[eras.md](eras.md)
