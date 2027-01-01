@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The reports that become files: the two for Arizona, and UDS+ with the setup of its lines.
+// The reports that become files: the two for Arizona, and UDS+ with the setup of its lines. And those that become postcards and labels.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { Frame } from "../../../app/Frame";
@@ -166,4 +166,43 @@ test("a setup that nobody can read is said, and no file can be made of it", asyn
   expect(kept).toEqual([]);
   press("Setup");
   expect(await screen.findByText(/Saving here replaces it/)).toBeTruthy();
+});
+
+test("birthday postcards: the message, how the first one reads, and the cards on paper", async () => {
+  const print = vi.fn();
+  vi.stubGlobal("print", print);
+  await start("/reports/birthdays", "Birthdays");
+  await screen.findByRole("grid", { name: "Birthdays" });
+  press("Postcards");
+  const panel = await screen.findByRole("complementary", { name: "Birthday Postcards" });
+  await expectNoAxeFaults();
+  press("Next");
+  expect(screen.getByRole("complementary", { name: "Birthday Postcards" })).toBeTruthy();
+  fireEvent.change(within(panel).getByLabelText("Message"), { target: { value: "Dear ?FName, happy ?AgeOrdinal!" } });
+  expect(within(panel).getByText("Dear Addie, happy 43rd!")).toBeTruthy();
+  press("Save Message");
+  await waitFor(() =>
+    expect(sent("POST /preferences/Save")).toEqual([
+      {
+        Items: [{ PrefName: "BirthdayPostcardMsg", ValueString: "Dear ?FName, happy ?AgeOrdinal!", ValueOld: null }],
+      },
+    ]),
+  );
+  press("Next");
+  expect(await screen.findByText("Finn Blank")).toBeTruthy();
+  fireEvent.click(screen.getAllByRole("button", { name: /^Print/ }).at(-1) as HTMLElement);
+  await waitFor(() => expect(print).toHaveBeenCalled());
+  expect(sent("POST /audit/trail/Printing")).toEqual([{ Kind: "BirthdayPostcards", Action: "Previewed" }]);
+  expect(document.querySelector("[data-paper]")?.textContent).toContain("Dear Dan, happy 11th!");
+});
+
+test("labels from the Treatment Finder go to the marked patients", async () => {
+  await start("/reports/treatment-finder", "Treatment Finder");
+  const list = await screen.findByRole("grid", { name: "Treatment Finder" });
+  expect(screen.queryByRole("button", { name: "Labels" })).toBeNull();
+  fireEvent.click(within(list).getByRole("checkbox", { name: "Select all" }));
+  press("Labels");
+  const panel = await screen.findByRole("complementary");
+  expect(within(panel).getByText(/3 labels/)).toBeTruthy();
+  await expectNoAxeFaults();
 });

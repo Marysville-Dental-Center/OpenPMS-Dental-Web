@@ -52,6 +52,7 @@ export const looks = [
   "/reports/patients-raw?Fields=LName,FName,Guarantor,LastVisit",
   "/reports/referrals-raw",
   "/reports/patient-list",
+  "/reports/birthdays",
   "/reports/graphs",
   "/reports/graphs?tab=2",
   "/reports/uds-plus",

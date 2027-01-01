@@ -211,6 +211,7 @@ export function ReportView({
             ) : (
               <Button onPress={openChoices}>Choices</Button>
             )}
+            {work?.Actions && <work.Actions running={running} />}
             <MenuButton
               why={notYet}
               entries={[
@@ -343,7 +344,7 @@ const keepsOrder = new Set(["GeneralLedger"]);
 /** A double click opens the claim, and in other reports the account. */
 const opensClaim = new Set(["ClaimsNotSent", "InsPendingSupplementals"]);
 /** Or the chart. */
-const opensChart = new Set(["IncompleteProcNotes", "TreatmentFinder"]);
+const opensChart = new Set(["IncompleteProcNotes"]);
 const patientPages = {
   chart: { text: "Go to Chart", needs: "ChartModule" },
   family: { text: "Go to Family", needs: "FamilyModule" },
@@ -374,8 +375,7 @@ function TableOf({
     await select(PatNum);
     router.history.push(addressFor(page, "", PatNum) ?? "/");
   };
-  const pages: readonly PatientPage[] =
-    report === "TreatmentFinder" ? ["chart", "family", "account"] : isOfChart ? ["chart"] : ["account"];
+  const pages: readonly PatientPage[] = isOfChart ? ["chart"] : ["account"];
   const openClaim = (line: Line) => {
     const ClaimNum = line.cells[claimAt];
     if (typeof ClaimNum === "number") router.history.push(recordAt("claim", ClaimNum) ?? "/");

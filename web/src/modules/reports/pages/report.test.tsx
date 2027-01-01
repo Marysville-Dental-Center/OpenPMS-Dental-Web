@@ -172,7 +172,7 @@ test("what can't be done says why", async () => {
   expect(await screen.findByText('You need the permission "Reports".')).toBeTruthy();
   expect(screen.getByRole("button", { name: "Print" }).getAttribute("aria-disabled")).toBe("true");
   cleanup();
-  history.replaceState(null, "", "/reports/eligibility-file");
+  history.replaceState(null, "", "/reports/ehr-patient-export");
   render(<Frame />);
   expect(await screen.findByText("This report isn't here yet")).toBeTruthy();
 });

@@ -169,6 +169,17 @@ const definitions = [
     ],
   ),
   definition(
+    "Birthdays",
+    "DateFrom:NextMonthFirst DateTo:NextMonthLast",
+    [],
+    [
+      table(
+        "Patients",
+        "PatNum:Patient LName:Text FName:Text Preferred:Text Address:Text Address2:Text City:Text State:Text Zip:Text PatientBirthdate:Date Age:Age",
+      ),
+    ],
+  ),
+  definition(
     "TreatmentFinder",
     "DateFrom:Today-1Y DateTo:Today ClinicNums ProvNums PatNums",
     [option("IncludeAllCoverages", "YesNo"), option("RemainingOver", "Number", { Default: 0 })],
@@ -372,23 +383,29 @@ const rows = {
             made,
           ]),
   Patients: ({ text, report }) =>
-    report === "TreatmentFinder"
-      ? [0, 1, 4].map((at) => {
-          const [number, name] = person(at);
-          const own = [
-            ...name.split(", "),
-            ["HmPhone", "Email", "DoNotCall"][at % 3],
-            `555-01${40 + at}`,
-            "",
-            "",
-            "pat@example.com",
-          ];
-          const place = ["1 Example Street", "", "Sampletown", "OR", "97000"];
-          const sums =
-            at === 1 ? [null, null, 0, 0, 0, 0, null, null] : [1500, 3000, 410, 690.5, 120, 120, 970, 2189.5];
-          return [number, name, ...own, ...place, ...sums, 1240 + at * 85, 1, "Example Dental Plan", 9_640 + at];
-        })
-      : [[...person(0), `Gate code 0000 (${text})`, null]],
+    report === "Birthdays"
+      ? [
+          [912, "Mockup", "Ada", "Addie", "66 Sample Street", "", "Sampletown", "OR", "97000", "1984-02-02", 43],
+          [915, "Stencil", "Dan", "", "25 Sample Street", "Apt. 2", "Sampletown", "OR", "97000", "2016-02-11", 11],
+          [913, "Blank", "Finn", "", "", "", "", "", "", "1990-02-20", 37],
+        ]
+      : report === "TreatmentFinder"
+        ? [0, 1, 4].map((at) => {
+            const [number, name] = person(at);
+            const own = [
+              ...name.split(", "),
+              ["HmPhone", "Email", "DoNotCall"][at % 3],
+              `555-01${40 + at}`,
+              "",
+              "",
+              "pat@example.com",
+            ];
+            const place = ["1 Example Street", "", "Sampletown", "OR", "97000"];
+            const sums =
+              at === 1 ? [null, null, 0, 0, 0, 0, null, null] : [1500, 3000, 410, 690.5, 120, 120, 970, 2189.5];
+            return [number, name, ...own, ...place, ...sums, 1240 + at * 85, 1, "Example Dental Plan", 9_640 + at];
+          })
+        : [[...person(0), `Gate code 0000 (${text})`, null]],
 };
 const shownIn = { Daily: "Transactions", Monthly: "Days", Annual: "Months", Provider: "Providers" };
 

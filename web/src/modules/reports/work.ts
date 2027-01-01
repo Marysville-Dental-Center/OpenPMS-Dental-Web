@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Reports in whose list one works, each with columns, choices and a list of its own. All others look alike (ReportView.tsx).
 import type { ComponentType, ReactNode } from "react";
+import { birthdays } from "./Birthdays";
 import { claims } from "./ClaimsList";
 import type { Choices, Definition } from "./choices";
+import { treatmentFinder } from "./FinderList";
 import type { Sheet } from "./file";
 import type { Names } from "./names";
 import { overcharged } from "./OverchargedList";
@@ -28,6 +30,11 @@ export interface ListProps {
   names: Names;
 }
 
+/** What one can do with the whole report, beside Choices. */
+export interface ActionsProps {
+  running: Running;
+}
+
 export interface Work {
   /** The names one can choose from, where they are fewer than in other reports. */
   useNames?: (names: Names) => Names;
@@ -36,6 +43,7 @@ export interface Work {
   Filters?: ComponentType<FiltersProps>;
   /** Left out: as every report has it. */
   List?: ComponentType<ListProps>;
+  Actions?: ComponentType<ActionsProps>;
   /** What is printed isn't the list. */
   usePrinting?: (running: Running) => { print: () => void; paper: ReactNode };
 }
@@ -49,4 +57,6 @@ export const works: Readonly<Record<string, Work>> = {
   PatientsRaw: patientsRaw,
   EhrPatientList: ehrPatients,
   UdsPlus: udsPlus,
+  Birthdays: birthdays,
+  TreatmentFinder: treatmentFinder,
 };
