@@ -51,8 +51,8 @@ export interface OpenNarrative {
   tooMany: number;
   /** The note can have it: the claim is sent once all of it stands there, also where less reaches the payer. */
   fits: boolean;
-  /** Letters that the file can't show. */
-  notShown: readonly string[];
+  /** So many letters of the note reach the payer. */
+  room: number;
   /** Why it can't go along as a file. */
   noFile: string | undefined;
 }
@@ -74,12 +74,13 @@ export function openNarrative(data: Data): OpenNarrative | undefined {
   const isByMail = goesByMail(data);
   if (!isByMail && Attachments.some((one) => isNarrativeFile(one.DisplayedFileName))) return undefined;
   const note = [Claim.ClaimNote?.trim(), toNote(narrative)].filter(Boolean).join(" ");
+  const room = noteRoom(data);
   return {
     narrative,
     note,
-    tooMany: Math.max(0, note.length - noteRoom(data)),
+    room,
+    tooMany: Math.max(0, note.length - room),
     fits: note.length <= longestNote,
-    notShown: notWritten(withPlain(narrative)),
     noFile: whyNoFile(data),
   };
 }
@@ -105,6 +106,8 @@ const letter: Paper = {
   size: 11,
   lineHeight: 15,
 };
+/** Letters that the file can't show, each once: question marks stand there. */
+export const lettersNotShown = (narrative: string): readonly string[] => notWritten(withPlain(narrative));
 /** By its name it is known as the narrative. */
 export const narrativeFile = (narrative: string): File =>
   new File([textPdf(linesOn(withPlain(narrative), letter, { byWords: true }), letter)], "Narrative.pdf", {

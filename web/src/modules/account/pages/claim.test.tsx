@@ -993,9 +993,32 @@ test("a narrative that stands nowhere the payer reads it: copied into the note, 
   );
 });
 
+/** Its files go along with it. */
+const withFiles = (one: typeof claim): typeof claim => ({
+  ...one,
+  Sending: { ...one.Sending, CommBridge: "OpenPmsApi", IsAttachmentSendAllowed: true },
+});
+test("as a file from the bar: how much of a note reaches the payer is said, and letters that the file can't show are asked about once", async () => {
+  const Narrative = `${"made-up ".repeat(60)}\u0416`;
+  claim = withFiles(dataOf({ claim: { ClaimStatus: "W", Narrative } }));
+  open();
+  await list();
+  expect(screen.getByText(/With it the note would have 481 characters, and 400 are the most/)).toBeTruthy();
+  press("Attach it as a file");
+  const question = () => screen.findByRole("dialog");
+  expect((await question()).textContent).toContain("The file can't show these letters: \u0416.");
+  fireEvent.click(within(await question()).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.queryByRole("complementary", { name: /Attachments/ })).toBeNull();
+  press("Attach it as a file");
+  fireEvent.click(within(await question()).getByRole("button", { name: "Attach" }));
+  await screen.findByRole("complementary", { name: /Attachments/ });
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
 test("Write Narrative: it is read and corrected beside the claim, and the claim's own Save keeps it in the note", async () => {
   granted = [...all, "ChartModule", "SpeechDictate"];
-  claim = dataOf({ claim: { ClaimStatus: "W", ClaimNote: "Before." } });
+  claim = withFiles(dataOf({ claim: { ClaimStatus: "W", ClaimNote: "Before." } }));
   open();
   await list();
   // Without drafts there is none of it.
@@ -1034,6 +1057,15 @@ test("Write Narrative: it is read and corrected beside the claim, and the claim'
   expect(field.value).toBe(Text);
   panel().getByText("31 of 400 characters");
   await expectNoAxeFaults(document.body);
+  // As a file it is asked about too, when letters would be missing there; without an answer nothing is attached.
+  fireEvent.change(field, { target: { value: `${Text} \u0416` } });
+  fireEvent.click(panel().getByRole("button", { name: /^Attach/ }));
+  const missing = within(await screen.findByRole("dialog"));
+  missing.getByText("The file can't show these letters: \u0416. A question mark stands in their place.");
+  fireEvent.click(missing.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.queryByRole("complementary", { name: /Attachments/ })).toBeNull();
+  fireEvent.change(field, { target: { value: Text } });
   fireEvent.click(panel().getByRole("button", { name: "Put in Claim Note" }));
   const question = within(await screen.findByRole("dialog"));
   fireEvent.click(question.getByRole("button", { name: "Add After Them" }));

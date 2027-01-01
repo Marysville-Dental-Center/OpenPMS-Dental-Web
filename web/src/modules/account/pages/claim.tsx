@@ -43,7 +43,15 @@ import { EnterPayment, modeNames } from "../claims/EnterPayment";
 import { FinalizePayment, wordsOf } from "../claims/FinalizePayment";
 import { HoldBar } from "../claims/HoldBar";
 import { NarrativeBar } from "../claims/NarrativeBar";
-import { noteRoom, openNarrative, toNote, type Waiting, waitsFor, whyNoFile } from "../claims/narrative";
+import {
+  lettersNotShown,
+  noteRoom,
+  openNarrative,
+  toNote,
+  type Waiting,
+  waitsFor,
+  whyNoFile,
+} from "../claims/narrative";
 import { useClaim } from "../claims/OfClaim";
 import { Overpaid } from "../claims/OverpaidPanel";
 import { makingWith, useClaimSaves } from "../claims/saves";
@@ -284,12 +292,17 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
     router.history.push(`/insurance/payments?payment=${ClaimPaymentNum}${more}`);
   const eras = data.EraEtransNums.map((num, at) => ({ value: String(num), label: `ERA ${at + 1}` }));
   const untold = fresh.isNew ? undefined : openNarrative(data);
-  const attach = (narrative?: string) =>
+  const attach = async (narrative?: string) => {
+    // Whichever way it comes: the payer reads the file, so nobody attaches one with question marks unasked.
+    const missing = narrative === undefined ? [] : lettersNotShown(narrative);
+    const text = `The file can't show these letters: ${missing.join(" ")}. A question mark stands in their place.`;
+    if (missing.length > 0 && !(await ask({ title: "Attach the narrative?", text, yes: "Attach" }))) return;
     void open(
       <AttachmentsPanel ClaimNum={ClaimNum} {...(narrative !== undefined && { narrative })} onClose={close} />,
       // The panel in which it was written stays below until the claim has it.
       { name: `claim attachments ${ClaimNum}`, comesBack: narrative !== undefined },
     );
+  };
   const edit = (about: About = "Claim", note?: string) =>
     void open(
       <EditClaim
@@ -315,7 +328,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
           carrier: lists.carrier(data.InsPlans.find((one) => one.PlanNum === Claim.PlanNum)?.CarrierNum),
           note: { plain: toNote, most: noteRoom(data) },
           onNote: (note) => edit("General", note),
-          onFile: attach,
+          onFile: (narrative) => void attach(narrative),
           whyNoFile: whyNoFile(data),
         })
       }
@@ -503,7 +516,12 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
         <HoldBar hold={hold} onTake={take} onRelease={release} />
       )}
       {untold && (
-        <NarrativeBar open={untold} blocked={blocks.save} onNote={(note) => edit("General", note)} onFile={attach} />
+        <NarrativeBar
+          open={untold}
+          blocked={blocks.save}
+          onNote={(note) => edit("General", note)}
+          onFile={(narrative) => void attach(narrative)}
+        />
       )}
       <ClaimHead data={data} lists={lists} edit={editButton("Claim")} />
       {payment ? (

@@ -2,7 +2,16 @@
 import { expect, test } from "vitest";
 import { ApiError } from "../../../api/client";
 import { attachmentsBody } from "./attachments";
-import { isInNote, isNarrativeFile, narrativeFile, noteRoom, openNarrative, toNote, waitsFor } from "./narrative";
+import {
+  isInNote,
+  isNarrativeFile,
+  lettersNotShown,
+  narrativeFile,
+  noteRoom,
+  openNarrative,
+  toNote,
+  waitsFor,
+} from "./narrative";
 import { dataOf } from "./testing";
 
 test("a claim's note is one paragraph with plain quotes and dashes", () => {
@@ -59,7 +68,7 @@ test("one that is too long isn't cut: it goes along as a file, but not by mail",
 test("a note that is longer than what reaches the payer can have it all the same, up to 400", () => {
   const medical = { Sending: { ...dataOf().Sending, Eformat: "x837_5010_med_inst" as const } };
   const words = (count: number) => ({ MedType: "Medical" as const, Narrative: "word ".repeat(count) });
-  expect(of(words(60), medical)).toMatchObject({ tooMany: 219, fits: true, noFile: expect.any(String) });
+  expect(of(words(60), medical)).toMatchObject({ room: 80, tooMany: 219, fits: true, noFile: expect.any(String) });
   expect(of(words(81), medical)?.fits).toBe(false);
 });
 
@@ -72,8 +81,8 @@ test("the file has plain quotes and dashes, and letters that it can't show are n
   const file = narrativeFile("\u201CJosé\u201D \u2014 Ж");
   const text = Array.from(new Uint8Array(await file.arrayBuffer()), (one) => String.fromCharCode(one)).join("");
   expect(text).toContain('("José" - ?) Tj');
-  expect(of({ Narrative: "\u201CJosé\u201D \u2014 Жук Ж" })?.notShown).toEqual(["Ж", "у", "к"]);
-  expect(of({})?.notShown).toEqual([]);
+  expect(lettersNotShown("\u201CJosé\u201D \u2014 Жук Ж")).toEqual(["Ж", "у", "к"]);
+  expect(lettersNotShown("The cusp \u2014 made up.")).toEqual([]);
 });
 
 test("the file: pages with whole words, named so that it is known, and marked on the claim", async () => {
