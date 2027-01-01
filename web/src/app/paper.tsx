@@ -277,7 +277,7 @@ export function cutWords({ ClaimNum, Fields }: CutText, namesClaim: boolean): st
 
 /** Whether it can be made without them, and isn't yet. */
 const canBeBare = (paper: Paper): boolean =>
-  ("Claims" in paper || "Deposit" in paper || "StoredSheet" in paper) && paper.Pictures !== false;
+  ("Claims" in paper || "Deposit" in paper || "Check" in paper || "StoredSheet" in paper) && paper.Pictures !== false;
 
 const buttonIn = (place: HTMLElement, text: string): HTMLButtonElement | undefined =>
   [...place.querySelectorAll("button")].find((one) => one.textContent?.trim() === text);

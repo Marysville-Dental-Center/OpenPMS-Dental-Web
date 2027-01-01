@@ -614,6 +614,7 @@ async fn nothing_is_cut_off_without_a_word() {
         let pdf = Document::load_mem(&to_bytes(answer.into_body(), usize::MAX).await.expect("a whole file")).expect("a PDF");
         pdf.extract_text(&[1]).expect("its text").replace(char::is_whitespace, "")
     };
+    trial.says("/patients/912", json!({ "PatNum": 912, "FName": "Maximiliana", "LName": "Papertrail-Longlastname" }));
     // What is prescribed: smaller if it has room then, otherwise no paper, also if somebody says so.
     for (name, said) in [("Sig", "Directions (Sig)"), ("Drug2", "Drug 2"), ("Disp", "Quantity (Disp)"), ("DaysOfSupply", "DaysOfSupply")] {
         let rx = |count: usize| {
@@ -629,7 +630,6 @@ async fn nothing_is_cut_off_without_a_word() {
             assert!(refused["title"].as_str().expect("words").contains(said), "{refused}");
         }
     }
-    trial.says("/patients/912", json!({ "PatNum": 912, "FName": "Maximiliana", "LName": "Papertrail-Longlastname" }));
     // A name on it, and any text of another sheet: somebody is asked first.
     for (kind, name) in [("Rx", "pat.nameFL"), ("LabelPatient", "nameFL"), ("Consent", "misc")] {
         trial.says("/sheets/Fill", sheet(kind, [850, 1100], false, &[fixed(name, &words(60), [25, 10, 300, 19])]));
@@ -680,6 +680,40 @@ async fn an_electronic_signature_on_a_letter_is_written_by_the_server() {
         }
     }
     assert_eq!(trial.sheet(&signed("2026-01-04T23:04:05Z")).await.status(), StatusCode::BAD_REQUEST, "more than a day ago");
+}
+
+#[tokio::test]
+async fn a_check_is_printed_as_the_transaction_is_stored() {
+    let trial = signed_in().await;
+    let entry = |account: i64, debit: f64, credit: f64, payee: &str| json!({ "AccountNum": account, "DateDisplayed": "2026-01-05", "DebitAmt": debit, "CreditAmt": credit, "Memo": "", "CheckNumber": "1001", "Payee": payee });
+    let payee = |payee: &str| json!({ "Entries": [entry(1, 0.0, 1250.5, payee), entry(2, 1250.5, 0.0, "")] });
+    trial.says("/transactions/7/Whole", payee("Made-up Supply Co."));
+    trial.says("/accounts/1", json!({ "AccountNum": 1, "Description": "Checking", "AcctType": "Asset", "BankNumber": "000111" }));
+    trial.says("/accounts/2", json!({ "AccountNum": 2, "Description": "Supplies", "AcctType": "Expense" }));
+    trial.says("/sheetdefs?SheetType=Check", json!({ "Items": [], "ServerDateTime": "2026-01-05T20:00:00Z" }));
+    let said = json!({ "Items": [{ "PrefName": "PracticeTitle", "ValueString": "Example Dental" }], "ServerDateTime": "2026-01-05T20:00:00Z" });
+    trial.says(
+        "/preferences?PrefNames=PracticeTitle&PrefNames=PracticeAddress&PrefNames=PracticeAddress2&PrefNames=PracticeCity&PrefNames=PracticeST&PrefNames=PracticeZip",
+        said,
+    );
+    let ask = async |more: &str| trial.ask(Method::GET, &format!("/app/papers/Checks/7?AccountNum={more}"), |_| ()).await;
+    let answer = ask("1").await;
+    assert_eq!(answer.status(), StatusCode::OK);
+    let pdf = Document::load_mem(&to_bytes(answer.into_body(), usize::MAX).await.expect("a whole file")).expect("a PDF");
+    assert_eq!(pdf.get_pages().len(), 1);
+    let text = pdf.extract_text(&[1]).expect("its text").split_whitespace().collect::<Vec<_>>().join(" ");
+    for part in ["Example Dental", "******1,250.50", "One thousand two hundred fifty and 50/100", "Made-up Supply Co.", "Supplies 1,250.50"] {
+        assert!(text.contains(part), "{part}: {text}");
+    }
+
+    let refused = content(ask("2").await).await;
+    assert_eq!((&refused["code"], &refused["Reason"]), (&json!("check_not_printed"), &json!("NotAnAsset")));
+    trial.says("/transactions/7/Whole", payee(&"Made-up Supply Co. ".repeat(6)));
+    assert_eq!(content(ask("1").await).await["Fields"], json!(["payee"]), "nobody gets a check whose payee is cut without being asked");
+    assert_eq!(ask("1&Cut=true").await.status(), StatusCode::OK);
+    let two = json!([{ "SheetDefNum": 5, "Description": "One" }, { "SheetDefNum": 6, "Description": "Other" }]);
+    trial.says("/sheetdefs?SheetType=Check", json!({ "Items": two, "ServerDateTime": "2026-01-05T20:00:00Z" }));
+    assert_eq!(content(ask("1").await).await["code"], "layout_not_chosen");
 }
 
 /// An electronic form with one of each kind of field, in two columns where it says so.

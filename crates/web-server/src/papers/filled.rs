@@ -425,7 +425,7 @@ impl FilledSheet {
         let (width, height) = if sheet.is_landscape { (sheet.height, sheet.width) } else { (sheet.width, sheet.height) };
         // `Sheets.SheetTypeIsSinglePage`, of the kinds that are filled.
         let one_page =
-            ["LabelPatient", "LabelCarrier", "LabelReferral", "LabelAppointment", "Rx", "DepositSlip"].contains(&sheet.sheet_type.as_str());
+            ["LabelPatient", "LabelCarrier", "LabelReferral", "LabelAppointment", "Rx", "DepositSlip", "Check"].contains(&sheet.sheet_type.as_str());
         // Then what is on its page is what was signed.
         let is_signed =
             signatures.iter().any(|one| one.is_signed) || fields.iter().any(|field| field.field_type == "SigBox" && field.field_value.len() > 1);

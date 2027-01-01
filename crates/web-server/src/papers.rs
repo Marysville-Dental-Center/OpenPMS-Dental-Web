@@ -3,6 +3,7 @@
 //! who sees it. `crates/paper` draws them at the places of the Windows app's print.
 
 mod chart;
+mod check;
 mod deposit;
 mod eform;
 mod filled;
@@ -142,6 +143,7 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/app/papers/Chart", post(chart_paper).layer(DefaultBodyLimit::max(LARGEST)))
         .route("/app/papers/ClaimForms/{form}", get(claim_form))
         .route("/app/papers/Claims", get(claims))
+        .route("/app/papers/Checks/{transaction}", get(check_paper))
         .route("/app/papers/Deposits/{deposit}", get(deposit_slip))
         .route("/app/papers/EForms/{form}", get(eform_paper))
         .route("/app/papers/Fonts", get(measures::all))
@@ -337,6 +339,92 @@ async fn deposit_slip(State(app): Shared, Path(number): Path<i64>, RawQuery(quer
     }
     let pdf = app.papers.draw("Deposit slip", move |fonts| pages(&layout, fonts)).await?;
     Ok(lacking(shown(Some(pdf.into()), mark, "deposit slip as PDF", &session), missing))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct ClinicOfCheck {
+    description: String,
+    #[serde(default)]
+    address: String,
+    #[serde(default)]
+    address2: String,
+    #[serde(default)]
+    city: String,
+    #[serde(default)]
+    state: String,
+    #[serde(default)]
+    zip: String,
+}
+
+/// A check of a transaction, as it is stored. `ClinicNum`: whose name and address stand on it, which the Windows app takes from the clinic that is chosen in it.
+async fn check_paper(State(app): Shared, Path(transaction): Path<i64>, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
+    const PREFERENCES: &str = "/preferences?PrefNames=PracticeTitle&PrefNames=PracticeAddress&PrefNames=PracticeAddress2&PrefNames=PracticeCity\
+                               &PrefNames=PracticeST&PrefNames=PracticeZip";
+    let session = asks(&app, &headers)?;
+    let (mut account, mut layout, mut clinic, mut chosen) = (None, None, None, Chosen::default());
+    for (name, value) in given(query.as_deref()) {
+        match (name, value) {
+            ("AccountNum", value) => account = Some(number(value)?),
+            ("SheetDefNum", value) => layout = Some(number(value)?),
+            ("ClinicNum", value) => clinic = Some(number(value)?),
+            ("Pictures", is @ ("true" | "false")) => chosen.without_pictures = is == "false",
+            ("Cut", is @ ("true" | "false")) => chosen.may_cut = is == "true",
+            _ => return Err(bad("The address of a check takes `AccountNum`, `SheetDefNum`, `ClinicNum`, `Pictures` and `Cut`.")),
+        }
+    }
+    let account = account.ok_or_else(|| bad("`AccountNum` is needed: the account that the check is drawn on."))?;
+    let ask = async |path: &str| Ok::<_, Refusal>(whole(pass_on::read(&app, &session, path, None).await?).await?);
+    let unread = |_| Refusal::from(Failure::Unreadable);
+
+    let transaction: check::TransactionWhole = serde_json::from_slice(&ask(&format!("/transactions/{transaction}/Whole")).await?).map_err(unread)?;
+    let mut accounts: Vec<check::Account> = Vec::new();
+    for number in transaction.accounts() {
+        accounts.push(serde_json::from_slice(&ask(&format!("/accounts/{number}")).await?).map_err(unread)?);
+    }
+    if layout.is_none() {
+        let layouts: List<LayoutName> = serde_json::from_slice(&ask("/sheetdefs?SheetType=Check").await?).map_err(unread)?;
+        layout = match &layouts.items[..] {
+            [] => None,
+            [one] => Some(one.sheet_def_num),
+            _ => return Err(unable("layout_not_chosen", "The practice has several layouts for checks. Choose one.")),
+        };
+    }
+    let mut layout = match layout {
+        Some(layout) => serde_json::from_slice::<LayoutWhole>(&ask(&format!("/sheetdefs/{layout}/Whole")).await?).map_err(unread)?,
+        None => check::built_in(),
+    };
+    if layout.sheet_def.sheet_type != "Check" {
+        return Err(bad("This layout isn't one for checks."));
+    }
+    layout.fields.retain(|field| field.language.is_empty());
+
+    let said: List<Preference> = serde_json::from_slice(&ask(PREFERENCES).await?).map_err(unread)?;
+    let value = |name: &str| said.items.iter().find(|one| one.pref_name == name).map_or_else(String::new, |one| one.value_string.clone());
+    let payer = match clinic {
+        Some(clinic) => {
+            let one: ClinicOfCheck = serde_json::from_slice(&ask(&format!("/clinics/{clinic}")).await?).map_err(unread)?;
+            check::Payer { title: one.description, address: [one.address, one.address2], city: one.city, state: one.state, zip: one.zip }
+        }
+        None => check::Payer {
+            title: value("PracticeTitle"),
+            address: [value("PracticeAddress"), value("PracticeAddress2")],
+            city: value("PracticeCity"),
+            state: value("PracticeST"),
+            zip: value("PracticeZip"),
+        },
+    };
+    let clock = practice::clock(&app, &session, &said.server_date_time).await?;
+    let sheet = check::fill(&transaction, account, &accounts, &payer, clock.get(..10).unwrap_or_default(), layout)
+        .map_err(|(reason, title)| unable("check_not_printed", title).with("Reason", Some(reason)))?;
+    let LaidOut { layout, pictures, missing } = laid_out(&app, &session, sheet, chosen, None).await?;
+    // All that decides how it looks is in it, but for the pictures.
+    let mark = mark_of(&[format!("{layout:?}").as_bytes(), &pictures].concat());
+    if is_held(&headers, &mark) {
+        return Ok(lacking(shown(None, mark, "check as PDF", &session), missing));
+    }
+    let pdf = app.papers.draw("Check", move |fonts| pages(&layout, fonts)).await?;
+    Ok(lacking(shown(Some(pdf.into()), mark, "check as PDF", &session), missing))
 }
 
 #[derive(Deserialize)]

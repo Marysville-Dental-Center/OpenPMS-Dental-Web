@@ -150,6 +150,9 @@ async fn anything(State(made): State<Made>, method: Method, uri: Uri, headers: H
     if !good {
         return refused("Idle");
     }
+    if let Some(answer) = asked.says.get(uri.path().trim_start_matches("/api/v1")) {
+        return Json(answer.clone()).into_response();
+    }
     let mut permissions = vec!["ImageCreate", if asked.may_set_up { "Setup" } else { "ChartModule" }];
     permissions.extend(&asked.images);
     let permissions: Vec<_> = permissions.iter().map(|name| json!({ "PermType": name })).collect();

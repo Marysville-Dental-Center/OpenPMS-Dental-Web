@@ -54,6 +54,8 @@ version 2 or later, used here under version 3):
     OpenPmsDental/Logic, the fork's own part, AGPL-3.0-or-later
   - src/samples.rs: places and fonts of the fields from the layouts Statement.xml,
     "ClaimFormADA 2024.xml" and LabelPatientMail.xml
+- crates/web-server/src/papers/check.rs: CheckSheets.cs in OpenPmsDentalBusiness/SheetFramework
+  and the layout InternalCheck.xml, the fork's own part, AGPL-3.0-or-later
 - web/src/app/permissions.data.ts: the names of the permissions and their
   words, by tools/permissions.py from
   OpenPmsDentalBusiness/TableTypes/GroupPermission.cs

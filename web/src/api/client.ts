@@ -474,6 +474,8 @@ export type Paper =
   | { Claims: readonly number[]; Pictures?: boolean }
   | { Statement: number; Fresh?: boolean; IncludePatientLastName?: boolean; ExcludeTransfers?: boolean }
   | { Deposit: number; Pictures?: boolean; Cut?: boolean }
+  /** A check of an accounting transaction, drawn on this account. Without `SheetDefNum` on the practice's only layout for checks, or the program's. */
+  | { Check: number; AccountNum: number; SheetDefNum?: number; ClinicNum?: number; Pictures?: boolean; Cut?: boolean }
   | { PerioExam: number; Previous?: boolean; PreviousProbing?: boolean }
   /** An electronic form that is stored, with the questions that show with its answers. */
   | { EForm: number }
@@ -512,6 +514,9 @@ export async function readPaper(paper: Paper, options: Options = {}): Promise<Bl
   } else if ("Statement" in paper) {
     const { Statement, ...choices } = paper;
     address = at("Statements", Statement, choices);
+  } else if ("Check" in paper) {
+    const { Check, ...choices } = paper;
+    address = at("Checks", Check, choices);
   } else if ("Deposit" in paper) address = at("Deposits", paper.Deposit, { Pictures: paper.Pictures, Cut: paper.Cut });
   else if ("ServiceDates" in paper) {
     const { ServiceDates, ...choices } = paper;
