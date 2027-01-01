@@ -5,7 +5,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { type RefObject, useMemo, useRef, useState } from "react";
 import { useAddress } from "../../../app/address";
-import { useCallEntry } from "../../../app/call";
 import { useApi } from "../../../app/data";
 import { defsOf, useLists } from "../../../app/lists";
 import { NotRead } from "../../../app/NotRead";
@@ -32,6 +31,7 @@ import { Status } from "../../../ui/Mark";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { Segments } from "../../../ui/Segments";
 import { Empty, Loading } from "../../../ui/States";
+import { useCalls } from "../act/useCalls";
 import { minutesOf } from "../book/answers";
 import { ConfirmFilters } from "../confirm/ConfirmFilters";
 import { HouseCalls } from "../confirm/HouseCalls";
@@ -384,7 +384,7 @@ function Rows({
     await select(all.at(-1)?.PatNum ?? null);
     router.history.push("/appointments/book");
   };
-  const call = useCallEntry();
+  const callsOf = useCalls();
   const menu = (marked: readonly Line[]): MenuEntries => {
     const all = marked.filter(isRow);
     const last = all.at(-1);
@@ -398,7 +398,7 @@ function Rows({
         onSelect: () =>
           void select(last.PatNum).then(() => router.history.push(pageFor("chart", "", last.PatNum) ?? "/")),
       },
-      call(who?.WirelessPhone || who?.HmPhone || who?.WkPhone, who && nameOf(who)),
+      ...callsOf(who),
       { text: "Send to Pinboard", onSelect: () => void toPinboard(all) },
       "line",
       { text: "Text", ...ofWay("text"), onSelect: () => void reach("text", all, rows) },

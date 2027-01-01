@@ -23,6 +23,7 @@ Three windows of the Windows app with the same rows, filters and orders, and the
 | Open | Double click: [the appointment](appointment.md), with the way to the pinboard; the list keeps its place | `FormTrackNext:282–305` |
 | Pinboard | One or several. Patients with the restriction "no scheduling", archived and deceased ones are left out and counted. A planned one whose visit is on the schedule already: asks; with completed procedures: refused | `FormUnsched:158–181`, `FormASAP:333–380` |
 | Select Patient, See Chart | Of several, the last one | `FormUnsched:140–155` |
+| Call | Each of the patient's numbers, through the practice's phone; of several rows, the last one | `FormUnsched:34`, `FormTrackNext:33`, `FormASAP:34` |
 | Delete (unscheduled) | `AppointmentEdit`; asked when several. With notes: keep them as commlogs? | `FormUnsched:184–240` |
 | Take off the ASAP list | `AppointmentEdit`; asked. Of a planned one, its scheduling release is lowered to routine too | `FormASAP:299–330`, `FormASAP:264–295` |
 | Make the recall's appointment | `AppointmentCreate`; on the pinboard | `FormASAP:569–632` |
@@ -53,7 +54,8 @@ with `Source` `UnscheduledList`, `setAppointmentsPriority` with `Source` `AsapLi
 
 **Tablet:** patient, why, length, note. **Phone:** for calling, as cards.
 
-**Built** so, and differently here: the API has no phone number of these patients, nor whether a broken one was missed or canceled, so the columns say less than the picture. The filters stand
+**Built** so, and differently here: the rows have no phone number, nor whether a broken one was missed or canceled, so the columns say less than the picture. **Call** in the menu of a row looks the numbers up, and asks which one if
+there are several. The filters stand
 in a panel and count with OK. "Who could come?" in the book, at a free time, opens this page with `fits=` in the address. **Print** puts the list on paper as it stands there, with the
 title of its old window. The recalls marked ASAP are its fourth part, with the list of [Recall](recall.md).
 

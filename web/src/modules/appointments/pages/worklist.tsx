@@ -434,6 +434,7 @@ function Rows({
         onSelect: () =>
           void select(last.PatNum).then(() => router.history.push(pageFor("chart", "", last.PatNum) ?? "/")),
       },
+      { text: "Call", icon: "call", onSelect: () => void acts.call(last.PatNum) },
       { text: "Send to Pinboard", onSelect: () => void acts.toPinboard(chosen) },
       ...(chosen.length === 1 ? [{ text: "Find a time", onSelect: () => void acts.toPinboard(chosen, true) }] : []),
       ...(list === "unscheduled"

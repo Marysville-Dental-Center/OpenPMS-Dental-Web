@@ -245,3 +245,31 @@ test("the recalls marked ASAP are a part of their own, and come off the list", a
   await waitFor(() => expect(rowsOf(list)).toHaveLength(before - 1));
   await settle();
 });
+
+test("a patient is called from the row: of several numbers one is chosen", async () => {
+  const list = await start();
+  const usual = practice.fetch;
+  let WkPhone = "(503)555-0144 x12";
+  vi.stubGlobal("fetch", async (...asked: Parameters<typeof usual>) => {
+    const answer = await usual(...asked);
+    if (!asked[0].includes("/patients/Search")) return answer;
+    const body = (await answer.json()) as { Items: object[] };
+    return Response.json({ ...body, Items: body.Items.map((one) => ({ ...one, WkPhone })) });
+  });
+  const call = async () => {
+    fireEvent.contextMenu(rowsOf(list)[0] as HTMLElement);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Call" }));
+  };
+  await call();
+  const which = await screen.findByRole("dialog", { name: /^Call Sample/ });
+  within(which).getByRole("button", { name: "Call Home Phone: (503)555-0101" });
+  fireEvent.click(within(which).getByRole("button", { name: /^Call Work Phone: / }));
+  const shown = () => screen.getByRole("complementary", { name: "Call" }).textContent;
+  await waitFor(() => expect(shown()).toContain("(503)555-0144"));
+  // With one number nobody is asked.
+  WkPhone = "";
+  await call();
+  await waitFor(() => expect(shown()).toContain("(503)555-0101"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await settle();
+});

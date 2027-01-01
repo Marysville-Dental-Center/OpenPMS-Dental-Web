@@ -25,6 +25,7 @@ With one row selected, the same family turns red (`FormRecallList:393–418`). W
 | Set a status | For all rows selected; then a commlog opens for the first and is made alike for the others. Recalls that are gone are named | `FormRecallList:1374–1405`, `FormRecallList:1444–1475` |
 | Open a recall | Double click: [the recall](../parity.md#family) itself. A change of status, pause or note offers a commlog, if there is none of today | `FormRecallList:421–494` |
 | Commlog | For all rows selected | `FormRecallList:1435` |
+| Call | Each of the patient's numbers, in the menu of a row that is due or to be won back; through the practice's phone | `FormRecallList:69–70` |
 | E-mail | `EmailSend`; a status for it must be set up. First the API says whom it leaves out and why; then it asks. The text is that of the first, second or third reminder, for one or for a family, in the patient's language | `FormRecallList:878–910`, `FormRecallList:1110–1146`, `FormRecallList:961–1017` |
 | Labels, postcards | With preview. Afterwards asks whether all printed well, and only then sets the status and makes the commlogs | `FormRecallList:606–720` |
 | With nothing selected | Those without a status who want it this way are selected, and it asks | `FormRecallList:1809–1830` |

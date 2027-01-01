@@ -15,6 +15,7 @@ import { Button } from "../../../ui/Button";
 import { Dialog, useAsk } from "../../../ui/Dialog";
 import { CheckField } from "../../../ui/Field";
 import { startOf } from "../act/rules";
+import { useCallPatient } from "../act/useCalls";
 import { useFindTime } from "../find/useFindTime";
 import { useFollowAsap } from "../release/useFollowAsap";
 import { nameIn, pinningOf, type Row, type Who } from "./rows";
@@ -26,6 +27,7 @@ export function useRowActs(whoOf: (PatNum: number) => Who | undefined) {
   const ask = useAsk();
   const openPanel = useOpenPanel();
   const findTime = useFindTime();
+  const call = useCallPatient();
   const { select } = usePatient();
   const deleting = useSave("deleteAppointments");
   const marking = useSave("setAppointmentsPriority");
@@ -141,7 +143,7 @@ export function useRowActs(whoOf: (PatNum: number) => Who | undefined) {
       }}
     />
   );
-  return { toPinboard, takeOff, open, askToDelete: setAsked, dialog };
+  return { toPinboard, takeOff, open, call, askToDelete: setAsked, dialog };
 }
 
 /** Whether the notes are kept; null: nothing is deleted. */

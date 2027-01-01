@@ -164,6 +164,18 @@ test("a status for several at once; those that are gone are counted", async () =
   expect(practice.saves("/ConfirmMany")[0]?.body).toMatchObject({ Confirmed: 506, Source: "ConfirmationList" });
 });
 
+test("each of the patient's numbers can be called from the row", async () => {
+  const list = await start("from=2027-05-03&to=2027-05-03&kind=all");
+  const both = ofPatients(list).find((one) => /\(503\)555-01\d\d/.test(one.textContent ?? "")) as HTMLElement;
+  fireEvent.contextMenu(within(both).getAllByRole("gridcell")[1] as HTMLElement);
+  await screen.findByRole("menuitem", { name: /^Call Wireless Phone/ });
+  fireEvent.click(screen.getByRole("menuitem", { name: /^Call Home Phone/ }));
+  await waitFor(() =>
+    expect(screen.getByRole("complementary", { name: "Call" }).textContent).toContain("(503)555-0101"),
+  );
+  await settle();
+});
+
 test("texts: whom they reach is seen first, each marks only its own visit, and one that fails marks nothing", async () => {
   let count = 0;
   practice.instead.set("/comm/texts", ({ name: asked }) => {

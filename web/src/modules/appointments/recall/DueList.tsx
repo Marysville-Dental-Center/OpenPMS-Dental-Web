@@ -15,6 +15,7 @@ import type { Arrangement, Column } from "../../../ui/grid/arrange";
 import { Grid, type GridHandle } from "../../../ui/grid/Grid";
 import type { Key } from "../../../ui/grid/select";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
+import { type Called, useCalls } from "../act/useCalls";
 import styles from "../pages/lists.module.css";
 import { columnNames, contactOf, type Due, type Filter, intervalText, isProphyOrPerio } from "./rows";
 import { type Marked, StatusPanel } from "./StatusPanel";
@@ -36,7 +37,7 @@ export const named = [
 export type Named = NonNullable<ReturnType<typeof useLists<(typeof named)[number]>>["lists"]>;
 
 /** What the three lists share: one grid, the patient's pages in the menu, and the family that stands out. */
-export function PeopleGrid<Row extends { PatNum: number; Guarantor?: number | null }>({
+export function PeopleGrid<Row extends Called & { PatNum: number; Guarantor?: number | null }>({
   grid,
   label,
   rows,
@@ -73,6 +74,7 @@ export function PeopleGrid<Row extends { PatNum: number; Guarantor?: number | nu
   const { select } = usePatient();
   const router = useRouter();
   const { missing } = useRights();
+  const callsOf = useCalls();
   const [only] = selected.size === 1 ? rows.filter((row) => selected.has(rowKey(row))) : [];
   const family = only?.Guarantor;
   const isAlone = !family || rows.filter((row) => row.Guarantor === family).length < 2;
@@ -90,6 +92,7 @@ export function PeopleGrid<Row extends { PatNum: number; Guarantor?: number | nu
           ]
         : []),
       "line",
+      ...callsOf(last),
       { text: "Select Patient", onSelect: () => void select(last.PatNum) },
       { text: "Go to Family", ...missing("FamilyModule"), onSelect: () => go("family", last) },
       { text: "Go to Account", ...missing("AccountModule"), onSelect: () => go("account", last) },

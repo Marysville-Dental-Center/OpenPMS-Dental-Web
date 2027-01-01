@@ -265,6 +265,14 @@ test("a status and a commlog for all that are marked; who is gone gets neither",
   });
 });
 
+test("whoever is due can be called from the row", async () => {
+  const list = await start();
+  fireEvent.contextMenu(rowsOf(list)[0] as HTMLElement);
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Call Home Phone/ }));
+  await screen.findByRole("complementary", { name: "Call" });
+  await settle();
+});
+
 test("when only the commlogs fail, saving again writes them alone", async () => {
   const list = await start();
   mark(rowsOf(list)[0]);
