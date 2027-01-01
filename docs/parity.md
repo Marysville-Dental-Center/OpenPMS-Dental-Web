@@ -1213,8 +1213,8 @@ among them that a page needs.
 | Sizes | Judged | Rough. Sums are better than single ones |
 | "Not in use" | No other code opens the window | Checked by a search through the source |
 
-Made from [OpenPMS-Dental](https://github.com/ljfh001/OpenPMS-Dental) at `08423b383` and
-[OpenPMS-Dental-API](https://github.com/ljfh001/OpenPMS-Dental-API) at `4adcfc519`.
+Made from [OpenPMS-Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental) at `08423b383` and
+[OpenPMS-Dental-API](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-API) at `4adcfc519`.
 
 **To bring it up to date** when the Windows app has changed:
 

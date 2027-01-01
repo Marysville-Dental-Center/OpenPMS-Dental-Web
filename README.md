@@ -1,6 +1,6 @@
 # Open PMS - Dental for the web
 
-The web app version of [Open PMS - Dental](https://github.com/ljfh001/OpenPMS-Dental), a practice management program for dental offices: schedule,
+The web app version of [Open PMS - Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental), a practice management program for dental offices: schedule,
 patients, accounts, treatment plans, charts, images, insurance, reports and setup, in a browser on any computer or tablet of the practice.
 
 **Status: design.** There is no program here yet. The design and the plan are written and wait for the owner's reading (2026-12-31).
@@ -11,7 +11,7 @@ patients, accounts, treatment plans, charts, images, insurance, reports and setu
 
 - **Everything the Windows app can do**, in the way of the web: addresses, tabs, back, one search, few windows on top of each other.
 - **Easy for somebody who knows Open Dental:** the same modules, words, colors and main keys. The search knows the old menu paths.
-- **Runs in the practice.** One program on the practice's own server, beside the [OpenPMS API](https://github.com/ljfh001/OpenPMS-Dental-API). No
+- **Runs in the practice.** One program on the practice's own server, beside the [OpenPMS API](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-API). No
   cloud, and nothing is sent to anybody.
 - **Never touches the database.** Everything goes through the API, which checks each request.
 - **Beside the Windows app**, on the same data, area by area.

@@ -152,7 +152,7 @@ browser without doing anything there.
 It is thrown together from the first pieces of phase 0 and spike 5, size M. It is the first thing the owner can click.
 
 **How to try it against the API's trial server.** The trial server is a copy of the API with a made-up practice and made-up users
-([described here](https://github.com/ljfh001/OpenPMS-Dental/blob/main/docs/specs/api-trial.md)).
+([described here](https://github.com/Marysville-Dental-Center/OpenPMS-Dental/blob/main/docs/specs/api-trial.md)).
 
 1. Start the trial server.
 2. Register the web server there as a client that signs its users in itself (`createAuthClient`, `AuthenticatesUsers`).

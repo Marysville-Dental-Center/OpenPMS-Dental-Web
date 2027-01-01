@@ -11,8 +11,8 @@ number; the spikes are listed in [obstacles.md](obstacles.md#spikes).
 
 | Word | Meaning |
 |---|---|
-| Windows app | The Open PMS - Dental program for Windows ([OpenPMS-Dental](https://github.com/ljfh001/OpenPMS-Dental)) |
-| API | The OpenPMS API, the service every client talks to ([OpenPMS-Dental-API](https://github.com/ljfh001/OpenPMS-Dental-API)) |
+| Windows app | The Open PMS - Dental program for Windows ([OpenPMS-Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental)) |
+| API | The OpenPMS API, the service every client talks to ([OpenPMS-Dental-API](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-API)) |
 | Web server | The Rust program of this repository. It serves the pages and talks to the API |
 | Page | The React program in the browser |
 | Helper | A small program on a Windows computer for what a browser can't do ([section 11](#11-devices-and-the-helper)) |
@@ -631,7 +631,7 @@ Each error shown to a person has the request number, so support can find it. Not
 | People | A short test with someone who knows Open Dental and has never seen the web app | [plan.md](plan.md#the-test-with-real-people) |
 
 The API's trial server is a copy of the API with a made-up practice, for trying clients
-([described in the Windows app's repository](https://github.com/ljfh001/OpenPMS-Dental/blob/main/docs/specs/api-trial.md)). For tests there,
+([described in the Windows app's repository](https://github.com/Marysville-Dental-Center/OpenPMS-Dental/blob/main/docs/specs/api-trial.md)). For tests there,
 the web server has a development sign-in: it is compiled in only with a build option, and release builds refuse that option.
 
 All tests use invented people. Tests remove what they make.
