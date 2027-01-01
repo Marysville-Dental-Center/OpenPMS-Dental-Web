@@ -432,6 +432,7 @@ function OfImage({
         readOnly={readOnly}
         onChange={(PrintHeading) => set({ PrintHeading })}
       />
+      <p className={styles.file}>Radiographs and tooth charts have this set by default.</p>
       <OtherOfPair view={view} />
       <p className={styles.file}>
         {[`DocNum ${DocNum}`, document.FileName, view.FileSize !== undefined && sizeWords(view.FileSize)]
@@ -555,6 +556,9 @@ function OfMount({ view, lists }: { view: Schemas["MountView"]; lists: Lists }) 
         onChange={(Note) => set({ Note })}
       />
       <Section title="Colors">
+        <p className={styles.file}>
+          New drawings begin with these colors, and only here can the color of a text in the mount be changed.
+        </p>
         <Fields>
           <ColorField
             label="Background"

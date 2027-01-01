@@ -6,8 +6,8 @@ Read from the Windows app at 87620d5e0d, version 1.0.4. Files: **CP** = `OpenPms
 with `AutoSave` and `VoiceCharting`; `FormPerioEdit`, `FormPerioGraphical`, `FormPerioSetup`; the rules in `PerioMeasures`, `PerioExams`, `PerioAutoSave`, `PerioSaves`.
 
 **Status.** Built: the chart with everything around it, in `web/src/modules/perio`. Not yet, and marked "In the Windows app" under "…": the drawing of the graphical chart
-(the shared tooth chart can't draw it yet), Save to Images, Voice Charting. Nor yet, on the page and on paper: a shape of its own for each mark, as the Windows app has since that version (plaque a block, calculus two,
-bleeding a drop, suppuration a ring), so that one knows them without their colors.
+(the shared tooth chart can't draw it yet), Save to Images, Voice Charting. Each mark has a shape of its own beside its color, on the page and on paper, as in the Windows app
+(plaque a block, calculus two, bleeding a drop, suppuration a ring), so that one knows them without their colors.
 
 | File | What |
 |---|---|

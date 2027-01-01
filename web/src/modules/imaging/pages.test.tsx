@@ -1328,7 +1328,8 @@ test("Adjust: the keys move the picture, it is saved once when the key is let go
   await waitFor(() => expect(turns()).toHaveLength(1));
   // Three times six pixels of the mount to the right, in pixels of the image.
   expect(turns()[0]).toEqual({ CropX: -55, CropW: 913, CropH: 700, Reason: "Adjust" });
-  expect(transformOf(5)).toBe(moved);
+  // The image comes anew after the save, and on a busy computer not in the same moment.
+  await waitFor(() => expect(transformOf(5)).toBe(moved));
   drag(slot(5), slot(8));
   await waitFor(() => expect(turns()).toHaveLength(2));
   expect(turns()[1]).toMatchObject({ Reason: "Adjust" });
@@ -1709,6 +1710,7 @@ test("the details of a mount", async () => {
   await openMount();
   press("Info");
   const box = await inPanel("Mount Information");
+  expect(box.getByText(/only here can the color of a text in the mount be changed/)).toBeTruthy();
   await expectNoAxeFaults();
   fireEvent.change(box.getByRole("textbox", { name: "Note" }), { target: { value: "Recall" } });
   fireEvent.click(box.getByRole("checkbox", { name: "Flip on Acquire" }));
