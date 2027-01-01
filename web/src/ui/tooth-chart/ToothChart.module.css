@@ -51,6 +51,9 @@
 }
 
 .picture canvas {
+  /* The widths in font.ts are those of the usual figures. A canvas would take on the ones of equal width from the page. */
+  font-variant-numeric: normal;
+  font-feature-settings: normal;
   position: absolute;
   inset: 0;
   width: 100%;

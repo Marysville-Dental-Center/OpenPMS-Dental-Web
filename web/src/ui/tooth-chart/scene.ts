@@ -183,6 +183,7 @@ export function buildScene(input: SceneInput, models: Models, before: Scene | nu
       ...(content.wires ?? []).flatMap((wire) => wireItems(wire, teeth, view, rows, models)),
       ...watchItems(teeth, view, isOrtho, background),
       ...textItems(teeth, view, isOrtho, background),
+      ...groundItems(input, background),
       ...(isFromTongue ? [] : drawingItems(content, view)),
       ...numberItems(input, colors),
       ...(isFromTongue ? [] : labelItems(content, view)),
@@ -535,11 +536,20 @@ function numberItems(input: SceneInput, colors: ChartColors): FlatItem[] {
     }
     const { text, font, x, y, width } = number;
     const color = isSelected ? readColor(colors.selectedText) : textColor;
-    const halo = isSelected ? undefined : haloOf(readColor(colors.background), view);
-    items.push({ kind: "text", what: `number ${id}`, color, text, font, x, y, width, halo });
+    items.push({ kind: "text", what: `number ${id}`, color, text, font, x, y, width });
     if (id === focused) items.push(frameItem(number.field, view, readColor(colors.background), `frame of ${id}`));
   }
   return items;
+}
+
+/** The ground shows around a number that stands on a root. It lies under what is drawn by hand, so that no line is cut by it. */
+function groundItems({ teeth, view, selected, content }: SceneInput, background: Rgb): FlatItem[] {
+  return [...permanentTeeth, ...primaryTeeth].flatMap((id): FlatItem[] => {
+    if (!hasNumber(teeth, id) || selected.has(id)) return [];
+    const { text, font, x, y, width } = numberOf(id, teeth, view, content.numbering ?? "universal");
+    const halo = haloOf(background, view);
+    return [{ kind: "text", what: `ground of ${id}`, color: background, text, font, x, y, width, halo }];
+  });
 }
 
 /** The number in the middle of its column, and the field behind it. */

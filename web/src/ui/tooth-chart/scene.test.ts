@@ -94,12 +94,13 @@ test("lines and numbers lie over each other in this order, and what is in a toot
     { selected: ["1"] },
   );
   const names = flatNames(scene);
-  const firsts = [...new Set(names)].filter((name) => !/^number (?!1$)/.test(name));
+  const firsts = [...new Set(names)].filter((name) => !/^number (?!1$)/.test(name) && !/^ground of (?!2$)/.test(name));
   expect(firsts).toEqual([
     "big X of 3",
     "sealant of 3",
     "watch of 3",
     "text of 4",
+    "ground of 2",
     "drawing 0",
     "center line",
     "field of 1",
