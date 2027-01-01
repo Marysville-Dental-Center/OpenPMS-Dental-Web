@@ -147,7 +147,10 @@ function Times({
     ),
   );
   useEffect(() => list.current?.focus(), []);
-  useEffect(() => document.getElementById(`${id}-${active}`)?.scrollIntoView?.({ block: "nearest" }), [id, active]);
+  useEffect(() => {
+    // Nothing is given back: newer browsers answer with a promise, which React would take for the way to clean up.
+    document.getElementById(`${id}-${active}`)?.scrollIntoView?.({ block: "nearest" });
+  }, [id, active]);
   const onKeyDown = (event: KeyboardEvent) => {
     const to = { ArrowDown: active + 1, ArrowUp: active - 1, PageDown: active + 6, PageUp: active - 6 }[event.key];
     if (to !== undefined) setActive(Math.max(0, Math.min(to, times.length - 1)));

@@ -25,7 +25,7 @@ export interface Choice<T extends string | number> {
   isHidden?: boolean | undefined;
 }
 
-interface Shared<T extends string | number> extends FieldProps {
+export interface Shared<T extends string | number> extends FieldProps {
   choices: readonly Choice<T>[];
   /** What stands there while nothing is chosen. */
   none?: string;
@@ -146,7 +146,7 @@ export function PickManyField<T extends string | number>(props: PickManyFieldPro
   );
 }
 
-const Way = ({ onPress, children }: { onPress: () => void; children: string }) => (
+export const Way = ({ onPress, children }: { onPress: () => void; children: string }) => (
   <button type="button" className={styles.way} onClick={onPress}>
     {children}
   </button>
@@ -157,7 +157,20 @@ function Sign({ choice: { letters, color } }: { choice: Choice<string | number> 
   return color === undefined ? null : <i className={styles.dot} style={{ backgroundColor: color }} />;
 }
 
-interface BoxProps<T extends string | number> extends Shared<T> {
+/** The search of a list that isn't here as a whole: somebody else finds what fits, and `choices` are what was found. */
+export interface Search {
+  /** What is typed, letter by letter, and an empty text when the list closes. */
+  onType: (typed: string) => void;
+  /** What was found belongs to what is typed. Before that Enter takes nobody: it could be the wrong one. */
+  isCurrent: boolean;
+  /** "3 found", "Searching". A line below the list. */
+  says: string;
+  /** Before the choices: "Recent". */
+  head?: string | undefined;
+}
+
+export interface BoxProps<T extends string | number> extends Shared<T> {
+  search?: Search | undefined;
   shown: ReactNode;
   isMany?: boolean;
   isOn: (choice: Choice<T>) => boolean;
@@ -169,7 +182,8 @@ interface BoxProps<T extends string | number> extends Shared<T> {
 const isLetter = (event: KeyboardEvent) =>
   event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.altKey && !event.metaKey;
 
-function Box<T extends string | number>(props: BoxProps<T>) {
+/** The field with its list below it, for the kinds of fields here and in FindField. */
+export function Box<T extends string | number>(props: BoxProps<T>) {
   const { shown, readOnly } = props;
   /** The letter that opened it, or an empty text. */
   const [opened, setOpened] = useState<string | null>(null);
@@ -237,6 +251,7 @@ function List<T extends string | number>({
   onPick,
   foot,
   showHidden,
+  search,
   id,
   at,
   first,
@@ -257,10 +272,11 @@ function List<T extends string | number>({
   const there = choices.filter((choice) => isAll || !choice.isHidden || isOn(choice));
   const hasHidden = there.length < choices.length;
   // All of them: the search doesn't come and go with the hidden ones.
-  const hasSearch = choices.length > many;
+  const hasSearch = search !== undefined || choices.length > many;
   const [typed, setTyped] = useState(hasSearch ? first : "");
   const asked = wordsOf(typed);
   const found = there.filter((choice) => {
+    if (search) return true;
     const own = wordsOf(`${choice.short ?? ""} ${choice.text}`);
     return asked.every((word) => own.some((one) => one.startsWith(word)));
   });
@@ -270,7 +286,25 @@ function List<T extends string | number>({
   const now = Math.min(active, found.length - 1);
 
   useEffect(() => begin.current?.focus(), []);
-  useEffect(() => document.getElementById(`${id}-${now}`)?.scrollIntoView?.({ block: "nearest" }), [id, now]);
+  const onType = useRef(search?.onType);
+  onType.current = search?.onType;
+  useEffect(() => {
+    onType.current?.(first);
+    return () => onType.current?.("");
+  }, [first]);
+  /** Enter was pressed before the answer was there. */
+  const isWaiting = useRef(false);
+  const only = search?.isCurrent && found.length === 1 ? found[0] : undefined;
+  useEffect(() => {
+    if (!isWaiting.current || !search?.isCurrent) return;
+    isWaiting.current = false;
+    // Only when it can't be anybody else. Otherwise the list is there now, and the next Enter takes what is marked.
+    if (only) onPick(only, onClose);
+  }, [search?.isCurrent, only, onPick, onClose]);
+  useEffect(() => {
+    // Nothing is given back: newer browsers answer with a promise, which React would take for the way to clean up.
+    document.getElementById(`${id}-${now}`)?.scrollIntoView?.({ block: "nearest" });
+  }, [id, now]);
 
   const onKeyDown = (event: KeyboardEvent) => {
     const to: Record<string, number> = {
@@ -287,7 +321,8 @@ function List<T extends string | number>({
     else if (isButton) return;
     else if (event.key === "Enter" || (event.key === " " && !hasSearch)) {
       const choice = found[now];
-      if (choice) onPick(choice, onClose);
+      if (search && !search.isCurrent) isWaiting.current = true;
+      else if (choice) onPick(choice, onClose);
     } else if (!hasSearch && isLetter(event)) {
       const by = [...found.slice(now + 1), ...found.slice(0, now + 1)].find((one) => beginsWith(one, event.key));
       if (by) setActive(found.indexOf(by));
@@ -327,10 +362,13 @@ function List<T extends string | number>({
             onChange={(event) => {
               setTyped(event.target.value);
               setActive(0);
+              isWaiting.current = false;
+              search?.onType(event.target.value);
             }}
           />
         </div>
       )}
+      {search?.head && found.length > 0 && <p className={styles.listHead}>{search.head}</p>}
       <div
         ref={hasSearch ? undefined : (begin as RefObject<HTMLDivElement>)}
         id={id}
@@ -368,14 +406,14 @@ function List<T extends string | number>({
           </div>
         ))}
       </div>
-      <p role="status" className={found.length === 0 ? styles.nothing : "only-read"}>
-        {found.length === 0 ? "Nothing found." : asked.length > 0 ? `${found.length} found` : ""}
+      <p role="status" className={found.length === 0 || search ? styles.nothing : "only-read"}>
+        {search ? search.says : found.length === 0 ? "Nothing found." : asked.length > 0 ? `${found.length} found` : ""}
       </p>
       {(foot || (hasHidden && showHidden)) && (
         <div className={styles.foot}>
           {foot?.(onClose, found)}
           {hasHidden && showHidden && <Way onPress={() => setAll(true)}>{showHidden}</Way>}
-          {asked.length > 0 && <span className={styles.about}>{`${found.length} of ${there.length}`}</span>}
+          {!search && asked.length > 0 && <span className={styles.about}>{`${found.length} of ${there.length}`}</span>}
         </div>
       )}
     </div>

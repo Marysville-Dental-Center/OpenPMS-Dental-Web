@@ -183,3 +183,20 @@ test("a color by its name or its number", async () => {
   fireEvent.change(screen.getByRole("textbox", { name: "Hex" }), { target: { value: "1A7A45" } });
   expect(change).toHaveBeenLastCalledWith("#1a7a45");
 });
+
+test("a browser that answers scrolling with a promise doesn't break the lists", () => {
+  const scroll = vi.fn(() => Promise.resolve());
+  const before = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = scroll as never;
+  try {
+    render(<One />);
+    fireEvent.click(field());
+    key("ArrowDown");
+    key("Escape");
+    expect(scroll).toHaveBeenCalled();
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(field()).toBeTruthy();
+  } finally {
+    Element.prototype.scrollIntoView = before;
+  }
+});
