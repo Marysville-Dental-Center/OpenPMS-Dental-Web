@@ -757,12 +757,10 @@ export interface Schemas {
   NextLink: string | null;
   NoSendElectType: "SendElect" | "NoSendElect" | "NoSendSecondaryElect";
   NullTextsResult: { Mode: "Check" | "Fix"; NumberFound: number; Columns: Array<{ Column: string; Count: number }>; LeftOut: Array<string>; Log: string };
-  OldSecurityLogsDeleted: { DeletedCount: number; IsDone: boolean };
-  OldTransactionTextsResult: { Mode: "Check" | "Fix"; NumberFound: number; Texts: number; Before: string; Log: string };
-  OnlinePayment: { PayNum: number; PatNum: number; PatientName: Schemas["PatientNames"] | null; ClinicNum: number | null; PayDate: string | null; PayAmt: number; PayType: number | null; PayNote: string; PaymentSource: Schemas["CreditCardSource"]; ProcessStatus: Schemas["ProcessStat"] };
-  OnlinePaymentList: { Items: Array<Schemas["OnlinePayment"]>; Count: number; Offset: number; Next: Schemas["NextLink"]; Covers: Schemas["Covers"] };
   OIDInternal: { OIDInternalNum?: number; IDType?: Schemas["IdentifierType"]; IDRoot?: string };
   OIDInternalList: { Items: Array<Schemas["OIDInternal"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  OldSecurityLogsDeleted: { DeletedCount: number; IsDone: boolean };
+  OldTransactionTextsResult: { Mode: "Check" | "Fix"; NumberFound: number; Texts: number; Before: string; Log: string };
   OnlinePayment: { PayNum: number; PatNum: number; PatientName: Schemas["PatientNames"] | null; ClinicNum: number | null; PayDate: string | null; PayAmt: number; PayType: number | null; PayNote: string; PaymentSource: Schemas["CreditCardSource"]; ProcessStatus: Schemas["ProcessStat"] };
   OnlinePaymentList: { Items: Array<Schemas["OnlinePayment"]>; Count: number; Offset: number; Next: Schemas["NextLink"]; Covers: Schemas["Covers"] };
   OperatoriesMerged: { OperatoryNum: number; AptNumsMoved: Array<number> };
@@ -2095,7 +2093,6 @@ export interface Operations {
   moveBlockout: { Path: { ScheduleNum: number }; Body: { Kind: "Move" | "Resize"; SchedDate?: string; StartTime?: string; StopTime?: string; OperatoryNumFrom?: number | null; OperatoryNumTo?: number | null; Answers?: Schemas["ScheduleAnswers"] }; Answer: Schemas["ScheduleBlock"] };
   moveImagesToPatient: { Body: Schemas["ImagesMove"]; Answer: Schemas["ImagesMoved"] };
   moveInsPlanSubscribers: { Path: { PlanNum: number }; Body: { IntoPlanNum: number }; Answer: Schemas["InsPlanMoveRun"] };
-  movePatientsToClinic: { Body: { From: Array<number>; To: number }; Answer: Schemas["PatientsChanged"] };
   moveMedLabsToPatient: { Path: { MedLabNum: number }; Body: { PatNum: number }; Answer: { Items: Array<Schemas["MedLab"]>; FilesNotMoved: number } };
   movePatientsToClinic: { Body: { From: Array<number>; To: number }; Answer: Schemas["PatientsChanged"] };
   movePatientsToProvider: { Body: { From: Array<number>; To: number | null; Kind: "Primary" | "Secondary" }; Answer: Schemas["PatientsChanged"] };
@@ -3036,7 +3033,6 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   moveBlockout: ["POST", "/schedules/{ScheduleNum}/Move"],
   moveImagesToPatient: ["POST", "/documents/MoveToPatient"],
   moveInsPlanSubscribers: ["POST", "/insplans/{PlanNum}/MoveSubscribers"],
-  movePatientsToClinic: ["POST", "/patients/MoveToClinic"],
   moveMedLabsToPatient: ["POST", "/medlabs/{MedLabNum}/Patient"],
   movePatientsToClinic: ["POST", "/patients/MoveToClinic"],
   movePatientsToProvider: ["POST", "/patients/MoveToProvider"],

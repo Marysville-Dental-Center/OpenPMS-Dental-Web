@@ -651,7 +651,6 @@ POST	/appointments/{AptNum}/Move	moveAppointment	save
 POST	/schedules/{ScheduleNum}/Move	moveBlockout	save
 POST	/documents/MoveToPatient	moveImagesToPatient	save
 POST	/insplans/{PlanNum}/MoveSubscribers	moveInsPlanSubscribers	save
-POST	/patients/MoveToClinic	movePatientsToClinic	save
 POST	/medlabs/{MedLabNum}/Patient	moveMedLabsToPatient	save
 POST	/patients/MoveToClinic	movePatientsToClinic	save
 POST	/patients/MoveToProvider	movePatientsToProvider	save
