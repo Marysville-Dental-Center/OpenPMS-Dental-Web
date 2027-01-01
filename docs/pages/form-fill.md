@@ -11,7 +11,7 @@ Numbers only. They come from [Forms](patient-forms.md), which also asks for proc
 | Address | What opens |
 |---|---|
 | `/forms/{SheetNum}?PatNum=` | A stored sheet. Without the patient, or with another one, the sheet says whose it is |
-| `/forms/0?PatNum=&SheetDefNum=` | A new one from a layout of the practice, or with `BuiltIn=` from a built-in one; with `ProcNums=` and `AptNum=` what it is about |
+| `/forms/0?PatNum=&SheetDefNum=` | A new one from a layout of the practice, or with `BuiltIn=` from a built-in one; with `ProcNums=`, `AptNum=`, `ReferralNum=` and `LabCaseNum=` what it is about |
 | `/forms/0?PatNum=&From=&How=copy` | A copy of another sheet, with its answers, of today |
 | `/forms/0?PatNum=&From=&How=prefill` | Its layout filled anew, with what the patient answered there |
 

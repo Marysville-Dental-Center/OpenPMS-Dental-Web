@@ -13,6 +13,14 @@ test("the address says which form, by numbers", () => {
     is: "new sheet",
     fill: { BuiltIn: "HIPAA", PatNum: 912 },
   });
+  expect(wantedIn(0, { PatNum: "912", BuiltIn: "ReferralLetter", ReferralNum: "8" })).toEqual({
+    is: "new sheet",
+    fill: { BuiltIn: "ReferralLetter", PatNum: 912, ReferralNum: 8 },
+  });
+  expect(wantedIn(0, { PatNum: "912", SheetDefNum: "71", LabCaseNum: "2", ReferralNum: "x" })).toEqual({
+    is: "new sheet",
+    fill: { SheetDefNum: 71, PatNum: 912, LabCaseNum: 2 },
+  });
   expect(wantedIn(0, { PatNum: "912", From: "7", How: "prefill" })).toEqual({
     is: "copied sheet",
     SheetNum: 7,

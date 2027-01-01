@@ -244,21 +244,17 @@ test("a step brings the list with it: nothing is read for it", async () => {
   expect(of("GET /labcases/ByAppointment")).toHaveLength(before);
 });
 
-test("New Slip: what was typed is saved first, then the slip of the laboratory's layout; one that is there opens as it is stored", async () => {
-  const papers: unknown[] = [];
-  const { of } = open("/lab-cases/2", {
-    instead: ({ name, body }) => {
-      if (name === "POST /app/papers/Sheets") papers.push(body);
-      return undefined;
-    },
-  });
+test("New Slip: what was typed is saved first, then it opens filled for the case; one that is there opens as it is stored", async () => {
+  const { of } = open("/lab-cases/2");
   type(await screen.findByLabelText("Instructions"), "Made-up words");
   await press("More for this lab case");
   await click(await screen.findByRole("menuitem", { name: /^New Slip/ }));
-  await waitFor(() => expect(papers).toHaveLength(1));
+  await waitFor(() => expect(location.pathname).toBe("/forms/0"));
   expect(of("POST /labcases/Save")).toHaveLength(1);
-  expect(papers[0]).toMatchObject({ LabCaseNum: 2 });
-  expect(papers[0]).toSatisfy((one: object) => "BuiltIn" in one !== "SheetDefNum" in one);
+  const search = new URLSearchParams(location.search);
+  expect(search.get("PatNum")).toBe("871");
+  expect(search.get("LabCaseNum")).toBe("2");
+  expect(search.has("BuiltIn")).not.toBe(search.has("SheetDefNum"));
   open("/lab-cases/4");
   await screen.findByLabelText("Instructions");
   await press("More for this lab case");

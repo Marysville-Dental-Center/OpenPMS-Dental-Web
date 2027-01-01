@@ -30,6 +30,9 @@ export function wantedIn(number: number | undefined, address: InAddress): Wanted
   const BuiltIn = /^[A-Za-z0-9]+$/.test(address.BuiltIn ?? "") ? address.BuiltIn : undefined;
   if (!SheetDefNum && !BuiltIn) return null;
   const AptNum = numberIn(address.AptNum);
+  // Whom a letter goes to, and the case that a lab slip is for.
+  const ReferralNum = numberIn(address.ReferralNum);
+  const LabCaseNum = numberIn(address.LabCaseNum);
   const ProcNums = address.ProcNums?.split(".").flatMap((one) => numberIn(one) ?? []);
   return {
     is: "new sheet",
@@ -38,6 +41,8 @@ export function wantedIn(number: number | undefined, address: InAddress): Wanted
       ...(SheetDefNum ? { SheetDefNum } : { BuiltIn: BuiltIn as NonNullable<Schemas["SheetFill"]["BuiltIn"]> }),
       PatNum,
       ...(AptNum && { AptNum }),
+      ...(ReferralNum && { ReferralNum }),
+      ...(LabCaseNum && { LabCaseNum }),
       ...(ProcNums && { ProcNums }),
     },
   };

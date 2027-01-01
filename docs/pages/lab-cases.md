@@ -35,7 +35,7 @@ dictating the instructions, and *From Procedures* at the teeth of a product.
 | Created, sent, received, checked | With Now, by the server's clock | `FormLabCaseEdit:314–327` |
 | Due | Typed, or from the laboratory's turnaround, which counts working days | `FormLabCaseEdit:283–311` |
 | Instructions, fee, invoice | Text and an amount; instructions can be dictated | `FormLabCaseEdit:458`, `FormLabCaseEdit.Dictated:1–4` |
-| New Slip | The case is saved first; then a slip on the laboratory's own layout, else the program's, as the web server's paper ([web-server.md](../web-server.md#papers)). It is printed only, and not kept with the case: that waits until the page that fills a form makes one for a lab case. **Edit Slip** opens the one that is there, as it was stored | `FormLabCaseEdit:344–379` |
+| New Slip | The case is saved first; then a slip on the laboratory's own layout, else the program's, opens filled on the page [Fill a form](form-fill.md), which prints it and keeps it with the case. **Edit Slip** opens the one that is there, as it was stored | `FormLabCaseEdit:344–379` |
 | Delete | Asked | `FormLabCaseEdit:382–396` |
 | Patient gone | To look at or delete only | `FormLabCaseEdit:82` |
 | Choose one for a visit | The patient's cases that aren't attached yet, or a new one | `FormLabCaseSelect:37–174` |
@@ -63,7 +63,7 @@ dictating the instructions, and *From Procedures* at the teeth of a product.
 ## Operations
 
 `listLabCasesShown`, `listLabCases` (when each is due; those of a patient), `getLabCaseEdit`, `saveLabCase`, `deleteLabCase`, `attachLabCases`, `getAppointment`, `listLaboratories`,
-`listLabTurnarounds`, `getLabTurnaroundDueDate`, `getLaboratoryWhole`, `saveLaboratory`, `deleteLaboratory`, `logPrinting`; `fillSheet` through the web server. To keep a slip, later: `saveSheet`.
+`listLabTurnarounds`, `getLabTurnaroundDueDate`, `getLaboratoryWhole`, `saveLaboratory`, `deleteLaboratory`, `logPrinting`. The slip is filled and kept by [Fill a form](form-fill.md).
 
 Every save takes the version that was read. What somebody else has changed meanwhile is taken over, what one typed stays, and a person saves again. Every product and every service
 goes along by its number, as one that is left out is deleted.
