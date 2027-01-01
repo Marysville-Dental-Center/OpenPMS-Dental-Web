@@ -4,6 +4,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ask } from "../../api/client";
 import { useInPractice, useNow, useTimeAt } from "../../app/clock";
+import { wordsFor } from "../../app/form";
 import { Button } from "../../ui/Button";
 import { Card, Facts } from "../../ui/Card";
 import { DateField } from "../../ui/DateField";
@@ -26,7 +27,6 @@ import {
   type Visit,
   visitText,
 } from "./cases";
-import { wordsFor } from "./form";
 import styles from "./LabCase.module.css";
 import { type Case, useTurnarounds } from "./useCase";
 

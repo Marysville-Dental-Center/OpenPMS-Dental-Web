@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A lab case in words, and what is sent of it.
 import { expect, test } from "vitest";
+import { changesOf, merged } from "../../app/form";
 import {
   dueWords,
   inView,
@@ -13,7 +14,6 @@ import {
   visitText,
   wayToVisit,
 } from "./cases";
-import { changesOf, merged } from "./form";
 import { fieldsOfLab, labFaults, serviceFault, servicesBody } from "./laboratory";
 import { keptBecause } from "./useActs";
 import { bodyOf, caseFaults, fieldsOf } from "./useCase";

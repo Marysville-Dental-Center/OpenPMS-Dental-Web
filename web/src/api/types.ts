@@ -1479,8 +1479,8 @@ export interface Operations {
   saveUserod: { Body: Schemas["UserodSaveRequest"]; Answer: Schemas["UserodSaved"] };
   saveVitalsign: { Body: { VitalsignNum?: number | null; PatNum: number; DateTaken: string; Height?: number; Weight?: number; BpSystolic?: number; BpDiastolic?: number; Pulse?: number; HeightExamCode?: string; WeightExamCode?: string; Documentation?: string; IsPregnant?: boolean; DiseaseDefNum?: number | null; EhrNotPerformedNum?: number | null; KeepNotPerformed?: boolean }; Answer: Schemas["Vitalsign"] };
   schedulePlannedAppointment: { Path: { AptNum: number }; Body: { AptDateTime: string; Op: number; ProvNum?: number | null; ProvHyg?: number | null; Pattern?: string; DateTimeAskedToArrive?: string | null; Confirmed?: number | null; Note?: string; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
-  searchCommContacts: { Body: Schemas["CommContactSearch"]; Answer: Schemas["CommContactSearchResult"] };
   searchAppointmentOpenings: { Body: Schemas["AppointmentOpeningSearch"]; Answer: Schemas["AppointmentOpenings"] };
+  searchCommContacts: { Body: Schemas["CommContactSearch"]; Answer: Schemas["CommContactSearchResult"] };
   searchPatients: { Body: Schemas["PatientSearch"]; Answer: Schemas["PatientSearchResult"] };
   searchTasks: { Body: Schemas["TaskSearch"]; Answer: Schemas["TaskSearchResult"] };
   sendClaims: { Body: { ClaimNums: Array<number>; Answers?: Schemas["ClaimAnswers"]; Context?: "SendClaims" | "EditClaim" }; Answer: Schemas["ClaimSendResult"] };
@@ -2066,8 +2066,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveUserod: ["POST", "/userods/Save"],
   saveVitalsign: ["POST", "/vitalsigns/Save"],
   schedulePlannedAppointment: ["POST", "/appointments/{AptNum}/SchedulePlanned"],
-  searchCommContacts: ["POST", "/comm/contacts/Search"],
   searchAppointmentOpenings: ["POST", "/appointments/SearchOpenings"],
+  searchCommContacts: ["POST", "/comm/contacts/Search"],
   searchPatients: ["POST", "/patients/Search"],
   searchTasks: ["POST", "/tasks/Search"],
   sendClaims: ["POST", "/claims/Send"],

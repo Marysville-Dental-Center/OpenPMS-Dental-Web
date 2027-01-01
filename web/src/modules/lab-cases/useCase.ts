@@ -3,13 +3,13 @@
 import { useMemo } from "react";
 import type { Operations } from "../../api/types";
 import { useApi } from "../../app/data";
+import { type Faults, type Form, type Stored, useForm } from "../../app/form";
 import { type Lists, useLists } from "../../app/lists";
 import { useRights } from "../../app/rights";
 import { type Screen, useSave } from "../../app/saving";
 import { blockedText } from "../../ui/Button";
 import { type Cents, toCents, toDollars } from "../../ui/money";
 import type { LabCase, Laboratory, Product, StepField, Turnaround, Window } from "./cases";
-import { type Faults, type Form, type Stored, useForm } from "./form";
 
 export interface CaseFields extends Record<StepField | "DateTimeDue", string | null> {
   LaboratoryNum: number | null;
@@ -151,7 +151,8 @@ export function useCase({
       (isGone
         ? "There is no valid Patient attached to this Labcase. Labcase can only be viewed or deleted."
         : undefined),
-    remove: () => form.sendWith((etag) => erase({ Path: { LabCaseNum: number ?? 0 } }, { etag })),
+    remove: () =>
+      form.sendWith((_, etag) => erase({ Path: { LabCaseNum: number ?? 0 } }, { etag }), { isAnyway: true }),
   };
 }
 

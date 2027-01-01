@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A record that somebody edits: what it was, what is typed, and what becomes of a save. Nothing of a colleague's is written over unseen.
 import { useEffect, useState } from "react";
-import { ApiError } from "../../api/client";
-import type { Operations } from "../../api/types";
-import { useUnsaved } from "../../app/panel";
-import { troubleOf } from "../../app/problems";
-import { isInDoubt, type Saved } from "../../app/saving";
+import { ApiError } from "../api/client";
+import type { Operations } from "../api/types";
+import { useUnsaved } from "./panel";
+import { troubleOf } from "./problems";
+import { isInDoubt, type Saved } from "./saving";
 
 export type AnySaved = Saved<keyof Operations>;
 const keysOf = <F extends object>(fields: F) => Object.keys(fields) as (keyof F)[];
@@ -36,7 +36,10 @@ export interface Stored<F> {
 export type Faults<F> = { [Field in keyof F]?: string | null };
 
 export interface Form<F> {
+  /** As it is stored. */
+  before: F;
   mine: F;
+  /** What stands at the fields, once somebody has tried to save. */
   faults: Faults<F>;
   isUnsaved: boolean;
   isSaving: boolean;
@@ -45,26 +48,42 @@ export interface Form<F> {
   set: (change: Partial<F>) => void;
   /** As DateField and the others tell it: the value, and what is wrong with what is typed. */
   take: <Field extends keyof F>(field: Field) => (value: F[Field], fault?: string | null) => void;
+  /** Whether it is saved, or nothing was to be saved. */
   save: () => Promise<boolean>;
-  /** Something else with the version that is known, as Delete. */
-  sendWith: (send: (etag: string | undefined) => Promise<AnySaved>) => Promise<boolean>;
+  /** Anything else that is sent with what the form knows. */
+  sendWith: (
+    send: (changes: Partial<F>, etag: string | undefined) => Promise<AnySaved | null>,
+    /** Whatever stands in the fields, as when the record is deleted. */
+    how?: { isAnyway?: boolean },
+  ) => Promise<boolean>;
 }
 
+/**
+ * `const form = useForm({ stored, isNew, check, send, readAgain })`, then `value={form.mine.Note}`, `onChange={form.take("Note")}`,
+ * `fault={form.faults.Note}`, and `form.trouble` above the fields.
+ */
 export function useForm<F extends object>({
   stored,
   isNew,
   check,
   send,
   readAgain,
+  words = wordsFor,
+  within,
 }: {
-  /** What is stored. It shows by itself as long as nothing of one's own waits. */
+  /** What is stored. What comes later shows by itself as long as nothing of one's own waits. */
   stored: Stored<F>;
   isNew: boolean;
   /** Said at the fields when somebody saves. The API checks again. */
-  check: (mine: F) => Faults<F>;
-  send: (mine: F, changes: Partial<F>, etag: string | undefined) => Promise<AnySaved>;
+  check: (mine: F, before: F) => Faults<F>;
+  /** `null`: somebody went back to the form without saving, as after a question. */
+  send: (mine: F, changes: Partial<F>, etag: string | undefined) => Promise<AnySaved | null>;
   /** `null`: it is gone; nothing: it can't be read. */
   readAgain: () => Promise<Stored<F> | null | undefined>;
+  /** What to say about a refusal, where the page knows more than the words that hold everywhere. */
+  words?: (error: unknown) => string;
+  /** For a form on several pages: the address below which they are (`useUnsaved`). */
+  within?: string;
 }): Form<F> {
   /** `was`: the version before a save, until what is stored since has come. It may have more than was sent, as the numbers of new rows. */
   const [{ fields: before, etag, was }, setKnown] = useState<Stored<F> & { was?: string | undefined }>(stored);
@@ -75,7 +94,7 @@ export function useForm<F extends object>({
   const [isSaving, setSaving] = useState(false);
   const changes = changesOf(before, mine);
   const isUnsaved = changes !== null || Object.values(typed).some(Boolean);
-  useUnsaved(isUnsaved);
+  useUnsaved(isUnsaved, within === undefined ? {} : { within });
 
   const isOld = !isNew && !isUnsaved && !isSaving && stored.etag !== undefined && stored.etag !== (was ?? etag);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the version is what tells them apart
@@ -85,20 +104,21 @@ export function useForm<F extends object>({
     setMine(stored.fields);
   }, [isOld, stored.etag]);
 
-  const settle = async (saved: AnySaved): Promise<boolean> => {
+  const settle = async (saved: AnySaved | null): Promise<boolean> => {
+    if (saved === null) return false;
     if (saved.ok) {
       setKnown({ fields: mine, etag: saved.etag ?? etag, was: etag });
       return true;
     }
     const { error } = saved;
     if (!(error instanceof ApiError && (error.status === 412 || error.status === 404))) {
-      say(wordsFor(error));
+      say(words(error));
       if (isInDoubt(error)) void readAgain();
       return false;
     }
     const now = await readAgain();
     if (!now) {
-      say(now === null ? "Someone else has deleted this meanwhile." : wordsFor(error));
+      say(now === null ? "Someone else has deleted this meanwhile." : words(error));
       return false;
     }
     const next = merged(before, mine, now.fields);
@@ -111,7 +131,7 @@ export function useForm<F extends object>({
     );
     return false;
   };
-  const sending = async (run: () => Promise<AnySaved>) => {
+  const sending = async (run: () => Promise<AnySaved | null>) => {
     setSaving(true);
     say("");
     try {
@@ -120,7 +140,16 @@ export function useForm<F extends object>({
       setSaving(false);
     }
   };
+  const isRight = (): boolean => {
+    const wrong = Object.fromEntries(Object.entries(typed).filter(([, fault]) => fault));
+    const found = { ...check(mine, before), ...wrong } as Faults<F>;
+    setTold(found);
+    if (!Object.values(found).some(Boolean)) return true;
+    say("Please fix data entry errors first.");
+    return false;
+  };
   return {
+    before,
     mine,
     faults: told,
     isUnsaved,
@@ -137,17 +166,13 @@ export function useForm<F extends object>({
       setTold((now) => ({ ...now, [field]: null }));
     },
     save: async () => {
-      if (isSaving) return false;
-      const wrong = Object.fromEntries(Object.entries(typed).filter(([, fault]) => fault));
-      const found = { ...check(mine), ...wrong } as Faults<F>;
-      setTold(found);
-      if (Object.values(found).some(Boolean)) {
-        say("Please fix data entry errors first.");
-        return false;
-      }
+      if (isSaving || !isRight()) return false;
       if (!isNew && !changes) return true;
       return await sending(() => send(mine, changes ?? {}, etag));
     },
-    sendWith: async (run) => (isSaving ? false : await sending(() => run(etag))),
+    sendWith: async (run, { isAnyway = false } = {}) => {
+      if (isSaving || (!isAnyway && !isRight())) return false;
+      return await sending(() => run(changes ?? {}, etag));
+    },
   };
 }

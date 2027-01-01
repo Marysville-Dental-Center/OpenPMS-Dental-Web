@@ -5,6 +5,7 @@ import { type ComponentProps, useState } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { ColorField } from "./ColorField";
 import { DateField } from "./DateField";
+import { DateTimeField } from "./DateTimeField";
 import { PickField, PickManyField } from "./PickField";
 import { TimeField } from "./TimeField";
 import { expectNoAxeFaults } from "./testing";
@@ -199,4 +200,22 @@ test("a browser that answers scrolling with a promise doesn't break the lists", 
   } finally {
     Element.prototype.scrollIntoView = before;
   }
+});
+
+test("a day and a time in one field: a time alone is today's, and both have names for those who hear the page", async () => {
+  const change = vi.fn();
+  const now = { day: "2027-01-12", minutes: 545 };
+  const { rerender } = render(
+    <DateTimeField label="Sent" value={{ day: null, minutes: null }} now={now} onChange={change} />,
+  );
+  await expectNoAxeFaults();
+  const time = screen.getByRole("textbox", { name: "Sent: time" });
+  fireEvent.change(time, { target: { value: "930" } });
+  fireEvent.blur(time);
+  expect(change).toHaveBeenLastCalledWith({ day: "2027-01-12", minutes: 570 }, null);
+  rerender(<DateTimeField label="Sent" value={{ day: "2027-01-05", minutes: 570 }} now={now} onChange={change} />);
+  const day = screen.getByRole("textbox", { name: "Sent: day" });
+  fireEvent.change(day, { target: { value: "1/4/2027" } });
+  fireEvent.blur(day);
+  expect(change).toHaveBeenLastCalledWith({ day: "2027-01-04", minutes: 570 }, null);
 });

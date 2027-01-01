@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A laboratory as its panel has it: its texts, its slip, and how many days each kind of work takes.
 import type { Operations } from "../../api/types";
+import type { Faults } from "../../app/form";
 import type { Laboratory, Turnaround } from "./cases";
-import type { Faults } from "./form";
 
 export const texts = [
   ["Description", "Description"],

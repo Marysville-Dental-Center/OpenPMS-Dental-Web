@@ -2,6 +2,7 @@
 // The laboratories, and how many days each needs for a kind of work. When a lab case is due is counted from that.
 import { useMemo } from "react";
 import { useApi } from "../../app/data";
+import { type Stored, useForm } from "../../app/form";
 import { useLists } from "../../app/lists";
 import { useSidePanel } from "../../app/panel";
 import { troubleOf } from "../../app/problems";
@@ -17,7 +18,6 @@ import { Grid } from "../../ui/grid/Grid";
 import { Panel, Section } from "../../ui/Panel";
 import { Failed, Loading } from "../../ui/States";
 import type { Laboratory } from "./cases";
-import { type Stored, useForm } from "./form";
 import styles from "./LabCase.module.css";
 import {
   fieldsOfLab,
@@ -155,7 +155,11 @@ function LaboratoryEdit({
       yes: "Delete",
       isDanger: true,
     });
-    if (isYes && (await form.sendWith((etag) => erase({ Path: { LaboratoryNum: number ?? 0 } }, { etag })))) close();
+    if (
+      isYes &&
+      (await form.sendWith((_, etag) => erase({ Path: { LaboratoryNum: number ?? 0 } }, { etag }), { isAnyway: true }))
+    )
+      close();
   };
   const change = (at: number, next: Partial<Service>) =>
     set({ Turnarounds: mine.Turnarounds.map((one, other) => (other === at ? { ...one, ...next } : one)) });

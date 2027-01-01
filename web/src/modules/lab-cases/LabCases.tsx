@@ -7,6 +7,7 @@ import { ask } from "../../api/client";
 import { useAddress } from "../../app/address";
 import { useInPractice, useNow, useTimeAt } from "../../app/clock";
 import { useApi } from "../../app/data";
+import { wordsFor } from "../../app/form";
 import { prefOf, useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
 import { useOpenPanel } from "../../app/panels";
@@ -42,7 +43,6 @@ import {
   views,
   wayToVisit,
 } from "./cases";
-import { wordsFor } from "./form";
 import styles from "./LabCase.module.css";
 import { Paper } from "./Paper";
 import { allowed, productsBody } from "./useCase";

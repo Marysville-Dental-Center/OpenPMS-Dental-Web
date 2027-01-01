@@ -468,8 +468,8 @@ saveTreatPlanEdit
 saveUserod
 saveVitalsign
 schedulePlannedAppointment
-searchCommContacts
 searchAppointmentOpenings
+searchCommContacts
 searchPatients
 searchTasks
 sendClaims

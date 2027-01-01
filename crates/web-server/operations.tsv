@@ -468,8 +468,8 @@ POST	/treatplans/{TreatPlanNum}/Edit	saveTreatPlanEdit	save
 POST	/userods/Save	saveUserod	save
 POST	/vitalsigns/Save	saveVitalsign	save
 POST	/appointments/{AptNum}/SchedulePlanned	schedulePlannedAppointment	save
-POST	/comm/contacts/Search	searchCommContacts	read
 POST	/appointments/SearchOpenings	searchAppointmentOpenings	read
+POST	/comm/contacts/Search	searchCommContacts	read
 POST	/patients/Search	searchPatients	read
 POST	/tasks/Search	searchTasks	read
 POST	/claims/Send	sendClaims	save
