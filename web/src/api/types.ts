@@ -1139,7 +1139,6 @@ export interface Operations {
   listPopups: { Query?: { Offset?: number; Limit?: number; PatNum?: number; IsArchived?: boolean; PopupNumArchive?: number; IncludeFamily?: boolean; ActiveOnly?: boolean }; Answer: Schemas["PopupList"] };
   listProcButtonQuicks: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["ProcButtonQuickList"] };
   listProceduresReferred: { Query: { DateFrom: string; DateTo: string; WithCompleted?: boolean; Offset?: number; Limit?: number; Opened?: boolean }; Answer: Schemas["ProceduresReferred"] };
-  listProviderOpenClaims: { Path: { ProvNum: number }; Query?: { Offset?: number; Limit?: number }; Answer: Schemas["ProviderOpenClaims"] };
   listProviderClinics: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; ProvNum?: number; ClinicNums?: Array<number>; ProvNums?: Array<number> }; Answer: Schemas["ProviderClinicList"] };
   listProviderOpenClaims: { Path: { ProvNum: number }; Query?: { Offset?: number; Limit?: number }; Answer: Schemas["ProviderOpenClaims"] };
   listRecallTypes: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["RecallTypeList"] };
@@ -1615,7 +1614,6 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listPopups: ["GET", "/popups"],
   listProcButtonQuicks: ["GET", "/procbuttonquicks"],
   listProceduresReferred: ["GET", "/refattaches/ProcTrack"],
-  listProviderOpenClaims: ["GET", "/providers/{ProvNum}/OpenClaims"],
   listProviderClinics: ["GET", "/providerclinics"],
   listProviderOpenClaims: ["GET", "/providers/{ProvNum}/OpenClaims"],
   listRecallTypes: ["GET", "/recalltypes"],

@@ -286,7 +286,6 @@ listPayorTypes
 listPopups
 listProcButtonQuicks
 listProceduresReferred
-listProviderOpenClaims
 listProviderClinics
 listProviderOpenClaims
 listRecallTypes

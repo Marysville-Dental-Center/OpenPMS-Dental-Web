@@ -286,7 +286,6 @@ GET	/payortypes	listPayorTypes	read
 GET	/popups	listPopups	read
 GET	/procbuttonquicks	listProcButtonQuicks	read
 GET	/refattaches/ProcTrack	listProceduresReferred	read
-GET	/providers/{ProvNum}/OpenClaims	listProviderOpenClaims	read
 GET	/providerclinics	listProviderClinics	read
 GET	/providers/{ProvNum}/OpenClaims	listProviderOpenClaims	read
 GET	/recalltypes	listRecallTypes	read
