@@ -25,7 +25,7 @@ import {
   resized,
   withinDesk,
 } from "./places";
-import { fieldName, isFieldKnown, kindOfField } from "./rules";
+import { calledOf, fieldName, isFieldKnown, kindOfField } from "./rules";
 import { usePicture } from "./usePicture";
 
 const colorOf = ({ ItemColor }: FieldDef) => (ItemColor ? fromArgb(ItemColor) : undefined);
@@ -258,8 +258,6 @@ const bandOf = ({ from, to }: { from: Point; to: Point }): Box => ({
 const Band = ({ box: { left, top, right, bottom } }: { box: Box }) => (
   <rect className={styles.band} x={left} y={top} width={right - left} height={bottom - top} />
 );
-/** "Fixed text “Welcome”", and "Line" for one that has no name of its own. */
-const calledOf = (field: FieldDef): string => [...new Set([kindOfField(field.FieldType), fieldName(field)])].join(" ");
 const cursorOf = ({ x, y }: Handle): string =>
   x === 0 ? "ns-resize" : y === 0 ? "ew-resize" : x === y ? "nwse-resize" : "nesw-resize";
 

@@ -249,7 +249,8 @@ export function makeSetup() {
   };
   const refuse = (status, code, title, more) => Object.assign(new Error(title), { status, code, more });
   const check = (key, ifMatch) => {
-    if (ifMatch && ifMatch !== etagAt(key)) throw refuse(412, "precondition_failed", "Changed by somebody else");
+    if (ifMatch && ![etagAt(key), etagAt(key).replace(/^"(.*)"$/, '"$1.$1"')].includes(ifMatch))
+      throw refuse(412, "precondition_failed", "Changed by somebody else");
   };
 
   const providers = makeProviders({ lists, refuse, check, touch });
@@ -470,7 +471,10 @@ export function makeSetup() {
       return {};
     },
   };
+  // As the real server has it: a read writes the version twice, a save once.
+  const twice = (etag) => etag.replace(/^"(.*)"$/, '"$1.$1"');
   const etagOf = (name, number) => {
+    if (name.includes("/sheetdefs/") && name.endsWith("/Whole")) return twice(etagAt(`sheetdefs ${number}`));
     if (name.endsWith("/sheetdefs/Save")) return etagAt(lists.lastSheetSaved);
     const path = /\/api\/v1\/([^/]+)/.exec(name)?.[1];
     if (name.endsWith("/settings/values")) return etagAt("settings all");

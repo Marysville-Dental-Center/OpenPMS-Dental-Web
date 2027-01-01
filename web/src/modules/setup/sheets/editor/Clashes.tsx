@@ -4,7 +4,7 @@ import { Button } from "../../../../ui/Button";
 import { Card } from "../../../../ui/Card";
 import { type Clash, changesOf, type FieldDef } from "./draft";
 import styles from "./Editor.module.css";
-import { fieldName, kindOfField, propertyNames } from "./rules";
+import { calledOf, memberNames, propertyNames } from "./rules";
 
 const said = (value: unknown): string =>
   value === true
@@ -20,14 +20,12 @@ function changed(was: FieldDef, now: FieldDef | null): string {
   if (!now) return "Deleted";
   return Object.entries(changesOf(was, now))
     .filter(([name]) => name !== "SheetFieldDefNum" && name !== "SheetDefNum")
-    .map(([name, value]) => `${name}: ${said(value)}`)
+    .map(([name, value]) => `${memberNames[name as keyof FieldDef] ?? name}: ${said(value)}`)
     .join(", ");
 }
 
 const named = (clash: Clash): string =>
-  clash.of === "property"
-    ? (propertyNames[clash.name] ?? clash.name)
-    : `${kindOfField(clash.was.FieldType)} ${fieldName(clash.was)}`;
+  clash.of === "property" ? (propertyNames[clash.name] ?? clash.name) : calledOf(clash.was);
 
 export function Clashes({
   clashes,

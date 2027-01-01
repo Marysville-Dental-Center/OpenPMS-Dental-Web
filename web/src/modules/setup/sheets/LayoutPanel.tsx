@@ -26,6 +26,7 @@ import {
   holdingText,
   isPaper,
   kindName,
+  kindsOf,
   languageName,
   languagesOf,
   listsOfUses,
@@ -94,7 +95,7 @@ export function LayoutPanel({ def, copy, isCopying }: { def: Def } & Copying) {
     } else {
       const { error } = saved;
       const UsedBy = error instanceof ApiError && error.code === "in_use" ? error.problem.UsedBy : undefined;
-      setFault(Array.isArray(UsedBy) ? holdingText(UsedBy.map(String)) : faultText(error));
+      setFault(Array.isArray(UsedBy) ? holdingText(kindsOf(UsedBy)) : faultText(error));
       void whole.refetch();
     }
   };

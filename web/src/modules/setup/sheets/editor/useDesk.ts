@@ -243,7 +243,11 @@ export function useDesk(work: LayoutWork, language: string, readOnly: boolean) {
     size: (handle: Handle, dx: number, dy: number) =>
       actAloud((now, some) => [...some].reduce((next, one) => withSizeOf(next, one, handle, dx, dy, desk), now)),
     /** What one sets of all that are chosen. `typing`: what belongs to one step. */
-    set: (to: Partial<FieldDef>, typing?: string) => act((now, some) => withChange(now, some, to), typing),
+    set: (to: Partial<FieldDef>, typing?: string) => {
+      act((now, some) => withChange(now, some, to), typing);
+      // What was said of its place before isn't so any more.
+      tell("");
+    },
     onKey,
   };
 }

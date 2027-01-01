@@ -207,6 +207,31 @@ const kindsOfFields: Readonly<Record<string, string>> = {
 /** One that nobody knows here goes by its own word. */
 export const isFieldKnown = (type: string | undefined): boolean => type !== undefined && type in kindsOfFields;
 export const kindOfField = (type: string | undefined): string => kindsOfFields[type ?? ""] ?? type ?? "Field";
+/** "Fixed text “Welcome”", and "Line" for one that has no name of its own. */
+export const calledOf = (field: FieldDef): string =>
+  [...new Set([kindOfField(field.FieldType), fieldName(field)])].join(" ");
+/** What one sets of a field, in the words of its card. */
+export const memberNames: Readonly<Partial<Record<keyof FieldDef, string>>> = {
+  FieldName: "Name",
+  FieldValue: "Words",
+  XPos: "Across",
+  YPos: "Down",
+  FontName: "Font",
+  FontSize: "Size",
+  FontIsBold: "Bold",
+  TextAlign: "Alignment",
+  GrowthBehavior: "Growth",
+  ItemColor: "Color",
+  IsLocked: "Locked",
+  IsRequired: "Required",
+  IsPaymentOption: "Payment option",
+  TabOrder: "Order of the Tab key",
+  ReportableName: "Reportable name",
+  RadioButtonGroup: "Group",
+  RadioButtonValue: "Value",
+  UiLabelMobile: "Caption on phones",
+  UiLabelMobileRadioButton: "Caption of the box",
+};
 /** "8.5 × 11 in" */
 export const inchesOf = (def: Def): string => {
   const { width, height } = pageSize(def);

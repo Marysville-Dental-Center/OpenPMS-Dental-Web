@@ -139,6 +139,9 @@ const holders: Readonly<Record<string, string>> = {
   ClinicDefault: "a clinic's defaults",
   SharedDevice: "the forms that patients are asked to fill on a shared device",
 };
+/** The kinds of use in a refusal: each with how many there are, or by its name alone. */
+export const kindsOf = (UsedBy: readonly unknown[]): readonly string[] =>
+  UsedBy.map((one) => String(typeof one === "object" && one !== null && "Kind" in one ? one.Kind : one));
 /** What the API's refusal names, also what the page can't know beforehand. */
 export const holdingText = (UsedBy: readonly string[]): string =>
   `It can't be deleted, as it is used by ${UsedBy.map((one) => holders[one] ?? one).join(", ")}. Choose another layout there first.`;

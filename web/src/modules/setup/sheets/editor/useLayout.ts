@@ -84,7 +84,11 @@ export function useLayout(SheetDefNum: number): { work: LayoutWork | null; error
   }, []);
   const stored = answer.data;
   const isUnsaved = work !== null && hasChanges(work.base, work.steps.now);
-  const isOther = stored !== undefined && !seen.current.has(stored.etag);
+  // The server can write the version of one and the same layout in two ways, after a save and after a read. So what counts is what came.
+  const isOther =
+    stored !== undefined &&
+    !seen.current.has(stored.etag) &&
+    (work === null || hasChanges(work.base, draftOf(stored.data)));
   const mayAdopt = !isUnsaved && !isBusy;
   useEffect(() => {
     if (stored && isOther && mayAdopt) begin(stored.data, stored.etag);

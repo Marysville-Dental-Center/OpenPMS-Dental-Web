@@ -161,7 +161,11 @@ function Opened({ work }: { work: LayoutWork }) {
         )}
         {isOfChart && <Bar kind="info">This layout arranges the Chart of the Windows app, and is changed there.</Bar>}
       </div>
-      {clashes.length > 0 && <Clashes clashes={clashes} onSettle={work.settle} />}
+      {clashes.length > 0 && (
+        <div className={styles.bars}>
+          <Clashes clashes={clashes} onSettle={work.settle} />
+        </div>
+      )}
       <div className={styles.columns}>
         <div className={styles.main}>
           <Card

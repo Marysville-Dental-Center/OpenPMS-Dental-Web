@@ -124,7 +124,8 @@ export function makeSheets({ lists, refuse, check, touch }) {
     "DELETE /api/v1/sheetdefs/{}": (_user, _given, number, ifMatch) => {
       one(number);
       check(`sheetdefs ${number}`, ifMatch);
-      if (number === 9506) throw refuse(409, "in_use", "It is in use", { UsedBy: ["SharedDevice"] });
+      if (number === 9506)
+        throw refuse(409, "in_use", "It is in use", { UsedBy: [{ Kind: "SharedDevice", Count: 1 }] });
       all.delete(number);
     },
   };

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The page of one layout against the made-up ones: its properties, saving with its version, and a colleague who saves at the same time.
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 import { service } from "./sheets/editor/offered";
@@ -245,6 +245,10 @@ test("by keyboard: a field is chosen, moved, sized, and both are undone", async 
   await screen.findByText("The layout is saved.");
   const sent = sentFields(page).find((one) => one.SheetFieldDefNum === 9601);
   expect(sent).toEqual({ SheetFieldDefNum: 9601, XPos: 52, YPos: 60, Width: 210 });
+  // The page reads it once more then, and doesn't take its own save for somebody else's: the steps are still there.
+  const reads = () => page.asked.filter(({ name }) => name === "GET /api/v1/sheetdefs/{}/Whole").length;
+  await waitFor(() => expect(reads()).toBe(2));
+  await act(async () => {});
   // All moves in a row are one step, and the sizing is another.
   press("Undo");
   press("Undo");

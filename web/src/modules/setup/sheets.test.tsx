@@ -13,6 +13,7 @@ import {
   copyOf,
   holdingText,
   kindName,
+  kindsOf,
   languageName,
   languagesOf,
   nameFault,
@@ -69,7 +70,7 @@ test("words for kinds, pages and languages", () => {
   expect(languagesOf(made.Fields)).toEqual(["spa"]);
   expect(languageName("spa")).toBe("Spanish");
   expect(languageName("Our own")).toBe("Our own");
-  expect(holdingText(["Referral", "New"])).toMatch(/referral sources, New\./);
+  expect(holdingText(kindsOf([{ Kind: "Referral", Count: 2 }, "New"]))).toMatch(/referral sources, New\./);
 });
 
 test("everything that names a layout, and what of it holds it", () => {
