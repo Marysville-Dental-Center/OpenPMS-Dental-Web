@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { expect, test } from "vitest";
+import type { Permission } from "../../app/rights";
+import {
+  type ActionName,
+  actionNames,
+  arrange,
+  notHere,
+  rowActions,
+  type Situation,
+  selectionActions,
+  stateOf,
+} from "./actions";
+import { goneOf } from "./gone";
+import { planAnswer, screenAnswer } from "./invented";
+
+const plans = {
+  none: undefined,
+  unassigned: planAnswer(1, "Inactive", "Unassigned", { IsUnassigned: true }),
+  active: planAnswer(2, "Active", "Now"),
+  inactive: planAnswer(3, "Inactive", "Other"),
+  saved: planAnswer(4, "Saved", "Shown", { DateTP: "2026-06-14", IsSignedByPatient: true }),
+  signed: planAnswer(5, "Saved", "Signed", { IsSignedByPatient: true, IsSignedByPractice: true }),
+  declined: planAnswer(6, "Saved", "No", { DateTDeclined: "2026-06-15T10:00:00-07:00" }),
+};
+const everything: ReadonlySet<ActionName> = new Set([
+  ...actionNames,
+  "Open",
+  "Set Priority",
+  "Withdraw Predetermination...",
+]);
+const lacking = (...permissions: Permission[]): Situation["rights"] => ({
+  missing: (permission) => (permissions.includes(permission) ? { needs: permission } : {}),
+});
+const at = (state: keyof typeof plans, more: Partial<Situation> = {}): Situation => ({
+  plan: plans[state],
+  hasActive: state !== "none",
+  rows: state === "none" ? 0 : 3,
+  selected: 0,
+  today: "2026-12-31",
+  rights: lacking(),
+  built: everything,
+  ...more,
+});
+const names = (actions: readonly { name: string }[]) => actions.map(({ name }) => name);
+const why = (actions: readonly { name: string; why?: string | undefined }[], name: ActionName) =>
+  actions.find((action) => action.name === name)?.why;
+
+test("the state of a plan", () => {
+  for (const [state, plan] of Object.entries(plans)) expect(stateOf(plan)).toBe(state);
+});
+
+test("each state has one next step, or none", () => {
+  const next = Object.keys(plans).map((state) => arrange(at(state as keyof typeof plans)).first?.name ?? null);
+  expect(next).toEqual(["Add Procs", null, "Save TP", "Save TP", "Sign TP", "Print TP", null]);
+  expect(arrange(at("active", { rows: 0 })).first?.name).toBe("Add Procs");
+  expect(arrange(at("inactive", { rows: 0 })).first).toBeNull();
+});
+
+test("nothing of the old toolbar is missing in any state, nothing stands twice, and the rest keeps the old order", () => {
+  for (const state of Object.keys(plans) as (keyof typeof plans)[])
+    for (const built of [everything, new Set<ActionName>()]) {
+      const { first, others, atList, more } = arrange(at(state, { built }));
+      const all = names([...(first ? [first] : []), ...others, ...atList, ...more]);
+      expect(all.toSorted(), state).toEqual([...actionNames].toSorted());
+      expect(others.length).toBeLessThanOrEqual(2);
+      expect(names(more)).toEqual(actionNames.filter((name) => names(more).includes(name)));
+      // What is off stands under "..." only, and says why.
+      for (const action of [...(first ? [first] : []), ...others, ...atList])
+        expect(action.why ?? action.needs).toBeUndefined();
+    }
+});
+
+test("as long as nothing is built no button is filled, and everything says where it is", () => {
+  const { first, others, atList, more } = arrange(at("active", { built: new Set() }));
+  expect([first, others, atList]).toEqual([null, [], []]);
+  expect(more.every((action) => action.why === notHere)).toBe(true);
+});
+
+test("the reason is what one can change: the plan, the selection, then the permission", () => {
+  const reason = (state: keyof typeof plans, name: ActionName, more: Partial<Situation> = {}) =>
+    why(arrange(at(state, more)).more, name);
+  expect(reason("active", "Sign TP")).toBe("You may only sign a saved TP. Use Save TP first.");
+  expect(reason("declined", "Sign TP")).toContain("declined this plan");
+  expect(reason("inactive", "Add Procs")).toBe("Select the Active treatment plan first.");
+  expect(reason("inactive", "Add Procs", { hasActive: false })).toBeUndefined();
+  expect(reason("saved", "Discount")).toContain("does not change");
+  expect(reason("active", "Delete")).toBe("Select procedures first.");
+  expect(reason("inactive", "Delete", { selected: 1 })).toBe("Select the Active treatment plan first.");
+  expect(reason("none", "Print TP")).toBe("There is no treatment plan yet.");
+  const { first, more } = arrange(at("saved", { rights: lacking("TreatPlanSign") }));
+  expect(first).toBeNull();
+  expect(more.find(({ name }) => name === "Sign TP")?.needs).toBe("TreatPlanSign");
+});
+
+test("one of several permissions is enough, and a day goes along where it counts", () => {
+  expect(arrange(at("active", { rights: lacking("TPModule") })).first?.name).toBe("Save TP");
+  expect(arrange(at("active", { rights: lacking("TPModule", "TreatPlanEdit") })).first).toBeNull();
+  const days: (string | undefined)[] = [];
+  arrange(
+    at("saved", {
+      rights: {
+        missing: (permission, about) => {
+          if (permission === "TreatPlanSign") days.push(about?.day);
+          return {};
+        },
+      },
+    }),
+  );
+  expect(days).toEqual(["2026-06-14"]);
+});
+
+test("the menu of a row: open, the old buttons in their order, and the old entry only for what went out", () => {
+  const one = at("active", { selected: 1 });
+  expect(names(rowActions(one))).toEqual(
+    ["Open", "Set Priority", "PreAuthorization", "Discount", "Lab Case", "Consent", "Save TP", "Delete"].concat([
+      "Plan Appt",
+      "Plan + Release",
+      "Schedule",
+    ]),
+  );
+  expect(names(rowActions(one, "Sent")).at(-1)).toBe("Withdraw Predetermination...");
+  expect(names(rowActions(one, "Waiting"))).not.toContain("Withdraw Predetermination...");
+  expect(why(rowActions({ ...one, selected: 2 }), "Open")).toBe("Select one procedure.");
+});
+
+test("a row of a saved plan has what can be done with a copy", () => {
+  expect(names(rowActions(at("saved", { selected: 1 }), "Sent"))).toEqual([
+    "Open",
+    "Set Priority",
+    "Delete",
+    "Lab Case",
+    "Consent",
+  ]);
+  // One signature is enough: nothing of the plan changes any more.
+  expect(why(rowActions(at("saved", { selected: 1 })), "Delete")).toBe("The plan is signed.");
+  expect(why(rowActions(at("saved", { selected: 1 })), "Set Priority")).toBe("The plan is signed.");
+  const unsigned = planAnswer(7, "Saved", "New", { DateTP: "2026-06-14" });
+  const rights = lacking("TreatPlanEdit");
+  const remove = rowActions({ ...at("saved", { selected: 1, rights }), plan: unsigned }).find(
+    ({ name }) => name === "Delete",
+  );
+  expect(remove?.needs).toBe("TreatPlanEdit");
+});
+
+test("the bar for several rows has the same, without opening", () => {
+  const { others, more } = selectionActions(at("active", { selected: 2 }));
+  expect(names(others)).toEqual(["Set Priority", "Plan Appt", "Schedule"]);
+  expect([...names(others), ...names(more)].toSorted()).toEqual(
+    names(rowActions(at("active", { selected: 2 })))
+      .filter((name) => name !== "Open")
+      .toSorted(),
+  );
+});
+
+test("a deleted patient is named by nothing", () => {
+  const screen = screenAnswer(912);
+  expect(goneOf(screen)).toBeNull();
+  const gone = goneOf({ Patient: { ...screen.Patient, LName: "Sample", PatStatus: "Deleted" } });
+  expect(gone?.title).toBe("Selected patient has been deleted by another workstation.");
+  expect(JSON.stringify(gone)).not.toMatch(/Sample|912/);
+});

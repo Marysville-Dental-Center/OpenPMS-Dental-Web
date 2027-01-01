@@ -1,0 +1,221 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// What can be done on the page, by its old names and in the old order, and where each thing stands now: one filled button, two others, the
+// button at the list, and all the rest under "...". Nothing is missing there, and what can't be done says why.
+import type { Permission, Rights } from "../../app/rights";
+import type { Blocked } from "../../ui/Button";
+import type { Day } from "../../ui/dates";
+import type { Decided, Plan } from "./answers";
+
+/** The toolbar of the Windows app, then its buttons. Consent forms and other programs come from the practice and stand behind Consent and Add Procs. */
+const toolbar = [
+  "PreAuthorization",
+  "Discount",
+  "Update Fees",
+  "Lab Case",
+  "Consent",
+  "Print TP",
+  "Email TP",
+  "Sign TP",
+  "Add Procs",
+  "New TP",
+  "Save TP",
+  "Delete",
+  "Plan Appt",
+  "Plan + Release",
+  "Schedule",
+] as const;
+export type ActionName = (typeof toolbar)[number] | "Set Priority" | "Open" | "Withdraw Predetermination...";
+export const actionNames: readonly ActionName[] = toolbar;
+
+export interface Action extends Blocked {
+  name: ActionName;
+  /** What it does, where the old name doesn't say it. */
+  hint?: string;
+  /** The key that does the same. */
+  keys?: string;
+}
+
+const hints: Partial<Record<ActionName, string>> = {
+  "Print TP": "Print the treatment plan",
+  "Email TP": "E-mail the treatment plan",
+  "Sign TP": "Sign the treatment plan",
+  "Add Procs": "Add procedures to the active treatment plan",
+  "New TP": "New treatment plan",
+  "Save TP": "Save a copy of this treatment plan, to be signed",
+  "Plan Appt": "Plan an appointment without a day",
+  "Plan + Release": "Plan an appointment and open its scheduling",
+  Schedule: "Find a time in the appointment book",
+};
+const keys: Partial<Record<ActionName, string>> = { Delete: "Delete", Open: "Enter" };
+
+export type PlanState = "none" | "unassigned" | "active" | "inactive" | "saved" | "signed" | "declined";
+
+/** `signed` is signed by both; with one signature there is another one to come. */
+export function stateOf(plan: Plan | undefined): PlanState {
+  if (!plan) return "none";
+  if (plan.IsUnassigned) return "unassigned";
+  if (plan.TPStatus !== "Saved") return plan.TPStatus === "Active" ? "active" : "inactive";
+  if (plan.DateTDeclined !== null) return "declined";
+  return plan.IsSignedByPatient && plan.IsSignedByPractice ? "signed" : "saved";
+}
+
+export interface Situation {
+  plan: Plan | undefined;
+  /** Whether the patient has an active plan, be it this one or another. */
+  hasActive: boolean;
+  rows: number;
+  selected: number;
+  today: Day;
+  rights: Pick<Rights, "missing">;
+  /** What this app can do already. Everything else is in the Windows app. */
+  built: ReadonlySet<ActionName>;
+}
+
+const needed: Partial<Record<ActionName, readonly Permission[]>> = {
+  PreAuthorization: ["ClaimView"],
+  Discount: ["AdjustmentCreate"],
+  "Update Fees": ["TPModule"],
+  "Print TP": ["TPModule"],
+  "Email TP": ["EmailSend"],
+  "Sign TP": ["TreatPlanSign"],
+  "Add Procs": ["ChartModule"],
+  "New TP": ["TPModule", "ChartModule"],
+  "Save TP": ["TPModule", "TreatPlanEdit"],
+  Delete: ["ProcDelete"],
+  "Plan Appt": ["AppointmentCreate"],
+  "Plan + Release": ["AppointmentCreate"],
+  Schedule: ["AppointmentCreate"],
+};
+const ofCurrent: ReadonlySet<ActionName> = new Set(["PreAuthorization", "Discount", "Update Fees", "Save TP"]);
+const ofActive: ReadonlySet<ActionName> = new Set(["Delete", "Plan Appt", "Plan + Release", "Schedule"]);
+/** Discount and Save TP take all procedures when none is selected. */
+const ofSelected: ReadonlySet<ActionName> = new Set([
+  "PreAuthorization",
+  "Delete",
+  "Plan Appt",
+  "Plan + Release",
+  "Schedule",
+  "Set Priority",
+]);
+
+/** Why it can't be done with this plan and selection, in words that say what to do. */
+function obstacle(name: ActionName, { plan, hasActive, rows, selected }: Situation): string | undefined {
+  const state = stateOf(plan);
+  if (name === "Lab Case" || name === "Consent" || name === "New TP") return undefined;
+  if (name === "Add Procs")
+    return hasActive && state !== "active" ? "Select the Active treatment plan first." : undefined;
+  if (!plan) return "There is no treatment plan yet.";
+  const isSavedPlan = plan.TPStatus === "Saved";
+  if (name === "Sign TP") {
+    if (!isSavedPlan) return "You may only sign a saved TP. Use Save TP first.";
+    return state === "declined" ? "The patient declined this plan by signing another one." : undefined;
+  }
+  if (ofCurrent.has(name) && isSavedPlan)
+    return "A saved plan is a record and does not change. Select the active plan.";
+  if (ofActive.has(name) && state !== "active") return "Select the Active treatment plan first.";
+  if (name === "Set Priority" && (plan.IsSignedByPatient || plan.IsSignedByPractice)) return "The plan is signed.";
+  if ((name === "Discount" || name === "Save TP") && rows === 0) return "There are no procedures on this plan.";
+  if (ofSelected.has(name) && selected === 0) return "Select procedures first.";
+  return undefined;
+}
+
+export const notHere = "In the Windows app.";
+
+function blocked(name: ActionName, situation: Situation): Blocked {
+  // First what no click on this page would change.
+  if (!situation.built.has(name)) return { why: notHere };
+  const why = obstacle(name, situation);
+  if (why) return { why };
+  const { plan, today, rights } = situation;
+  const day = name === "Sign TP" ? (plan?.DateTP ?? undefined) : name === "Discount" ? today : undefined;
+  const missing = (needed[name] ?? []).map((permission) => rights.missing(permission, { day }));
+  return missing.some(isFree) ? {} : (missing[0] ?? {});
+}
+const isFree = ({ needs, why }: Blocked) => !needs && !why;
+
+const make = (name: ActionName, situation: Situation): Action => ({
+  name,
+  ...(hints[name] && { hint: hints[name] }),
+  ...(keys[name] && { keys: keys[name] }),
+  ...blocked(name, situation),
+});
+
+/** What comes next, by the state of the plan. It isn't there when it can't be done: no other takes its place. */
+function nextStep(state: PlanState, rows: number): ActionName | null {
+  if (state === "none") return "Add Procs";
+  if (state === "active" || state === "inactive") return rows > 0 ? "Save TP" : state === "active" ? "Add Procs" : null;
+  return state === "saved" ? "Sign TP" : state === "signed" ? "Print TP" : null;
+}
+
+export interface Arranged {
+  /** The one filled button. */
+  first: Action | null;
+  /** At most two beside it. */
+  others: readonly Action[];
+  /** In the head of the list of procedures. */
+  atList: readonly Action[];
+  /** Under "...", in the old order: also everything that can't be done now, with the reason. */
+  more: readonly Action[];
+}
+
+export function arrange(situation: Situation): Arranged {
+  const all = new Map(actionNames.map((name) => [name, make(name, situation)]));
+  const take = (name: ActionName | null): Action[] => {
+    const action = name && all.get(name);
+    if (!action || !isFree(action)) return [];
+    all.delete(name);
+    return [action];
+  };
+  const state = stateOf(situation.plan);
+  const [first = null] = take(nextStep(state, situation.rows));
+  const atList = take("Add Procs");
+  const others = state === "none" ? take("New TP") : [...take("Print TP"), ...take("Email TP")];
+  return { first, others, atList, more: [...all.values()] };
+}
+
+/** What is done with selected procedures. On a right click and under the "..." of a row; the bar at the foot has the same. */
+const ofRows: readonly ActionName[] = [
+  "Set Priority",
+  "PreAuthorization",
+  "Discount",
+  "Lab Case",
+  "Consent",
+  "Save TP",
+  "Delete",
+  "Plan Appt",
+  "Plan + Release",
+  "Schedule",
+];
+
+/**
+ * The menu of a row. First what a double click does; then the buttons in their old order; the old entry of the right click where it was,
+ * before those for copying, which the list adds itself. `decided`: where the predetermination of this one procedure is.
+ */
+export function rowActions(situation: Situation, decided?: Decided): readonly Action[] {
+  const isSavedPlan = situation.plan?.TPStatus === "Saved";
+  const open = make("Open", situation);
+  const names = isSavedPlan ? (["Set Priority", "Delete", "Lab Case", "Consent"] as const) : ofRows;
+  return [
+    situation.selected > 1 ? { ...open, why: "Select one procedure." } : open,
+    ...names.map((name) => (isSavedPlan && name === "Delete" ? deleteSaved(situation) : make(name, situation))),
+    ...(decided === "Sent" && !isSavedPlan ? [make("Withdraw Predetermination...", situation)] : []),
+  ];
+}
+
+/** A row of a saved plan is taken out of the copy; the procedure itself stays. */
+function deleteSaved(situation: Situation): Action {
+  const { plan, rights, built } = situation;
+  const action: Action = { name: "Delete", hint: "Delete this row of the saved plan. The procedure itself stays" };
+  if (!built.has("Delete")) return { ...action, why: notHere };
+  if (plan?.IsSignedByPatient || plan?.IsSignedByPractice) return { ...action, why: "The plan is signed." };
+  return { ...action, ...rights.missing("TreatPlanEdit", { day: plan?.DateTP ?? undefined }) };
+}
+
+/** The bar at the foot while several are selected: what one comes for stands in it, the rest under its "...". */
+export function selectionActions(situation: Situation): Pick<Arranged, "others" | "more"> {
+  const all = rowActions(situation).filter((action) => action.name !== "Open");
+  const inBar = all.filter(
+    (action) => ["Set Priority", "Plan Appt", "Schedule"].includes(action.name) && isFree(action),
+  );
+  return { others: inBar, more: all.filter((action) => !inBar.includes(action)) };
+}

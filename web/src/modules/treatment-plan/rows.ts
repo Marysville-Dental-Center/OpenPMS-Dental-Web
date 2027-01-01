@@ -28,6 +28,8 @@ export interface Amounts {
   tax: Cents;
   /** The fee without insurance. */
   standard: Cents;
+  /** As much of the discount as lies above the fee (`hasBothFees`). It is in no patient's part, so no sum may count on it. */
+  aboveFee: Cents;
 }
 
 export interface ProcedureRow extends Amounts {
@@ -44,6 +46,10 @@ export interface ProcedureRow extends Amounts {
   code: string;
   isSubstituted: boolean;
   description: string;
+  /** What the description is put together from: the procedure's name, what is to be known of its estimate, and why it is limited. */
+  name: string;
+  facts: readonly string[];
+  limit: string;
   /** The whole sentence of each insurance that pays nothing because of a frequency limit. */
   why: string;
   /** A preauthorization is wanted, and there is none; or the provider has asked for one that isn't sent yet. */
@@ -75,12 +81,13 @@ const nothing: Amounts = {
   patient: 0,
   tax: 0,
   standard: 0,
+  aboveFee: 0,
 };
 
 export function sumOf(rows: readonly Amounts[]): Amounts {
   const sum = { ...nothing };
   for (const row of rows) {
-    for (const name of ["fee", "first", "second", "discount", "patient", "tax", "standard"] as const)
+    for (const name of ["fee", "first", "second", "discount", "patient", "tax", "standard", "aboveFee"] as const)
       sum[name] += row[name];
     sum.allowed = (sum.allowed ?? 0) + (row.allowed ?? 0);
   }
@@ -134,36 +141,41 @@ export interface How {
   hasBothFees: boolean;
 }
 
-function descriptionOf(
+function wordsOf(
   screen: Screen,
   row: PlannedRow,
   lists: Lists,
   { isLimited, hasTaxColumn }: How,
   coverages: readonly (Coverage | undefined)[],
-): string {
+): Pick<ProcedureRow, "name" | "facts" | "limit" | "description"> {
   const code = lists.code(row.CodeNum);
-  const name = code?.LaymanTerm || code?.Descript || "";
-  const lines = [row.ToothRange ? `${name} #${rangeShown(row.ToothRange, lists.numbering)}` : name];
+  const short = code?.LaymanTerm || code?.Descript || "";
+  const range = row.ToothRange ? ` #${rangeShown(row.ToothRange, lists.numbering)}` : "";
+  const name = `${row.ProcNumLab ? "^ ^ " : ""}${short}${range}`;
+  const estimate: string[] = [];
   if (isLimited) {
-    if (row.EstimateNotes) lines.push(row.EstimateNotes);
+    if (row.EstimateNotes) estimate.push(row.EstimateNotes);
     if (row.IsByAppointment && row.EstimateDate !== screen.AsOf)
-      lines.push(`Estimated as of ${shortDate(row.EstimateDate)}`);
+      estimate.push(`Estimated as of ${shortDate(row.EstimateDate)}`);
     coverages.forEach((coverage, at) => {
       if (coverage && coverage.DeductibleApplied > 0 && !coverage.IsZeroForFrequency)
-        lines.push(`${at === 0 ? "Pri" : "Sec"} Deduct Applied: $${showMoney(toCents(coverage.DeductibleApplied))}`);
+        estimate.push(`${at === 0 ? "Pri" : "Sec"} Deduct Applied: $${showMoney(toCents(coverage.DeductibleApplied))}`);
     });
   }
-  let text = lines.join("\n");
-  if (row.ProcNumLab) text = `^ ^ ${text}`;
-  if (row.DiscountPlanAmt !== null) {
-    if (row.IsOverFrequency) text += ` - ${limited}`;
-    else if (row.IsOverAnnualMax) text += " - Over Annual Max";
-  } else {
-    const reason = coverages.find((coverage) => coverage?.IsZeroForFrequency);
-    if (reason) text += ` - ${shortReason(reason.FrequencyNote)}`;
-  }
-  if (!hasTaxColumn && row.TaxAmt !== 0) text += `\nTax Est: ${showMoney(toCents(row.TaxAmt))}`;
-  return text;
+  const limit = limitOf(row, coverages);
+  const tax = !hasTaxColumn && row.TaxAmt !== 0 ? [`Tax Est: ${showMoney(toCents(row.TaxAmt))}`] : [];
+  return {
+    name,
+    facts: [...estimate, ...tax],
+    limit,
+    description: [[name, ...estimate].join("\n") + (limit && ` - ${limit}`), ...tax].join("\n"),
+  };
+}
+
+function limitOf(row: PlannedRow, coverages: readonly (Coverage | undefined)[]): string {
+  if (row.DiscountPlanAmt !== null) return row.IsOverFrequency ? limited : row.IsOverAnnualMax ? "Over Annual Max" : "";
+  const reason = coverages.find((coverage) => coverage?.IsZeroForFrequency);
+  return reason ? shortReason(reason.FrequencyNote) : "";
 }
 
 /** A procedure of an active or inactive plan. */
@@ -178,6 +190,7 @@ export function plannedRow(screen: Screen, row: PlannedRow, lists: Lists, how: H
   const fee = toCents(row.FeeAmt);
   const standard = toCents(row.CatPercUCR);
   const isPercentage = screen.PatPlans[0]?.PlanType === "";
+  const aboveFee = how.hasBothFees && isPercentage ? Math.max(standard - fee, 0) : 0;
   const code = lists.code(row.CodeNum);
   return {
     isSum: false,
@@ -190,7 +203,7 @@ export function plannedRow(screen: Screen, row: PlannedRow, lists: Lists, how: H
     area: areaShown(row, code?.TreatArea, lists),
     code: code?.ProcCode ?? "",
     isSubstituted: row.HasSubstCode,
-    description: descriptionOf(screen, row, lists, how, coverages),
+    ...wordsOf(screen, row, lists, how, coverages),
     why:
       row.DiscountPlanAmt !== null
         ? ""
@@ -213,19 +226,18 @@ export function plannedRow(screen: Screen, row: PlannedRow, lists: Lists, how: H
     allowed: !hasInsurance ? 0 : row.FeeAllowed === null ? null : toCents(row.FeeAllowed),
     first: hasInsurance ? pays(coverages[0]) : toCents(row.DiscountPlanAmt ?? 0),
     second: pays(coverages[1]),
-    discount:
-      toCents(row.WriteOff) +
-      toCents(row.ProcDiscount) +
-      (how.hasBothFees && isPercentage ? Math.max(standard - fee, 0) : 0),
+    discount: toCents(row.WriteOff) + toCents(row.ProcDiscount) + aboveFee,
     patient: toCents(how.isLimited ? row.PatAmt : row.PatAmtWithoutMax),
     tax: toCents(row.TaxAmt),
     standard,
+    aboveFee,
   };
 }
 
 /** A row of a saved plan: every text and amount as it was stored. */
 export function savedRow(row: SavedRow, lists: Lists): ProcedureRow {
   const cents = (amount: number | undefined) => toCents(amount ?? 0);
+  const [name = "", ...facts] = (row.Descript ?? "").split(/\r?\n/);
   return {
     isSum: false,
     key: row.ProcTPNum ?? 0,
@@ -238,6 +250,10 @@ export function savedRow(row: SavedRow, lists: Lists): ProcedureRow {
     code: row.ProcCode ?? "",
     isSubstituted: row.HasSubstCode,
     description: row.Descript ?? "",
+    name,
+    facts,
+    // It stands in the stored text.
+    limit: "",
     why: "",
     preAuth: null,
     abbreviation: row.ProcAbbr ?? "",
@@ -256,6 +272,7 @@ export function savedRow(row: SavedRow, lists: Lists): ProcedureRow {
     patient: cents(row.PatAmt),
     tax: cents(row.TaxAmt),
     standard: cents(row.CatPercUCR),
+    aboveFee: 0,
   };
 }
 
