@@ -78,6 +78,7 @@ function Card({
   const forGood = async () => {
     const saved = await save(
       { Path: { PopupNum }, Body: { DateTimeDisabled: endAfter(0) } },
+      // newest: nothing is typed for it, the row is what one sees
       { etag: row.ETag, screens: [{ name: "listFamilyPopups", inputs: { Query: { PatNum } } }] },
     );
     if (saved.ok) return onEnd(1);

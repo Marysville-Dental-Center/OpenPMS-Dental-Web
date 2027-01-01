@@ -2,6 +2,7 @@
 // One message to or from a payer, and the answer to it (docs/pages/claim-message.md).
 import { type ReactNode, useState } from "react";
 import type { Schemas } from "../../../api/types";
+import { otherText, useBegun } from "../../../app/begun";
 import type { PageProps } from "../../../app/built";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
@@ -47,7 +48,14 @@ function Shown({ of, refetch }: { of: Transaction; refetch: () => Promise<void> 
     message: typed.message ?? Etrans.Note ?? "",
     ...(Ack && { ack: typed.ack ?? Ack.Note ?? "" }),
   };
-  const changed = notesToSave(of, notes);
+  /** The notes with their versions. */
+  const { from, first, refused } = useBegun(Object.keys(typed).length > 0, {
+    Etrans: { EtransNum: Etrans.EtransNum ?? 0, Note: Etrans.Note ?? "", ETag: Etrans.ETag },
+    Ack: Ack && { EtransNum: Ack.EtransNum ?? 0, Note: Ack.Note ?? "", ETag: Ack.ETag },
+  });
+  const changed = notesToSave(from, { message: typed.message, ack: typed.ack });
+  const theirs = (which: "Etrans" | "Ack", isTyped: boolean) =>
+    isTyped && first[which]?.Note !== of[which]?.Note ? otherText(of[which]?.Note) : undefined;
   useUnsaved(changed.length > 0);
   const { save, isSaving } = useSave("updateEtransNote");
   const tell = useTell();
@@ -58,10 +66,13 @@ function Shown({ of, refetch }: { of: Transaction; refetch: () => Promise<void> 
     for (const { EtransNum, Note, etag } of changed) {
       const saved = await save({ Path: { EtransNum }, Body: { Note } }, { etag });
       if (!saved.ok) {
+        refused(saved.error);
         setWrong(wordsFor(saved.error));
         await refetch();
         return;
       }
+      const which = EtransNum === Etrans.EtransNum ? "message" : "ack";
+      setTyped(({ [which]: _, ...others }) => others);
     }
     await refetch();
     setTyped({});
@@ -116,6 +127,7 @@ function Shown({ of, refetch }: { of: Transaction; refetch: () => Promise<void> 
                 label="Note of the answer"
                 rows={3}
                 value={notes.ack ?? ""}
+                hint={theirs("Ack", typed.ack !== undefined)}
                 onChange={(ack) => setTyped({ ...typed, ack })}
               />
               <Text of={Ack} label="The answer as it came" />
@@ -150,6 +162,7 @@ function Shown({ of, refetch }: { of: Transaction; refetch: () => Promise<void> 
               label="Note of the message"
               labelHidden
               value={notes.message}
+              hint={theirs("Etrans", typed.message !== undefined)}
               onChange={(message) => setTyped({ ...typed, message })}
             />
           </Card>

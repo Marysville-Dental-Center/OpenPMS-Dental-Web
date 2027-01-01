@@ -2,11 +2,13 @@
 // What holds for all jobs: the sending switch, the quiet hours and the server's own settings of Workflow.
 import { useMemo, useState } from "react";
 import type { Schemas } from "../../api/types";
+import { otherText, useBegun } from "../../app/begun";
 import { useApi } from "../../app/data";
 import { useTell } from "../../app/notice";
 import { useUnsaved } from "../../app/panel";
 import { type Permission, useRights } from "../../app/rights";
 import { useSave } from "../../app/saving";
+import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import { useAsk } from "../../ui/Dialog";
@@ -40,6 +42,7 @@ function Part({
   value,
   records,
   isFixed,
+  etag,
   onSave,
 }: {
   title: string;
@@ -47,20 +50,23 @@ function Part({
   value: JsonObject;
   records: Records;
   isFixed: boolean;
-  /** Nothing when somebody thought better of it. */
-  onSave: (changes: JsonObject, whole: JsonObject) => Promise<Saved | null>;
+  etag: string | null | undefined;
+  /** Nothing when somebody thought better of it. `etag`: of what one began to change. */
+  onSave: (changes: JsonObject, whole: JsonObject, etag: string | null | undefined) => Promise<Saved | null>;
 }) {
   const form = useForm(schema, value);
   const [trouble, setTrouble] = useState<string>();
   const [isBusy, setBusy] = useState(false);
   const tell = useTell();
   useUnsaved(form.isChanged && !isBusy);
+  const { from, first, refused } = useBegun(form.isChanged, { value, etag });
+  const isOther = form.isChanged && JSON.stringify(first.value) !== JSON.stringify(value);
   const done = async () => {
     setTrouble(undefined);
     const checked = form.check();
     if (!checked) return;
     setBusy(true);
-    const saved = await onSave(checked.changes, checked.value);
+    const saved = await onSave(checked.changes, checked.value, from.etag);
     setBusy(false);
     if (!saved) return;
     if (saved.ok) {
@@ -69,6 +75,7 @@ function Part({
       return;
     }
     if (saved.error === noReason) return form.refuse(noReason);
+    refused(saved.error);
     const { byKey, rest } = faultsOf(saved.error, form.keys);
     form.refuse(byKey);
     setTrouble([wordsFor(saved.error), ...rest].join(" "));
@@ -77,6 +84,9 @@ function Part({
     <Card title={title}>
       <div className={styles.stack}>
         <Refused>{trouble}</Refused>
+        {isOther && (
+          <Bar kind="warning">{`${otherText()} Undo shows what they saved; saving again puts yours in its place.`}</Bar>
+        )}
         <SchemaForm form={form} records={records} isFixed={isFixed} />
         {!isFixed && (
           <div className={styles.buttons}>
@@ -118,7 +128,8 @@ function Sending({ records }: { records: Records }) {
       value={value}
       records={records}
       isFixed={!may("WorkflowSetup")}
-      onSave={async (changes, { Reason }) => {
+      etag={answer.data?.etag}
+      onSave={async (changes, { Reason }, etag) => {
         const isTurnedOff = changes.Enabled === false && data.Enabled;
         if (isTurnedOff) {
           if (typeof Reason !== "string" || !Reason.trim()) return { ok: false, error: noReason };
@@ -132,7 +143,7 @@ function Sending({ records }: { records: Records }) {
           if (!isSure) return null;
         }
         const Body = { ...changes, ...(isTurnedOff && { Reason }) } as Schemas["WorkflowSendingUpdate"];
-        const saved = await save({ Body }, { etag: answer.data?.etag });
+        const saved = await save({ Body }, { etag });
         await answer.refetch();
         return saved;
       }}
@@ -157,8 +168,8 @@ function QuietHours({ records, hasClinics }: { records: Records; hasClinics: boo
     return { QuietHours, Channels, QuietDates } as unknown as JsonObject;
   }, [data]);
   const isOwn = clinic !== null && data?.ClinicNum === clinic && !data.UsePracticeCalendar;
-  const send = async (Body: Schemas["WorkflowCalendarUpdate"]) => {
-    const saved = await save({ ...inputs, Body }, { etag: answer.data?.etag });
+  const send = async (Body: Schemas["WorkflowCalendarUpdate"], etag = answer.data?.etag) => {
+    const saved = await save({ ...inputs, Body }, { etag });
     await answer.refetch();
     return saved;
   };
@@ -208,7 +219,8 @@ function QuietHours({ records, hasClinics }: { records: Records; hasClinics: boo
           value={value}
           records={records}
           isFixed={!may("WorkflowSetup")}
-          onSave={(changes) => send(changes as Schemas["WorkflowCalendarUpdate"])}
+          etag={answer.data?.etag}
+          onSave={(changes, _, etag) => send(changes as Schemas["WorkflowCalendarUpdate"], etag)}
         />
       ) : (
         <State title="Quiet hours" error={answer.error} onRetry={() => void answer.refetch()} />
@@ -249,11 +261,12 @@ function Catalog({ records }: { records: Records }) {
       value={value}
       records={records}
       isFixed={false}
-      onSave={async (changes) => {
+      etag={values.data?.etag}
+      onSave={async (changes, _, etag) => {
         const Values = Object.fromEntries(
           Object.entries(changes).map(([name, one]) => [settingKey(name, entries), one]),
         );
-        const saved = await save({ Query, Body: { Values } }, { etag: values.data?.etag });
+        const saved = await save({ Query, Body: { Values } }, { etag });
         await values.refetch();
         return saved;
       }}

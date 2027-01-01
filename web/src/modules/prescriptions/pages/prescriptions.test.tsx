@@ -2,6 +2,7 @@
 // Rx Manage in the frame: the list, New Rx with a template and its alert, printing, and the services of other companies.
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { newer, savesMeanwhile } from "../../../app/colleague";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { open, refuse } from "../testing";
 
@@ -281,7 +282,7 @@ test("somebody else was faster: theirs shows beside what one typed, and a person
   await edit.findByText(/Someone else changed this just now/);
   expect(textIn(edit.getByRole("combobox", { name: "Drug" }))).toBe("Theirs");
   expect(textIn(edit.getByLabelText("Refills"))).toBe("1");
-  expect(edit.getByText(/Someone else has changed Refills meanwhile/)).toBeTruthy();
+  expect(edit.getByText(/Someone else has changed Refills \(stored now: 9\) just now/)).toBeTruthy();
   await press("Save", edit);
   await waitFor(() => expect(of("PUT /rxpats/302")).toHaveLength(2));
   expect(of("PUT /rxpats/302")[1]?.headers.get("If-Match")).toBe('"r9"');
@@ -439,4 +440,17 @@ test("a provider prescribes there for themselves, and an address that isn't safe
   expect(of("POST /rxpats/ErxPage")[0]?.body).not.toHaveProperty("ProvNum");
   expect(replace).not.toHaveBeenCalled();
   expect(close).toHaveBeenCalled();
+});
+
+test("a dose that a colleague changes meanwhile, and the page knows it, isn't written over unseen", async () => {
+  open("/patients/912/prescriptions");
+  const edit = await openRow("Sample rinse 0.1%");
+  type(await edit.findByLabelText("Refills"), "1");
+  await savesMeanwhile({
+    read: /^GET \/rxpats\/302\/EditData$/,
+    write: /^PUT \/rxpats\/302$/,
+    change: (one) => ({ ...one, RxPat: { ...one.RxPat, Refills: "9" }, RowETag: newer }),
+    seen: () => edit.getByText(/Refills \(stored now: 9\)/),
+    save: () => press("Save", edit),
+  });
 });

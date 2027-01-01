@@ -45,12 +45,10 @@ export function Quantities({
   };
   const mayUse = async (quantity: number, usual: number) =>
     !isLarge(quantity, usual) || (await ask(largeQuestion(quantity)));
-  const order = async (one: Supply, typed: string) => {
+  const order = async (one: Supply, typed: string, etag: string | undefined) => {
     const OrderQty = readQty(typed, { isWhole: true }) ?? 0;
     if (!(await mayUse(OrderQty, one.LevelDesired ?? 0))) return false;
-    return settle(
-      await update({ Path: { SupplyNum: one.SupplyNum ?? 0 }, Body: { OrderQty } }, { etag: one.ETag, screens }),
-    );
+    return settle(await update({ Path: { SupplyNum: one.SupplyNum ?? 0 }, Body: { OrderQty } }, { etag, screens }));
   };
   const count = async (one: Supply, typed: string) => {
     const LevelOnHand = readQty(typed, { mayBeLess: true }) ?? 0;
@@ -115,7 +113,8 @@ export function Quantities({
                     if (quantity === undefined) return "Must be a whole number, 0 or more.";
                     return (quantity ?? 0) > most ? tooLarge : null;
                   }}
-                  onSave={(typed) => order(one, typed)}
+                  version={one.ETag}
+                  onSave={(typed, version) => order(one, typed, version)}
                 />
               </td>
             </tr>

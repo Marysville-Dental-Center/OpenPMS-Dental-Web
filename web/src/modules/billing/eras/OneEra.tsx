@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ask } from "../../../api/client";
+import { otherText, useBegun } from "../../../app/begun";
 import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
@@ -324,7 +325,8 @@ function Note({ era, onSaved }: { era: rules.Era; onSaved: () => void }) {
   const stored = era.Etrans.Note ?? "";
   const [typed, setTyped] = useState<string | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
-  const isChanged = typed !== null && typed !== stored;
+  const { from, first, refused } = useBegun(typed !== null, { Note: stored, ETag: era.Etrans.ETag });
+  const isChanged = typed !== null && typed !== from.Note;
   useUnsaved(isChanged);
   const { save, isSaving } = useSave("updateEtransNote");
   const tell = useTell();
@@ -332,17 +334,27 @@ function Note({ era, onSaved }: { era: rules.Era; onSaved: () => void }) {
     if (!isChanged) return;
     const saved = await save(
       { Path: { EtransNum: era.Etrans.EtransNum ?? 0 }, Body: { Note: typed } },
-      { etag: era.Etrans.ETag },
+      { etag: from.ETag },
     );
     onSaved();
-    if (!saved.ok) return setWrong(wordsFor(saved.error));
+    if (!saved.ok) {
+      refused(saved.error);
+      return setWrong(wordsFor(saved.error));
+    }
     setWrong(null);
     setTyped(null);
     tell({ kind: "done", text: "The note is saved." });
   };
   return (
     <div className={styles.stack}>
-      <NoteField label="Note" rows={3} value={typed ?? stored} onChange={setTyped} fault={wrong} />
+      <NoteField
+        label="Note"
+        rows={3}
+        value={typed ?? stored}
+        onChange={setTyped}
+        fault={wrong}
+        hint={typed !== null && stored !== first.Note ? otherText(stored) : undefined}
+      />
       {isChanged && (
         <Button busy={isSaving} onPress={() => void keep()}>
           Save Note

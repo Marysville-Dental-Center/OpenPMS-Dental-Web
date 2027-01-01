@@ -66,6 +66,7 @@ export function CodeGroups() {
   const mayEdit = may("Setup");
 
   const store = async (next: readonly Group[]): Promise<string | null> => {
+    // newest: the panel gets what it was opened with, and keeps that
     const saved = await save({ Body: { Items: groupsInOrder(next).map(groupRow) } }, { etag: data?.etag });
     await refetch();
     again("CodeGroups");

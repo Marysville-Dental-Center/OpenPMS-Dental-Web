@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Who the contact is: name, birth date, address, how they heard of us. What one typed stays when something else of the contact changes.
 import { useState } from "react";
+import { otherText, useBegun } from "../../app/begun";
 import { useUnsaved } from "../../app/panel";
 import { useSave } from "../../app/saving";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import { DateField } from "../../ui/DateField";
-import { useToday } from "../../ui/dates";
+import { shortDate, useToday } from "../../ui/dates";
 import { ChoiceField, TextField } from "../../ui/Field";
 import styles from "./Contact.module.css";
 import { type Details, detailsOf, type Field, faultsIn, genders, labels, updateOf } from "./details";
@@ -35,7 +36,15 @@ export function DetailsCard({
   const today = useToday();
   const settings = useSettings();
   const details = { ...detailsOf(contact), ...typed };
-  const update = updateOf(details, contact);
+  const { from, first, refused } = useBegun(Object.keys(typed).length > 0, { of: detailsOf(contact), etag });
+  const update = updateOf({ ...from.of, ...typed }, from.of);
+  /** What a colleague has entered where one types. */
+  const theirs = (field: Field) => {
+    const now = detailsOf(contact)[field];
+    return field in typed && first.of[field] !== now
+      ? otherText(field === "Birthdate" ? shortDate(now) : now)
+      : undefined;
+  };
   const isChanged = Object.keys(update).length > 0;
   useUnsaved(isChanged && !isSaving);
   const faults = hasTried ? faultsIn(details, today) : {};
@@ -50,8 +59,10 @@ export function DetailsCard({
       setSaid({ kind: "done", text: "Nothing was changed." });
       return;
     }
-    const saved = await save({ Path: { ContactNum: contact.ContactNum }, Body: update }, { etag });
+    const saved = await save({ Path: { ContactNum: contact.ContactNum }, Body: update }, { etag: from.etag });
     if (!saved.ok) {
+      refused(saved.error);
+      void reread();
       setSaid({ kind: "danger", text: wordsFor(saved.error) });
       return;
     }
@@ -67,6 +78,7 @@ export function DetailsCard({
       maxLength={field === "Email" ? 255 : 100}
       onChange={(value) => change({ [field]: value })}
       fault={faults[field]}
+      hint={theirs(field)}
     />
   );
   const sources = settings?.LeadSources;
@@ -84,10 +96,12 @@ export function DetailsCard({
           value={details.Birthdate}
           onChange={(Birthdate) => change({ Birthdate })}
           fault={faults.Birthdate}
+          hint={theirs("Birthdate")}
         />
         <ChoiceField
           label={labels.Gender}
           value={details.Gender}
+          hint={theirs("Gender")}
           choices={[{ value: "", text: "" }, ...genders.map((value) => ({ value, text: value }))]}
           onChange={(Gender) => change({ Gender: Gender as Details["Gender"] })}
         />
@@ -102,6 +116,7 @@ export function DetailsCard({
           {sources ? (
             <ChoiceField
               label={labels.ReferralSource}
+              hint={theirs("ReferralSource")}
               value={
                 isListed === false && source
                   ? source
@@ -117,6 +132,7 @@ export function DetailsCard({
           ) : (
             <TextField
               label={labels.ReferralSource}
+              hint={theirs("ReferralSource")}
               value={details.ReferralSource}
               maxLength={100}
               onChange={(ReferralSource) => change({ ReferralSource })}

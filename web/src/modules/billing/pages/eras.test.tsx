@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
+import { newer, savesMeanwhile } from "../../../app/colleague";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { Refusal } from "../made-up/billing.mjs";
 import { open } from "../testing";
@@ -140,4 +141,18 @@ test("who may not enter payments reads what the payer says", async () => {
   const details = await panel("EOB of Demo, Ines");
   within(details).getByText("PR - Patient Responsibility; 2 - Coinsurance");
   await expectNoAxeFaults();
+});
+
+test("the note of an ERA that a colleague writes meanwhile isn't written over unseen", async () => {
+  open(one, { has });
+  fireEvent.click(await screen.findByRole("button", { name: "Show all, edit the note" }));
+  const note = await screen.findByLabelText("Note");
+  fireEvent.change(note, { target: { value: "Mine" } });
+  await savesMeanwhile({
+    read: /^GET \/etranss\/\d+\/Era$/,
+    write: /^POST \/etranss\/\d+\/Note$/,
+    change: (era) => ({ ...era, Etrans: { ...era.Etrans, Note: "Theirs", ETag: newer } }),
+    seen: () => screen.getByText(/Stored now: Theirs/),
+    save: () => fireEvent.click(screen.getByRole("button", { name: "Save Note" })),
+  });
 });

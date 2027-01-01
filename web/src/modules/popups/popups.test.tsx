@@ -2,6 +2,7 @@
 // The card over the page and the panel, against the made-up popups.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
+import { newer, savesMeanwhile } from "../../app/colleague";
 import { Frame } from "../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 import { makePopups } from "./made-up/popups.mjs";
@@ -176,4 +177,21 @@ test("changing and deleting one", async () => {
   fireEvent.click(screen.getByLabelText("Show Deleted"));
   await screen.findByText(/Afraid of the chair/);
   expect(screen.getByText("Deleted")).toBeTruthy();
+});
+
+test("a popup that a colleague changes meanwhile isn't written over unseen", async () => {
+  openAt("/patients/912/chart", { has: ["PopupEdit"] });
+  await card(/Ines/);
+  press("Edit");
+  fireEvent.change(await screen.findByLabelText("Text"), { target: { value: "Mine" } });
+  await savesMeanwhile({
+    read: /^GET \/popups\/ByFamily$/,
+    write: /^PUT \/popups\/\d+$/,
+    change: (one) => ({
+      ...one,
+      Items: one.Items.map((row: object) => ({ ...row, Description: "Theirs", ETag: newer })),
+    }),
+    seen: () => screen.getByText(/Stored now: Theirs/),
+    save: () => press("Save"),
+  });
 });

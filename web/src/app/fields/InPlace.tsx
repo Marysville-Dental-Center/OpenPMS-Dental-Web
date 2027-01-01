@@ -55,8 +55,8 @@ export function InPlace<Version>({
   const [fault, setFault] = useState<string | null>(null);
   const isOpen = typed !== null;
   const now = { before, version };
-  const { from, isOther: isNewer, refused } = useBegun(isOpen, now);
-  const isOther = isNewer && before !== from.before;
+  const { from, first, refused } = useBegun(isOpen, now);
+  const isOther = isOpen && before !== first.before;
   useUnsaved(isOpen && typed !== from.before);
 
   // Where one types, and back to the value afterwards.

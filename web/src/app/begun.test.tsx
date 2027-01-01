@@ -20,7 +20,8 @@ test("the version is that of the beginning, until theirs was refused and is ther
   act(() => result.current.refused(new TypeError("Failed to fetch")));
   expect(result.current.from.etag).toBe("2");
   act(() => result.current.refused(old));
-  expect(result.current).toMatchObject({ from: { etag: "3" }, isOther: false });
+  // Theirs still stands beside what one typed.
+  expect(result.current).toMatchObject({ from: { etag: "3" }, first: { etag: "2" }, isOther: true });
   // The next colleague isn't written over either.
   rerender({ isTyping: true, etag: "4" });
   expect(result.current.from.etag).toBe("3");
@@ -33,6 +34,15 @@ test("refused before theirs is here: it goes on from theirs when it comes", () =
   expect(result.current.from.etag).toBe("1");
   rerender({ isTyping: true, etag: "2" });
   expect(result.current.from.etag).toBe("2");
+});
+
+test("one's own save isn't a colleague's: its answer has the record's version alone", () => {
+  const { result, rerender } = start();
+  rerender({ isTyping: true, etag: '"ab.1"' });
+  rerender({ isTyping: true, etag: '"ab"' });
+  expect(result.current.isOther).toBe(false);
+  rerender({ isTyping: true, etag: '"cd.1"' });
+  expect(result.current.isOther).toBe(true);
 });
 
 test("who begins again begins with what is stored then", () => {

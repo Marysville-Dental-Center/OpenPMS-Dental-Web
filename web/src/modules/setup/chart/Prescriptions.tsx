@@ -236,6 +236,7 @@ function RxPanel({
       "RxNorm was not picked. RxNorm uniquely identifies drugs in the United States and helps you keep your medications organized. RxNorm is used to send information to and from eRx if you are using or plan to use eRx.";
     if (isInUs && draft.RxCui === 0 && !(await ask({ title: "Without an RxNorm?", text, yes: "Save without it" })))
       return undefined;
+    // newest: the panel gets what it was opened with, and keeps that
     const saved = await save({ Body: bodyOf(draft, now?.key ?? null) }, { etag: now?.etag ?? null, screens });
     return saved.ok ? null : faultText(saved.error);
   };

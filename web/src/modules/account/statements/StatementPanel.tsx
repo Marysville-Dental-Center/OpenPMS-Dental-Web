@@ -11,6 +11,7 @@ import { useUnsaved } from "../../../app/panel";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
 import { isInDoubt } from "../../../app/saving";
+import { isSameVersion } from "../../../app/version";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
@@ -161,7 +162,7 @@ function Form({
       if (stored.IsSent && !(await ask(question))) return false;
       // Taking the copy away makes another version, so a colleague's change has to be seen before.
       try {
-        if ((await saves.versionOf(StatementNum)) !== etag) return failed(null, true);
+        if (!isSameVersion(await saves.versionOf(StatementNum), etag)) return failed(null, true);
       } catch (error) {
         return failed(error);
       }

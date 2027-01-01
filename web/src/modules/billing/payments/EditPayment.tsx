@@ -90,6 +90,7 @@ export function EditPayment({
     if (!Body) return done(payment.ClaimPaymentNum);
     const saved = await update.save(
       { Path: { ClaimPaymentNum: payment.ClaimPaymentNum }, Body },
+      // newest: the panel gets what it was opened with, and keeps that
       { etag: payment.ClaimPayment.ETag },
     );
     if (saved.ok) return done(payment.ClaimPaymentNum);

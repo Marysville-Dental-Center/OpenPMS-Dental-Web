@@ -231,6 +231,7 @@ function Area({ practice, tree }: { practice: Practice; tree: Tree }) {
         onSelect: () => void does.setPriority(row, DefNum),
       })),
       "line",
+      // newest: nothing is typed for it, the row is what one sees
       { text: "Cut", ...actions.cut, onSelect: () => held.hold({ task: Task, etag: row.TaskETag, isCut: true }) },
       { text: "Copy", ...actions.copy, onSelect: () => held.hold({ task: Task, etag: row.TaskETag, isCut: false }) },
       pasteEntry,

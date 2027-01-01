@@ -132,6 +132,7 @@ function AmendmentPanel({
       isDanger: true,
     });
     if (!isYes) return;
+    // newest: nothing is typed for it, the row is what one sees
     const gone = await detach.save({ Path }, { etag: answer.data?.etag });
     setTrouble(gone.ok ? "" : wordsFor(gone.error));
     readAgain();
@@ -175,6 +176,7 @@ function AmendmentPanel({
         if (!chosen) return null;
         const { EhrAmendmentNum: stored = 0 } = saved.data as Amendment;
         const Body = await chosen.Body;
+        // newest: the answer of the save just before
         const sent = Body && (await attach.save({ Path: { EhrAmendmentNum: stored }, Body }, { etag: saved.etag }));
         if (sent?.ok) return null;
         const why = sent ? wordsFor(sent.error) : "The file can't be read. Choose it again.";

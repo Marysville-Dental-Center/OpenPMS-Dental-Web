@@ -56,6 +56,7 @@ export function QuickPaste() {
       (Confirm) =>
         save(
           { Body: requestOf(next), ...(Confirm.length > 0 && { Query: { Confirm: ["abbreviation_in_use"] } }) },
+          // newest: the panel gets what it was opened with, and keeps that
           { etag: data?.etag },
         ),
       { abbreviation_in_use: "Another quick paste note has this abbreviation already. Use it all the same?" },

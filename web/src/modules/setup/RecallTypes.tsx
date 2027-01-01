@@ -497,6 +497,7 @@ function SwitchProphyPerio({ readOnly }: { readOnly: boolean }) {
   const set = async (isOn: boolean) => {
     const saved = await save(
       { ...inputs, Body: { Values: { [key]: isOn } } },
+      // newest: nothing is typed for it, the row is what one sees
       { etag: answer.data?.etag, screens: [{ name: "getSettingValues", inputs }] },
     );
     if (!saved.ok) tell({ kind: "danger", text: faultText(saved.error) });

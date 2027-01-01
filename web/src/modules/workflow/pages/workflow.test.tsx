@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { savesMeanwhile } from "../../../app/colleague";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { open, serve } from "../testing";
 
@@ -214,4 +215,23 @@ test("the history of one patient says which job it was", async () => {
   expect(await screen.findByText("Trial, Nora")).toBeTruthy();
   expect(await screen.findByText("Reminders 72, 24 and 2 hours before")).toBeTruthy();
   expect(asked.find(({ name }) => name === "GET /workflow/history")?.given).toMatchObject({ PatNum: "82" });
+});
+
+test("a setting that a colleague changes meanwhile isn't written over unseen", async () => {
+  serve();
+  open("/workflow?tab=settings");
+  await screen.findByLabelText("Send messages");
+  const card = within(screen.getByRole("region", { name: "Sending" }));
+  fireEvent.click(card.getByLabelText("Send messages"));
+  fireEvent.change(card.getByLabelText(/Reason/), { target: { value: "A move" } });
+  await savesMeanwhile({
+    read: /^GET \/workflow\/sending$/,
+    write: /^PUT \/workflow\/sending$/,
+    change: (one) => ({ ...one, TestRecipients: ["+15035550199"] }),
+    seen: () => card.getByText(/Someone else changed this just now/),
+    save: async () => {
+      press("Save", card);
+      press("Turn off", within(await screen.findByRole("dialog")));
+    },
+  });
 });

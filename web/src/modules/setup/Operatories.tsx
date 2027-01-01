@@ -76,6 +76,7 @@ export function Operatories() {
     ).then((isOpen) => isOpen && setNow(row ? keyOf(row) : null));
   const order = async (keys: readonly number[]) => {
     const numbers = placesOf(items.map(keyOf), keys);
+    // newest: an order, of the rows that one sees
     said(await replace.save({ Body: { Items: inOrder(items, numbers) } }, { etag: answer.data?.etag, screens: [all] }));
   };
   const columns: readonly EditColumn<Operatory>[] = [

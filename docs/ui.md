@@ -393,8 +393,9 @@ counted.
 3. **"In the Windows app"** lines on each page while a practice wants them.
 4. **Same order, same words.** Renaming something needs a reason written down in [decisions.md](decisions.md).
 5. **What isn't built yet** still stands in its place in the menu, marked "In the Windows app", with the old path. So nobody searches in vain.
-6. **Nobody's work is written over unseen.** A save goes with the version one began with, also where the page shows a colleague's change at once. What one typed stays, theirs stands
-   beside it, and only who saves again puts one's own in its place.
+6. **Nobody's work is written over unseen.** `If-Match` is the version on which typing began, never that of the newest read, also where the page shows a colleague's change at once;
+   and only the fields that were changed are sent. What one typed stays, theirs stands beside it, and only who saves again puts one's own in its place. `useForm` and `useBegun` in
+   [web/src/app](../web/src/app/README.md) do it, and `tools/check_versions.py` finds saves beside fields of their own that take the version from elsewhere.
 7. **No surprise:** a page isn't rearranged between versions without a line "What changed here".
 
 **Checked by the owner.** Before a phase is called done, the owner does ten everyday tasks of it without help. What is written down: done or not, time, wrong

@@ -2,6 +2,7 @@
 // Supplies Needed: what anybody noticed as running low, in free words (FormSupplyInventory, FrmSupplyNeededEdit).
 import { useState } from "react";
 import type { Schemas } from "../../../api/types";
+import { otherText, useBegun } from "../../../app/begun";
 import { useApi } from "../../../app/data";
 import { useUnsaved } from "../../../app/panel";
 import { useSave } from "../../../app/saving";
@@ -102,22 +103,33 @@ function Edit({ one, onDone }: { one: Needed; onDone: () => void }) {
     fault: null,
   });
   const [trouble, setTrouble] = useState("");
-  useUnsaved(text !== one.Description || added.day !== one.DateAdded);
+  // It is open, so somebody is at it.
+  const { from, isOther, refused } = useBegun(true, {
+    Description: one.Description,
+    DateAdded: one.DateAdded,
+    ETag: one.ETag,
+  });
+  useUnsaved(text !== from.Description || added.day !== from.DateAdded);
   const keep = async () => {
     if (added.fault) return;
     const Body = { Description: text, DateAdded: added.day };
-    const saved = await save({ Path: { SupplyNeededNum }, Body }, { etag: one.ETag });
-    if (saved.ok) onDone();
-    else setTrouble(supplyWords(saved.error));
+    const saved = await save({ Path: { SupplyNeededNum }, Body }, { etag: from.ETag });
+    if (saved.ok) return onDone();
+    refused(saved.error);
+    setTrouble(supplyWords(saved.error));
   };
   const onDelete = async () => {
-    const saved = await remove({ Path: { SupplyNeededNum } }, { etag: one.ETag });
-    if (saved.ok) onDone();
-    else setTrouble(supplyWords(saved.error));
+    const saved = await remove({ Path: { SupplyNeededNum } }, { etag: from.ETag });
+    if (saved.ok) return onDone();
+    refused(saved.error);
+    setTrouble(supplyWords(saved.error));
   };
   return (
     <div className={styles.form}>
       {trouble && <Bar kind="danger">{trouble}</Bar>}
+      {isOther && (
+        <Bar kind="warning">{otherText([shortDate(one.DateAdded), one.Description].filter(Boolean).join(", "))}</Bar>
+      )}
       <DateField
         label="Date Added"
         value={added.day}

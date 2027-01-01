@@ -4,6 +4,7 @@
 import { useMemo, useState } from "react";
 import { ApiError } from "../../api/client";
 import type { Operations } from "../../api/types";
+import { useBegun } from "../../app/begun";
 import { useApi } from "../../app/data";
 import { isInDoubt, type Saved, useSave } from "../../app/saving";
 import type { Day } from "../../ui/dates";
@@ -58,6 +59,8 @@ export function useRx(shown: Window, first: Partial<RxFields>, today: Day): Rx {
   const changed = keys.filter((field) => field in typed && typed[field]?.value !== stored[field]);
   const own = Object.fromEntries(changed.map((field) => [field, typed[field]?.value])) as Partial<RxFields>;
   const mine = { ...stored, ...own };
+  // Each save goes with the version one began with: a colleague's dose isn't written over unseen.
+  const began = useBegun(changed.length > 0, { etag, stored });
 
   const creating = useSave("createRxPat", { record: "the prescription" });
   const updating = useSave("updateRxPat");
@@ -67,6 +70,7 @@ export function useRx(shown: Window, first: Partial<RxFields>, today: Day): Rx {
   /** After a refusal: as it is now, beside what is typed. */
   const wordsAfter = async (saved: Extract<Saved<keyof Operations>, { ok: false }>): Promise<string> => {
     const { error } = saved;
+    began.refused(error);
     const isOld = error instanceof ApiError && (error.status === 412 || error.status === 404);
     if (number === undefined || !(isOld || isInDoubt(error))) return wordsFor(error);
     const now = await later.refetch();
@@ -82,7 +86,14 @@ export function useRx(shown: Window, first: Partial<RxFields>, today: Day): Rx {
     mine,
     isUnsaved: changed.length > 0,
     clashes: rx
-      ? changed.filter((field) => typed[field]?.over !== stored[field]).map((field) => fieldNames[field])
+      ? changed
+          .filter((field) => typed[field]?.over !== stored[field])
+          .map((field) => {
+            const now = stored[field];
+            return typeof now === "string"
+              ? `${fieldNames[field]} (stored now: ${now || "nothing"})`
+              : fieldNames[field];
+          })
       : [],
     set: (change) =>
       setTyped((before) => ({
@@ -109,7 +120,7 @@ export function useRx(shown: Window, first: Partial<RxFields>, today: Day): Rx {
         return { rx: saved.data, isNew: true };
       }
       if (changed.length === 0) return { rx, isNew: false };
-      const saved = await updating.save({ Path: { RxNum }, Body: bodyOf(own) }, { etag });
+      const saved = await updating.save({ Path: { RxNum }, Body: bodyOf(own) }, { etag: began.from.etag });
       if (!saved.ok) return { trouble: await wordsAfter(saved) };
       readAgain();
       return { rx: saved.data, isNew: false };

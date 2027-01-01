@@ -63,13 +63,12 @@ export function OrderItems({
     }
     return saved.ok;
   };
-  const change = async (line: OrderLine, Body: { Qty?: number; Price?: number; DateReceived?: Day | null }) =>
-    settle(
-      await update(
-        { Path: { SupplyOrderItemNum: line.Item.SupplyOrderItemNum ?? 0 }, Body },
-        { etag: line.Item.ETag, screens },
-      ),
-    );
+  const change = async (
+    line: OrderLine,
+    Body: { Qty?: number; Price?: number; DateReceived?: Day | null },
+    etag = line.Item.ETag,
+  ) =>
+    settle(await update({ Path: { SupplyOrderItemNum: line.Item.SupplyOrderItemNum ?? 0 }, Body }, { etag, screens }));
   const onRemove = async (line: OrderLine) =>
     settle(
       await remove({ Path: { SupplyOrderItemNum: line.Item.SupplyOrderItemNum ?? 0 } }, { etag: line.Item.ETag }),
@@ -156,10 +155,11 @@ export function OrderItems({
                           if (quantity === undefined || quantity === null) return "Must be a whole number, 0 or more.";
                           return quantity > most ? tooLarge : null;
                         }}
-                        onSave={async (typed) => {
+                        version={Item.ETag}
+                        onSave={async (typed, version) => {
                           const Qty = readQty(typed, { isWhole: true }) ?? 0;
                           if (isLarge(Qty, 0) && !(await ask(largeQuestion(Qty)))) return false;
-                          return change(line, { Qty });
+                          return change(line, { Qty }, version);
                         }}
                       />
                     </td>
@@ -171,7 +171,10 @@ export function OrderItems({
                           const { value, fault } = readMoney(typed);
                           return fault ?? ((value ?? 0) < 0 ? "Must be 0 or more." : null);
                         }}
-                        onSave={(typed) => change(line, { Price: toDollars(readMoney(typed).value ?? 0) })}
+                        version={Item.ETag}
+                        onSave={(typed, version) =>
+                          change(line, { Price: toDollars(readMoney(typed).value ?? 0) }, version)
+                        }
                       />
                     </td>
                     <td className={styles.number}>{showMoney(cents * (Item.Qty ?? 0))}</td>

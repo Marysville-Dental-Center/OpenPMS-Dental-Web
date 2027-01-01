@@ -59,6 +59,7 @@ export function FieldDisplay() {
     said(
       await save(
         { Body: { Items } },
+        // newest: nothing is typed for it, the row is what one sees
         { etag: answer.data?.etag, screens: [{ name: "getAllFieldDefLinks", inputs: {} }] },
       ),
     );

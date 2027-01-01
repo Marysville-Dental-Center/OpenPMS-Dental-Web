@@ -2,6 +2,7 @@
 // The page of one task against the made-up tasks: saving, notes, a colleague's change, a read-only one, history.
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
+import { renew } from "../../app/colleague";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 import { openAt } from "./testing";
 
@@ -109,4 +110,25 @@ test("deleting asks first", async () => {
   await screen.findByText("The task is deleted.");
   expect(last("DELETE /api/v1/tasks/{}")?.ifMatch).toMatch(/^"/);
   await waitFor(() => expect(window.location.pathname).toBe("/tasks"));
+});
+
+test("a note that a colleague changes while one has it open isn't written over", async () => {
+  const { asked } = openAt("/tasks/502");
+  await ready();
+  fireEvent.click(screen.getByRole("button", { name: "Change the note of R. Muster" }));
+  fireEvent.change(screen.getByLabelText("Note"), { target: { value: "Mine" } });
+  const saves = () => asked.filter(({ name }) => name.startsWith("PUT /api/v1/tasknotes/"));
+  const numbers = asked.length;
+  await fetch("/api/v1/tasknotes/602", {
+    method: "PUT",
+    headers: new Headers({ "If-Match": '"1"' }),
+    body: JSON.stringify({ Note: "Theirs" }),
+  });
+  await renew();
+  await waitFor(() => expect(asked.length).toBeGreaterThan(numbers + 1));
+  press("Save note");
+  await screen.findByText(/Someone else has changed this note just now/);
+  // Only the colleague's.
+  expect(saves()).toHaveLength(1);
+  expect(screen.getByLabelText("Note")).toHaveProperty("value", "Mine");
 });

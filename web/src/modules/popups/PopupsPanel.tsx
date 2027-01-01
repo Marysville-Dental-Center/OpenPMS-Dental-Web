@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The popups of a patient and of everybody in the family and the super family, and writing one (FormPopupsForFam, FrmPopupEdit, FrmPopupAudit).
 import { useState } from "react";
+import { otherText, useBegun } from "../../app/begun";
 import { useApi } from "../../app/data";
 import { type Lists, prefOf, useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
@@ -10,6 +11,7 @@ import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
 import { type Screen, useSave } from "../../app/saving";
 import { useSession } from "../../app/session";
+import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { dayWords, shortDate, useToday } from "../../ui/dates";
 import { CheckField, ChoiceField, Fields, NoteField } from "../../ui/Field";
@@ -170,6 +172,16 @@ function Form({
   const update = useSave("updatePopup");
   const superFamily = useApi("getPatient", { Path: { PatNum: row?.PatNum ?? PatNum } }).data?.data.SuperFamily;
   const isChanged = draft !== first;
+  // It is open, so somebody is at it.
+  const began = useBegun(
+    true,
+    row && {
+      Description: row.Description,
+      PopupLevel: row.PopupLevel,
+      DateTimeDisabled: row.DateTimeDisabled,
+      ETag: row.ETag,
+    },
+  );
   useUnsaved(isChanged);
   const allowed = !row || isOwn(row, UserNum) ? {} : missing("PopupEdit");
   const readOnly = row?.IsArchived === true || Boolean(allowed.needs || allowed.why);
@@ -177,6 +189,7 @@ function Form({
 
   const end = (saved: { ok: true } | { ok: false; error: unknown }) => {
     if (saved.ok) return onEnd();
+    began.refused(saved.error);
     const { title, text } = troubleOf(saved.error);
     tell({ kind: "danger", text: `${title}. ${text}` });
   };
@@ -185,15 +198,16 @@ function Form({
     setFault(wrong);
     if (wrong) return;
     if (!row) return end(await create.save({ Body: newBody(PatNum, draft) }, { screens }));
-    const Body = changesOf(draft, row);
+    const Body = changesOf(draft, began.from ?? row);
     if (Object.keys(Body).length === 0) return onEnd();
-    end(await update.save({ Path, Body }, { etag: row.ETag, screens }));
+    end(await update.save({ Path, Body }, { etag: (began.from ?? row).ETag, screens }));
   };
   // Nothing is lost by it: with "Show Deleted" it is in the list, so nobody is asked.
   const remove = async () => end(await update.save({ Path, Body: { IsArchived: true } }, { etag: row?.ETag, screens }));
   return (
     <div className={styles.form}>
       <h3>{row ? `Popup for ${nameOf(row)}` : "New popup"}</h3>
+      {row && !row.IsArchived && began.isOther && <Bar kind="warning">{otherText(row.Description)}</Bar>}
       <NoteField
         label="Text"
         labelHidden

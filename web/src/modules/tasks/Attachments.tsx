@@ -105,7 +105,7 @@ export function Attachments({
 }
 
 function Edit({
-  one,
+  one: given,
   data,
   screens,
   onClose,
@@ -116,7 +116,9 @@ function Edit({
   screens: readonly Screen[];
   onClose: () => void;
 }) {
-  const shown = named(one?.TextValue ?? "", data.References);
+  /** As it was when it was opened: the task is renewed meanwhile. */
+  const [one] = useState(given);
+  const [shown] = useState(() => named(one?.TextValue ?? "", data.References));
   const [description, setDescription] = useState(one?.Description ?? "");
   const [text, setText] = useState(shown.text);
   const [fault, setFault] = useState<string | null>(null);

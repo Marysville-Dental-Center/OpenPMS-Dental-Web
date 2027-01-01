@@ -77,7 +77,9 @@ function EditNote({
   onChanged: (() => void) | undefined;
   onClose: () => void;
 }) {
-  const shown = named(note.Note ?? "", data.References);
+  /** As it was when it was opened: the task is renewed meanwhile, and nobody's newer text is written over. */
+  const [first] = useState(note);
+  const [shown] = useState(() => named(note.Note ?? "", data.References));
   const [text, setText] = useState(shown.text);
   const [time, setTime] = useState(note.DateTimeNote ?? null);
   const [isUnread, setUnread] = useState(false);
@@ -101,11 +103,11 @@ function EditNote({
   const save = async () => {
     if (!text.trim()) return setFault(noNote);
     if (isUnread || !time) return setFault("Please fix date.");
-    if (text === shown.text && time === note.DateTimeNote) return onClose();
+    if (text === shown.text && time === first.DateTimeNote) return onClose();
     // The version of a note isn't in the answer about its task, so it is read first. Somebody else's newer text isn't written over.
     const now = await ask("getTaskNote", { Path }).catch((error: unknown) => say(error));
     if (!now) return;
-    if (now.data.Note !== note.Note)
+    if (now.data.Note !== first.Note)
       return setFault("Someone else has changed this note just now. Close and open it again.");
     const saved = await change.save(
       { Path, Body: { Note: stored(text, shown.spans), DateTimeNote: time, ...(KeepDone && { KeepDone }) } },

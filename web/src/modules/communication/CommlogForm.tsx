@@ -143,6 +143,7 @@ export function CommlogForm({
   };
 
   // A colleague has changed the entry that is open here.
+  // newest: the save takes its own from `entry`, which puts both together (joined)
   const etag = stored?.etag;
   const seen = useRef(etag);
   // biome-ignore lint/correctness/useExhaustiveDependencies: only another version counts

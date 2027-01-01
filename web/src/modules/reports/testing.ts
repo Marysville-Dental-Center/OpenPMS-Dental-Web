@@ -12,7 +12,7 @@ export type Answers = Record<string, (body: Record<string, unknown>) => unknown>
 export const say = (body: unknown, status = 200) =>
   new Response(body === undefined ? null : JSON.stringify(body), {
     status: body === undefined ? 204 : status,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ETag: '"1"' },
   });
 export const refuse = (status: number, code: string, more = {}) =>
   say({ type: "about:blank", title: "No", status, code, ...more }, status);

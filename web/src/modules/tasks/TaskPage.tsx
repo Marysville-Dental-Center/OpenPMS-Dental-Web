@@ -8,6 +8,7 @@ import { useSidePanel, useUnsaved } from "../../app/panel";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
 import { type Screen, useSave } from "../../app/saving";
+import { isSameVersion } from "../../app/version";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { Card, Facts, PageHead } from "../../ui/Card";
@@ -135,7 +136,7 @@ function Fill({
   const { Task, May } = start;
   const wasDone = Task.TaskStatus === "Done";
   const isOthers = how.isByUser && isInOthersInbox(start, me.UserNum);
-  const isOld = data.TaskETag !== etag && !write.isSaving && !does.isSaving;
+  const isOld = !isSameVersion(data.TaskETag, etag) && !write.isSaving && !does.isSaving;
   const isChanged = Object.keys(changesOf(draft, start, how)).length > 0;
   const [isLeaving, setLeaving] = useState(false);
   useUnsaved((isChanged || hasNotesChanged || note.trim() !== "") && !isDeleted && !isLeaving);

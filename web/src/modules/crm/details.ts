@@ -93,8 +93,7 @@ export function faultsIn(details: Details, today: Day): Partial<Record<Field, st
 }
 
 /** Only what differs from the contact. What was emptied is sent as nothing. */
-export function updateOf(details: Details, contact: Contact): Update {
-  const before = detailsOf(contact);
+export function updateOf(details: Details, before: Details): Update {
   const clean = (field: Field, value: string | null) => {
     const text = (value ?? "").trim();
     return field === "State" ? text.toUpperCase() : text;

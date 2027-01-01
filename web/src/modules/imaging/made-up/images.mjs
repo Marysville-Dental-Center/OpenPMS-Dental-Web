@@ -4,7 +4,7 @@
 import { createCipheriv } from "node:crypto";
 import { crc32, deflateSync } from "node:zlib";
 import { staff } from "../../../../dev/people.mjs";
-import { File, needs, refuse } from "../../../../dev/world.mjs";
+import { File, needs, pass, refuse } from "../../../../dev/world.mjs";
 import { film } from "./film.mjs";
 
 const day = (number) =>
@@ -785,6 +785,8 @@ export function savesOf({ patients, change }) {
           : [],
     }),
     "GET /practicefiles/File": ({ query }) => {
+      // Templates of letters, and what else other modules have.
+      if (query.get("Folder") !== "Forms") return pass;
       if (!forms.includes(query.get("Name"))) throw refuse(404, "file_missing", "The file isn't there");
       return new File("application/pdf", pdf(query.get("Name")));
     },

@@ -96,6 +96,7 @@ export function HieSetup() {
       IsEnabled: draft.IsEnabled,
     };
     const Items = hie ? all.map((one) => (one.HieClinicNum === hie.HieClinicNum ? item : one)) : [...all, item];
+    // newest: the panel gets what it was opened with, and keeps that
     const sent = await save({ Body: { Items } }, { etag: answer.data?.etag ?? null });
     await answer.refetch();
     return sent.ok ? null : faultText(sent.error);

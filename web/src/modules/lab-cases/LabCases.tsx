@@ -127,6 +127,7 @@ export function LabCases() {
           return;
         }
         const Products = productsBody(LabCase.Products ?? [], LabCase.Products ?? []);
+        // newest: read for this very step
         one = { Body: { LabCaseNum, [field]: time, Products }, etag: LabCase.ETag };
       }
       const { Body, etag } = one;

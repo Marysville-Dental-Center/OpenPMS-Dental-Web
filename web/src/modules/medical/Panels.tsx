@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Each entry of the lists opens beside the page: medication, allergy, problem, family health, vital signs, and the notes of Medical Info.
 import { type ReactNode, useState } from "react";
+import { otherText, useBegun } from "../../app/begun";
 import { useApi } from "../../app/data";
 import { useDecisions } from "../../app/decisions";
 import { isPrefOn } from "../../app/lists";
@@ -284,47 +285,94 @@ function OfMedication({
 /** The notes of the generic in the practice's list: every patient's row shows them. */
 function NotesForAll({ MedicationNum, notes }: { MedicationNum: number; notes: string }) {
   const { isLocked, why } = useMayChange("MedicationDefEdit");
-  const [draft, setDraft] = useState<string | null>(null);
-  const [trouble, setTrouble] = useState("");
-  const inputs = { Path: { MedicationNum } };
-  const stored = useApi("getMedication", inputs, { isOn: draft !== null, old: { types: ["medication.*"] } });
-  const { save, isSaving } = useSave("updateMedication");
-  const send = async () => {
-    if (draft === null || draft === notes) return setDraft(null);
-    const saved = await save({ ...inputs, Body: { Notes: draft } }, { etag: stored.data?.etag });
-    if (saved.ok) setDraft(null);
-    else {
-      setTrouble(refusalWords(saved.error));
-      void stored.refetch();
-    }
-  };
+  const [isOpen, setOpen] = useState(false);
+  // One begins with what is stored, which comes with its version.
+  const stored = useApi(
+    "getMedication",
+    { Path: { MedicationNum } },
+    { isOn: isOpen, isReread: true, old: { types: ["medication.*"] } },
+  );
+  const now = stored.data && { Notes: stored.data.data.Notes ?? "", etag: stored.data.etag };
   return (
     <section className={styles.forAll} aria-label="Medication Notes">
       <div className={styles.forAllLine}>
         <strong>Medication Notes</strong> <span className={styles.quiet}>for all patients</span>
-        {draft === null && (
-          <Button kind="subtle" {...(isLocked && { why })} onPress={() => setDraft(notes)}>
+        {!isOpen && (
+          <Button kind="subtle" {...(isLocked && { why })} onPress={() => setOpen(true)}>
             Edit
           </Button>
         )}
       </div>
-      {trouble && <Bar kind="danger">{trouble}</Bar>}
-      {draft === null ? (
-        <p>{notes || <span className={styles.quiet}>Nothing entered</span>}</p>
+      {isOpen && now ? (
+        <TypedForAll
+          MedicationNum={MedicationNum}
+          now={now}
+          onOld={() => void stored.refetch()}
+          onEnd={() => setOpen(false)}
+        />
       ) : (
-        <>
-          <NoteField label="Medication Notes for all patients" labelHidden rows={3} value={draft} onChange={setDraft} />
-          <div className={styles.forAllLine}>
-            <Button busy={isSaving || stored.isPending} onPress={() => void send()}>
-              Save for all patients
-            </Button>
-            <Button kind="subtle" onPress={() => setDraft(null)}>
-              Cancel
-            </Button>
-          </div>
-        </>
+        <p>{notes || <span className={styles.quiet}>Nothing entered</span>}</p>
+      )}
+      {isOpen && !now && stored.isError && (
+        <Bar
+          kind="danger"
+          actions={
+            <>
+              <Button onPress={() => void stored.refetch()}>Retry</Button>
+              <Button onPress={() => setOpen(false)}>Cancel</Button>
+            </>
+          }
+        >
+          {refusalWords(stored.error)}
+        </Bar>
       )}
     </section>
+  );
+}
+
+function TypedForAll({
+  MedicationNum,
+  now,
+  onOld,
+  onEnd,
+}: {
+  MedicationNum: number;
+  now: { Notes: string; etag: string | null };
+  onOld: () => void;
+  onEnd: () => void;
+}) {
+  const [draft, setDraft] = useState(now.Notes);
+  const [trouble, setTrouble] = useState("");
+  const { save, isSaving } = useSave("updateMedication");
+  const { from, first, refused } = useBegun(true, now);
+  const send = async () => {
+    if (draft === from.Notes) return onEnd();
+    const saved = await save({ Path: { MedicationNum }, Body: { Notes: draft } }, { etag: from.etag });
+    if (saved.ok) return onEnd();
+    refused(saved.error);
+    setTrouble(refusalWords(saved.error));
+    onOld();
+  };
+  return (
+    <>
+      {trouble && <Bar kind="danger">{trouble}</Bar>}
+      <NoteField
+        label="Medication Notes for all patients"
+        labelHidden
+        rows={3}
+        value={draft}
+        onChange={setDraft}
+        hint={now.Notes !== first.Notes ? otherText(now.Notes) : undefined}
+      />
+      <div className={styles.forAllLine}>
+        <Button busy={isSaving} onPress={() => void send()}>
+          Save for all patients
+        </Button>
+        <Button kind="subtle" onPress={onEnd}>
+          Cancel
+        </Button>
+      </div>
+    </>
   );
 }
 

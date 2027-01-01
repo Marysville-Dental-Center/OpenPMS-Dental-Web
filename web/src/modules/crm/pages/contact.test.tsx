@@ -2,6 +2,7 @@
 // The page of one contact.
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
+import { newer, savesMeanwhile } from "../../../app/colleague";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { open, serve } from "../testing";
 
@@ -225,4 +226,19 @@ test("listening to calls wants a permission of its own", async () => {
   await history();
   const button = within(line(/Call in, answered by Lena/)).getByRole("button", { name: "Play" });
   expect(button.getAttribute("aria-disabled")).toBe("true");
+});
+
+test("details: what a colleague enters meanwhile isn't written over unseen", async () => {
+  serve(all);
+  open("/crm?contact=83");
+  await history();
+  type("Email", "mine@example.com");
+  await savesMeanwhile({
+    read: /^GET \/comm\/contacts\/83$/,
+    write: /^PUT \/comm\/contacts\/83$/,
+    change: (one) => ({ ...one, Email: "theirs@example.com", ETag: newer }),
+    seen: () => screen.getByText(/Stored now: theirs@example.com/),
+    save: () => press("Save details"),
+  });
+  expect(await screen.findByText("Saved")).toBeTruthy();
 });

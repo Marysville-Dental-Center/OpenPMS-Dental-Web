@@ -2,6 +2,7 @@
 // Graphic Reports: the tabs with their graphs, looking closer, and arranging them.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
+import { savesMeanwhile } from "../../../app/colleague";
 import { Frame } from "../../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { graphReports, ownTabs, runGraph } from "../made-up/graphs.mjs";
@@ -227,4 +228,20 @@ test("the page on paper", async () => {
   expect(paper?.textContent).toContain("Graphic Reports - Practice Defaults");
   fireEvent(window, new Event("afterprint"));
   await waitFor(() => expect(document.querySelector("[data-paper]")).toBeNull());
+});
+
+test("an arrangement that a colleague saves meanwhile isn't written over unseen", async () => {
+  const stored = ownTabs();
+  answers[`GET ${group}`] = () => stored;
+  await start();
+  await drawing("Income by provider");
+  press("Setup");
+  fireEvent.change(screen.getByLabelText("Name of this tab"), { target: { value: "Overview" } });
+  await savesMeanwhile({
+    read: new RegExp(`^GET ${group}$`),
+    write: new RegExp(`^PUT ${group}$`),
+    change: (one) => one,
+    seen: () => screen.getByText(/Someone else changed this just now/),
+    save: () => press("Save"),
+  });
 });

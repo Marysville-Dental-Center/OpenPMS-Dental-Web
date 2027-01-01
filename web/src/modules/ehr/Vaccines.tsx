@@ -116,6 +116,7 @@ function ShareOk({ PatNum }: { PatNum: number }) {
         readOnly={!answer.data || update.isSaving || missingAny(["ChartModule", "PatientEdit"]).needs !== undefined}
         onChange={(VacShareOk) =>
           void (async () => {
+            // newest: nothing is typed for it, the row is what one sees
             const saved = await update.save({ Path, Body: { VacShareOk } }, { etag: answer.data?.etag });
             setTrouble(saved.ok ? "" : wordsFor(saved.error));
             await answer.refetch({ cancelRefetch: false });

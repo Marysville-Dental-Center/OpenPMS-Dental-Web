@@ -56,7 +56,8 @@ export interface Draft {
   end: string | null;
 }
 
-export const draftOf = ({ Description = "", PopupLevel = "Patient", DateTimeDisabled = null }: Popup): Draft => ({
+type Kept = { [Field in "Description" | "PopupLevel" | "DateTimeDisabled"]?: Popup[Field] | undefined };
+export const draftOf = ({ Description = "", PopupLevel = "Patient", DateTimeDisabled = null }: Kept): Draft => ({
   // Old ones have line ends of Windows and of others.
   text: Description.replace(/\r\n?/g, "\n"),
   level: PopupLevel,
@@ -72,7 +73,7 @@ const isSameTime = (one: string | null, other: string | null) =>
   one === other || (one !== null && other !== null && Date.parse(one) === Date.parse(other));
 
 /** Only what was changed: another text keeps the old one in the audit trail. */
-export function changesOf(draft: Draft, popup: Popup): Operations["updatePopup"]["Body"] {
+export function changesOf(draft: Draft, popup: Kept): Operations["updatePopup"]["Body"] {
   const before = draftOf(popup);
   return {
     ...(draft.text !== before.text && { Description: draft.text }),

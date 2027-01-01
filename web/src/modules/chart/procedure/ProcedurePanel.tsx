@@ -238,6 +238,7 @@ function Editor({
   // ---- Saves --------------------------------------------------------------------------------------------------------------------------
 
   const send = async (now: Edit, isLocked = false): Promise<boolean> => {
+    // newest: `from` is what one began with
     const etag = from.Procedure.ETag;
     const body = bodyOf(now, from.ClaimProcs, isLocked);
     if (body) {

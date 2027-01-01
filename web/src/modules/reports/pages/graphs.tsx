@@ -2,6 +2,7 @@
 // Graphic Reports: tabs of graphs, as the practice arranged them, and arranging them. docs/pages/graphs.md.
 import { type CSSProperties, useMemo, useState } from "react";
 import { useAddress } from "../../../app/address";
+import { otherText, useBegun } from "../../../app/begun";
 import { useApi } from "../../../app/data";
 import { defsOf, isPrefOn, type Lists, prefOf, useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
@@ -108,6 +109,8 @@ function Arranged({
   const resetting = useSave("resetAccountsReceivableMonths");
   const { save: note } = useSave("logAuditLines");
   useUnsaved(hasChanged);
+  // The arrangement is everybody's: what somebody else has saved meanwhile isn't written over unseen.
+  const { from, isOther, refused } = useBegun(draft !== null, { etag: stored.etag });
 
   const tabs = draft ?? saved;
   const at = Math.min(Math.max((Number(address.tab) || 1) - 1, 0), tabs.length - 1);
@@ -180,8 +183,10 @@ function Arranged({
     if (!draft) return;
     if (draft.some(({ name }) => !name.trim())) return setWrong("A tab has no name.");
     if (twice) return setWrong(`Two tabs have the name "${twice.name}".`);
-    const sent = await saving.save({ ...inputs, Body: writeTabs(draft, today) }, { etag: stored.etag });
+    const sent = await saving.save({ ...inputs, Body: writeTabs(draft, today) }, { etag: from.etag });
     if (!sent.ok) {
+      refused(sent.error);
+      void again();
       const { title, text } = troubleOf(sent.error);
       return setWrong([title, text].filter(Boolean).join(". "));
     }
@@ -349,6 +354,11 @@ function Arranged({
       >
         {!seesAll && <Mark>Only your own provider's numbers</Mark>}
       </PageHead>
+      {isOther && (
+        <Bar kind="warning">
+          {`${otherText()} What they saved shows when you discard yours; saving again puts yours in its place.`}
+        </Bar>
+      )}
       {wrong && (
         <Bar kind="danger" onClose={() => setWrong(null)}>
           {wrong}

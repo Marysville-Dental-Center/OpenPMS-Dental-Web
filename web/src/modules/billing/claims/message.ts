@@ -43,12 +43,14 @@ export interface NoteSave {
   etag: string;
 }
 
+type Stored = Pick<Message, "EtransNum" | "Note" | "ETag">;
+
 /** Each note is saved by itself, and only when somebody changed it. */
 export function notesToSave(
-  { Etrans, Ack }: Pick<Schemas["EtransEdit"], "Etrans" | "Ack">,
-  { message, ack }: Notes,
+  { Etrans, Ack }: { Etrans: Stored; Ack: Stored | null },
+  { message, ack }: { [Which in keyof Notes]?: Notes[Which] | undefined },
 ): NoteSave[] {
-  const change = (row: Message | null, note: string | undefined): NoteSave[] =>
+  const change = (row: Stored | null, note: string | undefined): NoteSave[] =>
     row?.EtransNum !== undefined && note !== undefined && note !== (row.Note ?? "")
       ? [{ EtransNum: row.EtransNum, Note: note, etag: row.ETag }]
       : [];

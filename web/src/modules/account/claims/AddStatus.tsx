@@ -39,6 +39,7 @@ interface Read {
 }
 function Stored({ ClaimTrackingNum, ...given }: Read & { ClaimTrackingNum: number }) {
   const { data, error } = useApi("getClaimTracking", { Path: { ClaimTrackingNum } });
+  // newest: the form keeps the first one that it gets
   if (data) return <Form title="Edit Status" {...given} stored={{ entry: data.data, etag: data.etag ?? "" }} />;
   return (
     <Panel title="Edit Status" onClose={given.onClose}>

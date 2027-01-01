@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../api/client";
+import { savesMeanwhile } from "../../app/colleague";
 import { Frame } from "../../app/Frame";
 import { expectNoAxeFaults } from "../../ui/testing";
 import { asked, begin, known, problem, saves, serve } from "./testServer";
@@ -380,4 +381,21 @@ test("without the codes, or with an older server, Yes stays and it says why", as
   await click(screen.getByRole("radio", { name: "No" }));
   expect(await screen.findByText(/is recorded in the Windows app; until then Yes stays/)).toBeTruthy();
   expect(saves()).toHaveLength(0);
+});
+
+test("the notes of a medication, for all patients, that a colleague writes meanwhile aren't written over unseen", async () => {
+  known.granted = [...known.granted, "MedicationDefEdit"];
+  await open();
+  await choose("More for Sample tablets (Samplium)", /^Edit/);
+  const edit = await panel("Medication for Patient");
+  await press("Edit", edit);
+  const notes = await edit.findByLabelText("Medication Notes for all patients");
+  type(notes, "Mine");
+  await savesMeanwhile({
+    read: /^GET \/medications\/\d+$/,
+    write: /^PUT \/medications\/\d+$/,
+    change: (one) => ({ ...one, Notes: "Theirs" }),
+    seen: () => edit.getByText(/Stored now: Theirs/),
+    save: () => press("Save for all patients", edit),
+  });
 });

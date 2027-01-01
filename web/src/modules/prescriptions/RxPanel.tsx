@@ -349,7 +349,7 @@ function Edit({
             {trouble && <Bar kind="danger">{trouble}</Bar>}
             {one.clashes.length > 0 && (
               <Bar kind="warning">
-                {`Someone else has changed ${one.clashes.join(", ")} meanwhile. Yours still stands here; saving puts it in place of theirs.`}
+                {`Someone else has changed ${one.clashes.join(", ")} just now. What you typed still stands here beside it; only who saves it again puts it in place of theirs.`}
               </Bar>
             )}
           </>

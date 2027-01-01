@@ -4,11 +4,14 @@
 // record of its own has `useForm` (form.ts), which does this too.
 import { useState } from "react";
 import { ApiError } from "../api/client";
+import { recordOf } from "./version";
 
 export interface Begun<T> {
-  /** What one began with: the values to compare with, and the `ETag` of the save. While nothing is typed it is what is stored now. */
+  /** What the save goes against: the values to compare with, and its `ETag`. While nothing is typed it is what is stored now. */
   from: T;
-  /** Somebody has saved something else since. Say so beside what is typed, with what is stored now. */
+  /** What stood there when one began, also after a refusal. */
+  first: T;
+  /** Somebody has saved something else since one began. Say so beside what is typed, with what is stored now, until it is saved or given up. */
   isOther: boolean;
   /**
    * After a save that didn't go. When it was refused because somebody was faster, and theirs has come and shows, the next save goes on from
@@ -17,15 +20,18 @@ export interface Begun<T> {
   refused: (error: unknown) => void;
 }
 
-const isSame = (one: unknown, other: unknown): boolean => JSON.stringify(one) === JSON.stringify(other);
+/** A version counts by the part that is the record's. */
+const written = (one: unknown): string =>
+  JSON.stringify(one, (name, value) => (/etag$/i.test(name) && typeof value === "string" ? recordOf(value) : value)) ??
+  "";
+const isSame = (one: unknown, other: unknown): boolean => written(one) === written(other);
 
 /** `const { from, isOther, refused } = useBegun(text !== null, { note: stored.Note, etag: stored.ETag })`. `now`: small, and with the version. */
 export function useBegun<T>(isTyping: boolean, now: T): Begun<T> {
-  const [begun, setBegun] = useState<{ from: T } | null>(null);
+  const [begun, setBegun] = useState<{ from: T; first: T } | null>(null);
   const [isRefused, setRefused] = useState(false);
-  const isOther = begun !== null && !isSame(begun.from, now);
-  if (isTyping && (begun === null || (isRefused && isOther))) {
-    setBegun({ from: now });
+  if (isTyping && (begun === null || (isRefused && !isSame(begun.from, now)))) {
+    setBegun({ from: now, first: begun?.first ?? now });
     setRefused(false);
   } else if (!isTyping && (begun !== null || isRefused)) {
     setBegun(null);
@@ -33,7 +39,8 @@ export function useBegun<T>(isTyping: boolean, now: T): Begun<T> {
   }
   return {
     from: isTyping && begun ? begun.from : now,
-    isOther: isTyping && isOther,
+    first: isTyping && begun ? begun.first : now,
+    isOther: isTyping && begun !== null && !isSame(begun.first, now),
     refused: (error) => {
       if (error instanceof ApiError && [404, 409, 412].includes(error.status)) setRefused(true);
     },

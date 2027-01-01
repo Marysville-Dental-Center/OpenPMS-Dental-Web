@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
+import { newer, savesMeanwhile } from "../../../app/colleague";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { Lost, openAt } from "../testing";
 
@@ -261,4 +262,41 @@ test("a supplier's password shows only when somebody asks, and isn't sent when n
   fireEvent.click(edit.getByRole("button", { name: "Save" }));
   await screen.findByText("The supplier is saved.");
   expect(asked.find(({ name }) => name === "PUT /suppliers/1")?.body).toEqual({ Phone: "(503)555-0199" });
+});
+
+test("what a colleague writes in Supplies Needed meanwhile isn't written over unseen", async () => {
+  openAt("/supplies", { has: [] });
+  const needed = within(await screen.findByRole("region", { name: "Supplies Needed" }));
+  await needed.findByText(/Coffee for the waiting room/);
+  fireEvent.click(needed.getByRole("button", { name: /Coffee/ }));
+  fireEvent.change(field(needed, "Description"), { target: { value: "Mine" } });
+  await savesMeanwhile({
+    read: /^GET \/supplyneededs\/Shown$/,
+    write: /^PUT \/supplyneededs\/2$/,
+    change: ({ Items, ...more }) => ({
+      ...more,
+      Items: Items.map((one: { SupplyNeededNum: number }) =>
+        one.SupplyNeededNum === 2 ? { ...one, Description: "Theirs", ETag: newer } : one,
+      ),
+    }),
+    seen: () => needed.getByText(/Stored now: .*Theirs/),
+    save: () => fireEvent.click(needed.getByRole("button", { name: "Save" })),
+  });
+});
+
+test("a number that a colleague types in the same cell meanwhile isn't written over unseen", async () => {
+  openAt("/supplies?tab=orders&order=53", { has });
+  const name = "Qty, Gloves, medium, box of 200";
+  const quantity = (await screen.findByRole("textbox", { name })) as HTMLInputElement;
+  fireEvent.change(quantity, { target: { value: "12" } });
+  await savesMeanwhile({
+    read: /^GET \/supplyorders\/53/,
+    write: /^PUT \/supplyorderitems\/64$/,
+    change: (one) =>
+      JSON.parse(JSON.stringify(one), (_, value) =>
+        value?.SupplyOrderItemNum === 64 ? { ...value, Qty: 7, ETag: newer } : value,
+      ),
+    seen: () => screen.getByText(/Stored now: 7/),
+    save: () => fireEvent.keyDown(screen.getByRole("textbox", { name }), { key: "Enter" }),
+  });
 });

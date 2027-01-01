@@ -144,6 +144,7 @@ function Tree({ group, lists }: { group: GroupLists["UserGroups"][number]; lists
   const change = async (Body: Change): Promise<string | null> => {
     const saved = await save(
       { Path: { UserGroupNum }, Body },
+      // newest: one permission at a time, each of what one sees
       { etag: read.data.etag, screens: [{ name: "listGroupPermissions", inputs }] },
     );
     again("GroupPermissions");

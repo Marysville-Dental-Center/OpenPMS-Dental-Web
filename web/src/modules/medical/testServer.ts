@@ -284,6 +284,8 @@ function answer(one: Asked): Response | Promise<Response> {
         },
       ],
     });
+  if (method === "GET" && is("/medications/1"))
+    return json(medication(1, "Samplium", 1, "For blood pressure", 900002), 200, { ETag: '"m1"' });
   if (is("/medications/FindOrCreate")) return json(medication(6, "Made-up patches", 6, "", 900006));
   if (is("/rxnorms") || is("/snomeds") || is("/loincs")) return page([]);
   return method === "GET" ? problem(404, "not_found") : save(one);

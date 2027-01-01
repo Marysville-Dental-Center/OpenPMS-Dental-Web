@@ -13,8 +13,8 @@ const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
 test("only what was changed is sent, and what was emptied as nothing", () => {
   const nils = contact(83, { FName: "Nils", City: "Sampletown", State: "OR", Birthdate: "1988-05-22" });
   const details = detailsOf(nils);
-  expect(updateOf(details, nils)).toEqual({});
-  expect(updateOf({ ...details, FName: " Nils ", City: " ", State: "wa", Birthdate: null }, nils)).toEqual({
+  expect(updateOf(details, details)).toEqual({});
+  expect(updateOf({ ...details, FName: " Nils ", City: " ", State: "wa", Birthdate: null }, details)).toEqual({
     City: null,
     State: "WA",
     Birthdate: null,

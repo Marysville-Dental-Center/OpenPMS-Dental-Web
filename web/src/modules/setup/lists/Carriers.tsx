@@ -59,6 +59,7 @@ export function Carriers() {
     setMarked(next);
   };
   const remove = async (row: Shown): Promise<string | null> => {
+    // newest: nothing is typed for it, the row is what one sees
     const saved = await erase.save({ Path: { CarrierNum: row.CarrierNum } }, { etag: row.ETag, screens });
     again("Carriers");
     return saved.ok ? null : faultText(saved.error);
