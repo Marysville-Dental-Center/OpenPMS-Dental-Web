@@ -11,7 +11,7 @@ import { NotPrinted, usePrintSheets } from "../../app/sheets/usePrintSheets";
 import { useAsk } from "../../ui/Dialog";
 import { shortDate } from "../../ui/dates";
 import { asksForProcedure, missingIn, type RxPat } from "./rx";
-import { builtInPlaces, inBatches, type Kind, layoutFor, neverCut, placesIn } from "./sheet";
+import { builtInPlaces, inBatches, isTorn, type Kind, type Layout, layoutFor, neverCut, placesIn } from "./sheet";
 import { useReadAgain } from "./useReadAgain";
 import { wordsFor } from "./words";
 
@@ -36,11 +36,12 @@ export function usePrinting(PatNum: number, ClinicNum: number | null): Printing 
   const [isPrinting, setPrinting] = useState(false);
   const isBusy = useRef(false);
 
+  /** Whether some of several got a paper of their own. */
   const putOnPaper = async (
     kind: Kind,
     prescriptions: readonly RxPat[],
     lists: Lists<"SheetDefs" | "Prefs" | "ClinicPrefs">,
-  ) => {
+  ): Promise<boolean> => {
     const RxNums = prescriptions.map((one) => one.RxNum ?? 0);
     const layout = layoutFor(kind, lists, ClinicNum);
     let places = kind === "RxMulti" ? builtInPlaces : 1;
@@ -50,12 +51,22 @@ export function usePrinting(PatNum: number, ClinicNum: number | null): Printing 
       if (places === 0)
         throw new NotPrinted("MultiRx sheet is invalid. It has no place for a whole prescription: change it in Setup.");
     }
+    const filled = async (layout: Layout, RxNums: number[]) =>
+      neverCut((await askApi("fillSheet", { Body: { ...layout, PatNum, ClinicNum, RxNums } })).data);
     const sheets: Filled[] = [];
-    for (const RxNumsOfOne of inBatches(RxNums, places)) {
-      const Body = { ...layout, PatNum, ClinicNum, RxNums: RxNumsOfOne };
-      sheets.push(neverCut((await askApi("fillSheet", { Body })).data));
+    let isApart = false;
+    for (const batch of inBatches(RxNums, places)) {
+      const sheet = await filled(layout, batch);
+      if (kind !== "RxMulti" || !isTorn(sheet)) {
+        sheets.push(sheet);
+        continue;
+      }
+      // Each on a paper of its own, so that none has its signature on another paper than its drug.
+      isApart = true;
+      for (const RxNum of batch) sheets.push(await filled(layoutFor("Rx", lists, ClinicNum), [RxNum]));
     }
     await put(sheets);
+    return isApart;
   };
 
   const run = async (work: () => Promise<boolean>): Promise<boolean> => {
@@ -87,7 +98,7 @@ export function usePrinting(PatNum: number, ClinicNum: number | null): Printing 
               ? `Cannot print until missing info is fixed: ${[...missing].join(", ")}.`
               : "One or more of the selected prescriptions is missing information. Please fix and try again.",
           );
-        await putOnPaper(ready.length === 1 ? "Rx" : "RxMulti", ready, lists);
+        const isApart = await putOnPaper(ready.length === 1 ? "Rx" : "RxMulti", ready, lists);
         const skipped = prescriptions.filter((one) => !one.ProvNum);
         const isOne = ready.length === 1;
         const isPrinted = await ask({
@@ -95,6 +106,7 @@ export function usePrinting(PatNum: number, ClinicNum: number | null): Printing 
           text: (
             <>
               <p>{isOne ? "Only then it counts as printed." : "Only then they count as printed."}</p>
+              {isApart && <p>Their texts are too long for one sheet, so they came on papers of their own.</p>}
               {skipped.length > 0 && (
                 <p>
                   {`Not printed because they do not have a provider: ${skipped

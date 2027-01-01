@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { expect, test } from "vitest";
-import { layoutOf, type SheetField, undrawn } from "../../app/sheets/drawing";
+import { type Filled, layoutOf, longerThanPlace, type SheetField, undrawn } from "../../app/sheets/drawing";
 import { pagesOf } from "../../app/sheets/measure";
 import { newsOf } from "./ErxPanel";
 import {
@@ -22,7 +22,7 @@ import {
   templatesFor,
   usualPrescriber,
 } from "./rx";
-import { inBatches, layoutFor, neverCut, placesIn } from "./sheet";
+import { inBatches, isTorn, layoutFor, neverCut, placesIn } from "./sheet";
 
 test("the list has the newest first, and the looks into the monitoring service apart", () => {
   const { prescriptions, looks } = parted([
@@ -224,15 +224,78 @@ test("directions are never cut off on paper, also where the layout gives them a 
     return fields.map(({ y, pieces }) => [y, pieces.length]);
   };
   // Four lines are 56 high, in print 59: 31 more than the place has.
-  for (const name of ["Drug", "Sig", "Sig4", "Disp2", "PatientInstruction"])
+  for (const name of ["Drug", "Sig", "Sig4", "Disp2", "PatientInstruction", "pat.nameFL", "clinic.address"])
     expect(made(name)).toEqual([
       [0, 4],
       [61, 1],
     ]);
-  expect(made("clinic.address")).toEqual([
-    [0, 3],
-    [30, 1],
-  ]);
+});
+
+/** One prescription at its place on a sheet, with its signature near the foot, as the program's layouts have it. */
+const written = (at: string, x: number, y: number, Sig: string, name = "Ines Demo"): SheetField[] => {
+  const field = (FieldName: string, more: number, FieldValue: string): SheetField => ({
+    FieldType: "OutputText",
+    FieldName: `${FieldName}${at}`,
+    FieldValue,
+    FontName: "Arial",
+    FontSize: 8,
+    XPos: x,
+    YPos: y + more,
+    Width: 150,
+    Height: 14,
+    GrowthBehavior: "None",
+  });
+  return [
+    field("pat.nameFL", 100, name),
+    field("pat.Birthdate", 119, "03/12/1984"),
+    field("Sig", 247, Sig),
+    field("prov.nameFL", 400, "Signature"),
+  ];
+};
+const long = "Rinse with it in the morning and in the evening, and spit it out. ".repeat(4);
+const places = (sheet: Filled) =>
+  pagesOf(layoutOf(sheet), { spills: true }).map(
+    ({ fields }) => new Map(fields.map((one) => [one.key.FieldName, one])),
+  );
+
+test("a long name moves the birth date down, and the paper gets longer before a signature is cut off", () => {
+  const Sheet = { SheetType: "Rx", Width: 425, Height: 550, IsLandscape: true } as const;
+  const short = neverCut({ Sheet, Fields: written("", 90, 0, "Rinse") });
+  expect(short.Sheet).toEqual(Sheet);
+  const sheet = neverCut({ Sheet, Fields: written("", 90, 0, long, "Ines Maximiliana Demo-Example-Longer") });
+  const [page] = places(sheet);
+  const at = (name: string) => page?.get(name);
+  expect(at("pat.nameFL")?.pieces.length).toBeGreaterThan(1);
+  expect(at("pat.Birthdate")?.y).toBeGreaterThanOrEqual((at("pat.nameFL")?.y ?? 0) + (at("pat.nameFL")?.height ?? 0));
+  const foot = (at("prov.nameFL")?.y ?? 0) + (at("prov.nameFL")?.height ?? 0);
+  expect(foot).toBeGreaterThan(425);
+  expect(layoutOf(sheet).height).toBeGreaterThanOrEqual(foot);
+});
+
+test("several on a sheet: with long texts they would reach over two papers, and an empty place moves nothing", () => {
+  const Sheet = { SheetType: "RxMulti", Width: 850, Height: 1100, IsLandscape: true } as const;
+  const sheetOf = (Sig: string) =>
+    neverCut({
+      Sheet,
+      Fields: [
+        ...written("", 90, 0, Sig),
+        ...written("3", 90, 430, "Rinse"),
+        {
+          FieldType: "OutputText",
+          FieldName: "Drug4",
+          FieldValue: "VOID",
+          FontName: "Arial",
+          FontSize: 50,
+          XPos: 639,
+          YPos: 629,
+          Width: 300,
+          Height: 14,
+        },
+      ],
+    });
+  expect(isTorn(sheetOf("Rinse"))).toBe(false);
+  expect(longerThanPlace([sheetOf("Rinse")])).toEqual([]);
+  expect(isTorn(sheetOf(long.repeat(3)))).toBe(true);
 });
 
 test("a layout with something that can't be drawn here isn't printed in half", () => {

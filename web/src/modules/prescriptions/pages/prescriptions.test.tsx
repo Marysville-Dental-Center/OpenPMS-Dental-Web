@@ -242,6 +242,48 @@ test("several: on one layout, without the one that has no provider", async () =>
   expect(of("POST /rxpats/Print")).toHaveLength(0);
 });
 
+test("several with texts too long for one sheet: each on a paper of its own, and the question says so", async () => {
+  const { of } = open("/patients/912/prescriptions", {
+    instead: ({ name, body }) => {
+      if (name !== "POST /sheets/Fill") return undefined;
+      const isOne = body?.BuiltIn === "Rx";
+      const field = (YPos: number, FieldValue: string) => ({
+        ...{ FieldType: "OutputText", FontName: "Arial", FontSize: 9, GrowthBehavior: "None" },
+        ...{ XPos: 20, YPos, Width: 200, Height: 16, FieldValue },
+      });
+      const SheetType = isOne ? "Rx" : "RxMulti";
+      const [Width, Height] = isOne ? [425, 550] : [850, 1100];
+      const Fields = [
+        {
+          ...field(isOne ? 100 : 740, "Rinse with it in the morning and in the evening. ".repeat(9)),
+          FieldName: "Sig",
+        },
+        field(isOne ? 130 : 830, `Signature of ${body?.RxNums}`),
+      ];
+      return { Sheet: { SheetType, Width, Height, IsLandscape: true }, Fields, Grids: [] };
+    },
+  });
+  const papers: string[] = [];
+  printed.mockImplementation(() => {
+    for (const one of document.querySelectorAll("[data-paper] svg")) papers.push(one.textContent ?? "");
+    window.dispatchEvent(new Event("afterprint"));
+  });
+  await list();
+  for (const at of [0, 1]) {
+    const row = screen.getAllByRole("gridcell", { name: "11/12/2026" })[at]?.closest("[role=row]");
+    await act(async () => void fireEvent.click(row?.querySelector("[data-check]") as HTMLElement, { detail: 1 }));
+  }
+  await press("Print Selected");
+  const question = await dialog("Did all 2 prescriptions print?");
+  expect(question.getByText(/too long for one sheet, so they came on papers of their own/)).toBeTruthy();
+  expect(papers.map((text) => /Signature of (\d+)$/.exec(text)?.[1])).toEqual(["302", "301"]);
+  expect(of("POST /sheets/Fill").map(({ body }) => [body?.BuiltIn, body?.RxNums])).toEqual([
+    ["RxMulti", [302, 301]],
+    ["Rx", [302]],
+    ["Rx", [301]],
+  ]);
+});
+
 test("Edit Rx: only what is changed goes, with the version, and the audit trail keeps what is typed", async () => {
   const { of } = open("/patients/912/prescriptions");
   const edit = await openRow("Sample rinse 0.1%");
