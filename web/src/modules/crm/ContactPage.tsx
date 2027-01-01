@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One contact: who it is and how far along, a text to them, everything that was, and their details. docs/pages/crm.md.
+
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
+import { CallButton } from "../../app/call";
 import { useTimeAt } from "../../app/clock";
 import { useApi } from "../../app/data";
 import { useTell } from "../../app/notice";
@@ -170,6 +172,7 @@ function Known({ contact, etag, isForText }: { contact: Contact; etag: string | 
         </div>
         {!IsNoCallerId && (
           <span className={styles.end}>
+            <CallButton numbers={[{ name: "Number", number: Phone && phoneText(Phone) }]} who={name} />
             {PatNum ? (
               <Button kind="primary" onPress={() => void openChart(PatNum)}>
                 Open chart

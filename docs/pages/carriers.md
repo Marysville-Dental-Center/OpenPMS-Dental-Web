@@ -25,4 +25,3 @@ The windows are `FormCarriers`, `FormCarrierEdit` and `FormCarrierCombine`.
 |---|---|
 | The payer of a carrier (Payer...) | With Payer IDs |
 | CDAnet, and the import of Itrans | For Canada. What is stored stays as it is |
-| Calling a number from the list | With the softphone |

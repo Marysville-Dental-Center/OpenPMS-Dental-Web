@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Insurance carriers (FormCarriers.cs, FormCarrierEdit.cs, FormCarrierCombine.cs).
+
 import { useState } from "react";
 import { ask as askApi } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
+import { useCallEntry } from "../../../app/call";
 import { useApi } from "../../../app/data";
 import { defsOf, isPrefOn, type Lists, useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
@@ -103,6 +105,7 @@ export function Carriers() {
     const done = `They are one carrier now: ${kept.CarrierName}. ${saved.data.PlansMoved} plans have another carrier.`;
     tell({ kind: left.length > 0 ? "danger" : "done", text: [done, ...left].join(" ") });
   };
+  const call = useCallEntry();
   return (
     <>
       <Rows<Shown, Draft>
@@ -119,6 +122,7 @@ export function Carriers() {
         allowedDelete={missing("CarrierEdit")}
         rowKey={(row) => row.CarrierNum}
         nameOf={(row) => row.CarrierName}
+        menuOf={(row) => [call(row.Phone, row.CarrierName)]}
         nameAt={1}
         isQuiet={(row) => row.IsHidden}
         columns={[

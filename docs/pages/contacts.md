@@ -18,5 +18,4 @@ Whom the practice calls that is no patient: repairs, supplies. The windows are `
 
 | What | Why |
 |---|---|
-| Calling a number from the list | With the softphone |
 | More than 1000 contacts | The page says so, and shows the first ones |

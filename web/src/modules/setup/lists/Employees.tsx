@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Employees (FormEmployeeSelect.cs, FormEmployeeEdit.cs): who works here, for the time clock, the schedules and the users.
+
 import { useState } from "react";
+import { useCallEntry } from "../../../app/call";
 import { useApi } from "../../../app/data";
 import { asCsv, keep } from "../../../app/exports";
 import { defsOf, useLists } from "../../../app/lists";
@@ -76,6 +78,7 @@ function List() {
     listsAgain("Employees");
     again(null);
   };
+  const call = useCallEntry();
   const write = () => {
     const column = (head: string, text: (one: Employee) => string) => ({ id: head, head, width: 100, text });
     const columns = [
@@ -123,6 +126,7 @@ function List() {
       }
       rowKey={(one) => one.EmployeeNum}
       nameOf={nameOf}
+      menuOf={(one) => [call(one.WirelessPhone, nameOf(one))]}
       wordsOf={(one) => [one.LName, one.FName, one.EmailWork, one.EmailPersonal, one.WirelessPhone]}
       isQuiet={(one) => one.IsHidden}
       nameAt={1}

@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* To be read from the phone beside the screen */
+.number {
+  margin: 0;
+  font-weight: var(--bold);
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}

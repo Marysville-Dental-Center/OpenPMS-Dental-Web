@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Who comes in the next days, who has said so, and how to reach the others: the Confirmation List of the Windows app.
+
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { type RefObject, useMemo, useRef, useState } from "react";
 import { useAddress } from "../../../app/address";
+import { useCallEntry } from "../../../app/call";
 import { useApi } from "../../../app/data";
 import { later } from "../../../app/later";
 import { defsOf, useLists } from "../../../app/lists";
@@ -351,6 +353,7 @@ function Rows({
     await select(all.at(-1)?.PatNum ?? null);
     router.history.push("/appointments/book");
   };
+  const call = useCallEntry();
   const menu = (marked: readonly Line[]): MenuEntries => {
     const all = marked.filter(isRow);
     const last = all.at(-1);
@@ -364,6 +367,7 @@ function Rows({
         onSelect: () =>
           void select(last.PatNum).then(() => router.history.push(pageFor("chart", "", last.PatNum) ?? "/")),
       },
+      call(who?.WirelessPhone || who?.HmPhone || who?.WkPhone, who && nameOf(who)),
       { text: "Send to Pinboard", onSelect: () => void toPinboard(all) },
       "line",
       { text: "Text", ...ofWay("text"), onSelect: () => void reach("text", all, rows) },

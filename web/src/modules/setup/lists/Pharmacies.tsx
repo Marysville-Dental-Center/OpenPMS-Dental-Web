@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { ask } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
+import { useCallEntry } from "../../../app/call";
 import { useClinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { type ListRows, prefOf, useLists } from "../../../app/lists";
@@ -89,6 +90,7 @@ export function Pharmacies() {
     );
     return end(await store.save({ Body: { PharmacyNum: row.PharmacyNum, ...change, Clinics } }, { etag }));
   };
+  const call = useCallEntry();
   const remove = async (row: Pharmacy): Promise<string | null> => {
     const { etag, fault } = await versionShown<object>(() => read(row), row);
     return fault ?? end(await erase.save({ Path: { PharmacyNum: row.PharmacyNum } }, { etag }));
@@ -112,6 +114,7 @@ export function Pharmacies() {
       }}
       rowKey={(row) => row.PharmacyNum}
       nameOf={(row) => row.StoreName}
+      menuOf={(row) => [call(row.Phone, row.StoreName)]}
       wordsOf={(row) => [row.StoreName, row.Phone, row.Fax, row.Address, row.City, row.Note]}
       columns={[
         { id: "name", head: "Store Name", kind: "show", show: (row) => row.StoreName },

@@ -1357,7 +1357,7 @@ still missing:
 
 <!-- generated:features -->
 
-New features written down: 28. In both programs: 2.
+New features written down: 29. In both programs: 2.
 
 | Lacks it | Feature | Since | Place | Phase |
 |---|---|---|---|---|
@@ -1389,6 +1389,7 @@ New features written down: 28. In both programs: 2.
 | Windows app | Files that came with an e-mail go to a patient's images in one step | 2027-01-01 | E-mail inbox | 6 |
 | Web app | Files that came with an e-mail go to a patient's images in one step | 2027-01-01 | E-mail inbox | 6 |
 | Windows app | Before and afters that make themselves, shared with the patient by one press | 2027-01-01 | Imaging | 4 |
+| Windows app | Who is calling shows on every page, also where no softphone is | 2027-01-01 | Phone | 7 |
 <!-- /generated -->
 
 ## Known differences

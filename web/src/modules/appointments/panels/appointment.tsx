@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One appointment, in few words: who, how far the visit is, and one button for what comes next. All else is on the appointment's own page.
+
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { Answer } from "../../../api/client";
+import { CallButton } from "../../../app/call";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { prefOf, useLists } from "../../../app/lists";
@@ -166,6 +168,15 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
           >
             Move
           </Button>
+          <CallButton
+            iconOnly
+            who={name}
+            numbers={[
+              { name: "Mobile", number: patient.WirelessPhone },
+              { name: "Home", number: patient.HmPhone },
+              { name: "Work", number: patient.WkPhone },
+            ]}
+          />
           <MenuButton
             icon="more"
             iconOnly

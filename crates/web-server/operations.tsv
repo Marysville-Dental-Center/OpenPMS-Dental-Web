@@ -34,6 +34,7 @@ POST	/etranss/{EtransNum}/AutoProcess	autoProcessEra	save
 POST	/appointments/{AptNum}/Break	breakAppointment	save
 POST	/patients/{PatNum}/BreakClones	breakPatientClones	save
 POST	/clockevents/Calculate	calculateClockEventOvertime	save		600
+POST	/programs/{ProgramNum}/PhoneCall	callPhoneNumber	save
 POST	/clearinghouse/mailings/{MailingNum}/Cancel	cancelClearinghouseMailing	save
 POST	/fees/ToolRuns/{RunNum}/Cancel	cancelFeeToolRun	save
 POST	/appointments/{AptNum}/CancelNew	cancelNewAppointment	save

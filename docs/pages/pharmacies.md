@@ -18,5 +18,4 @@ The windows are `FormPharmacies` and `FormPharmacyEdit`.
 
 | What | Why |
 |---|---|
-| Calling a number from the list | With the softphone |
 | None and OK | Only where one chooses a pharmacy for a patient, which is a field there |

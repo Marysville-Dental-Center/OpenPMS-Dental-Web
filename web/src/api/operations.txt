@@ -34,6 +34,7 @@ autoProcessEra
 breakAppointment
 breakPatientClones
 calculateClockEventOvertime
+callPhoneNumber
 cancelClearinghouseMailing
 cancelFeeToolRun
 cancelNewAppointment

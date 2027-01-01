@@ -1256,6 +1256,7 @@ export interface Schemas {
   Pharmacy: { PharmacyNum?: number; PharmID?: string; StoreName?: string; Phone?: string; Fax?: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string; Note?: string; DateTStamp?: string | null };
   PharmacySave: { PharmacyNum?: number | null; StoreName?: string; Phone?: string; Fax?: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string; Note?: string; Clinics: Array<Schemas["PharmClinicSave"]> };
   PharmacyWhole: (Schemas["Pharmacy"]) & ({ Clinics?: Array<Schemas["PharmClinic"]> });
+  PhoneCallAnswer: { Result: "Placed" | "Refused" | "Unknown" };
   PhoneNumbersReformatted: { Patients: number; EmergencyContacts: number; Carriers: number };
   PlaceOfService: "Office" | "PatientsHome" | "InpatHospital" | "OutpatHospital" | "SkilledNursFac" | "CustodialCareFacility" | "OtherLocation" | "MobileUnit" | "School" | "MilitaryTreatFac" | "FederalHealthCenter" | "PublicHealthClinic" | "RuralHealthClinic" | "EmergencyRoomHospital" | "AmbulatorySurgicalCenter" | "TelehealthOutsideHome" | "TelehealthInHome" | "OutreachSiteOrStreet";
   PlatformOD: "Undefined" | "Win32S" | "Win32Windows" | "Win32NT" | "WinCE" | "Unix" | "MacOSX";
@@ -2056,6 +2057,7 @@ export interface Operations {
   breakAppointment: { Path: { AptNum: number }; Body: { Broken?: Schemas["AppointmentBroken"]; Then?: "Stay" | "Unscheduled" | "Pinboard"; Note?: string; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   breakPatientClones: { Path: { PatNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   calculateClockEventOvertime: { Body: { DateStart: string; DateEnd: string; EmployeeNums?: Array<number>; Parts?: Array<"Daily" | "Weekly">; ClearManual?: boolean }; Answer: Schemas["ClockEventTimecardList"] };
+  callPhoneNumber: { Path: { ProgramNum: number }; Body: { PhoneNumber: string }; Answer: Schemas["PhoneCallAnswer"] };
   cancelClearinghouseMailing: { Path: { MailingNum: number }; Body?: { Reason?: string }; Answer: Schemas["ClearinghouseMailing"] };
   cancelFeeToolRun: { Path: { RunNum: number }; Answer: Schemas["FeeToolRun"] };
   cancelNewAppointment: { Path: { AptNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -3544,6 +3546,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   breakAppointment: ["POST", "/appointments/{AptNum}/Break"],
   breakPatientClones: ["POST", "/patients/{PatNum}/BreakClones"],
   calculateClockEventOvertime: ["POST", "/clockevents/Calculate"],
+  callPhoneNumber: ["POST", "/programs/{ProgramNum}/PhoneCall"],
   cancelClearinghouseMailing: ["POST", "/clearinghouse/mailings/{MailingNum}/Cancel"],
   cancelFeeToolRun: ["POST", "/fees/ToolRuns/{RunNum}/Cancel"],
   cancelNewAppointment: ["POST", "/appointments/{AptNum}/CancelNew"],

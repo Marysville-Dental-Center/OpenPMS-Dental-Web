@@ -22,4 +22,3 @@ Who works here, for the time clock, the schedules and the users. The windows are
 
 | What | Why |
 |---|---|
-| Calling a number from the list | With the softphone |

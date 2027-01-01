@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { ask as askApi } from "../../../api/client";
+import { useCallEntry } from "../../../app/call";
 import { useClinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { defsOf, prefOf, useLists } from "../../../app/lists";
@@ -67,6 +68,7 @@ export function Referrals() {
         (row) => [row.LName, row.FName],
       )
     : undefined;
+  const call = useCallEntry();
   const remove = async (row: Referral): Promise<string | null> => {
     const Path = { ReferralNum: row.ReferralNum };
     const { etag, fault } = await versionShown<object>(() => askApi("getReferral", { Path }), row);
@@ -98,6 +100,7 @@ export function Referrals() {
       allowedDelete={missing("ReferralEdit")}
       rowKey={(row) => row.ReferralNum}
       nameOf={(row) => [row.FName, row.LName].filter(Boolean).join(" ")}
+      menuOf={(row) => [call(row.Telephone, [row.FName, row.LName].filter(Boolean).join(" "))]}
       wordsOf={wordsIn}
       isQuiet={(row) => row.IsHidden}
       columns={[

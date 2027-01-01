@@ -28,4 +28,3 @@ Doctors, patients and other sources. The windows are `FrmReferralSelect`, `FrmRe
 | The number of a patient who becomes a source | With the server after 1.0.0 |
 | E-mail Trust for Direct | With direct messaging, in the Windows app. What is stored stays |
 | Merge Referrals | In Tools > Misc Tools |
-| Calling a number | With the softphone |

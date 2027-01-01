@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Contacts (FormContacts.cs, FormContactEdit.cs): who the practice calls that is no patient, by category.
+
 import { useState } from "react";
 import type { Schemas } from "../../../api/types";
+import { useCallEntry } from "../../../app/call";
 import { useApi } from "../../../app/data";
 import { defsOf, useLists } from "../../../app/lists";
 import { ChoiceField } from "../../../ui/Field";
@@ -27,6 +29,7 @@ export function Contacts() {
   const [category, setCategory] = useState(0);
   const all = defsOf(lists?.Defs ?? [], "ContactCategories", { withHidden: true });
   const contacts = (answer.data?.data.Items ?? []) as readonly Contact[];
+  const call = useCallEntry();
   const nameOfCategory = (key: number | null) => all.find(({ DefNum }) => DefNum === key)?.ItemName ?? "No category";
   const placeOf = (key: number | null) => {
     const at = all.findIndex(({ DefNum }) => DefNum === key);
@@ -52,6 +55,7 @@ export function Contacts() {
       }}
       rowKey={(row) => row.ContactNum}
       nameOf={(row) => `${row.FName} ${row.LName}`.trim()}
+      menuOf={(row) => [call(row.WkPhone, `${row.FName} ${row.LName}`.trim())]}
       wordsOf={(row) => [row.LName, row.FName, row.WkPhone, row.Fax, row.Notes]}
       headOf={(row) => nameOfCategory(row.Category)}
       columns={[
