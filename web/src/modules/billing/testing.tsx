@@ -41,6 +41,11 @@ export function open(
       Version: "0",
     }),
     "GET /auth/me": () => ({ User, Permissions: has.map((PermType) => ({ PermType })) }),
+    "POST /patients/Search": () => ({
+      Items: [{ PatNum: 105, LName: "Pattern", FName: "Dan", MiddleI: "", Preferred: "", Birthdate: "1953-05-20" }],
+      HasMore: false,
+      ServerDateTime: `${today}T09:08:00-08:00`,
+    }),
     "GET /capabilities": () => ({ TimeZone: "America/Los_Angeles" }),
     "GET /referencedata": (query) => ({
       Items: (query.get("Lists") ?? "").split(",").map((Name) => ({ Name, Version: "1", Rows: rowsOf(Name, prefs) })),

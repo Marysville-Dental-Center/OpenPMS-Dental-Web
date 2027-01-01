@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The steps of one ERA: matching its claims, entering what was paid on each, and the payment of all.
+import { useRef, useState } from "react";
+import { useTell } from "../../../app/notice";
+import { useSidePanel } from "../../../app/panel";
+import { isCancelled, useSaveAsking } from "../../../app/questions";
+import { useRights } from "../../../app/rights";
+import { useSave } from "../../../app/saving";
+import { useAsk } from "../../../ui/Dialog";
+import { Panel } from "../../../ui/Panel";
+import styles from "../Billing.module.css";
+import type { Words } from "../lists";
+import { useGo, wordsFor } from "../parts";
+import { ChooseClaim } from "./ChooseClaim";
+import { EnterPayment, type Given } from "./EnterPayment";
+import { EraClaimDetails } from "./EraClaimDetails";
+import * as rules from "./era";
+import { postedText } from "./list";
+
+function Details({ claim }: { claim: rules.EraClaim }) {
+  const { close } = useSidePanel();
+  return (
+    <Panel title={`EOB of ${rules.nameText(claim.Patient)}`} about={rules.datesText(claim)} isWide onClose={close}>
+      <EraClaimDetails claim={claim} />
+    </Panel>
+  );
+}
+
+export function useEraSteps({
+  EtransNum,
+  TransactionSet,
+  words,
+  reread,
+  onDeleted,
+}: {
+  EtransNum: number;
+  TransactionSet: string | undefined;
+  words: Words;
+  /** The ERA as it is now; with `FindFor` the claims that were detached are looked for again. */
+  reread: (FindFor?: readonly number[]) => Promise<rules.Era | undefined>;
+  onDeleted: () => void;
+}) {
+  const { open } = useSidePanel();
+  const ask = useAsk();
+  const tell = useTell();
+  const go = useGo();
+  const { missing } = useRights();
+  const saveAsking = useSaveAsking();
+  const attachOne = useSave("attachEraClaim").save;
+  const detachOne = useSave("detachEraClaim").save;
+  const preview = useSave("previewEraClaim").save;
+  const autoProcess = useSave("autoProcessEra").save;
+  const finalize = useSave("finalizeEraPayment").save;
+  const deleteNow = useSave("deleteEra").save;
+  const [busy, setBusy] = useState<string | null>(null);
+  const [wrong, setWrong] = useState<string | null>(null);
+  const isRunning = useRef(false);
+
+  /** One step at a time. What goes wrong is said, and the ERA is read again. */
+  const run = async (name: string, work: () => Promise<void>) => {
+    if (isRunning.current) return;
+    isRunning.current = true;
+    setBusy(name);
+    setWrong(null);
+    try {
+      await work();
+    } catch (error) {
+      if (!isCancelled(error)) setWrong(wordsFor(error));
+      await reread();
+    } finally {
+      isRunning.current = false;
+      setBusy(null);
+    }
+  };
+  const Path = { EtransNum };
+
+  const attach = async (claims: readonly rules.EraClaim[], claim: rules.EraClaim, num: number, isPicked: boolean) => {
+    const calls = rules.attachesOf(claims, claim, num, isPicked);
+    for (const Body of calls) {
+      const saved = await attachOne({ Path, Body });
+      if (!saved.ok) throw saved.error;
+    }
+    return calls.length > 0;
+  };
+
+  const showDetails = (claim: rules.EraClaim) => void open(<Details claim={claim} />);
+
+  /** The rows that the API proposes, after what it asks, beside the page. */
+  const enter = async (era: rules.Era, claim: rules.EraClaim, ClaimNum: number) => {
+    if (missing("InsPayCreate").needs) return showDetails(claim);
+    const { ClpSegmentIndex } = claim;
+    const { saved, answers } = await saveAsking<"previewEraClaim", string>((Answers) =>
+      preview({
+        Path,
+        Body: { ClpSegmentIndex, ClaimNum, ...(Object.keys(Answers).length > 0 && { Answers }) },
+      }),
+    );
+    if (!saved.ok) throw saved.error;
+    const claims = era.Message?.Claims ?? [];
+    const after = nextOf(claims, ClpSegmentIndex);
+    await open(
+      <EnterPayment
+        EtransNum={EtransNum}
+        claim={claim}
+        claims={claims}
+        ClaimNum={ClaimNum}
+        preview={saved.data}
+        given={answers as Given}
+        words={words}
+        next={after && rules.nameText(after.Patient)}
+        onSplit={() => void reread()}
+        onSaved={() => void follow(ClpSegmentIndex)}
+      />,
+    );
+  };
+
+  /** Only one whose match is known goes on by itself; the others want a person first. */
+  const nextOf = (claims: readonly rules.EraClaim[], after: number) => {
+    const open = claims.filter((claim) => claim.ClpSegmentIndex === after || rules.enteredOf(claim) === "no");
+    return rules.nextToEnter(open, after);
+  };
+
+  /** After one is saved the next claim follows. */
+  const follow = async (after: number) => {
+    const era = await reread();
+    const next = era && nextOf(era.Message?.Claims ?? [], after);
+    if (next) await take(next, era);
+  };
+
+  const take = (claim: rules.EraClaim, era: rules.Era) =>
+    run("claim", async () => {
+      const claims = era.Message?.Claims ?? [];
+      const opening = rules.openingOf(claim);
+      const num = claim.Claim?.ClaimNum;
+      if (opening === "pick" || num === undefined) {
+        const onChosen = (ClaimNum: number) => void match(claim, ClaimNum, claims);
+        await open(
+          <ChooseClaim EtransNum={EtransNum} TransactionSet={TransactionSet} claim={claim} onChosen={onChosen} />,
+        );
+        return;
+      }
+      if (claim.DoNamesDiffer) tell({ kind: "warning", text: rules.namesDiffer });
+      const isNew = await attach(claims, claim, num, false);
+      const now = isNew ? ((await reread()) ?? era) : era;
+      if (opening === "payment") await enter(now, sameIn(now, claim), num);
+      else if (missing("ClaimView").needs) showDetails(claim);
+      else go(`/claims/${num}`);
+    });
+
+  /** A claim was picked by hand: it is stored at once, and its payment comes next. */
+  const match = (claim: rules.EraClaim, ClaimNum: number, claims: readonly rules.EraClaim[]) =>
+    run("claim", async () => {
+      await attach(claims, claim, ClaimNum, true);
+      const now = await reread();
+      if (!now) return;
+      const matched = sameIn(now, claim);
+      if (matched.DoNamesDiffer) tell({ kind: "warning", text: rules.namesDiffer });
+      if (rules.openingOf(matched) === "payment") await enter(now, matched, ClaimNum);
+    });
+
+  const detach = (marked: readonly rules.EraClaim[]) =>
+    run("detach", async () => {
+      const asked = rules.detachOf(marked);
+      if ("refused" in asked) return setWrong(asked.refused);
+      const isSure =
+        !asked.question ||
+        (await ask({ title: "Detach?", text: <p className={styles.words}>{asked.question}</p>, yes: "Detach" }));
+      if (!isSure) return;
+      for (const { ClpSegmentIndex } of asked.chosen) {
+        const saved = await detachOne({ Path, Body: { ClpSegmentIndex } });
+        if (!saved.ok) throw saved.error;
+      }
+      await reread();
+      tell({ kind: "done", text: asked.chosen.length === 1 ? "The claim is detached." : "The claims are detached." });
+    });
+
+  const findAgain = (marked: readonly rules.EraClaim[]) =>
+    run("find", async () => {
+      const asked = rules.findAgainOf(marked);
+      if ("refused" in asked) return setWrong(asked.refused);
+      const now = await reread(asked.chosen);
+      const claims = now?.Message?.Claims ?? [];
+      const found = rules.foundAgain(
+        claims,
+        marked.map(({ ClpSegmentIndex }) => ClpSegmentIndex),
+      );
+      for (const { claim, num } of found) {
+        const saved = await attachOne({ Path, Body: { ClpSegmentIndex: claim.ClpSegmentIndex, ClaimNum: num } });
+        if (!saved.ok) throw saved.error;
+      }
+      await reread();
+      tell({ kind: found.length > 0 ? "done" : "info", text: `${found.length} of ${marked.length} found.` });
+    });
+
+  const post = () =>
+    run("auto", async () => {
+      const saved = await autoProcess({ Path });
+      if (!saved.ok) throw saved.error;
+      await reread();
+      const { Left, PaymentFinalizationError } = saved.data;
+      const lines = [postedText(saved.data), ...Left.map(({ Reason }) => Reason)];
+      if (Left.length > 0 || PaymentFinalizationError) setWrong(lines.join("\n"));
+      else tell({ kind: "done", text: lines.join(" ") });
+    });
+
+  const finish = () =>
+    run("finalize", async () => {
+      const { saved } = await saveAsking((Answers) =>
+        finalize({ Path, Body: { Partial: true, ...(Object.keys(Answers).length > 0 && { Answers }) } }),
+      );
+      if (!saved.ok) throw saved.error;
+      // Its data come first, then its claims. Until both are saved it can be taken away again.
+      go(`/insurance/payments?payment=${saved.data.ClaimPaymentNum}&new=1`);
+    });
+
+  const remove = (era: rules.Era) =>
+    run("delete", async () => {
+      const isSure = await ask({
+        title: "Delete this ERA?",
+        text: "You are about to delete this ERA. It can't be undone.",
+        yes: "Delete",
+        isDanger: true,
+      });
+      if (!isSure) return;
+      const saved = await deleteNow({ Path }, { etag: era.Etrans.ETag });
+      if (!saved.ok) throw saved.error;
+      onDeleted();
+      tell({ kind: "done", text: "The ERA is deleted." });
+      go("/insurance/eras");
+    });
+
+  return { busy, wrong, setWrong, take, showDetails, detach, findAgain, post, finish, remove };
+}
+
+const sameIn = (era: rules.Era, claim: rules.EraClaim): rules.EraClaim =>
+  era.Message?.Claims.find(({ ClpSegmentIndex }) => ClpSegmentIndex === claim.ClpSegmentIndex) ?? claim;

@@ -1,0 +1,87 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Short tables to read, one to type in, and a few claims to choose from. Long lists are the grid's. */
+.amount {
+  text-align: right;
+}
+
+.marked {
+  background: var(--accent-subtle);
+}
+
+.table {
+  overflow-x: auto;
+}
+
+.table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 0.375rem;
+  border-bottom: 1px solid var(--gridline);
+  vertical-align: top;
+}
+
+.table th {
+  color: var(--text-secondary);
+  font-weight: inherit;
+  white-space: nowrap;
+}
+
+.table th:not(.amount) {
+  text-align: left;
+}
+
+.table tfoot td {
+  border-bottom: 0;
+  background: var(--surface-subtle);
+  font-weight: var(--bold);
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: 1.125rem;
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: 1.125rem;
+}
+
+.table .field {
+  min-width: 5.25rem;
+  padding-block: 2px;
+  vertical-align: middle;
+}
+
+/* A new payment among the procedures of a claim that the payer split. */
+.fresh {
+  font-weight: var(--bold);
+}
+
+.choices {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  padding: 0 0 var(--space-1);
+  color: var(--text-secondary);
+}
+
+.choices label {
+  display: grid;
+  grid-template-columns: 1.5rem 5.5rem minmax(0, 1fr) minmax(0, 1fr) 5rem 4rem;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control);
+  border-bottom: 1px solid var(--gridline);
+}
+
+.choices label:has(:checked) {
+  background: var(--accent-subtle);
+}

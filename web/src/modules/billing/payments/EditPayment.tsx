@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The data of one check or transfer, beside the page: a new one, or one that is there.
+import { useState } from "react";
+import { useTell } from "../../../app/notice";
+import { useSidePanel, useUnsaved } from "../../../app/panel";
+import { useRights } from "../../../app/rights";
+import { useSave } from "../../../app/saving";
+import { Bar } from "../../../ui/Bar";
+import { useAsk } from "../../../ui/Dialog";
+import { shortDate } from "../../../ui/dates";
+import { ChoiceField, Fields, NoteField, TextField } from "../../../ui/Field";
+import { Panel, Section } from "../../../ui/Panel";
+import type { Words } from "../lists";
+import { wordsFor } from "../parts";
+import * as rules from "./edit";
+import type { Payment } from "./payment";
+
+const texts = ["date", "issued", "amount", "checkNum", "bankBranch", "carrier"] as const;
+const labels: Record<(typeof texts)[number], string> = {
+  date: "Payment Date",
+  issued: "Date Issued",
+  amount: "Amount",
+  checkNum: "Check #",
+  bankBranch: "Bank-Branch",
+  carrier: "Carrier Name",
+};
+const hints: Partial<Record<keyof typeof labels, string>> = { issued: "Optional", carrier: "Need not be exact" };
+
+export function EditPayment({
+  payment,
+  isNew,
+  settings,
+  words,
+  onSaved,
+}: {
+  /** Null: one that isn't there yet. */
+  payment: Payment | null;
+  /** It was just made, from a claim or an ERA: whoever may make one may change it. */
+  isNew: boolean;
+  settings: rules.Settings;
+  words: Words;
+  onSaved: (ClaimPaymentNum: number) => void;
+}) {
+  const { close } = useSidePanel();
+  const ask = useAsk();
+  const tell = useTell();
+  const { missing } = useRights();
+  const first = () => (payment ? rules.formOf(payment, settings) : rules.emptyForm(settings));
+  const [form, setForm] = useState(first);
+  const [fault, setFault] = useState<rules.Fault | null>(null);
+  const [lacking, setLacking] = useState<readonly rules.FieldName[]>([]);
+  const [wrong, setWrong] = useState<string | null>(null);
+  const isChanged = JSON.stringify(form) !== JSON.stringify(first());
+  useUnsaved(isChanged);
+  const create = useSave("createClaimPayment");
+  const update = useSave("updateClaimPayment");
+
+  const set = (more: Partial<rules.Form>) => {
+    setForm({ ...form, ...more });
+    setFault(null);
+  };
+  const save = async (): Promise<boolean> => {
+    setWrong(null);
+    const found = rules.faultOf(form, settings, payment);
+    setFault(found);
+    if (found) return false;
+    const fields = rules.missingOf(form, settings, payment);
+    if (fields.length > 0) {
+      const isSure = await ask({ title: "Something is missing", text: rules.missingQuestion, yes: "Save anyway" });
+      setLacking(fields);
+      if (!isSure) return false;
+    }
+    for (const { permission, day } of rules.permissionsOf(form, settings, payment, isNew || !payment)) {
+      const { needs, why } = missing(permission, day ? { day } : {});
+      if (needs || why) {
+        setWrong(why ?? `You need the permission "${String(needs)}".`);
+        return false;
+      }
+    }
+    const question = rules.amountQuestion(form, payment);
+    if (question && !(await ask({ title: "Another amount?", text: question, yes: "Continue" }))) return false;
+    const isMissing = fields.length > 0;
+    if (!payment) {
+      const saved = await create.save({ Body: rules.createBody(form, settings, isMissing) });
+      if (saved.ok) return done(saved.data.ClaimPaymentNum ?? 0);
+      setWrong(wordsFor(saved.error));
+      return false;
+    }
+    const Body = rules.updateBody(form, settings, payment, isMissing);
+    if (!Body) return done(payment.ClaimPaymentNum);
+    const saved = await update.save(
+      { Path: { ClaimPaymentNum: payment.ClaimPaymentNum }, Body },
+      { etag: payment.ClaimPayment.ETag },
+    );
+    if (saved.ok) return done(payment.ClaimPaymentNum);
+    setWrong(wordsFor(saved.error));
+    return false;
+  };
+  const done = (ClaimPaymentNum: number) => {
+    setForm(first());
+    close();
+    tell({ kind: "done", text: "The payment is saved." });
+    onSaved(ClaimPaymentNum);
+    return true;
+  };
+
+  const faultAt = (field: rules.FieldName) =>
+    fault?.field === field ? fault.text : lacking.includes(field) ? "The practice wants this filled in." : undefined;
+  const text = (field: (typeof texts)[number]) => (
+    <TextField
+      key={field}
+      label={labels[field]}
+      value={form[field]}
+      hint={hints[field]}
+      fault={faultAt(field)}
+      required={field === "date" || field === "amount" || field === "carrier"}
+      onChange={(value) => set({ [field]: value })}
+      {...(field === "amount" && { align: "right" as const, inputMode: "decimal" as const })}
+    />
+  );
+  const choice = (
+    field: "type" | "group" | "depositAccount" | "clinic",
+    label: string,
+    choices: readonly { num: number; name: string }[],
+  ) => (
+    <ChoiceField
+      label={label}
+      value={form[field]}
+      choices={choices.map(({ num, name }) => ({ value: num, text: name }))}
+      none={words.def(form[field])}
+      fault={faultAt(field)}
+      required={field === "type"}
+      onChange={(value) => set({ [field]: value })}
+    />
+  );
+  const groups = words.defs("ClaimPaymentGroups");
+  const deposit = payment?.Deposit;
+  return (
+    <Panel
+      title={payment ? "Payment Details" : "Add insurance payment"}
+      about={payment ? form.carrier : "Its claims come next."}
+      onClose={close}
+      onSave={save}
+      isSaving={create.isSaving || update.isSaving}
+      isUnsaved={isChanged}
+      message={wrong && <Bar kind="danger">{wrong}</Bar>}
+    >
+      <Fields>
+        {words.clinics.length > 0 && choice("clinic", "Clinic", [{ num: 0, name: "Unassigned" }, ...words.clinics])}
+        {choice("type", "Payment Type", words.defs("InsurancePaymentType"))}
+        {(["amount", "date", "issued", "checkNum", "bankBranch", "carrier"] as const).map(text)}
+        {groups.length > 0 && choice("group", "Payment Group", groups)}
+        <NoteField label="Note" value={form.note} onChange={(note) => set({ note })} />
+      </Fields>
+      {deposit ? (
+        <Section title={deposit.DepositAccountNum ? "Auto Deposit Details" : "Deposit Details"}>
+          <p>
+            {[
+              shortDate(deposit.DateDeposit),
+              deposit.Batch && `batch ${deposit.Batch}`,
+              words.def(deposit.DepositAccountNum),
+            ]
+              .filter(Boolean)
+              .join(", ")}
+          </p>
+        </Section>
+      ) : (
+        rules.makesDeposit(form, settings, payment) && (
+          <Section title="Auto Deposit Details">
+            <Fields>
+              <TextField
+                label="Deposit Date"
+                value={form.depositDate}
+                fault={faultAt("depositDate")}
+                onChange={(depositDate) => set({ depositDate })}
+              />
+              <TextField
+                label="Batch #"
+                value={form.depositBatch}
+                fault={faultAt("depositBatch")}
+                onChange={(depositBatch) => set({ depositBatch })}
+              />
+              {choice("depositAccount", "Auto Deposit Account", words.defs("AutoDeposit"))}
+            </Fields>
+          </Section>
+        )
+      )}
+    </Panel>
+  );
+}

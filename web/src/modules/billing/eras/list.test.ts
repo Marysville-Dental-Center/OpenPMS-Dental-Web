@@ -46,6 +46,8 @@ test("the filters go as they are typed, and an amount below zero is none", () =>
 
 test("a row names its status and its clinics", () => {
   const abbr = (clinic: number): string => `Clinic ${clinic}`;
+  expect(list.patientText(eraRow(1))).toBe("8 claims");
+  expect(list.patientText(eraRow(1, { PatientName: "Model, Carla" }))).toBe("Model, Carla");
   expect(list.statusText("FinalizedSomeDetached")).toBe("Finalized*");
   expect(list.isFinalized("FinalizedAllDetached")).toBe(true);
   expect(list.isFinalized("NotFinalized")).toBe(false);

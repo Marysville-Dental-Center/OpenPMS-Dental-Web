@@ -2,16 +2,19 @@ addFamily
 archiveTaskList
 arriveAppointment
 attachClaimsToClaimPayment
+attachEob
 attachEraClaim
 autoProcessEra
 cancelClearinghouseMailing
 cancelNewPatient
+cancelWorkflowRun
 changeProcedureStatuses
 checkPostalAddress
 completeAppointment
 confirmAppointment
 copyTask
 coverPatients
+createBillingStatements
 createClaimPayment
 createClaimsFromProcedures
 createDocument
@@ -35,6 +38,7 @@ deleteAppointments
 deleteChartView
 deleteClaimPayment
 deleteClaimWithProcedures
+deleteEobAttach
 deleteEra
 deleteImageAdjustPreset
 deleteImageAnalysis
@@ -47,6 +51,7 @@ deleteProcedureGroupNote
 deleteProcedures
 deleteRxPat
 deleteSheet
+deleteStatements
 deleteTask
 deleteTaskAttachment
 deleteTaskList
@@ -65,6 +70,7 @@ getAppointment
 getAppointmentEdit
 getAppointmentPeriod
 getAuthMe
+getBillingList
 getCapabilities
 getChartModule
 getChartViewWhole
@@ -79,6 +85,8 @@ getDocumentFile
 getDocumentSignature
 getDocumentThumbnail
 getDocumentView
+getEobAttach
+getEobFile
 getEraAutoProcessedReport
 getEraClaimChoices
 getEraEdit
@@ -105,6 +113,9 @@ getProcedureGroupNote
 getReferenceData
 getRxPat
 getSheet
+getStatementMailingDocument
+getStatementRun
+getStatementRunFile
 getTaskAttachment
 getTaskEdit
 getTaskList
@@ -123,6 +134,8 @@ listClearinghouseInterventions
 listClearinghouseMailings
 listClearinghousePayers
 listCommlogs
+listDunnings
+listEobAttaches
 listFamilyPopups
 listFormsDue
 listImageAdjustPresets
@@ -131,6 +144,7 @@ listLabCases
 listOutstandingClaims
 listPayorTypes
 listPopups
+listStatementMailings
 listTaskListCounts
 listTaskSubscriptions
 listTasks
@@ -143,6 +157,7 @@ logTaskAction
 markClaimsPrinted
 markClearinghouseMailingMailed
 markClearinghouseMailingPrinted
+markStatementMailingPrinted
 markTaskRead
 markTaskUnread
 moveAppointment
@@ -171,6 +186,7 @@ searchPatients
 searchTasks
 sendClaims
 sendClearinghouseDelivery
+sendStatements
 setChartViewOrder
 setClaimPaymentRowOrder
 setPerioExamSkippedTeeth
@@ -203,6 +219,7 @@ updatePopup
 updateProcTP
 updateProcedureGroupNote
 updateProcedures
+updateStatements
 updateTask
 updateTaskAttachment
 updateTaskList

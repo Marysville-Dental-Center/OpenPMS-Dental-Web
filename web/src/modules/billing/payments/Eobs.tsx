@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The scanned explanations of benefits of one payment: looked at, added as a file, and deleted.
+import { useRef, useState } from "react";
+import { ask as askApi } from "../../../api/client";
+import { useApi } from "../../../app/data";
+import { useTell } from "../../../app/notice";
+import { useSidePanel } from "../../../app/panel";
+import { useRights } from "../../../app/rights";
+import { useSave } from "../../../app/saving";
+import { Bar } from "../../../ui/Bar";
+import { Button } from "../../../ui/Button";
+import { useAsk } from "../../../ui/Dialog";
+import type { Day } from "../../../ui/dates";
+import { Panel } from "../../../ui/Panel";
+import { Loading } from "../../../ui/States";
+import styles from "../Billing.module.css";
+import { momentOf, momentText } from "../moments";
+import { FileView } from "../PdfPanel";
+import { Trouble, wordsFor } from "../parts";
+
+/** Of the file's bytes, in the letters that the API compares. */
+async function sha256(file: Blob): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()));
+  return [...digest].map((one) => one.toString(16).padStart(2, "0")).join("");
+}
+
+export function Eobs({
+  ClaimPaymentNum,
+  day,
+  onChanged,
+}: {
+  ClaimPaymentNum: number;
+  day: Day | null | undefined;
+  onChanged: () => void;
+}) {
+  const { close } = useSidePanel();
+  const { missing } = useRights();
+  const ask = useAsk();
+  const tell = useTell();
+  const answer = useApi("listEobAttaches", { Query: { ClaimPaymentNum } });
+  const attach = useSave("attachEob");
+  const remove = useSave("deleteEobAttach").save;
+  const [shown, setShown] = useState<{ num: number; file: Blob } | null>(null);
+  const [wrong, setWrong] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const items = answer.data?.data.Items;
+  const reread = async () => {
+    await answer.refetch();
+    onChanged();
+  };
+  const show = async (num: number) => {
+    setWrong(null);
+    try {
+      setShown({ num, file: (await askApi("getEobFile", { Path: { EobAttachNum: num } })).data });
+    } catch (error) {
+      setWrong(wordsFor(error));
+    }
+  };
+  const add = async (file: File | undefined) => {
+    if (!file) return;
+    setWrong(null);
+    const Extension = /\.[^.]+$/.exec(file.name)?.[0].toLowerCase() ?? "";
+    const Body = new FormData();
+    const Eob = { ClaimPaymentNum, Extension, FileKey: crypto.randomUUID(), Sha256: await sha256(file) };
+    Body.append("Eob", new Blob([JSON.stringify(Eob)], { type: "application/json" }));
+    Body.append("File", file);
+    const saved = await attach.save({ Body });
+    await reread();
+    if (!saved.ok) return setWrong(wordsFor(saved.error));
+    tell({ kind: "done", text: "The EOB is added." });
+  };
+  const drop = async (num: number) => {
+    const isSure = await ask({
+      title: "Delete this EOB?",
+      text: "Its file is deleted too.",
+      yes: "Delete",
+      isDanger: true,
+    });
+    if (!isSure) return;
+    try {
+      const { etag } = await askApi("getEobAttach", { Path: { EobAttachNum: num } });
+      const saved = await remove({ Path: { EobAttachNum: num } }, { etag });
+      if (!saved.ok) throw saved.error;
+      setShown(null);
+    } catch (error) {
+      setWrong(wordsFor(error));
+    }
+    await reread();
+  };
+  return (
+    <Panel
+      title="EOB"
+      isWide
+      onClose={close}
+      message={wrong && <Bar kind="danger">{wrong}</Bar>}
+      buttons={
+        <>
+          <Button icon="add" busy={attach.isSaving} onPress={() => input.current?.click()}>
+            Add a file
+          </Button>
+          <input
+            ref={input}
+            type="file"
+            hidden
+            aria-label="File of the EOB"
+            accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff"
+            onChange={(event) => {
+              void add(event.target.files?.[0]);
+              event.target.value = "";
+            }}
+          />
+        </>
+      }
+    >
+      {answer.error && !items ? (
+        <Trouble error={answer.error} onRetry={() => void answer.refetch()} />
+      ) : !items ? (
+        <Loading />
+      ) : (
+        <div className={styles.stack}>
+          {items.length === 0 && <p>No EOB is scanned yet.</p>}
+          <ul className={styles.lines}>
+            {items.map(({ EobAttachNum: num = 0, DateTCreated }) => (
+              <li key={num} className={styles.row}>
+                <Button pressed={shown?.num === num} onPress={() => void show(num)}>
+                  {momentText(momentOf(DateTCreated)) || "EOB"}
+                </Button>
+                <Button
+                  kind="subtle"
+                  icon="delete"
+                  iconOnly
+                  onPress={() => void drop(num)}
+                  {...missing("InsPayEdit", day ? { day } : {})}
+                >
+                  Delete this EOB
+                </Button>
+              </li>
+            ))}
+          </ul>
+          {shown && <FileView file={shown.file} title="EOB" />}
+        </div>
+      )}
+    </Panel>
+  );
+}

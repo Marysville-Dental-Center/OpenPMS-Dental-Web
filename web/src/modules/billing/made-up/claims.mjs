@@ -242,7 +242,7 @@ export function claimAnswers(today, Refusal) {
       };
     },
     "POST /etranss/{}/Note": ({ nums, body }) => {
-      notes.set(nums[0], body.Note);
+      if (body.Note !== undefined) notes.set(nums[0], body.Note);
       return { EtransNum: nums[0], Note: body.Note };
     },
     "POST /etranss/UndoClaimSend": ({ body }) => {

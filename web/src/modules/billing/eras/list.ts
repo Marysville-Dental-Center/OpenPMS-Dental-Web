@@ -94,6 +94,10 @@ export function queryOf(filter: Filter, more: Pick<EraQuery, "ItemsBefore" | "Op
   };
 }
 
+/** Whose payment it is. For several claims the API has their number in parentheses. */
+export const patientText = ({ PatientName = "" }: EraRow): string =>
+  PatientName.replace(/^\((\d+)\)$/, (_, count: string) => `${count} ${count === "1" ? "claim" : "claims"}`);
+
 /** The clinics of the claims matched with it. Nothing while no claim is matched. */
 export function clinicText({ ClinicNums }: EraRow, abbrOf: (clinic: number) => string): string {
   if (ClinicNums.length > 1) return "(Multiple)";

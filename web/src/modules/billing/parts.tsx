@@ -43,11 +43,14 @@ export const Find = ({
   label,
   value,
   onChange,
+  onDone,
   letters = 14,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  /** Enter, or one leaves the field: for a list that the server filters. */
+  onDone?: () => void;
   letters?: number;
 }) => (
   <TextField
@@ -58,6 +61,7 @@ export const Find = ({
     letters={letters}
     value={value}
     onChange={onChange}
+    {...(onDone && { onBlur: onDone, onKeyDown: ({ key }) => key === "Enter" && onDone() })}
   />
 );
 

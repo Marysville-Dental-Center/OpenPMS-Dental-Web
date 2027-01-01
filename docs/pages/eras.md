@@ -1,6 +1,6 @@
 # ERAs (`eras`)
 
-**Address** `/insurance/eras` · **size** L · **phase** 5 · [parity.md](../parity.md#manage)
+**Address** `/insurance/eras`, one ERA `/insurance/eras?era=…` · **size** L · **phase** 5 · [parity.md](../parity.md#manage)
 
 What payers sent electronically about their payments. The list, one ERA with its claims, and the payment of one claim. The windows are
 `FormEtrans835s`, `FormEtrans835Edit`, `FormEtrans835ClaimEdit`, `FormEtrans835ClaimPay`, `FormEtrans835ClaimSelect`, `FormEtrans835ProcEdit` and
@@ -70,12 +70,16 @@ allowed, payment, write-off, status, payment attached, pay tracking with `ClaimE
 ## The page
 
 - Statuses are one choice of three: Open, Finalized, All. Single ones are under Status in `…`.
+- **Refresh** and **Automatable Carriers Only** are there too.
 - Marked ERAs are posted together; the bar says how many.
 - Claims keep their place while the page is open.
 - Finalize Payment is off until each claim is entered or detached. The reason is at the button.
+- Who paid, and how, stands in two rows; the address and the note open below them.
+- The payment of a claim stands beside the page. Typing begins in the payment, or in the allowed amount where the plan has a fee schedule for it.
+  Pay Tracking and Remarks are under Columns, and the days show where they differ.
 - The sums stand where the amounts are typed, and say **Equal** or which one isn't.
 
-**Keys:** arrows move, Space marks, Enter takes the next step of a claim.
+**Keys:** arrows move, Space marks, Enter takes the next step of a claim. In a payment, arrow up and down and Enter go to the same column of another row.
 
 **Tablet:** patient, state, paid. **Phone:** looking only.
 
@@ -83,7 +87,8 @@ allowed, payment, write-off, status, payment attached, pay tracking with `ClaimE
 
 | What | Why |
 |---|---|
-| Refresh | The list follows its filters |
+| Print, Preview | In the Windows app for now |
+| Add Tracking Status | With the page of a claim |
 
 ## Related
 

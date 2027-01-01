@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { expect, test } from "vitest";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { open } from "../testing";
+
+giveSizes();
+const has = ["InsPayCreate", "InsPayEdit", "ClaimView", "AccountModule"];
+const address = "/insurance/payments";
+const one = `${address}?payment=88`;
+
+const grid = (name: string) => screen.findByRole("grid", { name });
+const row = (patient: string) => screen.getByRole("gridcell", { name: patient }).closest('[role="row"]') as HTMLElement;
+const button = (name: string | RegExp, where: HTMLElement = document.body) =>
+  within(where).getByRole("button", { name });
+const press = (name: string | RegExp, where?: HTMLElement) => fireEvent.click(button(name, where));
+const mark = (patient: string) =>
+  fireEvent.click(row(patient).querySelector("[data-check]") as HTMLElement, { detail: 1 });
+const why = (name: string) => document.getElementById(button(name).getAttribute("aria-describedby") ?? "")?.textContent;
+
+test("the list shows those that don't add up alone, and a new payment leads to its claims", async () => {
+  const { of } = open(address, { has });
+  await grid("Insurance payments");
+  await expectNoAxeFaults();
+  fireEvent.click(screen.getByRole("radio", { name: "Partial 2" }));
+  await waitFor(() => expect(screen.queryByText("Paper Plan Ltd.")).toBeNull());
+  press("Add");
+  const panel = await screen.findByRole("complementary", { name: "Add insurance payment" });
+  press("Save", panel);
+  await within(panel).findByText("Please enter a carrier.");
+  fireEvent.change(within(panel).getByLabelText(/^Carrier Name/), { target: { value: "Sample Insurance" } });
+  fireEvent.change(within(panel).getByLabelText(/^Amount/), { target: { value: "344" } });
+  await expectNoAxeFaults();
+  press("Save", panel);
+  await screen.findByRole("heading", { name: "Insurance payment, Sample Insurance" });
+  expect(of("POST /claimpayments")[0]?.body).toMatchObject({
+    CheckAmt: 344,
+    CheckDate: "2026-12-31",
+    PayType: 601,
+    PayGroup: 611,
+  });
+});
+
+test("the missing claim is attached, and only then the payment can be saved and is locked", async () => {
+  const { of } = open(one, { has, prefs: { AgingCalculateOnBatchClaimReceipt: "1" } });
+  await grid("Attached to this Payment");
+  await grid("Outstanding claims");
+  expect(why("Save")).toBe("Amounts do not match: still 80.00.");
+  await expectNoAxeFaults();
+  mark("Model, Carla");
+  press("Attach 1, 80.00");
+  await screen.findByText(/The claims come to the amount/);
+  const [attach] = of("POST /claimpayments/88/Attach");
+  expect(attach?.body).toEqual({ ClaimNums: [48774] });
+  expect(attach?.headers.get("If-Match")).toBe('"1"');
+  press("Save");
+  await screen.findByText("Locked");
+  expect(of("PUT /claimpayments/88")[0]?.body).toEqual({ IsPartial: false });
+  await screen.findByText("Model, Carla, 12/16/2026");
+  expect(screen.queryByRole("grid", { name: "Outstanding claims" })).toBeNull();
+});
+
+test("a claim that isn't received can't be attached, and that is said", async () => {
+  open(one, { has });
+  await grid("Outstanding claims");
+  mark("Blank, Otto");
+  press("Attach 1, 0.00");
+  await screen.findByText("There are no valid received payments for this claim.");
+});
+
+test("a claim whose payment was entered meanwhile is attached when one comes back", async () => {
+  const { of } = open(`${one}&enter=48774`, { has });
+  await grid("Attached to this Payment");
+  await waitFor(() => expect(of("POST /claimpayments/88/Attach")).toHaveLength(1));
+  await waitFor(() => expect(location.search).toBe("?payment=88"));
+});
+
+test("the order is changed in one save, and a detached claim is outstanding again", async () => {
+  const { of } = open(one, { has });
+  await grid("Attached to this Payment");
+  fireEvent.click(screen.getByText("Trial, Nora"), { detail: 1 });
+  press("Up");
+  await waitFor(() => expect(of("POST /claimpayments/88/PaymentRows")).toHaveLength(1));
+  expect(of("POST /claimpayments/88/PaymentRows")[0]?.body).toEqual({
+    Rows: [
+      { ClaimNum: 48773, PaymentRow: 2 },
+      { ClaimNum: 48772, PaymentRow: 3 },
+    ],
+  });
+  await waitFor(() => expect(button("Up").getAttribute("aria-disabled")).toBeNull());
+  fireEvent.contextMenu(screen.getByText("Mock, Hugo"));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Detach" }));
+  press("Detach", await screen.findByRole("dialog"));
+  const outstanding = await grid("Outstanding claims");
+  await within(outstanding).findByText("Mock, Hugo");
+});
+
+test("of a payment that was just made the data come first, and it can be taken away again", async () => {
+  const { of } = open(`${one}&new=1`, { has: ["InsPayCreate"] });
+  await screen.findByRole("complementary", { name: "Payment Details" });
+  press("Close");
+  press("More for this payment");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Cancel: delete this payment" }));
+  press("Delete", await screen.findByRole("dialog"));
+  await grid("Insurance payments");
+  expect(of("DELETE /claimpayments/88")[0]?.query.get("DeleteEobs")).toBe("true");
+});

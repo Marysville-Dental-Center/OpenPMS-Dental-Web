@@ -2,16 +2,19 @@ POST	/patients/AddFamily	addFamily	save
 POST	/tasklists/{TaskListNum}/Archive	archiveTaskList	save
 POST	/appointments/{AptNum}/Arrive	arriveAppointment	save
 POST	/claimpayments/{ClaimPaymentNum}/Attach	attachClaimsToClaimPayment	save
+POST	/eobattaches/Files	attachEob	file
 POST	/etranss/{EtransNum}/AttachClaim	attachEraClaim	save
 POST	/etranss/{EtransNum}/AutoProcess	autoProcessEra	save
 POST	/clearinghouse/mailings/{MailingNum}/Cancel	cancelClearinghouseMailing	save
 POST	/patients/{PatNum}/CancelNew	cancelNewPatient	save
+POST	/workflow/runs/{RunNum}/Cancel	cancelWorkflowRun	save
 POST	/procedurelogs/ChangeStatus	changeProcedureStatuses	save
 POST	/programs/AddressCheck	checkPostalAddress	save
 POST	/appointments/{AptNum}/Complete	completeAppointment	save
 POST	/appointments/{AptNum}/Confirm	confirmAppointment	save
 POST	/tasks/{TaskNum}/Copy	copyTask	save
 POST	/patplans/Cover	coverPatients	save
+POST	/workflow/statements/Create	createBillingStatements	save
 POST	/claimpayments	createClaimPayment	save
 POST	/claims/FromProcedures	createClaimsFromProcedures	save
 POST	/documents	createDocument	save
@@ -35,6 +38,7 @@ POST	/appointments/Remove	deleteAppointments	save
 DELETE	/chartviews/{ChartViewNum}	deleteChartView	save
 DELETE	/claimpayments/{ClaimPaymentNum}	deleteClaimPayment	save
 POST	/claims/{ClaimNum}/Delete	deleteClaimWithProcedures	save
+DELETE	/eobattaches/{EobAttachNum}	deleteEobAttach	save
 POST	/etranss/{EtransNum}/DeleteEra	deleteEra	save
 DELETE	/imageadjustpresets/{ImageAdjustPresetNum}	deleteImageAdjustPreset	save
 DELETE	/documents/{DocNum}/Analysis	deleteImageAnalysis	save
@@ -47,6 +51,7 @@ DELETE	/procedurelogs/{ProcNum}/GroupNote	deleteProcedureGroupNote	save
 POST	/procedurelogs/Remove	deleteProcedures	save
 DELETE	/rxpats/{RxNum}	deleteRxPat	save
 DELETE	/sheets/{SheetNum}	deleteSheet	save
+POST	/statements/Delete	deleteStatements	save
 DELETE	/tasks/{TaskNum}	deleteTask	save
 DELETE	/taskattachments/{TaskAttachmentNum}	deleteTaskAttachment	save
 DELETE	/tasklists/{TaskListNum}	deleteTaskList	save
@@ -65,6 +70,7 @@ GET	/appointments/{AptNum}	getAppointment	read
 GET	/appointments/{AptNum}/Edit	getAppointmentEdit	read
 GET	/appointments/Period	getAppointmentPeriod	read
 GET	/auth/me	getAuthMe	read
+GET	/statements/BillingList	getBillingList	read
 GET	/capabilities	getCapabilities	read
 GET	/chartmodules/{PatNum}	getChartModule	read
 GET	/chartviews/{ChartViewNum}/Whole	getChartViewWhole	read
@@ -79,6 +85,8 @@ GET	/documents/{DocNum}/File	getDocumentFile	read
 GET	/documents/{DocNum}/Signature	getDocumentSignature	read
 GET	/documents/{DocNum}/Thumbnail	getDocumentThumbnail	read
 GET	/documents/{DocNum}/View	getDocumentView	read
+GET	/eobattaches/{EobAttachNum}	getEobAttach	read
+GET	/eobattaches/{EobAttachNum}/File	getEobFile	read
 GET	/etrans835s/AutoProcessed	getEraAutoProcessedReport	read
 GET	/etranss/{EtransNum}/ClaimChoices	getEraClaimChoices	read
 GET	/etranss/{EtransNum}/Era	getEraEdit	read
@@ -105,6 +113,9 @@ GET	/procedurelogs/{ProcNum}/GroupNote	getProcedureGroupNote	read
 GET	/referencedata	getReferenceData	read
 GET	/rxpats/{RxNum}	getRxPat	read
 GET	/sheets/{SheetNum}	getSheet	read
+GET	/workflow/statementmailings/{MailingNum}/document	getStatementMailingDocument	read
+GET	/workflow/statementruns/{RunNum}	getStatementRun	read
+GET	/workflow/statementruns/{RunNum}/files/{FileNum}	getStatementRunFile	read
 GET	/taskattachments/{TaskAttachmentNum}	getTaskAttachment	read
 GET	/tasks/{TaskNum}/Edit	getTaskEdit	read
 GET	/tasklists/{TaskListNum}	getTaskList	read
@@ -123,6 +134,8 @@ GET	/clearinghouse/interventions	listClearinghouseInterventions	read
 GET	/clearinghouse/mailings	listClearinghouseMailings	read
 GET	/clearinghouse/payers	listClearinghousePayers	read
 GET	/commlogs	listCommlogs	read
+GET	/dunnings	listDunnings	read
+GET	/eobattaches	listEobAttaches	read
 GET	/popups/ByFamily	listFamilyPopups	read
 GET	/forms/due	listFormsDue	read
 GET	/imageadjustpresets	listImageAdjustPresets	read
@@ -131,6 +144,7 @@ GET	/labcases	listLabCases	read
 GET	/claims/Outstanding	listOutstandingClaims	read
 GET	/payortypes	listPayorTypes	read
 GET	/popups	listPopups	read
+GET	/workflow/statementmailings	listStatementMailings	read
 GET	/tasklists/Counts	listTaskListCounts	read
 GET	/tasksubscriptions	listTaskSubscriptions	read
 GET	/tasks	listTasks	read
@@ -143,6 +157,7 @@ POST	/tasks/{TaskNum}/Log	logTaskAction	save
 POST	/claims/Printed	markClaimsPrinted	save
 POST	/clearinghouse/mailings/{MailingNum}/MarkMailed	markClearinghouseMailingMailed	save
 POST	/clearinghouse/mailings/{MailingNum}/MarkPrinted	markClearinghouseMailingPrinted	save
+POST	/workflow/statementmailings/{MailingNum}/MarkPrinted	markStatementMailingPrinted	save
 POST	/tasks/{TaskNum}/MarkRead	markTaskRead	save
 POST	/tasks/{TaskNum}/MarkUnread	markTaskUnread	save
 POST	/appointments/{AptNum}/Move	moveAppointment	save
@@ -171,6 +186,7 @@ POST	/patients/Search	searchPatients	read
 POST	/tasks/Search	searchTasks	read
 POST	/claims/Send	sendClaims	save
 POST	/clearinghouse/deliveries/{DeliveryNum}/Send	sendClearinghouseDelivery	save
+POST	/workflow/statements/Send	sendStatements	save
 POST	/chartviews/SetOrder	setChartViewOrder	save
 POST	/claimpayments/{ClaimPaymentNum}/PaymentRows	setClaimPaymentRowOrder	save
 PUT	/perioexams/{PerioExamNum}/SkippedTeeth	setPerioExamSkippedTeeth	save
@@ -203,6 +219,7 @@ PUT	/popups/{PopupNum}	updatePopup	save
 PUT	/proctps/{ProcTPNum}	updateProcTP	save
 POST	/procedurelogs/{ProcNum}/GroupNote	updateProcedureGroupNote	save
 POST	/procedurelogs/EditAll	updateProcedures	save
+POST	/statements/UpdateMany	updateStatements	save
 PUT	/tasks/{TaskNum}	updateTask	save
 PUT	/taskattachments/{TaskAttachmentNum}	updateTaskAttachment	save
 PUT	/tasklists/{TaskListNum}	updateTaskList	save

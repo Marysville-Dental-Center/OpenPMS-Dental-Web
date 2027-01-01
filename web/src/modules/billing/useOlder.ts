@@ -6,13 +6,13 @@ import type { Operations } from "../../api/types";
 
 type Paged = {
   [N in keyof Operations]: Operations[N] extends {
-    Query: { ItemsBefore?: string };
+    Query?: { ItemsBefore?: string };
     Answer: { ItemsNext: string | null };
   }
     ? N
     : never;
 }[keyof Operations];
-type Query<N extends Paged> = Operations[N]["Query"];
+type Query<N extends Paged> = NonNullable<Operations[N]["Query"]>;
 type Part<N extends Paged> = Operations[N]["Answer"];
 
 interface Read<N extends Paged> {

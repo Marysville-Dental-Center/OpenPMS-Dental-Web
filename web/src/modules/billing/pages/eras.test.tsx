@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { expect, test } from "vitest";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { Refusal } from "../made-up/billing.mjs";
+import { open } from "../testing";
+
+giveSizes();
+const has = ["InsPayCreate", "ClaimView", "AccountModule", "DepositSlips"];
+const address = "/insurance/eras";
+const one = `${address}?era=700`;
+
+const list = () => screen.findByRole("grid", { name: "ERAs" });
+const claims = () => screen.findByRole("grid", { name: "Claims Paid" });
+const row = (patient: string) => screen.getByRole("gridcell", { name: patient }).closest('[role="row"]') as HTMLElement;
+const press = (name: string | RegExp, within_: HTMLElement = document.body) =>
+  fireEvent.click(within(within_).getByRole("button", { name }));
+const mark = (patient: string) =>
+  fireEvent.click(row(patient).querySelector("[data-check]") as HTMLElement, { detail: 1 });
+const choose = async (patient: string, entry: string) => {
+  fireEvent.contextMenu(screen.getByText(patient));
+  fireEvent.click(await screen.findByRole("menuitem", { name: new RegExp(`^${entry}`) }));
+};
+const panel = (name: string | RegExp) => screen.findByRole("complementary", { name });
+
+test("the list opens with what is still to do, and the audit trail has the opening once", async () => {
+  const { of } = open(address, { has });
+  await list();
+  expect(screen.getByRole("radio", { name: "Open 8" })).toBeTruthy();
+  expect(screen.queryByText("Specimen, Finn")).toBeNull();
+  const [first] = of("GET /etrans835s/List");
+  expect(first?.query.get("Opened")).toBe("true");
+  expect(first?.query.get("DateFrom")).toBe("2026-12-24");
+  await expectNoAxeFaults();
+  fireEvent.click(screen.getByRole("radio", { name: "Finalized" }));
+  await screen.findByText("Specimen, Finn");
+  expect(of("GET /etrans835s/List").map(({ query }) => query.get("Opened"))).toEqual(["true", null]);
+});
+
+test("several ERAs are posted one after the other, and what is left is said", async () => {
+  const { of } = open(address, {
+    has,
+    instead: ({ name }) => {
+      if (name !== "POST /etranss/697/AutoProcess") return undefined;
+      throw new Refusal(409, "era_status", "Not now", { detail: "This ERA is open elsewhere." });
+    },
+  });
+  await list();
+  mark("Model, Carla");
+  mark("Test, Gina");
+  press("Auto Process");
+  await screen.findByText("Payments Finalized: 1");
+  await screen.findByText(/^Example Dental, 12\/30\/2026, 140\.00: .*open elsewhere/);
+  expect(of("POST /etranss/693/AutoProcess")).toHaveLength(1);
+});
+
+test("one ERA says whether it is in balance, how far each claim is, and why it can't be finalized", async () => {
+  open(one, { has });
+  await claims();
+  await screen.findByText("In balance");
+  await screen.findByText("3 received, 4 to enter, 1 without a match");
+  expect(within(row("Pattern, Dan")).getByText("No match")).toBeTruthy();
+  const button = screen.getByRole("button", { name: "Finalize Payment" });
+  expect(button.getAttribute("aria-disabled")).toBe("true");
+  expect(document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+    "Enter or detach each claim first: 4 to enter, 1 without a match.",
+  );
+  await expectNoAxeFaults();
+});
+
+test("a payment is entered from the payer's amounts, and the next claim follows", async () => {
+  const { of } = open(one, { has });
+  await claims();
+  await choose("Model, Carla", "Enter the payment");
+  const entry = await panel(/^Model, Carla, claim of/);
+  await within(entry).findByText("Equal");
+  expect(within(entry).getByText("Next: Specimen, Finn")).toBeTruthy();
+  await expectNoAxeFaults();
+  const pay = await within(entry).findByLabelText("Ins Pay, EX004");
+  expect(document.activeElement).toBe(pay);
+  fireEvent.keyDown(pay, { key: "ArrowDown" });
+  expect(document.activeElement).toBe(within(entry).getByLabelText("Ins Pay, EX005"));
+  fireEvent.change(pay, { target: { value: "40" } });
+  within(entry).getByText("Not equal: payment");
+  fireEvent.change(pay, { target: { value: "48" } });
+  press("Save", entry);
+  // It was only found, so its match is stored first.
+  await panel(/^Specimen, Finn, claim of/);
+  expect(of("POST /etranss/700/AttachClaim")[0]?.body).toEqual({ ClpSegmentIndex: 90, ClaimNum: 48809 });
+  const [saved] = of("POST /etranss/700/ReceiveClaim");
+  expect(saved?.body).toMatchObject({ ClpSegmentIndex: 90, ClaimNum: 48809, IncludeWriteOffPercCoPay: true });
+  expect(saved?.body.Payment.Procedures).toHaveLength(2);
+  await waitFor(() => expect(within(row("Model, Carla")).getByText("Yes")).toBeTruthy());
+});
+
+test("a claim without a match is picked, and a deductible goes on the row where one types", async () => {
+  const { of } = open(one, { has });
+  await claims();
+  await choose("Pattern, Dan", "Pick the claim");
+  const choice = await panel("Pick a claim");
+  await within(choice).findByText("Likely");
+  await expectNoAxeFaults();
+  press("Match this claim", choice);
+  const entry = await panel(/^Pattern, Dan, claim of/);
+  expect(of("POST /etranss/700/AttachClaim")[0]?.body).toEqual({ ClpSegmentIndex: 180, ClaimNum: 48818 });
+  press("Deductible", entry);
+  await within(entry).findByText(/does not seem to be a deductible/);
+});
+
+test("another claim than the payer means is asked about first", async () => {
+  const { of } = open(one, { has });
+  await claims();
+  await choose("Pattern, Dan", "Pick the claim");
+  const choice = await panel("Pick a claim");
+  fireEvent.click((await within(choice).findAllByRole("radio"))[1] as HTMLElement);
+  press("Match this claim", choice);
+  const dialog = await screen.findByRole("dialog");
+  within(dialog).getByText(/Claim fee on claim does not match ERA/);
+  press("Cancel", dialog);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(of("POST /etranss/700/AttachClaim")).toHaveLength(0);
+});
+
+test("Detach warns of a received claim", async () => {
+  const { of } = open(one, { has });
+  await claims();
+  await choose("Demo, Ines", "Detach Claim");
+  const dialog = await screen.findByRole("dialog");
+  within(dialog).getByText(/will not reverse any payment information/);
+  press("Detach", dialog);
+  await screen.findByText("The claim is detached.");
+  expect(of("POST /etranss/700/DetachClaim")[0]?.body).toEqual({ ClpSegmentIndex: 10 });
+  expect(within(row("Demo, Ines")).getByText("N/A")).toBeTruthy();
+});
+
+test("who may not enter payments reads what the payer says", async () => {
+  open(one, { has: ["InsPayCreate"] });
+  await claims();
+  await choose("Demo, Ines", "Edit Claim");
+  const details = await panel("EOB of Demo, Ines");
+  within(details).getByText("PR - Patient Responsibility; 2 - Coinsurance");
+  await expectNoAxeFaults();
+});

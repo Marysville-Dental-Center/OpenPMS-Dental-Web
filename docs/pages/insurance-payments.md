@@ -1,6 +1,6 @@
 # Batch Insurance (`insurance-payments`)
 
-**Address** `/insurance/payments` · **size** L · **phase** 5 · [parity.md](../parity.md#manage)
+**Address** `/insurance/payments`, one payment `/insurance/payments?payment=…` · **size** L · **phase** 5 · [parity.md](../parity.md#manage)
 
 Checks and transfers of insurance companies, each with the claims that it pays. The windows are `FormClaimPayList`, `FormClaimPayBatch` and
 `FormClaimPayEdit`.
@@ -25,13 +25,13 @@ Whoever may open the list may open a payment.
 | What must be there | A date, not in the future unless `AllowFutureInsPayments`; a carrier; an amount, also 0.00; a type. Fields that the practice requires are asked about |
 | Deposit | With `ShowAutoDeposit` one is made with the payment (`DepositSlips`), but not for a type that is left out of deposits |
 | Attach | The marked outstanding claims, below the others. Only what is received has an amount |
-| Enter payment | Opens a claim that is not received yet; afterwards it is attached |
-| Order | Drag a row, or Up and Down |
+| Enter payment | Opens a claim that is not received yet. Back on this page it is attached |
+| Order | Up and Down, also for several |
 | Detach | Asks; the claim is outstanding again |
 | Save | Off until the claims come to the amount. Then the payment is locked, and claims of a further insurance are named, unless `PromptForSecondaryClaim` asks for them elsewhere |
 | A locked payment | `InsPayEdit` for its date. Another amount is asked about, and makes the payment partial again |
-| EOB | Open, or scan |
-| Delete | Asks. Not with an EOB, and not on a deposit |
+| EOB | Look at it, add a file, delete it |
+| Delete | Asks. Not with an EOB, and not on a deposit. One that was just made from a claim or an ERA goes with its EOBs |
 | Go to Account | On a claim's row |
 
 ## Operations
@@ -40,6 +40,7 @@ Whoever may open the list may open a payment.
 |---|---|
 | The list | `listInsurancePayments` |
 | A payment | `getClaimPaymentEdit`, `listOutstandingClaims` |
+| EOB | `listEobAttaches`, `getEobFile`, `attachEob`, `getEobAttach`, `deleteEobAttach` |
 | Save | `createClaimPayment`, `updateClaimPayment`, `deleteClaimPayment` |
 | Claims | `attachClaimsToClaimPayment`, `detachClaimsFromClaimPayment`, `setClaimPaymentRowOrder` |
 | After a payment made from a claim or an ERA | `finalizeClaimPaymentDates` |
@@ -61,6 +62,7 @@ Whoever may open the list may open a payment.
 
 | What | Why |
 |---|---|
+| Scanning an EOB from the page | With the scanners in the network. A file can be added now |
 | Charging a payer's card | The card companies' own windows are for the Windows app |
 
 ## Related

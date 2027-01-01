@@ -65,7 +65,7 @@ test("packets are marked mailed only when somebody says that they came out", asy
   const { of } = open(address, { has });
   await list();
   press("Print all 2");
-  await screen.findByTitle("Claims to Mail");
+  await screen.findByRole("region", { name: "Claims to Mail" });
   const [print] = of("GET /clearinghouse/mailings/Print");
   expect(print?.query.get("Labels")).toBe("Packet");
   expect(of("POST /claims/Printed")).toHaveLength(0);

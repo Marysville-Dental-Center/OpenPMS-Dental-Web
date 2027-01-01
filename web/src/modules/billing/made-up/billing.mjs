@@ -2,7 +2,10 @@
 // Made-up answers for the pages of Billing, in the shapes of the API's specification: for the made-up web server (dev/pretend.mjs) and for
 // the tests. Everybody is invented, codes and amounts too. "Today" is the day that `begin` is given.
 import { claimAnswers } from "./claims.mjs";
+import { eraAnswers } from "./eras.mjs";
 import { heldAnswers } from "./held.mjs";
+import { paymentAnswers } from "./payments.mjs";
+import { statementAnswers } from "./statements.mjs";
 
 const provider = (ProvNum, Abbr) => ({ ProvNum, Abbr, FName: "", LName: Abbr, IsHidden: false, IsSecondary: false });
 const def = (DefNum, Category, ItemName, ItemValue = "") => ({
@@ -18,6 +21,14 @@ const def = (DefNum, Category, ItemName, ItemValue = "") => ({
 /** What these pages need of the practice's lists. */
 export const lists = {
   Providers: [provider(21, "EXAM"), provider(22, "SAMP"), provider(23, "MUST"), provider(24, "PATT")],
+  ProcedureCodes: [
+    ["EX001", "Sample filling"],
+    ["EX002", "Sample crown"],
+    ["EX003", "Sample build-up"],
+    ["EX004", "Sample cleaning"],
+    ["EX005", "Desensitizing"],
+  ].map(([ProcCode, Descript], at) => ({ CodeNum: 9001 + at, ProcCode, Descript, AbbrDesc: Descript })),
+  InsFilingCodes: [{ InsFilingCodeNum: 7, Descript: "Sample filing code", ItemOrder: 0 }],
   Clearinghouses: [
     { ClearinghouseNum: 1, Description: "Sample Clearinghouse", ClinicNum: null, CommBridge: "OpenPmsApi" },
   ],
@@ -27,6 +38,9 @@ export const lists = {
     def(603, "InsurancePaymentType", "Virtual card", "N"),
     def(611, "ClaimPaymentGroups", "Main"),
     def(612, "ClaimPaymentGroups", "Second"),
+    def(631, "BillingTypes", "Standard"),
+    def(632, "BillingTypes", "Payment plan"),
+    def(633, "BillingTypes", "No finance charge"),
     def(621, "ClaimCustomTracking", "Asked the payer"),
     def(622, "ClaimCustomTracking", "Waits for the patient"),
   ],
@@ -36,6 +50,15 @@ export const lists = {
     ["EraRefreshOnLoad", "1"],
     ["EraShowStatusAndClinic", "1"],
     ["EraShowControlIdFilter", "1"],
+    ["BillingDefaultsLastDays", "45"],
+    ["BillingDefaultsIntermingle", "1"],
+    ["BillingDefaultsNote", "Thank you for your visit this year."],
+    ["BillingExcludeLessThan", "5"],
+    ["BillingIncludeChanged", "1"],
+    ["BillingExcludeBadAddresses", "1"],
+    ["BillingExcludeInactive", "1"],
+    ["BillingExcludeNegative", "1"],
+    ["BillingIgnoreInPerson", "1"],
   ].map(([PrefName, ValueString], at) => ({ PrefNum: 900 + at, PrefName, ValueString, Comments: "" })),
 };
 
@@ -49,7 +72,14 @@ export class Refusal extends Error {
 
 /** `answer("GET", "/claims/ToSend", query, body)`: what the API would say, or undefined for what isn't there. It remembers what was saved. */
 export function begin(today) {
-  const all = [...claimAnswers(today, Refusal), ...heldAnswers(today, Refusal)];
+  const payments = paymentAnswers(today, Refusal);
+  const all = [
+    ...claimAnswers(today, Refusal),
+    ...heldAnswers(today, Refusal),
+    ...eraAnswers(today, Refusal, ({ Message }) => payments.make(Message.Amount, Message.Payer.Name)),
+    ...payments.answers,
+    ...statementAnswers(today, Refusal),
+  ];
   return (method, path, query, body) => {
     for (const [name, give] of all) {
       const [wanted, address] = name.split(" ");
