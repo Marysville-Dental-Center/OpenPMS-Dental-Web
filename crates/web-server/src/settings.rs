@@ -21,6 +21,8 @@ pub struct Settings {
     pub https: Option<Arc<Certificate>>,
     pub ways: Ways,
     pub scans: Sizes,
+    /// The print system of this computer.
+    pub print_system: SocketAddr,
     /// The file with the pairings of helpers. Without it none can come in.
     #[cfg(feature = "helper")]
     pub helpers: Option<PathBuf>,
@@ -68,6 +70,7 @@ impl Settings {
             https,
             ways,
             scans: scans(given("OPENPMS_WEB_SCAN_MB"), given("OPENPMS_WEB_SCANS_MB"))?,
+            print_system: print_system(given("OPENPMS_WEB_PRINT_SYSTEM"))?,
             names,
             api: needed("OPENPMS_API_ADDRESS")?,
             authority: needed("OPENPMS_API_AUTHORITY")?.into(),
@@ -88,6 +91,12 @@ fn scans(one: Option<String>, all: Option<String>) -> Result<Sizes, Fault> {
         return Err("OPENPMS_WEB_SCAN_MB is more than OPENPMS_WEB_SCANS_MB, so nobody could scan.".into());
     }
     Ok(Sizes { one: one << 20, all: all << 20 })
+}
+
+/// Only this computer's own: what is printed goes there without encryption.
+fn print_system(given: Option<String>) -> Result<SocketAddr, Fault> {
+    let address = given.as_deref().unwrap_or("127.0.0.1:631").trim().parse::<SocketAddr>().ok().filter(|address| address.ip().is_loopback());
+    address.ok_or_else(|| "OPENPMS_WEB_PRINT_SYSTEM must be an address of this computer with its port, such as 127.0.0.1:631.".into())
 }
 
 /// Other computers reach the server only with HTTPS, and a test build never.
@@ -166,6 +175,16 @@ mod tests {
             [(own, false, false, true), (own, false, true, true), (all, false, false, false), (all, true, false, true), (all, true, true, false)]
         {
             assert_eq!(may_listen(listen, has_https, is_trial).is_ok(), may, "{listen} {has_https} {is_trial}");
+        }
+    }
+
+    #[test]
+    fn what_is_printed_stays_on_this_computer() {
+        let read = |given: Option<&str>| print_system(given.map(Into::into)).map(|address| address.to_string()).ok();
+        assert_eq!(read(None).as_deref(), Some("127.0.0.1:631"));
+        assert_eq!(read(Some("[::1]:8631")).as_deref(), Some("[::1]:8631"));
+        for bad in ["192.168.1.20:631", "0.0.0.0:631", "127.0.0.1", "printers.example.com:631"] {
+            assert_eq!(read(Some(bad)), None, "{bad}");
         }
     }
 }

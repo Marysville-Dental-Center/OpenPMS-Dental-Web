@@ -122,7 +122,7 @@ Few, widely used, looked after, and with licenses that fit. Versions are those o
 | The helper's locked store | aes-gcm; getrandom; zeroize | 0.11, 0.4, 1.9, MIT or Apache-2.0 | AES-256-GCM in Rust with the processor's own instructions; the system's random numbers; a key is wiped from memory after its use | ring: C and assembler; Windows' own encryption (CNG): couldn't be tested on Linux |
 | The helper's connection | tokio-tungstenite, in axum's version, which the web server uses through axum's own `ws`; tokio-rustls; hyper with http-body-util and hyper-util for the uploads; rcgen for the certificates of tests | 0.29, MIT; 0.26, Apache-2.0 or MIT; 1.13, MIT; 0.14, MIT or Apache-2.0 | WebSocket with the same library at both ends, over the HTTPS that the other parts use | fastwebsockets, Apache-2.0: fewer people look after it |
 | XML from scanners | quick-xml | 0.43, MIT | Gives one piece after the other and never loads or expands anything, so limits are ours; three people look after it, many use it | roxmltree 0.21, MIT or Apache-2.0: builds the whole tree first |
-| Printers in the network | ipp, to the server's print system | 8.0, MIT or Apache-2.0 | Speaks the language of printers and of CUPS | Starting `lp` as a program |
+| Printers in the network | ipp, to the server's print system | 8.0, MIT or Apache-2.0 | Speaks the language of printers and of CUPS. Only its reading and writing of messages is used; hyper carries them | Starting `lp` as a program |
 
 **Rules for adding one:** it does something we'd do worse; more than one person looks after it; the license fits AGPL-3.0-or-later; it is written
 here with its reason. MPL-2.0 (axe-core) is used in tests only.

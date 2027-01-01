@@ -3,7 +3,7 @@
 **What this is.** The contract between the page in the browser and the web server: addresses, session, errors, live changes, and what the page is given at
 the start. Both sides are built against this page. Why it is so: [design.md](design.md#2-architecture).
 
-**Status.** 2026-12-31, first version. Built so far: everything but `version`, workstations with a name, and of the [scanners and printers](#scanners-and-printers-in-the-network) the list and all printing. Who changes something here tells the other side first. What the page gets from the API itself stands in the
+**Status.** 2026-12-31, first version. Built so far: everything but `version`, workstations with a name, and of the [scanners and printers](#scanners-and-printers-in-the-network) the list. Who changes something here tells the other side first. What the page gets from the API itself stands in the
 [API's specification](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-API); its names and shapes are used as they are, and types are generated from it.
 
 ## Addresses
@@ -245,8 +245,8 @@ no restart and no new pairing.
 
 ## Scanners and printers in the network
 
-**Decided on 2026-12-31. Scanning is built, without the list of scanners:** until that comes ([G10](parity.md)) the list is empty, and only the test of an address asks a scanner. It was tried
-against a made-up scanner only. Printing isn't built. Why it is so: [design.md, 9.4](design.md#94-scanning-documents) and [10](design.md#10-printing-and-pdf). Scanning is done by
+**Decided on 2026-12-31. Scanning and printing are built, without the list of scanners and printers:** until that comes ([G10](parity.md)) both lists are empty. Only the test of an address asks
+a scanner, and only Setup's look at the queues asks the print system. Both were tried against made-up ones only. Why it is so: [design.md, 9.4](design.md#94-scanning-documents) and [10](design.md#10-printing-and-pdf). Scanning is done by
 [`crates/scanning`](../crates/scanning), paper by [`crates/paper`](../crates/paper).
 
 **Scanning.** A *scan* is what one person has on the way from a scanner to a record: pages that are not filed yet.
@@ -277,17 +277,24 @@ against a made-up scanner only. Printing isn't built. Why it is so: [design.md, 
   a conflict (409) the same filing may be sent again.
 - **A file larger than `MaxFileBytes`** (`getDocumentStore`) can't be filed. The scan stops at that size and says so, before somebody has sorted 200 pages. Where the practice's server takes no files at all, no paper is drawn in.
 
-**Printing.** Only what the web server has drawn itself or fetched from the API for this person is printed. The page sends no file to print.
+**Printing.** Only what the web server has drawn itself or fetched from the API for this person is printed. The page sends no file to print. So far these are PDFs of the record; papers that the
+web server draws come with the pages that need them.
 
 | Request | With | Answer |
 |---|---|---|
-| `GET /app/printers?For=LabelSingle` | `For`: a `PrintSituation` of the API | `{ "Printers": [{ "Id": "labels", "Name": "Labels, front desk", "IsFirst": true, "Is": "Ready" }] }`. An empty list: the browser prints |
-| `POST /app/printers/{Id}/jobs` | `Idempotency-Key`; `{ "Paper": "..." }` (one that the web server drew) or `{ "DocNum": 5021 }` (a PDF or a picture), and `Copies`, 1 to 20 | 202 `{ "JobId": "..." }`. 502 `printer_unreachable` |
-| `GET /app/printers/{Id}/jobs/{JobId}` | | `{ "Is": "Waiting" }`, `Printing`, `Done`, or `Stopped` with the printer's reason |
-| `GET /app/printers/queues` | | For Setup: the printers that the server's print system (CUPS) knows, with their trays. New ones are added there, by the server's administrator |
+| `GET /app/printers` | | `{ "Printers": [{ "Id": "labels", "Name": "Labels, front desk", "Is": "Ready", "Reason": null }] }`. `Is`: `Ready`, `Printing`, `Stopped`, or `Missing` when the print system doesn't have it. An empty list: the browser prints. `For` (a `PrintSituation` of the API) and `IsFirst` come with the list |
+| `POST /app/printers/{Id}/jobs` | `Idempotency-Key`; `{ "DocNum": 5021 }`, a PDF of at most 32 MB, and `Copies`, 1 to 20 | 202 `{ "JobId": "..." }`, once the print system has it |
+| `GET /app/printers/{Id}/jobs/{JobId}` | | `{ "Is": "Waiting", "Reason": "PaperEmpty" }`; then `Printing`, `Done`, `Stopped`, or `Gone` when the print system has forgotten it |
+| `GET /app/printers/queues` | | For Setup: `{ "Queues": [{ "Queue": "Labels", "About": "...", "Place": "...", "Is": "Ready", "Reason": null }] }`, the printers that the server's print system (CUPS) knows. New ones are added there, by the server's administrator |
 
-- **The same key never prints twice** within 10 minutes. After an answer that was lost the page asks for the job; it doesn't print again by itself.
-- **The web server itself calls `logPrinting`**, once the print system has taken the job. It knows what it printed, so no print goes without its line, and none has a wrong one.
+- **The same key never prints twice** within 10 minutes. When the print system's answer is lost, the answer is `print_in_doubt`, also to the same key again: a person looks at the printer first.
+  After any other refusal nothing was printed, and the same key may try again.
+- **A stored picture isn't printed by the server,** but by the browser. Its file lacks what the record says about it (turned, cropped, brightness), so the paper would show something else than the screen.
+- **A tray** that is used for one kind of paper is a printer of its own in the print system. So the page chooses from one list, and nobody sets trays in two places.
+- **`Reason`** is one of `PaperEmpty`, `PaperJam`, `CoverOpen`, `InkEmpty`, `Paused`, `NotReachable`, or `null`. Nothing that a printer wrote itself goes to the page.
+- **The print system learns nothing about a patient** but the paper itself: each job is called "Open PMS". It runs on the web server's own computer, and another address isn't accepted.
+- **The web server itself calls `logPrinting`**, once the print system has taken the job. It tries for half a minute; should the API not take it then, the
+  program's log says so.
 
 **Who may do what.** The web server asks the API for the person's rights; the page's buttons are only for the eye.
 
@@ -306,7 +313,7 @@ against a made-up scanner only. Printing isn't built. Why it is so: [design.md, 
 | All scans | 512 MB (`OPENPMS_WEB_SCANS_MB`). Without room for a new one: 503 `no_room`, before the paper is drawn in |
 | One session | One scan. One scanner works for one scan at a time |
 | A scan that nobody touches | 15 minutes. At sign-out, at the session's end and when another person signs in, it is gone at once, and the scanner is told to end |
-| A paper that was drawn | 10 minutes, 64 MB for all |
+| A PDF on its way to a printer | 32 MB, two at once; others wait. Papers that the web server draws: 10 minutes, 64 MB for all, when they come |
 
 **To be measured** with a real scanner. Until then the sizes are estimates: a gray letter page of 300 dpi is taken as 1 MB at most, so 128 MB hold 60 sheets with both sides.
 
@@ -317,6 +324,7 @@ also for a scan or a job of another session, as if there were none.
 | When | Codes |
 |---|---|
 | Beginning to scan | 409 `scanner_busy`; 409 `scan_open` with the `ScanId` of pages that aren't filed yet; 409 `files_not_accepted`; 503 `no_room` |
+| Printing | 502 `printer_unreachable` and `printer_refused`: nothing was printed. 502 `print_in_doubt`. 422 `not_printable`: the browser prints it. 404 `no_such_printer`, `no_such_job` |
 | Filing | 409 `scan_at_work`: still scanning or filing. 422 `bad_pages`. 422 `page_broken` with the `Number` of a page that can't be read: leave it out. `save_in_doubt`: send the same again |
 
 **Decided with it**
@@ -362,6 +370,7 @@ Everything is given in the environment. There is no settings file yet.
 | `OPENPMS_DIRECTORY_AUTHORITY` | File (PEM) of the authority that the directory's certificate comes from |
 | `OPENPMS_KERBEROS_REALM` | For the Windows account without typing: the domain as Kerberos writes it, `EXAMPLE.COM`. `KRB5_KTNAME` names the key table with the key of `HTTP/<first of OPENPMS_WEB_NAMES>`. Only in a program built with `--features kerberos` |
 | `OPENPMS_WEB_HELPERS` | Only in a program built with the feature `helper`: the file with the pairings of helpers, which the server writes. Without it no helper can come in. Needs HTTPS |
+| `OPENPMS_WEB_PRINT_SYSTEM` | The print system (CUPS) of this computer, `127.0.0.1:631` if nothing is said |
 | `OPENPMS_WEB_SCAN_MB`, `OPENPMS_WEB_SCANS_MB` | How much one scan and all scans may hold in memory; 128 and 512 if nothing is said |
 
 **Against the API's trial server:** build the page (`npm run build` in `web`), then `cargo run -p web-server --features trial`. Only with `trial` can one sign in, by choosing one of the

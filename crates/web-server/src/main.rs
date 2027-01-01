@@ -27,6 +27,7 @@ mod own;
 mod page;
 mod pass_on;
 mod pictures;
+mod prints;
 mod refusal;
 mod scans;
 mod sessions;
@@ -62,10 +63,11 @@ struct App {
     is_https: bool,
     pictures: pictures::Places,
     scans: Arc<scans::Scans>,
+    prints: prints::Prints,
 }
 
 impl App {
-    fn new(api: Api, names: Vec<String>, ways: Ways, is_https: bool, scans: scans::Scans) -> Arc<Self> {
+    fn new(api: Api, names: Vec<String>, ways: Ways, is_https: bool, scans: scans::Scans, prints: prints::Prints) -> Arc<Self> {
         Arc::new(Self {
             api,
             sessions: Arc::default(),
@@ -75,6 +77,7 @@ impl App {
             is_https,
             pictures: pictures::Places::new(),
             scans: Arc::new(scans),
+            prints,
         })
     }
 }
@@ -86,6 +89,7 @@ fn routes(app: &Arc<App>, more: Router) -> Router {
         .merge(own::routes())
         .merge(pictures::routes())
         .merge(scans::routes())
+        .merge(prints::routes())
         .route("/api/{*path}", any(pass_on::pass_on))
         .fallback_service(get(page::serve))
         .with_state(Arc::clone(app))
@@ -97,9 +101,10 @@ fn routes(app: &Arc<App>, more: Router) -> Router {
 async fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
     let settings = Settings::read()?;
     let api = Api::new(&settings.api, &settings.authority, &settings.certificate, &settings.key)?;
-    // The list of scanners comes with a preference of the API (docs/parity.md, G10). Until then there are none.
+    // The list of scanners and printers comes with a preference of the API (docs/parity.md, G10). Until then there are none.
     let scans = scans::Scans::new(Vec::new(), settings.scans, scanning::Limits::default());
-    let app = App::new(api, settings.names, settings.ways, settings.https.is_some(), scans);
+    let prints = prints::Prints::new(Vec::new(), prints::PrintSystem::new(settings.print_system));
+    let app = App::new(api, settings.names, settings.ways, settings.https.is_some(), scans, prints);
     let listener = TcpListener::bind(settings.listen).await?;
     println!("Listening on {}://{}", if app.is_https { "https" } else { "http" }, listener.local_addr()?);
     if cfg!(feature = "trial") {

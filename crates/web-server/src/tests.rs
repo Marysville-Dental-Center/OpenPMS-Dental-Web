@@ -7,6 +7,7 @@ use crate::{
     helper_pairing::Known,
     helper_routes::Around,
     helper_start::{self, Ready},
+    prints::{PrintSystem, Prints},
     routes,
     scans::{Scans, Sizes},
     sign_in::{Shown, Tickets, Ways},
@@ -233,6 +234,7 @@ async fn stored(Path(number): Path<u32>, headers: HeaderMap) -> Response {
         1 if headers.get("if-none-match").is_some_and(|held| held == "\"x\"") => StatusCode::NOT_MODIFIED.into_response(),
         1 | 4 => ([(header::ETAG, "\"x\"")], xray).into_response(),
         2 => "text".into_response(),
+        30 => "%PDF-1.4 invented".into_response(),
         _ => (StatusCode::FORBIDDEN, Json(json!({ "title": "No", "status": 403, "code": "permission_denied" }))).into_response(),
     }
 }
@@ -299,8 +301,21 @@ async fn signed_in() -> Trial {
     signed_in_with(Scans::new(Vec::new(), Sizes { one: 0, all: 0 }, scanning::Limits::default())).await
 }
 
+fn no_printers() -> Prints {
+    Prints::new(Vec::new(), PrintSystem::new(SocketAddr::from(([127, 0, 0, 1], 1))))
+}
+
 /// The same with scanners.
 pub async fn signed_in_with(scans: Scans) -> Trial {
+    signed_in_to(scans, no_printers()).await
+}
+
+/// The same with printers.
+pub async fn signed_in_to_print(prints: Prints) -> Trial {
+    signed_in_to(Scans::new(Vec::new(), Sizes { one: 0, all: 0 }, scanning::Limits::default()), prints).await
+}
+
+async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
     let made = Made::default();
     let api = Router::new()
         .route("/api/v1/auth/sessions/Refresh", post(refresh))
@@ -319,6 +334,7 @@ pub async fn signed_in_with(scans: Scans) -> Trial {
         .route("/api/v1/documents/Files/Discard", post(record))
         .route("/api/v1/documents/Store", get(store))
         .route("/api/v1/documents", post(record))
+        .route("/api/v1/audit/trail/Printing", post(record))
         .route("/api/v1/documents/{number}/File", get(stored))
         .route("/api/v1/documents/{number}/View", get(view))
         .route("/api/v1/events", get(|| async { ([(header::CONTENT_TYPE, "text/event-stream")], EVENTS) }))
@@ -328,7 +344,7 @@ pub async fn signed_in_with(scans: Scans) -> Trial {
     let address = format!("http://{}", listener.local_addr().expect("an address"));
     tokio::spawn(async move { axum::serve(listener, api).await });
 
-    let app = App::new(Api::plain(&address, SHORT), vec!["pms.example.com".into()], ways(), true, scans);
+    let app = App::new(Api::plain(&address, SHORT), vec!["pms.example.com".into()], ways(), true, scans, prints);
     let issued: Issued = serde_json::from_value(tokens(0)).expect("as the API writes it");
     Trial::of(app, made, &issued)
 }
@@ -546,6 +562,7 @@ async fn before(address: &str) -> Trial {
         is_https: true,
         pictures: crate::pictures::Places::new(),
         scans: Arc::clone(&trial.app.scans),
+        prints: no_printers(),
     };
     Trial { app: Arc::new(app), ..trial }
 }

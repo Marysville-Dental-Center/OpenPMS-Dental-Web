@@ -496,7 +496,7 @@ there for all desktop systems and ChromeOS from version 144. Firefox and Safari 
 |---|---|
 | One printer, no dialog | Policy |
 | Labels on a second printer | The label printer in the network. If it hangs on USB: the dialog, or that computer's default printer is the label printer |
-| Another tray | Printer in the network, tray set for the kind of paper. Else the dialog |
+| Another tray | Printer in the network; the tray is a printer of its own in the server's print system. Else the dialog |
 | At another desk, from a tablet | Printer in the network |
 | A printer on USB at another desk | Not possible |
 
