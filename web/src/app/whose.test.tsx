@@ -9,6 +9,7 @@ import {
   useLocation,
 } from "@tanstack/react-router";
 import { act, render, screen, waitFor } from "@testing-library/react";
+import { useEffect } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { AskProvider } from "../ui/Dialog";
 import { newMemory } from "./data";
@@ -18,11 +19,18 @@ import { notOpen, PatientProvider, usePatient } from "./patient";
 import { useWhose } from "./whose";
 
 let asked = 0;
+/** How often the page was begun. */
+let begun = 0;
+/** The answer whether they may be opened waits for this. */
+let answer: Promise<void> = Promise.resolve();
 beforeEach(() => {
   asked = 0;
+  begun = 0;
+  answer = Promise.resolve();
   vi.stubGlobal("fetch", async (_: string, { body = "{}" }: { body?: string }) => {
     asked += 1;
     const [PatNum] = JSON.parse(body).PatNums;
+    await answer;
     return Response.json({ Items: [{ PatNum, MayOpen: PatNum !== 914 }], HasMore: false });
   });
 });
@@ -30,7 +38,15 @@ afterEach(() => void vi.unstubAllGlobals());
 
 function Claim({ number, tab }: { number: number; tab: string | null }) {
   useWhose(number, tab);
-  return <p>{`Claim of ${number}`}</p>;
+  useEffect(() => {
+    begun += 1;
+  }, []);
+  return (
+    <>
+      <p>{`Claim of ${number}`}</p>
+      <input aria-label="Note" />
+    </>
+  );
 }
 let selected: ReturnType<typeof usePatient>;
 function Inside() {
@@ -85,6 +101,25 @@ test("a page with a head of its own is asked about too", async () => {
   expect(await screen.findByText(notOpen)).toBeTruthy();
   expect(isSeen("Claim of 914")).toBe(false);
 });
+
+test.each(["/claims/912", "/appointments/912"])(
+  "%s: while it is asked the page is only covered, and is begun once",
+  async (address) => {
+    let say = () => {};
+    answer = new Promise((done) => {
+      say = done;
+    });
+    await open(address);
+    const note = screen.getByLabelText<HTMLInputElement>("Note");
+    expect(isSeen("Claim of 912")).toBe(false);
+    note.value = "Made-up words";
+    await act(async () => say());
+    await waitFor(() => expect(isSeen("Claim of 912")).toBe(true));
+    expect(screen.getByLabelText("Note")).toBe(note);
+    expect(note.value).toBe("Made-up words");
+    expect([begun, asked]).toEqual([1, 1]);
+  },
+);
 
 test("with somebody who may be, it shows", async () => {
   await open("/claims/912");

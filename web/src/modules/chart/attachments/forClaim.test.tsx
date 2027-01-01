@@ -193,9 +193,11 @@ describe("the procedure's page, where the alert leads", () => {
       etag: '"v3"',
     });
     const part = await open();
-    await part.findByText(/held until you have completed these/);
-    // Once it is known that its patient may be opened.
-    fireEvent.click(await part.findByRole("button", { name: "Complete" }));
+    const words = await part.findByText(/held until you have completed these/);
+    // While it is asked whether its patient may be opened the page is there already, covered: nobody can press anything, and it isn't begun anew.
+    const complete = await part.findByRole("button", { name: "Complete" });
+    expect(words.isConnected).toBe(true);
+    fireEvent.click(complete);
     await part.findByText(/Completed by Front Desk 01\/01\/2027 12:58 PM/);
     expect(sent()).toEqual([
       ["PUT", "/procedurelogs/12/Attachments", { DocNums: [31], Narrative: null }, '"v1"'],
