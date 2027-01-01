@@ -35,6 +35,7 @@ import {
   isBank,
   newCardBody,
   nextCharge,
+  otherCardFor,
   type SavedCard,
   showsAccountType,
   type WeekDay,
@@ -172,6 +173,15 @@ function Form({
     const found = lists.find("ProcedureCodes", "ProcCode", code);
     return [code, found?.LaymanTerm || found?.Descript].filter(Boolean).join(", ");
   };
+  /** Of those that are added here. The server asks about them at Save as well. */
+  const paidTwice = mine.Procedures.filter((code) => isNew || !form.before.Procedures.includes(code)).flatMap(
+    (code) => {
+      const other = otherCardFor(code, isNew ? 0 : card.CreditCardNum, all?.Items ?? [], today);
+      return other
+        ? [`${code} is on ${cardText(other)} already: with both cards the patient is charged twice for it.`]
+        : [];
+    },
+  );
   const save = async () => {
     const isSaved = await form.save();
     if (isSaved) onClose();
@@ -367,6 +377,7 @@ function Form({
             none="None"
             canBeNone
             value={null}
+            hint={paidTwice.join(" ") || undefined}
             choices={codes
               .filter((one) => !mine.Procedures.includes(one.ProcCode))
               .map((one) => ({ value: one.ProcCode, short: one.ProcCode, text: one.LaymanTerm || one.Descript }))}

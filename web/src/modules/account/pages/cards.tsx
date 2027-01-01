@@ -269,6 +269,7 @@ function Shown({
           <li key={card.CreditCardNum}>
             <One
               card={card}
+              place={cards.length > 1 ? index + 1 : undefined}
               today={today}
               lists={lists}
               plan={plans.find((one) => one.PayPlanNum === card.PayPlanNum)?.Date}
@@ -302,6 +303,7 @@ type Move = Blocked & { run: () => void };
 
 function One({
   card,
+  place,
   today,
   lists,
   plan,
@@ -313,6 +315,8 @@ function One({
   onDelete,
 }: {
   card: SavedCard;
+  /** Among several, which one is charged first; it also tells two with the same title apart. */
+  place: number | undefined;
   today: Day;
   lists: Lists;
   plan: string | null | undefined;
@@ -340,7 +344,7 @@ function One({
   const { run: down, ...noDown } = onDown;
   return (
     <Card
-      title={comesBack ? "Recurring charge" : "No recurring charge"}
+      title={`${place ? `${place}. ` : ""}${comesBack ? "Recurring charge" : "No recurring charge"}`}
       actions={
         <>
           <Button icon="edit" onPress={onEdit}>

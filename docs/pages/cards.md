@@ -32,7 +32,7 @@ company was ever asked, nor was CareCredit**: charges, returns, voids and CareCr
 
 ## Saved Cards
 
-Each card with its last four digits, its expiration, who holds it, its clinic where there are clinics, and its recurring charge. Up and Down change the order; the first one is charged first.
+Each card with its last four digits, its expiration, who holds it, its clinic where there are clinics, and its recurring charge. Up and Down change the order; the first one is charged first, so among several each has its number.
 
 | What | Operation | To know |
 |---|---|---|
@@ -40,6 +40,7 @@ Each card with its last four digits, its expiration, who holds it, its clinic wh
 | One card | `getCreditCard` | It has the version for the save |
 | Save | `updateCreditCard`, version | Only what was changed, so a change by the recurring charges stays |
 | Reuse Existing Card | The same, or `createCreditCard` with `CopyOfCreditCardNum` | A card that has a recurring charge is there once more, for a second one |
+| Add Procedure | | If another active card of the patient pays the added procedure already, the field names that card, as the patient would be charged twice. At Save the server asks about it (`procedure_on_other_card`; `FormCreditCardEdit:517` asks as it is added) |
 | Delete | `deleteCreditCard`, version | With `AtProcessor` where the card company has to remove it. If it doesn't, or nobody can tell, a person decides whether it is deleted here all the same |
 | What stays as the card company has it | | With PayConnect the expiration, with PaySimple the zip too: with another one the card could not be charged any more |
 | Another expiration | `updateCreditCard` with `AtProcessor` | The same, for X-Web and Global Payments V1 |

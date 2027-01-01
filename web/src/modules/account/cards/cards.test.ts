@@ -11,10 +11,10 @@ import {
   expiryText,
   fixedFields,
   frequencyText,
-  isOnOtherCard,
   lastFour,
   newCardBody,
   nextCharge,
+  otherCardFor,
   readExpiry,
   type SavedCard,
   shownCards,
@@ -145,9 +145,9 @@ test("a second charge on a card begins without the first one's", () => {
 
 test("a procedure that another active card pays is known", () => {
   const cards = [card(), { ...recurring, CreditCardNum: 8, Procedures: ["EX001"] }];
-  expect(isOnOtherCard("EX001", 7, cards, "2027-01-01")).toBe(true);
-  expect(isOnOtherCard("EX001", 8, cards, "2027-01-01")).toBe(false);
-  expect(isOnOtherCard("EX001", 7, cards, "2027-03-01")).toBe(false);
+  expect(otherCardFor("EX001", 7, cards, "2027-01-01")?.CreditCardNum).toBe(8);
+  expect(otherCardFor("EX001", 8, cards, "2027-01-01")).toBeUndefined();
+  expect(otherCardFor("EX001", 7, cards, "2027-03-01")).toBeUndefined();
 });
 
 test.each([

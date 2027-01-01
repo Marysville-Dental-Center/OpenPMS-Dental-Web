@@ -41,6 +41,7 @@ vi.mock("../../../app/clinicHere", () => ({ useClinicHere: () => works.here }));
 let granted: string[];
 let prefs: Record<string, string>;
 let programs: object[];
+let procedures: string[];
 let cards: SavedCard[];
 let features: Record<string, string[]>;
 let sent: { name: string; body: Record<string, unknown> | undefined; etag: string | null }[];
@@ -65,6 +66,8 @@ const card = (CreditCardNum: number, more: Partial<SavedCard> = {}): SavedCard =
   IsRecurringActive: true,
   ...more,
 });
+const codes = () =>
+  procedures.map((ProcCode, at) => ({ CodeNum: at + 1, ProcCode, Descript: `Made-up ${ProcCode}`, LaymanTerm: "" }));
 const transaction = (more: object) => ({
   CardTransactionNum: 5,
   Kind: "Sale",
@@ -96,7 +99,11 @@ async function serve(address: string, { method = "GET", body, headers }: Request
     return say(200, { TimeZone: "America/Los_Angeles", Parts: [{ Name: "x", Resources }] });
   }
   if (path === "/referencedata") {
-    const rows = { ...rowsOf({ prefs }), Programs: programs } as unknown as Record<string, unknown[]>;
+    const rows = {
+      ...rowsOf({ prefs }),
+      Programs: programs,
+      ...(procedures.length > 0 && { ProcedureCodes: codes() }),
+    } as unknown as Record<string, unknown[]>;
     return say(200, {
       Items: (url.searchParams.get("Lists") ?? "")
         .split(",")
@@ -141,6 +148,7 @@ beforeEach(() => {
   version = '"x1"';
   granted = ["AccountModule", "PaymentCreate"];
   programs = [{ ProgramNum: 1, ProgName: "PayConnect", Enabled: true }];
+  procedures = [];
   cards = [
     card(7, {
       ChargeAmt: 70,
@@ -228,7 +236,8 @@ test("each card with its recurring charge", async () => {
   open();
   expect(await screen.findByText("•••• 0142")).toBeTruthy();
   expect(screen.getByText("10th of each month")).toBeTruthy();
-  expect(screen.getByText("No recurring charge")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "1. Recurring charge" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "2. No recurring charge" })).toBeTruthy();
   await expectNoAxeFaults();
 });
 
@@ -241,6 +250,40 @@ test("a change sends only what is different, with the version of the card", asyn
   await press("Save");
   await waitFor(() => expect(names()).toEqual(["PUT /creditcards/7"]));
   expect(sent[0]).toMatchObject({ body: { ChargeAmt: 80.5 }, etag: '"x1"' });
+});
+
+test("a procedure added that another active card pays: the field names the card, and what was there before isn't told", async () => {
+  const charged = { ChargeAmt: 70, DateStart: "2026-03-10", ChargeFrequency: { DaysOfMonth: [10] }, IsRecurring: true };
+  cards = [
+    card(7, { ...charged, Procedures: ["EX002"] }),
+    card(8, { ...charged, CCNumberMasked: "XXXXXXXXXXXX0177", Procedures: ["EX001", "EX002"] }),
+  ];
+  procedures = ["EX001", "EX002", "EX003"];
+  open();
+  fireEvent.click((await screen.findAllByRole("button", { name: "Edit" }))[0] as HTMLElement);
+  await screen.findByRole("button", { name: /^EX002/ });
+  const told = /is on •••• 0177 already: with both cards the patient is charged twice/;
+  expect(screen.queryByText(told)).toBe(null);
+  const addOne = async (name: RegExp) => {
+    fireEvent.click(screen.getByLabelText("Add Procedure"));
+    fireEvent.click(await screen.findByRole("option", { name }));
+  };
+  await addOne(/EX003/);
+  await screen.findByRole("button", { name: /^EX003/ });
+  expect(screen.queryByText(told)).toBe(null);
+  await addOne(/EX001/);
+  expect((await screen.findByText(told)).textContent).toMatch(/^EX001 is on/);
+  await expectNoAxeFaults();
+  // It is a hint: the save goes, and the server asks.
+  await press("Save");
+  await waitFor(() => expect(sent[0]).toMatchObject({ body: { Procedures: ["EX002", "EX003", "EX001"] } }));
+});
+
+test("a card that is there once more has the procedures of the first, which pays them already", async () => {
+  cards = [{ ...(cards[0] as SavedCard), Procedures: ["EX001"] }];
+  open();
+  await choose(/^More for .*0142/, "Reuse Existing Card");
+  expect(await screen.findByText(/^EX001 is on •••• 0142 already/)).toBeTruthy();
 });
 
 test("a whole card number can't be typed: the field takes four digits", async () => {

@@ -329,9 +329,14 @@ export function newCardBody(
   };
 }
 
-/** Another active card of the patient pays this procedure: with both it is charged twice. */
-export const isOnOtherCard = (code: string, CreditCardNum: number, cards: readonly SavedCard[], today: Day): boolean =>
-  cards.some(
+/** The patient's other active card that pays this procedure: with both it is charged twice. Of all cards, also those that aren't shown. */
+export const otherCardFor = (
+  code: string,
+  CreditCardNum: number,
+  cards: readonly SavedCard[],
+  today: Day,
+): SavedCard | undefined =>
+  cards.find(
     (one) =>
       one.CreditCardNum !== CreditCardNum &&
       Boolean(one.DateStart && one.DateStart <= today) &&
