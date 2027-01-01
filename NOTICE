@@ -249,12 +249,12 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later, and
       OpenPmsDental/Main Modules/ControlImages.Reads.cs (ShowInfoOfNew), the
       fork's own part, AGPL-3.0-or-later
-  web/src/modules/imaging/useImport.ts, Import.tsx, incoming.ts, useFileDrop.ts
-  and freeSlots in changes/mounts.ts
+  web/src/modules/imaging/useImport.ts, Import.tsx, incoming.ts, useFileDrop.ts,
+  usePaste.ts and freeSlots in changes/mounts.ts
     files go among a patient's images or into a mount, written anew
       from OpenPmsDental/User Controls/ControlImageDisplay.cs
-      (ToolBarImportSingle, ToolBarImportMount, GetAvailSlots,
-      panelMain_DragDrop), OpenPmsDental/Main Modules/ControlImages.cs
+      (ToolBarImportSingle, ToolBarImportMount, ToolBarPaste_Click,
+      GetAvailSlots, panelMain_DragDrop), OpenPmsDental/Main Modules/ControlImages.cs
       (imageSelector_DragDropImport),
       WpfControlsOD/UI/Controls/ImagingModule/ImageSelector.xaml.cs (the drop of
       files) and OpenPmsDentalBusiness/Imaging/ImageStore.cs (Import,

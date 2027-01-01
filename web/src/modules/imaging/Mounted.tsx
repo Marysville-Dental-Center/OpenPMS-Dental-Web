@@ -187,12 +187,16 @@ function OpenMount({
     setDone({ words, docNum, to });
     goTo(to);
   };
-  const free: Receiver["free"] = (from = inSlot?.slot.MountItemNum ?? null) => ({
-    mountNum,
-    name: mount.Mount.Description || "Mount",
-    category: mount.Mount.DocCategory ?? 0,
-    slots: mounts.freeSlots(mount, from),
-  });
+  const free: Receiver["free"] = (from = inSlot?.slot.MountItemNum ?? null) => {
+    const slots = mounts.freeSlots(mount, from);
+    return {
+      mountNum,
+      name: mount.Mount.Description || "Mount",
+      category: mount.Mount.DocCategory ?? 0,
+      slots,
+      isChosen: from !== null && slots[0]?.mountItemNum === from,
+    };
+  };
   useImperativeHandle(receiver, () => ({
     willDo: willPut,
     put: (row, to) => void put(row, to),

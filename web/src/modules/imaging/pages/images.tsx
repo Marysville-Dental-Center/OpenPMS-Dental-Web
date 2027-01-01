@@ -47,6 +47,7 @@ import { type FileGoal, useFileDrop } from "../useFileDrop";
 import { type Order, useImport } from "../useImport";
 import { type Filing, type Receiver, useListDrag } from "../useListDrag";
 import { useNew } from "../useNew";
+import { type Pasted, readPasted, usePasteKey } from "../usePaste";
 import { useWhole } from "../useWhole";
 import { WithLists } from "../WithLists";
 import { useWho } from "../who";
@@ -429,6 +430,28 @@ function ImagesOf({
     pickedFor.current = { into: where(), session: currentSession() };
     picker.current?.click();
   };
+  const paste = ({ given, isPicture }: Pasted, into: Order["into"]) => {
+    const no = blockedText(mayCreate);
+    if (no || given.length === 0)
+      return tell({ kind: "warning", text: no ?? "No picture or file is on the clipboard." });
+    if (isPicture && "mount" in into && !into.mount.isChosen)
+      return tell({ kind: "warning", text: "Choose an empty slot in the mount first." });
+    void bringIn(given, into, false);
+  };
+  usePasteKey((pasted) => paste(pasted, where()));
+  const pasteByButton = async () => {
+    // The browser may ask for leave first, and that can take long.
+    const into = where();
+    const session = currentSession();
+    const pasted = await readPasted().catch(() => undefined);
+    if (!isHere.current || currentSession() !== session) return;
+    if (pasted) return paste(pasted, into);
+    const text =
+      pasted === null
+        ? "No picture is on the clipboard. Files that were copied in Windows come with Ctrl+V."
+        : "The browser doesn't let this page read the clipboard. Press Ctrl+V instead.";
+    tell({ kind: "warning", text });
+  };
   const takesFiles = (goal: FileGoal) =>
     "slot" in goal
       ? receiver.current !== null
@@ -562,7 +585,7 @@ function ImagesOf({
         <div className={styles.item}>
           {item === null ? (
             <Empty title={rows.length === 0 ? "This patient has no images" : "Choose an image"}>
-              <p>To add one, press Import, or drop files on a category of the list.</p>
+              <p>To add one, press Import or Paste, or drop files on a category of the list.</p>
               {chosen && category && category.rows.length > 0 && <PrintAllButton entry={printAllOf(category)} />}
             </Empty>
           ) : !row ? (
@@ -629,6 +652,9 @@ function ImagesOf({
           <>
             <Button {...mayCreate} onPress={pickFiles}>
               Import
+            </Button>
+            <Button {...mayCreate} aria={{ "aria-keyshortcuts": "Control+V" }} onPress={() => void pasteByButton()}>
+              Paste
             </Button>
             <Button onPress={openForms}>Forms</Button>
           </>,

@@ -23,6 +23,8 @@ export interface MountPlace {
   name: string;
   category: number;
   slots: readonly FreeSlot[];
+  /** The first of them is the one that somebody has chosen. */
+  isChosen: boolean;
 }
 
 /** What lies in a slot: an image, a photo or a scanned page, and no mount and no other file (MountRegroup.cs, GetDropRefusal). */

@@ -2481,6 +2481,82 @@ test("one file goes into the slot that is chosen, and the mount stays as it is",
   expect((await slot()).getAttribute("aria-selected")).toBe("true");
 });
 
+const pasted = (on: Element, ...given: File[]) =>
+  fireEvent.paste(on, {
+    clipboardData: { types: given.length > 0 ? ["Files"] : ["text/plain"], files: given, items: [] },
+  });
+
+test("Ctrl+V: a picture or files, but not for who writes or stands in a panel", async () => {
+  await startImports();
+  await mayImport();
+  pasted(document.body);
+  await screen.findByText("No picture or file is on the clipboard.");
+  pasted(document.querySelector("header input") as Element, fileOf("image.png"));
+  pasted(document.body, fileOf("image.png"));
+  const info = await inPanel("Item Info");
+  await info.findByText(/^This file is new\./);
+  expect(sent("POST /documents/Files")).toMatchObject([{ PatNum: 912, Extension: ".png" }]);
+  const [record] = sent("POST /documents");
+  expect(record).toMatchObject({ DocCategory: 105, ImgType: "Photo" });
+  // A picture has no day of its own.
+  expect(Math.abs(Date.parse(String(record?.DateCreated)) - Date.now())).toBeLessThan(120_000);
+  pasted(info.getByRole("textbox", { name: /^Description/ }), fileOf("image.png"));
+  fireEvent.click(info.getByRole("button", { name: "Cancel" }));
+  await screen.findByText("The file was taken back.");
+  await waitFor(() => expect(panel()).toBeNull());
+
+  pasted(document.body, fileOf("One.pdf"), fileOf("Two.pdf"));
+  const box = await inPlainPanel("Import");
+  await box.findByRole("button", { name: "Import 2 files" });
+  expect(sent("POST /documents")).toHaveLength(1);
+});
+
+test("into a mount a picture goes only into an empty slot that is chosen", async () => {
+  await startImports("/patients/912/images?mount=912");
+  await mayImport();
+  const choose = async (name: RegExp) => fireEvent.click(await screen.findByRole("option", { name }));
+  await choose(/^Slot 1,|^Slot 1\b/);
+  pasted(document.body, fileOf("image.png"));
+  await screen.findByText("Choose an empty slot in the mount first.");
+  expect(panel()).toBeNull();
+  await choose(/^Slot 18/);
+  pasted(document.body, fileOf("image.png"));
+  await screen.findByText('Imported into slot 18 of "Full mouth".');
+  expect(sent("POST /documents")).toMatchObject([{ MountItemNum: 18, ImgType: "Photo" }]);
+});
+
+test("the button Paste: a picture, none, and a browser that doesn't allow it", async () => {
+  const clipboard = vi.spyOn(navigator, "clipboard", "get");
+  const gives = (read: () => Promise<unknown>) => clipboard.mockReturnValue({ read } as unknown as Clipboard);
+  await startImports();
+  await mayImport();
+  gives(() => Promise.reject(new DOMException("no", "NotAllowedError")));
+  press("Paste");
+  await screen.findByText(/^The browser doesn't let this page read the clipboard\. Press Ctrl\+V/);
+  gives(async () => [{ types: ["text/plain"] }]);
+  press("Paste");
+  await screen.findByText(/^No picture is on the clipboard\./);
+
+  // Another patient is there when the browser has asked: then it goes to nobody.
+  const picture = [{ types: ["text/html", "image/png"], getType: async () => new Blob(["x"], { type: "image/png" }) }];
+  let answer = () => {};
+  gives(() => new Promise((done) => (answer = () => done(picture))));
+  press("Paste");
+  await selectElsewhere(913);
+  await tree();
+  answer();
+  await new Promise((done) => setTimeout(done, 50));
+  expect(panel()).toBeNull();
+  expect(asked.some((one) => one.includes("/documents/Files"))).toBe(false);
+
+  gives(async () => picture);
+  await mayImport();
+  press("Paste");
+  await (await inPanel("Item Info")).findByText(/^This file is new\./);
+  expect(sent("POST /documents")).toMatchObject([{ PatNum: 913, ImgType: "Photo" }]);
+  clipboard.mockRestore();
+});
+
 test("when what the practice takes can't be read, nothing is sent until it can", async () => {
   await startImports();
   instead.set("/api/v1/documents/Store", { status: 503, code: "database_unavailable" });

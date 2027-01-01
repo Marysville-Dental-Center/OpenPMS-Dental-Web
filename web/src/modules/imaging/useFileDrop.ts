@@ -20,7 +20,7 @@ function goalAt(event: DragEvent): FileGoal | undefined {
 const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes("Files") ?? false;
 
 /** A folder comes as a file that can't be read, and only its entry says what it is. */
-function givenIn({ items, files }: DataTransfer): Given[] {
+export function givenIn({ items, files }: DataTransfer): Given[] {
   const found = [...(items ?? [])].flatMap((one): Given[] => {
     const file = one.kind === "file" ? one.getAsFile() : null;
     return file ? [{ file, isFolder: one.webkitGetAsEntry?.()?.isDirectory ?? false }] : [];

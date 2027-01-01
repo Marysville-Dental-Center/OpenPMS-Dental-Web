@@ -3,7 +3,7 @@
 Scan, import, paste, and files that come by themselves from a folder. Part of [Imaging](images.md). X-rays and the camera have their own place (`capture`, phase 4).
 
 **Status.** 2027-01-01. Read in the Windows app at `08423b383`: what `ControlImages*.cs` and `ControlImageDisplay*.cs` do when something is brought in. The drivers of the scanners were not read, as no
-scanner on USB is taken over (owner, 2026-12-31). Built are **Import** with files dropped on a category or a mount, and **Forms** of [Imaging](images.md). The rest: phases 2 and 4.
+scanner on USB is taken over (owner, 2026-12-31). Built are **Import** with files dropped on a category or a mount, **Paste**, and **Forms** of [Imaging](images.md). The rest: phases 2 and 4.
 
 ## What a new item gets
 
@@ -25,7 +25,8 @@ scanner on USB is taken over (owner, 2026-12-31). Built are **Import** with file
 | Import, without a mount | `ImageCreate` | Choose files. One by itself goes at once, and its [details](image-info.md) open; who leaves them without saving takes it back. Several stand in the panel first, where their category can be changed | `uploadDocumentFile`, `createDocument` |
 | Files dropped on a category, or on the list below them | `ImageCreate` | Not on a hidden one. Several: asks first, with the patient, the category and how many. No details open; the last one is chosen | The same |
 | Import while a mount is open, or files dropped on it | `ImageCreate` | Images only. They fill the free slots from the chosen one on, or from where they are dropped, and then those before it. Too few: "Not enough slots in the mount for the number of files selected.", and none goes. No details open | The same, with `MountItemNum` |
-| Paste | `ImageCreate` | A picture or files from elsewhere: as above. An item copied in this app: a copy with everything but the signature | The same, or `copyImages` |
+| Paste (`Ctrl+V`) | `ImageCreate` | A picture, such as a part of the screen: a photo of this moment, kept as the browser gives it (PNG), and its details open as of one file. With a mount open it goes only into an empty slot that is chosen: "Choose an empty slot in the mount first." Files that were copied in Windows: as with Import, and only by `Ctrl+V`, as a browser shows them to no button. Not while one writes, or in a panel | The same |
+| Paste an item that was copied in this app | `ImageCreate` | A copy with everything but the signature. Not built: what **Copy** put on the clipboard comes back as a new photo of what was seen | `copyImages` |
 | Scan, one page or many | `ImageCreate` | The scanner in the network; many pages become one PDF. Then the details; Cancel there takes it back | The same |
 | Import Automatically | `ImageCreate` | A folder; Start; each new file goes into the next free slot, or in as a single image, and then leaves the folder. Files that were there before are left alone | The same |
 | Forms | `ImagingModule` | [Imaging](images.md) | The same, with `Origin` `ImagesForm` |
@@ -76,7 +77,7 @@ Buttons in the toolbar of Imaging; a panel that names patient and category, with
 
 ## Not done, not tried
 
-Import and Forms are tried against made-up answers, in Chromium at 1280, 1024 and 820 pixels, by keyboard and with axe; not against the API's trial server and not with a real scanner's or camera's files. Import reads each
+Import, Paste and Forms are tried against made-up answers, in Chromium at 1280, 1024 and 820 pixels, by keyboard and with axe; not against the API's trial server and not with a real scanner's or camera's files. Import reads each
 file whole into the browser's memory to work out its SHA-256, so a very long film may be too much for it; the line says so then. The Windows app can send new images of some categories to an image analysis by itself; the web app
 doesn't.
 
