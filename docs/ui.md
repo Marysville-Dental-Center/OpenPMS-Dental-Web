@@ -76,6 +76,7 @@ choice of a clinic; **Show on the right side**; saved lists; "In the Windows app
   set it so.
 - **A medical alert is never cut off,** at any size: premedication, the urgent medical note, allergies and problems that are marked so stand there whole. What there is no room for becomes a
   red button that says how many there are ("3 alerts") and opens them all. Never "…" at the end of one.
+- **Directions of a drug, a dose, a limit and an allergy's reaction are never cut off either,** in no list: the row gets a second line.
 
 ## Finding things
 
