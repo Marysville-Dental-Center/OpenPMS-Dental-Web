@@ -87,7 +87,9 @@ export function MoveSubscribers() {
       <Card title="Plan to move subscribers from">
         <PlanField value={from} row={one} readOnly={isBusy} onChange={setFrom} />
         <p className={styles.quiet}>
-          {one ? `${counted(one.SubscriberCount, "subscriber")}. ` : ""}It keeps its claims and is hidden at the end.
+          {one?.IsHidden
+            ? `It is hidden. ${counted(one.SubscriberCount, "subscriber")} stand on it still: also those who were moved, as its claims need them.`
+            : `${one ? `${counted(one.SubscriberCount, "subscriber")}. ` : ""}It keeps its claims and is hidden at the end.`}
         </p>
       </Card>
       <Card title="Plan to move subscribers to">

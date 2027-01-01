@@ -15,7 +15,7 @@ A view says which operatories and providers stand in the book, and what an appoi
 | One | The name can't be blank; at most 5 letters of abbreviation. Providers: those of the clinic and those of none | `FormOperatoryEdit:93`, `FormOperatoryEdit:232` |
 | Is Hidden | Not while it has future appointments; the server knows. Operatories are never deleted | `FormOperatoryEdit:237` |
 | Update provs on future appts | The appointments from today on take the providers of the schedule. Needs `AppointmentEdit`. It says how many were changed and how many stayed | `FormOperatoryEdit:118` |
-| Combine | Two or more, and the one that stays. The server counts the appointments and asks. Nothing is combined when any would overlap | `FormOperatories:190` |
+| Combine | Two or more, and the one that stays. Two of the same name are told apart by the abbreviation. The server counts the appointments and asks. Nothing is combined when any would overlap | `FormOperatories:190` |
 
 **Operations:** `getAllOperatorys`, `getOperatory`, `createOperatory`, `updateOperatory`, `replaceOperatorys`, `mergeOperatories`, `updateOperatoryAppointmentProviders`. Right: `Setup`.
 

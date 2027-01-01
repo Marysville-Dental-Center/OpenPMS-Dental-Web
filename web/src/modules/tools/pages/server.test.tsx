@@ -3,7 +3,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
-import { lost, open } from "../testing";
+import { lost, open, Refusal } from "../testing";
 
 giveSizes();
 
@@ -136,6 +136,38 @@ test("old data goes up to the end of the day, in as many turns as the server nee
   expect(new Set(keys).size).toBe(2);
   expect(of("POST /emailmessages/DeleteBefore")[0]?.body).toEqual({ DateTime: "2023-12-31T23:59:59-08:00" });
   expect(of("POST /taskhists/DeleteBefore")).toHaveLength(0);
+});
+
+test("where the Audit Trail's entries can't be removed, it says what stays too", async () => {
+  const { of } = open("/tools/backup", {
+    has,
+    instead: ({ name }) => {
+      if (name === "POST /securitylogs/DeleteOld") throw new Refusal(503, "not_set_up", "The server is not set up");
+      return undefined;
+    },
+  });
+  fireEvent.click(await screen.findByLabelText("Audit Trail"));
+  fireEvent.click(screen.getByLabelText("E-mails"));
+  fireEvent.click(screen.getByLabelText("History of tasks"));
+  press("Remove Old Data");
+  within(await screen.findByRole("dialog")).getByText(
+    /Of the e-mails and the history of tasks, what has no date goes too\./,
+  );
+  await answer("Remove");
+  await screen.findByText(/^The server is not set up\..*Not removed yet: the e-mails, the history of tasks\.$/);
+  expect(of("POST /emailmessages/DeleteBefore")).toHaveLength(0);
+});
+
+test("Clean Attachments counts the attachments, and the server's lines are of their files", async () => {
+  const Log = "Email Attaches successfully deleted: 0";
+  open("/tools/maintenance?view=tools", {
+    has,
+    instead: ({ name }) => (name === "POST /emailmessages/Maintenance" ? { Count: 1, Log } : undefined),
+  });
+  await screen.findByRole("button", { name: "Run Clean Attachments" });
+  press("Run Clean Attachments");
+  await answer("Run");
+  await screen.findByText(`Clean Attachments: 1 attachment removed. Of their files the server says: ${Log}`);
 });
 
 test("without Security Admin the Audit Trail's entries stay; without Backup nothing is asked", async () => {

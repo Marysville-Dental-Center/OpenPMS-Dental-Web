@@ -67,7 +67,7 @@ function List() {
     return fault;
   };
   const deleteAll = async () => {
-    const text = `All of the ${shown.length} employees in this list that nothing uses are deleted. Schedules may be lost. Continue?`;
+    const text = `Of the ${shown.length} employees in this list, those without clock events, time adjustments and a user are deleted. Nothing else keeps them: their schedules are deleted too, and appointments with them as the assistant have none afterwards. It can't be undone. Continue?`;
     if (!(await ask({ title: "Delete all unused employees?", text, yes: "Delete all", isDanger: true }))) return;
     const saved = await unused.save({ Body: { EmployeeNums: shown.map(({ EmployeeNum }) => EmployeeNum) } });
     tell(

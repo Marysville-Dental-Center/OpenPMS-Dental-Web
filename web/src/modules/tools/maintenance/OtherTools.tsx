@@ -281,7 +281,15 @@ export function OtherTools() {
       const run = runners[area as Area];
       const fix = async (): Promise<Ending> => {
         const fixed = await run(check, "Fix", null, false);
-        return fixed.ok ? { kind: "done", text: fixed.found.log.trim() || "Done." } : endingOf(fixed.error, again);
+        if (!fixed.ok) return endingOf(fixed.error, again);
+        const { count, log } = fixed.found;
+        return {
+          kind: "done",
+          text:
+            "isOfFiles" in more && count > 0
+              ? `${counted(count, "attachment")} removed. Of their files the server says: ${log.trim()}`
+              : log.trim() || "Done.",
+        };
       };
       if ("hasNoLook" in more)
         return { text: `${does} How many there are shows when it has run. It cannot be undone.`, fix };

@@ -41,7 +41,7 @@ export function TelephoneNumbers() {
   return (
     <Job
       title="Telephone Numbers"
-      does="Gives all phone numbers the form (###)###-####. A number of another form, as one from abroad, stays as it is."
+      does="Gives the phone numbers of patients, their emergency contacts and the insurance carriers the form (###)###-####, in whichever of the usual ways their ten digits are written. What begins with seven digits or more without a break is taken for a number of the United States, also one from abroad or one with words behind it: 442079460123 becomes 442-079460123. A number in any other form, such as +44 20 7946 0123, stays as it is."
       blocked={missing("Setup")}
       ending={ending}
       onClose={clear}
@@ -165,7 +165,7 @@ export function ProcedureLock() {
     if (!from.day || !to.day) return;
     const isSure = await ask({
       title: "Lock the procedures of these days?",
-      text: `All Complete, EC, and EO procedures from ${shortDate(from.day)} through ${shortDate(to.day)}. After that they can only be invalidated or appended to. Locking can't be taken back.`,
+      text: `All completed procedures and group notes from ${shortDate(from.day)} through ${shortDate(to.day)}, but no EC or EO procedures. After that they can only be invalidated or appended to. Locking can't be taken back.`,
       yes: "Lock",
       isDanger: true,
     });
@@ -184,7 +184,7 @@ export function ProcedureLock() {
   return (
     <Job
       title="Procedure Lock Tool"
-      does="Locks all Complete, EC, and EO procedures between the two dates."
+      does="Locks all completed procedures and all group notes between the two dates. What was done before or elsewhere (EC and EO) stays open."
       blocked={missing("Setup")}
       ending={ending}
       onClose={clear}

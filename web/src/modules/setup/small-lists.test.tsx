@@ -122,7 +122,9 @@ test("employees: a new one, and deleting what nothing uses", async () => {
   await screen.findByText("Toni");
   press("More for employees");
   fireEvent.click(await screen.findByRole("menuitem", { name: /Delete all/ }));
-  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete all" }));
+  const question = within(await screen.findByRole("dialog"));
+  question.getByText(/without clock events, time adjustments and a user are deleted.*their schedules are deleted too/);
+  fireEvent.click(question.getByRole("button", { name: "Delete all" }));
   await screen.findByText(/Kept, as they are in use: Alex Specimen \(a user\)/);
 });
 

@@ -44,7 +44,7 @@ export function AutoCodes() {
     );
   const setDefaults = async () => {
     const text =
-      "This tool will delete all current auto codes and then add in the default auto codes. Any procedure buttons associated with the current auto codes will be dissociated and will need to be reassociated manually. Continue?";
+      "This tool will delete all current auto codes and then add in the default auto codes. Procedure buttons that use one of the current auto codes go on naming it although it is gone: give each of them a new one by hand, or set the procedure buttons back to their defaults as well. Continue?";
     if (!(await ask({ title: "Back to the default auto codes?", text, yes: "Replace all", isDanger: true }))) return;
     said(await reset.save({ Body: { CodeSystem: "CDT" } }), "The default auto codes are there.");
     again("AutoCodes", "AutoCodeItems", "AutoCodeConds", "ProcButtonItems");

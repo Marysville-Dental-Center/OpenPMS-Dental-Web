@@ -19,6 +19,8 @@ export const viaChecks = [
     does: "Deletes all attachments that are not linked to an e-mail.",
     check: "CleanUpUnattachedAttachments",
     area: "Email",
+    /** The server's own lines count the files alone, and there may be none of an attachment that is removed. */
+    isOfFiles: true,
   },
   {
     name: "Email Attaches",

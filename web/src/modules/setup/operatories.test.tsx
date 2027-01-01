@@ -3,6 +3,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
+import { namesApart } from "./Operatories";
 import { inOrder, type Provider, placesOf, providersFor } from "./operatory";
 import { openAt } from "./testing";
 
@@ -81,6 +82,12 @@ test("appointments get their providers anew, and a new one begins empty", async 
   press("Add");
   await screen.findByRole("heading", { name: "New Operatory" });
   expect(panel().queryByRole("button", { name: /^Update provs/ })).toBeNull();
+});
+
+test("operatories of one name are told apart by the abbreviation, and by the number where that is the same too", () => {
+  const row = (OperatoryNum: number, OpName: string, Abbrev = "") => ({ OperatoryNum, OpName, Abbrev });
+  const names = namesApart([row(1, "Op 1", "A"), row(2, "Op 1", "B"), row(3, "Op 2", "B"), row(4, ""), row(5, " ")]);
+  expect([...names.values()]).toEqual(["Op 1, A", "Op 1, B", "Op 2", "No name (#4)", "No name (#5)"]);
 });
 
 test("combining", async () => {

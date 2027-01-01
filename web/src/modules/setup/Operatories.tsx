@@ -271,6 +271,20 @@ function OperatoryPanel({
   );
 }
 
+/** What each is called where one is chosen by its name alone: of two with the same one also the abbreviation, and the number if that is no help. */
+export function namesApart(rows: readonly Operatory[]): ReadonlyMap<number, string> {
+  const isAlone = (text: string, of: (row: Operatory) => string) => rows.filter((row) => of(row) === text).length === 1;
+  const plain = ({ OpName }: Operatory) => OpName?.trim() || "No name";
+  const longer = (row: Operatory) => (row.Abbrev?.trim() ? `${plain(row)}, ${row.Abbrev.trim()}` : plain(row));
+  return new Map(
+    rows.map((row) => [
+      row.OperatoryNum ?? 0,
+      [plain, longer].map((of) => of(row)).find((text, at) => isAlone(text, at === 0 ? plain : longer)) ??
+        `${longer(row)} (#${row.OperatoryNum})`,
+    ]),
+  );
+}
+
 /** Which ones, and which of them stays. The API counts the appointments and asks. */
 function CombinePanel({ rows, onClose }: { rows: readonly Operatory[]; onClose: () => void }) {
   const [chosen, setChosen] = useState<readonly number[]>([]);
@@ -282,7 +296,7 @@ function CombinePanel({ rows, onClose }: { rows: readonly Operatory[]; onClose: 
   const asking = useSaveAsking();
   const said = useSaid();
   const sure = useAsk();
-  const names = new Map(rows.map(({ OperatoryNum = 0, OpName = "" }) => [OperatoryNum, OpName]));
+  const names = namesApart(rows);
   const into = kept !== null && chosen.includes(kept) ? kept : null;
   const combine = async () => {
     if (chosen.length < 2) return setFault("Choose two or more operatories.");
@@ -325,10 +339,10 @@ function CombinePanel({ rows, onClose }: { rows: readonly Operatory[]; onClose: 
     >
       <fieldset className={styles.ticks}>
         <legend>Which ones</legend>
-        {rows.map(({ OperatoryNum = 0, OpName = "", IsHidden }) => (
+        {rows.map(({ OperatoryNum = 0, IsHidden }) => (
           <CheckField
             key={OperatoryNum}
-            label={IsHidden ? `${OpName} (hidden)` : OpName}
+            label={`${names.get(OperatoryNum)}${IsHidden ? " (hidden)" : ""}`}
             checked={chosen.includes(OperatoryNum)}
             onChange={(isOn) => {
               setChosen(isOn ? [...chosen, OperatoryNum] : chosen.filter((one) => one !== OperatoryNum));

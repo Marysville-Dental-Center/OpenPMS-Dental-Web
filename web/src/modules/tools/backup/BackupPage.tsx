@@ -115,6 +115,8 @@ function OldData() {
     what.tasks && "the history of tasks",
   ].filter(Boolean);
 
+  const undated = [what.emails && "the e-mails", what.tasks && "the history of tasks"].filter(Boolean);
+
   const remove = async () => {
     if (!day) return;
     clear();
@@ -125,17 +127,19 @@ function OldData() {
     try {
       const decided = await before("RemoveOldData", {
         title: "Remove the old data?",
-        text: `This removes ${names.join(", ")} up to and with ${shortDate(day)}. It can't be brought back from here.`,
+        text: `This removes ${names.join(", ")} up to and with ${shortDate(day)}.${undated.length > 0 ? ` Of ${undated.join(" and ")}, what has no date goes too.` : ""} It can't be brought back from here.`,
         yes: "Remove",
       });
       if (decided.is === "no") return;
       if (decided.is === "failed") return setEnding(endingOf(decided.error, "Nothing was removed."));
-      const stopped = (error: unknown) => {
+      const stopped = (error: unknown, left: readonly (string | false)[]) => {
         const { kind, text } = endingOf(
           error,
           "Open this page again and remove the same once more: what is left goes then.",
         );
-        setEnding({ kind, text: [...done, text].join(" ") });
+        const not = left.filter(Boolean);
+        const rest = not.length > 0 && `Not removed yet: ${not.join(", ")}.`;
+        setEnding({ kind, text: [...done, text, rest].filter(Boolean).join(" ") });
       };
       if (what.audit) {
         let count = 0;
@@ -144,7 +148,7 @@ function OldData() {
           const saved = await audit.save({ Body: { DateTo: day } });
           if (!saved.ok) {
             if (count > 0) done.push(`${counted(count, "entry", "entries")} of the Audit Trail removed.`);
-            return stopped(saved.error);
+            return stopped(saved.error, [what.emails && "the e-mails", what.tasks && "the history of tasks"]);
           }
           count += saved.data.DeletedCount;
           setProgress(`${counted(count, "entry", "entries")} of the Audit Trail removed so far`);
@@ -155,13 +159,13 @@ function OldData() {
       if (what.emails) {
         setProgress("Removing the e-mails");
         const saved = await emails.save({ Body: { DateTime: end } });
-        if (!saved.ok) return stopped(saved.error);
+        if (!saved.ok) return stopped(saved.error, [what.tasks && "the history of tasks"]);
         done.push(`${counted(saved.data.Deleted, "e-mail")} removed.`);
       }
       if (what.tasks) {
         setProgress("Removing the history of tasks");
         const saved = await tasks.save({ Body: { Through: end } });
-        if (!saved.ok) return stopped(saved.error);
+        if (!saved.ok) return stopped(saved.error, []);
         done.push(`${counted(saved.data.DeletedCount, "entry", "entries")} of the history of tasks removed.`);
       }
       setEnding({ kind: "done", text: done.join(" ") });

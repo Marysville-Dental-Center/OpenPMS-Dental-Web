@@ -30,6 +30,7 @@ test("the first page has every entry of the old menu: here, somewhere else, or n
 test("Telephone Numbers asks, runs once and counts", async () => {
   const { of } = open("/tools/telephone-numbers", { has });
   await screen.findByRole("button", { name: "Reformat" });
+  screen.getByText(/also one from abroad.*442079460123 becomes 442-079460123/);
   press("Reformat");
   await answer("Reformat");
   await screen.findByText(/reformatted: 12 patients, 1 emergency contact, 0 carriers/);
@@ -72,7 +73,9 @@ test("the lock: more than 7 days need another permission, and the order of the d
   set("12/31/2026");
   await screen.findByText("This is before the first date.");
   set("12/28/2026");
+  screen.getByText(/^Locks all completed procedures and all group notes .* \(EC and EO\) stays open\.$/);
   press("Lock");
+  within(await screen.findByRole("dialog")).getByText(/but no EC or EO procedures/);
   await answer("Lock");
   await screen.findByText("23 procedures locked.");
   expect(of("POST /procedurelogs/Lock")[0]?.body).toEqual({ DateFrom: "2026-12-28", DateTo: "2026-12-30" });
@@ -110,6 +113,36 @@ test("Move Subscribers is followed to its end, by a number that stands in the ad
   await screen.findByText("Count of Subscribers Moved: 4.");
   expect(window.location.search).toContain("run=88");
   expect(of("POST /insplans/802/MoveSubscribers").map(({ body }) => body)).toEqual([{ IntoPlanNum: 801 }]);
+});
+
+test("a hidden plan says that who was moved still stands on it", async () => {
+  const at = (IsHidden: boolean) =>
+    open("/tools/move-subscribers?from=802", {
+      has,
+      instead: ({ name }) =>
+        name === "GET /insplans/Shown"
+          ? {
+              Items: [
+                {
+                  PlanNum: 802,
+                  CarrierName: "Sample Insurance",
+                  GroupNum: "",
+                  EmpName: "",
+                  GroupName: "",
+                  SubscriberCount: 12,
+                  IsHidden,
+                },
+              ],
+              Count: 1,
+              Next: null,
+              Covers: { PatNums: [] },
+            }
+          : undefined,
+    });
+  at(false);
+  await screen.findByText("12 subscribers. It keeps its claims and is hidden at the end.");
+  at(true);
+  await screen.findByText(/^It is hidden\. 12 subscribers stand on it still: also those who were moved/);
 });
 
 test("a move that runs already is shown, and nothing new begins", async () => {

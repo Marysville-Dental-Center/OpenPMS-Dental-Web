@@ -626,7 +626,7 @@ function CopyCode({ lists, sched, isRestricted, blocked, tool }: Common) {
   );
 }
 
-function Updates({ clinics, isRestricted, blocked, tool }: Common) {
+function Updates({ lists, clinics, isRestricted, blocked, tool }: Common) {
   const all = (clinics ?? []).map(({ ClinicNum }) => ClinicNum);
   const choices = [
     ...(isRestricted ? [] : [{ value: 0, text: "No clinic" }]),
@@ -634,13 +634,19 @@ function Updates({ clinics, isRestricted, blocked, tool }: Common) {
   ];
   const [some, setSome] = useState<ReadonlySet<number>>(() => new Set(choices.map(({ value }) => value)));
   const ask = useAsk();
+  // every clinic: what belongs to a hidden one can't be chosen, so it stays as it is.
+  const hasHidden = clinics !== null && lists.Clinics.some(({ IsHidden }) => IsHidden);
+  const left = hasHidden ? " Those of hidden clinics stay as they are." : "";
   const none: Blocked =
     clinics && some.size === 0 && !blocked.why && !blocked.needs ? { why: "Please select a clinic." } : {};
   const run = async (Kind: "UpdateFees" | "UpdateWriteoffs") => {
+    const whose = clinics
+      ? "The treatment planned procedures of all patients in the chosen clinics"
+      : "All treatment planned procedures for all patients";
     const text =
       Kind === "UpdateFees"
-        ? "All treatment planned procedures for all patients will be updated. Only the fee will be updated, not the insurance estimate. It might take a few minutes. Continue?"
-        : "Write-off estimates will be recalculated for all treatment planned procedures. This tool should only be run if you have updated fee schedules and want to run reports on write-off estimates for patients that have not been viewed. This could take a very long time. Continue?";
+        ? `${whose} will be updated.${left} Only the fee will be updated, not the insurance estimate. It might take a few minutes. Continue?`
+        : "The insurance estimates of all treatment planned procedures will be recalculated: not the write-offs alone, but also what insurance covers and pays. This tool should only be run if you have updated fee schedules and want to run reports on write-off estimates for patients that have not been viewed. This could take a very long time. Continue?";
     if (!(await ask({ title: "For all patients?", text, yes: "Continue", isCareful: true }))) return;
     void tool.start({
       Kind,
@@ -649,7 +655,7 @@ function Updates({ clinics, isRestricted, blocked, tool }: Common) {
   };
   return (
     <Card title="Global Updates">
-      <p>For the treatment planned procedures of all patients. The fees selected above don&apos;t matter here.</p>
+      <p>{`For the treatment planned procedures of all patients.${left} The fees selected above don't matter here.`}</p>
       {clinics && all.length > 0 && (
         <PickManyField label="Clinics" things="clinics" values={some} choices={choices} onChange={setSome} />
       )}
