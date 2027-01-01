@@ -136,7 +136,11 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
     if (is) forms.current.set(form, at);
     else forms.current.delete(form);
   }, []);
-  const close = useCallback(() => show(now.current?.before ?? null), [show]);
+  const close = useCallback(() => {
+    // At once: who saves, closes and goes on to another page isn't asked about a form that is done.
+    for (const [form, { isInPanel }] of forms.current) if (isInPanel) forms.current.delete(form);
+    show(now.current?.before ?? null);
+  }, [show]);
   const open = useCallback(
     async (panel: ReactNode, { name, comesBack, keepsPage }: Opening = {}) => {
       if (name !== undefined && name === now.current?.name) return true;

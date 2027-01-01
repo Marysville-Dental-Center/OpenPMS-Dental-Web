@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { createMemoryHistory, createRootRoute, createRouter, Outlet, RouterProvider } from "@tanstack/react-router";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { AskProvider } from "../ui/Dialog";
 import { TextField } from "../ui/Field";
@@ -32,10 +33,30 @@ function Form({ title, isUnsaved = false }: { title: string; isUnsaved?: boolean
   );
 }
 
+let may: Promise<boolean> | undefined;
+function Saves() {
+  const { close, mayLeave } = useSidePanel();
+  useUnsaved(true);
+  const save = () => {
+    close();
+    may = mayLeave("/two");
+  };
+  return (
+    <Panel title="Saves" onClose={close}>
+      <button type="button" onClick={save}>
+        Save
+      </button>
+    </Panel>
+  );
+}
+
+let extra: ReactNode = null;
+
 function Page() {
   const { open, panel } = useSidePanel();
   const openPanel = useOpenPanel();
   const entries = {
+    extra: () => open(extra),
     first: () => open(<Form title="First" />, { name: "first" }),
     unsaved: () => open(<Form title="Unsaved" isUnsaved />, { name: "unsaved" }),
     second: () => open(<Form title="Second" />, { comesBack: true }),
@@ -84,6 +105,16 @@ function codeOf(part: unknown): unknown {
     return promise;
   }
 }
+
+test("who saves, closes and goes on in the same moment isn't asked about the form that is done", async () => {
+  extra = <Saves />;
+  await start();
+  press("extra");
+  await heading("Saves");
+  press("Save");
+  await expect(may).resolves.toBe(true);
+  expect(screen.queryByRole("dialog", { name: "Leave without saving?" })).toBeNull();
+});
 
 test("what a module has is at a place that exists", () => {
   for (const id of [...pageParts.ids, ...panelParts.ids]) expect(placeOf(id), id).toBeTruthy();

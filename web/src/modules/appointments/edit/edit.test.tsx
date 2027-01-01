@@ -163,3 +163,19 @@ test("a new one at a time of the book: nothing is stored before Save, and giving
   expect(practice.saves("/CancelUnsaved")).toHaveLength(1);
   await settle();
 });
+
+test("a new one without a time is made and waits on the pinboard of the book", async () => {
+  history.replaceState(null, "", "/patients/912/appointments");
+  render(<Frame />);
+  fireEvent.click(await screen.findByRole("button", { name: "Make Appt" }));
+  // One waits already.
+  fireEvent.click(await screen.findByRole("button", { name: "Make a new one" }));
+  const panel = (await screen.findByRole("heading", { name: "Procedures" })).closest("[data-panel]") as HTMLElement;
+  fireEvent.click(within(panel).getAllByRole("checkbox", { name: /Filling/ })[0] as HTMLElement);
+  press("Save", panel);
+  await waitFor(() => expect(location.pathname).toBe("/appointments/book"));
+  expect(screen.queryByText("Leave without saving?")).toBeNull();
+  expect(practice.saves("/SaveEdit")[0]?.body.Appointment.AptStatus).toBe("UnschedList");
+  expect(practice.saves("/CancelUnsaved")).toHaveLength(0);
+  await settle();
+});
