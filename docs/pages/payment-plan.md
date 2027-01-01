@@ -2,7 +2,7 @@
 
 Opened from [the account](account.md): what a plan is for, its terms, what it has charged, what was paid on it and what is still to come.
 
-**Status.** 2027-01-01. Built for dynamic plans (`FormPayPlanDynamic`, with `FormProdSelect` in it), against made-up answers; not yet tried with the API's trial server. Plans with a fixed schedule (`FormPayPlan`) and insurance plans too, with what is left out below. What is missing is under [Left out](#left-out). The page is `web/src/modules/account/pages/payment-plan.tsx`; its parts and rules are in `web/src/modules/account/plans`.
+**Status.** 2027-01-01. Built for dynamic plans (`FormPayPlanDynamic`, with `FormProdSelect` in it), and tried with made-up patients on the API, as are the plans with a fixed schedule. Plans with a fixed schedule (`FormPayPlan`) and insurance plans too, with what is left out below. What is missing is under [Left out](#left-out). The page is `web/src/modules/account/pages/payment-plan.tsx`; its parts and rules are in `web/src/modules/account/plans`.
 
 **Address** `/payment-plans/{PayPlanNum}`; `/payment-plans/new?patient={PatNum}` for a new one, with `&kind=insurance` for an Insurance Payment Plan · **size** L
 

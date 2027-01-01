@@ -104,13 +104,14 @@ export function FixedPlanForm({
   /** The answer to one's own save got lost: a newer plan is then probably one's own. */
   const [isOwn, setOwn] = useState(false);
   const [busy, setBusy] = useState<"save" | "other" | null>(null);
-  const [end, setEnd] = useState<string | null>(null);
+  /** It is saved or gone: where one goes then, or nowhere, and the plan shows as it is stored. */
+  const [end, setEnd] = useState<{ address: string | null } | null>(null);
   const isChanged = end === null && (wrong.size > 0 || JSON.stringify(mine) !== JSON.stringify(first));
   useUnsaved(isChanged);
   useEffect(() => onChanged(isChanged), [isChanged, onChanged]);
   // One goes once the form knows that nothing of it waits any more.
   useEffect(() => {
-    if (end !== null) router.history.push(end);
+    if (end?.address) router.history.replace(end.address);
   }, [end, router]);
 
   const change = (more: Partial<Fixed>) => {
@@ -234,7 +235,7 @@ export function FixedPlanForm({
       const saved = await saves.saveFixed({ ...fixedBody(begun, mine), ...more }, WholeETag);
       if (!saved.ok) return failed(saved.error);
       tell({ kind: "done", text: more.Close ? "The payment plan was closed." : "Payment plan saved." });
-      setEnd(stored ? null : `/payment-plans/${saved.data.PayPlan.PayPlanNum}`);
+      setEnd({ address: stored ? null : `/payment-plans/${saved.data.PayPlan.PayPlanNum}` });
     });
   const closePlan = async () => {
     const isPlanned = (begun.CreditedProcedures ?? []).some((one) => one.ProcStatus !== "C");
@@ -252,7 +253,7 @@ export function FixedPlanForm({
       const gone = await saves.remove(PayPlanNum, WholeETag);
       if (!gone.ok) return failed(gone.error);
       tell({ kind: "done", text: "The payment plan was deleted." });
-      setEnd(account);
+      setEnd({ address: account });
     });
   };
   useKeys([{ keys: "Ctrl+S", does: "Save", run: () => void (!isHeld && (isChanged || !stored) && send()) }]);
@@ -569,7 +570,6 @@ export function FixedPlanForm({
           window={shown}
           lists={lists}
           today={today}
-          hasAll
           onDelete={removeCharge}
           deleting={noChange}
           onEdit={(num) => {

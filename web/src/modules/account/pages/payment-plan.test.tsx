@@ -498,6 +498,8 @@ test("a stored plan with a fixed schedule: a charge is changed and another delet
   fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
   await waitFor(() => expect((screen.getByLabelText("Total Amount") as HTMLInputElement).value).toBe("120.00"));
   expect(sent).toEqual([]);
+  const { PayPlan } = window;
+  window = { ...window, WholeETag: '"w2"', PayPlan, Charges: [{ ...Charges[0], Principal: 120 }] } as typeof window;
   save();
   await waitFor(() => expect(sent).toHaveLength(1));
   expect(sent[0]).toMatchObject({
@@ -505,6 +507,9 @@ test("a stored plan with a fixed schedule: a charge is changed and another delet
     etag: '"w1"',
     body: { PayPlanNum: 7, Guarantor: 1, Charges: [{ PayPlanChargeNum: 71, Principal: 120 }] },
   });
+  // What the page reads then is its own save, and nobody else's.
+  await screen.findByRole("button", { name: "Close Plan" });
+  expect(screen.queryByText(/^Someone else/)).toBeNull();
 });
 
 test("Close Plan of an insurance plan asks, and closes with the same charges", async () => {
