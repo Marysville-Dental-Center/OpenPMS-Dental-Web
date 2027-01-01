@@ -28,6 +28,7 @@ export function Groups() {
   const { open, close } = useSidePanel();
   const [typed, setTyped] = useState("");
   const [clinic, setClinic] = useState(0);
+  const own = useClinics(lists);
   const groups = groupsIn(answer.data?.data.Items ?? []);
   const schedOf = (key: number) => lists?.FeeScheds.find(({ FeeSchedNum }) => FeeSchedNum === key)?.Description ?? "";
   const nameOf = (key: number) => lists?.Clinics.find(({ ClinicNum }) => ClinicNum === key)?.Abbr ?? "";
@@ -76,9 +77,7 @@ export function Groups() {
           value={clinic}
           choices={[
             { value: 0, text: "All" },
-            ...(lists?.Clinics ?? [])
-              .filter(({ IsHidden }) => !IsHidden)
-              .map(({ ClinicNum, Abbr }) => ({ value: ClinicNum, text: Abbr })),
+            ...(own?.shown ?? []).map(({ ClinicNum, Abbr }) => ({ value: ClinicNum, text: Abbr })),
           ]}
           onChange={setClinic}
         />
@@ -203,6 +202,7 @@ function GroupPanel({
         const free = (clinics?.shown ?? []).filter(
           ({ ClinicNum }) => !others.has(ClinicNum) && !draft.clinics.includes(ClinicNum),
         );
+        // every clinic: why one can't be chosen is said of each.
         const gone = lists.Clinics.filter(({ ClinicNum, IsHidden }) => !IsHidden && others.has(ClinicNum));
         return [
           { kind: "text", name: "name", label: "Description", required: true },

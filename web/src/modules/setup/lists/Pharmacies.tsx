@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Pharmacies (FormPharmacies.cs, FormPharmacyEdit.cs), and which clinics use them.
+
 import { useState } from "react";
 import { ask } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
+import { useClinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { type ListRows, prefOf, useLists } from "../../../app/lists";
 import { useSave } from "../../../app/saving";
@@ -43,13 +45,15 @@ export function Pharmacies() {
   const erase = useSave("deletePharmacy");
   const again = useListsAgain();
   const [clinic, setClinic] = useState(0);
-  const mayChoose = (key: number) => Boolean(me && (!me.Clinics.IsRestricted || me.Clinics.ClinicNums.includes(key)));
-  const clinics = (lists?.Clinics ?? []).filter(({ ClinicNum, IsHidden }) => !IsHidden && mayChoose(ClinicNum));
+  const own = useClinics(lists);
+  const mayChoose = (key: number) => own?.may(key) ?? false;
+  const clinics = own?.shown ?? [];
   const linksOf = (row: Pharmacy | undefined): readonly number[] =>
     (links.data?.data.Items ?? [])
       .filter((one) => row && one.PharmacyNum === row.PharmacyNum)
       .map(({ ClinicNum }) => ClinicNum ?? 0);
   const abbrs = (row: Pharmacy) =>
+    // every clinic: the names of those that it has.
     (lists?.Clinics ?? [])
       .filter(({ ClinicNum }) => linksOf(row).includes(ClinicNum))
       .map(({ Abbr }) => Abbr)

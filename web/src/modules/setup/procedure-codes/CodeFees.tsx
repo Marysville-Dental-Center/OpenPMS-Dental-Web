@@ -123,6 +123,7 @@ export function CodeFees({
                 choices={[
                   { value: all, text: "All clinics" },
                   { value: 0, text: "Default" },
+                  // every clinic: of the limited ones only their own, hidden ones too, as they have fees.
                   ...lists.Clinics.filter(
                     ({ ClinicNum }) => !clinics?.IsRestricted || clinics.ClinicNums.includes(ClinicNum),
                   ).map(({ ClinicNum, Abbr }) => ({ value: ClinicNum, text: Abbr })),

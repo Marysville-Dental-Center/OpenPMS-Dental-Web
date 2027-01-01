@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Front Desk Devices (FrmFrontDeskDevices, FrmFrontDeskDeviceEdit, FrmFrontDeskEnroll): the tablets of the practice, who has a PIN for them,
 // and who works where now, with the computers of the Windows app (FormComputers.cs, FormShutdown.cs).
+
 import { useState } from "react";
 import { ask as read } from "../../../api/client";
 import { useAddress } from "../../../app/address";
+import { type Clinics, useClinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
-import { isPrefOn, type Lists, useLists } from "../../../app/lists";
+import { type Lists, useLists } from "../../../app/lists";
 import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
@@ -112,13 +114,8 @@ function RolesField({
   );
 }
 
-const clinicsOf = (lists: Lists<"Clinics" | "Prefs">, now: number | null) =>
-  isPrefOn(lists.Prefs, "EasyNoClinics")
-    ? []
-    : lists.Clinics.filter((one) => !one.IsHidden || one.ClinicNum === now).map((one) => ({
-        value: one.ClinicNum,
-        text: one.Abbr,
-      }));
+const choicesIn = (clinics: Clinics | undefined, now: number | null) =>
+  clinics?.isOn ? clinics.choices(now).filter(({ value, isHidden }) => !isHidden || value === now) : [];
 
 function DeviceList() {
   const { isKnown, isAllowed, allowed } = useAdmin();
@@ -247,7 +244,7 @@ function DevicePanel({
   onClose: () => void;
 }) {
   const { save, isSaving } = useSave("updateFrontdeskDevice");
-  const clinics = clinicsOf(lists, device.ClinicNum ?? null);
+  const clinics = choicesIn(useClinics(lists), device.ClinicNum ?? null);
   return (
     <RecordPanel<Draft>
       title="Edit Shared Device"
@@ -290,7 +287,7 @@ function Enroll({
   const [draft, setDraft] = useState<Draft>({ Name: "", ClinicNum: null, Roles: ["StaffSessions", "CheckIn"] });
   const [made, setMade] = useState<{ Code: string; ExpiresAt: string } | null>(null);
   const [fault, setFault] = useState<string | null>(null);
-  const clinics = clinicsOf(lists, null);
+  const clinics = choicesIn(useClinics(lists), null);
   const get = async () => {
     const wrong = deviceFault(draft, true);
     setFault(wrong);

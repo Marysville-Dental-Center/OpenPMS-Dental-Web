@@ -82,6 +82,7 @@ function valuesFor(
     case "Clinic":
       return [
         { value: "0", text: "Unassigned" },
+        // every clinic: a condition is about the patient's, whoever sets it up.
         ...Clinics.map(({ ClinicNum, Abbr }) => ({ value: String(ClinicNum), text: Abbr })),
       ];
     case "BillingType":

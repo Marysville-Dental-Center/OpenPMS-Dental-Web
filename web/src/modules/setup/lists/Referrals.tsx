@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Referrals (FrmReferralSelect.xaml.cs): doctors, patients and other sources in one list.
+
 import { useState } from "react";
 import { ask as askApi } from "../../../api/client";
+import { useClinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { defsOf, prefOf, useLists } from "../../../app/lists";
 import { PatientField } from "../../../app/PatientField";
@@ -52,9 +54,7 @@ export function Referrals() {
     ...changed,
   };
   const may = me?.Clinics.IsRestricted ? me.Clinics.ClinicNums : null;
-  const clinics = (lists?.Clinics ?? []).filter(
-    ({ ClinicNum, IsHidden }) => !IsHidden && (!may || may.includes(ClinicNum)),
-  );
+  const clinics = useClinics(lists)?.shown ?? [];
   const specialties = defsOf(lists?.Defs ?? [], "ProviderSpecialties", { withHidden: true });
   const isReady = lists && me && (!hasClinics || links.data);
   const rows = isReady

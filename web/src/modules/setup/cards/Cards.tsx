@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { ask as read } from "../../../api/client";
 import { useAddress } from "../../../app/address";
+import { useClinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { defsOf, isPrefOn, type Lists, useLists } from "../../../app/lists";
 import { useUnsaved } from "../../../app/panel";
@@ -142,16 +143,14 @@ function Settings({
   const again = useListsAgain();
   const ask = useAsk();
   const hasClinics = !isPrefOn(lists.Prefs, "EasyNoClinics");
+  const own = useClinics(lists);
+  // The practice's own settings are for those who aren't limited to some clinics.
   const clinics = [
-    { clinic: 0, name: hasClinics ? "Practice" : "" },
-    ...(hasClinics
-      ? lists.Clinics.filter(({ IsHidden }) => !IsHidden).map(({ ClinicNum, Abbr }) => ({
-          clinic: ClinicNum,
-          name: Abbr,
-        }))
-      : []),
+    ...(hasClinics && own?.isRestricted ? [] : [{ clinic: 0, name: hasClinics ? "Practice" : "" }]),
+    ...(hasClinics && own ? own.shown.map(({ ClinicNum, Abbr }) => ({ clinic: ClinicNum, name: Abbr })) : []),
   ];
-  const [clinic, setClinic] = useState(0);
+  const [chosenClinic, setClinic] = useState<number | null>(null);
+  const clinic = chosenClinic ?? clinics[0]?.clinic ?? 0;
   const [draft, setDraft] = useState<Draft>({});
   const [isEnabled, setEnabled] = useState<boolean | null>(null);
   /** As it was when somebody began to type; the settings themselves are read anew meanwhile. */

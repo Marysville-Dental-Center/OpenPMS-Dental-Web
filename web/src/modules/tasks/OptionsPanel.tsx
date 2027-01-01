@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Task Options with the Task List Filter (FormTaskOptions.cs, FrmTaskFilter), and which lists may pop up (FormTaskListBlock.cs).
+
 import { useMemo, useState } from "react";
+import { useClinics } from "../../app/clinics";
 import { useApi } from "../../app/data";
 import { useTell } from "../../app/notice";
 import { useUnsaved } from "../../app/panel";
@@ -62,6 +64,7 @@ export function OptionsPanel({
   onClose: () => void;
 }) {
   const today = useToday();
+  const clinics = useClinics(practice);
   const { PatNum } = usePatient();
   const chosen = useChosen();
   const [now, setNow] = useState(showing);
@@ -190,20 +193,22 @@ export function OptionsPanel({
           </Button>
         }
       >
-        {practice.Clinics.length > 0 && (
+        {clinics?.isOn && (
           <fieldset className={styles.ticks}>
             <legend>Clinics</legend>
-            {[{ ClinicNum: 0, Abbr: "Unassigned" }, ...practice.Clinics].map(({ ClinicNum, Abbr }) => (
-              <CheckField
-                key={ClinicNum}
-                label={Abbr}
-                checked={by.by === "Clinic" && by.clinics.includes(ClinicNum)}
-                onChange={(isOn) => choose(byClinics(by, toggled(by.clinics, ClinicNum, isOn)))}
-              />
-            ))}
+            {[...(clinics.may(0) ? [{ ClinicNum: 0, Abbr: "Unassigned" }] : []), ...clinics.shown].map(
+              ({ ClinicNum, Abbr }) => (
+                <CheckField
+                  key={ClinicNum}
+                  label={Abbr}
+                  checked={by.by === "Clinic" && by.clinics.includes(ClinicNum)}
+                  onChange={(isOn) => choose(byClinics(by, toggled(by.clinics, ClinicNum, isOn)))}
+                />
+              ),
+            )}
           </fieldset>
         )}
-        {practice.Clinics.length > 0 && regions.length > 0 && (
+        {clinics?.isOn && regions.length > 0 && (
           <fieldset className={styles.ticks}>
             <legend>Regions</legend>
             {regions.map(({ DefNum, ItemName }) => (

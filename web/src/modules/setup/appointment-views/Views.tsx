@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Appointment Views (FormApptViews.cs, FormApptViewEdit.cs, FrmApptViewItemEdit.xaml.cs): which operatories show together, and what an
 // appointment in them says.
+
 import { useState } from "react";
+import { useClinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { isPrefOn, type Lists, prefOf, useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
@@ -75,9 +77,7 @@ export function AppointmentViews() {
   const said = useSaid();
   const ask = useAsk();
   const hasClinics = me?.Clinics.Enabled ?? false;
-  const clinics = (lists?.Clinics ?? []).filter(
-    ({ ClinicNum, IsHidden }) => !IsHidden && (!me?.Clinics.IsRestricted || me.Clinics.ClinicNums.includes(ClinicNum)),
-  );
+  const clinics = useClinics(lists)?.shown ?? [];
   const own = me?.Clinics.IsRestricted && clinic === 0 ? (clinics[0]?.ClinicNum ?? 0) : clinic;
   const views = (lists?.ApptViews ?? [])
     .filter(({ ClinicNum }) => !hasClinics || (ClinicNum ?? 0) === own)

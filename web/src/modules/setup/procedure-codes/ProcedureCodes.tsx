@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Procedure Codes - Fee Schedules (FormProcCodes2.cs): all codes by category, with the fees of up to three schedules side by side.
+
 import { useRouter } from "@tanstack/react-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { Schemas } from "../../../api/types";
+import { clinicsOf } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { defsOf, isPrefOn, type Lists, prefOf, useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
@@ -401,14 +403,7 @@ function Codes({ lists, clinics }: { lists: CodeLists; clinics: Schemas["AuthMe"
               value={one}
               scheds={scheds}
               groups={isGrouped ? groups : []}
-              clinics={
-                clinics.Enabled
-                  ? lists.Clinics.filter(
-                      ({ ClinicNum, IsHidden }) =>
-                        !IsHidden && (!clinics.IsRestricted || clinics.ClinicNums.includes(ClinicNum)),
-                    )
-                  : null
-              }
+              clinics={clinics.Enabled ? clinicsOf(lists, clinics).shown : null}
               hasDefault={!clinics.IsRestricted}
               providers={lists.Providers}
               onChange={(next) => setChoice(chosen.map((other, place) => (place === at ? next : other)))}

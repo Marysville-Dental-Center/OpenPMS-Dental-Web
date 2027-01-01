@@ -68,13 +68,14 @@ export function HieSetup() {
   const rows: readonly Row[] = [
     ...(clinics?.isRestricted ? [] : [{ clinic: 0, name: "Practice", hie: of(0) }]),
     ...(clinics?.isOn && lists
-      ? lists.Clinics.filter(({ IsHidden, ClinicNum }) => clinics.may(ClinicNum) && (!IsHidden || of(ClinicNum))).map(
-          ({ ClinicNum, Abbr }) => ({
+      ? clinics
+          .rows()
+          .filter(({ IsHidden, ClinicNum }) => !IsHidden || of(ClinicNum))
+          .map(({ ClinicNum, Abbr }) => ({
             clinic: ClinicNum,
             name: Abbr,
             hie: of(ClinicNum),
-          }),
-        )
+          }))
       : []),
   ];
   const store = async ({ clinic, hie }: Row, draft: Draft): Promise<string | null | undefined> => {

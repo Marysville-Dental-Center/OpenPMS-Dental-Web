@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The Task List Filter: by clinic or region, in a list also by patient and date (FrmTaskFilter, SetFiltersToDefault).
+import { clinicsOf } from "../../app/clinics";
 import { defsOf, prefOf } from "../../app/lists";
 import { addDays, type Day, shortDate } from "../../ui/dates";
 import type { FilterType, Practice, ViewQuery } from "./answers";
@@ -26,10 +27,11 @@ export const regionsOf = (defs: Practice["Defs"]) => defsOf(defs, "Regions");
 /** What a list or a practice says, as far as it can be: without clinics or regions there is nothing to filter by. */
 function possible(
   type: FilterType,
-  { Clinics, Defs }: Pick<Practice, "Clinics" | "Defs">,
+  practice: Pick<Practice, "Prefs" | "Clinics" | "Defs">,
 ): "None" | "Clinic" | "Region" {
-  if (type === "Clinic" && Clinics.length > 0) return "Clinic";
-  if (type === "Region" && Clinics.length > 0 && regionsOf(Defs).length > 0) return "Region";
+  const { isOn } = clinicsOf(practice);
+  if (type === "Clinic" && isOn) return "Clinic";
+  if (type === "Region" && isOn && regionsOf(practice.Defs).length > 0) return "Region";
   return "None";
 }
 

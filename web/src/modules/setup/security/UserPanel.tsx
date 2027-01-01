@@ -2,6 +2,7 @@
 // One user (FormUserEdit.cs). Passwords aren't here: staff sign in with their Windows account.
 
 import { useState } from "react";
+import { useClinics } from "../../../app/clinics";
 import { prefOf } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useSave } from "../../../app/saving";
@@ -107,9 +108,13 @@ function Form({
   const hasClinics = pref("EasyNoClinics") === "0";
   const defaultGroup = Number(pref("DefaultUserGroup"));
   const [first] = useState(() => draftOf(whole, defaultGroup));
+  const own = useClinics(lists);
+  /** Whoever adds users without being an administrator gives only clinics of their own. */
+  const mayGive = (clinic: number) => whole !== undefined || isAdmin || (own?.may(clinic) ?? false);
+  // every clinic: an administrator gives any.
   const clinics = lists.Clinics.filter(
     (one) =>
-      !one.IsHidden ||
+      (!one.IsHidden && mayGive(one.ClinicNum)) ||
       one.ClinicNum === first.clinic ||
       first.clinics.includes(one.ClinicNum) ||
       first.alertClinics.includes(one.ClinicNum),
@@ -163,6 +168,7 @@ function Form({
     again("Userods", "UserGroupAttaches", "UserClinics", "UserOdPrefs");
     const kept = saved.data.KeptClinicNums;
     if (kept.length > 0) {
+      // every clinic: the names of those that stay.
       const names = lists.Clinics.filter((one) => kept.includes(one.ClinicNum)).map(({ Abbr }) => Abbr);
       tell({
         kind: "warning",

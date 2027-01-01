@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { ask as read } from "../../../api/client";
+import { useClinics } from "../../../app/clinics";
 import { useNow } from "../../../app/clock";
 import { defsOf, type Lists, prefOf } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
@@ -83,7 +84,8 @@ function Form({
   const hasClinics = prefOf(lists.Prefs, "EasyNoClinics") === "0";
   const hasEhr = prefOf(lists.Prefs, "ShowFeatureEhr") === "1";
   const hasErx = lists.Programs.some(({ ProgName, Enabled }) => ProgName === "eRx" && Enabled);
-  const clinics = lists.Clinics.filter(({ IsHidden }) => !IsHidden);
+  // Those of others that the provider has stay: the server keeps them.
+  const clinics = useClinics(lists)?.shown ?? [];
 
   /** Of one whose last day is over: their claims that are still open. */
   const showClaims = async (ProvNum: number) => {
@@ -118,6 +120,7 @@ function Form({
     if (!saved) return undefined;
     if (!saved.ok) return faultText(saved.error);
     again("Providers", "ProviderClinicLinks", "ProviderIdents");
+    // every clinic: the names of those that stay.
     const kept = lists.Clinics.filter((one) => one.IsHidden && saved.data.KeptClinicNums.includes(one.ClinicNum)).map(
       ({ Abbr }) => Abbr,
     );

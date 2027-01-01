@@ -13,7 +13,7 @@ import {
 } from "./filter";
 import { practice, withPrefs } from "./invented";
 
-const general = (type: number) => withPrefs({ TasksGlobalFilterType: String(type) });
+const general = (type: number) => withPrefs({ EasyNoClinics: "0", TasksGlobalFilterType: String(type) });
 
 test("the filter that applies by itself", () => {
   expect(usualFilter("Default", 5, general(3))).toMatchObject({ by: "Clinic", clinics: [5] });
@@ -24,6 +24,8 @@ test("the filter that applies by itself", () => {
   expect(usualFilter("Clinic", 5, general(0))).toEqual(noFilter);
   expect(usualFilter("Clinic", null, general(3))).toEqual(noFilter);
   expect(usualFilter("Region", 5, { ...general(4), Defs: [] })).toEqual(noFilter);
+  const without = withPrefs({ EasyNoClinics: "1", TasksGlobalFilterType: "3" });
+  expect(usualFilter("Default", 5, without)).toEqual(noFilter);
   expect(usualFilter("Region", 6, general(4))).toMatchObject({ by: "Region", regions: [] });
 });
 

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One task list: its name, for what it is, and which filter it has (FormTaskListEdit.cs).
+
 import { useState } from "react";
+import { clinicsOf } from "../../app/clinics";
 import { useApi } from "../../app/data";
 import { useTell } from "../../app/notice";
 import { useUnsaved } from "../../app/panel";
@@ -103,7 +105,7 @@ function Fill({
   const [dateType, setDateType] = useState<DateType>(list.DateType ?? "None");
   const [isFromRepeating, setFromRepeating] = useState(Boolean(list.FromNum));
   const { usesRepeating } = howOf(practice);
-  const hasClinics = practice.Clinics.length > 0;
+  const hasClinics = clinicsOf(practice).isOn;
   const filters: readonly FilterType[] = [
     "Default",
     "None",

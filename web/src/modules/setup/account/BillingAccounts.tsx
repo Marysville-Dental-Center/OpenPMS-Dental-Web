@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { ask as askApi } from "../../../api/client";
+import { clinicsOf } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
@@ -27,7 +28,7 @@ interface Props {
 }
 
 export function BillingAccounts(props: Props) {
-  const { lists } = useLists("Clinics");
+  const { lists } = useLists("Clinics", "Prefs");
   const me = useApi("getAuthMe", {}).data?.data;
   const answer = useApi("listEbills", { Query: { Limit: 1000 } }, { old: { types: ["ebill.*"] } });
   const [chosen, setChosen] = useState<number | null>(null);
@@ -50,10 +51,8 @@ export function BillingAccounts(props: Props) {
         </p>
       </Card>
     );
-  const { IsRestricted, ClinicNums } = me.Clinics;
-  const clinics = lists.Clinics.filter(
-    ({ ClinicNum, IsHidden }) => !IsHidden && (!IsRestricted || ClinicNums.includes(ClinicNum)),
-  );
+  const { IsRestricted } = me.Clinics;
+  const clinics = clinicsOf(lists, me.Clinics).shown;
   const clinic = props.hasClinics ? (chosen ?? (IsRestricted ? (clinics[0]?.ClinicNum ?? 0) : 0)) : 0;
   return (
     <Card

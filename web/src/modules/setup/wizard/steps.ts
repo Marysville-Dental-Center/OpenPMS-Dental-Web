@@ -130,6 +130,7 @@ const ofEmployees = (rows: readonly Employee[]): string[] =>
     .filter(({ IsHidden }) => !IsHidden)
     .flatMap((row) => lacks(row.LName || row.FName || "", [!row.LName && "Last Name", !row.FName && "First Name"]));
 const ofClinics = ({ Clinics }: Known): string[] =>
+  // every clinic: what each still lacks.
   Clinics.filter(({ IsHidden }) => !IsHidden).flatMap((row) =>
     lacks(row.Abbr || row.Description, [
       !row.Abbr && "Abbreviation",
@@ -225,6 +226,7 @@ export function unfinished({ name }: Step, { known, employees }: Seen): readonly
       return [
         ...first(known.Clinics.length > 0, "You have no valid clinics. Add one."),
         ...ofClinics(known),
+        // every clinic: what each still lacks.
         ...visible(known.Clinics).flatMap((row) =>
           lacks(row.Abbr, [!row.City && "City", !row.State && "State", !row.Zip && "ZIP"]),
         ),

@@ -29,7 +29,9 @@ export interface Clinics {
   /** Whether one may choose it. `null` and 0 are no clinic, which is for those who aren't limited. */
   may: (clinic: number | null | undefined) => boolean;
   nameOf: (clinic: number | null | undefined) => string;
-  /** For a field: those one may choose, and `now`, the one that stands there. */
+  /** Those one may choose, hidden ones too, and `now`, the one that stands there. */
+  rows: (now?: number | null) => readonly Row[];
+  /** The same for a field. */
   choices: (now?: number | null) => ClinicChoice[];
 }
 
@@ -44,16 +46,20 @@ export function clinicsOf(
     byName ? one.Abbr.localeCompare(other.Abbr, "en-US") : one.ItemOrder - other.ItemOrder,
   );
   const names = new Map(all.map((one) => [one.ClinicNum, one.Abbr || one.Description]));
+  const rows = (now?: number | null) => all.filter(({ ClinicNum }) => may(ClinicNum) || ClinicNum === now);
   return {
     isOn: prefOf(lists.Prefs, "EasyNoClinics") === "0",
     isRestricted: IsRestricted,
     shown: all.filter(({ ClinicNum, IsHidden }) => !IsHidden && may(ClinicNum)),
     may,
+    rows,
     nameOf: (clinic) => names.get(clinic ?? 0) ?? "",
     choices: (now) =>
-      all
-        .filter(({ ClinicNum }) => may(ClinicNum) || ClinicNum === now)
-        .map(({ ClinicNum, IsHidden }) => ({ value: ClinicNum, text: names.get(ClinicNum) ?? "", isHidden: IsHidden })),
+      rows(now).map(({ ClinicNum, IsHidden }) => ({
+        value: ClinicNum,
+        text: names.get(ClinicNum) ?? "",
+        isHidden: IsHidden,
+      })),
   };
 }
 

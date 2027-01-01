@@ -57,6 +57,7 @@ export function Clinics() {
 
   const isAlphabetical = isPrefOn(lists?.Prefs ?? [], "ClinicListIsAlphabetical");
   const isMine = ({ ClinicNum }: Clinic) => !session?.IsRestricted || session.ClinicNums.includes(ClinicNum);
+  // every clinic: `isMine` leaves out those that aren't one's own.
   const all = inTurn((lists?.Clinics ?? []).filter(isMine), isAlphabetical);
   const shown = all.filter((one) => (withHidden || !one.IsHidden) && has([one.Abbr, one.Description, one.City], typed));
   const some = shown.filter(({ ClinicNum }) => marked.has(ClinicNum));
@@ -80,6 +81,7 @@ export function Clinics() {
     if (!lists) return;
     const own = {
       lists,
+      // every clinic: two never have the same name.
       others: lists.Clinics.filter((one) => one !== row),
       onSaved: () => {
         again("Clinics", "ClinicPrefs");

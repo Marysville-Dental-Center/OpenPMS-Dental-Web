@@ -221,9 +221,10 @@ function OperatoryPanel({
             label: "Clinic",
             isOff: !hasClinics,
             // Whoever is limited to some clinics may choose those, and the one that is there stays.
-            choices: practice.Clinics.filter(
-              ({ IsHidden, ClinicNum: number }) => (!IsHidden && clinics.may(number)) || number === row?.ClinicNum,
-            ).map(({ ClinicNum: value, Abbr }) => ({ value, text: Abbr })),
+            choices: clinics
+              .rows(row?.ClinicNum)
+              .filter(({ IsHidden, ClinicNum: number }) => !IsHidden || number === row?.ClinicNum)
+              .map(({ ClinicNum: value, Abbr }) => ({ value, text: Abbr })),
           },
           {
             kind: "record",

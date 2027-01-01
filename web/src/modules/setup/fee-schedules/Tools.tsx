@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Fee Tools (FormFeeSchedTools.cs): one tool at a time, for the fees chosen above. What it does is said before anything is changed.
+
 import { type ReactNode, useMemo, useState } from "react";
+import { clinicsOf } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { isPrefOn, type Lists, useLists } from "../../../app/lists";
 import { troubleOf } from "../../../app/problems";
@@ -109,9 +111,7 @@ function Ready({
     () => groupsIn(hasGroups ? (answer.data?.data.Items ?? []) : []).filter(({ clinics: some }) => some.length > 0),
     [answer.data, hasGroups],
   );
-  const clinics = Enabled
-    ? lists.Clinics.filter(({ ClinicNum, IsHidden }) => !IsHidden && (!IsRestricted || ClinicNums.includes(ClinicNum)))
-    : null;
+  const clinics = Enabled ? clinicsOf(lists, { IsRestricted, ClinicNums }).shown : null;
   const { missing } = useRights();
   const tool = useToolRun();
   const sched = scheds.find(({ FeeSchedNum }) => FeeSchedNum === of.sched) ?? scheds[0];

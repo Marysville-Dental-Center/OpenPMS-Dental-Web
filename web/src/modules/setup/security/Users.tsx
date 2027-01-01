@@ -157,6 +157,7 @@ export function Users() {
             value={sieve.clinic}
             choices={[
               { value: 0, text: "All Clinics" },
+              // every clinic: as in the window Security.
               ...lists.Clinics.filter(({ IsHidden }) => !IsHidden).map((one) => ({
                 value: one.ClinicNum,
                 text: one.Abbr,

@@ -136,6 +136,7 @@ export function draftOf(row: Partial<Whole>): Draft {
     ISA16: row.ISA16 ?? "",
     SeparatorSegment: row.SeparatorSegment ?? "",
     ModemPort: String(row.ModemPort ?? 0),
+    // every clinic: those of this clearinghouse's rows.
     clinics: Object.fromEntries((row.Clinics ?? []).map((one) => [one.ClinicNum, ofClinic(one, practice)])),
   };
 }
