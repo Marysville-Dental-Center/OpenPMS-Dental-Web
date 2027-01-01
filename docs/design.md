@@ -326,7 +326,7 @@ the page makes of it:
 | Money, claims, signed notes | Never put together by the page. The new state is shown with the typed values beside it, and the person enters them again where they still fit |
 | The record was deleted | What was typed stays, to be copied |
 | `record_busy` (409): two saves in the same moment | The page tries again by itself, twice, with the same key |
-| `save_in_doubt` (409) | "It may have been saved. Look before you save again", with the record beside it. Never repeated by the page |
+| `save_in_doubt` (409) | "It may have been saved. Look before you save again", with the record beside it. Never repeated by the page, except what it saved by itself: that goes again as the very same, with its key (owner, 2027-01-01) |
 | `idempotency_in_progress` (409): sent again while the first try still runs | The same as in doubt: "It is still being saved". The save keeps its key, or the next try would do it twice |
 | A claim somebody has open | `getClaimEditLock` says who, before one starts |
 

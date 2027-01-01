@@ -57,7 +57,8 @@ come from `tools/inventory.py`.
 - **No everyday task takes more steps than before.**
 - A module imports only from `app`, `ui` and `api`. What two modules need goes there, through whoever looks after the shared parts.
 - A missing permission doesn't hide an action: it stands under "…" with the name of the permission that is needed.
-- Every save sends its `If-Match` and an `Idempotency-Key`. `save_in_doubt` is shown and never repeated by the page.
+- Every save sends its `If-Match` and an `Idempotency-Key`. `save_in_doubt` is shown and never repeated by the page. Only a save that the page
+  made by itself, such as the text of a commlog every ten seconds, goes again by itself, as the very same with its key (owner, 2027-01-01).
 - Names where staff look, numbers where tools look.
 - Values that shape how a practice runs are settings in Open PMS, never constants.
 - Everything one sees is in American English. Everything works by keyboard; axe finds nothing.

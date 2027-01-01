@@ -483,6 +483,13 @@ All of 2026-12-31, in the owner's words.
 | When do the real screens begin? | *"Now, alongside (Recommended)"* | [25](#25-when-the-real-screens-begin) |
 | License | *"For both of the repos, add the basic repo structure with license"* | [21](#21-license) |
 
+Of 2027-01-01:
+
+| Question | Answer | What follows |
+|---|---|---|
+| While somebody writes a commlog, it is saved by itself every ten seconds. If no answer comes, may the page send the same save once more by itself? | *"Yes, send it again (Recommended)"* | It goes as the very same, with its key, so that the API does it once. Every other save in doubt waits for a person |
+| Should Lock ask for the password on a computer that signs in with the Windows account? | *"No, one click is fine"* | As it is: Lock hides the page, and one click with the Windows account opens it again |
+
 ## Open questions for the owner
 
 None at the moment: all that stood here were answered on 2026-12-31.

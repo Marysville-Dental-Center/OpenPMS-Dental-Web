@@ -160,7 +160,7 @@ passed on as they are. The web server's own:
 | 503 | `send_again` | Nothing was saved. The page sends the same file once more, with the same key |
 | 502 | `api_unreachable` | "Open PMS can't reach its server". A save was not done: it can be sent again. No connection within 4 seconds counts as this too |
 | 504 | `api_timeout` | The server was asked and didn't answer within a minute. Only for what reads |
-| 502, 504 | `save_in_doubt` | A save went out, and its answer was lost. Says so, and never sends it again by itself; only with the same `Idempotency-Key`, or after a look at the record |
+| 502, 504 | `save_in_doubt` | A save went out, and its answer was lost. Says so, and never sends it again by itself, except what it saved by itself; only with the same `Idempotency-Key`, or after a look at the record |
 | 421 | `unknown_name` | Nothing: the browser asked for the server under a name that isn't its own |
 
 No answer at all means the web server or the network is away. Each answer has `Openpms-Request`, a number the page shows with an error.
