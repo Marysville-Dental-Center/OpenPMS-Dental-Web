@@ -93,6 +93,7 @@ countProviderUses
 coverPatients
 createAccount
 createAdjustment
+createAdjustments
 createAllergy
 createAllergyDef
 createAppointmentRule
@@ -154,6 +155,7 @@ createIncomeTransfer
 createInsFilingCode
 createInsFilingCodeSubtype
 createInsPending
+createInstallmentPlan
 createInsuranceAdjustment
 createIntervention
 createLanguageForeign
@@ -192,6 +194,7 @@ createRecallType
 createRefAttach
 createReferral
 createRxPat
+createSalesTaxAdjustments
 createScheduledProcess
 createSchedulingRule
 createSheets
@@ -292,6 +295,7 @@ deleteInsFilingCodeSubtype
 deleteInsPending
 deleteInsPlan
 deleteInsSub
+deleteInstallmentPlan
 deleteIntervention
 deleteLabCase
 deleteLaboratory
@@ -535,6 +539,7 @@ getInsPlanMoveRun
 getInsPlansToChoose
 getInsSub
 getInsSubUse
+getInstallmentPlan
 getIntervention
 getLabCaseEdit
 getLabTurnaroundDueDate
@@ -588,6 +593,7 @@ getPatientNote
 getPatientReferrals
 getPatientsToMerge
 getPayPeriod
+getPayPlanCharge
 getPayPlanEdit
 getPayPlanTemplate
 getPayTerminal
@@ -797,6 +803,7 @@ listInsPlansShown
 listInsSubs
 listInsVerifyHists
 listInsVerifyWorklist
+listInstallmentPlans
 listInsurancePayments
 listInterventions
 listLabCases
@@ -1288,6 +1295,7 @@ updateImagingDevice
 updateInsFilingCode
 updateInsFilingCodeSubtype
 updateInsPending
+updateInstallmentPlan
 updateIntervention
 updateLanguageForeign
 updateMaintenanceChecks
@@ -1304,6 +1312,7 @@ updatePatPlan
 updatePatient
 updatePatientNote
 updatePayPeriod
+updatePayPlanCharge
 updatePayPlanTemplate
 updatePayTerminal
 updatePayorType

@@ -40,6 +40,7 @@ export interface Schemas {
   AdjustmentToCreate: (Schemas["AdjustmentCreate"]) & ({ PercentOfFee?: number | null; IsFromCollections?: boolean; Answers?: Record<string, "Yes" | "No"> });
   AdjustmentToUpdate: (Schemas["AdjustmentUpdate"]) & ({ PercentOfFee?: number | null; Answers?: Record<string, "Yes" | "No"> });
   AdjustmentUpdate: { AdjDate?: string | null; AdjAmt?: number; PatNum?: number | null; AdjType?: number | null; ProvNum?: number | null; AdjNote?: string; ProcDate?: string | null; ProcNum?: number | null; ClinicNum?: number | null; StatementNum?: number | null; TaxTransID?: number };
+  AdjustmentsMade: { Items: Array<Schemas["Adjustment"]>; Skipped: Array<{ ProcNum: number; Reason: "AlreadyTaxed" | "IsSalesTax" }> };
   AlertCategory: { AlertCategoryNum?: number; IsHQCategory?: boolean; InternalName?: string; Description?: string };
   AlertItem: { AlertItemNum?: number; ClinicNum?: number | null; Description?: string; Type?: Schemas["AlertType"]; Severity?: Schemas["SeverityType"]; Actions?: Array<Schemas["ActionType"]>; FormToOpen?: Schemas["FormType"]; FKey?: number | null; ItemValue?: string; UserNum?: number | null; SecDateTEntry?: string | null };
   AlertItemNumList: { AlertItemNums: Array<number> };
@@ -841,6 +842,10 @@ export interface Schemas {
   InsVerifyHistList: { Items: Array<Schemas["InsVerifyHist"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   InsVerifyWorklist: { Items: Array<Schemas["InsVerifyWorklistItem"]>; Covers?: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
   InsVerifyWorklistItem: { InsVerify: Schemas["InsVerify"]; PatNum: number; AptNum: number; AptDateTime: string; ClinicNum?: number | null; PatPlanNum?: number | null; InsSubNum?: number | null; PlanNum?: number; CarrierNum?: number; CarrierName?: string; ETag?: string; PlanInsVerify?: Schemas["InsVerify"] | null; PlanInsVerifyETag?: string | null; IsMedicaid?: boolean; LName?: string; FName?: string; MiddleI?: string; Preferred?: string; Birthdate?: string; Subscriber?: number | null; SubscriberID?: string; SubscriberLName?: string; SubscriberFName?: string; SubscriberMiddleI?: string; SubscriberPreferred?: string; SubscriberBirthdate?: string; SubscriberSSN?: string; GroupName?: string; GroupNum?: string; PlanNote?: string; EmpName?: string; CarrierPhone?: string };
+  InstallmentPlan: { InstallmentPlanNum?: number; PatNum?: number | null; DateAgreement?: string | null; DateFirstPayment?: string | null; MonthlyPayment?: number; APR?: number; Note?: string };
+  InstallmentPlanCreate: { PatNum: number | null; DateAgreement?: string | null; DateFirstPayment?: string | null; MonthlyPayment: number; APR?: number; Note?: string };
+  InstallmentPlanList: { Items: Array<Schemas["InstallmentPlan"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  InstallmentPlanUpdate: { DateAgreement?: string | null; DateFirstPayment?: string | null; MonthlyPayment?: number; APR?: number; Note?: string };
   InsuranceLimitMet: { Kind: "Frequency" | "Age"; Ordinal: number; Quantity?: number | null; Period?: "Months" | "Years" | "ServiceYear" | "CalendarYear" | "Last12Months" | "Lifetime" | "Days" | "Other" | null; Periods?: number | null; Per?: "Patient" | "Tooth" | "Quadrant" | "Arch" | null; LastDate?: string | null; DateAvailable?: string | null; AgeMax?: number | null };
   InsuranceMaintenanceCheckName: "DatesNoZeros" | "BenefitsWithExactDuplicatesForInsPlan" | "BenefitYearlyMaxWithInvalidBenefit" | "CanadaCarriersCdaMissingInfo" | "DiscountPlanSubWithInvalidDiscountPlanNum" | "FeeDeleteDuplicates" | "FeeDeleteForInvalidProc" | "FeeScheduleHiddenWithPatient" | "InsPendingWithInvalidPatient" | "InsPlanInvalidCarrier" | "InsPlanNoClaimForm" | "InsVerifyRedundantEntries" | "PatPlanDeleteWithInvalidInsSubNum" | "PatPlanDeleteWithInvalidPatNum" | "PatPlanOrdinalTwoToOne" | "PatPlanOrdinalZeroToOne" | "BenefitsWithPartialDuplicatesForInsPlan" | "ClearinghouseInvalidCommBridge" | "ClearinghouseInvalidFormat" | "PatPlanOrdinalDuplicates";
   InsuranceMaintenanceCheckResult: { Check: Schemas["InsuranceMaintenanceCheckName"]; Mode: "Check" | "Breakdown" | "Fix"; NumberFound: number; Log: string; References?: Array<Schemas["RecordReference"]> };
@@ -1116,6 +1121,7 @@ export interface Schemas {
   PayPlan: { PayPlanNum?: number; PatNum?: number | null; Guarantor?: number | null; PayPlanDate?: string | null; APR?: number; Note?: string; PlanNum?: number | null; CompletedAmt?: number; InsSubNum?: number | null; PaySchedule?: Schemas["PaymentSchedule"]; NumberOfPayments?: number; PayAmt?: number; DownPayment?: number; IsClosed?: boolean; Signature?: string; SigIsTopaz?: boolean; PlanCategory?: number | null; IsDynamic?: boolean; ChargeFrequency?: Schemas["PayPlanFrequency"]; DatePayPlanStart?: string | null; IsLocked?: boolean; DateInterestStart?: string | null; DynamicPayPlanTPOption?: Schemas["DynamicPayPlanTPOptions"]; MobileAppDeviceNum?: number | null; SheetDefNum?: number | null };
   PayPlanCharge: { PayPlanChargeNum?: number; PayPlanNum?: number | null; Guarantor?: number | null; PatNum?: number | null; ChargeDate?: string | null; Principal?: number; Interest?: number; Note?: string; ProvNum?: number | null; ClinicNum?: number | null; ChargeType?: Schemas["PayPlanChargeType"]; ProcNum?: number | null; SecDateTEntry?: string | null; SecDateTEdit?: string | null; StatementNum?: number | null; FKey?: number; LinkType?: Schemas["PayPlanLinkType"]; IsOffset?: boolean; IsDownPayment?: boolean };
   PayPlanChargeType: "Debit" | "Credit";
+  PayPlanChargeUpdate: { ChargeDate?: string | null; Principal?: number; Interest?: number; Note?: string; ProvNum?: number | null; ClinicNum?: number | null; ProcNum?: number | null; StatementNum?: number | null; FKey?: number; LinkType?: Schemas["PayPlanLinkType"]; IsOffset?: boolean; IsDownPayment?: boolean };
   PayPlanChargesDeleted: { Deleted: Array<number>; NotDeleted: Array<{ PayPlanChargeNum: number; Reason: "HasPayments" | "DownPayment" | "Credit" }> };
   PayPlanDebitTypes: "Unknown" | "Principal" | "Interest";
   PayPlanDynamicSave: { PayPlanNum?: number; PatNum: number; Guarantor?: number; PayPlanDate: string | null; DatePayPlanStart: string | null; DateInterestStart?: string | null; ChargeFrequency: Schemas["PayPlanFrequency"]; PayAmt?: number; NumberOfPayments?: number; DownPayment?: number; APR?: number; DynamicPayPlanTPOption?: Schemas["DynamicPayPlanTPOptions"]; IsLocked?: boolean; Note?: string; PlanCategory?: number; SheetDefNum?: number; Links: Array<Schemas["PayPlanSaveLink"]>; OrthoCaseNum?: number; IsClosed?: boolean; Close?: boolean; Answers?: Record<string, "Yes" | "No"> };
@@ -1991,6 +1997,7 @@ export interface Operations {
   coverPatients: { Body: { Source: "Sheet" | "AddFamily"; PlanNum?: number | null; NewPlan?: Schemas["CoverNewPlan"] | null; Subscriber: number; InsSubNum?: number | null; SubscriberID?: string; Patients: Array<Schemas["CoverPatient"]> }; Answer: Schemas["CoverResult"] };
   createAccount: { Body: Schemas["AccountCreate"]; Answer: Schemas["Account"] };
   createAdjustment: { Body: Schemas["AdjustmentToCreate"]; Answer: Schemas["Adjustment"] };
+  createAdjustments: { Body: { PatNum: number; Items: Array<Schemas["AdjustmentCreate"]>; CountCredits?: "Allocated" | "All"; Answers?: Record<string, "Yes" | "No"> }; Answer: Schemas["AdjustmentsMade"] };
   createAllergy: { Body: Schemas["AllergyCreate"]; Answer: Schemas["Allergy"] };
   createAllergyDef: { Body: Schemas["AllergyDefCreate"]; Answer: Schemas["AllergyDef"] };
   createAppointmentRule: { Body: Schemas["AppointmentRuleCreate"]; Answer: Schemas["AppointmentRule"] };
@@ -2052,6 +2059,7 @@ export interface Operations {
   createInsFilingCode: { Body: Schemas["InsFilingCodeCreate"]; Answer: Schemas["InsFilingCode"] };
   createInsFilingCodeSubtype: { Body: Schemas["InsFilingCodeSubtypeCreate"]; Answer: Schemas["InsFilingCodeSubtype"] };
   createInsPending: { Body: Schemas["InsPendingToCreate"]; Answer: Schemas["InsPending"] };
+  createInstallmentPlan: { Body: Schemas["InstallmentPlanCreate"]; Answer: Schemas["InstallmentPlan"] };
   createInsuranceAdjustment: { Body: { PatNum: number; PlanNum: number; InsSubNum: number; InsEditLog?: boolean; ProcDate?: string; InsPayAmt?: number; DedApplied?: number }; Answer: Schemas["ClaimProc"] };
   createIntervention: { Body: Schemas["InterventionCreate"]; Answer: Schemas["Intervention"] };
   createLanguageForeign: { Body: Schemas["LanguageForeignCreate"]; Answer: Schemas["LanguageForeign"] };
@@ -2090,6 +2098,7 @@ export interface Operations {
   createRefAttach: { Body: Schemas["RefAttachCreate"]; Answer: Schemas["RefAttach"] };
   createReferral: { Body: Schemas["ReferralNew"]; Answer: Schemas["Referral"] };
   createRxPat: { Body: Schemas["RxPatNew"]; Answer: Schemas["RxPat"] };
+  createSalesTaxAdjustments: { Body: { ProcNums: Array<number> }; Answer: Schemas["AdjustmentsMade"] };
   createScheduledProcess: { Body: Schemas["ScheduledProcessCreate"]; Answer: Schemas["ScheduledProcess"] };
   createSchedulingRule: { Body: Schemas["SchedulingRuleCreate"]; Answer: Schemas["SchedulingRule"] };
   createSheets: { Body: { Sheets: Array<{ Sheet: Schemas["SheetUpdate"]; Fields: Array<Schemas["SheetFieldSave"]>; ToKiosk?: boolean }> }; Answer: { SheetNums: Array<number> } };
@@ -2190,6 +2199,7 @@ export interface Operations {
   deleteInsPending: { Path: { InsPendingNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteInsPlan: { Path: { PlanNum: number }; Query?: { PatNum?: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteInsSub: { Path: { InsSubNum: number }; Query?: { PatNum?: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteInstallmentPlan: { Path: { InstallmentPlanNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteIntervention: { Path: { InterventionNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteLabCase: { Path: { LabCaseNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteLaboratory: { Path: { LaboratoryNum: number }; Answer: undefined };
@@ -2433,6 +2443,7 @@ export interface Operations {
   getInsPlansToChoose: { Path: { PatNum: number }; Query?: { ForForm?: boolean }; Answer: Schemas["InsPlansToChoose"] };
   getInsSub: { Path: { InsSubNum: number }; Answer: Schemas["InsSub"] };
   getInsSubUse: { Path: { InsSubNum: number }; Answer: Schemas["InsSubUse"] };
+  getInstallmentPlan: { Path: { InstallmentPlanNum: number }; Answer: Schemas["InstallmentPlan"] };
   getIntervention: { Path: { InterventionNum: number }; Answer: Schemas["Intervention"] };
   getLabCaseEdit: { Path: { LabCaseNum: number }; Answer: Schemas["LabCaseEditWindow"] };
   getLabTurnaroundDueDate: { Path: { LabTurnaroundNum: number }; Query?: { DateSent?: string; ClinicNum?: number }; Answer: { DateTimeDue: string } };
@@ -2486,6 +2497,7 @@ export interface Operations {
   getPatientReferrals: { Path: { PatNum: number }; Answer: Schemas["PatientReferrals"] };
   getPatientsToMerge: { Query: { PatNums: Array<number> }; Answer: Schemas["PatientsToMerge"] };
   getPayPeriod: { Path: { PayPeriodNum: number }; Answer: Schemas["PayPeriod"] };
+  getPayPlanCharge: { Path: { PayPlanChargeNum: number }; Answer: Schemas["PayPlanCharge"] };
   getPayPlanEdit: { Path: { PayPlanNum: number }; Answer: Schemas["PayPlanEditWindow"] };
   getPayPlanTemplate: { Path: { PayPlanTemplateNum: number }; Answer: Schemas["PayPlanTemplate"] };
   getPayTerminal: { Path: { PayTerminalNum: number }; Answer: Schemas["PayTerminal"] };
@@ -2695,6 +2707,7 @@ export interface Operations {
   listInsSubs: { Query?: { Offset?: number; Limit?: number; PlanNum?: number; Subscriber?: number; SubscriberID?: string; SecDateTEdit?: string; InsSubNums?: Array<number>; Subscribers?: Array<number> }; Answer: Schemas["InsSubList"] };
   listInsVerifyHists: { Query?: { Offset?: number; Limit?: number; InsVerifyNum?: number; VerifyType?: Schemas["VerifyTypes"]; FKey?: number; VerifyUserNum?: number; DateFrom?: string; DateTo?: string }; Answer: Schemas["InsVerifyHistList"] };
   listInsVerifyWorklist: { Query?: { DateFrom?: string; DateTo?: string; ClinicNum?: number; UserNum?: number; VerifyType?: Schemas["VerifyTypes"]; DefNum?: number; ClinicNums?: Array<number>; Regions?: Array<number>; CarrierNums?: Array<number>; Filing?: "Standard" | "Medicaid"; PastDue?: boolean; DateFromMedicaid?: string; DateToMedicaid?: string; PatientEnrollmentDays?: number; BenefitEligibilityDays?: number; PatientEnrollmentDaysMedicaid?: number; BenefitEligibilityDaysMedicaid?: number }; Answer: Schemas["InsVerifyWorklist"] };
+  listInstallmentPlans: { Query?: { Offset?: number; Limit?: number; PatNum?: number; PatNums?: Array<number> }; Answer: Schemas["InstallmentPlanList"] };
   listInsurancePayments: { Query: { DateFrom: string; DateTo: string; ClinicNum?: number; PayGroup?: number; ItemsBefore?: string }; Answer: Schemas["InsurancePaymentList"] };
   listInterventions: { Query?: { Offset?: number; Limit?: number; PatNum?: number; CodeSet?: Schemas["InterventionCodeSet"]; ProvNum?: number; CodeValue?: string; DateFrom?: string; DateTo?: string }; Answer: Schemas["InterventionList"] };
   listLabCases: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; PatNum?: number; LaboratoryNum?: number; AptNum?: number; PlannedAptNum?: number; ProvNum?: number; DueFrom?: string; DueTo?: string; Open?: boolean }; Answer: Schemas["LabCaseList"] };
@@ -3186,6 +3199,7 @@ export interface Operations {
   updateInsFilingCode: { Path: { InsFilingCodeNum: number }; Body: Schemas["InsFilingCodeUpdate"]; Answer: Schemas["InsFilingCode"] };
   updateInsFilingCodeSubtype: { Path: { InsFilingCodeSubtypeNum: number }; Body: Schemas["InsFilingCodeSubtypeUpdate"]; Answer: Schemas["InsFilingCodeSubtype"] };
   updateInsPending: { Path: { InsPendingNum: number }; Body: Schemas["InsPendingUpdate"]; Answer: Schemas["InsPending"] };
+  updateInstallmentPlan: { Path: { InstallmentPlanNum: number }; Body: Schemas["InstallmentPlanUpdate"]; Answer: Schemas["InstallmentPlan"] };
   updateIntervention: { Path: { InterventionNum: number }; Body: Schemas["InterventionUpdate"]; Answer: Schemas["Intervention"] };
   updateLanguageForeign: { Path: { LanguageForeignNum: number }; Body: Schemas["LanguageForeignUpdate"]; Answer: Schemas["LanguageForeign"] };
   updateMaintenanceChecks: { Body: { Checks: Array<string>; IsHidden: boolean }; Answer: Schemas["MaintenanceCheckList"] };
@@ -3202,6 +3216,7 @@ export interface Operations {
   updatePatient: { Path: { PatNum: number }; Body: Schemas["PatientChange"]; Answer: Schemas["PatientSaved"] };
   updatePatientNote: { Path: { PatNum: number }; Body: Schemas["PatientNoteUpdate"]; Answer: Schemas["PatientNote"] };
   updatePayPeriod: { Path: { PayPeriodNum: number }; Body: Schemas["PayPeriodUpdate"]; Answer: Schemas["PayPeriod"] };
+  updatePayPlanCharge: { Path: { PayPlanChargeNum: number }; Body: Schemas["PayPlanChargeUpdate"]; Answer: Schemas["PayPlanCharge"] };
   updatePayPlanTemplate: { Path: { PayPlanTemplateNum: number }; Body: Schemas["PayPlanTemplateUpdate"]; Answer: Schemas["PayPlanTemplate"] };
   updatePayTerminal: { Path: { PayTerminalNum: number }; Body: Schemas["PayTerminalUpdate"]; Answer: Schemas["PayTerminal"] };
   updatePayorType: { Path: { PayorTypeNum: number }; Body: Schemas["PayorTypeUpdate"]; Answer: Schemas["PayorType"] };
@@ -3360,6 +3375,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   coverPatients: ["POST", "/patplans/Cover"],
   createAccount: ["POST", "/accounts"],
   createAdjustment: ["POST", "/adjustments"],
+  createAdjustments: ["POST", "/adjustments/Many"],
   createAllergy: ["POST", "/allergies"],
   createAllergyDef: ["POST", "/allergydefs"],
   createAppointmentRule: ["POST", "/appointmentrules"],
@@ -3421,6 +3437,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createInsFilingCode: ["POST", "/insfilingcodes"],
   createInsFilingCodeSubtype: ["POST", "/insfilingcodesubtypes"],
   createInsPending: ["POST", "/inspendings"],
+  createInstallmentPlan: ["POST", "/installmentplans"],
   createInsuranceAdjustment: ["POST", "/claimprocs/Adjustment"],
   createIntervention: ["POST", "/interventions"],
   createLanguageForeign: ["POST", "/languageforeigns"],
@@ -3459,6 +3476,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createRefAttach: ["POST", "/refattaches"],
   createReferral: ["POST", "/referrals"],
   createRxPat: ["POST", "/rxpats"],
+  createSalesTaxAdjustments: ["POST", "/adjustments/SalesTax"],
   createScheduledProcess: ["POST", "/scheduledprocesses"],
   createSchedulingRule: ["POST", "/scheduling/rules"],
   createSheets: ["POST", "/sheets/SaveNew"],
@@ -3559,6 +3577,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteInsPending: ["DELETE", "/inspendings/{InsPendingNum}"],
   deleteInsPlan: ["DELETE", "/insplans/{PlanNum}"],
   deleteInsSub: ["DELETE", "/inssubs/{InsSubNum}"],
+  deleteInstallmentPlan: ["DELETE", "/installmentplans/{InstallmentPlanNum}"],
   deleteIntervention: ["DELETE", "/interventions/{InterventionNum}"],
   deleteLabCase: ["DELETE", "/labcases/{LabCaseNum}"],
   deleteLaboratory: ["DELETE", "/laboratories/{LaboratoryNum}"],
@@ -3802,6 +3821,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getInsPlansToChoose: ["GET", "/patients/{PatNum}/InsPlansToChoose"],
   getInsSub: ["GET", "/inssubs/{InsSubNum}"],
   getInsSubUse: ["GET", "/inssubs/{InsSubNum}/Use"],
+  getInstallmentPlan: ["GET", "/installmentplans/{InstallmentPlanNum}"],
   getIntervention: ["GET", "/interventions/{InterventionNum}"],
   getLabCaseEdit: ["GET", "/labcases/{LabCaseNum}/Edit"],
   getLabTurnaroundDueDate: ["GET", "/labturnarounds/{LabTurnaroundNum}/DueDate"],
@@ -3855,6 +3875,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getPatientReferrals: ["GET", "/patients/{PatNum}/Referrals"],
   getPatientsToMerge: ["GET", "/patients/Merge"],
   getPayPeriod: ["GET", "/payperiods/{PayPeriodNum}"],
+  getPayPlanCharge: ["GET", "/payplancharges/{PayPlanChargeNum}"],
   getPayPlanEdit: ["GET", "/payplans/{PayPlanNum}/Edit"],
   getPayPlanTemplate: ["GET", "/payplantemplates/{PayPlanTemplateNum}"],
   getPayTerminal: ["GET", "/payterminals/{PayTerminalNum}"],
@@ -4064,6 +4085,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listInsSubs: ["GET", "/inssubs"],
   listInsVerifyHists: ["GET", "/insverifyhists"],
   listInsVerifyWorklist: ["GET", "/insverifies/Worklist"],
+  listInstallmentPlans: ["GET", "/installmentplans"],
   listInsurancePayments: ["GET", "/claimpayments/List"],
   listInterventions: ["GET", "/interventions"],
   listLabCases: ["GET", "/labcases"],
@@ -4555,6 +4577,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateInsFilingCode: ["PUT", "/insfilingcodes/{InsFilingCodeNum}"],
   updateInsFilingCodeSubtype: ["PUT", "/insfilingcodesubtypes/{InsFilingCodeSubtypeNum}"],
   updateInsPending: ["PUT", "/inspendings/{InsPendingNum}"],
+  updateInstallmentPlan: ["PUT", "/installmentplans/{InstallmentPlanNum}"],
   updateIntervention: ["PUT", "/interventions/{InterventionNum}"],
   updateLanguageForeign: ["PUT", "/languageforeigns/{LanguageForeignNum}"],
   updateMaintenanceChecks: ["POST", "/databasemaintenances/ShowChecks"],
@@ -4571,6 +4594,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updatePatient: ["PUT", "/patients/{PatNum}"],
   updatePatientNote: ["PUT", "/patientnotes/{PatNum}"],
   updatePayPeriod: ["PUT", "/payperiods/{PayPeriodNum}"],
+  updatePayPlanCharge: ["PUT", "/payplancharges/{PayPlanChargeNum}"],
   updatePayPlanTemplate: ["PUT", "/payplantemplates/{PayPlanTemplateNum}"],
   updatePayTerminal: ["PUT", "/payterminals/{PayTerminalNum}"],
   updatePayorType: ["PUT", "/payortypes/{PayorTypeNum}"],

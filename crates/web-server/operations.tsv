@@ -93,6 +93,7 @@ GET	/providers/{ProvNum}/Uses	countProviderUses	read
 POST	/patplans/Cover	coverPatients	save
 POST	/accounts	createAccount	save
 POST	/adjustments	createAdjustment	save
+POST	/adjustments/Many	createAdjustments	save
 POST	/allergies	createAllergy	save
 POST	/allergydefs	createAllergyDef	save
 POST	/appointmentrules	createAppointmentRule	save
@@ -154,6 +155,7 @@ POST	/payments/IncomeTransfer	createIncomeTransfer	save
 POST	/insfilingcodes	createInsFilingCode	save
 POST	/insfilingcodesubtypes	createInsFilingCodeSubtype	save
 POST	/inspendings	createInsPending	save
+POST	/installmentplans	createInstallmentPlan	save
 POST	/claimprocs/Adjustment	createInsuranceAdjustment	save
 POST	/interventions	createIntervention	save
 POST	/languageforeigns	createLanguageForeign	save
@@ -192,6 +194,7 @@ POST	/recalltypes	createRecallType	save
 POST	/refattaches	createRefAttach	save
 POST	/referrals	createReferral	save
 POST	/rxpats	createRxPat	save
+POST	/adjustments/SalesTax	createSalesTaxAdjustments	save
 POST	/scheduledprocesses	createScheduledProcess	save
 POST	/scheduling/rules	createSchedulingRule	save
 POST	/sheets/SaveNew	createSheets	save		120
@@ -292,6 +295,7 @@ DELETE	/insfilingcodesubtypes/{InsFilingCodeSubtypeNum}	deleteInsFilingCodeSubty
 DELETE	/inspendings/{InsPendingNum}	deleteInsPending	save
 DELETE	/insplans/{PlanNum}	deleteInsPlan	save
 DELETE	/inssubs/{InsSubNum}	deleteInsSub	save
+DELETE	/installmentplans/{InstallmentPlanNum}	deleteInstallmentPlan	save
 DELETE	/interventions/{InterventionNum}	deleteIntervention	save
 DELETE	/labcases/{LabCaseNum}	deleteLabCase	save
 DELETE	/laboratories/{LaboratoryNum}	deleteLaboratory	save
@@ -535,6 +539,7 @@ GET	/insplans/MoveRuns/{RunNum}	getInsPlanMoveRun	read
 GET	/patients/{PatNum}/InsPlansToChoose	getInsPlansToChoose	read
 GET	/inssubs/{InsSubNum}	getInsSub	read
 GET	/inssubs/{InsSubNum}/Use	getInsSubUse	read
+GET	/installmentplans/{InstallmentPlanNum}	getInstallmentPlan	read
 GET	/interventions/{InterventionNum}	getIntervention	read
 GET	/labcases/{LabCaseNum}/Edit	getLabCaseEdit	read
 GET	/labturnarounds/{LabTurnaroundNum}/DueDate	getLabTurnaroundDueDate	read
@@ -588,6 +593,7 @@ GET	/patientnotes/{PatNum}	getPatientNote	read
 GET	/patients/{PatNum}/Referrals	getPatientReferrals	read
 GET	/patients/Merge	getPatientsToMerge	read
 GET	/payperiods/{PayPeriodNum}	getPayPeriod	read
+GET	/payplancharges/{PayPlanChargeNum}	getPayPlanCharge	read
 GET	/payplans/{PayPlanNum}/Edit	getPayPlanEdit	read
 GET	/payplantemplates/{PayPlanTemplateNum}	getPayPlanTemplate	read
 GET	/payterminals/{PayTerminalNum}	getPayTerminal	read
@@ -797,6 +803,7 @@ GET	/insplans/Shown	listInsPlansShown	read
 GET	/inssubs	listInsSubs	read
 GET	/insverifyhists	listInsVerifyHists	read
 GET	/insverifies/Worklist	listInsVerifyWorklist	read
+GET	/installmentplans	listInstallmentPlans	read
 GET	/claimpayments/List	listInsurancePayments	read
 GET	/interventions	listInterventions	read
 GET	/labcases	listLabCases	read
@@ -1288,6 +1295,7 @@ PUT	/imagingdevices/{ImagingDeviceNum}	updateImagingDevice	save
 PUT	/insfilingcodes/{InsFilingCodeNum}	updateInsFilingCode	save
 PUT	/insfilingcodesubtypes/{InsFilingCodeSubtypeNum}	updateInsFilingCodeSubtype	save
 PUT	/inspendings/{InsPendingNum}	updateInsPending	save
+PUT	/installmentplans/{InstallmentPlanNum}	updateInstallmentPlan	save
 PUT	/interventions/{InterventionNum}	updateIntervention	save
 PUT	/languageforeigns/{LanguageForeignNum}	updateLanguageForeign	save
 POST	/databasemaintenances/ShowChecks	updateMaintenanceChecks	save
@@ -1304,6 +1312,7 @@ PUT	/patplans/{PatPlanNum}	updatePatPlan	save
 PUT	/patients/{PatNum}	updatePatient	save
 PUT	/patientnotes/{PatNum}	updatePatientNote	save
 PUT	/payperiods/{PayPeriodNum}	updatePayPeriod	save
+PUT	/payplancharges/{PayPlanChargeNum}	updatePayPlanCharge	save
 PUT	/payplantemplates/{PayPlanTemplateNum}	updatePayPlanTemplate	save
 PUT	/payterminals/{PayTerminalNum}	updatePayTerminal	save
 PUT	/payortypes/{PayorTypeNum}	updatePayorType	save

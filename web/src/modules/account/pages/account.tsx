@@ -37,6 +37,9 @@ import { hasSuperFamily, Patients } from "../Patients";
 import { PayPlans } from "../PayPlans";
 import { Problems } from "../Problems";
 import { usePayment } from "../payments/usePayment";
+import { QuickProcs } from "../quick/QuickProcs";
+import { codesIn } from "../quick/quick";
+import { useQuickProcs } from "../quick/useQuickProcs";
 import { RepeatCharges } from "../RepeatCharges";
 import { NewRepeat, StoredRepeat } from "../repeating/EditRepeat";
 import { ServiceDates } from "../ServiceDates";
@@ -170,6 +173,22 @@ function Shown({
       { name: `repeating charge ${RepeatChargeNum ?? "new"}` },
     );
   };
+  const quick = useQuickProcs(PatNum, lists);
+  const addTax = () => quick.addTaxProcedure(marked.current);
+  const openQuick = () =>
+    void open(
+      <QuickProcs
+        {...{ who, lists, onAdd: quick.add, onClose: close }}
+        onTax={lists.text("SalesTaxProcCode") ? addTax : undefined}
+      />,
+      { name: `quick procs ${PatNum}` },
+    );
+  const charges = lists
+    .defs("AccountQuickCharge")
+    .map(
+      ({ DefNum, ItemValue }) =>
+        [`quick ${DefNum}`, () => void quick.add(codesIn(ItemValue), { isTyped: false })] as const,
+    );
   const family = answer.Family;
   const guarantor = family?.Members.find((one) => one.PatNum === family.Guarantor);
   const statements = useStatements({
@@ -215,6 +234,10 @@ function Shown({
               "repeating-charge": () => repeat(),
               cards: () => router.history.push(`/patients/${PatNum}/cards`),
               adjustment: () => adjust(marked.current),
+              "sales-tax-adjustment": () => void quick.applyTax(marked.current),
+              "quick-procs": openQuick,
+              "sales-tax": () => void addTax(),
+              ...Object.fromEntries(charges),
               ...ofPlans,
               statement: statements.make("statement"),
               walkout: statements.make("walkout"),
@@ -238,6 +261,7 @@ function Shown({
           {`${troubleOf(trouble.error).title}. What you see may have changed since.`}
         </Bar>
       )}
+      {quick.dialog}
       <Problems procedures={answer.ProblemProcs} lists={lists} />
       <Balances {...shared} />
       <div className={styles.columns}>
