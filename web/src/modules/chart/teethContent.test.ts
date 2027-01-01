@@ -2,9 +2,10 @@
 // Expected from ToothChartPainter, OrthoHardwares and FillTrackSlider of the Windows app.
 import { expect, test } from "vitest";
 import type { Schemas } from "../../api/types";
+import { lastExam } from "../../app/picking/marks";
 import { everything, type Filter } from "./filters";
 import type { Chart, Row } from "./rows";
-import { daysOf, lastExam, onTeeth, ownProviders, rowsOnTeeth } from "./teethContent";
+import { daysOf, onTeeth, ownProviders, rowsOnTeeth } from "./teethContent";
 import { codes, makeChart, makeLists, other, PatNum, placeColor, procedure, today } from "./testing";
 
 const filter: Filter = { boxes: everything(), dates: { from: null, to: null }, teeth: [] };

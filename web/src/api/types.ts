@@ -14,6 +14,7 @@ export interface Schemas {
   AccountModulePart: "CommLog" | "Insurance" | "HiddenSplits" | "Ortho" | "SuperFamily" | "PatFields" | "Breakdown" | "Signatures" | "ServiceDateView" | "PopUps";
   AccountModuleServiceDateView: { Items: Array<{ RowType: "Procedure" | "Attached" | "Unattached" | "DayTotal" | "OverallTotal" | "BalanceForward"; Type?: Schemas["AccountModuleEntryType"]; PrimaryKey?: number | null; PatNum?: number | null; ServiceDate?: string | null; TransDate?: string | null; Description?: string; Charge?: number | null; Credit?: number | null; ProvNum?: number | null; ClinicNum?: number | null; ProcNum?: number | null; ParentNum?: number | null; PayPlanNum?: number | null; CodeNum?: number | null; ToothNum?: string | null; ToothRange?: string | null; Surf?: string | null; IsLingualClassV?: boolean; InsBal?: number | null; AcctBal?: number | null }> };
   AccountPayPlan: { Type: "Patient" | "Dynamic" | "Insurance" | "Installment"; PayPlanNum?: number; InstallmentPlanNum?: number; PatNum: number; Guarantor?: number; CarrierNum?: number; PlanCategory?: number; Date: string | null; IsClosed: boolean; Principal?: number; TotalCost?: number; Paid?: number; PrincipalPaid?: number; Balance?: number; Due?: number; AccumulatedDue?: number; IsOvercharged?: boolean };
+  AccountPerson: (Schemas["PatientNames"]) & ({ Guarantor: number; PriProv: number | null; ClinicNum: number | null; PatStatus: Schemas["PatientStatus"]; IsInFamily: boolean; IsInSuperFamily: boolean; IsMerged: boolean });
   Adjustment: { AdjNum?: number; AdjDate?: string | null; AdjAmt?: number; PatNum?: number | null; AdjType?: number | null; ProvNum?: number | null; AdjNote?: string; ProcDate?: string | null; ProcNum?: number | null; DateEntry?: string | null; ClinicNum?: number | null; StatementNum?: number | null; SecUserNumEntry?: number | null; SecDateTEdit?: string | null; TaxTransID?: number };
   AlertCategory: { AlertCategoryNum?: number; IsHQCategory?: boolean; InternalName?: string; Description?: string };
   AlertType: "Generic" | "OnlinePaymentsPending" | "VoiceMailMonitor" | "RadiologyProcedures" | "CallbackRequested" | "WebSchedNewPat" | "WebSchedNewPatApptCreated" | "NumberBarredFromTexting" | "MaxConnectionsMonitor" | "WebSchedASAPApptCreated" | "AsteriskServerMonitor" | "MultipleEConnectors" | "EConnectorDown" | "EConnectorError" | "DoseSpotProviderRegistered" | "DoseSpotClinicRegistered" | "WebSchedRecallApptCreated" | "ClinicsChanged" | "ClinicsChangedInternal" | "MultipleOpenDentalServices" | "OpenDentalServiceDown" | "WebMailReceived" | "EconnectorEmailTooManySendFails" | "SupplementalBackups" | "EConnectorMySqlTime" | "CareCreditBatchError" | "PatientArrival" | "EmailSecure" | "WebSchedExistingPatApptCreated" | "CloudAlertWithinLimit" | "WebFormsReady" | "PushHubDown" | "Update" | "ReplicationMonitor" | "WebSchedRecallsNotSending" | "TenDlc" | "AddToCalendar" | "EConnectorRedistributableMissing" | "SMSThread" | "SignatureCleared" | "Pearl" | "BetterDiagnostics" | "MessageToPayTag" | "MassEmailUpload" | "MassEmailReceipt" | "HQNotification" | "TreatmentPlanImagesFolderInaccesible" | "PaymentPlanImagesFolderInaccesible" | "CannotCreateOrAccessPatientFolder" | "DefaultEmailNotSet" | "PaySuite" | "EServiceListenerError" | "MariaDbFullBackupError" | "MariaDbIncrementalBackupError" | "EConnectorCritical" | "MaintenanceDueSoon" | "MaintenanceOverdue" | "InventoryLowStock" | "InventoryExpiring" | "PredeterminationNotSent";
@@ -579,9 +580,17 @@ export interface Schemas {
   OrthoAutoProcFrequency: "Monthly" | "Quarterly" | "SemiAnnual" | "Annual";
   OrthoCase: { OrthoCaseNum?: number; PatNum?: number | null; ProvNum?: number | null; ClinicNum?: number | null; Fee?: number; FeeInsPrimary?: number; FeePat?: number; BandingDate?: string | null; DebondDate?: string | null; DebondDateExpected?: string | null; IsTransfer?: boolean; OrthoType?: number | null; SecDateTEntry?: string | null; SecUserNumEntry?: number | null; SecDateTEdit?: string | null; IsActive?: boolean; FeeInsSecondary?: number };
   OrthoChart: { OrthoChartNum?: number; PatNum?: number | null; DateService?: string | null; FieldName?: string; FieldValue?: string; UserNum?: number | null; ProvNum?: number | null; OrthoChartRowNum?: number | null };
+  OrthoChartLock: { PatNum: number; Holder: "User" | "Free" | "SameUserTakeover" | "LocalSwitch"; UserNum: number | null };
   OrthoChartRow: { OrthoChartRowNum?: number; PatNum?: number | null; DateTimeService?: string | null; UserNum?: number | null; ProvNum?: number | null; Signature?: string };
+  OrthoChartRowSave: { OrthoChartRowNum?: number | null; DateTimeService?: string | null; ProvNum?: number | null; IsSigners?: boolean; SignerUserNum?: number | null; Cells: Array<{ FieldName: string; FieldValue: string }>; Signature?: Schemas["OrthoChartRowSignature"] };
+  OrthoChartRowSignature: { Strokes?: Array<Array<Array<number>>>; BoxWidth?: number; BoxHeight?: number; Sealed?: string; SigIsTopaz?: boolean; Clear?: boolean };
+  OrthoChartRowWhole: (Schemas["OrthoChartRow"]) & ({ Cells: Array<Schemas["OrthoChart"]> });
+  OrthoChartWhole: { PatNum: number; Rows: Array<Schemas["OrthoChartRowWhole"]> };
+  OrthoChartWindow: { PatNum: number; Patient: Schemas["AccountPerson"]; Lock: Schemas["OrthoChartLock"]; Rows: Array<Schemas["OrthoChartRowWhole"]>; PatFields: Array<Schemas["PatField"]>; Ortho?: { DateFirstProc: string | null; MonthsTotal: number; MonthsInTreatment: number | null } };
   OrthoClaimType: "InitialClaimOnly" | "InitialPlusVisit" | "InitialPlusPeriodic";
   OrthoHardware: { OrthoHardwareNum?: number; PatNum?: number | null; DateExam?: string | null; OrthoHardwareType?: Schemas["EnumOrthoHardwareType"]; OrthoHardwareSpecNum?: number | null; ToothRange?: string; Note?: string; IsHidden?: boolean };
+  OrthoHardwareList: { Items: Array<Schemas["OrthoHardware"]> };
+  OrthoHardwareUpdate: { DateExam?: string | null; OrthoHardwareSpecNum?: number | null; ToothRange?: string; Note?: string; IsHidden?: boolean };
   OrthoProcLink: { OrthoProcLinkNum?: number; OrthoCaseNum?: number | null; ProcNum?: number | null; SecDateTEntry?: string | null; SecUserNumEntry?: number | null; ProcLinkType?: Schemas["OrthoProcType"] };
   OrthoProcType: "Banding" | "Debond" | "Visit";
   OutstandingClaimList: { Items: Array<Schemas["ClaimPaySplit"]>; Covers: Schemas["Covers"]; ItemsNext: string | null };
@@ -1080,6 +1089,7 @@ export interface Operations {
   acknowledgeCareCreditErrors: { Body: Schemas["SystemCareCreditResponseNums"]; Answer: Schemas["SystemCareCreditResponseChanges"] };
   acknowledgeEras: { Body: { EtransNums: Array<number> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   addFamily: { Body: { Shared?: { HmPhone?: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string; Country?: string; AddrNote?: string }; Members: Array<Record<string, unknown>>; ReferralNum?: number | null; CommlogNum?: number | null; DuplicateOk?: boolean; SavedWithRequiredFieldsMissing?: boolean }; Answer: Schemas["PatientFamily"] };
+  addOrthoHardwares: { Body: { PatNum: number; OrthoHardwareSpecNums?: Array<number>; Teeth?: Array<string>; OrthoRxNums?: Array<number>; CopyFrom?: Array<number> }; Answer: Schemas["OrthoHardwareList"] };
   applyProcedureCodeImport: { Body: Schemas["ProcedureCodeImport"]; Answer: Schemas["ProcedureCodeImportResult"] };
   applyRecallTypeInterval: { Path: { RecallTypeNum: number }; Body: { IntervalBefore: Schemas["Interval"] }; Answer: { RecallsChanged: number } };
   archiveTaskList: { Path: { TaskListNum: number }; Body: {  }; Answer: Schemas["TaskListSaved"] };
@@ -1219,6 +1229,7 @@ export interface Operations {
   deleteLaboratory: { Path: { LaboratoryNum: number }; Answer: undefined };
   deleteMedicationPat: { Path: { MedicationPatNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteMount: { Path: { MountNum: number }; Query?: { WithImages?: Array<number> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteOrthoHardwares: { Body: { OrthoHardwareNums: Array<number> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deletePatField: { Path: { PatFieldNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deletePatRestriction: { Path: { PatRestrictionNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deletePayorType: { Path: { PayorTypeNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -1335,6 +1346,9 @@ export interface Operations {
   getNewRxPatEdit: { Query: { PatNum: number }; Answer: Schemas["RxPatEditWindow"] };
   getNextChartNumber: { Answer: { ChartNumber: string } };
   getOperatory: { Path: { OperatoryNum: number }; Answer: Schemas["Operatory"] };
+  getOrthoChartLock: { Path: { PatNum: number }; Answer: Schemas["OrthoChartLock"] };
+  getOrthoChartWindow: { Path: { PatNum: number }; Query?: { Parts?: Array<"Ortho"> }; Answer: Schemas["OrthoChartWindow"] };
+  getOrthoHardware: { Path: { OrthoHardwareNum: number }; Answer: Schemas["OrthoHardware"] };
   getPatRestriction: { Path: { PatRestrictionNum: number }; Answer: Schemas["PatRestriction"] };
   getPatient: { Path: { PatNum: number }; Query?: { Parts?: Array<"MessageFacts">; ForPrint?: boolean }; Answer: Schemas["Patient"] };
   getPatientAppointments: { Path: { PatNum: number }; Query?: { WithOpenTasks?: boolean }; Answer: Schemas["PatientAppointments"] };
@@ -1584,6 +1598,7 @@ export interface Operations {
   saveLabCase: { Body: Schemas["LabCaseSave"]; Answer: Schemas["LabCaseWhole"] };
   saveLaboratory: { Body: Schemas["LaboratorySave"]; Answer: Schemas["LaboratoryWhole"] };
   saveMedicalHistory: { Path: { PatNum: number }; Body: { SmokingSnoMed?: string; Premed?: boolean; MedUrgNote?: string; Medical?: string; Service?: string; MedicalComp?: string; MedsDocumented?: boolean | null }; Answer: { EhrMeasureEventNum?: number | null; MedsNotRecorded: boolean } };
+  saveOrthoChart: { Body: { PatNum: number; Rows: Array<Schemas["OrthoChartRowSave"]>; DeletedRows?: Array<number>; TakenOver?: boolean; ReleaseLock?: boolean }; Answer: Schemas["OrthoChartWhole"] };
   savePatientEdit: { Path: { PatNum: number }; Body: Schemas["PatientEditSave"]; Answer: Schemas["PatientEdit"] };
   savePerioExam: { Path: { PerioExamNum: number }; Body: { Measures: Array<Schemas["PerioReading"]>; Note?: string }; Answer: Schemas["PerioExamWhole"] };
   savePreferences: { Body: { Items?: Array<{ PrefName: string; ValueString: string; ValueOld?: string | null }>; ProgramSettings?: Array<{ SettingKey: string; SettingValue: string; ValueOld?: string | null }> }; Answer: Schemas["PreferencesSaved"] };
@@ -1619,6 +1634,8 @@ export interface Operations {
   setImageCategoryShownForClaimAttach: { Path: { DefNum: number }; Body: { IsShown: boolean }; Answer: undefined };
   setItemPermissions: { Body: Schemas["GroupPermissionItemsSet"]; Answer: undefined };
   setLanguagePat: { Body: { PrefName?: string | null; EFormFieldDefNum?: number | null; Language: string; Translation: string }; Answer: undefined };
+  setOrthoChartLock: { Path: { PatNum: number }; Body: { Holder: "User" | "Free" | "SameUserTakeover" | "LocalSwitch" }; Answer: Schemas["OrthoChartLock"] };
+  setOrthoHardwaresHidden: { Body: { OrthoHardwareNums: Array<number>; IsHidden: boolean }; Answer: Schemas["OrthoHardwareList"] };
   setPatientStatus: { Path: { PatNum: number }; Body: { PatStatus: Schemas["PatientStatus"]; Reason: "OtherAppointments" | "NewAppointment" | "AppointmentMoved" | "Automation" | "AppointmentForDeleted"; DeleteFutureAppointments?: boolean }; Answer: Schemas["Patient"] };
   setPerioExamSkippedTeeth: { Path: { PerioExamNum: number }; Body: { ToothNums: Array<number> }; Answer: Schemas["PerioExamWhole"] };
   setPlannedAppointmentsDone: { Body: { PatNum: number; IsDone: boolean }; Answer: { AptNums: Array<number> } };
@@ -1683,6 +1700,7 @@ export interface Operations {
   updateMount: { Path: { MountNum: number }; Body: Schemas["MountChange"]; Answer: Schemas["Mount"] };
   updateOperatory: { Path: { OperatoryNum: number }; Body: Schemas["OperatoryUpdate"]; Answer: Schemas["Operatory"] };
   updateOperatoryAppointmentProviders: { Path: { OperatoryNum: number }; Body: { Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["OperatoryProvidersUpdated"] };
+  updateOrthoHardware: { Path: { OrthoHardwareNum: number }; Body: Schemas["OrthoHardwareUpdate"]; Answer: Schemas["OrthoHardware"] };
   updatePatField: { Path: { PatFieldNum: number }; Body: Schemas["PatFieldUpdate"]; Answer: Schemas["PatField"] };
   updatePatient: { Path: { PatNum: number }; Body: Schemas["PatientChange"]; Answer: Schemas["PatientSaved"] };
   updatePayorType: { Path: { PayorTypeNum: number }; Body: Schemas["PayorTypeUpdate"]; Answer: Schemas["PayorType"] };
@@ -1725,6 +1743,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   acknowledgeCareCreditErrors: ["POST", "/carecredit/responses/Acknowledge"],
   acknowledgeEras: ["POST", "/etranss/AcknowledgeEras"],
   addFamily: ["POST", "/patients/AddFamily"],
+  addOrthoHardwares: ["POST", "/orthohardwares/Add"],
   applyProcedureCodeImport: ["POST", "/procedurecodes/ApplyImport"],
   applyRecallTypeInterval: ["POST", "/recalltypes/{RecallTypeNum}/ApplyInterval"],
   archiveTaskList: ["POST", "/tasklists/{TaskListNum}/Archive"],
@@ -1864,6 +1883,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteLaboratory: ["DELETE", "/laboratories/{LaboratoryNum}"],
   deleteMedicationPat: ["DELETE", "/medicationpats/{MedicationPatNum}"],
   deleteMount: ["DELETE", "/mounts/{MountNum}"],
+  deleteOrthoHardwares: ["POST", "/orthohardwares/Delete"],
   deletePatField: ["DELETE", "/patfields/{PatFieldNum}"],
   deletePatRestriction: ["DELETE", "/patrestrictions/{PatRestrictionNum}"],
   deletePayorType: ["DELETE", "/payortypes/{PayorTypeNum}"],
@@ -1980,6 +2000,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getNewRxPatEdit: ["GET", "/rxpats/NewEditData"],
   getNextChartNumber: ["GET", "/patients/NextChartNumber"],
   getOperatory: ["GET", "/operatories/{OperatoryNum}"],
+  getOrthoChartLock: ["GET", "/patientnotes/{PatNum}/OrthoLock"],
+  getOrthoChartWindow: ["GET", "/patients/{PatNum}/OrthoChart"],
+  getOrthoHardware: ["GET", "/orthohardwares/{OrthoHardwareNum}"],
   getPatRestriction: ["GET", "/patrestrictions/{PatRestrictionNum}"],
   getPatient: ["GET", "/patients/{PatNum}"],
   getPatientAppointments: ["GET", "/patients/{PatNum}/AppointmentsShown"],
@@ -2229,6 +2252,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveLabCase: ["POST", "/labcases/Save"],
   saveLaboratory: ["POST", "/laboratories/Save"],
   saveMedicalHistory: ["POST", "/chartmodules/{PatNum}/MedicalHistory"],
+  saveOrthoChart: ["POST", "/orthocharts/Save"],
   savePatientEdit: ["POST", "/patients/{PatNum}/Save"],
   savePerioExam: ["PUT", "/perioexams/{PerioExamNum}/Measures"],
   savePreferences: ["POST", "/preferences/Save"],
@@ -2264,6 +2288,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setImageCategoryShownForClaimAttach: ["POST", "/definitions/{DefNum}/ShowForClaimAttach"],
   setItemPermissions: ["POST", "/grouppermissions/SetItems"],
   setLanguagePat: ["POST", "/languagepats/Set"],
+  setOrthoChartLock: ["POST", "/patientnotes/{PatNum}/SetOrthoLock"],
+  setOrthoHardwaresHidden: ["POST", "/orthohardwares/SetHidden"],
   setPatientStatus: ["POST", "/patients/{PatNum}/SetStatus"],
   setPerioExamSkippedTeeth: ["PUT", "/perioexams/{PerioExamNum}/SkippedTeeth"],
   setPlannedAppointmentsDone: ["POST", "/appointments/Planned/Done"],
@@ -2328,6 +2354,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateMount: ["PUT", "/mounts/{MountNum}"],
   updateOperatory: ["PUT", "/operatories/{OperatoryNum}"],
   updateOperatoryAppointmentProviders: ["POST", "/operatories/{OperatoryNum}/UpdateProviders"],
+  updateOrthoHardware: ["PUT", "/orthohardwares/{OrthoHardwareNum}"],
   updatePatField: ["PUT", "/patfields/{PatFieldNum}"],
   updatePatient: ["PUT", "/patients/{PatNum}"],
   updatePayorType: ["PUT", "/payortypes/{PayorTypeNum}"],

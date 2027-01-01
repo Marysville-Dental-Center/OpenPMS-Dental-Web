@@ -132,6 +132,7 @@ const rows = {
 const empty = Object.fromEntries(
   ["ChartViews", "Clinics", "DiseaseDefs", "DisplayFields", "FieldDefLinks", "ForkSettings", "Medications"]
     .concat([
+      "OrthoChartTabs",
       "OrthoHardwareSpecs",
       "PatFieldDefs",
       "ProcButtons",

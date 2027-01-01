@@ -1,6 +1,7 @@
 POST	/carecredit/responses/Acknowledge	acknowledgeCareCreditErrors	save
 POST	/etranss/AcknowledgeEras	acknowledgeEras	save
 POST	/patients/AddFamily	addFamily	save
+POST	/orthohardwares/Add	addOrthoHardwares	save
 POST	/procedurecodes/ApplyImport	applyProcedureCodeImport	save
 POST	/recalltypes/{RecallTypeNum}/ApplyInterval	applyRecallTypeInterval	save
 POST	/tasklists/{TaskListNum}/Archive	archiveTaskList	save
@@ -140,6 +141,7 @@ DELETE	/labcases/{LabCaseNum}	deleteLabCase	save
 DELETE	/laboratories/{LaboratoryNum}	deleteLaboratory	save
 DELETE	/medicationpats/{MedicationPatNum}	deleteMedicationPat	save
 DELETE	/mounts/{MountNum}	deleteMount	save
+POST	/orthohardwares/Delete	deleteOrthoHardwares	save
 DELETE	/patfields/{PatFieldNum}	deletePatField	save
 DELETE	/patrestrictions/{PatRestrictionNum}	deletePatRestriction	save
 DELETE	/payortypes/{PayorTypeNum}	deletePayorType	save
@@ -256,6 +258,9 @@ GET	/deposits/NewEdit	getNewDepositEdit	read
 GET	/rxpats/NewEditData	getNewRxPatEdit	read
 GET	/patients/NextChartNumber	getNextChartNumber	read
 GET	/operatories/{OperatoryNum}	getOperatory	read
+GET	/patientnotes/{PatNum}/OrthoLock	getOrthoChartLock	read
+GET	/patients/{PatNum}/OrthoChart	getOrthoChartWindow	read
+GET	/orthohardwares/{OrthoHardwareNum}	getOrthoHardware	read
 GET	/patrestrictions/{PatRestrictionNum}	getPatRestriction	read
 GET	/patients/{PatNum}	getPatient	read
 GET	/patients/{PatNum}/AppointmentsShown	getPatientAppointments	read
@@ -505,6 +510,7 @@ POST	/documents/Adjustments	saveImageAdjustments	save
 POST	/labcases/Save	saveLabCase	save
 POST	/laboratories/Save	saveLaboratory	save
 POST	/chartmodules/{PatNum}/MedicalHistory	saveMedicalHistory	save
+POST	/orthocharts/Save	saveOrthoChart	save
 POST	/patients/{PatNum}/Save	savePatientEdit	save
 PUT	/perioexams/{PerioExamNum}/Measures	savePerioExam	save
 POST	/preferences/Save	savePreferences	save
@@ -540,6 +546,8 @@ POST	/patients/{PatNum}/SetFamilyBillingType	setFamilyBillingType	save
 POST	/definitions/{DefNum}/ShowForClaimAttach	setImageCategoryShownForClaimAttach	save
 POST	/grouppermissions/SetItems	setItemPermissions	save
 POST	/languagepats/Set	setLanguagePat	save
+POST	/patientnotes/{PatNum}/SetOrthoLock	setOrthoChartLock	save
+POST	/orthohardwares/SetHidden	setOrthoHardwaresHidden	save
 POST	/patients/{PatNum}/SetStatus	setPatientStatus	save
 PUT	/perioexams/{PerioExamNum}/SkippedTeeth	setPerioExamSkippedTeeth	save
 POST	/appointments/Planned/Done	setPlannedAppointmentsDone	save
@@ -604,6 +612,7 @@ PUT	/medicationpats/{MedicationPatNum}	updateMedicationPat	save
 PUT	/mounts/{MountNum}	updateMount	save
 PUT	/operatories/{OperatoryNum}	updateOperatory	save
 POST	/operatories/{OperatoryNum}/UpdateProviders	updateOperatoryAppointmentProviders	save
+PUT	/orthohardwares/{OrthoHardwareNum}	updateOrthoHardware	save
 PUT	/patfields/{PatFieldNum}	updatePatField	save
 PUT	/patients/{PatNum}	updatePatient	save
 PUT	/payortypes/{PayorTypeNum}	updatePayorType	save

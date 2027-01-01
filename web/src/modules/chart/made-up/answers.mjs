@@ -37,5 +37,5 @@ export const looks = [
   "/patients/935/chart",
 ];
 
-export const begin = ({ patients, change }) =>
-  patterns(chartAnswers(patients, refuse, (type, bytes) => new File(type, bytes), change));
+export const begin = ({ patients, today, change }) =>
+  patterns(chartAnswers(patients, refuse, (type, bytes) => new File(type, bytes), change, today));

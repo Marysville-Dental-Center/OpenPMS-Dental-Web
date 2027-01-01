@@ -11,6 +11,7 @@ import { MenuButton } from "../../ui/Menu";
 import { type ChartContent, type ChartTool, ToothChart, ToothChartWords, type ToothId } from "../../ui/tooth-chart";
 import styles from "./Chart.module.css";
 import type { Filter } from "./filters";
+import type { Kept } from "./kept";
 import { laterEntry } from "./Later";
 import type { Lists } from "./lists";
 import { type Chart, keyOf, type Line, type Row } from "./rows";
@@ -37,6 +38,7 @@ export function TeethPart({
   lists,
   today,
   planned,
+  ortho,
   teeth,
   onTeeth: select,
   tool,
@@ -53,6 +55,8 @@ export function TeethPart({
   today: Day;
   /** What is on the chosen treatment plans, while these are shown. */
   planned: ReadonlySet<number> | null;
+  /** From the tab Ortho: which hardware shows. */
+  ortho: Kept["ortho"];
   teeth: readonly ToothId[];
   onTeeth: (teeth: readonly ToothId[]) => void;
   /** From the tab Draw: what a press does in place of selecting. */
@@ -69,7 +73,10 @@ export function TeethPart({
   const days = useMemo(() => daysOf(shown, today), [shown, today]);
   const day = chosenDay && days.includes(chosenDay) ? chosenDay : today;
   const own = useMemo(() => ownProviders(chart, lists, User.UserNum, today), [chart, lists, User.UserNum, today]);
-  const { content, below } = useMemo(() => onTeeth(chart, shown, day, lists, own), [chart, shown, day, lists, own]);
+  const { content, below } = useMemo(
+    () => onTeeth(chart, shown, day, lists, own, ortho),
+    [chart, shown, day, lists, own, ortho],
+  );
 
   const shownContent = useMemo(() => withDrawings(content), [withDrawings, content]);
 

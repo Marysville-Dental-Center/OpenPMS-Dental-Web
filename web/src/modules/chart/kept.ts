@@ -4,7 +4,7 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useSyncExternalStore } from "react";
 import { type InAddress, useAddress } from "../../app/address";
-import { readDate } from "../../ui/dates";
+import { type Day, readDate } from "../../ui/dates";
 import { type Chosen, forNextPatient, nothingChosen } from "./enter/picks";
 import type { Boxes, Dates } from "./filters";
 import type { Part } from "./showing";
@@ -26,6 +26,8 @@ export interface Kept {
   /** Pictures of one category, or all. Null: the strip is closed. */
   pictures: number | "all" | null;
   showsCompleted: boolean;
+  /** The hardware on the teeth: of which exam, for whom it was chosen, and whether it shows. */
+  ortho: { of: number | null; day: Day | null; showsGraphics: boolean; showsHidden: boolean };
   /** What stands in Enter Treatment, and for whom it was chosen. */
   entry: { of: number | null; chosen: Chosen };
 }
@@ -40,6 +42,7 @@ const start: Kept = {
   isLarge: false,
   pictures: null,
   showsCompleted: false,
+  ortho: { of: null, day: null, showsGraphics: true, showsHidden: false },
   entry: { of: null, chosen: nothingChosen },
 };
 

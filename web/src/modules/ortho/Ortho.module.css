@@ -1,0 +1,360 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* By its own width, not by that of the window: a panel beside it takes some of it. */
+.page {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  height: 100%;
+  padding: 0 var(--page-side) var(--space-3);
+  overflow: auto;
+}
+
+.page > * {
+  flex: none;
+}
+
+.page > .whole {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17.5rem;
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+/* The table takes what is left, and scrolls in itself: the signature stays in view below it. */
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+}
+
+.main > :nth-child(2) {
+  flex: none;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.card {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 12rem;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+
+.scroll {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table :is(th, td) {
+  padding: 0.25rem 0.375rem;
+  border-bottom: 1px solid var(--gridline);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table :is(th, td):first-child {
+  padding-left: var(--space-3);
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: 0.5rem;
+  border-color: var(--stroke);
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: normal;
+}
+
+.table thead .field {
+  padding-left: calc(0.375rem + 0.5rem);
+}
+
+.table tbody th {
+  font-weight: normal;
+  white-space: nowrap;
+}
+
+.table tr[data-active] :is(th, td) {
+  background: var(--accent-subtle);
+}
+
+.date,
+.text,
+.state {
+  line-height: 1.25rem;
+}
+
+.date {
+  min-height: 1.875rem;
+  padding: 0.3125rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.table .text {
+  padding: 0.5625rem calc(0.375rem + 0.5rem);
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.table .state {
+  padding-block: 0.5rem;
+  white-space: nowrap;
+}
+
+.table .more {
+  width: 2.5rem;
+}
+
+.table tr[data-active] .date {
+  font-weight: var(--bold);
+}
+
+.table tr[data-deleted] .text {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+
+/* A field shows its frame when one is in its row; else the table looks like a list. */
+.grow {
+  display: grid;
+}
+
+.grow::after,
+.grow > textarea,
+.pick {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 4.5rem;
+  min-height: 1.875rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--corner-field);
+  font: inherit;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.grow::after {
+  content: attr(data-words);
+  visibility: hidden;
+}
+
+.grow > textarea,
+.pick {
+  background: none;
+  color: inherit;
+  overflow: hidden;
+  resize: none;
+}
+
+.pick {
+  white-space: nowrap;
+}
+
+.table tr[data-active] :is(.grow > textarea, .pick) {
+  border-color: var(--stroke-strong);
+  background-color: var(--surface-raised);
+}
+
+:is(.grow > textarea, .pick):hover {
+  border-color: var(--stroke-strong);
+}
+
+:is(.grow > textarea, .pick):focus-visible {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+  outline-offset: -2px;
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
+.foot,
+.quiet {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.foot {
+  flex: none;
+  padding: 0.625rem var(--space-3);
+}
+
+.form {
+  container-type: inline-size;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--stroke);
+  background: var(--surface-subtle);
+}
+
+.form > :not(.buttons) {
+  flex: 0 1 10rem;
+}
+
+.range {
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--stroke);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.sign {
+  display: grid;
+  grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-2) var(--space-4);
+}
+
+.trail {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trail span {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.trail p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Where there is little room one thing stands below the other, and the page scrolls. */
+@container (max-width: 56rem) {
+  .page > .whole {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card {
+    flex: none;
+    max-height: 32rem;
+  }
+
+  .side[data-panel-open] {
+    order: -1;
+    overflow: visible;
+  }
+}
+
+/* ---- Hardware ---- */
+
+.hardware {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+}
+
+/* The rows stand closer here than in the Chart, which leaves room above and below them. */
+.teeth {
+  width: 100%;
+  max-width: 44rem;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.teeth > * {
+  margin-block: -8%;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.line > :last-child:not(:first-child) {
+  margin-left: auto;
+}
+
+.legend {
+  display: flex;
+  gap: var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.legend i {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.3125rem;
+  border-radius: var(--corner-round);
+}
+
+.cards {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.list {
+  height: 20rem;
+}
+
+.kinds {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.kinds legend {
+  padding: 0 0 var(--space-1);
+  font-weight: var(--bold);
+}
+
+@container (max-width: 56rem) {
+  .hardware {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

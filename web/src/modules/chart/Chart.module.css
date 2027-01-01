@@ -484,6 +484,27 @@
   }
 }
 
+/* The tab Ortho: the ways to the ortho chart, and what hardware shows. */
+.ortho {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-height: 0;
+  overflow: auto;
+}
+
+.orthoLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.orthoList {
+  margin: 0;
+  padding-left: 1.125rem;
+}
+
 /* Beside an open panel the tabs need two lines each, and what one clicks in them shall still be in view. */
 @container (max-width: 52rem) {
   .top {

@@ -23,7 +23,7 @@ import { useDrawings } from "./draw/useDrawings";
 import { Enter } from "./enter/Enter";
 import { factsOf } from "./info";
 import { chosenFor, type Kept, type Tab } from "./kept";
-import { LaterPart, laterEntry } from "./Later";
+import { laterEntry } from "./Later";
 import { ListHead } from "./ListHead";
 import { LongSegments } from "./LongSegments";
 import type { ChartView, Lists } from "./lists";
@@ -36,6 +36,7 @@ import { Notes } from "./Notes";
 import { draftsText, useDrafts } from "./note/drafts";
 import { NoteInRow } from "./note/NoteText";
 import { OnTeeth } from "./OnTeeth";
+import { OrthoTab } from "./OrthoTab";
 import { Pictures } from "./PicturesPart";
 import { Plans } from "./PlansPart";
 import { useLeaving } from "./planned/leaving";
@@ -202,6 +203,8 @@ export function Everything({
     ...partsOfPage(lists, limits, countPlanned(chart.PlannedAppts ?? [])),
   ];
   const tab = tabs.some(([one]) => one === kept.tab) ? kept.tab : "enter";
+  const openOrtho = (one: number | null) =>
+    router.history.push(`/patients/${PatNum}/ortho${one === null ? "" : `?tab=${one}`}`);
   const marks = chart.ToothInitials ?? noMarks;
   const drawings = useDrawings(PatNum);
   const [pen, setPen] = useState(firstPen);
@@ -224,6 +227,7 @@ export function Everything({
       lists={lists}
       today={today}
       planned={onPlans}
+      ortho={kept.ortho}
       teeth={teethTyped.length > 0 ? teethTyped : teeth}
       onTeeth={setTeeth}
       tool={tool}
@@ -280,7 +284,7 @@ export function Everything({
                     onSelect: () => void openPanel("erx", { PatNum, Page: "RefillsErrors" }),
                     ...missing("RxCreate"),
                   },
-                  laterEntry("Ortho Chart"),
+                  { text: "Ortho Chart", onSelect: () => openOrtho(null) },
                   laterEntry(
                     "Programs",
                     "The Windows app opens them: on this computer the web app opens no other programs.",
@@ -324,9 +328,13 @@ export function Everything({
               {tab === "movements" && <MovementsTab {...marking} />}
               {tab === "draw" && <DrawTab lists={lists} marks={marks} pen={pen} onPen={setPen} drawings={drawings} />}
               {tab === "ortho" && (
-                <LaterPart>
-                  The ortho chart and its hardware. The hardware of the last exam shows on the teeth.
-                </LaterPart>
+                <OrthoTab
+                  chart={chart}
+                  lists={lists}
+                  ortho={kept.ortho}
+                  onOrtho={(ortho) => keep({ ortho })}
+                  onOpen={openOrtho}
+                />
               )}
               {tab === "planned" && (
                 <PlannedTab

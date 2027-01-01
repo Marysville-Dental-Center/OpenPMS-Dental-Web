@@ -17,6 +17,7 @@ import { partsOf } from "./info";
 import type { Kept } from "./kept";
 import { type ChartView, isTrue, type Lists } from "./lists";
 import type { Older } from "./reading";
+import type { Chart } from "./rows";
 
 // ---- The view ------------------------------------------------------------------------------------------------------------------------
 
@@ -148,6 +149,12 @@ export const boxGroups = (boxes: Boxes, limits: Limits): readonly BoxGroup[] =>
   }));
 
 // ---- Parts of the page ---------------------------------------------------------------------------------------------------------------
+
+/** The days of the ortho exams, the newest first. */
+export const examDays = ({ OrthoHardwares = [] }: Pick<Chart, "OrthoHardwares">): readonly Day[] =>
+  [...new Set(OrthoHardwares.flatMap(({ DateExam }) => (DateExam ? [DateExam.slice(0, 10)] : [])))]
+    .toSorted()
+    .reverse();
 
 export type Part = "enter" | "missing" | "movements" | "planned" | "draw" | "ortho";
 

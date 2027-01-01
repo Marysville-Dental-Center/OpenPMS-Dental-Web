@@ -11,6 +11,7 @@
 
 import { codes, inesDemo, staff } from "../../../../dev/people.mjs";
 import { pass } from "../../../../dev/world.mjs";
+import { firstHardware, hardwareLists, hardwareRoutes } from "./hardware.mjs";
 
 const day = (date) => {
   const two = (number) => String(number).padStart(2, "0");
@@ -241,6 +242,7 @@ const providers = staff
 const provNum = (Abbr) => providers.find((one) => one.Abbr === Abbr).ProvNum;
 
 export const chartLists = {
+  ...hardwareLists,
   Providers: providers,
   Automations: [
     {
@@ -914,7 +916,11 @@ const chartOf = (number) => {
         number
       ] ?? fewRows;
     const chart = make();
-    made.set(number, { ...chart, ProgressNotes: inOrder(chart.ProgressNotes ?? []) });
+    made.set(number, {
+      ...chart,
+      ProgressNotes: inOrder(chart.ProgressNotes ?? []),
+      OrthoHardwares: firstHardware(number),
+    });
   }
   return made.get(number);
 };
@@ -1581,7 +1587,7 @@ const picture = (number) => `<svg xmlns="http://www.w3.org/2000/svg" width="120"
 </svg>`;
 
 /** [address, answer(session, query, number in the address)], for dev/pretend.mjs. */
-export function chartAnswers(patients, refuse, file, change) {
+export function chartAnswers(patients, refuse, file, change, today) {
   return [
     [
       /^GET \/api\/v1\/automations\/ToRun$/,
@@ -1593,6 +1599,13 @@ export function chartAnswers(patients, refuse, file, change) {
       }),
     ],
     ...savesOf(refuse, change),
+    ...hardwareRoutes({
+      today,
+      hardwareOf: (PatNum) => chartOf(PatNum).OrthoHardwares,
+      all: () => [...made.values()].flatMap((chart) => chart.OrthoHardwares),
+      refuse,
+      change,
+    }),
     [
       /^GET \/api\/v1\/chartmodules\/(\d+)$/,
       async (session, query, number) => {

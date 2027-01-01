@@ -1,6 +1,7 @@
 acknowledgeCareCreditErrors
 acknowledgeEras
 addFamily
+addOrthoHardwares
 applyProcedureCodeImport
 applyRecallTypeInterval
 archiveTaskList
@@ -140,6 +141,7 @@ deleteLabCase
 deleteLaboratory
 deleteMedicationPat
 deleteMount
+deleteOrthoHardwares
 deletePatField
 deletePatRestriction
 deletePayorType
@@ -256,6 +258,9 @@ getNewDepositEdit
 getNewRxPatEdit
 getNextChartNumber
 getOperatory
+getOrthoChartLock
+getOrthoChartWindow
+getOrthoHardware
 getPatRestriction
 getPatient
 getPatientAppointments
@@ -505,6 +510,7 @@ saveImageAdjustments
 saveLabCase
 saveLaboratory
 saveMedicalHistory
+saveOrthoChart
 savePatientEdit
 savePerioExam
 savePreferences
@@ -540,6 +546,8 @@ setFamilyBillingType
 setImageCategoryShownForClaimAttach
 setItemPermissions
 setLanguagePat
+setOrthoChartLock
+setOrthoHardwaresHidden
 setPatientStatus
 setPerioExamSkippedTeeth
 setPlannedAppointmentsDone
@@ -604,6 +612,7 @@ updateMedicationPat
 updateMount
 updateOperatory
 updateOperatoryAppointmentProviders
+updateOrthoHardware
 updatePatField
 updatePatient
 updatePayorType

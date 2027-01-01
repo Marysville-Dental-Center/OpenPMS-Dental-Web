@@ -1,26 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the tooth chart is given: the marks on the teeth and the procedures, as they were on one day (ToothChartPainter in the Windows app).
 import type { Schemas } from "../../api/types";
-import { fromArgb } from "../../ui/colors";
+import { chartColors, colorAt, hardwareOn, lastExam, statesOf } from "../../app/picking/marks";
 import type { Day } from "../../ui/dates";
-import type {
-  ChartColors,
-  ChartContent,
-  Color,
-  Drawing,
-  Label,
-  Movement,
-  OrthoWire,
-  ToothState,
-  Treatment,
-} from "../../ui/tooth-chart/content";
+import type { ChartContent, Color, Drawing, Label, Treatment } from "../../ui/tooth-chart/content";
 import { type Filter, showsProcedure } from "./filters";
+import type { Kept } from "./kept";
 import { type Code, isTrue, type Lists } from "./lists";
 import type { Chart, Procedure, Row } from "./rows";
-import { isToothId, numberingOf, placeNumber, type ToothId, teethOf, toothOfNumber } from "./teeth";
+import { isToothId, numberingOf, type ToothId, teethOf } from "./teeth";
 
 type Mark = Schemas["ToothInitial"];
-type Hardware = Schemas["OrthoHardware"];
 type ProcedureRow = Row & { Procedure: Procedure };
 const isProcedure = (row: Row): row is ProcedureRow => row.Procedure !== undefined;
 
@@ -90,7 +80,6 @@ const wordsOfStatus: Readonly<Record<string, string>> = {
 };
 
 /** #000000 is a color that somebody chose, unless it is nothing at all. */
-const colorAt = (argb: number | undefined, otherwise: Color): Color => ((argb && fromArgb(argb)) || otherwise) as Color;
 
 function colorsOf(code: Code, status: string, isOthers: boolean, lists: Lists): readonly [dark: Color, light: Color] {
   if (code.GraphicColor && status !== "TPi") {
@@ -191,32 +180,11 @@ const simpleKinds: Readonly<
 
 // ---- Marks on the teeth ----------------------------------------------------------------------------------------------------------------
 
-const movements: Readonly<Record<string, keyof Movement>> = {
-  Rotate: "rotate",
-  TipM: "tipM",
-  TipB: "tipB",
-  ShiftM: "shiftM",
-  ShiftO: "shiftO",
-  ShiftB: "shiftB",
-};
-
 const pointOf = (text: string) => {
   const [x = Number.NaN, y = Number.NaN] = text.split(",").map(Number);
   return { x, y };
 };
 const isPoint = ({ x, y }: { x: number; y: number }) => Number.isFinite(x) && Number.isFinite(y);
-
-function statesOf(marks: readonly Mark[]): ToothState[] {
-  return marks.flatMap(({ InitialType = "Missing", ToothNum = "", Movement: by = 0 }): ToothState[] => {
-    if (!isToothId(ToothNum)) return [];
-    if (InitialType === "Missing") return [{ kind: "missing", tooth: ToothNum }];
-    if (InitialType === "Hidden") return [{ kind: "hidden", tooth: ToothNum }];
-    // The mark names the place by its permanent tooth, or by the primary one.
-    if (InitialType === "Primary") return [{ kind: "primary", tooth: toothOfNumber(placeNumber(ToothNum)) }];
-    const way = movements[InitialType];
-    return way ? [{ kind: "moved", tooth: ToothNum, [way]: by }] : [];
-  });
-}
 
 function drawingsOf(marks: readonly Mark[]): Drawing[] {
   return marks
@@ -246,40 +214,6 @@ function labelsOf(marks: readonly Mark[]): Label[] {
   });
 }
 
-// ---- Ortho hardware --------------------------------------------------------------------------------------------------------------------
-
-/** The exam whose hardware shows: the last one. */
-export const lastExam = (hardware: readonly Hardware[]): Day | null =>
-  hardware.reduce<Day | null>((last, { DateExam }) => (DateExam && DateExam > (last ?? "") ? DateExam : last), null);
-
-function hardwareOf(all: readonly Hardware[], lists: Lists): { brackets: Treatment[]; wires: OrthoWire[] } {
-  const exam = lastExam(all);
-  const brackets: Treatment[] = [];
-  const wires: OrthoWire[] = [];
-  for (const { DateExam, IsHidden, OrthoHardwareType, OrthoHardwareSpecNum, ToothRange = "" } of all) {
-    if (IsHidden || DateExam !== exam) continue;
-    const color = colorAt(lists.hardware(OrthoHardwareSpecNum)?.ItemColor, "#808080");
-    if (OrthoHardwareType === "Bracket") {
-      if (isToothId(ToothRange)) brackets.push({ kind: "bracket", tooth: ToothRange, color });
-    } else if (OrthoHardwareType === "Elastic") {
-      const teeth = ToothRange.split(",").filter(isToothId);
-      teeth.slice(1).forEach((to, index) => {
-        wires.push({ kind: "elastic", from: teeth[index] ?? to, to, color });
-      });
-    } else {
-      const [from, to, ...more] = ToothRange.split("-");
-      if (!from || !to || more.length > 0 || !isToothId(from) || !isToothId(to)) continue;
-      const [low = 1, high = 1] = [placeNumber(from), placeNumber(to)].toSorted((one, other) => one - other);
-      if (low === high) continue;
-      for (let place = low; place <= high; place++) {
-        wires.push({ kind: "inBracket", tooth: toothOfNumber(place), color });
-        if (place < high) wires.push({ kind: "wire", from: toothOfNumber(place), to: toothOfNumber(place + 1), color });
-      }
-    }
-  }
-  return { brackets, wires };
-}
-
 // ---- All together ----------------------------------------------------------------------------------------------------------------------
 
 export interface OnTeeth {
@@ -288,12 +222,16 @@ export interface OnTeeth {
   below: string;
 }
 
+const lastOnly: Kept["ortho"] = { of: null, day: null, showsGraphics: true, showsHidden: false };
+
 export function onTeeth(
   chart: Chart,
   rows: readonly ProcedureRow[],
   day: Day,
   lists: Lists,
   own: ReadonlySet<number> | null,
+  /** What was chosen in the tab Ortho. By itself the last exam shows. */
+  ortho: Kept["ortho"] = lastOnly,
 ): OnTeeth {
   const { drawn, notYet, turned } = onDay(rows, day);
   const codeOf = (row: ProcedureRow) => lists.code(row.Procedure.CodeNum);
@@ -318,19 +256,12 @@ export function onTeeth(
     const [dark, light] = colorsOf(code, ProcStatus, isOthers, lists);
     return paint(row, code, dark, light, wordsOfStatus[ProcStatus] ?? "");
   });
-  const { brackets, wires } = hardwareOf(chart.OrthoHardwares ?? [], lists);
-
-  const colors = lists.defsOf("ChartGraphicColors");
-  const own4: Partial<Record<keyof ChartColors, Color>> = {};
-  for (const [name, place] of [
-    ["background", 10],
-    ["text", 11],
-    ["selectedText", 12],
-    ["selectedBack", 13],
-  ] as const) {
-    const argb = colors[place]?.ItemColor;
-    if (argb) own4[name] = colorAt(argb, "#ffffff");
-  }
+  const hardware = ortho.showsGraphics ? (chart.OrthoHardwares ?? []) : [];
+  const exam = (ortho.of === chart.PatNum && ortho.day) || lastExam(hardware);
+  const { brackets, wires } = hardwareOn(
+    hardware.filter(({ DateExam, IsHidden }) => DateExam === exam && (ortho.showsHidden || !IsHidden)),
+    (spec) => lists.hardware(spec)?.ItemColor,
+  );
 
   const below = drawn
     .filter((row) => !row.Procedure.HideGraphics && codeOf(row)?.PaintType === "TextBelow" && codeOf(row)?.PaintText)
@@ -346,7 +277,7 @@ export function onTeeth(
       drawings: drawingsOf(marks),
       labels: labelsOf(marks),
       numbering: numberingOf(lists.pref("UseInternationalToothNumbers")),
-      colors: own4,
+      colors: chartColors(lists.defsOf("ChartGraphicColors")),
     },
     below,
   };
