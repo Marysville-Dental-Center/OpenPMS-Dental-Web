@@ -613,10 +613,14 @@ test("a card that is charged: the payment goes with it, the server writes it, an
   expect(sent.map(({ name }) => name)).toEqual(["POST /cardtransactions/Start", "POST /cardtransactions/5/Run"]);
 });
 
+const careCreditSays = (PropertyDesc: string, PropertyValue: string, ClinicNum: number | null = null) => ({
+  ...{ ProgramNum: 1, PropertyDesc, PropertyValue, ClinicNum },
+});
 const PageUrl = "https://pages.example.com/start";
 /** The practice has CareCredit, whose page opens in the tab that this gives. */
 const withCareCredit = () => {
   programs = [{ ProgramNum: 1, ProgName: "CareCredit", Enabled: true }];
+  extra = { ...extra, ProgramProperties: [careCreditSays("CareCreditPaymentType", "21")] };
   const tab = { opener: {}, location: { replace: vi.fn() }, close: vi.fn() };
   vi.spyOn(globalThis, "open").mockReturnValue(tab as never);
   vi.stubGlobal("fetch", async (address: string, how: RequestInit = {}) => {
@@ -662,6 +666,110 @@ const chargeTen = async () => {
   return history;
 };
 const notKnown = /nobody knows yet whether it was charged/;
+
+test("what was bought with CareCredit goes back on its own page; it can't be voided", async () => {
+  const tab = withCareCredit();
+  const online = { Processor: "CareCredit", Number: 31, TransType: "Purchase", Amount: 45, DateTimeEntry: null };
+  const given = stored();
+  window = { ...given, OnlineTransaction: { ...online, IsFromPortal: false, ClinicNum: 4 } } as never;
+  open("/payments/7");
+  await screen.findByRole("button", { name: "More actions" });
+  press("More actions");
+  expect((await screen.findByRole("menuitem", { name: /^Void/ })).getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(screen.getByRole("menuitem", { name: /^Return/ }));
+  await screen.findByRole("dialog");
+  press("Return");
+  await screen.findByRole("button", { name: "Get the result" });
+  expect(purchase()).toMatchObject({ LandingPage: "RF", ClinicNum: 4, RefundOfCareCreditWebResponseNum: 31 });
+  expect(tab.location.replace).toHaveBeenCalledTimes(1);
+});
+
+/** Each provider has a merchant number, and the payment is for work of two. */
+const byProvider = () => {
+  prefs = { ...prefs, EasyNoClinics: "0" };
+  extra.ProgramProperties?.push(careCreditSays("CareCreditIsMerchantNumberByProv", "1"));
+  const given = windowOf();
+  const Charges = given.AccountCharges.Charges.map((one, at) => ({ ...one, ProvNum: at === 0 ? 92 : 91 }));
+  window = { ...given, AccountCharges: { ...given.AccountCharges, Charges } };
+};
+const purchase = () => sent.find(({ name }) => name === "POST /carecredit/pages")?.body;
+
+test("without numbers by provider none is sent; the fee is that of the whole amount", async () => {
+  withCareCredit();
+  open();
+  type(await amount(), "10");
+  press("CareCredit");
+  await screen.findByRole("button", { name: "Get the result" });
+  expect(purchase()).toMatchObject({ ProvNum: 0, PurchaseAmount: 10, EstimatedFeeAmount: 10 });
+});
+
+test("where providers have merchant numbers, it is the one of the splits, and not the patient's", async () => {
+  withCareCredit();
+  byProvider();
+  open();
+  type(await amount(), "10");
+  press("CareCredit");
+  await screen.findByRole("button", { name: "Get the result" });
+  expect(purchase()).toMatchObject({ ProvNum: 92 });
+});
+
+test("with several providers one is asked, the patient's first; who chooses none begins nothing", async () => {
+  const tab = withCareCredit();
+  byProvider();
+  open();
+  type(await amount(), "45");
+  press("CareCredit");
+  const dialog = within(await screen.findByRole("dialog", { name: "Select Provider" }));
+  expect(dialog.getByRole("combobox").textContent).toBe("GRAY");
+  await expectNoAxeFaults();
+  fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(isOff("CareCredit")).toBe(false));
+  expect([sent, tab.location.replace.mock.calls]).toEqual([[], []]);
+  press("CareCredit");
+  const again = within(await screen.findByRole("dialog", { name: "Select Provider" }));
+  fireEvent.click(again.getByRole("combobox"));
+  fireEvent.click(screen.getAllByRole("option").find((one) => one.textContent !== "GRAY") as HTMLElement);
+  fireEvent.click(again.getByRole("button", { name: "OK" }));
+  await screen.findByRole("button", { name: "Get the result" });
+  expect(purchase()).toMatchObject({ ProvNum: 92 });
+});
+
+test("CareCredit without a payment type in its setup for the clinic opens nothing", async () => {
+  withCareCredit();
+  extra = {};
+  open();
+  type(await amount(), "10");
+  press("CareCredit");
+  await screen.findByText("CareCredit's setup does not have a payment type.");
+  expect(sent).toEqual([]);
+});
+
+test("more than a plan's charges owe: what becomes of the rest goes along with the payment", async () => {
+  withCareCredit();
+  const choices = [
+    { value: "Principal", label: "To the principal" },
+    { value: "Prepayment", label: "Ahead" },
+  ];
+  refusals = {
+    "POST /carecredit/pages": [
+      { status: 409, code: "question", question: { code: "plan_overpaid", text: "More than is due.", choices } },
+    ],
+  };
+  const fetched = globalThis.fetch;
+  let count = 0;
+  vi.stubGlobal("fetch", async (address: string, how: RequestInit = {}) => {
+    if (!address.includes("/carecredit/pages") || count++ > 0) return fetched(address, how);
+    return serve(address, how);
+  });
+  open();
+  type(await amount(), "10");
+  press("CareCredit");
+  fireEvent.click(await screen.findByRole("button", { name: "To the principal" }));
+  await screen.findByRole("button", { name: "Get the result" });
+  const last = sent.filter(({ name }) => name === "POST /carecredit/pages").at(-1)?.body;
+  expect(last).toMatchObject({ Payment: { PatNum: 1, PlanOverpayment: "Principal" } });
+  expect(last?.Answers ?? {}).toEqual({});
+});
 
 test("while CareCredit's page is open for it, no card is charged for the payment, and nothing of it changes", async () => {
   withCareCredit();

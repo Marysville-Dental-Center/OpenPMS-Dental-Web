@@ -131,6 +131,13 @@ test("the type is left to the card company's setup when none is chosen, and a st
   expect(draftOf(typed, { hasChosenType: true })).toMatchObject({ PayType: 21 });
 });
 
+test("an account that was chosen for a type goes along only when the charge gets that type", () => {
+  const body = { PatNum: 1, PayType: 21, DepositAccountNum: 9, Splits: [] } as never;
+  expect(draftOf(body, { typeOfCompany: 21 })).toMatchObject({ DepositAccountNum: 9 });
+  expect(draftOf(body, { typeOfCompany: 22 })).not.toHaveProperty("DepositAccountNum");
+  expect(draftOf(body, { typeOfCompany: 22, hasChosenType: true })).toMatchObject({ DepositAccountNum: 9 });
+});
+
 test("what goes back is the charge that the payment has", () => {
   const Payment = { PayNum: 70, PatNum: 1, PayAmt: 85, PaymentSource: "PayConnect" };
   const original = originalOf({

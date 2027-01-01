@@ -135,9 +135,12 @@ const own = ({ waits }: Served, ComputerName: string) => ({
 export type Draft = Schemas["PaymentDraft"];
 /**
  * Of a payment as Save would send it. A payment by card has no check number, and the type of the card company's setup, unless the practice
- * wants somebody to choose it.
+ * wants somebody to choose it. An account that was chosen is one of the type on the page: it goes along only when the company's type is the same one.
  */
-export function draftOf(body: Schemas["PaymentSave"], { hasChosenType = false } = {}): Draft {
+export function draftOf(
+  body: Schemas["PaymentSave"],
+  { hasChosenType = false, typeOfCompany }: { hasChosenType?: boolean; typeOfCompany?: number | undefined } = {},
+): Draft {
   const { PayNum, PatNum, PayDate, PayType, ClinicNum, Splits, PayNote, IsFromCollections } = body;
   const { DepositAccountNum, IsRecurringCharge, CreditCardNum, RecurringChargeDate } = body;
   return {
@@ -150,7 +153,8 @@ export function draftOf(body: Schemas["PaymentSave"], { hasChosenType = false } 
     // A stored payment has its note.
     ...(PayNote && !PayNum && { PayNote }),
     ...(IsFromCollections && { IsFromCollections }),
-    ...(DepositAccountNum && { DepositAccountNum }),
+    ...(DepositAccountNum &&
+      (hasChosenType || typeOfCompany === undefined || typeOfCompany === PayType) && { DepositAccountNum }),
     ...(IsRecurringCharge && { IsRecurringCharge, CreditCardNum, RecurringChargeDate }),
   } as Draft;
 }

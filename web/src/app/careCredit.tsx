@@ -111,10 +111,22 @@ export function offerOf(status: string | undefined): Offer | null {
 /** With what came of it; null when somebody left without asking. */
 type OnDone = (answer: Answer | null) => void;
 
+type Answers = Readonly<Record<string, string>>;
+interface StartOptions {
+  title: string;
+  onDone?: OnDone;
+  /** Where an answer has a place of its own, and not only among `Answers`. */
+  withAnswers?: (asking: CareCreditAsking, answers: Answers) => CareCreditAsking;
+}
+const plain = (asking: CareCreditAsking, answers: Answers): CareCreditAsking => ({
+  ...asking,
+  Answers: { ...asking.Answers, ...(answers as Record<string, "Yes" | "No">) },
+});
+
 /** `start` belongs to somebody's click: the browser opens no window otherwise. */
 export function useCareCredit(): {
   /** The answer says whether its page was opened. */
-  start: (asking: CareCreditAsking, options: { title: string; onDone?: OnDone }) => Promise<boolean>;
+  start: (asking: CareCreditAsking, options: StartOptions) => Promise<boolean>;
   /** Of a recorded purchase: CareCredit gets its amount, its patient and its number from the API. */
   refund: (
     purchase: { CareCreditWebResponseNum: number; ClinicNum: number },
@@ -128,14 +140,12 @@ export function useCareCredit(): {
   const { save, isSaving } = useSave("openCareCreditPage", { record: "the request at CareCredit" });
   const saveAsking = useSaveAsking();
   const parts = useApi("getCapabilities", {}).data?.data.Parts ?? [];
-  const start = async (asking: CareCreditAsking, { title, onDone }: { title: string; onDone?: OnDone }) => {
+  const start = async (asking: CareCreditAsking, { title, onDone, withAnswers = plain }: StartOptions) => {
     let tab: Window | null = null;
-    const { saved } = await saveAsking(async (Answers) => {
+    const { saved } = await saveAsking<"openCareCreditPage", string>(async (answers) => {
       // Before the answer comes, or the browser takes it for a window that nobody asked for.
       tab = window.open("", "_blank");
-      const sent = await save({
-        Body: { ...asking, ...(Object.keys(Answers).length > 0 && { Answers: { ...asking.Answers, ...Answers } }) },
-      });
+      const sent = await save({ Body: Object.keys(answers).length > 0 ? withAnswers(asking, answers) : asking });
       // A question stands on this page, and not behind an empty one.
       if (!sent.ok) tab?.close();
       return sent;

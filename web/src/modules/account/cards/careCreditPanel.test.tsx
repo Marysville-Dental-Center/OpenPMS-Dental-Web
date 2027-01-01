@@ -17,12 +17,14 @@ let asked: Record<string, unknown>[];
 let status: string;
 let byProvider: string;
 let has: string[];
+let noClinics = "1";
 const merchants = [
   { ProvNum: 1, ClinicNum: 0, State: "Closed" },
   { ProvNum: 2, ClinicNum: 0, State: "Usable" },
 ];
 const provider = (ProvNum: number, Abbr: string) => ({ ProvNum, Abbr, IsHidden: false });
 beforeEach(() => {
+  noClinics = "1";
   [asked, status, byProvider, has] = [[], "", "0", ["AccountModule", "Setup"]];
   vi.spyOn(window, "open").mockReturnValue(null);
   vi.stubGlobal("fetch", async (address: string, { method = "GET", body }: RequestInit = {}) => {
@@ -47,7 +49,7 @@ beforeEach(() => {
         ],
         Providers: [provider(1, "BLUE"), provider(2, "GRAY"), provider(3, "RED")],
         PatFieldDefs: [{ PatFieldDefNum: 5, FieldName: "Financing", FieldType: "CareCreditStatus" }],
-        Prefs: [{ PrefName: "EasyNoClinics", ValueString: "1" }],
+        Prefs: [{ PrefName: "EasyNoClinics", ValueString: noClinics }],
       };
       const names = (searchParams.get("Lists") ?? "").split(",");
       return Response.json({ Items: names.map((Name) => ({ Name, Version: "1", Rows: rows[Name] ?? [] })) });
@@ -114,7 +116,7 @@ test("an application, a lookup, the reports; promotions need Setup", async () =>
 });
 
 test("who is pre-approved gets the offer; a closed number of a provider opens nothing, another provider's does", async () => {
-  [status, byProvider] = ["Pre-Approved", "1"];
+  [status, byProvider, noClinics] = ["Pre-Approved", "1", "0"];
   start();
   await screen.findByText("CareCredit has closed this merchant number.");
   expect(screen.getByRole("button", { name: /^Accept or decline/ }).getAttribute("aria-disabled")).toBe("true");

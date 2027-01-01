@@ -31,8 +31,10 @@ import { MoneyField } from "../../../ui/MoneyField";
 import { type Cents, showMoney, toDollars } from "../../../ui/money";
 import { PanelPlace } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
+import { worksIn } from "../adjustment/rules";
 import { CardEntry, type Task } from "../cards/CardEntry";
 import { cardText, chargeDays, frequencyText } from "../cards/cards";
+import { careCreditType, isByProvider, providersToAsk } from "../cards/careCreditSetup";
 import { type Draft, draftOf, originalOf, outcomeOf, type Transaction, waitsForPerson } from "../cards/charge";
 import { hasCareCredit, useMayCharge } from "../cards/openCharges";
 import { wordsOf } from "../claims/FinalizePayment";
@@ -59,6 +61,7 @@ import {
   paymentBody,
   paymentFault,
   paymentTypes,
+  planOverpayment,
   storedFields,
   surchargeField,
   type Fields as Typed,
@@ -69,6 +72,7 @@ import { Refund } from "./Refund";
 import { receiptForm, receiptName } from "./receipt";
 import { workOf } from "./refund-work";
 import { SelectPayPlan } from "./SelectPayPlan";
+import { type ProviderChoice, SelectProvider } from "./SelectProvider";
 import { SplitList } from "./SplitList";
 import { usePaymentSaves } from "./saves";
 import {
@@ -198,6 +202,7 @@ export function PaymentForm({
     plans: PaymentWindow["PayPlans"];
     choose: (PayPlanNum: number) => void;
   } | null>(null);
+  const [picking, setPicking] = useState<(ProviderChoice & { choose: (ProvNum: number | null) => void }) | null>(null);
   const [charged, setCharged] = useState<number | null>(null);
   /** One that isn't settled. Where a person has to settle it, the payment can be entered by hand meanwhile; no card is charged again. */
   const [openCard, setOpenCard] = useState<Transaction | null>(null);
@@ -494,6 +499,7 @@ export function PaymentForm({
   };
   useKeys([{ keys: "Ctrl+S", does: "Save", run: () => void save() }]);
 
+  const careCredit = useCareCredit();
   const original = originalOf(begun);
   const undo = (Kind: "Refund" | "Void"): MenuEntry => ({
     text: Kind === "Refund" ? "Return" : "Void",
@@ -561,6 +567,28 @@ export function PaymentForm({
     if (!checked.ok) return setMessage(failed(checked.error));
     tell({ kind: checked.data.Checked ? "info" : "warning", text: achAnswer(checked.data) });
   };
+  /** What was bought with CareCredit goes back on its own page (FormPayment:765). It can't be voided. */
+  const bought =
+    begun.OnlineTransaction?.Processor === "CareCredit" && begun.OnlineTransaction.TransType === "Purchase"
+      ? begun.OnlineTransaction
+      : null;
+  const returnCareCredit = async () => {
+    if (!bought || busy) return;
+    const title = "Are you sure you want to return this transaction?";
+    if (!(await ask({ title, text: "CareCredit's page opens for it.", yes: "Return" }))) return;
+    setMessage(null);
+    setBusy("careCredit");
+    const purchase = { CareCreditWebResponseNum: bought.Number, ClinicNum: bought.ClinicNum ?? 0 };
+    if (!(await careCredit.refund(purchase, "Payment", () => setEnd({ address: account })))) setBusy(null);
+  };
+  const ofCareCredit: readonly MenuEntry[] = [
+    {
+      text: "Return",
+      onSelect: () => void returnCareCredit(),
+      ...firstOf(rights.missing("PaymentCreate", { day: today }), isInUse ?? isSecond, isActing, unsaved),
+    },
+    { text: "Void", onSelect: () => {}, why: "CareCredit can't void a purchase. Use Return." },
+  ];
   const more: MenuEntries = [
     ...(lists.isOn("AllowEmailCCReceipt")
       ? [
@@ -597,8 +625,7 @@ export function PaymentForm({
       onSelect: () => setRefunding("work"),
       ...firstOf(byCard, blocks.refund, noWorkRefund, unsaved),
     },
-    undo("Refund"),
-    undo("Void"),
+    ...(bought ? ofCareCredit : [undo("Refund"), undo("Void")]),
     "line",
     { text: "Delete", onSelect: () => void remove(), isDanger: true, ...blocks.delete },
   ];
@@ -611,23 +638,59 @@ export function PaymentForm({
     setCard({ is: "sale", amount: fields.amount, draft: () => "" });
   };
   /** As it stands now, and not as it was when the panel opened. */
-  const draft = (): Draft | string => {
+  const draft = (typeOfCompany?: number): Draft | string => {
     const body = ready();
     if (typeof body === "string") return body;
     if (body.CheckNum || body.BankBranch) return "Clear Check # and Bank-Branch first: a payment by card has none.";
     if (stored && fields.PayNote !== (stored.PayNote ?? ""))
       return "Save the note first: a card payment leaves the note of a stored payment as it is.";
-    return draftOf(body, { hasChosenType: lists.isOn("PaymentsPromptForPayType") });
+    return draftOf(body, { hasChosenType: lists.isOn("PaymentsPromptForPayType"), typeOfCompany });
   };
-  const careCredit = useCareCredit();
   const mayCharge = useMayCharge(lists);
+  const careCreditSetup = useLists(
+    "Programs",
+    "ProgramProperties",
+    "Prefs",
+    "ProviderClinicLinks",
+    "Userods",
+    "UserClinics",
+  ).lists;
+  /** Whose merchant number it goes by; 0 where the practice's or the clinic's counts. `null`: somebody was asked, and chose none. */
+  const careCreditProvider = async (all: Draft["Splits"]): Promise<number | null> => {
+    if (!careCreditSetup || !isByProvider(careCreditSetup)) return 0;
+    const shown = lists.all("Providers").filter((one) => !one.IsHidden);
+    const own = payer.ProvNum;
+    const numbers = providersToAsk(all, {
+      own,
+      atClinic: shown
+        .filter((one) => worksIn(fields.ClinicNum || null, one.ProvNum, careCreditSetup))
+        .map((one) => one.ProvNum),
+      isStrict: !isByHand(lists),
+    });
+    const [only] = numbers;
+    if (only !== undefined && numbers.length === 1) return only;
+    const choices = numbers.map((value) => ({ value, text: lists.provider(value) || `Provider ${value}` }));
+    const chosen = await new Promise<number | null>((resolve) =>
+      setPicking({ choices, first: numbers.includes(own) ? own : null, choose: resolve }),
+    );
+    setPicking(null);
+    return chosen;
+  };
   /** Nothing of the payment is saved here: the server writes it when CareCredit has the purchase, also days later (FormPayment:455). */
   const payByCareCredit = async () => {
     if (busy || card) return;
-    const whole = draft();
+    if (!careCreditSetup) return setMessage({ text: "One moment: CareCredit's setup is looked at.", isDoubt: false });
+    const type = careCreditType(careCreditSetup, fields.ClinicNum);
+    if (!lists.defs("PaymentTypes").some((one) => one.DefNum === type && !one.IsHidden)) {
+      const where = lists.hasClinics ? " for this clinic" : "";
+      return setMessage({ text: `CareCredit's setup does not have a payment type${where}.`, isDoubt: false });
+    }
+    const whole = draft(type);
     if (typeof whole === "string") return setMessage({ text: whole, isDoubt: false });
     setMessage(null);
     setBusy("careCredit");
+    const ProvNum = await careCreditProvider(whole.Splits);
+    if (ProvNum === null) return setBusy(null);
     const may = await mayCharge(whole.PatNum, "careCredit");
     if (may !== true) {
       setBusy(null);
@@ -639,12 +702,18 @@ export function PaymentForm({
         LandingPage: "PR",
         PatNum: whole.PatNum,
         ClinicNum: whole.ClinicNum ?? 0,
-        ProvNum: payer.ProvNum,
+        ProvNum,
         PurchaseAmount: toDollars(fields.amount),
+        EstimatedFeeAmount: toDollars(fields.amount),
         Payment: whole,
       },
       {
         title: "CareCredit, purchase",
+        withAnswers: (asking, { plan_overpaid, ...others }) => ({
+          ...asking,
+          Payment: { ...whole, ...planOverpayment(plan_overpaid) },
+          Answers: others as Record<string, "Yes" | "No">,
+        }),
         // Entered by hand as well it would be there twice, so this form ends either way.
         onDone: (answer) => setEnd({ address: answer?.PayNum ? `/payments/${answer.PayNum}` : account }),
       },
@@ -1047,6 +1116,7 @@ export function PaymentForm({
         </div>
       </div>
       {choosing && <SelectPayPlan plans={choosing.plans} lists={lists} nameOf={nameOf} onChoose={choosing.choose} />}
+      {picking && <SelectProvider choices={picking.choices} first={picking.first} onChoose={picking.choose} />}
       {editing && (
         <EditSplit
           key={editing.split.key}

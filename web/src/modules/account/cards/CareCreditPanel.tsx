@@ -18,6 +18,7 @@ import { Loading } from "../../../ui/States";
 import { fixFirst } from "../../../ui/wrong";
 import styles from "../claims/Claim.module.css";
 import { wordsOf } from "../claims/FinalizePayment";
+import { isByProvider } from "./careCreditSetup";
 
 interface Patient {
   PatNum: number;
@@ -86,14 +87,7 @@ export function CareCreditPanel({ onClose, ...patient }: Patient & { onClose: ()
         {wrong ? <Bar kind="danger">{wordsOf(wrong)}</Bar> : <Loading />}
       </Panel>
     );
-  const program = lists.Programs.find(({ ProgName }) => ProgName === "CareCredit");
-  const isByProvider = lists.ProgramProperties.some(
-    (one) =>
-      one.ProgramNum === program?.ProgramNum &&
-      one.PropertyDesc === "CareCreditIsMerchantNumberByProv" &&
-      !one.ClinicNum &&
-      one.PropertyValue === "1",
-  );
+  const byProvider = isByProvider(lists);
   // A provider has a number for a clinic, or one for all of them.
   const numbers = merchants.data.data.Items;
   const stateOf = (ProvNum: number) =>
@@ -104,7 +98,7 @@ export function CareCreditPanel({ onClose, ...patient }: Patient & { onClose: ()
   const providers = lists.Providers.filter((one) => !one.IsHidden && stateOf(one.ProvNum) !== undefined);
   const first = providers.find(({ ProvNum }) => ProvNum === patient.PriProv) ?? providers[0];
   const provider = providers.find(({ ProvNum }) => ProvNum === chosen) ?? first;
-  const isClosed = isByProvider && provider !== undefined && stateOf(provider.ProvNum) === "Closed";
+  const isClosed = byProvider && provider !== undefined && stateOf(provider.ProvNum) === "Closed";
   const fields = new Set(
     lists.PatFieldDefs.filter(({ FieldType }) => FieldType === "CareCreditStatus").map(({ FieldName }) => FieldName),
   );
@@ -112,11 +106,11 @@ export function CareCreditPanel({ onClose, ...patient }: Patient & { onClose: ()
   const isApproved = status.toLowerCase() === "pre-approved";
   const go = (asking: Omit<CareCreditAsking, "ClinicNum" | "ProvNum">, title: string) =>
     void start(
-      { ...asking, ClinicNum: clinic, ProvNum: (isByProvider ? provider?.ProvNum : patient.PriProv) ?? 0 },
+      { ...asking, ClinicNum: clinic, ProvNum: (byProvider ? provider?.ProvNum : patient.PriProv) ?? 0 },
       { title, onDone: () => void account.refetch() },
     );
   const off =
-    isByProvider && !provider
+    byProvider && !provider
       ? { why: "No provider has a merchant number at this clinic." }
       : isClosed
         ? { why: "The merchant number is closed." }
@@ -131,11 +125,11 @@ export function CareCreditPanel({ onClose, ...patient }: Patient & { onClose: ()
             label="Clinic"
             value={clinic}
             choices={[{ value: 0, text: "Unassigned" }, ...clinics.choices(clinic)]}
-            readOnly={!isByProvider}
+            readOnly={!byProvider}
             onChange={(next) => setClinic(next ?? 0)}
           />
         )}
-        {isByProvider && (
+        {byProvider && (
           <PickField
             label="Provider"
             value={provider?.ProvNum ?? null}
@@ -180,7 +174,7 @@ export function CareCreditPanel({ onClose, ...patient }: Patient & { onClose: ()
             {...off}
             {...((admin.needs || admin.why) && admin)}
             onPress={() =>
-              go({ LandingPage: "HM", ServiceType: "A", IsProvOverride: isByProvider }, "CareCredit, promotions")
+              go({ LandingPage: "HM", ServiceType: "A", IsProvOverride: byProvider }, "CareCredit, promotions")
             }
           >
             Promotions
