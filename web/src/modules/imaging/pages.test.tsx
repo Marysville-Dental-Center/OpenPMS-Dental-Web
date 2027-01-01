@@ -2174,6 +2174,27 @@ test("a signature is drawn as it was signed, as long as it is valid", async () =
   expect(screen.queryByRole("img", { name: "Signature" })).toBeNull();
 });
 
+test("M is the magnifier and S the spotlight, and both stay on for the next image", async () => {
+  start("/images/912001");
+  const button = (name: string) => screen.findByRole("button", { name, pressed: true });
+  await screen.findByRole("button", { name: "Magnifier" });
+  fireEvent.keyDown(document.body, { key: "m" });
+  await button("Magnifier 2x");
+  await screen.findByText("Magnifier, 2 times. No spotlight");
+  fireEvent.keyDown(document.body, { key: "m" });
+  await button("Magnifier 4x");
+  fireEvent.keyDown(document.body, { key: "s" });
+  await button("Spotlight");
+  cleanup();
+
+  start("/patients/912/images?mount=912");
+  await button("Magnifier 4x");
+  fireEvent.click(await button("Spotlight"));
+  fireEvent.keyDown(document.body, { key: "m" });
+  await waitFor(() => expect(screen.queryByRole("button", { name: /Magnifier|Spotlight/, pressed: true })).toBeNull());
+  await expectNoAxeFaults();
+});
+
 // ---- Note and signature ------------------------------------------------------------------------------------------------------------------
 
 const maySign = [{ PermType: "ImageSignatureCreate" }, { PermType: "SignedImageEdit" }];

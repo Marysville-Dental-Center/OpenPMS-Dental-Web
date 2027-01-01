@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// What stays when one goes to another patient or module and comes back, as long as this person is signed in: only numbers of categories, and a width.
+// What stays when one goes to another patient or module and comes back, as long as this person is signed in: only numbers of categories, a width,
+// and how one looks at images.
 import { currentSession } from "../../api/client";
+import { type AidsInUse, SPOT_RADIUS } from "../../ui/image-viewer/aids";
 
 interface Remembered {
   session: string | undefined;
@@ -9,13 +11,21 @@ interface Remembered {
   opened: ReadonlyMap<number, boolean>;
   /** How wide the list was made here. */
   width: number | null;
+  /** The magnifying glass and the spotlight. */
+  aids: Pick<AidsInUse, "magnifier" | "hasSpot" | "radius">;
 }
 
-let kept: Remembered = { session: undefined, category: null, opened: new Map(), width: null };
+const nothing: Omit<Remembered, "session"> = {
+  category: null,
+  opened: new Map(),
+  width: null,
+  aids: { magnifier: 0, hasSpot: false, radius: SPOT_RADIUS },
+};
+let kept: Remembered = { session: undefined, ...nothing };
 
 export function remembered(): Remembered {
   const session = currentSession()?.SessionId;
-  if (kept.session !== session) kept = { session, category: null, opened: new Map(), width: null };
+  if (kept.session !== session) kept = { session, ...nothing };
   return kept;
 }
 

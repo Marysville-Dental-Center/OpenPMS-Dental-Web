@@ -14,6 +14,7 @@ import { useAsk } from "../../ui/Dialog";
 import { PillBar, PillButton, TurnButtons } from "../../ui/image-viewer/Controls";
 import type { Point } from "../../ui/image-viewer/geometry";
 import { onPicture } from "../../ui/image-viewer/onPicture";
+import { AidButtons } from "../../ui/image-viewer/PointerAids";
 import { useKeys } from "../../ui/keys";
 import { Menu, MenuButton, type MenuEntries, type MenuEntry } from "../../ui/Menu";
 import type { ImageRow, MountedDocument } from "./answers";
@@ -36,6 +37,7 @@ import { loadSmaller } from "./pictures";
 import { Query } from "./Query";
 import { SizeRotation } from "./SizeRotation";
 import { teethWords } from "./teeth";
+import { useAids } from "./useAids";
 import type { Target } from "./useDragging";
 import { byRow, useEntryKeys } from "./useEntries";
 import type { Receiver } from "./useListDrag";
@@ -281,6 +283,7 @@ function OpenMount({
     if (!isOne) goTo(chosen);
   };
   const onAsk = (why: string) => say({ why, of: chosen });
+  const aids = useAids();
   useKeys(isAdjusting ? [{ keys: "Esc", does: "End Adjust", run: endAdjust }] : []);
 
   const out = useOut(patNum);
@@ -448,6 +451,8 @@ function OpenMount({
               onAsk={onAsk}
               onMenu={(at) => choice && setMenu({ place: choice, at, isMoving: false })}
             />
+            <hr />
+            <AidButtons aids={aids} />
           </PillBar>
           <div className={styles.layout} aria-busy={changes.isSaving}>
             <MountLayout
@@ -471,6 +476,7 @@ function OpenMount({
               }}
               teethWords={(numbers) => teethWords(numbers, toothNumbers)}
               isOne={isOne}
+              aids={aids}
               incoming={incoming}
               changing={{
                 isAdjusting,

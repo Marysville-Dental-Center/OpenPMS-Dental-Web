@@ -161,9 +161,18 @@ export function Pill<Name extends string>({
 }
 
 /** Below the picture. */
-export function ZoomPill({ zoom: { matrix, percent, zoomBy, showWhole } }: { zoom: Zoom }) {
+export function ZoomPill({
+  zoom: { matrix, percent, zoomBy, showWhole },
+  children,
+}: {
+  zoom: Zoom;
+  /** More buttons, before these. */
+  children?: ReactNode;
+}) {
   return (
     <div className={styles.zoom}>
+      {children}
+      {children && <hr />}
       <button type="button" onClick={showWhole}>
         Fit
       </button>

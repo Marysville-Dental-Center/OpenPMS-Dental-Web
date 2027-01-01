@@ -130,6 +130,11 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later, and
       from GetRawPerWindowingStep, ClampWindowing and GetWindowingOnDisplayScale
       in BitmapDicom.cs, the fork's own part, AGPL-3.0-or-later
+  web/src/ui/image-viewer/aids.ts
+    the magnifying glass and the spotlight, written anew
+      from OpenPmsDentalBusiness/Imaging/ImageAdjust.cs (StretchContrast) and
+      OpenPmsDental/User Controls/ControlImageDisplay.cs (DrawViewingAids,
+      panelMain_MouseWheel), the fork's own part, AGPL-3.0-or-later
   web/src/ui/image-viewer/trial/proof.mjs (asWindowsApp) and
   web/src/ui/image-viewer/window.test.ts (withFloats)
       from the same functions, and from GetGrayBitsShown and ReadGray in

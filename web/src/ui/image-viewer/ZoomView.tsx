@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { type ReactNode, useId, useRef } from "react";
+import { type AidsInUse, paintOf } from "./aids";
 import { CropMarks, cropTool, Pill, type Turning, ZoomPill } from "./Controls";
 import { type Filters, filterWords, NO_FILTERS } from "./filters";
 import { lieWords, type Orientation, type Size } from "./geometry";
 import styles from "./ImageViewer.module.css";
+import { AidButtons, Aids } from "./PointerAids";
 import { type PictureActs, useStage } from "./useStage";
 
 /**
@@ -20,6 +23,7 @@ export function ZoomView({
   whyNoMeasure,
   onRightDrag,
   acts,
+  aids,
   filters = NO_FILTERS,
   children,
 }: {
@@ -34,11 +38,13 @@ export function ZoomView({
   /** Somebody dragged with the right button, which changes brightness and contrast of an X-ray. Here it does nothing by itself. */
   onRightDrag?: (() => void) | undefined;
   acts?: PictureActs | undefined;
+  aids?: AidsInUse | undefined;
   /** What the picture has in it already. Said below it, as of an X-ray. */
   filters?: Filters | undefined;
   children: ReactNode;
 }) {
   const ids = useId();
+  const around = useRef<HTMLDivElement>(null);
   const element = useRef<HTMLDivElement>(null);
   const stage = useStage(
     element,
@@ -63,7 +69,7 @@ export function ZoomView({
           missing={whyNoMeasure === undefined ? undefined : { name: "Measure", why: whyNoMeasure }}
         />
       )}
-      <div className={styles.stage}>
+      <div ref={around} className={styles.stage}>
         <div
           ref={element}
           className={stage.tool ? styles.measuring : styles.picture}
@@ -94,6 +100,13 @@ export function ZoomView({
           )}
         </div>
         <CropMarks stage={stage} />
+        {aids && (
+          <Aids
+            host={around}
+            aids={aids}
+            paint={(...given) => around.current && paintOf(around.current, view.ratio, clip)(...given)}
+          />
+        )}
       </div>
       <div className={styles.foot}>
         <p id={`${ids}facts`} className={styles.facts}>
@@ -101,7 +114,7 @@ export function ZoomView({
             " · ",
           )}
         </p>
-        <ZoomPill zoom={stage} />
+        <ZoomPill zoom={stage}>{aids && <AidButtons aids={aids} />}</ZoomPill>
       </div>
       <p id={`${ids}keys`} hidden>
         Plus and minus zoom, Home shows the whole image, Shift with an arrow key moves it.

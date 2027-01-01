@@ -36,6 +36,9 @@ below of a DICOM file, a PNG or a JPEG, and the web server sends it.
 - **A length** is given in the unit of the scale. Without a scale it says "pixels", and the line under the image says "scale not known". A page that gives a scale which wasn't set on this picture says where it comes from (`scaleWords`). `spacingOfScale` reads the
   scale as the Windows app stores it.
 
+**The magnifier and the spotlight** (`aids`, in `aids.ts` and `PointerAids.tsx`): the page says which are on and has their keys; the viewer draws them at the pointer. The magnifier is drawn anew from the full picture, so it shows more and not only
+larger. The spotlight spreads what it shows so that the darkest and the lightest percent reach black and white. Only what is picture counts for that; the Windows app counts the ground beside it too.
+
 `ZoomView` is for pictures in color: the same buttons, keys, wheel and fingers, turns and crops, without WebGL. It gets the picture as SVG, as it was taken, and lays it. What it doesn't have it says: `whyNoMeasure` is the reason at the button Measure, and `onRightDrag` hears that somebody dragged with the right button, which changes nothing here. What both do on the screen is in `useStage.ts`, their buttons in
 `Controls.tsx`.
 

@@ -20,7 +20,10 @@
 | Findings of the image analysis | In their colors, by layer. Until an answer comes: how far it is |
 
 **Moving around.** `Left`, `Right`: previous and next image, and it stops at the ends. `Home`: fit. `+`, `-`, wheel: zoom at the pointer. 100% is one pixel of the image on one of the screen.
-`A`: to the Enhance controls. `T`: teeth. `O`: the original, until the next click. `Esc`: back to where one came from. Not built: `M`, the magnifying glass (2 times, 4 times, off), and `S`, the spotlight.
+`A`: to the Enhance controls. `T`: teeth. `O`: the original, until the next click. `Esc`: back to where one came from.
+`M`: the magnifier, a circle at the pointer that shows the picture 2 times, then 4 times as large, then off. `S`: the spotlight, a circle in which the grays (of a photo each color) are spread from black to white; `Ctrl` with the wheel
+sizes it. Both follow the pointer, work on X-rays, photos and mounts, have buttons beside the picture, and stay on from one image to the next until the person signs out. They change nothing and aren't on paper or in a file. In a mount the picture of the slot below the
+magnifier comes larger.
 While a slider or a field has the focus, the keys are its own.
 
 ## What it checks, asks and saves
@@ -152,7 +155,7 @@ The rules of [Imaging](images.md#whose-image-it-is), and:
   says how large it is; its zoom, its size and its crop are those of the real one. What the page still has isn't sent again while the server says that it is the same. Not the file itself: it lacks these,
   and a browser would turn it as the camera says, which the record does already. They are turned, cropped, made larger, smaller and moved
   like an X-ray (`ZoomView` in `web/src/ui/image-viewer`), also beside the list. **Measure** stays above them, off, and says that it is for gray images.
-- The small pictures below, the keys `M`, `S`, **Show on second monitor**, layers, the other image of a pair, the state of an image analysis.
+- The small pictures below, **Show on second monitor**, layers, the other image of a pair, the state of an image analysis.
 - How findings of the image analysis were drawn in the Windows app was read only as far as a mount needs it.
 - The sending of images to the service, and the routines that print EOBs, were not read.
 

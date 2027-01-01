@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { type AidsInUse, enlarged, enlargedClip, type Paint, within } from "./aids";
 import { CropMarks, Cross, cropTool, Overlay, Pill, type Turning, ZoomPill } from "./Controls";
 import { curveOf, type Filters, filterWords, NO_FILTERS } from "./filters";
 import { between, lieWords, type Orientation, type Point } from "./geometry";
 import styles from "./ImageViewer.module.css";
 import { faultOf, type ViewerImage } from "./image";
 import { lengthText } from "./measure";
+import { AidButtons, Aids } from "./PointerAids";
 import { createRenderer, DrawingFailed, type Renderer } from "./renderer";
 import { useFiltered } from "./useFiltered";
 import { type PictureActs, useStage } from "./useStage";
@@ -35,6 +38,8 @@ export type ImageViewerProps = {
   /** Without the buttons above the picture, where there is little room. */
   isPlain?: boolean;
   acts?: PictureActs | undefined;
+  /** The magnifying glass and the spot, when the page has keys for them. */
+  aids?: AidsInUse | undefined;
   /** Where the scale of `image.spacing` comes from, when it was not set on this picture. */
   scaleWords?: string | undefined;
 };
@@ -48,8 +53,9 @@ const ALL_GRAYS: GrayWindow = { min: 0, max: 255 };
  * replaced by a better one of the same X-ray; for another X-ray the page gives another `key`.
  */
 export function ImageViewer(props: ImageViewerProps) {
-  const { image, label, settings, onWindow, turning, readOnlyReason, isPlain, acts, scaleWords } = props;
+  const { image, label, settings, onWindow, turning, readOnlyReason, isPlain, acts, aids, scaleWords } = props;
   const ids = useId();
+  const around = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<Renderer | null>(null);
   const [graphics, setGraphics] = useState<Graphics>("starting");
@@ -166,6 +172,17 @@ export function ImageViewer(props: ImageViewerProps) {
     return () => cancelAnimationFrame(frame);
   });
 
+  /** Drawn enlarged, taken from there, and drawn again as it was, all before the screen shows any of it. */
+  const paint: Paint = (pen, box, zoom) => {
+    const [canvas, renderer] = [canvasRef.current, rendererRef.current];
+    if (!canvas || !renderer || !steps) return;
+    const [large, part] = [enlarged(matrix, box, zoom), enlargedClip(clip, box, zoom)];
+    renderer.draw(steps, curve, large, view, part);
+    within(pen, box, large, image, part);
+    pen.drawImage(canvas, -box.x, -box.y);
+    if (zoom !== 1) renderer.draw(steps, curve, matrix, view, clip);
+  };
+
   const facts = [
     `${image.width} × ${image.height}, ${image.bitsStored} bit`,
     `zoom ${percent}%`,
@@ -197,7 +214,7 @@ export function ImageViewer(props: ImageViewerProps) {
           </button>
         </Pill>
       )}
-      <div className={styles.stage}>
+      <div ref={around} className={styles.stage}>
         {/* biome-ignore lint/a11y/noInteractiveElementToNoninteractiveRole: it has keys of its own, and "application" lets them through */}
         <canvas
           ref={canvasRef}
@@ -223,6 +240,7 @@ export function ImageViewer(props: ImageViewerProps) {
             <Cross at={inCss(marks.cursor)} />
           </Overlay>
         )}
+        {aids && <Aids host={around} aids={aids} paint={message || !hasSize || !steps ? null : paint} />}
         {message && (
           <p className={styles.message} role="alert">
             {message}
@@ -233,7 +251,7 @@ export function ImageViewer(props: ImageViewerProps) {
         <p id={`${ids}facts`} className={styles.facts}>
           {facts}
         </p>
-        <ZoomPill zoom={stage} />
+        <ZoomPill zoom={stage}>{aids && <AidButtons aids={aids} />}</ZoomPill>
       </div>
       <p id={`${ids}keys`} hidden>
         Plus and minus zoom, Home shows the whole image, Shift with an arrow key moves it.

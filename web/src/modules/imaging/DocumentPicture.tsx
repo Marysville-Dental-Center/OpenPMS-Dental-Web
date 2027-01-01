@@ -29,6 +29,7 @@ import { lieInViewer, type Size } from "./layout";
 import type { MountPicture } from "./MountLayout";
 import { LARGEST, loadSmaller } from "./pictures";
 import { Still, Taken } from "./Still";
+import { useAids } from "./useAids";
 import type { Enhancing } from "./useEnhance";
 import { useLoaded } from "./useLoaded";
 
@@ -132,6 +133,7 @@ function Color({ picture, ...props }: Shown & { picture: MountPicture }) {
   const turning = useTurning(view, enhancing, picture);
   const { acts, menu } = usePictureMenu(props, turning);
   const tell = useTell();
+  const aids = useAids();
   const why = blockedText(enhancing.blocked);
   const noDrag = `Dragging with the right button is for gray images. Of a picture in color, change brightness and contrast with the sliders of Enhance${isSmall ? ": open it large" : ""}.`;
   return (
@@ -145,6 +147,7 @@ function Color({ picture, ...props }: Shown & { picture: MountPicture }) {
         whyNoMeasure="Measure is for gray images. This picture is in color."
         onRightDrag={() => tell({ kind: "info", text: why ?? noDrag })}
         acts={acts}
+        aids={aids}
         filters={drawnFilters(enhancing.look.filters)}
       >
         <Taken picture={picture} />
@@ -212,6 +215,7 @@ function Gray({ image, ...props }: Shown & { image: ViewerImage }) {
   const { shown: look, choose, blocked, isOriginal, toggleOriginal } = enhancing;
   const why = blockedText(blocked);
   const { filters } = look;
+  const aids = useAids();
   const drawn = useMemo(() => drawnFilters(filters), [filters]);
   useKeys([{ keys: "O", does: "The image without what Enhance does, until the next click", run: toggleOriginal }]);
 
@@ -246,6 +250,7 @@ function Gray({ image, ...props }: Shown & { image: ViewerImage }) {
           readOnlyReason={why}
           onWindow={(window, isSettled) => void choose({ window, filters }, isSettled)}
           acts={acts}
+          aids={aids}
           scaleWords={ownScale === undefined ? "measured by the practice's usual scale" : undefined}
         />
         {menu}

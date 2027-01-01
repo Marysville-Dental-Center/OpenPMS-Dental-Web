@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { type CSSProperties, type KeyboardEvent, type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { fromArgb } from "../../ui/colors";
+import { type AidsInUse, paintOf } from "../../ui/image-viewer/aids";
 import type { Point } from "../../ui/image-viewer/geometry";
 import { onPicture } from "../../ui/image-viewer/onPicture";
 import { ARROWS } from "../../ui/image-viewer/onScreen";
+import { Aids } from "../../ui/image-viewer/PointerAids";
 import { Failed } from "../../ui/States";
 import { type MountAnswer, type MountedDocument, wordsOf } from "./answers";
 import { hasFilters } from "./changes/look";
@@ -35,6 +37,8 @@ export interface MountLayoutProps {
   teethWords: (stored: string) => string;
   /** Only the chosen slot shows, as large as there is room. */
   isOne?: boolean;
+  /** The magnifying glass and the spotlight. */
+  aids?: AidsInUse;
   /** What was just done. */
   done?: string;
   /** Somebody drags an image of the list, and where it is now: `useListDrag`. Files from outside go only into slots. */
@@ -63,6 +67,31 @@ export function MountLayout(props: MountLayoutProps) {
   return <Layout key={`${props.patNum} ${Mount.MountNum}`} {...props} />;
 }
 
+/** So long the pointer rests on a slot before its picture comes larger. */
+const REST = 250;
+
+/** With the magnifying glass the small pictures of a mount show too little. Those that it was over come larger, one after the other. */
+function useCloser(isOn: boolean) {
+  const [slots, setSlots] = useState<readonly number[]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const last = useRef<number | null>(null);
+  const add = (slot: number) => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setSlots((old) => (old.includes(slot) ? old : [...old, slot])), REST);
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when it is turned on or off
+  useEffect(() => {
+    if (!isOn) setSlots([]);
+    else if (last.current !== null) add(last.current);
+    return () => clearTimeout(timer.current);
+  }, [isOn]);
+  const onPointer = (slot: number) => {
+    last.current = slot;
+    if (isOn) add(slot);
+  };
+  return { slots, onPointer };
+}
+
 /** So much of the view a slot takes when it shows alone (ControlImageDisplay.cs, ToolBarZoomOne_Click). */
 const ONE = 0.95;
 
@@ -75,11 +104,14 @@ function Layout({
   loadPicture,
   teethWords,
   isOne = false,
+  aids,
   done = "",
   incoming = null,
   changing,
 }: MountLayoutProps) {
   const around = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const close = useCloser(aids !== undefined && aids.magnifier > 0);
   const { drag, eventsOf, isClick } = useDragging(around, changing);
   const { places, texts, beside } = useMemo(() => partsOf(mount), [mount]);
   const { Width = 0, Height = 0, Description, ColorBack = 0, ColorFore = 0, ColorTextBack = 0 } = mount.Mount;
@@ -105,7 +137,7 @@ function Layout({
   const full = places.filter((place) => place.hidden > 0).map((place) => `Slot ${place.slot.ItemOrder}`);
   return (
     <div ref={around} className={`${styles.around} ${onPicture}`}>
-      <div className={styles.stage} data-one={one !== null}>
+      <div ref={stage} className={styles.stage} data-one={one !== null}>
         <div
           className={styles.sheet}
           style={
@@ -138,10 +170,18 @@ function Layout({
               places={places}
               label={Description || "Mount"}
               className={styles.slots}
-              large={one?.MountItemNum ?? null}
+              large={one?.MountItemNum == null ? close.slots : [...close.slots, one.MountItemNum]}
+              onPointer={close.onPointer}
             />
           )}
         </div>
+        {aids && (
+          <Aids
+            host={stage}
+            aids={aids}
+            paint={(...given) => stage.current && paintOf(stage.current, devicePixelRatio)(...given)}
+          />
+        )}
       </div>
       <p className={styles.note}>
         {choice && `${nameOf(choice, beside.includes(choice), choice.document?.PatNum === patNum, teethWords)} · `}
@@ -228,15 +268,17 @@ function aloneOf({ Xpos = 0, Ypos = 0, Width = 0, Height = 0 }: Place["slot"], m
 }
 
 interface PlacesProps
-  extends Omit<MountLayoutProps, "mount" | "changing" | "isOne" | "done" | "incoming">,
+  extends Omit<MountLayoutProps, "mount" | "changing" | "isOne" | "aids" | "done" | "incoming">,
     Omit<ReturnType<typeof useDragging>, "drag"> {
   mount: MountAnswer;
   changing: Changing | undefined;
   drag: Drag | null;
   /** Where an image of the list is now. */
   over: Target | undefined;
-  /** The slot that shows alone. */
-  large?: number | null;
+  /** The slots that show larger than the mount needs them: the one that shows alone, and those below the magnifying glass. */
+  large?: readonly number[];
+  /** The pointer came onto a slot. */
+  onPointer?: (slot: number) => void;
   places: readonly Place[];
   label: string;
   className: string | undefined;
@@ -257,7 +299,8 @@ function Places({
   onOpen,
   loadPicture,
   teethWords,
-  large = null,
+  large = [],
+  onPointer,
   changing,
   drag,
   over,
@@ -357,6 +400,7 @@ function Places({
               isClick.current = true;
             }}
             onDoubleClick={() => open(place)}
+            onPointerEnter={() => onPointer?.(slot.MountItemNum ?? 0)}
             onContextMenu={(event) => openMenu(place, event)}
           >
             <span className="only-read">
@@ -371,7 +415,7 @@ function Places({
                   Not this patient's image
                 </span>
               ) : (
-                [false, ...(large === slot.MountItemNum && !isBeside ? [true] : [])].map((isLarge) => (
+                [false, ...(!isBeside && large.includes(slot.MountItemNum ?? 0) ? [true] : [])].map((isLarge) => (
                   <InSlot
                     // An element of its own for each image, each look of it and each slot: see usePicture.
                     key={`${document.DocNum} ${versionOf(mount, document)} ${isLarge}`}
