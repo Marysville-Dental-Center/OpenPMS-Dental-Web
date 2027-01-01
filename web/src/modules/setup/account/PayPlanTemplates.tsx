@@ -26,8 +26,6 @@ const table: Table<"PayPlanTemplateNum"> = {
   get: "getPayPlanTemplate",
   create: "createPayPlanTemplate",
   update: "updatePayPlanTemplate",
-  // The program has no such button, and this page never asks for it.
-  remove: "deletePayPlanTemplate",
 };
 const choicesOf = (words: Readonly<Record<string, string>>) =>
   Object.entries(words).map(([value, text]) => ({ value, text }));

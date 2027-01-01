@@ -8,6 +8,7 @@ import { makeClinics } from "./clinics.mjs";
 import { makeCodes } from "./codes.mjs";
 import { makeFees } from "./fees.mjs";
 import { makeManage } from "./manage.mjs";
+import { makeInsurance } from "./insurance.mjs";
 import { makeNotes } from "./notes.mjs";
 import { preferences } from "./preferences.mjs";
 import { makeProviders } from "./providers.mjs";
@@ -107,6 +108,20 @@ export function makeSetup() {
       RecallTypeSpecialPerio: "0",
       RecallAgeAdult: "13",
       RigorousAccounting: "1",
+      AllowedFeeSchedsAutomate: "2",
+      InsBlueBookUcrFeePercent: "80",
+      InsBlueBookUsePlanNumOverride: "1",
+      InsBlueBookAllowedFeeMethod: "0",
+      DefaultClaimForm: "5601",
+      InsVerifyBenefitEligibilityDays: "90",
+      InsVerifyPatientEnrollmentDays: "30",
+      InsVerifyAppointmentScheduledDays: "7",
+      InsVerifyDaysFromPastDueAppt: "1",
+      InsVerifyBenefitEligibilityDaysMedicaid: "30",
+      InsVerifyPatientEnrollmentDaysMedicaid: "30",
+      InsVerifyAppointmentScheduledDaysMedicaid: "7",
+      InsVerifyDaysFromPastDueApptMedicaid: "1",
+      InsVerifyMedicaidFilingCodes: "5502",
       RigorousAdjustments: "1",
       PrePayAllowedForTpProcs: "0",
       TpPrePayIsNonRefundable: "0",
@@ -363,6 +378,7 @@ export function makeSetup() {
     ...makeNotes({ lists, refuse, check, touch, table }),
     ...makeViews({ lists, refuse, check, touch }),
     ...makeClinical({ lists, refuse, check, touch, table }),
+    ...makeInsurance({ lists, table, refuse, check, touch, etagAt }),
     ...makeAccount({ lists, table }),
     ...makeSmall({ lists, refuse, check, touch, table, etagAt }),
     ...makeChart({ lists, refuse, check, touch, table }),

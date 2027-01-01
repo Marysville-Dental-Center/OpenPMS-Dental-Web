@@ -4,6 +4,7 @@ import { addressFor, allPlaces, isBuilt, menuOf, type OldEntry, slug } from "../
 import { accountPages } from "./account/pages";
 import { categories } from "./categories";
 import { addressOf } from "./definitions";
+import { insurancePages } from "./insurance/pages";
 import { practicePage } from "./practice/page";
 import { addressOfPage, pages, securityPage } from "./preferences/pages";
 import { reminderPages } from "./reminders/pages";
@@ -41,6 +42,14 @@ export const pagesHere: Readonly<Record<string, readonly string[]>> = {
     "dunning-messages",
     "electronic-billing",
     "pay-plan-templates",
+  ],
+  "setup-insurance": [
+    "claim-forms",
+    "insurance-blue-book",
+    "insurance-categories",
+    "insurance-filing-codes",
+    "insurance-verification",
+    "payer-ids",
   ],
   "setup-chart": ["auto-codes", "code-groups", "procedure-buttons"],
 };
@@ -148,6 +157,11 @@ const settings: readonly Found[] = [
   },
   { page: practicePage, where: "Setup > Practice", address: "/setup/practice" },
   ...reminderPages.map(({ page, address }) => ({ page, where: `Setup > Appointments > ${page.title}`, address })),
+  ...insurancePages.map(({ page, address }) => ({
+    page,
+    where: `Setup > Family / Insurance > ${page.name}`,
+    address,
+  })),
   ...accountPages.map(({ page, address }) => ({ page, where: `Setup > Account > ${page.name}`, address })),
 ].flatMap(({ page, where, address }) =>
   page.groups.flatMap(({ title, rows }) =>

@@ -69,6 +69,8 @@ export type Row =
   | (Common & { kind: "codes"; isOne?: boolean; byNumber?: boolean; anyCode?: boolean })
   /** By their numbers. That for children belongs to another one, and isn't among them. */
   | (Common & { kind: "recallTypes" })
+  /** Insurance filing codes by their numbers. */
+  | (Common & { kind: "filingCodes" })
   | (Common & { kind: "span" })
   | (Common & { kind: "scale" })
   | (Common & { kind: "camera" })

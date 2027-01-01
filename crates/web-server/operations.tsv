@@ -88,6 +88,8 @@ POST	/commlogs	createCommlog	save
 POST	/commlogs/Batch	createCommlogs	save
 POST	/contacts	createContact	save
 POST	/counties	createCounty	save
+POST	/covcats	createCovCat	save
+POST	/covspans	createCovSpan	save
 POST	/definitions	createDefinition	save
 POST	/diseases	createDisease	save
 POST	/diseasedefs	createDiseaseDef	save
@@ -98,6 +100,7 @@ POST	/dunnings	createDunning	save
 POST	/ebills	createEbill	save
 POST	/ehrmeasureevents	createEhrMeasureEvent	save
 POST	/ehrnotperformeds	createEhrNotPerformed	save
+POST	/electids	createElectID	save
 POST	/emailmessages	createEmailMessage	save
 POST	/employees	createEmployee	save
 POST	/employers	createEmployer	save
@@ -109,6 +112,8 @@ POST	/feescheds	createFeeSched	save
 POST	/feeschednotes	createFeeSchedNote	save
 POST	/imageadjustpresets	createImageAdjustPreset	save
 POST	/imagedraws	createImageDraw	save
+POST	/insfilingcodes	createInsFilingCode	save
+POST	/insfilingcodesubtypes	createInsFilingCodeSubtype	save
 POST	/interventions	createIntervention	save
 POST	/languageforeigns	createLanguageForeign	save
 POST	/medications	createMedication	save
@@ -170,12 +175,14 @@ DELETE	/automations/{AutomationNum}	deleteAutomation	save
 POST	/schedules/{ScheduleNum}/DeleteBlockout	deleteBlockout	save
 DELETE	/carriers/{CarrierNum}	deleteCarrier	save
 DELETE	/chartviews/{ChartViewNum}	deleteChartView	save
+DELETE	/claimforms/{ClaimFormNum}	deleteClaimForm	save
 DELETE	/claimpayments/{ClaimPaymentNum}	deleteClaimPayment	save
 POST	/claims/{ClaimNum}/Delete	deleteClaimWithProcedures	save
 DELETE	/clockevents/{ClockEventNum}	deleteClockEvent	save
 DELETE	/commlogs/{CommlogNum}	deleteCommlog	save
 DELETE	/contacts/{ContactNum}	deleteContact	save
 DELETE	/counties/{CountyNum}	deleteCounty	save
+DELETE	/covspans/{CovSpanNum}	deleteCovSpan	save
 DELETE	/definitions/{DefNum}	deleteDefinition	save
 DELETE	/deposits/{DepositNum}	deleteDeposit	save
 DELETE	/diseases/{DiseaseNum}	deleteDisease	save
@@ -202,6 +209,8 @@ DELETE	/feeschednotes/{FeeSchedNoteNum}	deleteFeeSchedNote	save
 DELETE	/imageadjustpresets/{ImageAdjustPresetNum}	deleteImageAdjustPreset	save
 DELETE	/documents/{DocNum}/Analysis	deleteImageAnalysis	save
 DELETE	/imagedraws/{ImageDrawNum}	deleteImageDraw	save
+DELETE	/insfilingcodes/{InsFilingCodeNum}	deleteInsFilingCode	save
+DELETE	/insfilingcodesubtypes/{InsFilingCodeSubtypeNum}	deleteInsFilingCodeSubtype	save
 DELETE	/interventions/{InterventionNum}	deleteIntervention	save
 DELETE	/labcases/{LabCaseNum}	deleteLabCase	save
 DELETE	/laboratories/{LaboratoryNum}	deleteLaboratory	save
@@ -215,7 +224,6 @@ POST	/securitylogs/DeleteOld	deleteOldSecurityLogs	save
 POST	/orthohardwares/Delete	deleteOrthoHardwares	save
 DELETE	/patfields/{PatFieldNum}	deletePatField	save
 DELETE	/patrestrictions/{PatRestrictionNum}	deletePatRestriction	save
-DELETE	/payplantemplates/{PayPlanTemplateNum}	deletePayPlanTemplate	save
 DELETE	/payortypes/{PayorTypeNum}	deletePayorType	save
 POST	/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/DeletePending	deletePendingRecurringCharge	save
 DELETE	/perioexams/{PerioExamNum}	deletePerioExam	save
@@ -302,6 +310,8 @@ GET	/chartmodules/{PatNum}/HealthHistory	getChartHealthHistory	read
 GET	/chartmodules/{PatNum}	getChartModule	read
 GET	/chartviews/{ChartViewNum}/Whole	getChartViewWhole	read
 GET	/claims/{ClaimNum}/Edit	getClaimEdit	read
+GET	/claimforms/{ClaimFormNum}	getClaimForm	read
+GET	/claimforms/{ClaimFormNum}/Whole	getClaimFormWhole	read
 GET	/claims/History	getClaimHistory	read
 GET	/claimpayments/{ClaimPaymentNum}/Edit	getClaimPaymentEdit	read
 GET	/claims/Owner	getClaimsOwner	read
@@ -323,6 +333,8 @@ GET	/comm/voicemails/{VoicemailNum}/audio	getCommVoicemailAudio	read
 GET	/commlogs/{CommlogNum}	getCommlog	read
 GET	/contacts/{ContactNum}	getContact	read
 GET	/counties/{CountyNum}	getCounty	read
+GET	/covcats/{CovCatNum}	getCovCat	read
+GET	/covspans/{CovSpanNum}	getCovSpan	read
 GET	/definitions/{DefNum}	getDefinition	read
 GET	/deposits/List	getDepositList	read
 GET	/deposits/{DepositNum}/Whole	getDepositWhole	read
@@ -340,6 +352,7 @@ GET	/ehrnotperformeds/{EhrNotPerformedNum}	getEhrNotPerformed	read
 GET	/ehrpatients/{PatNum}	getEhrPatient	read
 GET	/dunnings/{DunningNum}	getDunning	read
 GET	/ebills/{EbillNum}	getEbill	read
+GET	/electids/{ElectIDNum}	getElectID	read
 GET	/emailattaches/{EmailAttachNum}/File	getEmailAttachFile	read
 GET	/emailmessages/{EmailMessageNum}	getEmailMessage	read
 GET	/employees/{EmployeeNum}	getEmployee	read
@@ -365,6 +378,8 @@ GET	/imagesmodules/{PatNum}	getImagesModule	read
 GET	/patients/{PatNum}/ImagesToChoose	getImagesToChoose	read
 GET	/insplans/{PlanNum}	getInsPlan	read
 GET	/insplans/MoveRuns/{RunNum}	getInsPlanMoveRun	read
+GET	/insfilingcodes/{InsFilingCodeNum}	getInsFilingCode	read
+GET	/insfilingcodesubtypes/{InsFilingCodeSubtypeNum}	getInsFilingCodeSubtype	read
 GET	/patients/{PatNum}/InsPlansToChoose	getInsPlansToChoose	read
 GET	/interventions/{InterventionNum}	getIntervention	read
 GET	/labcases/{LabCaseNum}/Edit	getLabCaseEdit	read
@@ -550,6 +565,7 @@ GET	/hcpcses	listHcpcses	read
 GET	/icd9s	listICD9s	read
 GET	/icd10s	listIcd10s	read
 GET	/imageadjustpresets	listImageAdjustPresets	read
+GET	/insbluebookrules	listInsBlueBookRules	read
 GET	/insplans/Shown	listInsPlansShown	read
 GET	/insverifyhists	listInsVerifyHists	read
 GET	/insverifies/Worklist	listInsVerifyWorklist	read
@@ -690,6 +706,7 @@ POST	/rxpats/Print	printRxPats	save
 POST	/clockevents/Punch	punchClockEvent	save
 POST	/comm/inbox	putCommContactInInbox	save
 POST	/workflow/frequencychecks/{AptNum}/Read	readWorkflowFrequencyCheck	save
+POST	/claimforms/{ClaimFormNum}/Reassign	reassignClaimForm	save
 POST	/patients/ReassignPrimaryProviders	reassignPrimaryProviders	save
 POST	/patients/RebuildPhoneIndex	rebuildPatientPhoneIndex	save
 POST	/databasemaintenances/DroppedPlanEstimates	recalculateDroppedPlanEstimates	save
@@ -705,7 +722,9 @@ POST	/tasks/{TaskNum}/Reopen	reopenTask	save
 POST	/apptfielddefs/Reorder	reorderApptFieldDefs	save
 POST	/apptviews/Reorder	reorderApptViews	save
 POST	/clinics/Reorder	reorderClinics	save
+POST	/covcats/Reorder	reorderCovCats	save
 POST	/feescheds/Reorder	reorderFeeScheds	save
+POST	/insfilingcodes/Reorder	reorderInsFilingCodes	save
 POST	/appointments/Planned/Reorder	reorderPlannedAppointments	save
 POST	/procbuttons/Reorder	reorderProcButtons	save
 POST	/providers/Reorder	reorderProviders	save
@@ -724,6 +743,7 @@ POST	/rxpats/PdmpReport	requestPdmpReport	save
 POST	/claims/{ClaimNum}/Resend	resendClaim	save
 POST	/autocodes/Reset	resetAutoCodes	save
 POST	/codegroups/Reset	resetCodeGroups	save
+POST	/covcats/Reset	resetCovCats	save
 POST	/procbuttons/Reset	resetProcButtons	save
 POST	/appointments/{AptNum}/Resize	resizeAppointment	save
 POST	/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/Resolve	resolveRecurringChargeInDoubt	save
@@ -764,12 +784,14 @@ POST	/automations/Save	saveAutomation	save
 POST	/chartviews/Save	saveChartView	save
 POST	/claims/{ClaimNum}/Save	saveClaimEdit	save
 POST	/clinics/Save	saveClinic	save
+POST	/claimforms/Save	saveClaimForm	save
 POST	/deposits/Save	saveDeposit	save
 POST	/ehramendments/{EhrAmendmentNum}/File	saveEhrAmendmentFile	file
 POST	/ehrlabs/Save	saveEhrLab	save
 POST	/feeschedgroups/Save	saveFeeSchedGroup	save
 POST	/fees/Save	saveFees	save
 POST	/documents/Adjustments	saveImageAdjustments	save
+POST	/insbluebookrules/Save	saveInsBlueBookRules	save
 POST	/labcases/Save	saveLabCase	save
 POST	/laboratories/Save	saveLaboratory	save
 POST	/chartmodules/{PatNum}/MedicalHistory	saveMedicalHistory	save
@@ -881,6 +903,8 @@ PUT	/comm/notes/{NoteNum}	updateCommNote	save
 PUT	/commlogs/{CommlogNum}	updateCommlog	save
 PUT	/contacts/{ContactNum}	updateContact	save
 PUT	/counties/{CountyNum}	updateCounty	save
+PUT	/covcats/{CovCatNum}	updateCovCat	save
+PUT	/covspans/{CovSpanNum}	updateCovSpan	save
 PUT	/definitions/{DefNum}	updateDefinition	save
 PUT	/diseases/{DiseaseNum}	updateDisease	save
 PUT	/diseasedefs/{DiseaseDefNum}	updateDiseaseDef	save
@@ -891,6 +915,7 @@ PUT	/dunnings/{DunningNum}	updateDunning	save
 PUT	/ebills/{EbillNum}	updateEbill	save
 PUT	/ehrmeasureevents/{EhrMeasureEventNum}	updateEhrMeasureEvent	save
 PUT	/ehrpatients/{PatNum}	updateEhrPatient	save
+PUT	/electids/{ElectIDNum}	updateElectID	save
 PUT	/emailmessages/{EmailMessageNum}	updateEmailMessage	save
 PUT	/employees/{EmployeeNum}	updateEmployee	save
 PUT	/employers/{EmployerNum}	updateEmployer	save
@@ -903,6 +928,8 @@ PUT	/feescheds/{FeeSchedNum}	updateFeeSched	save
 PUT	/feeschednotes/{FeeSchedNoteNum}	updateFeeSchedNote	save
 PUT	/imageadjustpresets/{ImageAdjustPresetNum}	updateImageAdjustPreset	save
 PUT	/imagedraws/{ImageDrawNum}	updateImageDraw	save
+PUT	/insfilingcodes/{InsFilingCodeNum}	updateInsFilingCode	save
+PUT	/insfilingcodesubtypes/{InsFilingCodeSubtypeNum}	updateInsFilingCodeSubtype	save
 PUT	/interventions/{InterventionNum}	updateIntervention	save
 PUT	/languageforeigns/{LanguageForeignNum}	updateLanguageForeign	save
 POST	/databasemaintenances/ShowChecks	updateMaintenanceChecks	save

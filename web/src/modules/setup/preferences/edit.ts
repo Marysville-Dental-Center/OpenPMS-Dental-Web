@@ -2,6 +2,7 @@
 // What was changed on the pages of Preferences and isn't saved yet. All pages together are saved at once, as the window does it, and only
 // what was changed goes to the server, each with what stood there before.
 import { accountPages } from "../account/pages";
+import { insurancePages } from "../insurance/pages";
 import { practicePage } from "../practice/page";
 import { reminderPages } from "../reminders/pages";
 import { noLanguage, pages, securityPage } from "./pages";
@@ -20,9 +21,12 @@ const rowsOfPage = ({ groups }: Page): readonly Row[] =>
 const hidden = [words(noLanguage, "Indicator that patient has no specified language")];
 const byName = new Map(
   [
-    ...[...pages, securityPage, practicePage, ...[...reminderPages, ...accountPages].map(({ page }) => page)].flatMap(
-      rowsOfPage,
-    ),
+    ...[
+      ...pages,
+      securityPage,
+      practicePage,
+      ...[...reminderPages, ...accountPages, ...insurancePages].map(({ page }) => page),
+    ].flatMap(rowsOfPage),
     ...hidden,
   ].map((row) => [row.name, row]),
 );

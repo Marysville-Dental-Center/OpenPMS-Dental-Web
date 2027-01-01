@@ -88,6 +88,8 @@ createCommlog
 createCommlogs
 createContact
 createCounty
+createCovCat
+createCovSpan
 createDefinition
 createDisease
 createDiseaseDef
@@ -98,6 +100,7 @@ createDunning
 createEbill
 createEhrMeasureEvent
 createEhrNotPerformed
+createElectID
 createEmailMessage
 createEmployee
 createEmployer
@@ -109,6 +112,8 @@ createFeeSched
 createFeeSchedNote
 createImageAdjustPreset
 createImageDraw
+createInsFilingCode
+createInsFilingCodeSubtype
 createIntervention
 createLanguageForeign
 createMedication
@@ -170,12 +175,14 @@ deleteAutomation
 deleteBlockout
 deleteCarrier
 deleteChartView
+deleteClaimForm
 deleteClaimPayment
 deleteClaimWithProcedures
 deleteClockEvent
 deleteCommlog
 deleteContact
 deleteCounty
+deleteCovSpan
 deleteDefinition
 deleteDeposit
 deleteDisease
@@ -202,6 +209,8 @@ deleteFeeSchedNote
 deleteImageAdjustPreset
 deleteImageAnalysis
 deleteImageDraw
+deleteInsFilingCode
+deleteInsFilingCodeSubtype
 deleteIntervention
 deleteLabCase
 deleteLaboratory
@@ -215,7 +224,6 @@ deleteOldSecurityLogs
 deleteOrthoHardwares
 deletePatField
 deletePatRestriction
-deletePayPlanTemplate
 deletePayorType
 deletePendingRecurringCharge
 deletePerioExam
@@ -302,6 +310,8 @@ getChartHealthHistory
 getChartModule
 getChartViewWhole
 getClaimEdit
+getClaimForm
+getClaimFormWhole
 getClaimHistory
 getClaimPaymentEdit
 getClaimsOwner
@@ -323,6 +333,8 @@ getCommVoicemailAudio
 getCommlog
 getContact
 getCounty
+getCovCat
+getCovSpan
 getDefinition
 getDepositList
 getDepositWhole
@@ -340,6 +352,7 @@ getEhrNotPerformed
 getEhrPatient
 getDunning
 getEbill
+getElectID
 getEmailAttachFile
 getEmailMessage
 getEmployee
@@ -365,6 +378,8 @@ getImagesModule
 getImagesToChoose
 getInsPlan
 getInsPlanMoveRun
+getInsFilingCode
+getInsFilingCodeSubtype
 getInsPlansToChoose
 getIntervention
 getLabCaseEdit
@@ -550,6 +565,7 @@ listHcpcses
 listICD9s
 listIcd10s
 listImageAdjustPresets
+listInsBlueBookRules
 listInsPlansShown
 listInsVerifyHists
 listInsVerifyWorklist
@@ -690,6 +706,7 @@ printRxPats
 punchClockEvent
 putCommContactInInbox
 readWorkflowFrequencyCheck
+reassignClaimForm
 reassignPrimaryProviders
 rebuildPatientPhoneIndex
 recalculateDroppedPlanEstimates
@@ -705,7 +722,9 @@ reopenTask
 reorderApptFieldDefs
 reorderApptViews
 reorderClinics
+reorderCovCats
 reorderFeeScheds
+reorderInsFilingCodes
 reorderPlannedAppointments
 reorderProcButtons
 reorderProviders
@@ -724,6 +743,7 @@ requestPdmpReport
 resendClaim
 resetAutoCodes
 resetCodeGroups
+resetCovCats
 resetProcButtons
 resizeAppointment
 resolveRecurringChargeInDoubt
@@ -764,12 +784,14 @@ saveAutomation
 saveChartView
 saveClaimEdit
 saveClinic
+saveClaimForm
 saveDeposit
 saveEhrAmendmentFile
 saveEhrLab
 saveFeeSchedGroup
 saveFees
 saveImageAdjustments
+saveInsBlueBookRules
 saveLabCase
 saveLaboratory
 saveMedicalHistory
@@ -881,6 +903,8 @@ updateCommNote
 updateCommlog
 updateContact
 updateCounty
+updateCovCat
+updateCovSpan
 updateDefinition
 updateDisease
 updateDiseaseDef
@@ -891,6 +915,7 @@ updateDunning
 updateEbill
 updateEhrMeasureEvent
 updateEhrPatient
+updateElectID
 updateEmailMessage
 updateEmployee
 updateEmployer
@@ -903,6 +928,8 @@ updateFeeSched
 updateFeeSchedNote
 updateImageAdjustPreset
 updateImageDraw
+updateInsFilingCode
+updateInsFilingCodeSubtype
 updateIntervention
 updateLanguageForeign
 updateMaintenanceChecks

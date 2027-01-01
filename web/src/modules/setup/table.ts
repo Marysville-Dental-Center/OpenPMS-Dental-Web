@@ -17,7 +17,8 @@ export interface Table<Key extends string> {
   get: Name;
   create: Name;
   update: Name;
-  remove: Name;
+  /** Left out where a row is only hidden: then `remove` is never called. */
+  remove?: Name;
 }
 
 type Send = (inputs: object, options?: { etag?: string | null }) => Promise<Saved<Name>>;
@@ -29,7 +30,7 @@ export function useTable<Key extends string, Row extends { [Name in Key]?: numbe
   // Each is an operation of a table with the same form; the names are checked where the table is written down.
   const create = useSave(table.create) as unknown as { save: Send; isSaving: boolean };
   const update = useSave(table.update) as unknown as { save: Send; isSaving: boolean };
-  const erase = useSave(table.remove) as unknown as { save: Send; isSaving: boolean };
+  const erase = useSave(table.remove ?? table.update) as unknown as { save: Send; isSaving: boolean };
   const read = ask as unknown as Read<Row>;
   const inputsOf = (row: Row) => ({ Path: { [table.key]: row[table.key] } });
   const end = (saved: Saved<Name>): string | null => {

@@ -103,6 +103,7 @@ function nameIn(
     case "languages":
       return languagesIn(value).map(languageName).join(", ") || "none";
     case "record":
+    case "filingCodes":
     case "camera":
     case "group":
       return "another one";
@@ -267,6 +268,8 @@ function Control({
           onChange={(next) => onChange([...next].join(","))}
         />
       );
+    case "filingCodes":
+      return <FilingCodes {...common} value={value} onChange={onChange} />;
     case "phone":
       return (
         <TextField
@@ -362,6 +365,24 @@ function Time({ row, value, onChange, fault, ...common }: Own & { row: Extract<R
         // What can't be read is no time: it isn't saved then.
         onChange(wrong ? "?" : timeValue(row, minutes, dayIn()));
       }}
+    />
+  );
+}
+
+/** They are read only on the page that has this setting. */
+function FilingCodes({ value, onChange, ...common }: Own) {
+  const { lists } = useLists("InsFilingCodes");
+  return (
+    <PickManyField
+      {...common}
+      things="codes"
+      none="None"
+      values={new Set(codesIn(value).map(Number))}
+      choices={(lists?.InsFilingCodes ?? []).map(({ InsFilingCodeNum, Descript }) => ({
+        value: InsFilingCodeNum,
+        text: Descript,
+      }))}
+      onChange={(next) => onChange([...next].join(","))}
     />
   );
 }
