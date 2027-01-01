@@ -326,6 +326,7 @@ the places of the Windows app's print. Nothing is kept on the server.
 | `GET /app/papers/Fonts`, `GET /app/papers/Fonts/{File}` | | [The fonts for the page](#the-fonts-for-the-page) |
 | `GET /app/papers/EForms/{EFormNum}` | | `getEFormWhole`. [Electronic forms](#electronic-forms) |
 | `GET /app/papers/Deposits/{DepositNum}` | | `getDepositWhole`, on the practice's first layout for deposit slips (by description), else on the one that comes with the program |
+| `GET /app/papers/ServiceDates/{PatNum}` | `Family`, `false` if nothing is said, and `Details`, `true` if nothing is said | `getAccountModule` with `ServiceDateView`, in the columns of the practice's display fields; on a sheet that lies across, made narrower together where they are wider than it |
 | `GET /app/papers/PerioExams/{PerioExamNum}` | `Previous` and `PreviousProbing`, as the two switches of the chart; `true` if nothing is said | `getPerioChart`, with the practice's limits and colors |
 | `GET /app/papers/Sheets/{SheetNum}` | | `getSheetWhole`: a sheet as it is stored, with what was typed, ticked, drawn and signed |
 | `POST /app/papers/Sheets` | The body of `fillSheet`, as it is: the layout, and what it is about. It is a POST because such a body can have a text of somebody's, which doesn't belong in an address. It changes nothing | `fillSheet`: labels, letters, consents, routing slips, prescriptions, and the paper of a treatment plan where the API's version has it (an older one says 422 `not_filled_here`) |
@@ -342,6 +343,7 @@ the places of the Windows app's print. Nothing is kept on the server.
 | A statement | `logPrinting` with `Kind` `Statement` |
 | A deposit slip | `logPrinting` with `Kind` `Sheet`, `Date`, `SheetDefNum` of the practice's layout or `Name` `Deposit Slip` |
 | A perio exam | `logPrinting` with `Kind` `PerioChart` and `PerioExamNum` |
+| Service dates | `logPrinting` with `Kind` `ServiceDateView`, which takes nothing else |
 | A treatment plan | `logPrinting` with `Kind` `TreatPlan` and `TreatPlanNum` |
 | A stored sheet | `logPrinting` with `Kind` `Sheet` and `SheetNum` |
 | A new sheet | `logPrinting` with `Kind` `Sheet`, `Date`, `SheetDefNum` or `Name`, and `PatNum` if it is a patient's |

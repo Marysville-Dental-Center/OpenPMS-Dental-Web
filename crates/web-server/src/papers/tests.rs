@@ -269,6 +269,35 @@ async fn a_perio_exam_is_one_page() {
     assert_eq!(code(trial.paper("/app/papers/PerioExams/6", None).await).await, is(404, "not_found"));
 }
 
+#[tokio::test]
+async fn service_dates_lie_across_and_go_over_as_many_pages_as_they_need() {
+    let trial = signed_in().await;
+    let rows = |count: usize| {
+        let procedure = json!({ "RowType": "Procedure", "PatNum": 912, "ServiceDate": "2026-09-15", "ProvNum": 7, "Description": "EX001-#3-MO-Sample filling", "Charge": 85 });
+        let account = |is_family: bool| {
+            json!({ "PatNum": 912, "IsFamily": is_family, "Family": { "Members": [{ "PatNum": 912, "FName": "Ines", "LName": "Demo" }] },
+            "ServiceDateView": { "Items": vec![procedure.clone(); count] } })
+        };
+        for is_family in [false, true] {
+            trial.says(&format!("/accountmodules/912?IsFamily={is_family}&Entries=false&Parts=ServiceDateView"), account(is_family));
+        }
+    };
+    let lists =
+        [("Clinics", json!([])), ("DisplayFields", json!([])), ("Prefs", json!([])), ("Providers", json!([{ "ProvNum": 7, "Abbr": "SAMP" }]))];
+    let lists = lists.map(|(name, rows)| json!({ "Name": name, "Version": "1", "Rows": rows }));
+    trial.says("/referencedata", json!({ "Items": lists, "ServerDateTime": "2027-02-01T04:00:00.120Z" }));
+    rows(20);
+    let (pages, mark) = read(trial.paper("/app/papers/ServiceDates/912", None).await).await;
+    assert_eq!(pages, [(792.0, 612.0)]);
+    assert_eq!(trial.paper("/app/papers/ServiceDates/912?Family=false&Details=true", Some(&mark)).await.status(), StatusCode::NOT_MODIFIED);
+    assert_ne!(read(trial.paper("/app/papers/ServiceDates/912?Family=true", None).await).await.1, mark);
+    rows(90);
+    assert_eq!(read(trial.paper("/app/papers/ServiceDates/912", None).await).await.0, [(792.0, 612.0); 2]);
+    rows(0);
+    assert_eq!(code(trial.paper("/app/papers/ServiceDates/912", None).await).await, is(422, "nothing_to_print"));
+    assert_eq!(code(trial.paper("/app/papers/ServiceDates/912?Family=1", None).await).await, is(400, "bad_request"));
+}
+
 /// How many pictures each page has, and the title.
 async fn pictures(answer: Response) -> (Vec<usize>, String) {
     assert_eq!(answer.status(), StatusCode::OK);

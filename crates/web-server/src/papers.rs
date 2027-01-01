@@ -9,6 +9,7 @@ mod filled;
 mod measures;
 mod perio;
 mod pictures;
+mod service_dates;
 
 use crate::{
     App,
@@ -137,6 +138,7 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/app/papers/Fonts", get(measures::all))
         .route("/app/papers/Fonts/{file}", get(measures::file))
         .route("/app/papers/PerioExams/{exam}", get(perio_exam))
+        .route("/app/papers/ServiceDates/{patient}", get(service_dates))
         .route("/app/papers/SheetDefs", post(unsaved_layout))
         .route("/app/papers/SheetDefs/{layout}", get(sheet_layout))
         // With a tooth chart as a picture.
@@ -493,6 +495,67 @@ async fn eform_paper(State(app): Shared, Path(form): Path<i64>, headers: HeaderM
     }
     let pdf = app.papers.draw("Form", move |fonts| form_pages(&paper, fonts)).await?;
     Ok(shown(Some(pdf.into()), mark, "eForm as PDF", &session))
+}
+
+/// Lists of `getReferenceData`.
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Lists {
+    items: Vec<OneList>,
+    server_date_time: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct OneList {
+    name: String,
+    #[serde(default)]
+    rows: Value,
+}
+
+/// The account of a patient or the whole family by date of service, as the Service Date View Window shows it.
+async fn service_dates(State(app): Shared, Path(patient): Path<i64>, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
+    let session = asks(&app, &headers)?;
+    let (mut is_family, mut has_details) = (false, true);
+    for (name, value) in given(query.as_deref()) {
+        let value = value.parse().map_err(|_| bad("The address of the service dates takes `true` or `false`."))?;
+        match name {
+            "Family" => is_family = value,
+            "Details" => has_details = value,
+            _ => return Err(bad("The address of the service dates takes `Family` and `Details`.")),
+        }
+    }
+    let unread = |_| Refusal::from(Failure::Unreadable);
+    // Whoever asks has the account on the screen, so this is no second opening of it.
+    let account = format!("/accountmodules/{patient}?IsFamily={is_family}&Entries=false&Parts=ServiceDateView");
+    let account = whole(pass_on::read_again(&app, &session, &account).await?).await?;
+    let account: service_dates::Account = serde_json::from_slice(&account).map_err(unread)?;
+    let lists = whole(pass_on::read(&app, &session, "/referencedata?Lists=Clinics,DisplayFields,Prefs,Providers", None).await?).await?;
+    let mut lists: Lists = serde_json::from_slice(&lists).map_err(unread)?;
+    let today = practice::clock(&app, &session, &lists.server_date_time).await?;
+
+    let mut rows = |name: &str| lists.items.iter_mut().find(|one| one.name == name).map(|one| one.rows.take()).ok_or(Failure::Unreadable);
+    let (clinics, fields, preferences, providers) = (rows("Clinics")?, rows("DisplayFields")?, rows("Prefs")?, rows("Providers")?);
+    let find = |rows: &Value, key: &str, value: Value| rows.as_array().and_then(|rows| rows.iter().find(|row| row[key] == value).cloned());
+    let text = |row: Option<Value>, name: &str| row.and_then(|row| row[name].as_str().map(str::to_owned)).unwrap_or_default();
+    let preference = |name: &str| text(find(&preferences, "PrefName", name.into()), "ValueString");
+    let choices = service_dates::Choices {
+        fields: serde_json::from_value(fields).map_err(unread)?,
+        has_clinics: preference("EasyNoClinics") != "1",
+        numbering: preference("UseInternationalToothNumbers").trim().parse().unwrap_or(0),
+        has_details,
+        today: today.get(..10).unwrap_or_default(),
+        provider: &|number| text(find(&providers, "ProvNum", number.into()), "Abbr"),
+        clinic: &|number| text(find(&clinics, "ClinicNum", number.into()), "Abbr"),
+    };
+    let layout = service_dates::fill(&account, choices).ok_or_else(|| unable("nothing_to_print", "This account has no entries."))?;
+    // All that decides how it looks is in the layout.
+    let mark = mark_of(format!("{layout:?}").as_bytes());
+    if is_held(&headers, &mark) {
+        return Ok(shown(None, mark, "service dates as PDF", &session));
+    }
+    let pdf = app.papers.draw("Service Date View", move |fonts| pages(&layout, fonts)).await?;
+    Ok(shown(Some(pdf.into()), mark, "service dates as PDF", &session))
 }
 
 /// A claim form for who sets it up: really drawn, with the names of its items in place of a claim's texts.

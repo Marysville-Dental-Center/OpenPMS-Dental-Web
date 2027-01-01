@@ -212,7 +212,7 @@ fn is_red(kind: Kind, number: i32, limits: &Limits) -> bool {
 }
 
 /// A tooth's name in the practice's numbering (`Tooth.Display`).
-fn name_of(tooth: usize, numbering: i32) -> String {
+pub fn name_of(tooth: usize, numbering: i32) -> String {
     let from_middle = match tooth {
         1..=8 => 9 - tooth,
         9..=16 => tooth - 8,

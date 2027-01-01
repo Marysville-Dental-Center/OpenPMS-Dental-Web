@@ -474,6 +474,8 @@ export type Paper =
   | { PerioExam: number; Previous?: boolean; PreviousProbing?: boolean }
   /** An electronic form that is stored, with the questions that show with its answers. */
   | { EForm: number }
+  /** The account of this patient by date of service, or of the whole family. `Details`: what is still open stands at each procedure too. */
+  | { ServiceDates: number; Family: boolean; Details: boolean }
   /** A sheet that is stored, as it was filled and signed. */
   | { StoredSheet: number; Pictures?: boolean }
   /** A layout of the practice's, with the name of each field in its place. */
@@ -506,7 +508,10 @@ export async function readPaper(paper: Paper, options: Options = {}): Promise<Bl
     const { Statement, ...choices } = paper;
     address = at("Statements", Statement, choices);
   } else if ("Deposit" in paper) address = at("Deposits", paper.Deposit, { Pictures: paper.Pictures });
-  else if ("StoredSheet" in paper) address = at("Sheets", paper.StoredSheet, { Pictures: paper.Pictures });
+  else if ("ServiceDates" in paper) {
+    const { ServiceDates, ...choices } = paper;
+    address = at("ServiceDates", ServiceDates, choices);
+  } else if ("StoredSheet" in paper) address = at("Sheets", paper.StoredSheet, { Pictures: paper.Pictures });
   else if ("EForm" in paper) address = at("EForms", paper.EForm, {});
   else if ("SheetDef" in paper) address = at("SheetDefs", paper.SheetDef, { Language: paper.Language });
   else if ("ClaimForm" in paper) address = at("ClaimForms", paper.ClaimForm, {});
