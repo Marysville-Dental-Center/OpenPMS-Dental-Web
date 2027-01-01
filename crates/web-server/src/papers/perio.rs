@@ -3,7 +3,7 @@
 //! `web/src/modules/perio`, and both must say the same.
 
 use super::deposit::day;
-use paper::{COLUMNS, Color, PROBING_ROWS, PerioCell, PerioPage, PerioRow, SHORT_ROWS};
+use paper::{COLUMNS, Color, PROBING_ROWS, PerioCell, PerioMark, PerioPage, PerioRow, SHORT_ROWS};
 use serde::Deserialize;
 
 /// The answer of `getPerioChart`.
@@ -330,10 +330,10 @@ pub fn fill(chart: &PerioChart, exam: i64, choices: &Choices, [practice, patient
     };
     let [plaque, calculus, bleeding, suppuration] = choices.colors;
     let mut below = vec![
-        (Some(plaque), format!("Plaque Index: {} %", index(4))),
-        (Some(calculus), format!("Calculus Index: {} %", index(8))),
-        (Some(bleeding), format!("Bleeding Index: {} %", index(1))),
-        (Some(suppuration), format!("Suppuration Index: {} %", index(2))),
+        (Some((PerioMark::Plaque, plaque)), format!("Plaque Index: {} %", index(4))),
+        (Some((PerioMark::Calculus, calculus)), format!("Calculus Index: {} %", index(8))),
+        (Some((PerioMark::Bleeding, bleeding)), format!("Bleeding Index: {} %", index(1))),
+        (Some((PerioMark::Suppuration, suppuration)), format!("Suppuration Index: {} %", index(2))),
         (None, format!("Teeth with Probing greater than or equal to {} mm: {}", limits.probing, red_teeth(Probing))),
         (None, format!("Teeth with MGJ less than or equal to {} mm: {}", limits.mgj, red_teeth(Mgj))),
         (

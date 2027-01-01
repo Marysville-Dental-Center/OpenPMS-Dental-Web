@@ -211,6 +211,25 @@ fn add_mark(out: &mut String, mark: &Mark, pictures: &mut usize) {
             );
             *pictures += 1;
         }
+        Mark::Shape { outlines, color, edge, thickness } => {
+            let place = |(x, y): &(f64, f64)| format!("({}, {})", points(*x), points(*y));
+            let mut parts = String::new();
+            for outline in outlines {
+                for (at, corner) in outline.iter().enumerate() {
+                    add(&mut parts, format_args!(", curve.{}({})", if at == 0 { "move" } else { "line" }, place(corner)));
+                }
+                parts.push_str(", curve.close(mode: \"straight\")");
+            }
+            add(
+                out,
+                format_args!(
+                    "#place(top + left, curve(fill: {}, fill-rule: \"even-odd\", stroke: (paint: {}, thickness: {}, join: \"round\"){parts}))\n",
+                    paint(*color),
+                    paint(*edge),
+                    points(*thickness)
+                ),
+            );
+        }
         Mark::Dot(area, color) => add(
             out,
             format_args!(

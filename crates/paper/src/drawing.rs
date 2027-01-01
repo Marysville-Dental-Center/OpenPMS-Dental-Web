@@ -88,6 +88,17 @@ pub enum Mark {
     Fill(Area, Color),
     /// A filled ellipse, as large as the area lets it be.
     Dot(Area, Color),
+    /// A filled shape with an edge around it. What lies within two of its outlines is free.
+    Shape {
+        /// The corners of each.
+        outlines: Vec<Vec<(f64, f64)>>,
+        /// What it is filled with.
+        color: Color,
+        /// The color of its edge.
+        edge: Color,
+        /// How thick the edge is.
+        thickness: f64,
+    },
     /// A picture, as large as the area.
     Picture(Area, Picture),
 }

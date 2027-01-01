@@ -384,6 +384,10 @@ fn moved(mark: &Mark, down: f64) -> Mark {
         Mark::Line { from, to, thickness, color } => Mark::Line { from: (from.0, from.1 + down), to: (to.0, to.1 + down), thickness, color },
         Mark::Fill(area, color) => Mark::Fill(lower(&area), color),
         Mark::Dot(area, color) => Mark::Dot(lower(&area), color),
+        Mark::Shape { outlines, color, edge, thickness } => {
+            let outlines = outlines.into_iter().map(|outline| outline.into_iter().map(|(x, y)| (x, y + down)).collect()).collect();
+            Mark::Shape { outlines, color, edge, thickness }
+        }
         Mark::Picture(area, picture) => Mark::Picture(lower(&area), picture),
     }
 }

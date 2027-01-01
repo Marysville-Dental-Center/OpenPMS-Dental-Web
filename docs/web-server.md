@@ -364,6 +364,8 @@ the places of the Windows app's print. Nothing is kept on the server.
 - **What is stored and what is today's.** A perio exam, a deposit slip: the readings and amounts are the stored ones; names, limits, colors and the layout are today's. A statement: the filed document, if
   there is one and `Fresh` isn't `true`. A claim form is always filled from today's records, so it need not be what the payer got; the page says so at a claim that was sent. All this is as in the Windows
   app.
+- **The marks of a perio exam** have a shape each, as in the Windows app since 1.0.4: plaque a block, calculus two, bleeding a drop, suppuration a ring. So they are known on a print in gray too. The lines
+  with the indexes below the chart have the same shapes before them and say what each means.
 - **The tooth chart of a treatment plan or of a referral letter** is drawn by the page, which sends it with the request as one more member of the body, `ToothChartPicture`: a PNG of at most 1 MB in Base64. The PDF's title then
   says that the page has drawn it. Its legend is drawn here. Without the picture the page sends `ShowToothChart` false in `TreatPlanShow`, and says that the paper has none.
 

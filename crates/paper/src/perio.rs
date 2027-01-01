@@ -10,6 +10,7 @@ use crate::{
     fonts::Fonts,
     grid::line,
     layout::{Align, Color, Font},
+    perio_marks::{self, PerioMark},
     text::{Letters, PAPER},
 };
 
@@ -66,8 +67,8 @@ pub struct PerioPage {
     pub skipped: Vec<usize>,
     /// For each section its rows from the teeth outward: those of [`SHORT_ROWS`], then up to [`PROBING_ROWS`] of probing.
     pub sections: [Vec<PerioRow>; 4],
-    /// The lines below the chart. With a color they have a dot before them.
-    pub below: Vec<(Option<Color>, String)>,
+    /// The lines below the chart. Those that say what a mark means have it before them.
+    pub below: Vec<(Option<(PerioMark, Color)>, String)>,
 }
 
 /// The upper edges of the chart's rows.
@@ -197,11 +198,8 @@ impl Drawing<'_> {
         let x = f64::from(CHART.0 + first_column(1)) + column as f64 * f64::from(TOOTH) / 3.0;
         let mut y = f64::from(CHART.1 + y);
         if is_probing {
-            for (at, color) in cell.marks.iter().enumerate() {
-                if let Some(color) = color {
-                    self.marks.push(Mark::Fill(area(x + 2.5 * at as f64, y, 2.5, 3.5), *color));
-                }
-            }
+            // The first pixel each way is the grid's line.
+            self.marks.extend(perio_marks::site(area(x + 1.0, y + 1.0, f64::from(TOOTH) / 3.0, 4.5), &cell.marks));
             y += 4.0;
         }
         let color = match (cell.is_old, cell.is_red) {
@@ -273,13 +271,13 @@ pub fn perio_page(exam: &PerioPage, fonts: &Fonts) -> Result<Page, PaperError> {
         let (size, y) = if at == 0 { (15.0, 67) } else { (11.0, 72 + 20 * at as i32) };
         drawing.text(text, &Font::new("Arial", size), area(CHART.0.into(), y.into(), 650.0, 25.0), Align::Center, Color::BLACK)?;
     }
-    for (at, (color, text)) in exam.below.iter().enumerate() {
+    for (at, (mark, text)) in exam.below.iter().enumerate() {
         let y = f64::from(860 + 20 * at as i32);
         let x = f64::from(CHART.0);
-        if let Some(color) = color {
-            drawing.marks.push(Mark::Dot(area(x, y + 3.0, 8.0, 8.0), *color));
+        if let Some((mark, color)) = mark {
+            drawing.marks.push(perio_marks::one(area(x, y + 3.0, 9.0, 9.0), *mark, *color));
         }
-        let begin = if color.is_some() { x + 12.0 } else { x };
+        let begin = if mark.is_some() { x + 12.0 } else { x };
         drawing.text(text, &Font::new("Arial", 9.0), area(begin, y, 0.0, 0.0), Align::Left, Color::BLACK)?;
     }
     Ok(Page { width: 850.0, height: 1100.0, marks: drawing.marks })
