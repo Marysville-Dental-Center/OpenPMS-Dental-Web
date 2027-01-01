@@ -234,7 +234,7 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld, fresh, given }
   const { remove, isSaving: isRemoving } = useRemoveUnfinished(familyScreen);
   const [at, setAt] = useState<Section>("Plan");
   const [isPicking, setPicking] = useState(false);
-  const goTo = useGoTo(isUnsaved);
+  const { goTo } = useGoTo(isUnsaved);
   const faultAt = useRef<HTMLDivElement>(null);
 
   const PatNum = edit.PatPlan?.PatNum ?? null;

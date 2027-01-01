@@ -129,7 +129,7 @@ function Form(props: FormProps) {
   const form = useDraft(read, entryOf);
   const { now, draft: entry, setDraft: setEntry, isUnsaved } = form;
   const [fault, setFault] = useState<string | null>(null);
-  const goTo = useGoTo(isUnsaved);
+  const { goTo, isUnsaved: asksToLeave } = useGoTo(isUnsaved);
   const change = (part: Partial<Entry>) => {
     setFault(null);
     setEntry((all) => ({ ...all, ...part }));
@@ -294,7 +294,7 @@ function Form(props: FormProps) {
       title={title}
       isWide
       onClose={onClose}
-      isUnsaved={isUnsaved}
+      isUnsaved={asksToLeave}
       message={fault && <Bar kind="danger">{fault}</Bar>}
       buttons={
         <>

@@ -371,6 +371,18 @@ test("pending insurance: the carrier and the plan that fit are chosen, and it is
   });
 });
 
+test("the plan that came of pending insurance opens without a question about what was typed", async () => {
+  await review();
+  await waitFor(() => expect(screen.getByRole("radio", { name: /group 1002/ })).toHaveProperty("checked", true));
+  fireEvent.change(screen.getByLabelText("Group Name"), { target: { value: "Example Group" } });
+  others["PUT /inspendings/5"] = (say) => say(200, pending);
+  others["POST /inspendings/5/Convert"] = (say) =>
+    say(200, { IsPlanCreated: true, PlanNum: 40, PatPlanNums: [41], InsSubNum: 43, PatNumsChanged: [912] });
+  await press("Convert");
+  await press("Open plan");
+  await waitFor(() => expect(window.location.pathname + window.location.search).toBe("/insurance/plans/40?patplan=41"));
+});
+
 test("pending insurance that somebody else has converted says so, and what can't be is said before it is sent", async () => {
   await review();
   const id = await screen.findByLabelText("Subscriber ID");
