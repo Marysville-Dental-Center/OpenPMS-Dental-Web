@@ -39,11 +39,15 @@ export const whenOf = ({ after, before }: Pick<Wishes, "after" | "before">): Whe
 /** The days that one answer may have. */
 export const daysAtOnce = 10;
 const farthest = 730;
+/** More the API refuses in one question. */
+const most = 1100;
 
 /** Why there is nothing to look for yet. */
 export function missingFor({ providers, blockouts, from, to }: Wishes): string | null {
   if (providers.size === 0 && blockouts.size === 0) return "Please pick a provider or blockout type.";
   if (to !== null && to < from) return "The last day is before the first.";
+  if (to !== null && to > addDays(from, most))
+    return "The search looks at 1,100 days at most. Please choose a shorter time.";
   return null;
 }
 

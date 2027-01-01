@@ -53,6 +53,7 @@ test("times of day, blockouts, and where: a view, or with clinics the appointmen
   expect([whenOf(timesOf.after3), whenOf({ after: 510, before: null })]).toEqual(["after3", "own"]);
   expect(missingFor({ ...wishes, providers: new Set() })).toBe("Please pick a provider or blockout type.");
   expect(missingFor({ ...wishes, to: "2027-01-01" })).toContain("before the first");
+  expect(missingFor({ ...wishes, to: "2031-01-01" })).toContain("1,100 days");
 });
 
 test("without an operatory in the answer: where the provider works then and nobody else is", () => {
