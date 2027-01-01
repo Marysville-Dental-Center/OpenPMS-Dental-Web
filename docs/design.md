@@ -177,8 +177,8 @@ A wrong password is told to the API (`recordAuthDirectoryAttempt`), so the lock 
   What the page does by itself is marked `Openpms-Background: true` and doesn't count.
 - One minute before the end a quiet bar says so, with **Stay signed in**.
 - **At the end the screen is covered, not thrown away.** The page blanks the data, keeps what was typed in memory, and asks for the
-  password. The same person goes on where they were. Another person starts on a clean page; the first person's typed text is kept covered for
-  them for 30 minutes at most, then dropped. (Not built yet: it is dropped at once.)
+  password. The same person goes on where they were. When another person signs in, the first
+  person's typed text is dropped at once, and the page starts clean. So nothing of one person lies in the memory of another's session.
 
 ### 3.3 Several people at one computer
 

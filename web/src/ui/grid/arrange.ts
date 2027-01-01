@@ -26,6 +26,8 @@ export interface Column<Row> {
   /** What the column is sorted by: a date as the API writes it, cents, minutes. Without it, the text. */
   sortBy?: (row: Row) => string | number | null;
   look?: (row: Row) => Look | undefined;
+  /** What has no room in the cell. It shows when the mouse rests there, on a tap, and from the menu of the row. */
+  hint?: (row: Row) => string | undefined;
   /** Long text goes on in the next line, and the row grows. */
   isWrapped?: boolean;
   /** Is there, but shows only when somebody asks for it. */
@@ -111,20 +113,36 @@ function compare(one: string | number | null, other: string | number | null): nu
   return collator.compare(String(one), String(other));
 }
 
-/** Rows that are equal stay in the order in which they came, upwards and downwards. */
+/**
+ * Rows that are equal stay in the order in which they came, upwards and downwards. A subtotal stays where it is, and the rows above it are
+ * sorted among themselves.
+ */
 export function sorted<Row>(
   rows: readonly Row[],
   columns: readonly Column<Row>[],
   sorting: Sorting | null | undefined,
+  isSum?: (row: Row) => boolean,
 ): readonly Row[] {
   const column = columns.find((one) => one.id === sorting?.column);
   if (!sorting || !column) return rows;
   const by = column.sortBy ?? column.text;
   const way = sorting.isDown ? -1 : 1;
-  return rows
-    .map((row) => ({ row, by: by(row) }))
-    .sort((one, other) => way * compare(one.by, other.by))
-    .map(({ row }) => row);
+  const inTurn = (group: readonly Row[]) =>
+    group
+      .map((row) => ({ row, by: by(row) }))
+      .sort((one, other) => way * compare(one.by, other.by))
+      .map(({ row }) => row);
+  if (!isSum) return inTurn(rows);
+  const result: Row[] = [];
+  let group: Row[] = [];
+  for (const row of rows) {
+    if (!isSum(row)) group.push(row);
+    else {
+      result.push(...inTurn(group), row);
+      group = [];
+    }
+  }
+  return [...result, ...inTurn(group)];
 }
 
 /** As a table for other programs: a tab between cells, a line for each row. */

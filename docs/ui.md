@@ -63,8 +63,7 @@ Only a list with many columns scrolls sideways, and only in itself. `npm run loo
 ### Not built yet
 
 The patient's picture, balance mark and popups; the family and today's patients in Select Patient; numbers at Tasks and Alerts; CRM in the module bar; the
-choice of a clinic; **Show on the right side**; saved lists; "In the Windows app" as a line on each page; the tour; changing keys; keeping the first
-person's typed text when a second person signs in.
+choice of a clinic; **Show on the right side**; saved lists; "In the Windows app" as a line on each page; the tour; changing keys.
 
 ### The patient
 
@@ -195,6 +194,8 @@ One grid for all lists, because a practice program is mostly lists.
 - **Columns:** a click on a head sorts, a second one turns it around. A drag moves the column, its right edge makes it wider, a double click on that edge
   fits it to its longest text. The head's own menu (right click, or the menu key) has all of this and hides and shows columns. It is remembered for the person.
 - A selection stays with its rows when the list is sorted or a colleague changes it.
+- **Subtotals and totals within a list** are no records: keys, mouse and boxes pass them by, and sorting stays within the group above a subtotal.
+- **What has no room in a cell** is underlined with dots. It shows when the mouse rests there, on a tap, and from the menu of the row (**More about …**).
 - Filters above the list, kept in the address. Sums at the foot come from the API.
 - **Export** and **Print** at the same place in each list, if one has the right.
 

@@ -9,6 +9,7 @@ import {
   type PointerEvent,
   type ReactNode,
   useCallback,
+  useEffect,
   useId,
   useLayoutEffect,
   useMemo,
@@ -16,13 +17,24 @@ import {
   useState,
 } from "react";
 import { mix, selectedColor, textOn, token } from "../colors";
+import { Hint } from "../Hint";
 import { Icon } from "../Icon";
 import { Menu, type MenuEntries } from "../Menu";
 import type { Point } from "../popover";
 import { type Arrangement, asTable, type Column, inOrder, isShown, type Look, layOut, sorted } from "./arrange";
 import styles from "./Grid.module.css";
 import { Head, type HeadMenu } from "./Head";
-import { type Chosen, choose, drag, type How, type Key, type SelectionMode } from "./select";
+import {
+  type Chosen,
+  choose,
+  drag,
+  type How,
+  type Key,
+  type Keys,
+  recordNear,
+  recordsOf,
+  type SelectionMode,
+} from "./select";
 import { useRowHeight } from "./useRowHeight";
 
 export interface RowLook extends Look {
@@ -46,6 +58,11 @@ export interface GridProps<Row> {
   /** For a right click or the menu key: what can be done with these rows. Copying is always there. */
   menu?: (rows: readonly Row[]) => MenuEntries;
   rowLook?: (row: Row) => RowLook | undefined;
+  /**
+   * Rows that are no records: a subtotal below its group, a total at the end. They can't be selected, opened or ticked, and sorting leaves
+   * them where they are: it sorts within a group. `rowKey` must give them a key too.
+   */
+  isSum?: (row: Row) => boolean;
   /** Text below the row, over its whole width. */
   note?: (row: Row) => string | undefined;
   /** What a person changed, when the app keeps it. Otherwise it lasts as long as the page. */
@@ -67,7 +84,20 @@ const checkWidth = 36;
  * grids of the Windows app do.
  */
 export function Grid<Row>(props: GridProps<Row>) {
-  const { label, rows, columns, rowKey, selection = "one", onSelect, onOpen, menu, rowLook, note, empty } = props;
+  const {
+    label,
+    rows,
+    columns,
+    rowKey,
+    selection = "one",
+    onSelect,
+    onOpen,
+    menu,
+    rowLook,
+    note,
+    isSum,
+    empty,
+  } = props;
   const id = useId();
   const scroller = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLDivElement>(null);
@@ -86,18 +116,21 @@ export function Grid<Row>(props: GridProps<Row>) {
   const ordered = useMemo(() => inOrder(columns, arrangement), [columns, arrangement]);
   const visible = useMemo(() => ordered.filter((column) => isShown(column, arrangement)), [ordered, arrangement]);
   const sorting = props.isSortedOutside ? null : arrangement.sorting;
-  const inTurn = useMemo(() => sorted(rows, columns, sorting), [rows, columns, sorting]);
-  const keys = useMemo(() => inTurn.map(rowKey), [inTurn, rowKey]);
+  const inTurn = useMemo(() => sorted(rows, columns, sorting, isSum), [rows, columns, sorting, isSum]);
+  const keys = useMemo<Keys>(() => inTurn.map((row) => (isSum?.(row) ? null : rowKey(row))), [inTurn, rowKey, isSum]);
 
   const [chosen, setChosen] = useState<Chosen>({ selected: props.selected ?? nobody, active: null, anchor: null });
   const now: Chosen = { ...chosen, selected: props.selected ?? chosen.selected };
   // Where the active row was last: when a colleague deletes it, the next one takes its place.
   const lastActive = useRef(0);
   let active = now.active === null ? -1 : keys.indexOf(now.active);
-  if (active < 0 && now.active !== null) active = Math.min(lastActive.current, keys.length - 1);
+  if (active < 0 && now.active !== null) active = recordNear(keys, Math.min(lastActive.current, keys.length - 1), 1);
   if (active >= 0) lastActive.current = active;
 
-  const [menuAt, setMenuAt] = useState<(Point & { column: Column<Row> | undefined }) | null>(null);
+  const [menuAt, setMenuAt] = useState<(Point & { index: number; column: Column<Row> | undefined }) | null>(null);
+  const [hint, setHint] = useState<{ cell: HTMLElement; text: string; isAsked: boolean } | null>(null);
+  const resting = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(resting.current), []);
 
   const [headMenu, setHeadMenu] = useState<HeadMenu | null>(null);
 
@@ -112,7 +145,13 @@ export function Grid<Row>(props: GridProps<Row>) {
     count: inTurn.length,
     getScrollElement: () => scroller.current,
     estimateSize: () => rowHeight,
-    getItemKey: useCallback((index: number) => keys[index] ?? index, [keys]),
+    getItemKey: useCallback(
+      (index: number) => {
+        const row = inTurn[index];
+        return row ? rowKey(row) : index;
+      },
+      [inTurn, rowKey],
+    ),
     overscan: 8,
     scrollMargin: edges.head,
     scrollPaddingStart: edges.head,
@@ -127,11 +166,12 @@ export function Grid<Row>(props: GridProps<Row>) {
   };
   const go = (to: number, how: How) => {
     if (keys.length === 0) return;
-    const at = Math.max(0, Math.min(to, keys.length - 1));
+    const at = recordNear(keys, Math.max(0, Math.min(to, keys.length - 1)), to < active ? -1 : 1);
+    if (at < 0) return;
     take(choose(now, keys, at, how, selection));
     virtual.scrollToIndex(at);
   };
-  const rowsSelected = () => inTurn.filter((row) => now.selected.has(rowKey(row)));
+  const rowsSelected = () => inTurn.filter((_, at) => now.selected.has(keys[at] ?? ""));
 
   // ---- Mouse and touch -------------------------------------------------------------------------------------------------------------
 
@@ -147,7 +187,7 @@ export function Grid<Row>(props: GridProps<Row>) {
     // A finger may be about to scroll. It selects when it is lifted, by the click.
     if (event.pointerType !== "mouse" || event.button !== 0) return;
     const at = rowAt(event.target);
-    if (at < 0) return;
+    if (at < 0 || keys[at] === null) return;
     const withControl = isControl(event) || isCheck(event.target);
     if (selection === "many") {
       press.current = { from: at, before: now.selected, isControl: withControl };
@@ -172,34 +212,82 @@ export function Grid<Row>(props: GridProps<Row>) {
     // Beyond the end of the list: it goes on with each move of the mouse, faster the further away.
     if (event.clientY !== y) at += Math.trunc((event.clientY - y) / 8) + Math.sign(event.clientY - y);
     at = Math.max(0, Math.min(at, keys.length - 1));
+    // Over a subtotal it stays at the last record before it.
+    at = recordNear(keys, at, at < pressed.from ? 1 : -1);
     if (keys[at] === now.active) return;
     take(drag(pressed.before, keys, pressed.from, at, pressed.isControl));
     virtual.scrollToIndex(at);
   };
   const onClick = (event: MouseEvent) => {
     if ((event.nativeEvent as globalThis.PointerEvent).pointerType === "mouse") return;
+    const cell = (event.target as Element).closest<HTMLElement>("[data-hint]");
+    if (cell && cell !== hint?.cell) show(cell, true);
+    else setHint(null);
     const at = rowAt(event.target);
     if (at >= 0 && event.detail > 0) take(choose(now, keys, at, isCheck(event.target) ? "toggle" : "only", selection));
   };
   const onDoubleClick = (event: MouseEvent) => {
     const row = inTurn[rowAt(event.target)];
-    if (row && !isCheck(event.target)) onOpen?.(row);
+    if (row && !isSum?.(row) && !isCheck(event.target)) onOpen?.(row);
+  };
+
+  const show = (cell: HTMLElement, isAsked: boolean) => {
+    clearTimeout(resting.current);
+    const row = inTurn[rowAt(cell)];
+    const text = row && visible.find((column) => column.id === cell.dataset.column)?.hint?.(row);
+    setHint(text ? { cell, text, isAsked } : null);
+  };
+  /** After a moment, so that nothing flickers on the mouse's way, and so that it reaches the hint to read on. */
+  const later = (run: () => void) => {
+    clearTimeout(resting.current);
+    resting.current = setTimeout(run, 400);
+  };
+  const onPointerOver = (event: PointerEvent) => {
+    if (event.pointerType !== "mouse" || event.buttons !== 0) return;
+    const cell = (event.target as Element).closest<HTMLElement>("[data-hint]");
+    if (cell && cell === hint?.cell) clearTimeout(resting.current);
+    else if (cell) later(() => cell.isConnected && show(cell, false));
+    else if (hint && !hint.isAsked) later(() => setHint(null));
+    else clearTimeout(resting.current);
+  };
+  const onPointerLeave = () => {
+    if (hint && !hint.isAsked) later(() => setHint(null));
+    else clearTimeout(resting.current);
   };
   const onContextMenu = (event: MouseEvent) => {
     const at = rowAt(event.target);
     if (at >= 0) {
       const key = keys[at];
       // A right click on a selected row keeps all that is selected. On another one it selects that.
-      if (key !== undefined && !now.selected.has(key)) take(choose(now, keys, at, "only", selection));
+      if (key !== undefined && key !== null && !now.selected.has(key)) take(choose(now, keys, at, "only", selection));
       const cell = (event.target as Element).closest<HTMLElement>("[data-column]")?.dataset.column;
-      setMenuAt({ x: event.clientX, y: event.clientY, column: visible.find((column) => column.id === cell) });
+      setMenuAt({
+        x: event.clientX,
+        y: event.clientY,
+        index: at,
+        column: visible.find((column) => column.id === cell),
+      });
     } else if (event.target === scroller.current && active >= 0) {
       // The menu key
       const box = document.getElementById(`${id}-${active}`)?.getBoundingClientRect();
       if (!box) return;
-      setMenuAt({ x: box.left + 24, y: box.bottom, column: visible[0] });
+      setMenuAt({ x: box.left + 24, y: box.bottom, index: active, column: visible[0] });
     } else return;
     event.preventDefault();
+  };
+
+  /** What the mouse shows by resting, for those who use the keys. */
+  const hinting = (index: number): MenuEntries => {
+    const row = inTurn[index];
+    const withHint = row ? visible.filter((column) => column.hint?.(row)) : [];
+    return withHint.map((column) => ({
+      text: `More about ${column.head}`,
+      onSelect: () => {
+        const cells = document.getElementById(`${id}-${index}`)?.querySelectorAll<HTMLElement>("[data-hint]") ?? [];
+        const cell = [...cells].find((one) => one.dataset.column === column.id);
+        if (cell) show(cell, true);
+      },
+    }));
   };
 
   // ---- Keys -----------------------------------------------------------------------------------------------------------------------
@@ -216,7 +304,7 @@ export function Grid<Row>(props: GridProps<Row>) {
     for (let step = 0; step < inTurn.length; step++) {
       const at = (start + step) % inTurn.length;
       const row = inTurn[at];
-      if (row && by.text(row).toLowerCase().startsWith(text)) return at;
+      if (row && keys[at] !== null && by.text(row).toLowerCase().startsWith(text)) return at;
     }
     return -1;
   };
@@ -241,7 +329,7 @@ export function Grid<Row>(props: GridProps<Row>) {
       if (active >= 0) go(active, selection === "many" ? "toggle" : "only");
     } else if (isControl(event)) {
       if (event.key.toLowerCase() !== "a" || selection !== "many") return;
-      take({ ...now, selected: new Set(keys) });
+      take({ ...now, selected: new Set(recordsOf(keys)) });
     } else if (event.key.length === 1) {
       const at = find(event.key, event.timeStamp);
       if (at >= 0) go(at, "only");
@@ -260,6 +348,8 @@ export function Grid<Row>(props: GridProps<Row>) {
   const { columns: widths, least } = layOut(visible, arrangement, hasChecks ? checkWidth : 0);
   const hasFoot = visible.some((column) => column.total !== undefined);
   const items = virtual.getVirtualItems();
+  const records = recordsOf(keys).length;
+  const menuRow = menuAt ? inTurn[menuAt.index] : undefined;
   return (
     <div className={styles.frame}>
       {/* biome-ignore lint/a11y/useSemanticElements: a table can't draw only the rows in view */}
@@ -278,6 +368,8 @@ export function Grid<Row>(props: GridProps<Row>) {
         onClick={onClick}
         onDoubleClick={onDoubleClick}
         onContextMenu={onContextMenu}
+        onPointerOver={onPointerOver}
+        onPointerLeave={onPointerLeave}
         onKeyDown={onKeyDown}
         onCopy={onCopy}
       >
@@ -292,8 +384,8 @@ export function Grid<Row>(props: GridProps<Row>) {
           checks={
             hasChecks
               ? {
-                  isAll: keys.length > 0 && now.selected.size >= keys.length,
-                  onAll: (isAll) => take({ ...now, selected: isAll ? new Set(keys) : nobody }),
+                  isAll: records > 0 && now.selected.size >= records,
+                  onAll: (isAll) => take({ ...now, selected: isAll ? new Set(recordsOf(keys)) : nobody }),
                 }
               : undefined
           }
@@ -317,6 +409,7 @@ export function Grid<Row>(props: GridProps<Row>) {
                   note={note}
                   hasCheck={hasChecks}
                   isSelected={now.selected.has(keys[item.index] ?? "")}
+                  isSum={keys[item.index] === null}
                   canSelect={selection !== "none"}
                   isActive={item.index === active}
                 />
@@ -353,10 +446,24 @@ export function Grid<Row>(props: GridProps<Row>) {
           at={menuAt}
           onClose={() => setMenuAt(null)}
           entries={[
-            ...withLine(menu?.(rowsSelected()) ?? []),
-            ...copying(menuAt.column, inTurn[active], rowsSelected(), visible),
+            // On a subtotal there is nothing to do but to copy.
+            ...withLine((keys[menuAt.index] !== null && menu?.(rowsSelected())) || []),
+            ...withLine(hinting(menuAt.index)),
+            ...copying(menuAt.column, menuRow, rowsSelected(), visible),
           ]}
         />
+      )}
+      {hint && (
+        <Hint
+          key={`${hint.cell.dataset.column} ${hint.text}`}
+          at={{ current: hint.cell }}
+          isAsked={hint.isAsked}
+          onEnter={() => clearTimeout(resting.current)}
+          onLeave={onPointerLeave}
+          onClose={() => setHint(null)}
+        >
+          {hint.text}
+        </Hint>
       )}
     </div>
   );
@@ -395,6 +502,7 @@ interface RowProps<Row> {
   look: ((row: Row) => RowLook | undefined) | undefined;
   note: ((row: Row) => string | undefined) | undefined;
   hasCheck: boolean;
+  isSum: boolean;
   isSelected: boolean;
   canSelect: boolean;
   isActive: boolean;
@@ -416,7 +524,7 @@ function colorsOf(look: Look | undefined, isSelected: boolean, under?: string): 
 }
 
 function PlainRow<Row>(props: RowProps<Row>) {
-  const { id, row, index, top, height, measure, columns, hasCheck, isSelected, canSelect, isActive } = props;
+  const { id, row, index, top, height, measure, columns, hasCheck, isSum, isSelected, canSelect, isActive } = props;
   const look = props.look?.(row);
   const note = props.note?.(row);
   const first = hasCheck ? 2 : 1;
@@ -429,10 +537,11 @@ function PlainRow<Row>(props: RowProps<Row>) {
       data-row={index}
       data-index={index}
       aria-rowindex={index + 2}
-      aria-selected={canSelect ? isSelected : undefined}
+      aria-selected={canSelect && !isSum ? isSelected : undefined}
       className={[
         styles.row,
         styles.line,
+        isSum && styles.sum,
         isSelected && styles.selected,
         isActive && styles.active,
         look?.isLast && styles.last,
@@ -445,11 +554,12 @@ function PlainRow<Row>(props: RowProps<Row>) {
       {hasCheck && (
         // biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: as above
         <div role="gridcell" aria-colindex={1} data-check="" className={styles.check}>
-          <span className={styles.box}>{isSelected && <Icon name="check" />}</span>
+          {!isSum && <span className={styles.box}>{isSelected && <Icon name="check" />}</span>}
         </div>
       )}
       {columns.map((column, at) => {
         const own = column.look?.(row);
+        const hint = column.hint?.(row);
         return (
           // biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: as above
           <div
@@ -457,6 +567,8 @@ function PlainRow<Row>(props: RowProps<Row>) {
             role="gridcell"
             aria-colindex={at + first}
             data-column={column.id}
+            data-hint={hint ? "" : undefined}
+            aria-description={hint}
             className={`${styles.cell} ${styles[column.align ?? "left"]} ${column.isWrapped ? styles.wrapped : ""}`}
             style={own && colorsOf(own, isSelected, own.ground && look?.ground)}
           >

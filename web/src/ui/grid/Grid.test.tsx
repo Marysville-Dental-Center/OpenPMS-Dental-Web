@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { cleanup, createEvent, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, createEvent, fireEvent, render, screen, within } from "@testing-library/react";
 import { type ComponentProps, useState } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../testing";
@@ -225,4 +225,84 @@ test("an empty list says so", () => {
   render(<List rows={[]} empty="No claims are waiting." />);
   expect(screen.getByText("No claims are waiting.")).toBeTruthy();
   key("ArrowDown");
+});
+
+/** Two groups with a subtotal each, and a total. */
+const withSums: readonly Row[] = [
+  { id: 1, name: "Sample", cents: 1 },
+  { id: 2, name: "Example", cents: 2 },
+  { id: -1, name: "Subtotal 1", cents: 3 },
+  { id: 3, name: "Trial", cents: 4 },
+  { id: 4, name: "Model", cents: 5 },
+  { id: -2, name: "Subtotal 2", cents: 9 },
+  { id: -3, name: "Total", cents: 12 },
+];
+const isSum = (row: Row) => row.id < 0;
+
+test("a subtotal is no record: keys, mouse, Ctrl+A and a double click pass it by", async () => {
+  const open = vi.fn();
+  render(<List rows={withSums} isSum={isSum} onOpen={open} />);
+  mouse("Example");
+  key("ArrowDown");
+  expect(selected()).toEqual(["Trial"]);
+  key("ArrowUp", { shiftKey: true });
+  expect(selected()).toEqual(["Example", "Trial"]);
+  mouse("Subtotal 1");
+  expect(selected()).toEqual(["Example", "Trial"]);
+  key("End");
+  expect(selected()).toEqual(["Model"]);
+  key("ArrowDown");
+  expect(active()).toBe("Model");
+  key("t");
+  key("o");
+  expect(active()).not.toBe("Total");
+  key("a", { ctrlKey: true });
+  expect(selected()).toEqual(["Sample", "Example", "Trial", "Model"]);
+  fireEvent.doubleClick(screen.getByRole("gridcell", { name: "Total" }));
+  expect(open).not.toHaveBeenCalled();
+  await expectNoAxeFaults();
+});
+
+test("sorting leaves a subtotal where it is and sorts the rows above it", () => {
+  render(<List rows={withSums} isSum={isSum} />);
+  fireEvent.click(screen.getByRole("button", { name: "Name" }));
+  expect(shown()).toEqual(["Example", "Sample", "Subtotal 1", "Model", "Trial", "Subtotal 2", "Total"]);
+});
+
+test("a right click on a subtotal only copies", () => {
+  const menu = vi.fn(() => [{ text: "Refund", onSelect: () => {} }]);
+  render(<List rows={withSums} isSum={isSum} menu={menu} />);
+  fireEvent.contextMenu(screen.getByRole("gridcell", { name: "Total" }));
+  expect(within(screen.getByRole("menu")).queryByRole("menuitem", { name: "Refund" })).toBeNull();
+  expect(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Copy Cell Text" })).toBeTruthy();
+});
+
+const hinted: readonly Column<Row>[] = columns.map((column) =>
+  column.id === "amount"
+    ? { ...column, hint: (row) => (row.name === "Trial" ? "Once in six months" : undefined) }
+    : column,
+);
+
+test("what has no room in a cell shows when the mouse rests, on a tap, and from the menu", async () => {
+  vi.useFakeTimers();
+  render(<List columns={hinted} />);
+  const cell = screen.getByRole("gridcell", { name: "4.00" });
+  fireEvent.pointerOver(cell, { pointerType: "mouse" });
+  expect(screen.queryByText("Once in six months")).toBeNull();
+  act(() => void vi.advanceTimersByTime(500));
+  expect(screen.getByText("Once in six months")).toBeTruthy();
+  fireEvent.pointerOver(screen.getByRole("gridcell", { name: "Trial" }), { pointerType: "mouse" });
+  act(() => void vi.advanceTimersByTime(500));
+  expect(screen.queryByText("Once in six months")).toBeNull();
+  vi.useRealTimers();
+
+  fireEvent.click(cell, { detail: 1 });
+  expect(screen.getByText("Once in six months")).toBeTruthy();
+  await expectNoAxeFaults();
+  key("Escape");
+  expect(screen.queryByText("Once in six months")).toBeNull();
+
+  fireEvent.contextMenu(screen.getByRole("gridcell", { name: "Trial" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "More about Amount" }));
+  expect(screen.getByText("Once in six months")).toBeTruthy();
 });

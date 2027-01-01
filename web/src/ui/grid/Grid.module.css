@@ -183,6 +183,17 @@
   border-bottom-color: var(--stroke-strong);
 }
 
+.sum {
+  border-bottom-color: var(--stroke-strong);
+  font-weight: var(--bold);
+}
+
+/* There is more to read: on a tablet nothing else would say it. */
+.cell[data-hint] {
+  text-decoration: underline dotted var(--stroke-strong);
+  text-underline-offset: 2px;
+}
+
 .cell {
   overflow: hidden;
   min-width: 0;
