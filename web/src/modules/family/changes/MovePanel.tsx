@@ -37,7 +37,7 @@ function Form({ answer, lists, onScreen, onClose, of }: Given & { of: number }) 
   const [way, setWay] = useState<Way>("existing");
   const chosen = useChosenFamily();
   const [fault, setFault] = useState<string | null>(null);
-  const move = useSave("movePatient");
+  const move = useSave("movePatient", { record: "the move" });
   const ask = useAsk();
   const tell = useTell();
   const { offer, offerThen } = useOffer(lists, onClose);

@@ -412,7 +412,7 @@ test("a move whose answer was lost: the same once more is the same move", async 
   await act("More for Ben Sample", /Move to another family/);
   await chooseCarla("Family");
   fireEvent.click(buttonOfPanel("Move"));
-  await screen.findByText(/^No answer came, so it may be done already\./);
+  await screen.findByText(/^No answer came, so the move may be done already\./);
   others["POST /patients/913/Move"] = (say) => say(200, person(913, "Ben"));
   fireEvent.click(buttonOfPanel("Try again"));
   expect(await screen.findByText(/^Ben Sample is in .* family .*now\.$/)).toBeTruthy();
