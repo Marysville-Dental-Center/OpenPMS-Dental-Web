@@ -24,7 +24,7 @@ import {
   type Whole,
   withTheirs,
 } from "./draft";
-import { type Faults, faultsOf } from "./rules";
+import { type Faults, type FieldFault, faultsOf, fieldFaults as faultsOfFields } from "./rules";
 
 interface Work {
   base: Whole;
@@ -37,6 +37,8 @@ export interface LayoutWork {
   base: Whole;
   draft: Draft;
   faults: Faults;
+  /** Of single fields: what is new or has changed. */
+  fieldFaults: readonly FieldFault[];
   clashes: readonly Clash[];
   isUnsaved: boolean;
   isSaving: boolean;
@@ -52,7 +54,8 @@ export interface LayoutWork {
   redo: () => void;
   settle: (clash: Clash, isMine: boolean) => void;
   takeIn: () => Promise<void>;
-  save: () => Promise<boolean>;
+  /** `without`: the keys of what is taken out before, as a step of its own, so that Undo brings it back. */
+  save: (without?: readonly string[]) => Promise<boolean>;
   /** After somebody else has deleted it: its number, once it is there again. */
   makeAnew: () => Promise<number | null>;
 }
@@ -92,6 +95,7 @@ export function useLayout(SheetDefNum: number): { work: LayoutWork | null; error
   const { base, etag, steps, clashes } = work;
   const draft = steps.now;
   const faults = faultsOf(draft, base);
+  const fieldFaults = faultsOfFields(draft, base);
 
   const change: LayoutWork["change"] = (to, how = {}) => {
     say("");
@@ -121,9 +125,15 @@ export function useLayout(SheetDefNum: number): { work: LayoutWork | null; error
     }
   };
 
-  const save = async (): Promise<boolean> => {
+  const save = async (without: readonly string[] = []): Promise<boolean> => {
+    const gone = new Set(without);
+    const ready =
+      gone.size === 0
+        ? steps
+        : step(steps, { def: draft.def, items: draft.items.filter(({ key }) => !gone.has(key)) }, { deletes: without });
     setTried(true);
-    if (Object.values(faults).some(Boolean)) {
+    // What is taken out can hold nothing up.
+    if (Object.values(faultsOf(ready.now, base)).some(Boolean) || faultsOfFields(ready.now, base).length > 0) {
       say("Please fix data entry errors first.");
       return false;
     }
@@ -131,27 +141,29 @@ export function useLayout(SheetDefNum: number): { work: LayoutWork | null; error
       say("Choose first what stays of what you both changed.");
       return false;
     }
-    const lost = lostIn(base, steps);
+    const lost = lostIn(base, ready);
     if (lost > 0) {
       say(
         `Not saved: ${lost === 1 ? "1 field" : `${lost} fields`} of this layout would be lost that nobody has taken away. Undo the last steps, or open it anew.`,
       );
       return false;
     }
+    if (ready !== steps) setWork((now) => now && { ...now, steps: ready });
     setBusy(true);
     say("");
-    const isDone = await send(waiting ?? { Body: bodyOf(base, draft), draft, base, etag });
+    const isDone = await send(waiting ?? { Body: bodyOf(base, ready.now), draft: ready.now, base, etag }, ready);
     setBusy(false);
     return isDone;
   };
 
-  const send = async (one: NonNullable<typeof waiting>): Promise<boolean> => {
+  /** `mine`: the steps as they are when it goes. */
+  const send = async (one: NonNullable<typeof waiting>, mine: Steps): Promise<boolean> => {
     const saved = await saving.save({ Body: one.Body }, { etag: one.etag });
     if (saved.ok) {
       setWaiting(null);
       // What the next read brings is no news then.
       seen.current.add(saved.etag);
-      const after = afterSave(steps, one.draft, one.base, saved.data);
+      const after = afterSave(mine, one.draft, one.base, saved.data);
       setWork(
         (now) =>
           now && {
@@ -166,7 +178,8 @@ export function useLayout(SheetDefNum: number): { work: LayoutWork | null; error
       void answer.refetch();
       // Of a save that had waited: what was typed since goes now.
       if (one !== waiting || !hasChanges(saved.data, after.now)) return true;
-      return send({ Body: bodyOf(saved.data, after.now), draft: after.now, base: saved.data, etag: saved.etag });
+      const next = { Body: bodyOf(saved.data, after.now), draft: after.now, base: saved.data, etag: saved.etag };
+      return send(next, after);
     }
     const status = saved.error instanceof ApiError ? saved.error.status : 0;
     // A later no can be for that try alone, as when the sign-in has ended: it says nothing of the first one.
@@ -204,6 +217,7 @@ export function useLayout(SheetDefNum: number): { work: LayoutWork | null; error
       draft,
       // Before somebody has tried to save, only what comes of a change that one sees.
       faults: hasTried || isUnsaved ? faults : {},
+      fieldFaults: hasTried ? fieldFaults : [],
       clashes,
       isUnsaved,
       isSaving: isBusy,

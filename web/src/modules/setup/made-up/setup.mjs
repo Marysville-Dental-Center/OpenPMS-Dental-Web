@@ -467,6 +467,7 @@ export function makeSetup() {
     },
   };
   const etagOf = (name, number) => {
+    if (name.endsWith("/sheetdefs/Save")) return etagAt(lists.lastSheetSaved);
     const path = /\/api\/v1\/([^/]+)/.exec(name)?.[1];
     if (name.endsWith("/settings/values")) return etagAt("settings all");
     if (name.includes("/speech/")) return etagAt("speech all");

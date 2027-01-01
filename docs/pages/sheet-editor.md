@@ -5,7 +5,7 @@
 The windows are `FormSheetDefs`, `FormSheetDef`, `FormSheetDefEdit` with `SheetEditMobileCtrl`, the windows `FormSheetField…`, `FrmSheetFieldGridType`, `FormSheetDefDefaults`, `FormSheetTools` and
 `FormSheetExport`. A *layout* is what the program calls a sheet def: where each field stands. A *sheet* is one that was filled from it.
 
-**Status.** 2027-01-01. Built are part 1, the list, of part 2 the measure and the browser's print, and part 3, [the layout's own properties](#the-layouts-own-properties); what of them still waits stands [there](#the-list) and [there](#the-same-on-the-screen-and-on-paper). The editor is planned, and [what was open is decided](#decided).
+**Status.** 2027-01-01. Built are part 1, the list, of part 2 the measure and the browser's print, part 3, [the layout's own properties](#the-layouts-own-properties), and part 4, [words, lines and pictures](#by-mouse-and-by-keyboard); what of them still waits stands [there](#the-list) and [there](#the-same-on-the-screen-and-on-paper). The editor is planned, and [what was open is decided](#decided).
 
 ## The parts, in order
 
@@ -34,7 +34,7 @@ Built, in `web/src/modules/setup/sheets`. Two lists, each by kind and then by na
 |---|---|
 | Two lists beside each other, and the filter by kind | One below the other on one page, with one filter for both, and a search in one's own |
 | New | **Add**: the kind, which brings its name and its paper as the program begins one, then the layout opens |
-| Copy, of a built-in one | Waits for the server: [S1](#what-the-api-lacks). The page says that the Windows app can |
+| Copy, of a built-in one | Waits for the server: [S1](#what-the-api-lacks). Until it gives their fields, the page says that the Windows app can |
 | Duplicate | **Copy**. It gets the name with a 2 behind it, as there. All fields go along, in each language, whatever kind they are |
 | Double click | The panel of the layout, with **Edit** |
 | Defaults, Tools | Parts of their own (8) |
@@ -137,7 +137,8 @@ each letter that is typed would be slow. Two programs with the same cases are le
 
 ## The editor
 
-**Built so far** (`web/src/modules/setup/sheets/editor`): the page with the paper, on which every field of a language shows at its place, the layout's own properties, steps that are undone, saving, and two people at one layout. Its fields can't be changed here yet.
+**Built so far** (`web/src/modules/setup/sheets/editor`): the page with the paper, on which every field of a language shows at its place, the layout's own properties, steps that are undone, saving, and two people at one layout. Fields of every kind that the page knows are chosen, moved, lined up, copied and deleted. What they have can be set for printed and fixed texts, lines, frames and pictures; the other kinds keep what they have until
+their part is built.
 
 Left the layout on its paper, as large as there is room; at the right the field that is chosen, and the list of all fields. On a narrow window the right part is a panel. It needs `Setup`; without it a layout can be looked at.
 
@@ -164,7 +165,7 @@ Left the layout on its paper, as large as there is room; at the right the field 
 | Picture (`Image`), patient's picture (`PatImage`) | A file of the practice, with its sides kept in proportion; a category of images | 4 |
 | Text to fill (`InputField`) | Which value, or a name of one's own (`misc`) with its reportable name, or an auto note; font, growth; required; order; caption | 5 |
 | Check box | Which value; its group; required; order; reportable name; caption of the group and of the box. For a medical history an allergy or a problem with Yes or No. For a screening a procedure | 5 |
-| List (`ComboBox`) | The choices, in their order, or one of the known lists; order; reportable name; caption | 5 |
+| List (`ComboBox`) | The choices, in their order, or one of the known lists. None can have `;` or a vertical bar in it, as they are stored with these between them. Order; reportable name; caption | 5 |
 | Signature | A name; required; by a button; only for providers. Not required and for providers only at once | 5 |
 | Header on a phone | Its words | 6 |
 | Table, special field, screening chart | Which one. Its columns and their widths are the program's; growth where the program allows it | 7 |
@@ -184,13 +185,17 @@ Everything that the mouse can do has a key. A screen reader hears the field's na
 | Size | One of eight handles | Alt and the arrows, with Shift by 10 |
 | Exact place | | The four numbers at the right. They hold for several fields too: what is different stays empty |
 | Add | A button, then a click where it goes | The button, then Enter: in the middle of what is in view |
+| Go through the list | Click, with Shift to this one, with Ctrl one more | The arrows, with Shift several |
 | Copy, cut, paste | The buttons | Ctrl+C, Ctrl+X, Ctrl+V. Also from one layout to another. A paste goes 10 further right and down each time |
 | Undo, redo | The buttons | Ctrl+Z, Ctrl+Y |
 | Delete | The button | Delete. No question, as it can be undone |
 | Open what one sets | Click: it stands at the right | Enter |
 | Out of it all | Click on an empty place | Escape |
 
-- **Pictures that cover the page** are chosen in the list only, so that they don't take every click. So is what lies under another field.
+- **Pictures that cover the page** are chosen in the list or with Tab, so that they don't take every click. So is what lies under another field.
+- **With Alt** one drags freely, without helping lines and grid.
+- **What is added:** fixed text, lines, frames and pictures at any time. Printed fields, and the words in brackets for a fixed text, come from the server (S2); until it says them, the page says that they come with its next version. A new picture file is added in the Windows program.
+- **How far a text grows** on paper shows at the chosen one, with what it pushes down: measured with its words and without them (`growth.ts`).
 - **Alignment** for two or more: left, center, right, top, middle, bottom; the same width or height; equal distances. Two fields that would lie on each other are refused, and said.
 - **Helping lines** show while one drags, where an edge or middle is at that of another field, and the field stays there for a moment.
 - **A grid**, off or from 10 to 100, as now. It pulls while one drags, and never moves what one doesn't touch.
@@ -228,24 +233,27 @@ For patient forms, medical histories, consents and exams. A list and no paper: h
 
 ### Tab key, required fields, groups
 
-- **Order:** a mode in which one goes through the fields by click or Enter and they count 1, 2, 3. A field that gets a number pushes the others on. Without a number it comes after all others, from top to bottom.
-- **Required** for text, boxes, lists and signatures. Of boxes that belong together all or none: the page sets them together, so nobody can make a half one.
+- **Order:** a mode in which one goes through the fields by click or Enter and they count 1, 2, 3. The numbers that are there stand until somebody changes them. A field that gets a number pushes the others on. Without a number it comes after all others, from top to bottom.
+- **Required** for text, boxes of a group and signatures, as in the program. Not for lists, nor for a box of the program's that stands alone. Of boxes that belong together all or none: the page sets them together, so nobody can make a half one.
 - **Groups:** boxes of one value belong together by the value; `misc` boxes by the group's name. When one is chosen, the others of its group are marked on the paper. The group's caption is one for all.
 
 ### What is checked before it is saved
 
-With a list of everything that is wrong, not one after the other, and a click goes to the field. Nothing is taken away by itself.
+With a list of everything that is wrong, not one after the other, and a click goes to the field. Nothing is taken away without a word.
 
 | Kind | Rule |
 |---|---|
 | Every layout | A width and height for each field, but for lines. A name where the kind needs one. Inside the page |
 | A box for an allergy, a problem, a medication, and a field for a medication | Once in each language. Where there are boxes for medications, each field has its own |
 | `State` and `StateNoValidation` | Not both |
-| Treatment plan | One signature box for the patient in each language, one at most for the practice, and the main table |
+| Treatment plan | In each language one signature box at most for the patient, one at most for the practice, and the main table. With none for the patient it can be saved: once, when its fields were changed, the page says that this plan can't be signed |
 | Payment plan | One signature box at most |
 | Statement | The inserter barcode is free of other fields; one can save all the same |
 
 The same field twice is asked about when it is added, and can be wanted.
+
+**Public health.** While a practice hides that feature, its fields are taken out of a patient form when it is saved, in every language, as the program does it. `saveSheetDef` doesn't, so the page does, and never without a word: it names them before, once, and says it again with each save that
+takes some out. That is a step like any other, so Undo brings them back.
 
 ## Built-in layouts
 

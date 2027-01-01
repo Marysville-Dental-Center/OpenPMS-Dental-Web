@@ -8,6 +8,7 @@ import { useLists } from "../../../app/lists";
 import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
+import { wordsOf } from "../../../app/sheets/room";
 import { Button } from "../../../ui/Button";
 import { Facts } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
@@ -180,18 +181,19 @@ const beginning = (text: string) => {
 export function Texts({ whole: { SheetDef, Fields } }: { whole: Whole }) {
   const tools = useMeasure();
   if (!tools) return null;
+  const words = wordsOf(SheetDef.SheetType);
   const tooLong = tooLongIn(tools.measure, SheetDef, Fields);
   const fonts = unknownFontsIn(tools.letters, SheetDef, Fields);
   return (
     <>
       {tooLong.length > 0 && (
-        <Section title="Texts that don't fit">
-          <p className={styles.quiet}>Their place is too low, so their end isn't on the paper.</p>
+        <Section title={words.title}>
+          <p className={styles.quiet}>{words.about}</p>
           <ul className={styles.uses}>
             {tooLong.map(({ text, language, lines }, at) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: two can have the same words
               <li key={at}>
-                {`“${beginning(text)}”${language ? ` (${languageName(language)})` : ""}: ${lines === 1 ? "1 line is" : `${lines} lines are`} missing`}
+                {`“${beginning(text)}”${language ? ` (${languageName(language)})` : ""}: ${words.of(lines)}`}
               </li>
             ))}
           </ul>

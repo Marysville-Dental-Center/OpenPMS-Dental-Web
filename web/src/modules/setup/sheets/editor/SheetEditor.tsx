@@ -1,27 +1,35 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// One layout (FormSheetDefEdit.cs): its paper, and beside it what one sets. So far its own properties; its fields show where they stand.
+// One layout (FormSheetDefEdit.cs): its paper, on which one works, and beside it what one sets of the chosen fields and of the layout itself.
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "../../../../app/Link";
+import { isPrefOn, useLists } from "../../../../app/lists";
 import { useTell } from "../../../../app/notice";
 import { useRights } from "../../../../app/rights";
 import { Bar } from "../../../../ui/Bar";
 import { Button } from "../../../../ui/Button";
 import { Card, PageHead } from "../../../../ui/Card";
+import { useAsk } from "../../../../ui/Dialog";
 import { ChoiceField } from "../../../../ui/Field";
 import { Icon } from "../../../../ui/Icon";
 import { useKeys } from "../../../../ui/keys";
 import { Loading, Unread } from "../../../../ui/States";
+import { mayBeOnPhones, ofPublicHealth } from "../kinds";
 import { Texts } from "../LayoutPanel";
 import { usePreview } from "../preview";
 import { type Def, isPaper, languageName, languagesOf, nameOf } from "../sheets";
 import { Clashes } from "./Clashes";
 import type { Whole } from "./draft";
 import styles from "./Editor.module.css";
+import { FieldCard } from "./FieldCard";
+import { FieldList } from "./FieldList";
 import { addressOf } from "./NewLayout";
+import { useOffered } from "./offered";
 import { Paper } from "./Paper";
 import { Properties } from "./Properties";
-import { isFieldKnown } from "./rules";
+import { type FieldFault, hiddenByPractice, isFieldKnown, isNewRevision, takenOutText } from "./rules";
+import { Tools } from "./Tools";
+import { useDesk } from "./useDesk";
 import { type LayoutWork, useLayout } from "./useLayout";
 
 const list = "/setup/forms";
@@ -58,10 +66,28 @@ function Opened({ work }: { work: LayoutWork }) {
   const unknown = fields.filter(({ FieldType }) => !isFieldKnown(FieldType)).length;
   const isOfChart = !isPaper(base.SheetDef.SheetType ?? "None");
   const readOnly = !may("Setup") || isOfChart;
+  const desk = useDesk(work, language, readOnly);
+  const offered = useOffered(base.SheetDef.SheetType);
+  const goTo = (key: string) => {
+    setLanguage(items.find((one) => one.key === key)?.field.Language ?? "");
+    desk.choose(new Set([key]));
+  };
   const now: Whole = useMemo(() => ({ SheetDef: def, Fields: fields }), [def, fields]);
 
+  const ask = useAsk();
+  const isHealthHidden = isPrefOn(useLists("Prefs").lists?.Prefs ?? [], "EasyHidePublicHealth");
+  const hasAsked = useRef(false);
   const save = async () => {
-    if (await work.save()) tell({ kind: "done", text: "The layout is saved." });
+    const out = hiddenByPractice(draft, offered.kind?.HiddenWithPublicHealth ?? ofPublicHealth, isHealthHidden);
+    const text = out.length > 0 ? takenOutText(out) : "";
+    // Named once before it happens; afterwards it is said with the save.
+    if (out.length > 0 && !hasAsked.current) {
+      const more = `${text} Undo brings them back, as long as this page is open.`;
+      if (!(await ask({ title: "Save without them?", text: more, yes: "Save" }))) return;
+      hasAsked.current = true;
+    }
+    if (await work.save(out.map(({ key }) => key)))
+      tell({ kind: "done", text: ["The layout is saved.", text].filter(Boolean).join(" ") });
   };
   const [anew, setAnew] = useState<number | null>(null);
   // Once nothing waits here any more.
@@ -127,14 +153,22 @@ function Opened({ work }: { work: LayoutWork }) {
           </Bar>
         )}
         {trouble && <Bar kind="warning">{trouble}</Bar>}
+        {isUnsaved && mayBeOnPhones(def) && isNewRevision(draft, base) && (
+          <Bar kind="info">
+            Fields have come or gone, or fixed words have changed. Patients who fill this form themselves can be asked
+            to fill a new one, by the setting of that form.
+          </Bar>
+        )}
         {isOfChart && <Bar kind="info">This layout arranges the Chart of the Windows app, and is changed there.</Bar>}
       </div>
       {clashes.length > 0 && <Clashes clashes={clashes} onSettle={work.settle} />}
       <div className={styles.columns}>
         <div className={styles.main}>
-          <Card title="Paper" icon="forms">
-            <div className={styles.desk}>
-              {languages.length > 0 && (
+          <Card
+            title="Paper"
+            icon="forms"
+            actions={
+              languages.length > 0 && (
                 <ChoiceField
                   label="Language"
                   value={language}
@@ -144,23 +178,59 @@ function Opened({ work }: { work: LayoutWork }) {
                   ]}
                   onChange={setLanguage}
                 />
-              )}
-              <Paper draft={draft} language={language} />
+              )
+            }
+          >
+            <div className={styles.desk}>
+              <Tools work={desk} offered={offered} hasLanguages={languages.length > 0} readOnly={readOnly} />
+              <Paper
+                ref={desk.paper}
+                draft={draft}
+                language={language}
+                chosen={desk.keys}
+                readOnly={readOnly}
+                grid={desk.grid}
+                isPlacing={desk.isPlacing !== null}
+                grown={desk.grown}
+                onChoose={desk.choose}
+                onMove={desk.move}
+                onSize={desk.size}
+                onPlace={desk.place}
+                onKey={desk.onKey}
+              />
             </div>
           </Card>
         </div>
         <div className={styles.side}>
-          <Properties work={work} readOnly={readOnly} />
+          {work.fieldFaults.length > 0 && <FieldFaults faults={work.fieldFaults} onGo={goTo} />}
+          <FieldCard work={desk} def={def} offered={offered} readOnly={readOnly} />
           <Card title="Fields" icon="columns">
+            <FieldList work={desk} />
             <p className={styles.quiet}>
-              {`${fields.length} ${fields.length === 1 ? "field" : "fields"} in all languages. They are changed in the Windows app.`}
+              {`${fields.length} ${fields.length === 1 ? "field" : "fields"} in all languages. Texts, lines, frames and pictures are changed here; what fills in a form, tables and drawings is moved here and changed in the Windows app.`}
               {unknown > 0 &&
                 ` ${unknown} of them ${unknown === 1 ? "is" : "are"} of a kind that this page doesn't know, and kept as ${unknown === 1 ? "it is" : "they are"}.`}
             </p>
             {!isOfChart && <Texts whole={now} />}
           </Card>
+          <Properties work={work} readOnly={readOnly} />
         </div>
       </div>
     </div>
   );
 }
+
+/** All that is wrong at once, and the way to each. */
+const FieldFaults = ({ faults, onGo }: { faults: readonly FieldFault[]; onGo: (key: string) => void }) => (
+  <Card title="To be mended" icon="alert">
+    <ul className={styles.faults}>
+      {faults.map(({ key, text }) => (
+        <li key={key}>
+          <Button kind="link" onPress={() => onGo(key)}>
+            {text}
+          </Button>
+        </li>
+      ))}
+    </ul>
+  </Card>
+);

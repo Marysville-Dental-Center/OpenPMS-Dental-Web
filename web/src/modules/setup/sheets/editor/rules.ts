@@ -4,7 +4,7 @@ import { matches, standIns } from "../../../../app/font-measures.data";
 import { isOnePageKind } from "../../../../app/sheets/drawing";
 import { isKnown } from "../../../../app/sheets/letters";
 import { type Kind, kindName, nameFault } from "../sheets";
-import type { Def, Draft, FieldDef, Item, Whole } from "./draft";
+import { changesOf, type Def, type Draft, type FieldDef, type Item, type Whole } from "./draft";
 import { lowest, pageCount, pageSize, pagesNeeded, roomOf } from "./pages";
 
 // ---- Kinds ----------------------------------------------------------------------------------------------------------------------------
@@ -83,6 +83,49 @@ export function faultsOf({ def, items }: Draft, base: Whole | null): Faults {
   if (lacking.length > 0)
     faults.HasMobileLayout = `${lacking.length === 1 ? "1 field has" : `${lacking.length} fields have`} no caption for phones yet: ${named(lacking)}.`;
   return faults;
+}
+
+export interface FieldFault {
+  key: string;
+  /** "“Welcome”: it stands outside the paper." */
+  text: string;
+}
+function faultOfField(field: FieldDef, width: number, height: number): string | null {
+  const { FieldType, XPos = 0, YPos = 0, Width = 0, Height = 0, FontSize } = field;
+  const isLine = FieldType === "Line";
+  if (isLine ? Width === 0 && Height === 0 : Width < 1 || Height < 1)
+    return isLine ? "It has no length." : "It has no width or no height.";
+  const [right, foot] = [Math.max(XPos, XPos + Width), Math.max(YPos, YPos + Height)];
+  if (Math.min(XPos, XPos + Width) < 0 || Math.min(YPos, YPos + Height) < 0 || right > width || foot > height)
+    return "It stands outside the paper.";
+  if (FieldType === "Image" && !field.FieldName) return "No picture is chosen.";
+  if (FieldType === "PatImage" && !Number(field.FieldName)) return "No image category is chosen.";
+  if (FieldType === "StaticText" && !field.FieldValue) return "It has no words.";
+  const isOdd = isText(field) && FontSize !== undefined && !(FontSize >= smallest && FontSize <= largest);
+  return isOdd ? `Its letters are from ${smallest} to ${largest} points.` : null;
+}
+/** Only of what is new or has changed: what has stood there for years holds nothing up. */
+export function fieldFaults({ def, items }: Draft, base: Whole | null): readonly FieldFault[] {
+  const { width } = pageSize(def);
+  const height = roomOf(def);
+  const before = new Map((base?.Fields ?? []).map((field) => [field.SheetFieldDefNum, field]));
+  return items.flatMap(({ key, field }) => {
+    const was = before.get(field.SheetFieldDefNum);
+    if (was && Object.keys(changesOf(was, field)).length === 0) return [];
+    const text = faultOfField(field, width, height);
+    return text ? [{ key, text: `${fieldName(field)}: ${text}` }] : [];
+  });
+}
+/** The server raises the revision then: a field came or went, or fixed words have changed. */
+export function isNewRevision({ items }: Draft, base: Whole): boolean {
+  const before = new Map(base.Fields.map((field) => [field.SheetFieldDefNum, field]));
+  return (
+    items.length !== base.Fields.length ||
+    items.some(({ field }) => {
+      const was = before.get(field.SheetFieldDefNum);
+      return !was || (field.FieldType === "StaticText" && (was.FieldValue ?? "") !== (field.FieldValue ?? ""));
+    })
+  );
 }
 
 const few = 5;
@@ -169,3 +212,23 @@ export const inchesOf = (def: Def): string => {
   const { width, height } = pageSize(def);
   return `${width / 100} × ${height / 100} in`;
 };
+
+// ---- Public health ----------------------------------------------------------------------------------------------------------------------
+
+/**
+ * Fields of a feature that the practice has hidden: the program's designer takes them out of a patient form when it is saved, in every language, and so does
+ * the page, as `saveSheetDef` doesn't. `names`: those that the server names.
+ */
+export const hiddenByPractice = (
+  { def, items }: Draft,
+  names: readonly string[],
+  isHidden: boolean,
+): readonly Item[] =>
+  isHidden && def.SheetType === "PatientForm" ? items.filter(({ field }) => names.includes(field.FieldName ?? "")) : [];
+
+/** "3 fields of public health are taken out, as that feature is hidden here: …" */
+export function takenOutText(items: readonly Item[]): string {
+  const names = [...new Set(items.map(({ field }) => field.FieldName))].join(", ");
+  const what = items.length === 1 ? "1 field of public health is" : `${items.length} fields of public health are`;
+  return `${what} taken out, as that feature is hidden here: ${names}.`;
+}

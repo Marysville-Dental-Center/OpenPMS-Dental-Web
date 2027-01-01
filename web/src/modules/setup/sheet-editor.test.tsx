@@ -3,9 +3,12 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
+import { service } from "./sheets/editor/offered";
 import { openAt } from "./testing";
 
 giveSizes();
+// The test's browser has no pointers of its own.
+Element.prototype.setPointerCapture ??= () => {};
 
 const save = "POST /api/v1/sheetdefs/Save";
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
@@ -33,7 +36,7 @@ const colleague = (
 
 test("the paper with its fields, in each language, and what nobody knows here is kept", async () => {
   await open();
-  const paper = screen.getByRole("img", { name: /The layout on paper, with 6 fields/ });
+  const paper = screen.getByRole("group", { name: /The layout on paper, with 6 fields/ });
   expect(within(paper).getByText("Welcome")).toBeTruthy();
   expect(within(paper).getByText("Kept as it is: SomethingNew")).toBeTruthy();
   expect(screen.getByText(/1 of them is of a kind that this page doesn't know/)).toBeTruthy();
@@ -42,7 +45,7 @@ test("the paper with its fields, in each language, and what nobody knows here is
   fireEvent.change(language, {
     target: { value: [...language.options].find(({ text }) => text === "Spanish")?.value },
   });
-  expect(screen.getByRole("img", { name: /with 2 fields/ }).textContent).toMatch(/Bienvenidos/);
+  expect(screen.getByRole("group", { name: /with 2 fields/ }).textContent).toMatch(/Bienvenidos/);
   await expectNoAxeFaults();
 });
 
@@ -213,4 +216,167 @@ test("a new one: its kind brings its paper and its name, and it opens", async ()
   });
   expect(location.pathname).toMatch(/^\/setup\/forms\/sheets\/\d+$/);
   expect(button("Add page").getAttribute("aria-disabled")).toBe("true");
+});
+
+// ---- Fields ------------------------------------------------------------------------------------------------------------------------------
+
+const onPaper = (name: RegExp) =>
+  within(screen.getByRole("group", { name: /The layout on paper/ })).getByRole("button", { name });
+const key = (name: RegExp, pressed: string, more: object = {}) => {
+  const one = onPaper(name);
+  one.focus();
+  fireEvent.keyDown(one, { key: pressed, ...more });
+};
+const sentFields = (page: Awaited<ReturnType<typeof open>>) =>
+  (page.last(save)?.body?.Fields ?? []) as { SheetFieldDefNum?: number }[];
+const areNew = (fields: readonly object[]) => fields.filter((one) => !("SheetFieldDefNum" in one));
+
+test("by keyboard: a field is chosen, moved, sized, and both are undone", async () => {
+  const page = await open();
+  key(/Welcome/, " ");
+  expect(onPaper(/Welcome/).getAttribute("aria-pressed")).toBe("true");
+  key(/Welcome/, "ArrowRight");
+  key(/Welcome/, "ArrowRight");
+  key(/Welcome/, "ArrowDown", { shiftKey: true });
+  key(/Welcome/, "ArrowRight", { altKey: true, shiftKey: true });
+  expect(screen.getByText(/52 across, 60 down, 210 wide/)).toBeTruthy();
+  await expectNoAxeFaults();
+  press("Save");
+  await screen.findByText("The layout is saved.");
+  const sent = sentFields(page).find((one) => one.SheetFieldDefNum === 9601);
+  expect(sent).toEqual({ SheetFieldDefNum: 9601, XPos: 52, YPos: 60, Width: 210 });
+  // All moves in a row are one step, and the sizing is another.
+  press("Undo");
+  press("Undo");
+  expect(onPaper(/Welcome/).getAttribute("aria-label")).toMatch(/50 across, 50 down/);
+});
+
+test("with the mouse: what is dragged over the edge stays on the paper, and what nobody knows isn't moved by chance", async () => {
+  await open();
+  const paper = screen.getByRole("group", { name: /The layout on paper/ });
+  const drag = (from: Element, x: number, y: number) => {
+    fireEvent.pointerDown(from, { button: 0, pointerId: 1, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(paper, { pointerId: 1, clientX: 100 + x, clientY: 100 + y, altKey: true });
+    fireEvent.pointerUp(paper, { pointerId: 1, clientX: 100 + x, clientY: 100 + y });
+  };
+  drag(onPaper(/Welcome/), 30, 15);
+  expect(onPaper(/Welcome/).getAttribute("aria-label")).toMatch(/80 across, 65 down/);
+  drag(onPaper(/Welcome/), -900, 0);
+  expect(onPaper(/Welcome/).getAttribute("aria-label")).toMatch(/ 0 across, 65 down/);
+  drag(onPaper(/later/), 30, 30);
+  expect(onPaper(/later/).getAttribute("aria-label")).toMatch(/50 across, 260 down/);
+});
+
+test("several at once: copied, pasted and deleted, and nothing else goes", async () => {
+  const page = await open();
+  const list = screen.getByRole("listbox", { name: "Fields" });
+  fireEvent.click(within(list).getByRole("option", { name: /Welcome/ }));
+  fireEvent.click(within(list).getByRole("option", { name: /FName/ }), { ctrlKey: true });
+  press("Copy");
+  press("Paste");
+  expect(within(list).getAllByRole("option")).toHaveLength(8);
+  press("Delete");
+  expect(within(list).getAllByRole("option")).toHaveLength(6);
+  press("Undo");
+  press("Save");
+  await screen.findByText("The layout is saved.");
+  expect(sentFields(page)).toHaveLength(10);
+  expect(areNew(sentFields(page))).toMatchObject([
+    { FieldType: "StaticText", FieldValue: "Welcome", XPos: 60, YPos: 60 },
+    { FieldType: "InputField", FieldName: "FName", XPos: 60, YPos: 130 },
+  ]);
+});
+
+test("a new text: placed, written, and its line ends are those of the Windows app", async () => {
+  const page = await open(9504);
+  press("Add");
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Fixed text/ }));
+  press("Put it in the middle");
+  fireEvent.change(await screen.findByLabelText("Words"), { target: { value: "one\ntwo" } });
+  press("Make it high enough");
+  expect(screen.queryByRole("button", { name: "Make it high enough" })).toBeNull();
+  press("Save");
+  await screen.findByText("The layout is saved.");
+  expect(areNew(sentFields(page))).toMatchObject([
+    { FieldType: "StaticText", FieldValue: "one\r\ntwo", IsLocked: true, Language: "" },
+  ]);
+  // It has its number now: saved again, it isn't made twice.
+  fireEvent.change(screen.getByLabelText("Words"), { target: { value: "three" } });
+  press("Save");
+  await waitFor(() => expect(areNew(sentFields(page))).toEqual([]));
+  expect(sentFields(page)).toHaveLength(3);
+});
+
+test("what has no words holds the save up, is named, and a click goes there", async () => {
+  const { last } = await open();
+  key(/Welcome/, " ");
+  fireEvent.change(screen.getByLabelText("Words"), { target: { value: "" } });
+  press("Save");
+  fireEvent.click(await screen.findByRole("button", { name: /It has no words/ }));
+  expect(last(save)).toBeUndefined();
+});
+
+test("without Setup a field is looked at, and nothing moves it", async () => {
+  await open(9501, []);
+  key(/Welcome/, " ");
+  key(/Welcome/, "ArrowRight");
+  key(/Welcome/, "Delete");
+  expect(onPaper(/Welcome/).getAttribute("aria-label")).toMatch(/50 across, 50 down/);
+  expect(screen.getByLabelText<HTMLTextAreaElement>("Words").readOnly).toBe(true);
+});
+
+test("fields of public health: named before they go, out of it once it is saved, and back with Undo", async () => {
+  const page = openAt("/setup/forms/sheets/9501");
+  const hidden = { PrefName: "EasyHidePublicHealth", ValueString: "1" };
+  page.lists.Prefs?.unshift(hidden);
+  page.routes[save]?.(1, {
+    SheetDefNum: 9501,
+    SheetDef: {},
+    Fields: [
+      { SheetFieldDefNum: 9601 },
+      { FieldType: "ComboBox", FieldName: "Gender Identity", Width: 90, Height: 20 },
+    ],
+  });
+  await screen.findByText("Properties");
+  type(/^Description/, "New");
+  press("Save");
+  const question = await screen.findByRole("dialog", { name: "Save without them?" });
+  expect(question.textContent).toMatch(/1 field of public health is taken out.*Gender Identity/);
+  fireEvent.click(within(question).getByRole("button", { name: "Cancel" }));
+  expect(page.last(save)).toBeUndefined();
+  press("Save");
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Save" }));
+  await screen.findByText(/The layout is saved\. 1 field of public health is taken out/);
+  expect(sentFields(page)).toEqual([{ SheetFieldDefNum: 9601 }]);
+  press("Undo");
+  expect(onPaper(/Gender Identity/)).toBeTruthy();
+});
+
+test("what the server offers: printed fields and words in brackets, once it says them", async () => {
+  service.read = async ({ SheetType }) =>
+    ({
+      BuiltIn: [],
+      ...(SheetType && {
+        SheetType,
+        FieldTypes: ["StaticText", "OutputText", "Line", "Rectangle", "Image"],
+        OutputTexts: ["patient.nameFL"],
+        Words: ["nameFL"],
+        HiddenWithPublicHealth: [],
+        HasExamWords: false,
+      }),
+    }) as unknown as Awaited<ReturnType<NonNullable<typeof service.read>>>;
+  try {
+    await open();
+    key(/Welcome/, " ");
+    press("Insert a field");
+    fireEvent.click(await screen.findByRole("menuitem", { name: "nameFL" }));
+    expect(screen.getByLabelText<HTMLTextAreaElement>("Words").value).toContain("[nameFL]");
+    press("Add");
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^Printed field/ }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "patient.nameFL" }));
+    press("Put it in the middle");
+    await waitFor(() => expect(onPaper(/patient\.nameFL/)).toBeTruthy());
+  } finally {
+    service.read = null;
+  }
 });

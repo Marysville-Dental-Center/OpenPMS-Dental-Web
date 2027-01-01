@@ -162,6 +162,18 @@ export function copyOf({ SheetDef, Fields }: Whole): Save {
   };
 }
 
+/** One of the practice's own of a layout that comes with the program. That has no day either, and is no old one: its copy is made today. */
+export function copyOfBuiltIn({
+  SheetDef = {},
+  Fields = [],
+}: {
+  SheetDef?: Schemas["SheetDef"];
+  Fields?: readonly FieldDef[];
+}): Save {
+  const { SheetDefNum: _, DateTCreated: __, RevID: ___, ...def } = SheetDef;
+  return { SheetDef: def, Fields: Fields.map(({ SheetFieldDefNum: _a, SheetDefNum: _b, ...field }) => field) };
+}
+
 /** Only the name changes. Each field is there with its number, as one that is left out would be deleted. */
 export function renamed({ SheetDef, Fields }: Whole, Description: string): Save {
   return {

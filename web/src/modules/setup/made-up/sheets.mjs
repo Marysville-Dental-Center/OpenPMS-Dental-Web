@@ -59,7 +59,16 @@ export function makeSheets({ lists, refuse, check, touch }) {
       ),
       layout(9502, "ExamSheet", "Made-up exam", [field(9611, "InputField", "misc")], { DateTCreated: null }),
       layout(9503, "Statement", "Made-up statement", [field(9621, "Grid", "StatementMain")]),
-      layout(9504, "ReferralSlip", "Made-up slip", [], { Width: 450, Height: 650, IsLandscape: true }),
+      layout(
+        9504,
+        "ReferralSlip",
+        "Made-up slip",
+        [
+          field(9651, "Image", "made-up-logo.png", { Width: 120, Height: 60 }),
+          field(9652, "Rectangle", "", { XPos: 200, Width: 300, Height: 100 }),
+        ],
+        { Width: 450, Height: 650, IsLandscape: true },
+      ),
       layout(9505, "LabelPatient", "Made-up label", [field(9631, "OutputText", "nameFL")]),
       layout(9506, "Consent", "Made-up consent", [field(9641, "SigBox", "")]),
     ].map((one) => [one.SheetDef.SheetDefNum, one]),
@@ -72,6 +81,8 @@ export function makeSheets({ lists, refuse, check, touch }) {
     enumerable: true,
     get: () => [...all.values()].flatMap(({ Fields }) => Fields.map((each) => ({ ...each }))),
   });
+  // No list: which layout was saved last, for its version.
+  Object.defineProperty(lists, "lastSheetSaved", { writable: true, value: "" });
   lists.Prefs.push(
     { PrefName: "SheetsDefaultStatement", ValueString: "9503" },
     { PrefName: "SheetsDefaultInvoice", ValueString: "9503" },
@@ -106,6 +117,7 @@ export function makeSheets({ lists, refuse, check, touch }) {
       };
       all.set(number, now);
       touch(`sheetdefs ${number}`);
+      lists.lastSheetSaved = `sheetdefs ${number}`;
       return structuredClone(now);
     },
     /** What the page can't see beforehand: patients are asked to fill the consent. */

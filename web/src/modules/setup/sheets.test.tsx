@@ -6,6 +6,7 @@ import { readPaper } from "../../api/client";
 import * as letters from "../../app/sheets/letters";
 import * as measure from "../../app/sheets/measure";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
+import { service } from "./sheets/editor/offered";
 import { tooLongIn, unknownFontsIn } from "./sheets/fits";
 import {
   copyName,
@@ -231,4 +232,33 @@ test("the preview has the address of the web server", async () => {
   await own();
   await readPaper({ SheetDef: 9501 }).catch(() => {});
   expect(asked.at(-1)?.name).toBe("GET /app/papers/SheetDefs/{}");
+});
+
+test("a copy of a built-in layout has its fields, no numbers, and is made today", async () => {
+  const SheetDef = {
+    Description: "Made-up built-in",
+    SheetType: "Consent" as const,
+    Width: 850,
+    RevID: 1,
+    DateTCreated: null,
+  };
+  const one = { SheetType: "Consent" as const, Name: "Made", Description: "Made-up built-in" };
+  service.read = async ({ SheetType }) => ({
+    BuiltIn: [SheetType ? { ...one, SheetDef, Fields: [{ FieldType: "SigBox", FieldName: "", Width: 364 }] } : one],
+  });
+  try {
+    const { last } = open();
+    await own();
+    const row = (await screen.findByText("Made-up built-in")).closest("tr") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: /What can be done/ }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^Copy/ }));
+    await waitFor(() =>
+      expect(last("POST /api/v1/sheetdefs/Save")?.body).toEqual({
+        SheetDef: { Description: "Made-up built-in", SheetType: "Consent", Width: 850 },
+        Fields: [{ FieldType: "SigBox", FieldName: "", Width: 364 }],
+      }),
+    );
+  } finally {
+    service.read = null;
+  }
 });

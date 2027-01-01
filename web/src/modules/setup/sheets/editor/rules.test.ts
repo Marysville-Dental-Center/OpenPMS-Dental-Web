@@ -4,7 +4,17 @@ import { expect, test } from "vitest";
 import { kindsToMake } from "../kinds";
 import type { Def, Draft, FieldDef, Whole } from "./draft";
 import { lowest, pageEnds, pagesNeeded, roomOf } from "./pages";
-import { areSmallest, faultsOf, lettersSmaller, startOf, whyNoPageLess, whyNoPageMore, withoutCaption } from "./rules";
+import {
+  areSmallest,
+  faultsOf,
+  hiddenByPractice,
+  lettersSmaller,
+  startOf,
+  takenOutText,
+  whyNoPageLess,
+  whyNoPageMore,
+  withoutCaption,
+} from "./rules";
 
 const letter: Def = {
   SheetType: "PatientLetter",
@@ -109,4 +119,20 @@ test("all letters smaller: half a point, every text in every language, and none 
   for (let at = 0; at < 30; at++) now = lettersSmaller(now);
   expect(areSmallest(now)).toBe(true);
   expect(areSmallest(before)).toBe(false);
+});
+
+test("public health: taken out of a patient form in every language, and only while the practice hides it", () => {
+  const names = ["Gender Identity", "Sexual Orientation"];
+  const fields: FieldDef[] = [
+    { FieldType: "ComboBox", FieldName: "Gender Identity" },
+    { FieldType: "ComboBox", FieldName: "Gender Identity", Language: "spa" },
+    { FieldType: "ComboBox", FieldName: "" },
+  ];
+  const form = draft({ ...letter, SheetType: "PatientForm" }, ...fields);
+  expect(hiddenByPractice(form, names, true).map(({ key }) => key)).toEqual(["0", "1"]);
+  expect(hiddenByPractice(form, names, false)).toEqual([]);
+  expect(hiddenByPractice(draft(letter, ...fields), names, true)).toEqual([]);
+  expect(takenOutText(hiddenByPractice(form, names, true))).toBe(
+    "2 fields of public health are taken out, as that feature is hidden here: Gender Identity.",
+  );
 });

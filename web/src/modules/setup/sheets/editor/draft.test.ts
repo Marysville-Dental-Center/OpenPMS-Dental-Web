@@ -108,8 +108,20 @@ test("a new field gets its number in every step, so that undoing across a save m
   steps = undone(steps);
   expect(lostIn(answer, steps)).toBe(0);
   expect(bodyOf(answer, steps.now).Fields.map((one) => one.SheetFieldDefNum)).toEqual([1, 2, 3, 11]);
+  // Its key is as before, so that it stays chosen.
+  expect(steps.now.items.at(-1)?.key).toBe("new-1");
   steps = redone(steps);
   expect(fieldsOf(steps.now).map((one) => one.SheetFieldDefNum)).toEqual([1, 2, 3, 11, 12]);
+});
+
+test("one that is deleted after it got its number, or while it got it, isn't missed", () => {
+  const added = step(start(), adding(draftOf(base), "new-1", "first"));
+  const answer: Whole = { ...base, Fields: [...base.Fields, field(11, { FieldValue: "first" })] };
+  const after = afterSave(added, added.now, base, answer);
+  expect(lostIn(answer, step(after, without(after.now, "new-1"), { deletes: ["new-1"] }))).toBe(0);
+  expect(lostIn(answer, step(after, without(after.now, "new-1")))).toBe(1);
+  const meanwhile = step(added, without(added.now, "new-1"), { deletes: ["new-1"] });
+  expect(lostIn(answer, afterSave(meanwhile, added.now, base, answer))).toBe(0);
 });
 
 test("what is typed while a save is on its way stays", () => {

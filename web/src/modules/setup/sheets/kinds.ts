@@ -89,3 +89,6 @@ const kept: readonly (Kind | undefined)[] = [
 ];
 /** A sheet of this kind can be saved to Images by itself. */
 export const maySaveToImages = ({ SheetType }: Def): boolean => kept.includes(SheetType);
+
+/** Lists of public health, which a practice can hide as a feature. */
+export const ofPublicHealth: readonly string[] = ["Gender Identity", "Sexual Orientation"];

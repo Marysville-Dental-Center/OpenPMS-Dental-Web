@@ -8,6 +8,7 @@ import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useRights } from "../../../app/rights";
 import { type Saved, useSave } from "../../../app/saving";
+import { markOf } from "../../../app/sheets/room";
 import { ChoiceField } from "../../../ui/Field";
 import { Mark } from "../../../ui/Mark";
 import { faultText, useListsAgain } from "../asking";
@@ -15,12 +16,13 @@ import { type EditColumn, EditList } from "../EditList";
 import { ListPage } from "../ListPage";
 import { Rows } from "../lists/Rows";
 import { addressOf, NewLayout } from "./editor/NewLayout";
+import { type BuiltIn, readBuiltIn, useBuiltIn } from "./editor/offered";
 import { CountTooLong, type TooLongCounts } from "./fits";
-import { builtIn } from "./kinds";
+import { builtIn, kindsToMake } from "./kinds";
 import { LayoutPanel } from "./LayoutPanel";
 import { usePreview } from "./preview";
 import styles from "./Sheets.module.css";
-import { copyOf, type Def, inOrder, type Kind, kindName, nameOf } from "./sheets";
+import { copyOf, copyOfBuiltIn, type Def, inOrder, type Kind, kindName, nameOf } from "./sheets";
 
 const where = "Setup > Forms and Notes";
 const all = "";
@@ -39,7 +41,15 @@ export function Layouts() {
   const preview = usePreview();
   const own = useMemo(() => lists && inOrder(lists.SheetDefs), [lists]);
   const [tooLong, setTooLong] = useState<TooLongCounts>(new Map());
-  const kinds = [...new Set([...(own ?? []).map(({ SheetType }) => SheetType), ...builtIn.map((one) => one.kind)])];
+  const built = useBuiltIn();
+  // Those of a laboratory's results and of the dashboard aren't for a practice to copy, as in the Windows app.
+  const shipped: readonly BuiltIn[] = useMemo(
+    () =>
+      built.all?.filter(({ SheetType }) => kindsToMake.includes(SheetType) || SheetType === "ChartModule") ??
+      builtIn.map(({ kind: SheetType, name }) => ({ SheetType, Name: name, Description: name })),
+    [built.all],
+  );
+  const kinds = [...new Set([...(own ?? []), ...shipped].map(({ SheetType }) => SheetType))];
   const isShown = (one: Kind) => kind === all || one === kind;
   return (
     <>
@@ -47,7 +57,7 @@ export function Layouts() {
         title="Sheets"
         where={where}
         one="layout"
-        about="Your own layouts for forms, letters, labels, slips and bills. Their fields are changed in the Windows app."
+        about="Your own layouts for forms, letters, labels, slips and bills. Edit opens one on its paper."
         rows={own?.filter(({ SheetType }) => isShown(SheetType))}
         error={error}
         onRetry={refetch}
@@ -80,19 +90,31 @@ export function Layouts() {
       <ListPage
         title="Built-in Sheets"
         where={`${where} > Sheets`}
-        about="They come with the program and never change. To have one of your own, copy it in the Windows app."
+        about={
+          built.all
+            ? "They come with the program and never change. To have one of your own, copy it."
+            : "They come with the program and never change. To have one of your own, copy it in the Windows app."
+        }
         isReady
         error={null}
         onRetry={refetch}
       >
         <EditList
           label="Built-in Sheets"
-          rows={builtIn.filter((one) => isShown(one.kind))}
-          rowKey={(one) => builtIn.indexOf(one)}
-          nameOf={({ name }) => name}
+          rows={shipped.filter((one) => isShown(one.SheetType))}
+          rowKey={(one) => shipped.indexOf(one)}
+          nameOf={({ Description }) => Description}
+          menu={(one) => [
+            {
+              text: "Copy",
+              why: built.why ?? (copying.isCopying ? "Another one is copied right now." : undefined),
+              ...missing("Setup"),
+              onSelect: () => void copying.copyBuiltIn(one),
+            },
+          ]}
           columns={[
-            { id: "name", head: "Description", kind: "show", show: ({ name }) => name },
-            { id: "kind", head: "Kind", width: "12rem", kind: "show", show: (one) => kindName(one.kind) },
+            { id: "name", head: "Description", kind: "show", show: ({ Description }) => Description },
+            { id: "kind", head: "Kind", width: "12rem", kind: "show", show: (one) => kindName(one.SheetType) },
           ]}
         />
       </ListPage>
@@ -113,7 +135,7 @@ const columnsWith = (tooLong: TooLongCounts): readonly EditColumn<Def>[] => [
       return (
         <span className={styles.kind}>
           {kindName(SheetType)}
-          {count > 0 && <Mark kind="attention">{count === 1 ? "1 text doesn't fit" : `${count} texts don't fit`}</Mark>}
+          {count > 0 && <Mark kind="attention">{markOf(SheetType, count)}</Mark>}
         </span>
       );
     },
@@ -130,22 +152,23 @@ const columnsWith = (tooLong: TooLongCounts): readonly EditColumn<Def>[] => [
 
 export interface Copying {
   copy: (def: Def) => Promise<boolean>;
+  /** One of the practice's own, of one that comes with the program. */
+  copyBuiltIn: (one: BuiltIn) => Promise<boolean>;
   isCopying: boolean;
 }
 
+type Body = Operations["saveSheetDef"]["Body"];
 /** A second layout like this one. It lives with the page: when an answer was lost, the same copy is asked for again and no third one is made. */
 function useCopy(): Copying {
   const { save, isSaving } = useSave("saveSheetDef");
   const [isReading, setReading] = useState(false);
   const again = useListsAgain();
   const tell = useTell();
-  const copy = async (def: Def): Promise<boolean> => {
+  const make = async (name: string, bodyOf: () => Promise<Body>, more = ""): Promise<boolean> => {
     setReading(true);
     let saved: Saved<"saveSheetDef">;
     try {
-      const { data } = await read("getSheetDefWhole", { Path: { SheetDefNum: def.SheetDefNum } });
-      const Body: Operations["saveSheetDef"]["Body"] = copyOf(data);
-      saved = await save({ Body });
+      saved = await save({ Body: await bodyOf() });
     } catch (error) {
       saved = { ok: false, error };
     }
@@ -155,8 +178,27 @@ function useCopy(): Copying {
       return false;
     }
     again("SheetDefs", "SheetFieldDefs");
-    tell({ kind: "done", text: `${nameOf(def)} is copied as ${saved.data.SheetDef.Description}.` });
+    tell({ kind: "done", text: `${name} is copied as ${saved.data.SheetDef.Description}.${more}` });
     return true;
   };
-  return { copy, isCopying: isSaving || isReading };
+  return {
+    copy: (def) =>
+      make(nameOf(def), async () =>
+        copyOf((await read("getSheetDefWhole", { Path: { SheetDefNum: def.SheetDefNum } })).data),
+      ),
+    copyBuiltIn: (one) =>
+      make(
+        one.Description,
+        async () => {
+          const whole = await readBuiltIn(one);
+          // Without its fields it would be an empty sheet with the name of a full one.
+          if (!whole?.SheetDef || !whole.Fields) throw new Error("The built-in layout didn't come with its fields");
+          return copyOfBuiltIn(whole);
+        },
+        one.SheetType === "MedicalHistory"
+          ? " It names allergies and problems that may not be in your lists: look them over."
+          : "",
+      ),
+    isCopying: isSaving || isReading,
+  };
 }

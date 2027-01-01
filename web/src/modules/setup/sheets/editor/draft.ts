@@ -45,7 +45,7 @@ export interface Steps {
   past: readonly Draft[];
   now: Draft;
   future: readonly Draft[];
-  /** What somebody has taken away, by keys: with Delete, or by undoing. */
+  /** What somebody has taken away, with Delete or by undoing: by keys, and once it has a number also by the key of that (`keyOf`). */
   removed: ReadonlySet<string>;
   /** What the last step did, where the next one of the same kind belongs to it: typing in one field is one step. */
   last: string | null;
@@ -64,6 +64,15 @@ const gone = (from: Draft, to: Draft): readonly string[] => {
   return from.items.map(({ key }) => key).filter((key) => !there.has(key));
 };
 
+/** What is known of these, by both of their keys. */
+function bothKeys({ items }: Draft, keys: readonly string[]): readonly string[] {
+  const numbers = new Map(items.map(({ key, field }) => [key, field.SheetFieldDefNum]));
+  return keys.flatMap((key) => {
+    const number = numbers.get(key);
+    return number === undefined ? [key] : [key, keyOf(number)];
+  });
+}
+
 /** One step. `typing`: the same word as last time belongs to the same step. `deletes`: the keys of what is taken away on purpose. */
 export function step(
   steps: Steps,
@@ -75,7 +84,7 @@ export function step(
     past: isSameStep ? steps.past : [...steps.past, steps.now].slice(-mostSteps),
     now,
     future: [],
-    removed: new Set([...steps.removed, ...deletes]),
+    removed: new Set([...steps.removed, ...bothKeys(steps.now, deletes)]),
     last: typing,
   };
 }
@@ -84,7 +93,7 @@ const moved = (steps: Steps, now: Draft, past: readonly Draft[], future: readonl
   past,
   now,
   future,
-  removed: new Set([...steps.removed, ...gone(steps.now, now)]),
+  removed: new Set([...steps.removed, ...bothKeys(steps.now, gone(steps.now, now))]),
   last: null,
 });
 export function undone(steps: Steps): Steps {
@@ -142,7 +151,7 @@ export function lostIn(base: Whole, { now, removed }: Steps): number {
 
 /**
  * After a save. New fields have numbers now, in the order in which they were sent, and get them in every step, so that undoing never makes one
- * twice.
+ * twice. Their keys stay: what was chosen is still chosen.
  */
 export function afterSave(steps: Steps, sent: Draft, before: Whole, answer: Whole): Steps {
   const old = new Set(before.Fields.map(({ SheetFieldDefNum }) => SheetFieldDefNum));
@@ -152,26 +161,37 @@ export function afterSave(steps: Steps, sent: Draft, before: Whole, answer: Whol
   const made = sent.items.filter(({ field }) => !old.has(field.SheetFieldDefNum));
   const numbers = new Map(made.map(({ key }, at) => [key, fresh[at]]));
   const SheetDefNum = answer.SheetDef.SheetDefNum ?? null;
-  // The key becomes that of its number too: by it is told what somebody takes away later.
   const renewed = ({ def, items }: Draft): Draft => ({
     def,
     items: items.map((item) => {
       const SheetFieldDefNum = numbers.get(item.key);
       if (SheetFieldDefNum === undefined) return item;
-      return { key: keyOf(SheetFieldDefNum), field: { ...item.field, SheetFieldDefNum, SheetDefNum } };
+      return { key: item.key, field: { ...item.field, SheetFieldDefNum, SheetDefNum } };
     }),
   });
-  const removed = new Set([...steps.removed].map((key) => (numbers.has(key) ? keyOf(numbers.get(key)) : key)));
+  // One that was taken away while the save was on its way has a number too.
+  const gone = [...numbers].flatMap(([key, number]) => (steps.removed.has(key) ? [keyOf(number)] : []));
   // What was typed while the save was on its way stays.
-  const now = steps.now === sent ? inOrderOf(draftOf(answer), renewed(sent)) : renewed(steps.now);
-  return { past: steps.past.map(renewed), now, future: steps.future.map(renewed), removed, last: null };
+  const now = steps.now === sent ? withKeys(draftOf(answer), renewed(sent)) : renewed(steps.now);
+  return {
+    past: steps.past.map(renewed),
+    now,
+    future: steps.future.map(renewed),
+    removed: new Set([...steps.removed, ...gone]),
+    last: null,
+  };
 }
 
-/** What the server says, in the order in which one works with it. */
-function inOrderOf({ def, items }: Draft, mine: Draft): Draft {
-  const places = new Map(mine.items.map(({ key }, at) => [key, at]));
-  const placeOf = ({ key }: Item) => places.get(key) ?? Number.MAX_SAFE_INTEGER;
-  return { def, items: [...items].sort((one, other) => placeOf(one) - placeOf(other)) };
+/** What the server says, with the keys and in the order in which one works with it. */
+function withKeys({ def, items }: Draft, mine: Draft): Draft {
+  const own = new Map(mine.items.map(({ key, field }, at) => [field.SheetFieldDefNum, { key, at }]));
+  const placeOf = ({ field }: Item) => own.get(field.SheetFieldDefNum)?.at ?? Number.MAX_SAFE_INTEGER;
+  return {
+    def,
+    items: [...items]
+      .sort((one, other) => placeOf(one) - placeOf(other))
+      .map(({ key, field }) => ({ key: own.get(field.SheetFieldDefNum)?.key ?? key, field })),
+  };
 }
 
 // ---- Two people -----------------------------------------------------------------------------------------------------------------------
