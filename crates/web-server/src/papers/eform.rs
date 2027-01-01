@@ -182,11 +182,11 @@ impl Whole {
             let mut fields = Vec::with_capacity(row.len());
             for at in &row {
                 let (field, is_hidden) = (&self.fields[*at], hidden[*at]);
-                let is_alone = ALONE.contains(&field.field_type.as_str());
-                let space_right = if is_alone { right } else { or(field.space_to_right, right) };
+                let is_full = FULL.contains(&field.field_type.as_str());
+                let space_right = if is_full { right } else { or(field.space_to_right, right) };
                 let free = width - 5.0 - space_right - 10.0;
                 fields.push(FormField {
-                    width: match (is_alone, field.is_width_percentage, field.width) {
+                    width: match (is_full, field.is_width_percentage, field.width) {
                         (true, ..) => FieldWidth::Free,
                         (_, true, share) => FieldWidth::Share(share, field.min_width),
                         (_, _, width) if width > 0.0 => FieldWidth::Fixed(width),
@@ -352,15 +352,17 @@ fn split(list: &str) -> Vec<&str> {
 
 // Rows.
 
-/// What never stands beside another field.
-const ALONE: [&str; 3] = ["SigBox", "PageBreak", "MedicationList"];
+/// What is as wide as the form, whatever the field says.
+const FULL: [&str; 3] = ["SigBox", "PageBreak", "MedicationList"];
+/// What can stand beside another of these. Anything else has its row for itself (`EFormFieldDefs.IsHorizStackableType`).
+const BESIDE: [&str; 5] = ["TextField", "DateField", "CheckBox", "RadioButtons", "Label"];
 
 /// The places of the fields that stand side by side. A hidden one keeps its place in its row, so what stood beside it stays where it is.
 fn rows(fields: &[Field]) -> Vec<Vec<usize>> {
-    let is_alone = |field: &Field| ALONE.contains(&field.field_type.as_str());
+    let may_share = |field: &Field| BESIDE.contains(&field.field_type.as_str());
     let mut rows: Vec<Vec<usize>> = Vec::new();
     for (at, field) in fields.iter().enumerate() {
-        let is_beside = field.is_horiz_stacking && at > 0 && !is_alone(field) && !is_alone(&fields[at - 1]);
+        let is_beside = field.is_horiz_stacking && at > 0 && may_share(field) && may_share(&fields[at - 1]);
         match rows.last_mut() {
             Some(row) if is_beside => row.push(at),
             _ => rows.push(vec![at]),

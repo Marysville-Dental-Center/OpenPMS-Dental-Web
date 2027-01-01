@@ -2034,6 +2034,77 @@
       ],
       "missing": [],
       "unseen": []
+    },
+    {
+      "name": "a person of the family and an insurance stand alone, and what comes after them begins a new row",
+      "Fields": [
+        {
+          "EFormFieldNum": 1,
+          "FieldType": "TextField",
+          "ValueLabel": "City",
+          "ValueString": ""
+        },
+        {
+          "EFormFieldNum": 2,
+          "FieldType": "PatientList",
+          "ValueLabel": "{\"Label\":\"Guardian\"}",
+          "ValueString": "",
+          "IsHorizStacking": true
+        },
+        {
+          "EFormFieldNum": 3,
+          "FieldType": "TextField",
+          "ValueLabel": "Phone",
+          "ValueString": "",
+          "IsHorizStacking": true
+        },
+        {
+          "EFormFieldNum": 4,
+          "FieldType": "InsPick",
+          "ValueLabel": "Insurance",
+          "ValueString": "",
+          "IsHorizStacking": true
+        },
+        {
+          "EFormFieldNum": 5,
+          "FieldType": "DateField",
+          "ValueLabel": "Since",
+          "ValueString": "",
+          "IsHorizStacking": true
+        },
+        {
+          "EFormFieldNum": 6,
+          "FieldType": "CheckBox",
+          "ValueLabel": "Changed",
+          "ValueString": "",
+          "IsHorizStacking": true
+        }
+      ],
+      "pages": [
+        {
+          "number": 1,
+          "rows": [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [
+              4
+            ],
+            [
+              5,
+              6
+            ]
+          ]
+        }
+      ],
+      "missing": [],
+      "unseen": []
     }
   ]
 }
