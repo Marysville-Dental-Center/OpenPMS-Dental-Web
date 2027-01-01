@@ -77,7 +77,7 @@ begun, and the page says so.
 
 **ACH status** stands beside the entry date of a payment that PaySimple takes from a bank account. **...** > **Check ACH status** asks PaySimple now (`checkPaySimpleAchPayment`); a new status and its line in the note are then on the page.
 
-**Print Receipt** shows what the card company gave for the payment (`Payment.Receipt`) as a strip of paper, and prints it; the audit trail hears of it. **E-Mail Receipt**, where the practice allows it (`AllowEmailCCReceipt`), opens a new e-mail to the patient with the same paper.
+**Print Receipt** shows what the card company gave for the payment (`Payment.Receipt`) as a strip of paper, and prints it; the audit trail hears of it. **E-Mail Receipt**, where the practice allows it (`AllowEmailCCReceipt`), opens a new e-mail to the patient with the same paper, from the address of the patient's clinic, else of the practice, also when one has an address of one's own.
 
 **Refund (work not performed)** is Refund with what comes off the account: for each split on a procedure or an adjustment an adjustment of the type `RefundAdjustmentType`, which one can change or leave out. Both go in one save.
 

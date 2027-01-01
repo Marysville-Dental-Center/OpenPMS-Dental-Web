@@ -49,6 +49,8 @@ let programs: object[];
 /** Lists of the practice that only some tests need. */
 let extra: Record<string, object[]>;
 let window: Window;
+/** Only the e-mail asks for more of the patient than the window has. */
+let patient: object | null;
 let sent: { name: string; body: Record<string, unknown> | undefined; etag: string | null; key: string | null }[];
 /** What a save answers instead, by its path, one after the other: "lost" is no answer. */
 let refusals: Record<string, ("lost" | { status: number; code: string; [more: string]: unknown })[]>;
@@ -123,6 +125,7 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   }
   if (path === "/payplans") return say(200, { Items: payPlans, Next: null });
   if (path === "/adjustments/NewEdit") return say(200, { IsGuarantorInCollections: true });
+  if (path === "/patients/1" && patient) return say(200, patient);
   if (method === "GET") return say(204);
   const name = `${method} ${path}${url.search}`;
   const head = new Headers(headers);
@@ -156,6 +159,7 @@ beforeEach(() => {
   };
   programs = [];
   extra = {};
+  patient = null;
   window = windowOf();
   sent = [];
   asked = [];
@@ -724,6 +728,35 @@ test("E-Mail Receipt gives the same paper to the API, where the practice allows 
   await waitFor(() => expect(sent.map(({ name }) => name)).toEqual(["POST /emailattaches/Files"]));
   const form = sent[0]?.body as unknown as FormData;
   expect((form.get("File") as File).name).toBe("Receipt.pdf");
+});
+
+test.each([
+  ["the patient's clinic", 4, "south@example.com"],
+  ["the practice, when the patient has no clinic", null, "office@example.com"],
+])("E-Mail Receipt goes out from %s, not from one's own address", async (_, ClinicNum, expected) => {
+  const address = (EmailAddressNum: number, EmailUsername: string, UserNum: number | null) => ({
+    ...{ EmailAddressNum, EmailUsername, UserNum },
+    ...{ SenderAddress: "", CredentialState: "Stored" },
+  });
+  prefs = { ...prefs, AllowEmailCCReceipt: "1", EmailDefaultAddressNum: "1" };
+  extra = {
+    Clinics: [{ ClinicNum: 4, Abbr: "South", Description: "South", EmailAddressNum: 2, EmailAliasOverride: "" }],
+    EmailAddresses: [
+      address(1, "office@example.com", null),
+      address(2, "south@example.com", null),
+      address(3, "desk@example.com", 1),
+    ],
+  };
+  patient = { PatNum: 1, FName: "Ines", LName: "Demo", Email: "ines@example.com", ClinicNum };
+  granted = [...all, "EmailSend"];
+  const { Payment } = stored();
+  window = stored({ Payment: { ...Payment, Receipt: "Made-up receipt" } as typeof Payment });
+  open("/payments/7");
+  await screen.findByRole("button", { name: "Print Receipt" });
+  press("More actions");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "E-Mail Receipt" }));
+  const from = await screen.findByLabelText<HTMLSelectElement>(/^From/);
+  expect(from.selectedOptions[0]?.text).toBe(expected);
 });
 
 test("Refund of work that was not performed: what the payment was on comes off the account in the same save", async () => {

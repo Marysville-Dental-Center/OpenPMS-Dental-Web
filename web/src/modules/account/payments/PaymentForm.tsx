@@ -501,7 +501,7 @@ export function PaymentForm({
         name: `receipt ${stored?.PayNum}`,
       },
     );
-  /** The same paper as Print Receipt, with an e-mail to the patient whose payment it is. */
+  /** The same paper as Print Receipt, with an e-mail to the patient whose payment it is, from that patient's clinic (FormPayment:597). */
   const emailReceipt = async () => {
     if (busy || !stored) return;
     setMessage(null);
@@ -515,6 +515,7 @@ export function PaymentForm({
       PatNum: stored.PatNum ?? PatNum,
       Attach: [{ name: receiptName, ActualFileName }],
       Subject: `Receipt for payment received ${date(stored.PayDate)}`,
+      From: "Clinic",
       MsgType: "PaymentReceipt",
     });
   };
