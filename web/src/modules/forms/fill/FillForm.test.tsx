@@ -542,6 +542,17 @@ test("changed by somebody else: one is asked before it is overwritten", async ()
   expect(saves().map(({ match }) => match)).toEqual(['"1"', '"5"']);
 });
 
+test("a picture that can't be read is said once above the paper, until one closes that", async () => {
+  stored.more = [picture("rules.png")];
+  troubles["/practicefiles/File"] = [[503, "store_unavailable"]];
+  await open();
+  const told = "A picture of this form could not be read.";
+  const bar = (await screen.findByText(told)).closest("[role]") as HTMLElement;
+  await act(async () => void fireEvent.click(within(bar).getByRole("button")));
+  expect(screen.queryByText(told)).toBeNull();
+  screen.getByText("A picture of this form is not shown.", { selector: "p" });
+});
+
 test("a form that is gone isn't called a patient", async () => {
   troubles = { "/sheets/7/Whole": [[404, "not_found"]] };
   window.history.replaceState(null, "", "/forms/7?PatNum=912");

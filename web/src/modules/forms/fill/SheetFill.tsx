@@ -116,6 +116,8 @@ export function SheetFill({
   const give = useOutput();
   const text = useRef<{ key: string; at: number | null } | null>(null);
   const seen = useSeen();
+  /** Who works here has read it. */
+  const [isUnseenTold, setUnseenTold] = useState(false);
 
   const { sheet, SheetNum } = opened;
   const { head, fields } = draft;
@@ -690,6 +692,11 @@ export function SheetFill({
           {opened.head.IsDeleted && (
             <Bar kind="warning">
               {head.IsDeleted ? "This sheet is deleted." : "This sheet is taken back with the next save."}
+            </Bar>
+          )}
+          {seen.isUnseen && !isUnseenTold && (
+            <Bar kind="warning" onClose={() => setUnseenTold(true)}>
+              A picture of this form could not be read.
             </Bar>
           )}
           {isHalfDone && (
