@@ -187,6 +187,7 @@ export function AddressPanel({
   readOnly,
   mayHaveUser,
   forUser = null,
+  hasCertificates = true,
   userName,
   onClose,
 }: {
@@ -197,6 +198,8 @@ export function AddressPanel({
   mayHaveUser: boolean;
   /** Whose a new one is. */
   forUser?: number | null;
+  /** Those for encrypted mail are the practice's to look after. */
+  hasCertificates?: boolean;
   userName: (user: number | null) => string;
   onClose: () => void;
 }) {
@@ -365,7 +368,7 @@ export function AddressPanel({
       }}
     >
       {row && !readOnly && <State row={row} isShared={!mayHaveUser && !row.UserNum} />}
-      {row && !readOnly && <Certificates EmailAddressNum={key} />}
+      {row && !readOnly && hasCertificates && <Certificates EmailAddressNum={key} />}
     </RecordPanel>
   );
 }

@@ -26,35 +26,73 @@ test("who one is here, as the practice has set it", async () => {
   await expectNoAxeFaults();
 });
 
-test("a setting that is there or not: switched on with an empty text, and off by taking it away", async () => {
-  const { of, prefs } = open("/me?part=view");
-  fireEvent.click(await turnOn(/^Close\/Log off message is suppressed/));
+test("a setting that says no by being there: switched off with an empty text, and on by taking it away", async () => {
+  const { of, prefs } = open("/me?part=log-off");
+  const ask = await turnOn(/^Ask me before I log off/);
+  expect(ask.checked).toBe(true);
+  fireEvent.click(ask);
   await waitFor(() => expect(prefs().some((one) => one.FkeyType === "SuppressLogOffMessage")).toBe(true));
-  const one = await turnOn(/^Close\/Log off message is suppressed/);
-  await waitFor(() => expect(one.checked).toBe(true));
+  await waitFor(() => expect(ask.checked).toBe(false));
+  screen.getByText(/^On this computer you are logged off after 20 minutes without use\./);
   await expectNoAxeFaults();
-  fireEvent.click(one);
-  await waitFor(() => expect(one.checked).toBe(false));
+  fireEvent.click(ask);
+  await waitFor(() => expect(ask.checked).toBe(true));
   expect(of(set).map(({ body }) => body)).toEqual([
     { Items: [{ FkeyType: "SuppressLogOffMessage", ValueString: "" }] },
     { Items: [{ FkeyType: "SuppressLogOffMessage", ValueString: null }] },
   ]);
 });
 
+test("one that says yes by being there", async () => {
+  const { of } = open("/me?part=chart");
+  const own = await turnOn(/^Show my own procedures in another color/);
+  expect(own.checked).toBe(false);
+  fireEvent.click(own);
+  await waitFor(() => expect(own.checked).toBe(true));
+  expect(of(set)[0]?.body).toEqual({ Items: [{ FkeyType: "ToothChartUsesDiffColorByProv", ValueString: "" }] });
+});
+
 test("commlogs: what nobody has chosen is on, and a choice is 1 or 0", async () => {
   const { of } = open("/me?part=commlog");
-  const date = await turnOn(/^Date \/ Time/);
+  const date = await turnOn(/^Set Date \/ Time to now/);
   await waitFor(() => expect(date.checked).toBe(true));
-  const note = await turnOn(/^Note/);
+  const note = await turnOn(/^Clear Note/);
   await waitFor(() => expect(note.checked).toBe(false));
   fireEvent.click(note);
   await waitFor(() => expect(note.checked).toBe(true));
   expect(of(set)[0]?.body).toEqual({ Items: [{ FkeyType: "CommlogPersistClearNote", ValueString: "1" }] });
 });
 
+test("tasks: both choices, and from how many lists popups come", async () => {
+  const { of } = open("/me?part=tasks");
+  await screen.findByText(/^Popups come from 4 lists, 1 is blocked\./);
+  fireEvent.click(await turnOn(/^Show tasks collapsed at first/));
+  await waitFor(() => expect(of(set)[0]?.body).toEqual({ Items: [{ FkeyType: "TaskCollapse", ValueString: "1" }] }));
+  await expectNoAxeFaults();
+});
+
+test("dictation: each choice is saved at once, with what stood there before", async () => {
+  const { of } = open("/me?part=dictation");
+  const first = await screen.findByRole<HTMLSelectElement>("combobox", { name: "Show first" });
+  expect(first.selectedOptions[0]?.textContent).toBe("Summary");
+  await expectNoAxeFaults();
+  fireEvent.click(screen.getByRole("radio", { name: "Hold it while I speak" }));
+  const own = "POST /preferences/UpdateUserProgramSetting";
+  await waitFor(() => expect(of(own)).toHaveLength(1));
+  await waitFor(() =>
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Hold it while I speak" }).checked).toBe(true),
+  );
+  fireEvent.change(first, { target: { value: "0" } });
+  await waitFor(() => expect(of(own)).toHaveLength(2));
+  expect(of(own).map(({ body }) => body)).toEqual([
+    { Setting: "DictationHoldToTalk", SettingValue: "1", ValueOld: null },
+    { Setting: "DictationShowFirst", SettingValue: "AsDictated", ValueOld: "Summary" },
+  ]);
+});
+
 test("a setting whose answer is lost isn't sent again", async () => {
   const { of } = open("/me?part=commlog", { instead: ({ name }) => (name === set ? lost() : undefined) });
-  fireEvent.click(await turnOn(/^End/));
+  fireEvent.click(await turnOn(/^Clear End/));
   await screen.findByText(/The answer was lost, so it may have been saved/);
   expect(of(set)).toHaveLength(1);
 });
@@ -93,16 +131,26 @@ test("one's own mail address says when it has to be signed in again", async () =
   const { of } = open("/me?part=email");
   await screen.findByText("The mail service refused it. Sign in again.");
   expect(of("GET /emailaddresses")[0]?.query).toEqual({ UserNum: "1" });
-  // Changing one needs the permission Setup; looking at it doesn't.
-  expect(screen.getByRole("button", { name: "Open" })).toBeTruthy();
+  // It is theirs alone, so they need no permission.
+  await screen.findByRole("button", { name: "Edit" });
   await expectNoAxeFaults();
 });
 
-test("who has no address needs the permission to get one", async () => {
+test("one that the practice or a clinic sends from too is changed in Setup, by whoever may", async () => {
+  open("/me?part=email", { prefs: { EmailDefaultAddressNum: "7" } });
+  await screen.findByText(/is changed in Setup, Manage, E-mail\.$/);
+  expect(screen.getByRole("button", { name: "Open" })).toBeTruthy();
+  open("/me?part=email", { rows: { Clinics: [{ ClinicNum: 4, EmailAddressNum: 7 }] } });
+  await screen.findByText(/is changed in Setup, Manage, E-mail\.$/);
+  open("/me?part=email", { prefs: { EmailDefaultAddressNum: "7" }, has: ["Setup"] });
+  await screen.findByRole("button", { name: "Edit" });
+});
+
+test("who has no address adds one without a permission", async () => {
   const none = { Items: [], Next: null, ServerDateTime: "2027-01-12T09:00:00-08:00" };
   open("/me?part=email", { instead: ({ name }) => (name === "GET /emailaddresses" ? none : undefined) });
   await screen.findByText(/You have none/);
-  expect(screen.getByRole("button", { name: "Add" }).getAttribute("aria-disabled")).toBe("true");
+  expect(screen.getByRole("button", { name: "Add" }).getAttribute("aria-disabled")).toBeNull();
 });
 
 test("About: the versions, what is down, and the earlier versions", async () => {

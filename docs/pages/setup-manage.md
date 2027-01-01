@@ -29,7 +29,7 @@ page says where it is in the Windows app.
 `FormEmailAddresses`, `FormEmailAddressEdit`, `FormEmailCertRegister`, `FormEmailTemplateEdit`, `FormEmailAutographEdit`,
 `FrmEmailMasterTemplate`. The parts are in the address: `?view=templates`, `autographs`, `master`.
 
-The form of one address also opens as a panel from other modules: `openPanel("email-address", { EmailAddressNum })`, or `{ UserNum }` for a new one of that user. My settings uses it for a person's own address (File > User Email Address). Without Setup it can only be looked at, as the API saves no address without it.
+The form of one address also opens as a panel from other modules: `openPanel("email-address", { EmailAddressNum })`, or `{ UserNum }` for a new one of that user. My settings uses it for a person's own address (File > User Email Address). Without Setup one changes only one's own there, and looks at any other ([me.md](me.md#ones-own-e-mail-address)).
 
 | | Rule |
 |---|---|

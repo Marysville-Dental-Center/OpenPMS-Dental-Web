@@ -2,6 +2,7 @@
 // One e-mail address with its servers, password and sign-in, for other modules: My settings has that of each person (File > User Email
 // Address, FormEmailAddressEdit).
 import { useLists } from "../../../app/lists";
+import { useAddressBlocked } from "../../../app/ownAddress";
 import type { PanelProps } from "../../../app/panels";
 import { useRights } from "../../../app/rights";
 import { Panel } from "../../../ui/Panel";
@@ -18,10 +19,11 @@ declare module "../../../app/panels" {
 
 export default function EmailAddress({ inputs, onClose }: PanelProps<"email-address">) {
   const { lists, error, refetch } = useLists("EmailAddresses", "Userods");
-  const { missing, isKnown } = useRights();
-  const allowed = missing("Setup");
+  const { isKnown, may } = useRights();
+  const blocked = useAddressBlocked();
   const number = "EmailAddressNum" in inputs ? inputs.EmailAddressNum : undefined;
   const row = lists?.EmailAddresses.find(({ EmailAddressNum }) => EmailAddressNum === number);
+  const allowed = blocked(row ?? inputs);
   const isOff = Boolean(allowed.needs || allowed.why);
   // A new one can't be looked at: without the permission there is nothing to show.
   if (lists && isKnown && (row || (number === undefined && !isOff)))
@@ -31,6 +33,7 @@ export default function EmailAddress({ inputs, onClose }: PanelProps<"email-addr
         lists={lists}
         readOnly={isOff}
         mayHaveUser={false}
+        hasCertificates={may("Setup")}
         forUser={"UserNum" in inputs ? inputs.UserNum : null}
         userName={(user) => lists.Userods.find(({ UserNum }) => UserNum === user)?.UserName ?? ""}
         onClose={onClose}

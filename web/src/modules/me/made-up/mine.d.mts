@@ -6,5 +6,6 @@ export interface Asked {
 export const updates: readonly object[];
 export function makeMine(world: { UserNum: number; today: string }): {
   prefs: () => readonly { FkeyType: string; ValueString: string }[];
+  settings: () => readonly { SettingKey: string; SettingValue: string }[];
   routes: Readonly<Record<string, (asked: Asked) => object | undefined>>;
 };

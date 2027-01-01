@@ -10,10 +10,13 @@ export function makeMine({ UserNum, today }) {
   let next = 900;
   let prefs = [
     { UserOdPrefNum: 1, UserNum, Fkey: 0, FkeyType: "CommlogPersistClearNote", ValueString: "0", ClinicNum: null },
+    { UserOdPrefNum: 2, UserNum, Fkey: 33, FkeyType: "TaskListBlock", ValueString: "1", ClinicNum: null },
   ];
+  let fork = [{ SettingKey: `DictationShowFirst${UserNum}`, SettingValue: "Summary" }];
   let pin = { HasPin: true, DateTimeSet: "2026-10-12T16:30:00Z" };
   return {
     prefs: () => prefs,
+    settings: () => fork,
     routes: {
       "POST /userodprefs/Set": ({ body }) => {
         for (const { FkeyType, Fkey = 0, ValueString } of body.Items) {
@@ -24,6 +27,21 @@ export function makeMine({ UserNum, today }) {
         }
         return undefined;
       },
+      "POST /preferences/UpdateUserProgramSetting": ({ body: { Setting, SettingValue } }) => {
+        const SettingKey = `${Setting}${UserNum}`;
+        fork = [...fork.filter((one) => one.SettingKey !== SettingKey), { SettingKey, SettingValue }];
+        return { Changed: [Setting] };
+      },
+      "GET /tasksubscriptions": () => ({
+        Items: [31, 32, 33, 34].map((TaskListNum) => ({
+          TaskSubscriptionNum: TaskListNum,
+          UserNum,
+          TaskListNum,
+          TaskNum: null,
+        })),
+        Next: null,
+        ServerDateTime: `${today}T09:00:00-08:00`,
+      }),
       "GET /frontdesk/pins/Me": () => pin,
       "POST /frontdesk/pins/Me/New": () => {
         pin = { HasPin: true, DateTimeSet: `${today}T09:00:00-08:00` };

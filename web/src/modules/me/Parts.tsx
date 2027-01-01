@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The parts of My settings: who one is here, how pages look, keys, mail, tasks, commlogs, and the PIN for the shared devices.
+// The parts of My settings: who one is here, chart, logging off, mail, tasks, commlogs, dictation, the PIN for the shared devices, and keys.
 import { useState } from "react";
 import { useClinics } from "../../app/clinics";
 import { useInPractice } from "../../app/clock";
 import { useApi } from "../../app/data";
-import { type Density, setDensity, useDensity } from "../../app/density";
 import { Link } from "../../app/Link";
 import { useLists } from "../../app/lists";
 import { NotRead } from "../../app/NotRead";
+import { useAddressBlocked } from "../../app/ownAddress";
 import { useOpenPanel } from "../../app/panels";
 import { lettersOf } from "../../app/patient";
 import { troubleOf } from "../../app/problems";
-import { useRights } from "../../app/rights";
 import { isInDoubt, useSave } from "../../app/saving";
 import { useSession } from "../../app/session";
 import { Bar } from "../../ui/Bar";
@@ -19,11 +18,12 @@ import { Button } from "../../ui/Button";
 import { Card, Facts } from "../../ui/Card";
 import { useAsk } from "../../ui/Dialog";
 import { shortDate, timeText } from "../../ui/dates";
-import { RadioField, SwitchField } from "../../ui/Field";
+import { ChoiceField, RadioField, SwitchField } from "../../ui/Field";
 import { useActiveKeys } from "../../ui/keys";
 import { Loading } from "../../ui/States";
 import styles from "./Me.module.css";
-import { type Kind, useOwn } from "./settings";
+import { beforeLogOff } from "./plan";
+import { type Kind, useDictationOwn, useOwn } from "./settings";
 
 /** The server may write a time as that of the practice or as UTC. */
 function useWhen(): (time: string | null | undefined) => string {
@@ -95,24 +95,18 @@ export function Who() {
   );
 }
 
-// ---- Windows and pages ------------------------------------------------------------------------------------------------------------------
+// ---- Chart and logging off ----------------------------------------------------------------------------------------------------------------
 
-const densities: readonly { value: Density; text: string }[] = [
-  { value: "comfortable", text: "Comfortable" },
-  { value: "compact", text: "Compact: more on the screen" },
-  { value: "touch", text: "Large, for a tablet" },
-];
-
-/** On where the row is there, whatever it says. */
-const Present = ({ kind, label, hint }: { kind: Kind; label: string; hint?: string }) => {
+/** What a row says by being there, whatever stands in it. `isNo`: then it says no, and the switch is on without it. */
+const Present = ({ kind, label, hint, isNo = false }: { kind: Kind; label: string; hint?: string; isNo?: boolean }) => {
   const { stored, set, isKnown } = useOwn();
   return (
     <SwitchField
       label={label}
       hint={hint}
-      checked={stored(kind) !== undefined}
+      checked={(stored(kind) !== undefined) !== isNo}
       why={isKnown ? undefined : "It is being read."}
-      onChange={(next) => void set(kind, next ? "" : null)}
+      onChange={(next) => void set(kind, next !== isNo ? "" : null)}
     />
   );
 };
@@ -132,37 +126,34 @@ const Flag = ({ kind, label, hint, usual }: { kind: Kind; label: string; hint?: 
   );
 };
 
-export function View() {
-  const density = useDensity();
+export const Chart = () => (
+  <Card title="Chart">
+    <Present
+      kind="ToothChartUsesDiffColorByProv"
+      label="Show my own procedures in another color on the tooth chart"
+      hint="For somebody who is a provider"
+    />
+  </Card>
+);
+
+export function LoggingOff() {
   const { session } = useSession();
   const { stored } = useOwn();
   const minutes = stored("LogOffTimerOverride");
   return (
-    <>
-      <Card title="How close things stand">
-        <RadioField label="On this computer" value={density} choices={densities} onChange={setDensity} />
-      </Card>
-      <Card title="Chart">
-        <Present
-          kind="ToothChartUsesDiffColorByProv"
-          label="Tooth chart uses a different color for your own procedures"
-          hint="For somebody who is a provider"
-        />
-      </Card>
-      <Card title="Logging off">
-        <Present
-          kind="SuppressLogOffMessage"
-          label="Close/Log off message is suppressed"
-          hint="In the Windows app. Here nobody is asked, unless something isn't saved."
-        />
-        <p className={styles.quiet}>
-          {session.IdleMinutes === null
-            ? "On this computer nobody is logged off after a time without use."
-            : `On this computer you are logged off after ${session.IdleMinutes} minutes without use.`}
-          {minutes ? ` For you the practice has set ${minutes} minutes.` : ""}
-        </p>
-      </Card>
-    </>
+    <Card title="Logging off">
+      <Present
+        kind="SuppressLogOffMessage"
+        {...beforeLogOff}
+        hint="In the Windows app. Here nobody is asked, unless something isn't saved."
+      />
+      <p className={styles.quiet}>
+        {session.IdleMinutes === null
+          ? "On this computer nobody is logged off after a time without use."
+          : `On this computer you are logged off after ${session.IdleMinutes} minutes without use. The practice sets this.`}
+        {minutes ? ` For you it has set ${minutes} minutes.` : ""}
+      </p>
+    </Card>
   );
 }
 
@@ -197,7 +188,7 @@ export function Mail() {
   const when = useWhen();
   const { UserNum } = useSession().session.User;
   const openPanel = useOpenPanel();
-  const { missing, may } = useRights();
+  const blockedAt = useAddressBlocked();
   const { data, error, refetch } = useApi(
     "listEmailAddresses",
     { Query: { UserNum } },
@@ -205,17 +196,19 @@ export function Mail() {
   );
   if (!data) return error ? <NotRead error={error} onRetry={() => void refetch()} /> : <Loading />;
   const [own] = data.data.Items;
+  const blocked = blockedAt(own ?? { UserNum });
+  const isShut = Boolean(blocked.needs || blocked.why);
   return (
     <Card
       title="Your own address"
       actions={
         <Button
-          {...(!own && missing("Setup"))}
+          {...(!own && blocked)}
           onPress={() =>
             void openPanel("email-address", own ? { EmailAddressNum: own.EmailAddressNum ?? 0 } : { UserNum })
           }
         >
-          {!own ? "Add" : may("Setup") ? "Edit" : "Open"}
+          {!own ? "Add" : isShut ? "Open" : "Edit"}
         </Button>
       }
     >
@@ -232,6 +225,11 @@ export function Mail() {
               { name: "Last download", value: when(own.LastReceivedAt) },
             ]}
           />
+          {isShut && (
+            <p className={styles.quiet}>
+              The practice or a clinic sends from this address too, so it is changed in Setup, Manage, E-mail.
+            </p>
+          )}
         </>
       ) : (
         <p>You have none. Mail then goes out from the practice's address.</p>
@@ -242,27 +240,84 @@ export function Mail() {
 
 // ---- Tasks and commlogs -----------------------------------------------------------------------------------------------------------------
 
-export const Tasks = () => (
-  <Card title="Tasks and popups">
-    <Flag kind="TaskBlockedMakeSound" label="Blocked task popups still make notification sound" usual={false} />
-    <p>
-      Which lists pop up, and how they show, is in <Link to="/tasks">Tasks</Link>, under Manage Blocks and Options.
-    </p>
-  </Card>
-);
+export function Tasks() {
+  const { UserNum } = useSession().session.User;
+  const subscribed = useApi("listTaskSubscriptions", { Query: { UserNum, Limit: 1000 } }).data?.data.Items;
+  const { all } = useOwn();
+  const lists = new Set(subscribed?.flatMap(({ TaskListNum }) => TaskListNum || []));
+  const blocked = all("TaskListBlock").filter(({ ValueString }) => ValueString === "1").length;
+  return (
+    <Card
+      title="Tasks"
+      actions={
+        <Link to="/tasks" className={styles.entry}>
+          Open Tasks
+        </Link>
+      }
+    >
+      <Flag kind="TaskCollapse" label="Show tasks collapsed at first" usual={false} />
+      <Flag kind="TaskBlockedMakeSound" label="Play the sound also for popups that I have blocked" usual={false} />
+      <p>
+        {subscribed && `${popupsText(lists.size, blocked)} `}
+        Which lists pop up is in Tasks: a list's Subscribe, and Manage Blocks.
+      </p>
+    </Card>
+  );
+}
+/** "Popups come from 4 lists, 1 is blocked." */
+const popupsText = (lists: number, blocked: number): string => {
+  const from = lists === 0 ? "Popups come from no list" : `Popups come from ${lists} ${lists === 1 ? "list" : "lists"}`;
+  return `${from}${blocked === 0 ? "" : `, ${blocked} ${blocked === 1 ? "is" : "are"} blocked`}.`;
+};
 
 export const Commlogs = () => (
   <Card title="When a commlog stays open for the next one">
     <Flag
       kind="CommlogPersistUpdateDateTimeWithNewPatient"
-      label="Date / Time"
-      hint="Update it with Now when the patient changes."
+      label="Set Date / Time to now when the patient changes"
       usual
     />
-    <Flag kind="CommlogPersistClearEndDate" label="End" hint="Clear it after a commlog is made." usual />
-    <Flag kind="CommlogPersistClearNote" label="Note" hint="Clear it after a commlog is made." usual />
+    <Flag kind="CommlogPersistClearEndDate" label="Clear End" hint="After a commlog is made." usual />
+    <Flag kind="CommlogPersistClearNote" label="Clear Note" hint="After a commlog is made." usual />
   </Card>
 );
+
+// ---- Dictation --------------------------------------------------------------------------------------------------------------------------
+
+const views = [
+  { value: "AsDictated", text: "As Dictated" },
+  { value: "Summary", text: "Summary" },
+  { value: "FilledTemplate", text: "Filled Template" },
+] as const;
+type View = (typeof views)[number]["value"];
+
+export function Dictation() {
+  const { value, set, isKnown, error, refetch } = useDictationOwn();
+  if (!isKnown) return error ? <NotRead error={error} onRetry={refetch} /> : <Loading />;
+  const view = value("DictationShowFirst");
+  return (
+    <Card title="Dictation">
+      <RadioField
+        label="How you dictate"
+        value={value("DictationHoldToTalk") === "1" ? "1" : "0"}
+        choices={[
+          { value: "0", text: "Press Dictate to start, and again to stop" },
+          { value: "1", text: "Hold it while I speak" },
+        ]}
+        onChange={(next) => void set("DictationHoldToTalk", next)}
+      />
+      <ChoiceField<View>
+        label="Show first"
+        value={views.find((one) => one.value === view)?.value ?? "AsDictated"}
+        choices={views}
+        onChange={(next) => void set("DictationShowFirst", next)}
+      />
+      <p className={styles.quiet}>
+        Both count in the Windows app, on every computer. Here one press starts and another one stops.
+      </p>
+    </Card>
+  );
+}
 
 // ---- The PIN ----------------------------------------------------------------------------------------------------------------------------
 

@@ -1530,6 +1530,7 @@ updateTransworldAccountStatus
 updateTreatPlan
 updateTreatPlanFees
 updateUserGroup
+updateUserProgramSetting
 updateVaccineDef
 updateWorkflowCalendar
 updateWorkflowJob

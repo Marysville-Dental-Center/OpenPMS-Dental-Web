@@ -68,13 +68,17 @@ export function open(
   const ServerDateTime = `${today}T09:00:00-08:00`;
   const rowsOf = (name: string): readonly object[] =>
     name === "Prefs"
-      ? Object.entries({ EasyNoClinics: "1", ...prefs }).map(([PrefName, ValueString]) => ({
-          PrefName,
-          ValueString,
-        }))
+      ? Object.entries({ EasyNoClinics: "1", EmailDefaultAddressNum: "1", EmailNotifyAddressNum: "0", ...prefs }).map(
+          ([PrefName, ValueString]) => ({
+            PrefName,
+            ValueString,
+          }),
+        )
       : name === "UserOdPrefs"
         ? made.prefs()
-        : (rows[name] ?? lists[name] ?? []);
+        : name === "ForkSettings"
+          ? made.settings()
+          : (rows[name] ?? lists[name] ?? []);
   const fixed: Record<string, (query: URLSearchParams) => object> = {
     "GET /app/session": () => ({
       SessionId: "s1",

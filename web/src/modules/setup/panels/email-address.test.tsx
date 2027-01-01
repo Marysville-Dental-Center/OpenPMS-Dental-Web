@@ -20,9 +20,9 @@ vi.mock("../pages/this-computer", () => ({
     return <h1>Another page</h1>;
   },
 }));
-const start = (next: typeof inputs, has: readonly string[]) => {
+const start = (next: typeof inputs, has: readonly string[], lists = {}) => {
   inputs = next;
-  return openAt("/setup/this-computer", { has });
+  return openAt("/setup/this-computer", { has, lists });
 };
 const panel = async (name: string) => within(await screen.findByRole("complementary", { name }));
 
@@ -47,6 +47,26 @@ test("one that is there has its sign-in; without the permission it is only shown
   const look = await panel("Edit Email Address");
   expect(look.queryByRole("button", { name: "Save" })).toBeNull();
   expect(look.queryByRole("button", { name: "Sign in..." })).toBeNull();
+});
+
+const sendsFrom = (usual: string) => ({
+  Prefs: [
+    { PrefName: "EmailDefaultAddressNum", ValueString: usual },
+    { PrefName: "EmailNotifyAddressNum", ValueString: "0" },
+  ],
+});
+test("one's own needs no permission, unless the practice sends from it too; the certificates stay with Setup", async () => {
+  const { last } = start({ EmailAddressNum: 9003 }, [], sendsFrom("9001"));
+  const edit = await panel("Edit Email Address");
+  await edit.findByRole("button", { name: "Sign in..." });
+  expect(edit.queryByText(/certificate/i)).toBeNull();
+  fireEvent.change(edit.getByLabelText(/^Email address of sender/), { target: { value: "Fran <fran@example.com>" } });
+  fireEvent.click(edit.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(last("PUT /api/v1/emailaddresses/{}")).toBeTruthy());
+  start({ EmailAddressNum: 9003 }, [], sendsFrom("9003"));
+  const look = await panel("Edit Email Address");
+  await new Promise((done) => setTimeout(done, 50));
+  expect(look.queryByRole("button", { name: "Save" })).toBeNull();
 });
 
 test("a new one without the permission, and one that is gone, say so", async () => {

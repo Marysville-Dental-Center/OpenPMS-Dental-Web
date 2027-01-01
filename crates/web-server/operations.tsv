@@ -1530,6 +1530,7 @@ POST	/transworld/accounts/Status	updateTransworldAccountStatus	save
 PUT	/treatplans/{TreatPlanNum}	updateTreatPlan	save
 POST	/procedurelogs/UpdateFees	updateTreatPlanFees	save
 PUT	/usergroups/{UserGroupNum}	updateUserGroup	save
+POST	/preferences/UpdateUserProgramSetting	updateUserProgramSetting	save
 PUT	/vaccinedefs/{VaccineDefNum}	updateVaccineDef	save
 PUT	/workflow/calendar	updateWorkflowCalendar	save
 PUT	/workflow/jobs/{JobNum}	updateWorkflowJob	save

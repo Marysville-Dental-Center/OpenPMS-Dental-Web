@@ -3621,6 +3621,7 @@ export interface Operations {
   updateTreatPlan: { Path: { TreatPlanNum: number }; Body: Schemas["TreatPlanChange"]; Answer: Schemas["TreatPlan"] };
   updateTreatPlanFees: { Body: { PatNum: number; TreatPlanNum?: number | null }; Answer: Schemas["ProceduresWritten"] };
   updateUserGroup: { Path: { UserGroupNum: number }; Body: Schemas["UserGroupUpdate"]; Answer: Schemas["UserGroup"] };
+  updateUserProgramSetting: { Body: { Setting: "DictationHoldToTalk" | "DictationShowFirst" | "DictationTemplate"; SettingValue: string; ValueOld?: string | null }; Answer: Schemas["ProgramSettingsChanged"] };
   updateVaccineDef: { Path: { VaccineDefNum: number }; Body: Schemas["VaccineDefUpdate"]; Answer: Schemas["VaccineDef"] };
   updateWorkflowCalendar: { Query?: { ClinicNum?: number }; Body: Schemas["WorkflowCalendarUpdate"]; Answer: Schemas["WorkflowCalendar"] };
   updateWorkflowJob: { Path: { JobNum: number }; Body: Schemas["WorkflowJobUpdate"]; Answer: Schemas["WorkflowJob"] };
@@ -5173,6 +5174,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateTreatPlan: ["PUT", "/treatplans/{TreatPlanNum}"],
   updateTreatPlanFees: ["POST", "/procedurelogs/UpdateFees"],
   updateUserGroup: ["PUT", "/usergroups/{UserGroupNum}"],
+  updateUserProgramSetting: ["POST", "/preferences/UpdateUserProgramSetting"],
   updateVaccineDef: ["PUT", "/vaccinedefs/{VaccineDefNum}"],
   updateWorkflowCalendar: ["PUT", "/workflow/calendar"],
   updateWorkflowJob: ["PUT", "/workflow/jobs/{JobNum}"],
