@@ -1,3 +1,4 @@
+POST	/sshhostkeys/{SshHostKeyNum}/Accept	acceptSshHostKey	save
 POST	/sigmessages/AckButton	ackSigMessageButton	save
 POST	/sigmessages/AckMany	ackSigMessages	save
 POST	/carecredit/responses/Acknowledge	acknowledgeCareCreditErrors	save
@@ -40,6 +41,7 @@ POST	/procedurelogs/ChangeStatus	changeProcedureStatuses	save
 POST	/comm/texts/Check	checkCommTextRecipient	read
 GET	/comm/texts/Check	checkCommTextable	read
 POST	/emailmessages/CheckRecipients	checkEmailRecipients	save
+POST	/workflow/hieexport/CheckFolder	checkHieExportFolder	save
 POST	/programs/AddressCheck	checkPostalAddress	save
 POST	/comm/contacts/{ContactNum}/Classify	classifyCommContact	save
 POST	/databasemaintenances/InvalidCharacters	cleanInvalidCharacters	save
@@ -158,6 +160,7 @@ POST	/appointments/Recall	createRecallAppointment	save
 POST	/recalltypes	createRecallType	save
 POST	/referrals	createReferral	save
 POST	/rxpats	createRxPat	save
+POST	/scheduledprocesses	createScheduledProcess	save
 POST	/sheets/SaveNew	createSheets	save
 POST	/sigbutdefs	createSigButDef	save
 POST	/sigelementdefs	createSigElementDef	save
@@ -286,11 +289,13 @@ DELETE	/referrals/{ReferralNum}	deleteReferral	save
 DELETE	/repeatcharges/{RepeatChargeNum}	deleteRepeatCharge	save
 DELETE	/rxdefs/{RxDefNum}	deleteRxDef	save
 DELETE	/rxpats/{RxNum}	deleteRxPat	save
+DELETE	/scheduledprocesses/{ScheduledProcessNum}	deleteScheduledProcess	save
 DELETE	/sheets/{SheetNum}	deleteSheet	save
 DELETE	/sheetdefs/{SheetDefNum}	deleteSheetDef	save
 DELETE	/sigbutdefs/{SigButDefNum}	deleteSigButDef	save
 DELETE	/sigelementdefs/{SigElementDefNum}	deleteSigElementDef	save
 DELETE	/sites/{SiteNum}	deleteSite	save
+DELETE	/sshhostkeys/{SshHostKeyNum}	deleteSshHostKey	save
 DELETE	/stateabbrs/{StateAbbrNum}	deleteStateAbbr	save
 POST	/statements/{StatementNum}/DeleteDocument	deleteStatementDocument	save
 POST	/statements/Delete	deleteStatements	save
@@ -341,6 +346,7 @@ GET	/codegroups/All	getAllCodeGroups	read
 GET	/diseasedefs/All	getAllDiseaseDefs	read
 GET	/fielddeflinks/All	getAllFieldDefLinks	read
 GET	/displayreports/All	getAllDisplayReports	read
+GET	/hieclinics/All	getAllHieClinics	read
 GET	/operatories/All	getAllOperatorys	read
 GET	/quickpastecats/All	getAllQuickPasteNotes	read
 GET	/allergydefs/{AllergyDefNum}	getAllergyDef	read
@@ -405,6 +411,7 @@ GET	/diseasedefs/{DiseaseDefNum}	getDiseaseDef	read
 GET	/displayfields/Categories/{Category}	getDisplayFieldsOfCategory	read
 GET	/documents/{DocNum}/File	getDocumentFile	read
 GET	/documents/{DocNum}/Signature	getDocumentSignature	read
+GET	/documents/Store	getDocumentStore	read
 GET	/documents/{DocNum}/Thumbnail	getDocumentThumbnail	read
 GET	/documents/{DocNum}/View	getDocumentView	read
 GET	/dunnings/{DunningNum}	getDunning	read
@@ -530,6 +537,7 @@ GET	/rxpats/{RxNum}/EditData	getRxPatEdit	read
 GET	/schedules/{ScheduleNum}/Block	getScheduleBlock	read
 GET	/schedules/Day	getScheduleDay	read
 GET	/schedules/Period	getScheduleMonth	read
+GET	/scheduledprocesses/{ScheduledProcessNum}	getScheduledProcess	read
 GET	/scheduling/releases/{ReleaseNum}	getSchedulingRelease	read
 GET	/settings/values	getSettingValues	read
 GET	/settings/catalog	getSettingsCatalog	read
@@ -540,6 +548,7 @@ GET	/sigbutdefs/{SigButDefNum}	getSigButDef	read
 GET	/sigelementdefs/{SigElementDefNum}	getSigElementDef	read
 GET	/sigmessages/{SigMessageNum}	getSigMessage	read
 GET	/sites/{SiteNum}	getSite	read
+GET	/sshhostkeys/{SshHostKeyNum}	getSshHostKey	read
 GET	/stateabbrs/{StateAbbrNum}	getStateAbbr	read
 GET	/statements/{StatementNum}	getStatement	read
 GET	/statements/{StatementNum}/Edit	getStatementEdit	read
@@ -723,11 +732,13 @@ GET	/rxdefs/{RxDefNum}/AlertMatches	listRxAlertMatches	read
 GET	/rxdefs	listRxDefs	read
 GET	/rxnorms	listRxNorms	read
 GET	/rxpats	listRxPats	read
+GET	/scheduledprocesses	listScheduledProcesses	read
 GET	/scheduling/releases	listSchedulingReleases	read
 GET	/sigmessages	listSigMessages	read
 GET	/sites	listSites	read
 GET	/snomeds	listSnomeds	read
 GET	/sops	listSops	read
+GET	/sshhostkeys	listSshHostKeys	read
 GET	/workflow/statementmailings	listStatementMailings	read
 GET	/suppliers/Shown	listSuppliersShown	read
 GET	/supplies	listSupplies	read
@@ -859,6 +870,7 @@ PUT	/codegroups	replaceCodeGroups	save
 PUT	/diseasedefs	replaceDiseaseDefs	save
 PUT	/fielddeflinks	replaceFieldDefLinks	save
 POST	/databasemaintenances/NullTexts	replaceNullTexts	save
+PUT	/hieclinics	replaceHieClinics	save
 PUT	/operatories	replaceOperatorys	save
 POST	/orthocharttabs/Replace	replaceOrthoChartTabs	save
 POST	/patientraces/Replace	replacePatientRaces	save
@@ -1129,6 +1141,7 @@ PUT	/recalltypes/{RecallTypeNum}	updateRecallType	save
 PUT	/referrals/{ReferralNum}	updateReferral	save
 POST	/repeatcharges/ChangeAmounts	updateRepeatChargeAmounts	save
 PUT	/rxpats/{RxNum}	updateRxPat	save
+PUT	/scheduledprocesses/{ScheduledProcessNum}	updateScheduledProcess	save
 PUT	/scheduling/releases/{ReleaseNum}	updateSchedulingRelease	save
 PUT	/settings/values	updateSettingValues	save
 PUT	/sigbutdefs/{SigButDefNum}	updateSigButDef	save

@@ -2,6 +2,7 @@
 // Made-up settings of a practice that nobody has, for `npm run pretend` and for the tests. It keeps what one changes as long as it runs.
 
 import { makeAccount } from "./account.mjs";
+import { makeAdvanced } from "./advanced.mjs";
 import { makeChart } from "./chart.mjs";
 import { makeClinicLists } from "./clinic-lists.mjs";
 import { makeClinical } from "./clinical.mjs";
@@ -420,6 +421,7 @@ export function makeSetup() {
     ...makeChart({ lists, refuse, check, touch, table }),
     ...makeSheets({ lists, refuse, check, touch }),
     ...makeFees({ lists, refuse, check, touch, table }),
+    ...makeAdvanced({ lists, check, touch, table }),
     ...makeManage({ lists, check, touch, table }),
     "POST /api/v1/appointments/LockTimes": () => ({ Count: 41 }),
     "POST /api/v1/insplans/SetAll": () => ({ Count: 87 }),

@@ -30,6 +30,9 @@ export const rights = [
   "MedicationDefEdit",
   "AllergyDefEdit",
   "ClinicEdit",
+  "EmailSend",
+  "ShowFeatures",
+  "TimecardsEditAll",
 ];
 export const looks = [
   "/setup",
@@ -97,6 +100,22 @@ export const looks = [
   "/setup/crm",
   "/setup/translation",
   "/setup/manage/automation",
+  "/setup/manage/e-mail",
+  "/setup/manage/e-mail?view=templates",
+  "/setup/manage/e-mail?view=autographs",
+  "/setup/manage/e-mail?view=master",
+  "/setup/manage/inventory",
+  "/setup/manage/messaging",
+  "/setup/manage/messaging-buttons",
+  "/setup/manage/reports",
+  "/setup/manage/reports?view=misc",
+  "/setup/manage/tasks",
+  "/setup/manage/time-cards",
+  "/setup/advanced/data-paths",
+  "/setup/advanced/hie",
+  "/setup/advanced/scheduled-processes",
+  "/setup/advanced/show-features",
+  "/setup/advanced/ssh-host-keys",
 ];
 
 export const begin = () => {

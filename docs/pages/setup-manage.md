@@ -4,8 +4,8 @@
 
 The windows are those of Setup > Manage, read at [OpenPMS-Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental) `08423b383`.
 
-**Status.** 2027-01-01. Automation, E-mail, Inventory, Reports, Tasks and Time Cards are built, with their tests (`web/src/modules/setup/manage`).
-The other pages say where they are in the Windows app.
+**Status.** 2027-01-01. Built, with its tests (`web/src/modules/setup/manage`), but for the softphone, which comes with the phone itself: that
+page says where it is in the Windows app.
 
 ## Automation (`automation`)
 
@@ -49,6 +49,23 @@ The other pages say where they are in the Windows app.
 `getEmailAutograph`, `createEmailAutograph`, `updateEmailAutograph`, `deleteEmailAutograph`, `savePreferences`.
 
 A formatted template shows as it is written, without a preview.
+
+## Messaging (`messaging`) and Messaging Buttons (`messaging-buttons`)
+
+`FormMessagingSetup`, `FormSigElementDefEdit`, `FormRecordAudio`, `FormMessagingButSetup`, `FormSigButDefEdit`.
+
+| | Rule |
+|---|---|
+| Users, extras, messages | What a message can be made of, each list in its own order, dragged. Each has a text, and may have a light row with its color, and a sound |
+| Sound | A WAV file: imported, or recorded here for up to 30 seconds. The browser asks whether the page may use the microphone |
+| Buttons | 40 places for all computers; they may stay empty. A computer's own button covers that of all in its place |
+| One of all, opened at a computer | Becomes the computer's own, and the one of all stays |
+| Moving | By dragging; only the buttons of the computer that is chosen move |
+
+**Permission:** Setup.
+
+**Operations:** `getSigElementDef`, `createSigElementDef`, `updateSigElementDef`, `deleteSigElementDef`, `reorderSigElementDefs`,
+`getSigButDef`, `createSigButDef`, `updateSigButDef`, `deleteSigButDef`, `reorderSigButDefs`.
 
 ## Time Cards (`time-cards`)
 

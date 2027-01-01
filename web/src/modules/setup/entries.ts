@@ -47,6 +47,7 @@ export const pagesHere: Readonly<Record<string, readonly string[]>> = {
     "tasks",
     "time-cards",
   ],
+  "setup-advanced": ["data-paths", "hie", "scheduled-processes", "show-features", "ssh-host-keys"],
   "setup-account": [
     "allocations",
     "default-cc-procedures",

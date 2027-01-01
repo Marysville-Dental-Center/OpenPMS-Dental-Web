@@ -438,6 +438,7 @@ export interface Schemas {
   DocumentRecord: (Schemas["DocumentCreate"]) & ({ Sha256?: string; FillDocNum?: boolean; Origin?: Schemas["DocumentOrigin"]; TaskNum?: number });
   DocumentShown: { Document: Schemas["Document"]; ETag: string; IsNoteFile: boolean; Adjustments: Schemas["DocumentAdjust"] | null; Pair: { DocNum: number; Is: "Original" | "Display"; IsGone: boolean } | null; IsPairOfAnotherPatient?: boolean; Analysis: { Status: Schemas["ImageAnalysisStatus"]; DateTSent: string | null; DateTChecked: string | null } | null };
   DocumentSignatureState: { IsSigned: boolean; Valid: boolean | null; KeyText: string | null; KeyTextWithoutFile: string };
+  DocumentStore: { Kind: "Folder" | "Database" | "Other" | "Sftp" | "Dropbox"; AcceptsFiles?: boolean; MaxFileBytes?: number | null; IsAvailable?: boolean; CheckedAt?: string | null; Roots?: Array<string>; QuarantineFolder?: string };
   DocumentUpdate: { Description?: string; DateCreated?: string | null; DocCategory?: number | null; PatNum?: number | null; FileName?: string; ImgType?: Schemas["ImageType"]; IsFlipped?: boolean; DegreesRotated?: number; ToothNumbers?: string; Note?: string; SigIsTopaz?: boolean; Signature?: string; CropX?: number; CropY?: number; CropW?: number; CropH?: number; WindowingMin?: number; WindowingMax?: number; MountItemNum?: number | null; ExternalGUID?: string; ProvNum?: number | null; OcrResponseData?: string; ImageCaptureType?: Schemas["EnumOcrCaptureType"]; PrintHeading?: boolean };
   DocumentView: (Schemas["DocumentShown"]) & ({ Drawings: Array<Schemas["ImageDrawingShown"]>; Place: { MountNum: number; Description: string; MountItemNum: number; ItemOrder: number } | null; FileSize?: number; Covers: Schemas["Covers"] });
   DocumentsAdopted: { Items: Array<Schemas["Document"]>; CountRecategorized: number };
@@ -652,6 +653,7 @@ export interface Schemas {
   FormBoxSignature: { Strokes?: Schemas["TreatPlanStrokes"]; BoxWidth?: number; BoxHeight?: number; Digital?: boolean; DigitalAt?: string; Device?: { Signature: string; KeySha256: string }; SignerUserNum?: number | null; SignerByDomain?: boolean; Clear?: boolean };
   FormsDueItem: { EFormDefNum: number; Description: string; FormType?: "PatientForm" | "MedicalHistory" | "Consent"; IsDue: boolean; Reason: Schemas["FormsDueReason"]; RuleNum?: number | null; RequiredBeforeVisit?: boolean; LastCompleted?: string | null; NextDue?: string | null; LastEFormNum?: number | null; OpenFormNum?: number | null; ProcNums?: Array<number>; Teeth?: Array<string>; Blocked?: "guardian_required" | "staff_required" | null };
   FormsDueReason: "Once" | "FirstTime" | "EachVisit" | "Interval" | "TreatmentPlanned" | "DiscountPlan" | "Unsigned" | "UpToDate" | "NeverAgain" | "Age" | "NotConfigured";
+  FrequencyToRunEnum: "Daily";
   FunctionalStatus: "Problem" | "CognitiveResult" | "CognitiveProblem" | "FunctionalResult" | "FunctionalProblem";
   GroupPermission: { GroupPermKey: string; NewerDate?: string | null; NewerDays?: number; UserGroupNum: number | null; PermType: Schemas["EnumPermType"]; FKey?: number };
   GroupPermissionChange: { Grant?: Array<{ PermType: Schemas["EnumPermType"]; NewerDate?: string | null; NewerDays?: number }>; Revoke?: Array<Schemas["EnumPermType"]>; SetAll?: true; SetNone?: true; DeniedAdjustmentTypes?: Array<number>; AreAllAdjustmentTypesDenied?: true };
@@ -679,6 +681,11 @@ export interface Schemas {
   HealthImportUnlisted: "Other" | "Definition" | "LeaveOut";
   HealthImportVitals: { DateTaken: string; Height?: number | null; Weight?: number | null; BpSystolic?: number | null; BpDiastolic?: number | null; Pulse?: number | null };
   HideInFlags: "None" | "EmailInbox" | "ApptEdit" | "ChartProgNotes" | "AccountProgNotes" | "AccountCommLog";
+  HieCarrierFlags: "AllCarriers" | "Medicaid";
+  HieClinic: { HieClinicNum?: number; ClinicNum?: number | null; SupportedCarrierFlags?: Array<Schemas["HieCarrierFlags"]>; PathExportCCD?: string; TimeOfDayExportCCD?: string; IsEnabled?: boolean };
+  HieClinicListItem: { HieClinicNum?: number | null; ClinicNum: number | null; SupportedCarrierFlags: Array<Schemas["HieCarrierFlags"]>; PathExportCCD: string; TimeOfDayExportCCD: string; IsEnabled: boolean };
+  HieClinicWholeList: { Items: Array<Schemas["HieClinic"]> };
+  HieClinicWholeListUpdate: { Items: Array<Schemas["HieClinicListItem"]> };
   ICD9: { ICD9Num?: number; ICD9Code?: string; Description?: string; DateTStamp?: string | null };
   ICD9List: { Items: Array<Schemas["ICD9"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   Icd10: { Icd10Num?: number; Icd10Code?: string; Description?: string; IsCode?: string };
@@ -1269,6 +1276,11 @@ export interface Schemas {
   ScheduleMonthRow: { SchedDate: string; SchedType: Schemas["ScheduleType"]; Status: Schemas["SchedStatus"]; ProvNum: number | null; EmployeeNum: number | null; ClinicNum: number | null; StartTime: string; StopTime: string; Note: string };
   ScheduleType: "Practice" | "Provider" | "Blockout" | "Employee" | "WebSchedASAP";
   ScheduleWeekView: "FullWeek" | "WorkWeek" | "Weekend";
+  ScheduledActionEnum: "RecallSync" | "InsVerifyBatch" | "Statements";
+  ScheduledProcess: { ScheduledProcessNum?: number; ScheduledAction?: Schemas["ScheduledActionEnum"]; TimeToRun?: string | null; FrequencyToRun?: Schemas["FrequencyToRunEnum"]; LastRanDateTime?: string | null };
+  ScheduledProcessCreate: { ScheduledAction: Schemas["ScheduledActionEnum"]; TimeToRun: string | null; FrequencyToRun: Schemas["FrequencyToRunEnum"] };
+  ScheduledProcessList: { Items: Array<Schemas["ScheduledProcess"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  ScheduledProcessUpdate: { ScheduledAction?: Schemas["ScheduledActionEnum"]; TimeToRun?: string | null; FrequencyToRun?: Schemas["FrequencyToRunEnum"] };
   SchedulingRelease: { ReleaseNum: number; PatNum: number; PlannedAptNum: number; Mode: Schemas["SchedulingReleaseMode"]; State: Schemas["SchedulingReleaseState"]; WaitingFor: Array<Schemas["SchedulingReleaseWaitingFor"]>; ProvNum?: number | null; ProviderName?: string | null; OperatoryNums?: Array<number>; Windows?: Array<Schemas["SchedulingReleaseWindow"]>; AnyTime?: boolean; Preferences?: Schemas["SchedulingReleasePreferences"] | null; Minutes: number; VisitLabel?: string | null; ProcNums?: Array<number>; DateEarliest: string; DateLatest: string; After?: Schemas["SchedulingReleaseSequence"] | null; NotePatient?: string | null; NoteStaff?: string | null; ReleasedBy: "User" | "Rule"; ReleasedByUserNum?: number | null; RuleName?: string | null; ClinicNum?: number | null; RequestNum?: number | null; BookedAptNum?: number | null; ExhaustedTaskNum?: number | null; DateTimeCreated: string; DateTimeOpened?: string | null; DateTimeNotified?: string | null; DateTimeExhausted?: string | null; DateTimeClosed?: string | null; DateTStamp?: string };
   SchedulingReleaseList: { Items: Array<Schemas["SchedulingRelease"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   SchedulingReleaseMode: "SelfSchedule" | "StaffSchedule";
@@ -1327,6 +1339,8 @@ export interface Schemas {
   SnomedList: { Items: Array<Schemas["Snomed"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   Sop: { SopNum?: number; SopCode?: string; Description?: string };
   SopList: { Items: Array<Schemas["Sop"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  SshHostKey: { SshHostKeyNum?: number; Host?: string; Port?: number; KeyType?: string; FingerprintSha256?: string; UserNum?: number | null; DateTStored?: string | null; IsAccepted?: boolean; RefusedKeyType?: string; RefusedFingerprintSha256?: string; DateTRefused?: string | null };
+  SshHostKeyList: { Items: Array<Schemas["SshHostKey"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   StateAbbr: { StateAbbrNum?: number; Description?: string; Abbr?: string; MedicaidIDLength?: number };
   StateAbbrCreate: { Description: string; Abbr: string; MedicaidIDLength?: number };
   StateAbbrUpdate: { Description?: string; Abbr?: string; MedicaidIDLength?: number };
@@ -1601,6 +1615,8 @@ export interface Schemas {
   WorkflowFrequencyLimit: { Quantity: number; Period: "Months" | "Years" | "ServiceYear" | "CalendarYear" | "Last12Months" | "Lifetime" | "Days" | "Other"; Periods: number; Per: "Patient" | "Tooth" | "Quadrant" | "Arch"; AgeMin?: number | null; AgeMax?: number | null; Held: boolean };
   WorkflowFrequencyLine: { ProcNum: number; PlanNum?: number | null; ProcCode: string; ToothNum?: string; Surf?: string; Limit?: Schemas["WorkflowFrequencyLimit"] | null; Services?: Array<Schemas["WorkflowFrequencyService"]>; Remaining?: number | null; Over: boolean; How: "Estimate" | "Override" | "Check" | "None"; InsEst?: number | null; PatientPortion?: number | null; CheckReason?: "NoTooth" | "NoQuadrant" | "NotHeld" | "NotCovered" | null; Reason?: string | null; CheckByHand?: boolean };
   WorkflowFrequencyService: { Date: string; ToothNum?: string; Surf?: string; ProcNum?: number | null };
+  WorkflowHieExportFolder: { Usable: boolean; Reason: "None" | "NotValid" | "NotShared" | "NotFound" | "NotWritable"; Message?: string };
+  WorkflowHieExportFolderCheck: { PathExportCCD: string };
   WorkflowItemOutcome: "Sent" | "Done" | "Skipped" | "Deferred" | "Failed" | "Pending";
   WorkflowItemReason: "None" | "NoTextConsent" | "NoEmailConsent" | "OptedOut" | "QuietHours" | "AlreadySent" | "NoAddress" | "InvalidAddress" | "NotEligible" | "AppointmentChanged" | "Booked" | "Replied" | "Paid" | "PatientInactive" | "Deceased" | "SendingDisabled" | "NotOnTestAllowlist" | "ClosedDate" | "TooLate" | "LimitReached" | "ChannelUnavailable" | "DoNotContact" | "MessagedRecently" | "InConversation" | "AlreadyKnown" | "NotTextable" | "BookedOnline" | "CheckUnavailable" | "ProviderRejected" | "ProviderUnavailable" | "TemplateMissing" | "RenderFailed" | "PayerUnreachable" | "NeedsPerson" | "ValidationFailed" | "InternalError";
   WorkflowJob: { JobNum: number; JobType: string; Name: string; Description?: string | null; ClinicNum?: number | null; Enabled: boolean; Trigger: Schemas["WorkflowTrigger"]; TriggerFrom?: "Job" | "Practice"; Settings: Record<string, unknown>; StartAt: string; State: Schemas["WorkflowJobState"]; LastRunNum?: number | null; LastRunAt?: string | null; LastRunState?: Schemas["WorkflowRunState"] | null; NextRunAt?: string | null; Availability?: Schemas["WorkflowJobTypeAvailability"]; DateTimeCreated?: string; DateTimeModified?: string; ModifiedByUserNum?: number | null; ActsAsUserNum?: number | null };
@@ -1669,6 +1685,7 @@ export interface Schemas {
 
 /** The operations that the page may use. */
 export interface Operations {
+  acceptSshHostKey: { Path: { SshHostKeyNum: number }; Body: { RefusedKeyType: string; RefusedFingerprintSha256: string }; Answer: Schemas["SshHostKey"] };
   ackSigMessageButton: { Body: { ButtonIndex: number; DateTime: string }; Answer: Schemas["SigMessageList"] };
   ackSigMessages: { Body: { SigMessageNums: Array<number> }; Answer: Schemas["SigMessageList"] };
   acknowledgeCareCreditErrors: { Body: Schemas["SystemCareCreditResponseNums"]; Answer: Schemas["SystemCareCreditResponseChanges"] };
@@ -1711,6 +1728,7 @@ export interface Operations {
   checkCommTextRecipient: { Body: Schemas["CommTextRecipient"]; Answer: Schemas["CommSendCheck"] };
   checkCommTextable: { Query?: { ContactNum?: number; PatNum?: number; Phone?: string }; Answer: Schemas["CommSendCheck"] };
   checkEmailRecipients: { Body: { Purpose: Schemas["EmailPurpose"]; Recipients: Array<{ PatNum: number; Address?: string | null }> }; Answer: Schemas["EmailRecipientCheck"] };
+  checkHieExportFolder: { Body: Schemas["WorkflowHieExportFolderCheck"]; Answer: Schemas["WorkflowHieExportFolder"] };
   checkPostalAddress: { Body: { Address: string; Address2?: string; City?: string; State?: string; Zip?: string }; Answer: Schemas["PostalAddressCheck"] };
   classifyCommContact: { Path: { ContactNum: number }; Body: Schemas["CommClassifyRequest"]; Answer: Schemas["CommContact"] };
   cleanInvalidCharacters: { Body: { Columns: Array<Schemas["InvalidCharactersColumn"]>; Mode: "Scan" | "Fix"; MaxPreviews?: number }; Answer: Schemas["InvalidCharactersResult"] };
@@ -1829,6 +1847,7 @@ export interface Operations {
   createRecallType: { Body: Schemas["RecallTypeCreate"]; Answer: Schemas["RecallType"] };
   createReferral: { Body: Schemas["ReferralNew"]; Answer: Schemas["Referral"] };
   createRxPat: { Body: Schemas["RxPatNew"]; Answer: Schemas["RxPat"] };
+  createScheduledProcess: { Body: Schemas["ScheduledProcessCreate"]; Answer: Schemas["ScheduledProcess"] };
   createSheets: { Body: { Sheets: Array<{ Sheet: Schemas["SheetUpdate"]; Fields: Array<Schemas["SheetFieldSave"]>; ToKiosk?: boolean }> }; Answer: { SheetNums: Array<number> } };
   createSigButDef: { Body: Schemas["SigButDefCreate"]; Answer: Schemas["SigButDef"] };
   createSigElementDef: { Body: Schemas["SigElementDefCreate"]; Answer: Schemas["SigElementDef"] };
@@ -1957,11 +1976,13 @@ export interface Operations {
   deleteRepeatCharge: { Path: { RepeatChargeNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteRxDef: { Path: { RxDefNum: number }; Answer: undefined };
   deleteRxPat: { Path: { RxNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteScheduledProcess: { Path: { ScheduledProcessNum: number }; Answer: undefined };
   deleteSheet: { Path: { SheetNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteSheetDef: { Path: { SheetDefNum: number }; Answer: undefined };
   deleteSigButDef: { Path: { SigButDefNum: number }; Answer: undefined };
   deleteSigElementDef: { Path: { SigElementDefNum: number }; Answer: undefined };
   deleteSite: { Path: { SiteNum: number }; Answer: undefined };
+  deleteSshHostKey: { Path: { SshHostKeyNum: number }; Answer: undefined };
   deleteStateAbbr: { Path: { StateAbbrNum: number }; Answer: undefined };
   deleteStatementDocument: { Path: { StatementNum: number }; Answer: Schemas["Statement"] };
   deleteStatements: { Body: { StatementNums: Array<number>; Documents?: "WhenPermitted" | "Cancelled" | "Never"; From?: "BillingList" | "StatementWindow" | "AccountModule"; UnsentOnly?: boolean }; Answer: Schemas["StatementDeleteResult"] };
@@ -2012,6 +2033,7 @@ export interface Operations {
   getAllDiseaseDefs: { Answer: Schemas["DiseaseDefWholeList"] };
   getAllFieldDefLinks: { Answer: Schemas["FieldDefLinkWholeList"] };
   getAllDisplayReports: { Answer: Schemas["DisplayReportWholeList"] };
+  getAllHieClinics: { Answer: Schemas["HieClinicWholeList"] };
   getAllOperatorys: { Answer: Schemas["OperatoryWholeList"] };
   getAllQuickPasteNotes: { Answer: Schemas["QuickPasteWholeList"] };
   getAllergyDef: { Path: { AllergyDefNum: number }; Answer: Schemas["AllergyDef"] };
@@ -2076,6 +2098,7 @@ export interface Operations {
   getDisplayFieldsOfCategory: { Path: { Category: Schemas["DisplayFieldCategory"] }; Answer: Schemas["DisplayFieldWholeList"] };
   getDocumentFile: { Path: { DocNum: number }; Query?: { Attachment?: boolean; SheetNum?: number; SheetDefNum?: number; PatNum?: number; For?: Schemas["ImageChosenFor"]; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
   getDocumentSignature: { Path: { DocNum: number }; Answer: Schemas["DocumentSignatureState"] };
+  getDocumentStore: { Answer: Schemas["DocumentStore"] };
   getDocumentThumbnail: { Path: { DocNum: number }; Query?: { For?: Schemas["ImageChosenFor"]; PatNum?: number; SheetNum?: number; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
   getDocumentView: { Path: { DocNum: number }; Query?: { SheetNum?: number; SheetDefNum?: number; PatNum?: number; For?: Schemas["ImageChosenFor"]; TaskNum?: number; ClaimNum?: number }; Answer: Schemas["DocumentView"] };
   getDunning: { Path: { DunningNum: number }; Answer: Schemas["Dunning"] };
@@ -2201,6 +2224,7 @@ export interface Operations {
   getScheduleBlock: { Path: { ScheduleNum: number }; Answer: Schemas["ScheduleBlock"] };
   getScheduleDay: { Query?: { SchedDate?: string; ProvNums?: Array<number>; EmployeeNums?: Array<number>; ClinicNum?: number }; Answer: Schemas["ScheduleDay"] };
   getScheduleMonth: { Query: { DateFrom: string; DateTo: string; ProvNums?: Array<number>; EmployeeNums?: Array<number>; WithPracticeNotes?: boolean; WithClinicNotes?: boolean; ClinicNum?: number; InClinicOnly?: boolean }; Answer: Schemas["ScheduleMonth"] };
+  getScheduledProcess: { Path: { ScheduledProcessNum: number }; Answer: Schemas["ScheduledProcess"] };
   getSchedulingRelease: { Path: { ReleaseNum: number }; Answer: Schemas["SchedulingRelease"] };
   getSettingValues: { Query: { Part: Schemas["SystemSettingsPart"] }; Answer: Schemas["SystemSettingValues"] };
   getSettingsCatalog: { Query?: { Part?: Schemas["SystemSettingsPart"] }; Answer: Schemas["SystemSettingList"] };
@@ -2211,6 +2235,7 @@ export interface Operations {
   getSigElementDef: { Path: { SigElementDefNum: number }; Answer: Schemas["SigElementDef"] };
   getSigMessage: { Path: { SigMessageNum: number }; Answer: Schemas["SigMessage"] };
   getSite: { Path: { SiteNum: number }; Answer: Schemas["Site"] };
+  getSshHostKey: { Path: { SshHostKeyNum: number }; Answer: Schemas["SshHostKey"] };
   getStateAbbr: { Path: { StateAbbrNum: number }; Answer: Schemas["StateAbbr"] };
   getStatement: { Path: { StatementNum: number }; Answer: Schemas["Statement"] };
   getStatementEdit: { Path: { StatementNum: number }; Answer: Schemas["StatementEditWindow"] };
@@ -2394,11 +2419,13 @@ export interface Operations {
   listRxDefs: { Query?: { Offset?: number; Limit?: number; IsControlled?: boolean; RxCui?: number }; Answer: Schemas["RxDefList"] };
   listRxNorms: { Query?: { Offset?: number; Limit?: number; RxCui?: string; RxCuis?: Array<string>; Search?: string; SearchBy?: "Text" | "Words" | "Exact"; HasMmslCode?: boolean; HasDigits?: boolean }; Answer: Schemas["RxNormList"] };
   listRxPats: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; ClinicNum?: number; PatNum?: number; ProvNum?: number; PharmacyNum?: number; SendStatus?: Schemas["RxSendStatus"]; ProcNum?: number; IsControlled?: boolean; RxType?: Schemas["RxTypes"]; RxDateFrom?: string; RxDateTo?: string }; Answer: Schemas["RxPatList"] };
+  listScheduledProcesses: { Query?: { Offset?: number; Limit?: number; ScheduledAction?: Schemas["ScheduledActionEnum"] }; Answer: Schemas["ScheduledProcessList"] };
   listSchedulingReleases: { Query?: { PatNum?: number; ProvNum?: number; Mode?: Schemas["SchedulingReleaseMode"]; State?: Schemas["SchedulingReleaseState"]; PlannedAptNum?: number; ClinicNum?: number; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["SchedulingReleaseList"] };
   listSigMessages: { Query?: { Offset?: number; Limit?: number; ButtonIndex?: number; Acknowledged?: boolean; SentSince?: string; OpenOrSince?: string; SigMessageNums?: Array<number> }; Answer: Schemas["SigMessageList"] };
   listSites: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["SiteList"] };
   listSnomeds: { Query?: { Offset?: number; Limit?: number; SnomedCode?: string; Search?: string; SnomedCodes?: Array<string> }; Answer: Schemas["SnomedList"] };
   listSops: { Query?: { Offset?: number; Limit?: number; SopCode?: string }; Answer: Schemas["SopList"] };
+  listSshHostKeys: { Query?: { Offset?: number; Limit?: number; Host?: string; Port?: number }; Answer: Schemas["SshHostKeyList"] };
   listStatementMailings: { Query?: { State?: Schemas["WorkflowStatementMailingState"]; ClinicNum?: number; Offset?: number; Limit?: number }; Answer: Schemas["WorkflowStatementMailingList"] };
   listSuppliersShown: { Answer: Schemas["SuppliersShown"] };
   listSupplies: { Query?: { Offset?: number; Limit?: number; SupplierNum?: number; Category?: number; IsHidden?: boolean; BarCodeOrID?: string; Search?: string; Scan?: string; SupplyNums?: Array<number> }; Answer: Schemas["SupplyList"] };
@@ -2530,6 +2557,7 @@ export interface Operations {
   replaceDiseaseDefs: { Body: Schemas["DiseaseDefWholeListUpdate"]; Answer: Schemas["DiseaseDefWholeList"] };
   replaceFieldDefLinks: { Body: Schemas["FieldDefLinkWholeListUpdate"]; Answer: Schemas["FieldDefLinkWholeList"] };
   replaceNullTexts: { Body: { Mode: "Check" | "Fix" }; Answer: Schemas["NullTextsResult"] };
+  replaceHieClinics: { Body: Schemas["HieClinicWholeListUpdate"]; Answer: Schemas["HieClinicWholeList"] };
   replaceOperatorys: { Body: Schemas["OperatoryWholeListUpdate"]; Answer: Schemas["OperatoryWholeList"] };
   replaceOrthoChartTabs: { Body: { Known: Array<number>; Items: Array<{ OrthoChartTabNum?: number | null; TabName: string; IsHidden?: boolean }> }; Answer: Schemas["OrthoChartTabList"] };
   replacePatientRaces: { Body: { PatNum: number; CdcrecCodes: Array<string> }; Answer: Schemas["PatientRaceList"] };
@@ -2800,6 +2828,7 @@ export interface Operations {
   updateReferral: { Path: { ReferralNum: number }; Body: Schemas["ReferralChange"]; Answer: Schemas["Referral"] };
   updateRepeatChargeAmounts: { Body: { ProcCode: string; ChargeAmt: number; NewChargeAmt: number; SuperFamilyHead?: number | null; DateStartFrom?: string | null; Which?: "Enabled" | "Disabled" | "Both"; PreviewOnly?: boolean }; Answer: Schemas["RepeatChargeAmountsChanged"] };
   updateRxPat: { Path: { RxNum: number }; Body: Schemas["RxPatUpdate"]; Answer: Schemas["RxPat"] };
+  updateScheduledProcess: { Path: { ScheduledProcessNum: number }; Body: Schemas["ScheduledProcessUpdate"]; Answer: Schemas["ScheduledProcess"] };
   updateSchedulingRelease: { Path: { ReleaseNum: number }; Body: Schemas["SchedulingReleaseUpdate"]; Answer: Schemas["SchedulingRelease"] };
   updateSettingValues: { Query: { Part: Schemas["SystemSettingsPart"] }; Body: Schemas["SystemSettingValuesUpdate"]; Answer: Schemas["SystemSettingValues"] };
   updateSigButDef: { Path: { SigButDefNum: number }; Body: Schemas["SigButDefUpdate"]; Answer: Schemas["SigButDef"] };
@@ -2840,6 +2869,7 @@ export interface Operations {
 
 /** Method and path of each. */
 export const PATHS: { readonly [Name in keyof Operations]: readonly [method: string, path: string] } = {
+  acceptSshHostKey: ["POST", "/sshhostkeys/{SshHostKeyNum}/Accept"],
   ackSigMessageButton: ["POST", "/sigmessages/AckButton"],
   ackSigMessages: ["POST", "/sigmessages/AckMany"],
   acknowledgeCareCreditErrors: ["POST", "/carecredit/responses/Acknowledge"],
@@ -2882,6 +2912,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   checkCommTextRecipient: ["POST", "/comm/texts/Check"],
   checkCommTextable: ["GET", "/comm/texts/Check"],
   checkEmailRecipients: ["POST", "/emailmessages/CheckRecipients"],
+  checkHieExportFolder: ["POST", "/workflow/hieexport/CheckFolder"],
   checkPostalAddress: ["POST", "/programs/AddressCheck"],
   classifyCommContact: ["POST", "/comm/contacts/{ContactNum}/Classify"],
   cleanInvalidCharacters: ["POST", "/databasemaintenances/InvalidCharacters"],
@@ -3000,6 +3031,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createRecallType: ["POST", "/recalltypes"],
   createReferral: ["POST", "/referrals"],
   createRxPat: ["POST", "/rxpats"],
+  createScheduledProcess: ["POST", "/scheduledprocesses"],
   createSheets: ["POST", "/sheets/SaveNew"],
   createSigButDef: ["POST", "/sigbutdefs"],
   createSigElementDef: ["POST", "/sigelementdefs"],
@@ -3128,11 +3160,13 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteRepeatCharge: ["DELETE", "/repeatcharges/{RepeatChargeNum}"],
   deleteRxDef: ["DELETE", "/rxdefs/{RxDefNum}"],
   deleteRxPat: ["DELETE", "/rxpats/{RxNum}"],
+  deleteScheduledProcess: ["DELETE", "/scheduledprocesses/{ScheduledProcessNum}"],
   deleteSheet: ["DELETE", "/sheets/{SheetNum}"],
   deleteSheetDef: ["DELETE", "/sheetdefs/{SheetDefNum}"],
   deleteSigButDef: ["DELETE", "/sigbutdefs/{SigButDefNum}"],
   deleteSigElementDef: ["DELETE", "/sigelementdefs/{SigElementDefNum}"],
   deleteSite: ["DELETE", "/sites/{SiteNum}"],
+  deleteSshHostKey: ["DELETE", "/sshhostkeys/{SshHostKeyNum}"],
   deleteStateAbbr: ["DELETE", "/stateabbrs/{StateAbbrNum}"],
   deleteStatementDocument: ["POST", "/statements/{StatementNum}/DeleteDocument"],
   deleteStatements: ["POST", "/statements/Delete"],
@@ -3183,6 +3217,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getAllDiseaseDefs: ["GET", "/diseasedefs/All"],
   getAllFieldDefLinks: ["GET", "/fielddeflinks/All"],
   getAllDisplayReports: ["GET", "/displayreports/All"],
+  getAllHieClinics: ["GET", "/hieclinics/All"],
   getAllOperatorys: ["GET", "/operatories/All"],
   getAllQuickPasteNotes: ["GET", "/quickpastecats/All"],
   getAllergyDef: ["GET", "/allergydefs/{AllergyDefNum}"],
@@ -3247,6 +3282,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getDisplayFieldsOfCategory: ["GET", "/displayfields/Categories/{Category}"],
   getDocumentFile: ["GET", "/documents/{DocNum}/File"],
   getDocumentSignature: ["GET", "/documents/{DocNum}/Signature"],
+  getDocumentStore: ["GET", "/documents/Store"],
   getDocumentThumbnail: ["GET", "/documents/{DocNum}/Thumbnail"],
   getDocumentView: ["GET", "/documents/{DocNum}/View"],
   getDunning: ["GET", "/dunnings/{DunningNum}"],
@@ -3372,6 +3408,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getScheduleBlock: ["GET", "/schedules/{ScheduleNum}/Block"],
   getScheduleDay: ["GET", "/schedules/Day"],
   getScheduleMonth: ["GET", "/schedules/Period"],
+  getScheduledProcess: ["GET", "/scheduledprocesses/{ScheduledProcessNum}"],
   getSchedulingRelease: ["GET", "/scheduling/releases/{ReleaseNum}"],
   getSettingValues: ["GET", "/settings/values"],
   getSettingsCatalog: ["GET", "/settings/catalog"],
@@ -3382,6 +3419,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getSigElementDef: ["GET", "/sigelementdefs/{SigElementDefNum}"],
   getSigMessage: ["GET", "/sigmessages/{SigMessageNum}"],
   getSite: ["GET", "/sites/{SiteNum}"],
+  getSshHostKey: ["GET", "/sshhostkeys/{SshHostKeyNum}"],
   getStateAbbr: ["GET", "/stateabbrs/{StateAbbrNum}"],
   getStatement: ["GET", "/statements/{StatementNum}"],
   getStatementEdit: ["GET", "/statements/{StatementNum}/Edit"],
@@ -3565,11 +3603,13 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listRxDefs: ["GET", "/rxdefs"],
   listRxNorms: ["GET", "/rxnorms"],
   listRxPats: ["GET", "/rxpats"],
+  listScheduledProcesses: ["GET", "/scheduledprocesses"],
   listSchedulingReleases: ["GET", "/scheduling/releases"],
   listSigMessages: ["GET", "/sigmessages"],
   listSites: ["GET", "/sites"],
   listSnomeds: ["GET", "/snomeds"],
   listSops: ["GET", "/sops"],
+  listSshHostKeys: ["GET", "/sshhostkeys"],
   listStatementMailings: ["GET", "/workflow/statementmailings"],
   listSuppliersShown: ["GET", "/suppliers/Shown"],
   listSupplies: ["GET", "/supplies"],
@@ -3701,6 +3741,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   replaceDiseaseDefs: ["PUT", "/diseasedefs"],
   replaceFieldDefLinks: ["PUT", "/fielddeflinks"],
   replaceNullTexts: ["POST", "/databasemaintenances/NullTexts"],
+  replaceHieClinics: ["PUT", "/hieclinics"],
   replaceOperatorys: ["PUT", "/operatories"],
   replaceOrthoChartTabs: ["POST", "/orthocharttabs/Replace"],
   replacePatientRaces: ["POST", "/patientraces/Replace"],
@@ -3971,6 +4012,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateReferral: ["PUT", "/referrals/{ReferralNum}"],
   updateRepeatChargeAmounts: ["POST", "/repeatcharges/ChangeAmounts"],
   updateRxPat: ["PUT", "/rxpats/{RxNum}"],
+  updateScheduledProcess: ["PUT", "/scheduledprocesses/{ScheduledProcessNum}"],
   updateSchedulingRelease: ["PUT", "/scheduling/releases/{ReleaseNum}"],
   updateSettingValues: ["PUT", "/settings/values"],
   updateSigButDef: ["PUT", "/sigbutdefs/{SigButDefNum}"],

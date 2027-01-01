@@ -251,6 +251,46 @@ export const featuresPage: Page = {
   ],
 };
 
+/** What the nightly check of insurance does with what the payers answer. */
+export const insVerifyPage: Page = {
+  id: "ins-verify",
+  name: "Scheduled Processes",
+  title: "Ins Verify Batch Preferences",
+  groups: [
+    {
+      title: "Ins Verify Batch Preferences",
+      rows: [
+        onOff("InsBatchVerifyCreateAdjustments", "Create Adjustments"),
+        onOff("InsBatchVerifyCheckDeductible", "Check Deductible"),
+        onOff("InsBatchVerifyCheckAnnualMax", "Check Annual Max"),
+        onOff("InsBatchVerifyChangeInsHist", "Change Ins History"),
+        onOff("InsBatchVerifyChangeEffectiveDates", "Change Effective Dates"),
+      ],
+    },
+  ],
+};
+
+const folder = (name: string, text: string, hint?: string): Row =>
+  words(name, text, { isLong: true, lines: 1, ...(hint && { hint }) });
+export const pathsPage: Page = {
+  id: "data-paths",
+  name: "Data Paths",
+  title: "Data Paths",
+  groups: [
+    {
+      title: "Folders of the Windows app",
+      hint: "The web app gives files to the browser instead.",
+      rows: [
+        folder("ExportPath", "Export Path"),
+        folder("LetterMergePath", "Letter Merge Path"),
+        folder("ClaimAttachExportPath", "Claim attachment export path"),
+        folder("DefaultImageImportFolder", "Default import folder"),
+        folder("AutoImportFolder", "Default folder for automatic import"),
+      ],
+    },
+  ],
+};
+
 /** With the entry of Setup that they belong to, for the search. */
 export const managePages: readonly { page: Page; where: string; address: string }[] = [
   { page: timeCardsPage, where: "Setup > Manage > Time Cards", address: "/setup/manage/time-cards" },
@@ -259,4 +299,10 @@ export const managePages: readonly { page: Page; where: string; address: string 
   { page: reportsPage, where: "Setup > Manage > Reports", address: "/setup/manage/reports?view=misc" },
   { page: emailPage, where: "Setup > Manage > E-mail", address: "/setup/manage/e-mail" },
   { page: featuresPage, where: "Setup > Advanced Setup > Show Features", address: "/setup/advanced/show-features" },
+  {
+    page: insVerifyPage,
+    where: "Setup > Advanced Setup > Scheduled Processes",
+    address: "/setup/advanced/scheduled-processes",
+  },
+  { page: pathsPage, where: "Setup > Advanced Setup > Data Paths", address: "/setup/advanced/data-paths" },
 ];
