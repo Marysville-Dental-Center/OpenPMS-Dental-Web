@@ -15,6 +15,8 @@ import { withPeople } from "./people.mjs";
 import { perioLists, perioRoutes } from "./perio.mjs";
 import { displayReports } from "./reports.mjs";
 import { treatmentPlanAnswers, treatmentPlanLists } from "./treatment-plans.mjs";
+import { familyAnswers, makeFamilies } from "./pretend-family.mjs";
+import { treatmentPlanAnswers } from "./treatment-plans.mjs";
 
 const port = Number(process.argv[2] ?? 5272);
 
@@ -68,6 +70,8 @@ const patients = withPeople(others, today);
 
 /** What the tasks ask for. */
 const ofTasks = ["TaskEdit", "TaskDelete", "TaskNoteEdit", "TaskListCreate"];
+makeFamilies(patients);
+
 const users = [
   {
     UserNum: 1,
@@ -105,6 +109,7 @@ const users = [
       "PaymentCreate",
       "PerioEdit",
       "ImageExport",
+      "PatientEdit",
     ],
   },
   {
@@ -135,6 +140,7 @@ const users = [
       "FamilyModule",
       "AccountModule",
       "PaymentCreate",
+      "PatientEdit",
       "ArchivedPatientSelect",
       ...ofTasks,
       "PerioEdit",
@@ -458,7 +464,23 @@ const patterns = [
   ...overviewAnswers(patients, refuse),
   ...chartAnswers(patients, refuse, (type, text) => new File(type, text), change),
 ];
+const refuse = (status, code, title, more) => new Problem(status, code, title, more);
+const ofModules = [...treatmentPlanAnswers(patients, refuse), ...familyAnswers(patients, refuse)];
+const ofLists = ofModules
+  .filter(([pattern]) => pattern.test("GET /api/v1/referencedata"))
+  .map(([, answers]) => answers);
+/** The rows that each of these modules needs, one after the other. */
+function allLists(session, query) {
+  const [first, ...others] = ofLists.map((answers) => answers(session, query));
+  const Items = first.Items.map((list, at) => ({
+    ...list,
+    Rows: [...list.Rows, ...others.flatMap(({ Items }) => Items[at].Rows)],
+  }));
+  return { ...first, Items };
+}
 const billing = beginBilling(today);
+/** Addresses with a number in them, or with a query. */
+const patterns = [[/^GET \/api\/v1\/referencedata$/, allLists], ...ofModules];
 const open = new Set(["GET /app/signin", "POST /app/signin/trial"]);
 
 const server = createServer(async (request, answer) => {
@@ -469,6 +491,7 @@ const server = createServer(async (request, answer) => {
   const say = (status, body, type = "application/json") => {
     if (body === undefined) answer.writeHead(204).end();
     else if (String(body).startsWith("%PDF")) answer.writeHead(status, { "Content-Type": "application/pdf" }).end(body);
+    else if (Buffer.isBuffer(body)) answer.writeHead(status, { "Content-Type": "image/png" }).end(body);
     else answer.writeHead(status, { "Content-Type": type }).end(JSON.stringify(body));
   };
   try {
