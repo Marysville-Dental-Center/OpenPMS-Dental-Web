@@ -130,12 +130,17 @@ POST	/discountplans	createDiscountPlan	save
 POST	/diseases	createDisease	save
 POST	/diseasedefs	createDiseaseDef	save
 POST	/documents	createDocument	save
+POST	/drugmanufacturers	createDrugManufacturer	save
+POST	/drugunits	createDrugUnit	save
 POST	/dunnings	createDunning	save
 POST	/ebills	createEbill	save
+POST	/eduresources	createEduResource	save
 POST	/ehramendments	createEhrAmendment	save
 POST	/ehrcareplans	createEhrCarePlan	save
 POST	/ehrmeasureevents	createEhrMeasureEvent	save
 POST	/ehrnotperformeds	createEhrNotPerformed	save
+POST	/ehrprovkeys	createEhrProvKey	save
+POST	/ehrtriggers	createEhrTrigger	save
 POST	/electids	createElectID	save
 POST	/emailaddresses	createEmailAddress	save
 POST	/emailattaches	createEmailAttach	save
@@ -145,6 +150,7 @@ POST	/emailtemplates	createEmailTemplate	save
 POST	/employees	createEmployee	save
 POST	/employers	createEmployer	save
 POST	/encounters	createEncounter	save
+POST	/encounters/CreateFromProcedures	createEncountersFromProcedures	save
 POST	/equipments	createEquipment	save
 POST	/familyhealths	createFamilyHealth	save
 POST	/appointments/RecallFamily	createFamilyRecallAppointments	save
@@ -196,6 +202,7 @@ POST	/appointments/Recall	createRecallAppointment	save
 POST	/recalltypes	createRecallType	save
 POST	/refattaches	createRefAttach	save
 POST	/referrals	createReferral	save
+POST	/reminderrules	createReminderRule	save
 POST	/rxpats	createRxPat	save
 POST	/adjustments/SalesTax	createSalesTaxAdjustments	save
 POST	/scheduledprocesses	createScheduledProcess	save
@@ -224,6 +231,7 @@ POST	/timecardrules/CreateMany	createTimeCardRules	save
 POST	/toothinitials	createToothInitial	save
 POST	/treatplans	createTreatPlan	save
 POST	/usergroups	createUserGroup	save
+POST	/vaccinedefs	createVaccineDef	save
 POST	/workflow/jobs	createWorkflowJob	save
 POST	/workflow/templates	createWorkflowTemplate	save
 POST	/zipcodes	createZipCode	save
@@ -266,14 +274,19 @@ DELETE	/deposits/{DepositNum}	deleteDeposit	save
 DELETE	/diseases/{DiseaseNum}	deleteDisease	save
 DELETE	/diseasedefs/{DiseaseDefNum}	deleteDiseaseDef	save
 DELETE	/documents/{DocNum}	deleteDocument	save
+DELETE	/drugmanufacturers/{DrugManufacturerNum}	deleteDrugManufacturer	save
+DELETE	/drugunits/{DrugUnitNum}	deleteDrugUnit	save
 DELETE	/dunnings/{DunningNum}	deleteDunning	save
 DELETE	/eforms/{EFormNum}	deleteEForm	save
+DELETE	/eduresources/{EduResourceNum}	deleteEduResource	save
 DELETE	/ehramendments/{EhrAmendmentNum}	deleteEhrAmendment	save
 DELETE	/ehramendments/{EhrAmendmentNum}/File	deleteEhrAmendmentFile	save
 DELETE	/ehrcareplans/{EhrCarePlanNum}	deleteEhrCarePlan	save
 DELETE	/ehrlabs/{EhrLabNum}	deleteEhrLab	save
 DELETE	/ehrmeasureevents/{EhrMeasureEventNum}	deleteEhrMeasureEvent	save
 DELETE	/ehrnotperformeds/{EhrNotPerformedNum}	deleteEhrNotPerformed	save
+DELETE	/ehrprovkeys/{EhrProvKeyNum}	deleteEhrProvKey	save
+DELETE	/ehrtriggers/{EhrTriggerNum}	deleteEhrTrigger	save
 DELETE	/emailaddresses/{EmailAddressNum}	deleteEmailAddress	save
 DELETE	/emailattaches/{EmailAttachNum}	deleteEmailAttach	save
 DELETE	/emailautographs/{EmailAutographNum}	deleteEmailAutograph	save
@@ -345,6 +358,7 @@ POST	/recalltypes/{RecallTypeNum}/DeleteRecalls	deleteRecallTypeRecalls	save
 DELETE	/reconciles/{ReconcileNum}	deleteReconcile	save
 DELETE	/refattaches/{RefAttachNum}	deleteRefAttach	save
 DELETE	/referrals/{ReferralNum}	deleteReferral	save
+DELETE	/reminderrules/{ReminderRuleNum}	deleteReminderRule	save
 DELETE	/repeatcharges/{RepeatChargeNum}	deleteRepeatCharge	save
 DELETE	/rxdefs/{RxDefNum}	deleteRxDef	save
 DELETE	/rxpats/{RxNum}	deleteRxPat	save
@@ -378,6 +392,7 @@ DELETE	/transactions/{TransactionNum}	deleteTransaction	save
 DELETE	/treatplans/{TreatPlanNum}	deleteTreatPlan	save
 POST	/employees/DeleteUnused	deleteUnusedEmployees	save		600
 DELETE	/usergroups/{UserGroupNum}	deleteUserGroup	save
+DELETE	/vaccinedefs/{VaccineDefNum}	deleteVaccineDef	save
 DELETE	/vaccinepats/{VaccinePatNum}	deleteVaccinePat	save
 DELETE	/vitalsigns/{VitalsignNum}	deleteVitalsign	save
 DELETE	/workflow/jobs/{JobNum}	deleteWorkflowJob	save
@@ -492,10 +507,13 @@ GET	/documents/{DocNum}/Signature	getDocumentSignature	read
 GET	/documents/Store	getDocumentStore	read
 GET	/documents/{DocNum}/Thumbnail	getDocumentThumbnail	read
 GET	/documents/{DocNum}/View	getDocumentView	read
+GET	/drugmanufacturers/{DrugManufacturerNum}	getDrugManufacturer	read
+GET	/drugunits/{DrugUnitNum}	getDrugUnit	read
 GET	/dunnings/{DunningNum}	getDunning	read
 GET	/eforms/{EFormNum}	getEForm	read
 GET	/eforms/{EFormNum}/Whole	getEFormWhole	read
 GET	/ebills/{EbillNum}	getEbill	read
+GET	/eduresources/{EduResourceNum}	getEduResource	read
 GET	/ehramendments/{EhrAmendmentNum}	getEhrAmendment	read
 GET	/ehramendments/{EhrAmendmentNum}/File	getEhrAmendmentFile	read
 GET	/ehrcareplans/{EhrCarePlanNum}	getEhrCarePlan	read
@@ -503,6 +521,8 @@ GET	/ehrlabs/{EhrLabNum}/Whole	getEhrLabWhole	read
 GET	/ehrmeasureevents/{EhrMeasureEventNum}	getEhrMeasureEvent	read
 GET	/ehrnotperformeds/{EhrNotPerformedNum}	getEhrNotPerformed	read
 GET	/ehrpatients/{PatNum}	getEhrPatient	read
+GET	/ehrprovkeys/{EhrProvKeyNum}	getEhrProvKey	read
+GET	/ehrtriggers/{EhrTriggerNum}	getEhrTrigger	read
 GET	/electids/{ElectIDNum}	getElectID	read
 GET	/emailaddresses/{EmailAddressNum}	getEmailAddress	read
 GET	/emailaddresses/{EmailAddressNum}/SignIn	getEmailAddressSignIn	read
@@ -588,6 +608,7 @@ GET	/patplans/{PatPlanNum}	getPatPlan	read
 GET	/patrestrictions/{PatRestrictionNum}	getPatRestriction	read
 GET	/patients/{PatNum}	getPatient	read
 GET	/patients/{PatNum}/AppointmentsShown	getPatientAppointments	read
+GET	/patients/{PatNum}/Dashboard	getPatientDashboard	read
 GET	/patients/{PatNum}/Edit	getPatientEdit	read
 GET	/patients/{PatNum}/Family	getPatientFamily	read
 GET	/patients/{PatNum}/FormImport	getPatientFormImport	read
@@ -635,6 +656,7 @@ GET	/patients/{PatNum}/RecordsForSheet	getRecordsForSheet	read
 GET	/referencedata	getReferenceData	read
 GET	/referrals/{ReferralNum}	getReferral	read
 GET	/referrals/{ReferralNum}/Whole	getReferralWhole	read
+GET	/reminderrules/{ReminderRuleNum}	getReminderRule	read
 GET	/repeatcharges/{RepeatChargeNum}	getRepeatCharge	read
 GET	/reportruns/{RunId}	getReportRun	read
 GET	/requiredfields/{RequiredFieldNum}/Conditions/{ConditionType}	getRequiredFieldConditions	read
@@ -692,6 +714,7 @@ GET	/patients/{PatNum}/TreatPlanEdit	getTreatPlanEdit	read
 GET	/treatplanmodules/{PatNum}	getTreatPlanModule	read
 GET	/usergroups/{UserGroupNum}	getUserGroup	read
 GET	/userods/{UserNum}/Whole	getUserodWhole	read
+GET	/vaccinedefs/{VaccineDefNum}	getVaccineDef	read
 GET	/vaccinepats/{VaccinePatNum}/Whole	getVaccinePatWhole	read
 GET	/appointments/WaitingRoom	getWaitingRoom	read
 GET	/workflow/calendar	getWorkflowCalendar	read
@@ -774,12 +797,16 @@ GET	/documents	listDocuments	read
 GET	/workflow/billingcharges/DueRecurringCharges	listDueRecurringCharges	read
 GET	/dunnings	listDunnings	read
 GET	/ebills	listEbills	read
+GET	/eduresources	listEduResources	read
 GET	/ehramendments	listEhrAmendments	read
 GET	/ehrcareplans	listEhrCarePlans	read
 GET	/ehrlabimages	listEhrLabImages	read
+GET	/ehrlabresults	listEhrLabResults	read
 GET	/ehrlabs	listEhrLabs	read
 GET	/ehrmeasureevents	listEhrMeasureEvents	read
 GET	/ehrnotperformeds	listEhrNotPerformeds	read
+GET	/ehrprovkeys	listEhrProvKeys	read
+GET	/ehrtriggers	listEhrTriggers	read
 GET	/emailaddresses/{EmailAddressNum}/Certificates	listEmailAddressCertificates	read
 GET	/emailaddresses	listEmailAddresses	read
 GET	/emailattaches	listEmailAttaches	read
@@ -869,6 +896,7 @@ GET	/reconciles/Shown	listReconcilesShown	read
 GET	/patients/RecordUses	listRecordUses	read
 GET	/workflow/billingcharges/RecurringChargeHistory	listRecurringChargeHistory	read
 GET	/referralcliniclinks	listReferralClinicLinks	read
+GET	/reminderrules	listReminderRules	read
 GET	/reminderrules/ForPatient	listReminderRulesForPatient	read
 GET	/reports	listReportDefinitions	read
 GET	/reportruns/{RunId}/Rows	listReportRunRows	read
@@ -1086,6 +1114,7 @@ POST	/appointments/SaveEdit	saveAppointmentEdit	save
 POST	/apptviews/Save	saveApptView	save
 POST	/autocodes/Save	saveAutoCode	save
 POST	/automations/Save	saveAutomation	save
+POST	/cdspermissions/Save	saveCdsPermissions	save
 POST	/documents/{DocNum}/ChartLetter/Versions	saveChartLetterVersion	file
 POST	/chartviews/Save	saveChartView	save
 POST	/claims/{ClaimNum}/Save	saveClaimEdit	save
@@ -1111,6 +1140,7 @@ POST	/maintitems/{MaintItemNum}/Setup	saveMaintItemSetup	save
 POST	/chartmodules/{PatNum}/MedicalHistory	saveMedicalHistory	save
 POST	/mountdefs/Save	saveMountDef	save
 PUT	/mounts/{MountNum}/Thumbnail	saveMountThumbnail	save
+POST	/oidinternals/Save	saveOidInternals	save
 POST	/orthocases/Save	saveOrthoCase	save
 POST	/orthocharts/Save	saveOrthoChart	save
 POST	/orthocharttabs/SaveColumns	saveOrthoChartColumns	save
@@ -1280,12 +1310,17 @@ PUT	/discountplans/{DiscountPlanNum}	updateDiscountPlan	save
 PUT	/diseases/{DiseaseNum}	updateDisease	save
 PUT	/diseasedefs/{DiseaseDefNum}	updateDiseaseDef	save
 PUT	/documents/{DocNum}	updateDocument	save
+PUT	/drugmanufacturers/{DrugManufacturerNum}	updateDrugManufacturer	save
+PUT	/drugunits/{DrugUnitNum}	updateDrugUnit	save
 PUT	/dunnings/{DunningNum}	updateDunning	save
 PUT	/ebills/{EbillNum}	updateEbill	save
+PUT	/eduresources/{EduResourceNum}	updateEduResource	save
 PUT	/ehramendments/{EhrAmendmentNum}	updateEhrAmendment	save
 PUT	/ehrcareplans/{EhrCarePlanNum}	updateEhrCarePlan	save
 PUT	/ehrmeasureevents/{EhrMeasureEventNum}	updateEhrMeasureEvent	save
 PUT	/ehrpatients/{PatNum}	updateEhrPatient	save
+PUT	/ehrprovkeys/{EhrProvKeyNum}	updateEhrProvKey	save
+PUT	/ehrtriggers/{EhrTriggerNum}	updateEhrTrigger	save
 PUT	/electids/{ElectIDNum}	updateElectID	save
 PUT	/emailaddresses/{EmailAddressNum}	updateEmailAddress	save
 PUT	/emailautographs/{EmailAutographNum}	updateEmailAutograph	save
@@ -1342,6 +1377,7 @@ PUT	/recalls/{RecallNum}	updateRecall	save
 PUT	/recalltypes/{RecallTypeNum}	updateRecallType	save
 PUT	/refattaches/{RefAttachNum}	updateRefAttach	save
 PUT	/referrals/{ReferralNum}	updateReferral	save
+PUT	/reminderrules/{ReminderRuleNum}	updateReminderRule	save
 POST	/repeatcharges/ChangeAmounts	updateRepeatChargeAmounts	save
 PUT	/rxpats/{RxNum}	updateRxPat	save
 PUT	/scheduledprocesses/{ScheduledProcessNum}	updateScheduledProcess	save
@@ -1371,6 +1407,7 @@ POST	/transworld/accounts/Status	updateTransworldAccountStatus	save
 PUT	/treatplans/{TreatPlanNum}	updateTreatPlan	save
 POST	/procedurelogs/UpdateFees	updateTreatPlanFees	save
 PUT	/usergroups/{UserGroupNum}	updateUserGroup	save
+PUT	/vaccinedefs/{VaccineDefNum}	updateVaccineDef	save
 PUT	/workflow/calendar	updateWorkflowCalendar	save
 PUT	/workflow/jobs/{JobNum}	updateWorkflowJob	save
 PUT	/workflow/sending	updateWorkflowSending	save
