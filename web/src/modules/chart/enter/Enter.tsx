@@ -3,6 +3,7 @@
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
+import type { New } from "../../../app/picking/asking";
 import { type Catalog, type Choice, catalogOf, type QuickButton } from "../../../app/picking/names";
 import { type Practice, Questions } from "../../../app/picking/Questions";
 import type { Common, Picked } from "../../../app/picking/server";
@@ -19,6 +20,7 @@ import { isToothId, numberingOf, type ToothId, teethOf } from "../teeth";
 import styles from "./Enter.module.css";
 import { ProcedureList } from "./ProcedureList";
 import { afterEntering, type Chosen, commonOf, pickOf, statusesFor, statusName, understand } from "./picks";
+import { usePreAuthReminder } from "./preAuthReminder";
 import { notThere, useEntering } from "./useEntering";
 
 const noPlans: readonly number[] = [];
@@ -39,7 +41,7 @@ export interface EnterProps {
   teeth: readonly ToothId[];
   onTeeth: (teeth: readonly ToothId[]) => void;
   /** Codes of what was entered as completed. */
-  onCompleted: (codes: readonly string[]) => void;
+  onCompleted: (codes: readonly string[], ProcNums: readonly number[]) => void;
   /** The teeth that the line names, for the tooth chart to mark. None: those selected count. */
   onTyped: (teeth: readonly ToothId[]) => void;
   chosen: Chosen;
@@ -90,13 +92,22 @@ function useEnter({
     onTeeth([]);
     onChosen(afterEntering(chosen));
   };
-  const entered = (codes: readonly string[]) => {
+  const remind = usePreAuthReminder(PatNum, lists);
+  const entered = (
+    codes: readonly string[],
+    { planned = [], completed = [] }: { planned?: readonly New[]; completed?: readonly New[] } = {},
+  ) => {
+    void remind(planned);
     clear();
-    if (codes.length > 0) onCompleted(codes);
+    if (codes.length > 0)
+      onCompleted(
+        codes,
+        completed.flatMap(({ ProcNum }) => ProcNum ?? []),
+      );
   };
   const enter = async (picks: readonly Picked[], common: Common, what: string) => {
     const answer = await entering.enter(picks, common, plans);
-    if (answer.kind === "entered") entered(answer.codes);
+    if (answer.kind === "entered") entered(answer.codes, answer);
     if (answer.kind !== "asked") return;
     void open(
       <Questions

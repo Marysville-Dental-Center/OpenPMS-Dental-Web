@@ -11,6 +11,8 @@ export interface Step {
   Trigger: Trigger;
   /** Of the completed procedures. */
   ProcCodes?: readonly string[];
+  /** Those procedures themselves: where the stock of supplies is counted, what they took of it is asked about. */
+  ProcNums?: readonly number[];
   /** The prescriptions that were written, for a step about them. */
   RxNums?: readonly number[];
 }

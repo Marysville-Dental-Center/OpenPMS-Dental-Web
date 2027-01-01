@@ -24,10 +24,18 @@ export interface Asking {
   cards: readonly Card[];
 }
 
+/** A procedure that was entered, as the API answers it. */
+export interface New {
+  ProcNum?: number;
+  CodeNum?: number | null;
+  ToothNum?: string;
+}
+
 /** What came of a request. */
 export type Entered =
   /** `codes`: of what was entered as completed. */
-  | { kind: "entered"; codes: readonly string[] }
+  /** `codes`: of what was completed. `planned` and `completed`: the procedures, where the page does something with them. */
+  | { kind: "entered"; codes: readonly string[]; planned?: readonly New[]; completed?: readonly New[] }
   /** Something has to be answered first. */
   | { kind: "asked"; asking: Asking }
   | { kind: "not" };

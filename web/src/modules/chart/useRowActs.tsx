@@ -131,11 +131,27 @@ export function useRowActs({
             row.Procedure?.AptNum === line.row.ObjectNum ? [row.Procedure] : [],
           );
           if (await acts.completeAppointment(line))
-            onCompleted([{ Trigger: "ApptComplete" }, { Trigger: "ProcedureComplete", ProcCodes: codesOf(on, lists) }]);
+            onCompleted([
+              { Trigger: "ApptComplete" },
+              {
+                Trigger: "ProcedureComplete",
+                ProcCodes: codesOf(on, lists),
+                ProcNums: [...live.get().lines.values()].flatMap(({ row }) =>
+                  row.Procedure?.AptNum === line.row.ObjectNum ? row.ObjectNum : [],
+                ),
+              },
+            ]);
         } else if (line?.row.ObjectType === "Task") await acts.finishTask(line);
         else {
           const completed = await acts.setStatus(lines, "C", day);
-          if (completed) onCompleted([{ Trigger: "ProcedureComplete", ProcCodes: codesOf(completed, lists) }]);
+          if (completed)
+            onCompleted([
+              {
+                Trigger: "ProcedureComplete",
+                ProcCodes: codesOf(completed, lists),
+                ProcNums: completed.flatMap(({ ProcNum }) => ProcNum ?? []),
+              },
+            ]);
         }
         break;
       case "setExistingCurrent":

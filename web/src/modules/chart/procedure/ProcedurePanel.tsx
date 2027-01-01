@@ -270,7 +270,7 @@ function Editor({
       const steps: readonly Step[] = [
         ...(now.noBill && noBillOf(ClaimProcs) !== true ? [{ Trigger: "DoNotBillInsuranceCheck" as const }] : []),
         ...(now.changes.ProcStatus === "C" && ProcCode
-          ? [{ Trigger: "ProcedureComplete" as const, ProcCodes: [ProcCode] }]
+          ? [{ Trigger: "ProcedureComplete" as const, ProcCodes: [ProcCode], ProcNums: [ProcNum] }]
           : []),
       ];
       // What it says stands over this panel, so that stays until then.

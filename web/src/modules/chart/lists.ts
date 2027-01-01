@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The practice's own lists, as far as the Chart needs them: the answer has numbers, and the names, colors and settings are here.
 import { useMemo } from "react";
+import { countsStock } from "../../app/automations/materials";
 import { clinicsOf } from "../../app/clinics";
 import { defsOf, type ListName, type ListRows, prefOf, type Lists as Raw, useLists as useRows } from "../../app/lists";
 import { programLinks } from "../../app/program-links";
@@ -110,9 +111,7 @@ export function readLists(rows: Given) {
     pref: (name: string): string => prefOf(rows.Prefs, name),
     isOn: (name: string): boolean => isTrue(prefOf(rows.Prefs, name)),
     /** The stock of supplies is counted: completed work takes from it. */
-    tracksStock: rows.ForkSettings.some(
-      (one) => one.SettingKey.toLowerCase() === "inventorytrackingenabled" && one.SettingValue === "1",
-    ),
+    tracksStock: countsStock(rows.ForkSettings),
     /** One of the settings that Open PMS has added. */
     setting: (key: string): string | undefined => settings.get(key),
     /** What a user has set for themselves. */

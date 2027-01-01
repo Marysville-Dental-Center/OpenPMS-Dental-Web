@@ -13,6 +13,7 @@ import { useOpenPanel } from "../panels";
 import { troubleOf } from "../problems";
 import { useRights } from "../rights";
 import { type Screen, useSave } from "../saving";
+import { awaitingOf, countsStock } from "./materials";
 import { type Automation, doingOf, mayRun, Quiet, type Step } from "./steps";
 
 /** As long as one is signed in, like in the Windows app. */
@@ -40,7 +41,7 @@ export function useAutomations({ screens, readAgain }: AfterSaves): {
   const memory = useQueryClient();
   const quiet = quiets.get(memory) ?? new Quiet();
   quiets.set(memory, quiet);
-  const { lists } = useLists("Automations", "SheetDefs", "Defs");
+  const { lists } = useLists("Automations", "SheetDefs", "Defs", "ForkSettings");
   const automations = lists?.Automations;
   const { Defs = none, SheetDefs = none } = lists ?? {};
   const zone = useApi("getCapabilities", {}).data?.data.TimeZone;
@@ -191,6 +192,14 @@ export function useAutomations({ screens, readAgain }: AfterSaves): {
       texts.push({ text: wordsOf("What the practice has set up to happen by itself", error) });
     }
     await say(texts);
+    const completed = [...new Set(steps.flatMap(({ ProcNums = [] }) => ProcNums))];
+    if (completed.length === 0 || !countsStock(lists?.ForkSettings ?? none)) return;
+    try {
+      const ProcNums = await awaitingOf(completed);
+      if (ProcNums.length > 0) await openPanel("supplies", { ProcNums }, { comesBack: true });
+    } catch {
+      await say([{ text: "The materials couldn't be read. The procedures are on the list Awaiting Materials." }]);
+    }
   };
   const now = useRef(run);
   now.current = run;

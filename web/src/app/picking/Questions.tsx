@@ -83,7 +83,7 @@ export function Questions({
   send: (asking: Asking) => Promise<Entered>;
   /** Without it an entry can only be answered or left out. */
   editor?: EntryEditor;
-  onEntered: (codes: readonly string[]) => void;
+  onEntered: (codes: readonly string[], entered: Extract<Entered, { kind: "entered" }>) => void;
   onClose: () => void;
 }) {
   const [asking, setAsking] = useState(start);
@@ -104,7 +104,7 @@ export function Questions({
     if (entered.kind === "asked") setAsking(entered.asking);
     if (entered.kind !== "entered") return;
     onClose();
-    onEntered(entered.codes);
+    onEntered(entered.codes, entered);
   };
   const leave = (at: number) => {
     const next = leftOut(asking, at);

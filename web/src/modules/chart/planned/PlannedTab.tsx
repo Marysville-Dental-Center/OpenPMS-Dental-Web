@@ -3,6 +3,7 @@
 // sideways.
 import { useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { later } from "../../../app/later";
 import { useSidePanel } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
 import { pin } from "../../../app/pins";
@@ -116,7 +117,8 @@ export function PlannedTab({
                 text: "Scheduling...",
                 onSelect: () =>
                   line && void openPanel("appointment", { AptNum: line.planned.AptNum, opensAt: "Scheduling" }),
-                ...single,
+                // Until the appointment's panel has that part.
+                why: later,
               },
               { text: "Pinboard", icon: "pin", onSelect: () => void sendToPinboard(rows), ...pinBlocked(rows) },
               {

@@ -48,10 +48,12 @@ export function useQuickProcs(PatNum: number, lists: Lists) {
   });
 
   const entered = useCallback(
-    (Items: readonly { CodeNum?: number | null }[], Warnings: readonly string[], text: string) => {
+    (Items: readonly { ProcNum?: number; CodeNum?: number | null }[], Warnings: readonly string[], text: string) => {
       tell({ kind: Warnings.length > 0 ? "warning" : "done", text: [text, ...Warnings].join("\n") });
       const ProcCodes = Items.flatMap(({ CodeNum }) => lists.code(CodeNum)?.ProcCode ?? []);
-      void automations.run(PatNum, [{ Trigger: "ProcedureComplete", ProcCodes }]);
+      void automations.run(PatNum, [
+        { Trigger: "ProcedureComplete", ProcCodes, ProcNums: Items.flatMap(({ ProcNum }) => ProcNum ?? []) },
+      ]);
     },
     [tell, lists, automations.run, PatNum],
   );

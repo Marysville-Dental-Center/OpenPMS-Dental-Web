@@ -295,6 +295,7 @@ export function useDoing() {
       steps.push({
         Trigger: "ProcedureComplete",
         ProcCodes: codesOf(Procedures.flatMap(({ CodeNum }) => CodeNum ?? [])),
+        ProcNums: Procedures.flatMap(({ ProcNum }) => ProcNum ?? []),
       });
     await automations.run(one.PatNum, steps);
   };

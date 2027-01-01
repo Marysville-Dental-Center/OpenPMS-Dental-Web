@@ -4,19 +4,14 @@
 import { useCallback } from "react";
 import { ask as read } from "../../../api/client";
 import { useOpenPanel } from "../../../app/panels";
+import type { New } from "../../../app/picking/asking";
 import { useRights } from "../../../app/rights";
 import { toothShown } from "../../../app/teeth";
 import { useAsk } from "../../../ui/Dialog";
 import type { Lists } from "../lists";
 import { numberingOf } from "../teeth";
 
-interface Planned {
-  ProcNum?: number;
-  CodeNum?: number | null;
-  ToothNum?: string;
-}
-
-export function usePreAuthReminder(PatNum: number, lists: Lists): (entered: readonly Planned[]) => Promise<void> {
+export function usePreAuthReminder(PatNum: number, lists: Lists): (entered: readonly New[]) => Promise<void> {
   const { may } = useRights();
   const ask = useAsk();
   const openPanel = useOpenPanel();
@@ -51,7 +46,7 @@ export function usePreAuthReminder(PatNum: number, lists: Lists): (entered: read
 }
 
 /** Without those that the provider has decided on already, and those that are on their way. */
-async function wanted(PatNum: number, entered: readonly Planned[]) {
+async function wanted(PatNum: number, entered: readonly New[]) {
   const { data } = await read("getTreatPlanModule", { Path: { PatNum }, Query: { Parts: ["Summary"] } });
   const needs = new Map(data.TreatPlans.flatMap(({ Rows = [] }) => Rows.map((row) => [row.ProcNum, row.PreAuthNeed])));
   const marked = entered.filter(({ ProcNum }) => needs.get(ProcNum ?? 0));

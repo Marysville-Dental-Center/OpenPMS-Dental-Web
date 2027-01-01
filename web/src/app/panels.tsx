@@ -107,6 +107,8 @@ export interface PanelInputs {
   /** Of whoever is signed in. */
   "time-clock": Record<string, never>;
   "treatment-plan": { TreatPlanNum: number } | { PatNum: number };
+  /** Materials Used of these procedures. */
+  supplies: { ProcNums: readonly number[] };
 }
 
 /** For the component of a panel: `export default function Commlog({ inputs, onClose }: PanelProps<"commlog">)`. */

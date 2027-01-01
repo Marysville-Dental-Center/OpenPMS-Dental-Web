@@ -11,7 +11,6 @@ import type { Blocked } from "../../../ui/Button";
 import type { Day } from "../../../ui/dates";
 import type { Lists } from "../lists";
 import { counted, useChartSaves } from "../saves";
-import { usePreAuthReminder } from "./preAuthReminder";
 
 export const notThere =
   "Entering treatment here comes with the next version of the server. Until then it is entered in the Windows app.";
@@ -40,7 +39,6 @@ export function useEntering(PatNum: number, lists: Lists) {
   const { save, isSaving } = useSave("createProcedures", { record: "the treatment" });
   const { screens, refused, done } = useChartSaves();
   const { missing } = useRights();
-  const remind = usePreAuthReminder(PatNum, lists);
   const capabilities = useApi("getCapabilities", {}).data?.data;
   const isThere = capabilities === undefined || canPick(capabilities.Parts ?? []);
 
@@ -54,15 +52,19 @@ export function useEntering(PatNum: number, lists: Lists) {
         const { Items, Warnings } = saved.data;
         done(`Entered: ${counted(Items.length, "procedure")}.`, Warnings);
         const isCompleted = body.Common.ProcStatus === "C";
-        if (body.Common.ProcStatus === "TP") void remind(Items);
-        return { kind: "entered", codes: isCompleted ? codesOf(Items, lists) : [] };
+        return {
+          kind: "entered",
+          codes: isCompleted ? codesOf(Items, lists) : [],
+          ...(isCompleted && { completed: Items }),
+          ...(body.Common.ProcStatus === "TP" && { planned: Items }),
+        };
       }
       const asking = askingOf(saved.error, { picks: body.Picks, common: body.Common, before });
       if (asking) return { kind: "asked", asking };
       refused("Enter Treatment", saved.error);
       return { kind: "not" };
     },
-    [save, screens, done, refused, lists, remind],
+    [save, screens, done, refused, lists],
   );
 
   const base = useCallback(

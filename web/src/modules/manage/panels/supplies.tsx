@@ -7,12 +7,6 @@ import { Failed, Loading } from "../../../ui/States";
 import { MaterialsPanel } from "../supplies/MaterialsPanel";
 import { usePractice } from "../supplies/usePractice";
 
-declare module "../../../app/panels" {
-  interface PanelInputs {
-    supplies: { ProcNums: readonly number[] };
-  }
-}
-
 export default function Materials({ inputs, onClose }: PanelProps<"supplies">) {
   const practice = usePractice();
   if (practice.isThere)

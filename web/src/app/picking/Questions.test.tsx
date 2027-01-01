@@ -51,7 +51,7 @@ test("nothing is sent before all is answered, and then everything at once", asyn
   press("M");
   press("O");
   press("Enter 1 Procedure");
-  await waitFor(() => expect(onEntered).toHaveBeenCalledWith(["EX001"]));
+  await waitFor(() => expect(onEntered).toHaveBeenCalledWith(["EX001"], { kind: "entered", codes: ["EX001"] }));
   expect(send.mock.calls[0]?.[0].entries).toMatchObject([{ CodeNum: 1, ToothNum: "3", Surf: "MO" }]);
   expect(onClose).toHaveBeenCalledOnce();
 });

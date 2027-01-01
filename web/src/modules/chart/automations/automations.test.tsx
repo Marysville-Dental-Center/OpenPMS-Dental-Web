@@ -138,6 +138,20 @@ test("each form opens in a tab of its own, a letter with whom it goes to", async
   open.mockRestore();
 });
 
+test("where the stock is counted, what the completed procedures took of it is asked about, if they wait for it", async () => {
+  server.lists = {
+    ...server.lists,
+    ForkSettings: [{ SettingKey: "InventoryTrackingEnabled", SettingValue: "1" }],
+  } as never;
+  server.answer("POST /procedurelogs/ChangeStatus", {
+    body: { Items: [{ ProcNum: 12, CodeNum: codes.crown }], Warnings: [] },
+  });
+  const Procs = [{ ProcNum: 12, IsAwaiting: true, Held: [], Defaults: [] }];
+  server.answer("GET /supplyprocpendings/Materials", { body: { Procs, Supplies: [], Lots: [] } });
+  await setComplete();
+  await screen.findByRole("complementary", { name: "Materials Used" });
+});
+
 test("without an automation for it nothing is asked", async () => {
   server.lists = { ...server.lists, Automations: [automation({ ProcCodes: "EX001" })] };
   await setComplete();

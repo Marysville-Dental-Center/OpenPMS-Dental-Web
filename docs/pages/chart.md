@@ -669,8 +669,8 @@ Address `/patients/{PatNum}/chart`. **Large** makes the teeth large within this 
 | **In place** | Append under a locked note; dates; boxes; priority of marked procedures; texts on the tooth chart |
 | **A bar that goes by itself** | "Entered: 2 procedures", "3 deleted, 1 skipped: completed" with the rows named. Several refusals are one bar, not one box each |
 
-**What is still open after a procedure was completed** (attachments, materials) is a list, not a row of windows: a bar says "2 completed procedures need something",
-and opens it. Each line leads to the place Procedure, and goes when it is done.
+**What is still open after a procedure was completed**: the materials of all that was completed together are asked for in one panel, as in the Windows app. The attachments for the claim
+are still to come.
 
 When new procedures lack something, **one panel asks for all of it**: a line for each, with what is missing in it. Nothing is written before; Save sends the same entry
 again with the answers. A dialog never opens another: answers are collected and sent once.
@@ -786,7 +786,7 @@ what the teeth were like follows from the rows that are there ([which procedures
 | Up, Down | Up and Down, in the row below the list and in the menu |
 | Pinboard | **Pinboard**: it goes to the appointment book, as in the Windows app. Later also **Schedule**: the book opens beside it ([ui.md](../ui.md#the-appointment-book)) |
 | Double click | The same, or Enter: the panel Appointment |
-| Right click > Scheduling | The same; **Lab Case** too, for this appointment |
+| Right click > Scheduling | Waits for that part of the appointment's panel, and says so; **Lab Case** is there too, for this appointment |
 | Columns Note and Scheduling | Below the row, so that nothing scrolls sideways |
 
 ### Show and the list
@@ -846,7 +846,7 @@ What is different from the drawing, and what isn't there:
 | Missing/Primary, Movements | All of it. The field of a movement that was typed stays when another movement is changed by its button |
 | Planned Appts | Adding, deleting, the order, Done, Show Completed, Scheduling and the lab case. The question for a planned appointment when the Chart is left: it comes before the page is left, and after Yes one goes on. **Pinboard** puts the marked ones on that of the appointment book and goes there, with the checks of the Windows app; one without an appointment stays planned, and a new one is made from it |
 | Draw | All of it, beside the small tooth chart. What is drawn shows at once and is stored one after the other; what is refused goes away again, and that is said. With the large teeth too |
-| Statuses, deleting, Edit All | Set Complete for procedures, an appointment or a task; Existing Current and Other; Delete; Edit All; visits that belong together. What is open after a procedure was completed isn't asked for yet |
+| Statuses, deleting, Edit All | Set Complete for procedures, an appointment or a task; Existing Current and Other; Delete; Edit All; visits that belong together. Where the stock of supplies is counted, the panel Materials Used opens for what was completed and waits for it. The attachments that a payer wants for it aren't asked for yet |
 | Notes | Group notes: new, typed, changed, locked, made invalid, added to; two people in one note. Signing: several notes at once, the one or two boxes of a group note, and what is added to a locked one. **Change User** lets a second person sign in for it, as soon as the web server can; until then it says so. Signing on a signature pad stays in the Windows app. **Auto Note** and **Edit Auto Note** at each of them, with the shared composer ([app](../../web/src/app/README.md)). Dictation and printing come with their shared parts |
 | Edit Procedure | From a row, and for one that isn't entered yet from the questions: [procedure.md](procedure.md) |
 | Chart views | New, changed, moved, deleted, with boxes, dates and columns |
@@ -866,7 +866,7 @@ On 2026-12-31.
 | 3a | One of several lacks something or is refused | Nothing is written. Everything is named at once, and the page asks for it in one panel |
 | 4 | A procedure's own note | As in the Windows app: typed with the procedure, here in its panel. In the list only group notes are typed |
 | 5 | The date of existing work of another office | As in the Windows app: the day is sent as `DateTP`, and no `ProcDate` |
-| 6 | Attachments and materials that are asked for after each completed procedure | A list of what is open, with a bar |
+| 6 | Attachments and materials that are asked for after each completed procedure | One panel for all that was completed together |
 | 7 | The Canadian lab fee | Here, in phase 3 |
 
 ## What was not read

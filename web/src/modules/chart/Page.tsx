@@ -338,7 +338,9 @@ export function Everything({
                   teeth={teeth}
                   onTeeth={setTeeth}
                   onTyped={setTeethTyped}
-                  onCompleted={(ProcCodes) => void automations.run([{ Trigger: "ProcedureComplete", ProcCodes }])}
+                  onCompleted={(ProcCodes, ProcNums) =>
+                    void automations.run([{ Trigger: "ProcedureComplete", ProcCodes, ProcNums }])
+                  }
                   chosen={chosen}
                   onChosen={(next) => keep({ entry: { of: chart.PatNum, chosen: next } })}
                   {...(showsPlans && { plans: [...chosenPlans].map(Number) })}
