@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! What the web server itself says no with, in the form that the API uses.
 
-use api_client::{Failure, SignInUser};
+use api_client::Failure;
 use axum::{
     http::{HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
-use serde_json::json;
+use serde_json::{Value, json};
 use std::time::Duration;
 
 #[derive(Debug)]
@@ -14,30 +14,25 @@ pub struct Refusal {
     status: StatusCode,
     code: String,
     title: String,
-    ended_reason: Option<String>,
     /// How long to wait.
     after: Option<Duration>,
-    /// Until when it holds.
-    until: Option<String>,
-    /// To choose from.
-    users: Vec<SignInUser>,
+    /// What else the page is told.
+    more: Vec<(&'static str, Value)>,
 }
 
 impl Refusal {
     pub fn new(status: StatusCode, code: &str, title: &str) -> Self {
-        Self { status, code: code.into(), title: title.into(), ended_reason: None, after: None, until: None, users: Vec::new() }
+        Self { status, code: code.into(), title: title.into(), after: None, more: Vec::new() }
     }
 
     pub fn after(self, rest: Duration) -> Self {
         Self { after: Some(rest), ..self }
     }
 
-    pub fn until(self, until: Option<&str>) -> Self {
-        Self { until: until.map(Into::into), ..self }
-    }
-
-    pub fn with_users(self, users: Vec<SignInUser>) -> Self {
-        Self { users, ..self }
+    /// Something more for the page, by its name.
+    pub fn with(mut self, name: &'static str, value: Option<impl Into<Value>>) -> Self {
+        self.more.extend(value.map(|value| (name, value.into())));
+        self
     }
 
     pub fn not_signed_in() -> Self {
@@ -45,7 +40,7 @@ impl Refusal {
     }
 
     pub fn ended(reason: &str) -> Self {
-        Self { ended_reason: Some(reason.into()), ..Self::new(StatusCode::UNAUTHORIZED, "session_ended", "The session has ended.") }
+        Self::new(StatusCode::UNAUTHORIZED, "session_ended", "The session has ended.").with("EndedReason", Some(reason))
     }
 
     pub fn another_user() -> Self {
@@ -83,7 +78,7 @@ impl From<Failure> for Refusal {
             Failure::Unreadable => Self::new(StatusCode::BAD_GATEWAY, "api_unreadable", "Open PMS's server gave an answer that can't be read."),
             Failure::Refused(problem) => {
                 let status = StatusCode::from_u16(problem.status).unwrap_or(StatusCode::BAD_GATEWAY);
-                Self { ended_reason: problem.ended_reason, ..Self::new(status, &problem.code, &problem.title) }
+                Self::new(status, &problem.code, &problem.title).with("EndedReason", problem.ended_reason)
             }
         }
     }
@@ -92,14 +87,8 @@ impl From<Failure> for Refusal {
 impl IntoResponse for Refusal {
     fn into_response(self) -> Response {
         let mut problem = json!({ "type": "about:blank", "title": self.title, "status": self.status.as_u16(), "code": self.code });
-        if let Some(reason) = self.ended_reason {
-            problem["EndedReason"] = reason.into();
-        }
-        if let Some(until) = self.until {
-            problem["Until"] = until.into();
-        }
-        if !self.users.is_empty() {
-            problem["Users"] = json!(self.users);
+        for (name, value) in self.more {
+            problem[name] = value;
         }
         let kind = HeaderValue::from_static("application/problem+json");
         let mut answer = (self.status, [(header::CONTENT_TYPE, kind)], problem.to_string()).into_response();

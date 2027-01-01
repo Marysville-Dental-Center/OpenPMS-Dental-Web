@@ -77,6 +77,11 @@ export interface Options {
 export interface Answer<T> {
   data: T;
   etag: string | null;
+  /**
+   * `<series>.<number>`. Of a read: every change up to this event is in the answer already. Of a save: a read with a lower number may not have it yet.
+   * Null when the API doesn't say.
+   */
+  asOf: string | null;
   /** 304: `data` is undefined, and what the page has is still right. */
   notModified: boolean;
 }
@@ -114,7 +119,8 @@ async function send(method: string, address: string, body: unknown, options: Opt
   if (options.background) headers.set("Openpms-Background", "true");
   const request: RequestInit = { method, headers, credentials: "same-origin", cache: "no-store" };
   if (options.signal) request.signal = options.signal;
-  if (body instanceof Blob) request.body = body;
+  // The browser itself writes the kind of a form with a file, as only it knows where its parts end.
+  if (body instanceof Blob || body instanceof FormData) request.body = body;
   else if (body !== undefined) {
     headers.set("Content-Type", "application/json");
     request.body = JSON.stringify(body);
@@ -219,7 +225,12 @@ export async function ask<Name extends keyof Operations>(
   const notModified = answer.status === 304;
   const json = answer.headers.get("Content-Type")?.includes("json");
   const data = notModified || answer.status === 204 ? undefined : json ? await answer.json() : await answer.blob();
-  return { data: data as Operations[Name]["Answer"], etag: answer.headers.get("ETag"), notModified };
+  return {
+    data: data as Operations[Name]["Answer"],
+    etag: answer.headers.get("ETag"),
+    asOf: answer.headers.get("Openpms-As-Of"),
+    notModified,
+  };
 }
 
 /** An operation of the API: only what it answers. */

@@ -54,6 +54,7 @@ Then the page asks the API, through the web server: `getAuthMe` (rights), `getCa
   own for name and password, which would stand before our form each time.
 - A page on another site can't sign anybody in here: both ways need the header `Openpms-Csrf: signin`, as all others.
 - The cookie is the browser's and the server's matter. Scripts can't read it, and the page never sees a token of the API.
+- `Workstation.Name` is the computer's address until browsers have names of their own ([design.md](design.md#33-several-people-at-one-computer)). The security log shows it as the computer.
 - `SessionId` is a number for this sign-in, not a secret. `CsrfToken` is a secret and stays in memory.
 
 **With each request the page sends**
@@ -96,13 +97,35 @@ passed on as they are. The web server's own:
 | 403 | `csrf_failed` | Loads `/app/session` once and tries again; then says so |
 | 404 | `operation_not_allowed` | A fault of ours |
 | 409 | `another_user` | This tab belongs to somebody who was signed in before. It covers itself |
-| 413 | `too_large` | Says the limit: 2 MB; uploads come with the Images module |
+| 413 | `too_large` | More than 2 MB in a request that isn't a file. A file's limit is the practice's (`MaxFileBytes` of `getDocumentStore`), and the API says 422 `file_too_large` |
+| 503 | `send_again` | Nothing was saved. The page sends the same file once more, with the same key |
 | 502 | `api_unreachable` | "Open PMS can't reach its server". A save was not done: it can be sent again. No connection within 4 seconds counts as this too |
 | 504 | `api_timeout` | The server was asked and didn't answer within a minute. Only for what reads |
 | 502, 504 | `save_in_doubt` | A save went out, and its answer was lost. Says so, and never sends it again by itself; only with the same `Idempotency-Key`, or after a look at the record |
 | 421 | `unknown_name` | Nothing: the browser asked for the server under a name that isn't its own |
 
 No answer at all means the web server or the network is away. Each answer has `Openpms-Request`, a number the page shows with an error.
+
+## Files
+
+Files go through the same addresses as all else, `/api/v1/...`, as the API describes them.
+
+- **Up:** an operation with a form (`uploadDocumentFile`) takes a `FormData`. The file is passed on while it comes in and never held whole. 15 minutes at most.
+- **Down:** `getDocumentFile` and others answer a `Blob`. A link to such an address doesn't work, as it lacks the headers of the page; the page fetches the file and then shows or saves it.
+  Should an answer ever be shown by itself, nothing in it runs (`Content-Security-Policy` with `sandbox`).
+
+## Pictures
+
+Made by the web server from the file that `getDocumentFile` gives for the person who asks, so the API decides who sees which. **Not built yet;** the addresses are fixed:
+
+| Request | Answer |
+|---|---|
+| `GET /app/images/{DocNum}/Full` | Every point of the image in the form `OPX1` ([image-viewer.md](image-viewer.md#what-the-web-server-should-send)), for the image viewer |
+| `GET /app/images/{DocNum}/Small?Longest=600` | The whole image smaller, its longer side `Longest` points (at most 4096, never more than it has), JPEG or PNG. Brightness, contrast and filters of its record are in it. **Not** turned, flipped or cropped: a mount does that itself. `Openpms-Image-Width` and `Openpms-Image-Height` are the sizes of the real image, in which the record's crop is measured |
+
+- Both have an `ETag`, and answer 304 to `If-None-Match`. The one of `Small` changes with the file and with its record.
+- `SheetNum`, `SheetDefNum`, `PatNum` and `For` are passed on to `getDocumentFile`, where they say why somebody may see the image.
+- 415 `no_picture`: the file is none that can be shown. `getDocumentFile` still gives it. The API's own errors come through (`file_missing`, `store_unavailable`).
 
 ## Live changes
 
@@ -139,6 +162,8 @@ Everything is given in the environment. There is no settings file yet.
 
 **Against the API's trial server:** build the page (`npm run build` in `web`), then `cargo run -p web-server --features trial`. Only with `trial` can one sign in, by choosing one of the
 made-up users, without a password. Such a program says so when it starts, and is never given to anybody.
+
+**Limits:** 800 connections open at once, 200 from one address; 10 seconds for the beginning of HTTPS. What is above is closed, and the log says so.
 
 **The log** is the program's output, one line of JSON for each request: number, method, operation, user's number, status, time. Never an address, a name or content.
 

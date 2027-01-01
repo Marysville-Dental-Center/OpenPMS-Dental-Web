@@ -4,8 +4,10 @@ getAppointmentEdit
 getAppointmentPeriod
 getAuthMe
 getCapabilities
+getDocumentFile
 getReferenceData
 getWaitingRoom
 moveAppointment
 saveAppointmentEdit
 searchPatients
+uploadDocumentFile

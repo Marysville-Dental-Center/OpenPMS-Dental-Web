@@ -30,11 +30,14 @@ export interface Schemas {
   ConfirmationSource: "Schedule" | "ConfirmationList" | "ConfirmationListMessage" | "ScheduleMessage";
   ContactMethod: "None" | "DoNotCall" | "HmPhone" | "WkPhone" | "WirelessPh" | "Email" | "SeeNotes" | "Mail" | "TextMessage";
   Covers: { PatNums: Array<number> };
+  DocumentAllocation: { PatNum: number; Folder: string; FileName: string; Path: string };
+  DocumentFileStored: (Schemas["DocumentAllocation"]) & ({ FileKey: string; Size: number; Sha256: string; DocNum?: number | null });
   EnumProcDrugUnit: "None" | "InternationalUnit" | "Gram" | "Milligram" | "Milliliter" | "Unit";
   FieldError: { field: string; code: string; message?: string };
   GuardianRelationship: "None" | "Mother" | "Stepfather" | "Stepmother" | "Grandfather" | "Grandmother" | "Father" | "Brother" | "CareGiver" | "FosterChild" | "Guardian" | "Grandparent" | "Other" | "Parent" | "Stepchild" | "Self" | "Sibling" | "Sister" | "Spouse" | "Child" | "LifePartner" | "Friend" | "Grandchild" | "Sitter";
   ImageAnalysis: { DocNum: number; MountNum?: number | null; Status: Schemas["ImageAnalysisStatus"] | null; RequestId?: string | null; DateTSent?: string | null; DateTChecked?: string | null; Findings: Array<Schemas["ImageFinding"]> };
   ImageAnalysisStatus: "Polling" | "Received" | "Error" | "TimedOut" | "Uploading" | "ErrorUploading" | "ErrorProcessing" | "NoResults";
+  ImageChosenFor: "Sheet" | "Email" | "Task" | "Claim" | "Medications" | "LabOrder" | "Procedure";
   ImageDrawType: "Text" | "Line" | "Pen" | "ScaleValue" | "Polygon";
   ImageFinding: { DrawType: Schemas["ImageDrawType"]; ColorDraw?: number; ColorBack?: number; DrawingSegment?: string; DrawText?: string; FontSize?: number; Details?: string; Layer: number };
   MedicalListState: "Listed" | "None" | "NoneActive" | "NotEntered";
@@ -78,11 +81,13 @@ export interface Operations {
   getAppointmentPeriod: { Query: { DateFrom: string; DateTo: string; ApptViewNum?: number; ClinicNum?: number; OperatoryNums?: Array<number>; ProvNums?: Array<number>; PinnedAptNums?: Array<number>; Parts?: Array<"Appointments" | "Schedules" | "Employees" | "Providers" | "LabCases" | "ProductionGoal" | "VerifyInsurance" | "WaitingRoom" | "PatientPictures" | "MedicalAlerts"> }; Answer: Schemas["AppointmentPeriod"] };
   getAuthMe: { Answer: Schemas["AuthMe"] };
   getCapabilities: { Answer: Schemas["SystemCapabilities"] };
+  getDocumentFile: { Path: { DocNum: number }; Query?: { Attachment?: boolean; SheetNum?: number; SheetDefNum?: number; PatNum?: number; For?: Schemas["ImageChosenFor"]; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
   getReferenceData: { Query?: { Lists?: Array<Schemas["ReferenceListName"]>; Have?: Array<string> }; Answer: Schemas["ReferenceLists"] };
   getWaitingRoom: { Answer: Schemas["WaitingRoom"] };
   moveAppointment: { Path: { AptNum: number }; Body: { AptDateTime: string; Op: number; ProvNum?: number | null; ProvHyg?: number | null; Pattern?: string; DateTimeAskedToArrive?: string | null; Source?: "Schedule" | "Pinboard"; FitPlace?: boolean; Broken?: Schemas["AppointmentBroken"]; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   saveAppointmentEdit: { Body: { AptNum?: number | null; Appointment: Schemas["AppointmentUpdate"]; ProcNums: Array<number>; InsPlan1?: number | null; InsPlan2?: number | null; LabCaseNums?: Array<number>; Broken?: Schemas["AppointmentBroken"]; Then?: "Stay" | "Unscheduled" | "Pinboard"; FitPlace?: boolean; FitFrom?: "Schedule" | "Chart"; IsDraft?: boolean; IsPinned?: boolean; IsNew?: boolean; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   searchPatients: { Body: Schemas["PatientSearch"]; Answer: Schemas["PatientSearchResult"] };
+  uploadDocumentFile: { Body: FormData; Answer: Schemas["DocumentFileStored"] };
 }
 
 /** Method and path of each. */
@@ -93,9 +98,11 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getAppointmentPeriod: ["GET", "/appointments/Period"],
   getAuthMe: ["GET", "/auth/me"],
   getCapabilities: ["GET", "/capabilities"],
+  getDocumentFile: ["GET", "/documents/{DocNum}/File"],
   getReferenceData: ["GET", "/referencedata"],
   getWaitingRoom: ["GET", "/appointments/WaitingRoom"],
   moveAppointment: ["POST", "/appointments/{AptNum}/Move"],
   saveAppointmentEdit: ["POST", "/appointments/SaveEdit"],
   searchPatients: ["POST", "/patients/Search"],
+  uploadDocumentFile: ["POST", "/documents/Files"],
 };

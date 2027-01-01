@@ -13,12 +13,13 @@ use rustls::{
     pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject},
 };
 use std::{
+    collections::HashMap,
     error::Error,
     fs,
-    net::SocketAddr,
+    net::{IpAddr, SocketAddr},
     path::{Path, PathBuf},
-    sync::{Arc, PoisonError, RwLock},
-    time::{Duration, SystemTime},
+    sync::{Arc, Mutex, PoisonError, RwLock},
+    time::{Duration, Instant, SystemTime},
 };
 use tokio::{
     io::{AsyncRead, AsyncWrite},
@@ -35,7 +36,41 @@ const HEADERS: Duration = Duration::from_secs(15);
 /// A browser that answers nothing for so long is away.
 const ALIVE: Duration = Duration::from_secs(30);
 
+/// Connections open at once: for all, and for one address, behind which a remote desktop's people may sit.
+const OPEN: usize = 800;
+const OPEN_FROM_ONE: usize = 200;
+
 type Fault = Box<dyn Error + Send + Sync>;
+
+/// Counts the open connections.
+#[derive(Default)]
+struct Places(Mutex<HashMap<IpAddr, usize>>);
+
+/// One open connection. Dropped, its place is free.
+struct Place(Arc<Places>, IpAddr);
+
+impl Places {
+    fn take(self: &Arc<Self>, from: IpAddr) -> Option<Place> {
+        let mut open = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if open.values().sum::<usize>() >= OPEN || open.get(&from).is_some_and(|own| *own >= OPEN_FROM_ONE) {
+            return None;
+        }
+        *open.entry(from).or_default() += 1;
+        Some(Place(Arc::clone(self), from))
+    }
+}
+
+impl Drop for Place {
+    fn drop(&mut self) {
+        let mut open = self.0.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(own) = open.get_mut(&self.1) {
+            *own -= 1;
+            if *own == 0 {
+                open.remove(&self.1);
+            }
+        }
+    }
+}
 
 /// The server's certificate, read again when its files change, so that a renewed one needs no restart.
 pub struct Certificate {
@@ -103,6 +138,8 @@ pub async fn serve(listener: TcpListener, routes: Router, certificate: Option<Ar
         tokio::spawn(async move { certificate.watch().await });
     }
     let mut stop = std::pin::pin!(stop);
+    let places = Arc::new(Places::default());
+    let mut said: Option<Instant> = None;
     loop {
         let (stream, from) = tokio::select! {
             accepted = listener.accept() => match accepted {
@@ -116,14 +153,23 @@ pub async fn serve(listener: TcpListener, routes: Router, certificate: Option<Ar
             },
             () = &mut stop => break,
         };
+        let Some(place) = places.take(from.ip()) else {
+            if said.is_none_or(|said| said.elapsed() > Duration::from_secs(60)) {
+                said = Some(Instant::now());
+                log::note("listen", "too many connections are open, in all or from one computer; new ones are closed");
+            }
+            continue;
+        };
         let _ = stream.set_nodelay(true);
         let (routes, ending, certificate) = (routes.clone(), end.subscribe(), certificate.clone());
         tokio::spawn(async move {
+            let _place = place;
             match certificate {
-                None => answer(stream, from, routes, ending).await,
+                None => answer(stream, from, false, routes, ending).await,
                 Some(certificate) => {
                     if let Ok(Ok(stream)) = timeout(HANDSHAKE, TlsAcceptor::from(certificate.config()).accept(stream)).await {
-                        answer(stream, from, routes, ending).await;
+                        let is_http2 = stream.get_ref().1.alpn_protocol() == Some(b"h2");
+                        answer(stream, from, is_http2, routes, ending).await;
                     }
                 }
             }
@@ -134,12 +180,20 @@ pub async fn serve(listener: TcpListener, routes: Router, certificate: Option<Ar
     let _ = timeout(Duration::from_secs(5), end.closed()).await;
 }
 
-async fn answer(stream: impl AsyncRead + AsyncWrite + Unpin + Send + 'static, from: SocketAddr, routes: Router, mut ending: watch::Receiver<bool>) {
+async fn answer(
+    stream: impl AsyncRead + AsyncWrite + Unpin + Send + 'static,
+    from: SocketAddr,
+    is_http2: bool,
+    routes: Router,
+    mut ending: watch::Receiver<bool>,
+) {
     let service = service_fn(move |mut request: Request<Incoming>| {
         request.extensions_mut().insert(ConnectInfo(from));
         routes.clone().call(request.map(Body::new))
     });
-    let mut server = auto::Builder::new(TokioExecutor::new());
+    let server = auto::Builder::new(TokioExecutor::new());
+    // TLS has settled which it is. To look for it in the first bytes would have no limit of time.
+    let mut server = if is_http2 { server.http2_only() } else { server.http1_only() };
     server.http1().timer(TokioTimer::new()).header_read_timeout(HEADERS);
     server.http2().timer(TokioTimer::new()).keep_alive_interval(ALIVE).keep_alive_timeout(HANDSHAKE);
     let mut connection = std::pin::pin!(server.serve_connection_with_upgrades(TokioIo::new(stream), service));
@@ -160,6 +214,22 @@ mod tests {
         net::TcpStream,
         sync::oneshot,
     };
+
+    #[test]
+    fn one_address_can_not_take_all_places() {
+        let places = Arc::new(Places::default());
+        let address = |last| IpAddr::from([192, 0, 2, last]);
+        let mut open: Vec<_> = (0..OPEN_FROM_ONE).map(|_| places.take(address(1)).expect("a place")).collect();
+        assert!(places.take(address(1)).is_none());
+        open.pop();
+        open.push(places.take(address(1)).expect("the one that is free again"));
+        for last in 2..=4 {
+            open.extend((0..OPEN_FROM_ONE).map(|_| places.take(address(last)).expect("a place")));
+        }
+        assert!(places.take(address(5)).is_none(), "the limit for all");
+        drop(open);
+        assert!(places.0.lock().expect("no test panics while it holds this").is_empty());
+    }
 
     #[tokio::test]
     async fn what_has_begun_comes_to_its_end() {

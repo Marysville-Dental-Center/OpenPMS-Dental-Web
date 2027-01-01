@@ -11,6 +11,8 @@ pub struct Operation {
     pub name: &'static str,
     /// It changes something, so it isn't simply sent again when its answer is lost.
     pub saves: bool,
+    /// It carries a file, which is passed on while it comes in and never held whole.
+    pub has_file: bool,
 }
 
 impl Operations {
@@ -22,7 +24,7 @@ impl Operations {
         let line = |line: &'static str| {
             let mut fields = line.split('\t');
             let (method, path, name, kind) = (fields.next()?, fields.next()?, fields.next()?, fields.next()?);
-            Some(Operation { method, path: path.trim_start_matches('/').split('/').collect(), name, saves: kind != "read" })
+            Some(Operation { method, path: path.trim_start_matches('/').split('/').collect(), name, saves: kind != "read", has_file: kind == "file" })
         };
         Self(text.lines().filter_map(line).collect())
     }

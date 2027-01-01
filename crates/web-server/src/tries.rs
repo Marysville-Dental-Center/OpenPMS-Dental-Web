@@ -42,10 +42,11 @@ impl Tries {
 
     /// It was no wrong password.
     pub fn give_back(&self, from: IpAddr, taken: Instant) {
-        if let Some(times) = self.0.lock().unwrap_or_else(PoisonError::into_inner).get_mut(&from) {
-            if let Some(place) = times.iter().position(|time| *time == taken) {
-                times.swap_remove(place);
-            }
+        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(times) = all.get_mut(&from)
+            && let Some(place) = times.iter().position(|time| *time == taken)
+        {
+            times.swap_remove(place);
         }
     }
 }

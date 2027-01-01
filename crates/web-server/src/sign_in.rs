@@ -19,6 +19,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use serde::Deserialize;
+use serde_json::json;
 use std::{net::SocketAddr, pin::Pin, sync::Arc, time::Instant};
 use windows_sign_in::{Answer, Refused};
 use zeroize::Zeroizing;
@@ -38,8 +39,10 @@ pub type Directory = Box<dyn Fn(String, Zeroizing<String>) -> Pin<Box<dyn Future
 pub struct Tickets {
     /// `EXAMPLE.TEST`. A ticket of another domain that this one trusts is nobody of the practice.
     pub realm: String,
-    pub check: Box<dyn Fn(&[u8]) -> Result<Shown, Refused> + Send + Sync>,
+    pub check: Check,
 }
+
+type Check = Box<dyn Fn(&[u8]) -> Result<Shown, Refused> + Send + Sync>;
 
 /// Whose ticket it is, and the server's proof for the browser.
 pub struct Shown {
@@ -72,7 +75,7 @@ fn failed() -> Refusal {
 
 fn locked_out(users: &[DirectoryUser]) -> Refusal {
     let until = users.iter().filter_map(|user| user.locked_until.as_deref()).min();
-    Refusal::new(StatusCode::LOCKED, "locked_out", "Too many wrong passwords. Wait some minutes, then try again.").until(until)
+    Refusal::new(StatusCode::LOCKED, "locked_out", "Too many wrong passwords. Wait some minutes, then try again.").with("Until", until)
 }
 
 /// Name and password of the Windows account.
@@ -214,8 +217,10 @@ async fn enter(
         (Some(user), true) => SignInUser { user_num: user.user_num, user_name: user.user_name },
         (Some(last), false) => {
             users.push(last);
-            let users = users.into_iter().map(|user| SignInUser { user_num: user.user_num, user_name: user.user_name }).collect();
-            return Err(Refusal::new(StatusCode::CONFLICT, "several_users", "This Windows account has several users. Choose one.").with_users(users));
+            let users = users.iter().map(|user| json!({ "UserNum": user.user_num, "UserName": user.user_name })).collect::<Vec<_>>();
+            return Err(
+                Refusal::new(StatusCode::CONFLICT, "several_users", "This Windows account has several users. Choose one.").with("Users", Some(users))
+            );
         }
     };
     // Until a browser has a name of its own (docs/design.md, section 3.3), the security log names its address.

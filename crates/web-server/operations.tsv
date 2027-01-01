@@ -4,8 +4,10 @@ GET	/appointments/{AptNum}/Edit	getAppointmentEdit	read
 GET	/appointments/Period	getAppointmentPeriod	read
 GET	/auth/me	getAuthMe	read
 GET	/capabilities	getCapabilities	read
+GET	/documents/{DocNum}/File	getDocumentFile	read
 GET	/referencedata	getReferenceData	read
 GET	/appointments/WaitingRoom	getWaitingRoom	read
 POST	/appointments/{AptNum}/Move	moveAppointment	save
 POST	/appointments/SaveEdit	saveAppointmentEdit	save
 POST	/patients/Search	searchPatients	read
+POST	/documents/Files	uploadDocumentFile	file

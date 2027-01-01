@@ -4,7 +4,7 @@
   web/src/api/operations.txt       the list, written by hand: one operationId in each line
   web/src/api/types.ts             the shapes of these operations
   web/src/api/changed-by.ts        which events make which of them old
-  crates/web-server/operations.tsv method, path, operationId, and whether it reads or saves, for the web server
+  crates/web-server/operations.tsv method, path, operationId, and whether it reads, saves or carries a file, for the web server
   web/src/api/specification.txt    the commit of the specification that they were made from
 
 Run: python3 tools/api_types.py [--spec ../OpenPMS-Dental-API] [--same]
@@ -113,7 +113,7 @@ def shape(types, operation, parameters):
     body = types.open(operation["requestBody"]) if "requestBody" in operation else None
     if body:
         kind, content = next(iter(body["content"].items()))
-        fields.append(f"Body{'' if body.get('required') else '?'}: {types.of(content['schema']) if kind == 'application/json' else 'Blob'}")
+        fields.append(f"Body{'' if body.get('required') else '?'}: {types.of(content['schema']) if kind == 'application/json' else 'FormData' if kind == 'multipart/form-data' else 'Blob'}")
     answers = []
     for status, answer in operation["responses"].items():
         if status.startswith("2"):
@@ -121,6 +121,13 @@ def shape(types, operation, parameters):
             answers.append("undefined" if not content else types.of(content["application/json"]["schema"]) if "application/json" in content else "Blob")
     fields.append("Answer: " + " | ".join(dict.fromkeys(answers)))
     return "{ " + "; ".join(fields) + " }"
+
+
+def kind(method, operation):
+    """Whether it reads, saves, or saves a file that it carries."""
+    if method == "GET" or operation.get("x-reads-only"):
+        return "read"
+    return "file" if "multipart/form-data" in operation.get("requestBody", {}).get("content", {}) else "save"
 
 
 def main():
@@ -160,7 +167,7 @@ def main():
         if changed:
             text += f"  {name}: {json.dumps([{'Types': e['Types'], 'By': e['By']} for e in changed['Events']])},\n"
     (API / "changed-by.ts").write_text(text + "};\n", encoding="utf-8")
-    (ROOT / "crates/web-server/operations.tsv").write_text("".join(f"{m}\t{p}\t{n}\t{'read' if m == 'GET' or found[n][2].get('x-reads-only') else 'save'}\n" for n, m, p, _ in operations), encoding="utf-8")
+    (ROOT / "crates/web-server/operations.tsv").write_text("".join(f"{m}\t{p}\t{n}\t{kind(m, found[n][2])}\n" for n, m, p, _ in operations), encoding="utf-8")
     (API / "specification.txt").write_text(commit + "\n", encoding="utf-8")
     print(f"{len(lines)} operations, {len(types.used)} shapes, from {commit[:8]}")
     return 0

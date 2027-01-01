@@ -21,6 +21,9 @@ pub const COOKIE: &str = "__Host-session";
 const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; \
                       frame-src 'self' blob:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'";
 
+/// For what isn't the page: data and files. Should one ever be shown by itself, nothing in it runs.
+const CLOSED: &str = "default-src 'none'; sandbox; frame-ancestors 'none'";
+
 const ALWAYS: [(&str, &str); 7] = [
     ("content-security-policy", POLICY),
     ("x-content-type-options", "nosniff"),
@@ -67,6 +70,7 @@ pub async fn around(State(app): State<Arc<App>>, mut request: Request, next: Nex
         headers.insert(header::STRICT_TRANSPORT_SECURITY, HeaderValue::from_static("max-age=2592000"));
     }
     if data {
+        headers.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(CLOSED));
         headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     }
     if let Ok(value) = HeaderValue::from_str(&number) {

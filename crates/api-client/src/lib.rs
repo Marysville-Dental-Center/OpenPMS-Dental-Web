@@ -11,8 +11,8 @@ pub use sessions::{DirectoryAttempt, DirectoryUser, DirectoryUsers, How, Issued,
 
 use bytes::Bytes;
 use http::{HeaderValue, Method, Request, Response, StatusCode, header};
-use http_body_util::{BodyExt, Full, Limited};
-use hyper::body::Incoming;
+use http_body_util::{BodyExt, Full, Limited, combinators::UnsyncBoxBody};
+use hyper::body::{Body, Incoming};
 use hyper_rustls::{HttpsConnector, HttpsConnectorBuilder};
 use hyper_util::{
     client::legacy::{Client, connect::HttpConnector},
@@ -27,6 +27,8 @@ use rustls::{
 use serde::{Serialize, de::DeserializeOwned};
 use std::{error::Error, path::Path, sync::Arc, time::Duration};
 
+type Cause = Box<dyn Error + Send + Sync>;
+
 /// The largest answer that is read whole here. Answers that are only passed on have no limit.
 const LARGEST: usize = 4 << 20;
 
@@ -37,20 +39,27 @@ pub struct Limits {
     pub connect: Duration,
     /// For the beginning of an answer, once the request has gone out.
     pub answer: Duration,
+    /// The same for a request that carries a file, from its first byte on.
+    pub file: Duration,
     /// For a sign of life on the stream of events. The API says something every 5 seconds.
     pub silence: Duration,
 }
 
 impl Default for Limits {
     fn default() -> Self {
-        Self { connect: Duration::from_secs(4), answer: Duration::from_secs(60), silence: Duration::from_secs(20) }
+        Self {
+            connect: Duration::from_secs(4),
+            answer: Duration::from_secs(60),
+            file: Duration::from_secs(15 * 60),
+            silence: Duration::from_secs(20),
+        }
     }
 }
 
 /// The API at one address, as one registered client.
 #[derive(Clone, Debug)]
 pub struct Api {
-    http: Client<Patient<HttpsConnector<HttpConnector>>, Full<Bytes>>,
+    http: Client<Patient<HttpsConnector<HttpConnector>>, UnsyncBoxBody<Bytes, Cause>>,
     base: String,
     limits: Limits,
 }
@@ -103,14 +112,39 @@ impl Api {
     ///
     /// # Errors
     /// Only when no answer came. Whatever the API answers is an answer here. After [`Failure::Unreachable`] nothing was done; after the others it may have been.
-    pub async fn send(&self, mut request: Request<Full<Bytes>>, path: &str, token: Option<&str>) -> Result<Response<Incoming>, Failure> {
+    pub async fn send<B>(&self, request: Request<B>, path: &str, token: Option<&str>) -> Result<Response<Incoming>, Failure>
+    where
+        B: Body<Data = Bytes> + Send + 'static,
+        B::Error: Into<Cause>,
+    {
+        self.send_within(self.limits.answer, request, path, token).await
+    }
+
+    /// The same for a request that carries a file, which is sent on while it still comes in.
+    ///
+    /// # Errors
+    /// As [`Api::send`].
+    pub async fn send_file<B>(&self, request: Request<B>, path: &str, token: Option<&str>) -> Result<Response<Incoming>, Failure>
+    where
+        B: Body<Data = Bytes> + Send + 'static,
+        B::Error: Into<Cause>,
+    {
+        self.send_within(self.limits.file, request, path, token).await
+    }
+
+    async fn send_within<B>(&self, limit: Duration, request: Request<B>, path: &str, token: Option<&str>) -> Result<Response<Incoming>, Failure>
+    where
+        B: Body<Data = Bytes> + Send + 'static,
+        B::Error: Into<Cause>,
+    {
+        let mut request = request.map(|content| content.map_err(Into::into).boxed_unsync());
         *request.uri_mut() = format!("{}{path}", self.base).parse().map_err(|_| Failure::Unreadable)?;
         if let Some(token) = token {
             let mut value = HeaderValue::try_from(format!("Bearer {token}")).map_err(|_| Failure::Unreadable)?;
             value.set_sensitive(true);
             request.headers_mut().insert(header::AUTHORIZATION, value);
         }
-        match tokio::time::timeout(self.limits.connect + self.limits.answer, self.http.request(request)).await {
+        match tokio::time::timeout(self.limits.connect + limit, self.http.request(request)).await {
             Err(_) => Err(Failure::TimedOut),
             Ok(Err(error)) if error.is_connect() => Err(Failure::Unreachable),
             // The connection broke after the request went out: what it asked for may have been done.

@@ -37,14 +37,17 @@ struct Asked {
     /// Once set, the session is over.
     ended: Option<&'static str>,
     /// What was told of passwords: account, right or wrong.
-    attempts: Vec<(String, bool)>,
+    attempts: Attempts,
     /// Sessions that were opened: the user, and how they were checked.
-    opened: Vec<(i64, String)>,
+    opened: Opened,
 }
 
+type Attempts = Vec<(String, bool)>;
+type Opened = Vec<(i64, String)>;
 type Made = Arc<Mutex<Asked>>;
 
-const SHORT: Limits = Limits { connect: Duration::from_millis(500), answer: Duration::from_secs(2), silence: Duration::from_millis(500) };
+const SHORT: Limits =
+    Limits { connect: Duration::from_millis(500), answer: Duration::from_secs(2), file: Duration::from_secs(5), silence: Duration::from_millis(500) };
 
 const EVENTS: &str = "id: 5\nevent: position\ndata: {\"Series\":\"a\",\"EventNum\":5}\n\nid: 6\nevent: appointment.updated\ndata: {\"EventNum\":6,\"Type\":\"appointment.updated\"}\n\n";
 
@@ -137,6 +140,15 @@ fn ways() -> Ways {
     }
 }
 
+/// Takes a file and says how long it was.
+async fn file(State(made): State<Made>, headers: HeaderMap, content: Body) -> Response {
+    if made.lock().expect("no test panics while it holds this").stale {
+        return refused("Idle");
+    }
+    let content = to_bytes(content, usize::MAX).await.expect("a whole file");
+    Json(json!({ "Length": content.len(), "ContentLength": headers.get("content-length").and_then(|value| value.to_str().ok()) })).into_response()
+}
+
 struct Trial {
     app: Arc<App>,
     made: Made,
@@ -154,6 +166,7 @@ async fn signed_in() -> Trial {
         .route("/api/v1/auth/directory/Users", post(directory_users))
         .route("/api/v1/auth/directory/Attempts", post(directory_attempt))
         .route("/api/v1/auth/sessions", post(open_session))
+        .route("/api/v1/documents/Files", post(file))
         .route("/api/v1/events", get(|| async { ([(header::CONTENT_TYPE, "text/event-stream")], EVENTS) }))
         .fallback(any(anything))
         .with_state(Arc::clone(&made));
@@ -171,7 +184,7 @@ async fn signed_in() -> Trial {
 impl Trial {
     /// A request as our page sends it, changed by the test.
     async fn ask(&self, method: Method, address: &str, change: impl FnOnce(&mut HeaderMap)) -> Response {
-        let mut request = Request::builder()
+        let request = Request::builder()
             .method(method)
             .uri(address)
             .header("host", "pms.example.com")
@@ -181,6 +194,10 @@ impl Trial {
             .header("openpms-csrf", &self.csrf)
             .body(Body::from("{}"))
             .expect("a valid request");
+        self.send(request, change).await
+    }
+
+    async fn send(&self, mut request: Request<Body>, change: impl FnOnce(&mut HeaderMap)) -> Response {
         change(request.headers_mut());
         request.extensions_mut().insert(ConnectInfo(SocketAddr::from(([192, 0, 2, 9], 5000))));
         routes(&self.app).oneshot(request).await.expect("an answer")
@@ -441,7 +458,7 @@ impl Trial {
         .await
     }
 
-    fn told(&self) -> (Vec<(String, bool)>, Vec<(i64, String)>) {
+    fn told(&self) -> (Attempts, Opened) {
         let asked = self.made.lock().expect("no test panics while it holds this");
         (asked.attempts.clone(), asked.opened.clone())
     }
@@ -559,4 +576,28 @@ async fn over_http_2_the_name_stands_in_the_address() {
             Request::get(format!("https://{name}/app/session")).header("cookie", &trial.cookie).body(Body::empty()).expect("a valid request");
         assert_eq!(routes(&trial.app).oneshot(request).await.expect("an answer").status(), status, "{name}");
     }
+}
+
+#[tokio::test]
+async fn a_file_goes_through_whole_and_is_asked_for_again_when_the_token_was_too_old() {
+    const LENGTH: usize = 5 << 20;
+    let trial = signed_in().await;
+    let request = || {
+        Request::post("/api/v1/documents/Files")
+            .header("host", "pms.example.com")
+            .header("cookie", &trial.cookie)
+            .header("sec-fetch-site", "same-origin")
+            .header("openpms-session", &trial.session)
+            .header("openpms-csrf", &trial.csrf)
+            .header("content-type", "multipart/form-data; boundary=x")
+            .body(Body::from(vec![b'1'; LENGTH]))
+            .expect("a valid request")
+    };
+    let answer = trial.send(request(), |_| ()).await;
+    assert_eq!(answer.headers()["content-security-policy"], "default-src 'none'; sandbox; frame-ancestors 'none'");
+    assert_eq!(content(answer).await, json!({ "Length": LENGTH, "ContentLength": LENGTH.to_string() }));
+
+    trial.made.lock().expect("no test panics while it holds this").stale = true;
+    assert_eq!(code(trial.send(request(), |_| ()).await).await, is(503, "send_again"));
+    assert_eq!(trial.send(request(), |_| ()).await.status(), StatusCode::OK, "there is a new token now");
 }
