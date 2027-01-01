@@ -427,6 +427,7 @@ export interface Schemas {
   DashboardGroupUpdate: { Items: Array<{ UserNum?: number | null; UserGroupNum?: number | null; DashboardTabName: string; DashboardTabOrder?: number; DashboardRows?: number; DashboardColumns?: number; Cells: Array<{ CellRow?: number; CellColumn?: number; CellType: Schemas["DashboardCellType"]; CellSettings?: string; LastQueryTime?: string | null; LastQueryData?: string; RefreshRateSeconds?: number }> }> };
   DashboardLayout: { DashboardLayoutNum?: number; UserNum?: number | null; UserGroupNum?: number | null; DashboardTabName?: string; DashboardTabOrder?: number; DashboardRows?: number; DashboardColumns?: number; DashboardGroupName?: string };
   DataSubtype: "Unknown" | "ANT" | "ORM" | "ORP" | "OBS" | "MOD" | "L" | "PDF" | "TIF";
+  DataTypeHL7: "CE" | "CNE" | "CP" | "CQ" | "CWE" | "CX" | "DR" | "DT" | "DTM" | "EI" | "EIP" | "FT" | "HD" | "ID" | "IS" | "MSG" | "NM" | "PL" | "PRL" | "PT" | "SI" | "ST" | "TQ" | "Varied" | "VID" | "XAD" | "XCN" | "XON" | "XPN" | "XTN";
   DateIllnessInjuryPregQualifier: "None" | "OnsetCurSymptoms" | "LastMenstrualPeriod";
   DateOtherQualifier: "None" | "ReportStart" | "ReportEnd" | "LatestVisitConsult" | "Accident" | "FirstVisitConsult" | "ChronicCondManifest" | "InitialTreatment" | "LastXray" | "Prescription";
   Def: { DefNum?: number; Category?: Schemas["DefCat"]; ItemOrder?: number; ItemName?: string; ItemValue?: string; ItemColor?: number; IsHidden?: boolean; Supp?: string };
@@ -734,6 +735,7 @@ export interface Schemas {
   EvaluationList: { Items: Array<Schemas["Evaluation"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   EvaluationSave: { EvaluationNum?: number | null; StudentNum?: number | null; SchoolCourseNum?: number | null; EvalTitle?: string; DateEval?: string | null; GradingScaleNum?: number | null; OverallGradeShowing?: string; OverallGradeNumber?: number; Notes?: string; Criterions: Array<Schemas["EvaluationCriterionSave"]> };
   EvaluationWhole: (Schemas["Evaluation"]) & ({ Criterions?: Array<Schemas["EvaluationCriterion"]> });
+  EventTypeHL7: "NotDefined" | "A04" | "A08" | "P03" | "PC1" | "PC2" | "S03" | "S04" | "S12" | "S13" | "S14" | "S15" | "S17";
   ExclusionRule: "PracticeDefault" | "DoNothing" | "UseUcrFee";
   FamilyHealth: { FamilyHealthNum?: number; PatNum?: number | null; Relationship?: Schemas["FamilyRelationship"]; DiseaseDefNum?: number | null; PersonName?: string };
   FamilyHealthCreate: { PatNum: number | null; Relationship: Schemas["FamilyRelationship"]; DiseaseDefNum: number | null; PersonName: string };
@@ -815,6 +817,23 @@ export interface Schemas {
   HL70190: "BA" | "N" | "BDL" | "F" | "C" | "B" | "H" | "L" | "M" | "O" | "P" | "RH" | "BR";
   HL70200: "C" | "A" | "S" | "D" | "T" | "L" | "I" | "M" | "B" | "P" | "N" | "R" | "U";
   HL70203: "AN" | "ANC" | "AND" | "APRN" | "AM" | "ANON" | "BA" | "BC" | "BR" | "BRN" | "CC" | "CY" | "DDS" | "DI" | "DS" | "DN" | "DR" | "DL" | "DEA" | "DFN" | "EI" | "EN" | "FI" | "GL" | "GN" | "GI" | "HC" | "IND" | "JHN" | "LI" | "LN" | "PE" | "LR" | "MS" | "MD" | "MR" | "UPIN" | "MB" | "MCN" | "MI" | "NE" | "NH" | "NII" | "NIIP" | "NNxxx" | "NPI" | "NI" | "NP" | "OD" | "XX" | "DO" | "PPN" | "PT" | "PI" | "MA" | "MC" | "PCN" | "PEN" | "PRC" | "PN" | "RPH" | "PA" | "DPM" | "MCD" | "MCR" | "PRN" | "QA" | "RR" | "RRI" | "RN" | "RI" | "SS" | "SID" | "SL" | "SR" | "SN" | "TAX" | "ANT" | "PNT" | "MRT" | "TN" | "U" | "VS" | "VN" | "WC" | "WCN";
+  HL7Def: { HL7DefNum?: number; Description?: string; ModeTx?: Schemas["ModeTxHL7"]; IncomingFolder?: string; OutgoingFolder?: string; IncomingPort?: string; OutgoingIpPort?: string; FieldSeparator?: string; ComponentSeparator?: string; SubcomponentSeparator?: string; RepetitionSeparator?: string; EscapeCharacter?: string; IsInternal?: boolean; InternalType?: Schemas["HL7InternalType"]; InternalTypeVersion?: string; IsEnabled?: boolean; Note?: string; HL7Server?: string; HL7ServiceName?: string; ShowDemographics?: Schemas["HL7ShowDemographics"]; ShowAppts?: boolean; ShowAccount?: boolean; IsQuadAsToothNum?: boolean; LabResultImageCat?: number | null; SftpUsername?: string; SftpInSocket?: string; HasLongDCodes?: boolean; IsProcApptEnforced?: boolean };
+  HL7DefField: { HL7DefFieldNum?: number; HL7DefSegmentNum?: number | null; OrdinalPos?: number; TableId?: string; DataType?: Schemas["DataTypeHL7"]; FieldName?: string; FixedText?: string };
+  HL7DefFieldSave: { HL7DefFieldNum?: number | null; OrdinalPos?: number; TableId?: string; DataType?: Schemas["DataTypeHL7"]; FieldName?: string; FixedText?: string };
+  HL7DefList: { Items: Array<Schemas["HL7Def"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  HL7DefMessage: { HL7DefMessageNum?: number; HL7DefNum?: number | null; MessageType?: Schemas["MessageTypeHL7"]; EventType?: Schemas["EventTypeHL7"]; InOrOut?: Schemas["InOutHL7"]; ItemOrder?: number; Note?: string; MessageStructure?: Schemas["MessageStructureHL7"] };
+  HL7DefMessageSave: { HL7DefMessageNum?: number | null; MessageType?: Schemas["MessageTypeHL7"]; EventType?: Schemas["EventTypeHL7"]; InOrOut?: Schemas["InOutHL7"]; ItemOrder?: number; Note?: string; MessageStructure?: Schemas["MessageStructureHL7"]; Segments: Array<Schemas["HL7DefSegmentSave"]> };
+  HL7DefMessageWhole: (Schemas["HL7DefMessage"]) & ({ Segments?: Array<Schemas["HL7DefSegmentWhole"]> });
+  HL7DefSave: { HL7DefNum?: number | null; Description?: string; ModeTx?: Schemas["ModeTxHL7"]; IncomingFolder?: string; OutgoingFolder?: string; IncomingPort?: string; OutgoingIpPort?: string; FieldSeparator?: string; ComponentSeparator?: string; SubcomponentSeparator?: string; RepetitionSeparator?: string; EscapeCharacter?: string; IsInternal?: boolean; InternalType?: Schemas["HL7InternalType"]; InternalTypeVersion?: string; IsEnabled?: boolean; Note?: string; HL7Server?: string; HL7ServiceName?: string; ShowDemographics?: Schemas["HL7ShowDemographics"]; ShowAppts?: boolean; ShowAccount?: boolean; IsQuadAsToothNum?: boolean; LabResultImageCat?: number | null; SftpUsername?: string; SftpInSocket?: string; HasLongDCodes?: boolean; IsProcApptEnforced?: boolean; SftpPassword?: string; Messages: Array<Schemas["HL7DefMessageSave"]> };
+  HL7DefSegment: { HL7DefSegmentNum?: number; HL7DefMessageNum?: number | null; ItemOrder?: number; CanRepeat?: boolean; IsOptional?: boolean; SegmentName?: Schemas["SegmentNameHL7"]; Note?: string };
+  HL7DefSegmentSave: { HL7DefSegmentNum?: number | null; ItemOrder?: number; CanRepeat?: boolean; IsOptional?: boolean; SegmentName?: Schemas["SegmentNameHL7"]; Note?: string; Fields: Array<Schemas["HL7DefFieldSave"]> };
+  HL7DefSegmentWhole: (Schemas["HL7DefSegment"]) & ({ Fields?: Array<Schemas["HL7DefField"]> });
+  HL7DefWhole: (Schemas["HL7Def"]) & ({ SftpPasswordIsSet?: boolean; Messages?: Array<Schemas["HL7DefMessageWhole"]> });
+  HL7InternalType: "eCWFull" | "eCWStandalone" | "eCWTight" | "Centricity" | "HL7v2_6" | "MedLabv2_3";
+  HL7MessageStatus: "OutPending" | "OutSent" | "OutFailed" | "InProcessed" | "InFailed";
+  HL7Msg: { HL7MsgNum?: number; HL7Status?: Schemas["HL7MessageStatus"]; MsgText?: string; AptNum?: number | null; DateTStamp?: string | null; PatNum?: number | null; Note?: string };
+  HL7MsgList: { Items: Array<Schemas["HL7Msg"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  HL7ShowDemographics: "Hide" | "Show" | "Change" | "ChangeAndAdd";
   Hcpcs: { HcpcsNum?: number; HcpcsCode?: string; DescriptionShort?: string };
   HcpcsList: { Items: Array<Schemas["Hcpcs"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   HealthImportAllergy: { Do: "Add" | "Stop" | "Reactivate"; AllergyNum?: number | null; AllergyDefNum?: number | null; RxCui?: number | null; Name?: string; Unlisted?: Schemas["HealthImportUnlisted"] };
@@ -868,6 +887,7 @@ export interface Schemas {
   ImagingDevice: { ImagingDeviceNum?: number; Description?: string; ComputerName?: string; DeviceType?: Schemas["EnumImgDeviceType"]; TwainName?: string; ItemOrder?: number; ShowTwainUI?: boolean };
   ImagingDeviceCreate: { Description: string; ComputerName?: string; DeviceType: Schemas["EnumImgDeviceType"]; TwainName?: string; ItemOrder?: number; ShowTwainUI?: boolean };
   ImagingDeviceUpdate: { Description?: string; ComputerName?: string; DeviceType?: Schemas["EnumImgDeviceType"]; TwainName?: string; ItemOrder?: number; ShowTwainUI?: boolean };
+  InOutHL7: "Incoming" | "Outgoing";
   IncomeTransferMade: { Payment: Schemas["Payment"] | null; Splits: Array<Schemas["PaymentDraftSplit"]>; Warnings: Array<string>; Errors: Array<string>; References?: Array<Schemas["RecordReference"]>; Basis: string };
   InsBenefitType: "ActiveCoverage" | "CoInsurance" | "Deductible" | "CoPayment" | "Exclusions" | "Limitations" | "WaitingPeriod";
   InsBlueBookLog: { InsBlueBookLogNum?: number; ClaimProcNum?: number | null; AllowedFee?: number; DateTEntry?: string | null; Description?: string };
@@ -1050,6 +1070,9 @@ export interface Schemas {
   MessageGuarantor: { PatNum: number; Title: string; FName: string; LName: string; MiddleI: string; HmPhone: string; WkPhone: string; Address: string; Address2: string; City: string; State: string; Zip: string };
   MessageProcedure: { ProcNum: number; ProcDate: string | null; ProcCode: string; Descript: string };
   MessageReferral: { ReferralNum: number; IsDoctor: boolean; FName: string; LName: string; Telephone: string; Address: string; Address2: string; City: string; ST: string; Zip: string };
+  MessageStructureHL7: "NotDefined" | "ADT_A01" | "DFT_P03" | "ORU_R01" | "PPR_PC1" | "SIU_S12" | "SRM_S01" | "SRR_S01";
+  MessageTypeHL7: "NotDefined" | "ACK" | "ADT" | "DFT" | "ORU" | "PPR" | "SIU" | "SRM" | "SRR" | "VXU";
+  ModeTxHL7: "File" | "TcpIp" | "Sftp";
   Mount: { MountNum?: number; PatNum?: number | null; DocCategory?: number | null; DateCreated?: string | null; Description?: string; Note?: string; Width?: number; Height?: number; ColorBack?: number; ProvNum?: number | null; ColorFore?: number; ColorTextBack?: number; FlipOnAcquire?: boolean; AdjModeAfterSeries?: boolean };
   MountChange: (Schemas["MountUpdate"]) & ({ Reason?: "MountInfo" | "Category" });
   MountDef: { MountDefNum?: number; Description?: string; ItemOrder?: number; Width?: number; Height?: number; ColorBack?: number; ColorFore?: number; ColorTextBack?: number; ScaleValue?: string; DefaultCat?: number | null; FlipOnAcquire?: boolean; AdjModeAfterSeries?: boolean };
@@ -1385,6 +1408,7 @@ export interface Schemas {
   ProgramLinksMaintenanceCheckResult: { Check: Schemas["ProgramLinksMaintenanceCheckName"]; Mode: "Check" | "Fix"; NumberFound: number; Log: string };
   ProgramSetting: { PropertyDesc: string; ClinicNum: number; Value: string | null; IsSet: boolean; IsSameAsPractice?: boolean | null; IsMasked: boolean; IsHighSecurity: boolean };
   ProgramSettingSave: { PropertyDesc: string; ClinicNum?: number; Value: string; IsHighSecurity?: boolean };
+  ProgramSettingsChanged: { Changed: Array<string>; StoredValueReplaced?: boolean };
   ProgramWhole: (Schemas["Program"]) & ({ ButtonText?: string; ToolBars?: Array<Schemas["EnumToolBar"]>; PathOverrides?: Array<{ ComputerName?: string; Path?: string }>; Properties?: Array<Schemas["ProgramSetting"]>; ClientCertificates?: Array<Schemas["ProgramClientCertificate"]> });
   PronounPreferred: "None" | "HeHim" | "SheHer" | "TheyThem";
   Provider: { ProvNum?: number; Abbr?: string; ItemOrder?: number; LName?: string; FName?: string; MI?: string; Suffix?: string; FeeSched?: number | null; Specialty?: number | null; SSN?: string; IsSecondary?: boolean; ProvColor?: number; IsHidden?: boolean; UsingTIN?: boolean; SigOnFile?: boolean; MedicaidID?: string; OutlineColor?: number; SchoolClassNum?: number | null; NationalProvID?: string; CanadianOfficeNum?: string; DateTStamp?: string | null; AnesthProvType?: number | null; TaxonomyCodeOverride?: string; IsCDAnet?: boolean; IsNotPerson?: boolean; EmailAddressNum?: number | null; IsInstructor?: boolean; EhrMuStage?: number; ProvNumBillingOverride?: number | null; CustomID?: string; ProvStatus?: Schemas["ProviderStatus"]; IsHiddenReport?: boolean; IsErxEnabled?: Schemas["ErxEnabledStatus"]; SchedNote?: string; Birthdate?: string | null; WebSchedDescript?: string; WebSchedImageLocation?: string; HourlyProdGoalAmt?: number; DateTerm?: string | null; PreferredName?: string; ClaimFormNum?: number | null };
@@ -1601,6 +1625,7 @@ export interface Schemas {
   SearchMode: "Default" | "UseSearchButton" | "RefreshWhileTyping";
   SecurityMaintenanceCheckName: "ClinicNumMissingInvalid" | "DatesNoZeros" | "GroupPermissionInvalidNewerDays" | "PreferenceInsBillingProv" | "PreferencePracticeProv" | "ProviderMissingFromDB" | "ProviderWithInvalidFeeSched" | "UserodInvalidClinicNum" | "UserodInvalidRestrictedClinic" | "UserodWithoutPassword" | "ProviderHiddenWithClaimPayments" | "UserodDuplicateUser";
   SecurityMaintenanceCheckResult: { Check: Schemas["SecurityMaintenanceCheckName"]; Mode: "Check" | "Breakdown" | "Fix"; NumberFound: number; Log: string; References?: Array<Schemas["RecordReference"]> };
+  SegmentNameHL7: "AIG" | "AIL" | "AIP" | "AL1" | "ARQ" | "DG1" | "EVN" | "FT1" | "GT1" | "IN1" | "MSA" | "MSH" | "NK1" | "NTE" | "OBR" | "OBX" | "ORC" | "PID" | "PD1" | "PR1" | "PRB" | "PV1" | "RGS" | "RXA" | "RXR" | "SCH" | "SPM" | "TQ1" | "Unknown" | "ZEF" | "ZPS" | "ZX1";
   ServerDateTime: string;
   SetupMaintenanceCheckName: "DatesNoZeros" | "EbillDuplicates" | "EbillMissingDefaultEntry" | "EClipboardOrphanedSheetDefRow" | "SpecialCharactersInNotes";
   SetupMaintenanceCheckResult: { Check: Schemas["SetupMaintenanceCheckName"]; Mode: "Check" | "Breakdown" | "Fix"; NumberFound: number; Log: string };
@@ -2367,6 +2392,7 @@ export interface Operations {
   deleteFeeSchedGroup: { Path: { FeeSchedGroupNum: number }; Answer: undefined };
   deleteFeeSchedNote: { Path: { FeeSchedNoteNum: number }; Answer: undefined };
   deleteGradingScale: { Path: { GradingScaleNum: number }; Answer: undefined };
+  deleteHL7Def: { Path: { HL7DefNum: number }; Answer: undefined };
   deleteImageAdjustPreset: { Path: { ImageAdjustPresetNum: number }; Answer: undefined };
   deleteImageAnalysis: { Path: { DocNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteImageDraw: { Path: { ImageDrawNum: number }; Answer: undefined };
@@ -2634,6 +2660,8 @@ export interface Operations {
   getFrontdeskDevice: { Path: { DeviceNum: number }; Answer: Schemas["FrontdeskDevice"] };
   getFrontdeskPinMe: { Answer: { HasPin: boolean; DateTimeSet?: string | null } };
   getGradingScaleWhole: { Path: { GradingScaleNum: number }; Answer: Schemas["GradingScaleWhole"] };
+  getHL7DefWhole: { Path: { HL7DefNum: number }; Answer: Schemas["HL7DefWhole"] };
+  getHL7Msg: { Path: { HL7MsgNum: number }; Answer: Schemas["HL7Msg"] };
   getHealth: { Answer: Schemas["SystemHealth"] };
   getImageAdjustPreset: { Path: { ImageAdjustPresetNum: number }; Answer: Schemas["ImageAdjustPreset"] };
   getImageDraw: { Path: { ImageDrawNum: number }; Answer: Schemas["ImageDraw"] };
@@ -2928,6 +2956,8 @@ export interface Operations {
   listFrontdeskSessions: { Query?: { DeviceNum?: number; Kind?: Schemas["FrontdeskSessionKind"]; Offset?: number; Limit?: number }; Answer: { Items: Array<Schemas["FrontdeskSession"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] } };
   listGradingScales: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["GradingScaleList"] };
   listGroupPermissions: { Query?: { Offset?: number; Limit?: number; UserGroupNum?: number; PermType?: Schemas["EnumPermType"]; FKey?: number; UserGroupNums?: Array<number> }; Answer: Schemas["GroupPermissionList"] };
+  listHL7Defs: { Query?: { Offset?: number; Limit?: number; IsEnabled?: boolean; IsInternal?: boolean }; Answer: Schemas["HL7DefList"] };
+  listHL7Msgs: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; PatNum?: number; HL7Status?: Schemas["HL7MessageStatus"]; AptNum?: number; DateStart?: string; DateEnd?: string }; Answer: Schemas["HL7MsgList"] };
   listHcpcses: { Query?: { Offset?: number; Limit?: number; HcpcsCode?: string; Search?: string }; Answer: Schemas["HcpcsList"] };
   listICD9s: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; ICD9Code?: string; Search?: string }; Answer: Schemas["ICD9List"] };
   listIcd10s: { Query?: { Offset?: number; Limit?: number; Icd10Code?: string; Search?: string; Icd10Codes?: Array<string> }; Answer: Schemas["Icd10List"] };
@@ -3248,6 +3278,7 @@ export interface Operations {
   saveFeeSchedGroup: { Body: { FeeSchedGroupNum?: number | null; Description: string; FeeSchedNum: number; ClinicNums: Array<number>; CopyFromClinicNum?: number | null }; Answer: Schemas["FeeSchedGroup"] };
   saveFees: { Body: { Fees: Array<{ FeeNum?: number | null; SecDateTEdit?: string | null; Amount: number | null; FeeSched?: number; CodeNum?: number; ClinicNum?: number; ProvNum?: number; DateEffective?: string | null }> }; Answer: Schemas["FeesSaved"] };
   saveGradingScale: { Body: Schemas["GradingScaleSave"]; Answer: Schemas["GradingScaleWhole"] };
+  saveHL7Def: { Body: Schemas["HL7DefSave"]; Answer: Schemas["HL7DefWhole"] };
   saveImageAdjustments: { Body: { Items: Array<Schemas["ImageAdjustment"]> }; Answer: Schemas["ImageAdjustmentsSaved"] };
   saveInsBlueBookRules: { Body: { Rules: Array<{ InsBlueBookRuleNum: number; LimitType: Schemas["InsBlueBookRuleLimitType"]; LimitValue: number }>; AllowedFeeSchedsAutomate: "None" | "LegacyBlueBook" | "BlueBook"; InsBlueBookUcrFeePercent: number; InsBlueBookUsePlanNumOverride?: boolean; InsBlueBookAllowedFeeMethod?: number; InsBlueBookAnonShareEnable?: "Off" | "OffNoPrompt" | "On"; GenerateAllowedFeeScheds?: boolean }; Answer: Schemas["InsBlueBookSaved"] };
   saveInsPlanEdit: { Body: { PlanNum: number; PatPlanNum?: number | null; InsSubNum?: number | null; IsNewPlan?: boolean; IsBlankPlan?: boolean; IsNewPatPlan?: boolean; CoverageLogged?: boolean; ForAll?: boolean; Plan?: Schemas["InsPlanUpdate"]; Carrier?: Schemas["InsPlanEditCarrier"] | null; EmployerName?: string | null; Benefits?: Array<Schemas["InsPlanEditBenefit"]> | null; SubstitutionLinks?: Array<Schemas["InsPlanSubstitution"]> | null; InsSub?: Schemas["InsSubUpdate"]; PatPlan?: Schemas["PatPlanUpdate"]; DateBenefitsVerified?: string | null; DateEligibilityVerified?: string | null; HasInsHist?: boolean; Answers?: Record<string, "Yes" | "No"> }; Answer: Schemas["InsPlanEditSaved"] };
@@ -3327,6 +3358,7 @@ export interface Operations {
   setEmailMessagePatient: { Path: { EmailMessageNum: number }; Body: { PatNum: number }; Answer: Schemas["EmailMessage"] };
   setEmailMessageRead: { Path: { EmailMessageNum: number }; Body: { Read: boolean }; Answer: Schemas["EmailMessage"] };
   setFamilyBillingType: { Path: { PatNum: number }; Body: { BillingType: number; Reason: "MarkedExcluded" | "MarkedNotExcluded" }; Answer: Schemas["PatientsChanged"] };
+  setHL7MsgNote: { Path: { HL7MsgNum: number }; Body: { Note: string }; Answer: Schemas["HL7Msg"] };
   setImageCategoryShownForClaimAttach: { Path: { DefNum: number }; Body: { IsShown: boolean }; Answer: undefined };
   setInsPlanPreferences: { Body: { PlanNums: Array<number>; FKeyType: Schemas["InsPlanPrefFKeyType"]; FKey: number; ValueString: string | null }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   setItemPermissions: { Body: Schemas["GroupPermissionItemsSet"]; Answer: undefined };
@@ -3502,6 +3534,7 @@ export interface Operations {
   updateProcedureCode: { Path: { CodeNum: number }; Body: Schemas["ProcedureCodeUpdate"]; Answer: Schemas["ProcedureCode"] };
   updateProcedureGroupNote: { Path: { ProcNum: number }; Body: Schemas["ProcedureGroupNoteSave"]; Answer: Schemas["ProcedureGroupNote"] };
   updateProcedures: { Body: { ProcNums: Array<number>; ProcDate?: string; ProvNum?: number; ClinicNum?: number; Source?: "EditAll" | "EditClaim"; PlaceService?: Schemas["PlaceOfService"]; Prosthesis?: "I" | "R"; DateOriginalProsth?: string | null; ETags?: Schemas["ProcedureETags"]; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["ProceduresWritten"] };
+  updateProgramSettings: { Body: { Items: Array<{ SettingKey: string; SettingValue: string; ValueOld?: string | null; LogText?: string }> }; Answer: Schemas["ProgramSettingsChanged"] };
   updateReactivation: { Path: { ReactivationNum: number }; Body: Schemas["ReactivationUpdate"]; Answer: Schemas["Reactivation"] };
   updateRecall: { Path: { RecallNum: number }; Body: Schemas["RecallUpdate"]; Answer: Schemas["Recall"] };
   updateRecallType: { Path: { RecallTypeNum: number }; Body: Schemas["RecallTypeUpdate"]; Answer: Schemas["RecallType"] };
@@ -3885,6 +3918,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteFeeSchedGroup: ["DELETE", "/feeschedgroups/{FeeSchedGroupNum}"],
   deleteFeeSchedNote: ["DELETE", "/feeschednotes/{FeeSchedNoteNum}"],
   deleteGradingScale: ["DELETE", "/gradingscales/{GradingScaleNum}"],
+  deleteHL7Def: ["DELETE", "/hl7defs/{HL7DefNum}"],
   deleteImageAdjustPreset: ["DELETE", "/imageadjustpresets/{ImageAdjustPresetNum}"],
   deleteImageAnalysis: ["DELETE", "/documents/{DocNum}/Analysis"],
   deleteImageDraw: ["DELETE", "/imagedraws/{ImageDrawNum}"],
@@ -4152,6 +4186,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getFrontdeskDevice: ["GET", "/frontdesk/devices/{DeviceNum}"],
   getFrontdeskPinMe: ["GET", "/frontdesk/pins/Me"],
   getGradingScaleWhole: ["GET", "/gradingscales/{GradingScaleNum}/Whole"],
+  getHL7DefWhole: ["GET", "/hl7defs/{HL7DefNum}/Whole"],
+  getHL7Msg: ["GET", "/hl7msgs/{HL7MsgNum}"],
   getHealth: ["GET", "/health"],
   getImageAdjustPreset: ["GET", "/imageadjustpresets/{ImageAdjustPresetNum}"],
   getImageDraw: ["GET", "/imagedraws/{ImageDrawNum}"],
@@ -4446,6 +4482,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listFrontdeskSessions: ["GET", "/frontdesk/sessions"],
   listGradingScales: ["GET", "/gradingscales"],
   listGroupPermissions: ["GET", "/grouppermissions"],
+  listHL7Defs: ["GET", "/hl7defs"],
+  listHL7Msgs: ["GET", "/hl7msgs"],
   listHcpcses: ["GET", "/hcpcses"],
   listICD9s: ["GET", "/icd9s"],
   listIcd10s: ["GET", "/icd10s"],
@@ -4766,6 +4804,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveFeeSchedGroup: ["POST", "/feeschedgroups/Save"],
   saveFees: ["POST", "/fees/Save"],
   saveGradingScale: ["POST", "/gradingscales/Save"],
+  saveHL7Def: ["POST", "/hl7defs/Save"],
   saveImageAdjustments: ["POST", "/documents/Adjustments"],
   saveInsBlueBookRules: ["POST", "/insbluebookrules/Save"],
   saveInsPlanEdit: ["POST", "/insplans/Save"],
@@ -4845,6 +4884,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setEmailMessagePatient: ["POST", "/emailmessages/{EmailMessageNum}/Patient"],
   setEmailMessageRead: ["POST", "/emailmessages/{EmailMessageNum}/Read"],
   setFamilyBillingType: ["POST", "/patients/{PatNum}/SetFamilyBillingType"],
+  setHL7MsgNote: ["PUT", "/hl7msgs/{HL7MsgNum}/Note"],
   setImageCategoryShownForClaimAttach: ["POST", "/definitions/{DefNum}/ShowForClaimAttach"],
   setInsPlanPreferences: ["POST", "/insplanpreferences/Set"],
   setItemPermissions: ["POST", "/grouppermissions/SetItems"],
@@ -5020,6 +5060,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateProcedureCode: ["PUT", "/procedurecodes/{CodeNum}"],
   updateProcedureGroupNote: ["POST", "/procedurelogs/{ProcNum}/GroupNote"],
   updateProcedures: ["POST", "/procedurelogs/EditAll"],
+  updateProgramSettings: ["POST", "/preferences/UpdateProgramSettings"],
   updateReactivation: ["PUT", "/reactivations/{ReactivationNum}"],
   updateRecall: ["PUT", "/recalls/{RecallNum}"],
   updateRecallType: ["PUT", "/recalltypes/{RecallTypeNum}"],

@@ -379,6 +379,16 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       FieldNameAndType in OpenPmsDentalBusiness/TableTypes/HL7DefField.cs
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
 
+  web/src/modules/setup/hl7/ (rules.ts, Tree.tsx, Definition.tsx)
+    what a definition needs before it is saved, and the order of its rows
+      from FormHL7DefEdit.cs (ValidateData, butSave_Click),
+      FormHL7DefMessageEdit.cs, FormHL7DefSegmentEdit.cs and
+      FormHL7DefFieldEdit.cs in OpenPmsDental/Forms/, and HL7DefMessages.cs and
+      HL7DefSegments.cs in OpenPmsDentalBusiness/Data Interface/
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later, and
+      HL7DefEdit.cs and Hl7SendingApplication.cs in OpenPmsDentalBusiness/, the
+      fork's own part, AGPL-3.0-or-later
+
   web/src/modules/communication/draft.ts
     the order of modes and directions, what a new entry begins with, and what
     it needs

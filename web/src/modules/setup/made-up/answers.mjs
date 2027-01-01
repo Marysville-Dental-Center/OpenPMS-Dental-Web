@@ -37,6 +37,11 @@ export const rights = [
   "ShowFeatures",
   "TimecardsEditAll",
 ];
+/** The server behind them exchanges HL7 messages itself. */
+export const features = [
+  ["/hl7msgs", "Hl7Interface"],
+  ["/hl7msgs", "Hl7MedLab"],
+];
 export const looks = [
   "/setup",
   "/setup/definitions/appt-confirmed",
@@ -127,6 +132,9 @@ export const looks = [
   "/setup/advanced/scheduled-processes",
   "/setup/advanced/show-features",
   "/setup/advanced/ssh-host-keys",
+  "/setup/hl7",
+  "/setup/hl7?Definition=9901",
+  "/setup/hl7?view=messages",
   "/setup/this-computer",
   "/setup/cards",
   "/setup/dictation",
@@ -138,7 +146,9 @@ export const looks = [
   "/setup/devices?view=computers",
 ];
 
-export const begin = () => {
+export const begin = ({ today }) => {
+  // The page begins with today's.
+  for (const one of setup.lists.HL7Msgs) one.DateTStamp = `${today}${one.DateTStamp.slice(10)}`;
   const answer = byNumber(setup.routes, (route, { session, given, query, request }, number, key) => ({
     body: route(session.user.UserNum, given, number, request.headers["if-match"], Object.fromEntries(query)),
     etag: setup.etagOf(key, number),
@@ -150,7 +160,11 @@ export const begin = () => {
     return number ? number !== "5971" : query.get("JobType") !== "PredeterminationFollowUp";
   };
   // Workflow has settings of its own behind the same address.
-  return (asked) => (asked.query.get("Part") === "Workflow" || isOfWorkflow(asked) ? undefined : answer(asked));
+  const own = "GET /app/hl7/definitions";
+  return (asked) => {
+    if (`${asked.method} ${asked.path}` === own) return { body: setup.routes[own]() };
+    return asked.query.get("Part") === "Workflow" || isOfWorkflow(asked) ? undefined : answer(asked);
+  };
 };
 
 /** One step: presses what has these words, in the page, a panel or an open menu, and is true once it was there. */

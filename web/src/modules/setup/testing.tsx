@@ -21,10 +21,13 @@ export function openAt(
   {
     has = ["Setup", "DefEdit"],
     lists = {},
+    features = [],
     clinics: Clinics = { Enabled: false, ClinicNums: [] },
   }: {
     has?: readonly string[];
     lists?: Record<string, readonly object[]>;
+    /** What this server can beside what every one can: `["/hl7msgs", "Hl7Interface"]`. */
+    features?: readonly (readonly [path: string, feature: string])[];
     clinics?: { Enabled: boolean; IsRestricted?: boolean; ClinicNums: readonly number[] };
   } = {},
 ) {
@@ -44,7 +47,10 @@ export function openAt(
       Version: "0",
     }),
     "GET /api/v1/auth/me": () => ({ User, Clinics, Permissions: has.map((PermType) => ({ PermType })) }),
-    "GET /api/v1/capabilities": () => ({ TimeZone: "America/Los_Angeles" }),
+    "GET /api/v1/capabilities": () => ({
+      TimeZone: "America/Los_Angeles",
+      Parts: [{ Name: "core", Resources: features.map(([Path, one]) => ({ Path, Since: "1.0", Features: [one] })) }],
+    }),
     "GET /api/v1/tasks/Mine": () => ({ Items: [], TaskListNums: [], BlockedMakesSound: false, ServerDateTime: now }),
     "GET /api/v1/referencedata": (query) => ({
       Items: (query.get("Lists") ?? "").split(",").map((Name) => ({

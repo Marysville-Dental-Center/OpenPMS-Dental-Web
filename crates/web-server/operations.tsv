@@ -322,6 +322,7 @@ DELETE	/fees/{FeeNum}	deleteFee	save
 DELETE	/feeschedgroups/{FeeSchedGroupNum}	deleteFeeSchedGroup	save
 DELETE	/feeschednotes/{FeeSchedNoteNum}	deleteFeeSchedNote	save
 DELETE	/gradingscales/{GradingScaleNum}	deleteGradingScale	save
+DELETE	/hl7defs/{HL7DefNum}	deleteHL7Def	save
 DELETE	/imageadjustpresets/{ImageAdjustPresetNum}	deleteImageAdjustPreset	save
 DELETE	/documents/{DocNum}/Analysis	deleteImageAnalysis	save
 DELETE	/imagedraws/{ImageDrawNum}	deleteImageDraw	save
@@ -589,6 +590,8 @@ GET	/fees/ToolRuns/{RunNum}	getFeeToolRun	read
 GET	/frontdesk/devices/{DeviceNum}	getFrontdeskDevice	read
 GET	/frontdesk/pins/Me	getFrontdeskPinMe	read
 GET	/gradingscales/{GradingScaleNum}/Whole	getGradingScaleWhole	read
+GET	/hl7defs/{HL7DefNum}/Whole	getHL7DefWhole	read
+GET	/hl7msgs/{HL7MsgNum}	getHL7Msg	read
 GET	/health	getHealth	read
 GET	/imageadjustpresets/{ImageAdjustPresetNum}	getImageAdjustPreset	read
 GET	/imagedraws/{ImageDrawNum}	getImageDraw	read
@@ -883,6 +886,8 @@ GET	/frontdesk/pins	listFrontdeskPins	read
 GET	/frontdesk/sessions	listFrontdeskSessions	read
 GET	/gradingscales	listGradingScales	read
 GET	/grouppermissions	listGroupPermissions	read
+GET	/hl7defs	listHL7Defs	read
+GET	/hl7msgs	listHL7Msgs	read
 GET	/hcpcses	listHcpcses	read
 GET	/icd9s	listICD9s	read
 GET	/icd10s	listIcd10s	read
@@ -1203,6 +1208,7 @@ POST	/evaluationdefs/Save	saveEvaluationDef	save
 POST	/feeschedgroups/Save	saveFeeSchedGroup	save		1800
 POST	/fees/Save	saveFees	save		1800
 POST	/gradingscales/Save	saveGradingScale	save
+POST	/hl7defs/Save	saveHL7Def	save
 POST	/documents/Adjustments	saveImageAdjustments	save
 POST	/insbluebookrules/Save	saveInsBlueBookRules	save		1800
 POST	/insplans/Save	saveInsPlanEdit	save
@@ -1282,6 +1288,7 @@ POST	/emailmessages/{EmailMessageNum}/Attachments	setEmailMessageAttachments	sav
 POST	/emailmessages/{EmailMessageNum}/Patient	setEmailMessagePatient	save
 POST	/emailmessages/{EmailMessageNum}/Read	setEmailMessageRead	save
 POST	/patients/{PatNum}/SetFamilyBillingType	setFamilyBillingType	save		1800
+PUT	/hl7msgs/{HL7MsgNum}/Note	setHL7MsgNote	save
 POST	/definitions/{DefNum}/ShowForClaimAttach	setImageCategoryShownForClaimAttach	save
 POST	/insplanpreferences/Set	setInsPlanPreferences	save
 POST	/grouppermissions/SetItems	setItemPermissions	save
@@ -1457,6 +1464,7 @@ PUT	/proctps/{ProcTPNum}	updateProcTP	save
 PUT	/procedurecodes/{CodeNum}	updateProcedureCode	save
 POST	/procedurelogs/{ProcNum}/GroupNote	updateProcedureGroupNote	save
 POST	/procedurelogs/EditAll	updateProcedures	save
+POST	/preferences/UpdateProgramSettings	updateProgramSettings	save
 PUT	/reactivations/{ReactivationNum}	updateReactivation	save
 PUT	/recalls/{RecallNum}	updateRecall	save
 PUT	/recalltypes/{RecallTypeNum}	updateRecallType	save

@@ -14,6 +14,7 @@ import { makeDictation } from "./dictation.mjs";
 import { makeDisplay } from "./display.mjs";
 import { makeEForms } from "./eforms.mjs";
 import { makeFees } from "./fees.mjs";
+import { makeHl7 } from "./hl7.mjs";
 import { makeImaging } from "./imaging.mjs";
 import { makeInsurance } from "./insurance.mjs";
 import { makeManage } from "./manage.mjs";
@@ -441,6 +442,7 @@ export function makeSetup() {
     ...makeFees({ lists, refuse, check, touch, table }),
     ...makeCards({ lists, check, touch, table, programs }),
     ...makeDictation({ lists, check, touch }),
+    ...makeHl7({ lists, refuse, check, touch }),
     ...makeDevices({ lists, check, touch }),
     ...makeAdvanced({ lists, check, touch, table }),
     ...makeManage({ lists, check, touch, table }),
@@ -481,6 +483,7 @@ export function makeSetup() {
     if (name.includes("/sheetdefs/") && name.endsWith("/Whole")) return twice(etagAt(`sheetdefs ${number}`));
     if (name.endsWith("/sheetdefs/Save")) return etagAt(lists.lastSheetSaved);
     if (name.endsWith("/eformdefs/Save")) return etagAt(lists.lastEFormSaved);
+    if (name.endsWith("/hl7defs/Save")) return etagAt(lists.lastHl7Saved);
     const path = /\/api\/v1\/([^/]+)/.exec(name)?.[1];
     if (name.endsWith("/claims/Owner")) return etagAt("claims owner");
     const category = /\/displayfields\/Categories\/(\w+)$/.exec(name)?.[1];

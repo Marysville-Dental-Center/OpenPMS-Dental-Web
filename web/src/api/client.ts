@@ -456,6 +456,13 @@ export const readCopiedDay = (day: string): Promise<CopiedDay> => own("GET", `sc
 export const copyPrinted = (day: string): Promise<void> =>
   own("POST", `schedule-copy/${day}/printed`, undefined, session?.CsrfToken);
 
+/** An HL7 definition that the program has built in, as a new one begins, and all fields that a definition can name (docs/web-server.md, "HL7"). */
+export interface BuiltInHl7 {
+  Definitions: readonly Omit<Schemas["HL7DefWhole"], "HL7DefNum">[];
+  Fields: readonly { Name: string; DataType: Schemas["DataTypeHL7"]; TableId: string }[];
+}
+export const readBuiltInHl7 = (): Promise<BuiltInHl7> => own("GET", "hl7/definitions");
+
 /** Somebody typed, clicked or touched. The caller sends it at most once a minute. */
 export const stillActive = (): Promise<void> => own("POST", "active", undefined, session?.CsrfToken);
 

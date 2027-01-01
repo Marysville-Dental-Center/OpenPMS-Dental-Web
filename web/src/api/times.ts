@@ -51,6 +51,7 @@ export const TIMES: { readonly [Name in keyof Operations]?: readonly string[] } 
   listCommlogs: ["?DateTStamp"],
   listDocuments: ["?DateCreatedFrom", "?DateCreatedTo", "?DateTStamp"],
   listFees: ["?SecDateTEdit"],
+  listHL7Msgs: ["?DateTStamp"],
   listICD9s: ["?DateTStamp"],
   listInsPlans: ["?SecDateTEdit"],
   listInsSubs: ["?SecDateTEdit"],

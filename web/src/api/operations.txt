@@ -322,6 +322,7 @@ deleteFee
 deleteFeeSchedGroup
 deleteFeeSchedNote
 deleteGradingScale
+deleteHL7Def
 deleteImageAdjustPreset
 deleteImageAnalysis
 deleteImageDraw
@@ -589,6 +590,8 @@ getFeeToolRun
 getFrontdeskDevice
 getFrontdeskPinMe
 getGradingScaleWhole
+getHL7DefWhole
+getHL7Msg
 getHealth
 getImageAdjustPreset
 getImageDraw
@@ -883,6 +886,8 @@ listFrontdeskPins
 listFrontdeskSessions
 listGradingScales
 listGroupPermissions
+listHL7Defs
+listHL7Msgs
 listHcpcses
 listICD9s
 listIcd10s
@@ -1203,6 +1208,7 @@ saveEvaluationDef
 saveFeeSchedGroup
 saveFees
 saveGradingScale
+saveHL7Def
 saveImageAdjustments
 saveInsBlueBookRules
 saveInsPlanEdit
@@ -1282,6 +1288,7 @@ setEmailMessageAttachments
 setEmailMessagePatient
 setEmailMessageRead
 setFamilyBillingType
+setHL7MsgNote
 setImageCategoryShownForClaimAttach
 setInsPlanPreferences
 setItemPermissions
@@ -1457,6 +1464,7 @@ updateProcTP
 updateProcedureCode
 updateProcedureGroupNote
 updateProcedures
+updateProgramSettings
 updateReactivation
 updateRecall
 updateRecallType
