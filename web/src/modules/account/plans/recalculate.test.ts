@@ -78,6 +78,24 @@ describe("Recalculate", () => {
       "2027-03-01 5000 0",
     ]);
   });
+  test("all principal is due and less was paid than charged: the interest that is kept stays as it was", () => {
+    const all = [charge(1, "2027-01-01", 30000), charge(2, "2027-02-01", 0, 3000), charge(3, "2027-03-01", 0, 3000)];
+    for (const isPrepay of [true, false])
+      expect(
+        told(recalculated(all, terms({ APR: 12 }), paid(25000), { isPrepay, isInterestAnew: false }, today)).slice(1),
+      ).toEqual(["2027-02-01 0 6000"]);
+  });
+  test("before the day from which the plan has interest none is charged, also when all principal is paid", () => {
+    const all = [charge(1, "2027-01-01", 10000), charge(2, "2027-02-01", 10000), charge(3, "2027-04-01", 10000, 3000)];
+    const now = recalculated(
+      all,
+      terms({ APR: 12, interestFrom: "2027-04-01" }),
+      paid(30000),
+      { isPrepay: false, isInterestAnew: false },
+      today,
+    );
+    expect(told(now).slice(1)).toEqual(["2027-01-15 20000 0 Recalculated based on pay on principal"]);
+  });
   test("a down payment, and a charge of an earlier recalculation, are none of the payments that are counted", () => {
     const all = [
       charge(1, "2026-12-20", 5000, 0, { isDownPayment: true, Note: "Down Payment" }),

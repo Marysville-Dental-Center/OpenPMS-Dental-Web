@@ -80,8 +80,9 @@ export function recalculated(
 
   let over = sum(payments.filter((one) => one.day <= today).map((one) => one.amount));
   over -= sum(past.map((one) => one.principal + one.interest));
-  // That charge is principal, so it is no more than is left.
-  const extra = Math.max(0, Math.min(over, principal));
+  // The charge for it is principal, so it is no more than is left: what was paid beyond that stays a credit on the plan.
+  over = Math.min(over, Math.max(0, principal));
+  const extra = Math.max(0, over);
   if (!isPrepay && over > 0) {
     principal -= over;
     over = 0;
@@ -138,9 +139,6 @@ export function recalculated(
     interestLeft -= interest;
     added.push(make(day, { principal: own, interest, Note }));
   }
-  // All principal is paid: interest that is kept is still to come.
-  if (!isInterestAnew && added.length === 0 && futureInterest > 0)
-    added.push(make(firstDay, { interest: futureInterest }));
   const result = [...past, ...(extra > 0 ? [match] : []), ...added];
 
   // Less was paid than was due: the next charge has interest for that too.
@@ -152,6 +150,9 @@ export function recalculated(
       return result.map((one) => (one === next ? { ...one, interest, Note: noteOf(interest - next.interest) } : one));
     if (future.length === 0) return [...result, make(firstDay, { interest, Note: noteOf(interest) })];
   }
+  // No principal is to come, and interest that is kept is. It stands by itself: the interest for what is owed doesn't take its place.
+  if (!isInterestAnew && added.length === 0 && futureInterest > 0 && hasInterest(firstDay))
+    return [...result, make(firstDay, { interest: futureInterest })];
   return result;
 }
 
