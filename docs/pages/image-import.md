@@ -28,7 +28,7 @@ scanner on USB is taken over (owner, 2026-12-31). Built are **Import** with file
 | Photos into a new photo mount: **New "..." from files...** in the menu Camera, one line for each layout that has slots for photos | `ImageCreate` | Choose files. They stand in the panel with the slot of each and what it should show; the category is the practice's for the camera (`VideoImageCategoryDefault`), or somebody chooses one, never one for patients' pictures (P). More photos than slots: as above. The mount is made when the first photo goes, so that none stays empty, and only once: after an answer that was lost the same `MountKey` goes again. Then as into an open mount. On a tablet "Choose files" offers its own camera | `createMountFromDef`, then the same, with `MountItemNum` |
 | Paste (`Ctrl+V`) | `ImageCreate` | A picture, such as a part of the screen: a photo of this moment, kept as the browser gives it (PNG), and its details open as of one file. With a mount open it goes only into an empty slot that is chosen: "Choose an empty slot in the mount first." Files that were copied in Windows: as with Import, and only by `Ctrl+V`, as a browser shows them to no button. Not while one writes, or in a panel | The same |
 | Paste an item that was copied in this app | `ImageCreate` | A copy with everything but the signature. Not built: what **Copy** put on the clipboard comes back as a new photo of what was seen | `copyImages` |
-| Scan, one page or many | `ImageCreate` | The scanner in the network; many pages become one PDF. Then the details; Cancel there takes it back | The same |
+| Scan, one page or many | `ImageCreate` | The scanner in the network; one page stays a picture, several become one PDF. Kind, category and description stand in the panel, and the pages are seen before they are filed ([scan.md](scan.md)) | `POST /app/scans/{ScanId}/file` of the web server |
 | [Import Automatically](scan.md#import-automatically), at the arrow beside Import, in Chrome and Edge on a computer | `ImageCreate` | A folder; Start; each new file goes into the next free slot, or in as a single image, and then leaves the folder. Files that were there before are left alone | `uploadDocumentFile`, `fileCapture` |
 | Forms | `ImageCreate`. The API asks only for `ImagingModule` | [Imaging](images.md) | The same, with `Origin` `ImagesForm` |
 
@@ -91,7 +91,7 @@ Import, Paste and Forms are tried against made-up answers, in Chromium at 1280, 
 file whole into the browser's memory to work out its SHA-256, so a very long film may be too much for it; the line says so then. The Windows app can send new images of some categories to an image analysis by itself; the web app
 doesn't.
 
-**Scan** is not built; the web server's part of it is. What is proposed for it: [scan.md](scan.md). **Import Automatically** wasn't tried with a folder on a server in the network, nor in Edge or on Windows ([what was tried](scan.md#what-was-tried)). Deleting the chosen files of a folder after an import is not built.
+**Scan** is not built; the web server's part of it is. What is decided for it: [scan.md](scan.md). **Import Automatically** wasn't tried with a folder on a server in the network, nor in Edge or on Windows ([what was tried](scan.md#what-was-tried)). Deleting the chosen files of a folder after an import is not built.
 
 ## Related
 

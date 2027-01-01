@@ -2,7 +2,7 @@
 
 Two ways by which a new image comes without anybody choosing a file: **Scan**, from a scanner in the network, and **Import Automatically**, from a folder. Part of [new images](image-import.md), whose rules hold here too.
 
-**Status.** 2027-01-01. **Import Automatically** is built (`web/src/modules/imaging/watching`), **Scan** isn't. The Windows app was read at `87620d5e0d`, version 1.0.4 (`ControlImages.cs`, `ControlImages.Scan.cs`, `ControlImages.ImportFolder.cs`, `FolderImport.cs`).
+**Status.** 2027-01-01. Decided by the owner. **Import Automatically** is built (`web/src/modules/imaging/watching`), **Scan** isn't. The Windows app was read at `87620d5e0d`, version 1.0.4 (`ControlImages.cs`, `ControlImages.Scan.cs`, `ControlImages.ImportFolder.cs`, `FolderImport.cs`).
 For **Scan** the web server's part is built ([web-server.md](../web-server.md#scanners-and-printers-in-the-network)) and was tried against a made-up scanner only. **Import Automatically** was tried in Chrome with a folder of the same computer.
 
 ## Scan
@@ -11,7 +11,7 @@ For **Scan** the web server's part is built ([web-server.md](../web-server.md#sc
 
 | In the Windows app | In the web app |
 |---|---|
-| Four buttons: Document, Multi-page, Radiograph, Photo | One button, **Scan**, and one kind of scan. How many pages came decides: one page that isn't turned stays a picture, more become one PDF |
+| Four buttons: Document, Multi-page, Radiograph, Photo | One button, **Scan**, for one page or many. How many are filed decides: one page stays the picture that the scanner gave, also when it is turned (its turn stands in the record); several become one PDF. It is filed as a **document**, unless somebody chooses **radiograph** or **photo** in the panel: for an old film, or a photo laid on the glass. Those take one page |
 | The scanner's own window, or the settings kept for this computer: source, resolution, grayscale, both sides, quality | A panel: scanner, glass or feeder, both sides, color, resolution, paper size. Only what the scanner says that it can do is offered |
 | The pages are seen after they are saved | They are seen as they come. One turns a page, leaves one out, changes the order, adds more, and then files them |
 | The patient and the category are those at the press of Scan. When another patient was chosen meanwhile, a message says to whom it went | The same. The panel names the patient all the time |
@@ -29,7 +29,10 @@ jammed, when its cover is open, when it wants a sign-in (then it isn't supported
 ### What the page needs
 
 - **From the web server:** everything for documents is there: `GET /app/scanners`, `GET /app/scanners/{Id}`, `POST /app/scanners/{Id}/scan`, `GET /app/scans/{ScanId}` and its pages, `stop`, `file`, `DELETE`, and the event `scan`.
-- **Missing there, if it is wanted:** the kind. Everything is filed as `Document`. For an old film or a photo laid on the glass the request `file` would need `ImgType`; until then it can be changed in the item's details.
+- **Still missing there,** in the request `file`:
+  - `ImgType`: `Document` (if nothing is said), `Radiograph` or `Photo`. Today everything is filed as `Document`. A radiograph gets its heading for print (`PrintHeading`), as with Import.
+  - Radiograph and photo take exactly one page, else 422 `bad_pages`.
+  - One page that is turned stays a picture, with `DegreesRotated`. Today it becomes a PDF.
 - **From Setup:** the list of scanners (G10). Without one the button says that there is no scanner yet, and where it is set up.
 
 ### What can be lost, and how not
