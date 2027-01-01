@@ -39,6 +39,7 @@ POST	/appointments/{AptNum}/ChangeProvider	changeAppointmentProvider	save
 POST	/insplans/ChangeFeeSched	changeInsPlansFeeSched	save
 POST	/insplans/ChangePlanType	changeInsPlansPlanType	save
 POST	/procedurelogs/ChangeStatus	changeProcedureStatuses	save
+POST	/cardtransactions/CheckTerminal	checkCardTerminal	save
 POST	/comm/texts/Check	checkCommTextRecipient	read
 GET	/comm/texts/Check	checkCommTextable	read
 POST	/emailmessages/CheckRecipients	checkEmailRecipients	save
@@ -148,6 +149,7 @@ POST	/patients	createPatient	save
 POST	/payplantemplates	createPayPlanTemplate	save
 POST	/payperiods	createPayPeriod	save
 POST	/payperiods/CreateMany	createPayPeriods	save
+POST	/payterminals	createPayTerminal	save
 POST	/payortypes	createPayorType	save
 POST	/perioexams	createPerioExam	save
 POST	/appointments/Planned	createPlannedAppointment	save
@@ -275,6 +277,7 @@ POST	/payplancharges/Delete	deletePayPlanCharges	save
 DELETE	/payments/{PayNum}	deletePayment	save
 DELETE	/payperiods/{PayPeriodNum}	deletePayPeriod	save
 POST	/payperiods/DeleteMany	deletePayPeriods	save
+DELETE	/payterminals/{PayTerminalNum}	deletePayTerminal	save
 DELETE	/payortypes/{PayorTypeNum}	deletePayorType	save
 POST	/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/DeletePending	deletePendingRecurringCharge	save
 DELETE	/perioexams/{PerioExamNum}	deletePerioExam	save
@@ -510,6 +513,7 @@ GET	/payplans/{PayPlanNum}/Edit	getPayPlanEdit	read
 GET	/payplantemplates/{PayPlanTemplateNum}	getPayPlanTemplate	read
 GET	/payments/{PayNum}/Edit	getPaymentEdit	read
 GET	/payperiods/{PayPeriodNum}	getPayPeriod	read
+GET	/payterminals/{PayTerminalNum}	getPayTerminal	read
 GET	/payortypes/{PayorTypeNum}	getPayorType	read
 GET	/patients/{PatNum}/PerioChart	getPerioChart	read
 GET	/pharmacies/{PharmacyNum}/Whole	getPharmacyWhole	read
@@ -621,6 +625,7 @@ GET	/auth/sessions	listAuthSessions	read
 GET	/automations/ToRun	listAutomationsToRun	read
 GET	/benefits	listBenefits	read
 GET	/cdspermissions	listCDSPermissions	read
+POST	/cardtransactions/Terminals	listCardTerminals	save
 GET	/cardtransactions	listCardTransactions	read
 GET	/carecredit/responses	listCareCreditResponses	read
 GET	/carriers/Shown	listCarriersShown	read
@@ -1073,6 +1078,7 @@ POST	/programs/AddressCheckTest	testPostalAddressCheck	save
 POST	/postcards/Test	testPostcardAccount	save
 POST	/programlinks/{ProgramNum}/Test	testSystemProgramLink	save
 POST	/claimprocs/TransferPayAsTotal	transferClaimsPayAsTotal	save
+POST	/programlinks/{ProgramNum}/Test	testSystemProgramLink	save
 POST	/tasklists/{TaskListNum}/Unarchive	unarchiveTaskList	save
 POST	/etranss/UndoClaimSend	undoClaimSends	save
 POST	/workflow/billingcharges/FinanceCharges/Undo	undoFinanceCharges	save
@@ -1151,6 +1157,7 @@ PUT	/patients/{PatNum}	updatePatient	save
 PUT	/patientnotes/{PatNum}	updatePatientNote	save
 PUT	/payplantemplates/{PayPlanTemplateNum}	updatePayPlanTemplate	save
 PUT	/payperiods/{PayPeriodNum}	updatePayPeriod	save
+PUT	/payterminals/{PayTerminalNum}	updatePayTerminal	save
 PUT	/payortypes/{PayorTypeNum}	updatePayorType	save
 PUT	/perioexams/{PerioExamNum}	updatePerioExam	save
 PUT	/popups/{PopupNum}	updatePopup	save

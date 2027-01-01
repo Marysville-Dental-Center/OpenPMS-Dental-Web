@@ -3,6 +3,7 @@
 
 import { makeAccount } from "./account.mjs";
 import { makeAdvanced } from "./advanced.mjs";
+import { makeCards } from "./cards.mjs";
 import { makeChart } from "./chart.mjs";
 import { makeClinicLists } from "./clinic-lists.mjs";
 import { makeClinical } from "./clinical.mjs";
@@ -423,6 +424,7 @@ export function makeSetup() {
     ...makeChart({ lists, refuse, check, touch, table }),
     ...makeSheets({ lists, refuse, check, touch }),
     ...makeFees({ lists, refuse, check, touch, table }),
+    ...makeCards({ lists, check, touch, table }),
     ...makeDictation({ lists, check, touch }),
     ...makeDevices({ lists, check, touch }),
     ...makeAdvanced({ lists, check, touch, table }),

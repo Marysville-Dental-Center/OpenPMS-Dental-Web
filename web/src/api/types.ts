@@ -137,6 +137,7 @@ export interface Schemas {
   CDSPermission: { CDSPermissionNum?: number; UserNum?: number | null; SetupCDS?: boolean; ShowCDS?: boolean; ShowInfobutton?: boolean; EditBibliography?: boolean; ProblemCDS?: boolean; MedicationCDS?: boolean; AllergyCDS?: boolean; DemographicCDS?: boolean; LabTestCDS?: boolean; VitalCDS?: boolean };
   CDSPermissionList: { Items: Array<Schemas["CDSPermission"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   CanSupTransTypes: "None" | "EligibilityTransaction_08" | "EligibilityResponse_18" | "CobClaimTransaction_07" | "ClaimAckEmbedded_11e" | "ClaimEobEmbedded_21e" | "ClaimReversal_02" | "ClaimReversalResponse_12" | "PredeterminationSinglePage_03" | "PredeterminationMultiPage_03" | "PredeterminationAck_13" | "PredeterminationAckEmbedded_13e" | "RequestForOutstandingTrans_04" | "OutstandingTransAck_14" | "EmailTransaction_24" | "RequestForSummaryReconciliation_05" | "SummaryReconciliation_15" | "RequestForPaymentReconciliation_06" | "PaymentReconciliation_16" | "Attachment_09";
+  CardTerminalList: { Items: Array<{ TerminalID: string; Name: string; Type?: string }> };
   CardTransaction: { CardTransactionNum: number; Reference: string; ProcessorReference?: string; Kind: Schemas["CardTransactionKind"]; Source: Schemas["CardTransactionSource"]; State: Schemas["CardTransactionState"]; AccountState: Schemas["CardTransactionAccountState"]; ActionReasons?: Array<Schemas["CardTransactionActionReason"]>; RunBy?: "Workstation" | "Server"; IsTest?: boolean; ResultCode?: "Declined" | "KeyRefused" | "NothingSent" | "NoAnswer" | "OriginalUnknown" | "VoidTooLate" | "Duplicate" | "Cancelled" | "TerminalRefused" | "NotFound"; ResultText?: string; Progress?: "Sending" | "AtTerminal" | "PageOpen" | "LookingUp"; DateTimeWaitEnds?: string | null; DateTimeLeft?: string; IfApproved?: "Keep" | "Void"; Page?: { Url: string; ReturnUrl?: string; DateTimeEnds: string; IsTestGateway: boolean }; PatNum?: number | null; ClinicNum: number; AccountClinicNum?: number; Amount?: number | null; AmountApproved?: number | null; IsPartial?: boolean; MerchantFee?: number | null; TransactionID?: string; AuthCode?: string; CardBrand?: string; CardLast4?: string; TerminalID?: string; ComputerName: string; ClaimPaymentCarrier?: string; UserNum: number | null; DateTimeStarted: string; DateTimeSent?: string | null; DateTimeResult?: string | null; ReportedByUserNum?: number | null; SettledByUserNum?: number | null; PayNum?: number | null; PossiblePayNum?: number | null; CreditCardNum?: number | null; IsSigned?: boolean; IsCardSaved?: boolean; OriginalTransactionNum?: number | null; VoidedByTransactionNum?: number | null; IsSecondCharge?: boolean; AccountingTransactionSkipped?: boolean; AccountingSkipReason?: "Locked" | "EntriesDiffer" | "AccountInactive" | null; DepositAmountKept?: boolean; DeletedAdjNums?: Array<number>; KeptAdjNums?: Array<number>; UnallocatedSplits?: Array<Schemas["UnallocatedSplit"]>; NoteText?: string; ReceiptText?: string; PaymentETag?: string; LedgerSaveNum?: number | null; DateNextDue?: string | null };
   CardTransactionAccountState: "Nothing" | "Unfinished" | "Written" | "NeedsPerson" | "PaymentDeleted";
   CardTransactionActionReason: "InDoubt" | "NeedsPerson" | "LateApproval" | "SecondCharge" | "ResultDiffers" | "AccountingEntry" | "DepositAmount" | "NotesMissing" | "RefundAdjustments" | "Unfinished";
@@ -1034,6 +1035,9 @@ export interface Schemas {
   PaySplit: { SplitNum?: number; SplitAmt?: number; PatNum?: number | null; ProcDate?: string | null; PayNum?: number | null; IsDiscount?: boolean; DiscountType?: number; ProvNum?: number | null; PayPlanNum?: number | null; DatePay?: string | null; ProcNum?: number | null; DateEntry?: string | null; UnearnedType?: number | null; ClinicNum?: number | null; SecUserNumEntry?: number | null; SecDateTEdit?: string | null; FSplitNum?: number; AdjNum?: number | null; PayPlanChargeNum?: number | null; PayPlanDebitType?: Schemas["PayPlanDebitTypes"] };
   PayTerminal: { PayTerminalNum?: number; Name?: string; ClinicNum?: number | null; TerminalID?: string; CCIntegration?: string };
   PayTerminalList: { Items: Array<Schemas["PayTerminal"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  PayTerminalCreate: { Name?: string; ClinicNum?: number | null; TerminalID: string; CCIntegration?: string };
+  PayTerminalList: { Items: Array<Schemas["PayTerminal"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  PayTerminalUpdate: { Name?: string; ClinicNum?: number | null; TerminalID?: string; CCIntegration?: string };
   Payment: { PayNum?: number; PayType?: number | null; PayDate?: string | null; PayAmt?: number; CheckNum?: string; BankBranch?: string; PayNote?: string; IsSplit?: boolean; PatNum?: number | null; ClinicNum?: number | null; DateEntry?: string | null; DepositNum?: number | null; Receipt?: string; IsRecurringCC?: boolean; SecUserNumEntry?: number | null; SecDateTEdit?: string | null; PaymentSource?: Schemas["CreditCardSource"]; ProcessStatus?: Schemas["ProcessStat"]; RecurringChargeDate?: string | null; ExternalId?: string; PaymentStatus?: Schemas["PaymentStatus"]; IsCcCompleted?: boolean; MerchantFee?: number };
   PaymentDraft: { PayNum?: number | null; PatNum: number; PayDate: string; PayType?: number | null; ClinicNum?: number | null; Splits: Array<Schemas["PaymentDraftSplit"]>; DepositAccountNum?: number | null; IsRecurringCharge?: boolean; RecurringChargeDate?: string | null; CreditCardNum?: number | null; IsFromCollections?: boolean; PlanOverpayment?: "Principal" | "Prepayment"; PayNote?: string };
   PaymentDraftSplit: { SplitNum?: number | null; PatNum: number; SplitAmt: number; ProvNum?: number | null; ClinicNum?: number | null; ProcNum?: number | null; AdjNum?: number | null; PayPlanNum?: number | null; PayPlanChargeNum?: number | null; PayPlanDebitType?: Schemas["PayPlanDebitTypes"]; UnearnedType?: number | null; IsEditAnyway?: boolean };
@@ -1153,6 +1157,9 @@ export interface Schemas {
   ProgramLinksEnsured: { Changed: Array<string> };
   ProgramLinksMaintenanceCheckName: "ProgramPropertiesDuplicateLocalPath" | "ProgramPropertiesDuplicatesForHQ" | "ProgramPropertiesMissingForClinic" | "AutoCodeItemsWithNoAutoCode" | "AutoCodesDeleteWithNoItems" | "ProcButtonItemsDeleteWithInvalidAutoCode" | "AutomationTriggersWithNoSheetDefs" | "ComputerPrefDuplicates" | "QuickPasteNoteWithInvalidCatNum" | "MessageButtonDuplicateButtonIndex";
   ProgramLinksMaintenanceCheckResult: { Check: Schemas["ProgramLinksMaintenanceCheckName"]; Mode: "Check" | "Fix"; NumberFound: number; Log: string };
+  Program: { ProgramNum?: number; ProgName?: string; ProgDesc?: string; Enabled?: boolean; Path?: string; CommandLine?: string; Note?: string; PluginDllName?: string; ButtonImage?: string; FileTemplate?: string; FilePath?: string };
+  ProgramClientCertificate: { ClinicNum: number; Source: "Imported" | "Computer" | "None"; Subject: string | null; Issuer: string | null; NotBefore: string | null; NotAfter: string | null; Thumbprint: string | null; Problem: "not_set" | "on_computer" | "unreadable" | "no_private_key" | "not_yet_valid" | "expired" | "not_for_client_sign_in" | null };
+  ProgramLinkPreferences: { AccountingSoftware?: "QuickBooksOnline"; CareCreditBatchProcessDateTime?: string; CareCreditBatchPullbackDateTime?: string; TransworldServiceTimeDue?: string; TransworldServiceSendFrequency?: string; TransworldPaidInFullBillingType?: number; HL7FolderOut?: string; HL7FolderIn?: string };
   ProgramSetting: { PropertyDesc: string; ClinicNum: number; Value: string | null; IsSet: boolean; IsSameAsPractice?: boolean | null; IsMasked: boolean; IsHighSecurity: boolean };
   ProgramSettingSave: { PropertyDesc: string; ClinicNum?: number; Value: string; IsHighSecurity?: boolean };
   ProgramWhole: (Schemas["Program"]) & ({ ButtonText?: string; ToolBars?: Array<Schemas["EnumToolBar"]>; PathOverrides?: Array<{ ComputerName?: string; Path?: string }>; Properties?: Array<Schemas["ProgramSetting"]>; ClientCertificates?: Array<Schemas["ProgramClientCertificate"]> });
@@ -1464,6 +1471,7 @@ export interface Schemas {
   SystemProgramLinkCredential: { Name: string; ClinicNum: number; IsSet: boolean; DateTimeSet?: string | null; SetByUserNum?: number | null };
   SystemProgramLinkCredentialScope: "Practice" | "Clinic";
   SystemProgramLinkCredentialsSet: { ClinicNum: number; Values: Record<string, string | null> };
+  SystemProgramLinkAccounts: { Names: Array<string>; NameForCharges: string };
   SystemProgramLinkMerchant: { MerchantID?: string; Name?: string; Status?: string; Address1?: string; Address2?: string; City?: string; State?: string; Zip?: string; Phone?: string; Email?: string; DxcGroupID?: string; ReportingEmails?: Array<string>; IsRefundWithoutReferenceEnabled?: boolean };
   SystemProgramLinkTest: { ProgramNum: number; ClinicNum: number; Passed: boolean; Message?: string | null; FailureCode?: "host_key_refused" | "credentials_rejected" | "credentials_missing" | "unreachable" | null; DateTimeTested: string; UsedStoredCredentials?: boolean; IsSandbox?: boolean; Merchant?: Schemas["SystemProgramLinkMerchant"]; Accounts?: Schemas["SystemProgramLinkAccounts"] };
   SystemProgramLinkTestRequest: { ClinicNum: number; Values?: Record<string, string>; IsSandbox?: boolean };
@@ -1752,6 +1760,7 @@ export interface Operations {
   changeInsPlansFeeSched: { Body: { PlanNums: Array<number>; FeeSchedType: Schemas["FeeScheduleType"]; FeeSchedNum?: number | null; IsBlueBookEnabled?: boolean | null }; Answer: Schemas["InsPlanCount"] };
   changeInsPlansPlanType: { Body: { PlanNums: Array<number>; PlanType: "" | "p" | "f" | "c" }; Answer: Schemas["InsPlanCount"] };
   changeProcedureStatuses: { Body: { ProcNums: Array<number>; ProcStatus: "C" | "EC" | "EO"; ProcDate?: string; ProvNum?: number; Source?: "Chart" | "Dictation" | "Screening"; ETags?: Schemas["ProcedureETags"]; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["ProceduresWritten"] };
+  checkCardTerminal: { Body: { ClinicNum: number; TerminalID: string; AppId?: string; AppKey?: string; IsSandbox?: boolean }; Answer: { Status: string } };
   checkCommTextRecipient: { Body: Schemas["CommTextRecipient"]; Answer: Schemas["CommSendCheck"] };
   checkCommTextable: { Query?: { ContactNum?: number; PatNum?: number; Phone?: string }; Answer: Schemas["CommSendCheck"] };
   checkEmailRecipients: { Body: { Purpose: Schemas["EmailPurpose"]; Recipients: Array<{ PatNum: number; Address?: string | null }> }; Answer: Schemas["EmailRecipientCheck"] };
@@ -1861,6 +1870,7 @@ export interface Operations {
   createPayPlanTemplate: { Body: Schemas["PayPlanTemplateCreate"]; Answer: Schemas["PayPlanTemplate"] };
   createPayPeriod: { Body: Schemas["PayPeriodCreate"]; Answer: Schemas["PayPeriod"] };
   createPayPeriods: { Body: { Items: Array<Schemas["PayPeriodCreate"]>; Settings?: Schemas["PayPeriodSettings"] }; Answer: Schemas["PayPeriodsSaved"] };
+  createPayTerminal: { Body: Schemas["PayTerminalCreate"]; Answer: Schemas["PayTerminal"] };
   createPayorType: { Body: Schemas["PayorTypeCreate"]; Answer: Schemas["PayorType"] };
   createPerioExam: { Body: Schemas["PerioExamNew"]; Answer: Schemas["PerioExamWhole"] };
   createPlannedAppointment: { Body: { PatNum: number; ProcNums?: Array<number>; AppointmentTypeNum?: number | null; Pattern?: string; ProvNum?: number | null; ProvHyg?: number | null; ClinicNum?: number | null; IsHygiene?: boolean; Priority?: Schemas["ApptPriority"]; Note?: string }; Answer: Schemas["Appointment"] };
@@ -1988,6 +1998,7 @@ export interface Operations {
   deletePayment: { Path: { PayNum: number }; Query?: { ConfirmedCardKept?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deletePayPeriod: { Path: { PayPeriodNum: number }; Answer: undefined };
   deletePayPeriods: { Body: { PayPeriodNums: Array<number> }; Answer: undefined };
+  deletePayTerminal: { Path: { PayTerminalNum: number }; Answer: undefined };
   deletePayorType: { Path: { PayorTypeNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deletePendingRecurringCharge: { Path: { RecurringChargeNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deletePerioExam: { Path: { PerioExamNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -2223,6 +2234,7 @@ export interface Operations {
   getPayPlanTemplate: { Path: { PayPlanTemplateNum: number }; Answer: Schemas["PayPlanTemplate"] };
   getPaymentEdit: { Path: { PayNum: number }; Query?: { PatNum?: number; Scope?: "Family" | "SuperFamily" }; Answer: Schemas["PaymentEditWindow"] };
   getPayPeriod: { Path: { PayPeriodNum: number }; Answer: Schemas["PayPeriod"] };
+  getPayTerminal: { Path: { PayTerminalNum: number }; Answer: Schemas["PayTerminal"] };
   getPayorType: { Path: { PayorTypeNum: number }; Answer: Schemas["PayorType"] };
   getPerioChart: { Path: { PatNum: number }; Answer: Schemas["PerioChart"] };
   getPharmacyWhole: { Path: { PharmacyNum: number }; Answer: Schemas["PharmacyWhole"] };
@@ -2334,6 +2346,7 @@ export interface Operations {
   listAutomationsToRun: { Query: { PatNum: number; Trigger: Schemas["EnumAutomationTrigger"]; ProcCodes?: Array<string>; RxNums?: Array<number>; HasControlledWithoutRx?: boolean; ClaimNum?: number }; Answer: Schemas["AutomationsToRun"] };
   listBenefits: { Query?: { Offset?: number; Limit?: number; PlanNum?: number; PatPlanNum?: number; CovCatNum?: number; CodeNum?: number; CodeGroupNum?: number; BenefitType?: Schemas["InsBenefitType"]; SecDateTEdit?: string; PlanNums?: Array<number>; PatPlanNums?: Array<number> }; Answer: Schemas["BenefitList"] };
   listCDSPermissions: { Query?: { Offset?: number; Limit?: number; UserNum?: number }; Answer: Schemas["CDSPermissionList"] };
+  listCardTerminals: { Body: { ClinicNum: number; ApiKey?: string; Secret?: string; IsSandbox?: boolean }; Answer: Schemas["CardTerminalList"] };
   listCardTransactions: { Query?: { NeedsAction?: boolean; ClinicNums?: Array<number>; Sources?: Array<Schemas["CardTransactionSource"]>; PatNum?: number; PayNum?: number; State?: Schemas["CardTransactionState"]; AccountState?: Schemas["CardTransactionAccountState"]; DateFrom?: string; DateTo?: string; ComputerName?: string; AfterNum?: number; Limit?: number }; Answer: Schemas["CardTransactionList"] };
   listCareCreditResponses: { Query: { View: "Approved" | "BatchScreens" | "BatchErrors"; DateFrom: string; DateTo: string; ClinicNums?: Array<number>; PatNum?: number; Statuses?: Array<string>; IncludeAcknowledged?: boolean; Offset?: number; Limit?: number }; Answer: Schemas["SystemCareCreditResponseList"] };
   listCarriersShown: { Query?: { CarrierName?: string; ElectID?: string; Phone?: string; WithHidden?: boolean; IsCDA?: boolean; Offset?: number; Limit?: number }; Answer: Schemas["CarriersShown"] };
@@ -2786,6 +2799,7 @@ export interface Operations {
   testPostcardAccount: { Body: { ClinicNum: number; ApiKey?: string; ApiSecret?: string; Environment?: "Sandbox" | "Production"; ChildReference?: string }; Answer: Schemas["PostcardAccountTested"] };
   testSystemProgramLink: { Path: { ProgramNum: number }; Body: Schemas["SystemProgramLinkTestRequest"]; Answer: Schemas["SystemProgramLinkTest"] };
   transferClaimsPayAsTotal: { Body: { PatNum: number; LogText?: string; ClinicNum?: number | null }; Answer: { Inserted: Array<Schemas["ClaimProc"]>; ProcNumsMade?: Array<number>; PaymentNums?: Array<number>; PaySplitNums?: Array<number> } };
+  testSystemProgramLink: { Path: { ProgramNum: number }; Body: Schemas["SystemProgramLinkTestRequest"]; Answer: Schemas["SystemProgramLinkTest"] };
   unarchiveTaskList: { Path: { TaskListNum: number }; Body: {  }; Answer: Schemas["TaskListSaved"] };
   undoClaimSends: { Body: { EtransNums: Array<number> }; Answer: { ClaimNums: Array<number> } };
   undoFinanceCharges: { Body: { Kind: "Finance" | "Billing"; ChargeDate: string }; Answer: Schemas["WorkflowBillingChargeRun"] };
@@ -2864,6 +2878,7 @@ export interface Operations {
   updatePatientNote: { Path: { PatNum: number }; Body: Schemas["PatientNoteUpdate"]; Answer: Schemas["PatientNote"] };
   updatePayPlanTemplate: { Path: { PayPlanTemplateNum: number }; Body: Schemas["PayPlanTemplateUpdate"]; Answer: Schemas["PayPlanTemplate"] };
   updatePayPeriod: { Path: { PayPeriodNum: number }; Body: Schemas["PayPeriodUpdate"]; Answer: Schemas["PayPeriod"] };
+  updatePayTerminal: { Path: { PayTerminalNum: number }; Body: Schemas["PayTerminalUpdate"]; Answer: Schemas["PayTerminal"] };
   updatePayorType: { Path: { PayorTypeNum: number }; Body: Schemas["PayorTypeUpdate"]; Answer: Schemas["PayorType"] };
   updatePerioExam: { Path: { PerioExamNum: number }; Body: Schemas["PerioExamUpdate"]; Answer: Schemas["PerioExam"] };
   updatePopup: { Path: { PopupNum: number }; Body: Schemas["PopupUpdate"]; Answer: Schemas["Popup"] };
@@ -2960,6 +2975,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   changeInsPlansFeeSched: ["POST", "/insplans/ChangeFeeSched"],
   changeInsPlansPlanType: ["POST", "/insplans/ChangePlanType"],
   changeProcedureStatuses: ["POST", "/procedurelogs/ChangeStatus"],
+  checkCardTerminal: ["POST", "/cardtransactions/CheckTerminal"],
   checkCommTextRecipient: ["POST", "/comm/texts/Check"],
   checkCommTextable: ["GET", "/comm/texts/Check"],
   checkEmailRecipients: ["POST", "/emailmessages/CheckRecipients"],
@@ -3069,6 +3085,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createPayPlanTemplate: ["POST", "/payplantemplates"],
   createPayPeriod: ["POST", "/payperiods"],
   createPayPeriods: ["POST", "/payperiods/CreateMany"],
+  createPayTerminal: ["POST", "/payterminals"],
   createPayorType: ["POST", "/payortypes"],
   createPerioExam: ["POST", "/perioexams"],
   createPlannedAppointment: ["POST", "/appointments/Planned"],
@@ -3196,6 +3213,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deletePayment: ["DELETE", "/payments/{PayNum}"],
   deletePayPeriod: ["DELETE", "/payperiods/{PayPeriodNum}"],
   deletePayPeriods: ["POST", "/payperiods/DeleteMany"],
+  deletePayTerminal: ["DELETE", "/payterminals/{PayTerminalNum}"],
   deletePayorType: ["DELETE", "/payortypes/{PayorTypeNum}"],
   deletePendingRecurringCharge: ["POST", "/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/DeletePending"],
   deletePerioExam: ["DELETE", "/perioexams/{PerioExamNum}"],
@@ -3431,6 +3449,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getPayPlanTemplate: ["GET", "/payplantemplates/{PayPlanTemplateNum}"],
   getPaymentEdit: ["GET", "/payments/{PayNum}/Edit"],
   getPayPeriod: ["GET", "/payperiods/{PayPeriodNum}"],
+  getPayTerminal: ["GET", "/payterminals/{PayTerminalNum}"],
   getPayorType: ["GET", "/payortypes/{PayorTypeNum}"],
   getPerioChart: ["GET", "/patients/{PatNum}/PerioChart"],
   getPharmacyWhole: ["GET", "/pharmacies/{PharmacyNum}/Whole"],
@@ -3542,6 +3561,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listAutomationsToRun: ["GET", "/automations/ToRun"],
   listBenefits: ["GET", "/benefits"],
   listCDSPermissions: ["GET", "/cdspermissions"],
+  listCardTerminals: ["POST", "/cardtransactions/Terminals"],
   listCardTransactions: ["GET", "/cardtransactions"],
   listCareCreditResponses: ["GET", "/carecredit/responses"],
   listCarriersShown: ["GET", "/carriers/Shown"],
@@ -3994,6 +4014,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   testPostcardAccount: ["POST", "/postcards/Test"],
   testSystemProgramLink: ["POST", "/programlinks/{ProgramNum}/Test"],
   transferClaimsPayAsTotal: ["POST", "/claimprocs/TransferPayAsTotal"],
+  testSystemProgramLink: ["POST", "/programlinks/{ProgramNum}/Test"],
   unarchiveTaskList: ["POST", "/tasklists/{TaskListNum}/Unarchive"],
   undoClaimSends: ["POST", "/etranss/UndoClaimSend"],
   undoFinanceCharges: ["POST", "/workflow/billingcharges/FinanceCharges/Undo"],
@@ -4072,6 +4093,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updatePatientNote: ["PUT", "/patientnotes/{PatNum}"],
   updatePayPlanTemplate: ["PUT", "/payplantemplates/{PayPlanTemplateNum}"],
   updatePayPeriod: ["PUT", "/payperiods/{PayPeriodNum}"],
+  updatePayTerminal: ["PUT", "/payterminals/{PayTerminalNum}"],
   updatePayorType: ["PUT", "/payortypes/{PayorTypeNum}"],
   updatePerioExam: ["PUT", "/perioexams/{PerioExamNum}"],
   updatePopup: ["PUT", "/popups/{PopupNum}"],

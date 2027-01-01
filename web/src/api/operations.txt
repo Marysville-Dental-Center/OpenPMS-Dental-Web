@@ -39,6 +39,7 @@ changeAppointmentProvider
 changeInsPlansFeeSched
 changeInsPlansPlanType
 changeProcedureStatuses
+checkCardTerminal
 checkCommTextRecipient
 checkCommTextable
 checkEmailRecipients
@@ -148,6 +149,7 @@ createPatient
 createPayPlanTemplate
 createPayPeriod
 createPayPeriods
+createPayTerminal
 createPayorType
 createPerioExam
 createPlannedAppointment
@@ -275,6 +277,7 @@ deletePayPlanCharges
 deletePayment
 deletePayPeriod
 deletePayPeriods
+deletePayTerminal
 deletePayorType
 deletePendingRecurringCharge
 deletePerioExam
@@ -510,6 +513,7 @@ getPayPlanEdit
 getPayPlanTemplate
 getPaymentEdit
 getPayPeriod
+getPayTerminal
 getPayorType
 getPerioChart
 getPharmacyWhole
@@ -621,6 +625,7 @@ listAuthSessions
 listAutomationsToRun
 listBenefits
 listCDSPermissions
+listCardTerminals
 listCardTransactions
 listCareCreditResponses
 listCarriersShown
@@ -1073,6 +1078,7 @@ testPostalAddressCheck
 testPostcardAccount
 testSystemProgramLink
 transferClaimsPayAsTotal
+testSystemProgramLink
 unarchiveTaskList
 undoClaimSends
 undoFinanceCharges
@@ -1151,6 +1157,7 @@ updatePatient
 updatePatientNote
 updatePayPlanTemplate
 updatePayPeriod
+updatePayTerminal
 updatePayorType
 updatePerioExam
 updatePopup
