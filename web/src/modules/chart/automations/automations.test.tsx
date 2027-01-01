@@ -178,3 +178,45 @@ test("when the API can't say what is to run, that is said, and the procedure sta
   const said = await screen.findByRole("dialog", { name: "Automation" });
   expect(said.textContent).toContain("What the practice has set up to happen by itself");
 });
+
+const runs = (AutoAction: Automation["AutoAction"], more: Partial<Automation> = {}) => {
+  server.lists = { ...server.lists, Automations: [automation({ AutoAction, ...more })] };
+  server.answer("GET /automations/ToRun", { body: { Items: [{ AutomationNum: 1, ReferralNum: null }] } });
+};
+const mayRestrict = () => {
+  server.permissions = [...server.permissions, { PermType: "PatientApptRestrict" }];
+};
+
+test("the patient's scheduling is restricted by itself after the procedure", async () => {
+  mayRestrict();
+  runs("PatRestrictApptSchedTrue");
+  server.answer("POST /patrestrictions", { status: 201, body: {} });
+  await setComplete();
+  await waitFor(() => expect(server.saves).toHaveLength(2));
+  expect(server.saves[1]).toMatchObject({
+    path: "/patrestrictions",
+    body: { PatNum, PatRestrictType: "ApptSchedule" },
+  });
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("a restriction is taken away with the version that was just read", async () => {
+  mayRestrict();
+  runs("PatRestrictApptSchedFalse");
+  server.answer("GET /patrestrictions", { body: { Items: [{ PatRestrictionNum: 31, PatNum }] } });
+  server.answer("GET /patrestrictions/31", { body: { PatRestrictionNum: 31, PatNum }, etag: '"r5"' });
+  server.answer("DELETE /patrestrictions/31", { status: 204 });
+  await setComplete();
+  await waitFor(() => expect(server.saves).toHaveLength(2));
+  expect(server.saves[1]?.path).toBe("/patrestrictions/31");
+  expect(server.saves[1]?.headers.get("If-Match")).toBe('"r5"');
+});
+
+test("the patient gets another status; with appointments to come it stays, and that is said", async () => {
+  runs("ChangePatStatus", { PatStatus: "Inactive" });
+  server.answer(`POST /patients/${PatNum}/SetStatus`, server.refuse("future_appointments", {}, 409));
+  await setComplete();
+  const said = await screen.findByRole("dialog", { name: "Automation" });
+  expect(said.textContent).toContain("has scheduled appointments in the future, so the status stays");
+  expect(server.saves[1]?.body).toEqual({ PatStatus: "Inactive", Reason: "Automation" });
+});

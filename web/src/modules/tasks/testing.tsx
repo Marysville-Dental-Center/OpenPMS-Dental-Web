@@ -27,7 +27,11 @@ export interface Asked {
 }
 
 /** Opens the app. `asked` has each request that isn't a mere list of the practice. */
-export function openAt(address: string, { has = all }: { has?: readonly string[] } = {}) {
+export function openAt(
+  address: string,
+  { has = all, prefs = {} }: { has?: readonly string[]; prefs?: Record<string, string> } = {},
+) {
+  const own = Object.entries(prefs).map(([PrefName, ValueString]) => ({ PrefName, ValueString }));
   cleanup();
   const made = makeTasks({ today: "2027-01-12", patients });
   const asked: Asked[] = [];
@@ -45,7 +49,9 @@ export function openAt(address: string, { has = all }: { has?: readonly string[]
     "GET /api/v1/auth/me": () => ({ User, Permissions: has.map((PermType) => ({ PermType })) }),
     "GET /api/v1/capabilities": () => ({ TimeZone: "America/Los_Angeles" }),
     "GET /api/v1/referencedata": (_body, query) => ({
-      Items: referenceData((query.get("Lists") ?? "").split(",")),
+      Items: (referenceData((query.get("Lists") ?? "").split(",")) as { Name: string; Rows: object[] }[]).map((one) =>
+        one.Name === "Prefs" ? { ...one, Rows: [...own, ...one.Rows] } : one,
+      ),
       ServerDateTime: "2027-01-12T11:59:00-08:00",
     }),
     "POST /api/v1/patients/Search": ({ PatNums, LName }) => ({

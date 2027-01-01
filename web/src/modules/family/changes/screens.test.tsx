@@ -263,6 +263,15 @@ test("a super family is disbanded after a question; its head's family can't just
   expect(await screen.findByText("The super family is disbanded.")).toBeTruthy();
 });
 
+test("a family that is in a super family leaves it at once, and the page says so", async () => {
+  more.Family = { Guarantor: 912, SuperFamily: 440, Members: familyOf().Family.Members };
+  await open();
+  others["POST /patients/912/RemoveFromSuperFamily"] = (say) => say(200, { Guarantor: 912, Members: [] });
+  await act("More for the super family", /Remove/);
+  expect(await screen.findByText("This family is in no super family any more.")).toBeTruthy();
+  expect(sent("POST /patients/912/RemoveFromSuperFamily")).toHaveLength(1);
+});
+
 test("a super family whose head is gone says so before it is disbanded", async () => {
   more.Family = { Guarantor: 912, SuperFamily: 99999, Members: familyOf().Family.Members };
   await open();

@@ -244,3 +244,9 @@ test("the number in the header, and a task that comes up over another page", asy
   await waitFor(() => expect(screen.queryByRole("region", { name: /^New task/ })).toBeNull());
   expect(taskOf(TaskNum).TaskStatus).toBe("Done");
 });
+
+test("in the older lists of a day the repeating tasks of that day are copied once, and a day is asked for by its date", async () => {
+  const { asked } = openAt("/tasks?show=day&date=2027-01-14", { prefs: { TasksUseRepeating: "1" } });
+  const copies = () => asked.filter(({ name }) => name === "POST /api/v1/tasks/RefreshDated").map(({ body }) => body);
+  await waitFor(() => expect(copies()).toEqual([{ Date: "2027-01-14", DateType: "Day" }]));
+});

@@ -994,6 +994,46 @@ test("a patient who is deleted, or whom nobody knows, can't be edited", async ()
   expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
 });
 
+test("a changed address goes to the postal service before the save, and one takes its address or keeps one's own", async () => {
+  rows = rowsOf({
+    ...given,
+    prefs: { ...given.prefs, AddressVerifyWithUSPS: "1" },
+    Programs: [{ ProgramNum: 9, ProgName: "USPSAddresses", Enabled: true }],
+  } as never);
+  window912 = windowOf({}, { WirelessPhone: "(503)555-0101", Address: "1 Old Lane", City: "Sampletown", State: "OR" });
+  const Address = { Address: "12 EXAMPLE ST", Address2: "", City: "SAMPLETOWN", State: "OR", Zip: "97000-0001" };
+  others["POST /programs/AddressCheck"] = (say) =>
+    say(200, { Result: "Found", Address, Confirmation: "UnitMissing", Message: null });
+  await edit();
+  type(/^Address$/, "12 example street");
+  press("Save");
+  const question = await screen.findByRole("dialog", { name: "Address Compare" });
+  expect(question.textContent).toContain("the apartment/suite number is missing");
+  expect(sent("POST /programs/AddressCheck")[0]?.body).toMatchObject({ Address: "12 example street", State: "OR" });
+  expect(sent("POST /patients/912/Save")).toEqual([]);
+  pressIn(question, "Yes");
+  await waitFor(() => expect(sent("POST /patients/912/Save")).toHaveLength(1));
+  expect(sent("POST /patients/912/Save")[0]?.body).toMatchObject({ Patient: { Address: "12 EXAMPLE ST" } });
+});
+
+test("the consent to the history of medications goes to the prescribing service first, and is stored once it has it", async () => {
+  granted.push("RxCreate");
+  rows = rowsOf({
+    ...given,
+    Programs: [{ ProgramNum: 8, ProgName: "eRx", Enabled: true }],
+    ProgramProperties: [{ ProgramNum: 8, PropertyDesc: "eRx Option", PropertyValue: "DoseSpot" }],
+  } as never);
+  others["POST /rxpats/ErxConsent"] = (say) => say(204);
+  await edit();
+  fireEvent.click(screen.getByRole("checkbox", { name: /Medication History Consent/ }));
+  press("Save");
+  await waitFor(() => expect(sent("POST /patients/912/Save")).toHaveLength(2));
+  expect(sent("POST /rxpats/ErxConsent")[0]?.body).toEqual({ PatNum: 912, ClinicNum: 0 });
+  const names = asked.map((one) => one.name);
+  expect(names.indexOf("POST /rxpats/ErxConsent")).toBeLessThan(names.lastIndexOf("POST /patients/912/Save"));
+  expect(sent("POST /patients/912/Save")[1]?.body).toMatchObject({ Note: { Consent: ["ShareMedicationHistoryErx"] } });
+});
+
 test("who is kept to clinics chooses only among those, and somebody new begins in one of them", async () => {
   rows = rowsOf({
     ...given,

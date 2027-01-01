@@ -26,6 +26,8 @@ let has: string[] = [];
 let eventNum = 1;
 /** What a test has put on the pinboard. */
 const pinned: number[] = [];
+/** This one is a planned appointment yet: it has no time, and is scheduled as a new one. */
+let planned = 0;
 /** The view that the user had last. */
 let mine: object[] = [];
 let isBroken = false;
@@ -80,18 +82,21 @@ async function serve(
       Items: made.referenceData((searchParams.get("Lists") ?? "").split(",")),
       ServerDateTime: new Date().toISOString(),
     });
-  if (pathname === "/api/v1/appointments/Period")
-    return say(
-      made.period(
-        {
-          DateFrom: searchParams.get("DateFrom") ?? day,
-          DateTo: searchParams.get("DateTo") ?? day,
-          PinnedAptNums: searchParams.get("PinnedAptNums") ?? "",
-          ApptViewNum: searchParams.get("ApptViewNum") ?? undefined,
-        },
-        patients,
-      ),
+  if (pathname === "/api/v1/appointments/Period") {
+    const all = made.period(
+      {
+        DateFrom: searchParams.get("DateFrom") ?? day,
+        DateTo: searchParams.get("DateTo") ?? day,
+        PinnedAptNums: searchParams.get("PinnedAptNums") ?? "",
+        ApptViewNum: searchParams.get("ApptViewNum") ?? undefined,
+      },
+      patients,
     );
+    const Appointments = all.Appointments.map((one) =>
+      one.AptNum === planned ? { ...one, AptStatus: "Planned", AptDateTime: null } : one,
+    );
+    return say({ ...all, Appointments });
+  }
   if (pathname === "/api/v1/userodapptviews")
     return isBroken
       ? say({ code: "internal", title: "", status: 500 }, { status: 500 })
@@ -108,6 +113,8 @@ async function serve(
     const one = made.confirm(AptNum, sent.Confirmed);
     return one ? say(saved(one, headers.get("Openpms-Screen"))) : say(undefined, { status: 404 });
   }
+  if (pathname.endsWith("/SchedulePlanned"))
+    return say({ Appointment: null, Placement: "Kept", Warnings: ["It is shorter now"], ProcNumsElsewhere: [7] });
   if (/\/(Move|Resize)$/.test(pathname)) {
     const isMove = pathname.endsWith("/Move");
     const { one, refusal } = (isMove ? made.move : made.resize)(AptNum, sent, headers.get("If-Match"));
@@ -143,6 +150,7 @@ class Stream extends EventTarget {
 beforeEach(() => {
   cleanup();
   for (const one of pinned.splice(0)) unpin(one);
+  planned = 0;
   has = ["AppointmentsModule", "AppointmentEdit", "ApptConfirmStatusEdit", "AppointmentMove", "AppointmentResize"];
   mine = [];
   isBroken = false;
@@ -365,6 +373,28 @@ test("the pinboard and the week's figures stand beside the week, and what lies t
   });
   expect(moved).toMatchObject({ Source: "Pinboard", AptDateTime: expect.stringMatching(/^2027-02-08T/) });
   await board.findByText(/^Nothing is on it/);
+});
+
+test("a planned appointment is scheduled from the pinboard with the practice's time, and what the server left out is said", async () => {
+  has = [...has, "AppointmentCreate"];
+  const { Appointments } = made.period({ DateFrom: "2027-02-16", DateTo: "2027-02-16" }, patients);
+  planned = Appointments.find((each) => each.Op === 1)?.AptNum ?? 0;
+  const book = await start();
+  pinned.push(planned);
+  act(() => pin(planned));
+  fireEvent.click(await screen.findByRole("button", { name: /^Waiting: \d+, pinboard: 1$/ }));
+  const board = within(await screen.findByRole("region", { name: "Pinboard" }));
+  fireEvent.click(await board.findByRole("button", { name: /on the pinboard$/ }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Put in the book" }));
+  await waitFor(() => expect(book.getAttribute("data-held")).toBe("move"));
+  await key(...Array.from({ length: 100 }, () => "ArrowDown"), "Enter");
+  await board.findByText(/^Nothing is on it/);
+  const saves = asked.filter(({ name }) => /^(POST|PUT)/.test(name) && /\/appointments\//.test(name));
+  expect(saves.map(({ name }) => name)).toEqual([`POST /api/v1/appointments/${planned}/SchedulePlanned`]);
+  // Without a version: a planned one stays as it is, and another appointment is made from it.
+  expect(saves[0]?.headers.get("If-Match")).toBeNull();
+  expect(saves[0]?.body).toMatchObject({ Op: 1, AptDateTime: expect.stringMatching(/^2027-01-12T[\d:]+-08:00$/) });
+  await screen.findByText(/could not be scheduled because they were already attached.*It is shorter now/);
 });
 
 test("who has arrived stands in the waiting room, and opens from there", async () => {
