@@ -6,7 +6,6 @@
   min-width: 0;
 }
 
-/* Two lines; what is longer becomes a number */
 .box {
   display: flex;
   flex: 0 1 auto;
@@ -14,19 +13,30 @@
   align-items: baseline;
   gap: 0 0.875rem;
   min-width: 0;
-  max-height: 2.75rem;
-  overflow: hidden;
   line-height: 1.35;
 }
 
-/* One line, in the one line of the header */
-.small {
-  flex: 1 1 8rem;
-  justify-content: flex-end;
+/* In the one line of the header as long as all of them have room there: useRoom measures it */
+.small[data-place="beside"] {
+  flex: 0 1 auto;
 }
 
-.small .box {
-  max-height: var(--control);
+.small[data-place="beside"] .box {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Otherwise below it, in as many lines as it takes */
+.small[data-place="below"] {
+  flex: 1 1 100%;
+  order: 1;
+}
+
+/* So many words, or such letters, that the page below would have no room: one scrolls in them, and sees that there is more */
+.alerts:not([data-place="beside"]) .box {
+  max-height: 40dvh;
+  overflow-y: auto;
 }
 
 .box p {
@@ -34,18 +44,13 @@
   overflow-wrap: anywhere;
 }
 
-.box strong,
-.one strong {
+.small[data-place="beside"] .box p {
+  flex: none;
+  max-width: none;
+}
+
+.box strong {
   color: var(--danger);
-}
-
-.one {
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-.one span {
-  display: block;
 }
 
 .box p > span {

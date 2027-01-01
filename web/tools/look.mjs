@@ -414,6 +414,39 @@ async function onPhone(page) {
   }
 }
 
+/**
+ * The header of a patient with many alerts on each of their pages, at every width, and with letters twice as large: each alert stands there, and
+ * whole. The Chart itself has them beside the teeth.
+ */
+async function inHeaders(page) {
+  const pages = new Set(
+    addresses.flatMap((one) => (/^\/patients\/\d+\//.test(one) ? one.replace(/\d+/, "905").replace(/\?.*/, "") : [])),
+  );
+  const inHeader = `[...document.querySelectorAll("section[aria-label=Patient] [data-alert]")].map((one) => one.textContent).join()`;
+  let all = "";
+  for (const address of ["/patients/905/account", ...pages]) {
+    if (address.endsWith("/chart")) continue;
+    await page.size(1280, 900);
+    await page.send("Page.navigate", { url: site + address });
+    if (!(await page.until(`location.pathname === "${address}" && ${inHeader}`))) continue;
+    all ||= await page.run(inHeader);
+    for (const width of [1280, 1024, 820, 390])
+      for (const letters of ["", "200%"]) {
+        await page.size(width, 900);
+        await page.run(`document.documentElement.style.fontSize = "${letters}"`);
+        await sleep(150);
+        const name = `${address}, ${width}${letters && ", letters of 200 %"}`;
+        for (const words of await page.run(cutAlerts.replace("if (!document", "if (true || !document")))
+          faults.push(`${name}: an alert is cut off: ${words}`);
+        if ((await page.run(inHeader)) !== all) faults.push(`${name}: the header hasn't all alerts`);
+        if (pictures && address === "/patients/905/ehr") {
+          const { data } = await page.send("Page.captureScreenshot", { format: "png" });
+          writeFileSync(`${pictures}/header-${width}${letters && "-200"}.png`, Buffer.from(data, "base64"));
+        }
+      }
+  }
+}
+
 async function signIn(page) {
   await page.until(`document.querySelector("main h1") || ${press("Fran Dummy").replace("found?.click();", "")}`);
   await page.run(press("Fran Dummy"));
@@ -490,6 +523,10 @@ try {
     }
     if (width === 820 && (!only || isWanted("on a phone"))) {
       await onPhone(page);
+      await page.size(width, height);
+    }
+    if (width === 820 && (!only || isWanted("/patients/905/"))) {
+      await inHeaders(page);
       await page.size(width, height);
     }
     if (only) continue;

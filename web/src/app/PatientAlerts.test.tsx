@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../ui/testing";
 import { Frame } from "./Frame";
@@ -77,22 +77,23 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
-const start = () => {
-  window.history.replaceState(null, "", "/patients/912/forms");
+const start = (address = "/patients/912/forms") => {
+  window.history.replaceState(null, "", address);
   render(<Frame />);
 };
 const shown = () => [...document.querySelectorAll("[data-alert] strong")].map((one) => one.textContent);
 
-test("they stand whole in the patient's header, with the popups; where they have no room, a button opens them all", async () => {
+test("they stand whole in the patient's header, with the popups; without room beside the name they have lines of their own", async () => {
   start();
   await waitFor(() => expect(shown()).toContain(note));
   await screen.findByRole("button", { name: "2 popups" });
   await expectNoAxeFaults();
   cleanup();
-  vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(10_000);
-  start();
-  fireEvent.click(await screen.findByRole("button", { name: "3 alerts" }));
-  await screen.findByRole("complementary", { name: "Alerts" });
+  vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(10_000);
+  // The pages of the chart have the header of one line.
+  start("/patients/912/ehr");
+  await waitFor(() => expect(shown()).toHaveLength(3));
+  await waitFor(() => expect(document.querySelector("[data-place]")?.getAttribute("data-place")).toBe("below"));
   expect(shown()).toHaveLength(3);
 });
 

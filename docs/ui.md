@@ -74,8 +74,8 @@ choice of a clinic; **Show on the right side**; saved lists; "In the Windows app
 - **Changing the module keeps the patient.** From `/patients/912/account`, a click on Chart leads to `/patients/912/chart`.
 - **Popups, restrictions and alerts** show as a bar under the patient, and as a question before the first thing one does where the practice
   set it so.
-- **A medical alert is never cut off,** at any size: premedication, the urgent medical note, allergies and problems that are marked so stand there whole. What there is no room for becomes a
-  red button that says how many there are ("3 alerts") and opens them all. Never "…" at the end of one.
+- **A medical alert is never cut off,** at any size: premedication, the urgent medical note, allergies and problems that are marked so stand there whole. They take the lines that
+  they need and the header grows, with any letters and on any screen; the patient's age, phone number and the buttons give way first. Never "…" at the end of one, and no number in their place.
 - **Directions of a drug, a dose, a limit and an allergy's reaction are never cut off either,** in no list: the row gets a second line.
 
 ## Finding things

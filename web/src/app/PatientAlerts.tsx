@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What nobody may miss about a patient, on each of their pages: premedication, the urgent medical note, allergies, and the popups. It stands
-// there whole, or a red button says how many there are and opens them (docs/ui.md). It is never cut off.
+// there whole, at any width and size of letters: it takes the lines that it needs, and the header grows (docs/ui.md). It is never cut off.
 import { Button } from "../ui/Button";
-import { Panel } from "../ui/Panel";
 import { useApi } from "./data";
 import styles from "./PatientAlerts.module.css";
-import { useSidePanel } from "./panel";
 import { useOpenPanel } from "./panels";
 import { useRights } from "./rights";
 import { useRoom } from "./useRoom";
@@ -41,7 +39,6 @@ const useHistory = (PatNum: number, isOn: boolean) =>
 
 export function PatientAlerts({ PatNum, isSmall }: { PatNum: number; isSmall: boolean }) {
   const { missingAny, isKnown } = useRights();
-  const { open } = useSidePanel();
   const openPanel = useOpenPanel();
   // The API tells them only to who may see the chart or the family.
   const isAllowed = isKnown && !missingAny(["ChartModule", "FamilyModule"]).needs;
@@ -51,11 +48,11 @@ export function PatientAlerts({ PatNum, isSmall }: { PatNum: number; isSmall: bo
   // An answer that isn't one is none: "no alerts" is said by nobody who doesn't know it.
   const read = data?.data?.Allergies ? data.data : null;
   const alerts = read ? alertsOf(read) : [];
-  // 1: as a number.
+  // 1: there is no room beside the name for all of them in one line, so they have lines of their own below it.
   const { step, box } = useRoom(1, `${isSmall} ${JSON.stringify(alerts)}`);
-  const number = alerts.length === 1 ? "1 alert" : `${alerts.length} alerts`;
+  const place = !isSmall || alerts.length === 0 ? undefined : step === 0 ? "beside" : "below";
   return (
-    <div className={`${styles.alerts} ${isSmall ? styles.small : ""}`}>
+    <div className={`${styles.alerts} ${isSmall ? styles.small : ""}`} data-place={place}>
       <div ref={box} className={styles.box}>
         {isAllowed && !read && (error || !isPending) ? (
           <Button kind="danger" icon="warning" onPress={() => void refetch()}>
@@ -64,23 +61,12 @@ export function PatientAlerts({ PatNum, isSmall }: { PatNum: number; isSmall: bo
         ) : (
           isAllowed && !read && <span className={styles.quiet}>Reading the alerts</span>
         )}
-        {alerts.length > 0 &&
-          (step === 0 ? (
-            alerts.map(({ name, text }) => (
-              <p key={name} data-alert="">
-                {name && <span className={styles.quiet}>{name}</span>}
-                <strong>{text}</strong>
-              </p>
-            ))
-          ) : (
-            <Button
-              kind="danger"
-              icon="warning"
-              onPress={() => void open(<AlertsPanel PatNum={PatNum} />, { name: `alerts ${PatNum}` })}
-            >
-              {number}
-            </Button>
-          ))}
+        {alerts.map(({ name, text }) => (
+          <p key={name} data-alert="">
+            {name && <span className={styles.quiet}>{name}</span>}
+            <strong>{text}</strong>
+          </p>
+        ))}
       </div>
       {count > 0 && (
         <Button kind="subtle" icon="popup" onPress={() => void openPanel("popups", { PatNum })}>
@@ -88,20 +74,5 @@ export function PatientAlerts({ PatNum, isSmall }: { PatNum: number; isSmall: bo
         </Button>
       )}
     </div>
-  );
-}
-
-function AlertsPanel({ PatNum }: { PatNum: number }) {
-  const { close } = useSidePanel();
-  const { data } = useHistory(PatNum, true);
-  return (
-    <Panel title="Alerts" onClose={close}>
-      {(data ? alertsOf(data.data) : []).map(({ name, text }) => (
-        <p key={name} data-alert="" className={styles.one}>
-          {name && <span className={styles.quiet}>{name}</span>}
-          <strong>{text}</strong>
-        </p>
-      ))}
-    </Panel>
   );
 }
