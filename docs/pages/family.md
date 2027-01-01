@@ -473,7 +473,6 @@ In the order of preference of [CLAUDE.md](../../CLAUDE.md), "Few new operations"
 | For | What there is | Smallest addition | Needed |
 | --- | --- | --- | --- |
 | 46, editing a payor type at once | `getFamilyModule` and `listPayorTypes` have no `ETag` for it, so one more `getPayorType` | None: one more read is enough. Later perhaps the `ETags` of the module | No |
-| 26, 27, placing a call | The calls belong to `softphone` (phase 7) | To be settled there | Not before phase 7 |
 | 45, the fee schedule alone | `updatePatient` takes the field | None | No |
 
 ## 6. How the page is divided
@@ -554,7 +553,7 @@ Panel from the right, one at a time: patient-edit, family-changes, patient-recal
 | 21, 22 | Patient fields | `family`: in place |
 | 23, 24 | View SS#, View DOB | `family`: **View** beside the value, and the `...` menu. Without the permission only in the menu, with its name |
 | 25 | Workflow history | `workflow`: `...` menu of Patient information |
-| 26, 27 | Call a number | `softphone`: button at the number, and the `...` menu |
+| 26, 27 | Call a number | **Call** at Contact, with a menu where the patient has several numbers; the emergency contact and who referred the patient in the `...` of Patient information. What happens then: [softphone.md](softphone.md#calling-a-number) |
 | 28 | DentalTek dialing | Left out: question 8 |
 | 29 | Select a family member | `family`: a click on the name; the address changes to that patient's |
 | 31 | Recalls | `patient-recall`: **Open** in the Recall section, which also serves an empty list |

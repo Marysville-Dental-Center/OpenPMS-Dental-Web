@@ -239,6 +239,26 @@ test("a program link opens when it is a web address; any other one says where it
   expect(opened).toHaveBeenCalledWith("https://example.com/912", "_blank", "noopener,noreferrer");
 });
 
+test("the patient's numbers are called from Contact, the emergency contact's from the information's menu (26, 27)", async () => {
+  module = (PatNum, say) =>
+    say(200, {
+      ...familyOf({ PatNum }, [person(912, "Anna", { WirelessPhone: "(503)555-0101" }), person(913, "Ben")]),
+      PatientNote: { PatNum, ICEName: "Mona Model", ICEPhone: "(503)555-0177" },
+    });
+  open("/patients/912/family");
+  fireEvent.click(within(await card("Contact")).getByRole("button", { name: "Call" }));
+  const menu = await screen.findByRole("menu");
+  const entries = within(menu).getAllByRole("menuitem");
+  expect(entries.map((one) => one.textContent)).toEqual(["Home: (503)555-0100", "Wireless: (503)555-0101"]);
+  fireEvent.keyDown(menu, { key: "Escape" });
+  fireEvent.click(
+    within(await more("More for patient information")).getByRole("menuitem", {
+      name: "Call Emergency contact (503)555-0177",
+    }),
+  );
+  expect(await screen.findByRole("heading", { name: "Call" })).toBeTruthy();
+});
+
 test("the number shows only on request, and only to who may (5, 24)", async () => {
   granted = ["FamilyModule", "PatientSSNView"];
   others["POST /api/v1/patients/912/ShowField"] = (say) => say(200, { SSN: "900000001" });

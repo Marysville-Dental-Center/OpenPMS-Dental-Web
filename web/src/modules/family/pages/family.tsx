@@ -24,6 +24,7 @@ import { PayorTypes } from "../PayorTypes";
 import { patientRows } from "../patient-rows";
 import { Recall, Referrals } from "../RecallAndReferrals";
 import { SuperFamily } from "../SuperFamily";
+import { nameFL } from "../words";
 
 /** One patient's page: with another patient everything begins anew. */
 export default function Family({ number }: PageProps) {
@@ -86,7 +87,7 @@ function Shown({ answer, patient, lists, trouble, onScreen }: ShownPatient) {
       <MemberCards {...shared} actions={actions.members} doing={changes.ofMember} />
       {/* The order in which one sees them is the order in which the keyboard goes through them, however many columns there are. */}
       <div className={styles.cards}>
-        <Contact rows={contact} actions={actions.contact} onEdit={edit} />
+        <Contact rows={contact} who={nameFL(patient)} actions={actions.contact} onEdit={edit} />
         {!lists.isOn("EasyHideInsurance") && <Insurance {...shared} onScreen={onScreen} actions={actions.insurance} />}
         <div className={styles.side}>
           <Recall {...shared} />

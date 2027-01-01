@@ -2,6 +2,7 @@
 // Everything else about the patient, as the practice has chosen its fields. Who may can see the number and the birth date that are masked.
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
+import { useCallEntry } from "../../app/call";
 import { useTell } from "../../app/notice";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
@@ -58,6 +59,7 @@ export function PatientInformation({
   const { may } = useRights();
   const router = useRouter();
   const { seen, view, hide, isSaving } = useView(PatNum);
+  const entryOf = useCallEntry();
   const shownOf = ({ kind, label, value, look }: InfoRow) => {
     if (!value) return "";
     if (kind === "referral" && value !== "None")
@@ -86,6 +88,12 @@ export function PatientInformation({
     ({ name }) =>
       !Object.values(masked).some((one) => one.action === name) || kinds.some((one) => masked[one].action === name),
   );
+  // The emergency contact and who referred the patient. The patient's own numbers stand with Contact.
+  const calls = rows.flatMap(({ call }) => {
+    if (!call) return [];
+    const entry = entryOf(call.number, call.whom);
+    return [{ ...entry, text: `Call ${call.whom} ${call.number}` }];
+  });
   const doing = {
     Edit: onEdit,
     "Workflow history": () => router.history.push(`/workflow?tab=history&patient=${PatNum}`),
@@ -95,7 +103,7 @@ export function PatientInformation({
     <Card
       title="Patient information"
       icon="forms"
-      actions={<Actions of={{ ...actions, menu }} doing={doing} more="More for patient information" />}
+      actions={<Actions of={{ ...actions, menu }} doing={doing} entries={calls} more="More for patient information" />}
     >
       <div className={styles.halves}>
         {inTwo(rows).map((half, at) => (
