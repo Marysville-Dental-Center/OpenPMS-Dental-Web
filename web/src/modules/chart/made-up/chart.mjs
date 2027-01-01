@@ -318,6 +318,10 @@ export const chartLists = {
     ["AllowSettingProcsComplete", "1"],
     ["AutoResetTPEntryStatus", "1"],
     ["ProcLockingIsAllowed", "1"],
+    ["DefaultProcedurePlaceService", "0"],
+    ["EasyHidePublicHealth", "1"],
+    ["ShowFeatureMedicalInsurance", "1"],
+    ["EasyHideMedicaid", "1"],
   ].map(([PrefName, ValueString]) => ({ PrefName, ValueString })),
 };
 
@@ -463,7 +467,7 @@ function ines() {
       crown,
       procedure("EX004", "TP", november, { ProcFee: 120, Priority: 303 }, hygienist),
       procedure("EX005", "C", december, { ToothNum: "30", ProcFee: 60 }, exam),
-      procedure("EX006", "C", december, { ToothNum: "31", Surf: "O", ProcFee: 99.25 }, exam),
+      procedure("EX006", "C", december, { ToothNum: "31", Surf: "O", ProcFee: 99.25, IsOnClaim: true }, exam),
       other("Commlog", back("2026-12-18"), {
         Time: "15:10:00",
         UserNum: 1,
@@ -961,6 +965,85 @@ function lackingOf(entry, Entry) {
 }
 const isBack = (tooth) => [1, 2, 3, 4, 5, 12, 13, 14, 15, 16].includes(Number(tooth) % 16 || 16);
 
+/** 80 percent of the fee, for everybody who has a made-up insurance. */
+const estimateOf = ({ PatNum, ProcNum, fee, NoBillIns = false, ClaimNum = null }) => ({
+  ClaimProcNum: 7_000_000 + ProcNum,
+  ProcNum,
+  PatNum,
+  ClaimNum,
+  PlanNum: 51,
+  InsSubNum: 61,
+  Status: ClaimNum ? "NotReceived" : "Estimate",
+  NoBillIns,
+  Percentage: 80,
+  PercentOverride: -1,
+  CopayAmt: -1,
+  CopayOverride: -1,
+  DedEst: 0,
+  DedEstOverride: -1,
+  DedApplied: 0,
+  InsEstTotal: NoBillIns ? 0 : Math.round(fee * 80) / 100,
+  InsEstTotalOverride: -1,
+  InsPayEst: NoBillIns ? 0 : Math.round(fee * 80) / 100,
+  InsPayAmt: 0,
+  WriteOff: 0,
+  WriteOffEst: -1,
+  WriteOffEstOverride: -1,
+  EstimateNote: "",
+  Remarks: "",
+});
+const feeOfCode = (CodeNum) => 60 + 35 * (procedureCodes.findIndex((one) => one.CodeNum === CodeNum) + 1);
+const isInsured = (PatNum) => Number(PatNum) === 912;
+
+/** All that Edit Procedure shows. */
+function procedureWindow({ PatNum, row }) {
+  const { Procedure: procedure, ObjectNum: ProcNum } = row;
+  const { Notes, IsOnClaim, PreauthClaimNums, GroupProcNums, NoteParts, ...fields } = procedure;
+  const ClaimNum = IsOnClaim ? 9001 : null;
+  const now = Notes?.[0];
+  return {
+    ProcNum,
+    PatNum,
+    Procedure: {
+      PatNum,
+      ProcNum,
+      ProvNum: row.ProvNum,
+      ClinicNum: null,
+      ProcDate: row.Date,
+      Surf: "",
+      ToothNum: "",
+      ...fields,
+    },
+    Note: now ? { UserNum2: null, IsSigned: false, IsSigned2: false, ...now } : null,
+    AptDateTime: null,
+    IsAptGone: false,
+    MultiVisit: null,
+    InvalidPatPlans: [],
+    SubstitutionLinks: [],
+    LabProcedures: [],
+    PrimaryTeeth: [],
+    BodySite: null,
+    Materials: { Count: 0, ImplantLots: [] },
+    Covers: { PatNums: [Number(PatNum)] },
+    PatPlans: isInsured(PatNum) ? [{ PatPlanNum: 71, PatNum, Ordinal: 1, InsSubNum: 61 }] : [],
+    InsSubs: isInsured(PatNum) ? [{ InsSubNum: 61, PlanNum: 51, Subscriber: PatNum }] : [],
+    InsPlans: isInsured(PatNum) ? [{ PlanNum: 51, GroupName: "Sample PPO", CarrierNum: 41, IsMedical: false }] : [],
+    Benefits: [],
+    ClaimProcs: isInsured(PatNum)
+      ? [estimateOf({ PatNum, ProcNum, fee: fields.ProcFee, NoBillIns: fields.NoBillIns, ClaimNum })]
+      : [],
+    Claims: ClaimNum ? [{ ClaimNum, PatNum, ClaimStatus: "S", ClaimType: "P", DateSent: from(-3) }] : [],
+    PaySplits:
+      fields.ProcStatus === "C" && isInsured(PatNum) && ClaimNum
+        ? [{ SplitNum: 81, PayNum: 91, ProcNum, SplitAmt: 20, DatePay: from(-10) }]
+        : [],
+    Payments: [{ PayNum: 91, PayAmt: 45, PayNote: "Made-up card payment", PayDate: from(-10) }],
+    Adjustments: [],
+    RefAttaches: [],
+    OrthoProcLink: null,
+  };
+}
+
 /** Saves that change what is made up, as long as this server runs. `change` tells everybody. */
 function savesOf(refuse, change) {
   const needs = (session, ...permissions) => {
@@ -1196,6 +1279,88 @@ function savesOf(refuse, change) {
           ? `${now?.Note ?? ""}\r\n${from(0)} 9:10 AM ${session.user.UserName}: ${Note}`
           : (NoteMerged ?? Note);
         return { Saved: true, ProcNote: write(found, session, text) };
+      },
+    ],
+    [/^GET \/api\/v1\/procedurelogs\/(\d+)\/EditData$/, (_session, _query, number) => procedureWindow(find(number))],
+    [
+      /^GET \/api\/v1\/procedurelogs\/Amounts$/,
+      (_session, query) => {
+        const PatNum = Number(query.get("PatNum"));
+        const numbers = query
+          .getAll("ProcNums")
+          .flatMap((one) => one.split(","))
+          .map(Number);
+        const Items = numbers.map((ProcNum) => {
+          const { ProcFee = 0, CodeNum, ProcStatus } = find(ProcNum).row.Procedure;
+          const InsEst = isInsured(PatNum) ? Math.round(ProcFee * 80) / 100 : 0;
+          return {
+            ProcNum,
+            CodeNum,
+            ProcStatus,
+            Fee: ProcFee,
+            Discount: 0,
+            InsEst,
+            InsPaid: 0,
+            WriteOff: 0,
+            PatPortion: ProcFee - InsEst,
+          };
+        });
+        return { PatNum, Items, Totals: {} };
+      },
+    ],
+    [
+      /^POST \/api\/v1\/claimprocs\/Preview$/,
+      (_session, { PatNum, Procedures }) => ({
+        Items: Procedures.map(({ ProcNum, Procedure }, ProcIndex) => {
+          const before = ProcNum ? find(ProcNum).row.Procedure : {};
+          const { CodeNum, ProcFee, NoBillIns } = { ...before, ...Procedure };
+          const fee = ProcFee ?? feeOfCode(CodeNum);
+          return {
+            ProcIndex,
+            ProcNum: ProcNum ?? null,
+            ScheduledFee: feeOfCode(CodeNum),
+            ClaimProcs: isInsured(PatNum) ? [estimateOf({ PatNum, ProcNum: ProcNum ?? 0, fee, NoBillIns })] : [],
+          };
+        }),
+      }),
+    ],
+    [
+      /^POST \/api\/v1\/procedurelogs\/(\d+)\/Save$/,
+      (session, { Procedure = {}, NoBillIns, IsLocked, Answers = {} }, number) => {
+        const { Procedure: before } = find(number).row;
+        if (before.ProcStatus === "C") needs(session, "ProcCompleteEdit");
+        if (Procedure.ProcStatus === "C") needs(session, "ProcComplCreate");
+        if (Procedure.ProvNum && !Answers.provider_fee)
+          throw question(
+            "provider_fee",
+            "The procedure's newly selected provider will change the fee. Would you like to update the procedure's fee?",
+          );
+        const row = change1(number, (one) => {
+          const { ProcDate, ProvNum, ...fields } = Procedure;
+          Object.assign(one, ProcDate && { Date: ProcDate }, ProvNum && { ProvNum });
+          Object.assign(one.Procedure, fields, NoBillIns !== undefined && { NoBillIns }, IsLocked && { IsLocked });
+        });
+        return { ProcNum: row.ObjectNum, ...row.Procedure };
+      },
+    ],
+    [
+      /^POST \/api\/v1\/procedurelogs\/(\d+)\/Invalidate$/,
+      (session, _body, number) => {
+        needs(session, "ProcCompleteStatusEdit");
+        change1(number, (row) => {
+          row.Procedure.ProcStatus = "D";
+        });
+        return undefined;
+      },
+    ],
+    [
+      /^DELETE \/api\/v1\/procedurelogs\/(\d+)$/,
+      (session, _body, number) => {
+        needs(session, "ProcDelete");
+        change1(number, (row) => {
+          row.Procedure.ProcStatus = "D";
+        });
+        return undefined;
       },
     ],
     [/^GET \/api\/v1\/procedurelogs\/(\d+)\/GroupNote$/, (_session, _query, number) => windowOf(find(number))],

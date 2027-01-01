@@ -4,8 +4,8 @@
 the window of the Windows app shows, checks, asks and saves; the operations; the page; where each old function goes. Steps 1 to 3 of
 [the order of work](../plan.md#working-in-parallel).
 
-**Status.** 2027-01-01. In `web/src/modules/chart`: the page to look at, entering treatment, the progress notes with what is done with them, missing and primary
-teeth, and movements. Planned appointments, drawing and the teeth through time come next. [What there is](#what-is-built).
+**Status.** 2027-01-01. In `web/src/modules/chart`: the page to look at, entering treatment, the progress notes with what is done with them, Edit
+Procedure, missing and primary teeth, and movements. Planned appointments, drawing and the teeth through time come next. [What there is](#what-is-built).
 
 **Read from** the Windows app at `08423b3832` and the API's specification at `3e7ade59`. Names like `FillProgNotes` are methods of `ControlChart`
 (`OpenPmsDental/Main Modules/ControlChart.cs` and its parts `ControlChart.*.cs`), unless another class is named. What was not read: [the end](#what-was-not-read).
@@ -789,7 +789,7 @@ A comma with a space goes on to the next tooth, so that each can have its own su
 | Click on a column head | Left out: the list keeps the order of the days |
 | Click on a group note's first line marks its procedures | The same |
 | Click or double click into a group note; Enter, F2 | The arrow of its row, or the right arrow key. F2 is the second view |
-| Double click on a procedure or other row; Edit Procedure, Open | Click on the description, double click or Enter: panel |
+| Double click on a procedure or other row; Edit Procedure, Open | Double click or Enter: panel, for a procedure [Edit Procedure](procedure.md) |
 | Open Group Note; Group Note; Auto Note; Edit Auto Note; Append; Add Procedure; Sign Note | The same names in the bar, the right-click and `...` menu |
 | Dictate, Insert Auto Note, Open Group Note on the note's own menu | Buttons under the open note; a double click on the row opens its panel |
 | Set Complete, Set Existing Current, Set Existing Other, Edit All, Delete | The same, in the bar and the menu; key Delete. Backspace: left out |
@@ -818,11 +818,12 @@ What is different from the drawing, and what isn't there:
 
 | | |
 |---|---|
-| Entering treatment | The line, the six statuses, surfaces, date, diagnosis, prognosis, priority, quick buttons, the practice's buttons, Procedure List, and the panel that asks for what lacks. It needs a server that makes the entries itself (C1); the page asks for that and says so where it isn't there. Not there: one's own buttons, the six pictures of a new patient, Edit Procedure for a code that one doesn't want to change, the reminder of preauthorizations (C3) |
+| Entering treatment | The line, the six statuses, surfaces, date, diagnosis, prognosis, priority, quick buttons, the practice's buttons, Procedure List, and the panel that asks for what lacks. It needs a server that makes the entries itself (C1); the page asks for that and says so where it isn't there. Not there: one's own buttons, the six pictures of a new patient, the reminder of preauthorizations (C3) |
 | Automations | After entering as completed, Set Complete, and completing an appointment: messages, commlogs, restricting the patient's scheduling or allowing it again, the patient's status. `listAutomationsToRun` says which. Forms and letters to fill in or print are named in words until the forms are here. A status for a patient who still has appointments in the future stays as it is, and that is said |
 | Missing/Primary, Movements | All of it. The field of a movement that was typed stays when another movement is changed by its button |
 | Statuses, deleting, Edit All | Set Complete for procedures, an appointment or a task; Existing Current and Other; Delete; Edit All; visits that belong together. What is open after a procedure was completed isn't asked for yet |
 | Notes | Group notes: new, typed, changed, locked, made invalid, added to; two people in one note. Signing: several notes at once, the one or two boxes of a group note, and what is added to a locked one. **Change User** lets a second person sign in for it, as soon as the web server can; until then it says so. Signing on a signature pad stays in the Windows app. **Auto Note** and **Edit Auto Note** at each of them, with the shared composer ([app](../../web/src/app/README.md)). Dictation and printing come with their shared parts |
+| Edit Procedure | From a row, and for one that isn't entered yet from the questions: [procedure.md](procedure.md) |
 | Chart views | New, changed, moved, deleted, with boxes, dates and columns |
 | The large tooth chart | Has an address of its own now (`/chart/teeth`), and the API enters each way there and back as an opening of the patient. It is to stand within the same page, so that it is none |
 | Medical, not dental | By the practice's preference only. A clinic's own mark waits for the choice of a clinic in the frame |
@@ -852,7 +853,7 @@ On 2026-12-31.
 |---|---|
 | Read whole | `ControlChart.cs`, its 15 parts, the texts and events of its designer file; `FormProcEditAll`, `FormSignNotes`, `FormProcNoteAppend`, `FormMultiVisitGroup`, `FormChartView`, `FormChartViewDateFilter`, `FormToothChartingBig`, `FormProcGroup` with its two parts; `ToothChartPainter`; `ProcStatusChange`; `ChartModules.MakeProgNotes` |
 | Only the parts that matter here | `ProcNoteEditing`, `GroupNotes`, `ProcButtonVisits`, `AutoCodeItems`, `AppointmentL`, `ChartModuleReads`, `ProcedureSaves`, `DisplayFields`, `ChartLetterL`, `Tooth` |
-| Not read | Edit Procedure, Edit Appointment and the other windows that open from here and have places of their own; the service of electronic prescriptions; the dictation's own classes; `SheetLayoutController`; the calculation of estimates, which is the API's |
+| Not read | Edit Appointment and the other windows that open from here and have places of their own; the service of electronic prescriptions; the dictation's own classes; `SheetLayoutController`; the calculation of estimates, which is the API's |
 | From the source alone, not tried | Everything here. No program was started. Least sure: on which page of 500 a patient opens; the exact codes of refusals marked "in words" |
 | From the specification alone | What an operation does. Nothing was sent to a server |
 

@@ -86,6 +86,7 @@ function useEnter({
     if (answer.kind !== "asked") return;
     void open(
       <Questions
+        PatNum={PatNum}
         lists={lists}
         what={what}
         start={answer.asking}

@@ -1,0 +1,90 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* The fields in a box of their own, which scrolls as a whole: the hidden words of their buttons belong to it and not to the window, and a bar is as
+   high as its words. */
+.whole {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+}
+
+.note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--corner-field);
+  background: var(--surface-subtle);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.quiet {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.lines {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lines li {
+  display: grid;
+  gap: 0.125rem;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--stroke);
+}
+
+.lines li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.wide {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.amounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem var(--space-4);
+  margin: 0;
+}
+
+.amounts div {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.amounts dt {
+  color: var(--text-secondary);
+}
+
+.amounts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.fold summary {
+  padding-block: var(--space-2);
+  font-weight: var(--bold);
+  cursor: pointer;
+}

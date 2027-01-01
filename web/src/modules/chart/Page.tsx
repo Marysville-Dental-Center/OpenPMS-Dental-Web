@@ -148,10 +148,14 @@ export function Everything({
   const [live] = useState(() => new Live(now));
   useEffect(() => live.set(now), [live, now]);
   const chosen = chosenFor(kept.entry, chart.PatNum, lists.isOn("AutoResetTPEntryStatus"));
-  const openRow = (line: Line) =>
-    line.isGroupNote
-      ? acts.openGroupNote(line)
-      : void open(<RowPanel live={live} line={line.key} />, { name: `chart ${line.key}` });
+  /** A procedure opens where it is changed. In audit, and when it is deleted, one sees what it was, with all its notes. */
+  const openRow = (line: Line) => {
+    const { ObjectType, ObjectNum: ProcNum, Procedure: procedure } = line.row;
+    if (line.isGroupNote) acts.openGroupNote(line);
+    else if (ObjectType === "Procedure" && !boxes.audit && procedure?.ProcStatus !== "D")
+      void openPanel("procedure", { ProcNum });
+    else void open(<RowPanel live={live} line={line.key} />, { name: `chart ${line.key}` });
+  };
   const automations = useAutomations(chart.PatNum);
   const acts = useRowActs({
     live,

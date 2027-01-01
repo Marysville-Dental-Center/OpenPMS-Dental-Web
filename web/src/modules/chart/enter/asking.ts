@@ -75,6 +75,17 @@ export const filled = (
 ): Asking =>
   changed(asking, at, { [member]: value, ...(isLingualClassV !== undefined && { IsLingualClassV: isLingualClassV }) });
 
+/** What was changed of it in Edit Procedure. For another code or place the question of a better code is open again: the API asks it anew. */
+export function edited(asking: Asking, at: number, change: Partial<Entry>): Asking {
+  const isOther = ["CodeNum", "ToothNum", "Surf", "ToothRange"].some((member) => member in change);
+  return changed(
+    asking,
+    at,
+    { ...change, ...(isOther && { AutoCode: undefined }) } as Partial<Entry>,
+    isOther ? { code: null } : {},
+  );
+}
+
 export function answered(asking: Asking, at: number, answer: "Yes" | "No"): Asking {
   const code = asking.cards[at]?.code;
   return code ? changed(asking, at, { AutoCode: answer }, { code: { ...code, answer } }) : asking;

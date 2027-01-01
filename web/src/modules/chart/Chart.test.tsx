@@ -145,15 +145,23 @@ test("the search waits a moment and looks into the notes", async () => {
   expect(location.search).toBe("");
 });
 
+const callOf = (Note: string) =>
+  ({ ...other("Commlog", { Note, Commlog: { CommType: 422, CommSource: "User" } }), ObjectNum: 77 }) as const;
+
 test("a group note marks its procedures, and a double click opens a row", async () => {
+  const answer = chart;
+  chart = (query, number) => {
+    const before = answer(query, number) as ReturnType<typeof makeChart>;
+    return { ...before, ProgressNotes: [...(before.ProgressNotes ?? []), callOf("Called about it")] };
+  };
   await start();
   list().focus();
   const row = within(list()).getByText("Group Note");
   fireEvent.pointerDown(row, { pointerType: "mouse", button: 0 });
   expect(screen.getByText("2 selected")).toBeTruthy();
-  fireEvent.doubleClick(within(list()).getByText("Filling"));
-  const panel = await screen.findByRole("complementary", { name: "Procedure" });
-  expect(panel.textContent).toContain("Shade A2");
+  fireEvent.doubleClick(within(list()).getByText(/Called about it/));
+  const panel = await screen.findByRole("complementary", { name: "Commlog" });
+  expect(panel.textContent).toContain("Called about it");
   await expectNoAxeFaults();
   key("Escape");
   await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
@@ -219,15 +227,14 @@ test("nothing of one patient is left for the next, but the view is", async () =>
 });
 
 test("what a colleague changes shows in the list and in the open panel, and the cursor stays where it is", async () => {
+  chart = () => makeChart({ ProgressNotes: [callOf("Shade A2"), planned] });
   await start();
-  fireEvent.doubleClick(within(list()).getByText("Filling"));
-  const panel = await screen.findByRole("complementary", { name: "Procedure" });
+  fireEvent.doubleClick(within(list()).getByText(/Shade A2/));
+  const panel = await screen.findByRole("complementary", { name: "Commlog" });
   const field = screen.getByRole("searchbox", { name: "Search the progress notes" });
   field.focus();
-  const Notes = [{ ...note, ProcNoteNum: 2, EntryDateTime: "2026-05-05T10:00:00", Note: "Shade A3" }, note];
-  const now = { ...done, Procedure: { ...done.Procedure, Notes } };
-  chart = () => makeChart({ ProgressNotes: [now, planned] });
-  const change = { EventNum: 7, Type: "procnote.created", PatNum, ServerDateTime: "2027-01-12T09:00:00" };
+  chart = () => makeChart({ ProgressNotes: [callOf("Shade A3"), planned] });
+  const change = { EventNum: 7, Type: "commlog.updated", PatNum, ServerDateTime: "2027-01-12T09:00:00" };
   act(() => void stream?.dispatchEvent(new MessageEvent("change", { data: JSON.stringify(change) })));
   await waitFor(() => expect(panel.textContent).toContain("Shade A3"));
   expect(words().join()).toContain("Shade A3");

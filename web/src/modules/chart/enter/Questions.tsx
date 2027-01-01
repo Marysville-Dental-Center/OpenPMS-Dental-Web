@@ -3,28 +3,26 @@
 import { useState } from "react";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
-import { ChoiceField, TextField } from "../../../ui/Field";
+import { ChoiceField } from "../../../ui/Field";
 import { Status } from "../../../ui/Mark";
 import { Panel, Section } from "../../../ui/Panel";
 import type { Lists } from "../lists";
+import { EntryPanel } from "../procedure/EntryPanel";
 import { counted } from "../saves";
 import {
-  isToothId,
   type Numbering,
   numberingOf,
   showRange,
   showSextant,
   showSurfaces,
   showTooth,
-  type ToothId,
   teethInDrawingOrder,
 } from "../teeth";
-import { type Asking, answered, type Card, countOpen, filled, isAsked, isDone, leftOut } from "./asking";
+import { type Asking, answered, type Card, countOpen, edited, filled, isAsked, isDone, leftOut } from "./asking";
 import styles from "./Enter.module.css";
+import { RangeField, SurfacesField } from "./PlaceFields";
 import { statusName } from "./picks";
 import type { Entry, Lacking } from "./server";
-import { buttonsOf, pressed, storedOf, surfaceButtons, surfaceLabel } from "./surfaces";
-import { readTyped } from "./typed";
 import type { Entered } from "./useEntering";
 
 const questions: Readonly<Record<Lacking["Kind"], string>> = {
@@ -52,6 +50,7 @@ export function entryWords(entry: Entry, lists: Lists): string {
 }
 
 export function Questions({
+  PatNum,
   lists,
   what,
   start,
@@ -59,6 +58,7 @@ export function Questions({
   onEntered,
   onClose,
 }: {
+  PatNum: number;
   lists: Lists;
   /** What was typed or picked. */
   what: string;
@@ -69,6 +69,8 @@ export function Questions({
 }) {
   const [asking, setAsking] = useState(start);
   const [isSaving, setSaving] = useState(false);
+  /** The entry that is open in Edit Procedure, by its place. */
+  const [editing, setEditing] = useState<number | null>(null);
   const open = countOpen(asking);
   const count = counted(asking.entries.length, "Procedure");
   const teeth = asking.entries.flatMap((entry, at) =>
@@ -92,6 +94,21 @@ export function Questions({
     if (next) setAsking(next);
     else onClose();
   };
+  const own = editing === null ? undefined : asking.entries[editing];
+  if (own && editing !== null)
+    return (
+      <EntryPanel
+        PatNum={PatNum}
+        lists={lists}
+        entry={own}
+        common={asking.common}
+        onBack={() => setEditing(null)}
+        onDone={(change) => {
+          setAsking(edited(asking, editing, change));
+          setEditing(null);
+        }}
+      />
+    );
   return (
     <Panel
       title={open > 0 ? `${counted(open, "question")} before entering` : "Before entering"}
@@ -118,6 +135,7 @@ export function Questions({
           onFill={(member, value, isLingualClassV) => setAsking(filled(asking, at, member, value, isLingualClassV))}
           onAnswer={(answer) => setAsking(answered(asking, at, answer))}
           onLeaveOut={() => leave(at)}
+          onEdit={() => setEditing(at)}
         />
       ))}
     </Panel>
@@ -132,6 +150,7 @@ function EntryCard({
   onFill,
   onAnswer,
   onLeaveOut,
+  onEdit,
 }: {
   lists: Lists;
   entry: Entry;
@@ -140,6 +159,7 @@ function EntryCard({
   onFill: (member: Lacking["Member"], value: string, isLingualClassV?: boolean) => void;
   onAnswer: (answer: "Yes" | "No") => void;
   onLeaveOut: () => void;
+  onEdit: () => void;
 }) {
   const numbering = numberingOf(lists.pref("UseInternationalToothNumbers"));
   const state = isDone ? (isAsked(card) ? "Answered" : "Ready") : "Open";
@@ -151,6 +171,9 @@ function EntryCard({
       actions={
         <>
           <Status kind={isDone ? "good" : "attention"}>{state}</Status>
+          <Button kind="subtle" onPress={onEdit}>
+            Edit Procedure
+          </Button>
           <Button kind="subtle" onPress={onLeaveOut}>
             Leave Out
           </Button>
@@ -172,7 +195,9 @@ function EntryCard({
             <Button
               pressed={card.code.answer === "No"}
               onPress={() => onAnswer("No")}
-              {...(isRequired && { why: "The practice wants the recommended code. Take it, or leave this one out." })}
+              {...(isRequired && {
+                why: "The practice wants the recommended code. Take it, or change tooth or surfaces with Edit Procedure.",
+              })}
             >
               No
             </Button>
@@ -200,35 +225,19 @@ function Lack({
   const value = entry[Member] ?? "";
   const title = questions[Kind];
   if (Kind === "Surfaces") {
-    const tooth = isToothId(entry.ToothNum ?? "") ? (entry.ToothNum as ToothId) : undefined;
-    const now = buttonsOf({ letters: value, isLingualClassV: Boolean(entry.IsLingualClassV) });
-    const isCanada = lists.pref("LanguageAndRegion").endsWith("CA");
-    const isThere = (letter: string) => !Choices || Choices.includes(letter);
     return (
-      <fieldset className={styles.question}>
-        <legend>{title}</legend>
-        <div className={styles.row}>
-          {surfaceButtons
-            .filter((button) => isThere(storedOf(new Set([button]), tooth)?.letters ?? ""))
-            .map((button) => (
-              <Button
-                key={button}
-                pressed={now.has(button)}
-                onPress={() => {
-                  const next = storedOf(pressed(now, button), tooth);
-                  onFill(Member, next?.letters ?? "", next?.isLingualClassV ?? false);
-                }}
-              >
-                {surfaceLabel(button, tooth, isCanada)}
-              </Button>
-            ))}
-        </div>
-        {!value && <p className={styles.missing}>This code needs at least one surface.</p>}
-      </fieldset>
+      <SurfacesField
+        title={title}
+        value={{ letters: value, isLingualClassV: Boolean(entry.IsLingualClassV) }}
+        tooth={entry.ToothNum ?? ""}
+        isCanada={lists.pref("LanguageAndRegion").endsWith("CA")}
+        choices={Choices}
+        onChange={({ letters, isLingualClassV }) => onFill(Member, letters, isLingualClassV)}
+      />
     );
   }
   if (Kind === "ToothRange")
-    return <Range title={title} value={value} numbering={numbering} onChange={(teeth) => onFill(Member, teeth)} />;
+    return <RangeField title={title} value={value} numbering={numbering} onChange={(teeth) => onFill(Member, teeth)} />;
   const textOf = (one: string) =>
     Kind === "Tooth"
       ? showTooth(one, numbering)
@@ -242,38 +251,6 @@ function Lack({
       none="Choose"
       choices={(Choices ?? teethInDrawingOrder).map((one) => ({ value: one, text: textOf(one) }))}
       onChange={(one) => onFill(Member, one)}
-    />
-  );
-}
-
-/** Teeth, typed as in the line: "3-5, 7". */
-function Range({
-  title,
-  value,
-  numbering,
-  onChange,
-}: {
-  title: string;
-  value: string;
-  numbering: Numbering;
-  onChange: (teeth: string) => void;
-}) {
-  const [text, setText] = useState(value ? showRange(value, numbering) : "");
-  const read = (next: string) => {
-    const { places, name, fault } = readTyped(next, numbering);
-    const isWhole = !fault && !name && places.every(({ area, surfaces }) => !area && !surfaces);
-    return isWhole ? [...new Set(places.flatMap(({ teeth }) => teeth))].join(",") : "";
-  };
-  return (
-    <TextField
-      label={title}
-      hint="For example 3-5, 7"
-      value={text}
-      fault={text && !read(text) ? "These aren't teeth." : null}
-      onChange={(next) => {
-        setText(next);
-        onChange(read(next));
-      }}
     />
   );
 }

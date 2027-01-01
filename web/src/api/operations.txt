@@ -103,6 +103,7 @@ deletePatRestriction
 deletePayorType
 deletePerioExam
 deleteProcTP
+deleteProcedure
 deleteProcedureGroupNote
 deleteProcedures
 deleteRecallTypeRecalls
@@ -194,6 +195,8 @@ getPatientInsuranceSummary
 getPayorType
 getPerioChart
 getProcedure
+getProcedureAmounts
+getProcedureEditData
 getProcedureGroupNote
 getProviderWhole
 getRecallSynchProgress
@@ -221,6 +224,7 @@ getUserodWhole
 getWaitingRoom
 groupProcMultiVisits
 handleCommInboxContact
+invalidateProcedure
 linkCommContactPatient
 listAllergyDefs
 listAppointmentRules
@@ -299,6 +303,7 @@ movePatientsToProvider
 moveTaskList
 placeMountImage
 prepareDocumentImage
+previewClaimEstimates
 previewEraClaim
 previewWorkflowTemplate
 printClearinghouseMailings
@@ -333,6 +338,7 @@ saveMedicalHistory
 savePatientEdit
 savePerioExam
 savePreferences
+saveProcedure
 saveProcedureNote
 saveProvider
 saveTreatPlan

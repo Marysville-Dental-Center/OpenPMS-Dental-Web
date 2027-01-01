@@ -111,6 +111,17 @@
   font-weight: var(--bold);
 }
 
+.asField {
+  grid-column: 1 / -1;
+  gap: 0;
+}
+
+.asField legend {
+  color: var(--text-secondary);
+  font-weight: normal;
+  font-size: var(--text-small);
+}
+
 .question p {
   margin: 0;
 }

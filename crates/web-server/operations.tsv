@@ -103,6 +103,7 @@ DELETE	/patrestrictions/{PatRestrictionNum}	deletePatRestriction	save
 DELETE	/payortypes/{PayorTypeNum}	deletePayorType	save
 DELETE	/perioexams/{PerioExamNum}	deletePerioExam	save
 DELETE	/proctps/{ProcTPNum}	deleteProcTP	save
+DELETE	/procedurelogs/{ProcNum}	deleteProcedure	save
 DELETE	/procedurelogs/{ProcNum}/GroupNote	deleteProcedureGroupNote	save
 POST	/procedurelogs/Remove	deleteProcedures	save
 POST	/recalltypes/{RecallTypeNum}/DeleteRecalls	deleteRecallTypeRecalls	save
@@ -194,6 +195,8 @@ GET	/patplans/Summary	getPatientInsuranceSummary	read
 GET	/payortypes/{PayorTypeNum}	getPayorType	read
 GET	/patients/{PatNum}/PerioChart	getPerioChart	read
 GET	/procedurelogs/{ProcNum}	getProcedure	read
+GET	/procedurelogs/Amounts	getProcedureAmounts	read
+GET	/procedurelogs/{ProcNum}/EditData	getProcedureEditData	read
 GET	/procedurelogs/{ProcNum}/GroupNote	getProcedureGroupNote	read
 GET	/providers/{ProvNum}/Whole	getProviderWhole	read
 GET	/recalls/SynchAll	getRecallSynchProgress	read
@@ -221,6 +224,7 @@ GET	/userods/{UserNum}/Whole	getUserodWhole	read
 GET	/appointments/WaitingRoom	getWaitingRoom	read
 POST	/procmultivisits/Group	groupProcMultiVisits	save
 POST	/comm/inbox/{ContactNum}/Handle	handleCommInboxContact	save
+POST	/procedurelogs/{ProcNum}/Invalidate	invalidateProcedure	save
 POST	/comm/contacts/{ContactNum}/LinkPatient	linkCommContactPatient	save
 GET	/allergydefs	listAllergyDefs	read
 GET	/appointmentrules	listAppointmentRules	read
@@ -299,6 +303,7 @@ POST	/patients/MoveToProvider	movePatientsToProvider	save
 POST	/tasklists/{TaskListNum}/Move	moveTaskList	save
 POST	/mounts/{MountNum}/Place	placeMountImage	save
 POST	/documents/{DocNum}/Prepare	prepareDocumentImage	save
+POST	/claimprocs/Preview	previewClaimEstimates	save
 POST	/etranss/{EtransNum}/PreviewClaim	previewEraClaim	save
 POST	/workflow/templates/{TemplateNum}/Preview	previewWorkflowTemplate	save
 GET	/clearinghouse/mailings/Print	printClearinghouseMailings	read
@@ -333,6 +338,7 @@ POST	/chartmodules/{PatNum}/MedicalHistory	saveMedicalHistory	save
 POST	/patients/{PatNum}/Save	savePatientEdit	save
 PUT	/perioexams/{PerioExamNum}/Measures	savePerioExam	save
 POST	/preferences/Save	savePreferences	save
+POST	/procedurelogs/{ProcNum}/Save	saveProcedure	save
 POST	/procedurelogs/{ProcNum}/Note	saveProcedureNote	save
 POST	/providers/Save	saveProvider	save
 POST	/treatplans/{TreatPlanNum}/Save	saveTreatPlan	save

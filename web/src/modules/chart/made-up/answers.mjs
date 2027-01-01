@@ -5,15 +5,21 @@ import { chartAnswers, chartLists } from "./chart.mjs";
 
 export const lists = chartLists;
 export const rights = [
+  "AdjustmentCreate",
   "ChartModule",
   "ChartViewsEdit",
+  "ClaimSentEdit",
   "GroupNoteEditSigned",
+  "InsWriteOffEdit",
   "ProcComplCreate",
   "ProcCompleteEdit",
+  "ProcCompleteEditMisc",
   "ProcCompleteNote",
   "ProcCompleteStatusEdit",
   "ProcDelete",
+  "ProcEditShowFee",
   "ProcExistingEdit",
+  "ProcTPEditFee",
   "ProcedureNoteFull",
   "ProcedureNoteUser",
   "Setup",
