@@ -18,6 +18,7 @@ use hyper_util::{
 };
 use rustls::{
     ServerConfig,
+    crypto::CryptoProvider,
     pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject},
 };
 use std::{env, error::Error, sync::Arc};
@@ -49,7 +50,7 @@ async fn who(State(door): State<Door>, request: Request) -> Response {
 }
 
 async fn listen(port: String, tls: ServerConfig, page: Router) -> std::io::Result<()> {
-    let listener = TcpListener::bind(format!("127.0.0.1:{port}")).await?;
+    let listener = TcpListener::bind(format!("127.0.0.2:{port}")).await?;
     let tls = TlsAcceptor::from(Arc::new(tls));
     loop {
         let (stream, _) = listener.accept().await?;
@@ -62,6 +63,11 @@ async fn listen(port: String, tls: ServerConfig, page: Router) -> std::io::Resul
     }
 }
 
+#[expect(deprecated, reason = "ring, as in the whole app (docs/decisions.md, \"Building blocks\")")]
+fn provider() -> Arc<CryptoProvider> {
+    Arc::new(rustls::crypto::ring::default_provider())
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
     let arguments: Vec<String> = env::args().skip(1).collect();
@@ -69,7 +75,10 @@ async fn main() -> Result<(), Box<dyn Error>> {
     let page = Router::new().route("/", get(who)).with_state(Door::open(&host)?);
     let tls = |protocols: &[&str]| -> Result<ServerConfig, Box<dyn Error>> {
         let chain = CertificateDer::pem_file_iter(&certificate)?.collect::<Result<Vec<_>, _>>()?;
-        let mut tls = ServerConfig::builder().with_no_client_auth().with_single_cert(chain, PrivateKeyDer::from_pem_file(&key)?)?;
+        let mut tls = ServerConfig::builder_with_provider(provider())
+            .with_safe_default_protocol_versions()?
+            .with_no_client_auth()
+            .with_single_cert(chain, PrivateKeyDer::from_pem_file(&key)?)?;
         tls.alpn_protocols = protocols.iter().map(|name| name.as_bytes().to_vec()).collect();
         Ok(tls)
     };

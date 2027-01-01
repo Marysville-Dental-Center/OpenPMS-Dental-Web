@@ -51,7 +51,11 @@ impl Door {
     /// # Errors
     /// When nobody is to be signed in with it.
     pub fn check(&self, ticket: &[u8]) -> Result<Passed, Refused> {
-        let refused = |error: Error| if error.minor == SKEW { Refused::Clock } else { Refused::Ticket(error.to_string()) };
+        let refused = |error: Error| {
+            let text = error.to_string();
+            // Inside SPNEGO the library gives the code a number of its own, and only the text is left.
+            if error.minor == SKEW || text.contains("Clock skew") { Refused::Clock } else { Refused::Ticket(text) }
+        };
         let mut context = ServerCtx::new(Some(self.0.clone()));
         let proof = context.step(ticket, None).map_err(refused)?;
         if !context.is_complete() {

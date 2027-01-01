@@ -1,6 +1,6 @@
 [package]
 name = "windows-sign-in"
-description = "Finds out from a browser's Kerberos ticket which Windows account it belongs to."
+description = "Finds out which Windows account somebody has: from the browser's Kerberos ticket, or from the practice's directory."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -18,13 +18,18 @@ workspace = true
 [dependencies]
 base64 = "0.22.1"
 libgssapi = { version = "0.11.0", optional = true }
+rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
+tokio = { version = "1.55.1", features = ["io-util", "net", "time"] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "tls12"] }
+zeroize = "1.9.0"
 
 [dev-dependencies]
 axum = { version = "0.8.9", default-features = false, features = ["http1", "http2", "tokio"] }
 hyper-util = { version = "0.1.23", features = ["http1", "http2", "server-auto", "service", "tokio"] }
-rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
-tokio = { version = "1.55.1", features = ["macros", "net", "rt-multi-thread"] }
-tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "tls12"] }
+tokio = { version = "1.55.1", features = ["macros", "rt-multi-thread"] }
+
+[[example]]
+name = "check-password"
 
 [[example]]
 name = "test-page"

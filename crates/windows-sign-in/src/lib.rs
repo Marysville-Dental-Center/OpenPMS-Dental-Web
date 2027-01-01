@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Finds out from a browser's Kerberos ticket which Windows account it belongs to.
+//! Finds out which Windows account somebody has: from the browser's Kerberos ticket, or by asking the practice's directory about a name and a password.
 //!
 //! The browser is asked with `WWW-Authenticate: Negotiate` and answers with `Authorization: Negotiate <ticket>`. The system's Kerberos library checks the ticket with the key of the
 //! server's own account in the practice's directory. NTLM, which browsers send when they have no ticket, is refused.
 
+mod directory;
 #[cfg(feature = "kerberos")]
 mod door;
 
 #[cfg(feature = "kerberos")]
 pub use door::{Door, Passed};
+
+pub use directory::{Answer, Directory};
 
 use base64::{Engine, prelude::BASE64_STANDARD};
 use std::fmt;
