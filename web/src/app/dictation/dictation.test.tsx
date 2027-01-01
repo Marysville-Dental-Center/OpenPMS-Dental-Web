@@ -5,7 +5,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { useState } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../api/client";
+import { Button } from "../../ui/Button";
 import { AskProvider } from "../../ui/Dialog";
+import { Panel } from "../../ui/Panel";
 import { expectNoAxeFaults } from "../../ui/testing";
 import { PracticeTime } from "../clock";
 import { NoticeProvider } from "../notice";
@@ -153,6 +155,25 @@ function Note() {
     </>
   );
 }
+/** A note that stands in a panel itself, with something typed that isn't saved. */
+function NoteInPanel() {
+  const [text, setText] = useState("Typed.");
+  const dictation = useDictation({
+    ...{ PatNum: 912, place: notePlace("GroupNote", 8), where: "Another note", patient: "Demo, Ines", text },
+    onInsert: (words) => setText(text + fitted(text, text.length, words)),
+    isInPanel: true,
+  });
+  if (dictation.panel) return dictation.panel;
+  return (
+    <Panel title="A note" onClose={() => {}}>
+      <p>{`Here: ${text}`}</p>
+      <button type="button" onClick={() => setText(`${text} More.`)}>
+        Type
+      </button>
+      {dictation.isOffered && <Button {...dictation.button}>Dictate here</Button>}
+    </Panel>
+  );
+}
 const appointment = { AptNum: 801, PatNum: 912, AppointmentTypeNum: 3, AptStatus: "Scheduled", isToday: true };
 function Page() {
   const { panel, open, close } = useSidePanel();
@@ -168,6 +189,9 @@ function Page() {
         onClick={() => void open(<VisitPanel appointment={appointment} patient="Demo, Ines" onClose={close} />)}
       >
         Record Visit
+      </button>
+      <button type="button" onClick={() => void open(<NoteInPanel />)}>
+        Open the note
       </button>
       <ConsentLine PatNum={912} patient="Demo, Ines" />
       {panel}
@@ -242,6 +266,32 @@ test("one speaks, reads the text, adds it, and when the note is saved the dictat
   expect(sent("/speech/jobs/77/Accept")).toEqual([]);
   press("Save the note");
   await waitFor(() => expect(sent("/speech/jobs/77/Accept")[0]?.body).toEqual({ DraftKind: null }));
+});
+
+test("a note in a panel gives its place to the dictation, and is there again with all that was typed", async () => {
+  await start();
+  await isReady();
+  press("Open the note");
+  await screen.findByRole("complementary", { name: "A note" });
+  press("Type");
+  press("Dictate here");
+  await waitFor(() => expect(microphone.isOn).toBe(true));
+  expect(screen.queryByRole("complementary", { name: "A note" })).toBeNull();
+  speak();
+  replies["GET /speech/jobs/77"] = jobOf({ Place: notePlace("GroupNote", 8) });
+  press("Stop and Send");
+  await screen.findByLabelText("Text");
+  press("Add to Note");
+  await screen.findByText(`Here: Typed. More. ${transcript}`);
+});
+
+test("with a server that takes no recordings a page with a note shows no button, and asks nothing for it", async () => {
+  features = [];
+  await start();
+  press("Open the note");
+  await screen.findByText("Here: Typed.");
+  await waitFor(() => expect(asked.some(({ path }) => path === "/capabilities")).toBe(true));
+  expect(screen.queryByRole("button", { name: "Dictate here" })).toBeNull();
 });
 
 test("a summary is made when one asks for it; what wasn't found is marked, and adding it asks once", async () => {

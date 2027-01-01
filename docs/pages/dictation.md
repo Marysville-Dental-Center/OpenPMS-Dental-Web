@@ -9,7 +9,7 @@ Somebody speaks a note instead of typing it, or records a visit, and reads what 
 
 | What | Rule | Code |
 |---|---|---|
-| **Dictate** beside a note | Closed with its reason where the server, the practice or a right doesn't allow it. Then nobody is asked for the microphone | `useDictation.tsx`, `settings.ts` |
+| **Dictate** beside a note | Not there as long as the server takes no recordings. Closed with its reason where the practice or a right doesn't allow it. Then nobody is asked for the microphone | `useDictation.tsx`, `settings.ts` |
 | The panel Dictation | That it records, how long, how loud, who speaks, what is in the note already, and into which note it goes | `DictationPanel.tsx`, `Recorder.tsx` |
 | The red line | Above every page, which makes room for it, so that it covers nothing of a patient; and over the cover of the sign-in, as long as something is recorded: what, whose, how long, **Pause**, **Stop** | `Sign.tsx` |
 | The text | As Dictated, Summary or Filled Template. What wasn't found in what was said is marked and listed. It can be corrected, and goes in with **Add to Note** | `Words.tsx`, `draft.ts` |
@@ -45,6 +45,16 @@ Somebody speaks a note instead of typing it, or records a visit, and reads what 
 
 `listSpeechJobs`, `getSpeechJob`, `createSpeechDraft`, `acceptSpeechJob`, `discardSpeechJob`, `retrySpeechJob`, `listSpeechConsents`, `recordSpeechConsent`, `getSpeechTranscriber`,
 `listSpeechReviewAssistants`, `getSettingValues` and `getSettingsCatalog` for the part Speech. The events `speech.job.*`, `speech.consent.recorded`, `speech.transcriber.changed`.
+
+## Where the button is
+
+| Note | Its place, by the name in the Windows app |
+|---|---|
+| A group note: in its row of the progress notes, in its panel, and a new one | `FormProcGroup` with its number; a new one has none yet |
+| What is added to a locked group note | `FormProcNoteAppend` |
+
+Edit Procedure has no button: there the note is only read, and written in the progress notes. In Medical and at a lab case the Windows app dictates no note but a list or an order
+(`MedHistory`, `LabSlip`), which is read beside the lists or filled into fields. That is a view of its own and still to come.
 
 ## What waits
 

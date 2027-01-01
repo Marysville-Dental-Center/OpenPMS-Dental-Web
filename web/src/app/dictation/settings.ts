@@ -56,9 +56,9 @@ const ofSpeech = { Query: { Part: "Speech" } } as const;
 const changing = { old: { types: ["settings.updated", "speech.settings.updated"] } };
 
 /** `version`: which consent text it is comes with another read, which only asking a patient needs. */
-export function useDictationSettings({ version = false }: { version?: boolean } = {}) {
-  const values = useApi("getSettingValues", ofSpeech, changing);
-  const catalog = useApi("getSettingsCatalog", ofSpeech, { ...changing, isOn: version });
+export function useDictationSettings({ version = false, isOn = true }: { version?: boolean; isOn?: boolean } = {}) {
+  const values = useApi("getSettingValues", ofSpeech, { ...changing, isOn });
+  const catalog = useApi("getSettingsCatalog", ofSpeech, { ...changing, isOn: isOn && version });
   const consent = catalog.data?.data.Items.find((one) => one.Key === "Speech.Ambient.ConsentVersion")?.Value;
   const isRead = values.data !== undefined && (!version || catalog.data !== undefined);
   return {
@@ -102,7 +102,8 @@ export const comesLater = "This comes with a later version of the server.";
 /** Why nobody can dictate here now; empty when one can. The API decides. */
 export function useWhyNotRecord(): Blocked {
   const can = useDictationCan();
-  const { settings } = useDictationSettings();
+  // A note is on many pages: with a server that takes no recordings nothing is asked for it.
+  const { settings } = useDictationSettings({ isOn: can.record });
   const { missing } = useRights();
   if (!can.record) return { why: comesLater };
   if (settings && !settings.isOn)
