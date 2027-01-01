@@ -107,6 +107,33 @@ test("an interval is changed, and the patients' too", async () => {
   await screen.findByText(/4 recalls added, 31 changed/);
 });
 
+test("a sync is followed to its end, also when the server says the same again and again", async () => {
+  const { routes, asked } = openAt("/setup/appointments/recall-types", { lists });
+  const counts = { PatientsTotal: 1200, PatientsDone: 0, RecallsAdded: 0, RecallsChanged: 0, PatientsFailed: 0 };
+  const look = "GET /api/v1/recalls/SynchAll";
+  let looks = 0;
+  routes["POST /api/v1/recalls/SynchAll"] = () => {
+    routes[look] = () => {
+      looks += 1;
+      // The third look goes wrong: that is no end either.
+      if (looks === 3) throw Object.assign(new Error("Away"), { status: 503, code: "unavailable" });
+      return looks < 5
+        ? { State: "Running", ...counts }
+        : { State: "Succeeded", ...counts, PatientsDone: 1200, RecallsAdded: 133, RecallsChanged: 333 };
+    };
+    return { State: "Queued", ...counts };
+  };
+  await screen.findByText(/^Forces/);
+  press("Sync");
+  await screen.findByText("0 of 1,200 patients. 0 recalls added, 0 changed.");
+  await screen.findByText("The last Recall Sync is done: 133 recalls added, 333 changed.", {}, { timeout: 15_000 });
+  expect(screen.getByRole("button", { name: "Sync" }).getAttribute("aria-disabled")).not.toBe("true");
+  // It has ended, so nobody asks any more.
+  const count = asked.filter(({ name }) => name === look).length;
+  await new Promise((done) => setTimeout(done, 2_000));
+  expect(asked.filter(({ name }) => name === look)).toHaveLength(count);
+});
+
 test("a new one becomes Perio, with its triggers", async () => {
   const { last } = openAt("/setup/appointments/recall-types", { lists });
   await screen.findByRole("table", { name: "Recall Types" });

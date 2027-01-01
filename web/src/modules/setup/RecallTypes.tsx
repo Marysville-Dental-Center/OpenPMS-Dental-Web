@@ -447,12 +447,12 @@ function Sync({ isOld, readOnly, onStarted }: { isOld: boolean; readOnly: boolea
   const now = progress.data?.data;
   const runs = isRunning(now);
   const { refetch } = progress;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: after each answer the next one is asked for
+  // By the clock and not by the answers: two that are the same, or one that is lost, are no end.
   useEffect(() => {
     if (!runs) return;
-    const timer = setTimeout(() => void refetch(), pause);
-    return () => clearTimeout(timer);
-  }, [runs, now, refetch]);
+    const timer = setInterval(() => void refetch({ cancelRefetch: false }), pause);
+    return () => clearInterval(timer);
+  }, [runs, refetch]);
   const run = async () => {
     setFault(null);
     const saved = await start.save({});
