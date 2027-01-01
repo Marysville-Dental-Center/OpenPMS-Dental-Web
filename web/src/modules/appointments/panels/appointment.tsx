@@ -8,13 +8,13 @@ import { nameOf } from "../../../app/patient";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
 import { Bar } from "../../../ui/Bar";
-import { Button } from "../../../ui/Button";
-import { longDate } from "../../../ui/dates";
+import { Button, blockedText } from "../../../ui/Button";
+import { longDate, timeText } from "../../../ui/dates";
 import { ChoiceField } from "../../../ui/Field";
 import { showMoney, toCents } from "../../../ui/money";
 import { Panel, Section } from "../../../ui/Panel";
 import { Failed, Loading } from "../../../ui/States";
-import { hasTime, minutesOf, timeText } from "../book/answers";
+import { hasTime, minutesOf } from "../book/answers";
 import { useShows } from "../book/selected";
 import { useSetStatus, useStatuses } from "../status";
 import styles from "./appointment.module.css";
@@ -107,7 +107,7 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
               text: one.name,
             }))}
             readOnly={needed.needs !== undefined}
-            {...(needed.needs && { hint: `You need the permission "${needed.needs}".` })}
+            {...(needed.needs && { hint: blockedText(needed) })}
             onChange={set}
           />
           <div className={styles.steps}>

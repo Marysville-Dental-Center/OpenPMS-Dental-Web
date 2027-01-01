@@ -8,6 +8,7 @@ import { useOpenPanel } from "../../../app/panels";
 import { usePatient } from "../../../app/patient";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
+import { blockedText } from "../../../ui/Button";
 import { longDate, useToday } from "../../../ui/dates";
 import { Menu, type MenuEntries } from "../../../ui/Menu";
 import type { Point } from "../../../ui/popover";
@@ -77,7 +78,7 @@ export default function Schedule() {
       {bar}
       {!isAllowed ? (
         <Empty title="Nothing to show">
-          <p>{`You need the permission "${needed.needs}".`}</p>
+          <p>{blockedText(needed)}</p>
         </Empty>
       ) : wrong ? (
         <Trouble

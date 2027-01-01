@@ -29,7 +29,7 @@ export function giveSizes(): void {
         return size(this);
       },
     });
-  const height = (element: HTMLElement) => (element.getAttribute("role") === "grid" ? 600 : 24);
+  const height = (element: HTMLElement) => (/grid$/.test(element.getAttribute("role") ?? "") ? 600 : 24);
   for (const name of ["offsetWidth", "clientWidth"]) give(name, () => 800);
   for (const name of ["offsetHeight", "clientHeight"]) give(name, height);
 }

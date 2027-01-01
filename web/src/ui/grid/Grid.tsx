@@ -8,9 +8,11 @@ import {
   memo,
   type PointerEvent,
   type ReactNode,
+  type Ref,
   useCallback,
   useEffect,
   useId,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -46,11 +48,20 @@ import {
   recordsOf,
   type SelectionMode,
 } from "./select";
+import { usePlace } from "./usePlace";
 import { useRowHeight, useTouch } from "./useRowHeight";
 
 export interface RowLook extends Look {
   /** A darker line below, where a group of rows ends. */
   isLast?: boolean | undefined;
+}
+
+/** What a page may ask of a grid that stands: `const list = useRef<GridHandle>(null)`, `handle={list}`. */
+export interface GridHandle {
+  /** Brings a row into view. Nothing happens when it isn't in the list. */
+  scrollTo: (key: Key) => void;
+  toEnd: () => void;
+  focus: () => void;
 }
 
 export interface GridProps<Row> {
@@ -63,7 +74,8 @@ export interface GridProps<Row> {
   selection?: SelectionMode;
   /** When the page needs to know the selected rows. Otherwise the grid keeps them itself. */
   selected?: ReadonlySet<Key>;
-  onSelect?: (selected: ReadonlySet<Key>) => void;
+  /** `withControl`: Ctrl was held, or a box was ticked. Where two lists share one selection, the other one is then left as it is. */
+  onSelect?: (selected: ReadonlySet<Key>, by: { withControl: boolean }) => void;
   /** A double click, or Enter. */
   onOpen?: (row: Row) => void;
   /** For a right click or the menu key: what can be done with these rows. Copying is always there. */
@@ -76,6 +88,16 @@ export interface GridProps<Row> {
   isSum?: (row: Row) => boolean;
   /** Text below the row, over its whole width. */
   note?: (row: Row) => string | undefined;
+  /**
+   * For rows that open: what stands below the row once it is open, or nothing where a row has no more to show. An arrow in the first
+   * column opens it, and the right and left arrow keys. Which ones are open lasts as long as the page.
+   */
+  details?: (row: Row) => (() => ReactNode) | undefined;
+  /** The order says something, as in a ledger with its balance: the heads don't sort. */
+  keepsOrder?: boolean;
+  /** Opens scrolled to its end, and stays there when rows come below while somebody is there. */
+  startsAtEnd?: boolean;
+  handle?: Ref<GridHandle>;
   /** What a person changed, when the app keeps it. Otherwise it lasts as long as the page. */
   arrangement?: Arrangement;
   /** The rows come sorted as the arrangement says: the API sorts when it gives only a part of them. */
@@ -111,6 +133,7 @@ export function Grid<Row>(props: GridProps<Row>) {
     menu,
     rowLook,
     note,
+    details,
     isSum,
     actions,
     empty,
@@ -133,7 +156,7 @@ export function Grid<Row>(props: GridProps<Row>) {
 
   const ordered = useMemo(() => inOrder(columns, arrangement), [columns, arrangement]);
   const visible = useMemo(() => ordered.filter((column) => isShown(column, arrangement)), [ordered, arrangement]);
-  const sorting = props.isSortedOutside ? null : arrangement.sorting;
+  const sorting = props.isSortedOutside || props.keepsOrder ? null : arrangement.sorting;
   const inTurn = useMemo(() => sorted(rows, columns, sorting, isSum), [rows, columns, sorting, isSum]);
   const keys = useMemo<Keys>(() => inTurn.map((row) => (isSum?.(row) ? null : rowKey(row))), [inTurn, rowKey, isSum]);
 
@@ -153,7 +176,7 @@ export function Grid<Row>(props: GridProps<Row>) {
   const [headMenu, setHeadMenu] = useState<HeadMenu | null>(null);
 
   // Rows have one height, unless text goes on in a next line. Then each is measured when it comes into view.
-  const isVaried = Boolean(note) || visible.some((column) => column.isWrapped);
+  const isVaried = Boolean(note) || Boolean(details) || visible.some((column) => column.isWrapped);
   const [edges, setEdges] = useState({ head: rowHeight, foot: 0 });
   useLayoutEffect(() => {
     const next = { head: head.current?.offsetHeight ?? 0, foot: foot.current?.offsetHeight ?? 0 };
@@ -178,15 +201,44 @@ export function Grid<Row>(props: GridProps<Row>) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: the heights are estimated anew when the density changes
   useLayoutEffect(() => virtual.measure(), [rowHeight]);
 
-  const take = (next: Chosen) => {
+  const [opened, setOpened] = useState<ReadonlySet<Key>>(nobody);
+  const canOpen = (index: number) => {
+    const row = inTurn[index];
+    return row !== undefined && keys[index] !== null && details?.(row) !== undefined;
+  };
+  const setOpen = (index: number, isOpen: boolean) => {
+    const key = keys[index];
+    if (key === undefined || key === null || !canOpen(index)) return;
+    setOpened((before) => {
+      const next = new Set(before);
+      if (isOpen) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  };
+  const { onScroll } = usePlace(scroller, virtual, inTurn, rowKey, sorting, edges.head, props.startsAtEnd ?? false);
+  useImperativeHandle(
+    props.handle,
+    () => ({
+      scrollTo: (key) => {
+        const index = inTurn.findIndex((row) => rowKey(row) === key);
+        if (index >= 0) virtual.scrollToIndex(index);
+      },
+      toEnd: () => inTurn.length > 0 && virtual.scrollToIndex(inTurn.length - 1, { align: "end" }),
+      focus: () => scroller.current?.focus(),
+    }),
+    [inTurn, rowKey, virtual],
+  );
+
+  const take = (next: Chosen, withControl = false) => {
     setChosen(next);
-    if (next.selected !== now.selected) onSelect?.(next.selected);
+    if (next.selected !== now.selected) onSelect?.(next.selected, { withControl });
   };
   const go = (to: number, how: How) => {
     if (keys.length === 0) return;
     const at = recordNear(keys, Math.max(0, Math.min(to, keys.length - 1)), to < active ? -1 : 1);
     if (at < 0) return;
-    take(choose(now, keys, at, how, selection));
+    take(choose(now, keys, at, how, selection), how === "toggle");
     virtual.scrollToIndex(at);
   };
   const rowsSelected = () => inTurn.filter((_, at) => now.selected.has(keys[at] ?? ""));
@@ -201,7 +253,9 @@ export function Grid<Row>(props: GridProps<Row>) {
   const onDrag = useRef((_: globalThis.PointerEvent) => {});
   const press = useRef<{ from: number; before: ReadonlySet<Key>; isControl: boolean } | null>(null);
 
-  const isMore = (target: EventTarget) => (target as Element).closest("[data-more]") !== null;
+  /** The buttons of a row, and what stands below an open one, aren't the row: a click there is their own. */
+  const isMore = (target: EventTarget) =>
+    (target as Element).closest("[data-more], [data-opens], [data-details]") !== null;
 
   const onPointerDown = (event: PointerEvent) => {
     // A finger may be about to scroll. It selects when it is lifted, by the click.
@@ -218,7 +272,7 @@ export function Grid<Row>(props: GridProps<Row>) {
       for (const end of ["pointerup", "pointercancel", "blur"])
         window.addEventListener(end, () => ending.abort(), { signal });
     }
-    take(choose(now, keys, at, withControl ? "toggle" : event.shiftKey ? "range" : "only", selection));
+    take(choose(now, keys, at, withControl ? "toggle" : event.shiftKey ? "range" : "only", selection), withControl);
   };
   onDrag.current = (event) => {
     const pressed = press.current;
@@ -235,7 +289,7 @@ export function Grid<Row>(props: GridProps<Row>) {
     // Over a subtotal it stays at the last record before it.
     at = recordNear(keys, at, at < pressed.from ? 1 : -1);
     if (keys[at] === now.active) return;
-    take(drag(pressed.before, keys, pressed.from, at, pressed.isControl));
+    take(drag(pressed.before, keys, pressed.from, at, pressed.isControl), pressed.isControl);
     virtual.scrollToIndex(at);
   };
   const onClick = (event: MouseEvent) => {
@@ -244,12 +298,19 @@ export function Grid<Row>(props: GridProps<Row>) {
       openMenu(rowAt(event.target), { x: more.left, y: more.bottom + 2 }, visible[0]);
       return;
     }
+    if ((event.target as Element).closest("[data-opens]")) {
+      const at = rowAt(event.target);
+      setOpen(at, !opened.has(keys[at] ?? ""));
+      return;
+    }
+    if ((event.target as Element).closest("[data-details]")) return;
     if ((event.nativeEvent as globalThis.PointerEvent).pointerType === "mouse") return;
     const cell = (event.target as Element).closest<HTMLElement>("[data-hint]");
     if (cell && cell !== hint?.cell) show(cell, true);
     else setHint(null);
     const at = rowAt(event.target);
-    if (at >= 0 && event.detail > 0) take(choose(now, keys, at, isCheck(event.target) ? "toggle" : "only", selection));
+    const isTick = isCheck(event.target);
+    if (at >= 0 && event.detail > 0) take(choose(now, keys, at, isTick ? "toggle" : "only", selection), isTick);
   };
   const onDoubleClick = (event: MouseEvent) => {
     const row = inTurn[rowAt(event.target)];
@@ -286,6 +347,7 @@ export function Grid<Row>(props: GridProps<Row>) {
     setMenuAt({ ...at, index, column });
   };
   const onContextMenu = (event: MouseEvent) => {
+    if ((event.target as Element).closest("[data-details]")) return;
     const at = rowAt(event.target);
     if (at >= 0) {
       const cell = (event.target as Element).closest<HTMLElement>("[data-column]")?.dataset.column;
@@ -352,6 +414,8 @@ export function Grid<Row>(props: GridProps<Row>) {
     else if (event.key === "Enter" && onOpen && !isControl(event)) {
       const row = inTurn[active];
       if (row) onOpen(row);
+    } else if ((event.key === "ArrowRight" || event.key === "ArrowLeft") && canOpen(active)) {
+      setOpen(active, event.key === "ArrowRight");
     } else if (event.key === " " && !(typed.current.text && event.timeStamp - typed.current.at < 1000)) {
       if (active >= 0) go(active, selection === "many" ? "toggle" : "only");
     } else if (isControl(event)) {
@@ -379,10 +443,10 @@ export function Grid<Row>(props: GridProps<Row>) {
   const menuRow = menuAt ? inTurn[menuAt.index] : undefined;
   const list = (
     <div className={`${styles.frame} ${isCompact ? styles.compact : ""}`}>
-      {/* biome-ignore lint/a11y/useSemanticElements: a table can't draw only the rows in view */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useAriaPropsSupportedByRole: it has a role, one of two */}
       <div
         ref={scroller}
-        role="grid"
+        role={details ? "treegrid" : "grid"}
         tabIndex={0}
         aria-label={label}
         aria-rowcount={inTurn.length + 1 + (hasFoot ? 1 : 0)}
@@ -399,6 +463,7 @@ export function Grid<Row>(props: GridProps<Row>) {
         onPointerLeave={onPointerLeave}
         onKeyDown={onKeyDown}
         onCopy={onCopy}
+        onScroll={onScroll}
       >
         <Head
           ref={head}
@@ -409,6 +474,7 @@ export function Grid<Row>(props: GridProps<Row>) {
           onArrange={arrange}
           onMenu={setHeadMenu}
           isCompact={isCompact}
+          keepsOrder={props.keepsOrder ?? false}
           checks={
             hasChecks
               ? {
@@ -435,6 +501,8 @@ export function Grid<Row>(props: GridProps<Row>) {
                   columns={visible}
                   look={rowLook}
                   note={note}
+                  details={details}
+                  isOpen={opened.has(keys[item.index] ?? "")}
                   hasCheck={hasChecks}
                   isSelected={now.selected.has(keys[item.index] ?? "")}
                   isSum={keys[item.index] === null}
@@ -541,6 +609,8 @@ interface RowProps<Row> {
   columns: readonly Column<Row>[];
   look: ((row: Row) => RowLook | undefined) | undefined;
   note: ((row: Row) => string | undefined) | undefined;
+  details: ((row: Row) => (() => ReactNode) | undefined) | undefined;
+  isOpen: boolean;
   hasCheck: boolean;
   isSum: boolean;
   isSelected: boolean;
@@ -570,6 +640,7 @@ function PlainRow<Row>(props: RowProps<Row>) {
     props;
   const look = props.look?.(row);
   const note = props.note?.(row);
+  const details = isSum ? undefined : props.details?.(row);
   const first = hasCheck ? 2 : 1;
   return (
     // biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: as the grid itself, which has the focus for its rows
@@ -581,6 +652,7 @@ function PlainRow<Row>(props: RowProps<Row>) {
       data-index={index}
       aria-rowindex={index + 2}
       aria-selected={canSelect && !isSum ? isSelected : undefined}
+      aria-expanded={details ? props.isOpen : undefined}
       className={[
         styles.row,
         styles.line,
@@ -615,6 +687,12 @@ function PlainRow<Row>(props: RowProps<Row>) {
             className={`${styles.cell} ${styles[column.align ?? "left"]} ${column.isWrapped ? styles.wrapped : ""} ${at === 0 && column.isFixed ? styles.fixed : ""}`}
             style={own && colorsOf(own, isSelected, own.ground && look?.ground)}
           >
+            {at === 0 && props.details && (
+              // The keyboard has the arrow keys for it, so nobody hears it.
+              <span data-opens={details ? "" : undefined} className={styles.opens} aria-hidden="true">
+                {details && <Icon name={props.isOpen ? "down" : "right"} />}
+              </span>
+            )}
             {column.show ? column.show(row) : column.text(row)}
             {hasMore && at === columns.length - 1 && (
               // At the right edge of the row, wherever this cell is. The keyboard has the menu key for it, so nobody hears it.
@@ -631,6 +709,18 @@ function PlainRow<Row>(props: RowProps<Row>) {
         // biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: as above
         <div role="gridcell" aria-colindex={first} aria-colspan={columns.length} className={styles.note}>
           {note}
+        </div>
+      )}
+      {details && props.isOpen && (
+        // biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: as above
+        <div
+          role="gridcell"
+          aria-colindex={first}
+          aria-colspan={columns.length}
+          data-details=""
+          className={styles.details}
+        >
+          {details()}
         </div>
       )}
     </div>

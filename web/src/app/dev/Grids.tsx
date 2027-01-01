@@ -85,6 +85,8 @@ const looks: Record<string, RowLook> = {
 const rowLook = (row: Entry) => looks[row.kind];
 const rowKey = (row: Entry) => row.id;
 const note = (row: Entry) => row.note;
+const details = (row: Entry) =>
+  row.kind === "Claim" ? () => <p>Made-up procedures of this claim, with what the insurance pays.</p> : undefined;
 
 export function Grids() {
   const [opened, setOpened] = useState("");
@@ -106,6 +108,8 @@ export function Grids() {
         rowKey={rowKey}
         rowLook={rowLook}
         {...(hasNotes && { note })}
+        details={details}
+        keepsOrder
         selection="many"
         selected={selected}
         onSelect={setSelected}

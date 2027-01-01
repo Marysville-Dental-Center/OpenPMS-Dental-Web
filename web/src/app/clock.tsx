@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The practice's time. The API writes each time with the practice's offset, so day and time stand in the text; only "now" needs the zone.
-import { createContext, type ReactNode, use, useEffect, useMemo, useState } from "react";
+import { createContext, type ReactNode, use, useCallback, useEffect, useMemo, useState } from "react";
 import { type Day, Today } from "../ui/dates";
 import { useApi } from "./data";
 
@@ -52,6 +52,12 @@ export function useNow(): Now {
     return () => clearInterval(timer);
   }, [zone]);
   return now;
+}
+
+/** Day and time in the practice of any moment: of the API's times that are written in UTC (calls, texts, forms). */
+export function useInPractice(): (at: number | string) => Now {
+  const zone = use(Zone);
+  return useCallback((at) => nowIn(zone, typeof at === "string" ? Date.parse(at) : at), [zone]);
 }
 
 /** Tells everything in it which day it is in the practice, also over midnight. */

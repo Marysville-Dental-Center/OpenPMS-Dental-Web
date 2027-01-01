@@ -16,7 +16,16 @@ interface Meta extends Record<string, unknown> {
   shown?: Shown | undefined;
   /** For what has no operation of its own to go by: the types of the events that make it old (lists.ts). */
   types?: readonly string[];
+  /** With `types`: only of this patient, or of nobody. */
+  of?: number | undefined;
 }
+
+/** What makes an answer old whose operation says nothing about it in the specification. */
+export type Old<N extends Name = Name> =
+  /** The types of the events, "claim.*"; with a patient only theirs. */
+  | { types: readonly string[]; PatNum?: number }
+  /** The same as another operation, which does say it. */
+  | { as: N };
 
 /** What the stream has said of late. An answer that was on its way meanwhile may be from before it. */
 interface Heard {
@@ -68,6 +77,8 @@ export function newMemory(): QueryClient {
  * `opens` is for the main read of a patient's page: the patient's number. The audit trail has a line for each time that somebody opens a
  * patient, so on entering the page, and for another patient, it is asked anew even when the answer is in memory, which shows meanwhile.
  * Everything after that on the same page, such as another day, is no second opening. `isReread` says the same of a read beside the main one.
+ *
+ * `old` is for the few reads whose operation has no `x-changed-by` in the specification.
  */
 export function useApi<N extends Name>(
   name: N,
@@ -78,14 +89,19 @@ export function useApi<N extends Name>(
     keepsLast = false,
     isReread = false,
     opens,
-  }: { shown?: Shown; isOn?: boolean; keepsLast?: boolean; isReread?: boolean; opens?: number } = {},
+    old,
+  }: { shown?: Shown; isOn?: boolean; keepsLast?: boolean; isReread?: boolean; opens?: number; old?: Old } = {},
 ): UseQueryResult<Answer<Operations[N]["Answer"]>> {
   /** One for each time that the page is entered with a patient. It is done when the API has answered. */
   const opening = useMemo(() => ({ of: opens, isDone: opens === undefined }), [opens]);
   const result = useQuery({
     queryKey: [name, inputs],
     enabled: isOn,
-    meta: { operation: name, shown } satisfies Meta,
+    meta: {
+      operation: old && "as" in old ? old.as : name,
+      shown,
+      ...(old && "types" in old && { types: old.types, of: old.PatNum }),
+    } satisfies Meta,
     queryFn: async ({ client, queryKey, signal }) => {
       const before = client.getQueryData<Answer<Operations[N]["Answer"]>>(queryKey);
       const isOpened = opens === undefined ? isReread : opening.isDone;
@@ -154,7 +170,7 @@ const isBefore = (data: unknown, event: Event, series: string | null): boolean =
 type Covers = readonly number[] | { PatNums: readonly number[] };
 
 /** Whether an event makes an answer in memory old. */
-function concerns({ operation, shown: told, types }: Meta, event: Event, data: unknown): boolean {
+function concerns({ operation, shown: told, types, of }: Meta, event: Event, data: unknown): boolean {
   // Most answers say themselves whose they are.
   const covers = (data as Partial<Answer<{ Covers?: Covers }>> | undefined)?.data?.Covers;
   const patients = covers && ("PatNums" in covers ? covers.PatNums : covers);
@@ -166,7 +182,10 @@ function concerns({ operation, shown: told, types }: Meta, event: Event, data: u
     const own = types ?? (operation === "searchPatients" ? ["patient.*"] : changesOf(operation));
     return own.some((type) => families.some((family) => overlap(type, family)));
   }
-  if (types) return types.some((type) => overlap(type, event.Type));
+  if (types) {
+    const isOther = of !== undefined && typeof event.PatNum === "number" && event.PatNum !== of;
+    return !isOther && types.some((type) => overlap(type, event.Type));
+  }
   return operation !== undefined && (makesOld(operation, event, shown) || isOwnPatient(operation, shown, event));
 }
 

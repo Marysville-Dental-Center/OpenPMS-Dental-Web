@@ -81,6 +81,22 @@ export const longDate = (day: Day): string => long.format(toDate(day));
 /** January 2027 */
 export const monthName = (day: Day): string => monthYear.format(toDate(day));
 
+const monthDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+
+/** For a list of what happened: Today, Dec 29, and with the year where it is another one: Dec 29, 2025 */
+export function dayWords(day: Day, today: Day): string {
+  if (day === today) return "Today";
+  const { year } = parts(day);
+  return monthDay.format(toDate(day)) + (year === parts(today).year ? "" : `, ${year}`);
+}
+
+/** Minutes after midnight as 8:05 AM, or as 8:05 where it is plain which half of the day is meant. */
+export function timeText(minutes: number, { isShort = false } = {}): string {
+  const hour = Math.floor(minutes / 60) % 24;
+  const time = `${hour % 12 || 12}:${String(minutes % 60).padStart(2, "0")}`;
+  return isShort ? time : `${time} ${hour < 12 ? "AM" : "PM"}`;
+}
+
 export type Typed<T> = { value: T | null; fault: null } | { value: null; fault: string };
 const fault = (text: string): { value: null; fault: string } => ({ value: null, fault: text });
 

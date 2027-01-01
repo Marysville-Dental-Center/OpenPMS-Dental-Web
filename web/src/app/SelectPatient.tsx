@@ -68,7 +68,7 @@ const textFields = [
   ["SSN", "SSN"],
   ["ChartNumber", "Chart Number"],
   ["SubscriberID", "Subscriber ID"],
-  ["Email", "E-mail"],
+  ["Email", "Email"],
   ["ClaimNumber", "Claim Number"],
 ] as const;
 const checks = [

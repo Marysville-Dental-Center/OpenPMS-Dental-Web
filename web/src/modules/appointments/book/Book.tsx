@@ -15,6 +15,7 @@ import { useNow } from "../../../app/clock";
 import { defsOf, isPrefOn, prefOf } from "../../../app/lists";
 import { fromArgb, mixWithWhite, textOn } from "../../../ui/colors";
 import type { Day } from "../../../ui/dates";
+import { timeText } from "../../../ui/dates";
 import { useKeys } from "../../../ui/keys";
 import type { Point } from "../../../ui/popover";
 import {
@@ -27,7 +28,6 @@ import {
   type Operatory,
   type Patient,
   type Provider,
-  timeText,
 } from "./answers";
 import styles from "./Book.module.css";
 import { Box } from "./Box";

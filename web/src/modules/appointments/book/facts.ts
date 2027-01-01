@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What stands on an appointment, in the words of the Windows app (AppointmentPeriodTables.cs, ControlApptPanel.DrawElement).
 import { nameOf } from "../../../app/patient";
-import { shortDate } from "../../../ui/dates";
-import { showMoney, toCents } from "../../../ui/money";
-import { type Appointment, type BookLists, hasTime, isNote, minutesOf, type Patient, timeText } from "./answers";
+import { shortDate, timeText } from "../../../ui/dates";
+import { dollars } from "../../../ui/money";
+import { type Appointment, type BookLists, hasTime, isNote, minutesOf, type Patient } from "./answers";
 import type { Fact } from "./view";
 
 export interface About {
@@ -16,8 +16,6 @@ export interface About {
 
 const line = "\n";
 const labeled = (label: string, text: string): string => text && `${label}${text}`;
-const dollars = (amount: number): string => `${amount < 0 ? "-" : ""}$${showMoney(toCents(Math.abs(amount)))}`;
-
 const relations: Record<string, string> = {
   Brother: "br",
   CareGiver: "cg",

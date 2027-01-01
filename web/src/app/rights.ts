@@ -38,10 +38,25 @@ export function missingIn(
   return { why: dateLimited(permission, limit) };
 }
 
+/** Nothing when one of them is there. A right that reaches only to newer records is nearer than none, so that is what it says. */
+export function missingAnyIn(
+  granted: readonly Schemas["AuthPermission"][],
+  permissions: readonly Permission[],
+  about?: About,
+): Blocked {
+  const all = permissions.map((one) => missingIn(granted, one, about));
+  return (
+    all.find(({ needs, why }) => !needs && !why) ??
+    all.find(({ why }) => why) ?? { needs: permissions.map(permissionName) }
+  );
+}
+
 export interface Rights {
   /** False until the answer is there. Until then nothing counts as missing. */
   isKnown: boolean;
   missing: (permission: Permission, about?: About) => Blocked;
+  /** Where any one of several is enough. What is missing then names them all. */
+  missingAny: (permissions: readonly Permission[], about?: About) => Blocked;
   may: (permission: Permission, about?: About) => boolean;
 }
 
@@ -52,6 +67,7 @@ export function useRights(): Rights {
     return {
       isKnown: granted !== undefined,
       missing,
+      missingAny: (permissions, about) => (granted ? missingAnyIn(granted, permissions, about) : {}),
       may: (permission, about) => {
         const { needs, why } = missing(permission, about);
         return !needs && !why;

@@ -5,11 +5,12 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ApiError } from "../api/client";
+import { blockedText } from "../ui/Button";
 import { noteServerTime, nowIn } from "./clock";
 import { newMemory, takeChange, takePosition, useApi } from "./data";
 import { defsOf, prefOf, useLists } from "./lists";
 import { troubleOf } from "./problems";
-import { missingIn } from "./rights";
+import { missingAnyIn, missingIn } from "./rights";
 import { questionOf, screenText, useSave } from "./saving";
 
 const asked: { address: string; headers: Headers; body: string | undefined }[] = [];
@@ -46,6 +47,15 @@ test("a missing permission is named as in the security window, a day too old wit
   expect(missingIn(granted, "PaymentEdit", { day: "2027-01-05" }).why).toContain("after 1/5/2027");
   expect(missingIn(granted, "Reports", { key: 7 })).toEqual({});
   expect(missingIn(granted, "Reports", { key: 8 }).needs).toBeTruthy();
+});
+
+test("where any of several is enough, what is missing names them all", () => {
+  const granted = [{ PermType: "AccountModule" }, { PermType: "PaymentEdit", DateLimit: "2027-01-05" }];
+  expect(missingAnyIn(granted, ["FamilyModule", "AccountModule"])).toEqual({});
+  expect(blockedText(missingAnyIn(granted, ["FamilyModule", "ChartModule"]))).toBe(
+    'You need the permission "Family Module" or "Chart Module".',
+  );
+  expect(missingAnyIn(granted, ["FamilyModule", "PaymentEdit"], { day: "2027-01-01" }).why).toContain("after 1/5/2027");
 });
 
 test("what the API refuses for a permission says which", () => {
@@ -288,4 +298,15 @@ test("whom an answer covers stands in a list, or in an object with that list", a
     await waitFor(() => expect(asked).toHaveLength(2));
     unmount();
   }
+});
+
+test("a read whose operation doesn't say what makes it old goes by what the page says", async () => {
+  answerWith = () => json({});
+  renderHook(() => useApi("getCapabilities", {}, { old: { types: ["claim.*"], PatNum: 912 } }), { wrapper });
+  await waitFor(() => expect(asked).toHaveLength(1));
+  await act(async () => takeChange(memory, change("claim.updated", { PatNum: 7 })));
+  await act(async () => takeChange(memory, change("payment.updated", { PatNum: 912 })));
+  expect(asked).toHaveLength(1);
+  await act(async () => takeChange(memory, change("claim.updated", { PatNum: 912 })));
+  await waitFor(() => expect(asked).toHaveLength(2));
 });

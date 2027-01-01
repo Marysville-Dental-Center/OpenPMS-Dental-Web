@@ -36,13 +36,6 @@ export function minutesOf(time: string | null | undefined): number {
 /** One letter stands for five minutes. */
 export const lengthOf = ({ Pattern }: Pick<Appointment, "Pattern">): number => Pattern.length * 5;
 
-/** 8:05 AM, or 8:05 where it is plain which half of the day is meant. */
-export function timeText(minutes: number, { isShort = false } = {}): string {
-  const hour = Math.floor(minutes / 60) % 24;
-  const time = `${hour % 12 || 12}:${String(minutes % 60).padStart(2, "0")}`;
-  return isShort ? time : `${time} ${hour < 12 ? "AM" : "PM"}`;
-}
-
 export const isNote = ({ AptStatus }: Appointment): boolean =>
   AptStatus === "PtNote" || AptStatus === "PtNoteCompleted";
 

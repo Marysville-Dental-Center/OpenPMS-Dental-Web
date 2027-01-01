@@ -2,9 +2,10 @@
 // The day in words, for those who can't see or don't want the drawing. The same can be done with each appointment.
 
 import { fromArgb } from "../../../ui/colors";
+import { timeText } from "../../../ui/dates";
 import { Grid } from "../../../ui/grid/Grid";
 import type { MenuEntries } from "../../../ui/Menu";
-import { type Appointment, type BookLists, hasTime, lengthOf, minutesOf, type Patient, timeText } from "./answers";
+import { type Appointment, type BookLists, hasTime, lengthOf, minutesOf, type Patient } from "./answers";
 import { nameIn, providersOf } from "./facts";
 import type { View } from "./view";
 

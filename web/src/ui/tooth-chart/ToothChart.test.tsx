@@ -180,7 +180,7 @@ describe("where it can", () => {
     vi.mocked(loadModels).mockRejectedValueOnce(new Error("no answer"));
     render(<ToothChart content={missingTeeth.content} selected={[]} onSelect={nothing} />);
     await act(async () => {});
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await act(async () => {});
     expect(screen.queryByRole("status")).toBeNull();
     expect(calls.get("drawElements")).toBeGreaterThan(300);

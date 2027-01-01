@@ -31,6 +31,7 @@ export function Head<Row>({
   onMenu,
   checks,
   isCompact,
+  keepsOrder,
 }: {
   ref: Ref<HTMLDivElement>;
   ordered: readonly Column<Row>[];
@@ -42,6 +43,7 @@ export function Head<Row>({
   onMenu: (menu: HeadMenu) => void;
   checks: { isAll: boolean; onAll: (isAll: boolean) => void } | undefined;
   isCompact: boolean;
+  keepsOrder: boolean;
 }) {
   const line = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState(0);
@@ -62,8 +64,8 @@ export function Head<Row>({
   const setWidth = (id: string, width: number) =>
     onArrange({ ...arrangement, widths: { ...arrangement.widths, [id]: Math.max(narrowest, Math.round(width)) } });
   const sort = (column: string, isDown: boolean) => onArrange({ ...arrangement, sorting: { column, isDown } });
-  const { sorting } = arrangement;
-  const turn = (id: string) => sort(id, sorting?.column === id && !sorting.isDown);
+  const sorting = keepsOrder ? null : arrangement.sorting;
+  const turn = (id: string) => !keepsOrder && sort(id, sorting?.column === id && !sorting.isDown);
 
   const fitWidth = (column: Column<Row>) => {
     const cell = cells().find((one) => one.dataset.head === column.id);
@@ -150,14 +152,18 @@ export function Head<Row>({
     const isSorted = sorting?.column === column.id;
     const hidden = ordered.filter((one) => !isShown(one, arrangement));
     return [
-      { text: "Sort up", isChecked: isSorted && !sorting.isDown, onSelect: () => sort(column.id, false) },
-      { text: "Sort down", isChecked: isSorted && sorting.isDown, onSelect: () => sort(column.id, true) },
-      {
-        text: "Don't sort",
-        why: sorting ? undefined : "The list isn't sorted.",
-        onSelect: () => onArrange({ ...arrangement, sorting: null }),
-      },
-      "line",
+      ...(keepsOrder
+        ? []
+        : ([
+            { text: "Sort up", isChecked: isSorted && !sorting.isDown, onSelect: () => sort(column.id, false) },
+            { text: "Sort down", isChecked: isSorted && sorting.isDown, onSelect: () => sort(column.id, true) },
+            {
+              text: "Don't sort",
+              why: sorting ? undefined : "The list isn't sorted.",
+              onSelect: () => onArrange({ ...arrangement, sorting: null }),
+            },
+            "line",
+          ] as const)),
       { text: "Fit to the longest text", onSelect: () => fitWidth(column) },
       { text: "Wider", onSelect: () => setWidth(column.id, widthOf(column.id) + step) },
       { text: "Narrower", onSelect: () => setWidth(column.id, widthOf(column.id) - step) },

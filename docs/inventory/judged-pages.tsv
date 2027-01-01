@@ -4,7 +4,7 @@ shell	(every page)	Frame	Shell	0	0	L	Header with its menus, the patient's header
 search	(Ctrl+K)	Search	Shell	0	6	M	One search for patients, pages, settings, reports, and the old menu paths and window titles	
 patient-select	(F2, panel)	Select Patient	Shell	1	2	M	Find a patient by name, phone, birth date, number, subscriber ID; recent patients; add	
 patients	/patients	Patients	Shell	1	2	M	No patient is chosen: one field to search, the recent ones, those of today	
-overview	/patients/{PatNum}	Overview	Shell	1	2	L	Where a patient opens: next visit, balance, insurance, what happened last, what is to do, the family	
+overview	/patients/{PatNum}/overview	Overview	Shell	1	2	L	Where a patient opens: next visit, balance, insurance, what happened last, what is to do, the family	
 popups	(panel)	Popups	Shell	1	2	S	A patient's popups when the patient is opened, and their history	
 alerts	/alerts	Alerts	Shell	2	2	M	The program's and the workflow's alerts in one list	
 radiology-orders	/chart/radiology-orders	Radiology orders to approve	Chart	7	7	S	Orders that wait for a provider, from all patients	2

@@ -8,7 +8,7 @@ export const pages: readonly (readonly string[])[] = [
   ["search","(Ctrl+K)","Search","Shell","One search for patients, pages, settings, reports, and the old menu paths and window titles"],
   ["patient-select","(F2, panel)","Select Patient","Shell","Find a patient by name, phone, birth date, number, subscriber ID; recent patients; add"],
   ["patients","/patients","Patients","Shell","No patient is chosen: one field to search, the recent ones, those of today"],
-  ["overview","/patients/{PatNum}","Overview","Shell","Where a patient opens: next visit, balance, insurance, what happened last, what is to do, the family"],
+  ["overview","/patients/{PatNum}/overview","Overview","Shell","Where a patient opens: next visit, balance, insurance, what happened last, what is to do, the family"],
   ["popups","(panel)","Popups","Shell","A patient's popups when the patient is opened, and their history"],
   ["alerts","/alerts","Alerts","Shell","The program's and the workflow's alerts in one list"],
   ["radiology-orders","/chart/radiology-orders","Radiology orders to approve","Chart","Orders that wait for a provider, from all patients"],

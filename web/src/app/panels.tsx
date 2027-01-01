@@ -24,6 +24,9 @@ export interface PanelInputs {
   "email-compose": { EmailMessageNum: number } | { PatNum: number };
   letters: { PatNum: number };
   popups: { PatNum: number };
+  statement: { StatementNum: number } | { PatNum: number };
+  /** On its page: a plan of the patient is added or looked at. */
+  "patient-insurance": { PatNum: number };
   /** Without a patient it is a task for somebody in the practice. */
   task: { TaskNum: number } | { PatNum: number | null };
   "lab-case": { LabCaseNum: number } | { PatNum: number; AptNum?: number; ProcNums?: readonly number[] };

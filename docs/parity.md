@@ -130,7 +130,7 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Search | (Ctrl+K) | One search for patients, pages, settings, reports, and the old menu paths and window titles | M | 0 | 6 | 0 |
 | Select Patient | (F2, panel) | Find a patient by name, phone, birth date, number, subscriber ID; recent patients; add | M | 1 | 2 | 1 |
 | Patients | `/patients` | No patient is chosen: one field to search, the recent ones, those of today | M | 1 | 2 | 0 |
-| Overview | `/patients/{PatNum}` | Where a patient opens: next visit, balance, insurance, what happened last, what is to do, the family | L | 1 | 2 | 0 |
+| Overview | `/patients/{PatNum}/overview` | Where a patient opens: next visit, balance, insurance, what happened last, what is to do, the family | L | 1 | 2 | 0 |
 | Popups | (panel) | A patient's popups when the patient is opened, and their history | S | 1 | 2 | 4 |
 | Alerts | `/alerts` | The program's and the workflow's alerts in one list | M | 2 | 2 | 1 |
 | My settings | `/me` | The user's own settings, e-mail signature, PIN for shared devices, keys, windows | M | 0 | 6 | 5 |

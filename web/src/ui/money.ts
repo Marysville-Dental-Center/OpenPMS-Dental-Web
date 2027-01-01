@@ -11,6 +11,9 @@ export function showMoney(cents: Cents | null | undefined): string {
   return cents === null || cents === undefined ? "" : format.format(cents / 100);
 }
 
+/** From the API's number of dollars, with the sign: $212.40, and -$86.00 */
+export const dollars = (amount: number): string => `${amount < 0 ? "-" : ""}$${format.format(Math.abs(amount))}`;
+
 /** From the API's number of dollars. */
 export const toCents = (dollars: number): Cents => Math.round(dollars * 100);
 export const toDollars = (cents: Cents): number => cents / 100;

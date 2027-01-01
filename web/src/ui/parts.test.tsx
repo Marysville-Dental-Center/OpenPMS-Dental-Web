@@ -7,13 +7,15 @@ import { Button } from "./Button";
 import { Card, Facts } from "./Card";
 import { DateField } from "./DateField";
 import { AskProvider, useAsk } from "./Dialog";
-import { Today } from "./dates";
+import { dayWords, Today, timeText } from "./dates";
 import { CheckField, ChoiceField, Fields, NoteField, TextField } from "./Field";
 import { useKeys } from "./keys";
 import { Meter } from "./Mark";
 import { MenuButton } from "./Menu";
 import { MoneyField } from "./MoneyField";
+import { dollars } from "./money";
 import { Panel, Section } from "./Panel";
+import { ActivityRow, Rows, TickRow } from "./Rows";
 import { Segments } from "./Segments";
 import { Empty, Failed, Loading } from "./States";
 import { Tabs } from "./Tabs";
@@ -284,7 +286,7 @@ test("a card has its heading, and names without a value show only when one asks"
       <Facts
         facts={[
           { name: "Phone", value: "555-0142" },
-          { name: "E-mail", value: "" },
+          { name: "Email", value: "" },
           { name: "Children", value: 0 },
         ]}
       />
@@ -314,4 +316,32 @@ test("tabs are links: a plain click stays in the app, with Ctrl the browser open
   fireEvent.click(account);
   expect(go).toHaveBeenCalledWith("/records/1/account");
   await expectNoAxeFaults();
+});
+
+test("what is to do has a box, and its words open the thing itself", async () => {
+  const tick = vi.fn();
+  const open = vi.fn();
+  render(
+    <Rows label="To do">
+      <TickRow title="Sign treatment plan" about="Since June 14" checked={false} onChange={tick} onOpen={open} />
+      <TickRow title="Copy the card" checked={false} onChange={tick} why="It belongs to somebody else" />
+      <ActivityRow day="Today" icon="chat" title="Text from Anna" about="Confirmed" aside="4:10 PM" onOpen={open} />
+    </Rows>,
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: "Sign treatment plan" }));
+  expect(tick).toHaveBeenCalledWith(true);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Copy the card" }));
+  expect(tick).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: "Text from Anna" }));
+  expect(open).toHaveBeenCalledTimes(1);
+  await expectNoAxeFaults();
+});
+
+test("days and times in words", () => {
+  expect(dayWords("2027-01-12", "2027-01-12")).toBe("Today");
+  expect(dayWords("2027-01-04", "2027-01-12")).toBe("Jan 4");
+  expect(dayWords("2026-12-29", "2027-01-12")).toBe("Dec 29, 2026");
+  expect(timeText(0)).toBe("12:00 AM");
+  expect(timeText(13 * 60 + 5)).toBe("1:05 PM");
+  expect(dollars(-86)).toBe("-$86.00");
 });

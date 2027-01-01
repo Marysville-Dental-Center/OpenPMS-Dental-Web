@@ -247,6 +247,40 @@
   border-top: 1px solid var(--gridline);
 }
 
+/* The arrow of a row that opens. Rows that don't keep its room, so that the words stand below each other. */
+.opens {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-right: 0.25rem;
+  border-radius: 50%;
+  color: var(--text-secondary);
+  vertical-align: middle;
+}
+
+.opens[data-opens] {
+  cursor: pointer;
+}
+
+.opens[data-opens]:hover {
+  background: var(--subtle-pressed);
+  color: var(--text);
+}
+
+.opens svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.details {
+  grid-column: 1 / -1;
+  padding: var(--space-2) 0.375rem var(--space-3) 2.125rem;
+  cursor: auto;
+  line-height: var(--line);
+  user-select: text;
+}
+
 .check {
   display: flex;
   align-items: center;

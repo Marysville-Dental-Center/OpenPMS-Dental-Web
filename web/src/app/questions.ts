@@ -3,42 +3,54 @@
 import { useCallback } from "react";
 import { ApiError } from "../api/client";
 import type { Operations } from "../api/types";
-import { useAsk } from "../ui/Dialog";
+import { useAsk, useChoose } from "../ui/Dialog";
 import { questionOf, type Saved } from "./saving";
 
-export type Answers = Record<string, "Yes" | "No">;
+/** By the code of the question, the value of the choice. Most know only Yes and No; some have more, such as "WaitingToSend" or "Print". */
+export type Answers<Value extends string = "Yes" | "No"> = Record<string, Value>;
+
+/** Where Yes may do harm, as a claim that the payer has twice: No is the usual answer, and Enter gives it. */
+const careful: ReadonlySet<string> = new Set(["may_be_with_payer"]);
 
 /** More than any operation asks. It ends also when a server asks the same thing again and again. */
 const most = 20;
 
+const isYesOrNo = (values: readonly string[]) => values.every((value) => value === "Yes" || value === "No");
+
 /**
  * `const { saved, answers } = await saveAsking((Answers) => save({ Path, Body: { ...body, Answers } }, options))`. Who answered "No" to
- * something that the save depends on gets a refusal with the code `cancelled`: nothing was saved, and there is nothing to say about it.
+ * something that the save depends on gets a refusal with the code `cancelled`: nothing was saved, and there is nothing to say about it. So
+ * it is for a question with more choices (`saveAsking<"sendClaims", "Send" | "Print" | ...>`) that somebody closed without one.
  */
 export function useSaveAsking() {
   const ask = useAsk();
+  const choose = useChoose();
   return useCallback(
-    async <N extends keyof Operations>(
-      send: (answers: Answers) => Promise<Saved<N>>,
-    ): Promise<{ saved: Saved<N>; answers: Answers }> => {
-      const answers: Answers = {};
+    async <N extends keyof Operations, Value extends string = "Yes" | "No">(
+      send: (answers: Answers<Value>) => Promise<Saved<N>>,
+    ): Promise<{ saved: Saved<N>; answers: Answers<Value> }> => {
+      const answers: Answers<Value> = {};
       for (let count = 0; ; count++) {
         const saved = await send({ ...answers });
         const question = saved.ok ? undefined : questionOf(saved.error);
         if (!question || question.code in answers || count >= most) return { saved, answers };
-        const label = (value: string, otherwise: string) =>
-          question.choices.find((one) => one.value === value)?.label ?? otherwise;
-        const isYes = await ask({
-          title: "One question",
-          text: question.text,
-          yes: label("Yes", "Yes"),
-          no: label("No", "No"),
-        });
-        answers[question.code] = isYes ? "Yes" : "No";
+        const { code, text, choices } = question;
+        const title = "One question";
+        if (isYesOrNo(choices.map((one) => one.value))) {
+          const label = (value: string) => choices.find((one) => one.value === value)?.label ?? value;
+          const isYes = await ask({ title, text, yes: label("Yes"), no: label("No"), isCareful: careful.has(code) });
+          answers[code] = (isYes ? "Yes" : "No") as Value;
+          continue;
+        }
+        const chosen = await choose({ title, text, choices });
+        // Nothing was written before the question, so leaving it leaves all as it was.
+        if (chosen === null) return { saved: { ok: false, error: cancelled() }, answers };
+        answers[code] = chosen as Value;
       }
     },
-    [ask],
+    [ask, choose],
   );
 }
 
+const cancelled = () => new ApiError({ type: "", title: "Canceled", status: 409, code: "cancelled" }, null);
 export const isCancelled = (error: unknown): boolean => error instanceof ApiError && error.code === "cancelled";

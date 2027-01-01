@@ -10,8 +10,9 @@ The shared parts. No patient words in here, and no requests. It imports from not
 | `Segments`                                                                                             | One of a few side by side: a plan, a view, a filter. With more than five it is a menu by itself                                                    |
 | `Mark`, `Status`, `Tile`, `Face`, `Meter` in `Mark.tsx`                                                | A word on a light ground; a status: a dot, also in the practice's color, and its word; an icon on light blue; a person's letters; how much is used |
 | `Tabs`                                                                                                 | The parts of one record, as links                                                                                                                  |
-| `Panel` with `Section`, `Dialog`, `useAsk`, `Hint`                                                     | A short task beside the page; a question before something that can't be undone                                                                     |
-| `Bar`, `Loading`, `Empty`, `Failed`                                                                    | What is going on                                                                                                                                   |
+| `Rows` with `ActivityRow`, `TickRow`                                                                   | Short lists of two lines each within a card: what happened, what is to do                                                                          |
+| `Panel` with `Section`, `Dialog`, `useAsk`, `useChoose` (more than two answers), `Hint`                | A short task beside the page; a question before something that can't be undone                                                                     |
+| `Bar`, `Loading`, `Empty`, `Failed`; in a card `Locked`, `Nothing`                                     | What is going on                                                                                                                                   |
 | `useKeys`                                                                                              | The keys of a part. The list of keys (`?`) reads the same                                                                                          |
 | `dates.ts`, `money.ts`, `colors.ts`                                                                    | Days, cents, letters that can be read: `textOn` a practice's color, `readableInk` in it, `tintOf` for a light ground made from it                  |
 | `tokens.css`                                                                                           | Every color and size, by purpose. Nothing else names a color by its number                                                                         |
@@ -28,5 +29,9 @@ rows: `/dev/grid`.
 - `hint` of a column is what has no room in the cell. It shows on resting, on a tap, and from the row's menu.
 - `menu` is for the right click and for the button **...** that a row shows; `actions` for several marked rows, in a bar at the foot.
 - Rows are 44 pixels high, or 32 in compact. A long list begins with the small ones (`startsCompact`); each person can change it at a column's head.
+- `details` gives a row more below it: an arrow in the first column, and the right and left arrow keys, open and close it.
+- `keepsOrder` for a list whose order says something (a ledger): its heads don't sort. `startsAtEnd` opens it scrolled to its end.
+- `handle` has `scrollTo(key)`, `toEnd()` and `focus()`. What one reads stays where it is when rows come above it.
+- `onSelect` also says whether Ctrl was held (`{ withControl }`), for two lists that share one selection.
 - `isFixed` lets the first column stand still while the others are scrolled sideways.
 - `arrangement` and `onArrange` are for the app to keep for the person. The grid stores nothing.

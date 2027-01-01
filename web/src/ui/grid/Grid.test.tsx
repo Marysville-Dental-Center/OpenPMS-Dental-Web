@@ -4,7 +4,7 @@ import { type ComponentProps, useState } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../testing";
 import type { Column } from "./arrange";
-import { Grid } from "./Grid";
+import { Grid, type GridHandle } from "./Grid";
 
 giveSizes();
 beforeEach(cleanup);
@@ -76,7 +76,7 @@ test("arrows select, Shift selects a range, Ctrl only moves, Space turns around,
   expect(selected()).toEqual(["Example", "Trial", "Model"]);
   key("a", { ctrlKey: true });
   expect(selected()).toHaveLength(5);
-  expect(select).toHaveBeenLastCalledWith(new Set([100, 101, 102, 103, 104]));
+  expect(select).toHaveBeenLastCalledWith(new Set([100, 101, 102, 103, 104]), { withControl: false });
   key("Home");
   expect(selected()).toEqual(["Sample"]);
 });
@@ -354,4 +354,81 @@ test("small rows and large ones, as the list begins or as the person has chosen"
   fireEvent.click(screen.getByRole("menuitemradio", { name: "Small rows" }));
   expect(arrange).toHaveBeenLastCalledWith({ isCompact: false });
   expect(height()).toBe("44px");
+});
+
+test("a row with more to it opens by its arrow and by key, and what stands in it isn't the row", async () => {
+  const details = (row: Row) =>
+    row.name === "Example"
+      ? () => (
+          <button type="button" onClick={open}>
+            Attachment
+          </button>
+        )
+      : undefined;
+  const open = vi.fn();
+  const select = vi.fn();
+  render(<List details={details} onSelect={select} />);
+  const row = () => screen.getByRole("row", { name: /^Example/ });
+  expect(screen.getByRole("treegrid", { name: "People" })).toBeTruthy();
+  expect(row().getAttribute("aria-expanded")).toBe("false");
+  expect(screen.getByRole("row", { name: /^Trial/ }).getAttribute("aria-expanded")).toBeNull();
+  const arrow = row().querySelector("[data-opens]");
+  if (arrow) fireEvent.click(arrow);
+  expect(row().getAttribute("aria-expanded")).toBe("true");
+  await expectNoAxeFaults();
+  const inside = screen.getByRole("button", { name: "Attachment" });
+  fireEvent.pointerDown(inside, { pointerType: "mouse", button: 0 });
+  fireEvent.click(inside);
+  expect(open).toHaveBeenCalledTimes(1);
+  expect(select).not.toHaveBeenCalled();
+  const list = screen.getByRole("treegrid");
+  for (const name of ["ArrowDown", "ArrowDown", "ArrowLeft"]) fireEvent.keyDown(list, { key: name });
+  expect(screen.queryByRole("button", { name: "Attachment" })).toBeNull();
+  fireEvent.keyDown(list, { key: "ArrowRight" });
+  expect(screen.getByRole("button", { name: "Attachment" })).toBeTruthy();
+});
+
+test("a list whose order says something isn't sorted by its heads", () => {
+  render(<List keepsOrder arrangement={{ sorting: { column: "name", isDown: false } }} />);
+  expect(shown()).toEqual(["Sample", "Example", "Trial", "Test", "Model"]);
+  fireEvent.click(screen.getByRole("button", { name: "Name" }));
+  expect(shown()).toEqual(["Sample", "Example", "Trial", "Test", "Model"]);
+  fireEvent.contextMenu(screen.getByRole("button", { name: "Name" }), { button: 2 });
+  expect(screen.queryByRole("menuitemradio", { name: "Sort up" })).toBeNull();
+  expect(screen.getByRole("menuitem", { name: "Wider" })).toBeTruthy();
+});
+
+test("the page hears whether Ctrl was held", () => {
+  const select = vi.fn();
+  render(<List onSelect={select} />);
+  mouse("Example");
+  expect(select).toHaveBeenLastCalledWith(new Set([101]), { withControl: false });
+  mouse("Trial", { ctrlKey: true });
+  expect(select).toHaveBeenLastCalledWith(new Set([101, 102]), { withControl: true });
+});
+
+const long = Array.from({ length: 200 }, (_, index) => ({ id: index, name: `Row ${index}`, cents: 0 }));
+
+test("it can begin at its end, be told where to go, and keeps its place when rows come above", () => {
+  const scrolled: number[] = [];
+  Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, get: () => 100_000 });
+  Element.prototype.scrollTo = function (this: Element, to?: ScrollToOptions | number) {
+    if (typeof to !== "object" || to.top === undefined) return;
+    this.scrollTop = to.top;
+    scrolled.push(to.top);
+    fireEvent.scroll(this);
+  } as Element["scrollTo"];
+  const handle: { current: GridHandle | null } = { current: null };
+  const { rerender } = render(<List rows={long} startsAtEnd handle={handle} />);
+  expect(screen.getByRole("gridcell", { name: "Row 199" })).toBeTruthy();
+  act(() => handle.current?.scrollTo(50));
+  expect(screen.getByRole("gridcell", { name: "Row 50" })).toBeTruthy();
+  expect(screen.queryByRole("gridcell", { name: "Row 199" })).toBeNull();
+  const before = scrolled.at(-1) ?? 0;
+  const older = Array.from({ length: 10 }, (_, index) => ({ id: 1000 + index, name: `Older ${index}`, cents: 0 }));
+  rerender(<List rows={[...older, ...long]} startsAtEnd handle={handle} />);
+  const height = Number.parseFloat(document.querySelector<HTMLElement>("[data-row]")?.style.height ?? "");
+  expect(scrolled.at(-1)).toBe(before + 10 * height);
+  act(() => handle.current?.toEnd());
+  expect(screen.getByRole("gridcell", { name: "Row 199" })).toBeTruthy();
 });

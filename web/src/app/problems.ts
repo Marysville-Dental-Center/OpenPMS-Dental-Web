@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What is wrong, in words for the person in front of the screen. By the code only (docs/web-server.md).
 import { ApiError } from "../api/client";
+import { blockedText } from "../ui/Button";
 import { dateLimited, permissionName } from "./rights";
 
 export interface Trouble {
@@ -81,8 +82,9 @@ export function troubleOf(error: unknown): Trouble {
   const [needed, ...others] = problem.Permissions ?? [];
   if (error.status === 403 && needed) {
     const limit = problem.DateLimit;
-    const names = [needed, ...others].map((name) => `"${permissionName(name)}"`).join(" or ");
-    const text = limit ? dateLimited(needed, limit) : `You need the permission ${names}.`;
+    const text = limit
+      ? dateLimited(needed, limit)
+      : (blockedText({ needs: [needed, ...others].map(permissionName) }) ?? "");
     return { title: "You may not do this", text, request, isAway: false };
   }
   if (error.status === 412) return { ...changed, request, isAway: false };

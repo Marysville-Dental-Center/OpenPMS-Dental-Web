@@ -29,6 +29,7 @@ export function Dialog({
   useLayoutEffect(() => {
     const element = box.current;
     element?.showModal();
+    element?.querySelector<HTMLElement>("[data-first]")?.focus();
     return () => element?.close();
   }, []);
   return (
@@ -60,29 +61,84 @@ export interface Question {
   no?: string;
   /** It can't be undone. */
   isDanger?: boolean;
+  /** Yes may do harm: the keyboard begins at the harmless button, and none is filled. */
+  isCareful?: boolean;
 }
 
-const Ask = createContext<((question: Question) => Promise<boolean>) | null>(null);
+/** A question with more than two answers. */
+export interface ManyQuestion {
+  title: string;
+  text: ReactNode;
+  /** The word on each button says what it does. */
+  choices: readonly { value: string; label: string }[];
+  /** The one that most people take. */
+  usual?: string;
+}
 
-/** Asks a question and waits: `if (await ask({ title: "Delete this note?", ... })) remove()`. */
-export function useAsk(): (question: Question) => Promise<boolean> {
+interface Asked extends Omit<ManyQuestion, "choices"> {
+  buttons: readonly { value: string | null; label: string; kind: "plain" | "primary" | "danger"; isFirst?: boolean }[];
+  answer: (value: string | null) => void;
+}
+
+const Ask = createContext<((asked: Omit<Asked, "answer">) => Promise<string | null>) | null>(null);
+
+function useAsker() {
   const ask = use(Ask);
   if (!ask) throw new Error("useAsk needs an AskProvider around it");
   return ask;
 }
 
+/** Asks a question and waits: `if (await ask({ title: "Delete this note?", ... })) remove()`. */
+export function useAsk(): (question: Question) => Promise<boolean> {
+  const ask = useAsker();
+  return useCallback(
+    async ({ title, text, yes, no = "Cancel", isDanger = false, isCareful = false }) =>
+      (await ask({
+        title,
+        text,
+        buttons: [
+          { value: "yes", label: yes, kind: isDanger ? "danger" : isCareful ? "plain" : "primary" },
+          { value: null, label: no, kind: "plain", isFirst: isDanger || isCareful },
+        ],
+      })) === "yes",
+    [ask],
+  );
+}
+
+/** Asks for one of several and waits. `null`: closed without an answer. */
+export function useChoose(): (question: ManyQuestion) => Promise<string | null> {
+  const ask = useAsker();
+  return useCallback(
+    ({ title, text, choices, usual }) =>
+      ask({
+        title,
+        text,
+        buttons: [
+          ...choices.map(({ value, label }) => ({
+            value,
+            label,
+            kind: value === usual ? ("primary" as const) : ("plain" as const),
+            isFirst: value === usual,
+          })),
+          { value: null, label: "Cancel", kind: "plain" },
+        ],
+      }),
+    [ask],
+  );
+}
+
 export function AskProvider({ children }: { children: ReactNode }) {
-  const [asked, setAsked] = useState<(Question & { answer: (yes: boolean) => void }) | null>(null);
+  const [asked, setAsked] = useState<Asked | null>(null);
   const isOpen = useRef(false);
-  const ask = useCallback((question: Question) => {
+  const ask = useCallback((question: Omit<Asked, "answer">) => {
     // A second question while the first is open would be a dialog over a dialog.
-    if (isOpen.current) return Promise.resolve(false);
+    if (isOpen.current) return Promise.resolve(null);
     isOpen.current = true;
-    return new Promise<boolean>((resolve) => {
-      const answer = (yes: boolean) => {
+    return new Promise<string | null>((resolve) => {
+      const answer = (value: string | null) => {
         isOpen.current = false;
         setAsked(null);
-        resolve(yes);
+        resolve(value);
       };
       setAsked({ ...question, answer });
     });
@@ -93,15 +149,12 @@ export function AskProvider({ children }: { children: ReactNode }) {
       {asked && (
         <Dialog
           title={asked.title}
-          onClose={() => asked.answer(false)}
-          buttons={
-            <>
-              <Button kind={asked.isDanger ? "danger" : "primary"} onPress={() => asked.answer(true)}>
-                {asked.yes}
-              </Button>
-              <Button onPress={() => asked.answer(false)}>{asked.no ?? "Cancel"}</Button>
-            </>
-          }
+          onClose={() => asked.answer(null)}
+          buttons={asked.buttons.map(({ value, label, kind, isFirst = false }) => (
+            <Button key={label} kind={kind} isFirst={isFirst} onPress={() => asked.answer(value)}>
+              {label}
+            </Button>
+          ))}
         >
           {asked.text}
         </Dialog>

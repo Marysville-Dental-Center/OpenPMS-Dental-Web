@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, expect, test } from "vitest";
+import { ApiError } from "../api/client";
+import { AskProvider } from "../ui/Dialog";
+import { expectNoAxeFaults } from "../ui/testing";
+import { isCancelled, useSaveAsking } from "./questions";
+import type { Saved } from "./saving";
+
+beforeEach(cleanup);
+
+const question = (code: string, values: readonly string[]) =>
+  new ApiError(
+    {
+      type: "",
+      title: "",
+      status: 409,
+      code: "question",
+      question: { code, text: `About ${code}`, choices: values.map((value) => ({ value, label: `It is ${value}` })) },
+    },
+    null,
+  );
+
+let sent: Record<string, string>[] = [];
+let result: { saved: Saved<"sendClaims">; answers: Record<string, string> } | undefined;
+
+/** Asks each of these questions until it has an answer. */
+function Save({ questions }: { questions: readonly (readonly [code: string, values: readonly string[]])[] }) {
+  const saveAsking = useSaveAsking();
+  const press = async () => {
+    result = await saveAsking<"sendClaims", string>(async (answers) => {
+      sent.push(answers);
+      const open = questions.find(([code]) => !(code in answers));
+      return open ? { ok: false, error: question(...open) } : { ok: true, data: undefined as never, etag: null };
+    });
+  };
+  return (
+    <button type="button" onClick={() => void press()}>
+      Save
+    </button>
+  );
+}
+const start = async (...questions: Parameters<typeof Save>[0]["questions"]) => {
+  sent = [];
+  result = undefined;
+  render(
+    <AskProvider>
+      <Save questions={questions} />
+    </AskProvider>,
+  );
+  await click("Save");
+};
+const click = (name: string) => act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+
+const next = ["next_insurance_claims", ["WaitingToSend", "Send", "Print"]] as const;
+const payer = ["may_be_with_payer", ["Yes", "No"]] as const;
+
+test("a question with more than two choices shows them all, and the save goes again with the chosen one", async () => {
+  await start(next, payer);
+  expect(screen.getByRole("dialog").textContent).toContain("About next_insurance_claims");
+  await expectNoAxeFaults();
+  await click("It is Print");
+  expect(screen.getByRole("dialog").textContent).toContain("About may_be_with_payer");
+  await click("It is No");
+  expect(sent.at(-1)).toEqual({ next_insurance_claims: "Print", may_be_with_payer: "No" });
+  expect(result?.saved.ok).toBe(true);
+});
+
+test("who closes such a question saves nothing", async () => {
+  await start(next);
+  await click("Cancel");
+  expect(sent).toHaveLength(1);
+  expect(result?.saved.ok === false && isCancelled(result.saved.error)).toBe(true);
+});
+
+test("a claim that may be with the payer: the keyboard begins at No", async () => {
+  await start(payer);
+  expect(document.activeElement?.textContent).toBe("It is No");
+});

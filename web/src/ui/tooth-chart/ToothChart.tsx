@@ -156,7 +156,7 @@ export function ToothChart(props: ToothChartProps) {
           <p role="status">{reasons[status]}</p>
           {status === "noModels" && (
             <button type="button" onClick={() => setAttempt(attempt + 1)}>
-              Try again
+              Retry
             </button>
           )}
           <ToothChartWords content={content} />

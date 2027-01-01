@@ -4,8 +4,9 @@ import { useState } from "react";
 import { useLists } from "../../../app/lists";
 import { Button } from "../../../ui/Button";
 import { Dialog } from "../../../ui/Dialog";
+import { timeText } from "../../../ui/dates";
 import { CheckField } from "../../../ui/Field";
-import { type Appointment, type BookLists, lengthOf, timeText } from "../book/answers";
+import { type Appointment, type BookLists, lengthOf } from "../book/answers";
 import { type Brings, patternFor } from "./rules";
 
 /** What was ticked. `Pattern` only when the length changes. */

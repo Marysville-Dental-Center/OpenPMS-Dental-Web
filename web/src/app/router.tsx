@@ -17,7 +17,7 @@ import { NoPage, NotBuilt, Where } from "./NotBuilt";
 import { NoticeProvider } from "./notice";
 import { SidePanelProvider } from "./panel";
 import { PatientProvider } from "./patient";
-import { menus, nameOfPage, placeAt } from "./places";
+import { menus, nameOfPage, openingOf, placeAt } from "./places";
 import { Shell } from "./Shell";
 import { Wrong } from "./Wrong";
 
@@ -42,6 +42,16 @@ const home = createRoute({
   beforeLoad: () => {
     throw redirect({ to: "/appointments/book", replace: true });
   },
+});
+
+/** The patient without more: where a patient opens. */
+const patient = createRoute({
+  getParentRoute: () => root,
+  path: "/patients/$number",
+  beforeLoad: ({ params: { number } }) => {
+    if (/^\d+$/.test(number)) throw redirect({ href: openingOf(Number(number)), replace: true });
+  },
+  component: NoPage,
 });
 
 const menuRoutes = menus.map((name) =>
@@ -77,7 +87,7 @@ function PlacePage() {
 
 const rest = createRoute({ getParentRoute: () => root, path: "$", component: PlacePage });
 
-const routeTree = root.addChildren([home, where, rest, ...menuRoutes]);
+const routeTree = root.addChildren([home, patient, where, rest, ...menuRoutes]);
 
 export const newRouter = (history?: RouterHistory) =>
   createRouter({

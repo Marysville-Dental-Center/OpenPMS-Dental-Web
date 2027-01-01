@@ -79,7 +79,7 @@ export function PatientHeader({
             iconOnly={isNarrow || isSmall}
             entries={[
               { text: "Text", icon: "text", onSelect: () => void openPanel("text-message", { PatNum }) },
-              { text: "E-mail", icon: "mail", onSelect: () => void openPanel("email-compose", { PatNum }) },
+              { text: "Email", icon: "mail", onSelect: () => void openPanel("email-compose", { PatNum }) },
               { text: "Letter", icon: "letter", onSelect: () => void openPanel("letters", { PatNum }) },
             ]}
           >

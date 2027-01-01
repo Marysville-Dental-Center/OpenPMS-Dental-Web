@@ -175,7 +175,7 @@ function Cards() {
           <Facts
             facts={[
               { name: "Phone", value: "555-0142" },
-              { name: "E-mail", value: "sample@example.com" },
+              { name: "Email", value: "sample@example.com" },
               { name: "Work phone", value: "" },
             ]}
           />

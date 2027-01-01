@@ -41,7 +41,7 @@ export function NewMenu({ isNarrow }: { isNarrow: boolean }) {
         { text: "Task", icon: "tasks", onSelect: () => void openPanel("task", For), ...needed },
         { text: "Commlog", icon: "edit", onSelect: () => void openPanel("commlog", For), ...needed },
         { text: "Text", icon: "text", onSelect: () => void openPanel("text-message", For), ...needed },
-        { text: "E-mail", icon: "mail", onSelect: () => void openPanel("email-compose", For), ...needed },
+        { text: "Email", icon: "mail", onSelect: () => void openPanel("email-compose", For), ...needed },
         { text: "Letter or label", icon: "letter", onSelect: () => void openPanel("letters", For), ...needed },
         "line",
         { text: "New patient", icon: "person", onSelect: () => router.history.push("/where/patient-edit") },

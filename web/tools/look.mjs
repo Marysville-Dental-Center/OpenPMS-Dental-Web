@@ -141,7 +141,7 @@ const press = (words) => `(() => {
   return Boolean(found);
 })()`;
 const sideways = `[...document.querySelectorAll("*")]
-  .filter((one) => one.scrollWidth > one.clientWidth + 1 && one.role !== "grid")
+  .filter((one) => one.scrollWidth > one.clientWidth + 1 && !/grid$/.test(one.role ?? ""))
   .filter((one) => one === document.documentElement || ["auto", "scroll"].includes(getComputedStyle(one).overflowX))
   .map((one) => one.tagName + "." + one.className + ": " + one.scrollWidth + " in " + one.clientWidth)`;
 const axe = readFileSync(`${root}node_modules/axe-core/axe.min.js`, "utf8");

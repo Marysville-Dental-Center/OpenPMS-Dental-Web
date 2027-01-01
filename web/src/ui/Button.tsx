@@ -5,15 +5,20 @@ import { Icon, type IconName } from "./Icon";
 
 /** Why something can't be done now. It stays in its place and says so, instead of vanishing. */
 export interface Blocked {
-  /** The permission that is missing, by its name in Open PMS. */
-  needs?: string | undefined;
+  /** The permission that is missing, by its name in Open PMS. Of several, any one would be enough. */
+  needs?: string | readonly string[] | undefined;
   /** Any other reason, as a sentence. */
   why?: string | undefined;
 }
 
 /** The sentence for a blocked button or menu entry, or nothing when it may be used. */
 export function blockedText({ needs, why }: Blocked): string | undefined {
-  return needs ? `You need the permission "${needs}".` : why;
+  return needs
+    ? `You need the permission ${[needs]
+        .flat()
+        .map((name) => `"${name}"`)
+        .join(" or ")}.`
+    : why;
 }
 
 export interface ButtonProps extends Blocked {
@@ -35,6 +40,8 @@ export interface ButtonProps extends Blocked {
   ref?: Ref<HTMLButtonElement>;
   aria?: Pick<ComponentProps<"button">, "aria-expanded" | "aria-haspopup" | "aria-controls" | "aria-keyshortcuts">;
   tabIndex?: number;
+  /** In a question: the keyboard begins here. */
+  isFirst?: boolean;
 }
 
 export function Button(props: ButtonProps) {
@@ -65,6 +72,7 @@ export function Button(props: ButtonProps) {
       aria-pressed={pressed}
       aria-busy={busy || undefined}
       tabIndex={tabIndex}
+      data-first={props.isFirst || undefined}
       onClick={(event) => {
         if (reason || busy) event.preventDefault();
         else onPress?.();

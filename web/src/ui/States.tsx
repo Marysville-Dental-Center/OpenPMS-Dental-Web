@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ReactNode } from "react";
-import { Button } from "./Button";
+import { type Blocked, Button, blockedText } from "./Button";
 import { Icon } from "./Icon";
 import styles from "./States.module.css";
 
@@ -44,8 +44,28 @@ export function Failed({
         <Icon name="error" /> {title}
       </h2>
       {children}
-      {onRetry && <Button onPress={onRetry}>Try again</Button>}
+      {onRetry && <Button onPress={onRetry}>Retry</Button>}
       {request && <p className={styles.request}>Request {request}</p>}
+    </div>
+  );
+}
+
+/** A part of a page that this person may not see: it stands there and says what is missing. */
+export function Locked(blocked: Blocked) {
+  return (
+    <p className={styles.locked}>
+      <Icon name="lock" />
+      <span>Not shown to you. {blockedText(blocked)}</span>
+    </p>
+  );
+}
+
+/** One line in a card where there is nothing yet, with the button that begins it. */
+export function Nothing({ children, action }: { children: string; action?: ReactNode }) {
+  return (
+    <div className={styles.nothing}>
+      <p>{children}</p>
+      {action}
     </div>
   );
 }

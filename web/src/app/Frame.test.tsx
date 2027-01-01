@@ -249,7 +249,7 @@ test("a colleague's change of the patient shows by itself; that of another patie
 test("without the server the page says so and tries again", async () => {
   isAway = true;
   render(<Frame />);
-  const retry = await screen.findByRole("button", { name: "Try again" });
+  const retry = await screen.findByRole("button", { name: "Retry" });
   expect(screen.getByRole("alert").textContent).toContain("Open PMS can't reach its server");
   await expectNoAxeFaults();
   isAway = false;

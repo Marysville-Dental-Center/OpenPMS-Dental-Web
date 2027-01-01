@@ -506,7 +506,7 @@ test.each([
   expect(screen.queryByRole("grid")).toBeNull();
   await expectNoAxeFaults();
   refused = null;
-  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
   await screen.findByRole("grid", { name: "Procedures" });
 });
 

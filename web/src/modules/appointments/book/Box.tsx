@@ -2,7 +2,8 @@
 // One appointment in the book. It is drawn anew only when something on it has changed.
 import { type CSSProperties, memo } from "react";
 import { fromArgb, textOn } from "../../../ui/colors";
-import { type Appointment, type BookLists, lengthOf, minutesOf, type Patient, timeText } from "./answers";
+import { timeText } from "../../../ui/dates";
+import { type Appointment, type BookLists, lengthOf, minutesOf, type Patient } from "./answers";
 import styles from "./Book.module.css";
 import { coloredProcedures, insuranceOf, nameIn, textOf } from "./facts";
 import { type BookColors, groundOf, timeBar } from "./look";

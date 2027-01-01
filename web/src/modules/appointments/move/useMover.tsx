@@ -8,6 +8,8 @@ import { troubleOf } from "../../../app/problems";
 import { type Answers, isCancelled, useSaveAsking } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
 import { isInDoubt, useSave } from "../../../app/saving";
+import { blockedText } from "../../../ui/Button";
+import { timeText } from "../../../ui/dates";
 import {
   type Appointment,
   type Block,
@@ -16,7 +18,6 @@ import {
   lengthOf,
   minutesOf,
   type Patient,
-  timeText,
 } from "../book/answers";
 import { nameIn } from "../book/facts";
 import type { Held, Kind } from "../book/useHold";
@@ -73,7 +74,7 @@ export function useMover({ appointments, patients, blocks, lists, step }: MoverO
       missing(kind === "move" ? "AppointmentMove" : "AppointmentResize"),
       ...(kind === "move" && one.AptStatus === "Complete" ? [missing("AppointmentCompleteEdit")] : []),
     ].find((each) => each.needs || each.why);
-    if (needed) return needed.why ?? `You need the permission "${needed.needs}".`;
+    if (needed) return blockedText(needed) ?? null;
     if (kind === "move" && patients.get(one.PatNum ?? 0)?.IsSchedulingRestricted)
       return "Not allowed due to patient restriction: Appointment Scheduling.";
     return null;
