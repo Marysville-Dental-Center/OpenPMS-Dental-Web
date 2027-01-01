@@ -120,6 +120,12 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
   web/src/ui/image-viewer/window.test.ts (withFloats)
       from the same functions, and from GetGrayBitsShown and ReadGray in
       DicomImageReader.cs, the fork's own part, AGPL-3.0-or-later
+  web/src/ui/image-viewer/filters.ts and
+  web/src/ui/image-viewer/trial/asWindowsApp.mjs
+    the filters: smooth, auto contrast, sharpen, gamma and invert
+      from OpenPmsDentalBusiness/Imaging/ImageAdjust.cs, Describe in
+      ImageEnhance.cs, and GetGrayBitsShown and ReadGray in DicomImageReader.cs
+      beside it, the fork's own part, AGPL-3.0-or-later
   web/src/ui/image-viewer/ImageViewer.tsx (draggedLevels)
       from OpenPmsDental/User Controls/ControlImageDisplay.cs (RightDrag), the
       fork's own part, AGPL-3.0-or-later
