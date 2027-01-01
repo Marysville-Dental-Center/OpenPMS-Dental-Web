@@ -1380,8 +1380,10 @@ New features written down: 29. In both programs: 2.
 | Windows app | The rules that hold for a patient now can be read at any time | 2027-01-01 | Clinical decision support | 7 |
 | Windows app | Screenings of patients begin without the findings of the one before | 2027-01-01 | Public health screening | 7 |
 | Windows app | The notes of an evaluation | 2027-01-01 | Dental school | 7 |
-| Windows app | A report is found by words of its name or its group | 2027-01-01 | Reports | 6 |
 | Windows app | A condition of a list of one's own can be changed, and not only deleted and added again | 2027-01-01 | A report | 6 |
+| Windows app | A report is found by words of its name or its group | 2027-01-01 | Reports | 6 |
+| Windows app | Files that came with an e-mail go to a patient's images in one step | 2027-01-01 | E-mail inbox | 6 |
+| Web app | Files that came with an e-mail go to a patient's images in one step | 2027-01-01 | E-mail inbox | 6 |
 | Windows app | Update Custom Tracking changes the marked claims alone | 2027-01-01 | A report | 6 |
 | Windows app | What the chart refuses of a screening is named with its reason | 2027-01-01 | Public health screening | 7 |
 | Windows app | Who of a family has something else is named before "Same for entire family" replaces it | 2027-01-01 | Patient information | 2 |

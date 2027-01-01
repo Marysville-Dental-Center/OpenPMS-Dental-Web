@@ -18,8 +18,9 @@ Screenings of patients begin without the findings of the one before	2027-01-01	p
 The notes of an evaluation	2027-01-01	pages/dental-school.md#differs-from-the-windows-on-purpose	dental-school	-	yes
 The teeth seen from the tongue's side	2026-12-31	pages/chart.md	tooth-chart	FormToothChartingBig	yes
 The tooth chart tilted, turned and made larger	2026-12-31	pages/chart.md	tooth-chart	FormToothChartingBig	yes
-A report is found by words of its name or its group	2027-01-01	pages/reports.md#the-page	reports	-	yes
 A condition of a list of one's own can be changed, and not only deleted and added again	2027-01-01	pages/report.md#lists-of-ones-own	report	-	yes
+A report is found by words of its name or its group	2027-01-01	pages/reports.md#the-page	reports	-	yes
+Files that came with an e-mail go to a patient's images in one step	2027-01-01	pages/email.md#a-received-file-goes-to-a-patients-images	email	-	-
 Update Custom Tracking changes the marked claims alone	2027-01-01	pages/report.md#outstanding-insurance-claims	report	-	yes
 What the chart refuses of a screening is named with its reason	2027-01-01	pages/public-health.md#differs-from-the-windows-on-purpose	public-health	-	yes
 Who of a family has something else is named before "Same for entire family" replaces it	2027-01-01	pages/patient-edit.md	patient-edit	-	yes
