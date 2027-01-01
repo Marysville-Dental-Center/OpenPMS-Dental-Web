@@ -92,7 +92,10 @@ function Form({ answer, lists, onScreen, onClose, specialties }: Given & { speci
   const [typed, setClinic] = useState<number | null>(null);
   const ClinicNum = typed !== null && ClinicNums.includes(typed) ? typed : null;
   const [fault, setFault] = useState<string | null>(null);
-  const create = useSave("createPatientClone");
+  const create = useSave("createPatientClone", {
+    record: "the clone",
+    isAnswer: (error) => error.problem.PatNumClone !== undefined,
+  });
   const { select } = usePatient();
   const tell = useTell();
 

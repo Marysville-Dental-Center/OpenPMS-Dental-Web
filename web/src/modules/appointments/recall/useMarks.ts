@@ -9,10 +9,12 @@ const most = 500;
 const inParts = <T>(all: readonly T[]): T[][] =>
   Array.from({ length: Math.ceil(all.length / most) }, (_, at) => all.slice(at * most, (at + 1) * most));
 
+/** Written after the message went, in its run, which offers it again by itself; twice makes no difference. */
+const ownRule = { hasOwnRule: true };
 export function useMarks(isRecall: boolean) {
-  const { save: writeLogs } = useSave("createCommlogs");
-  const { save: ofRecalls } = useSave("setRecallStatuses");
-  const { save: ofPatients } = useSave("setReactivationStatus");
+  const { save: writeLogs } = useSave("createCommlogs", ownRule);
+  const { save: ofRecalls } = useSave("setRecallStatuses", ownRule);
+  const { save: ofPatients } = useSave("setReactivationStatus", ownRule);
   return {
     /** The API makes one commlog a day for each patient, however often this is asked. */
     log: async (rows: readonly One[], Mode_: "Email" | "Mail", statusName: string): Promise<boolean> => {

@@ -37,6 +37,7 @@ beforeEach(() => {
     const result = results.shift();
     if (result === "lost") throw new TypeError("lost");
     const { status, code } = result ?? { status: 201 };
+    if (status >= 400 && !code) return new Response("made-up words of a proxy", { status });
     const answer = code ? { type: "about:blank", title: "Made-up refusal", status, code } : { AdjNum: 5 };
     const type = { "Content-Type": code ? "application/problem+json" : "application/json", ETag: '"v1"' };
     return new Response(JSON.stringify(answer), { status, headers: type });
@@ -124,6 +125,8 @@ test("no answer: the page is closed, and Save again sends what was sent, whateve
 test.each([
   { status: 422, code: "validation_failed" },
   { status: 409, code: "made_up_refusal" },
+  // Claims that went: that is the answer, also to an earlier try.
+  { status: 503, code: "acknowledgement_unavailable" },
 ])("a no to that save opens the page again, and then a change is another save: $status", async (refusal) => {
   results = ["lost", refusal];
   await open();
@@ -160,6 +163,49 @@ test.each([
   await isOpen();
   expect(screen.getByRole("status").textContent).toBe("stored");
   expect(keys()).toBe(1);
+});
+
+test.each([
+  { status: 500, code: "internal" },
+  { status: 502, code: "upstream_failed" },
+  { status: 504, code: "made_up_fault" },
+  { status: 503 },
+  { status: 503, code: "save_stopped" },
+  { status: 503, code: "database_unavailable" },
+  { status: 503, code: "settings_unavailable" },
+])("after a fault of the server a part may be stored, so the same goes again: $status $code", async (fault) => {
+  results = [fault, "lost"];
+  await open();
+  await press("Save");
+  const first =
+    /^Something went wrong, so the adjustment may be saved already\. Press Save again: it is saved only once\./;
+  (await question()).getByText(first);
+  type("Second");
+  await press("Save again");
+  await waitFor(() => expect(sent).toHaveLength(2));
+  (await question()).getByText(first);
+  await press("Save again");
+  await isOpen();
+  expect(screen.getByRole("status").textContent).toBe("stored");
+  expect(sent.map(({ body }) => body.AdjNote)).toEqual(["First", "First", "First"]);
+  expect(keys()).toBe(1);
+});
+
+test.each([
+  { status: 502, code: "api_unreachable" },
+  { status: 503, code: "store_unavailable" },
+  { status: 503, code: "service_stopping" },
+  { status: 502, code: "link_refused" },
+])("a refusal before anything was done leaves the page open and shows its words: $status $code", async (refusal) => {
+  results = [refusal];
+  await open();
+  await press("Save");
+  await waitFor(() => expect(screen.getByRole("status").textContent).not.toBe("new"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  type("Second");
+  await press("Save");
+  await waitFor(() => expect(screen.getByRole("status").textContent).toBe("stored"));
+  expect(sent.map(({ body }) => body.AdjNote)).toEqual(["First", "Second"]);
 });
 
 test("who leaves is warned first, and nothing is kept in the browser", async () => {

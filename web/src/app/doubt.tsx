@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// A save that makes something new, or does something, and that got no answer: nobody knows whether it is done. Until an answer says so, the
-// page under this is closed, and the one thing that can be sent is that very save, with its key (saving.ts). Whoever leaves is warned.
+// A save that makes something new, or does something, and that got no answer, or a fault of the server: nobody knows whether it is done.
+// Until an answer says so, the page under this is closed, and the one thing that can be sent is that very save, with its key (saving.ts).
+// Whoever leaves is warned.
 import { createContext, type ReactNode, use, useCallback, useMemo, useRef, useState } from "react";
 import { ApiError } from "../api/client";
 import { Button } from "../ui/Button";
@@ -22,8 +23,9 @@ export function wordsOf(operation: string, record = "it"): DoubtWords {
   return { record, done: "done", again: "Try again" };
 }
 
-export const sentenceOf = ({ record, done, again }: DoubtWords): string =>
-  `No answer came, so ${record} may be ${done} already. Press ${again}: it is ${done} only once.${done === "saved" ? " Then you can change it." : ""}`;
+/** `isAnswered`: the server did answer, with a fault of its own. */
+export const sentenceOf = ({ record, done, again }: DoubtWords, isAnswered = false): string =>
+  `${isAnswered ? "Something went wrong" : "No answer came"}, so ${record} may be ${done} already. Press ${again}: it is ${done} only once.${done === "saved" ? " Then you can change it." : ""}`;
 
 /** One save in doubt, as `useSave` has it. */
 export interface Held {
@@ -36,6 +38,9 @@ export interface Held {
 interface Shown {
   words: DoubtWords;
   isInPanel: boolean;
+  /** Whether the first try was answered, with a fault. */
+  isAnswered: boolean;
+  /** Of the last try. */
   error: unknown;
   answer: (isAgain: boolean) => void;
   isSending: boolean;
@@ -60,6 +65,7 @@ export function DoubtProvider({ children }: { children: ReactNode }) {
   const hold = useCallback(
     (words: DoubtWords, isInPanel: boolean): Held => {
       const key = {};
+      let isAnswered: boolean | undefined;
       const end = () => {
         const shown = now.current.get(key);
         if (!shown) return;
@@ -70,7 +76,8 @@ export function DoubtProvider({ children }: { children: ReactNode }) {
       const wait = (error: unknown) =>
         new Promise<boolean>((resolve) => {
           note(key, true, { isInPanel, isInDoubt: true });
-          put(key, { words, isInPanel, error, answer: resolve, isSending: false });
+          isAnswered ??= !isPlain(error) && (error as ApiError).status >= 500;
+          put(key, { words, isInPanel, isAnswered, error, answer: resolve, isSending: false });
         });
       return { wait, end };
     },
@@ -104,7 +111,7 @@ export function DoubtProvider({ children }: { children: ReactNode }) {
 }
 
 function Question({ shown, onAgain, onLeave }: { shown: Shown; onAgain: () => void; onLeave: () => void }) {
-  const { words, error, isInPanel, isSending } = shown;
+  const { words, error, isInPanel, isAnswered, isSending } = shown;
   const why = useMemo(() => (isPlain(error) ? null : troubleOf(error)), [error]);
   return (
     <Dialog
@@ -121,7 +128,7 @@ function Question({ shown, onAgain, onLeave }: { shown: Shown; onAgain: () => vo
         </>
       }
     >
-      <p>{sentenceOf(words)}</p>
+      <p>{sentenceOf(words, isAnswered)}</p>
       {why && <p>{[why.title, why.text].filter(Boolean).join(". ")}</p>}
     </Dialog>
   );

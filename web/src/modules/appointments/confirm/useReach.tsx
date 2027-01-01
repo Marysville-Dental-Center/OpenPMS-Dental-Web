@@ -53,7 +53,7 @@ export function useReach(lists: ReachLists, whoOf: (PatNum: number) => Who | und
   const email = useEmail();
   const opens = useRef(new OpenSends());
   const timeAt = useTimeAt();
-  const marking = useSave("confirmAppointments");
+  const marking = useSave("confirmAppointments", { hasOwnRule: true });
   const logging = useSave("logAuditLines");
 
   const statusOf = (way: Way) => Number(prefOf(lists.Prefs, wayWords[way].pref));

@@ -122,9 +122,26 @@ const inDoubt = new Set(["save_in_doubt", "idempotency_in_progress"]);
 export const isInDoubt = (error: unknown): boolean =>
   error instanceof ApiError ? inDoubt.has(error.code) : error instanceof TypeError;
 
+/** The server was asked and says itself why nothing was begun; `_refused`: another company that it asked has said no. */
+const isSurelyNot = (error: ApiError): boolean =>
+  error.code === "api_unreachable" ||
+  (error.status === 502 && error.code.endsWith("_refused")) ||
+  (error.status === 503 && !["no_problem", ...stopsHalfway].includes(error.code));
+/** With these a part may be stored, and the same save with its key goes on from there. */
+const stopsHalfway = ["save_stopped", "database_unavailable", "settings_unavailable"];
+
+/**
+ * Whether a save may be done although it came back with an error: no answer, or a fault of the server while it was at it. A save is stored in
+ * several steps, so after a 5xx a part of it can be there.
+ */
+export const mayBeDone = (error: unknown): boolean =>
+  isInDoubt(error) || (error instanceof ApiError && error.status >= 500 && !isSurelyNot(error));
+
 /** A no for that try alone. Of the first one it says nothing: nobody is signed in any more, or the server is away. */
 const isForThisTry = (error: unknown): boolean =>
   error instanceof ApiError &&
+  // The claims went; only what was kept of them can't be read just now.
+  error.code !== "acknowledgement_unavailable" &&
   (error.status === 401 || error.status === 429 || error.status >= 500 || ofThisTry.has(error.code));
 const ofThisTry = new Set(["another_user", "in_hand", "csrf_failed", "send_again", "operation_not_allowed"]);
 
@@ -146,6 +163,8 @@ export interface Doubt {
    * nobody waits for, or what asks the server what became of it. It must not let anything else go out in place of the lost one.
    */
   hasOwnRule?: boolean;
+  /** A fault of the server that says all the same what was made, as a clone whose insurance wasn't copied. */
+  isAnswer?: (error: ApiError) => boolean;
 }
 
 export interface SaveOptions {
@@ -174,13 +193,13 @@ export type Saved<N extends Name> =
  * `const { save, isSaving } = useSave("confirmAppointment")`, then `await save({ Path, Body }, { etag, screens })`. It never throws: what
  * went wrong is in the answer, for `troubleOf`.
  *
- * A save without a version makes something new or does something, so a second one would do it twice. When no answer comes to it, it doesn't come
- * back: the page is closed under a question, and the same save goes once more, until an answer is there (doubt.tsx). With a version the API refuses a
- * second one by itself.
+ * A save without a version makes something new or does something, so a second one would do it twice. When nobody knows what became of it
+ * (`mayBeDone`), it doesn't come back: the page is closed under a question, and the same save goes once more, until an answer is there
+ * (doubt.tsx). With a version the API refuses a second one by itself.
  */
 export function useSave<N extends Name>(
   name: N,
-  { record, words, hasOwnRule = false }: Doubt = {},
+  { record, words, hasOwnRule = false, isAnswer }: Doubt = {},
 ): { save: (inputs: Inputs<N>, options?: SaveOptions) => Promise<Saved<N>>; isSaving: boolean } {
   const memory = useQueryClient();
   const [running, setRunning] = useState(0);
@@ -197,8 +216,8 @@ export function useSave<N extends Name>(
       for (const one of all) one.end();
     };
   }, []);
-  const spoken = useRef({ record, words });
-  spoken.current = { record, words };
+  const spoken = useRef({ record, words, isAnswer });
+  spoken.current = { record, words, isAnswer };
 
   /** Goes out once, with its key. */
   const sendOnce = useCallback(
@@ -264,11 +283,12 @@ export function useSave<N extends Name>(
           if (saved.ok) return saved;
           const { error } = saved;
           if (!asks || !isHere.current) return saved;
+          if (error instanceof ApiError && spoken.current.isAnswer?.(error)) return saved;
           if (isOld && error instanceof ApiError && error.code === "signer_ended") {
             kept.current = now;
             return saved;
           }
-          if (!isInDoubt(error) && !(isOld && isForThisTry(error))) return saved;
+          if (!mayBeDone(error) && !(isOld && isForThisTry(error))) return saved;
           isOld = true;
           if (!waits) {
             const { record, words } = spoken.current;
