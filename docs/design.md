@@ -429,9 +429,11 @@ sequenceDiagram
   after 15 minutes.
 - **HTTPS where the scanner has it.** Scanners make their own certificates, which nobody has signed. So Setup shows the certificate's mark once, and
   from then on only that certificate is accepted. Where a scanner speaks only HTTP, Setup says that pages cross the office's network unlocked.
-- **A scanner that asks for a name and password** gets those from Setup; they are kept in the server's key store. A code that is typed at the
-  scanner itself is not supported at first. Whether scanners ask for one over eSCL is not verified.
-- **The page can't name an address.** It names a scanner from the list. Otherwise the web server could be used to reach other machines.
+- **A scanner that asks for a name and password** gets those from Setup; they are kept in the server's key store. They are sent only over
+  HTTPS: beside an address without it they are refused, and Setup says what to do. A code that is typed at the scanner itself is not supported at
+  first. Whether scanners ask for one over eSCL is not verified.
+- **The page can't name an address, and neither can a scanner.** The page names a scanner from the list. No redirect is followed, and of the address
+  a scanner gives a job only the path is used. Otherwise the web server could be used to reach other machines.
 - **Busy** is said with the scanner's name. A job that was left is ended, so that the next person can scan.
 
 **Which scanners.** The open source program [sane-airscan](https://github.com/alexpevzner/sane-airscan) keeps a list of tried devices: 207, of them 138

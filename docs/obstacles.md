@@ -456,6 +456,25 @@ browser on purpose. Windows itself keeps some keys (`Alt+F4`, those with the Win
 - Not tried: touch, Safari, a screen reader, zoom. Not built: the perio chart in pictures, and the tools that draw on the chart.
 - The room that is made for primary tooth L beside 21 is given to L; the Windows app moves J.
 
+### What spike 8 showed so far (2026-12-31): scanning, against a stand-in
+
+**The code for scanning stands and holds against a scanner that behaves badly. No real scanner was asked yet,** so the question is still open.
+
+[`crates/scanning`](../crates/scanning) asks one scanner, by its address, over HTTP or HTTPS. It was tried only against a stand-in: a small server in
+the tests, on the same computer, which says what a test tells it.
+
+- **Tried:** ten sheets, both sides, in the right order; the glass; over HTTPS (TLS 1.2 and 1.3) with a certificate of its own that is expired and
+  has another name; a scanner that is busy, warms up, has no paper, a jam or an open cover; one that is cancelled in the middle.
+- **Tried, and refused or ended in time:** another certificate, and the right one from somebody without its key; answers without end, too large, broken
+  off or silent; XML that isn't any, is too deep or brings its own entities; redirects; pages that aren't pictures. Every job is ended at the scanner,
+  also when nobody waits for it any more.
+- **Where the protocol is known from:** the source of [sane-airscan](https://github.com/alexpevzner/sane-airscan), which is tried with many devices.
+  The specification can be had only by accepting a license and was not read. What neither shows is marked "not verified" in the code.
+- **Not tried:** any real scanner. So not known: whether scanners can speak TLS 1.2 or later with a certificate that is accepted here (older ones may
+  not), whether and how they ask for a name and password, whether the limits of time and size fit, and whether both sides really come.
+- **Still to do for this spike:** ten sheets on a real scanner, with `cargo run -p scanning --example scan`; a PDF printed without the dialog; a label on a
+  printer in the network.
+
 ## Related
 
 [design.md](design.md) · [image-viewer.md](image-viewer.md) · [helper.md](helper.md) · [ui.md](ui.md) · [parity.md](parity.md) · [plan.md](plan.md) · [decisions.md](decisions.md)
