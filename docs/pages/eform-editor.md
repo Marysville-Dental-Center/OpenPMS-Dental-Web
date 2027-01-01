@@ -5,7 +5,7 @@
 The windows are `FrmEFormDefs` with `FrmEFormPicker` and `FrmEFormSetup`, `FrmEFormDefEdit` with `FrmEFormDef`, a window for each kind of field (`FrmEForm…Edit`), `FrmEFormFieldPicker`, `FrmEFormFieldChildren`,
 `FrmFont` and `FrmParagraph`. A *layout* is what the program calls an eForm def. An *eForm* is one that somebody fills ([eform-fill.md](eform-fill.md)).
 
-**Status.** 2027-01-01. Built is part 1, [the list](#the-list), but for what waits there. The editor is planned, and [what was open is decided](#decided). It goes the same ways as the [editor of sheets](sheet-editor.md) wherever the two have the same thing to do.
+**Status.** 2027-01-01. Built are parts 1 to 3: [the list](#the-list), but for what waits there, and of [the editor](#the-editor) the look, the order and the layout's own properties, walked on the API's trial server with a field of each kind. What a field asks, its conditions, words and links are still changed in the Windows app. The rest is planned, and [what was open is decided](#decided). It goes the same ways as the [editor of sheets](sheet-editor.md) wherever the two have the same thing to do.
 
 ## How an eForm differs from a sheet
 
@@ -45,7 +45,7 @@ Built, in `web/src/modules/setup/eforms`. One section of `/setup/forms`, beside 
 | The list, in the order of the names | The same, with a search, and when a form is due where the server says it |
 | Add: blank, or one that comes with the program | **Add**: a blank one. Those that come with the program wait for the server: [E1](#what-the-api-lacks) |
 | Duplicate | **Copy**, with " Copy" behind its name as there, and its texts in every language |
-| Double click | The panel of the eForm, with its name to change, its pages, fields, languages and spaces, and when it is due. **Edit** comes with the editor; until then it says that the Windows app has it |
+| Double click | The panel of the eForm, with its name to change, its pages, fields, languages and spaces, and when it is due, and **Edit** |
 | Delete, in the editor | In the panel, and later in the editor too. It asks first. One that a rule for due forms names can't be deleted, and the panel has the rules |
 | Import, Export | With part 8. Several files at once; one that is no eForm is named and left out, as there |
 | eForm Setup | **eForm Setup**, below the list: space below and to the right, and whether a typed allergy or problem that the list doesn't have is imported as Other |
@@ -55,9 +55,9 @@ The first time the list is opened in a practice without any eForm, the program p
 
 ## The editor
 
-Left the form, as the page for filling draws it; at the right what is chosen, and above it the list of all fields by page. On a narrow window the right part is a panel. It needs `Setup`; without it a layout can be looked at.
+Left the form, as the page for filling draws it; at the right what is chosen, what can hardly be meant so, and the properties. On a narrow window the right part stands below. It needs `Setup`; without it a layout can be looked at.
 
-**One drawing.** The form here and the form that a patient fills come from the same code: `web/src/modules/forms/eform` has the rules (`rules.ts`), the rich text (`rich.ts`) and the fields (`FormFields.tsx`). So the editor is to stand in
+**One drawing.** The form here and the form that a patient fills come from the same code: `web/src/modules/forms/eform` has the rules (`rules.ts`), the rich text (`rich.ts`) and the fields (`FormFields.tsx`). So the editor stands in
 `web/src/modules/forms/eform/editor`, and not in the setup's module, as modules take nothing from each other. What it shows is what the patient gets.
 
 **How wide.** Three buttons: as on a wide screen (the layout's width), a tablet, a phone. The program tells one to pull its window for that.
@@ -124,17 +124,17 @@ Everything that the mouse can do has a key. A screen reader hears the field's la
 
 | | Mouse or finger | Keyboard |
 |---|---|---|
-| Go to a field | Click | Tab and Shift+Tab, in the form's order; or in the list |
-| Choose several | Ctrl and click; a frame drawn from an empty place | Ctrl+Space adds or takes away; Shift with the arrows in the list; Ctrl+A all of the page |
-| Move | Drag: a line shows where it goes, above, below or beside another | Alt with up and down, by a row; Alt with left and right, beside the one before or away from it |
-| To another page | Drag to its name in the list | Alt with Page Up and Page Down |
-| Width | Drag the field's right edge | The number at the right |
+| Go to a field | Click | Tab goes into the form, and the arrows from field to field; Home and End |
+| Choose several | Ctrl and click; Shift and click, from the last one to this | Ctrl+Space adds or takes away; Shift with the arrows; Ctrl+A all of the page |
+| Move | Drag: a line shows where it goes, above, below or beside another. Or the buttons **Up**, **Down**, **Beside**, **Apart** | Alt with up and down, by a row; Alt with left and right, beside the one above or away from it |
+| To another page | Drag; **Page before**, **Next page** | Alt with Page Up and Page Down |
+| Width (part 4) | Drag the field's right edge | The number at the right |
 | Add | A button; it comes behind what is chosen, else at the end of the page | The same |
 | Copy, cut, paste | The buttons | Ctrl+C, Ctrl+X, Ctrl+V. Also from one layout to another, with the texts in other languages |
 | Undo, redo | The buttons | Ctrl+Z, Ctrl+Y |
 | Delete | The button | Delete. No question, as it can be undone |
-| Open what one sets | Click: it stands at the right | Enter |
-| Out of it all | Click on an empty place | Escape |
+| Open what one sets | Click: it stands at the right | The same |
+| Out of it all | | Escape |
 
 - **Beside each other** go text, dates, check boxes, choices and labels. The others have a row of their own, and the page says so instead of refusing in silence.
 - **A row has one kind of width**, percent or units. Changing one changes all of its row, as there, in one step. Percent that come to more than 100 are divided, and the page shows what becomes of them.
@@ -152,7 +152,7 @@ What hangs on what is the hardest to see in the old window. It names a parent by
 | One, several, a page | The same box for what is chosen. Different ones stay empty until somebody sets them |
 | What shows it | At each field "shows when *Do you smoke?* is checked", and at the parent how many hang on it, with a way to each. Chosen, both are marked in the form |
 | A label is changed | What hangs on it goes along, and the page says how many. The program asks, but for insurance, and with No they always show. Here undo takes it back |
-| A parent is deleted, or cut | What hangs on it would always show. The page names it and offers to delete it too, or to take the condition away |
+| A parent is deleted | What hangs on it would always show. The page names it and offers to delete it too, or to take the condition away. Of one that is cut nothing is asked: what hangs on it is marked until it stands somewhere again |
 
 **Marked as wrong**, also in a layout that came so:
 
@@ -202,7 +202,7 @@ With a list of everything that is wrong, not one after the other, and a click go
 ## Two people at one layout
 
 As with [sheets](sheet-editor.md#two-people-at-one-layout): each save goes with the version that was read (`If-Match`); refused (412), the page reads the layout again and puts both together field by field. Where both changed the same field, both are
-shown side by side and one is chosen. Here the **order** is a thing of its own: where both moved fields, the other one's order is taken, and mine is offered.
+shown side by side and one is chosen. Here the **order** is a thing of its own: where both moved fields, the other one's order stands there, and mine is offered.
 
 `eformdef.updated` says "Somebody has changed this layout" at once. A lost answer: the very same save goes again with the same key, before anything else. What isn't saved is asked about when one leaves.
 
@@ -217,7 +217,7 @@ The page says so, "Forms that are filled already stay as they are", where somebo
 
 ## What is never lost
 
-- **A kind of field, a link, a member that the page doesn't know** stays and is named. A field that wasn't changed is sent with its number and nothing else, and so the server keeps every member of it. To be proved on a real server with each kind before part 3 counts as built.
+- **A kind of field, a link, a member that the page doesn't know** stays and is named. A field that wasn't changed is sent with its number and nothing else, and so the server keeps every member of it. Proved on a real server with each of the ten kinds: moved, saved and read again, only what was changed was different.
 - **Before each save** the page counts: every field that was read must be there, changed, or deleted by somebody. Otherwise it isn't sent, and the page says so. That is a test of its own.
 - **Texts in a language that the practice no longer has** stay with their fields, and are counted.
 - **A file that is imported** and has something unknown is taken with it, or refused with the reason.
