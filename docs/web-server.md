@@ -47,6 +47,8 @@ with it; what isn't on it is answered with 404 `operation_not_allowed`.
 
 Then the page asks the API, through the web server: `getAuthMe` (rights), `getCapabilities` (time zone, what this API can do), `getReferenceData` (lists).
 
+- **The password** of `POST /app/signin` is the one of the Windows account. The web server gives it to the practice's directory to be checked and to nobody else: never to the API, never
+  into a log, an error text or a file. It is wiped from memory after the check.
 - The cookie is the browser's and the server's matter. Scripts can't read it, and the page never sees a token of the API.
 - `SessionId` is a number for this sign-in, not a secret. `CsrfToken` is a secret and stays in memory.
 

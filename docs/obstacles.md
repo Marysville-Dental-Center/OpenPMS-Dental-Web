@@ -19,7 +19,7 @@ the [spikes](#spikes): small try-outs that answer a question before much is buil
 | 8 | [Sign-in and rights on shared computers](#8-sign-in-and-rights-on-shared-computers) | middle | high | Two kinds of workstation |
 | 9 | [Both apps on the same data](#9-both-apps-on-the-same-data) | middle | middle | One API, versions of records |
 | 10 | [Operations shaped for the Windows app](#10-operations-shaped-for-the-windows-app) | middle | middle | Screen reads, parts, few additions |
-| 11 | [Appointment book: many columns, dragging](#11-appointment-book-many-columns-dragging) | middle | middle | Page elements, spike first |
+| 11 | [Appointment book: many columns, dragging](#11-appointment-book-many-columns-dragging) | middle | middle | Page elements; tried, fast enough |
 | 12 | [Tooth chart](#12-tooth-chart) | middle | middle | The same models in WebGL |
 | 13 | [Server or network away](#13-server-or-network-away) | middle | high | Copies of the schedule |
 | 14 | [Browsers: differences, updates, leaks](#14-browsers-differences-updates-leaks) | high | middle | Few browsers, settings for a practice |
@@ -204,7 +204,7 @@ be all: each page's design checks again.
 
 It is open all day, on large screens, and every stutter is felt.
 
-**Noticed early by:** spike 5; the speed test with a full day.
+**Noticed early by:** [spike 5](#what-spike-5-showed-2026-12-31), done; the speed test with a full day.
 
 | Way | For | Against |
 |---|---|---|
@@ -367,15 +367,43 @@ A spike is a small try-out that is thrown away. Each answers one question. They 
 | **2** | Are 16-bit X-rays fast and right in a browser? | Ten made-up images of all kinds look the same as in the Windows app, opened within a second, brightness moves without stutter, also on a tablet | One page with one image, no sign-in. Size M | Phase 3 ends |
 | **3** | Does our paper match? | One statement, one claim form, one label, laid over the Windows app's: nothing off by more than half a millimeter; same line breaks | A command that makes three PDFs. Size M | Phase 2 |
 | **4** | Can the helper take an X-ray? | From a click in the page to an image filed in the trial server, with one sensor source: first the TWAIN Working Group's sample source, later one real sensor; stopping anything in the middle loses nothing | The helper with its one job. Size M | Phase 4 |
-| **5** | Is an appointment book from page elements fast enough? | 30 columns, 400 appointments, dragging at 60 frames on an ordinary office computer; which function keys each browser gives us | One page with made-up data. Size S | Phase 1 |
 | **6** | Does the tooth chart look the same? | The Windows app's models in the browser; five made-up mouths side by side; under 50 ms for a change | One page. Size M | Phase 3 |
 | **7** | Is a signature valid in both apps? | Signed here and checked there, both ways, with notes that have line breaks and special characters | One page with a box, on the trial server. Size S | Phase 3 |
 
 | **8** | Do scanning and printing work with nothing on the computer? | Ten sheets, both sides, from a scanner in the network by its address, over HTTPS with its own certificate; a PDF printed from Chrome and Edge without the dialog; a label on a printer in the network, its size right | A command that scans and prints, and one page. Size S | Phase 2 |
 
-**Order:** 5 and 1 first, as the frame depends on them; 3 and 8 next, as they are needed for the first phase in which people work; 2, 6, 7. Spike 4 runs
+**Order:** 1 first, as sign-in depends on it; 3 and 8 next, as they are needed for the first phase in which people work; 2, 6, 7. Spike 4 runs
 beside them, as the owner has asked for the helper and it depends on no other part.
 What a spike shows is written into this file, and the question is taken out.
+
+### What spike 5 showed (2026-12-31)
+
+**Page elements are fast enough for the appointment book. The function keys can be used.**
+
+Measured in Chromium 159 on Linux, without the graphics card, on a processor of 2020 (8 cores, 2.9 GHz) that had much other work. "4 times slower" is the browser's own brake. Each
+appointment had its name and up to eight lines, its stripe of times and color, and overlapping ones stood side by side.
+
+| | Goal | 30 columns, 400 appointments | The same, 4 times slower | 12 columns, 150 appointments, 4 times slower |
+|---|---|---|---|---|
+| Another day, drawn whole | 150 ms, at most 300 | 87 to 146 ms | 298 to 446 ms | 125 to 149 ms |
+| A colleague's change, drawn | | 7 to 9 ms | 27 to 60 ms | 18 to 27 ms |
+| Dragging | 60 frames a second, never below 30 | 60 | 36 to 39 | 61 |
+| After letting go | | 17 ms | 44 to 49 ms | 28 ms |
+
+- The time the API needs comes on top for another day. So the largest book on a slow computer misses the goal of 300 ms; an ordinary one does not.
+- How it must be built: the appointment stays where it is, and a copy of its picture moves without React; each column is drawn only when one of its own appointments has changed, so one
+  change draws 1 to 6 boxes of 400; appointments that didn't change must stay the same objects in memory.
+- Not tried: an ordinary office computer with Windows, a tablet, dragging by touch, Edge, Firefox.
+
+**Keys,** pressed for real in the same browser, on Linux:
+
+| | A page in a tab | The page installed as an app, or opened in a window of its own |
+|---|---|---|
+| `F1` to `F12`, `Ctrl` with P, F, S, O, K, D, H, J, G, E, R, U and 1 to 9, `Alt` with letters and the left arrow | The page gets them, and can keep the browser from acting | The same |
+| `Ctrl+N`, `Ctrl+T`, `Ctrl+W`, `Ctrl+Tab` | The browser keeps them | The page gets them |
+
+So `F1` to `F12` can be the views, as in the Windows app. Keys that only an installed app gets are not used, as the keys would differ from computer to computer. `Ctrl+R` is left to the
+browser on purpose. Windows itself keeps some keys (`Alt+F4`, those with the Windows key); that and Edge are looked at with the first slice.
 
 ## Related
 

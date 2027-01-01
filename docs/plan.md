@@ -236,9 +236,9 @@ Since 2026-12-31. Each folder is changed only by the one who has it. Others ask.
 | Who | Folders | What |
 |---|---|---|
 | **Server** | `crates/web-server` (but not its `helper_*.rs`), `crates/api-client`, `web/src/api`, `docs/web-server.md`, the scripts that generate from the specification | Sessions, sign-in, passing on, events, headers, logs; spikes 5 and 1; the types |
-| **Page** | `web/src/ui`, `web/src/app`, `docs/ui.md` | Shared parts, the grid, the frame, search with old names. At first with made-up answers |
+| **Page** | `web/src/ui`, `web/src/app`, `web/src/modules/appointments`, `docs/ui.md` | Shared parts, the grid, the frame, search with old names, the first slice's page. At first with made-up answers |
 | **Helper** | `crates/helper`, `crates/helper-protocol`, `crates/web-server/src/helper_*.rs` | Pieces 1 to 6 of [helper.md](helper.md#in-which-order-it-is-built). *Server* only mounts its part of the web server |
-| Nobody yet | `crates/paper`, `crates/scanning`, `web/src/modules` | Modules begin when the shared parts stand. The first slice's pages are made by *Server* and *Page* together |
+| Nobody yet | `crates/paper`, `crates/scanning`, the other folders of `web/src/modules` | Modules begin when the shared parts stand |
 | Coordinator | All other documents, `docs/inventory`, the files in the top folder, `.github` | What concerns all; reads and pushes |
 
 *Server* and *Page* meet in [web-server.md](web-server.md) and nowhere else. A new library is a line in [decisions.md](decisions.md#building-blocks) first, and goes in with its lock file in a
