@@ -13,7 +13,8 @@ interface Selected {
   /** Whether this window goes along when another patient is selected in another window. */
   follows: boolean;
   setFollows: (follows: boolean) => void;
-  select: (PatNum: number) => Promise<void>;
+  /** `null`: nobody, as after a patient was merged into another or may not be opened. A patient's page then gives way to the first page. */
+  select: (PatNum: number | null) => Promise<void>;
 }
 
 const Context = createContext<Selected | null>(null);
@@ -30,7 +31,7 @@ const inAddress = (path: string): number | null => {
 };
 
 /** What windows say to each other: a number that was selected, or "is anybody there?" and the answer to the one who asked. */
-type Said = { PatNum: number } | { asks: string } | { answers: string };
+type Said = { PatNum: number | null } | { asks: string } | { answers: string };
 const channelName = "openpms-patient";
 /** In `window.name`, which outlives a reload and is no storage that others read. */
 const staying = "openpms-stays";
@@ -52,7 +53,7 @@ export function PatientProvider({ children }: { children: ReactNode }) {
     window.name = is ? "" : staying;
   }, []);
 
-  const take = useCallback((next: number) => {
+  const take = useCallback((next: number | null) => {
     if (now.current.PatNum === next) return;
     const last = now.current.PatNum;
     setPatNum(next);
@@ -65,17 +66,19 @@ export function PatientProvider({ children }: { children: ReactNode }) {
 
   /** On a patient's page the address changes too, and the module stays. */
   const show = useCallback(
-    (next: number) => {
+    (next: number | null) => {
       take(next);
       const from = inAddress(now.current.path);
-      if (from !== null && from !== next)
-        router.history.push(now.current.path.replace(/^\/patients\/\d+/, `/patients/${next}`));
+      if (from === null || from === next) return;
+      // Back would lead to whom one may not see.
+      if (next === null) router.history.replace("/");
+      else router.history.push(now.current.path.replace(/^\/patients\/\d+/, `/patients/${next}`));
     },
     [router, take],
   );
 
   const select = useCallback(
-    async (next: number) => {
+    async (next: number | null) => {
       if (next !== now.current.PatNum && inAddress(now.current.path) !== null && !(await mayLeave())) return;
       show(next);
       if (now.current.follows) channel.current?.postMessage({ PatNum: next } satisfies Said);

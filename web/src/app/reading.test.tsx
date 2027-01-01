@@ -208,3 +208,66 @@ test("an answer that was on its way when a colleague saved is read again", async
   await waitFor(() => expect(result.current.book.data?.data.DateFrom).toBe("new"), { timeout: 2000 });
   expect(asked).toHaveLength(2);
 });
+
+test("each time that somebody opens a patient the API hears of it, and of nothing else as an opening", async () => {
+  const isMarked = () => asked.map(({ headers }) => headers.has("Openpms-Background"));
+  let last = 7;
+  answerWith = (address) => {
+    const PatNum = Number(/treatplanmodules\/(\d+)/.exec(address)?.[1]);
+    const isHeld = asked.at(-1)?.headers.get("If-None-Match") === `"${PatNum}"`;
+    const headers = { ETag: `"${PatNum}"`, "Openpms-As-Of": `s.${last}` };
+    return isHeld ? new Response(null, { status: 304, headers }) : json({ PatNum, TreatPlans: [] }, 200, headers);
+  };
+  const open = () =>
+    renderHook(
+      ({ PatNum, AsOf }: { PatNum: number; AsOf?: string }) =>
+        useApi(
+          "getTreatPlanModule",
+          { Path: { PatNum }, Query: AsOf ? { AsOf } : {} },
+          { shown: { PatNums: [PatNum] }, opens: PatNum, keepsLast: true },
+        ),
+      { wrapper, initialProps: { PatNum: 912 } as { PatNum: number; AsOf?: string } },
+    );
+  takePosition(memory, { Series: "s", EventNum: 7 });
+  const first = open();
+  await waitFor(() => expect(first.result.current.data?.data.PatNum).toBe(912));
+  expect(isMarked()).toEqual([false]);
+  first.unmount();
+
+  // Away and back within a minute: the old answer shows at once, and it is asked all the same, with its version.
+  const { result, rerender } = open();
+  expect(result.current.data?.data.PatNum).toBe(912);
+  await waitFor(() => expect(result.current.isFetching).toBe(false));
+  expect(isMarked()).toEqual([false, false]);
+  expect(asked[1]?.headers.get("If-None-Match")).toBe('"912"');
+
+  // Another day of the same patient, and a colleague's change.
+  rerender({ PatNum: 912, AsOf: "2027-01-05" });
+  await waitFor(() => expect(asked).toHaveLength(3));
+  await waitFor(() => expect(result.current.isFetching).toBe(false));
+  last = 8;
+  await act(async () => takeChange(memory, change("treatplan.updated", { PatNum: 912 })));
+  await waitFor(() => expect(asked).toHaveLength(4));
+  await waitFor(() => expect(result.current.isFetching).toBe(false));
+  expect(isMarked()).toEqual([false, false, true, true]);
+
+  // Somebody else, and the first one again.
+  rerender({ PatNum: 913 });
+  await waitFor(() => expect(asked).toHaveLength(5));
+  await waitFor(() => expect(result.current.isFetching).toBe(false));
+  rerender({ PatNum: 912 });
+  await waitFor(() => expect(asked).toHaveLength(6));
+  await waitFor(() => expect(result.current.isFetching).toBe(false));
+  expect(isMarked().slice(4)).toEqual([false, false]);
+});
+
+test("an opening that failed on its way is still one when it is tried again", async () => {
+  answerWith = () =>
+    asked.length === 1 ? json({ code: "unavailable", title: "", status: 503 }, 503) : json({ PatNum: 912 });
+  const { result } = renderHook(
+    () => useApi("getTreatPlanModule", { Path: { PatNum: 912 }, Query: {} }, { opens: 912 }),
+    { wrapper },
+  );
+  await waitFor(() => expect(result.current.data).toBeTruthy());
+  expect(asked.map(({ headers }) => headers.has("Openpms-Background"))).toEqual([false, false]);
+});

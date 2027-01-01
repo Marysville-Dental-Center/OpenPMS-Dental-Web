@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Answers of the API in memory, and how they stay true. They are read once and kept until a colleague's change makes them old.
 import { keepPreviousData, QueryClient, type UseQueryResult, useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo } from "react";
 import { CHANGED_BY } from "../api/changed-by";
 import { type Answer, ApiError, ask } from "../api/client";
 import { makesOld, type Shown } from "../api/live";
@@ -62,8 +63,11 @@ export function newMemory(): QueryClient {
 
 /**
  * Reads an operation of the API and keeps its answer up to date. `shown` says which patients and days are on the screen, so that other
- * people's changes don't make it read for nothing. `isReread`: the same patient's screen, only another day or part of it, so that the audit
- * trail doesn't say that somebody opened the patient again.
+ * people's changes don't make it read for nothing.
+ *
+ * `opens` is for the main read of a patient's page: the patient's number. The audit trail has a line for each time that somebody opens a
+ * patient, so on entering the page, and for another patient, it is asked anew even when the answer is in memory, which shows meanwhile.
+ * Everything after that on the same page, such as another day, is no second opening. `isReread` says the same of a read beside the main one.
  */
 export function useApi<N extends Name>(
   name: N,
@@ -73,27 +77,49 @@ export function useApi<N extends Name>(
     isOn = true,
     keepsLast = false,
     isReread = false,
-  }: { shown?: Shown; isOn?: boolean; keepsLast?: boolean; isReread?: boolean } = {},
+    opens,
+  }: { shown?: Shown; isOn?: boolean; keepsLast?: boolean; isReread?: boolean; opens?: number } = {},
 ): UseQueryResult<Answer<Operations[N]["Answer"]>> {
-  return useQuery({
+  /** One for each time that the page is entered with a patient. It is done when the API has answered. */
+  const opening = useMemo(() => ({ of: opens, isDone: opens === undefined }), [opens]);
+  const result = useQuery({
     queryKey: [name, inputs],
     enabled: isOn,
     meta: { operation: name, shown } satisfies Meta,
     queryFn: async ({ client, queryKey, signal }) => {
       const before = client.getQueryData<Answer<Operations[N]["Answer"]>>(queryKey);
+      const isAgain = opens === undefined ? isReread || before !== undefined : opening.isDone;
       const options = {
         signal,
-        background: isReread || before !== undefined,
+        background: isAgain,
         ...(before?.etag && { ifNoneMatch: before.etag }),
       };
       // The types of `ask` ask for inputs only where there are any; here they always come.
       const now = await (
         ask as (name: N, inputs: Inputs<N>, options: object) => Promise<Answer<Operations[N]["Answer"]>>
-      )(name, inputs, options);
+      )(name, inputs, options).catch((error: unknown) => {
+        // A patient whom one may not open: the audit trail has that too.
+        if (error instanceof ApiError && error.status === 403) opening.isDone = true;
+        throw error;
+      });
+      opening.isDone = true;
       return now.notModified && before ? { ...before, asOf: now.asOf } : now;
     },
     ...(keepsLast && { placeholderData: keepPreviousData }),
   }) as UseQueryResult<Answer<Operations[N]["Answer"]>>;
+  const { refetch } = result;
+  useEffect(() => {
+    if (!isOn || opening.isDone) return;
+    let isHere = true;
+    // A read that is on its way already is joined: one opening, one line. Only when that was none of an opening it is asked once more.
+    void refetch({ cancelRefetch: false }).then(({ isError }) => {
+      if (isHere && !isError && !opening.isDone) void refetch();
+    });
+    return () => {
+      isHere = false;
+    };
+  }, [opening, isOn, refetch]);
+  return result;
 }
 
 /** What the specification says nothing about: a patient whose name stands on the screen is changed by `patient.` events. */
