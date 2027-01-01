@@ -8,10 +8,8 @@ import type { Schemas } from "../../../api/types";
 import type { PageProps } from "../../../app/built";
 import { useApi } from "../../../app/data";
 import { isPrefOn, prefOf, useLists } from "../../../app/lists";
-import { PatientHeader } from "../../../app/PatientHeader";
-import { useSidePanel } from "../../../app/panel";
 import { usePatient } from "../../../app/patient";
-import { SelectPatient } from "../../../app/SelectPatient";
+import { useWhose } from "../../../app/whose";
 import { Button } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
 import { shortDate } from "../../../ui/dates";
@@ -78,12 +76,14 @@ function OfPatient({
   isStep: RefObject<boolean>;
 }) {
   const { PatNum: selected, select } = usePatient();
-  const { open } = useSidePanel();
   const [isTaken, setTaken] = useState(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once for each image, and not again when somebody selects another patient
   useEffect(() => {
     void select(patNum).then(() => setTaken(true));
   }, [patNum]);
+
+  // The frame shows the patient's header over the image: none stands without a name above it.
+  useWhose(selected === patNum ? patNum : null, "images");
 
   if (selected !== patNum) {
     if (!isTaken) return <Loading />;
@@ -95,13 +95,9 @@ function OfPatient({
     );
   }
   return (
-    <div className={styles.whole}>
-      {/* The frame shows it only at an address with the patient in it, and no image stands without a name above it. */}
-      <PatientHeader PatNum={patNum} isScrolled={false} onSelectPatient={() => void open(<SelectPatient />)} />
-      <Entered patNum={patNum} isStep={isStep}>
-        <One view={view} patNum={patNum} />
-      </Entered>
-    </div>
+    <Entered patNum={patNum} isStep={isStep}>
+      <One view={view} patNum={patNum} />
+    </Entered>
   );
 }
 
