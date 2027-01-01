@@ -249,6 +249,13 @@ export function SheetFill({
     void give(what, now);
     fileCopies(now, { isChanged, isOutput: true });
   };
+  /** The page at the sheet's own address takes over. */
+  const goOn = (now: Opened, next: Next, isCopyDue: boolean) => {
+    handOver(memory, { opened: now, next, isCopyDue });
+    const { PatNum } = now.head;
+    const address = `/forms/${now.SheetNum}${PatNum ? `?PatNum=${PatNum}` : ""}`;
+    history.replace(address, undefined, { ignoreBlocker: true });
+  };
   /**
    * After a save that stays here. A sheet that was new goes on at the address with its number: then null, and the page there does what is still
    * to be done.
@@ -256,10 +263,7 @@ export function SheetFill({
   const stay = (stored: Stored, then: Next, isCopyDue: boolean): Opened | null => {
     const next = take(stored);
     if (opened.SheetNum !== null || next.SheetNum === null) return next;
-    handOver(memory, { opened: next, next: then, isCopyDue });
-    const { PatNum } = next.head;
-    const address = `/forms/${next.SheetNum}${PatNum ? `?PatNum=${PatNum}` : ""}`;
-    history.replace(address, undefined, { ignoreBlocker: true });
+    goOn(next, then, isCopyDue);
     return null;
   };
   // It goes once nothing of this page is unsaved any more. What a panel beside it has is still asked about.
@@ -304,12 +308,17 @@ export function SheetFill({
       tell({ kind: "done", text: word });
       const due = hasCopies ? copiesOf(now, lists, { isChanged: true, isOutput: false }) : [];
       if (due.length === 0) return setLeaving(true);
-      setClosing(true);
-      copies.add(now, due, () => {
-        setClosing(false);
-        setLeaving(true);
-      });
+      // A copy can wait long for Retry. Loading the page anew meanwhile must show this sheet, and not begin another.
+      if (isNew) return goOn(now, "leave", true);
+      leaveWith(now, due);
     };
+  const leaveWith = (now: Opened, due: ReturnType<typeof copiesOf>) => {
+    setClosing(true);
+    copies.add(now, due, () => {
+      setClosing(false);
+      setLeaving(true);
+    });
+  };
   const save = () =>
     saveThen({}, (stored) => {
       // One goes on with an examination while it is being done.
@@ -387,6 +396,7 @@ export function SheetFill({
     const then = first.current;
     first.current = null;
     if (then?.next === "hand") handNow();
+    else if (then?.next === "leave") leaveWith(start, copiesOf(start, lists, { isChanged: true, isOutput: false }));
     else if (then?.next) putOut(then.next, start, then.isCopyDue);
     else if (then?.isCopyDue) fileCopies(start, { isChanged: true, isOutput: false });
   }, []);

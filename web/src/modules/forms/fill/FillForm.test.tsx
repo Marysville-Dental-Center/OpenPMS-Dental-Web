@@ -750,6 +750,19 @@ test("a copy whose answer is lost waits for Retry, and is made once", async () =
   expect([wasAsked("/documents/Files"), saves().length, papers().length]).toEqual([1, 1, 1]);
 });
 
+test("a new sheet has its own address while its copy waits for Retry, so that loading the page anew shows it", async () => {
+  layoutWith(copied);
+  troubles = { "/documents": ["lost"] };
+  await open("/forms/0?PatNum=912&SheetDefNum=72");
+  await type("City", "Salem");
+  await press("Save");
+  await screen.findByText(/no answer about its copy/);
+  expect(where()).toMatch(/^\/forms\/[1-9]\d*\?PatNum=912$/);
+  await press("Retry");
+  await waitFor(() => expect(where()).toBe("/patients/912/forms"));
+  expect([saves().length, new Set(filed().map(({ key }) => key)).size]).toEqual([1, 1]);
+});
+
 test("who goes on without the copy closes the bar", async () => {
   layoutWith(copied);
   troubles = { "/documents/Files": [[503, "store_unavailable"]] };

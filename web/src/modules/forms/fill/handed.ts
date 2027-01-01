@@ -5,8 +5,8 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { Opened } from "./draft";
 import type { Output } from "./useOutput";
 
-/** For what it was saved a moment ago, when that is still to be done. */
-export type Next = "hand" | Output | null;
+/** For what it was saved a moment ago, when that is still to be done. "leave": it goes once the copies are filed. */
+export type Next = "hand" | "leave" | Output | null;
 export interface Handed {
   opened: Opened;
   next: Next;
