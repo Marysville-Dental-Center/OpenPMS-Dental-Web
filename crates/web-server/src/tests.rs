@@ -450,6 +450,7 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
         .route("/api/v1/practicefiles/File", get(practice_file))
         .route("/api/v1/deposits/{number}/Whole", get(said))
         .route("/api/v1/sheetdefs", get(said))
+        .route("/api/v1/claimforms/{number}/Whole", get(said))
         .route("/api/v1/treatplans/{number}", get(said))
         .route("/api/v1/sheets/{number}/Whole", get(said))
         .route("/api/v1/perioexams/{number}", get(said))

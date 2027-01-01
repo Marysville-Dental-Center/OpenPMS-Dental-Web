@@ -25,7 +25,7 @@ use axum::{
     routing::{get, post},
 };
 use deposit::{Around, DepositWhole, LayoutWhole, built_in, day, fill};
-use filled::{ClaimForms, FilledSheet};
+use filled::{ClaimForms, FilledSheet, Form};
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::body::Incoming;
 use paper::{
@@ -112,9 +112,11 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/app/papers/Statements/{statement}", get(statement))
         // A chart of many years has thousands of entries.
         .route("/app/papers/Chart", post(chart_paper).layer(DefaultBodyLimit::max(LARGEST)))
+        .route("/app/papers/ClaimForms/{form}", get(claim_form))
         .route("/app/papers/Claims", get(claims))
         .route("/app/papers/Deposits/{deposit}", get(deposit_slip))
         .route("/app/papers/PerioExams/{exam}", get(perio_exam))
+        .route("/app/papers/SheetDefs/{layout}", get(sheet_layout))
         .route("/app/papers/Sheets", post(sheet))
         .route("/app/papers/Sheets/{sheet}", get(stored_sheet))
 }
@@ -382,6 +384,44 @@ async fn perio_exam(State(app): Shared, Path(exam): Path<i64>, RawQuery(query): 
     }
     let pdf = app.papers.draw("Perio exam", move |fonts| Ok(vec![perio_page(&page, fonts)?])).await?;
     Ok(shown(Some(pdf.into()), mark, "perio exam as PDF", &session))
+}
+
+/// A claim form for who sets it up: really drawn, with the names of its items in place of a claim's texts.
+async fn claim_form(State(app): Shared, Path(form): Path<i64>, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
+    let session = asks(&app, &headers)?;
+    let are_left_out = leaves_pictures_out(query.as_deref())?;
+    let answer = whole(pass_on::read(&app, &session, &format!("/claimforms/{form}/Whole"), None).await?).await?;
+    let mark = mark_of(&[&answer[..], if are_left_out { &b"preview without"[..] } else { b"preview" }].concat());
+    if is_held(&headers, &mark) {
+        return Ok(shown(None, mark, "claim form as PDF", &session));
+    }
+    let (form, texts) = serde_json::from_slice::<Form>(&answer).map_err(|_| Failure::Unreadable)?.preview(are_left_out)?;
+    let pdf = app.papers.draw("Claim form, a preview", move |fonts| claim_pages(&form, &texts, fonts)).await?;
+    Ok(shown(Some(pdf.into()), mark, "claim form as PDF", &session))
+}
+
+/// The same for a sheet's layout, in one language: the one that its address names, or that of the fields without any.
+async fn sheet_layout(State(app): Shared, Path(layout): Path<i64>, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
+    let session = asks(&app, &headers)?;
+    let (mut are_left_out, mut language) = (false, "");
+    for (name, value) in given(query.as_deref()) {
+        match (name, value) {
+            ("Pictures", "false") => are_left_out = true,
+            ("Pictures", "true") => {}
+            ("Language", value) if value.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-') => language = value,
+            _ => return Err(bad("The address of a layout takes `Language` and `Pictures`.")),
+        }
+    }
+    let answer = whole(pass_on::read(&app, &session, &format!("/sheetdefs/{layout}/Whole"), None).await?).await?;
+    let LayoutWhole { sheet_def, fields } = serde_json::from_slice(&answer).map_err(|_| Failure::Unreadable)?;
+    let fields = fields.into_iter().filter(|field| field.language == language).flat_map(filled::Filled::preview).collect();
+    let (layout, pictures) = laid_out(&app, &session, FilledSheet::new(sheet_def, fields), are_left_out, None).await?;
+    let mark = mark_of(&[&answer[..], language.as_bytes(), &pictures, b"preview"].concat());
+    if is_held(&headers, &mark) {
+        return Ok(shown(None, mark, "sheet layout as PDF", &session));
+    }
+    let pdf = app.papers.draw("Sheet layout, a preview", move |fonts| pages(&layout, fonts)).await?;
+    Ok(shown(Some(pdf.into()), mark, "sheet layout as PDF", &session))
 }
 
 /// The patient, as the person may see them: a birth date that is hidden from them is hidden on the paper too.

@@ -291,6 +291,8 @@ the places of the Windows app's print. Nothing is kept on the server.
 | `GET /app/papers/Claims?ClaimNum=71&ClaimNum=72` | 1 to 100 claims, one after the other in one PDF | `fillClaimForms`: each claim's own form, else the one of its plan |
 | `GET /app/papers/Statements/{StatementNum}` | `Fresh`, `IncludePatientLastName`, `ExcludeTransfers`, each `true` or `false` | `getStatementPdf`. The API draws it, or has the one that was filed |
 | `POST /app/papers/Chart` | [The chart](#the-chart-on-paper) | The entries that the page sends, compared with `getChartModule` |
+| `GET /app/papers/ClaimForms/{ClaimFormNum}` | | `getClaimFormWhole`. A preview for the editor: really drawn, with each item's name in place of its text |
+| `GET /app/papers/SheetDefs/{SheetDefNum}` | `Language`, for the fields of one language; if nothing is said, those without any | `getSheetDefWhole`. The same for a sheet's layout: names where texts will stand, and a frame with its name for what comes only with a patient (signature, table, patient's picture, tooth chart) |
 | `GET /app/papers/Deposits/{DepositNum}` | | `getDepositWhole`, on the practice's first layout for deposit slips (by description), else on the one that comes with the program |
 | `GET /app/papers/PerioExams/{PerioExamNum}` | `Previous` and `PreviousProbing`, as the two switches of the chart; `true` if nothing is said | `getPerioChart`, with the practice's limits and colors |
 | `GET /app/papers/Sheets/{SheetNum}` | | `getSheetWhole`: a sheet as it is stored, with what was typed, ticked, drawn and signed |

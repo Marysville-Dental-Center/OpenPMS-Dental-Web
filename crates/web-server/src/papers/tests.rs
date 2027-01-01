@@ -425,6 +425,45 @@ async fn what_a_stored_sheet_lacks_is_said() {
     assert_eq!(read(trial.paper("/app/papers/Sheets/5?Pictures=false", None).await).await.0.len(), 1, "a person has chosen so");
 }
 
+#[tokio::test]
+async fn who_sets_up_a_form_or_layout_sees_it_drawn() {
+    let trial = signed_in().await;
+    trial.says("/claimforms/3/Whole", claim(1, "ADA2024_J430.gif", true)["Forms"][0].clone());
+    let (pages, mark) = read(trial.paper("/app/papers/ClaimForms/3", None).await).await;
+    assert_eq!(pages, [(612.0, 792.0)]);
+    assert_eq!(trial.paper("/app/papers/ClaimForms/3", Some(&mark)).await.status(), StatusCode::NOT_MODIFIED);
+    trial.says("/claimforms/3/Whole", claim(1, "ours.gif", true)["Forms"][0].clone());
+    assert_eq!(code(trial.paper("/app/papers/ClaimForms/3", None).await).await, is(422, "paper_picture"));
+    assert_eq!(read(trial.paper("/app/papers/ClaimForms/3?Pictures=false", None).await).await.0.len(), 1);
+
+    let place = [25, 10, 300, 19];
+    let mut spanish = field("StaticText", "", "Texto inventado", place);
+    spanish["Language"] = json!("spa");
+    let kinds = [
+        "OutputText",
+        "InputField",
+        "CheckBox",
+        "ComboBox",
+        "SigBox",
+        "SigBoxPractice",
+        "Grid",
+        "PatImage",
+        "Special",
+        "ScreenChart",
+        "Parameter",
+        "Line",
+    ];
+    let mut fields: Vec<Value> = kinds.iter().map(|kind| field(kind, "invented", "", place)).collect();
+    fields.extend([field("Image", "logo 1.png", "", place), field("StaticText", "", "[nameFL]", place), spanish]);
+    let mut layout = sheet("Consent", [850, 1100], false, &fields);
+    layout["SheetDef"] = layout["Sheet"].take();
+    trial.says("/sheetdefs/5/Whole", layout);
+    assert_eq!(pictures(trial.paper("/app/papers/SheetDefs/5", None).await).await, (vec![1], "Sheet layout, a preview".to_owned()));
+    let mark = |answer: Response| answer.headers()[header::ETAG].clone();
+    assert_ne!(mark(trial.paper("/app/papers/SheetDefs/5", None).await), mark(trial.paper("/app/papers/SheetDefs/5?Language=spa", None).await));
+    assert_eq!(code(trial.paper("/app/papers/SheetDefs/5?Language=%20", None).await).await, is(400, "bad_request"));
+}
+
 /// A patient with a chart of four entries, and what is asked around it.
 async fn with_chart() -> Trial {
     let trial = signed_in().await;

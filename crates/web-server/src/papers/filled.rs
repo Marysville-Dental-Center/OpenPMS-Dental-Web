@@ -29,7 +29,7 @@ pub struct ClaimForms {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
-struct Form {
+pub struct Form {
     claim_form_num: i64,
     font_name: String,
     font_size: f64,
@@ -43,7 +43,9 @@ struct Form {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
-struct Item {
+pub struct Item {
+    #[serde(default)]
+    format_string: String,
     #[serde(default)]
     image_file_name: String,
     #[serde(default)]
@@ -90,6 +92,16 @@ impl ClaimForms {
 }
 
 impl Form {
+    /// The form with its items' names in place of their texts, for who sets it up. Fixed words stand as they are.
+    pub fn preview(&self, are_pictures_left_out: bool) -> Result<FilledClaim, Refusal> {
+        let text = |item: &Item| match item.field_name.as_str() {
+            _ if !item.image_file_name.is_empty() => String::new(),
+            "FixedText" => item.format_string.clone(),
+            name => name.to_owned(),
+        };
+        Ok((self.paper(are_pictures_left_out)?, vec![self.items.iter().map(text).collect()]))
+    }
+
     fn paper(&self, are_pictures_left_out: bool) -> Result<ClaimForm, Refusal> {
         let has_picture = |item: &Item| !item.image_file_name.is_empty() && !PREPRINTED.contains(&item.image_file_name.as_str());
         if self.print_images && !are_pictures_left_out && self.items.iter().any(has_picture) {
@@ -406,6 +418,31 @@ impl FilledSheet {
 }
 
 impl Filled {
+    /// The field as who sets up the layout sees it: its name where a text will stand, and a frame with its name for what comes only with a patient.
+    pub fn preview(self) -> Vec<Self> {
+        let name = if self.field_name.is_empty() { self.field_type.clone() } else { self.field_name.clone() };
+        match self.field_type.as_str() {
+            "OutputText" | "InputField" => vec![Self { field_value: name, ..self }],
+            "CheckBox" => vec![Self { field_value: "X".into(), ..self }],
+            "StaticText" | "Line" | "Rectangle" | "Image" | "Drawing" => vec![self],
+            "Parameter" | "MobileHeader" | "MobileStaticText" => Vec::new(),
+            _ => {
+                let frame = Self { field_type: "Rectangle".into(), growth_behavior: String::new(), item_color: 0, ..self.clone() };
+                let words = Self {
+                    field_type: "StaticText".into(),
+                    field_value: name,
+                    font_name: "Arial".into(),
+                    font_size: 8.0,
+                    growth_behavior: String::new(),
+                    x_pos: self.x_pos + 2,
+                    y_pos: self.y_pos + 2,
+                    ..self
+                };
+                vec![frame, words]
+            }
+        }
+    }
+
     /// What it shows; None: nothing.
     fn paper(&self, sheet_font: &str) -> Result<Option<Content>, Refusal> {
         let is_empty = self.field_value.is_empty();
