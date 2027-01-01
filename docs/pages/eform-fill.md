@@ -65,6 +65,8 @@ It needs a web server that holds the browser to this one form, and an API that k
 - **The page is loaded anew:** the browser asks first. Then the session ends, what was typed is lost, and the page says "Please give this back to our staff".
 - A new form is stored before the patient gets it, without asking for what is required (`RequiredSkipped`).
 
+**A form of nobody** asks first whose it is. Until a patient is chosen only the name on it shows, to find them by. Then it goes to that patient's forms, with its version, and opens as any other. One that is still being filled stays so.
+
 **Being filled.** Until the patient gives such a form in, it is unfinished (`IsUnfinished`, where the server lists `UnfinishedForms` at `/eforms`). The page and the list say so, and nobody imports or prints it meanwhile. The first save that asks for everything finishes it, and sets the status Filled: **Done** of the patient, or
 **Save** of the staff, also when nothing else has changed. Whoever made the form may finish it for some hours without `EFormEdit`, as with the sheets, but not take signatures away. The API knows
 whose it is and for how long, so the page lets one try.

@@ -275,3 +275,9 @@
   color: var(--danger);
   font-size: var(--text-small);
 }
+
+/* A question before the form itself can show */
+.nobody {
+  width: min(32rem, 100%);
+  padding: var(--page-side);
+}

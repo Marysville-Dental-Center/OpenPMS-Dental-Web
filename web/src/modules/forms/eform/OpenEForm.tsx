@@ -3,14 +3,20 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ask } from "../../../api/client";
+import { ApiError, ask } from "../../../api/client";
 import { useLists } from "../../../app/lists";
 import { anyModule, blockedOpening, useOpening } from "../../../app/opening";
+import { PatientField } from "../../../app/PatientField";
 import { troubleOf } from "../../../app/problems";
+import { useSave } from "../../../app/saving";
 import { useWhose } from "../../../app/whose";
+import { Bar } from "../../../ui/Bar";
+import { Button } from "../../../ui/Button";
+import { Card } from "../../../ui/Card";
 import { Empty, Failed, Loading } from "../../../ui/States";
 import { refusedText } from "../reading";
 import { newForm, type Opened, openedOf } from "./draft";
+import styles from "./EForm.module.css";
 import { EFormFill } from "./EFormFill";
 import { type Family, familyOf } from "./family";
 import { forget, type Handed, passedOn } from "./handed";
@@ -89,13 +95,60 @@ function Whose({ wanted }: { wanted: WantedEForm }) {
     if (PatNum) history.replace(`/forms/${EFormNum}?Is=eForm&PatNum=${PatNum}`);
   }, [PatNum, EFormNum, history]);
   if (error) return <Refused error={error} onRetry={retry} />;
-  if (value && !PatNum)
-    return (
-      <Empty title="This form is nobody's">
-        <p>It isn't matched to a patient yet. Use the Windows app for it.</p>
-      </Empty>
-    );
+  if (value && !PatNum) return <OfNobody opened={value} onRead={retry} />;
   return <Loading>Reading the form</Loading>;
+}
+
+/** Whose it is has to be said first: then it opens as any other, with that patient. Of its answers only the name shows, to find them by. */
+function OfNobody({ opened, onRead }: { opened: Opened; onRead: () => void }) {
+  const { history } = useRouter();
+  const { save, isSaving } = useSave("saveEForm");
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [trouble, setTrouble] = useState("");
+  const { EFormNum, etag, head, fields, answers } = opened;
+  const said = (link: string) => {
+    const field = fields.find(({ DbLink }) => DbLink === link);
+    return (field && answers.get(field.key)?.trim()) ?? "";
+  };
+  const name = [said("LName"), said("FName")].filter(Boolean).join(", ");
+  const attach = async () => {
+    if (!chosen || !EFormNum) return;
+    setTrouble("");
+    // One that is still being filled stays so, or the server would ask for every answer now.
+    const Body = {
+      EFormNum,
+      EForm: { Description: head.Description, PatNum: chosen },
+      ...(opened.isUnfinished && { RequiredSkipped: true }),
+    };
+    const saved = await save({ Body }, { etag });
+    if (saved.ok) return history.replace(`/forms/${EFormNum}?Is=eForm&PatNum=${chosen}`);
+    if (saved.error instanceof ApiError && saved.error.status === 412) {
+      setTrouble("Somebody has changed this form just now. Look whose it is, and try again.");
+      return onRead();
+    }
+    const { title, text } = troubleOf(saved.error);
+    setTrouble([title, text].filter(Boolean).join(". "));
+  };
+  return (
+    <div className={styles.nobody}>
+      <Card title="This form is nobody's yet" icon="letter">
+        <p>
+          {[head.Description, name && `The form names ${name}.`].filter(Boolean).join(". ").replace("..", ".")} Choose
+          whose it is: it goes to that patient's forms, and opens.
+        </p>
+        {trouble && <Bar kind="danger">{trouble}</Bar>}
+        <PatientField label="Patient" value={chosen} onChange={setChosen} />
+        <Button
+          kind="primary"
+          busy={isSaving}
+          why={chosen ? undefined : "Choose a patient first."}
+          onPress={() => void attach()}
+        >
+          Attach to this patient
+        </Button>
+      </Card>
+    </div>
+  );
 }
 
 function OfPatient({ wanted, PatNum }: { wanted: WantedEForm; PatNum: number }) {

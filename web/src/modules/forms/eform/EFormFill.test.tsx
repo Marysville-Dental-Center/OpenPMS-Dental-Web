@@ -463,3 +463,30 @@ test("a new form is stored first, though what is required is missing, and goes o
   expect(saves()[0]?.body.RequiredSkipped).toBe(true);
   expect(wasAsked("/eforms/791/Whole")).toBe(0);
 });
+
+test("a form of nobody: whose it is is said and saved with its version, and then it opens for that patient", async () => {
+  const post = (path: string, given: object) => answer({ method: "POST", path, given, request: { headers: {} } });
+  const filled = post("/eforms/Fill", { PatNum: 912, EFormDefNum: 752 });
+  const { EForm, Fields } = (filled?.body ?? {}) as Record<string, object>;
+  const first = post("/eforms/Save", { EForm: { ...EForm, PatNum: null }, Fields, RequiredSkipped: true });
+  window.history.replaceState(null, "", "/forms/791?Is=eForm");
+  render(<Frame />);
+  await screen.findByText("This form is nobody's yet");
+  // Nothing of its answers shows before.
+  expect(screen.queryByLabelText("I have read this *")).toBeNull();
+  const attach = () => screen.getByRole("button", { name: "Attach to this patient" });
+  expect(attach().getAttribute("aria-disabled")).toBe("true");
+  const field = screen.getByRole("combobox", { name: "Patient" });
+  await act(async () => void fireEvent.click(field));
+  const search = await screen.findByRole("combobox", { name: "Search Patient" });
+  await act(async () => void fireEvent.change(search, { target: { value: "Demo" } }));
+  const found = await screen.findByRole("option", { name: /Demo, Ines/ });
+  await act(async () => void fireEvent.click(found));
+  await press("Attach to this patient");
+  await waitFor(() => expect(where()).toBe("/forms/791?Is=eForm&PatNum=912"));
+  const sent = saves().at(-1);
+  expect(sent?.match).toBe(first?.etag);
+  expect(sent?.body).toMatchObject({ EFormNum: 791, EForm: { PatNum: 912 } });
+  expect(sent?.body.Fields).toBeUndefined();
+  await screen.findByLabelText("I have read this *");
+});
