@@ -76,6 +76,8 @@ maximum, or categories that the practice doesn't have. Benefits of code groups t
 Whether a limit counts toward the yearly maximum is chosen with the limit. A new one counts toward it, as in the Windows app, and a patient's own begins as the plan's. Not decided is one on codes that the category General
 doesn't have, such as orthodontics, which most plans keep apart.
 
+Drop and Delete go with the version of what stands on the screen (`deleting.ts`). Where a colleague has changed it since, nothing is deleted: the page says what is different, and the next Drop is about that.
+
 ## A new plan
 
 Add insurance makes it and opens its page, which begins as the practice wants new plans: `InsDefaultPPOpercent`, `InsDefaultCobRule`, `InsDefaultShowUCRonClaims`, `InsDefaultAssignBen`, `DefaultClaimForm`. Who leaves the

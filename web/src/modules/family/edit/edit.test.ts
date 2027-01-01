@@ -4,11 +4,12 @@ import { expect, test } from "vitest";
 import { missingIn } from "../../../app/rights";
 import { checked, isToCheck, notChecked, prepare } from "./address";
 import { readDayTime } from "./dates";
-import { draftOf, isBirthdateHidden, keepShown, showDayTime } from "./draft";
+import { type Draft, draftOf, isBirthdateHidden, keepShown, showDayTime } from "./draft";
 import { runSave, type Tools } from "./flow";
 import { appointmentsGone, optOutNote, refusalOf } from "./refusals";
 import { checkRelationship, defaultRelationships, newRelationship, ofPatient } from "./relationships";
 import { aboutOf, ageOn, requiredFields } from "./required";
+import { boxesToSend, ownValues } from "./same";
 import { saveOf } from "./save";
 import { billingSameLock, clinicBillingType, locksOf, referredFromLock, saveLock, sectionsOf } from "./sections";
 import { type Answered, nextStep } from "./steps";
@@ -560,6 +561,7 @@ function toolsOf(replies: readonly boolean[], more: Partial<Tools> = {}) {
     },
     compare: async () => "Yes",
     checkAddress: async () => ({ ok: false, error: new TypeError("away") }),
+    own: async () => [],
     save: async (body) => {
       seen.push(body);
       return saved;
@@ -710,4 +712,52 @@ test("after texts were turned off one reads only what went wrong", () => {
     "Texts are off for this patient. The text that confirms it was not sent: it is outside the hours for texts.",
   );
   expect(optOutNote({ State: "Unknown", Reason: "NoAnswer", TextNum: 1 })).toMatch(/Do not send another\.$/);
+});
+
+// ---- Same for entire family ----
+
+test("a box that is ticked copies only when something of it was changed here, or when somebody ticked it", () => {
+  const boxes = (changes: Partial<Draft>, Same: Draft["Same"]) => {
+    const before = { ...editingOf().before, Same };
+    return boxesToSend(before, { ...before, ...changes });
+  };
+  const ticked = { Address: true, Phones: true, Notes: false };
+  expect(boxes({ LName: "Model" }, ticked)).toEqual({ Address: false, Phones: false, Notes: false });
+  expect(boxes({ HmPhone: "(503)555-0177" }, ticked)).toEqual({ Address: true, Phones: false, Notes: false });
+  expect(boxes({ Same: { ...ticked, Notes: true } }, ticked)).toEqual({ Address: false, Phones: false, Notes: true });
+  expect(boxes({ Address: "9 Sample Road", Same: { Address: false } }, ticked)).toEqual({ Address: false });
+});
+
+test("who of the family has something else by now is named, and who has it already isn't", () => {
+  const shown = { PatNum: 912, Address: "1 New St", HmPhone: "(503)555-0100", BillingType: 40 };
+  const given = {
+    shown,
+    next: { Address: "9 Sample Road" },
+    members: [
+      shown,
+      { ...shown, PatNum: 913 },
+      { ...shown, PatNum: 914, Address: "9 Sample Road" },
+      { ...shown, PatNum: 915, HmPhone: "(503)555-0188", BillingType: 41 },
+    ],
+  };
+  expect(ownValues({ Address: true }, given)).toEqual([{ PatNum: 915, what: ["Home Phone (503)555-0188"] }]);
+  expect(ownValues({ BillingAndProviders: true }, given)).toEqual([{ PatNum: 915, what: ["Billing Type"] }]);
+});
+
+test("before a box replaces what somebody else has, it is asked; Back saves nothing", async () => {
+  const same = { Same: { Address: true } };
+  const own = async () => ["Ben Sample: Address 12 Own Street"];
+  const no = toolsOf([false], { own });
+  expect((await runSave(editingOf(same), opened, no.tools)).kind).toBe("stays");
+  expect(no.seen).toEqual(["Replace what others have?"]);
+  const yes = toolsOf([true], { own });
+  expect((await runSave(editingOf(same), opened, yes.tools)).kind).toBe("saved");
+  expect(yes.seen.at(-1)).toMatchObject({ SameForFamily: { Address: true } });
+  // Of one that opened ticked the version says it.
+  const open = editingOf({ Address: "9 Sample Road" });
+  const Same = { Address: true };
+  const ticked = { ...open, before: { ...open.before, Same }, now: { ...open.now, Same } };
+  const quiet = toolsOf([], { own });
+  expect((await runSave(ticked, opened, quiet.tools)).kind).toBe("saved");
+  expect(quiet.seen).toEqual([{ Patient: { Address: "9 Sample Road" }, SameForFamily: { Address: true } }]);
 });

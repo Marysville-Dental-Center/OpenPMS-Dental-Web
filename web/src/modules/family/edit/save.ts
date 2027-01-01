@@ -5,6 +5,7 @@ import { type Day, readDate } from "../../../ui/dates";
 import { readDayTime } from "./dates";
 import { choiceFields, type Draft, type Field, keyFields, textFields } from "./draft";
 import { type EditLists, same } from "./lists";
+import { boxesToSend } from "./same";
 
 type Save = Schemas["PatientEditSave"];
 
@@ -78,8 +79,7 @@ export function saveOf(
     ...(isChanged("IsApptScheduleRestricted") && { IsApptScheduleRestricted: now.IsApptScheduleRestricted }),
     ...(isChanged("SpecialtyDefNum") && { SpecialtyDefNum: now.SpecialtyDefNum || null }),
     ...(isFilled(optOuts) && { CommOptOuts: optOuts }),
-    // Not a change of a field: each box that is ticked copies its group once more, as in the Windows app.
-    SameForFamily: now.Same,
+    SameForFamily: boxesToSend(before, now),
     ...(isNew && { IsNew: true }),
     ...(said.isMissingOk && { SavedWithRequiredFieldsMissing: true }),
     ...(said.isDuplicateOk && { DuplicateOk: true }),

@@ -8,7 +8,7 @@ import { useRights } from "../../../app/rights";
 import { type Screen, useSave } from "../../../app/saving";
 import { useAsk, useChoose } from "../../../ui/Dialog";
 import { useToday } from "../../../ui/dates";
-import { date, ssn } from "../words";
+import { date, nameFL, ssn } from "../words";
 import { type Draft, draftOf, type Field, keepShown } from "./draft";
 import { runSave, type Tools } from "./flow";
 import { type Form, troubleText } from "./form";
@@ -17,6 +17,7 @@ import { useOwnClinics } from "./own-clinics";
 import { checkRelationship, ofPatient } from "./relationships";
 import { aboutOf, requiredFields } from "./required";
 import { addressCompare, inLines } from "./said";
+import { ownValues, unticked } from "./same";
 import { clinicBillingType, labelsOf, locksOf, saveLock } from "./sections";
 import { missingQuestion } from "./steps";
 
@@ -118,7 +119,7 @@ export function usePatientForm({
   };
 
   /** The patient as it is stored now, with what was typed on top of it; says which fields somebody else has changed too. */
-  const readAgain = async (saved?: Draft): Promise<readonly string[]> => {
+  const readAgain = async (saved?: Draft): Promise<{ names: readonly string[]; boxes: readonly string[] }> => {
     const fresh = await read("getPatientEdit", { Path: { PatNum } });
     // One may type on while it is read.
     const typed = saved ?? latest.current;
@@ -129,13 +130,17 @@ export function usePatientForm({
     const carried = carry(before, typed, next);
     setOpened(fresh);
     setDrafts({ before: next, now: carried.now });
-    return carried.both.map((field) => labels[field] ?? field);
+    return { names: carried.both.map((field) => labels[field] ?? field), boxes: unticked(before, carried.now) };
   };
   /** A colleague has saved this patient meanwhile: one saves again. */
   const takeFresh = async (typed: Draft) => {
-    const names = await readAgain(typed);
+    const { names, boxes } = await readAgain(typed);
     const sentences = [
-      "Somebody else has changed this patient meanwhile. What you typed is still here.",
+      boxes.length > 0
+        ? "Somebody else has changed this patient or the family meanwhile. What you typed is still here."
+        : "Somebody else has changed this patient meanwhile. What you typed is still here.",
+      boxes.length > 0 &&
+        `Not everybody has the same any more, so "Same for entire family" is no longer checked at ${boxes.join(", ")}.`,
       names.length > 0 && `Both of you changed: ${names.join(", ")}.`,
       "Please look, and save again.",
     ];
@@ -152,7 +157,7 @@ export function usePatientForm({
       const Body = { PatNum, ReferralNum, RefType: "RefFrom", RefDate: today, IsTransitionOfCare: IsDoctor } as const;
       const added = await source.save({ Body }, { screens: familyScreen() });
       if (!added.ok) throw added.error;
-      const names = await readAgain();
+      const { names } = await readAgain();
       if (names.length > 0)
         say(`Somebody else has changed this patient meanwhile. Please look at: ${names.join(", ")}.`);
       return true;
@@ -196,6 +201,23 @@ export function usePatientForm({
         return chosen === "Yes" || chosen === "No" ? chosen : "back";
       },
       checkAddress: (Body) => address.save({ Body }),
+      own: async ({ SameForFamily = {}, Patient: next = {} }) => {
+        // The super family's members come without their addresses.
+        const lines = SameForFamily.AddressSuperFamily ? ["Somebody in the super family has another address."] : [];
+        try {
+          const { Members } = (
+            await read("getFamilyModule", { Path: { PatNum }, Query: { Parts: ["PatRestrictions"] } })
+          ).data.Family;
+          const given = { shown: answer.Patient, next: next as Partial<Schemas["Patient"]>, members: Members };
+          for (const one of ownValues(SameForFamily, given))
+            lines.push(`${nameFL(Members.find((row) => row.PatNum === one.PatNum) ?? {})}: ${one.what.join(", ")}`);
+        } catch (error) {
+          // Who may not see Family hears of it without the names.
+          if (!(error instanceof ApiError && error.status === 403)) throw error;
+          if (lines.length === 0) lines.push("Somebody in the family has something else.");
+        }
+        return lines;
+      },
       save: async (Body, ofAnswer) => {
         const saved = await patient.save({ Path: { PatNum }, Body }, { etag: ofAnswer, screens: familyScreen() });
         hasStale ||= !saved.ok && isStale(saved.error);

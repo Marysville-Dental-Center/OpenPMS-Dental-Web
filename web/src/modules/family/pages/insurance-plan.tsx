@@ -188,9 +188,9 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
   const giveUp = () => goTo(back);
   const isInDoubt = () => madeNow(opened.PatPlanNum).isInDoubt === true;
   const dropIt = async () => {
-    if ((made.isNewCoverage && !isInDoubt()) || opened.PatPlanNum === null) return giveUp();
+    if ((made.isNewCoverage && !isInDoubt()) || !edit.PatPlan) return giveUp();
     const hasCarrier = Boolean(edit.Carrier);
-    leaveAfter(await drop({ PatPlanNum: opened.PatPlanNum, title: name, hasCarrier }), "Dropped.");
+    leaveAfter(await drop({ PatPlan: edit.PatPlan, title: name, hasCarrier }), "Dropped.");
   };
   const deletePlan = async () => {
     if (made.isNewPlan && !isInDoubt()) return giveUp();
@@ -364,7 +364,8 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
   );
 }
 
-const counted = (count: number): string => `${count} ${count === 1 ? "subscriber" : "subscribers"}`;
+/** One person may have several: the list of plans counts the persons. */
+const counted = (count: number): string => `${count} ${count === 1 ? "subscription" : "subscriptions"}`;
 
 /** Only when it takes longer than a moment. */
 function ForMany() {

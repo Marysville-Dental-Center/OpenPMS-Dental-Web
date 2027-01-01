@@ -495,3 +495,12 @@ test("a colleague has entered the subscriber ID meanwhile: theirs is named, and 
   fireEvent.click(buttonOfPanel("Save"));
   await waitFor(() => expect(sent("POST /insplans/Save")).toHaveLength(1));
 });
+
+test("a member whom a colleague has changed since isn't deleted unseen", async () => {
+  await open();
+  others["GET /patients/913"] = (say) => say(200, person(913, "Ben", { DateTStamp: "2027-01-01T10:00:00Z" }));
+  await act("More for Ben Sample", /Delete/);
+  expect(await screen.findByText(/Somebody else has just changed Ben Sample/)).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(sent("DELETE /patients/913")).toEqual([]);
+});

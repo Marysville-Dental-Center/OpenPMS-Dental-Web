@@ -30,6 +30,7 @@ export function useDropDiscountPlan(onScreen: OnScreen) {
   const confirm = useAsk();
   const choose = useChoose();
   const { save, isSaving } = useSave("dropDiscountPlanSub");
+  /** `sub`: as it stands on the screen. */
   const drop = async (sub: Schemas["DiscountPlanSub"], SubNote: string): Promise<string | undefined | null> => {
     const text = "The discounts of the patient's treatment planned procedures are then gone.";
     const question = { title: "Drop Discount Plan?", text };
@@ -215,7 +216,7 @@ function Form({ answer, lists, onScreen, onClose, plans }: Given & { plans: read
   };
   const dropIt = async () => {
     if (!sub) return;
-    const trouble = await drop(sub, SubNote);
+    const trouble = await drop(form.now ?? sub, SubNote);
     if (trouble === undefined) onClose();
     else if (trouble) setFault(trouble);
   };

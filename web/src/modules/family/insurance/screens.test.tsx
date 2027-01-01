@@ -484,7 +484,7 @@ test("a new plan is made for the subscriber, and its page opens with what was ch
 
 test("Open plan leads to its page, and Drop takes the coverage away after a question", async () => {
   own = insured(item(1, "Sample PPO"));
-  others["GET /patplans/1"] = (say) => say(200, {});
+  others["GET /patplans/1"] = (say) => say(200, item(1, "").PatPlan);
   open();
   await press("More for Sample PPO");
   fireEvent.click(await screen.findByRole("menuitem", { name: "Drop" }));

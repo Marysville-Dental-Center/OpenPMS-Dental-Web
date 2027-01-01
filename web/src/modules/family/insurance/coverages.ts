@@ -17,6 +17,7 @@ export interface Line {
 }
 
 export interface Coverage {
+  PatPlan: Schemas["PatPlan"];
   PatPlanNum: number;
   PlanNum: number;
   InsSubNum: number;
@@ -82,6 +83,7 @@ export function coveragesOf(
     const benefits = lines(isBenefit).filter((one) => one.value);
     const item = items?.find((one) => one.PatPlan.PatPlanNum === PatPlanNum);
     return {
+      PatPlan,
       PatPlanNum,
       PlanNum: InsPlan.PlanNum ?? 0,
       InsSubNum: InsSub.InsSubNum ?? 0,

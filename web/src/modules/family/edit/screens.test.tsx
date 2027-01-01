@@ -640,3 +640,30 @@ test("who may not edit patients can't fill in a family in vain", async () => {
   expect(await screen.findByText('You need the permission "Patient Edit".')).toBeTruthy();
   expect(screen.queryByLabelText(/^Last Name/)).toBeNull();
 });
+
+test("a box that opened ticked isn't copied with another change, and is no longer ticked once a colleague has changed a member", async () => {
+  window912 = { ...window912, SameForFamily: { Address: true } };
+  await edit();
+  type("Preferred Name", "Annie");
+  others["POST /patients/912/Save"] = (say) => say(412, { title: "Changed", status: 412, code: "precondition_failed" });
+  window912 = { ...window912, SameForFamily: { Address: false } };
+  press("Save");
+  expect(await screen.findByText(/"Same for entire family" is no longer checked at Address\./)).toBeTruthy();
+  expect(sent("POST /patients/912/Save")[0]?.body).toMatchObject({ SameForFamily: { Address: false } });
+  expect(field("Preferred Name").value).toBe("Annie");
+});
+
+test("before a box that somebody ticks replaces what a member has, the member is named", async () => {
+  window912 = { ...window912, SameForFamily: { Address: false } };
+  members[1] = person(913, "Ben", { Address: "12 Own Street" });
+  await edit();
+  fireEvent.click(screen.getAllByRole("checkbox", { name: /^Same for entire family/ })[0] as HTMLElement);
+  press("Save");
+  const question = await screen.findByRole("dialog");
+  expect(question.textContent).toContain("Ben Sample: Address 12 Own Street");
+  expect(sent("POST /patients/912/Save")).toEqual([]);
+  pressIn(question, "Replace");
+  await waitFor(() => expect(sent("POST /patients/912/Save")).toHaveLength(1));
+  expect(sent("POST /patients/912/Save")[0]?.body).toMatchObject({ SameForFamily: { Address: true } });
+  members[1] = person(913, "Ben");
+});

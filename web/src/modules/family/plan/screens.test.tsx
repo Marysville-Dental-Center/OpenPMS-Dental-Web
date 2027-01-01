@@ -125,7 +125,9 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
   if (name === "POST /insplans/Save")
     return say(200, { Edit: edit, Written: "Update", PatNumsRecomputed: [912], SetBillingType: null, Warnings: [] });
   if (name === "POST /patients/Search") return say(200, { Items: [], HasMore: false });
-  if (/^GET \/(patplans|inssubs|insplans)\/\d+$/.test(name)) return say(200, {}, '"row"');
+  const row = /^GET \/(patplans|inssubs|insplans)\/\d+$/.exec(name)?.[1];
+  const { PatPlan, InsSub, Plan } = edit as ReturnType<typeof editOf>;
+  if (row) return say(200, { patplans: PatPlan, inssubs: InsSub, insplans: Plan }[row], '"row"');
   return say(204);
 }
 
@@ -185,7 +187,7 @@ test("the plan stands with its carrier, who is covered, and how many others are 
   open();
   expect(await screen.findByRole("heading", { name: "Sample PPO", level: 1 })).toBeTruthy();
   expect(sent("GET /insplans/5/Edit")[0]?.query.get("PatPlanNum")).toBe("9");
-  expect(screen.getByText("3 subscribers")).toBeTruthy();
+  expect(screen.getByText("3 subscriptions")).toBeTruthy();
   expect((await field("Employer")).value).toBe("Example Works");
   expect((await carrier()).value).toBe("Test Insurance");
   expect(screen.getByRole("heading", { name: "Anna Sample", level: 2 })).toBeTruthy();
@@ -731,6 +733,7 @@ test("a drop whose answer was lost can be pressed again, and one that is done is
   await answer("Drop");
   expect(await screen.findByText(/It may have been saved/)).toBeTruthy();
   others["GET /patplans/9"] = (say) => say(404, { title: "Not found", status: 404, code: "not_found" });
+  // It is gone: nothing is left to ask about.
   await more(/^More for Anna/, "Drop");
   await waitFor(() => expect(window.location.pathname).toBe("/patients/912/insurance"));
   expect(sent("DELETE /patplans/9")).toHaveLength(1);
@@ -740,7 +743,8 @@ test("what a colleague changes while one is asked isn't what is dropped or delet
   others["GET /insplans/5/Subscribers"] = (say) => say(200, { Items: [], Count: 2, HasMore: true });
   const versions: Record<string, string> = { "/patplans/9": '"asked"', "/inssubs/3": '"asked"' };
   for (const path of Object.keys(versions)) {
-    others[`GET ${path}`] = (say) => say(200, {}, versions[path]);
+    const { PatPlan, InsSub } = editOf();
+    others[`GET ${path}`] = (say) => say(200, path === "/patplans/9" ? PatPlan : InsSub, versions[path]);
     others[`DELETE ${path}`] = (say) => say(412, { title: "Changed", status: 412, code: "precondition_failed" });
   }
   open();
@@ -928,4 +932,32 @@ test("the plan is read again while one types: the save goes with the version on 
   await press("Save");
   expect((await saved()).headers.get("If-Match")).toBe('"1"');
   expect((await saved()).body).toMatchObject({ Plan: { GroupNum: "1002" } });
+});
+
+test("a coverage that a colleague has changed since isn't dropped unseen: it says what, and the next Drop is about that", async () => {
+  const shown = editOf();
+  others["GET /patplans/9"] = (say) =>
+    say(200, { ...shown.PatPlan, Ordinal: 2, SecDateTEdit: "2027-01-01T10:00:00Z" }, '"new"');
+  open();
+  await more(/^More for Anna/, "Drop");
+  expect(await screen.findByText(/changed it meanwhile: Ordinal \(now: 2\)\. Nothing was deleted/)).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await more(/^More for Anna/, "Drop");
+  await answer("Drop");
+  await waitFor(() => expect(sent("DELETE /patplans/9")).toHaveLength(1));
+  expect(sent("DELETE /patplans/9")[0]?.headers.get("If-Match")).toBe('"new"');
+});
+
+test("a plan and a subscription that a colleague has changed since aren't deleted unseen either", async () => {
+  const shown = editOf();
+  others["GET /insplans/5/Subscribers"] = (say) => say(200, { Items: [], Count: 0, HasMore: false });
+  others["GET /insplans/5"] = (say) => say(200, { ...shown.Plan, GroupNum: "1002" });
+  open();
+  await more(/^More for this plan/, "Delete");
+  expect(await screen.findByText(/changed it meanwhile: Group Num \(now: 1002\)/)).toBeTruthy();
+  others["GET /insplans/5/Subscribers"] = (say) => say(200, { Items: [], Count: 2, HasMore: true });
+  others["GET /inssubs/3"] = (say) => say(200, { ...shown.InsSub, SubscriberID: "SI-9" });
+  await more(/^More for this plan/, "Delete");
+  expect(await screen.findByText(/Subscriber ID \(now: SI-9\)/)).toBeTruthy();
+  expect(asked.filter((one) => one.name.startsWith("DELETE"))).toEqual([]);
 });

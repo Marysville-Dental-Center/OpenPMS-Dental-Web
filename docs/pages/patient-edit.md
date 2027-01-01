@@ -87,8 +87,10 @@ needs more for the consent: …". When texts were turned off, a note says only i
 
 ## What is sent
 
-`save.ts` compares what was read with what stands there, and sends the differences only. The boxes "Same for entire family" are always sent as they are ticked; the API
-copies their group to the other members and names them in `MembersChanged`.
+`save.ts` compares what was read with what stands there, and sends the differences only. With a box "Same for entire family" the API
+copies its group to the other members and names them in `MembersChanged`. A box opens ticked wherever all have the same, so it is sent only when somebody has changed one of its fields or has ticked it (`same.ts`). When a
+colleague gives a member something else meanwhile, the save is refused, and the page says which box is no longer ticked. Before a box that somebody has ticked goes along, the page reads the family and names who has something
+else, and what they would lose.
 
 ## A new patient
 

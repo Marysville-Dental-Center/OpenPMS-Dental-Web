@@ -75,10 +75,24 @@ export function useFamilyChanges({ answer, lists, onScreen }: Given) {
     const name = nameOf(of);
     const Path = { PatNum: of };
     const text = `${name} gets the status Deleted and leaves the family. The record is kept.`;
+    const shown = Family.Members.find((one) => one.PatNum === of);
     try {
-      // The version about which one is asked, and not one that came while the question stood there.
-      const known = answer.ETags.find((one) => one.Resource === "patients" && one.Key === of)?.ETag;
-      const etag = known ?? (await read("getPatient", { Path })).etag;
+      // Of the patient whose page it is the version came with it. Of the others the stored one has to be the one on the screen.
+      let etag: string | null | undefined = answer.ETags.find(
+        (one) => one.Resource === "patients" && one.Key === of,
+      )?.ETag;
+      if (etag === undefined) {
+        const stored = await read("getPatient", { Path });
+        if (shown && stored.data.DateTStamp !== shown.DateTStamp) {
+          onScreen.reread();
+          const kind = "danger";
+          return tell({
+            kind,
+            text: `Somebody else has just changed ${name}. Please look, and delete again if it is still right.`,
+          });
+        }
+        etag = stored.etag;
+      }
       if (!(await ask({ title: "Delete Patient?", text, yes: "Delete", isDanger: true }))) return;
       const deleted = await remove.save({ Path }, { ...options, etag });
       if (!deleted.ok && deleted.error instanceof ApiError && deleted.error.code === "in_use")

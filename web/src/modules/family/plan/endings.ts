@@ -4,6 +4,7 @@ import { ApiError, ask as read } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { type Screen, useSave } from "../../../app/saving";
 import { useAsk } from "../../../ui/Dialog";
+import { useAsShown } from "../deleting";
 import { useFamilyScreen } from "../edit/usePatientForm";
 import { faultText } from "../insurance/FamilyPanel";
 
@@ -18,25 +19,28 @@ const noCarrier = "This plan doesn't have a carrier attached and probably is bei
 export function useDropCoverage(screens: () => readonly Screen[]) {
   const ask = useAsk();
   const { save, isSaving } = useSave("deletePatPlan");
+  const asShown = useAsShown();
   const drop = async ({
-    PatPlanNum,
+    PatPlan,
     title,
     hasCarrier,
   }: {
-    PatPlanNum: number;
+    /** As it stands on the screen. */
+    PatPlan: Schemas["PatPlan"];
     title: string;
     hasCarrier: boolean;
   }): Promise<Ended> => {
+    const PatPlanNum = PatPlan.PatPlanNum ?? 0;
     const question = {
       title: `Drop ${title || "this insurance"}?`,
       text: `${hasCarrier ? "" : noCarrier}Drop a plan when a patient changes carriers or is no longer covered. This does not delete the plan.`,
       yes: "Drop",
     };
     try {
-      // Before the question: what changes while it is asked isn't what one said yes to.
-      const { etag } = await read("getPatPlan", { Path: { PatPlanNum } });
+      const now = asShown(PatPlan, await read("getPatPlan", { Path: { PatPlanNum } }));
+      if (now.changed !== undefined) return now.changed;
       if (!(await ask({ ...question, isDanger: true }))) return "";
-      const gone = await save({ Path: { PatPlanNum } }, { etag, screens: screens() });
+      const gone = await save({ Path: { PatPlanNum } }, { etag: now.etag, screens: screens() });
       return gone.ok || isGone(gone.error) ? undefined : faultText(gone.error);
     } catch (error) {
       return isGone(error) ? undefined : faultText(error);
@@ -51,6 +55,7 @@ export function useDeletePlan() {
   const familyScreen = useFamilyScreen();
   const removePlan = useSave("deleteInsPlan");
   const removeSub = useSave("deleteInsSub");
+  const asShown = useAsShown();
   const deleteIt = async ({ Plan, InsSub, PatPlan }: Schemas["InsPlanEdit"]): Promise<Ended> => {
     const PlanNum = Plan.PlanNum ?? 0;
     const InsSubNum = InsSub?.InsSubNum;
@@ -68,16 +73,18 @@ export function useDeletePlan() {
       const screens = familyScreen();
       if (Count > 0 && !InsSubNum) return "Subscribers must be removed individually before deleting plan.";
       if (Count > 0 && InsSubNum) {
+        const now = asShown(InsSub, await read("getInsSub", { Path: { InsSubNum } }));
+        if (now.changed !== undefined) return now.changed;
         const text = `${begin}All patients attached to this subscription will be dropped and the subscription for this plan will be deleted. Continue?`;
-        const { etag } = await read("getInsSub", { Path: { InsSubNum } });
         if (!(await ask({ title: "Delete the subscription?", text, yes: "Delete", isDanger: true }))) return "";
-        const gone = await removeSub.save({ Path: { InsSubNum }, Query: { PatNum } }, { etag, screens });
+        const gone = await removeSub.save({ Path: { InsSubNum }, Query: { PatNum } }, { etag: now.etag, screens });
         return gone.ok || isGone(gone.error) ? undefined : faultText(gone.error);
       }
+      const now = asShown(Plan, await read("getInsPlan", { Path: { PlanNum } }));
+      if (now.changed !== undefined) return now.changed;
       const text = `${begin}The plan goes with its benefits, and nobody is covered by it any more.`;
-      const { etag } = await read("getInsPlan", { Path: { PlanNum } });
       if (!(await ask({ title: "Delete Plan?", text, yes: "Delete", isDanger: true }))) return "";
-      const gone = await removePlan.save({ Path: { PlanNum }, Query: { PatNum } }, { etag, screens });
+      const gone = await removePlan.save({ Path: { PlanNum }, Query: { PatNum } }, { etag: now.etag, screens });
       return gone.ok || isGone(gone.error) ? undefined : faultText(gone.error);
     } catch (error) {
       return isGone(error) ? undefined : faultText(error);

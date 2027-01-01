@@ -7,6 +7,7 @@ import { type Address, addressOf, type Checked, checked, notChecked, prepare } f
 import type { Draft, Field } from "./draft";
 import { isOn } from "./lists";
 import { appointmentsGone, consentNote, optOutNote, refusalOf } from "./refusals";
+import { tickedHere } from "./same";
 import { type Said, saveOf } from "./save";
 import { type Answered, type Editing, nextStep, withAddress } from "./steps";
 
@@ -17,6 +18,8 @@ export interface Tools {
   /** Yes takes the recommended address, No keeps the typed one, and closing it goes back to the window. */
   compare: (typed: Address, recommended: Address, note: string) => Promise<"Yes" | "No" | "back">;
   checkAddress: (body: Address) => Answer<"checkPostalAddress">;
+  /** Who has values of their own that the boxes "Same for entire family" would replace: a line for each. */
+  own: (body: Schemas["PatientEditSave"]) => Promise<readonly string[]>;
   /** With the `ETag` of the last answer. */
   save: (body: Schemas["PatientEditSave"], etag: string | null) => Answer<"savePatientEdit">;
   deleteAppointments: (inputs: Pick<Operations["deleteAppointments"], "Body">) => Answer<"deleteAppointments">;
@@ -56,6 +59,17 @@ async function checkAddress(now: Draft, { lists }: Editing, tools: Tools): Promi
   return withAddress(now, choice === "Yes" ? found.recommended : prepared.send);
 }
 
+async function ownToReplace(
+  { before, isNew, lists }: Editing,
+  now: Draft,
+  { today }: Opened,
+  tools: Tools,
+): Promise<readonly string[]> {
+  const body = saveOf(before, now, { lists, isNew, today });
+  const SameForFamily = tickedHere(before, body.SameForFamily ?? {});
+  return Object.keys(SameForFamily).length > 0 ? await tools.own({ ...body, SameForFamily }) : [];
+}
+
 export async function runSave(editing: Editing, opened: Opened, tools: Tools): Promise<Outcome> {
   const answered: Answered = {};
   let { now } = editing;
@@ -70,6 +84,13 @@ export async function runSave(editing: Editing, opened: Opened, tools: Tools): P
     if (!next) return { kind: "stays", now };
     now = next;
     answered.isAddressDone = true;
+  }
+
+  const own = await ownToReplace(editing, now, opened, tools);
+  if (own.length > 0) {
+    const text = `"Same for entire family" is checked, and some have something else:\n${own.join("\n")}\nSaving puts this patient's in place of it.`;
+    const question = { title: "Replace what others have?", text, yes: "Replace", no: "Back" };
+    if (!(await tools.ask(question))) return { kind: "stays", now };
   }
 
   const said: Said = { ...(answered.isMissingOk && { isMissingOk: true }) };
