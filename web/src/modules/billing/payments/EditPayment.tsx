@@ -55,6 +55,8 @@ export function EditPayment({
   const [isCharging, setCharging] = useState(false);
   /** A card was charged here, and only the note knows it until Save. */
   const [isCharged, setCharged] = useState(false);
+  /** A card was used here, and nobody knows yet whether it was charged. */
+  const [isOpenCard, setOpenCard] = useState(false);
   const isChanged = JSON.stringify(form) !== JSON.stringify(first());
   useUnsaved(isChanged);
   const create = useSave("createClaimPayment", { record: "the insurance payment" });
@@ -117,6 +119,16 @@ export function EditPayment({
     const permission = isNew || !payment ? "InsPayCreate" : "InsPayEdit";
     return missing(permission, { day: card.day });
   };
+  const charge = async () => {
+    const before = isCharged
+      ? "A card was charged for this payment already. The payer pays twice then, and a charge is not taken back."
+      : isOpenCard
+        ? "A card was used for this payment, and nobody knows yet whether it was charged. Card Transactions says how it ends. If it was, the payer pays twice."
+        : null;
+    if (before && !(await ask({ title: "Charge a card again?", text: before, yes: "Charge again", isCareful: true })))
+      return;
+    setCharging(true);
+  };
   if (isCharging && !("fault" in card))
     return (
       <Inside
@@ -126,6 +138,7 @@ export function EditPayment({
           setCharged(true);
           setForm((before) => ({ ...before, note: [before.note, answer.trim()].filter(Boolean).join("\n") }));
         }}
+        onLeftOpen={() => setOpenCard(true)}
         onClose={() => setCharging(false)}
       />
     );
@@ -180,16 +193,21 @@ export function EditPayment({
       message={
         wrong ? (
           <Bar kind="danger">{wrong}</Bar>
+        ) : isCharged ? (
+          <Bar kind="warning">
+            A card was charged for this payment. Save it now: a charge is not taken back, and only the note says it.
+          </Bar>
         ) : (
-          isCharged && (
+          isOpenCard && (
             <Bar kind="warning">
-              A card was charged for this payment. Save it now: a charge is not taken back, and only the note says it.
+              A card was used for this payment, and nobody knows yet whether it was charged. Card Transactions says how
+              it ends.
             </Bar>
           )
         )
       }
       buttons={
-        <Button {...cardOff()} onPress={() => setCharging(true)}>
+        <Button {...cardOff()} onPress={() => void charge()}>
           Charge card...
         </Button>
       }

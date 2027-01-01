@@ -176,6 +176,47 @@ test("a payer's card is charged for the payment that is entered, and its answer 
   expect(within(again).getByLabelText("Note")).toHaveProperty("value", "Made-up answer, approved");
   within(again).getByText(/a charge is not taken back/);
   expect(of("POST /claimpayments")).toHaveLength(0);
+  // Once more only by who says so.
+  press("Charge card...", again);
+  const question = await screen.findByRole("dialog", { name: "Charge a card again?" });
+  within(question).getByText(/The payer pays twice then/);
+  press("Cancel", question);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.queryByText("Card company")).toBeNull();
+  press("Charge card...", again);
+  press("Charge again", await screen.findByRole("dialog", { name: "Charge a card again?" }));
+  await screen.findByText("Card company");
+  expect(of("POST /cardtransactions/Start")).toHaveLength(1);
+});
+
+test("a payer's card whose end nobody knows is said at the payment, and charged again only by who says so", async () => {
+  const sent = {
+    ...{ CardTransactionNum: 5, Reference: "r5", Kind: "Sale", Source: "EdgeExpressCNP", State: "InDoubt" },
+    ...{ AccountState: "NotOnAccount", RunBy: "Server", ClinicNum: 0, Amount: 344, AmountApproved: 0, NoteText: "" },
+    ...{ ComputerName: "", UserNum: 1, DateTimeStarted: "2026-12-31T09:08:00-08:00" },
+  };
+  open(address, {
+    has,
+    cardFeatures: ["CardCallsByServer", "CardCallsByServer.EdgeExpressCNP", "CardWaitsByServer"],
+    instead: ({ name }) => {
+      if (name === "GET /payterminals") return { Items: [] };
+      if (name === "POST /cardtransactions/Start") return { CardTransaction: { ...sent, State: "Prepared" } };
+      return name === "POST /cardtransactions/5/Run" ? sent : undefined;
+    },
+  });
+  await grid("Insurance payments");
+  press("Add");
+  const panel = await screen.findByRole("complementary", { name: "Add insurance payment" });
+  fireEvent.change(within(panel).getByLabelText(/^Carrier Name/), { target: { value: "Sample Insurance" } });
+  fireEvent.change(within(panel).getByLabelText(/^Amount/), { target: { value: "344" } });
+  press("Charge card...", panel);
+  await screen.findByText("Card company");
+  press("Charge $344.00");
+  fireEvent.click(await screen.findByRole("button", { name: "Done" }));
+  const again = await screen.findByRole("complementary", { name: "Add insurance payment" });
+  within(again).getByText(/nobody knows yet whether it was charged/);
+  press("Charge card...", again);
+  await screen.findByRole("dialog", { name: "Charge a card again?" });
 });
 
 test.each([

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A payer's card is charged for an insurance payment, in the panel in which that payment is entered (FormClaimPayEdit:340 to :460):
 //
-//     <Inside id="insurer-card" amount={5000} carrier="Example Dental" day="2027-01-12" ClinicNum={0} onApproved={(note) => ...} onClose={...} />
+//     <Inside id="insurer-card" amount={5000} carrier="Example Dental" day="2027-01-12" ClinicNum={0} onApproved={(note) => ...} onLeftOpen={...} onClose={...} />
 //
 // Nothing of the insurance payment is saved by it: what the card company answered goes into its note.
 
@@ -21,6 +21,8 @@ interface Props {
   ClinicNum: number;
   /** In the words of the card company's answer, for the note. */
   onApproved: (note: string) => void;
+  /** Nobody waits for it here any more, and nobody knows yet whether the card was charged. */
+  onLeftOpen: () => void;
   onClose: () => void;
 }
 declare module "../../../app/Inside" {
@@ -29,7 +31,7 @@ declare module "../../../app/Inside" {
   }
 }
 
-export default function InsurerCard({ amount, carrier, day, ClinicNum, onApproved, onClose }: Props) {
+export default function InsurerCard({ amount, carrier, day, ClinicNum, onApproved, onLeftOpen, onClose }: Props) {
   const { lists, error } = useAccountLists();
   if (!lists)
     return (
@@ -46,6 +48,7 @@ export default function InsurerCard({ amount, carrier, day, ClinicNum, onApprove
       cards={[]}
       lists={lists}
       onApproved={({ NoteText = "" }) => onApproved(NoteText)}
+      onLeftOpen={onLeftOpen}
       onClose={onClose}
     />
   );
