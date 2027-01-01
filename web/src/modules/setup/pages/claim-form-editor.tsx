@@ -108,16 +108,19 @@ function Editor({ number, first, firstEtag }: { number: number; first: Form; fir
         }
         actions={
           <>
-            <Button
-              {...(number === 0 && { why: "Save it first" })}
-              onPress={() => {
-                const wrong = formFault(form);
-                setFault(wrong);
-                if (!wrong) print(form, isFilled);
-              }}
-            >
-              Print
-            </Button>
+            {/* The paper has a Print of its own. */}
+            {view !== "paper" && (
+              <Button
+                {...(number === 0 && { why: "Save it first" })}
+                onPress={() => {
+                  const wrong = formFault(form);
+                  setFault(wrong);
+                  if (!wrong) print(form, isFilled);
+                }}
+              >
+                Print
+              </Button>
+            )}
             <Button onPress={() => setNext(list)}>{isChanged ? "Cancel" : "Close"}</Button>
             <Button
               kind="primary"
