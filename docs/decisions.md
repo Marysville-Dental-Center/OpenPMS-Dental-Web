@@ -104,6 +104,9 @@ Few, widely used, looked after, and with licenses that fit. Versions are those o
 | Directory | ldap3 | 0.12, MIT or Apache-2.0 | The usual one | |
 | Images | image; dicom-object; jpeg2k | 0.25, 0.10, 0.11, MIT or Apache-2.0 | Cover the formats that are stored | |
 | PDF | Typst as a library | 0.15, Apache-2.0 | Text that flows and fields at fixed places from one tool | See [Paper](#paper) |
+| Messages of the helper | serde, serde_json | 1.0, MIT or Apache-2.0 | The usual ones; readable in a log of a test | A format of our own; Protocol Buffers: one more tool |
+| Checksums | sha2 | 0.11, MIT or Apache-2.0 | SHA-256 in Rust, from the RustCrypto project, as the images' mark on the way | ring: C and assembler, more than is needed |
+| The helper's locked store | aes-gcm; getrandom; zeroize | 0.11, 0.4, 1.9, MIT or Apache-2.0 | AES-256-GCM in Rust with the processor's own instructions; the system's random numbers; a key is wiped from memory after its use | ring: C and assembler; Windows' own encryption (CNG): couldn't be tested on Linux |
 | Printers in the network | ipp, to the server's print system | 8.0, MIT or Apache-2.0 | Speaks the language of printers and of CUPS | Starting `lp` as a program |
 
 **Rules for adding one:** it does something we'd do worse; more than one person looks after it; the license fits AGPL-3.0-or-later; it is written
@@ -157,7 +160,7 @@ helper too, bought from somebody else. Scanning documents and printing need none
 | Option | For | Against |
 |---|---|---|
 | **Rust, all of it** | One language; small; no runtime to install; shares the protocol with the server | TWAIN is written anew, with what the Windows app's code knows about sensors |
-| .NET, with the capture code of the Windows app | That code is tried with sensors | A second language and toolchain; a large installation |
+| .NET, with the capture code of the Windows app | That code exists, with many tests | A second language and toolchain; a large installation |
 | Rust, with the Windows app's capture as a program of its own behind it | Both strengths | Two programs to sign and update |
 
 Chosen: Rust, and spike 4 decides. If TWAIN with one sensor source isn't solid within the spike, the third option is taken. The protocol between page
