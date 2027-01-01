@@ -6,6 +6,9 @@ getAuthMe
 getCapabilities
 getDocumentFile
 getReferenceData
+getTreatPlan
+getTreatPlanEdit
+getTreatPlanModule
 getWaitingRoom
 moveAppointment
 saveAppointmentEdit

@@ -6,6 +6,9 @@ GET	/auth/me	getAuthMe	read
 GET	/capabilities	getCapabilities	read
 GET	/documents/{DocNum}/File	getDocumentFile	read
 GET	/referencedata	getReferenceData	read
+GET	/treatplans/{TreatPlanNum}	getTreatPlan	read
+GET	/patients/{PatNum}/TreatPlanEdit	getTreatPlanEdit	read
+GET	/treatplanmodules/{PatNum}	getTreatPlanModule	read
 GET	/appointments/WaitingRoom	getWaitingRoom	read
 POST	/appointments/{AptNum}/Move	moveAppointment	save
 POST	/appointments/SaveEdit	saveAppointmentEdit	save
