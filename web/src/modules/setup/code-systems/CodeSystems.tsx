@@ -112,7 +112,7 @@ export function CodeSystems() {
       <ListPage
         title="Code Systems"
         where="Lists"
-        about="The codes that problems, medications, lab results and vaccines are named with. A system without codes isn't loaded yet."
+        about="The codes that problems, medications, lab results and vaccines are named with. A system without codes isn't loaded yet. The value sets of the quality measures are imported in the Windows app: Setup > Chart > EHR > Code System Importer."
         isReady={counts.data !== undefined && versions.data !== undefined}
         error={counts.error ?? versions.error}
         onRetry={() => {
