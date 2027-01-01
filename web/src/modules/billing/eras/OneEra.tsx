@@ -25,6 +25,7 @@ import { Loading } from "../../../ui/States";
 import styles from "../Billing.module.css";
 import { withoutSignIn } from "../claims/message";
 import type { Words } from "../lists";
+import { paperEntry } from "../paper";
 import { laterEntry, Trouble, useGo, useGoToAccount, wordsFor } from "../parts";
 import { useOpened } from "../useOpened";
 import { amountText, centsOf } from "./amounts";
@@ -181,8 +182,8 @@ function Shown({
               icon="more"
               iconOnly
               entries={[
-                laterEntry("Print"),
-                laterEntry("Preview"),
+                paperEntry("era", "Print"),
+                paperEntry("era", "Preview"),
                 { text: "Raw Message", onSelect: () => void showRaw() },
                 "line",
                 {

@@ -14,7 +14,8 @@ import { Status } from "../../../ui/Mark";
 import { MenuButton } from "../../../ui/Menu";
 import styles from "../Billing.module.css";
 import type { Words } from "../lists";
-import { Find, Foot, laterEntry, useGo, wordsFor } from "../parts";
+import { paperEntry } from "../paper";
+import { Find, Foot, useGo, wordsFor } from "../parts";
 import { firstQuestion, weekOf } from "./history";
 import { WeekSums } from "./Sent";
 import { useChecks } from "./useChecks";
@@ -110,9 +111,9 @@ export function ToSend({
             icon="more"
             iconOnly
             entries={[
-              laterEntry("Print"),
-              laterEntry("Labels"),
-              laterEntry("Blank Form"),
+              paperEntry("claim", "Print"),
+              paperEntry("labels", "Labels"),
+              paperEntry("blank claim", "Blank Form"),
               "line",
               { text: "Claims held", onSelect: () => go("/insurance/held") },
               { text: "Outstanding Claims", onSelect: () => go("/reports/outstanding-insurance-claims") },

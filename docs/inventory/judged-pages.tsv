@@ -96,7 +96,8 @@ insurance-payments	/insurance/payments	Batch insurance	Manage	5	5	L	Insurance pa
 eras	/insurance/eras	ERAs	Manage	5	5	L	Electronic remittances and their posting	
 plan-import	/insurance/plan-import	Import of plans (834)	Manage	7	7	M	Members' file of an employer or payer	4
 deposits	/deposits	Deposits	Manage	5	5	M	Deposit slips	
-billing	/billing	Billing	Manage	5	5	L	Choose, review, print and send statements	
+billing-home	/billing	Billing: what waits	Manage	5	5	S	All that waits for billing in one place, each with its number	
+billing	/billing/statements	Billing: statements	Manage	5	5	L	Choose, review, print and send statements	
 billing-charges	/billing/charges	Finance, late and repeating charges	Manage	5	5	M	Runs of charges, their reports and undo	
 recurring-cards	/billing/recurring-cards	Recurring card charges	Manage	5	5	M	The month's charges to saved cards, and history	
 card-transactions	/billing/card-transactions	Card transactions	Manage	5	5	M	All card transactions, those in doubt, reconcile	

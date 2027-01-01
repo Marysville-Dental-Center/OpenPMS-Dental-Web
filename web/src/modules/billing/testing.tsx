@@ -67,7 +67,7 @@ export function open(
         status,
         headers: {
           "Content-Type": isPdf(given) ? "application/pdf" : "application/json",
-          ...(method === "GET" && { "Openpms-As-Of": "a.1" }),
+          ...(method === "GET" && { ETag: '"1"', "Openpms-As-Of": "a.1" }),
         },
       });
     try {

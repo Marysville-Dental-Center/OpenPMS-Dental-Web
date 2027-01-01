@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The slip itself: its sum, its day, and what is written on it.
+import { useState } from "react";
+import { useLists } from "../../../app/lists";
+import { useUnsaved } from "../../../app/panel";
+import { useRights } from "../../../app/rights";
+import { Bar } from "../../../ui/Bar";
+import { type Blocked, Button } from "../../../ui/Button";
+import { Card } from "../../../ui/Card";
+import { DateField } from "../../../ui/DateField";
+import { useToday } from "../../../ui/dates";
+import { ChoiceField, NoteField, TextField } from "../../../ui/Field";
+import { MenuButton } from "../../../ui/Menu";
+import { showMoney } from "../../../ui/money";
+import styles from "../Billing.module.css";
+import type { Words } from "../lists";
+import { paperEntry } from "../paper";
+import { laterEntry } from "../parts";
+import { accountsOf, type Form, hasQuickBooks, type Sum } from "./slip";
+
+export function SlipCard({
+  words,
+  first,
+  sum,
+  isNew,
+  into,
+  deleteOff,
+  onSave,
+  onCancel,
+  onDelete,
+}: {
+  words: Words;
+  /** As it is stored, or as a new one begins. */
+  first: Form;
+  sum: Sum;
+  isNew: boolean;
+  /** Where a stored one went in accounting, in words. */
+  into?: string;
+  deleteOff?: string | null;
+  /** The answer says what is wrong, or null when it is saved. */
+  onSave: (form: Form) => Promise<string | null>;
+  onCancel: () => void;
+  onDelete?: () => void;
+}) {
+  const today = useToday();
+  const { missing } = useRights();
+  const [form, setForm] = useState(first);
+  /** Another clinic has another bank account. What is typed elsewhere stays. */
+  const [bank, setBank] = useState(first.bankAccount);
+  if (bank !== first.bankAccount) {
+    setBank(first.bankAccount);
+    setForm({ ...form, bankAccount: first.bankAccount });
+  }
+  const [fault, setFault] = useState<string | null>(null);
+  const [wrong, setWrong] = useState<string | null>(null);
+  const [isSaving, setSaving] = useState(false);
+  const isChanged = JSON.stringify(form) !== JSON.stringify(first);
+  useUnsaved(isChanged);
+  const { lists } = useLists("Accounts");
+  const accounts = isNew ? accountsOf(words.pref) : [];
+  const nameOf = (num: number) => lists?.Accounts.find(({ AccountNum }) => AccountNum === num)?.Description ?? "";
+  const set = (more: Partial<Form>) => setForm({ ...form, ...more });
+  /** For the day that it has, and for the one that it gets. */
+  const may: Blocked =
+    [form.date, first.date]
+      .map((day) => missing("DepositSlips", { day: day ?? today }))
+      .find(({ needs, why }) => needs || why) ?? {};
+  const save = async () => {
+    if (fault) return setWrong("Please fix data entry errors first.");
+    setSaving(true);
+    setWrong(await onSave({ ...form, account: form.account ?? accounts[0] ?? null }));
+    setSaving(false);
+  };
+  return (
+    <Card title={isNew ? "New deposit slip" : "Deposit Slip"}>
+      <div className={styles.figures}>
+        <dl>
+          <div>
+            <dt>Amount</dt>
+            <dd>{`$${showMoney(sum.amount)}`}</dd>
+          </div>
+          <div>
+            <dt>Item Count</dt>
+            <dd>{sum.count}</dd>
+          </div>
+        </dl>
+      </div>
+      {wrong && (
+        <Bar kind="danger" onClose={() => setWrong(null)}>
+          {wrong}
+        </Bar>
+      )}
+      <DateField
+        label="Date"
+        value={form.date}
+        onChange={(date, why) => {
+          set({ date });
+          setFault(why);
+        }}
+      />
+      <TextField label="Batch #" value={form.batch} maxLength={25} onChange={(batch) => set({ batch })} />
+      <NoteField
+        label="Bank Account Info"
+        rows={3}
+        value={form.bankAccount}
+        onChange={(bankAccount) => set({ bankAccount })}
+      />
+      <TextField label="Memo" value={form.memo} onChange={(memo) => set({ memo })} />
+      {words.isOn("ShowAutoDeposit") && (
+        <ChoiceField
+          label="Auto Deposit Account"
+          value={form.autoAccount}
+          choices={words.defs("AutoDeposit").map(({ num, name }) => ({ value: num, text: name }))}
+          none={words.def(form.autoAccount)}
+          onChange={(autoAccount) => set({ autoAccount })}
+        />
+      )}
+      {accounts.length > 0 && (
+        <ChoiceField
+          label="Deposit into Account"
+          value={form.account ?? accounts[0] ?? null}
+          choices={accounts.map((num) => ({ value: num, text: nameOf(num) }))}
+          onChange={(account) => set({ account })}
+        />
+      )}
+      {into && <p className={styles.quiet}>{`Deposited into Account: ${into}`}</p>}
+      <div className={styles.row}>
+        <Button kind="primary" busy={isSaving} onPress={() => void save()} {...may}>
+          Save
+        </Button>
+        {(isNew || isChanged) && (
+          <Button
+            onPress={() => {
+              setForm(first);
+              setWrong(null);
+              if (isNew) onCancel();
+            }}
+          >
+            Cancel
+          </Button>
+        )}
+        <MenuButton
+          icon="more"
+          iconOnly
+          entries={[
+            paperEntry("deposit slip", "Print"),
+            paperEntry("deposit slip", "Email PDF"),
+            ...(hasQuickBooks(words.pref) ? [laterEntry("Send to QuickBooks")] : []),
+            ...(onDelete
+              ? ([
+                  "line",
+                  {
+                    text: "Delete",
+                    icon: "delete",
+                    isDanger: true,
+                    onSelect: onDelete,
+                    ...(deleteOff ? { why: deleteOff } : may),
+                  },
+                ] as const)
+              : []),
+          ]}
+        >
+          More for this slip
+        </MenuButton>
+      </div>
+    </Card>
+  );
+}

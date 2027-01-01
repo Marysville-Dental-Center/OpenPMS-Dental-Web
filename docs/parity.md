@@ -28,7 +28,7 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 | Windows in the source of the Windows app | 1083 |
 | of them that get a place in the web app | 988 |
 | of them that fall away | 95 |
-| **Places in the web app** (pages, panels, parts with a title) | 175 |
+| **Places in the web app** (pages, panels, parts with a title) | 176 |
 | Entries of menus, toolbars and right-click menus | 631 |
 | of them found by hand, as the script can't see them | 8 |
 | Groups of entries | 17 |
@@ -88,10 +88,10 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 | 2 Front desk's day | 35 | 30 | 4 | 17 | 9 | 99 | 63 | 21 | 15 |
 | 3 Chairside | 13 | 13 | 2 | 4 | 7 | 47 | 29 | 12 | 6 |
 | 4 Images | 7 | 9 | 2 | 3 | 4 | 35 | 19 | 13 | 3 |
-| 5 Insurance and billing | 29 | 32 | 6 | 15 | 11 | 135 | 55 | 50 | 30 |
+| 5 Insurance and billing | 30 | 33 | 7 | 15 | 11 | 135 | 55 | 50 | 30 |
 | 6 Running the office | 41 | 56 | 13 | 26 | 17 | 387 | 247 | 111 | 29 |
 | 7 Specialties | 27 | 32 | 3 | 17 | 12 | 243 | 177 | 54 | 12 |
-| **All** | **175** | **175** | **30** | **83** | **62** | **988** | **629** | **263** | **96** |
+| **All** | **176** | **176** | **31** | **83** | **62** | **988** | **629** | **263** | **96** |
 <!-- /generated -->
 
 **By area**
@@ -107,7 +107,7 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 | Account | 56 | 14 |
 | Treatment Plan | 7 | 3 |
 | Imaging | 34 | 8 |
-| Manage | 137 | 31 |
+| Manage | 137 | 32 |
 | Reports | 78 | 6 |
 | CRM | 8 | 2 |
 | Lists | 57 | 13 |
@@ -254,7 +254,8 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | ERAs | `/insurance/eras` | Electronic remittances and their posting | L | 5 | 5 | 8 |
 | Import of plans (834) | `/insurance/plan-import` | Members' file of an employer or payer | M | 7 | 7 | 2 |
 | Deposits | `/deposits` | Deposit slips | M | 5 | 5 | 3 |
-| Billing | `/billing` | Choose, review, print and send statements | L | 5 | 5 | 2 |
+| Billing: what waits | `/billing` | All that waits for billing in one place, each with its number | S | 5 | 5 | 0 |
+| Billing: statements | `/billing/statements` | Choose, review, print and send statements | L | 5 | 5 | 2 |
 | Finance, late and repeating charges | `/billing/charges` | Runs of charges, their reports and undo | M | 5 | 5 | 5 |
 | Recurring card charges | `/billing/recurring-cards` | The month's charges to saved cards, and history | M | 5 | 5 | 2 |
 | Card transactions | `/billing/card-transactions` | All card transactions, those in doubt, reconcile | M | 5 | 5 | 6 |
@@ -1180,7 +1181,7 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | Emails | Manage > Emails | `/email` |
 | Supply Inventory | Manage > Supply Inventory | `/supplies` |
 | Batch Ins | Manage > Batch Ins | `/insurance/payments` |
-| Billing | Manage > Billing | `/billing` |
+| Billing | Manage > Billing | `/billing/statements` |
 | Accounting | Manage > Accounting | `/accounting` |
 | Backup | Tools > Backup, also on Manage | `/tools/backup` |
 | Deposits | Manage > Deposits | `/deposits` |

@@ -18,7 +18,7 @@ const dialog = () => screen.findByRole("dialog");
 test("one button sends all that wait, and afterwards it says what went, what did not, and what is to be printed", async () => {
   vi.spyOn(URL, "createObjectURL").mockReturnValue("about:blank");
   vi.spyOn(URL, "revokeObjectURL").mockReturnValue();
-  const { of } = open("/billing", { has });
+  const { of } = open("/billing/statements", { has });
   await list();
   await screen.findByText("3 by mail");
   await expectNoAxeFaults();
@@ -41,7 +41,7 @@ test("one button sends all that wait, and afterwards it says what went, what did
 
 test("marked ones go alone, and electronic ones with the whole account are asked about", async () => {
   const Options = { DateRangeFrom: null };
-  const { of } = open("/billing", {
+  const { of } = open("/billing/statements", {
     has,
     instead: ({ name, query }) =>
       name === "GET /statements/BillingList" && query.get("Parts")
@@ -59,7 +59,7 @@ test("marked ones go alone, and electronic ones with the whole account are asked
 });
 
 test("sent ones go back to unsent, and nothing else of them changes", async () => {
-  const { of } = open("/billing", { has });
+  const { of } = open("/billing/statements", { has });
   await list();
   fireEvent.click(screen.getByRole("radio", { name: "Sent" }));
   const name = await screen.findByText("Test, Gina");
@@ -74,7 +74,7 @@ test("sent ones go back to unsent, and nothing else of them changes", async () =
 });
 
 test("all unsent ones are deleted only after a question", async () => {
-  const { of } = open("/billing", { has });
+  const { of } = open("/billing/statements", { has });
   await list();
   press("More for Billing");
   fireEvent.click(await screen.findByRole("menuitem", { name: "Delete all unsent" }));
@@ -86,7 +86,7 @@ test("all unsent ones are deleted only after a question", async () => {
 });
 
 test("a list is made with the practice's defaults, and the new email statements are offered", async () => {
-  const { of } = open("/billing?view=options", { has, prefs: { StatementAutoSendEmail: "1" } });
+  const { of } = open("/billing/statements?view=options", { has, prefs: { StatementAutoSendEmail: "1" } });
   await screen.findByRole("heading", { name: "Billing Options" });
   await screen.findByText("Your account is 60 days past due.");
   await expectNoAxeFaults();
@@ -103,7 +103,7 @@ test("a list is made with the practice's defaults, and the new email statements 
 });
 
 test("when no account fits, the choices stay", async () => {
-  open("/billing?view=options", { has });
+  open("/billing/statements?view=options", { has });
   const less = await screen.findByLabelText("Exclude if Balance is less than");
   fireEvent.change(less, { target: { value: "99999" } });
   press("Create List");

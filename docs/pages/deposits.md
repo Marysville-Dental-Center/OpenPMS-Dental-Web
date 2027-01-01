@@ -1,0 +1,62 @@
+# Deposits (`deposits`)
+
+**Address** `/deposits`, one slip `/deposits?deposit=…` · **size** M · **phase** 5 · [parity.md](../parity.md#manage)
+
+Deposit slips: the old ones, the payments that a new one takes, and the slip itself. The windows are `FormDeposits` and `FormDepositEdit`.
+
+## What it shows
+
+| What | Rule | Read in |
+|---|---|---|
+| The list | Date and amount; the clinics where the practice has them; QuickBooks only while a send isn't settled | `FormDeposits` |
+| Payments of a new slip | From the start date on, not on a slip yet, of the types that go on slips | `FormDepositEdit` |
+| Patient payments | Date, patient, type, check number, bank-branch, amount | `FormDepositEdit` |
+| Insurance payments | Date, carrier, type, check number, bank-branch, amount | `FormDepositEdit` |
+| Amount, Item Count | Of the marked ones, at once | `FormDepositEdit` |
+| Bank Account Info | The practice's, or the clinic's | `FormDepositEdit` |
+| Auto Deposit Account | With `ShowAutoDeposit` | `FormDepositEdit` |
+| Deposit into Account | For a new slip, when deposits are linked to the accounting of the program | `FormDepositEdit` |
+
+## What staff do
+
+`DepositSlips` opens the page. Saving and deleting need it for the day that the slip has, and for a new day.
+
+| To do | Rule |
+|---|---|
+| Choose payments | All are marked at first. What one takes out stays out when the list is read anew |
+| Start Date | Kept for the next slip |
+| Types | None chosen means all. Without the payments of insurances: the box at the top of their list |
+| Clinic | Another clinic brings its bank account; what is typed elsewhere on the slip stays |
+| Find a payment | By a part of the check number or of the amount. What is found is bold, and the list goes there |
+| Save | At least one payment. More than a slip has lines for is asked about |
+| A stored slip | Its payments and its amount stay. Date, batch, bank account info, memo and the auto deposit account may change |
+| Delete | Asks first. Refused, with the reason, once accounting has locked or reconciled it. The payments can be deposited again |
+
+## Operations
+
+| For | Operation |
+|---|---|
+| The list | `getDepositList` |
+| A new slip | `getNewDepositEdit`, `saveDeposit`; the start date `savePreferences` |
+| A stored one | `getDepositWhole`, `saveDeposit`, `deleteDeposit` |
+
+## The page
+
+- List, payments and slip stand beside each other. The new slip is the first line of the list, with its sum.
+- The newest stands first. The Windows app has it at the end and scrolls there.
+- When somebody else takes a payment meanwhile, a line says so, with **Refresh**. The marks stay.
+
+**Keys:** arrows move, Space marks, Ctrl+A marks all.
+
+**Tablet:** the old slips stand below. **Phone:** one below the other.
+
+## What is missing
+
+| What | Why |
+|---|---|
+| Print, Email PDF | In the Windows app until the web server draws the slip |
+| Send to QuickBooks | In the Windows app |
+
+## Related
+
+[insurance-payments.md](insurance-payments.md), [billing-home.md](billing-home.md)

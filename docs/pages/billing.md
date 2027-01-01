@@ -1,6 +1,6 @@
 # Billing (`billing`)
 
-**Address** `/billing`, Billing Options `/billing?view=options` · **size** L · **phase** 5 · [parity.md](../parity.md#manage)
+**Address** `/billing/statements`, Billing Options `/billing/statements?view=options` · **size** L · **phase** 5 · [parity.md](../parity.md#manage)
 
 The practice's statements: whose are made, which of them wait, and what became of them when they were sent. The windows are `FormBilling` and
 `FormBillingOptions`.
@@ -77,4 +77,4 @@ The practice's statements: whose are made, which of them wait, and what became o
 
 ## Related
 
-[insurance-payments.md](insurance-payments.md)
+[billing-home.md](billing-home.md), [insurance-payments.md](insurance-payments.md)

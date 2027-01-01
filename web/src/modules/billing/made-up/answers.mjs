@@ -28,7 +28,10 @@ export const looks = [
   "/insurance/payments",
   "/insurance/payments?payment=88",
   "/billing",
-  "/billing?view=options",
+  "/billing/statements",
+  "/billing/statements?view=options",
+  "/deposits",
+  "/deposits?deposit=30",
 ];
 
 export function begin({ today }) {

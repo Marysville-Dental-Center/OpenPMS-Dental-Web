@@ -21,7 +21,8 @@ import { ackText, kindText } from "../claims/history";
 import { type Notes, notesToSave, withoutSignIn } from "../claims/message";
 import { useWords } from "../lists";
 import { momentOf, momentText } from "../moments";
-import { later, Trouble, useGoToAccount, wordsFor } from "../parts";
+import { paperOff } from "../paper";
+import { Trouble, useGoToAccount, wordsFor } from "../parts";
 
 type Transaction = Schemas["EtransEdit"];
 type Message = Schemas["EtransWithText"];
@@ -79,7 +80,7 @@ function Shown({ of, refetch }: { of: Transaction; refetch: () => Promise<void> 
         about={[kindText(Etrans.Etype ?? ""), momentText(momentOf(Etrans.DateTimeTrans))].filter(Boolean).join(" · ")}
         actions={
           <>
-            <Button icon="print" why={later}>
+            <Button icon="print" why={paperOff("message")}>
               Print
             </Button>
             <Button

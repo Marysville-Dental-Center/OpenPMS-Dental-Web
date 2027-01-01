@@ -71,7 +71,7 @@ function Choices({ words, lists }: { words: Words; lists: Lists }) {
       isRunning = true;
       const done = await follow(started.data);
       if (!done) return;
-      if (done.Created > 0) return go(`/billing?run=${done.RunNum}`);
+      if (done.Created > 0) return go(`/billing/statements?run=${done.RunNum}`);
       setWrong(isDone(done) ? nothingMade : failureText(done));
     } catch (error) {
       setWrong([wordsFor(error), isRunning ? goesOn : "Look in the Billing List before you try again."].join(" "));
@@ -110,7 +110,7 @@ function Choices({ words, lists }: { words: Words; lists: Lists }) {
         about="Choose whose statements are created"
         actions={
           <>
-            <Button onPress={() => go("/billing")}>Billing List</Button>
+            <Button onPress={() => go("/billing/statements")}>Billing List</Button>
             <Button kind="primary" busy={isCreating} onPress={() => void create()}>
               Create List
             </Button>

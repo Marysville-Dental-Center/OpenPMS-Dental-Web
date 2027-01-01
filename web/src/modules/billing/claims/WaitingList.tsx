@@ -11,7 +11,8 @@ import { type MarkKind, Status } from "../../../ui/Mark";
 import type { MenuEntries } from "../../../ui/Menu";
 import styles from "../Billing.module.css";
 import type { Words } from "../lists";
-import { laterEntry, useGo, useGoToAccount } from "../parts";
+import { paperEntry } from "../paper";
+import { useGo, useGoToAccount } from "../parts";
 import {
   type Checks,
   type Claim,
@@ -119,7 +120,7 @@ export function WaitingList({
         onSelect: () => goToAccount(claim.PatNum),
         ...missing("AccountModule"),
       },
-      laterEntry("Preview"),
+      paperEntry("claim", "Preview"),
       ...(claim.LegacySend?.State === "Unknown"
         ? ([
             "line",

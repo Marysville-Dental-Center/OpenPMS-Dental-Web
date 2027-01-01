@@ -135,6 +135,15 @@ export interface Schemas {
   Covers: { PatNums: Array<number> };
   DateIllnessInjuryPregQualifier: "None" | "OnsetCurSymptoms" | "LastMenstrualPeriod";
   DateOtherQualifier: "None" | "ReportStart" | "ReportEnd" | "LatestVisitConsult" | "Accident" | "FirstVisitConsult" | "ChronicCondManifest" | "InitialTreatment" | "LastXray" | "Prescription";
+  Deposit: { DepositNum?: number; DateDeposit?: string | null; BankAccountInfo?: string; Amount?: number; Memo?: string; Batch?: string; DepositAccountNum?: number | null; IsSentToQuickBooksOnline?: boolean };
+  DepositClaimPayment: (Schemas["DepositSaveClaimPayment"]) & ({ CheckDate?: string | null; CarrierName?: string; PayType?: number; CheckNum?: string; BankBranch?: string; ClinicNum?: number | null });
+  DepositListData: { Items: Array<(Schemas["Deposit"]) & ({ ClinicNums: Array<number>; TransactionNum: number | null; IsDraft: boolean; QuickBooksOnlineState?: "Sending" | "InDoubt" })>; ItemsNext: string | null };
+  DepositPayment: (Schemas["DepositSavePayment"]) & ({ PatNum?: number; PayDate?: string | null; PayType?: number; CheckNum?: string; BankBranch?: string; ClinicNum?: number | null });
+  DepositSave: { DepositNum?: number; DateDeposit: string; BankAccountInfo?: string; Memo?: string; Batch?: string; DepositAccountNum?: number; Payments?: Array<Schemas["DepositSavePayment"]>; ClaimPayments?: Array<Schemas["DepositSaveClaimPayment"]>; AccountNum?: number; IsDraft?: boolean; SentToQuickBooks?: "Desktop" | "Online"; Answers?: Record<string, "Yes" | "No"> };
+  DepositSaveClaimPayment: { ClaimPaymentNum: number; CheckAmt: number };
+  DepositSavePayment: { PayNum: number; PayAmt: number };
+  DepositSaved: (Schemas["DepositWhole"]) & ({ LedgerSaveNum: number });
+  DepositWhole: { Deposit: Schemas["Deposit"]; Payments: Array<Schemas["DepositPayment"]>; ClaimPayments: Array<Schemas["DepositClaimPayment"]>; IsDraft: boolean; QuickBooksOnlineState?: "Sending" | "InDoubt"; TransactionNum: number | null; AccountNum: number | null; AccountingDate?: string | null; AccountingAmt?: number | null; People?: Array<Schemas["ClaimWindowPerson"]>; Covers?: Schemas["Covers"]; DeleteRefusal: "AccountingLocked" | "OlderThan48Hours" | "Reconciled" | null };
   DiscountPlan: { DiscountPlanNum?: number; Description?: string; FeeSchedNum?: number | null; DefNum?: number | null; IsHidden?: boolean; PlanNote?: string; ExamFreqLimit?: number; XrayFreqLimit?: number; ProphyFreqLimit?: number; FluorideFreqLimit?: number; PerioFreqLimit?: number; LimitedExamFreqLimit?: number; PAFreqLimit?: number; AnnualMax?: number; PatCount?: number };
   DiscountPlanSub: { DiscountSubNum?: number; DiscountPlanNum?: number | null; PatNum?: number | null; DateEffective?: string | null; DateTerm?: string | null; SubNote?: string; DiscountPlan?: Schemas["DiscountPlan"] | null; PatientName?: Schemas["PatientNames"] | null };
   DisplayField: { DisplayFieldNum?: number; InternalName?: string; ItemOrder?: number; Description?: string; ColumnWidth?: number; Category?: Schemas["DisplayFieldCategory"]; ChartViewNum?: number | null; PickList?: string; DescriptionOverride?: string };
@@ -270,6 +279,7 @@ export interface Schemas {
   MountedImageRow: { DocNum: number; MountNum: number; MountItemNum: number; ItemOrder: number; DocCategory: number | null; Description: string; DateCreated: string | null; ImgType: Schemas["ImageType"]; FileName: string; IsSigned?: boolean; HasSmallPicture?: boolean; SmallPictureVersion?: string };
   MyTask: { Task: Schemas["Task"]; TaskETag: string; IsUnread: boolean; IsNew: boolean; LastNoteUserNum: number | null; IsListBlocked: boolean; IsListArchived: boolean; TaskListDescript?: string | null; About?: Schemas["TaskAbout"] | null };
   MyTaskList: { TaskListNums: Array<number>; Items: Array<Schemas["MyTask"]>; BlockedMakesSound: boolean; References?: Schemas["TaskReferences"]; ServerDateTime: Schemas["ServerDateTime"] };
+  NewDepositEdit: { BankAccountInfo: string; Payments: Array<Schemas["DepositPayment"]>; ClaimPayments: Array<Schemas["DepositClaimPayment"]>; People: Array<Schemas["ClaimWindowPerson"]>; Covers: Schemas["Covers"] };
   NextLink: string | null;
   NoSendElectType: "SendElect" | "NoSendElect" | "NoSendSecondaryElect";
   OptOutText: { State: "Sent" | "NotDue" | "NotSent" | "Failed" | "Unknown"; Reason: "SettingOff" | "AlreadyStopped" | "NoChartSaidYes" | "NoNumber" | "NewNumber" | "ConfirmedToday" | "AnsweredMeanwhile" | "Deceased" | "ChartDeleted" | "QuietHours" | "SendingDisabled" | "NotOnTestAllowlist" | "DailyLimit" | "NotTextable" | "TooLate" | "CheckUnavailable" | "ProviderRejected" | "ProviderUnavailable" | "NoAnswer" | null; TextNum: number | null };
@@ -582,6 +592,7 @@ export interface Operations {
   deleteChartView: { Path: { ChartViewNum: number }; Answer: undefined };
   deleteClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { DeleteEobs?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteClaimWithProcedures: { Path: { ClaimNum: number }; Query?: { Context?: "EditClaim" }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteDeposit: { Path: { DepositNum: number }; Query?: { Confirm?: Array<"send_in_doubt"> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteEobAttach: { Path: { EobAttachNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteEra: { Path: { EtransNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteImageAdjustPreset: { Path: { ImageAdjustPresetNum: number }; Answer: undefined };
@@ -626,6 +637,8 @@ export interface Operations {
   getClearinghouseDelivery: { Path: { DeliveryNum: number }; Answer: Schemas["ClearinghouseDelivery"] };
   getClearinghouseIntervention: { Path: { InterventionNum: number }; Answer: Schemas["ClearinghouseIntervention"] };
   getClearinghouseMailingDocument: { Path: { MailingNum: number }; Query?: { Part?: "Packet" | "ClaimForm" | "Attachments" | "Label" }; Answer: Blob };
+  getDepositList: { Query?: { ClinicNums?: Array<number>; Unattached?: boolean; ItemsBefore?: string }; Answer: Schemas["DepositListData"] };
+  getDepositWhole: { Path: { DepositNum: number }; Answer: Schemas["DepositWhole"] };
   getDocumentFile: { Path: { DocNum: number }; Query?: { Attachment?: boolean; SheetNum?: number; SheetDefNum?: number; PatNum?: number; For?: Schemas["ImageChosenFor"]; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
   getDocumentSignature: { Path: { DocNum: number }; Answer: Schemas["DocumentSignatureState"] };
   getDocumentThumbnail: { Path: { DocNum: number }; Query?: { For?: Schemas["ImageChosenFor"]; PatNum?: number; SheetNum?: number; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
@@ -646,6 +659,7 @@ export interface Operations {
   getMountThumbnail: { Path: { MountNum: number }; Query?: { For?: Schemas["ImageChosenFor"]; PatNum?: number; SheetNum?: number; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
   getMountView: { Path: { MountNum: number }; Query?: { SheetNum?: number; SheetDefNum?: number; PatNum?: number; For?: Schemas["ImageChosenFor"]; TaskNum?: number; ClaimNum?: number }; Answer: Schemas["MountView"] };
   getMyTasks: { Query?: { TaskNums?: Array<number>; ClinicNum?: number }; Answer: Schemas["MyTaskList"] };
+  getNewDepositEdit: { Query: { DateFrom: string; ClinicNum?: number; DepositNum?: number; PayTypes?: Array<number>; InsPayTypes?: Array<number> }; Answer: Schemas["NewDepositEdit"] };
   getNextChartNumber: { Answer: { ChartNumber: string } };
   getPatRestriction: { Path: { PatRestrictionNum: number }; Answer: Schemas["PatRestriction"] };
   getPatient: { Path: { PatNum: number }; Query?: { Parts?: Array<"MessageFacts">; ForPrint?: boolean }; Answer: Schemas["Patient"] };
@@ -727,6 +741,7 @@ export interface Operations {
   runReport: { Path: { Report: string }; Body: Schemas["ReportRunRequest"]; Answer: Schemas["ReportRun"] };
   saveAppointmentEdit: { Body: { AptNum?: number | null; Appointment: Schemas["AppointmentUpdate"]; ProcNums: Array<number>; InsPlan1?: number | null; InsPlan2?: number | null; LabCaseNums?: Array<number>; Broken?: Schemas["AppointmentBroken"]; Then?: "Stay" | "Unscheduled" | "Pinboard"; FitPlace?: boolean; FitFrom?: "Schedule" | "Chart"; IsDraft?: boolean; IsPinned?: boolean; IsNew?: boolean; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   saveChartView: { Body: Schemas["ChartViewSave"]; Answer: Schemas["ChartViewWhole"] };
+  saveDeposit: { Body: Schemas["DepositSave"]; Answer: Schemas["DepositSaved"] };
   saveImageAdjustments: { Body: { Items: Array<Schemas["ImageAdjustment"]> }; Answer: Schemas["ImageAdjustmentsSaved"] };
   savePatientEdit: { Path: { PatNum: number }; Body: Schemas["PatientEditSave"]; Answer: Schemas["PatientEdit"] };
   savePerioExam: { Path: { PerioExamNum: number }; Body: { Measures: Array<Schemas["PerioReading"]>; Note?: string }; Answer: Schemas["PerioExamWhole"] };
@@ -830,6 +845,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteChartView: ["DELETE", "/chartviews/{ChartViewNum}"],
   deleteClaimPayment: ["DELETE", "/claimpayments/{ClaimPaymentNum}"],
   deleteClaimWithProcedures: ["POST", "/claims/{ClaimNum}/Delete"],
+  deleteDeposit: ["DELETE", "/deposits/{DepositNum}"],
   deleteEobAttach: ["DELETE", "/eobattaches/{EobAttachNum}"],
   deleteEra: ["POST", "/etranss/{EtransNum}/DeleteEra"],
   deleteImageAdjustPreset: ["DELETE", "/imageadjustpresets/{ImageAdjustPresetNum}"],
@@ -874,6 +890,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getClearinghouseDelivery: ["GET", "/clearinghouse/deliveries/{DeliveryNum}"],
   getClearinghouseIntervention: ["GET", "/clearinghouse/interventions/{InterventionNum}"],
   getClearinghouseMailingDocument: ["GET", "/clearinghouse/mailings/{MailingNum}/document"],
+  getDepositList: ["GET", "/deposits/List"],
+  getDepositWhole: ["GET", "/deposits/{DepositNum}/Whole"],
   getDocumentFile: ["GET", "/documents/{DocNum}/File"],
   getDocumentSignature: ["GET", "/documents/{DocNum}/Signature"],
   getDocumentThumbnail: ["GET", "/documents/{DocNum}/Thumbnail"],
@@ -894,6 +912,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getMountThumbnail: ["GET", "/mounts/{MountNum}/Thumbnail"],
   getMountView: ["GET", "/mounts/{MountNum}/View"],
   getMyTasks: ["GET", "/tasks/Mine"],
+  getNewDepositEdit: ["GET", "/deposits/NewEdit"],
   getNextChartNumber: ["GET", "/patients/NextChartNumber"],
   getPatRestriction: ["GET", "/patrestrictions/{PatRestrictionNum}"],
   getPatient: ["GET", "/patients/{PatNum}"],
@@ -975,6 +994,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   runReport: ["POST", "/reports/{Report}/Run"],
   saveAppointmentEdit: ["POST", "/appointments/SaveEdit"],
   saveChartView: ["POST", "/chartviews/Save"],
+  saveDeposit: ["POST", "/deposits/Save"],
   saveImageAdjustments: ["POST", "/documents/Adjustments"],
   savePatientEdit: ["POST", "/patients/{PatNum}/Save"],
   savePerioExam: ["PUT", "/perioexams/{PerioExamNum}/Measures"],

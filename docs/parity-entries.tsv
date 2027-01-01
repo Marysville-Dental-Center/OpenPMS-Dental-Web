@@ -628,7 +628,7 @@ Manage: button	Import Ins Plans	Manage > Import Ins Plans	/insurance/plan-import
 Manage: button	Emails	Manage > Emails	/email
 Manage: button	Supply Inventory	Manage > Supply Inventory	/supplies
 Manage: button	Batch Ins	Manage > Batch Ins	/insurance/payments
-Manage: button	Billing	Manage > Billing	/billing
+Manage: button	Billing	Manage > Billing	/billing/statements
 Manage: button	Accounting	Manage > Accounting	/accounting
 Manage: button	Backup	Tools > Backup, also on Manage	/tools/backup
 Manage: button	Deposits	Manage > Deposits	/deposits

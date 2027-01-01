@@ -25,6 +25,7 @@ import { Segments } from "../../../ui/Segments";
 import { Loading } from "../../../ui/States";
 import styles from "../Billing.module.css";
 import type { Words } from "../lists";
+import { paperEntry } from "../paper";
 import { Foot, laterEntry, Trouble, useGo, useGoToAccount, wordsFor } from "../parts";
 import * as list from "./list";
 import { Batches, EditStatements, Sending } from "./Panels";
@@ -137,7 +138,7 @@ export function BillingList({ words }: { words: Words }) {
         title="Billing"
         actions={
           <>
-            <Button onPress={() => go("/billing?view=options")}>Create List</Button>
+            <Button onPress={() => go("/billing/statements?view=options")}>Create List</Button>
             {!filter.isSent && (
               <Button
                 kind="primary"
@@ -156,7 +157,7 @@ export function BillingList({ words }: { words: Words }) {
                   icon: "print",
                   onSelect: () => void open(<Batches words={words} onDone={reread} />),
                 },
-                laterEntry("Print List"),
+                paperEntry("billing list", "Print List"),
                 laterEntry("Defaults"),
                 { text: "Refresh", onSelect: reread },
                 "line",

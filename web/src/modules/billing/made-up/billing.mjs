@@ -2,6 +2,7 @@
 // Made-up answers for the pages of Billing, in the shapes of the API's specification: for the made-up web server (dev/pretend.mjs) and for
 // the tests. Everybody is invented, codes and amounts too. "Today" is the day that `begin` is given.
 import { claimAnswers } from "./claims.mjs";
+import { depositAnswers } from "./deposits.mjs";
 import { eraAnswers } from "./eras.mjs";
 import { heldAnswers } from "./held.mjs";
 import { paymentAnswers } from "./payments.mjs";
@@ -28,6 +29,10 @@ export const lists = {
     ["EX004", "Sample cleaning"],
     ["EX005", "Desensitizing"],
   ].map(([ProcCode, Descript], at) => ({ CodeNum: 9001 + at, ProcCode, Descript, AbbrDesc: Descript })),
+  Accounts: [
+    { AccountNum: 101, Description: "Checking Account", AcctType: "Asset" },
+    { AccountNum: 109, Description: "Practice Income", AcctType: "Income" },
+  ],
   InsFilingCodes: [{ InsFilingCodeNum: 7, Descript: "Sample filing code", ItemOrder: 0 }],
   Clearinghouses: [
     { ClearinghouseNum: 1, Description: "Sample Clearinghouse", ClinicNum: null, CommBridge: "OpenPmsApi" },
@@ -36,6 +41,9 @@ export const lists = {
     def(601, "InsurancePaymentType", "Check"),
     def(602, "InsurancePaymentType", "EFT"),
     def(603, "InsurancePaymentType", "Virtual card", "N"),
+    def(641, "PaymentTypes", "Check"),
+    def(642, "PaymentTypes", "Cash"),
+    def(643, "PaymentTypes", "Credit card", "N"),
     def(611, "ClaimPaymentGroups", "Main"),
     def(612, "ClaimPaymentGroups", "Second"),
     def(631, "BillingTypes", "Standard"),
@@ -50,6 +58,10 @@ export const lists = {
     ["EraRefreshOnLoad", "1"],
     ["EraShowStatusAndClinic", "1"],
     ["EraShowControlIdFilter", "1"],
+    ["DateDepositsStarted", "2026-12-30"],
+    ["AccountingSoftware", "0"],
+    ["AccountingDepositAccounts", "101"],
+    ["AccountingIncomeAccount", "109"],
     ["BillingDefaultsLastDays", "45"],
     ["BillingDefaultsIntermingle", "1"],
     ["BillingDefaultsNote", "Thank you for your visit this year."],
@@ -79,6 +91,7 @@ export function begin(today) {
     ...eraAnswers(today, Refusal, ({ Message }) => payments.make(Message.Amount, Message.Payer.Name)),
     ...payments.answers,
     ...statementAnswers(today, Refusal),
+    ...depositAnswers(today, Refusal),
   ];
   return (method, path, query, body) => {
     for (const [name, give] of all) {
