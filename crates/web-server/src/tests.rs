@@ -39,7 +39,11 @@ use std::{
     sync::{Arc, Mutex, MutexGuard},
     time::Duration,
 };
-use tokio::{io::AsyncReadExt, net::TcpListener, time::timeout};
+use tokio::{
+    io::AsyncReadExt,
+    net::{TcpListener, TcpSocket},
+    time::timeout,
+};
 use tower::ServiceExt;
 use windows_sign_in::{Account, Answer, Refused};
 
@@ -757,9 +761,10 @@ async fn read_and_save(trial: &Trial) -> [(u16, String); 2] {
 
 #[tokio::test]
 async fn an_api_that_refuses_connections_was_asked_nothing() {
-    let listener = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
-    let address = listener.local_addr().expect("an address");
-    drop(listener);
+    // Bound and not listening, so that it refuses, and no other test can take the port.
+    let taken = TcpSocket::new_v4().expect("a socket");
+    taken.bind(SocketAddr::from(([127, 0, 0, 1], 0))).expect("a free port");
+    let address = taken.local_addr().expect("an address");
     let trial = before(&format!("http://{address}")).await;
     assert_eq!(read_and_save(&trial).await, [is(502, "api_unreachable"), is(502, "api_unreachable")]);
 }

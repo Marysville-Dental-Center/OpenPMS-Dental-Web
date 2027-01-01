@@ -10,7 +10,7 @@ use scanning::{
 };
 use stand_in::{JOB, Reply, StandIn, limits, page, page_reply, state, status, xml};
 use std::{sync::Arc, time::Duration};
-use tokio::{net::TcpListener, sync::Notify};
+use tokio::{net::TcpSocket, sync::Notify};
 use tokio_rustls::rustls::{
     ServerConfig, SupportedProtocolVersion, crypto,
     pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer},
@@ -303,9 +303,10 @@ async fn silence_is_left_after_the_time_for_it() {
 
 #[tokio::test]
 async fn nobody_there_is_not_reachable() {
-    let listener = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
-    let address = format!("http://{}", listener.local_addr().expect("its address"));
-    drop(listener);
+    // Bound and not listening, so that it refuses, and no other test can take the port.
+    let taken = TcpSocket::new_v4().expect("a socket");
+    taken.bind("127.0.0.1:0".parse().expect("an address")).expect("a free port");
+    let address = format!("http://{}", taken.local_addr().expect("its address"));
     let entry = Entry { name: "Front desk".into(), address, sign_in: None, certificate: None };
     let scanner = Scanner::new(&entry, limits()).expect("a good entry");
     assert_eq!(scanner.capabilities().await.err(), Some(Error::NotReachable));

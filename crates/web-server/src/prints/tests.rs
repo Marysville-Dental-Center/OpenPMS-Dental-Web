@@ -19,7 +19,10 @@ use std::{
     sync::{Arc, Mutex},
     time::Duration,
 };
-use tokio::{net::TcpListener, time::sleep};
+use tokio::{
+    net::{TcpListener, TcpSocket},
+    time::sleep,
+};
 
 /// What the made-up print system was given, and how it behaves.
 #[derive(Default)]
@@ -175,7 +178,10 @@ async fn what_was_not_printed_can_be_tried_again() {
     assert_eq!(trial.print("a", &json!({ "DocNum": 30 })).await.status(), StatusCode::ACCEPTED);
     assert_eq!(given(&cups), 1);
 
-    let nobody = TcpListener::bind("127.0.0.1:0").await.expect("a free port").local_addr().expect("an address");
+    // Bound and not listening: the port is taken, so no test beside this one can get it, and who connects is refused.
+    let taken = TcpSocket::new_v4().expect("a socket");
+    taken.bind(SocketAddr::from(([127, 0, 0, 1], 0))).expect("a free port");
+    let nobody = taken.local_addr().expect("an address");
     let trial = with_list(nobody).await;
     assert_eq!(code(trial.print("a", &json!({ "DocNum": 30 })).await).await, is(502, "printer_unreachable"));
     assert!(trial.asked().documents.is_empty(), "nothing was printed, so nothing is noted");
