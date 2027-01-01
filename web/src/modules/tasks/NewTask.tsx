@@ -25,6 +25,10 @@ export interface Start {
   isRepeating: boolean;
   isReminder: boolean;
   patient: number | null;
+  /** Of the patient. Then the task is about it, and not about the patient. */
+  appointment?: number | undefined;
+  /** What it begins with. */
+  text?: string | undefined;
 }
 
 interface Props {
@@ -60,7 +64,12 @@ function Fill({ start, screens = [], onClose, practice }: Props & { practice: Pr
   const [first] = useState<Draft>(() => ({
     ...draftOf({ Task: fresh }, how),
     list: start.list,
-    about: start.patient ? { type: "Patient", number: start.patient } : { type: "None", number: null },
+    text: start.text ?? "",
+    about: start.appointment
+      ? { type: "Appointment", number: start.appointment }
+      : start.patient
+        ? { type: "Patient", number: start.patient }
+        : { type: "None", number: null },
     author: me.UserNum,
     priority: usualPriority(priorities, isReminder),
     isNew: !how.isByUser,
@@ -159,7 +168,7 @@ function Fill({ start, screens = [], onClose, practice }: Props & { practice: Pr
       <Section title="About">
         <AboutField
           value={draft.about}
-          words=""
+          words={start.appointment && draft.about.number === start.appointment ? "This appointment" : ""}
           PatNum={start.patient}
           onChange={(about) => set({ ...draft, about })}
         />

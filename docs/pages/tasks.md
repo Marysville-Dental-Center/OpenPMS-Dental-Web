@@ -47,6 +47,10 @@ readers, `FormTaskListSelect`, `FormTaskListEdit`, `FormTaskOptions`, `FrmTaskFi
 | A person's options, blocks | `listUserOdPrefs`, `setUserOdPrefs` |
 | Search | `searchTasks` |
 
+**From other pages:** `openPanel("task", { PatNum, AptNum })` is the button Task of an appointment. The new task is about the appointment. Where the practice wants one open task for an
+appointment at most (`TasksForApptAllowMultiple` off), the one that is open opens, and of several one chooses (`ApptTasks.cs`). `inside/appointment-tasks.tsx` is the list of an appointment's tasks, done
+ones too, the newest first (`FormTasksForAppt`), for a page of another module.
+
 **Keys:** arrows go from row to row, Enter opens, the menu key has what can be done; `Ctrl+S` saves, `Ctrl+Enter` saves and closes the panel.
 
 **Used** all day. **Tablet:** the lists fold above the tasks.

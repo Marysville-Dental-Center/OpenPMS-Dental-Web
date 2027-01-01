@@ -41,8 +41,11 @@ export interface PanelInputs {
   statement: { StatementNum: number } | { PatNum: number };
   /** On its page: a plan of the patient is added or looked at. */
   "patient-insurance": { PatNum: number };
-  /** Without a patient it is a task for somebody in the practice. */
-  task: { TaskNum: number } | { PatNum: number | null; Descript?: string };
+  /**
+   * Without a patient it is a task for somebody in the practice. With an appointment of the patient it is about that; where the practice
+   * wants one open task for an appointment at most, the one that is open opens instead.
+   */
+  task: { TaskNum: number } | { PatNum: number | null; AptNum?: number; Descript?: string };
   "lab-case": { LabCaseNum: number } | { PatNum: number; AptNum?: number; ProcNums?: readonly number[] };
   "treatment-plan": { TreatPlanNum: number } | { PatNum: number };
 }

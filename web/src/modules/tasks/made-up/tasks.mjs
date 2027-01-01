@@ -260,8 +260,11 @@ export function makeTasks({ today, offset = "-08:00", patients = [] }) {
           ? isNew(user, one)
           : Tab === "Patient"
             ? one.ObjectType === "Patient" && one.KeyNum === Number(given.PatNum)
-            : ["Main", "Reminders"].includes(Tab) && one.TaskListNum === null;
+            : Tab === "Appointment"
+              ? one.ObjectType === "Appointment" && one.KeyNum === Number(given.AptNum)
+              : ["Main", "Reminders"].includes(Tab) && one.TaskListNum === null;
       if (!isListed) return false;
+      if (Tab === "Appointment") return true;
       if (!isOpen(one) && !given.FinishedSince) return false;
       if (Tab === "Reminders") return isReminder(one);
       return Tab === "Patient" || isDue(one);
