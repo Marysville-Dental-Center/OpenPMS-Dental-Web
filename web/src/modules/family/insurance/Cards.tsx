@@ -14,7 +14,7 @@ import { Nothing } from "../../../ui/States";
 import type { PlanCard } from "../coverage";
 import { Value } from "../Value";
 import { type Coverage, dayOrNever, type Line } from "./coverages";
-import { faultText } from "./FamilyPanel";
+import { faultSentence, faultText } from "./FamilyPanel";
 import styles from "./Insurance.module.css";
 
 const kinds: Readonly<Record<string, MarkKind>> = { Pending: "attention", Ended: "danger" };
@@ -205,7 +205,7 @@ function Verified({ PatNum, coverage, hasName }: { PatNum: number; coverage: Cov
           </Button>
         }
       >
-        {`This cannot be shown now. ${faultText(read.error)}.`}
+        {`This cannot be shown now. ${faultSentence(read.error)}`}
       </Nothing>
     ) : (
       <p className={styles.quiet}>Loading...</p>

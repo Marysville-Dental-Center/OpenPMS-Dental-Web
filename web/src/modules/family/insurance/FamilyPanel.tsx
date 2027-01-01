@@ -61,6 +61,8 @@ export const faultText = (error: unknown): string => {
   const { title, text } = troubleOf(error);
   return [title, text].filter(Boolean).join(". ");
 };
+/** With one full stop at its end, whether there was one or not. */
+export const faultSentence = (error: unknown): string => faultText(error).replace(/\.?$/, ".");
 
 export interface Option<T> {
   value: T;

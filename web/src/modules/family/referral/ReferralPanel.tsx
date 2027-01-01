@@ -21,6 +21,7 @@ import { Grid } from "../../../ui/grid/Grid";
 import { Panel, Section } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
 import { Loading } from "../../../ui/States";
+import family from "../Family.module.css";
 import { FamilyPanel, faultText, type Given, NotNow, type OfPatient } from "../insurance/FamilyPanel";
 import { ListPanel, type Ties, useForm } from "../ListPanel";
 import { later } from "../later";
@@ -269,20 +270,22 @@ function List({
   }, [lists, custom, referrals]);
   const selected = useMemo(() => new Set(open === null ? [] : [open]), [open]);
   return (
-    <Grid
-      label="Referrals"
-      rows={rows}
-      columns={columns}
-      rowKey={(one) => one.RefAttachNum ?? 0}
-      keepsOrder
-      selection="one"
-      selected={selected}
-      onSelect={(now) => {
-        const [one] = now;
-        if (typeof one === "number") onOpen(one);
-      }}
-      empty="No referrals."
-    />
+    <div className={family.whole}>
+      <Grid
+        label="Referrals"
+        rows={rows}
+        columns={columns}
+        rowKey={(one) => one.RefAttachNum ?? 0}
+        keepsOrder
+        selection="one"
+        selected={selected}
+        onSelect={(now) => {
+          const [one] = now;
+          if (typeof one === "number") onOpen(one);
+        }}
+        empty="No referrals."
+      />
+    </div>
   );
 }
 

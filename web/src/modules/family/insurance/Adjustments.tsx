@@ -19,7 +19,7 @@ import { Section } from "../../../ui/Panel";
 import { Loading, Nothing } from "../../../ui/States";
 import { amount, date } from "../words";
 import type { Coverage } from "./coverages";
-import { faultText } from "./FamilyPanel";
+import { faultSentence, faultText } from "./FamilyPanel";
 import styles from "./Insurance.module.css";
 
 type Adjustment = Schemas["InsPlanEditAdjustment"];
@@ -30,10 +30,13 @@ const noDate = "0001-01-01";
 export function Adjustments({
   PatNum,
   coverage,
+  whose,
   isCard = false,
 }: {
   PatNum: number;
   coverage: Pick<Coverage, "PlanNum" | "PatPlanNum" | "InsSubNum">;
+  /** Of the insurance, where several stand below each other. */
+  whose?: string;
   /** On a page, where it stands by itself. */
   isCard?: boolean;
 }) {
@@ -72,7 +75,7 @@ export function Adjustments({
             </Button>
           }
         >
-          {`The adjustments cannot be shown now. ${faultText(read.error)}.`}
+          {`The adjustments cannot be shown now. ${faultSentence(read.error)}`}
         </Nothing>
       )}
       {read.isPending && <Loading />}
@@ -105,7 +108,7 @@ export function Adjustments({
       {inside}
     </Card>
   ) : (
-    <Section title="Adjustments to Insurance Benefits" level={4} actions={add}>
+    <Section title={["Adjustments to Insurance Benefits", whose].filter(Boolean).join(", ")} level={4} actions={add}>
       {inside}
     </Section>
   );

@@ -20,6 +20,7 @@ import { toCents, toDollars } from "../../../ui/money";
 import { Section } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
 import { Loading } from "../../../ui/States";
+import family from "../Family.module.css";
 import { FamilyPanel, faultText, type Given, NotNow, type OfPatient } from "../insurance/FamilyPanel";
 import { ListPanel, type Ties, useForm } from "../ListPanel";
 import type { Lists } from "../lists";
@@ -208,19 +209,21 @@ function List({
   );
   const selected = useMemo(() => new Set(open === null ? [] : [open]), [open]);
   return (
-    <Grid
-      label="Recalls"
-      rows={recalls}
-      columns={columns}
-      rowKey={(one) => one.RecallNum ?? 0}
-      selection="one"
-      selected={selected}
-      onSelect={(now) => {
-        const [one] = now;
-        if (typeof one === "number") onOpen(one);
-      }}
-      empty="No recalls."
-    />
+    <div className={family.whole}>
+      <Grid
+        label="Recalls"
+        rows={recalls}
+        columns={columns}
+        rowKey={(one) => one.RecallNum ?? 0}
+        selection="one"
+        selected={selected}
+        onSelect={(now) => {
+          const [one] = now;
+          if (typeof one === "number") onOpen(one);
+        }}
+        empty="No recalls."
+      />
+    </div>
   );
 }
 

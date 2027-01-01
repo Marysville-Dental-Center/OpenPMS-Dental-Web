@@ -15,7 +15,7 @@ import { cardActions } from "../card-actions";
 import { discountCard, pendingCards } from "../coverage";
 import { CoverageCard, DiscountCard, HistoryCard, PendingCard, RemainingCard, VerifiedCard } from "../insurance/Cards";
 import { coveragesOf } from "../insurance/coverages";
-import { faultText } from "../insurance/FamilyPanel";
+import { faultSentence } from "../insurance/FamilyPanel";
 import styles from "../insurance/Insurance.module.css";
 import { useSummary } from "../insurance/RemainingPanel";
 import { useInsurance } from "../insurance/useInsurance";
@@ -63,7 +63,7 @@ function Shown({ answer, lists, trouble, onScreen }: ShownPatient) {
     </Button>
   );
   const notYet = summary.isError ? (
-    <Nothing action={retry}>{`The amounts cannot be shown now. ${faultText(summary.error)}.`}</Nothing>
+    <Nothing action={retry}>{`The amounts cannot be shown now. ${faultSentence(summary.error)}`}</Nothing>
   ) : summary.isPending ? (
     <Loading />
   ) : undefined;
@@ -95,7 +95,7 @@ function Shown({ answer, lists, trouble, onScreen }: ShownPatient) {
           <Bar kind="warning">An insurance of this patient doesn't show: its plan or its subscriber is gone.</Bar>
         )}
         {isWhole && summary.isError && (
-          <Bar kind="warning" actions={retry}>{`The amounts cannot be shown now. ${faultText(summary.error)}.`}</Bar>
+          <Bar kind="warning" actions={retry}>{`The amounts cannot be shown now. ${faultSentence(summary.error)}`}</Bar>
         )}
       </div>
       {discount && (

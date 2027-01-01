@@ -314,6 +314,21 @@ test("what was used elsewhere is added, changed and deleted where the remaining 
   expect([gone?.headers.get("If-Match"), gone?.query.get("Context")]).toEqual(['"a"', "InsuranceAdjustment"]);
 });
 
+test("with two plans each one's adjustments have a name of their own, and a fault ends with one full stop", async () => {
+  own = insured(item(1, "Sample PPO"), item(2, "Test Dental Plan"));
+  others["GET /insplans/2/Edit"] = (say) =>
+    say(404, { type: "about:blank", title: "No", status: 404, code: "operation_not_allowed" });
+  open();
+  await press("Insurance remaining");
+  await screen.findByRole("button", { name: /^Edit the adjustment of/ });
+  const names = screen
+    .getAllByRole("region", { name: /^Adjustments to Insurance Benefits, / })
+    .map((one) => within(one).getByRole("heading").textContent);
+  expect(new Set(names).size).toBe(2);
+  expect((await screen.findByText(/^The adjustments cannot be shown now\./)).textContent).toMatch(/[^.]\.$/);
+  await expectNoAxeFaults();
+});
+
 /** The panel of what Anna entered. */
 async function review() {
   own = { InsPendings: [pending] };

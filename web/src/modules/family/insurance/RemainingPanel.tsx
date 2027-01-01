@@ -43,12 +43,14 @@ function Shown({ answer, lists, onClose, isAway }: Given & { isAway: boolean }) 
       {items &&
         coverages.map((one) => {
           const item = items.find(({ PatPlan }) => PatPlan.PatPlanNum === one.PatPlanNum);
+          // Each plan has these parts: their names say of which one.
+          const whose = one.marks[0] || one.title;
           const limits = item ? serviceLimits(item, lists) : [];
           return (
             <Section key={one.PatPlanNum} title={[one.marks[0], one.title].filter(Boolean).join(": ")}>
               <Facts facts={one.amounts.map(({ label, value }) => ({ name: label, value }))} />
               {limits.length > 0 && (
-                <Section title="Services" level={4}>
+                <Section title={`Services, ${whose}`} level={4}>
                   <ul className={styles.lines}>
                     {limits.map(({ key, category, quantity, used, left }) => (
                       <li key={key}>
@@ -59,7 +61,7 @@ function Shown({ answer, lists, onClose, isAway }: Given & { isAway: boolean }) 
                   </ul>
                 </Section>
               )}
-              <Adjustments PatNum={PatNum} coverage={one} />
+              <Adjustments PatNum={PatNum} coverage={one} whose={whose} />
             </Section>
           );
         })}

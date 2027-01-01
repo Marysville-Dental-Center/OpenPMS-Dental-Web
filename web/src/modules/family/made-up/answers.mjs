@@ -160,8 +160,12 @@ export const opened = [
     name: "Family, Add a clone",
     address: "/patients/912/family",
     steps: [
-      press("More for clones"),
-      entry("Add"),
+      `(() => {
+        const card = [...document.querySelectorAll("main section")].find((one) => one.querySelector("h2")?.textContent.trim() === "Patient clones");
+        const add = [...(card?.querySelectorAll("button") ?? [])].find((one) => one.textContent.trim() === "Add");
+        add?.click();
+        return Boolean(add);
+      })()`,
       `document.querySelector("[data-panel] select, [data-panel] [role=combobox]")`,
     ],
   },
