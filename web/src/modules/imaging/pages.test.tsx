@@ -1473,6 +1473,18 @@ test("to another patient: the question has both, and nothing of it stays with th
   expect(screen.queryByText(/Periapical/)).toBeNull();
 });
 
+test("to another patient goes an image only by who may create one there, and delete it here", async () => {
+  permissions = [...mayEdit, { PermType: "ImageDelete" }];
+  start("/patients/912/images?document=912002");
+  await tree();
+  await screen.findByRole("heading", { name: /^Periapical/ });
+  fireEvent.contextMenu(item(/Periapical/));
+  const move = await screen.findByRole("menuitem", { name: /^Move to Patient/ });
+  expect(isOff(move)).toBe(true);
+  expect(move.textContent).toContain("Image Create");
+  expect(isOff(screen.getByRole("menuitem", { name: /^Delete/ }))).toBe(false);
+});
+
 test("the details: only what was changed is saved, and a later date needs a right", async () => {
   permissions = [...mayEdit, { PermType: "ImagingModule" }];
   start("/patients/912/images?document=912001");
@@ -2034,6 +2046,7 @@ test("Unassigned captures are at Camera, for who may file, change or delete imag
 });
 
 const forms = async () => {
+  await waitFor(() => expect(isOff(screen.getByRole("button", { name: "Forms" }))).toBe(false));
   press("Forms");
   const box = await inPlainPanel("Forms");
   await box.findByRole("button", { name: "Medical history.pdf" });
@@ -2041,7 +2054,10 @@ const forms = async () => {
 };
 const sent = (name: string) => saves.filter(({ what }) => what === name).map(({ body }) => body);
 
+const mayCreate = [{ PermType: "ImageCreate" }, { PermType: "ImageEdit" }];
+
 test("a blank form goes into the chosen category, and its details open; Cancel there takes it back", async () => {
+  permissions = mayCreate;
   start("/patients/912/images?document=912006");
   await tree();
   const box = await forms();
@@ -2066,6 +2082,7 @@ test("a blank form goes into the chosen category, and its details open; Cancel t
 });
 
 test("a form whose details are saved stays, also after its audit trail", async () => {
+  permissions = mayCreate;
   start("/patients/912/images");
   await tree();
   fireEvent.click((await forms()).getByRole("button", { name: "Medical history.pdf" }));
@@ -2100,7 +2117,7 @@ const leavePage = async (answer: "Stay" | "Leave without saving") => {
 };
 
 test("who leaves a new form without saving is asked, and then it is taken back once", async () => {
-  permissions = [{ PermType: "ImageDelete" }];
+  permissions = [...mayCreate, { PermType: "ImageDelete" }];
   start("/patients/912/images?document=912006");
   await tree();
   await newForm();
@@ -2127,7 +2144,7 @@ test("who leaves a new form without saving is asked, and then it is taken back o
 });
 
 test("the audit trail of a new form is no leaving, but who leaves from there takes it back", async () => {
-  permissions = [{ PermType: "ImageDelete" }];
+  permissions = [...mayCreate, { PermType: "ImageDelete" }];
   start("/patients/912/images?document=912006");
   await tree();
   const info = await newForm();
@@ -2144,7 +2161,7 @@ test("the audit trail of a new form is no leaving, but who leaves from there tak
 });
 
 test("a new form whose details are being saved, or may be saved, is never deleted, and that is said", async () => {
-  permissions = [{ PermType: "ImageDelete" }];
+  permissions = [...mayCreate, { PermType: "ImageDelete" }];
   start("/patients/912/images?document=912006");
   await tree();
   const info = await newForm();
@@ -2160,6 +2177,7 @@ test("a new form whose details are being saved, or may be saved, is never delete
   answer();
   cleanup();
 
+  permissions = mayCreate;
   start("/patients/912/images?document=912006");
   await tree();
   const other = await newForm();
@@ -2175,7 +2193,7 @@ test("a new form whose details are being saved, or may be saved, is never delete
 });
 
 test("a new form that couldn't be taken back after the page was left: said with its patient and name", async () => {
-  permissions = [{ PermType: "ImageDelete" }];
+  permissions = [...mayCreate, { PermType: "ImageDelete" }];
   for (const [refusal, words] of [
     [{ status: 503, code: "store_unavailable" }, /^The form "Medical history\.pdf" wasn't taken back\. It is still/],
     [{ status: 504, code: "save_in_doubt" }, /^Nobody knows whether the form "Medical history\.pdf" was taken back/],
@@ -2195,6 +2213,7 @@ test("a new form that couldn't be taken back after the page was left: said with 
 });
 
 test("who signs out, or closes the tab, is asked, and nothing is deleted on the way out", async () => {
+  permissions = mayCreate;
   start("/patients/912/images?document=912006");
   await tree();
   await newForm();
@@ -2208,6 +2227,7 @@ test("who signs out, or closes the tab, is asked, and nothing is deleted on the 
 });
 
 test("a form that failed half way goes on with the same file, and who gives up takes the file back", async () => {
+  permissions = mayCreate;
   start("/patients/912/images?document=912006");
   await tree();
   const box = await forms();
@@ -2232,6 +2252,7 @@ test("a form that failed half way goes on with the same file, and who gives up t
 });
 
 test("when nobody knows whether a form was added, it isn't sent again and its file stays", async () => {
+  permissions = mayCreate;
   start("/patients/912/images?document=912006");
   await tree();
   const box = await forms();
@@ -2246,6 +2267,7 @@ test("when nobody knows whether a form was added, it isn't sent again and its fi
 });
 
 test("a form whose upload was lost can be tried again, with the same key", async () => {
+  permissions = mayCreate;
   start("/patients/912/images?document=912006");
   await tree();
   const box = await forms();
@@ -2262,7 +2284,6 @@ test("a form whose upload was lost can be tried again, with the same key", async
 
 // ---- Import ----------------------------------------------------------------------------------------------------------------------------
 
-const mayCreate = [{ PermType: "ImageCreate" }, { PermType: "ImageEdit" }];
 /** At 8:30 in the evening in the practice, and the day after where the tests run. */
 const evening = Date.parse("2026-05-01T20:30:00-07:00");
 const fileOf = (name: string, content: string | Uint8Array<ArrayBuffer> = name) =>
@@ -2308,10 +2329,11 @@ test("one file goes into the chosen category at once, with its day, kind and tur
   await waitFor(() => expect(item(/Referral letter/).getAttribute("aria-selected")).toBe("true"));
 });
 
-test("who may not create images can't import, and it says so", async () => {
+test("who may not create images can't import or add a form, and it says so", async () => {
   start("/patients/912/images?document=912006");
   await tree();
   await waitFor(() => expect(isOff(screen.getByRole("button", { name: "Import" }))).toBe(true));
+  expect(isOff(screen.getByRole("button", { name: "Forms" }))).toBe(true);
   fireEvent.drop(item(/^Forms/), dropped(fileOf("a.pdf")));
   await screen.findAllByText('You need the permission "Image Create".');
   expect(panel()).toBeNull();

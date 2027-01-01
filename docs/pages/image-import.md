@@ -29,7 +29,7 @@ scanner on USB is taken over (owner, 2026-12-31). Built are **Import** with file
 | Paste an item that was copied in this app | `ImageCreate` | A copy with everything but the signature. Not built: what **Copy** put on the clipboard comes back as a new photo of what was seen | `copyImages` |
 | Scan, one page or many | `ImageCreate` | The scanner in the network; many pages become one PDF. Then the details; Cancel there takes it back | The same |
 | Import Automatically | `ImageCreate` | A folder; Start; each new file goes into the next free slot, or in as a single image, and then leaves the folder. Files that were there before are left alone | The same |
-| Forms | `ImagingModule` | [Imaging](images.md) | The same, with `Origin` `ImagesForm` |
+| Forms | `ImageCreate`. The API asks only for `ImagingModule` | [Imaging](images.md) | The same, with `Origin` `ImagesForm` |
 
 **Each file by itself**, one after another: waiting, on its way, there, failed. It is "there" only with the number of its document. One that fails doesn't stop the others, and says why; **Try again** goes on where it ended, with the
 same `FileKey`. That is so too when no answer came to `uploadDocumentFile`: nothing is recorded yet, and its line says that it isn't known whether the file arrived and that trying again is safe. It goes again only when somebody

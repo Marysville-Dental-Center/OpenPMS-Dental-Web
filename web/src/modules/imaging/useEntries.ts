@@ -11,7 +11,7 @@ import type { KeyBinding } from "../../ui/keys";
 import type { MenuEntries, MenuEntry } from "../../ui/Menu";
 import { fileKindOf, type ImageRow } from "./answers";
 import { dayOf } from "./categories";
-import { toDelete, toDeleteMount, toEdit } from "./changes/rights";
+import { toDelete, toDeleteMount, toEdit, toMove } from "./changes/rights";
 import { nameOfRow } from "./changes/whole";
 import { useDownload } from "./Download";
 import { useFindTasks } from "./FindTasks";
@@ -116,7 +116,8 @@ export function useEntries({
       : view
         ? toDelete(missing, view.Document)
         : byRow(missing, "ImageDelete", row);
-  const gone: Blocked = blockedText(deleting) ? deleting : acts.isBusy ? { why: "One thing at a time." } : {};
+  const unlessBusy = (one: Blocked): Blocked =>
+    !blockedText(one) && acts.isBusy ? { why: "One thing at a time." } : one;
   const splitting: Blocked = !mount
     ? { why: "The mount isn't read yet." }
     : documents.length === 0
@@ -153,7 +154,14 @@ export function useEntries({
     ...(isMount ? [{ text: "Split into Single Images", ...splitting, onSelect: () => acts.split(row) }] : []),
     ...(hasOwnPage(row) ? [groupEntry(missing, [row], acts)] : []),
     ...(isMount || hasOwnPage(row) ? (["line"] as const) : []),
-    { text: "Move to Patient...", ...gone, onSelect: () => acts.move(row) },
-    { text: "Delete", icon: "delete", keys: "Del", isDanger: true, ...gone, onSelect: () => acts.remove(row) },
+    { text: "Move to Patient...", ...unlessBusy(toMove(missing, deleting)), onSelect: () => acts.move(row) },
+    {
+      text: "Delete",
+      icon: "delete",
+      keys: "Del",
+      isDanger: true,
+      ...unlessBusy(deleting),
+      onSelect: () => acts.remove(row),
+    },
   ];
 }

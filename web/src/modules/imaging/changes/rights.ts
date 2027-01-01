@@ -48,6 +48,12 @@ export const toDelete = (missing: Missing, document: Document): Blocked =>
 export const toDeleteMount = (missing: Missing, mount: Dated, documents: readonly Document[]): Blocked =>
   documents.length === 0 ? {} : both(missing, "ImageDelete", mount, documents);
 
+/** To another patient: the first one loses it, and the other one gets a new image. `deleting`: what stands in the way of deleting it here. */
+export function toMove(missing: Missing, deleting: Blocked): Blocked {
+  const create = missing("ImageCreate");
+  return isBlocked(create) ? create : deleting;
+}
+
 /** The new image needs a right of its own, and the old one is moved out of its slot. */
 export function toRetake(missing: Missing, mount: Dated, document: Document): Blocked {
   const create = missing("ImageCreate");

@@ -656,7 +656,9 @@ function ImagesOf({
             <Button {...mayCreate} aria={{ "aria-keyshortcuts": "Control+V" }} onPress={() => void pasteByButton()}>
               Paste
             </Button>
-            <Button onPress={openForms}>Forms</Button>
+            <Button {...mayCreate} onPress={openForms}>
+              Forms
+            </Button>
           </>,
           head,
         )}

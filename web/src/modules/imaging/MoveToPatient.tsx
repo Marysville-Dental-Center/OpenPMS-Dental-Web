@@ -12,7 +12,7 @@ import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
 import { useSave } from "../../app/saving";
 import { Bar } from "../../ui/Bar";
-import { Button } from "../../ui/Button";
+import { Button, blockedText } from "../../ui/Button";
 import { useAsk } from "../../ui/Dialog";
 import { shortDate } from "../../ui/dates";
 import { Panel } from "../../ui/Panel";
@@ -68,7 +68,7 @@ export function MoveToPatient({
     });
     if (!whole) return;
     if (patientOf(whole) !== patNum) return setTrouble("It was moved to another patient meanwhile. Nothing was done.");
-    const why = whyNotGone(whole, missing);
+    const why = blockedText(missing("ImageCreate")) ?? whyNotGone(whole, missing);
     if (why) return setTrouble(why);
     const yes = await ask({
       title: `Move ${word === "mount" ? "the entire mount" : `this ${word}`} to the other patient?`,
