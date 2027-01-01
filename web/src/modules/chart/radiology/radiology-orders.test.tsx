@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The Radiology Order List as a provider meets it, within the whole frame. Everybody and every code is invented.
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
@@ -24,6 +24,22 @@ const order = (ProcNum: number, more: Partial<Schemas["RadiologyOrder"]> = {}): 
   AptDateTime: "2027-01-12T09:00:00-08:00",
   ...more,
 });
+class Stream extends EventTarget {
+  static last: Stream | undefined;
+  constructor() {
+    super();
+    Stream.last = this;
+  }
+  close() {}
+}
+/** Somebody else saves, and the page hears of it. */
+const meanwhile = async (next: Schemas["RadiologyOrder"][]) => {
+  orders = next;
+  const change = { Series: "a", EventNum: 2, Type: "procedure.updated", PatNum: 912 };
+  await act(async () => {
+    Stream.last?.dispatchEvent(new MessageEvent("change", { data: JSON.stringify(change) }));
+  });
+};
 let orders: Schemas["RadiologyOrder"][];
 let ProvNum: number | null;
 let granted: string[];
@@ -113,12 +129,7 @@ beforeEach(() => {
   sent = [];
   refusal = undefined;
   vi.stubGlobal("fetch", serve);
-  vi.stubGlobal(
-    "EventSource",
-    class extends EventTarget {
-      close() {}
-    },
-  );
+  vi.stubGlobal("EventSource", Stream);
   setSession(null);
 });
 afterEach(() => {
@@ -179,6 +190,58 @@ test("approves all only after the question", async () => {
   expect((await screen.findAllByText("No radiology orders wait for approval.")).length).toBeGreaterThan(0);
   expect(screen.queryByRole("row", { name: /Sample/ })).toBeNull();
   expect(sent.map(({ body }) => body)).toEqual([{ ProcNums: [1, 2, 3] }]);
+});
+
+test("what changes while the question stands is named and asked about, and nothing goes before that", async () => {
+  open();
+  await list();
+  fireEvent.click(button("Approve All"));
+  let dialog = await screen.findByRole("dialog", { name: "Approve all radiology orders?" });
+  expect(dialog.textContent).toContain("3 radiology orders will be approved.");
+  // One is for other work, one is new, and one has gone.
+  const [first, second] = orders as [Schemas["RadiologyOrder"], Schemas["RadiologyOrder"]];
+  const added = order(4, { PatNum: 915, LName: "Pattern", FName: "Kim", MiddleI: "", Preferred: "" });
+  await meanwhile([{ ...first, CodeNum: 2 }, second, added]);
+  await waitFor(() => expect(screen.getByRole("row", { name: /Pattern/, hidden: true })).toBeTruthy());
+  fireEvent.click(within(dialog).getByRole("button", { name: "Approve All" }));
+  dialog = await screen.findByRole("dialog", { name: "Approve all radiology orders?" });
+  await within(dialog).findByText(/The list has changed meanwhile, and nothing is approved yet/);
+  expect(dialog.textContent).toMatch(/Changed: Sample, 'Annie' Anna B, EX902, 01\/12\/2027\./);
+  expect(dialog.textContent).toMatch(/New: Pattern, Kim, EX901, 01\/12\/2027\./);
+  expect(dialog.textContent).toMatch(/No longer waiting: Muster, EX901, 02\/03\/2027\./);
+  await expectNoAxeFaults(document.body);
+  expect(sent).toEqual([]);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Approve All" }));
+  await screen.findByText("3 radiology orders approved.");
+  expect(sent.map(({ body }) => body)).toEqual([{ ProcNums: [1, 2, 4] }]);
+});
+
+test("when nothing waits any more after the question, nothing goes", async () => {
+  open();
+  await list();
+  fireEvent.click(button("Approve All"));
+  const dialog = await screen.findByRole("dialog", { name: "Approve all radiology orders?" });
+  await meanwhile([]);
+  await waitFor(() => expect(screen.queryByRole("row", { name: /Ben/, hidden: true })).toBeNull());
+  fireEvent.click(within(dialog).getByRole("button", { name: "Approve All" }));
+  await screen.findByText("Nothing was approved: these orders don't wait any more.");
+  expect(sent).toEqual([]);
+});
+
+test("one that was marked and has become another order since is asked about too", async () => {
+  open();
+  await list();
+  press(line(/Ben/));
+  await meanwhile(
+    orders.map((one) => (one.ProcNum === 2 ? { ...one, AptDateTime: "2027-01-20T08:00:00-08:00" } : one)),
+  );
+  await waitFor(() => expect(line(/Ben/).textContent).toContain("01/20/2027"));
+  fireEvent.click(button("Approve Selected"));
+  const dialog = await screen.findByRole("dialog", { name: "Approve the selected radiology orders?" });
+  expect(dialog.textContent).toMatch(/Changed: Sample, Ben, EX902, 01\/20\/2027\./);
+  expect(sent).toEqual([]);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Approve Selected" }));
+  await waitFor(() => expect(sent.map(({ body }) => body)).toEqual([{ ProcNums: [2] }]));
 });
 
 test("a refusal is told, and the orders stay selected", async () => {
