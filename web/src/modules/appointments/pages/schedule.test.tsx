@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { Frame } from "../../../app/Frame";
+import { pin, unpin } from "../../../app/pins";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import * as made from "../made-up/day.mjs";
 
@@ -23,6 +24,8 @@ const patients = Array.from({ length: 300 }, (_, index) => ({
 }));
 let has: string[] = [];
 let eventNum = 1;
+/** What a test has put on the pinboard. */
+const pinned: number[] = [];
 /** The view that the user had last. */
 let mine: object[] = [];
 let isBroken = false;
@@ -80,7 +83,12 @@ async function serve(
   if (pathname === "/api/v1/appointments/Period")
     return say(
       made.period(
-        { DateFrom: searchParams.get("DateFrom") ?? day, DateTo: searchParams.get("DateTo") ?? day },
+        {
+          DateFrom: searchParams.get("DateFrom") ?? day,
+          DateTo: searchParams.get("DateTo") ?? day,
+          PinnedAptNums: searchParams.get("PinnedAptNums") ?? "",
+          ApptViewNum: searchParams.get("ApptViewNum") ?? undefined,
+        },
         patients,
       ),
     );
@@ -105,7 +113,11 @@ async function serve(
     const { one, refusal } = (isMove ? made.move : made.resize)(AptNum, sent, headers.get("If-Match"));
     if (refusal) return say(refusal, { status: refusal.status });
     const { Screen, ...Appointment } = saved(one, headers.get("Openpms-Screen"));
-    return say(isMove ? { Appointment, Placement: "Kept", Warnings: [], Screen } : { ...Appointment, Screen });
+    return say(
+      isMove
+        ? { Appointment, Placement: "Kept", Warnings: [], ProcNumsElsewhere: [], Screen }
+        : { ...Appointment, Screen },
+    );
   }
   if (pathname.endsWith("/SaveEdit")) {
     if (!made.isNow(sent.AptNum, headers.get("If-Match")))
@@ -130,6 +142,7 @@ class Stream extends EventTarget {
 
 beforeEach(() => {
   cleanup();
+  for (const one of pinned.splice(0)) unpin(one);
   has = ["AppointmentsModule", "AppointmentEdit", "ApptConfirmStatusEdit", "AppointmentMove", "AppointmentResize"];
   mine = [];
   isBroken = false;
@@ -312,6 +325,46 @@ test("in the week an appointment goes to another day, and back", async () => {
   fireEvent.click(undo);
   await screen.findByText(/: back at Tue, Feb 2, /);
   expect(placeNow(AptNum)).toEqual(before);
+});
+
+test("the pinboard and the week's figures stand beside the week, and what lies there goes into any of its days", async () => {
+  const { Appointments } = made.period({ DateFrom: "2027-02-16", DateTo: "2027-02-16" }, patients);
+  // Its provider works in the first operatory too, so the place brings no question.
+  const one = Appointments.find((each) => each.Op === 1);
+  const AptNum = one?.AptNum ?? 0;
+  history.replaceState(null, "", "/appointments/book?date=2027-02-09&show=week");
+  render(<Frame />);
+  await screen.findByRole("region", { name: /^Appointments from Monday, February 8/ });
+  pinned.push(AptNum);
+  act(() => pin(AptNum));
+  fireEvent.click(await screen.findByRole("button", { name: /^Waiting: \d+, pinboard: 1$/ }));
+  await screen.findByRole("region", { name: "Waiting room" });
+  expect(screen.getByRole("region", { name: "The week" }).textContent).toMatch(/Booked\d+/);
+  // Whose hours would stand there? As in the Windows app the staff stands beside a day alone.
+  expect(screen.queryByRole("region", { name: "Working this day" })).toBeNull();
+  await expectNoAxeFaults();
+  const board = within(screen.getByRole("region", { name: "Pinboard" }));
+  const more = await board.findByRole("button", { name: /on the pinboard$/ });
+  // By mouse: as long as it isn't over the book it has no day, and let go there it stays on the pinboard.
+  const card = more.closest("li") as HTMLElement;
+  const mouse = { pointerId: 1, pointerType: "mouse", button: 0, buttons: 1 };
+  fireEvent.pointerDown(card, { ...mouse, clientX: 10, clientY: 10 });
+  fireEvent.pointerMove(card, { ...mouse, clientX: 40, clientY: 40 });
+  const week = screen.getByRole("region", { name: /^Appointments from Monday, February 8/ });
+  expect(week.getAttribute("data-held")).toBe("move");
+  fireEvent.pointerUp(week, { ...mouse, buttons: 0 });
+  await waitFor(() => expect(week.getAttribute("data-held")).toBeNull());
+  fireEvent.click(more);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Put in the book" }));
+  // After the work of the day, where it is free.
+  await key(...Array.from({ length: 100 }, () => "ArrowDown"), "Enter");
+  const moved = await waitFor(() => {
+    const save = asked.find((each) => each.name === `POST /api/v1/appointments/${AptNum}/Move`);
+    if (!save) throw new Error("Nothing is saved yet");
+    return save.body;
+  });
+  expect(moved).toMatchObject({ Source: "Pinboard", AptDateTime: expect.stringMatching(/^2027-02-08T/) });
+  await board.findByText(/^Nothing is on it/);
 });
 
 test("who has arrived stands in the waiting room, and opens from there", async () => {

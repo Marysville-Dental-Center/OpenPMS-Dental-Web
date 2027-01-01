@@ -86,7 +86,7 @@ const parts = [
   "ProductionGoal",
 ] as const;
 /** The staff of a day stand beside the day only. */
-const inWeek = ["Appointments", "Schedules", "VerifyInsurance"] as const;
+const inWeek = parts.filter((one) => one !== "Providers" && one !== "Employees");
 const isShape = (text: string | undefined): text is Shape => text === "day" || text === "week" || text === "list";
 
 export default function Schedule() {
@@ -146,7 +146,9 @@ export default function Schedule() {
   const panel = useSidePanel();
   const { PatNum } = usePatient();
   const { makeRecall, scheduleFamily } = useScheduling();
-  const [isSide, setSide] = useState(false);
+  /** What somebody wanted of the cards. Without a wish they are there where there is room for them. */
+  const [wantsSide, setSide] = useState<boolean | null>(null);
+  const isSide = wantsSide ?? !isNarrow;
   const atBlockouts = useBlockouts({
     blocks: (period?.Schedules ?? nothing) as readonly Block[],
     lists,
@@ -221,7 +223,8 @@ export default function Schedule() {
       >
         More for the appointment book
       </MenuButton>
-      {isNarrow && !week && period && isAllowed && (
+      {/* A week is wide: then they can go, and what lies on the pinboard stays in sight here. */}
+      {(isNarrow || week) && period && isAllowed && (
         <Button icon="clock" pressed={isSide} onPress={() => setSide(!isSide)}>
           {[`Waiting: ${period.WaitingRoom?.length ?? 0}`, pins.length > 0 && `pinboard: ${pins.length}`]
             .filter(Boolean)
@@ -257,7 +260,7 @@ export default function Schedule() {
               setAddress({ date: next === today ? undefined : next, show: usual === "day" ? undefined : "day" })
             }
             isOld={isOld}
-            hasSide={!week && (!isNarrow || isSide)}
+            hasSide={isSide || (!isNarrow && !week)}
             isNarrow={isNarrow}
             blockouts={atBlockouts}
           />
@@ -536,7 +539,7 @@ function Days({
         <div className={`${styles.side} ${isNarrow ? styles.over : ""}`}>
           {!isNarrow && <PanelPlace />}
           <div className={styles.cards}>
-            <DaySide day={day} period={period} view={view} lists={lists}>
+            <DaySide day={day} isWeek={days.length > 1} period={period} view={view} lists={lists}>
               <Pinboard
                 pinned={pinned}
                 lists={lists}

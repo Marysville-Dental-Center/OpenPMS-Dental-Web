@@ -370,7 +370,7 @@ export function Book(props: BookProps) {
         })}
       </div>
       <p className="only-read" role="status">
-        {held && !held.isWaiting && placeText(held, view.operatories, isWeek)}
+        {held && !held.isWaiting && held.day !== "" && placeText(held, view.operatories, isWeek)}
       </p>
       <HoverCard
         book={scroller}
@@ -385,7 +385,7 @@ export function Book(props: BookProps) {
 
 const numberOf = (held: Held | null) => (held && !("blockout" in held.what) ? held.what.AptNum : null);
 
-/** "9:20 AM, Op 2", or "50 minutes, until 10:10 AM". */
+/** "9:20 AM, Op 2", or "50 minutes, until 10:10 AM". Of one that comes from the pinboard only once it is over the book. */
 const placeText = (
   { kind, day, start, length, operatory }: Held,
   operatories: readonly Operatory[],

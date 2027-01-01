@@ -236,7 +236,8 @@ export function useHold(options: HoldOptions) {
   const scroll = useCallback(() => {
     frame.current = 0;
     const element = scroller.current;
-    if (!element || !pressed.current?.isHeld) return;
+    // What comes from the pinboard passes the edge on its way in: the book stands still until it is over it.
+    if (!element || !pressed.current?.isHeld || now.current.held?.day === "") return;
     const box = element.getBoundingClientRect();
     const head = element.querySelector<HTMLElement>("[data-head]")?.offsetHeight ?? 0;
     const { x, y } = pointer.current;

@@ -16,7 +16,7 @@ interface Changed {
 export function now(): { day: string; minutes: number };
 export function referenceData(names: readonly string[]): readonly object[];
 export function period(
-  days: { DateFrom: string; DateTo: string },
+  days: { DateFrom: string; DateTo: string; PinnedAptNums?: string; ApptViewNum?: string | undefined },
   patients: readonly object[],
 ): { Appointments: Changed[] };
 export function appointment(AptNum: number): { one: Changed; day: string } | undefined;

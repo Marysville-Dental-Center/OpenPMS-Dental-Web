@@ -69,6 +69,8 @@ The view says which facts are shown, in which order and color, and in which corn
 
 ### Beside the book
 
+Beside the week too, with the figures of its days; only the staff's hours stand beside a day alone. In the week, which is wide, a button with the number of those waiting folds it away.
+
 | Part | Rule | Read in |
 |---|---|---|
 | Calendar | The day shown | `ControlAppt:956–1016` |

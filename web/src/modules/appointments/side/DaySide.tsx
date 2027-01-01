@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The column beside the book: the waiting room, the day in figures, who works. An opened appointment takes its place.
+// The column beside the book: the waiting room, the day or the week in figures, who works. An opened appointment takes its place.
 import type { ReactNode } from "react";
 import { useNow } from "../../../app/clock";
 import { Inside } from "../../../app/Inside";
@@ -20,12 +20,15 @@ const whole = (amount: number) => dollars(Math.round(amount)).replace(/\.00$/, "
 
 export function DaySide({
   day,
+  isWeek = false,
   period,
   view,
   lists,
   children,
 }: {
   day: Day;
+  /** The figures are those of all its days; who works stands beside a day alone. */
+  isWeek?: boolean;
   period: Period;
   view: View;
   lists: BookLists;
@@ -56,7 +59,7 @@ export function DaySide({
       <Part title="Reminders">
         <Inside id="reminders" />
       </Part>
-      <Part title="The day">
+      <Part title={isWeek ? "The week" : "The day"}>
         <dl>
           <Pair name="Booked">{booked}</Pair>
           <Pair name="Unconfirmed">{unconfirmed}</Pair>
@@ -84,29 +87,31 @@ export function DaySide({
           />
         )}
       </Part>
-      <Part
-        title="Working this day"
-        aside={
-          <Button
-            kind="link"
-            onPress={() => void openPanel("provider-hours", { day, ...(ClinicNum && { ClinicNum }) })}
-          >
-            Hours
-          </Button>
-        }
-      >
-        {providers.length === 0 && employees.length === 0 ? (
-          <p className={styles.quiet}>Nobody works this day.</p>
-        ) : (
-          <dl>
-            {[...providers, ...employees].map((one) => (
-              <Pair key={`${one.names.join()} ${one.key}`} name={one.names.join(", ")} note={one.note}>
-                {one.time}
-              </Pair>
-            ))}
-          </dl>
-        )}
-      </Part>
+      {!isWeek && (
+        <Part
+          title="Working this day"
+          aside={
+            <Button
+              kind="link"
+              onPress={() => void openPanel("provider-hours", { day, ...(ClinicNum && { ClinicNum }) })}
+            >
+              Hours
+            </Button>
+          }
+        >
+          {providers.length === 0 && employees.length === 0 ? (
+            <p className={styles.quiet}>Nobody works this day.</p>
+          ) : (
+            <dl>
+              {[...providers, ...employees].map((one) => (
+                <Pair key={`${one.names.join()} ${one.key}`} name={one.names.join(", ")} note={one.note}>
+                  {one.time}
+                </Pair>
+              ))}
+            </dl>
+          )}
+        </Part>
+      )}
     </>
   );
 }
