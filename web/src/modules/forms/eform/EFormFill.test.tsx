@@ -390,7 +390,6 @@ test("a patient sees the questions and nothing of the practice, reads nothing, a
   await handOver();
   expect(asked.find(({ path }) => path === "/app/hand")?.body).toEqual({
     Saves: [{ Method: "POST", Address: "/eforms/Save", Body: { EFormNum: 761 } }],
-    Reads: [],
   });
   const frame = handed();
   const whole = screen.getByRole("dialog", { name: "Registration and insurance" });

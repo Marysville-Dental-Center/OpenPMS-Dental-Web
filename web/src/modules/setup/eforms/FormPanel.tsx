@@ -63,7 +63,7 @@ export function FormPanel({
 
   const remove = async () => {
     setFault("");
-    const text = `${nameOf(def)}, with all its questions in every language. It can't be brought back. Forms that were filled from it stay as they are.`;
+    const text = `${nameOf(def)}, with all its questions in every language. It can't be brought back. Forms that were filled from it stay as they are, but those that patients have begun in their own app are laid out by it.`;
     if (!(await ask({ title: "Delete this eForm?", text, yes: "Delete", isDanger: true }))) return;
     // As it is now: a colleague's newer questions aren't deleted unseen, as the panel shows each change by itself.
     const saved = await erasing.save({ Path }, { etag: whole.data?.etag ?? null });

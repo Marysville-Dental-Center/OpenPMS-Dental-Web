@@ -447,7 +447,6 @@ test("in a patient's hands there is the paper and nothing of the staff, and Done
   const frame = handed();
   expect(asked.find(({ path }) => path === "/app/hand")?.body).toEqual({
     Saves: [{ Method: "POST", Address: "/sheets/Save", Body: { SheetNum: 7 } }],
-    Reads: [],
   });
   const buttons = frame.getAllByRole("button").map((one) => one.getAttribute("aria-label") ?? one.textContent);
   expect(buttons).toEqual(["Give back", "Patient: Sign here", "Done"]);

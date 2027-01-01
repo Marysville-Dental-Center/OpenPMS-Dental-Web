@@ -6,6 +6,7 @@ import { ApiError } from "../../api/client";
 import type { Operations } from "../../api/types";
 import { useApi } from "../../app/data";
 import { isInDoubt, useSave } from "../../app/saving";
+import { isSameVersion } from "../../app/version";
 import type { Order, OrderWhole, Result } from "./results";
 import { wordsFor } from "./words";
 
@@ -88,7 +89,7 @@ export function useOrder(PatNum: number, EhrLabNum: number | null) {
     told.current = now.data?.etag;
     return "Someone else changed this just now. What you typed still stands here over theirs; look at it and save it again.";
   };
-  const isOld = isUnsaved && EhrLabNum !== null && began.current !== etag;
+  const isOld = isUnsaved && EhrLabNum !== null && !isSameVersion(began.current, etag);
   return {
     answer,
     stored,
@@ -103,7 +104,7 @@ export function useOrder(PatNum: number, EhrLabNum: number | null) {
     save: async (isAuto: boolean): Promise<string | null> => {
       if (EhrLabNum !== null && !isUnsaved) return null;
       // Theirs was read meanwhile, so the newest version alone would let mine through.
-      if (isOld && told.current !== etag) {
+      if (isOld && !isSameVersion(told.current, etag)) {
         told.current = etag;
         return "Not saved yet: someone else has changed this order meanwhile. What you typed stands here over theirs; look at it and save it again.";
       }

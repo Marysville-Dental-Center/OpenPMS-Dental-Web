@@ -9,16 +9,18 @@ import { useRights } from "../../../../app/rights";
 import { Bar } from "../../../../ui/Bar";
 import { Button } from "../../../../ui/Button";
 import { Card, PageHead } from "../../../../ui/Card";
+import { useAsk } from "../../../../ui/Dialog";
 import { ChoiceField, SwitchField } from "../../../../ui/Field";
 import { useKeys } from "../../../../ui/keys";
 import { Segments } from "../../../../ui/Segments";
 import { Loading, Unread } from "../../../../ui/States";
+import { goesWithAnswer, ofOthers } from "./begun";
 import { Canvas, Trial } from "./Canvas";
 import { ConditionCard } from "./ConditionCard";
 import { marksOf } from "./conditions";
-import type { Whole } from "./draft";
+import { deletedIn, isUnsaved as isOther, type Whole } from "./draft";
 import styles from "./Editor.module.css";
-import { isKnown, languageName, languagesIn } from "./layout";
+import { isKnown, languageName, languagesIn, titleOf } from "./layout";
 import { isForMinor, type Way } from "./order";
 import { Properties } from "./Properties";
 import { ChosenCard, ClashesCard, ListCard } from "./Side";
@@ -52,16 +54,9 @@ export function EFormEditor({ number }: { number: number }) {
 const widths = { wide: 200, tablet: 48, phone: 24.5 };
 type Seen = keyof typeof widths;
 
-/** Something that patients would meet otherwise in a new form than in those that are there. */
-function isOtherNow(base: Whole, { items }: LayoutWork["draft"]): boolean {
-  const now = new Map(items.map(({ field }) => [field.EFormFieldDefNum, field]));
-  return base.fields.some((was) => {
-    const field = now.get(was.EFormFieldDefNum);
-    return (
-      !field || field.ConditionalParent !== was.ConditionalParent || field.ConditionalValue !== was.ConditionalValue
-    );
-  });
-}
+/** Something else is asked, or elsewhere, than in the layout that is stored. */
+const isOtherNow = ({ def, fields }: Whole, { items }: LayoutWork["draft"]): boolean =>
+  isOther({ def, fields }, { def, items });
 
 const moves: readonly { way: Way; text: string }[] = [
   { way: "up", text: "Up" },
@@ -107,7 +102,21 @@ function Opened({ work }: { work: LayoutWork }) {
       field?.focus({ preventScroll: true });
     });
   };
+  const question = useAsk();
   const save = async () => {
+    const gone = deletedIn(base, draft);
+    // No server says how many have begun one.
+    if (gone.length > 0) {
+      const names = gone.slice(0, 5).map((field) => `“${titleOf({ key: "", field })}”`);
+      const more = gone.length > 5 ? ` and ${gone.length - 5} more` : "";
+      const isYes = await question({
+        title: gone.length === 1 ? "Delete 1 question?" : `Delete ${gone.length} questions?`,
+        text: `${names.join(", ")}${more}. ${goesWithAnswer}`,
+        yes: "Save",
+        isCareful: true,
+      });
+      if (!isYes) return;
+    }
     if (await work.save()) tell({ kind: "done", text: "The eForm is saved." });
   };
   const [anew, setAnew] = useState<number | null>(null);
@@ -168,12 +177,7 @@ function Opened({ work }: { work: LayoutWork }) {
           </Bar>
         )}
         {trouble && <Bar kind="warning">{trouble}</Bar>}
-        {isUnsaved && isOtherNow(base, draft) && (
-          <Bar kind="info">
-            Forms that are filled already stay as they are, and so do those that somebody has begun. Only new ones are
-            like this.
-          </Bar>
-        )}
+        {isUnsaved && isOtherNow(base, draft) && <Bar kind="info">{ofOthers}</Bar>}
         {clashes.length > 0 && <ClashesCard clashes={clashes} onSettle={work.settle} />}
       </div>
       <div className={styles.columns}>

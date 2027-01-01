@@ -271,7 +271,6 @@ const hand = async () => {
 };
 const saves = (...numbers: number[]) => ({
   Saves: numbers.map((one) => ({ Method: "POST", Address: `/treatplans/${one}/Sign` })),
-  Reads: [],
 });
 const handed = () => asked.find(({ address }) => address === "/app/hand")?.body;
 const pick = (name: RegExp) => fireEvent.click(screen.getByRole("radio", { name }));

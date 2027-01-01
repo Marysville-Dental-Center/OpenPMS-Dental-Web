@@ -125,13 +125,17 @@ test("what hangs on a deleted question is named, and a person says what becomes 
   await pick(/“Do you smoke\?”$/);
   await press("Delete");
   const question = within(await screen.findByRole("dialog", { name: "1 field hangs on this" }));
-  expect(question.getByText(/“How much\?”.*Forms that are filled already stay as they are/)).toBeTruthy();
+  expect(
+    question.getByText(/“How much\?”.*Forms that are filled stay as they are\. Forms that patients have begun/),
+  ).toBeTruthy();
   await act(
     async () => void fireEvent.click(question.getByRole("button", { name: "Keep them, and show them always" })),
   );
   expect(order()).not.toContain("Do you smoke?");
   option(/“How much\?”$/);
-  expect(screen.getByText(/^Forms that are filled already stay as they are, and so do those/)).toBeTruthy();
+  expect(
+    screen.getByText(/^Forms that are filled stay as they are. Forms that patients have begun in their own app change/),
+  ).toBeTruthy();
   await press("Undo");
   option(/“How much\?”\. Shows when/);
   await pick(/“Do you smoke\?”$/);
@@ -139,8 +143,54 @@ test("what hangs on a deleted question is named, and a person says what becomes 
   const again = within(await screen.findByRole("dialog"));
   await act(async () => void fireEvent.click(again.getByRole("button", { name: "Delete them too" })));
   await press("Save");
+  // Answers of forms that somebody has begun would go: that is asked before, and no number is made up.
+  const before = within(await screen.findByRole("dialog", { name: "Delete 2 questions?" }));
+  expect(before.getByText(/“Do you smoke\?”, “How much\?”.*goes with its answer.*doesn't say how many/)).toBeTruthy();
+  expect(last(save)).toBeUndefined();
+  await act(async () => void fireEvent.click(before.getByRole("button", { name: "Save" })));
   await screen.findByText("The eForm is saved.");
   expect(numbers(last(save)?.body)).toEqual([8801, 8804, 8807, 8808, 8802, 8803, 8809]);
+});
+
+const yes = async (title: string) => {
+  const question = within(await screen.findByRole("dialog", { name: title }));
+  await act(async () => void fireEvent.click(question.getByRole("button", { name: "Save" })));
+};
+
+test("what is cut and pasted into the same layout stays the same question, and is a copy everywhere else", async () => {
+  const { last } = await open();
+  await pick(/^Radio Buttons/);
+  await press("Cut");
+  expect(screen.getByText(/^Forms that are filled stay as they are\./)).toBeTruthy();
+  await pick(/“Signature”/);
+  await press("Paste");
+  // A second time it is another one.
+  await press("Paste");
+  await press("Save");
+  await screen.findByText("The eForm is saved.");
+  expect(numbers(last(save)?.body)).toEqual([8801, 8804, 8805, 8806, 8808, 8802, 8803, 8809, 8807, undefined]);
+  expect(fieldsIn(last(save)?.body)[8]).toEqual({ EFormFieldDefNum: 8807 });
+  // Undone it stands where it stood, and only once.
+  await press("Undo");
+  await press("Undo");
+  await press("Undo");
+  await press("Save");
+  // The copy is stored by now, so it is one that goes.
+  await yes("Delete 1 question?");
+  await waitFor(() =>
+    expect(numbers(last(save)?.body)).toEqual([8801, 8804, 8805, 8806, 8807, 8808, 8802, 8803, 8809]),
+  );
+  // What was cut, saved without it, is gone there: pasted later it is a new one.
+  await pick(/“Last name”/);
+  await press("Cut");
+  await press("Save");
+  await act(
+    async () => void fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Save" })),
+  );
+  await waitFor(() => expect(numbers(last(save)?.body)).not.toContain(8804));
+  await press("Paste");
+  await press("Save");
+  await waitFor(() => expect(numbers(last(save)?.body)).toContain(undefined));
 });
 
 test("the layout's own properties: what is no number can't be saved, and nothing at all is the practice's own space", async () => {

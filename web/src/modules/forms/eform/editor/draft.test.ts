@@ -6,6 +6,7 @@ import {
   beginning,
   bodyOf,
   type Draft,
+  deletedIn,
   draftOf,
   type FieldDef,
   isUnsaved,
@@ -85,6 +86,13 @@ test("a stored field that nobody has taken away is missed before the save", () =
   expect(lostIn(base, step(beginning(start), lacking, { deletes: ["#1"] }))).toBe(0);
   const twice = { ...start, items: [...start.items, ...start.items.slice(0, 1)] };
   expect(lostIn(base, step(beginning(start), twice))).toBe(1);
+});
+
+test("what stands there again after Undo is missed when it is lost later", () => {
+  const without = { ...start, items: start.items.slice(1) };
+  const back = undone(step(beginning(start), without, { deletes: ["#1"] }));
+  expect(lostIn(base, step(back, without))).toBe(1);
+  expect(deletedIn(base, without).map((one) => one.ValueLabel)).toEqual(["a"]);
 });
 
 test("new fields get their numbers in every step, by their place, and undoing makes none twice", () => {

@@ -51,7 +51,7 @@ export function EForms() {
         title="eForms"
         where={where}
         one="eForm"
-        about="Forms that patients fill on a screen. Forms that were filled already stay as they are, whatever is changed here. Edit opens one: what stands where, and when it shows. What a question asks is changed in the Windows app, which also adds those that come with the program."
+        about="Forms that patients fill on a screen. Forms that are filled stay as they are, whatever is changed here; those that patients have begun in their own app change with it. Edit opens one: what stands where, and when it shows. What a question asks is changed in the Windows app, which also adds those that come with the program."
         rows={rows}
         error={error}
         onRetry={refetch}

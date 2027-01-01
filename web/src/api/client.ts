@@ -360,7 +360,8 @@ export async function handOver(saves: HandedSaves, reads: readonly Named[] = [])
     "hand",
     {
       Saves: saves.map((save) => ({ ...api(of(save)), ...bodyOf(save) })),
-      Reads: Reads.map((one) => api(one).Address),
+      // Beside an eForm the web server takes none, and nothing stands for none.
+      ...(Reads.length > 0 && { Reads: Reads.map((one) => api(one).Address) }),
     },
     before?.CsrfToken,
   );

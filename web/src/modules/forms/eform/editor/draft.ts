@@ -75,6 +75,12 @@ function bothKeys({ items }: Draft, keys: readonly string[]): readonly string[] 
   });
 }
 
+/** What stands there again, as after Undo or a paste, isn't taken away any more: without it nobody may save. */
+function stillGone(removed: readonly string[], { items }: Draft): ReadonlySet<string> {
+  const there = new Set(items.flatMap(({ key, field }) => [key, keyOf(field.EFormFieldDefNum)]));
+  return new Set(removed.filter((key) => !there.has(key)));
+}
+
 /** One step. `typing`: the same word as last time belongs to the same step. `deletes`: the keys of what is taken away on purpose. */
 export function step(
   steps: Steps,
@@ -86,7 +92,7 @@ export function step(
     past: isSameStep ? steps.past : [...steps.past, steps.now].slice(-mostSteps),
     now,
     future: [],
-    removed: new Set([...steps.removed, ...bothKeys(steps.now, deletes)]),
+    removed: stillGone([...steps.removed, ...bothKeys(steps.now, deletes)], now),
     last: typing,
   };
 }
@@ -95,7 +101,7 @@ const moved = (steps: Steps, now: Draft, past: readonly Draft[], future: readonl
   past,
   now,
   future,
-  removed: new Set([...steps.removed, ...bothKeys(steps.now, gone(steps.now, now))]),
+  removed: stillGone([...steps.removed, ...bothKeys(steps.now, gone(steps.now, now))], now),
   last: null,
 });
 export function undone(steps: Steps): Steps {
@@ -138,6 +144,15 @@ export function isUnsaved(base: Whole, { def, items }: Draft): boolean {
     })
   );
 }
+
+/** Stored questions that this save deletes: what patients have answered there in a form of their own app goes with them. */
+export const deletedIn = (base: Whole, { items }: Draft): readonly FieldDef[] => {
+  const there = new Set(items.map(({ field }) => field.EFormFieldDefNum));
+  return base.fields.filter(
+    ({ EFormFieldDefNum, FieldType }) =>
+      FieldType !== "PageBreak" && FieldType !== "Label" && !there.has(EFormFieldDefNum),
+  );
+};
 
 /** How many stored fields this save would delete that nobody has taken away. Then it isn't sent. */
 export function lostIn(base: Whole, { now, removed }: Steps): number {

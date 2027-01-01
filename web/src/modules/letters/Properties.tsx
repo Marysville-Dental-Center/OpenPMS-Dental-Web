@@ -14,6 +14,7 @@ import { useOpenPanel } from "../../app/panels";
 import { useRights } from "../../app/rights";
 import { useSave } from "../../app/saving";
 import { useSession } from "../../app/session";
+import { isSameVersion } from "../../app/version";
 import { Bar } from "../../ui/Bar";
 import { Button, blockedText } from "../../ui/Button";
 import { DateTimeField } from "../../ui/DateTimeField";
@@ -178,7 +179,7 @@ function Shown({
       );
       return false;
     }
-    if (signature && signed.current !== etag) {
+    if (signature && !isSameVersion(signed.current, etag)) {
       setStrokes([]);
       setCleared(false);
       form.say("Someone else changed this letter just now. Look at it, and then sign it again.");

@@ -2,14 +2,18 @@
 // What one does with the fields of a layout: choosing, moving, copying, deleting, by mouse and by keyboard alike.
 import { type KeyboardEvent, useMemo, useState } from "react";
 import { useChoose } from "../../../../ui/Dialog";
+import { ofOthers } from "./begun";
 import { hangingOn, parentsOf } from "./conditions";
-import type { Draft, FieldDef, Item } from "./draft";
+import type { Draft, Item } from "./draft";
 import { titleOf } from "./layout";
 import { dropped, movedBy, type Side, sheetsOf, type Way, without, withPasted } from "./order";
 import type { LayoutWork } from "./useLayout";
 
-/** Copies, also from one layout to another. Fields of layouts are about nobody. */
-let copies: readonly FieldDef[] = [];
+/**
+ * Copies, also from one layout to another. Fields of layouts are about nobody. What was cut keeps its number and its key: pasted into the same
+ * layout it is the same question, and the answers that patients have begun to give in their own app stay with it.
+ */
+let copies: { from: number | undefined; items: readonly Item[] } = { from: undefined, items: [] };
 
 const ways: Readonly<Record<string, Way>> = {
   ArrowUp: "up",
@@ -32,13 +36,14 @@ function placeIn(items: readonly Item[], key: string): string {
   return "";
 }
 
-export function useDesk({ draft, change }: LayoutWork, readOnly: boolean) {
+export function useDesk({ base, draft, change }: LayoutWork, readOnly: boolean) {
   const { items } = draft;
+  const layout = base.def.EFormDefNum;
   const choose = useChoose();
   const [wanted, setWanted] = useState<ReadonlySet<string>>(new Set());
   /** From here one goes on with Shift. */
   const [from, setFrom] = useState<string | null>(null);
-  const [hasCopies, setHasCopies] = useState(copies.length > 0);
+  const [hasCopies, setHasCopies] = useState(copies.items.length > 0);
   /** For those who hear the page, and for what can't be done. */
   const [told, tell] = useState("");
   // What has been undone or deleted meanwhile isn't chosen any more.
@@ -93,14 +98,25 @@ export function useDesk({ draft, change }: LayoutWork, readOnly: boolean) {
   const copy = () => {
     if (keys.size === 0) return tell("Please select at least 1 field.");
     const others = new Set(items.filter(({ key }) => !keys.has(key)).map(({ key }) => key));
-    copies = without(items, others).map(({ field: { EFormFieldDefNum: _, ...field } }) => field);
+    copies = { from: layout, items: without(items, others) };
     setHasCopies(true);
     tell(`${counted(keys.size)} copied.`);
   };
   const paste = () => {
     if (readOnly) return;
-    if (copies.length === 0) return tell("Nothing is copied yet.");
-    const fresh = copies.map((field): Item => ({ key: crypto.randomUUID(), field }));
+    if (copies.items.length === 0) return tell("Nothing is copied yet.");
+    const there = new Set(items.flatMap(({ key, field }) => [key, field.EFormFieldDefNum]));
+    const isStored = (number: number | undefined) =>
+      number === undefined || base.fields.some((one) => one.EFormFieldDefNum === number);
+    const fresh = copies.items.map((item): Item => {
+      const { EFormFieldDefNum, ...field } = item.field;
+      const isSame =
+        copies.from === layout &&
+        !there.has(item.key) &&
+        !(EFormFieldDefNum !== undefined && there.has(EFormFieldDefNum)) &&
+        isStored(EFormFieldDefNum);
+      return isSame ? item : { key: crypto.randomUUID(), field };
+    });
     put(withPasted(items, keys, fresh));
     setWanted(new Set(fresh.map(({ key }) => key)));
     tell(`${counted(fresh.length)} pasted.`);
@@ -140,7 +156,7 @@ export function useDesk({ draft, change }: LayoutWork, readOnly: boolean) {
     const more = direct.length > 5 ? ` and ${direct.length - 5} more` : "";
     const answer = await choose({
       title: `${counted(direct.length)} ${direct.length === 1 ? "hangs" : "hang"} on this`,
-      text: `By its answer ${direct.length === 1 ? "shows" : "show"}: ${names.join(", ")}${more}. Forms that are filled already stay as they are.`,
+      text: `By its answer ${direct.length === 1 ? "shows" : "show"}: ${names.join(", ")}${more}. ${ofOthers}`,
       choices: [
         { value: "all", label: "Delete them too" },
         { value: "free", label: "Keep them, and show them always" },

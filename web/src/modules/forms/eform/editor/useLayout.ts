@@ -6,6 +6,7 @@ import { useApi } from "../../../../app/data";
 import { wordsFor } from "../../../../app/form";
 import { useUnsaved } from "../../../../app/panel";
 import { isInDoubt, useSave } from "../../../../app/saving";
+import { recordOf } from "../../../../app/version";
 import {
   afterSave,
   type Body,
@@ -80,16 +81,20 @@ export function useLayout(EFormDefNum: number): { work: LayoutWork | null; error
   const [isBusy, setBusy] = useState(false);
   /** Whether it was done only the same save can tell, sent once more: so it goes first, whatever was typed since. */
   const [waiting, setWaiting] = useState<Sent | null>(null);
-  /** Versions that were here before: when one of them comes late, it is no news. */
-  const seen = useRef(new Set<string | null>());
+  /** Versions of the layout that were here before: when one of them comes late, it is no news. */
+  const versions = useRef(new Set<string>());
+  const seen = {
+    add: (etag: string | null) => void (etag && versions.current.add(recordOf(etag))),
+    has: (etag: string | null) => etag !== null && versions.current.has(recordOf(etag)),
+  };
 
   const begin = useCallback((base: Whole, etag: string | null) => {
-    seen.current.add(etag);
+    if (etag) versions.current.add(recordOf(etag));
     setWork({ base, etag, steps: beginning(draftOf(base)), clashes: [] });
   }, []);
   const stored = answer.data;
   const isUnsaved = work !== null && hasChanges(work.base, work.steps.now);
-  const isOther = stored !== undefined && !seen.current.has(stored.etag);
+  const isOther = stored !== undefined && !seen.has(stored.etag);
   const mayAdopt = !isUnsaved && !isBusy;
   useEffect(() => {
     if (stored && isOther && mayAdopt) begin(wholeOf(stored.data), stored.etag);
@@ -110,7 +115,7 @@ export function useLayout(EFormDefNum: number): { work: LayoutWork | null; error
     try {
       const { data, etag: version } = await read("getEFormDefWhole", { Path });
       const theirs = wholeOf(data);
-      seen.current.add(version);
+      seen.add(version);
       setWork((now) => {
         if (!now) return now;
         const both = stepsTogether(now.base, now.steps, theirs);
@@ -130,7 +135,7 @@ export function useLayout(EFormDefNum: number): { work: LayoutWork | null; error
       const now = wholeOf(saved.data);
       setWaiting(null);
       // What the next read brings is no news then.
-      seen.current.add(saved.etag);
+      seen.add(saved.etag);
       setWork(
         (was) => was && { base: now, etag: saved.etag, steps: afterSave(was.steps, one.draft, now), clashes: [] },
       );
