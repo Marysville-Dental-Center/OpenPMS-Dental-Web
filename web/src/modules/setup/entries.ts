@@ -91,6 +91,9 @@ const partOf: Readonly<Record<string, string>> = {
   Allergies: "/lists/clinical?view=allergies",
   Medications: "/lists/clinical?view=medications",
   Problems: "/lists/clinical?view=problems",
+  // What belongs to one computer stands on its own page.
+  Camera: "/setup/this-computer",
+  Scanning: "/setup/this-computer",
   Counties: "/lists/places?view=counties",
   Sites: "/lists/places?view=sites",
   "State Abbreviations": "/lists/places?view=states",
@@ -146,7 +149,10 @@ const entryOf = (part: Part, area: string, entry: OldEntry): Entry => ({
   area,
   address: partOf[entry.name] ?? addressFor(entry.place, entry.now) ?? "/setup",
   elsewhere: entry.now.startsWith(part) ? null : (entry.now.split(" > ")[0] ?? null),
-  isBuilt: !notHere.has(entry.name) && isHere(entry.place, addressFor(entry.place, entry.now)),
+  isBuilt:
+    partOf[entry.name] === "/setup/this-computer"
+      ? isBuilt("this-computer")
+      : !notHere.has(entry.name) && isHere(entry.place, addressFor(entry.place, entry.now)),
 });
 
 /** Group by group, in the old order. */
