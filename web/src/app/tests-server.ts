@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // For tests only. The made-up servers of the modules know nothing of versions that are missing, so a save that the real server can only refuse
 // looked fine in every test. So did a time without its offset. Here both are refused as there, whatever server a test puts in.
+import { appendFileSync } from "node:fs";
 import { vi } from "vitest";
 import { TIMES } from "../api/times";
 import { type Operations, PATHS } from "../api/types";
@@ -11,7 +12,7 @@ const addressed = (name: keyof Operations) => {
   return { method, path: new RegExp(`^(?:/api/v1)?${path.replace(/\{\w+\}/g, "[^/]+")}$`) };
 };
 const wanted = WANTS_VERSION.map(addressed);
-const timed = Object.entries(TIMES).map(([name, places]) => ({ ...addressed(name as keyof Operations), places }));
+const timed = Object.entries(TIMES).map(([name, places]) => ({ ...addressed(name as keyof Operations), name, places }));
 
 /** What the server says to a save without `If-Match`, where it wants one. */
 export function refusalOf(address: string, { method = "GET", headers }: RequestInit = {}): Response | null {
@@ -42,6 +43,15 @@ function at(
 const isTime = (value: unknown): boolean =>
   typeof value === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/i.test(value);
 
+/**
+ * `TIMES_SEEN=<file> npx vitest run` writes down which times the tests send at all: the guard says nothing of one that no test sends. Compare it with
+ * `TIMES`. In an ordinary run nothing is written.
+ */
+function note(name: string, place: string): void {
+  const file = process.env.TIMES_SEEN;
+  if (file) appendFileSync(file, `${name} ${place}\n`);
+}
+
 /** What the server says to a time without its offset: the same hour is another moment in another zone. Nothing at all is no time, and no fault. */
 export function refusalOfTimes(address: string, { method = "GET", body }: RequestInit = {}): Response | null {
   const { pathname, searchParams } = new URL(address, "http://localhost");
@@ -51,14 +61,15 @@ export function refusalOfTimes(address: string, { method = "GET", body }: Reques
   const [known] = exact.length > 0 ? exact : places;
   if (!known) return null;
   const sent: unknown = typeof body === "string" ? JSON.parse(body) : undefined;
-  const wrong = known.places.flatMap((place) =>
-    (place.startsWith("?")
-      ? searchParams.getAll(place.slice(1)).map((value) => [place.slice(1), value] as const)
-      : at(sent, place.replaceAll("[]", ".[]").split(".").filter(Boolean))
-    )
-      .filter(([, value]) => value !== null && value !== undefined && !isTime(value))
-      .map(([field]) => field),
-  );
+  const wrong = known.places.flatMap((place) => {
+    const given = (
+      place.startsWith("?")
+        ? searchParams.getAll(place.slice(1)).map((value) => [place.slice(1), value] as const)
+        : at(sent, place.replaceAll("[]", ".[]").split(".").filter(Boolean))
+    ).filter(([, value]) => value !== null && value !== undefined);
+    if (given.length > 0) note(known.name, place);
+    return given.filter(([, value]) => !isTime(value)).map(([field]) => field);
+  });
   if (wrong.length === 0) return null;
   const message = "a date-time with an offset (RFC 3339), or null";
   const errors = wrong.map((field) => ({ field, code: "invalid", message }));
