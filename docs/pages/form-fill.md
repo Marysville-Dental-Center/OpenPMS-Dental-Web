@@ -114,6 +114,9 @@ the paper and nothing else of Open PMS ([design.md](../design.md#3-sign-in-and-s
 - **Given back without Done:** what the patient typed is still on the page when the same person signs in again, and the page says that it isn't saved.
 - **When it can't be saved**, the patient reads only to give it back; the staff reads why.
 - A form with more than 20 pictures can't be handed over. The button says so.
+- **Nobody signs what they can't see.** When a picture of the form can't be read, "A picture of this form is not shown." stands at each signature, and the form can't be handed over. If it happens only in the
+  patient's hands, they see "This form can't be shown right now. Please tell the front desk." and nothing to sign. Mounts and tooth charts count too, as this page can't draw them yet. A picture that is gone
+  from the practice's files leaves its place empty and stops nobody, as in the Windows app.
 
 ## Operations
 

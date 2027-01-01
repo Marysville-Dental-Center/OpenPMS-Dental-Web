@@ -8,6 +8,7 @@ import styles from "./Fill.module.css";
 import type { Field, Paper } from "./paper";
 import { SheetPaper } from "./SheetPaper";
 import type { Message } from "./saves";
+import { notForPatient, SeenProvider, useSeen } from "./seen";
 
 /** Before the names of its fields, as the staff's page below has the same ones. */
 export const handedPrefix = "handed";
@@ -36,37 +37,47 @@ export function HandedSheet({
   isLocked: boolean;
   isBusy: boolean;
   message: Message | null;
-  box: (field: Field) => ReactNode;
+  /** `why`: nobody can sign just now. */
+  box: (field: Field, why?: string) => ReactNode;
   onChange: (fields: readonly Field[]) => void;
   onDone: () => void;
 }) {
   const isOver = message?.is === "refused" || message?.is === "look";
+  const { report, isReading, isUnseen } = useSeen();
   return (
-    <div className={styles.handed}>
-      <p className={styles.words}>Please fill in what is missing, and press Done at the end.</p>
-      <SheetPaper
-        opened={opened}
-        fields={fields}
-        paper={paper}
-        isLocked={isLocked || isOver}
-        areTextsOpen={false}
-        tool="type"
-        prefix={handedPrefix}
-        box={box}
-        onChange={onChange}
-        onText={() => {}}
-        onPrompt={() => {}}
-      />
-      <div className={styles.foot} data-foot="">
-        <div role="status">
-          {message && (
-            <Bar kind={message.is === "said" && message.kind === "info" ? "info" : "danger"}>{wordsFor(message)}</Bar>
-          )}
+    <SeenProvider value={report}>
+      {isUnseen && (
+        <div role="alert">
+          <Bar kind="danger">{notForPatient}</Bar>
         </div>
-        <Button kind="primary" busy={isBusy} why={isOver ? giveBack : undefined} onPress={onDone}>
-          Done
-        </Button>
+      )}
+      {/* It stays there, as its pictures are what says so. */}
+      <div className={styles.handed} hidden={isUnseen}>
+        <p className={styles.words}>Please fill in what is missing, and press Done at the end.</p>
+        <SheetPaper
+          opened={opened}
+          fields={fields}
+          paper={paper}
+          isLocked={isLocked || isOver}
+          areTextsOpen={false}
+          tool="type"
+          prefix={handedPrefix}
+          box={(field) => box(field, isReading ? "The pictures of this form are still being read." : undefined)}
+          onChange={onChange}
+          onText={() => {}}
+          onPrompt={() => {}}
+        />
+        <div className={styles.foot} data-foot="">
+          <div role="status">
+            {message && (
+              <Bar kind={message.is === "said" && message.kind === "info" ? "info" : "danger"}>{wordsFor(message)}</Bar>
+            )}
+          </div>
+          <Button kind="primary" busy={isBusy} why={isOver ? giveBack : undefined} onPress={onDone}>
+            Done
+          </Button>
+        </div>
       </div>
-    </div>
+    </SeenProvider>
   );
 }

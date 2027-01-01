@@ -44,6 +44,8 @@ One save for the whole form, with only what has changed. A new one is sent whole
 
 - **A signed form is locked**, as the signature stands for every answer. After **Unlock** all signatures go with the first answer that is changed, and the page says so before.
 - **What was signed just now** goes when an answer is changed after it. So what somebody signed is exactly what is saved.
+- **Nobody signs what they can't see.** The page shows only the words of a text. One that has a picture or a table too is said at each signature, "A picture of this form is not shown.", and the form can't be
+  handed to a patient.
 - **A stored signature** shows as it was drawn, where the server gives its strokes (`SignatureStrokes` of `/eforms`); else the box says when it was signed. Who signed, an eForm doesn't keep.
 - **Only the family and its insurance** can be chosen. The API refuses anybody else (`not_of_family`), and looks only at a choice that was changed.
 - **Changed by somebody else meanwhile:** the page asks before it overwrites that.

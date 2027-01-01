@@ -15,6 +15,12 @@ vi.mock("../later", async (original) => ({
   },
 }));
 
+/** The list of exams is a page of its own. Whether it is there already or not, this is tried as if it were. */
+vi.mock("../../../app/places", async (original) => {
+  const places = await original<typeof import("../../../app/places")>();
+  return { ...places, isBuilt: (id: string) => id === "exam-sheets" || places.isBuilt(id) };
+});
+
 /** With what the e-mail's panel was opened. The panel itself has its own tests. */
 const emails = vi.hoisted(() => [] as unknown[]);
 vi.mock("../../../app/panels", async (original) => {
@@ -183,6 +189,8 @@ async function serve(
   if (plain.startsWith("/audit/trail") || plain === "/sheets/Log") return say(204, undefined);
   if (plain.startsWith("/app/papers/Sheets/"))
     return new Response(new Blob(["%PDF-1.7"]), { headers: { "Content-Type": "application/pdf" } });
+  if (plain === "/practicefiles/File")
+    return new Response(new Blob(["a made-up picture"]), { headers: { "Content-Type": "image/png" } });
   if (plain === "/documents/Files")
     return say(200, { PatNum: 912, FileName: `${given.FileKey}.pdf`, FileKey: given.FileKey, Sha256: given.Sha256 });
   if (plain === "/documents") return say(201, { ...given, DocNum: 61 });
@@ -478,6 +486,50 @@ test("a new sheet is stored before the patient gets it, and given back without D
   expect(saves()).toHaveLength(1);
 });
 
+const picture = (FieldName: string) => field("Image", 400, { FieldName, XPos: 50, Height: 60 });
+
+test("a picture that can't be read is said at the signature, and no patient gets the form", async () => {
+  stored.more = [picture("rules.png")];
+  troubles["/practicefiles/File"] = [[503, "store_unavailable"]];
+  await open();
+  await screen.findByText("A picture of this form is not shown.", { selector: "p" });
+  const hand = screen.getByRole("button", { name: "Hand to patient" });
+  expect(hand.getAttribute("aria-disabled")).toBe("true");
+  expect(document.getElementById(hand.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+    "A picture of this form is not shown.",
+  );
+  // Whoever works here decides by themselves.
+  expect(screen.getByRole("button", { name: /^Patient: Sign here/ }).getAttribute("aria-disabled")).toBeNull();
+  await expectNoAxeFaults();
+});
+
+test("one that fails only in the patient's hands: they can't sign, and are sent to the front desk", async () => {
+  stored.more = [picture("rules.png")];
+  await open();
+  await handOver();
+  const shown = await waitFor(() => {
+    const found = screen.getByRole("dialog", { name: "Registration" }).querySelector("img");
+    expect(found).not.toBeNull();
+    return found as Element;
+  });
+  handed().getByRole("button", { name: /^Patient:/ });
+  // The browser can't draw the file that came.
+  await act(async () => void fireEvent.error(shown));
+  handed().getByText("This form can't be shown right now. Please tell the front desk.");
+  expect(handed().queryByRole("button", { name: "Done" })).toBeNull();
+  expect(handed().queryByRole("button", { name: /^Patient:/ })).toBeNull();
+  handed().getByRole("button", { name: "Give back" });
+});
+
+test("a picture that the practice has no more leaves its place empty and stops nobody, as in the Windows app", async () => {
+  stored.more = [picture("gone.png")];
+  troubles["/practicefiles/File"] = [[404, "file_missing"]];
+  await open();
+  await screen.findByText("A picture of the layout can't be shown here");
+  expect(screen.queryByText("A picture of this form is not shown.")).toBeNull();
+  expect(screen.getByRole("button", { name: "Hand to patient" }).getAttribute("aria-disabled")).toBeNull();
+});
+
 test("changed by somebody else: one is asked before it is overwritten", async () => {
   next = [[412, "precondition_failed"]];
   await open();
@@ -533,12 +585,23 @@ test("an examination stays open after Save, and a new one goes on with its numbe
   // Nothing was read again: the page goes on with what the save has answered.
   expect(wasAsked("/sheets/31")).toBe(0);
   await type("City", "Bend");
+  screen.getByRole("link", { name: "‹ Exam sheets" });
   await press("Save & Close");
-  await waitFor(() => expect(where()).toBe("/patients/912/forms"));
+  await waitFor(() => expect(where()).toBe("/patients/912/exam-sheets"));
   expect(saves().map(({ body, match }) => [body.SheetNum, match])).toEqual([
     [undefined, null],
     [31, '"2"'],
   ]);
+});
+
+test("a deleted examination leaves the patient's exam sheets, and the page goes there", async () => {
+  stored.sheet = sheet({ SheetType: "ExamSheet" });
+  await open();
+  await choose("Delete");
+  const asks = screen.getByRole("dialog", { name: "Delete this sheet?" });
+  expect(asks.textContent).toContain("It is taken out of the patient's exam sheets.");
+  await act(async () => void fireEvent.click(within(asks).getByRole("button", { name: "Delete" })));
+  await waitFor(() => expect(where()).toBe("/patients/912/exam-sheets"));
 });
 
 test("without the permission one reads and prints what is stored", async () => {

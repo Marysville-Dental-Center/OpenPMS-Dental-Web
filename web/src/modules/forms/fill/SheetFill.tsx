@@ -11,6 +11,7 @@ import { type Lists, prefOf } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { PatientField } from "../../../app/PatientField";
 import { useSidePanel, useUnsaved } from "../../../app/panel";
+import { isBuilt } from "../../../app/places";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
@@ -53,6 +54,7 @@ import { SheetCard } from "./SheetCard";
 import { SheetPaper, type Tool } from "./SheetPaper";
 import { SignField } from "./SignField";
 import { type Stored, useSheetSaves } from "./saves";
+import { notShown, SeenProvider, useSeen } from "./seen";
 import { useCopies } from "./useCopies";
 import { type Output, useOutput } from "./useOutput";
 
@@ -106,11 +108,11 @@ export function SheetFill({
   const copies = useCopies();
   const give = useOutput();
   const text = useRef<{ key: string; at: number | null } | null>(null);
+  const seen = useSeen();
 
   const { sheet, SheetNum } = opened;
   const { head, fields } = draft;
   const isNew = SheetNum === null;
-  const list = opened.head.PatNum ? `/patients/${opened.head.PatNum}/forms` : null;
   const layout = lists.SheetDefs.find((one) => one.SheetDefNum === sheet.SheetDefNum);
   const isLimited = !layout || layout.BypassGlobalLock === "NeverBypass";
   const day = opened.head.DateTimeSheet.slice(0, 10) || undefined;
@@ -123,6 +125,10 @@ export function SheetFill({
   const isShut = whyNot !== undefined || isBusy || isDoubt;
   const isPaperLocked = isShut || isLocked(opened, draft);
   const isExam = sheet.SheetType === "ExamSheet";
+  // Forms doesn't have exams: they stand in a list of their own, once that page is there.
+  const isAmongExams = isExam && isBuilt("exam-sheets");
+  const listName = isAmongExams ? "Exam sheets" : "Forms";
+  const list = opened.head.PatNum ? `/patients/${opened.head.PatNum}/${isAmongExams ? "exam-sheets" : "forms"}` : null;
   const unsaved = isChanged(opened, draft);
   useUnsaved(unsaved || isDoubt || copies.isGoing || copies.open !== null);
   /** For what comes back from a panel, which was opened when it may have been another way. */
@@ -387,12 +393,13 @@ export function SheetFill({
 
   const erase = async () => {
     if (SheetNum === null) return;
+    const taken = `It is taken out of the patient's ${isExam ? "exam sheets" : "forms"}.`;
     const isYes = await question({
       title: "Delete this sheet?",
       text:
         opened.head.ShowInTerminal > 0
-          ? "It waits in the kiosk: somebody may be filling it there right now. It is taken out of the patient's forms."
-          : "It is taken out of the patient's forms.",
+          ? `It waits in the kiosk: somebody may be filling it there right now. ${taken}`
+          : taken,
       yes: "Delete",
       isDanger: true,
     });
@@ -411,11 +418,11 @@ export function SheetFill({
     saves.say(`${title}. ${words}`);
   };
 
-  const boxOfSigning = (field: Field, isInHand = false) => {
+  const boxOfSigning = (field: Field, isInHand = false, whyNow?: string) => {
     const state = boxOf(opened, draft, field.key);
     const ofOthers = isInHand && isOfPractice(field) ? "Our staff signs here" : undefined;
     const by = userName(field.UserSigned);
-    return (
+    const signField = (
       <SignField
         rules={{
           name: boxNameOf(field, opened.fields),
@@ -429,12 +436,20 @@ export function SheetFill({
         why={
           ofOthers ??
           whyNot ??
+          whyNow ??
           (isShut ? "It is being saved." : isPaperLocked && state.is === "stored" ? signedText : undefined)
         }
         isProvider={isProvider}
         count={count}
         onSign={(signing) => sign(field.key, signing)}
       />
+    );
+    if (isInHand || !seen.isUnseen) return signField;
+    return (
+      <>
+        {signField}
+        <p className={styles.unseen}>{notShown}</p>
+      </>
     );
   };
 
@@ -500,7 +515,9 @@ export function SheetFill({
         ? "It is signed already."
         : reads.length > mostPictures
           ? "It has too many pictures for that. Fill it in on this screen."
-          : handOverBlocked(session).why);
+          : seen.isUnseen
+            ? notShown
+            : handOverBlocked(session).why);
   return (
     <div className={styles.page}>
       <PageHead
@@ -544,7 +561,7 @@ export function SheetFill({
       >
         {list && (
           <Link to={list} className={styles.back}>
-            ‹ Forms
+            {`‹ ${listName}`}
           </Link>
         )}
       </PageHead>
@@ -570,7 +587,7 @@ export function SheetFill({
                         <>
                           {list && (
                             <Button onPress={() => window.open(list, "_blank", "noopener")}>
-                              Forms in a new window
+                              {`${listName} in a new window`}
                             </Button>
                           )}
                           <Button onPress={saves.isNotThere}>It isn't there</Button>
@@ -603,23 +620,25 @@ export function SheetFill({
               Signed. A change removes the signature.
             </Bar>
           )}
-          <SheetPaper
-            opened={opened}
-            fields={fields}
-            paper={paper}
-            isLocked={isPaperLocked}
-            areTextsOpen={areTextsOpen}
-            tool={tool}
-            box={(field) => boxOfSigning(field)}
-            onChange={change}
-            onText={(key, at) => {
-              text.current = { key, at };
-            }}
-            onPrompt={(key) => {
-              const field = fields.find((one) => one.key === key);
-              if (field && !isPaperLocked && hasPrompts(field.FieldValue)) compose(key, field.FieldValue);
-            }}
-          />
+          <SeenProvider value={seen.report}>
+            <SheetPaper
+              opened={opened}
+              fields={fields}
+              paper={paper}
+              isLocked={isPaperLocked}
+              areTextsOpen={areTextsOpen}
+              tool={tool}
+              box={(field) => boxOfSigning(field)}
+              onChange={change}
+              onText={(key, at) => {
+                text.current = { key, at };
+              }}
+              onPrompt={(key) => {
+                const field = fields.find((one) => one.key === key);
+                if (field && !isPaperLocked && hasPrompts(field.FieldValue)) compose(key, field.FieldValue);
+              }}
+            />
+          </SeenProvider>
         </div>
         <div className={styles.side}>
           <SheetCard
@@ -655,7 +674,7 @@ export function SheetFill({
             isLocked={isPaperLocked}
             isBusy={isBusy}
             message={saves.message}
-            box={(field) => boxOfSigning(field, true)}
+            box={(field, why) => boxOfSigning(field, true, why)}
             onChange={change}
             onDone={() => void giveIn()}
           />

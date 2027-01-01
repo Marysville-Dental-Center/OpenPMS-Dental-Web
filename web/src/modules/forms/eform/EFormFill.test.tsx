@@ -338,6 +338,32 @@ const handOver = async () => {
   await screen.findByRole("button", { name: "Give back" });
 };
 
+test("a text with a picture, which the page can't show: it is said at the signature, and no patient gets the form", async () => {
+  const before = answer;
+  answer = (question) => {
+    const made = before(question);
+    // biome-ignore lint/suspicious/noExplicitAny: the made-up answer, of which one text is changed
+    const body = structuredClone(made?.body) as any;
+    const first = body?.Fields?.find((one: { FieldType: string }) => one.FieldType === "Label");
+    if (!made || !first) return made;
+    first.ValueLabel = first.ValueLabel.replace(
+      "</Paragraph>",
+      "<InlineUIContainer><Image /></InlineUIContainer></Paragraph>",
+    );
+    return { ...made, body };
+  };
+  await open(stored);
+  const hand = screen.getByRole("button", { name: "Hand to patient" });
+  expect(hand.getAttribute("aria-disabled")).toBe("true");
+  expect(document.getElementById(hand.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+    "A picture of this form is not shown.",
+  );
+  await press("Next page");
+  await press("Next page");
+  screen.getByText("A picture of this form is not shown.", { selector: "p" });
+  await expectNoAxeFaults();
+});
+
 test("a patient sees the questions and nothing of the practice, reads nothing, and gives in exactly what was agreed", async () => {
   await open(stored);
   const before = asked.length;

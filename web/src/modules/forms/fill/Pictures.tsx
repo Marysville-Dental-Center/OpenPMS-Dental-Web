@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The pictures on a sheet: one that the layout has for everybody, and one of the patient. Each is read for this sheet and kept nowhere.
 import { useEffect, useState } from "react";
-import type { Named } from "../../../api/client";
+import { ApiError, type Named } from "../../../api/client";
 import { useFile } from "../../../app/files";
 import type { Opened, PicturesOf } from "./draft";
 import styles from "./Fill.module.css";
 import type { Field } from "./paper";
+import { useSay } from "./seen";
 
 const ofLayout = (Name: string, ClinicNum: number | null | undefined) => ({
   Query: { Folder: "SheetImages" as const, Name, ...(ClinicNum && { ClinicNum }) },
@@ -40,13 +41,28 @@ function useAddressOf(file: Blob | null): string | null {
   return address;
 }
 
+/** The file is not among the practice's any more. Anything else that goes wrong hides a picture that is there. */
+const isGone = (error: unknown): boolean =>
+  error instanceof ApiError && ["file_missing", "not_found"].includes(error.code);
+
+/** What this page can't draw at all, in its place. */
+export function NotDrawn({ of, children }: { of: string; children: string }) {
+  useSay(of, "unseen");
+  return <span className={styles.missing}>{children}</span>;
+}
+
 function Shown({
+  of,
   file,
+  error,
   isReading,
   name,
   isWhole,
 }: {
+  /** The key of its field. */
+  of: string;
   file: Blob | null;
+  error: unknown;
   isReading: boolean;
   name: string;
   /** With its own proportions; the picture of a layout fills its place. */
@@ -54,6 +70,7 @@ function Shown({
 }) {
   const address = useAddressOf(file);
   const [isBroken, setBroken] = useState(false);
+  useSay(of, isBroken || (error && !isGone(error)) ? "unseen" : isReading ? "reading" : null);
   if (address && !isBroken)
     return (
       <img
@@ -68,16 +85,26 @@ function Shown({
 }
 
 /** Its name is that of a file of the practice. */
-export function LayoutPicture({ name, ClinicNum }: { name: string; ClinicNum: number | null | undefined }) {
-  const { file, isReading } = useFile("getPracticeFile", ofLayout(name, ClinicNum));
-  return <Shown file={file} isReading={isReading} name="A picture of the layout" isWhole={false} />;
+export function LayoutPicture({
+  of,
+  name,
+  ClinicNum,
+}: {
+  of: string;
+  name: string;
+  ClinicNum: number | null | undefined;
+}) {
+  const { file, error, isReading } = useFile("getPracticeFile", ofLayout(name, ClinicNum));
+  return (
+    <Shown of={of} file={file} error={error} isReading={isReading} name="A picture of the layout" isWhole={false} />
+  );
 }
 
-export function PatientPicture({ value, of }: { value: string; of: PicturesOf | null }) {
-  const inputs = ofPatient(value, of);
-  const { file, isReading } = useFile("getDocumentFile", inputs);
+export function PatientPicture({ of, value, pictures }: { of: string; value: string; pictures: PicturesOf | null }) {
+  const inputs = ofPatient(value, pictures);
+  const { file, error, isReading } = useFile("getDocumentFile", inputs);
   if (!value) return <span className={styles.missing}>No image</span>;
-  return (
-    <Shown file={file} isReading={isReading} name={/^\d/.test(value) ? "The patient's image" : "A mount"} isWhole />
-  );
+  const name = /^\d/.test(value) ? "The patient's image" : "A mount";
+  if (!inputs) return <NotDrawn of={of}>{`${name} can't be shown here`}</NotDrawn>;
+  return <Shown of={of} file={file} error={error} isReading={isReading} name={name} isWhole />;
 }

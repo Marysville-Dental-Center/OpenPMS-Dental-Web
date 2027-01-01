@@ -254,3 +254,10 @@
   height: 40vh;
   content: "";
 }
+
+/* Below the box for a signature: something of the form isn't shown. */
+.unseen {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-small);
+}

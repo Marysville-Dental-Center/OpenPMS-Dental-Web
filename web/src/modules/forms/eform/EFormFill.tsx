@@ -22,6 +22,7 @@ import { useAsk } from "../../../ui/Dialog";
 import { useToday } from "../../../ui/dates";
 import { MenuButton } from "../../../ui/Menu";
 import type { Stroke } from "../../../ui/SignatureBox";
+import { notShown } from "../fill/seen";
 import { listOf } from "../reading";
 import { AddPerson } from "./AddPerson";
 import { ByItself } from "./ByItself";
@@ -48,6 +49,7 @@ import { passOn } from "./handed";
 import { whyNoPaper } from "./later";
 import { MoveDialog } from "./MoveDialog";
 import { usePaging } from "./paging";
+import { hasMore } from "./rich";
 import { type Field, faultsIn, hiddenIn, pagesOf, unseenIn, widthsOf } from "./rules";
 import { SignBox } from "./SignBox";
 import { type Stored, useEFormSaves } from "./saves";
@@ -119,6 +121,10 @@ export function EFormFill({
   const hidden = useMemo(() => hiddenIn(fields, answers, { isMinor, day }), [fields, answers, isMinor, day]);
   const pages = useMemo(() => pagesOf(fields, hidden), [fields, hidden]);
   const widths = useMemo(() => widthsOf(fields), [fields]);
+  /** A text of it has a picture or a table, and the page shows only words. Nobody should sign what they can't see. */
+  const isUnseen = pages.some(({ rows }) =>
+    rows.some((row) => row.some(({ FieldType, ValueLabel }) => FieldType === "Label" && hasMore(ValueLabel))),
+  );
   const faults = faultsIn(fields, answers, {
     hidden,
     isSigned: (key) => ["new", "stored"].includes(boxOf(opened, draft, key)),
@@ -148,17 +154,20 @@ export function EFormFill({
   const changeHead = (changes: Partial<Head>) => setDraft((was) => ({ ...was, head: { ...was.head, ...changes } }));
   const noteWrong = (name: string, isWrong: boolean) => setWrong((was) => withOne(was, name, isWrong));
   const box = (field: Field, isInHand = false) => (
-    <SignBox
-      field={field}
-      state={boxOf(opened, draft, field.key)}
-      strokes={draft.signing.get(field.key) ?? []}
-      isValid={opened.signatures.get(field.key)?.isValid ?? null}
-      drawn={isInHand ? null : (opened.signatures.get(field.key)?.drawn ?? null)}
-      // A patient takes away nothing that is signed.
-      isLocked={isInHand || isLocked(opened, draft)}
-      why={whyNot ?? (isBusy ? "It is being saved." : saves.isOpen ? "Retry first." : undefined)}
-      onSign={(strokes) => sign(field.key, strokes)}
-    />
+    <>
+      <SignBox
+        field={field}
+        state={boxOf(opened, draft, field.key)}
+        strokes={draft.signing.get(field.key) ?? []}
+        isValid={opened.signatures.get(field.key)?.isValid ?? null}
+        drawn={isInHand ? null : (opened.signatures.get(field.key)?.drawn ?? null)}
+        // A patient takes away nothing that is signed.
+        isLocked={isInHand || isLocked(opened, draft)}
+        why={whyNot ?? (isBusy ? "It is being saved." : saves.isOpen ? "Retry first." : undefined)}
+        onSign={(strokes) => sign(field.key, strokes)}
+      />
+      {isUnseen && !isInHand && <p className={styles.unseen}>{notShown}</p>}
+    </>
   );
 
   // Of a new form only what somebody gave here: what came from the records, nobody has answered.
@@ -268,6 +277,7 @@ export function EFormFill({
   const whyNoHand =
     whySave ??
     (hasFeature(parts, "/eforms", "UnfinishedForms") ? undefined : "This comes with a later version of the server.") ??
+    (isUnseen ? notShown : undefined) ??
     handOverBlocked(session).why;
   const { message } = saves;
   return (
@@ -457,6 +467,7 @@ export function EFormFill({
             isBusy={isBusy}
             message={message}
             hasNoMedication={draft.hasNoMedication}
+            isUnseen={isUnseen}
             box={(field) => box(field, true)}
             onNoMedication={noMedication}
             onAnswer={answer}

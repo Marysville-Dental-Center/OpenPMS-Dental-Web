@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { blocksOf, textOfLabel } from "./rich";
+import { blocksOf, hasMore, textOfLabel } from "./rich";
 
 const look = { isBold: false, isItalic: false, isUnderlined: false, size: 1 };
 const inDocument = (inner: string) => `<FlowDocument>${inner}</FlowDocument>`;
@@ -54,4 +54,13 @@ test("one that isn't whole shows its words, and nothing of it is ever markup", (
   expect(textOfLabel(inDocument("<Paragraph>a &lt;script&gt; b</Paragraph>"))).toBe("a <script> b");
   expect(blocksOf("Address\r\nCity").map(({ pieces }) => pieces[0]?.text)).toEqual(["Address", "City"]);
   expect(blocksOf(" ")).toEqual([]);
+});
+
+test("a text that has more than words says so", () => {
+  expect(
+    hasMore(inDocument('<Paragraph><InlineUIContainer><Image Source="x" /></InlineUIContainer></Paragraph>')),
+  ).toBe(true);
+  expect(hasMore(inDocument("<Table><TableRowGroup /></Table>"))).toBe(true);
+  expect(hasMore(inDocument("<Paragraph>Table and &lt;Image /&gt;</Paragraph>"))).toBe(false);
+  expect(hasMore("<Image />")).toBe(false);
 });

@@ -15,7 +15,7 @@ import { fromArgb } from "../../../ui/colors";
 import { dollars } from "../../../ui/money";
 import type { Opened } from "./draft";
 import styles from "./Fill.module.css";
-import { LayoutPicture, PatientPicture } from "./Pictures";
+import { LayoutPicture, NotDrawn, PatientPicture } from "./Pictures";
 import {
   drawingOf,
   endsOf,
@@ -134,12 +134,13 @@ function Lines({
 
 /** What nobody can change by itself: pictures, tables, what isn't built. */
 function still(field: Field, { grids, pictures, sheet }: Opened): ReactNode {
-  const { FieldType, FieldName, FieldValue } = field;
-  if (FieldType === "Image") return FieldName && <LayoutPicture name={FieldName} ClinicNum={sheet.ClinicNum} />;
-  if (FieldType === "PatImage") return <PatientPicture value={FieldValue} of={pictures} />;
+  const { key, FieldType, FieldName, FieldValue } = field;
+  if (FieldType === "Image")
+    return FieldName && <LayoutPicture of={key} name={FieldName} ClinicNum={sheet.ClinicNum} />;
+  if (FieldType === "PatImage") return <PatientPicture of={key} value={FieldValue} pictures={pictures} />;
   if (FieldType === "Grid") return <Table field={field} grids={grids} />;
   if (FieldType === "Special" || FieldType === "ScreenChart")
-    return <span className={styles.missing}>The tooth chart can't be shown here yet</span>;
+    return <NotDrawn of={key}>The tooth chart can't be shown here yet</NotDrawn>;
   return null;
 }
 const isStill = ({ FieldType }: Field): boolean =>

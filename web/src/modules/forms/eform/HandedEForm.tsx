@@ -5,6 +5,7 @@ import { type ReactNode, useState } from "react";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import type { Message } from "../fill/saves";
+import { notForPatient } from "../fill/seen";
 import styles from "./EForm.module.css";
 import { Faults } from "./Faults";
 import { FormFields } from "./FormFields";
@@ -30,6 +31,7 @@ export function HandedEForm({
   isBusy,
   message,
   hasNoMedication,
+  isUnseen,
   box,
   onNoMedication,
   onAnswer,
@@ -45,6 +47,8 @@ export function HandedEForm({
   isBusy: boolean;
   message: Message | null;
   hasNoMedication: boolean;
+  /** Something of it isn't shown: by an answer that was given here, as it isn't handed over otherwise. */
+  isUnseen: boolean;
   box: (field: Field) => ReactNode;
   onNoMedication: (isNone: boolean) => void;
   onAnswer: (key: string, answer: string) => void;
@@ -61,6 +65,12 @@ export function HandedEForm({
     if (first) paging.lead(first);
     else if (wrong.size === 0) onDone();
   };
+  if (isUnseen)
+    return (
+      <div role="alert">
+        <Bar kind="danger">{notForPatient}</Bar>
+      </div>
+    );
   return (
     <div className={styles.handed}>
       <div ref={paging.place} tabIndex={-1} className={styles.about}>

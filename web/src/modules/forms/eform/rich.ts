@@ -134,6 +134,11 @@ function read(text: string): Block[] | null {
   return looks.length === 1 ? blocks : null;
 }
 
+/** What a text can have beside words. The page shows none of it. */
+const notWords = /<(?:Image|InlineUIContainer|BlockUIContainer|Figure|Floater|Table)[\s/>]/;
+/** Whether a text has more than its words: a picture, a table. */
+export const hasMore = (label: string): boolean => isRich(label) && notWords.test(label);
+
 /** For a line that only names the field: a fault, a heading for those who hear the page. */
 export const textOfLabel = (label: string): string =>
   blocksOf(label)
