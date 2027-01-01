@@ -87,7 +87,7 @@ function Form({
   const timeAt = useTimeAt();
   const { after, dialog } = useAfterSave();
   const cancelling = useSave("cancelUnsavedAppointment");
-  const { PatNum, at, ProcNums = nobody } = inputs;
+  const { PatNum, at, ProcNums = nobody, Note, ProvNum, onMade } = inputs;
   const { Patient: patient } = window;
   const name = nameOf(patient);
   // As it began: what is read again meanwhile changes no field.
@@ -104,6 +104,9 @@ function Form({
         ...draft,
         AptStatus: status,
         ...(status === "PtNote" && { Pattern: "/X/" }),
+        // As it was dictated (NoteDictated and ProvNumDictated of FormApptEdit).
+        ...(Note && { Note }),
+        ...(ProvNum && { ProvNum }),
         procedures: joined(ProcNums.filter((number) => there.has(number))),
       },
     };
@@ -121,6 +124,7 @@ function Form({
           : stepsAfter(placed, mine, before, window.Procedures, lists, true);
       after(name, placed, PatNum, steps, true);
       onClose();
+      onMade?.();
       if (!AptNum || status === "Planned") return;
       if (isOut) {
         pin(AptNum);

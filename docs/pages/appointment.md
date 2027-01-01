@@ -173,6 +173,7 @@ time from the API; answers already given are sent again with them.
 
 - The panel beside the book is for looking and for the status; **Open** leads to the page, where all of it is changed. A new appointment opens at a right click or a double click on a free
   time, with all its fields beside the book; without a time it goes on the pinboard. Nothing is stored before its **Save**.
+  Who opens it from another page can give it a note and a provider to begin with (`Note`, `ProvNum`), and hears when it was saved (`onMade`).
 - **Complete**, **Break** and the other acts are done with the stored appointment, so they wait until what was typed is saved. The page's own status only leads back: from complete or broken to
   scheduled.
 - With `AppointmentTypeShowPrompt` the keyboard begins at the type, in place of a window before the window.
