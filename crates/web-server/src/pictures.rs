@@ -119,9 +119,9 @@ mod tests {
         let (places, short) = (Places::new(), Duration::from_millis(50));
         let mut taken = Vec::new();
         for _ in 0..FETCHING {
-            taken.push(place(&places.fetching, short).await.ok().expect("a place"));
+            taken.push(place(&places.fetching, short).await.expect("a place"));
         }
-        let refused = place(&places.fetching, short).await.err().expect("none is left").into_response();
+        let refused = place(&places.fetching, short).await.expect_err("none is left").into_response();
         assert_eq!((refused.status(), refused.headers()[header::RETRY_AFTER].to_str().ok()), (StatusCode::SERVICE_UNAVAILABLE, Some("2")));
         assert!(place(&places.making, short).await.is_ok(), "counted apart");
         taken.pop();
