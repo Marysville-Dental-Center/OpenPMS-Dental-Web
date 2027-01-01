@@ -1,0 +1,8 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.list {
+  /* A list never makes what it stands in wider. */
+  contain: inline-size;
+  display: flex;
+  flex-direction: column;
+  height: clamp(9rem, 30vh, 20rem);
+}

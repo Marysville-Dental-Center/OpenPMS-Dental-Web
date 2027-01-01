@@ -1,0 +1,170 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// From an entry of the menu to what it does: a save, a question, or a panel. The same entries stand behind "..." of a row, behind the right
+// click, and the first of them in the bar for marked rows.
+import { type ReactNode, useCallback, useRef } from "react";
+import { useSidePanel } from "../../app/panel";
+import { useRights } from "../../app/rights";
+import { useSession } from "../../app/session";
+import { Button, blockedText } from "../../ui/Button";
+import type { Day } from "../../ui/dates";
+import { MenuButton, type MenuEntries } from "../../ui/Menu";
+import { EditAllPanel } from "./acts/EditAllPanel";
+import { useActs } from "./acts/useActs";
+import { VisitsPanel } from "./acts/VisitsPanel";
+import { later } from "./Later";
+import type { Lists } from "./lists";
+import type { Live } from "./live";
+import { GroupNotePanel, NewGroupNote } from "./note/GroupNotePanel";
+import { maySignNotes } from "./note/rights";
+import { SignPanel } from "./note/SignPanel";
+import { type Action, type ActionId, groupNoteOf, rowMenu } from "./rowMenu";
+import type { Line } from "./rows";
+
+/** Those that stand in the bar themselves, in the old order of the buttons above the list. */
+const inBar: readonly ActionId[] = ["setComplete", "groupNote", "sign", "editAll", "delete"];
+/** They need a part that isn't there yet. */
+const comesLater: ReadonlySet<ActionId> = new Set<ActionId>([
+  "autoNote",
+  "editAutoNote",
+  "addProcedure",
+  "printNotes",
+  "printDay",
+  "attachLabFee",
+  "detachLabFee",
+  "printRoutingSlip",
+  "newLetter",
+  "editLetter",
+  "letterProperties",
+  "deleteLetter",
+]);
+
+export function useRowActs({
+  live,
+  lists,
+  PatNum,
+  isAudit,
+  shown,
+  day,
+  onOpen,
+  onGone,
+}: {
+  live: Live;
+  lists: Lists;
+  PatNum: number;
+  isAudit: boolean;
+  shown: readonly Line[];
+  /** The date that is chosen in Enter Treatment. Null: today. */
+  day: Day | null;
+  onOpen: (line: Line) => void;
+  /** The marked rows may not be there any more. */
+  onGone: () => void;
+}) {
+  const acts = useActs();
+  const { open } = useSidePanel();
+  const { missing, missingAny } = useRights();
+  const { User } = useSession().session;
+
+  const run = async (id: ActionId, lines: readonly Line[]) => {
+    const keys = lines.map(({ key }) => key);
+    const show = (panel: ReactNode, name: string) => void open(panel, { name: `${name} ${keys.join()}` });
+    const [line] = lines;
+    if (!line && id !== "groupNote") return;
+    switch (id) {
+      case "open":
+      case "append":
+        if (line) onOpen(groupNoteOf(lines) ?? line);
+        break;
+      case "groupNote":
+        show(<NewGroupNote live={live} PatNum={PatNum} lines={lines} />, "new group note");
+        break;
+      case "sign":
+        show(<SignPanel live={live} keys={keys} isAudit={isAudit} />, "sign");
+        break;
+      case "editAll":
+        show(<EditAllPanel live={live} keys={keys} />, "edit all");
+        break;
+      case "viewVisits":
+        show(<VisitsPanel live={live} keys={keys} isAudit={isAudit} />, "visits");
+        break;
+      case "setComplete":
+        if (line?.row.ObjectType === "Appointment") await acts.completeAppointment(line);
+        else if (line?.row.ObjectType === "Task") await acts.finishTask(line);
+        else await acts.setStatus(lines, "C", day);
+        break;
+      case "setExistingCurrent":
+        await acts.setStatus(lines, "EC", day);
+        break;
+      case "setExistingOther":
+        await acts.setStatus(lines, "EO", day);
+        break;
+      case "groupVisits":
+        await acts.groupVisits(lines);
+        break;
+      case "delete":
+        if (await acts.remove(lines)) onGone();
+        break;
+      default:
+        break;
+    }
+  };
+
+  const entriesOf = (lines: readonly Line[]): readonly (Action | "line")[] =>
+    rowMenu(lines, { lists, isAudit, missing, missingAny, maySign: maySignNotes(lists, User.UserNum), shown }).map(
+      (entry) =>
+        entry !== "line" && comesLater.has(entry.id) && !blockedText(entry) ? { ...entry, why: later } : entry,
+    );
+  const inMenu = (entries: readonly (Action | "line")[], lines: readonly Line[]): MenuEntries =>
+    entries.map((entry) =>
+      entry === "line"
+        ? entry
+        : {
+            text: entry.text,
+            needs: entry.needs,
+            why: entry.why,
+            isDanger: entry.id === "delete",
+            ...(entry.id === "open" && { keys: "Enter" }),
+            onSelect: () => void run(entry.id, lines),
+          },
+    );
+
+  // The list keeps what it is given, so it gets one function for good, which asks the one of now.
+  const now = useRef({ entriesOf, inMenu });
+  now.current = { entriesOf, inMenu };
+  const menu = useCallback(
+    (lines: readonly Line[]): MenuEntries => now.current.inMenu(now.current.entriesOf(lines), lines),
+    [],
+  );
+
+  const bar = (lines: readonly Line[]): ReactNode => {
+    const entries = entriesOf(lines);
+    const isOwn = (entry: Action | "line"): entry is Action => entry !== "line" && inBar.includes(entry.id);
+    const own = entries.filter(isOwn).toSorted((one, other) => inBar.indexOf(one.id) - inBar.indexOf(other.id));
+    // A permission that is missing is said in the menu, where there is room for its name.
+    const buttons = own.filter(({ needs }) => !needs);
+    return (
+      <>
+        {buttons.map(({ id, text, why }) => (
+          <Button key={id} busy={acts.isSaving} onPress={() => void run(id, lines)} {...(why && { why })}>
+            {text}
+          </Button>
+        ))}
+        <MenuButton
+          icon="more"
+          iconOnly
+          entries={inMenu(
+            entries.filter((entry) => entry === "line" || !buttons.includes(entry)),
+            lines,
+          )}
+        >
+          More for the selected rows
+        </MenuButton>
+      </>
+    );
+  };
+
+  const openGroupNote = (line: Line) =>
+    void open(<GroupNotePanel live={live} PatNum={PatNum} ProcNum={line.row.ObjectNum} isAudit={isAudit} />, {
+      name: `chart ${line.key}`,
+    });
+  return { menu, bar, openGroupNote, newGroupNote: () => void run("groupNote", []) };
+}
