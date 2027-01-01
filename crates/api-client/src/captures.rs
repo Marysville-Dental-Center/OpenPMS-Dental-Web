@@ -114,6 +114,15 @@ pub struct Filed {
     pub patient: u64,
 }
 
+/// An image that is in a chart, and its place there now (an item of `CapturesFound`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InChart {
+    /// Whose chart.
+    pub patient: u64,
+    /// Its place in a mount, if it is in one.
+    pub item: Option<u64>,
+}
+
 /// A file of it.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "PascalCase")]
@@ -143,6 +152,29 @@ struct Answer {
 struct Document {
     doc_num: u64,
     pat_num: u64,
+}
+
+/// `CapturesFound`, as far as it is needed.
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct CapturesFound {
+    items: Vec<CaptureFound>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct CaptureFound {
+    state: String,
+    pat_num: Option<u64>,
+    mount_item_num: Option<u64>,
+}
+
+impl CapturesFound {
+    /// The first that wasn't deleted since decides, as the next filing goes under its key.
+    fn in_chart(&self) -> Option<InChart> {
+        let one = self.items.iter().find(|one| one.state != "Deleted").filter(|one| one.state == "Filed")?;
+        Some(InChart { patient: one.pat_num?, item: one.mount_item_num })
+    }
 }
 
 impl Answer {
@@ -225,6 +257,16 @@ impl Api {
         answer.filed(&capture.capture_key).ok_or(Failure::Unreadable)
     }
 
+    /// Whether an image is in a chart already, and where. `keys`: those it may have been filed under, one after the other.
+    ///
+    /// # Errors
+    /// When the API can't be asked or says no.
+    pub async fn find_capture(&self, token: &str, keys: &[String]) -> Result<Option<InChart>, Failure> {
+        let items: Vec<_> = keys.iter().map(|key| json!({ "CaptureKey": key })).collect();
+        let found: CapturesFound = self.find(token, "/documents/Captures/Find", &json!({ "Items": items })).await?;
+        Ok(found.in_chart())
+    }
+
     /// Writes that somebody discards an image that was never filed. Only then may its file go. `patient`: whose session it was, if that is known.
     ///
     /// # Errors
@@ -276,5 +318,15 @@ mod tests {
         assert_eq!(answer.filed("676e60cc-939c-4725-bdec-0ea01a599949"), None, "another image's");
         let (status, body) = answered(include_str!("captures/capture-slot-taken.json"));
         assert_eq!((status, &Problem::read(http::StatusCode::CONFLICT, &body).code[..]), (409, "slot_taken"));
+    }
+
+    #[test]
+    fn of_the_keys_of_an_image_the_first_that_was_not_deleted_decides() {
+        let of = |items: serde_json::Value| serde_json::from_value::<CapturesFound>(json!({ "Items": items })).expect("as specified").in_chart();
+        let (no, deleted) = (json!({ "CaptureKey": "a", "State": "NotFiled" }), json!({ "CaptureKey": "a", "State": "Deleted" }));
+        let filed = json!({ "CaptureKey": "a", "State": "Filed", "FoundBy": "CaptureKey", "PatNum": 912, "DocNum": 5, "MountItemNum": 702 });
+        let there = Some(InChart { patient: 912, item: Some(702) });
+        assert_eq!((of(json!([filed, no])), of(json!([deleted, filed, no]))), (there, there));
+        assert_eq!((of(json!([no, no])), of(json!([deleted, no])), of(json!([]))), (None, None, None));
     }
 }

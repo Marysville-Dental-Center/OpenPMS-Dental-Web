@@ -17,7 +17,7 @@ fn image() -> Image {
 fn it_goes_into_its_slot_only_if_that_is_sure() {
     let view = mount(|_| ());
     let of = |image: &Image, view| {
-        let Plan { to, why } = plan(image, view, true);
+        let Plan { to, why } = plan(image, view, true, None);
         (to, why)
     };
     assert_eq!(of(&image(), Some(&view)), (To::Slot(702), None));
@@ -29,7 +29,19 @@ fn it_goes_into_its_slot_only_if_that_is_sure() {
     assert_eq!(of(&Image { came: ImageKind::Extra, ..image() }, Some(&view)), (To::Beside(None), Some("OneMore")));
     assert_eq!(of(&image(), None), (To::Single, Some("MountGone")));
     assert_eq!(of(&Image { mount: None, slot: None, ..image() }, None), (To::Single, None));
-    assert_eq!(plan(&image(), Some(&view), false), Plan { to: To::Single, why: Some("MountOfOtherPatient") });
+    assert_eq!(plan(&image(), Some(&view), false, None), Plan { to: To::Single, why: Some("MountOfOtherPatient") });
+}
+
+#[test]
+fn one_that_is_in_the_chart_already_is_not_in_its_own_way() {
+    let taken = mount(|view| view["Documents"][0]["Document"]["MountItemNum"] = 702.into());
+    let of = |there| plan(&image(), Some(&taken), true, there);
+    let there = |item| Some(InChart { patient: 912, item });
+    assert_eq!(of(there(Some(702))), Plan { to: To::Slot(702), why: Some(IN_CHART) });
+    // Somebody moved it, and another image is in its slot.
+    assert_eq!(of(there(Some(703))), Plan { to: To::Beside(Some(702)), why: Some(IN_CHART) });
+    assert_eq!(of(None), Plan { to: To::Beside(Some(702)), why: Some("SlotTaken") });
+    assert_eq!(plan(&image(), None, true, there(None)), Plan { to: To::Single, why: Some(IN_CHART) });
 }
 
 #[test]

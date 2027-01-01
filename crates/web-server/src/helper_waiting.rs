@@ -15,7 +15,7 @@ use crate::{
     sessions::Session,
     utc::utc,
 };
-use api_client::{Failure, Filed, Recovery};
+use api_client::{Failure, Filed, InChart, Recovery};
 use axum::{
     Json, Router,
     extract::{Path, RawQuery, State},
@@ -198,12 +198,21 @@ async fn small(State(door): Shared, Path(image): Path<String>, RawQuery(query): 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Plan {
     to: To,
-    /// Why not into its slot.
+    /// Why not into its slot; or [`IN_CHART`].
     why: Option<&'static str>,
 }
 
+/// An answer was lost: the image is in this patient's chart, and Assign only finds that out. No second one is made.
+const IN_CHART: &str = "InChart";
+
 /// Into the slot it was taken for, if that is sure and still empty; else beside the mount; without a mount by itself. `is_mount_theirs`: as far as is known.
-fn plan(image: &Image, mount: Option<&MountView>, is_mount_theirs: bool) -> Plan {
+/// `there`: the image itself, if it is in this patient's chart already. In its slot it isn't in its own way.
+fn plan(image: &Image, mount: Option<&MountView>, is_mount_theirs: bool, there: Option<InChart>) -> Plan {
+    let plan = place(image, mount, is_mount_theirs, there.and_then(|there| there.item));
+    if there.is_some() { Plan { why: Some(IN_CHART), ..plan } } else { plan }
+}
+
+fn place(image: &Image, mount: Option<&MountView>, is_mount_theirs: bool, own: Option<u64>) -> Plan {
     let of = |to, why| Plan { to, why: Some(why) };
     let Some(view) = mount.filter(|_| image.mount.is_some()) else {
         return Plan { to: To::Single, why: image.mount.map(|_| "MountGone") };
@@ -219,7 +228,7 @@ fn plan(image: &Image, mount: Option<&MountView>, is_mount_theirs: bool) -> Plan
     if !view.items.iter().any(|item| item.mount_item_num == slot.item && item.item_order > 0) {
         return of(To::Beside(None), "SlotGone");
     }
-    if view.is_taken(slot.item) {
+    if own != Some(slot.item) && view.is_taken(slot.item) {
         return of(To::Beside(Some(slot.item)), "SlotTaken");
     }
     Plan { to: To::Slot(slot.item), why: None }
@@ -267,9 +276,13 @@ async fn look(app: &App, session: &Session, image: &Image) -> Result<Looked, Ref
         Some(number) => found::<MountView>(app, session, &format!("/mounts/{number}/View")).await?,
         None => None,
     };
+    let (api, keys) = (&app.api, &helper_file::keys(image.image));
+    let there = session.ask(api, |token| async move { api.find_capture(&token, keys).await }).await?;
+    // In another's chart: Assign says in whose.
+    let there = there.filter(|there| there.patient == patient);
     // The mount of somebody who was merged went along, and the API files the image for the one who was kept.
     let is_theirs = mount.as_ref().is_none_or(|view| view.mount.pat_num == Some(patient)) || found_person.is_none();
-    Ok(Looked { plan: plan(image, mount.as_ref(), is_theirs), patient, zone: practice::zone(app, session).await?, mount })
+    Ok(Looked { plan: plan(image, mount.as_ref(), is_theirs, there), patient, zone: practice::zone(app, session).await?, mount })
 }
 
 async fn planned(State(door): Shared, Path(image): Path<String>, headers: HeaderMap) -> Result<Response, Refusal> {
@@ -416,7 +429,7 @@ async fn assign(State(door): Shared, Path(image): Path<String>, headers: HeaderM
         study: mount.and_then(|view| study(&view.mount)),
         slots: slots.collect::<HashMap<_, _>>(),
     };
-    let description = if looked.plan.why.is_some() { "Recovered" } else { "" };
+    let description = if looked.plan.why.is_some() && !matches!(to, To::Slot(_)) { "Recovered" } else { "" };
     let chosen = Chosen { to, description: description.into(), is_part_enough: asked.as_it_is, recovery: recovery(&image, &computer, None) };
     let shown = door.point.show(image.image).await.ok_or_else(gone)?;
     let answer = alone(&door, image.image, filed(Arc::clone(&door), Arc::clone(&session), shown, order, chosen)).await?;

@@ -86,6 +86,8 @@ pub struct Asked {
     sent: Vec<Value>,
     /// An image that was filed for this patient before, and is there still.
     is_there: Option<u64>,
+    /// An image that waits is in the chart of patient 912 already, in slot 702.
+    is_in_slot: bool,
     /// The next filing is refused with this code.
     refuses: Option<&'static str>,
     /// The next filing, or discarding, is done and its answer can't be read.
@@ -430,6 +432,28 @@ fn known(what: &'static str) -> axum::routing::MethodRouter<Made> {
     })
 }
 
+/// Mount 55, as it stands now.
+async fn mount(State(made): State<Made>) -> Json<Value> {
+    let mut mount = helper_start::tests::answers()["Mount"].take();
+    if made.lock().expect("no test panics while it holds this").is_in_slot {
+        mount["Documents"][0]["Document"]["MountItemNum"] = 702.into();
+    }
+    Json(mount)
+}
+
+/// Which images are filed already: under the first key that is asked for, or none.
+async fn find_captures(State(made): State<Made>, Json(body): Json<Value>) -> Json<Value> {
+    let is_in_slot = made.lock().expect("no test panics while it holds this").is_in_slot;
+    let keys = body["Items"].as_array().into_iter().flatten().map(|item| item["CaptureKey"].clone());
+    let items = keys.enumerate().map(|(place, key)| match place {
+        0 if is_in_slot => {
+            json!({ "CaptureKey": key, "State": "Filed", "FoundBy": "CaptureKey", "PatNum": 912, "DocNum": 9001, "MountItemNum": 702 })
+        }
+        _ => json!({ "CaptureKey": key, "State": "NotFiled" }),
+    });
+    Json(json!({ "Items": items.collect::<Vec<_>>() }))
+}
+
 /// Files an image, unless its patient was merged.
 async fn capture(State(made): State<Made>, Json(body): Json<Value>) -> Response {
     let mut asked = made.lock().expect("no test panics while it holds this");
@@ -515,10 +539,11 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
         .route("/api/v1/documents/Files", post(file))
         .route("/api/v1/documents/Captures", post(capture))
         .route("/api/v1/documents/Captures/Discarded", post(discarded))
+        .route("/api/v1/documents/Captures/Find", post(find_captures))
         .route("/api/v1/patients/Search", known("Search"))
         .route("/api/v1/imagingdevices/12", known("Device"))
         .route("/api/v1/imagingdevices/12/Settings", known("Settings"))
-        .route("/api/v1/mounts/55/View", known("Mount"))
+        .route("/api/v1/mounts/55/View", get(mount))
         .route("/api/v1/definitions/135", known("Category"))
         .route("/api/v1/documents/Files/Discard", post(record))
         .route("/api/v1/documents/Store", get(store))
@@ -1521,7 +1546,12 @@ async fn an_image_that_waits_is_looked_at_and_filed_by_a_person_or_discarded() {
         assert_eq!(made().breaks, None, "{lost}");
         assert_eq!(count().await, 1);
     }
+    // What is in its slot now is the image itself, so the place is the same.
+    made().is_in_slot = true;
+    let plan = content(trial.ask(Method::GET, &format!("{at}/Plan"), |_| ()).await).await;
+    assert_eq!((&plan["To"], &plan["Why"], &plan["MountItemNum"]), (&json!("Slot"), &json!("InChart"), &json!(702)));
     let answer = with_file("Assign", json!({ "To": "Slot" })).await;
+    made().is_in_slot = false;
     assert_eq!(content(answer).await, json!({ "DocNum": 9001, "PatNum": 912 }));
     let sent = made().sent.last().cloned().expect("filed");
     assert_eq!((&sent["MountItemNum"], &sent["Extra"], &sent["Recovery"]["Kind"]), (&json!(702), &Value::Null, &json!("Assigned")));

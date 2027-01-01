@@ -82,6 +82,11 @@ fn key(image: ImageKey, again: u32) -> String {
     half(&of)
 }
 
+/// All keys it may have been filed under, in the order in which they are tried.
+pub fn keys(image: ImageKey) -> Vec<String> {
+    (0..=AGAIN).map(|again| key(image, again)).collect()
+}
+
 /// A UUID for these bytes, always the same.
 pub fn half(of: &[u8]) -> String {
     let mut key = [0; 16];

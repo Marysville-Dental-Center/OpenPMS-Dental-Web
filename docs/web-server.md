@@ -290,6 +290,7 @@ Each image in the list has `Image`, `Helper`, `Computer`, `PatNum` with `IsPatie
 
 - The list and the picture need `ImageCreate`, `ImageEdit` or `ImageDelete`; the three ways need one each, in this order. The API decides, also by the date.
 - `To` is `Slot`, `Beside` (the mount) or `Single`. `Why` it isn't the slot: `SlotTaken`, `SlotGone`, `SlotUnknown`, `OneMore`, `MountGone`, `MountOfOtherPatient`.
+  `InChart`, with any place: an answer was lost, and the image is in this patient's chart already (`findCaptures`). **Assign** then makes no second one.
 - 409 `patient_unknown`: an image that was handed over again may be of the patient before, so nobody is suggested. It can only be given to somebody, or discarded.
 - 409 `incomplete`, with `MissingRows`: rows are missing, or nobody knows. The page says so, and the person who still wants it sends `AsItIs`.
 - 404 `no_capture`: it doesn't wait any more, somebody else has it just now, or its computer isn't connected.

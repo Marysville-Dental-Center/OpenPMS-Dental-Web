@@ -8,7 +8,7 @@ mod patient;
 mod problem;
 mod sessions;
 
-pub use captures::{Capture, CaptureFile, Filed, NewFile, Reassign, Recovery};
+pub use captures::{Capture, CaptureFile, Filed, InChart, NewFile, Reassign, Recovery};
 pub use copies::CopyUse;
 pub use problem::{Failure, Problem, Reference};
 pub use sessions::{DirectoryAttempt, DirectoryUser, DirectoryUsers, How, Issued, NewSession, SignInScreen, SignInUser};
