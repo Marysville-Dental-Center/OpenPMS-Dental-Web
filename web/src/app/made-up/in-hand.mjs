@@ -14,6 +14,9 @@ const always = new Set([
   "POST /app/active",
 ]);
 
+/** The record of these stands in their body, so the page has to name it, as crates/web-server/src/hand.rs wants it (`SAVES`). */
+const named = { "POST /sheets/Save": "SheetNum", "POST /eforms/Save": "EFormNum" };
+
 /** `list` is the text of operations.tsv. Gives null for what isn't to be handed over. */
 export function handOf({ Saves = [], Reads = [] }, list) {
   const operations = list
@@ -24,6 +27,11 @@ export function handOf({ Saves = [], Reads = [] }, list) {
     operations.find(([method, path]) => method === Method && pattern(path).test(Address.split("?")[0]))?.[3];
   if (Saves.length < 1 || Saves.length > 5 || Reads.length > 20) return null;
   if (Saves.some(({ Method, Address }) => kindOf(Method, Address) !== "save")) return null;
+  const isNamed = ({ Method, Address, Body }) => {
+    const member = named[`${Method} ${Address}`];
+    return !member || Number.isInteger(Body?.[member]);
+  };
+  if (!Saves.every(isNamed)) return null;
   if (Reads.some((address) => !kindOf("GET", address))) return null;
   return {
     saves: new Set(Saves.map(({ Method, Address }) => `${Method} /api/v1${Address}`)),

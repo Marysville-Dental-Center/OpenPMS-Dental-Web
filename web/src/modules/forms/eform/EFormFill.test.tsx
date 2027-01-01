@@ -369,7 +369,7 @@ test("a patient sees the questions and nothing of the practice, reads nothing, a
   const before = asked.length;
   await handOver();
   expect(asked.find(({ path }) => path === "/app/hand")?.body).toEqual({
-    Saves: [{ Method: "POST", Address: "/eforms/Save" }],
+    Saves: [{ Method: "POST", Address: "/eforms/Save", Body: { EFormNum: 761 } }],
     Reads: [],
   });
   const frame = handed();

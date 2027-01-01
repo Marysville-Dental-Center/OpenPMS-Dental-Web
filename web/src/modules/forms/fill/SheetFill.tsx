@@ -668,11 +668,11 @@ export function SheetFill({
           {!isPaperLocked && <p className={styles.hint}>Tab goes to the next field.</p>}
         </div>
       </div>
-      {hand && (
+      {hand && SheetNum !== null && (
         <InHand
           title={head.Description || "Your form"}
           practice={prefOf(lists.Prefs, "PracticeTitle")}
-          saves={[{ Operation: "saveSheet" }]}
+          saves={[{ Operation: "saveSheet", Body: { SheetNum } }]}
           reads={reads}
           isDone={wasGiven}
           onBack={onBack}

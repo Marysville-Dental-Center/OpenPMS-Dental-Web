@@ -453,7 +453,7 @@ export function EFormFill({
         <InHand
           title={head.Description || "Your form"}
           practice={prefOf(lists.Prefs, "PracticeTitle")}
-          saves={[{ Operation: "saveEForm" }]}
+          saves={[{ Operation: "saveEForm", Body: { EFormNum } }]}
           isDone={wasGiven}
           onBack={onBack}
         >

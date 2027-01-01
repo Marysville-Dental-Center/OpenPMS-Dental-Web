@@ -331,7 +331,15 @@ export type Named = {
 
 /** So many saves the web server takes. */
 export const mostHanded = 5;
-export type HandedSaves = readonly [Named, ...Named[]];
+/**
+ * A save for a patient. `Body`: what it must have, word for word. A save whose address doesn't say which record it is names it here, such as
+ * `{ SheetNum: 71 }`; the web server takes it for no other one.
+ */
+export type HandedSave = {
+  [N in keyof Operations]: { Operation: N } & Omit<Operations[N], "Answer" | "Body"> &
+    (Operations[N] extends { Body: infer B } ? { Body?: Partial<B> } : object);
+}[keyof Operations];
+export type HandedSaves = readonly [HandedSave, ...HandedSave[]];
 
 /**
  * A patient gets it, for one of these saves and for these reads (docs/web-server.md): the first save that is done closes the others, and one in
@@ -340,16 +348,20 @@ export type HandedSaves = readonly [Named, ...Named[]];
  */
 export async function handOver(saves: HandedSaves, reads: readonly Named[] = []): Promise<void> {
   const before = session;
-  const of = ({ Operation, ...inputs }: Named) => {
+  const of = ({ Operation, ...inputs }: HandedSave | Named) => {
     const address = (addressOf as (name: keyof Operations, inputs: object) => string)(Operation, inputs);
     return { Method: PATHS[Operation][0], Address: address };
   };
   const api = ({ Method, Address }: ReturnType<typeof of>) => ({ Method, Address: Address.slice("/api/v1".length) });
   const [Saves, Reads] = [saves.map(of), reads.map(of)];
+  const bodyOf = (save: HandedSave) => ("Body" in save && save.Body ? { Body: save.Body } : {});
   const now = await own<Session>(
     "POST",
     "hand",
-    { Saves: Saves.map(api), Reads: Reads.map((one) => api(one).Address) },
+    {
+      Saves: saves.map((save) => ({ ...api(of(save)), ...bodyOf(save) })),
+      Reads: Reads.map((one) => api(one).Address),
+    },
     before?.CsrfToken,
   );
   handed = new Set([...Saves, ...Reads].map(({ Method, Address }) => `${Method} ${Address}`));

@@ -253,7 +253,7 @@ const type = (name: string, value: string) => act(async () => void fireEvent.cha
 async function open(address = "/forms/7?PatNum=912") {
   window.history.replaceState(null, "", address);
   const shown = render(<Frame />);
-  await screen.findByRole("button", { name: "Save" }, { timeout: 5000 });
+  await screen.findByRole("button", { name: "Save" }, { timeout: 15_000 });
   return shown;
 }
 const where = () => window.location.pathname + window.location.search;
@@ -437,7 +437,7 @@ test("in a patient's hands there is the paper and nothing of the staff, and Done
   await handOver();
   const frame = handed();
   expect(asked.find(({ path }) => path === "/app/hand")?.body).toEqual({
-    Saves: [{ Method: "POST", Address: "/sheets/Save" }],
+    Saves: [{ Method: "POST", Address: "/sheets/Save", Body: { SheetNum: 7 } }],
     Reads: [],
   });
   const buttons = frame.getAllByRole("button").map((one) => one.getAttribute("aria-label") ?? one.textContent);

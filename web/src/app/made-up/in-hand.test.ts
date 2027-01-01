@@ -7,6 +7,7 @@ const list = [
   ["GET", "/documents/{DocNum}/File", "getDocumentFile", "read"],
   ["POST", "/patients/Search", "searchPatients", "read"],
   ["POST", "/treatplans/{TreatPlanNum}/Sign", "signTreatPlan", "save"],
+  ["POST", "/sheets/Save", "saveSheet", "save"],
 ]
   .map((line) => line.join("\t"))
   .join("\n");
@@ -23,6 +24,12 @@ test("only saves and reads of the page are handed over", () => {
   expect(handOf({ Saves, Reads: ["/treatplans/4/Sign"] }, list)).toBeNull();
   expect(handOf({ Saves, Reads: ["/nothing/4"] }, list)).toBeNull();
   expect(handOf({ Saves, Reads: Array<string>(21).fill("/documents/7/File") }, list)).toBeNull();
+});
+
+test("a save whose address doesn't name its record names it in its body", () => {
+  const sheet = { Method: "POST", Address: "/sheets/Save" };
+  expect(handOf({ Saves: [sheet] }, list)).toBeNull();
+  expect(handOf({ Saves: [{ ...sheet, Body: { SheetNum: 71 } }] }, list)).not.toBeNull();
 });
 
 test("in hand it answers just these, and the way back", () => {
