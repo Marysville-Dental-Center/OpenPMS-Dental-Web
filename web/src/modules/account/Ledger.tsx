@@ -52,12 +52,15 @@ export interface LedgerProps {
   about: string;
   /** Selected when the list comes, by an address that names it. */
   ClaimNum: number | null;
+  /** Shows the account by date of service instead. */
+  onServiceDates: () => void;
   /** The payment plans that belong to what is selected. */
   onPayPlans: (PayPlanNums: ReadonlySet<number>) => void;
 }
 
 export function Ledger(props: LedgerProps) {
-  const { entries, forward, hasOlder, lists, people, hasBreakdown, about, ClaimNum, onPayPlans } = props;
+  const { entries, forward, hasOlder, lists, people, hasBreakdown, about, ClaimNum, onPayPlans, onServiceDates } =
+    props;
   const { missing } = useRights();
   const open = useOpening();
   const box = useRef<HTMLDivElement>(null);
@@ -116,7 +119,7 @@ export function Ledger(props: LedgerProps) {
       onSelect: () => setOpened(toggled(opened, one.key)),
     };
     return [
-      ...asMenu(entryActions(entriesOf(chosenRows), lists), missing),
+      ...asMenu(entryActions(entriesOf(chosenRows), lists), missing, { "service-date-view": onServiceDates }),
       ...(toggle ? ["line" as const, toggle] : []),
     ];
   };
@@ -144,6 +147,7 @@ export function Ledger(props: LedgerProps) {
               {one}
             </Button>
           ))}
+          <Button onPress={onServiceDates}>Service Date View</Button>
           <MenuButton
             entries={menuOf(marked)}
             icon="more"

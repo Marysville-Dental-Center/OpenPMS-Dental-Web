@@ -32,6 +32,7 @@ import { hasSuperFamily, Patients, ShowSuperFamily, SuperFamily } from "../Patie
 import { PayPlans } from "../PayPlans";
 import { Problems } from "../Problems";
 import { RepeatCharges } from "../RepeatCharges";
+import { ServiceDates } from "../ServiceDates";
 import { useView } from "../view";
 import { peopleOf } from "../words";
 
@@ -141,6 +142,15 @@ function Shown({
     [select, setSuper],
   );
   const shared = { answer, lists, people };
+  const ofLedger = {
+    entries: account.entries,
+    forward: answer.BalanceForward,
+    hasOlder: account.hasOlderEntries,
+    isOther,
+    lists,
+    people,
+    about: [PatNum, IsFamily, view.from, view.to].join(" "),
+  };
   return (
     <div className={styles.page}>
       <header className={styles.head}>
@@ -172,18 +182,24 @@ function Shown({
         checked={options.hasBreakdown}
         onChange={(hasBreakdown) => setOptions({ hasBreakdown })}
       />
-      <Ledger
-        entries={account.entries}
-        forward={answer.BalanceForward}
-        hasOlder={account.hasOlderEntries}
-        isOther={isOther}
-        lists={lists}
-        people={people}
-        hasBreakdown={options.hasBreakdown}
-        about={[PatNum, IsFamily, view.from, view.to].join(" ")}
-        ClaimNum={view.ClaimNum}
-        onPayPlans={setPayPlans}
-      />
+      {options.isByServiceDate ? (
+        <ServiceDates
+          items={answer.ServiceDateView?.Items}
+          isFamily={IsFamily}
+          {...ofLedger}
+          hasDetails={options.hasServiceDetails}
+          onDetails={(hasServiceDetails) => setOptions({ hasServiceDetails })}
+          onLedger={() => setOptions({ isByServiceDate: false })}
+        />
+      ) : (
+        <Ledger
+          {...ofLedger}
+          hasBreakdown={options.hasBreakdown}
+          ClaimNum={view.ClaimNum}
+          onPayPlans={setPayPlans}
+          onServiceDates={() => setOptions({ isByServiceDate: true })}
+        />
+      )}
       {lists.isOn("OrthoEnabled") && <AutoOrtho {...shared} />}
       {lists.hasOrthoCases && (
         <OrthoCases

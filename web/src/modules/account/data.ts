@@ -16,7 +16,10 @@ import type { View } from "./view";
 type Part = Schemas["AccountModulePart"];
 
 /** Only what shows is asked for. */
-export function partsFor(lists: Lists, { isSuper, hasBreakdown }: { isSuper: boolean; hasBreakdown: boolean }): Part[] {
+export function partsFor(
+  lists: Lists,
+  { isSuper, hasBreakdown, isByServiceDate }: { isSuper: boolean } & Pick<Options, "hasBreakdown" | "isByServiceDate">,
+): Part[] {
   const parts: readonly (Part | false)[] = [
     "CommLog",
     "Insurance",
@@ -25,6 +28,7 @@ export function partsFor(lists: Lists, { isSuper, hasBreakdown }: { isSuper: boo
     isSuper && "SuperFamily",
     hasPatFields(lists) && "PatFields",
     hasBreakdown && "Breakdown",
+    isByServiceDate && "ServiceDateView",
     hasSigned(lists) && "Signatures",
   ];
   return parts.filter((part) => part !== false);
@@ -158,15 +162,16 @@ function useOlder<Row>(
 export function useAccount(PatNum: number, view: View, optionsOf: (lists: Lists) => Options) {
   const reference = useAccountLists();
   const { lists } = reference;
-  const hasBreakdown = lists !== undefined && optionsOf(lists).hasBreakdown;
+  const options = lists && optionsOf(lists);
+  const [hasBreakdown, isByServiceDate] = [options?.hasBreakdown ?? false, options?.isByServiceDate ?? false];
   const question = useMemo(
     (): Question => ({
       IsFamily: view.isFamily,
       ...(view.from && { DateFrom: view.from }),
       ...(view.to && { DateTo: view.to }),
-      Parts: lists ? partsFor(lists, { isSuper: view.isSuper, hasBreakdown }) : [],
+      Parts: lists ? partsFor(lists, { isSuper: view.isSuper, hasBreakdown, isByServiceDate }) : [],
     }),
-    [lists, view.isFamily, view.isSuper, view.from, view.to, hasBreakdown],
+    [lists, view.isFamily, view.isSuper, view.from, view.to, hasBreakdown, isByServiceDate],
   );
   // The first answer is the opening of the patient. What follows only shows another part of the same.
   const [isOpened, setOpened] = useState(false);

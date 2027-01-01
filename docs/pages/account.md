@@ -42,6 +42,9 @@ looked up in `getReferenceData`, patients outside the family in `OtherPatients`.
 | "Unearned" | `Aging.Unearned`, without the hidden types | Above 0 bold and firebrick, else plain black |
 | "Ins Rem" | Opens on hover, see below | Replaced by "DPlan Rem" when `DiscountPlanSub` is there (`:3361`) |
 
+In the web app the one that is to be paid now stands first and large, then Total, -InsEst, Pat Est Bal, Unearned, and last the aging; beside "Ins Rem" stands what the first plan still pays of its
+annual maximum ("1,050.00 of 1,500.00"), when it has one.
+
 With the preference `BalancesDontSubtractIns` on, the three are "Balance" (`BalTotal`, bold, firebrick, larger), "Ins Pending" and "After Ins" (black) with a line before
 the second.
 
@@ -109,6 +112,9 @@ description, or its internal name when that is blank. Clinic columns are left ou
 - It opens scrolled to its end. After something was opened from it, it stands where it stood (`:4030`).
 - A black line under the last row of each day. The text has the color of its kind: definitions of the category `AccountColors`, by position.
 - **Balance forward:** with a start date, a first row with only "Balance Forward" as description and `BalanceForward` as balance. Not when it would be the only row and 0.
+
+**Filters** above the list: All; Charges (procedures, adjustments, payment plans); Payments (also those of insurance); Claims; Statements. Every kind has one place beside All, and the
+balance stays that of the whole account.
 
 **The kinds.** `AccountColors` position in brackets. "W" is the practice's word for write-offs: preference `InsWriteoffDescript`, or "Writeoff". Money in a description has the currency sign,
 but not the amount after "Insurance Overpayment: " and "Insurance Underpayment: ".
@@ -244,7 +250,13 @@ Beside it "Ortho Placement Date" and "Patient Ortho Months Treat", each with **D
 
 ### 1.7 Service Date View
 
-The ledger in another order: the place `service-dates`, a view of this page. What belongs here: the switch, remembered for each person; the box "Service Date View details"
+Each day of service with its procedures, what was paid on them below each, then "Unallocated Trans" with what belongs to no procedure, then "Total for Date"; at the end
+"Patient Total:" or "Family Total:". The rows, their order and all amounts are the part `ServiceDateView` of `getAccountModule`; only the heading is the page's. Columns are the display fields
+of the category `AccountModuleServiceDateView` (usually Service Date, Trans Date, Patient, Reference, Charge, Production, Prov, InsBal, AcctBal); InsBal and AcctBal stand at the totals, and at
+a procedure only with the details. **Days that are settled** (InsBal and AcctBal of the day are 0) show only their total; the arrow beside the day opens and closes any day. The Windows app
+shows all rows.
+
+The place `service-dates` is a view of this page. What belongs here: the switch, remembered for each person; the box "Service Date View details"
 (there only in this view); the selection in it counts as the same rows of the ledger for every button (ServiceDateView `:282`); a double click opens the same
 records (`:298`).
 

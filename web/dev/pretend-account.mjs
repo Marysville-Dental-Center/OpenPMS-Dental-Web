@@ -73,6 +73,7 @@ const lists = {
     { CarrierNum: 1001, CarrierName: "Example Dental" },
     { CarrierNum: 1002, CarrierName: "Sample Mutual" },
   ],
+  UserOdPrefs: [],
   ProcedureCodes: [
     ["EX001", "Made-up filling", "MuFil", "Surf"],
     ["EX002", "Made-up crown", "MuCr", "Tooth"],
@@ -92,6 +93,13 @@ const lists = {
   ToolButItems: [{ ToolButItemNum: 1001, ProgramNum: 1, ToolBar: "AccountModule", ButtonText: "Made-Up Viewer" }],
 };
 /** Lists that no page here needs yet are empty. */
+/** What a person chose, as long as this runs. */
+const keep = ({ Items }) => {
+  for (const { FkeyType, Fkey = 0, ValueString } of Items) {
+    const others = lists.UserOdPrefs.filter((one) => one.FkeyType !== FkeyType || one.Fkey !== Fkey);
+    lists.UserOdPrefs = ValueString === null ? others : [...others, { FkeyType, Fkey, ValueString }];
+  }
+};
 const listsNow = (query) => ({
   Items: (query.get("Lists") ?? "").split(",").map((Name) => ({ Name, Version: "1", Rows: lists[Name] ?? [] })),
   ServerDateTime: new Date().toISOString(),
@@ -417,6 +425,86 @@ function seen({ Procedure, Claim, ...rest }, parts, has) {
   };
 }
 
+/**
+ * The same entries by date of service, for the part that the page asks for. What was paid on a procedure is taken from its breakdown, so that both
+ * views agree.
+ */
+function byServiceDate(entries, from, to) {
+  const ofDay = new Map();
+  const add = (ServiceDate, row, [InsBal, AcctBal]) => {
+    const one = ofDay.get(ServiceDate) ?? { attached: [], others: [], InsBal: 0, AcctBal: 0 };
+    ofDay.set(ServiceDate, one);
+    (row.RowType === "Unattached" ? one.others : one.attached).push({ Charge: 0, Credit: 0, ...row, ServiceDate });
+    one.InsBal = cents(one.InsBal + InsBal);
+    one.AcctBal = cents(one.AcctBal + AcctBal);
+  };
+  const none = [0, 0];
+  for (const { Type, Date: TransDate, PatNum, ProvNum, Charge = 0, Credit = 0, ProcNums = [], ...one } of entries) {
+    const row = { PatNum, ProvNum, TransDate, Charge, Credit };
+    if (Type === "Procedure") {
+      const { ProcNum, CodeNum, Surf = "", ToothNum = "", Breakdown } = one.Procedure;
+      const { PatPaid, Adjustments, InsPaid, WriteOff, InsEst } = Breakdown;
+      const code = lists.ProcedureCodes.find((code) => code.CodeNum === CodeNum);
+      const Description = [code?.ProcCode, ToothNum && `#${ToothNum}`, Surf, code?.Descript].filter(Boolean).join("-");
+      const AcctBal = cents(Charge + Adjustments - PatPaid - InsPaid - WriteOff - InsEst);
+      const proc = { ...row, RowType: "Procedure", Type, PrimaryKey: ProcNum, ProcNum, CodeNum, Description };
+      add(TransDate, { ...proc, InsBal: InsEst, AcctBal }, [InsEst, AcctBal]);
+      const related = entries.filter((other) => other.ProcNums?.includes(ProcNum));
+      const attach = (kind, name, amount, ParentNum) => {
+        const from = related.find((other) => other.Type === kind);
+        const more = {
+          Type: name,
+          PrimaryKey: ProcNum,
+          ParentNum,
+          ProcNum,
+          Description: name,
+          Charge: 0,
+          Credit: amount,
+        };
+        if (amount) add(TransDate, { ...row, ...more, RowType: "Attached", TransDate: from?.Date ?? TransDate }, none);
+      };
+      const claimNum = related.find((other) => other.Claim)?.Claim.ClaimNum;
+      attach("InsPayment", "InsPayment", InsPaid, claimNum);
+      attach("InsPayment", "WriteOff", WriteOff, claimNum);
+      attach("Payment", "PaySplit", PatPaid, related.find((other) => other.Payment)?.Payment.PayNum);
+      if (Adjustments) {
+        const AdjNum = related.find((other) => other.Adjustment)?.Adjustment.AdjNum;
+        const adjusted = { Type: "Adjustment", PrimaryKey: AdjNum, ProcNum, Description: "Adjust" };
+        add(TransDate, { ...row, ...adjusted, RowType: "Attached", Charge: 0, Credit: -Adjustments }, none);
+      }
+    } else if ((Type === "Adjustment" || Type === "Payment") && ProcNums.length === 0 && (Charge || Credit)) {
+      const own = Type === "Payment" ? { ParentNum: one.Payment.PayNum } : { PrimaryKey: one.Adjustment.AdjNum };
+      const other = {
+        ...own,
+        Type: Type === "Payment" ? "PaySplit" : Type,
+        Description: Type === "Payment" ? "PatPay" : "Adjust",
+      };
+      add(TransDate, { ...row, ...other, RowType: "Unattached" }, [0, cents(Charge - Credit)]);
+    }
+  }
+  const days = [...ofDay].sort(([one], [other]) => one.localeCompare(other));
+  const total = (RowType, some) => ({
+    RowType,
+    Charge: sum(some.flatMap(([, one]) => [...one.attached, ...one.others].map((row) => row.Charge))),
+    Credit: sum(some.flatMap(([, one]) => [...one.attached, ...one.others].map((row) => row.Credit))),
+    InsBal: sum(some.map(([, one]) => one.InsBal)),
+    AcctBal: sum(some.map(([, one]) => one.AcctBal)),
+  });
+  const before = days.filter(([date]) => from && date < from);
+  const shown = days.filter(([date]) => (!from || date >= from) && (!to || date <= to));
+  return {
+    Items: [
+      ...(before.length > 0 ? [total("BalanceForward", before)] : []),
+      ...shown.flatMap((one) => [
+        ...one[1].attached,
+        ...one[1].others,
+        { ...total("DayTotal", [one]), ServiceDate: one[0] },
+      ]),
+      total("OverallTotal", [...before, ...shown]),
+    ],
+  };
+}
+
 function answerOf(PatNum, query, patients, has, refuse) {
   const needs = (permission, code = "permission_denied") => {
     if (!has.includes(permission)) throw refuse(403, code, "Not authorized", { Permissions: [permission] });
@@ -514,6 +602,13 @@ function answerOf(PatNum, query, patients, has, refuse) {
         .filter((one) => one.SuperFamily && one.SuperFamily === shown.SuperFamily)
         .map((one) => ({ ...one, HasSuperBilling: true, IsMerged: one.PatNum === 915 })),
     }),
+    ...(parts.has("ServiceDateView") && {
+      ServiceDateView: byServiceDate(
+        ofFamily.filter((one) => IsFamily || one.PatNum === PatNum),
+        from,
+        to,
+      ),
+    }),
     ...own[PatNum],
     ETags: [],
     Covers,
@@ -524,6 +619,7 @@ function answerOf(PatNum, query, patients, has, refuse) {
 export function accountAnswers(patients, refuse) {
   return [
     [/^GET \/api\/v1\/referencedata$/, (_, query) => listsNow(query)],
+    [/^POST \/api\/v1\/userodprefs\/Set$/, (_, _query, body) => keep(body)],
     [
       /^GET \/api\/v1\/accountmodules\/(\d+)$/,
       ({ user }, query, number) => answerOf(Number(number), query, patients, user.has, refuse),

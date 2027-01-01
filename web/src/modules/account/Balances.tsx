@@ -5,7 +5,7 @@ import type { Schemas } from "../../api/types";
 import { Button } from "../../ui/Button";
 import { Hint } from "../../ui/Hint";
 import styles from "./Account.module.css";
-import { balances, estimatesTable, remaining, type Table, unearnedTable } from "./balances";
+import { balances, estimatesTable, leftOfPrimary, remaining, type Table, unearnedTable } from "./balances";
 import type { Lists } from "./lists";
 import { Part } from "./Part";
 
@@ -17,11 +17,11 @@ export function Balances({ answer, lists }: { answer: Schemas["AccountModule"]; 
   ] as const;
   const tables = { insurance: estimates, unearned } as Partial<Record<string, Table | null>>;
   const all = balances(answer, lists);
-  const main = all.find((one) => one.isMain);
+  const left = leftOfPrimary(answer);
   return (
     <Part title="Balances">
       <dl className={styles.balances}>
-        {[...(main ? [main] : []), ...all.filter((one) => one !== main)].map((one) => {
+        {all.map((one) => {
           const table = tables[one.id];
           return (
             <div key={one.id} data-field={one.field} className={one.isMain ? styles.main : undefined}>
@@ -33,6 +33,7 @@ export function Balances({ answer, lists }: { answer: Schemas["AccountModule"]; 
       </dl>
       <div className={styles.actions}>
         <More name={rest.name} tables={rest.tables} />
+        {left && <span>{left}</span>}
       </div>
     </Part>
   );

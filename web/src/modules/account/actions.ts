@@ -196,10 +196,16 @@ export function blockOf(one: Checked, missing: Rights["missing"]): Blocked {
   return state.kind === "missing" ? { needs: state.permission } : { why: state.why };
 }
 
-export const asMenu = (actions: Actions, missing: Rights["missing"]): MenuEntries =>
-  actions.map((one): MenuEntry | "line" =>
-    one === "line" ? one : { text: one.name, onSelect: () => {}, ...blockOf(one, missing) },
-  );
+/** What the page does itself, by the id of the action. What isn't named is not there yet. */
+export type Doing = Readonly<Record<string, (() => void) | undefined>>;
+
+export const asMenu = (actions: Actions, missing: Rights["missing"], doing: Doing = {}): MenuEntries =>
+  actions.map((one): MenuEntry | "line" => {
+    if (one === "line") return one;
+    const onSelect = doing[one.id];
+    const { notYet, ...rest } = one;
+    return { text: one.name, onSelect: onSelect ?? (() => {}), ...blockOf(onSelect ? rest : one, missing) };
+  });
 
 /** "Claim: You need the permission ..." for somebody who tries all the same. */
 export const sentenceOf = (one: Pick<Action, "name"> & Checked, missing: Rights["missing"]): string =>

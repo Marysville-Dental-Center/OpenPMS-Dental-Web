@@ -19,18 +19,14 @@ export interface Balance {
   isStrong?: boolean;
 }
 
-/** In the order in which they are read. Blank where there is nothing to say. */
+/** In the order in which they are read: what is to be paid now, how it comes about, and last how old it is. Blank where there is nothing to say. */
 export function balances({ Aging: aging, IsFamily }: Answer, lists: Lists): readonly Balance[] {
   if (!aging) return [];
   const show = (value: number) => plain(cents(value));
   // Then the insurance's part is still in the balance, and the balance is what the practice goes by.
   const isWhole = lists.isOn("BalancesDontSubtractIns");
   const main = { isMain: true, isStrong: true };
-  return [
-    { id: "0-30", name: "0-30", field: "Aging.Bal0To30", text: show(aging.Bal0To30) },
-    { id: "31-60", name: "31-60", field: "Aging.Bal31To60", text: show(aging.Bal31To60) },
-    { id: "61-90", name: "61-90", field: "Aging.Bal61To90", text: show(aging.Bal61To90) },
-    { id: "90", name: "over 90", field: "Aging.BalOver90", text: show(aging.BalOver90) },
+  const all: readonly Balance[] = [
     {
       id: "total",
       name: isWhole ? "Balance" : "Total",
@@ -60,7 +56,12 @@ export function balances({ Aging: aging, IsFamily }: Answer, lists: Lists): read
       text: show(aging.Unearned),
       isStrong: cents(aging.Unearned) > 0,
     },
+    { id: "0-30", name: "0-30", field: "Aging.Bal0To30", text: show(aging.Bal0To30) },
+    { id: "31-60", name: "31-60", field: "Aging.Bal31To60", text: show(aging.Bal31To60) },
+    { id: "61-90", name: "61-90", field: "Aging.Bal61To90", text: show(aging.Bal61To90) },
+    { id: "90", name: "over 90", field: "Aging.BalOver90", text: show(aging.BalOver90) },
   ];
+  return all.toSorted((one, other) => Number(other.isMain ?? false) - Number(one.isMain ?? false));
 }
 
 export interface Table {
@@ -103,6 +104,14 @@ export function estimatesTable({ Aging, InsEstimates = [] }: Answer, lists: List
     ],
     hasTotal: true,
   };
+}
+
+/** "1,050.00 of 1,500.00": what the first plan still pays this year. Nothing without a plan, or where the plan has no limit. */
+export function leftOfPrimary({ BenefitsLeft }: Answer): string | null {
+  const [first] = BenefitsLeft ?? [];
+  const isKnown = (value: number | null | undefined) => value !== null && value !== undefined;
+  if (!first || !isKnown(first.Remaining) || !isKnown(first.AnnualMax)) return null;
+  return `${showMoney(cents(first.Remaining))} of ${showMoney(cents(first.AnnualMax))}`;
 }
 
 /** What insurance still pays this year, of the first two plans; or what is left of the discount plan. */

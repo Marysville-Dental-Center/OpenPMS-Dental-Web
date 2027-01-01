@@ -3,10 +3,10 @@
 import { describe, expect, test } from "vitest";
 import type { Permission } from "../../app/rights";
 import { asMenu, autoOrthoActions, entryActions, orthoCaseActions, pageActions, stateOf } from "./actions";
-import { balances, estimatesTable, remaining, unearnedTable } from "./balances";
+import { balances, estimatesTable, leftOfPrimary, remaining, unearnedTable } from "./balances";
 import { type CommRow, commColumns, commShown, noteShown, timeShown } from "./comm-log";
 import { claimState, description, type Entry, type Told } from "./entry-words";
-import { filterOfCommunication, filterOfEntry, filters, isIn } from "./filters";
+import { filterOfEntry, filters, isIn } from "./filters";
 import { hiddenSplits } from "./hidden-splits";
 import {
   amountsShown,
@@ -253,14 +253,12 @@ describe("filters", () => {
       PayPlan: "Charges",
       PayPlanCharge: "Charges",
       PayPlanCredit: "Charges",
-      Statement: "Notes",
+      Statement: "Statements",
     });
     expect(filtered(rows, "All")).toEqual(rows);
     for (const { Type } of everyKind) expect(filters.filter((one) => isIn(one, Type))).toHaveLength(2);
     const ofAll = filters.filter((one) => one !== "All").flatMap((one) => filtered(rows, one));
     expect(new Set(ofAll.map(({ key }) => key))).toEqual(new Set(rows.map(({ key }) => key)));
-    for (const type of ["Commlog", "Email", "Questionnaire", "Sheet"] as const)
-      expect(filterOfCommunication(type)).toBe("Notes");
   });
 
   test("the balance from before stands above all entries only", () => {
@@ -355,22 +353,22 @@ describe("balances", () => {
 
   test("each has its name and says where it is from", () => {
     expect(shown({})).toEqual([
+      "=Est Bal 1164.30",
+      "Total 1244.60",
+      "-InsEst 80.30",
+      "Pat Est Bal 1154.20",
+      "Unearned 25.00",
       "0-30 1244.60",
       "31-60 0.00",
       "61-90 0.00",
       "over 90 0.00",
-      "Total 1244.60",
-      "-InsEst 80.30",
-      "=Est Bal 1164.30",
-      "Pat Est Bal 1154.20",
-      "Unearned 25.00",
     ]);
     expect(balances(answer, lists).every(({ field }) => field.startsWith("Aging."))).toBe(true);
     expect(balances(answer, lists).find(({ isMain }) => isMain)?.field).toBe("Aging.EstBal");
   });
   test("where the practice doesn't subtract insurance, the balance itself is the large one", () => {
     const whole = listsOf({ prefs: { BalancesDontSubtractIns: "1" } });
-    expect(shown({ BalancesDontSubtractIns: "1" }).slice(4, 7)).toEqual([
+    expect(shown({ BalancesDontSubtractIns: "1" }).slice(0, 3)).toEqual([
       "Balance 1244.60",
       "Ins Pending 80.30",
       "After Ins 1164.30",
@@ -378,7 +376,7 @@ describe("balances", () => {
     expect(balances(answer, whole).find(({ isMain }) => isMain)?.field).toBe("Aging.BalTotal");
   });
   test("the patient's own is blank for a family", () => {
-    expect(shown({}, { IsFamily: true })[7]).toBe("Pat Est Bal");
+    expect(shown({}, { IsFamily: true })[3]).toBe("Pat Est Bal");
   });
 
   test("unearned money by its types, without the hidden ones", () => {
@@ -407,6 +405,16 @@ describe("balances", () => {
       ["3/9/2027", "EX001", "$80.10", "$0.20"],
       ["Total", "", "$80.10", "$0.20"],
     ]);
+  });
+  test("what the first plan still pays, only where there is a limit", () => {
+    const left = (Remaining: number | null, AnnualMax: number | null) => {
+      const rest = { FamilyAnnualMax: null, FamilyDeductible: null, Deductible: null, DeductibleRemaining: null };
+      const one = { PatPlanNum: 1, InsUsed: 450, PendingInsEst: 0, Remaining, AnnualMax, ...rest };
+      return leftOfPrimary(accountOf({ BenefitsLeft: [one] }));
+    };
+    expect(left(1050, 1500)).toBe("1,050.00 of 1,500.00");
+    expect(left(null, null)).toBeNull();
+    expect(leftOfPrimary(accountOf())).toBeNull();
   });
   test("what a discount plan has left takes the place of insurance", () => {
     const plan = (AnnualMax: number) =>

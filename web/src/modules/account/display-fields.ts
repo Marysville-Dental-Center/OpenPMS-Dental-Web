@@ -28,6 +28,17 @@ const defaults = {
     field("Balance", 60),
   ],
   AccountPatientInformation: [],
+  AccountModuleServiceDateView: [
+    field("Service Date", 90),
+    field("Trans Date", 80),
+    field("Patient", 150),
+    field("Reference", 220),
+    field("Charge", 80),
+    field("Production", 80),
+    field("Prov", 80),
+    field("InsBal", 80),
+    field("AcctBal", 80),
+  ],
 };
 
 /** The practice's own list, or the usual one. */

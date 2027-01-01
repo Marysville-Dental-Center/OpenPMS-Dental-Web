@@ -29,6 +29,8 @@ type Say = (status: number, body?: unknown) => Response;
 /** What the module's own request answers. */
 let module: (PatNum: number, say: Say, query: URLSearchParams) => Response;
 let asked: { name: string; query: URLSearchParams; isBackground: boolean }[] = [];
+/** What was kept for the person who is signed in. */
+let settings: unknown[] = [];
 let granted: string[];
 let rows: ReturnType<typeof rowsOf>;
 
@@ -55,7 +57,7 @@ const account = (PatNum: number, query: URLSearchParams, more: Partial<Schemas["
 
 async function serve(
   address: string,
-  { method = "GET", headers }: { method?: string; headers?: Record<string, string> } = {},
+  { method = "GET", headers, body }: { method?: string; headers?: Record<string, string>; body?: BodyInit } = {},
 ) {
   const url = new URL(address, "http://x");
   const name = `${method} ${url.pathname}`;
@@ -75,6 +77,10 @@ async function serve(
         .map((Name) => ({ Name, Version: "1", Rows: rows[Name as keyof typeof rows] ?? [] })),
       ServerDateTime: new Date().toISOString(),
     });
+  if (name === "POST /api/v1/userodprefs/Set") {
+    settings.push(JSON.parse(String(body)));
+    return say(204);
+  }
   if (name === "POST /api/v1/patients/Search")
     return say(200, {
       Items: members.map((one) => ({ ...one, Guarantor: 912, Age: 40 })),
@@ -99,6 +105,7 @@ class Stream extends EventTarget {
 
 beforeEach(() => {
   asked = [];
+  settings = [];
   granted = ["AccountModule"];
   rows = rowsOf();
   module = (PatNum, say, query) => say(200, account(PatNum, query));
@@ -206,8 +213,8 @@ test("a claim opens, and filters leave only their kind", async () => {
   expect(opener.getAttribute("aria-expanded")).toBe("false");
   fireEvent.click(opener);
   expect(await within(grid).findByText("Made-up filling")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Notes" }));
-  expect(await screen.findByText("No entries under Notes.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Statements" }));
+  expect(await screen.findByText("No entries under Statements.")).toBeTruthy();
 });
 
 test("the menu of a row and the one for what is selected are the same", async () => {
@@ -359,5 +366,32 @@ test("without an answer it says so, and that it keeps trying", async () => {
   expect(screen.getByText(/Open PMS keeps trying/)).toBeTruthy();
   module = (PatNum, say, query) => say(200, account(PatNum, query));
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await ledger()).toBeTruthy();
+});
+
+test("by date of service: read with the next answer, kept for the person, and back", async () => {
+  const ServiceDateView = {
+    Items: [
+      { RowType: "Procedure" as const, ServiceDate: day, PatNum: 912, ProcNum: 1, Description: "EX001-Filling" },
+      { RowType: "DayTotal" as const, ServiceDate: day, Charge: 100, Credit: 100, InsBal: 0, AcctBal: 0 },
+      { RowType: "OverallTotal" as const, Charge: 100, Credit: 100, InsBal: 0, AcctBal: 0 },
+    ],
+  };
+  module = (PatNum, say, query) =>
+    say(200, account(PatNum, query, query.get("Parts")?.includes("ServiceDateView") ? { ServiceDateView } : {}));
+  open("/patients/912/account");
+  await ledger();
+  expect(reads()[0]?.query.get("Parts")).not.toContain("ServiceDateView");
+  fireEvent.click(screen.getByRole("button", { name: "Service Date View" }));
+  const grid = await list("Service Date View");
+  // The day is settled, so only its total shows until somebody opens it.
+  expect(await within(grid).findByText("Total for Date")).toBeTruthy();
+  expect(within(grid).queryByText("EX001-Filling")).toBeNull();
+  fireEvent.click(within(grid).getByRole("button", { name: "Show the entries of 3/9/2027" }));
+  expect(await within(grid).findByText("EX001-Filling")).toBeTruthy();
+  await waitFor(() =>
+    expect(settings).toEqual([{ Items: [{ FkeyType: "AcctProcBreakdown", Fkey: 2, ValueString: "1" }] }]),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Transaction View" }));
   expect(await ledger()).toBeTruthy();
 });
