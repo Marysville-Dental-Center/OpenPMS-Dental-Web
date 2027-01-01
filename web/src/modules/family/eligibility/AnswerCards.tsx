@@ -31,7 +31,7 @@ import { services } from "./codes";
 import { dateLines, type Item, subWith, visitLines } from "./dates";
 import styles from "./Eligibility.module.css";
 import { LineTable, type Row } from "./Lines";
-import { type About, effectOf, ownedBy, takenOver, thingOf } from "./rule";
+import { type About, changedTo, effectOf, ownedBy, takenOver, thingOf } from "./rule";
 import { benefitWords } from "./words";
 import { masked, messageOf } from "./x12";
 
@@ -159,10 +159,13 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
     benefitRows.push({
       ...row,
       reading: { ...one, benefit },
-      thing: thingOf(benefit, names),
+      // Two lines that would change the same one of the plan are for the same thing, whatever else differs.
+      thing: effect.kind === "changes" ? `row ${now.Benefits.indexOf(effect.now)}` : thingOf(benefit, names),
       canTake: !isSame,
       before: effect.kind === "adds" ? many.map(benefitWords).join("; ") || "Nothing" : benefitWords(effect.now),
-      after: isSame ? "As in the plan" : benefitWords(benefit),
+      after: isSame
+        ? "As in the plan"
+        : benefitWords(effect.kind === "changes" ? changedTo(effect.now, benefit) : benefit),
       hint:
         many.length > 0
           ? "The plan has several lines for this, so it is added. Put them right on the plan's page."

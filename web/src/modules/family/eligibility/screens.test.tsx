@@ -131,7 +131,14 @@ class Stream extends EventTarget {
 
 const yearly = { CoverageLevel: "Individual", TimePeriod: "CalendarYear" };
 const benefits = [
-  { BenefitNum: 1, BenefitType: "CoInsurance", CoverageLevel: "None", CovCatNum: 5, Percent: 80 },
+  {
+    BenefitNum: 1,
+    BenefitType: "CoInsurance",
+    CoverageLevel: "None",
+    CovCatNum: 5,
+    Percent: 80,
+    TimePeriod: "CalendarYear",
+  },
   { BenefitNum: 2, BenefitType: "Limitations", MonetaryAmt: 1000, ...yearly },
   { BenefitNum: 3, BenefitType: "Deductible", MonetaryAmt: 75, ...yearly },
 ];
@@ -233,7 +240,7 @@ test("a ticked line takes the place of the plan's one, in the version that was s
   expect(save?.body).not.toHaveProperty("InsSub");
   const stored = save?.body?.Benefits as Made[];
   expect(stored).toHaveLength(4);
-  expect(stored[0]).toMatchObject({ BenefitNum: 1, CovCatNum: 5, Percent: 50 });
+  expect(stored[0]).toMatchObject({ BenefitNum: 1, CovCatNum: 5, Percent: 50, TimePeriod: "CalendarYear" });
   expect(stored.slice(1, 3)).toEqual(benefits.slice(1));
   expect(stored[3]).toMatchObject({ BenefitType: "CoInsurance", CovCatNum: 9, Percent: 50 });
   expect(stored[3]).not.toHaveProperty("BenefitNum");
@@ -314,7 +321,7 @@ test("whose percentage it is can be turned around, and that takes the ticks of t
 });
 
 test("of two lines for the same thing only one can be ticked, and Select all leaves them alone", async () => {
-  message = answerText("EB*A*IND*25*****0.3~EB*A*IND*25*****0.4~EB*A*IND*36*****0.5~");
+  message = answerText("EB*A*IND*25*****0.3~EB*A*IND*25***23**0.4~EB*A*IND*36*****0.5~");
   open();
   await press("Select all");
   expect((await box(/Crowns/)).checked).toBe(true);

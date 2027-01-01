@@ -48,6 +48,30 @@ test("none or several of the same thing: it is added, and nothing is removed", (
   expect(takenOver([taken], twice, lists)).toEqual([...twice, taken]);
 });
 
+test("a percentage without a period is for the plan's line whatever its period, which stays", () => {
+  const yearly: Benefit = { ...fillings, TimePeriod: "CalendarYear" };
+  const taken = plan({ CovCatNum: 2, Percent: 50 });
+  expect(effectOf(taken, [yearly], lists)).toEqual({ kind: "changes", now: yearly });
+  expect(takenOver([taken], [yearly], lists)).toMatchObject([
+    { BenefitNum: 7, Percent: 50, TimePeriod: "CalendarYear" },
+  ]);
+  expect(effectOf({ ...taken, Percent: 80 }, [yearly], lists)).toEqual({ kind: "same", now: yearly });
+
+  // A period that the answer names has to match.
+  const named: Benefit = { ...taken, TimePeriod: "ServiceYear" };
+  expect(effectOf(named, [yearly], lists)).toEqual({ kind: "adds", now: [], near: [yearly] });
+  expect(effectOf({ ...named, TimePeriod: "CalendarYear" }, [yearly], lists).kind).toBe("changes");
+
+  // Two that differ only in the period are several: none of them is picked.
+  const two = [yearly, { ...yearly, BenefitNum: 9, TimePeriod: "Lifetime" as const, Percent: 50 }];
+  expect(effectOf(taken, two, lists)).toEqual({ kind: "adds", now: two, near: [] });
+  expect(takenOver([taken], two, lists)).toEqual([...two, taken]);
+
+  // For a limit the period counts.
+  const limit: Benefit = { ...deductible, BenefitType: "Limitations", TimePeriod: "None" };
+  expect(effectOf(limit, [{ ...limit, TimePeriod: "Lifetime" }], lists)).toMatchObject({ kind: "adds", now: [] });
+});
+
 test("one thing that differs makes it another line, and what is near is named", () => {
   const taken: Benefit = { ...deductible, MonetaryAmt: 75 };
   const others: Partial<Benefit>[] = [

@@ -53,11 +53,29 @@ export type Effect =
   /** The plan has none, or several with other values (`now`); `near`: what it has that is nearly the same. */
   | { kind: "adds"; now: readonly Benefit[]; near: readonly Benefit[] };
 
+/**
+ * Payers send percentages without a period, and plans have "per calendar year" with theirs. No estimate looks at the period of a percentage
+ * (`Benefits.GetPercent`), so where the answer names none, it makes no other thing of it.
+ */
+const hasNoPeriod = ({ BenefitType, Percent, TimePeriod = "None" }: Benefit): boolean =>
+  BenefitType === "CoInsurance" && typeof Percent === "number" && TimePeriod === "None";
+
+/** What the plan's line is with the new value. It keeps its number, its period, and whether it counts toward the yearly maximum. */
+export const changedTo = (now: Benefit, taken: Benefit): Benefit => ({ ...now, ...amountsIn(taken) });
+
 /** The one rule. Nothing is ever removed. */
 export function effectOf(taken: Benefit, benefits: readonly Benefit[], lists: BenefitLists): Effect {
   const thing = thingOf(taken, lists);
-  const alike = benefits.filter((one) => thingOf(one, lists) === thing);
-  const same = alike.find((one) => isSameValue(one, taken));
+  const exact = benefits.filter((one) => thingOf(one, lists) === thing);
+  const alike = hasNoPeriod(taken)
+    ? benefits.filter(
+        (one) => typeof one.Percent === "number" && thingOf({ ...one, TimePeriod: "None" }, lists) === thing,
+      )
+    : exact;
+  // Of several that differ in the period none is picked, also not as the one that says the same.
+  const same =
+    exact.find((one) => isSameValue(one, taken)) ??
+    (alike.every((one) => isSameValue(one, taken)) ? alike[0] : undefined);
   if (same) return { kind: "same", now: same };
   const [only] = alike;
   if (only && alike.length === 1) return { kind: "changes", now: only };
@@ -71,8 +89,7 @@ export function takenOver(taken: readonly Benefit[], benefits: readonly Benefit[
   for (const one of taken) {
     const effect = effectOf(one, benefits, lists);
     if (effect.kind === "adds") next.push(one);
-    // The stored line keeps its number and whether it counts toward the yearly maximum.
-    else if (effect.kind === "changes") next[benefits.indexOf(effect.now)] = { ...effect.now, ...amountsIn(one) };
+    else if (effect.kind === "changes") next[benefits.indexOf(effect.now)] = changedTo(effect.now, one);
   }
   return next;
 }
