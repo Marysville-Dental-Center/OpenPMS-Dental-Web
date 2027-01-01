@@ -604,6 +604,15 @@ signed in, in their name and by itself (`Openpms-Background`): 20 seconds after 
 - **The audit trail** gets each look and each printing when the API is back (`logScheduleCopyUse`), from the person's next session, and after 7 days from anybody's. A use keeps its `Idempotency-Key` until the
   API has it, so it is entered once.
 
+## HL7
+
+| Request | Answer |
+|---|---|
+| `GET /app/hl7/definitions` | `{ "Definitions": [...], "Fields": [...] }`: the six definitions that the program has built in, each as `getHL7DefWhole` would answer a new one, without keys, with its messages, segments and fields; and all fields that a definition can name, with their type and table |
+
+The program has them in its code alone, and the database only while one is enabled, without its messages: so no operation of the API answers them. The web server has them in
+`crates/web-server/src/hl7/definitions.tsv`, which `tools/hl7_definitions.py` makes from the program's code. Everybody who is signed in may read them, as the API lets them read the practice's own.
+
 ## Live changes
 
 `GET /app/events?Session=<SessionId>`, a stream for `EventSource`, one for each browser window.

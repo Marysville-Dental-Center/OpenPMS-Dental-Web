@@ -1360,6 +1360,16 @@ async fn a_small_picture_looks_as_the_record_says_and_is_made_anew_only_when_tha
 }
 
 #[tokio::test]
+async fn the_built_in_hl7_definitions_are_for_who_is_signed_in() {
+    let trial = signed_in().await;
+    let all = content(trial.ask(Method::GET, "/app/hl7/definitions", |_| ()).await).await;
+    assert_eq!(all["Definitions"].as_array().map(Vec::len), Some(6));
+    assert_eq!(all["Definitions"][0]["Messages"][0]["Segments"][0]["Fields"][0]["FieldName"], "messageType");
+    let nobody = trial.ask(Method::GET, "/app/hl7/definitions", |headers| drop(headers.remove("cookie"))).await;
+    assert_eq!(nobody.status(), StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
 async fn an_image_leaves_with_each_of_its_points() {
     let trial = signed_in().await;
     let whole = async |number: u32| {

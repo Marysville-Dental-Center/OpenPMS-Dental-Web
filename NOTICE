@@ -374,6 +374,11 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       Gray16Builder.cs and DibBuilder.cs, in ImagingDeviceManager/Imaging/,
       the fork's own part, AGPL-3.0-or-later
 
+  crates/web-server/src/hl7/definitions.tsv, made by tools/hl7_definitions.py
+      from Internal*.cs and MedLabv2_3.cs in OpenPmsDentalBusiness/HL7/, and
+      FieldNameAndType in OpenPmsDentalBusiness/TableTypes/HL7DefField.cs
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+
   web/src/modules/communication/draft.ts
     the order of modes and directions, what a new entry begins with, and what
     it needs

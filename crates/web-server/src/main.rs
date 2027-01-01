@@ -25,6 +25,7 @@ mod helper_start;
 mod helper_stripes;
 #[cfg(any(test, feature = "helper"))]
 mod helper_waiting;
+mod hl7;
 mod live;
 mod log;
 mod operations;
@@ -115,6 +116,7 @@ fn routes(app: &Arc<App>, more: Router) -> Router {
         .merge(scans::routes())
         .merge(prints::routes())
         .merge(papers::routes())
+        .merge(hl7::routes())
         .merge(copies::routes())
         .route("/api/{*path}", any(pass_on::pass_on))
         .fallback_service(get(page::serve))
