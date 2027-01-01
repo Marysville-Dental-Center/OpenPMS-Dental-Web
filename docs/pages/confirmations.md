@@ -59,7 +59,7 @@ Texts of the messages come from the practice's settings in `getReferenceData`. L
 |---|---|
 | With nothing selected, a message goes to all it fits | The button says to how many, and opens the list of them with boxes; nothing is sent before **Send** there |
 | Skipped patients in a window of their own | In the same list, below, with the reason and a link to the patient |
-| Report (a query) | **Print**, with the columns shown, and export |
+| Report (a query) | **Report** under `…` for all in the list, and in the menu of marked rows for those: [with columns that one chooses](report.md#rows-of-another-pages-list). **Print** has the columns shown |
 | Labels, Postcards | Under **Mail** |
 | Select Patient, See Chart, Send to Pinboard | The name is a link; `…` has the others. The appointment opens in the panel, with the list still there |
 
@@ -88,7 +88,7 @@ labels, postcards and the report **hardly**.
 - One that went but whose status wasn't saved says so, with **Save the status again**. Who was refused can be tried again there. **Stop** ends after the one that is on its way. All of this
   holds for the emails of the [recall list](recall.md) too, with commlog and status.
 - Changes show by themselves; what is marked stays marked. **Print** puts the list on paper as it stands there. Labels and postcards stand under **Mail**, for the marked rows, or else labels for all and cards for those who
-  want mail or haven't said how. Who has no address is listed and gets none. After printing, a question: only with Yes each card has its commlog. The report isn't here yet, nor a call by a click.
+  want mail or haven't said how. Who has no address is listed and gets none. After printing, a question: only with Yes each card has its commlog. A call by a click isn't here yet.
 
 ## What is missing
 

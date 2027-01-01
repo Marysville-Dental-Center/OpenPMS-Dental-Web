@@ -4,6 +4,7 @@ import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, type RefObject, useMemo, useState } from "react";
 import type { useLists } from "../../../app/lists";
 import { useSidePanel } from "../../../app/panel";
+import { useOpenPanel } from "../../../app/panels";
 import { nameOf, usePatient } from "../../../app/patient";
 import { addressFor as pageFor } from "../../../app/places";
 import { useRights } from "../../../app/rights";
@@ -205,6 +206,7 @@ export function DueList({
   const { schedule, scheduleFamily } = useScheduling();
   const takeOff = useAsap();
   const { open } = useSidePanel();
+  const openPanel = useOpenPanel();
   const isNarrow = useMedia(narrow);
   const isUpright = useMedia(upright);
   const { isGrouped } = filter;
@@ -362,6 +364,11 @@ export function DueList({
         "line",
         { text: "Set Status", onSelect: () => ask(chosen, true) },
         { text: "Commlog", ...missing("CommlogCreate"), onSelect: () => ask(chosen, false) },
+        {
+          text: "Report",
+          ...missing("UserQuery"),
+          onSelect: () => void openPanel("report", { RecallNums: chosen.map((one) => one.RecallNum) }),
+        },
         ...(isAsap ? [{ text: "Take off the ASAP list", onSelect: () => void takeOff(chosen) }] : []),
       ]}
       actions={(chosen) => (

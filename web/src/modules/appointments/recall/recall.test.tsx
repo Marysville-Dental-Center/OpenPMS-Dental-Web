@@ -484,3 +484,17 @@ test("somebody to win back is scheduled from the list, one at a time", async () 
   const entry = await screen.findByRole("menuitem", { name: /^Schedule Patient/ });
   expect(entry.textContent).toContain("Please select only one patient first.");
 });
+
+test("Report: of the marked ones, or of all that are due, where somebody may", async () => {
+  practice.has = [...practice.has, "UserQuery"];
+  practice.instead.set("/reports", () => ({ status: 200, body: { Items: [] } }));
+  const list = await start();
+  fireEvent.contextMenu(rowsOf(list)[0] as HTMLElement);
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Report/ }));
+  const beside = await screen.findByRole("complementary", { name: "Recall Report" });
+  fireEvent.click(within(beside).getByRole("button", { name: "Close" }));
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  fireEvent.click(screen.getByRole("button", { name: "More for the recall list" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Report/ }));
+  await screen.findByRole("complementary", { name: "Recall Report" });
+});

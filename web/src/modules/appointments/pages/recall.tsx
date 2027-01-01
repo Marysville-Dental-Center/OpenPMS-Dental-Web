@@ -4,7 +4,6 @@ import { useRouter } from "@tanstack/react-router";
 import { type RefObject, useMemo, useRef, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
-import { later } from "../../../app/later";
 import { isPrefOn, useLists } from "../../../app/lists";
 import { NotRead } from "../../../app/NotRead";
 import { daysOnPaper, PrintList, type PrintListProps } from "../../../app/PrintList";
@@ -62,6 +61,7 @@ export default function Recall() {
   const today = useToday();
   const [address, setAddress] = useAddress();
   const panel = useSidePanel();
+  const openPanel = useOpenPanel();
   const grid = useRef<GridHandle>(null);
   const { missing } = useRights();
   const needed = missing("AppointmentsModule");
@@ -136,7 +136,16 @@ export default function Recall() {
               icon="more"
               iconOnly
               entries={[
-                { text: "Report", why: later, onSelect: () => {} },
+                {
+                  text: "Report",
+                  note: "All in the list, with the columns that you choose",
+                  ...missing("UserQuery"),
+                  ...(part !== "due"
+                    ? { why: "It is made of the recalls that are due." }
+                    : total === 0 && { why: "There are no patients in the recall list." }),
+                  onSelect: () =>
+                    void openPanel("report", { RecallNums: (due.data?.data.Items ?? []).map((one) => one.RecallNum) }),
+                },
                 "line" as const,
                 {
                   text: "Undo",

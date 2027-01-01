@@ -55,6 +55,18 @@ export const heldText = ({ IsEntered, CarcHolds, Procedures }: Claim): string =>
         return `${Group}-${Reason}${code ? ` on procedure ${code}` : ""}`;
       }).join(", ");
 
+/** What became of them. Who chose to send them learns which stayed: something is missing on those. */
+export function becameText(all: number, sent: number): string {
+  const count = (number: number) => (number === 1 ? "1 claim" : `${number} claims`);
+  const waiting = all - sent;
+  return [
+    sent > 0 && `${count(sent)} of the next insurance sent`,
+    waiting > 0 && `${count(waiting)} of the next insurance ${waiting === 1 ? "waits" : "wait"} to be sent`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
 const unsent = "There are no unsent claims for the procedures on the selected claim.";
 const notReceived = "The selected claim must be received before claims of the next insurance can be sent.";
 /** Why nothing can be done for the next insurance. The server looks at all of it once more. */
@@ -217,9 +229,7 @@ export function EraClaims({ EtransNum, names }: { EtransNum: number; names: Name
     const count = (some: readonly number[]) => (some.length === 1 ? "1 claim" : `${some.length} claims`);
     if (answers.next_insurance_claims === "Print")
       tell({ kind: "warning", text: `${count(ClaimNums)} of the next insurance can be printed now, in Send Claims.` });
-    else if (ClaimNums.length > Sent.length)
-      tell({ kind: "done", text: `${count(ClaimNums)} of the next insurance changed, ${Sent.length} sent` });
-    else if (Sent.length > 0) tell({ kind: "done", text: `${count(Sent)} of the next insurance sent` });
+    else if (ClaimNums.length > 0) tell({ kind: "done", text: becameText(ClaimNums.length, Sent.length) });
   };
 
   return (

@@ -63,6 +63,22 @@ export function ownDefinitions({ definition, option, table }) {
         ),
       ],
     ),
+    ...[
+      ["RecallsRaw", "RecallNums", "Recalls", "RecallNum:Recall", "RecallStatus:Definition DateDue:Date"],
+      ["ConfirmationsRaw", "AptNums", "Appointments", "AptNum:Appointment", "AptDateTime:DateTime"],
+    ].map(([report, numbers, name, key, own]) => {
+      const words = (columns) => columns.replace(/:\w+/g, "");
+      const usual = `LName FName HmPhone ${words(own)}`;
+      return definition(
+        report,
+        "",
+        [
+          option(numbers, "Numbers", { Default: [] }),
+          option("Fields", "Choices", { Values: `${usual} City SSN Email`.split(" "), Default: usual.split(" ") }),
+        ],
+        [table(name, `${key} PatNum:Patient LName:Text FName:Text HmPhone:Text ${own} City:Text SSN:Text Email:Text`)],
+      );
+    }),
     definition(
       "PatientsRaw",
       "",
@@ -189,6 +205,16 @@ export function ownTables(report, { from, asOf, options, person, addDays }) {
           [32, "Example Endodontics", "", "(503) 555-0162", false],
         ],
       };
+    case "RecallsRaw":
+    case "ConfirmationsRaw": {
+      const isRecall = report === "RecallsRaw";
+      const rows = (options[isRecall ? "RecallNums" : "AptNums"] ?? []).map((number, at) => {
+        const [PatNum, name] = person(at % 4);
+        const own = isRecall ? [null, "2027-02-01"] : ["2027-01-13T09:00:00-08:00"];
+        return [number, PatNum, ...name.split(", "), "(503) 555-0142", ...own, "Sampletown", null, "pat@example.com"];
+      });
+      return { [isRecall ? "Recalls" : "Appointments"]: rows };
+    }
     case "PatientsRaw":
       return {
         Patients: [0, 1, 3].map((at) => {

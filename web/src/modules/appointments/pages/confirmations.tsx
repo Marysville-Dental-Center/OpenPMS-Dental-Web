@@ -7,7 +7,6 @@ import { type RefObject, useMemo, useRef, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { useCallEntry } from "../../../app/call";
 import { useApi } from "../../../app/data";
-import { later } from "../../../app/later";
 import { defsOf, useLists } from "../../../app/lists";
 import { NotRead } from "../../../app/NotRead";
 import { useTell } from "../../../app/notice";
@@ -76,6 +75,7 @@ export default function Confirmations() {
     { isOn: !needed.needs && lists !== undefined, keepsLast: true, isReread: true },
   );
   const panel = useSidePanel();
+  const openPanel = useOpenPanel();
   const grid = useRef<GridHandle>(null);
   const error = wrong ?? (answer.data ? null : answer.error);
   const done = useMemo(() => (lists ? doneStatuses(lists) : new Set<number>()), [lists]);
@@ -117,7 +117,22 @@ export default function Confirmations() {
               isRead={answer.data !== undefined && !answer.isPlaceholderData}
               {...needed}
             />
-            <MenuButton icon="more" iconOnly entries={[{ text: "Report", why: later, onSelect: () => {} }]}>
+            <MenuButton
+              icon="more"
+              iconOnly
+              entries={[
+                {
+                  text: "Report",
+                  note: "All in the list, with the columns that you choose",
+                  ...missing("UserQuery"),
+                  ...(items.length === 0 && { why: "There are no appointments in the list." }),
+                  onSelect: () =>
+                    void openPanel("report", {
+                      AptNums: (filter.kind === "todo" ? todo : items).map(({ AptNum }) => AptNum),
+                    }),
+                },
+              ]}
+            >
               More for the confirmations
             </MenuButton>
           </>
@@ -374,6 +389,11 @@ function Rows({
       { text: "Email", ...ofWay("email"), onSelect: () => void reach("email", all, rows) },
       { text: "Mail", entries: mail(all) },
       { text: "Status", entries: statuses(all) },
+      {
+        text: "Report",
+        ...missing("UserQuery"),
+        onSelect: () => void openPanel("report", { AptNums: all.map(({ AptNum }) => AptNum) }),
+      },
     ];
   };
   // With one row marked the others of the family stand out.

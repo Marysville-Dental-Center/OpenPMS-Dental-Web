@@ -134,6 +134,10 @@ What is chosen as columns stands in the address; a condition doesn't, since it c
 
 Other than in the Windows app: a condition can be changed, and not only deleted and added again; problems, medications and allergies are typed and not picked from their lists.
 
+## Rows of another page's list
+
+**Report** of the recall list and of Confirmations (`FormRpRecall`, `FormRpConfirm`; here `RawReport.tsx`), in a panel beside that page: first the columns, with those of the window chosen already, then the rows, to print or to export. It needs the permission User Query. Birthdate and SSN are offered only to somebody who may see them. It is made of just those recalls or appointments (`RecallsRaw`, `ConfirmationsRaw`); more than 1,000 are asked for in several runs.
+
 ## Reports that become files
 
 **FQHC UDS+ Dental Services** (`FormRpUdsPlus`, `FormRpUdsPlusSetup`, `UdsPlusLineMap`, `RpUdsPlus.ToCsv`; here `UdsPlus.tsx`, `UdsSetup.tsx`, the rules in `uds.ts`), at `/reports/uds-plus`.

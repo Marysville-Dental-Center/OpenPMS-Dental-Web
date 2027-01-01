@@ -79,3 +79,10 @@
   display: flex;
   max-height: 20rem;
 }
+
+/* A list that is all there is in a panel. */
+.tall {
+  display: flex;
+  height: 60vh;
+  min-height: 16rem;
+}
