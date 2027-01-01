@@ -4,6 +4,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
+import { Link } from "../../../app/Link";
 import { isPrefOn } from "../../../app/lists";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
@@ -20,7 +21,16 @@ import { Failed, Loading } from "../../../ui/States";
 import { Clock } from "./Clock";
 import styles from "./StaffClock.module.css";
 import { statusText } from "./standing";
-import { type Employee, employeeName, fits, placesOf, shownEmployees, supervisorsOf, useClockPractice } from "./who";
+import {
+  type Employee,
+  employeeName,
+  fits,
+  placesOf,
+  scheduleOf,
+  shownEmployees,
+  supervisorsOf,
+  useClockPractice,
+} from "./who";
 
 const keyOf = (one: Employee) => one.EmployeeNum;
 const kindOf = (status: string) => (status === "Working" ? "good" : status === "Break" ? "attention" : "plain");
@@ -56,8 +66,8 @@ function Staff({ lists, me }: NonNullable<ReturnType<typeof useClockPractice>["p
   const [address, setAddress] = useAddress();
   const own = me.User?.EmployeeNum ?? null;
   const [typed, setTyped] = useState("");
-  const [chosen, setChosen] = useState<number | null>(own);
-  const { Employees, Prefs, Clinics } = lists;
+  const [chosen, setChosen] = useState<ReadonlySet<Key>>(new Set(own === null ? [] : [own]));
+  const { Employees, Prefs, Clinics, Userods } = lists;
   const hasBreaks = isPrefOn(Prefs, "ClockEventAllowBreak");
   const places = placesOf(me.Clinics, Clinics);
   const clinic = address.clinic !== undefined && places.length > 0 ? Number(address.clinic) : null;
@@ -72,7 +82,10 @@ function Staff({ lists, me }: NonNullable<ReturnType<typeof useClockPractice>["p
   // Somebody who is no longer offered counts as All.
   const supervisor = supervisors.some((one) => one.EmployeeNum === reports) ? reports : null;
   const rows = useMemo(() => all.filter((one) => fits(one, typed, supervisor)), [all, typed, supervisor]);
-  const current = rows.find((one) => one.EmployeeNum === chosen);
+  const marked = rows.filter((one) => chosen.has(one.EmployeeNum));
+  // One clocks in for one; of several there is the schedule.
+  const current = marked.length === 1 ? marked[0] : undefined;
+  const scheduleFor = (some: readonly Employee[]) => scheduleOf(some.map(keyOf), Userods);
 
   const columns = useMemo<readonly Column<Employee>[]>(() => {
     const status = (one: Employee) => statusText(one.ClockStatus, hasBreaks);
@@ -89,15 +102,19 @@ function Staff({ lists, me }: NonNullable<ReturnType<typeof useClockPractice>["p
     ];
   }, [hasBreaks]);
   const open = (one: Employee, more = "") => router.history.push(`/time-cards/${one.EmployeeNum}${more}`);
-  const menu = ([one]: readonly Employee[]): MenuEntries =>
-    one
-      ? [
-          { text: "View Time Card", icon: "clock", onSelect: () => open(one) },
-          ...(hasBreaks ? [{ text: "View Breaks", onSelect: () => open(one, "?view=breaks") }] : []),
-          { text: "View Schedule", onSelect: () => router.history.push("/appointments/schedules") },
-        ]
-      : [];
-  const select = (selected: ReadonlySet<Key>) => setChosen((Number([...selected][0]) || null) as number | null);
+  const menu = (some: readonly Employee[]): MenuEntries => {
+    const [one, ...others] = some;
+    if (!one) return [];
+    return [
+      ...(others.length === 0
+        ? [
+            { text: "View Time Card", icon: "clock" as const, onSelect: () => open(one) },
+            ...(hasBreaks ? [{ text: "View Breaks", onSelect: () => open(one, "?view=breaks") }] : []),
+          ]
+        : []),
+      { text: "View Schedule", onSelect: () => router.history.push(scheduleFor(some)) },
+    ];
+  };
 
   return (
     <div className={styles.parts}>
@@ -134,8 +151,9 @@ function Staff({ lists, me }: NonNullable<ReturnType<typeof useClockPractice>["p
             columns={columns}
             rowKey={keyOf}
             startsCompact
-            selected={new Set(current ? [current.EmployeeNum] : [])}
-            onSelect={select}
+            selection="many"
+            selected={new Set(marked.map(keyOf))}
+            onSelect={setChosen}
             onOpen={(one) => open(one)}
             menu={menu}
             empty="No employee fits."
@@ -152,9 +170,17 @@ function Staff({ lists, me }: NonNullable<ReturnType<typeof useClockPractice>["p
             isOwn={current.EmployeeNum === own}
             clinics={places}
             clinic={clinic ?? me.Clinics.DefaultClinicNum ?? undefined}
+            schedule={scheduleFor([current])}
           />
         ) : (
-          <p>Select an employee to clock in or out.</p>
+          <>
+            <p>
+              {marked.length > 1
+                ? `${marked.length} employees are marked. Select one to clock in or out.`
+                : "Select an employee to clock in or out."}
+            </p>
+            {marked.length > 1 && <Link to={scheduleFor(marked)}>View Schedule</Link>}
+          </>
         )}
       </div>
     </div>

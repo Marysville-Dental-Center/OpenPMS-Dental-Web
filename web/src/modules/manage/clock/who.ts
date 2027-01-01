@@ -29,6 +29,14 @@ export const fits = (one: Employee, typed: string, supervisor: number | null): b
   one.FName.toLowerCase().startsWith(typed.trim().toLowerCase()) &&
   (supervisor === null || one.ReportsTo === supervisor);
 
+/** The schedule of these employees, and of the providers that their users are (ControlManage.butViewSched_Click). */
+export function scheduleOf(EmployeeNums: readonly number[], users: Lists<"Userods">["Userods"]): string {
+  if (EmployeeNums.length === 0) return "/appointments/schedules";
+  const theirs = users.filter((one) => one.EmployeeNum && EmployeeNums.includes(one.EmployeeNum) && one.ProvNum);
+  const ProvNums = [...new Set(theirs.map((one) => one.ProvNum))];
+  return `/appointments/schedules?employees=${EmployeeNums.join(",")}&providers=${ProvNums.join(",")}`;
+}
+
 /** Where this person can clock in. Empty in a practice without clinics. */
 export function placesOf(
   me: Schemas["AuthMe"]["Clinics"],
@@ -44,7 +52,7 @@ export function placesOf(
 
 /** All that the clock needs, `undefined` until it is there. */
 export function useClockPractice() {
-  const { lists, error, refetch } = useLists("Employees", "Prefs", "Clinics");
+  const { lists, error, refetch } = useLists("Employees", "Prefs", "Clinics", "Userods");
   const me = useApi("getAuthMe", {});
   const wrong = error ?? me.error;
   const answer = me.data?.data;

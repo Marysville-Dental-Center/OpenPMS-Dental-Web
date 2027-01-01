@@ -40,6 +40,8 @@ export interface ClockProps {
   /** Where one can clock in; none in a practice without clinics. */
   clinics: readonly { value: number; text: string }[];
   clinic: number | undefined;
+  /** The address of their schedule (`scheduleOf`). */
+  schedule: string;
 }
 
 export function Clock(props: ClockProps) {
@@ -50,7 +52,7 @@ export function Clock(props: ClockProps) {
   return <Open {...props} />;
 }
 
-function Open({ EmployeeNum, name, Prefs, clinics, clinic }: ClockProps) {
+function Open({ EmployeeNum, name, Prefs, clinics, clinic, schedule }: ClockProps) {
   const today = useToday();
   useNow(); // A clock-out entered ahead of time comes by itself.
   const hasBreaks = isPrefOn(Prefs, "ClockEventAllowBreak");
@@ -142,7 +144,7 @@ function Open({ EmployeeNum, name, Prefs, clinics, clinic }: ClockProps) {
       <div className={styles.ways}>
         <Link to={`/time-cards/${EmployeeNum}`}>View Time Card</Link>
         {hasBreaks && <Link to={`/time-cards/${EmployeeNum}?view=breaks`}>View Breaks</Link>}
-        <Link to="/appointments/schedules">View Schedule</Link>
+        <Link to={schedule}>View Schedule</Link>
       </div>
     </div>
   );

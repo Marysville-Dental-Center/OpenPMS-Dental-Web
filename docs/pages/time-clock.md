@@ -29,7 +29,7 @@ Clock in and out, with breaks. In the Windows app it is the group Time Clock of 
 | A clinic | In a practice with clinics one clocks in at one of those that one may use; at first it is the user's own |
 | A refusal | In the words of the Windows app: too early and until when, already clocked in, already clocked out, out on break, clocked in until. Then the page reads what the server has |
 | The day is in no pay period | It is recorded, and the page says that time cards show nothing until the pay period exists |
-| View Time Card, View Breaks, View Schedule | Links below the clock, and in the menu of each employee. A double click opens the time card |
+| View Time Card, View Breaks, View Schedule | Links below the clock, and in the menu of each employee. A double click opens the time card. View Schedule shows the hours of the marked employees, several too, and of the providers that their users are |
 
 ## Never twice, never lost
 
@@ -67,4 +67,3 @@ itself ([design.md](../design.md#82-when-something-is-away)) and keeps nothing i
 | What | Why |
 |---|---|
 | With daycare, the teacher's entry in the room's log at clocking out | Daycare is left out of both programs ([decisions.md](../decisions.md#23-the-rarely-used-areas)) |
-| View Schedule for the marked employees only | The page Schedules isn't built; the link leads to it |

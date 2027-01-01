@@ -44,6 +44,23 @@ test("with the security of time cards another's clock names the permission; with
   expect(await screen.findByRole("button", { name: "Clock In" })).toBeTruthy();
 });
 
+test("View Schedule is that of the marked employees, one or several", async () => {
+  openAt("/manage");
+  await mark("Otto Testman");
+  const ways = () => screen.findByRole("link", { name: "View Schedule" });
+  await screen.findByRole("button", { name: "Clock In" });
+  expect((await ways()).getAttribute("href")).toMatch(/^\/appointments\/schedules\?employees=8&providers=\d*$/);
+  fireEvent.pointerDown((await rowOf("Kai Pattern")).firstElementChild as Element, {
+    pointerType: "mouse",
+    button: 0,
+    ctrlKey: true,
+  });
+  await screen.findByText("2 employees are marked. Select one to clock in or out.");
+  expect((await ways()).getAttribute("href")).toMatch(/\?employees=(\d+,8|8,\d+)&providers=/);
+  expect(screen.queryByRole("button", { name: "Clock In" })).toBeNull();
+  await expectNoAxeFaults(document.body);
+});
+
 test("the filters: by the beginning of the first name, and by whom they report to", async () => {
   openAt("/manage");
   await rowOf("Kai Pattern");

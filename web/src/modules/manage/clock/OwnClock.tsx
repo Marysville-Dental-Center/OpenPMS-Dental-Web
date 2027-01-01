@@ -4,7 +4,7 @@ import { Link } from "../../../app/Link";
 import { troubleOf } from "../../../app/problems";
 import { Empty, Failed, Loading } from "../../../ui/States";
 import { Clock } from "./Clock";
-import { employeeName, placesOf, useClockPractice } from "./who";
+import { employeeName, placesOf, scheduleOf, useClockPractice } from "./who";
 
 export function OwnClock() {
   const { practice, error, retry } = useClockPractice();
@@ -36,6 +36,7 @@ export function OwnClock() {
       isOwn
       clinics={placesOf(me.Clinics, lists.Clinics)}
       clinic={me.Clinics.DefaultClinicNum ?? undefined}
+      schedule={scheduleOf([employee.EmployeeNum], lists.Userods)}
     />
   );
 }
