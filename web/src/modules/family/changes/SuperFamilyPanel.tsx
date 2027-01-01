@@ -12,7 +12,7 @@ import { FamilyPanel, faultText, type Given, type OfPatient, Options } from "../
 import { nameFL } from "../words";
 import { ActPanel } from "./ActPanel";
 import { ChooseFamily, useChosenFamily } from "./ChooseFamily";
-import { familyName, headChoices, headsAnother, joinedOf, joinFault } from "./changes";
+import { familyName, headChoices, headsAnother, inDoubt, joinedOf, joinFault } from "./changes";
 import { SuperInsurance } from "./SuperInsurance";
 import { useOffer } from "./useOffer";
 
@@ -32,7 +32,7 @@ function Form({ answer, lists, onScreen, onClose }: Given) {
   /** The server knows better than what was read a moment ago. */
   const [isHead, setHead] = useState(false);
   const [fault, setFault] = useState<string | null>(null);
-  const add = useSave("addToSuperFamily");
+  const add = useSave("addToSuperFamily", { words: inDoubt });
   const tell = useTell();
   const { offer, offerThen } = useOffer(lists, onClose);
   useUnsaved(chosen.PatNum !== null && !add.isSaving && !offer);

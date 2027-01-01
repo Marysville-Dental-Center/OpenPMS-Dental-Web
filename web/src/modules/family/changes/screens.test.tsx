@@ -420,6 +420,20 @@ test("a move whose answer was lost: the same once more is the same move", async 
   expect(second).toBe(first);
 });
 
+test("a super family begun without an answer is done and not saved, and once more is the same", async () => {
+  await open();
+  others["POST /patients/912/AddToSuperFamily"] = lost;
+  fireEvent.click((await card("Super family")).getByRole("button", { name: "Add" }));
+  expect(
+    await screen.findByText("No answer came, so it may be done already. Press Try again: it is done only once."),
+  ).toBeTruthy();
+  others["POST /patients/912/AddToSuperFamily"] = (say) => say(200, { Guarantor: 912, SuperFamily: 912, Members: [] });
+  fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("Anna Sample is the head of a new super family now.")).toBeTruthy();
+  const [first, second] = sent("POST /patients/912/AddToSuperFamily").map((one) => one.headers.get("Idempotency-Key"));
+  expect(second).toBe(first);
+});
+
 test("who leaves a move without an answer sees the family as it is stored now", async () => {
   await open();
   others["POST /patients/913/Move"] = () => {

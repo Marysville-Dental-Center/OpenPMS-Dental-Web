@@ -7,6 +7,10 @@ import type { Lists } from "../lists";
 import { billingType, clinic, date, feeSchedule, nameFL, spaced } from "../words";
 
 type Family = Pick<Schemas["PatientFamily"], "Guarantor" | "SuperFamily" | "SuperFamilyGuarantors">;
+
+/** What one does to a family is done and not saved: so it is called when no answer came. */
+export const inDoubt = { done: "done", again: "Try again" } as const;
+
 export type Way = "existing" | "new";
 
 /** What is said before a move, as in the questions of the Windows app. */

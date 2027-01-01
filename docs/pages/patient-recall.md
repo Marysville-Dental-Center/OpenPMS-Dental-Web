@@ -31,6 +31,8 @@ The interval takes 0 to 127 years and 0 to 255 months, weeks and days. The time 
 
 If a colleague has changed the same recall meanwhile, the save is refused. The form then has what is stored now, with what was typed on top, and says so.
 
+When no answer comes to a new recall, only the same save can go again, and the recall is there once. The Windows app also asks when the same recall was sent without an answer from another window. Here that holds for the page one is on; another tab knows nothing of it.
+
 ## From another page
 
 `openPanel("patient-recall", { PatNum, RecallNum })`; with `RecallNum` that one is open at first.
