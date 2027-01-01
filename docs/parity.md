@@ -1261,6 +1261,8 @@ screen, one action for a whole save. A new operation comes last. What is left:
 | S1 | The built-in layouts of sheets, in `forms-setup` and `sheet-editor`: to look at one and to copy it | `saveSheetDef` makes a copy from the fields that are sent. Nothing gives those of a built-in layout: `fillSheet` with `BuiltIn` answers a filled sheet, without the words in brackets | One read for the screen, by the kind of sheet: the built-in layouts of that kind, each in the form of `getSheetDefWhole`, and S2. No table has them, so no operation of a table can be widened | A read for a screen | 6 |
 | S2 | What can be put on a sheet of each kind, in `sheet-editor`: fields, check boxes with their values, tables with their columns, words in brackets | They stand in the program only. A list in the page would be old with the next version | In the answer of S1 | In S1 | 7 |
 | S4 | What uses a layout, before it is deleted, in `forms-setup` | The refusal of `deleteSheetDef` names it (`UsedBy`). The page reads most of it from the lists, but not the forms that patients fill on a shared device, nor payment plans | One more member of `getSheetDefWhole`, `UsedBy`, with the number of each | A member | 6 |
+| Y1 | One's own e-mail address, in `me` | In the Windows app every user edits their own. `createEmailAddress`, `updateEmailAddress`, the password and the sign-in want `Setup` from everybody. Without it `me` shows the address to read | They let somebody save the address that is their own (`UserNum`) | A rule | 1 |
+| Y2 | One's own user name and password for Oryx, in `me` | `setUserOdPrefs` takes `ProgramPassword`, which the Windows app enciphers with the practice's key before it sends it. A page doesn't have that key | It takes the password as it is typed and enciphers it itself, said by a feature | A value | 6 |
 | H1 | The summary of care as a document, in `ehr`, and for each marked patient in EHR Patient Export (`report`; `listPatientsForExport` finds them) | The job `HieExport` makes one for each patient, into a folder. A page can't ask for that of one patient | **With the server after 1.0.0:** the same document for one patient, as a file and as a page to read, with the kinds that the Windows app makes: of a visit, for a colleague, for the patient | An operation | 7 |
 | H2 | Reading a summary of care that came from elsewhere, in `ehr` | Such a file is stored with the patient. Taking its problems, medications and allergies out of it stands in the Windows app only | **With the server after 1.0.0:** the file answered with its entries beside those of the patient, for Reconcile | An operation | 7 |
 | H3 | The measures of one patient, in `ehr`. **Only if wanted** | `listEhrMeasureEvents` has what was recorded. Which measures there are and whether each is met is worked out in the Windows app | The measures of a patient with what each lacks. Until then the page only says where each is entered | An operation | 7 |
@@ -1269,6 +1271,8 @@ screen, one action for a whole save. A new operation comes last. What is left:
 
 The rows with C and T come from the plans of [the Chart](pages/chart.md#what-is-missing) and of [the Treatment Plan](pages/treatment-plan.md#what-is-missing), and have the
 numbers they have there; O1 comes from [the Overview](pages/overview.md#one-read-for-the-page), O2 from [the Ortho Chart](pages/ortho-chart.md#what-is-missing), K1 from [Commlog](pages/commlog.md#left-out), K2 from [Communication](pages/communication.md#left-out), E1 from [E-mail](pages/email-compose.md#left-out), F1 and F4 from [Patient's insurance](pages/patient-insurance.md#discount-plan), H1 to H5 from [EHR](pages/ehr.md#what-waits), X1 from [Merge](pages/merge.md#what-is-missing), X2 from [Database maintenance](pages/database-maintenance.md#what-is-missing), V1 from [Dictation](pages/dictation.md#what-waits).
+numbers they have there; O1 comes from [the Overview](pages/overview.md#one-read-for-the-page), O2 from [the Ortho Chart](pages/ortho-chart.md#what-is-missing), K1 from [Commlog](pages/commlog.md#left-out), K2 from [Communication](pages/communication.md#left-out), E1 from [E-mail](pages/email-compose.md#left-out), F1 and F4 from [Patient's insurance](pages/patient-insurance.md#discount-plan), H1 to H5 from [EHR](pages/ehr.md#what-waits), X1 from [Merge](pages/merge.md#what-is-missing), X2 from [Database maintenance](pages/database-maintenance.md#what-is-missing).
+numbers they have there; O1 comes from [the Overview](pages/overview.md#one-read-for-the-page), O2 from [the Ortho Chart](pages/ortho-chart.md#what-is-missing), K1 from [Commlog](pages/commlog.md#left-out), K2 from [Communication](pages/communication.md#left-out), E1 from [E-mail](pages/email-compose.md#left-out), F1 from [Patient's insurance](pages/patient-insurance.md#discount-plan), H1 to H5 from [EHR](pages/ehr.md#what-waits), X1 from [Merge](pages/merge.md#what-is-missing), X2 from [Database maintenance](pages/database-maintenance.md#what-is-missing), Y1 and Y2 from [My settings](pages/me.md#what-is-missing).
 
 ### The list of scanners and printers (G10)
 
@@ -1351,7 +1355,7 @@ still missing:
 
 <!-- generated:features -->
 
-New features written down: 10. In both programs: 0.
+New features written down: 13. In both programs: 0.
 
 | Lacks it | Feature | Since | Place | Phase |
 |---|---|---|---|---|
@@ -1366,6 +1370,9 @@ New features written down: 10. In both programs: 0.
 | Windows app | What the server read from the payer stands in the verification list | 2027-01-01 | Insurance verification | 5 |
 | Windows app | An import by itself only fills what is empty and adds allergies and problems; the rest waits for the staff | 2027-01-01 | Forms | 2 |
 | Web app | An import by itself only fills what is empty and adds allergies and problems; the rest waits for the staff | 2027-01-01 | Forms | 2 |
+| Windows app | Who has a discount plan leads to each patient's insurance | 2027-01-01 | Discount plans | 5 |
+| Windows app | What each person may choose stands on one page | 2027-01-01 | My settings | 6 |
+| Windows app | What a page has asked the server, by name and time, as a text for support | 2027-01-01 | About | 6 |
 <!-- /generated -->
 
 ## Known differences

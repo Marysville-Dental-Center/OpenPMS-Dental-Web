@@ -23,6 +23,7 @@ POST	/appointments/{AptNum}/Arrive	arriveAppointment	save
 POST	/claimtrackings/Assign	assignClaimTrackings	save
 POST	/comm/calls/{CallNum}/AssignNumber	assignCommCallNumber	save
 POST	/frontdesk/pins	assignFrontdeskPin	save
+POST	/frontdesk/pins/Me/New	assignFrontdeskPinMe	save
 POST	/insverifies/Assign	assignInsVerifies	save
 POST	/claimpayments/{ClaimPaymentNum}/Attach	attachClaimsToClaimPayment	save
 POST	/eobattaches/Files	attachEob	file
@@ -90,6 +91,7 @@ GET	/codesystems/Counts	countCodeSystemCodes	read
 GET	/comm/inbox/Count	countCommInbox	read
 GET	/patients/Counts	countPatientsBy	read
 GET	/providers/{ProvNum}/Uses	countProviderUses	read
+GET	/insplans/Unused	countUnusedInsPlans	read
 POST	/patplans/Cover	coverPatients	save
 POST	/accounts	createAccount	save
 POST	/adjustments	createAdjustment	save
@@ -124,6 +126,7 @@ POST	/covcats	createCovCat	save
 POST	/covspans	createCovSpan	save
 POST	/creditcards	createCreditCard	save
 POST	/definitions	createDefinition	save
+POST	/discountplans	createDiscountPlan	save
 POST	/diseases	createDisease	save
 POST	/diseasedefs	createDiseaseDef	save
 POST	/documents	createDocument	save
@@ -481,6 +484,7 @@ GET	/dashboardlayouts/Groups/{DashboardGroupName}	getDashboardGroup	read
 GET	/definitions/{DefNum}	getDefinition	read
 GET	/deposits/List	getDepositList	read
 GET	/deposits/{DepositNum}/Whole	getDepositWhole	read
+GET	/discountplans/{DiscountPlanNum}	getDiscountPlan	read
 GET	/diseasedefs/{DiseaseDefNum}	getDiseaseDef	read
 GET	/displayfields/Categories/{Category}	getDisplayFieldsOfCategory	read
 GET	/documents/{DocNum}/File	getDocumentFile	read		120
@@ -524,6 +528,8 @@ GET	/feeschedgroups/{FeeSchedGroupNum}	getFeeSchedGroup	read
 GET	/feeschednotes/{FeeSchedNoteNum}	getFeeSchedNote	read
 GET	/fees/ToolRuns/{RunNum}	getFeeToolRun	read
 GET	/frontdesk/devices/{DeviceNum}	getFrontdeskDevice	read
+GET	/frontdesk/pins/Me	getFrontdeskPinMe	read
+GET	/health	getHealth	read
 GET	/imageadjustpresets/{ImageAdjustPresetNum}	getImageAdjustPreset	read
 GET	/imagedraws/{ImageDrawNum}	getImageDraw	read
 GET	/imagesmodules/{PatNum}	getImagesModule	read
@@ -698,6 +704,8 @@ POST	/mounts/Group	groupImagesIntoMount	save
 POST	/procmultivisits/Group	groupProcMultiVisits	save
 POST	/comm/inbox/{ContactNum}/Handle	handleCommInboxContact	save
 POST	/feescheds/HideUnused	hideUnusedFeeScheds	save		1800
+POST	/feescheds/HideUnused	hideUnusedFeeScheds	save
+POST	/insplans/HideUnused	hideUnusedInsPlans	save
 POST	/autonotes/Import	importAutoNotes	save
 POST	/cpts/Import	importCpts	save		600
 POST	/emailaddresses/{EmailAddressNum}/Certificates	importEmailAddressCertificate	save
@@ -759,6 +767,7 @@ GET	/cpts	listCpts	read
 GET	/creditcards	listCreditCards	read
 GET	/cvxs	listCvxs	read
 GET	/deflinks	listDefLinks	read
+GET	/discountplans/{DiscountPlanNum}/Patients	listDiscountPlanPatients	read
 GET	/discountplansubs	listDiscountPlanSubs	read
 GET	/discountplans	listDiscountPlans	read
 GET	/documents	listDocuments	read
@@ -772,6 +781,7 @@ GET	/ehrlabs	listEhrLabs	read
 GET	/ehrmeasureevents	listEhrMeasureEvents	read
 GET	/ehrnotperformeds	listEhrNotPerformeds	read
 GET	/emailaddresses/{EmailAddressNum}/Certificates	listEmailAddressCertificates	read
+GET	/emailaddresses	listEmailAddresses	read
 GET	/emailattaches	listEmailAttaches	read
 POST	/emailmessages/Contacts	listEmailContacts	read
 GET	/emailmessages	listEmailMessages	read
@@ -1163,6 +1173,7 @@ POST	/emailaddresses/{EmailAddressNum}/Password	setEmailAddressPassword	save
 POST	/emailmessages/{EmailMessageNum}/Attachments	setEmailMessageAttachments	save
 POST	/patients/{PatNum}/SetFamilyBillingType	setFamilyBillingType	save		1800
 POST	/definitions/{DefNum}/ShowForClaimAttach	setImageCategoryShownForClaimAttach	save
+POST	/insplanpreferences/Set	setInsPlanPreferences	save
 POST	/grouppermissions/SetItems	setItemPermissions	save
 POST	/languagepats/Set	setLanguagePat	save
 POST	/medlabs/{MedLabNum}/Provider	setMedLabProvider	save
@@ -1265,6 +1276,7 @@ PUT	/covcats/{CovCatNum}	updateCovCat	save
 PUT	/covspans/{CovSpanNum}	updateCovSpan	save
 PUT	/creditcards/{CreditCardNum}	updateCreditCard	save
 PUT	/definitions/{DefNum}	updateDefinition	save
+PUT	/discountplans/{DiscountPlanNum}	updateDiscountPlan	save
 PUT	/diseases/{DiseaseNum}	updateDisease	save
 PUT	/diseasedefs/{DiseaseDefNum}	updateDiseaseDef	save
 PUT	/documents/{DocNum}	updateDocument	save

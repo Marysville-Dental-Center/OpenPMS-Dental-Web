@@ -23,6 +23,7 @@ arriveAppointment
 assignClaimTrackings
 assignCommCallNumber
 assignFrontdeskPin
+assignFrontdeskPinMe
 assignInsVerifies
 attachClaimsToClaimPayment
 attachEob
@@ -90,6 +91,7 @@ countCodeSystemCodes
 countCommInbox
 countPatientsBy
 countProviderUses
+countUnusedInsPlans
 coverPatients
 createAccount
 createAdjustment
@@ -124,6 +126,7 @@ createCovCat
 createCovSpan
 createCreditCard
 createDefinition
+createDiscountPlan
 createDisease
 createDiseaseDef
 createDocument
@@ -481,6 +484,7 @@ getDashboardGroup
 getDefinition
 getDepositList
 getDepositWhole
+getDiscountPlan
 getDiseaseDef
 getDisplayFieldsOfCategory
 getDocumentFile
@@ -524,6 +528,8 @@ getFeeSchedGroup
 getFeeSchedNote
 getFeeToolRun
 getFrontdeskDevice
+getFrontdeskPinMe
+getHealth
 getImageAdjustPreset
 getImageDraw
 getImagesModule
@@ -698,6 +704,7 @@ groupImagesIntoMount
 groupProcMultiVisits
 handleCommInboxContact
 hideUnusedFeeScheds
+hideUnusedInsPlans
 importAutoNotes
 importCpts
 importEmailAddressCertificate
@@ -759,6 +766,7 @@ listCpts
 listCreditCards
 listCvxs
 listDefLinks
+listDiscountPlanPatients
 listDiscountPlanSubs
 listDiscountPlans
 listDocuments
@@ -772,6 +780,7 @@ listEhrLabs
 listEhrMeasureEvents
 listEhrNotPerformeds
 listEmailAddressCertificates
+listEmailAddresses
 listEmailAttaches
 listEmailContacts
 listEmailMessages
@@ -1163,6 +1172,7 @@ setEmailAddressPassword
 setEmailMessageAttachments
 setFamilyBillingType
 setImageCategoryShownForClaimAttach
+setInsPlanPreferences
 setItemPermissions
 setLanguagePat
 setMedLabProvider
@@ -1265,6 +1275,7 @@ updateCovCat
 updateCovSpan
 updateCreditCard
 updateDefinition
+updateDiscountPlan
 updateDisease
 updateDiseaseDef
 updateDocument
