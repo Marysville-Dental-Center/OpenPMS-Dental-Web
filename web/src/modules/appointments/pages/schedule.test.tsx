@@ -108,8 +108,7 @@ async function serve(
     return say(isMove ? { Appointment, Placement: "Kept", Warnings: [], Screen } : { ...Appointment, Screen });
   }
   if (pathname.endsWith("/SaveEdit")) {
-    const before = made.appointment(sent.AptNum)?.one;
-    if (headers.get("If-Match") !== before?.ETag)
+    if (!made.isNow(sent.AptNum, headers.get("If-Match")))
       return say({ type: "about:blank", title: "", status: 412, code: "precondition_failed" }, { status: 412 });
     const one = made.saveEdit(sent.AptNum, sent.Appointment);
     return say(saved(one, headers.get("Openpms-Screen")));

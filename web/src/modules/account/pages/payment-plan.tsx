@@ -6,6 +6,7 @@ import { useAddress } from "../../../app/address";
 import type { PageProps } from "../../../app/built";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
+import { isSameVersion } from "../../../app/version";
 import { useWhose } from "../../../app/whose";
 import { PageHead } from "../../../ui/Card";
 import { Empty, Failed, Loading, Locked } from "../../../ui/States";
@@ -71,7 +72,7 @@ function One({ which }: { which: Which }) {
 function Kept({ window, lists }: { window: PlanWindow; lists: Lists }) {
   const [begun, setBegun] = useState(window);
   const [isChanged, setChanged] = useState(false);
-  const isNewer = window.WholeETag !== begun.WholeETag;
+  const isNewer = Boolean(window.WholeETag) && !isSameVersion(window.WholeETag, begun.WholeETag);
   useEffect(() => {
     if (isNewer && !isChanged) setBegun(window);
   }, [isNewer, isChanged, window]);

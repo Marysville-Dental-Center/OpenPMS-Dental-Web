@@ -352,6 +352,24 @@ test("a quick hand pulls a card off the pinboard, though it never moved on it", 
   await settle();
 });
 
+test("Set Complete completes no procedures that one hasn't seen, and says which there are now", async () => {
+  practice.set({ ApptAllowFutureComplete: "1", FutureTransDatesAllowed: "1" });
+  const AptNum = await start("2027-04-19");
+  const shown = String(now(AptNum)?.ProcDescript);
+  // On another computer, and nobody has told this page yet.
+  made.saveWhole(
+    { AptNum, Appointment: { ProcDescript: "Something else" }, ProcNums: [] },
+    patients,
+    String(now(AptNum)?.ETag),
+  );
+  made.confirm(AptNum, 506);
+  await menu(AptNum, "Set Complete");
+  const told = await screen.findByText(/so it was not set complete/);
+  expect(told.textContent).toContain(`This screen showed: ${shown}. The appointment has now: Something else.`);
+  expect(now(AptNum)?.AptStatus).toBe("Scheduled");
+  await settle();
+});
+
 test("the practice's confirmation text from the menu, and its status with it", async () => {
   practice.instead.set("/comm/texts", ({ name }) =>
     name.startsWith("GET") ? undefined : { status: 201, body: { State: "Sent", ErrorCode: null } },

@@ -391,6 +391,8 @@ export function begin({ patients, change, screen }) {
     },
     "POST /appointments/{}/Complete": ({ session, request, nums: [AptNum] }) => {
       needs(session, "AppointmentEdit", "ProcComplCreate");
+      if (book.appointment(AptNum) && !book.isNow(AptNum, request.headers["if-match"]))
+        throw refuse(412, "changed_elsewhere", "Changed by somebody else");
       const one = book.change(AptNum, { AptStatus: "Complete" });
       if (!one) return pass;
       return {

@@ -10,6 +10,7 @@ import { useTell } from "../../app/notice";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
 import { useSave } from "../../app/saving";
+import { isSameVersion } from "../../app/version";
 import { fromArgb } from "../../ui/colors";
 import { screensOf, versionAfter } from "./saved";
 
@@ -28,9 +29,6 @@ type Before = Pick<
 const times = ["DateTimeArrived", "DateTimeSeated", "DateTimeDismissed"] as const;
 
 const none: readonly never[] = [];
-
-/** The same version in a header and in a body may differ in its quotes. */
-const bare = (etag: string): string => etag.replace(/^W\/|"/g, "");
 
 /** All there are, and those one may still choose. */
 export function useStatuses(): {
@@ -89,7 +87,7 @@ export function useSetStatus(): (before: Before, status: Status, name: string) =
           // Taken back only if nobody has changed it since.
           const now = await ask("getAppointmentEdit", { Path: { AptNum } });
           const current = now.data.Appointment?.ETag;
-          if (!version || !current || bare(current) !== bare(version)) {
+          if (!isSameVersion(current, version)) {
             tell({ kind: "warning", text: `${name}: someone else changed this meanwhile. It stays as it is.` });
             return;
           }

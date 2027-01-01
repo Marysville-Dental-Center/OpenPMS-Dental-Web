@@ -26,3 +26,5 @@ export function saveEdit(AptNum: number, changes: object): Changed;
 export function plain(one: object): object;
 export function move(AptNum: number, body: object, etag: string | null): Result;
 export function resize(AptNum: number, body: object, etag: string | null): Result;
+export function saveWhole(body: object, patients: readonly object[], etag: string | null): object | undefined;
+export function isNow(AptNum: number, etag: string | null): boolean;

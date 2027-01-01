@@ -302,6 +302,10 @@ function dice(seed) {
 const days = new Map();
 const byNumber = new Map();
 let version = 1;
+/** As the real server: a read that has more in it than the record says "x.y", where x is of the record alone, and a save takes either. */
+const withMore = (one) => ({ ...one, ETag: `"${recordOf(one.ETag)}.w"` });
+const recordOf = (etag) => String(etag).replaceAll('"', "").split(".", 1)[0];
+const isRecord = (etag, now) => recordOf(etag) === recordOf(now);
 const mark = (one) => {
   version += 1;
   one.ETag = `"${version}"`;
@@ -810,7 +814,7 @@ export function saveWhole({ AptNum, Appointment, ProcNums }, patients, etag) {
   }
   const found = byNumber.get(AptNum);
   if (!found) return null;
-  if (etag !== found.one.ETag) return "old";
+  if (!isRecord(etag, found.one.ETag)) return "old";
   const own = new Set(ProcNums);
   const kept = edit(AptNum, patients).Procedures.filter((one) => own.has(one.ProcNum));
   const CodeNums = kept.map((one) => one.CodeNum);
@@ -838,7 +842,7 @@ export function edit(AptNum, patients) {
     CarrierName: lists.Carriers[one.CarrierNum1 - 1].CarrierName,
   };
   return {
-    Appointment: one,
+    Appointment: withMore(one),
     PatInsPlan1: carrier || null,
     PatInsPlan2: null,
     HasInvalidPatPlans: false,
@@ -923,7 +927,7 @@ export const feeOf = (CodeNum) => codes[CodeNum - 1]?.[2] ?? 0;
 export function broken(AptNum, { Then = "Stay" }, etag) {
   const found = byNumber.get(AptNum);
   if (!found) return no(404, "not_found", "No such appointment");
-  if (etag !== found.one.ETag) return no(412, "precondition_failed", "Changed by somebody else");
+  if (!isRecord(etag, found.one.ETag)) return no(412, "precondition_failed", "Changed by somebody else");
   return {
     one: put(found, Then === "Unscheduled" ? { AptStatus: "UnschedList", Op: null } : { AptStatus: "Broken" }),
   };
@@ -932,10 +936,12 @@ export function broken(AptNum, { Then = "Stay" }, etag) {
 export function unschedule(AptNum, etag) {
   const found = byNumber.get(AptNum);
   if (!found) return no(404, "not_found", "No such appointment");
-  if (etag !== found.one.ETag) return no(412, "precondition_failed", "Changed by somebody else");
+  if (!isRecord(etag, found.one.ETag)) return no(412, "precondition_failed", "Changed by somebody else");
   return { one: put(found, { AptStatus: "UnschedList", Op: null }) };
 }
 
+/** Whether this is the version that is stored. */
+export const isNow = (AptNum, etag) => isRecord(etag, byNumber.get(AptNum)?.one.ETag);
 export function change(AptNum, changes) {
   const found = byNumber.get(AptNum);
   return found && put(found, changes);
@@ -979,7 +985,7 @@ const lunch = { AptDateTime: "2000-01-01T12:00:00", Pattern: "X".repeat(12) };
 export function move(AptNum, { AptDateTime, Op, Answers = {}, ...others }, etag) {
   const found = byNumber.get(AptNum);
   if (!found) return no(404, "not_found", "No such appointment");
-  if (etag !== found.one.ETag) return no(412, "precondition_failed", "Changed by somebody else");
+  if (!isRecord(etag, found.one.ETag)) return no(412, "precondition_failed", "Changed by somebody else");
   // An unscheduled or broken one is scheduled from there on.
   const isBack = found.one.AptStatus === "UnschedList" || found.one.AptStatus === "Broken";
   const next = { ...found.one, AptDateTime, Op, ...(isBack && { AptStatus: "Scheduled" }) };
@@ -1361,7 +1367,7 @@ export function openings({ AptNum, DateFrom, DateTo, MaxResults, ProvNums = [], 
 export function resize(AptNum, { Pattern }, etag) {
   const found = byNumber.get(AptNum);
   if (!found) return no(404, "not_found", "No such appointment");
-  if (etag !== found.one.ETag) return no(412, "precondition_failed", "Changed by somebody else");
+  if (!isRecord(etag, found.one.ETag)) return no(412, "precondition_failed", "Changed by somebody else");
   const next = { ...found.one, Pattern };
   while (next.Pattern.length > 1 && (inTheWay(next, found.day) || overlap(next, lunch)))
     next.Pattern = next.Pattern.slice(0, -1);

@@ -11,6 +11,7 @@ import { isCancelled, useSaveAsking } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
 import { isInDoubt, type Saved, useSave } from "../../../app/saving";
 import { toothShown } from "../../../app/teeth";
+import { isSameVersion } from "../../../app/version";
 import { Bar } from "../../../ui/Bar";
 import { type Blocked, Button, blockedText } from "../../../ui/Button";
 import { Card, Facts } from "../../../ui/Card";
@@ -246,7 +247,7 @@ export function AdjustmentForm({
   };
 
   // Somebody else has changed it. Who has typed nothing yet simply gets that.
-  const isOld = window.RowETag !== etag;
+  const isOld = Boolean(window.RowETag) && !isSameVersion(window.RowETag, etag);
   const anew = useRef(onAnew);
   anew.current = onAnew;
   const isUntouched = !isChanged && busy === null;

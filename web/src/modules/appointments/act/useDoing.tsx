@@ -3,7 +3,7 @@
 // and the way back where there is one.
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ask as read } from "../../../api/client";
+import { ApiError, ask as read } from "../../../api/client";
 import type { Operations, Schemas } from "../../../api/types";
 import type { Step } from "../../../app/automations/steps";
 import { useAutomations } from "../../../app/automations/useAutomations";
@@ -16,6 +16,7 @@ import { troubleOf } from "../../../app/problems";
 import { type Answers, isCancelled, useSaveAsking } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
 import { isInDoubt, useSave } from "../../../app/saving";
+import { isSameVersion } from "../../../app/version";
 import type { Blocked } from "../../../ui/Button";
 import { useToday } from "../../../ui/dates";
 import { isShown } from "../book/selected";
@@ -89,9 +90,13 @@ export function useDoing() {
     const place = lists?.Operatories.find(({ OperatoryNum }) => OperatoryNum === one.Op)?.OpName;
     return [one.name, whenText(one), place].filter(Boolean).join(", ");
   };
-  const refused = (one: Subject, error: unknown) => {
+  const refused = (one: Subject, error: unknown, because = "") => {
     readAgain();
     if (isCancelled(error)) return;
+    if (because) {
+      tell({ kind: "danger", text: `${one.name} stays as it was: ${because}` });
+      return;
+    }
     const { title, text } = troubleOf(error);
     tell({
       kind: "danger",
@@ -104,6 +109,19 @@ export function useDoing() {
       text: [text, ...warnings].join(". "),
       ...(undo && { undo }),
     });
+  /**
+   * Set Complete completes, and charges, the procedures that are stored. When it was refused because they are others than one sees here, both
+   * are said, as the Windows app does (AppointmentCompletion.ThrowIfProceduresChanged).
+   */
+  const otherProcedures = async (one: Subject, error: unknown): Promise<string> => {
+    if (!(error instanceof ApiError && error.status === 412)) return "";
+    const now = await read("getAppointmentEdit", { Path: { AptNum: one.AptNum }, Query: { Parts: [] } }).catch(
+      () => null,
+    );
+    const stored = now?.data.Appointment?.ProcDescript ?? one.ProcDescript;
+    if (stored === one.ProcDescript) return "";
+    return `The procedures of this appointment were changed in another window or on another computer, so it was not set complete. This screen showed: ${one.ProcDescript || "none"}. The appointment has now: ${stored || "none"}. Please look at it, and set it complete again.`;
+  };
   const closeIfShown = (one: Subject) => {
     if (isShown(one.AptNum)) panel.close();
   };
@@ -264,7 +282,8 @@ export function useDoing() {
       ),
     );
     if (!saved.ok) {
-      refused(one, saved.error);
+      const others = await otherProcedures(one, saved.error);
+      refused(one, saved.error, others);
       return;
     }
     const { Appointment, Procedures, Warnings } = saved.data;
@@ -298,7 +317,7 @@ export function useDoing() {
     try {
       // The deletion itself asks for no version, as it can be for many at once.
       const { data } = await read("getAppointmentEdit", { Path: { AptNum: one.AptNum } });
-      if (data.Appointment && data.Appointment.ETag !== one.ETag) {
+      if (data.Appointment && !isSameVersion(data.Appointment.ETag, one.ETag)) {
         readAgain();
         tell({ kind: "warning", text: `${one.name}: ${elsewhere}` });
         return;
