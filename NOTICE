@@ -259,6 +259,19 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later, and
       what the log is told in the first two of them, the fork's own part,
       AGPL-3.0-or-later
+  web/src/modules/imaging/drawing/
+    how lines, areas, texts and findings show on an image and over the slots of
+    a mount, written anew
+      from OpenPmsDental/User Controls/ControlImageDisplay.cs (DrawDrawings,
+      DrawDrawing, MeasureTextDrawn, GetViewerBitmap, IsDrawingInPlace) and
+      OpenPmsDentalBusiness/Imaging/ImageHelper.cs (DrawDrawings,
+      GetBitmapOfDocumentFromDb)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+    masks.ts: how birth dates and Social Security numbers are masked in texts
+      from OpenPmsDentalBusiness/Imaging/PrivateShapes.cs and
+      PictureTextMask.cs, and Misc/MessageTextShown.cs (MaskByPattern) and
+      MessageTextShown.Own.cs (MaskOwnNumbers), the fork's own part,
+      AGPL-3.0-or-later
   web/src/modules/imaging/keep.ts
     what is open and how wide the list is stay for the person, written anew
       from WpfControlsOD/UI/Controls/ImagingModule/ImageSelector.xaml.cs

@@ -3,7 +3,7 @@
 //
 //     <Inside id="image-file" PatNum={912} chosenFor={{ For: "Claim", ClaimNum: 71 }} onFile={(file, row) => ...} onCancel={() => ...} />
 //
-// A picture comes as it shows in Imaging, turned and cropped and with its brightness, as a JPEG; a PDF as it is stored.
+// A picture comes as it shows in Imaging, turned and cropped, with its brightness and with what is drawn on it, as a JPEG; a PDF as it is stored.
 import { useState } from "react";
 import { ask } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
@@ -11,6 +11,7 @@ import { useTell } from "../../../app/notice";
 import { troubleOf } from "../../../app/problems";
 import { Loading } from "../../../ui/States";
 import { fileKindOf } from "../answers";
+import { drawnOnItself } from "../drawing/shownHere";
 import { ImagePicker, type ImagePickerProps } from "../ImagePicker";
 import { asShown } from "../out/asShown";
 
@@ -39,7 +40,8 @@ async function fileOf(row: Row, { PatNum, chosenFor }: Pick<ImageFileProps, "Pat
     return new File([data], name, { type: "application/pdf" });
   }
   const { data } = await ask("getDocumentView", { Path, Query: reason });
-  const { sheet } = await asShown({ is: "image", document: data.Document }, PatNum, { asking: { reason } });
+  const how = { asking: { reason }, drawn: () => drawnOnItself(data) };
+  const { sheet } = await asShown({ is: "image", document: data.Document }, PatNum, how);
   return new File([await sheet.toFile("image/jpeg")], `${name.replace(/\.[^.]*$/, "")}.jpg`, { type: "image/jpeg" });
 }
 

@@ -2,7 +2,7 @@
 
 import { type ReactNode, useId, useRef } from "react";
 import { type AidsInUse, paintOf } from "./aids";
-import { CropMarks, cropTool, Pill, type Turning, ZoomPill } from "./Controls";
+import { CropMarks, cropTool, OnPicture, Pill, type Turning, ZoomPill, zoomOf } from "./Controls";
 import { type Filters, filterWords, NO_FILTERS } from "./filters";
 import { lieWords, type Orientation, type Size } from "./geometry";
 import styles from "./ImageViewer.module.css";
@@ -25,6 +25,7 @@ export function ZoomView({
   acts,
   aids,
   filters = NO_FILTERS,
+  drawn,
   children,
 }: {
   size: Size;
@@ -41,6 +42,8 @@ export function ZoomView({
   aids?: AidsInUse | undefined;
   /** What the picture has in it already. Said below it, as of an X-ray. */
   filters?: Filters | undefined;
+  /** What is drawn on it, as SVG in its pixels. `zoom`: so many points of the screen are one of them. */
+  drawn?: ((zoom: number) => ReactNode) | undefined;
   children: ReactNode;
 }) {
   const ids = useId();
@@ -55,9 +58,7 @@ export function ZoomView({
     acts,
   );
   const afterCrop = (isDone: boolean) => (isDone ? stage.end("Cropped") : stage.clear());
-  const { view, matrix, clip } = stage;
-  const { a, b, c, d, e, f } = matrix;
-  const place = [a, b, c, d, e, f].map((value) => value / view.ratio).join(" ");
+  const { view, clip } = stage;
 
   return (
     <section className={`${styles.viewer} ${styles.onPicture}`} aria-label={label}>
@@ -82,21 +83,10 @@ export function ZoomView({
           {...stage.events}
         >
           {stage.hasSize && (
-            <svg className={styles.content} aria-hidden="true">
-              {clip && (
-                <clipPath id={`${ids}clip`}>
-                  <rect
-                    x={clip.x / view.ratio}
-                    y={clip.y / view.ratio}
-                    width={clip.width / view.ratio}
-                    height={clip.height / view.ratio}
-                  />
-                </clipPath>
-              )}
-              <g clipPath={clip ? `url(#${ids}clip)` : undefined}>
-                <g transform={`matrix(${place})`}>{children}</g>
-              </g>
-            </svg>
+            <OnPicture stage={stage} className={styles.content}>
+              {children}
+              {drawn?.(zoomOf(stage))}
+            </OnPicture>
           )}
         </div>
         <CropMarks stage={stage} />

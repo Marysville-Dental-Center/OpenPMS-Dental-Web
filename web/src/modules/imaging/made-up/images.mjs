@@ -267,6 +267,9 @@ const slotsOf = (MountNum) =>
     ToothNumbers: keptMounts.get(MountNum)?.teeth[slot.MountItemNum] ?? slot.ToothNumbers,
   }));
 
+/** What is drawn, by image or mount. */
+const drawingsOf = new Map();
+let drawingsMade = 1;
 /** What was saved of a document since this began: its fields, its filters, and how often. */
 const kept = new Map();
 const versionOf = (DocNum) => `"${DocNum}-${kept.get(DocNum)?.count ?? 0}"`;
@@ -317,6 +320,7 @@ export function forgetSaves() {
   keptMounts.clear();
   goneMounts.clear();
   made.clear();
+  drawingsOf.clear();
   presets.clear();
   presets.set(1, {
     ImageAdjustPresetNum: 1,
@@ -338,6 +342,35 @@ forgetSaves();
 const beside = 50;
 const isBeside = (MountItemNum) => MountItemNum % 100 >= beside;
 const besideOf = (MountNum) => (made.has(MountNum) ? MountNum * 100 : 0) + beside;
+// ---- What is drawn. One of an image has the image's number in its own, so that no two are the same.
+
+const onMount = (ImageDrawNum, more) => drawing({ ImageDrawNum, DocNum: null, MountNum: 912, ...more });
+/** Nobody has drawn on a mount but on the one of the first patient. */
+const atFirst = {
+  m912: [
+    onMount(912_901, { DrawType: "ScaleValue", DrawingSegment: "10 1 mm" }),
+    onMount(912_902, { ColorDraw: -256, DrawingSegment: "60,60;180,90;240,160" }),
+    onMount(912_903, {
+      DrawType: "Text",
+      DrawText: "400,40;Watch this",
+      ColorBack: -1,
+      FontSize: 14,
+      DrawingSegment: "",
+    }),
+  ],
+};
+/** `key`: "d912001" or "m912". */
+function drawnOn(key, first = atFirst[key] ?? []) {
+  if (!drawingsOf.has(key)) drawingsOf.set(key, first);
+  return drawingsOf.get(key);
+}
+const drawnOnDocument = ({ Document: { DocNum }, drawings }) =>
+  drawnOn(
+    `d${DocNum}`,
+    drawings.map((one) => ({ ...one, DocNum, ImageDrawNum: DocNum * 100 + one.ImageDrawNum })),
+  );
+const drawingVersion = (one) => `"${crc32(Buffer.from(JSON.stringify(one)))}"`;
+
 /** In which mount an image is. The first ones are in that of the patient for whom they were made. */
 const mountNumOf = ({ DocNum, MountItemNum }) =>
   MountItemNum >= firstMade * 100 ? Math.floor(MountItemNum / 100) : Math.floor(DocNum / 1000);
@@ -698,7 +731,7 @@ export function imagesAnswer(method, url, patients) {
       ],
       Guides: made.get(number)?.guides ?? [],
       Documents: inMount.map(shown),
-      Drawings: [],
+      Drawings: drawnOn(`m${number}`),
       Covers: { PatNums: [mountOf(number).PatNum] },
     };
   }
@@ -714,7 +747,7 @@ export function imagesAnswer(method, url, patients) {
     case "document":
       return {
         ...shown(one),
-        Drawings: one.drawings,
+        Drawings: drawnOnDocument(one),
         Place: Document.MountItemNum
           ? {
               MountNum: mountNumOf(Document),
@@ -783,6 +816,15 @@ export function savesOf({ patients, change }) {
     change({ Type: `document.${what}`, Resource: "documents", Key: DocNum, PatNum });
   const tellMount = (MountNum, what = "updated", { PatNum } = mountOf(MountNum)) =>
     change({ Type: `mount.${what}`, Resource: "mounts", Key: MountNum, PatNum });
+  const drawingOf = (number, ETag) => {
+    for (const [key, all] of drawingsOf) {
+      const one = all.find(({ ImageDrawNum }) => ImageDrawNum === number);
+      if (one && ETag !== undefined && ETag !== drawingVersion(one)) throw old();
+      if (one) return { key, one };
+    }
+    throw refuse(404, "not_found", "There is no such drawing");
+  };
+  const tellDrawn = ({ DocNum, MountNum }) => (MountNum ? tellMount(MountNum) : tellDocument(DocNum));
   const mountSeen = (MountNum, ETag) => {
     if (!hasMount(MountNum, patients)) throw refuse(404, "not_found", "There is no such mount");
     if (ETag !== mountVersion(MountNum)) throw old();
@@ -888,6 +930,45 @@ export function savesOf({ patients, change }) {
       }
       answer.setHeader("ETag", versionOf(DocNum));
       return documentOf(DocNum, patients).Document;
+    },
+    "GET /imagedraws/{}": ({ nums: [number], answer }) => {
+      const { one } = drawingOf(number);
+      answer.setHeader("ETag", drawingVersion(one));
+      return one;
+    },
+    "POST /imagedraws": ({ session, given, answer }) => {
+      needs(session, "ImageEdit");
+      const key = given.MountNum ? `m${given.MountNum}` : `d${given.DocNum}`;
+      // The numbers that the first ones have must be known before.
+      if (given.DocNum) drawnOnDocument(documentOf(given.DocNum, patients));
+      const one = { DocNum: null, MountNum: null, ...given, ImageDrawNum: 500_000_000 + drawingsMade++ };
+      const isOther = ({ DrawType }) => DrawType !== "ScaleValue" || one.DrawType !== "ScaleValue";
+      drawingsOf.set(key, [...drawnOn(key).filter(isOther), one]);
+      tellDrawn(one);
+      answer.setHeader("ETag", drawingVersion(one));
+      return one;
+    },
+    "PUT /imagedraws/{}": ({ session, nums: [number], given, request, answer }) => {
+      needs(session, "ImageEdit");
+      const { key, one } = drawingOf(number, request.headers["if-match"]);
+      const now = { ...one, ...given };
+      drawingsOf.set(
+        key,
+        drawingsOf.get(key).map((other) => (other === one ? now : other)),
+      );
+      tellDrawn(now);
+      answer.setHeader("ETag", drawingVersion(now));
+      return now;
+    },
+    "DELETE /imagedraws/{}": ({ session, nums: [number], request }) => {
+      needs(session, "ImageEdit");
+      const { key, one } = drawingOf(number, request.headers["if-match"]);
+      if (one.Finding) throw refuse(409, "analysis_finding", "This was found by the analysis");
+      drawingsOf.set(
+        key,
+        drawingsOf.get(key).filter((other) => other !== one),
+      );
+      tellDrawn(one);
     },
     "PUT /documents/{}/Thumbnail": ({ nums: [DocNum], request, given: { Picture } }) => {
       anyOf({ DocNum, ETag: request.headers["if-match"] });

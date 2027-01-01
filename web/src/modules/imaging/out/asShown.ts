@@ -6,6 +6,8 @@ import { ApiError } from "../../../api/client";
 import { fromArgb } from "../../../ui/colors";
 import { placement, shownSize, WHOLE } from "../../../ui/image-viewer/geometry";
 import { type MountAnswer, type MountedDocument, type MountSlot, wordsOf } from "../answers";
+import { paintDrawings } from "../drawing/paint";
+import type { ShownDrawing } from "../drawing/shownHere";
 import { lieInViewer, partsOf, placeInSlot, type Size } from "../layout";
 import type { MountPicture } from "../MountLayout";
 import { type Asking, LARGEST, loadSmaller, loadWhole } from "../pictures";
@@ -19,7 +21,7 @@ export type Item =
   | { is: "slot"; document: MountedDocument; slot: MountSlot; mount: MountAnswer }
   | { is: "mount"; mount: MountAnswer };
 
-export interface Drawn {
+export interface Made {
   sheet: Sheet;
   /** What a person should know about it. */
   notes: string[];
@@ -33,7 +35,11 @@ export interface How {
   /** Where the picture leaves something free, as one that is turned by a few degrees does. */
   ground?: string;
   asking?: Asking;
+  /** What is drawn on it, in its pixels, or in those of the mount for one of its slots. Without it, it is left out. */
+  drawn?: Drawn | undefined;
 }
+/** `size`: of the image as it was taken. */
+export type Drawn = (size: Size) => readonly ShownDrawing[];
 
 /** More of a mount no browser draws for sure. */
 const LARGEST_SHEET = 8192;
@@ -44,16 +50,22 @@ const MOST_POINTS = 2 ** 26;
 const AT_ONCE = 4;
 
 /** `patNum`: nobody else's images are drawn. */
-export async function asShown(item: Item, patNum: number, how: How = {}): Promise<Drawn> {
+export async function asShown(item: Item, patNum: number, how: How = {}): Promise<Made> {
   if (item.is === "image") return imageAsShown(item.document, patNum, how);
   const { Mount } = item.mount;
   if (Mount.PatNum !== patNum) throw new NotTheirs();
   const back = fromArgb(Mount.ColorBack ?? 0) ?? "#000000";
   if (item.is === "mount") return mountAsShown(item.mount, patNum, back, how);
   const size = sizeOf(item.slot);
+  const { Xpos = 0, Ypos = 0 } = item.slot;
   const sheet = sheetOf(size, back);
   const isThere = await drawInSlot(sheet, sheet.width / size.width, item.slot, { x: 0, y: 0 }, item.document, patNum);
   if (!isThere) throw new NotReadable();
+  if (how.drawn) {
+    const scale = sheet.width / size.width;
+    sheet.pen.setTransform(scale, 0, 0, scale, -Xpos * scale, -Ypos * scale);
+    paintDrawings(sheet.pen, how.drawn(size), sizeOf(Mount), scale);
+  }
   return { sheet, notes: [] };
 }
 
@@ -86,8 +98,8 @@ function sheetOf(size: Size, ground: string, longest = LARGEST_SHEET): Sheet {
 async function imageAsShown(
   document: MountedDocument,
   patNum: number,
-  { longest = LARGEST, isWhole = false, ground = "#000000", asking = {} }: How,
-): Promise<Drawn> {
+  { longest = LARGEST, isWhole = false, ground = "#000000", asking = {}, drawn }: How,
+): Promise<Made> {
   if (document.PatNum !== patNum) throw new NotTheirs();
   const loading = isWhole
     ? loadWhole(document.DocNum ?? 0, asking)
@@ -105,6 +117,7 @@ async function imageAsShown(
   const { a, b, c, d, e, f } = placement(sheet, picture, lie, WHOLE);
   sheet.pen.setTransform(a, b, c, d, e, f);
   sheet.pen.drawImage(bitmap, 0, 0, picture.width, picture.height);
+  if (drawn) paintDrawings(sheet.pen, drawn(picture), picture, scale, lie);
   bitmap.close();
   const isSmaller = (isWhole || longest >= LARGEST) && scale < 1;
   const now = isWhole ? Math.max(sheet.width, sheet.height) : LARGEST;
@@ -119,8 +132,8 @@ async function mountAsShown(
   mount: MountAnswer,
   patNum: number,
   back: string,
-  { longest, asking }: How,
-): Promise<Drawn> {
+  { longest, asking, drawn }: How,
+): Promise<Made> {
   const { Mount } = mount;
   const sheet = sheetOf(sizeOf(Mount), back, longest);
   const { pen } = sheet;
@@ -140,6 +153,10 @@ async function mountAsShown(
   for (const { slot } of places) {
     const { width, height } = sizeOf(slot);
     pen.strokeRect((slot.Xpos ?? 0) * scale, (slot.Ypos ?? 0) * scale, width * scale, height * scale);
+  }
+  if (drawn) {
+    pen.setTransform(scale, 0, 0, scale, 0, 0);
+    paintDrawings(pen, drawn(sizeOf(Mount)), sizeOf(Mount), scale);
   }
   return { sheet, notes };
 }

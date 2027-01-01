@@ -50,11 +50,11 @@ What the security log says is written by the API with the save.
 | Choose an item | | "Document was previously deleted", "Mount was previously deleted": the list is read again | | 1 |
 | Open or close a category, width of the list | | Nothing. If it can't be kept, it lasts until the person logs off | `setUserOdPrefs`, a moment after the last change and marked as something the page does by itself: a row `ImageCategoryExpanded` for each open category, and `ImageSelectorWidth` | 4, built |
 | Move to another category | `ImageEdit` by date; signed: `SignedImageEdit` too | "Move to another category?", with the item and the category. Not into a hidden one. A mount goes with its images | `updateDocument` or `updateMount`, `Reason` `Category` | 4, built |
-| Print | | Asks first when something is drawn on it, as that isn't on the paper | `logPrinting` `Image` or `Mount`, `Printed`, before the browser's print window opens; without that line it doesn't open. A PDF opens in a panel: `ImagePdf`, `Previewed` when it shows there and `Printed` at each press of Print | 4, built |
+| Print | | With what is drawn on it | `logPrinting` `Image` or `Mount`, `Printed`, before the browser's print window opens; without that line it doesn't open. A PDF opens in a panel: `ImagePdf`, `Previewed` when it shows there and `Printed` at each press of Print | 4, built |
 | Print All in Category | | Images and PDFs, no mounts; what isn't printed stands there by name, and the button says when there is nothing to print | For each image one line `Printed`, and then one print window for up to 50 of them. Each PDF is printed by itself | 4, built |
 | Download | `ImageExport` by date | The file as it is stored, of any kind. Of an image it says that brightness, turning, crop and drawings aren't in it | `logAuditLines` `ImageExported`, then `getDocumentFile` with `Attachment`. Without the line in the log no file is given out | 1 |
-| Export, Export TIFF | `ImageExport` by date; of a mount by the mount's | As it shows. Asks first when something is drawn on it, as that isn't in the file. TIFF only of an image that is one | `logAuditLines` `ImageExported`, before the file is given out; for an image in a mount with the number of both. Without the line there is no file | 4, built |
-| Copy (`Ctrl+C`), Copy without drawings | | Copy can't be used while something is drawn on it that the page doesn't show; the other one can | `logAuditLines` `ImageCopied`, before it is copied; without the line nothing is | 4, built |
+| Export, Export TIFF | `ImageExport` by date; of a mount by the mount's | As it shows, with what is drawn on it. TIFF only of an image that is one | `logAuditLines` `ImageExported`, before the file is given out; for an image in a mount with the number of both. Without the line there is no file | 4, built |
+| Copy (`Ctrl+C`), Copy without drawings | | With what is drawn on it, or without | `logAuditLines` `ImageCopied`, before it is copied; without the line nothing is | 4, built |
 | Delete | `ImageDelete` by date; signed: `SignedImageEdit` too | Asks with description and day, and says when it is signed and when the other image of a 16-bit pair goes along; of a mount, how many images go. Refused while a sheet, a task or a laboratory order has it. Then the item above it is chosen | `deleteDocument`; `deleteMount` with `WithImages`, the images that were seen in it | 4, built |
 | Delete several | As above, for each | One question with each by name and day, and what goes along; below them those that stay, each with the reason | The same, one after another, as the API has no save for several | 4, built |
 | Group into Mount... | `ImageCreate`; `ImageEdit` by date and `SignedImageEdit` for each | Only single images ([mounts](mount.md#group-into-mount)) | `groupImagesIntoMount` | 4, built |
@@ -144,7 +144,12 @@ of the image is empty and doesn't show the one before.
 
 **Long lists.** List and strip make only the items near the view. Tried with 500 images in one category.
 
-**What doesn't show yet is said above the image,** so that nobody takes it for not being there: drawings and findings of the image analysis. Mounts, photos and the small picture that comes first have the filters in them.
+**What is drawn shows,** and what the image analysis has found, but for the parts of the teeth, which the Windows app hides at first too. An image in a mount shows what is drawn on the mount over its slot. What was drawn on it before it came
+into the mount doesn't show there; a line above it says so, as it shows again once the image is taken out. Mounts, photos and the small picture that comes first have the filters in them.
+
+**Birth dates and Social Security numbers in texts.** Who may not see birth dates (`PatientDOBView`) or Social Security numbers (`PatientSSNView`) sees them masked in texts on images and mounts, as in the Windows app: on the screen, in what a
+screen reader says, and in the picture to choose from for another form. The page doesn't know the patient's own and doesn't ask for them, so it goes by the shape, and by a word before it such as DOB: every full date, nine digits written as such a number, and
+four digits after SSN (`drawing/masks.ts`). Tooth numbers, lengths, a year alone and times stay, and so do the words of the image analysis. What is printed, exported, copied or stored is whole.
 
 **The strip** (`PictureStrip`) is a list of small pictures: arrows choose, `Home` and `End` go to the ends, `Enter` or a double click opens, a right click or the menu key asks for the
 menu. It gets rows and a function that asks for a picture. Pictures are asked for when they come near the view.
@@ -211,7 +216,7 @@ The page must never show one patient's image as another's. So it was decided:
 
 - **Videos:** which part plays is chosen in the Windows app (**Set start**, **Set end**), and so is **Save frame as photo**. The whole file comes before it plays, so a long film lets one wait. Tried with a made-up film in Chromium.
 - Other files aren't opened: one downloads them.
-- Print, Export and Copy leave out what is drawn or found on an image, and say so first. An image of more than 4,096 points is made smaller for Print and Copy; Export has each point (`/app/images/{DocNum}/Whole`), and **Download** gives the file as it is stored.
+- An image of more than 4,096 points is made smaller for Print and Copy; Export has each point (`/app/images/{DocNum}/Whole`) and what is drawn on it, and **Download** gives the file as it is stored.
 - The images of a category are one print, and each PDF is printed by itself: it is a stored file, which the web server doesn't join with others.
 - Printing was tried as far as the browser's print window, and its pages as a PDF; not on a printer.
 - A signature from a signature pad can't be opened or checked here.

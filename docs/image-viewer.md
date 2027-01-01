@@ -42,7 +42,8 @@ larger. The spotlight spreads what it shows so that the darkest and the lightest
 `ZoomView` is for pictures in color: the same buttons, keys, wheel and fingers, turns and crops, without WebGL. It gets the picture as SVG, as it was taken, and lays it. What it doesn't have it says: `whyNoMeasure` is the reason at the button Measure, and `onRightDrag` hears that somebody dragged with the right button, which changes nothing here. What both do on the screen is in `useStage.ts`, their buttons in
 `Controls.tsx`.
 
-Not in it: drawings that are stored.
+**What is stored as drawn** isn't the viewer's: the page gives it as SVG in the pixels of the picture (`drawn`, for `ImageViewer` and `ZoomView`), and the viewer lays it over the picture, with the same turn, flip, crop and zoom. The magnifier
+shows the picture without it.
 
 ## The same gray as in the Windows app
 

@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import type { Item } from "./asShown";
 import { fitting, linesOf } from "./asShown";
 import { tiffOf } from "./tiff";
-import { countDrawn, fileOf, headingOf } from "./words";
+import { fileOf, headingOf } from "./words";
 
 test("a TIFF that says where its colors are", async () => {
   // Three points in one row: nine bytes, so the directory needs one more to begin at an even place.
@@ -72,14 +72,4 @@ test("a text in a mount breaks between words, where somebody has pressed Enter, 
   const measure = (text: string) => text.length;
   expect(linesOf("one two three\nfour", 7, measure)).toEqual(["one two", "three", "four"]);
   expect(linesOf("unbreakable a\r\n\r\nb", 5, measure)).toEqual(["unbreakable", "a", "", "b"]);
-});
-
-test("what is drawn on the image, or on the mount over it, and not the scale", () => {
-  const drawings = [
-    { DocNum: 1, DrawType: "Line" },
-    { DocNum: 2, DrawType: "Line" },
-    { MountNum: 9, DrawType: "Text" },
-    { DocNum: 1, DrawType: "ScaleValue" },
-  ] as Parameters<typeof countDrawn>[0];
-  expect([countDrawn(drawings), countDrawn(drawings, 1), countDrawn(drawings, 3)]).toEqual([3, 2, 1]);
 });

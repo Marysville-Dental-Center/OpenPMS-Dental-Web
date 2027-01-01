@@ -8,16 +8,17 @@ import { useSidePanel } from "../../../app/panel";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { type Blocked, Button } from "../../../ui/Button";
-import { useAsk } from "../../../ui/Dialog";
 import type { MenuEntry } from "../../../ui/Menu";
 import { Panel } from "../../../ui/Panel";
 import { fileKindOf, type ImageRow, keyOf } from "../answers";
 import type { Category } from "../categories";
+import { AT_FIRST } from "../changes/layers";
 import { nameOfRow } from "../changes/whole";
+import { drawnOnImage } from "../drawing/shownHere";
 import { asShown, inLots, isUnreadable } from "./asShown";
 import styles from "./PrintAll.module.css";
 import { type PaperSheet, putOnPaper } from "./paper";
-import { drawnOn, entered, Gone, printed, type Shown, useHeads, useOpenPdf, useRun } from "./useOut";
+import { entered, Gone, printed, type Shown, useHeads, useOpenPdf, useRun } from "./useOut";
 import { hasHeading, headingOf } from "./words";
 
 /** More than these no print window takes well. */
@@ -129,7 +130,6 @@ function PrintAll({ patNum, category }: { patNum: number; category: Category }) 
 
 /** Reads the images as they are stored now, draws them, enters each in the audit trail, and opens the print window once. */
 function usePrintLot(patNum: number) {
-  const ask = useAsk();
   const { save } = useSave("logPrinting");
   const readHeads = useHeads(patNum);
   const { run } = useRun();
@@ -184,19 +184,16 @@ function usePrintLot(patNum: number) {
           async (row) => ({ row, shown: shownOf(await viewOf(row)) }),
         );
         goOn();
-        const drawn = read.filter(({ shown }) => drawnOn(shown) > 0).map(({ row }) => nameOfRow(row));
-        const question = {
-          title: "Print without what is drawn on them?",
-          text: `What was drawn or found on these doesn't show here yet, so it isn't on the paper either: ${drawn.join("; ")}. The Windows app prints it.`,
-          yes: "Print",
-        };
-        if (drawn.length > 0 && !(await ask(question))) return;
         const heads = read.some(({ shown }) => hasHeading(shown)) ? await readHeads() : null;
         const sheets = await each(
           read,
           ({ row }) => row,
           async ({ shown }): Promise<{ shown: Shown; sheet: PaperSheet }> => {
-            const { sheet } = await asShown(shown, patNum, { longest: LONGEST, ground: "#ffffff" });
+            const { sheet } = await asShown(shown, patNum, {
+              longest: LONGEST,
+              ground: "#ffffff",
+              drawn: shown.drawn,
+            });
             const heading = heads && hasHeading(shown) ? headingOf(shown, heads) : [];
             return { shown, sheet: { heading, picture: await sheet.toFile("image/jpeg"), isWide: false } };
           },
@@ -216,8 +213,9 @@ function usePrintLot(patNum: number) {
 }
 
 const viewOf = async ({ DocNum = 0 }: ImageRow) => (await askApi("getDocumentView", { Path: { DocNum } })).data;
-const shownOf = ({ Document, Drawings }: Schemas["DocumentView"]): Shown => ({
+/** The list has only images that are in no mount. */
+const shownOf = (view: Schemas["DocumentView"]): Shown => ({
   is: "image",
-  document: Document,
-  drawings: Drawings,
+  document: view.Document,
+  drawn: (size) => drawnOnImage(view, undefined, size, AT_FIRST),
 });

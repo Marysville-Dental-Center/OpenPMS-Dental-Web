@@ -12,6 +12,7 @@ import { fileKindOf, type ImageRow, kindOf } from "./answers";
 import { dayOf } from "./categories";
 import { toSign } from "./changes/rights";
 import { useDownload } from "./Download";
+import { useMountOf } from "./drawing/useMountOf";
 import { useInfo } from "./Info";
 import styles from "./Item.module.css";
 import { useCopyKey } from "./out/copyKey";
@@ -103,6 +104,7 @@ export function useMoreOf({
   const out = useOut(patNum);
   const openSign = useSign(patNum);
   const { missing } = useRights();
+  const mount = useMountOf(view);
   const { DocNum: docNum = 0 } = view.Document;
   const own: MenuEntry[] = [
     { text: "Info", keys: "Alt+Enter", onSelect: () => openInfo({ docNum }) },
@@ -113,7 +115,7 @@ export function useMoreOf({
   const kind = fileKindOf(view.Document);
   const leaving =
     kind === "picture"
-      ? outOfView(out, view)
+      ? outOfView(out, view, mount)
       : kind === "pdf"
         ? [out.printPdf(docNum, view.Document.Description || "PDF")]
         : [];

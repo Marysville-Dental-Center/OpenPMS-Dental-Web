@@ -16,12 +16,21 @@ import { forgetSaves, imagesAnswer, type PretendFile, withImageLists } from "./m
 import { giveRoom } from "./testing";
 
 giveRoom();
-/** There is no canvas here. Each picture that was drawn, by its size. */
-const { sheets } = vi.hoisted(() => ({ sheets: [] as string[] }));
+/** There is no canvas here. Each picture that was drawn, by its size, and the texts on it. */
+const { sheets, texts } = vi.hoisted(() => ({ sheets: [] as string[], texts: [] as unknown[] }));
 vi.mock("./out/canvas", () => ({
   readPicture: async () => ({ width: 8, height: 8, close: () => {} }),
   newSheet: (width: number, height: number) => ({
-    pen: new Proxy({}, { get: () => () => ({ width: 10 }), set: () => true }),
+    pen: new Proxy(
+      {},
+      {
+        get: (_, name) => (text: unknown) => {
+          if (name === "fillText") texts.push(text);
+          return { width: 10 };
+        },
+        set: () => true,
+      },
+    ),
     width,
     height,
     toFile: async (type: string) => {
@@ -35,13 +44,17 @@ const patients = [{ PatNum: 912, LName: "Sample", FName: "P912", PatStatus: "Pat
 let asked: URL[];
 /** Said in place of the list. */
 let refusal: { status: number; code: string } | null;
+/** What is written on the made-up mount, in place of the usual. */
+let written: string | null;
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 beforeEach(() => {
   asked = [];
   refusal = null;
+  written = null;
   sheets.length = 0;
+  texts.length = 0;
   forgetSaves();
   vi.stubGlobal("fetch", async (address: string) => {
     const url = new URL(address, "http://localhost");
@@ -55,7 +68,11 @@ beforeEach(() => {
     if (url.searchParams.has("Longest")) url.searchParams.set("Longest", "8");
     const answer = imagesAnswer("GET", url, patients);
     if (!answer) return json(404, { type: "about:blank", title: "Not there", status: 404, code: "not_found" });
-    if (!("bytes" in answer)) return json(200, answer);
+    if (!("bytes" in answer))
+      return json(
+        200,
+        JSON.parse(JSON.stringify(answer).replace(/Watch this|Made-up series/g, (old) => written ?? old)),
+      );
     const { bytes, type, headers } = answer as PretendFile;
     return new Response(bytes, { headers: { "Content-Type": type, ...headers } });
   });
@@ -130,6 +147,17 @@ test("what is there now is chosen at the beginning, a mount too, and its categor
   expect(onPick).toHaveBeenCalledWith({ MountNum: 912 }, expect.anything());
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(onCancel).toHaveBeenCalledTimes(1);
+});
+
+test("the picture has the masks of who may not see a birth date", async () => {
+  written = "born 3/17/1984";
+  start();
+  await tree();
+  fireEvent.click(item(/Full mouth/));
+  await screen.findByRole("img", { name: /Full mouth/ });
+  const words = texts.filter((text) => String(text).includes("x"));
+  expect(words).toEqual(["born x/xx/xxxx", "born x/xx/xxxx"]);
+  expect(texts.join()).not.toContain("1984");
 });
 
 test("what can't be taken stays in the list and says why, also to a double click", async () => {

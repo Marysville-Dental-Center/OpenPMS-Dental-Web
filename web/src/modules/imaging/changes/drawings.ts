@@ -3,7 +3,7 @@
 // pointer, and what each tool makes of it. All points are those of the image as it was taken, or of the mount. After the Windows app
 // (ImageDraw.cs; ControlImageDisplay.cs, panelMain_MouseDown, EraseAt, ChangeColorAt, HitTestLine; FrmImageScale, FrmImageDrawEdit).
 import type { Schemas } from "../../../api/types";
-import type { Point } from "../../../ui/image-viewer/geometry";
+import { fromCenter, type Orientation, type Point } from "../../../ui/image-viewer/geometry";
 import type { Size } from "../layout";
 
 export type Drawing = Schemas["ImageDrawingShown"];
@@ -132,15 +132,22 @@ export function isInside(points: readonly Point[], at: Point): boolean {
   return isIn;
 }
 
-/** How large a text is, which only the page that draws it knows. */
-export type Measure = (drawing: Drawing) => Size;
+/** How large a text is, and how the image lies on which its letters stand upright. */
+export type TextBox = Size & { lie?: Pick<Orientation, "turn" | "flipped"> };
+/** Only the page that draws it knows. */
+export type Measure = (drawing: Drawing) => TextBox;
+const NOTHING: Size = { width: 0, height: 0 };
 
 export function isUnder(drawing: Drawing, at: Point, near: number, measure: Measure): boolean {
   if (drawing.DrawType === "ScaleValue") return false;
   if (drawing.DrawType === "Text") {
     const { x, y } = wordsOf(drawing);
-    const { width, height } = measure(drawing);
-    return at.x >= x - near && at.x <= x + width + near && at.y >= y - near && at.y <= y + height + near;
+    const { width, height, lie } = measure(drawing);
+    // From the corner where it begins to the right and down, as one sees it. On a flipped image it ends there.
+    const from = { x: at.x - x, y: at.y - y };
+    const { x: right, y: down } = lie ? fromCenter(NOTHING, lie, from) : from;
+    const left = lie?.flipped ? -width : 0;
+    return right >= left - near && right <= left + width + near && down >= -near && down <= height + near;
   }
   const points = pointsOf(drawing);
   return partAt(points, at, near) >= 0 || (drawing.DrawType === "Polygon" && isInside(points, at));

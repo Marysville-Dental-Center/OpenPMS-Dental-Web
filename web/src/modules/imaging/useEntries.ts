@@ -11,11 +11,14 @@ import type { KeyBinding } from "../../ui/keys";
 import type { MenuEntries, MenuEntry } from "../../ui/Menu";
 import { fileKindOf, type ImageRow } from "./answers";
 import { dayOf } from "./categories";
+import { AT_FIRST } from "./changes/layers";
 import { toDelete, toDeleteMount, toEdit, toMove, toSign } from "./changes/rights";
 import { nameOfRow } from "./changes/whole";
 import { useDownload } from "./Download";
+import { drawnOnImage, drawnOnMount } from "./drawing/shownHere";
 import { useFindTasks } from "./FindTasks";
 import { useInfo } from "./Info";
+import type { Size } from "./layout";
 import { COPY, type Out, useOut, waitingFor } from "./out/useOut";
 import { useSign } from "./Sign";
 import { fitsInSlot } from "./useListDrag";
@@ -62,8 +65,19 @@ function groupEntry(missing: Rights["missing"], rows: readonly ImageRow[], acts:
 }
 
 /** Print, Export and Copy of an image by itself. */
-export const outOfView = ({ entriesOf }: Out, { Document, Place, Drawings, IsNoteFile }: Schemas["DocumentView"]) =>
-  IsNoteFile ? [] : entriesOf({ is: "image", document: Document, mountNum: Place?.MountNum, drawings: Drawings });
+export function outOfView(
+  { entriesOf }: Out,
+  view: Schemas["DocumentView"],
+  mount?: Schemas["MountView"],
+): MenuEntry[] {
+  const { Document, Place, IsNoteFile } = view;
+  if (IsNoteFile) return [];
+  const drawn = (size: Size) => drawnOnImage(view, mount, size, AT_FIRST);
+  const entries = entriesOf({ is: "image", document: Document, mountNum: Place?.MountNum, drawn });
+  // What is drawn over its slot is the mount's. Nothing goes out as if there were nothing.
+  const isWaiting = Place && Place.ItemOrder > 0 && !mount;
+  return isWaiting ? entries.map((entry) => ({ ...entry, why: "Its mount isn't read yet." })) : entries;
+}
 
 /** What can be done with several at once. Which of them can't be deleted the question says, each by itself. */
 export function useSeveralEntries(rows: readonly ImageRow[], acts: WholeActs): { group: MenuEntry; remove: MenuEntry } {
@@ -132,7 +146,7 @@ export function useEntries({
   const kind = fileKindOf(row);
   const leaving = isMount
     ? mount?.Mount.PatNum === patNum
-      ? out.entriesOf({ is: "mount", mount, drawings: mount.Drawings })
+      ? out.entriesOf({ is: "mount", mount, drawn: () => drawnOnMount(mount, AT_FIRST) })
       : waitingFor(row)
     : kind === "picture"
       ? view

@@ -38,6 +38,7 @@ function Page(props: Partial<MountLayoutProps>) {
       onOpen={opened}
       loadPicture={load}
       teethWords={(stored) => `Teeth: ${stored}`}
+      hidden={{ birthdate: true, ssn: true }}
       {...props}
     />
   );
@@ -54,6 +55,17 @@ const slots = () => within(screen.getByRole("listbox", { name: "Bitewings" })).g
 const slot = (name: RegExp) => screen.getByRole("option", { name });
 const pictureIn = (name: RegExp) => slot(name).querySelector("image");
 const press = (key: string) => fireEvent.keyDown(document.activeElement ?? document.body, { key });
+
+test("a text of the mount has its masks for who may not see a birth date", () => {
+  const Items = madeUpMount.Items.map((one) => ({
+    ...one,
+    ...(one.TextShowing && { TextShowing: "born 3/17/1984 [SSN]" }),
+  }));
+  const { rerender } = render(<Page mount={{ ...madeUpMount, Items }} />);
+  expect(screen.getByText("born x/xx/xxxx xxx-xx-xxxx")).toBeTruthy();
+  rerender(<Page mount={{ ...madeUpMount, Items }} hidden={{ birthdate: false, ssn: false }} />);
+  expect(screen.getByText("born 3/17/1984 [SSN]")).toBeTruthy();
+});
 
 test("each slot has its name, its place on the mount, and its number while it is empty", async () => {
   render(<Page />);

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { type AidsInUse, enlarged, enlargedClip, type Paint, within } from "./aids";
-import { CropMarks, Cross, cropTool, Overlay, Pill, type Turning, ZoomPill } from "./Controls";
+import { CropMarks, Cross, cropTool, OnPicture, Overlay, Pill, type Turning, ZoomPill, zoomOf } from "./Controls";
 import { curveOf, type Filters, filterWords, NO_FILTERS } from "./filters";
 import { between, lieWords, type Orientation, type Point } from "./geometry";
 import styles from "./ImageViewer.module.css";
@@ -42,6 +42,8 @@ export type ImageViewerProps = {
   aids?: AidsInUse | undefined;
   /** Where the scale of `image.spacing` comes from, when it was not set on this picture. */
   scaleWords?: string | undefined;
+  /** What is drawn on it, as SVG in its pixels. `zoom`: so many points of the screen are one of them. */
+  drawn?: ((zoom: number) => ReactNode) | undefined;
 };
 
 type Graphics = "starting" | "ready" | "missing" | "lost";
@@ -53,7 +55,19 @@ const ALL_GRAYS: GrayWindow = { min: 0, max: 255 };
  * replaced by a better one of the same X-ray; for another X-ray the page gives another `key`.
  */
 export function ImageViewer(props: ImageViewerProps) {
-  const { image, label, settings, onWindow, turning, readOnlyReason, isPlain, acts, aids, scaleWords } = props;
+  const {
+    image,
+    label,
+    settings,
+    onWindow,
+    turning,
+    readOnlyReason,
+    isPlain,
+    acts,
+    aids,
+    scaleWords,
+    drawn: drawOn,
+  } = props;
   const ids = useId();
   const around = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -226,6 +240,11 @@ export function ImageViewer(props: ImageViewerProps) {
           tabIndex={0}
           {...stage.events}
         />
+        {!message && hasSize && drawOn && (
+          <OnPicture stage={stage} className={styles.overlay}>
+            {drawOn(zoomOf(stage))}
+          </OnPicture>
+        )}
         {!message && <CropMarks stage={stage} />}
         {!message && stage.tool === "Measure" && marks && (
           <Overlay view={view}>

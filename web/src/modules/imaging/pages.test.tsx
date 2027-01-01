@@ -250,7 +250,7 @@ test("categories, what is in them, and one document with its note and signature"
   fireEvent.click(item(/Bitewing right/));
   await screen.findByRole("heading", { name: /^Bitewing right/ });
   expect((await screen.findByRole("textbox", { name: "Note" })).textContent).toContain("between 3 and 4");
-  await within(main()).findByText(/Not shown here yet: 1 drawing, 1 finding of the image analysis\./);
+  await within(main()).findByText("Drawn on it: 1 line.");
   await waitFor(() => expect(location.search).toBe("?document=912001"));
   await expectNoAxeFaults();
 
@@ -673,20 +673,32 @@ test("Copy by Ctrl+C: its line in the log first, and never half of what the Wind
   await screen.findByText(/^Copied/);
   expect(happened).toEqual(['{"Lines":[{"Kind":"ImageCopied","DocNum":912002}]}', "copied image/png"]);
 
-  // This one has a drawing, which doesn't show here.
+  // This one has a line and a finding drawn on it, and they go along, unless one wants it without.
   happened.length = 0;
   fireEvent.click(item(/Bitewing right/));
   await screen.findByRole("heading", { name: /^Bitewing right/ });
   press("More for this image");
   await isRead();
-  expect((await entry(/^Copy(?! without)/)).getAttribute("aria-disabled")).toBe("true");
-  fireEvent.click(await entry(/^Copy without drawings/));
+  drawn.length = 0;
+  fireEvent.click(await entry(/^Copy(?! without)/));
+  await waitFor(() =>
+    expect(happened).toEqual(['{"Lines":[{"Kind":"ImageCopied","DocNum":912001}]}', "copied image/png"]),
+  );
+  expect(drawn.map(([name]) => name).filter((name) => name === "stroke" || name === "fill")).toEqual([
+    "stroke",
+    "fill",
+  ]);
+  happened.length = 0;
+  drawn.length = 0;
+  press("More for this image");
+  await chooseRead(/^Copy without drawings/);
   await waitFor(() =>
     expect(happened).toEqual([
       '{"Lines":[{"Kind":"ImageCopied","DocNum":912001,"IsWithoutDrawings":true}]}',
       "copied image/png",
     ]),
   );
+  expect(drawn.map(([name]) => name)).not.toContain("stroke");
   // Without the line nothing is copied.
   happened.length = 0;
   instead.set("/api/v1/audit/trail/Lines", { status: 503, code: "audit_unavailable" });
@@ -695,6 +707,43 @@ test("Copy by Ctrl+C: its line in the log first, and never half of what the Wind
   await screen.findByText(/^Not copied/);
   expect(happened.filter((one) => one.startsWith("copied"))).toEqual([]);
   vi.restoreAllMocks();
+});
+
+const BOTH_WRITTEN = "born 3/17/1984, 000-45-1234";
+const BOTH_MASKED = "born x/xx/xxxx, xxx-xx-1234";
+/** As somebody else has written it there. */
+const write = (on: object, text: string) =>
+  serve("/api/v1/imagedraws", {
+    method: "POST",
+    body: JSON.stringify({ ...on, DrawType: "Text", DrawText: `20,20;${text}`, ColorDraw: -65536, FontSize: 12 }),
+  });
+
+test("who may not see birth dates and numbers sees their masks in the texts, and what goes out is whole", async () => {
+  const happened = watchLeaving();
+  permissions = [...mayEdit, { PermType: "ImageExport" }];
+  await write({ DocNum: 912002 }, BOTH_WRITTEN);
+  await write({ MountNum: 912 }, BOTH_WRITTEN);
+  start("/patients/912/images?document=912002");
+  const words = await screen.findByText(/^Drawn on it/, {}, { timeout: 15_000 });
+  expect(words.textContent).toContain(`the text "${BOTH_MASKED}"`);
+  press("More for this image");
+  await isRead();
+  drawn.length = 0;
+  fireEvent.click(await entry(/^Export/));
+  await waitFor(() => expect(happened.at(-1)).toMatch(/^file /));
+  expect(drawn.find(([name]) => name === "fillText")?.[1]).toBe(BOTH_WRITTEN);
+
+  fireEvent.click(item(/Full mouth/));
+  const ofMount = await screen.findByText(/^Drawn on it:.*Watch this/);
+  expect(ofMount.textContent).toContain(`the text "${BOTH_MASKED}"`);
+  expect(document.body.innerHTML).not.toMatch(/1984|000-45/);
+  vi.restoreAllMocks();
+});
+test("each right shows its own in a text", async () => {
+  permissions = [...mayEdit, { PermType: "PatientDOBView" }];
+  await write({ DocNum: 912002 }, BOTH_WRITTEN);
+  start("/patients/912/images?document=912002");
+  await screen.findByText(/the text "born 3\/17\/1984, xxx-xx-1234"/, {}, { timeout: 15_000 });
 });
 
 test("Print: what shows, with the heading of a mount, and the line in the log before the print window", async () => {
@@ -720,17 +769,13 @@ test("Print: what shows, with the heading of a mount, and the line in the log be
   fireEvent(window, new Event("afterprint"));
   expect(document.querySelector("[data-paper]")).toBeNull();
 
-  // What is drawn on it is missing, so that is asked first.
   fireEvent.click(item(/Bitewing right/));
   await screen.findByRole("heading", { name: /^Bitewing right/ });
   press("More for this image");
   await chooseRead(/^Print/);
-  const question = await screen.findByRole("dialog", { name: "Print it without what is drawn on it?" });
-  await expectNoAxeFaults();
-  happened.length = 0;
-  fireEvent.click(within(question).getByRole("button", { name: "Print" }));
-  await waitFor(() => expect(happened.at(-1)).toBe("print"));
-  expect(happened[0]).toBe('{"Kind":"Image","DocNum":912001,"Action":"Printed"}');
+  await waitFor(() => expect(happened).toHaveLength(4));
+  expect(happened[3]).toBe("print");
+  expect(happened[2]).toBe('{"Kind":"Image","DocNum":912001,"Action":"Printed"}');
   fireEvent(window, new Event("afterprint"));
   vi.restoreAllMocks();
 });
@@ -753,11 +798,6 @@ test("Print All in Category: the images at once, each PDF by itself, and what is
   expect(box.getByText(/Full mouth/)).toBeTruthy();
   await expectNoAxeFaults();
   fireEvent.click(box.getByRole("button", { name: "Print" }));
-  fireEvent.click(
-    within(await screen.findByRole("dialog", { name: /^Print without what is drawn/ })).getByRole("button", {
-      name: "Print",
-    }),
-  );
   await waitFor(() => expect(happened.at(-1)).toBe("print"), { timeout: 10_000 });
   expect([pages, happened.length]).toEqual([count, count + 1]);
   expect(happened.slice(0, -1).every((one) => one.includes('"Kind":"Image"'))).toBe(true);

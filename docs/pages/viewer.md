@@ -151,7 +151,7 @@ The rules of [Imaging](images.md#whose-image-it-is), and:
 
 ## Not done, not tried
 
-- Drawing and layers: the rules, the saves and the way back are written and tested (`web/src/modules/imaging/changes`), and no button uses them yet. Above the image it says which drawings it has.
+- Drawing and layers: the rules, the saves and the way back are written and tested (`web/src/modules/imaging/changes`), and no button uses them yet. What is drawn shows (`web/src/modules/imaging/drawing`).
 - **Color photos** come from the web server with their brightness, contrast and filters, at most 4096 points long (`Full` with `Colors`, [web-server.md](../web-server.md#pictures)): one request for either kind, and the answer's type says which it is. Of a larger one the page
   says how large it is; its zoom, its size and its crop are those of the real one. What the page still has isn't sent again while the server says that it is the same. Not the file itself: it lacks these,
   and a browser would turn it as the camera says, which the record does already. They are turned, cropped, made larger, smaller and moved

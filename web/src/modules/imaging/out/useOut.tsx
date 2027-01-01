@@ -12,17 +12,16 @@ import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
 import { type Saved, useSave } from "../../../app/saving";
 import { type Blocked, blockedText } from "../../../ui/Button";
-import { useAsk } from "../../../ui/Dialog";
 import type { MenuEntry } from "../../../ui/Menu";
 import type { ImageRow } from "../answers";
 import { give } from "../Download";
-import { asShown, type Item, NotReadable, NotTheirs } from "./asShown";
+import { asShown, type Drawn, type Item, NotReadable, NotTheirs } from "./asShown";
 import { PdfPaper } from "./PdfPaper";
 import { putOnPaper } from "./paper";
-import { countDrawn, dayOfItem, fileOf, hasHeading, headingOf, isTiff, notDrawnWords } from "./words";
+import { dayOfItem, fileOf, hasHeading, headingOf, isTiff } from "./words";
 
 /** The item, and what is drawn on it or on its mount. */
-export type Shown = Item & { drawings: readonly Schemas["ImageDrawingShown"][] };
+export type Shown = Item & { drawn: Drawn };
 
 type Printed = Omit<Operations["logPrinting"]["Body"], "Action">;
 export const printed = (item: Item): Printed =>
@@ -93,7 +92,6 @@ export interface Out {
 
 export function useOut(patNum: number): Out {
   const tell = useTell();
-  const ask = useAsk();
   const { missing } = useRights();
   const openPdf = useOpenPdf();
   const { save: enterLine } = useSave("logAuditLines");
@@ -101,18 +99,10 @@ export function useOut(patNum: number): Out {
   const readHeads = useHeads(patNum);
   const { run, isBusy } = useRun();
 
-  /** Nobody is to take what isn't there for the whole of it. */
-  const mayGo = async (shown: Shown, yes: string): Promise<boolean> => {
-    const count = drawnOn(shown);
-    const title = `${yes} it without what is drawn on it?`;
-    return count === 0 || ask({ title, text: notDrawnWords(count), yes });
-  };
-
   const exportIt = async (shown: Shown, isAsTiff: boolean) => {
-    if (!(await mayGo(shown, "Export"))) return;
     await run("Not exported.", async (stillMine) => {
       const { name, type } = fileOf(shown, isAsTiff);
-      const { sheet, notes } = await asShown(shown, patNum, { isWhole: true });
+      const { sheet, notes } = await asShown(shown, patNum, { isWhole: true, drawn: shown.drawn });
       const file = await sheet.toFile(type);
       const MountNum = mountOf(shown);
       const line = { Kind: "ImageExported" as const, ...numbersOf(shown), ...(MountNum && { MountNum }) };
@@ -131,7 +121,7 @@ export function useOut(patNum: number): Out {
       const notes: string[] = [];
       const fault: { error?: unknown } = {};
       const make = async () => {
-        const made = await asShown(shown, patNum);
+        const made = await asShown(shown, patNum, isWithoutDrawings ? {} : { drawn: shown.drawn });
         const file = await made.sheet.toFile("image/png");
         notes.push(...made.notes);
         const line = { Kind: "ImageCopied" as const, ...numbersOf(shown) };
@@ -156,10 +146,9 @@ export function useOut(patNum: number): Out {
     });
 
   const print = async (shown: Shown) => {
-    if (!(await mayGo(shown, "Print"))) return;
     await run("Not printed.", async (stillMine) => {
       const heads = hasHeading(shown) ? await readHeads() : null;
-      const { sheet, notes } = await asShown(shown, patNum, { ground: "#ffffff" });
+      const { sheet, notes } = await asShown(shown, patNum, { ground: "#ffffff", drawn: shown.drawn });
       const paper = {
         heading: heads ? headingOf(shown, heads) : [],
         picture: await sheet.toFile("image/jpeg"),
@@ -179,17 +168,13 @@ export function useOut(patNum: number): Out {
     const right = missing("ImageExport", { day: dayOfItem(shown) || undefined });
     const exporting = blockedText(right) ? right : waits;
     const copying: Blocked = canCopy() ? waits : { why: "This browser doesn't let a page copy pictures." };
-    const withDrawings: Blocked =
-      drawnOn(shown) > 0
-        ? { why: 'What is drawn on it doesn\'t show here yet. "Copy without drawings" leaves it out.' }
-        : copying;
     return [
       { text: "Print", icon: "print", ...waits, onSelect: () => void print(shown) },
       { text: "Export", ...exporting, onSelect: () => void exportIt(shown, false) },
       ...(shown.is !== "mount" && isTiff(shown.document)
         ? [{ text: "Export TIFF", ...exporting, onSelect: () => void exportIt(shown, true) }]
         : []),
-      { text: "Copy", keys: COPY, ...withDrawings, onSelect: () => void copy(shown, false) },
+      { text: "Copy", keys: COPY, ...copying, onSelect: () => void copy(shown, false) },
       { text: "Copy without drawings", ...copying, onSelect: () => void copy(shown, true) },
     ];
   };
@@ -224,9 +209,6 @@ export const waitingFor = (row: ImageRow): MenuEntry[] =>
   }));
 
 const canCopy = (): boolean => typeof ClipboardItem === "function" && Boolean(navigator.clipboard?.write);
-
-export const drawnOn = (shown: Shown): number =>
-  countDrawn(shown.drawings, shown.is === "mount" ? undefined : shown.document.DocNum);
 
 /** ControlImageDisplay.cs, printDocument_PrintPage: with room for the heading, against the paper's own shape. */
 const isWider = ({ Width = 0, Height = 0 }: Schemas["Mount"]): boolean => Width / (Height + 55) > 8 / 10.2;

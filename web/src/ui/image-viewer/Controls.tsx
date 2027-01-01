@@ -230,6 +230,41 @@ export function CropMarks({
   );
 }
 
+/** SVG in pixels of the picture, laid as the picture lies and cut off where its crop ends. */
+export function OnPicture({
+  stage: { view, matrix, clip },
+  className,
+  children,
+}: {
+  stage: Pick<Stage<string>, "view" | "matrix" | "clip">;
+  className: string | undefined;
+  children: ReactNode;
+}) {
+  const id = useId();
+  const { a, b, c, d, e, f } = matrix;
+  const place = [a, b, c, d, e, f].map((value) => value / view.ratio).join(" ");
+  return (
+    <svg className={className} aria-hidden="true">
+      {clip && (
+        <clipPath id={id}>
+          <rect
+            x={clip.x / view.ratio}
+            y={clip.y / view.ratio}
+            width={clip.width / view.ratio}
+            height={clip.height / view.ratio}
+          />
+        </clipPath>
+      )}
+      <g clipPath={clip ? `url(#${id})` : undefined}>
+        <g transform={`matrix(${place})`}>{children}</g>
+      </g>
+    </svg>
+  );
+}
+
+/** So many points of the screen are one pixel of the picture. */
+export const zoomOf = ({ matrix, view }: Pick<Stage<string>, "view" | "matrix">): number => matrix.scale / view.ratio;
+
 /** A layer over the picture, in CSS pixels. */
 export function Overlay({ view, children }: { view: Size & { ratio: number }; children: ReactNode }) {
   return (

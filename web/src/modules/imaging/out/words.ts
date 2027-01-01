@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// What a file is called that leaves the program, what stands above an image on paper, and what is said of what isn't drawn here yet.
+// What a file is called that leaves the program and what stands above an image on paper.
 import type { Schemas } from "../../../api/types";
 import { nameOf } from "../../../app/patient";
 import { shortDate } from "../../../ui/dates";
@@ -8,8 +8,6 @@ import { dayOf } from "../categories";
 import { teethWords } from "../teeth";
 import type { Item } from "./asShown";
 import type { FileType } from "./canvas";
-
-type Drawing = Schemas["ImageDrawingShown"];
 
 /** The day that counts for the right to export it. */
 export const dayOfItem = (item: Item): string => dayOf(item.is === "mount" ? item.mount.Mount : item.document);
@@ -31,16 +29,6 @@ export function fileOf(item: Item, isAsTiff = false): { name: string; type: File
   const isPng = /^(png|gif|bmp)$/.test(endingOf(FileName));
   return isPng ? { name: `${name}.png`, type: "image/png" } : { name: `${name}.jpg`, type: "image/jpeg" };
 }
-
-/** How many drawings and findings of the image analysis belong to it. The scale isn't one that somebody sees. */
-export function countDrawn(drawings: readonly Drawing[], docNum?: number): number {
-  const isIts = (one: Drawing) => docNum === undefined || Boolean(one.MountNum) || one.DocNum === docNum;
-  return drawings.filter((one) => one.DrawType !== "ScaleValue" && isIts(one)).length;
-}
-export const notDrawnWords = (count: number): string =>
-  count === 1
-    ? "What was drawn or found on it doesn't show here yet, so it will be missing. The Windows app has it in."
-    : `The ${count} things that were drawn or found on it don't show here yet, so they will be missing. The Windows app has them in.`;
 
 export interface Heads {
   patient: Pick<Schemas["Patient"], "LName" | "FName" | "Preferred" | "MiddleI" | "Birthdate">;

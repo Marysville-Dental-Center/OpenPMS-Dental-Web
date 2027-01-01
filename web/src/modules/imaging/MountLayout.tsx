@@ -1,14 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { type CSSProperties, type KeyboardEvent, type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { fromArgb } from "../../ui/colors";
 import { type AidsInUse, paintOf } from "../../ui/image-viewer/aids";
 import type { Point } from "../../ui/image-viewer/geometry";
 import { onPicture } from "../../ui/image-viewer/onPicture";
-import { ARROWS } from "../../ui/image-viewer/onScreen";
+import { ARROWS, watchSize } from "../../ui/image-viewer/onScreen";
 import { Aids } from "../../ui/image-viewer/PointerAids";
 import { Failed } from "../../ui/States";
-import { type MountAnswer, type MountedDocument, wordsOf } from "./answers";
+import type { MountAnswer, MountedDocument } from "./answers";
 import { hasFilters } from "./changes/look";
+import { type Hidden, shownSlotText } from "./drawing/masks";
 import { type Place, partsOf, placeBeyond, placeInSlot, type Size } from "./layout";
 import styles from "./MountLayout.module.css";
 import { menuPlace } from "./menuPlace";
@@ -45,6 +55,10 @@ export interface MountLayoutProps {
   incoming?: { over: Target | undefined; isFiles?: boolean } | null;
   /** What can be done with the images. Without it they are only looked at. */
   changing?: Changing;
+  /** What is drawn on the mount, as SVG in its pixels. `zoom`: so many points of the screen are one of them. */
+  drawn?: ((zoom: number) => ReactNode) | undefined;
+  /** What the person may not see in the texts. */
+  hidden: Hidden;
 }
 
 export interface Changing extends Dragging {
@@ -108,6 +122,8 @@ function Layout({
   done = "",
   incoming = null,
   changing,
+  drawn,
+  hidden,
 }: MountLayoutProps) {
   const around = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -161,7 +177,7 @@ function Layout({
                 fontSize: inSheet(((text.FontSize ?? 0) * 96) / 72, Width),
               }}
             >
-              {wordsOf(text)}
+              {shownSlotText(text, hidden)}
             </p>
           ))}
           {places.length > 0 && (
@@ -174,6 +190,7 @@ function Layout({
               onPointer={close.onPointer}
             />
           )}
+          {drawn && <OnSheet size={{ width: Width, height: Height }}>{drawn}</OnSheet>}
         </div>
         {aids && (
           <Aids
@@ -214,6 +231,24 @@ function Layout({
         <p className={styles.note}>{full.join(", ")}: more than one image is filed here. Only the first shows.</p>
       )}
       {drag && <Ghost drag={drag} words={drag.over === undefined ? null : changing?.willDo(drag.docNum, drag.over)} />}
+    </div>
+  );
+}
+
+/** Over the whole mount, in its pixels. */
+function OnSheet({ size, children }: { size: Size; children: (zoom: number) => ReactNode }) {
+  const sheet = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  const { width } = size;
+  useEffect(
+    () => (sheet.current ? watchSize(sheet.current, (now) => setZoom(now.width / now.ratio / width || 1)) : undefined),
+    [width],
+  );
+  return (
+    <div ref={sheet} className={styles.drawn}>
+      <svg className={styles.fill} viewBox={`0 0 ${width} ${size.height}`} aria-hidden="true">
+        {children(zoom)}
+      </svg>
     </div>
   );
 }
@@ -268,7 +303,7 @@ function aloneOf({ Xpos = 0, Ypos = 0, Width = 0, Height = 0 }: Place["slot"], m
 }
 
 interface PlacesProps
-  extends Omit<MountLayoutProps, "mount" | "changing" | "isOne" | "aids" | "done" | "incoming">,
+  extends Omit<MountLayoutProps, "mount" | "changing" | "isOne" | "aids" | "done" | "incoming" | "drawn" | "hidden">,
     Omit<ReturnType<typeof useDragging>, "drag"> {
   mount: MountAnswer;
   changing: Changing | undefined;

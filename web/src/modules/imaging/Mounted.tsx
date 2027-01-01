@@ -8,7 +8,6 @@ import { useTell } from "../../app/notice";
 import { useSidePanel } from "../../app/panel";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
-import { Bar } from "../../ui/Bar";
 import { type Blocked, Button, blockedText } from "../../ui/Button";
 import { useAsk } from "../../ui/Dialog";
 import { PillBar, PillButton, TurnButtons } from "../../ui/image-viewer/Controls";
@@ -18,11 +17,15 @@ import { AidButtons } from "../../ui/image-viewer/PointerAids";
 import { useKeys } from "../../ui/keys";
 import { Menu, MenuButton, type MenuEntries, type MenuEntry } from "../../ui/Menu";
 import type { ImageRow, MountedDocument } from "./answers";
+import { AT_FIRST } from "./changes/layers";
 import { adjust, flip, type Lie, lieOf, rotate } from "./changes/lie";
 import * as mounts from "./changes/mounts";
 import { NOT_YET, toDelete, toEdit, toEditMount, toRetake } from "./changes/rights";
 import { useChanges } from "./changes/useChanges";
 import { readWhole } from "./changes/whole";
+import { Drawings, drawnWords } from "./drawing/Drawings";
+import { drawnOnMount } from "./drawing/shownHere";
+import { useHidden } from "./drawing/useHidden";
 import { useFindTasks } from "./FindTasks";
 import { useInfo } from "./Info";
 import { NotHere } from "./Item";
@@ -117,6 +120,8 @@ function OpenMount({
   const { tried, adjustBy, adjusted } = useAdjust(stored, sizes, changes.lie);
   const mount = useMemo(() => withLie(stored, tried), [stored, tried]);
   const { places, beside } = useMemo(() => partsOf(mount), [mount]);
+  const hidden = useHidden();
+  const drawings = useMemo(() => drawnOnMount(stored, AT_FIRST), [stored]);
   const choice = [...places, ...beside].find(({ slot }) => slot.MountItemNum === chosen);
   const inSlot = choice && places.includes(choice) ? choice : undefined;
   const image = choice?.document?.PatNum === patNum ? choice.document : undefined;
@@ -301,7 +306,7 @@ function OpenMount({
     const item: Item = isIn
       ? { is: "slot", document, slot, mount }
       : { is: "image", document, mountNum: mount.Mount.MountNum };
-    const leaving = ["line", ...out.entriesOf({ ...item, drawings: mount.Drawings })] as const;
+    const leaving = ["line", ...out.entriesOf({ ...item, drawn: () => drawings })] as const;
     const moving: Blocked = toEditMount(missing, mount.Mount, [document]);
     const retaking = toRetake(missing, mount.Mount, document);
     const open = { text: "Open", keys: "Enter", onSelect: () => onOpen(DocNum) };
@@ -420,12 +425,6 @@ function OpenMount({
           </>,
           head,
         )}
-      {mount.Drawings.length > 0 && (
-        <Bar kind="warning">
-          Not shown here yet: what is drawn or was found on this mount ({mount.Drawings.length}). The Windows app shows
-          it.
-        </Bar>
-      )}
       <div className={styles.parts}>
         <div ref={box} className={`${styles.mount} ${onPicture}`}>
           <PillBar words={said && said.of === chosen ? said.why : undefined}>
@@ -477,7 +476,19 @@ function OpenMount({
               teethWords={(numbers) => teethWords(numbers, toothNumbers)}
               isOne={isOne}
               aids={aids}
+              hidden={hidden}
               incoming={incoming}
+              drawn={
+                drawings.length > 0
+                  ? (zoom) => (
+                      <Drawings
+                        drawings={drawings}
+                        size={{ width: mount.Mount.Width ?? 0, height: mount.Mount.Height ?? 0 }}
+                        zoom={zoom}
+                      />
+                    )
+                  : undefined
+              }
               changing={{
                 isAdjusting,
                 whyNot,
@@ -492,6 +503,7 @@ function OpenMount({
                 onMenu: (place, at) => setMenu({ place, at, isMoving: false }),
               }}
             />
+            <p className="only-read">{drawnWords(drawings, hidden)}</p>
           </div>
         </div>
         {isSizing && inSlot && image && size && (

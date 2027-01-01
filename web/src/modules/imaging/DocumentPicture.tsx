@@ -21,9 +21,14 @@ import { useKeys } from "../../ui/keys";
 import { Menu, type MenuEntries } from "../../ui/Menu";
 import { Empty, Failed } from "../../ui/States";
 import { dayOf } from "./categories";
+import { AT_FIRST } from "./changes/layers";
 import { crop, flip, isRectangle, type Lie, lieOf, rotate } from "./changes/lie";
 import { drawnFilters, isDicom } from "./changes/look";
 import styles from "./DocumentPicture.module.css";
+import { Drawings, drawnWords } from "./drawing/Drawings";
+import { drawnOnImage, hiddenByMount } from "./drawing/shownHere";
+import { useHidden } from "./drawing/useHidden";
+import { useMountOf } from "./drawing/useMountOf";
 import { needsWindow } from "./firstWindows";
 import { useOpened } from "./full";
 import { lieInViewer, type Size } from "./layout";
@@ -135,6 +140,7 @@ function Color({ picture, ...props }: Shown & { picture: MountPicture }) {
   const { acts, menu } = usePictureMenu(props, turning);
   const tell = useTell();
   const aids = useAids();
+  const { drawn, words } = useDrawn(view, picture);
   const why = blockedText(enhancing.blocked);
   const noDrag = `Dragging with the right button is for gray images. Of a picture in color, change brightness and contrast with the sliders of Enhance${isSmall ? ": open it large" : ""}.`;
   return (
@@ -150,12 +156,30 @@ function Color({ picture, ...props }: Shown & { picture: MountPicture }) {
         acts={acts}
         aids={aids}
         filters={drawnFilters(enhancing.look.filters)}
+        drawn={drawn}
       >
         <Taken picture={picture} />
       </ZoomView>
+      <p className="only-read">{words}</p>
       {menu}
     </>
   );
+}
+
+/** What is drawn on the image, and for who doesn't see it in words. */
+function useDrawn(view: View, size: Size) {
+  const mount = useMountOf(view);
+  const hidden = useHidden();
+  const { width, height } = size;
+  const drawings = useMemo(() => drawnOnImage(view, mount, { width, height }, AT_FIRST), [view, mount, width, height]);
+  const lie = lieInViewer(view.Document, size);
+  return {
+    drawn:
+      drawings.length > 0
+        ? (zoom: number) => <Drawings drawings={drawings} size={size} zoom={zoom} lie={lie} />
+        : undefined,
+    words: drawnWords(drawings, hidden),
+  };
 }
 
 const TURNS = {
@@ -217,7 +241,8 @@ function Gray({ image, ...props }: Shown & { image: ViewerImage }) {
   const why = blockedText(blocked);
   const { filters } = look;
   const aids = useAids();
-  const drawn = useMemo(() => drawnFilters(filters), [filters]);
+  const filtered = useMemo(() => drawnFilters(filters), [filters]);
+  const { drawn, words } = useDrawn(view, image);
   useKeys([{ keys: "O", does: "The image without what Enhance does, until the next click", run: toggleOriginal }]);
 
   const { DocNum: docNum = 0 } = view.Document;
@@ -255,14 +280,16 @@ function Gray({ image, ...props }: Shown & { image: ViewerImage }) {
           image={shown}
           label={label}
           isPlain={isSmall}
-          settings={{ ...lieInViewer(view.Document, image), window: look.window, filters: drawn }}
+          settings={{ ...lieInViewer(view.Document, image), window: look.window, filters: filtered }}
           turning={turning}
           readOnlyReason={why}
           onWindow={(window, isSettled) => void choose({ window, filters }, isSettled)}
           acts={acts}
           aids={aids}
           scaleWords={ownScale === undefined ? "measured by the practice's usual scale" : undefined}
+          drawn={drawn}
         />
+        <p className="only-read">{words}</p>
         {menu}
       </div>
     </div>
@@ -273,20 +300,15 @@ function Notes({ notes }: { notes: readonly string[] }) {
   return notes.length > 0 && <Bar kind="warning">{notes.join(" ")}</Bar>;
 }
 
-const counted = (count: number, one: string, many: string) =>
-  count === 0 ? "" : `${count} ${count === 1 ? one : many}`;
-
-/** What the Windows app shows of this image and this page doesn't yet. It must be said, or somebody takes it for not being there. */
-export function notShownOf({ Drawings, IsPairOfAnotherPatient }: View): string[] {
-  const findings = Drawings.filter((drawing) => drawing.Finding).length;
-  const drawings = Drawings.filter((drawing) => !drawing.Finding && drawing.DrawType !== "ScaleValue").length;
-  const missing = [
-    counted(drawings, "drawing", "drawings"),
-    counted(findings, "finding of the image analysis", "findings of the image analysis"),
-  ].filter(Boolean);
+/** What somebody would miss, or take for not being there. */
+export function notShownOf(view: View): string[] {
+  const before = hiddenByMount(view);
+  const isOne = before === 1;
   return [
-    missing.length > 0 ? `Not shown here yet: ${missing.join(", ")}. The Windows app shows them.` : "",
-    IsPairOfAnotherPatient
+    before > 0
+      ? `${isOne ? "One thing was" : `${before} things were`} drawn on this image before it came into its mount. ${isOne ? "It shows" : "They show"} again when the image is taken out.`
+      : "",
+    view.IsPairOfAnotherPatient
       ? "The other image of this pair is filed with another patient, so it isn't offered here."
       : "",
   ].filter(Boolean);
