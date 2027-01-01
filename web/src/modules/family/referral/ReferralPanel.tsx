@@ -154,8 +154,9 @@ function Shown({
   const openSlip = async ({ ReferralNum, ProvNum }: Row) => {
     if (!(await mayLeave())) return;
     const Slip = lists.find("Referrals", "ReferralNum", ReferralNum)?.Slip;
-    history.push(slipAddress({ PatNum, ReferralNum: ReferralNum ?? 0, ProvNum: ProvNum || null, Slip: Slip || null }));
+    // Closed first: else the frame would ask about the same words once more.
     onClose();
+    history.push(slipAddress({ PatNum, ReferralNum: ReferralNum ?? 0, ProvNum: ProvNum || null, Slip: Slip || null }));
   };
   const custom = customLabel(lists) || kinds.RefCustom;
   const given = {

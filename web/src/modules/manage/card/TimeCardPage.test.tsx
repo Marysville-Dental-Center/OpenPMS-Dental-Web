@@ -221,3 +221,15 @@ test("who types the note and goes on to the next employee isn't asked, and the n
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(of("POST /payperiods/14/SetNote")).toHaveLength(1);
 });
+
+test("who goes on to the next employee from an adjustment that isn't saved is asked once", async () => {
+  openAt(address, { has: all });
+  await grid();
+  fireEvent.click(screen.getByRole("button", { name: "Add Adjustment" }));
+  const form = await panel("Add Adjustment");
+  fireEvent.change(form.getByRole("textbox", { name: "Note" }), { target: { value: "Made-up words" } });
+  fireEvent.click(screen.getByRole("button", { name: "Next employee" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Leave without saving" }));
+  await waitFor(() => expect(location.pathname).not.toBe(address));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});

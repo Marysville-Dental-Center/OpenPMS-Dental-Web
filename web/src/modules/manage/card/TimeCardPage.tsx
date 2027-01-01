@@ -89,7 +89,6 @@ function OfEmployee({ lists, employee, isOwn }: { lists: Practice; employee: Emp
   const router = useRouter();
   const today = useToday();
   const [address, setAddress] = useAddress();
-  const { mayLeave } = useSidePanel();
   const { missing } = useRights();
   const hasBreaks = isPrefOn(Prefs, "ClockEventAllowBreak");
   const isBreaks = hasBreaks && address.view === "breaks";
@@ -97,18 +96,18 @@ function OfEmployee({ lists, employee, isOwn }: { lists: Practice; employee: Emp
   const current = periodFor(periods, today);
   const period = periods.find((one) => one.PayPeriodNum === Number(address.period)) ?? current;
   const name = [employee.FName, employee.LName].filter(Boolean).join(" ");
-  const go = async (step: 1 | -1) => {
-    if (!(await mayLeave())) return;
+  /** To another page, so the frame asks about what isn't saved. */
+  const go = (step: 1 | -1) => {
     const query = new URLSearchParams(router.history.location.search);
     const next = neighborOf(lists.Employees, EmployeeNum, step, address.by === "last");
     router.history.push(`/time-cards/${next}${query.size > 0 ? `?${query}` : ""}`);
   };
   const head = (
     <>
-      <Button icon="left" iconOnly {...missing("TimecardsEditAll")} onPress={() => void go(-1)}>
+      <Button icon="left" iconOnly {...missing("TimecardsEditAll")} onPress={() => go(-1)}>
         Previous employee
       </Button>
-      <Button icon="right" iconOnly {...missing("TimecardsEditAll")} onPress={() => void go(1)}>
+      <Button icon="right" iconOnly {...missing("TimecardsEditAll")} onPress={() => go(1)}>
         Next employee
       </Button>
       {hasBreaks && (

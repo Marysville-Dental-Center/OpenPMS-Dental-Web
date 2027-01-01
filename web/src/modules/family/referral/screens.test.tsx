@@ -312,3 +312,17 @@ test("without the permission everything can be read, and the buttons say what is
     expect(screen.getByRole("button", { name }).getAttribute("aria-disabled")).toBe("true");
   await expectNoAxeFaults();
 });
+
+test("the slip of a referral leaves what was typed after one question, not two", async () => {
+  await open();
+  await type(note, "Made-up words");
+  await press("Referral slip");
+  const question = await screen.findByRole("dialog");
+  fireEvent.click(within(question).getByRole("button", { name: "Stay" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect((await field(note)).value).toBe("Made-up words");
+  await press("Referral slip");
+  fireEvent.click(await screen.findByRole("button", { name: "Leave without saving" }));
+  await waitFor(() => expect(window.location.pathname).toBe("/forms/0"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
