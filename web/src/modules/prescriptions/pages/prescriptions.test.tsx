@@ -531,3 +531,55 @@ test("a dose that a colleague changes meanwhile, and the page knows it, isn't wr
     save: () => press("Save", edit),
   });
 });
+
+test("an allergy in the patient's own words is said before any drug, and asked about before it is saved", async () => {
+  const history = {
+    PatNum: 912,
+    Allergies: [
+      {
+        Allergy: { AllergyNum: 7, Reaction: "Penicilin", StatusIsActive: true },
+        AllergyDef: { AllergyDefNum: 3, Description: "Other" },
+      },
+    ],
+    Problems: [],
+    Medications: [],
+  };
+  const { of } = open("/patients/912/prescriptions", {
+    instead: ({ name }) => (name === "GET /chartmodules/912/HealthHistory" ? history : undefined),
+  });
+  await list();
+  await press("New Rx");
+  await screen.findByRole("combobox", { name: "Drug" });
+  const edit = await panel("New Rx");
+  await edit.findByText(/No alert can tell whether this drug is safe .* “Penicilin”\. Compare it yourself\./);
+  await expectNoAxeFaults();
+  // Without a template there is no alert of the practice at all: it is asked all the same.
+  type(await edit.findByRole("combobox", { name: "Drug" }), "Made-up cillin");
+  await press("Save", edit);
+  const question = await dialog("Alert");
+  question.getByText(/“Penicilin”/);
+  await press("Go back", question);
+  expect(of("POST /rxpats")).toHaveLength(0);
+});
+
+test("when the allergies can't be read nothing is saved without a word", async () => {
+  let isAllowed = true;
+  const { of } = open("/patients/912/prescriptions", {
+    instead: ({ name }) => {
+      if (name === "GET /chartmodules/912/HealthHistory")
+        throw refuse(isAllowed ? 500 : 403, isAllowed ? "broken" : "permission_denied");
+      return undefined;
+    },
+  });
+  await list();
+  await press("New Rx");
+  await screen.findByRole("combobox", { name: "Drug" });
+  const edit = await panel("New Rx");
+  type(await edit.findByRole("combobox", { name: "Drug" }), "Made-up cillin");
+  await press("Save", edit);
+  expect(await edit.findByText(/The patient's allergies couldn't be read/)).toBeTruthy();
+  isAllowed = false;
+  await press("Save", edit);
+  (await dialog("Alert")).getByText(/You aren't allowed to see this patient's allergies/);
+  expect(of("POST /rxpats")).toHaveLength(0);
+});

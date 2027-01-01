@@ -236,19 +236,59 @@ const beginnings = [
   ["Medication", "This patient is taking the following medications: "],
 ] as const;
 
+type History = Pick<Schemas["ChartModuleHealthHistory"], "Allergies" | "Problems">;
+const isOther = (name: string | null | undefined): boolean => name?.trim().toLowerCase() === "other";
+/**
+ * What the patient has as "Other", in their own words, by the number of the entry. An import makes such ones of a name that the practice's list lacks:
+ * "Other" alone would say nothing of them.
+ */
+export function ownWords({ Allergies, Problems }: History): {
+  Allergy: Map<number, string>;
+  Problem: Map<number, string>;
+} {
+  const said = (words: string | undefined) => words?.trim() || "without saying what";
+  return {
+    Allergy: new Map(
+      Allergies.filter(
+        ({ Allergy, AllergyDef }) => Allergy.StatusIsActive !== false && isOther(AllergyDef?.Description),
+      ).map(({ Allergy }) => [Allergy.AllergyNum ?? 0, said(Allergy.Reaction)]),
+    ),
+    Problem: new Map(
+      Problems.filter(({ DiseaseDef }) => isOther(DiseaseDef?.DiseaseName)).map(({ Disease }) => [
+        Disease.DiseaseNum ?? 0,
+        said(Disease.PatNote),
+      ]),
+    ),
+  };
+}
+type OwnWords = ReturnType<typeof ownWords>;
+/** The practice's alerts go by the names of its list. So nobody is warned of these, whatever the drug. */
+export function uncheckedWords(own: OwnWords | null): string | null {
+  const names = [...new Set(own?.Allergy.values() ?? [])];
+  return names.length === 0
+    ? null
+    : `No alert can tell whether this drug is safe with what the patient has as “Other” allergy: ${names.map((name) => `“${name}”`).join(", ")}. Compare it yourself.`;
+}
+
 /** Never left out, also when nobody gave it a name. */
-const nameOfAlert = ({ Name }: Alert): string =>
-  Name === null ? "one that is gone" : Name?.trim() || "one without a name";
+const nameOfAlert = ({ Name, Kind, RowNum }: Alert, own: OwnWords | null): string => {
+  const words = Kind === "Medication" || !isOther(Name) ? undefined : own?.[Kind].get(RowNum);
+  return Name === null ? "one that is gone" : words ? `Other (${words})` : Name?.trim() || "one without a name";
+};
 
 /**
  * What the practice's list says about this drug and this patient, a sentence each. An alert has its own words, or those of the old window.
  * Only of medications the practice can leave out the lesser ones.
  */
-export function alertWords(alerts: readonly Alert[], isHighOnly: boolean): readonly string[] {
+export function alertWords(
+  alerts: readonly Alert[],
+  isHighOnly: boolean,
+  own: OwnWords | null = null,
+): readonly string[] {
   const shown = alerts.filter((one) => one.Kind !== "Medication" || !isHighOnly || one.IsHighSignificance);
   const plain = shown.filter((one) => one.NotificationMsg === "");
   const sentences = beginnings.flatMap(([kind, beginning]) => {
-    const names = new Set(plain.filter((one) => one.Kind === kind).map(nameOfAlert));
+    const names = new Set(plain.filter((one) => one.Kind === kind).map((one) => nameOfAlert(one, own)));
     return names.size > 0 ? [`${beginning}${[...names].join(", ")}.`] : [];
   });
   return [...sentences, ...new Set(shown.map((one) => one.NotificationMsg).filter(Boolean))];

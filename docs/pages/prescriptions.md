@@ -50,6 +50,7 @@ The page opens the patient's chart first, as the Chart module does.
 | A template | Fills in all but its own notes, which are about the drug. Who empties the field Drug lets it go | `FormRxSelect:147–165` |
 | Where the quality measures are on (`ShowFeatureEhr`) | No prescription without a template; Dosage Code; the provider is who is signed in, when that is one | `FormRxSelect:32–36`, `FormRxEdit:61–69` |
 | Alerts | What the practice's list says about the drug and the patient's problems, allergies and medications. It shows at once and whole, and is asked about before anything is saved | `RxAlertL:10–128` |
+| “Other” allergies | The practice's alerts go by the names of its list, so none can warn of an allergy that the chart has as “Other”. The page says so with the patient's own words before any drug, with a template or without, and asks before it is saved. In the sentence of an alert “Other” stands with those words too. When the allergies can't be read nothing is saved without a word | |
 | Provider | Persons of the clinic; only those with a DEA number, where the practice wants that (`RxHideProvsWithoutDEA`). First oneself, else the patient's | `FormRxEdit:179–226` |
 | Procedure | The planned ones, and those completed in the year before | `FormRxEdit:107–150` |
 | Save and Print | It is saved, then printed. A controlled one that lacks its procedure or its days is saved and not printed | `FormRxEdit:400–448` |
@@ -89,7 +90,7 @@ Where the practice uses another service than DoseSpot, or its computers ask it t
 
 ## Operations
 
-`listRxPats`, `getNewRxPatEdit`, `getRxPatEdit`, `createRxPat`, `updateRxPat`, `deleteRxPat`, `printRxPats`, `listRxDefs`, `listRxAlertMatches`, `listProviderClinics`, `getRecordAuditTrail`, `fillSheet`,
+`listRxPats`, `getNewRxPatEdit`, `getRxPatEdit`, `createRxPat`, `updateRxPat`, `deleteRxPat`, `printRxPats`, `listRxDefs`, `listRxAlertMatches`, `getChartHealthHistory`, `listProviderClinics`, `getRecordAuditTrail`, `fillSheet`,
 `getSheetDefWhole`, `getPracticeFile`, `requestPdmpReport`, `openPdmpReport`, `openErxPage`, `refreshErx`.
 
 ## Related

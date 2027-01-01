@@ -115,6 +115,7 @@ export function open(
       ServerDateTime,
     }),
     "GET /chartmodules/912": () => ({}),
+    "GET /chartmodules/912/HealthHistory": () => ({ PatNum: 912, Allergies: [], Problems: [], Medications: [] }),
     "GET /capabilities": () => ({ TimeZone: "America/Los_Angeles" }),
     "GET /referencedata": ({ query }) => ({
       Items: (query.get("Lists") ?? "").split(",").map((Name) => ({ Name, Version: "1", Rows: rows[Name] ?? [] })),

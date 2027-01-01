@@ -15,11 +15,13 @@ import {
   isStaff,
   linesOf,
   missingIn,
+  ownWords,
   type Prescribers,
   parted,
   prescribers,
   procedureText,
   templatesFor,
+  uncheckedWords,
   usualPrescriber,
 } from "./rx";
 import { inBatches, isTorn, layoutFor, placesIn } from "./sheet";
@@ -268,4 +270,32 @@ test("the field for the directions is as high as they need", () => {
     linesOf("1 tablet by mouth every 6 hours as needed for made-up pain, with food, not more than 4 a day", 2),
   ).toBe(3);
   expect(linesOf("One\nTwo\nThree\nFour", 2)).toBe(4);
+});
+
+test("what the patient has as Other is named in their own words, and it is said that no alert knows it", () => {
+  const allergy = (AllergyNum: number, Description: string, Reaction: string, StatusIsActive = true) => ({
+    Allergy: { AllergyNum, Reaction, StatusIsActive },
+    AllergyDef: { Description },
+  });
+  const own = ownWords({
+    Allergies: [
+      allergy(1, "Other", " Penicilin, the pink one "),
+      allergy(2, "other", ""),
+      allergy(3, "Made-up latex", "Rash"),
+      allergy(4, "Other", "Long ago", false),
+    ],
+    Problems: [{ Disease: { DiseaseNum: 9, PatNote: "Made-up trouble" }, DiseaseDef: { DiseaseName: "Other" } }],
+  });
+  expect(uncheckedWords(own)).toBe(
+    "No alert can tell whether this drug is safe with what the patient has as “Other” allergy: “Penicilin, the pink one”, “without saying what”. Compare it yourself.",
+  );
+  const alert = (Kind: Alert["Kind"], RowNum: number) => ({
+    ...{ RxAlertNum: 1, DefNum: 1, RowNum, Kind, Name: "Other", NotificationMsg: "", IsHighSignificance: false },
+  });
+  expect(alertWords([alert("Allergy", 1), alert("Problem", 9)], false, own)).toEqual([
+    "This patient has the following medical problems: Other (Made-up trouble).",
+    "This patient has the following allergies: Other (Penicilin, the pink one).",
+  ]);
+  expect(uncheckedWords(ownWords({ Allergies: [allergy(3, "Made-up latex", "Rash")], Problems: [] }))).toBeNull();
+  expect(uncheckedWords(null)).toBeNull();
 });

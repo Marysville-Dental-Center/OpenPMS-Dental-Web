@@ -2,6 +2,7 @@
 // New Rx and Edit Rx: one panel in place of two windows. A template fills in the rest; what the practice's list says about the drug and this
 // patient shows at once, and is asked about before anything is saved.
 import { useEffect, useRef, useState } from "react";
+import { ApiError } from "../../api/client";
 import { useAutomations } from "../../app/automations/useAutomations";
 import { useClinics } from "../../app/clinics";
 import { useApi } from "../../app/data";
@@ -38,6 +39,7 @@ import {
   filledBy,
   linesOf,
   longest,
+  ownWords,
   prescribers,
   procedureText,
   type RxFields,
@@ -45,6 +47,7 @@ import {
   sigFault,
   statusNames,
   type Template,
+  uncheckedWords,
   usualPrescriber,
   type Window,
 } from "./rx";
@@ -178,9 +181,17 @@ function Edit({
     },
   );
   const isHighOnly = isPrefOn(Prefs, "EhrRxAlertHighSeverity");
-  const warnings = template && !rx ? alertWords(alerts.data?.data.Items ?? [], isHighOnly) : [];
+  // As the patient's header reads it, which has it already.
+  const history = useApi(
+    "getChartHealthHistory",
+    { Path: { PatNum } },
+    { isOn: !rx, old: { types: ["patient.*", "patientnote.*", "allergy.*", "allergydef.*"], PatNum } },
+  );
+  const ofPatientNow = history.data ? ownWords(history.data.data) : null;
+  const unchecked = rx ? null : uncheckedWords(ofPatientNow);
+  const warnings = template && !rx ? alertWords(alerts.data?.data.Items ?? [], isHighOnly, ofPatientNow) : [];
   /** The template whose alerts a person has read and gone on. */
-  const accepted = useRef(0);
+  const accepted = useRef<number | null>(null);
 
   const [trouble, setTrouble] = useState("");
   const [faults, setFaults] = useState<Faults>({});
@@ -212,13 +223,23 @@ function Edit({
 
   /** Whether somebody has read what the list says about this drug and this patient, and goes on. */
   const mayGoOn = async (): Promise<boolean> => {
-    if (!template || rx || accepted.current === RxDefNum) return true;
-    const answer = alerts.data ?? (await alerts.refetch({ cancelRefetch: false })).data;
-    if (!answer) {
+    if (rx || accepted.current === RxDefNum) return true;
+    const read = history.data ? history : await history.refetch({ cancelRefetch: false });
+    const isForbidden = read.error instanceof ApiError && read.error.status === 403;
+    if (!read.data && !isForbidden) {
+      setTrouble("The patient's allergies couldn't be read. Nothing is saved yet; try it again.");
+      return false;
+    }
+    const answer = template ? (alerts.data ?? (await alerts.refetch({ cancelRefetch: false })).data) : null;
+    if (template && !answer) {
       setTrouble("The alerts of this template couldn't be read. Nothing is saved yet; try it again.");
       return false;
     }
-    const words = alertWords(answer.data.Items, isHighOnly);
+    const ofPatient = read.data ? ownWords(read.data.data) : null;
+    const unchecked = read.data
+      ? uncheckedWords(ofPatient)
+      : "You aren't allowed to see this patient's allergies. Ask about them before you prescribe.";
+    const words = [...(unchecked ? [unchecked] : []), ...alertWords(answer?.data.Items ?? [], isHighOnly, ofPatient)];
     const isYes =
       words.length === 0 ||
       (await ask({
@@ -378,6 +399,7 @@ function Edit({
       onClose={onClose}
     >
       <div className={styles.panel}>
+        {unchecked && <Bar kind="warning">{unchecked}</Bar>}
         {warnings.map((words) => (
           <Bar
             key={words}
