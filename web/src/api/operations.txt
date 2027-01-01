@@ -264,6 +264,8 @@ deleteImagingDevice
 deleteInsFilingCode
 deleteInsFilingCodeSubtype
 deleteInsPending
+deleteInsPlan
+deleteInsSub
 deleteIntervention
 deleteLabCase
 deleteLaboratory
@@ -281,6 +283,7 @@ deleteOrthoHardwares
 deleteOrthoRx
 deletePatField
 deletePatFieldDef
+deletePatPlan
 deletePatRestriction
 deletePayPeriod
 deletePayPeriods
@@ -483,6 +486,7 @@ getInsFilingCodeSubtype
 getInsPlan
 getInsPlanMoveRun
 getInsPending
+getInsPlan
 getInsPlanEdit
 getInsPlansToChoose
 getIntervention
@@ -493,6 +497,8 @@ getLanguageForeign
 getMedLabMessage
 getMedLabReport
 getMedLabResultHistory
+getInsSub
+getInsSubUse
 getMedicalHistory
 getMedication
 getMountDefWhole
@@ -515,6 +521,7 @@ getOrthoHardwareSpec
 getOrthoRx
 getPatField
 getPatFieldDefWhole
+getPatPlan
 getPatRestriction
 getPatient
 getPatientAppointments
@@ -719,7 +726,10 @@ listInsBlueBookRules
 listInsPlansShown
 listInsVerifyHists
 listInsVerifyWorklist
+listInsPlanChanges
+listInsPlanSubscribers
 listInsPlans
+listInsPlansShown
 listInsSubs
 listInsurancePayments
 listInterventions

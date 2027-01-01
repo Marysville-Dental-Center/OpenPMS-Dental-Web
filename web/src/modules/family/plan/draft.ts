@@ -1,0 +1,363 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// What one may change of an insurance plan and of a patient's coverage by it, what follows from a change, and what a save sends.
+import type { Operations, Schemas } from "../../../api/types";
+import type { ListRows } from "../../../app/lists";
+import { isPrefOn, prefOf } from "../../../app/lists";
+import type { Day } from "../../../ui/dates";
+
+type Edit = Schemas["InsPlanEdit"];
+export type Benefit = Schemas["InsPlanEditBenefit"];
+export type Substitution = Schemas["InsPlanSubstitution"];
+export type Body = Operations["saveInsPlanEdit"]["Body"];
+type PlanFields = Required<Omit<Schemas["InsPlanUpdate"], "EmployerNum" | "DentaideCardSequence" | "SopCode">>;
+export type CarrierTyped = Required<Schemas["InsPlanEditCarrier"]>;
+type PrefRows = readonly ListRows["Prefs"][];
+
+export interface Draft {
+  /** With `CarrierNum`: the carrier that was picked, before anything was typed over it. */
+  Plan: PlanFields;
+  /** "PPO Fixed Benefit" is stored as PPO with a fee schedule of fixed benefits. */
+  isFixed: boolean;
+  EmployerName: string;
+  Carrier: CarrierTyped;
+  Benefits: readonly Benefit[];
+  SubstitutionLinks: readonly Substitution[];
+  Sub: {
+    Subscriber: number | null;
+    SubscriberID: string;
+    DateEffective: Day | null;
+    DateTerm: Day | null;
+    ReleaseInfo: boolean;
+    AssignBen: boolean;
+    SubscNote: string;
+    BenefitNotes: string;
+  };
+  Pat: {
+    /** `null`: not chosen yet. */
+    Relationship: Schemas["Relat"] | null;
+    Ordinal: number;
+    IsPending: boolean;
+    PatID: string;
+  };
+  DateBenefitsVerified: Day | null;
+  DateEligibilityVerified: Day | null;
+}
+
+/** What was opened. */
+export interface Opened {
+  PlanNum: number;
+  /** The coverage of a patient, or nobody's: then it is the plan from the list of plans. */
+  PatPlanNum: number | null;
+  /** The plan was made for this patient a moment ago and is empty. */
+  isNewPlan: boolean;
+  /** The coverage was made a moment ago. */
+  isNewCoverage: boolean;
+}
+
+const real = (day: Day | null | undefined): Day | null => (day && day >= "1880" ? day : null);
+
+export const carrierOf = (one: Edit["Carrier"]): CarrierTyped => ({
+  CarrierName: one?.CarrierName ?? "",
+  Phone: one?.Phone ?? "",
+  Address: one?.Address ?? "",
+  Address2: one?.Address2 ?? "",
+  City: one?.City ?? "",
+  State: one?.State ?? "",
+  Zip: one?.Zip ?? "",
+  ElectID: one?.ElectID ?? "",
+  NoSendElect: one?.NoSendElect ?? "SendElect",
+});
+
+const planOf = (plan: Schemas["InsPlan"]): PlanFields => ({
+  GroupName: plan.GroupName ?? "",
+  GroupNum: plan.GroupNum ?? "",
+  PlanNote: plan.PlanNote ?? "",
+  FeeSched: plan.FeeSched || null,
+  PlanType: plan.PlanType ?? "",
+  ClaimFormNum: plan.ClaimFormNum || null,
+  UseAltCode: plan.UseAltCode ?? false,
+  ClaimsUseUCR: plan.ClaimsUseUCR ?? false,
+  CopayFeeSched: plan.CopayFeeSched || null,
+  CarrierNum: plan.CarrierNum || null,
+  AllowedFeeSched: plan.AllowedFeeSched || null,
+  TrojanID: plan.TrojanID ?? "",
+  DivisionNo: plan.DivisionNo ?? "",
+  IsMedical: plan.IsMedical ?? false,
+  FilingCode: plan.FilingCode || null,
+  ShowBaseUnits: plan.ShowBaseUnits ?? false,
+  CodeSubstNone: plan.CodeSubstNone ?? false,
+  IsHidden: plan.IsHidden ?? false,
+  MonthRenew: plan.MonthRenew ?? 0,
+  FilingCodeSubtype: plan.FilingCodeSubtype || null,
+  CanadianPlanFlag: plan.CanadianPlanFlag ?? "",
+  CanadianDiagnosticCode: plan.CanadianDiagnosticCode ?? "",
+  CanadianInstitutionCode: plan.CanadianInstitutionCode ?? "",
+  RxBIN: plan.RxBIN ?? "",
+  CobRule: plan.CobRule ?? "Basic",
+  HideFromVerifyList: plan.HideFromVerifyList ?? false,
+  OrthoType: plan.OrthoType ?? "InitialClaimOnly",
+  OrthoAutoProcFreq: plan.OrthoAutoProcFreq ?? "Monthly",
+  OrthoAutoProcCodeNumOverride: plan.OrthoAutoProcCodeNumOverride ?? 0,
+  OrthoAutoFeeBilled: plan.OrthoAutoFeeBilled ?? 0,
+  OrthoAutoClaimDaysWait: plan.OrthoAutoClaimDaysWait ?? 0,
+  BillingType: plan.BillingType || null,
+  HasPpoSubstWriteoffs: plan.HasPpoSubstWriteoffs ?? true,
+  ExclusionFeeRule: plan.ExclusionFeeRule ?? "PracticeDefault",
+  ManualFeeSchedNum: plan.ManualFeeSchedNum || null,
+  IsBlueBookEnabled: plan.IsBlueBookEnabled ?? false,
+  InsPlansZeroWriteOffsOnAnnualMaxOverride: plan.InsPlansZeroWriteOffsOnAnnualMaxOverride ?? "Unknown",
+  InsPlansZeroWriteOffsOnFreqOrAgingOverride: plan.InsPlansZeroWriteOffsOnFreqOrAgingOverride ?? "Unknown",
+  PerVisitPatAmount: plan.PerVisitPatAmount ?? 0,
+  PerVisitInsAmount: plan.PerVisitInsAmount ?? 0,
+});
+
+const isFixedSchedule = (FeeSchedNum: number | null, schedules: readonly ListRows["FeeScheds"][]): boolean =>
+  schedules.some((one) => one.FeeSchedNum === FeeSchedNum && one.FeeSchedType === "FixedBenefit");
+
+export const draftOf = (edit: Edit, schedules: readonly ListRows["FeeScheds"][]): Draft => {
+  const { Plan, InsSub, PatPlan } = edit;
+  const plan = planOf(Plan);
+  return {
+    Plan: plan,
+    isFixed: plan.PlanType === "p" && isFixedSchedule(plan.CopayFeeSched, schedules),
+    EmployerName: edit.EmployerName ?? "",
+    Carrier: carrierOf(edit.Carrier),
+    Benefits: edit.Benefits,
+    SubstitutionLinks: edit.SubstitutionLinks,
+    Sub: {
+      Subscriber: InsSub?.Subscriber ?? null,
+      SubscriberID: InsSub?.SubscriberID ?? "",
+      DateEffective: real(InsSub?.DateEffective),
+      DateTerm: real(InsSub?.DateTerm),
+      ReleaseInfo: InsSub?.ReleaseInfo ?? false,
+      AssignBen: InsSub?.AssignBen ?? false,
+      SubscNote: InsSub?.SubscNote ?? "",
+      BenefitNotes: InsSub?.BenefitNotes ?? "",
+    },
+    Pat: {
+      Relationship: PatPlan?.Relationship ?? null,
+      Ordinal: PatPlan?.Ordinal ?? 1,
+      IsPending: PatPlan?.IsPending ?? false,
+      PatID: PatPlan?.PatID ?? "",
+    },
+    DateBenefitsVerified: real(edit.DateBenefitsVerified),
+    DateEligibilityVerified: real(edit.DateEligibilityVerified),
+  };
+};
+
+/** What the practice wants of a plan that is new, and whom it has to ask for. */
+export function startOf(draft: Draft, edit: Edit, { isNewPlan, isNewCoverage }: Opened, prefs: PrefRows): Draft {
+  const { Plan, Sub, Pat } = draft;
+  let next = draft;
+  if (isNewPlan) {
+    const PlanType = isPrefOn(prefs, "InsDefaultPPOpercent") ? "p" : Plan.PlanType;
+    const rules: readonly Schemas["EnumCobRule"][] = ["Basic", "Standard", "CarveOut", "SecondaryMedicaid"];
+    next = {
+      ...next,
+      Plan: {
+        ...Plan,
+        PlanType,
+        CobRule: rules[Number(prefOf(prefs, "InsDefaultCobRule"))] ?? "Basic",
+        ClaimsUseUCR: Plan.ClaimsUseUCR || (PlanType === "" && isPrefOn(prefs, "InsDefaultShowUCRonClaims")),
+      },
+      Sub: { ...Sub, AssignBen: Sub.AssignBen && isPrefOn(prefs, "InsDefaultAssignBen") },
+    };
+  }
+  // The API begins with Self, which is wrong for everybody but the subscriber.
+  if (isNewCoverage && Pat.Relationship === "Self" && Sub.Subscriber !== (edit.PatPlan?.PatNum ?? null))
+    next = { ...next, Pat: { ...Pat, Relationship: null } };
+  return next;
+}
+
+/** "Blank" in the list of plans: the plan begins anew. Who is covered stays as it is, and the filing code too. */
+export function blankOf(draft: Draft): Draft {
+  const { FilingCode, FilingCodeSubtype } = draft.Plan;
+  return {
+    ...draft,
+    Plan: { ...planOf({}), FilingCode, FilingCodeSubtype },
+    isFixed: false,
+    EmployerName: "",
+    Carrier: carrierOf(null),
+    Benefits: [],
+    SubstitutionLinks: [],
+    DateBenefitsVerified: null,
+  };
+}
+
+// ---- The type of the plan ----
+
+export const planTypes = ["percentage", "ppo", "fixed", "flat", "capitation"] as const;
+export type PlanType = (typeof planTypes)[number];
+export const planTypeNames: Readonly<Record<PlanType, string>> = {
+  percentage: "Category Percentage",
+  ppo: "PPO Percentage",
+  fixed: "PPO Fixed Benefit",
+  flat: "Medicaid or Flat Co-pay",
+  capitation: "Capitation",
+};
+const storedTypes: Readonly<Record<PlanType, string>> = { percentage: "", ppo: "p", fixed: "p", flat: "f", capitation: "c" };
+
+export function planTypeOf({ Plan, isFixed }: Draft): PlanType {
+  if (Plan.PlanType === "p") return isFixed ? "fixed" : "ppo";
+  return Plan.PlanType === "f" ? "flat" : Plan.PlanType === "c" ? "capitation" : "percentage";
+}
+
+/** What is asked before the type changes, or nothing. */
+export function typeQuestion({ Plan }: Draft, next: PlanType): string | undefined {
+  if (next === "fixed") return "This will set all percentages to 100%. Continue?";
+  const clears = (next === "flat" || next === "capitation") && (Plan.PlanType === "" || Plan.PlanType === "p");
+  return clears ? "This will clear all percentages. Continue?" : undefined;
+}
+
+export function changeType(draft: Draft, next: PlanType, prefs: PrefRows): Draft {
+  const clears = typeQuestion(draft, next);
+  const PlanType = storedTypes[next];
+  const isPercentage = (one: Benefit) => one.BenefitType === "CoInsurance";
+  return {
+    ...draft,
+    isFixed: next === "fixed",
+    Plan: {
+      ...draft.Plan,
+      PlanType,
+      ...(isPrefOn(prefs, "InsDefaultShowUCRonClaims") && { ClaimsUseUCR: PlanType === "" }),
+    },
+    Benefits: !clears
+      ? draft.Benefits
+      : next === "fixed"
+        ? draft.Benefits.map((one) => (isPercentage(one) ? { ...one, Percent: 100 } : one))
+        : draft.Benefits.filter((one) => !isPercentage(one)),
+  };
+}
+
+// ---- Fee schedules ----
+
+/** The practice uses the Blue Book, and this plan can: its own estimates from what the carrier paid before. */
+export const canBlueBook = ({ Plan }: Draft, prefs: PrefRows): boolean =>
+  Plan.PlanType === "" && prefOf(prefs, "AllowedFeeSchedsAutomate") === "2";
+
+export const usesBlueBook = (draft: Draft, prefs: PrefRows): boolean =>
+  canBlueBook(draft, prefs) && draft.Plan.IsBlueBookEnabled;
+
+/** With a fee schedule of its own a plan of percentages leaves the Blue Book, without one it is back in it. */
+export const chooseFeeSchedule = (draft: Draft, FeeSched: number | null): Draft => ({
+  ...draft,
+  Plan: { ...draft.Plan, FeeSched, ...(draft.Plan.PlanType === "" && { IsBlueBookEnabled: FeeSched === null }) },
+});
+
+/** The schedules of a kind, in the practice's order; a hidden one only when the plan has it. */
+export const schedulesOf = (
+  schedules: readonly ListRows["FeeScheds"][],
+  kinds: readonly Schemas["FeeScheduleType"][],
+  now: number | null,
+): readonly { value: number; text: string }[] =>
+  schedules
+    .filter((one) => kinds.includes(one.FeeSchedType) && (!one.IsHidden || one.FeeSchedNum === now))
+    .toSorted((one, other) => one.ItemOrder - other.ItemOrder)
+    .map((one) => ({ value: one.FeeSchedNum, text: `${one.Description}${one.IsHidden ? " (hidden)" : ""}` }));
+
+// ---- Carrier ----
+
+/** One from the practice's list: what it has stands in the fields, to be used as it is or typed over. */
+export const pickCarrier = (draft: Draft, carrier: ListRows["Carriers"]): Draft => ({
+  ...draft,
+  Plan: { ...draft.Plan, CarrierNum: carrier.CarrierNum },
+  Carrier: carrierOf(carrier),
+});
+
+export type PayerNames = { names: readonly string[]; isUnknown: boolean };
+
+/** Whose the electronic ID is. The Windows app asks about one that nobody knows; here it is said below the field. */
+export function payersOf(
+  ElectID: string,
+  ids: readonly ListRows["ElectIDs"][],
+  carriers: readonly ListRows["Carriers"][],
+): PayerNames {
+  if (!ElectID) return { names: [], isUnknown: false };
+  const names = ids.filter((one) => one.PayorID === ElectID).map((one) => one.CarrierName);
+  return { names, isUnknown: names.length === 0 && !carriers.some((one) => one.ElectID === ElectID) };
+}
+
+// ---- Saving ----
+
+/** Why it isn't saved yet, in the order in which the Windows app looks. */
+export function faultOf(draft: Draft, opened: Opened, hasSub: boolean, hasFault: boolean): string | undefined {
+  const { Plan, Sub, Pat, Carrier, isFixed } = draft;
+  const flag = Plan.CanadianPlanFlag;
+  const isCode = (text: string) => /^[A-Za-z0-9]{1,6}$/.test(text);
+  if (hasFault) return "Please fix data entry errors first.";
+  if (flag && !["A", "V", "N"].includes(flag)) return "Plan flag must be A, V, N, or blank.";
+  if (flag === "A" && !isCode(Plan.CanadianDiagnosticCode))
+    return "When plan flag is set to A, diagnostic code must be set and must be 6 characters or less in length.";
+  if (flag === "A" && !isCode(Plan.CanadianInstitutionCode))
+    return "When plan flag is set to A, institution code must be set and must be 6 characters or less in length.";
+  if (hasSub && !Sub.SubscriberID.trim()) return "Subscriber ID not allowed to be blank.";
+  if (!Carrier.CarrierName.trim()) return "Carrier not allowed to be blank.";
+  if (opened.PatPlanNum !== null && !Pat.Relationship) return "Relationship to Subscriber is not allowed to be blank.";
+  if (isFixed && !Plan.CopayFeeSched)
+    return "Fixed Benefit insurance plans require a Fixed Benefit Amounts fee schedule to be selected.";
+  return undefined;
+}
+
+const isSame = (one: unknown, other: unknown): boolean => JSON.stringify(one) === JSON.stringify(other);
+
+/** The members that differ, or nothing. */
+function changed<T extends object>(now: T, before: T): Partial<T> | undefined {
+  const all = Object.entries(now).filter(([name, value]) => !isSame(value, before[name as keyof T]));
+  return all.length > 0 ? (Object.fromEntries(all) as Partial<T>) : undefined;
+}
+
+/** Only what was changed. `null`: nothing was, and nothing has to be finished either. */
+export function bodyOf(
+  draft: Draft,
+  before: Draft,
+  opened: Opened,
+  {
+    InsSubNum,
+    isPicked,
+    isBlank,
+    ForAll,
+    picked,
+  }: {
+    InsSubNum: number | null;
+    /** Another plan than the one that was opened was chosen from the list. */
+    isPicked: boolean;
+    isBlank: boolean;
+    ForAll: boolean;
+    /** The carrier as it was when it was picked from the list. */
+    picked: CarrierTyped | null;
+  },
+): Omit<Body, "Answers"> | null {
+  const { PlanNum, PatPlanNum, isNewPlan, isNewCoverage } = opened;
+  const Plan = changed(draft.Plan, before.Plan);
+  // What stands in the fields since it was picked has to be said only when it was typed over.
+  const isTyped = !isSame(draft.Carrier, picked ?? before.Carrier);
+  const Pat = changed(draft.Pat, before.Pat);
+  const Sub = changed(draft.Sub, before.Sub);
+  const parts: Omit<Body, "PlanNum"> = {
+    ...(Plan && { Plan }),
+    ...((isTyped || (isBlank && !picked)) && { Carrier: draft.Carrier }),
+    ...(draft.EmployerName !== before.EmployerName && { EmployerName: draft.EmployerName }),
+    ...(!isSame(draft.Benefits, before.Benefits) && { Benefits: [...draft.Benefits] }),
+    ...(!isSame(draft.SubstitutionLinks, before.SubstitutionLinks) && {
+      SubstitutionLinks: [...draft.SubstitutionLinks],
+    }),
+    ...(Sub && { InsSub: Sub }),
+    ...(Pat && { PatPlan: Pat as Schemas["PatPlanUpdate"] }),
+    ...(draft.DateBenefitsVerified !== before.DateBenefitsVerified && {
+      DateBenefitsVerified: draft.DateBenefitsVerified,
+    }),
+    ...(draft.DateEligibilityVerified !== before.DateEligibilityVerified && {
+      DateEligibilityVerified: draft.DateEligibilityVerified,
+    }),
+  };
+  if (Object.keys(parts).length === 0 && !isPicked && !isBlank && !isNewPlan && !isNewCoverage) return null;
+  return {
+    PlanNum,
+    ...(PatPlanNum !== null ? { PatPlanNum } : InsSubNum !== null && { InsSubNum }),
+    ...(isNewPlan && { IsNewPlan: true }),
+    ...(isNewCoverage && { IsNewPatPlan: true }),
+    ...(isBlank && { IsBlankPlan: true }),
+    ForAll,
+    ...parts,
+  };
+}

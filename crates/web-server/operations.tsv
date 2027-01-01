@@ -264,6 +264,8 @@ DELETE	/imagingdevices/{ImagingDeviceNum}	deleteImagingDevice	save
 DELETE	/insfilingcodes/{InsFilingCodeNum}	deleteInsFilingCode	save
 DELETE	/insfilingcodesubtypes/{InsFilingCodeSubtypeNum}	deleteInsFilingCodeSubtype	save
 DELETE	/inspendings/{InsPendingNum}	deleteInsPending	save
+DELETE	/insplans/{PlanNum}	deleteInsPlan	save
+DELETE	/inssubs/{InsSubNum}	deleteInsSub	save
 DELETE	/interventions/{InterventionNum}	deleteIntervention	save
 DELETE	/labcases/{LabCaseNum}	deleteLabCase	save
 DELETE	/laboratories/{LaboratoryNum}	deleteLaboratory	save
@@ -281,6 +283,7 @@ POST	/orthohardwares/Delete	deleteOrthoHardwares	save
 DELETE	/orthorxs/{OrthoRxNum}	deleteOrthoRx	save
 DELETE	/patfields/{PatFieldNum}	deletePatField	save
 DELETE	/patfielddefs/{PatFieldDefNum}	deletePatFieldDef	save
+DELETE	/patplans/{PatPlanNum}	deletePatPlan	save
 DELETE	/patrestrictions/{PatRestrictionNum}	deletePatRestriction	save
 DELETE	/payperiods/{PayPeriodNum}	deletePayPeriod	save
 POST	/payperiods/DeleteMany	deletePayPeriods	save
@@ -483,6 +486,7 @@ GET	/insfilingcodesubtypes/{InsFilingCodeSubtypeNum}	getInsFilingCodeSubtype	rea
 GET	/insplans/{PlanNum}	getInsPlan	read
 GET	/insplans/MoveRuns/{RunNum}	getInsPlanMoveRun	read
 GET	/inspendings/{InsPendingNum}	getInsPending	read
+GET	/insplans/{PlanNum}	getInsPlan	read
 GET	/insplans/{PlanNum}/Edit	getInsPlanEdit	read
 GET	/patients/{PatNum}/InsPlansToChoose	getInsPlansToChoose	read
 GET	/interventions/{InterventionNum}	getIntervention	read
@@ -493,6 +497,8 @@ GET	/languageforeigns/{LanguageForeignNum}	getLanguageForeign	read
 GET	/medlabs/{MedLabNum}/Message	getMedLabMessage	read
 GET	/medlabs/{MedLabNum}/Report	getMedLabReport	read
 GET	/medlabresults/{MedLabResultNum}/History	getMedLabResultHistory	read
+GET	/inssubs/{InsSubNum}	getInsSub	read
+GET	/inssubs/{InsSubNum}/Use	getInsSubUse	read
 GET	/chartmodules/{PatNum}/MedicalHistory	getMedicalHistory	read
 GET	/medications/{MedicationNum}	getMedication	read
 GET	/mountdefs/{MountDefNum}/Whole	getMountDefWhole	read
@@ -515,6 +521,7 @@ GET	/orthohardwarespecs/{OrthoHardwareSpecNum}	getOrthoHardwareSpec	read
 GET	/orthorxs/{OrthoRxNum}	getOrthoRx	read
 GET	/patfields/{PatFieldNum}	getPatField	read
 GET	/patfielddefs/{PatFieldDefNum}/Whole	getPatFieldDefWhole	read
+GET	/patplans/{PatPlanNum}	getPatPlan	read
 GET	/patrestrictions/{PatRestrictionNum}	getPatRestriction	read
 GET	/patients/{PatNum}	getPatient	read
 GET	/patients/{PatNum}/AppointmentsShown	getPatientAppointments	read
@@ -719,7 +726,10 @@ GET	/insbluebookrules	listInsBlueBookRules	read
 GET	/insplans/Shown	listInsPlansShown	read
 GET	/insverifyhists	listInsVerifyHists	read
 GET	/insverifies/Worklist	listInsVerifyWorklist	read
+GET	/insplans/{PlanNum}/Changes	listInsPlanChanges	read
+GET	/insplans/{PlanNum}/Subscribers	listInsPlanSubscribers	read
 GET	/insplans	listInsPlans	read
+GET	/insplans/Shown	listInsPlansShown	read
 GET	/inssubs	listInsSubs	read
 GET	/claimpayments/List	listInsurancePayments	read
 GET	/interventions	listInterventions	read
