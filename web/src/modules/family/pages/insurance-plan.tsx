@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One insurance plan, and the patient's coverage by it when it was opened from there.
-import { useLocation } from "@tanstack/react-router";
+import { useLocation, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useAutomations } from "../../../app/automations/useAutomations";
 import type { PageProps } from "../../../app/built";
@@ -27,7 +27,6 @@ import { Adjustments } from "../insurance/Adjustments";
 import { faultText } from "../insurance/FamilyPanel";
 import { HistoryPanel } from "../insurance/HistoryPanel";
 import { CoverageChanges } from "../insurance/PlansForFamily";
-import { later } from "../later";
 import { AuditTrail } from "../plan/AuditTrail";
 import { BenefitNotes } from "../plan/BenefitNotes";
 import { BenefitsSection } from "../plan/BenefitsSection";
@@ -146,6 +145,7 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
   const ask = useAsk();
   const { open, close } = useSidePanel();
   const openPanel = useOpenPanel();
+  const router = useRouter();
   const tell = useTell();
   const familyScreen = useFamilyScreen();
   const { drop, isSaving: isDropping } = useDropCoverage(familyScreen);
@@ -158,6 +158,7 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
   const PatNum = edit.PatPlan?.PatNum ?? null;
   const family = PatNum === null ? null : addressFor("patient-insurance", "", PatNum);
   const back = family ?? addressFor("insurance-plans") ?? "/";
+  const eligibility = PatNum === null ? null : addressFor("eligibility", "", PatNum);
   const name = draft.Plan.GroupName || draft.EmployerName || draft.Carrier.CarrierName || "New plan";
   /** These need the room of the patient's cards too. */
   const isWide = at === "Benefits" || at === "Audit Trail";
@@ -242,6 +243,11 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
     InsSubNum: edit.InsSub?.InsSubNum ?? 0,
   };
 
+  // A new insurance that is left without saving is taken back, so there would be nothing to ask about.
+  const askable = made.isNewCoverage
+    ? { why: "Save this insurance first." }
+    : !eligibility && { why: "Open the plan from a patient: a payer is asked about one patient's insurance." };
+
   if (isElsewhere) return <Loading />;
   return (
     <>
@@ -249,7 +255,9 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
         title={name}
         actions={
           <>
-            <Button {...later}>Request benefits</Button>
+            <Button {...askable} onPress={() => router.history.push(`${eligibility}?patplan=${opened.PatPlanNum}`)}>
+              Request benefits
+            </Button>
             <Button kind="primary" busy={form.isSaving} onPress={() => void save()}>
               Save
             </Button>

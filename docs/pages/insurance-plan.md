@@ -38,6 +38,7 @@ At the left the sections, in the middle the chosen one, at the right the patient
 - **Carrier**: typing offers those of the practice that begin so; one of them fills all the fields. Without "Carrier Create" or "Carrier Edit" one can only be picked, and the card names what is missing.
 - **PPO Fixed Benefit** and a fee schedule of fixed benefits go together: one without the other is refused before anything is sent, in the words of the Windows app. What the plan has stands in the list in any case.
 - **Electronic ID** says below the field whose it is, or that no payer in the list has it.
+- **Request benefits** leads to [Eligibility](eligibility.md) of the patient, with this coverage chosen; unsaved changes are asked about first. It is off without a coverage, and for new insurance until it is saved: left unsaved, that is taken back.
 - **Pick From List**: another plan of the practice instead of this one; who is covered and by which ID stays. **Blank Plan** begins an empty one. Nothing is stored before Save.
 - **Edit** beside the patient: ID, dates, relationship, order, assignment, release. **Change** of the subscriber is refused while there are claims, unless the practice allows it always (`SubscriberAllowChangeAlways`). It offers the subscriber's family, and under **More patients** anybody.
 - **Drop** ends the coverage and keeps the plan. **Delete** takes the subscription when others are on the plan, else the plan. Both ask, and lead back to the patient's insurance. Both go with the version that was there when one was asked: what a colleague has changed since then is not taken along.
@@ -94,7 +95,6 @@ Without "Insurance Plan Edit" the plan can be read, and the patient's part and t
 
 | What | Why |
 | --- | --- |
-| Request benefits and the history of requests | They come with `eligibility`. The day of the last request shows with the coverage |
 | Trojan and IAP import | They read files and programs of the computer, which a browser can't |
 | The fields for Canada | With the Canadian claims, phase 7 |
 | A starting month of the benefit year together with yearly benefits of both kinds | The save puts all yearly benefits into the plan's year, so the mixture can't come up |

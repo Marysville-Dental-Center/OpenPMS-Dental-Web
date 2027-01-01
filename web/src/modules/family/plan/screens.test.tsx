@@ -8,7 +8,7 @@ import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import "../pages/insurance-plan";
 import "../pages/patient-insurance";
 import { familyOf, person, rowsOf } from "../testing";
-import { noteMade } from "./opened";
+import { isFinished, noteMade } from "./opened";
 
 giveSizes();
 vi.setConfig({ testTimeout: 20_000 });
@@ -357,6 +357,32 @@ test("another plan from the list takes the place of this one, and the subscriber
   const save = await saved();
   expect(save?.body).toEqual({ PlanNum: 6, PatPlanNum: 9, ForAll: true, Answers: {} });
   expect(save?.headers.get("If-Match")).toBe('"6"');
+});
+
+test("Request benefits leads to the patient's eligibility with this coverage, and asks about what isn't saved", async () => {
+  open();
+  await type("Group Num", "1002");
+  await press("Request benefits");
+  expect(await screen.findByRole("dialog")).toBeTruthy();
+  expect(window.location.pathname).toBe("/insurance/plans/5");
+  cleanup();
+  open();
+  await press("Request benefits");
+  await waitFor(() =>
+    expect(window.location.pathname + window.location.search).toBe("/patients/912/eligibility?patplan=9"),
+  );
+  expect(asked.filter((one) => one.name.startsWith("POST /etranss"))).toEqual([]);
+});
+
+test("benefits can't be requested without a coverage, nor for insurance that is not saved yet", async () => {
+  noteMade(9, { isNewPlan: false });
+  open();
+  expect((await button("Request benefits")).getAttribute("aria-disabled")).toBe("true");
+  isFinished(9);
+  cleanup();
+  edit = editOf({ PatPlan: null, Patient: null });
+  open("/insurance/plans/5?sub=3");
+  expect((await button("Request benefits")).getAttribute("aria-disabled")).toBe("true");
 });
 
 test("a new plan that is left without saving is taken back", async () => {
