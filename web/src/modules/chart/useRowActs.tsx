@@ -14,6 +14,7 @@ import { EditAllPanel } from "./acts/EditAllPanel";
 import { useActs } from "./acts/useActs";
 import { VisitsPanel } from "./acts/VisitsPanel";
 import type { Step } from "./automations/steps";
+import { useBeforeAfter } from "./beforeAfter";
 import { codesOf } from "./enter/useEntering";
 import type { Lists } from "./lists";
 import type { Live } from "./live";
@@ -182,8 +183,9 @@ export function useRowActs({
 
   const entriesOf = (lines: readonly Line[]): readonly (Action | "line")[] =>
     rowMenu(lines, { lists, isAudit, missing, missingAny, maySign: maySignNotes(lists, User.UserNum), shown });
-  const inMenu = (entries: readonly (Action | "line")[], lines: readonly Line[]): MenuEntries =>
-    entries.map((entry) =>
+  const withBeforeAfter = useBeforeAfter(PatNum);
+  const inMenu = (entries: readonly (Action | "line")[], lines: readonly Line[]): MenuEntries => {
+    const own = entries.map((entry) =>
       entry === "line"
         ? entry
         : {
@@ -195,6 +197,8 @@ export function useRowActs({
             onSelect: () => void run(entry.id, lines),
           },
     );
+    return withBeforeAfter(own, lines);
+  };
 
   // The list keeps what it is given, so it gets one function for good, which asks the one of now.
   const now = useRef({ entriesOf, inMenu });

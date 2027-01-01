@@ -35,6 +35,11 @@ export interface Side extends Frame {
 export type State = "Ready" | "ToLookAt" | "Made";
 export type Reason =
   "few_parts" | "two_ways" | "little_in_common" | "another_angle" | "other_picture" | "one_jaw" | "image_changed";
+export interface Frames {
+  AspectRatio: number;
+  Before: Frame;
+  After: Frame;
+}
 export interface Comparison {
   /** Null for one that was only worked out. */
   ComparisonNum: number | null;
@@ -63,7 +68,9 @@ export interface Comparison {
   Compared: number;
   Reason?: Reason;
   /** What the server had, of one that a person has changed. */
-  Proposed?: { AspectRatio: number; Before: Frame; After: Frame };
+  Proposed?: Frames;
+  /** A second, closer frame as an offer: where the two differ most, which is no finding. Left out when there is none. */
+  Closer?: Frames;
 }
 export interface Share {
   ShareNum: number;
@@ -77,6 +84,7 @@ export interface Share {
   HasChanged?: boolean;
   /** Null while the patient sees it. */
   DateTimeEnded: string | null;
+  EndReason?: "Stopped" | "ImageDeleted" | "ImageMoved" | "ImageUnmounted" | "ComparisonDeleted";
   Looks: number;
   DateTimeFirstLook?: string | null;
   DateTimeLastLook?: string | null;
@@ -94,6 +102,8 @@ export interface Shares {
   Shares: Share[];
   Comparisons: Comparison[];
   PortalReaders: Reader[];
+  /** Nothing can be shared at this practice: the way it keeps its images leaves no place for the patient's copies. */
+  CannotShare?: "ImagesInDatabase" | "StoreNotSetUp";
 }
 export interface ComparisonSave {
   ComparisonNum?: number;
@@ -112,6 +122,8 @@ export type Item =
   | { Do: "Share"; Comparison: ComparisonSave; Caption?: string | null }
   | { Do: "Share"; DocNum: number; Caption?: string | null; SourceVersion?: string }
   | { Do: "Share"; MountNum: number; Caption?: string | null; SourceVersion?: string }
+  | { Do: "Redraw"; ShareNum: number; SourceVersion?: string }
+  | { Do: "ChangeCaption"; ShareNum: number; Caption: string | null }
   | { Do: "Stop"; ShareNum: number }
   | { Do: "SaveComparison"; Comparison: ComparisonSave }
   | { Do: "DeleteComparison" | "PutAway"; ComparisonNum: number; Version?: string };
@@ -148,7 +160,12 @@ export function useShares(patNum: number, isOn: boolean, isOpening = false) {
   return {
     ...answer,
     shares: isOwn
-      ? { Shares: data.Shares ?? [], Comparisons: data.Comparisons ?? [], PortalReaders: data.PortalReaders ?? [] }
+      ? {
+          Shares: data.Shares ?? [],
+          Comparisons: data.Comparisons ?? [],
+          PortalReaders: data.PortalReaders ?? [],
+          ...(data.CannotShare && { CannotShare: data.CannotShare }),
+        }
       : undefined,
   };
 }
@@ -178,6 +195,20 @@ export async function loadSide(
   const Query = { Drawn: "Comparison", Longest: longest, ...(Frame && { Frame }) };
   const inputs = { Path: { DocNum: docNum }, Query } as unknown as { Path: { DocNum: number } };
   return (await ask("getDocumentFile", inputs, { signal, background: true })).data;
+}
+
+/** An image or a whole mount as the patient gets it, and the version that `Share` is to be held against. */
+export async function loadForPatient(
+  { DocNum, MountNum }: { DocNum?: number | undefined; MountNum?: number | undefined },
+  signal: AbortSignal,
+): Promise<{ picture: Blob; version: string | null }> {
+  const Query = { Drawn: "Patient", Longest: 1280 };
+  const how = { signal, background: true };
+  const { data, etag } =
+    MountNum === undefined
+      ? await ask("getDocumentFile", { Path: { DocNum }, Query } as unknown as { Path: { DocNum: number } }, how)
+      : await ask("getMountThumbnail", { Path: { MountNum }, Query } as unknown as { Path: { MountNum: number } }, how);
+  return { picture: data, version: etag };
 }
 
 // ---- What is saved ---------------------------------------------------------------------------------------------------------------------

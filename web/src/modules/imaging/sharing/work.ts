@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What somebody does to a before and after before it is saved, with the way back. Nothing here touches the two images.
 import { aspectOf, type Cut, cropped, flipped, pushed, type Size, shaped, turned, unfilled, zoomed } from "./frame";
-import type { Comparison, ComparisonSave, Frame, Side } from "./server";
+import type { Comparison, ComparisonSave, Frame, Frames, Side } from "./server";
 
 /** What can be changed. */
 export interface Draft {
@@ -76,8 +76,10 @@ export const swap = (draft: Draft): Draft => ({
 const frameOf = ({ X, Y, Width, Degrees, IsFlipped }: Frame): Frame => ({ X, Y, Width, Degrees, IsFlipped });
 
 /** As the server had it: `Proposed` of one that a person has changed, of any other what came. */
-export function reset(draft: Draft, one: Comparison): Draft {
-  const from = one.Proposed ?? one;
+export const reset = (draft: Draft, one: Comparison): Draft => framed(draft, one, one.Proposed ?? one);
+
+/** Frames of the server's, each on its own picture, whichever of the two is the before by now. */
+export function framed(draft: Draft, one: Comparison, from: Frames): Draft {
   const back = (side: Side): Side => ({
     ...side,
     ...frameOf(one.Before.DocNum === side.DocNum ? from.Before : from.After),

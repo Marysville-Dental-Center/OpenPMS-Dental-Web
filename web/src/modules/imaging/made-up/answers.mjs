@@ -41,6 +41,18 @@ export const opened = [
       `document.querySelector("[data-panel] svg[role=img] image")`,
     ],
   },
+  {
+    name: "Share with patient",
+    address: "/patients/912/images?document=912003",
+    steps: [
+      `(() => {
+        const button = [...document.querySelectorAll("main button")].find((one) => one.textContent.trim() === "Share with patient...");
+        button?.click();
+        return Boolean(button);
+      })()`,
+      `document.querySelector("[data-panel] img")`,
+    ],
+  },
 ];
 
 export function begin(world) {
@@ -71,7 +83,8 @@ function sharingAnswer(sharing, { method, url, session, body }, patients) {
     return { body: sharing.save(body, (right) => needs(session, right), refuse) };
   if (method !== "GET") return undefined;
   const [, kind, number] = /^\/api\/v1\/(imagesmodules|documents)\/(\d+)(?:\/File)?$/.exec(url.pathname) ?? [];
-  if (kind === "documents" && query.has("Drawn")) {
+  // What the patient would get of a single image is here the image itself.
+  if (kind === "documents" && query.get("Drawn") === "Comparison") {
     const frame = query.get("Frame")?.split(",").map(Number);
     const picture = drawnSide(Number(number), { frame, longest: Number(query.get("Longest") ?? 1280) });
     return picture && { bytes: Buffer.from(picture), type: "image/svg+xml" };

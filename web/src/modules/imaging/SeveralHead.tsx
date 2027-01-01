@@ -16,12 +16,14 @@ export function SeveralHead({
   rows,
   group,
   remove,
+  more = [],
   progress,
   onOne,
 }: {
   rows: readonly ImageRow[];
   group: MenuEntry;
   remove: MenuEntry;
+  more?: readonly MenuEntry[];
   progress: string;
   /** Back to the one that shows. */
   onOne: () => void;
@@ -36,6 +38,11 @@ export function SeveralHead({
       </p>
       <div className={styles.actions}>
         <Button {...pressOf(group)}>Group into Mount...</Button>
+        {more.map((one) => (
+          <Button key={one.text} {...pressOf(one)}>
+            {one.text}
+          </Button>
+        ))}
         <Button {...pressOf(remove)}>Delete</Button>
         <Button kind="subtle" onPress={onOne}>
           Choose only one

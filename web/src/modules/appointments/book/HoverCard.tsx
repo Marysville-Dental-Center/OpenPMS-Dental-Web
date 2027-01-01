@@ -8,6 +8,7 @@ import { fromArgb, textOn } from "../../../ui/colors";
 import type { Appointment, BookLists, Patient } from "./answers";
 import { cardFields, cardOf, hasReferrals } from "./card";
 import styles from "./HoverCard.module.css";
+import { useReadyLine } from "./ready";
 
 /** So long the mouse rests before it comes, in milliseconds. */
 const rest = 280;
@@ -79,6 +80,7 @@ function Shown({
   const wanted: readonly ListName[] = hasReferrals(fields) ? ["Referrals"] : [];
   const more = useLists(...wanted).lists as { Referrals?: Parameters<typeof cardOf>[1]["referrals"] } | undefined;
   const card = cardOf(fields, { appointment, patient, lists, referrals: more?.Referrals ?? [], isLate: false });
+  const ready = useReadyLine(patient.PatNum);
   const box = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: its height follows from what is on it
@@ -121,6 +123,7 @@ function Shown({
           </p>
         ),
       )}
+      {ready && <p>{ready}</p>}
     </div>
   );
 }

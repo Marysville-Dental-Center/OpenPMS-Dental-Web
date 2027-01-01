@@ -28,6 +28,7 @@ import {
   type Draft,
   draftOf,
   flip,
+  framed,
   move,
   reset,
   saveOf,
@@ -142,6 +143,8 @@ function Work({ patNum, shares, people, onClose, one, pictures }: Around & { one
   const [hasLines, setLines] = useState(false);
   const [isMarking, setMarking] = useState(false);
   const [isLiningUp, setLiningUp] = useState(false);
+  /** Of the last lining up by the server. */
+  const [closer, setCloser] = useState(one.Closer);
   const [trouble, setTrouble] = useState<string | null>(null);
   const [tells, setTells] = useState(true);
 
@@ -193,6 +196,7 @@ function Work({ patNum, shares, people, onClose, one, pictures }: Around & { one
           LinedUpBy: marks ? "Points" : "Server",
         }),
       });
+      setCloser(made.Closer);
       setFixed("free");
       setMarking(false);
       if (!made.IsSure) setTrouble(`Not sure that they lie right. ${made.Reason ? reasons[made.Reason] : ""}`.trim());
@@ -250,6 +254,17 @@ function Work({ patNum, shares, people, onClose, one, pictures }: Around & { one
           <Button kind="subtle" onPress={() => act({ does: (was) => reset(was, one) })}>
             Reset
           </Button>
+          {closer && (
+            <Button
+              kind="subtle"
+              onPress={() => {
+                setFixed("free");
+                act({ does: (was) => framed(was, one, closer) });
+              }}
+            >
+              Closer
+            </Button>
+          )}
         </div>
         {look === "patient" ? (
           <div className={styles.dark}>
@@ -322,7 +337,7 @@ function Work({ patNum, shares, people, onClose, one, pictures }: Around & { one
               whoSees(shares.PortalReaders, people, patNum)
             )}
           </p>
-          <Button kind="primary" {...mayShare(rights)} busy={isSaving} onPress={share}>
+          <Button kind="primary" {...mayShare(rights, shares)} busy={isSaving} onPress={share}>
             {live ? `Save, and show it to ${name} so` : `Share with ${name}`}
           </Button>
           {canTell && !live && (

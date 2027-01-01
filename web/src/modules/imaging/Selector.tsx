@@ -20,6 +20,7 @@ import { type Category, dayOf } from "./categories";
 import { isByKey, menuPlace } from "./menuPlace";
 import { RowPicture } from "./PictureStrip";
 import styles from "./Selector.module.css";
+import { SharedMark } from "./sharing/marks";
 import { categoryAt, type DragEvents } from "./useListDrag";
 
 /** A category, or an item by its `keyOf`. */
@@ -295,6 +296,7 @@ function Item({ row, loadPicture }: { row: ImageRow; loadPicture?: SelectorProps
         {words}
         <span className="only-read">, {kind}</span>
       </span>
+      <SharedMark row={row} />
       {row.IsSigned && (
         <>
           <Icon name="edit" />

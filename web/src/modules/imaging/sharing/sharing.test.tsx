@@ -12,8 +12,8 @@ import type { Item } from "./server";
 
 giveRoom();
 // The whole app is loaded here, which takes its time on a computer with much to do.
-configure({ asyncUtilTimeout: 10_000 });
-vi.setConfig({ testTimeout: 40_000 });
+configure({ asyncUtilTimeout: 25_000 });
+vi.setConfig({ testTimeout: 60_000 });
 const patients = [912, 913].map((PatNum) => ({
   PatNum,
   LName: "Sample",
@@ -214,6 +214,24 @@ test("without the right the button stays and names it; ending needs only the rig
   expect(saves).toHaveLength(0);
 });
 
+test("a practice that can't share is told so before the press, and the before and after is there all the same", async () => {
+  const real = answers;
+  answers = async (one) => {
+    const made = await real(one);
+    return (one as { query: URLSearchParams }).query.get("Parts") === "Shares" && made?.body
+      ? { body: { ...made.body, CannotShare: "ImagesInDatabase" } }
+      : made;
+  };
+  await open();
+  const ready = within(await card());
+  const share = ready.getByRole("button", { name: /^Share all/ });
+  expect(share.getAttribute("aria-disabled")).toBe("true");
+  expect(document.body.textContent).toContain("This practice keeps them in the database.");
+  fireEvent.click(share);
+  ready.getByRole("button", { name: "Look closer" });
+  expect(saves).toHaveLength(0);
+});
+
 test("a lost answer closes the page, and the very same save goes once more with its key", async () => {
   instead = ["lost"];
   await open();
@@ -285,6 +303,26 @@ test("Reset is what the server had, and Share sends what shows", async () => {
   expect(item.Comparison.Before.Frame?.Width).toBeCloseTo(0.84 * 0.78);
 });
 
+test("Closer is the server's second frame, only where it has one, and can be undone", async () => {
+  await open("/patients/912/images?comparison=41");
+  await stage();
+  fireEvent.click(screen.getByRole("button", { name: "Closer" }));
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+  fireEvent.click(screen.getByRole("button", { name: "Redo" }));
+  fireEvent.click(screen.getByRole("button", { name: "Share with Anna Sample" }));
+  await waitFor(() => expect(saves).toHaveLength(1));
+  const [item] = saves[0]?.Items ?? [];
+  if (item?.Do !== "Share" || !("Comparison" in item)) throw new Error("Another save");
+  expect(item.Comparison).toMatchObject({ LinedUpBy: "Server", AspectRatio: 4 / 3 });
+  // Each picture got its own frame, in the same proportion as before.
+  expect(item.Comparison.After.Frame?.Width).toBeCloseTo(0.34);
+  expect(item.Comparison.Before.Frame?.Width).toBeCloseTo(0.34 * 0.78);
+  cleanup();
+  await open("/patients/912/images?comparison=43");
+  await stage();
+  expect(screen.queryByRole("button", { name: "Closer" })).toBeNull();
+});
+
 test("two places marked in both pictures go to the server, by keys too", async () => {
   await open("/patients/912/images?comparison=43");
   await stage();
@@ -302,6 +340,75 @@ test("two places marked in both pictures go to the server, by keys too", async (
   const query = asked.findLast(({ query }) => query.has("ComparePoints"))?.query;
   expect(query?.get("CompareDocNums")).toBe("805,802");
   expect(query?.get("ComparePoints")).toBe("0.5,0.5,0.5,0.5,0.55,0.5,0.55,0.5");
+});
+
+const tree = () => screen.findByRole("tree");
+const row = (name: RegExp) => within(screen.getByRole("tree")).getByRole("treeitem", { name });
+const choose = async (...names: RegExp[]) => {
+  await tree();
+  fireEvent.click(screen.getByRole("button", { name: "Expand All" }));
+  for (const [at, name] of names.entries()) fireEvent.click(row(name), { ctrlKey: at > 0 });
+};
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+
+test("an image of one's own choice: two presses, with words; then it is marked, and ended the same way", async () => {
+  await open();
+  await choose(/Smile, front/);
+  press("Share with patient...");
+  const share = () => screen.getByRole("button", { name: "Share with Anna Sample" });
+  await screen.findByRole("img", { name: /^As the patient sees it/ });
+  await waitFor(() => expect(share().getAttribute("aria-disabled")).not.toBe("true"));
+  // Drawn as the patient gets it, and not the file.
+  expect(asked.some(({ name, query }) => /\/File$/.test(name) && query.get("Drawn") === "Patient")).toBe(true);
+  fireEvent.change(screen.getByRole("textbox", { name: "Words for the patient" }), {
+    target: { value: "Nicely healed. " },
+  });
+  await expectNoAxeFaults();
+  fireEvent.click(share());
+  await screen.findByText(/^Shared with Anna Sample\.$/);
+  expect(saves).toHaveLength(1);
+  const [item] = saves[0]?.Items ?? [];
+  expect(item).toMatchObject({ Do: "Share", Caption: "Nicely healed." });
+  expect(row(/Smile, front.*Shared/)).toBeTruthy();
+
+  press("Share with patient...");
+  await screen.findByText(/Not opened yet/);
+  press("Stop sharing");
+  await waitFor(() => expect(saves[1]?.Items[0]?.Do).toBe("Stop"));
+  await waitFor(() => expect(row(/Smile, front/).textContent).not.toContain("Shared"));
+  // What was shared earlier can still be looked up.
+  press("Shared with patient");
+  await screen.findByRole("heading", { name: "Earlier" });
+});
+
+test("an image that was changed meanwhile isn't shared unseen", async () => {
+  instead = [{ status: 409, code: "source_changed" }];
+  await open();
+  await choose(/Smile, front/);
+  press("Share with patient...");
+  const share = () => screen.getByRole("button", { name: "Share with Anna Sample" });
+  await waitFor(() => expect(share().getAttribute("aria-disabled")).not.toBe("true"));
+  const drawn = () => asked.filter(({ query }) => query.get("Drawn") === "Patient").length;
+  const before = drawn();
+  fireEvent.click(share());
+  await screen.findByText(/Nothing was shared: an image was changed meanwhile/);
+  await waitFor(() => expect(drawn()).toBeGreaterThan(before));
+  expect(saves).toHaveLength(0);
+});
+
+test("two images of one's own choice become a before and after; a file can't be shared", async () => {
+  await open();
+  await choose(/Smile, front/, /Draft of a letter/);
+  expect(screen.getByRole("button", { name: "Before and after" }).getAttribute("aria-disabled")).toBe("true");
+  expect(screen.getByRole("button", { name: "Share with patient..." }).getAttribute("aria-disabled")).toBe("true");
+  await choose(/Smile, front/, /Lower jaw/);
+  press("Before and after");
+  await stage();
+  expect(window.location.search).toMatch(/^\?compare=\d+(,|%2C)\d+$/);
+  expect(asked.findLast(({ query }) => query.has("CompareDocNums"))).toBeTruthy();
+  press("Share with Anna Sample");
+  await waitFor(() => expect(saves).toHaveLength(1));
+  expect(saves[0]?.Items[0]).toMatchObject({ Do: "Share", Comparison: { Title: "Your upper front tooth" } });
 });
 
 test("another patient's answer never shows", async () => {

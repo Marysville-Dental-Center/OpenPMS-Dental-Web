@@ -42,6 +42,7 @@ import { DateBar, type Shape } from "../book/DateBar";
 import { DayList } from "../book/DayList";
 import { nameIn } from "../book/facts";
 import { blockoutsIn, hoursIn } from "../book/hours";
+import { ReadyPeriod, useReadyPart } from "../book/ready";
 import { useMoves, useShownAppointment } from "../book/selected";
 import { dayOf, type Kind, useHold } from "../book/useHold";
 import { type View, viewFor, viewsOf } from "../book/view";
@@ -101,6 +102,7 @@ export default function Schedule() {
   const shape: Shape = isShape(show) ? show : list === "1" ? "list" : usual;
   const week = useMemo(() => (shape === "week" && lists ? weekOf(day, lists.Prefs) : null), [shape, lists, day]);
   const [from, to] = [week?.[0] ?? day, week?.at(-1) ?? day];
+  const readyPart = useReadyPart();
   const answer = useApi(
     "getAppointmentPeriod",
     {
@@ -109,7 +111,7 @@ export default function Schedule() {
         DateTo: to,
         // Always named, also the view "none": without operatories the API has no appointments.
         ApptViewNum: number ?? none,
-        Parts: week ? [...inWeek] : [...parts],
+        Parts: [...(week ? inWeek : parts), ...readyPart],
       },
     },
     { shown: { Days: [from, to] }, isOn: number !== undefined && isAllowed, keepsLast: true },
@@ -465,24 +467,26 @@ function Days({
           menu={menuOf}
         />
       ) : (
-        <Book
-          label={label}
-          days={days}
-          onDay={onDay}
-          view={view}
-          lists={lists}
-          appointments={appointments}
-          patients={patients}
-          blocks={blocks}
-          notShown={notShown}
-          hold={hold}
-          selected={selected}
-          onOpen={(one) => void open(one)}
-          onMenu={(appointment, at) => setMenu({ appointment, at })}
-          onSpot={(spot, at) => setSpot({ spot, at })}
-          onBlockout={(ScheduleNum) => blockouts.edit({ ScheduleNum })}
-          onNew={(spot) => !creating.needs && !creating.why && makeNew(spot)}
-        />
+        <ReadyPeriod value={period}>
+          <Book
+            label={label}
+            days={days}
+            onDay={onDay}
+            view={view}
+            lists={lists}
+            appointments={appointments}
+            patients={patients}
+            blocks={blocks}
+            notShown={notShown}
+            hold={hold}
+            selected={selected}
+            onOpen={(one) => void open(one)}
+            onMenu={(appointment, at) => setMenu({ appointment, at })}
+            onSpot={(spot, at) => setSpot({ spot, at })}
+            onBlockout={(ScheduleNum) => blockouts.edit({ ScheduleNum })}
+            onNew={(spot) => !creating.needs && !creating.why && makeNew(spot)}
+          />
+        </ReadyPeriod>
       )}
       {menu && inMenu && (
         <Menu

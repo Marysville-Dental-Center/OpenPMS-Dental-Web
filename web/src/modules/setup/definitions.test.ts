@@ -15,6 +15,7 @@ import {
   hideFault,
   imageFlags,
   newBody,
+  offeredIn,
   parentsFor,
   rowsOf,
   withFlag,
@@ -66,6 +67,11 @@ test("what an image category is used for", () => {
   expect(withFlag("ImageCats", "XS", flag("X"), false)).toBe("S");
   expect(withFlag("BlockoutTypes", "NS", { value: "DC", text: "" }, true)).toBe("DC,NS");
   expect(flagWords("ImageCats", "XS")).toBe("Show in Chart module, Statements");
+  // The letter of older data: offered nowhere, and never lost by another change.
+  expect(offeredIn("ImageCats").map(({ value }) => value)).not.toContain("L");
+  expect(withFlag("ImageCats", "L", flag("X"), true)).toBe("XL");
+  expect(withFlag("ImageCats", "XLP", flag("S"), true)).toBe("XLS");
+  expect(flagWords("ImageCats", "XL")).toBe("Show in Chart module");
   const rows = [def(1, { ItemValue: "S" }), def(2, { ItemValue: "X" })];
   expect(alsoUsedBy(rows, 2, flag("S"))?.DefNum).toBe(1);
   expect(alsoUsedBy(rows, 1, flag("S"))).toBeUndefined();

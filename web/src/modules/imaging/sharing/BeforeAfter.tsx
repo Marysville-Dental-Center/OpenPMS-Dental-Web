@@ -5,6 +5,7 @@ import { type ReactNode, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { Loading } from "../../../ui/States";
 import { Adjust, type Wanted } from "./Adjust";
+import { SharingProvider } from "./marks";
 import { peopleOf, Ready } from "./Ready";
 import readyStyles from "./Ready.module.css";
 import { useCanShare, useShares } from "./server";
@@ -41,7 +42,9 @@ export function BeforeAfter({ patNum, children }: { patNum: number; children: Re
           onOpen={(comparison) => setAddress({ comparison: String(comparison), document: undefined, mount: undefined })}
         />
       )}
-      <div className={has ? readyStyles.rest : readyStyles.alone}>{children}</div>
+      <div className={has ? readyStyles.rest : readyStyles.alone}>
+        <SharingProvider {...{ isOn, shares }}>{children}</SharingProvider>
+      </div>
     </div>
   );
 }

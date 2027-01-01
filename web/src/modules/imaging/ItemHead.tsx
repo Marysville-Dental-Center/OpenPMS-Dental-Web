@@ -17,6 +17,7 @@ import styles from "./Item.module.css";
 import { useCopyKey } from "./out/copyKey";
 import { useOut } from "./out/useOut";
 import { useSign } from "./Sign";
+import { SHARE } from "./sharing/useSharingEntries";
 import { teethWords } from "./teeth";
 import { hasOwnPage, outOfView, useEntryKeys } from "./useEntries";
 
@@ -47,6 +48,7 @@ export function ItemHead({
   // Before the mount below: the keys of its chosen slot go first.
   useKeys(useEntryKeys(entries));
   useCopyKey(entries);
+  const share = entries.find((one): one is MenuEntry => typeof one === "object" && "text" in one && one.text === SHARE);
   const providers = useLists("Providers").lists?.Providers;
   const provNum = mount?.Mount.ProvNum ?? view?.Document.ProvNum;
   const about = [
@@ -65,6 +67,11 @@ export function ItemHead({
         <Button onPress={() => openInfo(row.MountNum === undefined ? { docNum: DocNum } : { mountNum: MountNum })}>
           Info
         </Button>
+        {share && (
+          <Button {...share} onPress={share.onSelect}>
+            {SHARE}
+          </Button>
+        )}
         <span ref={actions} className={styles.own} />
         {row.MountNum === undefined && (
           <MenuButton icon="more" iconOnly entries={entries}>

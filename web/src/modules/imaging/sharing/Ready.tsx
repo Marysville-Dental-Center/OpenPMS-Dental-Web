@@ -17,8 +17,17 @@ import { type Comparison, type Item, type Share, type Shares, useSaveShares } fr
 import { liveOf, noticeOf, type Person, reasons, standingOf, type Together, viewOf, whoSees } from "./sets";
 
 /** The page's list of permissions gets it with the specification; until then its name in the security window stands here. */
-export const mayShare = ({ missing }: Pick<Rights, "missing">): Blocked =>
-  missing("ImageShare" as Permission).needs ? { needs: "Share Images With Patients" } : {};
+export const mayShare = (
+  { missing }: Pick<Rights, "missing">,
+  { CannotShare: why }: Partial<Pick<Shares, "CannotShare">> = {},
+): Blocked => ({
+  ...(missing("ImageShare" as Permission).needs && { needs: "Share Images With Patients" }),
+  ...(why && { why: noPlace[why] }),
+});
+const noPlace = {
+  ImagesInDatabase: "Sharing needs the images in a folder. This practice keeps them in the database.",
+  StoreNotSetUp: "Sharing needs the images in a folder that the server can use. None is set up.",
+};
 /** Ending is always allowed to whoever may change an image, whatever day it is from. */
 export const mayStop = (rights: Pick<Rights, "missing">): Blocked => {
   const no = mayShare(rights);
@@ -195,7 +204,7 @@ function Finished({
           <>
             <p>{whoSees(shares.PortalReaders, people, patNum)}</p>
             <div className={styles.share}>
-              <Button kind="primary" {...mayShare(rights)} busy={isSaving} onPress={share}>
+              <Button kind="primary" {...mayShare(rights, shares)} busy={isSaving} onPress={share}>
                 {many > 1 ? `Share all ${many} with ${name}` : `Share with ${name}`}
               </Button>
               {notice && "by" in notice && (

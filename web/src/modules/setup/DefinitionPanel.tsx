@@ -20,10 +20,10 @@ import {
   type Draft,
   draftOf,
   faultOf,
-  flagsOf,
   hasFlag,
   hideFault,
   newBody,
+  offeredIn,
   parentsFor,
   questions,
   withFlag,
@@ -173,7 +173,7 @@ export function DefinitionPanel({
       {kind === "flags" && (
         <fieldset className={styles.ticks}>
           <legend>Usage</legend>
-          {flagsOf(category.category).map((flag) => {
+          {offeredIn(category.category).map((flag) => {
             const other = alsoUsedBy(rows, row?.DefNum ?? 0, flag);
             return (
               <div key={flag.value}>

@@ -74,6 +74,8 @@ export interface Flag {
   text: string;
   /** Only one category can have it, and that one has none of the others like it. */
   isSingle?: boolean;
+  /** A letter that older data has and nothing reads. It is shown nowhere and stays where it is stored. */
+  isPast?: boolean;
 }
 export const blockoutFlags: readonly Flag[] = [
   { value: "DC", text: "Disable Cut/Copy/Paste" },
@@ -83,7 +85,8 @@ export const imageFlags: readonly Flag[] = [
   { value: "X", text: "Show in Chart module" },
   { value: "M", text: "Show Thumbnails" },
   { value: "F", text: "Show these documents in Patient Forms" },
-  { value: "L", text: "Show in Patient Portal" },
+  // What a patient sees is shared image by image (docs/pages/before-and-after.md).
+  { value: "L", text: "Show in Patient Portal", isPast: true },
   { value: "P", text: "Patient Pictures", isSingle: true },
   { value: "S", text: "Statements", isSingle: true },
   { value: "T", text: "Graphical Tooth Charts", isSingle: true },
@@ -96,6 +99,8 @@ export const imageFlags: readonly Flag[] = [
   { value: "N", text: "Claim Responses", isSingle: true },
 ];
 export const flagsOf = (category: DefCat): readonly Flag[] => (category === "ImageCats" ? imageFlags : blockoutFlags);
+/** Those that one can choose. */
+export const offeredIn = (category: DefCat): readonly Flag[] => flagsOf(category).filter((one) => !one.isPast);
 
 export const hasFlag = (value: string, flag: Flag): boolean => value.includes(flag.value);
 
@@ -110,7 +115,7 @@ export function withFlag(category: DefCat, value: string, flag: Flag, isOn: bool
 
 /** In a row: what it is used for. */
 export const flagWords = (category: DefCat, value: string): string =>
-  flagsOf(category)
+  offeredIn(category)
     .filter((one) => hasFlag(value, one))
     .map(({ text }) => text)
     .join(", ");

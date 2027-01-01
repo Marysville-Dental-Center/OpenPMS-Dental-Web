@@ -10,6 +10,7 @@ import { dayOf } from "./categories";
 import { isByKey, menuPlace } from "./menuPlace";
 import styles from "./PictureStrip.module.css";
 import { type LoadPicture, usePicture } from "./picture";
+import { SharedMark } from "./sharing/marks";
 import { canBeMade } from "./small";
 import type { DragEvents } from "./useListDrag";
 
@@ -156,6 +157,7 @@ function Strip({
               <span className={styles.words} title={row.Description}>
                 {row.Description || "No description"}
               </span>
+              <SharedMark row={row} />
               <span className="only-read">
                 {[shortDate(dayOf(row)), kindOf(row), row.IsSigned && "signed"]
                   .filter(Boolean)

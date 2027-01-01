@@ -45,6 +45,7 @@ import { type Chosen, Selector } from "../Selector";
 import severalStyles from "../Several.module.css";
 import { countOf, SeveralHead } from "../SeveralHead";
 import { BeforeAfter } from "../sharing/BeforeAfter";
+import { useSharingEntries } from "../sharing/useSharingEntries";
 import { useSmallPictures } from "../small";
 import { byRow, hasOwnPage, useEntries, useSeveralEntries } from "../useEntries";
 import { type FileGoal, useFileDrop } from "../useFileDrop";
@@ -356,7 +357,8 @@ function ImagesOf({
   });
   const latest = useRef({ chosen, others, categories });
   latest.current = { chosen, others, categories };
-  const single = useEntries({
+  const sharing = useSharingEntries(patNum, rows);
+  const own = useEntries({
     row,
     patNum,
     hasTeeth: lists.hasTeeth,
@@ -364,8 +366,11 @@ function ImagesOf({
     onOpen: open,
     onEnhance: ({ DocNum }) => DocNum && openAtEnhance(DocNum),
   });
+  const single = sharing.withSharing(own, row);
   const ofAll = useSeveralEntries(rowsOfAll, acts);
-  const entries: MenuEntries = isSeveral ? [ofAll.group, "line", ofAll.remove] : single;
+  const entries: MenuEntries = isSeveral
+    ? [ofAll.group, ...sharing.ofSeveral(rowsOfAll), "line", ofAll.remove]
+    : single;
   const [menu, setMenu] = useState<Point | null>(null);
   // Who opens the menu of a row chooses it, so that what it names is what shows.
   const onMenu = (_: ImageRow, at: Point) => setMenu(at);
@@ -572,6 +577,11 @@ function ImagesOf({
           >
             Choose several
           </Button>
+          {sharing.list && (
+            <Button kind="subtle" onPress={sharing.list}>
+              Shared with patient
+            </Button>
+          )}
           <span className={styles.hide}>
             <Button ref={hideButton} kind="subtle" icon="left" iconOnly onPress={() => putAway(true)}>
               Hide the list
@@ -631,7 +641,15 @@ function ImagesOf({
             </div>
           </Bar>
         )}
-        {isSeveral && <SeveralHead rows={rowsOfAll} {...ofAll} progress={acts.progress} onOne={chooseOne} />}
+        {isSeveral && (
+          <SeveralHead
+            rows={rowsOfAll}
+            {...ofAll}
+            more={sharing.ofSeveral(rowsOfAll)}
+            progress={acts.progress}
+            onOne={chooseOne}
+          />
+        )}
         {row && !isSeveral && (
           <ItemHead
             row={row}

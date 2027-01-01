@@ -15,6 +15,9 @@ const taken = {
   805: { x: -60, y: 20, deg: -12, zoom: 0.8, flip: false, isBefore: true, lean: -20 },
 };
 
+/** Any other image of the made-up world stands for one of the smiles here, so that two of one's own choice can be tried as well. */
+const howOf = (docNum) => taken[docNum] ?? (docNum > 100_000 ? taken[docNum % 2 ? 801 : 802] : undefined);
+
 const tooth = (x, w, h, isChipped) =>
   `<path d="M${x + 8} 470Q${x + w / 2} 436 ${x + w - 8} 470L${x + w - 2} ${isChipped ? 470 + h * 0.5 : 470 + h - 16}${isChipped ? `L${x + w * 0.6} ${470 + h * 0.74}L${x + w * 0.45} ${470 + h}` : `Q${x + w - 4} ${470 + h} ${x + w - 20} ${470 + h}`}L${x + 18} ${470 + h}Q${x + 3} ${470 + h} ${x + 2} ${470 + h - 16}Z" fill="#f3ead6" stroke="#a8977c" stroke-width="3"/>`;
 const widths = [96, 110, 120, 138, 162, 160, 134, 122, 106, 98];
@@ -34,7 +37,7 @@ function mouth({ isBefore = false, lean = 0 }) {
 
 /** The whole picture, or what lies in `frame`, as SVG: an `img` shows it as it would a JPEG. */
 export function drawnSide(docNum, { frame, longest = 1280 } = {}) {
-  const how = taken[docNum];
+  const how = howOf(docNum);
   if (!how) return undefined;
   const picture = `<rect width="1600" height="1200" fill="${how.isBefore ? "#d3a989" : "#e6bd9f"}"/>
     <g transform="translate(${800 + how.x} ${600 + how.y}) rotate(${how.deg}) scale(${how.flip ? -how.zoom : how.zoom} ${how.zoom}) translate(-800 -600)">${mouth(how)}</g>`;
@@ -54,6 +57,12 @@ export function drawnSide(docNum, { frame, longest = 1280 } = {}) {
 function laidOn({ x, y, deg, zoom, flip }, width) {
   return { X: (800 + x) / 1600, Y: (600 + y) / 1200, Width: width * zoom, Degrees: deg, IsFlipped: flip };
 }
+/** The same, but only the tooth that was repaired, which stands 80 points beside the middle. */
+function closeOn(how, width) {
+  const turn = (how.deg * Math.PI) / 180;
+  const along = (how.flip ? -80 : 80) * how.zoom;
+  return laidOn({ ...how, x: how.x + along * Math.cos(turn), y: how.y + along * Math.sin(turn) }, width);
+}
 const side = (DocNum, Label, DateCreated, frame) => ({ DocNum, Label, DateCreated, ...SIZE, ...frame, Unfilled: 0 });
 const NOV = "2026-11-03T09:10:00-08:00";
 const DEC = "2026-12-15T14:20:00-08:00";
@@ -72,7 +81,7 @@ export function comparison(ComparisonNum, PatNum, [before, after], more = {}) {
     ShowsDates: true,
     StartAt: 68,
     AspectRatio: 1.5,
-    Before: side(before, "Before", NOV, laidOn(taken[before], width)),
+    Before: side(before, "Before", NOV, laidOn(howOf(before), width)),
     After: side(after, "After", DEC, { ...straight, Width: width }),
     LinedUpBy: "Server",
     IsSure: true,
@@ -146,9 +155,14 @@ export function beginSharing(patients) {
         };
       if (!wanted.includes("Comparison")) return undefined;
       const two = query.get("CompareDocNums")?.split(",").map(Number);
-      if (!two) return { Comparison: one(Number(query.get("ComparisonNum"))) ?? null };
+      if (!two) {
+        const own = one(Number(query.get("ComparisonNum")));
+        const close = (from) => closeOn(howOf(from.DocNum), 0.34);
+        const Closer = own && { AspectRatio: 4 / 3, Before: close(own.Before), After: close(own.After) };
+        return { Comparison: own ? { ...own, ...(own.SetNum && { Closer }) } : null };
+      }
       const [before, after] = two.toSorted((a, b) => a - b);
-      if (!taken[before] || !taken[after]) return { Comparison: null };
+      if (!howOf(before) || !howOf(after)) return { Comparison: null };
       const made = comparison(null, PatNum, [before, after], {
         LinedUpBy: query.has("ComparePoints") ? "Points" : "Server",
       });
@@ -176,11 +190,27 @@ export function beginSharing(patients) {
           touched.Shares.push(shares.find((each) => each.ShareNum === item.ShareNum));
           continue;
         }
+        if (item.Do === "ChangeCaption" || item.Do === "Redraw") {
+          shares = shares.map((each) =>
+            each.ShareNum === item.ShareNum
+              ? { ...each, ...("Caption" in item && { Caption: item.Caption }), HasChanged: false }
+              : each,
+          );
+          touched.Shares.push(shares.find((each) => each.ShareNum === item.ShareNum));
+          continue;
+        }
         const made = item.Comparison ? keep(PatNum, item.Comparison) : one(item.ComparisonNum);
         if (made) touched.Comparisons.push(made);
         if (item.Do !== "Share") continue;
-        const of = made ? { ComparisonNum: made.ComparisonNum } : { DocNum: item.DocNum };
-        const there = shares.find((each) => !each.DateTimeEnded && each.ComparisonNum === of.ComparisonNum);
+        const of = made
+          ? { ComparisonNum: made.ComparisonNum }
+          : item.MountNum
+            ? { MountNum: item.MountNum }
+            : { DocNum: item.DocNum };
+        const there = shares.find(
+          (each) =>
+            !each.DateTimeEnded && ["ComparisonNum", "DocNum", "MountNum"].every((name) => each[name] === of[name]),
+        );
         const share = there ?? {
           ShareNum: next("share"),
           PatNum,
