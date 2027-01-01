@@ -3,14 +3,18 @@
 // it grows and shrinks with it.
 import {
   type CSSProperties,
+  memo,
   type PointerEvent,
   type ReactNode,
+  type RefObject,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import type { Schemas } from "../../../api/types";
+import { familyOf } from "../../../app/sheets/SheetPaper";
 import { fromArgb } from "../../../ui/colors";
 import { dollars } from "../../../ui/money";
 import type { Opened } from "./draft";
@@ -26,13 +30,14 @@ import {
   isBox,
   isChecked,
   isText,
+  type Laid,
   laidOut,
   listOf,
   nameOf,
   type Paper,
   type Point,
-  pagesOf,
   pointsOf,
+  settled,
   ticked,
   touched,
   withChosen,
@@ -48,16 +53,57 @@ const placeOf = ({ XPos, YPos, Width, Height }: Field): CSSProperties => ({
   width: size(Width),
   height: size(Height),
 });
-/** A letter of one point is a 72nd of an inch; the Windows app shows 96 of its units to the inch and prints 100. */
-const lettersOf = ({ FontName, FontSize = 10, FontIsBold, TextAlign, ItemColor, FieldType }: Field): CSSProperties => ({
-  fontFamily: `"${(FontName || "Arial").replaceAll('"', "")}", "Liberation Sans", var(--font)`,
-  fontSize: size((FontSize * 96) / 72),
-  ...(FontIsBold && { fontWeight: 700 }),
-  // What one types begins at the left, and is black on the paper.
-  ...(FieldType !== "InputField" && {
-    textAlign: TextAlign === "Center" ? "center" : TextAlign === "Right" ? "right" : "left",
-    color: (ItemColor && fromArgb(ItemColor)) || "var(--drawn-line)",
-  }),
+/** As on the paper, also while somebody types. */
+const lettersOf = ({ written, FontIsBold, TextAlign, ItemColor, FieldType }: Laid): CSSProperties =>
+  written
+    ? {
+        fontFamily: `${familyOf(written.family)}, var(--font)`,
+        fontSize: size(written.size),
+        lineHeight: written.pitch,
+        ...(FontIsBold && { fontWeight: 700 }),
+        textAlign: TextAlign === "Center" ? "center" : TextAlign === "Right" ? "right" : "left",
+        ...(FieldType !== "InputField" && { color: (ItemColor && fromArgb(ItemColor)) || "var(--drawn-line)" }),
+      }
+    : {};
+
+/**
+ * The lines of a text where the paper has them. They are drawn only: the text itself is under them in one piece, for whoever marks, copies or
+ * hears it.
+ */
+const Lettering = memo(function Lettering({ field: { written, FontIsBold, ItemColor, FieldType } }: { field: Laid }) {
+  if (!written || written.pieces.length === 0) return null;
+  return (
+    <g
+      style={{
+        fontFamily: familyOf(written.family),
+        fontSize: `${written.size}px`,
+        ...(FontIsBold && { fontWeight: 700 }),
+        ...(FieldType !== "InputField" && { fill: (ItemColor && fromArgb(ItemColor)) || "var(--drawn-line)" }),
+      }}
+    >
+      {written.pieces.map((piece, at) => (
+        // Also where a computer has neither font: the line is as long as it was measured.
+        <text
+          // biome-ignore lint/suspicious/noArrayIndexKey: a line has no name but its place
+          key={at}
+          x={piece.x}
+          y={piece.baseline}
+          textLength={piece.width || undefined}
+          lengthAdjust="spacingAndGlyphs"
+        >
+          {piece.text}
+        </text>
+      ))}
+    </g>
+  );
+});
+/** A printed text, which nobody changes here. */
+const Printed = memo(function Printed({ field }: { field: Laid }) {
+  return (
+    <p className={styles.text} style={{ ...placeOf(field), ...lettersOf(field) }}>
+      {field.FieldValue}
+    </p>
+  );
 });
 
 function Table({ field, grids }: { field: Field; grids: Opened["grids"] }) {
@@ -117,7 +163,7 @@ function Lines({
   return (
     <svg
       className={styles.lines}
-      style={{ height: size(height) }}
+      style={{ width: size(width), height: size(height) }}
       viewBox={`0 0 ${width} ${height}`}
       aria-hidden="true"
     >
@@ -148,23 +194,88 @@ function still(field: Field, opened: Opened): ReactNode {
 }
 const isStill = ({ FieldType }: Field): boolean => ["Image", "PatImage", "Grid", "Special"].includes(FieldType ?? "");
 
-/** How high each text that may grow is now, measured where it stands, in the units of the paper. */
-function useNeeded(fields: readonly Field[], width: number) {
+/** Of a text in which one types: how large its place is, and a line, as the letters of a single one stand at the top and not in the middle. */
+const roomOf = ({ XPos, YPos, Width, Height, written }: Laid) =>
+  ({
+    left: size(XPos),
+    top: size(YPos),
+    "--across": size(Width),
+    "--high": size(Height),
+    "--line": size((written?.size ?? 0) * (written?.pitch ?? 0)),
+  }) as CSSProperties;
+
+/** How high each table is now, measured where it stands, in the units of the paper. A text is measured without the page. */
+function useTables(fields: readonly Field[], width: number) {
   const page = useRef<HTMLDivElement>(null);
-  const [needed, setNeeded] = useState<ReadonlyMap<string, number>>(new Map());
+  const [tables, setTables] = useState<ReadonlyMap<string, number>>(new Map());
   // biome-ignore lint/correctness/useExhaustiveDependencies: the fields are what is measured
   useLayoutEffect(() => {
-    const unit = (page.current?.clientWidth ?? 0) / width;
+    const all = page.current?.querySelectorAll<HTMLElement>("[data-measure]") ?? [];
+    // To ask how wide the page is makes the browser lay it out at once, so only where a table stands on it.
+    const unit = all.length > 0 ? (page.current?.clientWidth ?? 0) / width : 0;
     if (!unit) return;
-    const next = new Map<string, number>();
-    for (const one of page.current?.querySelectorAll<HTMLElement>("[data-measure]") ?? [])
-      next.set(one.dataset.measure ?? "", Math.floor(one.offsetHeight / unit));
-    setNeeded((before) =>
+    const next = new Map([...all].map((one) => [one.dataset.measure ?? "", Math.floor(one.offsetHeight / unit)]));
+    setTables((before) =>
       before.size === next.size && [...next].every(([key, height]) => before.get(key) === height) ? before : next,
     );
   }, [fields, width]);
-  return { page, needed };
+  return { page, tables };
 }
+
+interface TextActs {
+  put: (key: string, value: string) => void;
+  onText: (key: string, at: number | null) => void;
+  onPrompt: (key: string) => void;
+}
+/** A text in which one types. `acts` stays the same one, so that at each key only this text is drawn anew, and what moves with it. */
+const Typed = memo(function Typed({
+  field,
+  id,
+  name,
+  isLocked,
+  acts,
+}: {
+  field: Laid;
+  id: string;
+  name: string | undefined;
+  isLocked: boolean;
+  acts: RefObject<TextActs>;
+}) {
+  const { key, FieldValue } = field;
+  const [Width, Height] = [Math.max(1, field.Width), Math.max(1, field.Height)];
+  const text = {
+    id,
+    "aria-label": name,
+    "aria-required": field.IsRequired || undefined,
+    className: styles.input,
+    "data-printed": field.FieldType !== "InputField" || undefined,
+    style: { ...lettersOf(field), ...roomOf(field) },
+    value: FieldValue,
+    readOnly: isLocked || field.IsLocked,
+    autoComplete: "off",
+    spellCheck: false,
+    onSelect: (event: { currentTarget: HTMLInputElement | HTMLTextAreaElement }) =>
+      acts.current.onText(key, event.currentTarget.selectionStart),
+    onClick: () => FieldValue.includes('[Prompt:"') && acts.current.onPrompt(key),
+    onChange: (event: { target: HTMLInputElement | HTMLTextAreaElement }) => acts.current.put(key, event.target.value),
+  };
+  const isLong = grows(field) || FieldValue.includes("\n") || field.Height >= ((field.FontSize ?? 10) * 96 * 2.2) / 72;
+  return (
+    <>
+      {isLong ? <textarea {...text} /> : <input {...text} />}
+      {field.written && field.written.pieces.length > 0 && (
+        <svg
+          className={styles.written}
+          style={placeOf({ ...field, Width, Height })}
+          viewBox={`${field.XPos} ${field.YPos} ${Width} ${Height}`}
+          aria-hidden="true"
+        >
+          <Lettering field={field} />
+        </svg>
+      )}
+    </>
+  );
+});
 
 export function SheetPaper({
   opened,
@@ -200,16 +311,26 @@ export function SheetPaper({
   /** An image of the patient was pressed. Without it there is nothing to press. */
   onImage?: (field: Field) => void;
 }) {
-  const { page, needed } = useNeeded(fields, paper.width);
-  const laid = useMemo(() => laidOut(fields, needed, paper), [fields, needed, paper]);
+  const { page, tables } = useTables(fields, paper.width);
+  const stood = useRef<ReadonlyMap<string, Laid>>(new Map());
+  const { laid, pages } = useMemo(() => {
+    const now = laidOut(fields, tables, paper);
+    return { laid: settled(stood.current, now.fields), pages: now.pages };
+  }, [fields, tables, paper]);
+  useEffect(() => {
+    stood.current = new Map(laid.map((one) => [one.key, one]));
+  }, [laid]);
   const [pen, setPen] = useState<readonly Point[]>([]);
   const height = heightOf(paper, laid);
   const names = useMemo(() => new Map(opened.fields.map((one) => [one.key, nameOf(one, opened.fields)])), [opened]);
 
   const put = (key: string, FieldValue: string) =>
     onChange(fields.map((one) => (one.key === key ? { ...one, FieldValue } : one)));
+  const acts = useRef<TextActs>({ put, onText, onPrompt });
+  acts.current = { put, onText, onPrompt };
   const isOpen = (field: Field) =>
     field.FieldType === "InputField" || (areTextsOpen && isText(field) && !field.IsLocked && !isLocked);
+  const printed = laid.filter((one) => isText(one) && !isOpen(one));
   // Tab goes as the layout says, and to the rest in the order of the paper.
   const order = (field: Field) => field.TabOrder || Number.MAX_SAFE_INTEGER;
   const controls = laid
@@ -226,7 +347,7 @@ export function SheetPaper({
     if (found) onChange(fields.filter(({ key }) => key !== found.key));
   };
 
-  const control = (field: Field): ReactNode => {
+  const control = (field: Laid): ReactNode => {
     const { key, FieldValue } = field;
     const shared = {
       id: `${prefix}-${key}`,
@@ -281,25 +402,8 @@ export function SheetPaper({
         </select>
       );
     }
-    const text = {
-      ...shared,
-      className: styles.input,
-      "data-printed": field.FieldType !== "InputField" || undefined,
-      style: { ...placeOf(field), ...lettersOf(field) },
-      value: FieldValue,
-      readOnly: isLocked || field.IsLocked,
-      autoComplete: "off",
-      spellCheck: false,
-      onSelect: (event: { currentTarget: HTMLInputElement | HTMLTextAreaElement }) =>
-        onText(key, event.currentTarget.selectionStart),
-      onClick: () => FieldValue.includes('[Prompt:"') && onPrompt(key),
-    };
-    const isLong =
-      grows(field) || FieldValue.includes("\n") || field.Height >= ((field.FontSize ?? 10) * 96 * 2.2) / 72;
-    return isLong ? (
-      <textarea key={key} {...text} onChange={(event) => put(key, event.target.value)} />
-    ) : (
-      <input key={key} {...text} onChange={(event) => put(key, event.target.value)} />
+    return (
+      <Typed key={key} field={field} id={`${prefix}-${key}`} name={names.get(key)} isLocked={isLocked} acts={acts} />
     );
   };
 
@@ -317,16 +421,22 @@ export function SheetPaper({
             {onImage && !isLocked && field.FieldType === "PatImage" && <OpenImage onOpen={() => onImage(field)} />}
           </div>
         ))}
-        {laid
-          .filter((one) => isText(one) && !isOpen(one))
-          .map((field) => (
-            <p key={field.key} className={styles.text} style={{ ...placeOf(field), ...lettersOf(field) }}>
-              {field.FieldValue}
-            </p>
+        {printed.map((field) => (
+          <Printed key={field.key} field={field} />
+        ))}
+        <svg
+          className={styles.written}
+          style={{ top: 0, left: 0, width: size(paper.width), height: size(height) }}
+          viewBox={`0 0 ${paper.width} ${height}`}
+          aria-hidden="true"
+        >
+          {printed.map((field) => (
+            <Lettering key={field.key} field={field} />
           ))}
+        </svg>
         <Lines fields={laid} width={paper.width} height={height} pen={pen} />
         {controls.map(control)}
-        {endsOf(paper, pagesOf(paper, laid)).map((end) => (
+        {endsOf(paper, pages).map((end) => (
           <div key={end} className={styles.end} style={{ top: size(end) }} />
         ))}
         {tool !== "type" && !isLocked && (
@@ -351,16 +461,13 @@ export function SheetPaper({
           />
         )}
         <div className={styles.measures} aria-hidden="true">
-          {fields.filter(grows).map((field) => (
-            <div
-              key={field.key}
-              data-measure={field.key}
-              className={styles.measure}
-              style={{ width: size(field.Width), ...lettersOf(field) }}
-            >
-              {field.FieldType === "Grid" ? <Table field={field} grids={opened.grids} /> : `${field.FieldValue}\u200b`}
-            </div>
-          ))}
+          {fields
+            .filter((field) => field.FieldType === "Grid" && grows(field))
+            .map((field) => (
+              <div key={field.key} data-measure={field.key} style={{ width: size(field.Width) }}>
+                <Table field={field} grids={opened.grids} />
+              </div>
+            ))}
         </div>
       </div>
     </div>

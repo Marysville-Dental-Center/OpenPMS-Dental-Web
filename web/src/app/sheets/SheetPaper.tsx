@@ -12,7 +12,7 @@ import styles from "./SheetPaper.module.css";
 const inches = (hundredths = 0) => `${hundredths / 100}in`;
 const colorOf = ({ ItemColor }: SheetField) => (ItemColor ? fromArgb(ItemColor) : undefined);
 /** The font that was measured, or the one of Windows whose letters are as wide. */
-const familyOf = (drawn: string) =>
+export const familyOf = (drawn: string) =>
   [drawn, ...matches.flatMap(([named, other]) => (other === drawn ? [named] : []))]
     .map((name) => `"${name}"`)
     .join(", ");

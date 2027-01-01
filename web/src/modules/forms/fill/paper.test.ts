@@ -7,10 +7,10 @@ import {
   endsOf,
   type Field,
   fieldOf,
+  type Laid,
   laidOut,
   listOf,
   nameOf,
-  pagesOf,
   paperOf,
   pointsOf,
   smaller,
@@ -25,37 +25,70 @@ const letter = paperOf({ SheetType: "PatientForm", Width: 850, Height: 1100 });
 const places = (fields: readonly Field[]) =>
   Object.fromEntries(fields.map(({ key, YPos, Height }) => [key, [YPos, Height]]));
 
+const noTables: ReadonlyMap<string, number> = new Map();
+const words = "Some words that go over more lines than one in a field of this width, and more of them.";
+
 test("a sheet has as many pages as its fields need, and a label always one", () => {
-  const at = (YPos: number) => [field("a", { YPos })];
-  expect([1080, 1081, 2040, 2041].map((y) => pagesOf(letter, at(y)))).toEqual([1, 2, 3, 3]);
+  const pages = (YPos: number, paper = letter) => laidOut([field("a", { YPos })], noTables, paper).pages;
+  expect([1080, 1081, 2020, 2021].map((y) => pages(y))).toEqual([1, 2, 2, 3]);
   expect(endsOf(letter, 3)).toEqual([1040, 2040]);
-  expect(pagesOf(paperOf({ SheetType: "Rx", Width: 425, Height: 550 }), at(900))).toBe(1);
+  expect(pages(900, paperOf({ SheetType: "Rx", Width: 425, Height: 550 }))).toBe(1);
   expect(paperOf({ Width: 850, Height: 1100, IsLandscape: true })).toMatchObject({ width: 1100, height: 850 });
 });
 
-test("a text that needs more room moves all below it, or only what is in its way", () => {
+test("a text that needs more room moves all below it, or only what is in its way, as far as on the paper", () => {
   const rest = [
     field("below", { YPos: 50 }),
     field("beside that", { YPos: 50, XPos: 300 }),
-    field("elsewhere", { YPos: 90, XPos: 300 }),
+    field("elsewhere", { YPos: 190, XPos: 300 }),
     field("above", { YPos: 0, XPos: 300 }),
-    field("drawn", { YPos: 60, FieldType: "Drawing" }),
   ];
-  const laid = (GrowthBehavior: "DownGlobal" | "DownLocal" | "None", height: number) =>
-    places(laidOut([field("text", { YPos: 10, GrowthBehavior }), ...rest], new Map([["text", height]]), letter));
-  expect(laid("DownGlobal", 60)).toEqual({
-    text: [10, 60],
-    below: [90, 20],
-    "beside that": [90, 20],
-    elsewhere: [130, 20],
-    above: [0, 20],
-    drawn: [100, 20],
-  });
-  const local = laid("DownLocal", 60);
-  expect(local).toMatchObject({ below: [90, 20], "beside that": [90, 20], above: [0, 20], drawn: [60, 20] });
-  expect(laid("None", 60).below).toEqual([50, 20]);
+  const laid = (GrowthBehavior: "DownGlobal" | "DownLocal" | "None", FieldValue = words) =>
+    places(laidOut([field("text", { YPos: 10, GrowthBehavior, FieldValue }), ...rest], noTables, letter).fields);
+  const all = laid("DownGlobal");
+  const by = (all.below?.[0] ?? 0) - 50;
+  expect(by).toBeGreaterThan(60);
+  expect(all).toMatchObject({ "beside that": [50 + by, 20], elsewhere: [190 + by, 20], above: [0, 20] });
+  // What is below makes room for the text as it is printed, a little more than was measured.
+  expect(by).toBe(Math.ceil((all.text?.[1] ?? 0) * 1.04) - 20);
+  expect(laid("DownLocal")).toMatchObject({ below: [50 + by, 20], "beside that": [50 + by, 20], above: [0, 20] });
+  expect(laid("None").below).toEqual([50, 20]);
   // Nothing shrinks.
-  expect(laid("DownGlobal", 5).text).toEqual([10, 20]);
+  expect(laid("DownGlobal", "one").text).toEqual([10, 20]);
+});
+
+test("the lines of a text are those of the paper, in the letters of the paper, and a text over two pages is one", () => {
+  const of = (more: Partial<Field>) =>
+    laidOut([field("text", { FieldValue: words, FontName: "Arial", FontSize: 10, ...more })], noTables, letter);
+  const { written } = of({}).fields[0] as Laid;
+  expect(written?.pieces.length).toBeGreaterThan(4);
+  // No letter of it gets lost, also where its place is too low.
+  expect(written?.pieces.map(({ text }) => text.trim()).join(" ")).toBe(words);
+  expect(written).toMatchObject({ family: "Liberation Sans" });
+  expect(written?.size).toBeCloseTo((10 * 100) / 72);
+  const [first, second] = written?.pieces ?? [];
+  expect((second?.baseline ?? 0) - (first?.baseline ?? 0)).toBeCloseTo((written?.pitch ?? 0) * (written?.size ?? 0));
+  const long = `${words} ${words}`;
+  const over = of({ YPos: 1000, GrowthBehavior: "DownGlobal", FieldValue: long });
+  expect(over).toMatchObject({ pages: 2, fields: [{ YPos: 1000 }] });
+  const lines = over.fields[0]?.written?.pieces ?? [];
+  expect(lines.map(({ text }) => text.trim()).join(" ")).toBe(long);
+  expect(lines.map(({ baseline }) => baseline)).toEqual(
+    lines.map(({ baseline }) => baseline).toSorted((a, b) => a - b),
+  );
+  // The line that the end of the page would cut stands below it.
+  expect(lines.some(({ baseline }) => baseline > 1040 && baseline < 1060)).toBe(true);
+  // A font that no paper can be drawn with is measured as Arial, and a field without one has that of its sheet.
+  expect(of({ FontName: "Made-up Font" }).fields[0]?.written).toEqual(written);
+  const own = paperOf({ Width: 850, Height: 1100, FontName: "Courier New", FontSize: 12 });
+  expect(laidOut([field("a", { FieldValue: "a" })], noTables, own).fields[0]?.written?.family).toBe("Liberation Mono");
+});
+
+test("a table is as high as it stands on the page, and moves what is below", () => {
+  const table = field("table", { FieldType: "Grid", GrowthBehavior: "DownGlobal", Height: 31 });
+  const laid = laidOut([table, field("below", { YPos: 40 })], new Map([["table", 131]]), letter).fields;
+  expect(places(laid)).toEqual({ table: [0, 131], below: [146, 20] });
+  expect(places(laidOut([table], noTables, letter).fields)).toEqual({ table: [0, 31] });
 });
 
 test("a box for a signature isn't cut by the end of a page", () => {
@@ -65,10 +98,10 @@ test("a box for a signature isn't cut by the end of a page", () => {
       field("date", { YPos: 1060 }),
       field("last", { YPos: 1200 }),
     ],
-    new Map(),
+    noTables,
     letter,
   );
-  expect(places(laid)).toEqual({ box: [1041, 79], date: [1101, 20], last: [1241, 20] });
+  expect(places(laid.fields)).toEqual({ box: [1041, 79], date: [1101, 20], last: [1241, 20] });
 });
 
 test("of check boxes that belong together one stays ticked", () => {

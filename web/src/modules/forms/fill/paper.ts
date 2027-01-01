@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The paper of a sheet: its pages, what grows with its text and moves what is below, check boxes that belong together, lists, and drawings by
+// The paper of a sheet: its pages, where everything on it stands, check boxes that belong together, lists, and drawings by
 // pen. After Sheets, SheetUtil, SheetFields and FormSheetFillEdit of the Windows app. A place is counted in hundredths of an inch.
 import type { Schemas } from "../../../api/types";
+import { type Font, Letters, type Piece } from "../../../app/sheets/letters";
+import { type Content, type Growth, type OnPage, pagesOf as onPages } from "../../../app/sheets/measure";
 
 export type Sheet = Schemas["Sheet"];
 export type Stored = Schemas["SheetField"];
@@ -53,26 +55,28 @@ export interface Paper {
   top: number;
   bottom: number;
   isOnePage: boolean;
+  isLandscape: boolean;
+  /** The font of a text that names none. */
+  family: string;
+  size: number;
 }
 
-export function paperOf({ SheetType, Width = 850, Height = 1100, IsLandscape }: Partial<Sheet>): Paper {
+export function paperOf(sheet: Partial<Sheet>): Paper {
+  const { SheetType, Width = 850, Height = 1100, IsLandscape = false } = sheet;
   const isOnePage = SheetType !== undefined && onePage.includes(SheetType);
   return {
     width: IsLandscape ? Height : Width,
     height: IsLandscape ? Width : Height,
-    top: isOnePage ? 0 : SheetType === "MedLabResults" ? 120 : 40,
+    top: isOnePage ? 0 : 40,
     bottom: isOnePage ? 0 : 60,
     isOnePage,
+    isLandscape: IsLandscape,
+    family: sheet.FontName || "Arial",
+    size: sheet.FontSize || 9,
   };
 }
 
 const bottomOf = (fields: readonly Field[]): number => Math.max(0, ...fields.map(({ YPos, Height }) => YPos + Height));
-
-export function pagesOf({ height, top, bottom, isOnePage }: Paper, fields: readonly Field[]): number {
-  const last = bottomOf(fields);
-  const each = height - top - bottom;
-  return isOnePage || last <= height || each < 1 ? 1 : Math.max(1, Math.ceil((last - top) / each));
-}
 
 /** Where each page ends that another one follows. */
 export function endsOf(paper: Paper, pages: number): readonly number[] {
@@ -89,58 +93,114 @@ export const grows = (field: Field): boolean =>
   (isText(field) || field.FieldType === "Grid") &&
   (field.GrowthBehavior === "DownGlobal" || field.GrowthBehavior === "DownLocal");
 
-const meets = (one: Field, more: number, other: Field): boolean =>
-  one.XPos < other.XPos + other.Width &&
-  other.XPos < one.XPos + one.Width &&
-  one.YPos < other.YPos + other.Height &&
-  other.YPos < one.YPos + one.Height + more + 1;
+/** A text as the paper has it. */
+export interface Written {
+  /** A piece for each line; its place is one on the whole sheet, as that of a field. */
+  pieces: readonly Piece[];
+  /** Of the letters, in hundredths of an inch. The paper can have smaller ones than the layout. */
+  size: number;
+  /** The font that is drawn. */
+  family: string;
+  /** From line to line, in letters of this size. */
+  pitch: number;
+}
+export interface Laid extends Field {
+  written: Written | null;
+  /** The field that stands there. */
+  of: Field;
+}
 
-/** What moves with a field that makes room only for what is in its way, and for what is in the way of that. */
-function inTheWay(grown: Field, by: number, fields: readonly Field[]): ReadonlySet<string> {
-  const below = fields.filter((one) => one.key !== grown.key && one.YPos > grown.YPos && one.FieldType !== "Drawing");
-  const moved = below.filter((one) => meets(grown, by, one));
-  const keys = new Set(moved.map(({ key }) => key));
-  for (let at = 0; at < moved.length; at++) {
-    const now = moved[at] as Field;
-    for (const one of below) {
-      // A number beside a paragraph goes down with it.
-      if (keys.has(one.key) || !(meets(now, by, one) || moved.some(({ YPos }) => YPos === one.YPos))) continue;
-      keys.add(one.key);
-      moved.push(one);
-    }
-  }
-  return keys;
+/** What stands as it stood stays the very same, so that nothing of it is drawn anew when something else is typed. */
+export function settled(before: ReadonlyMap<string, Laid>, now: readonly Laid[]): readonly Laid[] {
+  return now.map((one) => {
+    const old = before.get(one.key);
+    const isSame =
+      old?.of === one.of &&
+      old.YPos === one.YPos &&
+      old.Height === one.Height &&
+      old.written?.size === one.written?.size &&
+      old.written?.pieces.length === one.written?.pieces.length &&
+      // Where the end of a page cuts a text, some of its lines stand elsewhere.
+      (old.written?.pieces ?? []).every(({ baseline }, at) => baseline === one.written?.pieces[at]?.baseline);
+    return isSame ? old : one;
+  });
+}
+
+const fontOf = ({ FontName, FontSize, FontIsBold = false }: Field, paper: Paper): Font => ({
+  family: FontName || paper.family,
+  size: FontSize || paper.size,
+  isBold: FontIsBold,
+});
+function contentOf(field: Field, tables: ReadonlyMap<string, number>, paper: Paper): Content {
+  if (isText(field))
+    return { kind: "text", text: field.FieldValue, font: fontOf(field, paper), align: field.TextAlign ?? "Left" };
+  if (isBox(field)) return { kind: "signature" };
+  if (field.FieldType === "Drawing") return { kind: "strokes" };
+  if (field.FieldType !== "Grid") return { kind: "line" };
+  return { kind: "table", heightAt: () => tables.get(field.key) ?? 0, mayVanish: false };
+}
+function writtenOf({ content, letters }: OnPage<Field>): Omit<Written, "pieces"> | null {
+  if (content.kind !== "text" || !letters) return null;
+  const { size, family } = letters;
+  const pitch = Letters.of({ family, size: 72, isBold: content.font.isBold }, 1)?.pitch ?? 1.15;
+  return { size, family, pitch };
 }
 
 /**
- * The fields where they show: `needed` has the height that the text of each takes now. Nothing shrinks. A box for a signature that the end of
- * a page would cut goes to the next one.
+ * The fields where the paper has them, and how many pages that makes: `app/sheets/measure.ts` says it, and nothing here grows or moves by a rule of
+ * its own. On the screen the pages are one long sheet, so a text that goes on on the next page is one again. `tables`: how high each table is now.
  */
-export function laidOut(fields: readonly Field[], needed: ReadonlyMap<string, number>, paper: Paper): readonly Field[] {
-  let now = [...fields];
-  const order = [...fields].sort((one, other) => one.YPos - other.YPos || one.XPos - other.XPos).map(({ key }) => key);
-  for (const key of order) {
-    const field = now.find((one) => one.key === key);
-    const height = Math.ceil(needed.get(key) ?? 0);
-    if (!field || !grows(field) || height <= field.Height) continue;
-    const by = height - field.Height;
-    const moved = field.GrowthBehavior === "DownLocal" ? inTheWay(field, by, now) : null;
-    now = now.map((one) => {
-      if (one.key === key) return { ...one, Height: height };
-      return (moved ? moved.has(one.key) : one.YPos > field.YPos) ? { ...one, YPos: one.YPos + by } : one;
-    });
-  }
+export function laidOut(
+  fields: readonly Field[],
+  tables: ReadonlyMap<string, number>,
+  paper: Paper,
+): { fields: readonly Laid[]; pages: number } {
+  const pages = onPages(
+    {
+      ...paper,
+      fields: fields.map((field) => ({
+        key: field,
+        x: field.XPos,
+        y: field.YPos,
+        width: field.Width,
+        height: field.Height,
+        growth: grows(field) ? (field.GrowthBehavior as Growth) : "None",
+        content: contentOf(field, tables, paper),
+      })),
+    },
+    // No text ends without a word here: what has no room in its place stands below it.
+    { spills: true },
+  );
   const each = paper.height - paper.top - paper.bottom;
-  for (const key of order) {
-    const box = now.find((one) => one.key === key);
-    if (!box || !isBox(box) || box.Height >= each) continue;
-    const end = endsOf(paper, pagesOf(paper, now)).find((at) => box.YPos < at && box.YPos + box.Height > at);
-    if (end === undefined) continue;
-    const by = end + 1 - box.YPos;
-    now = now.map((one) => (one.key === key || one.YPos > box.YPos ? { ...one, YPos: one.YPos + by } : one));
-  }
-  return now;
+  const found = new Map<string, Laid>();
+  for (const [at, page] of pages.entries())
+    for (const one of page.fields) {
+      const down = at * each;
+      const YPos = one.y + down;
+      const before = found.get(one.key.key);
+      const pieces = one.pieces.map((piece) => ({ ...piece, baseline: piece.baseline + down }));
+      if (!before) {
+        const letters = writtenOf(one);
+        found.set(one.key.key, {
+          ...one.key,
+          of: one.key,
+          YPos,
+          Height: one.height,
+          written: letters && { ...letters, pieces },
+        });
+      } else if (before.YPos !== YPos && before.written) {
+        // The same place on two pages is one that reaches over the end of the first; another place is the rest of a text.
+        const top = Math.min(before.YPos, YPos);
+        const Height = Math.max(before.YPos + before.Height, YPos + one.height) - top;
+        const all = [...before.written.pieces, ...pieces];
+        found.set(one.key.key, { ...before, YPos: top, Height, written: { ...before.written, pieces: all } });
+      }
+    }
+  return { fields: fields.map((one) => found.get(one.key) ?? { ...one, of: one, written: null }), pages: pages.length };
 }
+
+/** How many pages the fields take as the layout has them, with no table measured. */
+export const pagesOf = (paper: Paper, fields: readonly Field[]): number => laidOut(fields, new Map(), paper).pages;
 
 // ---- Check boxes and lists -------------------------------------------------------------------------------------------------------------
 

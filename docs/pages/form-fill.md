@@ -39,6 +39,16 @@ The sheet stands on its paper as the layout has it: every field at its place, as
 
 **Beside the paper:** Description, Date time, Submitted (of forms that a patient gives in), Show Order In Kiosk, Internal Note.
 
+**Each line ends where it ends on paper.** Lines, size of the letters, growth and what moves come from [the one measure](sheet-editor.md#the-same-on-the-screen-and-on-paper); this page has no rule of its own for them. Compared with the PDFs of four filled sheets: each line stands on the other.
+
+| | |
+|---|---|
+| One text | The lines are drawn over the field, which holds the text in one piece and as it was typed. So marking, copying, Ctrl+Z and a screen reader have one text, and no line end of the paper gets into what is stored |
+| While one types | The field that has the focus shows the text itself, broken by the browser, in the same letters and nearly always at the same words. When one leaves it, the lines of the paper are there again |
+| A text that is too long for a place that doesn't grow | Goes on below it on the screen |
+| A text over the end of a page | Is one field here, as the pages are one long sheet |
+| Without the measured font | Each line is made as long as it was measured |
+
 ## What one does
 
 | Old | New |

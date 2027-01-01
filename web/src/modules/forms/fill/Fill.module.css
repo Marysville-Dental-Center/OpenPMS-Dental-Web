@@ -86,12 +86,36 @@
   margin: 0;
 }
 
+/* Widths are those of the font's design, as on the paper, with the same free room at each end of a line */
 .text,
 .input,
-.measure {
-  line-height: 1.15;
+.written {
+  font-kerning: none;
+  font-variant-ligatures: none;
+}
+
+.text,
+.input {
+  padding: 0 calc(1em / 6);
   white-space: pre-wrap;
   overflow-wrap: break-word;
+}
+
+.written {
+  position: absolute;
+  overflow: visible;
+  fill: var(--accent-strong);
+  pointer-events: none;
+  user-select: none;
+}
+
+.written text {
+  white-space: pre;
+}
+
+/* Who types sees what is typed, broken by the browser: nothing is drawn anew at each key */
+.input:focus + .written {
+  visibility: hidden;
 }
 
 .text {
@@ -99,7 +123,8 @@
 }
 
 .input {
-  padding: 0;
+  width: var(--across);
+  height: var(--high);
   border: 0;
   border-radius: 0;
   background: color-mix(in srgb, var(--accent-subtle) 55%, transparent);
@@ -107,9 +132,43 @@
   resize: none;
 }
 
-/* A text of several lines grows by its place, not by a bar at its side */
+input.input {
+  padding-block-end: max(0px, var(--high) - var(--line));
+}
+
 textarea.input {
+  overflow: hidden;
+}
+
+/* A field is a little wider on paper, as its letters are larger there */
+.input:focus {
+  z-index: 1;
+  width: calc(var(--across) * 1.04);
+}
+
+/* All that is typed is in view, also where its place is too low for it */
+textarea.input:focus {
+  height: auto;
+  min-height: var(--high);
+  field-sizing: content;
   overflow: auto;
+}
+
+/* The lines of the paper are drawn over it. It stays there to be marked, copied and heard */
+.text,
+.input:not(:focus) {
+  -webkit-text-fill-color: transparent;
+}
+
+@media (forced-colors: active) {
+  .text,
+  .input:not(:focus) {
+    -webkit-text-fill-color: currentColor;
+  }
+
+  .written {
+    display: none;
+  }
 }
 
 .input[data-printed] {
@@ -152,6 +211,10 @@ textarea.input {
 
 .tick input:disabled {
   opacity: 1;
+}
+
+.paper[data-locked] .written {
+  fill: var(--drawn-line);
 }
 
 .paper[data-locked] .input,
@@ -232,7 +295,6 @@ textarea.input {
   position: absolute;
   top: 0;
   left: 0;
-  width: 100%;
   pointer-events: none;
 }
 

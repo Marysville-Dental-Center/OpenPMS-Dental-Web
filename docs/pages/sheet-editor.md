@@ -108,7 +108,7 @@ The program's own rule: a field's place is in hundredths of an inch, its font in
 | The browser's print (`usePrintSheets`): labels, cards, letters, routing slips | Built. A sheet that grows over its page now goes on on a second one |
 | The list of layouts: texts that don't fit | Built |
 | The editor | From part 4 on |
-| Filling a sheet (`web/src/modules/forms/fill`), which still has a growth of its own and lets the browser break the lines | Last, as a commit of its own |
+| Filling a sheet (`web/src/modules/forms/fill`): the lines, the size of the letters and what moves | Built ([how](form-fill.md#the-paper)) |
 
 The rules, as `crates/paper` has them:
 
