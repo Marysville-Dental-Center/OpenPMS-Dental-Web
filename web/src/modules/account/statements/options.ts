@@ -64,6 +64,16 @@ export function statementUpdate(stored: Statement, edit: Edit): Schemas["Stateme
   return changed.length > 0 ? Object.fromEntries(changed) : undefined;
 }
 
+/** With "All transactions since zero or negative balance" the API works out the first day, each time the statement is saved. */
+export const isSinceBalZero = ({ ShowTransSinceBalZero, IsInvoice }: Statement): boolean =>
+  ShowTransSinceBalZero === true && !IsInvoice;
+export type Update = Operations["updateStatement"]["Body"];
+export function updateBody(now: Statement, update: Update): Update {
+  if (!isSinceBalZero(now)) return update;
+  const { DateRangeFrom: _, ...rest } = update;
+  return { ...rest, IsSinceBalZero: true };
+}
+
 /** What has an archived copy shows that, and not what was changed: it has to be made anew. */
 export const needsNewDocument = ({ DocNum }: Statement, update: object | undefined): boolean =>
   Boolean(DocNum) && update !== undefined;

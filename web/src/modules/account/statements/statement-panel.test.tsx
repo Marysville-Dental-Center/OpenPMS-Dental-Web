@@ -182,8 +182,9 @@ test("a limited one that isn't kept is taken back; a saved one stays", async () 
   show(<NewStatement making={limited} onClose={onClose} />);
   fireEvent.change(await note(), { target: { value: "Thank you" } });
   press("Save");
-  await waitFor(() => expect(names()).toContain("PUT /statements/5"));
-  expect(sent.at(-1)).toMatchObject({ body: { Note: "Thank you" } });
+  // Saving files a copy of one that has none.
+  await waitFor(() => expect(names().slice(-2)).toEqual(["PUT /statements/5", "POST /statements/5/Document"]));
+  expect(sent.at(-2)).toMatchObject({ body: { Note: "Thank you" } });
   // It closes with Save, and then it is kept already.
   await waitFor(() => expect(onClose).toHaveBeenCalledTimes(2));
   expect(screen.getByRole("button", { name: "Delete" })).toBeTruthy();
@@ -213,20 +214,49 @@ test("changed by somebody else: it says so, and keeps what was typed", async () 
   expect(((await note()) as HTMLTextAreaElement).value).toBe("Thank you");
 });
 
-test("by e-mail: it is filed as sent, and its PDF goes along", async () => {
+test("by e-mail: it is filed, its PDF goes along, and then it counts as sent", async () => {
   show(<StatementPanel StatementNum={5} onClose={() => {}} />);
   await note();
   press("E-mail");
   fireEvent.change(await screen.findByLabelText("Subject"), { target: { value: "Yours" } });
   press("Send");
-  await waitFor(() => expect(names().at(-1)).toBe("POST /emailmessages/Send"));
-  expect(names()).toEqual(["PUT /statements/5", "POST /statements/5/Document", "POST /emailmessages/Send"]);
-  expect(sent[0]?.body).toMatchObject({ Mode_: "Email", IsSent: true });
+  await screen.findByText("The statement was sent by e-mail.");
+  expect(names()).toEqual([
+    "PUT /statements/5",
+    "POST /statements/5/Document",
+    "POST /emailmessages/Send",
+    "PUT /statements/5",
+  ]);
+  expect(sent[0]?.body).toEqual({ Mode_: "Email" });
+  expect(sent[3]?.body).toEqual({ IsSent: true });
   expect(sent[2]?.body).toMatchObject({
     ToAddress: "anna@example.com",
     Subject: "Yours",
     Attachments: [{ DisplayedFileName: "Statement.pdf", DocNum: 50 }],
   });
+});
+
+test("an e-mail that is refused leaves the statement unsent; one that went, but isn't marked, says what to do", async () => {
+  refusals["POST /emailmessages/Send"] = [{ status: 422, code: "send_failed" }];
+  show(<StatementPanel StatementNum={5} onClose={() => {}} />);
+  await note();
+  press("E-mail");
+  await screen.findByLabelText("Subject");
+  press("Send");
+  await waitFor(() => expect(names()).toContain("POST /emailmessages/Send"));
+  expect(row.IsSent).toBe(false);
+  // The copy of before is no longer what goes out.
+  sent = [];
+  refusals["PUT /statements/5"] = [{ status: 503, code: "unavailable" }];
+  await waitFor(() => expect(screen.getByRole("button", { name: "Send" }).getAttribute("aria-disabled")).toBeNull());
+  press("Send");
+  await screen.findByText(/^The e-mail was sent\. Press Save to mark the statement as sent\./);
+  expect(names()).toEqual([
+    "POST /statements/5/DeleteDocument",
+    "POST /statements/5/Document",
+    "POST /emailmessages/Send",
+    "PUT /statements/5",
+  ]);
 });
 
 test("an e-mail that may have gone keeps its statement; one that can't go takes it along", async () => {

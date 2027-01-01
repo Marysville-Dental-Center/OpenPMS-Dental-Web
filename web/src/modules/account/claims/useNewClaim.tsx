@@ -11,6 +11,7 @@ import { troubleOf } from "../../../app/problems";
 import { isCancelled } from "../../../app/questions";
 import type { Entry } from "../entry-words";
 import type { Lists } from "../lists";
+import { nameFL } from "../words";
 import { CreateClaim } from "./CreateClaim";
 import { begin, messagesOf } from "./making";
 import { type ClaimKind, chooseProcedures, coveragesOf, type Estimate, firstBody, type OtherPlan } from "./new-claim";
@@ -39,7 +40,7 @@ export function useNewClaim({
   entries,
   hasOlder,
 }: {
-  answer: Pick<Schemas["AccountModule"], "Insurance" | "PatNum" | "Aging">;
+  answer: Pick<Schemas["AccountModule"], "Insurance" | "PatNum" | "Aging" | "Family">;
   lists: Lists;
   entries: readonly Entry[];
   hasOlder: boolean;
@@ -78,7 +79,8 @@ export function useNewClaim({
     try {
       const estimates = await estimatesOf(PatNum);
       const coverages = coveragesOf(answer);
-      const chosen = chooseProcedures({ kind, PatNum, selected, shown: entries, coverages, estimates, lists });
+      const name = nameFL(answer.Family?.Members?.find((one) => one.PatNum === PatNum));
+      const chosen = chooseProcedures({ kind, PatNum, name, selected, shown: entries, coverages, estimates, lists });
       if ("refusal" in chosen) return tell({ kind: "info", text: chosen.refusal });
       if (chosen.note) tell({ kind: "info", text: chosen.note });
       if (kind === "Other") {

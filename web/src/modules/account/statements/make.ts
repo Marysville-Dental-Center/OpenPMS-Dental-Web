@@ -60,8 +60,12 @@ export function statementBody(kind: StatementKind, about: About, lists: Lists): 
     }
     case "email":
       return { ...all, PatNum: guarantor, Mode_: "Email" };
-    case "more-options":
-      return { ...all, IsSent: false };
+    case "more-options": {
+      const { DateRangeFrom, ...rest } = all;
+      // As the window saves it, whatever day the account shows from.
+      const since = all.ShowTransSinceBalZero ? { IsSinceBalZero: true } : { DateRangeFrom: DateRangeFrom ?? null };
+      return { ...rest, ...since, IsSent: false };
+    }
     default: {
       const ofToday = { DateRangeFrom: today, DateRangeTo: today, HidePayment: true };
       return { ...all, ...ofToday, SinglePatient: !isIntermingled, IsReceipt: kind === "receipt" };

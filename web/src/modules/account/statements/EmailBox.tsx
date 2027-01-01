@@ -21,6 +21,7 @@ export function EmailBox({
   why,
   boxes,
   fileIt,
+  markSent,
   onKept,
   onSent,
   onClose,
@@ -28,8 +29,10 @@ export function EmailBox({
   statement: Schemas["Statement"];
   why: string | undefined;
   boxes: Boxes;
-  /** Saves it as sent and files its PDF. The answer says whether that worked. */
+  /** Files its PDF. The answer says whether that worked. */
   fileIt: () => Promise<boolean>;
+  /** After it went. A refusal is said there. */
+  markSent: () => Promise<boolean>;
   /** Nobody knows whether it went: the statement stays, as it may have been sent. */
   onKept: () => void;
   onSent: () => void;
@@ -46,7 +49,7 @@ export function EmailBox({
       {trouble ? (
         <Bar kind="danger">{`The e-mail could not be made: ${[trouble.title, trouble.text].filter(Boolean).join(". ")}`}</Bar>
       ) : preview ? (
-        <Message preview={preview} {...{ why, fileIt, onKept, onSent }} />
+        <Message preview={preview} {...{ why, fileIt, markSent, onKept, onSent }} />
       ) : (
         <Loading />
       )}
@@ -58,12 +61,14 @@ function Message({
   preview: first,
   why,
   fileIt,
+  markSent,
   onKept,
   onSent,
 }: {
   preview: Schemas["StatementEmailPreview"];
   why: string | undefined;
   fileIt: () => Promise<boolean>;
+  markSent: () => Promise<boolean>;
   /** Nobody knows whether it went: the statement stays, as it may have been sent. */
   onKept: () => void;
   onSent: () => void;
@@ -88,6 +93,7 @@ function Message({
     setSending(true);
     const DocNum = (await fileIt()) ? await saves.documentOf(preview.StatementNum) : null;
     const sent = DocNum ? await saves.send(emailBody(preview, text, DocNum)) : null;
+    if (sent?.ok) await markSent();
     setSending(false);
     if (!sent) return setMessage({ text: "The e-mail was not sent, as the statement has no PDF.", isDoubt: false });
     if (!sent.ok && isInDoubt(sent.error)) onKept();

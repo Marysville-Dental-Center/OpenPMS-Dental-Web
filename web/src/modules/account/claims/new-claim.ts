@@ -41,6 +41,8 @@ const isNeeded = (ProcNum: number, InsSubNum: number | null | undefined, estimat
 export interface Wanted {
   kind: ClaimKind;
   PatNum: number;
+  /** "Ines Demo", for the refusal. */
+  name: string;
   /** What is selected in the account, and all entries of the patient that show. */
   selected: readonly Entry[];
   shown: readonly Entry[];
@@ -80,7 +82,11 @@ function doubled(chosen: readonly Entry[], estimates: readonly Estimate[]): read
 
 /** Which procedures go on the claim, or why there is none. In the order in which the Windows app checks. */
 export function chooseProcedures(wanted: Wanted): Chosen {
-  const { kind, selected, shown, coverages, estimates, lists } = wanted;
+  const { kind, PatNum, name, selected, shown, coverages, estimates, lists } = wanted;
+  if (selected.some((one) => one.Procedure && one.PatNum !== PatNum))
+    return {
+      refusal: `These procedures are not all ${name}'s. Choose only theirs, or choose the other patient first.`,
+    };
   if (kind !== "Medical" && shown.length === 0) return { refusal: none };
   if (!Number(lists.text("ClearinghouseDefaultDent"))) return { refusal: "No default dental clearinghouse defined." };
   if (lists.isOn("ShowFeatureMedicalInsurance") && !Number(lists.text("ClearinghouseDefaultMed")))

@@ -27,6 +27,7 @@ const waits = (ProcNum: number, InsSubNum = 71, more: Partial<Estimate> = {}): E
 const wanted = (more: Partial<Wanted> = {}): Wanted => ({
   kind: "New",
   PatNum: 1,
+  name: "Ines Demo",
   selected: [],
   shown: [procedure(1), procedure(2), procedure(3)],
   coverages: two,
@@ -70,6 +71,10 @@ describe("which procedures", () => {
       expect(ProcNums({ kind, selected: [procedure(2)] })).toEqual([2]);
     }
     expect(ProcNums({ selected: [procedure(1), payment(2)] })).toBe("You can only select procedures.");
+    // The family is shown, and one row is somebody else's.
+    expect(ProcNums({ selected: [procedure(1), procedure(5, {}, { PatNum: 2 })] })).toBe(
+      "These procedures are not all Ines Demo's. Choose only theirs, or choose the other patient first.",
+    );
   });
 
   test("a medical claim takes what has a medical code", () => {

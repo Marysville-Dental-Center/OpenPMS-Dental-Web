@@ -20,7 +20,7 @@ At the left the statement as the API draws it (`getStatementPdf`), at the right 
 | Field | Rules |
 |---|---|
 | **Mode** | Mail, In Person, Email, Electronic |
-| **Start Date**, **End Date** | Today, Last 45 Days, Last 90 Days and All Dates fill in both, and take away **All transactions since zero or negative balance** |
+| **Start Date**, **End Date** | Today, Last 45 Days, Last 90 Days and All Dates fill in both, and take away **All transactions since zero or negative balance**. With that box both stand still, and the API works out the first day each time the statement is saved (`IsSinceBalZero`) |
 | **Receipt**; on an invoice **Invoice Copy** | |
 | **Hide payment options**, **Service Date View** | |
 | **Single patient only**, **Intermingle family** | One takes the other away |
@@ -32,9 +32,9 @@ At the left the statement as the API draws it (`getStatementPdf`), at the right 
 
 | Action | |
 |---|---|
-| **Save** | Sends only what was changed. A statement with an archived copy asks first: "Warning. This will immediately delete the archived copy of the statement. Continue anyway?" Then the copy goes, the change is saved, and a new copy is made |
-| **Print** | In the viewer. It notes the print, marks the statement as sent today, and files its copy. Not while something is unsaved |
-| **E-mail** | Needs `EmailSend`. The message as the API would send it; To, Subject and Text can be changed. Send marks the statement as sent, files its PDF and sends it along. It is sent once: without an answer the page says so and doesn't send it again |
+| **Save** | Sends only what was changed, and files a copy of a statement that has none. One that was sent and has an archived copy asks first: "Warning. This will immediately delete the archived copy of the statement. Continue anyway?" Then the copy goes, the change is saved, and a new copy is made |
+| **Print** | In the viewer. It notes the print, files the copy of the statement as it is now, and only then marks it as sent. One that was sent before, and an invoice, keep their copy. Not while something is unsaved |
+| **E-mail** | Needs `EmailSend`. The message as the API would send it; To, Subject and Text can be changed. Send files its PDF, sends it along, and then marks the statement as sent; one that is refused stays unsent. It is sent once: without an answer the page says so and doesn't send it again |
 | **Delete** | Asks. What can't be deleted is named |
 | Closing | One that was made just now and was neither saved, printed nor sent is taken back (`deleteStatements` with `Documents` `Cancelled`): that goes for Invoice, Limited, Limited (Custom), More Options and Email. Statement, Walkout and Receipt stay, as in the Windows app. An e-mail without an answer keeps its statement, as it may have gone |
 

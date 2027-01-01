@@ -27,6 +27,9 @@ export const dollars = (of: number | null | undefined): string => currency(cents
 export const date = (day: Day | null | undefined): string => (day && day >= "1880" ? shortDate(day) : "");
 
 /** Sample, 'Annie' Anna B */
+/** Anna 'Annie' B Sample */
+export const nameFL = ({ LName = "", FName = "", MiddleI = "", Preferred = "" }: Named = {}): string =>
+  [FName, Preferred && `'${Preferred}'`, MiddleI, LName].filter(Boolean).join(" ");
 export const nameLF = ({ LName = "", FName = "", MiddleI = "", Preferred = "" }: Named = {}): string =>
   LName || FName ? nameOf({ LName, FName, MiddleI, Preferred }) : "";
 

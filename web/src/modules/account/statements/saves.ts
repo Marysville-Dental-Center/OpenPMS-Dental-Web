@@ -7,7 +7,7 @@ import type { Operations, Schemas } from "../../../api/types";
 import { screensNow, useSave } from "../../../app/saving";
 import { screensOf } from "../claims/saves";
 import type { Making } from "./make";
-import { deleteBody, takeBackBody } from "./options";
+import { deleteBody, takeBackBody, type Update } from "./options";
 
 export type Boxes = NonNullable<Operations["createStatementDocument"]["Body"]>;
 
@@ -33,7 +33,7 @@ export function useStatementSaves() {
         if (kind === "invoice") return invoice({ Body: body }, options());
         return kind === "limited" ? limited({ Body: body }, options()) : create({ Body: body }, options());
       },
-      update: async (StatementNum: number, Body: Schemas["StatementUpdate"], etag: string) => {
+      update: async (StatementNum: number, Body: Update, etag: string) => {
         const saved = await update({ Path: { StatementNum }, Body }, { etag, ...options() });
         if (saved.ok) reread();
         return saved;
@@ -50,6 +50,18 @@ export function useStatementSaves() {
         if (!cleared.ok) return cleared;
         const { data } = await ask("getStatementEdit", { Path: { StatementNum } });
         return { ok: true as const, etag: data.Statement.ETag };
+      },
+      /** It went out: nothing else of it is changed, whatever version it has by now. */
+      markSent: async (StatementNum: number) => {
+        try {
+          const { data } = await ask("getStatementEdit", { Path: { StatementNum } });
+          const Body = { IsSent: true };
+          const saved = await update({ Path: { StatementNum }, Body }, { etag: data.Statement.ETag, ...options() });
+          if (saved.ok) reread();
+          return saved;
+        } catch (error) {
+          return { ok: false as const, error };
+        }
       },
       documentOf: async (StatementNum: number): Promise<number | null> => {
         try {

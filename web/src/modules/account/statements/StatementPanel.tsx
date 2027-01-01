@@ -25,6 +25,7 @@ import { wordsOf } from "../claims/FinalizePayment";
 import { EmailBox } from "./EmailBox";
 import {
   type Edit,
+  isSinceBalZero,
   modes,
   needsNewDocument,
   newDocumentQuestion,
@@ -32,6 +33,7 @@ import {
   periods,
   statementFault,
   statementUpdate,
+  updateBody,
   withBox,
 } from "./options";
 import styles from "./Statements.module.css";
@@ -121,7 +123,16 @@ function Form({
     return false;
   };
 
-  /** Saves what was changed. An archived copy shows the statement as it was, so it is made anew. */
+  /** Its copy is made anew when there is one. */
+  const draw = async (hasCopy: boolean): Promise<boolean> => {
+    if (hasCopy) {
+      const cleared = await saves.clear(StatementNum);
+      if (!cleared.ok) return failed(cleared.error);
+    }
+    const drawn = await saves.draw(StatementNum, boxes);
+    return drawn.ok || failed(drawn.error);
+  };
+  /** Saves what was changed. An archived copy shows the statement as it was, so it is made anew; of one that was sent, after a question. */
   const write = async (more: Edit = {}): Promise<boolean> => {
     const all = statementUpdate(stored, { ...edit, ...more });
     const fault = wrong.size > 0 ? "Please fix data entry errors first." : statementFault(edit);
@@ -133,20 +144,16 @@ function Form({
     let etag = stored.ETag;
     const isArchived = needsNewDocument(stored, all);
     if (isArchived) {
-      if (!(await ask({ title: "Change the statement?", text: newDocumentQuestion, yes: "Change", isCareful: true })))
-        return false;
+      const question = { title: "Change the statement?", text: newDocumentQuestion, yes: "Change", isCareful: true };
+      if (stored.IsSent && !(await ask(question))) return false;
       const cleared = await saves.clear(StatementNum);
       if (!cleared.ok) return failed(cleared.error);
       etag = cleared.etag;
     }
-    const saved = await saves.update(StatementNum, all, etag);
+    const saved = await saves.update(StatementNum, updateBody({ ...now, ...more }, all), etag);
     if (!saved.ok) return failed(saved.error);
     setEdit({});
-    if (isArchived) {
-      const drawn = await saves.draw(StatementNum, boxes);
-      if (!drawn.ok) return failed(drawn.error);
-    }
-    return true;
+    return isArchived ? draw(false) : true;
   };
   const during = async (act: () => Promise<boolean>): Promise<boolean> => {
     if (isBusy) return false;
@@ -157,18 +164,27 @@ function Form({
     if (isDone) setKept(true);
     return isDone;
   };
-  const save = () => during(() => write());
-  /** It went to the printer or by e-mail: it counts as sent, and its copy is filed. */
+  /** Saving files a copy of one that has none. */
+  const save = () => during(async () => (await write()) && (Boolean(stored.DocNum) || (await draw(false))));
+  /** The copy that goes out is the statement as it is now. One that was sent, and an invoice, keep theirs. */
   const file = async (more: Edit = {}): Promise<boolean> => {
-    if (!(await write({ ...more, ...(!now.IsSent && { IsSent: true, DateSent: today }) }))) return false;
-    if (stored.DocNum) return true;
-    const drawn = await saves.draw(StatementNum, boxes);
-    return drawn.ok || failed(drawn.error);
+    const hasCopy = Boolean(stored.DocNum);
+    if (!(await write(more))) return false;
+    return hasCopy && (stored.IsSent || stored.IsInvoice || update !== undefined) ? true : draw(hasCopy);
+  };
+  /** Only once it went out does it count as sent. */
+  const markSent = async (words = ""): Promise<boolean> => {
+    if (stored.IsSent) return true;
+    const marked = await saves.markSent(StatementNum);
+    if (marked.ok) return true;
+    setEdit({ IsSent: true });
+    setMessage({ text: [words, wordsOf(marked.error)].filter(Boolean).join(" "), isDoubt: isInDoubt(marked.error) });
+    return false;
   };
   const printed = () =>
     void during(async () => {
       const noted = await saves.logPrinted(StatementNum);
-      return (await file()) && (noted.ok || failed(noted.error));
+      return (await file()) && (await markSent()) && (noted.ok || failed(noted.error));
     });
 
   const close = async () => {
@@ -240,6 +256,7 @@ function Form({
               why={isChanged ? "Save the changes first." : undefined}
               boxes={boxes}
               fileIt={() => file({ Mode_: "Email" })}
+              markSent={() => markSent("The e-mail was sent. Press Save to mark the statement as sent.")}
               onKept={() => setKept(true)}
               onSent={() => {
                 setKept(true);
@@ -273,6 +290,7 @@ function Form({
           <Fields>
             <DateField
               label="Start Date"
+              readOnly={isSinceBalZero(now)}
               value={now.DateRangeFrom ?? null}
               onChange={(DateRangeFrom, fault) => {
                 note("from", fault);
@@ -281,6 +299,7 @@ function Form({
             />
             <DateField
               label="End Date"
+              readOnly={isSinceBalZero(now)}
               value={now.DateRangeTo ?? null}
               onChange={(DateRangeTo, fault) => {
                 note("to", fault);

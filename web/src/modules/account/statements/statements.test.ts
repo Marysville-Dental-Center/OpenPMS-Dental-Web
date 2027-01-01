@@ -12,7 +12,16 @@ import {
   statementBody,
   transactionTypes,
 } from "./make";
-import { emailBody, emailFault, periodEdit, periods, statementFault, statementUpdate, withBox } from "./options";
+import {
+  emailBody,
+  emailFault,
+  periodEdit,
+  periods,
+  statementFault,
+  statementUpdate,
+  updateBody,
+  withBox,
+} from "./options";
 
 const about: About = { PatNum: 1, guarantor: 2, today: day, balance: 100, isByServiceDate: false };
 const body = (kind: Parameters<typeof statementBody>[0], more: Partial<About> = {}, prefs = {}) =>
@@ -50,6 +59,9 @@ describe("what each kind is made with", () => {
     expect(body("email")).toMatchObject({ PatNum: 2, Mode_: "Email", IsSent: true, DateRangeFrom: null });
     const options = body("more-options", { isByServiceDate: true });
     expect(options).toMatchObject({ PatNum: 1, IsSent: false, IsServiceDateView: true });
+    const since = body("more-options", { from: day }, { BillingShowTransSinceBalZero: "1" });
+    expect(since).toMatchObject({ ShowTransSinceBalZero: true, IsSinceBalZero: true });
+    expect(since).not.toHaveProperty("DateRangeFrom");
   });
 });
 
@@ -142,6 +154,12 @@ describe("its panel", () => {
     expect(statementUpdate(stored, { Note: "Thank you", IsSent: true })).toEqual({ Note: "Thank you", IsSent: true });
     expect(statementFault({ DateSent: null })).toBe("Please enter a Date.");
     expect(statementFault({})).toBeUndefined();
+  });
+  test("since zero balance: the API works out the first day at each save, but not for an invoice", () => {
+    const now = { ShowTransSinceBalZero: true };
+    expect(updateBody(now, { Note: "Hello", DateRangeFrom: day })).toEqual({ Note: "Hello", IsSinceBalZero: true });
+    expect(updateBody({ ...now, IsInvoice: true }, { Note: "Hello" })).toEqual({ Note: "Hello" });
+    expect(updateBody({}, { DateRangeFrom: day })).toEqual({ DateRangeFrom: day });
   });
   test("an e-mail: the statement goes along, and why it can't go", () => {
     const preview = {
