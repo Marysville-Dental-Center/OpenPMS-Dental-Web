@@ -6,6 +6,7 @@ import { Frame } from "../../app/Frame";
 import { types } from "./made-up/card.mjs";
 import { makeClock } from "./made-up/clock.mjs";
 import { buttons, elements, makeMessages } from "./made-up/messages.mjs";
+import { makeSupplies } from "./made-up/supplies.mjs";
 
 export const today = "2027-01-12";
 
@@ -35,6 +36,8 @@ export interface Office {
   has: readonly string[];
   prefs: Record<string, string>;
   EmployeeNum: number | null;
+  /** Whether stock is tracked. */
+  isTracking: boolean;
   /** Before the made-up office answers: a body, a refusal thrown, or an answer that is lost (`lose`). */
   instead: (asked: Asked) => unknown;
 }
@@ -53,6 +56,7 @@ export function openAt(address: string, given: Partial<Office> = {}) {
     has: ["ManageModule", "TimecardsEditAll"],
     prefs: { ClockEventAllowBreak: "1", TimecardSecurityEnabled: "1", EasyHidePublicHealth: "1" },
     EmployeeNum: 1,
+    isTracking: true,
     instead: () => undefined,
     ...given,
   };
@@ -61,7 +65,8 @@ export function openAt(address: string, given: Partial<Office> = {}) {
   vi.setSystemTime(new Date(now()));
   const made = makeClock({ now, refuse });
   const messages = makeMessages({ now, refuse });
-  const routes = Object.entries({ ...made.routes, ...messages.routes }).map(
+  const store = makeSupplies({ now, refuse, isTracking: office.isTracking });
+  const routes = Object.entries({ ...made.routes, ...messages.routes, ...store.routes }).map(
     ([name, give]) => [new RegExp(`^${name.replaceAll("{}", "(\\d+)")}$`), give] as const,
   );
   const asked: Asked[] = [];
@@ -70,7 +75,8 @@ export function openAt(address: string, given: Partial<Office> = {}) {
     Employees: () => made.rows.map((one) => ({ ...one })),
     Prefs: () => Object.entries(office.prefs).map(([PrefName, ValueString]) => ({ PrefName, ValueString })),
     PayPeriods: () => made.cards.periods,
-    Defs: () => types,
+    Defs: () => [...types, ...store.lists.Defs],
+    ForkSettings: () => store.lists.ForkSettings,
     SigElementDefs: () => elements,
     SigButDefs: () => buttons,
   };
@@ -145,7 +151,10 @@ export function openAt(address: string, given: Partial<Office> = {}) {
     try {
       const first = await office.instead(one);
       const answer = first === undefined ? answerTo(one) : first;
-      return new Response(JSON.stringify(answer), { headers: { "Content-Type": "application/json" } });
+      const etag = store.etagFor(one.name, answer);
+      return new Response(JSON.stringify(answer), {
+        headers: { "Content-Type": "application/json", ...(etag && { ETag: etag }) },
+      });
     } catch (error) {
       if (error instanceof Lost) {
         if (error.isDone) answerTo(one);
@@ -164,6 +173,7 @@ export function openAt(address: string, given: Partial<Office> = {}) {
   return {
     ...made,
     messages: messages.all,
+    store,
     office,
     asked,
     hear,

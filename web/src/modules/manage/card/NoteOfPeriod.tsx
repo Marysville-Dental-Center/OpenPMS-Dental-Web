@@ -30,7 +30,15 @@ export function NoteOfPeriod({
   const [trouble, setTrouble] = useState<string | null>(null);
   const before = useRef(plain(stored));
   const isUnsaved = typed !== before.current;
-  useUnsaved(isUnsaved);
+  // While it is being saved one may go on: what goes wrong then is said over the page.
+  useUnsaved(isUnsaved && !isSaving);
+  const isHere = useRef(true);
+  useEffect(() => {
+    isHere.current = true;
+    return () => {
+      isHere.current = false;
+    };
+  }, []);
   // Somebody else's note comes by itself, but never over what one is typing.
   useEffect(() => {
     const next = plain(stored);
@@ -42,7 +50,8 @@ export function NoteOfPeriod({
     const note = typed;
     const saved = await save({ Path: { PayPeriodNum }, Body: { EmployeeNum, Note: note } });
     if (!saved.ok) {
-      setTrouble(cardWords(saved.error));
+      if (isHere.current) setTrouble(cardWords(saved.error));
+      else tell({ kind: "danger", text: `The note of the pay period: ${cardWords(saved.error)}` });
       return;
     }
     before.current = note;

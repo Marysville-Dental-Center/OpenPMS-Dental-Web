@@ -4,6 +4,7 @@ import { refuse, routes } from "../../../../dev/world.mjs";
 import { types } from "./card.mjs";
 import { makeClock } from "./clock.mjs";
 import { buttons, elements, makeMessages } from "./messages.mjs";
+import { categories, makeSupplies } from "./supplies.mjs";
 
 const two = (number) => String(number).padStart(2, "0");
 /** The practice's time as the API writes it, with its offset. */
@@ -14,10 +15,25 @@ function now() {
   const size = Math.abs(ahead);
   return `${local}${ahead < 0 ? "-" : "+"}${two(Math.floor(size / 60))}:${two(size % 60)}`;
 }
-const made = { Employees: [], PayPeriods: [], Defs: types, SigElementDefs: elements, SigButDefs: buttons };
+const made = {
+  Employees: [],
+  PayPeriods: [],
+  Defs: [...types, ...categories],
+  ForkSettings: [],
+  SigElementDefs: elements,
+  SigButDefs: buttons,
+};
 
 export const owns = ["Employees"];
-export const rights = ["ManageModule", "TimecardsEditAll", "TimecardDeleteEntry"];
+export const rights = [
+  "ManageModule",
+  "TimecardsEditAll",
+  "TimecardDeleteEntry",
+  "InventoryAdjust",
+  "SupplierEdit",
+  "EquipmentSetup",
+  "EquipmentDelete",
+];
 export const lists = () => ({
   ...made,
   Prefs: [
@@ -27,7 +43,18 @@ export const lists = () => ({
     { PrefName: "PayPeriodIntervalSetting", ValueString: "1" },
   ],
 });
-export const looks = ["/manage", "/time-cards/1", "/time-cards/1?view=breaks", "/time-cards"];
+export const looks = [
+  "/manage",
+  "/time-cards/1",
+  "/time-cards/1?view=breaks",
+  "/time-cards",
+  "/supplies",
+  "/supplies?tab=orders&order=52",
+  "/supplies?tab=count",
+  "/supplies?tab=awaiting",
+  "/supplies?tab=suppliers",
+  "/equipment",
+];
 const openRow = (words) =>
   `(() => { const one = [...document.querySelectorAll('[role="row"]')].find((row) => row.textContent.includes("${words}")); one?.firstElementChild.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); return Boolean(document.querySelector("aside h2")); })()`;
 export const opened = [
@@ -47,14 +74,20 @@ export const opened = [
 export function begin({ change }) {
   const clock = makeClock({ now, refuse, change });
   const messages = makeMessages({ now, refuse, change });
+  const store = makeSupplies({ now, refuse, change });
+  made.ForkSettings = store.lists.ForkSettings;
   made.Employees = clock.rows;
   made.PayPeriods = clock.cards.periods;
-  return routes(
+  const answer = routes(
     Object.fromEntries(
-      Object.entries({ ...clock.routes, ...messages.routes }).map(([name, give]) => [
+      Object.entries({ ...clock.routes, ...messages.routes, ...store.routes }).map(([name, give]) => [
         name,
         (asked) => give({ ...asked, ifMatch: asked.request.headers["if-match"] }),
       ]),
     ),
   );
+  return async (asked) => {
+    const made = await answer(asked);
+    return made && { ...made, etag: store.etagFor(asked.name, made.body) };
+  };
 }

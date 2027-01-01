@@ -1,0 +1,264 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { expect, test } from "vitest";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { Lost, openAt } from "../testing";
+
+giveSizes();
+const has = ["InventoryAdjust", "SupplierEdit", "EquipmentSetup", "DefEdit", "Setup"];
+const grid = (name = "Supplies") => screen.findByRole("grid", { name });
+const rowOf = async (text: string, name?: string) =>
+  (await within(await grid(name)).findByText(text)).closest('[role="row"]') as HTMLElement;
+const mark = async (text: string, name?: string, ctrlKey = false) => {
+  const row = await rowOf(text, name);
+  fireEvent.pointerDown(row.children[1] as Element, { pointerType: "mouse", button: 0, ctrlKey });
+};
+const openRow = async (text: string, name?: string) =>
+  fireEvent.doubleClick((await rowOf(text, name)).children[1] as Element);
+const panel = async (name: string, button = "Save") => {
+  await waitFor(() => within(screen.getByRole("complementary", { name })).getByRole("button", { name: button }));
+  return within(screen.getByRole("complementary", { name }));
+};
+const field = (of: ReturnType<typeof within>, name: string | RegExp) =>
+  of.getByRole("textbox", { name }) as HTMLInputElement;
+const leave = (input: HTMLInputElement, value: string) => {
+  fireEvent.change(input, { target: { value } });
+  fireEvent.blur(input);
+};
+const scan = (of: ReturnType<typeof within>, code: string) => {
+  const input = field(of, "Scan");
+  fireEvent.change(input, { target: { value: code } });
+  fireEvent.keyDown(input, { key: "Enter" });
+};
+
+test("the supplies by category, and what is low", async () => {
+  openAt("/supplies", { has });
+  expect((await rowOf("Composite A2, 10 capsules")).textContent).toContain("Restorative");
+  expect(screen.queryByText("Old bibs")).toBeNull();
+  await screen.findByText(/Started by Fran Dummy/);
+  await expectNoAxeFaults(document.body);
+});
+
+test("a supply is changed: only what is different, with the version of the list", async () => {
+  const { of } = openAt("/supplies", { has });
+  await openRow("Masks, box of 50");
+  const edit = await panel("Supply");
+  // Stock is tracked, so it isn't typed.
+  expect(field(edit, "On Hand Qty").readOnly).toBe(true);
+  fireEvent.change(field(edit, "Reorder Level"), { target: { value: "5" } });
+  fireEvent.click(edit.getByRole("button", { name: "Save" }));
+  await screen.findByText("The supply is saved.");
+  const [sent] = of("POST /supplies/Save");
+  expect(sent?.body).toEqual({ SupplyNum: 22, Settings: { ReorderLevel: 5 } });
+  expect(sent?.headers.get("If-Match")).toMatch(/^"\d+"$/);
+});
+
+test("orders are made from the quantities, one for each supplier, and never twice by one click", async () => {
+  const { of } = openAt("/supplies", { has });
+  await rowOf("Masks, box of 50");
+  fireEvent.click(screen.getByRole("button", { name: "Create new Orders" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: /With Qty/ }));
+  await screen.findByText("Done. Added 3 orders.");
+  expect(of("POST /supplyorders/CreateMany").map(({ body }) => body)).toEqual([
+    { SupplyNums: [11, 21, 31], FromOrderQty: true },
+  ]);
+  await grid("Orders");
+  expect(window.location.search).toBe("?tab=orders");
+});
+
+test("quantities are typed in the list, and saved when one leaves the field", async () => {
+  const { asked, store } = openAt("/supplies", { has, isTracking: false });
+  await grid();
+  fireEvent.click(screen.getByRole("switch", { name: /Enter Quantities/ }));
+  const order = (await screen.findByRole("textbox", { name: "Order, Masks, box of 50" })) as HTMLInputElement;
+  leave(order, "1.5");
+  await screen.findByText("Must be a whole number, 0 or more.");
+  leave(order, "3");
+  await waitFor(() => expect(asked.filter(({ name }) => name === "PUT /supplies/22")).toHaveLength(1));
+  // Without tracking the stock can be typed too.
+  leave(screen.getByRole("textbox", { name: "On hand, Masks, box of 50" }) as HTMLInputElement, "20");
+  await waitFor(() => expect(store.supplies.find((one) => one.SupplyNum === 22)?.LevelOnHand).toBe(20));
+  await expectNoAxeFaults(document.body);
+});
+
+test("the stock of a supply: lots, movements, and an adjustment with its reason", async () => {
+  const { of } = openAt("/supplies", { has });
+  await openRow("Composite A2, 10 capsules");
+  fireEvent.click((await panel("Supply")).getByRole("button", { name: "Stock..." }));
+  const stock = await panel("Supply Stock", "Adjust");
+  stock.getByText(/On hand: 3 \(without a lot: 0\)/);
+  await expectNoAxeFaults(document.body);
+  fireEvent.click(stock.getByRole("button", { name: "Adjust" }));
+  fireEvent.change(field(stock, "Change"), { target: { value: "-1" } });
+  fireEvent.click(stock.getByRole("button", { name: "Adjust Stock" }));
+  await stock.findByText("Please enter a reason.");
+  expect(of("POST /supplies/31/Adjust")).toHaveLength(0);
+  fireEvent.change(field(stock, "Reason"), { target: { value: "Broken" } });
+  fireEvent.click(stock.getByRole("button", { name: "Adjust Stock" }));
+  await screen.findByText("The stock is adjusted by -1.");
+  expect(of("POST /supplies/31/Adjust")[0]?.body).toEqual({ Quantity: -1, Reason: "Broken" });
+});
+
+test("what runs low is noted by anybody, and changed", async () => {
+  const { of, asked } = openAt("/supplies", { has: [] });
+  const needed = within(await screen.findByRole("region", { name: "Supplies Needed" }));
+  await needed.findByText(/Coffee for the waiting room/);
+  fireEvent.change(field(needed, "What is needed?"), { target: { value: "Printer paper" } });
+  fireEvent.click(needed.getByRole("button", { name: "Add" }));
+  await needed.findByText(/Printer paper/);
+  expect(of("POST /supplyneededs")[0]?.body).toEqual({ Description: "Printer paper", DateAdded: "2027-01-12" });
+  fireEvent.click(needed.getByRole("button", { name: /Coffee/ }));
+  fireEvent.click(needed.getByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(needed.queryByText(/Coffee/)).toBeNull());
+  expect(asked.filter(({ name }) => name === "DELETE /supplyneededs/2")).toHaveLength(1);
+});
+
+test("an order: its items are typed in the line, the total follows, and it is placed", async () => {
+  const { store, asked } = openAt("/supplies?tab=orders&order=53", { has });
+  const quantity = (await screen.findByRole("textbox", {
+    name: "Qty, Gloves, medium, box of 200",
+  })) as HTMLInputElement;
+  await expectNoAxeFaults(document.body);
+  leave(quantity, "12");
+  await waitFor(() => expect(store.orders.find((one) => one.SupplyOrderNum === 53)?.AmountTotal).toBe(159));
+  const [item] = asked.filter(({ name }) => name === "PUT /supplyorderitems/64");
+  expect(item?.body).toEqual({ Qty: 12 });
+  await openRow("With the next delivery", "Orders");
+  const edit = await panel("Supply Order");
+  fireEvent.click(edit.getByRole("button", { name: "Placed today by me" }));
+  fireEvent.click(edit.getByRole("button", { name: "Save" }));
+  await screen.findByText("The order is saved.");
+  const sent = asked.find(({ name }) => name === "PUT /supplyorders/53");
+  expect(sent?.body).toEqual({ DatePlaced: "2027-01-12", UserNum: 1 });
+});
+
+test("receiving: scanned, with the lot of what is tracked by lot, and posted once", async () => {
+  const { of, store } = openAt("/supplies?tab=orders&order=52", { has });
+  fireEvent.click(await screen.findByRole("button", { name: "Receive" }));
+  const receive = await panel("Receive Order", "Post");
+  await expectNoAxeFaults(document.body);
+  scan(receive, "000031");
+  scan(receive, "000031");
+  const now = field(receive, "Receive now, Composite A2, 10 capsules");
+  await waitFor(() => expect(now.value).toBe("2"));
+  scan(receive, "000021");
+  await receive.findByText("This supply is not on the order: 000021");
+  fireEvent.click(receive.getByRole("button", { name: "Post" }));
+  await receive.findByText("Please enter the lot number of Composite A2, 10 capsules.");
+  fireEvent.change(field(receive, "Lot, Composite A2, 10 capsules"), { target: { value: "A102" } });
+  fireEvent.click(receive.getByRole("button", { name: "Post" }));
+  await screen.findByText("Received. Stock is updated.");
+  expect(of("POST /supplies/Receive").map(({ body }) => body)).toEqual([
+    { Lines: [{ SupplyOrderItemNum: 62, Quantity: 2, LotNumber: "A102", DateExpiry: null }] },
+  ]);
+  expect(store.supplies.find((one) => one.SupplyNum === 31)?.LevelOnHand).toBe(5);
+  expect(now.value).toBe("");
+});
+
+test("the answer to what arrived is lost: what was received is read, and nothing stands ready to go out again", async () => {
+  const { of, office } = openAt("/supplies?tab=orders&order=52", { has });
+  fireEvent.click(await screen.findByRole("button", { name: "Receive" }));
+  const receive = await panel("Receive Order", "Post");
+  const now = field(receive, "Receive now, Bonding agent, 5 ml");
+  fireEvent.change(now, { target: { value: "1" } });
+  office.instead = ({ name }) => {
+    if (name === "POST /supplies/Receive") throw new Lost(true);
+  };
+  fireEvent.click(receive.getByRole("button", { name: "Post" }));
+  await receive.findByText(/Received was read again and Receive Now cleared/);
+  expect(now.value).toBe("");
+  expect(of("POST /supplies/Receive")).toHaveLength(1);
+});
+
+test("the count: each scan counts, also the same item twice at once", async () => {
+  const { of, store } = openAt("/supplies?tab=count", { has });
+  await screen.findByText(/1 of 1 rows counted/);
+  const page = within(document.body);
+  scan(page, "000032");
+  scan(page, "000032");
+  scan(page, "000032");
+  await waitFor(() => expect(field(page, "Counted, Bonding agent, 5 ml").value).toBe("3"));
+  const sent = of("POST /supplycountlines/Save");
+  expect(sent.map(({ body }) => body)).toEqual(
+    Array(3).fill({ SupplyCountNum: 71, SupplyNum: 32, QtyCounted: 1, IsAdded: true }),
+  );
+  expect(new Set(sent.map(({ headers }) => headers.get("Idempotency-Key"))).size).toBe(3);
+  expect(store.counting().lines).toHaveLength(2);
+  await expectNoAxeFaults(document.body);
+});
+
+test("the answer to a scan is lost: it is said, and the next scan is another one", async () => {
+  const { of, office } = openAt("/supplies?tab=count", { has });
+  await screen.findByText(/1 of 1 rows counted/);
+  const page = within(document.body);
+  office.instead = ({ name }) => {
+    if (name === "POST /supplycountlines/Save") throw new Lost(true);
+  };
+  scan(page, "000032");
+  await screen.findByText(/The answer to the scan of Bonding agent, 5 ml was lost/);
+  office.instead = () => undefined;
+  scan(page, "000032");
+  await waitFor(() => expect(field(page, "Counted, Bonding agent, 5 ml").value).toBe("2"));
+  const keys = of("POST /supplycountlines/Save").map(({ headers }) => headers.get("Idempotency-Key"));
+  expect(new Set(keys).size).toBe(2);
+});
+
+test("the count is posted with a reason, and only by who may adjust", async () => {
+  const { of } = openAt("/supplies?tab=count", { has });
+  const counted = (await screen.findByRole("textbox", {
+    name: "Counted, Short needles, box of 100",
+  })) as HTMLInputElement;
+  expect(counted.value).toBe("4");
+  fireEvent.click(screen.getByRole("button", { name: "Post" }));
+  await screen.findByText(/Please enter a reason/);
+  fireEvent.change(screen.getByRole("textbox", { name: "Reason" }), { target: { value: "Quarterly count" } });
+  fireEvent.click(screen.getByRole("button", { name: "Post" }));
+  await screen.findByText("Count posted. Rows adjusted: 1");
+  expect(of("POST /supplycounts/71/Post")[0]?.body).toEqual({ Reason: "Quarterly count" });
+
+  openAt("/supplies?tab=count", { has: [] });
+  const post = await screen.findByRole("button", { name: "Post" });
+  expect(post.getAttribute("aria-disabled")).toBe("true");
+});
+
+test("materials: the expected ones stand there, and OK deducts them", async () => {
+  const { of } = openAt("/supplies?tab=awaiting", { has });
+  await openRow("Model, Carla", "Awaiting Materials");
+  const used = await panel("Materials Used", "OK");
+  await expectNoAxeFaults(document.body);
+  const quantity = field(used, "Qty, Composite A2, 10 capsules");
+  fireEvent.change(quantity, { target: { value: "2" } });
+  fireEvent.click(used.getByRole("button", { name: "OK" }));
+  await screen.findByText("The materials are deducted.");
+  expect(of("POST /supplyprocpendings/Confirm")[0]?.body).toEqual({
+    ProcNums: [4001],
+    Lines: [{ ProcNum: 4001, SupplyNum: 31, Quantity: 2, Lot: "Auto" }],
+  });
+  await waitFor(() => expect(screen.queryByText("Model, Carla")).toBeNull());
+});
+
+test("No Materials only after a question", async () => {
+  const { of } = openAt("/supplies?tab=awaiting", { has });
+  await mark("Demo, Ines", "Awaiting Materials");
+  fireEvent.click(screen.getByRole("button", { name: "No Materials" }));
+  const question = within(await screen.findByRole("dialog"));
+  expect(of("POST /supplyprocpendings/Confirm")).toHaveLength(0);
+  fireEvent.click(question.getByRole("button", { name: "No materials were used" }));
+  await waitFor(() => expect(of("POST /supplyprocpendings/Confirm")).toHaveLength(1));
+  expect(of("POST /supplyprocpendings/Confirm")[0]?.body).toEqual({ ProcNums: [4002], Lines: [] });
+});
+
+test("a supplier's password shows only when somebody asks, and isn't sent when nobody changed it", async () => {
+  const { of, asked } = openAt("/supplies?tab=suppliers", { has });
+  await openRow("Example Supply Co.", "Suppliers");
+  const edit = await panel("Supplier");
+  await expectNoAxeFaults(document.body);
+  expect(document.body.textContent).not.toContain("made-up-password");
+  fireEvent.click(edit.getByRole("button", { name: "Show" }));
+  await edit.findByText("made-up-password");
+  expect(of("POST /suppliers/1/ShowPassword")).toHaveLength(1);
+  fireEvent.change(field(edit, "Phone"), { target: { value: "(503)555-0199" } });
+  fireEvent.click(edit.getByRole("button", { name: "Save" }));
+  await screen.findByText("The supplier is saved.");
+  expect(asked.find(({ name }) => name === "PUT /suppliers/1")?.body).toEqual({ Phone: "(503)555-0199" });
+});

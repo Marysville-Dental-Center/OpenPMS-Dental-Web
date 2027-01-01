@@ -22,7 +22,7 @@ test("the card of the current pay period, with its totals", async () => {
   // Changed by hand: red, and said.
   expect((await rowWith("Forgot to clock in")).textContent).toContain("7:45 AM (changed by hand)");
   expect((await rowWith("Agreed")).textContent).toContain("Vacation");
-  expect(within(await grid()).getByText("Totals for Period")).toBeTruthy();
+  expect(within(await grid()).getByText("Totals")).toBeTruthy();
   await expectNoAxeFaults(document.body);
 });
 
@@ -181,4 +181,15 @@ test("breaks by themselves, without adjustments", async () => {
   openAt(`${address}?view=breaks`, { has: all });
   await within(await grid("Breaks")).findByText("10:12 AM");
   expect(screen.queryByRole("button", { name: "Add Adjustment" })).toBeNull();
+});
+
+test("who types the note and goes on to the next employee isn't asked, and the note is saved", async () => {
+  const { of } = openAt(address, { has: all });
+  const note = (await screen.findByRole("textbox", { name: "Note" })) as HTMLTextAreaElement;
+  fireEvent.change(note, { target: { value: "Two late days" } });
+  fireEvent.blur(note);
+  fireEvent.click(screen.getByRole("button", { name: "Next employee" }));
+  await screen.findByRole("heading", { name: "Time Card for Ira Example" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(of("POST /payperiods/14/SetNote")).toHaveLength(1);
 });

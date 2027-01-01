@@ -104,7 +104,7 @@ export function CardGrid({
         head: "Date",
         width: 84,
         text: (row) => (row.isFirst ? shortDate(row.day) : ""),
-        total: "Totals for Period",
+        total: "Totals",
       },
       { id: "weekday", head: "Day", width: 40, text: (row) => (row.isFirst ? weekDay(row.day).slice(0, 3) : "") },
       {

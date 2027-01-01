@@ -17,7 +17,7 @@ import { useToday } from "../../../ui/dates";
 import type { Column } from "../../../ui/grid/arrange";
 import { Grid } from "../../../ui/grid/Grid";
 import type { Key } from "../../../ui/grid/select";
-import { Mark } from "../../../ui/Mark";
+import { Mark, Status } from "../../../ui/Mark";
 import { MenuButton } from "../../../ui/Menu";
 import { PickField } from "../../../ui/PickField";
 import { Empty, Failed, Loading, Locked } from "../../../ui/States";
@@ -151,6 +151,14 @@ function InPeriod({
         width: 140,
         grow: 1,
         text: (one) => `${one.LName}, ${one.FName}`,
+        // The note may be out of sight on a small screen; that a card has to be corrected is not.
+        show: (one) =>
+          one.Errors.length > 0 ? (
+            <Status kind="danger">{`${one.LName}, ${one.FName}`}</Status>
+          ) : (
+            `${one.LName}, ${one.FName}`
+          ),
+        hint: (one) => (one.Errors.length > 0 ? faultText(one) : undefined),
       },
       hours("total", "Total Hrs", "Total", 72),
       hours("rate1", "Rate1", "Rate1"),

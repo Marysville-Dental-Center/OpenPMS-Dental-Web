@@ -1,0 +1,196 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.page {
+  /* What is only read out stands within it, and doesn't make the window longer */
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+  padding: 0 var(--page-side) var(--page-side);
+  container: supplies / inline-size;
+}
+
+.beside {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(16rem, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.side {
+  display: grid;
+  gap: var(--space-3);
+}
+
+@container supplies (max-width: 64rem) {
+  .beside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    align-items: start;
+  }
+}
+
+.main,
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.form {
+  gap: var(--space-4);
+}
+
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.filters > * {
+  flex: 0 1 15rem;
+}
+
+.filters > p {
+  flex: 1 1 20rem;
+}
+
+.filters > button,
+.filters > span,
+.filters > label,
+.filters > .end {
+  flex: none;
+}
+
+.grid {
+  display: flex;
+  min-height: 12rem;
+  max-height: max(18rem, calc(100dvh - 18rem));
+}
+
+.orders {
+  display: flex;
+  max-height: 18rem;
+}
+
+.movements {
+  display: flex;
+  max-height: 24rem;
+}
+
+.picked {
+  display: flex;
+  max-height: max(16rem, calc(100dvh - 20rem));
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.quiet,
+.plain {
+  margin: 0;
+}
+
+.quiet {
+  color: var(--text-secondary);
+}
+
+.lines {
+  white-space: pre-line;
+}
+
+/* A wide list goes sideways in itself, and not the page */
+.scrolled {
+  overflow-x: auto;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--gridline);
+  font-weight: inherit;
+  text-align: left;
+}
+
+.table thead th {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.table tfoot {
+  font-weight: var(--bold);
+}
+
+.table .number {
+  width: 6.5rem;
+  min-width: 4.5rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.table .day {
+  min-width: 9rem;
+}
+
+.marked {
+  background: var(--accent-subtle);
+}
+
+.needed {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.needed li {
+  border-bottom: 1px solid var(--gridline);
+}
+
+.needed button[type="button"]:not([class]) {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--control);
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.needed button span {
+  color: var(--text-secondary);
+}
+
+.add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
