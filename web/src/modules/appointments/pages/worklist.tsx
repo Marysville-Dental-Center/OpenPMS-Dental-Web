@@ -21,6 +21,15 @@ import { Grid, type GridHandle } from "../../../ui/grid/Grid";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { Segments } from "../../../ui/Segments";
 import { Empty, Loading } from "../../../ui/States";
+import { DueList, named } from "../recall/DueList";
+import { RecallFilters } from "../recall/RecallFilters";
+import {
+  type Due,
+  queryAsap,
+  addressFor as recallAddress,
+  countOf as recallCount,
+  filterOf as recallFilter,
+} from "../recall/rows";
 import { FilterPanel } from "../worklist/FilterPanel";
 import {
   addressFor,
@@ -45,7 +54,10 @@ import styles from "./lists.module.css";
 
 const none: readonly never[] = [];
 const keyOf = (row: Row) => row.AptNum;
-const all = ["unscheduled", "planned", "asap"] as const;
+/** Beside the three lists of appointments the recalls that are marked ASAP, which were a tab of the ASAP list. */
+type Tab = List | "recalls";
+const tabs: readonly Tab[] = ["unscheduled", "planned", "asap", "recalls"];
+const nameOfTab = (tab: Tab) => (tab === "recalls" ? "Recalls ASAP" : listNames[tab]);
 
 /** On paper, with the titles and the entries of the three old windows. */
 const papers: Readonly<Record<List, Pick<PrintListProps, "title" | "log" | "isAcross">>> = {
@@ -55,6 +67,125 @@ const papers: Readonly<Record<List, Pick<PrintListProps, "title" | "log" | "isAc
 };
 
 export default function Worklist() {
+  const [{ list }] = useAddress();
+  return list === "recalls" ? <AsapRecalls /> : <Appointments />;
+}
+
+/** Another list has other days; the provider and the clinic stay. */
+function Which({ value, counts }: { value: Tab; counts: Partial<Record<Tab, number>> }) {
+  const [address, setAddress] = useAddress();
+  return (
+    <Segments<Tab>
+      label="List"
+      value={value}
+      segments={tabs.map((tab) => ({
+        value: tab,
+        text: counts[tab] === undefined ? nameOfTab(tab) : `${nameOfTab(tab)} ${counts[tab]}`,
+      }))}
+      onChange={(next) =>
+        setAddress({
+          ...Object.fromEntries(Object.keys(address).map((name) => [name, undefined])),
+          provider: address.provider,
+          clinic: address.clinic,
+          list: next === "unscheduled" ? undefined : next,
+        })
+      }
+    />
+  );
+}
+
+function AsapRecalls() {
+  const today = useToday();
+  const [address, setAddress] = useAddress();
+  const panel = useSidePanel();
+  const grid = useRef<GridHandle>(null);
+  const { missing } = useRights();
+  const needed = missing("AppointmentsModule");
+  const { lists, error: wrong, refetch } = useLists(...named);
+  const prefs = lists?.Prefs ?? none;
+  const filter = useMemo(() => recallFilter("due", address, prefs, today), [address, prefs, today]);
+  const answer = useApi(
+    "listRecallList",
+    { Query: queryAsap(filter) },
+    { isOn: !needed.needs && lists !== undefined, keepsLast: true, isReread: true },
+  );
+  const counts = useCounts("recalls", answer.data?.data.Count, lists?.Prefs, !needed.needs);
+  const count = recallCount("due", filter, prefs, today);
+  const error = wrong ?? (answer.data ? null : answer.error);
+  const total = answer.data?.data.Count ?? 0;
+  return (
+    <div className={styles.page}>
+      <PageHead
+        title="Waiting for a time"
+        actions={
+          <>
+            <Button
+              iconAfter="down"
+              {...needed}
+              onPress={() =>
+                lists &&
+                void panel.open(
+                  <RecallFilters
+                    part="due"
+                    filter={filter}
+                    usual={recallFilter("due", {}, prefs, today)}
+                    prefs={prefs}
+                    onDone={(next) => setAddress(recallAddress("due", next, prefs, today))}
+                    onClose={panel.close}
+                  />,
+                  { name: "filters recalls" },
+                )
+              }
+            >
+              {count > 0 ? `Filters: ${count}` : "All filters"}
+            </Button>
+            <PrintList
+              grid={grid}
+              title="ASAP Recall List"
+              log={{ Kind: "AsapList" }}
+              isAcross
+              isRead={answer.data !== undefined && !answer.isPlaceholderData}
+              {...needed}
+            />
+          </>
+        }
+      >
+        <Which value="recalls" counts={counts} />
+      </PageHead>
+      {needed.needs ? (
+        <Empty title="Nothing to show">
+          <p>{blockedText(needed)}</p>
+        </Empty>
+      ) : error ? (
+        <NotRead
+          error={error}
+          onRetry={() => {
+            refetch();
+            if (answer.error) void answer.refetch();
+          }}
+        />
+      ) : answer.data && lists ? (
+        <>
+          {total > most && (
+            <Bar kind="info">{`The first ${most.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} are shown. Use the filters for the others.`}</Bar>
+          )}
+          <DueList
+            grid={grid}
+            rows={answer.data.data.Items as readonly Due[]}
+            filter={filter}
+            lists={lists}
+            isOld={answer.isPlaceholderData}
+            isAsap
+          />
+        </>
+      ) : (
+        <Loading />
+      )}
+    </div>
+  );
+}
+
+function Appointments() {
   const today = useToday();
   const [address, setAddress] = useAddress();
   const list: List = isList(address.list) ? address.list : "unscheduled";
@@ -120,23 +251,7 @@ export default function Worklist() {
           </>
         }
       >
-        <Segments<List>
-          label="List"
-          value={list}
-          segments={all.map((value) => ({
-            value,
-            text: counts[value] === undefined ? listNames[value] : `${listNames[value]} ${counts[value]}`,
-          }))}
-          // Another list has other days; the provider and the clinic stay.
-          onChange={(next) =>
-            setAddress({
-              ...Object.fromEntries(Object.keys(address).map((name) => [name, undefined])),
-              provider: address.provider,
-              clinic: address.clinic,
-              list: next === "unscheduled" ? undefined : next,
-            })
-          }
-        />
+        <Which value={list} counts={counts} />
       </PageHead>
       {!isAllowed ? (
         <Empty title="Nothing to show">
@@ -185,11 +300,11 @@ export default function Worklist() {
 
 /** How many each list has as it opens. Of the one that shows it is what its filters leave. */
 function useCounts(
-  list: List,
+  list: Tab,
   now: number | undefined,
   prefs: Parameters<typeof filterOf>[2] | undefined,
   isAllowed: boolean,
-): Partial<Record<List, number>> {
+): Partial<Record<Tab, number>> {
   const today = useToday();
   const isOn = isAllowed && prefs !== undefined && now !== undefined;
   const queryOf = (one: List) => ({
@@ -200,8 +315,15 @@ function useCounts(
   });
   const planned = useApi("listAppointmentWorklist", queryOf("planned"), { isOn: isOn && list !== "planned" });
   const asap = useApi("listAppointmentWorklist", queryOf("asap"), { isOn: isOn && list !== "asap" });
-  const counts: Partial<Record<List, number>> = {};
-  for (const [name, answer] of Object.entries({ unscheduled, planned, asap }) as [List, typeof asap][]) {
+  const recalls = useApi(
+    "listRecallList",
+    { Query: { ...queryAsap(recallFilter("due", {}, prefs ?? none, today)), Limit: 1 } },
+    { isOn: isOn && list !== "recalls" },
+  );
+  const counts: Partial<Record<Tab, number>> = {};
+  const answers = { unscheduled, planned, asap, recalls } as const;
+  for (const name of tabs) {
+    const answer = answers[name];
     const count = name === list ? now : answer.data?.data.Count;
     if (count !== undefined) counts[name] = count;
   }

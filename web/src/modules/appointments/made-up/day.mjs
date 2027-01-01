@@ -1104,7 +1104,7 @@ function dueRows(patients) {
       DatePrevious: plus(today, index * 2 - 220),
       RecallStatus: reminders > 0 ? 602 : null,
       Note: index % 6 === 1 ? "Mornings are best." : "",
-      Priority: "Normal",
+      Priority: index % 7 === 3 ? "ASAP" : "Normal",
       NumReminders: reminders,
       DateLastReminder: reminders > 0 ? plus(today, -12) : null,
       HmPhone: who.HmPhone,
@@ -1129,11 +1129,15 @@ const pages = (Items, PatNums = Items.map((one) => one.PatNum)) => ({
   Covers: { PatNums: [...new Set(PatNums)] },
   ServerDateTime: new Date().toISOString(),
 });
-export const recalls = ({ DateStart = "", DateEnd = "9999", NumReminders, RecallTypeNums, RecallNums }, patients) =>
+export const recalls = (
+  { DateStart = "", DateEnd = "9999", NumReminders, RecallTypeNums, RecallNums, Priority },
+  patients,
+) =>
   pages(
     dueRows(patients).filter(
       (one) =>
         (!RecallNums || RecallNums.split(",").includes(String(one.RecallNum))) &&
+        (!Priority || one.Priority === Priority) &&
         one.DateDue >= DateStart &&
         one.DateDue <= DateEnd &&
         (NumReminders === undefined || one.NumReminders === Number(NumReminders)) &&
@@ -1211,6 +1215,13 @@ export function setRecalls(RecallNums, RecallStatus) {
   for (const number of there) due.get(number).RecallStatus = RecallStatus;
   const NotSet = RecallNums.filter((number) => !due.has(number));
   return { Set: there, Unchanged: [], NotSet: NotSet.map((RecallNum) => ({ RecallNum, Reason: "not_found" })) };
+}
+/** Null: it is gone, or somebody else has changed it. */
+export function changeRecall(RecallNum, body, etag) {
+  const one = due.get(RecallNum);
+  if (!one || one.ETag !== etag) return null;
+  Object.assign(one, body, { ETag: `"${etag.replaceAll('"', "")}+"` });
+  return one;
 }
 /** On the pinboard: it has no day yet. */
 export function makeRecall(PatNum, patients) {

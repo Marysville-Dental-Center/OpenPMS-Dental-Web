@@ -135,6 +135,8 @@ export const queryDue = (filter: Filter): Query<"listRecallList"> => ({
   Order: filter.order as "DueDate",
   ...shared(filter),
 });
+/** Those marked ASAP and without an appointment, whatever the practice says about reminders. */
+export const queryAsap = (filter: Filter): Query<"listRecallList"> => ({ ...queryDue(filter), Priority: "ASAP" });
 export const queryReminded = ({ from, to, clinic }: Filter): Query<"listRecallReminders"> => ({
   ...(from && { DateFrom: from }),
   ...(to && { DateTo: to }),

@@ -173,3 +173,28 @@ test("off the ASAP list, and on it again; a free time shows who would fit", asyn
   await screen.findByText("On the ASAP list again");
   await settle();
 });
+
+test("the recalls marked ASAP are a part of their own, and come off the list", async () => {
+  await start();
+  const part = await screen.findByRole("radio", { name: /^Recalls ASAP \d+$/ });
+  fireEvent.click(part);
+  await waitFor(() => expect(location.search).toBe("?list=recalls"));
+  const list = await screen.findByRole("grid", { name: "Recalls marked ASAP" });
+  await expectNoAxeFaults();
+  const asked = () => practice.asked.filter(({ name }) => name === "GET /recalls/List");
+  expect(asked().at(-1)?.query.get("Priority")).toBe("ASAP");
+  const before = rowsOf(list).length;
+  expect(before).toBeGreaterThan(1);
+  for (const name of [/^Unscheduled \d+$/, /^Planned \d+$/, /^ASAP \d+$/])
+    expect(await screen.findByRole("radio", { name })).toBeTruthy();
+  fireEvent.contextMenu(within(rowsOf(list)[0] as HTMLElement).getAllByRole("gridcell")[1] as HTMLElement);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Take off the ASAP list" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Take off" }));
+  await screen.findByText("Off the ASAP list");
+  const [saved, ...more] = practice.asked.filter(({ name }) => name.startsWith("PUT /recalls/"));
+  expect(more).toEqual([]);
+  expect(saved?.body).toEqual({ Priority: "Normal" });
+  expect(saved?.headers.get("If-Match")).toBeTruthy();
+  await waitFor(() => expect(rowsOf(list)).toHaveLength(before - 1));
+  await settle();
+});

@@ -290,6 +290,12 @@ export function begin({ patients, change, screen }) {
     "GET /recalls/Reminders": () => book.reminders(patients),
     "GET /reactivations/List": ({ query }) => book.lost(Object.fromEntries(query), patients),
     "POST /recalls/SetStatus": ({ body: { RecallNums, RecallStatus } }) => book.setRecalls(RecallNums, RecallStatus),
+    "PUT /recalls/{}": ({ nums: [number], body, request }) => {
+      const one = book.changeRecall(number, body, request.headers["if-match"]);
+      if (!one) throw refuse(412, "changed_elsewhere", "Somebody else has changed it.");
+      change({ Type: "recall.updated", Resource: "recalls", Key: number, PatNum: one.PatNum });
+      return one;
+    },
     "POST /reactivations/SetStatus": ({ body: { PatNums, ReactivationStatus } }) => ({
       Items: PatNums.map((PatNum) => book.keepReactivation(PatNum, { ReactivationStatus })),
       Next: null,
