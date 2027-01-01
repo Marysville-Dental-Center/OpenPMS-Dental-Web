@@ -1,0 +1,63 @@
+.page {
+  height: 100%;
+}
+
+.page[hidden] {
+  display: none;
+}
+
+.screen {
+  display: grid;
+  height: 100%;
+  padding: var(--space-4);
+  overflow-y: auto;
+  place-items: center;
+}
+
+.box {
+  display: grid;
+  gap: var(--space-4);
+  width: min(26rem, 100%);
+  padding: var(--space-6);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner);
+  background: var(--surface-raised);
+}
+
+.brand {
+  font-size: var(--text-page);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.note {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.cover {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: var(--surface);
+  color: var(--text);
+}

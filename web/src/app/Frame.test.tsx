@@ -1,10 +1,261 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { render, screen } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { setSession } from "../api/client";
+import { expectNoAxeFaults, giveSizes } from "../ui/testing";
 import { Frame } from "./Frame";
 
-test("says its name and that there is nothing yet", () => {
+giveSizes();
+
+const people = [
+  { PatNum: 912, LName: "Sample", FName: "Anna", PatStatus: "Patient", Guarantor: 912, Age: 41 },
+  { PatNum: 913, LName: "Sample", FName: "Ben", PatStatus: "Inactive", Guarantor: 912, Age: 12 },
+  { PatNum: 914, LName: "Example", FName: "Carla", PatStatus: "Patient", Guarantor: 914, MayOpen: false },
+];
+const users = [
+  { UserNum: 1, UserName: "Front Desk" },
+  { UserNum: 2, UserName: "Dr. Gray" },
+];
+
+/** A web server that knows only what these tests need. */
+let signedIn: (typeof users)[number] | null = null;
+let isAway = false;
+const asked: { name: string; body: Record<string, unknown> | undefined; headers: Headers }[] = [];
+const sessionOf = (user: (typeof users)[number]) => ({
+  SessionId: `s${user.UserNum}`,
+  CsrfToken: "secret",
+  User: user,
+  EndsAt: "2027-01-12T22:00:00Z",
+  IdleMinutes: 20,
+  Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
+  Version: "0",
+});
+async function serve(
+  address: string,
+  { method = "GET", headers, body }: { method?: string; headers: Headers; body?: string },
+) {
+  const name = `${method} ${address}`;
+  const sent = body ? JSON.parse(body) : undefined;
+  asked.push({ name, body: sent, headers });
+  if (isAway) throw new TypeError("Failed to fetch");
+  const say = (status: number, answer?: unknown) =>
+    new Response(answer === undefined ? null : JSON.stringify(answer), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
+  if (name === "GET /app/signin") return say(200, { Ways: ["Trial"], IsNameTyped: false, Users: users });
+  if (name === "POST /app/signin/trial") {
+    signedIn = users.find((user) => user.UserNum === sent.UserNum) ?? null;
+    return say(200, signedIn && sessionOf(signedIn));
+  }
+  if (!signedIn) return say(401, { type: "about:blank", title: "", status: 401, code: "not_signed_in" });
+  if (name === "GET /app/session") return say(200, sessionOf(signedIn));
+  if (name === "POST /app/signout") {
+    signedIn = null;
+    return say(204);
+  }
+  if (name === "POST /api/v1/patients/Search") {
+    const fits = people.filter((one) =>
+      sent.PatNums
+        ? sent.PatNums.includes(one.PatNum)
+        : sent.LName
+          ? one.LName.toLowerCase().startsWith(sent.LName.toLowerCase())
+          : false,
+    );
+    return say(200, { Items: fits, HasMore: false, ServerDateTime: "2027-01-12T10:00:00Z" });
+  }
+  return say(204);
+}
+
+class Stream extends EventTarget {
+  static last: Stream | undefined;
+  constructor(readonly url: string) {
+    super();
+    Stream.last = this;
+  }
+  close() {}
+  say(name: string, data: unknown) {
+    act(() => void this.dispatchEvent(new MessageEvent(name, { data: JSON.stringify(data) })));
+  }
+}
+
+beforeEach(() => {
+  signedIn = users[0] ?? null;
+  isAway = false;
+  asked.length = 0;
+  vi.stubGlobal("fetch", serve);
+  vi.stubGlobal("EventSource", Stream);
+  history.replaceState(null, "", "/patients/912/account");
+});
+afterEach(() => {
+  cleanup();
+  setSession(null);
+  localStorage.clear();
+  window.name = "";
+  vi.unstubAllGlobals();
+});
+
+const key = (name: string, more = {}) =>
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: name, ...more });
+const bar = () => screen.getByRole("region", { name: "Patient" });
+const start = async () => {
   render(<Frame />);
-  expect(screen.getByRole("heading").textContent).toBe("Open PMS - Dental");
-  expect(screen.getByText("Nothing here yet.")).toBeTruthy();
+  await screen.findByRole("heading", { level: 1, name: "Account" });
+  await within(bar()).findByText("Sample, Anna");
+};
+
+test("a page says whose record it is, and its title only the number", async () => {
+  await start();
+  expect(bar().textContent).toContain("41 · #912");
+  expect(document.title).toBe("Account 912");
+  expect(screen.getByRole("link", { name: "Account" }).getAttribute("aria-current")).toBe("page");
+  await expectNoAxeFaults();
+});
+
+test("another module keeps the patient, by click and by key", async () => {
+  await start();
+  fireEvent.click(screen.getByRole("link", { name: "Chart" }));
+  await screen.findByRole("heading", { level: 1, name: "Chart" });
+  expect(location.pathname).toBe("/patients/912/chart");
+  key("2", { altKey: true });
+  await screen.findByRole("heading", { level: 1, name: "Family" });
+  expect(location.pathname).toBe("/patients/912/family");
+});
+
+test("Select Patient: typing, arrows and Enter; the module stays", async () => {
+  await start();
+  key("p", { ctrlKey: true });
+  const panel = await screen.findByRole("complementary", { name: "Select Patient" });
+  fireEvent.change(within(panel).getByRole("searchbox"), { target: { value: "samp" } });
+  await within(panel).findByText("2 found");
+  await expectNoAxeFaults();
+  key("ArrowDown");
+  key("Enter");
+  await within(bar()).findByText("Sample, Ben");
+  expect(bar().textContent).toContain("Inactive");
+  expect(location.pathname).toBe("/patients/913/account");
+  expect(screen.queryByRole("complementary")).toBeNull();
+});
+
+test("Enter never opens somebody from a list that is older than what is typed", async () => {
+  await start();
+  key("p", { ctrlKey: true });
+  const panel = await screen.findByRole("complementary", { name: "Select Patient" });
+  const field = within(panel).getByRole("searchbox");
+  fireEvent.change(field, { target: { value: "samp" } });
+  await within(panel).findByText("2 found");
+  fireEvent.change(field, { target: { value: "sampl" } });
+  key("Enter");
+  await within(panel).findByText("2 found");
+  // Two fit, so it waits for a second Enter.
+  expect(location.pathname).toBe("/patients/912/account");
+});
+
+test("a patient of a clinic without the right can't be chosen, and the page says why", async () => {
+  await start();
+  key("p", { ctrlKey: true });
+  const panel = await screen.findByRole("complementary", { name: "Select Patient" });
+  fireEvent.change(within(panel).getByRole("searchbox"), { target: { value: "exam" } });
+  await within(panel).findByText(/you are not authorized for/);
+  key("Enter");
+  expect(location.pathname).toBe("/patients/912/account");
+});
+
+test("the search finds a page by its old name", async () => {
+  await start();
+  key("k", { ctrlKey: true });
+  fireEvent.change(screen.getByRole("combobox"), { target: { value: "operatories" } });
+  const [first] = await screen.findAllByRole("option");
+  expect(first?.textContent).toContain("Main menu > Setup > Appointments > Operatories");
+  await expectNoAxeFaults();
+  key("Enter");
+  await screen.findByRole("heading", { level: 1, name: "Operatories" });
+  expect(location.pathname).toBe("/setup/appointments/operatories");
+  expect(screen.getByText("Main menu > Setup > Appointments > Operatories")).toBeTruthy();
+});
+
+test("a menu is a page with a filter, and says what is no longer needed", async () => {
+  await start();
+  fireEvent.click(screen.getByRole("link", { name: "Tools" }));
+  const filter = await screen.findByRole("searchbox", { name: "Filter Tools" });
+  expect(document.activeElement).toBe(filter);
+  fireEvent.change(filter, { target: { value: "merge p" } });
+  expect(
+    within(screen.getByRole("main"))
+      .getAllByRole("link")
+      .map((link) => link.textContent),
+  ).toEqual(["Merge Patients", "Merge Providers"]);
+  fireEvent.change(filter, { target: { value: "zoom" } });
+  expect(screen.getByText(/the browser zooms/)).toBeTruthy();
+});
+
+test("locking covers the page and ends the session; the same person finds everything as it was", async () => {
+  await start();
+  key("p", { ctrlKey: true });
+  const field = within(await screen.findByRole("complementary")).getByRole("searchbox");
+  fireEvent.change(field, { target: { value: "half a na" } });
+  key("l", { ctrlKey: true, altKey: true });
+  const cover = await screen.findByRole("dialog", { name: "Sign in" });
+  expect(within(cover).getByText("Locked.")).toBeTruthy();
+  expect(field.closest("[hidden]")).not.toBeNull();
+  await waitFor(() => expect(asked.some(({ name }) => name === "POST /app/signout")).toBe(true));
+  fireEvent.click(await within(cover).findByRole("button", { name: "Front Desk" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(field.closest("[hidden]")).toBeNull();
+  expect((field as HTMLInputElement).value).toBe("half a na");
+});
+
+test("another person begins with a clean page", async () => {
+  await start();
+  key("p", { ctrlKey: true });
+  await screen.findByRole("complementary");
+  key("l", { ctrlKey: true, altKey: true });
+  const cover = await screen.findByRole("dialog", { name: "Sign in" });
+  fireEvent.click(await within(cover).findByRole("button", { name: "Dr. Gray" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.queryByRole("complementary")).toBeNull();
+  await screen.findByRole("button", { name: "Dr. Gray" });
+});
+
+test("the end of the session is announced and explained", async () => {
+  await start();
+  Stream.last?.say("session", { Is: "Ending", Seconds: 60 });
+  fireEvent.click(screen.getByRole("button", { name: "Stay signed in" }));
+  expect(asked.some(({ name }) => name === "POST /app/active")).toBe(true);
+  signedIn = null;
+  Stream.last?.say("session", { Is: "Ended", EndedReason: "Idle" });
+  expect(await screen.findByText(/nobody used this page for a while/)).toBeTruthy();
+});
+
+test("a colleague's change of the patient shows by itself; that of another patient asks for nothing", async () => {
+  await start();
+  const searches = () => asked.filter(({ name }) => name.endsWith("/patients/Search"));
+  Stream.last?.say("position", { Series: "a", EventNum: 1 });
+  await waitFor(() => expect(searches()).toHaveLength(2));
+  Stream.last?.say("change", { EventNum: 2, Type: "patient.updated", PatNum: 555, ServerDateTime: "" });
+  Stream.last?.say("change", { EventNum: 3, Type: "patient.updated", PatNum: 912, ServerDateTime: "" });
+  await waitFor(() => expect(searches()).toHaveLength(3));
+  expect(searches().at(-1)?.headers.get("Openpms-Background")).toBe("true");
+});
+
+test("without the server the page says so and tries again", async () => {
+  isAway = true;
+  render(<Frame />);
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  expect(screen.getByRole("alert").textContent).toContain("Open PMS can't reach its server");
+  await expectNoAxeFaults();
+  isAway = false;
+  fireEvent.click(retry);
+  await screen.findByRole("heading", { level: 1, name: "Account" });
+});
+
+test("nothing about anybody is kept in the browser or stands in an address or title", async () => {
+  await start();
+  key("p", { ctrlKey: true });
+  const panel = await screen.findByRole("complementary", { name: "Select Patient" });
+  fireEvent.change(within(panel).getByRole("searchbox"), { target: { value: "samp" } });
+  await within(panel).findByText("2 found");
+  expect(localStorage.length + sessionStorage.length).toBe(0);
+  expect(asked.every(({ name }) => !/samp/i.test(name))).toBe(true);
+  expect(`${location.href} ${document.title} ${window.name}`).not.toMatch(/samp/i);
 });

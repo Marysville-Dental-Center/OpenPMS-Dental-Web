@@ -1,0 +1,219 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Looks at the pages in a real browser, at the widths of a desk, a small screen and a tablet, with made-up answers:
+//   - nothing scrolls sideways but a wide list in itself
+//   - axe finds nothing
+//   - the browser keeps nothing but the size of the rows
+//   - no error in the browser's console
+//   - another window of the same browser follows the selected patient, and one that was opened at a patient stays
+//
+//   npm run look              CHROME=/path/to/chrome where it isn't found by itself
+//   npm run look -- pictures  puts a picture of each page into the folder `pictures`
+import { spawn, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "vite";
+
+const root = new URL("..", import.meta.url).pathname;
+const pictures = process.argv[2];
+const widths = [
+  [1280, 800, "dense"],
+  [1024, 768, "dense"],
+  [1024, 768, "touch"],
+  [820, 1180, "touch"],
+];
+const addresses = [
+  "/patients/912/account",
+  "/appointments/book",
+  "/setup",
+  "/tools",
+  "/setup/appointments/operatories",
+  "/where/claim",
+  "/no/such/page",
+  "/dev/parts",
+  "/dev/grid",
+];
+const sleep = (milliseconds) => new Promise((done) => setTimeout(done, milliseconds));
+const faults = [];
+
+// ---- Programs ----
+
+const chrome =
+  process.env.CHROME ??
+  ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"].find(
+    (name) => spawnSync("which", [name]).status === 0,
+  );
+if (!chrome) throw new Error("No Chrome or Chromium is installed. Say where it is: CHROME=/path/to/chrome");
+
+const pretend = spawn(process.execPath, [`${root}dev/pretend.mjs`, "5292"], { stdio: "inherit" });
+process.env.OPENPMS_SERVER = "http://127.0.0.1:5292";
+const vite = await createServer({
+  root,
+  server: { host: "127.0.0.1", port: 5291, strictPort: true },
+  logLevel: "error",
+});
+await vite.listen();
+const site = "http://127.0.0.1:5291";
+
+mkdirSync(`${root}node_modules`, { recursive: true });
+const folder = mkdtempSync(`${root}node_modules/look-`);
+const browser = spawn(
+  chrome,
+  [
+    "--headless=new",
+    "--remote-debugging-port=9399",
+    `--user-data-dir=${folder}`,
+    "--no-first-run",
+    "--force-device-scale-factor=1",
+    "about:blank",
+  ],
+  { stdio: "ignore" },
+);
+
+async function end() {
+  browser.kill();
+  pretend.kill();
+  await vite.close();
+  await sleep(500);
+  rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+}
+
+/** A tab of the browser, by the protocol of its developer tools. */
+async function tab(address) {
+  const answer = await fetch(`http://127.0.0.1:9399/json/new?${address}`, { method: "PUT" });
+  const socket = new WebSocket((await answer.json()).webSocketDebuggerUrl);
+  await new Promise((done, fail) => {
+    socket.onopen = done;
+    socket.onerror = fail;
+  });
+  let last = 0;
+  const waiting = new Map();
+  const errors = [];
+  socket.onmessage = ({ data }) => {
+    const said = JSON.parse(data);
+    if (said.id) waiting.get(said.id)?.(said);
+    else if (said.method === "Runtime.exceptionThrown")
+      errors.push(said.params.exceptionDetails.exception?.description ?? "exception");
+    else if (said.method === "Runtime.consoleAPICalled" && said.params.type === "error")
+      errors.push(said.params.args.map((one) => one.value).join(" "));
+  };
+  const send = (method, params = {}) =>
+    new Promise((done, fail) => {
+      last += 1;
+      setTimeout(fail, 60_000, new Error(`no answer to ${method} ${params.expression?.slice(0, 80) ?? ""}`));
+      waiting.set(last, ({ result, error }) => (error ? fail(new Error(`${method}: ${error.message}`)) : done(result)));
+      socket.send(JSON.stringify({ id: last, method, params }));
+    });
+  const run = async (expression) => {
+    const { result, exceptionDetails } = await send("Runtime.evaluate", {
+      expression,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
+    return result.value;
+  };
+  /** Waits until something is true in the page. */
+  const until = async (expression) => {
+    for (let count = 0; count < 300; count++) {
+      if (await run(`Boolean(${expression})`).catch(() => false)) return true;
+      await sleep(100);
+    }
+    faults.push(`${await run("location.pathname")}: waited in vain for ${expression}`);
+    return false;
+  };
+  const size = (width, height) =>
+    send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+  await send("Runtime.enable");
+  await send("Page.enable");
+  return { send, run, until, size, errors };
+}
+
+const press = (words) => `(() => {
+  const found = [...document.querySelectorAll("button, a")].find((one) => one.textContent.trim() === ${JSON.stringify(words)} && one.offsetParent);
+  found?.click();
+  return Boolean(found);
+})()`;
+const sideways = `[...document.querySelectorAll("*")]
+  .filter((one) => one.scrollWidth > one.clientWidth + 1 && one.role !== "grid")
+  .filter((one) => one === document.documentElement || ["auto", "scroll"].includes(getComputedStyle(one).overflowX))
+  .map((one) => one.tagName + "." + one.className + ": " + one.scrollWidth + " in " + one.clientWidth)`;
+const axe = readFileSync(`${root}node_modules/axe-core/axe.min.js`, "utf8");
+const axeFaults = `axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"] })
+  .then(({ violations }) => violations.flatMap((fault) => fault.nodes.map((node) => fault.id + ": " + node.html.slice(0, 200))))`;
+
+async function check(page, name) {
+  await sleep(350);
+  for (const fault of await page.run(sideways)) faults.push(`${name}: scrolls sideways: ${fault}`);
+  await page.run(`typeof axe === "undefined" && (() => { ${axe} })()`);
+  for (const fault of await page.run(axeFaults)) faults.push(`${name}: axe: ${fault}`);
+  for (const fault of page.errors.splice(0)) faults.push(`${name}: console: ${fault.split("\n", 1)[0]}`);
+  const kept = await page.run("JSON.stringify([Object.keys(localStorage), Object.keys(sessionStorage)])");
+  if (!/^\[\[("openpms-density")?\],\[\]\]$/.test(kept)) faults.push(`${name}: the browser keeps ${kept}`);
+  if (pictures) {
+    const { data } = await page.send("Page.captureScreenshot", { format: "png" });
+    writeFileSync(`${pictures}/${name.replace(/[^a-z0-9]+/gi, "-")}.png`, Buffer.from(data, "base64"));
+  }
+}
+
+try {
+  if (pictures) mkdirSync(pictures, { recursive: true });
+  for (let count = 0; count < 300; count++) {
+    if (
+      await fetch("http://127.0.0.1:9399/json").then(
+        () => true,
+        () => false,
+      )
+    )
+      break;
+    await sleep(200);
+  }
+  const page = await tab("about:blank");
+  for (const [at, [width, height, density]] of widths.entries()) {
+    const size = `${width} ${density}`;
+    await page.size(width, height);
+    if (at === 0) {
+      await page.send("Page.navigate", { url: site });
+      await page.until(press("Front Desk").replace("found?.click();", ""));
+      await check(page, `sign in, ${size}`);
+      await page.run(press("Front Desk"));
+      await page.until(`document.querySelector("main h1") && !document.querySelector("form")`);
+    }
+    await page.run(`localStorage.setItem("openpms-density", "${density}")`);
+    for (const address of addresses) {
+      await page.send("Page.navigate", { url: site + address });
+      await page.until(`location.pathname === "${address}" && document.querySelector("main")?.querySelector("h1, h2")`);
+      await check(page, `${address}, ${size}`);
+    }
+    await page.send("Page.navigate", { url: `${site}/patients/912/account` });
+    await page.until(press("Select Patient"));
+    await page.until(`document.querySelector("aside input")`);
+    await page.send("Input.insertText", { text: "samp" });
+    await page.until(
+      `document.querySelector("aside [data-row]") && /found/.test(document.querySelector("aside").textContent)`,
+    );
+    await check(page, `Select Patient, ${size}`);
+  }
+
+  // Three windows: one that goes along, and one that somebody opened at a patient beside the first.
+  await page.send("Page.navigate", { url: `${site}/patients/912/account` });
+  await page.until(`document.querySelector("main h1")`);
+  const beside = await tab(`${site}/appointments/book`);
+  const staying = await tab(`${site}/patients/920/chart`);
+  await staying.until(`document.body.textContent.includes("Stays on this patient")`);
+  await beside.until(`document.querySelector("main h1")`);
+  await page.run(press("Select Patient"));
+  await page.until(`document.querySelector("aside input")`);
+  await page.send("Input.insertText", { text: "#931" });
+  await page.until(
+    `document.querySelectorAll("aside [data-row]").length === 1 && document.querySelector("aside").textContent.includes("1 found")`,
+  );
+  await page.run(press("Select"));
+  await page.until(`location.pathname === "/patients/931/account"`);
+  await beside.until(`document.querySelector("[aria-label=Patient]").textContent.includes("#931")`);
+  if (!(await staying.run(`document.querySelector("[aria-label=Patient]").textContent.includes("#920")`)))
+    faults.push("A window that stays went along.");
+} finally {
+  await end();
+}
+for (const fault of faults) console.error(`FAULT: ${fault}`);
+console.log(`${widths.length} sizes, ${addresses.length + 1} pages, ${faults.length} faults`);
+process.exit(faults.length > 0 ? 1 : 0);

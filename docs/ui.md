@@ -4,7 +4,8 @@
 and the chart, and how somebody who knows Open Dental feels at home. How it is built is in [design.md](design.md). Every window with its new
 place is in [parity.md](parity.md).
 
-**Status.** Design, 2026-12-31. Built so far: the shared parts and the grid (`web/src/ui`). All names and numbers in the pictures are invented.
+**Status.** Design, 2026-12-31. Built so far: the shared parts and the grid (`web/src/ui`), the frame, the search and Select Patient
+(`web/src/app`). What is described here and not built yet is listed under [The frame](#not-built-yet). All names and numbers in the pictures are invented.
 
 ## Contents
 
@@ -44,13 +45,26 @@ can still easily find things and low learning curve."* ("od" is Open Dental.)
 
 | Part | What |
 |---|---|
-| **Top bar** | The selected patient (name, age, picture, balance mark, alerts), **Select Patient**, search, menus, tasks, alerts, the signed-in person |
-| **Module bar, left** | The seven modules, then CRM where a practice uses it. Can be narrowed to icons |
+| **Top row** | The menus, the search, tasks, alerts, **?**, the signed-in person |
+| **Patient's row, below it** | **Select Patient**, the selected patient (name, age, number, status; picture, balance mark and alerts to come), then Commlog, E-mail, Text, Letter, Forms, Popups, where Open Dental's toolbar has them |
+| **Module bar, left** | The seven modules, then CRM where a practice uses it. Full names; where there is little room, the Windows app's short ones (Appts, Tx Plan). The search knows both |
 | **Page** | One module or record. Its own toolbar stands where the Windows app has it, with the same names |
 | **Side panel, right** | What one does *to* the thing on the page: an appointment, a payment, a commlog. The page stays in view and alive |
-| **Menus** | Setup, Lists, Reports, Tools, Help. Each opens a page with sections and a filter, not a cascade |
+| **Menus** | Setup, Lists, Reports, Tools, Help. Each opens a page with sections and a filter, not a cascade. What File had is at the signed-in person's name |
 
-The bar with the patient looks the same on every page, so one always sees whose record it is.
+The patient's row looks the same on every page, so one always sees whose record it is. Two rows, as in Open Dental: in one, a long name and the
+menus would push each other away on a small screen.
+
+**What isn't built yet** stands at its place in the menus and the module bar, marked "Windows app". Its page says what it does and where it is in the
+Windows app. What is no longer needed stands at the end of its menu, with the reason.
+
+Only a list with many columns scrolls sideways, and only in itself. `npm run look` checks that at 1280, 1024 and 820 pixels.
+
+### Not built yet
+
+The patient's picture, balance mark and popups; the family and today's patients in Select Patient; numbers at Tasks and Alerts; CRM in the module bar; the
+choice of a clinic; **Show on the right side**; saved lists; "In the Windows app" as a line on each page; the tour; changing keys; keeping the first
+person's typed text when a second person signs in.
 
 ### The patient
 
@@ -70,12 +84,12 @@ One search, `Ctrl+K`, from everywhere.
 |---|---|
 | `samp` | Patients whose name fits, and pages with that word |
 | `operatories` | *Setup > Appointments > Operatories*, and a line with its old menu path |
-| `edit claim` | "Claims are pages now. Open one from the Account, or from Insurance > Claims", with both links |
+| `edit claim` | The window *Edit Claim*: what it did, and its new place |
 | `aging` | The Aging report, and Tools > Aging |
-| `claim 4471` | That claim |
+| `claim 4471` | That claim. So with every kind of record that has an address of its own |
 
 **How old names keep working.** The tables behind [parity.md](parity.md) have the old menu path and the old window title of every place. The
-search reads the same tables. So whatever somebody remembers from Open Dental leads to the new place.
+search reads the same tables (`tools/places.py` writes them for the page). So whatever somebody remembers from Open Dental leads to the new place.
 
 **Where was this?** Each page has in its **?** menu: what it was called in the Windows app, where it was opened, what moved, and its keys.
 During the first weeks a practice can show this as a line at the top of each page; each person can turn it off.

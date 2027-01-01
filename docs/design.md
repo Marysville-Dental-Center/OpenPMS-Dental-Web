@@ -178,7 +178,7 @@ A wrong password is told to the API (`recordAuthDirectoryAttempt`), so the lock 
 - One minute before the end a quiet bar says so, with **Stay signed in**.
 - **At the end the screen is covered, not thrown away.** The page blanks the data, keeps what was typed in memory, and asks for the
   password. The same person goes on where they were. Another person starts on a clean page; the first person's typed text is kept covered for
-  them for 30 minutes at most, then dropped.
+  them for 30 minutes at most, then dropped. (Not built yet: it is dropped at once.)
 
 ### 3.3 Several people at one computer
 
@@ -562,7 +562,7 @@ without any drawing, tested with examples from the Windows app.
 ## 13. Look, themes and accessibility
 
 - **One shared set of parts** (buttons, fields, grid, panels, bars), built first, used by all modules. Nobody styles a button alone.
-- **Colors, sizes and distances are variables** with names by purpose. Light and dark come from the same names. The practice's own colors
+- **Colors, sizes and distances are variables** with names by purpose (`web/src/ui/tokens.css`). A dark look comes later, from the same names. The practice's own colors
   (statuses, operatories, providers, categories) come from the definitions; text on them turns black or white by itself, by contrast.
 - **Three densities:** dense (front desk, mouse), normal, and touch (tablets; targets of at least 44 pixels). The density follows the device
   and can be set per computer.
@@ -597,7 +597,7 @@ measurement confirms or corrects them.
 
 - One request per screen; unchanged answers come back as 304 without content.
 - Program files have a mark of their content in the name and are kept by the browser for a year. They hold no patient data.
-- First load at most 250 KB compressed for the frame, 200 KB for a module. The build fails above it.
+- First load at most 250 KB compressed for the frame, 200 KB for a module. The build fails above it (`web/tools/size.mjs`).
 - Pointing at a day in the calendar for a moment starts loading it. Patients are not loaded ahead: opening a patient is written in the audit
   trail, and a line there must mean that somebody opened the patient.
 - Lists draw only the rows in view.
@@ -640,7 +640,7 @@ factor and a review of its own; setup says so and has no switch for it ([decisio
 | Place | Rule |
 |---|---|
 | Browser memory | Yes, while signed in. Emptied at log-off and when another person signs in |
-| `localStorage`, `sessionStorage`, IndexedDB, caches of a service worker | **Never.** A test opens every page and then looks there |
+| `localStorage`, `sessionStorage`, IndexedDB, caches of a service worker | **Never.** `npm run look` opens the pages in a browser and then looks there |
 | The browser's disk cache | Never: every answer with data has `no-store` |
 | Addresses | Only record numbers: `/patients/912/account`. Never a name, a birth date or what was searched for |
 | Title of the tab | Module and number, "Account 912", because browsers keep titles in their history. The name stands in the page |
@@ -652,7 +652,7 @@ factor and a review of its own; setup says so and has no switch for it ([decisio
 | The helper's disk | X-rays not filed yet, encrypted with a key of that computer ([helper.md](helper.md#the-locked-store)) |
 | Scanners and printers in the network | What passes through them. Jobs are deleted after printing; the page names a scanner that speaks without encryption |
 
-What is kept in the browser: which computer this is, its density, light or dark. Nothing else.
+What is kept in the browser: which computer this is, its density. Nothing else.
 
 **How a screen is arranged** (widths, sort orders, saved lists) belongs to the user and goes with them to another computer. It is kept in the
 API's user settings (`setUserOdPrefs`).
@@ -733,6 +733,7 @@ web/
   src/ui/             the shared parts; no patient words in here
   src/api/            generated types, queries, events
   src/modules/        appointments, family, account, treatment-plan, chart, imaging, manage, reports, crm, setup, ...
+  dev/, tools/        a made-up web server to work without the real one; checks of size and looks
   e2e/                Playwright                                   (comes with the first journey)
 tools/                scripts: inventory, parity, checks
 docs/

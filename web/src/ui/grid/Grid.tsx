@@ -50,6 +50,8 @@ export interface GridProps<Row> {
   note?: (row: Row) => string | undefined;
   /** What a person changed, when the app keeps it. Otherwise it lasts as long as the page. */
   arrangement?: Arrangement;
+  /** The rows come sorted as the arrangement says: the API sorts when it gives only a part of them. */
+  isSortedOutside?: boolean;
   onArrange?: (arrangement: Arrangement) => void;
   /** Boxes to tick before each row. By themselves where one has no Ctrl key: on a tablet. */
   hasChecks?: boolean;
@@ -83,7 +85,8 @@ export function Grid<Row>(props: GridProps<Row>) {
 
   const ordered = useMemo(() => inOrder(columns, arrangement), [columns, arrangement]);
   const visible = useMemo(() => ordered.filter((column) => isShown(column, arrangement)), [ordered, arrangement]);
-  const inTurn = useMemo(() => sorted(rows, columns, arrangement.sorting), [rows, columns, arrangement.sorting]);
+  const sorting = props.isSortedOutside ? null : arrangement.sorting;
+  const inTurn = useMemo(() => sorted(rows, columns, sorting), [rows, columns, sorting]);
   const keys = useMemo(() => inTurn.map(rowKey), [inTurn, rowKey]);
 
   const [chosen, setChosen] = useState<Chosen>({ selected: props.selected ?? nobody, active: null, anchor: null });

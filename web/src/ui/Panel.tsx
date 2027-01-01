@@ -18,6 +18,7 @@ export function Panel({
   onSave,
   isSaving,
   isUnsaved,
+  isWide,
   onOpenAsPage,
   onClose,
 }: {
@@ -33,6 +34,8 @@ export function Panel({
   onSave?: () => Promise<boolean>;
   isSaving?: boolean;
   isUnsaved?: boolean;
+  /** For a list with many columns. */
+  isWide?: boolean;
   onOpenAsPage?: () => void;
   onClose: () => void;
 }) {
@@ -78,7 +81,7 @@ export function Panel({
   ]);
 
   return (
-    <aside className={styles.panel} aria-labelledby={id}>
+    <aside className={`${styles.panel} ${isWide ? styles.wide : ""}`} aria-labelledby={id}>
       <header className={styles.head}>
         <div className={styles.title}>
           <h2 id={id} ref={heading} tabIndex={-1}>
@@ -100,7 +103,7 @@ export function Panel({
       {(buttons || onSave) && (
         <footer className={styles.foot}>
           {buttons}
-          <span className={styles.space} />
+          {onSave && <span className={styles.space} />}
           {onSave && (
             <Button kind="primary" busy={isSaving ?? false} onPress={() => void save(false)}>
               {isSaving ? "Saving" : "Save"}

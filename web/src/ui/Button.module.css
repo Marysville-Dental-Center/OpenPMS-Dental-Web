@@ -73,6 +73,12 @@
   cursor: default;
 }
 
+/* In a toolbar it stays as quiet as the others. */
+.subtle[aria-disabled="true"] {
+  border-color: transparent;
+  background: transparent;
+}
+
 .button[aria-busy="true"] {
   cursor: progress;
 }
