@@ -68,10 +68,12 @@ export function becameText(all: number, sent: number): string {
 }
 
 const unsent = "There are no unsent claims for the procedures on the selected claim.";
+const waiting = "The claims of the next insurance wait to be sent already. They are in Send Claims.";
 const notReceived = "The selected claim must be received before claims of the next insurance can be sent.";
 /** Why nothing can be done for the next insurance. The server looks at all of it once more. */
 export function whyNotNext({ Claim: claim, UnsentClaims = [], IsEntered, MayBeEntered }: Claim): string | undefined {
   if (!claim || UnsentClaims.length === 0) return unsent;
+  if (UnsentClaims.every(({ ClaimStatus }) => ClaimStatus === "W")) return waiting;
   return claim.ClaimStatus === "R" && (IsEntered || MayBeEntered) ? undefined : notReceived;
 }
 
@@ -222,7 +224,7 @@ export function EraClaims({ EtransNum, names }: { EtransNum: number; names: Name
     if (!saved.ok) {
       if (isCancelled(saved.error)) return;
       const { title, text } = troubleOf(saved.error);
-      return tell({ kind: "danger", text: [title, text].filter(Boolean).join(" ") });
+      return tell({ kind: "danger", text: [title, text].filter(Boolean).join(". ") });
     }
     void answer.refetch();
     const { ClaimNums = [], Sent = [] } = saved.data;

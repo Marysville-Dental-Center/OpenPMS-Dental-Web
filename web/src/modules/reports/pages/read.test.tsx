@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { beforeEach, expect, test, vi } from "vitest";
 import { Frame } from "../../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { whyNotNext } from "../EraClaims";
 import { type Answers, type Asked, refuse, serve } from "../testing";
 
 giveSizes();
@@ -174,6 +175,20 @@ const claimsOf = () => {
     claim(30, name("Nobody", "Pat"), {}),
   ];
 };
+
+test("the next insurance: what waits to be sent already isn't processed once more", () => {
+  const why = (...statuses: string[]) =>
+    whyNotNext({
+      ...claimsOf()[0],
+      IsEntered: true,
+      Claim: { ClaimNum: 81, ClaimStatus: "R" },
+      UnsentClaims: statuses.map((ClaimStatus, at) => ({ ClaimNum: at + 1, ClaimStatus, PlanNum: 1 })),
+    } as unknown as Parameters<typeof whyNotNext>[0]);
+  expect(why("H")).toBeUndefined();
+  expect(why("W", "H")).toBeUndefined();
+  expect(why("W")).toMatch(/wait to be sent already/);
+  expect(why()).toMatch(/no unsent claims/);
+});
 
 test("the claims of a marked ERA: what came of each, why less was paid, and what the next insurance still gets", async () => {
   answers["GET /etranss/700/Era"] = () => ({
