@@ -67,6 +67,11 @@
   font-weight: var(--bold);
 }
 
+/* A button in a row is never higher than the row */
+.cell button {
+  min-height: min(var(--control), var(--row) - 6px);
+}
+
 .title {
   position: relative;
   min-width: 0;
@@ -272,6 +277,16 @@
   grid-column: 1 / -1;
   padding-inline: 0.375rem;
   border-top: 1px solid var(--gridline);
+}
+
+.plain {
+  color: var(--text);
+  font-weight: normal;
+}
+
+/* In a row that is higher, because another cell goes on in a next line */
+.varied .cell {
+  align-content: center;
 }
 
 /* The arrow of a row that opens. Rows that don't keep its room, so that the words stand below each other. */

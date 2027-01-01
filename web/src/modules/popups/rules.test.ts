@@ -104,7 +104,7 @@ test("the mark in the list", () => {
     stateOf(row(1, { DateTimeDisabled, ...more }), today);
   expect(stateOf(row(1), today)).toBe("");
   expect(end("2027-01-12T18:00:00-08:00")).toBe("Until today");
-  expect(end("2027-02-01T18:00:00-08:00")).toBe("Until 2/1/2027");
+  expect(end("2027-02-01T18:00:00-08:00")).toBe("Until 02/01/2027");
   expect(end("2027-01-11T18:00:00-08:00", { IsOver: true })).toBe("Disabled");
   expect(stateOf(row(1, { IsArchived: true }), today)).toBe("Deleted");
 });

@@ -30,10 +30,10 @@ test("patient info: the simple fields", () => {
   expect(showAge(null, null)).toBe("");
   expect(facts("Date First Visit")).toEqual([["Date First Visit", "??"]]);
   expect(facts("Date First Visit", {}, { DateFirstVisit: today })).toEqual([["Date First Visit", "NEW PAT"]]);
-  expect(facts("Date First Visit", {}, { DateFirstVisit: "2020-02-03" })).toEqual([["Date First Visit", "2/3/2020"]]);
+  expect(facts("Date First Visit", {}, { DateFirstVisit: "2020-02-03" })).toEqual([["Date First Visit", "02/03/2020"]]);
   expect(facts("Prov. (Pri, Sec)", {}, { PriProv: 1 })).toEqual([["Prov. (Pri, Sec)", "DOC1, None"]]);
   expect(facts("Birthdate")).toEqual([["Birthdate", "xx/xx/xxxx"]]);
-  expect(facts("Birthdate", {}, { Birthdate: "1985-03-09" })).toEqual([["Birthdate", "3/9/1985"]]);
+  expect(facts("Birthdate", {}, { Birthdate: "1985-03-09" })).toEqual([["Birthdate", "03/09/1985"]]);
   expect(facts("Premedicate")).toEqual([]);
   expect(facts("Premedicate", {}, { Premed: true })).toEqual([["", "Premedicate"]]);
   expect(facts("Super Head")).toEqual([]);
@@ -152,11 +152,11 @@ test("planned appointments: their words, their colors, and those that are over",
   ]);
   expect(lines.map((line) => line.scheduled)).toEqual([
     "",
-    "1/12/2027",
-    "3/1/2027",
+    "01/12/2027",
+    "03/01/2027",
     "Broken",
     "Unsched",
-    "3/1/2026",
+    "03/01/2026",
     "",
     "",
   ]);
@@ -187,14 +187,14 @@ test("what a patient may book alone, in one line", () => {
       DateLatest: "2027-03-01",
       ...more,
     } as Planned["Release"]);
-  expect(release("Open")).toBe("Online until 3/1/2027");
+  expect(release("Open")).toBe("Online until 03/01/2027");
   expect(release("Open", { Mode: "StaffSchedule", Urgency: "Asap" })).toBe("Staff - ASAP");
   expect(release("Waiting", { WaitingFor: ["PriorVisit", "Signature", "SavedPlan"] })).toBe(
     "Waiting for a saved plan, signature and prior visit",
   );
   expect(release("Waiting")).toBe("Waiting for signature");
   expect(release("Exhausted", { RuleName: "Crowns" })).toBe("Auto: Crowns, options all taken");
-  expect(release("Booked", { BookedAptDateTime: "2027-02-01T09:00:00" })).toBe("Booked 2/1/2027");
+  expect(release("Booked", { BookedAptDateTime: "2027-02-01T09:00:00" })).toBe("Booked 02/01/2027");
   expect(releaseOf(undefined)).toBe("");
 });
 

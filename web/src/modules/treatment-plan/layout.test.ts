@@ -135,7 +135,11 @@ test("fee, insurance and discount lead to the patient's part", () => {
   expect(now).toMatchObject({ patient: 16500, basis: "As of today, with maximum and deductible", trouble: "" });
   expect(now.lines.reduce((rest, { amount }) => rest + amount, 0)).toBe(now.patient);
   const open = estimate(both, plan, { ...usual, isLimited: false }, "2027-02-01");
-  expect(open).toMatchObject({ patient: 12500, basis: "As of 2/1/2027, without maximum and deductible", trouble: "" });
+  expect(open).toMatchObject({
+    patient: 12500,
+    basis: "As of 02/01/2027, without maximum and deductible",
+    trouble: "",
+  });
 });
 
 test("what lies between the two fees is in the column Discount, and not in the estimate", () => {
@@ -171,7 +175,7 @@ test("when the lines don't add up it is said, and the patient's part is still th
   // Two faults that cancel each other are found all the same.
   const SavedRows = [savedAnswer(1, { FeeAmt: 100, PatAmt: 90 }), savedAnswer(2, { FeeAmt: 100, PatAmt: 110 })];
   const saved = estimate(both, planAnswer(4, "Saved", "Old", { DateTP: "2026-06-14", SavedRows }));
-  expect(saved).toMatchObject({ patient: 20000, basis: "As saved on 6/14/2026" });
+  expect(saved).toMatchObject({ patient: 20000, basis: "As saved on 06/14/2026" });
   expect(saved.trouble).toContain("The amounts of 2 procedures don't add up");
 });
 
@@ -307,9 +311,9 @@ test("plans by their own heading, with what the old list had in columns", () => 
     ["Crown option", "signed"],
     ["Filling", "declined"],
   ]);
-  expect(shownPlans[2]?.about).toBe("Saved, 6/14/2026, signed by the patient, signed by the practice");
+  expect(shownPlans[2]?.about).toBe("Saved, 06/14/2026, signed by the patient, signed by the practice");
   expect(shownPlans[3]?.about).toBe(
-    "Saved, 6/14/2026, declined 6/15/2026, chose Crown option, Resp Party Sample, Anna",
+    "Saved, 06/14/2026, declined 06/15/2026, chose Crown option, Resp Party Sample, Anna",
   );
 });
 
@@ -331,8 +335,8 @@ test("more than five are a menu, and no two have the same title", () => {
     "Inactive",
     "Option",
     "Option (2)",
-    "Option 6/14/2026",
-    "Option 6/14/2026 (2)",
-    "Option 7/1/2026",
+    "Option 06/14/2026",
+    "Option 06/14/2026 (2)",
+    "Option 07/01/2026",
   ]);
 });

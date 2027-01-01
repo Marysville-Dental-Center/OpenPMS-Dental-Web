@@ -66,12 +66,9 @@ export function addMonths(day: Day, count: number): Day {
 /** 0 is Sunday. */
 export const weekday = (day: Day): number => toDate(day).getUTCDay();
 
-/** 1/12/2027 */
-export function shortDate(day: Day | null | undefined): string {
-  if (!day) return "";
-  const at = parts(day);
-  return `${at.month}/${at.day}/${at.year}`;
-}
+/** 01/12/2027, as the Windows app sets its short date. */
+export const shortDate = (day: Day | null | undefined): string =>
+  day ? `${day.slice(5, 7)}/${day.slice(8, 10)}/${day.slice(0, 4)}` : "";
 
 const long = new Intl.DateTimeFormat("en-US", { dateStyle: "full", timeZone: "UTC" });
 const monthYear = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -83,11 +80,11 @@ export const monthName = (day: Day): string => monthYear.format(toDate(day));
 
 const monthDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
-/** For a list of what happened: Today, Dec 29, and with the year where it is another one: Dec 29, 2025 */
+/** For a list of what happened: Today, Dec 29, and with the year from half a year away on: Dec 29, 2025 */
 export function dayWords(day: Day, today: Day): string {
   if (day === today) return "Today";
-  const { year } = parts(day);
-  return monthDay.format(toDate(day)) + (year === parts(today).year ? "" : `, ${year}`);
+  const isFar = Math.abs(toDate(day).getTime() - toDate(today).getTime()) > 183 * 86_400_000;
+  return monthDay.format(toDate(day)) + (isFar ? `, ${parts(day).year}` : "");
 }
 
 /** Minutes after midnight as 8:05 AM, or as 8:05 where it is plain which half of the day is meant. */

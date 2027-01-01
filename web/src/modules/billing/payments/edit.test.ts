@@ -20,11 +20,11 @@ test("a new payment is of today, with the first type unless staff choose it", ()
 test("what has to be put right is said one after the other", () => {
   expect(faultOf({})).toBeNull();
   expect(faultOf({ date: "", carrier: "" })).toBe("Please enter a date.");
-  expect(faultOf({ date: "1/5/2027" })).toBe("Payment date cannot be in the future.");
-  expect(faultOf({ date: "1/5/2027" }, settings({ futureTransDatesAllowed: true }))).toBe(
+  expect(faultOf({ date: "01/05/2027" })).toBe("Payment date cannot be in the future.");
+  expect(faultOf({ date: "01/05/2027" }, settings({ futureTransDatesAllowed: true }))).toBe(
     "Insurance Payment Date must not be a future date.",
   );
-  expect(faultOf({ date: "1/5/2027" }, settings({ allowFutureInsPayments: true }))).toBeNull();
+  expect(faultOf({ date: "01/05/2027" }, settings({ allowFutureInsPayments: true }))).toBeNull();
   expect(faultOf({ carrier: " " })).toBe("Please enter a carrier.");
   expect(faultOf({ amount: "" })).toMatch(/also when it is 0.00/);
   expect(edit.faultOf(filled({ amount: "x" }), settings(), null)?.field).toBe("amount");

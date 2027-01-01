@@ -18,7 +18,7 @@ test("a list", () => {
   expect(listWords(row, "User")).toMatchObject({
     name: "Laboratory",
     above: "Office / Work",
-    dated: "Week of 1/11/2027",
+    dated: "Week of 01/11/2027",
     count: 3,
   });
   // On the page of that week it needs no date, and in the tree no path.
@@ -38,7 +38,7 @@ test("whom a task is about", () => {
     aboutWords(taskRow({ ObjectType: ObjectType ?? "None", KeyNum: 7 }, { About }));
   expect(about("Patient", ines)).toBe("Demo, Ines");
   expect(about("Patient", { IsGone: true, PatNum: null })).toBe("(patient deleted)");
-  expect(about("Appointment", { ...ines, Appointment: appointment })).toBe("Demo, Ines 1/14/2027 10:30 AM Crown");
+  expect(about("Appointment", { ...ines, Appointment: appointment })).toBe("Demo, Ines 01/14/2027 10:30 AM Crown");
   expect(about("Appointment", { ...ines, Appointment: { ...appointment, AptStatus: "UnschedList" } })).toBe(
     "Demo, Ines Unscheduled Crown",
   );
@@ -50,7 +50,7 @@ test("a task", () => {
   expect(words({ PriorityDefNum: 11 }, { IsUnread: true })).toMatchObject({
     author: "F. Draft",
     time: "Yesterday",
-    exact: "1/12/2027 8:55 AM",
+    exact: "01/12/2027 8:55 AM",
     priority: "Urgent",
     color: "#ff0000",
     category: "",
@@ -62,7 +62,7 @@ test("a task", () => {
   ).toMatchObject({
     isNew: false,
     isDone: true,
-    done: "1/12/2027",
+    done: "01/12/2027",
   });
   // The text names the writer itself.
   expect(words({ Descript: "==R. Muster: call" }).author).toBe("");
@@ -82,7 +82,7 @@ test("a collapsed row shows the beginning and the last note", () => {
   const closed = words({ Descript: long }, { Notes, NoteCount: 5 });
   expect(closed.text).toBe(`${"a".repeat(250)}(...)`);
   expect(closed.notes).toEqual([
-    { number: 2, author: "R. Muster", time: "Yesterday", exact: "1/12/2027 9:10 AM", text: "Second" },
+    { number: 2, author: "R. Muster", time: "Yesterday", exact: "01/12/2027 9:10 AM", text: "Second" },
   ]);
   expect(closed).toMatchObject({ isLong: true, noteCount: 5 });
   const open = words({ Descript: long }, { Notes, NoteCount: 5 }, true);

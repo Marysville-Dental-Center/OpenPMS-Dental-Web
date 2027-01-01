@@ -92,7 +92,7 @@ test("one after the other, until OK, and not again soon", async () => {
   openAt("/patients/912/chart");
   const first = await card(/^Popup for Ines Demo$/);
   expect(first.textContent).toMatch(/Needs a ride home after longer visits/);
-  await waitFor(() => expect(first.textContent).toMatch(/Dr\. Example, 6\/14\/2026 · changed 11\/3\/2026/));
+  await waitFor(() => expect(first.textContent).toMatch(/Dr\. Example, 06\/14\/2026 · changed 11\/03\/2026/));
   expect(within(first).getByText("1 more")).toBeTruthy();
   await expectNoAxeFaults();
   press("OK");

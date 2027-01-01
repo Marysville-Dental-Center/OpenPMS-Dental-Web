@@ -25,8 +25,8 @@ export interface ButtonProps extends Blocked {
   children: ReactNode;
   onPress?: (() => void) | undefined;
   /** primary: the one thing most people do here. subtle: without a border. danger: can't be undone. calling and
-   * onHeader: New, white, and the others in the header. */
-  kind?: "plain" | "primary" | "subtle" | "danger" | "calling" | "onHeader";
+   * onHeader: New, white, and the others in the header. link: blue words in a card or a sentence, as quiet as a link. */
+  kind?: "plain" | "primary" | "subtle" | "danger" | "calling" | "onHeader" | "link";
   icon?: IconName;
   /** A second picture behind the words: the arrow of a menu. */
   iconAfter?: IconName | undefined;

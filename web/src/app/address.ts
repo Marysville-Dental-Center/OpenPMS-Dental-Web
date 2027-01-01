@@ -21,7 +21,10 @@ export function useAddress(): readonly [InAddress, (changes: InAddress, how?: { 
         if (value === undefined) next.delete(name);
         else next.set(name, value);
       const text = next.toString();
-      router.history[replace ? "replace" : "push"](`${pathname}${text && `?${text}`}`);
+      const address = `${pathname}${text && `?${text}`}`;
+      // Nobody leaves the page, so nobody has to be asked about what isn't saved on it.
+      if (replace) router.history.replace(address, undefined, { ignoreBlocker: true });
+      else router.history.push(address);
     },
     [router],
   );

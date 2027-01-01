@@ -69,3 +69,16 @@ export function Nothing({ children, action }: { children: string; action?: React
     </div>
   );
 }
+
+/** A card, or a part of one, that couldn't be read while the rest of the page is there. */
+export function Unread({ children = "This couldn't be read.", onRetry }: { children?: string; onRetry: () => void }) {
+  return (
+    <p className={styles.unread} role="alert">
+      <Icon name="warning" />
+      <span>{children}</span>
+      <Button kind="subtle" onPress={onRetry}>
+        Retry
+      </Button>
+    </p>
+  );
+}

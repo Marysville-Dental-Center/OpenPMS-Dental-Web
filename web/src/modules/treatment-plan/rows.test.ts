@@ -72,7 +72,7 @@ test("the description is put together line by line", () => {
       coverage(1, { DeductibleApplied: 50 }),
       coverage(2, {
         IsZeroForFrequency: true,
-        FrequencyNote: "Frequency limit 2 per 3 years, last 3/4/2025, per the payer",
+        FrequencyNote: "Frequency limit 2 per 3 years, last 03/04/2025, per the payer",
       }),
     ],
   });
@@ -80,11 +80,11 @@ test("the description is put together line by line", () => {
   expect(shown.description.split("\n")).toEqual([
     "Sample partial #2-4",
     "Paid by the table",
-    "Estimated as of 1/12/2027",
+    "Estimated as of 01/12/2027",
     "Pri Deduct Applied: $50.00 - Frequency limit 2 per 3 years",
     "Tax Est: 4.50",
   ]);
-  expect(shown.why).toBe("Secondary: Frequency limit 2 per 3 years, last 3/4/2025, per the payer");
+  expect(shown.why).toBe("Secondary: Frequency limit 2 per 3 years, last 03/04/2025, per the payer");
   // The box takes the notes away, and a column for the tax takes its line.
   expect(plannedRow(both, row, lists, { ...usual, isLimited: false, hasTaxColumn: true }).description).toBe(
     "Sample partial #2-4 - Frequency limit 2 per 3 years",

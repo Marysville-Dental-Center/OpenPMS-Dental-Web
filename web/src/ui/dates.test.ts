@@ -50,7 +50,7 @@ test("days and months are counted over the ends of months and years, and over th
 });
 
 test("days are written as in the Windows app", () => {
-  expect(shortDate("2027-01-02")).toBe("1/2/2027");
+  expect(shortDate("2027-01-02")).toBe("01/02/2027");
   expect(shortDate(null)).toBe("");
   expect(longDate("2027-01-12")).toBe("Tuesday, January 12, 2027");
 });

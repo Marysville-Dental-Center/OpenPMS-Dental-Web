@@ -67,6 +67,27 @@
   accent-color: var(--accent);
 }
 
+.tick .lines {
+  flex: 1;
+}
+
+/* A finger needs 44 pixels; the words stay where they are */
+:global(:root[data-density="touch"]) .open {
+  position: relative;
+  min-height: 1.5rem;
+}
+
+:global(:root[data-density="touch"]) .open::after {
+  position: absolute;
+  inset: -0.625rem -0.5rem;
+  content: "";
+}
+
+:global(:root[data-density="touch"]) .activity,
+:global(:root[data-density="touch"]) .tick {
+  min-height: 2.75rem;
+}
+
 /* The words alone, where the list is narrow */
 @container (max-width: 22rem) {
   .activity {

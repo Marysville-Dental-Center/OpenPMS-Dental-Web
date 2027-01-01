@@ -51,8 +51,8 @@ test("what the API is asked", () => {
 
 test("its words", () => {
   const filter = { ...byClinics(noFilter, [5, 0]), patient: 7, from: "2027-01-12" };
-  expect(filterText(filter, practice, "Demo, Ines")).toBe("Main Street, Unassigned, Demo, Ines, from 1/12/2027");
-  expect(filterText({ ...noFilter, from: "2027-01-12", to: "2027-01-12" }, practice, "")).toBe("1/12/2027");
+  expect(filterText(filter, practice, "Demo, Ines")).toBe("Main Street, Unassigned, Demo, Ines, from 01/12/2027");
+  expect(filterText({ ...noFilter, from: "2027-01-12", to: "2027-01-12" }, practice, "")).toBe("01/12/2027");
   expect(filterFault({ from: "2027-01-12", to: "2027-01-11" })).toBe("End Date cannot be before Start Date.");
   expect(filterFault({ from: "2027-01-12", to: null })).toBeNull();
   expect(dateChoices("2027-01-12")[2]).toEqual({ name: "Next 7 Days", from: "2027-01-12", to: "2027-01-18" });

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { type KeyboardEvent, type RefObject, useRef, useState } from "react";
+import { type KeyboardEvent, type Ref, type RefObject, useImperativeHandle, useRef, useState } from "react";
 import { Button } from "./Button";
 import { Calendar } from "./Calendar";
 import { addDays, type Day, readDate, shortDate, useToday } from "./dates";
@@ -16,19 +16,22 @@ export interface DateFieldProps extends Omit<FieldProps, "fault"> {
   /** What the page or the API says against a date that is written correctly. */
   fault?: string | null | undefined;
   readOnly?: boolean;
+  /** To put the keyboard there. */
+  ref?: Ref<HTMLInputElement>;
 }
 
 /**
  * A date, typed as in the Windows app: 0112, 011227, 1/12. Arrow up and down, + and - go a day further, and a calendar opens with
  * Alt and arrow down.
  */
-export function DateField({ value, onChange, onDone, fault, readOnly = false, ...rest }: DateFieldProps) {
+export function DateField({ value, onChange, onDone, fault, readOnly = false, ref, ...rest }: DateFieldProps) {
   const today = useToday();
   const [text, setText] = useState(shortDate(value));
   const [given, setGiven] = useState(value);
   const [isLeft, setLeft] = useState(true);
   const [isOpen, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  useImperativeHandle(ref, () => input.current as HTMLInputElement, []);
   const button = useRef<HTMLButtonElement>(null);
   const typed = readDate(text, today);
 

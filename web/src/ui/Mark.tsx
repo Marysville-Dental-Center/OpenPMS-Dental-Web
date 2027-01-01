@@ -58,10 +58,24 @@ export function Face({ letters, size }: { letters: string; size?: "small" | "lar
 }
 
 /** How much of something is left or used: "Annual maximum, $1,050 of $1,500 left". */
-export function Meter({ label, text, value, max }: { label: string; text: string; value: number; max: number }) {
+export function Meter({
+  label,
+  text,
+  value,
+  max,
+  amount,
+}: {
+  label: string;
+  text: string;
+  value: number;
+  max: number;
+  /** The one number that counts, large above the rest: "$1,050". */
+  amount?: string | undefined;
+}) {
   const share = max > 0 ? Math.max(0, Math.min(value / max, 1)) : 0;
   return (
     <div className={styles.meter}>
+      {amount && <b className={styles.amount}>{amount}</b>}
       <span>{label}</span>
       <strong>{text}</strong>
       <span

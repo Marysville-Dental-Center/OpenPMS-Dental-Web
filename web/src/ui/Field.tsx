@@ -164,6 +164,7 @@ export interface ChoiceFieldProps<T extends string | number> extends FieldProps 
   /** What stands there while nothing is chosen. */
   none?: string;
   readOnly?: boolean;
+  ref?: Ref<HTMLSelectElement>;
 }
 
 /** One of a list. The browser's own, which every keyboard, tablet and screen reader knows. */
@@ -175,6 +176,7 @@ export function ChoiceField<T extends string | number>(props: ChoiceFieldProps<T
       {(ties) => (
         <select
           {...ties}
+          ref={props.ref}
           className={`${styles.input} ${styles.select}`}
           disabled={readOnly}
           value={at}
@@ -197,11 +199,14 @@ export function ChoiceField<T extends string | number>(props: ChoiceFieldProps<T
 
 export function CheckField({
   label,
+  labelHidden,
   checked,
   onChange,
   readOnly,
 }: {
   label: string;
+  /** Where what stands beside it says it already. It is still read out. */
+  labelHidden?: boolean;
   checked: boolean;
   onChange: (checked: boolean) => void;
   readOnly?: boolean;
@@ -214,7 +219,7 @@ export function CheckField({
         disabled={readOnly}
         onChange={(event) => onChange(event.target.checked)}
       />
-      {label}
+      {labelHidden ? <span className="only-read">{label}</span> : label}
     </label>
   );
 }

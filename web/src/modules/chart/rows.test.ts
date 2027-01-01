@@ -97,10 +97,10 @@ test("in audit all notes show, the newest first, each with when and who", () => 
   const Notes = [note(1, "2026-05-04", "Old"), note(2, "2026-05-05", "New", { IsSigned: true })];
   const line = only(procedure(codes.crown, "C", { Notes }), makeLists(), undefined, true);
   expect(line.note.split("\n")).toEqual([
-    "5/5/2026 10:00 AM  Dr. Gray  (signed)",
+    "05/05/2026 10:00 AM  Dr. Gray  (signed)",
     "New",
     "-".repeat(54),
-    "5/4/2026 10:00 AM  Dr. Gray",
+    "05/04/2026 10:00 AM  Dr. Gray",
     "Old",
   ]);
   expect(line).toMatchObject({ user: "", signed: "" });
@@ -167,7 +167,7 @@ test("tasks with their answers, e-mails, lab cases, prescriptions, forms and let
   );
   expect(task).toMatchObject({
     description: "Completed Task - In List: Office/Recall",
-    note: "Front Desk - Call back\n==Dr. Gray - 5/5/2026 8:00 AM - Done",
+    note: "Front Desk - Call back\n==Dr. Gray - 05/05/2026 8:00 AM - Done",
     ground: placeColor(21),
   });
   const email = (SentOrReceived: "Neither" | "Sent", HtmlType: "Regular" | "RawHtml") =>
@@ -177,7 +177,7 @@ test("tasks with their answers, e-mails, lab cases, prescriptions, forms and let
   const lab = { LaboratoryNum: 1, LaboratoryName: "Example Lab", LaboratoryPhone: "(503)555-0100" };
   const ofLab = (more: object) => only(other("LabCase", { LabCase: { ...lab, ...more } })).description;
   expect(ofLab({ DateTimeDue: "2026-05-08T12:00:00", DateTimeSent: "2026-05-04T12:00:00" })).toBe(
-    "LabCase - Example Lab (503)555-0100\nDue Fri 5/8/2026 12:00 PM\nSent",
+    "LabCase - Example Lab (503)555-0100\nDue Fri 05/08/2026 12:00 PM\nSent",
   );
   expect(ofLab({ IsLaboratoryGone: true, LaboratoryName: "" })).toBe("LabCase - (laboratory not found)");
   expect(only(other("Rx", { Rx: { RxType: "Rx", Drug: "Example 500", Disp: "20", PharmacyNum: 1 } })).description).toBe(

@@ -76,16 +76,16 @@ test("the notes of a recall, in their order (4)", () => {
     Note: "Prefers mornings",
   };
   const after = ", Left Message, Prefers mornings";
-  expect(recallNotes(recall, lists)).toBe(`Disabled. Previous: 9/10/2026. (Due): 3/11/2027${after}`);
-  expect(recallNotes({ ...recall, RecallInterval: {} }, lists)).toBe(`Disabled. Previous: 9/10/2026${after}`);
-  expect(recallNotes({ ...recall, DatePrevious: "1801-01-01", RecallInterval: {} }, lists)).toContain("1/1/1801");
+  expect(recallNotes(recall, lists)).toBe(`Disabled. Previous: 09/10/2026. (Due): 03/11/2027${after}`);
+  expect(recallNotes({ ...recall, RecallInterval: {} }, lists)).toBe(`Disabled. Previous: 09/10/2026${after}`);
+  expect(recallNotes({ ...recall, DatePrevious: "1801-01-01", RecallInterval: {} }, lists)).toContain("01/01/1801");
   expect(recallNotes({ ...recall, DatePrevious: "1800-12-31" }, lists)).toBe(`Disabled${after}`);
   expect(
     recallNotes(
       { TimePatternOverride: "/XX/", DisableUntilDate: "2027-06-01", DisableUntilBalance: 12.5, Note: "a" },
       lists,
     ),
-  ).toBe("Time Pattern Override: /XX/, Disabled until 6/1/2027, Disabled until balance $12.50, a");
+  ).toBe("Time Pattern Override: /XX/, Disabled until 06/01/2027, Disabled until balance $12.50, a");
 });
 
 test("a birth date that is kept back shows as masked, with the age; the number as the API masks it (5, 6)", () => {
@@ -294,7 +294,7 @@ test("four quadrants of the history (16)", () => {
   const { rows } = insuranceTable(familyOf({ ...covered(plan(1)), InsHistory }), coverage, today);
   expect(rows.slice(-4).map((row) => [row.label, row.values["plan 1"]])).toEqual([
     ["Scaling UL", "No History"],
-    ["Scaling UR", "5/1/2026, 4/1/2025"],
+    ["Scaling UR", "05/01/2026, 04/01/2025"],
     ["Scaling LL", "No History"],
     ["Scaling LR", "No History"],
   ]);

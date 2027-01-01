@@ -81,9 +81,9 @@ const sources = () => [...document.querySelectorAll("img")].map((image) => image
 test("says of each image what it is, when it was made, and whether it is signed", async () => {
   render(<Page />);
   expect(options().map((option) => option.textContent?.replace(/\s+/g, " "))).toEqual([
-    "PDFReferral letter, 11/3/2026, PDF, signed",
-    "Bitewing right, 1/12/2027, X-ray",
-    "Full mouth, 1/12/2027, Mount",
+    "PDFReferral letter, 11/03/2026, PDF, signed",
+    "Bitewing right, 01/12/2027, X-ray",
+    "Full mouth, 01/12/2027, Mount",
   ]);
   await expectNoAxeFaults();
 });

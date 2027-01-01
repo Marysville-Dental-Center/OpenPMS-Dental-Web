@@ -316,7 +316,7 @@ function Cards() {
       </PageHead>
       <Tabs label="Made-up record" tabs={tabs} now={tab} onGo={setTab} />
       <div className={styles.cards}>
-        <Card title="Contact" icon="family" actions={<Button>Edit</Button>}>
+        <Card title="Contact" icon="family" actions={<Button kind="link">Edit</Button>}>
           <Facts
             facts={[
               { name: "Phone", value: "555-0142" },

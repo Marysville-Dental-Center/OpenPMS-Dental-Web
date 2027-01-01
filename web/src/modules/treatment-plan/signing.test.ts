@@ -30,7 +30,7 @@ test("whether a plan can be signed, and what it says when not", () => {
   expect(is(planAnswer(2, "Active", "Now"))).toMatchObject({ is: "no" });
   expect(is(declined)).toEqual({
     is: "no",
-    why: "The patient declined this plan on 6/15/2026 and chose Before. To offer it again, save the option again.",
+    why: "The patient declined this plan on 06/15/2026 and chose Before. To offer it again, save the option again.",
   });
   expect(is(signed)).toMatchObject({ is: "signed", DocNum: 88 });
   expect(is(signed, false)).toEqual({ is: "yes" });

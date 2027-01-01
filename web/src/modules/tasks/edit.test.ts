@@ -24,12 +24,12 @@ import { dayAndTime } from "./times";
 const how = { isByUser: true, usesRepeating: false };
 const shared = { isByUser: false, usesRepeating: false };
 const saving = { ...how, copyTo: [], hasNotesChanged: false, isSending: false, isInOthersInbox: false };
-const names = [{ Kind: "Claim" as const, Num: 12, Text: "claim #12", Name: "claim of 1/4/2027" }];
+const names = [{ Kind: "Claim" as const, Num: 12, Text: "claim #12", Name: "claim of 01/04/2027" }];
 
 test("a save says only what was changed, with the numbers of the records", () => {
   const data = editing({ Descript: "Ask about claim #12" }, { References: names });
   const draft = draftOf(data, how);
-  expect(draft.text).toBe("Ask about claim of 1/4/2027");
+  expect(draft.text).toBe("Ask about claim of 01/04/2027");
   expect(changesOf(draft, data, how)).toEqual({});
   expect(changesOf({ ...draft, text: `${draft.text} today`, category: 21 }, data, how)).toEqual({
     Descript: "Ask about claim #12 today",
@@ -181,7 +181,7 @@ test("the text of Copy", () => {
   const user = (number: number | null | undefined) =>
     practice.Userods.find((one) => one.UserNum === number)?.UserName ?? "";
   expect(copyText(data, "Demo, Ines", user, dayAndTime)).toBe(
-    `Tasknum #900 - Patnum #7\r\n1/12/2027 8:55 AM - Demo, Ines - F. Draft - Ask about claim of 1/4/2027\r\n${"-".repeat(50)}\r\n==R. Muster - 1/12/2027 9:10 AM - Done so`,
+    `Tasknum #900 - Patnum #7\r\n01/12/2027 8:55 AM - Demo, Ines - F. Draft - Ask about claim of 01/04/2027\r\n${"-".repeat(50)}\r\n==R. Muster - 01/12/2027 9:10 AM - Done so`,
   );
 });
 

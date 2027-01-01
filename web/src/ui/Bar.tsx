@@ -22,6 +22,7 @@ export function Bar({
   children,
   actions,
   isDark,
+  isFlat,
   onClose,
 }: {
   kind: BarKind;
@@ -30,12 +31,14 @@ export function Bar({
   actions?: ReactNode;
   /** Floats over the page for a few seconds: a word about what was done. */
   isDark?: boolean;
+  /** From edge to edge of a card or a page: without corners. */
+  isFlat?: boolean;
   onClose?: () => void;
 }) {
   const look = looks[kind];
   return (
     <div
-      className={`${styles.bar} ${styles[kind]} ${isDark ? styles.dark : ""}`}
+      className={`${styles.bar} ${styles[kind]} ${isDark ? styles.dark : ""} ${isFlat ? styles.flat : ""}`}
       role={kind === "danger" ? "alert" : "status"}
     >
       <Icon name={look.icon} />

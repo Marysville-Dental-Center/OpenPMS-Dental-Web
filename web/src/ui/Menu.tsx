@@ -15,10 +15,17 @@ export interface MenuEntry extends Blocked {
   /** Chosen already: the view that shows, the filter that is on. */
   isChecked?: boolean;
   isDanger?: boolean;
+  /** One of several that are on or off (with `isChecked`): the menu stays open, so that one can choose more of them. */
+  staysOpen?: boolean;
 }
 
-/** Entries, and lines between groups of them. */
-export type MenuEntries = readonly (MenuEntry | "line")[];
+/** Above a group of entries: what they are. */
+export interface MenuHeading {
+  heading: string;
+}
+
+/** Entries, lines between groups of them, and headings of groups. */
+export type MenuEntries = readonly (MenuEntry | MenuHeading | "line")[];
 
 /** A menu at a button or at the mouse. Arrow keys move, a letter jumps, Enter chooses, Escape closes. */
 export function Menu({
@@ -86,20 +93,28 @@ export function Menu({
       {entries.map((entry, index) => {
         // biome-ignore lint/suspicious/noArrayIndexKey: a line has nothing of its own, and the order never changes while it is open
         if (entry === "line") return <hr key={index} className={styles.line} />;
+        if ("heading" in entry)
+          return (
+            <div key={`heading ${entry.heading}`} className={styles.head} role="presentation">
+              {entry.heading}
+            </div>
+          );
         const reason = blockedText(entry);
+        const role =
+          entry.isChecked === undefined ? "menuitem" : entry.staysOpen ? "menuitemcheckbox" : "menuitemradio";
         return (
           // biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-checked is there only when the role is menuitemradio
           <button
             key={entry.text}
             type="button"
-            role={entry.isChecked === undefined ? "menuitem" : "menuitemradio"}
+            role={role}
             aria-checked={entry.isChecked}
             aria-disabled={reason ? true : undefined}
             tabIndex={-1}
             className={`${styles.entry} ${entry.isDanger ? styles.danger : ""}`}
             onClick={() => {
               if (reason) return;
-              onClose();
+              if (!entry.staysOpen) onClose();
               entry.onSelect();
             }}
           >

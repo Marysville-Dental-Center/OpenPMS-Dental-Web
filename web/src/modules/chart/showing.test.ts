@@ -118,8 +118,8 @@ test("the words for the dates", () => {
   expect(datesText({ from: null, to: null }, today)).toBe("All dates");
   expect(datesText({ from: today, to: today }, today)).toBe("Today");
   expect(datesText({ from: "2026-01-01", to: "2026-12-31" }, today)).toBe("Last year");
-  expect(datesText({ from: "2026-02-01", to: "2026-03-01" }, today)).toBe("from 2/1/2026 to 3/1/2026");
-  expect(datesText({ from: null, to: "2026-03-01" }, today)).toBe("to 3/1/2026");
+  expect(datesText({ from: "2026-02-01", to: "2026-03-01" }, today)).toBe("from 02/01/2026 to 03/01/2026");
+  expect(datesText({ from: null, to: "2026-03-01" }, today)).toBe("to 03/01/2026");
 });
 
 const names = (prefs: readonly string[], showsPlans = false) =>

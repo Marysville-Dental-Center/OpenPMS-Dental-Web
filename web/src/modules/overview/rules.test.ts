@@ -40,7 +40,7 @@ test("a time is the practice's, whatever zone it is written in, and midnight is 
 test("days, times and amounts in words", () => {
   expect(visitWords({ day: today, minutes: 540 }, today)).toBe("Today, 9:00 AM");
   expect(visitWords({ day: "2027-01-01", minutes: 540 }, today)).toBe("Tomorrow, 9:00 AM");
-  expect(visitWords({ day: "2027-01-12", minutes: null }, today)).toBe("Tue, Jan 12, 2027");
+  expect(visitWords({ day: "2027-01-12", minutes: null }, today)).toBe("Tue, Jan 12");
   expect([1500, 212.5].map(wholeDollars)).toEqual(["$1,500", "$212.50"]);
   expect(firstLine("\r\n  \r\n  Called. \r\nNo answer")).toBe("Called.");
 });
@@ -89,10 +89,10 @@ test("the recall: due, past, scheduled, disabled", () => {
     );
     return [words, isRecallPast];
   };
-  expect(recall({})).toEqual(["Recall due 5/12/2027", false]);
+  expect(recall({})).toEqual(["Recall due 05/12/2027", false]);
   expect(recall({ DateDue: today })).toEqual(["Recall due 12/31/2026", true]);
   expect(recall({ DateDue: today, DateScheduled: "2027-01-12" })).toEqual([
-    "Recall due 12/31/2026, scheduled 1/12/2027",
+    "Recall due 12/31/2026, scheduled 01/12/2027",
     false,
   ]);
   expect(recall({ DateDue: today, IsDisabled: true })).toEqual(["Recall disabled", false]);
@@ -120,7 +120,7 @@ test("a lab case says how far it is", () => {
   expect(labFacts(cases).map(({ text, isHere }) => [text, isHere])).toEqual([
     ["Lab Quality Checked", true],
     ["Lab Received", true],
-    ["Lab Sent, Due: 1/4/2027", false],
+    ["Lab Sent, Due: 01/04/2027", false],
     ["Lab Not Sent", false],
   ]);
 });
@@ -425,6 +425,6 @@ test("open tasks, the oldest first, reminders for later at the end", () => {
   expect(rows.map(({ TaskNum, title, about }) => [TaskNum, title, about])).toEqual([
     [3, "Second line counts", "Task Dec 14"],
     [1, "Copy the new insurance card", "Task from Fran Dummy, 8:52 AM"],
-    [2, "Ask again", "Task from Fran Dummy · reminder for Jan 12, 2027"],
+    [2, "Ask again", "Task from Fran Dummy · reminder for Jan 12"],
   ]);
 });

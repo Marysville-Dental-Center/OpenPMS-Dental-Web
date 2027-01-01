@@ -157,13 +157,13 @@ test("a condition holds for the whole family when it holds for one of it", () =>
       },
     ],
   });
-  const grown = change(three, [0, { Birthdate: "5/2/1980" }]);
+  const grown = change(three, [0, { Birthdate: "05/02/1980" }]);
   expect(requiredOfFamily(grown, today, conditioned)).toEqual([]);
-  expect(requiredOfFamily(change(grown, [2, { Birthdate: "2/1/2017" }]), today, conditioned)).toHaveLength(1);
+  expect(requiredOfFamily(change(grown, [2, { Birthdate: "02/01/2017" }]), today, conditioned)).toHaveLength(1);
 });
 
 test("only lines with a name are sent, and nothing that isn't chosen", () => {
-  const body = familyBody(change(three, [2, { Birthdate: "2/1/2017", SSN: "900-00-0001" }]), today);
+  const body = familyBody(change(three, [2, { Birthdate: "02/01/2017", SSN: "900-00-0001" }]), today);
   expect(body.Members).toHaveLength(3);
   expect(body.Members[0]).toMatchObject({
     LName: "Sample",

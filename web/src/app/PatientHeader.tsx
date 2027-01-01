@@ -10,7 +10,7 @@ import { Tabs } from "../ui/Tabs";
 import styles from "./PatientHeader.module.css";
 import { useOpenPanel } from "./panels";
 import { lettersOf, nameOf, usePatient, usePatients } from "./patient";
-import { addressFor, patientTabs, placeAt, tabAt } from "./places";
+import { addressFor, patientTabs, placeAt, placeOf, tabAt } from "./places";
 import { narrow, useMedia } from "./useMedia";
 
 /** These need the height for themselves. */
@@ -18,10 +18,13 @@ const tall: ReadonlySet<string> = new Set(["Chart", "Imaging"]);
 
 export function PatientHeader({
   PatNum,
+  tab: given,
   isScrolled,
   onSelectPatient,
 }: {
   PatNum: number;
+  /** For a page whose address doesn't say under which tab it stands. */
+  tab?: string | undefined;
   /** The page below is scrolled: one line is enough. */
   isScrolled: boolean;
   onSelectPatient: () => void;
@@ -31,11 +34,12 @@ export function PatientHeader({
   const { follows, setFollows } = usePatient();
   const address = useLocation({ select: (location) => location.href });
   const place = useLocation({ select: (location) => placeAt(location.pathname)?.place });
-  const tab = useLocation({ select: (location) => tabAt(location.pathname) });
+  const own = useLocation({ select: (location) => tabAt(location.pathname) });
+  const tab = given ?? own;
   const { rows, isError } = usePatients([PatNum]);
   const row = rows?.[0];
   const isNarrow = useMedia(narrow);
-  const isSmall = isScrolled || tall.has(place?.area ?? "");
+  const isSmall = isScrolled || tall.has(placeOf(tab ?? "")?.area ?? "");
   const phone = row?.WirelessPhone || row?.HmPhone || row?.WkPhone;
   const appointments = addressFor("patient-appointments", "", PatNum) ?? "/";
   return (

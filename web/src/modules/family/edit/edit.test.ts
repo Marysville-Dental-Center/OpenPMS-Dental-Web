@@ -31,11 +31,11 @@ test("the answer becomes what is typed: dates as they are written, the number wi
     { DateTimeDeceased: "2027-03-09T14:05:00", SecProv: null, AskToArriveEarly: 15, DateFirstVisit: "0001-01-01" },
   );
   expect(draftOf(answer, editLists())).toMatchObject({
-    Birthdate: "5/2/1980",
+    Birthdate: "05/02/1980",
     SSN: "900-00-0001",
     DateFirstVisit: "",
-    DischargeDate: "3/9/2027",
-    DateTimeDeceased: "3/9/2027 2:05 PM",
+    DischargeDate: "03/09/2027",
+    DateTimeDeceased: "03/09/2027 2:05 PM",
     AskToArriveEarly: "15",
     SecProv: 0,
     StudentStatus: "N",
@@ -53,15 +53,15 @@ test("a patient who was just started is stored as deleted and shown as a patient
 
 test("a time is read with and without its half of the day, and midnight is the time of a day alone", () => {
   const read = (text: string) => readDayTime(text, today).value ?? readDayTime(text, today).fault;
-  expect(read("3/9/2027 2:05 PM")).toBe("2027-03-09T14:05:00");
-  expect(read("3/9/2027 12:00 AM")).toBe("2027-03-09T00:00:00");
-  expect(read("3/9/2027 12:30 pm")).toBe("2027-03-09T12:30:00");
-  expect(read("3/9/2027 14:05")).toBe("2027-03-09T14:05:00");
-  expect(read("3/9/2027")).toBe("2027-03-09T00:00:00");
+  expect(read("03/09/2027 2:05 PM")).toBe("2027-03-09T14:05:00");
+  expect(read("03/09/2027 12:00 AM")).toBe("2027-03-09T00:00:00");
+  expect(read("03/09/2027 12:30 pm")).toBe("2027-03-09T12:30:00");
+  expect(read("03/09/2027 14:05")).toBe("2027-03-09T14:05:00");
+  expect(read("03/09/2027")).toBe("2027-03-09T00:00:00");
   expect(readDayTime(" ", today)).toEqual({ value: null, fault: null });
-  for (const wrong of ["3/9/2027 25:00", "3/9/2027 2:75 PM", "3/9/2027 13:00 PM", "someday", "2:05 PM"])
+  for (const wrong of ["03/09/2027 25:00", "03/09/2027 2:75 PM", "03/09/2027 13:00 PM", "someday", "2:05 PM"])
     expect(readDayTime(wrong, today).fault).not.toBeNull();
-  expect(showDayTime("2027-03-09T00:00:00")).toBe("3/9/2027 12:00 AM");
+  expect(showDayTime("2027-03-09T00:00:00")).toBe("03/09/2027 12:00 AM");
 });
 
 test("a telephone number gets its form while it is typed, in America and Canada only", () => {
@@ -181,7 +181,7 @@ test("a birth date that may not be seen isn't missing, and its age counts", () =
   expect(missingOf(requiredLists("Birthdate"), {}, answer)).toEqual(["there"]);
   const grown = [{ ConditionType: "Birthdate", Operator: "GreaterThanOrEqual", ConditionValue: "18" }];
   expect(missingOf(requiredLists("EmailAddress", grown), {}, answer)).toHaveLength(1);
-  const { before } = keepShown(draftOf(answer, editLists()), draftOf(answer, editLists()), { Birthdate: "5/2/1980" });
+  const { before } = keepShown(draftOf(answer, editLists()), draftOf(answer, editLists()), { Birthdate: "05/02/1980" });
   expect(aboutOf(answer, before, today).isBirthdateHidden).toBe(false);
 });
 
@@ -201,23 +201,23 @@ test("conditions: one of a kind is enough for 'is', every kind has to hold, and 
     is("Birthdate", "13", "GreaterThan"),
     { ...is("Birthdate", "19", "LessThan"), ConditionRelationship: "And" },
   ];
-  expect(asked(between, { Birthdate: "3/10/2010" })).toBe(true);
+  expect(asked(between, { Birthdate: "03/10/2010" })).toBe(true);
   expect(asked(between)).toBe(false);
   const outside = [
     is("Birthdate", "13", "LessThan"),
     { ...is("Birthdate", "19", "GreaterThan"), ConditionRelationship: "Or" },
   ];
   expect(asked(outside)).toBe(true);
-  expect(asked(outside, { Birthdate: "3/10/2010" })).toBe(false);
+  expect(asked(outside, { Birthdate: "03/10/2010" })).toBe(false);
   expect(ageOn("2000-03-11", today)).toBe(26);
   expect(ageOn("2000-03-10", today)).toBe(27);
 });
 
 test("a date condition compares the day", () => {
-  const condition = [{ ConditionType: "AdmitDate", Operator: "Equals", ConditionValue: "3/9/2027" }];
+  const condition = [{ ConditionType: "AdmitDate", Operator: "Equals", ConditionValue: "03/09/2027" }];
   const lists = requiredLists("Ward", condition, { prefs: { EasyHideHospitals: "0" } });
-  expect(missingOf(lists, { AdmitDate: "3/9/2027" })).toHaveLength(1);
-  expect(missingOf(lists, { AdmitDate: "3/8/2027" })).toEqual([]);
+  expect(missingOf(lists, { AdmitDate: "03/09/2027" })).toHaveLength(1);
+  expect(missingOf(lists, { AdmitDate: "03/08/2027" })).toEqual([]);
 });
 
 test("a state that isn't in the list is wrong, and a Medicaid ID has the length of its state", () => {
@@ -242,7 +242,7 @@ test("what was typed is checked in the order of the window", () => {
     "Patient's Birthdate is not a valid or allowed date.",
   );
   expect(textOf(editingOf({ DateFirstVisit: "never" }))).toBe("Please fix data entry errors first.");
-  expect(textOf(editingOf({ DateTimeDeceased: "3/9/2027 99:00" }))).toBe("Date time deceased is invalid.");
+  expect(textOf(editingOf({ DateTimeDeceased: "03/09/2027 99:00" }))).toBe("Date time deceased is invalid.");
   expect(textOf(editingOf({ AskToArriveEarly: "soon" }))).toBe("Ask To Arrive Early invalid.");
   expect(textOf(editingOf({ PriProv: 0, LName: "" }))).toBe("Primary provider must be set.");
   expect(textOf(editingOf({ LName: "" }))).toBe("Last Name must be entered.");
@@ -402,10 +402,10 @@ test("only what differs is sent, and the boxes as they are ticked", () => {
     State: " OR ",
     SecProv: 5,
     BillingType: 0,
-    Birthdate: "5/3/1980",
+    Birthdate: "05/03/1980",
     SSN: "900-00-0002",
     AskToArriveEarly: "10",
-    DateTimeDeceased: "3/9/2027 2:05 PM",
+    DateTimeDeceased: "03/09/2027 2:05 PM",
     TxtMsgOk: "No",
     Same: { Address: true, Phones: false },
   });
@@ -431,7 +431,7 @@ test("the other parts go by themselves: note, public health, lists, opt-outs", (
     ICEName: "Carla Model",
     EmployerName: "Invented Ltd.",
     MedicaidState: "OR",
-    DischargeDate: "3/9/2027",
+    DischargeDate: "03/09/2027",
     Races: ["2106-3"],
     Guardians: [...Guardians],
     IsApptScheduleRestricted: true,
@@ -454,7 +454,7 @@ test("the other parts go by themselves: note, public health, lists, opt-outs", (
 test("a number or a birth date that was only looked at isn't sent", () => {
   const answer = windowOf({}, { SSN: "xxx-xx-0001", Birthdate: null });
   const { before, now, lists } = editingOf({ FName: "Ann" }, { answer });
-  const shown = keepShown(before, now, { SSN: "900-00-0001", Birthdate: "5/2/1980" });
+  const shown = keepShown(before, now, { SSN: "900-00-0001", Birthdate: "05/02/1980" });
   expect(saveOf(shown.before, shown.now, { lists, today, isNew: false })).toEqual({
     Patient: { FName: "Ann" },
     SameForFamily: {},
@@ -511,7 +511,7 @@ test("a masked number waits for View, or names the permission", () => {
     Birthdate: { why: "Use View first." },
   });
   expect(locksOf(answer, before, may(...all)).SSN?.needs).toBe(missingIn([], "PatientSSNView").needs);
-  const { before: shown } = keepShown(before, before, { SSN: "900-00-0001", Birthdate: "5/2/1980" });
+  const { before: shown } = keepShown(before, before, { SSN: "900-00-0001", Birthdate: "05/02/1980" });
   expect(locksOf(answer, shown, may(...all))).toEqual({});
 });
 
@@ -630,7 +630,7 @@ test("a deceased patient's appointments are deleted after the save, once somebod
   const question = refusalOf(problem.error);
   expect(question).toMatchObject({
     title: "Delete future appointments?",
-    text: expect.stringContaining("4/1/2027 9:00 AM(...)"),
+    text: expect.stringContaining("04/01/2027 9:00 AM(...)"),
   });
   const { tools, seen } = toolsOf([true]);
   tools.save = refusing(() => seen, problem);

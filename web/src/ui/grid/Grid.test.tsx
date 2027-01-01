@@ -438,3 +438,9 @@ test("a color of the practice stands as a strip at the row's edge", () => {
   const strips = [...document.querySelectorAll<HTMLElement>("[data-row] > span[aria-hidden]")];
   expect(strips.map((one) => one.parentElement?.dataset.row)).toEqual(["2"]);
 });
+
+test("a note may begin below a column", () => {
+  render(<List note={() => "Made up"} noteFrom="amount" isNotePlain />);
+  const note = screen.getAllByRole("gridcell", { name: "Made up" })[0];
+  expect(note?.getAttribute("aria-colindex")).toBe("2");
+});

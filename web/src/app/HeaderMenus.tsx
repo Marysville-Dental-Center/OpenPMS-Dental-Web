@@ -9,6 +9,7 @@ import { useSidePanel } from "./panel";
 import { useOpenPanel } from "./panels";
 import { lettersOf, nameOf, usePatient, usePatients } from "./patient";
 import { addressFor } from "./places";
+import { useRights } from "./rights";
 import styles from "./Shell.module.css";
 import { useSession } from "./session";
 
@@ -25,6 +26,7 @@ export function NewMenu({ isNarrow }: { isNarrow: boolean }) {
   const { PatNum } = usePatient();
   const { rows } = usePatients(PatNum === null ? [] : [PatNum]);
   const row = rows?.[0];
+  const { missing } = useRights();
   const needed = PatNum === null ? { why: "Select a patient first." } : {};
   const to = (id: string) => router.history.push(addressFor(id, "", PatNum) ?? "/");
   const For = { PatNum: PatNum ?? 0 };
@@ -44,7 +46,12 @@ export function NewMenu({ isNarrow }: { isNarrow: boolean }) {
         { text: "Email", icon: "mail", onSelect: () => void openPanel("email-compose", For), ...needed },
         { text: "Letter or label", icon: "letter", onSelect: () => void openPanel("letters", For), ...needed },
         "line",
-        { text: "New patient", icon: "person", onSelect: () => router.history.push("/where/patient-edit") },
+        {
+          text: "New patient",
+          icon: "person",
+          onSelect: () => void openPanel("patient-edit", { isNew: true }),
+          ...missing("PatientEdit"),
+        },
         {
           text: "Task without a patient",
           icon: "tasks",

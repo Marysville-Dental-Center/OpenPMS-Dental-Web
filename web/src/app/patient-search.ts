@@ -42,3 +42,28 @@ export function searchesFor(typed: string, today: string): readonly Wanted[] {
   // "Anna Sample", "Sample Anna", and the name "Van Dyke" itself.
   return [{ FName: one, LName: rest }, { LName: one, FName: rest }, { LName: words.join(" ") }];
 }
+
+/** What a new patient begins with. Only in memory: a name is never in an address. */
+export interface NewPatient {
+  LName?: string;
+  FName?: string;
+  Birthdate?: string;
+}
+
+/** From what somebody has searched in vain. Names begin with a capital letter where they were typed in small ones. */
+export function newPatientFrom(typed: string, { LName, FName, Birthdate }: Wanted, today: string): NewPatient {
+  const text = typed.trim().replace(/\s+/g, " ");
+  const date = readDate(text, today).value;
+  const isName = text !== "" && !/[\d@#]/.test(text);
+  const words = text.split(" ");
+  const [last = "", first = ""] = !isName
+    ? []
+    : text.includes(",")
+      ? text.split(",").map((part) => part.trim())
+      : words.length > 1
+        ? [words.slice(1).join(" "), words[0]]
+        : [text];
+  const name = (one: string) => one.replace(/(?<![\p{L}'’])\p{Ll}/gu, (letter) => letter.toUpperCase());
+  const made = { LName: LName || name(last), FName: FName || name(first), Birthdate: Birthdate || (!isName && date) };
+  return Object.fromEntries(Object.entries(made).filter(([, value]) => value)) as NewPatient;
+}

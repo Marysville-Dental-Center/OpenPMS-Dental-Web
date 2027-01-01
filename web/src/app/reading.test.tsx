@@ -44,7 +44,7 @@ test("a missing permission is named as in the security window, a day too old wit
   expect(missingIn(granted, "AppointmentMove")).toEqual({ needs: "Appointment Move" });
   expect(missingIn(granted, "PaymentEdit")).toEqual({});
   expect(missingIn(granted, "PaymentEdit", { day: "2027-01-06" })).toEqual({});
-  expect(missingIn(granted, "PaymentEdit", { day: "2027-01-05" }).why).toContain("after 1/5/2027");
+  expect(missingIn(granted, "PaymentEdit", { day: "2027-01-05" }).why).toContain("after 01/05/2027");
   expect(missingIn(granted, "Reports", { key: 7 })).toEqual({});
   expect(missingIn(granted, "Reports", { key: 8 }).needs).toBeTruthy();
 });
@@ -55,13 +55,15 @@ test("where any of several is enough, what is missing names them all", () => {
   expect(blockedText(missingAnyIn(granted, ["FamilyModule", "ChartModule"]))).toBe(
     'You need the permission "Family Module" or "Chart Module".',
   );
-  expect(missingAnyIn(granted, ["FamilyModule", "PaymentEdit"], { day: "2027-01-01" }).why).toContain("after 1/5/2027");
+  expect(missingAnyIn(granted, ["FamilyModule", "PaymentEdit"], { day: "2027-01-01" }).why).toContain(
+    "after 01/05/2027",
+  );
 });
 
 test("what the API refuses for a permission says which", () => {
   const problem = { type: "", title: "Forbidden", status: 403, code: "not_granted", Permissions: ["AppointmentMove"] };
   expect(troubleOf(new ApiError(problem, "81f3")).text).toBe('You need the permission "Appointment Move".');
-  expect(troubleOf(new ApiError({ ...problem, DateLimit: "2027-01-05" }, null)).text).toContain("after 1/5/2027");
+  expect(troubleOf(new ApiError({ ...problem, DateLimit: "2027-01-05" }, null)).text).toContain("after 01/05/2027");
   expect(troubleOf(new ApiError({ ...problem, status: 412, code: "changed" }, null)).title).toContain("Someone else");
 });
 

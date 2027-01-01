@@ -17,7 +17,7 @@ import { NoPage, NotBuilt, Where } from "./NotBuilt";
 import { NoticeProvider } from "./notice";
 import { SidePanelProvider } from "./panel";
 import { PatientProvider } from "./patient";
-import { menus, nameOfPage, openingOf, placeAt } from "./places";
+import { type MenuName, menus, nameOfPage, openingOf, placeAt } from "./places";
 import { Shell } from "./Shell";
 import { Wrong } from "./Wrong";
 
@@ -51,8 +51,23 @@ const patient = createRoute({
   beforeLoad: ({ params: { number } }) => {
     if (/^\d+$/.test(number)) throw redirect({ href: openingOf(Number(number)), replace: true });
   },
-  component: NoPage,
+  // A word in the place of the number is a page of its own: /patients/add-family.
+  component: () => <PlacePage />,
 });
+
+/** They are one page behind the gear: that of the place `setup`, as soon as a module has it, with the word as its `page`. */
+const ofSetup: ReadonlySet<string> = new Set(["Lists", "Tools"]);
+
+function SetupPart({ name }: { name: MenuName }) {
+  const Page = pageParts.get("setup");
+  return Page ? (
+    <Suspense fallback={<Loading />}>
+      <Page key={name} number={undefined} page={name.toLowerCase()} />
+    </Suspense>
+  ) : (
+    <MenuPage key={name} name={name} />
+  );
+}
 
 /** A menu that a module has a page for, as Reports, is that page. */
 const menuRoutes = menus
@@ -61,7 +76,7 @@ const menuRoutes = menus
     createRoute({
       getParentRoute: () => root,
       path: `/${name.toLowerCase()}`,
-      component: () => <MenuPage key={name} name={name} />,
+      component: () => (ofSetup.has(name) ? <SetupPart name={name} /> : <MenuPage key={name} name={name} />),
     }),
   );
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { searchesFor } from "./patient-search";
+import { newPatientFrom, searchesFor } from "./patient-search";
 
 const searches = (text: string) => searchesFor(text, "2027-01-12");
 
@@ -9,7 +9,7 @@ test.each([
   ["Sample, An", [{ LName: "Sample", FName: "An" }]],
   [", Anna", [{ FName: "Anna" }]],
   ["anna sample", [{ FName: "anna", LName: "sample" }, { LName: "anna", FName: "sample" }, { LName: "anna sample" }]],
-  ["3/4/1980", [{ Birthdate: "1980-03-04" }]],
+  ["03/04/1980", [{ Birthdate: "1980-03-04" }]],
   ["#912", [{ PatNum: 912 }]],
   ["912", [{ PatNum: 912 }, { Phone: "912" }]],
   ["(503) 555-0101", [{ Phone: "5035550101" }, { ClaimNumber: "(503) 555-0101" }]],
@@ -22,4 +22,15 @@ test.each([
 
 test("nothing typed is no search, and not everybody", () => {
   for (const text of ["", "  ", ",", "-"]) expect(searches(text)).toEqual([]);
+});
+
+test("a new patient begins with what was searched in vain", () => {
+  const from = (typed: string, more = {}) => newPatientFrom(typed, more, "2027-01-12");
+  expect(from("demo, ines")).toEqual({ LName: "Demo", FName: "Ines" });
+  expect(from("Ines van Demo")).toEqual({ LName: "Van Demo", FName: "Ines" });
+  expect(from("o'demo")).toEqual({ LName: "O'demo" });
+  expect(from("McDemo")).toEqual({ LName: "McDemo" });
+  expect(from("03/14/1979")).toEqual({ Birthdate: "1979-03-14" });
+  expect(from("555-0142")).toEqual({});
+  expect(from("", { LName: "Demo", Birthdate: "1979-03-14" })).toEqual({ LName: "Demo", Birthdate: "1979-03-14" });
 });

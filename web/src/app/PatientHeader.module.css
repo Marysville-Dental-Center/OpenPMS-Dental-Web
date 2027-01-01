@@ -40,6 +40,8 @@
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.3;
+  /* The last letter of a wide name reaches a little over its box */
+  padding-right: 0.125rem;
   text-overflow: ellipsis;
 }
 
@@ -69,6 +71,16 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
+}
+
+/* The name is the last that gives way */
+.small .name {
+  flex: none;
+  max-width: 100%;
+}
+
+.small .about {
+  flex: 1 1 0;
 }
 
 .small .name strong {

@@ -125,8 +125,15 @@
   gap: 0.25rem var(--space-2);
 }
 
-.meter > :first-child {
+.meter > span:not(.track) {
   color: var(--text-secondary);
+}
+
+.amount {
+  flex: 0 0 100%;
+  font-size: var(--text-large);
+  font-weight: 650;
+  line-height: 1.2;
 }
 
 .track {

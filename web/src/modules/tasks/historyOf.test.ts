@@ -41,7 +41,7 @@ test("each version against the next, the last against the task", () => {
   ]);
   // Without a user of its own a version is its author's.
   expect(rows.map(({ user }) => user)).toEqual(["R. Muster", "F. Draft", "R. Muster"]);
-  expect(rows[2]?.created).toBe("1/12/2027 8:55 AM");
+  expect(rows[2]?.created).toBe("01/12/2027 8:55 AM");
 });
 
 test("cut and copied stand in words of the server", () => {

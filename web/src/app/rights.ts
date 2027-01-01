@@ -61,7 +61,7 @@ export interface Rights {
 }
 
 export function useRights(): Rights {
-  const granted = useApi("getAuthMe", {}).data?.data.Permissions;
+  const granted = useApi("getAuthMe", {}).data?.data?.Permissions;
   return useMemo(() => {
     const missing: Rights["missing"] = (permission, about) => (granted ? missingIn(granted, permission, about) : {});
     return {

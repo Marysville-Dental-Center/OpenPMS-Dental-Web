@@ -6,22 +6,28 @@ import styles from "./Segments.module.css";
 export interface Segment<Value> {
   value: Value;
   text: string;
+  /** More about it, when the mouse rests there. */
+  hint?: string | undefined;
 }
 
-const most = 5;
-
-/** One of a few that lie side by side: a plan, a view, a filter. With more than five it is a menu by itself. Arrow keys choose. */
+/** One of a few that lie side by side: a plan, a view, a filter. With more than five it is a menu by itself (`most`). Arrow keys choose. */
 export function Segments<Value extends string | number>({
   label,
   value,
   segments,
+  most = 5,
   onChange,
+  onOpen,
 }: {
   /** What one chooses, for those who hear the page. */
   label: string;
   value: Value;
   segments: readonly Segment<Value>[];
+  /** More of them side by side, where they are short and there is room in each window. */
+  most?: number;
   onChange: (value: Value) => void;
+  /** A double click: what the thing itself opens, as a chart view its settings. Nothing may be only there. */
+  onOpen?: (value: Value) => void;
 }) {
   const name = useId();
   if (segments.length > most)
@@ -40,7 +46,12 @@ export function Segments<Value extends string | number>({
     <fieldset className={styles.segments}>
       <legend className="only-read">{label}</legend>
       {segments.map((one) => (
-        <label key={one.value} className={styles.segment}>
+        <label
+          key={one.value}
+          className={styles.segment}
+          title={one.hint}
+          onDoubleClick={onOpen && (() => onOpen(one.value))}
+        >
           <input
             type="radio"
             name={name}

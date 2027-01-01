@@ -37,6 +37,7 @@ import styles from "./Shell.module.css";
 import { useSession } from "./session";
 import { narrow, upright, useMedia } from "./useMedia";
 import { useScroll } from "./useScroll";
+import { useShownWhose } from "./whose";
 
 /** The title says what, and by number whose: browsers keep titles. */
 function titleAt(path: string): string {
@@ -207,8 +208,10 @@ export function Shell() {
   const isNarrow = useMedia(narrow);
   const isUpright = useMedia(upright);
   const isScrolled = useIsScrolled(main, path);
-  const now = destinationAt(path);
-  const ofPatient = /^\/patients\/(\d+)(\/|$)/.exec(path)?.[1];
+  const whose = useShownWhose();
+  const inAddress = /^\/patients\/(\d+)(\/|$)/.exec(path)?.[1];
+  const ofPatient = inAddress ? Number(inAddress) : whose?.PatNum;
+  const now = ofPatient ? "Patients" : destinationAt(path);
 
   useScroll(main);
   useBlocker({
@@ -294,7 +297,12 @@ export function Shell() {
       </header>
       {isUpright && <Ways now={now} addressOf={addressOf} onGo={go} />}
       {ofPatient && (
-        <PatientHeader PatNum={Number(ofPatient)} isScrolled={isScrolled} onSelectPatient={() => selectPatient()} />
+        <PatientHeader
+          PatNum={ofPatient}
+          tab={inAddress ? undefined : whose?.tab}
+          isScrolled={isScrolled}
+          onSelectPatient={() => selectPatient()}
+        />
       )}
       <div className={styles.bars}>
         {!isConnected && (

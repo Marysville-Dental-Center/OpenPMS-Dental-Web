@@ -343,10 +343,10 @@ test("payor types: one is added beside the page, and one with the day of another
   expect(await within(panel).findByText("Please select an Sop Code.")).toBeTruthy();
   fireEvent.change(within(panel).getByRole("combobox", { name: "Payor Type" }), { target: { value: "0" } });
   const start = within(panel).getByRole("textbox", { name: "Start Date" });
-  fireEvent.change(start, { target: { value: "4/2/2019" } });
+  fireEvent.change(start, { target: { value: "04/02/2019" } });
   save();
   expect(await within(panel).findByText(/There is already a payor type/)).toBeTruthy();
-  fireEvent.change(start, { target: { value: "1/1/2024" } });
+  fireEvent.change(start, { target: { value: "01/01/2024" } });
   save();
   expect(await within(list).findByText("Private insurance")).toBeTruthy();
   expect(screen.queryByRole("complementary", { name: "Add payor type" })).toBeNull();

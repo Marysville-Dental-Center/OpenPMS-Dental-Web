@@ -74,12 +74,19 @@ export interface Fact {
 const isEmpty = ({ value }: Fact) => value === null || value === undefined || value === "" || value === false;
 
 /** Small names with their values beside them. Those without a value are left out until somebody asks for all. */
-export function Facts({ facts }: { facts: readonly Fact[] }) {
+export function Facts({
+  facts,
+  isWide,
+}: {
+  facts: readonly Fact[];
+  /** Two beside each other where there is room: for a card over the whole page. */
+  isWide?: boolean;
+}) {
   const [isAll, setAll] = useState(false);
   const empty = facts.filter(isEmpty).length;
   const shown = isAll ? facts : facts.filter((fact) => !isEmpty(fact));
   return (
-    <div className={styles.facts}>
+    <div className={`${styles.facts} ${isWide ? styles.two : ""}`}>
       {shown.length > 0 && (
         <dl>
           {shown.map((fact) => (

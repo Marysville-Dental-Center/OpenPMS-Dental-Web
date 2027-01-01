@@ -201,7 +201,7 @@ test("the old program's refusals, each in its words", () => {
 
 test("the words on paper", () => {
   const chart = chartOf([reading("Probing", 3, 5), reading("GingMargin", 3, 2), reading("BleedSupPlaqCalc", 3, 1, 1)]);
-  expect(patientLine("Ines Demo", "1979-03-14")).toBe("Ines Demo (DOB: 3/14/1979)");
+  expect(patientLine("Ines Demo", "1979-03-14")).toBe("Ines Demo (DOB: 03/14/1979)");
   expect(patientLine("Ines Demo", null)).toBe("Ines Demo");
   expect(indexLines(chart, [])[2]?.text).toBe("Bleeding Index: 1 %");
   const limits = { Probing: 4, MGJ: 0, GingMargin: 2, CAL: 5, Furcation: 1, Mobility: 1, AttGing: null };

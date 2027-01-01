@@ -51,7 +51,7 @@ const crown = plannedAnswer(2, {
   Coverages: [
     coverage(1, {
       IsZeroForFrequency: true,
-      FrequencyNote: "Frequency limit 1 per 5 years, last 3/4/2025, per the payer",
+      FrequencyNote: "Frequency limit 1 per 5 years, last 03/04/2025, per the payer",
     }),
   ],
   PatAmt: 900,
@@ -260,12 +260,12 @@ test("a journey: the estimate, a saved plan, its panel and a row of it", async (
   plan(/Shown in June/);
   await waitFor(() => expect(column("Procedure")[1]).toContain("As it was"));
   expect(location.search).toBe("?plan=40");
-  expect(screen.getByText(/^Saved, 6\/14\/2026, signed by the patient/)).toBeTruthy();
-  expect(card("Estimate").getByText("As saved on 6/14/2026")).toBeTruthy();
+  expect(screen.getByText(/^Saved, 06\/14\/2026, signed by the patient/)).toBeTruthy();
+  expect(card("Estimate").getByText("As saved on 06/14/2026")).toBeTruthy();
 
   fireEvent.doubleClick(screen.getByRole("radio", { name: /Shown in June/ }));
   const panel = await panelWith("Edit Treatment Plan", "button", "Delete");
-  expect(panel.getByText(/^Signed by the patient, Anna Sample, on 6\/14\/2026 at 8:30 PM/)).toBeTruthy();
+  expect(panel.getByText(/^Signed by the patient, Anna Sample, on 06\/14\/2026 at 8:30 PM/)).toBeTruthy();
   expect(panel.getByText("June (Unreachable File)")).toBeTruthy();
   expect((panel.getByLabelText("Heading") as HTMLInputElement).readOnly).toBe(true);
   expect(panel.queryByRole("button", { name: "Save" })).toBeNull();
@@ -362,7 +362,7 @@ test("a procedure of a current plan opens the panel of its place, and the whole 
   const cell = within(grid()).getByText("Cap");
   fireEvent.contextMenu(cell);
   choose("More about Procedure");
-  expect(screen.getByText("Primary: Frequency limit 1 per 5 years, last 3/4/2025, per the payer")).toBeTruthy();
+  expect(screen.getByText("Primary: Frequency limit 1 per 5 years, last 03/04/2025, per the payer")).toBeTruthy();
   fireEvent.doubleClick(cell);
   await screen.findByRole("complementary", { name: "Procedure" });
 });
@@ -423,7 +423,7 @@ test("another day is asked for and stands in the address, and is no second openi
   press("Change");
   const day = screen.getByLabelText("Estimates as of") as HTMLInputElement;
   expect(day.value).toBe("12/31/2026");
-  fireEvent.change(day, { target: { value: "2/1/2027" } });
+  fireEvent.change(day, { target: { value: "02/01/2027" } });
   fireEvent.keyDown(day, { key: "Enter" });
   await screen.findByRole("radio", { name: "Next year" });
   expect(location.search).toBe("?asOf=2027-02-01");
@@ -467,7 +467,7 @@ test("a group has its day, or Schedule for what has none", async () => {
     Items: [{ AptNum: 70, AptDateTime: "2027-01-14T10:00:00-08:00" }],
   };
   await open();
-  await screen.findByRole("button", { name: "1/14/2027, 10:00 AM" });
+  await screen.findByRole("button", { name: "01/14/2027, 10:00 AM" });
   expect(
     within(grid())
       .getAllByRole("button", { name: /^Schedule/ })
@@ -587,7 +587,7 @@ test("a note that can't be saved stays in its field, and holds up what wants to 
 
 test("a click on a preauthorization selects its procedures, and a click on a procedure leaves it", async () => {
   await open();
-  const one = () => card("Pre Authorizations").getByRole("button", { name: "12/2/2026" });
+  const one = () => card("Pre Authorizations").getByRole("button", { name: "12/02/2026" });
   fireEvent.click(one());
   expect(selected()).toBe(1);
   expect(within(grid()).getByRole("row", { selected: true }).textContent).toContain("Cap");
@@ -737,7 +737,7 @@ test("the panel of predeterminations: one switch for each, and what the payer sa
   const crownBox = panel.getByRole("checkbox", { name: "14 Cap" }) as HTMLInputElement;
   expect(panel.getByText("EX002 · the carrier's list names it")).toBeTruthy();
   expect(panel.getByText("$660.00")).toBeTruthy();
-  expect(panel.getByText("Lapses on 6/10/2027")).toBeTruthy();
+  expect(panel.getByText("Lapses on 06/10/2027")).toBeTruthy();
   await expectNoAxeFaults();
   fireEvent.click(crownBox);
   await waitFor(() => expect(crownBox.checked).toBe(true));
@@ -758,7 +758,7 @@ test("who may not decide sees everything and is told which right is missing", as
 test("another patient begins with today", async () => {
   answers[`${screens}912 2027-02-01`] = anna({ AsOf: "2027-02-01" });
   await open("/patients/912/treatment-plan?asOf=2027-02-01");
-  expect(card("Estimate").getByText("As of 2/1/2027, with maximum and deductible")).toBeTruthy();
+  expect(card("Estimate").getByText("As of 02/01/2027, with maximum and deductible")).toBeTruthy();
   act(() => history.pushState(null, "", "/patients/913/treatment-plan"));
   await screen.findByText("This patient has no treatment plan.");
   expect(reads().at(-1)?.address).not.toContain("AsOf");

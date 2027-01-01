@@ -103,11 +103,11 @@ const names = () => screen.queryAllByRole("option").map((one) => one.textContent
 test("the recent ones first, then whoever is found; the page's own patient stays selected", async () => {
   await start();
   fireEvent.click(field());
-  await waitFor(() => expect(names()).toEqual(["Demo, Ines3/14/1979 · (503)555-0142 · #912"]));
+  await waitFor(() => expect(names()).toEqual(["Demo, Ines03/14/1979 · (503)555-0142 · #912"]));
   expect(screen.getByText("Recent")).toBeTruthy();
   await expectNoAxeFaults();
   type("carla");
-  await waitFor(() => expect(names()).toEqual(["Model, Carla3/14/1979 · (503)555-0142 · #440"]));
+  await waitFor(() => expect(names()).toEqual(["Model, Carla03/14/1979 · (503)555-0142 · #440"]));
   expect(screen.getByText("1 found")).toBeTruthy();
   expect(screen.queryByText("Recent")).toBeNull();
   fireEvent.click(screen.getByRole("option"));

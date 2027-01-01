@@ -51,11 +51,11 @@ test("the period goes along, stays in the address, and Today takes it out again"
   expect(screen.getByRole("button", { name: "Custom" })).toBeTruthy();
 
   const last = screen.getByLabelText("To");
-  fireEvent.change(last, { target: { value: "10/5/2026" } });
+  fireEvent.change(last, { target: { value: "10/05/2026" } });
   fireEvent.blur(last);
   expect(await screen.findByText("This day is before the first one.")).toBeTruthy();
   expect(here()).toBe("/reports?from=2026-11-01&to=2026-11-30");
-  fireEvent.change(last, { target: { value: "11/5/2026" } });
+  fireEvent.change(last, { target: { value: "11/05/2026" } });
   fireEvent.blur(last);
   await waitFor(() => expect(here()).toBe("/reports?from=2026-11-01&to=2026-11-05"));
 

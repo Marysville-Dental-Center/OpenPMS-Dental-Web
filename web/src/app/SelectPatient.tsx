@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Select Patient (FrmPatientSelect of the Windows app): one field for everything, its many fields below with More fields.
+import { useRouter } from "@tanstack/react-router";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Bar } from "../ui/Bar";
 import { Button } from "../ui/Button";
@@ -11,11 +12,16 @@ import { Grid } from "../ui/grid/Grid";
 import type { Key } from "../ui/grid/select";
 import { Panel } from "../ui/Panel";
 import { useSidePanel } from "./panel";
+import { useOpenPanel } from "./panels";
 import { type PatientRow, usePatient, usePatients } from "./patient";
-import { searchesFor, type Wanted } from "./patient-search";
+import { newPatientFrom, searchesFor, type Wanted } from "./patient-search";
+import { placeAt } from "./places";
 import { troubleOf } from "./problems";
+import { useRights } from "./rights";
 import styles from "./SelectPatient.module.css";
 import { usePatientSearch, useSettled } from "./usePatientSearch";
+
+const addFamily = "/patients/add-family";
 
 /** As many as the Windows app shows at once. */
 const page = 40;
@@ -81,6 +87,9 @@ export function SelectPatient({ onSelect }: { onSelect?: (PatNum: number) => voi
   const today = useToday();
   const { close } = useSidePanel();
   const { PatNum, recent, select } = usePatient();
+  const router = useRouter();
+  const openPanel = useOpenPanel();
+  const { missing } = useRights();
   const [text, setText] = useState("");
   const [more, setMore] = useState<Wanted>({});
   const [hasMoreFields, setMoreFields] = useState(false);
@@ -182,8 +191,19 @@ export function SelectPatient({ onSelect }: { onSelect?: (PatNum: number) => voi
       }
       buttons={
         <>
-          <Button why="Not here yet: add patients in the Windows app.">Add Pt</Button>
-          <Button why="Not here yet: add families in the Windows app.">Add Many</Button>
+          <Button
+            onPress={() => void openPanel("patient-edit", { isNew: true, ...newPatientFrom(text, more, today) })}
+            {...missing("PatientEdit")}
+          >
+            Add Pt
+          </Button>
+          <Button
+            onPress={() => router.history.push(addFamily)}
+            {...missing("PatientEdit")}
+            {...(!placeAt(addFamily) && { why: "Not here yet: add families in the Windows app." })}
+          >
+            Add Many
+          </Button>
           <span className={styles.space} />
           <Button
             kind="primary"

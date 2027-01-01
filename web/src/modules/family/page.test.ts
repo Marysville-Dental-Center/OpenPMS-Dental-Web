@@ -160,9 +160,9 @@ test("recall in short: the interval in words, the due day, and whether there is 
   expect(line({ DateDue: "2027-03-09", DateScheduled: "2027-04-14" })).toMatchObject({
     type: "Prophy",
     every: "6 months",
-    due: "3/9/2027",
+    due: "03/09/2027",
     isOverdue: true,
-    scheduled: "Scheduled 4/14/2027",
+    scheduled: "Scheduled 04/14/2027",
   });
   expect(line({ DateDue: "2027-03-10" })).toMatchObject({ isOverdue: false, scheduled: "Not scheduled" });
   expect(spokenInterval({ Years: 1, Days: 1 })).toBe("1 year 1 day");
@@ -209,7 +209,7 @@ test("a patient field: made, changed, emptied, and nothing when it was new and s
 });
 
 test("a date, an amount and a box are stored as the Windows app stores them", () => {
-  expect(change("Date", "4/2/19")).toMatchObject({ body: { FieldValue: "4/2/2019" } });
+  expect(change("Date", "4/2/19")).toMatchObject({ body: { FieldValue: "04/02/2019" } });
   expect(change("Date", "soon")).toEqual({ kind: "fault", fault: "Invalid date" });
   expect(change("Currency", "$1,240.5")).toMatchObject({ body: { FieldValue: "1240.50" } });
   expect(change("Currency", "much")).toEqual({ kind: "fault", fault: "Invalid currency" });
@@ -240,8 +240,8 @@ const types: Schemas["PayorType"][] = [
 test("payor types: the newest first, each ends where the next begins", () => {
   const lists = listsOf({ Sops: [{ SopCode: "EX001", Description: "Private insurance" }] });
   expect(payorTypeRows(types, lists).map((row) => [row.description, row.start, row.end])).toEqual([
-    ["Private insurance", "1/1/2024", "Current"],
-    ["", "4/2/2019", "1/1/2024"],
+    ["Private insurance", "01/01/2024", "Current"],
+    ["", "04/02/2019", "01/01/2024"],
   ]);
 });
 
@@ -250,9 +250,9 @@ test("a payor type is checked in the order of the Windows app (33)", () => {
     checkPayorType({ start, SopCode, Note: "", ...(PayorTypeNum && { PayorTypeNum }) }, types, today);
   expect(check("x", "")).toEqual({ fault: "Please fix data entry errors first." });
   expect(check("", "")).toEqual({ fault: "Please enter a date." });
-  expect(check("1/1/2024", "")).toEqual({ fault: "Please select an Sop Code." });
-  expect(check("1/1/2024")).toEqual({ fault: sameStart });
-  expect(check("1/1/2024", "EX001", 2)).toEqual({ body: { DateStart: "2024-01-01", SopCode: "EX001", Note: "" } });
+  expect(check("01/01/2024", "")).toEqual({ fault: "Please select an Sop Code." });
+  expect(check("01/01/2024")).toEqual({ fault: sameStart });
+  expect(check("01/01/2024", "EX001", 2)).toEqual({ body: { DateStart: "2024-01-01", SopCode: "EX001", Note: "" } });
 });
 
 const names = (actions: readonly ({ name: string } & Blocked)[]) =>

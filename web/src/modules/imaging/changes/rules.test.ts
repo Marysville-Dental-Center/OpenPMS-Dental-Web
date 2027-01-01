@@ -300,7 +300,7 @@ test("rights: the image's day by itself, the mount's day in a mount, and the sig
   const missing: Rights["missing"] = (permission, about) => missingIn(granted, permission, about);
   const old = { DateCreated: "2027-01-04T09:00:00" };
   const today = { DateCreated: "2027-01-12T09:00:00" };
-  expect(toEdit(missing, old).why).toContain("after 1/5/2027");
+  expect(toEdit(missing, old).why).toContain("after 01/05/2027");
   expect(toEdit(missing, today)).toEqual({});
   expect(toEditMount(missing, today, [old])).toEqual({});
   expect(toEdit(missing, { ...today, Signature: "x" })).toEqual({ needs: "Signed Image Edit" });

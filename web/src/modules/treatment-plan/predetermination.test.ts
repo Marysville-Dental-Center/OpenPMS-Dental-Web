@@ -61,7 +61,7 @@ test("the marks at a procedure's name", () => {
 test("what rests under the mark says since when and until when", () => {
   const sent = { DateSent: "2026-12-18", DateExpected: "2027-01-08" };
   expect(predetHint(null, state(1, "Sent", sent))).toBe(
-    "Predetermination sent on 12/18/2026; the answer is expected about 1/8/2027.",
+    "Predetermination sent on 12/18/2026; the answer is expected about 01/08/2027.",
   );
   expect(predetHint(null, state(1, "Lapsed"))).toBe("The payer's estimate lapsed.");
   expect(predetHint("Practice", undefined)).toContain("The practice lists");
@@ -126,7 +126,7 @@ test("the panel: what to send, what is sent, what was answered, also for what is
     {
       ProcNum: 30,
       name: "Sample crown",
-      badge: "Lapsed 12/1/2025",
+      badge: "Lapsed 12/01/2025",
       about: ["on no plan now"],
       payerNotes: "See letter",
     },

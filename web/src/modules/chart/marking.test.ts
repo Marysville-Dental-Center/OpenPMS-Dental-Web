@@ -66,8 +66,8 @@ test("what the panel of a row says", () => {
     "Prescription",
     "E-mail",
   ]);
-  expect(headOf(only(filling))).toBe("5/4/2026 Filling");
-  expect(headOf(only(group))).toBe("5/4/2026");
+  expect(headOf(only(filling))).toBe("05/04/2026 Filling");
+  expect(headOf(only(group))).toBe("05/04/2026");
   expect(factsOfLine(only(filling))).toEqual([
     ["Tooth", "3"],
     ["Surfaces", "MO"],
@@ -85,7 +85,7 @@ test("what the panel of a row says", () => {
 test("the search looks into the columns that show", () => {
   const texts = (isNarrow: boolean) => textsShown(columnsOf(undefined, makeLists(), isNarrow))(only(filling));
   expect(texts(false)).toContain("EX001");
-  expect(texts(true)).toEqual(["5/4/2026", "3", "MO", "Filling", "C"]);
+  expect(texts(true)).toEqual(["05/04/2026", "3", "MO", "Filling", "C"]);
 });
 
 test("at first the plan on top is marked, and the teeth show what is on the marked ones", () => {

@@ -101,17 +101,17 @@ test("the keys belong to the note while one types there, and it is saved when on
 
 test("another exam from the list, and its date by a double click", async () => {
   await open();
-  await press("6/15/2026 MUST");
-  const chosen = screen.getByRole("button", { name: "6/15/2026 MUST" });
+  await press("06/15/2026 MUST");
+  const chosen = screen.getByRole("button", { name: "06/15/2026 MUST" });
   await waitFor(() => expect(chosen.getAttribute("aria-current")).toBe("true"));
   await act(async () => void fireEvent.doubleClick(chosen));
   const panel = await screen.findByRole("complementary", { name: "Edit Perio Date" });
   const date = within(panel).getByLabelText(/Exam Date/) as HTMLInputElement;
-  expect(date.value).toBe("6/15/2026");
+  expect(date.value).toBe("06/15/2026");
   fireEvent.change(date, { target: { value: "" } });
   await act(async () => void fireEvent.click(within(panel).getByRole("button", { name: "Save" })));
   expect(panel.textContent).toContain("Please fix data entry errors first.");
-  fireEvent.change(date, { target: { value: "6/16/2026" } });
+  fireEvent.change(date, { target: { value: "06/16/2026" } });
   await expectNoAxeFaults();
   await act(async () => void fireEvent.click(within(panel).getByRole("button", { name: "Save" })));
   await waitFor(() => expect(saves()).toHaveLength(1));

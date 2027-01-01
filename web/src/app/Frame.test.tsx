@@ -6,6 +6,7 @@ import { expectNoAxeFaults, giveSizes } from "../ui/testing";
 import { useCount } from "./counts";
 import { Frame } from "./Frame";
 import { useHear } from "./hear";
+import { useWhose } from "./whose";
 
 giveSizes();
 
@@ -66,6 +67,7 @@ async function serve(
     );
     return say(200, { Items: fits, HasMore: false, ServerDateTime: "2027-01-12T10:00:00Z" });
   }
+  if (name === "GET /api/v1/auth/me") return say(200, { User: signedIn, Permissions: [{ PermType: "PatientEdit" }] });
   if (name === "GET /api/v1/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
   return say(204);
 }
@@ -167,6 +169,18 @@ test("a patient of a clinic without the right can't be chosen, and the page says
   await within(panel).findByText(/you are not authorized for/);
   key("Enter");
   expect(location.pathname).toBe("/patients/912/account");
+});
+
+test("somebody who isn't found is added with what was typed, and nothing of it is in the address", async () => {
+  await start();
+  key("p", { ctrlKey: true });
+  const panel = await screen.findByRole("complementary", { name: "Select Patient" });
+  fireEvent.change(within(panel).getByRole("searchbox"), { target: { value: "trial, mona" } });
+  const add = within(panel).getByRole("button", { name: "Add Pt" });
+  await waitFor(() => expect(add.getAttribute("aria-disabled")).toBeNull());
+  await act(async () => void fireEvent.click(add));
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Select Patient" })).toBeNull());
+  expect(location.href).not.toMatch(/mona/i);
 });
 
 test("the search finds a page by its old name", async () => {
@@ -288,4 +302,21 @@ test("an event that is more than a change is heard, and a number stands beside i
   expect(heard).toEqual(["task.popup", "crm.message.created"]);
   unmount();
   await screen.findByRole("link", { name: "Tasks" });
+});
+
+function Belongs() {
+  useWhose(913, "images");
+  return null;
+}
+
+test("a page whose address names no patient can say whose it is", async () => {
+  history.replaceState(null, "", "/no/such/page");
+  render(<Frame />);
+  await screen.findByRole("heading", { level: 1, name: "There is no such page" });
+  expect(screen.queryByRole("region", { name: "Patient" })).toBeNull();
+  const { unmount } = render(<Belongs />);
+  await within(await screen.findByRole("region", { name: "Patient" })).findByText("Sample, Ben");
+  expect(screen.getByRole("link", { name: "Imaging" }).getAttribute("aria-current")).toBe("page");
+  unmount();
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Patient" })).toBeNull());
 });

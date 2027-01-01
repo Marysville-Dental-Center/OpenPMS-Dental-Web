@@ -54,11 +54,11 @@ function Dated(props: Partial<ComponentProps<typeof DateField>>) {
 test("a date is typed as in the Windows app, and its fault shows only after one has left the field", async () => {
   render(<Dated />);
   const input = screen.getByLabelText<HTMLInputElement>("Date");
-  expect(input.value).toBe("1/12/2027");
+  expect(input.value).toBe("01/12/2027");
   fireEvent.change(input, { target: { value: "0215" } });
   expect(screen.getByRole("status", { hidden: true }).textContent).toBe("2026-02-15");
   fireEvent.blur(input);
-  expect(input.value).toBe("2/15/2026");
+  expect(input.value).toBe("02/15/2026");
   fireEvent.change(input, { target: { value: "2/30" } });
   expect(screen.queryByText("Invalid date.")).toBeNull();
   fireEvent.blur(input);
@@ -72,10 +72,10 @@ test("arrows, + and - go a day further, but not while a date is half typed", () 
   render(<Dated />);
   const input = screen.getByLabelText<HTMLInputElement>("Date");
   fireEvent.keyDown(input, { key: "ArrowDown" });
-  expect(input.value).toBe("1/11/2027");
+  expect(input.value).toBe("01/11/2027");
   fireEvent.keyDown(input, { key: "+" });
   fireEvent.keyDown(input, { key: "+" });
-  expect(input.value).toBe("1/13/2027");
+  expect(input.value).toBe("01/13/2027");
   fireEvent.change(input, { target: { value: "1-12" } });
   expect(fireEvent.keyDown(input, { key: "-" })).toBe(true);
   expect(input.value).toBe("1-12");
@@ -95,7 +95,7 @@ test("the calendar is worked by keyboard", async () => {
   press("End");
   expect(document.activeElement?.getAttribute("aria-label")).toBe("Saturday, February 20, 2027");
   fireEvent.click(document.activeElement ?? document.body);
-  expect(input.value).toBe("2/20/2027");
+  expect(input.value).toBe("02/20/2027");
   expect(done).toHaveBeenCalledWith("2027-02-20");
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(document.activeElement).toBe(input);
@@ -340,7 +340,9 @@ test("what is to do has a box, and its words open the thing itself", async () =>
 test("days and times in words", () => {
   expect(dayWords("2027-01-12", "2027-01-12")).toBe("Today");
   expect(dayWords("2027-01-04", "2027-01-12")).toBe("Jan 4");
-  expect(dayWords("2026-12-29", "2027-01-12")).toBe("Dec 29, 2026");
+  expect(dayWords("2026-12-29", "2027-01-12")).toBe("Dec 29");
+  expect(dayWords("2026-05-29", "2027-01-12")).toBe("May 29, 2026");
+  expect(dayWords("2027-08-01", "2027-01-12")).toBe("Aug 1, 2027");
   expect(timeText(0)).toBe("12:00 AM");
   expect(timeText(13 * 60 + 5)).toBe("1:05 PM");
   expect(dollars(-86)).toBe("-$86.00");
@@ -377,4 +379,42 @@ test("a switch counts at once, and says why it can't be changed", async () => {
   fireEvent.click(screen.getByRole("switch", { name: /^Show hints/ }));
   expect(change).toHaveBeenCalledTimes(1);
   expect(screen.getByText("The practice has set it.")).toBeTruthy();
+});
+
+test("a menu with groups, and entries that one ticks one after the other", async () => {
+  const tick = vi.fn();
+  render(
+    <MenuButton
+      entries={[
+        { heading: "Columns" },
+        { text: "Fee", isChecked: true, staysOpen: true, onSelect: tick },
+        { text: "Patient", isChecked: false, staysOpen: true, onSelect: tick },
+      ]}
+    >
+      Show
+    </MenuButton>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Show" }));
+  await expectNoAxeFaults();
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Fee" }));
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Patient" }));
+  expect(tick).toHaveBeenCalledTimes(2);
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  expect(screen.queryByRole("menu")).toBeNull();
+});
+
+test("six segments side by side where there is room, each with its hint and a double click", () => {
+  const open = vi.fn();
+  render(
+    <Segments
+      label="View"
+      value={1}
+      most={6}
+      segments={[1, 2, 3, 4, 5, 6].map((value) => ({ value, text: `View ${value}`, hint: `F${value}` }))}
+      onChange={() => {}}
+      onOpen={open}
+    />,
+  );
+  fireEvent.doubleClick(screen.getByTitle("F6"));
+  expect(open).toHaveBeenCalledWith(6);
 });

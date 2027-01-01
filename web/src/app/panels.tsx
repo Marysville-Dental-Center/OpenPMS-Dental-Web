@@ -16,8 +16,18 @@ import { Wrong } from "./Wrong";
  *     declare module "../../../app/panels" { interface PanelInputs { "referral": { ReferralNum: number } } }
  */
 export interface PanelInputs {
-  appointment: { AptNum: number } | { PatNum: number; IsPlanned?: boolean; ProcNums?: readonly number[] };
+  /** Everything of one patient; somebody new in the family of another; or somebody new, with what is known already. */
+  "patient-edit":
+    | { PatNum: number }
+    | { JoinPatNum: number }
+    | { isNew: true; LName?: string; FName?: string; Birthdate?: string; ClinicNum?: number };
+  /** `opensAt`: where the keyboard begins, when somebody came to give it a time. */
+  appointment:
+    | { AptNum: number; opensAt?: "Scheduling" }
+    | { PatNum: number; IsPlanned?: boolean; ProcNums?: readonly number[] };
   procedure: { ProcNum: number };
+  /** A new one. One that is there is the page /claims/{ClaimNum}. */
+  claim: { PatNum: number; ClaimType: "P" | "S" | "PreAuth" | "Other" | "Med"; ProcNums: readonly number[] };
   payment: { PayNum: number } | { PatNum: number };
   commlog: { CommlogNum: number } | { PatNum: number };
   "text-message": { PatNum: number };
@@ -28,7 +38,7 @@ export interface PanelInputs {
   /** On its page: a plan of the patient is added or looked at. */
   "patient-insurance": { PatNum: number };
   /** Without a patient it is a task for somebody in the practice. */
-  task: { TaskNum: number } | { PatNum: number | null };
+  task: { TaskNum: number } | { PatNum: number | null; Descript?: string };
   "lab-case": { LabCaseNum: number } | { PatNum: number; AptNum?: number; ProcNums?: readonly number[] };
   "treatment-plan": { TreatPlanNum: number } | { PatNum: number };
 }

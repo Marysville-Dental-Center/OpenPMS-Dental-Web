@@ -68,6 +68,9 @@ export class SaveKeys {
   }
 }
 
+const lostAnswer = (cause: TypeError) =>
+  Object.assign(new ApiError({ type: "", title: "No answer", status: 0, code: "save_in_doubt" }, null), { cause });
+
 /** Whether nobody knows if it was saved. Then the page says so and shows the record; it never sends it again by itself. */
 export const isInDoubt = (error: unknown): boolean =>
   error instanceof ApiError ? error.code === "save_in_doubt" : error instanceof TypeError;
@@ -123,7 +126,9 @@ export function useSave<N extends Name>(
         return { ok: true, data: answer.data, etag: answer.etag };
       } catch (error) {
         if (!isInDoubt(error) && !(error instanceof ApiError && error.status >= 500)) keys.current.settled();
-        return { ok: false, error };
+        // Nobody knows whether it was saved: then the words for that, and not those for a read.
+        const isLost = error instanceof TypeError;
+        return { ok: false, error: isLost ? lostAnswer(error) : error };
       } finally {
         if (isHere.current) setRunning((count) => count - 1);
       }

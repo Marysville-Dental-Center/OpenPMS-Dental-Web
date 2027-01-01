@@ -92,6 +92,10 @@ export interface GridProps<Row> {
   heading?: (row: Row) => string | undefined;
   /** Text below the row, over its whole width. */
   note?: (row: Row) => string | undefined;
+  /** The note begins below this column, and not at the left. */
+  noteFrom?: string;
+  /** The note has the color of all text, also in a row that has one of its own. */
+  isNotePlain?: boolean;
   /**
    * For rows that open: what stands below the row once it is open, or nothing where a row has no more to show. An arrow in the first
    * column opens it, and the right and left arrow keys. Which ones are open lasts as long as the page.
@@ -510,6 +514,11 @@ export function Grid<Row>(props: GridProps<Row>) {
                   columns={visible}
                   look={rowLook}
                   note={note}
+                  noteAt={Math.max(
+                    0,
+                    visible.findIndex((column) => column.id === props.noteFrom),
+                  )}
+                  isNotePlain={props.isNotePlain ?? false}
                   details={details}
                   heading={heading}
                   isOpen={opened.has(keys[item.index] ?? "")}
@@ -619,6 +628,8 @@ interface RowProps<Row> {
   columns: readonly Column<Row>[];
   look: ((row: Row) => RowLook | undefined) | undefined;
   note: ((row: Row) => string | undefined) | undefined;
+  noteAt: number;
+  isNotePlain: boolean;
   details: ((row: Row) => (() => ReactNode) | undefined) | undefined;
   isOpen: boolean;
   heading: ((row: Row) => string | undefined) | undefined;
@@ -740,7 +751,13 @@ function PlainRow<Row>(props: RowProps<Row>) {
       })}
       {note && (
         // biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: as above
-        <div role="gridcell" aria-colindex={first} aria-colspan={columns.length} className={styles.note}>
+        <div
+          role="gridcell"
+          aria-colindex={first + props.noteAt}
+          aria-colspan={columns.length - props.noteAt}
+          className={`${styles.note} ${props.isNotePlain ? styles.plain : ""}`}
+          style={{ gridColumnStart: first + props.noteAt }}
+        >
           {note}
         </div>
       )}

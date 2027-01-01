@@ -201,8 +201,8 @@ test("what is drawn: the open row outside, earlier numbers in gray, and a row th
       most: 6,
     });
   const rows = view();
-  expect(rows[0].map((row) => row.name).slice(0, 4)).toEqual(["6/15/2026", "12/12/2025", "6/3/2025", "MGJ"]);
-  expect(rows[3].map((row) => row.name).at(-1)).toBe("6/15/2026");
+  expect(rows[0].map((row) => row.name).slice(0, 4)).toEqual(["06/15/2026", "12/12/2025", "06/03/2025", "MGJ"]);
+  expect(rows[3].map((row) => row.name).at(-1)).toBe("06/15/2026");
   expect(rows[0].filter((row) => row.isOpen).map((row) => row.kind)).toEqual([
     "Probing",
     "MGJ",

@@ -52,6 +52,34 @@ export function ActivityRow({
   );
 }
 
+/** One thing with its icon, which leads somewhere: "Medical history, 13 months old". */
+export function LinkRow({
+  icon,
+  title,
+  about,
+  aside,
+  onOpen,
+}: {
+  icon: IconName;
+  title: string;
+  about?: string | undefined;
+  aside?: ReactNode;
+  onOpen: () => void;
+}) {
+  return (
+    <li className={styles.tick}>
+      <Tile icon={icon} isRound />
+      <span className={styles.lines}>
+        <button type="button" className={styles.open} onClick={onOpen}>
+          {title}
+        </button>
+        {about && <span className={styles.about}>{about}</span>}
+      </span>
+      {aside && <span className={styles.aside}>{aside}</span>}
+    </li>
+  );
+}
+
 /** One thing to do, with a box to tick when it is done. */
 export function TickRow({
   title,
