@@ -123,7 +123,7 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
   web/src/ui/image-viewer/ImageViewer.tsx (draggedLevels)
       from OpenPmsDental/User Controls/ControlImageDisplay.cs (RightDrag), the
       fork's own part, AGPL-3.0-or-later
-  web/src/modules/images/layout.ts
+  web/src/modules/imaging/layout.ts
     where a picture lies in its slot, written anew
       from OpenPmsDentalBusiness/Imaging/ImageHelper.cs (CalcSizeFit,
       ConvertCropIfNeeded), WpfControlsOD/Misc/ImageTools.cs (CalcScaleFit) and

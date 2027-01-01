@@ -2,7 +2,7 @@
 
 Part of [the viewer](viewer.md) and of [Imaging](images.md): a mount as it lies there, and, from phase 4 on, filling, rearranging and regrouping it.
 
-**Status.** 2026-12-31. The Windows app's windows are read (at `08423b383`). Built: how a mount is shown (`MountLayout.tsx` and `layout.ts` in `web/src/modules/images`). Not built:
+**Status.** 2026-12-31. The Windows app's windows are read (at `08423b383`). Built: how a mount is shown (`MountLayout.tsx` and `layout.ts` in `web/src/modules/imaging`). Not built:
 everything that changes one.
 
 **Read for it:** `User Controls/ControlImageDisplay*.cs` (seven files), `UnmountedBar.xaml.cs`, `Imaging/MountHelper.cs`, `MountRegroup.cs`, `MountSlotPlaces.cs`, `ImageTeeth.cs`,

@@ -3,7 +3,7 @@
 `/patients/{PatNum}/images`. The patient's images under their categories, the chosen one beside them, and what one does to whole items: find, print, copy, export, move,
 delete. Its parts: [the viewer](viewer.md), [mounts](mount.md), [an item's details](image-info.md), [new images](image-import.md).
 
-**Status.** 2026-12-31. The Windows app's windows are read (at `08423b383`). Built: the strip of small pictures (`web/src/modules/images/PictureStrip.tsx`). Not built: the page,
+**Status.** 2026-12-31. The Windows app's windows are read (at `08423b383`). Built: the strip of small pictures (`web/src/modules/imaging/PictureStrip.tsx`). Not built: the page,
 as the frame isn't there yet. Phase 1 shows and changes nothing of the patient's; the rest comes until phase 4.
 
 **Read for it:** `Main Modules/ControlImages*.cs` (nine files), `ImageSelector.xaml.cs`, `WindowingSlider`, `ZoomSlider`, `Forms/FormImagePickerPatient*.cs`, `Api/Images/ImagesCalls.cs`.
