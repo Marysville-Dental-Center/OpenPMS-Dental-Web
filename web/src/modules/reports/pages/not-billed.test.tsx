@@ -189,3 +189,26 @@ test("what a payment plan charged too much is offset after a question", async ()
   ]);
   expect(await screen.findByText("No payment plan of this period has charged too much.")).toBeTruthy();
 });
+
+test("the overcharged plans of the selected patient alone", async () => {
+  answers["POST /patients/Search"] = () => ({ Items: [{ PatNum: 912, LName: "Mockup", FName: "Ada" }], Next: null });
+  const grid = await start("payment-plans-overcharged", "Payment Plans Overcharged");
+  const runs = () => asked.filter(({ name }) => name.endsWith("/Run")).map(({ body }) => body?.PatNums);
+  press("Choices");
+  const choices = await screen.findByRole("complementary", { name: "Choices" });
+  expect(within(choices).getByText("Select a patient first.")).toBeTruthy();
+  press("Close", choices);
+
+  // Whoever was looked at last is the selected one.
+  const [first] = within(grid).getAllByText("Mockup, Ada");
+  fireEvent.doubleClick(first as HTMLElement);
+  await waitFor(() => expect(location.pathname).toMatch(/^\/patients\/912\//));
+  history.back();
+  await screen.findByRole("grid", { name: "Payment Plans Overcharged" });
+  press("Choices");
+  const again = await screen.findByRole("complementary", { name: "Choices" });
+  fireEvent.click(await within(again).findByRole("radio", { name: "Mockup, Ada" }));
+  press("OK", again);
+  await waitFor(() => expect(runs().at(-1)).toEqual([912]));
+  expect(await screen.findByText("Only one patient")).toBeTruthy();
+});

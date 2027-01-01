@@ -477,7 +477,7 @@ export function run(report, body, today, claims = makeClaims(today)) {
       IsAllClinics: true,
       ProvNums: body.ProvNums ?? null,
       IsAllProviders: !body.ProvNums,
-      PatNums: null,
+      PatNums: body.PatNums ?? null,
       Text: body.Text ?? null,
       Options,
       IsCopy: false,

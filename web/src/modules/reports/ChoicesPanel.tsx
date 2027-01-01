@@ -2,14 +2,15 @@
 // The questions of the old window before a report, in a panel beside it. What the last run took stands in the fields.
 import { useState } from "react";
 import { isPrefOn } from "../../app/lists";
+import { nameOf, usePatient, usePatients } from "../../app/patient";
 import { useRights } from "../../app/rights";
 import { Button } from "../../ui/Button";
 import { useToday } from "../../ui/dates";
-import { CheckField, ChoiceField, TextField } from "../../ui/Field";
+import { CheckField, ChoiceField, RadioField, TextField } from "../../ui/Field";
 import { Panel, Section } from "../../ui/Panel";
 import styles from "./ChoicesPanel.module.css";
 import { ConditionsEditor } from "./ConditionsEditor";
-import { type Choices, counts, type Definition, has, type Option } from "./choices";
+import { type Choices, counts, type Definition, has, isByPatient, type Option } from "./choices";
 import { type Condition, type Draft, draftOf, isOffered, readDraft } from "./conditions";
 import type { Named, Names } from "./names";
 import { PeriodRow } from "./PeriodRow";
@@ -118,6 +119,7 @@ export function ChoicesPanel({
             onKeyDown={({ key }) => key === "Enter" && done()}
           />
         )}
+        {isByPatient(definition) && <Whose chosen={choices.patient} onChange={(patient) => change({ patient })} />}
         {own && (
           <ConditionsEditor
             report={definition.Report}
@@ -162,6 +164,28 @@ export function ChoicesPanel({
         )}
       </div>
     </Panel>
+  );
+}
+
+/** All patients, or the one that is selected at the top of the page. */
+function Whose({ chosen, onChange }: { chosen: number | undefined; onChange: (PatNum: number | undefined) => void }) {
+  const { PatNum } = usePatient();
+  const numbers = [...new Set([chosen, PatNum ?? undefined].filter((one) => one !== undefined))];
+  const { rows } = usePatients(numbers);
+  return (
+    <RadioField
+      label="Patient"
+      value={chosen ?? 0}
+      choices={[
+        { value: 0, text: "All patients" },
+        ...numbers.map((number) => {
+          const row = rows?.find((one) => one.PatNum === number);
+          return { value: number, text: row ? nameOf(row) : `#${number}` };
+        }),
+        ...(numbers.length === 0 ? [{ value: -1, text: "Only one", why: "Select a patient first." }] : []),
+      ]}
+      onChange={(number) => onChange(number || undefined)}
+    />
   );
 }
 

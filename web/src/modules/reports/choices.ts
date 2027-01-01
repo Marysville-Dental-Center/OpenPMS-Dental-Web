@@ -27,6 +27,8 @@ export interface Choices {
   provs?: readonly number[] | undefined;
   /** Part of a name, mostly. So it never stands in the address. */
   text?: string | undefined;
+  /** Only this one. It isn't in the address either. */
+  patient?: number | undefined;
   options: Readonly<Record<string, unknown>>;
 }
 
@@ -34,6 +36,9 @@ export const has = ({ Fields }: Definition, name: Schemas["ReportField"]["Name"]
   Fields.some((one) => one.Name === name);
 
 export const goesByAge = ({ Report }: Definition): boolean => Report === "OutstandingInsClaims";
+
+/** The reports whose windows could show one patient's rows alone. */
+export const isByPatient = ({ Report }: Definition): boolean => Report === "DynamicPayPlanOvercharged";
 
 /** What is chosen there is kept by the page alone. */
 export const isOnlyHere = (option: Option): boolean => !isInAddress(option);
@@ -153,7 +158,9 @@ export function requestOf(
   today: Day,
   usual: Range = { from: today, to: today },
 ): RunRequest {
-  const { range, old, asOf, clinics, provs, text, options }: Choices = opening.isFixed ? { options: {} } : choices;
+  const { range, old, asOf, clinics, provs, text, patient, options }: Choices = opening.isFixed
+    ? { options: {} }
+    : choices;
   const says = (name: string) => counts(definition, choices, name);
   const days =
     opening.days?.(today) ??
@@ -170,6 +177,7 @@ export function requestOf(
     ...(clinics?.length && { ClinicNums: [...clinics] }),
     ...(provs?.length && says("ProvNums") && { ProvNums: [...provs] }),
     ...(text?.trim() && { Text: text.trim() }),
+    ...(patient !== undefined && { PatNums: [patient] }),
     ...(Object.keys(chosen).length > 0 && { Options: chosen }),
   };
 }

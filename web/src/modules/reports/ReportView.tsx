@@ -90,6 +90,8 @@ function saidOf(run: Run, definition: Definition, names: Names, hasClinics: bool
     ...(hasClinics && has(definition, "ClinicNums")
       ? [Used.IsAllClinics ? "All clinics" : some(Used.ClinicNums, names.clinic, "Unassigned")]
       : []),
+    // By whom, each row says itself.
+    ...(Used.PatNums?.length ? ["Only one patient"] : []),
     ...options,
   ];
 }
@@ -128,9 +130,14 @@ export function ReportView({
   const { open, close } = useSidePanel();
   const [address, setAddress] = useAddress();
   // What may be a name stays here and isn't in the address.
-  const [typed, setTyped] = useState<Pick<Choices, "text" | "options">>({ options: {} });
+  const [typed, setTyped] = useState<Pick<Choices, "text" | "patient" | "options">>({ options: {} });
   const chosen = fromAddress(definition, address);
-  const choices: Choices = { ...chosen, text: typed.text, options: { ...chosen.options, ...typed.options } };
+  const choices: Choices = {
+    ...chosen,
+    text: typed.text,
+    patient: typed.patient,
+    options: { ...chosen.options, ...typed.options },
+  };
   const isDetailed = choices.options.IsDetailed ?? opening.options?.IsDetailed;
   const usual = definition.Report === "ProviderPayroll" ? payPeriod(names, today, isDetailed === true) : undefined;
   const body = requestOf(definition, opening, choices, today, usual);
@@ -149,6 +156,7 @@ export function ReportView({
     const isText = (name: string) => definition.Options.some((one) => one.Name === name && isOnlyHere(one));
     setTyped({
       text: next.text,
+      patient: next.patient,
       options: Object.fromEntries(Object.entries(next.options).filter(([name]) => isText(name))),
     });
     setAddress(toAddress(definition, next), how);
