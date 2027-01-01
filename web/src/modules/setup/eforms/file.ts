@@ -3,6 +3,7 @@
 // Import reads (EFormDefImport). It is read as data, member by member: nothing of it is run or asked for elsewhere. What nobody knows here isn't
 // left away silently: the file is refused, and why.
 import type { Operations, Schemas } from "../../../api/types";
+import { rootOf } from "../sheets/xml";
 import { types, type Whole } from "./eforms";
 
 type Given = Operations["createEFormDefs"]["Body"]["EFormDefs"][number];
@@ -203,9 +204,8 @@ export function fromXml(text: string): Read {
   const words = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
   // Nothing in such a file needs one, and with one a small file could become a huge one.
   if (/<!(?:DOCTYPE|ENTITY)/i.test(words)) return { why: "it has a document type, which no exported eForm has" };
-  const read = new DOMParser().parseFromString(words, "application/xml");
-  const root = read.documentElement;
-  if (!root || read.querySelector("parsererror")) return { why: "it can't be read as an exported eForm" };
+  const root = rootOf(words);
+  if (!root) return { why: "it can't be read as an exported eForm" };
   if (root.localName !== "EFormDef") return { why: "it is no exported eForm" };
   try {
     const given = membersOf(root, ofDef, "", "ListEFormFieldDefs");
