@@ -171,7 +171,7 @@ function All({ all, lists }: { all: Answer; lists: Named }) {
     {
       id: "provider",
       head: "Provider",
-      width: 82,
+      width: hasClinics ? 66 : 82,
       text: say(({ one }) => lists.Providers.find((each) => each.ProvNum === one.ProvNum)?.Abbr ?? ""),
     },
     ...(hasClinics
@@ -179,23 +179,24 @@ function All({ all, lists }: { all: Answer; lists: Named }) {
           {
             id: "clinic",
             head: "Clinic",
-            width: 90,
+            width: 72,
+            ...(isUpright && { isExtra: true }),
             text: say(({ one }) => lists.Clinics.find((each) => each.ClinicNum === one.ClinicNum)?.Abbr ?? ""),
           },
         ]
       : []),
-    { id: "minutes", head: "Min", width: 32, align: "right", text: say(({ one }) => String(one.Pattern.length * 5)) },
+    { id: "minutes", head: "Min", width: 36, align: "right", text: say(({ one }) => String(one.Pattern.length * 5)) },
     {
       id: "procedures",
       head: "Procedures",
-      width: isUpright ? 88 : 110,
+      width: isUpright ? 88 : hasClinics ? 92 : 110,
       grow: 1,
       text: say(({ one }) => one.ProcDescript),
     },
     {
       id: "note",
       head: "Notes",
-      width: 110,
+      width: hasClinics ? 88 : 110,
       grow: 1,
       isWrapped: true,
       ...(isUpright && { isExtra: true }),
