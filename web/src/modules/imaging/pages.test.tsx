@@ -2878,4 +2878,9 @@ test("Find Tasks names the tasks that have the document attached", async () => {
   fireEvent.contextMenu(item(/Periapical/));
   await chooseRead(/^Find Tasks/);
   await screen.findByRole("heading", { name: "No task has it attached" });
+  cleanup();
+  start("/patients/912/images?mount=912");
+  fireEvent.contextMenu(await screen.findByRole("option", { name: /^Slot 5/ }));
+  await chooseRead(/^Find Tasks/);
+  await screen.findByRole("heading", { name: "No task has it attached" });
 });

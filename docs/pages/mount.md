@@ -50,8 +50,8 @@ that can't be used stays, can be reached, and says why when it is pressed: no sl
 | Fit 1 | The chosen slot fills 95% of the view, as in the Windows app, with a larger picture. Here it stays so until the button is pressed again, and goes along to the next slot |
 | Flip, -90, +90, 180 | As in [the viewer](viewer.md). A quarter turn also exchanges the crop's width and height |
 
-**Menu of a slot:** Open, Enhance, Info, Teeth | Move to slot..., Put another image here..., Adjust, Fit 1, Size/Rotation, Unmount, Retake X-ray, Save as Single Image | Delete. An empty slot has Put an image here... and
-Fit 1. **Of an unmounted image:** Open, Enhance, Info, Teeth | Remount into the first free slot, which it names, Move to slot..., Save as Single Image, Delete. Info and Teeth: [an item's details](image-info.md). **Move to slot...** is the way without a mouse: a list of the slots, with teeth and which are empty. **Size/Rotation** opens beside the
+**Menu of a slot:** Open, Enhance, Info, Teeth, Find Tasks | Move to slot..., Put another image here..., Adjust, Fit 1, Size/Rotation, Unmount, Retake X-ray, Save as Single Image | Delete. An empty slot has Put an image here... and
+Fit 1. **Of an unmounted image:** Open, Enhance, Info, Teeth, Find Tasks | Remount into the first free slot, which it names, Move to slot..., Save as Single Image, Delete. Info and Teeth: [an item's details](image-info.md). **Move to slot...** is the way without a mouse: a list of the slots, with teeth and which are empty. **Size/Rotation** opens beside the
 mount and goes along to the slot that is chosen.
 
 **From the list into a slot:** an image, photo or scanned page that is in no mount is dragged from the list or the strip onto a slot, or onto **Unmounted** to belong to the mount without a slot. Beside the

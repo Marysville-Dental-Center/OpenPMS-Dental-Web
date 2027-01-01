@@ -22,6 +22,7 @@ import * as mounts from "./changes/mounts";
 import { NOT_YET, toDelete, toEdit, toEditMount, toRetake } from "./changes/rights";
 import { useChanges } from "./changes/useChanges";
 import { readWhole } from "./changes/whole";
+import { useFindTasks } from "./FindTasks";
 import { useInfo } from "./Info";
 import { NotHere } from "./Item";
 import { cropOf, type Place, partsOf, type Size } from "./layout";
@@ -160,6 +161,7 @@ function OpenMount({
   // ---- From the list ------------------------------------------------------------------------------------------------------------------
 
   const openInfo = useInfo(patNum);
+  const findTasks = useFindTasks();
   const { open: openPanel } = useSidePanel();
   const willPut: Receiver["willDo"] = (row, to) => {
     if (to !== null && !places.some(({ slot }) => slot.MountItemNum === to)) return null;
@@ -304,6 +306,7 @@ function OpenMount({
     const info: MenuEntry[] = [
       { text: "Info", keys: "Alt+Enter", onSelect: () => openInfo({ docNum: DocNum }) },
       ...(hasTeeth ? [{ text: "Teeth", keys: "T", onSelect: () => openInfo({ docNum: DocNum }, "teeth") }] : []),
+      { text: "Find Tasks", onSelect: () => findTasks(DocNum, nameOf(document)) },
     ];
     const deleting: MenuEntry = {
       text: "Delete",
