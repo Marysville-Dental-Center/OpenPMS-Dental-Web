@@ -16,7 +16,7 @@ import { type Trouble, useFamily } from "../data";
 import styles from "../Family.module.css";
 import { FamilyMembers } from "../FamilyMembers";
 import { Insurance } from "../Insurance";
-import { needsHelper } from "../later";
+import { startsProgram } from "../later";
 import type { Lists } from "../lists";
 import { PatientInformation } from "../PatientInformation";
 import { Picture } from "../Picture";
@@ -140,7 +140,7 @@ function Shown({
       <header className={styles.head}>
         <h1>Family</h1>
         {programs.map((one) => (
-          <Button key={one.ToolButItemNum} kind="subtle" {...needsHelper}>
+          <Button key={one.ToolButItemNum} kind="subtle" {...startsProgram}>
             {one.ButtonText}
           </Button>
         ))}

@@ -6,7 +6,7 @@ import type { Blocked } from "../../ui/Button";
 import type { MenuEntry } from "../../ui/Menu";
 
 export const later: Blocked = { why: "Not here yet: use the Windows app." };
-export const needsHelper: Blocked = { why: "Not here yet: starting a program on the computer needs the helper." };
+export const startsProgram: Blocked = { why: "This starts a program on the computer: use the Windows app." };
 
 export const laterEntry = (text: string, more: Partial<MenuEntry> = {}): MenuEntry => ({
   text,

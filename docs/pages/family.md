@@ -634,7 +634,7 @@ Decided on 2026-12-31. The numbers start at 2; there is no question 1.
 | 6 | Which values does `DisplayRenamedPatFields` add? | Values of fields that have been renamed or hidden, or whose definition is gone |
 | 7 | Which date is Recall Due for a member with a prophy and a perio recall? | The earliest |
 | 8 | DentalTek dialing (28): does it stay beside the softphone? | No, it is left out |
-| 9 | Program links that start a program on the computer (16, 17) need the helper (phase 4 to 6) | Show them off, with that reason, until then |
+| 9 | Program links that start a program on the computer (16, 17) | Show them off, with that reason: the helper opens no other programs (owner, 2027-01-01) |
 | 10 | Links to paths of files in the text (40): a browser can't open them | Copy the path |
 | 11 | An archived patient without `ArchivedPatientSelect`: Windows selects nobody and says nothing | Name the missing permission |
 | 12 | Where do the referrals of the Patient information row stay, when there is a section of their own? | Only the section, unless the practice has the display field in an own list |
