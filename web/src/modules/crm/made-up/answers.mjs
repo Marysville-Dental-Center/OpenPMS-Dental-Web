@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The CRM for the made-up web server (dev/world.mjs).
-import { File, refuse, routes } from "../../../../dev/world.mjs";
+import { File, pass, refuse, routes } from "../../../../dev/world.mjs";
 import { makeCrm } from "./crm.mjs";
 
 export const rights = [
@@ -44,13 +44,17 @@ function tone() {
   return Buffer.concat([head, data]);
 }
 
+/** The texts of the CRM alone: Workflow has all templates. */
+const isOfWorkflow = (name, { nums: [number], given }) =>
+  name.includes("/workflow/templates") && (name.startsWith("GET") ? !given.Channel : number > 2);
+
 export function begin() {
   const crm = makeCrm({ refuse, sound: () => new File("audio/wav", tone()) });
   return routes(
     Object.fromEntries(
       Object.entries(crm.routes).map(([name, answer]) => [
         name,
-        (asked) => answer({ ...asked, user: asked.session.user.UserNum }),
+        (asked) => (isOfWorkflow(name, asked) ? pass : answer({ ...asked, user: asked.session.user.UserNum })),
       ]),
     ),
   );

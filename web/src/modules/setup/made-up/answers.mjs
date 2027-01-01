@@ -39,8 +39,11 @@ export const looks = [
   "/setup/security?view=groups",
 ];
 
-export const begin = () =>
-  byNumber(setup.routes, (route, { session, given, query, request }, number, key) => ({
+export const begin = () => {
+  const answer = byNumber(setup.routes, (route, { session, given, query, request }, number, key) => ({
     body: route(session.user.UserNum, given, number, request.headers["if-match"], Object.fromEntries(query)),
     etag: setup.etagOf(key, number),
   }));
+  // Workflow has settings of its own behind the same address.
+  return (asked) => (asked.query.get("Part") === "Workflow" ? undefined : answer(asked));
+};

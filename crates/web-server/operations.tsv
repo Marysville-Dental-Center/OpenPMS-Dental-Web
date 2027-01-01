@@ -103,6 +103,8 @@ POST	/tasksubscriptions	createTaskSubscription	save
 POST	/toothinitials	createToothInitial	save
 POST	/treatplans	createTreatPlan	save
 POST	/usergroups	createUserGroup	save
+POST	/workflow/jobs	createWorkflowJob	save
+POST	/workflow/templates	createWorkflowTemplate	save
 POST	/zipcodes	createZipCode	save
 POST	/workflow/predeterminations/Decide	decideWorkflowPredeterminations	save
 DELETE	/alertcategories/{AlertCategoryNum}	deleteAlertCategory	save
@@ -160,6 +162,8 @@ DELETE	/toothinitials/{ToothInitialNum}	deleteToothInitial	save
 DELETE	/treatplans/{TreatPlanNum}	deleteTreatPlan	save
 DELETE	/usergroups/{UserGroupNum}	deleteUserGroup	save
 DELETE	/vitalsigns/{VitalsignNum}	deleteVitalsign	save
+DELETE	/workflow/jobs/{JobNum}	deleteWorkflowJob	save
+DELETE	/workflow/templates/{TemplateNum}	deleteWorkflowTemplate	save
 POST	/claimpayments/{ClaimPaymentNum}/Detach	detachClaimsFromClaimPayment	save
 POST	/etranss/{EtransNum}/DetachClaim	detachEraClaim	save
 POST	/procedurelogs/Discount	discountProcedures	save
@@ -271,6 +275,7 @@ GET	/recalltypes/{RecallTypeNum}	getRecallType	read
 GET	/commlogs/RecallUndoCount	getRecallUndoCount	read
 GET	/audit/trail/Record	getRecordAuditTrail	read
 GET	/patients/{PatNum}/RecordsForSheet	getRecordsForSheet	read
+POST	/records/Names	getRecordNames	read
 GET	/referencedata	getReferenceData	read
 GET	/reportruns/{RunId}	getReportRun	read
 GET	/rxpats/{RxNum}	getRxPat	read
@@ -278,6 +283,7 @@ GET	/rxpats/{RxNum}/EditData	getRxPatEdit	read
 GET	/schedules/{ScheduleNum}/Block	getScheduleBlock	read
 GET	/scheduling/releases/{ReleaseNum}	getSchedulingRelease	read
 GET	/settings/values	getSettingValues	read
+GET	/settings/catalog	getSettingsCatalog	read
 GET	/sheets/{SheetNum}	getSheet	read
 GET	/sheetdefs/{SheetDefNum}/Whole	getSheetDefWhole	read
 GET	/workflow/statementmailings/{MailingNum}/document	getStatementMailingDocument	read
@@ -298,6 +304,10 @@ GET	/treatplanmodules/{PatNum}	getTreatPlanModule	read
 GET	/usergroups/{UserGroupNum}	getUserGroup	read
 GET	/userods/{UserNum}/Whole	getUserodWhole	read
 GET	/appointments/WaitingRoom	getWaitingRoom	read
+GET	/workflow/calendar	getWorkflowCalendar	read
+GET	/workflow/jobs/{JobNum}	getWorkflowJob	read
+GET	/workflow/sending	getWorkflowSending	read
+GET	/workflow/templates/{TemplateNum}	getWorkflowTemplate	read
 POST	/procmultivisits/Group	groupProcMultiVisits	save
 POST	/comm/inbox/{ContactNum}/Handle	handleCommInboxContact	save
 POST	/feescheds/HideUnused	hideUnusedFeeScheds	save
@@ -397,7 +407,12 @@ GET	/userodprefs	listUserOdPrefs	read
 GET	/userodapptviews	listUserodApptViews	read
 GET	/userods	listUserods	read
 GET	/workflow/alerts	listWorkflowAlerts	read
+GET	/workflow/history	listWorkflowHistory	read
+GET	/workflow/jobtypes	listWorkflowJobTypes	read
+GET	/workflow/jobs	listWorkflowJobs	read
 GET	/workflow/predeterminations	listWorkflowPredeterminations	read
+GET	/workflow/runs/{RunNum}/items	listWorkflowRunItems	read
+GET	/workflow/runs	listWorkflowRuns	read
 GET	/workflow/templates	listWorkflowTemplates	read
 GET	/xchargetransactions/Differences	listXChargeDifferences	read
 POST	/appointments/LockTimes	lockAllAppointmentTimes	save
@@ -431,6 +446,7 @@ POST	/mounts/{MountNum}/Place	placeMountImage	save
 POST	/documents/{DocNum}/Prepare	prepareDocumentImage	save
 POST	/claimprocs/Preview	previewClaimEstimates	save
 POST	/etranss/{EtransNum}/PreviewClaim	previewEraClaim	save
+POST	/workflow/jobs/{JobNum}/Preview	previewWorkflowJob	save
 POST	/workflow/templates/{TemplateNum}/Preview	previewWorkflowTemplate	save
 GET	/clearinghouse/mailings/Print	printClearinghouseMailings	read
 POST	/rxpats/Print	printRxPats	save
@@ -467,6 +483,7 @@ POST	/workflow/billingcharges/LateCharges	runLateCharges	save
 POST	/workflow/billingcharges/RecurringCharges	runRecurringCharges	save
 POST	/workflow/billingcharges/RepeatingCharges	runRepeatingCharges	save
 POST	/reports/{Report}/Run	runReport	read
+POST	/workflow/jobs/{JobNum}/Run	runWorkflowJob	save
 POST	/alertcategories/{AlertCategoryNum}/Save	saveAlertCategory	save
 POST	/appointments/SaveEdit	saveAppointmentEdit	save
 POST	/apptviews/Save	saveApptView	save
@@ -603,6 +620,10 @@ POST	/transworld/accounts/Status	updateTransworldAccountStatus	save
 PUT	/treatplans/{TreatPlanNum}	updateTreatPlan	save
 POST	/procedurelogs/UpdateFees	updateTreatPlanFees	save
 PUT	/usergroups/{UserGroupNum}	updateUserGroup	save
+PUT	/workflow/calendar	updateWorkflowCalendar	save
+PUT	/workflow/jobs/{JobNum}	updateWorkflowJob	save
+PUT	/workflow/sending	updateWorkflowSending	save
+PUT	/workflow/templates/{TemplateNum}	updateWorkflowTemplate	save
 POST	/documents/Files	uploadDocumentFile	file
 POST	/emailattaches/Files	uploadEmailAttach	file
 POST	/claims/Validate	validateClaims	save

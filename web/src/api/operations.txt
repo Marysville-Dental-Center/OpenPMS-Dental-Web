@@ -103,6 +103,8 @@ createTaskSubscription
 createToothInitial
 createTreatPlan
 createUserGroup
+createWorkflowJob
+createWorkflowTemplate
 createZipCode
 decideWorkflowPredeterminations
 deleteAlertCategory
@@ -160,6 +162,8 @@ deleteToothInitial
 deleteTreatPlan
 deleteUserGroup
 deleteVitalsign
+deleteWorkflowJob
+deleteWorkflowTemplate
 detachClaimsFromClaimPayment
 detachEraClaim
 discountProcedures
@@ -271,6 +275,7 @@ getRecallType
 getRecallUndoCount
 getRecordAuditTrail
 getRecordsForSheet
+getRecordNames
 getReferenceData
 getReportRun
 getRxPat
@@ -278,6 +283,7 @@ getRxPatEdit
 getScheduleBlock
 getSchedulingRelease
 getSettingValues
+getSettingsCatalog
 getSheet
 getSheetDefWhole
 getStatementMailingDocument
@@ -298,6 +304,10 @@ getTreatPlanModule
 getUserGroup
 getUserodWhole
 getWaitingRoom
+getWorkflowCalendar
+getWorkflowJob
+getWorkflowSending
+getWorkflowTemplate
 groupProcMultiVisits
 handleCommInboxContact
 hideUnusedFeeScheds
@@ -397,7 +407,12 @@ listUserOdPrefs
 listUserodApptViews
 listUserods
 listWorkflowAlerts
+listWorkflowHistory
+listWorkflowJobTypes
+listWorkflowJobs
 listWorkflowPredeterminations
+listWorkflowRunItems
+listWorkflowRuns
 listWorkflowTemplates
 listXChargeDifferences
 lockAllAppointmentTimes
@@ -431,6 +446,7 @@ placeMountImage
 prepareDocumentImage
 previewClaimEstimates
 previewEraClaim
+previewWorkflowJob
 previewWorkflowTemplate
 printClearinghouseMailings
 printRxPats
@@ -467,6 +483,7 @@ runLateCharges
 runRecurringCharges
 runRepeatingCharges
 runReport
+runWorkflowJob
 saveAlertCategory
 saveAppointmentEdit
 saveApptView
@@ -603,6 +620,10 @@ updateTransworldAccountStatus
 updateTreatPlan
 updateTreatPlanFees
 updateUserGroup
+updateWorkflowCalendar
+updateWorkflowJob
+updateWorkflowSending
+updateWorkflowTemplate
 uploadDocumentFile
 uploadEmailAttach
 validateClaims

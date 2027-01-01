@@ -771,6 +771,8 @@ export interface Schemas {
   ReferenceList: { Name: string; Version: string; Rows?: Array<Record<string, unknown>> };
   ReferenceListName: "AccountingAutoPays" | "Accounts" | "AlertCategories" | "AlertCategoryLinks" | "AppointmentRules" | "AppointmentTypes" | "ApptFieldDefs" | "ApptViewItems" | "ApptViews" | "AutoCodeConds" | "AutoCodeItems" | "AutoCodes" | "AutoNoteControls" | "AutoNotes" | "AutomationConditions" | "Automations" | "CanadianNetworks" | "Carriers" | "ChartViews" | "ClaimFormItems" | "ClaimForms" | "Clearinghouses" | "ClinicPrefs" | "Clinics" | "CodeGroups" | "Computers" | "Counties" | "CovCats" | "CovSpans" | "Defs" | "DictCustoms" | "DiseaseDefs" | "DisplayFields" | "DisplayReports" | "DrugManufacturers" | "DrugUnits" | "EFormDefs" | "EFormFieldDefs" | "EFormImportRules" | "Ebills" | "ElectIDs" | "EmailAddresses" | "EmailAutographs" | "EmailTemplates" | "Employees" | "Employers" | "FeeScheds" | "FieldDefLinks" | "ForkSettings" | "GroupPermissions" | "HL7DefFields" | "HL7DefMessages" | "HL7DefSegments" | "HL7Defs" | "ICD9s" | "ImagingDevices" | "InsFilingCodeSubtypes" | "InsFilingCodes" | "LanguageForeigns" | "LanguagePats" | "Lans" | "LetterMergeFields" | "LetterMerges" | "Letters" | "Medications" | "MountDefs" | "MountItemDefGuides" | "MountItemDefs" | "Operatories" | "OrthoChartTabLinks" | "OrthoChartTabs" | "OrthoHardwareSpecs" | "OrthoRxs" | "PatFieldDefs" | "PatFieldPickItems" | "PayPeriods" | "Pharmacies" | "Prefs" | "PrefsOfJobs" | "Printers" | "ProcApptColors" | "ProcButtonItems" | "ProcButtons" | "ProcCodeNotes" | "ProcMultiVisits" | "ProcedureCodes" | "ProgramProperties" | "Programs" | "ProviderClinicLinks" | "ProviderErxs" | "ProviderIdents" | "Providers" | "QuickPasteCats" | "QuickPasteNotes" | "RecallTriggers" | "RecallTypes" | "Referrals" | "ReplicationServers" | "RequiredFieldConditions" | "RequiredFields" | "SchoolClasses" | "SchoolCourses" | "SheetDefs" | "SheetFieldDefs" | "SigButDefs" | "SigElementDefs" | "Sites" | "Sops" | "StateAbbrs" | "TimeCardRules" | "ToolButItems" | "UpdateHistories" | "UserClinics" | "UserGroupAttaches" | "UserGroups" | "UserOdPrefs" | "Userods" | "VaccineDefs" | "WikiListHeaderWidths" | "WikiPages" | "ZipCodes";
   ReferenceLists: { Items: Array<Schemas["ReferenceList"]>; ServerDateTime: Schemas["ServerDateTime"] };
+  ReferenceRecordNameRequest: { Records: Array<{ Kind: Schemas["RecordKind"]; Num: number }> };
+  ReferenceRecordNames: { References: Array<Schemas["RecordReference"]> };
   ReferralToStatus: "None" | "Declined" | "Scheduled" | "Consulted" | "InTreatment" | "Complete";
   ReferralType: "RefTo" | "RefFrom" | "RefCustom";
   Relat: "Self" | "Spouse" | "Child" | "Employee" | "HandicapDep" | "SignifOther" | "InjuredPlaintiff" | "LifePartner" | "Dependent";
@@ -867,6 +869,11 @@ export interface Schemas {
   SystemPart: { Name: "core" | "scheduling" | "forms" | "patient" | "frontdesk" | "comm" | "clearinghouse" | "workflow" | "speech" | "auth" | "audit" | "payments" | "analytics" | "system" | "reference" | "reports"; Enabled?: boolean; Resources: Array<{ Path: string; Since: string; Operations?: Array<string>; Features?: Array<string> }> };
   SystemPatientName: { LName: string; FName: string; MiddleI: string; Preferred: string };
   SystemPosition: { Series: string; EventNum: number; ServerDateTime: Schemas["ServerDateTime"] };
+  SystemSetting: { Key: string; Part: Schemas["SystemSettingsPart"]; Group: string; Order: number; Label: string; Description?: string; Kind: Schemas["SystemSettingKind"]; Type: Schemas["SystemSettingType"]; Choices?: Array<{ Value: string; Label: string }> | null; ReferenceKind?: Schemas["SystemSettingReferenceKind"] | null; DefinitionCategory?: string | null; Unit?: string | null; Minimum?: number | null; Maximum?: number | null; MaxLength?: number | null; TextFormat?: string | null; MaxItems?: number | null; IsNullable?: boolean; Default?: unknown; Value?: unknown; DerivedFrom?: string | null; Permission?: string | null; ReadPermission?: string | null; Replaces?: string | null };
+  SystemSettingKind: "Setting" | "Derived" | "Constant";
+  SystemSettingList: { Items: Array<Schemas["SystemSetting"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  SystemSettingReferenceKind: "User" | "Provider" | "Clinic" | "Operatory" | "AppointmentType" | "TaskList" | "Definition" | "Carrier" | "EFormDef" | "DiseaseDef";
+  SystemSettingType: "Integer" | "Boolean" | "Duration" | "Text" | "TextList" | "Choice" | "Weekdays" | "Reference" | "ReferenceList" | "ProcedureCodeGroups";
   SystemSettingValues: { Part: Schemas["SystemSettingsPart"]; Values: Record<string, unknown>; DateTimeModified?: string | null };
   SystemSettingValuesUpdate: { Values: Record<string, unknown> };
   SystemSettingsPart: "Analytics" | "Comm" | "Files" | "Forms" | "Frontdesk" | "Maintenance" | "PatientMe" | "Recalls" | "Scheduling" | "Speech" | "Workflow";
@@ -991,6 +998,21 @@ export interface Schemas {
   WorkflowFinanceChargeRequest: { Kind?: "Finance" | "Billing"; ChargeDate?: string; AgeOfAccount?: "Over30" | "Over60" | "Over90"; BillingTypes?: Array<number>; APR?: number; AtLeast?: number; OnlyIfOver?: number; IsCompound?: boolean; BillingChargeAmount?: number; ExcludeInsPending?: boolean; DaysInsPendingExclude?: number; ExcludeBadAddresses?: boolean; ExcludeInactive?: boolean; ExcludeWithoutTruthInLending?: boolean; ExcludeLessThan?: number; IgnoreInPerson?: boolean; ExcludeNotBilledSince?: string | null; ProvNum?: number | null; ContinueRunNum?: number; Answers?: Record<string, "Yes" | "No"> };
   WorkflowItemReason: "None" | "NoTextConsent" | "NoEmailConsent" | "OptedOut" | "QuietHours" | "AlreadySent" | "NoAddress" | "InvalidAddress" | "NotEligible" | "AppointmentChanged" | "Booked" | "Replied" | "Paid" | "PatientInactive" | "Deceased" | "SendingDisabled" | "NotOnTestAllowlist" | "ClosedDate" | "TooLate" | "LimitReached" | "ChannelUnavailable" | "DoNotContact" | "MessagedRecently" | "InConversation" | "AlreadyKnown" | "NotTextable" | "BookedOnline" | "CheckUnavailable" | "ProviderRejected" | "ProviderUnavailable" | "TemplateMissing" | "RenderFailed" | "PayerUnreachable" | "NeedsPerson" | "ValidationFailed" | "InternalError";
   WorkflowLateChargeRequest: { ChargeDate?: string; DaysFrom?: number; DaysTo?: number; BillingTypes?: Array<number>; Percent?: number; MinCharge?: number; MaxCharge?: number; ExcludeLessThan?: number; ExcludeWithoutTruthInLending?: boolean; ExcludeExistingLateCharges?: boolean; ProvNum?: number | null; ContinueRunNum?: number };
+  WorkflowCalendar: { ClinicNum?: number | null; UsePracticeCalendar?: boolean; TimeZone: string; QuietHours: Array<Schemas["WorkflowQuietHours"]>; Channels: Array<Schemas["WorkflowChannel"]>; QuietDates?: Array<string>; DateTimeModified?: string | null };
+  WorkflowCalendarUpdate: { UsePracticeCalendar?: boolean; QuietHours?: Array<Schemas["WorkflowQuietHours"]>; Channels?: Array<Schemas["WorkflowChannel"]>; QuietDates?: Array<string> };
+  WorkflowChannel: "Text" | "Email" | "Fax" | "Voice" | "Task";
+  WorkflowDayOfWeek: "Sunday" | "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday";
+  WorkflowItemOutcome: "Sent" | "Done" | "Skipped" | "Deferred" | "Failed" | "Pending";
+  WorkflowItemReason: "None" | "NoTextConsent" | "NoEmailConsent" | "OptedOut" | "QuietHours" | "AlreadySent" | "NoAddress" | "InvalidAddress" | "NotEligible" | "AppointmentChanged" | "Booked" | "Replied" | "Paid" | "PatientInactive" | "Deceased" | "SendingDisabled" | "NotOnTestAllowlist" | "ClosedDate" | "TooLate" | "LimitReached" | "ChannelUnavailable" | "DoNotContact" | "MessagedRecently" | "InConversation" | "AlreadyKnown" | "NotTextable" | "BookedOnline" | "CheckUnavailable" | "ProviderRejected" | "ProviderUnavailable" | "TemplateMissing" | "RenderFailed" | "PayerUnreachable" | "NeedsPerson" | "ValidationFailed" | "InternalError";
+  WorkflowJob: { JobNum: number; JobType: string; Name: string; Description?: string | null; ClinicNum?: number | null; Enabled: boolean; Trigger: Schemas["WorkflowTrigger"]; TriggerFrom?: "Job" | "Practice"; Settings: Record<string, unknown>; StartAt: string; State: Schemas["WorkflowJobState"]; LastRunNum?: number | null; LastRunAt?: string | null; LastRunState?: Schemas["WorkflowRunState"] | null; NextRunAt?: string | null; Availability?: Schemas["WorkflowJobTypeAvailability"]; DateTimeCreated?: string; DateTimeModified?: string; ModifiedByUserNum?: number | null; ActsAsUserNum?: number | null };
+  WorkflowJobCategory: "Messaging" | "Scheduling" | "Insurance" | "Claims" | "Billing" | "Patients" | "Practice";
+  WorkflowJobCreate: { JobType: string; Name: string; Description?: string; ClinicNum?: number | null; Enabled?: boolean; Trigger: Schemas["WorkflowTrigger"]; Settings?: Record<string, unknown>; StartAt?: string; ActsAsUserNum?: number | null };
+  WorkflowJobList: { Items: Array<Schemas["WorkflowJob"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  WorkflowJobState: "Idle" | "Running" | "Failing" | "Paused";
+  WorkflowJobType: { JobType: string; Title: string; Description: string; Category: Schemas["WorkflowJobCategory"]; Availability: Schemas["WorkflowJobTypeAvailability"]; BillingWrite?: boolean; Triggers: Array<Schemas["WorkflowTriggerKind"]>; EventTypes?: Array<string>; Channels?: Array<Schemas["WorkflowChannel"]>; Steps?: Array<{ Step: string; Title: string }>; Variables?: Array<Schemas["WorkflowVariable"]>; SettingsSchema: Record<string, unknown>; DefaultSettings?: Record<string, unknown>; AllowsMultiple?: boolean };
+  WorkflowJobTypeAvailability: "Available" | "WaitingForBillingEngine" | "Unconfigured";
+  WorkflowJobTypeList: { Items: Array<Schemas["WorkflowJobType"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  WorkflowJobUpdate: { Name?: string; Description?: string; ClinicNum?: number | null; Enabled?: boolean; Trigger?: Schemas["WorkflowTrigger"]; Settings?: Record<string, unknown>; StartAt?: string; ActsAsUserNum?: number | null };
   WorkflowLeftOutAccount: { PatNum: number; Code: string; Reason: string; References: Array<Schemas["RecordReference"]> };
   WorkflowPatientName: { LName: string; FName: string; MiddleI: string; Preferred: string };
   WorkflowPredetermination: { ProcNum: number; PatNum: number; State: Schemas["WorkflowPredeterminationState"]; Decision: Schemas["WorkflowPredeterminationDecision"] | null; DecidedByUserNum: number | null; DateTDecided: string | null; ClaimNum: number | null; DateSent: string | null; DateExpected: string | null; DateAnswered: string | null; PlanPays: number | null; PatientPays: number | null; DateLapses: string | null; PayerNotes: string | null; MayHaveBeenSent?: boolean };
@@ -1003,20 +1025,34 @@ export interface Schemas {
   WorkflowRecurringChargeDueList: { Items: Array<Schemas["WorkflowRecurringChargeDue"]>; Covers?: Schemas["Covers"]; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   WorkflowRecurringChargeHistory: { Items: Array<Schemas["WorkflowRecurringChargeHistoryRow"]>; Count: number; Offset: number; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"]; Covers: Schemas["Covers"] };
   WorkflowRecurringChargeHistoryRow: { RecurringChargeNum: number; CreditCardNum: number; PatNum: number; PatientName: Schemas["WorkflowPatientName"] | null; ClinicNum: number; DateTimeCharge: string | null; ChargeStatus: "NotYetCharged" | "ChargeSuccessful" | "ChargeFailed" | "ChargeDeclined"; InDoubt: boolean; UserNum: number | null; FamBal: number; PayPlanDue: number; TotalDue: number; RepeatAmt: number; ChargeAmt: number; PayNum: number | null; PaymentExists: boolean; ErrorMsg: string };
+  WorkflowPreview: { JobNum: number; AsOf: string; Counts: Schemas["WorkflowRunCounts"]; Items: Array<Schemas["WorkflowPreviewItem"]>; Next: Schemas["NextLink"] };
+  WorkflowPreviewItem: { PatNum?: number | null; PatientName?: string | null; Resource?: string | null; Step?: string | null; Channel?: Schemas["WorkflowChannel"] | null; Recipient?: string | null; TemplateNum?: number | null; Outcome: "WouldSend" | "WouldDo" | "WouldSkip" | "WouldDefer"; Reason?: Schemas["WorkflowItemReason"] | null; ScheduledFor?: string | null; Subject?: string | null; Text?: string | null };
+  WorkflowPreviewRequest: { AsOf?: string; Settings?: Record<string, unknown>; IncludeText?: boolean };
+  WorkflowQuietHours: { DayOfWeek: Schemas["WorkflowDayOfWeek"]; Start: string; End: string };
   WorkflowRun: { RunNum: number; JobNum: number; JobType: string; ClinicNum?: number | null; State: Schemas["WorkflowRunState"]; Trigger: "Schedule" | "Event" | "Manual" | "Retry"; TriggerEventNum?: number | null; StartedByUserNum?: number | null; Note?: string | null; DateTimeQueued?: string; DateTimeStart?: string | null; DateTimeEnd?: string | null; Counts: Schemas["WorkflowRunCounts"]; Errors?: Array<Schemas["WorkflowRunError"]>; AlertNum?: number | null };
   WorkflowRunCounts: { Considered?: number; Sent?: number; Done?: number; Skipped?: number; Deferred?: number; Failed?: number };
   WorkflowRunError: { Code: string; Message: string; DateTimeOccurred?: string };
+  WorkflowRunItem: { RunItemNum: number; RunNum: number; JobNum: number; JobType?: string; JobName?: string; PatNum?: number | null; AptNum?: number | null; RecallNum?: number | null; ClaimNum?: number | null; Resource?: string | null; Step?: string | null; Channel?: Schemas["WorkflowChannel"] | null; Recipient?: string | null; Outcome: Schemas["WorkflowItemOutcome"]; Reason: Schemas["WorkflowItemReason"]; ReasonDetail?: string | null; References?: Array<Schemas["RecordReference"]>; DedupKey?: string; TemplateNum?: number | null; MessageResource?: string | null; TaskNum?: number | null; ScheduledFor?: string | null; DateTimeOccurred: string };
+  WorkflowRunItemList: { Items: Array<Schemas["WorkflowRunItem"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  WorkflowRunList: { Items: Array<Schemas["WorkflowRun"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   WorkflowRunState: "Queued" | "Running" | "Succeeded" | "PartlySucceeded" | "Failed" | "Cancelled";
   WorkflowSkippedPatient: { PatNum: number; References: Array<Schemas["RecordReference"]> };
+  WorkflowSchedule: { Kind: "Interval" | "Daily" | "Weekly" | "Monthly"; Every?: string | null; Times?: Array<string>; DaysOfWeek?: Array<Schemas["WorkflowDayOfWeek"]>; DaysOfMonth?: Array<number>; WindowStart?: string | null; WindowEnd?: string | null; SkipClosedDates?: boolean };
+  WorkflowSending: { Enabled: boolean; Mode: "Live" | "TestOnly"; StopsManualMessages: boolean; TestRecipients?: Array<string>; Reason?: string | null; DateTimeChanged?: string | null; ChangedByUserNum?: number | null };
+  WorkflowSendingUpdate: { Enabled?: boolean; Mode?: "Live" | "TestOnly"; StopsManualMessages?: boolean; TestRecipients?: Array<string>; Reason?: string | null };
   WorkflowStatementBillingOptions: { ClinicNums?: Array<number>; UseClinicDefaults?: boolean; LastStatementBefore?: string | null; AgeOfAccount?: "Any" | "Over30" | "Over60" | "Over90"; BillingTypes?: Array<number>; InsFilingCodes?: "None" | "All" | "Chosen"; InsFilingCodeNums?: Array<number>; ExcludeBadAddresses?: boolean; ExcludeNegative?: boolean; ExcludeLessThan?: number; ExcludeInactive?: boolean; IgnoreInPerson?: boolean; IncludeChanged?: boolean; ExcludeInsPending?: boolean; DaysInsPendingExclude?: number; ExcludeIfUnsentProcs?: boolean; SuperFamily?: boolean; SinglePatient?: boolean; Intermingled?: boolean; DateRangeFrom?: string | null; DateRangeTo?: string | null; ShowTransSinceBalZero?: boolean; IsServiceDateView?: boolean; Note?: string | null };
   WorkflowStatementMailing: { MailingNum: number; RunNum: number; ClinicNum?: number | null; State: Schemas["WorkflowStatementMailingState"]; StatementNums: Array<number>; Pages: number; AlertNum?: number | null; DateTimeCreated: string; PrintedByUserNum?: number | null; DateTimePrinted?: string | null; MailedByUserNum?: number | null; DateMailed?: string | null; CancelReason?: string | null };
   WorkflowStatementMailingList: { Items: Array<Schemas["WorkflowStatementMailing"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   WorkflowStatementMailingState: "Waiting" | "Printed" | "Mailed" | "Cancelled";
   WorkflowStatementRun: { RunNum: number; JobNum: number; Kind: "Scheduled" | "Create" | "Send"; State: Schemas["WorkflowRunState"]; Waiting?: string | null; Step?: "Aging" | "Create" | "Send" | null; DateTimeStart?: string | null; DateTimeEnd?: string | null; StatementsTotal: number; StatementsDone: number; Created: number; CreatedByClinic?: Array<{ ClinicNum: number; Created: number }>; StatementNumsCreated?: Array<number>; StatementNumsForEmail?: Array<number>; Printed: number; Emailed: number; SentElectronically: number; Skipped: Array<{ StatementNum: number; PatNum: number; Reason: Schemas["WorkflowItemReason"]; Detail?: string | null }>; LeftOut?: Array<Schemas["WorkflowLeftOutAccount"]>; MailingNum?: number | null; Files?: Array<{ FileNum: number; ClinicNum: number; FileName: string; Statements: number }>; Message?: string | null };
   WorkflowTemplate: { TemplateNum: number; JobNum?: number | null; Step?: string | null; Name?: string; Channel: Schemas["WorkflowChannel"]; Language: string; Subject?: string | null; Body: string; BodyHtml?: string | null; Variables?: Array<Schemas["WorkflowVariable"]>; DateTimeModified?: string; ModifiedByUserNum?: number | null };
+  WorkflowTemplateCreate: { JobNum?: number | null; Step?: string | null; Name?: string; Channel: Schemas["WorkflowChannel"]; Language?: string; Subject?: string | null; Body: string; BodyHtml?: string | null };
   WorkflowTemplateList: { Items: Array<Schemas["WorkflowTemplate"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   WorkflowTemplatePreview: { Subject?: string | null; Body: string; BodyHtml?: string | null; Length?: number; Segments?: number | null; MissingVariables?: Array<string>; UnknownVariables?: Array<string> };
   WorkflowTemplatePreviewRequest: { PatNum?: number | null; AptNum?: number | null; RecallNum?: number | null; ClaimNum?: number | null; Subject?: string | null; Body?: string | null; BodyHtml?: string | null };
+  WorkflowTemplateUpdate: { Name?: string; Language?: string; Subject?: string | null; Body?: string; BodyHtml?: string | null };
+  WorkflowTrigger: { Kind: Schemas["WorkflowTriggerKind"]; Schedule?: Schemas["WorkflowSchedule"] | null; EventTypes?: Array<string> };
+  WorkflowTriggerKind: "Schedule" | "Event" | "Manual";
   WorkflowVariable: { Name: string; Description: string; Example?: string; Channels?: Array<Schemas["WorkflowChannel"]> };
   X835AutoProcessed: "None" | "SemiAutoIncomplete" | "SemiAutoComplete" | "FullAutoIncomplete" | "FullAutoComplete";
   X835Status: "None" | "Unprocessed" | "Partial" | "NotFinalized" | "FinalizedSomeDetached" | "FinalizedAllDetached" | "Finalized";
@@ -1137,6 +1173,8 @@ export interface Operations {
   createToothInitial: { Body: Schemas["ToothInitialCreate"]; Answer: Schemas["ToothInitial"] };
   createTreatPlan: { Body: Schemas["TreatPlanNew"]; Answer: Schemas["TreatPlan"] };
   createUserGroup: { Body: Schemas["UserGroupCreate"]; Answer: Schemas["UserGroup"] };
+  createWorkflowJob: { Body: Schemas["WorkflowJobCreate"]; Answer: Schemas["WorkflowJob"] };
+  createWorkflowTemplate: { Body: Schemas["WorkflowTemplateCreate"]; Answer: Schemas["WorkflowTemplate"] };
   createZipCode: { Body: Schemas["ZipCodeCreate"]; Answer: Schemas["ZipCode"] };
   decideWorkflowPredeterminations: { Body: Schemas["WorkflowPredeterminationDecide"]; Answer: Schemas["WorkflowPredeterminationList"] };
   deleteAlertCategory: { Path: { AlertCategoryNum: number }; Answer: undefined };
@@ -1194,6 +1232,8 @@ export interface Operations {
   deleteTreatPlan: { Path: { TreatPlanNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteUserGroup: { Path: { UserGroupNum: number }; Answer: undefined };
   deleteVitalsign: { Path: { VitalsignNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteWorkflowJob: { Path: { JobNum: number }; Answer: undefined };
+  deleteWorkflowTemplate: { Path: { TemplateNum: number }; Answer: undefined };
   detachClaimsFromClaimPayment: { Path: { ClaimPaymentNum: number }; Body: { ClaimNums: Array<number> }; Answer: Schemas["ClaimPayment"] };
   detachEraClaim: { Path: { EtransNum: number }; Body: { ClpSegmentIndex: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   discountProcedures: { Body: { ProcNums: Array<number>; Percent: number; ETags?: Schemas["ProcedureETags"]; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["ProceduresWritten"] };
@@ -1305,6 +1345,7 @@ export interface Operations {
   getRecallUndoCount: { Query: { Date: string }; Answer: Schemas["CommlogUndoCount"] };
   getRecordAuditTrail: { Query: { Kind: "Appointment" | "Prescription" | "ChartLetter" | "OrthoChart" | "Document" | "ProcedureCode" | "EhrMeasureEvent"; PatNum?: number; Key?: number; After?: string; Limit?: number }; Answer: Schemas["AuditTrailLines"] };
   getRecordsForSheet: { Path: { PatNum: number }; Query?: { Parts?: Array<"Procedures" | "Appointments"> }; Answer: Schemas["RecordsForSheet"] };
+  getRecordNames: { Body: Schemas["ReferenceRecordNameRequest"]; Answer: Schemas["ReferenceRecordNames"] };
   getReferenceData: { Query?: { Lists?: Array<Schemas["ReferenceListName"]>; Have?: Array<string> }; Answer: Schemas["ReferenceLists"] };
   getReportRun: { Path: { RunId: string }; Query?: { Wait?: number }; Answer: Schemas["ReportRun"] };
   getRxPat: { Path: { RxNum: number }; Answer: Schemas["RxPat"] };
@@ -1312,6 +1353,7 @@ export interface Operations {
   getScheduleBlock: { Path: { ScheduleNum: number }; Answer: Schemas["ScheduleBlock"] };
   getSchedulingRelease: { Path: { ReleaseNum: number }; Answer: Schemas["SchedulingRelease"] };
   getSettingValues: { Query: { Part: Schemas["SystemSettingsPart"] }; Answer: Schemas["SystemSettingValues"] };
+  getSettingsCatalog: { Query?: { Part?: Schemas["SystemSettingsPart"] }; Answer: Schemas["SystemSettingList"] };
   getSheet: { Path: { SheetNum: number }; Answer: Schemas["Sheet"] };
   getSheetDefWhole: { Path: { SheetDefNum: number }; Answer: Schemas["SheetDefWhole"] };
   getStatementMailingDocument: { Path: { MailingNum: number }; Query?: { StatementNums?: Array<number> }; Answer: Blob };
@@ -1332,6 +1374,10 @@ export interface Operations {
   getUserGroup: { Path: { UserGroupNum: number }; Answer: Schemas["UserGroup"] };
   getUserodWhole: { Path: { UserNum: number }; Answer: Schemas["UserodWhole"] };
   getWaitingRoom: { Answer: Schemas["WaitingRoom"] };
+  getWorkflowCalendar: { Query?: { ClinicNum?: number }; Answer: Schemas["WorkflowCalendar"] };
+  getWorkflowJob: { Path: { JobNum: number }; Answer: Schemas["WorkflowJob"] };
+  getWorkflowSending: { Answer: Schemas["WorkflowSending"] };
+  getWorkflowTemplate: { Path: { TemplateNum: number }; Answer: Schemas["WorkflowTemplate"] };
   groupProcMultiVisits: { Body: Schemas["ProcMultiVisitProcs"]; Answer: Schemas["ProcMultiVisitGroup"] };
   handleCommInboxContact: { Path: { ContactNum: number }; Body: { InboxItemNums: Array<number>; Note: string; SeenAt: string; ReadAt?: string }; Answer: Schemas["CommInboxItemList"] };
   hideUnusedFeeScheds: { Answer: Schemas["FeeSchedCount"] };
@@ -1431,7 +1477,12 @@ export interface Operations {
   listUserodApptViews: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; UserNum?: number; ApptViewNum?: number }; Answer: Schemas["UserodApptViewList"] };
   listUserods: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; UserName?: string; IsHidden?: boolean; EmployeeNum?: number; ProvNum?: number; UserGroupNum?: number }; Answer: Schemas["UserodList"] };
   listWorkflowAlerts: { Query?: { State?: Schemas["WorkflowAlertState"]; ForCaller?: boolean; Kind?: Schemas["WorkflowAlertKind"]; Severity?: Schemas["WorkflowAlertSeverity"]; JobNum?: number; ProvNum?: number; ClinicNum?: number; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["WorkflowAlertList"] };
+  listWorkflowHistory: { Query: { PatNum: number; JobNum?: number; Outcome?: Schemas["WorkflowItemOutcome"]; From?: string; To?: string; Offset?: number; Limit?: number }; Answer: Schemas["WorkflowRunItemList"] };
+  listWorkflowJobTypes: { Query?: { Category?: Schemas["WorkflowJobCategory"]; Availability?: Schemas["WorkflowJobTypeAvailability"] }; Answer: Schemas["WorkflowJobTypeList"] };
+  listWorkflowJobs: { Query?: { JobType?: string; Enabled?: boolean; State?: Schemas["WorkflowJobState"]; ClinicNum?: number; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["WorkflowJobList"] };
   listWorkflowPredeterminations: { Query: { PatNum: number; ProcNum?: Array<number> }; Answer: Schemas["WorkflowPredeterminationList"] };
+  listWorkflowRunItems: { Path: { RunNum: number }; Query?: { Outcome?: Schemas["WorkflowItemOutcome"]; Reason?: Schemas["WorkflowItemReason"]; Step?: string; PatNum?: number; Offset?: number; Limit?: number }; Answer: Schemas["WorkflowRunItemList"] };
+  listWorkflowRuns: { Query?: { JobNum?: number; JobType?: string; State?: Schemas["WorkflowRunState"]; From?: string; To?: string; ClinicNum?: number; Offset?: number; Limit?: number }; Answer: Schemas["WorkflowRunList"] };
   listWorkflowTemplates: { Query?: { JobNum?: number; Channel?: Schemas["WorkflowChannel"]; Language?: string; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["WorkflowTemplateList"] };
   listXChargeDifferences: { Query: { DateFrom: string; DateTo: string; Parts: Array<"Rows" | "Payments" | "RowsWithoutPayment" | "PaymentsWithoutRow" | "Batches"> }; Answer: Schemas["XChargeDifferences"] };
   lockAllAppointmentTimes: { Answer: Schemas["AppointmentsCounted"] };
@@ -1465,6 +1516,7 @@ export interface Operations {
   prepareDocumentImage: { Path: { DocNum: number }; Body: { Size?: { PixelWidth: number; PixelHeight: number }; Window?: { WindowingMin: number; WindowingMax: number }; Crop?: { CropX: number; CropY: number; CropW: number; CropH: number } }; Answer: Schemas["Document"] };
   previewClaimEstimates: { Body: Schemas["ClaimEstimatePreviewRequest"]; Answer: Schemas["ClaimEstimatePreview"] };
   previewEraClaim: { Path: { EtransNum: number }; Body: { ClpSegmentIndex: number; ClaimNum: number; Answers?: Schemas["ClaimAnswers"] }; Answer: Schemas["EraClaimPreview"] };
+  previewWorkflowJob: { Path: { JobNum: number }; Query?: { Offset?: number; Limit?: number }; Body?: Schemas["WorkflowPreviewRequest"]; Answer: Schemas["WorkflowPreview"] };
   previewWorkflowTemplate: { Path: { TemplateNum: number }; Body?: Schemas["WorkflowTemplatePreviewRequest"]; Answer: Schemas["WorkflowTemplatePreview"] };
   printClearinghouseMailings: { Query?: { MailingNums?: Array<number>; Labels?: "Packet" | "Sheet" | "None" }; Answer: Blob };
   printRxPats: { Body: { RxNums: Array<number> }; Answer: { Items: Array<Schemas["RxPat"]>; Skipped: Array<number> } };
@@ -1501,6 +1553,7 @@ export interface Operations {
   runRecurringCharges: { Body: { CreditCardNums: Array<number>; ForceDuplicates?: boolean | null }; Answer: Schemas["WorkflowBillingChargeRun"] };
   runRepeatingCharges: { Body: { RunAging: boolean }; Answer: Schemas["WorkflowBillingChargeRun"] };
   runReport: { Path: { Report: string }; Body: Schemas["ReportRunRequest"]; Answer: Schemas["ReportRun"] };
+  runWorkflowJob: { Path: { JobNum: number }; Body?: { Note?: string }; Answer: Schemas["WorkflowRun"] };
   saveAlertCategory: { Path: { AlertCategoryNum: number }; Body: { Description: string; AlertTypes: Array<Schemas["AlertType"]>; ShownAlertTypes: Array<Schemas["AlertType"]> }; Answer: Schemas["AlertCategory"] };
   saveAppointmentEdit: { Body: { AptNum?: number | null; Appointment: Schemas["AppointmentUpdate"]; ProcNums: Array<number>; InsPlan1?: number | null; InsPlan2?: number | null; LabCaseNums?: Array<number>; Broken?: Schemas["AppointmentBroken"]; Then?: "Stay" | "Unscheduled" | "Pinboard"; FitPlace?: boolean; FitFrom?: "Schedule" | "Chart"; IsDraft?: boolean; IsPinned?: boolean; IsNew?: boolean; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   saveApptView: { Body: Schemas["ApptViewSave"]; Answer: Schemas["ApptViewWhole"] };
@@ -1637,6 +1690,10 @@ export interface Operations {
   updateTreatPlan: { Path: { TreatPlanNum: number }; Body: Schemas["TreatPlanChange"]; Answer: Schemas["TreatPlan"] };
   updateTreatPlanFees: { Body: { PatNum: number; TreatPlanNum?: number | null }; Answer: Schemas["ProceduresWritten"] };
   updateUserGroup: { Path: { UserGroupNum: number }; Body: Schemas["UserGroupUpdate"]; Answer: Schemas["UserGroup"] };
+  updateWorkflowCalendar: { Query?: { ClinicNum?: number }; Body: Schemas["WorkflowCalendarUpdate"]; Answer: Schemas["WorkflowCalendar"] };
+  updateWorkflowJob: { Path: { JobNum: number }; Body: Schemas["WorkflowJobUpdate"]; Answer: Schemas["WorkflowJob"] };
+  updateWorkflowSending: { Body: Schemas["WorkflowSendingUpdate"]; Answer: Schemas["WorkflowSending"] };
+  updateWorkflowTemplate: { Path: { TemplateNum: number }; Body: Schemas["WorkflowTemplateUpdate"]; Answer: Schemas["WorkflowTemplate"] };
   uploadDocumentFile: { Body: FormData; Answer: Schemas["DocumentFileStored"] };
   uploadEmailAttach: { Body: FormData; Answer: Schemas["EmailAttachFileStored"] };
   validateClaims: { Body: { ClaimNums: Array<number>; ClearinghouseNum?: number }; Answer: Schemas["ClaimValidationList"] };
@@ -1751,6 +1808,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createToothInitial: ["POST", "/toothinitials"],
   createTreatPlan: ["POST", "/treatplans"],
   createUserGroup: ["POST", "/usergroups"],
+  createWorkflowJob: ["POST", "/workflow/jobs"],
+  createWorkflowTemplate: ["POST", "/workflow/templates"],
   createZipCode: ["POST", "/zipcodes"],
   decideWorkflowPredeterminations: ["POST", "/workflow/predeterminations/Decide"],
   deleteAlertCategory: ["DELETE", "/alertcategories/{AlertCategoryNum}"],
@@ -1808,6 +1867,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteTreatPlan: ["DELETE", "/treatplans/{TreatPlanNum}"],
   deleteUserGroup: ["DELETE", "/usergroups/{UserGroupNum}"],
   deleteVitalsign: ["DELETE", "/vitalsigns/{VitalsignNum}"],
+  deleteWorkflowJob: ["DELETE", "/workflow/jobs/{JobNum}"],
+  deleteWorkflowTemplate: ["DELETE", "/workflow/templates/{TemplateNum}"],
   detachClaimsFromClaimPayment: ["POST", "/claimpayments/{ClaimPaymentNum}/Detach"],
   detachEraClaim: ["POST", "/etranss/{EtransNum}/DetachClaim"],
   discountProcedures: ["POST", "/procedurelogs/Discount"],
@@ -1919,6 +1980,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getRecallUndoCount: ["GET", "/commlogs/RecallUndoCount"],
   getRecordAuditTrail: ["GET", "/audit/trail/Record"],
   getRecordsForSheet: ["GET", "/patients/{PatNum}/RecordsForSheet"],
+  getRecordNames: ["POST", "/records/Names"],
   getReferenceData: ["GET", "/referencedata"],
   getReportRun: ["GET", "/reportruns/{RunId}"],
   getRxPat: ["GET", "/rxpats/{RxNum}"],
@@ -1926,6 +1988,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getScheduleBlock: ["GET", "/schedules/{ScheduleNum}/Block"],
   getSchedulingRelease: ["GET", "/scheduling/releases/{ReleaseNum}"],
   getSettingValues: ["GET", "/settings/values"],
+  getSettingsCatalog: ["GET", "/settings/catalog"],
   getSheet: ["GET", "/sheets/{SheetNum}"],
   getSheetDefWhole: ["GET", "/sheetdefs/{SheetDefNum}/Whole"],
   getStatementMailingDocument: ["GET", "/workflow/statementmailings/{MailingNum}/document"],
@@ -1946,6 +2009,10 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getUserGroup: ["GET", "/usergroups/{UserGroupNum}"],
   getUserodWhole: ["GET", "/userods/{UserNum}/Whole"],
   getWaitingRoom: ["GET", "/appointments/WaitingRoom"],
+  getWorkflowCalendar: ["GET", "/workflow/calendar"],
+  getWorkflowJob: ["GET", "/workflow/jobs/{JobNum}"],
+  getWorkflowSending: ["GET", "/workflow/sending"],
+  getWorkflowTemplate: ["GET", "/workflow/templates/{TemplateNum}"],
   groupProcMultiVisits: ["POST", "/procmultivisits/Group"],
   handleCommInboxContact: ["POST", "/comm/inbox/{ContactNum}/Handle"],
   hideUnusedFeeScheds: ["POST", "/feescheds/HideUnused"],
@@ -2045,7 +2112,12 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listUserodApptViews: ["GET", "/userodapptviews"],
   listUserods: ["GET", "/userods"],
   listWorkflowAlerts: ["GET", "/workflow/alerts"],
+  listWorkflowHistory: ["GET", "/workflow/history"],
+  listWorkflowJobTypes: ["GET", "/workflow/jobtypes"],
+  listWorkflowJobs: ["GET", "/workflow/jobs"],
   listWorkflowPredeterminations: ["GET", "/workflow/predeterminations"],
+  listWorkflowRunItems: ["GET", "/workflow/runs/{RunNum}/items"],
+  listWorkflowRuns: ["GET", "/workflow/runs"],
   listWorkflowTemplates: ["GET", "/workflow/templates"],
   listXChargeDifferences: ["GET", "/xchargetransactions/Differences"],
   lockAllAppointmentTimes: ["POST", "/appointments/LockTimes"],
@@ -2079,6 +2151,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   prepareDocumentImage: ["POST", "/documents/{DocNum}/Prepare"],
   previewClaimEstimates: ["POST", "/claimprocs/Preview"],
   previewEraClaim: ["POST", "/etranss/{EtransNum}/PreviewClaim"],
+  previewWorkflowJob: ["POST", "/workflow/jobs/{JobNum}/Preview"],
   previewWorkflowTemplate: ["POST", "/workflow/templates/{TemplateNum}/Preview"],
   printClearinghouseMailings: ["GET", "/clearinghouse/mailings/Print"],
   printRxPats: ["POST", "/rxpats/Print"],
@@ -2115,6 +2188,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   runRecurringCharges: ["POST", "/workflow/billingcharges/RecurringCharges"],
   runRepeatingCharges: ["POST", "/workflow/billingcharges/RepeatingCharges"],
   runReport: ["POST", "/reports/{Report}/Run"],
+  runWorkflowJob: ["POST", "/workflow/jobs/{JobNum}/Run"],
   saveAlertCategory: ["POST", "/alertcategories/{AlertCategoryNum}/Save"],
   saveAppointmentEdit: ["POST", "/appointments/SaveEdit"],
   saveApptView: ["POST", "/apptviews/Save"],
@@ -2251,6 +2325,10 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateTreatPlan: ["PUT", "/treatplans/{TreatPlanNum}"],
   updateTreatPlanFees: ["POST", "/procedurelogs/UpdateFees"],
   updateUserGroup: ["PUT", "/usergroups/{UserGroupNum}"],
+  updateWorkflowCalendar: ["PUT", "/workflow/calendar"],
+  updateWorkflowJob: ["PUT", "/workflow/jobs/{JobNum}"],
+  updateWorkflowSending: ["PUT", "/workflow/sending"],
+  updateWorkflowTemplate: ["PUT", "/workflow/templates/{TemplateNum}"],
   uploadDocumentFile: ["POST", "/documents/Files"],
   uploadEmailAttach: ["POST", "/emailattaches/Files"],
   validateClaims: ["POST", "/claims/Validate"],
