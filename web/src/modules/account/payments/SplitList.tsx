@@ -2,27 +2,45 @@
 // Splits: what is owed, and beside each charge what this payment takes of it. A check mark pays it, an amount pays a part. Below stand the splits
 // that are on no charge.
 import { Fragment, type ReactNode, useState } from "react";
+import type { Schemas } from "../../../api/types";
 import { narrow, useMedia } from "../../../app/useMedia";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { DateField } from "../../../ui/DateField";
 import { CheckField, Fields, TextField } from "../../../ui/Field";
+import { Icon } from "../../../ui/Icon";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { MoneyField } from "../../../ui/MoneyField";
 import { type Cents, showMoney } from "../../../ui/money";
-import { PickField } from "../../../ui/PickField";
+import { PickField, PickManyField } from "../../../ui/PickField";
 import { Segments } from "../../../ui/Segments";
 import type { Lists } from "../lists";
+import { cents, currency, date } from "../words";
 import styles from "./Payment.module.css";
-import { atOnce, countOf, type Filter, filtered, firstOf, type Group, type GroupBy, grouped, noFilter } from "./rows";
+import {
+  atOnce,
+  type Column,
+  countOf,
+  type Filter,
+  filtered,
+  firstOf,
+  type Group,
+  type GroupBy,
+  grouped,
+  invoicesFor,
+  nextOrder,
+  noFilter,
+  type Order,
+  sorted,
+} from "./rows";
 import { type ChargeRow, isOn, outstanding, planned, type Split } from "./splits";
 
 const typeNames = {
   Procedure: "Procedure",
   Adjustment: "Adjustment",
   PayPlanCharge: "Payment Plan",
-  PaySplit: "Split",
-};
+} as const;
+const amounts: ReadonlySet<Column> = new Set(["AmtOrig", "AmtEnd", "This payment"]);
 
 export function SplitList({
   rows,
@@ -30,6 +48,8 @@ export function SplitList({
   splits,
   lists,
   people,
+  isInFamily,
+  invoices,
   nameOf,
   foot,
   isLocked,
@@ -49,6 +69,8 @@ export function SplitList({
   splits: readonly Split[];
   lists: Lists;
   people: readonly number[];
+  isInFamily: (PatNum: number) => boolean;
+  invoices: NonNullable<Schemas["AccountCharges"]["Invoices"]>;
   nameOf: (PatNum: number) => string;
   foot: ReactNode;
   /** Nothing can be changed. */
@@ -69,11 +91,23 @@ export function SplitList({
   const [by, setBy] = useState<GroupBy>("None");
   const [filter, setFilter] = useState<Filter>(noFilter);
   const [showsFilter, setShowsFilter] = useState(false);
+  const [showsAll, setShowsAll] = useState(false);
+  const [order, setOrder] = useState<Order | null>(null);
+  const [isHidden, setHidden] = useState(!isAllocating && lists.isOn("PaymentWindowDefaultHideSplits"));
+  const hasPlanned = lists.isOn("PrePayAllowedForTpProcs");
   const change = (more: Partial<Filter>) => setFilter((now) => ({ ...now, ...more }));
-  const shown = filtered(tab === "Outstanding" ? outstanding(rows) : planned(rows), filter);
+  const patientText = ({ charge: { PatNum, Guarantor } }: ChargeRow) =>
+    [nameOf(PatNum), Guarantor && Guarantor !== PatNum && `Guar: ${nameOf(Guarantor)}`].filter(Boolean).join(", ");
+  const clinicText = (ClinicNum: number | null) => lists.clinic(ClinicNum)?.Abbr ?? "Unassigned";
+  const all = sorted(tab === "Outstanding" ? outstanding(rows, { showsAll }) : planned(rows), order, (one) => ({
+    Patient: patientText(one),
+    Clinic: clinicText(one.charge.ClinicNum),
+    Type: one.type,
+  }));
+  const shown = filtered(all, filter, invoices);
   const [most, setMost] = useState(atOnce);
   const { groups, hidden } = firstOf(grouped(shown, by, lists, nameOf), most);
-  const count = countOf(filter) + Number(attachedOnly && !isAllocating) + Number(isSuper);
+  const count = countOf(filter) + Number(attachedOnly && !isAllocating) + Number(isSuper) + Number(showsAll);
   // Where there is little room, what tells two charges apart stays, and what this payment does.
   const isNarrow = useMedia(narrow);
   const columns = (lists.hasClinics ? 12 : 11) - (isNarrow ? 3 : 0);
@@ -114,14 +148,14 @@ export function SplitList({
           />
         </td>
         <td>{one.date || "None"}</td>
-        <td>{nameOf(one.PatNum)}</td>
+        <td className={styles.name}>{patientText(one)}</td>
         {!isNarrow && <td>{one.provider}</td>}
-        {lists.hasClinics && <td>{lists.clinic(one.charge.ClinicNum)?.Abbr ?? "Unassigned"}</td>}
-        <td>{one.code || (isNarrow ? typeNames[one.charge.Type] : "")}</td>
+        {lists.hasClinics && <td>{clinicText(one.charge.ClinicNum)}</td>}
+        <td className={isNarrow && !one.code ? styles.kind : undefined}>{one.code || (isNarrow ? one.type : "")}</td>
         <td>{one.tooth}</td>
         {!isNarrow && (
           <>
-            <td>{typeNames[one.charge.Type]}</td>
+            <td className={styles.kind}>{one.type}</td>
             <td className={styles.amount}>{showMoney(one.original)}</td>
           </>
         )}
@@ -164,21 +198,59 @@ export function SplitList({
     </tr>
   );
 
+  /** One column after the other way round, and then the oldest first again. */
+  const head = (name: Column) => (
+    <th
+      key={name}
+      scope="col"
+      className={amounts.has(name) ? styles.amount : undefined}
+      aria-sort={order?.by === name ? (order.isDown ? "descending" : "ascending") : undefined}
+    >
+      <button type="button" className={styles.sorter} onClick={() => setOrder(nextOrder(order, name))}>
+        {name}
+        {order?.by === name && <Icon name={order.isDown ? "down" : "up"} />}
+      </button>
+    </th>
+  );
+  const many = (
+    label: string,
+    things: string,
+    name: "patients" | "providers" | "clinics",
+    choices: [number, string][],
+  ) => (
+    <PickManyField
+      label={label}
+      none="All"
+      things={things}
+      values={filter[name]}
+      choices={choices.map(([value, text]) => ({ value, text }))}
+      onChange={(values) => change({ [name]: values })}
+    />
+  );
+  if (isHidden)
+    return (
+      <Card title="Splits" isFlush actions={<Button onPress={() => setHidden(false)}>Show Splits</Button>}>
+        {foot}
+      </Card>
+    );
+
   return (
     <Card
       title="Splits"
       isFlush
       actions={
         <>
-          <Segments
-            label="Splits"
-            value={tab}
-            segments={[
-              { value: "Outstanding", text: "Outstanding" },
-              { value: "TreatPlan", text: "Treat Plan" },
-            ]}
-            onChange={setTab}
-          />
+          {hasPlanned && (
+            <Segments
+              label="Splits"
+              value={tab}
+              segments={[
+                { value: "Outstanding", text: "Outstanding" },
+                { value: "TreatPlan", text: "Treat Plan" },
+              ]}
+              onChange={setTab}
+            />
+          )}
           <MenuButton
             entries={groupNames.map(({ value, text }) => ({
               text,
@@ -191,6 +263,7 @@ export function SplitList({
           <Button pressed={showsFilter} onPress={() => setShowsFilter(!showsFilter)}>
             {count > 0 ? `Filter (${count})` : "Filter"}
           </Button>
+          {!isAllocating && <Button onPress={() => setHidden(true)}>Hide Splits</Button>}
         </>
       }
     >
@@ -199,37 +272,41 @@ export function SplitList({
           <Fields columns={4}>
             <DateField label="From" value={filter.from} onChange={(from, fault) => !fault && change({ from })} />
             <DateField label="To" value={filter.to} onChange={(to, fault) => !fault && change({ to })} />
-            <PickField
-              label="Patient"
-              none="All"
-              canBeNone
-              value={filter.PatNum || null}
-              choices={people.map((PatNum) => ({ value: PatNum, text: nameOf(PatNum) }))}
-              onChange={(PatNum) => change({ PatNum: PatNum ?? 0 })}
-            />
-            <PickField
-              label="Provider"
-              none="All"
-              canBeNone
-              value={filter.ProvNum || null}
-              choices={[...new Map(rows.map((one) => [one.charge.ProvNum ?? 0, one.provider]))]
-                .filter(([ProvNum]) => ProvNum)
-                .map(([value, text]) => ({ value, text }))}
-              onChange={(ProvNum) => change({ ProvNum: ProvNum ?? 0 })}
-            />
-            {lists.hasClinics && (
-              <PickField
-                label="Clinic"
-                none="All"
-                canBeNone
-                value={filter.ClinicNum || null}
-                choices={lists
-                  .all("Clinics")
-                  .filter((one) => !one.IsHidden)
-                  .map((one) => ({ value: one.ClinicNum, text: one.Abbr }))}
-                onChange={(ClinicNum) => change({ ClinicNum: ClinicNum ?? 0 })}
-              />
+            {many(
+              "Patients",
+              "patients",
+              "patients",
+              people.map((PatNum) => [PatNum, nameOf(PatNum)]),
             )}
+            {many("Providers", "providers", "providers", [
+              ...new Map(rows.map((one) => [one.charge.ProvNum ?? 0, one.provider || "None"])),
+            ])}
+            {lists.hasClinics &&
+              many("Clinics", "clinics", "clinics", [
+                ...new Map(rows.map((one) => [one.charge.ClinicNum ?? 0, clinicText(one.charge.ClinicNum)])),
+              ])}
+            <PickManyField
+              label="Types"
+              none="All"
+              things="types"
+              values={filter.types}
+              choices={(Object.keys(typeNames) as (keyof typeof typeNames)[]).map((value) => ({
+                value,
+                text: typeNames[value],
+              }))}
+              onChange={(types) => change({ types })}
+            />
+            <PickField
+              label="Invoice"
+              none="All"
+              canBeNone
+              value={filter.StatementNum || null}
+              choices={invoicesFor(invoices, rows, filter.StatementNum).map((one) => ({
+                value: one.StatementNum,
+                text: `${date(one.DateSent) || "No date"}, #${one.StatementNum}, ${currency(cents(one.Total))}`,
+              }))}
+              onChange={(StatementNum) => change({ StatementNum: StatementNum ?? 0 })}
+            />
             <TextField label="Code" value={filter.codes} onChange={(codes) => change({ codes })} />
             <MoneyField
               label="AmtEnd from"
@@ -239,6 +316,12 @@ export function SplitList({
             <MoneyField label="AmtEnd to" value={filter.most} onChange={(most, fault) => !fault && change({ most })} />
           </Fields>
           <div className={styles.tools}>
+            <CheckField label="Show All Charges" checked={showsAll} onChange={setShowsAll} />
+            <CheckField
+              label="Only what this payment is on"
+              checked={filter.isOwn}
+              onChange={(isOwn) => change({ isOwn })}
+            />
             {!isAllocating && (
               <CheckField label="Only allocated credits" checked={attachedOnly} onChange={onAttachedOnly} />
             )}
@@ -248,6 +331,11 @@ export function SplitList({
             </Button>
           </div>
         </section>
+      )}
+      {tab === "TreatPlan" && (
+        <p className={styles.above}>
+          Treatment Planned Procedures will not be reflected in the total for this account.
+        </p>
       )}
       <div className={styles.scroll}>
         <table className={styles.list}>
@@ -259,24 +347,19 @@ export function SplitList({
               <th scope="col">
                 <span className="only-read">Pay</span>
               </th>
-              {[
-                "Date",
-                "Patient",
-                ...(isNarrow ? [] : ["Prov"]),
-                ...(lists.hasClinics ? ["Clinic"] : []),
-                "Code",
-                "Tth",
-                ...(isNarrow ? [] : ["Type"]),
-              ].map((head) => (
-                <th key={head} scope="col">
-                  {head}
-                </th>
-              ))}
-              {[...(isNarrow ? [] : ["AmtOrig"]), "AmtEnd", "This payment"].map((head) => (
-                <th key={head} scope="col" className={styles.amount}>
-                  {head}
-                </th>
-              ))}
+              {(
+                [
+                  "Date",
+                  "Patient",
+                  ...(isNarrow ? [] : (["Prov"] as const)),
+                  ...(lists.hasClinics ? (["Clinic"] as const) : []),
+                  "Code",
+                  "Tth",
+                  ...(isNarrow ? [] : (["Type", "AmtOrig"] as const)),
+                  "AmtEnd",
+                  "This payment",
+                ] as const
+              ).map(head)}
               <th scope="col">
                 <span className="only-read">More</span>
               </th>
@@ -322,7 +405,11 @@ export function SplitList({
                   <td>{nameOf(one.PatNum)}</td>
                   {!isNarrow && <td>{lists.provider(one.ProvNum)}</td>}
                   {lists.hasClinics && <td>{lists.clinic(one.ClinicNum)?.Abbr ?? "Unassigned"}</td>}
-                  <td colSpan={isNarrow ? 3 : 5}>{one.UnearnedType ? `Unearned (${name})` : name}</td>
+                  <td colSpan={isNarrow ? 3 : 5}>
+                    {one.UnearnedType ? `Unearned (${name})` : <strong className={styles.bad}>{name}</strong>}
+                    {one.PayPlanNum !== 0 && ", on a payment plan"}
+                    {!isInFamily(one.PatNum) && " (split to another family)"}
+                  </td>
                   <td className={styles.amount}>{showMoney(one.amount)}</td>
                   <td className={styles.more}>{more([one], name)}</td>
                 </tr>

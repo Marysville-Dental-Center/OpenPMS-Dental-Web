@@ -11,9 +11,18 @@ import { showMoney } from "../../../ui/money";
 import type { Lists } from "../lists";
 import { List, Part } from "../Part";
 import styles from "./Claim.module.css";
-import { claimFacts, type Fact, generalFacts, miscFacts, noPaymentText, trackedRows } from "./claim-facts";
+import {
+  claimFacts,
+  type Fact,
+  generalFacts,
+  miscFacts,
+  noPaymentText,
+  separateFacts,
+  trackedRows,
+} from "./claim-facts";
 import { type ClaimRow, type Data, storedTotals, type Totals } from "./claim-rows";
 import { steps } from "./claim-state";
+import type { About } from "./EditClaim";
 import { paymentRows } from "./finalize";
 
 type Given = { data: Data; lists: Lists };
@@ -225,28 +234,42 @@ export function Payments({
 
 export function MoreOfClaim({
   data,
+  lists,
   edit,
   attach,
 }: {
   data: Data;
-  edit: (about: string) => ReactNode;
+  lists: Lists;
+  edit: (about: About) => ReactNode;
   attach: ReactNode;
 }) {
   const files = data.Attachments;
+  const apart = separateFacts(data);
+  const ReferralNum = data.Claim.ReferringProv;
+  const who = useLists("Referrals").lists?.Referrals.find((one) => ReferralNum && one.ReferralNum === ReferralNum);
   return (
     <>
       <Card title="General" actions={edit("General")}>
-        <FactList facts={generalFacts(data)} />
+        <FactList facts={generalFacts(data, lists, [who?.LName, who?.FName].filter(Boolean).join(", "))} />
       </Card>
       <div className={styles.two}>
-        <Card title="Attachments" actions={attach}>
-          {files.length === 0 && !data.Claim.Narrative ? (
+        <Card
+          title="Attachments"
+          actions={
+            <>
+              {edit("Attachments")}
+              {attach}
+            </>
+          }
+        >
+          {files.length === 0 && !data.Claim.Narrative && apart.length === 0 ? (
             <p className={styles.quiet}>Nothing is attached.</p>
           ) : (
             <FactList
               facts={[
                 ...files.map((one) => ({ name: one.ImgType ?? "Image", value: one.DisplayedFileName ?? "" })),
                 ...(data.Claim.Narrative ? [{ name: "Narrative", value: data.Claim.Narrative }] : []),
+                ...apart,
               ]}
             />
           )}

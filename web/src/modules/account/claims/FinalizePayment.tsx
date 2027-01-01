@@ -3,24 +3,27 @@
 // check, and gives the procedures the day on which insurance paid. Later leaves the amounts without a check.
 import { useRef, useState } from "react";
 import type { Schemas } from "../../../api/types";
+import { useLists } from "../../../app/lists";
 import { useUnsaved } from "../../../app/panel";
 import { troubleOf } from "../../../app/problems";
+import { useRights } from "../../../app/rights";
 import { isInDoubt } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
-import { Button } from "../../../ui/Button";
+import { Button, blockedText } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
+import { useAsk } from "../../../ui/Dialog";
 import { type Day, useToday } from "../../../ui/dates";
 import { Fields, NoteField, TextField } from "../../../ui/Field";
 import { MoneyField } from "../../../ui/MoneyField";
 import { type Cents, toDollars } from "../../../ui/money";
-import { Panel } from "../../../ui/Panel";
+import { Panel, Section } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
 import { Segments } from "../../../ui/Segments";
 import type { Lists } from "../lists";
 import styles from "./Claim.module.css";
 import { notFinalized } from "./claim-facts";
 import type { Data } from "./claim-rows";
-import { checkBody } from "./finalize";
+import { checkBody, checkFault, makesDeposit, missingFields } from "./finalize";
 import { OfClaim, type Opened } from "./OfClaim";
 import { useClaimSaves } from "./saves";
 
@@ -58,7 +61,20 @@ function Form({
   const types = lists.defs("InsurancePaymentType");
   const waiting = notFinalized(data);
   const [isThisClaim, setThisClaim] = useState(true);
-  const [type, setType] = useState<number | null>(types.find((one) => !one.IsHidden)?.DefNum ?? null);
+  const [type, setType] = useState<number | null>(
+    lists.isOn("ClaimPaymentPickStatementType") ? null : (types.find((one) => !one.IsHidden)?.DefNum ?? null),
+  );
+  const ask = useAsk();
+  const rights = useRights();
+  const required = useLists("RequiredFields").lists;
+  const groups = lists.defs("ClaimPaymentGroups").filter((one) => !one.IsHidden);
+  const [PayGroup, setPayGroup] = useState<number | null>(groups[0]?.DefNum ?? null);
+  const hasDeposit = makesDeposit(type, lists);
+  const [deposit, setDeposit] = useState<{ day: Day | null; Batch: string; account: number | null }>({
+    day: today,
+    Batch: "",
+    account: null,
+  });
   /** Nobody typed one: what was entered on this claim. Empty: what the procedures add up to. */
   const [typed, setTyped] = useState<Cents | null | undefined>(undefined);
   const amount = typed === undefined ? (isThisClaim ? waiting : null) : typed;
@@ -68,7 +84,7 @@ function Form({
   const [DateIssued, setDateIssued] = useState<Day | null>(null);
   const [CarrierName, setCarrierName] = useState(lists.carrier(carrier));
   const [Note, setNote] = useState("");
-  const [wrong, setWrong] = useState<Partial<Record<"amount" | "posted" | "issued", boolean>>>({});
+  const [wrong, setWrong] = useState<Partial<Record<"amount" | "posted" | "issued" | "deposit", boolean>>>({});
   const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
   const [isSaving, setSaving] = useState(false);
   const isDone = useRef(false);
@@ -95,8 +111,30 @@ function Form({
     return false;
   };
   const save = async () => {
-    if (isSaving || hasWrong || !CheckDate) return false;
+    if (isSaving) return false;
+    const refuse = (text: string) => {
+      setMessage({ text, isDoubt: false });
+      return false;
+    };
     setMessage(null);
+    if (hasWrong) return refuse("Please fix data entry errors first.");
+    const fault = checkFault({ CheckDate, CarrierName, PayType: type }, lists, today);
+    if (fault) return refuse(fault);
+    const { day, Batch, account } = deposit;
+    const missing = missingFields(required ?? { RequiredFields: [] }, {
+      PaymentType: type,
+      CheckDate: DateIssued,
+      PaymentAmount: amount,
+      CheckNumber: CheckNum.trim(),
+      ...(hasDeposit && { DepositDate: day, BatchNumber: Batch.trim(), DepositAccountNumber: account }),
+    });
+    const text = "Required fields are missing or incorrect. Save anyway?";
+    if (missing.length > 0 && !(await ask({ title: "Finalize Payment", text, yes: "Save" }))) return false;
+    if (hasDeposit) {
+      if (!day) return refuse("Please enter a valid Auto Deposit Date.");
+      const why = blockedText(rights.missing("DepositSlips", { day }));
+      if (why) return refuse(why);
+    }
     setSaving(true);
     let check = made;
     if (!check) {
@@ -109,8 +147,23 @@ function Form({
     if (!isWritten) {
       const attached = check.payment.CheckAmt ?? 0;
       const CheckAmt = amount === null ? attached : toDollars(amount);
-      const fields = { CheckAmt, CheckNum, BankBranch, CheckDate, DateIssued, CarrierName, Note, PayType: type };
-      const body = checkBody(check.payment, fields, attached);
+      const fields = {
+        CheckAmt,
+        CheckNum,
+        BankBranch,
+        CheckDate,
+        DateIssued,
+        CarrierName,
+        Note,
+        PayType: type,
+        PayGroup,
+      };
+      const body = {
+        ...checkBody(check.payment, fields, attached),
+        ...(hasDeposit &&
+          day && { AutoDeposit: { DateDeposit: day, Batch, ...(account && { DepositAccountNum: account }) } }),
+        ...(missing.length > 0 && { SavedWithRequiredFieldsMissing: true }),
+      };
       const written = await saves.saveCheck(ClaimPaymentNum, body, check.etag);
       if (!written.ok) return failed(written.error);
       setWritten(true);
@@ -228,6 +281,46 @@ function Form({
             }}
           />
         </Fields>
+        {groups.length > 0 && (
+          <PickField
+            label="Claim Payment Group"
+            value={PayGroup}
+            choices={groups.map((one) => ({ value: one.DefNum, text: one.ItemName }))}
+            onChange={setPayGroup}
+          />
+        )}
+        {hasDeposit && (
+          <Section title="Auto Deposit Details">
+            <Fields>
+              <DateField
+                label="Deposit Date"
+                required
+                value={deposit.day}
+                onChange={(day, fault) => {
+                  setDeposit((before) => ({ ...before, day }));
+                  setWrong((before) => ({ ...before, deposit: fault !== null }));
+                }}
+              />
+              <TextField
+                label="Batch #"
+                value={deposit.Batch}
+                onChange={(Batch) => setDeposit((before) => ({ ...before, Batch }))}
+              />
+              <PickField
+                label="Auto Deposit Account"
+                none="None"
+                canBeNone
+                value={deposit.account}
+                choices={lists
+                  .defs("AutoDeposit")
+                  .filter((one) => !one.IsHidden)
+                  .map((one) => ({ value: one.DefNum, text: one.ItemName }))}
+                onChange={(account) => setDeposit((before) => ({ ...before, account }))}
+              />
+            </Fields>
+            <p className={styles.quiet}>A deposit of the same amount is made with this payment.</p>
+          </Section>
+        )}
         <TextField label="Carrier Name" value={CarrierName} onChange={setCarrierName} />
         <NoteField label="Note" rows={2} value={Note} onChange={setNote} />
         {isThisClaim && amount !== null && amount !== waiting && (

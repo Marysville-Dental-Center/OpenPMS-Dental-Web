@@ -9,6 +9,7 @@ const lists = new Lists({
   Carriers: [{ CarrierNum: 1, CarrierName: "Sample Insurance" }],
   ClaimForms: [{ ClaimFormNum: 3, Description: "Sample form" }],
   Providers: [{ ProvNum: 91, Abbr: "EXAM" }],
+  ProcedureCodes: [],
   Defs: [{ DefNum: 5, Category: "ClaimCustomTracking", ItemName: "Called the insurance", ItemOrder: 1 }],
 } as never);
 const valuesOf = (facts: readonly { name: string; value: string }[]) =>
@@ -37,13 +38,14 @@ test("what goes along, in words", () => {
   const data = dataOf({
     claim: { PlaceService: "PatientsHome", AccidentRelated: "A", IsProsthesis: "R", IsOrtho: true },
   });
-  expect(valuesOf(generalFacts(data))).toMatchObject({
+  expect(valuesOf(generalFacts(data, lists))).toMatchObject({
     "Place of Service": "Patient's Home",
     "Accident Related": "Auto",
-    "Crown, Bridge, or Denture": "Replacement",
+    // There is none on this claim, whatever its own box says.
+    "Crown, Bridge, or Denture": "No",
     "Is For Ortho": "Yes",
   });
-  expect(valuesOf(generalFacts(dataOf()))).toMatchObject({
+  expect(valuesOf(generalFacts(dataOf(), lists))).toMatchObject({
     "Accident Related": "No",
     "Crown, Bridge, or Denture": "No",
   });

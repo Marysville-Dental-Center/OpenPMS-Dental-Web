@@ -47,7 +47,10 @@ export const paymentTypes = (lists: Lists, now: number): readonly { value: numbe
 /** What a new payment begins with. */
 export const newFields = (today: Day, lists: Lists, ClinicNum: number): Fields => ({
   PayDate: today,
-  PayType: lists.defs("PaymentTypes").find((one) => !one.IsHidden)?.DefNum ?? 0,
+  // Where the practice wants to be asked, somebody has to choose it.
+  PayType: lists.isOn("PaymentsPromptForPayType")
+    ? 0
+    : (lists.defs("PaymentTypes").find((one) => !one.IsHidden)?.DefNum ?? 0),
   amount: 0,
   ClinicNum,
   CheckNum: "",
@@ -150,7 +153,7 @@ export function paymentFault(
   if (PayDate > today && !mayBeLater) return "Payment date cannot be in the future.";
   if (isTransfer && amount !== 0) return "Amount must be zero for a transfer.";
   if (!isTransfer && amount === 0 && splits.length === 0) return "Please enter an amount or create payment splits.";
-  if (!isTransfer && amount !== 0 && !PayType) return "A payment type must be selected.";
+  if (!isTransfer && !PayType) return "A payment type must be selected.";
   const isFree = (one: Split) => !one.ProcNum && !one.AdjNum && !one.UnearnedType && !one.PayPlanNum;
   if (isEnforced(lists) && splits.some(isFree))
     return "A procedure, adjustment, unearned type, or payment plan must be selected for each of the payment splits. In order to save this payment, verify that all attached payment splits meet this criteria.";
@@ -212,6 +215,35 @@ export function paymentBody(
 /** The answer to `plan_overpaid` goes into a field of its own. */
 export function planOverpayment(answer: string | undefined): Pick<Body, "PlanOverpayment"> {
   return answer === "Principal" || answer === "Prepayment" ? { PlanOverpayment: answer } : {};
+}
+
+const achWords = {
+  PaySimpleAchPosted: "Posted",
+  PaySimpleAchSettled: "Settled",
+  PaySimpleAchFailed: "Failed",
+} as const;
+/** "ACH status: Posted", of money that PaySimple takes from a bank account. It can still change until it has failed. */
+export function achStatus(stored: Schemas["Payment"] | null | undefined, lists: Lists) {
+  const { PaymentStatus = "None", ExternalId } = stored ?? {};
+  if (PaymentStatus === "None" || !lists.find("Programs", "ProgName", "PaySimple")?.Enabled) return undefined;
+  return {
+    text: `ACH status: ${achWords[PaymentStatus]}`,
+    canCheck: Boolean(ExternalId?.trim()) && PaymentStatus !== "PaySimpleAchFailed",
+  };
+}
+/** What PaySimple said when it was asked now. */
+export function achAnswer(answer: Schemas["SystemPaySimpleAchCheck"]): string {
+  const { Checked, SkippedNoCredentials, SkipReason, PaymentStatusBefore, PaymentStatus, Problems = [] } = answer;
+  if (!Checked) {
+    if (SkippedNoCredentials) return "The payment was not checked: its clinic has no PaySimple credentials in the API.";
+    return `The payment was not checked${SkipReason?.trim() ? `: ${SkipReason.trim()}` : "."}`;
+  }
+  const wordOf = (status: string | null | undefined) => achWords[status as keyof typeof achWords] ?? status ?? "none";
+  const first =
+    PaymentStatusBefore === PaymentStatus
+      ? "PaySimple has no change for this payment."
+      : `The payment's status changed from ${wordOf(PaymentStatusBefore)} to ${wordOf(PaymentStatus)}.`;
+  return [first, ...Problems].join(" ");
 }
 
 export type PaymentAction = "save" | "changeAmount" | "addSplit" | "delete" | "refund";

@@ -490,6 +490,57 @@ test("Edit sends only what was changed", async () => {
   await waitFor(() => expect(screen.queryByRole("complementary", { name: "Edit Claim" })).toBe(null));
 });
 
+test("Place of Service goes to the claim's procedures first, and back when the claim isn't taken", async () => {
+  refusals = { "POST /claims/14/Save": { status: 409, code: "made_up" } };
+  open();
+  await list();
+  press("Edit General");
+  const place = (await screen.findByLabelText("Place of Service")) as HTMLSelectElement;
+  const home = within(place).getByRole("option", { name: "Patient's Home" }) as HTMLOptionElement;
+  fireEvent.change(place, { target: { value: home.value } });
+  press("Save");
+  const toProcedures = { ProcNums: [11, 12], Source: "EditClaim" };
+  await waitFor(() =>
+    expect(saves()).toMatchObject([
+      ["POST /procedurelogs/EditAll", { ...toProcedures, PlaceService: "PatientsHome" }],
+      ["POST /claims/14/Save", { Claim: { PlaceService: "PatientsHome" } }],
+      ["POST /procedurelogs/EditAll", { ...toProcedures, PlaceService: "Office" }],
+    ]),
+  );
+});
+
+test("Edit Attachments and Edit Misc: what is sent separately, and the fields of a medical claim", async () => {
+  open();
+  await list();
+  press("Edit Attachments");
+  const panel = within(await screen.findByRole("complementary", { name: "Edit Claim: Attachments" }));
+  type(panel.getByLabelText("Radiographs"), "300");
+  expect(panel.getByText("Enter a whole number up to 255.")).toBeTruthy();
+  type(panel.getByLabelText("Radiographs"), "2");
+  fireEvent.click(panel.getByRole("checkbox", { name: "Perio Chart" }));
+  await expectNoAxeFaults(document.body);
+  press("Save");
+  await waitFor(() =>
+    expect(saves()).toMatchObject([
+      ["POST /claims/14/Save", { Claim: { Radiographs: 2, AttachedFlags: "Perio,Mail" } }],
+    ]),
+  );
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Edit Claim: Attachments" })).toBe(null));
+  press("Edit Misc");
+  const misc = within(await screen.findByRole("complementary", { name: "Edit Claim: Misc" }));
+  expect(misc.queryByLabelText("Type of Bill (3 digit)")).toBe(null);
+  fireEvent.change(misc.getByLabelText("Med/Dent"), { target: { value: "2" } });
+  type(misc.getByLabelText("Type of Bill (3 digit)"), "831");
+  type(misc.getByLabelText("Condition code 1"), "C1");
+  await expectNoAxeFaults(document.body);
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(2));
+  expect(saves()[1]).toMatchObject([
+    "POST /claims/14/Save",
+    { Claim: { MedType: "Institutional", UniformBillType: "831" }, ConditionCodes: { Code0: "C1" } },
+  ]);
+});
+
 const reasons = async () =>
   (await screen.findByLabelText("Reasons underpaid (shows on patient bill)")) as HTMLTextAreaElement;
 

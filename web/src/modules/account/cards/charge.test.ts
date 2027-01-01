@@ -101,7 +101,7 @@ test("a sale names the payment that it makes, and that the server runs it", () =
     Amount: 85,
     TerminalID: "T1",
     SaveCardChosen: true,
-    Payment: { PatNum: 1, PayDate: "2027-01-01", PayType: 21, ClinicNum: null, Splits: [] },
+    Payment: { PatNum: 1, PayDate: "2027-01-01", ClinicNum: null, Splits: [] },
     ComputerName: "Web, FRONT-1",
     CanRun: true,
     CanWait: true,
@@ -126,6 +126,9 @@ test("the type is left to the card company's setup when none is chosen, and a st
     PayNote: "x",
   });
   expect(draftOf({ ...body, PayNum: 5 } as never)).not.toHaveProperty("PayNote");
+  const typed = { ...body, PayType: 21 } as never;
+  expect(draftOf(typed)).not.toHaveProperty("PayType");
+  expect(draftOf(typed, { hasChosenType: true })).toMatchObject({ PayType: 21 });
 });
 
 test("what goes back is the charge that the payment has", () => {

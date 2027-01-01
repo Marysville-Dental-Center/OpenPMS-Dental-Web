@@ -76,12 +76,18 @@ export interface ChargeRow {
   left: Cents;
 }
 
-const typeNames = {
-  Procedure: "Procedure",
-  Adjustment: "Adjustment",
-  PayPlanCharge: "PayPlanCharge",
-  PaySplit: "PaySplit",
-} as const;
+/** What it is, with the words of its procedure or adjustment, and for a plan's charge what it is for. */
+export function typeText(charge: Charge, lists: Lists): string {
+  const work = charge.Procedure?.Descript;
+  const adjustment = lists.defName(charge.AdjType) || "Adjustment";
+  if (charge.Type === "Procedure") return work || "Procedure";
+  if (charge.Type === "Adjustment") return adjustment;
+  const of =
+    charge.PlanPart === "Interest"
+      ? "Interest"
+      : work || (charge.ProcNum ? "Procedure" : charge.AdjNum ? adjustment : "Unattached");
+  return `Payment Plan Charge: ${of}`;
+}
 
 /** In the order of the API: the oldest first, which is the order in which they are paid. `attachedOnly`: only allocated credits count. */
 export const chargeRows = (
@@ -105,7 +111,7 @@ export const chargeRows = (
         provider: lists.provider(charge.ProvNum),
         code: charge.Type === "Adjustment" ? "Adjust" : code,
         tooth: toothShown(charge.Procedure?.ToothNum ?? "", lists.numbering),
-        type: typeNames[charge.Type],
+        type: typeText(charge, lists),
         original: cents(charge.AmountOriginal),
         open,
         here,
@@ -114,8 +120,10 @@ export const chargeRows = (
     });
 
 /** Outstanding: what is still owed, and what this payment is on. Treat Plan has the planned work. */
-export const outstanding = (rows: readonly ChargeRow[]): readonly ChargeRow[] =>
-  rows.filter((one) => !(one.isPlanned && one.charge.Type === "Procedure") && (one.left !== 0 || one.here !== 0));
+export const outstanding = (rows: readonly ChargeRow[], { showsAll = false } = {}): readonly ChargeRow[] =>
+  rows.filter(
+    (one) => !(one.isPlanned && one.charge.Type === "Procedure") && (showsAll || one.left !== 0 || one.here !== 0),
+  );
 export const planned = (rows: readonly ChargeRow[]): readonly ChargeRow[] =>
   rows.filter((one) => one.isPlanned && one.charge.Type === "Procedure");
 
@@ -204,6 +212,24 @@ export function propose({ amount, payer, charges, first, prefersPayer }: Proposa
   return left > 0 ? [...splits, freeSplit(payer, left, lists)] : splits;
 }
 
+/** What each of a family owes, the payer first. */
+export interface Owing extends Payer {
+  owes: Cents;
+}
+/** Where the practice splits by hand: each gets what they owe, the payer first, and the payer what is left then. */
+export function overFamily(amount: Cents, family: readonly Owing[], ClinicNum: number, lists: Lists): readonly Split[] {
+  let left = amount;
+  const parts = family.map(({ owes }) => {
+    const part = Math.max(0, Math.min(left, owes));
+    left -= part;
+    return part;
+  });
+  return family.flatMap((one, at) => {
+    const part = (parts[at] ?? 0) + (at === 0 ? left : 0);
+    return part === 0 ? [] : [freeSplit({ ...one, ClinicNum }, part, lists)];
+  });
+}
+
 /** Where the rest goes that is on no charge, as it is called: the unearned type, or else the provider. */
 export function restName({ ProvNum }: Payer, lists: Lists): string {
   const { UnearnedType } = freeSplit({ PatNum: 0, ClinicNum: 0, ProvNum }, 0, lists);
@@ -266,8 +292,8 @@ export function splitFault(split: Split, charges: readonly Charge[], lists: List
   const isOfPlannedWork = Boolean(ProcNum) && status === "TP";
   if (PayPlanNum && UnearnedType && isOfPlannedWork)
     return "Treatment planned unearned cannot be applied to payment plans.";
-  const isPlanPrepayment = UnearnedType && UnearnedType === Number(lists.text("DynamicPayPlanPrepaymentUnearnedType"));
-  if (PayPlanNum && isPlanPrepayment && (ProcNum || AdjNum))
+  const isAhead = UnearnedType && UnearnedType === Number(lists.text("DynamicPayPlanPrepaymentUnearnedType"));
+  if (PayPlanNum && isAhead && (ProcNum || AdjNum))
     return "A payment plan prepayment cannot also be attached to a procedure or an adjustment.";
   if (isEnforced(lists) && UnearnedType && ProcNum && !isOfPlannedWork && !split.isEditAnyway)
     return "Cannot have an unallocated split that also has an attached procedure.";

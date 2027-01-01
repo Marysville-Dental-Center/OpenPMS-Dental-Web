@@ -6,6 +6,7 @@ import { type Cents, showMoney } from "../../../ui/money";
 import { timeFrom } from "../../../ui/times";
 import type { Lists } from "../lists";
 import { cents, date } from "../words";
+import { attachedKinds, flagsOf, prosthesisOf, wayOf } from "./claim-more";
 import type { Data } from "./claim-rows";
 import { typeText } from "./claim-state";
 
@@ -110,14 +111,22 @@ export function claimFacts(data: Data, lists: Lists): readonly Fact[] {
 }
 
 /** What the insurance is told beside the procedures. */
-export function generalFacts({ Claim }: Data): readonly Fact[] {
+export function generalFacts(data: Data, lists: Lists, referral = ""): readonly Fact[] {
+  const { Claim } = data;
+  const prosthesis = prosthesisOf(data, lists);
   const yesOrNo = (isSo: boolean) => (isSo ? "Yes" : "No");
   return [
     { name: "Place of Service", value: places[Claim.PlaceService ?? "Office"] },
     { name: "Employment Related", value: Claim.EmployRelated ?? "Unknown" },
     { name: "Accident Related", value: textOf(accidentChoices, Claim.AccidentRelated) },
-    { name: "Crown, Bridge, or Denture", value: textOf(prosthesisChoices, Claim.IsProsthesis || "N") },
+    { name: "Crown, Bridge, or Denture", value: textOf(prosthesisChoices, prosthesis.code) || "Not chosen" },
+    ...(prosthesis.prior ? [{ name: "Prior Date of Placement", value: date(prosthesis.prior) }] : []),
     { name: "Is For Ortho", value: yesOrNo(Claim.IsOrtho ?? false) },
+    ...(Claim.OrthoDate ? [{ name: "Date of Placement", value: date(Claim.OrthoDate) }] : []),
+    ...(Claim.OrthoTotalM || Claim.OrthoRemainM
+      ? [{ name: "Months Total, Months Remaining", value: `${Claim.OrthoTotalM ?? 0}, ${Claim.OrthoRemainM ?? 0}` }]
+      : []),
+    ...(referral ? [{ name: "Referring Provider", value: referral }] : []),
     { name: "Referral Number", value: Claim.RefNumString ?? "" },
     { name: "Predeterm Number", value: Claim.PreAuthString ?? "" },
     { name: "Claim Note (this will show on the claim when submitted)", value: Claim.ClaimNote ?? "" },
@@ -130,6 +139,28 @@ export function miscFacts({ Claim, PreparedClaimIdentifier }: Data): readonly Fa
     { name: "Claim Identifier (CLM01)", value: Claim.ClaimIdentifier || (PreparedClaimIdentifier ?? "") },
     { name: "Prior Authorization", value: Claim.PriorAuthorizationNumber ?? "" },
     { name: "Original Ref. Num", value: Claim.OrigRefNum ?? "" },
+    ...(Claim.ShareOfCost ? [{ name: "Share of Cost Amount", value: showMoney(cents(Claim.ShareOfCost)) }] : []),
+    ...(Claim.MedType && Claim.MedType !== "Dental" ? [{ name: "Med/Dent", value: Claim.MedType }] : []),
+  ];
+}
+
+/** What is said to be sent separately: by mail, or as files with a number. */
+export function separateFacts(data: Data): readonly Fact[] {
+  const { Radiographs, AttachedImages, AttachedModels, AttachedFlags, AttachmentID } = data.Claim;
+  const flags = flagsOf(AttachedFlags);
+  const counts = [
+    { name: "Radiographs", value: String(Radiographs || "") },
+    { name: "Oral Images", value: String(AttachedImages || "") },
+    { name: "Models", value: String(AttachedModels || "") },
+  ].filter((one) => one.value);
+  const kinds = attachedKinds.filter((one) => flags.includes(one.flag)).map((one) => one.text);
+  const all = [...counts, ...(kinds.length > 0 ? [{ name: "Also", value: kinds.join(", ") }] : [])];
+  return [
+    ...all,
+    ...(all.length > 0
+      ? [{ name: "How they are sent", value: wayOf(data, flags) === "Mail" ? "By Mail" : "Electronically" }]
+      : []),
+    ...(AttachmentID ? [{ name: "Attachment ID Number", value: AttachmentID }] : []),
   ];
 }
 

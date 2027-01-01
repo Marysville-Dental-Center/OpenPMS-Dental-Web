@@ -4,7 +4,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { ApiError } from "../../../api/client";
+import { ApiError, ask as askApi } from "../../../api/client";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { useLists } from "../../../app/lists";
@@ -42,7 +42,10 @@ import { allocate, unearnedOf } from "./allocate";
 import { EditSplit } from "./EditSplit";
 import { OpenCard } from "./OpenCard";
 import styles from "./Payment.module.css";
+import { onPlan } from "./pay-plans";
 import {
+  achAnswer,
+  achStatus,
   balanceSaved,
   deleteQuestion,
   depositAccounts,
@@ -62,6 +65,7 @@ import { Receipt } from "./ReceiptPanel";
 import { Refund } from "./Refund";
 import { receiptForm, receiptName } from "./receipt";
 import { workOf } from "./refund-work";
+import { SelectPayPlan } from "./SelectPayPlan";
 import { SplitList } from "./SplitList";
 import { usePaymentSaves } from "./saves";
 import {
@@ -71,6 +75,7 @@ import {
   freeSplit,
   freeSplits,
   isByHand,
+  overFamily,
   type Payer,
   payCharge,
   payRows,
@@ -171,12 +176,16 @@ export function PaymentForm({
   const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
   /** The answer to one's own save got lost: a newer payment is then probably one's own. */
   const [isOwnChange, setOwnChange] = useState(false);
-  const [busy, setBusy] = useState<"save" | "delete" | "leave" | "email" | null>(null);
+  const [busy, setBusy] = useState<"save" | "delete" | "leave" | "email" | "ach" | null>(null);
   /** Saved or gone, and where one goes then. */
   const [end, setEnd] = useState<{ address: string | null } | null>(null);
   const [card, setCard] = useState<Task | null>(null);
   const [isCharging, setCharging] = useState(false);
   /** The card was charged, or given its money back: the payment that is there now. */
+  const [choosing, setChoosing] = useState<{
+    plans: PaymentWindow["PayPlans"];
+    choose: (PayPlanNum: number) => void;
+  } | null>(null);
   const [charged, setCharged] = useState<number | null>(null);
   /** One that isn't settled. Where a person has to settle it, the payment can be entered by hand meanwhile; no card is charged again. */
   const [openCard, setOpenCard] = useState<Transaction | null>(null);
@@ -294,6 +303,19 @@ export function PaymentForm({
     setEditing(null);
   };
   const left = leftToSplit(fields, splits);
+  const changeClinic = async (ClinicNum: number) => {
+    change({ ClinicNum });
+    if (splits.every((one) => one.ClinicNum === ClinicNum)) return;
+    if (
+      await ask({
+        title: "Change clinic for all splits?",
+        text: "Each split of this payment gets it.",
+        yes: "Change",
+        no: "Leave",
+      })
+    )
+      setSplits(splits.map((one) => ({ ...one, ClinicNum })));
+  };
 
   // ---- What one does --------------------------------------------------------------------------------------------------------------------
 
@@ -327,8 +349,8 @@ export function PaymentForm({
     return { text, isDoubt: isInDoubt(error) };
   };
   /** What a save sends, or why it can't. */
-  const ready = (): string | ReturnType<typeof paymentBody> => {
-    const all = withRest(fields, splits, payer, lists);
+  const ready = (own = splits): string | ReturnType<typeof paymentBody> => {
+    const all = withRest(fields, own, payer, lists);
     const fault =
       (surcharge && wrong.has("surcharge") && "Please enter a valid amount for 'Surcharge Fee'.") ||
       ([...wrong].some((field) => field !== "surcharge") && "Please fix data entry errors first.") ||
@@ -337,9 +359,60 @@ export function PaymentForm({
     if (fault) return fault;
     return paymentBody({ PatNum: payerNum, Payment: stored }, fields, all, { isFromCollections: source === "Agency" });
   };
-  const save = async () => {
+  /** Splits by hand, and there are none: whom and what the payment is for. `null`: somebody goes back to it. */
+  const splitsByHand = async (): Promise<readonly Split[] | null> => {
+    if (!isByHand(lists) || isTransfer || fields.amount <= 0 || splits.length > 0) return splits;
+    const family = window.Patients.filter((one) => one.IsInFamily);
+    if (family.length > 1) {
+      const query = { Path: { PatNum }, Query: { IsFamily: true, Entries: false } } as const;
+      const { Family, InsEstimates = [] } = (await askApi("getAccountModule", query)).data;
+      const isWhole = lists.isOn("BalancesDontSubtractIns");
+      const owing = (Family?.Members ?? []).map(({ PatNum: number = 0, EstBalance }) => ({
+        ...payerOf(number),
+        owes:
+          cents(EstBalance) -
+          InsEstimates.filter((one) => !isWhole && one.PatNum === number).reduce(
+            (all, one) => all + cents(one.InsPayEst) + cents(one.WriteOff),
+            0,
+          ),
+      }));
+      const ordered = owing.toSorted(
+        (one, other) => Number(other.PatNum === payerNum) - Number(one.PatNum === payerNum),
+      );
+      const [first] = ordered;
+      const text = `The payment is more than ${nameOf(payerNum)} owes.`;
+      const title = "Apply part of payment to other family members?";
+      if (first && first.PatNum === payerNum && fields.amount > first.owes)
+        if (await ask({ title, text, yes: "Apply", no: "No" }))
+          return overFamily(fields.amount, ordered, fields.ClinicNum, lists);
+    }
+    const plans = window.PayPlans.filter((one) => one.PayPlanNum && (one.Type === "Patient" || one.Type === "Dynamic"));
+    const split = freeSplit(payer, fields.amount, lists);
+    if (plans.length === 0) return [split];
+    const PayPlanNum = await new Promise<number>((resolve) => setChoosing({ plans, choose: resolve }));
+    setChoosing(null);
+    return [onPlan(split, PayPlanNum)];
+  };
+  const prepay = async () => {
+    if (fields.amount === 0) return setMessage({ text: "Amount cannot be zero.", isDoubt: false });
+    const text = "This will replace all Payment Splits with one split for the total amount. Continue?";
+    if (splits.length > 0 && !(await ask({ title: "Prepay", text, yes: "Continue" }))) return;
+    const UnearnedType = Number(lists.text("PrepaymentUnearnedType")) || 0;
+    const all = [{ ...freeSplit(payer, fields.amount, lists), ProvNum: 0, UnearnedType }];
+    setSplits(all);
+    await save(all);
+  };
+  const save = async (given?: readonly Split[]) => {
     if (busy || isOff(blocks.save)) return;
-    const body = ready();
+    let all = given;
+    try {
+      all ??= (await splitsByHand()) ?? undefined;
+    } catch (error) {
+      return setMessage(failed(error));
+    }
+    if (!all) return;
+    if (all !== splits) setSplits(all);
+    const body = ready(all);
     if (typeof body === "string") return setMessage({ text: body, isDoubt: false });
     setMessage(null);
     setBusy("save");
@@ -444,6 +517,16 @@ export function PaymentForm({
     : {
         why: "Refund adjustment type has not been set. Please go to Setup | Preferences | Account - General | Adjustments to fix this.",
       };
+  const ach = achStatus(stored, lists);
+  const checkAch = async () => {
+    if (!stored?.PayNum || busy) return;
+    setMessage(null);
+    setBusy("ach");
+    const checked = await saves.checkAch(stored.PayNum);
+    setBusy(null);
+    if (!checked.ok) return setMessage(failed(checked.error));
+    tell({ kind: checked.data.Checked ? "info" : "warning", text: achAnswer(checked.data) });
+  };
   const more: MenuEntries = [
     ...(lists.isOn("AllowEmailCCReceipt")
       ? [
@@ -451,6 +534,15 @@ export function PaymentForm({
             text: "E-Mail Receipt",
             onSelect: () => void emailReceipt(),
             ...firstOf(rights.missing("EmailSend"), noReceipt),
+          },
+        ]
+      : []),
+    ...(ach?.canCheck
+      ? [
+          {
+            text: "Check ACH status",
+            onSelect: () => void checkAch(),
+            ...firstOf(rights.missing("PaymentEdit", { day: stored?.PayDate ?? undefined }), unsaved),
           },
         ]
       : []),
@@ -485,7 +577,7 @@ export function PaymentForm({
     if (body.CheckNum || body.BankBranch) return "Clear Check # and Bank-Branch first: a payment by card has none.";
     if (stored && fields.PayNote !== (stored.PayNote ?? ""))
       return "Save the note first: a card payment leaves the note of a stored payment as it is.";
-    return draftOf(body);
+    return draftOf(body, { hasChosenType: lists.isOn("PaymentsPromptForPayType") });
   };
   const showCharged = (PayNum: number) => {
     if (PayNum === stored?.PayNum) onShowNewer();
@@ -574,6 +666,7 @@ export function PaymentForm({
           title="Payment"
           actions={
             <>
+              {ach && <Quiet>{ach.text}</Quiet>}
               <Quiet>{`Entry Date ${date(stored?.DateEntry ?? today)}`}</Quiet>
               {!isAllocating && !isTransfer && !isCard && (
                 <Button
@@ -665,7 +758,7 @@ export function PaymentForm({
                     .all("Clinics")
                     .filter((one) => !one.IsHidden || one.ClinicNum === fields.ClinicNum)
                     .map((one) => ({ value: one.ClinicNum, text: one.Abbr }))}
-                  onChange={(ClinicNum) => change({ ClinicNum: ClinicNum ?? 0 })}
+                  onChange={(ClinicNum) => void changeClinic(ClinicNum ?? 0)}
                 />
               )}
               {accounts.length > 0 && (
@@ -764,6 +857,8 @@ export function PaymentForm({
           splits={splits}
           lists={lists}
           people={window.Patients.map((one) => one.PatNum)}
+          isInFamily={(number) => people.has(number)}
+          invoices={window.AccountCharges.Invoices ?? []}
           nameOf={nameOf}
           isLocked={isLocked}
           isAllocating={isAllocating}
@@ -785,6 +880,16 @@ export function PaymentForm({
                     onPress={() => setEditing({ split: freeSplit(payer, Math.max(0, left), lists), isNew: true })}
                   >
                     Add Split
+                  </Button>
+                  <Button
+                    {...firstOf(
+                      blocks.addSplit,
+                      blocks.save,
+                      isAmountFixed ? { why: "The amount stays as it is." } : {},
+                    )}
+                    onPress={() => void prepay()}
+                  >
+                    Prepay
                   </Button>
                   <Button
                     {...(splits.length === 0 ? { why: "There are none." } : isLocked ? blocks.changeAmount : {})}
@@ -838,6 +943,7 @@ export function PaymentForm({
           </Card>
         </div>
       </div>
+      {choosing && <SelectPayPlan plans={choosing.plans} lists={lists} nameOf={nameOf} onChoose={choosing.choose} />}
       {editing && (
         <EditSplit
           key={editing.split.key}
@@ -845,6 +951,7 @@ export function PaymentForm({
           rows={rows}
           others={splits}
           payment={fields.amount}
+          payDay={fields.PayDate}
           window={window}
           lists={lists}
           nameOf={nameOf}

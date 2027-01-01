@@ -7,6 +7,7 @@ import {
   freeSplits,
   isOn,
   outstanding,
+  overFamily,
   payCharge,
   payRows,
   planned,
@@ -15,6 +16,7 @@ import {
   splitFault,
   splitOn,
   storedSplits,
+  typeText,
 } from "./splits";
 import { adjusted, ofPlan, owed, payer, work } from "./testing";
 
@@ -66,10 +68,10 @@ test("the list: what is left before this payment, what it takes, what is left th
   expect(
     rows.map(({ code, tooth, type, original, open, here, left }) => [code, tooth, type, original, open, here, left]),
   ).toEqual([
-    ["EX001", "19", "Procedure", 32000, 3880, 3880, 0],
-    ["Adjust", "", "Adjustment", 1435, 1435, 1120, 315],
-    ["EX001", "19", "Procedure", 32000, 1285, 0, 1285],
-    ["EX001", "19", "Procedure", 32000, 20000, 0, 20000],
+    ["EX001", "19", "Made-up filling", 32000, 3880, 3880, 0],
+    ["Adjust", "", "Made-up Discount", 1435, 1435, 1120, 315],
+    ["EX001", "19", "Made-up filling", 32000, 1285, 0, 1285],
+    ["EX001", "19", "Made-up filling", 32000, 20000, 0, 20000],
   ]);
   expect(outstanding(rows).map(({ key }) => key)).toEqual(["procedure 11", "adjustment 12", "procedure 13"]);
   expect(planned(rows).map(({ key }) => key)).toEqual(["procedure 14"]);
@@ -168,4 +170,28 @@ test("payment plans: one is taken, several are shown, a closed one is asked abou
   const split = splitOn(ofPlan(21, 50), 1000, lists);
   expect(onPlan(split, 15)).toMatchObject({ PayPlanChargeNum: 21, PayPlanDebitType: "Principal" });
   expect(onPlan(split, 0)).toMatchObject({ PayPlanNum: 0, PayPlanChargeNum: 0, PayPlanDebitType: "Unknown" });
+});
+
+test("split by hand over the family: each what they owe, the payer first and with what is left then", () => {
+  const family = [
+    { ...payer, owes: 2000 },
+    { PatNum: 2, ClinicNum: 0, ProvNum: 92, owes: -500 },
+    { PatNum: 3, ClinicNum: 0, ProvNum: 93, owes: 1500 },
+  ];
+  const parts = (amount: number) =>
+    overFamily(amount, family, 0, byHand).map((one) => [one.PatNum, one.ProvNum, one.amount]);
+  expect(parts(2500)).toEqual([
+    [1, 91, 2000],
+    [3, 93, 500],
+  ]);
+  expect(parts(5000)).toEqual([
+    [1, 91, 3500],
+    [3, 93, 1500],
+  ]);
+});
+
+test("what a charge is, in the words of its work", () => {
+  expect(typeText(work(11, 38.8), lists)).toBe("Made-up filling");
+  expect(typeText(ofPlan(21, 50), lists)).toBe("Payment Plan Charge: Unattached");
+  expect(typeText(ofPlan(21, 5, { PlanPart: "Interest" }), lists)).toBe("Payment Plan Charge: Interest");
 });

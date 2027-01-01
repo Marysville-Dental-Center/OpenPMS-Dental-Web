@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
+import { listsOf } from "../testing";
 import {
+  allowedSchedule,
   capitationWriteOff,
   partsOf,
   patientPortion,
@@ -148,4 +150,30 @@ test("what isn't billed has no amounts, and history only its days", () => {
     estimate: true,
     claim: true,
   });
+});
+
+test("Edit Allowed Amt: which fee schedule, and why not", () => {
+  const schedules = [
+    { FeeSchedNum: 3, Description: "Made-up fees" },
+    { FeeSchedNum: 4, Description: "Old fees", IsHidden: true },
+  ];
+  const of = (plan: object, prefs = {}) =>
+    allowedSchedule(
+      {
+        ClaimProc: { PlanNum: 61 },
+        InsPlans: [{ PlanNum: 61, PlanType: "", ...plan }],
+        InsSubs: [{ InsSubNum: 71, PlanNum: 61 }],
+        PatPlans: [{ InsSubNum: 71, Ordinal: 1 }],
+        Procedure: { CodeNum: 1 },
+      } as never,
+      schedules,
+      listsOf({ prefs }),
+    );
+  expect(of({ AllowedFeeSched: 3 })).toMatchObject({ schedule: { FeeSchedNum: 3 }, needsSetup: false });
+  expect(of({ PlanType: "p", FeeSched: 3 })).toMatchObject({ schedule: { FeeSchedNum: 3 }, needsSetup: true });
+  expect(of({ FeeSched: 3 }).why).toMatch(/^Plan must either be a PPO type/);
+  expect(of({ AllowedFeeSched: 4 }).why).toMatch(/is hidden/);
+  const book = { AllowedFeeSched: 3, IsBlueBookEnabled: true };
+  expect(of(book, { AllowedFeeSchedsAutomate: "2" }).why).toMatch(/Blue Book feature is on/);
+  expect(of(book).schedule?.FeeSchedNum).toBe(3);
 });

@@ -2,6 +2,8 @@
 import { expect, test } from "vitest";
 import { listsOf } from "../testing";
 import {
+  achAnswer,
+  achStatus,
   afterPayment,
   balanceSaved,
   depositAccounts,
@@ -55,6 +57,9 @@ test("what has to be put right, in the words of Open PMS", () => {
   expect(fault({ isTransfer: true })).toBe("Amount must be zero for a transfer.");
   expect(fault({ amount: 0 }, [])).toBe("Please enter an amount or create payment splits.");
   expect(fault({ PayType: 0 })).toBe("A payment type must be selected.");
+  expect(fault({ PayType: 0, amount: 0 })).toBe("A payment type must be selected.");
+  // Where the practice wants to be asked, none is chosen at the beginning.
+  expect(newFields(today, listsOf({ prefs: { PaymentsPromptForPayType: "1" } }), 0).PayType).toBe(0);
   expect(fault({ amount: 4000 })).toBe("Split totals must equal payment amount.");
   const free = splits.map((one) => ({ ...one, ProcNum: 0, AdjNum: 0 }));
   expect(fault({}, free)).toMatch(/^A procedure, adjustment, unearned type, or payment plan must be selected/);
@@ -185,4 +190,25 @@ test("the accounts of a payment type, by the practice's list", () => {
   } as never;
   expect(depositAccounts(1, books).map((one) => one.text)).toEqual(["Made-up bank", "Account 15"]);
   expect(depositAccounts(2, books)).toEqual([]);
+});
+
+test("the ACH status of a payment with PaySimple, and what it says when it is asked", () => {
+  const Programs = [{ ProgramNum: 3, ProgName: "PaySimple", Enabled: true }] as never;
+  const withIt = listsOf({ Programs });
+  const payment = { PaymentStatus: "PaySimpleAchPosted" as const, ExternalId: "x1" };
+  expect(achStatus(payment, withIt)).toEqual({ text: "ACH status: Posted", canCheck: true });
+  expect(achStatus({ ...payment, PaymentStatus: "PaySimpleAchFailed" }, withIt)?.canCheck).toBe(false);
+  expect(achStatus(payment, listsOf())).toBeUndefined();
+  expect(achStatus({ PaymentStatus: "None" }, withIt)).toBeUndefined();
+
+  const asked = { PayNum: 7, Checked: true, PaymentStatusBefore: "PaySimpleAchPosted" };
+  expect(achAnswer({ ...asked, PaymentStatus: "PaySimpleAchPosted" })).toBe(
+    "PaySimple has no change for this payment.",
+  );
+  expect(achAnswer({ ...asked, PaymentStatus: "PaySimpleAchFailed", Problems: ["Made-up trouble."] })).toBe(
+    "The payment's status changed from Posted to Failed. Made-up trouble.",
+  );
+  expect(achAnswer({ PayNum: 7, Checked: false, SkipReason: "Too old." })).toBe(
+    "The payment was not checked: Too old.",
+  );
 });

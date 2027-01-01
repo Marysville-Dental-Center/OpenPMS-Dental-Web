@@ -83,6 +83,7 @@ async function serve(address: string, { method = "GET", body, headers }: Request
     const half = typed.PercentOverride === 50 ? { BaseEst: 100, InsEstTotal: 50 } : {};
     return say(200, { Items: [{ ProcIndex: 0, ClaimProcs: [{ ...(data.ClaimProc as object), ...typed, ...half }] }] });
   }
+  if (method === "GET" && path === "/fees/40") return say(200, { FeeNum: 40, Amount: 150 });
   if (method === "GET") return say(204);
   const given = new Headers(headers);
   sent.push({
@@ -91,6 +92,7 @@ async function serve(address: string, { method = "GET", body, headers }: Request
     etag: given.get("If-Match"),
     key: given.get("Idempotency-Key"),
   });
+  if (path === "/fees/WindowOpened") return say(200, { FeeNum: 40 });
   return method === "DELETE" ? say(204) : say(200, row);
 }
 class Stream extends EventTarget {
@@ -201,4 +203,28 @@ test("Delete asks, and goes with the version that the question was about", async
   fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
   await waitFor(() => expect(onClose).toHaveBeenCalled());
   expect(sent).toMatchObject([{ name: "DELETE /claimprocs/5", etag: '"r1"' }]);
+});
+
+test("Edit Allowed Amt changes the fee of the code in the plan's schedule, and is saved by itself", async () => {
+  data = dataOf({}, { InsPlans: [{ PlanNum: 61, PlanType: "", CarrierNum: 1, AllowedFeeSched: 3 }] });
+  await open();
+  const button = screen.getByRole("button", { name: "Edit Allowed Amt" });
+  expect(button.getAttribute("aria-disabled")).toBe("true");
+  cleanup();
+  granted = [...granted, "FeeSchedEdit", "ProviderFeeEdit"];
+  await open();
+  press("Edit Allowed Amt");
+  const dialog = within(await screen.findByRole("dialog", { name: "Edit Allowed Amt" }));
+  expect(dialog.getByText(/in Made-up fees, for every patient/)).toBeTruthy();
+  const fee = dialog.getByLabelText("Fee") as HTMLInputElement;
+  expect(fee.value).toBe("150.00");
+  fireEvent.change(fee, { target: { value: "165" } });
+  fireEvent.blur(fee);
+  await expectNoAxeFaults(document.body);
+  fireEvent.click(dialog.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBe(null));
+  expect(sent).toMatchObject([
+    { name: "POST /fees/WindowOpened", body: { CodeNum: 1, FeeSched: 3, ClinicNum: 0, ProvNum: 0 } },
+    { name: "PUT /fees/40", body: { Amount: 165 }, etag: '"r1"' },
+  ]);
 });

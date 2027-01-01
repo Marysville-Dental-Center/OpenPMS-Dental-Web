@@ -7,6 +7,7 @@ import type { Rights } from "../../../app/rights";
 import type { Blocked } from "../../../ui/Button";
 import type { Day } from "../../../ui/dates";
 import { type Cents, toDollars } from "../../../ui/money";
+import type { Lists } from "../lists";
 import { cents, withLines } from "../words";
 import { type ClaimProc, feeOf } from "./claim-rows";
 
@@ -374,4 +375,38 @@ export function patientPortion(window: Window, mine: RowFields, estimate: ClaimP
     return fee - pays - writeOff;
   }
   return fee - mine.InsPayAmt - mine.WriteOff;
+}
+
+// ---- Edit Allowed Amt ----------------------------------------------------------------------------------------------------------------------
+
+export interface FeeSchedule {
+  FeeSchedNum: number;
+  Description: string;
+  IsHidden?: boolean;
+  IsGlobal?: boolean;
+}
+const blueBook = "2";
+
+/** The fee schedule that says what the carrier allows, or why it can't be changed here. That of a PPO plan itself needs `Setup`. */
+export function allowedSchedule(
+  { ClaimProc: { PlanNum }, InsPlans, InsSubs, PatPlans, Procedure }: Window,
+  schedules: readonly FeeSchedule[],
+  lists: Lists,
+): { schedule?: FeeSchedule | undefined; needsSetup?: boolean; why?: string } {
+  const plan = InsPlans.find((one) => one.PlanNum === PlanNum);
+  if (!plan || !Procedure) return { why: "There is no insurance plan." };
+  const first = PatPlans.find((one) => one.Ordinal === 1)?.InsSubNum;
+  const isPrimary = InsSubs.find((one) => one.InsSubNum === first)?.PlanNum === PlanNum;
+  if (isPrimary && !plan.PlanType && plan.IsBlueBookEnabled && lists.text("AllowedFeeSchedsAutomate") === blueBook)
+    return {
+      why: "Allowed fee schedules are not used for Out of Network primary dental insurance plans when the Blue Book feature is on.",
+    };
+  const isPpo = plan.PlanType === "p";
+  const number = plan.AllowedFeeSched || (isPpo ? plan.FeeSched : 0);
+  if (!plan.AllowedFeeSched && !isPpo)
+    return { why: "Plan must either be a PPO type or it must have an 'Allowed' fee schedule set." };
+  const schedule = schedules.find((one) => one.FeeSchedNum === number);
+  if (!schedule) return { why: "The plan has no fee schedule." };
+  if (schedule.IsHidden) return { why: "Allowed fee schedule is hidden, so no changes can be made." };
+  return { schedule, needsSetup: !plan.AllowedFeeSched };
 }

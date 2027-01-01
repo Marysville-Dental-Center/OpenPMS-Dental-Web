@@ -141,7 +141,13 @@ class Stream extends EventTarget {
 
 beforeEach(() => {
   granted = all;
-  prefs = { RigorousAccounting: "0", PrepaymentUnearnedType: "41", TpUnearnedType: "42", PayPlansVersion: "2" };
+  prefs = {
+    RigorousAccounting: "0",
+    PrepaymentUnearnedType: "41",
+    TpUnearnedType: "42",
+    PayPlansVersion: "2",
+    PrePayAllowedForTpProcs: "1",
+  };
   programs = [];
   extra = {};
   window = windowOf();
@@ -376,6 +382,8 @@ test("a split goes on one of several payment plans", async () => {
   fireEvent.click(within(dialog).getByRole("radio", { name: "12/31/2026" }));
   fireEvent.click(within(dialog).getByRole("button", { name: "OK" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBe(null));
+  const check = within(panel).getByRole("checkbox", { name: "Attached to Payment Plan" }) as HTMLInputElement;
+  await waitFor(() => expect(check.checked).toBe(true));
   fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
   press("Save");
   await waitFor(() => expect(sent).toHaveLength(1));
@@ -729,4 +737,54 @@ test("Apply to Recurring Charge: the day of the charge becomes the payment's, an
     CreditCardNum: 8,
     RecurringChargeDate: today,
   });
+});
+
+test("Edit Anyway: what it is attached to says whose it is and for whom, until somebody with Setup changes it all the same", async () => {
+  open();
+  type(await amount(), "38.80");
+  await waitFor(() => expect(part(filling).value).toBe("38.80"));
+  await choose(/^More: EX001 tooth 19 09/, "Edit Split");
+  const panel = within(await screen.findByRole("region", { name: "Edit Payment Split" }));
+  const provider = () => panel.getByRole("combobox", { name: /^Provider/ }) as HTMLInputElement;
+  expect(provider().disabled || provider().readOnly || provider().getAttribute("aria-readonly") === "true").toBe(true);
+  const anyway = panel.getByRole("button", { name: "Edit Anyway" });
+  expect(anyway.getAttribute("aria-disabled") === "true" || (anyway as HTMLButtonElement).disabled).toBe(true);
+  cleanup();
+  granted = [...all, "Setup"];
+  open();
+  type(await amount(), "38.80");
+  await waitFor(() => expect(part(filling).value).toBe("38.80"));
+  await choose(/^More: EX001 tooth 19 09/, "Edit Split");
+  const again = within(await screen.findByRole("region", { name: "Edit Payment Split" }));
+  fireEvent.click(again.getByRole("button", { name: "Edit Anyway" }));
+  expect(again.queryByRole("button", { name: "Edit Anyway" })).toBe(null);
+  fireEvent.click(again.getByRole("button", { name: "Save" }));
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body?.["Splits"]).toMatchObject([{ ProcNum: 11, IsEditAnyway: true }]);
+});
+
+test("Prepay: one split for the whole amount, after a question, and it is saved", async () => {
+  open();
+  await amount();
+  press("Prepay");
+  expect(await screen.findByText("Amount cannot be zero.")).toBeTruthy();
+  type(await amount(), "60");
+  await waitFor(() => expect(part(filling).value).toBe("38.80"));
+  press("Prepay");
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Continue" }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body?.["Splits"]).toMatchObject([{ SplitAmt: 60, UnearnedType: 41, ProvNum: null, ProcNum: null }]);
+});
+
+test("Hide Splits, by the practice's preference from the beginning; no Treat Plan where it isn't allowed", async () => {
+  prefs = { ...prefs, PaymentWindowDefaultHideSplits: "1", PrePayAllowedForTpProcs: "2" };
+  open();
+  await amount();
+  expect(screen.queryByRole("table", { name: "Outstanding charges" })).toBe(null);
+  press("Show Splits");
+  await list();
+  expect(screen.queryByText("Treat Plan")).toBe(null);
+  press("Hide Splits");
+  expect(screen.queryByRole("table", { name: "Outstanding charges" })).toBe(null);
 });

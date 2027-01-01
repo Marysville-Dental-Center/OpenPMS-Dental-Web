@@ -21,7 +21,7 @@ import {
 import { claimRows, storedTotals, totalsOf } from "./claim-rows";
 import { type Edit, recalculateBody, saveBody, saveFault, saveQuestions } from "./claim-save";
 import { claimBlocks, deleteQuestion, mainAction, splitProcedures, statusChoices, steps } from "./claim-state";
-import { batchBody, checkBody } from "./finalize";
+import { batchBody, checkBody, checkFault, makesDeposit, missingFields } from "./finalize";
 import { dataOf, row } from "./testing";
 
 const today = "2026-12-31";
@@ -489,4 +489,39 @@ test("the check behind it: this claim or all that waits, and finished when its a
     IsPartial: false,
   });
   expect(checkBody(stored, { CheckAmt: 100 }, 127.4)).toEqual({ CheckAmt: 100 });
+});
+
+test("the check: what has to be there first, and what the practice wants filled in", () => {
+  const check = { CheckDate: "2026-12-30", CarrierName: "Sample Insurance", PayType: 6 };
+  const fault = (more: object, prefs = {}) => checkFault({ ...check, ...more }, listsOf({ prefs }), "2027-01-01");
+  expect(fault({})).toBeUndefined();
+  expect(fault({ CheckDate: null })).toBe("Please enter a date.");
+  expect(fault({ CheckDate: "2027-01-02" })).toBe("Payment date cannot be in the future.");
+  expect(fault({ CheckDate: "2027-01-02" }, { FutureTransDatesAllowed: "1" })).toBe(
+    "Insurance Payment Date must not be a future date.",
+  );
+  expect(fault({ CheckDate: "2027-01-02" }, { AllowFutureInsPayments: "1" })).toBeUndefined();
+  expect(fault({ CarrierName: " " })).toBe("Please enter a carrier.");
+  expect(fault({ PayType: null })).toBe("Payment type is required.");
+
+  const RequiredFields = [
+    { FieldType: "InsPayEdit", FieldName: "CheckNumber" },
+    { FieldType: "InsPayEdit", FieldName: "BatchNumber" },
+    { FieldType: "PatientInfo", FieldName: "PaymentType" },
+  ] as never;
+  expect(missingFields({ RequiredFields }, { CheckNumber: "", PaymentType: null })).toEqual(["CheckNumber"]);
+  expect(missingFields({ RequiredFields }, { CheckNumber: "1", BatchNumber: "" })).toEqual(["BatchNumber"]);
+});
+
+test("a deposit is made with the check where the practice has them so, but not for a type that goes on none", () => {
+  const Defs = [
+    { DefNum: 6, Category: "InsurancePaymentType", ItemName: "Check", ItemValue: "" },
+    { DefNum: 8, Category: "InsurancePaymentType", ItemName: "Virtual", ItemValue: "N" },
+  ] as never;
+  const lists = listsOf({ Defs, prefs: { ShowAutoDeposit: "1" } });
+  expect([makesDeposit(6, lists), makesDeposit(8, lists), makesDeposit(6, listsOf({ Defs }))]).toEqual([
+    true,
+    false,
+    false,
+  ]);
 });

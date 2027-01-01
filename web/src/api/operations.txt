@@ -56,6 +56,7 @@ checkCommTextRecipient
 checkCommTextable
 checkEmailRecipients
 checkHieExportFolder
+checkPaySimpleAchPayment
 checkPostalAddress
 checkPostcardRecipients
 classifyCommContact
@@ -160,6 +161,7 @@ createEncountersFromProcedures
 createEquipment
 createFamilyHealth
 createFamilyRecallAppointments
+createFee
 createFeeSched
 createFeeSchedNote
 createFrontdeskEnrollCode
@@ -315,6 +317,7 @@ deleteEra
 deleteEvaluation
 deleteEvaluationDef
 deleteFamilyHealth
+deleteFee
 deleteFeeSchedGroup
 deleteFeeSchedNote
 deleteGradingScale
@@ -575,6 +578,7 @@ getEtransMessageText
 getEvaluationDefWhole
 getEvaluationWhole
 getFamilyModule
+getFee
 getFeeSched
 getFeeSchedGroup
 getFeeSchedNote
@@ -1006,6 +1010,7 @@ logAuditLines
 logBlockoutCopied
 logChartLetterMismatch
 logClaimFormOutput
+logFeeWindowOpened
 logPrinting
 logSheetOutput
 logStepWithoutBackup
@@ -1405,6 +1410,7 @@ updateEquipment
 updateEtransNote
 updateFamiliesAging
 updateFamilyHealth
+updateFee
 updateFeeSched
 updateFeeSchedNote
 updateFrontdeskDevice

@@ -29,7 +29,9 @@ What is left of each charge comes from the API (`AccountCharges` of `getNewPayme
 | Who splits by hand (`RigorousAccounting` is 2) | Nothing is proposed. What is on no charge goes to the patient's provider |
 | Money given back, or no amount | Nothing is proposed |
 | A charge of a payment plan | The split is on who pays the plan; with `PayPlansVersion` 4 on the patient |
-| Planned work that one checks | The split gets the type `TpUnearnedType` |
+| Planned work that one checks | The split gets the type `TpUnearnedType`. **Treat Plan** is there with `PrePayAllowedForTpProcs` |
+| A payment split by hand that has no split when one saves | More than the payer owes: "Apply part of payment to other family members?" gives each what they owe, the payer first and with the rest. Else one split for the payer, on a payment plan that one chooses where there are plans |
+| **Prepay** | One split for the whole amount, as Unearned, in place of all others, and it is saved |
 
 A change of the amount proposes anew, until somebody changes a split. From then on the splits stay, and the rest that is left becomes Unearned when one saves. In the Windows app Save refuses a payment with something left; with more
 splits than money both refuse it.
@@ -39,7 +41,7 @@ splits than money both refuse it.
 
 ## Before it is saved
 
-In this order, in the words of the Windows app: a day; none after today (`FutureTransDatesAllowed`, `AccountAllowFutureDebits`); 0 for a transfer, else an amount or splits; a payment type; each split on something, where the practice enforces that; the splits as much as the payment.
+In this order, in the words of the Windows app: a day; none after today (`FutureTransDatesAllowed`, `AccountAllowFutureDebits`); 0 for a transfer, else an amount or splits; a payment type (with `PaymentsPromptForPayType` none is chosen at the beginning); each split on something, where the practice enforces that; the splits as much as the payment.
 What only the account knows is asked by the API (409 `question`): a charge that would be overpaid, Unearned below 0, a payment plan that gets more than it is owed (its answer goes into `PlanOverpayment`).
 
 | Action | Not now |
@@ -55,8 +57,8 @@ What only the account knows is asked by the API (409 `question`): a charge that 
 |---|---|
 | Payment | Payment Type, Amount (one begins there), Payment Date, Paid By, Clinic, Check #, Bank-Branch, Note, Entry Date. Surcharge Fee with PayConnect where the clinic charges one, and on a payment that has one; that of a card company is not changed. Who paid can be chosen for a new payment; in the Windows app it is fixed. "Prefer this patient" pays the payer's own charges first |
 | The collection agency | With Transworld enabled and the guarantor in collections (`IsGuarantorInCollections` of `getNewAdjustmentEdit`; the payment's own window doesn't say it), one answers whom the money is from before Save (`IsFromCollections`) |
-| Splits | Outstanding or Treat Plan, Group By None, Provider, Clinic and Provider, and a filter. A check mark pays a charge as far as the money goes; an amount pays a part. **AmtEnd** is what is left before this payment. Below stand the splits that are on no charge. A long list shows its first 100 charges and all that the payment is on; the others wait below with their sum, 100 more at a time or all |
-| Edit Payment Split | Beside the list: patient, provider, amount, unearned type, clinic, another family, payment plan, and what it is attached to, with what remains there. Its Save changes the page; nothing is stored before the page is saved |
+| Splits | Outstanding or Treat Plan, Group By None, Provider, Clinic and Provider, and a filter: days, patients, providers, clinics, types, an invoice, codes, amounts, **Show All Charges** for those with nothing left too, and only what this payment is on. A column head sorts. A check mark pays a charge as far as the money goes; an amount pays a part. **AmtEnd** is what is left before this payment. Below stand the splits that are on no charge. A long list shows its first 100 charges and all that the payment is on; the others wait below with their sum, 100 more at a time or all. **Hide Splits** leaves only the sum, with `PaymentWindowDefaultHideSplits` from the beginning. Another clinic of the payment can go to all its splits |
+| Edit Payment Split | Beside the list: patient, provider, amount, **Remainder**, unearned type, clinic, another family, payment plan, and what it is attached to, with what remains there. What it is attached to holds its patient and type, and where the practice enforces splits its provider and clinic; **Edit Anyway** frees them, with `Setup`. Money paid ahead has no provider, unless `AllowPrepayProvider`: choosing one takes the other off. Its Save changes the page; nothing is stored before the page is saved |
 | After this payment | The balance of the family as the account shows it, and as the splits change it. Hidden unearned types don't count. With a split on a payment plan it says that the balance shows after Save, as it depends on `PayPlansVersion` |
 | Deposit | The deposit, the accounting entry and the recurring charge, to read |
 
@@ -65,6 +67,8 @@ After a new claim Allocate Unearned opens by itself (`ShowAllocateUnearnedPaymen
 After Save a new payment stays open at its own address, with **Print Receipt**; Allocate Unearned leads back to the account. When somebody else has saved the payment meanwhile, what was typed stays, and one chooses when to see the newer one.
 
 **Pay into Account** shows where the practice books payments of this type by itself (`AccountingAutoPays`), for a new payment or one that gets another type; the first account is chosen. **Apply to Recurring Charge** names the payer's cards that have one, and then the day of the charge: this month's or the last one's, of several days in the month each one's last two, by the week those of two months. That day is the payment's too, unless the preference `RecurringChargesUseTransDate` says otherwise. **Mark as Processed** is for a payment from online. In a split **Remainder** makes the splits as much as the payment.
+
+**ACH status** stands beside the entry date of a payment that PaySimple takes from a bank account. **...** > **Check ACH status** asks PaySimple now (`checkPaySimpleAchPayment`); a new status and its line in the note are then on the page.
 
 **Print Receipt** shows what the card company gave for the payment (`Payment.Receipt`) as a strip of paper, and prints it; the audit trail hears of it. **E-Mail Receipt**, where the practice allows it (`AllowEmailCCReceipt`), opens a new e-mail to the patient with the same paper.
 
@@ -78,5 +82,4 @@ After Save a new payment stays open at its own address, with **Print Receipt**; 
 |---|---|
 | A payment link | Later, in the Windows app until then |
 | "None (Income Transfer)" for a new payment, and the Income Transfer Manager | Later. A transfer that is stored opens here |
-| ACH status of a payment with PaySimple | Later, in the Windows app until then |
 | Another account for a stored payment that keeps its type | The Windows app can't either |

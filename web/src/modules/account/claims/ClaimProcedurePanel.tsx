@@ -27,6 +27,7 @@ import { Failed, Loading } from "../../../ui/States";
 import { worksIn } from "../adjustment/rules";
 import { type Lists, useAccountLists } from "../lists";
 import { cents, date } from "../words";
+import { AllowedAmount } from "./AllowedAmount";
 import styles from "./Claim.module.css";
 import { planName } from "./claim-facts";
 import {
@@ -536,6 +537,7 @@ function Form({
                 { name: "Allowed Fee Schedule", value: scheduleOf(Fees?.AllowedFeeSched) },
               ].filter((one) => one.value)}
             />
+            <AllowedAmount window={window} schedules={more.FeeScheds} lists={lists} />
           </Section>
         )}
         {!parts.isHistory && (

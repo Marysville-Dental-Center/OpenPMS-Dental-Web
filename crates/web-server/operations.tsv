@@ -56,6 +56,7 @@ POST	/comm/texts/Check	checkCommTextRecipient	read
 GET	/comm/texts/Check	checkCommTextable	read
 POST	/emailmessages/CheckRecipients	checkEmailRecipients	save
 POST	/workflow/hieexport/CheckFolder	checkHieExportFolder	save
+POST	/paysimple/achpayments/{PayNum}/Check	checkPaySimpleAchPayment	save
 POST	/programs/AddressCheck	checkPostalAddress	save
 POST	/postcards/Recipients	checkPostcardRecipients	read
 POST	/comm/contacts/{ContactNum}/Classify	classifyCommContact	save
@@ -160,6 +161,7 @@ POST	/encounters/CreateFromProcedures	createEncountersFromProcedures	save
 POST	/equipments	createEquipment	save
 POST	/familyhealths	createFamilyHealth	save
 POST	/appointments/RecallFamily	createFamilyRecallAppointments	save
+POST	/fees	createFee	save
 POST	/feescheds	createFeeSched	save
 POST	/feeschednotes	createFeeSchedNote	save
 POST	/frontdesk/devices/EnrollCodes	createFrontdeskEnrollCode	save
@@ -315,6 +317,7 @@ POST	/etranss/{EtransNum}/DeleteEra	deleteEra	save
 DELETE	/evaluations/{EvaluationNum}	deleteEvaluation	save
 DELETE	/evaluationdefs/{EvaluationDefNum}	deleteEvaluationDef	save
 DELETE	/familyhealths/{FamilyHealthNum}	deleteFamilyHealth	save
+DELETE	/fees/{FeeNum}	deleteFee	save
 DELETE	/feeschedgroups/{FeeSchedGroupNum}	deleteFeeSchedGroup	save
 DELETE	/feeschednotes/{FeeSchedNoteNum}	deleteFeeSchedNote	save
 DELETE	/gradingscales/{GradingScaleNum}	deleteGradingScale	save
@@ -575,6 +578,7 @@ GET	/etransmessagetexts/{EtransMessageTextNum}	getEtransMessageText	read
 GET	/evaluationdefs/{EvaluationDefNum}/Whole	getEvaluationDefWhole	read
 GET	/evaluations/{EvaluationNum}/Whole	getEvaluationWhole	read
 GET	/familymodules/{PatNum}	getFamilyModule	read
+GET	/fees/{FeeNum}	getFee	read
 GET	/feescheds/{FeeSchedNum}	getFeeSched	read
 GET	/feeschedgroups/{FeeSchedGroupNum}	getFeeSchedGroup	read
 GET	/feeschednotes/{FeeSchedNoteNum}	getFeeSchedNote	read
@@ -1006,6 +1010,7 @@ POST	/audit/trail/Lines	logAuditLines	save
 POST	/schedules/{ScheduleNum}/LogBlockoutCopied	logBlockoutCopied	save
 POST	/documents/{DocNum}/ChartLetter/LogMismatch	logChartLetterMismatch	save
 POST	/claims/{ClaimNum}/LogForm	logClaimFormOutput	save
+POST	/fees/WindowOpened	logFeeWindowOpened	save
 POST	/audit/trail/Printing	logPrinting	save
 POST	/sheets/Log	logSheetOutput	save
 POST	/backups/StepsWithout	logStepWithoutBackup	save
@@ -1405,6 +1410,7 @@ PUT	/equipments/{EquipmentNum}	updateEquipment	save
 POST	/etranss/{EtransNum}/Note	updateEtransNote	save
 POST	/accountmodules/Aging	updateFamiliesAging	save
 PUT	/familyhealths/{FamilyHealthNum}	updateFamilyHealth	save
+PUT	/fees/{FeeNum}	updateFee	save
 PUT	/feescheds/{FeeSchedNum}	updateFeeSched	save
 PUT	/feeschednotes/{FeeSchedNoteNum}	updateFeeSchedNote	save
 PUT	/frontdesk/devices/{DeviceNum}	updateFrontdeskDevice	save

@@ -58,6 +58,7 @@ export function useClaimSaves({ ClaimNum, ETag }: { ClaimNum: number; ETag: stri
   const { save: remove } = useSave("deleteClaimWithProcedures");
   const { save: track } = useSave("updateClaimsCustomTracking");
   const { save: changeTracking } = useSave("updateClaimTracking");
+  const { save: toProcedures } = useSave("updateProcedures", { record: "the procedures of the claim" });
   const { save: batch } = useSave("createClaimPaymentBatch", { record: "the insurance payment" });
   const { save: writeCheck } = useSave("updateClaimPayment");
   const { save: dropCheck } = useSave("deleteClaimPayment");
@@ -73,6 +74,8 @@ export function useClaimSaves({ ClaimNum, ETag }: { ClaimNum: number; ETag: stri
       (await asking((Answers) => save({ Path, Body: { ...body, Answers } }, { ...ofClaim(), etag }))).saved;
     return {
       save: saveClaim,
+      /** The place of service and the prosthesis, which the claim's procedures keep. */
+      changeProcedures: (Body: Operations["updateProcedures"]["Body"]) => toProcedures({ Body }, options()),
       recalculate: () => saveClaim(recalculateBody),
       send: async () =>
         (await asking((Answers) => send({ Body: { ClaimNums: [ClaimNum], Context: "EditClaim", Answers } }, options())))
@@ -122,7 +125,7 @@ export function useClaimSaves({ ClaimNum, ETag }: { ClaimNum: number; ETag: stri
       },
       /** Makes the insurance payment, which is not finished until its check is saved. */
       finalize: (isThisClaimOnly: boolean) => batch({ Body: batchBody(ClaimNum, { isThisClaimOnly }) }, options()),
-      saveCheck: (ClaimPaymentNum: number, Body: Schemas["ClaimPaymentUpdate"], etag: string) =>
+      saveCheck: (ClaimPaymentNum: number, Body: Schemas["ClaimPaymentToUpdate"], etag: string) =>
         writeCheck({ Path: { ClaimPaymentNum }, Body }, { etag, ...options() }),
       /** After the check was saved: the day on which insurance paid. */
       finish: (ClaimPaymentNum: number, isThisClaimOnly: boolean) =>
@@ -134,6 +137,7 @@ export function useClaimSaves({ ClaimNum, ETag }: { ClaimNum: number; ETag: stri
   }, [
     ClaimNum,
     ETag,
+    toProcedures,
     memory,
     asking,
     save,

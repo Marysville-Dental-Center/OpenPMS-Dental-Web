@@ -743,6 +743,7 @@ export interface Schemas {
   FamilyRecallAppointments: { Items: Array<{ Appointment: Schemas["Appointment"]; RecallNum: number; DateDue: string | null }>; Skipped: Array<{ PatNum: number; Reason: "no_recall_due" | "recall_scheduled" | "patient_restricted" | "patient_status" | "failed" }> };
   FamilyRelationship: "Parent" | "Sibling" | "Offspring";
   Fee: { FeeNum?: number; Amount?: number; FeeSched?: number | null; UseDefaultFee?: boolean; UseDefaultCov?: boolean; CodeNum?: number | null; ClinicNum?: number | null; ProvNum?: number | null; SecUserNumEntry?: number | null; SecDateEntry?: string | null; SecDateTEdit?: string | null; DateEffective?: string | null };
+  FeeCreate: { Amount: number; FeeSched: number | null; CodeNum: number | null; ClinicNum?: number | null; ProvNum?: number | null; DateEffective?: string | null };
   FeeList: { Items: Array<Schemas["Fee"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   FeeLookupResult: { CodeNum: number; Amount: number; FeeSched: number; FeeNum?: number | null; Source?: "Plan" | "Patient" | "Provider" | "Given"; UcrAmount?: number | null };
   FeeSched: { FeeSchedNum?: number; Description?: string; FeeSchedType?: Schemas["FeeScheduleType"]; ItemOrder?: number; IsHidden?: boolean; IsGlobal?: boolean; SecUserNumEntry?: number | null; SecDateEntry?: string | null; SecDateTEdit?: string | null };
@@ -758,6 +759,8 @@ export interface Schemas {
   FeeScheduleType: "Normal" | "CoPay" | "OutNetwork" | "FixedBenefit" | "ManualBlueBook";
   FeeToolRun: { RunNum: number; State: Schemas["InsRunState"]; Done: number; Total: number; FeeScheds: number; Inserted: number; Updated: number; Deleted: number; Unchanged: number; Skipped: number; Procedures: number; Message: string };
   FeeToolRunStart: { Kind: "Clear" | "Copy" | "Increase" | "Import" | "CopyCode" | "UpdateFees" | "UpdateWriteoffs"; FeeSched?: number | null; ClinicNum?: number; FeeSchedGroupNum?: number | null; ProvNum?: number; ToFeeSched?: number | null; ToClinicNums?: Array<number>; ToFeeSchedGroupNum?: number | null; ToProvNum?: number; DateEffective?: string | null; Percent?: number | null; RoundTo?: 0 | 1 | 2; AsOf?: string | null; Lines?: Array<{ ProcCode: string; Amount?: number | null; DateEffective?: string | null }>; CodeNum?: number | null; ToCodeNum?: number | null; ClinicNums?: Array<number>; AllClinics?: boolean; Answers?: Record<string, "Yes" | "No"> };
+  FeeUpdate: { Amount?: number };
+  FeeWindowOpened: { FeeNum: number };
   FeesSaved: { FeeNums: Array<number | null>; Inserted: number; Updated: number; Deleted: number };
   FieldDefLink: { FieldDefLinkNum?: number; FieldDefNum?: number | null; FieldDefType?: Schemas["FieldDefTypes"]; FieldLocation?: Schemas["FieldLocations"] };
   FieldDefLinkListItem: { FieldDefLinkNum?: number | null; FieldDefNum: number | null; FieldDefType: Schemas["FieldDefTypes"]; FieldLocation: Schemas["FieldLocations"] };
@@ -1769,6 +1772,7 @@ export interface Schemas {
   SystemHealth: { Status: "Ok" | "Degraded" | "Down"; Dependencies: Array<{ Name: string; Status: "Ok" | "Degraded" | "Down" | "Disabled"; CheckedAt?: string }>; ServerDateTime: Schemas["ServerDateTime"] };
   SystemPart: { Name: "core" | "scheduling" | "forms" | "patient" | "frontdesk" | "comm" | "clearinghouse" | "workflow" | "speech" | "auth" | "audit" | "payments" | "analytics" | "system" | "reference" | "reports"; Enabled?: boolean; Resources: Array<{ Path: string; Since: string; Operations?: Array<string>; Features?: Array<string> }> };
   SystemPatientName: { LName: string; FName: string; MiddleI: string; Preferred: string };
+  SystemPaySimpleAchCheck: { PayNum: number; Checked: boolean; SkipReason?: string | null; SkippedNoCredentials?: boolean; PaymentStatusBefore?: string | null; PaymentStatus?: string | null; Problems?: Array<string> };
   SystemPosition: { Series: string; EventNum: number; ServerDateTime: Schemas["ServerDateTime"] };
   SystemProgramLink: { ProgramNum: number; ProgName: string; Enabled: boolean; Usable: boolean; Problems?: Array<string>; CredentialNames: Array<{ Name: string; Scope: Schemas["SystemProgramLinkCredentialScope"]; Description?: string }>; Credentials: Array<Schemas["SystemProgramLinkCredential"]>; Tests: Array<Schemas["SystemProgramLinkTest"]>; LastError?: string | null };
   SystemProgramLinkAccounts: { Names: Array<string>; NameForCharges: string };
@@ -2090,6 +2094,7 @@ export interface Operations {
   checkCommTextable: { Query?: { ContactNum?: number; PatNum?: number; Phone?: string }; Answer: Schemas["CommSendCheck"] };
   checkEmailRecipients: { Body: { Purpose: Schemas["EmailPurpose"]; Recipients: Array<{ PatNum: number; Address?: string | null }> }; Answer: Schemas["EmailRecipientCheck"] };
   checkHieExportFolder: { Body: Schemas["WorkflowHieExportFolderCheck"]; Answer: Schemas["WorkflowHieExportFolder"] };
+  checkPaySimpleAchPayment: { Path: { PayNum: number }; Answer: Schemas["SystemPaySimpleAchCheck"] };
   checkPostalAddress: { Body: { Address: string; Address2?: string; City?: string; State?: string; Zip?: string }; Answer: Schemas["PostalAddressCheck"] };
   checkPostcardRecipients: { Body: (Schemas["PostcardRecipientsRequest"]) & ({ IsAskingVendor?: boolean }); Answer: Schemas["PostcardRecipients"] };
   classifyCommContact: { Path: { ContactNum: number }; Body: Schemas["CommClassifyRequest"]; Answer: Schemas["CommContact"] };
@@ -2194,6 +2199,7 @@ export interface Operations {
   createEquipment: { Body: Schemas["EquipmentCreate"]; Answer: Schemas["Equipment"] };
   createFamilyHealth: { Body: Schemas["FamilyHealthCreate"]; Answer: Schemas["FamilyHealth"] };
   createFamilyRecallAppointments: { Body: { PatNum: number }; Answer: Schemas["FamilyRecallAppointments"] };
+  createFee: { Body: Schemas["FeeCreate"]; Answer: Schemas["Fee"] };
   createFeeSched: { Body: Schemas["FeeSchedCreate"]; Answer: Schemas["FeeSched"] };
   createFeeSchedNote: { Body: Schemas["FeeSchedNoteCreate"]; Answer: Schemas["FeeSchedNote"] };
   createFrontdeskEnrollCode: { Body?: { Name?: string | null; ClinicNum?: number | null; Roles?: Array<Schemas["FrontdeskRole"]> }; Answer: { Code: string; ExpiresAt: string; ActiveDevices?: number } };
@@ -2349,6 +2355,7 @@ export interface Operations {
   deleteEvaluation: { Path: { EvaluationNum: number }; Answer: undefined };
   deleteEvaluationDef: { Path: { EvaluationDefNum: number }; Answer: undefined };
   deleteFamilyHealth: { Path: { FamilyHealthNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteFee: { Path: { FeeNum: number }; Answer: undefined };
   deleteFeeSchedGroup: { Path: { FeeSchedGroupNum: number }; Answer: undefined };
   deleteFeeSchedNote: { Path: { FeeSchedNoteNum: number }; Answer: undefined };
   deleteGradingScale: { Path: { GradingScaleNum: number }; Answer: undefined };
@@ -2609,6 +2616,7 @@ export interface Operations {
   getEvaluationDefWhole: { Path: { EvaluationDefNum: number }; Answer: Schemas["EvaluationDefWhole"] };
   getEvaluationWhole: { Path: { EvaluationNum: number }; Answer: Schemas["EvaluationWhole"] };
   getFamilyModule: { Path: { PatNum: number }; Query?: { Parts?: Array<Schemas["FamilyModulePart"]> }; Answer: Schemas["FamilyModule"] };
+  getFee: { Path: { FeeNum: number }; Answer: Schemas["Fee"] };
   getFeeSched: { Path: { FeeSchedNum: number }; Answer: Schemas["FeeSched"] };
   getFeeSchedGroup: { Path: { FeeSchedGroupNum: number }; Answer: Schemas["FeeSchedGroup"] };
   getFeeSchedNote: { Path: { FeeSchedNoteNum: number }; Answer: Schemas["FeeSchedNote"] };
@@ -3040,6 +3048,7 @@ export interface Operations {
   logBlockoutCopied: { Path: { ScheduleNum: number }; Answer: undefined };
   logChartLetterMismatch: { Path: { DocNum: number }; Answer: { Logged: boolean } };
   logClaimFormOutput: { Path: { ClaimNum: number }; Body: { Kind: "Previewed" | "Printed" | "PrintedFromPreview"; SecDateTEdit?: string | null }; Answer: undefined };
+  logFeeWindowOpened: { Body: { CodeNum: number; FeeSched: number; ClinicNum?: number; ProvNum?: number }; Answer: Schemas["FeeWindowOpened"] };
   logPrinting: { Body: Schemas["AuditPrinting"]; Answer: undefined };
   logSheetOutput: { Body: { Kind: "PdfCreated" | "KioskCopyFailed"; SheetNum?: number | null; PatNum?: number | null; Description?: string; DateTimeSheet?: string }; Answer: undefined };
   logStepWithoutBackup: { Body: Schemas["SystemStepWithoutBackup"]; Answer: undefined };
@@ -3439,6 +3448,7 @@ export interface Operations {
   updateEtransNote: { Path: { EtransNum: number }; Body: { Note?: string; EraWindowClosed?: boolean }; Answer: Schemas["Etrans"] };
   updateFamiliesAging: { Body: { PatNums: Array<number> }; Answer: Schemas["AccountModuleAgingUpdate"] };
   updateFamilyHealth: { Path: { FamilyHealthNum: number }; Body: Schemas["FamilyHealthUpdate"]; Answer: Schemas["FamilyHealth"] };
+  updateFee: { Path: { FeeNum: number }; Body: Schemas["FeeUpdate"]; Answer: Schemas["Fee"] };
   updateFeeSched: { Path: { FeeSchedNum: number }; Body: Schemas["FeeSchedUpdate"]; Answer: Schemas["FeeSched"] };
   updateFeeSchedNote: { Path: { FeeSchedNoteNum: number }; Body: Schemas["FeeSchedNoteUpdate"]; Answer: Schemas["FeeSchedNote"] };
   updateFrontdeskDevice: { Path: { DeviceNum: number }; Body: { Name?: string; ClinicNum?: number | null; Roles?: Array<Schemas["FrontdeskRole"]> }; Answer: Schemas["FrontdeskDevice"] };
@@ -3594,6 +3604,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   checkCommTextable: ["GET", "/comm/texts/Check"],
   checkEmailRecipients: ["POST", "/emailmessages/CheckRecipients"],
   checkHieExportFolder: ["POST", "/workflow/hieexport/CheckFolder"],
+  checkPaySimpleAchPayment: ["POST", "/paysimple/achpayments/{PayNum}/Check"],
   checkPostalAddress: ["POST", "/programs/AddressCheck"],
   checkPostcardRecipients: ["POST", "/postcards/Recipients"],
   classifyCommContact: ["POST", "/comm/contacts/{ContactNum}/Classify"],
@@ -3698,6 +3709,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createEquipment: ["POST", "/equipments"],
   createFamilyHealth: ["POST", "/familyhealths"],
   createFamilyRecallAppointments: ["POST", "/appointments/RecallFamily"],
+  createFee: ["POST", "/fees"],
   createFeeSched: ["POST", "/feescheds"],
   createFeeSchedNote: ["POST", "/feeschednotes"],
   createFrontdeskEnrollCode: ["POST", "/frontdesk/devices/EnrollCodes"],
@@ -3853,6 +3865,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteEvaluation: ["DELETE", "/evaluations/{EvaluationNum}"],
   deleteEvaluationDef: ["DELETE", "/evaluationdefs/{EvaluationDefNum}"],
   deleteFamilyHealth: ["DELETE", "/familyhealths/{FamilyHealthNum}"],
+  deleteFee: ["DELETE", "/fees/{FeeNum}"],
   deleteFeeSchedGroup: ["DELETE", "/feeschedgroups/{FeeSchedGroupNum}"],
   deleteFeeSchedNote: ["DELETE", "/feeschednotes/{FeeSchedNoteNum}"],
   deleteGradingScale: ["DELETE", "/gradingscales/{GradingScaleNum}"],
@@ -4113,6 +4126,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getEvaluationDefWhole: ["GET", "/evaluationdefs/{EvaluationDefNum}/Whole"],
   getEvaluationWhole: ["GET", "/evaluations/{EvaluationNum}/Whole"],
   getFamilyModule: ["GET", "/familymodules/{PatNum}"],
+  getFee: ["GET", "/fees/{FeeNum}"],
   getFeeSched: ["GET", "/feescheds/{FeeSchedNum}"],
   getFeeSchedGroup: ["GET", "/feeschedgroups/{FeeSchedGroupNum}"],
   getFeeSchedNote: ["GET", "/feeschednotes/{FeeSchedNoteNum}"],
@@ -4544,6 +4558,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   logBlockoutCopied: ["POST", "/schedules/{ScheduleNum}/LogBlockoutCopied"],
   logChartLetterMismatch: ["POST", "/documents/{DocNum}/ChartLetter/LogMismatch"],
   logClaimFormOutput: ["POST", "/claims/{ClaimNum}/LogForm"],
+  logFeeWindowOpened: ["POST", "/fees/WindowOpened"],
   logPrinting: ["POST", "/audit/trail/Printing"],
   logSheetOutput: ["POST", "/sheets/Log"],
   logStepWithoutBackup: ["POST", "/backups/StepsWithout"],
@@ -4943,6 +4958,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateEtransNote: ["POST", "/etranss/{EtransNum}/Note"],
   updateFamiliesAging: ["POST", "/accountmodules/Aging"],
   updateFamilyHealth: ["PUT", "/familyhealths/{FamilyHealthNum}"],
+  updateFee: ["PUT", "/fees/{FeeNum}"],
   updateFeeSched: ["PUT", "/feescheds/{FeeSchedNum}"],
   updateFeeSchedNote: ["PUT", "/feeschednotes/{FeeSchedNoteNum}"],
   updateFrontdeskDevice: ["PUT", "/frontdesk/devices/{DeviceNum}"],

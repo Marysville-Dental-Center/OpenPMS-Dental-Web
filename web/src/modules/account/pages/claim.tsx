@@ -36,7 +36,7 @@ import { beginPayment, type Mode, type Payment, stillOpen } from "../claims/clai
 import { type ClaimProc, claimRows, type Data } from "../claims/claim-rows";
 import { resendChoices } from "../claims/claim-save";
 import { claimBlocks, deleteQuestion, mainAction, splitProcedures, typeText } from "../claims/claim-state";
-import { EditClaim } from "../claims/EditClaim";
+import { type About, EditClaim } from "../claims/EditClaim";
 import { EnterPayment, modeNames } from "../claims/EnterPayment";
 import { FinalizePayment, wordsOf } from "../claims/FinalizePayment";
 import { HoldBar } from "../claims/HoldBar";
@@ -277,10 +277,11 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
   const openPaid = (ClaimPaymentNum: number | string, more = "") =>
     router.history.push(`/insurance/payments?payment=${ClaimPaymentNum}${more}`);
   const eras = data.EraEtransNums.map((num, at) => ({ value: String(num), label: `ERA ${at + 1}` }));
-  const edit = () =>
-    void open(<EditClaim ClaimNum={ClaimNum} isNew={fresh.isNew} onSaved={fresh.onSaved} onClose={close} />, {
-      name: `edit claim ${ClaimNum}`,
-    });
+  const edit = (about: About = "Claim") =>
+    void open(
+      <EditClaim ClaimNum={ClaimNum} about={about} isNew={fresh.isNew} onSaved={fresh.onSaved} onClose={close} />,
+      { name: `edit claim ${ClaimNum} ${about}` },
+    );
   const resend = async () => {
     const answer = await choose({
       title: "Resend Claim",
@@ -379,8 +380,8 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
     "line",
     { text: "Delete", onSelect: () => void remove(), isDanger: true, ...blocks.delete },
   ];
-  const editButton = (about: string) => (
-    <Button icon="edit" {...blocks.save} aria={{ "aria-label": `Edit ${about}` }} onPress={edit}>
+  const editButton = (about: About) => (
+    <Button icon="edit" {...blocks.save} aria={{ "aria-label": `Edit ${about}` }} onPress={() => edit(about)}>
       Edit
     </Button>
   );
@@ -549,6 +550,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
       </div>
       <MoreOfClaim
         data={data}
+        lists={lists}
         edit={editButton}
         attach={
           <Button

@@ -2,46 +2,48 @@
 // What can be changed on a claim beside its procedures. Only what was changed is sent (claim-save.ts).
 import { useState } from "react";
 import { ApiError } from "../../../api/client";
+import { useLists } from "../../../app/lists";
 import { useUnsaved } from "../../../app/panel";
 import { isCancelled } from "../../../app/questions";
 import { isInDoubt } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
-import { DateField } from "../../../ui/DateField";
 import { useAsk } from "../../../ui/Dialog";
 import { useToday } from "../../../ui/dates";
-import { CheckField, ChoiceField, Fields, NoteField, TextField } from "../../../ui/Field";
-import { Panel, Section } from "../../../ui/Panel";
+import { ChoiceField, Fields } from "../../../ui/Field";
+import { Panel } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
 import type { Lists } from "../lists";
 import styles from "./Claim.module.css";
-import { accidentChoices, relationChoices } from "./claim-facts";
+import { relationChoices } from "./claim-facts";
+import { placesBack, procedureChanges } from "./claim-more";
 import type { Data } from "./claim-rows";
 import { type Edit, saveBody, saveFault, saveQuestions } from "./claim-save";
 import { statusChoices } from "./claim-state";
+import { DayOf, General, Misc, OtherCoverage, SentSeparately, type Typing } from "./EditClaimParts";
 import { wordsOf } from "./FinalizePayment";
 import { OfClaim, type Opened } from "./OfClaim";
 import { useClaimSaves } from "./saves";
 
-const title = "Edit Claim";
+/** As the Windows app has its tabs. What is edited first has the general part with it. */
+export type About = "Claim" | "General" | "Attachments" | "Misc";
+const titleOf = (about: About) => (about === "Claim" ? "Edit Claim" : `Edit Claim: ${about}`);
 interface ForNew {
+  about?: About;
   /** Of a claim that was made just now: this save keeps it. */
   isNew?: boolean;
   onSaved?: () => void;
 }
 export const EditClaim = (given: Opened & ForNew) => (
-  <OfClaim title={title} {...given}>
+  <OfClaim title={titleOf(given.about ?? "Claim")} {...given}>
     {(read) => <Form {...read} {...given} />}
   </OfClaim>
 );
-
-type Day = "DateService" | "DateSentOrig" | "DateSent" | "DateReceived" | "AccidentDate";
-type Text =
-  "AccidentST" | "RefNumString" | "PreAuthString" | "PriorAuthorizationNumber" | "ClaimIdentifier" | "OrigRefNum";
 
 function Form({
   data: read,
   lists,
   onClose,
+  about = "Claim",
   isNew = false,
   onSaved,
 }: { data: Data; lists: Lists; onClose: () => void } & ForNew) {
@@ -51,14 +53,21 @@ function Form({
   const today = useToday();
   const ask = useAsk();
   const saves = useClaimSaves({ ClaimNum: data.ClaimNum, ETag: Claim.ETag });
-  const [edit, setEdit] = useState<Edit>({});
-  const [wrong, setWrong] = useState<Partial<Record<Day, boolean>>>({});
+  const more = useLists("Referrals", "Sites").lists;
+  const [typed, setTyped] = useState<Edit>({});
+  const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set());
   const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
   const [isSaving, setSaving] = useState(false);
-  const isChanged = saveBody(data, edit, { today }) !== undefined || Object.values(wrong).some(Boolean);
+  // A new claim is for the place of its first procedure that has a site.
+  const SiteNum = isNew && data.Procedures.find((one) => one.SiteNum)?.SiteNum;
+  const place = SiteNum ? more?.Sites.find((one) => one.SiteNum === SiteNum)?.PlaceService : undefined;
+  const edit: Edit = { ...(place && { PlaceService: place }), ...typed };
+  const toProcedures = procedureChanges(data, edit, lists);
+  const isChanged =
+    saveBody(data, typed, { today }) !== undefined || procedureChanges(data, typed, lists).length > 0 || wrong.size > 0;
   useUnsaved(isChanged);
   const now = { ...Claim, ...edit };
-  const change = (next: Edit) => setEdit((before) => ({ ...before, ...next }));
+  const change = (next: Edit) => setTyped((before) => ({ ...before, ...next }));
   const tell = (text: string, isDoubt = false) => {
     setMessage({ text, isDoubt });
     return false;
@@ -67,18 +76,30 @@ function Form({
   const save = async () => {
     if (isSaving) return false;
     setMessage(null);
-    if (Object.values(wrong).some(Boolean)) return tell("Please fix data entry errors first.");
+    if (wrong.size > 0) return tell("Please fix data entry errors first.");
     const body = saveBody(data, edit, { today, isNew });
-    if (!body) {
+    if (!body && toProcedures.length === 0) {
       onClose();
       return true;
     }
     const fault = saveFault(data, edit, lists);
     if (fault) return tell(fault);
     for (const text of saveQuestions(data, edit, lists))
-      if (!(await ask({ title, text, yes: "Continue" }))) return false;
+      if (!(await ask({ title: titleOf(about), text, yes: "Continue" }))) return false;
     setSaving(true);
-    const saved = await saves.save(body);
+    // First, as saving the claim may say that it was sent: what is on a sent claim needs another right.
+    for (const one of toProcedures) {
+      const changed = await saves.changeProcedures(one);
+      if (!changed.ok) {
+        setSaving(false);
+        if (!isCancelled(changed.error)) tell(wordsOf(changed.error), isInDoubt(changed.error));
+        return false;
+      }
+    }
+    const saved = body ? await saves.save(body) : { ok: true as const };
+    // A claim that was refused leaves its procedures where they were.
+    if (!saved.ok && !isInDoubt(saved.error))
+      for (const one of placesBack(data, toProcedures)) await saves.changeProcedures(one);
     setSaving(false);
     if (saved.ok) {
       onClose();
@@ -91,19 +112,22 @@ function Form({
     return saved.ok;
   };
 
-  const dayField = (name: Day, label: string) => (
-    <DateField
-      label={label}
-      value={now[name] ?? null}
-      onChange={(day, fault) => {
-        change({ [name]: day });
-        setWrong((before) => ({ ...before, [name]: fault !== null }));
-      }}
-    />
-  );
-  const textField = (name: Text, label: string) => (
-    <TextField label={label} value={now[name] ?? ""} onChange={(text) => change({ [name]: text })} />
-  );
+  const typing: Typing = {
+    data,
+    lists,
+    now,
+    edit,
+    change,
+    note: (name, fault) =>
+      setWrong((before) => {
+        if (before.has(name) === (fault !== null)) return before;
+        const next = new Set(before);
+        if (fault === null) next.delete(name);
+        else next.add(name);
+        return next;
+      }),
+    referrals: more?.Referrals ?? [],
+  };
   const provider = (name: "ProvBill" | "ProvTreat", label: string) => (
     <PickField
       label={label}
@@ -122,7 +146,7 @@ function Form({
   );
   return (
     <Panel
-      title={title}
+      title={titleOf(about)}
       onClose={onClose}
       isUnsaved={isChanged}
       isSaving={isSaving}
@@ -136,97 +160,55 @@ function Form({
       }
     >
       <div className={styles.panel}>
-        <Fields>
-          <ChoiceField
-            label="Claim Status"
-            value={now.ClaimStatus ?? ""}
-            choices={statusChoices(data, lists)}
-            onChange={(ClaimStatus) => change({ ClaimStatus })}
-          />
-          <ChoiceField
-            label="Relationship"
-            value={now.PatRelat ?? "Self"}
-            choices={relationChoices}
-            onChange={(PatRelat) => change({ PatRelat })}
-          />
-          {dayField("DateService", "Date of Service")}
-          {dayField("DateSentOrig", "Date Orig Sent")}
-          {dayField("DateSent", "Date Sent")}
-          {dayField("DateReceived", "Date Received")}
-          {provider("ProvBill", "Billing Provider")}
-          {provider("ProvTreat", "Treating Provider")}
-          <PickField
-            label="ClaimForm"
-            none="None"
-            value={now.ClaimForm || null}
-            choices={lists
-              .all("ClaimForms")
-              .filter((one) => !one.IsHidden || one.ClaimFormNum === now.ClaimForm)
-              .map((one) => ({ value: one.ClaimFormNum ?? 0, text: one.Description ?? "" }))}
-            onChange={(ClaimForm) => change({ ClaimForm })}
-          />
-          {lists.hasClinics && (
+        {about === "Claim" && (
+          <Fields>
+            <ChoiceField
+              label="Claim Status"
+              value={now.ClaimStatus ?? ""}
+              choices={statusChoices(data, lists)}
+              onChange={(ClaimStatus) => change({ ClaimStatus })}
+            />
+            <ChoiceField
+              label="Relationship"
+              value={now.PatRelat ?? "Self"}
+              choices={relationChoices}
+              onChange={(PatRelat) => change({ PatRelat })}
+            />
+            <OtherCoverage {...typing} />
+            <DayOf {...typing} name="DateService" label="Date of Service" />
+            <DayOf {...typing} name="DateSentOrig" label="Date Orig Sent" />
+            <DayOf {...typing} name="DateSent" label="Date Sent" />
+            <DayOf {...typing} name="DateReceived" label="Date Received" />
+            {provider("ProvBill", "Billing Provider")}
+            {provider("ProvTreat", "Treating Provider")}
             <PickField
-              label="Clinic"
-              none="Unassigned"
-              canBeNone
-              value={now.ClinicNum || null}
+              label="ClaimForm"
+              none="None"
+              value={now.ClaimForm || null}
               choices={lists
-                .all("Clinics")
-                .filter((one) => !one.IsHidden || one.ClinicNum === now.ClinicNum)
-                .map((one) => ({ value: one.ClinicNum, text: one.Abbr }))}
-              onChange={(ClinicNum) => change({ ClinicNum })}
+                .all("ClaimForms")
+                .filter((one) => !one.IsHidden || one.ClaimFormNum === now.ClaimForm)
+                .map((one) => ({ value: one.ClaimFormNum ?? 0, text: one.Description ?? "" }))}
+              onChange={(ClaimForm) => change({ ClaimForm })}
             />
-          )}
-        </Fields>
-        <Section title="Accident, numbers and note">
-          <Fields>
-            <ChoiceField
-              label="Employment Related"
-              value={now.EmployRelated ?? "Unknown"}
-              choices={(["Unknown", "Yes", "No"] as const).map((value) => ({ value, text: value }))}
-              onChange={(EmployRelated) => change({ EmployRelated })}
-            />
-            <ChoiceField
-              label="Accident Related"
-              value={now.AccidentRelated ?? ""}
-              choices={accidentChoices}
-              onChange={(AccidentRelated) => change({ AccidentRelated })}
-            />
-            {now.AccidentRelated && (
-              <>
-                {dayField("AccidentDate", "Accident Date")}
-                {textField("AccidentST", "Accident State")}
-              </>
+            {lists.hasClinics && (
+              <PickField
+                label="Clinic"
+                none="Unassigned"
+                canBeNone
+                value={now.ClinicNum || null}
+                choices={lists
+                  .all("Clinics")
+                  .filter((one) => !one.IsHidden || one.ClinicNum === now.ClinicNum)
+                  .map((one) => ({ value: one.ClinicNum, text: one.Abbr }))}
+                onChange={(ClinicNum) => change({ ClinicNum })}
+              />
             )}
-            {textField("RefNumString", "Referral Number")}
-            {textField("PreAuthString", "Predeterm Number")}
           </Fields>
-          <CheckField label="Is For Ortho" checked={now.IsOrtho ?? false} onChange={(IsOrtho) => change({ IsOrtho })} />
-          <NoteField
-            label="Claim Note (this will show on the claim when submitted)"
-            rows={3}
-            value={now.ClaimNote ?? ""}
-            onChange={(ClaimNote) => change({ ClaimNote })}
-          />
-          <p className={styles.quiet}>
-            Place of Service and Crown, Bridge, or Denture are changed in the Windows app for now, as the claim's
-            procedures change with them.
-          </p>
-        </Section>
-        <Section title="Correction and identifiers">
-          <Fields>
-            <ChoiceField
-              label="Correction Type"
-              value={now.CorrectionType ?? "Original"}
-              choices={(["Original", "Replacement", "Void"] as const).map((value) => ({ value, text: value }))}
-              onChange={(CorrectionType) => change({ CorrectionType })}
-            />
-            {textField("ClaimIdentifier", "Claim Identifier (CLM01)")}
-            {textField("PriorAuthorizationNumber", "Prior Authorization")}
-            {textField("OrigRefNum", "Original Ref. Num")}
-          </Fields>
-        </Section>
+        )}
+        {(about === "Claim" || about === "General") && <General {...typing} />}
+        {about === "Attachments" && <SentSeparately {...typing} />}
+        {about === "Misc" && <Misc {...typing} />}
       </div>
     </Panel>
   );

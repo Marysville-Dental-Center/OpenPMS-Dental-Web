@@ -15,6 +15,7 @@ export function usePaymentSaves() {
   const asking = useSaveAsking();
   const { save } = useSave("savePayment", { record: "the payment" });
   const { save: remove } = useSave("deletePayment");
+  const { save: check } = useSave("checkPaySimpleAchPayment");
   const { save: refund } = useSave("refundPayment", { record: "the refund" });
   return useMemo(() => {
     const options = (etag?: string | null) => ({
@@ -40,10 +41,16 @@ export function usePaymentSaves() {
             return remove(inputs, { ...options(etag), deletes: screensNow(memory, ["getPaymentEdit"]) });
           })
         ).saved,
+      /** PaySimple is asked for its state; the status and a line of the note may change, and nothing else. */
+      checkAch: async (PayNum: number) => {
+        const checked = await check({ Path: { PayNum } }, options());
+        if (checked.ok) await memory.invalidateQueries({ queryKey: ["getPaymentEdit"] });
+        return checked;
+      },
       refund: async (PayNum: number, body: Operations["refundPayment"]["Body"], etag: string) =>
         (await asking((Answers) => refund({ Path: { PayNum }, Body: { ...body, Answers } }, options(etag)))).saved,
     };
-  }, [memory, asking, save, remove, refund]);
+  }, [memory, asking, save, remove, check, refund]);
 }
 
 /** What was selected in the account goes along to the new payment, by its `chargeKey`. It is gone when the page is loaded anew. */

@@ -2,18 +2,22 @@
 // Edit Payment Split: one split beside the payment, with the arithmetic that shows what is left on its procedure. It changes the payment on the
 // screen; only Save on the page saves it.
 import { useState } from "react";
+import { useLists } from "../../../app/lists";
 import { PatientField } from "../../../app/PatientField";
+import { useRights } from "../../../app/rights";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
+import type { Day } from "../../../ui/dates";
 import { CheckField, Fields } from "../../../ui/Field";
 import { MoneyField } from "../../../ui/MoneyField";
 import { type Cents, showMoney } from "../../../ui/money";
 import { Panel } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
+import { worksIn } from "../adjustment/rules";
 import type { Lists } from "../lists";
-import { cents, currency } from "../words";
+import { cents, currency, date } from "../words";
 import styles from "./Payment.module.css";
 import { attach, chosen, onPlan } from "./pay-plans";
 import { SelectPayPlan } from "./SelectPayPlan";
@@ -27,6 +31,7 @@ export function EditSplit({
   rows,
   others,
   payment,
+  payDay,
   window,
   lists,
   nameOf,
@@ -40,6 +45,7 @@ export function EditSplit({
   others: readonly Split[];
   /** The amount of the payment. */
   payment: Cents;
+  payDay: Day;
   window: PaymentWindow;
   lists: Lists;
   nameOf: (PatNum: number) => string;
@@ -49,38 +55,39 @@ export function EditSplit({
   onClose: () => void;
 }) {
   const ask = useAsk();
+  const rights = useRights();
+  const clinics = useLists("Prefs", "ProviderClinicLinks", "Userods", "UserClinics").lists;
   const [split, setSplit] = useState(first);
   const [fault, setFault] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [isOutside, setOutside] = useState(!window.Patients.some((one) => one.PatNum === first.PatNum));
   const [isAttaching, setAttaching] = useState(false);
+  const [isAnyway, setAnyway] = useState(first.isEditAnyway ?? false);
   const [asksPlan, setAsksPlan] = useState(false);
   const change = (more: Partial<Split>) => setSplit((now) => ({ ...now, ...more }));
   const charge = rows.find((one) => isOn(split, one.charge));
-  /** With it the splits are as much as the payment. */
-  const remainder = payment - totalOf(others.filter((one) => one.key !== split.key));
+  const workOf = ({ ProcNum, AdjNum }: Split) =>
+    rows.find(({ charge: { Type, ...one } }) =>
+      ProcNum ? Type === "Procedure" && one.ProcNum === ProcNum : Type === "Adjustment" && one.AdjNum === AdjNum,
+    );
+  const isPlannedWork = (one: Split) => one.ProcNum !== 0 && workOf(one)?.charge.Procedure?.ProcStatus === "TP";
 
-  const save = async () => {
-    const wrong = fault
-      ? "Please fix data entry errors first."
-      : splitFault(split, window.AccountCharges.Charges, lists);
-    if (wrong) {
-      // What the practice doesn't want as a rule can be done all the same, and the log says so.
-      const isUnusual =
-        split.UnearnedType && split.ProcNum && isEnforced(lists) && !fault && !split.AdjNum && !split.PayPlanNum;
-      if (!isUnusual || !(await ask({ title: "Edit Anyway?", text: wrong, yes: "Edit Anyway", isCareful: true }))) {
-        setMessage(wrong);
-        return false;
-      }
-      onSave({ ...split, isEditAnyway: true });
-      return true;
-    }
-    onSave(split);
-    return true;
-  };
+  // ---- What is held -----------------------------------------------------------------------------------------------------------------------
+
+  // What it is attached to says whose it is, and as strictly as the practice wants it, for whom.
+  const isOnWork = split.ProcNum !== 0 || split.AdjNum !== 0;
+  const isHeld = isOnWork && !isAnyway;
+  const isProviderHeld = isHeld && isEnforced(lists);
+  const isTypeHeld = isHeld && !isPlannedWork(split);
+  /** Money paid ahead has no provider, unless the practice allows that. */
+  const mayBeBoth = isAnyway || lists.isOn("AllowPrepayProvider");
+  const remainder = payment - totalOf(others.filter((one) => one.key !== split.key));
+  const inClinic = (ProvNum: number) => !clinics || worksIn(split.ClinicNum || null, ProvNum, clinics);
+
+  // ---- Payment plans ----------------------------------------------------------------------------------------------------------------------
 
   const plan = async (isOn: boolean) => {
-    if (!isOn) return setSplit(onPlan(split, 0));
+    if (!isOn) return setSplit((now) => onPlan(now, 0));
     const found = attach(window.PayPlans);
     if (found === "none") return setMessage("The selected patient is not the guarantor for any payment plans.");
     if (found === "choose") return setAsksPlan(true);
@@ -91,14 +98,55 @@ export function EditSplit({
     setSplit((now) => onPlan(now, PayPlanNum));
   };
 
+  // ---- What one changes -------------------------------------------------------------------------------------------------------------------
+
+  const pickProvider = (ProvNum: number) => {
+    if (!ProvNum || !split.UnearnedType || mayBeBoth) return change({ ProvNum });
+    setSplit((now) => ({ ...onPlan(now, 0), ProvNum, UnearnedType: 0 }));
+  };
+  const pickType = (UnearnedType: number) => {
+    if (mayBeBoth || !UnearnedType) return change({ UnearnedType });
+    // Money paid ahead for a plan stays on it.
+    const isAhead = UnearnedType === Number(lists.text("DynamicPayPlanPrepaymentUnearnedType"));
+    setSplit((now) => ({ ...(isAhead ? now : onPlan(now, 0)), ProvNum: 0, UnearnedType }));
+  };
+  const switchFamily = (isOther: boolean) => {
+    setOutside(isOther);
+    setSplit((now) => ({
+      ...(isAnyway ? now : { ...onPlan(now, 0), ProcNum: 0 }),
+      ...(!isOther && { PatNum: window.PatNum }),
+    }));
+  };
   const attachTo = (row: ChargeRow) => {
     const { key, SplitNum, amount } = split;
     setSplit({ ...splitOn(row.charge, amount || row.left, lists), key, SplitNum });
     setAttaching(false);
     setMessage(null);
   };
-  const detach = () =>
-    change({ ProcNum: 0, AdjNum: 0, PayPlanNum: 0, PayPlanChargeNum: 0, PayPlanDebitType: "Unknown" });
+  const detach = () => setSplit((now) => ({ ...onPlan(now, 0), ProcNum: 0, AdjNum: 0 }));
+
+  const save = async () => {
+    let now = split;
+    // Hidden money of planned work that it is taken off becomes money that one sees.
+    const isHidden = lists.find("Defs", "DefNum", first.UnearnedType)?.ItemValue;
+    if (isPlannedWork(first) && !now.ProcNum && isHidden) {
+      const text = "Hidden split is no longer attached to a procedure. Change unearned type to default?";
+      if (await ask({ title, text, yes: "Change", no: "Leave" }))
+        now = { ...now, UnearnedType: Number(lists.text("PrepaymentUnearnedType")) || 0 };
+      if (!lists.isOn("AllowPrepayProvider")) now = { ...now, ProvNum: 0 };
+    }
+    now = { ...now, ...(isAnyway && { isEditAnyway: true }) };
+    const wrong = fault ? "Please fix data entry errors first." : splitFault(now, window.AccountCharges.Charges, lists);
+    if (wrong) {
+      setMessage(wrong);
+      return false;
+    }
+    if (now.UnearnedType && now.ProvNum && !isPlannedWork(now) && !lists.isOn("AllowPrepayProvider"))
+      now = { ...now, UnearnedType: 0 };
+    onSave(now);
+    return true;
+  };
+  const stored = window.Splits.find((one) => one.SplitNum && one.SplitNum === split.SplitNum);
   const people = window.Patients.filter((one) => !one.IsMerged || one.PatNum === split.PatNum);
 
   return (
@@ -124,13 +172,27 @@ export function EditSplit({
       }
     >
       <div className={styles.form}>
+        <p className={styles.quiet}>
+          {[
+            `Payment Date ${date(payDay) || "none"}`,
+            stored?.DateEntry && `Entry Date ${date(stored.DateEntry.slice(0, 10))}`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
         <Fields>
           {isOutside ? (
-            <PatientField label="Patient" value={split.PatNum} onChange={(PatNum) => PatNum && change({ PatNum })} />
+            <PatientField
+              label="Patient"
+              value={split.PatNum}
+              readOnly={isHeld}
+              onChange={(PatNum) => PatNum && change({ PatNum })}
+            />
           ) : (
             <PickField
               label="Patient"
               value={split.PatNum}
+              readOnly={isHeld}
               choices={people.map(({ PatNum }) => ({ value: PatNum, text: nameOf(PatNum) }))}
               onChange={(PatNum) => PatNum && change({ PatNum })}
             />
@@ -139,12 +201,13 @@ export function EditSplit({
             label="Provider"
             none="None"
             canBeNone
+            readOnly={isProviderHeld}
             value={split.ProvNum || null}
             choices={lists
               .all("Providers")
-              .filter((one) => !one.IsHidden || one.ProvNum === split.ProvNum)
+              .filter((one) => (!one.IsHidden && inClinic(one.ProvNum)) || one.ProvNum === split.ProvNum)
               .map((one) => ({ value: one.ProvNum, text: one.Abbr }))}
-            onChange={(ProvNum) => change({ ProvNum: ProvNum ?? 0 })}
+            onChange={(ProvNum) => pickProvider(ProvNum ?? 0)}
           />
           <MoneyField
             label="Amount"
@@ -166,18 +229,25 @@ export function EditSplit({
             label="Unearned Type"
             none="None"
             canBeNone
+            readOnly={isTypeHeld}
             value={split.UnearnedType || null}
             choices={lists
               .defs("PaySplitUnearnedType")
-              .filter((one) => !one.IsHidden || one.DefNum === split.UnearnedType)
+              .filter(
+                (one) =>
+                  !one.IsHidden ||
+                  one.DefNum === split.UnearnedType ||
+                  one.DefNum === Number(lists.text("DynamicPayPlanPrepaymentUnearnedType")),
+              )
               .map((one) => ({ value: one.DefNum, text: one.ItemName }))}
-            onChange={(UnearnedType) => change({ UnearnedType: UnearnedType ?? 0 })}
+            onChange={(UnearnedType) => pickType(UnearnedType ?? 0)}
           />
           {lists.hasClinics && (
             <PickField
               label="Clinic"
               none="Unassigned"
               canBeNone
+              readOnly={isProviderHeld}
               value={split.ClinicNum || null}
               choices={lists
                 .all("Clinics")
@@ -187,7 +257,15 @@ export function EditSplit({
             />
           )}
         </Fields>
-        <CheckField label="Is from another family" checked={isOutside} onChange={setOutside} />
+        {isProviderHeld && (
+          <div className={styles.spread}>
+            <span className={styles.quiet}>Whose it is, for whom and where goes by what it is attached to.</span>
+            <Button {...rights.missing("Setup")} onPress={() => setAnyway(true)}>
+              Edit Anyway
+            </Button>
+          </div>
+        )}
+        <CheckField label="Is from another family" checked={isOutside} readOnly={isHeld} onChange={switchFamily} />
         <CheckField
           label="Attached to Payment Plan"
           checked={split.PayPlanNum !== 0}
@@ -195,7 +273,7 @@ export function EditSplit({
         />
         {isAttaching ? (
           <Card title="Attach" level={3} actions={<Button onPress={() => setAttaching(false)}>Cancel Attach</Button>}>
-            <Choices rows={rows} PatNum={split.PatNum} onChoose={attachTo} />
+            <Choices rows={rows} PatNum={split.PatNum} lists={lists} onChoose={attachTo} />
           </Card>
         ) : charge ? (
           <Attached
@@ -303,27 +381,44 @@ function Attached({
 function Choices({
   rows,
   PatNum,
+  lists,
   onChoose,
 }: {
   rows: readonly ChargeRow[];
   PatNum: number;
+  lists: Lists;
   onChoose: (row: ChargeRow) => void;
 }) {
-  const open = rows.filter((one) => one.charge.PatNum === PatNum && one.left !== 0);
-  if (open.length === 0) return <p className={styles.quiet}>Nothing with something left.</p>;
+  const [showsAll, setShowsAll] = useState(false);
+  const own = rows.filter((one) => one.charge.PatNum === PatNum);
+  const shown = own.filter((one) => showsAll || one.left !== 0);
   return (
-    <ul className={styles.choices} aria-label="Attach to">
-      {open.map((one) => (
-        <li key={one.key}>
-          <button type="button" onClick={() => onChoose(one)}>
-            <span>
-              {[one.date, one.provider, one.code, one.tooth].filter(Boolean).join(" \u00b7 ")}
-              <small>{one.charge.Procedure?.Descript ?? names[one.charge.Type]}</small>
-            </span>
-            <span className={styles.amount}>{showMoney(one.left)}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
+    <>
+      {own.some((one) => one.left === 0) && (
+        <CheckField label="Also what has nothing left" checked={showsAll} onChange={setShowsAll} />
+      )}
+      {shown.length === 0 && <p className={styles.quiet}>Nothing with something left.</p>}
+      <ul className={styles.choices} aria-label="Attach to">
+        {shown.map((one) => (
+          <li key={one.key}>
+            <button type="button" onClick={() => onChoose(one)}>
+              <span>
+                {[
+                  one.date,
+                  one.provider,
+                  lists.hasClinics && (lists.clinic(one.charge.ClinicNum)?.Abbr ?? "Unassigned"),
+                  one.code,
+                  one.tooth,
+                ]
+                  .filter(Boolean)
+                  .join(" \u00b7 ")}
+                <small>{`${one.type} \u00b7 Amt Orig ${currency(one.original)}`}</small>
+              </span>
+              <span className={styles.amount}>{showMoney(one.left)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

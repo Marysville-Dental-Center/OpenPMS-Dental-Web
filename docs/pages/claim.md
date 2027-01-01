@@ -70,8 +70,17 @@ free, **Edit now** takes it, never the page by itself. With `SecurityAdmin` ther
 **A new claim** opens on its page with a bar: **Save** keeps it, **Cancel** takes it back. Then the next new claim opens, or the claims of the other plans are made, and one is back in the account. Nothing else can be done with it before. Who
 goes to another page is asked; the claim then stays as the API made it. After the page is loaded anew it is a claim like any other, and the claims of the other plans are made with Secondary.
 
-**Edit Claim** doesn't change Place of Service and Crown, Bridge, or Denture, and says so: in the Windows app the claim's procedures change with them, and `saveClaimEdit` doesn't do that ([G16](../parity.md#operations-that-are-missing)).
-They show on the page.
+**Edit Claim** opens in four parts, each from its card, as the Windows app has its tabs:
+
+| Part | What |
+|---|---|
+| Claim | Status, relationship, **Other Coverage** with its relationship, days, providers, form, clinic, and all of General |
+| General | Place of Service, employment, accident, **Crown, Bridge, or Denture** with the prior date, referring provider and referral number, ortho with its date and months, predeterm number, note |
+| Attachments | What is sent separately: numbers of radiographs, oral images and models, EOB, narrative, perio chart, misc; by mail or electronically; the attachment ID. Not where the clearinghouse takes attachments itself |
+| Misc | Correction, identifiers, special program, share of cost; Med/Dent, ordering provider, illness and other condition with their days, outside lab; for a medical or institutional claim the UB04 with its value and condition codes |
+
+**The place and the prosthesis** are kept on the claim's procedures too. Save changes those first (`updateProcedures` with `Source` `EditClaim`), only where they are another, and then the claim. When the claim isn't taken, its procedures get their places back. Initial or
+Replacement is shown as it follows from the crowns, bridges and dentures on the claim; one that has not chosen takes the claim's own. A new claim begins with the place of its first procedure that has a site.
 
 ## The procedures
 
@@ -105,7 +114,7 @@ A capitation estimate has only fee, copay and write-off, and its write-off follo
 
 **Save** (`saveClaimProc`, version of the row) sends what was changed, with what the API worked out from it. Where the procedure itself had "Do Not Bill to Ins" and one bills it here again, that is taken back too (`saveProcedure`).
 
-**Not here yet:** Edit Allowed Amt, which changes the fee schedule: under [Fees](fees.md).
+**Edit Allowed Amt** changes the fee of this code in the plan's fee schedule for allowed amounts, or in that of a PPO plan (`Setup`), for every patient with it: `logFeeWindowOpened`, then `createFee`, `updateFee` or, emptied, `deleteFee`. It needs `FeeSchedEdit`, and `ProviderFeeEdit` for a provider's own fee. Not with the blue book, nor in a hidden schedule.
 
 ## How far it is
 
@@ -144,7 +153,7 @@ Every save goes with an `Idempotency-Key`. "Version" is the `If-Match` of the cl
 | Status History, Add | `updateClaimsCustomTracking` | Status, error, note. A status has to be chosen; None asks first, and isn't there with `ClaimTrackingStatusExcludesNone`. With `ClaimTrackingRequiresError` an error code too, where the practice has some |
 | Status History, a line by double click | `updateClaimTracking`, its version | The same. Needs `ClaimHistoryEdit`, by the day of the line |
 | Delete | `deleteClaimWithProcedures`, version | `Context` `EditClaim` |
-| Finalize Payment | `createClaimPaymentBatch`, then `updateClaimPayment` with its version, then `finalizeClaimPaymentDates` | This claim only, or all that wait. Cancel takes the new payment back: `deleteClaimPayment` |
+| Finalize Payment | What stands on the check with its group, and where the practice makes deposits by itself (`ShowAutoDeposit`) the deposit's day, batch and account; a field that the practice requires and that is empty is asked about. `createClaimPaymentBatch`, then `updateClaimPayment` with its version, then `finalizeClaimPaymentDates` | This claim only, or all that wait. Cancel takes the new payment back: `deleteClaimPayment` |
 
 **Questions** of the API (409 `question`) are asked in its words, and the same is sent again with the answers. **Typed while somebody else saves:** the version that goes along is the one on which one began, and only what was changed is sent. Where the API has no version, for the pending supplementals, the page reads the claim before it saves, and says what stands there now. **A lost answer** (`save_in_doubt`) is shown and never sent again by the page. A payment that
 somebody sends again is the same save, with the same key and version, so it is entered once; also when the claim on the screen has changed by then. After a change the version is an old one, and the API refuses it.
@@ -161,6 +170,6 @@ fees; and what is left then goes to the first. It stands in the fields, and some
 |---|---|
 | The panel for a new claim that another module opens (`openPanel("claim", …)`), and a preauthorization from the treatment plan | With the treatment plan |
 | Of attachments: the primary's EOB, a perio chart as a picture, a part cut out of the screen by the program itself, sending them alone to DentalXChange or EDS, Attachment History | Later |
-| The status of a total payment; the medical part (UB04), the Canadian part, Place of Service, Crown, Bridge, or Denture, Narrative | Later |
+| The status of a total payment, and the Canadian part | Later |
 | Canada: paying lab fees with their procedure | With the claims for Canada |
 | A name for the browser's window in the hold | The hold goes by the address of the computer, with "Web" before it ([G15](../parity.md#operations-that-are-missing)). Two pages of one person at one computer share it |
