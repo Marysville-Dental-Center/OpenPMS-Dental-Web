@@ -159,6 +159,7 @@ createMaintItemSetup
 createMaintRecord
 createMedication
 createMedicationPat
+createMountFromDef
 createOperatory
 createOrthoHardwareSpec
 createOrthoRx

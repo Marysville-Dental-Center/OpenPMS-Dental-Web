@@ -1,0 +1,549 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The page in its frame: before the start, and a series whose helper says what the test lets it say.
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { setSession } from "../../../api/client";
+import type { SeriesLine } from "../../../api/helper";
+import { Frame } from "../../../app/Frame";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { lists as madeUp } from "./made-up/answers.mjs";
+import { failed, image, ready, slot, state } from "./testing";
+
+giveSizes();
+
+const people = [
+  { PatNum: 911, LName: "Demo", FName: "Jon", Birthdate: "1977-08-22", Age: 49, PatStatus: "Patient", MayOpen: true },
+  { PatNum: 912, LName: "Demo", FName: "Ines", Birthdate: "1979-03-14", Age: 47, PatStatus: "Patient", MayOpen: true },
+];
+const lists: Record<string, unknown[]> = {
+  ...madeUp,
+  Defs: [
+    { DefNum: 102, Category: "ImageCats", ItemOrder: 0, ItemName: "X-rays", ItemValue: "X", IsHidden: false },
+    { DefNum: 103, Category: "ImageCats", ItemOrder: 1, ItemName: "Photos", ItemValue: "", IsHidden: false },
+  ],
+  Providers: [{ ProvNum: 21, Abbr: "EXAM", FName: "Uma", LName: "Example", IsHidden: false }],
+  MountDefs: [
+    { MountDefNum: 1, Description: "Bitewings, 4", ItemOrder: 0, Width: 1260, Height: 250, DefaultCat: 102 },
+    { MountDefNum: 2, Description: "Photos, 2", ItemOrder: 1, Width: 640, Height: 300, DefaultCat: 103 },
+  ],
+};
+const session = {
+  SessionId: "s1",
+  CsrfToken: "secret",
+  User: { UserNum: 1, UserName: "Fran Dummy" },
+  EndsAt: "2099-01-12T22:00:00Z",
+  IdleMinutes: 20,
+  Workstation: { Name: "ROOM-2", IsShared: false, HasHelper: true },
+  Version: "0",
+};
+
+/** The streams that are open. */
+class Source {
+  static all: Source[] = [];
+  onopen: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  #hear: (event: { data: string }) => void = () => {};
+  isClosed = false;
+  constructor(readonly address: string) {
+    Source.all.push(this);
+  }
+  addEventListener(name: string, hear: (event: { data: string }) => void) {
+    if (name === "helper") this.#hear = hear;
+  }
+  close() {
+    this.isClosed = true;
+  }
+  say(...lines: object[]) {
+    act(() => {
+      for (const line of lines) this.#hear({ data: JSON.stringify(line) });
+    });
+  }
+}
+const streams = () => Source.all.filter(({ address, isClosed }) => address.includes("/app/helper/") && !isClosed);
+const stream = async () => {
+  await waitFor(() => expect(streams()).toHaveLength(1));
+  return streams()[0] as Source;
+};
+
+let granted: string[];
+let beside: { Helper: object | null; Series: string | null; Of: object | null };
+/** DocNum by slot. */
+let filled: Map<number, number>;
+let out: number[];
+let day: string;
+let instead: [name: string, give: () => Response | Promise<Response>][];
+let asked: { name: string; body: Record<string, unknown> | undefined }[];
+const sent = (part: string) => asked.filter(({ name }) => name.startsWith("POST") && name.includes(part));
+
+const json = (status: number, body?: unknown) =>
+  new Response(body === undefined ? null : JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+const no = (status: number, code: string) => () =>
+  json(status, { type: "about:blank", title: "Made up", status, code });
+const lost = () => Promise.reject(new TypeError("Failed to fetch"));
+
+const documentOf = (DocNum: number, MountItemNum: number) => ({
+  Document: { DocNum, PatNum: 912, MountItemNum, DocCategory: 102, DateCreated: `${day}T09:00:00-08:00` },
+  ETag: `"${DocNum}-${MountItemNum}"`,
+  Adjustments: null,
+});
+const view = () => ({
+  Mount: {
+    MountNum: 7,
+    PatNum: 912,
+    Description: "Bitewings, 9",
+    DateCreated: `${day}T09:00:00-08:00`,
+    Width: 1000,
+    Height: 100,
+    ColorBack: -16777216,
+  },
+  ETag: '"m"',
+  Items: [
+    ...Array.from({ length: 9 }, (_, at) => ({
+      MountItemNum: 701 + at,
+      ItemOrder: at + 1,
+      Xpos: at * 100,
+      Ypos: 0,
+      Width: 90,
+      Height: 90,
+      ToothNumbers: at === 6 ? "14,15" : "",
+    })),
+    ...out.map((DocNum) => ({ MountItemNum: DocNum + 1000, ItemOrder: -1, Xpos: 0, Ypos: 0, Width: 90, Height: 90 })),
+  ],
+  Guides: [],
+  Documents: [
+    ...[...filled].map(([at, DocNum]) => documentOf(DocNum, at)),
+    ...out.map((DocNum) => documentOf(DocNum, DocNum + 1000)),
+  ],
+  Drawings: [],
+  Covers: { PatNums: [912] },
+});
+const of = {
+  PatNum: 912,
+  MountNum: 7,
+  ImagingDeviceNum: 1,
+  DocCategory: null,
+  ProvNum: 21,
+  Why8Bits: null,
+  IsOver: false,
+};
+const Slots = Array.from({ length: 9 }, (_, at) => slot(at + 1));
+
+async function serve(address: string, { method = "GET", body }: RequestInit = {}): Promise<Response> {
+  const url = new URL(address, "http://x");
+  const path = url.pathname.replace("/api/v1", "");
+  const name = `${method} ${path}`;
+  const given = typeof body === "string" ? JSON.parse(body) : undefined;
+  asked.push({ name, body: given });
+  const at = instead.findIndex(([one]) => name === one);
+  if (at >= 0) return (instead.splice(at, 1)[0]?.[1] ?? lost)();
+  if (path === "/app/session") return json(200, session);
+  if (path.endsWith("/Small"))
+    return new Response(new Blob(["x"], { type: "image/png" }), {
+      headers: { "Openpms-Image-Width": "900", "Openpms-Image-Height": "700" },
+    });
+  if (path === "/auth/me") return json(200, { Permissions: granted.map((PermType) => ({ PermType })) });
+  if (path === "/capabilities") return json(200, { TimeZone: "America/Los_Angeles" });
+  if (path === "/patients/Search") {
+    const Items = people.filter((one) => given.PatNums?.includes(one.PatNum));
+    return json(200, { Items, HasMore: false, ServerDateTime: new Date().toISOString() });
+  }
+  if (path === "/referencedata") {
+    const Items = (url.searchParams.get("Lists") ?? "")
+      .split(",")
+      .map((Name) => ({ Name, Version: "1", Rows: lists[Name] ?? [] }));
+    return json(200, { Items, ServerDateTime: new Date().toISOString() });
+  }
+  if (path.startsWith("/imagesmodules/")) {
+    const PatNum = Number(path.split("/")[2]);
+    const Images = [
+      { MountNum: 7, DocCategory: 102, Description: "Bitewings, 9", DateCreated: `${day}T09:00:00-08:00` },
+    ];
+    return json(200, {
+      PatNum,
+      Family: { Members: [{ PatNum, PatStatus: "Patient" }] },
+      Images: PatNum === 912 ? Images : [],
+      Capture: { ProvNumRadiograph: 21 },
+    });
+  }
+  if (path === "/mounts/7/View") return json(200, view());
+  if (name === "POST /mounts/FromDef") return json(200, { MountNum: 7, PatNum: given.PatNum });
+  if (name === "POST /mounts/7/Place") {
+    const { Gesture, Document, MountItemNum } = given;
+    if (Gesture === "Unmount") {
+      filled = new Map([...filled].filter(([, one]) => one !== Document.DocNum));
+      out.push(Document.DocNum);
+    } else {
+      out = out.filter((one) => one !== Document.DocNum);
+      filled.set(MountItemNum, Document.DocNum);
+    }
+    return json(200, { MountNum: 7, Documents: [{ DocNum: Document.DocNum }] });
+  }
+  if (name === "GET /app/helper") return json(200, beside);
+  if (name === "POST /app/helper/series") {
+    beside = { ...beside, Series: "one", Of: { ...of, MountNum: given.MountNum ?? null, Slots } };
+    return json(201, { Series: "one", Slots: given.MountNum ? Slots : [], Why8Bits: null });
+  }
+  if (name.startsWith("POST /app/helper/series/")) return json(204);
+  return no(404, "not_found")();
+}
+
+beforeEach(() => {
+  granted = ["ImageCreate", "ImageEdit", "ImagingModule"];
+  beside = { Helper: { Number: 7, Computer: "room-2" }, Series: null, Of: null };
+  filled = new Map();
+  out = [];
+  day = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+  instead = [];
+  asked = [];
+  Source.all = [];
+  vi.stubGlobal("fetch", serve);
+  vi.stubGlobal("EventSource", Source);
+});
+afterEach(() => {
+  cleanup();
+  setSession(null);
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  history.replaceState(null, "", "/");
+});
+
+const open = (patNum = 912) => {
+  history.replaceState(null, "", `/patients/${patNum}/capture`);
+  render(<Frame />);
+};
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const isOff = (element: HTMLElement) =>
+  element.getAttribute("aria-disabled") === "true" || element.hasAttribute("disabled");
+const isOn = (name: string | RegExp) => waitFor(() => expect(isOff(button(name))).toBe(false), { timeout: 3_000 });
+const press = async (name: string | RegExp) => {
+  await isOn(name);
+  fireEvent.click(button(name));
+};
+const startPage = () => screen.findByRole("heading", { name: "Mount / Acquire" });
+const choose = async (name: RegExp) => fireEvent.click(await screen.findByRole("radio", { name }));
+const START = "Start X-rays for Ines Demo";
+
+/** A series of this patient is under way, and the page is opened. */
+const running = async (...lines: SeriesLine[]) => {
+  beside = { ...beside, Series: "one", Of: { ...of, Slots } };
+  open();
+  const now = await stream();
+  act(() => now.onopen?.());
+  now.say({ Is: "Helper", IsConnected: true }, ...lines);
+  await screen.findByRole("group", { name: "Bitewings, 9" });
+  return now;
+};
+const place = (number: number) => screen.getByRole("button", { name: new RegExp(`^Slot ${number}\\b`) });
+const alarm = () => within(screen.getByRole("region", { name: "What the sensor does" })).getByRole("alert");
+
+// ---- Before the start ----
+
+test("the sensors of this computer, the layouts for X-rays, and the name on the button; nothing is begun by itself", async () => {
+  open();
+  await startPage();
+  await screen.findByRole("radio", { name: /Bitewings, 4/ });
+  expect(screen.queryByRole("radio", { name: /Photos, 2/ })).toBeNull();
+  screen.getByRole("radio", { name: "Sensor in Room 2" });
+  screen.getByRole("radio", { name: "Small sensor" });
+  expect(screen.queryByRole("radio", { name: "Sensor in Room 4" })).toBeNull();
+  expect(screen.queryByRole("radio", { name: "Old scanner" })).toBeNull();
+  expect(isOff(await screen.findByRole("button", { name: START }))).toBe(true);
+  await expectNoAxeFaults();
+  expect(sent("/app/helper")).toHaveLength(0);
+  expect(document.title).not.toContain("Demo");
+});
+
+test("a new mount is made, then the series begins with its empty slots; Enter doesn't do it", async () => {
+  open();
+  await choose(/Bitewings, 4/);
+  await choose(/Sensor in Room 2/);
+  await isOn(START);
+  const start = button(START);
+  expect(fireEvent.keyDown(start, { key: "Enter" })).toBe(false);
+  expect(fireEvent.keyDown(start, { key: " " })).toBe(true);
+  expect(sent("/mounts/FromDef")).toHaveLength(0);
+  fireEvent.click(start);
+  fireEvent.click(start);
+  await stream();
+  expect(sent("/mounts/FromDef")).toHaveLength(1);
+  expect(sent("/mounts/FromDef")[0]?.body).toMatchObject({ PatNum: 912, MountDefNum: 1, DocCategory: 102 });
+  expect(sent("/app/helper/series")).toEqual([
+    {
+      name: "POST /app/helper/series",
+      body: { PatNum: 912, ImagingDeviceNum: 1, ProvNum: 21, MountNum: 7, Next: Slots.map((one) => one.MountItemNum) },
+    },
+  ]);
+  await screen.findByRole("heading", { name: "X-ray Capture" });
+});
+
+test("a refusal says what to do, and a second press makes no second mount", async () => {
+  instead = [["POST /app/helper/series", no(422, "not_tested")]];
+  open();
+  await choose(/Bitewings, 4/);
+  await choose(/Sensor in Room 2/);
+  await press(START);
+  await screen.findByText(/hasn't been tested with the helper yet. The sensor is tested in the helper's window/);
+  await press(START);
+  await stream();
+  const [first, second] = sent("/mounts/FromDef").map(({ body }) => body?.MountKey);
+  expect(first).toBeTruthy();
+  expect(second).toBe(first);
+});
+
+test("the answer to the start is lost: what the web server says now counts, and nothing is sent again", async () => {
+  instead = [
+    [
+      "POST /app/helper/series",
+      () => {
+        beside = { ...beside, Series: "one", Of: { ...of, Slots } };
+        return lost();
+      },
+    ],
+  ];
+  open();
+  await choose(/Bitewings, 9/);
+  await choose(/Sensor in Room 2/);
+  await press(START);
+  expect((await stream()).address).toContain("/series/one/events");
+  expect(sent("/app/helper/series")).toHaveLength(1);
+});
+
+test("a mount that wasn't made today is asked about, and only its empty slots are taken", async () => {
+  day = "2026-03-02";
+  filled = new Map([[701, 5001]]);
+  open();
+  await choose(/Bitewings, 9.*1 of 9.*Not made today/);
+  await choose(/Sensor in Room 2/);
+  await press(START);
+  await screen.findByRole("dialog", { name: "This mount wasn't made today" });
+  expect(sent("/app/helper")).toHaveLength(0);
+  fireEvent.click(button("Use this mount"));
+  await stream();
+  expect(sent("/app/helper/series")[0]?.body?.Next).toEqual(Slots.slice(1).map((one) => one.MountItemNum));
+});
+
+test("single images go into the category for X-rays", async () => {
+  open();
+  await choose(/Single images/);
+  await choose(/Small sensor/);
+  await press(START);
+  await stream();
+  expect(sent("/app/helper/series")[0]?.body).toEqual({
+    PatNum: 912,
+    ImagingDeviceNum: 2,
+    ProvNum: 21,
+    DocCategory: 102,
+  });
+});
+
+test("no helper is paired: how one does it; a mount alone can be made", async () => {
+  beside = { Helper: null, Series: null, Of: null };
+  open();
+  await choose(/Bitewings, 4/);
+  screen.getByText("No helper is paired with this browser.");
+  expect(screen.getByRole("link", { name: "This computer" }).getAttribute("href")).toBe("/setup/this-computer");
+  expect(isOff(button(START))).toBe(true);
+  await expectNoAxeFaults();
+  await press("Create Mount only");
+  await waitFor(() => expect(location.pathname + location.search).toBe("/patients/912/images?mount=7"));
+  expect(sent("/app/helper")).toHaveLength(0);
+});
+
+test("a web server without the helper: no fault, but words", async () => {
+  instead = [["GET /app/helper", no(404, "operation_not_allowed")]];
+  open();
+  await screen.findByText("No sensor computers are set up here.");
+});
+
+test("without the permission nothing is read", async () => {
+  granted = ["ImagingModule"];
+  open();
+  await screen.findByText(/Not shown to you/);
+  expect(asked.some(({ name }) => name.includes("/app/helper") || name.includes("imagesmodules"))).toBe(false);
+});
+
+test("a series of another patient: no image, no slot, no stream; only the way there, and End", async () => {
+  beside = { ...beside, Series: "one", Of: { ...of, Slots } };
+  open(911);
+  await screen.findByRole("heading", { name: "A series of another patient isn't ended yet on this computer" });
+  expect(screen.getByRole("link", { name: "Go to that patient's series" }).getAttribute("href")).toBe(
+    "/patients/912/capture",
+  );
+  expect(streams()).toHaveLength(0);
+  expect(screen.queryByText(/Ines|Bitewings/)).toBeNull();
+  await expectNoAxeFaults();
+  await press("End that series");
+  await waitFor(() => expect(sent("/one/stop")).toHaveLength(1));
+  expect(asked.some(({ name }) => name.includes("/mounts/"))).toBe(false);
+});
+
+// ---- While it runs ----
+
+test("a reload goes on with the series; ready isn't said before the sensor says so", async () => {
+  filled = new Map([[701, 5001]]);
+  const now = await running(image(1, "Filed"), ready());
+  await screen.findByText("The sensor's software is open, waiting for the exposure. Slot 7 of 9");
+  expect(place(7).getAttribute("aria-label")).toBe("Slot 7, empty, Next image, Teeth: 14, 15");
+  expect(place(1).getAttribute("aria-label")).toBe("Slot 1, taken");
+  screen.getByText("1 of 9 taken");
+  await expectNoAxeFaults();
+  now.say(ready(true));
+  screen.getByText("The sensor is ready. Slot 7 of 9");
+});
+
+test("do not expose: it is read once and not at each event, and nothing else can be pressed", async () => {
+  const held = failed("Broken", { MayBeExposed: true, MayHold: true, CanAskAgain: true });
+  const now = await running(ready());
+  const region = alarm();
+  expect(region.textContent).toBe("");
+  now.say(held);
+  expect(alarm()).toBe(region);
+  expect(region.textContent).toBe("Do not expose. The sensor's software may still hold an image for slot 7.");
+  const words = region.firstElementChild;
+  now.say(held, image(1, "Arrived"), held);
+  expect(region.firstElementChild).toBe(words);
+  expect(place(7).getAttribute("aria-label")).toContain("May be waiting");
+  expect(isOff(button("Skip"))).toBe(true);
+  await expectNoAxeFaults();
+  fireEvent.click(place(8));
+  await screen.findByText("First decide what is to be done now, at the right.");
+  expect(sent("/target")).toHaveLength(0);
+  await press("Ask for the image again");
+  await waitFor(() => expect(sent("/again")).toHaveLength(1));
+  expect(sent("/again")[0]?.body).toEqual({ How: "SameImage" });
+});
+
+test("the image was brought into the slot by a person: going on doesn't expose for it again", async () => {
+  filled = new Map([[707, 5007]]);
+  await running(failed("Crashed", { MayBeExposed: true, MayHold: true }));
+  await press("Go on");
+  await waitFor(() => expect(sent("/again")).toHaveLength(1));
+  expect(sent("/one/").map(({ name, body }) => [name.split("/").at(-1), body])).toEqual([
+    ["target", { Take: 7, Next: [708, 709], AtOnce: false }],
+    ["again", { How: "GoOn" }],
+  ]);
+});
+
+test("a click on an empty slot takes it next, and the helper's word says whether it does", async () => {
+  const now = await running(ready());
+  fireEvent.click(place(9));
+  await waitFor(() => expect(sent("/target")[0]?.body).toEqual({ Take: 7, Next: [709, 708], AtOnce: false }));
+  screen.getByText("Then: 8, 9");
+  now.say(ready(false, { Next: [slot(9), slot(8)] }));
+  screen.getByText("Then: 9, 8");
+});
+
+test("the helper was further already: it says that nothing was changed", async () => {
+  const now = await running(ready());
+  await press("Skip");
+  await waitFor(() => expect(sent("/target")[0]?.body).toEqual({ Take: 7, Next: [708, 709], AtOnce: true }));
+  await waitFor(() => expect(isOff(button("Skip"))).toBe(true));
+  now.say(ready(false, { Take: 9, Slot: slot(9), Next: [] }));
+  await screen.findByText(/The helper was further already/);
+});
+
+test("End twice in one moment is one End, and its lost answer isn't sent again", async () => {
+  instead = [["POST /app/helper/series/one/stop", lost]];
+  await running(ready());
+  fireEvent.click(button("End"));
+  fireEvent.click(button("End"));
+  await screen.findByText(/nobody knows whether the helper was told/);
+  expect(sent("/stop")).toHaveLength(1);
+});
+
+test("a retake: the image goes out of its slot first, then the slot is ordered; it can be taken back", async () => {
+  filled = new Map([[702, 5002]]);
+  const now = await running(image(2, "Filed"), ready());
+  fireEvent.click(place(2));
+  await press("Retake");
+  await waitFor(() => expect(sent("/target")).toHaveLength(1));
+  const names = sent("").map(({ name }) => name);
+  expect(names.indexOf("POST /mounts/7/Place")).toBeLessThan(names.indexOf("POST /app/helper/series/one/target"));
+  expect(sent("/Place")[0]?.body).toEqual({ Gesture: "Unmount", Document: { DocNum: 5002, ETag: '"5002-702"' } });
+  expect(sent("/target")[0]?.body?.Next).toEqual([708, 709, 702]);
+  now.say(ready(false, { Next: [slot(8), slot(9), slot(2)] }));
+  await screen.findByText("Retake: 2");
+
+  await press("Put the image of slot 2 back");
+  await waitFor(() => expect(sent("/target")).toHaveLength(2));
+  expect(sent("/target")[1]?.body?.Next).toEqual([708, 709]);
+  // Not before the helper has said that the slot isn't taken.
+  expect(sent("/Place")).toHaveLength(1);
+  now.say(ready());
+  await waitFor(() => expect(sent("/Place")).toHaveLength(2));
+  expect(sent("/Place")[1]?.body).toMatchObject({ Gesture: "Remount", MountItemNum: 702 });
+  await waitFor(() => expect(place(2).getAttribute("aria-label")).toBe("Slot 2, taken"));
+});
+
+test("the image can't be taken out of its slot: nothing is ordered", async () => {
+  filled = new Map([[702, 5002]]);
+  instead = [["POST /mounts/7/Place", no(412, "precondition_failed")]];
+  await running(image(2, "Filed"), ready());
+  fireEvent.click(place(2));
+  await press("Retake");
+  await waitFor(() => expect(sent("/Place")).toHaveLength(1));
+  await new Promise((done) => setTimeout(done, 50));
+  expect(sent("/target")).toHaveLength(0);
+});
+
+test("no connection: the past in the past, and nothing can be pressed; then it goes on", async () => {
+  const now = await running(ready(true));
+  screen.getByText("The sensor is ready. Slot 7 of 9");
+  act(() => now.onerror?.());
+  await screen.findByText("No connection.");
+  screen.getByText("Last heard of slot 7: it was waiting for the exposure.");
+  expect(screen.queryByText(/ready/)).toBeNull();
+  expect(place(7).getAttribute("aria-label")).not.toContain("Next image");
+  expect(isOff(button("End"))).toBe(true);
+  await waitFor(() => expect(streams()).toHaveLength(1), { timeout: 3_000 });
+  const again = await stream();
+  act(() => again.onopen?.());
+  again.say({ Is: "Helper", IsConnected: true });
+  expect(screen.queryByText(/The sensor is ready/)).toBeNull();
+  again.say(state("Receiving"));
+  screen.getByText("Receiving the image");
+});
+
+test("an image that waits keeps its slot from being taken again, and leads to where it waits", async () => {
+  await running(image(8, "Waits"), ready(false, { Next: [] }));
+  screen.getByText("An image for slot 8 waits under Unassigned Captures.");
+  fireEvent.click(place(8));
+  await screen.findByText(/An image for slot 8 waits under Unassigned Captures. Look at it first./);
+  expect(sent("/target")).toHaveLength(0);
+});
+
+test("all are taken: the empty ones are offered", async () => {
+  filled = new Map(Slots.slice(0, 7).map(({ MountItemNum }) => [MountItemNum, MountItemNum + 4000]));
+  await running(state("AllTaken", { Slot: null, Next: [] }));
+  await press("Take the 2 empty slots");
+  await waitFor(() => expect(sent("/target")[0]?.body).toEqual({ Take: 7, Next: [708, 709], AtOnce: false }));
+});
+
+test("leaving is asked about while it runs, and not once it is over", async () => {
+  const now = await running(ready());
+  fireEvent.click(screen.getByRole("link", { name: "Chart" }));
+  await screen.findByRole("dialog", { name: "Leave while X-rays are taken?" });
+  fireEvent.click(button("Stay"));
+  expect(location.pathname).toBe("/patients/912/capture");
+  expect(streams()).toHaveLength(1);
+  now.say({ Is: "Over" });
+  screen.getByText("The series is over");
+  await expectNoAxeFaults();
+  beside = { ...beside, Of: { ...of, Slots, IsOver: true } };
+  fireEvent.click(button("Back to the start"));
+  await startPage();
+  expect(streams()).toHaveLength(0);
+});
+
+test("the arrow keys go from slot to slot, and order nothing", async () => {
+  await running(ready());
+  place(1).focus();
+  fireEvent.keyDown(place(1), { key: "ArrowRight" });
+  expect(document.activeElement).toBe(place(2));
+  fireEvent.keyDown(place(2), { key: "ArrowLeft" });
+  expect(document.activeElement).toBe(place(1));
+  expect(sent("/target")).toHaveLength(0);
+});

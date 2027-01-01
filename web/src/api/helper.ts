@@ -51,6 +51,7 @@ export type Failure =
   | "InUse"
   | "NoDriver"
   | "NotOpened"
+  | "SettingsRefused"
   | "NoImage"
   | "Closed"
   | "Broken"

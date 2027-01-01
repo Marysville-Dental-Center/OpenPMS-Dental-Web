@@ -159,6 +159,7 @@ POST	/maintitems/Setup	createMaintItemSetup	save
 POST	/maintrecords	createMaintRecord	save
 POST	/medications	createMedication	save
 POST	/medicationpats	createMedicationPat	save
+POST	/mounts/FromDef	createMountFromDef	save
 POST	/operatories	createOperatory	save
 POST	/orthohardwarespecs	createOrthoHardwareSpec	save
 POST	/orthorxs	createOrthoRx	save

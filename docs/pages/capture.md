@@ -1,0 +1,74 @@
+# Taking X-rays (`capture`)
+
+**Address** `/patients/{PatNum}/capture` · **size** L · the windows Select Mount and Acquire and X-ray Capture.
+
+**Status.** 2027-01-01. X-rays with a sensor are built (`web/src/modules/imaging/taking`), against made-up answers. Not tried with a real helper, a real sensor or the API's trial server. The camera is
+[left out](#left-out) so far.
+
+The sensor belongs to the [helper](../helper.md), a small program on the computer beside it. This page tells the web server what is wanted, and shows what the helper says. What it says about the sensor is
+never more than the helper's last word.
+
+## Before the start: Mount / Acquire
+
+| | |
+|---|---|
+| Mount | The practice's layouts for X-rays, each drawn with its slots, and Single images. Layouts for photos aren't here |
+| Go on with a mount that isn't full | Of the patient's five newest mounts those with an empty slot, with their day and how many are taken. One that wasn't made today is asked about |
+| For whom | Picture, name, birth date, age and number, large, and the name once more on the button |
+| Provider | At first who stands for X-rays at this patient |
+| Category | Only where the layout has none, and for single images. At first the one for X-rays, if there is only one |
+| Device | The sensors of the helper's computer, and those without a computer |
+| No helper is paired | How one pairs it. The page looks again every 5 seconds |
+| The web server was built without the helper | "No sensor computers are set up here". No fault |
+
+**Start X-rays for ...** makes the mount (`createMountFromDef`, with a key, so that a second press makes no second one), then begins the series with the empty slots (`POST /app/helper/series`). Enter
+doesn't press it, as a pedal is a keyboard that sends Enter; the space bar does. When the answer is lost, the page asks the web server which series there is, and sends nothing again.
+**Create Mount only** makes the mount and opens it in Imaging. Permission for all: Image Create.
+
+A series of this patient that is still on is gone on with, also after a reload. One of **another patient** that isn't over: the page names and shows nothing of it. It has the way to that patient's page, and
+End.
+
+## While it runs: X-ray Capture
+
+Left the mount with each slot's image or number, for whom, how many are taken, **Skip** and **End**. Right what the sensor does, in words, and below it the last image, large, with **Rotate** and **Retake**.
+Single images stand one after the other.
+
+| One does | What happens |
+|---|---|
+| A click on an empty slot | It is taken next. Also when its turn has passed |
+| A click on a filled slot | Its image shows large. Nothing is ordered by this |
+| **Retake** (Image Create and Image Edit) | The image goes out of its slot first and stays beside the mount; only when that is done the slot is ordered, after the others. **Put the image back** takes the order back: first the helper's word that the slot isn't taken, then the image goes into it again |
+| **Skip** | The slot is left empty. When all others are taken, the empty ones are offered |
+| **End** | Tells the helper once. What the second press means the helper decides, so the button rests a moment after each press and never sends one again by itself |
+| Arrow keys | From slot to slot |
+| Leave the page | It asks. Half a minute after the last page that shows the series is gone, the helper ends it |
+
+An image that comes into the chart is heard as a short sound. A slot whose image is on its way, or waits under [Unassigned Captures](unassigned-images.md), isn't empty and can't be taken.
+
+**The words** for each state are those of [helper.md](../helper.md#what-the-person-sees), and stand in `words.ts`. Three rules:
+
+- **Do not expose** stands first wherever an exposure may have been made, in words and not only in color. It doesn't scroll away, and a screen reader says it once and not at each event. Only when the
+  sensor's software doesn't answer, it is said again every 30 seconds.
+- "Ready" stands there only when the sensor itself says so. All others are "open, waiting for the exposure".
+- Where the sensor's software may hold an image, its slot says so until one has come, also after somebody has gone on; and it is asked before it is exposed again. Who has brought the image into the
+  slot by another way goes on without a second exposure.
+
+## When the connection breaks
+
+| What | What the page does |
+|---|---|
+| The stream breaks, or nothing comes for 15 seconds | "No connection", the last word as the past, and that the series goes on in the helper's window. A "do not expose" stays. Nothing can be pressed |
+| It is back | "Asking the helper how things stand" until the first state has come. What was said before never counts as now |
+| The web server doesn't know the series any more | Do not expose; look at the helper's window and press End there. It isn't tried again |
+| The sign-in ends | The stream closes and isn't opened again |
+| An order came too late: the helper is at another slot | It says that nothing was changed by it |
+| The answer to an order is lost | Nobody knows whether the helper was told. What the helper says counts, and nothing is sent again |
+
+No name stands in the address of a request, in the title or in the browser's storage.
+
+## Left out
+
+- **The camera:** Quick photos, photo mounts, Video window, Unsaved photos.
+- **An image file into a slot:** the page leads to Imaging and names the slot.
+- **Recover recent captures:** a helper keeps no image once it is filed.
+- **A second exposure for a filled slot without Retake**, teeth for single images, "Always rotate this slot", "Request undelivered images again" outside a failure.

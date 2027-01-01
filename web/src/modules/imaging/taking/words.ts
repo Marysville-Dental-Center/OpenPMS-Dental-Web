@@ -44,6 +44,7 @@ const reasons: Record<string, string> = {
   InUse: "another program uses the sensor",
   NoDriver: "this computer has no software for this sensor",
   NotOpened: "it couldn't be made ready",
+  SettingsRefused: "it didn't take its settings",
   NoImage: "no image came",
   Closed: "its window was closed",
   Broken: "the image was on its way and didn't arrive",
@@ -64,6 +65,10 @@ const quiet: Record<string, { words: string; more?: string }> = {
     more: "It is installed by whoever looks after the computers.",
   },
   NotOpened: { words: "The sensor's software couldn't be opened" },
+  SettingsRefused: {
+    words: "The sensor's software didn't take its settings",
+    more: "Somebody must look at them in Setup.",
+  },
   Closed: { words: "The window of the sensor's software was closed" },
   Crashed: { words: "The sensor's software stopped by itself" },
   DiskFull: {

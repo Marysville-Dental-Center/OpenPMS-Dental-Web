@@ -69,6 +69,7 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   createIntervention: ["getMedicalHistory"],
   createLimitedStatement: ["getAccountModule"],
   createMedicationPat: ["getChartModule", "getMedicalHistory"],
+  createMountFromDef: ["getImagesModule"],
   createPatField: ["getFamilyModule", "getChartModule", "getAccountModule"],
   createPatRestriction: ["getFamilyModule", "getChartModule", "getPatientAppointments"],
   createPatient: ["getFamilyModule"],

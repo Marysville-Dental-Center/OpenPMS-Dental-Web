@@ -32,6 +32,7 @@ test.each([
   ["InUse", failed("InUse"), "Another program uses the sensor."],
   ["NoDriver", failed("NoDriver"), "This computer has no software for this sensor."],
   ["NotOpened", failed("NotOpened", { Code: 3 }), "The sensor's software couldn't be opened. Its number for it: 3."],
+  ["SettingsRefused", failed("SettingsRefused"), "The sensor's software didn't take its settings."],
   ["Closed", failed("Closed"), "The window of the sensor's software was closed."],
   ["DiskFull", failed("DiskFull"), "This computer's disk is full."],
 ])("no alarm: %s", (_, one, words) => {

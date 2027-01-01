@@ -2028,6 +2028,7 @@ export interface Operations {
   createMaintRecord: { Body: Schemas["MaintRecordCreateRequest"]; Answer: Schemas["MaintRecord"] };
   createMedication: { Body: Schemas["MedicationCreate"]; Answer: Schemas["Medication"] };
   createMedicationPat: { Body: Schemas["MedicationPatCreate"]; Answer: Schemas["MedicationPat"] };
+  createMountFromDef: { Body: { PatNum: number; MountDefNum: number; DocCategory?: number; DateCreated?: string; MountKey?: string }; Answer: Schemas["Mount"] };
   createOperatory: { Body: Schemas["OperatoryCreate"]; Answer: Schemas["Operatory"] };
   createOrthoHardwareSpec: { Body: Schemas["OrthoHardwareSpecCreate"]; Answer: Schemas["OrthoHardwareSpec"] };
   createOrthoRx: { Body: Schemas["OrthoRxCreate"]; Answer: Schemas["OrthoRx"] };
@@ -3381,6 +3382,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createMaintRecord: ["POST", "/maintrecords"],
   createMedication: ["POST", "/medications"],
   createMedicationPat: ["POST", "/medicationpats"],
+  createMountFromDef: ["POST", "/mounts/FromDef"],
   createOperatory: ["POST", "/operatories"],
   createOrthoHardwareSpec: ["POST", "/orthohardwarespecs"],
   createOrthoRx: ["POST", "/orthorxs"],
