@@ -312,6 +312,8 @@ Which layout is taken when nobody chooses one: for statements, invoices, receipt
 
 They keep their own fields, with the words as they were signed. Changing or deleting a layout changes none of them.
 
+**Also one that is begun or still waits for the patient.** A sheet has its fields from the moment it is made, also in the queue of a shared device, and a save changes only those. So a field that is deleted from the layout takes no answer with it. The patients' own app begins eForms alone, and no sheets.
+
 **The revision** goes up when a field comes or goes, or a fixed text changes; moving doesn't count. Where patients fill forms themselves, it decides, by the setting of that form, whether they fill a new one or look through the last. So the page says it before it saves such a change.
 
 **The day it was made** decides that an old layout prints its words 5 higher. A copy of an old one stays an old one (`IsCopyWithoutDate`), so that it prints as before.
