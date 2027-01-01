@@ -1,7 +1,7 @@
 # OpenPMS-Dental-Web: working notes for Claude
 
-The web app version of Open PMS - Dental: a Rust web server and a React page, over the OpenPMS API. **Status: a skeleton.** Built now, by the owner's word of
-2026-12-31: the first slice (`docs/plan.md`, "The smallest first slice") and the helper (`docs/helper.md`). Nothing else before the owner says so.
+The web app version of Open PMS - Dental: a Rust web server and a React page, over the OpenPMS API. **Status: being built.** All pages are
+designed; the owner said yes to building them on 2027-01-01, those of every day first. Order: `docs/plan.md`.
 Who has which folder: `docs/plan.md`, "Who has which folder". Change only your own.
 
 **Read first:** `README.md`, then `docs/design.md`. For the helper: `docs/helper.md`. For what page and web server say to each other:
@@ -44,18 +44,19 @@ come from `tools/inventory.py`.
 
 ## The app
 
-- **Parity is what a person can do, not the windows** (owner, 2026-12-31). Web navigation, Open Dental's names, order, words and colors. Nothing is dropped
+- **Parity is what a person can do, not the windows** (owner, 2026-12-31). A web app's navigation and a look of its own, one blue
+  throughout (owner, 2026-12-31), with Open Dental's names, words and order of things. Nothing is dropped
   silently: each old function has a named place.
 - **Before building a page, read the whole window it replaces** in the Windows app, and write down what it shows, checks, asks and saves. Work in the order of
   `docs/plan.md`, "Working in parallel".
 - **New features always into both programs** (owner, 2026-12-31). One description for both; rules, sums and checks go into the API, so that only the screens are
   made twice; a feature is done when both have it. Each gets a line in `docs/inventory/features.tsv`; `tools/parity.py` names what one program lacks.
 - **Nothing is installed on a computer without a sensor.** Scanners and printers in the network are the web server's work. No scanners on USB (owner,
-  2026-12-31). The helper takes X-rays; another job for it needs a decision.
+  2026-12-31). The helper takes X-rays only; it opens no other programs (owner, 2027-01-01).
 - **Nothing about patients is kept in the browser**, also not for outages (owner, 2026-12-31).
 - **No everyday task takes more steps than before.**
 - A module imports only from `app`, `ui` and `api`. What two modules need goes there, through whoever looks after the shared parts.
-- A missing permission doesn't hide a button; the button says which permission is needed.
+- A missing permission doesn't hide an action: it stands under "…" with the name of the permission that is needed.
 - Every save sends its `If-Match` and an `Idempotency-Key`. `save_in_doubt` is shown and never repeated by the page.
 - Names where staff look, numbers where tools look.
 - Values that shape how a practice runs are settings in Open PMS, never constants.
