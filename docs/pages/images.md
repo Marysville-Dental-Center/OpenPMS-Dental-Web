@@ -100,7 +100,7 @@ of the image is empty and doesn't show the one before.
 
 **Long lists.** List and strip make only the items near the view. Tried with 500 images in one category.
 
-**What doesn't show yet is said above the image,** so that nobody takes it for not being there: drawings, findings of the image analysis, and of a gray image in the viewer its filters and its
+**What doesn't show yet is said above the image,** so that nobody takes it for not being there: drawings, findings of the image analysis, and of a gray image in the viewer its
 crop, as it shows whole there. Mounts, photos and the small picture that comes first have the filters in them.
 
 **The strip** (`PictureStrip`) is a list of small pictures: arrows choose, `Home` and `End` go to the ends, `Enter` or a double click opens, a right click or the menu key asks for the

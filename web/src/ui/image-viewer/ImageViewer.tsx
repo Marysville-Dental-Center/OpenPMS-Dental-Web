@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { type KeyboardEvent, type PointerEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { curveOf, type Filters, filterWords, NO_FILTERS } from "./filters";
 import {
   flippedOver,
   type Look,
@@ -21,6 +22,7 @@ import { faultOf, type ViewerImage } from "./image";
 import { lengthText } from "./measure";
 import { ARROWS, type ScreenSize, watchSize } from "./onScreen";
 import { createRenderer, DrawingFailed, type Renderer } from "./renderer";
+import { useFiltered } from "./useFiltered";
 import {
   clampWindowing,
   type GrayWindow,
@@ -32,7 +34,7 @@ import {
 } from "./window";
 
 /** What is stored with an image and changes how both apps show it. */
-export type ViewSettings = Orientation & { window: GrayWindow };
+export type ViewSettings = Orientation & { window: GrayWindow; filters?: Filters };
 
 export type ImageViewerProps = {
   image: ViewerImage;
@@ -49,6 +51,8 @@ export type ImageViewerProps = {
 
 type Line = { points: Point[]; cursor: Point };
 type Graphics = "starting" | "ready" | "missing" | "lost";
+
+const ALL_GRAYS: GrayWindow = { min: 0, max: 255 };
 
 /** Movement that is still a click or a tap, in CSS pixels. */
 const STILL = 4;
@@ -78,8 +82,11 @@ export function ImageViewer({ image, label, settings, onSettings, readOnlyReason
       setLine((old) => old && { ...old, points: [] });
   }
 
-  const { window: grays, turn, flipped } = settings;
-  const steps = useMemo(() => windowSteps(image, grays), [image, grays]);
+  const { window: grays, turn, flipped, filters = NO_FILTERS } = settings;
+  const { drawn, isBehind } = useFiltered(image, grays, filters);
+  const steps = useMemo(() => drawn && windowSteps(drawn.image, drawn.isWindowed ? ALL_GRAYS : grays), [drawn, grays]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: of the filters only these two are in it
+  const curve = useMemo(() => curveOf(filters), [filters.gamma, filters.isInverted]);
   const hasSize = view.width > 0 && view.height > 0;
   const matrix = placement(hasSize ? view : image, image, settings, look);
   const percent = Math.round(100 * matrix.scale);
@@ -127,18 +134,18 @@ export function ImageViewer({ image, label, settings, onSettings, readOnlyReason
   useEffect(() => {
     if (!rendererRef.current) return; // and what went wrong then still holds
     setFailure("");
-    if (faultOf(image)) return;
+    if (!drawn || faultOf(drawn.image)) return;
     try {
-      rendererRef.current.setImage(image);
+      rendererRef.current.setImage(drawn.image);
     } catch (error) {
       setFailure(wordsOf(error));
     }
-  }, [image, start]);
+  }, [drawn?.image, start]);
 
   useEffect(() => {
-    if (!hasSize || fault || graphics !== "ready") return;
+    if (!steps || !hasSize || fault || graphics !== "ready") return;
     // Events may come faster than the screen shows; only the last of them is drawn.
-    const frame = requestAnimationFrame(() => rendererRef.current?.draw(steps, matrix, view));
+    const frame = requestAnimationFrame(() => rendererRef.current?.draw(steps, curve, matrix, view));
     return () => cancelAnimationFrame(frame);
   });
 
@@ -331,6 +338,8 @@ export function ImageViewer({ image, label, settings, onSettings, readOnlyReason
     `${image.width} × ${image.height}, ${image.bitsStored} bit`,
     `zoom ${percent}%`,
     `grays ${shownGrays.max === 0 ? "0 to 255" : `${shownGrays.min} to ${shownGrays.max}`}`,
+    ...filterWords(filters),
+    ...(isBehind && !message ? ["filters on their way"] : []),
     ...(turn || flipped ? [orientationText(settings)] : []),
     ...(image.photometric === "MONOCHROME1" ? ["stored as a negative"] : []),
     ...(image.spacing ? [] : ["scale not known"]),

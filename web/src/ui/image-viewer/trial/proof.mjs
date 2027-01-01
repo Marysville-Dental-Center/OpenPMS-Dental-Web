@@ -10,6 +10,7 @@
 // Playwright isn't a part of web/package.json; the library and its browser lie outside the repository.
 import { readdir, readFile, rm } from "node:fs/promises";
 import zlib from "node:zlib";
+import { asWindowsFilters, mathRound } from "./asWindowsApp.mjs";
 import { pixelForm, readRaw, serve } from "./serve.mjs";
 
 const { chromium } = await import(process.env.PLAYWRIGHT ?? "playwright-core");
@@ -64,14 +65,28 @@ function asWindowsApp(stored, { bitsAllocated, bitsStored, file }, windowingMin,
   return mathRound(f(f(255 * f(value - min)) / f(max - min)));
 }
 
-/** Math.Round of .NET: a half goes to the even neighbor. */
-function mathRound(value) {
-  const near = Math.round(value);
-  return Math.abs(value % 1) === 0.5 && near % 2 !== 0 ? near - 1 : near;
-}
-
 function tableOf(sample, min, max) {
   return Uint8Array.from({ length: 2 ** sample.bitsStored }, (_, stored) => asWindowsApp(stored, sample, min, max));
+}
+
+const NO_FILTERS = { gamma: 1, sharpen: 0, smooth: "Off", isAutoContrast: false, isInverted: false };
+/** Caries, Endo and Perio as they come with the app, and one with everything. */
+const FILTERS = [
+  { gamma: 0.9, sharpen: 40 },
+  { gamma: 1.1, sharpen: 30, isAutoContrast: true },
+  { gamma: 1.3, sharpen: 20, smooth: "Low" },
+  { gamma: 0.5, sharpen: 100, smooth: "High", isAutoContrast: true, isInverted: true },
+].map((set) => ({ ...NO_FILTERS, ...set }));
+
+/** One sample with its window and filters as the Windows app shows it. */
+function asWindowsFiltered(stored, sample, { min, max, filters }) {
+  const { width, height, bitsAllocated, bitsStored, file } = sample;
+  const isDicom = file.endsWith(".dcm");
+  const bits = bitsAllocated === 8 || bitsStored <= 8 ? 8 : bitsStored <= 12 ? 12 : 16;
+  // Its reader has moved the samples to this depth before the filters work on them.
+  const moved = isDicom ? stored.map((one) => one << (bits - bitsStored)) : stored;
+  const table = tableOf({ ...sample, bitsStored: isDicom ? bits : bitsStored }, min, max);
+  return asWindowsFilters(moved, { width, height, bits, isDicom }, filters, (one) => table[one]);
 }
 
 /** The largest difference and how many points differ. */
@@ -114,8 +129,8 @@ async function newPage(browser, options = {}, prepare) {
 }
 
 const sampleNamed = (name) => samples.find((one) => one.name === name);
-const openImage = async (page, name) => {
-  await page.goto(`${address}#${name}`);
+const openImage = async (page, name, filters) => {
+  await page.goto(`${address}#${name}${filters ? `/${encodeURIComponent(JSON.stringify(filters))}` : ""}`);
   await page.reload();
   await page.getByText(/ bit · zoom/).waitFor();
   await settle(page);
@@ -137,7 +152,13 @@ async function provePictures(browser) {
     received.clear();
     await page.evaluate(
       ([name, windows]) => window.trial.draw(name, windows),
-      [sample.name, WINDOWS.map(([min, max]) => ({ min, max }))],
+      [
+        sample.name,
+        [
+          ...WINDOWS.map(([min, max]) => ({ min, max, as: `${min}_${max}` })),
+          ...FILTERS.map((filters, at) => ({ min: 25, max: 230, filters, as: `filters_${at}` })),
+        ],
+      ],
     );
     const raw = await readRaw(folder, sample.name);
     const sent = received.get(`${sample.name}/decoded`);
@@ -167,6 +188,16 @@ async function provePictures(browser) {
     }
     largestOfAll = Math.max(largestOfAll, worst);
     check(worst === 0, `${sample.name}: ${WINDOWS.length} windows, largest difference ${worst}`);
+    const off = FILTERS.map((filters, at) => {
+      const expected = asWindowsFiltered(stored, sample, { min: 25, max: 230, filters });
+      all += stored.length;
+      return compare(received.get(`${sample.name}/filters_${at}`), (i) => expected[i], stored.length).largest;
+    });
+    largestOfAll = Math.max(largestOfAll, ...off);
+    check(
+      off.every((one) => one === 0),
+      `${sample.name}: ${FILTERS.length} sets of filters, largest difference ${Math.max(...off)}`,
+    );
   }
   console.log(`${all} points compared, largest difference ${largestOfAll} of 255`);
   await page.close();
@@ -203,7 +234,7 @@ function readScreenshot(bytes) {
 }
 
 /** The canvas as it is on the screen at 100%, against the image turned and flipped here by hand. */
-async function compareScreen(page, sample, { turn, flipped, min, max }) {
+async function compareScreen(page, sample, { turn, flipped, min, max, filters }) {
   await page.locator("canvas").blur();
   await page.mouse.move(0, 0);
   await settle(page);
@@ -215,6 +246,7 @@ async function compareScreen(page, sample, { turn, flipped, min, max }) {
   const shot = { width: box[2] - box[0], height: box[3] - box[1], at: (x, y) => whole.at(box[0] + x, box[1] + y) };
   const raw = await readRaw(folder, sample.name);
   const table = tableOf(sample, min, max);
+  const grays = filters && asWindowsFiltered(raw, sample, { min, max, filters });
   const isSideways = turn === 90 || turn === 270;
   const [width, height] = isSideways ? [sample.height, sample.width] : [sample.width, sample.height];
   const left = Math.round(shot.width / 2 - width / 2);
@@ -231,7 +263,8 @@ async function compareScreen(page, sample, { turn, flipped, min, max }) {
       let expected = GROUND;
       if (x >= left && y >= top && x < left + width && y < top + height) {
         const [column, row] = back(x - left, y - top);
-        expected = table[raw[row * sample.width + (flipped ? sample.width - 1 - column : column)]];
+        const at = row * sample.width + (flipped ? sample.width - 1 - column : column);
+        expected = grays ? grays[at] : table[raw[at]];
       }
       largest = Math.max(largest, Math.abs(shot.at(x, y) - expected));
     }
@@ -291,6 +324,15 @@ async function proveUse(browser) {
     (await page.getByRole("slider", { name: "Brightness" }).inputValue()) === "20",
     "20 steps on the slider are 20 of brightness",
   );
+
+  // With filters, which a worker calculates under the same security policy.
+  const [, filters] = FILTERS;
+  await openImage(page, sample.name, filters);
+  await page.getByText(/auto contrast(?!.*on their way)/).waitFor();
+  check(page.workers().length === 1, "filters are calculated beside the page");
+  await button(page, "100%").click();
+  const { largest, points } = await compareScreen(page, sample, { turn: 0, flipped: false, min: 0, max: 255, filters });
+  check(largest === 0, `${points} points at 100% with filters: off by ${largest}`);
 
   // The graphics card taken away and given back.
   const before = await page.locator("canvas").screenshot();
@@ -361,7 +403,7 @@ async function proveSpeed(browser) {
   });
   console.log(`\nTimes in ms, the middle of 5 runs, drawn by ${drawnBy}`);
   console.log(
-    "image | fetch and decompress | read the form | to the graphics, drawn | all | one change of the window (slowest of 60) | the same in plain JavaScript",
+    "image | fetch and decompress | read the form | to the graphics, drawn | all | one change of the window (slowest of 60) | the same in plain JavaScript | noise, sharpness and local contrast",
   );
   for (const { name } of samples) {
     await page.evaluate((one) => window.trial.time(one), name); // warms up
@@ -373,7 +415,7 @@ async function proveSpeed(browser) {
         .sort((a, b) => a - b)[2]
         .toFixed(0);
     console.log(
-      `${name} | ${middle("fetch")} | ${middle("read")} | ${middle("draw")} | ${middle("total")} | ${middle("changeMiddle")} (${middle("changeSlowest")}) | ${middle("withoutGraphics")}`,
+      `${name} | ${middle("fetch")} | ${middle("read")} | ${middle("draw")} | ${middle("total")} | ${middle("changeMiddle")} (${middle("changeSlowest")}) | ${middle("withoutGraphics")} | ${middle("filters")}`,
     );
     check(middle("total") < 1000, `${name}: drawn within a second`);
   }

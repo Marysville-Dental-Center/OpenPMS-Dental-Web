@@ -2,6 +2,7 @@
 // Brightness, contrast and filters of an image: what the controls of Enhance stand for, what of it is saved, and the presets. After the
 // Windows app (ControlImageEnhance.cs, ImageEnhance.cs, ControlImageDisplay.cs, ApplyAdjustToMount).
 import type { Schemas } from "../../../api/types";
+import type { Filters as DrawnFilters } from "../../../ui/image-viewer/filters";
 import {
   type GrayWindow,
   type Levels,
@@ -38,6 +39,15 @@ function filtersOf(stored: Partial<Filters>): Filters {
   // A gamma of 0 is none, as 1 is.
   return { Gamma: Gamma > 0 ? Gamma : 1, Sharpen, Smooth, IsAutoContrast, IsInverted };
 }
+
+/** As the viewer takes them. */
+export const drawnFilters = ({ Gamma, Sharpen, Smooth, IsAutoContrast, IsInverted }: Filters): DrawnFilters => ({
+  gamma: Gamma,
+  sharpen: Sharpen,
+  smooth: Smooth,
+  isAutoContrast: IsAutoContrast,
+  isInverted: IsInverted,
+});
 
 const isSameWindow = (one: GrayWindow, other: GrayWindow) => one.min === other.min && one.max === other.max;
 function areSameFilters(one: Filters, other: Filters): boolean {

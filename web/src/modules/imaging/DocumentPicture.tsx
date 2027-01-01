@@ -14,6 +14,7 @@ import { onPicture } from "../../ui/image-viewer/onPicture";
 import { ZoomView } from "../../ui/image-viewer/ZoomView";
 import { Empty, Failed } from "../../ui/States";
 import { dayOf } from "./categories";
+import { drawnFilters, lookOf } from "./changes/look";
 import styles from "./DocumentPicture.module.css";
 import { useOpened } from "./full";
 import { LARGEST, loadSmaller } from "./pictures";
@@ -98,17 +99,20 @@ function FirstLook({ view }: { view: View }) {
   );
 }
 
-function storedLook({ WindowingMin = 0, WindowingMax = 0, IsFlipped, DegreesRotated = 0 }: View["Document"]) {
+function storedLook(view: View) {
+  const { IsFlipped, DegreesRotated = 0 } = view.Document;
+  const { window, filters } = lookOf(view);
   const turn = (((Math.round(DegreesRotated / 90) * 90) % 360) + 360) % 360;
   return {
-    window: { min: WindowingMin, max: WindowingMax },
+    window,
+    filters: drawnFilters(filters),
     turn: turn as Turn,
     flipped: IsFlipped === true,
   } satisfies ViewSettings;
 }
 
 function Gray({ view, image, label, isSmall }: { view: View; image: ViewerImage; label: string; isSmall: boolean }) {
-  const stored = storedLook(view.Document);
+  const stored = storedLook(view);
   const version = JSON.stringify(stored);
   const [changed, setChanged] = useState<{ from: string; settings: ViewSettings } | null>(null);
   // When somebody stores another look, that one shows, and not what was tried here on the old one.
@@ -150,18 +154,12 @@ const counted = (count: number, one: string, many: string) =>
   count === 0 ? "" : `${count} ${count === 1 ? one : many}`;
 
 /** What the Windows app shows of this image and this page doesn't yet. It must be said, or somebody takes it for not being there. */
-export function notShownOf(
-  { Document: document, Drawings, Adjustments, IsPairOfAnotherPatient }: View,
-  isGray: boolean,
-): string[] {
+export function notShownOf({ Document: document, Drawings, IsPairOfAnotherPatient }: View, isGray: boolean): string[] {
   const findings = Drawings.filter((drawing) => drawing.Finding).length;
   const drawings = Drawings.filter((drawing) => !drawing.Finding && drawing.DrawType !== "ScaleValue").length;
-  const { Gamma = 1, Sharpen = 0, Smooth = "Off", IsAutoContrast, IsInverted } = Adjustments ?? {};
-  const isFiltered = ![0, 1].includes(Gamma) || Sharpen > 0 || Smooth !== "Off" || IsAutoContrast || IsInverted;
   const missing = [
     counted(drawings, "drawing", "drawings"),
     counted(findings, "finding of the image analysis", "findings of the image analysis"),
-    isGray && isFiltered ? "the image's filters" : "",
   ].filter(Boolean);
   const { CropW = 0, CropH = 0, DegreesRotated = 0 } = document;
   return [

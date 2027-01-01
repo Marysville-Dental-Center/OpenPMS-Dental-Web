@@ -3,7 +3,7 @@
 **What this is.** How the page shows X-rays at their full depth: what the component `web/src/ui/image-viewer` takes and does, which rules of the Windows
 app it follows, in which form the web server should send pixels, and how all this was tried and measured.
 
-**Status.** 2026-12-31. The component is built and tried in Chromium without a graphics card. [Imaging](pages/viewer.md) uses it. `crates/pixels` makes the form
+**Status.** 2027-01-01. The component is built and tried in Chromium without a graphics card. [Imaging](pages/viewer.md) uses it. `crates/pixels` makes the form
 below of a PNG or JPEG, and the web server sends it; not yet of a DICOM file.
 
 ## The component
@@ -14,7 +14,7 @@ below of a PNG or JPEG, and the web server sends it; not yet of a DICOM file.
 |---|---|
 | `image` | Width, height, samples (8 or 16 bits), bits stored (8 to 16), positive or negative, DICOM or another picture, size of a pixel if known |
 | `label` | What the image is, in words, for who doesn't see it |
-| `settings` | What is stored with the image: the window (`min`, `max`), the turn (0, 90, 180, 270), flipped or not |
+| `settings` | What is stored with the image: the window (`min`, `max`), the filters, the turn (0, 90, 180, 270), flipped or not |
 | `onSettings` | Is told each change. While a slider moves, `isSettled` is false; it is true when the slider is let go, and only then the page saves |
 | `readOnlyReason` | If given, the image can't be changed, and its buttons say this, for example which permission is needed |
 | `isPlain` | Without the bar above the image, for a small place. Mouse and keys do the same |
@@ -34,8 +34,7 @@ below of a PNG or JPEG, and the web server sends it; not yet of a DICOM file.
 `ZoomView` is for pictures in color: the same buttons, keys, wheel and fingers for larger, smaller and moving, without WebGL. It gets the picture as SVG, turned and cropped by the page, and
 changes nothing of it.
 
-Not in it: color photos, noise reduction, sharpening, local contrast, gamma, invert, crop, turns other than by 90 degrees, drawings that are stored. The 8-bit picture
-between its two drawing steps is the place where the filters will go in; noise reduction and sharpening of DICOM come before the window.
+Not in it: color photos, crop, turns other than by 90 degrees, drawings that are stored.
 
 ## The same gray as in the Windows app
 
@@ -52,6 +51,25 @@ The rules are in `window.ts`, each with the file and function it comes from. In 
 
 The Windows app counts in 32-bit floats, the graphics card here in whole numbers, as a division of floats may come out differently on another card. Both give the same
 for every window and every sample of 8 to 16 bits: all 1.43 billion pairs were compared once, by a small program that isn't kept; the tests repeat it for some windows.
+
+## The same filters
+
+`filters.ts` has them, after `ImageAdjust.cs` of the Windows app: the same order, the same rounding, and 32-bit floats where that has them.
+
+| | Of DICOM | Of a PNG or JPEG |
+|---|---|---|
+| Smooth (the middle one of 9 or 25 points), then sharpen | On the samples at their full depth, before the window | On the 8-bit picture after the window; sharpen after auto contrast |
+| Auto contrast (the grays spread anew in each of 8 x 8 tiles) | After the window | After the window and smooth |
+| Gamma and invert | Last | Last |
+
+- **Gamma and invert** are a table of 256 grays, which the graphics card looks up. So they follow a slider at once, as the window does.
+- **The others** look at the points around each point. A worker (`filterWorker.ts`) calculates them, so that the page answers meanwhile. Of what a moving slider asks for only
+  the last is done. Until a result is there the picture from before stays, and the line under the image says "filters on their way". When an image opens, nothing of it shows before its
+  filters are in it. A moved window of a DICOM image needs no new smoothing and sharpening.
+- **The page's security policy** lets a worker begin only at an address for which the page's own code vouches (Trusted Types). `useFiltered.ts` vouches for this one file and no
+  other. Where a worker can't begin, the page calculates by itself.
+
+`trial/asWindowsApp.mjs` has the Windows app's lines a second time, with its own sorting and loops. The tests compare both with each depth and kind of image, and `proof.mjs` at full size.
 
 **Where the two apps can still differ:** between 100% and other sizes. There the Windows app mixes neighboring pixels with its own method (GDI+), this viewer with that
 of the graphics card. The grays that are mixed are the same.
@@ -119,8 +137,11 @@ The first makes ten images: 8, 12, 14 and 16 bits, positive and negative, DICOM,
 outside the repository.
 
 **The same picture.** `proof.mjs` has the Windows app's formulas a second time, with its floats and steps, and compares each point of what the graphics side made: 10 images,
-11 windows each, 253 million points. **The largest difference is 0.** With the rounding of halves taken out of the drawing on purpose, it finds differences of 1. On the screen at 100%,
+11 windows and 4 sets of filters each, 346 million points. **The largest difference is 0.** There was no Windows app to compare with: its lines were read and written anew. With the rounding of halves taken out of the drawing on purpose, it finds differences of 1. On the screen at 100%,
 with 1, 1.5 and 2 pixels to one, turned and flipped, the difference is 0 too.
+
+**Filters** all at once (smooth high, sharpen, auto contrast), on the same computer: 0.35 to 0.6 seconds for an intraoral image, 0.7 for a panoramic one. They were measured on the page's
+side and not in the worker.
 
 **Fast.** Drawn in software by the processor (SwiftShader), on a busy computer: the worst case. Milliseconds, the middle of 5 runs.
 

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // biome-ignore-all lint/correctness/useHookAtTopLevel: useProgram belongs to WebGL, not to React
 // Draws with WebGL 2 in two steps. First the samples, at their full depth, go through the window into an 8-bit picture of the
-// same size. Then that picture is laid into the view. The Windows app works in this order too, so a picture that is shrunk or
+// same size, in which a table then gives each gray its gamma and turns it around where the image is inverted. Then that picture is laid into the
+// view. The Windows app works in this order too, so a picture that is shrunk or
 // enlarged mixes the same grays; and zoom and pan don't touch the samples again.
 import type { Matrix, Size } from "./geometry";
 import type { ViewerImage } from "./image";
@@ -19,6 +20,7 @@ precision highp float;
 precision highp int;
 precision highp usampler2D;
 uniform usampler2D samples;
+uniform usampler2D curve;
 uniform int divisor, blackBelow, whiteAbove, low, span;
 out vec4 color;
 
@@ -36,7 +38,7 @@ int sampleToByte(int value) {
 
 void main() {
   int value = (int(texelFetch(samples, ivec2(gl_FragCoord.xy), 0).r) + divisor / 2) / divisor;
-  color = vec4(float(sampleToByte(value)) / 255.0, 0.0, 0.0, 1.0);
+  color = vec4(float(texelFetch(curve, ivec2(sampleToByte(value), 0), 0).r) / 255.0, 0.0, 0.0, 1.0);
 }`;
 
 /** toView of geometry.ts, for the four corners of the picture. */
@@ -66,7 +68,8 @@ export class DrawingFailed extends Error {}
 export type Renderer = {
   /** Throws DrawingFailed, with words for the screen. */
   setImage(image: ViewerImage): void;
-  draw(steps: WindowSteps, matrix: Matrix, view: Size): void;
+  /** `curve`: the gray that is shown for each of the 256 that the window gives. */
+  draw(steps: WindowSteps, curve: Uint8Array, matrix: Matrix, view: Size): void;
   /** The 8-bit picture as the graphics card made it, row by row from the top left. Slow; for tests. */
   readPicture(): Uint8Array;
   dispose(): void;
@@ -83,12 +86,21 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
     Object.fromEntries(names.map((name) => [name, gl.getUniformLocation(program, name)]));
   const windowAt = at(windowProgram, ["divisor", "blackBelow", "whiteAbove", "low", "span"]);
   const showAt = at(showProgram, ["turn", "shift", "pictureSize", "viewSize"]);
+  const { samples: samplesAt = null, curve: curveAt = null } = at(windowProgram, ["samples", "curve"]);
   const corners = gl.createVertexArray();
+  const curveTexture = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, curveTexture);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8UI, 256, 1);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.activeTexture(gl.TEXTURE0);
   const target = gl.createFramebuffer();
   let samples: WebGLTexture | null = null;
   let picture: WebGLTexture | null = null;
   let size: Size = { width: 0, height: 0 };
   let drawnSteps: WindowSteps | null = null;
+  let drawnCurve: Uint8Array | null = null;
   let hasSmaller = false;
 
   function forget() {
@@ -131,8 +143,17 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
     }
   }
 
-  function applyWindow(steps: WindowSteps) {
+  function applyWindow(steps: WindowSteps, curve: Uint8Array) {
     gl.useProgram(windowProgram);
+    gl.uniform1i(samplesAt, 0);
+    gl.uniform1i(curveAt, 1);
+    if (curve !== drawnCurve) {
+      gl.activeTexture(gl.TEXTURE1);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 1, gl.RED_INTEGER, gl.UNSIGNED_BYTE, curve);
+      gl.activeTexture(gl.TEXTURE0);
+      drawnCurve = curve;
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER, target);
     gl.viewport(0, 0, size.width, size.height);
     gl.bindTexture(gl.TEXTURE_2D, samples);
@@ -142,13 +163,13 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
     hasSmaller = false;
   }
 
-  function draw(steps: WindowSteps, matrix: Matrix, view: Size) {
+  function draw(steps: WindowSteps, curve: Uint8Array, matrix: Matrix, view: Size) {
     if (gl.isContextLost()) return;
     // A canvas is emptied when its size is set, so this is done only now that it is drawn again at once.
     if (canvas.width !== view.width) canvas.width = view.width;
     if (canvas.height !== view.height) canvas.height = view.height;
     gl.bindVertexArray(corners);
-    if (samples && !isSame(steps, drawnSteps)) applyWindow(steps);
+    if (samples && (curve !== drawnCurve || !isSame(steps, drawnSteps))) applyWindow(steps, curve);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, view.width, view.height);
     // The ground of .stage in ImageViewer.module.css, #17181a.
@@ -181,6 +202,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
 
   function dispose() {
     forget();
+    gl.deleteTexture(curveTexture);
     gl.deleteFramebuffer(target);
     gl.deleteVertexArray(corners);
     gl.deleteProgram(windowProgram);

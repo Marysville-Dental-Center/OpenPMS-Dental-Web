@@ -2,7 +2,7 @@
 
 `/images/{DocNum}`, and the same inside [Imaging](images.md): one image large, or a [mount](mount.md); brightness, filters, drawing, measuring, comparing.
 
-**Status.** 2026-12-31. The Windows app's windows are read (at `08423b383`). Built for phase 1: the page (`web/src/modules/imaging/pages/viewer.tsx`) around the part that shows one gray image
+**Status.** 2027-01-01. The Windows app's windows are read (at `08423b383`). Built for phase 1: the page (`web/src/modules/imaging/pages/viewer.tsx`) around the part that shows one gray image
 ([image-viewer.md](../image-viewer.md)). It shows and changes nothing that is stored: brightness, contrast, turning and flipping are for looking only, and a line says so.
 
 **Read for it:** `FormImageViewer.cs`, `ControlImageEnhance.cs`, `FormImageEnhance.cs`, `FormImageFloat.cs`, `WindowImageFloatWindows`, `ControlImageDisplay*.cs`, `ControlImageDock.cs`,
@@ -115,7 +115,7 @@ The rules of [Imaging](images.md#whose-image-it-is), and:
 
 ## Not done, not tried
 
-- Everything that saves: the rules, the saves and the way back are written and tested (`web/src/modules/imaging/changes`), and no button uses them yet. What the viewer part can't do yet stands in [image-viewer.md](../image-viewer.md): filters, crop, other angles, stored drawings. Above the image it says which of them it has.
+- Everything that saves: the rules, the saves and the way back are written and tested (`web/src/modules/imaging/changes`), and no button uses them yet. What the viewer part can't do yet stands in [image-viewer.md](../image-viewer.md): crop, other angles, stored drawings. Above the image it says which of them it has.
 - **Color photos** come from the web server with their brightness, contrast and filters, at most 4096 points long; of a larger one the page says so. Not the file itself: it lacks these,
   and a browser would turn it as the camera says, which the record does already. They show turned and cropped as stored and can be made larger, smaller and moved
   like an X-ray (`ZoomView` in `web/src/ui/image-viewer`), but not turned, flipped or changed for looking.

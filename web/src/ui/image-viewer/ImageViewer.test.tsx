@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Without a browser there is no WebGL, so what is drawn is replaced here. What is really drawn: trial/proof.mjs.
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axe from "axe-core";
 import { useState } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { filtered, NO_FILTERS } from "./filters";
 import { ImageViewer, type ImageViewerProps, type ViewSettings } from "./ImageViewer";
 import type { ViewerImage } from "./image";
 import { createRenderer, DrawingFailed, type Renderer } from "./renderer";
@@ -61,6 +62,18 @@ test("names the picture and says what is shown", async () => {
     "grays 100 to 150 · turned 90° clockwise · scale not known",
   );
   expect((await axe.run(container)).violations).toEqual([]);
+});
+
+test("filters are drawn as they are calculated, never the image without them", async () => {
+  const filters = { ...NO_FILTERS, isAutoContrast: true, isInverted: true };
+  const window = { min: 0, max: 255 };
+  const { rerender } = render(<Page start={{ window, filters }} />);
+  await waitFor(() => expect(renderer.setImage).toHaveBeenCalled());
+  const [drawn] = renderer.setImage.mock.calls[0] ?? [];
+  expect(drawn).toEqual(filtered(image, window, filters).image);
+  expect(screen.getByText(/4 × 2, 12 bit/).textContent).toContain("auto contrast · inverted · scale not known");
+  rerender(<Page key="other" start={{ window }} />);
+  await waitFor(() => expect(renderer.setImage).toHaveBeenLastCalledWith(image));
 });
 
 test("turns and flips as the Windows app stores it", () => {
