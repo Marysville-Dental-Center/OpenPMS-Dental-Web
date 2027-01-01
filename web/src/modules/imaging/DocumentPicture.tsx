@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ApiError } from "../../api/client";
 import type { Schemas } from "../../api/types";
 import { useTell } from "../../app/notice";
@@ -9,12 +9,15 @@ import { blockedText } from "../../ui/Button";
 import { useAsk } from "../../ui/Dialog";
 import { shortDate } from "../../ui/dates";
 import type { Turning } from "../../ui/image-viewer/Controls";
+import type { Point } from "../../ui/image-viewer/geometry";
 import { ImageViewer } from "../../ui/image-viewer/ImageViewer";
 import type { ViewerImage } from "../../ui/image-viewer/image";
 import { spacingOfScale } from "../../ui/image-viewer/measure";
 import { onPicture } from "../../ui/image-viewer/onPicture";
+import type { PictureActs } from "../../ui/image-viewer/useStage";
 import { ZoomView } from "../../ui/image-viewer/ZoomView";
 import { useKeys } from "../../ui/keys";
+import { Menu, type MenuEntries } from "../../ui/Menu";
 import { Empty, Failed } from "../../ui/States";
 import { dayOf } from "./categories";
 import { crop, flip, isRectangle, type Lie, lieOf, rotate } from "./changes/lie";
@@ -33,17 +36,19 @@ type View = Schemas["DocumentView"];
 export const nameOfDocument = ({ Document }: Pick<View, "Document">): string =>
   [Document.Description || "Image", shortDate(dayOf(Document))].filter(Boolean).join(", ");
 
-/** One image at its full depth. Whoever uses it gives a `key` for each image. */
-export function DocumentPicture({
-  view,
-  enhancing,
-  isSmall = false,
-}: {
+export interface PictureProps {
   view: View;
   enhancing: Enhancing;
+  /** What a right click on the image offers, besides turning it. */
+  entries: MenuEntries;
+  /** A double click. */
+  onOpen?: (() => void) | undefined;
   /** Beside the list, where the picture needs the room. */
   isSmall?: boolean;
-}) {
+}
+
+/** One image at its full depth. Whoever uses it gives a `key` for each image. */
+export function DocumentPicture({ view, enhancing, entries, onOpen, isSmall = false }: PictureProps) {
   const full = useOpened(view);
   const label = nameOfDocument(view);
 
@@ -65,7 +70,7 @@ export function DocumentPicture({
     );
   }
   if (full.is === "here" && full.value.is === "gray")
-    return <Gray view={view} enhancing={enhancing} isSmall={isSmall} image={full.value.image} label={label} />;
+    return <Gray {...{ view, enhancing, entries, onOpen, isSmall, label }} image={full.value.image} />;
   const color = full.is === "here" && full.value.is === "color" ? full.value.picture : null;
   const notes = notShownOf(view);
   if (color && Math.max(color.width, color.height) > LARGEST)
@@ -79,7 +84,7 @@ export function DocumentPicture({
         {color ? (
           <>
             <NoOriginal />
-            <Color view={view} enhancing={enhancing} picture={color} label={label} isSmall={isSmall} />
+            <Color {...{ view, enhancing, entries, onOpen, isSmall, label }} picture={color} />
           </>
         ) : (
           <FirstLook view={view} />
@@ -97,35 +102,53 @@ function NoOriginal() {
   return null;
 }
 
-function Color({
-  view,
-  enhancing,
-  picture,
-  label,
-  isSmall,
-}: {
-  view: View;
-  enhancing: Enhancing;
-  picture: MountPicture;
-  label: string;
-  isSmall: boolean;
-}) {
+type Shown = PictureProps & { label: string };
+
+/** A right click on the image, as ControlImageDisplay.cs (menuPanelMain) has it, and a double click. */
+function usePictureMenu({ view, enhancing, entries, onOpen }: Shown, { onTurn }: Turning) {
+  const [at, setAt] = useState<Point | null>(null);
+  const turns = (["Flip", "RotateLeft", "RotateRight", "Rotate180"] as const).map((how) => ({
+    text: TURNS[how],
+    ...enhancing.blocked,
+    onSelect: () => onTurn(how),
+  }));
+  const acts: PictureActs = { onMenu: setAt, onOpen };
+  const menu = at && (
+    <Menu
+      key={`${at.x} ${at.y}`}
+      label="What to do with it"
+      head={nameOfDocument(view)}
+      entries={[...turns, "line", ...entries]}
+      at={at}
+      onClose={() => setAt(null)}
+    />
+  );
+  return { acts, menu };
+}
+
+function Color({ picture, ...props }: Shown & { picture: MountPicture }) {
+  const { view, enhancing, label, isSmall } = props;
   const turning = useTurning(view, enhancing, picture);
+  const { acts, menu } = usePictureMenu(props, turning);
   const tell = useTell();
   const why = blockedText(enhancing.blocked);
   const noDrag = `Dragging with the right button is for gray images. Of a picture in color, change brightness and contrast with the sliders of Enhance${isSmall ? ": open it large" : ""}.`;
   return (
-    <ZoomView
-      size={picture}
-      lie={lieInViewer(view.Document, picture)}
-      label={label}
-      turning={isSmall ? undefined : turning}
-      readOnlyReason={why}
-      whyNoMeasure="Measure is for gray images. This picture is in color."
-      onRightDrag={() => tell({ kind: "info", text: why ?? noDrag })}
-    >
-      <Taken picture={picture} />
-    </ZoomView>
+    <>
+      <ZoomView
+        size={picture}
+        lie={lieInViewer(view.Document, picture)}
+        label={label}
+        turning={isSmall ? undefined : turning}
+        readOnlyReason={why}
+        whyNoMeasure="Measure is for gray images. This picture is in color."
+        onRightDrag={() => tell({ kind: "info", text: why ?? noDrag })}
+        acts={acts}
+      >
+        <Taken picture={picture} />
+      </ZoomView>
+      {menu}
+    </>
   );
 }
 
@@ -182,19 +205,8 @@ function FirstLook({ view }: { view: View }) {
   );
 }
 
-function Gray({
-  view,
-  enhancing,
-  image,
-  label,
-  isSmall,
-}: {
-  view: View;
-  enhancing: Enhancing;
-  image: ViewerImage;
-  label: string;
-  isSmall: boolean;
-}) {
+function Gray({ image, ...props }: Shown & { image: ViewerImage }) {
+  const { view, enhancing, label, isSmall = false } = props;
   const { shown: look, choose, blocked, isOriginal, toggleOriginal } = enhancing;
   const why = blockedText(blocked);
   const { filters } = look;
@@ -202,6 +214,7 @@ function Gray({
   useKeys([{ keys: "O", does: "The image without what Enhance does, until the next click", run: toggleOriginal }]);
 
   const turning = useTurning(view, enhancing, image);
+  const { acts, menu } = usePictureMenu(props, turning);
   const scale = view.Drawings.find((drawing) => drawing.DrawType === "ScaleValue")?.DrawingSegment ?? "";
   const shown = useMemo((): ViewerImage => {
     // Only a scale that somebody has set counts. A file's own is measured at the sensor and not at the tooth.
@@ -226,7 +239,9 @@ function Gray({
           turning={turning}
           readOnlyReason={why}
           onWindow={(window, isSettled) => void choose({ window, filters }, isSettled)}
+          acts={acts}
         />
+        {menu}
       </div>
     </div>
   );

@@ -613,7 +613,13 @@ function ImagesOf({
               incoming={incoming}
             />
           ) : (
-            <ChosenDocument key={item} patNum={patNum} docNum={row.DocNum ?? 0} />
+            <ChosenDocument
+              key={item}
+              patNum={patNum}
+              docNum={row.DocNum ?? 0}
+              entries={single}
+              onOpen={() => open(row)}
+            />
           )}
         </div>
       </div>

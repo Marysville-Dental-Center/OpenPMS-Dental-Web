@@ -23,10 +23,11 @@ beforeEach(() => {
 });
 const size = { width: 800, height: 400 };
 const turning = { onTurn: vi.fn(), onCrop: vi.fn() };
+const acts = { onMenu: vi.fn(), onOpen: vi.fn() };
 const show = (lie: Orientation = { turn: 0, flipped: false }) => {
   cleanup();
   return render(
-    <ZoomView size={size} lie={lie} label="Smile, front" turning={turning}>
+    <ZoomView size={size} lie={lie} label="Smile, front" turning={turning} acts={acts}>
       <rect data-testid="content" />
     </ZoomView>,
   );
@@ -132,4 +133,35 @@ test("cropped with the mouse, and the rectangle stays until the page has answere
   draw();
   await act(async () => answer(true));
   expect([isPressed(), drawn()]).toEqual(["false", 0]);
+});
+
+test("a right click asks for the menu once the button is let go, and dragging with it doesn't", async () => {
+  stage().setPointerCapture = () => {};
+  const soon = () => new Promise((done) => setTimeout(done, 5));
+  const right = (x: number, y: number) => ({ pointerId: 1, button: 2, clientX: x, clientY: y });
+  fireEvent.pointerDown(stage(), right(100, 100));
+  // On some computers it comes now, and the browser's own menu never opens.
+  expect(fireEvent.contextMenu(stage(), right(100, 100))).toBe(false);
+  await soon();
+  expect(acts.onMenu).not.toHaveBeenCalled();
+  fireEvent.pointerUp(stage(), right(101, 100));
+  await soon();
+  expect(acts.onMenu.mock.calls).toEqual([[{ x: 101, y: 100 }]]);
+  fireEvent.pointerDown(stage(), right(100, 100));
+  fireEvent.pointerMove(stage(), right(140, 100));
+  fireEvent.pointerUp(stage(), right(140, 100));
+  await soon();
+  expect(acts.onMenu).toHaveBeenCalledTimes(1);
+  // The menu key
+  fireEvent.contextMenu(stage(), { button: -1, clientX: 200, clientY: 150 });
+  await soon();
+  expect(acts.onMenu).toHaveBeenLastCalledWith({ x: 200, y: 150 });
+});
+
+test("a double click opens it, but not while somebody crops", () => {
+  fireEvent.doubleClick(stage());
+  expect(acts.onOpen).toHaveBeenCalledTimes(1);
+  press("Crop");
+  fireEvent.doubleClick(stage());
+  expect(acts.onOpen).toHaveBeenCalledTimes(1);
 });

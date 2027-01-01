@@ -62,6 +62,7 @@ sharpen 20, smooth low). Then the practice's own.
 
 **How turning and cropping work**
 
+- **A right click** on the image, without dragging, opens the **...** menu there, with Flip and the three turns on top.
 - **Above the image:** Crop, Pan | Flip, -90, +90, 180. Each click saves by itself, and the image turns when the server has said yes. Without that it lies as it did. `Ctrl+Z` takes one after the other
   back, together with what Enhance did.
 - **Flip** changes left and right on the screen, however the image is turned: one on its side is turned the other way around with it.

@@ -1024,6 +1024,35 @@ test("flipped and rotated it is saved at once, and Ctrl+Z takes one after the ot
   await expectNoAxeFaults(main());
 });
 
+test("a right click on the image beside the list turns it or does what its menu has, and a double click opens it", async () => {
+  permissions = mayEdit;
+  start("/patients/912/images?document=912003");
+  await facts(/zoom/);
+  const picture = screen.getByRole("application");
+  picture.setPointerCapture = () => {};
+  const rightClick = async (name: string) => {
+    const at = { pointerId: 1, button: 2, clientX: 50, clientY: 50 };
+    fireEvent.pointerDown(picture, at);
+    fireEvent.pointerUp(picture, at);
+    await screen.findByRole("menu", { name: /^What to do with it, Smile, front/ });
+    fireEvent.click(screen.getByRole("menuitem", { name }));
+  };
+  await rightClick("Rotate Right");
+  await facts(/turned 90° clockwise/);
+  expect(turns()).toEqual([{ DegreesRotated: 90, Reason: "RotateRight" }]);
+  undo();
+  await facts(/^((?!turned).)*$/);
+  await rightClick("Find Tasks");
+  await screen.findByRole("heading", { name: "Find Tasks" });
+  fireEvent.doubleClick(picture);
+  await waitFor(() => expect(location.pathname).toBe("/images/912003"));
+  await facts(/zoom/);
+  fireEvent.contextMenu(screen.getByRole("application"), { button: -1 });
+  const menu = await screen.findByRole("menu");
+  expect(within(menu).getByRole("menuitem", { name: /^Size/ })).toBeTruthy();
+  await expectNoAxeFaults(menu);
+});
+
 test("an image in a slot keeps showing the same part when it is turned, and one cropped aside isn't turned", async () => {
   permissions = mayEdit;
   await enhance("/images/912705");

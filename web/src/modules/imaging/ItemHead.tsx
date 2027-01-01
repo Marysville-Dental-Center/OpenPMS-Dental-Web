@@ -70,8 +70,8 @@ export function ItemHead({
 const countWords = ({ Documents }: Schemas["MountView"]) =>
   Documents.length === 1 ? "1 image" : `${Documents.length} images`;
 
-/** The menu of an image that has a page of its own. */
-export function MoreOf({
+/** What can be done with an image that has a page of its own: in its menu "..." and by a right click on it. */
+export function useMoreOf({
   view,
   patNum,
   hasTeeth,
@@ -81,7 +81,7 @@ export function MoreOf({
   patNum: number;
   hasTeeth: boolean;
   first: readonly MenuEntry[];
-}) {
+}): MenuEntries {
   const download = useDownload(view);
   const openInfo = useInfo(patNum);
   const out = useOut(patNum);
@@ -99,20 +99,12 @@ export function MoreOf({
         ? [out.printPdf(docNum, view.Document.Description || "PDF")]
         : [];
   useCopyKey(leaving);
-  return (
-    <MenuButton
-      icon="more"
-      iconOnly
-      entries={[
-        ...first,
-        ...(first.length > 0 ? (["line"] as const) : []),
-        ...own,
-        "line",
-        ...leaving,
-        ...(download ? [download] : []),
-      ]}
-    >
-      More for this image
-    </MenuButton>
-  );
+  return [
+    ...first,
+    ...(first.length > 0 ? (["line"] as const) : []),
+    ...own,
+    "line",
+    ...leaving,
+    ...(download ? [download] : []),
+  ];
 }

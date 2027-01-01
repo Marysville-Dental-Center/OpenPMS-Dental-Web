@@ -16,14 +16,14 @@ import { Button } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
 import { shortDate } from "../../../ui/dates";
 import { useKeys } from "../../../ui/keys";
-import type { MenuEntry } from "../../../ui/Menu";
+import { MenuButton, type MenuEntry } from "../../../ui/Menu";
 import { Empty, Loading } from "../../../ui/States";
 import { fileKindOf } from "../answers";
 import { dayOf } from "../categories";
 import { Enhance } from "../Enhance";
 import { fullPicture, type Shown, useOpenSize } from "../full";
 import { DocumentContent } from "../Item";
-import { MoreOf } from "../ItemHead";
+import { useMoreOf } from "../ItemHead";
 import { partsOf } from "../layout";
 import { NoteAndSignature } from "../NoteAndSignature";
 import { Query } from "../Query";
@@ -181,6 +181,8 @@ function One({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }
       why: whyNoSize,
     },
   ];
+  const hasTeeth = !lists || !isPrefOn(lists.Prefs, "PracticeIsMedicalOnly");
+  const entries = useMoreOf({ view, patNum, hasTeeth, first: canEnhance ? first : [] });
   return (
     <div className={styles.page}>
       <PageHead
@@ -194,12 +196,9 @@ function One({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }
               </Button>
             )}
             <Button onPress={() => router.history.push(list)}>{Place ? "The whole mount" : "All images"}</Button>
-            <MoreOf
-              view={view}
-              patNum={patNum}
-              hasTeeth={!lists || !isPrefOn(lists.Prefs, "PracticeIsMedicalOnly")}
-              first={canEnhance ? first : []}
-            />
+            <MenuButton icon="more" iconOnly entries={entries}>
+              More for this image
+            </MenuButton>
           </>
         }
       >
@@ -212,7 +211,7 @@ function One({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }
       <div className={styles.parts}>
         <div className={styles.card}>
           <div className={styles.large}>
-            <DocumentContent view={view} enhancing={enhancing} />
+            <DocumentContent view={view} enhancing={enhancing} entries={entries} />
           </div>
           <NoteAndSignature view={view} />
         </div>

@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What an X-ray and a photo have in common on the screen: how large and where they show, moving them with mouse, fingers and keys, and two
 // points that somebody sets on them, for a length or a crop.
-import { type KeyboardEvent, type PointerEvent, type RefObject, useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   clipOf,
   type Look,
@@ -33,6 +41,14 @@ export type Tool = {
   done?: (one: Point, other: Point) => void;
 };
 
+/** What the page does for a picture. Places are those of the window, in CSS pixels. */
+export type PictureActs = {
+  /** A right click that isn't a drag, the menu key, or a finger that rests. */
+  onMenu?: ((at: Point) => void) | undefined;
+  /** A double click, while no tool is in use. */
+  onOpen?: (() => void) | undefined;
+};
+
 /** In pixels of the picture. */
 type Marks = { points: Point[]; cursor: Point };
 
@@ -46,6 +62,7 @@ export function useStage<E extends HTMLElement, Name extends string>(
   tools: Record<Name, Tool>,
   /** Dragging with the right button: how far from where it began, in CSS pixels. */
   onRight?: (is: "begun" | "moving" | "done", x: number, y: number) => void,
+  { onMenu, onOpen }: PictureActs = {},
 ) {
   const [view, setView] = useState<ScreenSize>({ width: 0, height: 0, ratio: 1 });
   const [look, setLook] = useState<Look>(WHOLE);
@@ -186,12 +203,25 @@ export function useStage<E extends HTMLElement, Name extends string>(
     if (!now || pointers.current.size > 0) return;
     drag.current = null;
     if (now.button === 2 && now.moved) onRight?.("done", event.clientX - now.clientX, event.clientY - now.clientY);
+    else if (now.button === 2 && event.type === "pointerup") openMenu(event.clientX, event.clientY);
     // Drawn in one go, or with one click for each point.
     const first = marks?.points.length === 1 ? marks.points[0] : undefined;
     if (now.button === 0 && first) {
       const to = markAt(pointIn(event));
       if (Math.hypot(to.x - first.x, to.y - first.y) * matrix.scale > STILL) setPoint(to);
     }
+  }
+
+  /** A moment later: in Windows the browser's own menu is asked for right after the button is let go, and that must still meet the picture. */
+  const openMenu = (x: number, y: number) => void (onMenu && setTimeout(() => onMenu({ x, y })));
+  /** "Save image as" would put the picture on this computer's disk, and nobody would know. */
+  function onContextMenu(event: MouseEvent<E>) {
+    event.preventDefault();
+    // On some computers it comes as the button goes down, and then it isn't known yet whether somebody drags.
+    const isTouch = (event.nativeEvent as Partial<globalThis.PointerEvent>).pointerType === "touch";
+    if (event.button === 2 && !isTouch) return;
+    const { left, top } = event.currentTarget.getBoundingClientRect();
+    openMenu(event.clientX || left, event.clientY || top);
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -242,8 +272,8 @@ export function useStage<E extends HTMLElement, Name extends string>(
       onPointerMove,
       onPointerUp,
       onPointerCancel: onPointerUp,
-      // "Save image as" would put the picture on this computer's disk, and nobody would know.
-      onContextMenu: (event: { preventDefault: () => void }) => event.preventDefault(),
+      onContextMenu,
+      onDoubleClick: () => void (tool === null && onOpen?.()),
     },
   };
 }

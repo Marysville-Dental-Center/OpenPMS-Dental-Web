@@ -127,10 +127,10 @@ who may choose for what, and every picture is asked for with the same words. It 
 ╰────────────────╯ ╰───────────────────────────────────────────────────────────────────────────────╯
 ```
 
-The image beside the list has the buttons for its size and no others; brightness (but for dragging with the right button, which saves), turning and measuring are in the viewer (**Open large**, double click or `Enter`). A mount shows whole,
+The image beside the list has the buttons for its size and no others; brightness (but for dragging with the right button, which saves), the buttons for turning, and measuring, are in the viewer (**Open large**, a double click on the image or in the list, or `Enter`). A mount shows whole,
 as large as there is room, with buttons and a menu for its slots ([mounts](mount.md)). Info stands above the image.
 
-**One menu** for an item: a right click in the list or the strip, the menu key, or **...** above the image. Who opens it on an item chooses that one, so that the menu is always for what shows. In it, as far as it fits the item: Open large, Info,
+**One menu** for an item: a right click in the list, the strip or on the image itself (a finger that rests on it does the same), the menu key, or **...** above the image. On the image it begins with Flip and the three turns. Who opens it on an item chooses that one, so that the menu is always for what shows. In it, as far as it fits the item: Open large, Info,
 Teeth, Find Tasks | Print, Export, Export TIFF, Copy, Copy without drawings, Download | Split into Single Images, Group into Mount... | Move to Patient..., Delete. A category has **Print All in Category** in its own menu, and beside the list when it is chosen. With several chosen it has Group into Mount... and Delete, for all of them. Keys for the chosen item: `Alt+Enter`, `T`, `Delete`; in an open mount they are for the image of the chosen slot, and without a chosen slot for the mount.
 
 **From the list into a mount:** while a mount is open, a single image is dragged from the list or the strip onto a slot ([mounts](mount.md#what-one-does-with-it)).

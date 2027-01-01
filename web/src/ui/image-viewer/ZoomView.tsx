@@ -3,7 +3,7 @@ import { type ReactNode, useId, useRef } from "react";
 import { CropMarks, cropTool, Pill, type Turning, ZoomPill } from "./Controls";
 import { lieWords, type Orientation, type Size } from "./geometry";
 import styles from "./ImageViewer.module.css";
-import { useStage } from "./useStage";
+import { type PictureActs, useStage } from "./useStage";
 
 /**
  * A picture in color, turned, cropped, larger and smaller and moved, with the same buttons, keys, wheel and fingers as an X-ray in
@@ -18,6 +18,7 @@ export function ZoomView({
   readOnlyReason,
   whyNoMeasure,
   onRightDrag,
+  acts,
   children,
 }: {
   size: Size;
@@ -30,6 +31,7 @@ export function ZoomView({
   whyNoMeasure?: string | undefined;
   /** Somebody dragged with the right button, which changes brightness and contrast of an X-ray. Here it does nothing by itself. */
   onRightDrag?: (() => void) | undefined;
+  acts?: PictureActs | undefined;
   children: ReactNode;
 }) {
   const ids = useId();
@@ -40,6 +42,7 @@ export function ZoomView({
     lie,
     { Crop: cropTool(size, lie, (one, other) => void turning?.onCrop(one, other).then(afterCrop)) },
     (is) => is === "done" && onRightDrag?.(),
+    acts,
   );
   const afterCrop = (isDone: boolean) => (isDone ? stage.end("Cropped") : stage.clear());
   const { view, matrix, clip } = stage;

@@ -3,13 +3,13 @@
 import type { Schemas } from "../../api/types";
 import { Empty } from "../../ui/States";
 import { fileKindOf } from "./answers";
-import { DocumentPicture, nameOfDocument } from "./DocumentPicture";
+import { DocumentPicture, nameOfDocument, type PictureProps } from "./DocumentPicture";
 import styles from "./Item.module.css";
 import { NoteAndSignature } from "./NoteAndSignature";
 import { NoteFile } from "./NoteFile";
 import { StoredPdf } from "./out/PdfPaper";
 import { Query } from "./Query";
-import { type Enhancing, useEnhance } from "./useEnhance";
+import { useEnhance } from "./useEnhance";
 import { Video } from "./Video";
 
 export const NotHere = () => (
@@ -19,26 +19,34 @@ export const NotHere = () => (
 );
 
 /** With a `key` for each document. */
-export function ChosenDocument({ patNum, docNum }: { patNum: number; docNum: number }) {
+export function ChosenDocument({
+  patNum,
+  docNum,
+  ...acts
+}: { patNum: number; docNum: number } & Pick<PictureProps, "entries" | "onOpen">) {
   return (
     <Query name="getDocumentView" inputs={{ Path: { DocNum: docNum } }} patNum={patNum}>
       {(view) =>
         view.Document.PatNum !== patNum || view.Document.DocNum !== docNum ? (
           <NotHere />
         ) : (
-          <OneDocument view={view} patNum={patNum} />
+          <OneDocument view={view} patNum={patNum} {...acts} />
         )
       }
     </Query>
   );
 }
 
-function OneDocument({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }) {
+function OneDocument({
+  view,
+  patNum,
+  ...acts
+}: { view: Schemas["DocumentView"]; patNum: number } & Pick<PictureProps, "entries" | "onOpen">) {
   const enhancing = useEnhance(view, patNum);
   return (
     <div className={styles.item}>
       <div className={styles.large}>
-        <DocumentContent view={view} enhancing={enhancing} isSmall />
+        <DocumentContent view={view} enhancing={enhancing} {...acts} isSmall />
       </div>
       <NoteAndSignature view={view} />
     </div>
@@ -46,15 +54,8 @@ function OneDocument({ view, patNum }: { view: Schemas["DocumentView"]; patNum: 
 }
 
 /** The file of a document, whatever it is. */
-export function DocumentContent({
-  view,
-  enhancing,
-  isSmall = false,
-}: {
-  view: Schemas["DocumentView"];
-  enhancing: Enhancing;
-  isSmall?: boolean;
-}) {
+export function DocumentContent(props: PictureProps) {
+  const { view } = props;
   const { Document: document } = view;
   const kind = fileKindOf(document);
   if (view.IsNoteFile) return <NoteFile key={document.DocNum} view={view} />;
@@ -64,8 +65,7 @@ export function DocumentContent({
         <p>The document names no file.</p>
       </Empty>
     );
-  if (kind === "picture")
-    return <DocumentPicture key={document.DocNum} view={view} enhancing={enhancing} isSmall={isSmall} />;
+  if (kind === "picture") return <DocumentPicture key={document.DocNum} {...props} />;
   if (kind === "pdf")
     return (
       <div className={styles.pdf} key={`${document.DocNum} ${document.FileName}`}>

@@ -8,7 +8,7 @@ import { faultOf, type ViewerImage } from "./image";
 import { lengthText } from "./measure";
 import { createRenderer, DrawingFailed, type Renderer } from "./renderer";
 import { useFiltered } from "./useFiltered";
-import { useStage } from "./useStage";
+import { type PictureActs, useStage } from "./useStage";
 import {
   clampWindowing,
   type GrayWindow,
@@ -34,6 +34,7 @@ export type ImageViewerProps = {
   readOnlyReason?: string | undefined;
   /** Without the buttons above the picture, where there is little room. */
   isPlain?: boolean;
+  acts?: PictureActs | undefined;
 };
 
 type Graphics = "starting" | "ready" | "missing" | "lost";
@@ -45,7 +46,7 @@ const ALL_GRAYS: GrayWindow = { min: 0, max: 255 };
  * replaced by a better one of the same X-ray; for another X-ray the page gives another `key`.
  */
 export function ImageViewer(props: ImageViewerProps) {
-  const { image, label, settings, onWindow, turning, readOnlyReason, isPlain } = props;
+  const { image, label, settings, onWindow, turning, readOnlyReason, isPlain, acts } = props;
   const ids = useId();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<Renderer | null>(null);
@@ -151,6 +152,7 @@ export function ImageViewer(props: ImageViewerProps) {
       if (is === "begun") dragged.current = levels;
       else setLevels(draggedLevels(dragged.current, x, y), is === "done");
     },
+    acts,
   );
   const afterCrop = (isDone: boolean) => (isDone ? stage.end("Cropped") : stage.clear());
   const { view, hasSize, matrix, clip, percent, marks, inCss } = stage;
