@@ -18,7 +18,7 @@ import {
   withTabPlace,
 } from "./forms";
 import { lyingOn } from "./lying";
-import { newBoxes, newField, newInputs, newLists, type SheetKind } from "./offered";
+import { newBoxes, newField, newInputs, newLists, type SheetKind, whyNotList } from "./offered";
 import { fieldFaults } from "./rules";
 
 const def: Draft["def"] = {
@@ -214,7 +214,12 @@ test("what can be added to a form, and as what it begins", () => {
       { FieldName: "misc", Values: [] },
       { FieldName: "Gender", Values: ["Male", "Female"] },
       { FieldName: "allergy", Values: ["Y", "N"] },
+      { FieldName: "checkMed1", Values: ["N"] },
     ],
+    ProcedureBoxes: [{ FieldName: "Proc:EX012", Abbreviation: "Varnish", Description: "Made-up varnish" }],
+    HiddenWithPublicHealth: ["Hidden list"],
+    NeedsSnomed: ["Coded list"],
+    HasSnomedCodes: false,
     ComboBoxLists: [{ Name: "Patient Grade", FieldName: "GradeLevel", Options: ["First", "Second"] }],
   } as unknown as SheetKind;
   expect(newBoxes(kind).map(({ text }) => text)).toEqual([
@@ -223,7 +228,13 @@ test("what can be added to a form, and as what it begins", () => {
     "Gender: Female",
     "An allergy: Yes",
     "An allergy: No",
+    "checkMed1",
+    "Varnish, Made-up varnish",
   ]);
+  expect(newBoxes(kind)[5]?.more).toMatchObject({ RadioButtonValue: "N" });
+  expect(whyNotList(kind, "Hidden list", false)).toBeUndefined();
+  expect(whyNotList(kind, "Hidden list", true)).toMatch(/hidden/);
+  expect(whyNotList(kind, "Coded list", false)).toMatch(/SNOMED/);
   const allergy = newBoxes(kind)[4];
   expect(newField(def, "CheckBox", allergy?.FieldName, allergy?.more)).toMatchObject({
     FieldName: "allergy:",

@@ -28,7 +28,7 @@ import {
   withChoices,
   withTabPlace,
 } from "./forms";
-import { listOf, type Offered } from "./offered";
+import { listOf, type Offered, whyNotList } from "./offered";
 import type { DeskWork } from "./useDesk";
 import { WholeField } from "./WholeField";
 
@@ -267,7 +267,7 @@ function WhichBox({ work, field, offered, readOnly, draft }: Props & { draft: Dr
         />
       </div>
       {isMedical(field) && <ForWhat {...{ work, field, readOnly }} start={start} />}
-      {start !== own && (values.length > 0 || RadioButtonValue) && (
+      {start !== own && (values.length > 1 || (values.length === 0 && RadioButtonValue)) && (
         <ChoiceField
           label="Stands for"
           none="Choose one"
@@ -443,10 +443,7 @@ function Choices({ work, field, offered, readOnly }: Props) {
         <MenuButton
           entries={(offered.kind?.ComboBoxLists ?? []).map((list) => ({
             text: list.Name,
-            why:
-              isHealthHidden && offered.kind?.HiddenWithPublicHealth.includes(list.Name)
-                ? "Public health is hidden in this practice."
-                : undefined,
+            why: offered.kind ? whyNotList(offered.kind, list.Name, isHealthHidden) : undefined,
             onSelect: () => {
               const { FieldName, FieldValue = "" } = listOf(list);
               // What an old one is called stays: filling knows it by that.

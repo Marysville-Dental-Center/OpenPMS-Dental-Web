@@ -35,7 +35,12 @@ export interface SheetKind {
   CheckBoxes: readonly { FieldName: string; Values: readonly string[] }[];
   /** `FieldName`: what a new field with this list is called, by which filling knows it. */
   ComboBoxLists: readonly { Name: string; FieldName: string; Options: readonly string[] }[];
+  /** Names of lists that aren't offered while the practice hides public health, and of those that need the SNOMED codes. */
   HiddenWithPublicHealth: readonly string[];
+  NeedsSnomed?: readonly string[];
+  HasSnomedCodes?: boolean;
+  /** Of a screening: a box for a procedure, "Proc:" and its code. */
+  ProcedureBoxes?: readonly { FieldName: string; Abbreviation: string; Description: string }[];
   Grids: readonly (Sized & {
     Columns: readonly { Name: string; Heading: string; Width: number }[];
     CanChangeGrowth: boolean;
@@ -128,19 +133,29 @@ const boxOf = (FieldName: string, value: string): Partial<FieldDef> => ({
 const medical: Readonly<Record<string, string>> = { allergy: "An allergy", problem: "A problem" };
 const ownNames: Readonly<Record<string, string>> = { [own]: "One of your own" };
 /** The boxes that can be added: one for each value of a group. */
-export const newBoxes = ({ CheckBoxes }: SheetKind): readonly New[] =>
-  CheckBoxes.flatMap(({ FieldName, Values }): readonly New[] => {
+export const newBoxes = ({ CheckBoxes, ProcedureBoxes = [] }: SheetKind): readonly New[] => [
+  ...CheckBoxes.flatMap(({ FieldName, Values }): readonly New[] => {
     const text = medical[FieldName] ?? ownNames[FieldName] ?? FieldName;
     const name = FieldName in medical ? `${FieldName}:` : FieldName;
-    return Values.length === 0
-      ? [{ text, type: "CheckBox", FieldName: name }]
+    const [only, ...others] = Values;
+    // With one value there is nothing to choose, as for a medication.
+    return others.length === 0
+      ? [{ text, type: "CheckBox", FieldName: name, ...(only && { more: boxOf(name, only) }) }]
       : Values.map((value) => ({
           text: `${text}: ${answerOf(value)}`,
           type: "CheckBox",
           FieldName: name,
           more: boxOf(name, value),
         }));
-  });
+  }),
+  ...ProcedureBoxes.map(
+    ({ FieldName, Abbreviation, Description }): New => ({
+      text: [Abbreviation, Description].filter(Boolean).join(", ") || FieldName,
+      type: "CheckBox",
+      FieldName,
+    }),
+  ),
+];
 export const newInputs = ({ InputFields }: SheetKind): readonly New[] => [
   ...InputFields.map((FieldName): New => ({ text: ownNames[FieldName] ?? FieldName, type: "InputField", FieldName })),
   {
@@ -150,6 +165,17 @@ export const newInputs = ({ InputFields }: SheetKind): readonly New[] => [
     more: withAutoNote(0, ""),
   },
 ];
+/** Why one of the program's lists can't be taken now. */
+export function whyNotList(
+  { HiddenWithPublicHealth, NeedsSnomed = [], HasSnomedCodes = true }: SheetKind,
+  name: string,
+  isHealthHidden: boolean,
+): string | undefined {
+  if (isHealthHidden && HiddenWithPublicHealth.includes(name)) return "Public health is hidden in this practice.";
+  return !HasSnomedCodes && NeedsSnomed.includes(name)
+    ? "It needs the SNOMED codes. They are imported under Code Systems."
+    : undefined;
+}
 /** What a field gets with one of the program's lists. */
 export const listOf = ({ FieldName, Options }: SheetKind["ComboBoxLists"][number]): Partial<FieldDef> => ({
   FieldName,

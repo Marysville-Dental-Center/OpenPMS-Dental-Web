@@ -7,7 +7,7 @@ import { useKeys } from "../../../../ui/keys";
 import { MenuButton, type MenuEntries } from "../../../../ui/Menu";
 import styles from "./Editor.module.css";
 import { hasTabOrder } from "./forms";
-import { always, mayAdd, type New, newBoxes, newInputs, newLists, type Offered } from "./offered";
+import { always, mayAdd, type New, newBoxes, newInputs, newLists, type Offered, whyNotList } from "./offered";
 import type { Lining } from "./places";
 import { kindOfField } from "./rules";
 import type { DeskWork } from "./useDesk";
@@ -67,12 +67,8 @@ export function Tools({
     offered.kind && !mayAdd(offered, type)
       ? []
       : [{ text: kindOfField(type), why: offered.why, onSelect: () => work.startPlacing({ type }) }];
-  const whyNot = (entry: New): string | undefined => {
-    const names = [entry.FieldName, entry.more?.FieldName, entry.text];
-    return isHealthHidden && names.some((name) => name && offered.kind?.HiddenWithPublicHealth.includes(name))
-      ? "Public health is hidden in this practice."
-      : undefined;
-  };
+  const whyNot = ({ type, text }: New): string | undefined =>
+    offered.kind && type === "ComboBox" ? whyNotList(offered.kind, text, isHealthHidden) : undefined;
   const adding: MenuEntries = [
     ...always
       .filter((type) => mayAdd(offered, type))
