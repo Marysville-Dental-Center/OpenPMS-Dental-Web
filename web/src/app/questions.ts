@@ -20,7 +20,10 @@ const careful: ReadonlySet<string> = new Set([
   // A payment of an insurance is posted.
   "era_claim_already_entered",
   "era_same_payment_other_era",
+  // The two above know only what was entered from an ERA. A payment that somebody typed from the payer's paper has no link to one, so when its ERA
+  // comes later these are the only warnings before the same money is entered again: that it is a supplemental payment, and that the sums differ.
   "era_supplemental",
+  "era_eob_totals",
   // A card is charged.
   "same_amount_today",
   "page_may_be_paid",

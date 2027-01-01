@@ -80,6 +80,7 @@ const again = [
   "era_claim_already_entered",
   "era_same_payment_other_era",
   "era_supplemental",
+  "era_eob_totals",
   "same_amount_today",
   "page_may_be_paid",
   "terminal_clear",
@@ -99,7 +100,7 @@ test.each(again)(
 );
 
 test("any other question has Yes as its filled button", async () => {
-  await start(["era_eob_totals", ["Yes", "No"]]);
+  await start(["detach_era_preauths", ["Yes", "No"]]);
   expect(document.activeElement?.textContent).not.toBe("It is No");
   expect(look("It is Yes")).not.toBe(look("It is No"));
 });
