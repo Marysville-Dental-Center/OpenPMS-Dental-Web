@@ -204,12 +204,10 @@ passwords count as at the sign-in. The first person stays signed in, and all but
 **A patient holds the tablet** to read and to sign. **Hand to patient** hides the whole page, in every tab of that browser, and shows only what the patient is to see.
 Neither a key nor the button Back leads out of it, and a page that is loaded anew begins with the sign-in. As soon as the patient has signed, the session ends.
 **Give back** ends it too. The web server holds the session meanwhile: it answers one of the saves that were named for the patient, the reads named with them, and nothing else, for 30 minutes at the most
-([web-server.md](web-server.md)). Where it can't do that yet, the button says so and hands nothing over. After either of them somebody of the staff signs in with a password; the Windows account of the computer isn't offered, where there is a form.
+([3.6](#36-in-a-patients-hands), [web-server.md](web-server.md)). Where it can't do that yet, the button says so and hands nothing over. After either of them somebody of the staff signs in with a password; the Windows account of the computer isn't offered, where there is a form.
 The same person goes on where they were.
 If something that was filled isn't saved, **Give back** asks the patient first. Five minutes before the end, and again two minutes before it, a line says so; the second one has **I need more time**
 as long as the web server gives any.
-**Give back** ends it too. What the page hides, the web server refuses: [3.6](#36-in-a-patients-hands). Where the server can't do that, the button says so and hands nothing over.
-After either of them somebody of the staff signs in with a password; the Windows account of the computer isn't offered, where there is a form. The same person goes on where they were.
 
 ### 3.4 Forged requests
 
