@@ -20,10 +20,13 @@ import { PageHead } from "../../../ui/Card";
 import { shortDate, useToday } from "../../../ui/dates";
 import { Grid } from "../../../ui/grid/Grid";
 import type { Key } from "../../../ui/grid/select";
-import { MenuButton } from "../../../ui/Menu";
+import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { PickField } from "../../../ui/PickField";
 import { Segments } from "../../../ui/Segments";
 import { Failed, Loading, Nothing } from "../../../ui/States";
+import type { Answering } from "../email/EmailRead";
+import { emptyDraft } from "../email/message";
+import { EmailViews } from "../panels/email-compose";
 import { Beside } from "./Beside";
 import { columnsOf } from "./columns";
 import { Filters } from "./Filters";
@@ -43,6 +46,7 @@ import {
 } from "./question";
 import { everySource, isUnread } from "./rows";
 import { useNewMail } from "./useNewMail";
+import { useSeveral } from "./useSeveral";
 
 const setup = "/setup/manage/e-mail";
 const keyOf = (row: Row) => row.EmailMessageNum;
@@ -62,7 +66,7 @@ export function Inbox() {
   const router = useRouter();
   const today = useToday();
   const [address, setAddress] = useAddress();
-  const { close, isUnsaved } = useSidePanel();
+  const { open, close, isUnsaved } = useSidePanel();
   const box: Box = address.box === "sent" ? "Sent" : "Inbox";
   const chosen = Number(address.address) || null;
   const { lists } = useLists("EmailAddresses", "Prefs");
@@ -88,7 +92,17 @@ export function Inbox() {
   const own = lists?.EmailAddresses.find(({ EmailAddressNum }) => EmailAddressNum === now);
   // Only what the API names as one of the caller's own is fetched.
   const { fetchNow, isFetching } = useNewMail(own && numbers.includes(own.EmailAddressNum) ? own : undefined);
-  const mayAddresses = useRights().missing("Setup");
+  const { missing } = useRights();
+  const mayAddresses = missing("Setup");
+  /** To nobody yet, from the address that is open. */
+  const write = () =>
+    void open(
+      <EmailViews
+        first={{ is: "new", PatNum: null, start: { ...emptyDraft, from: now }, MsgType: "Manual" }}
+        onClose={close}
+      />,
+      { name: "new e-mail" },
+    );
   const me = currentSession()?.User.UserNum;
   const nameFor = (number: number) => nameOfAddress(number, lists, me);
 
@@ -113,6 +127,9 @@ export function Inbox() {
       about={isFetching ? <span role="status">Fetching new mail…</span> : undefined}
       actions={
         <>
+          <Button kind="primary" icon="mail" {...missing("EmailSend")} onPress={write}>
+            New E-mail
+          </Button>
           <Button
             busy={answer.isFetching}
             onPress={() => {
@@ -260,7 +277,8 @@ function List({
   empty: string;
 }) {
   const inPractice = useInPractice();
-  const { open, close } = useSidePanel();
+  const { open, close, isUnsaved } = useSidePanel();
+  const { missing } = useRights();
   const covers = useMedia(upright);
   const columns = useMemo(() => columnsOf(box, isFailedShown, inPractice), [box, isFailedShown, inPractice]);
   const [selected, setSelected] = useState<ReadonlySet<Key>>(new Set());
@@ -282,20 +300,27 @@ function List({
     return () => document.removeEventListener("focusin", stay);
   }, [covers]);
 
-  const show = (EmailMessageNum: number, isInto: boolean) => {
+  const screens = useMemo<Screen[]>(
+    () => (comesWithSaves(Body) ? [{ name: "searchEmailMessages", inputs: { Body } }] : []),
+    [Body],
+  );
+  /** Beside the list now, or the last that was. */
+  const beside = useRef<number | null>(null);
+  const show = (EmailMessageNum: number, isInto: boolean, answering?: Answering) => {
     clearTimeout(timer.current);
     goesIn.current = isInto;
-    const screens: Screen[] = comesWithSaves(Body) ? [{ name: "searchEmailMessages", inputs: { Body } }] : [];
     void open(
       <Beside
-        key={EmailMessageNum}
+        key={`${EmailMessageNum} ${answering ?? ""}`}
         EmailMessageNum={EmailMessageNum}
+        answering={answering}
         marksRead={box === "Inbox"}
         screens={screens}
         onClose={close}
       />,
-      { name: `e-mail ${EmailMessageNum}` },
+      { name: [`e-mail ${EmailMessageNum}`, answering].filter(Boolean).join(" ") },
     ).then((isOpen) => {
+      if (isOpen) beside.current = EmailMessageNum;
       // It was there already.
       if (isInto && isOpen) document.querySelector<HTMLElement>("[data-panel] h2")?.focus();
     });
@@ -308,6 +333,34 @@ function List({
     if (next.size !== 1 || only === undefined || withControl || by.current === "menu") return;
     if (by.current === "keys") timer.current = setTimeout(() => show(Number(only), false), rest);
     else show(Number(only), false);
+  };
+
+  const { entries, buttons, dialog } = useSeveral({
+    box,
+    screens,
+    onDone: (done) =>
+      setSelected((before) => new Set([...before].filter((key) => !done.some((row) => keyOf(row) === key)))),
+    onGone: (gone) => {
+      if (gone.some((row) => keyOf(row) === beside.current) && !isUnsaved()) close();
+    },
+  });
+  const menu = (marked: readonly Row[]): MenuEntries => {
+    const [only] = marked;
+    if (!only) return [];
+    const answers: readonly Answering[] =
+      box === "Inbox" && marked.length === 1 ? ["Reply", "Reply All", "Forward"] : [];
+    return [
+      ...(marked.length === 1
+        ? [{ text: "Open", icon: "mail" as const, onSelect: () => show(only.EmailMessageNum, true) }]
+        : []),
+      ...answers.map((text) => ({
+        text,
+        ...missing("EmailSend"),
+        onSelect: () => show(only.EmailMessageNum, true, text),
+      })),
+      ...(marked.length === 1 ? (["line"] as const) : []),
+      ...entries(marked),
+    ];
   };
 
   return (
@@ -335,8 +388,11 @@ function List({
         selected={selected}
         onSelect={select}
         onOpen={(row) => show(row.EmailMessageNum, true)}
+        menu={menu}
+        actions={buttons}
         empty={empty}
       />
+      {dialog}
     </div>
   );
 }

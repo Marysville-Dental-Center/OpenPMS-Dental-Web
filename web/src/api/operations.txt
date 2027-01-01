@@ -1263,6 +1263,7 @@ setEbillCredentials
 setEhrLabImages
 setEmailAddressPassword
 setEmailMessageAttachments
+setEmailMessagePatient
 setEmailMessageRead
 setFamilyBillingType
 setImageCategoryShownForClaimAttach

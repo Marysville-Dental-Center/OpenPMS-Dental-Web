@@ -41,8 +41,10 @@
   margin-left: auto;
 }
 
+/* The bar for marked rows comes below the list, and not beside it. */
 .grid {
   display: flex;
+  flex-direction: column;
   flex: 0 1 auto;
   min-height: 11rem;
 }

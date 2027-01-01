@@ -12,14 +12,19 @@ import { Panel } from "../../../ui/Panel";
 import { Failed, Loading, Locked } from "../../../ui/States";
 import { autographOf, behind, fromText, isFormatted, split, usual, withAutograph } from "../email/address";
 import { EmailForm, type WriteLists, type Written } from "../email/EmailForm";
-import { EmailRead } from "../email/EmailRead";
+import { type Answering, EmailRead } from "../email/EmailRead";
 import { type Draft, draftOf, emptyDraft, isUnsent } from "../email/message";
 import type { Stored } from "../email/outbox";
 import { papersIn } from "../email/papers";
 
 /** What the panel shows now. An answer, or a message that went on as another one, takes the place of the one before. */
-type View =
-  | { is: "stored"; EmailMessageNum: number }
+export type View =
+  | {
+      is: "stored";
+      EmailMessageNum: number;
+      /** Goes on to its answer as soon as it is read. */
+      answering?: Answering | undefined;
+    }
   | {
       is: "new";
       PatNum: number | null;
@@ -34,7 +39,7 @@ type View =
     };
 
 export default function EmailPanel({ inputs, onClose }: PanelProps<"email-compose">) {
-  const [view, setView] = useState<View>(() =>
+  const [first] = useState<View>(() =>
     "EmailMessageNum" in inputs
       ? { is: "stored", EmailMessageNum: inputs.EmailMessageNum }
       : {
@@ -46,13 +51,25 @@ export default function EmailPanel({ inputs, onClose }: PanelProps<"email-compos
           MsgType: inputs.MsgType ?? "Manual",
         },
   );
+  return <EmailViews first={first} onClose={onClose} />;
+}
+
+/** The inbox begins with more than other modules may: a message to nobody yet, or the answer to one. */
+export function EmailViews({ first, onClose }: { first: View; onClose: () => void }) {
+  const [view, setView] = useState(first);
   const [count, setCount] = useState(0);
   const show = (next: View) => {
     setCount(count + 1);
     setView(next);
   };
   return view.is === "stored" ? (
-    <Existing key={count} EmailMessageNum={view.EmailMessageNum} show={show} onClose={onClose} />
+    <Existing
+      key={count}
+      EmailMessageNum={view.EmailMessageNum}
+      answering={view.answering}
+      show={show}
+      onClose={onClose}
+    />
   ) : (
     <New key={count} view={view} show={show} onClose={onClose} />
   );
@@ -63,7 +80,12 @@ interface Around {
   onClose: () => void;
 }
 
-function Existing({ EmailMessageNum, show, onClose }: Around & { EmailMessageNum: number }) {
+function Existing({
+  EmailMessageNum,
+  answering,
+  show,
+  onClose,
+}: Around & { EmailMessageNum: number; answering: Answering | undefined }) {
   const { isKnown, missingAny } = useRights();
   const blocked = missingAny(["EmailSend", "ChartModule"]);
   const isOn = isKnown && !blocked.needs && !blocked.why;
@@ -105,16 +127,21 @@ function Existing({ EmailMessageNum, show, onClose }: Around & { EmailMessageNum
       />
     );
   const stored = { message: data.data, etag: data.etag, files: files.data.data.Items };
-  return <Settled stored={stored} lists={lists} show={show} onClose={onClose} />;
+  return <Settled stored={stored} lists={lists} answering={answering} show={show} onClose={onClose} />;
 }
 
 /** Whether one writes or reads is settled as the message opens: what a colleague does then takes nobody's words away. */
 function Settled({
   stored,
   lists,
+  answering,
   show,
   onClose,
-}: Around & { stored: Stored; lists: Parameters<typeof EmailRead>[0]["lists"] }) {
+}: Around & {
+  stored: Stored;
+  lists: Parameters<typeof EmailRead>[0]["lists"];
+  answering: Answering | undefined;
+}) {
   const { may } = useRights();
   const { message } = stored;
   const [first] = useState(stored);
@@ -136,6 +163,7 @@ function Settled({
     <EmailRead
       stored={stored}
       lists={lists}
+      answering={answering}
       onWrite={(start, MsgType, isMeantAsDirect) => show({ is: "new", PatNum, start, MsgType, isMeantAsDirect })}
       onClose={onClose}
     />

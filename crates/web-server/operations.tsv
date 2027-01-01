@@ -1263,6 +1263,7 @@ POST	/ebills/{EbillNum}/Credentials	setEbillCredentials	save
 POST	/ehrlabs/{EhrLabNum}/Images	setEhrLabImages	save
 POST	/emailaddresses/{EmailAddressNum}/Password	setEmailAddressPassword	save
 POST	/emailmessages/{EmailMessageNum}/Attachments	setEmailMessageAttachments	save
+POST	/emailmessages/{EmailMessageNum}/Patient	setEmailMessagePatient	save
 POST	/emailmessages/{EmailMessageNum}/Read	setEmailMessageRead	save
 POST	/patients/{PatNum}/SetFamilyBillingType	setFamilyBillingType	save		1800
 POST	/definitions/{DefNum}/ShowForClaimAttach	setImageCategoryShownForClaimAttach	save

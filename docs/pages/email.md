@@ -1,12 +1,11 @@
 # E-mail inbox (`email`)
 
 **Address** `/email?box=…&address=…` · **size** L · **phase** 6 · [parity.md](../parity.md#family) · the windows Email Client (`FormEmailInbox` with its preview, `EmailPreviewControl`) and Email Digital Signature
-(`FormEmailDigitalSignature`).
+(`FormEmailDigitalSignature`). Two things differ from it on purpose, Show in and Delete: [known differences](../parity.md#known-differences).
 
 What the practice's addresses have received and sent: read, answer, file under a patient, hide, search. One message opens in the panel [E-mail](email-compose.md), beside the list.
 
-**Status.** 2027-01-01. Built are both lists with the search, new mail, and the message beside them. Planned are New E-mail from here, what is done with several messages and the row's menu (marks, patient, Show in, Delete), and the
-files for a patient's images. Until then one message is answered, hidden and deleted in its panel. Read in the Windows app at `87620d5e0d`, version 1.0.4.
+**Status.** 2027-01-01. Built, but for the files for a patient's images, which are planned. Read in the Windows app at `87620d5e0d`, version 1.0.4.
 
 ## What it shows
 

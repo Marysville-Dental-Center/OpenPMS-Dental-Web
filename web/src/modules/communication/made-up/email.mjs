@@ -107,6 +107,7 @@ let messages = [
       ToAddress: office,
       CcAddress: "jon@example.com",
       RecipientAddress: office,
+      HideIn: ["ApptEdit"],
       UserNum: null,
     },
   ),
@@ -380,6 +381,16 @@ export function emailAnswers({ may, refuse, tell, file, family, people }) {
           : Object.keys(unread).find((state) => unread[state] === one.SentOrReceived);
         if (!next) return one;
         one.SentOrReceived = next;
+        changed(one, "updated");
+        return one;
+      },
+    ],
+    [
+      /^POST \/api\/v1\/emailmessages\/(\d+)\/Patient$/,
+      (session, { PatNum }, number) => {
+        may(session, "EmailSend");
+        const one = found(number);
+        one.PatNum = PatNum || null;
         changed(one, "updated");
         return one;
       },

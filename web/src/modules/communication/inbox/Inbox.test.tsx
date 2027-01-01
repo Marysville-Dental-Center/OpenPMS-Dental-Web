@@ -106,6 +106,19 @@ async function answer(one: Asked): Promise<object | [number, string]> {
     found.SentOrReceived = one.body.Read ? "Read" : "Received";
     return found;
   }
+  if (name.endsWith("/Patient") && found) {
+    Object.assign(found, { PatNum: one.body.PatNum, PatientName: names(one.body.PatNum, "Model", "Carla") });
+    return found;
+  }
+  if (name.startsWith("PUT /emailmessages/") && found) return Object.assign(found, one.body);
+  if (name.startsWith("DELETE /emailmessages/") && found) {
+    rows = rows.filter((other) => other !== found);
+    return {};
+  }
+  if (name === "POST /patients/Search") {
+    const wanted: number[] = one.body.PatNums ?? [912];
+    return { Items: wanted.map((number) => names(number, "Demo", "Ines")), HasMore: false, ServerDateTime };
+  }
   if (name === "GET /emailattaches") return { Items: found?.Attachments ?? files, Next: null };
   if (name.startsWith("GET /emailmessages/") && found)
     return { ...found, BodyText: text, HtmlType: "Regular", CcAddress: "", BccAddress: "", UserNum: null };
@@ -437,4 +450,175 @@ test("who may not read messages sees the list, and the panel says what is missin
   expect(reads()).toEqual([]);
   // Nor is new mail fetched, which needs the same.
   expect(of("POST /emailmessages/Receive")).toEqual([]);
+});
+
+// ---- Several at once -------------------------------------------------------------------------------------------------------------------
+
+const saves = () => asked.filter(({ name }) => /^(PUT|DELETE) |\/(Read|Patient)$/.test(name));
+const markAll = async () => {
+  list().focus();
+  await act(async () => void fireEvent.keyDown(list(), { key: "a", ctrlKey: true }));
+};
+const bar = () => within(screen.getByRole("region", { name: "Selected rows" }));
+const inDialog = () => within(screen.getByRole("dialog"));
+const marked = () => screen.queryAllByRole("row", { selected: true }).map((one) => one.textContent);
+
+test("Ctrl+A marks what is shown, and Delete says how many it deletes and how many it only hides", async () => {
+  granted = ["EmailSend", "EmailMessageDelete"];
+  Object.assign(rows[1] as Row, { HideIn: ["AccountCommLog"] });
+  await open();
+  await markAll();
+  expect(bar().getByText("3 selected")).toBeTruthy();
+  await expectNoAxeFaults();
+  await click(bar().getByRole("button", { name: "Delete" }));
+  const question = inDialog();
+  expect(question.getByText("Permanently delete or hide selected email(s)?")).toBeTruthy();
+  expect(question.getByText(/2 e-mails without a patient will be deleted\. It can't be undone\./)).toBeTruthy();
+  expect(question.getByText(/1 e-mail filed under a patient will only be hidden/)).toBeTruthy();
+  expect(saves()).toEqual([]);
+  await click(question.getByRole("button", { name: "Delete 2, hide 1" }));
+  await waitFor(() => expect(saves()).toHaveLength(3));
+  expect(saves().map(({ name, body, headers }) => [name, body?.HideIn, headers.get("If-Match")])).toEqual([
+    ["DELETE /emailmessages/5", undefined, '"5"'],
+    // What hid it in the account stays.
+    ["PUT /emailmessages/4", ["EmailInbox", "ApptEdit", "AccountCommLog"], '"4"'],
+    ["DELETE /emailmessages/3", undefined, '"3"'],
+  ]);
+  await waitFor(() => expect(screen.queryByText("Photos")).toBeNull());
+  // Only the last one brings the list.
+  expect(saves().map(({ headers }) => headers.has("Openpms-Screen"))).toEqual([false, false, true]);
+});
+
+test("without the right to delete one may still hide what belongs to a patient", async () => {
+  await open();
+  await markAll();
+  expect(bar().getByText(/You need the permission/)).toBeTruthy();
+  await press("Question");
+  await act(async () => void fireEvent.contextMenu(screen.getAllByText("Question")[0] as HTMLElement));
+  await click(screen.getByRole("menuitem", { name: "Delete" }));
+  await click(inDialog().getByRole("button", { name: "Hide 1" }));
+  await waitFor(() => expect(saves().map(({ name }) => name)).toEqual(["PUT /emailmessages/4"]));
+});
+
+test("the first that is refused stops the others, which stay marked", async () => {
+  granted = ["EmailSend", "EmailMessageDelete"];
+  Object.assign(rows[1] as Row, { PatNum: null, PatientName: null });
+  instead = ({ name }) => (name === "DELETE /emailmessages/4" ? [412, "precondition_failed"] : undefined);
+  await open();
+  await markAll();
+  await click(bar().getByRole("button", { name: "Delete" }));
+  await click(inDialog().getByRole("button", { name: "Delete 3" }));
+  await screen.findByText(/^1 of 3 are done\. "Question" was refused: .* The others are still selected\.$/);
+  expect(saves().map(({ name }) => name)).toEqual(["DELETE /emailmessages/5", "DELETE /emailmessages/4"]);
+  await waitFor(() => expect(screen.queryByText("Photos")).toBeNull());
+  expect(marked()).toEqual([expect.stringContaining("Question"), expect.stringContaining("Crown")]);
+});
+
+test("Mark Unread and Mark Read go to those that it changes, in Inbox only", async () => {
+  await open();
+  await markAll();
+  await click(bar().getByRole("button", { name: "Mark Unread" }));
+  await waitFor(() =>
+    expect(saves().map(({ name, body }) => [name, body])).toEqual([
+      ["POST /emailmessages/4/Read", { Read: false }],
+      ["POST /emailmessages/3/Read", { Read: false }],
+    ]),
+  );
+  expect(marked()).toHaveLength(3);
+  cleanup();
+  await open("/email?box=sent");
+  await markAll();
+  expect(bar().queryByRole("button", { name: /^Mark/ })).toBeNull();
+  await press("Photos");
+  await act(async () => void fireEvent.contextMenu(screen.getAllByText("Photos")[0] as HTMLElement));
+  expect(screen.queryByRole("menuitem", { name: "Reply" })).toBeNull();
+});
+
+test("one that somebody marks as unread while it shows stays unread", async () => {
+  await open();
+  await press("Photos");
+  await waitFor(() => expect(reads()).toHaveLength(1));
+  await act(async () => void fireEvent.contextMenu(screen.getAllByText("Photos")[0] as HTMLElement));
+  await click(screen.getByRole("menuitem", { name: "Mark Unread" }));
+  await waitFor(() => expect(reads().map(({ body }) => body.Read)).toEqual([true, false]));
+  await act(async () => {});
+  expect(reads()).toHaveLength(2);
+});
+
+test("Show in saves only the place that one changes, and says for how many it shows", async () => {
+  Object.assign(rows[0] as Row, { HideIn: ["ChartProgNotes"] });
+  Object.assign(rows[1] as Row, { HideIn: ["ApptEdit"] });
+  await open();
+  await markAll();
+  await click(bar().getByRole("button", { name: "Show in" }));
+  const half = inDialog().getByRole("checkbox", { name: "Appointment Edit (2 of 3)" }) as HTMLInputElement;
+  expect(half.indeterminate).toBe(true);
+  expect((inDialog().getByRole("checkbox", { name: "Email Inbox" }) as HTMLInputElement).checked).toBe(true);
+  await expectNoAxeFaults();
+  const account = inDialog().getByRole("checkbox", { name: "Account Commlog" });
+  await click(account);
+  await click(inDialog().getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(saves()).toHaveLength(3));
+  expect(saves().map(({ body }) => body)).toEqual([
+    { HideIn: ["ChartProgNotes", "AccountCommLog"] },
+    { HideIn: ["ApptEdit", "AccountCommLog"] },
+    { HideIn: ["AccountCommLog"] },
+  ]);
+});
+
+test("Change Patient files the marked ones under one patient and says how many", async () => {
+  await open();
+  await markAll();
+  await click(bar().getByRole("button", { name: "Change Patient" }));
+  expect(inDialog().getByText("Choose a patient first.")).toBeTruthy();
+  await click(inDialog().getByRole("combobox", { name: "Patient" }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Search Patient" }), { target: { value: "Demo" } });
+  await click(await screen.findByRole("option", { name: /Demo, Ines/ }));
+  await click(inDialog().getByRole("button", { name: "Change Patient" }));
+  await screen.findByText("Email messages moved successfully: 3");
+  expect(saves().map(({ name, body }) => [name, body.PatNum])).toEqual([
+    ["POST /emailmessages/5/Patient", 912],
+    ["POST /emailmessages/4/Patient", 912],
+    ["POST /emailmessages/3/Patient", 912],
+  ]);
+});
+
+test("the message in the panel names its patient, and is filed under another one there", async () => {
+  await open();
+  await press("Photos");
+  const beside = within(await screen.findByRole("complementary", { name: "Photos" }));
+  expect(beside.getByText("None")).toBeTruthy();
+  await click(beside.getByRole("button", { name: "More for this e-mail" }));
+  await click(screen.getByRole("menuitem", { name: "Change Patient" }));
+  await click(inDialog().getByRole("combobox", { name: "Patient" }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Search Patient" }), { target: { value: "Demo" } });
+  await click(await screen.findByRole("option", { name: /Demo, Ines/ }));
+  await click(inDialog().getByRole("button", { name: "Change Patient" }));
+  await screen.findByText("Email messages moved successfully: 1");
+  expect(saves().at(-1)).toMatchObject({ name: "POST /emailmessages/5/Patient", body: { PatNum: 912 } });
+});
+
+test("Reply from the menu of a row goes to who wrote it, a secure e-mail to all, from the address that is open", async () => {
+  Object.assign(rows[2] as Row, {
+    SentOrReceived: "SecureEmailReceivedRead",
+    ToAddress: `${office}, other@example.com`,
+  });
+  await open();
+  await act(async () => void fireEvent.contextMenu(screen.getAllByText("Crown")[0] as HTMLElement));
+  await click(screen.getByRole("menuitem", { name: "Reply" }));
+  expect(((await screen.findByLabelText("Subject")) as HTMLInputElement).value).toBe("RE: Crown");
+  const beside = within(screen.getByRole("complementary", { name: /./ }));
+  expect(beside.getAllByText("lab@example.com").length).toBeGreaterThan(0);
+  expect(beside.getByText("other@example.com")).toBeTruthy();
+});
+
+test("New E-mail is to nobody yet, from the address that is open", async () => {
+  mailboxes = [2, 1, 3];
+  await open("/email?address=3");
+  await click(await screen.findByRole("button", { name: "New E-mail" }));
+  expect(((await screen.findByLabelText("Subject")) as HTMLInputElement).value).toBe("");
+  const beside = within(screen.getByRole("complementary", { name: /./ }));
+  expect(beside.getByText(/lab@example\.com/)).toBeTruthy();
+  // No patient is asked for, as there is none.
+  expect(asked.some(({ name }) => /^GET \/patients\//.test(name))).toBe(false);
 });

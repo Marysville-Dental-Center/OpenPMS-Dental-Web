@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A message as it was sent or received, to read only. Of a formatted one only the text shows: what came from outside never becomes a part of
 // the page, and the web server's policy lets no page of somebody else's show in a frame either.
-import { useState } from "react";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { useInPractice } from "../../../app/clock";
 import type { Lists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
+import { nameOf, usePatients } from "../../../app/patient";
 import { useRights } from "../../../app/rights";
-import { useSave } from "../../../app/saving";
+import { screensNow, useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { Facts } from "../../../ui/Card";
@@ -17,6 +20,7 @@ import { MenuButton, type MenuEntry } from "../../../ui/Menu";
 import { Panel } from "../../../ui/Panel";
 import { Attached } from "./Attached";
 import { behind } from "./address";
+import { ChangePatient } from "./ChangePatient";
 import { sendAgain } from "./EmailForm";
 import styles from "./email.module.css";
 import { useLeaving } from "./leaving";
@@ -39,14 +43,19 @@ import { ShowIn } from "./ShowIn";
 import { readable } from "./text";
 import { later, wordsOf } from "./words";
 
+/** What the menu of a row in the inbox leads to. */
+export type Answering = "Reply" | "Reply All" | "Forward";
+
 export function EmailRead({
   stored,
   lists,
+  answering,
   onWrite,
   onClose,
 }: {
   stored: Stored;
   lists: Lists<"Userods" | "EmailAddresses">;
+  answering?: Answering | undefined;
   /** An answer, the message sent on, or the same once more as a new one. */
   onWrite: (start: Draft, MsgType: "Reply" | "Forward" | "Manual", isMeantAsDirect?: boolean) => void;
   onClose: () => void;
@@ -59,9 +68,15 @@ export function EmailRead({
   const tell = useTell();
   const { save: send, isSaving: isSending } = useSave("sendEmailMessage");
   const { save: remove, isSaving: isDeleting } = useSave("deleteEmailMessage");
+  const { save: move, isSaving: isMoving } = useSave("setEmailMessagePatient", { record: "the patient of the e-mail" });
+  const memory = useQueryClient();
   const { close } = useLeaving(onClose);
   const [wrong, setWrong] = useState<string | null>(null);
   const [isPlacing, setPlacing] = useState(false);
+  const [isFiling, setFiling] = useState(false);
+  const PatNum = message.PatNum || null;
+  const patients = usePatients(PatNum === null ? [] : [PatNum]);
+  const patient = patients.rows?.[0];
 
   const at = message.MsgDateTime ? zone(message.MsgDateTime) : null;
   const when = at ? `${shortDate(at.day)} ${timeText(at.minutes)}` : "";
@@ -115,6 +130,34 @@ export function EmailRead({
     ...(maySend.needs && { needs: maySend.needs }),
     ...((why || maySend.why) && { why: why ?? maySend.why }),
   });
+  /** As the window answers a secure e-mail: always to all. */
+  const reply = () =>
+    write(SentOrReceived.startsWith("SecureEmail") ? replyToAll(message, when, own) : replyTo(message, when), "Reply");
+  const ways: Record<Answering, { why: string | undefined; go: () => void }> = {
+    Reply: { why: noAnswer, go: reply },
+    "Reply All": { why: noAnswer ?? noOthers, go: () => write(replyToAll(message, when, own), "Reply") },
+    Forward: {
+      why: noAnswer ?? (isEncrypted ? later : undefined),
+      go: () => write(forwardOf(message, when, files), "Forward"),
+    },
+  };
+  const hasAnswered = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as the message is when it opens
+  useEffect(() => {
+    if (!answering || hasAnswered.current || maySend.needs || maySend.why) return;
+    hasAnswered.current = true;
+    const { why, go } = ways[answering];
+    if (why) setWrong(why);
+    else go();
+  }, []);
+  const file = async (to: number) => {
+    setWrong(null);
+    const screens = screensNow(memory, ["searchEmailMessages", "getEmailMessage"]);
+    const moved = await move({ Path: { EmailMessageNum }, Body: { PatNum: to } }, { screens });
+    setFiling(false);
+    if (!moved.ok) return setWrong(`Not moved. ${wordsOf(moved.error)}`);
+    tell({ kind: "done", text: "Email messages moved successfully: 1" });
+  };
   const copy = draftOf(message, files, from?.EmailAddressNum ?? null);
 
   const messages = [
@@ -155,7 +198,7 @@ export function EmailRead({
       buttons={
         <>
           {!noAnswer && (
-            <Button kind="primary" icon="mail" {...maySend} onPress={() => write(replyTo(message, when), "Reply")}>
+            <Button kind="primary" icon="mail" {...maySend} onPress={reply}>
               Reply
             </Button>
           )}
@@ -187,10 +230,9 @@ export function EmailRead({
             icon="more"
             iconOnly
             entries={[
-              entry("Reply All", noAnswer ?? noOthers, () => write(replyToAll(message, when, own), "Reply")),
-              entry("Forward", noAnswer ?? (isEncrypted ? later : undefined), () =>
-                write(forwardOf(message, when, files), "Forward"),
-              ),
+              entry("Reply All", ways["Reply All"].why, ways["Reply All"].go),
+              entry("Forward", ways.Forward.why, ways.Forward.go),
+              entry("Change Patient", undefined, () => setFiling(true)),
               entry("Show in", undefined, () => setPlacing(true)),
               { text: "Show as it came", onSelect: () => {}, why: later },
             ]}
@@ -211,6 +253,9 @@ export function EmailRead({
             { name: "To", value: message.ToAddress },
             ...(message.CcAddress ? [{ name: "CC", value: message.CcAddress }] : []),
             ...(message.BccAddress ? [{ name: "BCC", value: message.BccAddress }] : []),
+            ...(PatNum !== null || isReceived(message)
+              ? [{ name: "Patient", value: patient ? nameOf(patient) : PatNum === null ? "None" : `#${PatNum}` }]
+              : []),
             ...(userName ? [{ name: "User", value: userName }] : []),
             ...(hiddenText(message) ? [{ name: "Not shown in", value: hiddenText(message) }] : []),
           ]}
@@ -226,6 +271,15 @@ export function EmailRead({
         </section>
         <Attached files={files} />
       </div>
+      {isFiling && (
+        <ChangePatient
+          count={1}
+          value={PatNum}
+          isSaving={isMoving}
+          onDone={(to) => void file(to)}
+          onClose={() => setFiling(false)}
+        />
+      )}
       {isPlacing && (
         <ShowIn
           message={message}

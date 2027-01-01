@@ -3297,6 +3297,7 @@ export interface Operations {
   setEhrLabImages: { Path: { EhrLabNum: number }; Body: { IsWaiting?: boolean; DocNums: Array<number> }; Answer: { EhrLabNum: number; IsWaiting: boolean; DocNums: Array<number> } };
   setEmailAddressPassword: { Path: { EmailAddressNum: number }; Body: { Password: string }; Answer: Schemas["EmailAddress"] };
   setEmailMessageAttachments: { Path: { EmailMessageNum: number }; Body: { Attachments: Array<Schemas["EmailAttachSource"]> }; Answer: Schemas["EmailMessage"] };
+  setEmailMessagePatient: { Path: { EmailMessageNum: number }; Body: { PatNum: number }; Answer: Schemas["EmailMessage"] };
   setEmailMessageRead: { Path: { EmailMessageNum: number }; Body: { Read: boolean }; Answer: Schemas["EmailMessage"] };
   setFamilyBillingType: { Path: { PatNum: number }; Body: { BillingType: number; Reason: "MarkedExcluded" | "MarkedNotExcluded" }; Answer: Schemas["PatientsChanged"] };
   setImageCategoryShownForClaimAttach: { Path: { DefNum: number }; Body: { IsShown: boolean }; Answer: undefined };
@@ -4796,6 +4797,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setEhrLabImages: ["POST", "/ehrlabs/{EhrLabNum}/Images"],
   setEmailAddressPassword: ["POST", "/emailaddresses/{EmailAddressNum}/Password"],
   setEmailMessageAttachments: ["POST", "/emailmessages/{EmailMessageNum}/Attachments"],
+  setEmailMessagePatient: ["POST", "/emailmessages/{EmailMessageNum}/Patient"],
   setEmailMessageRead: ["POST", "/emailmessages/{EmailMessageNum}/Read"],
   setFamilyBillingType: ["POST", "/patients/{PatNum}/SetFamilyBillingType"],
   setImageCategoryShownForClaimAttach: ["POST", "/definitions/{DefNum}/ShowForClaimAttach"],

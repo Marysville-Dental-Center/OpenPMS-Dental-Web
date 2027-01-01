@@ -28,9 +28,9 @@ const click = (within, words) => `(() => {
   return Boolean(one);
 })()`;
 /** A list takes the mouse when it goes down. */
-const pressRow = (words) => `(() => {
+const pressRow = (words, more = "") => `(() => {
   const one = [...document.querySelectorAll("[data-row]")].find((row) => row.textContent.includes(${JSON.stringify(words)}));
-  one?.querySelector("[data-column=from]")?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse", button: 0 }));
+  one?.querySelector("[data-column=from]")?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse", button: 0, ${more} }));
   window.dispatchEvent(new PointerEvent("pointerup"));
   return Boolean(one);
 })()`;
@@ -41,6 +41,16 @@ export const opened = [
     name: "A message beside the inbox",
     address: "/email",
     steps: [pressRow("Photos before the visit"), `Boolean(document.querySelector("aside section"))`],
+  },
+  {
+    name: "Several in the inbox, and where they show",
+    address: "/email",
+    steps: [
+      pressRow("Photos before the visit"),
+      pressRow("Re: Statement", "ctrlKey: true"),
+      click("[data-foot] button", "Show in"),
+      `Boolean(document.querySelector("dialog input"))`,
+    ],
   },
   {
     name: "Sending on an e-mail",

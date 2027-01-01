@@ -267,6 +267,7 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   setAppointmentsPriority: ["getAppointmentPeriod", "listAppointmentWorklist", "listRecallList"],
   setClaimPaymentRowOrder: ["getClaimPaymentEdit"],
   setCreditCardOrder: ["listCreditCards"],
+  setEmailMessagePatient: ["searchEmailMessages"],
   setEmailMessageRead: ["searchEmailMessages"],
   setInsPlanPreferences: ["listInsPlansShown"],
   setMedLabProvider: ["listMedLabOrders", "getMedLabReport"],

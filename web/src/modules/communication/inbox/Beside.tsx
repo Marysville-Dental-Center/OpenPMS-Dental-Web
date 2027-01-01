@@ -4,18 +4,21 @@ import { useEffect, useRef } from "react";
 import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
 import { type Screen, useSave } from "../../../app/saving";
-import EmailPanel from "../panels/email-compose";
+import type { Answering } from "../email/EmailRead";
+import { EmailViews } from "../panels/email-compose";
 import { becomesRead } from "./rows";
 
 const old = { types: ["emailmessage.*"] } as const;
 
 export function Beside({
   EmailMessageNum,
+  answering,
   marksRead,
   screens,
   onClose,
 }: {
   EmailMessageNum: number;
+  answering?: Answering | undefined;
   marksRead: boolean;
   /** The list, where the answer can bring it along. */
   screens: readonly Screen[];
@@ -23,7 +26,7 @@ export function Beside({
 }) {
   return (
     <>
-      <EmailPanel inputs={{ EmailMessageNum }} onClose={onClose} />
+      <EmailViews first={{ is: "stored", EmailMessageNum, answering }} onClose={onClose} />
       {marksRead && <MarkRead EmailMessageNum={EmailMessageNum} screens={screens} />}
     </>
   );

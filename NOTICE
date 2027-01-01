@@ -391,6 +391,12 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       OpenPmsDentalBusiness/TableTypes/EmailMessage.cs
       (GetMsgTypesForEmailClient) and OpenPmsDental/Forms/FormEmailInbox.cs
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+    what is done with several messages, in which order, and the words for it
+    (several.ts, useSeveral.tsx, ../email/ChangePatient.tsx)
+      from OpenPmsDental/Forms/FormEmailInbox.cs (butDelete_Click,
+      listHideInFlags_MouseClick, RefreshShowIn, butMarkRead_Click,
+      butChangePat_Click)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
     what is asked for, and how much of it at once (question.ts)
       from OpenPmsDental/Forms/FormEmailInbox.Reads.cs, the fork's own part,
       AGPL-3.0-or-later
