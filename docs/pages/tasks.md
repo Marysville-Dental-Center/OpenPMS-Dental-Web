@@ -65,7 +65,7 @@ is saved first.
 
 An attachment is a text, a document of the patient, or both. **Choose a document** opens the patient's images beside the task; a mount can't be taken. **Import** puts a file of this
 computer into the category that Setup has for it, at once, whatever becomes of the attachment. **Open** shows the document beside the task, for whoever may open the task
-(`FormTaskAttachmentEdit`). On a save the document gets the name of the attachment: the server does it.
+(`FormTaskAttachmentEdit`). On a save the document gets the Description of the attachment: the server does it.
 
 ## What is missing
 

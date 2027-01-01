@@ -255,8 +255,8 @@ function Edit({
     else say(saved.error);
   };
   return (
-    <div className={styles.column}>
-      <TextField label="Name" value={description} maxLength={255} fault={fault} onChange={setDescription} />
+    <section className={styles.column} aria-label="Edit Task Attachment">
+      <TextField label="Description" value={description} maxLength={255} fault={fault} onChange={setDescription} />
       <NoteField kind="Task" label="Text" value={text} onChange={setText} />
       <p className={styles.quiet}>{document?.words ?? "No document"}</p>
       <div className={styles.line}>
@@ -301,6 +301,6 @@ function Edit({
           </Button>
         )}
       </div>
-    </div>
+    </section>
   );
 }

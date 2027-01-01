@@ -32,7 +32,10 @@ beforeEach(() => given.splice(0));
 
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const ready = () => screen.findByRole("heading", { name: "Attachments" });
-const nameField = () => screen.getByLabelText(/^Name/) as HTMLInputElement;
+const nameField = () =>
+  within(screen.getByRole("region", { name: "Edit Task Attachment" })).getByLabelText(
+    /^Description/,
+  ) as HTMLInputElement;
 
 test("one of the patient's images is chosen, gives its name, and is saved with the task", async () => {
   const { last } = openAt("/tasks/502");
