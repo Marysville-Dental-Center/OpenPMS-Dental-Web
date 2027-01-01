@@ -307,6 +307,7 @@ function ByCert({ certs, categories, employees }: Parts) {
             </tbody>
           </table>
         </div>
+        {!cert && <Nothing>No certification is set up yet.</Nothing>}
         {answer.data && rows.length === 0 && <Nothing>Nobody has completed it yet.</Nothing>}
       </div>
     </Card>

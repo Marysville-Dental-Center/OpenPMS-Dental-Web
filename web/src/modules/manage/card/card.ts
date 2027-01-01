@@ -159,5 +159,5 @@ export function momentText(time: string | null | undefined, withSeconds: boolean
   if (!time || minutes === null) return "";
   const plain = timeText(minutes);
   const text = withSeconds ? plain.replace(" ", `:${time.slice(17, 19)} `) : plain;
-  return from && dayIn(time) > dayIn(from) ? `${shortDate(dayIn(time))} ${text}` : text;
+  return from && dayIn(time) > dayIn(from) ? `${text} ${shortDate(dayIn(time))}` : text;
 }

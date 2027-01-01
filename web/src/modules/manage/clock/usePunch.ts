@@ -80,6 +80,8 @@ export function usePunch({
   /** Whether it is recorded for sure. */
   const send = async (punch: Punch): Promise<boolean> => {
     const pressed = now.minutes;
+    // The word about the punch before doesn't stand for this one.
+    setOutcome(null);
     let body: Body;
     try {
       body = await bodyOf(punch);

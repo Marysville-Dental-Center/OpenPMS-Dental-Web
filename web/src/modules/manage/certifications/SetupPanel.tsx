@@ -105,7 +105,9 @@ export function SetupPanel({
           <div>
             <Button
               icon="add"
-              why={category ? undefined : "Please select a category first."}
+              why={
+                category ? undefined : "Certifications need a category: Setup, Definitions, Certification Categories."
+              }
               onPress={() => setEditing("new")}
             >
               Add

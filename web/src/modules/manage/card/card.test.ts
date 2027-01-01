@@ -156,6 +156,6 @@ test("the totals of the period are the API's", () => {
 });
 
 test("a second time on a later day has its date", () => {
-  expect(momentText(at("07", "01:05:09"), false, at("06", "22:00:00"))).toBe("01/07/2027 1:05 AM");
+  expect(momentText(at("07", "01:05:09"), false, at("06", "22:00:00"))).toBe("1:05 AM 01/07/2027");
   expect(momentText(at("06", "17:05:09"), true, at("06", "08:00:00"))).toBe("5:05:09 PM");
 });

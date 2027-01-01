@@ -127,6 +127,8 @@ export function CardGrid({
         width: timeWidth,
         grow: 1,
         align: "right",
+        // After midnight the day stands below the time.
+        isWrapped: true,
         text: second,
         show: (row) =>
           row.adjust ? (
