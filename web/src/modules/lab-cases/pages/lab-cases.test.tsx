@@ -300,6 +300,8 @@ test("a step brings the list with it: nothing is read for it", async () => {
 test("New Slip: what was typed is saved first, then it opens filled for the case; one that is there opens as it is stored", async () => {
   const { of } = open("/lab-cases/2");
   type(await screen.findByLabelText("Instructions"), "Made-up words");
+  // Once it is known that its patient may be opened.
+  await screen.findByRole("button", { name: "More for this lab case" });
   await press("More for this lab case");
   await click(await screen.findByRole("menuitem", { name: /^New Slip/ }));
   await waitFor(() => expect(location.pathname).toBe("/forms/0"));
@@ -309,7 +311,7 @@ test("New Slip: what was typed is saved first, then it opens filled for the case
   expect(search.get("LabCaseNum")).toBe("2");
   expect(search.has("BuiltIn")).not.toBe(search.has("SheetDefNum"));
   open("/lab-cases/4");
-  await screen.findByLabelText("Instructions");
+  await screen.findByRole("button", { name: "More for this lab case" });
   await press("More for this lab case");
   await click(await screen.findByRole("menuitem", { name: /^Edit Slip/ }));
   await waitFor(() => expect(location.pathname).toBe("/forms/9201"));

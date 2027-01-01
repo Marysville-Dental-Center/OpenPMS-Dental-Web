@@ -8,6 +8,7 @@ import { NotRead } from "../../../app/NotRead";
 import { PatientAlerts } from "../../../app/PatientAlerts";
 import { useOpenPanel } from "../../../app/panels";
 import { nameOf, usePatient, usePatients } from "../../../app/patient";
+import { useWhose } from "../../../app/whose";
 import { Button } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
 import { Loading, Nothing } from "../../../ui/States";
@@ -25,6 +26,7 @@ function Procedure({ ProcNum }: { ProcNum: number }) {
   const { select } = usePatient();
   const { data, error, refetch } = useEntries([ProcNum]);
   const { entries, PatNum = 0, ProcCode } = data ?? {};
+  useWhose(PatNum, null);
   const { lists, error: listsError, refetch: readLists } = useChartLists();
   const server = useApi("getCapabilities", {});
   const patient = usePatients(PatNum ? [PatNum] : []).rows?.[0];

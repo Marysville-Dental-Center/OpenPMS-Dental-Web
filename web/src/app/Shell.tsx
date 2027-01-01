@@ -224,7 +224,8 @@ export function Shell() {
   const inAddress = /^\/patients\/(\d+)(\/|$)/.exec(path)?.[1];
   const gate = useGate(path);
   // Who isn't let in has no header: it would show who it is.
-  const ofPatient = gate.is !== "open" ? undefined : inAddress ? Number(inAddress) : whose?.PatNum;
+  const ofPatient =
+    gate.is !== "open" ? undefined : inAddress ? Number(inAddress) : whose?.tab ? whose.PatNum : undefined;
   const now = ofPatient || inAddress ? "Patients" : destinationAt(path);
 
   useScroll(main);
@@ -321,7 +322,7 @@ export function Shell() {
       {ofPatient && (
         <PatientHeader
           PatNum={ofPatient}
-          tab={inAddress ? undefined : whose?.tab}
+          tab={inAddress ? undefined : (whose?.tab ?? undefined)}
           isScrolled={isScrolled}
           onSelectPatient={() => selectPatient()}
         />

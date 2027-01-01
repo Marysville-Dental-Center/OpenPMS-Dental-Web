@@ -17,6 +17,7 @@ import { nameOf, usePatient } from "../../app/patient";
 import { useRights } from "../../app/rights";
 import { useSigner } from "../../app/Signer";
 import { useSession } from "../../app/session";
+import { useWhose } from "../../app/whose";
 import { Bar } from "../../ui/Bar";
 import { Button, blockedText } from "../../ui/Button";
 import { Card, PageHead } from "../../ui/Card";
@@ -66,6 +67,7 @@ function OfPlan({ TreatPlanNum }: { TreatPlanNum: number }) {
   const read = useApi("getTreatPlan", { Path: { TreatPlanNum } });
   const PatNum = read.data?.data.PatNum ?? null;
   const { select } = usePatient();
+  useWhose(PatNum, null);
   useEffect(() => {
     if (PatNum !== null) void select(PatNum);
   }, [PatNum, select]);

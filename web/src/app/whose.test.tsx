@@ -28,8 +28,8 @@ beforeEach(() => {
 });
 afterEach(() => void vi.unstubAllGlobals());
 
-function Claim({ number }: { number: number }) {
-  useWhose(number, "account");
+function Claim({ number, tab }: { number: number; tab: string | null }) {
+  useWhose(number, tab);
   return <p>{`Claim of ${number}`}</p>;
 }
 let selected: ReturnType<typeof usePatient>;
@@ -40,7 +40,8 @@ function Inside() {
   const number = Number(/\d+$/.exec(path)?.[0] ?? 0);
   return (
     <Gated gate={gate} onSelectPatient={() => {}}>
-      {number > 0 && <Claim key={number} number={number} />}
+      {/* An appointment has a head of its own, so it stands under no tab. */}
+      {number > 0 && <Claim key={number} number={number} tab={path.startsWith("/claims") ? "account" : null} />}
     </Gated>
   );
 }
@@ -77,6 +78,12 @@ test("the window began with a claim of somebody who may not be opened", async ()
   expect(await screen.findByText(notOpen)).toBeTruthy();
   expect(isSeen("Claim of 914")).toBe(false);
   expect(selected.PatNum).toBeNull();
+});
+
+test("a page with a head of its own is asked about too", async () => {
+  await open("/appointments/914");
+  expect(await screen.findByText(notOpen)).toBeTruthy();
+  expect(isSeen("Claim of 914")).toBe(false);
 });
 
 test("with somebody who may be, it shows", async () => {

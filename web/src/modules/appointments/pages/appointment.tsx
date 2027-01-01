@@ -11,6 +11,7 @@ import { useSidePanel } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
 import { nameOf, usePatient } from "../../../app/patient";
 import { useRights } from "../../../app/rights";
+import { useWhose } from "../../../app/whose";
 import { Bar } from "../../../ui/Bar";
 import { type Blocked, Button } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
@@ -38,6 +39,7 @@ export default function AppointmentPage({ number: AptNum = 0 }: PageProps) {
   const answer = useApi("getAppointmentEdit", { Path: { AptNum } });
   const { lists, error, refetch } = useLists(...editLists);
   const window = answer.data?.data;
+  useWhose(window?.Patient.PatNum, null);
   const wrong = error ?? (window ? null : answer.error);
   if (wrong)
     return (

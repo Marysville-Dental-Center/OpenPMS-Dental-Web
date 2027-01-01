@@ -4,8 +4,8 @@ import { useLayoutEffect, useSyncExternalStore } from "react";
 
 interface Whose {
   PatNum: number;
-  /** The tab it stands under, by the id of its place. */
-  tab: string;
+  /** The tab it stands under, by the id of its place. Nothing for a page that has a head of its own: then the patient's header stays away. */
+  tab: string | null;
 }
 
 let whose: Whose | null = null;
@@ -16,7 +16,7 @@ const set = (next: Whose | null) => {
 };
 
 /** `useWhose(PatNum, "images")` in the page, as soon as it knows. Nothing and `null`: not yet, or nobody's. */
-export function useWhose(PatNum: number | null | undefined, tab: string): void {
+export function useWhose(PatNum: number | null | undefined, tab: string | null): void {
   // Before the page is painted: the frame may have to ask first whether this patient may be opened.
   useLayoutEffect(() => {
     if (!PatNum) return;

@@ -83,7 +83,7 @@ function OfPatient({
   }, [patNum]);
 
   // The frame shows the patient's header over the image: none stands without a name above it.
-  useWhose(selected === patNum ? patNum : null, "images");
+  useWhose(patNum, selected === patNum ? "images" : null);
 
   if (selected !== patNum) {
     if (!isTaken) return <Loading />;

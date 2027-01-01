@@ -9,6 +9,7 @@ import { Link } from "../../../app/Link";
 import { useTell } from "../../../app/notice";
 import { useUnsaved } from "../../../app/panel";
 import { useSave } from "../../../app/saving";
+import { useWhose } from "../../../app/whose";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { Card, Facts, PageHead } from "../../../ui/Card";
@@ -31,6 +32,7 @@ type Message = Schemas["EtransWithText"];
 
 export default function ClaimMessage({ number = 0 }: PageProps) {
   const answer = useApi("getEtransEdit", { Path: { EtransNum: number } });
+  useWhose(answer.data?.data.Etrans.PatNum, null);
   const transaction = answer.data?.data;
   if (answer.error && !transaction) return <Trouble error={answer.error} onRetry={() => void answer.refetch()} />;
   if (!transaction) return <Loading>Loading the message</Loading>;

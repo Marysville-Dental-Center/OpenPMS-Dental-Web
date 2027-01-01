@@ -50,6 +50,8 @@ test("Print reads the message for the print, and its note begins with Printed wh
   const reads = () =>
     asked.filter(({ name, query }) => name === "GET /etranss/8010/Edit" && query.get("ForPrint") === "true");
   const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  // Once it is known that its patient may be opened.
+  await screen.findByRole("button", { name: "Print" });
   press("Print");
   await waitFor(() => expect(print).toHaveBeenCalledOnce());
   expect(reads()).toHaveLength(1);

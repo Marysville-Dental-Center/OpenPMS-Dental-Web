@@ -10,6 +10,7 @@ import { useTell } from "../../app/notice";
 import { useSidePanel } from "../../app/panel";
 import { useOpenPanel } from "../../app/panels";
 import { troubleOf } from "../../app/problems";
+import { useWhose } from "../../app/whose";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { PageHead } from "../../ui/Card";
@@ -36,6 +37,7 @@ export function LabCasePage({ number }: PageProps) {
 function One({ LabCaseNum }: { LabCaseNum: number }) {
   const stored = useStored(LabCaseNum);
   const { window, isReady, error, retry } = stored;
+  useWhose(window?.Patient?.PatNum, null);
   const status = (error as { status?: number } | null)?.status;
   // What one may not see any more isn't shown, and neither is what is gone.
   const isFinal = status === 403 || status === 404;
