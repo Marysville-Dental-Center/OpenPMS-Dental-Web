@@ -1,4 +1,5 @@
 POST	/patients/AddFamily	addFamily	save
+POST	/recalltypes/{RecallTypeNum}/ApplyInterval	applyRecallTypeInterval	save
 POST	/tasklists/{TaskListNum}/Archive	archiveTaskList	save
 POST	/appointments/{AptNum}/Arrive	arriveAppointment	save
 POST	/claimpayments/{ClaimPaymentNum}/Attach	attachClaimsToClaimPayment	save
@@ -21,12 +22,16 @@ POST	/patplans/Cover	coverPatients	save
 POST	/allergies	createAllergy	save
 POST	/allergydefs	createAllergyDef	save
 POST	/workflow/statements/Create	createBillingStatements	save
+POST	/appointmentrules	createAppointmentRule	save
+POST	/appointmenttypes	createAppointmentType	save
+POST	/apptfielddefs	createApptFieldDef	save
 POST	/claimpayments	createClaimPayment	save
 POST	/claims/FromProcedures	createClaimsFromProcedures	save
 POST	/commlogs	createCommlog	save
 POST	/commlogs/Batch	createCommlogs	save
 POST	/diseases	createDisease	save
 POST	/diseasedefs	createDiseaseDef	save
+POST	/definitions	createDefinition	save
 POST	/documents	createDocument	save
 POST	/ehrmeasureevents	createEhrMeasureEvent	save
 POST	/familyhealths	createFamilyHealth	save
@@ -35,6 +40,7 @@ POST	/imagedraws	createImageDraw	save
 POST	/interventions	createIntervention	save
 POST	/medications	createMedication	save
 POST	/medicationpats	createMedicationPat	save
+POST	/operatories	createOperatory	save
 POST	/patfields	createPatField	save
 POST	/patrestrictions	createPatRestriction	save
 POST	/payortypes	createPayorType	save
@@ -42,6 +48,7 @@ POST	/perioexams	createPerioExam	save
 POST	/popups	createPopup	save
 POST	/procedurelogs/GroupNote	createProcedureGroupNote	save
 POST	/procedurelogs/Batch	createProcedures	save
+POST	/recalltypes	createRecallType	save
 POST	/tasks	createTask	save
 POST	/taskattachments	createTaskAttachment	save
 POST	/tasklists	createTaskList	save
@@ -51,7 +58,10 @@ POST	/treatplans	createTreatPlan	save
 POST	/zipcodes	createZipCode	save
 POST	/workflow/predeterminations/Decide	decideWorkflowPredeterminations	save
 DELETE	/allergies/{AllergyNum}	deleteAllergy	save
+DELETE	/appointmentrules/{AppointmentRuleNum}	deleteAppointmentRule	save
+DELETE	/appointmenttypes/{AppointmentTypeNum}	deleteAppointmentType	save
 POST	/appointments/Remove	deleteAppointments	save
+DELETE	/apptfielddefs/{ApptFieldDefNum}	deleteApptFieldDef	save
 DELETE	/chartviews/{ChartViewNum}	deleteChartView	save
 DELETE	/claimpayments/{ClaimPaymentNum}	deleteClaimPayment	save
 POST	/claims/{ClaimNum}/Delete	deleteClaimWithProcedures	save
@@ -60,6 +70,7 @@ DELETE	/deposits/{DepositNum}	deleteDeposit	save
 DELETE	/diseases/{DiseaseNum}	deleteDisease	save
 DELETE	/ehrmeasureevents/{EhrMeasureEventNum}	deleteEhrMeasureEvent	save
 DELETE	/eobattaches/{EobAttachNum}	deleteEobAttach	save
+DELETE	/definitions/{DefNum}	deleteDefinition	save
 POST	/etranss/{EtransNum}/DeleteEra	deleteEra	save
 DELETE	/familyhealths/{FamilyHealthNum}	deleteFamilyHealth	save
 DELETE	/imageadjustpresets/{ImageAdjustPresetNum}	deleteImageAdjustPreset	save
@@ -74,6 +85,7 @@ DELETE	/perioexams/{PerioExamNum}	deletePerioExam	save
 DELETE	/proctps/{ProcTPNum}	deleteProcTP	save
 DELETE	/procedurelogs/{ProcNum}/GroupNote	deleteProcedureGroupNote	save
 POST	/procedurelogs/Remove	deleteProcedures	save
+POST	/recalltypes/{RecallTypeNum}/DeleteRecalls	deleteRecallTypeRecalls	save
 DELETE	/rxpats/{RxNum}	deleteRxPat	save
 DELETE	/sheets/{SheetNum}	deleteSheet	save
 POST	/statements/Delete	deleteStatements	save
@@ -93,9 +105,14 @@ POST	/etranss/{EtransNum}/Finalize	finalizeEraPayment	save
 POST	/medications/FindOrCreate	findOrCreateMedication	save
 POST	/tasks/{TaskNum}/Done	finishTask	save
 GET	/accountmodules/{PatNum}	getAccountModule	read
+GET	/appointmenttypes/All	getAllAppointmentTypes	read
+GET	/operatories/All	getAllOperatorys	read
 GET	/appointments/{AptNum}	getAppointment	read
 GET	/appointments/{AptNum}/Edit	getAppointmentEdit	read
 GET	/appointments/Period	getAppointmentPeriod	read
+GET	/appointmentrules/{AppointmentRuleNum}	getAppointmentRule	read
+GET	/appointmenttypes/{AppointmentTypeNum}	getAppointmentType	read
+GET	/apptfielddefs/{ApptFieldDefNum}	getApptFieldDef	read
 GET	/auth/me	getAuthMe	read
 GET	/statements/BillingList	getBillingList	read
 GET	/capabilities	getCapabilities	read
@@ -111,6 +128,7 @@ GET	/clearinghouse/mailings/{MailingNum}/document	getClearinghouseMailingDocumen
 GET	/commlogs/{CommlogNum}	getCommlog	read
 GET	/deposits/List	getDepositList	read
 GET	/deposits/{DepositNum}/Whole	getDepositWhole	read
+GET	/definitions/{DefNum}	getDefinition	read
 GET	/documents/{DocNum}/File	getDocumentFile	read
 GET	/documents/{DocNum}/Signature	getDocumentSignature	read
 GET	/documents/{DocNum}/Thumbnail	getDocumentThumbnail	read
@@ -136,6 +154,7 @@ GET	/tasks/Mine	getMyTasks	read
 GET	/deposits/NewEdit	getNewDepositEdit	read
 GET	/patients/NextChartNumber	getNextChartNumber	read
 GET	/patrestrictions/{PatRestrictionNum}	getPatRestriction	read
+GET	/operatories/{OperatoryNum}	getOperatory	read
 GET	/patients/{PatNum}	getPatient	read
 GET	/patients/{PatNum}/AppointmentsShown	getPatientAppointments	read
 GET	/patients/{PatNum}/Edit	getPatientEdit	read
@@ -144,6 +163,7 @@ GET	/payortypes/{PayorTypeNum}	getPayorType	read
 GET	/patients/{PatNum}/PerioChart	getPerioChart	read
 GET	/procedurelogs/{ProcNum}	getProcedure	read
 GET	/procedurelogs/{ProcNum}/GroupNote	getProcedureGroupNote	read
+GET	/recalltypes/{RecallTypeNum}	getRecallType	read
 GET	/referencedata	getReferenceData	read
 GET	/reportruns/{RunId}	getReportRun	read
 GET	/rxpats/{RxNum}	getRxPat	read
@@ -167,6 +187,7 @@ GET	/allergydefs	listAllergyDefs	read
 GET	/automations/ToRun	listAutomationsToRun	read
 GET	/cdspermissions	listCDSPermissions	read
 GET	/cdcrecs	listCdcrecs	read
+GET	/appointmentrules	listAppointmentRules	read
 GET	/claims/SeatHolds	listClaimSeatHolds	read
 GET	/clearinghouse/deliveries	listClearinghouseDeliveries	read
 GET	/clearinghouse/interventions	listClearinghouseInterventions	read
@@ -191,6 +212,7 @@ GET	/reportruns/{RunId}/Rows	listReportRunRows	read
 GET	/rxnorms	listRxNorms	read
 GET	/snomeds	listSnomeds	read
 GET	/workflow/statementmailings	listStatementMailings	read
+GET	/recalltypes	listRecallTypes	read
 GET	/tasklists/Counts	listTaskListCounts	read
 GET	/tasksubscriptions	listTaskSubscriptions	read
 GET	/tasks	listTasks	read
@@ -208,6 +230,8 @@ POST	/workflow/statementmailings/{MailingNum}/MarkPrinted	markStatementMailingPr
 POST	/tasks/{TaskNum}/MarkRead	markTaskRead	save
 POST	/tasks/{TaskNum}/MarkUnread	markTaskUnread	save
 POST	/ehrtriggers/Match	matchEhrTriggers	read
+POST	/definitions/Merge	mergeDefinitions	save
+POST	/operatories/Merge	mergeOperatories	save
 POST	/appointments/{AptNum}/Move	moveAppointment	save
 POST	/tasklists/{TaskListNum}/Move	moveTaskList	save
 POST	/mounts/{MountNum}/Place	placeMountImage	save
@@ -218,6 +242,9 @@ POST	/etranss/{EtransNum}/ReceiveClaim	receiveEraClaim	save
 POST	/tasks/RefreshDated	refreshDatedTasks	save
 POST	/claims/{ClaimNum}/ReleaseSeatHold	releaseClaimSeatHold	save
 POST	/tasks/{TaskNum}/Reopen	reopenTask	save
+POST	/apptfielddefs/Reorder	reorderApptFieldDefs	save
+PUT	/appointmenttypes	replaceAppointmentTypes	save
+PUT	/operatories	replaceOperatorys	save
 POST	/appointments/{AptNum}/Resize	resizeAppointment	save
 POST	/clearinghouse/interventions/{InterventionNum}/Respond	respondClearinghouseIntervention	save
 POST	/claims/{ClaimNum}/Retry	retryClaim	save
@@ -247,6 +274,10 @@ POST	/clinicprefs/Set	setClinicPrefs	save
 POST	/patients/{PatNum}/SetStatus	setPatientStatus	save
 PUT	/perioexams/{PerioExamNum}/SkippedTeeth	setPerioExamSkippedTeeth	save
 POST	/toothinitials/SetMarks	setToothMarks	save
+POST	/definitions/SetOrder	setDefinitionOrder	save
+POST	/definitions/{DefNum}/ShowForClaimAttach	setImageCategoryShownForClaimAttach	save
+PUT	/perioexams/{PerioExamNum}/SkippedTeeth	setPerioExamSkippedTeeth	save
+POST	/recalltypes/{RecallTypeNum}/Triggers	setRecallTypeTriggers	save
 POST	/treatplans/Priorities	setTreatPlanPriorities	save
 POST	/userodapptviews/Set	setUserApptView	save
 POST	/userodprefs/Set	setUserOdPrefs	save
@@ -268,6 +299,11 @@ PUT	/allergies/{AllergyNum}	updateAllergy	save
 PUT	/claimpayments/{ClaimPaymentNum}	updateClaimPayment	save
 PUT	/commlogs/{CommlogNum}	updateCommlog	save
 PUT	/diseases/{DiseaseNum}	updateDisease	save
+PUT	/appointmentrules/{AppointmentRuleNum}	updateAppointmentRule	save
+PUT	/appointmenttypes/{AppointmentTypeNum}	updateAppointmentType	save
+PUT	/apptfielddefs/{ApptFieldDefNum}	updateApptFieldDef	save
+PUT	/claimpayments/{ClaimPaymentNum}	updateClaimPayment	save
+PUT	/definitions/{DefNum}	updateDefinition	save
 PUT	/documents/{DocNum}	updateDocument	save
 PUT	/ehrmeasureevents/{EhrMeasureEventNum}	updateEhrMeasureEvent	save
 POST	/etranss/{EtransNum}/Note	updateEtransNote	save
@@ -278,6 +314,8 @@ PUT	/imagedraws/{ImageDrawNum}	updateImageDraw	save
 PUT	/interventions/{InterventionNum}	updateIntervention	save
 PUT	/medications/{MedicationNum}	updateMedication	save
 PUT	/medicationpats/{MedicationPatNum}	updateMedicationPat	save
+PUT	/operatories/{OperatoryNum}	updateOperatory	save
+POST	/operatories/{OperatoryNum}/UpdateProviders	updateOperatoryAppointmentProviders	save
 PUT	/patfields/{PatFieldNum}	updatePatField	save
 PUT	/payortypes/{PayorTypeNum}	updatePayorType	save
 PUT	/perioexams/{PerioExamNum}	updatePerioExam	save
@@ -286,6 +324,7 @@ PUT	/proctps/{ProcTPNum}	updateProcTP	save
 POST	/procedurelogs/{ProcNum}/GroupNote	updateProcedureGroupNote	save
 POST	/procedurelogs/EditAll	updateProcedures	save
 POST	/statements/UpdateMany	updateStatements	save
+PUT	/recalltypes/{RecallTypeNum}	updateRecallType	save
 PUT	/tasks/{TaskNum}	updateTask	save
 PUT	/taskattachments/{TaskAttachmentNum}	updateTaskAttachment	save
 PUT	/tasklists/{TaskListNum}	updateTaskList	save

@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// For tests only: the whole app at one address, with the made-up settings behind it.
+import { cleanup, render } from "@testing-library/react";
+import { vi } from "vitest";
+import { Frame } from "../../app/Frame";
+import { makeSetup } from "./made-up/setup.mjs";
+
+export interface Asked {
+  name: string;
+  query: Record<string, string>;
+  body: Record<string, unknown> | undefined;
+  ifMatch: string | null;
+}
+
+/** `lists`: rows of other lists that a page needs beside the made-up ones. */
+export function openAt(
+  address: string,
+  {
+    has = ["Setup", "DefEdit"],
+    lists = {},
+  }: { has?: readonly string[]; lists?: Record<string, readonly object[]> } = {},
+) {
+  cleanup();
+  const made = makeSetup();
+  const asked: Asked[] = [];
+  const User = { UserNum: 1, UserName: "Fran Dummy" };
+  const now = "2027-01-12T11:59:00-08:00";
+  const plain: Record<string, (query: URLSearchParams) => unknown> = {
+    "GET /app/session": () => ({
+      SessionId: "s1",
+      CsrfToken: "c",
+      User,
+      EndsAt: "2030-01-01T00:00:00Z",
+      IdleMinutes: 20,
+      Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
+      Version: "0",
+    }),
+    "GET /api/v1/auth/me": () => ({ User, Permissions: has.map((PermType) => ({ PermType })) }),
+    "GET /api/v1/capabilities": () => ({ TimeZone: "America/Los_Angeles" }),
+    "GET /api/v1/tasks/Mine": () => ({ Items: [], TaskListNums: [], BlockedMakesSound: false, ServerDateTime: now }),
+    "GET /api/v1/referencedata": (query) => ({
+      Items: (query.get("Lists") ?? "").split(",").map((Name) => ({
+        Name,
+        // Another one each time, as a list that hasn't changed comes without its rows.
+        Version: crypto.randomUUID(),
+        Rows: [...(made.lists[Name] ?? []), ...(lists[Name] ?? [])],
+      })),
+      ServerDateTime: now,
+    }),
+  };
+  vi.stubGlobal(
+    "EventSource",
+    class {
+      addEventListener() {}
+      close() {}
+    },
+  );
+  vi.stubGlobal("fetch", async (to: string, how: { method?: string; headers?: HeadersInit; body?: string } = {}) => {
+    const { method = "GET", body } = how;
+    const { pathname, searchParams } = new URL(to, "http://localhost");
+    const number = Number(/\/(\d+)(?=\/|$)/.exec(pathname)?.[1]) || undefined;
+    const name = `${method} ${number ? pathname.replace(`/${number}`, "/{}") : pathname}`;
+    const sent = body ? JSON.parse(body) : undefined;
+    const query = Object.fromEntries(searchParams);
+    const ifMatch = new Headers(how.headers).get("If-Match");
+    const say = (answer: unknown, status = 200) => {
+      const etag = made.etagOf(name, number);
+      return new Response(answer === undefined ? null : JSON.stringify(answer), {
+        status: answer === undefined ? 204 : status,
+        headers: { "Content-Type": "application/json", ...(etag && { ETag: etag }) },
+      });
+    };
+    const own = plain[name];
+    if (own) return say(own(searchParams));
+    asked.push({ name, query, body: sent, ifMatch });
+    const route = made.routes[name];
+    if (!route)
+      return say({ type: "about:blank", title: `No ${name}`, status: 404, code: "operation_not_allowed" }, 404);
+    try {
+      return say(route(1, sent ?? query, number, ifMatch, query));
+    } catch (error) {
+      const {
+        status = 500,
+        code = "internal",
+        message,
+        more,
+      } = error as { status?: number; code?: string; message: string; more?: object };
+      return say({ type: "about:blank", title: message, status, code, ...more }, status);
+    }
+  });
+  window.history.replaceState(null, "", address);
+  render(<Frame />);
+  return { ...made, asked, last: (name: string) => asked.findLast((one) => one.name === name) };
+}

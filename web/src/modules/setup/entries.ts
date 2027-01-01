@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// What stands in Setup, Lists and Tools, from the old menus (docs/parity.md), and finding in it by any word, old or new.
+import { addressFor, allPlaces, isBuilt, menuOf, type OldEntry } from "../../app/places";
+import { categories } from "./categories";
+import { addressOf } from "./definitions";
+
+export type Part = "Setup" | "Lists" | "Tools";
+export const parts: readonly Part[] = ["Setup", "Lists", "Tools"];
+
+export interface Entry {
+  name: string;
+  /** The heading above it in the old menu. */
+  area: string;
+  address: string;
+  /** Somewhere else than in this menu: where. */
+  elsewhere: string | null;
+  isBuilt: boolean;
+}
+
+/** Places with many pages, of which only these are here. The others say where they are in the Windows app. */
+export const pagesHere: Readonly<Record<string, readonly string[]>> = {
+  "setup-appointments": ["operatories"],
+};
+
+const isHere = (place: string, address: string | null): boolean => {
+  const some = pagesHere[place];
+  return isBuilt(place) && (!some || some.includes(address?.split("/").at(-1) ?? ""));
+};
+
+const plainly = { Appointments: "Appointments", General: "The practice" } as Readonly<Record<string, string>>;
+
+const entryOf = (part: Part, area: string, entry: OldEntry): Entry => ({
+  name: entry.name,
+  area,
+  address: addressFor(entry.place, entry.now) ?? "/setup",
+  elsewhere: entry.now.startsWith(part) ? null : (entry.now.split(" > ")[0] ?? null),
+  isBuilt: isHere(entry.place, addressFor(entry.place, entry.now)),
+});
+
+/** Group by group, in the old order. */
+export function groupsOf(part: Part): readonly { title: string; entries: readonly Entry[] }[] {
+  return menuOf(part).parts.map(({ title, entries }) => {
+    const area = part === "Setup" ? (plainly[title] ?? title) : title === "General" ? part : title;
+    return { title: area, entries: entries.map((entry) => entryOf(part, area, entry)) };
+  });
+}
+
+/** The group that an address belongs to: what stands at the left of a page. */
+export function groupAt(path: string): { title: string; entries: readonly Entry[] } | undefined {
+  const groups = parts.flatMap(groupsOf);
+  const isAt = ({ address }: Entry) => path === address || path.startsWith(`${address}/`);
+  return groups.find(({ entries }) => entries.some(isAt));
+}
+
+/** What the old menus had and nobody needs any more, with the reason. */
+export const goneFrom = (part: Part): readonly { name: string; why: string }[] =>
+  menuOf(part).gone.map(({ name, now }) => ({ name, why: now }));
+
+export interface Found {
+  name: string;
+  /** "Setup > Appointments" */
+  where: string;
+  address: string;
+  /** What one does there, or the words of the category. */
+  about: string;
+}
+
+const about = new Map([...allPlaces()].map(({ address, what }) => [address, what]));
+
+/** All words have to be there, in the name, the place or what is said about it. What has them in its name stands first. */
+export function find(typed: string): readonly Found[] {
+  const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const all: Found[] = [
+    ...parts.flatMap((part) =>
+      groupsOf(part).flatMap(({ title, entries }) =>
+        entries.map(({ name, address }) => ({
+          name,
+          where: title === part ? part : `${part} > ${title}`,
+          address,
+          about: about.get(address) ?? "",
+        })),
+      ),
+    ),
+    ...categories.map((one) => ({
+      name: one.name,
+      where: "Setup > Definitions",
+      address: addressOf(one),
+      about: one.help.split("\n", 1)[0] ?? "",
+    })),
+  ];
+  const fits = (text: string) => words.every((word) => text.toLowerCase().includes(word));
+  const named = all.filter(({ name }) => fits(name));
+  return [...named, ...all.filter((one) => !named.includes(one) && fits(`${one.name} ${one.where} ${one.about}`))];
+}
+
+/** Of what isn't needed any more, by the same words. */
+export function findGone(typed: string): readonly { name: string; why: string }[] {
+  const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  return parts
+    .flatMap(goneFrom)
+    .filter(({ name, why }) => words.every((word) => `${name} ${why}`.toLowerCase().includes(word)));
+}
+
+/** The text in pieces, those that were typed marked. */
+export function marked(text: string, typed: string): readonly { at: number; text: string; isFound: boolean }[] {
+  const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
+  const pieces: { at: number; text: string; isFound: boolean }[] = [];
+  const small = text.toLowerCase();
+  let from = 0;
+  while (from < text.length) {
+    const next = words
+      .map((word) => ({ at: small.indexOf(word, from), length: word.length }))
+      .filter(({ at }) => at >= 0)
+      .sort((one, other) => one.at - other.at || other.length - one.length)[0];
+    const until = next?.at ?? text.length;
+    if (until > from) pieces.push({ at: from, text: text.slice(from, until), isFound: false });
+    if (!next) break;
+    pieces.push({ at: next.at, text: text.slice(next.at, next.at + next.length), isFound: true });
+    from = next.at + next.length;
+  }
+  return pieces;
+}

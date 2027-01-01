@@ -197,30 +197,26 @@ test("a number after /patients/ opens the patient, and a word that is no page sa
 test("the search finds a page by its old name", async () => {
   await start();
   key("k", { ctrlKey: true });
-  fireEvent.change(screen.getByRole("combobox"), { target: { value: "operatories" } });
+  fireEvent.change(screen.getByRole("combobox"), { target: { value: "auto codes" } });
   const [first] = await screen.findAllByRole("option");
-  expect(first?.textContent).toContain("Main menu > Setup > Appointments > Operatories");
+  expect(first?.textContent).toContain("Main menu > Setup > Chart > Auto Codes");
   await expectNoAxeFaults();
   key("Enter");
-  await screen.findByRole("heading", { level: 1, name: "Operatories" });
-  expect(location.pathname).toBe("/setup/appointments/operatories");
-  expect(screen.getByText("Main menu > Setup > Appointments > Operatories")).toBeTruthy();
+  await screen.findByRole("heading", { level: 1, name: "Auto Codes" });
+  expect(location.pathname).toBe("/setup/chart/auto-codes");
+  expect(screen.getByText("Main menu > Setup > Chart > Auto Codes")).toBeTruthy();
 });
 
-test("a menu is a page with a filter, and says what is no longer needed", async () => {
+test("the old menus Setup, Lists and Tools are one page with a search, which says what is no longer needed", async () => {
   await start();
   fireEvent.click(screen.getByRole("link", { name: "Setup" }));
-  await screen.findByRole("searchbox", { name: "Filter Setup" });
-  fireEvent.click(screen.getByRole("radio", { name: "Tools" }));
-  const filter = await screen.findByRole("searchbox", { name: "Filter Tools" });
-  expect(document.activeElement).toBe(filter);
-  fireEvent.change(filter, { target: { value: "merge p" } });
-  expect(
-    within(screen.getByRole("main"))
-      .getAllByRole("link")
-      .map((link) => link.textContent),
-  ).toEqual(["Merge Patients", "Merge Providers"]);
-  fireEvent.change(filter, { target: { value: "zoom" } });
+  const find = await screen.findByRole("searchbox", { name: "Find a setting" });
+  fireEvent.change(find, { target: { value: "merge p" } });
+  const names = within(screen.getByRole("main"))
+    .getAllByRole("link")
+    .map((link) => link.textContent);
+  expect(names).toEqual(expect.arrayContaining(["Merge Patients", "Merge Providers"]));
+  fireEvent.change(find, { target: { value: "zoom" } });
   expect(screen.getByText(/the browser zooms/)).toBeTruthy();
 });
 

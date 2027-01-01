@@ -1,13 +1,27 @@
-# Setup of appointments: the views (`setup-appointments`)
+# Setup of appointments (`setup-appointments`)
 
-**Address** `/setup/appointments/views` · the place has size L and **phase** 6 · [parity.md](../parity.md#setup)
+**Address** `/setup/appointments/{Page}` · the place has size L and **phase** 6 · [parity.md](../parity.md#setup)
 
-So far this page describes only the views of the book. Operatories, types, rules, fields, confirmations, recall and reactivation follow when their turn comes.
+**Status.** 2027-01-01. Built: Operatories. Designed: the views of the book. Types, rules, fields, confirmations, recall and reactivation follow. How a list of settings works: [Setup](setup.md).
 Files as [with the book](schedule.md#where-the-rules-were-read).
 
 A view says which operatories and providers stand in the book, and what an appointment shows. Each clinic has its own; the first twelve have `F1` to `F12`.
 
-## The list
+## Operatories
+
+| | Rule | Read in |
+|---|---|---|
+| The list | In the order of the book, with clinic, provider, hygienist, Is Hygiene and hidden ones; by clinic. The order is saved with the whole list | `FormOperatories:42`, `FormOperatories:456` |
+| One | The name can't be blank; at most 5 letters of abbreviation. Providers: those of the clinic and those of none | `FormOperatoryEdit:93`, `FormOperatoryEdit:232` |
+| Is Hidden | Not while it has future appointments; the server knows. Operatories are never deleted | `FormOperatoryEdit:237` |
+| Update provs on future appts | The appointments from today on take the providers of the schedule. Needs `AppointmentEdit`. It says how many were changed and how many stayed | `FormOperatoryEdit:118` |
+| Combine | Two or more, and the one that stays. The server counts the appointments and asks. Nothing is combined when any would overlap | `FormOperatories:190` |
+
+**Operations:** `getAllOperatorys`, `getOperatory`, `createOperatory`, `updateOperatory`, `replaceOperatorys`, `mergeOperatories`, `updateOperatoryAppointmentProviders`. Right: `Setup`.
+
+**Missing:** the list of the appointments that overlap after Combine; the page says how many there are.
+
+## The views: the list
 
 | | Rule | Read in |
 |---|---|---|

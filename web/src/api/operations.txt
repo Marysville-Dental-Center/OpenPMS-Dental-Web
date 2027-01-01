@@ -1,4 +1,5 @@
 addFamily
+applyRecallTypeInterval
 archiveTaskList
 arriveAppointment
 attachClaimsToClaimPayment
@@ -21,12 +22,16 @@ coverPatients
 createAllergy
 createAllergyDef
 createBillingStatements
+createAppointmentRule
+createAppointmentType
+createApptFieldDef
 createClaimPayment
 createClaimsFromProcedures
 createCommlog
 createCommlogs
 createDisease
 createDiseaseDef
+createDefinition
 createDocument
 createEhrMeasureEvent
 createFamilyHealth
@@ -35,6 +40,7 @@ createImageDraw
 createIntervention
 createMedication
 createMedicationPat
+createOperatory
 createPatField
 createPatRestriction
 createPayorType
@@ -42,6 +48,7 @@ createPerioExam
 createPopup
 createProcedureGroupNote
 createProcedures
+createRecallType
 createTask
 createTaskAttachment
 createTaskList
@@ -51,7 +58,10 @@ createTreatPlan
 createZipCode
 decideWorkflowPredeterminations
 deleteAllergy
+deleteAppointmentRule
+deleteAppointmentType
 deleteAppointments
+deleteApptFieldDef
 deleteChartView
 deleteClaimPayment
 deleteClaimWithProcedures
@@ -60,6 +70,7 @@ deleteDeposit
 deleteDisease
 deleteEhrMeasureEvent
 deleteEobAttach
+deleteDefinition
 deleteEra
 deleteFamilyHealth
 deleteImageAdjustPreset
@@ -74,6 +85,7 @@ deletePerioExam
 deleteProcTP
 deleteProcedureGroupNote
 deleteProcedures
+deleteRecallTypeRecalls
 deleteRxPat
 deleteSheet
 deleteStatements
@@ -93,9 +105,14 @@ finalizeEraPayment
 findOrCreateMedication
 finishTask
 getAccountModule
+getAllAppointmentTypes
+getAllOperatorys
 getAppointment
 getAppointmentEdit
 getAppointmentPeriod
+getAppointmentRule
+getAppointmentType
+getApptFieldDef
 getAuthMe
 getBillingList
 getCapabilities
@@ -111,6 +128,7 @@ getClearinghouseMailingDocument
 getCommlog
 getDepositList
 getDepositWhole
+getDefinition
 getDocumentFile
 getDocumentSignature
 getDocumentThumbnail
@@ -136,6 +154,7 @@ getMyTasks
 getNewDepositEdit
 getNextChartNumber
 getPatRestriction
+getOperatory
 getPatient
 getPatientAppointments
 getPatientEdit
@@ -144,6 +163,7 @@ getPayorType
 getPerioChart
 getProcedure
 getProcedureGroupNote
+getRecallType
 getReferenceData
 getReportRun
 getRxPat
@@ -167,6 +187,7 @@ listAllergyDefs
 listAutomationsToRun
 listCDSPermissions
 listCdcrecs
+listAppointmentRules
 listClaimSeatHolds
 listClearinghouseDeliveries
 listClearinghouseInterventions
@@ -191,6 +212,7 @@ listReportRunRows
 listRxNorms
 listSnomeds
 listStatementMailings
+listRecallTypes
 listTaskListCounts
 listTaskSubscriptions
 listTasks
@@ -208,6 +230,8 @@ markStatementMailingPrinted
 markTaskRead
 markTaskUnread
 matchEhrTriggers
+mergeDefinitions
+mergeOperatories
 moveAppointment
 moveTaskList
 placeMountImage
@@ -218,6 +242,9 @@ receiveEraClaim
 refreshDatedTasks
 releaseClaimSeatHold
 reopenTask
+reorderApptFieldDefs
+replaceAppointmentTypes
+replaceOperatorys
 resizeAppointment
 respondClearinghouseIntervention
 retryClaim
@@ -247,6 +274,10 @@ setClinicPrefs
 setPatientStatus
 setPerioExamSkippedTeeth
 setToothMarks
+setDefinitionOrder
+setImageCategoryShownForClaimAttach
+setPerioExamSkippedTeeth
+setRecallTypeTriggers
 setTreatPlanPriorities
 setUserApptView
 setUserOdPrefs
@@ -268,6 +299,11 @@ updateAllergy
 updateClaimPayment
 updateCommlog
 updateDisease
+updateAppointmentRule
+updateAppointmentType
+updateApptFieldDef
+updateClaimPayment
+updateDefinition
 updateDocument
 updateEhrMeasureEvent
 updateEtransNote
@@ -278,6 +314,8 @@ updateImageDraw
 updateIntervention
 updateMedication
 updateMedicationPat
+updateOperatory
+updateOperatoryAppointmentProviders
 updatePatField
 updatePayorType
 updatePerioExam
@@ -286,6 +324,7 @@ updateProcTP
 updateProcedureGroupNote
 updateProcedures
 updateStatements
+updateRecallType
 updateTask
 updateTaskAttachment
 updateTaskList
