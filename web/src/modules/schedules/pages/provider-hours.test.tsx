@@ -232,16 +232,16 @@ test("copying over weeks that have entries asks with the numbers of what goes", 
   const copy = await panel("Copy hours");
   // The week after has its holiday on Monday, which stays with its day.
   await copy.findByText(
-    /16 entries will be made on 4 days\. 15 entries are there already and will be removed\. 1 holiday in between stays as it is\./,
+    "16 entries on 4 days will be added. 15 entries already there will be deleted first. 1 holiday will stay.",
   );
   await expectNoAxeFaults();
   press("Copy to 4 days", copy);
   const question = within(await screen.findByRole("dialog"));
-  expect(question.getByRole("heading").textContent).toBe("Copy the week of 01/11/2027 to 4 days?");
-  expect(question.getByText(/15 entries are there already and will be removed/)).toBeTruthy();
+  expect(question.getByRole("heading").textContent).toBe("Copy the schedule of 01/11/2027 - 01/15/2027 to 01/18/2027?");
+  expect(question.getByText("15 entries already there will be deleted first.")).toBeTruthy();
   expect(document.activeElement?.textContent).toBe("Cancel");
   fireEvent.click(question.getByRole("button", { name: "Replace" }));
-  await screen.findByText(/entries made, \d+ entries removed before\. 1 holiday left as before/);
+  await screen.findByText(/entries added, \d+ entries deleted first\. 1 holiday stayed\./);
   expect(of("POST /schedules/Copy").map(({ body }) => body)).toEqual([
     {
       DateStart: "2027-01-11",
@@ -269,10 +269,10 @@ test("repeating a week far ahead: nothing is there, so nothing is removed; fault
   type(copy.getByLabelText("Repeat"), "251");
   await copy.findByText("Repeat is at most 250 weeks.");
   type(copy.getByLabelText("Repeat"), "12");
-  await copy.findByText(/^72 entries will be made on 60 days\.$/);
+  await copy.findByText("72 entries on 60 days will be added.");
   press("Copy to 60 days", copy);
   await answer("Copy");
-  await screen.findByText(/72 entries made\./);
+  await screen.findByText(/72 entries added\./);
   expect(of("POST /schedules/Copy")[0]?.body).toMatchObject({ DateTo: "2027-03-01", Repeat: 12 });
   expect(blocks().filter((one) => one.SchedDate >= "2027-03-01" && one.ProvNum === 1)).toHaveLength(60);
   // It goes to where the hours are now.
@@ -286,7 +286,7 @@ test("the answer of a copy is lost: it isn't sent again by itself, and who leave
   await cell(/January 12, 2027/);
   press("Copy");
   const copy = await panel("Copy hours");
-  await copy.findByText(/will be made/);
+  await copy.findByText(/will be added/);
   press(/^Copy to/, copy);
   const before = of(month).length;
   await answer("Replace");
@@ -303,9 +303,7 @@ test("clearing says how many go, and leaves holidays", async () => {
   press("More in Schedules");
   fireEvent.click(await screen.findByRole("menuitem", { name: /Clear hours/ }));
   const clear = await panel("Clear hours");
-  await clear.findByText(
-    /6 entries on 5 days will be deleted, of 1 person; 1 of them is a note\. Holidays and blockouts stay\./,
-  );
+  await clear.findByText("6 entries on 5 days will be deleted.");
   type(clear.getByLabelText("To"), "01/22/2027");
   await clear.findByText(/10 entries on 9 days/);
   await expectNoAxeFaults();

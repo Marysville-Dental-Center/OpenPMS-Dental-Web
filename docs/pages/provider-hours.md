@@ -87,8 +87,8 @@ the numbers of what was new are known, so a second save makes nothing twice. The
 **Graph** beside **List** draws the day as it is typed, also what isn't saved yet: who works along the hours, and today a line for now. Filter, Sort and the hours stay from day to day. It is to look at; a day is
 changed in the list, and a save that is refused leads back there.
 
-**Before something is copied** the page counts from what the calendar shows: how many entries will be made on how many days, how many are there already and go, for whom nothing is copied so that they only lose, and
-which holidays stay. The same stands in the question, whose first button is Cancel. It also says how many of the people chosen have nothing to copy and nothing to lose. What the question has said isn't asked again by the server; an overlap is. Without the notes of the practice a
+**Before something is copied** the page counts from what the calendar shows: how many entries will be added on how many days, how many already there will be deleted first, for whom nothing is copied so that they only lose, and
+how many holidays stay. A day that only loses entries isn't among the days. The words are the same as in the Windows app. The same stands in the question, whose first button is Cancel. It also says how many of the people chosen have nothing to copy and nothing to lose. What the question has said isn't asked again by the server; an overlap is. Without the notes of the practice a
 holiday isn't seen by the copy, and its day gets hours: that is said too.
 
 **When the answer of a copy or a clear is lost**, the page is closed until an answer is there, and only the very same can go again. Who leaves instead is warned, and the calendar is read anew.

@@ -36,23 +36,35 @@ const nameOf = (people: People, whose: string): string => {
 /** What stands before the button, and once more in the question. */
 export function effectTexts(effect: Effect, isReplacing: boolean, people: People): readonly string[] {
   const { made, removed, kept, holidays, ignored, losing, idle } = effect;
+  const isNothing = made === 0 && removed === 0;
   return [
-    `${counted(made, "entry", "entries")} will be made on ${counted(effect.days, "day")}.`,
-    isReplacing && removed > 0 && `${counted(removed, "entry is", "entries are")} there already and will be removed.`,
-    !isReplacing &&
+    isNothing
+      ? "There is nothing to copy, and nothing that would be replaced."
+      : made === 0
+        ? "Nothing will be added."
+        : `${counted(made, "entry", "entries")} on ${counted(effect.days, "day")} will be added.`,
+    isReplacing && removed > 0 && `${counted(removed, "entry", "entries")} already there will be deleted first.`,
+    !isNothing &&
+      !isReplacing &&
       kept > 0 &&
-      `${counted(kept, "entry is", "entries are")} there already and will stay beside the new ones.`,
+      `${counted(kept, "entry", "entries")} already there will stay beside the new ones.`,
     losing.size > 0 &&
-      `Nothing is copied for ${[...losing].map(([whose, count]) => `${nameOf(people, whose)} (${counted(count, "entry", "entries")})`).join(", ")}: their hours there are only removed.`,
+      `Nothing will be copied for these, but their entries will be deleted: ${[...losing].map(([whose, count]) => `${nameOf(people, whose)} (${count})`).join(", ")}.`,
     isReplacing &&
       idle > 0 &&
-      `${counted(idle, "person chosen has", "people chosen have")} no hours in what is copied, and none there that would be removed.`,
-    holidays > 0 &&
-      `${counted(holidays, "holiday")} in between ${holidays === 1 ? "stays as it is" : "stay as they are"}.`,
-    ignored > 0 &&
-      `${counted(ignored, "day is a holiday", "days are holidays")} and will get hours all the same, as the notes don't go along.`,
+      `${counted(idle, "person chosen has", "people chosen have")} no hours in what is copied, and none there that would be deleted.`,
+    holidays > 0 && `${counted(holidays, "holiday")} will stay.${isNothing ? " Holidays are changed by hand." : ""}`,
+    !isNothing &&
+      ignored > 0 &&
+      `${counted(ignored, "day is a holiday", "days are holidays")} and will get hours all the same, because the notes aren't copied.`,
   ].filter((text) => text !== false);
 }
+
+/** What the question asks: what is copied, to where, and how often. */
+export const copyTitle = (own: { from: Day; to: Day }, first: Day, times: number): string => {
+  const what = own.from === own.to ? shortDate(own.from) : `${shortDate(own.from)} - ${shortDate(own.to)}`;
+  return `Copy the schedule of ${what} to ${times > 1 ? `the days from ${shortDate(first)}, ${times} times` : shortDate(first)}?`;
+};
 
 export function CopyPanel({
   people,
@@ -122,13 +134,14 @@ export function CopyPanel({
   );
   const texts = effect ? effectTexts(effect, isReplacing, people) : [];
   const isNothing = effect !== undefined && effect.made === 0 && effect.removed === 0;
-  const what = unit === "day" ? "the day" : `the week of ${shortDate(from?.from)}`;
 
   const copy = async () => {
     if (!effect || !source || !target || !from || !to) return;
     setTrouble("");
+    const own = unit === "day" ? { from: source, to: source } : from;
+    const first = unit === "day" ? target : to.from;
     const isSure = await ask({
-      title: `Copy ${unit === "day" ? shortDate(source) : what} to ${counted(effect.days, "day")}?`,
+      title: copyTitle(own, first, count),
       text: (
         <span className={styles.stack}>
           {texts.map((text) => (
@@ -140,7 +153,6 @@ export function CopyPanel({
       isDanger: isReplacing && effect.removed > 0,
     });
     if (!isSure) return;
-    const own = unit === "day" ? { from: source, to: source } : from;
     // What the question above has said with its numbers isn't asked a second time. Anything else the server still asks.
     const said = isReplacing ? { ScheduleReplace: "Yes", ScheduleReplaceMissing: "Yes" } : {};
     const { saved } = await saveAsking<"copySchedules">((Answers) =>
@@ -148,7 +160,7 @@ export function CopyPanel({
         Body: {
           DateStart: own.from,
           DateEnd: own.to,
-          DateTo: unit === "day" ? target : to.from,
+          DateTo: first,
           ...(count > 1 && { Repeat: count }),
           View: view,
           ...scopeBody(scope),
@@ -167,13 +179,13 @@ export function CopyPanel({
     tell({
       kind: "done",
       text: [
-        `${counted(Count, "entry", "entries")} made${CountDeleted > 0 ? `, ${counted(CountDeleted, "entry", "entries")} removed before` : ""}.`,
-        CountHolidays > 0 && `${counted(CountHolidays, "holiday")} left as before; that is changed by hand.`,
+        `${counted(Count, "entry", "entries")} added${CountDeleted > 0 ? `, ${counted(CountDeleted, "entry", "entries")} deleted first` : ""}.`,
+        CountHolidays > 0 && `${counted(CountHolidays, "holiday")} stayed. Holidays are changed by hand.`,
       ]
         .filter(Boolean)
         .join(" "),
     });
-    onDone(unit === "day" ? target : to.from);
+    onDone(first);
   };
   return (
     <Panel
@@ -191,7 +203,7 @@ export function CopyPanel({
             }
             onPress={() => void copy()}
           >
-            {effect && !isNothing ? `Copy to ${counted(effect.days, "day")}` : "Copy"}
+            {effect && effect.days > 0 ? `Copy to ${counted(effect.days, "day")}` : "Copy"}
           </Button>
           <Button onPress={onClose}>Cancel</Button>
         </>
@@ -235,9 +247,7 @@ export function CopyPanel({
         ) : !effect ? (
           <Loading>Counting what changes</Loading>
         ) : (
-          <Bar kind={effect.removed > 0 || effect.ignored > 0 ? "warning" : "info"}>
-            {isNothing ? "There is nothing to copy, and nothing that would be replaced." : texts.join(" ")}
-          </Bar>
+          <Bar kind={effect.removed > 0 || effect.ignored > 0 ? "warning" : "info"}>{texts.join(" ")}</Bar>
         )}
       </div>
     </Panel>

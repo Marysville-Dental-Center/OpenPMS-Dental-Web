@@ -2,7 +2,7 @@
 // What a copy or a clear will change, counted from what the calendar shows, so that somebody sees the numbers before they say yes. The server
 // does it by the same rules and has the last word (copySchedules, clearSchedules).
 import type { Day } from "../../ui/dates";
-import { isHoliday, isTimed, type Row, whoseOf } from "./blocks";
+import { isHoliday, type Row, whoseOf } from "./blocks";
 import { isIn, type View } from "./days";
 
 /** What goes along: the people that are ticked, and the notes. */
@@ -25,7 +25,7 @@ const isWithin = (one: Row, scope: Scope): boolean => {
 };
 
 export interface Effect {
-  /** The days that get or lose something. */
+  /** The days that get something. One that only loses entries is none of them. */
   days: number;
   /** Entries that are made. */
   made: number;
@@ -80,7 +80,7 @@ export function effectOfCopy(
         if (whose && !copied.has(whose)) losing.set(whose, (losing.get(whose) ?? 0) + 1);
       }
     }
-    if (made > 0 || (isReplacing && there.length > 0)) sum.days += 1;
+    if (made > 0) sum.days += 1;
   }
   const chosen = [...scope.ProvNums.map((num) => `p${num}`), ...scope.EmployeeNums.map((num) => `e${num}`)];
   const idle = chosen.filter((whose) => !copied.has(whose) && !losing.has(whose)).length;
@@ -89,11 +89,11 @@ export function effectOfCopy(
 
 /** Never a holiday. */
 export function effectOfClear(rows: readonly Row[], view: View, scope: Scope) {
-  const gone = rows.filter((one) => isIn(view, one.SchedDate) && !isHoliday(one) && isWithin(one, scope));
+  const all = rows.filter((one) => isIn(view, one.SchedDate) && isWithin(one, scope));
+  const gone = all.filter((one) => !isHoliday(one));
   return {
     removed: gone.length,
     days: new Set(gone.map((one) => one.SchedDate)).size,
-    hours: gone.filter(isTimed).length,
-    people: new Set(gone.map(whoseOf).filter(Boolean)).size,
+    holidays: all.length - gone.length,
   };
 }

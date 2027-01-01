@@ -7,7 +7,7 @@ import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { DateField } from "../../ui/DateField";
 import { useAsk } from "../../ui/Dialog";
-import { addDays, type Day, shortDate } from "../../ui/dates";
+import { addDays, type Day } from "../../ui/dates";
 import { ChoiceField } from "../../ui/Field";
 import { Panel } from "../../ui/Panel";
 import { Loading } from "../../ui/States";
@@ -23,6 +23,13 @@ import { useRows } from "./useRows";
 
 /** What the server gives in one answer, so that the number is a whole one. */
 const most = 1_100;
+const nothing = "There is nothing to clear in these days.";
+
+/** What stands before the button, and once more in the question. */
+export const clearTexts = ({ removed, days, holidays }: ReturnType<typeof effectOfClear>): readonly string[] => [
+  removed > 0 ? `${counted(removed, "entry", "entries")} on ${counted(days, "day")} will be deleted.` : nothing,
+  ...(holidays > 0 ? [`${counted(holidays, "holiday")} will stay.`] : []),
+];
 
 export function ClearPanel({
   people,
@@ -58,15 +65,13 @@ export function ClearPanel({
   const ranges = useMemo(() => (fault || !from || !to ? [] : [{ from, to }]), [fault, from, to]);
   const reading = useRows(ranges, scope, !fault);
   const effect = reading.rows && effectOfClear(reading.rows, view, scope);
-  const text = effect
-    ? `${counted(effect.removed, "entry", "entries")} on ${counted(effect.days, "day")} will be deleted, of ${counted(effect.people, "person", "people")}${effect.removed > effect.hours ? `; ${counted(effect.removed - effect.hours, "of them is a note", "of them are notes")}` : ""}. Holidays and blockouts stay.`
-    : "";
+  const texts = effect ? clearTexts(effect) : [];
   const clear = async () => {
     if (!from || !to || !effect) return;
     setTrouble("");
     const isSure = await ask({
-      title: `Delete the schedules from ${shortDate(from)} to ${shortDate(to)}?`,
-      text,
+      title: "Clear schedules?",
+      text: texts.join(" "),
       yes: `Delete ${counted(effect.removed, "entry", "entries")}`,
       isDanger: true,
     });
@@ -80,7 +85,7 @@ export function ClearPanel({
   return (
     <Panel
       title="Clear hours"
-      about="Hours and notes of a week, or of any time."
+      about="Hours and notes of a week, or of any time. Blockouts stay."
       message={trouble && <Bar kind="danger">{trouble}</Bar>}
       buttons={
         <>
@@ -90,7 +95,7 @@ export function ClearPanel({
             busy={isSaving}
             why={
               (fault && "Something is missing: it stands above.") ??
-              (!effect ? "Wait for the number." : effect.removed === 0 ? "There is nothing to delete." : undefined)
+              (!effect ? "Wait for the number." : effect.removed === 0 ? nothing : undefined)
             }
             onPress={() => void clear()}
           >
@@ -114,7 +119,7 @@ export function ClearPanel({
         ) : reading.error && !reading.rows ? (
           <Trouble error={reading.error} onRetry={reading.refetch} />
         ) : effect ? (
-          <Bar kind={effect.removed > 0 ? "warning" : "info"}>{text}</Bar>
+          <Bar kind={effect.removed > 0 ? "warning" : "info"}>{texts.join(" ")}</Bar>
         ) : (
           <Loading>Counting what goes</Loading>
         )}
