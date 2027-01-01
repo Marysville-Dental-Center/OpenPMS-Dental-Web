@@ -32,7 +32,11 @@ export interface Signing {
 }
 
 /** With which question the API shows the pictures of the sheet. */
-export type PicturesOf = { SheetNum: number } | { SheetDefNum: number; PatNum: number };
+export type PicturesOf =
+  | { SheetNum: number }
+  | { SheetDefNum: number; PatNum: number }
+  /** One that was chosen just now and isn't on the sheet as it is stored. */
+  | { For: "Sheet"; PatNum: number; SheetNum?: number };
 
 export interface Opened {
   /** Null: a new sheet, nothing of which is stored. */
@@ -190,9 +194,23 @@ export const isSigned = ({ signatures }: Opened): boolean => [...signatures.valu
 /** What was signed is every value, so nothing changes before somebody unlocks it. */
 export const isLocked = (opened: Opened, { isUnlocked }: Draft): boolean => isSigned(opened) && !isUnlocked;
 
+/** Of an image of the patient somebody may also change where it stands and how large it is. Its name is the number of its category. */
+const ofImage = ["FieldName", "XPos", "YPos", "Width", "Height"] as const satisfies readonly (keyof Field)[];
+const imageChanges = (was: Field | undefined, field: Field): Partial<Field> =>
+  field.FieldType === "PatImage" && was
+    ? Object.fromEntries(ofImage.filter((name) => was[name] !== field[name]).map((name) => [name, field[name]]))
+    : {};
+const isMoved = (was: Field | undefined, field: Field): boolean => Object.keys(imageChanges(was, field)).length > 0;
+
 export function hasNewValues(opened: Opened, { fields }: Draft): boolean {
-  const before = new Map(opened.fields.map((one) => [one.key, one.FieldValue]));
-  return fields.length !== opened.fields.length || fields.some(({ key, FieldValue }) => before.get(key) !== FieldValue);
+  const before = new Map(opened.fields.map((one) => [one.key, one]));
+  return (
+    fields.length !== opened.fields.length ||
+    fields.some((one) => {
+      const was = before.get(one.key);
+      return was?.FieldValue !== one.FieldValue || isMoved(was, one);
+    })
+  );
 }
 
 export type BoxState =
@@ -346,6 +364,12 @@ export function bodyOf(opened: Opened, draft: Draft, own: number, how: How = {})
       isAnyField = true;
       return sentNew(field);
     }
+    const changes = imageChanges(was, field);
+    if (Object.keys(changes).length > 0) {
+      isAnyField = true;
+      // The API leaves a new place of a signed sheet aside, as it is no value. The same image anew is one.
+      if (isSigned(opened) && !isStillLocked && field.FieldValue === was.FieldValue) return sentNew(field);
+    }
     const Signature = isBox(field) ? signatureFor(field.key) : undefined;
     const isTyped = field.FieldValue !== was.FieldValue;
     const value = isText(field) ? asStored(field.FieldValue) : field.FieldValue;
@@ -357,6 +381,7 @@ export function bodyOf(opened: Opened, draft: Draft, own: number, how: How = {})
     return {
       SheetFieldNum: field.SheetFieldNum ?? null,
       ...(isSent && !isBox(field) && { FieldValue: value }),
+      ...changes,
       ...(FontSize !== undefined && { FontSize }),
       ...(Signature && { Signature }),
     };

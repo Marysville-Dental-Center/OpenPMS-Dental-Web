@@ -32,7 +32,8 @@ The sheet stands on its paper as the layout has it: every field at its place, as
 | Chart for sealants, on the sheet of a screening | At each place of a tooth a list: S, PS, C, F, NFE, NN, as the legend on the paper says. Back teeth have three places, the others one. Nothing marked shows the surface faintly |
 | Signature | Opens a larger box: sign by mouse, finger or pen; **Sign electronically** where the layout allows it. In a box for staff **Change User** lets somebody else sign in for it alone. A box for providers takes only a user who is linked to one |
 | Printed text | Behind "…", **Change printed texts** |
-| Picture of the layout, image of the patient, table of procedures | They show |
+| Image of the patient | A press opens it beside the paper: another image, its place and size, or Delete. **Add Patient Image** behind "…" puts one more on. See [Images of the patient](#images-of-the-patient) |
+| Picture of the layout, table of procedures | They show |
 
 **Tab** goes in the order of the layout, then to what it doesn't name, from top to bottom. The first field has the cursor.
 
@@ -53,6 +54,17 @@ The sheet stands on its paper as the layout has it: every field at its place, as
 - **A signed sheet is locked**, as the signature stands for every value in it. After **Unlock** the first change removes its signatures; who changes nothing leaves them. Description, dates, note and kiosk can be changed without.
 - **What was signed just now** goes when a field is changed after it, and the page says so. So what somebody signed is exactly what is saved.
 - **What the layout requires** is asked for with Save, and not for the kiosk.
+
+## Images of the patient
+
+After `FormSheetFieldEditPatImage` and `FormSheetFieldAdd`.
+
+- **Change** shows the patient's images and mounts in Imaging's own picker (`getImagesToChoose` with `For=Sheet`). The sheet shows the chosen one at once, and its Save stores it with its category.
+- **X Pos, Y Pos, Width, Height** in hundredths of an inch. X and Y from -100, width and height from 1, none above 2000, and the image ends on the last page.
+- **Delete** asks, and takes it off the form only. It stays among the patient's images.
+- Each of these takes the signatures away, as any change does. On a signed form an image that was only moved goes as a new one, since the API leaves a new place alone aside there.
+- Not offered: on a locked form, in a patient's hands, for a form without a patient, before a change of the patient is saved, and where the practice keeps its images in the database.
+- Turning and cutting an image is done in [Imaging](images.md), as in the Windows app.
 
 ## Saving
 
@@ -150,8 +162,7 @@ Without `SheetEdit` a sheet can be read, and the page names what is missing.
 |---|---|
 | Hand to patient | [In a patient's hands](#in-a-patients-hands) |
 | A new referral letter with a tooth chart or a table of procedures | The Windows app keeps it as a PDF. Its Save, Print, Create PDF and Email say so |
-| The drawn tooth chart, mounts, and tables other than those of procedures | Their place on the paper says so. They stay as they are when the sheet is saved |
-| Changing, adding, turning or cutting an image of the patient | It comes with [Imaging](images.md) |
+| The drawn tooth chart, mounts (they can be chosen), and tables other than those of procedures | Their place on the paper says so. They stay as they are when the sheet is saved |
 | Choosing another layout at Pre-Fill | On purpose for now: it fills the same layout |
 | Signature pads | They come with [the helper](../helper.md) |
 

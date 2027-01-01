@@ -48,6 +48,7 @@ import {
 import styles from "./Fill.module.css";
 import { HandedSheet, handedPrefix } from "./HandedSheet";
 import { handOver, type Next } from "./handed";
+import { hasImages, PatientImage } from "./PatientImage";
 import { readsOf } from "./Pictures";
 import { boxNameOf, type Field, paperOf, smaller } from "./paper";
 import { SheetCard } from "./SheetCard";
@@ -150,6 +151,8 @@ export function SheetFill({
   /** For what comes back from a panel, which was opened when it may have been another way. */
   const isShutNow = useRef(isPaperLocked);
   isShutNow.current = isPaperLocked;
+  const fieldsNow = useRef(fields);
+  fieldsNow.current = fields;
 
   const paper = useMemo(() => paperOf(sheet), [sheet]);
   const isProvider = (UserNum: number) => Boolean(lists.Userods.find((one) => one.UserNum === UserNum)?.ProvNum);
@@ -226,6 +229,36 @@ export function SheetFill({
     const field = fields.find(({ key }) => key === text.current?.key);
     if (!field) return saves.say("Put the cursor into a field first, then choose Auto Note.");
     compose(field.key, hasPrompts(field.FieldValue) ? field.FieldValue : undefined);
+  };
+
+  /** One image of the patient. Null: one more. */
+  const editImage = (field: Field | null) => {
+    if (head.PatNum === null) return;
+    /** What the panel does, if it still can: the sheet may have been saved or locked while it was open. */
+    const take = (next: (before: readonly Field[]) => readonly Field[], key: string | null) => {
+      if (isShutNow.current || (key !== null && !fieldsNow.current.some((one) => one.key === key)))
+        return tell({ kind: "warning", text: "The form was changed meanwhile, so nothing was done with the image." });
+      noteChange();
+      setDraft((before) => withFields(before, next(before.fields)));
+    };
+    void side.open(
+      <PatientImage
+        field={field}
+        PatNum={head.PatNum}
+        SheetNum={SheetNum}
+        paper={paper}
+        fields={fields}
+        onApply={(image) =>
+          take(
+            (all) => (field ? all.map((one) => (one.key === image.key ? image : one)) : [...all, image]),
+            field?.key ?? null,
+          )
+        }
+        onDelete={() => take((all) => all.filter(({ key }) => key !== field?.key), field?.key ?? null)}
+        onClose={side.close}
+      />,
+      { name: `image ${field?.key ?? "new"}`, keepsPage: true },
+    );
   };
 
   const pointAt = ({ key, text: words }: Fault) => {
@@ -521,6 +554,16 @@ export function SheetFill({
       : rights.missing("EmailSend");
   const unlock = () => setDraft((before) => ({ ...before, isUnlocked: true }));
   const onPaper = { why: isPaperLocked ? (whyNot ?? signedText) : undefined };
+  const isMovedPatient = head.PatNum !== opened.head.PatNum;
+  const whyNoImage =
+    onPaper.why ??
+    (head.PatNum === null
+      ? "Not allowed to add a patient image to an anonymous patient."
+      : isMovedPatient
+        ? "Save it first. Then the images of this patient are there."
+        : prefOf(lists.Prefs, "AtoZfolderUsed") === "0"
+          ? "The practice keeps its images in the database. Then a form can't have one."
+          : undefined);
   const menu: MenuEntries = [
     { text: "Auto Note", ...onPaper, onSelect: autoNote },
     {
@@ -529,6 +572,9 @@ export function SheetFill({
       ...onPaper,
       onSelect: () => setTextsOpen(!areTextsOpen),
     },
+    ...(hasImages(sheet.SheetType)
+      ? [{ text: "Add Patient Image", why: whyNoImage, onSelect: () => editImage(null) }]
+      : []),
     { text: "Pen", isChecked: tool === "pen", ...onPaper, onSelect: () => setTool(tool === "pen" ? "type" : "pen") },
     {
       text: "Eraser Tool",
@@ -729,6 +775,7 @@ export function SheetFill({
                 const field = fields.find((one) => one.key === key);
                 if (field && !isPaperLocked && hasPrompts(field.FieldValue)) compose(key, field.FieldValue);
               }}
+              {...(!isMovedPatient && head.PatNum !== null && { onImage: editImage })}
             />
           </SeenProvider>
         </div>

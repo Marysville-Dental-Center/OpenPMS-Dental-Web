@@ -15,7 +15,8 @@ import { fromArgb } from "../../../ui/colors";
 import { dollars } from "../../../ui/money";
 import type { Opened } from "./draft";
 import styles from "./Fill.module.css";
-import { LayoutPicture, NotDrawn, PatientPicture } from "./Pictures";
+import { OpenImage } from "./PatientImage";
+import { LayoutPicture, NotDrawn, PatientPicture, picturesOf } from "./Pictures";
 import {
   drawingOf,
   endsOf,
@@ -134,11 +135,13 @@ function Lines({
 }
 
 /** What nobody can change by itself: pictures, tables, what isn't built. */
-function still(field: Field, { grids, pictures, sheet }: Opened): ReactNode {
+function still(field: Field, opened: Opened): ReactNode {
+  const { grids, sheet } = opened;
   const { key, FieldType, FieldName, FieldValue } = field;
   if (FieldType === "Image")
     return FieldName && <LayoutPicture of={key} name={FieldName} ClinicNum={sheet.ClinicNum} />;
-  if (FieldType === "PatImage") return <PatientPicture of={key} value={FieldValue} pictures={pictures} />;
+  if (FieldType === "PatImage")
+    return <PatientPicture of={key} value={FieldValue} pictures={picturesOf(opened, field)} />;
   if (FieldType === "Grid") return <Table field={field} grids={grids} />;
   if (FieldType === "Special") return <NotDrawn of={key}>The tooth chart can't be shown here yet</NotDrawn>;
   return null;
@@ -175,6 +178,7 @@ export function SheetPaper({
   onChange,
   onText,
   onPrompt,
+  onImage,
 }: {
   opened: Opened;
   /** As they are now, in the places of the layout. */
@@ -193,6 +197,8 @@ export function SheetPaper({
   onText: (key: string, at: number | null) => void;
   /** A text with a prompt that is still open was pressed. */
   onPrompt: (key: string) => void;
+  /** An image of the patient was pressed. Without it there is nothing to press. */
+  onImage?: (field: Field) => void;
 }) {
   const { page, needed } = useNeeded(fields, paper.width);
   const laid = useMemo(() => laidOut(fields, needed, paper), [fields, needed, paper]);
@@ -308,6 +314,7 @@ export function SheetPaper({
         {laid.filter(isStill).map((field) => (
           <div key={field.key} className={styles.field} style={placeOf(field)}>
             {still(field, opened)}
+            {onImage && !isLocked && field.FieldType === "PatImage" && <OpenImage onOpen={() => onImage(field)} />}
           </div>
         ))}
         {laid

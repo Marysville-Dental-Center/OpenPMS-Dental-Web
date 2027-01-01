@@ -15,6 +15,15 @@ const ofLayout = (Name: string, ClinicNum: number | null | undefined) => ({
 const ofPatient = (value: string, of: PicturesOf | null) =>
   /^[1-9]\d*$/.test(value) && of ? { Path: { DocNum: Number(value) }, Query: of } : null;
 
+/** With which question the picture of one field is read: an image that was chosen just now isn't on the stored sheet yet. */
+export function picturesOf(
+  { SheetNum, head, stored, pictures }: Opened,
+  { key, FieldValue }: Field,
+): PicturesOf | null {
+  if (stored.get(key) === FieldValue || head.PatNum === null) return pictures;
+  return { For: "Sheet", PatNum: head.PatNum, ...(SheetNum !== null && { SheetNum }) };
+}
+
 /** What the pictures of a sheet are read with, each once: a patient who has the sheet may read these and nothing else. */
 export function readsOf({ sheet, pictures }: Opened, fields: readonly Field[]): readonly Named[] {
   const all = fields.flatMap(({ FieldType, FieldName, FieldValue }): Named[] => {

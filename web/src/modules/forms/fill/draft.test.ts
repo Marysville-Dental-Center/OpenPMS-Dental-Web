@@ -322,3 +322,54 @@ test("a patient clears no signature, and isn't asked for what the practice signs
   expect(missingIn(practice, draftOf(practice))?.text).toBe("Signature required");
   expect(missingIn(practice, draftOf(practice), true)).toBeNull();
 });
+
+const image = {
+  SheetFieldNum: 8,
+  FieldType: "PatImage" as const,
+  FieldName: "81",
+  FieldValue: "61",
+  XPos: 10,
+  YPos: 20,
+  Width: 100,
+  Height: 80,
+};
+const changedImage = (isSigned: boolean, more: object): [ReturnType<typeof open>, Draft] => {
+  const opened = open(isSigned, [...fields, image]);
+  const draft = draftOf(opened);
+  const changed = draft.fields.map((one) => (one.key === "8" ? { ...one, ...more } : one));
+  return [opened, { ...withFields(draft, changed), isUnlocked: isSigned }];
+};
+
+test("an image of the patient: another one with its category, another place, and one that is deleted", () => {
+  const sent = ([opened, draft]: ReturnType<typeof changedImage>) => bodyOf(opened, draft, 1)?.Fields?.at(-1);
+  expect(sent(changedImage(false, { FieldValue: "MountNum:5", FieldName: "82" }))).toEqual({
+    SheetFieldNum: 8,
+    FieldValue: "MountNum:5",
+    FieldName: "82",
+  });
+  expect(sent(changedImage(false, { XPos: 15, Width: 120 }))).toEqual({ SheetFieldNum: 8, XPos: 15, Width: 120 });
+  const [opened, draft] = changedImage(false, {});
+  expect(bodyOf(opened, draft, 1)).toBeNull();
+  const without = withFields(
+    draft,
+    draft.fields.filter(({ key }) => key !== "8"),
+  );
+  expect(bodyOf(opened, without, 1)?.Fields).toHaveLength(fields.length);
+});
+
+test("an image that is only moved on a signed sheet goes anew, as the API leaves a place alone aside there", () => {
+  const [opened, draft] = changedImage(true, { XPos: 15 });
+  expect(hasNewValues(opened, draft)).toBe(true);
+  expect(boxOf(opened, draft, "4").is).toBe("going");
+  const body = bodyOf(opened, draft, 1);
+  expect(body?.ClearSignatures).toBe(true);
+  expect(body?.Fields?.at(-1)).toEqual({
+    FieldType: "PatImage",
+    FieldName: "81",
+    FieldValue: "61",
+    XPos: 15,
+    YPos: 20,
+    Width: 100,
+    Height: 80,
+  });
+});

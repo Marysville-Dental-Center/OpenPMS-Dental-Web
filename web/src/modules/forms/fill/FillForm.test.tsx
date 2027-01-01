@@ -190,6 +190,29 @@ async function serve(
   if (plain.startsWith("/audit/trail") || plain === "/sheets/Log") return say(204, undefined);
   if (plain.startsWith("/app/papers/Sheets/"))
     return new Response(new Blob(["%PDF-1.7"]), { headers: { "Content-Type": "application/pdf" } });
+  if (plain === "/patients/912/ImagesToChoose")
+    return say(200, {
+      PatNum: 912,
+      Images: [
+        {
+          DocNum: 61,
+          DocCategory: 83,
+          Description: "Before",
+          DateCreated: "2027-01-10T09:00:00-08:00",
+          FileName: "a.jpg",
+        },
+        {
+          DocNum: 62,
+          DocCategory: 82,
+          Description: "After",
+          DateCreated: "2027-01-11T09:00:00-08:00",
+          FileName: "b.jpg",
+        },
+      ],
+      Covers: { PatNums: [912] },
+    });
+  if (/^\/documents\/6[12]\/File$/.test(plain))
+    return new Response(new Blob(["a made-up photo"]), { headers: { "Content-Type": "image/jpeg" } });
   if (plain === "/practicefiles/File")
     return new Response(new Blob(["a made-up picture"]), { headers: { "Content-Type": "image/png" } });
   if (plain === "/documents/Files")
@@ -536,6 +559,79 @@ test("a picture that the practice has no more leaves its place empty and stops n
   await screen.findByText("A picture of the layout can't be shown here");
   expect(screen.queryByText("A picture of this form is not shown.")).toBeNull();
   expect(screen.getByRole("button", { name: "Hand to patient" }).getAttribute("aria-disabled")).toBeNull();
+});
+
+const onSheet = field("PatImage", 300, { FieldName: "83", FieldValue: "61", XPos: 50, Width: 100, Height: 80 });
+const filesRead = () => asked.filter(({ path }) => path.startsWith("/documents/")).map(({ path }) => path);
+
+test("an image of the patient is moved, and taken off the form", async () => {
+  stored.more = [onSheet];
+  await open();
+  await press("Edit Image Field");
+  await screen.findByText("01/10/2027 Before");
+  await expectNoAxeFaults();
+  await type("Y Pos", "990");
+  // The page ends at 1040.
+  screen.getByText("A whole number from -100 to 959.");
+  expect(screen.getByRole("button", { name: "Apply" }).getAttribute("aria-disabled")).toBe("true");
+  await type("Y Pos", "320");
+  await press("Apply");
+  await type("City", "Salem");
+  await press("Save");
+  await waitFor(() => expect(saves()).toHaveLength(1));
+  expect(saves()[0]?.body.Fields.at(-1)).toEqual({ SheetFieldNum: 10, YPos: 320 });
+  cleanup();
+
+  await open();
+  await press("Edit Image Field");
+  await press("Delete");
+  const question = await screen.findByRole("dialog", { name: "Delete this image from the form?" });
+  await act(async () => void fireEvent.click(within(question).getByRole("button", { name: "Delete" })));
+  expect(screen.queryByRole("button", { name: "Edit Image Field" })).toBeNull();
+  await type("City", "Salem");
+  await press("Save");
+  await waitFor(() => expect(saves()).toHaveLength(2));
+  expect(saves()[1]?.body.Fields).toHaveLength(9);
+});
+
+test("one more image: chosen from the patient's, seen at once, and stored with the form", async () => {
+  await open();
+  await choose("Add Patient Image");
+  const tree = await screen.findByRole("tree", {}, { timeout: 15_000 });
+  const category = within(tree).getByRole("treeitem", { name: /Lab slips/ });
+  await act(async () => void fireEvent.click(category.querySelector("[data-toggle]") as Element));
+  const row = await within(tree).findByRole("treeitem", { name: /After/ });
+  await act(async () => void fireEvent.click(row));
+  await press("Choose");
+  await screen.findByText("01/11/2027 After");
+  await press("Put on the form");
+  await waitFor(() => expect(filesRead().at(-1)).toMatch(/^\/documents\/62\/File\?.*For=Sheet/));
+  expect(filesRead().at(-1)).toContain("SheetNum=7");
+  await type("City", "Salem");
+  await press("Save");
+  await waitFor(() => expect(saves()).toHaveLength(1));
+  expect(saves()[0]?.body.Fields.at(-1)).toEqual({
+    FieldType: "PatImage",
+    FieldName: "82",
+    FieldValue: "62",
+    XPos: 0,
+    YPos: 0,
+    Width: 100,
+    Height: 100,
+  });
+});
+
+test("nothing of it is there on a signed form, nor in a patient's hands", async () => {
+  stored.more = [onSheet];
+  stored.isSigned = true;
+  await open();
+  expect(screen.queryByRole("button", { name: "Edit Image Field" })).toBeNull();
+  cleanup();
+  stored.isSigned = false;
+  await open();
+  screen.getByRole("button", { name: "Edit Image Field" });
+  await handOver();
+  expect(handed().queryByRole("button", { name: "Edit Image Field" })).toBeNull();
 });
 
 test("changed by somebody else: one is asked before it is overwritten", async () => {
