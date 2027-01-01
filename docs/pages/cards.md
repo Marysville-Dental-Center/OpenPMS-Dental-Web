@@ -53,14 +53,18 @@ A card that X-Charge holds can only be deleted, or get another expiration, in th
 | Step | Operation | To know |
 |---|---|---|
 | Which ways there are | `getCapabilities`, `listPayTerminals` | By the features on `/cardtransactions`. A terminal must be of just this clinic |
+| What is open | `listOpenCardApprovals` | Before a charge, a return or a void: a card of this patient that was approved and is on no payment yet. Then nothing is run until that is settled in [Card Transactions](card-transactions.md). If it can't be read, nothing is run either |
 | Start | `startCardTransaction` with `CanRun` and `CanWait` | The API asks its questions here: the same amount today, a page that may still be paid. Nothing is charged yet |
-| Run | `runCardTransaction` | It is sent to the card company once. If its answer is lost, the page looks at what is on record. Only if that is still `Prepared` it is run again, by the same number: the API sends it once at most |
+| Run | `runCardTransaction` | It is sent to the card company once. If its answer is lost, the page looks at what is on record. Only if that is still `Prepared`, or the company's page is open and its address didn't arrive, it is run again, by the same number: the API sends it once at most. What is refused to that second try alone, as when the sign-in has ended, ends nothing |
 | Wait | `getCardTransaction` with `Watching`, every 2 seconds | It keeps nobody signed in |
 | Stop waiting | `leaveCardTransaction` | It stops nothing at the card company, so one says what becomes of a late approval: enter it, or void it |
 | The end | | Approved, for less, declined, not charged, or not known. Then the page says not to charge it again, and leads to [Card Transactions](card-transactions.md) |
 | Signature | `signCardTransaction` | PayConnect only. Nobody has to sign |
 
 While a card is charged the payment can be neither saved nor deleted. A page that is closed meanwhile needs nothing: the server then enters a late approval and raises an alert.
+
+**When nobody waits any more and the end isn't known,** the payment says so, and **Look again** asks for the end (`OpenCard.tsx`). Until it is known the payment can be neither saved nor deleted, as an approval that still comes is entered by the
+server. Until it is settled no card is charged again from here, whatever the amount. Where a person has to settle it, the payment can be entered by hand meanwhile.
 
 **Return** and **Void** are under **...** of a payment by card. They go by the charge that the payment has; a payment from before there were card transactions goes by its number. PaySimple gives back the whole payment.
 

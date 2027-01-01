@@ -26,6 +26,8 @@ import styles from "./cards.module.css";
 import {
   companyNames,
   type Draft,
+  isOnPage,
+  isOpen,
   isWholeOnly,
   keepCardBody,
   type Original,
@@ -67,6 +69,7 @@ export function CardEntry({
   blocked = {},
   onBusy,
   onApproved,
+  onLeftOpen,
   onClose,
 }: {
   task: Task;
@@ -80,6 +83,8 @@ export function CardEntry({
   /** While a card is charged, what stands on the page stays as it is. */
   onBusy?: (isBusy: boolean) => void;
   onApproved: (one: Transaction) => void;
+  /** Nobody waits for it here any more, and it isn't settled. */
+  onLeftOpen?: (one: Transaction) => void;
   onClose: () => void;
 }) {
   const ask = useAsk();
@@ -112,9 +117,13 @@ export function CardEntry({
   });
   const isBusy = now.is === "starting" || now.is === "waiting";
   useUnsaved(isBusy);
-  const say = useRef(onBusy);
-  say.current = onBusy;
-  useEffect(() => say.current?.(isBusy), [isBusy]);
+  const say = useRef({ onBusy, onLeftOpen });
+  say.current = { onBusy, onLeftOpen };
+  const leftOpen = (now.is === "done" || now.is === "open") && isOpen(now.one) ? now.one : null;
+  useEffect(() => {
+    if (leftOpen) say.current.onLeftOpen?.(leftOpen);
+  }, [leftOpen]);
+  useEffect(() => say.current.onBusy?.(isBusy), [isBusy]);
 
   const served = servedBy(capabilities.data?.data.Parts ?? []);
   const ways = waysOf({ served, terminals: terminals.data?.data.Items ?? [], cards, lists, ClinicNum });
@@ -174,14 +183,16 @@ export function CardEntry({
     if (now.is !== "waiting" || isStopping) return;
     setStopping(true);
     setMessage(null);
-    const How = !now.one.Page ? "StoppedWaiting" : wasOpened.current ? "InBrowser" : "NotShown";
+    const How = !isOnPage(now.one) ? "StoppedWaiting" : wasOpened.current ? "InBrowser" : "NotShown";
     const isPlain = now.one.Kind === "SaveCard" || now.one.Kind === "Void";
     const fault = await stop(How, isPlain ? "Keep" : ifApproved);
     setStopping(false);
     if (fault !== null)
       setMessage({
-        text: "No answer came. If it is still approved, the payment is entered, and an alert says so.",
-        isDoubt: true,
+        text: isInDoubt(fault)
+          ? "No answer came. If it is still approved, the payment is entered, and an alert says so."
+          : wordsOf(fault),
+        isDoubt: isInDoubt(fault),
       });
   };
 

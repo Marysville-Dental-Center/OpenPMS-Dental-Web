@@ -75,6 +75,10 @@ const cardTransaction = {
   ClinicNum: 0,
 };
 
+const approved = { State: "Approved", AccountState: "Written", AmountApproved: 10, PayNum: 7 };
+/** What is on record from one look to the next; the last one stays. */
+let looks: object[];
+
 async function serve(address: string, { method = "GET", body, headers }: RequestInit = {}) {
   const say = (status: number, answer?: unknown) =>
     new Response(answer === undefined ? null : JSON.stringify(answer), {
@@ -94,9 +98,9 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   if (path === "/payterminals")
     return say(200, { Items: [{ PayTerminalNum: 1, TerminalID: "T1", CCIntegration: "PayConnect" }] });
   const isCard = path.startsWith("/cardtransactions/");
+  if (path === "/cardtransactions/OpenApprovals") return say(200, { Items: [] });
   if (isCard && method === "GET") {
-    const PayNum = 7;
-    return say(200, { ...cardTransaction, State: "Approved", AccountState: "Written", AmountApproved: 10, PayNum });
+    return say(200, { ...cardTransaction, ...((looks.length > 1 ? looks.shift() : looks[0]) ?? {}) });
   }
   if (path === "/referencedata") {
     const rows = { ...rowsOf({ prefs }), Programs: programs } as unknown as Record<string, unknown[]>;
@@ -139,6 +143,7 @@ beforeEach(() => {
   sent = [];
   asked = [];
   refusals = {};
+  looks = [approved];
   vi.stubGlobal("fetch", vi.fn(serve));
   vi.stubGlobal("EventSource", Stream);
   setSession(session as never);
@@ -562,4 +567,71 @@ test("a card that is charged: the payment goes with it, the server writes it, an
   press("Done");
   await waitFor(() => expect(history.location.pathname).toBe("/payments/7"));
   expect(sent.map(({ name }) => name)).toEqual(["POST /cardtransactions/Start", "POST /cardtransactions/5/Run"]);
+});
+
+const isOff = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-disabled") === "true";
+const chargeTen = async () => {
+  const history = open();
+  await screen.findByLabelText("Amount");
+  type(screen.getByLabelText("Amount"), "10");
+  press("Charge card...");
+  const charge = await screen.findByRole("button", { name: "Charge $10.00" });
+  await waitFor(() => expect(charge.getAttribute("aria-disabled")).not.toBe("true"));
+  fireEvent.click(charge);
+  await screen.findByText("Waiting for the card");
+  return history;
+};
+const notKnown = /nobody knows yet whether it was charged/;
+
+test("nobody waits any more: neither saved nor charged, also with another amount, until its end is known", async () => {
+  looks = [{ State: "Sent" }];
+  const history = await chargeTen();
+  press("Stop waiting");
+  await screen.findByText("Its end isn't known yet");
+  press("Done");
+  await screen.findByText(notKnown);
+  await expectNoAxeFaults();
+  type(screen.getByLabelText("Amount"), "20");
+  expect([isOff("Save"), isOff("Charge card...")]).toEqual([true, true]);
+  press("Look again");
+  await screen.findByText("It isn't known yet.");
+  expect(isOff("Save")).toBe(true);
+  // The server has entered it meanwhile.
+  looks = [approved];
+  press("Look again");
+  await waitFor(() => expect(history.location.pathname).toBe("/payments/7"));
+  expect(sent.map(({ name }) => name)).toEqual([
+    "POST /cardtransactions/Start",
+    "POST /cardtransactions/5/Run",
+    "POST /cardtransactions/5/Leave",
+  ]);
+});
+
+test("it was declined after all: the payment can be saved, or a card charged again", async () => {
+  looks = [{ State: "Sent" }];
+  await chargeTen();
+  press("Stop waiting");
+  await screen.findByText("Its end isn't known yet");
+  press("Done");
+  await screen.findByText(notKnown);
+  looks = [{ State: "Declined", ResultCode: "Declined" }];
+  press("Look again");
+  await screen.findByText("Declined. The card was declined.");
+  expect([isOff("Save"), isOff("Charge card...")]).toEqual([false, false]);
+});
+
+test.each([
+  ["nobody knows whether the card was charged", { State: "InDoubt" }, /Nobody knows whether the card was charged/],
+  [
+    "approved, and its payment waits for somebody",
+    { State: "Approved", AccountState: "NeedsPerson" },
+    /somebody has to/,
+  ],
+])("%s: no card is charged again, and the payment can be entered by hand", async (_, last, words) => {
+  looks = [last];
+  await chargeTen();
+  await screen.findByText(words, {}, { timeout: 8000 });
+  press("Done");
+  await screen.findByText(/Somebody has to settle it/);
+  expect([isOff("Save"), isOff("Charge card...")]).toEqual([false, true]);
 });

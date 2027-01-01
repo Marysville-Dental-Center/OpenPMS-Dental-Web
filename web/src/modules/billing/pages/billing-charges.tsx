@@ -21,7 +21,7 @@ import { LastRun } from "../charges/parts";
 import { Repeating } from "../charges/Repeating";
 import { RunCard } from "../charges/RunCard";
 import { isLate, nameOf, type Run, stoppedRuns } from "../charges/run";
-import { useChargeRun } from "../charges/useChargeRun";
+import { startsRun, useChargeRun } from "../charges/useChargeRun";
 import { useWords, type Words } from "../lists";
 import { Trouble } from "../parts";
 import { useAging } from "../useAging";
@@ -79,11 +79,11 @@ function Charges({ words }: { words: Words }) {
   const alerts = useApi("listWorkflowAlerts", alertsAsked, { isOn: !setupOff.needs });
   const [waiting] = stoppedRuns(alerts.data?.data.Items ?? []).filter((num) => num !== shown);
 
-  const runFinance = useSave("runFinanceCharges", { hasOwnRule: true }).save;
+  const runFinance = useSave("runFinanceCharges", startsRun).save;
   const undoFinance = useSave("undoFinanceCharges", undoing).save;
-  const runLate = useSave("runLateCharges", { hasOwnRule: true }).save;
+  const runLate = useSave("runLateCharges", startsRun).save;
   const undoLate = useSave("undoLateCharges", undoing).save;
-  const runRepeating = useSave("runRepeatingCharges", { hasOwnRule: true }).save;
+  const runRepeating = useSave("runRepeatingCharges", startsRun).save;
   const [wrong, setWrong] = useState<string | null>(null);
   const mayBeLater = words.isOn("FutureTransDatesAllowed");
   const isSet = (pref: string) => !["", "0"].includes(words.pref(pref));

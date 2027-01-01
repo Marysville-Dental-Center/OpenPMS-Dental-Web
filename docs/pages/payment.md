@@ -15,6 +15,7 @@ Opened from [the account](account.md): what a patient pays, and which charges it
 | `usePaymentWindow.ts`, `saves.ts` | What is read; the three saves with their keys, versions and questions |
 | `PaymentForm.tsx` | The page: the cards Payment and Splits, and beside them what is owed afterwards |
 | `SplitList.tsx`, `EditSplit.tsx`, `SelectPayPlan.tsx`, `Refund.tsx` | The list; one split beside it; which payment plan; money given back |
+| `OpenCard.tsx` | A card that was used for the payment, and whose end isn't known yet: [cards.md](cards.md#charging-a-card) |
 | `payment-save.ts` | The fields, what has to be put right first, what is sent, and why something can't be done with a payment now |
 
 ## What an amount pays

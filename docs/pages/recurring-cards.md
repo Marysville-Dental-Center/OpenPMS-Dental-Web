@@ -40,7 +40,8 @@ Saved cards and bank accounts that are due, their charging, and what was charged
 5. The run: how many were charged and how much, how many failed, how many are in doubt.
 
 Nothing can be started twice: Charge is busy from the first step until the run has ended, and the server holds a card while it charges it. Without an
-answer of the server the page says that the cards may be being charged, and does not send them again by itself.
+answer to the start, or after a fault of the server, the page waits: only the very same start goes again, the server answers it with the run that there is, and the page follows that.
+Who leaves instead and comes back finds a run that still goes refused, and afterwards only the cards that are still due.
 
 ## Operations
 

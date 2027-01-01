@@ -14,6 +14,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../../api/client";
 import { PracticeTime } from "../../../app/clock";
 import { newMemory } from "../../../app/data";
+import { DoubtProvider } from "../../../app/doubt";
 import { NoticeProvider } from "../../../app/notice";
 import { SidePanelProvider, useSidePanel } from "../../../app/panel";
 import { AskProvider } from "../../../ui/Dialog";
@@ -44,6 +45,10 @@ let sent: { name: string; body: Record<string, unknown> | undefined; etag: strin
 let refusals: Record<string, ("lost" | { status: number; code: string; [more: string]: unknown })[]>;
 /** What the card company says from one look to the next; the last one stays. */
 let looks: object[];
+/** What the answer to a run has besides. */
+let ran: object;
+/** Approvals that are on no payment yet. `null`: they can't be read. */
+let approvals: object[] | null;
 
 const card = (CreditCardNum: number, more: Partial<SavedCard> = {}): SavedCard => ({
   CreditCardNum,
@@ -107,6 +112,7 @@ async function serve(address: string, { method = "GET", body, headers }: Request
     );
   if (path === "/cardtransactions/5" && method === "GET")
     return say(200, transaction((looks.length > 1 ? looks.shift() : looks[0]) ?? {}));
+  if (path === "/cardtransactions/OpenApprovals") return approvals ? say(200, { Items: approvals }) : say(500);
   if (method === "GET") return say(204);
   if (path === "/patients/Search") return say(200, { Items: [], Next: null });
   const name = `${method} ${path}${url.search}`;
@@ -115,7 +121,7 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   if (refusal === "lost") throw new TypeError("no answer");
   if (refusal) return say(refusal.status, { type: "about:blank", title: "Refused", ...refusal });
   if (path === "/cardtransactions/Start") return say(201, { CardTransaction: transaction({ State: "Prepared" }) });
-  if (path.startsWith("/cardtransactions/")) return say(200, transaction({}));
+  if (path.startsWith("/cardtransactions/")) return say(200, transaction(ran));
   if (method === "DELETE") return say(204);
   return say(200, cards[0]);
 }
@@ -143,6 +149,8 @@ beforeEach(() => {
   sent = [];
   refusals = {};
   looks = [{}];
+  ran = {};
+  approvals = [];
   vi.stubGlobal("fetch", vi.fn(serve));
   vi.stubGlobal("EventSource", Stream);
   setSession(session as never);
@@ -172,7 +180,9 @@ function open(what = <CardsPage />) {
       <PracticeTime>
         <AskProvider>
           <NoticeProvider>
-            <SidePanelProvider>{what}</SidePanelProvider>
+            <SidePanelProvider>
+              <DoubtProvider>{what}</DoubtProvider>
+            </SidePanelProvider>
           </NoticeProvider>
         </AskProvider>
       </PracticeTime>
@@ -324,6 +334,93 @@ test("the run never arrived: it is run again, by the same number", async () => {
     "POST /cardtransactions/5/Run",
     "POST /cardtransactions/5/Run",
   ]);
+});
+
+test.each([
+  ["an error of the server", { status: 500, code: "internal" }],
+  ["the server was just stopping", { status: 503, code: "service_stopping" }],
+])("%s at the run: it isn't offered again, and what is on record counts", async (_, refusal) => {
+  refusals["POST /cardtransactions/5/Run"] = [refusal];
+  looks = [{}, approved];
+  charge();
+  await press("Charge $85.00");
+  expect(await screen.findByText("Waiting for the card")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^Charge/ })).toBe(null);
+  expect(await screen.findByText("Approved", {}, { timeout: 12_000 })).toBeTruthy();
+  expect(names().filter((name) => name.endsWith("/Run"))).toHaveLength(1);
+});
+
+test.each([
+  ["the first is still under way", { status: 409, code: "idempotency_in_progress" }],
+  ["nobody is signed in just now", { status: 401, code: "unauthorized" }],
+])("run again after a lost answer, and %s: it is waited for all the same", async (_, refusal) => {
+  refusals["POST /cardtransactions/5/Run"] = ["lost", refusal];
+  looks = [{ State: "Prepared" }, {}, approved];
+  charge();
+  await press("Charge $85.00");
+  await waitFor(() => expect(names().filter((name) => name.endsWith("/Run"))).toHaveLength(2), { timeout: 8000 });
+  await act(async () => {});
+  expect(screen.queryByRole("button", { name: /^Charge/ })).toBe(null);
+  expect(await screen.findByText("Approved", {}, { timeout: 12_000 })).toBeTruthy();
+  expect(onApproved).toHaveBeenCalledTimes(1);
+});
+
+test("a page whose address was lost with the answer: it is asked for again, by the same number", async () => {
+  refusals["POST /cardtransactions/5/Run"] = ["lost"];
+  looks = [{ Progress: "PageOpen" }];
+  ran = { Progress: "PageOpen", Page: { Url: "https://pay.example.com/5", DateTimeEnds: "2027-01-01T23:00:00Z" } };
+  charge();
+  fireEvent.click(await screen.findByLabelText("Type the card number"));
+  await press("Charge $85.00");
+  const link = await screen.findByRole("link", { name: "Open the page of PayConnect" }, { timeout: 8000 });
+  expect(link.getAttribute("href")).toBe("https://pay.example.com/5");
+  await press("Stop waiting");
+  await waitFor(() => expect(sent.at(-1)?.body).toMatchObject({ How: "NotShown" }));
+});
+
+test.each([
+  ["waits for somebody", { AccountState: "NeedsPerson" }, /approved for \$70.00.*Settle it in Card Transactions/],
+  ["is being written", { AccountState: "Unfinished" }, /approved for \$70.00.*try again in a minute/],
+])("an approval from before that %s: no card is run, also for another amount", async (_, state, words) => {
+  const DateTimeStarted = "2026-12-31T09:00:00-08:00";
+  approvals = [transaction({ CardTransactionNum: 4, State: "Approved", Amount: 70, DateTimeStarted, ...state })];
+  charge();
+  await press("Charge $85.00");
+  expect(await screen.findByText(words)).toBeTruthy();
+  expect(names()).toEqual([]);
+});
+
+test("whether there is an approval can't be read: no card is run", async () => {
+  approvals = null;
+  charge();
+  await press("Charge $85.00");
+  expect(await screen.findByText(/^No card was run, as it isn't known/)).toBeTruthy();
+  expect(names()).toEqual([]);
+});
+
+test("the start without an answer: only the very same start goes again, and then it is run once", async () => {
+  refusals["POST /cardtransactions/Start"] = ["lost"];
+  looks = [approved];
+  charge();
+  await press("Charge $85.00");
+  const question = await screen.findByRole("dialog", { name: "Try again?" });
+  expect(question.textContent).toContain("it may be started already");
+  expect(names()).toEqual(["POST /cardtransactions/Start"]);
+  await inDialog("Try again");
+  expect(await screen.findByText("Approved", {}, { timeout: 8000 })).toBeTruthy();
+  const starts = sent.filter(({ name }) => name.endsWith("/Start"));
+  expect(starts).toHaveLength(2);
+  expect(starts[1]).toEqual(starts[0]);
+  expect(names().filter((name) => name.endsWith("/Run"))).toHaveLength(1);
+});
+
+test("one of this amount is open in another window: the server's words, and nothing is run", async () => {
+  const title = "A charge of this amount is open.";
+  refusals["POST /cardtransactions/Start"] = [{ status: 409, code: "card_transaction_open", title }];
+  charge();
+  await press("Charge $85.00");
+  expect(await screen.findByText(new RegExp(title))).toBeTruthy();
+  expect(names()).toEqual(["POST /cardtransactions/Start"]);
 });
 
 test("declined: it says so, and one can try again", async () => {

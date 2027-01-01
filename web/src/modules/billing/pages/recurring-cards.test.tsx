@@ -73,19 +73,48 @@ test("one that was charged needs the processor's number, and is not charged agai
   expect(of(charge)).toHaveLength(0);
 });
 
-test("without an answer nobody is charged twice from here", async () => {
+test.each([
+  ["an answer", 504, "save_in_doubt", "No answer came"],
+  ["a good answer", 500, "internal", "Something went wrong"],
+])("without %s only the very same start goes again, and the page follows the run", async (_, status, code, words) => {
+  let isLost = true;
   const { of } = open("/billing/recurring-cards", {
     has,
     instead: ({ name }) => {
-      if (name !== charge) return undefined;
-      throw new Refusal(409, "save_in_doubt", "It may have been saved. Look before you save again.");
+      if (name !== charge || !isLost) return undefined;
+      isLost = false;
+      throw new Refusal(status, code, "Made-up fault");
     },
   });
   await list();
   mark("Mock, Hugo");
   press(/^Charge 6 cards/);
   await answer(/^Charge 5 cards/, "Charge 5 cards");
-  await screen.findByText(/the cards may be being charged now/);
+  const question = await screen.findByRole("dialog", { name: "Try again?" });
+  expect(question.textContent).toContain(`${words}, so the run may be started already.`);
+  expect(of(charge)).toHaveLength(1);
+  press("Try again", question);
+  await screen.findByText(/Done charging cards/, {}, slow);
+  const [first, second, ...more] = of(charge);
+  expect(more).toEqual([]);
+  expect(second?.body).toEqual(first?.body);
+  expect(second?.headers.get("Idempotency-Key")).toBe(first?.headers.get("Idempotency-Key"));
+});
+
+test("a run that goes already, from another window or from before one left: nothing more is started", async () => {
+  const title = "The cards are being charged now.";
+  const { of } = open("/billing/recurring-cards", {
+    has,
+    instead: ({ name }) => {
+      if (name !== charge) return undefined;
+      throw new Refusal(409, "run_in_progress", title);
+    },
+  });
+  await list();
+  mark("Mock, Hugo");
+  press(/^Charge 6 cards/);
+  await answer(/^Charge 5 cards/, "Charge 5 cards");
+  await screen.findByText(new RegExp(title));
   expect(of(charge)).toHaveLength(1);
 });
 

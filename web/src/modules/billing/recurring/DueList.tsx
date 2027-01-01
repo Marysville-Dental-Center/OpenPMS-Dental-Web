@@ -19,7 +19,7 @@ import { PickManyField } from "../../../ui/PickField";
 import { Loading } from "../../../ui/States";
 import styles from "../Billing.module.css";
 import { RunCard } from "../charges/RunCard";
-import type { ChargeRun } from "../charges/useChargeRun";
+import { type ChargeRun, startsRun } from "../charges/useChargeRun";
 import type { Words } from "../lists";
 import { paperEntry } from "../paper";
 import { Foot, Trouble, useGoToAccount } from "../parts";
@@ -66,7 +66,7 @@ export function DueList({
   /** All of the first list. A card that comes later is not marked by itself: nobody has looked at it. */
   const [chosen, setChosen] = useState<ReadonlySet<Key> | null>(null);
   const [told, setTold] = useState<readonly string[]>([]);
-  const run = useSave("runRecurringCharges", { hasOwnRule: true }).save;
+  const run = useSave("runRecurringCharges", startsRun).save;
   const isAsking = useRef(false);
   const fields = useWrongFields();
 

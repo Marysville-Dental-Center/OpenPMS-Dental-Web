@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, ask } from "../../../api/client";
 import { isCancelled } from "../../../app/questions";
-import { isInDoubt, type Saved, useSave } from "../../../app/saving";
+import { type Saved, useSave } from "../../../app/saving";
 import { wordsFor } from "../parts";
 import { isGoing, type Run, stoppedRun } from "./run";
 
@@ -20,7 +20,11 @@ const pause = (milliseconds: number) => new Promise((done) => setTimeout(done, m
 const most = 20;
 const notAnswering =
   "The server is not answering. The run goes on there: look at the accounts, or open this page again.";
-const maybeMade = "No answer came, so the charges may be being made now. Look at the accounts before you start again.";
+/**
+ * For the `useSave` of each start. Without an answer the page waits, and only the very same start goes again: the server answers it with the run
+ * that there is, and the page follows that.
+ */
+export const startsRun = { record: "the run", words: { done: "started", again: "Try again" } };
 
 export interface ChargeRun {
   run: Run | null;
@@ -36,8 +40,7 @@ export interface ChargeRun {
   clear: () => void;
 }
 
-/** `maybe`: what it says when nobody knows whether a run began. */
-export function useChargeRun(maybe = maybeMade): ChargeRun {
+export function useChargeRun(): ChargeRun {
   const [run, setRun] = useState<Run | null>(null);
   const [isBusy, setBusy] = useState(false);
   const [isStopping, setStopping] = useState(false);
@@ -114,10 +117,10 @@ export function useChargeRun(maybe = maybeMade): ChargeRun {
           setRun(await read(before));
           return null;
         }
-        setWrong(isInDoubt(saved.error) ? maybe : wordsFor(saved.error));
+        setWrong(wordsFor(saved.error));
         return null;
       }),
-    [alone, follow, read, maybe],
+    [alone, follow, read],
   );
   const watch = useCallback(
     async (RunNum: number) => {

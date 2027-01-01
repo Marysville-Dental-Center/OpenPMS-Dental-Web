@@ -30,8 +30,6 @@ export default function RecurringCards() {
   return <Cards words={words} lists={lists} />;
 }
 
-const maybe =
-  "No answer came, so the cards may be being charged now. Press Refresh, and look at History, before you charge again.";
 /** Inactive cards come along, and the page leaves them out: so one sees them at once. */
 const query = { IncludeInactive: true };
 const names: Readonly<Record<string, string>> = {
@@ -47,7 +45,7 @@ function Cards({ words, lists }: { words: Words; lists: Lists }) {
   const isHistory = view === "history";
   const isSetUp = hasProcessor(lists.Programs);
   const due = useAll("listDueRecurringCharges", query, { isOn: isSetUp });
-  const charge = useChargeRun(maybe);
+  const charge = useChargeRun();
   const processors = useMemo(() => {
     const on = Object.keys(names).flatMap(
       (name) => lists.Programs.find(({ ProgName, Enabled }) => ProgName === name && Enabled) ?? [],

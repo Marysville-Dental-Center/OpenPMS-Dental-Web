@@ -983,6 +983,7 @@ export interface Schemas {
   OldTransactionTextsResult: { Mode: "Check" | "Fix"; NumberFound: number; Texts: number; Before: string; Log: string };
   OnlinePayment: { PayNum: number; PatNum: number; PatientName: Schemas["PatientNames"] | null; ClinicNum: number | null; PayDate: string | null; PayAmt: number; PayType: number | null; PayNote: string; PaymentSource: Schemas["CreditCardSource"]; ProcessStatus: Schemas["ProcessStat"] };
   OnlinePaymentList: { Items: Array<Schemas["OnlinePayment"]>; Count: number; Offset: number; Next: Schemas["NextLink"]; Covers: Schemas["Covers"] };
+  OpenCardApprovals: { Items: Array<Schemas["CardTransaction"]> };
   OperatoriesMerged: { OperatoryNum: number; AptNumsMoved: Array<number> };
   Operatory: { OperatoryNum?: number; OpName?: string; Abbrev?: string; ItemOrder?: number; IsHidden?: boolean; ProvDentist?: number | null; ProvHygienist?: number | null; IsHygiene?: boolean; ClinicNum?: number | null; SetProspective?: boolean; DateTStamp?: string | null; IsWebSched?: boolean; OperatoryType?: number | null };
   OperatoryCreate: { OpName: string; Abbrev?: string; ItemOrder?: number; IsHidden?: boolean; ProvDentist?: number | null; ProvHygienist?: number | null; IsHygiene?: boolean; ClinicNum?: number | null; SetProspective?: boolean; IsWebSched?: boolean; OperatoryType?: number | null };
@@ -2675,6 +2676,7 @@ export interface Operations {
   listMedicationsInUse: { Answer: { MedicationNums: Array<number> } };
   listOIDInternals: { Query?: { Offset?: number; Limit?: number; IDType?: Schemas["IdentifierType"] }; Answer: Schemas["OIDInternalList"] };
   listOnlinePayments: { Query: { DateFrom: string; DateTo?: string; ProcessStatuses?: Array<Schemas["ProcessStat"]>; Sources?: Array<Schemas["CreditCardSource"]>; ClinicNums?: Array<number>; Offset?: number; Limit?: number }; Answer: Schemas["OnlinePaymentList"] };
+  listOpenCardApprovals: { Query: { PatNum: number }; Answer: Schemas["OpenCardApprovals"] };
   listOrthoAutoClaims: { Query?: { ClinicNums?: Array<number>; PatPlanNums?: Array<number>; Offset?: number; Limit?: number }; Answer: Schemas["OrthoAutoClaims"] };
   listOutstandingClaims: { Query?: { CarrierName?: string; PatName?: string; ClaimIdentifier?: string; ItemsBefore?: string }; Answer: Schemas["OutstandingClaimList"] };
   listPatPlanChanges: { Path: { PatPlanNum: number }; Query?: { DateFrom?: string; DateTo?: string; Offset?: number; Limit?: number }; Answer: Schemas["PatPlanChanges"] };
@@ -4027,6 +4029,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listMedicationsInUse: ["GET", "/medications/InUse"],
   listOIDInternals: ["GET", "/oidinternals"],
   listOnlinePayments: ["GET", "/payments/Online"],
+  listOpenCardApprovals: ["GET", "/cardtransactions/OpenApprovals"],
   listOrthoAutoClaims: ["GET", "/patplans/OrthoDue"],
   listOutstandingClaims: ["GET", "/claims/Outstanding"],
   listPatPlanChanges: ["GET", "/patplans/{PatPlanNum}/Changes"],

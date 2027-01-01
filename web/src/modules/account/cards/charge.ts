@@ -5,7 +5,7 @@ import type { Operations, Schemas } from "../../../api/types";
 import { hasFeature } from "../../../app/picking/server";
 import { type Cents, toDollars } from "../../../ui/money";
 import type { Lists } from "../lists";
-import { cents, currency } from "../words";
+import { cents, currency, date } from "../words";
 import { cardText, expiryText, isBank, type SavedCard, shownCards } from "./cards";
 
 export type Transaction = Schemas["CardTransaction"];
@@ -232,6 +232,28 @@ export const keepCardBody = (PatNum: number, ClinicNum: number, served: Served, 
 /** Nothing more happens by itself. An approval whose payment is still being written isn't at its end. */
 export const isAtEnd = ({ State, AccountState }: Transaction): boolean =>
   State === "Approved" ? AccountState !== "Unfinished" : State !== "Sent" && State !== "Prepared";
+
+/** Only a person can end it: nobody knows whether the card was charged, or it was, and its payment isn't entered by itself. */
+export const waitsForPerson = ({ State, AccountState }: Transaction): boolean =>
+  State === "InDoubt" || (State === "Approved" && AccountState === "NeedsPerson");
+/** Not settled: until it is, no card is charged again for the same. */
+export const isOpen = (one: Transaction): boolean => !isAtEnd(one) || waitsForPerson(one);
+
+/**
+ * Why no card of this patient is run, voided or refunded now: an approval that is on no payment yet (`listOpenCardApprovals`). One that was
+ * voided since is none.
+ */
+export function openApproval(all: readonly Transaction[]): string | undefined {
+  const one = all.find(({ Kind, VoidedByTransactionNum }) => !VoidedByTransactionNum || Kind === "Void");
+  if (!one) return undefined;
+  const what = `On ${date((one.DateTimeResult ?? one.DateTimeStarted).slice(0, 10))} a card of this patient was approved for ${currency(cents(one.AmountApproved ?? one.Amount))}, and that is on no payment yet.`;
+  return one.AccountState === "Unfinished"
+    ? `${what} The server is putting it on the account: try again in a minute. No card was run.`
+    : `${what} Settle it in Card Transactions in Billing first. No card was run.`;
+}
+
+/** The company's page is open, or was: nothing else shows when its address didn't arrive. */
+export const isOnPage = ({ Page, Progress }: Transaction): boolean => Boolean(Page) || Progress === "PageOpen";
 
 const inList = "Look at Card Transactions in Billing.";
 const reasons: Readonly<Partial<Record<NonNullable<Transaction["ResultCode"]>, string>>> = {

@@ -224,6 +224,7 @@ export function cardAnswers({ patients, plansOf, refuse, change }) {
         return { ...answerOf(one), ...(isOnPage && { Progress: "PageOpen", Page }) };
       },
     ],
+    [/^GET \/api\/v1\/cardtransactions\/OpenApprovals$/, () => ({ Items: [] })],
     [/^GET \/api\/v1\/cardtransactions\/(\d+)$/, (_, __, number) => answerOf(seen(number))],
     [
       /^POST \/api\/v1\/cardtransactions\/(\d+)\/Leave$/,

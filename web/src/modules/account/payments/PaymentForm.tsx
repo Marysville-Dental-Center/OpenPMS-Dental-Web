@@ -30,7 +30,7 @@ import { type Cents, showMoney } from "../../../ui/money";
 import { PanelPlace } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
 import { CardEntry, type Task } from "../cards/CardEntry";
-import { type Draft, draftOf, originalOf } from "../cards/charge";
+import { type Draft, draftOf, originalOf, outcomeOf, type Transaction, waitsForPerson } from "../cards/charge";
 import { wordsOf } from "../claims/FinalizePayment";
 import { makingAfter } from "../claims/saves";
 import { useGoOn } from "../claims/useGoOn";
@@ -39,6 +39,7 @@ import { cents, date, nameLF } from "../words";
 import { AfterPayment } from "./AfterPayment";
 import { allocate, unearnedOf } from "./allocate";
 import { EditSplit } from "./EditSplit";
+import { OpenCard } from "./OpenCard";
 import styles from "./Payment.module.css";
 import {
   balanceSaved,
@@ -75,6 +76,7 @@ import {
 import type { PaymentWindow } from "./usePaymentWindow";
 
 const inUse: Blocked = { why: "A card is being charged for it." };
+const notSettled: Blocked = { why: "A card was used for it, and that isn't settled yet." };
 const isOff = ({ needs, why }: Blocked) => Boolean(needs || why);
 
 export interface FormProps {
@@ -165,6 +167,8 @@ export function PaymentForm({
   const [isCharging, setCharging] = useState(false);
   /** The card was charged, or given its money back: the payment that is there now. */
   const [charged, setCharged] = useState<number | null>(null);
+  /** One that isn't settled. Where a person has to settle it, the payment can be entered by hand meanwhile; no card is charged again. */
+  const [openCard, setOpenCard] = useState<Transaction | null>(null);
 
   const unearned = unearnedOf(window.AccountCharges);
   const isTransfer = fields.isTransfer;
@@ -193,7 +197,7 @@ export function PaymentForm({
   const say = useRef(onChanged);
   say.current = onChanged;
   // While the panel of a card is open the page isn't begun anew, or its end would be lost with it.
-  const isHeld = isChanged || card !== null;
+  const isHeld = isChanged || card !== null || openCard !== null;
   useEffect(() => say.current(isHeld), [isHeld]);
   useEffect(() => {
     if (end?.address) router.history.replace(end.address);
@@ -255,7 +259,9 @@ export function PaymentForm({
 
   const allowed = paymentBlocks(begun, rights, { today });
   // What the card company is asked for is this payment: nobody saves or deletes it meanwhile.
-  const blocks = isCharging || charged !== null ? { ...allowed, save: inUse, delete: inUse, refund: inUse } : allowed;
+  const isInUse = isCharging || charged !== null ? inUse : openCard && !waitsForPerson(openCard) ? notSettled : null;
+  const blocks = isInUse ? { ...allowed, save: isInUse, delete: isInUse, refund: isInUse } : allowed;
+  const isSecond: Blocked = openCard ? notSettled : {};
   const isCard =
     begun.CardTransactions.length > 0 ||
     begun.OnlineTransaction !== null ||
@@ -349,7 +355,7 @@ export function PaymentForm({
       isCard ? {} : { why: "Only for a payment by card." },
       original ? {} : { why: "There is no charge here that could go back." },
       rights.missing("PaymentCreate", Kind === "Refund" ? { day: today } : {}),
-      blocks.refund === inUse ? inUse : {},
+      isInUse ?? isSecond,
       unsaved,
     ),
   });
@@ -387,11 +393,24 @@ export function PaymentForm({
       return "Save the note first: a card payment leaves the note of a stored payment as it is.";
     return draftOf(body);
   };
+  const showCharged = (PayNum: number) => {
+    if (PayNum === stored?.PayNum) onShowNewer();
+    else setEnd({ address: `/payments/${PayNum}` });
+  };
   const closeCard = () => {
     setCard(null);
-    if (charged === null) return;
-    if (charged === stored?.PayNum) onShowNewer();
-    else setEnd({ address: `/payments/${charged}` });
+    if (charged !== null) showCharged(charged);
+  };
+  const cardSettled = (one: Transaction) => {
+    setOpenCard(null);
+    if (one.State !== "Approved") {
+      const { title, text } = outcomeOf(one, cents(one.Amount));
+      return setMessage({ text: `${title}. ${text}`, isDoubt: false });
+    }
+    const PayNum = one.PayNum ?? stored?.PayNum ?? null;
+    setCharged(PayNum);
+    if (PayNum) showCharged(PayNum);
+    else setEnd({ address: null });
   };
 
   // One begins with the amount.
@@ -448,6 +467,7 @@ export function PaymentForm({
           {`Refund: ${blockedText(noRefund)}`}
         </Bar>
       )}
+      {openCard && !card && <OpenCard one={openCard} onSettled={cardSettled} />}
       {message && (
         <Bar kind={message.isDoubt ? "warning" : "danger"} onClose={() => setMessage(null)}>
           {message.text}
@@ -464,6 +484,7 @@ export function PaymentForm({
                   onPress={charge}
                   {...firstOf(
                     blocks.save,
+                    isSecond,
                     fields.amount > 0 ? {} : { why: "Enter an amount first." },
                     begun.Deposit ? { why: "The payment is on a deposit." } : {},
                   )}
@@ -705,11 +726,13 @@ export function PaymentForm({
           cards={window.CreditCards.filter((one) => one.PatNum === payerNum)}
           lists={lists}
           onBusy={setCharging}
-          onApproved={({ PayNum }) => {
+          onApproved={(one) => {
+            if (waitsForPerson(one)) return;
             // The server has written the payment with the approval, so nothing is left to be saved here.
-            setCharged(PayNum ?? stored?.PayNum ?? null);
+            setCharged(one.PayNum ?? stored?.PayNum ?? null);
             setEnd({ address: null });
           }}
+          onLeftOpen={setOpenCard}
           onClose={closeCard}
         />
       )}

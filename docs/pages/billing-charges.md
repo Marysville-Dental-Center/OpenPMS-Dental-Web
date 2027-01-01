@@ -36,8 +36,8 @@ Charges for many accounts at once, each kind with its run. The windows are `Form
 | Save As Default | The late charge settings. An empty field stays empty |
 | Update many amounts | First how many repeating charges and whose, then a question, then the change and the list |
 
-Nothing can be started twice: Run is busy from the first question until the run has ended, and the server takes one run at a time. Without an answer of
-the server the page says that the charges may be being made, and starts nothing by itself.
+Nothing can be started twice: Run is busy from the first question until the run has ended, and the server takes one run at a time. Without an answer to
+the start, or after a fault of the server, the page waits: only the very same start goes again, the server answers it with the run that there is, and the page follows that.
 
 ## Operations
 

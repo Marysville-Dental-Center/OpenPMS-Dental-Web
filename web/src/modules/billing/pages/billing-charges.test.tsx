@@ -9,6 +9,7 @@ giveSizes();
 const has = ["Setup", "RepeatChargeTool", "AccountModule"];
 const finance = "POST /workflow/billingcharges/FinanceCharges";
 const late = "POST /workflow/billingcharges/LateCharges";
+const repeating = "POST /workflow/billingcharges/RepeatingCharges";
 
 const press = (name: string | RegExp, where: HTMLElement = document.body) =>
   fireEvent.click(within(where).getByRole("button", { name }));
@@ -55,20 +56,38 @@ test("the server's question is asked, and No starts nothing", async () => {
   expect(screen.queryByText(/of 14 accounts/)).toBeNull();
 });
 
-test("without an answer nobody starts it a second time from here", async () => {
-  const { of } = open("/billing/charges", {
-    has,
-    instead: ({ name }) => {
-      if (name !== finance) return undefined;
-      throw new Refusal(409, "save_in_doubt", "It may have been saved. Look before you save again.");
-    },
-  });
-  await ready();
-  press("Run");
-  await answer(/Run Finance Charges/, "Run");
-  await screen.findByText(/the charges may be being made now/);
-  expect(of(finance)).toHaveLength(1);
-});
+test.each([
+  ["Finance Charges", "", finance, 504, "save_in_doubt"],
+  ["Finance Charges", "", finance, 500, "internal"],
+  ["Late Charges", "?view=late", late, 504, "save_in_doubt"],
+  ["the repeating charges", "?view=repeating", repeating, 504, "save_in_doubt"],
+  ["the repeating charges", "?view=repeating", repeating, 500, "internal"],
+])(
+  "%s%s without an answer: only the very same start goes again, and the page follows the run",
+  async (name, view, start, status, code) => {
+    let isLost = true;
+    const { of } = open(`/billing/charges${view}`, {
+      has,
+      prefs: start === late ? withLate : {},
+      instead: (asked) => {
+        if (asked.name !== start || !isLost) return undefined;
+        isLost = false;
+        throw new Refusal(status, code, "Made-up fault");
+      },
+    });
+    await ready();
+    press("Run");
+    await answer(new RegExp(`^Run ${name}`), "Run");
+    const question = await screen.findByRole("dialog", { name: "Try again?" });
+    expect(question.textContent).toContain("so the run may be started already.");
+    press("Try again", question);
+    await waitFor(() => expect(location.search).toMatch(/run=\d+/), slow);
+    const [first, second, ...more] = of(start);
+    expect(more).toEqual([]);
+    expect(second?.body).toEqual(first?.body);
+    expect(second?.headers.get("Idempotency-Key")).toBe(first?.headers.get("Idempotency-Key"));
+  },
+);
 
 test("an undo whose answer is lost goes again as the very same", async () => {
   let tries = 0;

@@ -807,6 +807,7 @@ GET	/medicalorders	listMedicalOrders	read
 GET	/medications/InUse	listMedicationsInUse	read
 GET	/oidinternals	listOIDInternals	read
 GET	/payments/Online	listOnlinePayments	read
+GET	/cardtransactions/OpenApprovals	listOpenCardApprovals	read
 GET	/patplans/OrthoDue	listOrthoAutoClaims	read
 GET	/claims/Outstanding	listOutstandingClaims	read
 GET	/patplans/{PatPlanNum}/Changes	listPatPlanChanges	read

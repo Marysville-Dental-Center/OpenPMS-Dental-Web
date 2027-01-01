@@ -6,10 +6,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, ask } from "../../../api/client";
 import type { Operations } from "../../../api/types";
 import { useSaveAsking } from "../../../app/questions";
-import { useSave } from "../../../app/saving";
+import { isForThisTry, isInDoubt, useSave } from "../../../app/saving";
+import { wordsOf } from "../claims/FinalizePayment";
 import { screensOf } from "../claims/saves";
 import { planOverpayment } from "../payments/payment-save";
-import { isAtEnd, longestWait, type Transaction } from "./charge";
+import { isAtEnd, isOnPage, longestWait, openApproval, type Transaction } from "./charge";
 
 export type Run =
   | { is: "idle" }
@@ -32,7 +33,7 @@ export function useCardRun({
 }) {
   const memory = useQueryClient();
   const asking = useSaveAsking();
-  const { save: start } = useSave("startCardTransaction", { record: "the card payment" });
+  const { save: start } = useSave("startCardTransaction", { words: { done: "started", again: "Try again" } });
   const { save: run } = useSave("runCardTransaction", { hasOwnRule: true });
   const { save: leave } = useSave("leaveCardTransaction");
   const { save: sign } = useSave("signCardTransaction");
@@ -84,9 +85,13 @@ export function useCardRun({
         take(saved.data);
         return null;
       }
-      if (saved.error instanceof ApiError && saved.error.status > 0 && saved.error.status < 500) {
+      const { error } = saved;
+      const isClear = error instanceof ApiError && error.status > 0 && error.status < 500 && !isInDoubt(error);
+      // After a lost one, a no for this try alone says nothing of that one.
+      if (isClear && !(isRunLost.current && isForThisTry(error))) {
+        isRunLost.current = false;
         setNow({ is: "idle" });
-        return saved.error;
+        return error;
       }
       isRunLost.current = true;
       setNow({ is: "waiting", one, isSilent: true });
@@ -99,6 +104,19 @@ export function useCardRun({
   const begin = useCallback(
     async (Body: Operations["startCardTransaction"]["Body"]): Promise<unknown> => {
       setNow({ is: "starting" });
+      // It may have been approved before, in another window or after somebody left this one.
+      if (Body.PatNum && Body.Kind !== "SaveCard")
+        try {
+          const { data } = await ask("listOpenCardApprovals", { Query: { PatNum: Body.PatNum } });
+          const why = openApproval(data.Items);
+          if (why) {
+            setNow({ is: "idle" });
+            return why;
+          }
+        } catch (error) {
+          setNow({ is: "idle" });
+          return `No card was run, as it isn't known whether one of this patient was approved already. ${wordsOf(error)}`;
+        }
       const { saved } = await asking<"startCardTransaction", "Yes" | "No" | "Principal" | "Prepayment">((all) => {
         const { plan_overpaid, ...others } = all;
         const Payment = Body.Payment && { Payment: { ...Body.Payment, ...planOverpayment(plan_overpaid) } };
@@ -140,8 +158,8 @@ export function useCardRun({
         const inputs = { Path: { CardTransactionNum }, Query: { Watching: true } };
         const { data } = await ask("getCardTransaction", inputs, { background: true });
         if (!isHere.current || latest.current === null) return;
-        if (data.State === "Prepared" && isRunLost.current) await runIt(data);
-        // The page's address is in the first answer only.
+        // Of one on a page, only the answer to the run has the address.
+        if (isRunLost.current && (data.State === "Prepared" || isOnPage(data))) await runIt(data);
         else take(before.Page ? { ...data, Page: before.Page } : data);
       } catch {
         if (isHere.current && latest.current) setNow({ is: "waiting", one: before, isSilent: true });
@@ -163,7 +181,8 @@ export function useCardRun({
       const Path = { CardTransactionNum: one.CardTransactionNum };
       const left = await leave({ Path, Body: { How, IfApproved } }, { screens: screensOf(memory, "getAccountModule") });
       if (!left.ok) return left.error;
-      if (isHere.current) end(left.data, left.data.State === "Sent");
+      // Its end may have come meanwhile.
+      if (isHere.current && latest.current) end(left.data, left.data.State === "Sent");
       return null;
     },
     [leave, memory, end],

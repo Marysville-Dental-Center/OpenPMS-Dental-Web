@@ -138,7 +138,7 @@ export const mayBeDone = (error: unknown): boolean =>
   isInDoubt(error) || (error instanceof ApiError && error.status >= 500 && !isSurelyNot(error));
 
 /** A no for that try alone. Of the first one it says nothing: nobody is signed in any more, or the server is away. */
-const isForThisTry = (error: unknown): boolean =>
+export const isForThisTry = (error: unknown): boolean =>
   error instanceof ApiError &&
   // The claims went; only what was kept of them can't be read just now.
   error.code !== "acknowledgement_unavailable" &&
