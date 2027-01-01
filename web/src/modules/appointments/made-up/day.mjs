@@ -136,7 +136,7 @@ export const lists = {
     { RecallTypeNum: 2, Description: "Pictures" },
     { RecallTypeNum: 3, Description: "Perio" },
   ],
-  EmailAddresses: [{ EmailAddressNum: 1, EmailUsername: "office@example.com", SenderAddress: "", UserNum: null }],
+  EmailAddresses: [{ EmailAddressNum: 91, EmailUsername: "office@example.com", SenderAddress: "", UserNum: null }],
   Carriers: [
     { CarrierNum: 1, CarrierName: "Example Dental", ApptTextBackColor: argb("fff2b3") },
     { CarrierNum: 2, CarrierName: "Sample Mutual", ApptTextBackColor: argb("000000") },
