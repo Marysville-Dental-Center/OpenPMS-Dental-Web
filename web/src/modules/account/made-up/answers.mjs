@@ -49,6 +49,22 @@ export const opened = [
   { name: "Account: a claim on paper", address: "/claims/3102", steps: [press("Print"), panel("iframe")] },
   { name: "Account: Add Status", address: "/claims/3102", steps: [press("Add"), panel("textarea")] },
   {
+    name: "Account: Add Adjustment",
+    address: "/patients/912/account",
+    steps: [press("More actions"), press("Adjustment"), panel("input")],
+  },
+  { name: "Account: Statement", address: "/patients/912/account", steps: [press("Statement"), panel("button")] },
+  {
+    name: "Account: Create New Claim",
+    address: "/patients/912/account",
+    steps: [press("More for New Claim"), press("Other"), panel("select")],
+  },
+  {
+    name: "Account: Finalize Payment",
+    address: "/claims/3102?enter=payment",
+    steps: [press("Save Payment"), panel("input")],
+  },
+  {
     name: "Account: what a transfer moves",
     address: "/patients/950/income-transfer",
     steps: [press("Transfer"), `document.querySelector("dialog[open], [role=dialog], [role=alertdialog]") !== null`],
