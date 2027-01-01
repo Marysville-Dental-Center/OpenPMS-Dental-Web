@@ -11,6 +11,7 @@ import { Actions } from "../Actions";
 import { Clones } from "../Clones";
 import { Contact } from "../Contact";
 import { cardActions } from "../card-actions";
+import { useFamilyChanges } from "../changes/useFamilyChanges";
 import styles from "../Family.module.css";
 import { Insurance } from "../Insurance";
 import { divide } from "../information";
@@ -53,6 +54,7 @@ function Shown({ answer, patient, lists, trouble, onScreen }: ShownPatient) {
   );
   const openPanel = useOpenPanel();
   const edit = () => void openPanel("patient-edit", { PatNum });
+  const changes = useFamilyChanges({ answer, lists, onScreen });
   const referrals = useRef<HTMLDivElement>(null);
   const shared = { answer, lists };
   const hasSuperFamily = lists.isOn("ShowFeatureSuperfamilies");
@@ -77,7 +79,7 @@ function Shown({ answer, patient, lists, trouble, onScreen }: ShownPatient) {
         />
         {trouble && <Stale trouble={trouble} />}
       </div>
-      <MemberCards {...shared} actions={actions.members} />
+      <MemberCards {...shared} actions={actions.members} doing={changes.ofMember} />
       {/* The order in which one sees them is the order in which the keyboard goes through them, however many columns there are. */}
       <div className={styles.cards}>
         <Contact rows={contact} actions={actions.contact} onEdit={edit} />
@@ -98,8 +100,8 @@ function Shown({ answer, patient, lists, trouble, onScreen }: ShownPatient) {
           />
           {(hasSuperFamily || hasClones) && (
             <div className={styles.pair}>
-              {hasSuperFamily && <SuperFamily {...shared} actions={actions["super family"]} />}
-              {hasClones && <Clones {...shared} actions={actions.clones} />}
+              {hasSuperFamily && <SuperFamily {...shared} actions={actions["super family"]} doing={changes.ofSuperFamily} />}
+              {hasClones && <Clones {...shared} actions={actions.clones} doing={changes.ofClones} />}
             </div>
           )}
         </div>

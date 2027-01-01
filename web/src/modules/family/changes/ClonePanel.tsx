@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// A second chart of the same patient, for another specialty or clinic.
+import { useMemo, useState } from "react";
+import { ApiError } from "../../../api/client";
+import { useLists } from "../../../app/lists";
+import { useTell } from "../../../app/notice";
+import { usePatient } from "../../../app/patient";
+import { useSave } from "../../../app/saving";
+import { useSession } from "../../../app/session";
+import { Bar } from "../../../ui/Bar";
+import { Facts } from "../../../ui/Card";
+import { ChoiceField, Fields } from "../../../ui/Field";
+import { Panel } from "../../../ui/Panel";
+import { PickField } from "../../../ui/PickField";
+import { Empty, Loading } from "../../../ui/States";
+import { FamilyPanel, faultText, type Given, NotNow, type OfPatient } from "../insurance/FamilyPanel";
+import { age, clinic, date, provider } from "../words";
+import { ActPanel } from "./ActPanel";
+import styles from "./Changes.module.css";
+import { clinicsOf, noSpecialty, type Specialty, specialtiesFor, usedBy } from "./changes";
+
+const title = "Add a clone";
+
+export const ClonePanel = (given: OfPatient) => (
+  <FamilyPanel {...given} title={title}>
+    {(loaded) => <Loaded {...loaded} />}
+  </FamilyPanel>
+);
+
+function Loaded(given: Given) {
+  const { answer, lists, onClose } = given;
+  const more = useLists("DefLinks", "Userods", "UserClinics");
+  const { session } = useSession();
+  const { UserNum } = session.User;
+  const specialties = useMemo(() => {
+    if (!more.lists) return undefined;
+    const { DefLinks, Userods, UserClinics } = more.lists;
+    const user = Userods.find((one) => one.UserNum === UserNum);
+    const clinics = lists.hasClinics ? clinicsOf(user, lists.all("Clinics"), UserClinics) : null;
+    return specialtiesFor(usedBy(answer.Clones), lists.all("Defs"), DefLinks, clinics);
+  }, [more.lists, lists, answer.Clones, UserNum]);
+  if (specialties?.length) return <Form {...given} specialties={specialties} />;
+  return (
+    <Panel title={title} onClose={onClose}>
+      {specialties ? (
+        <Empty title="No clone can be added.">
+          <p>{noSpecialty}</p>
+        </Empty>
+      ) : more.error ? (
+        <NotNow error={more.error} onRetry={() => void more.refetch()} />
+      ) : (
+        <Loading />
+      )}
+    </Panel>
+  );
+}
+
+function Form({ answer, lists, onScreen, onClose, specialties }: Given & { specialties: readonly Specialty[] }) {
+  const { PatNum, Family, MemberFacts, Clones: clones = [] } = answer;
+  const patient = Family.Members.find((one) => one.PatNum === PatNum);
+  // A clone has its name in capitals, so the original says it.
+  const named = clones[0] ?? patient ?? {};
+  const providers = useMemo(
+    () =>
+      lists
+        .all("Providers")
+        .filter((one) => !one.IsHidden)
+        .toSorted((one, other) => one.ItemOrder - other.ItemOrder)
+        .map((one) => ({ value: one.ProvNum, text: provider(lists, one.ProvNum) })),
+    [lists],
+  );
+  const [PriProv, setPriProv] = useState<number | null>(
+    Number(lists.text("PracticeDefaultProv")) || providers[0]?.value || null,
+  );
+  const [DefNum, setDefNum] = useState(specialties[0]?.DefNum ?? 0);
+  const ClinicNums = specialties.find((one) => one.DefNum === DefNum)?.ClinicNums ?? [];
+  const [typed, setClinic] = useState<number | null>(null);
+  const ClinicNum = typed !== null && ClinicNums.includes(typed) ? typed : null;
+  const [fault, setFault] = useState<string | null>(null);
+  const create = useSave("createPatientClone");
+  const { select } = usePatient();
+  const tell = useTell();
+
+  const change = (what: () => void) => {
+    setFault(null);
+    what();
+  };
+  const act = async () => {
+    if (!PriProv) return setFault("Invalid Primary Provider selected.");
+    if (lists.hasClinics && ClinicNum === null) return setFault("A Clinic is required in order to create a clone.");
+    const made = await create.save(
+      {
+        Path: { PatNum },
+        Body: { PriProv, ClinicNum: ClinicNum || null, SpecialtyDefNum: DefNum || null },
+      },
+      { screens: [onScreen.screen] },
+    );
+    const there = made.ok
+      ? made.data.PatNum
+      : made.error instanceof ApiError
+        ? made.error.problem.PatNumClone
+        : undefined;
+    if (!there) return setFault(made.ok ? "The clone was made." : faultText(made.error));
+    onClose();
+    tell(
+      made.ok
+        ? { kind: "done", text: "The clone was made, and is the selected patient now." }
+        : {
+            kind: "danger",
+            text: "The clone was made, but its insurance could not be copied. Click Sync, in the menu of Patient clones, to copy it.",
+          },
+    );
+    await select(there);
+  };
+  const facts = MemberFacts.find((one) => one.PatNum === PatNum);
+  return (
+    <ActPanel
+      title={title}
+      word="Clone"
+      isBusy={create.isSaving}
+      fault={fault}
+      onAct={() => void act()}
+      onClose={onClose}
+    >
+      <Bar kind="info">A clone is a second chart of the same patient, for another specialty or clinic.</Bar>
+      <Facts
+        facts={[
+          { name: "Last Name", value: named.LName ?? "" },
+          { name: "First Name", value: named.FName ?? "" },
+          { name: "Preferred", value: named.Preferred ?? "" },
+          { name: "Middle Initial", value: named.MiddleI ?? "" },
+          { name: "Birthdate, Age", value: [date(patient?.Birthdate), age(facts ?? {})].filter(Boolean).join(", ") },
+        ]}
+      />
+      <ChoiceField
+        label="Specialty"
+        value={DefNum}
+        choices={specialties.map((one) => ({ value: one.DefNum, text: one.name }))}
+        onChange={(value) => change(() => setDefNum(value))}
+      />
+      <Fields>
+        <PickField
+          label="Primary Provider"
+          value={PriProv}
+          choices={providers}
+          none="Choose a provider"
+          required
+          onChange={(value) => change(() => setPriProv(value))}
+        />
+        {lists.hasClinics && (
+          <PickField
+            label="Clinic"
+            value={ClinicNum}
+            choices={ClinicNums.map((value) => ({ value, text: value ? clinic(lists, value) : "Unassigned" }))}
+            none="Choose a clinic"
+            required
+            onChange={(value) => change(() => setClinic(value))}
+          />
+        )}
+      </Fields>
+      <p className={styles.quiet}>
+        Insurance is copied too. Later changes go over with Sync, in the menu of Patient clones.
+      </p>
+    </ActPanel>
+  );
+}

@@ -409,7 +409,7 @@ What is opened, with what, and what happens when it closes. In every case the mo
 | 34 | `insurance-plan` | `PatPlanNum` |
 | 35 | `patient-insurance` | `PatNum`, `InsSubNum` |
 | 36 | `patient-insurance` | `InsPendingNum` |
-| 4, 8 | `patient-select`, to choose only: the shown patient stays | Nothing |
+| 4, 8 | A field for a patient in the panel: the shown patient stays | Nothing |
 | 2 to 10 | `family-changes` (2 is of `family`) | `PatNum` |
 | 15 | `communication` | `PatNum` |
 | 25 | `workflow`, History | `PatNum` |
@@ -500,6 +500,7 @@ Panel from the right, one at a time: patient-edit, family-changes, patient-recal
   one, in the same order.
 - **Family members** (`member-cards.ts`): a card says the name, "Guarantor", age, gender, position, status and when a cleaning is due. Its `...` always has
   Edit patient, Family relationships, Set Guarantor, Move to another family and Delete; what can't be done for this member says why beside it.
+  What they do, and the buttons of the super family and the clones, is in [`family-changes`](family-changes.md).
 - **Contact and Patient information** (`information.ts`) are the rows of the practice's display fields. City, state and zip are one row. An empty row is left
   out; Show all says how many there are and shows them. The referrals are only counted there, and only where the practice has that field in its list
   (question 12). A masked number or birth date has View beside it, with the permission for it; what was shown is kept nowhere.
@@ -517,7 +518,7 @@ Panel from the right, one at a time: patient-edit, family-changes, patient-recal
   A link that is hidden for a clinic still shows, until the app knows in which clinic one works.
 - **Buttons and menus** (`card-actions.ts`): each card has its buttons and a `...`. An action whose permission is missing stands in the `...` and names it;
   one that can't be done for another reason stays where it is and says why.
-- Questions are dialogs. Choosing a patient (4, 8) is the Select Patient panel in its choosing form.
+- Questions are dialogs. A patient (4, 8) is chosen in a field that searches as Select Patient does.
 - A color from the practice's definitions is a dot before the value; bold, red and the words ("X", "Disabled") carry the meaning too, never the color alone.
 
 | Phase | What |

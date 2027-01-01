@@ -10,7 +10,7 @@ import { Grid } from "../../ui/grid/Grid";
 import { Mark } from "../../ui/Mark";
 import type { MenuEntries } from "../../ui/Menu";
 import { Nothing } from "../../ui/States";
-import { Actions } from "./Actions";
+import { Actions, type Doing } from "./Actions";
 import type { CardActions } from "./card-actions";
 import type { DisplayField } from "./display-fields";
 import styles from "./Family.module.css";
@@ -61,10 +61,12 @@ export function SuperFamily({
   answer,
   lists,
   actions,
+  doing,
 }: {
   answer: Schemas["FamilyModule"];
   lists: Lists;
   actions: CardActions;
+  doing: Doing;
 }) {
   const { select } = usePatient();
   const { Guarantor, SuperFamily: number } = answer.Family;
@@ -80,7 +82,7 @@ export function SuperFamily({
     [go, answer.PatNum],
   );
   return (
-    <Card title="Super family" icon="family" actions={<Actions of={actions} more="More for the super family" />}>
+    <Card title="Super family" icon="family" actions={<Actions of={actions} doing={doing} more="More for the super family" />}>
       {number ? (
         <div className={styles.whole}>
           <Grid label="Super family" rows={rows} columns={columns} rowKey={rowKey} onOpen={go} menu={menu} />

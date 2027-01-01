@@ -262,6 +262,14 @@ test("family relationships are changed in place, and one that isn't finished isn
   ]);
 });
 
+test("Family relationships in a member's menu opens Edit patient at that section", async () => {
+  open("/patients/912/family");
+  fireEvent.click(await screen.findByRole("button", { name: "More for Anna Sample" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: /Family relationships/ }));
+  const to = await screen.findByRole("button", { name: "Relationships" });
+  await waitFor(() => expect(to.getAttribute("aria-current")).toBe("true"));
+});
+
 test("a new member is started once, saved as new, and is the selected patient then", async () => {
   window912 = windowOf({}, { PatNum: 1300, PatStatus: "Deleted", FName: "", WirelessPhone: "(503)555-0101" });
   open("/patients/912/family");

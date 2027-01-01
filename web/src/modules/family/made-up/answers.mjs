@@ -13,6 +13,7 @@ export const lists = () => {
 export const rights = [
   "FamilyModule",
   "PatientEdit",
+  "SuperFamilyDisband",
   "PatientSSNView",
   "PatientDOBView",
   "PatientBillingEdit",

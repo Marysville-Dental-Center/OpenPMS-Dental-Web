@@ -12,11 +12,12 @@ import { Failed, Loading } from "../../../ui/States";
 import { definitions, noBillingTypes } from "./choices";
 import { EditPatient, type Shell, type ShellProps } from "./EditPatient";
 import { type EditLists, editListNames } from "./lists";
+import type { SectionName } from "./sections";
 import { type Opened, useFamilyScreen } from "./usePatientForm";
 
 /** Somebody who is there; a new member of a family; or a new patient, with what was typed in the search. All of it stays in memory. */
 export type Who =
-  | { PatNum: number }
+  | { PatNum: number; section?: SectionName }
   | { JoinPatNum: number }
   | { isNew: true; LName?: string; FName?: string; Birthdate?: string; ClinicNum?: number };
 
@@ -43,7 +44,7 @@ export function OpenPatient({ who, ...given }: Given & { who: Who }) {
   if (definitions(lists, "BillingTypes", 0).length === 0)
     return without(<Failed title="The patient cannot be edited now.">{<p>{noBillingTypes}</p>}</Failed>);
   const shared = { ...given, lists, without };
-  return "PatNum" in who ? <Existing {...shared} PatNum={who.PatNum} /> : <Started {...shared} who={who} />;
+  return "PatNum" in who ? <Existing {...shared} PatNum={who.PatNum} begin={who.section} /> : <Started {...shared} who={who} />;
 }
 
 type Shared = Given & { lists: EditLists; without: (children: ReactNode) => ReactNode };
@@ -66,7 +67,8 @@ function Existing({
   level = 3,
   isNew = false,
   onNowSaved,
-}: Shared & { PatNum: number; isNew?: boolean; onNowSaved?: () => void }) {
+  begin,
+}: Shared & { PatNum: number; begin?: SectionName | undefined; isNew?: boolean; onNowSaved?: () => void }) {
   const tell = useTell();
   const [isSaved, setSaved] = useState(false);
   const [first, setFirst] = useState<Opened>();
@@ -92,6 +94,7 @@ function Existing({
       lists={lists}
       isNew={isNew}
       level={level}
+      begin={begin}
       shell={(props) => <Noted {...props} shell={shell} />}
       onSaved={(_, notes) => {
         // What didn't go as wanted stays until somebody has read it.

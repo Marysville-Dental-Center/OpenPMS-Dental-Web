@@ -10,6 +10,7 @@
 import { deflateSync } from "node:zlib";
 import { inesDemo, people } from "../../../../dev/people.mjs";
 import { coverages } from "../../overview/made-up/overview.mjs";
+import { changeAnswers } from "./changes.mjs";
 import { editAnswers, editLists } from "./edit.mjs";
 import { insuranceAnswers } from "./insurance.mjs";
 
@@ -56,6 +57,8 @@ const special = new Map([
   [913, { ...inDemos, Gender: "Male", Position: "Child", PreferContactMethod: "SeeNotes" }],
   [655, { ...inTests, Gender: "Male" }],
   [533, { ...inTests, Gender: "Female" }],
+  [440, { SuperFamily: 440 }],
+  [821, { SuperFamily: 440 }],
 ]);
 const hidden = { SSN: "900-00-0000" };
 
@@ -150,6 +153,7 @@ export const lists = {
     IsHidden: false,
   })),
   FieldDefLinks: [],
+  DefLinks: [],
   RecallTypes: [
     { RecallTypeNum: 1, Description: "Prophy", DefaultInterval: { Months: 6 }, TimePattern: "", Procedures: "" },
     { RecallTypeNum: 2, Description: "X-rays", DefaultInterval: { Years: 2 }, TimePattern: "", Procedures: "" },
@@ -361,17 +365,19 @@ for (const row of recalls) {
   stamped(row);
 }
 
-const clone = { LName: "Demo", FName: "Ines", MiddleI: "M", Preferred: "", PatStatus: "Patient", ClinicNum: null };
+/** A clone who is only in the list. */
+const clone = { LName: "DEMO", FName: "INES", MiddleI: "M", Preferred: "", PatStatus: "Patient" };
+/** The original first. */
+const clones = [
+  { PatNum: 912, Specialty: 971, ClinicNum: null },
+  { PatNum: 1207, Specialty: 972, ClinicNum: null },
+];
 const own = {
   912: {
     PatientNote: { Pronoun: "SheHer", ICEName: "Jon Demo", ICEPhone: "(503)555-0140" },
     Insurance: [{ PatNum: 912, Items: plans }],
     Benefits: benefits,
     InsHistory: [{ PatPlanNum: 1, CodeGroupNum: 1, Quadrant: "", Dates: ["2026-11-12", "2026-05-14"] }],
-    Clones: [
-      { PatNum: 912, ...clone, Specialty: 971 },
-      { PatNum: 1207, ...clone, Specialty: 972 },
-    ],
     Picture: { DocNum: 1, CropX: 0, CropY: 30, CropW: 180, CropH: 180, DegreesRotated: 0, IsFlipped: false },
   },
   913: {
@@ -491,6 +497,12 @@ function familyOf(PatNum, patients, has, refuse) {
         .filter((one) => one.SuperFamily === SuperFamily)
         .map((one) => ({ ...one, HasSuperBilling: true, IsMerged: false, PatFields: [] })),
     }),
+    ...(clones.some((one) => one.PatNum === PatNum) && {
+      Clones: clones.map(({ isSynced, ...one }) => {
+        const { LName, FName, MiddleI, Preferred, PatStatus } = all.find((row) => row.PatNum === one.PatNum) ?? clone;
+        return { LName, FName, MiddleI, Preferred, PatStatus, ...one };
+      }),
+    }),
     ...own[PatNum],
   };
 }
@@ -592,6 +604,15 @@ export function familyAnswers(patients, refuse) {
       },
     ],
   ];
+  const put = (PatNum, fields) => {
+    special.set(PatNum, { ...special.get(PatNum), ...fields });
+    Object.assign(patients.find((one) => one.PatNum === PatNum) ?? {}, fields);
+  };
+  // Who may edit a patient sees the family here too.
+  const wholeFamily = (PatNum) => {
+    const { Family, MemberFacts } = familyOf(PatNum, patients, ["FamilyModule", "ArchivedPatientSelect"], refuse);
+    return { ...Family, MemberFacts };
+  };
   return [
     [
       /^GET \/api\/v1\/familymodules\/(\d+)$/,
@@ -637,19 +658,23 @@ export function familyAnswers(patients, refuse) {
       refuse,
       may,
       withScreen,
-      // Who may edit a patient sees the family here too.
-      familyOf: (PatNum) => {
-        const { Family, MemberFacts } = familyOf(PatNum, patients, ["FamilyModule", "ArchivedPatientSelect"], refuse);
-        return { ...Family, MemberFacts };
-      },
-      put: (PatNum, fields) => {
-        special.set(PatNum, { ...special.get(PatNum), ...fields });
-        Object.assign(
-          patients.find((one) => one.PatNum === PatNum),
-          fields,
-        );
-      },
+      familyOf: wholeFamily,
+      put,
       referrals: (PatNum) => referralsOf(PatNum).map(without),
+    }),
+    ...changeAnswers({
+      patients,
+      clones,
+      refuse,
+      may,
+      withScreen,
+      put,
+      familyOf: wholeFamily,
+      rowOf: (PatNum) => {
+        const row = patients.find((one) => one.PatNum === PatNum);
+        if (!row) throw refuse(404, "not_found", "No such patient");
+        return { ...plain, ...row, ...special.get(PatNum) };
+      },
     }),
     ...insuranceAnswers({
       own,

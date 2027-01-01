@@ -10,7 +10,7 @@ import { Grid } from "../../ui/grid/Grid";
 import { Mark } from "../../ui/Mark";
 import type { MenuEntries } from "../../ui/Menu";
 import { Nothing } from "../../ui/States";
-import { Actions } from "./Actions";
+import { Actions, type Doing } from "./Actions";
 import type { CardActions } from "./card-actions";
 import styles from "./Family.module.css";
 import type { Lists } from "./lists";
@@ -57,10 +57,12 @@ export function Clones({
   answer,
   lists,
   actions,
+  doing,
 }: {
   answer: Schemas["FamilyModule"];
   lists: Lists;
   actions: CardActions;
+  doing: Doing;
 }) {
   const { select } = usePatient();
   const rows = useMemo(
@@ -86,7 +88,7 @@ export function Clones({
     [go],
   );
   return (
-    <Card title="Patient clones" icon="family" actions={<Actions of={actions} more="More for clones" />}>
+    <Card title="Patient clones" icon="family" actions={<Actions of={actions} doing={doing} more="More for clones" />}>
       {rows.length > 1 ? (
         <div className={styles.whole}>
           <Grid

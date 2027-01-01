@@ -9,7 +9,7 @@ import { Card } from "../../ui/Card";
 import { useToday } from "../../ui/dates";
 import { Face, Mark } from "../../ui/Mark";
 import { MenuButton, type MenuEntries } from "../../ui/Menu";
-import { Actions, entryOf } from "./Actions";
+import { Actions, type Doing, entryOf } from "./Actions";
 import type { CardActions } from "./card-actions";
 import styles from "./Family.module.css";
 import type { Lists } from "./lists";
@@ -54,10 +54,13 @@ export function MemberCards({
   answer,
   lists,
   actions,
+  doing,
 }: {
   answer: Schemas["FamilyModule"];
   lists: Lists;
   actions: CardActions;
+  /** What the menu of a member does. */
+  doing: (PatNum: number) => Doing;
 }) {
   const today = useToday();
   const { missing } = useRights();
@@ -82,7 +85,7 @@ export function MemberCards({
             member={member}
             menu={memberActions(member, answer, missing, lists.isElsewhere).flatMap((one) => [
               ...(begins.has(one.name) ? (["line"] as const) : []),
-              entryOf(one, { "Edit patient": () => void openPanel("patient-edit", { PatNum: member.PatNum }) }),
+              entryOf(one, doing(member.PatNum)),
             ])}
             {...(member.isShown && lists.hasPictures && answer.Picture && { picture: answer.Picture })}
           />

@@ -13,6 +13,7 @@ POST	/supplies/{SupplyNum}/Adjust	adjustSupplyStock	save
 POST	/documents/Adopt	adoptPatientFiles	save
 POST	/procedurecodes/ApplyImport	applyProcedureCodeImport	save
 POST	/patplans/Add	addPatientInsurance	save
+POST	/patients/{PatNum}/AddToSuperFamily	addToSuperFamily	save
 POST	/recalltypes/{RecallTypeNum}/ApplyInterval	applyRecallTypeInterval	save
 POST	/tasklists/{TaskListNum}/Archive	archiveTaskList	save
 POST	/appointments/{AptNum}/Arrive	arriveAppointment	save
@@ -27,6 +28,7 @@ POST	/labcases/Attach	attachLabCases	save
 POST	/etranss/{EtransNum}/AutoProcess	autoProcessEra	save
 POST	/appointments/{AptNum}/Break	breakAppointment	save
 POST	/clockevents/Calculate	calculateClockEventOvertime	save
+POST	/patients/{PatNum}/BreakClones	breakPatientClones	save
 POST	/clearinghouse/mailings/{MailingNum}/Cancel	cancelClearinghouseMailing	save
 POST	/fees/ToolRuns/{RunNum}/Cancel	cancelFeeToolRun	save
 POST	/appointments/{AptNum}/CancelNew	cancelNewAppointment	save
@@ -154,6 +156,7 @@ POST	/payperiods	createPayPeriod	save
 POST	/payperiods/CreateMany	createPayPeriods	save
 POST	/payplantemplates	createPayPlanTemplate	save
 POST	/payterminals	createPayTerminal	save
+POST	/patients/{PatNum}/Clone	createPatientClone	save
 POST	/payortypes	createPayorType	save
 POST	/perioexams	createPerioExam	save
 POST	/appointments/Planned	createPlannedAppointment	save
@@ -285,6 +288,7 @@ DELETE	/payplans/{PayPlanNum}	deletePayPlan	save
 POST	/payplancharges/Delete	deletePayPlanCharges	save
 DELETE	/payterminals/{PayTerminalNum}	deletePayTerminal	save
 DELETE	/payments/{PayNum}	deletePayment	save
+DELETE	/patients/{PatNum}	deletePatient	save
 DELETE	/payortypes/{PayorTypeNum}	deletePayorType	save
 POST	/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/DeletePending	deletePendingRecurringCharge	save
 DELETE	/perioexams/{PerioExamNum}	deletePerioExam	save
@@ -343,6 +347,7 @@ POST	/etranss/{EtransNum}/DetachClaim	detachEraClaim	save
 POST	/frontdesk/pins/{PinNum}/Disable	disableFrontdeskPin	save
 POST	/documents/Files/Discard	discardDocumentFile	save
 POST	/supplycounts/{SupplyCountNum}/Discard	discardSupplyCount	save
+POST	/patients/{PatNum}/DisbandSuperFamily	disbandSuperFamily	save
 POST	/procedurelogs/Discount	discountProcedures	save
 POST	/discountplansubs/{DiscountSubNum}/Drop	dropDiscountPlanSub	save
 POST	/mounts/{MountNum}/Drop	dropImageIntoMount	save
@@ -851,6 +856,7 @@ POST	/medlabs/{MedLabNum}/Patient	moveMedLabsToPatient	save
 POST	/patients/MoveToClinic	movePatientsToClinic	save
 POST	/patients/MoveToProvider	movePatientsToProvider	save
 POST	/supplies/Move	moveSupplies	save
+POST	/patients/{PatNum}/Move	movePatient	save
 POST	/refattaches/{RefAttachNum}/Move	moveRefAttach	save
 POST	/tasklists/{TaskListNum}/Move	moveTaskList	save
 POST	/payplans/OffsetOvercharged	offsetOverchargedPayPlans	save
@@ -886,6 +892,7 @@ POST	/claims/{ClaimNum}/ReleaseSeatHold	releaseClaimSeatHold	save
 POST	/payplans/{PayPlanNum}/RemoveProduction	removePayPlanProduction	save
 POST	/requiredfields/Remove	removeRequiredFields	save
 POST	/comm/inbox/items/{InboxItemNum}/Reopen	reopenCommInboxItem	save
+POST	/patients/{PatNum}/RemoveFromSuperFamily	removeFromSuperFamily	save
 POST	/tasks/{TaskNum}/Reopen	reopenTask	save
 POST	/apptfielddefs/Reorder	reorderApptFieldDefs	save
 POST	/apptviews/Reorder	reorderApptViews	save
@@ -1049,6 +1056,7 @@ POST	/languagepats/Set	setLanguagePat	save
 POST	/medlabs/{MedLabNum}/Provider	setMedLabProvider	save
 POST	/patientnotes/{PatNum}/SetOrthoLock	setOrthoChartLock	save
 POST	/orthohardwares/SetHidden	setOrthoHardwaresHidden	save
+POST	/patients/{PatNum}/SetGuarantor	setPatientGuarantor	save
 POST	/patients/{PatNum}/SetStatus	setPatientStatus	save
 POST	/patients/SetStatuses	setPatientStatuses	save
 POST	/payperiods/{PayPeriodNum}/SetNote	setPayPeriodNote	save
@@ -1093,6 +1101,7 @@ POST	/emailaddresses/{EmailAddressNum}/SignIn	startEmailAddressSignIn	save
 POST	/fees/ToolRuns	startFeeToolRun	save
 POST	/patients/Start	startPatient	save
 POST	/recalls/{RecallNum}/SwitchType	switchRecallType	save
+POST	/patients/{PatNum}/SyncClones	syncPatientClones	save
 POST	/recalls/SynchAll	synchAllRecalls	save
 POST	/recalls/Synch	synchRecalls	save
 POST	/treatplans/Synchronize	synchronizeTreatPlans	save

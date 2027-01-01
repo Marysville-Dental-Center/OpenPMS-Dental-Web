@@ -13,6 +13,7 @@ adjustSupplyStock
 adoptPatientFiles
 applyProcedureCodeImport
 addPatientInsurance
+addToSuperFamily
 applyRecallTypeInterval
 archiveTaskList
 arriveAppointment
@@ -27,6 +28,7 @@ attachLabCases
 autoProcessEra
 breakAppointment
 calculateClockEventOvertime
+breakPatientClones
 cancelClearinghouseMailing
 cancelFeeToolRun
 cancelNewAppointment
@@ -154,6 +156,7 @@ createPayPeriod
 createPayPeriods
 createPayPlanTemplate
 createPayTerminal
+createPatientClone
 createPayorType
 createPerioExam
 createPlannedAppointment
@@ -285,6 +288,7 @@ deletePayPlan
 deletePayPlanCharges
 deletePayTerminal
 deletePayment
+deletePatient
 deletePayorType
 deletePendingRecurringCharge
 deletePerioExam
@@ -343,6 +347,7 @@ detachEraClaim
 disableFrontdeskPin
 discardDocumentFile
 discardSupplyCount
+disbandSuperFamily
 discountProcedures
 dropDiscountPlanSub
 dropImageIntoMount
@@ -851,6 +856,7 @@ moveMedLabsToPatient
 movePatientsToClinic
 movePatientsToProvider
 moveSupplies
+movePatient
 moveRefAttach
 moveTaskList
 offsetOverchargedPayPlans
@@ -886,6 +892,7 @@ releaseClaimSeatHold
 removePayPlanProduction
 removeRequiredFields
 reopenCommInboxItem
+removeFromSuperFamily
 reopenTask
 reorderApptFieldDefs
 reorderApptViews
@@ -1049,6 +1056,7 @@ setLanguagePat
 setMedLabProvider
 setOrthoChartLock
 setOrthoHardwaresHidden
+setPatientGuarantor
 setPatientStatus
 setPatientStatuses
 setPayPeriodNote
@@ -1093,6 +1101,7 @@ startEmailAddressSignIn
 startFeeToolRun
 startPatient
 switchRecallType
+syncPatientClones
 synchAllRecalls
 synchRecalls
 synchronizeTreatPlans

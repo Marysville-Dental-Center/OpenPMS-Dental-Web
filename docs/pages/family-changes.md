@@ -1,0 +1,46 @@
+# Changes of a family
+
+Id `family-changes`: three panels beside the page, and what only needs a yes. They have no address of their own. Parts and words as in [ui.md](../ui.md). What each change checks,
+asks and saves is in parts 2 and 3 of [Family](family.md); this page says how it looks here.
+
+Read from the Windows app: the toolbar and the menus of `ControlFamily`, and `FormCloneAdd`. The rules are functions in `web/src/modules/family/changes/changes.ts`, with their tests beside them.
+
+## Where it is opened
+
+| Place on Family | Action | How |
+| --- | --- | --- |
+| `...` of a member | Family relationships | [Edit patient](patient-edit.md), at its section Relationships |
+| | Set Guarantor, Delete | A question |
+| | Move to another family | The panel **Move** |
+| Super family | Add | In no super family yet: the family begins one at once. Else the panel **Add to the super family** |
+| | Remove | At once |
+| | Disband | A question |
+| Patient clones | Add | The panel **Add a clone** |
+| | Sync | A question, then a panel with what was changed in each chart |
+| | Break | A question; for the original it says that every link goes |
+
+After each of them a line says what is so now. When the API refuses one, its reason stays until it is closed, and the page is read again.
+
+## Move
+
+To an existing family, found by any of its members, or to a new one. Below the field it says whose family it is, with its members and address. "What happens" says what becomes of popups, financial notes and super family, where the Windows app asks several questions one after the other. Somebody who is a guarantor can't begin a new family. The same family is refused with a sentence. A family that is with a collection agency is asked about, and the harmless answer is the usual one.
+
+## Add to the super family
+
+The family is chosen in the same way. One that is in this super family already is refused. One that heads another super family asks for one of two things: all of that super family comes along, or it is disbanded and only this family comes.
+
+## Add a clone
+
+Names and birth date to read; specialty, primary provider (the practice's default at first) and, with clinics, the clinic. A specialty that another clone has isn't offered. With clinics a specialty is offered only where a clinic has it, and Unspecified for the clinics that are left without one. The clone is the selected patient afterwards. If its insurance could not be copied it is there all the same, and a line says how to copy it.
+
+## From another page
+
+`openPanel("family-changes", { PatNum, what })`, with `what` being `"move"`, `"super family"` or `"clone"`.
+
+## Operations
+
+`getFamilyModule` for the family shown, `getPatientFamily` for the one that is chosen, `setPatientGuarantor`, `movePatient`, `deletePatient`, `addToSuperFamily`, `removeFromSuperFamily`, `disbandSuperFamily`, `createPatientClone`, `syncPatientClones`, `breakPatientClones`.
+
+## Not here yet
+
+The offer to add the insurance of the super family's guarantor to those who join (`SuperFamNewPatAddIns`) comes with the insurance plan, which has to ask for each member ID. Until then the panels say so, where the practice has it switched on.

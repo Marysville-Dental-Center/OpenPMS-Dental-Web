@@ -44,6 +44,7 @@ export function EditPatient({
   onSaved,
   shell,
   level,
+  begin,
 }: {
   first: Opened;
   lists: EditLists;
@@ -51,6 +52,8 @@ export function EditPatient({
   onSaved: (answer: Schemas["PatientEdit"], notes: readonly string[]) => void;
   shell: Shell;
   level: 2 | 3;
+  /** The section that one goes to at first. */
+  begin?: SectionName | undefined;
 }) {
   const { form, save, saysFaults, lock, fault, ...state } = usePatientForm({ first, lists, isNew, onSaved });
   const body = useRef<HTMLDivElement>(null);
@@ -82,13 +85,23 @@ export function EditPatient({
     ...(!locked && { onSave: saveIt }),
     children: (
       <div ref={body} className={styles.form}>
-        <Sections form={form} saysFaults={saysFaults} level={level} />
+        <Sections form={form} saysFaults={saysFaults} level={level} begin={begin} />
       </div>
     ),
   });
 }
 
-function Sections({ form, saysFaults, level }: { form: Form; saysFaults: boolean; level: 2 | 3 }) {
+function Sections({
+  form,
+  saysFaults,
+  level,
+  begin,
+}: {
+  form: Form;
+  saysFaults: boolean;
+  level: 2 | 3;
+  begin: SectionName | undefined;
+}) {
   const { answer, lists, now, change, say } = form;
   const all = sectionsOf(answer, lists);
   const names = sectionNames.filter((name) => all[name]);
@@ -147,7 +160,7 @@ function Sections({ form, saysFaults, level }: { form: Form; saysFaults: boolean
   };
   return (
     <>
-      <Jump names={names} idOf={idOf} />
+      <Jump names={names} idOf={idOf} begin={begin} />
       {names.map((name) => (
         <div key={name} id={idOf(name)} className={styles.part}>
           {name === "Relationships" ? (
@@ -263,7 +276,15 @@ function MapButton({ form: { now, lists, say } }: { form: Form }) {
 }
 
 /** The names of the sections. The one that one is at is marked. */
-function Jump({ names, idOf }: { names: readonly SectionName[]; idOf: (name: SectionName) => string }) {
+function Jump({
+  names,
+  idOf,
+  begin,
+}: {
+  names: readonly SectionName[];
+  idOf: (name: SectionName) => string;
+  begin: SectionName | undefined;
+}) {
   const [at, setAt] = useState<SectionName>("Name");
   const place = useRef({ names, idOf });
   place.current = { names, idOf };
@@ -300,6 +321,10 @@ function Jump({ names, idOf }: { names: readonly SectionName[]; idOf: (name: Sec
     part?.querySelector<HTMLElement>("input:enabled, select:enabled, textarea, button")?.focus({ preventScroll: true });
     setAt(name);
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when it opens
+  useEffect(() => {
+    if (begin) go(begin);
+  }, []);
   return (
     <nav ref={own} className={styles.jump} aria-label="Sections">
       {names.map((name) => (
