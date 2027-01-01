@@ -360,7 +360,7 @@ answer shown has such procedures.
 | Hidden category | "Cannot add procedure because it is in a hidden category: *code*"; of an entry with several "Cannot add the following procedures because they are in a hidden category: *codes*" |
 | No entries set up | The menu has only "No quick charge procedures defined. Go to Setup \| Definitions to add." Chosen all the same: "There are no Quick Charge items in Setup \| Definitions.  There must be at least one in order to use the Quick Charge drop down menu." |
 
-Something the procedure needs is missing: **Edit Procedure** opens; else nothing is asked.
+Something the procedure needs is missing: **Edit Procedure** opens; else nothing is asked. In the web app the tooth, surfaces or area that lack are asked in a panel, as in the Chart, and a better code is offered there; all go in one save.
 
 **Quick Procs > Sales Tax** (SalesTax `:33`), in this order: "The Sales Tax procedure code in Preferences is not a valid procedure code."; the hidden category; "Please highlight the completed procedures to add sales tax
 for."; "None of the highlighted procedures is a completed procedure that can be taxed."; "The sales tax for the highlighted procedures is zero. No sales tax procedure was added."; OK/Cancel "One or more of the
@@ -636,7 +636,7 @@ The address carries the view: `/patients/912/account?family=1&from=2027-01-01&to
 
 Until its phase a button stands in its place and says that it comes later.
 
-**Built:** all but the following. **Not here yet**, each says so where it stands: Quick Procs with its menu, Installment Plan, Insurance Payment Plan, Add Multiple, Apply Sales Tax, Edit Charge and Delete Charge of a payment plan,
+**Built:** all but the following. **Not here yet**, each says so where it stands: Insurance Payment Plan, Add Multiple, Edit Charge and Delete Charge of a payment plan,
 Service Date View Window, Get CareCredit Self-Service Link, the entries for attachments in the menu of a claim's row, and quick notes in the two notes.
 
 ## 7. Where each old function went
@@ -660,8 +660,8 @@ Service Date View Window, Get CareCredit Self-Service Link, the entries for atta
 | 13 | Payment Plan (the button opens its menu) | Same |
 | 14 | Payment Plan > Payment Plan | Same: `payment-plan` |
 | 15 | Payment Plan > Insurance Payment Plan | Same: `payment-plan` |
-| 16 | Installment Plan (a button) | **...** > Installment Plan, or Add at Payment Plans: a panel here |
-| 17 | Quick Procs, a code typed in | Same: a field in the button's place, Enter |
+| 16 | Installment Plan (a button) | **...** > Installment Plan, or Add at Payment Plans: a panel here. A row of the list opens it again |
+| 17 | Quick Procs, a code typed in | **...** > Quick Procs: a panel with the field (Enter adds) and the practice's entries |
 | 18 | Quick Procs menu, the practice's entries | Same |
 | 19 | Quick Procs > Sales Tax (preference `SalesTaxProcCode`) | Same |
 | 20 | "No quick charge procedures defined..." | Same: a line in the empty menu, with a link to the setup |

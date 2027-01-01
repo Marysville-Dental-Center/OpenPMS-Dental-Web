@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The Account module: what a family owes, every entry of its account, payment plans, repeating charges and what was said. Adjustments and
 // statements are made in a panel beside it, claims here, payments and payment plans on pages of their own; all else is only read.
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
 import type { PageProps } from "../../../app/built";
+import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
 import { troubleOf } from "../../../app/problems";
 import { permissionName } from "../../../app/rights";
@@ -20,6 +22,7 @@ import { useAdjust } from "../adjustment/useAdjust";
 import { Balances } from "../Balances";
 import { CommLog } from "../CommLog";
 import type { ClaimKind } from "../claims/new-claim";
+import { screensOf } from "../claims/saves";
 import { useNewClaim } from "../claims/useNewClaim";
 import { DateFilter } from "../DateFilter";
 import { type Account as Read, type Trouble, useAccount } from "../data";
@@ -37,6 +40,7 @@ import { hasSuperFamily, Patients } from "../Patients";
 import { PayPlans } from "../PayPlans";
 import { Problems } from "../Problems";
 import { usePayment } from "../payments/usePayment";
+import { NewInstallment, StoredInstallment } from "../plans/InstallmentPlan";
 import { QuickProcs } from "../quick/QuickProcs";
 import { codesIn } from "../quick/quick";
 import { useQuickProcs } from "../quick/useQuickProcs";
@@ -161,6 +165,7 @@ function Shown({
     marked.current = entries;
   }, []);
   const router = useRouter();
+  const tell = useTell();
   const adjust = useAdjust(PatNum);
   const payment = usePayment(PatNum);
   const { open, close } = useSidePanel();
@@ -204,7 +209,26 @@ function Shown({
   });
   const newClaim = useNewClaim({ answer, lists, entries: account.entries, hasOlder: account.hasOlderEntries });
   const make = (kind: ClaimKind) => () => void newClaim(kind, marked.current);
-  const ofPlans = { "patient-plan": () => router.history.push(`/payment-plans/new?patient=${PatNum}`) };
+  const memory = useQueryClient();
+  const guarantorNum = family?.Guarantor ?? PatNum;
+  const installment = (InstallmentPlanNum?: number) => {
+    const screens = () => screensOf(memory, "getAccountModule");
+    const given = { PatNum: guarantorNum, who: nameLF(guarantor), screens, onClose: close };
+    const hasOne = answer.PayPlans?.some((one) => one.Type === "Installment" && one.PatNum === guarantorNum);
+    if (!InstallmentPlanNum && hasOne) return tell({ kind: "info", text: "Family already has an installment plan." });
+    void open(
+      InstallmentPlanNum ? (
+        <StoredInstallment {...given} InstallmentPlanNum={InstallmentPlanNum} />
+      ) : (
+        <NewInstallment {...given} />
+      ),
+      { name: `installment plan ${InstallmentPlanNum ?? "new"}` },
+    );
+  };
+  const ofPlans = {
+    "patient-plan": () => router.history.push(`/payment-plans/new?patient=${PatNum}`),
+    "installment-plan": () => installment(),
+  };
   const ofLedger = {
     entries: account.entries,
     forward: answer.BalanceForward,
@@ -302,6 +326,7 @@ function Shown({
             onShowCompleted={(showsCompletedPlans) => setOptions({ showsCompletedPlans })}
             action={action("payment-plan")}
             runs={ofPlans}
+            onInstallment={installment}
           />
           {ortho.hasAuto && <AutoOrtho {...shared} />}
           {ortho.hasCases && (

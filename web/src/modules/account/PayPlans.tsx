@@ -22,6 +22,7 @@ export function PayPlans({
   onShowCompleted,
   action,
   runs,
+  onInstallment,
 }: {
   answer: Schemas["AccountModule"];
   lists: Lists;
@@ -33,6 +34,7 @@ export function PayPlans({
   action: Action | undefined;
   /** Those that can be made here already. */
   runs: Doing;
+  onInstallment: (InstallmentPlanNum: number) => void;
 }) {
   const open = useOpening();
   const rows = useMemo(() => payPlansShown(answer, showsCompleted), [answer, showsCompleted]);
@@ -72,7 +74,9 @@ export function PayPlans({
           selected={selected}
           onSelect={(next) => setSelected(next)}
           startsCompact
-          onOpen={(row) => open(row.Type === "Installment" ? { name: "Installment Plan" } : openingOfPlan(row))}
+          onOpen={(row) =>
+            row.InstallmentPlanNum && !row.PayPlanNum ? onInstallment(row.InstallmentPlanNum) : open(openingOfPlan(row))
+          }
         />
       </List>
     </Part>

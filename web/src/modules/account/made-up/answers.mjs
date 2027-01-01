@@ -28,6 +28,7 @@ export const rights = [
   "PaymentCreate",
   "PaymentEdit",
   "PayPlanEdit",
+  "ProcComplCreate",
 ];
 export const looks = [
   "/patients/912/account?from=2026-11-01",
@@ -100,6 +101,16 @@ export const opened = [
     steps: [press("More actions"), press("Adjustment"), panel("input"), still],
   },
   { name: "Account: Statement", address: "/patients/912/account", steps: [press("Statement"), panel("button"), still] },
+  {
+    name: "Account: Quick Procs",
+    address: "/patients/912/account",
+    steps: [press("More actions"), press("Quick Procs"), panel("input"), still],
+  },
+  {
+    name: "Account: a new Installment Plan",
+    address: "/patients/912/account",
+    steps: [press("More actions"), press("Installment Plan"), panel("textarea"), still],
+  },
   {
     name: "Account: Edit Repeat Charge",
     address: "/patients/950/account",
