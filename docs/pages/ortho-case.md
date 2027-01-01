@@ -20,7 +20,7 @@ Ortho Case** while none is active.
 | Dates | Transfer or banding procedure (a planned one with a code of `OrthoBandingCodes` and no discount), banding and debond |
 | Procedure Breakdown | The amounts of banding, all visits and debond, also in percent. What is no amount, percent or day stays as it was typed, and Save names the field |
 | Visit Details | How many visits, and one visit's amount; one follows from the other |
-| Payment Plan | The plan that pays the case: a link once there is one, else the patient's plans to choose from |
+| Payment Plan | The plan that pays the case: a link once there is one, else the patient's plans to choose from. **New payment plan** of a stored case begins with its completed procedures and leads back here, where the plan is chosen and goes to the case with Save |
 
 Nothing can be entered before the banding procedure is chosen or **Is Transfer** is checked. Another fee clears its parts, and another part clears the visits, as in the Windows app. **Once a procedure is completed** only the
 debond date changes. A case that isn't active is only shown.
@@ -30,10 +30,10 @@ debond date changes. A case that isn't active is only shown.
 | Open | `getOrthoCaseEdit`; `listProcedures` for the banding; `getAccountModule` for a second insurance and the plans | `RowETag` is the version for the saves |
 | Save | `saveOrthoCase`, version | The whole case |
 | Detach Selected | In the same save | The selected procedure with all after it, after a question. To detach the banding is to delete the case |
-| Close Case | `saveOrthoCase` with `IsClosed` | With a completed debond, after a question |
+| Close Case | `saveOrthoCase` with `IsClosed` | As soon as one procedure is completed, after a question |
 | Delete | `deleteOrthoCase`, version | Only an active case. Procedures, plans and estimates stay |
 | Make Active | `activateOrthoCase` | In the account. What the API warns of shows |
 
-## Not built
+Parts that don't add up to the fee are said below them while one types, and again at Save.
 
-Auto Ortho's fee and next claim date (`FormOrthoPat`), and its placement date and months: the Windows app.
+Auto Ortho's fee and next claim date (`FormOrthoPat`), and its placement date and months, are [in the account](account.md).

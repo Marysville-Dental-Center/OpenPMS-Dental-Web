@@ -4,6 +4,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
+import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { later } from "../../../app/later";
@@ -92,6 +93,8 @@ export function PlanForm({
   const saves = usePlanSaves();
   const account = `/patients/${PatNum}/account`;
   const isClosed = stored?.IsClosed === true;
+  /** From an ortho case: its number, and its completed procedures. */
+  const [{ ortho, procs }] = useAddress();
 
   const people = useMemo(() => new Map(window.Patients.map((one) => [one.PatNum, one])), [window.Patients]);
   const [begunTerms] = useState<Terms>(() =>
@@ -142,6 +145,16 @@ export function PlanForm({
     ],
     [onPlan, PatNum, open.data, lists],
   );
+
+  // For an ortho case: what of it is completed is on the plan from the beginning, as far as it is on no other.
+  const isFilled = useRef(false);
+  useEffect(() => {
+    if (stored || isFilled.current || !open.data) return;
+    isFilled.current = true;
+    const wanted = new Set((procs ?? "").split(",").map(Number));
+    const some = rows.filter(({ item }) => item.LinkType === "Procedure" && wanted.has(item.FKey));
+    if (some.length > 0) setItems((now) => [...now, ...some.map(({ item }) => item)]);
+  }, [stored, open.data, procs, rows]);
 
   // ---- What may be done -----------------------------------------------------------------------------------------------------------------
 
@@ -205,7 +218,9 @@ export function PlanForm({
       const saved = await saves.save({ ...planBody({ PatNum, stored }, terms, items), ...more }, WholeETag);
       if (!saved.ok) return failed(saved.error);
       tell({ kind: "done", text: more.Close ? "The payment plan was closed." : "Payment plan saved." });
-      setEnd({ address: stored ? null : `/payment-plans/${saved.data.PayPlan.PayPlanNum}` });
+      const made = saved.data.PayPlan.PayPlanNum;
+      const back = Number(ortho) > 0 && `/patients/${PatNum}/ortho-case?case=${Number(ortho)}&plan=${made}`;
+      setEnd({ address: stored ? null : back || `/payment-plans/${made}` });
     });
   const closePlan = async () => {
     if (await ask({ title: "Close this payment plan?", text: closeQuestion, yes: "Close Plan", isCareful: true }))

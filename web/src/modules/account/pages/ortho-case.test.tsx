@@ -93,7 +93,7 @@ async function serve(address: string, { method = "GET", body, headers }: Request
       ServerDateTime: new Date().toISOString(),
     });
   }
-  if (path === "/accountmodules/1") return say(200, accountOf());
+  if (path === "/accountmodules/1") return say(200, { ...accountOf(), PayPlans: plans });
   if (path === "/orthocases/7/Edit") return say(200, stored);
   if (path === "/procedurelogs")
     return say(200, {
@@ -130,6 +130,7 @@ function Shown() {
   const { number } = useParams({ strict: false }) as { number: string };
   return <OrthoCase number={Number(number)} page={undefined} />;
 }
+const plans = [{ PayPlanNum: 88, Type: "Dynamic", IsClosed: false, Date: "2027-01-12", TotalCost: 1330 }];
 function open(search = "") {
   const root = createRootRoute();
   const page = createRoute({
@@ -277,4 +278,37 @@ test("what the API refuses shows in its words", async () => {
   type("Expected Debond Date", "03/01/2028");
   press("Save");
   expect(await screen.findByText(/Treatment has started\./)).toBeTruthy();
+});
+
+test("parts that don't add up are said while one types", async () => {
+  open();
+  fireEvent.click(await screen.findByLabelText("Is Transfer from another orthodontist"));
+  type("Fee", "1000");
+  type("All Visits Amount", "700");
+  type("Debond Amount", "200");
+  expect(screen.getByText("The amounts are 100.00 less than the fee.")).toBeTruthy();
+  type("Debond Amount", "300");
+  expect(screen.queryByText(/less than the fee/)).toBe(null);
+});
+
+test("a case is closed as soon as something of it is completed, also before the debond", async () => {
+  open("?case=7");
+  await screen.findByText("2 of 26 done");
+  press("Close Case");
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Close Case" }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({ name: "POST /orthocases/Save", body: { OrthoCaseNum: 7, IsClosed: true } });
+});
+
+test("a payment plan for the case: made from what is completed, and back again it goes along with Save", async () => {
+  open("?case=7");
+  const link = await screen.findByRole("link", { name: "New payment plan" });
+  expect(link.getAttribute("href")).toBe("/payment-plans/new?patient=1&ortho=7&procs=11,20");
+  cleanup();
+  open("?case=7&plan=88");
+  await screen.findByText("2 of 26 done");
+  await waitFor(() => expect(field("Plan that pays this case").textContent).toContain("1,330.00"));
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body).toMatchObject({ PayPlanNum: 88 });
 });

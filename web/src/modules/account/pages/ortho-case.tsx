@@ -3,6 +3,7 @@
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { ApiError } from "../../../api/client";
+import { useAddress } from "../../../app/address";
 import type { PageProps } from "../../../app/built";
 import { useApi } from "../../../app/data";
 import { useForm } from "../../../app/form";
@@ -31,6 +32,7 @@ import page from "../claims/Claim.module.css";
 import { type Lists, useAccountLists } from "../lists";
 import {
   amountOf,
+  amountsOff,
   type CaseFields,
   caseBody,
   caseFault,
@@ -39,8 +41,10 @@ import {
   hasBegun,
   isDebonded,
   newCase,
+  newPlanFor,
   percentOf,
   portionsOf,
+  portionsOff,
   proceduresOf,
   type Step,
   stepDate,
@@ -147,6 +151,7 @@ function Shown({
   const hasSecondary = hasSecond || (window?.OrthoCase.FeeInsSecondary ?? 0) > 0;
   const [first] = useState(() => newCase(hasSecondary));
   const stored = useMemo(() => (window ? caseFields(window) : first), [window, first]);
+  const [{ plan: made }, setAddress] = useAddress();
   const form = useForm<CaseFields>({
     stored: { fields: stored, etag: window?.RowETag },
     isNew: !window,
@@ -155,6 +160,13 @@ function Shown({
     readAgain,
   });
   const { mine, set } = form;
+  // One comes back from the plan that was made for this case: it is chosen, and goes to the case with Save.
+  const takesPlan = Number(made) > 0 && plans.some(({ value }) => value === Number(made)) && !window?.PayPlanNum;
+  useEffect(() => {
+    if (!takesPlan) return;
+    set({ PayPlanNum: Number(made) });
+    setAddress({ plan: undefined }, { replace: true });
+  }, [takesPlan, made, set, setAddress]);
   const procedures = proceduresOf(window ?? { Procedures: [] }, mine.detached);
   const isActive = window?.OrthoCase.IsActive !== false;
   const isOver = isDebonded(procedures);
@@ -330,6 +342,7 @@ function Shown({
                     )}
                 </div>
               )}
+              {!isFixed && <Off by={portionsOff(mine)} what="The portions" />}
               {window && (
                 <table className={styles.table}>
                   <thead>
@@ -435,6 +448,7 @@ function Shown({
               {!mine.isTransfer && row("Banding Amount", "banding", (next) => change(withPart(mine, "banding", next)))}
               {row("All Visits Amount", "visits", (next) => change(withPart(mine, "visits", next)))}
               {row("Debond Amount", "debond", (next) => change(withPart(mine, "debond", next)))}
+              {!isFixed && <Off by={amountsOff(mine)} what="The amounts" />}
             </div>
           </Card>
           <Card title="Visit Details">
@@ -477,7 +491,11 @@ function Shown({
                   readOnly={Boolean(planEdit.needs || planEdit.why)}
                   onChange={(PayPlanNum) => set({ PayPlanNum })}
                 />
-                <Link to={`/payment-plans/new?patient=${PatNum}`}>New payment plan</Link>
+                {window && number ? (
+                  <Link to={newPlanFor(PatNum, number, procedures)}>New payment plan</Link>
+                ) : (
+                  <p className={styles.quiet}>A new plan can be made once the case is saved.</p>
+                )}
               </div>
             )}
           </Card>
@@ -485,7 +503,7 @@ function Shown({
       </div>
     </>,
     <>
-      {window && isActive && isOver && (
+      {window && isActive && hasBegun(procedures) && (
         <Button busy={isClosing} onPress={() => void shut()}>
           Close Case
         </Button>
@@ -517,6 +535,13 @@ function Shown({
     ),
   );
 }
+
+/** While one types: what the parts are too much or too little. Save says it too. */
+const Off = ({ by, what }: { by: Cents | null; what: string }) => (
+  <p role="status" className={by === null ? "only-read" : styles.off}>
+    {by === null ? "" : `${what} are ${showMoney(Math.abs(by))} ${by > 0 ? "more" : "less"} than the fee.`}
+  </p>
+);
 
 /** An amount as a part of the fee. What is no percent stays there, and says so. */
 function Percent({

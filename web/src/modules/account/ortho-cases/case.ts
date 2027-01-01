@@ -75,6 +75,12 @@ export const proceduresOf = (
 /** From the first completed procedure on, fees, amounts and the banding stay as they are. */
 export const hasBegun = ({ banding, visits, debond }: Procedures): boolean =>
   visits.length > 0 || Boolean(banding && isDone(banding)) || Boolean(debond && isDone(debond));
+/** Where a payment plan for this case is made: it begins with what is completed, and leads back here. */
+export function newPlanFor(PatNum: number, OrthoCaseNum: number, { banding, visits, debond }: Procedures): string {
+  const some = [banding, ...visits, debond].filter((one) => one !== undefined).filter(isDone);
+  const procs = some.map(({ ProcNum }) => ProcNum).join(",");
+  return `/payment-plans/new?patient=${PatNum}&ortho=${OrthoCaseNum}${procs && `&procs=${procs}`}`;
+}
 export const isDebonded = ({ debond }: Procedures): boolean => debond !== undefined && isDone(debond);
 
 /** How many visits an amount for all of them makes. The last one may be less. */
@@ -233,6 +239,17 @@ export const treatmentDays = ({ BandingDate, DebondDate }: CaseFields): number |
 export const stepDate = ({ done }: Step): string => (done ? date(done.ProcDate) : "Not Complete");
 
 // ---- Saving ----------------------------------------------------------------------------------------------------------------------------------
+
+/** By how much the entered parts differ from the fee. Null as long as one of them is missing, or nothing differs. */
+const offBy = (fee: Amount, parts: readonly Amount[]): Cents | null => {
+  if (fee === null || parts.includes(null)) return null;
+  const sum = parts.reduce<Cents>((all, one) => all + (one ?? 0), 0);
+  return sum === fee ? null : sum - fee;
+};
+export const portionsOff = ({ fee, patient, primary, secondary }: CaseFields): Cents | null =>
+  offBy(fee, [patient, primary, secondary]);
+export const amountsOff = ({ fee, banding, visits, debond, isTransfer }: CaseFields): Cents | null =>
+  offBy(fee, [isTransfer ? 0 : banding, visits, debond]);
 
 /** In the words of the Windows app. */
 export function caseFault(now: CaseFields): string | undefined {

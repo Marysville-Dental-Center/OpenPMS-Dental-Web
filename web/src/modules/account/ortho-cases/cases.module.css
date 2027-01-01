@@ -49,3 +49,8 @@
   margin: 0;
   color: var(--text-secondary);
 }
+
+.off {
+  margin: 0;
+  color: var(--danger);
+}
