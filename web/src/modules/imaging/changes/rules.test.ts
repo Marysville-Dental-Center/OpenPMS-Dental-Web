@@ -89,7 +89,14 @@ test("flip and rotate: on the screen left becomes right, also of a turned image"
   expect(made(lie.rotate(cropped, "RotateRight", true))).toMatchObject({ CropW: 30, CropH: 40 });
   expect(made(lie.rotate(cropped, "Rotate180", true))).toMatchObject({ CropW: 40, CropH: 30 });
   expect(made(lie.rotate(cropped, "RotateRight", false))).toMatchObject({ CropW: 40, CropH: 30 });
-  expect(lie.rotate({ ...cropped, CropX: 5, CropY: -3 }, "RotateRight", false)).toEqual({ why: lie.CROP_FIRST });
+  for (const aside of [
+    { CropX: 5, CropY: -3 },
+    { CropX: 5, CropY: 0 },
+    { CropX: 0, CropY: -3 },
+  ])
+    for (const how of ["RotateLeft", "RotateRight", "Rotate180"] as const)
+      expect(lie.rotate({ ...cropped, ...aside }, how, false)).toEqual({ why: lie.CROP_FIRST });
+  expect(lie.flip({ ...cropped, CropX: 5 })).toHaveProperty("to");
 });
 
 test("crop: its place is its center, to the right and up", () => {

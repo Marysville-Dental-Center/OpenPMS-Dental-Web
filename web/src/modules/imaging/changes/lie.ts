@@ -25,7 +25,9 @@ export const needsNewCrop = ({ IsCropOld, CropW = 0, CropH = 0 }: Document): boo
   IsCropOld === true && CropW > 0 && CropH > 0;
 
 export const CROP_FIRST = "Remove crop before attempting to change rotation.";
-/** A crop in the middle may be turned. */
+/** A crop in the middle may be turned. Of one beside it, even only to one side, another part of the image would show then. */
+const isOffCenter = ({ CropX, CropY, CropW }: Lie) => CropW > 0 && (CropX !== 0 || CropY !== 0);
+/** What Size/Rotation and the API refuse to turn: aside both ways. */
 const isCroppedAside = ({ CropX, CropY, CropW }: Lie) => CropW > 0 && CropX !== 0 && CropY !== 0;
 
 /** What a button makes of it, or why it can't. */
@@ -43,7 +45,7 @@ export function flip(from: Lie): Made {
 const TURNS = { RotateLeft: -90, RotateRight: 90, Rotate180: 180 } as const;
 
 export function rotate(from: Lie, reason: keyof typeof TURNS, isInMount: boolean): Made {
-  if (isCroppedAside(from)) return { why: CROP_FIRST };
+  if (isOffCenter(from)) return { why: CROP_FIRST };
   const DegreesRotated = (from.DegreesRotated + TURNS[reason] + 360) % 360;
   // In a slot the same part of the image shows afterwards.
   const isOnItsSide = isInMount && from.CropW !== 0 && reason !== "Rotate180";

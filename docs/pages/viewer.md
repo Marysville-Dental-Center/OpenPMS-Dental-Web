@@ -68,7 +68,8 @@ sharpen 20, smooth low). Then the practice's own.
   A crop keeps its place from the image's center, so beside the middle it then shows the part that lay opposite.
 - **Crop:** one drags a rectangle with mouse, pen or finger, or sets two corners with the arrow keys (`Shift`: ten pixels) and `Enter`. The corners stay on what shows; in the Windows app they may lie beside
   it. After the question it is saved, the image shows whole, and the mode is Pan again. `Cancel` keeps the mode for another rectangle, `Esc` ends it.
-- **Cropped aside** (its center neither straight above, below nor beside the image's) an image isn't turned. A crop in the middle stays as it is when a single image is turned.
+- **Cropped aside**, even only to one side, an image isn't turned by the three buttons, as another part of it would show then. A crop in the middle stays as it is when a single image is turned. **Size/Rotation**, like
+  that of the Windows app, still turns one whose crop lies straight above, below or beside the middle.
 - **In a mount** an image shows here as its slot shows it. A quarter turn exchanges the width and height of its crop, so that the same part stays in view. **Crop** is for single images; the button says so. Nothing else of
   the mount changes.
 - **Size/Rotation** opens beside the image, above Enhance, from the **...** menu. Of a single image: flipped, degrees (also parts of one, and less than 0), Remove crop, Reset all. In a slot: flipped, whole degrees, zoom
