@@ -5,7 +5,7 @@ import { useSidePanel } from "../../app/panel";
 import type { Column } from "../../ui/grid/arrange";
 import { Grid } from "../../ui/grid/Grid";
 import { Status } from "../../ui/Mark";
-import { MenuButton, type MenuEntries } from "../../ui/Menu";
+import type { MenuEntries } from "../../ui/Menu";
 import { Loading } from "../../ui/States";
 import { useJobActs } from "./acts";
 import { shownJobs, useJobs, useJobTypes } from "./data";
@@ -114,19 +114,6 @@ export function Jobs() {
       text: ({ NextRunAt }) => momentText(NextRunAt, inPractice) || "-",
       sortBy: ({ NextRunAt }) => (NextRunAt ? Date.parse(NextRunAt) : Number.POSITIVE_INFINITY),
       hint: ({ Trigger }) => triggerText(Trigger),
-    },
-    {
-      id: "more",
-      head: "More",
-      width: 48,
-      text: () => "",
-      show: (job) => (
-        <span data-details="" className={styles.inLine}>
-          <MenuButton kind="subtle" icon="more" iconAfter={undefined} iconOnly entries={entries(job)}>
-            {`More for ${job.Name}`}
-          </MenuButton>
-        </span>
-      ),
     },
   ];
   return (
