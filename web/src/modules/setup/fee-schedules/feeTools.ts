@@ -122,7 +122,7 @@ export function endText(kind: Start["Kind"], run: Run): string {
     count(run.Procedures, "procedures changed"),
   ].filter(Boolean);
   const words = counts.length > 0 ? `${counts.join(", ")}.` : "Nothing was changed.";
-  if (run.State === "Done") return `Done: ${words}`;
+  if (run.State === "Done") return words;
   if (run.State === "Cancelled") return `Stopped. What was written stays: ${words}`;
   return `It ended before its time. ${run.Message} What was written stays: ${words}`;
 }

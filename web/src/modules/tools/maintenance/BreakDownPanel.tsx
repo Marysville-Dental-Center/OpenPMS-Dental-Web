@@ -15,7 +15,7 @@ export function BreakDownPanel({
   onClose,
 }: {
   name: string;
-  /** It only looks. */
+  /** It only looks, but for the one about which the page asks before. */
   load: () => Promise<{ found: Found } | { error: unknown }>;
   onClose: () => void;
 }) {

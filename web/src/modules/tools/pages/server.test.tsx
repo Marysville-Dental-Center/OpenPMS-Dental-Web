@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the server does for its records: Database Maintenance and Backup.
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { lost, open } from "../testing";
@@ -135,4 +135,29 @@ test("without Security Admin the Audit Trail's entries stay; without Backup noth
   const { asked } = open("/tools/backup", { has: ["Setup"] });
   await screen.findByRole("heading", { name: "You may not do this" });
   expect(asked.filter(({ name }) => /backups|DeleteOld/.test(name))).toEqual([]);
+});
+
+test("a check whose break down is another area's is checked where it is fixed", async () => {
+  const { of } = open("/tools/maintenance", { has });
+  const modes = (area: string) => of(`POST /${area}/MaintenanceCheck`).map(({ body }) => body.Mode);
+  await mark("ClaimPaymentCheckAmt");
+  press("Check");
+  await waitFor(() => expect(modes("claims")).toEqual(["Check"]));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Check" }).getAttribute("aria-busy")).not.toBe("true"));
+  expect(modes("patients")).toEqual([]);
+  fireEvent.doubleClick(await row("ClaimPaymentCheckAmt"));
+  const question = within(await screen.findByRole("dialog"));
+  expect(question.getByText(/marks the payments/)).toBeTruthy();
+  fireEvent.click(question.getByRole("button", { name: "Break Down" }));
+  await waitFor(() => expect(modes("patients")).toEqual(["Breakdown"]));
+  expect(modes("claims")).toEqual(["Check"]);
+});
+
+test("a check that has an explanation shows it, and one that only a patient's run knows isn't in the list", async () => {
+  open("/tools/maintenance", { has });
+  const grid = within(await screen.findByRole("grid"));
+  expect(grid.queryByText("ProcedurelogDeletedWithAttachedIncome")).toBeNull();
+  fireEvent.contextMenu(await row("ClaimPaymentCheckAmt"));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Explain" }));
+  expect(await screen.findByText(/do not match the amounts of the claims/)).toBeTruthy();
 });

@@ -12,6 +12,7 @@ import { useRights } from "../../../app/rights";
 import { isInDoubt, useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
+import { useAsk } from "../../../ui/Dialog";
 import { useToday } from "../../../ui/dates";
 import { CheckField } from "../../../ui/Field";
 import type { Column } from "../../../ui/grid/arrange";
@@ -28,9 +29,11 @@ import styles from "../Tools.module.css";
 import { ToolsFrame, Trouble } from "../ToolsFrame";
 import { BreakDownPanel } from "./BreakDownPanel";
 import { type CheckKind, checks } from "./checks.data";
+import { ExplainPanel } from "./ExplainPanel";
+import { explanations } from "./explain.data";
 import { OtherTools } from "./OtherTools";
 import { Runs } from "./Runs";
-import { type Area, type Found, type Mode, useRunners } from "./runners";
+import { type Area, type Found, type Mode, runsIn, useRunners } from "./runners";
 
 const title = "Database Maintenance";
 const views = [
@@ -90,6 +93,7 @@ function Checks({ isOld, head }: { isOld: boolean; head: React.ReactNode }) {
   const runners = useRunners();
   const { save } = useSave("updateMaintenanceChecks");
   const before = useBackupBefore();
+  const ask = useAsk();
   const { open, close } = useSidePanel();
   const { ending, setEnding, clear } = useEnding();
   const [marked, setMarked] = useState<ReadonlySet<Key>>(new Set());
@@ -112,14 +116,17 @@ function Checks({ isOld, head }: { isOld: boolean; head: React.ReactNode }) {
         lastFix: own.get(name)?.DateLastRun ?? null,
       }))
       .filter(
-        (one) => one.isOld === isOld && (hasHidden || !one.isHidden) && (!PatNum || one.kinds.includes("patient")),
+        (one) =>
+          one.isOld === isOld &&
+          (hasHidden || !one.isHidden) &&
+          one.kinds.includes(PatNum ? "patient" : "onlyPatient") === (PatNum !== null),
       );
   }, [items, isOld, hasHidden, PatNum]);
 
   /** All areas of a check, one after the other: a date of 0 is looked for in the tables of each. */
   const runOne = async ({ name, areas }: Row, mode: Mode): Promise<{ found: Found } | { error: unknown }> => {
     const all: Found = { count: 0, log: "", references: [] };
-    for (const area of areas) {
+    for (const area of areas.filter((one) => runsIn(name, one, mode))) {
       const ran = await runners[area](name, mode, PatNum, isVerbose);
       if (!ran.ok) return { error: ran.error };
       all.count += ran.found.count;
@@ -180,10 +187,16 @@ function Checks({ isOld, head }: { isOld: boolean; head: React.ReactNode }) {
     if (mode === "Fix") void known.refetch();
   };
 
-  const breakDown = (row: Row) =>
+  const breakDown = async (row: Row) => {
+    const isWriting = row.name === "ClaimPaymentCheckAmt";
+    const text =
+      "It also marks the payments that it lists as partial, and makes a patient whom a payment names and who is missing.";
+    if (isWriting && !(await ask({ title: "Break this check down?", text, yes: "Break Down", isCareful: true })))
+      return;
     void open(<BreakDownPanel name={row.name} load={() => runOne(row, "Breakdown")} onClose={close} />, {
       name: `breakdown ${row.name}`,
     });
+  };
   const hide = async (some: readonly Row[], IsHidden: boolean) => {
     const saved = await save({ Body: { Checks: some.map(rowKey), IsHidden } });
     if (!saved.ok) setEnding(endingOf(saved.error, "The list shows what is hidden now."));
@@ -200,7 +213,14 @@ function Checks({ isOld, head }: { isOld: boolean; head: React.ReactNode }) {
         ...((some.length > 1 || !one.kinds.includes("breakdown")) && {
           why: some.length > 1 ? "Mark one check only." : "This check has no break down.",
         }),
-        onSelect: () => breakDown(one),
+        onSelect: () => void breakDown(one),
+      },
+      {
+        text: "Explain",
+        ...((some.length > 1 || !explanations[one.name]) && {
+          why: some.length > 1 ? "Mark one check only." : "This check has no explanation.",
+        }),
+        onSelect: () => void open(<ExplainPanel name={one.name} onClose={close} />, { name: `explain ${one.name}` }),
       },
       one.isHidden
         ? { text: "Unhide", onSelect: () => void hide(some, false) }
@@ -216,6 +236,13 @@ function Checks({ isOld, head }: { isOld: boolean; head: React.ReactNode }) {
         width: 80,
         align: "center",
         text: ({ kinds }) => (kinds.includes("breakdown") ? "X" : ""),
+      },
+      {
+        id: "explain",
+        head: "Explain",
+        width: 60,
+        align: "center",
+        text: ({ name }) => (explanations[name] ? "X" : ""),
       },
       {
         id: "fixed",

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Runs one check of Database Maintenance. The API has the checks of each area behind an operation of its own; some are run in several.
 import { useMemo } from "react";
+import { ask } from "../../../api/client";
 import type { Operations, Schemas } from "../../../api/types";
 import { type Saved, useSave } from "../../../app/saving";
+import { addDays, addMonths, useToday } from "../../../ui/dates";
 
 export type Mode = "Check" | "Breakdown" | "Fix";
 export interface Found {
@@ -76,6 +78,36 @@ function useRecalls(): Run {
   );
 }
 
+/** One check has its break down in another area than the rest of it; every other one has each of its modes in all of its areas. */
+export const runsIn = (name: string, area: Area, mode: Mode): boolean =>
+  name !== "ClaimPaymentCheckAmt" || (area === "Patients") === (mode === "Breakdown");
+
+/** The first day of the deposit slips is a setting of the practice, which the page itself looks at (PreferenceDateDepositsStarted). */
+function useDeposits(): Run {
+  const { save } = useSave("savePreferences");
+  const today = useToday();
+  return useMemo(
+    () => async (_, Mode) => {
+      const PrefName = "DateDepositsStarted";
+      try {
+        const { data } = await ask("listPreferences", { Query: { PrefName } });
+        const ValueOld = data.Items[0]?.ValueString ?? null;
+        if ((ValueOld ?? "") >= addMonths(today, -1)) return { ok: true, found: { count: 0, log: "", references: [] } };
+        let log = "Deposit start date needs to be reset.";
+        if (Mode === "Fix") {
+          const saved = await save({ Body: { Items: [{ PrefName, ValueString: addDays(today, -21), ValueOld }] } });
+          if (!saved.ok) return saved;
+          log = "Deposit start date reset.";
+        }
+        return { ok: true, found: { count: 1, log, references: [] } };
+      } catch (error) {
+        return { ok: false, error };
+      }
+    },
+    [save, today],
+  );
+}
+
 type MaintenanceOperation = Extract<keyof Operations, `run${string}MaintenanceCheck`>;
 
 /** One line for each area, always the same ones: hooks may not change their number. */
@@ -85,6 +117,7 @@ export function useRunners(): Readonly<Record<Area, Run>> {
     Appointments: useArea("runAppointmentsMaintenanceCheck"),
     Claims: useArea("runClaimsMaintenanceCheck"),
     Clinical: useArea("runClinicalMaintenanceCheck"),
+    Deposits: useDeposits(),
     Email: useEmail(),
     Images: useArea("runImagesMaintenanceCheck"),
     Insurance: useArea("runInsuranceMaintenanceCheck"),
@@ -107,6 +140,7 @@ export const areas = [
   "Appointments",
   "Claims",
   "Clinical",
+  "Deposits",
   "Email",
   "Images",
   "Insurance",

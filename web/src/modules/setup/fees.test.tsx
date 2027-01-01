@@ -136,8 +136,8 @@ test("the file of a schedule, and reading it", () => {
 
 test("how a tool went, in words", () => {
   const run = { State: "Done", FeeScheds: 2, Inserted: 3, Updated: 0, Deleted: 1, Unchanged: 0, Skipped: 0 } as Run;
-  expect(endText("CopyCode", run)).toBe("Done: 2 fee schedules copied, 3 fees added, 1 fees deleted.");
-  expect(endText("Clear", { ...run, Inserted: 0, Deleted: 0 })).toBe("Done: Nothing was changed.");
+  expect(endText("CopyCode", run)).toBe("2 fee schedules copied, 3 fees added, 1 fees deleted.");
+  expect(endText("Clear", { ...run, Inserted: 0, Deleted: 0 })).toBe("Nothing was changed.");
   expect(endText("Copy", { ...run, State: "Cancelled" })).toMatch(/^Stopped/);
 });
 
@@ -257,7 +257,7 @@ test("an increase shows what it does, asks what the server wants to know, and is
     }),
   );
   await screen.findByText(/2 of 5/);
-  await screen.findByText("Done: 5 fees changed.", {}, { timeout: 4_000 });
+  await screen.findByText("5 fees changed.", {}, { timeout: 4_000 });
 });
 
 test("marked plans get another fee schedule", async () => {

@@ -14,8 +14,9 @@ Checks and fixes that the server runs over the practice's records. The windows a
 | Results | What the server says of each, or that nothing was needed. **Show me everything** has it say more |
 | Stop DBM | After the check that is running |
 | A check that fails | The run ends there, as in the window. When its answer was lost, the page says to look at **Runs** and runs nothing again |
-| Break Down | For the checks that have one: what was found, line by line, with links to the patients that the server names |
-| One patient | Only the checks that can be run for one |
+| Break Down | For the checks that have one: what was found, line by line, with links to the patients that the server names. That of `ClaimPaymentCheckAmt` also marks payments as partial, so a question stands before it |
+| Explain | What a check means, how a person puts right what it found, and why it happens: the words of the window, in `maintenance/explain.data.ts` |
+| One patient | Only the checks that can be run for one; `ProcedurelogDeletedWithAttachedIncome` stands only here |
 | Old | Checks for one time that were run |
 | Tools | Each first asks the server how much there is to do, says it, and begins after a question |
 | Runs | What was run, by whom and how it ended, the last 30 days at first |
@@ -26,15 +27,15 @@ Checks and fixes that the server runs over the practice's records. The windows a
 `runProgramLinksMaintenanceCheck`, `runSecurityMaintenanceCheck`, `runSetupMaintenanceCheck`, `runSuppliesMaintenanceCheck`, `runTasksMaintenanceCheck`, `runTimeCardMaintenanceCheck`,
 `runTreatPlansMaintenanceCheck`, `repairRecallsWithMissingType`, `repairRecallTriggersWithBadCode`; for the tools `cleanInvalidCharacters`, `cleanNotesWhiteSpace`, `replaceNullTexts`, `clearOldTransactionTexts`, `recalculateDroppedPlanEstimates`; `getBackupStatus`, `logStepWithoutBackup`.
 
-`maintenance/checks.data.ts` has the checks with the operations that know them; a test holds it against the specification. `DatesNoZeros` and a few others are run in several areas, one after the other.
+`maintenance/checks.data.ts` has the checks with the operations that know them; a test holds it against the specification. `DatesNoZeros` and a few others are run in several areas, one after the other; `ClaimPaymentCheckAmt` has its break down in another area than its check.
+`PreferenceDateDepositsStarted` is the page's own: it looks at the setting `DateDepositsStarted`, and its fix saves the day three weeks ago, as the Windows app does through the API.
 
 ## What is missing
 
 | What | Why |
 |---|---|
-| Explain | The long descriptions stand in the Windows app only |
 | **Print** | Printing of lists comes for all pages together. **Save** is there |
-| The checks `DepositsWithNoPayments`, `PreferenceDateDepositsStarted`, and the Canadian ones | None of these operations takes the first two (X2 in [parity.md](../parity.md#operations-that-are-missing)); the Windows app has them |
+| The Canadian checks | For practices in Canada; the Windows app shows them only there |
 | `MySQLServerOptionsValidate`, and the tools InnoDB, Optimize and Redundant Indexes | Work of the server's administrator |
 | The tools Appt Procs, Conversion Payment Dates (`FormDatabaseMaintConvPayDates`), Ins Pay Fix (`FormInsPayFix`), Insurance Plan Type, Pay Plan Payments, Repeat Charge | The Windows app has them; the page names each |
 | Tokens (`FormXchargeTokenTool`) | X-Charge is a program on the computer |

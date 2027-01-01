@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { checks } from "./checks.data";
+import { explanations } from "./explain.data";
 import { areas } from "./runners";
 import { viaChecks } from "./tools.data";
 
@@ -13,6 +14,7 @@ const line = (name: string) =>
 function takenBy(area: string): ReadonlySet<string> {
   // These have an operation each.
   if (area === "Recalls") return new Set(["RecallsWithInvalidRecallType", "RecallTriggerDeleteBadCodeNum"]);
+  if (area === "Deposits") return new Set(["PreferenceDateDepositsStarted"]);
   const own = line(area === "Email" ? "runEmailMaintenance" : `run${area}MaintenanceCheck`);
   const field = /Body: \{ (?:Check|Name): (Schemas\["(\w+)"\]|[^;]+);/.exec(own);
   const union = field?.[2] ? line(field[2]) : (field?.[1] ?? "");
@@ -28,6 +30,11 @@ test("each check is run by operations that know it, and each stands there once",
   expect(wrong).toEqual([]);
   expect(new Set(checks.map(([name]) => name)).size).toBe(checks.length);
   expect(checks.every(([, own]) => own.length > 0)).toBe(true);
+});
+
+test("each explanation belongs to a check that is listed", () => {
+  const known = new Set(checks.map(([name]) => name));
+  expect(Object.keys(explanations).filter((name) => !known.has(name))).toEqual([]);
 });
 
 test("one that runs for one patient does so in all of its areas", () => {
