@@ -19,7 +19,7 @@ workspace = true
 
 [dependencies]
 api-client = { path = "../api-client" }
-axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "query", "tokio"] }
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "query", "tokio", "ws"] }
 futures-util = { version = "0.3.34", default-features = false }
 getrandom = "0.4.4"
 hyper = { version = "1.13.1", features = ["http1", "http2", "server"] }
@@ -39,5 +39,8 @@ zeroize = { version = "1.9.2", features = ["serde"] }
 [dev-dependencies]
 api-client = { path = "../api-client", features = ["plain"] }
 helper = { path = "../helper" }
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "pem", "ring"] }
+rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
 tokio = { version = "1.55.1", features = ["io-util"] }
 tower = { version = "0.5.3", features = ["util"] }
