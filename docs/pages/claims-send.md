@@ -51,7 +51,9 @@ are `FormXConnectValidation` and `FormEdsValidation`, the reports `FormClaimRepo
   nobody has to filter for it. It stops at the first one that isn't taken; what went before stays sent.
 - The problems stand in a panel at the right, beside the list: **Send 4, with the warning**, **Send only the 3**, **Close**.
 - An answer that was lost is never followed by a second send. The page says so, and the history shows what went.
-- **Validate**, **Print**, **Labels**, **Blank form**, **Procs Not Billed** and **Outstanding Claims** are under `…`.
+- Beside Send stands **Validate Claims**. **Print**, **Labels**, **Blank Form**, **Claims held**, **Outstanding Claims**, **Procs Not Billed** and
+  **Refresh** are under `…`.
+- On a small screen what a claim lacks stays in view. How it is sent is in the menu of a column's head.
 
 **Keys:** arrows move, Space marks, Enter opens the claim, `/` goes to the filter.
 
@@ -66,6 +68,7 @@ are `FormXConnectValidation` and `FormEdsValidation`, the reports `FormClaimRepo
 | Choosing another clearinghouse for a send | The server sends each claim through the one that is set for its payer |
 | Sending where the Windows app sends the claims itself | The button says so; the claims are sent there |
 | The warning that attachments are set to go by mail though the payer takes them electronically | With the server after 1.0.0 |
+| Print, Preview, Labels, Blank Form | Claim forms and labels are printed in the Windows app for now |
 | Get Reports | The reports of claims that the server sends come by themselves. Files in a folder of a computer are for the Windows app |
 
 ## Related

@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// For tests only: the whole frame with the made-up practice of made-up/, and what the page asked it.
+import { act, cleanup, render } from "@testing-library/react";
+import { vi } from "vitest";
+import { Frame } from "../../app/Frame";
+import { begin, lists, Refusal } from "./made-up/billing.mjs";
+
+export const today = "2026-12-31";
+
+export interface Asked {
+  name: string;
+  query: URLSearchParams;
+  headers: Headers;
+  // biome-ignore lint/suspicious/noExplicitAny: what a page sends is looked at member by member
+  body: any;
+}
+type Instead = (asked: Asked) => object | undefined;
+
+class Stream extends EventTarget {
+  close() {}
+}
+
+/** Opens the page at an address. `instead` may answer before the made-up practice does: a body, or a `Refusal` thrown. */
+export function open(
+  address: string,
+  { has, instead, prefs = {} }: { has: readonly string[]; instead?: Instead; prefs?: Record<string, string> },
+): { asked: Asked[]; of: (name: string) => Asked[] } {
+  cleanup();
+  const answer = begin(today);
+  const asked: Asked[] = [];
+  const User = { UserNum: 1, UserName: "Front Desk" };
+  const fixed: Record<string, (query: URLSearchParams) => object> = {
+    "GET /app/session": () => ({
+      SessionId: "s1",
+      CsrfToken: "c",
+      User,
+      EndsAt: "2030-01-01T00:00:00Z",
+      IdleMinutes: 20,
+      Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
+      Version: "0",
+    }),
+    "GET /auth/me": () => ({ User, Permissions: has.map((PermType) => ({ PermType })) }),
+    "GET /capabilities": () => ({ TimeZone: "America/Los_Angeles" }),
+    "GET /referencedata": (query) => ({
+      Items: (query.get("Lists") ?? "").split(",").map((Name) => ({ Name, Version: "1", Rows: rowsOf(Name, prefs) })),
+      ServerDateTime: `${today}T09:08:00-08:00`,
+    }),
+  };
+  const serve = async (
+    url: string,
+    { method = "GET", headers, body }: { method?: string; headers: HeadersInit; body?: string },
+  ) => {
+    const { pathname, searchParams: query } = new URL(url, "http://localhost");
+    const path = pathname.replace(/^\/api\/v1/, "");
+    const name = `${method} ${path}`;
+    const one: Asked = { name, query, headers: new Headers(headers), body: body && JSON.parse(body) };
+    asked.push(one);
+    const say = (given: unknown, status: number) =>
+      new Response(given === undefined ? null : JSON.stringify(given), {
+        status,
+        headers: { "Content-Type": "application/json", ...(method === "GET" && { "Openpms-As-Of": "a.1" }) },
+      });
+    try {
+      const given = fixed[name]?.(query) ?? instead?.(one) ?? answer(method, path, query, one.body)?.body ?? undefined;
+      return say(given, given === undefined ? 204 : 200);
+    } catch (fault) {
+      if (fault instanceof Refusal) return say(fault.problem, fault.problem.status);
+      throw fault;
+    }
+  };
+  vi.stubGlobal("fetch", serve);
+  vi.stubGlobal("EventSource", Stream);
+  Element.prototype.scrollIntoView = () => {};
+  history.replaceState(null, "", address);
+  act(() => void render(<Frame />));
+  return { asked, of: (name) => asked.filter((one) => one.name === name) };
+}
+
+const rowsOf = (name: string, prefs: Record<string, string>): readonly object[] => {
+  const rows = lists[name] ?? [];
+  if (name !== "Prefs") return rows;
+  const all = {
+    ...Object.fromEntries(rows.map((one) => Object.values(one).slice(1, 3) as [string, string])),
+    ...prefs,
+  };
+  return Object.entries(all).map(([PrefName, ValueString]) => ({ PrefName, ValueString }));
+};

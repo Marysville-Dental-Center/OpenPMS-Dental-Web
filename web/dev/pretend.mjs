@@ -6,6 +6,7 @@
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import * as book from "../src/modules/appointments/made-up/day.mjs";
+import { begin as beginBilling, lists as billingLists, Refusal } from "../src/modules/billing/made-up/billing.mjs";
 import { withPeople } from "./people.mjs";
 import { treatmentPlanAnswers } from "./treatment-plans.mjs";
 
@@ -70,6 +71,14 @@ const users = [
       "AppointmentMove",
       "AppointmentResize",
       "TPModule",
+      "AccountModule",
+      "ClaimSend",
+      "ClaimView",
+      "ClaimDelete",
+      "InsPayCreate",
+      "InsPayEdit",
+      "DepositSlips",
+      "Billing",
     ],
   },
   {
@@ -239,7 +248,11 @@ const routes = {
     return {
       Items: book.referenceData(Lists.split(",")).map((one, at) => ({
         ...one,
-        Rows: [...one.Rows, ...Items[at].Rows.map((row) => ({ IsHidden: one.Name === "Providers", ...row }))],
+        Rows: [
+          ...one.Rows,
+          ...Items[at].Rows.map((row) => ({ IsHidden: one.Name === "Providers", ...row })),
+          ...(billingLists[one.Name] ?? []),
+        ],
       })),
       ServerDateTime: new Date().toISOString(),
     };
@@ -323,6 +336,7 @@ const routes = {
 const patterns = [
   ...treatmentPlanAnswers(patients, (status, code, title, more) => new Problem(status, code, title, more)),
 ];
+const billing = beginBilling(today);
 const open = new Set(["GET /app/signin", "POST /app/signin/trial"]);
 
 const server = createServer(async (request, answer) => {
@@ -357,15 +371,17 @@ const server = createServer(async (request, answer) => {
     const route =
       routes[number ? name.replace(`/${number}`, "/{}") : name] ??
       (answers && ((from) => answers(from, url.searchParams, ...name.match(pattern).slice(1))));
-    if (!route) throw new Problem(404, "operation_not_allowed", "Not on the list");
     let text = "";
     for await (const part of request) text += part;
     const given = text ? JSON.parse(text) : Object.fromEntries(url.searchParams);
-    const body = route(session, given, answer, request, Number(number));
+    const made = route ? null : billing(request.method, url.pathname.replace("/api/v1", ""), url.searchParams, given);
+    if (!route && !made) throw new Problem(404, "operation_not_allowed", "Not on the list");
+    const body = route ? route(session, given, answer, request, Number(number)) : made.body;
     if (request.method === "GET") answer.setHeader("Openpms-As-Of", `${series}.${eventNum}`);
     say(200, body);
   } catch (error) {
     if (error instanceof Problem) say(error.body.status, error.body, "application/problem+json");
+    else if (error instanceof Refusal) say(error.problem.status, error.problem, "application/problem+json");
     else
       say(
         500,

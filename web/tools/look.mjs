@@ -31,6 +31,8 @@ const addresses = [
   "/patients/914/treatment-plan",
   "/patients/915/treatment-plan",
   "/appointments/book",
+  "/insurance/claims",
+  "/insurance/claims?view=history",
   "/setup",
   "/tools",
   "/setup/appointments/operatories",
@@ -191,7 +193,9 @@ try {
     await page.run(`localStorage.setItem("openpms-density", "${density}")`);
     for (const address of addresses) {
       await page.send("Page.navigate", { url: site + address });
-      await page.until(`location.pathname === "${address}" && document.querySelector("main")?.querySelector("h1, h2")`);
+      await page.until(
+        `location.pathname + location.search === "${address}" && document.querySelector("main")?.querySelector("h1, h2")`,
+      );
       await check(page, `${address}, ${size}`);
     }
     await page.send("Page.navigate", { url: `${site}/patients/912/account` });

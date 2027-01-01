@@ -1,0 +1,311 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The view "Waiting to Send": filters, the list, what goes with Send, and what became of the last week.
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useApi } from "../../../app/data";
+import { Link } from "../../../app/Link";
+import { useTell } from "../../../app/notice";
+import { useSave } from "../../../app/saving";
+import { Bar } from "../../../ui/Bar";
+import { Button } from "../../../ui/Button";
+import { useAsk } from "../../../ui/Dialog";
+import { useToday } from "../../../ui/dates";
+import type { Key } from "../../../ui/grid/select";
+import { Status } from "../../../ui/Mark";
+import { MenuButton } from "../../../ui/Menu";
+import styles from "../Billing.module.css";
+import type { Words } from "../lists";
+import { Find, Foot, laterEntry, useGo, wordsFor } from "../parts";
+import { firstQuestion, weekOf } from "./history";
+import { WeekSums } from "./Sent";
+import { useChecks } from "./useChecks";
+import { useSending } from "./useSending";
+import { WaitingList } from "./WaitingList";
+import {
+  type Claim,
+  chosenOf,
+  claimName,
+  countByClinic,
+  countStates,
+  countToSend,
+  type Filter,
+  nextUnsent,
+  shownOf,
+} from "./waiting";
+
+const nobody: ReadonlySet<Key> = new Set();
+const sentByProgram = "The claims are sent in the Windows app. They can be looked at and corrected here.";
+
+export function ToSend({
+  claims,
+  words,
+  isCanada,
+  head,
+  reread,
+}: {
+  claims: readonly Claim[];
+  words: Words;
+  isCanada: boolean;
+  /** The title row of the page, with these buttons. */
+  head: (actions: ReactNode) => ReactNode;
+  reread: () => Promise<readonly Claim[] | undefined>;
+}) {
+  const today = useToday();
+  const go = useGo();
+  const [filter, setFilter] = useState<Filter>({});
+  const [marked, setMarked] = useState(nobody);
+  const shown = useMemo(() => shownOf(claims, filter, words), [claims, filter, words]);
+  const clock = useMemo(() => ({ today }), [today]);
+  const { checks, checkedAt, isChecking, validate } = useChecks();
+
+  // Where the practice wants it, everything is checked once when the page opens.
+  const isChecked = useRef(!words.isOn("ClaimsSendWindowValidatesOnLoad"));
+  useEffect(() => {
+    if (isChecked.current) return;
+    isChecked.current = true;
+    void validate(claims);
+  }, [claims, validate]);
+
+  const latest = useRef(reread);
+  latest.current = reread;
+  const readAgain = useCallback(() => latest.current(), []);
+  const onSent = useCallback((nums: readonly number[]) => {
+    setMarked((before) => new Set([...before].filter((key) => !nums.includes(Number(key)))));
+  }, []);
+  const { doing, wrong, setWrong, send } = useSending({
+    hasClinics: words.clinics.length > 0,
+    checks,
+    reread: readAgain,
+    validate,
+    onSent,
+  });
+  const { remove, settle } = useRowSaves(setWrong);
+
+  const owner = useApi("getClaimsOwner", {}).data?.data;
+  const isElsewhere = Boolean(owner?.LegacyProgram || owner?.SendingOnly);
+  const nums = useMemo(() => new Set([...marked].map(Number)), [marked]);
+  const chosen = chosenOf(shown, nums, "send");
+  const count = countToSend(chosen, checks);
+  const why = isElsewhere ? sentByProgram : count === 0 ? "No e-claim here can go now." : undefined;
+  const toCheck = nums.size > 0 ? shown.filter(({ ClaimNum }) => nums.has(ClaimNum)) : shown;
+  const check = async () => {
+    const answer = await validate(toCheck);
+    if (!answer.ok) setWrong(wordsFor(answer.error));
+  };
+  const sending = doing === "checking" ? "Checking" : doing === "sending" ? "Sending" : null;
+  return (
+    <>
+      {head(
+        <>
+          <Button
+            busy={isChecking}
+            onPress={() => void check()}
+            why={toCheck.length === 0 ? "No claims here." : undefined}
+          >
+            Validate Claims
+          </Button>
+          <Button kind="primary" busy={doing !== null} why={why} onPress={() => void send(chosen)}>
+            {sending ?? `Send ${count} ${count === 1 ? "E-Claim" : "E-Claims"}`}
+          </Button>
+          <MenuButton
+            icon="more"
+            iconOnly
+            entries={[
+              laterEntry("Print"),
+              laterEntry("Labels"),
+              laterEntry("Blank Form"),
+              "line",
+              { text: "Claims held", onSelect: () => go("/insurance/held") },
+              { text: "Outstanding Claims", onSelect: () => go("/reports/outstanding-insurance-claims") },
+              { text: "Procs Not Billed", onSelect: () => go("/reports/procedures-not-billed-to-insurance") },
+              "line",
+              { text: "Refresh", onSelect: () => void reread() },
+            ]}
+          >
+            More for Send Claims
+          </MenuButton>
+        </>,
+      )}
+      <Filters claims={claims} words={words} filter={filter} onFilter={setFilter} />
+      {wrong && (
+        <Bar kind="danger" onClose={() => setWrong(null)}>
+          <span className={styles.words}>{wrong}</span>
+        </Bar>
+      )}
+      <WaitingList
+        claims={shown}
+        checks={checks}
+        clock={clock}
+        words={words}
+        marked={marked}
+        onMark={setMarked}
+        onDelete={(claim) => void remove(claim)}
+        onSettle={(claim, outcome) => void settle(claim, outcome)}
+      />
+      <Foot>
+        <Sums {...countStates(shown, checks, clock)} at={checkedAt} />
+        <Link to="/insurance/held">Claims held</Link>
+      </Foot>
+      <LastWeek isCanada={isCanada} today={today} />
+    </>
+  );
+}
+
+function Filters({
+  claims,
+  words,
+  filter,
+  onFilter,
+}: {
+  claims: readonly Claim[];
+  words: Words;
+  filter: Filter;
+  onFilter: (filter: Filter) => void;
+}) {
+  const hasClinics = words.clinics.length > 0;
+  const byClinic = countByClinic(claims, filter.tracking);
+  const next = nextUnsent(
+    words.clinics.map(({ num }) => num),
+    filter.clinics ?? [],
+    byClinic,
+  );
+  const trackings = words.defs("ClaimCustomTracking");
+  const text = (name: "carrier" | "procedure" | "provider", label: string) => (
+    <Find label={label} value={filter[name] ?? ""} onChange={(value) => onFilter({ ...filter, [name]: value })} />
+  );
+  return (
+    <div className={styles.filters}>
+      {hasClinics && (
+        <>
+          <MenuButton
+            entries={[
+              {
+                text: "All clinics",
+                isChecked: !filter.clinics?.length,
+                onSelect: () => onFilter({ ...filter, clinics: [] }),
+              },
+              ...words.clinics.map(({ num, name }) => ({
+                text: `${name} (${byClinic.get(num) ?? 0})`,
+                isChecked: filter.clinics?.includes(num) ?? false,
+                onSelect: () => onFilter({ ...filter, clinics: [num] }),
+              })),
+            ]}
+          >
+            {filter.clinics?.length ? filter.clinics.map(words.clinic).join(", ") : "All clinics"}
+          </MenuButton>
+          <Button
+            onPress={() => next !== undefined && onFilter({ ...filter, clinics: [next] })}
+            why={next === undefined ? "No other clinic has claims that wait." : undefined}
+          >
+            Next Unsent
+          </Button>
+        </>
+      )}
+      {trackings.length > 0 && (
+        <MenuButton
+          entries={[
+            {
+              text: "All",
+              isChecked: !filter.tracking,
+              onSelect: () => onFilter({ ...filter, tracking: undefined }),
+            },
+            ...trackings.map(({ num, name }) => ({
+              text: name,
+              isChecked: filter.tracking === num,
+              onSelect: () => onFilter({ ...filter, tracking: num }),
+            })),
+          ]}
+        >
+          {`Custom tracking: ${filter.tracking ? words.def(filter.tracking) : "all"}`}
+        </MenuButton>
+      )}
+      {text("carrier", "Carrier")}
+      {text("procedure", "Procedure")}
+      {text("provider", "Provider")}
+    </div>
+  );
+}
+
+function Sums({
+  ready,
+  paper,
+  missing,
+  warning,
+  unchecked,
+  open,
+  at,
+}: ReturnType<typeof countStates> & { at: number | null }) {
+  const time = at && new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return (
+    <>
+      <span>
+        <strong>{ready}</strong> ready{paper > 0 && `, ${paper} of them on paper`}
+      </span>
+      {missing > 0 && (
+        <span>
+          <strong>{missing}</strong> with missing info
+        </span>
+      )}
+      {warning > 0 && (
+        <span>
+          <strong>{warning}</strong> with a warning
+        </span>
+      )}
+      {unchecked > 0 && <span className={styles.quiet}>{`${unchecked} checked when sent`}</span>}
+      {open > 0 && <Status kind="attention">{`${open} being sent`}</Status>}
+      {time && <span className={styles.quiet}>{`Checked at ${time}`}</span>}
+    </>
+  );
+}
+
+/** What became of the last week, in one line. */
+function LastWeek({ isCanada, today }: { isCanada: boolean; today: string }) {
+  const answer = useApi("getClaimHistory", { Query: firstQuestion(today, isCanada) });
+  const items = answer.data?.data.Items;
+  if (!items) return null;
+  return (
+    <Foot>
+      <strong>History, last 7 days</strong>
+      <WeekSums week={weekOf(items)} />
+      <Link to="/insurance/claims?view=history">Open History</Link>
+    </Foot>
+  );
+}
+
+const screens = [{ name: "getClaimsToSend" as const, inputs: {} }];
+
+/** Delete, and what became of a claim of which nobody knows whether it went. */
+function useRowSaves(setWrong: (wrong: string | null) => void) {
+  const ask = useAsk();
+  const tell = useTell();
+  const { save: deleteClaim } = useSave("deleteClaimWithProcedures");
+  const { save: settleSend } = useSave("settleLegacyClaimSend");
+  const finish = (answer: { ok: true } | { ok: false; error: unknown }, text: string) => {
+    if (answer.ok) tell({ kind: "done", text });
+    else setWrong(wordsFor(answer.error));
+  };
+  const remove = async (claim: Claim) => {
+    const isSure = await ask({ title: "Delete this claim?", text: claimName(claim), yes: "Delete", isDanger: true });
+    if (!isSure) return;
+    finish(await deleteClaim({ Path: { ClaimNum: claim.ClaimNum } }, { screens }), "The claim is deleted.");
+  };
+  const settle = async (claim: Claim, Outcome: "Sent" | "NotSent") => {
+    const LegacySendNum = claim.LegacySend?.LegacySendNum;
+    if (LegacySendNum === undefined) return;
+    const isSure =
+      Outcome === "Sent" ||
+      (await ask({
+        title: "Did it not go out?",
+        text: `${claimName(claim)}. Say so only when the payer or the clearinghouse told you that it does not have the claim. Then it can be sent again.`,
+        yes: "It did not go out",
+        no: "Leave it as it is",
+        isDanger: true,
+      }));
+    if (!isSure) return;
+    const Body = { Outcome, ClaimNums: [claim.ClaimNum] };
+    finish(
+      await settleSend({ Path: { LegacySendNum }, Body }, { screens }),
+      Outcome === "Sent" ? "The claim is marked as sent." : "The claim can be sent again.",
+    );
+  };
+  return { remove, settle };
+}
