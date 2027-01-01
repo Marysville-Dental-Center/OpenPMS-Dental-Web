@@ -374,7 +374,39 @@ test("the import window says what is to be compared, and an address as one thing
   chart.Patient = { ...chart.Patient, Address: "1 Made-up Street", City: "", Zip: "99999" };
   openAt("/patients/912/forms?Import=761&Is=eForm");
   // The city is empty in the chart, and belongs to another street. The zip that the form lacks would stay beside the new one.
-  await screen.findByText("To be compared with the chart: Address, City, Zip.");
+  await screen.findByText(/^To be compared with the chart: Address, City, Zip\./);
+  // The tick is the staff's, and what would stay is said above the address, before anybody presses Import.
+  const street = screen.getByRole<HTMLInputElement>("checkbox", { name: "Import Address" });
+  expect(street.checked).toBe(true);
+  const said = screen
+    .getByText("Beside the new Address, City the chart's own stays: Zip “99999” (the form gives none).")
+    .closest("tr");
+  expect(said?.nextElementSibling).toBe(street.closest("tr"));
+  await expectNoAxeFaults();
+  // Without the city it is the same street question; without both nothing is new.
+  fireEvent.click(screen.getByRole("checkbox", { name: "Import City" }));
+  screen.getByText("Beside the new Address the chart's own stays: Zip “99999” (the form gives none).");
+  fireEvent.click(street);
+  expect(screen.queryByText(/Beside the new/)).toBeNull();
+});
+
+test("a part that somebody leaves out is named as well, and the phone of the old emergency contact", async () => {
+  const text = (number: number, DbLink: string, answer: string) =>
+    field(number, "TextField", DbLink, answer, { DbLink });
+  form.Fields = [
+    text(8, "Address", "2 Invented Road"),
+    text(9, "City", "Sampleton"),
+    text(10, "ICEName", "Otto Sample"),
+  ];
+  chart.Patient = { ...chart.Patient, Address: "1 Made-up Street", City: "Oldham Example" };
+  chart.Note = { ICEName: "Jon Demo", ICEPhone: "(555) 555-0142" };
+  openAt("/patients/912/forms?Import=761&Is=eForm");
+  await screen.findByText(
+    "Beside the new ICE Name the chart's own stays: ICE Phone “(555) 555-0142” (the form gives none).",
+  );
+  expect(screen.queryByText(/Beside the new Address/)).toBeNull();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Import City" }));
+  screen.getByText("Beside the new Address the chart's own stays: City “Oldham Example” (not ticked).");
 });
 
 test("where nothing is written over, nothing is to be compared", async () => {

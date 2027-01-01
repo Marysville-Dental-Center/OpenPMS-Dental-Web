@@ -22,7 +22,17 @@ import { wentWrong } from "../fill/saves";
 import { listOf } from "../reading";
 import { Cards } from "./Cards";
 import styles from "./Import.module.css";
-import { type Around, changedSince, type Edits, hasNewInsurance, isNew, type Row, stopsOf, toCompare } from "./rows";
+import {
+  type Around,
+  changedSince,
+  type Edits,
+  hasNewInsurance,
+  isNew,
+  mixedOf,
+  type Row,
+  stopsOf,
+  toCompare,
+} from "./rows";
 import { ValueField } from "./ValueField";
 
 const title = "Import";
@@ -117,6 +127,9 @@ export function ImportAnswers<A extends Around>({
 
   // As the form came, whatever somebody has ticked since.
   const compared = useMemo(() => toCompare(source.rowsOf(around), around.chart), [source, around]);
+
+  /** As it stands now: another tick, and it may be gone. */
+  const mixed = mixedOf(rows, around.chart);
 
   const isOpen = message?.is === "open";
   const isBusy = isSaving || adding.isSaving || isLooking;
@@ -297,7 +310,14 @@ export function ImportAnswers<A extends Around>({
             {message.text}
           </Bar>
         )}
-        {compared.length > 0 && <Bar kind="info">{`To be compared with the chart: ${compared.join(", ")}.`}</Bar>}
+        {compared.length > 0 && (
+          <Bar kind={mixed.length > 0 ? "warning" : "info"}>
+            {`To be compared with the chart: ${compared.join(", ")}.`}
+            {mixed.length > 0 && (
+              <strong> Old parts would stay beside new ones: it says which at the lines below.</strong>
+            )}
+          </Bar>
+        )}
         {archived && <Bar kind="info">Archived patients in the family will not be updated.</Bar>}
         {hasInsurance && (
           <Bar
@@ -345,16 +365,26 @@ export function ImportAnswers<A extends Around>({
                   {rows
                     .filter((row) => row.section === section)
                     .map((row) => (
-                      <Line
-                        key={row.key}
-                        row={row}
-                        around={around}
-                        PatNum={PatNum}
-                        isShut={isOpen || isBusy}
-                        isChanging={changing === row.key}
-                        onChanging={(isOn) => setChanging(isOn ? row.key : null)}
-                        onEdit={(change) => edit(row.key, change)}
-                      />
+                      <Fragment key={row.key}>
+                        {mixed
+                          .filter(({ above }) => above === row.key)
+                          .map(({ text }) => (
+                            <tr key={text} className={styles.mixed}>
+                              <td colSpan={5}>
+                                <span>{text}</span>
+                              </td>
+                            </tr>
+                          ))}
+                        <Line
+                          row={row}
+                          around={around}
+                          PatNum={PatNum}
+                          isShut={isOpen || isBusy}
+                          isChanging={changing === row.key}
+                          onChanging={(isOn) => setChanging(isOn ? row.key : null)}
+                          onEdit={(change) => edit(row.key, change)}
+                        />
+                      </Fragment>
                     ))}
                 </Fragment>
               ))}

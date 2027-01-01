@@ -358,6 +358,50 @@ export function toCompare(rows: readonly Row[], { Patient, Note }: Chart): reado
   ];
 }
 
+/** What of the chart would stand beside something new, as the lines are ticked now. */
+export interface Mixed {
+  /** The line above which it is said: the first of them. */
+  above: string;
+  text: string;
+}
+/**
+ * A new street beside the chart's old city: nobody lives there. So it is with a new name beside the old phone of the emergency contact. It is for
+ * the staff to decide, and the page says which of the chart's own parts stay.
+ */
+export function mixedOf(rows: readonly Row[], { Patient, Note }: Chart): readonly Mixed[] {
+  const mixed = (chart: readonly (readonly [key: string, name: string, now: string])[]): readonly Mixed[] => {
+    const parts = chart.map(([key, name, before]) => {
+      const row = rows.find((one) => one.key === key);
+      const now = before.trim();
+      const isOnForm = Boolean(row?.given?.trim());
+      const isSame = Boolean(row) && isOnForm && isAlike(now, row?.value ?? "", key === "ICEPhone");
+      const isNew = Boolean(row?.isTicked) && !isAlike(now, row?.value ?? "", key === "ICEPhone");
+      return { key, name, now, isOnForm, isSame, isNew };
+    });
+    const [first] = parts;
+    const above = parts.find(({ key }) => rows.some((row) => row.key === key))?.key;
+    const isAnother = parts.some((one) => one.isNew && one.now) || (Boolean(first?.now) && !first?.isSame);
+    const fresh = parts.filter((one) => one.isNew);
+    const stays = parts.filter((one) => one.now && !one.isNew && !one.isSame);
+    if (!above || stays.length === 0 || !isAnother || fresh.length === 0) return [];
+    const named = (one: (typeof parts)[number]) =>
+      `${one.name} “${one.now}” (${one.isOnForm ? "not ticked" : "the form gives none"})`;
+    return [
+      {
+        above,
+        text: `Beside the new ${fresh.map(({ name }) => name).join(", ")} the chart's own ${stays.length === 1 ? "stays" : "stay"}: ${stays.map(named).join(", ")}.`,
+      },
+    ];
+  };
+  return [
+    ...mixed(street.map((key) => [key, key, String(Patient[key] ?? "")] as const)),
+    ...mixed([
+      ["ICEName", "ICE Name", Note.ICEName],
+      ["ICEPhone", "ICE Phone", Note.ICEPhone],
+    ]),
+  ];
+}
+
 const addressFields = [
   ..."addressAndHmPhoneIsSameEntireFamily Address Address2 City State StateNoValidation Zip HmPhone".split(" "),
 ];

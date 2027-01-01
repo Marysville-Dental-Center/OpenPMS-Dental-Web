@@ -122,6 +122,21 @@
   background: var(--accent-subtle);
 }
 
+/* Said above an address of which the chart would keep a part. It stays whole on a phone, where the lines move sideways */
+.mixed {
+  background: var(--warning-subtle);
+  color: var(--warning-text);
+  font-weight: var(--bold);
+}
+
+.mixed span {
+  position: sticky;
+  left: var(--space-3);
+  display: block;
+  width: fit-content;
+  max-width: calc(100vw - 2 * var(--page-side) - 2 * var(--space-3));
+}
+
 .none,
 .hint {
   color: var(--text-secondary);
