@@ -649,3 +649,27 @@ test("who signs in a box: said as long as the patient would sign all, and set be
   await screen.findByText("The layout is saved.");
   expect(JSON.stringify(sentFields(page))).toContain("_dentist_signature");
 });
+
+test("Show: kinds of fields are out of view while one works, go with nothing, and come back when one is added", async () => {
+  await open();
+  const paper = () => screen.getByRole("group", { name: /^The layout on paper/ });
+  const all = within(paper()).getAllByRole("button").length;
+  press("Show");
+  fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Fixed text" }));
+  const left = within(paper()).queryAllByRole("button").length;
+  expect(left).toBeLessThan(all);
+  expect(screen.queryByRole("option", { name: /Welcome/ })).toBeNull();
+  // Not one of the layout's fields is gone by it, and nothing is there to be saved.
+  expect(screen.getByText(/8 fields in all languages/)).toBeTruthy();
+  expect(button("Save").getAttribute("aria-disabled")).toBe("true");
+  await expectNoAxeFaults();
+  fireEvent.click(screen.getByRole("menuitem", { name: "None" }));
+  expect(within(paper()).queryAllByRole("button")).toHaveLength(0);
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  expect(button(`Show (${all} hidden)`)).toBeTruthy();
+  press("Add");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Fixed text" }));
+  press("Put it in the middle");
+  expect(await screen.findByRole("option", { name: /Welcome/ })).toBeTruthy();
+  expect(screen.getByRole("option", { name: /New text/ }).getAttribute("aria-selected")).toBe("true");
+});

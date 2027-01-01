@@ -101,6 +101,25 @@ export function Tools({
       ? [...many("Grid", newTables), ...many("Special", newSpecials), ...many("ScreenChart", newCharts)]
       : []),
   ];
+  const kinds = [...new Set(work.there.map(({ field }) => field.FieldType))].toSorted((one, other) =>
+    kindOfField(one).localeCompare(kindOfField(other)),
+  );
+  const away = work.there.length - work.shown.length;
+  /** With many fields on each other one works on some of them alone. */
+  const showing: MenuEntries = [
+    { text: "All", staysOpen: true, onSelect: () => work.setHidden(new Set()) },
+    { text: "None", staysOpen: true, onSelect: () => work.setHidden(new Set(kinds)) },
+    "line",
+    ...kinds.map((kind) => {
+      const isHidden = work.hidden.has(kind);
+      return {
+        text: kindOfField(kind),
+        isChecked: !isHidden,
+        staysOpen: true,
+        onSelect: () => (isHidden ? work.show([kind]) : work.setHidden(new Set([...work.hidden, kind]))),
+      };
+    }),
+  ];
   return (
     <>
       {/* biome-ignore lint/a11y/useSemanticElements: buttons that belong together, no fields of a form */}
@@ -135,7 +154,7 @@ export function Tools({
         {!isDashboard(draft.def) && (
           <Button
             {...closed}
-            {...(!work.shown.some(({ field }) => hasTabOrder(field)) && {
+            {...(!work.there.some(({ field }) => hasTabOrder(field)) && {
               why: "Nothing is typed or chosen on this layout.",
             })}
             pressed={work.counting !== null}
@@ -144,6 +163,7 @@ export function Tools({
             Tab key order
           </Button>
         )}
+        <MenuButton entries={showing}>{away > 0 ? `Show (${away} hidden)` : "Show"}</MenuButton>
         <ChoiceField
           label="Grid"
           value={work.grid}

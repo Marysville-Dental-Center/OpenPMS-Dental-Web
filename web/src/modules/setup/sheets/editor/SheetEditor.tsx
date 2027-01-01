@@ -114,7 +114,9 @@ function Opened({ work }: { work: LayoutWork }) {
     ...noSignature.map((one) => ({ key: "", text: `${noSignatureText}${one ? ` (${languageName(one)})` : ""}.` })),
   ];
   const goTo = (key: string) => {
-    setLanguage(items.find((one) => one.key === key)?.field.Language ?? "");
+    const field = items.find((one) => one.key === key)?.field;
+    setLanguage(field?.Language ?? "");
+    desk.show([field?.FieldType]);
     desk.choose(new Set([key]));
   };
   const now: Whole = useMemo(() => ({ SheetDef: def, Fields: fields }), [def, fields]);
@@ -273,7 +275,7 @@ function Opened({ work }: { work: LayoutWork }) {
                 <Paper
                   ref={desk.paper}
                   draft={draft}
-                  language={language}
+                  shown={desk.shown}
                   chosen={desk.keys}
                   readOnly={readOnly}
                   grid={desk.grid}

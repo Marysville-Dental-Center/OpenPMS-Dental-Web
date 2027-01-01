@@ -346,11 +346,11 @@ function ColorOf({
 const few = 4;
 /** What becomes of its words on paper where its place is too low, and how far it grows; with the way to give it the room. */
 function Room({ work, def, field, readOnly }: { work: DeskWork; def: Def; field: FieldDef; readOnly: boolean }) {
-  const { grown, shown } = work;
+  const { grown, there } = work;
   const missingAt = (Height: number) => linesCutOff(placedOf(def, { key: "", field: { ...field, Height } }));
   const now = Math.max(1, field.Height ?? 0);
   const missing = growthOf(field) === "None" ? missingAt(now) : 0;
-  const pushed = shown.filter(({ key }) => grown?.pushed.includes(key)).map((one) => fieldName(one.field));
+  const pushed = there.filter(({ key }) => grown?.pushed.includes(key)).map((one) => fieldName(one.field));
   const fit = () => {
     let height = now;
     while (height < work.desk.height && missingAt(height) > 0) height++;

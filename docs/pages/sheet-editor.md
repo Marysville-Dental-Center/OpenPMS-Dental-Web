@@ -194,6 +194,7 @@ Everything that the mouse can do has a key. A screen reader hears the field's na
 | Out of it all | Click on an empty place | Escape |
 
 - **Pictures that cover the page** are chosen in the list or with Tab, so that they don't take every click. So is what lies under another field.
+- **Show** takes kinds of fields out of view while one works on others that lie on or under them. It changes nothing of the layout, and what one adds, or goes to from a list, is in view again.
 - **With Alt** one drags freely, without helping lines and grid.
 - **What is added:** fixed text, lines, frames and pictures at any time. Printed fields, and the words in brackets for a fixed text, come from the server (S2); until it says them, the page says that they come with its next version. A new picture file is added in the Windows program.
 - **How far a text grows** on paper shows at the chosen one, with what it pushes down: measured with its words and without them (`growth.ts`).

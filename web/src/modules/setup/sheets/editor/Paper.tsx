@@ -4,7 +4,7 @@
 import { type KeyboardEvent, memo, type PointerEvent, type Ref, useMemo, useRef, useState } from "react";
 import { linesCutOff, type OnPage } from "../../../../app/sheets/measure";
 import { fromArgb } from "../../../../ui/colors";
-import type { Draft, FieldDef } from "./draft";
+import type { Draft, FieldDef, Item } from "./draft";
 import styles from "./Editor.module.css";
 import { hasTabOrder } from "./forms";
 import type { Grown } from "./growth";
@@ -22,7 +22,6 @@ import {
   handlesOf,
   helped,
   inBand,
-  inReadingOrder,
   isMovable,
   placeOfHandle,
   resized,
@@ -49,7 +48,7 @@ const slack = 3;
 export function Paper({
   ref,
   draft,
-  language,
+  shown,
   chosen,
   readOnly,
   grid,
@@ -68,7 +67,8 @@ export function Paper({
 }: {
   ref: Ref<SVGSVGElement>;
   draft: Draft;
-  language: string;
+  /** What one sees of it, in the order of reading. */
+  shown: readonly Item[];
   chosen: ReadonlySet<string>;
   readOnly: boolean;
   /** 0: none. */
@@ -93,17 +93,9 @@ export function Paper({
   /** `key`: of the field that has the keyboard. */
   onKey: (event: KeyboardEvent, key: string | null) => void;
 }) {
-  const { def, items } = draft;
+  const { def } = draft;
   const [gesture, setGesture] = useState<Gesture | null>(null);
   const svg = useRef<SVGSVGElement | null>(null);
-  const shown = useMemo(
-    () =>
-      // Headers are for phones, and stand nowhere on the paper.
-      inReadingOrder(
-        items.filter(({ field }) => (field.Language ?? "") === language && field.FieldType !== "MobileHeader"),
-      ),
-    [items, language],
-  );
   const { width } = pageSize(def);
   const room = useMemo(() => roomOf(def), [def]);
   const ends = useMemo(() => pageEnds(def), [def]);

@@ -41,6 +41,7 @@ import type { LayoutWork } from "./useLayout";
 
 /** Copies, also from one layout to another. Fields of layouts are about nobody. */
 let copies: { fields: readonly FieldDef[]; times: number } = { fields: [], times: 0 };
+type FieldKind = FieldDef["FieldType"];
 /** Each paste goes so much further. */
 const further = 10;
 const byKey = { small: 1, large: 10 };
@@ -79,7 +80,9 @@ export function useDesk(work: LayoutWork, language: string, readOnly: boolean, i
   const [told, tell] = useState("");
   const paper = useRef<SVGSVGElement>(null);
   const desk: Desk = useMemo(() => ({ width: pageSize(draft.def).width, height: roomOf(draft.def) }), [draft.def]);
-  const shown = useMemo(
+  /** Kinds of fields that one doesn't want to see for a while. Nothing of the layout changes by it. */
+  const [hidden, setHidden] = useState<ReadonlySet<FieldKind>>(new Set());
+  const there = useMemo(
     () =>
       isPhone
         ? entriesOf(draft, language).flatMap(({ items }) => items)
@@ -89,6 +92,10 @@ export function useDesk(work: LayoutWork, language: string, readOnly: boolean, i
             ),
           ),
     [draft, language, isPhone],
+  );
+  const shown = useMemo(
+    () => (isPhone || hidden.size === 0 ? there : there.filter(({ field }) => !hidden.has(field.FieldType))),
+    [there, hidden, isPhone],
   );
   // What has been undone or deleted meanwhile, or is of another language, isn't chosen any more.
   const keys = useMemo(
@@ -105,9 +112,9 @@ export function useDesk(work: LayoutWork, language: string, readOnly: boolean, i
   }, [alone, draft]);
   const grown = useMemo(() => {
     if (!alone) return null;
-    const fields = shown.map((item) => placedOf(draft.def, item, growthOf(item.field)));
+    const fields = there.map((item) => placedOf(draft.def, item, growthOf(item.field)));
     return grownBy(fields, alone, desk.width, desk.height);
-  }, [alone, shown, draft.def, desk]);
+  }, [alone, there, draft.def, desk]);
 
   /** With the same fields of the other languages, if one wants it so. Only from the usual language: what one translates is meant for that language alone. */
   const goesAlong = alsoOthers && language === "";
@@ -133,6 +140,10 @@ export function useDesk(work: LayoutWork, language: string, readOnly: boolean, i
     if (!readOnly && keys.size > 0) said(placeText(to(draft, all(draft, keys)), keys));
   };
 
+  const show = (kinds: readonly FieldKind[]) =>
+    setHidden((now) =>
+      kinds.some((one) => now.has(one)) ? new Set([...now].filter((one) => !kinds.includes(one))) : now,
+    );
   const choose = (next: ReadonlySet<string>) => {
     setChosen(next);
     tell("");
@@ -152,6 +163,8 @@ export function useDesk(work: LayoutWork, language: string, readOnly: boolean, i
   };
   const add = (from: Draft, fields: readonly FieldDef[], by: readonly [number, number]) => {
     const { draft: next, keys: fresh } = pasted(from, fields, language, desk, by);
+    // What one adds is to be seen.
+    show(fields.map(({ FieldType }) => FieldType));
     const others = goesAlong ? languages : [];
     change(() => (others.length > 0 ? alsoAdded(next, fresh, others) : next));
     setChosen(fresh);
@@ -200,7 +213,7 @@ export function useDesk(work: LayoutWork, language: string, readOnly: boolean, i
     const isThere =
       FieldName &&
       !isOneOfMany &&
-      shown.some(
+      there.some(
         ({ field }) =>
           field.FieldType === FieldType &&
           field.FieldName === FieldName &&
@@ -296,6 +309,10 @@ export function useDesk(work: LayoutWork, language: string, readOnly: boolean, i
     paper,
     desk,
     shown,
+    there,
+    hidden,
+    setHidden,
+    show,
     keys,
     own,
     grown,
