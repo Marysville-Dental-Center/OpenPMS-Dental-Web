@@ -13,6 +13,7 @@ import { pass } from "../../../../dev/world.mjs";
 import { adjustmentAnswers } from "./adjustments.mjs";
 import { claimAnswers } from "./claims.mjs";
 import { paymentAnswers } from "./payments.mjs";
+import { planAnswers } from "./plans.mjs";
 import { statementAnswers } from "./statements.mjs";
 
 const today = new Date();
@@ -430,6 +431,7 @@ const own = {
     PatientNote: { FamFinancial: "Plan is paid by card each month." },
     PayPlans: [
       payPlan(3501, {
+        Type: "Dynamic",
         PatNum: 912,
         Guarantor: 912,
         Date: tenth(10),
@@ -713,6 +715,20 @@ export function accountAnswers(patients, refuse, change = () => {}) {
     ],
     ...adjustmentAnswers({ entries: ofSamples, patients, codes: numbered, refuse, change }),
     ...statementAnswers({ entries: ofSamples, patients, codes: numbered, refuse, change }),
+    ...planAnswers({
+      entries: ofSamples,
+      patients,
+      codes: numbered,
+      plansOf: (PatNum) => {
+        if ([950, 951, 952].includes(PatNum)) return payPlans;
+        own[PatNum] ??= {};
+        own[PatNum].PayPlans ??= [];
+        return own[PatNum].PayPlans;
+      },
+      all: () => [payPlans, ...Object.values(own).map((one) => one.PayPlans ?? [])],
+      refuse,
+      change,
+    }),
     ...paymentAnswers({
       entries: ofSamples,
       patients,

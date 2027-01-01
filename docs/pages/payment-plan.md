@@ -1,0 +1,68 @@
+# Payment plan (`payment-plan`)
+
+Opened from [the account](account.md): what a plan is for, its terms, what it has charged, what was paid on it and what is still to come.
+
+**Status.** 2027-01-01. Built for dynamic plans (`FormPayPlanDynamic`, with `FormProdSelect` in it), against made-up answers; not yet tried with the API's trial server. Plans with a fixed schedule (`FormPayPlan`) and insurance plans open here to be read. What is missing is under [Left out](#left-out). The page is `web/src/modules/account/pages/payment-plan.tsx`; its parts and rules are in `web/src/modules/account/plans`.
+
+**Address** `/payment-plans/{PayPlanNum}`; `/payment-plans/new?patient={PatNum}` for a new one · **size** L
+
+| File | What it knows |
+|---|---|
+| `terms.ts` | The terms, what is wrong with them, a template, and what a save sends |
+| `plan-rows.ts` | The rows of Charges Due with their running balance, the totals until today, and the production |
+| `saves.ts` | The saves, each with the version that was read (`WholeETag`) |
+
+## Who works out what
+
+The charges, their interest and the amount of each payment are the API's. So the page shows no charges for terms that aren't saved: they show after Save (`Projected` of `getPayPlanEdit`), and the page says so. In the Windows app Create Schedule shows them before.
+
+What the page works out is only from what it shows: the running balance (what was charged less what was paid, as in the Windows app), Current Totals until today, and how many payments are made.
+
+## A new plan
+
+| Step | |
+|---|---|
+| **Production** | The patient's own procedures and adjustments with something left and on no plan (`getAccountCharges` with `Transfer`, `Planned`, `Unattached`, without `Offsetting`); planned work counts with its tax. A check mark puts one on the plan, **Amount Override** only a part of it. Nothing at all is allowed: then the plan is for an amount alone. **Handle Treatment Planned:** await completion, or treat as complete |
+| **Terms** | Date of Agreement (today), Date of First Payment (a month from now), Down Payment, APR, either Number of Payments or Payment Amount, Charge Frequency (monthly), Interest Start Date once there is an APR, Guarantor (one of the family), Category, Note, Locked |
+| **Templates** | `listPayPlanTemplates`. Its terms take the place of those typed. Of a stored plan the down payment stays: "You cannot change the downpayment. Would you like to apply everything else from the template?" |
+
+Typing the number of payments takes the amount away, and the other way around.
+
+**Before Save,** all that is wrong at once: "Please enter a payment amount." without production, "Please enter a term or payment amount first." with it; "Payment plan date cannot be set for the future." (`FutureTransDatesAllowed`); "Please choose either Number of Payments or Payment Amt."; "Down payment must be less than or equal to total amount."; "Payment plans with APR must be locked. Remove the APR or check the Locked box." (`PayPlanRequireLockForAPR`). The rest the API checks.
+
+## A stored plan
+
+| | |
+|---|---|
+| Figures | Balance, Accumulated Due, Paid so far, Principal paid so far, Total Cost of Loan (`Figures`), and how many payments are made |
+| **Charges Due** | One row for each day, with what was paid on it; **Ungrouped** shows each procedure by itself, **Hide past activity** only what is to come. Money that is on no charge has a row of its own. In the Windows app every payment has its own row |
+| **Delete Charge** | Under "…" of a charge, after a question. Not one with a payment, nor a down payment |
+| **Edit** at Terms | The down payment never changes, the first day and the guarantor not once something was charged. |
+| **Add** at Production | The list of a new plan, with **Remove** at what is on the plan already: its charges go with it. What has a payment stays and is named |
+| **Close Plan** | Asks: "Closing out this payment plan will remove interest from all future charges and make them due immediately. Do you want to continue?" A closed plan has **Reopen** in place of Save |
+| **Unlock** | Under "…" of a locked plan, with `PayPlanUnlock`; it counts when one saves |
+| **Delete** | Under "…", after a question. A plan with payments stays, in the API's words |
+
+When the plan opens and something is due that wasn't charged yet (`ChargesDue`), the page has it charged once (`issueDynamicPayPlanCharges`), as the Windows app does. If that fails it says so and doesn't try again.
+
+When somebody else has saved the plan meanwhile, what was typed stays, and one chooses when to see the newer one.
+
+## Operations
+
+| | |
+|---|---|
+| Read | `getPayPlanEdit`, `getNewPayPlanEdit`, `getAccountCharges`, `listPayPlanTemplates` |
+| Save | `saveDynamicPayPlan` (also Close Plan and Reopen), `removePayPlanProduction`, `deletePayPlan`, all with `If-Match`; `deletePayPlanCharges`; `issueDynamicPayPlanCharges` |
+
+All but the last need `PayPlanEdit`; the API decides.
+
+## Left out
+
+| | Why |
+|---|---|
+| Print, Sign and Print | The API draws no paper for a plan yet (G17 in [the list](../parity.md#operations-that-are-missing)). The page shows whether the plan is signed |
+| Add Charge, Edit Charge | Later; the menu says so |
+| Changing a plan with a fixed schedule, and a new Insurance Payment Plan | Later. Until then in the Windows app |
+| A new plan for a family that is with the collection agency | The Windows app also suspends the account there. Until the page does that too, such a plan is made there, and the page says so |
+| A guarantor outside the family | The list has the family |
+| The card that pays the plan | Comes with Saved cards |

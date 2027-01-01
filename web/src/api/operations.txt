@@ -243,6 +243,8 @@ deleteOrthoRx
 deletePatField
 deletePatFieldDef
 deletePatRestriction
+deletePayPlan
+deletePayPlanCharges
 deletePayment
 deletePayorType
 deletePendingRecurringCharge
@@ -432,6 +434,7 @@ getNewAppointmentEdit
 getNewAdjustmentEdit
 getNewDepositEdit
 getNewRxPatEdit
+getNewPayPlanEdit
 getNewPaymentEdit
 getNextChartNumber
 getOperatory
@@ -455,6 +458,7 @@ getPatientNote
 getPatientReferrals
 getPatientsToMerge
 getPayPlanTemplate
+getPayPlanEdit
 getPaymentEdit
 getPayorType
 getPerioChart
@@ -544,6 +548,7 @@ importPatientForm
 importPdmpCertificate
 importXChargeTransactions
 invalidateProcedure
+issueDynamicPayPlanCharges
 linkCommContactPatient
 listAllergyDefs
 listAppointmentRules
@@ -643,6 +648,7 @@ listPatientsForStatus
 listPayPeriods
 listPayPlanTemplates
 listPayments
+listPayPlanTemplates
 listPayorTypes
 listPharmClinics
 listPopups
@@ -773,6 +779,7 @@ registerErxClinic
 refundPayment
 releaseClaimSeatHold
 removeRequiredFields
+removePayPlanProduction
 reopenCommInboxItem
 reopenTask
 reorderApptFieldDefs
@@ -855,6 +862,7 @@ saveEhrAmendmentFile
 saveEhrLab
 saveFeeSchedGroup
 saveFees
+saveDynamicPayPlan
 saveImageAdjustments
 saveInsBlueBookRules
 saveLabCase

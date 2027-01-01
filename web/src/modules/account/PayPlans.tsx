@@ -4,9 +4,9 @@ import type { Schemas } from "../../api/types";
 import { CheckField } from "../../ui/Field";
 import { Grid } from "../../ui/grid/Grid";
 import type { Key } from "../../ui/grid/select";
-import type { Action } from "./actions";
+import type { Action, Doing } from "./actions";
 import type { Lists } from "./lists";
-import { useOpening } from "./opening";
+import { openingOfPlan, useOpening } from "./opening";
 import { Add, List, Part } from "./Part";
 import { hasCompleted, payPlanColumns, payPlanKey, payPlanLook, payPlansShown } from "./pay-plans";
 import { fitted } from "./widths";
@@ -21,6 +21,7 @@ export function PayPlans({
   showsCompleted,
   onShowCompleted,
   action,
+  runs,
 }: {
   answer: Schemas["AccountModule"];
   lists: Lists;
@@ -30,6 +31,8 @@ export function PayPlans({
   onShowCompleted: (shows: boolean) => void;
   /** Makes one of the three kinds. */
   action: Action | undefined;
+  /** Those that can be made here already. */
+  runs: Doing;
 }) {
   const open = useOpening();
   const rows = useMemo(() => payPlansShown(answer, showsCompleted), [answer, showsCompleted]);
@@ -52,7 +55,7 @@ export function PayPlans({
           {(hasHidden || showsCompleted) && (
             <CheckField label="Show Completed Pay Plans" checked={showsCompleted} onChange={onShowCompleted} />
           )}
-          <Add action={action} />
+          <Add action={action} runs={runs} />
         </>
       }
       none={rows.length === 0 && (hasHidden ? "All payment plans are completed." : "No payment plan yet.")}
@@ -69,7 +72,7 @@ export function PayPlans({
           selected={selected}
           onSelect={(next) => setSelected(next)}
           startsCompact
-          onOpen={(row) => open({ name: row.Type === "Installment" ? "Installment Plan" : "Payment Plan" })}
+          onOpen={(row) => open(row.Type === "Installment" ? { name: "Installment Plan" } : openingOfPlan(row))}
         />
       </List>
     </Part>

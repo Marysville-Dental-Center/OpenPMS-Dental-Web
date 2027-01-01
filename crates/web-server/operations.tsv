@@ -243,6 +243,8 @@ DELETE	/orthorxs/{OrthoRxNum}	deleteOrthoRx	save
 DELETE	/patfields/{PatFieldNum}	deletePatField	save
 DELETE	/patfielddefs/{PatFieldDefNum}	deletePatFieldDef	save
 DELETE	/patrestrictions/{PatRestrictionNum}	deletePatRestriction	save
+DELETE	/payplans/{PayPlanNum}	deletePayPlan	save
+POST	/payplancharges/Delete	deletePayPlanCharges	save
 DELETE	/payments/{PayNum}	deletePayment	save
 DELETE	/payortypes/{PayorTypeNum}	deletePayorType	save
 POST	/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/DeletePending	deletePendingRecurringCharge	save
@@ -432,6 +434,7 @@ GET	/appointments/NewEdit	getNewAppointmentEdit	read
 GET	/adjustments/NewEdit	getNewAdjustmentEdit	read
 GET	/deposits/NewEdit	getNewDepositEdit	read
 GET	/rxpats/NewEditData	getNewRxPatEdit	read
+GET	/payplans/NewEdit	getNewPayPlanEdit	read
 GET	/payments/NewEdit	getNewPaymentEdit	read
 GET	/patients/NextChartNumber	getNextChartNumber	read
 GET	/operatories/{OperatoryNum}	getOperatory	read
@@ -455,6 +458,7 @@ GET	/patientnotes/{PatNum}	getPatientNote	read
 GET	/patients/{PatNum}/Referrals	getPatientReferrals	read
 GET	/patients/Merge	getPatientsToMerge	read
 GET	/payplantemplates/{PayPlanTemplateNum}	getPayPlanTemplate	read
+GET	/payplans/{PayPlanNum}/Edit	getPayPlanEdit	read
 GET	/payments/{PayNum}/Edit	getPaymentEdit	read
 GET	/payortypes/{PayorTypeNum}	getPayorType	read
 GET	/patients/{PatNum}/PerioChart	getPerioChart	read
@@ -544,6 +548,7 @@ POST	/patients/{PatNum}/ImportForm	importPatientForm	save
 POST	/programs/PdmpCertificate	importPdmpCertificate	save
 POST	/xchargetransactions/Import	importXChargeTransactions	save
 POST	/procedurelogs/{ProcNum}/Invalidate	invalidateProcedure	save
+POST	/payplans/{PayPlanNum}/IssueCharges	issueDynamicPayPlanCharges	save
 POST	/comm/contacts/{ContactNum}/LinkPatient	linkCommContactPatient	save
 GET	/allergydefs	listAllergyDefs	read
 GET	/appointmentrules	listAppointmentRules	read
@@ -643,6 +648,7 @@ GET	/patients/ForStatus	listPatientsForStatus	read
 GET	/payperiods	listPayPeriods	read
 GET	/payplantemplates	listPayPlanTemplates	read
 GET	/payments	listPayments	read
+GET	/payplantemplates	listPayPlanTemplates	read
 GET	/payortypes	listPayorTypes	read
 GET	/pharmclinics	listPharmClinics	read
 GET	/popups	listPopups	read
@@ -773,6 +779,7 @@ POST	/rxpats/ErxClinic	registerErxClinic	save
 POST	/payments/{PayNum}/Refund	refundPayment	save
 POST	/claims/{ClaimNum}/ReleaseSeatHold	releaseClaimSeatHold	save
 POST	/requiredfields/Remove	removeRequiredFields	save
+POST	/payplans/{PayPlanNum}/RemoveProduction	removePayPlanProduction	save
 POST	/comm/inbox/items/{InboxItemNum}/Reopen	reopenCommInboxItem	save
 POST	/tasks/{TaskNum}/Reopen	reopenTask	save
 POST	/apptfielddefs/Reorder	reorderApptFieldDefs	save
@@ -855,6 +862,7 @@ POST	/ehramendments/{EhrAmendmentNum}/File	saveEhrAmendmentFile	file
 POST	/ehrlabs/Save	saveEhrLab	save
 POST	/feeschedgroups/Save	saveFeeSchedGroup	save
 POST	/fees/Save	saveFees	save
+POST	/payplans/SaveDynamic	saveDynamicPayPlan	save
 POST	/documents/Adjustments	saveImageAdjustments	save
 POST	/insbluebookrules/Save	saveInsBlueBookRules	save
 POST	/labcases/Save	saveLabCase	save

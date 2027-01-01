@@ -519,7 +519,7 @@ Several rows: as in every grid. A click in the ledger takes the selection in Pay
 | Payment | `payment` | Number |
 | Claim, insurance payment | `claim` | `ClaimNum`; needs `ClaimView` |
 | Statement | [`statement`](statement.md) | Number |
-| Payment plan, any row | `payment-plan` | Number; may lead to another patient |
+| Payment plan, any row | [`payment-plan`](payment-plan.md) | Number; may lead to another patient |
 | Payment Plans grid | `payment-plan`; an installment plan its panel here | `:873` |
 | Repeat Charges | `repeat-charge` | `:917` |
 | Hidden Splits | `payment` | `:925` |
@@ -634,7 +634,7 @@ The address carries the view: `/patients/912/account?family=1&from=2027-01-01&to
 
 Until its phase a button stands in its place and says that it comes later.
 
-**Built so far:** reading, all of phase 1, the opened claim, which leads to [its page](claim.md), [payments](payment.md) with Allocate Unearned and Refund, the panel [Adjustment](adjustment.md) for one adjustment, and [Statement](statement.md) with its menu except Service Date View Window. No other save of this page is built, and the card **Cards** with the saved credit cards comes
+**Built so far:** reading, all of phase 1, the opened claim, which leads to [its page](claim.md), [payments](payment.md) with Allocate Unearned and Refund, the panel [Adjustment](adjustment.md) for one adjustment, [Statement](statement.md) with its menu except Service Date View Window, and [Payment Plan](payment-plan.md). No other save of this page is built, and the card **Cards** with the saved credit cards comes
 with its page.
 
 ## 7. Where each old function went

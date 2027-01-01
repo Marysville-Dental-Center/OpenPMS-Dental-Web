@@ -157,12 +157,12 @@ export function PageActions({
 }
 
 /** "Add" at the head of a list, for what its records are made with. Nothing when it isn't there for anybody. */
-export function Add({ action }: { action: Action | undefined }) {
+export function Add({ action, runs }: { action: Action | undefined; runs?: Doing }) {
   const { missing } = useRights();
   if (!action) return null;
   if (!action.menu) return <ActionButton action={{ ...action, short: "Add" }} icon="add" />;
   return (
-    <MenuButton entries={asMenu(action.menu, missing)} icon="add" iconAfter={undefined}>
+    <MenuButton entries={asMenu(action.menu, missing, runs)} icon="add" iconAfter={undefined}>
       Add
     </MenuButton>
   );

@@ -15,6 +15,7 @@ export const rights = [
   "UpdateCustomTracking",
   "PaymentCreate",
   "PaymentEdit",
+  "PayPlanEdit",
 ];
 export const looks = [
   "/patients/912/account?from=2026-11-01",
@@ -29,6 +30,8 @@ export const looks = [
   "/payments/new?patient=912",
   "/payments/new?patient=950&allocate=1",
   "/payments/2201",
+  "/payment-plans/new?patient=912",
+  "/payment-plans/3501",
 ];
 
 export const begin = ({ patients, change }) => patterns(accountAnswers(patients, refuse, change));

@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The saves of payment plans: each with a key of its own and the version that was read, its questions in the API's words, and the account as it
+// is afterwards. None is sent again by itself; one whose answer was lost is in doubt, and the page says so.
+import { useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
+import type { Schemas } from "../../../api/types";
+import { useSaveAsking } from "../../../app/questions";
+import { useSave } from "../../../app/saving";
+import { screensOf } from "../claims/saves";
+
+/** `etag`: of the whole plan (`WholeETag`); a new one has none. */
+export function usePlanSaves() {
+  const memory = useQueryClient();
+  const asking = useSaveAsking();
+  const { save } = useSave("saveDynamicPayPlan");
+  const { save: takeOff } = useSave("removePayPlanProduction");
+  const { save: remove } = useSave("deletePayPlan");
+  const { save: removeCharges } = useSave("deletePayPlanCharges");
+  const { save: issue } = useSave("issueDynamicPayPlanCharges");
+  return useMemo(() => {
+    const options = (etag?: string | null) => ({ ...(etag && { etag }), screens: screensOf(memory, "getAccountModule") });
+    const reread = () => void memory.invalidateQueries({ queryKey: ["getPayPlanEdit"] });
+    const then = <Saved extends { ok: boolean }>(saved: Saved): Saved => {
+      if (saved.ok) reread();
+      return saved;
+    };
+    return {
+      reread,
+      save: async (body: Schemas["PayPlanDynamicSave"], etag: string | null) =>
+        then((await asking((Answers) => save({ Body: { ...body, Answers } }, options(etag)))).saved),
+      takeOff: async (PayPlanNum: number, PayPlanLinkNums: number[], etag: string) =>
+        then(await takeOff({ Path: { PayPlanNum }, Body: { PayPlanLinkNums } }, options(etag))),
+      remove: (PayPlanNum: number, etag: string) => remove({ Path: { PayPlanNum } }, options(etag)),
+      removeCharges: async (PayPlanChargeNums: readonly number[]) =>
+        then(await removeCharges({ Body: { PayPlanChargeNums: [...PayPlanChargeNums] } }, options())),
+      /** What is due by today and not charged yet, when the plan is opened. */
+      issue: async (PayPlanNum: number) => then(await issue({ Path: { PayPlanNum } }, options())),
+    };
+  }, [memory, asking, save, takeOff, remove, removeCharges, issue]);
+}

@@ -1,0 +1,43 @@
+.steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.progress {
+  flex: 1;
+  min-width: 14rem;
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--stroke);
+}
+
+.toCome td {
+  color: var(--text-secondary);
+}
+
+.list .wraps {
+  white-space: normal;
+}
+
+.item {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.item + .item {
+  margin-top: var(--space-3);
+}
+
+.item p {
+  margin: 0;
+}
+
+.handling {
+  padding: var(--space-3) 1.125rem;
+}
+
+.pair {
+  display: contents;
+}

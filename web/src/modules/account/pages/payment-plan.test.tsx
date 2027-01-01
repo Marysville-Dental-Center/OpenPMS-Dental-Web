@@ -1,0 +1,339 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The page of a payment plan: what each step sends, what is asked first, and what can't be done. Everything in it is invented.
+import { QueryClientProvider } from "@tanstack/react-query";
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider, useParams } from "@tanstack/react-router";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { setSession } from "../../../api/client";
+import { PracticeTime } from "../../../app/clock";
+import { newMemory } from "../../../app/data";
+import { NoticeProvider } from "../../../app/notice";
+import { SidePanelProvider } from "../../../app/panel";
+import { AskProvider } from "../../../ui/Dialog";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { adjusted, windowOf, work } from "../payments/testing";
+import { freshPlan, storedPlan } from "../plans/testing";
+import type { PlanWindow } from "../plans/usePlanWindow";
+import { rowsOf } from "../testing";
+import PaymentPlan from "./payment-plan";
+
+giveSizes();
+vi.setConfig({ testTimeout: 20_000 });
+
+const session = {
+  SessionId: "s1",
+  CsrfToken: "secret",
+  User: { UserNum: 1, UserName: "Fran Dummy" },
+  EndsAt: "2027-01-12T22:00:00Z",
+  IdleMinutes: 20,
+  Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
+  Version: "0",
+};
+let granted: string[];
+let window: PlanWindow;
+let isGone: boolean;
+let sent: { name: string; body: Record<string, unknown> | undefined; etag: string | null; key: string | null }[];
+let refusals: Record<string, object[]>;
+let answers: Record<string, object>;
+
+async function serve(address: string, { method = "GET", body, headers }: RequestInit = {}) {
+  const say = (status: number, answer?: unknown) =>
+    new Response(answer === undefined ? null : JSON.stringify(answer), {
+      status,
+      headers: { "Content-Type": "application/json", ETag: '"x1"' },
+    });
+  const url = new URL(address, "http://x");
+  const path = url.pathname.replace("/api/v1", "");
+  if (path === "/app/session") return say(200, session);
+  if (path === "/auth/me")
+    return say(200, { User: { UserNum: 1 }, Permissions: granted.map((PermType) => ({ PermType })) });
+  if (path === "/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
+  if (path === "/referencedata") {
+    const rows = rowsOf() as Record<string, unknown[]>;
+    return say(200, {
+      Items: (url.searchParams.get("Lists") ?? "")
+        .split(",")
+        .map((Name) => ({ Name, Version: "1", Rows: rows[Name] ?? [] })),
+      ServerDateTime: new Date().toISOString(),
+    });
+  }
+  if (path === "/payplans/NewEdit") return say(200, window);
+  if (path === "/payplans/7/Edit")
+    return isGone ? say(404, { title: "Gone", status: 404, code: "not_found" }) : say(200, window);
+  if (path === "/accountmodules/1/Charges") {
+    const Charges = [work(21, 38.8, { Date: "2026-09-15" }), adjusted(22, 14.35)];
+    return say(200, { ...windowOf().AccountCharges, IsTransfer: true, Charges });
+  }
+  if (path === "/payplantemplates")
+    return say(200, {
+      Items: [{ PayPlanTemplateNum: 1, PayPlanTemplateName: "Four months", NumberOfPayments: 4, DownPayment: 10 }],
+      Next: null,
+    });
+  if (method === "GET") return say(204);
+  const name = `${method} ${path}`;
+  const given = new Headers(headers);
+  sent.push({
+    name,
+    body: body ? JSON.parse(String(body)) : undefined,
+    etag: given.get("If-Match"),
+    key: given.get("Idempotency-Key"),
+  });
+  const refusal = refusals[name]?.shift() as { status: number } | undefined;
+  if (refusal) return say(refusal.status, { type: "about:blank", title: "Refused", ...refusal });
+  if (method === "DELETE") return say(204);
+  return say(200, { PayPlan: { PayPlanNum: 7 }, Charges: [], Links: [], LedgerSaveNum: 1, ...answers[name] });
+}
+
+class Stream extends EventTarget {
+  close() {}
+}
+
+beforeEach(() => {
+  granted = ["AccountModule", "PayPlanEdit"];
+  window = freshPlan();
+  isGone = false;
+  sent = [];
+  refusals = {};
+  answers = {
+    "POST /payplans/7/RemoveProduction": { NotRemoved: [] },
+    "POST /payplancharges/Delete": { Deleted: [71], NotDeleted: [] },
+  };
+  vi.stubGlobal("fetch", vi.fn(serve));
+  vi.stubGlobal("EventSource", Stream);
+  setSession(session as never);
+});
+afterEach(() => {
+  cleanup();
+  setSession(null);
+  vi.unstubAllGlobals();
+});
+
+function Shown() {
+  const { which } = useParams({ strict: false }) as { which: string };
+  const number = /^\d+$/.test(which) ? Number(which) : undefined;
+  return <PaymentPlan number={number} page={number ? undefined : which} />;
+}
+
+function open(address = "/payment-plans/7") {
+  const root = createRootRoute();
+  const page = createRoute({
+    getParentRoute: () => root,
+    path: "/payment-plans/$which",
+    component: () => (
+      <PracticeTime>
+        <AskProvider>
+          <NoticeProvider>
+            <SidePanelProvider>
+              <Shown />
+            </SidePanelProvider>
+          </NoticeProvider>
+        </AskProvider>
+      </PracticeTime>
+    ),
+  });
+  const account = createRoute({
+    getParentRoute: () => root,
+    path: "/patients/1/account",
+    component: () => <p>Account of 1</p>,
+  });
+  const history = createMemoryHistory({ initialEntries: [address] });
+  const router = createRouter({ routeTree: root.addChildren([page, account]), history });
+  render(
+    <QueryClientProvider client={newMemory()}>
+      <RouterProvider router={router as never} />
+    </QueryClientProvider>,
+  );
+  return history;
+}
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const press = (name: string | RegExp) => fireEvent.click(button(name));
+const isOff = (name: string) => button(name).getAttribute("aria-disabled") === "true";
+const type = (label: string | RegExp, value: string) => {
+  const field = screen.getByLabelText(label);
+  fireEvent.change(field, { target: { value } });
+  fireEvent.blur(field);
+};
+const answer = async (name: string) =>
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name }));
+const choose = async (from: string | RegExp, name: string) => {
+  press(from);
+  fireEvent.click(await screen.findByRole("menuitem", { name }));
+};
+const names = () => sent.map(({ name }) => name);
+const schedule = () => screen.findByRole("table", { name: "Charges Due" });
+const production = () => screen.findByRole("table", { name: "Production" });
+
+test("a new plan: what it is for, its terms, and Save sends both", async () => {
+  const history = open("/payment-plans/new?patient=1");
+  await production();
+  fireEvent.click(await screen.findByRole("checkbox", { name: /^EX001 · 19 Made-up filling/ }));
+  type(/^Amount Override, EX001/, "x");
+  press("Save");
+  expect(await screen.findByText("Please fix data entry errors.")).toBeTruthy();
+  type(/^Amount Override, EX001/, "");
+  expect((screen.getByLabelText("Total Principal Amount") as HTMLInputElement).value).toBe("38.80");
+  press("Save");
+  expect(await screen.findByText("Please enter a term or payment amount first.")).toBeTruthy();
+  expect(sent).toEqual([]);
+  type("Number of Payments", "4");
+  await expectNoAxeFaults(document.body);
+  window = storedPlan();
+  press("Save");
+  await waitFor(() => expect(names()).toEqual(["POST /payplans/SaveDynamic"]));
+  expect(sent[0]).toMatchObject({ etag: null, key: expect.any(String) });
+  expect(sent[0]?.body).toMatchObject({
+    PatNum: 1,
+    Guarantor: 1,
+    NumberOfPayments: 4,
+    ChargeFrequency: "Monthly",
+    Links: [{ LinkType: "Procedure", FKey: 21, AmountOverride: 0 }],
+  });
+  await waitFor(() => expect(history.location.pathname).toBe("/payment-plans/7"));
+  await schedule();
+});
+
+test("a template fills in the terms; the amount takes the number away", async () => {
+  open("/payment-plans/new?patient=1");
+  await production();
+  await choose("Templates", "Four months");
+  const count = () => screen.getByLabelText("Number of Payments") as HTMLInputElement;
+  await waitFor(() => expect(count().value).toBe("4"));
+  expect((screen.getByLabelText("Down Payment") as HTMLInputElement).value).toBe("10.00");
+  type("Payment Amount", "25");
+  expect(count().value).toBe("");
+  type(/^APR/, "abc");
+  press("Save");
+  expect(await screen.findByText("Please fix data entry errors.")).toBeTruthy();
+  expect(sent).toEqual([]);
+});
+
+test("a stored plan shows how far it is, and nothing can be saved before something changes", async () => {
+  window = storedPlan();
+  open();
+  const table = await schedule();
+  expect(within(table).getByText("Payment 2 of 3")).toBeTruthy();
+  expect(screen.getByRole("region", { name: "Figures" }).textContent).toContain("Balance$200.00");
+  expect(document.body.textContent).toContain("1 of 3, the next on 01/20/2099");
+  expect(isOff("Save")).toBe(true);
+  await expectNoAxeFaults(document.body);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Hide past activity" }));
+  expect(within(table).queryByText("Payment 1 of 3")).toBeNull();
+});
+
+test("changed terms are saved with the version that was read; the down payment and the first day stay", async () => {
+  window = storedPlan();
+  open();
+  await schedule();
+  press("Edit");
+  expect((screen.getByLabelText("Down Payment") as HTMLInputElement).readOnly).toBe(true);
+  expect((screen.getByLabelText(/^Date of First Payment/) as HTMLInputElement).readOnly).toBe(true);
+  type("Payment Amount", "50");
+  refusals["POST /payplans/SaveDynamic"] = [{ status: 412, code: "precondition_failed" }];
+  press("Save");
+  expect(await screen.findByText(/^Someone else changed this plan meanwhile/)).toBeTruthy();
+  expect(sent[0]).toMatchObject({ etag: '"w1"', body: { PayPlanNum: 7, PayAmt: 50 } });
+  expect((screen.getByLabelText("Payment Amount") as HTMLInputElement).value).toBe("50.00");
+});
+
+test("Close Plan asks first, and a closed plan is opened again", async () => {
+  window = storedPlan();
+  open();
+  await schedule();
+  press("Close Plan");
+  expect((await screen.findByRole("dialog")).textContent).toContain("make them due immediately");
+  await answer("Cancel");
+  expect(sent).toEqual([]);
+  press("Close Plan");
+  await answer("Close Plan");
+  await waitFor(() => expect(sent[0]?.body).toMatchObject({ PayPlanNum: 7, Close: true }));
+  cleanup();
+  sent = [];
+  window = storedPlan({}, { IsClosed: true });
+  open();
+  await schedule();
+  expect(isOff("Edit")).toBe(true);
+  press("Reopen");
+  await waitFor(() => expect(sent[0]?.body).toMatchObject({ PayPlanNum: 7, IsClosed: false }));
+});
+
+test("production comes off with Remove, and one with a payment stays and is named", async () => {
+  window = storedPlan();
+  answers["POST /payplans/7/RemoveProduction"] = { NotRemoved: [70] };
+  open();
+  await schedule();
+  press("Add");
+  await production();
+  press(/^Remove EX001/);
+  await answer("Remove");
+  await waitFor(() => expect(sent[0]).toMatchObject({ body: { PayPlanLinkNums: [70] }, etag: '"w1"' }));
+  expect(await screen.findByText(/^Some production was not able to be removed/)).toBeTruthy();
+});
+
+test("a charge without a payment is deleted after a question", async () => {
+  window = storedPlan({ Splits: [] });
+  open();
+  await schedule();
+  await choose(/^More: 12\/20\/2026/, "Delete Charge");
+  await answer("Delete");
+  await waitFor(() => expect(sent[0]?.body).toEqual({ PayPlanChargeNums: [71] }));
+});
+
+test("Delete leads back to the account", async () => {
+  window = storedPlan();
+  const history = open();
+  await schedule();
+  await choose("More actions", "Delete");
+  await answer("Delete");
+  await waitFor(() => expect(sent[0]).toMatchObject({ name: "DELETE /payplans/7", etag: '"w1"' }));
+  await waitFor(() => expect(history.location.pathname).toBe("/patients/1/account"));
+});
+
+test("what is due is charged once when the plan opens", async () => {
+  window = storedPlan({ ChargesDue: true });
+  refusals["POST /payplans/7/IssueCharges"] = [{ status: 409, code: "plan_busy" }];
+  open();
+  await schedule();
+  expect(await screen.findByText(/^What is due by today could not be charged now/)).toBeTruthy();
+  expect(names()).toEqual(["POST /payplans/7/IssueCharges"]);
+});
+
+test("a locked plan: nothing of it changes before Unlock, which needs its permission", async () => {
+  window = storedPlan({}, { IsLocked: true });
+  open();
+  await schedule();
+  expect(isOff("Add")).toBe(true);
+  press("More actions");
+  const unlock = await screen.findByRole("menuitem", { name: /^Unlock/ });
+  expect(unlock.textContent).toContain("Pay Plan Unlock");
+  cleanup();
+  granted = [...granted, "PayPlanUnlock"];
+  open();
+  await schedule();
+  await choose("More actions", "Unlock");
+  press("Save");
+  await waitFor(() => expect(sent[0]?.body).toMatchObject({ IsLocked: false }));
+});
+
+test("plans of the other kinds are to be read here, and one that is gone says so", async () => {
+  window = storedPlan({ Type: "Patient", Production: [], Projected: [] });
+  open();
+  await schedule();
+  expect(screen.queryByRole("button", { name: "Close Plan" })).toBeNull();
+  expect(isOff("Edit")).toBe(true);
+  cleanup();
+  isGone = true;
+  open();
+  expect(await screen.findByText("This payment plan has been deleted by another user.")).toBeTruthy();
+});
+
+test("a family with the collection agency, and somebody without the permission, make none here", async () => {
+  window = freshPlan({ IsGuarantorInCollections: true });
+  open("/payment-plans/new?patient=1");
+  await production();
+  expect(isOff("Save")).toBe(true);
+  expect(screen.getAllByText(/^The guarantor of this family has been sent to TSI/)).not.toHaveLength(0);
+  cleanup();
+  granted = ["AccountModule"];
+  open("/payment-plans/new?patient=1");
+  expect(await screen.findByText(/"Pay Plan Edit"/)).toBeTruthy();
+});

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The Account module: what a family owes, every entry of its account, payment plans, repeating charges and what was said. Adjustments are
-// made and changed in a panel beside it, and claims are made here; all else is only read.
+// The Account module: what a family owes, every entry of its account, payment plans, repeating charges and what was said. Adjustments and
+// statements are made in a panel beside it, claims here, payments and payment plans on pages of their own; all else is only read.
+import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
 import type { PageProps } from "../../../app/built";
@@ -155,6 +156,7 @@ function Shown({
   const mark = useCallback((entries: readonly Entry[]) => {
     marked.current = entries;
   }, []);
+  const router = useRouter();
   const adjust = useAdjust(PatNum);
   const payment = usePayment(PatNum);
   const family = answer.Family;
@@ -172,6 +174,7 @@ function Shown({
   });
   const newClaim = useNewClaim({ answer, lists, entries: account.entries, hasOlder: account.hasOlderEntries });
   const make = (kind: ClaimKind) => () => void newClaim(kind, marked.current);
+  const ofPlans = { "patient-plan": () => router.history.push(`/payment-plans/new?patient=${PatNum}`) };
   const ofLedger = {
     entries: account.entries,
     forward: answer.BalanceForward,
@@ -198,6 +201,7 @@ function Shown({
               payment: () => payment.take(marked.current),
               "allocate-unearned": () => payment.take(marked.current, { isAllocating: true }),
               adjustment: () => adjust(marked.current),
+              ...ofPlans,
               statement: statements.make("statement"),
               walkout: statements.make("walkout"),
               email: statements.make("email"),
@@ -257,6 +261,7 @@ function Shown({
             showsCompleted={options.showsCompletedPlans}
             onShowCompleted={(showsCompletedPlans) => setOptions({ showsCompletedPlans })}
             action={action("payment-plan")}
+            runs={ofPlans}
           />
           {ortho.hasAuto && <AutoOrtho {...shared} />}
           {ortho.hasCases && (

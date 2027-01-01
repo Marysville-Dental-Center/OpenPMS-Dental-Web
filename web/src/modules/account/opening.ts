@@ -29,6 +29,11 @@ export const openingOfPayment = ({ PayNum }: { PayNum: number }): Opening => ({
   address: `/payments/${PayNum}`,
 });
 
+export const openingOfPlan = ({ PayPlanNum }: { PayPlanNum?: number | null | undefined }): Opening => ({
+  name: "Payment Plan",
+  ...(PayPlanNum && { address: `/payment-plans/${PayPlanNum}` }),
+});
+
 export function openingOf({ Procedure, Adjustment, Payment, Claim, InsPayment, PayPlan, Statement }: Entry): Opening {
   if (Procedure) return { name: "Procedure", panel: { id: "procedure", ProcNum: Procedure.ProcNum } };
   if (Adjustment) return { name: "Adjustment", panel: { id: "adjustment", AdjNum: Adjustment.AdjNum } };
@@ -36,7 +41,7 @@ export function openingOf({ Procedure, Adjustment, Payment, Claim, InsPayment, P
   const ClaimNum = Claim?.ClaimNum ?? InsPayment?.ClaimNum;
   if (ClaimNum) return { name: "Claim", needs: "ClaimView", address: `/claims/${ClaimNum}` };
   if (Statement) return { name: "Statement", panel: { id: "statement", StatementNum: Statement.StatementNum } };
-  return { name: PayPlan ? "Payment Plan" : "Statement" };
+  return PayPlan ? openingOfPlan(PayPlan) : { name: "Statement" };
 }
 
 const ofCommunication = { Email: "Email", Questionnaire: "Questionnaire", Sheet: "Sheet" };

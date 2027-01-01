@@ -619,6 +619,21 @@ test("Take payment is the one main button, and opens a payment", async () => {
   await waitFor(() => expect(window.location.pathname + window.location.search).toBe("/payments/new?patient=912"));
 });
 
+test("a payment plan is made from More actions, and opens from its row", async () => {
+  granted = ["AccountModule", "PayPlanEdit"];
+  open("/patients/912/account");
+  await ledger();
+  fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+  const entries = await screen.findAllByRole("menuitem", { name: /Payment Plan$/ });
+  fireEvent.click(entries.find((one) => !one.textContent?.includes("Insurance")) as HTMLElement);
+  await waitFor(() => expect(window.location.pathname + window.location.search).toBe("/payment-plans/new?patient=912"));
+  cleanup();
+  open("/patients/912/account");
+  const grid = await ledger();
+  fireEvent.doubleClick(row(grid, /PayPln/));
+  await waitFor(() => expect(window.location.pathname).toBe("/payment-plans/7"));
+});
+
 test("what one may not do stays under More actions, with the permission", async () => {
   open("/patients/912/account");
   await ledger();
