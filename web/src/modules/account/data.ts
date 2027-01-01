@@ -173,16 +173,11 @@ export function useAccount(PatNum: number, view: View, optionsOf: (lists: Lists)
     }),
     [lists, view.isFamily, view.isSuper, view.from, view.to, hasBreakdown, isByServiceDate],
   );
-  // The first answer is the opening of the patient. What follows only shows another part of the same.
-  const [isOpened, setOpened] = useState(false);
   const module = useApi(
     "getAccountModule",
     { Path: { PatNum }, Query: question },
-    { isOn: lists !== undefined, keepsLast: true, isReread: isOpened },
+    { isOn: lists !== undefined, keepsLast: true, opens: PatNum },
   );
-  useEffect(() => {
-    if (module.isSuccess) setOpened(true);
-  }, [module.isSuccess]);
 
   // While another view is on its way, the last one stays as it is.
   const isOther = module.isPlaceholderData;

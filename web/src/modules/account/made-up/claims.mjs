@@ -296,7 +296,7 @@ export function claimAnswers({ entries, plansOf, codes, refuse }) {
     [/^GET \/api\/v1\/claimprocs$/, (_, query) => estimates(query)],
     [/^GET \/api\/v1\/patients\/(\d+)\/InsPlansToChoose$/, (_, _query, number) => toChoose(number)],
     [/^POST \/api\/v1\/claims\/FromProcedures$/, (_, body) => create(body)],
-    [/^POST \/api\/v1\/claims\/(\d+)\/(?:CancelNew|Delete)$/, (_, _query, number) => drop(number)],
+    [/^POST \/api\/v1\/claims\/(\d+)\/CancelNew$/, (_, _query, number) => drop(number)],
     [/^POST \/api\/v1\/claims\/(\d+)\/Save$/, (_, body, number) => save(number, body)],
     [/^POST \/api\/v1\/claims\/(\d+)\/ReceivePayment$/, (_, body, number) => receive(number, body)],
     [/^POST \/api\/v1\/claims\/(\d+)\/Split$/, (_, body, number) => split(number, body)],
@@ -304,7 +304,6 @@ export function claimAnswers({ entries, plansOf, codes, refuse }) {
       /^POST \/api\/v1\/claims\/(\d+)\/Resend$/,
       (_, { AsReplacement }, number) => markSent(get(number), AsReplacement ? { CorrectionType: "Replacement" } : {}),
     ],
-    [/^POST \/api\/v1\/claims\/Send$/, (_, { ClaimNums }) => ({ Claims: ClaimNums.map((one) => markSent(get(one))) })],
     [/^POST \/api\/v1\/claimpayments\/Batch$/, (_, body) => batch(body)],
     [
       /^PUT \/api\/v1\/claimpayments\/(\d+)$/,

@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Account for the made-up web server (dev/world.mjs).
+import { patterns, refuse } from "../../../../dev/world.mjs";
+import { accountAnswers, lists } from "./account.mjs";
+
+export { lists };
+export const rights = ["AccountModule", "AccountProcsQuickAdd", "ClaimView"];
+export const looks = [
+  "/patients/912/account?from=2026-11-01",
+  "/patients/914/account",
+  "/patients/916/account",
+  "/patients/917/account",
+  "/patients/950/account",
+  "/patients/950/account?super=1",
+];
+
+export const begin = ({ patients }) => patterns(accountAnswers(patients, refuse));

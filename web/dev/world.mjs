@@ -93,12 +93,14 @@ export const byNumber = (map, call) => async (asked) => {
   }
 };
 
-/** The made-up parts of all modules that have any, in the order of their names. */
+const isBook = (file) => Number(file.startsWith("appointments/"));
+
+/** The made-up parts of all modules that have any, in the order of their names, but the appointment book first: its lists count before others. */
 export async function collect() {
   const modules = new URL("../src/modules/", import.meta.url);
   const files = readdirSync(modules, { recursive: true })
     .map((file) => file.replaceAll("\\", "/"))
     .filter((file) => /^[^/]+\/made-up\/answers\.mjs$/.test(file))
-    .sort();
+    .sort((one, other) => isBook(other) - isBook(one) || (one < other ? -1 : 1));
   return Promise.all(files.map((file) => import(new URL(file, modules))));
 }

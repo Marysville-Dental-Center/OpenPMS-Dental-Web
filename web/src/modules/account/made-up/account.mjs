@@ -8,8 +8,9 @@
 //   916  nothing at all
 //   917  5,000 entries, which come in parts
 //   911  archived (Front Desk may not see them), 929 deleted, 930 no answer; the user "No Rights" may not open the module
-import { codes } from "./people.mjs";
-import { claimAnswers } from "./pretend-claims.mjs";
+import { codes } from "../../../../dev/people.mjs";
+import { pass } from "../../../../dev/world.mjs";
+import { claimAnswers } from "./claims.mjs";
 
 const today = new Date();
 /** So many days, months and years from now. */
@@ -33,19 +34,9 @@ const defs = (Category, first, rows) =>
     ItemColor: argb(color),
     IsHidden: false,
   }));
-/** Where each is done; the others in the whole mouth. */
-const areas = {
-  EX001: "Surf",
-  EX002: "Tooth",
-  EX003: "Tooth",
-  EX005: "Tooth",
-  EX006: "Surf",
-  EX008: "ToothRange",
-  EX009: "Quad",
-  EX010: "Surf",
-  EX011: "Surf",
-};
-const lists = {
+/** With the numbers that they have in the lists of Treatment Plan and Chart. */
+const numbered = codes.map((code, at) => ({ ...code, CodeNum: 501 + at }));
+export const lists = {
   Prefs: Object.entries({
     OrthoEnabled: "1",
     OrthoBandingCodes: "EX010",
@@ -91,29 +82,8 @@ const lists = {
     { CarrierNum: 1002, CarrierName: "Sample Mutual" },
     { CarrierNum: 1003, CarrierName: "Sample Insurance" },
   ],
-  UserOdPrefs: [],
-  ProcedureCodes: codes.map((code, at) => ({
-    ...code,
-    CodeNum: 1001 + at,
-    AbbrDesc: code.Descript,
-    TreatArea: areas[code.ProcCode] ?? "Mouth",
-    LaymanTerm: "",
-  })),
   ToolButItems: [{ ToolButItemNum: 1001, ProgramNum: 1, ToolBar: "AccountModule", ButtonText: "Made-Up Viewer" }],
 };
-/** Lists that no page here needs yet are empty. */
-/** What a person chose, as long as this runs. */
-const keep = ({ Items }) => {
-  for (const { FkeyType, Fkey = 0, ValueString } of Items) {
-    const others = lists.UserOdPrefs.filter((one) => one.FkeyType !== FkeyType || one.Fkey !== Fkey);
-    lists.UserOdPrefs = ValueString === null ? others : [...others, { FkeyType, Fkey, ValueString }];
-  }
-};
-const listsNow = (query) => ({
-  Items: (query.get("Lists") ?? "").split(",").map((Name) => ({ Name, Version: "1", Rows: lists[Name] ?? [] })),
-  ServerDateTime: new Date().toISOString(),
-});
-
 // ---- Entries ----
 
 const entry = (when, PatNum, Type, more) => ({ Type, PatNum, Date: when, ProvNum: 91, ...more });
@@ -142,12 +112,12 @@ const ofMany = [
     day(0, -5),
     950,
     2001,
-    1009,
+    509,
     240,
     { Surf: "UL", IsSigned: true },
     { InsPaid: 120, WriteOff: 40, PatPaid: 80 },
   ),
-  procedure(day(0, -5), 950, 2002, 1004, 95, {}, { InsPaid: 95, PatPortion: 0 }),
+  procedure(day(0, -5), 950, 2002, 504, 95, {}, { InsPaid: 95, PatPortion: 0 }),
   claim(day(0, -5), 950, 2101, [2001, 2002], {
     ClaimStatus: "R",
     DateReceived: day(-10, -4),
@@ -167,7 +137,7 @@ const ofMany = [
     day(0, -3),
     951,
     2003,
-    1001,
+    501,
     180,
     { ToothNum: "19", Surf: "MOD" },
     { PatPaid: 50, InsEst: 100, PatPortion: 30 },
@@ -177,12 +147,12 @@ const ofMany = [
     day(0, -2),
     950,
     2004,
-    1002,
+    502,
     1240,
     { ToothNum: "3", BillingNote: "Shade to be checked" },
     { Adjustments: -40, InsEst: 600, PatPortion: 600 },
   ),
-  procedure(day(0, -2), 950, 2005, 1008, 900, { ToothRange: "2,3,4,5,9", IsUnsent: true }),
+  procedure(day(0, -2), 950, 2005, 508, 900, { ToothRange: "2,3,4,5,9", IsUnsent: true }),
   entry(day(0, -2), 950, "Adjustment", {
     Credit: 40,
     ProcNums: [2004],
@@ -217,12 +187,12 @@ const ofMany = [
     ProcNums: [2005],
     PayPlan: { PayPlanNum: 2501, PayPlanChargeNum: 2511, PatNum: 951 },
   }),
-  procedure(day(-3), 952, 2006, 1004, 95),
+  procedure(day(-3), 952, 2006, 504, 95),
   entry(day(-3), 950, "Payment", {
     Credit: 0,
     Payment: { PayNum: 2203, PatNum: 950, PayAmt: 0, PayNote: "Moved to the plan" },
   }),
-  procedure(day(), 950, 2007, 1007, 7.5, { IsInProcess: true }),
+  procedure(day(), 950, 2007, 507, 7.5, { IsInProcess: true }),
   entry(day(), 950, "Statement", { Statement: { StatementNum: 2402, IsInvoice: true, Mode_: "InPerson" } }),
 ].sort((one, other) => one.Date.localeCompare(other.Date));
 
@@ -242,7 +212,7 @@ const monthly = Array.from({ length: 10 }, (_, index) => {
   ];
 }).flat();
 const ofInes = [
-  procedure(day(-108), 912, 3001, 1010, 310, { ToothNum: "19", Surf: "MOD" }, { InsPaid: 271.2, PatPortion: 38.8 }),
+  procedure(day(-108), 912, 3001, 510, 310, { ToothNum: "19", Surf: "MOD" }, { InsPaid: 271.2, PatPortion: 38.8 }),
   claim(day(-108), 912, 3101, [3001], {
     ClaimStatus: "R",
     CarrierNum: 1003,
@@ -258,8 +228,8 @@ const ofInes = [
   }),
   entry(day(-56), 912, "Adjustment", { Charge: 14.35, Adjustment: { AdjNum: 3301, AdjType: 1033 } }),
   ...monthly,
-  procedure(day(-15), 912, 3002, 1005, 64.25, { ToothNum: "30" }, { InsEst: 51.4, PatPortion: 12.85 }),
-  procedure(day(-15), 912, 3003, 1006, 95, { ToothNum: "31", Surf: "O" }, { InsEst: 76, PatPortion: 19 }),
+  procedure(day(-15), 912, 3002, 505, 64.25, { ToothNum: "30" }, { InsEst: 51.4, PatPortion: 12.85 }),
+  procedure(day(-15), 912, 3003, 506, 95, { ToothNum: "31", Surf: "O" }, { InsEst: 76, PatPortion: 19 }),
   claim(day(-15), 912, 3102, [3002, 3003], {
     CarrierNum: 1003,
     ClaimFee: 159.25,
@@ -284,7 +254,7 @@ const many = Array.from({ length: 5000 }, (_, index) => {
           PayNote: index % 3 ? "" : "Thanks",
         },
       })
-    : procedure(day(-back), 917, 200_000 + index, 1001 + (index % 4), 95, { ToothNum: String((index % 32) + 1) });
+    : procedure(day(-back), 917, 200_000 + index, 501 + (index % 4), 95, { ToothNum: String((index % 32) + 1) });
 });
 
 // ---- What stands beside them ----
@@ -378,7 +348,7 @@ const own = {
         ClaimNum: 2104,
         ProcNum: 2008,
         ProcDate: day(0, -2),
-        CodeNum: 1001,
+        CodeNum: 501,
         ToothNum: "14",
         Surf: "MO",
         ProcStatus: "TP",
@@ -418,7 +388,7 @@ const own = {
       benefits(1002, { AnnualMax: 1000, Remaining: 1000 }),
     ],
     HiddenSplits: [
-      split(2801, { DatePay: day(0, -4), SplitAmt: 60, CodeNum: 1002, PayType: 1023 }),
+      split(2801, { DatePay: day(0, -4), SplitAmt: 60, CodeNum: 502, PayType: 1023 }),
       split(2802, { DatePay: day(0, -1), SplitAmt: -20, PayType: 1022 }),
     ],
     Ortho: {
@@ -461,8 +431,8 @@ const own = {
     Insurance: [{ PatNum: 912, Items: [planOf(1003, 1003, { PatNum: 912, Ordinal: 1 })] }],
     BenefitsLeft: [benefits(1003, { AnnualMax: 1500, Remaining: 1050, PendingInsEst: 127.4, InsUsed: 322.6 })],
     InsEstimates: [
-      { ClaimProcNum: 11, CodeNum: 1005, DateService: day(-15), InsPayEst: 51.4, WriteOff: 0 },
-      { ClaimProcNum: 12, CodeNum: 1006, DateService: day(-15), InsPayEst: 76, WriteOff: 0 },
+      { ClaimProcNum: 11, CodeNum: 505, DateService: day(-15), InsPayEst: 51.4, WriteOff: 0 },
+      { ClaimProcNum: 12, CodeNum: 506, DateService: day(-15), InsPayEst: 76, WriteOff: 0 },
     ],
     CommLog: [
       comm("Commlog", 3601, 912, `${day(-108)}T15:10:00-07:00`, {
@@ -527,7 +497,7 @@ function byServiceDate(entries, from, to) {
     if (Type === "Procedure") {
       const { ProcNum, CodeNum, Surf = "", ToothNum = "", Breakdown } = one.Procedure;
       const { PatPaid, Adjustments, InsPaid, WriteOff, InsEst } = Breakdown;
-      const code = lists.ProcedureCodes.find((code) => code.CodeNum === CodeNum);
+      const code = numbered.find((code) => code.CodeNum === CodeNum);
       const Description = [code?.ProcCode, ToothNum && `#${ToothNum}`, Surf, code?.Descript].filter(Boolean).join("-");
       const AcctBal = cents(Charge + Adjustments - PatPaid - InsPaid - WriteOff - InsEst);
       const proc = { ...row, RowType: "Procedure", Type, PrimaryKey: ProcNum, ProcNum, CodeNum, Description };
@@ -674,7 +644,7 @@ function answerOf(PatNum, query, patients, has, refuse) {
       Unearned: isSample ? 25 : 0,
     },
     InsEstimates: isSample
-      ? [estimate(1, 1001, day(0, -3), 100), estimate(2, 1002, day(0, -2), 600), estimate(3, 1003, day(0, -5), 0)]
+      ? [estimate(1, 501, day(0, -3), 100), estimate(2, 502, day(0, -2), 600), estimate(3, 503, day(0, -5), 0)]
       : [],
     Unearned: isSample ? [{ PatNum: 950, UnearnedType: 1041, SplitAmt: 25 }] : [],
     Balances: Members.map((one) => ({ PatNum: one.PatNum, Balance: owed(one.PatNum) })),
@@ -722,16 +692,16 @@ function makeFamily(patients) {
 export function accountAnswers(patients, refuse) {
   makeFamily(patients);
   return [
-    [/^GET \/api\/v1\/referencedata$/, (_, query) => listsNow(query)],
-    [/^POST \/api\/v1\/userodprefs\/Set$/, (_, body) => keep(body)],
     [
       /^GET \/api\/v1\/accountmodules\/(\d+)$/,
-      ({ user }, query, number) => answerOf(Number(number), query, patients, user.has, refuse),
+      // Overview asks at the same address. Only Account says whether it is for the whole family.
+      ({ user }, query, number) =>
+        query.has("IsFamily") ? answerOf(Number(number), query, patients, user.has, refuse) : pass,
     ],
     ...claimAnswers({
       entries: ofSamples,
       plansOf: (PatNum) => own[PatNum]?.Insurance?.find((one) => one.PatNum === PatNum)?.Items ?? [],
-      codes: lists.ProcedureCodes,
+      codes: numbered,
       refuse,
     }),
   ];
