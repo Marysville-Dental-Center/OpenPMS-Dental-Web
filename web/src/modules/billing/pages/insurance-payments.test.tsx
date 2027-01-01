@@ -105,3 +105,29 @@ test("of a payment that was just made the data come first, and it can be taken a
   await grid("Insurance payments");
   expect(of("DELETE /claimpayments/88")[0]?.query.get("DeleteEobs")).toBe("true");
 });
+
+test("an EOB whose answer was lost is asked about, and sent again as the same one", async () => {
+  const { of } = open(one, {
+    has,
+    instead: ({ name }) => {
+      if (name !== "POST /eobattaches/Files") return undefined;
+      if (of(name).length === 1) throw new TypeError("Failed to fetch");
+      return { EobAttachNum: 6, ClaimPaymentNum: 88 };
+    },
+  });
+  fireEvent.click(await screen.findByRole("button", { name: /EOB/ }));
+  const input = await screen.findByLabelText("File of the EOB");
+  const give = () => fireEvent.change(input, { target: { files: [new File(["made up"], "eob.pdf")] } });
+  give();
+  await screen.findByText(/^No answer came, so the file may be there already/);
+  give();
+  await screen.findByRole("heading", { name: "Add this file again?" });
+  expect(of("POST /eobattaches/Files")).toHaveLength(1);
+  press("Add again", await screen.findByRole("dialog"));
+  await screen.findByText("The EOB is added.");
+  const keys = await Promise.all(
+    of("POST /eobattaches/Files").map(async ({ body }) => JSON.parse(await (body.get("Eob") as Blob).text()).FileKey),
+  );
+  expect(keys).toHaveLength(2);
+  expect(keys[1]).toBe(keys[0]);
+});

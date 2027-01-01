@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { Refusal } from "../made-up/billing.mjs";
 import { open } from "../testing";
@@ -155,4 +155,21 @@ test("somebody without the permission reads nothing", async () => {
   const { of } = open("/collections", { has: ["AccountModule"] });
   await screen.findByText('You need the permission "Billing".');
   expect(of("GET /accountmodules/Receivables")).toHaveLength(0);
+});
+
+test("a list is exported as it shows", async () => {
+  const kept: Blob[] = [];
+  vi.spyOn(URL, "createObjectURL").mockImplementation((file) => `blob:${kept.push(file as Blob)}`);
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockReturnValue();
+  open("/collections", { has });
+  await ready();
+  fireEvent.click(screen.getByRole("columnheader", { name: /^Guarantor/ }));
+  press("More in Collections");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Export .csv" }));
+  const lines = (await kept[0]?.text())?.trim().split("\r\n") ?? [];
+  expect(lines).toHaveLength(11);
+  expect(lines[0]).toContain('"Guarantor"');
+  expect(lines[1]).toContain('"Blank, Otto"');
+  expect(lines[10]).toContain('"9 accounts"');
+  vi.restoreAllMocks();
 });

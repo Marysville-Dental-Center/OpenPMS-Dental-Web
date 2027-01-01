@@ -111,3 +111,26 @@ test("when nobody can say who they are, nothing starts", async () => {
   await screen.findByText(/could not say which patients these are/);
   expect(screen.queryByRole("grid")).toBeNull();
 });
+
+test("a new patient without an answer is not made twice by a second run", async () => {
+  let isLost = true;
+  const { of } = open("/insurance/plan-import", {
+    has,
+    instead: ({ name }) => {
+      if (name !== "POST /patients" || !isLost) return undefined;
+      isLost = false;
+      throw new TypeError("Failed to fetch");
+    },
+  });
+  // Without a birth date nobody is found by name, so only the key tells that it is the same one.
+  await give(memberFile.replace("DMG*D8*19720430*F~", ""));
+  await list();
+  press("Import 5 members");
+  await answer("Import");
+  await screen.findByText(/^Example, Eva: no answer came, so this member may be saved/);
+  press("Import 2 members");
+  await answer("Import");
+  await waitFor(() => expect(of("POST /patients")).toHaveLength(2));
+  const keys = of("POST /patients").map(({ headers }) => headers.get("Idempotency-Key"));
+  expect(keys[1]).toBe(keys[0]);
+});

@@ -62,7 +62,12 @@ export function open(
     const { pathname, searchParams: query } = new URL(url, "http://localhost");
     const path = pathname.replace(/^\/api\/v1/, "");
     const name = `${method} ${path}`;
-    const one: Asked = { name, query, headers: new Headers(headers), body: body && JSON.parse(body) };
+    const one: Asked = {
+      name,
+      query,
+      headers: new Headers(headers),
+      body: typeof body === "string" ? JSON.parse(body) : body,
+    };
     asked.push(one);
     const isPdf = (given: unknown): given is string => typeof given === "string" && given.startsWith("%PDF");
     const say = (given: unknown, status: number) =>

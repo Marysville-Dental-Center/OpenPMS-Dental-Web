@@ -6,7 +6,7 @@ import { useApi } from "../../../app/data";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
-import { useSave } from "../../../app/saving";
+import { isInDoubt, useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
@@ -23,6 +23,12 @@ async function sha256(file: Blob): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()));
   return [...digest].map((one) => one.toString(16).padStart(2, "0")).join("");
 }
+
+/**
+ * The keys of files whose answer was lost, by payment and content. With the same key the server answers with the EOB that was made, so that it
+ * isn't there twice; also when the panel was closed meanwhile.
+ */
+const lost = new Map<string, string>();
 
 export function Eobs({
   ClaimPaymentNum,
@@ -59,13 +65,30 @@ export function Eobs({
   const add = async (file: File | undefined) => {
     if (!file) return;
     setWrong(null);
+    const Sha256 = await sha256(file);
+    const name = `${ClaimPaymentNum} ${Sha256}`;
+    const before = lost.get(name);
+    if (before) {
+      const isSure = await ask({
+        title: "Add this file again?",
+        text: "No answer came the last time, so it may be there already. Look at the list first.",
+        yes: "Add again",
+      });
+      if (!isSure) return;
+    }
     const Extension = /\.[^.]+$/.exec(file.name)?.[0].toLowerCase() ?? "";
+    const FileKey = before ?? crypto.randomUUID();
     const Body = new FormData();
-    const Eob = { ClaimPaymentNum, Extension, FileKey: crypto.randomUUID(), Sha256: await sha256(file) };
+    const Eob = { ClaimPaymentNum, Extension, FileKey, Sha256 };
     Body.append("Eob", new Blob([JSON.stringify(Eob)], { type: "application/json" }));
     Body.append("File", file);
     const saved = await attach.save({ Body });
     await reread();
+    if (!saved.ok && isInDoubt(saved.error)) {
+      lost.set(name, FileKey);
+      return setWrong("No answer came, so the file may be there already. Look at the list before you add it again.");
+    }
+    lost.delete(name);
     if (!saved.ok) return setWrong(wordsFor(saved.error));
     tell({ kind: "done", text: "The EOB is added." });
   };

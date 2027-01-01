@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Writes the members of an enrollment file one after the other: the patient, the employer, and the coverage.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, ask } from "../../../api/client";
-import type { Schemas } from "../../../api/types";
+import { type Answer, ApiError, ask } from "../../../api/client";
+import type { Operations, Schemas } from "../../../api/types";
+import { isInDoubt, SaveKeys, textOf } from "../../../app/saving";
 import { wordsFor } from "../parts";
 import type { Member } from "./file";
 import * as rules from "./match";
 
+const mayBeThere =
+  "no answer came, so this member may be saved in part or whole. Look at the patient before you import the member again.";
 const atOnce = 1000;
 /** Names and birth dates go in the body, never in an address. */
 export async function findMatches(members: readonly Member[]): Promise<Map<string, number[]>> {
@@ -58,6 +61,8 @@ export function useImport() {
   const [progress, setProgress] = useState<{ done: number; of: number } | null>(null);
   const isRunning = useRef(false);
   const isHere = useRef(true);
+  /** They last as long as the file is open: what has no answer yet is sent with the same key in the next run, and done once. */
+  const keys = useRef(new SaveKeys());
   useEffect(() => {
     isHere.current = true;
     return () => {
@@ -86,7 +91,25 @@ export function useImport() {
         const left = new Set<number>();
         const employers = new Map<string, Schemas["Employer"][]>();
         let isStopped = false;
-        const key = () => ({ idempotencyKey: crypto.randomUUID() });
+        const send = async <N extends keyof Operations>(
+          name: N,
+          inputs: Omit<Operations[N], "Answer">,
+          ifMatch?: string,
+        ): Promise<Answer<Operations[N]["Answer"]>> => {
+          const text = textOf({ name, inputs, ifMatch });
+          const write = ask as (name: N, inputs: object, options: object) => Promise<Answer<Operations[N]["Answer"]>>;
+          try {
+            const answer = await write(name, inputs, {
+              idempotencyKey: keys.current.for(text),
+              ...(ifMatch && { ifMatch }),
+            });
+            keys.current.settled(text);
+            return answer;
+          } catch (error) {
+            if (!isInDoubt(error) && !(error instanceof ApiError && error.status >= 500)) keys.current.settled(text);
+            throw error;
+          }
+        };
         const add = (name: keyof rules.Counts) => {
           counts = { ...counts, [name]: counts[name] + 1 };
         };
@@ -96,7 +119,7 @@ export function useImport() {
           if (who.is === "several" || (who.is === "nobody" && !createsPatients)) return null;
           const email = member.person.Email ?? "";
           if (who.is === "nobody") {
-            const { data } = await ask("createPatient", { Body: rules.newPatient(member) }, key());
+            const { data } = await send("createPatient", { Body: rules.newPatient(member) });
             const PatNum = data.PatNum ?? 0;
             add("created");
             if (email && !data.Email) add("emailsLeftOut");
@@ -109,18 +132,17 @@ export function useImport() {
           const before = await ask("getPatient", { Path: { PatNum } });
           const changes = rules.changesFor(member, before.data);
           if (changes) {
-            const { data } = await ask(
+            const { data } = await send(
               "updatePatient",
               {
                 Path: { PatNum },
                 Body: { ...changes, SameForFamily: [], Source: "Ins834", WhenEmailTaken: "LeaveOut" },
               },
-              { ...key(), ...(before.etag && { ifMatch: before.etag }) },
+              before.etag ?? undefined,
             );
             if (changes.Email && data.Email !== changes.Email) add("emailsLeftOut");
           }
-          if (member.races)
-            await ask("replacePatientRaces", { Body: { PatNum, CdcrecCodes: [...member.races] } }, key());
+          if (member.races) await send("replacePatientRaces", { Body: { PatNum, CdcrecCodes: [...member.races] } });
           add("updated");
           return PatNum;
         };
@@ -134,7 +156,7 @@ export function useImport() {
           }
           const found = rules.employerFor(employer, all);
           if (found !== null) return found;
-          const { data } = await ask("createEmployer", { Body: { ...employer, Source: "Ins834" } }, key());
+          const { data } = await send("createEmployer", { Body: { ...employer, Source: "Ins834" } });
           all.push(data);
           add("employers");
           return data.EmployerNum ?? null;
@@ -148,11 +170,9 @@ export function useImport() {
           if (PatNum === null) return false;
           const EmployerNum = await writeEmployer(member);
           if (member.coverages.length === 0 && !doesDrop) return true;
-          const { data } = await ask(
-            "importInsPlanMember",
-            { Body: rules.coverageBody(member, PatNum, EmployerNum, doesDrop) },
-            key(),
-          );
+          const { data } = await send("importInsPlanMember", {
+            Body: rules.coverageBody(member, PatNum, EmployerNum, doesDrop),
+          });
           const added = rules.addCoverages(counts, data);
           counts = added.counts;
           if (added.contradiction)
@@ -166,7 +186,8 @@ export function useImport() {
             try {
               isDone = await write(member);
             } catch (error) {
-              refused.push(`${rules.nameOf(member)}: ${wordsFor(error)}`);
+              const why = isInDoubt(error) ? mayBeThere : wordsFor(error);
+              refused.push(`${rules.nameOf(member)}: ${why}`);
               // Else the next one can be fine.
               isStopped = !(error instanceof ApiError) || error.status >= 500 || error.status < 400;
             }

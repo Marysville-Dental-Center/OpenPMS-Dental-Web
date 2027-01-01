@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Collections: accounts that are late, those at the agency, and those that never go there (docs/pages/collections.md).
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useAddress } from "../../../app/address";
+import { asCsv, asText, keep, type Sheet } from "../../../app/exports";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
@@ -27,7 +28,7 @@ import { UpdateAgency } from "../collections/UpdateAgency";
 import { type Done, type Told, useSendToAgency } from "../collections/useSendToAgency";
 import { useWords, type Words } from "../lists";
 import { paperEntry } from "../paper";
-import { laterEntry, Needs, Trouble, useGoToAccount, wordsFor } from "../parts";
+import { Needs, Trouble, useGoToAccount, wordsFor } from "../parts";
 import { useAging } from "../useAging";
 import { useAll } from "../useAll";
 
@@ -82,6 +83,7 @@ function Accounts({ words, lists }: { words: Words; lists: Lists }) {
   const [hasNumbers, setNumbers] = useState(() => words.isOn("ReportsShowPatNum"));
   const [marked, setMarked] = useState<ReadonlySet<Key>>(nobody);
   const [told, setTold] = useState<Told | null>(null);
+  const sheet = useRef<() => Sheet<rules.Account>>(null);
 
   const query = useMemo(() => (clinic === null ? {} : { ClinicNums: [clinic] }), [clinic]);
   const { items: accounts, error, refetch } = useAll("listReceivableAccounts", query);
@@ -229,6 +231,12 @@ function Accounts({ words, lists }: { words: Words; lists: Lists }) {
           ]),
     ];
   };
+  const exportAs = (kind: "csv" | "txt") => {
+    const list = sheet.current?.();
+    if (!list) return;
+    if (kind === "csv") keep(`${list.title}.csv`, asCsv([list]), "text/csv");
+    else keep(`${list.title}.txt`, asText([list]), "text/plain");
+  };
   const head = (
     <PageHead
       title="Collections"
@@ -246,7 +254,8 @@ function Accounts({ words, lists }: { words: Words; lists: Lists }) {
               ...(isHistory
                 ? []
                 : [
-                    laterEntry("Export"),
+                    { text: "Export .csv", onSelect: () => exportAs("csv") },
+                    { text: "Export .txt", onSelect: () => exportAs("txt") },
                     paperEntry("accounts", "Print"),
                     { text: "Save As Default", onSelect: () => void saveDefaults() },
                     "line" as const,
@@ -381,6 +390,7 @@ function Accounts({ words, lists }: { words: Words; lists: Lists }) {
           hasNumbers={hasNumbers}
           marked={marked}
           onMark={setMarked}
+          sheet={sheet}
           onOpen={({ PatNum }) => goToAccount(PatNum)}
           menu={menu}
           actions={(some) =>

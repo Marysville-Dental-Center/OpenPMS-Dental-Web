@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The accounts of one of the three lists, with the columns that the practice has chosen and their sums below.
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, type Ref, useImperativeHandle, useMemo, useState } from "react";
+import type { Sheet } from "../../../app/exports";
 import { useLists } from "../../../app/lists";
 import { narrow, upright, useMedia } from "../../../app/useMedia";
 import { type Day, shortDate } from "../../../ui/dates";
-import type { Column } from "../../../ui/grid/arrange";
+import { type Arrangement, type Column, inOrder, isShown, sorted } from "../../../ui/grid/arrange";
 import { Grid } from "../../../ui/grid/Grid";
 import type { Key } from "../../../ui/grid/select";
 import type { MenuEntries } from "../../../ui/Menu";
@@ -54,6 +55,7 @@ export function AccountList({
   hasNumbers,
   marked,
   onMark,
+  sheet,
   onOpen,
   menu,
   actions,
@@ -67,6 +69,8 @@ export function AccountList({
   hasNumbers: boolean;
   marked: ReadonlySet<Key>;
   onMark: (marked: ReadonlySet<Key>) => void;
+  /** Gives the list as it shows, for a file. */
+  sheet: Ref<() => Sheet<Account>>;
   onOpen: (account: Account) => void;
   menu: (accounts: readonly Account[]) => MenuEntries;
   actions: (accounts: readonly Account[]) => ReactNode;
@@ -139,12 +143,24 @@ export function AccountList({
     };
     return fieldsOf(tab, lists?.DisplayFields ?? []).flatMap(({ name, head }) => columnOf(name, head) ?? []);
   }, [tab, lists, accounts, words, today, hasNumbers, isNarrow, isUpright]);
+  const [arrangement, setArrangement] = useState<Arrangement>({});
+  useImperativeHandle(
+    sheet,
+    () => () => ({
+      title: label,
+      columns: inOrder(columns, arrangement).filter((column) => isShown(column, arrangement)),
+      lines: sorted(accounts, columns, arrangement.sorting),
+    }),
+    [label, columns, accounts, arrangement],
+  );
   return (
     <div className={styles.list} aria-busy={!lists}>
       <Grid
         label={label}
         rows={accounts}
         columns={columns}
+        arrangement={arrangement}
+        onArrange={setArrangement}
         rowKey={accountKey}
         selection="many"
         hasChecks

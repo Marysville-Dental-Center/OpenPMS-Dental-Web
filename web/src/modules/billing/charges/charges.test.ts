@@ -139,3 +139,17 @@ test("the run that stands in the way is known from the refusal, the others from 
   const alert = (Code: string) => ({ Code }) as Parameters<typeof rules.stoppedRuns>[0][number];
   expect(rules.stoppedRuns([alert("charges_stopped.40"), alert("other.3")])).toEqual([40]);
 });
+
+test("the file of changed amounts has what was asked for, and whose were changed", () => {
+  const form = { ...forms.firstMany, code: "EX004", old: 5000, next: 5500, which: "Both" as const };
+  const lines = forms
+    .manyFile(form, [
+      { PatNum: 912, IsEnabled: true, name: "Demo, Ines" },
+      { PatNum: 655, IsEnabled: false, name: "Test, Ben" },
+    ])
+    .split("\r\n");
+  expect(lines).toContain("New Charge Amount:\t55.00");
+  expect(lines).toContain("Start Date:\t\tAll");
+  expect(lines).toContain("PatNum: 912, Is Enabled: True,\tPatient: Demo, Ines");
+  expect(lines).toContain("Total Enabled Updated: 1\tTotal Disabled Updated: 1");
+});

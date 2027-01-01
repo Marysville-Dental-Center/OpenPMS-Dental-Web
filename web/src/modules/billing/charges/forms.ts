@@ -2,7 +2,7 @@
 // What is filled in for finance, billing and late charges: the practice's defaults, what is wrong, and what is sent.
 import type { Schemas } from "../../../api/types";
 import { type Day, shortDate } from "../../../ui/dates";
-import { type Cents, dollars } from "../../../ui/money";
+import { type Cents, dollars, showMoney } from "../../../ui/money";
 import type { Change } from "../statements/options";
 
 type Pref = (name: string) => string;
@@ -251,5 +251,29 @@ export const manyBody = (form: ManyForm, PreviewOnly: boolean) => ({
   Which: form.which,
   PreviewOnly,
 });
+/** What was chosen and whose amounts were changed, line by line, as the window writes it. */
+export function manyFile(
+  form: ManyForm,
+  changed: readonly { PatNum: number; IsEnabled: boolean; name: string }[],
+): string {
+  const on = changed.filter(({ IsEnabled }) => IsEnabled).length;
+  return [
+    "Search Criteria:",
+    `ProcCode:\t\t${form.code.trim()}`,
+    `Current Charge Amount:\t${showMoney(form.old)}`,
+    `New Charge Amount:\t${showMoney(form.next)}`,
+    `Super Family PatNum:\t${form.head ?? "All"}`,
+    `Start Date:\t\t${shortDate(form.startFrom) || "All"}`,
+    `Is Enabled:\t\t${form.which}`,
+    `Number of Repeat Charges updated: ${changed.length}`,
+    "",
+    ...changed.map(
+      (one) => `PatNum: ${one.PatNum}, Is Enabled: ${one.IsEnabled ? "True" : "False"},\tPatient: ${one.name}`,
+    ),
+    "",
+    `Total Enabled Updated: ${on}\tTotal Disabled Updated: ${changed.length - on}`,
+    "",
+  ].join("\r\n");
+}
 export const manyQuestion = (form: ManyForm, found: number): string =>
   `Repeating charges that will be changed: ${found}. Their amount of ${dollars(toDollars(form.old))} becomes ${dollars(toDollars(form.next))}. This cannot be undone.`;

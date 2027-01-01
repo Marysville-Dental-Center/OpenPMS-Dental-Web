@@ -2,6 +2,7 @@
 // Repeating charges: what a run of those that are due does, and a new amount for many at once.
 import { useRef, useState } from "react";
 import type { Schemas } from "../../../api/types";
+import { keep } from "../../../app/exports";
 import { useLists } from "../../../app/lists";
 import { PatientField } from "../../../app/PatientField";
 import { nameOf } from "../../../app/patient";
@@ -11,12 +12,13 @@ import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { DateField } from "../../../ui/DateField";
 import { useAsk } from "../../../ui/Dialog";
+import { useToday } from "../../../ui/dates";
 import { CheckField, ChoiceField, TextField } from "../../../ui/Field";
 import { MoneyField } from "../../../ui/MoneyField";
 import styles from "../Billing.module.css";
 import { Table } from "../eras/EraClaimDetails";
 import { wordsFor } from "../parts";
-import { firstMany, type ManyForm, manyBody, manyFault, manyQuestion } from "./forms";
+import { firstMany, type ManyForm, manyBody, manyFault, manyFile, manyQuestion } from "./forms";
 
 export function Repeating({
   mayBackdate,
@@ -62,8 +64,9 @@ function ManyAmounts() {
   const { save, isSaving } = useSave("updateRepeatChargeAmounts");
   const [form, setForm] = useState<ManyForm>(firstMany);
   const [wrong, setWrong] = useState<string | null>(null);
-  const [changed, setChanged] = useState<Changed | null>(null);
+  const [changed, setChanged] = useState<{ form: ManyForm; rows: Changed } | null>(null);
   const isRunning = useRef(false);
+  const today = useToday();
   const set = (more: Partial<ManyForm>) => setForm({ ...form, ...more });
 
   const update = async () => {
@@ -101,10 +104,16 @@ function ManyAmounts() {
             ? "No answer came, so some amounts may be changed by now. Press Update again: what is done already is not done twice."
             : wordsFor(saved.error),
         );
-      setChanged(saved.data.Changed);
+      // With what was asked for: the fields can be changed afterwards.
+      setChanged({ form, rows: saved.data.Changed });
     } finally {
       isRunning.current = false;
     }
+  };
+  const keepFile = () => {
+    if (!changed) return;
+    const rows = changed.rows.map((one) => ({ ...one, name: nameFor(one) }));
+    keep(`RepeatCharges_${today}.txt`, manyFile(changed.form, rows), "text/plain");
   };
   return (
     <>
@@ -148,11 +157,15 @@ function ManyAmounts() {
         </div>
       </Card>
       {changed && (
-        <Card title={`${changed.length} repeat charges were updated`} isFlush>
+        <Card
+          title={`${changed.rows.length} repeat charges were updated`}
+          isFlush
+          actions={<Button onPress={keepFile}>Save as a file</Button>}
+        >
           <Table
             label="Whose repeating charges were changed"
             heads={["Patient", "PatNum", "Status"].map((text) => ({ text }))}
-            rows={changed.map((one) => ({
+            rows={changed.rows.map((one) => ({
               key: one.RepeatChargeNum,
               cells: [nameFor(one), String(one.PatNum), one.IsEnabled ? "Enabled" : "Disabled"],
             }))}

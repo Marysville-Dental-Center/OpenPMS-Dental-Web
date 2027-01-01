@@ -59,7 +59,7 @@ the server the page says that the charges may be being made, and starts nothing 
 |---|---|
 | Each run is asked about once more, with its settings | A page is easier to click by mistake than a window of its own |
 | The page stays after a run, with what it did | The window closes |
-| The changed repeating charges are a list on the page | The window writes a file |
+| The changed repeating charges are a list on the page, and a file where one wants it | The window always writes the file |
 
 **Keys:** Tab goes from field to field, Enter on a patient opens the account.
 
@@ -70,7 +70,6 @@ the server the page says that the charges may be being made, and starts nothing 
 | What | Why |
 |---|---|
 | How many accounts and how much, before a run | With the server after 1.0.0. Until then the question says that it is shown only after the run |
-| The list of changed amounts as a file | With the shared part that writes files |
 
 ## Related
 

@@ -29,6 +29,7 @@ Accounts that are late, and the collection agency. The windows are `FormArManage
 | Update Agency | Suspend or Cancel, with the billing type that the accounts have from then on. Before Suspend the agency's rules stand in the question |
 | Mark Excluded, Mark Unsent | The family's billing type. Back it gets the one for accounts that are paid in full |
 | Save As Default | The filters of all three lists, not the providers |
+| Export | The list as it shows, with its sums, as .csv or .txt |
 | Go to Account | On a row, also with a double click |
 
 ### Send to Agency
@@ -80,7 +81,6 @@ accounts may have arrived, and does not send them again by itself.
 | What | Why |
 |---|---|
 | Print | In the Windows app until the web server draws the list |
-| Export | In the Windows app until the part that writes files is shared |
 
 ## Related
 
