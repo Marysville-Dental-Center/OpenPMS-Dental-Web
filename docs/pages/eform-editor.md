@@ -211,12 +211,15 @@ shown side by side and one is chosen. Here the **order** is a thing of its own: 
 
 ## Forms that were filled already
 
-Each form has its own copy of every field, with its words, its choices and its conditions, from the day it was made. So whatever one does to a layout, also deleting it, changes nothing in them: what was signed stays as it was signed, and a question that is gone from the layout is still
-in them with its answer.
+| | What it has | When the layout changes |
+|---|---|---|
+| Filled or signed | A copy of every field, with its words, choices and conditions, from the day it was made | Nothing in it changes. A question that is gone from the layout is still in it with its answer |
+| Stored unfinished, by the staff here or in the Windows app | The same copy | The patient goes on with the questions of the day it was made |
+| **Begun by a patient in their own app** | Only the answers, by the numbers of the fields. The server lays it out by the layout as it is now, at each read, save and signing | The patient sees the new texts and questions at the next read. **A question that is deleted goes with its answer** |
 
-**A form that is begun and not finished** has its copy too, as it is stored like any other. The patient goes on with the questions of the day it was made. Only a form that is made afterwards has the new ones.
-
-The page says so, "Forms that are filled already stay as they are", where somebody changes a condition or deletes a question, and when a layout is deleted.
+- **The page says so** as long as a change of the fields isn't saved, and where a question is deleted on which others hang: "Forms that are filled stay as they are. Forms that patients have begun in their own app change with the layout: a question that you delete goes with its answer."
+- **Before a save that deletes questions** it names them and asks. How many forms are begun no server says so far: [E3](#what-the-api-lacks).
+- **What moves keeps its number,** and so do cut and paste in the same layout, as long as the question wasn't saved away meanwhile. Pasted a second time, or into another layout, it is a new one.
 
 ## What is never lost
 
@@ -245,8 +248,9 @@ A new layout isn't stored before its first save, and neither is a new field. So 
 |---|---|---|
 | E1 | The eForms that come with the program. `fillEForm` with `BuiltIn` answers one that is filled for a patient. They are files of the program, and a browser has none of them | One read with each of them as `getEFormDefWhole` has one, without numbers |
 | E2 | What one can choose from: the links of each kind of field with their usual choices, which of them may import by themselves or come from the guarantor, and the words in brackets for a label (`EFormFieldsAvailable`, `EnumStaticTextField`) | In the same answer, as is proposed [for sheets](sheet-editor.md#what-the-api-lacks) |
+| E3 | How many patients have begun this form in their own app, to say it before a question is deleted. `listForms` has those of one patient | One more member of `getEFormDefWhole` |
 
-One read for both comes with a later version of the server. Parts 1 to 3 need neither. Part 4 would need E2, and part 6 its words. A list of the page's own would be old with the next version.
+One read for E1 and E2 comes with a later version of the server. Parts 1 to 3 need neither. Part 4 would need E2, and part 6 its words. A list of the page's own would be old with the next version.
 
 ## Differs from the window, on purpose
 
