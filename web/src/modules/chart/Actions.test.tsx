@@ -369,6 +369,23 @@ test("Is TP View and Show Auto Commlogs, the second for this user everywhere", a
   expect(bodies()).toEqual([{ Items: [{ FkeyType: "ShowAutomatedCommlog", ValueString: "0" }] }]);
 });
 
+test("what the toolbar leads to as the practice has it: EHR, medical labs, and the sending by HL7, which waits", async () => {
+  server.lists = {
+    prefs: { ShowFeatureEhr: "1" },
+    HL7Defs: [
+      { Description: "Made-up sender", IsEnabled: true, InternalType: "eCWTight" },
+      { Description: "Made-up labs", IsEnabled: true, InternalType: "MedLabv2_3" },
+    ],
+  } as never;
+  await openChart(server);
+  const entry = (name: RegExp) => within(screen.getByRole("menu")).getByRole("menuitem", { name });
+  press("More for the Chart");
+  expect(entry(/^Made-up sender/).getAttribute("aria-disabled")).toBe("true");
+  entry(/^EHR$/);
+  fireEvent.click(entry(/^Made-up labs/));
+  await waitFor(() => expect(location.pathname).toBe(`/patients/${PatNum}/labs`));
+});
+
 test("Exam Sheet leads to those of the patient", async () => {
   await openChart(server);
   fireEvent.click(screen.getByRole("button", { name: "More for the Chart" }));

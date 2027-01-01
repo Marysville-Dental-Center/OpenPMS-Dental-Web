@@ -20,6 +20,7 @@ const names = [
   "DisplayFields",
   "FieldDefLinks",
   "ForkSettings",
+  "HL7Defs",
   "Medications",
   "OrthoChartTabs",
   "OrthoHardwareSpecs",
@@ -79,6 +80,9 @@ export function readLists(rows: Given) {
     routingSlip: rows.SheetDefs.filter((one) => one.SheetType === "RoutingSlip").toSorted(
       (one, other) => one.Description.localeCompare(other.Description, "en-US") || one.SheetDefNum - other.SheetDefNum,
     )[0],
+    /** Of the two kinds of HL7 definitions that the practice has turned on: their buttons have these names. */
+    hl7: rows.HL7Defs.find((one) => one.IsEnabled && one.InternalType !== "MedLabv2_3")?.Description,
+    medLab: rows.HL7Defs.find((one) => one.IsEnabled && one.InternalType === "MedLabv2_3")?.Description,
     /** The program links that the practice has put here. */
     links: (PatNum: number) => programLinks(rows, "ChartModule", PatNum),
     consents: consentForms(rows.SheetDefs),

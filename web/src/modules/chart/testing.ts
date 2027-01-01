@@ -142,6 +142,7 @@ const empty = Object.fromEntries(
       "Carriers",
       "CovCats",
       "CovSpans",
+      "HL7Defs",
       "Programs",
       "Sites",
       "Sops",

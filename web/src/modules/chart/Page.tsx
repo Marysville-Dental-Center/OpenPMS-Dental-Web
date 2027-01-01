@@ -309,6 +309,21 @@ export function Everything({
                     ...missing("RxCreate"),
                   },
                   { text: "Ortho Chart", onSelect: () => openOrtho(null) },
+                  { text: "Communication", onSelect: () => router.history.push(`/patients/${PatNum}/communication`) },
+                  ...(lists.isOn("ShowFeatureEhr")
+                    ? [{ text: "EHR", onSelect: () => router.history.push(`/patients/${PatNum}/ehr`) }]
+                    : []),
+                  ...(lists.hl7 !== undefined
+                    ? [{ text: lists.hl7 || "HL7", why: "In the Windows app.", onSelect: () => {} }]
+                    : []),
+                  ...(lists.medLab !== undefined
+                    ? [
+                        {
+                          text: lists.medLab || "Medical labs",
+                          onSelect: () => router.history.push(`/patients/${PatNum}/labs`),
+                        },
+                      ]
+                    : []),
                   ...lists.links(PatNum),
                 ]}
               >

@@ -719,11 +719,11 @@ A comma with a space goes on to the next tooth, so that each can have its own su
 | Ortho and its tabs | Button named as the practice's first ortho tab, arrow for the others (place Ortho chart) |
 | Tooth Chart > Show Big | **Large** in the corner of the tooth chart: the teeth stand beside the tabs, and below these what was planned and done on the chosen ones. Under `...` also in a window of its own. It follows changes |
 | Tooth Chart > Save to Images | `...` and right click of the tooth chart |
-| CCD, EHR | Tab EHR of the patient (phase 7) |
-| HL7 button | Open, with C4 (phase 7) |
-| MedLab button | Labs of the patient (phase 7) |
-| Layout: choose a layout; Add/Edit Layouts | Left out ([decided](#decided)): the page has one arrangement, with lines that can be moved and parts that can be closed. The entry Layout says so |
-| Communication | Tab Communication of the patient |
+| CCD, EHR | **EHR** under `...`, where the practice has it: its page has the summaries of care too |
+| HL7 button | Under `...` by the name of its definition; it waits for C4 and says so |
+| MedLab button | Under `...` by the name of its definition: the page [Medical labs](labs.md) |
+| Layout: choose a layout; Add/Edit Layouts | Left out ([decided](#decided)): the page has one arrangement, with lines that can be moved and parts that can be closed. |
+| Communication | **Communication** under `...` |
 | Program links | At the end of `...`. One that is a web address opens; for a program it says "Opens only from the Windows app" |
 | Commlog (only with eClinicalWorks) | Commlog is on every page of a patient |
 | Panel of eClinicalWorks, its hidden buttons, its own layout | Left out ([decided](#decided)); shown as "In the Windows app" |
