@@ -94,15 +94,24 @@ fn text<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
     headers.get(name).and_then(|value| value.to_str().ok())
 }
 
-/// The session of the cookie, ended or not.
-pub fn by_cookie(app: &App, headers: &HeaderMap) -> Option<Arc<Session>> {
+pub fn cookie<'a>(headers: &'a HeaderMap, wanted: &str) -> Option<&'a str> {
     let cookies = headers.get_all(header::COOKIE).iter().filter_map(|value| value.to_str().ok()).flat_map(|value| value.split(';'));
-    let (_, value) = cookies.filter_map(|one| one.trim().split_once('=')).find(|(name, _)| *name == COOKIE)?;
-    app.sessions.find(value)
+    cookies.filter_map(|one| one.trim().split_once('=')).find(|(name, _)| *name == wanted).map(|(_, value)| value)
 }
 
-/// Who asks. `tab` is the session that the page says it was opened in; none only where the page doesn't know it yet.
+/// The session of the cookie, ended or not.
+pub fn by_cookie(app: &App, headers: &HeaderMap) -> Option<Arc<Session>> {
+    app.sessions.find(cookie(headers, COOKIE)?)
+}
+
+/// Who asks. `tab` is the session that the page says it was opened in; none only where the page doesn't know it yet. Refused while the session is in a patient's hands.
 pub fn signed_in(app: &App, headers: &HeaderMap, tab: Option<&str>) -> Result<Arc<Session>, Refusal> {
+    let session = signed_in_or_in_hand(app, headers, tab)?;
+    if session.hand().is_some() { Err(Refusal::in_hand()) } else { Ok(session) }
+}
+
+/// The same for the few requests that are answered in a patient's hands too.
+pub fn signed_in_or_in_hand(app: &App, headers: &HeaderMap, tab: Option<&str>) -> Result<Arc<Session>, Refusal> {
     let session = by_cookie(app, headers).ok_or_else(Refusal::not_signed_in)?;
     if tab.is_some_and(|tab| tab != session.id) {
         return Err(Refusal::another_user());
@@ -115,7 +124,13 @@ pub fn signed_in(app: &App, headers: &HeaderMap, tab: Option<&str>) -> Result<Ar
 
 /// Who asks, for a request of the page that carries its headers; for everything but a read also its secret.
 pub fn from_page(app: &App, method: &Method, headers: &HeaderMap) -> Result<Arc<Session>, Refusal> {
-    let session = signed_in(app, headers, Some(text(headers, "openpms-session").unwrap_or_default()))?;
+    let session = from_page_or_in_hand(app, method, headers)?;
+    if session.hand().is_some() { Err(Refusal::in_hand()) } else { Ok(session) }
+}
+
+/// The same for the few requests that are answered in a patient's hands too.
+pub fn from_page_or_in_hand(app: &App, method: &Method, headers: &HeaderMap) -> Result<Arc<Session>, Refusal> {
+    let session = signed_in_or_in_hand(app, headers, Some(text(headers, "openpms-session").unwrap_or_default()))?;
     if method != Method::GET {
         from_here(headers, &session.csrf)?;
     }

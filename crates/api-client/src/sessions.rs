@@ -28,6 +28,8 @@ pub struct NewSession<'a> {
     pub how: How,
     /// The name of the computer, which the security log shows.
     pub computer: &'a str,
+    /// Whether the security log gets a line for the sign-in itself.
+    pub is_logged: bool,
 }
 
 /// The tokens of a session and what the API says of it.
@@ -187,12 +189,12 @@ impl Api {
         self.json(post(&Account { account, succeeded: Some(succeeded) })?, "/auth/directory/Attempts", None).await
     }
 
-    /// Opens a session for somebody whom this program has checked. The API writes the sign-in to the security log.
+    /// Opens a session for somebody whom this program has checked.
     ///
     /// # Errors
     /// When the API can't be asked or says no.
     pub async fn open_session(&self, new: &NewSession<'_>) -> Result<Issued, Failure> {
-        let body = Create { method: "Client", user_num: new.user_num, auth_method: new.how, session_name: new.computer, log_sign_in: true };
+        let body = Create { method: "Client", user_num: new.user_num, auth_method: new.how, session_name: new.computer, log_sign_in: new.is_logged };
         self.json(post(&body)?, "/auth/sessions", None).await
     }
 

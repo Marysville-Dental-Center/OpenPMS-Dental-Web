@@ -197,7 +197,8 @@ opened in. If another person has signed in since, the web server answers 409 `an
 signed in now.
 
 **A second person signs** (a dentist under a hygienist's note, an instructor): a small sign-in inside the signature box. The web server opens
-that person's session, sends it as `Openpms-Signer` with the one save, and ends it. The first person stays signed in, and all but the signature is theirs
+that person's session, sends it as `Openpms-Signer` with the one save, and ends it. The page knows only a number for it, and wrong
+passwords count as at the sign-in. The first person stays signed in, and all but the signature is theirs
 ([web-server.md](web-server.md#a-second-person)).
 
 **A patient holds the tablet** to read and to sign. **Hand to patient** hides the whole page, in every tab of that browser, and shows only what the patient is to see.
@@ -207,6 +208,8 @@ Neither a key nor the button Back leads out of it, and a page that is loaded ane
 The same person goes on where they were.
 If something that was filled isn't saved, **Give back** asks the patient first. Five minutes before the end, and again two minutes before it, a line says so; the second one has **I need more time**
 as long as the web server gives any.
+**Give back** ends it too. What the page hides, the web server refuses: [3.6](#36-in-a-patients-hands). Where the server can't do that, the button says so and hands nothing over.
+After either of them somebody of the staff signs in with a password; the Windows account of the computer isn't offered, where there is a form. The same person goes on where they were.
 
 ### 3.4 Forged requests
 
@@ -218,6 +221,20 @@ Every request that changes something needs all three: the cookie (`SameSite=Stri
 The API writes the practice's audit trail, with the user and the computer. The web server adds nothing of its own about patients. It tells
 the API what only a client can know: that something was printed (`logPrinting`), that a copy of the schedule was opened
 (`logScheduleCopyUse`).
+
+### 3.6 In a patient's hands
+
+A patient reads and signs on a tablet or a computer of the practice, with the session of whoever handed it over. **The web server holds it so,
+and the page shows what is so**: what a page covers is still there for whoever asks the server another way.
+
+| Question | Decided |
+|---|---|
+| What can be asked | One save of one record, and the reads that the paper needs, all named by the staff's page at the moment of handing over. Nothing else, in no tab and for no program |
+| How often | Until an answer says that it is done. In doubt only the very same again, so that nothing else is signed in place of a lost answer |
+| How it ends | With the session. There is no request that takes it back, as the patient could send it too |
+| Who gets the browser back | Somebody of the staff who signs in with name and password. The Windows account of the computer isn't taken there, as it says nothing about who holds it now |
+| What remembers it | The session; the browser, by a mark that scripts can't read, so that neither the session's end nor a restart opens it; and the address, only to leave out the Windows account for another browser on that computer |
+| What an address never does | Refuse name and password. Many computers can come from one address, and a tablet that was forgotten in a patient's hands must not keep others out |
 
 ## 4. Permissions
 

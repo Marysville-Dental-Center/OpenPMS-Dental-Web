@@ -41,6 +41,8 @@ use tokio::{io::AsyncReadExt, net::TcpListener, time::timeout};
 use tower::ServiceExt;
 use windows_sign_in::{Account, Answer, Refused};
 
+mod hand;
+
 /// What the made-up API was asked, and what it does.
 #[derive(Default)]
 pub struct Asked {
@@ -56,6 +58,12 @@ pub struct Asked {
     attempts: Attempts,
     /// Sessions that were opened: the user, and how they were checked.
     opened: Opened,
+    /// What came to sign a treatment plan: who signs beside the user, in both places, and whether a screen was asked for.
+    signed: Vec<[Option<String>; 3]>,
+    /// What it answers there, one after another; then 200. 0: nothing, as if the line broke.
+    answers: Vec<u16>,
+    /// The tokens whose sessions were closed.
+    closed: Vec<String>,
     /// Bodies of what was sent in on the legacy sends.
     settled: Vec<Value>,
     /// The user may set up computers.
@@ -166,8 +174,35 @@ async fn directory_attempt(State(made): State<Made>, Json(body): Json<Value>) ->
 
 async fn open_session(State(made): State<Made>, Json(body): Json<Value>) -> Json<Value> {
     let mut asked = made.lock().expect("no test panics while it holds this");
+    if body["LogSignIn"] == false {
+        // A second person.
+        let mut issued = tokens(0);
+        issued["AccessToken"] = format!("s{}", body["UserNum"]).into();
+        return Json(issued);
+    }
     asked.opened.push((body["UserNum"].as_i64().expect("a number"), body["AuthMethod"].as_str().unwrap_or_default().to_owned()));
     Json(tokens(0))
+}
+
+fn of<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
+    headers.get(name).and_then(|value| value.to_str().ok())
+}
+
+async fn sign(State(made): State<Made>, headers: HeaderMap) -> Response {
+    let answer = {
+        let mut asked = made.lock().expect("no test panics while it holds this");
+        asked.signed.push(["openpms-signer", "openpms-signer2", "openpms-screen"].map(|name| of(&headers, name).map(str::to_owned)));
+        if asked.answers.is_empty() { 200 } else { asked.answers.remove(0) }
+    };
+    if answer == 0 {
+        std::future::pending::<()>().await;
+    }
+    (StatusCode::from_u16(answer).expect("a status"), Json(json!({ "status": answer, "title": "No", "code": "changed" }))).into_response()
+}
+
+async fn sign_out(State(made): State<Made>, headers: HeaderMap) -> StatusCode {
+    made.lock().expect("no test panics while it holds this").closed.extend(of(&headers, "authorization").map(str::to_owned));
+    StatusCode::NO_CONTENT
 }
 
 async fn settle(State(made): State<Made>, Json(body): Json<Value>) -> Json<Value> {
@@ -330,6 +365,8 @@ pub struct Trial {
     cookie: String,
     session: String,
     csrf: String,
+    /// Where the browser is.
+    from: [u8; 4],
 }
 
 /// A server with somebody signed in, and a made-up API behind it.
@@ -361,7 +398,8 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
     let made = Made::default();
     let api = Router::new()
         .route("/api/v1/auth/sessions/Refresh", post(refresh))
-        .route("/api/v1/auth/sessions/SignOut", post(|| async { StatusCode::NO_CONTENT }))
+        .route("/api/v1/auth/sessions/SignOut", post(sign_out))
+        .route("/api/v1/treatplans/{number}/Sign", post(sign))
         .route("/api/v1/auth/directory/Users", post(directory_users))
         .route("/api/v1/auth/directory/Attempts", post(directory_attempt))
         .route("/api/v1/auth/sessions", post(open_session))
@@ -413,6 +451,7 @@ impl Trial {
             cookie: format!("other=1; __Host-session={}", session.cookie()),
             session: session.id.clone(),
             csrf: session.csrf.clone(),
+            from: [192, 0, 2, 9],
             app,
             made,
         }
@@ -454,7 +493,7 @@ impl Trial {
 
     async fn send(&self, mut request: Request<Body>, change: impl FnOnce(&mut HeaderMap)) -> Response {
         change(request.headers_mut());
-        request.extensions_mut().insert(ConnectInfo(SocketAddr::from(([192, 0, 2, 9], 5000))));
+        request.extensions_mut().insert(ConnectInfo(SocketAddr::from((self.from, 5000))));
         routes(&self.app, self.door.clone()).oneshot(request).await.expect("an answer")
     }
 
@@ -656,6 +695,7 @@ async fn before(address: &str) -> Trial {
         scans: Arc::clone(&trial.app.scans),
         prints: no_printers(),
         papers: desk(),
+        hands: crate::hand::Hands::default(),
     };
     Trial { app: Arc::new(app), ..trial }
 }

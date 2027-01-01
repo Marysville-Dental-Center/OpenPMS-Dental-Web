@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Who is signed in. Only in memory: a restart ends all sessions, and no token is ever on a disk.
 
-use crate::live::Hub;
+use crate::{hand::Hand, live::Hub, refusal::Refusal, signers::Signer};
 use api_client::{Api, Failure, Issued, SignInUser};
 use serde_json::{Value, json};
 use std::{
     collections::HashMap,
     fmt::Write,
-    sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock},
+    sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, RwLock},
     time::{Duration, Instant},
 };
 use tokio::{sync::watch, time::sleep};
@@ -37,6 +37,10 @@ pub struct Session {
     pub live: Hub,
     /// How it ended, once it has.
     ended: watch::Sender<Option<String>>,
+    /// Once a patient has it, it stays so until its end.
+    hand: OnceLock<Hand>,
+    handed: watch::Sender<bool>,
+    signers: Mutex<Vec<Signer>>,
 }
 
 struct Tokens {
@@ -93,6 +97,9 @@ impl Session {
             used: Mutex::new(Used { at: now, told: now, warned: false }),
             live: Hub::new(),
             ended: watch::Sender::new(None),
+            hand: OnceLock::new(),
+            handed: watch::Sender::new(false),
+            signers: Mutex::default(),
         }
     }
 
@@ -105,6 +112,8 @@ impl Session {
             "EndsAt": self.ends_at,
             "IdleMinutes": self.idle.map(|idle| idle.as_secs().div_ceil(60)),
             "Workstation": { "Name": self.computer, "IsShared": false, "HasHelper": false },
+            "CanHandOver": true,
+            "InHand": self.hand.get().is_some(),
             "Version": env!("CARGO_PKG_VERSION"),
         })
     }
@@ -128,6 +137,37 @@ impl Session {
         if first {
             self.live.session(&json!({ "Is": "Ended", "EndedReason": reason }), true);
         }
+    }
+
+    /// What a patient may do with it; none: nobody has handed it over.
+    pub fn hand(&self) -> Option<&Hand> {
+        self.hand.get()
+    }
+
+    /// From now on it is in a patient's hands. All its windows hear of it, and their streams end.
+    pub fn hand_over(&self, hand: Hand) -> Result<(), Refusal> {
+        self.hand.set(hand).map_err(|_| Refusal::in_hand())?;
+        self.signers(Vec::clear);
+        self.handed.send_replace(true);
+        self.live.session(&json!({ "Is": "InHand" }), true);
+        Ok(())
+    }
+
+    /// Waits until a patient has it.
+    #[cfg(any(test, feature = "helper"))]
+    pub fn handed(&self) -> impl Future<Output = ()> + use<> {
+        let mut handed = self.handed.subscribe();
+        async move {
+            // Without the session nobody hands it over.
+            if handed.wait_for(|is| *is).await.is_err() {
+                std::future::pending().await
+            }
+        }
+    }
+
+    /// Looks at or changes who may sign beside this user.
+    pub fn signers<T>(&self, with: impl FnOnce(&mut Vec<Signer>) -> T) -> T {
+        with(&mut self.signers.lock().unwrap_or_else(PoisonError::into_inner))
     }
 
     fn used(&self) -> MutexGuard<'_, Used> {

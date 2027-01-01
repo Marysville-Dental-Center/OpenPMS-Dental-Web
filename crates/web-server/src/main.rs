@@ -2,6 +2,7 @@
 //! The web server of Open PMS - Dental for the web: serves the page, keeps the sessions, passes requests and live changes on between the page and the OpenPMS API.
 
 mod guard;
+mod hand;
 mod listen;
 // Not in the program that is given out until the page and the helper can use it.
 #[cfg(any(test, feature = "helper"))]
@@ -34,6 +35,7 @@ mod scans;
 mod sessions;
 mod settings;
 mod sign_in;
+mod signers;
 #[cfg(any(test, feature = "helper"))]
 mod taking;
 #[cfg(test)]
@@ -66,6 +68,8 @@ struct App {
     scans: Arc<scans::Scans>,
     prints: prints::Prints,
     papers: papers::Desk,
+    /// Where a browser is in a patient's hands.
+    hands: hand::Hands,
 }
 
 impl App {
@@ -81,6 +85,7 @@ impl App {
             scans: Arc::new(scans),
             prints,
             papers,
+            hands: hand::Hands::default(),
         })
     }
 }

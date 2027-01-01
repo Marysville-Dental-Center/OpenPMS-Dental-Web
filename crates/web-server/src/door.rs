@@ -20,6 +20,7 @@ use axum::{
     response::{IntoResponse, Response, Sse, sse::KeepAlive},
     routing::{delete, get, post},
 };
+use futures_util::StreamExt;
 use helper_protocol::{Again, MAX_SLOTS, SeriesKey};
 use serde::Deserialize;
 use serde_json::json;
@@ -191,7 +192,7 @@ async fn events(State(door): Shared, Path(series): Path<String>, Query(tab): Que
     let opened = Window::open(&door.point, &door.taking, &session.id, key(&series)?).ok_or_else(no_series)?;
     // Only by sending is it noticed that a window is gone.
     let alive = KeepAlive::new().interval(Duration::from_secs(5));
-    Ok(noted(Sse::new(taking::lines(opened)).keep_alive(alive), "series", &session))
+    Ok(noted(Sse::new(taking::lines(opened).take_until(Box::pin(session.handed()))).keep_alive(alive), "series", &session))
 }
 
 /// Somebody has pressed a button. It goes to the helper first; that they work is told to the API beside it.

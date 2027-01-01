@@ -47,6 +47,14 @@ impl Refusal {
         Self::new(StatusCode::CONFLICT, "another_user", "Somebody else has signed in since this page was opened.")
     }
 
+    pub fn in_hand() -> Self {
+        Self::new(StatusCode::FORBIDDEN, "in_hand", "This was given to a patient. Somebody of the staff has to sign in with name and password.")
+    }
+
+    pub fn not_to_hand_over() -> Self {
+        Self::new(StatusCode::BAD_REQUEST, "not_to_hand_over", "This can't be handed to a patient.")
+    }
+
     pub fn forged() -> Self {
         Self::new(StatusCode::FORBIDDEN, "csrf_failed", "The request doesn't show that it comes from this page.")
     }

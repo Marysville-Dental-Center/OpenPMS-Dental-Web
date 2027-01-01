@@ -6,6 +6,7 @@ use crate::{
     guard::{self, Done},
     refusal::Refusal,
     sessions::Session,
+    signers,
 };
 use api_client::Failure;
 use axum::{
@@ -24,8 +25,10 @@ const LARGEST: usize = 2 << 20;
 /// The practice sets the limit for files, and the API holds to it. This one is only against what never ends.
 const LARGEST_FILE: usize = 2 << 30;
 
+/// Another read with the answer of a save: whatever the page shows, and so nothing for a patient.
+const SCREEN: &str = "openpms-screen";
 const ASKED: [&str; 9] =
-    ["accept", "accept-encoding", "content-type", "if-match", "if-none-match", "idempotency-key", "openpms-screen", "openpms-background", "range"];
+    ["accept", "accept-encoding", "content-type", "if-match", "if-none-match", "idempotency-key", SCREEN, "openpms-background", "range"];
 const ANSWERED: [HeaderName; 9] = [
     header::ACCEPT_RANGES,
     header::CONTENT_RANGE,
@@ -40,15 +43,23 @@ const ANSWERED: [HeaderName; 9] = [
 
 pub async fn pass_on(State(app): State<Arc<App>>, request: Request) -> Result<Response, Refusal> {
     let (head, content) = request.into_parts();
-    let session = guard::from_page(&app, &head.method, &head.headers)?;
+    let session = guard::from_page_or_in_hand(&app, &head.method, &head.headers)?;
     let path = head.uri.path().strip_prefix("/api/v1").unwrap_or_default();
     let operation = app.operations.find(&head.method, path).ok_or_else(Refusal::not_allowed)?;
     let path = head.uri.query().map_or_else(|| path.to_owned(), |query| format!("{path}?{query}"));
+    let hand = session.hand();
+    if hand.is_some_and(|hand| !hand.knows(&head.method, &path)) {
+        return Err(Refusal::in_hand());
+    }
+    let signers = signers::named(&session, &head.headers, operation.saves)?;
     touch(&session, &head.headers);
 
     let fill = |request: &mut http::request::Parts| {
         request.method = head.method.clone();
-        for name in ASKED {
+        for (_, name, value) in &signers {
+            request.headers.insert(*name, value.clone());
+        }
+        for name in ASKED.into_iter().filter(|name| *name != SCREEN || hand.is_none()) {
             if let Some(value) = head.headers.get(name) {
                 request.headers.insert(name, value.clone());
             }
@@ -80,10 +91,33 @@ pub async fn pass_on(State(app): State<Arc<App>>, request: Request) -> Result<Re
             fill(&mut parts);
             http::Request::from_parts(parts, content)
         };
-        let answer = app.api.send(make(), &path, Some(&token)).await.map_err(lost)?;
-        if answer.status() == StatusCode::UNAUTHORIZED { app.api.send(make(), &path, Some(&renew().await?)).await.map_err(lost)? } else { answer }
+        let key = head.headers.get("idempotency-key");
+        let on_its_way = match hand {
+            Some(hand) if operation.saves => Some(hand.send(key, &content).await?),
+            _ => None,
+        };
+        let mut sent = app.api.send(make(), &path, Some(&token)).await;
+        let mut ended = None;
+        if sent.as_ref().is_ok_and(|answer| answer.status() == StatusCode::UNAUTHORIZED) {
+            match renew().await {
+                Ok(token) => sent = app.api.send(make(), &path, Some(&token)).await,
+                Err(refusal) => ended = Some(refusal),
+            }
+        }
+        if let Some(save) = on_its_way {
+            save.answered(sent.as_ref().map(|answer| answer.status()));
+        }
+        if let Some(refusal) = ended {
+            return Err(refusal);
+        }
+        sent.map_err(lost)?
     };
 
+    if operation.saves && answer.status().is_success() {
+        for (id, ..) in &signers {
+            signers::end(&session, id);
+        }
+    }
     Ok(answered(answer, operation.name, &session))
 }
 

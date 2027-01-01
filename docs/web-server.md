@@ -29,7 +29,7 @@ which refuses an operation that names a computer until it is said there whose.
 | Request | Body | Answer |
 |---|---|---|
 | `GET /app/session` | | 200 `Session`, or 401 `not_signed_in` |
-| `GET /app/signin` | | 200: which ways in there are, `{ "Ways": ["Windows", "Form", "Trial"], "IsNameTyped": true, "Users": [] }`. `Trial` exists only in test builds, and only there are there `Users` until shared computers are built |
+| `GET /app/signin` | | 200: which ways in there are, `{ "Ways": ["Windows", "Form", "Trial"], "IsNameTyped": true, "Users": [], "HasSigners": true }`. `Trial` exists only in test builds, and only there are there `Users` until shared computers are built |
 | `GET /app/signin/windows` | | 200 `Session`, or 401 when the browser has no Windows account to show; then the page shows the form. `?UserNum=3` after `several_users`. When to ask: below |
 | `POST /app/signin` | `{ "UserName": "...", "Password": "..." }`, and `UserNum` after `several_users` | 200 `Session`, or why not: the table below |
 | `POST /app/signin/trial` | `{ "UserNum": 3 }` | 200 `Session`. Test builds only |
@@ -46,6 +46,8 @@ which refuses an operation that names a computer until it is said there whose.
   "EndsAt": "2026-12-31T22:10:00Z",
   "IdleMinutes": 20,
   "Workstation": { "Name": "FRONT-1", "IsShared": false, "HasHelper": false },
+  "CanHandOver": true,
+  "InHand": false,
   "Version": "0.1.0"
 }
 ```
@@ -92,7 +94,7 @@ The API's own codes come through too: `directory_sign_in_off`, `service_account`
 
 ## A second person
 
-**Needed, not built yet in the web server; the page's side is there** (`web/src/app/Signer.tsx`). Somebody signs in beside the one who is signed in, for the signature of one save: a
+Somebody signs in beside the one who is signed in, for the signature of one save: a
 dentist under a hygienist's note, whoever **Change User** names at a box for a signature. Why: [design.md, 3.3](design.md#33-several-people-at-one-computer).
 
 | Request | Body | Answer |
@@ -111,7 +113,33 @@ dentist under a hygienist's note, whoever **Change User** names at a box for a s
   `Openpms-Signer` and `Openpms-Signer2` with the token. From the page these two are never passed on. 403 `signer_ended` for a number that isn't there any more.
 - **It ends** with the first answer that says the save is done; with `DELETE`; with the session it belongs to; and after 10 minutes. After a refusal it stays, so that the same person can
   save again. After `save_in_doubt` too: the same save with the same `Idempotency-Key` needs the same signer.
-- At most two for each session. Only what saves takes them: 400 `signer_not_taken` with a `GET`.
+- **At most three for each session,** as one may be exchanged while two sign: 409 `too_many_signers`. Only what saves takes them: 400 `signer_not_taken` with anything that only reads.
+- The security log has no line that they logged on: they sign, and the signature is there.
+
+## In a patient's hands
+
+**Hand to patient** gives the browser to a patient for one thing: to read a paper and sign it, to fill a form. From then on the web server answers nothing else, whatever page or program
+asks with this browser's cookie. Why: [design.md, 3.6](design.md#36-in-a-patients-hands).
+
+| Request | Body | Answer |
+|---|---|---|
+| `GET /app/session` | | `"CanHandOver": true`: this server can hold it so. Without that the page doesn't offer it |
+| `POST /app/hand` | `{ "Save": { "Method": "POST", "Address": "/treatplans/4/Sign" }, "Reads": ["/documents/7/File"] }` | 200 `Session` with `"InHand": true`. 400 `not_to_hand_over` |
+
+- **The addresses** are those after `/api/v1`, with their query, exactly as the page will ask them: one save, and at most 20 reads (`GET`). Each has to be on the list of operations. So it is
+  this record and no other.
+- **What is answered in hand:** the save, these reads, `GET /app/session`, `GET` and `POST /app/signin`, and `POST /app/signout`. Everything else is 403 `in_hand`, also the live changes, in
+  each tab. An open stream gets `session` with `{ "Is": "InHand" }` and ends.
+- **The save goes alone:** without `Openpms-Screen`, as a screen is another read, and without a second person; whoever had signed in for a signature is signed out.
+- **It is done once,** when an answer says so (2xx). After that it is 403 `in_hand` too. Refused (such as 412 or 422), it can be sent again, changed or not. When no answer says what became of it
+  (`save_in_doubt`, a 409, a 5xx), only the very same may go again: the same `Idempotency-Key` and the same content, which the API does once.
+- **Nothing changes it or takes it back.** The page's **Give back** is `POST /app/signout`, and then the sign-in of somebody of the staff. If the server can't be reached at that moment, the
+  session is still in hand, and ends by itself after the practice's time without use.
+- **The browser stays held** after the session's end, and after a restart of the web server, until somebody signs in there with name and password. It has a cookie for that, `__Host-in-hand`,
+  as closed as the session's (`HttpOnly`, `Secure`, `SameSite=Strict`), for 12 hours. Meanwhile `GET /app/signin` has no `"Windows"` among its `Ways`, and `GET /app/signin/windows` is 403
+  `in_hand`: a Windows account says who signed in to the computer, and not who holds it.
+- **Another browser at the same address,** which may be on the same computer, isn't held. It only isn't offered the Windows account, until somebody signs in from that address. The address
+  decides nothing else, as many computers can come from one: **name and password are never refused for it.**
 
 ## Errors
 
@@ -122,6 +150,7 @@ passed on as they are. The web server's own:
 |---|---|---|
 | 401 | `not_signed_in` | Covers the screen, asks for sign-in, keeps what was typed |
 | 401 | `session_ended`, with `EndedReason` | The same, and says why: the API's reasons, or `Restarted` when the web server was stopped |
+| 403 | `in_hand` | The browser was given to a patient. Says "Please give this back to our staff" |
 | 403 | `csrf_failed` | Loads `/app/session` once and tries again; then says so |
 | 404 | `operation_not_allowed` | A fault of ours |
 | 409 | `another_user` | This tab belongs to somebody who was signed in before. It covers itself |

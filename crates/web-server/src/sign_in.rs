@@ -5,7 +5,7 @@
 use crate::{
     App,
     guard::{self, Done},
-    log,
+    hand, log,
     own::begin,
     refusal::Refusal,
     sessions::Session,
@@ -86,6 +86,12 @@ pub async fn with_password(
     Json(typed): Json<Typed>,
 ) -> Result<Response, Refusal> {
     guard::from_here(&headers, "signin")?;
+    let user = by_password(&app, from, typed).await?;
+    enter(&app, &headers, from, user, How::Directory).await
+}
+
+/// Whose name and password these are. Every wrong one counts, whatever it was for.
+pub async fn by_password(app: &App, from: SocketAddr, typed: Typed) -> Result<SignInUser, Refusal> {
     let directory = app.ways.directory.as_ref().ok_or_else(Refusal::not_allowed)?;
     if typed.user_name.trim().is_empty() || typed.password.is_empty() {
         return Err(failed());
@@ -142,7 +148,7 @@ pub async fn with_password(
     if after.outcome == "LockedOut" {
         return Err(locked_out(&after.items));
     }
-    enter(&app, &headers, from, after.items, typed.user_num, How::Directory).await
+    one_of(after.items, typed.user_num)
 }
 
 /// The Windows account that the browser shows by itself.
@@ -154,6 +160,10 @@ pub async fn with_ticket(
 ) -> Result<Response, Refusal> {
     // Else a foreign page could sign somebody in here unasked.
     guard::from_here(&headers, "signin")?;
+    // It shows who has signed in to the computer, and not who holds it now.
+    if !hand::may_show_account(&app, &headers, from.ip()) {
+        return Err(Refusal::in_hand());
+    }
     let tickets = app.ways.tickets.as_ref().ok_or_else(Refusal::not_allowed)?;
     let authorization = headers.get(header::AUTHORIZATION).and_then(|value| value.to_str().ok());
     let none = || Refusal::new(StatusCode::UNAUTHORIZED, "no_windows_account", "The browser showed no Windows account.");
@@ -187,7 +197,8 @@ pub async fn with_ticket(
     if found.items.iter().all(|user| user.is_locked_out) {
         return Err(locked_out(&found.items));
     }
-    let mut answer = enter(&app, &headers, from, found.items, chosen.user_num, How::OperatingSystem).await?;
+    let user = one_of(found.items, chosen.user_num)?;
+    let mut answer = enter(&app, &headers, from, user, How::OperatingSystem).await?;
     if let Some(proof) = shown.proof.and_then(|token| HeaderValue::try_from(windows_sign_in::proof(&token)).ok()) {
         answer.headers_mut().insert(header::WWW_AUTHENTICATE, proof);
     }
@@ -202,29 +213,23 @@ fn asking(refusal: Refusal) -> Response {
     answer
 }
 
-/// Opens the session of the account's user; of several, of the one that the person has chosen.
-async fn enter(
-    app: &App,
-    headers: &HeaderMap,
-    from: SocketAddr,
-    users: Vec<DirectoryUser>,
-    chosen: Option<i64>,
-    how: How,
-) -> Result<Response, Refusal> {
+/// The account's user; of several, the one that the person has chosen.
+fn one_of(users: Vec<DirectoryUser>, chosen: Option<i64>) -> Result<SignInUser, Refusal> {
     let mut users: Vec<_> = users.into_iter().filter(|user| !user.is_locked_out && chosen.is_none_or(|number| number == user.user_num)).collect();
-    let user = match (users.pop(), users.is_empty()) {
-        (None, _) => return Err(failed()),
-        (Some(user), true) => SignInUser { user_num: user.user_num, user_name: user.user_name },
+    match (users.pop(), users.is_empty()) {
+        (None, _) => Err(failed()),
+        (Some(user), true) => Ok(SignInUser { user_num: user.user_num, user_name: user.user_name }),
         (Some(last), false) => {
             users.push(last);
             let users = users.iter().map(|user| json!({ "UserNum": user.user_num, "UserName": user.user_name })).collect::<Vec<_>>();
-            return Err(
-                Refusal::new(StatusCode::CONFLICT, "several_users", "This Windows account has several users. Choose one.").with("Users", Some(users))
-            );
+            Err(Refusal::new(StatusCode::CONFLICT, "several_users", "This Windows account has several users. Choose one.").with("Users", Some(users)))
         }
-    };
+    }
+}
+
+async fn enter(app: &App, headers: &HeaderMap, from: SocketAddr, user: SignInUser, how: How) -> Result<Response, Refusal> {
     // Until a browser has a name of its own (docs/design.md, section 3.3), the security log names its address.
     let computer = from.ip().to_string();
-    let issued = app.api.open_session(&NewSession { user_num: user.user_num, how, computer: &computer }).await?;
-    Ok(begin(app, headers, Session::new(user, computer, &issued)).await)
+    let issued = app.api.open_session(&NewSession { user_num: user.user_num, how, computer: &computer, is_logged: true }).await?;
+    Ok(begin(app, headers, from.ip(), Session::new(user, computer, &issued)).await)
 }
