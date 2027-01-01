@@ -13,6 +13,14 @@ test("the outermost element of what is whole, and nothing of anything else", () 
   for (const text of ["<One><Two>a</Two>", "One", ""]) expect(rootOf(text)).toBeNull();
 });
 
+test("what has a document type isn't read at all", () => {
+  const entities = '<!DOCTYPE One [<!ENTITY a "aaaa"><!ENTITY b "&a;&a;&a;">]>';
+  for (const type of ["<!DOCTYPE One>", entities, '<!DOCTYPE One SYSTEM "made-up.dtd">'])
+    expect(rootOf(`<?xml version="1.0"?>\n<!-- made up -->${type}<One>&amp;</One>`)).toBeNull();
+  // As words they are no document type.
+  expect(rootOf("<One>&lt;!DOCTYPE html&gt;</One>")?.textContent).toBe("<!DOCTYPE html>");
+});
+
 test("the tags of an e-mail", () => {
   expect(areTagsClosed("<b>Hello</b> & <br/> &< 5 &> 4")).toBe(true);
   expect(areTagsClosed("<b>Hello")).toBe(false);

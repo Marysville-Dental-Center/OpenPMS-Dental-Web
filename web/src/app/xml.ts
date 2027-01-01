@@ -14,9 +14,13 @@ const vouching = (globalThis as { trustedTypes?: Vouching }).trustedTypes?.creat
   createHTML: (text) => text,
 });
 
-/** The outermost element, or nothing when it is no whole XML. */
+/**
+ * The outermost element, or nothing when it is no whole XML. Nothing either for one with a document type: none of the files that are read here has one,
+ * and with its entities a few lines can be made to stand for more words than the browser has room for.
+ */
 export function rootOf(text: string): Element | null {
   const bare = text.replace(/^\uFEFF/, "");
+  if (/<!DOCTYPE/i.test(bare)) return null;
   const read = new DOMParser().parseFromString(vouching?.createHTML(bare) ?? bare, "application/xml");
   // Of a file that ends too soon the browser gives what it has, with this in it.
   return read.getElementsByTagName("parsererror").length > 0 ? null : read.documentElement;

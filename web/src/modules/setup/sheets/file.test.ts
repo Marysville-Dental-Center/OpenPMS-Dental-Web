@@ -101,7 +101,30 @@ test("what can't be taken over is named, and what was never filled in isn't", ()
   expect(read(asFile(newer), [77]).leftOut).toEqual(["NewThing"]);
 });
 
+test("line ends that came as single signs are those of a layout again, and it goes out as one from the Windows app", () => {
+  const words = (ends: string) =>
+    `<SheetFieldDef><FieldType>StaticText</FieldType><FieldValue>one${ends}two</FieldValue></SheetFieldDef>`;
+  for (const ends of ["\n", "\r\n", "&#xD;\n", "&#xD;&#xA;"]) {
+    const { body } = read(fileOf("", words(ends)));
+    expect(body.Fields[0]?.FieldValue).toBe("one\r\ntwo");
+    expect(asFile({ ...made, Fields: [{ ...made.Fields[0], ...body.Fields[0] }] } as Whole)).toContain(
+      "<FieldValue>one&#xD;\ntwo</FieldValue>",
+    );
+  }
+});
+
+test("a layout without any field is one, and a header for phones is kept where no phone shows it", () => {
+  expect(read(fileOf("")).body.Fields).toEqual([]);
+  expect(read("<SheetDef><SheetType>Rx</SheetType><SheetFieldDefs /></SheetDef>").body.Fields).toEqual([]);
+  expect(read("<SheetDef><SheetType>Rx</SheetType></SheetDef>").body.Fields).toEqual([]);
+  const header =
+    "<SheetFieldDef><FieldType>MobileHeader</FieldType><UiLabelMobile>Made up</UiLabelMobile></SheetFieldDef>";
+  const plan = read(fileOf("", header).replace("Consent", "TreatmentPlan")).body;
+  expect(plan.Fields).toMatchObject([{ FieldType: "MobileHeader", UiLabelMobile: "Made up" }]);
+});
+
 test("what is no layout is refused with the reason", () => {
+  expect(wrongOf(`<!DOCTYPE SheetDef [<!ENTITY a "aaaa">]>${fileOf("").replace(/^.*?\?>/, "")}`)).toMatch(/no layout/);
   expect(wrongOf("no file of this kind")).toMatch(/no layout/);
   // A file that was cut off isn't taken for a small one.
   expect(wrongOf(asFile(made).slice(0, -60))).toMatch(/no layout/);
