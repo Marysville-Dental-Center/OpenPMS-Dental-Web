@@ -36,6 +36,7 @@ import { NotHere } from "./Item";
 import { cropOf, type Place, partsOf, type Size } from "./layout";
 import styles from "./Mounted.module.css";
 import { type Changing, MountLayout } from "./MountLayout";
+import { useOriginal } from "./original";
 import type { Item } from "./out/asShown";
 import { useCopyKey } from "./out/copyKey";
 import { useOut } from "./out/useOut";
@@ -335,6 +336,7 @@ function OpenMount({
   });
   useKeys(isAdjusting ? [{ keys: "Esc", does: "End Adjust", run: endAdjust }] : []);
 
+  const { original, toggle: toggleOriginal } = useOriginal(chosen, LARGE);
   const out = useOut(patNum);
   const sharing = useSharingEntries(patNum, []);
   /** Those in the slots that are this patient's pictures: what lies beside a mount is never for the patient. */
@@ -409,9 +411,17 @@ function OpenMount({
       ];
     }
     const own = inSlots.find((each) => each.slot === slot.MountItemNum);
+    const there = mounts.imageIn(stored, DocNum);
+    const asTaken: MenuEntry = {
+      text: "Original",
+      keys: "O",
+      isChecked: original?.docNum === DocNum,
+      onSelect: () => there && toggleOriginal(there, `Slot ${slot.ItemOrder}`),
+    };
     return [
       open,
       enhance,
+      asTaken,
       ...info,
       ...leaving,
       ...(own
@@ -538,8 +548,15 @@ function OpenMount({
                 setChosen(slot);
                 setDone(null);
               }}
+              original={original}
               // Until another place is chosen, or the image isn't there any more: taken back, or moved by a colleague.
-              done={done && mounts.placesOf(mount, [done.docNum]).get(done.docNum) === done.to ? done.words : ""}
+              done={
+                original
+                  ? original.words
+                  : done && mounts.placesOf(mount, [done.docNum]).get(done.docNum) === done.to
+                    ? done.words
+                    : ""
+              }
               onOpen={onOpen}
               loadPicture={async (document, signal, isLarge) => {
                 const docNum = document.DocNum ?? 0;

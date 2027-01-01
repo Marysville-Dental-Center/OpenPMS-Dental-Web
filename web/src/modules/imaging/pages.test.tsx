@@ -3782,6 +3782,53 @@ test("Brightness on a mount is for the image in the chosen slot, and the mount t
   await waitFor(() => expect(looks()).toHaveLength(2));
 });
 
+test("the key O shows the image of the chosen slot without what Enhance does, until the next click", async () => {
+  vi.stubGlobal("ImageData", class {});
+  permissions = mayAll;
+  await openMount();
+  drag(item(/Periapical/), slot(17));
+  await holds(17, "Periapical");
+  const isOriginal = (number: number) => within(slot(number)).queryByText("Original") !== null;
+  const sent = saves.length;
+  pictures.length = 0;
+  drawn.length = 0;
+  fireEvent.keyDown(slot(17), { key: "o" });
+  await new Promise((r) => setTimeout(r, 800));
+  console.log(
+    "HERE",
+    screen.getAllByRole("status").map((one) => one.textContent),
+    slot(17).textContent,
+    pictures,
+  );
+  await screen.findByText("Slot 17 without filters. Click to go back.");
+  expect(isOriginal(17)).toBe(true);
+  expect(pictures).toHaveLength(1);
+  expect(pictures[0]).toMatch(/by itself/);
+  expect(drawn.some(([name]) => name === "putImageData")).toBe(true);
+  await expectNoAxeFaults();
+  fireEvent.pointerDown(document.body);
+  await waitFor(() => expect(isOriginal(17)).toBe(false));
+  within(slot(17)).getByText("Adjusted");
+  // The key itself ends it too. An empty slot has none.
+  fireEvent.keyDown(slot(17), { key: "o" });
+  await waitFor(() => expect(isOriginal(17)).toBe(true));
+  fireEvent.keyDown(slot(17), { key: "o" });
+  expect(isOriginal(17)).toBe(false);
+  fireEvent.click(slot(18));
+  fireEvent.keyDown(slot(18), { key: "o" });
+  expect(screen.queryByText(/Click to go back/)).toBeNull();
+  // One that has no filters shows as it is already, so nothing is asked for.
+  pictures.length = 0;
+  fireEvent.click(slot(1));
+  fireEvent.keyDown(slot(1), { key: "o" });
+  await screen.findByText("Slot 1 without filters. Click to go back.");
+  expect(pictures).toEqual([]);
+  // Another slot ends it.
+  fireEvent.keyDown(slot(1), { key: "ArrowRight" });
+  await waitFor(() => expect(isOriginal(1)).toBe(false));
+  expect(saves).toHaveLength(sent);
+}, 20_000);
+
 const watchFolder = async (made: ReturnType<typeof madeUpFolder>, address: string) => {
   vi.stubGlobal("showDirectoryPicker", async () => made.folder);
   permissions = [...mayEdit, { PermType: "ImageCreate" }];

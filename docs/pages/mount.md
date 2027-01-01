@@ -52,7 +52,10 @@ that can't be used stays, can be reached, and says why when it is pressed: no sl
 | Fit 1 | The chosen slot fills 95% of the view, as in the Windows app, with a larger picture. Here it stays so until the button is pressed again, and goes along to the next slot |
 | Flip, -90, +90, 180 | As in [the viewer](viewer.md). A quarter turn also exchanges the crop's width and height |
 
-**Menu of a slot:** Open, Enhance, Info, Teeth, Find Tasks | Move to slot..., Put another image here..., Adjust, Fit 1, Size/Rotation, Unmount, Retake X-ray, Save as Single Image | Delete. An empty slot has Put an image here... and
+**Key O**, or **Original** in the menu of a slot: the chosen image without what Enhance does to it, with "Original" in its corner. A DICOM image keeps its window, as that is how it is read. It is on the screen only, and
+the next click, another slot or `O` again ends it. One that Enhance hasn't changed shows as it is, and the page says so. Of a picture in color the original shows only when it is saved, with the preset Original.
+
+**Menu of a slot:** Open, Enhance, Original, Info, Teeth, Find Tasks | Move to slot..., Put another image here..., Adjust, Fit 1, Size/Rotation, Unmount, Retake X-ray, Save as Single Image | Delete. An empty slot has Put an image here... and
 Fit 1. **Of an unmounted image:** Open, Enhance, Info, Teeth, Find Tasks | Remount into the first free slot, which it names, Move to slot..., Save as Single Image, Delete. Info and Teeth: [an item's details](image-info.md). **Move to slot...** is the way without a mouse: a list of the slots, with teeth and which are empty. **Size/Rotation** opens beside the
 mount and goes along to the slot that is chosen.
 
@@ -155,6 +158,7 @@ the page shows the names of the fields as they are stored, and in place of the b
 | Reorder All | The same: one clicks the slots in their order |
 | Double click on a text | The same, in the layout |
 | "Adjusted" on an image with filters | The same word in the slot; on the screen only, as there |
+| Key O: the original | The same, and in the menu of the slot |
 | Right click on a slot | The same menu, also at **...** and with the menu key |
 
 ## Not done, not tried

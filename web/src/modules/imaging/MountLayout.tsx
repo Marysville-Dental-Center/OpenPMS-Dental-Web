@@ -51,6 +51,8 @@ export interface MountLayoutProps {
   teethWords: (stored: string) => string;
   /** Only the chosen slot shows, as large as there is room. */
   isOne?: boolean;
+  /** This image as it was taken, in place of its picture. Without `picture` the one that is there shows. */
+  original?: { docNum: number; picture: MountPicture | null; isHere: boolean } | null;
   /** The magnifying glass and the spotlight. */
   aids?: AidsInUse;
   /** What was just done. */
@@ -127,6 +129,7 @@ function Layout({
   teethWords,
   isOne = false,
   aids,
+  original = null,
   done = "",
   incoming = null,
   changing,
@@ -208,6 +211,7 @@ function Layout({
               className={styles.slots}
               large={one?.MountItemNum == null ? close.slots : [...close.slots, one.MountItemNum]}
               onPointer={close.onPointer}
+              original={original}
             />
           )}
           {(drawn || hand) && (
@@ -423,6 +427,7 @@ function Places({
   loadPicture,
   teethWords,
   large = [],
+  original = null,
   onPointer,
   changing,
   drag,
@@ -550,6 +555,9 @@ function Places({
                   />
                 ))
               )}
+              {original?.picture && original.docNum === docNum && document && (
+                <InSlot size={size} document={document} loadPicture={async () => original.picture} isLarge />
+              )}
               {document && !isBeside && (
                 <span className={styles.order} aria-hidden="true">
                   {slot.ItemOrder}
@@ -561,11 +569,13 @@ function Places({
                 </span>
               )}
               {/* ControlImageDisplay.cs, DrawAdjustedTags. On the screen only, not on paper or in a file */}
-              {!isBeside && isOurs(place) && isAdjusted(place) && (
-                <span className={styles.adjusted} aria-hidden="true">
-                  Adjusted
-                </span>
-              )}
+              {!isBeside &&
+                isOurs(place) &&
+                (isAdjusted(place) || (original?.isHere && original.docNum === docNum)) && (
+                  <span className={styles.adjusted} aria-hidden="true">
+                    {original?.isHere && original.docNum === docNum ? "Original" : "Adjusted"}
+                  </span>
+                )}
             </span>
             {isBeside && (
               <span className={styles.name} aria-hidden="true">

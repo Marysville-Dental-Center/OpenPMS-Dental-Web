@@ -36,6 +36,7 @@ import { needsWindow } from "./firstWindows";
 import { useOpened } from "./full";
 import { lieInViewer, type Size } from "./layout";
 import type { MountPicture } from "./MountLayout";
+import { NO_ORIGINAL } from "./original";
 import { LARGEST, loadSmaller } from "./pictures";
 import { remember, remembered } from "./remembered";
 import { Still, Taken } from "./Still";
@@ -109,8 +110,7 @@ export function DocumentPicture({ view, enhancing, entries, onOpen, isSmall = fa
 /** The web server makes a picture in color with its look in it, so this page doesn't have the one without. */
 function NoOriginal() {
   const tell = useTell();
-  const text = "Of a picture in color, the original shows only when it is saved: choose the preset Original.";
-  useKeys([{ keys: "O", does: "How to see the original", run: () => tell({ kind: "info", text }) }]);
+  useKeys([{ keys: "O", does: "How to see the original", run: () => tell({ kind: "info", text: NO_ORIGINAL }) }]);
   return null;
 }
 
