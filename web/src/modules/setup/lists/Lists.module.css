@@ -21,6 +21,11 @@
   vertical-align: middle;
 }
 
+/* On a phone this column gives way, so that the names keep theirs and the page isn't wider than the screen. */
+.gives {
+  overflow-wrap: anywhere;
+}
+
 .marks {
   display: inline-flex;
   flex-wrap: wrap;

@@ -36,7 +36,12 @@ export function Referrals() {
         { id: "middle", head: "MI", kind: "show", isExtra: "wide", show: (row) => row.MName.slice(0, 1).toUpperCase() },
         { id: "title", head: "Title", kind: "show", isExtra: true, show: (row) => row.Title },
         { id: "specialty", head: "Specialty", kind: "show", isExtra: true, show: specialtyOf },
-        { id: "business", head: "Business Name", kind: "show", show: (row) => row.BusinessName },
+        {
+          id: "business",
+          head: "Business Name",
+          kind: "show",
+          show: (row) => <span className={styles.gives}>{row.BusinessName}</span>,
+        },
         { id: "note", head: "Note", kind: "show", isExtra: "wide", show: (row) => row.Note },
         {
           id: "marks",
