@@ -137,7 +137,7 @@ const has = ["Setup", "ManageHighSecurityProgProperties", "SecurityAdmin"];
 test("a link with a password: it is changed, and nothing of the old one shows", async () => {
   const { last } = openAt("/setup/program-links", { has });
   await screen.findByText("Ended service (discontinued)");
-  expect(screen.getByRole("link", { name: "Setup > Card Processors" })).toBeTruthy();
+  expect(screen.getAllByRole("link", { name: "Setup > Card Processors" }).length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole("button", { name: "Made-up viewer" }));
   const field = await screen.findByLabelText<HTMLInputElement>("Viewer Password");
   expect(field.value).toBe("");

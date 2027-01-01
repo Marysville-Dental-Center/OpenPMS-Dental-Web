@@ -68,7 +68,7 @@ export function makePrograms({ lists, refuse, check, touch }) {
   ];
   const show = () => {
     lists.Programs = [
-      ...(lists.Programs ?? []).filter(({ ProgramNum }) => ProgramNum < 6951),
+      ...(lists.Programs ?? []).filter(({ ProgramNum }) => ProgramNum < 6951 || ProgramNum > 7000),
       ...links.map(({ ButtonText: _, ToolBars: __, PathOverrides: ___, Properties: ____, ...one }) => one),
     ];
     lists.ToolButItems = links.flatMap(({ ProgramNum, ButtonText, ToolBars }) =>

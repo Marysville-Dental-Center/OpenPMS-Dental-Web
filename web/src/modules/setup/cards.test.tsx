@@ -134,7 +134,7 @@ test("a second one can't be turned on beside the first", async () => {
 });
 
 test("online payments go from one processor to another after a question", async () => {
-  const { last } = openAt("/setup/cards?link=7003", { has: all });
+  const { last } = openAt("/setup/cards?link=6957", { has: all });
   fireEvent.click(await screen.findByRole("switch", { name: "Payment Portal Payments" }));
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   const question = await screen.findByRole("dialog");

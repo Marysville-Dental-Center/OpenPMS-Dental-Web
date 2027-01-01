@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Made-up settings of the card processors, and a terminal.
+// Made-up settings of the card processors, and a terminal. Their programs are beside those of Program Links, whose routes answer for all
+// others.
 
-export function makeCards({ lists, check, touch, table }) {
-  const ids = ["MeetInTheCloud", "EdgeExpress", "PayConnect"];
+export function makeCards({ lists, check, touch, table, programs }) {
+  /** That of PayConnect is among the program links already. */
+  const payConnect = 6957;
+  const ids = ["MeetInTheCloud", "EdgeExpress"];
   lists.Programs = [
     ...(lists.Programs ?? []),
     ...ids.map((ProgName, at) => ({
@@ -43,7 +46,7 @@ export function makeCards({ lists, check, touch, table }) {
       ],
     ],
     [7002, [setting("EdgeExpressIsOnlinePaymentsEnabled", "1")]],
-    [7003, [setting("API Key", "", true), setting("IsOnlinePaymentsEnabled", "0")]],
+    [payConnect, [setting("API Key", "", true), setting("IsOnlinePaymentsEnabled", "0")]],
   ]);
   lists.PayTerminals = [
     {
@@ -59,8 +62,11 @@ export function makeCards({ lists, check, touch, table }) {
     Properties: (settings.get(number) ?? []).map((one) => ({ ...one })),
   });
   return {
-    "GET /api/v1/programs/{}/Whole": (_user, _given, number) => wholeOf(number),
-    "POST /api/v1/programs/Save": (_user, { ProgramNum, Enabled, Properties = [], Secrets = [] }, _number, ifMatch) => {
+    "GET /api/v1/programs/{}/Whole": (user, given, number) =>
+      settings.has(number) ? wholeOf(number) : programs["GET /api/v1/programs/{}/Whole"](user, given, number),
+    "POST /api/v1/programs/Save": (user, given, number, ifMatch) => {
+      const { ProgramNum, Enabled, Properties = [], Secrets = [] } = given;
+      if (!settings.has(ProgramNum)) return programs["POST /api/v1/programs/Save"](user, given, number, ifMatch);
       check(`programs ${ProgramNum}`, ifMatch);
       if (Enabled !== undefined) lists.Programs.find((one) => one.ProgramNum === ProgramNum).Enabled = Enabled;
       const rows = settings.get(ProgramNum) ?? [];
@@ -78,13 +84,16 @@ export function makeCards({ lists, check, touch, table }) {
       touch(`programs ${ProgramNum}`);
       return wholeOf(ProgramNum);
     },
-    "POST /api/v1/programlinks/{}/Test": (_user, { ClinicNum }, ProgramNum) => ({
-      ProgramNum,
-      ClinicNum,
-      Passed: true,
-      DateTimeTested: "2027-01-12T11:59:00-08:00",
-      Accounts: { Names: ["example_main"], NameForCharges: "example_main" },
-    }),
+    "POST /api/v1/programlinks/{}/Test": (user, given, ProgramNum) =>
+      settings.has(ProgramNum)
+        ? {
+            ProgramNum,
+            ClinicNum: given.ClinicNum,
+            Passed: true,
+            DateTimeTested: "2027-01-12T11:59:00-08:00",
+            Accounts: { Names: ["example_main"], NameForCharges: "example_main" },
+          }
+        : programs["POST /api/v1/programlinks/{}/Test"](user, given, ProgramNum),
     ...table("payterminals", "PayTerminals", "PayTerminalNum"),
     "GET /api/v1/payterminals": () => ({ Items: lists.PayTerminals.map((one) => ({ ...one })), Next: null }),
     "POST /api/v1/cardtransactions/CheckTerminal": () => ({ Status: "ONLINE" }),

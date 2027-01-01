@@ -291,6 +291,7 @@ export function makeSetup() {
       return { Part: "Recalls", Values: { ...settings } };
     },
   };
+  const programs = makePrograms({ lists, refuse, check, touch });
   const routes = {
     ...defs,
     /** "Confirmed" is in use, so hiding it is asked about. */
@@ -412,7 +413,7 @@ export function makeSetup() {
     ...makeCodes({ lists, refuse, table }),
     ...makeNotes({ lists, refuse, check, touch, table }),
     ...makeViews({ lists, refuse, check, touch }),
-    ...makePrograms({ lists, refuse, check, touch }),
+    ...programs,
     ...makeDisplay({ lists, refuse, check, touch }),
     ...makeImaging({ lists, table, refuse, check, touch }),
     ...makeClinicLists({ lists, table, refuse, check, touch }),
@@ -424,7 +425,7 @@ export function makeSetup() {
     ...makeChart({ lists, refuse, check, touch, table }),
     ...makeSheets({ lists, refuse, check, touch }),
     ...makeFees({ lists, refuse, check, touch, table }),
-    ...makeCards({ lists, check, touch, table }),
+    ...makeCards({ lists, check, touch, table, programs }),
     ...makeDictation({ lists, check, touch }),
     ...makeDevices({ lists, check, touch }),
     ...makeAdvanced({ lists, check, touch, table }),
