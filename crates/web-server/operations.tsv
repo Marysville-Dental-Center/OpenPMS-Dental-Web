@@ -1207,6 +1207,7 @@ POST	/schedules/SaveDay	saveScheduleDay	save
 POST	/screengroups/Save	saveScreenGroup	save
 POST	/sheets/Save	saveSheet	save
 POST	/sheetdefs/Save	saveSheetDef	save
+POST	/payplans/SaveStatic	saveStaticPayPlan	save
 POST	/supplies/Save	saveSupply	save
 POST	/supplycountlines/Save	saveSupplyCountLine	save
 POST	/transactions/Save	saveTransaction	save

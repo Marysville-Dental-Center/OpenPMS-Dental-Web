@@ -21,6 +21,7 @@ export function Schedule({
   deleting,
   onEdit,
   editing,
+  hasAll = false,
 }: {
   window: PlanWindow;
   lists: Lists;
@@ -31,12 +32,14 @@ export function Schedule({
   /** Edit Charge, by its number. */
   onEdit: (PayPlanChargeNum: number) => void;
   editing: Blocked;
+  /** With a fixed schedule those to come are there already, and can be changed like the others. */
+  hasAll?: boolean;
 }) {
   const [isUngrouped, setUngrouped] = useState(false);
   const [hidesPast, setHidesPast] = useState(false);
   const rows = useMemo(() => scheduleRows(window, lists, { today, isUngrouped }), [window, lists, today, isUngrouped]);
   const totals = currentTotals(rows);
-  const hasMore = window.PayPlan !== null;
+  const hasMore = hasAll || window.PayPlan !== null;
   const shown = hidesPast ? toCome(rows) : rows;
   const money = (value: Cents, hasNone = false) => <td className={styles.amount}>{hasNone ? "" : showMoney(value)}</td>;
   const whyOf = (row: PlanRow): Blocked => {
@@ -114,7 +117,7 @@ export function Schedule({
                 {money(row.balance)}
                 {hasMore && (
                   <td className={styles.more}>
-                    {!row.isPayment && !row.isToCome && (
+                    {!row.isPayment && (hasAll || !row.isToCome) && (
                       <MenuButton
                         icon="more"
                         iconOnly

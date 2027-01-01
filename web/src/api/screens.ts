@@ -250,6 +250,7 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   saveRepeatCharge: ["getAccountModule"],
   saveScheduleDay: ["getAppointmentPeriod", "getScheduleMonth"],
   saveSheet: ["getChartModule", "getPatientForms"],
+  saveStaticPayPlan: ["getAccountModule", "getPayPlanEdit"],
   saveSupply: ["listSuppliesShown"],
   saveSupplyCountLine: ["getSupplyCountOpen"],
   saveTransaction: ["getAccountRegister", "listAccountChoices"],

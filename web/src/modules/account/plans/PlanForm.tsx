@@ -60,8 +60,6 @@ import {
 import { useCharges } from "./useCharges";
 import type { PlanWindow } from "./usePlanWindow";
 
-const kinds = { Dynamic: undefined, Patient: "Fixed schedule", Insurance: "Insurance" } as const;
-const onlyThere = "Plans with a fixed schedule and insurance plans are changed in the Windows app for now.";
 const inCollections =
   "The guarantor of this family has been sent to TSI for a past due balance. Make this plan in the Windows app for now: it also suspends the account there.";
 
@@ -93,7 +91,6 @@ export function PlanForm({
   const { missing } = useRights();
   const saves = usePlanSaves();
   const account = `/patients/${PatNum}/account`;
-  const isDynamic = !stored || window.Type === "Dynamic";
   const isClosed = stored?.IsClosed === true;
 
   const people = useMemo(() => new Map(window.Patients.map((one) => [one.PatNum, one])), [window.Patients]);
@@ -135,7 +132,7 @@ export function PlanForm({
   const open = useApi(
     "getAccountCharges",
     { Path: { PatNum }, Query: { Transfer: true, Planned: true, Unattached: true, Offsetting: false } },
-    { isOn: isChoosing && isDynamic },
+    { isOn: isChoosing },
   );
   const onPlan = useMemo(() => productionRows(window, lists), [window, lists]);
   const rows = useMemo(
@@ -154,7 +151,6 @@ export function PlanForm({
     all.find((one): one is Blocked => Boolean(one) && isOff(one as Blocked)) ?? {};
   const noSave = firstOf(
     edit,
-    !isDynamic && { why: onlyThere },
     begun.IsUnfinished && { why: "A save of this plan isn't finished yet. It can be changed when it is." },
     !stored && begun.IsGuarantorInCollections && { why: inCollections },
     isNewer && !isOwn && { why: "Someone else changed this plan meanwhile." },
@@ -310,20 +306,11 @@ export function PlanForm({
       : []),
     ["Payment Amount", showMoney(terms.payment)],
     ...(terms.NumberOfPayments > 0 ? [["Number of Payments", String(terms.NumberOfPayments)] as const] : []),
-    ...(isDynamic
-      ? [["Charge Frequency", frequencies.find((one) => one.value === terms.ChargeFrequency)?.text ?? ""] as const]
-      : []),
+    ["Charge Frequency", frequencies.find((one) => one.value === terms.ChargeFrequency)?.text ?? ""],
   ];
   const facts: readonly (readonly [string, string])[] = [
     ["Patient", nameOf(PatNum)],
-    window.InsurancePlan
-      ? [
-          "Insurance Plan",
-          [!window.InsurancePlan.IsOfFamily && "(other fam)", window.InsurancePlan.CarrierName]
-            .filter(Boolean)
-            .join(" "),
-        ]
-      : ["Guarantor", nameOf(terms.Guarantor)],
+    ["Guarantor", nameOf(terms.Guarantor)],
     ["Category", terms.PlanCategory ? lists.defName(terms.PlanCategory) : "None"],
     ...(terms.Note ? [["Note", terms.Note] as const] : []),
   ];
@@ -388,8 +375,7 @@ export function PlanForm({
             {isOpen ? (
               <Button onPress={() => router.history.push(account)}>Cancel</Button>
             ) : (
-              !isClosed &&
-              isDynamic && (
+              !isClosed && (
                 <Button {...noChange} onPress={() => void closePlan()}>
                   Close Plan
                 </Button>
@@ -426,10 +412,7 @@ export function PlanForm({
         ) : (
           <Mark kind="accent">New</Mark>
         )}
-        {window.Type && kinds[window.Type] && <Mark>{kinds[window.Type] ?? ""}</Mark>}
-        {stored && window.Type !== "Insurance" && (
-          <Mark kind={window.Signature?.Valid === false ? "attention" : "plain"}>{signature}</Mark>
-        )}
+        {stored && <Mark kind={window.Signature?.Valid === false ? "attention" : "plain"}>{signature}</Mark>}
         {begunTerms.isLocked && <Mark>Locked</Mark>}
       </PageHead>
       {isNewer && (
@@ -493,7 +476,7 @@ export function PlanForm({
               window={window}
               lists={lists}
               today={today}
-              onDelete={isDynamic && !isClosed ? (row) => void removeCharge(row) : undefined}
+              onDelete={!isClosed ? (row) => void removeCharge(row) : undefined}
               deleting={firstOf(edit, unsaved)}
               onEdit={(PayPlanChargeNum) => charges.edit({ PayPlanNum, PayPlanChargeNum })}
               editing={firstOf(edit, unsaved)}
@@ -527,7 +510,7 @@ export function PlanForm({
               <Names all={shownTerms} />
             </Card>
           )}
-          {stored && isDynamic && !isChoosing && (
+          {stored && !isChoosing && (
             <Card
               title="Production"
               actions={

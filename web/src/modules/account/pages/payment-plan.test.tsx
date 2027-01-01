@@ -15,7 +15,7 @@ import { setSession } from "../../../api/client";
 import { PracticeTime } from "../../../app/clock";
 import { newMemory } from "../../../app/data";
 import { NoticeProvider } from "../../../app/notice";
-import { SidePanelProvider } from "../../../app/panel";
+import { SidePanelProvider, useSidePanel } from "../../../app/panel";
 import { AskProvider } from "../../../ui/Dialog";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { adjusted, windowOf, work } from "../payments/testing";
@@ -64,6 +64,9 @@ async function serve(address: string, { method = "GET", body, headers }: Request
       ServerDateTime: new Date().toISOString(),
     });
   }
+  if (path === "/patients/1" && method === "GET") return say(200, { PatNum: 1, EstBalance: 300 });
+  if (path === "/patients/1/InsPlansToChoose") return say(200, insurances);
+  if (path === "/payplancharges/71" && method === "GET") return say(200, window.Charges[0]);
   if (path === "/payplans/NewEdit") return say(200, window);
   if (path === "/payplans/7/Edit")
     return isGone ? say(404, { title: "Gone", status: 404, code: "not_found" }) : say(200, window);
@@ -118,7 +121,13 @@ afterEach(() => {
 function Shown() {
   const { which } = useParams({ strict: false }) as { which: string };
   const number = /^\d+$/.test(which) ? Number(which) : undefined;
-  return <PaymentPlan number={number} page={number ? undefined : which} />;
+  const { panel } = useSidePanel();
+  return (
+    <>
+      <PaymentPlan number={number} page={number ? undefined : which} />
+      {panel}
+    </>
+  );
 }
 
 function open(address = "/payment-plans/7") {
@@ -318,6 +327,57 @@ test("a colleague changes the plan while the question stands: no charge is delet
   expect(sent).toEqual([]);
 });
 
+test("Edit Charge: what was changed goes out, with the charge's version; a day on which one is to come is said", async () => {
+  window = storedPlan({ Splits: [] });
+  open();
+  await schedule();
+  await choose(/^More: 12\/20\/2026/, "Edit Charge");
+  await screen.findByLabelText("Principal");
+  await expectNoAxeFaults(document.body);
+  type("Date", "01/20/2099");
+  await screen.findByText(/^This charge date is the same as a future charge date/);
+  type("Date", "12/22/2026");
+  const panel = () => within(screen.getByRole("complementary", { name: "Payment Plan Charge" }));
+  const note = (value: string) => fireEvent.change(panel().getByLabelText("Note"), { target: { value } });
+  note("First Down Payment");
+  fireEvent.click(panel().getByRole("button", { name: "Save" }));
+  await screen.findByText("The phrase 'Down Payment' cannot be used in the notes.");
+  expect(sent).toEqual([]);
+  note("Later");
+  fireEvent.click(panel().getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({ name: "PUT /payplancharges/71", etag: expect.any(String) });
+  expect(sent[0]?.body).toEqual({ ChargeDate: "2026-12-22", Note: "Later" });
+});
+
+test("a charge that is paid can't be edited", async () => {
+  window = storedPlan();
+  open();
+  await schedule();
+  press(/^More: 12\/20\/2026/);
+  const entry = await screen.findByRole("menuitem", { name: /^Edit Charge/ });
+  expect(entry.getAttribute("aria-disabled")).toBe("true");
+});
+
+test("Add Charge makes the next one that is to come, on the day that one chooses", async () => {
+  const [first, second] = storedPlan().Projected;
+  window = storedPlan({ Projected: [{ ...second }, { ...first, ProvNum: 91 }] });
+  open();
+  await schedule();
+  await choose("More actions", "Add Charge");
+  const field = (await screen.findByLabelText("Date")) as HTMLInputElement;
+  expect(field.value).toBe("01/20/2099");
+  type("Date", "01/05/2027");
+  const panel = screen.getByRole("complementary", { name: "Add Charge" });
+  fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({
+    name: "POST /payplans/7/IssueNextCharge",
+    body: { ChargeDate: "2027-01-05", Principal: 100, Interest: 0, Note: "", ProvNum: 91, ClinicNum: 0 },
+    etag: '"w1"',
+  });
+});
+
 test("Delete leads back to the account", async () => {
   window = storedPlan();
   const history = open();
@@ -354,16 +414,108 @@ test("a locked plan: nothing of it changes before Unlock, which needs its permis
   await waitFor(() => expect(sent[0]?.body).toMatchObject({ IsLocked: false }));
 });
 
-test("plans of the other kinds are to be read here, and one that is gone says so", async () => {
-  window = storedPlan({ Type: "Patient", Production: [], Projected: [] });
-  open();
-  await schedule();
-  expect(screen.queryByRole("button", { name: "Close Plan" })).toBeNull();
-  expect(isOff("Edit")).toBe(true);
-  cleanup();
+test("one that is gone says so", async () => {
   isGone = true;
   open();
   expect(await screen.findByText("This payment plan has been deleted by another user.")).toBeTruthy();
+});
+
+const save = () => fireEvent.click(screen.getByRole("button", { name: "Save" }));
+const insurances = {
+  PatNum: 1,
+  PatPlans: [{ PatPlanNum: 1, Ordinal: 1, InsSubNum: 71, Relationship: "Self" }],
+  InsSubs: [
+    {
+      InsSubNum: 71,
+      PlanNum: 61,
+      SubscriberName: { LName: "Sample", FName: "Anna" },
+      CarrierName: "Example Dental",
+      DateEffective: null,
+      DateTerm: null,
+      IsOfPatient: true,
+      IsPlanGone: false,
+    },
+  ],
+};
+
+test("a new insurance plan begins with what is owed; its schedule is made here and saved with the plan", async () => {
+  const history = open("/payment-plans/new?patient=1&kind=insurance");
+  expect(((await screen.findByLabelText("Total Amount")) as HTMLInputElement).value).toBe("300.00");
+  await expectNoAxeFaults(document.body);
+  save();
+  await screen.findByText("An insurance plan must be selected.");
+  fireEvent.click(screen.getByRole("combobox", { name: "Insurance Plan" }));
+  fireEvent.click(await screen.findByRole("option", { name: /^Example Dental, Sample, Anna/ }));
+  press("Create Schedule");
+  await screen.findByText("Please enter a term or payment amount first.");
+  type("Number of Payments", "2");
+  save();
+  await screen.findByText(/^The terms were changed\. Create the schedule/);
+  type("Date of First Payment", "02/01/2099");
+  press("Create Schedule");
+  expect(within(await schedule()).getByText("03/01/2099")).toBeTruthy();
+  expect((screen.getByLabelText("Note") as HTMLTextAreaElement).value).toMatch(
+    /Total Amount: 300\.00, APR: 0, Total Cost/,
+  );
+  type("Tx Completed Amt", "300");
+  window = storedPlan({ Type: "Insurance" });
+  save();
+  await waitFor(() => expect(names()).toEqual(["POST /payplans/SaveStatic"]));
+  expect(sent[0]).toMatchObject({
+    etag: null,
+    body: {
+      PatNum: 1,
+      Guarantor: 0,
+      PlanNum: 61,
+      InsSubNum: 71,
+      CompletedAmt: 300,
+      NumberOfPayments: 2,
+      PayAmt: 0,
+      ProvNum: 91,
+      IsNewSchedule: true,
+      Charges: [
+        { ChargeType: "Debit", ChargeDate: "2099-02-01", Principal: 150, Interest: 0, Note: "" },
+        { ChargeType: "Debit", ChargeDate: "2099-03-01", Principal: 150, Interest: 0, Note: "" },
+      ],
+    },
+  });
+  await waitFor(() => expect(history.location.pathname).toBe("/payment-plans/7"));
+});
+
+test("a stored plan with a fixed schedule: a charge is changed and another deleted, and all are sent with the version", async () => {
+  const Charges = [
+    { PayPlanChargeNum: 71, ChargeType: "Debit" as const, ChargeDate: "2099-01-20", Principal: 100, ProvNum: 91 },
+    { PayPlanChargeNum: 72, ChargeType: "Debit" as const, ChargeDate: "2099-02-20", Principal: 100, ProvNum: 91 },
+  ];
+  window = storedPlan({ Type: "Patient", Production: [], Projected: [], Splits: [], Charges });
+  open();
+  await schedule();
+  await choose(/^More: 02\/20\/2099/, "Delete Charge");
+  await waitFor(() => expect(screen.queryByRole("menuitem")).toBeNull());
+  await choose(/^More: 01\/20\/2099/, "Edit Charge");
+  const panel = await screen.findByRole("complementary", { name: "Payment Plan Charge" });
+  type("Principal", "120");
+  fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect((screen.getByLabelText("Total Amount") as HTMLInputElement).value).toBe("120.00"));
+  expect(sent).toEqual([]);
+  save();
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({
+    name: "POST /payplans/SaveStatic",
+    etag: '"w1"',
+    body: { PayPlanNum: 7, Guarantor: 1, Charges: [{ PayPlanChargeNum: 71, Principal: 120 }] },
+  });
+});
+
+test("Close Plan of an insurance plan asks, and closes with the same charges", async () => {
+  window = storedPlan({ Type: "Insurance", Production: [], Projected: [], Splits: [] }, { PlanNum: 61, InsSubNum: 71 });
+  open();
+  await schedule();
+  press("Close Plan");
+  expect((await screen.findByRole("dialog")).textContent).toContain("match the amount insurance actually paid");
+  await answer("Close Plan");
+  await waitFor(() => expect(sent[0]?.body).toMatchObject({ PayPlanNum: 7, Close: true }));
+  expect(((sent[0]?.body ?? {}) as { Charges: unknown[] }).Charges).toHaveLength(1);
 });
 
 test("a family with the collection agency, and somebody without the permission, make none here", async () => {

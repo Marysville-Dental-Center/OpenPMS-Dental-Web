@@ -229,6 +229,7 @@ function Shown({
   };
   const ofPlans = {
     "patient-plan": () => router.history.push(`/payment-plans/new?patient=${PatNum}`),
+    "insurance-plan": () => router.history.push(`/payment-plans/new?patient=${PatNum}&kind=insurance`),
     "installment-plan": () => installment(),
   };
   const planCharges = useCharges(lists);

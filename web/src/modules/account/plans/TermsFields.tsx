@@ -170,7 +170,7 @@ export function TermsFields({
   );
 }
 
-function NumberField({
+export function NumberField({
   label,
   value,
   read,

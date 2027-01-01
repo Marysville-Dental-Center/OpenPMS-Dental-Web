@@ -2,9 +2,9 @@
 
 Opened from [the account](account.md): what a plan is for, its terms, what it has charged, what was paid on it and what is still to come.
 
-**Status.** 2027-01-01. Built for dynamic plans (`FormPayPlanDynamic`, with `FormProdSelect` in it), against made-up answers; not yet tried with the API's trial server. Plans with a fixed schedule (`FormPayPlan`) and insurance plans open here to be read. What is missing is under [Left out](#left-out). The page is `web/src/modules/account/pages/payment-plan.tsx`; its parts and rules are in `web/src/modules/account/plans`.
+**Status.** 2027-01-01. Built for dynamic plans (`FormPayPlanDynamic`, with `FormProdSelect` in it), against made-up answers; not yet tried with the API's trial server. Plans with a fixed schedule (`FormPayPlan`) and insurance plans too, with what is left out below. What is missing is under [Left out](#left-out). The page is `web/src/modules/account/pages/payment-plan.tsx`; its parts and rules are in `web/src/modules/account/plans`.
 
-**Address** `/payment-plans/{PayPlanNum}`; `/payment-plans/new?patient={PatNum}` for a new one · **size** L
+**Address** `/payment-plans/{PayPlanNum}`; `/payment-plans/new?patient={PatNum}` for a new one, with `&kind=insurance` for an Insurance Payment Plan · **size** L
 
 | File | What it knows |
 |---|---|
@@ -49,12 +49,25 @@ When the plan opens and something is due that wasn't charged yet (`ChargesDue`),
 
 When somebody else has saved the plan meanwhile, what was typed stays, and one chooses when to see the newer one.
 
+## A fixed schedule
+
+Insurance payment plans, and the patient plans of earlier years (`FormPayPlan`). Here the schedule is the page's work, as the API takes every charge as it is sent (`fixed.ts`: the amount of each payment rounded up to the cent, interest to the even cent at a half, the rest on the last charge, at most 2,000).
+
+| | |
+|---|---|
+| **About this plan** | Insurance Plan (all of the family's, `getInsPlansToChoose`) or Guarantor, Date of Agreement, Tx Completed Amt, Category, Provider, Clinic, Note. A new plan begins with what the patient owes as its Total Amount, a month from now |
+| **Terms** | Total Amount, Date of First Payment, Down Payment, APR, Interest Start Date, Number of Payments or Payment Amount, Charge Frequency. They count once **Create Schedule** has made the charges with them, which asks when there are some; the note then says with which terms. Save says so when terms wait |
+| **Charges Due** | Edit and Delete at every charge, also those to come, **Add Charge** and **Clear** under "…". All of it is stored with Save |
+| **Close Plan**, **Reopen**, **Delete** | As with the others, with the questions of this window |
+
+Questions of the API, as when the amounts differ, are asked as they come.
+
 ## Operations
 
 | | |
 |---|---|
 | Read | `getPayPlanEdit`, `getNewPayPlanEdit`, `getAccountCharges`, `listPayPlanTemplates`, `getPayPlanCharge` |
-| Save | `saveDynamicPayPlan` (also Close Plan and Reopen), `removePayPlanProduction`, `deletePayPlan`, all with `If-Match`; `updatePayPlanCharge`, `issueNextPayPlanCharge`, also with `If-Match`; `deletePayPlanCharges`; `issueDynamicPayPlanCharges`; `logAuditLines` when a charge of a plan with interest is opened |
+| Save | `saveDynamicPayPlan` and `saveStaticPayPlan` (also Close Plan and Reopen), `removePayPlanProduction`, `deletePayPlan`, all with `If-Match`; `updatePayPlanCharge`, `issueNextPayPlanCharge`, also with `If-Match`; `deletePayPlanCharges`; `issueDynamicPayPlanCharges`; `logAuditLines` when a charge of a plan with interest is opened |
 
 All saves but `issueDynamicPayPlanCharges` need `PayPlanEdit`; the API decides.
 
@@ -63,7 +76,7 @@ All saves but `issueDynamicPayPlanCharges` need `PayPlanEdit`; the API decides.
 | | Why |
 |---|---|
 | Print, Sign and Print | The API draws no paper for a plan yet (G17 in [the list](../parity.md#operations-that-are-missing)). The page shows whether the plan is signed |
-| Changing a plan with a fixed schedule, and a new Insurance Payment Plan | Later. Until then in the Windows app |
+| Of a fixed schedule: Recalculate, a negative adjustment, and the credits of a patient plan (Tx credits) | Later. Until then in the Windows app; the credits stay as they are |
 | A new plan for a family that is with the collection agency | The Windows app also suspends the account there. Until the page does that too, such a plan is made there, and the page says so |
 | A guarantor outside the family | The list has the family |
 | The card that pays the plan | Comes with Saved cards |

@@ -58,7 +58,7 @@ export function chargeFaults(mine: ChargeFields, charge: Charge): Faults<ChargeF
     ChargeDate: mine.ChargeDate ? null : "Enter the date.",
     Principal:
       isAdjustment && (mine.Principal ?? 0) < 0 ? "Payment plan adjustments cannot have negative principal." : null,
-    Note: mine.Note.includes("Down Payment") ? "The phrase 'Down Payment' cannot be used in the notes." : null,
+    Note: /down payment/i.test(mine.Note) ? "The phrase 'Down Payment' cannot be used in the notes." : null,
   };
 }
 

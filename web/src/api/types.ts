@@ -1186,6 +1186,7 @@ export interface Schemas {
   PayPeriodUpdate: { DateStart?: string | null; DateStop?: string | null; DatePaycheck?: string | null };
   PayPeriodsSaved: { Items: Array<Schemas["PayPeriod"]> };
   PayPlan: { PayPlanNum?: number; PatNum?: number | null; Guarantor?: number | null; PayPlanDate?: string | null; APR?: number; Note?: string; PlanNum?: number | null; CompletedAmt?: number; InsSubNum?: number | null; PaySchedule?: Schemas["PaymentSchedule"]; NumberOfPayments?: number; PayAmt?: number; DownPayment?: number; IsClosed?: boolean; Signature?: string; SigIsTopaz?: boolean; PlanCategory?: number | null; IsDynamic?: boolean; ChargeFrequency?: Schemas["PayPlanFrequency"]; DatePayPlanStart?: string | null; IsLocked?: boolean; DateInterestStart?: string | null; DynamicPayPlanTPOption?: Schemas["DynamicPayPlanTPOptions"]; MobileAppDeviceNum?: number | null; SheetDefNum?: number | null };
+  PayPlanAdjustment: { AdjAmt: number };
   PayPlanCharge: { PayPlanChargeNum?: number; PayPlanNum?: number | null; Guarantor?: number | null; PatNum?: number | null; ChargeDate?: string | null; Principal?: number; Interest?: number; Note?: string; ProvNum?: number | null; ClinicNum?: number | null; ChargeType?: Schemas["PayPlanChargeType"]; ProcNum?: number | null; SecDateTEntry?: string | null; SecDateTEdit?: string | null; StatementNum?: number | null; FKey?: number; LinkType?: Schemas["PayPlanLinkType"]; IsOffset?: boolean; IsDownPayment?: boolean };
   PayPlanChargeType: "Debit" | "Credit";
   PayPlanChargeUpdate: { ChargeDate?: string | null; Principal?: number; Interest?: number; Note?: string; ProvNum?: number | null; ClinicNum?: number | null; ProcNum?: number | null; StatementNum?: number | null; FKey?: number; LinkType?: Schemas["PayPlanLinkType"]; IsOffset?: boolean; IsDownPayment?: boolean };
@@ -1202,6 +1203,8 @@ export interface Schemas {
   PayPlanSaveLink: { PayPlanLinkNum?: number; LinkType: Schemas["PayPlanLinkType"]; FKey: number; AmountOverride?: number };
   PayPlanSaved: (Schemas["PayPlanWhole"]) & ({ AdjNums?: Array<number>; TransferPayNums?: Array<number>; LedgerSaveNum: number });
   PayPlanSignatureState: { IsSigned: boolean; Valid: boolean | null; KeyText: string };
+  PayPlanStaticCharge: { PayPlanChargeNum?: number; ChargeType: Schemas["PayPlanChargeType"]; ChargeDate: string | null; Principal: number; Interest?: number; Note?: string; ProcNum?: number | null; IsDownPayment?: boolean };
+  PayPlanStaticSave: { PayPlanNum?: number; PatNum: number; Guarantor?: number; PlanNum?: number; InsSubNum?: number; PayPlanDate: string | null; ProvNum: number; ClinicNum?: number; APR?: number; PaySchedule?: "Monthly" | "MonthlyDayOfWeek" | "Weekly" | "BiWeekly" | "Quarterly"; NumberOfPayments?: number; PayAmt?: number; DownPayment?: number; DateInterestStart?: string | null; CompletedAmt?: number; Note?: string; PlanCategory?: number; SheetDefNum?: number; Charges: Array<Schemas["PayPlanStaticCharge"]>; Adjustments?: Array<Schemas["PayPlanAdjustment"]>; IsNewSchedule?: boolean; IsClosed?: boolean; Close?: boolean; Answers?: Record<string, "Yes" | "No"> };
   PayPlanTemplate: { PayPlanTemplateNum?: number; PayPlanTemplateName?: string; ClinicNum?: number | null; APR?: number; InterestDelay?: number; PayAmt?: number; NumberOfPayments?: number; ChargeFrequency?: Schemas["PayPlanFrequency"]; DownPayment?: number; DynamicPayPlanTPOption?: Schemas["DynamicPayPlanTPOptions"]; Note?: string; IsHidden?: boolean; SheetDefNum?: number | null };
   PayPlanTemplateCreate: { PayPlanTemplateName: string; ClinicNum?: number | null; APR?: number; InterestDelay?: number; PayAmt?: number; NumberOfPayments?: number; ChargeFrequency?: Schemas["PayPlanFrequency"]; DownPayment?: number; DynamicPayPlanTPOption?: Schemas["DynamicPayPlanTPOptions"]; Note?: string; IsHidden?: boolean; SheetDefNum?: number | null };
   PayPlanTemplateList: { Items: Array<Schemas["PayPlanTemplate"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
@@ -3218,6 +3221,7 @@ export interface Operations {
   saveScreenGroup: { Body: Schemas["ScreenGroupSave"]; Answer: Schemas["ScreenGroupWhole"] };
   saveSheet: { Body: Schemas["SheetSave"]; Answer: Schemas["SheetWhole"] };
   saveSheetDef: { Body: Schemas["SheetDefSave"]; Answer: Schemas["SheetDefWhole"] };
+  saveStaticPayPlan: { Body: Schemas["PayPlanStaticSave"]; Answer: Schemas["PayPlanSaved"] };
   saveSupply: { Body: Schemas["SupplySave"]; Answer: Schemas["SupplySaved"] };
   saveSupplyCountLine: { Body: { SupplyCountNum?: number | null; SupplyNum: number; SupplyLotNum?: number | null; LotNumber?: string; DateExpiry?: string | null; QtyCounted: number; IsAdded?: boolean }; Answer: Schemas["SupplyCountLine"] };
   saveTransaction: { Body: Schemas["TransactionSave"]; Answer: Schemas["TransactionWhole"] };
@@ -4697,6 +4701,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveScreenGroup: ["POST", "/screengroups/Save"],
   saveSheet: ["POST", "/sheets/Save"],
   saveSheetDef: ["POST", "/sheetdefs/Save"],
+  saveStaticPayPlan: ["POST", "/payplans/SaveStatic"],
   saveSupply: ["POST", "/supplies/Save"],
   saveSupplyCountLine: ["POST", "/supplycountlines/Save"],
   saveTransaction: ["POST", "/transactions/Save"],

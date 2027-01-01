@@ -14,6 +14,7 @@ export function usePlanSaves() {
   const memory = useQueryClient();
   const asking = useSaveAsking();
   const { save } = useSave("saveDynamicPayPlan", { record: "the payment plan" });
+  const { save: saveFixed } = useSave("saveStaticPayPlan", { record: "the payment plan" });
   const { save: takeOff } = useSave("removePayPlanProduction");
   const { save: remove } = useSave("deletePayPlan");
   const { save: removeCharges } = useSave("deletePayPlanCharges");
@@ -34,6 +35,8 @@ export function usePlanSaves() {
       reread,
       save: async (body: Schemas["PayPlanDynamicSave"], etag: string | null) =>
         then((await asking((Answers) => save({ Body: { ...body, Answers } }, options(etag)))).saved),
+      saveFixed: async (body: Schemas["PayPlanStaticSave"], etag: string | null) =>
+        then((await asking((Answers) => saveFixed({ Body: { ...body, Answers } }, options(etag)))).saved),
       takeOff: async (PayPlanNum: number, PayPlanLinkNums: number[], etag: string) =>
         then(await takeOff({ Path: { PayPlanNum }, Body: { PayPlanLinkNums } }, options(etag))),
       remove: (PayPlanNum: number, etag: string) =>
@@ -54,5 +57,5 @@ export function usePlanSaves() {
       /** What is due by today and not charged yet, when the plan is opened. */
       issue: async (PayPlanNum: number) => then(await issue({ Path: { PayPlanNum } }, options())),
     };
-  }, [memory, asking, save, takeOff, remove, removeCharges, writeCharge, issueNext, issue]);
+  }, [memory, asking, save, saveFixed, takeOff, remove, removeCharges, writeCharge, issueNext, issue]);
 }

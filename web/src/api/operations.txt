@@ -1207,6 +1207,7 @@ saveScheduleDay
 saveScreenGroup
 saveSheet
 saveSheetDef
+saveStaticPayPlan
 saveSupply
 saveSupplyCountLine
 saveTransaction
