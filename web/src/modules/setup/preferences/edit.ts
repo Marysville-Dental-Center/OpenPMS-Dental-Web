@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What was changed on the pages of Preferences and isn't saved yet. All pages together are saved at once, as the window does it, and only
 // what was changed goes to the server, each with what stood there before.
-import { noLanguage, pages } from "./pages";
+import { noLanguage, pages, securityPage } from "./pages";
 import { faultOf, type Group, isOn, isSame, minutesOf, type Page, type Row, type See, words } from "./rows";
 
 export interface Change {
@@ -15,7 +15,7 @@ export type StoredOf = (row: Row) => string | null;
 const rowsOfPage = ({ groups }: Page): readonly Row[] =>
   groups.flatMap(({ rows }) => rows.flatMap((one) => (one.kind === "way" ? [] : [one])));
 const hidden = [words(noLanguage, "Indicator that patient has no specified language")];
-const byName = new Map([...pages.flatMap(rowsOfPage), ...hidden].map((row) => [row.name, row]));
+const byName = new Map([...[...pages, securityPage].flatMap(rowsOfPage), ...hidden].map((row) => [row.name, row]));
 export const rowOf = (name: string): Row | undefined => byName.get(name);
 
 /** What counts while nothing is stored. */

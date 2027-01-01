@@ -28,7 +28,14 @@ interface Common {
 }
 
 export type Row =
-  | (Common & { kind: "switch"; on: string; off: string; ask?: Partial<Record<"on" | "off", string>> })
+  | (Common & {
+      kind: "switch";
+      on: string;
+      off: string;
+      ask?: Partial<Record<"on" | "off", string>>;
+      /** Other settings that change with it. */
+      also?: (isOn: boolean) => Readonly<Record<string, string>>;
+    })
   | (Common & { kind: "choice"; choices: readonly (readonly [value: string, text: string])[] })
   /** `add`: so much more is shown than is stored. `blank`: what is stored when nothing stands there. */
   | (Common & { kind: "number"; min: number; max: number; add?: number; blank?: string; decimals?: number })
@@ -46,6 +53,8 @@ export type Row =
     })
   | (Common & { kind: "defs"; category: Def["Category"] })
   | (Common & { kind: "provider"; none?: string })
+  /** A user group without Security Admin, or none. */
+  | (Common & { kind: "group" })
   | (Common & { kind: "record"; list: "DiseaseDefs" | "Medications" | "AllergyDefs" })
   /** One or more procedure codes, or their numbers. */
   | (Common & { kind: "codes"; isOne?: boolean; byNumber?: boolean; anyCode?: boolean })
@@ -148,7 +157,10 @@ export const subtracts = ({ ItemValue }: Def) => ItemValue === "-";
 
 export const isOn = (row: Extract<Row, { kind: "switch" }>, value: string): boolean =>
   // A third value, as of an old version, is what it isn't: neither on nor off as it is written today.
-  value === row.on || (value !== row.off && (row.without ?? row.off) === row.on);
+  value === row.on ||
+  // The program writes this day with a time behind it, or without.
+  (row.on.length === 10 && value.startsWith(row.on)) ||
+  (value !== row.off && (row.without ?? row.off) === row.on);
 
 /** As it is typed. What can't be read stays as it is, and is at fault. */
 export function shownOf(row: Extract<Row, { kind: "number" }>, value: string): string {
@@ -171,7 +183,8 @@ export function isSame(row: Row, one: string, other: string): boolean {
   if (row.kind === "number") return shownOf(row, one) === shownOf(row, other);
   if (row.kind === "time") return timeFrom(one.replace(" ", "T")) === timeFrom(other.replace(" ", "T"));
   if (row.kind === "choice") return one.trim() !== "" && other.trim() !== "" && Number(one) === Number(other);
-  if (row.kind === "def" || row.kind === "provider" || row.kind === "record") return Number(one) === Number(other);
+  if (row.kind === "def" || row.kind === "provider" || row.kind === "record" || row.kind === "group")
+    return Number(one) === Number(other);
   return false;
 }
 

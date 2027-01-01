@@ -3,7 +3,7 @@
 import { addressFor, allPlaces, isBuilt, menuOf, type OldEntry } from "../../app/places";
 import { categories } from "./categories";
 import { addressOf } from "./definitions";
-import { addressOfPage, pages } from "./preferences/pages";
+import { addressOfPage, pages, securityPage } from "./preferences/pages";
 
 export type Part = "Setup" | "Lists" | "Tools";
 export const parts: readonly Part[] = ["Setup", "Lists", "Tools"];
@@ -75,7 +75,14 @@ export interface Found {
 const about = new Map([...allPlaces()].map(({ address, what }) => [address, what]));
 
 /** The single settings, each on its page of Preferences. */
-const settings: readonly Found[] = pages.flatMap((page) =>
+const settings: readonly Found[] = [
+  ...pages.map((page) => ({ page, where: `Setup > Preferences > ${page.title}`, address: addressOfPage(page) })),
+  {
+    page: securityPage,
+    where: `Setup > Users and Security > ${securityPage.title}`,
+    address: "/setup/security?view=global",
+  },
+].flatMap(({ page, where, address }) =>
   page.groups.flatMap(({ title, rows }) =>
     rows.flatMap((row) =>
       row.kind === "way"
@@ -83,8 +90,8 @@ const settings: readonly Found[] = pages.flatMap((page) =>
         : [
             {
               name: row.text,
-              where: `Setup > Preferences > ${page.title}`,
-              address: addressOfPage(page),
+              where,
+              address,
               about: [title, row.hint].filter((one) => one && one !== row.text).join(". "),
             },
           ],

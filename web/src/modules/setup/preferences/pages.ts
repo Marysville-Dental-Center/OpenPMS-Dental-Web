@@ -124,7 +124,7 @@ const all: readonly Page[] = [
         rows: [
           { kind: "languages", name: "LanguagesUsedByPatients", text: "Languages used by patients" },
           choice("LanguageAndRegion", "Language and region used by program", cultures, {
-            hint: "Dates and money in the Windows app, after it was restarted. The web app writes them as in the United States.",
+            hint: "For the Windows app, after it was restarted",
           }),
           onOff("ImeCompositionCompatibility", "Text boxes use foreign language Input Method Editor (IME) composition"),
         ],
@@ -1239,6 +1239,72 @@ const all: readonly Page[] = [
     ],
   },
 ];
+
+/** Global Security Settings (FormGlobalSecurity.cs), made and saved like a page of Preferences. */
+export const securityPage: Page = {
+  id: "global-security",
+  name: "Global Security Settings",
+  title: "Global Security Settings",
+  groups: [
+    {
+      title: "Signing in and off",
+      rows: [
+        number("SecurityLogOffAfterMinutes", "Automatic logoff time in minutes (0 to disable)", 0, much),
+        onOff("SecurityLogOffAllowUserOverride", "Allow user override for automatic logoff"),
+        onOff("SecurityLogOffWithWindows", "Log off user on Windows lock"),
+        onOff("UserNameManualEntry", "Manually enter log on credentials", {
+          hint: "Off: the names are shown to choose from",
+        }),
+        onOff("SecurityBadgesRequirePassword", "When logging in with a badge, require a password"),
+        onOff("PatientMaintainedOnUserChange", "Maintain selected patient when changing users", clinics),
+      ],
+    },
+    {
+      title: "Time cards",
+      rows: [
+        onOff("TimecardSecurityEnabled", "Time card security enabled", {
+          also: (isOn) => (isOn ? {} : { TimecardUsersDontEditOwnCard: "0", TimecardUsersCantEditPastPayPeriods: "0" }),
+        }),
+        onOff("TimecardUsersDontEditOwnCard", "Users cannot edit their own time card", {
+          why: isOff("TimecardSecurityEnabled", "Time card security is off."),
+          // One of the two, or none.
+          also: (isOn) => (isOn ? { TimecardUsersCantEditPastPayPeriods: "0" } : {}),
+        }),
+        onOff(
+          "TimecardUsersCantEditPastPayPeriods",
+          "Users cannot edit their own time card except current pay period",
+          {
+            why: isOff("TimecardSecurityEnabled", "Time card security is off."),
+            also: (isOn) => (isOn ? { TimecardUsersDontEditOwnCard: "0" } : {}),
+          },
+        ),
+      ],
+    },
+    {
+      title: "Others",
+      rows: [
+        { kind: "group", name: "DefaultUserGroup", text: "Default User Group" },
+        onOff("AuditTrailPatientSelected", "Log each patient selection in the Audit Trail", { isOwn: true }),
+        onOff("BackupReminderLastDateRun", "Disable monthly backup reminder", {
+          on: "9999-11-30",
+          off: "",
+          ask: {
+            on: "The program then no longer reminds anyone each month to make a backup, on any computer. Without a backup, everything since the last one is lost when the server fails. Turn the reminder off?",
+          },
+        }),
+      ],
+    },
+    {
+      title: "Domain Login",
+      hint: "A wrong path would keep everybody out, so these are changed in the Windows app, which asks the domain first.",
+      rows: [
+        onOff("DomainLoginEnabled", "Domain Login Enabled", { why: () => "Changed in the Windows app" }),
+        words("DomainLoginPath", "Domain Path", { why: () => "Changed in the Windows app" }),
+        onOff("DomainLoginForSigBoxes", "Offer domain login in signature boxes' Change User", { without: "1" }),
+      ],
+    },
+  ],
+};
 
 export const pages: readonly Page[] = all;
 export const addressOfPage = ({ id }: { id: string }): string => `/setup/preferences/${id}`;

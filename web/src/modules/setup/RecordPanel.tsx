@@ -51,7 +51,7 @@ export function RecordPanel<Draft extends object>({
   onClose,
 }: {
   title: string;
-  about?: string;
+  about?: string | undefined;
   first: Draft;
   /** They may depend on what is chosen in another one. */
   fields: (draft: Draft) => readonly FieldOf<Draft>[];

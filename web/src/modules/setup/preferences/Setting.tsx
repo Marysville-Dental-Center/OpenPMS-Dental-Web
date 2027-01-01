@@ -78,6 +78,7 @@ function nameIn({ Defs, Providers, ProcedureCodes }: Practice, row: Row, value: 
       return languagesIn(value).map(languageName).join(", ") || "none";
     case "record":
     case "camera":
+    case "group":
       return "another one";
     case "time": {
       const minutes = minutesOf(value);
@@ -235,6 +236,8 @@ function Control({
         </>
       );
     }
+    case "group":
+      return <UserGroup {...common} value={value} onChange={onChange} />;
     case "record":
       return <Record {...common} list={row.list} value={value} onChange={onChange} />;
     case "span":
@@ -305,6 +308,26 @@ function Record({ list, value, onChange, ...common }: Own & { list: Extract<Row,
       showHidden="Show hidden"
       choices={rows}
       onChange={(next) => onChange(String(next ?? 0))}
+    />
+  );
+}
+
+function UserGroup({ value, onChange, ...common }: Own) {
+  const { lists } = useLists("UserGroups", "GroupPermissions");
+  const admins = new Set(
+    (lists?.GroupPermissions ?? []).flatMap((one) => (one.PermType === "SecurityAdmin" ? [one.UserGroupNum] : [])),
+  );
+  return (
+    <ChoiceField
+      {...common}
+      value={Number(value)}
+      choices={[
+        { value: 0, text: "None" },
+        ...(lists?.UserGroups ?? [])
+          .filter(({ UserGroupNum }) => !admins.has(UserGroupNum))
+          .map((one) => ({ value: one.UserGroupNum, text: one.Description })),
+      ]}
+      onChange={(next) => onChange(String(next))}
     />
   );
 }

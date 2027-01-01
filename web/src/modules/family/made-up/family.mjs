@@ -150,9 +150,9 @@ export const lists = {
   })),
   FieldDefLinks: [],
   RecallTypes: [
-    { RecallTypeNum: 1, Description: "Prophy" },
-    { RecallTypeNum: 2, Description: "X-rays" },
-    { RecallTypeNum: 3, Description: "Perio" },
+    { RecallTypeNum: 1, Description: "Prophy", DefaultInterval: { Months: 6 }, TimePattern: "", Procedures: "" },
+    { RecallTypeNum: 2, Description: "X-rays", DefaultInterval: { Months: 6 }, TimePattern: "", Procedures: "" },
+    { RecallTypeNum: 3, Description: "Perio", DefaultInterval: { Months: 6 }, TimePattern: "", Procedures: "" },
   ],
   CovCats: [
     { CovCatNum: 1, Description: "General", CovOrder: 0, EbenefitCat: "General" },

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Made-up settings of a practice that nobody has, for `npm run pretend` and for the tests. It keeps what one changes as long as it runs.
 import { preferences } from "./preferences.mjs";
+import { makeSecurity } from "./security.mjs";
 
 const def = (DefNum, Category, ItemName, ItemValue = "", color = 0, more = {}) => ({
   DefNum,
@@ -145,6 +146,8 @@ export function makeSetup() {
     if (ifMatch && ifMatch !== etagAt(key)) throw refuse(412, "precondition_failed", "Changed by somebody else");
   };
 
+  const security = makeSecurity({ lists, refuse, check, touch });
+
   /** The five plain operations of a table. */
   const table = (path, name, key, start = {}) => {
     const one = (number) => {
@@ -262,6 +265,8 @@ export function makeSetup() {
       }
       return { Changed: Items, ProgramSettingsChanged: ProgramSettings.map(({ SettingKey }) => SettingKey) };
     },
+    ...table("usergroups", "UserGroups", "UserGroupNum"),
+    ...security,
     "POST /api/v1/appointments/LockTimes": () => ({ Count: 41 }),
     "POST /api/v1/insplans/SetAll": () => ({ Count: 87 }),
     "POST /api/v1/inssubs/SetAllAssignBen": () => ({ Count: 412 }),
@@ -298,6 +303,7 @@ export function makeSetup() {
   const etagOf = (name, number) => {
     const path = /\/api\/v1\/([^/]+)/.exec(name)?.[1];
     if (name.endsWith("/All")) return etagAt(`${path} all`);
+    if (name.endsWith("/grouppermissions")) return etagAt("grouppermissions");
     return number ? etagAt(`${path} ${number}`) : undefined;
   };
   return { lists, routes, etagOf };

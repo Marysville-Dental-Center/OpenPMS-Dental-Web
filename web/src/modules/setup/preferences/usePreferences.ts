@@ -6,11 +6,12 @@ import { ApiError } from "../../../api/client";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
-import { useRights } from "../../../app/rights";
+import { type Permission, useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { useAsk } from "../../../ui/Dialog";
 import { faultText, useListsAgain } from "../asking";
 import { codeOf } from "../codes";
+import { dayIn } from "./day";
 import {
   conflictsIn,
   type Draft,
@@ -25,6 +26,7 @@ import {
 } from "./edit";
 import { isOn, type Row, type See, storedIn } from "./rows";
 
+const reminder = "BackupReminderLastDateRun";
 const phoneTable = "PatientPhoneUsePhonenumberTable";
 const cobRules = ["Basic", "Standard", "CarveOut", "SecondaryMedicaid"] as const;
 const none: Draft = {};
@@ -48,7 +50,8 @@ function useUnsavedHere(isUnsaved: boolean): () => void {
   }, [isUnsaved, note]);
 }
 
-export function usePreferences() {
+/** `right`: the permission that the settings of this page need. */
+export function usePreferences(right: Permission = "Setup") {
   const { lists, error, refetch } = useLists(
     "Prefs",
     "ForkSettings",
@@ -92,7 +95,18 @@ export function usePreferences() {
   }, [lists, draft]);
 
   const put = (row: Row, value: string) => {
-    setDraft((old) => withChange(old, row, value, storedOf));
+    const also = row.kind === "switch" ? (row.also?.(isOn(row, value)) ?? {}) : {};
+    // Turning the reminder on again begins a new month.
+    const next = value === "" && row.name === reminder ? dayIn() : value;
+    setDraft((old) =>
+      Object.entries(also).reduce(
+        (all, [name, one]) => {
+          const other = rowOf(name);
+          return other ? withChange(all, other, one, storedOf) : all;
+        },
+        withChange(old, row, next, storedOf),
+      ),
+    );
     setFaults(({ [row.name]: _, ...others }) => others);
   };
   /** Some are asked about when one turns them on or off. */
@@ -209,7 +223,7 @@ export function usePreferences() {
       if (!saved) return;
       setDraft(none);
       again("Prefs", "ForkSettings");
-      tell({ kind: "done", text: "The preferences are saved." });
+      tell({ kind: "done", text: right === "Setup" ? "The preferences are saved." : "The settings are saved." });
       const order = timesFault(see);
       if (order && (saved.RecurringChargesAutomatedTime ?? saved.RepeatingChargesAutomatedTime))
         tell({ kind: "warning", text: order });
@@ -222,7 +236,7 @@ export function usePreferences() {
     setDraft(none);
     setFaults({});
   };
-  const permission = missing("Setup");
+  const permission = missing(right);
   return {
     lists,
     error,

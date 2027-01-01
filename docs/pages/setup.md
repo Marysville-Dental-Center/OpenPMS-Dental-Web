@@ -4,7 +4,7 @@
 
 All settings on one page, and the lists of words. The windows are the menus Setup, Lists and Tools, `FormDefinitions`, `FormDefEdit`, `FormDefEditBlockout` and `FormDefEditImages`, `FormPreferences` with its pages, `FormLanguagesUsed`, `FormLanguageAndRegion` and `FormRecurringChargeFailEmailTemplate`.
 
-**Status.** 2027-01-01. Built: the page with its search, Definitions, Preferences, and a part of [Setup of appointments](setup-appointments.md). The other pages follow one after the other.
+**Status.** 2027-01-01. Built: the page with its search, Definitions, Preferences, and a part of [Setup of appointments](setup-appointments.md), and [Security](security.md). The other pages follow one after the other.
 
 ## The page
 
