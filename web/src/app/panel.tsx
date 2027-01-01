@@ -49,6 +49,10 @@ interface SidePanel {
   closePanel: (panel: number) => void;
   /** Whether something anywhere on the page isn't saved. */
   isUnsaved: () => boolean;
+  /** The same, with what stays from page to page (`isKept`): closing the tab loses it too. */
+  isAnythingTyped: () => boolean;
+  /** Asks, if something isn't saved, before the whole page ends: logging off, loading it anew. Then what stays from page to page is lost too. */
+  mayEnd: () => Promise<boolean>;
   /**
    * Asks, if something isn't saved, whether to leave it. Going `to` an address leaves all there is, but for a form's own pages. Without an
    * address, and in a panel, only what is in this panel is left.
@@ -70,6 +74,8 @@ interface Place {
   text?: string | undefined;
   /** The panel itself says it, by its `isUnsaved`. A form in it that says it too knows more about it, so then only that one counts. */
   isOfPanel?: boolean;
+  /** It stays from page to page, and from patient to patient, as long as one is signed in. */
+  isKept?: boolean;
 }
 
 const Context = createContext<SidePanel | null>(null);
@@ -94,27 +100,28 @@ export function useSidePanel(): SidePanel {
   );
 }
 
-/** Whether all there is may be left. Also where there is no frame any more, because the frame itself failed. */
+/** Whether the page may be loaded anew. Also where there is no frame any more, because the frame itself failed. */
 export function useMayLeave(): () => Promise<boolean> {
-  return use(Context)?.mayLeave ?? (() => Promise.resolve(true));
+  return use(Context)?.mayEnd ?? (() => Promise.resolve(true));
 }
 
 /**
  * A form says whether it has something that isn't saved. Nobody leaves it then without being asked. One form on several pages says under
- * which address they are (`within: "/setup/preferences"`): from one to the other nobody is asked. `text` says what is lost.
+ * which address they are (`within: "/setup/preferences"`): from one to the other nobody is asked. `text` says what is lost. `isKept`: it stays
+ * wherever one goes, and only closing the tab, loading the page anew and logging off lose it.
  */
 export function useUnsaved(
   isUnsaved: boolean,
-  { within, text }: { within?: string; text?: string | undefined } = {},
+  { within, text, isKept = false }: { within?: string; text?: string | undefined; isKept?: boolean } = {},
 ): void {
   const { note } = useSidePanel();
   const panel = use(InPanel);
   const form = useRef({});
   useLayoutEffect(() => {
     const own = form.current;
-    note(own, isUnsaved, { within, panel, text });
+    note(own, isUnsaved, { within, panel, text, isKept });
     return () => note(own, false);
-  }, [isUnsaved, note, within, panel, text]);
+  }, [isUnsaved, note, within, panel, text, isKept]);
 }
 
 /** Without that one, wherever it stands. One that is gone already changes nothing. */
@@ -176,12 +183,13 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
   const fields = useRef(new Map<number, WrongFields>());
   const [onPageFields] = useState(() => new WrongFields(() => fields.current.get(now.current?.number ?? 0) ?? null));
 
-  const isUnsaved = useCallback(() => forms.current.size > 0, []);
+  const isUnsaved = useCallback(() => [...forms.current.values()].some(({ isKept }) => !isKept), []);
+  const isAnythingTyped = useCallback(() => forms.current.size > 0, []);
   const mayLose = useCallback(
-    async (isLost: (place: Place) => boolean) => {
-      const all = [...forms.current.values()];
+    async (isLost: (place: Place) => boolean, isEnd = false) => {
+      const all = [...forms.current.values()].filter(({ isKept }) => isEnd || !isKept);
       const counts = ({ isOfPanel, panel }: Place) =>
-        !isOfPanel || !all.some((one) => !one.isOfPanel && one.panel === panel);
+        !isOfPanel || !all.some((one) => !one.isOfPanel && !one.isKept && one.panel === panel);
       const lost = all.filter((one) => counts(one) && isLost(one));
       if (lost.length === 0) return true;
       if (lost.some(({ isInDoubt }) => isInDoubt)) return ask(inDoubt);
@@ -193,6 +201,7 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
     (to?: string) => mayLose(({ within }) => to === undefined || !isWithin(to, within)),
     [mayLose],
   );
+  const mayEnd = useCallback(() => mayLose(() => true, true), [mayLose]);
   const mayLeavePanel = useCallback(
     (panel: number | null) => mayLose((place) => panel === null || place.panel === panel),
     [mayLose],
@@ -284,8 +293,20 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
     [shown],
   );
   const value = useMemo(
-    () => ({ panel, open, close, closePanel, isUnsaved, mayLeave, mayLeavePanel, note, giveUp }),
-    [panel, open, close, closePanel, isUnsaved, mayLeave, mayLeavePanel, note, giveUp],
+    () => ({
+      panel,
+      open,
+      close,
+      closePanel,
+      isUnsaved,
+      isAnythingTyped,
+      mayLeave,
+      mayEnd,
+      mayLeavePanel,
+      note,
+      giveUp,
+    }),
+    [panel, open, close, closePanel, isUnsaved, isAnythingTyped, mayLeave, mayEnd, mayLeavePanel, note, giveUp],
   );
   // One that stands in the page itself.
   const tellsPage = useCallback(

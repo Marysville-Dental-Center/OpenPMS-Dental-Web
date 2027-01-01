@@ -206,7 +206,7 @@ export function Shell() {
   const path = useLocation({ select: (location) => location.pathname });
   const { lock } = useSession();
   const { PatNum } = usePatient();
-  const { panel, open, isUnsaved, mayLeave } = useSidePanel();
+  const { panel, open, isAnythingTyped, mayLeave, mayEnd } = useSidePanel();
   const search = useRef<HTMLInputElement>(null);
   const main = useRef<HTMLElement>(null);
   const { isConnected, isEnding, version, stay } = useLive();
@@ -232,7 +232,7 @@ export function Shell() {
   useBlocker({
     // Another day or filter of the same page leaves the panel, and what is typed in it, where it is.
     shouldBlockFn: async ({ current, next }) => current.pathname !== next.pathname && !(await mayLeave(next.pathname)),
-    enableBeforeUnload: isUnsaved,
+    enableBeforeUnload: isAnythingTyped,
   });
 
   useEffect(() => {
@@ -348,9 +348,7 @@ export function Shell() {
         {version && (
           <Bar
             kind="info"
-            actions={
-              <Button onPress={() => void mayLeave().then((may) => may && location.reload())}>Load it now</Button>
-            }
+            actions={<Button onPress={() => void mayEnd().then((may) => may && location.reload())}>Load it now</Button>}
           >
             A new version is ready.
           </Bar>

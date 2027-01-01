@@ -243,7 +243,8 @@ provider. The book opens with the view that the person used last, on any compute
 - **Touch:** a tooth is tapped and grows; surfaces are large fields around it.
 - The tooth chart can be made large, switched to primary or mixed teeth, and played back by date.
 - Progress notes: one list, filtered by the chart views. A group note opens in place; a procedure's own note is edited in its panel. Signed notes show
-  their signature. Nothing typed is lost when one goes to another patient; it is kept as a draft as long as one is signed in.
+  their signature. Nothing typed is lost when one goes to another patient; it is kept as a draft as long as one is signed in. It is in this page alone: closing the tab,
+  loading the page anew and logging off ask first, and on another computer it isn't there.
 - **Perio:** typing advances by itself in the order the practice chose.
 
 ## Lists and tables

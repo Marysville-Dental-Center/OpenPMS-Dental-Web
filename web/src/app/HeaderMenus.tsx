@@ -74,7 +74,7 @@ export function NewMenu({ isNarrow }: { isNarrow: boolean }) {
 export function PersonMenu({ onHelp }: { onHelp: () => void }) {
   const router = useRouter();
   const { session, lock, logOff } = useSession();
-  const { mayLeave } = useSidePanel();
+  const { mayEnd } = useSidePanel();
   const density = useDensity();
   const [isOpen, setOpen] = useState(false);
   const at = useRef<HTMLButtonElement>(null);
@@ -103,7 +103,7 @@ export function PersonMenu({ onHelp }: { onHelp: () => void }) {
     { text: "Help and keys", icon: "question", keys: "?", onSelect: onHelp },
     { text: "About", icon: "info", onSelect: go("/about") },
     "line",
-    { text: "Log Off", icon: "signOut", onSelect: () => void mayLeave().then((may) => may && logOff()) },
+    { text: "Log Off", icon: "signOut", onSelect: () => void mayEnd().then((may) => may && logOff()) },
   ];
   return (
     <>
