@@ -41,7 +41,7 @@ Rows of an image are missing, or nobody knows: it says so, and the image is file
 | What | What the page does |
 |---|---|
 | The place has changed (`plan_changed`) | Shows the new one. Nothing was filed; the next click is for that place |
-| No answer, or one of 500 and more | Nobody knows whether it was done. For these decisions the web server asks the API more than once, and says `api_unreachable` also when only the last answer was lost, so this counts too; for any other save it says `save_in_doubt` then. As long as the image is in the list, only the same can be sent again, which is done once. Assign stays the same for another place, as the image itself may have taken the slot |
+| No answer, or one of 500 and more | Nobody knows whether it was done. As long as the image is in the list, only the same can be sent again, which is done once. Assign stays the same for another place, as the image itself may have taken the slot |
 | The same, and the image is no longer in the list | Says so above the list, with the way to the patient's images, until somebody closes it |
 | `filed_elsewhere` | Says in whose chart it is, with the way there |
 | The patient was merged into another | It is filed for the one who was kept, and the page names that one |

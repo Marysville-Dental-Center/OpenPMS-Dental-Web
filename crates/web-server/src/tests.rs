@@ -88,6 +88,8 @@ pub struct Asked {
     refuses: Option<&'static str>,
     /// The next filing, or discarding, is done and its answer can't be read.
     is_garbled: bool,
+    /// The next answer of this address breaks off on its way.
+    pub breaks: Option<&'static str>,
     /// The user may do with images what their names say.
     images: Vec<&'static str>,
     /// Files that were given: the beginning of the request up to its second empty line, and what came after.
@@ -301,6 +303,13 @@ async fn statement(Path(number): Path<u32>, uri: Uri) -> Response {
     (StatusCode::FORBIDDEN, Json(json!({ "title": "No", "status": 403, "code": "permission_denied" }))).into_response()
 }
 
+/// An answer that never comes whole, if this address is to give one.
+fn broken(asked: &mut Asked, address: &str) -> Option<Response> {
+    asked.breaks.take_if(|one| *one == address)?;
+    let cut = futures_util::stream::iter([Ok("{"), Err(std::io::Error::other("the line broke"))]);
+    Some((StatusCode::INTERNAL_SERVER_ERROR, Body::from_stream(cut)).into_response())
+}
+
 /// The practice's store of files.
 async fn store(State(made): State<Made>) -> Json<Value> {
     Json(
@@ -331,7 +340,11 @@ async fn file(State(made): State<Made>, headers: HeaderMap, content: Body) -> Re
         let ends: Vec<_> = (0..content.len()).filter(|place| content[*place..].starts_with(b"\r\n\r\n")).take(2).collect();
         let after = ends[1] + 4;
         let file = (String::from_utf8(content[..after].to_vec()).expect("text"), content[after..].to_vec());
-        made.lock().expect("no test panics while it holds this").files.push(file);
+        let mut asked = made.lock().expect("no test panics while it holds this");
+        asked.files.push(file);
+        if let Some(answer) = broken(&mut asked, "Files") {
+            return answer;
+        }
         return Json(json!({ "FileName": "a.pdf", "DocNum": null })).into_response();
     }
     Json(json!({ "Length": content.len(), "ContentLength": headers.get("content-length").and_then(|value| value.to_str().ok()) })).into_response()
@@ -381,6 +394,9 @@ fn known(what: &'static str) -> axum::routing::MethodRouter<Made> {
 async fn capture(State(made): State<Made>, Json(body): Json<Value>) -> Response {
     let mut asked = made.lock().expect("no test panics while it holds this");
     asked.sent.push(body.clone());
+    if let Some(answer) = broken(&mut asked, "Captures") {
+        return answer;
+    }
     if let Some(code) = asked.refuses.take() {
         return (StatusCode::CONFLICT, Json(json!({ "title": "No", "status": 409, "code": code }))).into_response();
     }
@@ -399,9 +415,10 @@ async fn capture(State(made): State<Made>, Json(body): Json<Value>) -> Response 
 }
 
 /// Writes that an image was discarded.
-async fn discarded(State(made): State<Made>, Json(body): Json<Value>) -> StatusCode {
-    made.lock().expect("no test panics while it holds this").sent.push(body);
-    StatusCode::NO_CONTENT
+async fn discarded(State(made): State<Made>, Json(body): Json<Value>) -> Response {
+    let mut asked = made.lock().expect("no test panics while it holds this");
+    asked.sent.push(body);
+    broken(&mut asked, "Discarded").unwrap_or_else(|| StatusCode::NO_CONTENT.into_response())
 }
 
 pub struct Trial {
@@ -1428,6 +1445,13 @@ async fn an_image_that_waits_is_looked_at_and_filed_by_a_person_or_discarded() {
     made().is_garbled = true;
     assert_eq!(code(with_file("Assign", json!({ "To": "Slot" })).await).await, is(502, "save_in_doubt"));
     assert_eq!(count().await, 1);
+    // The answer is lost: nobody knows whether it was filed. It waits on, and the same can be sent again.
+    for lost in ["Files", "Captures"] {
+        made().breaks = Some(lost);
+        assert_eq!(code(with_file("Assign", json!({ "To": "Slot" })).await).await, is(502, "save_in_doubt"), "{lost}");
+        assert_eq!(made().breaks, None, "{lost}");
+        assert_eq!(count().await, 1);
+    }
     let answer = with_file("Assign", json!({ "To": "Slot" })).await;
     assert_eq!(content(answer).await, json!({ "DocNum": 9001, "PatNum": 912 }));
     let sent = made().sent.last().cloned().expect("filed");
@@ -1461,6 +1485,9 @@ async fn an_image_that_waits_is_looked_at_and_filed_by_a_person_or_discarded() {
     let part = helper_protocol::Samples { height: Some(3), ..image.samples.clone() };
     offer(&helper_protocol::Image { samples: part, ..image.clone() });
     assert_eq!(code(post("Assign", json!({ "To": "Slot" })).await).await, is(409, "incomplete"));
+    made().breaks = Some("Discarded");
+    assert_eq!(code(post("Discard", json!({ "Reason": "Half of it is missing." })).await).await, is(502, "save_in_doubt"));
+    assert_eq!(count().await, 1, "its file goes only when that is written");
     assert_eq!(post("Discard", json!({ "Reason": "Half of it is missing." })).await.status(), StatusCode::NO_CONTENT);
     let sent = made().sent.last().cloned().expect("written");
     let text = sent["Text"].as_str().unwrap_or_default();

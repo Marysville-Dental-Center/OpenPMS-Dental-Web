@@ -320,6 +320,20 @@ async fn one_page_stays_a_picture_and_a_no_takes_the_file_back() {
 }
 
 #[tokio::test]
+async fn a_lost_answer_to_the_file_leaves_it_in_doubt() {
+    let scanner = with_pictures(1).await;
+    let trial = with_scanners(&[&scanner], Scans::new(SIZES, limits())).await;
+    let scan = trial.begin(&feeder()).await;
+    trial.end(&scan).await;
+    let (address, pages) = (format!("{scan}/file"), json!([{ "Number": 1 }]));
+    trial.asked().breaks = Some("Files");
+    assert_eq!(code(trial.json(Method::POST, &address, &filing(&pages)).await).await, is(502, "save_in_doubt"));
+    assert_eq!(trial.json(Method::POST, &address, &filing(&pages)).await.status(), StatusCode::OK);
+    let asked = trial.asked();
+    assert!(asked.files.len() == 2 && asked.files[0] == asked.files[1], "the same file once more");
+}
+
+#[tokio::test]
 async fn what_cannot_be_filed_is_said_early() {
     let scanner = StandIn::new(1).await;
     let trial = with_scanners(&[&scanner], Scans::new(SIZES, limits())).await;

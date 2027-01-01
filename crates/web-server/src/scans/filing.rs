@@ -67,12 +67,6 @@ impl From<Refusal> for NotFiled {
     }
 }
 
-impl From<Failure> for NotFiled {
-    fn from(failure: Failure) -> Self {
-        Refusal::from(failure).into()
-    }
-}
-
 fn bad(why: &str) -> Refusal {
     Refusal::new(StatusCode::UNPROCESSABLE_ENTITY, "bad_pages", why)
 }
@@ -190,7 +184,7 @@ pub async fn file_it(app: &App, session: &Session, pages: &[Page], filing: &Fili
         let request = upload();
         async move { api_client::read_json(app.api.send_file(request, "/documents/Files", Some(&token)).await?).await }
     };
-    let stored: Stored = session.ask(&app.api, give).await?;
+    let stored: Stored = session.ask(&app.api, give).await.map_err(Refusal::of_save)?;
     if let Some(number) = stored.doc_num {
         return Ok(number);
     }
