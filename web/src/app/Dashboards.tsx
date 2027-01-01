@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Button, blockedText } from "../ui/Button";
 import { Panel } from "../ui/Panel";
 import { Empty, Loading } from "../ui/States";
+import { Link } from "./Link";
 import { useLists } from "./lists";
 import { NotRead } from "./NotRead";
 import { useSidePanel } from "./panel";
@@ -36,9 +37,12 @@ export default function Dashboards({ PatNum }: { PatNum: number }) {
         <Loading />
       ) : allowed.length === 0 ? (
         <Empty title={all.length === 0 ? "No dashboard is designed yet" : "You may open none of the dashboards"}>
-          {all.length === 0
-            ? "They are designed in the Windows app: Tools, Patient Dashboards, Dashboard Setup."
-            : "Who may open which is set in Setup, Security, at the group's Patient Dashboards."}
+          <p>
+            {all.length === 0
+              ? "They are designed, and given to groups of users, in "
+              : "Who may open which is set in "}
+            <Link to="/setup/forms?view=dashboards">Setup, Dashboards</Link>.
+          </p>
         </Empty>
       ) : (
         allowed.map(({ SheetDefNum, Description }) => (
