@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Made-up answers for adjustments: those of the made-up accounts can be opened, changed and deleted, and new ones entered. All of it is
 // invented and lasts as long as this runs.
+import { pass } from "../../../../dev/world.mjs";
+import { isOfTransfer } from "./payments.mjs";
+
 const cents = (amount) => Math.round(amount * 100) / 100;
 const sum = (amounts) => cents(amounts.reduce((all, one) => all + (one ?? 0), 0));
 const yesOrNo = [
@@ -187,6 +190,7 @@ export function adjustmentAnswers({ entries, patients, codes, refuse, change }) 
     [
       /^GET \/api\/v1\/accountmodules\/(\d+)\/Charges$/,
       (_, query, number) => {
+        if (isOfTransfer(query)) return pass;
         const PatNum = Number(number);
         const Charges = entries
           .filter((one) => one.PatNum === PatNum && one.Procedure)

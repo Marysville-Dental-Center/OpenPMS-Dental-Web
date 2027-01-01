@@ -63,6 +63,17 @@ const stored = (more: Partial<Window> = {}): Window =>
     ...more,
   });
 
+const cardTransaction = {
+  CardTransactionNum: 5,
+  Kind: "Sale",
+  Source: "PayConnect",
+  State: "Prepared",
+  AccountState: "Nothing",
+  RunBy: "Server",
+  Amount: 10,
+  ClinicNum: 0,
+};
+
 async function serve(address: string, { method = "GET", body, headers }: RequestInit = {}) {
   const say = (status: number, answer?: unknown) =>
     new Response(answer === undefined ? null : JSON.stringify(answer), {
@@ -74,7 +85,18 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   if (path === "/app/session") return say(200, session);
   if (path === "/auth/me")
     return say(200, { User: { UserNum: 1 }, Permissions: granted.map((PermType) => ({ PermType })) });
-  if (path === "/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
+  if (path === "/capabilities") {
+    const Features = ["CardCallsByServer", "CardCallsByServer.PayConnect", "CardWaitsByServer"];
+    const Resources = [{ Path: "/cardtransactions", Since: "1.0", Features }];
+    return say(200, { TimeZone: "America/Los_Angeles", Parts: [{ Name: "x", Resources }] });
+  }
+  if (path === "/payterminals")
+    return say(200, { Items: [{ PayTerminalNum: 1, TerminalID: "T1", CCIntegration: "PayConnect" }] });
+  const isCard = path.startsWith("/cardtransactions/");
+  if (isCard && method === "GET") {
+    const PayNum = 7;
+    return say(200, { ...cardTransaction, State: "Approved", AccountState: "Written", AmountApproved: 10, PayNum });
+  }
   if (path === "/referencedata") {
     const rows = { ...rowsOf({ prefs }), Programs: programs } as unknown as Record<string, unknown[]>;
     return say(200, {
@@ -96,6 +118,8 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   const refusal = refusals[name]?.shift();
   if (refusal) return say(refusal.status, { type: "about:blank", title: "Refused", ...refusal });
   if (method === "DELETE") return say(204);
+  if (path === "/cardtransactions/Start") return say(201, { CardTransaction: cardTransaction });
+  if (isCard) return say(200, { ...cardTransaction, State: "Sent" });
   return say(200, { Payment: { PayNum: 7 }, Splits: [], LedgerSaveNum: 1 });
 }
 
@@ -474,4 +498,21 @@ test("with PaymentEdit missing a stored one is only read, but splits may be adde
   expect(part(filling).readOnly).toBe(true);
   expect(screen.getByRole("button", { name: "Add Split" }).getAttribute("aria-disabled")).not.toBe("true");
   expect(screen.getByRole("button", { name: "Delete All" }).getAttribute("aria-disabled")).toBe("true");
+});
+
+test("a card that is charged: the payment goes with it, the server writes it, and Save sends nothing more", async () => {
+  const history = open();
+  await screen.findByLabelText("Amount");
+  type(screen.getByLabelText("Amount"), "10");
+  press("Charge card...");
+  const charge = await screen.findByRole("button", { name: "Charge $10.00" });
+  await waitFor(() => expect(charge.getAttribute("aria-disabled")).not.toBe("true"));
+  fireEvent.click(charge);
+  await screen.findByText("Waiting for the card");
+  expect(screen.getByRole("button", { name: "Save" }).getAttribute("aria-disabled")).toBe("true");
+  expect(sent[0]?.body).toMatchObject({ Kind: "Sale", Amount: 10, Payment: { PatNum: 1, Splits: [{ SplitAmt: 10 }] } });
+  await screen.findByText("Approved", {}, { timeout: 8000 });
+  press("Done");
+  await waitFor(() => expect(history.location.pathname).toBe("/payments/7"));
+  expect(sent.map(({ name }) => name)).toEqual(["POST /cardtransactions/Start", "POST /cardtransactions/5/Run"]);
 });

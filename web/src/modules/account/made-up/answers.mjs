@@ -34,6 +34,7 @@ export const looks = [
   "/payment-plans/new?patient=912",
   "/payment-plans/3501",
   "/patients/950/income-transfer",
+  "/patients/912/cards",
 ];
 
 /** One step: presses what has these words, in the page, a panel or an open menu, and is true once it was there. */
@@ -43,26 +44,33 @@ const press = (words) => `(() => {
   found?.click();
   return Boolean(found);
 })()`;
+/** One step: types into a field and leaves it. */
+const type = (field, words) => `(() => {
+  const found = document.querySelector(${JSON.stringify(field)});
+  if (!found) return false;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(found, ${JSON.stringify(words)});
+  found.dispatchEvent(new Event("input", { bubbles: true }));
+  found.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+  return true;
+})()`;
+/** Nothing moves any more: a panel slides in. */
+const still = "document.getAnimations().length === 0";
 const panel = (what) => `document.querySelector("[data-panel] ${what}") !== null`;
 export const opened = [
-  { name: "Account: Edit Claim", address: "/claims/3102", steps: [press("Edit"), panel("select")] },
-  { name: "Account: a claim on paper", address: "/claims/3102", steps: [press("Print"), panel("iframe")] },
-  { name: "Account: Add Status", address: "/claims/3102", steps: [press("Add"), panel("textarea")] },
+  { name: "Account: Edit Claim", address: "/claims/3102", steps: [press("Edit"), panel("select"), still] },
+  { name: "Account: a claim on paper", address: "/claims/3102", steps: [press("Print"), panel("iframe"), still] },
+  { name: "Account: Add Status", address: "/claims/3102", steps: [press("Add"), panel("textarea"), still] },
   {
     name: "Account: Add Adjustment",
     address: "/patients/912/account",
-    steps: [press("More actions"), press("Adjustment"), panel("input")],
+    steps: [press("More actions"), press("Adjustment"), panel("input"), still],
   },
-  { name: "Account: Statement", address: "/patients/912/account", steps: [press("Statement"), panel("button")] },
+  { name: "Account: Statement", address: "/patients/912/account", steps: [press("Statement"), panel("button"), still] },
+  { name: "Account: Credit Card Edit", address: "/patients/912/cards", steps: [press("Edit"), panel("input"), still] },
   {
-    name: "Account: Create New Claim",
-    address: "/patients/912/account",
-    steps: [press("More for New Claim"), press("Other"), panel("select")],
-  },
-  {
-    name: "Account: Finalize Payment",
-    address: "/claims/3102?enter=payment",
-    steps: [press("Save Payment"), panel("input")],
+    name: "Account: a card that is charged",
+    address: "/payments/new?patient=912",
+    steps: [type("[data-amount] input", "85"), press("Charge card"), panel("[type=radio]"), still],
   },
   {
     name: "Account: what a transfer moves",

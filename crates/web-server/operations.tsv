@@ -95,6 +95,7 @@ POST	/contacts	createContact	save
 POST	/counties	createCounty	save
 POST	/covcats	createCovCat	save
 POST	/covspans	createCovSpan	save
+POST	/creditcards	createCreditCard	save
 POST	/definitions	createDefinition	save
 POST	/diseases	createDisease	save
 POST	/diseasedefs	createDiseaseDef	save
@@ -197,6 +198,7 @@ DELETE	/commlogs/{CommlogNum}	deleteCommlog	save
 DELETE	/contacts/{ContactNum}	deleteContact	save
 DELETE	/counties/{CountyNum}	deleteCounty	save
 DELETE	/covspans/{CovSpanNum}	deleteCovSpan	save
+DELETE	/creditcards/{CreditCardNum}	deleteCreditCard	save
 DELETE	/definitions/{DefNum}	deleteDefinition	save
 DELETE	/deposits/{DepositNum}	deleteDeposit	save
 DELETE	/diseases/{DiseaseNum}	deleteDisease	save
@@ -334,6 +336,7 @@ GET	/backups/Status	getBackupStatus	read
 GET	/workflow/billingchargeruns/{RunNum}	getBillingChargeRun	read
 GET	/statements/BillingList	getBillingList	read
 GET	/capabilities	getCapabilities	read
+GET	/cardtransactions/{CardTransactionNum}	getCardTransaction	read
 GET	/carriers/{CarrierNum}	getCarrier	read
 GET	/chartmodules/{PatNum}/HealthHistory	getChartHealthHistory	read
 GET	/chartmodules/{PatNum}	getChartModule	read
@@ -368,6 +371,7 @@ GET	/contacts/{ContactNum}	getContact	read
 GET	/counties/{CountyNum}	getCounty	read
 GET	/covcats/{CovCatNum}	getCovCat	read
 GET	/covspans/{CovSpanNum}	getCovSpan	read
+GET	/creditcards/{CreditCardNum}	getCreditCard	read
 GET	/definitions/{DefNum}	getDefinition	read
 GET	/deposits/List	getDepositList	read
 GET	/deposits/{DepositNum}/Whole	getDepositWhole	read
@@ -551,6 +555,7 @@ POST	/xchargetransactions/Import	importXChargeTransactions	save
 POST	/procedurelogs/{ProcNum}/Invalidate	invalidateProcedure	save
 POST	/payplans/{PayPlanNum}/IssueCharges	issueDynamicPayPlanCharges	save
 POST	/claims/{ClaimNum}/KeepEditLock	keepClaimEditLock	save	ComputerName
+POST	/cardtransactions/{CardTransactionNum}/Leave	leaveCardTransaction	save
 POST	/comm/contacts/{ContactNum}/LinkPatient	linkCommContactPatient	save
 GET	/allergydefs	listAllergyDefs	read
 GET	/appointmentrules	listAppointmentRules	read
@@ -588,6 +593,7 @@ GET	/commlogs	listCommlogs	read
 GET	/appointments/Confirmations	listConfirmations	read
 GET	/contacts	listContacts	read
 GET	/cpts	listCpts	read
+GET	/creditcards	listCreditCards	read
 GET	/cvxs	listCvxs	read
 GET	/deflinks	listDefLinks	read
 GET	/discountplans	listDiscountPlans	read
@@ -650,6 +656,7 @@ POST	/patients/ForLabels	listPatientsForLabels	read
 GET	/patients/ForStatus	listPatientsForStatus	read
 GET	/payperiods	listPayPeriods	read
 GET	/payplantemplates	listPayPlanTemplates	read
+GET	/payterminals	listPayTerminals	read
 GET	/payments	listPayments	read
 GET	/payplantemplates	listPayPlanTemplates	read
 GET	/payments	listPayments	read
@@ -746,6 +753,7 @@ POST	/referrals/Merge	mergeReferrals	save
 POST	/rxdefs/Merge	mergeRxDefs	save
 POST	/appointments/{AptNum}/Move	moveAppointment	save
 POST	/schedules/{ScheduleNum}/Move	moveBlockout	save
+POST	/creditcards/{CreditCardNum}/Move	moveCreditCard	save
 POST	/documents/MoveToPatient	moveImagesToPatient	save
 POST	/insplans/{PlanNum}/MoveSubscribers	moveInsPlanSubscribers	save
 POST	/medlabs/{MedLabNum}/Patient	moveMedLabsToPatient	save
@@ -829,6 +837,7 @@ POST	/claims/{ClaimNum}/Retry	retryClaim	save
 POST	/accounts/MaintenanceCheck	runAccountingMaintenanceCheck	save
 POST	/accountmodules/RunAging	runAging	save
 POST	/appointments/MaintenanceCheck	runAppointmentsMaintenanceCheck	save
+POST	/cardtransactions/{CardTransactionNum}/Run	runCardTransaction	save
 POST	/claims/MaintenanceCheck	runClaimsMaintenanceCheck	save
 POST	/chartmodules/MaintenanceCheck	runClinicalMaintenanceCheck	save
 POST	/emailmessages/Maintenance	runEmailMaintenance	save
@@ -918,6 +927,7 @@ POST	/chartviews/SetOrder	setChartViewOrder	save
 POST	/claimpayments/{ClaimPaymentNum}/PaymentRows	setClaimPaymentRowOrder	save
 PUT	/claims/Owner	setClaimsOwner	save
 POST	/clinicprefs/Set	setClinicPrefs	save
+POST	/creditcards/Order	setCreditCardOrder	save
 POST	/deflinks/Set	setDefLinks	save
 POST	/creditcards/DefaultProcedures	setDefaultCardProcedures	save
 POST	/definitions/SetOrder	setDefinitionOrder	save
@@ -958,12 +968,14 @@ POST	/claims/LegacySends/{LegacySendNum}/Settle	settleLegacyClaimSend	save	Compu
 POST	/rxpats/ErxConsent	shareErxMedicationHistory	save
 POST	/patients/{PatNum}/ShowField	showPatientField	save
 POST	/suppliers/{SupplierNum}/ShowPassword	showSupplierPassword	save
+POST	/cardtransactions/{CardTransactionNum}/Sign	signCardTransaction	save
 POST	/procedurelogs/SignNotes	signProcedureNotes	save
 POST	/treatplans/{TreatPlanNum}/Sign	signTreatPlan	save
 POST	/claims/{ClaimNum}/Split	splitClaim	save
 POST	/etranss/{EtransNum}/SplitClaim	splitEraClaim	save
 POST	/mounts/{MountNum}/Split	splitMount	save
 POST	/backups/Start	startBackup	save
+POST	/cardtransactions/Start	startCardTransaction	save	ComputerName
 POST	/fees/ToolRuns	startFeeToolRun	save
 POST	/patients/Start	startPatient	save
 POST	/recalls/SynchAll	synchAllRecalls	save
@@ -1006,6 +1018,7 @@ PUT	/contacts/{ContactNum}	updateContact	save
 PUT	/counties/{CountyNum}	updateCounty	save
 PUT	/covcats/{CovCatNum}	updateCovCat	save
 PUT	/covspans/{CovSpanNum}	updateCovSpan	save
+PUT	/creditcards/{CreditCardNum}	updateCreditCard	save
 PUT	/definitions/{DefNum}	updateDefinition	save
 PUT	/diseases/{DiseaseNum}	updateDisease	save
 PUT	/diseasedefs/{DiseaseDefNum}	updateDiseaseDef	save

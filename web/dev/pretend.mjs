@@ -333,6 +333,18 @@ const routes = {
           { Path: "/procedurelogs", Since: "1.0", Features: ["ProcedurePicks", "NewProcedureDefaults"] },
           { Path: "/treatplans", Since: "1.0", Features: ["SaveAsShown"] },
           { Path: "/patients", Since: "1.0", Features: ["SearchPictures"] },
+          { Path: "/creditcards", Since: "1.0", Features: ["RemovedAtProcessor", "ChangedAtProcessor"] },
+          {
+            Path: "/cardtransactions",
+            Since: "1.0",
+            Features: [
+              "CardCallsByServer",
+              "CardCallsByServer.PayConnect",
+              "CardCallsByServer.EdgeExpressCNP",
+              "CardWaitsByServer",
+              "SignedByServer",
+            ],
+          },
         ],
       },
     ],

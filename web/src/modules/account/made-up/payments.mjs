@@ -4,9 +4,12 @@
 const cents = (amount) => Math.round(amount * 100) / 100;
 const sum = (amounts) => cents(amounts.reduce((all, one) => all + (one ?? 0), 0));
 const prepayment = 1041;
+/** Adjustments and payment plans ask at the same address as Income Transfer, which wants the whole family. */
+export const isOfTransfer = (query) => query.get("Transfer") === "true" && query.get("Scope") === "Family";
 
 /** `entries`: those of the accounts, which change with the payments. `plansOf`: a patient's payment plans, as the account has them. */
-export function paymentAnswers({ entries, patients, codes, plansOf, refuse, change }) {
+/** `cardsOf`: the saved cards of a patient. `charges`: what the made-up card company is given to write an approved charge. */
+export function paymentAnswers({ entries, patients, codes, plansOf, cardsOf, charges, refuse, change }) {
   let last = 9700;
   /** Of payments that were written here. Of the others the entries say all. */
   const written = new Map();
@@ -199,7 +202,7 @@ export function paymentAnswers({ entries, patients, codes, plansOf, refuse, chan
       Payment: payment?.Payment ?? null,
       WholeETag: payment ? tagOf(payment.Payment.PayNum) : null,
       Splits: payment?.Splits ?? [],
-      CardTransactions: [],
+      CardTransactions: payment ? charges.of(payment.Payment.PayNum) : [],
       OnlineTransaction: null,
       RecurringChargeNum: null,
       Deposit: null,
@@ -207,7 +210,7 @@ export function paymentAnswers({ entries, patients, codes, plansOf, refuse, chan
       Patients: AccountCharges.Patients,
       HasSuperFamily: false,
       PayPlans,
-      CreditCards: [],
+      CreditCards: cardsOf(PatNum),
       AccountCharges,
       Covers: AccountCharges.Covers,
     };
@@ -272,6 +275,24 @@ export function paymentAnswers({ entries, patients, codes, plansOf, refuse, chan
     entries.sort((one, other) => one.Date.localeCompare(other.Date));
     return { Payment, Splits, LedgerSaveNum: last };
   }
+
+  /** With the approval the server writes the payment; so does this. */
+  charges.write = ({ PayNum: number, Splits, ...draft }, PayAmt) => {
+    if (number) clear(number);
+    const PayNum = number || ++last;
+    const row = { ...draft, PayNum, PayAmt, DateEntry: day(), PaymentSource: "PayConnect" };
+    return write(PayNum, row, Splits).Payment;
+  };
+  charges.back = (number, PayAmt) => {
+    const { Payment, Splits } = stored(number);
+    const back = Splits.map((one) => ({
+      ...one,
+      SplitNum: 0,
+      SplitAmt: -cents((one.SplitAmt * PayAmt) / Payment.PayAmt),
+    }));
+    const PayNum = ++last;
+    return write(PayNum, { ...Payment, PayNum, PayAmt: -PayAmt, PayDate: day(), DateEntry: day() }, back).Payment;
+  };
 
   const needs = ({ user }, ...permissions) => {
     if (!permissions.some((one) => user.has.includes(one)))

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Made-up answers for payment plans: those of the made-up accounts open, and new ones are made, changed, closed and deleted. All of it is
 // invented and lasts as long as this runs. The charges are worked out simply, and not as a real server does it.
+import { pass } from "../../../../dev/world.mjs";
+import { isOfTransfer } from "./payments.mjs";
+
 const cents = (amount) => Math.round(amount * 100) / 100;
 const sum = (amounts) => cents(amounts.reduce((all, one) => all + (one ?? 0), 0));
 const two = (number) => String(number).padStart(2, "0");
@@ -362,7 +365,8 @@ export function planAnswers({ entries, patients, codes, plansOf, all, refuse, ch
     ],
     [
       /^GET \/api\/v1\/accountmodules\/(\d+)\/Charges$/,
-      (_, __, text) => {
+      (_, query, text) => {
+        if (isOfTransfer(query)) return pass;
         const PatNum = Number(text);
         const Patients = familyOf(PatNum);
         return {

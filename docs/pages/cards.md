@@ -1,0 +1,85 @@
+# Saved cards, and charging a card (`cards`, `card-entry`)
+
+Saved Cards is opened with **Cards** under **...** in [the account](account.md), and shows which cards a patient has here and what each is charged by itself. The panel **Card** charges one, gives the money back, or
+voids a charge; it opens in [a payment](payment.md).
+
+**Status.** 2027-01-01. The Windows app's windows are read (`FormCreditCardManage`, `FormCreditCardEdit`, and the card part of `FormPayment`). Built in `web/src/modules/account/cards`, against made-up answers. **No card
+company was ever asked**, and it isn't tried with the API's trial server yet.
+
+**Address** `/patients/{PatNum}/cards`. It needs `AccountModule`. Charging needs `PaymentCreate` by the day of the payment; for a stored payment `PaymentEdit`.
+
+## No card number in the page
+
+| Rule | How |
+|---|---|
+| Nobody types a card number here | There is no field for one. Edit takes the last four digits only, and refuses more as one types |
+| The page never gets a card's token | It offers only what the server sends to the card company itself (`RunBy` `Server`). If the API answers that a workstation has to do it, nothing is run |
+| The number is typed at the terminal or on the card company's own page | That page opens in a tab of its own, at the address that the API gives, and only if it is `https` |
+| Nothing of it stays in the browser | The address of the page is in memory only, as is a signature, which is passed on once |
+
+## Files
+
+| File | What it knows |
+|---|---|
+| `cards.ts` | What a card is, its recurring charge in words, the next one, what a save sends, who is asked before |
+| `EditCard.tsx` | Credit Card Edit, and Reuse Existing Card |
+| `saves.ts` | The saves of cards |
+| `charge.ts` | The ways to charge a card, what is sent, what the answer is called |
+| `useCardRun.ts` | One transaction from its start to its end |
+| `CardEntry.tsx`, `signature.ts` | The panel Card; the picture of a signature |
+
+## Saved Cards
+
+Each card with its last four digits, its expiration, who holds it, and its recurring charge. Up and Down change the order; the first one is charged first.
+
+| What | Operation | To know |
+|---|---|---|
+| The cards, and the plans that one can pay | `listCreditCards` with `WithPayPlans` | Cards of the patient portal aren't shown, as in the Windows app |
+| One card | `getCreditCard` | It has the version for the save |
+| Save | `updateCreditCard`, version | Only what was changed, so a change by the recurring charges stays |
+| Reuse Existing Card | The same, or `createCreditCard` with `CopyOfCreditCardNum` | A card that has a recurring charge is there once more, for a second one |
+| Delete | `deleteCreditCard`, version | With `AtProcessor` where the card company has to remove it. If it doesn't, or nobody can tell, a person decides whether it is deleted here all the same |
+| Another expiration | `updateCreditCard` with `AtProcessor` | The same, for X-Web and Global Payments V1 |
+| Up, Down | `setCreditCardOrder` | With all cards, also those that aren't shown |
+| Move To Patient | `moveCreditCard`, version | Not with a recurring charge |
+| Add New Card | A card transaction `SaveCard` on the page of Global Payments V1 | With `StoreCCnumbers` a card without a card company is written down: four digits and the expiration |
+
+A card that X-Charge holds can only be deleted, or get another expiration, in the Windows app: its program runs on one computer.
+
+## Charging a card
+
+**Charge card...** in a payment. The payment is checked as Save checks it, and goes along with the start. **With the approval the server writes the payment**, so nothing is saved here afterwards.
+
+| Step | Operation | To know |
+|---|---|---|
+| Which ways there are | `getCapabilities`, `listPayTerminals` | By the features on `/cardtransactions`. A terminal must be of just this clinic |
+| Start | `startCardTransaction` with `CanRun` and `CanWait` | The API asks its questions here: the same amount today, a page that may still be paid. Nothing is charged yet |
+| Run | `runCardTransaction` | It is sent to the card company once. If its answer is lost, the page looks at what is on record. Only if that is still `Prepared` it is run again, by the same number: the API sends it once at most |
+| Wait | `getCardTransaction` with `Watching`, every 2 seconds | It keeps nobody signed in |
+| Stop waiting | `leaveCardTransaction` | It stops nothing at the card company, so one says what becomes of a late approval: enter it, or void it |
+| The end | | Approved, for less, declined, not charged, or not known. Then the page says not to charge it again, and leads to [Card Transactions](card-transactions.md) |
+| Signature | `signCardTransaction` | PayConnect only. Nobody has to sign |
+
+While a card is charged the payment can be neither saved nor deleted. A page that is closed meanwhile needs nothing: the server then enters a late approval and raises an alert.
+
+**Return** and **Void** are under **...** of a payment by card. They go by the charge that the payment has; a payment from before there were card transactions goes by its number. PaySimple gives back the whole payment.
+
+## Not built
+
+| What | Until |
+|---|---|
+| X-Charge, and the terminal of Global Payments V1 | Their program runs on one computer: the Windows app |
+| Auth, and completing one (Force); a return or void of a charge that isn't here | Windows app |
+| Saving a card on PayConnect's page without charging it | Windows app: only its own window gets the answer of that page. With a charge the card is saved |
+| A bank account or a card whose number staff type for PaySimple | Windows app |
+| CareCredit in the panel | Windows app. What was bought with it: Card Transactions |
+| Print Receipt | The receipt is on the payment. Printing it comes with the other receipts |
+| Recurring Charge History of one patient | The API lists it for the practice only: [CC Recurring](recurring-cards.md), where the page leads |
+
+## Different from the Windows app
+
+| What | Windows app | Here | Why |
+|---|---|---|---|
+| Card number | Can be typed; only the last four digits are saved | Four digits | No card number in the page |
+| Next Charge Date | From the start date | From today, once the start is over | It answers when it is charged next |
+| Saving the payment | After the approval the payment window is saved | It is saved with the approval | The server writes it |

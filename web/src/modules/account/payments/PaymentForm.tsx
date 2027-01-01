@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// A payment on its page: what came, what it pays, what is owed afterwards. Everything is typed here first; one Save sends all of it. No card is
-// charged here.
+// A payment on its page: what came, what it pays, what is owed afterwards. Everything is typed here first; one Save sends all of it. Who
+// charges a card instead gets the payment from the server, with the approval.
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -28,6 +28,8 @@ import { MoneyField } from "../../../ui/MoneyField";
 import { type Cents, showMoney } from "../../../ui/money";
 import { PanelPlace } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
+import { CardEntry, type Task } from "../cards/CardEntry";
+import { type Draft, draftOf, originalOf } from "../cards/charge";
 import { wordsOf } from "../claims/FinalizePayment";
 import { makingAfter } from "../claims/saves";
 import { useGoOn } from "../claims/useGoOn";
@@ -70,6 +72,7 @@ import {
 } from "./splits";
 import type { PaymentWindow } from "./usePaymentWindow";
 
+const inUse: Blocked = { why: "A card is being charged for it." };
 const isOff = ({ needs, why }: Blocked) => Boolean(needs || why);
 
 export interface FormProps {
@@ -156,6 +159,10 @@ export function PaymentForm({
   const [busy, setBusy] = useState<"save" | "delete" | "leave" | null>(null);
   /** Saved or gone, and where one goes then. */
   const [end, setEnd] = useState<{ address: string | null } | null>(null);
+  const [card, setCard] = useState<Task | null>(null);
+  const [isCharging, setCharging] = useState(false);
+  /** The card was charged, or given its money back: the payment that is there now. */
+  const [charged, setCharged] = useState<number | null>(null);
 
   const unearned = unearnedOf(window.AccountCharges);
   const isTransfer = fields.isTransfer;
@@ -183,7 +190,9 @@ export function PaymentForm({
   useUnsaved(isChanged);
   const say = useRef(onChanged);
   say.current = onChanged;
-  useEffect(() => say.current(isChanged), [isChanged]);
+  // While the panel of a card is open the page isn't begun anew, or its end would be lost with it.
+  const isHeld = isChanged || card !== null;
+  useEffect(() => say.current(isHeld), [isHeld]);
   useEffect(() => {
     if (end?.address) router.history.replace(end.address);
   }, [end, router]);
@@ -240,7 +249,9 @@ export function PaymentForm({
 
   // ---- What one does --------------------------------------------------------------------------------------------------------------------
 
-  const blocks = paymentBlocks(begun, rights, { today });
+  const allowed = paymentBlocks(begun, rights, { today });
+  // What the card company is asked for is this payment: nobody saves or deletes it meanwhile.
+  const blocks = isCharging || charged !== null ? { ...allowed, save: inUse, delete: inUse, refund: inUse } : allowed;
   const isCard =
     begun.CardTransactions.length > 0 ||
     begun.OnlineTransaction !== null ||
@@ -262,19 +273,22 @@ export function PaymentForm({
         : wordsOf(error);
     return { text, isDoubt: isInDoubt(error) };
   };
-  const save = async () => {
-    if (busy || isOff(blocks.save)) return;
+  /** What a save sends, or why it can't. */
+  const ready = (): string | ReturnType<typeof paymentBody> => {
     const all = withRest(fields, splits, payer, lists);
     const fault =
       (wrong.size > 0 && "Please fix data entry errors first.") ||
       (asksSource && source === null && "Please choose whom the payment is from.") ||
       paymentFault(fields, all, lists, { today });
-    if (fault) return setMessage({ text: fault, isDoubt: false });
+    if (fault) return fault;
+    return paymentBody({ PatNum: payerNum, Payment: stored }, fields, all, { isFromCollections: source === "Agency" });
+  };
+  const save = async () => {
+    if (busy || isOff(blocks.save)) return;
+    const body = ready();
+    if (typeof body === "string") return setMessage({ text: body, isDoubt: false });
     setMessage(null);
     setBusy("save");
-    const body = paymentBody({ PatNum: payerNum, Payment: stored }, fields, all, {
-      isFromCollections: source === "Agency",
-    });
     const saved = await saves.save(body, begun.WholeETag);
     if (!saved.ok) {
       setBusy(null);
@@ -322,10 +336,17 @@ export function PaymentForm({
   useKeys([{ keys: "Ctrl+S", does: "Save", run: () => void save() }]);
 
   const notYet = (text: string): MenuEntry => ({ text, onSelect: () => {}, why: later });
-  const ofCard = (text: string): MenuEntry => ({
-    text,
-    onSelect: () => {},
-    why: isCard ? later : "Only for a payment by card.",
+  const original = originalOf(begun);
+  const undo = (Kind: "Refund" | "Void"): MenuEntry => ({
+    text: Kind === "Refund" ? "Return" : "Void",
+    onSelect: () => original && setCard({ is: "undo", Kind, original }),
+    ...firstOf(
+      isCard ? {} : { why: "Only for a payment by card." },
+      original ? {} : { why: "There is no charge here that could go back." },
+      rights.missing("PaymentCreate", Kind === "Refund" ? { day: today } : {}),
+      blocks.refund === inUse ? inUse : {},
+      unsaved,
+    ),
   });
   const byCard: Blocked = isCard ? { why: "A payment by card goes back with Return or Void." } : {};
   const unsaved: Blocked = isChanged ? { why: "Save the payment first." } : {};
@@ -340,11 +361,31 @@ export function PaymentForm({
     },
     { text: "Refund", onSelect: () => setRefunding(true), ...firstOf(byCard, blocks.refund, unsaved) },
     notYet("Refund (work not performed)"),
-    ofCard("Return"),
-    ofCard("Void"),
+    undo("Refund"),
+    undo("Void"),
     "line",
     { text: "Delete", onSelect: () => void remove(), isDanger: true, ...blocks.delete },
   ];
+
+  const charge = () => {
+    const fault = ready();
+    if (typeof fault === "string") return setMessage({ text: fault, isDoubt: false });
+    setMessage(null);
+    setCard({ is: "sale", amount: fields.amount, draft: () => "" });
+  };
+  /** As it stands now, and not as it was when the panel opened. */
+  const draft = (): Draft | string => {
+    const body = ready();
+    if (typeof body === "string") return body;
+    if (body.CheckNum || body.BankBranch) return "Clear Check # and Bank-Branch first: a payment by card has none.";
+    return draftOf(body);
+  };
+  const closeCard = () => {
+    setCard(null);
+    if (charged === null) return;
+    if (charged === stored?.PayNum) onShowNewer();
+    else setEnd({ address: `/payments/${charged}` });
+  };
 
   // One begins with the amount.
   const box = useRef<HTMLDivElement>(null);
@@ -406,7 +447,26 @@ export function PaymentForm({
         </Bar>
       )}
       <div ref={box}>
-        <Card title="Payment" actions={<Quiet>{`Entry Date ${date(stored?.DateEntry ?? today)}`}</Quiet>}>
+        <Card
+          title="Payment"
+          actions={
+            <>
+              <Quiet>{`Entry Date ${date(stored?.DateEntry ?? today)}`}</Quiet>
+              {!isAllocating && !isTransfer && !isCard && (
+                <Button
+                  onPress={charge}
+                  {...firstOf(
+                    blocks.save,
+                    fields.amount > 0 ? {} : { why: "Enter an amount first." },
+                    begun.Deposit ? { why: "The payment is on a deposit." } : {},
+                  )}
+                >
+                  Charge card...
+                </Button>
+              )}
+            </>
+          }
+        >
           <div className={styles.form}>
             {asksSource && (
               <RadioField
@@ -615,6 +675,24 @@ export function PaymentForm({
           }}
           onDelete={editing.isNew || isLocked ? undefined : () => drop(editing.split)}
           onClose={() => setEditing(null)}
+        />
+      )}
+      {card && (
+        <CardEntry
+          key={card.is === "undo" ? card.Kind : card.is}
+          task={card.is === "sale" ? { ...card, amount: fields.amount, draft } : card}
+          PatNum={payerNum}
+          ClinicNum={card.is === "undo" ? card.original.ClinicNum : fields.ClinicNum}
+          who={`${nameOf(payerNum)}, payment of ${date(card.is === "sale" ? fields.PayDate : today)}`}
+          cards={window.CreditCards.filter((one) => one.PatNum === payerNum)}
+          lists={lists}
+          onBusy={setCharging}
+          onApproved={({ PayNum }) => {
+            // The server has written the payment with the approval, so nothing is left to be saved here.
+            setCharged(PayNum ?? stored?.PayNum ?? null);
+            setEnd({ address: null });
+          }}
+          onClose={closeCard}
         />
       )}
       {isRefunding && stored && !isOff(noRefund) && (

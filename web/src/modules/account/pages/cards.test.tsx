@@ -1,0 +1,392 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Saved cards on their page, and a card that is charged: who is asked, what is sent, and that no whole number ever is.
+import { QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+  useParams,
+} from "@tanstack/react-router";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { setSession } from "../../../api/client";
+import { PracticeTime } from "../../../app/clock";
+import { newMemory } from "../../../app/data";
+import { NoticeProvider } from "../../../app/notice";
+import { SidePanelProvider, useSidePanel } from "../../../app/panel";
+import { AskProvider } from "../../../ui/Dialog";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { CardEntry, type Task } from "../cards/CardEntry";
+import type { SavedCard } from "../cards/cards";
+import { listsOf, rowsOf } from "../testing";
+import Cards from "./cards";
+
+giveSizes();
+vi.setConfig({ testTimeout: 20_000 });
+
+const session = {
+  SessionId: "s1",
+  CsrfToken: "secret",
+  User: { UserNum: 1, UserName: "Fran Dummy" },
+  EndsAt: "2027-01-12T22:00:00Z",
+  IdleMinutes: 20,
+  Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
+  Version: "0",
+};
+let granted: string[];
+let programs: object[];
+let cards: SavedCard[];
+let features: Record<string, string[]>;
+let sent: { name: string; body: Record<string, unknown> | undefined; etag: string | null }[];
+/** What a save answers instead, by its name, one after the other: "lost" is no answer. */
+let refusals: Record<string, ("lost" | { status: number; code: string; [more: string]: unknown })[]>;
+/** What the card company says from one look to the next; the last one stays. */
+let looks: object[];
+
+const card = (CreditCardNum: number, more: Partial<SavedCard> = {}): SavedCard => ({
+  CreditCardNum,
+  PatNum: 1,
+  ItemOrder: 0,
+  CCSource: "PayConnect",
+  HasToken: true,
+  TokensFor: ["PayConnect"],
+  CCNumberMasked: "XXXXXXXXXXXX0142",
+  CCExpiration: "2031-08-31",
+  IsRecurringActive: true,
+  ...more,
+});
+const transaction = (more: object) => ({
+  CardTransactionNum: 5,
+  Kind: "Sale",
+  Source: "PayConnect",
+  State: "Sent",
+  AccountState: "Nothing",
+  RunBy: "Server",
+  Amount: 85,
+  ClinicNum: 0,
+  ComputerName: "x",
+  ...more,
+});
+
+async function serve(address: string, { method = "GET", body, headers }: RequestInit = {}) {
+  const say = (status: number, answer?: unknown) =>
+    new Response(answer === undefined ? null : JSON.stringify(answer), {
+      status,
+      headers: { "Content-Type": "application/json", ETag: '"x1"' },
+    });
+  const url = new URL(address, "http://x");
+  const path = url.pathname.replace("/api/v1", "");
+  if (path === "/app/session") return say(200, session);
+  if (path === "/auth/me")
+    return say(200, { User: { UserNum: 1 }, Permissions: granted.map((PermType) => ({ PermType })) });
+  if (path === "/capabilities") {
+    const Resources = Object.entries(features).map(([Path, Features]) => ({ Path, Since: "1.0", Features }));
+    return say(200, { TimeZone: "America/Los_Angeles", Parts: [{ Name: "x", Resources }] });
+  }
+  if (path === "/referencedata") {
+    const rows = { ...rowsOf({}), Programs: programs } as unknown as Record<string, unknown[]>;
+    return say(200, {
+      Items: (url.searchParams.get("Lists") ?? "")
+        .split(",")
+        .map((Name) => ({ Name, Version: "1", Rows: rows[Name] ?? [] })),
+      ServerDateTime: new Date().toISOString(),
+    });
+  }
+  if (path === "/payterminals")
+    return say(200, {
+      Items: [{ PayTerminalNum: 1, Name: "Front desk", TerminalID: "T1", CCIntegration: "PayConnect" }],
+    });
+  if (path === "/creditcards" && method === "GET") return say(200, { Items: cards, PayPlans: [], Patients: [] });
+  const one = /^\/creditcards\/(\d+)$/.exec(path);
+  if (one && method === "GET")
+    return say(
+      200,
+      cards.find(({ CreditCardNum }) => CreditCardNum === Number(one[1])),
+    );
+  if (path === "/cardtransactions/5" && method === "GET")
+    return say(200, transaction((looks.length > 1 ? looks.shift() : looks[0]) ?? {}));
+  if (method === "GET") return say(204);
+  if (path === "/patients/Search") return say(200, { Items: [], Next: null });
+  const name = `${method} ${path}${url.search}`;
+  sent.push({ name, body: body ? JSON.parse(String(body)) : undefined, etag: new Headers(headers).get("If-Match") });
+  const refusal = refusals[name]?.shift();
+  if (refusal === "lost") throw new TypeError("no answer");
+  if (refusal) return say(refusal.status, { type: "about:blank", title: "Refused", ...refusal });
+  if (path === "/cardtransactions/Start") return say(201, { CardTransaction: transaction({ State: "Prepared" }) });
+  if (path.startsWith("/cardtransactions/")) return say(200, transaction({}));
+  if (method === "DELETE") return say(204);
+  return say(200, cards[0]);
+}
+
+class Stream extends EventTarget {
+  close() {}
+}
+
+beforeEach(() => {
+  granted = ["AccountModule", "PaymentCreate"];
+  programs = [{ ProgramNum: 1, ProgName: "PayConnect", Enabled: true }];
+  cards = [
+    card(7, {
+      ChargeAmt: 70,
+      DateStart: "2026-03-10",
+      ChargeFrequency: { DaysOfMonth: [10] },
+      IsRecurring: true,
+    }),
+    card(8, { CCNumberMasked: "XXXXXXXXXXXX0177" }),
+  ];
+  features = {
+    "/cardtransactions": ["CardCallsByServer", "CardCallsByServer.PayConnect", "CardWaitsByServer"],
+    "/creditcards": ["RemovedAtProcessor", "ChangedAtProcessor"],
+  };
+  sent = [];
+  refusals = {};
+  looks = [{}];
+  vi.stubGlobal("fetch", vi.fn(serve));
+  vi.stubGlobal("EventSource", Stream);
+  setSession(session as never);
+});
+afterEach(() => {
+  cleanup();
+  setSession(null);
+  vi.unstubAllGlobals();
+});
+
+function CardsPage() {
+  const { number } = useParams({ strict: false }) as { number: string };
+  const { panel } = useSidePanel();
+  return (
+    <>
+      <Cards number={Number(number)} page={undefined} />
+      {panel}
+    </>
+  );
+}
+function open(what = <CardsPage />) {
+  const root = createRootRoute();
+  const page = createRoute({
+    getParentRoute: () => root,
+    path: "/patients/$number/cards",
+    component: () => (
+      <PracticeTime>
+        <AskProvider>
+          <NoticeProvider>
+            <SidePanelProvider>{what}</SidePanelProvider>
+          </NoticeProvider>
+        </AskProvider>
+      </PracticeTime>
+    ),
+  });
+  const history = createMemoryHistory({ initialEntries: ["/patients/1/cards"] });
+  const router = createRouter({ routeTree: root.addChildren([page]), history });
+  render(
+    <QueryClientProvider client={newMemory()}>
+      <RouterProvider router={router as never} />
+    </QueryClientProvider>,
+  );
+}
+const button = (name: string | RegExp) => screen.findByRole("button", { name });
+const press = async (name: string | RegExp) => {
+  await waitFor(async () => expect((await button(name)).getAttribute("aria-disabled")).not.toBe("true"));
+  fireEvent.click(await button(name));
+};
+const inDialog = async (name: string) =>
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name }));
+const choose = async (menu: RegExp, name: string) => {
+  await press(menu);
+  fireEvent.click(await screen.findByRole("menuitem", { name }));
+};
+const type = (label: string, value: string) => {
+  const field = screen.getByLabelText(label);
+  fireEvent.change(field, { target: { value } });
+  fireEvent.blur(field);
+};
+const names = () => sent.map(({ name }) => name);
+
+// ---- The page ------------------------------------------------------------------------------------------------------------------------------
+
+test("each card with its recurring charge", async () => {
+  open();
+  expect(await screen.findByText("•••• 0142")).toBeTruthy();
+  expect(screen.getByText("10th of each month")).toBeTruthy();
+  expect(screen.getByText("No recurring charge")).toBeTruthy();
+  await expectNoAxeFaults();
+});
+
+test("a change sends only what is different, with the version of the card", async () => {
+  open();
+  fireEvent.click((await screen.findAllByRole("button", { name: "Edit" }))[0] as HTMLElement);
+  await screen.findByLabelText("Charge Amount");
+  await expectNoAxeFaults();
+  type("Charge Amount", "80.50");
+  await press("Save");
+  await waitFor(() => expect(names()).toEqual(["PUT /creditcards/7"]));
+  expect(sent[0]).toMatchObject({ body: { ChargeAmt: 80.5 }, etag: '"x1"' });
+});
+
+test("a whole card number can't be typed: the field takes four digits", async () => {
+  cards = [card(8, { HasToken: false, TokensFor: [] })];
+  open();
+  await press("Edit");
+  const field = (await screen.findByLabelText("Last four digits")) as HTMLInputElement;
+  fireEvent.change(field, { target: { value: "4111 1111 1111 1111" } });
+  expect(field.value).toBe("4111");
+});
+
+test("a card that is deleted: what the card company keeps is said before", async () => {
+  open();
+  await choose(/^More for •••• 0177/, "Delete");
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog.textContent).toContain("PayConnect keeps the card");
+  await inDialog("Delete");
+  await waitFor(() => expect(names()).toEqual(["DELETE /creditcards/8"]));
+  expect(sent[0]?.etag).toBe('"x1"');
+});
+
+test("the card company is asked first; when nobody can tell, a person decides", async () => {
+  programs = [{ ProgramNum: 1, ProgName: "PaySimple", Enabled: true }];
+  cards = [card(8, { CCSource: "PaySimple", TokensFor: ["PaySimple"] })];
+  const unclear = { status: 409, code: "processor_unclear", detail: "No answer from PaySimple." };
+  refusals["DELETE /creditcards/8?AtProcessor=true"] = [unclear];
+  open();
+  await choose(/^More for/, "Delete");
+  await inDialog("Delete");
+  expect(await screen.findByText(/No answer from PaySimple/)).toBeTruthy();
+  expect(names()).toEqual(["DELETE /creditcards/8?AtProcessor=true"]);
+  await inDialog("Delete it here");
+  await waitFor(() => expect(names()).toEqual(["DELETE /creditcards/8?AtProcessor=true", "DELETE /creditcards/8"]));
+});
+
+test("another order names every card, also those that aren't shown", async () => {
+  cards = [...cards, card(9, { CCSource: "XWebPortalLogin" })];
+  open();
+  await choose(/^More for •••• 0177/, "Up");
+  await waitFor(() => expect(sent[0]?.body).toEqual({ PatNum: 1, CreditCardNums: [8, 7, 9] }));
+});
+
+// ---- Charging one --------------------------------------------------------------------------------------------------------------------------
+
+const onApproved = vi.fn();
+const onClose = vi.fn();
+const onBusy = vi.fn();
+const draft = { PatNum: 1, PayDate: "2027-01-01", PayType: 21, ClinicNum: null, Splits: [] };
+const charge = (task: Task = { is: "sale", amount: 8500, draft: () => draft }) => {
+  for (const one of [onApproved, onClose, onBusy]) one.mockClear();
+  open(
+    <CardEntry
+      task={task}
+      PatNum={1}
+      ClinicNum={0}
+      who="Anna Sample"
+      cards={cards}
+      lists={listsOf({ Programs: programs } as never)}
+      onBusy={onBusy}
+      onApproved={onApproved}
+      onClose={onClose}
+    />,
+  );
+};
+const approved = { State: "Approved", AccountState: "Written", AmountApproved: 85, PayNum: 70, CardLast4: "0142" };
+
+test("a sale at the terminal: started, run once, and waited for until its payment is there", async () => {
+  looks = [{}, { ...approved, AccountState: "Unfinished", PayNum: null }, approved];
+  charge();
+  await press("Charge $85.00");
+  expect(await screen.findByText("Waiting for the card")).toBeTruthy();
+  await expectNoAxeFaults();
+  expect(onBusy).toHaveBeenLastCalledWith(true);
+  expect(sent[0]?.body).toMatchObject({ Kind: "Sale", TerminalID: "T1", Amount: 85, CanRun: true, CanWait: true });
+  expect(await screen.findByText("Approved", {}, { timeout: 12_000 })).toBeTruthy();
+  expect(names()).toEqual(["POST /cardtransactions/Start", "POST /cardtransactions/5/Run"]);
+  expect(onApproved).toHaveBeenCalledTimes(1);
+  expect(onApproved.mock.calls[0]?.[0]).toMatchObject({ PayNum: 70 });
+  expect(onBusy).toHaveBeenLastCalledWith(false);
+});
+
+test("the run's answer is lost: what is on record counts, and nothing is charged twice", async () => {
+  refusals["POST /cardtransactions/5/Run"] = ["lost"];
+  looks = [approved];
+  charge();
+  await press("Charge $85.00");
+  expect(await screen.findByText("Approved", {}, { timeout: 8000 })).toBeTruthy();
+  expect(names().filter((name) => name.endsWith("/Run"))).toHaveLength(1);
+});
+
+test("the run never arrived: it is run again, by the same number", async () => {
+  refusals["POST /cardtransactions/5/Run"] = ["lost"];
+  looks = [{ State: "Prepared" }, approved];
+  charge();
+  await press("Charge $85.00");
+  expect(await screen.findByText("Approved", {}, { timeout: 12_000 })).toBeTruthy();
+  expect(names()).toEqual([
+    "POST /cardtransactions/Start",
+    "POST /cardtransactions/5/Run",
+    "POST /cardtransactions/5/Run",
+  ]);
+});
+
+test("declined: it says so, and one can try again", async () => {
+  looks = [{ State: "Declined", ResultCode: "Declined", ResultText: "Made-up refusal" }];
+  charge();
+  await press("Charge $85.00");
+  expect(await screen.findByText(/Made-up refusal/, {}, { timeout: 8000 })).toBeTruthy();
+  expect(onApproved).not.toHaveBeenCalled();
+  await press("Try again");
+  expect(await button("Charge $85.00")).toBeTruthy();
+});
+
+test("nobody knows the outcome: no second try is offered", async () => {
+  looks = [{ State: "InDoubt", ResultCode: "NoAnswer" }];
+  charge();
+  await press("Charge $85.00");
+  expect(await screen.findByText(/Nobody knows whether/, {}, { timeout: 8000 })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Try again" })).toBe(null);
+});
+
+test("Stop waiting says what is to become of a late approval", async () => {
+  charge();
+  await press("Charge $85.00");
+  fireEvent.click(await screen.findByLabelText("Void it, and tell us with an alert"));
+  await press("Stop waiting");
+  expect(await screen.findByText("Its end isn't known yet")).toBeTruthy();
+  expect(sent.at(-1)).toMatchObject({
+    name: "POST /cardtransactions/5/Leave",
+    body: { How: "StoppedWaiting", IfApproved: "Void" },
+  });
+});
+
+test("a card company that the server doesn't ask: nothing is run, and no token is used", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (address: string, options?: RequestInit) =>
+      String(address).includes("/cardtransactions/Start")
+        ? new Response(JSON.stringify({ CardTransaction: transaction({ State: "Prepared", RunBy: "Workstation" }) }), {
+            status: 201,
+            headers: { "Content-Type": "application/json" },
+          })
+        : serve(address, options),
+    ),
+  );
+  charge();
+  await press("Charge $85.00");
+  expect(await screen.findByText(/Use the Windows app for this card company/)).toBeTruthy();
+  expect(names()).toEqual([]);
+});
+
+test("without a way that the server can go, the button says so", async () => {
+  features["/cardtransactions"] = [];
+  charge();
+  const found = await button("Charge $85.00");
+  expect(found.getAttribute("aria-disabled")).toBe("true");
+});
+
+test("Void goes by the charge that is there", async () => {
+  looks = [{ ...approved, Kind: "Void" }];
+  const original = { PatNum: 1, ClinicNum: 0, Source: "PayConnect" as const, amount: 8500, OriginalTransactionNum: 4 };
+  charge({ is: "undo", Kind: "Void", original });
+  await press("Void $85.00");
+  await waitFor(() => expect(sent[0]?.body).toMatchObject({ Kind: "Void", OriginalTransactionNum: 4, Amount: 85 }));
+  await act(async () => {});
+  expect(await screen.findByText("Voided", {}, { timeout: 8000 })).toBeTruthy();
+});

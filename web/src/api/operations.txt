@@ -95,6 +95,7 @@ createContact
 createCounty
 createCovCat
 createCovSpan
+createCreditCard
 createDefinition
 createDisease
 createDiseaseDef
@@ -197,6 +198,7 @@ deleteCommlog
 deleteContact
 deleteCounty
 deleteCovSpan
+deleteCreditCard
 deleteDefinition
 deleteDeposit
 deleteDisease
@@ -334,6 +336,7 @@ getBackupStatus
 getBillingChargeRun
 getBillingList
 getCapabilities
+getCardTransaction
 getCarrier
 getChartHealthHistory
 getChartModule
@@ -368,6 +371,7 @@ getContact
 getCounty
 getCovCat
 getCovSpan
+getCreditCard
 getDefinition
 getDepositList
 getDepositWhole
@@ -551,6 +555,7 @@ importXChargeTransactions
 invalidateProcedure
 issueDynamicPayPlanCharges
 keepClaimEditLock
+leaveCardTransaction
 linkCommContactPatient
 listAllergyDefs
 listAppointmentRules
@@ -588,6 +593,7 @@ listCommlogs
 listConfirmations
 listContacts
 listCpts
+listCreditCards
 listCvxs
 listDefLinks
 listDiscountPlans
@@ -650,6 +656,7 @@ listPatientsForLabels
 listPatientsForStatus
 listPayPeriods
 listPayPlanTemplates
+listPayTerminals
 listPayments
 listPayPlanTemplates
 listPayments
@@ -746,6 +753,7 @@ mergeReferrals
 mergeRxDefs
 moveAppointment
 moveBlockout
+moveCreditCard
 moveImagesToPatient
 moveInsPlanSubscribers
 moveMedLabsToPatient
@@ -829,6 +837,7 @@ retryClaim
 runAccountingMaintenanceCheck
 runAging
 runAppointmentsMaintenanceCheck
+runCardTransaction
 runClaimsMaintenanceCheck
 runClinicalMaintenanceCheck
 runEmailMaintenance
@@ -918,6 +927,7 @@ setChartViewOrder
 setClaimPaymentRowOrder
 setClaimsOwner
 setClinicPrefs
+setCreditCardOrder
 setDefLinks
 setDefaultCardProcedures
 setDefinitionOrder
@@ -958,12 +968,14 @@ settleLegacyClaimSend
 shareErxMedicationHistory
 showPatientField
 showSupplierPassword
+signCardTransaction
 signProcedureNotes
 signTreatPlan
 splitClaim
 splitEraClaim
 splitMount
 startBackup
+startCardTransaction
 startFeeToolRun
 startPatient
 synchAllRecalls
@@ -1006,6 +1018,7 @@ updateContact
 updateCounty
 updateCovCat
 updateCovSpan
+updateCreditCard
 updateDefinition
 updateDisease
 updateDiseaseDef

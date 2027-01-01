@@ -11,6 +11,7 @@
 import { codes } from "../../../../dev/people.mjs";
 import { pass } from "../../../../dev/world.mjs";
 import { adjustmentAnswers } from "./adjustments.mjs";
+import { cardAnswers } from "./cards.mjs";
 import { claimAnswers } from "./claims.mjs";
 import { paymentAnswers } from "./payments.mjs";
 import { planAnswers } from "./plans.mjs";
@@ -706,7 +707,9 @@ function makeFamily(patients) {
 /** What is asked, as `METHOD address`, and what answers it. `refuse` makes what is thrown for a refusal. */
 export function accountAnswers(patients, refuse, change = () => {}) {
   makeFamily(patients);
+  const cards = cardAnswers({ patients, plansOf: (PatNum) => own[PatNum]?.PayPlans ?? [], refuse, change });
   return [
+    ...cards.answers,
     [
       /^GET \/api\/v1\/accountmodules\/(\d+)$/,
       // Overview asks at the same address. Only Account says whether it is for the whole family.
@@ -734,6 +737,8 @@ export function accountAnswers(patients, refuse, change = () => {}) {
       patients,
       codes: numbered,
       plansOf: (PatNum) => own[PatNum]?.PayPlans ?? [],
+      cardsOf: cards.of,
+      charges: cards.charges,
       refuse,
       change,
     }),

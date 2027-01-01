@@ -1390,8 +1390,11 @@ Where both programs show or do something else with the same data, although the w
 | `statement` | Limited with rows of one other member of the family makes the statement of the patient who is open | It makes that of the member whose rows they are | It stays |
 | `payment-plan` | Create Schedule shows the charges before the plan is saved | They show after Save: only the API works them out, and it does so for a saved plan. The page says so | It stays, unless the API gets a preview |
 | `payment-plan` | In Charges Due every payment has its own row | What was paid on a charge stands in its row. Money that is on no charge has a row of its own | It stays |
-| `income-transfer` | Transfer moves the money at once | A question shows first from where and to where how much goes | What moves money shows it before |
-| `income-transfer` | Opening the window puts insurance payments by total onto their procedures | Transfer does, after a question | Opening a page changes nothing |
+| `income-transfer` | Transfer moves the money at once | A question shows first from where and to where how much goes | It stays so: what moves money shows it before |
+| `income-transfer` | Opening the window puts insurance payments by total onto their procedures | Transfer does, after a question | It stays so: opening a page changes nothing |
+| `cards` | A card number can be typed, of which the last four digits are saved | Only four digits can be typed | It stays so: no card number in the page |
+| `cards` | Next Charge Date counts from the start date, also when that is over | It counts from today then | It stays so |
+| `card-entry` | After the approval the payment window is saved | The server writes the payment with the approval | It stays so |
 
 ## How this was made, and how far to trust it
 

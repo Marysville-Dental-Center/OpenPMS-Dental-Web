@@ -63,14 +63,14 @@ After a new claim Allocate Unearned opens by itself (`ShowAllocateUnearnedPaymen
 
 After Save a new payment stays open at its own address, with its receipt to come; Allocate Unearned leads back to the account. When somebody else has saved the payment meanwhile, what was typed stays, and one chooses when to see the newer one.
 
-Return and Void are only for a payment by card. Nothing on this page charges a card or gives money back on one.
+**Charge card...** opens the panel Card, and Return and Void are for a payment by card: [cards.md](cards.md#charging-a-card).
 
 ## Not here yet
 
 | | |
 |---|---|
 | Print Receipt, E-Mail Receipt | With the statements |
-| Charging a card, Return, Void; a payment link | Later, in the Windows app until then |
+| A payment link | Later, in the Windows app until then |
 | Refund (work not performed) | Later |
 | "None (Income Transfer)" for a new payment, and the Income Transfer Manager | Later. A transfer that is stored opens here |
 | The deposit account, and recurring charges | The choice of an account is left to the API's first one (`DepositAccountNum` is not sent) |
