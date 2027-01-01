@@ -113,6 +113,9 @@ test("problems: Alphabetize asks first, and keeps the hidden ones", async () => 
   press("Alphabetize", await screen.findByRole("dialog"));
   await waitFor(() => expect(last("PUT /api/v1/diseasedefs")?.ifMatch).toBeTruthy());
   const sent = last("PUT /api/v1/diseasedefs")?.body?.Items as { DiseaseDefNum: number }[];
+  // The server refuses the whole list when a row has another member, as its place or its time.
+  const members = ["DiseaseDefNum", "DiseaseName", "ICD9Code", "Icd10Code", "IsHidden", "SnomedCode"];
+  for (const row of sent) expect(Object.keys(row).toSorted()).toEqual(members);
   expect(sent.map(({ DiseaseDefNum }) => DiseaseDefNum)).toEqual([5102, 5101, 5103, 5104]);
 });
 

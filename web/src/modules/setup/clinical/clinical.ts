@@ -37,6 +37,23 @@ export const inThisOrder = <Row extends { DiseaseDefNum?: number }>(rows: readon
   return rows.toSorted((one, other) => placeOf(one) - placeOf(other));
 };
 
+/** A problem as the whole list is saved. With any other member of it, as its place, the server refuses the list: the place is where the row stands. */
+export const inList = ({
+  DiseaseDefNum,
+  DiseaseName = "",
+  IsHidden = false,
+  ICD9Code = "",
+  SnomedCode = "",
+  Icd10Code = "",
+}: Schemas["DiseaseDef"]): Schemas["DiseaseDefListItem"] => ({
+  DiseaseDefNum: DiseaseDefNum ?? null,
+  DiseaseName,
+  IsHidden,
+  ICD9Code,
+  SnomedCode,
+  Icd10Code,
+});
+
 // ---- Medications --------------------------------------------------------------------------------------------------------------------------
 
 export type Medication = ListRows["Medications"];

@@ -2,7 +2,6 @@
 // Problems that a patient can have (FormDiseaseDefs.cs, FormDiseaseDefEdit.cs), in the practice's order.
 import { useState } from "react";
 import { ask as read } from "../../../api/client";
-import type { Schemas } from "../../../api/types";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useRights } from "../../../app/rights";
@@ -15,7 +14,7 @@ import { Rows } from "../lists/Rows";
 import { orderIn } from "../order";
 import { changed, type Table, useTable } from "../table";
 import { CodeField } from "./CodeField";
-import { byName, inThisOrder, type Problem, type ProblemDraft, problemFault } from "./clinical";
+import { byName, inList, inThisOrder, type Problem, type ProblemDraft, problemFault } from "./clinical";
 
 const table: Table<"DiseaseDefNum"> = {
   lists: ["DiseaseDefs"],
@@ -53,7 +52,7 @@ export function Problems() {
   const order = async (keys: readonly number[]) => {
     try {
       const { data, etag } = await read("getAllDiseaseDefs", {});
-      const Items = inThisOrder(data.Items, keys) as Schemas["DiseaseDefWholeListUpdate"]["Items"];
+      const Items = inThisOrder(data.Items, keys).map(inList);
       const saved = await replace.save({ Body: { Items } }, { etag });
       if (!saved.ok) say(faultText(saved.error));
     } catch (error) {
