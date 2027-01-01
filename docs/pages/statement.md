@@ -55,7 +55,7 @@ All but the e-mail's need `AccountModule`; the API decides.
 |---|---|
 | An invoice with nothing selected, where the guarantor has super billing | It is one of the super family, with its own choice of entries (`listInvoiceChoices`). Comes later; the menu says so. With entries selected it works |
 | The super family in Limited Statement Select | Comes with that |
-| Service Date View Window | Later. The account itself has the [Service Date View](account.md#17-service-date-view) |
+| Service Date View Window | [A page of its own](service-dates.md). The account itself has the [Service Date View](account.md#17-service-date-view) |
 | An e-mail whose text has formatting of its own (`HtmlType` `Html`) | The page would have to make a page out of the practice's own markup. Until then from the Windows app; the page says so |
 
 ## Related

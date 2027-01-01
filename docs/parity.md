@@ -260,7 +260,7 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Claim Procedure | (panel) | Insurance estimate and payment of one procedure: fee, percent, deductible, write-off, overrides | M | 2 | 2 | 1 |
 | Claim payment entry | (section of Claim) | Receive a claim by total or by procedure | L | 5 | 5 | 3 |
 | Ortho case | `/patients/{PatNum}/ortho-case` | Ortho case, its visits and auto claims | M | 5 | 5 | 3 |
-| Service date view | (view of Account) | The ledger by date of service | S | 5 | 5 | 1 |
+| Service date view | `/patients/{PatNum}/service-dates` | The account by date of service in a tab of its own: print, PDF among the images | S | 5 | 5 | 1 |
 
 ### Treatment Plan
 
@@ -878,8 +878,8 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | View Sent Attachments for DentalXChange | Claim's ... menu > Attachments > View Sent | (panel of Claim) |
 | Refund (work not performed) | Right-click or ... menu of a payment > Refund (work not performed) | `/payments/{PayNum}` |
 | Sales Tax | Account, Quick Procs menu > Sales Tax | `/patients/{PatNum}/account` |
-| Service Date View | Right-click or ... menu of the ledger > Service Date View | (view of Account) |
-| Service Date View Window | Service Date View > open in a window of its own | (view of Account) |
+| Service Date View | Right-click or ... menu of the ledger > Service Date View | `/patients/{PatNum}/account` |
+| Service Date View Window | Service Date View > open in a window of its own | `/patients/{PatNum}/service-dates` |
 | No quick charge procedures defined. Go to Setup / Definitions to add. | Label | `/patients/{PatNum}/account` |
 
 </details>
@@ -890,7 +890,7 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | In the Windows app | In the web app | Address |
 |---|---|---|
 | Credit Card Manage | Account, button Credit Card Manage | `/patients/{PatNum}/cards` |
-| Service Date View | Account, switch between Ledger and Service Date View | (view of Account) |
+| Service Date View | Account, switch between Ledger and Service Date View | `/patients/{PatNum}/account` |
 | Today | Account, date filter > Today | `/patients/{PatNum}/account` |
 | All Dates | Account, date filter > All Dates | `/patients/{PatNum}/account` |
 | Last 90 Days | Account, date filter > Last 90 Days | `/patients/{PatNum}/account` |

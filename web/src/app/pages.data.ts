@@ -68,7 +68,7 @@ export const pages: readonly (readonly string[])[] = [
   ["claim-procedure","(panel)","Claim Procedure","Account","Insurance estimate and payment of one procedure: fee, percent, deductible, write-off, overrides"],
   ["claim-payment","(section of Claim)","Claim payment entry","Account","Receive a claim by total or by procedure"],
   ["ortho-case","/patients/{PatNum}/ortho-case","Ortho case","Account","Ortho case, its visits and auto claims"],
-  ["service-dates","(view of Account)","Service date view","Account","The ledger by date of service"],
+  ["service-dates","/patients/{PatNum}/service-dates","Service date view","Account","The account by date of service in a tab of its own: print, PDF among the images"],
   ["treatment-plan","/patients/{PatNum}/treatment-plan","Treatment Plan","Treatment Plan","Active and saved plans, priorities, estimates, remaining benefits, preauthorization"],
   ["treatment-sign","/treatment-plans/{TreatPlanNum}/sign","Sign a treatment plan","Treatment Plan","Show, compare options, sign on a tablet"],
   ["predetermination","(panel)","Predeterminations","Treatment Plan","Which to send, withdraw, answers"],

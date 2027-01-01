@@ -286,7 +286,7 @@ Account: context menu	Standard Monthly	gone	Gone: this menu is not shown; use Re
 Account: context menu	Email Monthly	gone	Gone: this menu is not shown; use Repeating Charge
 Account: context menu	Canada Monthly	gone	Gone: this menu is not shown; use Repeating Charge
 Account: button	Credit Card Manage	cards	Account, button Credit Card Manage
-Account: button	Service Date View	service-dates	Account, switch between Ledger and Service Date View
+Account: button	Service Date View	account	Account, switch between Ledger and Service Date View
 Account: button	Today	account	Account, date filter > Today
 Account: button	All Dates	account	Account, date filter > All Dates
 Account: button	Last 90 Days	account	Account, date filter > Last 90 Days
@@ -313,7 +313,7 @@ Account: button	Override	ortho-case	Account > Ortho Case: change date or months 
 Account: button	Make Active	ortho-case	Account > Ortho Case, button Make Active
 Account: button	Add Ortho Case	ortho-case	Account > Ortho Case, button Add Ortho Case
 Account: context menu	Sales Tax	account	Account, Quick Procs menu > Sales Tax
-Account: context menu	Service Date View	service-dates	Right-click or ... menu of the ledger > Service Date View
+Account: context menu	Service Date View	account	Right-click or ... menu of the ledger > Service Date View
 Account: context menu	Service Date View Window	service-dates	Service Date View > open in a window of its own
 Account: context menu	No quick charge procedures defined. Go to Setup | Definitions to add.	account	Label
 Manage: button	ERAs	eras	Manage > ERAs

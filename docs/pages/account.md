@@ -258,7 +258,7 @@ of the category `AccountModuleServiceDateView` (usually Service Date, Trans Date
 a procedure only with the details. **Days that are settled** (InsBal and AcctBal of the day are 0) show only their total; the arrow beside the day opens and closes any day. The Windows app
 shows all rows.
 
-The place `service-dates` is a view of this page. What belongs here: the switch, remembered for each person; the box "Service Date View details"
+[The window of its own](service-dates.md) is a page beside this one. What belongs here: the switch, remembered for each person; the box "Service Date View details"
 (there only in this view); the selection in it counts as the same rows of the ledger for every button (ServiceDateView `:282`); a double click opens the same
 records (`:298`).
 
@@ -385,7 +385,7 @@ charges, or charges with payments attached."
 | Limited (`:1697`) | Nothing selected: selects today's procedures of the patient. "Please select procedures, adjustments, payments, or claims first."; "You can only select procedures, adjustments, payments, or claims." (a statement, or a credit of a payment plan, see below); "You can only select claim payments for the selected procedures." A refusal takes the selection away | The procedures, adjustments, payments and insurance payments selected. A selected claim is left out: of insurance only payments count. For the member whose rows were selected if they are all of one, else for the guarantor. `statement` opens as for an invoice |
 | Limited (Custom) (`:1782`) | As Limited, but with nothing to select it goes on | Items chosen in `statement`, from the family or super family; what was selected, or today's procedures of the patient, is chosen there already. For the head of the super family if items go beyond the family; for the patient if all are the patient's; else for the guarantor |
 | More Options (`:2227`) | | `statement`, InPerson, not sent, the two date fields |
-| Service Date View Window | | `service-dates` in its own window |
+| Service Date View Window | | [`service-dates`](service-dates.md) in a tab of its own |
 
 **What decides the amounts shown** (`Statements.cs:1235`)
 
@@ -637,7 +637,7 @@ The address carries the view: `/patients/912/account?family=1&from=2027-01-01&to
 
 Until its phase a button stands in its place and says that it comes later.
 
-**Built:** all but the following. **Not here yet**, each says so where it stands: Service Date View Window (its entries open `/patients/912/service-dates` in a tab of its own as soon as that page is there), Get CareCredit Self-Service Link, the entries for attachments in the menu of a claim's row, and quick notes in the two notes.
+**Built:** all but the following. **Not here yet**, each says so where it stands: Get CareCredit Self-Service Link, the entries for attachments in the menu of a claim's row, and quick notes in the two notes.
 
 ## 7. Where each old function went
 
@@ -676,7 +676,7 @@ Until its phase a button stands in its place and says that it comes later.
 | 29 | > Limited | Statement menu; also right click |
 | 30 | > Limited (Custom) | Statement menu |
 | 31 | > More Options | Statement menu |
-| 32 | > Service Date View Window | `service-dates` in its own window |
+| 32 | > Service Date View Window | [`service-dates`](service-dates.md) in a tab of its own |
 | 33 | Buttons of program links | **...** Which can run: Q4 |
 | 34 | Right click: Add Adjustment | Same: right click or **...** of a procedure |
 | 35 | Right click: Refund | Same: of a payment |

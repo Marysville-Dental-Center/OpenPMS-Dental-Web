@@ -417,7 +417,7 @@ Account: context menu	Standard Monthly	Gone: this menu is not shown; use Repeati
 Account: context menu	Email Monthly	Gone: this menu is not shown; use Repeating Charge	(none)
 Account: context menu	Canada Monthly	Gone: this menu is not shown; use Repeating Charge	(none)
 Account: button	Credit Card Manage	Account, button Credit Card Manage	/patients/{PatNum}/cards
-Account: button	Service Date View	Account, switch between Ledger and Service Date View	(view of Account)
+Account: button	Service Date View	Account, switch between Ledger and Service Date View	/patients/{PatNum}/account
 Account: button	Today	Account, date filter > Today	/patients/{PatNum}/account
 Account: button	All Dates	Account, date filter > All Dates	/patients/{PatNum}/account
 Account: button	Last 90 Days	Account, date filter > Last 90 Days	/patients/{PatNum}/account
@@ -444,8 +444,8 @@ Account: button	Override	Account > Ortho Case: change date or months in place	/p
 Account: button	Make Active	Account > Ortho Case, button Make Active	/patients/{PatNum}/ortho-case
 Account: button	Add Ortho Case	Account > Ortho Case, button Add Ortho Case	/patients/{PatNum}/ortho-case
 Account: context menu	Sales Tax	Account, Quick Procs menu > Sales Tax	/patients/{PatNum}/account
-Account: context menu	Service Date View	Right-click or ... menu of the ledger > Service Date View	(view of Account)
-Account: context menu	Service Date View Window	Service Date View > open in a window of its own	(view of Account)
+Account: context menu	Service Date View	Right-click or ... menu of the ledger > Service Date View	/patients/{PatNum}/account
+Account: context menu	Service Date View Window	Service Date View > open in a window of its own	/patients/{PatNum}/service-dates
 Account: context menu	No quick charge procedures defined. Go to Setup | Definitions to add.	Label	/patients/{PatNum}/account
 Treatment Plan: toolbar	PreAuthorization	Button PreAuthorization above the plan	(panel)
 Treatment Plan: toolbar	Discount	Button Discount above the plan	/patients/{PatNum}/treatment-plan
