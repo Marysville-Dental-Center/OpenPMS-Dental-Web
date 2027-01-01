@@ -32,7 +32,9 @@ test("one check is run alone, says what it found, and a fix looks for a backup f
   await expectNoAxeFaults();
   press("Fix");
   const question = within(await screen.findByRole("dialog"));
-  expect(question.getByText(/Last good backup: 12\/31\/2026 3:00 AM/)).toBeTruthy();
+  expect(
+    question.getByText(/^The last Check found something in 1 of 1: .*Last good backup: 12\/31\/2026 3:00 AM/),
+  ).toBeTruthy();
   fireEvent.click(question.getByRole("button", { name: "Fix" }));
   await screen.findByText("AppointmentsNoDateOrProcs: 2 fixed");
   expect(posts(asked)).toHaveLength(2);

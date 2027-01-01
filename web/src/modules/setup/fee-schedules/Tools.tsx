@@ -24,7 +24,15 @@ import { ifRead } from "../../../ui/wrong";
 import { faultText } from "../asking";
 import { CodesField } from "../CodesField";
 import { codeOf } from "../codes";
-import { type FeeSched, type Group, groupsIn, type Place, schedName, schedsShown } from "../procedure-codes/fees";
+import {
+  countAt,
+  type FeeSched,
+  type Group,
+  groupsIn,
+  type Place,
+  schedName,
+  schedsShown,
+} from "../procedure-codes/fees";
 import { readAll, useFees } from "../procedure-codes/useFees";
 import styles from "./FeeSchedules.module.css";
 import {
@@ -327,10 +335,19 @@ function Copy(common: Common) {
   );
 }
 
-function Clear({ clinics, chosen, blocked, tool }: Common) {
+function Clear({ clinics, groups, of, chosen, blocked, tool }: Common) {
   const ask = useAsk();
+  const [isCounting, setCounting] = useState(false);
   const run = async () => {
-    const text = `This will clear all values from the selected fee schedule for the currently selected ${clinics ? "clinic and provider" : "provider"}, including fees with a future effective date. Are you sure you want to continue?`;
+    setCounting(true);
+    const places = groups.find(({ key }) => key === of.group)?.clinics ?? [of.clinic];
+    const count = await readAll({ FeeSched: of.sched }, undefined, false).then(
+      ({ data }) => countAt(data, places, of.provider).toLocaleString("en-US"),
+      () => null,
+    );
+    setCounting(false);
+    const number = count === null ? "How many fees these are can't be told now." : `These are ${count} fees.`;
+    const text = `This will clear all values from the selected fee schedule for the currently selected ${clinics ? "clinic and provider" : "provider"}, including fees with a future effective date. ${number} Are you sure you want to continue?`;
     if (await ask({ title: "Clear the fees?", text, yes: "Clear", isDanger: true }))
       void tool.start({ Kind: "Clear", ...chosen });
   };
@@ -338,7 +355,7 @@ function Clear({ clinics, chosen, blocked, tool }: Common) {
     <Card title="Clear">
       <p>Clears all values of the fees selected above: past, current and future ones.</p>
       <div>
-        <Button kind="danger" {...blocked} onPress={() => void run()}>
+        <Button kind="danger" busy={isCounting} {...blocked} onPress={() => void run()}>
           Clear
         </Button>
       </div>

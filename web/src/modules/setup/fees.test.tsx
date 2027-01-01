@@ -260,6 +260,26 @@ test("an increase shows what it does, asks what the server wants to know, and is
   await screen.findByText("5 fees changed.", {}, { timeout: 4_000 });
 });
 
+test("Clear says how many fees go: of the chosen clinic and provider alone, also those to come", async () => {
+  const { last, routes } = openAt("/setup/fees?view=tools", { has });
+  const row = (FeeNum: number, ProvNum: number, DateEffective: string | null) => ({
+    ...{ FeeNum, FeeSched: 51, CodeNum: FeeNum, ClinicNum: null, ProvNum, Amount: 10, DateEffective },
+  });
+  routes["GET /api/v1/fees"] = () => ({
+    Items: [row(1, 1, null), row(2, 1, "2030-01-01"), row(3, 2, null)],
+    Next: null,
+  });
+  await screen.findByText("Select Fees");
+  fireEvent.click(screen.getByRole("radio", { name: "Clear" }));
+  fireEvent.change(screen.getByLabelText("Provider"), { target: { value: "1" } });
+  press("Clear");
+  within(await screen.findByRole("dialog")).getByText(
+    /including fees with a future effective date\. These are 2 fees\./,
+  );
+  await answer("Clear");
+  await waitFor(() => expect(last("POST /api/v1/fees/ToolRuns")?.body).toMatchObject({ Kind: "Clear", ProvNum: 1 }));
+});
+
 test("marked plans get another fee schedule", async () => {
   const { last } = openAt("/setup/fees?view=plans", { has });
   await screen.findByText("3 plans");

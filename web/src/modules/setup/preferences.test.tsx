@@ -191,9 +191,9 @@ test("what a setting can do to what is there already is asked after the save", a
   fireEvent.click(screen.getByRole("switch", { name: /^Insurance plans default to assignment/ }));
   press("Save");
   const ask = within(await screen.findByRole("dialog"));
-  ask.getByText(/render payment to the patient/);
+  ask.getByText(/render payment to the patient.*How many subscribers have it otherwise can't be told before\./);
   fireEvent.click(ask.getByRole("button", { name: "Change them" }));
-  await screen.findByText("Plans affected: 412");
+  await screen.findByText("Subscribers changed: 412");
   expect(last("POST /api/v1/inssubs/SetAllAssignBen")?.body).toEqual({ AssignBen: false });
 });
 

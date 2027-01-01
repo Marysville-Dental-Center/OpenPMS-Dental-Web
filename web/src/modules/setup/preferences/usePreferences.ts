@@ -2,7 +2,7 @@
 // The settings as they are, what one has changed of them, and saving all of it at once. What a setting can also do to what is there already
 // is asked after the save, as it is another thing than the setting.
 import { useMemo, useRef, useState } from "react";
-import { ApiError } from "../../../api/client";
+import { ApiError, ask as read } from "../../../api/client";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useUnsaved } from "../../../app/panel";
@@ -114,6 +114,15 @@ export function usePreferences(right: Permission = "Setup", within?: string) {
     return sent.ok;
   };
 
+  /** All of them, as the change is for the hidden ones too. */
+  const plansThere = async (): Promise<string> => {
+    try {
+      const { data } = await read("listInsPlansShown", { Query: { WithHidden: true, Limit: 0 } });
+      return `There are ${data.Count.toLocaleString("en-US")}, with the hidden ones.`;
+    } catch {
+      return "How many there are can't be told before.";
+    }
+  };
   /** What goes beyond the settings: each is asked, and each can fail by itself. */
   const afterwards = async (saved: Draft) => {
     const say = (sent: { ok: true } | { ok: false; error: unknown }, done: string) =>
@@ -121,22 +130,27 @@ export function usePreferences(right: Permission = "Setup", within?: string) {
     const yes = (title: string, text: string) =>
       ask({ title, text, yes: "Change them", no: "Leave them", isCareful: true });
     if (saved.AppointmentTimeIsLocked?.value === "1") {
-      const text = "Would you like to lock appointment times for all existing appointments?";
-      if (await ask({ title: "Lock the times?", text, yes: "Lock them", no: "Leave them", isCareful: true }))
-        say(await lockTimes.save({}), "The times of all appointments are locked.");
+      const text =
+        "Would you like to lock appointment times for all existing appointments, past and completed ones too? How many there are can't be told before.";
+      if (await ask({ title: "Lock the times?", text, yes: "Lock them", no: "Leave them", isCareful: true })) {
+        const sent = await lockTimes.save({});
+        say(
+          sent,
+          sent.ok ? `The times of all ${sent.data.Count.toLocaleString("en-US")} appointments are locked.` : "",
+        );
+      }
     }
     const may = missing("InsPlanChangeAssign");
     if (saved.InsDefaultAssignBen && !may.needs && !may.why) {
       const AssignBen = saved.InsDefaultAssignBen.value === "1";
-      const text = `Would you like to immediately change all plans to ${AssignBen ? "" : "not "}use assignment of benefits? Warning: This will update all existing plans to render payment to the ${AssignBen ? "provider" : "patient"} on all future claims.`;
+      const text = `Would you like to immediately change all plans to ${AssignBen ? "" : "not "}use assignment of benefits? Warning: This will update all existing plans to render payment to the ${AssignBen ? "provider" : "patient"} on all future claims. How many subscribers have it otherwise can't be told before.`;
       if (await yes("Change all plans?", text)) {
         const sent = await subscribers.save({ Body: { AssignBen } });
-        say(sent, sent.ok ? `Plans affected: ${sent.data.Count}` : "");
+        say(sent, sent.ok ? `Subscribers changed: ${sent.data.Count}` : "");
       }
     }
     if (saved.InsDefaultShowUCRonClaims?.value === "1") {
-      const text =
-        "Would you like to immediately change all plans to show the office's standard provider fees on claims?";
+      const text = `Would you like to immediately change all plans to show the office's standard provider fees on claims? ${await plansThere()}`;
       if (await yes("Change all plans?", text)) {
         const sent = await plans.save({ Body: { ClaimsUseUCR: true } });
         say(sent, sent.ok ? `Plans affected: ${sent.data.Count}` : "");
@@ -145,7 +159,10 @@ export function usePreferences(right: Permission = "Setup", within?: string) {
     const CobRule = cobRules[Number(saved.InsDefaultCobRule?.value ?? -1)];
     if (
       CobRule &&
-      (await yes("Change all plans?", "Would you like to change the COB rule for all existing insurance plans?"))
+      (await yes(
+        "Change all plans?",
+        `Would you like to change the COB rule for all existing insurance plans? ${await plansThere()}`,
+      ))
     ) {
       const sent = await plans.save({ Body: { CobRule } });
       say(sent, sent.ok ? `Plans affected: ${sent.data.Count}` : "");

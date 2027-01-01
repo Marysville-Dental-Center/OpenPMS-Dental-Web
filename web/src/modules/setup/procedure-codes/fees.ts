@@ -38,6 +38,10 @@ export function indexOf(fees: readonly Fee[], day: Day): FeeIndex {
   return index;
 }
 
+/** How many stand at exactly these clinics and this provider, whenever they take effect. */
+export const countAt = (fees: readonly Fee[], clinics: readonly number[], provider: number): number =>
+  fees.filter(({ ClinicNum, ProvNum }) => clinics.includes(ClinicNum ?? 0) && (ProvNum ?? 0) === provider).length;
+
 /** That of the clinic and provider; else of the provider, of the clinic, of everybody. A global schedule has only the last. */
 export function feeOf(index: FeeIndex, code: number, place: Place, isGlobal: boolean): Fee | undefined {
   const { sched, clinic, provider } = place;

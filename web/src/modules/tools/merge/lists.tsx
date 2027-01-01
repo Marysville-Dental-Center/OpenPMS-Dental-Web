@@ -277,11 +277,13 @@ function ofDefinitions(kind: {
   category: "BillingTypes" | "ImageCats";
   title: string;
   words: readonly [string, string];
+  /** What nobody can count beforehand. */
+  things: string;
   moves: string;
   same: string;
   hasValue: boolean;
 }) {
-  const { category, title, words, moves, same, hasValue } = kind;
+  const { category, title, words, things, moves, same, hasValue } = kind;
   return withLists(title, ["Defs", "Prefs"], ({ lists }) => {
     const chosen = useChosen();
     const again = useListAgain();
@@ -319,7 +321,7 @@ function ofDefinitions(kind: {
         goes="It goes into the other and is then hidden."
         moves={moves}
         differ={hasValue ? differing(find(from), find(into), [["Item Value", (one) => one.ItemValue]]) : []}
-        uses={undefined}
+        uses={from === null ? undefined : `How many ${things} can't be told before.`}
         notes={
           keepsAttachments
             ? [
@@ -353,6 +355,7 @@ export const BillingTypes = ofDefinitions({
   category: "BillingTypes",
   title: "Merge Billing Types",
   words: ["billing type", "billing types"],
+  things: "patients have it",
   moves:
     "The patients with this billing type, the insurance plans and the settings that name it, name the one that stays.",
   same: "Cannot merge the same Billing Type. Choose another one on one of the sides.",
@@ -363,6 +366,7 @@ export const ImageCategories = ofDefinitions({
   category: "ImageCats",
   title: "Merge Image Categories",
   words: ["image category", "image categories"],
+  things: "images are in it",
   moves:
     "The images in it move, and what files new images there names the one that stays: letter merges, mounts, sheets, eForms, lab results, the default categories and the folders shown for claims.",
   same: "Cannot merge the same Image Category. Choose another one on one of the sides.",
@@ -416,7 +420,7 @@ export const Problems = withLists("Merge Problems", ["DiseaseDefs"], ({ lists })
         ["ICD-10", (one) => one.Icd10Code],
         ["SNOMED CT", (one) => one.SnomedCode],
       ])}
-      uses={undefined}
+      uses={from === null ? undefined : "How many patients have it can't be told before; it is said afterwards."}
       stop={from !== null && from === into ? "You must select two different problems to merge." : undefined}
       merge={async () => {
         const saved = await save({ Body: { FromNum: from ?? 0, IntoNum: into ?? 0 } });

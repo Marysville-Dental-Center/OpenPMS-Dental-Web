@@ -165,7 +165,10 @@ test("the order, and patients who get another provider", async () => {
   await expectNoAxeFaults();
   press("Move Pri");
   const ask = within(await screen.findByRole("dialog"));
-  ask.getByText("Move all primary patients to HYG1 from the following providers: GRAY?");
+  // Those who are deleted are moved too, so they count.
+  ask.getByText(
+    "Move all primary patients to HYG1 from the following providers: GRAY? These are 861, deleted and archived ones too.",
+  );
   fireEvent.click(ask.getByRole("button", { name: "Move them" }));
   await screen.findByText("2 patients are changed.");
   expect(last("POST /api/v1/patients/MoveToProvider")?.body).toEqual({ From: [1], To: 3, Kind: "Primary" });

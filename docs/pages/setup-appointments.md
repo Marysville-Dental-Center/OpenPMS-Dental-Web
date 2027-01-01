@@ -42,7 +42,7 @@ A view says which operatories and providers stand in the book, and what an appoi
 | ChildProphy | No triggers and no interval of its own: those of Prophy count. The age from which a patient is an adult | `FormRecallTypeEdit:140` |
 | Default Interval | After a change: whether the recalls that still have the old one get the new one. Those set by hand stay | `FormRecallTypeEdit:640` |
 | Delete all recalls of a type | Needs `SecurityAdmin`, and no triggers. The type itself stays | `FormRecallTypeEdit:440` |
-| Recall Sync | For all patients, on the server: it goes on when one leaves the page, and whoever comes sees it running. After a change the page offers it | `FormRecallTypes:140`, `FormRecallTypes:255` |
+| Recall Sync | For all patients, on the server: it goes on when one leaves the page, and whoever comes sees it running. After a change the page offers it. It asks first; how many recalls change is known only afterwards | `FormRecallTypes:140`, `FormRecallTypes:255` |
 | Switch between Prophy and Perio by itself | A setting of the server; it refuses it until both have a trigger | `FormRecallTypes:115` |
 
 **Operations:** `getRecallType`, `createRecallType`, `updateRecallType`, `setRecallTypeTriggers`, `applyRecallTypeInterval`, `deleteRecallTypeRecalls`, `listRecordUses`, `savePreferences`, `listDefLinks`,

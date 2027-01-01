@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Providers (FormProviderSetup.cs): their order, who they are, and the patients of some given to another.
 import { useState } from "react";
+import { ask as read } from "../../../api/client";
 import { useApi } from "../../../app/data";
 import { prefOf, useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
@@ -21,7 +22,7 @@ import { ListPage } from "../ListPage";
 import { CreateUsers } from "./CreateUsers";
 import { ProviderPanel } from "./ProviderPanel";
 import styles from "./Providers.module.css";
-import { countOf, orderOf, providersShown, type Sieve } from "./provider";
+import { allOf, countOf, orderOf, providersShown, type Sieve } from "./provider";
 
 const start: Sieve = { typed: "", withHidden: true, withDeleted: false };
 
@@ -100,9 +101,20 @@ export function Providers() {
     const From = some.map(({ ProvNum }) => ProvNum);
     if (Kind === "Primary" && !target) return;
     const word = Kind.toLowerCase();
-    const text = target
+    const By = Kind === "Primary" ? "PriProv" : "SecProv";
+    const count = await read("countPatientsBy", { Query: { By: [By] } }).then(
+      ({ data }) => allOf(data.Items, By, From),
+      () => null,
+    );
+    if (count === 0) return tell({ kind: "warning", text: `The selected providers have no ${word} patients.` });
+    const number =
+      count === null
+        ? "How many these are can't be told now."
+        : `These are ${count.toLocaleString("en-US")}, deleted and archived ones too.`;
+    const question = target
       ? `Move all ${word} patients to ${target.Abbr} from the following providers: ${abbrs}?`
       : `Remove all secondary patients from the selected providers: ${abbrs}?`;
+    const text = `${question} ${number}`;
     if (!(await ask({ title: "All patients?", text, yes: target ? "Move them" : "Remove them", isCareful: true })))
       return;
     const saved = await move.save({ Body: { From, To: target?.ProvNum ?? null, Kind } });

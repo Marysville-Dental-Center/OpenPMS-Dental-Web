@@ -52,7 +52,8 @@ interface Row {
   lastFix: string | null;
 }
 const rowKey = ({ name }: Row) => name;
-type Said = { text: string; isTrouble?: boolean };
+/** `count`: what a look found, and `of` whom. */
+type Said = { text: string; isTrouble?: boolean; count?: number; of?: number | null };
 
 export function MaintenancePage() {
   const { missing } = useRights();
@@ -143,9 +144,19 @@ function Checks({ isOld, head }: { isOld: boolean; head: React.ReactNode }) {
     clear();
     if (mode === "Fix") {
       setRunning("");
+      const counts = some.map(({ name }) => {
+        const one = said.get(name);
+        return one?.of === PatNum ? one.count : undefined;
+      });
+      const found = counts.filter((count) => count !== undefined && count > 0).length;
+      const number = counts.includes(undefined)
+        ? "How much there is to fix isn't known, as not all of it was checked just before: Check says it and changes nothing."
+        : found === 0
+          ? "The last Check found nothing."
+          : `The last Check found something in ${found} of ${some.length}: the results say what.`;
       const decided = await before("DatabaseMaintenance", {
         title: `Fix what ${some.length === 1 ? "this check finds" : `these ${some.length} checks find`}?`,
-        text: `${PatNum ? `Only for patient #${PatNum}. ` : ""}What a fix changes can't be taken back.`,
+        text: `${PatNum ? `Only for patient #${PatNum}. ` : ""}${number} What a fix changes can't be taken back.`,
         yes: "Fix",
       });
       setRunning(null);
@@ -164,7 +175,10 @@ function Checks({ isOld, head }: { isOld: boolean; head: React.ReactNode }) {
       setRunning(row.name);
       const ran = await runOne(row, mode);
       if ("found" in ran) {
-        say(row.name, { text: ran.found.log || "Done. No maintenance needed." });
+        say(row.name, {
+          text: ran.found.log || "Done. No maintenance needed.",
+          ...(mode === "Check" && { count: ran.found.count, of: PatNum }),
+        });
         continue;
       }
       // As the window: the first one that fails ends the run.

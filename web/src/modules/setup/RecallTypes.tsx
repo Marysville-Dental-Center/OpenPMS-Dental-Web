@@ -453,7 +453,12 @@ function Sync({ isOld, readOnly, onStarted }: { isOld: boolean; readOnly: boolea
     const timer = setInterval(() => void refetch({ cancelRefetch: false }), pause);
     return () => clearInterval(timer);
   }, [runs, refetch]);
+  const ask = useAsk();
   const run = async () => {
+    const text =
+      "The recalls of all patients are worked out anew from the recall types as they are saved now: missing ones are added, and dates are changed, but not a due date that somebody entered by hand. How many change can't be told before; it is said when it is done.";
+    if (!(await ask({ title: "Synchronize the recalls of all patients?", text, yes: "Synchronize", isCareful: true })))
+      return;
     setFault(null);
     const saved = await start.save({});
     const code = saved.ok || !(saved.error instanceof ApiError) ? "" : saved.error.code;

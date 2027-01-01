@@ -60,7 +60,7 @@ Each setting stands once, in `preferences/pages.ts`, with its name in the databa
 | The search finds single settings; on a page of Preferences they can be changed there | `edit.ts`, `pages/preferences.tsx` |
 | Where the window had a button to another window, a line leads to that page | `pages.ts` |
 
-**Operations:** `savePreferences`, `listAllergyDefs`, `lockAllAppointmentTimes`, `setAllInsPlans`, `setAllInsSubsAssignBen`, `replaceTreatPlanNotes`, `rebuildPatientPhoneIndex`.
+**Operations:** `savePreferences`, `listAllergyDefs`, `lockAllAppointmentTimes`, `setAllInsPlans`, `listInsPlansShown` (how many plans there are), `setAllInsSubsAssignBen`, `replaceTreatPlanNotes`, `rebuildPatientPhoneIndex`.
 **Permission:** `Setup`; `InsPlanChangeAssign` for all plans at once; without `Setup` one reads.
 
 ## What is missing

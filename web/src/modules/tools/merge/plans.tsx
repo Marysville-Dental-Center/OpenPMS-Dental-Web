@@ -171,7 +171,7 @@ export function Allergies() {
         ["Medication", (one) => one.MedicationNum],
         ["UNII code", (one) => one.UniiCode],
       ])}
-      uses={undefined}
+      uses={from === null ? undefined : "How many patients have it can't be told before."}
       stop={from !== null && from === into ? "You must select two different allergies to merge." : undefined}
       merge={async () => {
         const names = [nameOf(from), nameOf(into)];

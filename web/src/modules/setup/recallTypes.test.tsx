@@ -104,6 +104,9 @@ test("an interval is changed, and the patients' too", async () => {
   // Now the recalls don't fit any more.
   await screen.findByText(/should be synchronized/);
   press("Sync");
+  const question = within(await screen.findByRole("dialog"));
+  question.getByText(/not a due date that somebody entered by hand\. How many change can't be told before/);
+  fireEvent.click(question.getByRole("button", { name: "Synchronize" }));
   await screen.findByText(/4 recalls added, 31 changed/);
 });
 
@@ -125,6 +128,8 @@ test("a sync is followed to its end, also when the server says the same again an
   };
   await screen.findByText(/^Forces/);
   press("Sync");
+  expect(asked.some(({ name }) => name === "POST /api/v1/recalls/SynchAll")).toBe(false);
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Synchronize" }));
   await screen.findByText("0 of 1,200 patients. 0 recalls added, 0 changed.");
   await screen.findByText("The last Recall Sync is done: 133 recalls added, 333 changed.", {}, { timeout: 15_000 });
   expect(screen.getByRole("button", { name: "Sync" }).getAttribute("aria-disabled")).not.toBe("true");

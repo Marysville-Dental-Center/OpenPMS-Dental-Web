@@ -41,6 +41,7 @@ test("Close Payment Plans goes on until the server has looked at all, and says w
   const { of } = open("/tools/close-payment-plans", { has });
   fireEvent.click(await screen.findByLabelText("Include Insurance Payment Plans"));
   press("Close the plans");
+  within(await screen.findByRole("dialog")).getByText(/How many there are can't be told before/);
   await answer("Close the plans");
   await screen.findByText("Success. 3 plans closed.");
   const body = { OlderPlans: false, InsurancePlans: true };
@@ -60,7 +61,20 @@ test("Close Payment Plans goes on until the server has looked at all, and says w
 });
 
 test("the lock: more than 7 days need another permission, and the order of the days counts", async () => {
-  const { of } = open("/tools/procedure-lock-tool", { has: ["Setup"] });
+  const { of } = open("/tools/procedure-lock-tool", {
+    has: ["Setup"],
+    instead: ({ name }) =>
+      name === "GET /procedurelogs"
+        ? {
+            Items: [
+              { ProcNum: 1, IsLocked: false },
+              { ProcNum: 2, IsLocked: false },
+              { ProcNum: 3, IsLocked: true },
+            ],
+            Next: null,
+          }
+        : undefined,
+  });
   const from = await screen.findByLabelText("From");
   const set = (text: string) => {
     fireEvent.change(from, { target: { value: text } });
@@ -75,7 +89,14 @@ test("the lock: more than 7 days need another permission, and the order of the d
   set("12/28/2026");
   screen.getByText(/^Locks all completed procedures and all group notes .* \(EC and EO\) stays open\.$/);
   press("Lock");
-  within(await screen.findByRole("dialog")).getByText(/but no EC or EO procedures/);
+  within(await screen.findByRole("dialog")).getByText(
+    /but no EC or EO procedures\. Not locked yet on these days: 2 completed procedures, and their group notes\./,
+  );
+  expect(of("GET /procedurelogs")[0]?.query).toMatchObject({
+    ProcStatuses: "C",
+    ProcDateFrom: "2026-12-28",
+    ProcDateTo: "2026-12-30",
+  });
   await answer("Lock");
   await screen.findByText("23 procedures locked.");
   expect(of("POST /procedurelogs/Lock")[0]?.body).toEqual({ DateFrom: "2026-12-28", DateTo: "2026-12-30" });

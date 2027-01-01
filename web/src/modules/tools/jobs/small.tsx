@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Three jobs of one button: Telephone Numbers (FormTelephone), Close Payment Plans (FrmPayPlansClose), Procedure Lock Tool (FormProcLockTool).
 import { useState } from "react";
+import { ask as read } from "../../../api/client";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { Button } from "../../../ui/Button";
@@ -11,6 +12,23 @@ import { CheckField } from "../../../ui/Field";
 import styles from "../Tools.module.css";
 import { counted, endingOf, Job, useEnding } from "./Job";
 
+/** Where no operation counts beforehand. */
+const notBefore = (what: string) => `How many ${what} can't be told before; it is said when it is done.`;
+
+/** The completed procedures of these days that are still open. Nothing when they can't be read: then the question says so. */
+async function countUnlocked(from: Day, to: Day): Promise<string | null> {
+  const Limit = 1_000;
+  try {
+    const { data } = await read("listProcedures", {
+      Query: { ProcStatuses: ["C"], ProcDateFrom: from, ProcDateTo: to, Limit },
+    });
+    const count = counted(data.Items.filter(({ IsLocked }) => !IsLocked).length, "completed procedure");
+    return data.Next ? `more than ${count}` : count;
+  } catch {
+    return null;
+  }
+}
+
 export function TelephoneNumbers() {
   const { missing } = useRights();
   const { ending, setEnding, clear } = useEnding();
@@ -19,7 +37,7 @@ export function TelephoneNumbers() {
   const run = async () => {
     const isSure = await ask({
       title: "Reformat all phone numbers?",
-      text: "It changes the phone numbers of all patients, their emergency contacts and the insurance carriers. It is meant for numbers of the United States.",
+      text: `It changes the phone numbers of all patients, their emergency contacts and the insurance carriers. It is meant for numbers of the United States. ${notBefore("numbers change")}`,
       yes: "Reformat",
       isCareful: true,
     });
@@ -75,7 +93,7 @@ export function ClosePaymentPlans() {
       ]
         .filter(Boolean)
         .join(", and ")
-        .concat("."),
+        .concat(`. ${notBefore("there are")}`),
       yes: "Close the plans",
       isCareful: true,
     });
@@ -149,6 +167,7 @@ export function ProcedureLock() {
   const { ending, setEnding, clear } = useEnding();
   const { save, isSaving } = useSave("lockProcedures");
   const ask = useAsk();
+  const [isCounting, setCounting] = useState(false);
   const [from, setFrom] = useState<{ day: Day | null; fault: string | null }>({ day: addDays(today, -3), fault: null });
   const [to, setTo] = useState<{ day: Day | null; fault: string | null }>({ day: addDays(today, -1), fault: null });
   const isTurned = from.day !== null && to.day !== null && from.day > to.day;
@@ -163,9 +182,13 @@ export function ProcedureLock() {
           : {};
   const run = async () => {
     if (!from.day || !to.day) return;
+    setCounting(true);
+    const count = await countUnlocked(from.day, to.day);
+    setCounting(false);
+    const number = count ? `Not locked yet on these days: ${count}, and their group notes.` : notBefore("there are");
     const isSure = await ask({
       title: "Lock the procedures of these days?",
-      text: `All completed procedures and group notes from ${shortDate(from.day)} through ${shortDate(to.day)}, but no EC or EO procedures. After that they can only be invalidated or appended to. Locking can't be taken back.`,
+      text: `All completed procedures and group notes from ${shortDate(from.day)} through ${shortDate(to.day)}, but no EC or EO procedures. ${number} After that they can only be invalidated or appended to. Locking can't be taken back.`,
       yes: "Lock",
       isDanger: true,
     });
@@ -189,7 +212,7 @@ export function ProcedureLock() {
       ending={ending}
       onClose={clear}
       actions={
-        <Button kind="primary" busy={isSaving} {...blocked} onPress={() => void run()}>
+        <Button kind="primary" busy={isSaving || isCounting} {...blocked} onPress={() => void run()}>
           Lock
         </Button>
       }
