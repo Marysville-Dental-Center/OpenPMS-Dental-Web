@@ -54,13 +54,16 @@ const patient = createRoute({
   component: NoPage,
 });
 
-const menuRoutes = menus.map((name) =>
-  createRoute({
-    getParentRoute: () => root,
-    path: `/${name.toLowerCase()}`,
-    component: () => <MenuPage key={name} name={name} />,
-  }),
-);
+/** A menu that a module has a page for, as Reports, is that page. */
+const menuRoutes = menus
+  .filter((name) => !pageParts.ids.includes(name.toLowerCase()))
+  .map((name) =>
+    createRoute({
+      getParentRoute: () => root,
+      path: `/${name.toLowerCase()}`,
+      component: () => <MenuPage key={name} name={name} />,
+    }),
+  );
 
 const where = createRoute({
   getParentRoute: () => root,

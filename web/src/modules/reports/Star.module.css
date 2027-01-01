@@ -1,0 +1,6 @@
+.star {
+  flex: none;
+  width: 0.9375rem;
+  height: 0.9375rem;
+  fill: var(--accent);
+}

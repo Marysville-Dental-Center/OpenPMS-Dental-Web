@@ -8,6 +8,7 @@ import { createServer } from "node:http";
 import * as book from "../src/modules/appointments/made-up/day.mjs";
 import { begin as beginBilling, lists as billingLists, Refusal } from "../src/modules/billing/made-up/billing.mjs";
 import { withPeople } from "./people.mjs";
+import { displayReports } from "./reports.mjs";
 import { treatmentPlanAnswers } from "./treatment-plans.mjs";
 
 const port = Number(process.argv[2] ?? 5272);
@@ -79,6 +80,7 @@ const users = [
       "InsPayEdit",
       "DepositSlips",
       "Billing",
+      "Reports",
     ],
   },
   {
@@ -252,6 +254,7 @@ const routes = {
           ...one.Rows,
           ...Items[at].Rows.map((row) => ({ IsHidden: one.Name === "Providers", ...row })),
           ...(billingLists[one.Name] ?? []),
+          ...(one.Name === "DisplayReports" ? displayReports : []),
         ],
       })),
       ServerDateTime: new Date().toISOString(),
