@@ -136,7 +136,7 @@ export function Shell() {
     { keys: "Ctrl+K", does: "Search", run: () => search.current?.focus() },
     ...modules.map((module, at) => ({ keys: `Alt+${at + 1}`, does: module.name, run: () => openModule(module) })),
     { keys: "Ctrl+Alt+L", does: "Lock, or switch user", run: lock },
-    { keys: "?", does: "Help for this page, and its keys", run: () => void open(<KeysPanel key="keys" />) },
+    { keys: "?", does: "Help for this page, and its keys", run: () => void open(<KeysPanel />, { name: "keys" }) },
   ]);
 
   return (
@@ -169,7 +169,7 @@ export function Shell() {
             <Icon name="alert" />
             <span className={styles.words}>Alerts</span>
           </Link>
-          <Button kind="subtle" icon="question" iconOnly onPress={() => void open(<KeysPanel key="keys" />)}>
+          <Button kind="subtle" icon="question" iconOnly onPress={() => void open(<KeysPanel />, { name: "keys" })}>
             Help for this page
           </Button>
           <MenuButton

@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// A panel of one module, opened from another. Modules don't import each other, so they name the place and say which record.
+import { CatchBoundary } from "@tanstack/react-router";
+import { type ComponentType, Suspense, useCallback } from "react";
+import { Panel } from "../ui/Panel";
+import { Loading } from "../ui/States";
+import { panelParts } from "./built";
+import { Where } from "./NotBuilt";
+import { type Opening, useSidePanel } from "./panel";
+import { placeOf } from "./places";
+import { Wrong } from "./Wrong";
+
+/**
+ * What each panel needs to know: the number of a record, or for whom a new one is. A module adds its own beside its panel:
+ *
+ *     declare module "../../../app/panels" { interface PanelInputs { "referral": { ReferralNum: number } } }
+ */
+export interface PanelInputs {
+  appointment: { AptNum: number } | { PatNum: number; IsPlanned?: boolean; ProcNums?: readonly number[] };
+  procedure: { ProcNum: number };
+  commlog: { CommlogNum: number } | { PatNum: number };
+  "lab-case": { LabCaseNum: number } | { PatNum: number; AptNum?: number; ProcNums?: readonly number[] };
+  "treatment-plan": { TreatPlanNum: number } | { PatNum: number };
+}
+
+/** For the component of a panel: `export default function Commlog({ inputs, onClose }: PanelProps<"commlog">)`. */
+export interface PanelProps<Id extends keyof PanelInputs> {
+  inputs: PanelInputs[Id];
+  onClose: () => void;
+}
+
+function Foreign({ id, inputs }: { id: string; inputs: object }) {
+  const { close } = useSidePanel();
+  const name = placeOf(id)?.title ?? id;
+  const Part = panelParts.get(id) as ComponentType<{ inputs: object; onClose: () => void }> | undefined;
+  if (!Part)
+    return (
+      <Panel title={name} onClose={close}>
+        <Where id={id} isPart />
+      </Panel>
+    );
+  return (
+    <CatchBoundary
+      getResetKey={() => id}
+      errorComponent={(fault) => (
+        <Panel title={name} onClose={close}>
+          <Wrong {...fault} />
+        </Panel>
+      )}
+    >
+      <Suspense
+        fallback={
+          <Panel title={name} onClose={close}>
+            <Loading />
+          </Panel>
+        }
+      >
+        <Part inputs={inputs} onClose={close} />
+      </Suspense>
+    </CatchBoundary>
+  );
+}
+
+/**
+ * Opens the panel of a place: `openPanel("procedure", { ProcNum: 4471 })`. If that record is open already, it stays as it is. Until a place
+ * is built, the panel says where to find it in the Windows app.
+ */
+export function useOpenPanel(): <Id extends keyof PanelInputs>(
+  id: Id,
+  inputs: PanelInputs[Id],
+  opening?: Omit<Opening, "name">,
+) => Promise<boolean> {
+  const { open } = useSidePanel();
+  return useCallback(
+    (id, inputs, opening) =>
+      open(<Foreign id={id} inputs={inputs} />, { ...opening, name: `${id} ${JSON.stringify(inputs)}` }),
+    [open],
+  );
+}

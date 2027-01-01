@@ -34,3 +34,8 @@
 .list output {
   align-self: center;
 }
+
+.short {
+  display: flex;
+  height: 16rem;
+}

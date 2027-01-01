@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What has which address, what it was called in the Windows app, and what is built. The tables come from docs/parity.md.
+import { pageParts, panelParts } from "./built";
 import { menu, pages } from "./pages.data";
 
 export interface Place {
@@ -18,7 +19,7 @@ const places = new Map<string, Place>(
 export const placeOf = (id: string): Place | undefined => places.get(id);
 export const allPlaces = (): Iterable<Place> => places.values();
 
-/** What is built here. All else says where it is in the Windows app. */
+/** What is here: these parts of the frame, and what the modules have. All else says where it is in the Windows app. */
 const built: ReadonlySet<string> = new Set([
   "signin",
   "shell",
@@ -27,6 +28,8 @@ const built: ReadonlySet<string> = new Set([
   "setup",
   "reports",
   "windows-app",
+  ...pageParts.ids,
+  ...panelParts.ids,
 ]);
 export const isBuilt = (id: string): boolean => built.has(id);
 

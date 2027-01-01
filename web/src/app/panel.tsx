@@ -1,13 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The one panel at the right side, and what isn't saved yet.
-import { createContext, type ReactNode, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { useLocation, useRouter } from "@tanstack/react-router";
+import { createContext, Fragment, type ReactNode, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAsk } from "../ui/Dialog";
+
+export interface Opening {
+  /** What it shows: "procedure 4471". Opening the same again leaves it as it is, with what was typed. */
+  name?: string;
+  /** When it closes, the panel from before opens again: a procedure opened from an appointment. */
+  comesBack?: boolean;
+}
 
 interface SidePanel {
   /** What is open. */
   panel: ReactNode;
-  /** Opens a panel in place of the one that is there. Asks first when something in that one isn't saved. */
-  open: (panel: ReactNode) => Promise<boolean>;
+  /**
+   * Opens a panel in place of the one that is there. Asks first when something in that one isn't saved. It belongs to the page: on another
+   * one it closes. Who wants both goes to the page first and opens the panel then.
+   */
+  open: (panel: ReactNode, opening?: Opening) => Promise<boolean>;
   close: () => void;
   /** Whether something anywhere on the page isn't saved. */
   isUnsaved: () => boolean;
@@ -35,10 +47,26 @@ export function useUnsaved(isUnsaved: boolean): void {
   }, [isUnsaved, note]);
 }
 
+interface Shown {
+  panel: ReactNode;
+  name: string | undefined;
+  before: Shown | null;
+  /** The page it belongs to. */
+  path: string;
+}
+
 export function SidePanelProvider({ children }: { children: ReactNode }) {
   const ask = useAsk();
-  const [panel, setPanel] = useState<ReactNode>(null);
+  const router = useRouter();
+  const path = useLocation({ select: (location) => location.pathname });
+  const [shown, setShown] = useState<Shown | null>(null);
+  const now = useRef(shown);
+  const show = useCallback((next: Shown | null) => {
+    now.current = next;
+    setShown(next);
+  }, []);
   const forms = useRef(new Set<object>());
+  const count = useRef(0);
 
   const isUnsaved = useCallback(() => forms.current.size > 0, []);
   const mayLeave = useCallback(
@@ -56,15 +84,23 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
     if (is) forms.current.add(form);
     else forms.current.delete(form);
   }, []);
-  const close = useCallback(() => setPanel(null), []);
+  const close = useCallback(() => show(now.current?.before ?? null), [show]);
   const open = useCallback(
-    async (next: ReactNode) => {
+    async (panel: ReactNode, { name, comesBack }: Opening = {}) => {
+      if (name !== undefined && name === now.current?.name) return true;
       if (!(await mayLeave())) return false;
-      setPanel(next);
+      const before = comesBack ? now.current : null;
+      count.current += 1;
+      const inside = <Fragment key={count.current}>{panel}</Fragment>;
+      show({ panel: inside, name, before, path: router.history.location.pathname });
       return true;
     },
-    [mayLeave],
+    [mayLeave, router, show],
   );
+  useEffect(() => {
+    if (now.current && now.current.path !== path) show(null);
+  }, [path, show]);
+  const panel = shown?.panel ?? null;
   const value = useMemo(
     () => ({ panel, open, close, isUnsaved, mayLeave, note }),
     [panel, open, close, isUnsaved, mayLeave, note],

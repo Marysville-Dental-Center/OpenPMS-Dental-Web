@@ -73,10 +73,21 @@ export function OldNamesOf({ place, address }: { place: Place; address?: string 
   );
 }
 
-export function NotBuilt({ place, name, address }: { place: Place; name: string; address?: string | undefined }) {
+export function NotBuilt({
+  place,
+  name,
+  address,
+  isPart,
+}: {
+  place: Place;
+  name: string;
+  address?: string | undefined;
+  /** It stands in a panel, which has the name as its heading. */
+  isPart?: boolean | undefined;
+}) {
   return (
-    <div className={styles.page}>
-      <h1>{name}</h1>
+    <div className={isPart ? styles.part : styles.page}>
+      {!isPart && <h1>{name}</h1>}
       <p>{place.what}.</p>
       {isBuilt(place.id) ? (
         <p>This is here, but has no page of its own.</p>
@@ -91,9 +102,9 @@ export function NotBuilt({ place, name, address }: { place: Place; name: string;
 }
 
 /** For what has no address, and as the answer to "where is ...?". */
-export function Where({ id }: { id: string }) {
+export function Where({ id, isPart }: { id: string; isPart?: boolean }) {
   const place = placeOf(id);
-  return place ? <NotBuilt place={place} name={place.title} /> : <NoPage />;
+  return place ? <NotBuilt place={place} name={place.title} isPart={isPart} /> : <NoPage />;
 }
 
 export const NoPage = () => (

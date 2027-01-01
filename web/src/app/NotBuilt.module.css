@@ -6,6 +6,11 @@
   padding: var(--space-4);
 }
 
+.part {
+  display: grid;
+  gap: var(--space-3);
+}
+
 .notice {
   padding: var(--space-2) var(--space-3);
   border-left: 3px solid var(--warning);

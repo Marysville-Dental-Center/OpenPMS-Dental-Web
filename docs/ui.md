@@ -113,6 +113,7 @@ In the Windows app a window opens on a window on a window: Account, Edit Claim, 
 **Rules**
 
 1. Never two panels on top of each other. A panel can turn into its page (**Open as page**), and a page has one panel at most.
+   It closes with its page. A panel that was opened from another one leads back to it.
 2. A dialog never opens another dialog.
 3. **Save** is at the same place everywhere: top right of a page, bottom right of a panel, and `Ctrl+S`. A status is saved at once, with
    **Undo** for ten seconds where the API can take it back.

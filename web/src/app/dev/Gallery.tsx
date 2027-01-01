@@ -6,6 +6,8 @@ import { Button } from "../../ui/Button";
 import { DateField } from "../../ui/DateField";
 import { AskProvider, useAsk } from "../../ui/Dialog";
 import { CheckField, ChoiceField, Fields, NoteField, TextField } from "../../ui/Field";
+import type { Column } from "../../ui/grid/arrange";
+import { Grid } from "../../ui/grid/Grid";
 import { MenuButton } from "../../ui/Menu";
 import { MoneyField } from "../../ui/MoneyField";
 import { Panel, Section } from "../../ui/Panel";
@@ -20,6 +22,7 @@ export function Gallery() {
           <h1>Shared parts</h1>
           <Bars />
           <Buttons />
+          <Plan />
           <Group title="States">
             <Loading />
             <Empty title="No appointments on this day">
@@ -108,6 +111,40 @@ function Buttons() {
         >
           Statement
         </MenuButton>
+      </div>
+    </Group>
+  );
+}
+
+interface Line {
+  id: number;
+  group: string;
+  text: string;
+  fee: string;
+  often?: string;
+}
+const lines: readonly Line[] = [
+  { id: 1, group: "1", text: "Made-up filling", fee: "180.00", often: "Once in 24 months.\nLast: May 4, 2025" },
+  { id: 2, group: "1", text: "Made-up crown", fee: "900.00" },
+  { id: -1, group: "", text: "Subtotal", fee: "1,080.00" },
+  { id: 3, group: "2", text: "Another crown", fee: "900.00", often: "Once in 5 years" },
+  { id: -2, group: "", text: "Subtotal", fee: "900.00" },
+  { id: -3, group: "", text: "Total", fee: "1,980.00" },
+];
+const lineColumns: readonly Column<Line>[] = [
+  { id: "group", head: "Priority", width: 70, text: (row) => row.group },
+  { id: "text", head: "Description", width: 160, grow: 1, text: (row) => row.text },
+  { id: "often", head: "Frequency", width: 90, text: (row) => (row.often ? "Later" : ""), hint: (row) => row.often },
+  { id: "fee", head: "Fee", width: 80, align: "right", text: (row) => row.fee },
+];
+const lineKey = (row: Line) => row.id;
+const isSum = (row: Line) => row.id < 0;
+
+function Plan() {
+  return (
+    <Group title="A list with subtotals">
+      <div className={styles.short}>
+        <Grid label="Plan" rows={lines} columns={lineColumns} rowKey={lineKey} isSum={isSum} selection="many" />
       </div>
     </Group>
   );

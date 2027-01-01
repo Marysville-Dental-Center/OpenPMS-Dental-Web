@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { createMemoryHistory, createRootRoute, createRouter, Outlet, RouterProvider } from "@tanstack/react-router";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, test, vi } from "vitest";
+import { AskProvider } from "../ui/Dialog";
+import { TextField } from "../ui/Field";
+import { Panel } from "../ui/Panel";
+import { expectNoAxeFaults } from "../ui/testing";
+import { PartMissing, Parts, pageParts, panelParts } from "./built";
+import { SidePanelProvider, useSidePanel, useUnsaved } from "./panel";
+import { useOpenPanel } from "./panels";
+import { placeOf } from "./places";
+
+beforeEach(cleanup);
+
+function Form({ title, isUnsaved = false }: { title: string; isUnsaved?: boolean }) {
+  const { close } = useSidePanel();
+  useUnsaved(isUnsaved);
+  return (
+    <Panel title={title} onClose={close}>
+      <TextField label="Note" value="" onChange={() => {}} />
+    </Panel>
+  );
+}
+
+function Page() {
+  const { open, panel } = useSidePanel();
+  const openPanel = useOpenPanel();
+  const entries = {
+    first: () => open(<Form title="First" />, { name: "first" }),
+    unsaved: () => open(<Form title="Unsaved" isUnsaved />, { name: "unsaved" }),
+    second: () => open(<Form title="Second" />, { comesBack: true }),
+    commlog: () => openPanel("commlog", { PatNum: 912 }, { comesBack: true }),
+  };
+  return (
+    <>
+      {Object.entries(entries).map(([name, run]) => (
+        <button key={name} type="button" onClick={() => void run()}>
+          {name}
+        </button>
+      ))}
+      <Outlet />
+      {panel}
+    </>
+  );
+}
+
+async function start() {
+  const root = createRootRoute({
+    component: () => (
+      <AskProvider>
+        <SidePanelProvider>
+          <Page />
+        </SidePanelProvider>
+      </AskProvider>
+    ),
+    notFoundComponent: () => null,
+  });
+  const router = createRouter({ routeTree: root, history: createMemoryHistory({ initialEntries: ["/one"] }) });
+  render(<RouterProvider router={router as never} />);
+  await screen.findByRole("button", { name: "first" });
+  return router;
+}
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const heading = (name: string) => screen.findByRole("heading", { name });
+
+test("what a module has is at a place that exists", () => {
+  for (const id of [...pageParts.ids, ...panelParts.ids]) expect(placeOf(id), id).toBeTruthy();
+});
+
+test("a part comes once, two modules can't have the same, and one that didn't come is asked for again", async () => {
+  const loader = vi.fn(() => Promise.reject(new TypeError("Failed to fetch")));
+  const parts = new Parts({ "../modules/family/panels/commlog.tsx": loader });
+  const part = parts.get("commlog");
+  expect(parts.get("commlog")).toBe(part);
+  expect(parts.get("claim")).toBeUndefined();
+  // How React asks a lazy component for its code.
+  const inside = part as unknown as { _payload: unknown; _init: (payload: unknown) => unknown };
+  let waited: unknown;
+  try {
+    inside._init(inside._payload);
+  } catch (promise) {
+    waited = promise;
+  }
+  await expect(waited).rejects.toBeInstanceOf(PartMissing);
+  expect(parts.get("commlog")).not.toBe(part);
+  expect(() => new Parts({ "a/panels/x.tsx": loader, "b/panels/x.tsx": loader })).toThrow('Two modules have "x".');
+});
+
+test("another module's panel says where it is, until it is built, and the one before comes back", async () => {
+  await start();
+  press("first");
+  await heading("First");
+  press("commlog");
+  await heading("Commlog");
+  expect(screen.getByText("Not here yet: use the Windows app.")).toBeTruthy();
+  await expectNoAxeFaults();
+  press("Close");
+  await heading("First");
+  press("Close");
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+});
+
+test("the same record again leaves the panel as it is; another one asks about what isn't saved", async () => {
+  await start();
+  press("unsaved");
+  const panel = (await heading("Unsaved")).closest("aside");
+  press("unsaved");
+  expect((await heading("Unsaved")).closest("aside")).toBe(panel);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  press("first");
+  await screen.findByText("Leave without saving?");
+  press("Leave without saving");
+  await heading("First");
+});
+
+test("a panel closes when one goes to another page", async () => {
+  const router = await start();
+  press("first");
+  await heading("First");
+  await act(async () => router.history.push("/one?view=3"));
+  await heading("First");
+  await act(async () => router.history.push("/two"));
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+});
