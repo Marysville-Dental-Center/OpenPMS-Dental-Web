@@ -1,20 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! The gray images of a chart: [`read`] takes a stored file apart, and [`Image::form`] writes what the image viewer gets
-//! (docs/image-viewer.md, "What the web server should send"). [`write()`] makes the file that an X-ray becomes (docs/helper.md, "Taking X-rays").
+//! The images of a chart: [`read`] takes a stored file apart, and [`Image::form`] writes what the image viewer gets
+//! (docs/image-viewer.md, "What the web server should send"). [`small()`] makes the picture for a mount or a list, and
+//! [`write()`] the file that an X-ray becomes (docs/helper.md, "Taking X-rays").
 //!
 //! Bytes in, bytes out: no network, no disk, no clock. Each file is treated as foreign. What is wrong with it is a [`NotRead`] or [`NotWritten`] with
 //! its reason, and room is made only for what a file of its length can hold.
 
 #![cfg_attr(test, allow(clippy::unwrap_used, reason = "a test may fail so"))]
 
+mod bmp;
 mod form;
+mod gif;
 mod jpeg;
 mod png;
 #[cfg(test)]
 mod random;
 mod read;
+mod small;
 mod write;
 
 pub use form::{Image, Kind, Packing, Values};
 pub use read::{MAX_POINTS, NotRead, read};
+pub use small::{Look, MAX_LONGEST, Small, Smooth, small};
 pub use write::{Black, ByteOrder, Capture, Exposure, Format, Local, Mount, NotWritten, Place, Samples, Slot, Source, Turning, Written, write};

@@ -137,6 +137,11 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       OpenPmsDentalBusiness/Imaging/DicomFrameDecoders.cs, the fork's own part,
       AGPL-3.0-or-later
 
+  crates/pixels/src/small/ (mod.rs, filter.rs), with its tests
+      from OpenPmsDentalBusiness/Imaging/ImageAdjust.cs, and ApplyWindowing and
+      ApplyColorSettings in BitmapDicom.cs and ImageHelper.cs beside it, the
+      fork's own part, AGPL-3.0-or-later
+
   crates/pixels/src/write/, with its tests
       dicom.rs from ImagingCapture/Dicom/DicomIntraOralWriter.cs, set.rs from
       DicomDatasetBuilder.cs, uid.rs from DicomUid.cs, place.rs from

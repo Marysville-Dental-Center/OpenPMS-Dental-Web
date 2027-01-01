@@ -5,8 +5,8 @@ use std::io::Cursor;
 
 use png::{BitDepth, ColorType, Decoder, Limits, Transformations};
 
-use crate::read::{only_gray, points};
-use crate::{Image, Kind, NotRead, Values};
+use crate::read::{Raw, points};
+use crate::{Kind, NotRead, Values};
 
 pub(crate) const SIGNATURE: &[u8] = b"\x89PNG\r\n\x1A\n";
 
@@ -16,7 +16,7 @@ const MAX_BESIDE: usize = 64 << 20;
 const MOST_INFLATED: u64 = 1032;
 
 /// Of 8 bits or fewer: 8. Of 16 bits: all 16, which the page brings to 8 as the Windows app does.
-pub(crate) fn read(bytes: &[u8]) -> Result<Image, NotRead> {
+pub(crate) fn read(bytes: &[u8]) -> Result<Raw, NotRead> {
     let mut decoder = Decoder::new_with_limits(Cursor::new(bytes), Limits { bytes: MAX_BESIDE });
     decoder.set_ignore_text_chunk(true);
     decoder.set_ignore_iccp_chunk(true);
@@ -26,9 +26,6 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Image, NotRead> {
     let count = points(width, height)?;
     let mut reader = decoder.read_info().map_err(damaged)?;
     let (color, depth) = reader.output_color_type();
-    if depth == BitDepth::Sixteen && color != ColorType::Grayscale {
-        return Err(NotRead::NotGray);
-    }
     let length = count * color.samples() * if depth == BitDepth::Sixteen { 2 } else { 1 };
     if reader.info().raw_bytes() as u64 > MOST_INFLATED * bytes.len() as u64 {
         return Err(NotRead::Unreadable("a PNG that is shorter than its picture"));
@@ -39,16 +36,16 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Image, NotRead> {
     if (frame.width, frame.height) != (width, height) {
         return Err(NotRead::Unreadable("a PNG whose first picture is only a part"));
     }
+    let wide = || out.as_chunks().0.iter().map(|b| u16::from_be_bytes(*b));
     let values = match (color, depth) {
-        (_, BitDepth::Sixteen) => Values::Sixteen(out.as_chunks().0.iter().map(|b| u16::from_be_bytes(*b)).collect()),
-        (ColorType::GrayscaleAlpha, _) => Values::Eight(only_gray(&out, |[_, opacity]| *opacity == 255)?),
-        (ColorType::Rgb, _) => Values::Eight(only_gray(&out, |[r, g, b]| r == g && g == b)?),
-        (ColorType::Rgba, _) => Values::Eight(only_gray(&out, |[r, g, b, opacity]| r == g && g == b && *opacity == 255)?),
+        (ColorType::Grayscale, BitDepth::Sixteen) => Values::Sixteen(wide().collect()),
+        // Only the small picture takes these. It has 8 bits.
+        (_, BitDepth::Sixteen) => Values::Eight(wide().map(|v| ((u32::from(v) + 128) / 257) as u8).collect()),
         _ => Values::Eight(out),
     };
-    let bits_stored = if depth == BitDepth::Sixteen { 16 } else { 8 };
+    let bits_stored = if matches!(values, Values::Sixteen(_)) { 16 } else { 8 };
     // The size of a point that a PNG tells is mostly that of a screen.
-    Ok(Image { width, height, values, bits_stored, is_negative: false, kind: Kind::Picture, point_mm: None })
+    Ok(Raw { width, height, samples: color.samples() as u8, values, bits_stored, is_negative: false, kind: Kind::Picture, point_mm: None })
 }
 
 fn damaged(e: png::DecodingError) -> NotRead {
@@ -62,7 +59,7 @@ fn damaged(e: png::DecodingError) -> NotRead {
 mod tests {
     use super::*;
     use crate::random::Random;
-    use crate::read;
+    use crate::{Image, read};
 
     fn png(
         width: u32,
@@ -129,7 +126,8 @@ mod tests {
         assert_eq!(of(ColorType::Rgb, &[9, 9, 9, 8, 8, 9]), Err(NotRead::NotGray));
         assert_eq!(of(ColorType::Rgba, &[9, 9, 9, 254, 8, 8, 8, 255]), Err(NotRead::NotGray));
         assert_eq!(of(ColorType::GrayscaleAlpha, &[9, 255, 8, 0]), Err(NotRead::NotGray));
-        assert_eq!(read(&png(1, 1, ColorType::Rgb, BitDepth::Sixteen, &[0; 6], |_| {})), Err(NotRead::NotGray));
+        assert_eq!(eight(read(&png(1, 1, ColorType::Rgb, BitDepth::Sixteen, &[0x80; 6], |_| {}))), [0x80]);
+        assert_eq!(read(&png(1, 1, ColorType::Rgb, BitDepth::Sixteen, &[0, 0, 1, 1, 0, 0], |_| {})), Err(NotRead::NotGray));
         let table = |colors: &'static [u8]| read(&png(2, 1, ColorType::Indexed, BitDepth::Eight, &[1, 0], |e| e.set_palette(colors)));
         assert_eq!(eight(table(&[1, 1, 1, 200, 200, 200])), [200, 1]);
         assert_eq!(table(&[1, 1, 1, 200, 0, 0]), Err(NotRead::NotGray));

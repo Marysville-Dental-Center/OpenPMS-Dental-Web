@@ -6,8 +6,8 @@ use zune_jpeg::zune_core::bytestream::ZCursor;
 use zune_jpeg::zune_core::colorspace::ColorSpace;
 use zune_jpeg::zune_core::options::DecoderOptions;
 
-use crate::read::{only_gray, points};
-use crate::{Image, Kind, NotRead, Values};
+use crate::read::{Raw, points};
+use crate::{Kind, NotRead, Values};
 
 pub(crate) const START: &[u8] = &[0xFF, 0xD8, 0xFF];
 
@@ -30,7 +30,7 @@ struct Stream {
 }
 
 /// A turn that a camera noted isn't followed, as in the Windows app.
-pub(crate) fn read(bytes: &[u8]) -> Result<Image, NotRead> {
+pub(crate) fn read(bytes: &[u8]) -> Result<Raw, NotRead> {
     let stream = check(bytes)?;
     let (width, height) = (stream.width.into(), stream.height.into());
     let count = points(width, height)?;
@@ -38,11 +38,9 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Image, NotRead> {
     if count as u64 > MOST_POINTS_IN_A_BYTE * bytes.len() as u64 {
         return Err(NotRead::Unreadable("a JPEG that is shorter than its picture"));
     }
-    let mut out = decode(bytes, stream.width, stream.height, stream.samples).ok_or(DAMAGED)?;
-    if stream.samples == 3 {
-        out = only_gray(&out, |[r, g, b]| r == g && g == b)?;
-    }
-    Ok(Image { width, height, values: Values::Eight(out), bits_stored: 8, is_negative: false, kind: Kind::Picture, point_mm: None })
+    let out = decode(bytes, stream.width, stream.height, stream.samples).ok_or(DAMAGED)?;
+    let (samples, values) = (stream.samples, Values::Eight(out));
+    Ok(Raw { width, height, samples, values, bits_stored: 8, is_negative: false, kind: Kind::Picture, point_mm: None })
 }
 
 /// The points, each with one gray value or with red, green and blue. The size and the samples were read from the stream itself. In its strict way the
@@ -141,7 +139,7 @@ mod tests {
     use image::{ExtendedColorType, ImageEncoder};
 
     use super::*;
-    use crate::read;
+    use crate::{Image, read};
 
     const WIDTH: u32 = 24;
     const HEIGHT: u32 = 16;

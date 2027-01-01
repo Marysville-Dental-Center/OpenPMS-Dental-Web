@@ -1,6 +1,6 @@
 [package]
 name = "pixels"
-description = "Reads the gray images of a chart for the image viewer, and makes the files of X-rays."
+description = "Reads the images of a chart for the image viewer, makes small pictures, and makes the files of X-rays."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -14,8 +14,6 @@ workspace = true
 [dependencies]
 # Held: 1.1.10 and later bring zlib-rs, which our reader of licenses doesn't know yet (Zlib). `png` needs the crate too.
 flate2 = "=1.1.9"
+image = { version = "0.25", default-features = false, features = ["bmp", "jpeg"] }
 png = "0.18"
 zune-jpeg = { version = "0.5", default-features = false, features = ["neon", "std", "x86"] }
-
-[dev-dependencies]
-image = { version = "0.25", default-features = false, features = ["jpeg"] }
