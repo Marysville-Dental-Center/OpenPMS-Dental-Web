@@ -28,16 +28,19 @@ What the page works out is only from what it shows: the running balance (what wa
 
 Typing the number of payments takes the amount away, and the other way around.
 
+**Interest** counts from a day that one types, or after the first payments: "No interest for the first … payments" gives the day by the first payment and the frequency. **Sheet** is there with `PayPlansUseSheets`.
+
 **Before Save,** all that is wrong at once: "Please enter a payment amount." without production, "Please enter a term or payment amount first." with it; "Payment plan date cannot be set for the future." (`FutureTransDatesAllowed`); "Please choose either Number of Payments or Payment Amt."; "Down payment must be less than or equal to total amount."; "Payment plans with APR must be locked. Remove the APR or check the Locked box." (`PayPlanRequireLockForAPR`). The rest the API checks.
 
 ## A stored plan
 
 | | |
 |---|---|
-| Figures | Balance, Accumulated Due, Paid so far, Principal paid so far, Total Cost of Loan (`Figures`), and how many payments are made |
-| **Charges Due** | One row for each day on which something is due, and one for each payment, with the balance after it; **Ungrouped** shows each procedure by itself, **Hide past activity** only what is to come. Which charge is paid, and how many, the page doesn't say: that is for the API to say |
+| Figures | Balance, Accumulated Due, Paid so far, Principal paid so far, Total Cost of Loan (`Figures`). Overcharged: the page names the report that shows with what |
+| **Charges Due** | One row for each day on which something is due, and one for each payment, with the balance after it; **Ungrouped** shows each procedure by itself, **Hide past activity** only what is to come (at first as `PayPlansExcludePastActivity` says). Which charge is paid, and how many, the page doesn't say: that is for the API to say |
+| What leads on | A payment opens from its row, one of insurance its claim. Patient and guarantor lead to their accounts |
 | **Delete Charge** | Under "…" of a charge, after a question. Not one with a payment, nor a down payment |
-| **Edit Charge** | Under "…" of a charge, and with a right click in the account: day, principal, interest, provider, clinic and note of one without a payment. Of several on one day each has its entry. With a fixed schedule only day, principal and note; with an interest rate the day needs `PayPlanChargeDateEdit`, and the principal stays. A day on which a charge is still to come is said, as that one would not be made then |
+| **Edit Charge** | Under "…" of a charge, and with a right click in the account: day, principal, interest, provider, clinic and note of one without a payment. Of several on one day each has its entry, where the Windows app shows a list to choose from. With a fixed schedule only day, principal and note; with an interest rate the day needs `PayPlanChargeDateEdit`, and the principal stays. A day on which a charge is still to come is said, as that one would not be made then |
 | **Add Charge** | Under "…" of the plan: the next charge to come (`Projected`), made on the day and with the amounts that stand there. "No more charges can be created." when there is none |
 | **Edit** at Terms | The down payment never changes, the first day and the guarantor not once something was charged. |
 | **Add** at Production | The list of a new plan, with **Remove** at what is on the plan already: its charges go with it. What has a payment stays and is named |

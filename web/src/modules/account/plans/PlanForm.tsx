@@ -2,7 +2,7 @@
 // A payment plan on its page. A new one is made in two steps, what it is for and its terms; a stored one shows how far it is. What it charges,
 // and when, is worked out by the API alone: for terms that aren't saved yet the page shows no charges.
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
 import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
@@ -34,6 +34,7 @@ import own from "./Plan.module.css";
 import { Production } from "./Production";
 import {
   addableRows,
+  completedOf,
   itemKey,
   type PlanRow,
   type ProductionRow,
@@ -48,6 +49,7 @@ import {
   closeQuestion,
   deletePlanQuestion,
   frequencies,
+  interestStart,
   newTerms,
   planBody,
   principalOf,
@@ -307,19 +309,20 @@ export function PlanForm({
   const shownTerms: readonly (readonly [string, string])[] = [
     ["Date of Agreement", date(terms.PayPlanDate)],
     ["Total Principal Amount", showMoney(Figures ? cents(Figures.Principal) : principalOf(items))],
+    ["Tx Completed Amount", showMoney(completedOf(rows, items, terms.planned))],
     ["Date of First Payment", date(terms.DatePayPlanStart)],
     ["Down Payment", showMoney(terms.downPayment)],
     ["APR", String(terms.APR)],
-    ...(terms.APR > 0 && terms.DateInterestStart
-      ? [["Interest Start Date", date(terms.DateInterestStart)] as const]
-      : []),
+    ...(terms.APR > 0 && interestStart(terms) ? [["Interest Start Date", date(interestStart(terms))] as const] : []),
     ["Payment Amount", showMoney(terms.payment)],
     ...(terms.NumberOfPayments > 0 ? [["Number of Payments", String(terms.NumberOfPayments)] as const] : []),
     ["Charge Frequency", frequencies.find((one) => one.value === terms.ChargeFrequency)?.text ?? ""],
   ];
-  const facts: readonly (readonly [string, string])[] = [
-    ["Patient", nameOf(PatNum)],
-    ["Guarantor", nameOf(terms.Guarantor)],
+  const accountOf = (number: number) =>
+    number ? <Link to={`/patients/${number}/account`}>{nameOf(number)}</Link> : nameOf(number);
+  const facts: readonly (readonly [string, ReactNode])[] = [
+    ["Patient", accountOf(PatNum)],
+    ["Guarantor", accountOf(terms.Guarantor)],
     ["Category", terms.PlanCategory ? lists.defName(terms.PlanCategory) : "None"],
     ...(terms.Note ? [["Note", terms.Note] as const] : []),
   ];
@@ -440,7 +443,13 @@ export function PlanForm({
       {begun.IsUnfinished && (
         <Bar kind="warning">A save of this plan isn't finished yet. Until then nothing is charged on it.</Bar>
       )}
-      {Figures?.IsOvercharged && <Bar kind="warning">More was charged than this plan may charge.</Bar>}
+      {Figures?.IsOvercharged && (
+        <Bar kind="warning">
+          More was charged than this plan may charge. The report{" "}
+          <Link to="/reports/payment-plans-overcharged">Payment Plans Overcharged</Link> shows a breakdown of the
+          overcharged production.
+        </Bar>
+      )}
       {message && (
         <Bar kind={message.isDoubt ? "warning" : "danger"} onClose={() => setMessage(null)}>
           {message.texts.join(" ")}
@@ -548,7 +557,7 @@ export function PlanForm({
   );
 }
 
-const Names = ({ all }: { all: readonly (readonly [string, string])[] }) => (
+const Names = ({ all }: { all: readonly (readonly [string, ReactNode])[] }) => (
   <dl className={styles.figures}>
     {all.map(([name, text]) => (
       <div key={name} className={own.pair}>

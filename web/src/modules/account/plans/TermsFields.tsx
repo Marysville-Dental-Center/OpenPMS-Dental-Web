@@ -4,6 +4,7 @@
 import { useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
+import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { DateField } from "../../../ui/DateField";
 import { useAsk } from "../../../ui/Dialog";
@@ -13,7 +14,7 @@ import { MoneyField } from "../../../ui/MoneyField";
 import { type Cents, showMoney } from "../../../ui/money";
 import type { Lists } from "../lists";
 import styles from "../payments/Payment.module.css";
-import { frequencies, readCount, readRate, type Terms, templateQuestion, withTemplate } from "./terms";
+import { frequencies, interestStart, readCount, readRate, type Terms, templateQuestion, withTemplate } from "./terms";
 
 export interface Held {
   /** The down payment is charged when the plan is made, and never changes. */
@@ -48,6 +49,9 @@ export function TermsFields({
   const categories = lists
     .defs("PayPlanCategories")
     .filter((one) => !one.IsHidden || one.DefNum === terms.PlanCategory);
+  const papers = (useLists("SheetDefs").lists?.SheetDefs ?? [])
+    .filter((one) => one.SheetType === "PaymentPlan")
+    .toSorted((one, other) => one.Description.localeCompare(other.Description) || one.SheetDefNum - other.SheetDefNum);
   const day = (field: "PayPlanDate" | "DatePayPlanStart", value: string | null, fault: string | null) => {
     onWrong(field, fault);
     if (fault === null) onChange({ [field]: value ?? "" });
@@ -93,7 +97,7 @@ export function TermsFields({
           readOnly={terms.isLocked}
           onChange={(APR, fault) => {
             onWrong("APR", fault);
-            if (fault === null) onChange({ APR, ...(APR === 0 && { DateInterestStart: null }) });
+            if (fault === null) onChange({ APR, ...(APR === 0 && { DateInterestStart: null, interestDelay: 0 }) });
           }}
         />
         <NumberField
@@ -124,13 +128,26 @@ export function TermsFields({
           onChange={(ChargeFrequency) => onChange({ ChargeFrequency })}
         />
         {terms.APR > 0 && (
+          <NumberField
+            label="No interest for the first … payments"
+            value={terms.interestDelay}
+            read={readCount}
+            readOnly={terms.isLocked}
+            onChange={(interestDelay, fault) => {
+              onWrong("delay", fault);
+              if (fault === null) onChange({ interestDelay, ...(interestDelay > 0 && { DateInterestStart: null }) });
+            }}
+          />
+        )}
+        {terms.APR > 0 && (
           <DateField
             label="Interest Start Date"
-            value={terms.DateInterestStart}
+            value={interestStart(terms)}
             readOnly={terms.isLocked}
             onChange={(DateInterestStart, fault) => {
               onWrong("interest", fault);
-              if (fault === null) onChange({ DateInterestStart });
+              if (fault === null && DateInterestStart !== interestStart(terms))
+                onChange({ DateInterestStart, interestDelay: 0 });
             }}
           />
         )}
@@ -150,6 +167,17 @@ export function TermsFields({
           ]}
           onChange={(PlanCategory) => onChange({ PlanCategory })}
         />
+        {lists.isOn("PayPlansUseSheets") && (
+          <ChoiceField
+            label="Sheet"
+            value={papers.some((one) => one.SheetDefNum === terms.SheetDefNum) ? terms.SheetDefNum : 0}
+            choices={[
+              { value: 0, text: "Default" },
+              ...papers.map((one) => ({ value: one.SheetDefNum, text: one.Description })),
+            ]}
+            onChange={(SheetDefNum) => onChange({ SheetDefNum })}
+          />
+        )}
         <div className={styles.note}>
           <NoteField
             label="Note"

@@ -23,6 +23,8 @@ export interface Terms {
   PayPlanDate: Day;
   DatePayPlanStart: Day;
   DateInterestStart: Day | null;
+  /** "No interest for the first 3 payments": gives the day, by the first payment and how often. 0: the day is typed, or none. */
+  interestDelay: number;
   APR: number;
   /** One of the two is typed: the amount of each payment, or their number. */
   payment: Cents;
@@ -34,7 +36,7 @@ export interface Terms {
   Note: string;
   PlanCategory: number;
   Guarantor: number;
-  /** The paper it is printed on. It stays as it was: nothing is printed here yet. */
+  /** The paper it is printed on; 0 for the usual one. */
   SheetDefNum: number;
 }
 
@@ -55,6 +57,7 @@ export const newTerms = (today: Day, Guarantor: number): Terms => ({
   PayPlanDate: today,
   DatePayPlanStart: addMonths(today, 1),
   DateInterestStart: null,
+  interestDelay: 0,
   APR: 0,
   payment: 0,
   NumberOfPayments: 0,
@@ -72,6 +75,7 @@ export const storedTerms = (plan: Plan): Terms => ({
   PayPlanDate: plan.PayPlanDate ?? "",
   DatePayPlanStart: plan.DatePayPlanStart ?? "",
   DateInterestStart: plan.DateInterestStart ?? null,
+  interestDelay: 0,
   APR: plan.APR ?? 0,
   payment: cents(plan.PayAmt),
   NumberOfPayments: plan.NumberOfPayments ?? 0,
@@ -105,6 +109,17 @@ export function periodDay(firstDay: Day, count: number, frequency: Frequency): D
   }
 }
 
+/** From when interest counts: so many payments after the first, or the day that is typed. */
+export const interestStart = ({
+  interestDelay,
+  DatePayPlanStart,
+  DateInterestStart,
+  ChargeFrequency,
+}: Terms): Day | null =>
+  interestDelay > 0 && DatePayPlanStart
+    ? periodDay(DatePayPlanStart, interestDelay, ChargeFrequency)
+    : DateInterestStart;
+
 /** Templates: its terms in place of those that are typed. The down payment of a stored plan stays. */
 export function withTemplate(terms: Terms, of: Schemas["PayPlanTemplate"], { isStored = false } = {}): Terms {
   const ChargeFrequency = of.ChargeFrequency ?? "Monthly";
@@ -116,6 +131,7 @@ export function withTemplate(terms: Terms, of: Schemas["PayPlanTemplate"], { isS
     ...(!isStored && { downPayment: cents(of.DownPayment) }),
     ...((of.APR ?? 0) > 0 && {
       DateInterestStart: periodDay(terms.DatePayPlanStart, of.InterestDelay ?? 0, ChargeFrequency),
+      interestDelay: 0,
     }),
     NumberOfPayments: count,
     payment: count > 0 ? 0 : cents(of.PayAmt),
@@ -172,7 +188,7 @@ export function planBody(
     Guarantor: terms.Guarantor,
     PayPlanDate: terms.PayPlanDate || null,
     DatePayPlanStart: terms.DatePayPlanStart || null,
-    DateInterestStart: terms.DateInterestStart,
+    DateInterestStart: interestStart(terms),
     ChargeFrequency: terms.ChargeFrequency,
     ...(terms.NumberOfPayments > 0
       ? { NumberOfPayments: terms.NumberOfPayments }

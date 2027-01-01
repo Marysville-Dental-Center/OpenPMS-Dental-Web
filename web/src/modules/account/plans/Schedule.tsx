@@ -2,6 +2,7 @@
 // Charges Due: what was charged, what was paid, what is still to come, each in a row of its own with the balance after it, and the totals until
 // today.
 import { useMemo, useState } from "react";
+import { Link } from "../../../app/Link";
 import type { Blocked } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { CheckField } from "../../../ui/Field";
@@ -34,7 +35,7 @@ export function Schedule({
   editing: Blocked;
 }) {
   const [isUngrouped, setUngrouped] = useState(false);
-  const [hidesPast, setHidesPast] = useState(false);
+  const [hidesPast, setHidesPast] = useState(lists.isOn("PayPlansExcludePastActivity"));
   const rows = useMemo(() => scheduleRows(window, lists, { today, isUngrouped }), [window, lists, today, isUngrouped]);
   const totals = currentTotals(rows);
   const hasMore = window.PayPlan !== null || window.Charges.length > 0;
@@ -107,7 +108,9 @@ export function Schedule({
             {shown.map((row) => (
               <tr key={row.key} className={row.isToCome ? own.toCome : undefined}>
                 <td>{row.date}</td>
-                <td className={own.wraps}>{row.description}</td>
+                <td className={own.wraps}>
+                  {row.address ? <Link to={row.address}>{row.description}</Link> : row.description}
+                </td>
                 {money(row.principal, row.isPayment)}
                 {money(row.interest, row.isPayment)}
                 {money(row.due, row.isPayment)}

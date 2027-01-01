@@ -26,6 +26,8 @@ export interface PlanRow {
   /** Later than today. */
   isToCome: boolean;
   isPayment: boolean;
+  /** Where the payment, or the claim that insurance paid on, opens. */
+  address?: string;
   /** A payment names this charge, so it can't be changed any more. */
   isNamed: boolean;
   /** Stored ones: nothing can be done with one that is still to come. */
@@ -115,12 +117,14 @@ export function scheduleRows(
     }),
     ...[...payments].map(([key, { day, PayNum, part }]) => {
       const one = window.Payments.find((other) => other.PayNum === PayNum);
-      return money(key, day, part, wordsOf(one?.PayType ?? null, one?.CheckNum ?? null, cents(one?.PayAmt), part));
+      const row = money(key, day, part, wordsOf(one?.PayType ?? null, one?.CheckNum ?? null, cents(one?.PayAmt), part));
+      return PayNum ? { ...row, address: `/payments/${PayNum}` } : row;
     }),
     ...InsurancePayments.map((one, at) => {
       const part = cents(one.InsPayAmt);
       const words = wordsOf(one.PayType, one.CheckNum, one.CheckAmt === null ? null : cents(one.CheckAmt), part);
-      return money(`insurance ${at}`, one.DateCP ?? "", part, words);
+      const row = money(`insurance ${at}`, one.DateCP ?? "", part, words);
+      return one.ClaimNum ? { ...row, address: `/claims/${one.ClaimNum}` } : row;
     }),
   ].sort((one, other) =>
     one.day < other.day ? -1 : one.day > other.day ? 1 : Number(one.isPayment) - Number(other.isPayment),
@@ -196,6 +200,14 @@ export const productionRows = (window: Window, lists: Lists): readonly Productio
     ];
   });
 };
+
+/** Tx Completed Amount: of what is on the plan the work that is done, or that the plan takes for done. */
+export const completedOf = (rows: readonly ProductionRow[], items: readonly Item[], planned: string): Cents =>
+  rows.reduce((all, { key, status }) => {
+    const item = items.find((one) => itemKey(one) === key);
+    const counts = status !== "Treatment Planned" || planned === "TreatAsComplete";
+    return item && counts ? all + (item.only ?? item.amount) : all;
+  }, 0);
 
 /** Select Production: the patient's own procedures and adjustments with something left, and on no plan. Planned work counts with its tax. */
 export function addableRows(

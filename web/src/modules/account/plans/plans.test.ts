@@ -4,6 +4,7 @@ import { adjusted, work } from "../payments/testing";
 import { listsOf } from "../testing";
 import {
   addableRows,
+  completedOf,
   currentTotals,
   productionRows,
   scheduleRows,
@@ -13,6 +14,7 @@ import {
 } from "./plan-rows";
 import {
   type Item,
+  interestStart,
   newTerms,
   periodDay,
   planBody,
@@ -127,6 +129,17 @@ describe("terms", () => {
   });
 });
 
+test("no interest for the first payments: the day follows from the first one, also when that changes later", () => {
+  const terms = { ...newTerms(today, 1), DatePayPlanStart: "2027-02-15", APR: 12 };
+  expect(interestStart(terms)).toBe(null);
+  expect(interestStart({ ...terms, interestDelay: 3 })).toBe("2027-05-15");
+  expect(interestStart({ ...terms, interestDelay: 2, ChargeFrequency: "Weekly" })).toBe("2027-03-01");
+  expect(interestStart({ ...terms, DateInterestStart: "2027-04-01" })).toBe("2027-04-01");
+  expect(planBody({ PatNum: 1 }, { ...terms, interestDelay: 1 }, [])).toMatchObject({
+    DateInterestStart: "2027-03-15",
+  });
+});
+
 describe("the schedule", () => {
   const lists = listsOf();
   test("each charge, each payment in a row of its own, and the running balance", () => {
@@ -190,6 +203,25 @@ describe("the schedule", () => {
       ["Charge 1 of 1 · EX001", 6000],
       ["Charge 1 of 1", 4000],
     ]);
+  });
+
+  test("a payment leads to itself, one of insurance to its claim", () => {
+    const Splits = [{ SplitNum: 5, PayNum: 9, SplitAmt: 60, DatePay: "2026-12-22" }];
+    const one = { ClaimPaymentNum: 3, ProvNum: null, InsPayAmt: 20, PayType: null, CheckNum: null, CheckAmt: null };
+    const InsurancePayments = [{ ...one, ClaimNum: 14, DateCP: "2026-12-23" }];
+    const rows = scheduleRows(storedPlan({ Charges: [], Projected: [], Splits, InsurancePayments }), lists, { today });
+    expect(rows.map((row) => row.address)).toEqual(["/payments/9", "/claims/14"]);
+  });
+
+  test("Tx Completed Amount: what is done, and planned work where the plan takes it for done", () => {
+    const row = (FKey: number, status: string) =>
+      ({ key: `Procedure ${FKey}`, status }) as Parameters<typeof completedOf>[0][number];
+    const item = (FKey: number, only: number | null = null) =>
+      ({ LinkType: "Procedure", FKey, PayPlanLinkNum: 0, amount: 10_000, only }) as const;
+    const rows = [row(1, "Completed"), row(2, "Treatment Planned"), row(3, "Completed")];
+    // The third is not on the plan.
+    expect(completedOf(rows, [item(1, 4000), item(2)], "AwaitComplete")).toBe(4000);
+    expect(completedOf(rows, [item(1, 4000), item(2)], "TreatAsComplete")).toBe(14_000);
   });
 
   test("the signature", () => {
