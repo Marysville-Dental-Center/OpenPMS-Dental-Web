@@ -272,8 +272,8 @@ listOutstandingClaims
 listPatRestrictions
 listPayorTypes
 listPopups
-listProviderOpenClaims
 listProcButtonQuicks
+listProviderOpenClaims
 listRecallTypes
 listRecordUses
 listReportDefinitions

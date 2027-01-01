@@ -44,9 +44,10 @@ What isn't built yet stands under "..." with the words "In the Windows app".
 
 | What | For |
 |---|---|
-| Add Procs | The entries, which the API makes (C1 of [chart.md](chart.md#what-is-missing)). The teeth that one types are read already (`typing.ts`) |
-| Print TP, Email TP | The paper of a plan (T1). A signed plan whose copy is kept is printed already: that copy |
-| Save TP as of another day, or without maximum and deductible | T2. Until then it says what to change first |
+| Add Procs | The server that makes the procedures of what was picked (the feature `ProcedurePicks` of `/procedurelogs`, C1 of [chart.md](chart.md#what-is-missing)). Without it the page says so and sends nothing |
+| Print TP | The paper of a plan (T1), which the web server draws from what `fillSheet` fills. The page's side is there (`DrawnPaper.tsx`) and waits for the name of the feature in `getCapabilities` (`can.ts`). A signed plan whose copy is kept is printed already: that copy |
+| Email TP | The panel E-mail (`email-compose`): receiver, text, encryption. Then the kept copy or the paper goes along |
+| Save TP as of another day, or without maximum and deductible | The server with the feature `SaveAsShown` of `/treatplans` (T2). Until then it says what to change first |
 | Create Preauth Now | T4 |
 | Plan + Release | The appointment's panel, opened at its part Scheduling |
 | Consent | The page of the forms |
@@ -583,6 +584,8 @@ Beside a panel and on a tablet held upright the cards stand below the procedures
 - **"Estimates as of" begins with today for each patient.** With or without the maximum, order, columns and sums stay as somebody left them until they sign out.
 - **PreAuthorization** asks which insurance, makes the preauthorization, and says that it waits in Send Claims, where it is looked at and sent. **Ask again**, at an answer
   that has lapsed, does the same for that procedure.
+- **Add Procs** is a panel. A code, found by number or name, or a quick button becomes a row with its teeth, and its surfaces or its area. A row that still needs something
+  says so. All rows go onto the active plan in one save, all or none. What the API says of one stands at its row; a better code it asks about.
 - **Withdraw** makes a task for a person, in a list that one chooses: the payer has the predetermination already.
 
 **Keys:** `Delete` deletes the selected procedures, `Enter` opens one, `Alt+P` decides the predetermination of the selected ones.
