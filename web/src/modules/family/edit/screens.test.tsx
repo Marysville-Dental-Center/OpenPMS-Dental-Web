@@ -1105,6 +1105,40 @@ test("who is kept to clinics chooses only among those, and somebody new begins i
   expect(sent("POST /patients/Start")[0]?.body).toEqual({ From: "SelectPatient", ClinicNum: 2 });
 });
 
+test("Add Many hands over what was typed in the search, once, and not in the address", async () => {
+  others["POST /patients/Search"] = (say) => say(200, { Items: [], HasMore: false });
+  open("/patients/912/family");
+  await screen.findByRole("region", { name: "Family members" });
+  const begin = async () => {
+    fireEvent.keyDown(document.body, { key: "p", ctrlKey: true });
+    fireEvent.change(await screen.findByLabelText("Name, birth date, phone, or number"), {
+      target: { value: "trial, mona" },
+    });
+    press("More fields");
+    const born = screen.getByLabelText("Birthdate");
+    fireEvent.change(born, { target: { value: "04/05/1990" } });
+    fireEvent.blur(born);
+    press("Add Many");
+    await screen.findByRole("group", { name: "Guarantor" });
+  };
+  await begin();
+  const line = within(screen.getByRole("group", { name: "Guarantor" }));
+  const shown = (name: RegExp) => line.getByLabelText<HTMLInputElement>(name).value;
+  expect([shown(/^Last Name/), shown(/^First Name/)]).toEqual(["Trial", "Mona"]);
+  expect(shown(/^Birthdate/)).toMatch(/0?4\/0?5\/1990/);
+  // The others have only what is given to them.
+  expect(field(/^Last Name/, 1).value).toBe("");
+  expect(JSON.stringify([window.location.href, window.history.state, document.title])).not.toMatch(/mona|trial/i);
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Select Patient" })).toBeNull());
+
+  // Nothing of it is there when one comes by another way.
+  press("Cancel");
+  await waitFor(() => expect(window.location.pathname).not.toBe("/patients/add-family"));
+  window.history.back();
+  await screen.findByRole("group", { name: "Guarantor" });
+  expect(field(/^Last Name/).value).toBe("");
+});
+
 test("who may not edit patients can't fill in a family in vain", async () => {
   granted = ["FamilyModule"];
   open("/patients/add-family");

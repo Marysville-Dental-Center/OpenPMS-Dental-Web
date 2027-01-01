@@ -12,6 +12,7 @@ import { Grid } from "../ui/grid/Grid";
 import type { Key } from "../ui/grid/select";
 import { Panel } from "../ui/Panel";
 import { ifRead } from "../ui/wrong";
+import { addFamily, beginFamily } from "./newFamily";
 import { useAdding } from "./otherProgram";
 import { useSidePanel } from "./panel";
 import { useOpenPanel } from "./panels";
@@ -23,8 +24,6 @@ import { useRights } from "./rights";
 import type { SelectPatientProps } from "./SelectPatient";
 import styles from "./SelectPatient.module.css";
 import { usePatientSearch, useSettled } from "./usePatientSearch";
-
-const addFamily = "/patients/add-family";
 
 /** As many as the Windows app shows at once. */
 const page = 40;
@@ -200,7 +199,7 @@ export default function SelectPatientPanel({ onSelect, onlyAsks = false }: Selec
                 Add Pt
               </Button>
               <Button
-                onPress={() => router.history.push(addFamily)}
+                onPress={() => beginFamily(router.history, newPatientFrom(text, more, today))}
                 {...adding}
                 {...(!placeAt(addFamily) && { why: "Not here yet: add families in the Windows app." })}
               >

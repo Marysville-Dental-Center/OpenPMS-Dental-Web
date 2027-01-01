@@ -4,9 +4,10 @@
 import type { Operations, Schemas } from "../../../api/types";
 import { type ListRows, prefOf } from "../../../app/lists";
 import { mayHaveGone } from "../../../app/open";
+import type { NewPatient } from "../../../app/patient-search";
 import { troubleOf } from "../../../app/problems";
 import type { Saved } from "../../../app/saving";
-import { type Day, readDate } from "../../../ui/dates";
+import { type Day, readDate, shortDate } from "../../../ui/dates";
 import { blankDraft, type Draft, type Field, tooLong } from "./draft";
 import { type EditLists, isOn, same } from "./lists";
 import { refusalOf } from "./refusals";
@@ -97,8 +98,8 @@ function usualProvider(ClinicNum: number, lists: EditLists): number {
   return (all.find((one) => one.ProvNum === ProvNum) ?? all[0])?.ProvNum ?? 0;
 }
 
-/** `ClinicNum`: the clinic one works in. */
-export function newFamily(ClinicNum: number, lists: EditLists): FamilyDraft {
+/** `ClinicNum`: the clinic one works in. `first`: what was typed in Select Patient, for the guarantor. */
+export function newFamily(ClinicNum: number, lists: EditLists, first: NewPatient = {}): FamilyDraft {
   const line = (index: number): Line => ({
     LName: "",
     FName: "",
@@ -116,9 +117,11 @@ export function newFamily(ClinicNum: number, lists: EditLists): FamilyDraft {
     ClinicNum,
     isCovered: [false, false],
   });
+  const { LName = "", FName = "", Birthdate = "" } = first;
+  const guarantor = { ...line(0), LName, FName, Birthdate: Birthdate && shortDate(Birthdate) };
   return {
     shared: { HmPhone: "", Address: "", Address2: "", City: "", State: "", Zip: "", AddrNote: "" },
-    lines: Array.from({ length: lineCount }, (_, index) => line(index)),
+    lines: Array.from({ length: lineCount }, (_, index) => (index === 0 ? guarantor : line(index))),
     insurances: [noInsurance, noInsurance],
   };
 }

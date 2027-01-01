@@ -2,6 +2,7 @@
 // Add family: up to five at once, what they share, and up to two insurances. Nothing is made before Save.
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { ListRows } from "../../../app/lists";
+import { familyBegun, familyTaken } from "../../../app/newFamily";
 import { useTell } from "../../../app/notice";
 import { useUnsaved } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
@@ -82,7 +83,8 @@ export function AddFamily({
   const ask = useAsk();
   const tell = useTell();
   const { missing } = useRights();
-  const [first] = useState(() => newFamily(worksIn, lists));
+  const [first] = useState(() => newFamily(worksIn, lists, familyBegun()));
+  useEffect(familyTaken, []);
   const [family, setFamily] = useState(first);
   const [count, setCount] = useState(atFirst);
   const [wantsComm, setWantsComm] = useState(false);
