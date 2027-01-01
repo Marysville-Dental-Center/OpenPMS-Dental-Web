@@ -153,3 +153,16 @@ test("an order is sent once, and no more when its answer is lost", async () => {
   await vi.advanceTimersByTimeAsync(60_000);
   expect(asked).toEqual(["POST /app/helper/series/one/stop"]);
 });
+
+test("the end of the session is the end of the series: the page is told so, and nothing is asked", async () => {
+  openSeries("one", stream);
+  last().onopen?.();
+  last().say({ Is: "State" });
+  setSession(null);
+  expect(told).toEqual(["opened", "State", "gone"]);
+  // The same person signs in again, and the page is still there.
+  setSession({ ...session, SessionId: "s2" });
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(told).toEqual(["opened", "State", "gone"]);
+  expect([asked, sources().length]).toEqual([[], 1]);
+});

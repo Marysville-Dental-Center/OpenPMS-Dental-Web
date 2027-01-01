@@ -222,7 +222,7 @@ export function saidOf(told: Told, where: Where): Said {
     return say("gone", "This page has lost the series.", {
       first: never,
       more: [
-        "The web server was started anew, or another series was begun. Look at the helper's window on this computer, and press End there.",
+        "You were signed out, the web server was started anew, or another series was begun. Look at the helper's window on this computer, and press End there.",
         "What was taken is kept. What isn't in the chart waits under Unassigned Captures.",
       ],
       links: ["waiting"],

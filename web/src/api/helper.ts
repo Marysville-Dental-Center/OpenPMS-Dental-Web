@@ -136,7 +136,7 @@ export interface SeriesStream {
   line(line: SeriesLine): void;
   /** Nothing comes at the moment. It tries again by itself. */
   broken(): void;
-  /** This session has no such series any more. It doesn't try again. */
+  /** This session has no such series any more, or has itself ended. It doesn't try again. */
   gone(): void;
 }
 
@@ -222,7 +222,10 @@ export function openSeries(series: string, stream: SeriesStream, silence: number
     });
   };
   const unwatch = onSession((now) => {
-    if (now?.SessionId !== asked?.SessionId || now?.InHand) close();
+    if (now?.SessionId === asked?.SessionId && !now?.InHand) return;
+    close();
+    // The series ends with the session. The page may still be there when the same person signs in again, and must not show "ready" then.
+    stream.gone();
   });
   if (asked && !asked.InHand) open();
   else close();
