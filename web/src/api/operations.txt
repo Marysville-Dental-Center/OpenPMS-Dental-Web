@@ -60,7 +60,9 @@ getClearinghouseDelivery
 getClearinghouseIntervention
 getClearinghouseMailingDocument
 getDocumentFile
+getDocumentSignature
 getDocumentThumbnail
+getDocumentView
 getEraAutoProcessedReport
 getEraClaimChoices
 getEraEdit
@@ -68,8 +70,10 @@ getEraList
 getEtransEdit
 getEtransMessageText
 getFamilyModule
+getImagesModule
 getInsPlansToChoose
 getMountThumbnail
+getMountView
 getMyTasks
 getPatientAppointments
 getPatientInsuranceSummary

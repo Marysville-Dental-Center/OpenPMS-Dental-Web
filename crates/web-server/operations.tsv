@@ -60,7 +60,9 @@ GET	/clearinghouse/deliveries/{DeliveryNum}	getClearinghouseDelivery	read
 GET	/clearinghouse/interventions/{InterventionNum}	getClearinghouseIntervention	read
 GET	/clearinghouse/mailings/{MailingNum}/document	getClearinghouseMailingDocument	read
 GET	/documents/{DocNum}/File	getDocumentFile	read
+GET	/documents/{DocNum}/Signature	getDocumentSignature	read
 GET	/documents/{DocNum}/Thumbnail	getDocumentThumbnail	read
+GET	/documents/{DocNum}/View	getDocumentView	read
 GET	/etrans835s/AutoProcessed	getEraAutoProcessedReport	read
 GET	/etranss/{EtransNum}/ClaimChoices	getEraClaimChoices	read
 GET	/etranss/{EtransNum}/Era	getEraEdit	read
@@ -68,8 +70,10 @@ GET	/etrans835s/List	getEraList	read
 GET	/etranss/{EtransNum}/Edit	getEtransEdit	read
 GET	/etransmessagetexts/{EtransMessageTextNum}	getEtransMessageText	read
 GET	/familymodules/{PatNum}	getFamilyModule	read
+GET	/imagesmodules/{PatNum}	getImagesModule	read
 GET	/patients/{PatNum}/InsPlansToChoose	getInsPlansToChoose	read
 GET	/mounts/{MountNum}/Thumbnail	getMountThumbnail	read
+GET	/mounts/{MountNum}/View	getMountView	read
 GET	/tasks/Mine	getMyTasks	read
 GET	/patients/{PatNum}/AppointmentsShown	getPatientAppointments	read
 GET	/patplans/Summary	getPatientInsuranceSummary	read

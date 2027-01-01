@@ -128,11 +128,15 @@ export interface Schemas {
   DisplayFieldCategory: "None" | "PatientSelect" | "PatientInformation" | "AccountModule" | "RecallList" | "ChartPatientInformation" | "ProcedureGroupNote" | "TreatmentPlanModule" | "OrthoChart" | "AppointmentBubble" | "AccountPatientInformation" | "StatementMainGrid" | "FamilyRecallGrid" | "AppointmentEdit" | "PlannedAppointmentEdit" | "OutstandingInsReport" | "CEMTSearchPatients" | "ArManagerSentGrid" | "ArManagerUnsentGrid" | "ArManagerExcludedGrid" | "LimitedCustomStatement" | "SuperFamilyGridCols" | "AccountModuleServiceDateView" | "ERA";
   DisplayFieldSave: { DisplayFieldNum?: number | null; InternalName?: string; Description?: string; ColumnWidth?: number; PickList?: string; DescriptionOverride?: string };
   Document: { DocNum?: number; Description?: string; DateCreated?: string | null; DocCategory?: number | null; PatNum?: number | null; FileName?: string; ImgType?: Schemas["ImageType"]; IsFlipped?: boolean; DegreesRotated?: number; ToothNumbers?: string; Note?: string; SigIsTopaz?: boolean; Signature?: string; CropX?: number; CropY?: number; CropW?: number; CropH?: number; WindowingMin?: number; WindowingMax?: number; MountItemNum?: number | null; DateTStamp?: string | null; ExternalGUID?: string; ProvNum?: number | null; IsCropOld?: boolean; OcrResponseData?: string; ImageCaptureType?: Schemas["EnumOcrCaptureType"]; PrintHeading?: boolean; ChartLetterStatus?: number; UserNum?: number | null };
+  DocumentAdjust: { DocumentAdjustNum?: number; DocNum?: number | null; Gamma?: number; Sharpen?: number; Smooth?: Schemas["ImageSmooth"]; IsAutoContrast?: boolean; IsInverted?: boolean; TrimStartMs?: number; TrimEndMs?: number };
   DocumentAllocation: { PatNum: number; Folder: string; FileName: string; Path: string };
   DocumentCreate: { Description?: string; DateCreated?: string | null; DocCategory: number | null; PatNum: number | null; FileName: string; ImgType?: Schemas["ImageType"]; IsFlipped?: boolean; DegreesRotated?: number; ToothNumbers?: string; Note?: string; SigIsTopaz?: boolean; Signature?: string; CropX?: number; CropY?: number; CropW?: number; CropH?: number; WindowingMin?: number; WindowingMax?: number; MountItemNum?: number | null; ExternalGUID?: string; ProvNum?: number | null; OcrResponseData?: string; ImageCaptureType?: Schemas["EnumOcrCaptureType"]; PrintHeading?: boolean };
   DocumentFileStored: (Schemas["DocumentAllocation"]) & ({ FileKey: string; Size: number; Sha256: string; DocNum?: number | null });
   DocumentOrigin: "TreatPlan" | "PayPlan" | "Sheet" | "EForm" | "LetterMerge" | "MedLab" | "PerioChart" | "ToothChart" | "TaskAttachment" | "ClaimAttachment" | "ClaimResponse" | "ServiceDateView" | "ImagesForm" | "MountDrop" | "NoteFile" | "TigerView" | "StatementCsv";
   DocumentRecord: (Schemas["DocumentCreate"]) & ({ Sha256?: string; FillDocNum?: boolean; Origin?: Schemas["DocumentOrigin"]; TaskNum?: number });
+  DocumentShown: { Document: Schemas["Document"]; ETag: string; IsNoteFile: boolean; Adjustments: Schemas["DocumentAdjust"] | null; Pair: { DocNum: number; Is: "Original" | "Display"; IsGone: boolean } | null; IsPairOfAnotherPatient?: boolean; Analysis: { Status: Schemas["ImageAnalysisStatus"]; DateTSent: string | null; DateTChecked: string | null } | null };
+  DocumentSignatureState: { IsSigned: boolean; Valid: boolean | null; KeyText: string | null; KeyTextWithoutFile: string };
+  DocumentView: (Schemas["DocumentShown"]) & ({ Drawings: Array<Schemas["ImageDrawingShown"]>; Place: { MountNum: number; Description: string; MountItemNum: number; ItemOrder: number } | null; FileSize?: number; Covers: Schemas["Covers"] });
   EclaimCobInsPaidBehavior: "Default" | "ClaimLevel" | "ProcedureLevel" | "Both";
   ElectronicClaimFormat: "None" | "x837D_4010" | "Renaissance" | "Canadian" | "Dutch" | "x837D_5010_dental" | "x837_5010_med_inst" | "Ramq";
   EmailSentOrReceived: "Neither" | "Sent" | "Received" | "Read" | "WebMailReceived" | "WebMailRecdRead" | "WebMailSent" | "WebMailSentRead" | "SentDirect" | "ReceivedEncrypted" | "ReceivedDirect" | "ReadDirect" | "AckDirectProcessed" | "AckDirectNotSent" | "SecureEmailSent" | "SecureEmailReceivedUnread" | "SecureEmailReceivedRead" | "SendFailed";
@@ -194,9 +198,15 @@ export interface Schemas {
   ImageAnalysis: { DocNum: number; MountNum?: number | null; Status: Schemas["ImageAnalysisStatus"] | null; RequestId?: string | null; DateTSent?: string | null; DateTChecked?: string | null; Findings: Array<Schemas["ImageFinding"]> };
   ImageAnalysisStatus: "Polling" | "Received" | "Error" | "TimedOut" | "Uploading" | "ErrorUploading" | "ErrorProcessing" | "NoResults";
   ImageChosenFor: "Sheet" | "Email" | "Task" | "Claim" | "Medications" | "LabOrder" | "Procedure";
+  ImageDraw: { ImageDrawNum?: number; DocNum?: number | null; MountNum?: number | null; ColorDraw?: number; ColorBack?: number; DrawingSegment?: string; DrawText?: string; FontSize?: number; DrawType?: Schemas["ImageDrawType"] };
   ImageDrawType: "Text" | "Line" | "Pen" | "ScaleValue" | "Polygon";
+  ImageDrawingShown: (Schemas["ImageDraw"]) & ({ Finding?: { Service: "Pearl" | "BetterDiagnostics" | "BetterDiagnosticsPatientView"; Layer: number; Details?: string } });
   ImageFinding: { DrawType: Schemas["ImageDrawType"]; ColorDraw?: number; ColorBack?: number; DrawingSegment?: string; DrawText?: string; FontSize?: number; Details?: string; Layer: number };
+  ImageSmooth: "Off" | "Low" | "High";
   ImageType: "Document" | "Radiograph" | "Photo" | "File" | "Attachment";
+  ImagesModule: { PatNum: number; Family: Schemas["PatientFamily"]; MemberFacts: Array<Schemas["PatientMemberFacts"]>; Images?: Array<Schemas["ImagesModuleRow"]>; MountedImages?: Array<Schemas["MountedImageRow"]>; Capture?: { ProvNumRadiograph: number | null }; Chosen?: { Document?: Schemas["DocumentView"]; Mount?: Schemas["MountView"] } | null; ETags: Array<{ Resource: "patients"; Key: number; ETag: string }>; Covers: Schemas["Covers"] };
+  ImagesModulePart: "List" | "Mounted" | "Capture";
+  ImagesModuleRow: { DocNum?: number; MountNum?: number; DocCategory: number | null; Description: string; DateCreated: string | null; ImgType?: Schemas["ImageType"]; FileName?: string; IsSigned?: boolean; HasSmallPicture?: boolean; SmallPictureVersion?: string; MountItemNum?: number; IsChartLetter?: boolean; ToothNumbers?: string };
   InsBenefitType: "ActiveCoverage" | "CoInsurance" | "Deductible" | "CoPayment" | "Exclusions" | "Limitations" | "WaitingPeriod";
   InsPending: { InsPendingNum?: number; PatNum?: number | null; PatNumSubscriber?: number | null; Ordinal?: number; Relationship?: Schemas["Relat"]; GroupNum?: string; GroupName?: string; Employer?: string; SubscriberID?: string; Phone?: string; CarrierName?: string };
   InsPendingToChoose: { InsPendingNum: number; PatNum: number; Ordinal: number; CarrierName: string; PatNumSubscriber: number; SubscriberName: Schemas["PatientNames"] | null; SubscriberID: string };
@@ -219,6 +229,12 @@ export interface Schemas {
   MessageGuarantor: { PatNum: number; Title: string; FName: string; LName: string; MiddleI: string; HmPhone: string; WkPhone: string; Address: string; Address2: string; City: string; State: string; Zip: string };
   MessageProcedure: { ProcNum: number; ProcDate: string | null; ProcCode: string; Descript: string };
   MessageReferral: { ReferralNum: number; IsDoctor: boolean; FName: string; LName: string; Telephone: string; Address: string; Address2: string; City: string; ST: string; Zip: string };
+  Mount: { MountNum?: number; PatNum?: number | null; DocCategory?: number | null; DateCreated?: string | null; Description?: string; Note?: string; Width?: number; Height?: number; ColorBack?: number; ProvNum?: number | null; ColorFore?: number; ColorTextBack?: number; FlipOnAcquire?: boolean; AdjModeAfterSeries?: boolean };
+  MountItem: { MountItemNum?: number; MountNum?: number | null; Xpos?: number; Ypos?: number; ItemOrder?: number; Width?: number; Height?: number; RotateOnAcquire?: number; ToothNumbers?: string; TextShowing?: string; FontSize?: number };
+  MountItemGuide: { MountItemGuideNum?: number; MountItemNum?: number | null; GuideLabel?: string; IsMirror?: boolean; SlotKind?: Schemas["MountSlotKind"] };
+  MountSlotKind: "Radiograph" | "Intraoral" | "Extraoral";
+  MountView: { Mount: Schemas["Mount"]; ETag: string; Items: Array<Schemas["MountItem"]>; Guides: Array<Schemas["MountItemGuide"]>; Documents: Array<Schemas["DocumentShown"]>; Drawings: Array<Schemas["ImageDrawingShown"]>; Covers: Schemas["Covers"] };
+  MountedImageRow: { DocNum: number; MountNum: number; MountItemNum: number; ItemOrder: number; DocCategory: number | null; Description: string; DateCreated: string | null; ImgType: Schemas["ImageType"]; FileName: string; IsSigned?: boolean; HasSmallPicture?: boolean; SmallPictureVersion?: string };
   MyTask: { Task: Schemas["Task"]; TaskETag: string; IsUnread: boolean; IsNew: boolean; LastNoteUserNum: number | null; IsListBlocked: boolean; IsListArchived: boolean; TaskListDescript?: string | null; About?: Schemas["TaskAbout"] | null };
   MyTaskList: { TaskListNums: Array<number>; Items: Array<Schemas["MyTask"]>; BlockedMakesSound: boolean; References?: Schemas["TaskReferences"]; ServerDateTime: Schemas["ServerDateTime"] };
   NextLink: string | null;
@@ -491,7 +507,9 @@ export interface Operations {
   getClearinghouseIntervention: { Path: { InterventionNum: number }; Answer: Schemas["ClearinghouseIntervention"] };
   getClearinghouseMailingDocument: { Path: { MailingNum: number }; Query?: { Part?: "Packet" | "ClaimForm" | "Attachments" | "Label" }; Answer: Blob };
   getDocumentFile: { Path: { DocNum: number }; Query?: { Attachment?: boolean; SheetNum?: number; SheetDefNum?: number; PatNum?: number; For?: Schemas["ImageChosenFor"]; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
+  getDocumentSignature: { Path: { DocNum: number }; Answer: Schemas["DocumentSignatureState"] };
   getDocumentThumbnail: { Path: { DocNum: number }; Query?: { For?: Schemas["ImageChosenFor"]; PatNum?: number; SheetNum?: number; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
+  getDocumentView: { Path: { DocNum: number }; Query?: { SheetNum?: number; SheetDefNum?: number; PatNum?: number; For?: Schemas["ImageChosenFor"]; TaskNum?: number; ClaimNum?: number }; Answer: Schemas["DocumentView"] };
   getEraAutoProcessedReport: { Query: { DateFrom: string; DateTo: string; Status?: Array<Schemas["X835Status"]>; CarrierName?: string; TransRefNum?: string; AmountFrom?: number; AmountTo?: number; ClinicNums?: Array<number>; AutomatableOnly?: boolean; AutoProcessed?: Array<Schemas["X835AutoProcessed"]>; Acknowledged?: boolean; Preauths?: boolean; ZeroPayments?: boolean; ItemsBefore?: string; Opened?: boolean }; Answer: Schemas["EraAutoProcessedReport"] };
   getEraClaimChoices: { Path: { EtransNum: number }; Query: { ClpSegmentIndex: number; TransactionSet?: string; PatNum?: number }; Answer: Schemas["EraClaimChoices"] };
   getEraEdit: { Path: { EtransNum: number }; Query?: { TransactionSet?: string; Opened?: boolean; FindFor?: Array<number>; Parts?: Array<"Sums" | "Print"> }; Answer: Schemas["EraEditData"] };
@@ -499,8 +517,10 @@ export interface Operations {
   getEtransEdit: { Path: { EtransNum: number }; Query?: { ForPrint?: boolean }; Answer: Schemas["EtransEdit"] };
   getEtransMessageText: { Path: { EtransMessageTextNum: number }; Query?: { ForPrint?: boolean }; Answer: Schemas["EtransMessageText"] };
   getFamilyModule: { Path: { PatNum: number }; Query?: { Parts?: Array<Schemas["FamilyModulePart"]> }; Answer: Schemas["FamilyModule"] };
+  getImagesModule: { Path: { PatNum: number }; Query?: { Parts?: Array<Schemas["ImagesModulePart"]>; DocNum?: number; MountNum?: number }; Answer: Schemas["ImagesModule"] };
   getInsPlansToChoose: { Path: { PatNum: number }; Query?: { ForForm?: boolean }; Answer: Schemas["InsPlansToChoose"] };
   getMountThumbnail: { Path: { MountNum: number }; Query?: { For?: Schemas["ImageChosenFor"]; PatNum?: number; SheetNum?: number; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
+  getMountView: { Path: { MountNum: number }; Query?: { SheetNum?: number; SheetDefNum?: number; PatNum?: number; For?: Schemas["ImageChosenFor"]; TaskNum?: number; ClaimNum?: number }; Answer: Schemas["MountView"] };
   getMyTasks: { Query?: { TaskNums?: Array<number>; ClinicNum?: number }; Answer: Schemas["MyTaskList"] };
   getPatientAppointments: { Path: { PatNum: number }; Query?: { WithOpenTasks?: boolean }; Answer: Schemas["PatientAppointments"] };
   getPatientInsuranceSummary: { Query: { PatNum: number; AsOf?: string }; Answer: Schemas["PatPlanSummary"] };
@@ -666,7 +686,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getClearinghouseIntervention: ["GET", "/clearinghouse/interventions/{InterventionNum}"],
   getClearinghouseMailingDocument: ["GET", "/clearinghouse/mailings/{MailingNum}/document"],
   getDocumentFile: ["GET", "/documents/{DocNum}/File"],
+  getDocumentSignature: ["GET", "/documents/{DocNum}/Signature"],
   getDocumentThumbnail: ["GET", "/documents/{DocNum}/Thumbnail"],
+  getDocumentView: ["GET", "/documents/{DocNum}/View"],
   getEraAutoProcessedReport: ["GET", "/etrans835s/AutoProcessed"],
   getEraClaimChoices: ["GET", "/etranss/{EtransNum}/ClaimChoices"],
   getEraEdit: ["GET", "/etranss/{EtransNum}/Era"],
@@ -674,8 +696,10 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getEtransEdit: ["GET", "/etranss/{EtransNum}/Edit"],
   getEtransMessageText: ["GET", "/etransmessagetexts/{EtransMessageTextNum}"],
   getFamilyModule: ["GET", "/familymodules/{PatNum}"],
+  getImagesModule: ["GET", "/imagesmodules/{PatNum}"],
   getInsPlansToChoose: ["GET", "/patients/{PatNum}/InsPlansToChoose"],
   getMountThumbnail: ["GET", "/mounts/{MountNum}/Thumbnail"],
+  getMountView: ["GET", "/mounts/{MountNum}/View"],
   getMyTasks: ["GET", "/tasks/Mine"],
   getPatientAppointments: ["GET", "/patients/{PatNum}/AppointmentsShown"],
   getPatientInsuranceSummary: ["GET", "/patplans/Summary"],
