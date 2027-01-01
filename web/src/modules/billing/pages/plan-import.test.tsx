@@ -157,3 +157,16 @@ test("who has died by the file gets the beginning of that day by the practice's 
   // In summer time.
   expect(of("POST /patients")[0]?.body).toMatchObject({ DateTimeDeceased: "2026-07-04T00:00:00-07:00" });
 });
+
+test("the races of a patient who is there already are replaced by those of the file", async () => {
+  const { of } = open("/insurance/plan-import", { has });
+  // The fifth part of the member's line, for everybody in this file.
+  await give(memberFile.replaceAll(/^(DMG\*D8\*\d+\*[MFU])~$/gm, "$1**B~"));
+  await list();
+  press("Import 5 members");
+  await answer("Import");
+  await screen.findByRole("heading", { name: "Done" });
+  const bodies = of("POST /patientraces/Replace").map(({ body }) => body);
+  expect(bodies.map(({ PatNum }) => PatNum)).toEqual([912, 913, 440]);
+  for (const { CdcrecCodes } of bodies) expect(CdcrecCodes).toEqual([expect.stringMatching(/^\d{4}-\d$/)]);
+});

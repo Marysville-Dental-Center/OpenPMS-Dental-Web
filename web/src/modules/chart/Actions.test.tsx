@@ -627,6 +627,25 @@ test("Sign Note says which will be signed and why others aren't", async () => {
 
 // ---- Views -----------------------------------------------------------------------------------------------------------------------------
 
+test("the chart views are put in another order, one step at a time", async () => {
+  const ChartViews = ["Usual", "Planned", "Everything"].map((Description, ItemOrder) => ({
+    ...{ ChartViewNum: 71 + ItemOrder, Description, ItemOrder, ProcStatuses: [], ObjectTypes: [] },
+    ...{ ShowProcNotes: true, IsAudit: false, SelectedTeethOnly: false, DatesShowing: "All", IsTpCharting: false },
+  }));
+  server.lists = { ChartViews } as never;
+  server.answer("POST /chartviews/SetOrder", { body: {} });
+  await openChart(server);
+  press("More for the progress notes");
+  fireEvent.click(screen.getByRole("menuitem", { name: "Edit Chart Views..." }));
+  const views = await panel("Chart Views");
+  // The first can't go up, and the last not down.
+  const why = (name: string) => within(views).getByRole("button", { name }).getAttribute("aria-disabled");
+  expect([why("Move Usual up"), why("Move Everything down"), why("Move Planned up")]).toEqual(["true", "true", null]);
+  press("Move Everything up", views);
+  await screen.findByText("Chart views: in their new order.");
+  expect(bodies()).toEqual([{ ChartViewNums: [71, 73, 72], MovedChartViewNum: 73 }]);
+});
+
 test("a new chart view begins with what shows, and is saved as a whole", async () => {
   server.answer("POST /chartviews/Save", { body: { ChartViewNum: 77 } });
   await openChart(server);

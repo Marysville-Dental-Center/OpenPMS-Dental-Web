@@ -141,6 +141,28 @@ test("a report that fails leaves the other graphs, and can be asked again", asyn
   await within(broken).findByRole("img");
 });
 
+test("past months of accounts receivable are worked out anew after a question, and the graph is read again", async () => {
+  answers["POST /graphs/AccountsReceivable/Reset"] = () => ({});
+  await start();
+  await drawing("Production - Last 12 Months");
+  // It is a part of arranging the graphs.
+  press("Setup");
+  await screen.findByLabelText("Name of this tab");
+  const count = (name: string) => asked.filter((one) => one.name === name).length;
+  const run = "POST /reports/Graph.AccountsReceivable/Run";
+  const before = count(run);
+  const reset = async (button: string) => {
+    press("More for this tab");
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^Reset Accounts Receivable/ }));
+    press(button, await screen.findByRole("dialog", { name: "Reset Accounts Receivable?" }));
+  };
+  await reset("Cancel");
+  expect(count("POST /graphs/AccountsReceivable/Reset")).toBe(0);
+  await reset("Reset");
+  await waitFor(() => expect(count("POST /graphs/AccountsReceivable/Reset")).toBe(1));
+  await waitFor(() => expect(count(run)).toBe(before + 1));
+});
+
 test("somebody looks at a graph another way, and nothing is saved", async () => {
   await start();
   await drawing("Income - Last 12 Months");

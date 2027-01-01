@@ -489,6 +489,26 @@ test("one's own address is put right over the message without Setup, and what on
   expect(screen.getByDisplayValue("Hello")).toBeTruthy();
 });
 
+test("refused, and then an image is added: the stored message gets its files anew before it goes", async () => {
+  sends = [{ status: 200, body: { SentOrReceived: "SendFailed", FailReason: "No such address", HtmlType: "Regular" } }];
+  await open({ PatNum: 912, Attach: [{ name: "x-ray.jpg", DocNum: 30 }] });
+  change(await textField(), "Hello");
+  press("Send");
+  await screen.findByText("Not sent. No such address");
+  press("Add image");
+  fireEvent.click(await screen.findByRole("button", { name: /Card/ }));
+  sends = [{ status: 200, body: {} }];
+  press("Send");
+  await isGone();
+  const files = saves().findIndex(({ path }) => path === "/emailmessages/801/Attachments");
+  const last = saves().findLastIndex(({ path }) => path === "/emailmessages/Send");
+  expect(files).toBeGreaterThan(-1);
+  expect(files).toBeLessThan(last);
+  expect(saves()[files]?.body).toEqual({
+    Attachments: expect.arrayContaining([expect.objectContaining({ DisplayedFileName: "card.jpg", DocNum: 31 })]),
+  });
+});
+
 test("it may have gone: it can't be changed any more, and goes again only after a question", async () => {
   const doubtful = { SentOrReceived: "SendFailed", IsSendInDoubt: true };
   sends = [

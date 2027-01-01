@@ -206,3 +206,60 @@ test("a claim is deleted with the version of when it was asked about", async () 
   await screen.findByText("The claim is deleted.");
   expect(of("POST /claims/48906/Delete")[0]?.headers.get("If-Match")).toBe('"c48906"');
 });
+
+test("a claim of the Windows app whose sending broke off: somebody says whether it went out, and No asks first", async () => {
+  const LegacySend = {
+    LegacySendNum: 61,
+    State: "Unknown",
+    DateTimeBegun: "2026-12-30T10:00:00-08:00",
+    DateTimeExpected: "2026-12-30T10:05:00-08:00",
+    UserNum: 1,
+    UserName: "Front Desk",
+    ComputerName: "FRONT-1",
+    IsResend: false,
+  };
+  const claim = (ClaimNum: number, PatName: string, LegacySendNum: number) => ({
+    ClaimNum,
+    PatNum: 912,
+    PatName,
+    ClaimStatus: "W",
+    DateService: "2026-12-29",
+    CarrierName: "Sample Insurance",
+    CarrierNum: 41,
+    ClinicNum: null,
+    ProvTreat: 21,
+    MedType: "Dental",
+    ClearinghouseNum: 1,
+    NoSendElect: "SendElect",
+    Ordinal: 1,
+    CanSendElect: true,
+    ProcCodes: ["EX001"],
+    CustomTracking: null,
+    HasIcd9: false,
+    UnconfirmedSend: null,
+    LegacySend: { ...LegacySend, LegacySendNum },
+    SecDateTEdit: "2026-12-30T07:00:00-08:00",
+  });
+  const { of } = open(address, {
+    has,
+    instead: ({ name }) => {
+      if (name === "GET /claims/ToSend")
+        return { Items: [claim(48901, "Demo, Ines", 61), claim(48902, "Demo, Leo", 62)], Covers: { PatNums: [912] } };
+      return name.endsWith("/Settle") ? {} : undefined;
+    },
+  });
+  await list();
+  const say = async (patient: string, entry: string) => {
+    fireEvent.contextMenu(row(patient).querySelector('[role="gridcell"]:last-child') as HTMLElement);
+    fireEvent.click(await screen.findByRole("menuitem", { name: entry }));
+  };
+  await say("Demo, Ines", "It went out");
+  await screen.findByText("The claim is marked as sent.");
+  expect(of("POST /claims/LegacySends/61/Settle")[0]?.body).toEqual({ Outcome: "Sent", ClaimNums: [48901] });
+  await say("Demo, Leo", "It did not go out");
+  const question = await screen.findByRole("dialog", { name: "Did it not go out?" });
+  expect(of("POST /claims/LegacySends/62/Settle")).toEqual([]);
+  fireEvent.click(within(question).getByRole("button", { name: "It did not go out" }));
+  await screen.findByText("The claim can be sent again.");
+  expect(of("POST /claims/LegacySends/62/Settle")[0]?.body).toEqual({ Outcome: "NotSent", ClaimNums: [48902] });
+});
