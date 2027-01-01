@@ -1,0 +1,96 @@
+# Prescriptions (`prescriptions`, `erx`)
+
+**Address** `/patients/{PatNum}/prescriptions`, and two panels that any page can open · **size** M · **phase** 3 · [parity.md](../parity.md#chart)
+
+A patient's prescriptions: **Rx Manage**, **New Rx** and **Edit Rx**, the monitoring service, and the way to the electronic prescribing service. Words and parts as in [ui.md](../ui.md).
+
+Read from the Windows app at 6db79b093: `FormRxManage`, `FormRxSelect`, `FormRxEdit`, `FormPharmacies`, `FormErx`, `Logic/RxAlertL`, `SheetFramework/SheetPrintingJob`, `WebBridges/PDMP`, and the
+buttons of `ControlChart`.
+
+**Status.** Built in `web/src/modules/prescriptions`. Not yet: a layout with a signature box, a picture of the patient or a field with a choice isn't printed here, and the page says so;
+what is set up to happen by itself after a new prescription, where its condition is about the prescription (controlled, with instructions, needs a procedure). The templates and their alerts are made in [the setup of the chart](../parity.md#setup), the pharmacies in the lists.
+
+| File | What |
+|---|---|
+| `rx.ts` | The fields, what a template fills in, who can prescribe, what the paper lacks, the words of an alert |
+| `useRx.ts`, `words.ts` | One prescription with its saves; what to say when one is refused |
+| `Prescriptions.tsx`, `Monitoring.tsx` | The list, and the card of the monitoring service |
+| `RxPanel.tsx`, `DrugField.tsx`, `AuditTrail.tsx` | New Rx and Edit Rx |
+| `sheet.ts`, `Paper.tsx`, `usePrinting.tsx` | Which layout, where its texts go, and the printer |
+| `ErxPanel.tsx`, `otherWindow.ts` | Electronic prescribing; another company's page in a window of its own |
+
+## Opening it from another page
+
+The page opens the patient's chart first, as the Chart module does.
+
+| From | With | Shows |
+|---|---|---|
+| **New Rx** of the Chart | `openPanel("prescriptions", { PatNum })` | A new one beside the page. Nothing is stored before Save |
+| A row of the progress notes | `openPanel("prescriptions", { PatNum, RxNum })` | That one |
+| **eRx** of the Chart | `openPanel("erx", { PatNum })` | The way to the prescribing service |
+| Pending Prescriptions, Refill Requests, Transaction Errors | `openPanel("erx", { PatNum, Page: "RefillsErrors" })` | The same, for the service's list |
+| Rx Manage | `/patients/{PatNum}/prescriptions` | The list |
+
+## The list
+
+| | Rule | Read in |
+|---|---|---|
+| Columns | Date, Drug, Sig, Disp, Refills, Provider, Notes, Missing Info. The newest first | `FormRxManage:33–78` |
+| **New:** Controlled | A mark beside the drug | |
+| Missing Info | Procedure, Days of Supply: when the practice wants a procedure on prescriptions (`RxHasProc`), the clinic too, and this one asks for it | `SheetPrinting.ValidateRxForSheet` |
+| Open | Double click | `FormRxManage:80–92` |
+| Print Selected | One on the layout for one, several together on the layout for several. Those without a provider are left out and named | `FormRxManage:95–156` |
+
+## New Rx and Edit Rx
+
+| Part | Rule | Read in |
+|---|---|---|
+| Drug | One's own words, or a template from the list below the field: **Controlled Only**, **Blank**. Each word is looked for in the name and in Disp | `FormRxSelect:40–60` |
+| A template | Fills in all but its own notes, which are about the drug. Who empties the field Drug lets it go | `FormRxSelect:147–165` |
+| Where the quality measures are on (`ShowFeatureEhr`) | No prescription without a template; Dosage Code; the provider is who is signed in, when that is one | `FormRxSelect:32–36`, `FormRxEdit:61–69` |
+| Alerts | What the practice's list says about the drug and the patient's problems, allergies and medications. It shows at once and whole, and is asked about before anything is saved | `RxAlertL:10–128` |
+| Provider | Persons of the clinic; only those with a DEA number, where the practice wants that (`RxHideProvsWithoutDEA`). First oneself, else the patient's | `FormRxEdit:179–226` |
+| Procedure | The planned ones, and those completed in the year before | `FormRxEdit:107–150` |
+| Save and Print | It is saved, then printed. A controlled one that lacks its procedure or its days is saved and not printed | `FormRxEdit:400–448` |
+| Under "…" | Pat Instr., Send Status, Audit Trail, Delete | `FormRxEdit:241–246`, `FormRxEdit:384–399` |
+| Printed by an earlier version | **View** in place of Print | `FormRxEdit:71–80`, `FormRxEdit:452–461` |
+| Who | New: `RxCreate`. Changing and deleting: `RxEdit` | `FormRxEdit:81–104` |
+
+**What a colleague changes** shows by itself. Where one has typed something else in the same field, that stays, and the panel names the field.
+
+**Controlled substances** are written as the others are. The DEA number is on the paper of a controlled one only; the API puts it there. The Windows app can have a printer of their own for
+them; here one chooses the printer in the browser's window.
+
+**After a new one** what the practice has set up to happen by itself is done (Automation, New Rx).
+
+## On paper
+
+The API fills the practice's layout (`fillSheet`), and the page draws it: texts, lines, frames, check marks and the practice's pictures. For one prescription it is the clinic's default, else the practice's
+(`SheetsDefaultRx`), else the one that is built in. For several, and for the patient's instructions, it is the first of its kind. A text that needs more lines than its place has pushes down what is below it, so that
+nothing of a prescription is cut off. What the page can't draw it names, and prints nothing then.
+
+After the browser's window for printing the page asks **Did the prescription print?** Only with Yes it counts as printed (`printRxPats`).
+
+## The monitoring service
+
+The card is there where a program link `PDMP` or `Bamboo` is on. It says who looked last and when, which comes from the records of these looks.
+
+- **Look up** asks the state's service once, at a click. Nothing is asked twice by itself, as each question is kept on record there.
+- `PDMP` answers with the report, which opens in a window of its own. `Bamboo` answers with its scores first, and the report opens at a second click.
+- The address of a report goes into that window and stays nowhere. When the browser opens no windows, the service isn't asked.
+
+## Electronic prescribing
+
+The service's page may not stand within this one, so it opens in a window of its own: **Open in Its Own Window**. The panel says whose page it is and for whom. Staff name the provider first for whom they
+prescribe. With **Close** the API asks the service what is new (`refreshErx`), and the page says what came into the Chart and what still waits there.
+
+Where the practice uses another service than DoseSpot, or its computers ask it themselves, the panel says that the Windows app is to be used.
+
+## Operations
+
+`listRxPats`, `getNewRxPatEdit`, `getRxPatEdit`, `createRxPat`, `updateRxPat`, `deleteRxPat`, `printRxPats`, `listRxDefs`, `listRxAlertMatches`, `listProviderClinics`, `getRecordAuditTrail`, `fillSheet`,
+`getSheetDefWhole`, `getPracticeFile`, `requestPdmpReport`, `openPdmpReport`, `openErxPage`, `refreshErx`.
+
+## Related
+
+[chart.md](chart.md) · [medical.md](medical.md)

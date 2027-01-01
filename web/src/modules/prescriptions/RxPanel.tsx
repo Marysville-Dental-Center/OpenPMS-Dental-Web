@@ -1,0 +1,556 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// New Rx and Edit Rx: one panel in place of two windows. A template fills in the rest; what the practice's list says about the drug and this
+// patient shows at once, and is asked about before anything is saved.
+import { useEffect, useRef, useState } from "react";
+import { useAutomations } from "../../app/automations/useAutomations";
+import { useApi } from "../../app/data";
+import { Link } from "../../app/Link";
+import { isPrefOn, type Lists, prefOf, useLists } from "../../app/lists";
+import { useTell } from "../../app/notice";
+import { useOpening } from "../../app/opening";
+import { useUnsaved } from "../../app/panel";
+import type { PanelProps } from "../../app/panels";
+import { nameOf, usePatients } from "../../app/patient";
+import { troubleOf } from "../../app/problems";
+import { useRights } from "../../app/rights";
+import { Bar } from "../../ui/Bar";
+import { Button, blockedText } from "../../ui/Button";
+import { Facts } from "../../ui/Card";
+import { DateField } from "../../ui/DateField";
+import { useAsk } from "../../ui/Dialog";
+import { useToday } from "../../ui/dates";
+import { CheckField, Fields, NoteField, TextField } from "../../ui/Field";
+import { useKeys } from "../../ui/keys";
+import { MenuButton, type MenuEntries } from "../../ui/Menu";
+import { Panel } from "../../ui/Panel";
+import { PickField } from "../../ui/PickField";
+import { Failed, Loading } from "../../ui/States";
+import type { Numbering } from "../../ui/tooth-chart/teeth";
+import { AuditTrail } from "./AuditTrail";
+import { DrugField } from "./DrugField";
+import styles from "./Prescriptions.module.css";
+import {
+  alertWords,
+  asksForProcedure,
+  type Faults,
+  faultsOf,
+  filledBy,
+  longest,
+  prescribers,
+  procedureText,
+  type RxFields,
+  type SendStatus,
+  sigFault,
+  statusNames,
+  type Template,
+  usualPrescriber,
+  type Window,
+} from "./rx";
+import { usePrinting } from "./usePrinting";
+import { useRx, useWindow } from "./useRx";
+
+const listNames = ["Providers", "ProviderClinicLinks", "Pharmacies", "Clinics", "Prefs", "ProcedureCodes"] as const;
+type RxLists = Lists<(typeof listNames)[number]>;
+const numberings: readonly Numbering[] = ["universal", "fdi", "haderup", "palmer"];
+const noTemplates: readonly Template[] = [];
+
+export function RxPanel({ inputs, onClose }: PanelProps<"prescriptions">) {
+  const { PatNum, RxNum } = inputs;
+  const opening = useOpening(PatNum);
+  const isOn = opening.isOpen;
+  const shown = useWindow(RxNum ? { RxNum } : { PatNum }, isOn);
+  const { lists, error: listError, refetch } = useLists(...listNames);
+  const { isKnown } = useRights();
+  const me = useApi("getAuthMe", {}).data?.data;
+  const templates = useApi(
+    "listRxDefs",
+    { Query: { Limit: 1000 } },
+    { isOn: isOn && !RxNum, old: { types: ["rxdef.*"] } },
+  );
+  const wantsDea = lists !== undefined && isPrefOn(lists.Prefs, "RxHideProvsWithoutDEA");
+  const numbers = useApi(
+    "listProviderClinics",
+    { Query: { Limit: 1000 } },
+    { isOn: isOn && wantsDea, old: { types: ["providerclinic.*", "provider.*"] } },
+  );
+  const window = shown.data?.data;
+  const error = opening.error ?? shown.error ?? listError ?? templates.error ?? numbers.error;
+  const isReady = lists && me && isKnown && (RxNum || templates.data) && (!wantsDea || numbers.data);
+  const status = (shown.error as { status?: number } | null)?.status;
+  if (window && isReady && status !== 403 && status !== 404)
+    return (
+      <Edit
+        shown={window}
+        PatNum={PatNum}
+        lists={lists}
+        own={me.User?.ProvNum || null}
+        templates={templates.data?.data.Items ?? noTemplates}
+        numbers={wantsDea ? (numbers.data?.data.Items ?? []) : null}
+        onClose={onClose}
+      />
+    );
+  const trouble = error ? troubleOf(error) : null;
+  const retry = () => {
+    if (opening.error) opening.retry();
+    if (shown.error) void shown.refetch();
+    if (listError) refetch();
+    if (templates.error) void templates.refetch();
+    if (numbers.error) void numbers.refetch();
+  };
+  return (
+    <Panel title={RxNum ? "Edit Rx" : "New Rx"} onClose={onClose}>
+      {trouble ? (
+        <Failed
+          title={status === 404 ? "This prescription no longer exists." : trouble.title}
+          request={trouble.request}
+          onRetry={retry}
+        >
+          {status !== 404 && <p>{trouble.text}</p>}
+        </Failed>
+      ) : (
+        <Loading>Reading the prescription</Loading>
+      )}
+    </Panel>
+  );
+}
+
+function Edit({
+  shown,
+  PatNum,
+  lists,
+  own,
+  templates,
+  numbers,
+  onClose,
+}: {
+  shown: Window;
+  PatNum: number;
+  lists: RxLists;
+  own: number | null;
+  templates: readonly Template[];
+  /** The numbers of the providers, where only those with a DEA number are offered. */
+  numbers: readonly { ProvNum?: number | null; ClinicNum?: number | null; DEANum?: string }[] | null;
+  onClose: () => void;
+}) {
+  const today = useToday();
+  const ask = useAsk();
+  const tell = useTell();
+  const rights = useRights();
+  const { Prefs, Providers, Pharmacies, Clinics, ProcedureCodes } = lists;
+  const isEhr = isPrefOn(Prefs, "ShowFeatureEhr");
+  const hasProcedures = isPrefOn(Prefs, "RxHasProc");
+  const hasClinics = prefOf(Prefs, "EasyNoClinics") === "0";
+
+  const choicesAt = (ClinicNum: number | null, stored: number | null) => {
+    const withDea =
+      numbers &&
+      new Set(
+        numbers
+          .filter((one) => one.DEANum && (!one.ClinicNum || one.ClinicNum === ClinicNum))
+          .map((one) => one.ProvNum ?? 0),
+      );
+    return prescribers({ lists, hasClinics, ClinicNum, own, stored, withDea });
+  };
+  /** Once: what it begins with doesn't change under what is typed. */
+  const [first] = useState(() => ({
+    ProvNum: usualPrescriber(choicesAt(shown.PatientClinicNum, null), own, shown.PriProv),
+  }));
+  const one = useRx(shown, first, today);
+  const { rx, mine, set, window, isUnsaved } = one;
+  useUnsaved(isUnsaved);
+  const wasNew = shown.RxPat === null;
+  const why = blockedText(rights.missing(wasNew ? "RxCreate" : "RxEdit"));
+  const readOnly = why !== undefined;
+  const providers = choicesAt(mine.ClinicNum, rx?.ProvNum || null);
+  const isOrderEntry = isEhr && !rx && Providers.some((him) => him.ProvNum === own && !him.IsSecondary);
+
+  const [template, setTemplate] = useState<Template | null>(null);
+  const RxDefNum = template?.RxDefNum ?? 0;
+  const alerts = useApi(
+    "listRxAlertMatches",
+    { Path: { RxDefNum }, Query: { PatNum } },
+    {
+      isOn: RxDefNum !== 0 && !rx,
+      old: { types: ["rxalert.*", "allergy.*", "disease.*", "medicationpat.*"] },
+    },
+  );
+  const isHighOnly = isPrefOn(Prefs, "EhrRxAlertHighSeverity");
+  const warnings = template && !rx ? alertWords(alerts.data?.data.Items ?? [], isHighOnly) : [];
+  /** The template whose alerts a person has read and gone on. */
+  const accepted = useRef(0);
+
+  const [trouble, setTrouble] = useState("");
+  const [faults, setFaults] = useState<Faults>({});
+  const [dateFault, setDateFault] = useState<string | null>(null);
+  const [isTrail, setTrail] = useState(false);
+  const automations = useAutomations({ screens: () => [], readAgain: () => {} });
+  const printing = usePrinting(PatNum, mine.ClinicNum);
+  const drug = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (wasNew) drug.current?.focus();
+  }, [wasNew]);
+  const patient = usePatients([PatNum]).rows?.[0];
+  const isBusy = one.isSaving || printing.isPrinting;
+
+  const change = (next: Partial<RxFields>) => {
+    set(next);
+    setTrouble("");
+    setFaults((before) => ({ ...before, ...Object.fromEntries(Object.keys(next).map((field) => [field, null])) }));
+  };
+  const pick = (next: Template) => {
+    setTemplate(next);
+    change(filledBy(next, asksForProcedure(lists, mine.ClinicNum)));
+  };
+  const blank = () => {
+    if (template) change(filledBy({}, asksForProcedure(lists, mine.ClinicNum)));
+    setTemplate(null);
+    drug.current?.focus();
+  };
+
+  /** Whether somebody has read what the list says about this drug and this patient, and goes on. */
+  const mayGoOn = async (): Promise<boolean> => {
+    if (!template || rx || accepted.current === RxDefNum) return true;
+    const answer = alerts.data ?? (await alerts.refetch({ cancelRefetch: false })).data;
+    if (!answer) {
+      setTrouble("The alerts of this template couldn't be read. Nothing is saved yet; try it again.");
+      return false;
+    }
+    const words = alertWords(answer.data.Items, isHighOnly);
+    const isYes =
+      words.length === 0 ||
+      (await ask({
+        title: "Alert",
+        text: words.map((text) => <p key={text}>{text}</p>),
+        yes: "Continue anyway",
+        no: "Go back",
+        isCareful: true,
+      }));
+    if (isYes) accepted.current = RxDefNum;
+    return isYes;
+  };
+  /** What is stored now, or nothing when it isn't. */
+  const store = async () => {
+    if (isBusy) return undefined;
+    setTrouble("");
+    const found = { ...faultsOf(mine, rx !== undefined && !rx.RxDate), ...(dateFault && { RxDate: dateFault }) };
+    setFaults(found);
+    if (Object.values(found).some(Boolean)) {
+      setTrouble("Please fix data entry errors first.");
+      return undefined;
+    }
+    if (isEhr && !rx && !template) {
+      setTrouble("Please select Rx first.");
+      return undefined;
+    }
+    if (!(await mayGoOn())) return undefined;
+    const saved = await one.save(template ? RxDefNum : null);
+    if (!("trouble" in saved)) return saved;
+    setTrouble(saved.trouble);
+    return undefined;
+  };
+  const afterNew = () => automations.run(PatNum, [{ Trigger: "RxCreate" }]);
+  const save = async () => {
+    const stored = await store();
+    if (!stored) return;
+    tell({ kind: "done", text: `${stored.rx.Drug || "The prescription"}: saved.` });
+    if (stored.isNew) await afterNew();
+    onClose();
+  };
+  const saveAndPrint = async () => {
+    const stored = await store();
+    if (!stored) return;
+    const isPrinted = await printing.print([stored.rx]);
+    if (stored.isNew) await afterNew();
+    if (isPrinted) onClose();
+  };
+  const remove = async () => {
+    const isYes = await ask({
+      title: "Delete Prescription?",
+      text: "It stays in the patient's medications. Nothing brings the prescription back.",
+      yes: "Delete",
+      isDanger: true,
+    });
+    if (!isYes) return;
+    const fault = await one.remove();
+    if (fault) setTrouble(fault.trouble);
+    else {
+      tell({ kind: "done", text: "The prescription is deleted." });
+      onClose();
+    }
+  };
+  useKeys(readOnly ? [] : [{ keys: "Ctrl+S", does: "Save", run: () => void save() }]);
+
+  if (isTrail && rx?.RxNum)
+    return <AuditTrail PatNum={PatNum} RxNum={rx.RxNum} onBack={() => setTrail(false)} onClose={onClose} />;
+
+  const blocked = why ? { why } : {};
+  const more: MenuEntries = [
+    {
+      text: "Pat Instr.",
+      icon: "print",
+      ...(!rx && blocked),
+      onSelect: async () => {
+        const stored = readOnly && rx ? { rx, isNew: false } : await store();
+        if (!stored) return;
+        await printing.printInstructions(stored.rx);
+        if (stored.isNew) await afterNew();
+      },
+    },
+    {
+      text: "Send Status",
+      note: statusNames[mine.SendStatus],
+      ...blocked,
+      entries: (Object.keys(statusNames) as SendStatus[]).map((status) => ({
+        text: statusNames[status],
+        isChecked: status === mine.SendStatus,
+        onSelect: () => change({ SendStatus: status }),
+      })),
+    },
+    ...(rx
+      ? ([
+          { text: "Audit Trail", icon: "history", onSelect: () => setTrail(true) },
+          "line",
+          {
+            text: "Delete",
+            icon: "delete",
+            isDanger: true,
+            ...blockedOf(rights.missing("RxEdit")),
+            onSelect: () => void remove(),
+          },
+        ] as const)
+      : []),
+  ];
+  const text = (field: "Disp" | "Refills" | "Notes" | "DosageCode", label: string, isWide = false) => (
+    <TextField
+      label={label}
+      isWide={isWide}
+      value={mine[field]}
+      maxLength={longest[field]}
+      readOnly={readOnly}
+      onChange={(value) => change({ [field]: value })}
+    />
+  );
+  const choices = providers.map(({ ProvNum, Abbr, FName, LName, IsHidden }) => ({
+    value: ProvNum,
+    short: Abbr,
+    text: [FName, LName].filter(Boolean).join(" ") || Abbr,
+    isHidden: IsHidden,
+  }));
+  return (
+    <Panel
+      title={rx ? "Edit Rx" : "New Rx"}
+      about={patient && nameOf(patient)}
+      isUnsaved={isUnsaved}
+      message={
+        (why || trouble || one.clashes.length > 0) && (
+          <>
+            {why && <Bar kind="info">{why}</Bar>}
+            {trouble && <Bar kind="danger">{trouble}</Bar>}
+            {one.clashes.length > 0 && (
+              <Bar kind="warning">
+                {`Someone else has changed ${one.clashes.join(", ")} meanwhile. Yours still stands here; saving puts it in place of theirs.`}
+              </Bar>
+            )}
+          </>
+        )
+      }
+      buttons={
+        <>
+          {!readOnly && !window.SheetNum && (
+            <Button kind="primary" busy={isBusy} onPress={() => void saveAndPrint()}>
+              Save and Print
+            </Button>
+          )}
+          {!readOnly && (
+            <Button kind={window.SheetNum ? "primary" : "plain"} busy={isBusy} onPress={() => void save()}>
+              Save
+            </Button>
+          )}
+          <span className={styles.space} />
+          <MenuButton icon="more" iconOnly iconAfter={undefined} entries={more}>
+            More for this prescription
+          </MenuButton>
+        </>
+      }
+      onClose={onClose}
+    >
+      <div className={styles.panel}>
+        {warnings.map((words) => (
+          <Bar
+            key={words}
+            kind="danger"
+            actions={
+              <Button kind="link" onPress={blank}>
+                Choose another
+              </Button>
+            }
+          >
+            {words}
+          </Bar>
+        ))}
+        {alerts.error && template && !rx ? (
+          <Bar kind="warning" actions={<Button onPress={() => void alerts.refetch()}>Retry</Button>}>
+            The alerts of this template couldn't be read.
+          </Bar>
+        ) : null}
+        {isEhr && template && !rx && !template.RxCui && (
+          <Bar kind="warning">
+            The selected prescription is missing an RxNorm. Prescriptions without RxNorms cannot be exported in EHR
+            documents.
+          </Bar>
+        )}
+        {window.SheetNum && (
+          <Bar kind="info" actions={<Link to={`/forms/${window.SheetNum}`}>View</Link>}>
+            This Rx has already been printed.
+          </Bar>
+        )}
+        <Fields>
+          <DrugField
+            ref={drug}
+            value={mine.Drug}
+            readOnly={readOnly}
+            templates={rx ? noTemplates : templates}
+            hint={hintOf(Boolean(rx), templates.length, template, isEhr)}
+            onPick={pick}
+            onBlank={isEhr ? undefined : blank}
+            onChange={(Drug) => {
+              // Another name, written anew, has nothing to do with the template any more.
+              if (!Drug && template && !isEhr) setTemplate(null);
+              change({ Drug });
+            }}
+          />
+          <NoteField
+            label="Sig"
+            rows={2}
+            value={mine.Sig}
+            readOnly={readOnly}
+            fault={sigFault(mine.Sig)}
+            onChange={(Sig) => change({ Sig })}
+          />
+          {text("Disp", "Disp")}
+          {text("Refills", "Refills")}
+          {hasProcedures && (
+            <TextField
+              label="Days of Supply"
+              inputMode="decimal"
+              value={mine.DaysOfSupply}
+              fault={faults.DaysOfSupply}
+              readOnly={readOnly}
+              onChange={(DaysOfSupply) => change({ DaysOfSupply })}
+            />
+          )}
+          <DateField
+            label="Date"
+            value={mine.RxDate}
+            fault={faults.RxDate}
+            readOnly={readOnly}
+            onChange={(RxDate, fault) => {
+              change({ RxDate });
+              setDateFault(fault);
+            }}
+          />
+          <PickField
+            label="Provider"
+            value={mine.ProvNum}
+            choices={choices}
+            readOnly={readOnly || isOrderEntry}
+            hint={isOrderEntry ? "Computerized Provider Order Entry" : undefined}
+            fault={choices.length === 0 ? "No providers available from clinic with a DEA#" : faults.ProvNum}
+            onChange={(ProvNum) => change({ ProvNum })}
+          />
+          <PickField
+            label="Pharmacy"
+            value={mine.PharmacyNum}
+            canBeNone
+            choices={Pharmacies.map(({ PharmacyNum, StoreName, City }) => ({
+              value: PharmacyNum,
+              text: StoreName,
+              about: City || undefined,
+            }))}
+            readOnly={readOnly}
+            onChange={(PharmacyNum) => change({ PharmacyNum })}
+          />
+          {hasClinics && (
+            <PickField
+              label="Clinic"
+              value={mine.ClinicNum}
+              canBeNone
+              none="Unassigned"
+              choices={Clinics.map(({ ClinicNum, Abbr, IsHidden }) => ({
+                value: ClinicNum,
+                text: Abbr,
+                isHidden: IsHidden,
+              }))}
+              readOnly={readOnly}
+              onChange={(ClinicNum) => {
+                const there = choicesAt(ClinicNum, rx?.ProvNum || null);
+                const isThere = there.some((him) => him.ProvNum === mine.ProvNum);
+                change({ ClinicNum, ...(!isThere && { ProvNum: usualPrescriber(there, own, window.PriProv) }) });
+              }}
+            />
+          )}
+          <NoteField
+            label="Patient Instructions"
+            rows={2}
+            value={mine.PatientInstruction}
+            readOnly={readOnly}
+            onChange={(PatientInstruction) => change({ PatientInstruction })}
+          />
+          {text("Notes", "Notes (will not show on printout)", true)}
+          {isEhr && text("DosageCode", "Dosage Code")}
+          {hasProcedures && (
+            <PickField
+              label="Procedure"
+              isWide
+              value={mine.ProcNum || null}
+              canBeNone
+              none="none"
+              choices={window.Procedures.map((procedure) => ({
+                value: procedure.ProcNum,
+                text: procedureText(
+                  procedure,
+                  ProcedureCodes,
+                  numberings[Number(prefOf(Prefs, "UseInternationalToothNumbers"))] ?? "universal",
+                ),
+              }))}
+              readOnly={readOnly}
+              onChange={(ProcNum) => change({ ProcNum: ProcNum ?? 0 })}
+            />
+          )}
+        </Fields>
+        <div className={styles.checks}>
+          <CheckField
+            label="Controlled Substance"
+            checked={mine.IsControlled}
+            readOnly={readOnly}
+            onChange={(IsControlled) => change({ IsControlled })}
+          />
+          {hasProcedures && (
+            <CheckField
+              label="Is Proc Required"
+              checked={mine.IsProcRequired}
+              readOnly={readOnly}
+              onChange={(IsProcRequired) => change({ IsProcRequired })}
+            />
+          )}
+        </div>
+        {rx?.ErxPharmacyInfo && <Facts facts={[{ name: "Erx Pharmacy Info", value: rx.ErxPharmacyInfo }]} />}
+      </div>
+      {automations.dialog}
+      {printing.paper}
+    </Panel>
+  );
+}
+
+const blockedOf = (blocked: Parameters<typeof blockedText>[0]) => {
+  const why = blockedText(blocked);
+  return why ? { why } : {};
+};
+
+function hintOf(isStored: boolean, count: number, template: Template | null, isEhr: boolean): string | undefined {
+  if (isStored) return undefined;
+  if (template) return `From the template ${template.Drug}.`;
+  const many = `${count} ${count === 1 ? "template" : "templates"}`;
+  if (isEhr) return `Choose one of ${many}.`;
+  return count > 0 ? `A template or your own words. ${many}.` : "In your own words. The practice has no templates yet.";
+}

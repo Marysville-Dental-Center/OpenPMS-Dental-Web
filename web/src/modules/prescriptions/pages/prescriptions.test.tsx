@@ -1,0 +1,421 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Rx Manage in the frame: the list, New Rx with a template and its alert, printing, and the services of other companies.
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { open, refuse } from "../testing";
+
+giveSizes();
+const printed = vi.fn(() => void window.dispatchEvent(new Event("afterprint")));
+beforeEach(() => {
+  printed.mockClear();
+  vi.stubGlobal("print", printed);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+type Inside = ReturnType<typeof within>;
+const click = (element: HTMLElement) => act(async () => void fireEvent.click(element));
+const press = (name: string | RegExp, inside: Inside = screen as never) => click(inside.getByRole("button", { name }));
+const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
+const panel = async (name: string | RegExp) => within(await screen.findByRole("complementary", { name }));
+const dialog = async (name: string | RegExp) => within(await screen.findByRole("dialog", { name }));
+const list = () => screen.findByRole("grid", { name: "Prescriptions" });
+const textIn = (field: HTMLElement) => (field as HTMLInputElement).value;
+/** The panel, once what it shows has been read: until then another one with the same name stands there. */
+const filled = async (name: string) => {
+  await screen.findByRole("combobox", { name: "Drug" });
+  return panel(name);
+};
+const openRow = async (name: string, at = 0) => {
+  await list();
+  const cell = screen.getAllByRole("gridcell", { name })[at] as HTMLElement;
+  await act(async () => void fireEvent.doubleClick(cell));
+  return filled("Edit Rx");
+};
+/** New Rx with the template of these words. */
+const withTemplate = async (words: string) => {
+  await list();
+  await press("New Rx");
+  const edit = await filled("New Rx");
+  const drug = await edit.findByRole("combobox", { name: "Drug" });
+  await click(drug);
+  type(drug, words);
+  await click(edit.getAllByRole("option")[0] as HTMLElement);
+  return edit;
+};
+/** Another company's window, as the browser gives it. */
+const otherWindow = () => {
+  const replace = vi.fn();
+  const close = vi.fn();
+  const opened = { opener: window, location: { replace }, close };
+  vi.spyOn(window, "open").mockReturnValue(opened as never);
+  return { opened, replace, close };
+};
+
+test("the patient's chart is opened first, and then the list shows with what is missing", async () => {
+  const { asked } = open("/patients/912/prescriptions");
+  await list();
+  const names = asked.map((one) => one.name);
+  expect(names.indexOf("GET /chartmodules/912")).toBeLessThan(names.indexOf("GET /rxpats"));
+  expect(names).toContain("GET /chartmodules/912");
+  expect(screen.getByText("6 prescriptions")).toBeTruthy();
+  const row = within(screen.getByRole("gridcell", { name: "Days of Supply" }).closest("[role=row]") as HTMLElement);
+  expect(row.getByText("Controlled")).toBeTruthy();
+  expect(screen.getByText("Last looked up by Dr. Example on 05/14/2026.")).toBeTruthy();
+  await expectNoAxeFaults();
+});
+
+test("nothing else is read when the chart may not be opened", async () => {
+  const { of } = open("/patients/912/prescriptions", {
+    instead: ({ name }) => {
+      if (name === "GET /chartmodules/912") throw refuse(403, "permission_denied", "Not permitted");
+      return undefined;
+    },
+  });
+  expect(await screen.findByRole("heading", { name: "Not permitted" })).toBeTruthy();
+  expect(of("GET /rxpats")).toHaveLength(0);
+});
+
+test("a template fills in the rest; its alert shows at once and is asked about before anything is saved", async () => {
+  const { of } = open("/patients/912/prescriptions");
+  const edit = await withTemplate("caps 250");
+  expect(textIn(edit.getByLabelText("Sig"))).toBe("1 capsule 3 times a day until all are taken");
+  expect(textIn(edit.getByLabelText("Disp"))).toBe("21");
+  expect(await edit.findByText("This patient has the following allergies: made-up pills.")).toBeTruthy();
+  await expectNoAxeFaults();
+  await press("Save", edit);
+  await press("Go back", await dialog("Alert"));
+  expect(of("POST /rxpats")).toHaveLength(0);
+  await press("Save", edit);
+  await press("Continue anyway", await dialog("Alert"));
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  const [save] = of("POST /rxpats");
+  expect(save?.headers.get("Idempotency-Key")).toBeTruthy();
+  expect(save?.body).toMatchObject({
+    PatNum: 912,
+    RxDefNum: 1,
+    RxDate: "2026-12-31",
+    Drug: "Sample capsules 250 mg",
+    ProvNum: 1,
+    DaysOfSupply: 0,
+    SendStatus: "Unsent",
+  });
+  expect(await screen.findByText("7 prescriptions")).toBeTruthy();
+});
+
+test("Choose another empties what the template filled in", async () => {
+  const { of } = open("/patients/912/prescriptions");
+  const edit = await withTemplate("caps 250");
+  type(edit.getByLabelText(/^Notes/), "Made-up note");
+  await edit.findByText(/made-up pills/);
+  await press("Choose another", edit);
+  expect(textIn(edit.getByRole("combobox", { name: "Drug" }))).toBe("");
+  expect(textIn(edit.getByLabelText("Sig"))).toBe("");
+  expect(textIn(edit.getByLabelText(/^Notes/))).toBe("Made-up note");
+  expect(edit.queryByText(/made-up pills/)).toBeNull();
+  // In one's own words there is no template, and no alert.
+  type(edit.getByRole("combobox", { name: "Drug" }), "My own words");
+  await press("Save", edit);
+  await waitFor(() => expect(of("POST /rxpats")).toHaveLength(1));
+  expect(of("POST /rxpats")[0]?.body).toMatchObject({ Drug: "My own words", Notes: "Made-up note" });
+  expect(of("POST /rxpats")[0]?.body).not.toHaveProperty("RxDefNum");
+});
+
+test("without the alerts nothing is saved", async () => {
+  const { of } = open("/patients/912/prescriptions", {
+    instead: ({ name }) => {
+      if (name.endsWith("/AlertMatches")) throw refuse(403, "permission_denied");
+      return undefined;
+    },
+  });
+  const edit = await withTemplate("caps 250");
+  await edit.findByText("The alerts of this template couldn't be read.");
+  await press("Save", edit);
+  await edit.findByText(/Nothing is saved yet/);
+  expect(of("POST /rxpats")).toHaveLength(0);
+});
+
+test("the templates by key, and only the controlled ones", async () => {
+  open("/patients/912/prescriptions");
+  await list();
+  await press("New Rx");
+  const edit = await filled("New Rx");
+  const drug = await edit.findByRole("combobox", { name: "Drug" });
+  await click(drug);
+  expect(edit.getAllByRole("option")).toHaveLength(5);
+  await click(edit.getByLabelText("Controlled Only"));
+  expect(edit.getAllByRole("option")).toHaveLength(1);
+  fireEvent.keyDown(drug, { key: "ArrowDown" });
+  await act(async () => void fireEvent.keyDown(drug, { key: "Enter" }));
+  expect(textIn(drug)).toBe("Sample tablets 5 mg");
+  expect((edit.getByLabelText("Controlled Substance") as HTMLInputElement).checked).toBe(true);
+  expect((edit.getByLabelText("Is Proc Required") as HTMLInputElement).checked).toBe(true);
+  // What a template says about its drug isn't the patient's note.
+  expect(textIn(edit.getByLabelText(/^Notes/))).toBe("");
+});
+
+test("a controlled one isn't printed without its procedure and the days; it is saved, and stays open", async () => {
+  const { of } = open("/patients/912/prescriptions");
+  const edit = await withTemplate("tablets");
+  await press("Save and Print", edit);
+  expect(
+    await screen.findByText("Not printed. Cannot print until missing info is fixed: Procedure, Days of Supply."),
+  ).toBeTruthy();
+  expect(printed).not.toHaveBeenCalled();
+  expect(of("POST /rxpats")).toHaveLength(1);
+  const there = await filled("Edit Rx");
+  type(there.getByLabelText("Days of Supply"), "3");
+  await click(there.getByRole("combobox", { name: "Procedure" }));
+  await click(there.getByRole("option", { name: "Completed 05/14/2026 · Sample crown, 14" }));
+  await press("Save and Print", there);
+  await dialog("Did the prescription print?");
+  // The second save changes the one that is there, and no other is made.
+  expect(of("POST /rxpats")).toHaveLength(1);
+  const number = of("POST /sheets/Fill")[0]?.body.RxNums[0];
+  expect(of(`PUT /rxpats/${number}`).map((one) => one.body)).toEqual([{ DaysOfSupply: 3, ProcNum: 8801 }]);
+});
+
+test("Save and Print: the layout on paper, and it counts as printed when a person says so", async () => {
+  let paper: Element | null = null;
+  printed.mockImplementation(() => {
+    paper = document.querySelector("[data-paper]");
+    expect(paper?.textContent).toContain("Ines Demo");
+    expect(paper?.textContent).toContain("Sample rinse 0.1%");
+    window.dispatchEvent(new Event("afterprint"));
+  });
+  const { of } = open("/patients/912/prescriptions");
+  const edit = await withTemplate("rinse");
+  await press("Save and Print", edit);
+  const question = await dialog("Did the prescription print?");
+  expect(printed).toHaveBeenCalledOnce();
+  expect(document.querySelector("[data-paper]")).toBeNull();
+  expect(of("POST /sheets/Fill")[0]?.body).toEqual({
+    BuiltIn: "Rx",
+    PatNum: 912,
+    ClinicNum: null,
+    RxNums: [expect.any(Number)],
+  });
+  expect(of("POST /rxpats/Print")).toHaveLength(0);
+  await press("Yes, it is printed", question);
+  await waitFor(() => expect(of("POST /rxpats/Print")).toHaveLength(1));
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+});
+
+test("several: on one layout, without the one that has no provider", async () => {
+  const { of } = open("/patients/912/prescriptions");
+  await list();
+  const boxOf = (day: string, at = 0) =>
+    screen
+      .getAllByRole("gridcell", { name: day })
+      [at]?.closest("[role=row]")
+      ?.querySelector("[data-check]") as HTMLElement;
+  await act(async () => void fireEvent.click(boxOf("11/12/2026"), { detail: 1 }));
+  await act(async () => void fireEvent.click(boxOf("11/12/2026", 1), { detail: 1 }));
+  await act(async () => void fireEvent.click(boxOf("06/03/2019"), { detail: 1 }));
+  await press("Print Selected");
+  const question = await dialog("Did all 2 prescriptions print?");
+  expect(question.getByText(/do not have a provider: 06\/03\/2019 Sample capsules 250 mg/)).toBeTruthy();
+  expect(of("POST /sheets/Fill").map((one) => one.body)).toEqual([
+    { BuiltIn: "RxMulti", PatNum: 912, ClinicNum: null, RxNums: [302, 301] },
+  ]);
+  await press("No", question);
+  expect(of("POST /rxpats/Print")).toHaveLength(0);
+});
+
+test("Edit Rx: only what is changed goes, with the version, and the audit trail keeps what is typed", async () => {
+  const { of } = open("/patients/912/prescriptions");
+  const edit = await openRow("Sample rinse 0.1%");
+  type(await edit.findByLabelText("Refills"), "1");
+  await press("More for this prescription", edit);
+  await click(screen.getByRole("menuitem", { name: /Audit Trail/ }));
+  const trail = await panel("Audit Trail for Rx");
+  expect(await trail.findByText(/CREATED\(Sample rinse/)).toBeTruthy();
+  await press("Back", trail);
+  const again = await filled("Edit Rx");
+  expect(textIn(again.getByLabelText("Refills"))).toBe("1");
+  await press("More for this prescription", again);
+  await click(screen.getByRole("menuitem", { name: /Send Status/ }));
+  await click(screen.getByRole("menuitemradio", { name: "Faxed" }));
+  await press("Save", again);
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  const [save] = of("PUT /rxpats/302");
+  expect(save?.headers.get("If-Match")).toBe('"r1"');
+  expect(save?.body).toEqual({ Refills: "1", SendStatus: "Faxed" });
+});
+
+test("somebody else was faster: theirs shows beside what one typed, and a person saves again", async () => {
+  let isChanged = false;
+  const { of } = open("/patients/912/prescriptions", {
+    instead: ({ name }) => {
+      if (name === "PUT /rxpats/302" && !isChanged) {
+        isChanged = true;
+        throw refuse(412, "precondition_failed");
+      }
+      if (name !== "GET /rxpats/302/EditData" || !isChanged) return undefined;
+      const RxPat = { RxNum: 302, PatNum: 912, RxDate: "2026-11-12", Drug: "Theirs", Refills: "9", ProvNum: 1 };
+      return { PatNum: 912, RxPat, RowETag: '"r9"', SheetNum: null, PriProv: 1, Procedures: [] };
+    },
+  });
+  const edit = await openRow("Sample rinse 0.1%");
+  type(await edit.findByLabelText("Refills"), "1");
+  await press("Save", edit);
+  await edit.findByText(/Someone else changed this just now/);
+  expect(textIn(edit.getByRole("combobox", { name: "Drug" }))).toBe("Theirs");
+  expect(textIn(edit.getByLabelText("Refills"))).toBe("1");
+  expect(edit.getByText(/Someone else has changed Refills meanwhile/)).toBeTruthy();
+  await press("Save", edit);
+  await waitFor(() => expect(of("PUT /rxpats/302")).toHaveLength(2));
+  expect(of("PUT /rxpats/302")[1]?.headers.get("If-Match")).toBe('"r9"');
+  expect(of("PUT /rxpats/302")[1]?.body).toEqual({ Refills: "1" });
+});
+
+test("a new one of which nobody knows whether it was saved isn't sent again by itself", async () => {
+  const { of } = open("/patients/912/prescriptions", {
+    instead: ({ name }) => {
+      if (name === "POST /rxpats") throw refuse(503, "save_in_doubt");
+      return undefined;
+    },
+  });
+  const edit = await withTemplate("rinse");
+  await press("Save", edit);
+  await edit.findByRole("alert");
+  const keys = () => of("POST /rxpats").map((one) => one.headers.get("Idempotency-Key"));
+  expect(keys()).toHaveLength(1);
+  // A person's second try is the same save, so the API does it once at most.
+  await press("Save", edit);
+  await waitFor(() => expect(keys()).toHaveLength(2));
+  expect(new Set(keys()).size).toBe(1);
+});
+
+test("a refusal in the old window's words", async () => {
+  open("/patients/912/prescriptions", {
+    instead: ({ name }) => {
+      if (name === "POST /rxpats") throw refuse(422, "provider_term");
+      return undefined;
+    },
+  });
+  const edit = await withTemplate("rinse");
+  await press("Save", edit);
+  await edit.findByText(/The provider selected has a Term Date prior to today/);
+});
+
+test("Delete is asked about", async () => {
+  const { of } = open("/patients/912/prescriptions");
+  const edit = await openRow("Sample rinse 0.1%");
+  await edit.findByLabelText("Refills");
+  await press("More for this prescription", edit);
+  await click(screen.getByRole("menuitem", { name: "Delete" }));
+  await press("Delete", await dialog("Delete Prescription?"));
+  expect(await screen.findByText("5 prescriptions")).toBeTruthy();
+  expect(of("DELETE /rxpats/302")[0]?.headers.get("If-Match")).toBe('"r1"');
+});
+
+test("without the permissions one can look, and it says what is missing", async () => {
+  open("/patients/912/prescriptions", { has: ["ChartModule"] });
+  const edit = await openRow("Sample rinse 0.1%");
+  expect(await edit.findByText(/You need the permission/)).toBeTruthy();
+  expect(edit.queryByRole("button", { name: /^Save/ })).toBeNull();
+  expect((edit.getByLabelText("Refills") as HTMLInputElement).readOnly).toBe(true);
+});
+
+test("where each prescription needs a template, there is no blank one, and the provider is fixed", async () => {
+  const { of } = open("/patients/912/prescriptions", {
+    user: { EmployeeNum: null, ProvNum: 2 },
+    more: { Prefs: [{ PrefName: "ShowFeatureEhr", ValueString: "1" }] },
+  });
+  await list();
+  await press("New Rx");
+  const edit = await filled("New Rx");
+  const drug = await edit.findByRole("combobox", { name: "Drug" });
+  expect(edit.getByText("Computerized Provider Order Entry")).toBeTruthy();
+  expect(edit.getByRole("combobox", { name: "Provider" }).textContent).toContain("Sam Sample");
+  await click(drug);
+  expect(edit.queryByRole("button", { name: "Blank" })).toBeNull();
+  type(drug, "My own");
+  await press("Save", edit);
+  await edit.findByText("Please select Rx first.");
+  expect(of("POST /rxpats")).toHaveLength(0);
+});
+
+test("the monitoring service: its window first, one question at a click, and the address stays nowhere", async () => {
+  const { opened, replace } = otherWindow();
+  const { of } = open("/patients/912/prescriptions");
+  await list();
+  await press("Look up again");
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("https://example.com/made-up-service"));
+  expect(opened.opener).toBeNull();
+  expect(of("POST /rxpats/PdmpReport").map((one) => one.body)).toEqual([
+    { PatNum: 912, ProgName: "PDMP", ClinicNum: 0 },
+  ]);
+  expect(document.body.innerHTML).not.toContain("made-up-service");
+  expect(await screen.findByText(/Last looked up on 12\/31\/2026/)).toBeTruthy();
+});
+
+test("a browser that opens no windows: then the service isn't asked at all", async () => {
+  vi.spyOn(window, "open").mockReturnValue(null);
+  const { of } = open("/patients/912/prescriptions");
+  await list();
+  await press("Look up again");
+  expect(await screen.findByText(/Allow pop-ups for this address/)).toBeTruthy();
+  expect(of("POST /rxpats/PdmpReport")).toHaveLength(0);
+});
+
+test("the other service shows its scores first, and the report at a second click", async () => {
+  const { replace } = otherWindow();
+  const { of } = open("/patients/912/prescriptions", {
+    more: {
+      Programs: [
+        { ProgramNum: 72, ProgName: "PDMP", Enabled: false },
+        { ProgramNum: 73, ProgName: "Bamboo", Enabled: true },
+      ],
+    },
+  });
+  await list();
+  await press("Look up again");
+  expect(await screen.findByText("One patient was found.")).toBeTruthy();
+  expect(screen.getByText("120")).toBeTruthy();
+  expect(replace).not.toHaveBeenCalled();
+  await press("Open the Report");
+  await waitFor(() => expect(replace).toHaveBeenCalledOnce());
+  expect(of("POST /rxpats/PdmpReportOpen")[0]?.body).toEqual({ QueryID: "q1" });
+  expect(screen.queryByRole("button", { name: "Open the Report" })).toBeNull();
+});
+
+test("Electronic Rx: whose page it is, for whom one prescribes, and what came back when it is closed", async () => {
+  const { opened, replace } = otherWindow();
+  const { of } = open("/patients/912/prescriptions");
+  await list();
+  await press("Electronic Rx");
+  const erx = await panel("Electronic Rx");
+  expect(await erx.findByText(/That page belongs to DoseSpot, for Demo, Ines/)).toBeTruthy();
+  await press("Open in Its Own Window", erx);
+  await waitFor(() => expect(replace).toHaveBeenCalledOnce());
+  expect(opened.opener).toBeNull();
+  // Somebody of the staff names the provider.
+  expect(of("POST /rxpats/ErxPage")[0]?.body).toEqual({ PatNum: 912, ClinicNum: 0, Page: "Patient", ProvNum: 1 });
+  expect(document.body.innerHTML).not.toContain("once=1");
+  const [, close] = erx.getAllByRole("button", { name: "Close" });
+  await click(close as HTMLElement);
+  expect(await screen.findByText(/1 prescription came into the Chart/)).toBeTruthy();
+  expect(of("POST /rxpats/ErxRefresh")[0]?.body).toEqual({ PatNum: 912, ClinicNum: 0, IsForced: true });
+  expect(await screen.findByText("7 prescriptions")).toBeTruthy();
+});
+
+test("a provider prescribes there for themselves, and an address that isn't safe is not shown", async () => {
+  const { replace, close } = otherWindow();
+  const { of } = open("/patients/912/prescriptions", {
+    user: { EmployeeNum: null, ProvNum: 1 },
+    instead: ({ name }) => (name === "POST /rxpats/ErxPage" ? { Url: "http://example.com/plain" } : undefined),
+  });
+  await list();
+  await press("Electronic Rx");
+  const erx = await panel("Electronic Rx");
+  await press("Open in Its Own Window", erx);
+  await erx.findByText(/no address that can be opened/);
+  expect(of("POST /rxpats/ErxPage")[0]?.body).not.toHaveProperty("ProvNum");
+  expect(replace).not.toHaveBeenCalled();
+  expect(close).toHaveBeenCalled();
+});

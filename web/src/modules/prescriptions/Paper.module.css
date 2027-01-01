@@ -1,0 +1,72 @@
+/* On the screen it is only measured; on the paper there is nothing else. */
+.paper {
+  position: fixed;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.sheet {
+  position: relative;
+  overflow: hidden;
+  color: var(--drawn-line);
+}
+
+.sheet p {
+  position: absolute;
+  margin: 0;
+  line-height: 1.15;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.sheet svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--drawn-line);
+  stroke-width: 1;
+}
+
+.sheet img {
+  position: absolute;
+  object-fit: contain;
+}
+
+@page upright {
+  size: portrait;
+  margin: 0;
+}
+
+@page across {
+  size: landscape;
+  margin: 0;
+}
+
+@media print {
+  :global(body:has([data-paper]) > :not([data-paper])) {
+    display: none;
+  }
+
+  .paper {
+    position: static;
+    visibility: visible;
+  }
+
+  .sheet {
+    page: upright;
+    break-inside: avoid;
+  }
+
+  .across {
+    page: across;
+  }
+
+  .sheet:not(:last-child) {
+    break-after: page;
+  }
+}
