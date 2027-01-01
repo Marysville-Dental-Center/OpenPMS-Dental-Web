@@ -647,7 +647,7 @@ function CopyCode({ lists, sched, isRestricted, blocked, tool }: Common) {
 /** What would be set to $0.00. Which schedule counts for a procedure decides the server; those of the providers can be looked at before. */
 async function zeroes({ lists, scheds }: Pick<Common, "lists" | "scheds">, today: Day): Promise<string> {
   const rule =
-    "A procedure whose code has no fee in the fee schedule that counts for it is set to $0.00, also where its fee was typed by hand.";
+    "planned procedures with these codes go to $0.00, also fees typed by hand. How many procedures that are can't be told before.";
   const shown = new Set(defsOf(lists.Defs, "ProcCodeCats").map(({ DefNum }) => DefNum));
   const codes = lists.ProcedureCodes.filter(({ ProcCat }) => shown.has(ProcCat ?? 0)).map(({ CodeNum }) => CodeNum);
   const used = new Set(lists.Providers.filter(({ IsHidden }) => !IsHidden).map(({ FeeSched }) => FeeSched));
@@ -658,12 +658,17 @@ async function zeroes({ lists, scheds }: Pick<Common, "lists" | "scheds">, today
     const counts = await Promise.all(
       own.map(async (one) => {
         const { data } = await readAll({ FeeSched: one.FeeSchedNum, EffectiveOn: today }, undefined, false);
-        return `${countWithoutFee(codes, data, today).toLocaleString("en-US")} in ${nameOf(one)}`;
+        return { one, count: countWithoutFee(codes, data, today) };
       }),
     );
-    return `${rule} Codes without a fee in the providers' fee schedules: ${counts.join(", ") || "no provider has a schedule"}. In those of insurance plans and patients there can be others.`;
+    const words = (count: number) => count.toLocaleString("en-US");
+    const most = Math.max(0, ...counts.map(({ count }) => count));
+    const each = counts.map(({ one, count }) => `${words(count)} in ${nameOf(one)}`).join(", ");
+    return most === 0
+      ? `Some codes can have no fee in the fee schedules of insurance plans and patients: ${rule}`
+      : `Up to ${words(most)} codes have no fee in a provider's fee schedule (${each}), and there can be others in those of insurance plans and patients: ${rule}`;
   } catch {
-    return `${rule} How many codes have none can't be told now.`;
+    return `Some codes can have no fee: ${rule}`;
   }
 }
 

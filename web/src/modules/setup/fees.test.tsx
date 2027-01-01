@@ -291,7 +291,7 @@ test("Update Fees says which codes have no fee, as their procedures get $0.00", 
   press("Update Fees");
   const question = within(await screen.findByRole("dialog"));
   question.getByText(
-    /is set to \$0\.00, also where its fee was typed by hand\. Codes without a fee in the providers' fee schedules: \d+ in /,
+    /Up to \d+ codes have no fee in a provider's fee schedule \(\d+ in .*: planned procedures with these codes go to \$0\.00, also fees typed by hand\./,
   );
   expect(last("POST /api/v1/fees/ToolRuns")).toBeUndefined();
   fireEvent.click(question.getByRole("button", { name: "Continue" }));
