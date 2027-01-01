@@ -21,7 +21,7 @@ Against made-up answers so far.
 | Colors | | Ground; texts and lines; ground of the texts, or clear |
 | Flip on Acquire, Adj Mode After Series | | Yes |
 | File name, file size | To read | |
-| The other image of a 16-bit pair | Where it is, and **Open** | |
+| The other image of a 16-bit pair | Of the original: its category and day, how the display image was made from it, and **Open**. Of the display image: its mount and slot, or its category, and **Open**. Of both: how the sensor's software has turned the display image, as the two then lie differently, and below it the names of the rendering as they came, for the support (`listDocumentPairs`) | |
 | Hint | In a mount: "This information is only for one individual mount item." | "The individual images on the mount have their own information windows." |
 
 ## What it checks, asks and saves

@@ -478,12 +478,20 @@ const mountDocuments = (MountNum, patients) =>
 /** The second image of each patient was sent and had nothing. */
 const analysisOf = (DocNum) =>
   DocNum % 1000 === 2 && !unsent.has(DocNum) ? { Status: "NoResults", DateTSent: taken, DateTChecked: taken } : null;
+/** The first two X-rays of one patient are one taken once: as the staff sees it, and its original. */
+const pair = { DocumentPairNum: 1, DocNumDisplay: 913001, DocNumOriginal: 913002 };
+const pairOf = (DocNum) =>
+  DocNum === pair.DocNumDisplay
+    ? { DocNum: pair.DocNumOriginal, Is: "Original", IsGone: gone.has(pair.DocNumOriginal) }
+    : DocNum === pair.DocNumOriginal
+      ? { DocNum: pair.DocNumDisplay, Is: "Display", IsGone: gone.has(pair.DocNumDisplay) }
+      : null;
 const shown = ({ Document, Adjustments, IsNoteFile }) => ({
   Document,
   ETag: versionOf(Document.DocNum),
   IsNoteFile,
   Adjustments,
-  Pair: null,
+  Pair: pairOf(Document.DocNum),
   Analysis: analysisOf(Document.DocNum),
 });
 /** Each patient but one is made with a mount of their own number. */
@@ -993,6 +1001,10 @@ export function savesOf({ patients, change }) {
     // The made-up tasks are in their own module. One of them has the first X-ray attached.
     "GET /taskattachments": ({ query }) => ({
       Items: [912001].includes(Number(query.get("DocNum"))) ? [{ TaskAttachmentNum: 1, TaskNum: 502 }] : [],
+      Next: null,
+    }),
+    "GET /documentpairs": () => ({
+      Items: [{ ...pair, CaptureId: "", Rendering: "vendor8-hd", Adjustments: "sharpen=2;rotate=90" }],
       Next: null,
     }),
     "POST /documents/{}/ConvertNote": ({ nums: [DocNum] }) => {

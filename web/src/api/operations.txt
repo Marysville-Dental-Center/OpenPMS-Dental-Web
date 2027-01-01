@@ -874,6 +874,7 @@ listDiscountPlanPatients
 listDiscountPlanSubs
 listDiscountPlans
 listDispSuppliesShown
+listDocumentPairs
 listDocuments
 listDueRecurringCharges
 listDunnings

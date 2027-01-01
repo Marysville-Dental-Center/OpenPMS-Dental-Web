@@ -20,7 +20,7 @@ import { Button, blockedText } from "../../ui/Button";
 import { ColorField } from "../../ui/ColorField";
 import { fromArgb } from "../../ui/colors";
 import { DateField } from "../../ui/DateField";
-import { useToday } from "../../ui/dates";
+import { shortDate, useToday } from "../../ui/dates";
 import { CheckField, ChoiceField, type FieldProps, Fields, NoteField, TextField } from "../../ui/Field";
 import { Panel, Section } from "../../ui/Panel";
 import { PickField } from "../../ui/PickField";
@@ -48,6 +48,7 @@ import { NOT_YET, toDescribe, toEditMount } from "./changes/rights";
 import { listOf, viewOf } from "./changes/shown";
 import styles from "./Info.module.css";
 import { sizeWords } from "./Item";
+import { madeWords, renderingWords, turnedWords } from "./pair";
 import { ToothPicker } from "./ToothPicker";
 import { numberingOf, teethWords } from "./teeth";
 import { type Beside, useIsShown } from "./useBeside";
@@ -430,7 +431,7 @@ function OfImage({
         onChange={(PrintHeading) => set({ PrintHeading })}
       />
       <p className={styles.file}>Radiographs and tooth charts have this set by default.</p>
-      <OtherOfPair view={view} />
+      <OtherOfPair view={view} lists={lists} />
       <p className={styles.file}>
         {[`DocNum ${DocNum}`, document.FileName, view.FileSize !== undefined && sizeWords(view.FileSize)]
           .filter(Boolean)
@@ -440,21 +441,47 @@ function OfImage({
   );
 }
 
-function OtherOfPair({ view: { Pair, IsPairOfAnotherPatient } }: { view: Schemas["DocumentView"] }) {
+/** FrmDocInfo.xaml.cs, ShowPair. */
+function OtherOfPair({
+  view: { Document, Pair, IsPairOfAnotherPatient },
+  lists,
+}: {
+  view: Schemas["DocumentView"];
+  lists: Lists;
+}) {
   const router = useRouter();
+  const isOn = Boolean(Pair && !Pair.IsGone);
+  const shown = { PatNums: [Document.PatNum ?? 0] };
+  const view = useApi("getDocumentView", { Path: { DocNum: Pair?.DocNum ?? 0 } }, { shown, isOn }).data?.data;
+  const pairs = useApi("listDocumentPairs", { Query: { DocNums: [Document.DocNum ?? 0] } }, { shown, isOn });
   if (IsPairOfAnotherPatient) return <p>The other image of its pair belongs to another patient.</p>;
   if (!Pair) return null;
-  const other = Pair.Is === "Original" ? "16-bit original" : "display image";
-  if (Pair.IsGone) return <p>Its {other} isn't there any more.</p>;
+  const isOriginal = Pair.Is === "Original";
+  const name = isOriginal ? "16-bit original" : "display image";
+  if (Pair.IsGone) return <p>Its {name} isn't there any more.</p>;
+  const made = pairs.data?.data.Items[0];
+  const where = !view
+    ? `It has a ${name}.`
+    : isOriginal
+      ? `16-bit original: ${[categoryName(lists, view.Document.DocCategory ?? null), shortDate(dayOf(view.Document))].filter(Boolean).join(", ")}.`
+      : `Display image in ${placeWords(view, lists)}.`;
   return (
-    <p>
-      It has a {other}.{" "}
-      <Button kind="link" onPress={() => router.history.push(`/images/${Pair.DocNum}`)}>
-        {`Open the ${other}`}
-      </Button>
-    </p>
+    <>
+      <p>
+        {[where, made && isOriginal && `${madeWords(made)}.`, made && turnedWords(made)].filter(Boolean).join(" ")}{" "}
+        <Button kind="link" onPress={() => router.history.push(`/images/${Pair.DocNum}`)}>
+          {`Open the ${name}`}
+        </Button>
+      </p>
+      {made && <p className={styles.file}>Rendering: {renderingWords(made)}</p>}
+    </>
   );
 }
+
+const placeWords = ({ Place, Document }: Schemas["DocumentView"], lists: Lists): string =>
+  Place
+    ? `"${Place.Description}", ${Place.ItemOrder > 0 ? `slot ${Place.ItemOrder}` : "unmounted"}`
+    : categoryName(lists, Document.DocCategory ?? null);
 
 // ---- A mount ---------------------------------------------------------------------------------------------------------------------------
 

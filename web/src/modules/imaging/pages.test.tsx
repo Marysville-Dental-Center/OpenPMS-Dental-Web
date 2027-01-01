@@ -95,7 +95,7 @@ async function saveAnswer(method: string, url: URL, text: string, sent: Headers)
   const name = `${method} ${url.pathname.replace("/api/v1", "")}`;
   if (
     method === "GET" &&
-    !/imageadjustpresets|mountdefs|practicefiles|taskattachments|documents.Store|imagedraws/.test(name)
+    !/imageadjustpresets|mountdefs|practicefiles|taskattachments|documentpairs|documents.Store|imagedraws/.test(name)
   )
     return undefined;
   const given = JSON.parse(text);
@@ -1737,6 +1737,21 @@ test("to another patient goes an image only by who may create one there, and del
   expect(isOff(move)).toBe(true);
   expect(move.textContent).toContain("Image Create");
   expect(isOff(screen.getByRole("menuitem", { name: /^Delete/ }))).toBe(false);
+});
+
+test("the details of an X-ray that is there twice say how the display image was made", async () => {
+  start("/patients/913/images?document=913001");
+  await tree();
+  await screen.findByRole("heading", { level: 2, name: /^Bitewing right/ });
+  fireEvent.keyDown(document.body, { key: "Enter", altKey: true });
+  const box = await inPanel("Item Info");
+  await box.findByText(
+    /^16-bit original: X-rays, \d\d\/\d\d\/2026\. Enhanced image from the sensor software \(High Definition\)\. The display image was rotated 90 degrees by the sensor software\./,
+  );
+  box.getByText("Rendering: vendor8-hd, sharpen 2, rotated 90 degrees");
+  await expectNoAxeFaults();
+  fireEvent.click(box.getByRole("button", { name: "Open the 16-bit original" }));
+  await waitFor(() => expect(location.pathname).toBe("/images/913002"));
 });
 
 test("the details: only what was changed is saved, and a later date needs a right", async () => {

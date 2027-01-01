@@ -874,6 +874,7 @@ GET	/discountplans/{DiscountPlanNum}/Patients	listDiscountPlanPatients	read
 GET	/discountplansubs	listDiscountPlanSubs	read
 GET	/discountplans	listDiscountPlans	read
 GET	/dispsupplies/Shown	listDispSuppliesShown	read
+GET	/documentpairs	listDocumentPairs	read
 GET	/documents	listDocuments	read
 GET	/workflow/billingcharges/DueRecurringCharges	listDueRecurringCharges	read
 GET	/dunnings	listDunnings	read

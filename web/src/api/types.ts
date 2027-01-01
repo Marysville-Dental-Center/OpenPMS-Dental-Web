@@ -497,6 +497,8 @@ export interface Schemas {
   DocumentFileStored: (Schemas["DocumentAllocation"]) & ({ FileKey: string; Size: number; Sha256: string; DocNum?: number | null });
   DocumentList: { Items: Array<Schemas["Document"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   DocumentOrigin: "TreatPlan" | "PayPlan" | "Sheet" | "EForm" | "LetterMerge" | "MedLab" | "PerioChart" | "ToothChart" | "TaskAttachment" | "ClaimAttachment" | "ClaimResponse" | "ServiceDateView" | "ImagesForm" | "MountDrop" | "NoteFile" | "TigerView" | "StatementCsv";
+  DocumentPair: { DocumentPairNum?: number; DocNumOriginal?: number | null; DocNumDisplay?: number | null; CaptureId?: string; Rendering?: string; Adjustments?: string; ImagingDeviceNum?: number | null; DateTCreated?: string | null };
+  DocumentPairList: { Items: Array<Schemas["DocumentPair"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   DocumentRecord: (Schemas["DocumentCreate"]) & ({ Sha256?: string; FillDocNum?: boolean; Origin?: Schemas["DocumentOrigin"]; TaskNum?: number });
   DocumentShown: { Document: Schemas["Document"]; ETag: string; IsNoteFile: boolean; Adjustments: Schemas["DocumentAdjust"] | null; Pair: { DocNum: number; Is: "Original" | "Display"; IsGone: boolean } | null; IsPairOfAnotherPatient?: boolean; Analysis: { Status: Schemas["ImageAnalysisStatus"]; DateTSent: string | null; DateTChecked: string | null } | null };
   DocumentSignature: { Note?: string; Strokes?: Schemas["TreatPlanStrokes"]; BoxWidth?: number; BoxHeight?: number; Digital?: boolean; Device?: { Signature: string; KeyText: string }; Clear?: boolean };
@@ -2984,6 +2986,7 @@ export interface Operations {
   listDiscountPlanSubs: { Query?: { Offset?: number; Limit?: number; PatNum?: number; DiscountPlanNum?: number }; Answer: Schemas["DiscountPlanSubList"] };
   listDiscountPlans: { Query?: { Offset?: number; Limit?: number; IsHidden?: boolean; FeeSchedNum?: number }; Answer: Schemas["DiscountPlanList"] };
   listDispSuppliesShown: { Query: { ProvNum: number; Offset?: number; Limit?: number }; Answer: Schemas["DispSuppliesShown"] };
+  listDocumentPairs: { Query?: { Offset?: number; Limit?: number; DocNumOriginal?: number; DocNumDisplay?: number; DocNums?: Array<number> }; Answer: Schemas["DocumentPairList"] };
   listDocuments: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; PatNum?: number; DocCategory?: number; ImgType?: Schemas["ImageType"]; MountItemNum?: number; ProvNum?: number; ExternalGUID?: string; FileName?: string; FileNamePrefix?: string; Extensions?: Array<string>; DateCreatedFrom?: string; DateCreatedTo?: string; HasFile?: boolean; DocNums?: Array<number>; MountItemNums?: Array<number> }; Answer: Schemas["DocumentList"] };
   listDueRecurringCharges: { Query?: { ClinicNums?: Array<number>; IncludeInactive?: boolean }; Answer: Schemas["WorkflowRecurringChargeDueList"] };
   listDunnings: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; BillingType?: number; AgeAccount?: number }; Answer: Schemas["DunningList"] };
@@ -4545,6 +4548,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listDiscountPlanSubs: ["GET", "/discountplansubs"],
   listDiscountPlans: ["GET", "/discountplans"],
   listDispSuppliesShown: ["GET", "/dispsupplies/Shown"],
+  listDocumentPairs: ["GET", "/documentpairs"],
   listDocuments: ["GET", "/documents"],
   listDueRecurringCharges: ["GET", "/workflow/billingcharges/DueRecurringCharges"],
   listDunnings: ["GET", "/dunnings"],
