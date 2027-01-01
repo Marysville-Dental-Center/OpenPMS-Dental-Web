@@ -751,7 +751,7 @@ test("a received message shows as text and nothing else; its answer begins with 
   const region = await screen.findByRole("region", { name: "Text of the e-mail" });
   expect(region.innerHTML).toBe("Thank you");
   expect(document.querySelector("iframe, img, [onclick]")).toBeNull();
-  screen.getByText(/Only its text is shown here/);
+  screen.getByRole("button", { name: "Show as it came" });
   press("page.html");
   await screen.findByText(/This kind of file isn't shown here/);
   expect(document.querySelector("iframe, img")).toBeNull();
@@ -878,4 +878,110 @@ test("Refresh reads a received one again from what came, and says when that isn'
   await screen.findByRole("button", { name: "More for this e-mail" });
   press("More for this e-mail");
   expect(screen.queryByRole("menuitem", { name: "Refresh" })).toBeNull();
+});
+
+/** A frame has no document in the tests' browser. */
+function giveFrames() {
+  const inside = new WeakMap<Element, Document>();
+  Object.defineProperty(HTMLIFrameElement.prototype, "contentDocument", {
+    configurable: true,
+    get(this: HTMLIFrameElement) {
+      const doc = inside.get(this) ?? document.implementation.createHTMLDocument("");
+      inside.set(this, doc);
+      return doc;
+    },
+  });
+}
+const frameOf = () => screen.getByTitle<HTMLIFrameElement>("The e-mail as it came");
+
+test("a formatted message shows its text, and as it came in a closed frame", async () => {
+  giveFrames();
+  const opened = vi.spyOn(window, "open").mockReturnValue(null);
+  const address = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:x");
+  row = {
+    ...sent,
+    SentOrReceived: "Read",
+    FromAddress: "ines@example.com",
+    BodyText: "Hello there",
+    RawEmailIn: [
+      "Content-Type: multipart/related; boundary=a",
+      "",
+      "--a",
+      "Content-Type: text/html",
+      "",
+      "<script>1</script><p>Hello <b>there</b></p><img src='cid:one'><img src='cid:two'><img src='https://out.example/p'><a href='https://out.example/in'>Go</a>",
+      "--a",
+      "Content-Type: image/png; name=one.png",
+      "Content-ID: <one>",
+      "Content-Transfer-Encoding: base64",
+      "",
+      btoa("\x89PNG\r\n\x1a\n"),
+      "--a",
+      "Content-Type: image/png; name=two.png",
+      "Content-ID: <two>",
+      "Content-Transfer-Encoding: base64",
+      "",
+      btoa("<script>1</script>"),
+      "--a--",
+    ].join("\r\n"),
+  };
+  await open({ EmailMessageNum: 801 });
+  await screen.findByText("Hello there");
+  // It can be long, so it is asked for only when it is needed.
+  expect(asked.filter(({ path }) => path.includes("WithRaw=true"))).toEqual([]);
+  press("Show as it came");
+  await waitFor(() => expect(frameOf().contentDocument?.body.innerHTML).toContain("<p>Hello <b>there</b></p>"));
+  const inside = frameOf().contentDocument as Document;
+  // Each word more here would open something: scripts, forms, downloads, this page's address.
+  expect(frameOf().getAttribute("sandbox")).toBe("allow-same-origin allow-popups allow-popups-to-escape-sandbox");
+  expect(frameOf().getAttribute("srcdoc") ?? frameOf().getAttribute("src")).toBeNull();
+  expect(inside.querySelectorAll("script, [src]").length).toBe(0);
+  screen.getByText(/^1 picture on the web isn't fetched/);
+  press("Show Images");
+  await screen.findByText("1 picture can't be shown.");
+  expect(Array.from(inside.querySelectorAll("img"), (one) => one.getAttribute("src"))).toEqual(["blob:x", null, null]);
+  expect(address).toHaveBeenCalledTimes(1);
+  // A link says where it leads, and is opened apart and only then.
+  const go = () => act(() => inside.querySelector("a")?.click());
+  go();
+  const first = await screen.findByRole("dialog");
+  within(first).getByText("https://out.example/in");
+  fireEvent.click(within(first).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(opened).not.toHaveBeenCalled();
+  go();
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Open" }));
+  await waitFor(() => expect(opened).toHaveBeenCalledWith("https://out.example/in", "_blank", "noopener,noreferrer"));
+  press("Show the text only");
+  await screen.findByText("Hello there");
+  press("More for this e-mail");
+  fireEvent.click(screen.getByRole("menuitem", { name: "Raw Message" }));
+  expect((await screen.findByLabelText("Raw Message")).textContent).toContain("Content-ID: <one>");
+  opened.mockRestore();
+  address.mockRestore();
+});
+
+test("one without a plain part is read and answered by its formatted one; without either the panel says so", async () => {
+  row = {
+    ...sent,
+    SentOrReceived: "Read",
+    BodyText: "",
+    RawEmailIn: "Content-Type: text/html\n\n<p>Only <i>this</i></p>",
+  };
+  await open({ EmailMessageNum: 801 });
+  await screen.findByText("Only this");
+  press("Reply");
+  expect(((await screen.findByLabelText("Text")) as HTMLTextAreaElement).value).toContain(">Only this");
+  cleanup();
+  row = { ...row, BodyText: "Plain", RawEmailIn: "Subject: x\n\nPlain" };
+  await open({ EmailMessageNum: 801 });
+  await screen.findByText("Plain");
+  press("Show as it came");
+  await screen.findByText("Nothing in this message is formatted. Its text is all there is.");
+  cleanup();
+  row = { ...row, RawEmailIn: "" };
+  await open({ EmailMessageNum: 801 });
+  await screen.findByText("Plain");
+  press("Show as it came");
+  await screen.findByText("Email message no longer contains original raw message.");
 });

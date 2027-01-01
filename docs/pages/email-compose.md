@@ -76,8 +76,10 @@ State, From, To, CC, BCC, the patient, who sent it, the text and the attachments
 | **Reply All**, behind "…" | The same and whoever else stood in To; CC as it was. Each once, and oneself not. Without anybody else the entry says so | |
 | **Forward**, behind "…" | Empty | The attachments, but not the signature of a signed message (`smime.p7s`). Each can be removed |
 
-- **Of a formatted message only the text shows**, and the panel says so. What came from outside is read letter by letter and becomes text: no picture is fetched, no link can be pressed, nothing runs. Where a link leads stands
-  behind its words. The web server's rules for the page let no such message show in a frame either.
+- **The text shows first.** What came from outside is read letter by letter and becomes text: no picture is fetched, no link can be pressed, nothing runs. Where a link leads stands behind its words. A message that has
+  only a formatted part is read, and answered, by the words in it.
+- **Show as it came** shows the look of a formatted one, in [a closed frame](#a-formatted-message). Each message begins with its text again.
+- **Raw Message**, behind "…" of a received one, shows every line as it was received, with its head.
 - **Change Patient**, behind "…", files the message under another patient, found as in Select Patient.
 - **Refresh**, behind "…" of a received message, reads its fields again from the message as it came, where that was kept. Whether it was read stays.
 - **Show in**, behind "…", says in which lists of the program the message shows: Email Inbox, Appointment Edit, Chart Progress Notes, Account Commlog. All are ticked until somebody hides it; only that is saved
@@ -85,6 +87,33 @@ State, From, To, CC, BCC, the patient, who sent it, the text and the attachments
 - **Attachments** are fetched as images are, and not kept. A PDF and a picture show in the panel, by what the file is and not by its name. Anything else can only be kept as a file.
   Those of a received message go to a patient's images with [Save to Images](email.md#a-received-file-goes-to-a-patients-images).
 - **A formatted message that wasn't sent** is read only. It is never sent as anything else than it is.
+
+## A formatted message
+
+It comes from outsiders, so it is treated as hostile: as if each one were written to run something here, to ask for a password, or to learn when it was opened. Two walls stand one behind the other, and each would do alone.
+
+**First the browser's own** (`email/formatted/Formatted.tsx`):
+
+- It stands in a frame with a `sandbox` that gives it no scripts, no forms, no downloads, and no way to lead this page elsewhere. What the frame allows is for this page's sake: `allow-same-origin`, so that the page
+  can put the elements in and measure them, and `allow-popups`, so that a link opens in a tab of its own. Without scripts the message itself can use neither.
+- The frame has no address, so the web server's `Content-Security-Policy` for the page holds in it as well: no picture, style or font from anywhere else, no script, and no text taken as markup
+  (`require-trusted-types-for`).
+
+**Then the page's** (`email/formatted/markup.ts`, `build.ts`):
+
+- The markup is read letter by letter into plain objects. The browser's own reader of HTML never gets a word of it, so nothing can hide in how a browser puts broken markup right.
+- Each element is made anew, only of the kinds, attributes and styles that are named. What isn't named doesn't exist: no handler, no form, no `position` that would lay something over the message, no `url()`.
+- Styles are read by the browser in a sheet that belongs to no page, and taken over by name in the browser's own spelling.
+
+| | What happens |
+|---|---|
+| **Pictures that came inside** | Nothing until **Show Images**, as in the Windows app. Then only what begins as a PNG, JPEG, GIF or BMP, whatever it is called |
+| **Pictures on the web** | Never fetched: whoever sent the message would learn when and where it was opened. The panel says how many there are |
+| **A link** | Only to the web, to mail or to a telephone. The panel first says the whole address and asks, then it opens in a tab of its own, which learns nothing of this page. Where the words of a link name another place than it leads to, "[leads to …]" stands behind them |
+| **A very long one** | Ends after 20,000 elements, and the panel says so. Its text is whole |
+| **One that came encrypted** (`ReceivedDirect`) | Its look can't be read: what the API keeps as it came is encrypted still. The text shows |
+
+`build.test.ts` tries the usual ways around such a wall one by one. `npm run look` opens one in a browser under the web server's policy, and finds a fault if anything ran, was fetched or moved the frame.
 
 ## Operations
 
@@ -97,6 +126,7 @@ State, From, To, CC, BCC, the patient, who sent it, the text and the attachments
 | `reprocessEmailMessage` | **Refresh** | `EmailSend` |
 | `deleteEmailMessage` | **Delete**, after a question | `EmailSend`; for any but a draft also `EmailMessageDelete`, with its limit by the date |
 | `getEmailMessage` (without the message as it came), `listEmailAttaches`, `getEmailAttachFile` | A stored message; again after `emailmessage.*` | `EmailSend` or `ChartModule` |
+| `getEmailMessage` with `WithRaw` | **Show as it came**, **Raw Message**, and a received message without a plain text | The same |
 | `uploadEmailAttach` | A file from this computer, and a paper | `EmailSend` |
 | The web server's `GET /app/papers/Sheets/{SheetNum}` ([Papers](../web-server.md#papers)) | A stored sheet | As its page |
 | The web server's `GET /app/papers/Statements/{StatementNum}` ([Papers](../web-server.md#papers)) | A statement | `AccountModule` or `Billing` |
@@ -114,11 +144,12 @@ State, From, To, CC, BCC, the patient, who sent it, the text and the attachments
 | | Why |
 |---|---|
 | Edit HTML with pictures, links and tables; templates that are formatted; a formatted draft | They come with the editor for formatted text. The entries say so |
-| The look of a formatted message | It would need a frame that the web server allows for it alone |
+| Pictures on the web in a formatted message, when one asks for them | The web server's policy for the page allows none. It would need an empty page of its own for the frame, with a policy of its own |
+| The look of a message in the program's own markup (`Html`), which the practice itself has written | It comes with the editor. Its text shows |
 | Show in, for a plain draft | Until it is sent it can be hidden in the Windows app only |
 | A mount as an attachment | [E1](../parity.md#operations-that-are-missing) |
 | Direct Message, Signed, and opening an encrypted message | They come later. The entries say so |
-| Show as it came, and sending on an encrypted message | The same |
+| Sending on an encrypted message | The same |
 | Templates and autographs: making and changing them | They belong to Setup |
 | Answering web mail | It goes through the patient portal, not by e-mail |
 

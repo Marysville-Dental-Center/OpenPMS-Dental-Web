@@ -4,7 +4,7 @@
 
 /** What stands in it is not for people. */
 const silent = new Set(["head", "style", "script", "title", "noscript", "template", "svg", "math", "object", "iframe"]);
-const blocks = new Set(
+export const blocks = new Set(
   "address article aside blockquote div dl dt dd fieldset figure footer form h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre section table tr ul".split(
     " ",
   ),
@@ -12,7 +12,7 @@ const blocks = new Set(
 /** With an empty line before and after. */
 const apart = new Set(["p", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "table", "ul", "ol"]);
 
-const named: Readonly<Record<string, string>> = {
+const named: Record<string, string> = {
   amp: "&",
   lt: "<",
   gt: ">",
@@ -37,15 +37,23 @@ const named: Readonly<Record<string, string>> = {
   zwj: "",
   shy: "",
 };
-const decoded = (text: string): string =>
-  text.replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|([a-z]{2,8}));?/gi, (whole, decimal, hex, name) => {
-    if (name) return named[String(name).toLowerCase()] ?? whole;
+/** The letters from 160 on, by their names in HTML. */
+"nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml"
+  .split(" ")
+  .forEach((name, at) => {
+    named[name] ??= String.fromCodePoint(160 + at);
+  });
+/** `isValue`: of an attribute, where a name counts only with its `;`, as an address may have "&copy=1" in it. */
+export const decoded = (text: string, isValue = false): string =>
+  text.replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|([a-z][a-z\d]{1,7}));?/gi, (whole, decimal, hex, name) => {
+    if (name)
+      return isValue && !whole.endsWith(";") ? whole : (named[name] ?? named[String(name).toLowerCase()] ?? whole);
     const code = decimal ? Number(decimal) : Number.parseInt(hex, 16);
     return code > 31 && code <= 0x10ffff && !(code >= 0xd800 && code < 0xe000) ? String.fromCodePoint(code) : " ";
   });
 
 /** Where the tag ends that begins at `from`: a `>` in quotes doesn't count. */
-function endOf(html: string, from: number): number {
+export function endOf(html: string, from: number): number {
   let quote = "";
   for (let at = from; at < html.length; at++) {
     const letter = html[at] as string;
@@ -58,7 +66,7 @@ function endOf(html: string, from: number): number {
 
 const attribute = (tag: string, name: string): string => {
   const found = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i").exec(tag);
-  return decoded(found?.[1] ?? found?.[2] ?? found?.[3] ?? "").trim();
+  return decoded(found?.[1] ?? found?.[2] ?? found?.[3] ?? "", true).trim();
 };
 
 /**

@@ -72,6 +72,69 @@ export const lists = {
   ].map(([PrefName, ValueString]) => ({ PrefName, ValueString })),
 };
 
+/** The picture that came inside message 802. */
+const logo = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAHgAAAAoCAMAAAACNM4XAAAABlBMVEUhYHjwyHi2F0f6AAAAKUlEQVR42u3NAQ0AAAgDoNu/tC3c/KAACVBjjojFYrFYLBaLxc0x8NYCQ0wJwb9nVrYAAAAASUVORK5CYII=",
+  "base64",
+);
+/**
+ * Message 802 as it came. It tries what such messages try: a script, a handler, a form, a picture that tells who opened it, a style that covers
+ * the page, a link that says another place than it leads to. The page shows none of it, and `npm run look` finds out if it does.
+ */
+const asItCame = `From: Ines Demo <ines@example.com>
+To: ${office}
+Subject: Re: Statement
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="all"
+
+--all
+Content-Type: multipart/related; boundary="look"
+
+--look
+Content-Type: multipart/alternative; boundary="either"
+
+--either
+Content-Type: text/plain; charset=utf-8
+
+Hello,
+
+thank you. Could I pay half of it in January?
+
+Ines Demo
+--either
+Content-Type: text/html; charset=utf-8
+
+<html><head><style>@import url(https://example.com/look.css);
+@font-face { font-family: x; src: url(https://example.com/x.woff) }
+.head { background: #216078; color: white; padding: 12px; font: bold 20px Georgia, serif }
+.all { position: fixed; top: 0; left: 0; background-image: url(https://example.com/all.png) }
+td { border: 1px solid #c8c8c8; padding: 4px 12px }</style>
+<script>parent.document.title = "taken"</script></head>
+<body onload="parent.document.title='taken'" background="https://example.com/back.png">
+<div class="all"><div class="head">Hello from Ines</div>
+<p>Thank you. Could I pay half of it in <b>January</b>?</p>
+<table cellspacing=0><tr><td>January<td align=right>50.00<tr><td>February<td align=right>50.00</table>
+<p><img src="cid:logo@example.com" alt="Logo" width=120 height=40>
+<img src="https://example.com/seen.png" width=1 height=1 onerror="parent.document.title='taken'">
+<img src="x" onerror="parent.document.title='taken'"></p>
+<form action="https://example.com/take"><input name=word><button>Sign in</button></form>
+<p><a href="https://example.com/ines">My page</a>, <a href="https://other.example/in">www.example.com</a>,
+<a href="javascript:parent.document.title='taken'">this</a></p></div></body></html>
+--either--
+--look
+Content-Type: image/png; name="logo.png"
+Content-ID: <logo@example.com>
+Content-Disposition: inline; filename="logo.png"
+Content-Transfer-Encoding: base64
+
+--look--
+--all
+Content-Type: application/pdf; name="Card.pdf"
+Content-Disposition: attachment; filename="Card.pdf"
+Content-Transfer-Encoding: base64
+
+--all--
+`;
 const message = (EmailMessageNum, SentOrReceived, when, Subject, BodyText, more) => ({
   EmailMessageNum,
   PatNum: 912,
@@ -101,8 +164,9 @@ let messages = [
     "Read",
     "2026-12-23T08:20",
     "Re: Statement",
-    '<html><head><style>p { color: red }</style></head><body><p>Hello,</p><p>thank you. Could I pay half of it in <b>January</b>?</p><p><img src="https://example.com/seen.png">Ines Demo<br><a href="https://example.com/ines">My page</a></p></body></html>',
+    "Hello,\r\n\r\nthank you. Could I pay half of it in January?\r\n\r\nInes Demo\r\n",
     {
+      RawEmailIn: asItCame,
       FromAddress: "Ines Demo <ines@example.com>",
       ToAddress: office,
       CcAddress: "jon@example.com",
@@ -176,6 +240,7 @@ let attaches = [
     [7, 806, "smime.p7s"],
     [8, 808, "Referral.pdf"],
     [9, 808, "smime.p7s"],
+    [10, 802, "logo.png"],
   ].map(([EmailAttachNum, EmailMessageNum, DisplayedFileName]) => ({
     EmailAttachNum,
     EmailMessageNum,
@@ -242,7 +307,15 @@ const rowOf = (one, ETag, people) => {
   const Attachments = attaches.filter(({ EmailMessageNum }) => EmailMessageNum === one.EmailMessageNum);
   const { LName, FName, PatNum } = people.find((patient) => patient.PatNum === one.PatNum) ?? {};
   const isSigned = Attachments.some(({ DisplayedFileName }) => DisplayedFileName === "smime.p7s");
-  const { BodyText: _text, CcAddress: _cc, BccAddress: _bcc, HtmlType: _kind, UserNum: _user, ...row } = one;
+  const {
+    BodyText: _text,
+    CcAddress: _cc,
+    BccAddress: _bcc,
+    HtmlType: _kind,
+    UserNum: _user,
+    RawEmailIn: _raw,
+    ...row
+  } = one;
   return {
     PatNumSubj: null,
     BodyStart: "",
@@ -427,9 +500,10 @@ export function emailAnswers({ may, refuse, tell, file, family, people }) {
     ],
     [
       /^GET \/api\/v1\/emailmessages\/(\d+)$/,
-      (session, _, number, { answer }) => {
+      (session, query, number, { answer }) => {
         may(session, "EmailSend", "ChartModule");
-        return shown(found(number), answer);
+        const one = shown(found(number), answer);
+        return query.get("WithRaw") === "false" ? { ...one, RawEmailIn: "" } : one;
       },
     ],
     [
@@ -487,6 +561,7 @@ export function emailAnswers({ may, refuse, tell, file, family, people }) {
         may(session, "EmailSend", "ChartModule");
         const one = attaches.find(({ EmailAttachNum }) => EmailAttachNum === Number(number));
         if (!one) throw refuse(404, "file_missing", "The file isn't there.");
+        if (one.DisplayedFileName === "logo.png") return file("application/octet-stream", logo);
         return file("application/octet-stream", pdf(`Invented: ${one.DisplayedFileName}`));
       },
     ],

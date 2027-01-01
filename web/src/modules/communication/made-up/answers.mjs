@@ -38,6 +38,28 @@ const received = [click("main li button", "Re: Statement"), `Boolean(document.qu
 export const opened = [
   { name: "An e-mail that came", address: "/patients/912/communication", steps: received },
   {
+    name: "A formatted e-mail as it came",
+    address: "/patients/912/communication",
+    steps: [
+      ...received,
+      click("aside button", "Show as it came"),
+      `document.querySelector("aside iframe")?.contentDocument.body.textContent.includes("Hello from Ines")`,
+      click("aside button", "Show Images"),
+      `document.querySelector("aside iframe").contentDocument.images[0].naturalWidth === 120`,
+      // Nothing of it ran, nothing was fetched from elsewhere, and its frame is where it was.
+      `(() => {
+        const { contentDocument: inside, contentWindow: frame } = document.querySelector("aside iframe");
+        const fetched = [...performance.getEntriesByType("resource"), ...frame.performance.getEntriesByType("resource")];
+        return (
+          document.title !== "taken" &&
+          inside.URL === "about:blank" &&
+          !inside.querySelector("script, form, input, [onerror]") &&
+          fetched.every(({ name }) => name.startsWith(location.origin) || name.startsWith("blob:"))
+        );
+      })()`,
+    ],
+  },
+  {
     name: "A message beside the inbox",
     address: "/email",
     steps: [pressRow("Photos before the visit"), `Boolean(document.querySelector("aside section"))`],
@@ -59,7 +81,7 @@ export const opened = [
       pressRow("Re: Statement"),
       click("aside button", "Save to Images"),
       `(() => {
-        const one = [...document.querySelectorAll("aside button")].find((b) => b.textContent === "Import 1 file");
+        const one = [...document.querySelectorAll("aside button")].find((b) => b.textContent === "Import 2 files");
         one?.scrollIntoView({ block: "center" });
         return Boolean(one);
       })()`,

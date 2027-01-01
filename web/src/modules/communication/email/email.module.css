@@ -213,3 +213,28 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
+/* A letter from outside is on paper, in any look: its colors are made for white. */
+.came {
+  width: 100%;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-field);
+  background: var(--drawn-paper);
+  color-scheme: light;
+}
+
+.raw {
+  max-height: 30rem;
+  overflow: auto;
+  font-family: ui-monospace, monospace;
+  font-size: var(--text-small);
+}
+
+.leads {
+  display: block;
+  max-height: 8rem;
+  overflow: auto;
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

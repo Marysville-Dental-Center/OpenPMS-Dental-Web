@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The look of a formatted message. It comes from outsiders and is treated as hostile, twice:
+//
+// 1. By the browser. It stands in a frame whose `sandbox` lets no script run, no form send and nothing of it lead this page elsewhere. The frame
+//    has no address of its own, so the web server's policy for the page holds in it too: nothing is fetched from anywhere else.
+//    `allow-same-origin` is there only so that this page can put the elements in, one by one. It gives the message nothing, as nothing of it runs.
+// 2. By build.ts, which makes each element anew and only of what it names.
+//
+// See docs/pages/email-compose.md, "A formatted message".
+import { useEffect, useRef, useState } from "react";
+import { ask } from "../../../../api/client";
+import type { Schemas } from "../../../../api/types";
+import { Button } from "../../../../ui/Button";
+import { useAsk } from "../../../../ui/Dialog";
+import styles from "../email.module.css";
+import { build, type Picture } from "./build";
+import { readMarkup } from "./markup";
+import type { Inside } from "./mime";
+import { pictureOf } from "./pictures";
+
+/** No script, no form, no download, no way to this page's address: each would need its own word here. */
+const sandbox = "allow-same-origin allow-popups allow-popups-to-escape-sandbox";
+const lowest = 120;
+const highest = 1600;
+
+const many = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
+
+export function Formatted({
+  html,
+  inside,
+  files,
+}: {
+  html: string;
+  /** The pictures that the message names, and the attachments that they were taken out into. */
+  inside: readonly Inside[];
+  files: readonly Schemas["EmailAttach"][];
+}) {
+  const question = useAsk();
+  const frame = useRef<HTMLIFrameElement>(null);
+  const filled = useRef<Document | null>(null);
+  const pictures = useRef<Picture[]>([]);
+  const addresses = useRef<string[]>([]);
+  const [count, setCount] = useState({ inside: 0, web: 0, isCut: false });
+  const [shown, setShown] = useState<"no" | "fetching" | "yes">("no");
+  const [missing, setMissing] = useState(0);
+
+  const measure = () => {
+    const { current: one } = frame;
+    const page = one?.contentDocument?.documentElement;
+    if (!one || !page) return;
+    one.style.height = "0px";
+    // A wide one has a bar below it.
+    const height = page.scrollHeight + (page.scrollWidth > page.clientWidth ? 20 : 0);
+    one.style.height = `${Math.min(Math.max(height, lowest), highest)}px`;
+  };
+  const open = async (link: Element) => {
+    const to = link.getAttribute("href") ?? "";
+    const isWeb = /^https?:/i.test(to);
+    const isSure = await question({
+      title: isWeb ? `Open ${new URL(to).host}?` : "Open this link?",
+      text: (
+        <>
+          <span className={styles.leads}>{to}</span>
+          {isWeb
+            ? "Whoever wrote the message chose where it leads. It opens in a tab of its own."
+            : "It opens in another program of this computer."}
+        </>
+      ),
+      yes: "Open",
+      isCareful: true,
+    });
+    if (isSure) window.open(to, "_blank", "noopener,noreferrer");
+  };
+  const fill = () => {
+    const doc = frame.current?.contentDocument;
+    // Some browsers give the frame another empty document once it has loaded.
+    if (!doc?.body || filled.current === doc) return;
+    filled.current = doc;
+    const markup = readMarkup(html);
+    pictures.current = build(doc, markup);
+    const of = (kind: Picture["kind"]) => pictures.current.filter((one) => one.kind === kind).length;
+    setCount({ inside: of("inside"), web: of("web"), isCut: markup.isCut });
+    const press = (event: Event) => {
+      const link = (event.target as Element | null)?.closest?.("a[href]");
+      if (!link) return;
+      event.preventDefault();
+      void open(link);
+    };
+    doc.addEventListener("click", press);
+    doc.addEventListener("auxclick", press);
+    // Esc closes the panel from here too.
+    doc.addEventListener("keydown", ({ key }) => {
+      if (key === "Escape") frame.current?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+    });
+    measure();
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a message is filled in once; another is another part (`key`)
+  useEffect(() => {
+    fill();
+    let width = 0;
+    const sizes = new ResizeObserver(([entry]) => {
+      const now = entry?.contentRect.width ?? 0;
+      if (now === width) return;
+      width = now;
+      measure();
+    });
+    if (frame.current) sizes.observe(frame.current);
+    return () => {
+      sizes.disconnect();
+      for (const address of addresses.current) URL.revokeObjectURL(address);
+    };
+  }, []);
+
+  const show = async () => {
+    setShown("fetching");
+    const read = async (EmailAttachNum: number) => (await ask("getEmailAttachFile", { Path: { EmailAttachNum } })).data;
+    let none = 0;
+    for (const { element, kind, source } of pictures.current) {
+      if (kind !== "inside") continue;
+      const file = await pictureOf(source, inside, files, read).catch(() => null);
+      if (!frame.current) return;
+      if (!file) {
+        none++;
+        continue;
+      }
+      const address = URL.createObjectURL(file);
+      addresses.current.push(address);
+      element.addEventListener("load", measure);
+      element.src = address;
+    }
+    setMissing(none);
+    setShown("yes");
+  };
+
+  return (
+    <div className={styles.part}>
+      {count.inside > 0 && shown !== "yes" && (
+        <div>
+          <Button icon="imaging" busy={shown === "fetching"} onPress={() => void show()}>
+            Show Images
+          </Button>
+        </div>
+      )}
+      {missing > 0 && <p className={styles.quiet}>{`${many(missing, "picture")} can't be shown.`}</p>}
+      {count.web > 0 && (
+        <p className={styles.quiet}>
+          {`${many(count.web, "picture")} on the web ${count.web === 1 ? "isn't" : "aren't"} fetched: whoever sent the message would learn when and where it was opened.`}
+        </p>
+      )}
+      {count.isCut && <p className={styles.quiet}>The message is too long to show it all. Its text is whole.</p>}
+      <iframe ref={frame} className={styles.came} title="The e-mail as it came" sandbox={sandbox} onLoad={fill} />
+    </div>
+  );
+}
