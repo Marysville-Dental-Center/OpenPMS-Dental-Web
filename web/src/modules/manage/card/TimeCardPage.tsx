@@ -247,13 +247,14 @@ function InPeriod({
         <div className={styles.note}>
           {card && (
             <NoteOfPeriod
+              key={`${EmployeeNum} ${period.PayPeriodNum}`}
               EmployeeNum={EmployeeNum}
               PayPeriodNum={period.PayPeriodNum}
               stored={card.PayPeriodNote ?? ""}
               why={
                 closed.why ?? (closed.needs ? 'To change it you need the permission "Edit All Time Cards".' : undefined)
               }
-              onSaved={() => void answer.refetch()}
+              onSaved={() => answer.refetch()}
             />
           )}
         </div>

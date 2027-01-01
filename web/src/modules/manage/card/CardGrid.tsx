@@ -90,7 +90,7 @@ export function CardGrid({
     };
     const first = (row: Row) => momentText(row.event?.TimeDisplayed1, withSeconds);
     const second = (row: Row) => {
-      if (row.adjust) return row.adjust.PtoDefNum ? (types.get(row.adjust.PtoDefNum) ?? "(Adjust)") : "(Adjust)";
+      if (row.adjust) return row.adjust.PtoDefNum ? (types.get(row.adjust.PtoDefNum) ?? "(deleted type)") : "(Adjust)";
       return momentText(row.event?.TimeDisplayed2, withSeconds, row.event?.TimeDisplayed1);
     };
     const clocked = (shown?: string | null, entered?: string | null) =>

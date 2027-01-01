@@ -18,7 +18,7 @@ export function inOrder(certs: readonly Cert[], categories: readonly Category[])
 export const ofCategory = (certs: readonly Cert[], DefNum: number): readonly Cert[] =>
   certs
     .filter(({ CertCategoryNum }) => CertCategoryNum === DefNum)
-    .sort((one, other) => (one.ItemOrder ?? 0) - (other.ItemOrder ?? 0));
+    .sort((one, other) => (one.ItemOrder ?? 0) - (other.ItemOrder ?? 0) || (one.CertNum ?? 0) - (other.CertNum ?? 0));
 
 export interface Row {
   cert: Cert;

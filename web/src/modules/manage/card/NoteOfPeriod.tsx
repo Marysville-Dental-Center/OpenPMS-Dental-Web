@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTell } from "../../../app/notice";
 import { useUnsaved } from "../../../app/panel";
 import { useSave } from "../../../app/saving";
+import { useAsk } from "../../../ui/Dialog";
 import { NoteField } from "../../../ui/Field";
 import { cardWords } from "./refusals";
 
@@ -22,31 +23,44 @@ export function NoteOfPeriod({
   stored: string;
   /** Why this person can't change it. */
   why: string | undefined;
-  onSaved: () => void;
+  onSaved: () => Promise<unknown>;
 }) {
   const tell = useTell();
+  const ask = useAsk();
   const { save, isSaving } = useSave("setPayPeriodNote", { hasOwnRule: true });
-  const [typed, setTyped] = useState(plain(stored));
+  /** What one has typed, and what stood there when one began. Nothing: it shows what is stored. */
+  const [own, setOwn] = useState<{ note: string; over: string } | null>(null);
   const [trouble, setTrouble] = useState<string | null>(null);
-  const before = useRef(plain(stored));
-  const isUnsaved = typed !== before.current;
+  const now = plain(stored);
+  const typed = own?.note ?? now;
+  const isUnsaved = typed !== now;
   // While it is being saved one may go on: what goes wrong then is said over the page.
   useUnsaved(isUnsaved && !isSaving);
   const isHere = useRef(true);
+  const isAsking = useRef(false);
   useEffect(() => {
     isHere.current = true;
     return () => {
       isHere.current = false;
     };
   }, []);
-  // Somebody else's note comes by itself, but never over what one is typing.
-  useEffect(() => {
-    const next = plain(stored);
-    setTyped((now) => (now === before.current ? next : now));
-    before.current = next;
-  }, [stored]);
+  /** Somebody else's note, written while one typed, is never replaced unasked. */
+  const mayReplace = async (): Promise<boolean> => {
+    isAsking.current = true;
+    const isSure = await ask({
+      title: "Replace the note?",
+      text: `Somebody else changed it while it was open here. Stored now: ${now || "(nothing)"}`,
+      yes: "Replace",
+      isCareful: true,
+    });
+    isAsking.current = false;
+    return isSure;
+  };
   const keep = async () => {
-    if (!isUnsaved || isSaving || why !== undefined) return;
+    if (!own || isSaving || isAsking.current || why !== undefined) return;
+    if (!isUnsaved) return setOwn(null);
+    // Without a question it goes out at once: who leaves the field for another page is not asked about it.
+    if (own.over !== now && !(await mayReplace())) return;
     const note = typed;
     const saved = await save({ Path: { PayPeriodNum }, Body: { EmployeeNum, Note: note } });
     if (!saved.ok) {
@@ -54,10 +68,11 @@ export function NoteOfPeriod({
       else tell({ kind: "danger", text: `The note of the pay period: ${cardWords(saved.error)}` });
       return;
     }
-    before.current = note;
     setTrouble(null);
     tell({ kind: "done", text: "The note is saved." });
-    onSaved();
+    await onSaved();
+    // What was typed meanwhile stays.
+    setOwn((mine) => (mine?.note === note ? null : mine && { ...mine, over: note }));
   };
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: it only hears when the field within it is left
@@ -69,7 +84,7 @@ export function NoteOfPeriod({
         readOnly={why !== undefined}
         fault={trouble}
         hint={why}
-        onChange={setTyped}
+        onChange={(note) => setOwn({ note, over: own?.over ?? now })}
       />
     </div>
   );

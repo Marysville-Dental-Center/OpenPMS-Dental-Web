@@ -139,6 +139,34 @@ test("the note of the period is saved when one leaves it", async () => {
   expect(sent.map(({ body }) => body)).toEqual([{ EmployeeNum: 1, Note: "Two late days" }]);
 });
 
+test("a colleague's note shows, is never saved away, and is asked about when one has typed another", async () => {
+  const { of, hear } = openAt(address, { has: all });
+  const note = (await screen.findByRole("textbox", { name: "Note" })) as HTMLTextAreaElement;
+  const byColleague = async (Note: string) => {
+    await fetch("/api/v1/payperiods/14/SetNote", { method: "POST", body: JSON.stringify({ EmployeeNum: 1, Note }) });
+    hear("timeadjust.updated", { Key: 990 });
+  };
+  await byColleague("Comes later on Friday");
+  await waitFor(() => expect(note.value).toBe("Comes later on Friday"));
+  fireEvent.blur(note);
+  const sent = of("POST /payperiods/14/SetNote");
+  expect(sent).toHaveLength(1);
+
+  fireEvent.change(note, { target: { value: "Two late days" } });
+  const reads = of("GET /clockevents/Timecard").length;
+  await byColleague("Ill on Friday");
+  await waitFor(() => expect(of("GET /clockevents/Timecard").length).toBeGreaterThan(reads));
+  await waitFor(async () => {
+    fireEvent.blur(note);
+    await screen.findByText(/Stored now: Ill on Friday/);
+  });
+  const question = within(await screen.findByRole("dialog"));
+  expect(of("POST /payperiods/14/SetNote")).toHaveLength(2);
+  fireEvent.click(question.getByRole("button", { name: "Replace" }));
+  await screen.findByText("The note is saved.");
+  expect(of("POST /payperiods/14/SetNote").at(-1)?.body.Note).toBe("Two late days");
+});
+
 test("a note whose answer was lost stays, with a word about it", async () => {
   const { office } = openAt(address, { has: all });
   const note = (await screen.findByRole("textbox", { name: "Note" })) as HTMLTextAreaElement;

@@ -48,7 +48,7 @@ What can't be done stands there with its reason. The API checks all of it again.
 | Add Adjustment | Now, or in another period on its last day. Hours more or less, moved to overtime, paid time off of a kind, or protected leave. Two of them together are refused in the words of the Windows app. By hand, or marked as automatic: then the next calculation may delete it | `AdjustPanel.tsx`, `adjust.ts` |
 | Delete | After a question. The Windows app asks only at a clock event | |
 | Calc Daily, Calc Week OT | The API works it out. What has to be corrected first stands above the card | `useCalculating.ts` |
-| The note of the pay period | It is saved when one leaves the field, so there is no Save | `NoteOfPeriod.tsx` |
+| The note of the pay period | It is saved when one leaves the field, so there is no Save. When somebody else changed it meanwhile, what is stored now is shown and it asks before it is replaced | `NoteOfPeriod.tsx` |
 | Somebody else was faster | Theirs is read, one's own stays beside it, and a person saves again | `app/form.ts` |
 
 ## Operations
