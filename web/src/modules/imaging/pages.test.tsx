@@ -269,7 +269,7 @@ test("Back from the viewer comes to the image that was opened", async () => {
   await tree();
   fireEvent.click(item(/Periapical/));
   fireEvent.doubleClick(item(/Periapical/));
-  await screen.findByRole("heading", { level: 1, name: /^Periapical/ }, { timeout: 5000 });
+  await screen.findByRole("heading", { level: 1, name: /^Periapical/ });
   press("More for this image");
   for (const name of [/^Print/, /^Export/, /^Copy$|^Copy.*Ctrl/, /^Copy without/, /^Download/])
     expect(screen.getByRole("menuitem", { name })).toBeTruthy();
@@ -346,7 +346,7 @@ test("of 500 images only those near the view are made", async () => {
 
 test("a mount opens its images by themselves, and the keys go through it", async () => {
   start("/images/912702");
-  await screen.findByText("Image 2 of 16", {}, { timeout: 5000 });
+  await screen.findByText("Image 2 of 16");
   // The bar has the image's patient, and the opening is entered before anything of it shows.
   expect(bar().textContent).toContain("#912");
   expect(asked.indexOf("GET /api/v1/imagesmodules/912")).toBeGreaterThan(0);
@@ -363,7 +363,7 @@ test("a mount opens its images by themselves, and the keys go through it", async
 test("the viewer shows nothing of an image whose opening can't be entered", async () => {
   instead.set("/api/v1/imagesmodules/912", { status: 503, code: "log_unavailable" });
   start("/images/912001");
-  await screen.findByRole("button", { name: "Retry" }, { timeout: 5000 });
+  await screen.findByRole("button", { name: "Retry" });
   expect(main().textContent).not.toContain("Bitewing");
   expect(asked.some((one) => one.startsWith("GET /app/images"))).toBe(false);
 }, 15_000);
@@ -372,7 +372,7 @@ test("the viewer's image goes when somebody selects another patient", async () =
   start("/patients/912/images?document=912001");
   await screen.findByRole("heading", { name: /^Bitewing right/ });
   fireEvent.click(screen.getByRole("button", { name: "Open large" }));
-  await screen.findByRole("heading", { level: 1, name: "Bitewing right" }, { timeout: 5000 });
+  await screen.findByRole("heading", { level: 1, name: "Bitewing right" });
   await selectElsewhere(913);
   expect(main().textContent).not.toContain("Bitewing");
   expect(main().querySelector("image, canvas")).toBeNull();
@@ -383,7 +383,7 @@ test("the viewer's image goes when somebody selects another patient", async () =
 
 test("a window that begins with an image stays on its patient", async () => {
   start("/images/912001");
-  await screen.findByRole("heading", { level: 1, name: "Bitewing right" }, { timeout: 5000 });
+  await screen.findByRole("heading", { level: 1, name: "Bitewing right" });
   await selectElsewhere(913);
   expect(bar().textContent).toContain("#912");
   expect(bar().textContent).toContain("Stays on this patient");
@@ -392,7 +392,7 @@ test("a window that begins with an image stays on its patient", async () => {
 
 test("a photo shows with the look of its record, and a file that is no picture says so", async () => {
   start("/images/912003");
-  await screen.findByRole("application", { name: /^Smile, front/ }, { timeout: 5000 });
+  await screen.findByRole("application", { name: /^Smile, front/ });
   expect(screen.queryByText("Loading full image")).toBeNull();
   await expectNoAxeFaults();
   expect(asked.filter((one) => one.startsWith("GET /app/images/912003/"))).toContain("GET /app/images/912003/Full");
@@ -400,7 +400,7 @@ test("a photo shows with the look of its record, and a file that is no picture s
   expect(asked.some((one) => one.endsWith("/documents/912003/File"))).toBe(false);
   cleanup();
   start("/images/912011");
-  await screen.findByRole("heading", { name: "This image can't be shown here" }, { timeout: 5000 });
+  await screen.findByRole("heading", { name: "This image can't be shown here" });
 });
 
 test("each opening asks the server anew, and an image that is still in memory shows only if it agrees", async () => {
@@ -423,7 +423,7 @@ test("each opening asks the server anew, and an image that is still in memory sh
 
 test("the next image of a mount is fetched ahead, then the one before, and neither a second time", async () => {
   start("/images/912705");
-  await screen.findByText("Image 5 of 16", {}, { timeout: 5000 });
+  await screen.findByText("Image 5 of 16");
   const first = ["912705 opened ", "912706 by itself ", "912704 by itself "];
   await waitFor(() => expect(pictures).toEqual(first));
   fireEvent.keyDown(document.body, { key: "ArrowRight" });
@@ -436,16 +436,15 @@ test("the next image of a mount is fetched ahead, then the one before, and neith
   cleanup();
   pictures.length = 0;
   start("/images/912716");
-  await waitFor(() => expect(pictures).toEqual(["912716 opened ", "912715 by itself "]), { timeout: 5000 });
+  await waitFor(() => expect(pictures).toEqual(["912716 opened ", "912715 by itself "]));
   cleanup();
   pictures.length = 0;
   start("/images/912717");
-  await screen.findByText("Beside the mount", {}, { timeout: 5000 });
+  await screen.findByText("Beside the mount");
   await waitFor(() => expect(pictures).toEqual(["912717 opened "]));
 });
 
-const more = async () =>
-  fireEvent.click(await screen.findByRole("button", { name: "More for this image" }, { timeout: 5000 }));
+const more = async () => fireEvent.click(await screen.findByRole("button", { name: "More for this image" }));
 const download = () => screen.getByRole("menuitem", { name: /^Download/ });
 
 test("a download stands in the log before the file is given out, and without that nothing is", async () => {
@@ -490,7 +489,7 @@ function watchLeaving() {
   return happened;
 }
 const entry = (name: RegExp) => screen.findByRole("menuitem", { name });
-const isRead = () => waitFor(() => expect(screen.queryByText(/isn't read yet/)).toBeNull(), { timeout: 5000 });
+const isRead = () => waitFor(() => expect(screen.queryByText(/isn't read yet/)).toBeNull());
 const chooseRead = async (name: RegExp) => {
   await isRead();
   fireEvent.click(await entry(name));
@@ -525,7 +524,7 @@ test("Export of a mount and of one of its slots, each with its own line in the l
   const happened = watchLeaving();
   start("/patients/912/images?mount=912");
   await tree();
-  await screen.findByRole("option", { name: /^Slot 1,/ }, { timeout: 5000 });
+  await screen.findByRole("option", { name: /^Slot 1,/ });
   fireEvent.contextMenu(item(/Full mouth/));
   await chooseRead(/^Export/);
   await screen.findByText(/^Exported as it shows here/, {}, { timeout: 10_000 });
@@ -602,7 +601,7 @@ test("Print: what shows, with the heading of a mount, and the line in the log be
   });
   start("/patients/912/images?mount=912");
   await tree();
-  await screen.findByRole("option", { name: /^Slot 1,/ }, { timeout: 5000 });
+  await screen.findByRole("option", { name: /^Slot 1,/ });
   fireEvent.contextMenu(item(/Full mouth/));
   await chooseRead(/^Print/);
   await waitFor(() => expect(happened.length + screen.queryAllByText(/^Not printed/).length).toBe(2), {
@@ -732,12 +731,12 @@ test("the patient is opened once by the list, once by the viewer, and not by eac
   await tree();
   expect(openings()).toBe(1);
   fireEvent.click(await screen.findByRole("button", { name: "Open large" }));
-  await screen.findByRole("heading", { level: 1, name: "Bitewing right" }, { timeout: 5000 });
+  await screen.findByRole("heading", { level: 1, name: "Bitewing right" });
   await waitFor(() => expect(openings()).toBe(2));
   cleanup();
   asked.length = 0;
   start("/images/912705");
-  await screen.findByText("Image 5 of 16", {}, { timeout: 5000 });
+  await screen.findByText("Image 5 of 16");
   for (const number of [6, 7]) {
     fireEvent.keyDown(document.body, { key: "ArrowRight" });
     await screen.findByRole("application", { name: new RegExp(`^Full mouth ${number}`) });
@@ -763,9 +762,9 @@ const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("butto
 const isPressed = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
 const enhance = async (address: string) => {
   start(address);
-  await screen.findByRole("region", { name: "Enhance" }, { timeout: 5000 });
+  await screen.findByRole("region", { name: "Enhance" });
   await screen.findByRole("button", { name: "Our bitewings" });
-  await screen.findByRole("application", {}, { timeout: 5000 });
+  await screen.findByRole("application");
 };
 
 test("a slider is saved when it is let go, and Ctrl+Z takes it back", async () => {
@@ -897,7 +896,7 @@ test("without the right everything of Enhance stays, moves nothing, and says wha
 
 const turns = () => saves.filter(({ what }) => what.startsWith("PUT /documents/")).map(({ body }) => body);
 const lies = () => screen.getByText(/zoom \d+%/).textContent;
-const facts = (words: RegExp) => waitFor(() => expect(lies()).toMatch(words), { timeout: 5000 });
+const facts = (words: RegExp) => waitFor(() => expect(lies()).toMatch(words));
 const undo = () => fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
 const fromMenu = async (name: RegExp) => {
   press("More for this image");
@@ -1042,7 +1041,7 @@ const inMount = () => within(screen.getByRole("listbox", { name: "Full mouth" })
 const slot = (number: number) => inMount()[number - 1] as HTMLElement;
 /** What stands in a slot, for those who hear it. */
 const words = (number: number) => slot(number).querySelector(".only-read")?.textContent;
-const holds = (number: number, text: string) => waitFor(() => expect(words(number)).toContain(text), { timeout: 5000 });
+const holds = (number: number, text: string) => waitFor(() => expect(words(number)).toContain(text));
 const choose = async (place: HTMLElement, name: RegExp) => {
   fireEvent.contextMenu(place);
   fireEvent.click(await screen.findByRole("menuitem", { name }));
@@ -1063,8 +1062,8 @@ const openMount = async () => {
     },
   );
   start("/patients/912/images?mount=912");
-  await screen.findByRole("listbox", { name: "Full mouth" }, { timeout: 5000 });
-  await waitFor(() => expect(slot(16).querySelector("image")).toBeTruthy(), { timeout: 5000 });
+  await screen.findByRole("listbox", { name: "Full mouth" });
+  await waitFor(() => expect(slot(16).querySelector("image")).toBeTruthy());
 };
 const drag = (from: HTMLElement, to: Element | null, { dropped = true } = {}) => {
   document.elementFromPoint = () => to;
@@ -1187,7 +1186,7 @@ test("to the list as a single image, and an unmounted one deleted, each after a 
   await screen.findByRole("heading", { name: "Save this image as a single image?" });
   press("Save as Single Image");
   await holds(8, "empty");
-  await waitFor(() => expect(item(/Full mouth 8/)).toBeTruthy(), { timeout: 5000 });
+  await waitFor(() => expect(item(/Full mouth 8/)).toBeTruthy());
 
   const retaken = () => screen.queryByRole("option", { name: "Retake" });
   await choose(retaken() as HTMLElement, /^Delete/);
@@ -1232,13 +1231,13 @@ const pressIn = async (question: RegExp, name: string) => {
 };
 const panel = () => document.querySelector<HTMLElement>("[data-panel]") as HTMLElement;
 const inPanel = async (title: string) => {
-  await waitFor(() => expect(panel()?.querySelector("h2")?.textContent).toBe(title), { timeout: 5000 });
-  await waitFor(() => expect(panel().querySelector("input, [role=tree]")).toBeTruthy(), { timeout: 5000 });
+  await waitFor(() => expect(panel()?.querySelector("h2")?.textContent).toBe(title));
+  await waitFor(() => expect(panel().querySelector("input, [role=tree]")).toBeTruthy());
   return within(panel());
 };
 /** One without a field in it. */
 const inPlainPanel = async (title: string) => {
-  await waitFor(() => expect(panel()?.querySelector("h2")?.textContent).toBe(title), { timeout: 5000 });
+  await waitFor(() => expect(panel()?.querySelector("h2")?.textContent).toBe(title));
   return within(panel());
 };
 const isOff = (entry: HTMLElement) => entry.getAttribute("aria-disabled") === "true";
@@ -1248,7 +1247,7 @@ test("one menu by right click in the list and in the strip, by the menu key, and
   start("/patients/912/images?document=912001");
   await tree();
   const names = async () => {
-    await waitFor(() => expect(screen.queryByText(/isn't read yet/)).toBeNull(), { timeout: 5000 });
+    await waitFor(() => expect(screen.queryByText(/isn't read yet/)).toBeNull());
     const menu = screen.getByRole("menu");
     const found = within(menu)
       .getAllByRole("menuitem")
@@ -1292,7 +1291,7 @@ test("one menu by right click in the list and in the strip, by the menu key, and
   expect(await names()).toEqual(all);
   fireEvent.contextMenu(item(/Full mouth/));
   const split = await screen.findByRole("menuitem", { name: /^Split/ });
-  await waitFor(() => expect(isOff(split)).toBe(false), { timeout: 5000 });
+  await waitFor(() => expect(isOff(split)).toBe(false));
   expect(screen.queryByRole("menuitem", { name: /^Teeth/ })).toBeNull();
 });
 
@@ -1311,7 +1310,7 @@ test("an image is deleted after a question that names it, and the one above is c
     expect(screen.getByRole("heading", { name: /^Permanently/ })).toBeTruthy();
   });
   await pressIn(/^Permanently delete this image/, "Delete");
-  await waitFor(() => expect(screen.queryByRole("treeitem", { name: /Periapical/ })).toBeNull(), { timeout: 5000 });
+  await waitFor(() => expect(screen.queryByRole("treeitem", { name: /Periapical/ })).toBeNull());
   expect(saves.map(({ what }) => what)).toEqual(["DELETE /documents/912002"]);
   expect(screen.getAllByRole("treeitem", { selected: true })).toHaveLength(1);
 });
@@ -1331,7 +1330,7 @@ test("a whole mount goes with each image that somebody saw in it", async () => {
   await act(() => new Promise((done) => setTimeout(done, 300)));
   answer();
   expect(words).toContain('"Full mouth" of 05/14/2026 with its 17 images');
-  await waitFor(() => expect(screen.queryByRole("treeitem", { name: /Full mouth/ })).toBeNull(), { timeout: 5000 });
+  await waitFor(() => expect(screen.queryByRole("treeitem", { name: /Full mouth/ })).toBeNull());
   expect(saves.map(({ what }) => what)).toEqual(["DELETE /mounts/912"]);
   expect(asked.slice(asked.indexOf("DELETE /api/v1/mounts/912")).filter((one) => one.includes("/912/View"))).toEqual(
     [],
@@ -1372,7 +1371,7 @@ test("to another patient: the question has both, and nothing of it stays with th
   const pick = async (name: RegExp) => {
     fireEvent.click(box.getByRole("combobox", { name: /^To/ }));
     fireEvent.change(await screen.findByRole("combobox", { name: /^Search To/ }), { target: { value: "sample" } });
-    fireEvent.click(await screen.findByRole("option", { name }, { timeout: 5000 }));
+    fireEvent.click(await screen.findByRole("option", { name }));
   };
   await pick(/P912/);
   await box.findByText("This is the same patient.", { selector: "p" });
@@ -1384,14 +1383,14 @@ test("to another patient: the question has both, and nothing of it stays with th
   const words = await pressIn(/^Move this image to the other patient/, "Move to Patient");
   expect(words).toContain("Sample, P912, born 03/12/1985, #912");
   expect(words).toContain("Sample, P913, born 03/13/1985, #913");
-  await waitFor(() => expect(location.pathname).toBe("/patients/913/images"), { timeout: 5000 });
+  await waitFor(() => expect(location.pathname).toBe("/patients/913/images"));
   expect(saves).toEqual([
     {
       what: "POST /documents/MoveToPatient",
       body: { PatNum: 913, Documents: [{ DocNum: 912002, ETag: expect.any(String) }] },
     },
   ]);
-  await screen.findByRole("heading", { name: /^Periapical/ }, { timeout: 5000 });
+  await screen.findByRole("heading", { name: /^Periapical/ });
   expect(location.search).toBe("?document=912002");
   // Back at the first one it isn't there, not even until the list is read again.
   instead.set("/api/v1/imagesmodules/912", new Promise(() => {}));
@@ -1419,7 +1418,7 @@ test("the details: only what was changed is saved, and a later date needs a righ
   expect(saves).toEqual([]);
   fireEvent.change(field(/^Date/), { target: { value: "01/03/2026" } });
   fireEvent.click(box.getByRole("button", { name: "Save" }));
-  await screen.findByRole("heading", { level: 2, name: "Bitewing, right side" }, { timeout: 5000 });
+  await screen.findByRole("heading", { level: 2, name: "Bitewing, right side" });
   expect(turns()).toEqual([
     { Description: "Bitewing, right side", DateCreated: "2026-01-03T10:01:00-08:00", Reason: "ItemInfo" },
   ]);
@@ -1474,11 +1473,11 @@ test("what was typed stays when a colleague was faster, and their value stands b
   const body = JSON.stringify({ Description: "Theirs", Reason: "ItemInfo" });
   await serve("http://localhost/api/v1/documents/912002", { method: "PUT", body, headers: other });
   fireEvent.click(box.getByRole("button", { name: "Save" }));
-  await box.findByText("Changed by someone else. Stored now: Theirs", {}, { timeout: 5000 });
+  await box.findByText("Changed by someone else. Stored now: Theirs");
   await box.findByText(/What you typed is still here/);
   expect(field().value).toBe("Mine");
   fireEvent.click(box.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(turns().at(-1)).toEqual({ Description: "Mine", Reason: "ItemInfo" }), { timeout: 5000 });
+  await waitFor(() => expect(turns().at(-1)).toEqual({ Description: "Mine", Reason: "ItemInfo" }));
   expect(turns()).toHaveLength(2);
 });
 
@@ -1493,10 +1492,8 @@ test("teeth of an image in a slot, and with them those of the slot", async () =>
   fireEvent.click(box.getByRole("checkbox", { name: /^Also change this slot's teeth/ }));
   await expectNoAxeFaults();
   fireEvent.click(box.getByRole("button", { name: "Save" }));
-  await waitFor(
-    () =>
-      expect(turns()).toEqual([{ ToothNumbers: expect.stringContaining("20"), Reason: "Teeth", SlotTeethToo: true }]),
-    { timeout: 5000 },
+  await waitFor(() =>
+    expect(turns()).toEqual([{ ToothNumbers: expect.stringContaining("20"), Reason: "Teeth", SlotTeethToo: true }]),
   );
   await holds(5, "20");
 });
@@ -1602,7 +1599,7 @@ test("an image out of the list goes back by Ctrl+Z, with what it had before, and
   await screen.findByRole("region", { name: "Unmounted" });
   saves.length = 0;
   undo();
-  await waitFor(() => expect(item(/Smile/)).toBeTruthy(), { timeout: 5000 });
+  await waitFor(() => expect(item(/Smile/)).toBeTruthy());
   await holds(4, "Full mouth 4");
   expect(saves.map(({ what }) => what)).toEqual([
     "POST /mounts/912/TakeOut",
@@ -1759,7 +1756,7 @@ test("single images go into a new mount, in the order that was chosen", async ()
   await severalChosen(/Periapical/, /Smile/);
   press("Group into Mount...");
   const box = await inPanel("Group into Mount");
-  await box.findByRole("img", { name: /^The mount with 3 slots/ }, { timeout: 5000 });
+  await box.findByRole("img", { name: /^The mount with 3 slots/ });
   await expectNoAxeFaults();
   const order = () =>
     within(box.getByRole("table"))
@@ -1771,7 +1768,7 @@ test("single images go into a new mount, in the order that was chosen", async ()
   expect(order()).toEqual(["Periapical, cropped and turned", "Bitewing right", "Smile, front"]);
   expect((document.activeElement as HTMLElement).textContent).toBe("Move Bitewing right from 2 down");
   fireEvent.click(box.getByRole("button", { name: "Group 3 images" }));
-  await screen.findByText('Grouped 3 images into "Images"', {}, { timeout: 5000 });
+  await screen.findByText('Grouped 3 images into "Images"');
   expect(saves).toHaveLength(1);
   const { Slots, ...body } = (saves[0]?.body ?? {}) as { Slots: { DocNum: number }[] };
   expect(Slots.map(({ DocNum }) => DocNum)).toEqual([912002, 912001, 912003]);
@@ -1783,7 +1780,7 @@ test("single images go into a new mount, in the order that was chosen", async ()
     Description: "Images",
     Unmounted: [],
   });
-  await waitFor(() => expect(chosenNames()).toEqual(["Images"]), { timeout: 5000 });
+  await waitFor(() => expect(chosenNames()).toEqual(["Images"]));
   expect(screen.queryByRole("treeitem", { name: /Smile/ })).toBeNull();
 });
 
@@ -1795,7 +1792,7 @@ test("a layout of the practice has its own slots, and what it has no room for st
   const box = await inPanel("Group into Mount");
   fireEvent.click(box.getByRole("combobox", { name: /^Layout/ }));
   fireEvent.click(await screen.findByRole("option", { name: /^Photos, 2/ }));
-  await box.findByRole("img", { name: /^The mount with 2 slots/ }, { timeout: 5000 });
+  await box.findByRole("img", { name: /^The mount with 2 slots/ });
   expect(box.getByText(/^2 images go into the mount, 1 beside it/)).toBeTruthy();
   expect(box.queryByRole("textbox", { name: /^Columns/ })).toBeNull();
   // Somebody else has changed one of them: it is said, and nothing is sent again.
@@ -1805,7 +1802,7 @@ test("a layout of the practice has its own slots, and what it has no room for st
   expect(asked.filter((one) => one === "POST /api/v1/mounts/Group")).toHaveLength(1);
   instead.clear();
   fireEvent.click(box.getByRole("button", { name: "Group 3 images" }));
-  await screen.findByText('Grouped 3 images into "Photos, 2"', {}, { timeout: 5000 });
+  await screen.findByText('Grouped 3 images into "Photos, 2"');
   expect(saves[0]?.body).toMatchObject({
     MountDefNum: 2,
     DocCategory: 103,
@@ -1836,7 +1833,7 @@ test("a small picture that isn't there is made once, and then it is everybody's"
   fireEvent.click(item(/^Photos/));
   const strip = await screen.findByRole("listbox", { name: "Photos" });
   const lower = () => within(strip).getByRole("option", { name: /^Lower jaw/ });
-  await waitFor(() => expect(thumbnails()).toEqual(["PUT /documents/912004/Thumbnail"]), { timeout: 5000 });
+  await waitFor(() => expect(thumbnails()).toEqual(["PUT /documents/912004/Thumbnail"]));
   expect(atob(String(byItself.find(({ what }) => what.endsWith("/Thumbnail"))?.body.Picture))).toBe("image/jpeg");
   // It shows as the API gives it back.
   await waitFor(() => expect(lower().querySelector("img")).toBeTruthy());
@@ -1852,7 +1849,7 @@ test("a small picture that the API doesn't take shows nowhere, and its kind stan
   await tree();
   fireEvent.click(item(/^Photos/));
   const strip = await screen.findByRole("listbox", { name: "Photos" });
-  await waitFor(() => expect(asked).toContain("PUT /api/v1/documents/912004/Thumbnail"), { timeout: 5000 });
+  await waitFor(() => expect(asked).toContain("PUT /api/v1/documents/912004/Thumbnail"));
   await waitFor(() => expect(within(strip).getByRole("option", { name: /^Lower jaw/ }).textContent).toMatch(/^Photo/));
   expect(
     within(strip)
@@ -1882,18 +1879,18 @@ test("when the folder can't be looked through nobody hears of it", async () => {
 
 test("a file that is still in the note is made by who chooses it, and then it shows", async () => {
   start("/patients/912/images?document=912012");
-  await screen.findByRole("application", {}, { timeout: 5000 });
+  await screen.findByRole("application");
   expect(saves.map(({ what }) => what)).toEqual(["POST /documents/912012/ConvertNote"]);
 });
 
 test("a note with only an address, or one that can't be read, says so", async () => {
   instead.set("/api/v1/documents/912012/ConvertNote", { status: 409, code: "no_note_file" });
   start("/patients/912/images?document=912012");
-  await screen.findByRole("heading", { name: "The file of this document isn't here yet" }, { timeout: 5000 });
+  await screen.findByRole("heading", { name: "The file of this document isn't here yet" });
   cleanup();
   instead.set("/api/v1/documents/912012/ConvertNote", { status: 422, code: "note_unreadable" });
   start("/patients/912/images?document=912012");
-  await screen.findByRole("heading", { name: "No file can be made of this document's note" }, { timeout: 5000 });
+  await screen.findByRole("heading", { name: "No file can be made of this document's note" });
   expect(asked.filter((one) => one.endsWith("/ConvertNote"))).toHaveLength(2);
 });
 
@@ -1937,7 +1934,7 @@ test("a film opens where it begins to play, stops where it ends, and gives its f
 
 test("a signature is drawn as it was signed, as long as it is valid", async () => {
   start("/patients/912/images?document=912005");
-  const drawing = await screen.findByRole("img", { name: "Signature" }, { timeout: 5000 });
+  const drawing = await screen.findByRole("img", { name: "Signature" });
   expect(drawing.querySelectorAll("polyline")).toHaveLength(2);
   expect(screen.getByText("Signed")).toBeTruthy();
   cleanup();
@@ -1966,7 +1963,7 @@ test("Unassigned captures are at Camera, for who may file, change or delete imag
 const forms = async () => {
   press("Forms");
   const box = await inPlainPanel("Forms");
-  await box.findByRole("button", { name: "Medical history.pdf" }, { timeout: 5000 });
+  await box.findByRole("button", { name: "Medical history.pdf" });
   return box;
 };
 const sent = (name: string) => saves.filter(({ what }) => what === name).map(({ body }) => body);
@@ -2002,7 +1999,7 @@ test("a form whose details are saved stays, also after its audit trail", async (
   const info = await inPanel("Item Info");
   fireEvent.change(info.getByRole("textbox", { name: /^Description/ }), { target: { value: "History, to sign" } });
   fireEvent.click(info.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(screen.queryByText(/This form is new/)).toBeNull(), { timeout: 5000 });
+  await waitFor(() => expect(screen.queryByText(/This form is new/)).toBeNull());
   await waitFor(() => expect(item(/History, to sign/)).toBeTruthy());
   fireEvent.click(info.getByRole("button", { name: "Audit Trail" }));
   const trail = await inPlainPanel("Audit Trail for Document");
@@ -2064,7 +2061,7 @@ test("Find Tasks names the tasks that have the document attached", async () => {
   fireEvent.contextMenu(item(/Bitewing right/));
   await chooseRead(/^Find Tasks/);
   const box = await inPlainPanel("Find Tasks");
-  await box.findByRole("button", { name: "Ask for the card" }, { timeout: 5000 });
+  await box.findByRole("button", { name: "Ask for the card" });
   expect(box.getByText(/Front desk \/ Insurance · 05\/13\/2026/)).toBeTruthy();
   expect(taskSearch.asked).toMatchObject({ TaskNums: [502], IncludeDone: true });
   await expectNoAxeFaults();

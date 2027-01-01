@@ -253,6 +253,13 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       from OpenPmsDental/User Controls/ControlImageDisplay.cs
       (ToolBarTasks_Click)
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+  web/src/modules/imaging/ImagePicker.tsx
+    one image or mount of a patient is chosen for something else, written anew
+      from OpenPmsDental/Forms/FormImagePickerPatient.cs (FillTree, FillImage,
+      imageSelector_ItemDoubleClick, butOK_Click)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later, and
+      OpenPmsDental/Logic/ImagePickerReads.cs (FillTree, FillImage), the
+      fork's own part, AGPL-3.0-or-later
   web/src/modules/imaging/signature.ts
     a stored signature, opened with the text of what was signed, written anew
       from OpenPmsDentalBusiness/UI/SignatureBox.cs (SetSigString, OnPaint)

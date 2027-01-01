@@ -1,19 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The pictures themselves. The small ones that the API keeps come from the API, all others from the web server, which makes them
 // (docs/web-server.md, "Pictures"). None is kept, and none of these requests counts as somebody's use of the page.
-import { ApiError, ask, currentSession, readPicture } from "../../api/client";
+import { ApiError, ask, currentSession, type ImageReason, readPicture } from "../../api/client";
 import type { ViewerImage } from "../../ui/image-viewer/image";
 import { readPixelForm } from "../../ui/image-viewer/pixelForm";
 import type { ImageRow } from "./answers";
 import type { MountPicture } from "./MountLayout";
 
-export async function loadSmallOf(row: ImageRow, signal: AbortSignal): Promise<Blob | null> {
+/** `reason`: why somebody may see it who sees it outside of Imaging. */
+export async function loadSmallOf(row: ImageRow, signal: AbortSignal, reason: ImageReason = {}): Promise<Blob | null> {
   const options = { signal, background: true };
+  const { SheetDefNum: _, ...Query } = reason;
   try {
     const answer =
       row.MountNum === undefined
-        ? await ask("getDocumentThumbnail", { Path: { DocNum: row.DocNum ?? 0 } }, options)
-        : await ask("getMountThumbnail", { Path: { MountNum: row.MountNum } }, options);
+        ? await ask("getDocumentThumbnail", { Path: { DocNum: row.DocNum ?? 0 }, Query }, options)
+        : await ask("getMountThumbnail", { Path: { MountNum: row.MountNum }, Query }, options);
     return answer.data;
   } catch (error) {
     if (error instanceof ApiError && error.code === "no_thumbnail") return null;
@@ -33,6 +35,8 @@ export interface Asking {
   signal?: AbortSignal;
   /** The page asks by itself, and nobody has opened the image. */
   background?: boolean;
+  /** Why somebody may see it who isn't in Imaging: an image that is chosen for a sheet. */
+  reason?: ImageReason | undefined;
 }
 
 /** A picture and the `ETag` with which the server says whether it still is the right one. */
@@ -64,13 +68,20 @@ export async function loadSmaller(
   }
 }
 
-async function getSmaller(docNum: number, longest: number, { signal, background }: Asking, etag: string | null) {
+async function getSmaller(
+  docNum: number,
+  longest: number,
+  { signal, background, reason }: Asking,
+  etag: string | null,
+) {
   const headers = new Headers();
   const session = currentSession();
   if (session) headers.set("Openpms-Session", session.SessionId);
   if (background) headers.set("Openpms-Background", "true");
   if (etag) headers.set("If-None-Match", etag);
-  const answer = await fetch(`/app/images/${docNum}/Small?Longest=${longest}`, {
+  const query = new URLSearchParams({ Longest: String(longest) });
+  for (const [name, value] of Object.entries(reason ?? {})) if (value !== undefined) query.set(name, String(value));
+  const answer = await fetch(`/app/images/${docNum}/Small?${query}`, {
     headers,
     ...(signal && { signal }),
     credentials: "same-origin",

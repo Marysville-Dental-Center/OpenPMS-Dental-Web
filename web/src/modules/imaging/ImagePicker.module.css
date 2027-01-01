@@ -1,0 +1,51 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.picker {
+  container-type: inline-size;
+}
+
+.picker > * + * {
+  margin-top: var(--space-3);
+}
+
+/* In a panel one below the other, so that the button stays in view; beside each other where there is room. */
+.both {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* The list makes only the lines near the view, so it needs a height of its own */
+.list,
+.shown {
+  height: min(14rem, 27vh);
+  min-width: 0;
+}
+
+@container (min-width: 36rem) {
+  .both {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .list,
+  .shown {
+    height: min(20rem, 40vh);
+  }
+}
+
+.shown {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  overflow: hidden auto;
+}
+
+.picture {
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

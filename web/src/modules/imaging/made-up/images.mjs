@@ -582,6 +582,7 @@ function pdf(number) {
 
 const addresses = [
   ["module", /^\/api\/v1\/imagesmodules\/(\d+)$/],
+  ["choice", /^\/api\/v1\/patients\/(\d+)\/ImagesToChoose$/],
   ["document", /^\/api\/v1\/documents\/(\d+)\/View$/],
   ["signature", /^\/api\/v1\/documents\/(\d+)\/Signature$/],
   ["file", /^\/api\/v1\/documents\/(\d+)\/File$/],
@@ -611,6 +612,11 @@ export function imagesAnswer(method, url, patients) {
   const [what, match] = found;
   const number = Number(match[1]);
   if (what === "module") return imagesModule(number, patients) ?? null;
+  if (what === "choice") {
+    const { PatNum, Images, Covers } = imagesModule(number, patients) ?? {};
+    // Whether one is signed stays away here.
+    return PatNum ? { PatNum, Images: Images.map(({ IsSigned: _, ...row }) => row), Covers } : null;
+  }
   if (what === "mount" || what === "mountThumbnail") {
     if (!hasMount(number, patients)) return null;
     const own = smallOf(`m${number}`, mountVersion(number));
