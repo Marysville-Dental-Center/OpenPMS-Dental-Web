@@ -151,9 +151,14 @@
 
 /* ---- Rows ---- */
 
+/*
+ * Rows are placed one moment after they were measured. What reaches over the body for that moment must not bring a scroll bar: the bar makes the
+ * columns narrower, a text wraps, the rows grow, the bar goes again, and the list never comes to rest.
+ */
 .body {
   position: relative;
   min-width: var(--all);
+  overflow-y: clip;
 }
 
 .row {
