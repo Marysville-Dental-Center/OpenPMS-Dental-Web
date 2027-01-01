@@ -8,6 +8,7 @@ import { Frame } from "../../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import "../pages/family";
 import { familyOf, person, rowsOf } from "../testing";
+import { otherNow } from "./changes";
 
 giveSizes();
 vi.setConfig({ testTimeout: 20_000 });
@@ -48,7 +49,7 @@ let other: Schemas["PatientFamily"];
 let permissions: string[];
 let others: Record<string, (say: Say) => Response>;
 let asked: { name: string; body?: Record<string, unknown>; headers: Headers }[];
-type Say = (status: number, body?: unknown) => Response;
+type Say = (status: number, body?: unknown, etag?: string) => Response;
 
 const session = {
   SessionId: "s1",
@@ -64,10 +65,10 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
   const url = new URL(address, "http://x");
   const name = `${method} ${url.pathname.replace("/api/v1", "")}`;
   asked.push({ name, headers: new Headers(sent), ...(body && { body: JSON.parse(body) }) });
-  const say: Say = (status, answer) =>
+  const say: Say = (status, answer, etag) =>
     new Response(answer === undefined ? null : JSON.stringify(answer), {
       status,
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(etag && { ETag: etag }) },
     });
   const own = others[name];
   if (own) return own(say);
@@ -163,6 +164,19 @@ test("who still has appointments isn't deleted, and it says what has to go first
   await act("More for Ben Sample", /Delete/);
   await answer("Delete Patient?", "Delete");
   expect(await alert()).toContain("first deleting the following data: Appointments");
+});
+
+test("a patient is deleted as they were when one was asked", async () => {
+  await open();
+  let version = '"asked"';
+  others["GET /patients/913"] = (say) => say(200, person(913, "Ben"), version);
+  others["DELETE /patients/913"] = (say) => say(412, { title: "Changed", status: 412, code: "precondition_failed" });
+  await act("More for Ben Sample", /Delete/);
+  await screen.findByRole("dialog", { name: "Delete Patient?" });
+  version = '"later"';
+  await answer("Delete Patient?", "Delete");
+  await waitFor(() => expect(sent("DELETE /patients/913")).toHaveLength(1));
+  expect(sent("DELETE /patients/913")[0]?.headers.get("If-Match")).toBe('"asked"');
 });
 
 test("a move to an existing family says whose it is; a family with a collection agency is asked about", async () => {
@@ -304,6 +318,27 @@ test("breaking the original's clones says that all links go", async () => {
   await act("More for clones", /Break/);
   expect(await answer("Break the clones?", "Break")).toContain("all clone links");
   expect(await screen.findByText("This patient has no clones any more.")).toBeTruthy();
+});
+
+test("clones and a super family that changed while one was asked stay as they are", async () => {
+  more.Family = { Guarantor: 912, SuperFamily: 912, Members: familyOf().Family.Members };
+  await open();
+  const change = (part: object) => {
+    others["GET /familymodules/912"] = (say) => say(200, familyOf({ ...more, ...part }));
+  };
+  await act("More for clones", /Break/);
+  await screen.findByRole("dialog", { name: "Break the clones?" });
+  change({ Clones: [] });
+  await answer("Break the clones?", "Break");
+  expect(await screen.findByText(otherNow)).toBeTruthy();
+  expect(sent("POST /patients/912/BreakClones")).toEqual([]);
+  await act("More for the super family", /Disband/);
+  await screen.findByRole("dialog", { name: "Disband the super family?" });
+  change({ Family: { ...more.Family, SuperFamily: 440 } });
+  await answer("Disband the super family?", "Disband");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(screen.getAllByText(otherNow).length).toBeGreaterThan(0));
+  expect(sent("POST /patients/912/DisbandSuperFamily")).toEqual([]);
 });
 
 /** Anna Sample heads the super family and has a plan of her own; the practice wants to be asked about it. */

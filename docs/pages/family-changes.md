@@ -21,6 +21,8 @@ Read from the Windows app: the toolbar and the menus of `ControlFamily`, and `Fo
 
 After each of them a line says what is so now. When the API refuses one, its reason stays until it is closed, and the page is read again. So it is after a lost answer: the page shows whether it is done, and the same once more is the same change, never a second one.
 
+What ends is what one was asked about. A patient is deleted in the version that was there when the question came. For the clones and the super family the API takes no version: after the yes the page looks whether they are still the same, and otherwise does nothing and says so.
+
 ## Move
 
 To an existing family, found by any of its members, or to a new one. Below the field it says whose family it is, with its members and address. "What happens" says what becomes of popups, financial notes and super family, where the Windows app asks several questions one after the other. Somebody who is a guarantor can't begin a new family. The same family is refused with a sentence. A family that is with a collection agency is asked about, and the harmless answer is the usual one.

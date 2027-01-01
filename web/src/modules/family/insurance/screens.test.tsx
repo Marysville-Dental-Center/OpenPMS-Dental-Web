@@ -435,11 +435,10 @@ test("a discount plan is chosen with its dates; the plan's own note is sent only
 });
 
 test("dropping a discount plan asks once, and may keep the note about the patient", async () => {
-  own = {
-    DiscountPlanSub: { DiscountSubNum: 4, DiscountPlanNum: 1, SubNote: "Paid in cash" },
-    DiscountPlan: { ...savings, ExamFreqLimit: 2 },
-  };
+  const sub = { DiscountSubNum: 4, DiscountPlanNum: 1, SubNote: "Paid in cash" };
+  own = { DiscountPlanSub: sub, DiscountPlan: { ...savings, ExamFreqLimit: 2 } };
   others["POST /discountplansubs/4/Drop"] = (say) => say(200, {});
+  others["GET /discountplansubs"] = (say) => say(200, { Items: [sub], Next: null });
   open();
   expect((await button(/^Add insurance/)).getAttribute("aria-disabled")).toBe("true");
   await expectNoAxeFaults();
@@ -448,6 +447,19 @@ test("dropping a discount plan asks once, and may keep the note about the patien
   fireEvent.click(within(question).getByRole("button", { name: "Save the note and drop" }));
   await waitFor(() => expect(sent("POST /discountplansubs/4/Drop")).toHaveLength(1));
   expect(sent("POST /discountplansubs/4/Drop")[0]?.body).toEqual({ SaveNote: true, SubNote: "Paid in cash" });
+  expect(await screen.findByText("Dropped.")).toBeTruthy();
+});
+
+test("a discount plan that somebody else has changed since one was asked isn't dropped", async () => {
+  const theirs = { DiscountSubNum: 4, DiscountPlanNum: 1, SubNote: "Paid by card" };
+  own = { DiscountPlanSub: { ...theirs, SubNote: "" }, DiscountPlan: { ...savings, ExamFreqLimit: 2 } };
+  others["GET /discountplansubs"] = (say) => say(200, { Items: [theirs], Next: null });
+  open();
+  fireEvent.click(within(await card("Sample Savings")).getByRole("button", { name: "Drop" }));
+  const question = await screen.findByRole("dialog", { name: "Drop Discount Plan?" });
+  fireEvent.click(within(question).getByRole("button", { name: "Drop" }));
+  expect(await screen.findByText(/changed this discount plan meanwhile, so nothing was dropped/)).toBeTruthy();
+  expect(sent("POST /discountplansubs/4/Drop")).toEqual([]);
 });
 
 test("without Insurance Plan Edit pending insurance can be read, and its buttons say what is missing", async () => {

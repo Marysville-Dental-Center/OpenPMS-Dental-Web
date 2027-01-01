@@ -11,6 +11,17 @@ type Family = Pick<Schemas["PatientFamily"], "Guarantor" | "SuperFamily" | "Supe
 /** What one does to a family is done and not saved: so it is called when no answer came. */
 export const inDoubt = { done: "done", again: "Try again" } as const;
 
+type Ties = Pick<Schemas["FamilyModule"], "Family" | "SuperFamilyMembers" | "Clones">;
+const numbers = (all: readonly { PatNum?: number }[] = []) => all.map((one) => one.PatNum).join();
+/** Whether the super family, or the clones, are still those about which one was asked. The API takes no version for what ends them. */
+export const areSame = {
+  SuperFamily: (one: Ties, other: Ties): boolean =>
+    one.Family.SuperFamily === other.Family.SuperFamily &&
+    numbers(one.SuperFamilyMembers) === numbers(other.SuperFamilyMembers),
+  Clones: (one: Ties, other: Ties): boolean => numbers(one.Clones) === numbers(other.Clones),
+};
+export const otherNow = "Somebody else has changed this meanwhile, so nothing was done. Look at it, and do it again.";
+
 export type Way = "existing" | "new";
 
 /** What is said before a move, as in the questions of the Windows app. */

@@ -47,6 +47,21 @@ export function useDropDiscountPlan(onScreen: OnScreen) {
         ? "drop"
         : null;
     if (answer === null) return null;
+    // It takes no version either: what goes is what one was asked about.
+    try {
+      const [stored] = (await ask("listDiscountPlanSubs", { Query: { PatNum: sub.PatNum ?? 0 } })).data.Items;
+      // Gone already, by somebody else or by a try before whose answer was lost.
+      if (!stored) {
+        onScreen.reread();
+        return undefined;
+      }
+      if (stored.DiscountSubNum !== sub.DiscountSubNum || versioned(stored).etag !== versioned(sub).etag) {
+        onScreen.reread();
+        return "Somebody else has changed this discount plan meanwhile, so nothing was dropped. Look at it, and drop it again.";
+      }
+    } catch (error) {
+      return faultText(error);
+    }
     const SaveNote = answer === "keep";
     const gone = await save(
       {

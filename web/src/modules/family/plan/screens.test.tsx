@@ -732,9 +732,30 @@ test("a drop whose answer was lost can be pressed again, and one that is done is
   expect(await screen.findByText(/It may have been saved/)).toBeTruthy();
   others["GET /patplans/9"] = (say) => say(404, { title: "Not found", status: 404, code: "not_found" });
   await more(/^More for Anna/, "Drop");
-  await answer("Drop");
   await waitFor(() => expect(window.location.pathname).toBe("/patients/912/insurance"));
   expect(sent("DELETE /patplans/9")).toHaveLength(1);
+});
+
+test("what a colleague changes while one is asked isn't what is dropped or deleted", async () => {
+  others["GET /insplans/5/Subscribers"] = (say) => say(200, { Items: [], Count: 2, HasMore: true });
+  const versions: Record<string, string> = { "/patplans/9": '"asked"', "/inssubs/3": '"asked"' };
+  for (const path of Object.keys(versions)) {
+    others[`GET ${path}`] = (say) => say(200, {}, versions[path]);
+    others[`DELETE ${path}`] = (say) => say(412, { title: "Changed", status: 412, code: "precondition_failed" });
+  }
+  open();
+  for (const [path, press] of [
+    ["/patplans/9", () => more(/^More for Anna/, "Drop")],
+    ["/inssubs/3", () => more(/^More for this plan/, "Delete")],
+  ] as const) {
+    await press();
+    await screen.findByRole("dialog");
+    versions[path] = '"later"';
+    await answer(path === "/patplans/9" ? "Drop" : "Delete");
+    await waitFor(() => expect(sent(`DELETE ${path}`)).toHaveLength(1));
+    expect(sent(`DELETE ${path}`)[0]?.headers.get("If-Match")).toBe('"asked"');
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  }
 });
 
 test("without Carrier Edit a carrier is only picked, and the permission is named", async () => {

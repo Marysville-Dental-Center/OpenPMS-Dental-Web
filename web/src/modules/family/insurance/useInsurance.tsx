@@ -27,6 +27,7 @@ export function useInsurance({ answer, onScreen }: Omit<Given, "onClose" | "list
     if (!sub) return;
     const trouble = await drop(sub, sub.SubNote ?? "");
     if (trouble) tell({ kind: "danger", text: trouble });
+    else if (trouble === undefined) tell({ kind: "done", text: "Dropped." });
   };
   const doing: Doing = {
     "Add insurance": () => void open(<AddInsurance {...given} />, { name: "add insurance" }),

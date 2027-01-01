@@ -87,6 +87,8 @@ The save names no version of the patient's own part ([parity.md](../parity.md#op
 - A colleague has given the patient a plan meanwhile, or dropped the one on the screen: nothing is saved, and the page says so.
 - They have changed it, or the plan's own note: nothing is sent yet, theirs is named, and what was typed stands on top of it for the next save.
 
+Dropping a discount plan takes no version either. After the yes the page looks whether it is still the one that was asked about; one that a colleague has changed stays, and the page says so.
+
 A patient has either insurance or a discount plan, never both. The button that can't be used says why.
 
 ## The two lists

@@ -32,9 +32,10 @@ export function useDropCoverage(screens: () => readonly Screen[]) {
       text: `${hasCarrier ? "" : noCarrier}Drop a plan when a patient changes carriers or is no longer covered. This does not delete the plan.`,
       yes: "Drop",
     };
-    if (!(await ask({ ...question, isDanger: true }))) return "";
     try {
+      // Before the question: what changes while it is asked isn't what one said yes to.
       const { etag } = await read("getPatPlan", { Path: { PatPlanNum } });
+      if (!(await ask({ ...question, isDanger: true }))) return "";
       const gone = await save({ Path: { PatPlanNum } }, { etag, screens: screens() });
       return gone.ok || isGone(gone.error) ? undefined : faultText(gone.error);
     } catch (error) {
@@ -62,19 +63,20 @@ export function useDeletePlan() {
           Query: { Limit: 0, ...(InsSubNum && { ExceptInsSubNum: InsSubNum }) },
         })
       ).data;
+      // The versions, too, are those of the moment in which one is asked.
       const begin = Plan.CarrierNum ? "" : noCarrier;
       const screens = familyScreen();
       if (Count > 0 && !InsSubNum) return "Subscribers must be removed individually before deleting plan.";
       if (Count > 0 && InsSubNum) {
         const text = `${begin}All patients attached to this subscription will be dropped and the subscription for this plan will be deleted. Continue?`;
-        if (!(await ask({ title: "Delete the subscription?", text, yes: "Delete", isDanger: true }))) return "";
         const { etag } = await read("getInsSub", { Path: { InsSubNum } });
+        if (!(await ask({ title: "Delete the subscription?", text, yes: "Delete", isDanger: true }))) return "";
         const gone = await removeSub.save({ Path: { InsSubNum }, Query: { PatNum } }, { etag, screens });
         return gone.ok || isGone(gone.error) ? undefined : faultText(gone.error);
       }
       const text = `${begin}The plan goes with its benefits, and nobody is covered by it any more.`;
-      if (!(await ask({ title: "Delete Plan?", text, yes: "Delete", isDanger: true }))) return "";
       const { etag } = await read("getInsPlan", { Path: { PlanNum } });
+      if (!(await ask({ title: "Delete Plan?", text, yes: "Delete", isDanger: true }))) return "";
       const gone = await removePlan.save({ Path: { PlanNum }, Query: { PatNum } }, { etag, screens });
       return gone.ok || isGone(gone.error) ? undefined : faultText(gone.error);
     } catch (error) {

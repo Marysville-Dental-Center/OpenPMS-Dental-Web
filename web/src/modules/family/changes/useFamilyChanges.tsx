@@ -15,7 +15,7 @@ import type { Lists } from "../lists";
 import type { MemberActionName } from "../member-cards";
 import { nameFL } from "../words";
 import { ClonePanel } from "./ClonePanel";
-import { inDoubt, inUseText, syncedOf } from "./changes";
+import { areSame, inDoubt, inUseText, otherNow, syncedOf } from "./changes";
 import { MovePanel } from "./MovePanel";
 import { SuperFamilyPanel } from "./SuperFamilyPanel";
 import { SyncedPanel } from "./SyncedPanel";
@@ -51,6 +51,19 @@ export function useFamilyChanges({ answer, lists, onScreen }: Given) {
     return saved.ok;
   };
 
+  /** After the question: what ends is what one was asked about, or nothing. */
+  const isStill = async (part: keyof typeof areSame): Promise<boolean> => {
+    try {
+      const { data } = await read("getFamilyModule", { Path: { PatNum }, Query: { Parts: [part] } });
+      if (areSame[part](answer, data)) return true;
+      tell({ kind: "danger", text: otherNow });
+    } catch (error) {
+      tell({ kind: "danger", text: faultText(error) });
+    }
+    onScreen.reread();
+    return false;
+  };
+
   const makeGuarantor = async (of: number) => {
     const name = nameOf(of);
     const text = `Make ${name} the guarantor of this family? The family's financial notes go along.`;
@@ -62,10 +75,11 @@ export function useFamilyChanges({ answer, lists, onScreen }: Given) {
     const name = nameOf(of);
     const Path = { PatNum: of };
     const text = `${name} gets the status Deleted and leaves the family. The record is kept.`;
-    if (!(await ask({ title: "Delete Patient?", text, yes: "Delete", isDanger: true }))) return;
     try {
+      // The version about which one is asked, and not one that came while the question stood there.
       const known = answer.ETags.find((one) => one.Resource === "patients" && one.Key === of)?.ETag;
       const etag = known ?? (await read("getPatient", { Path })).etag;
+      if (!(await ask({ title: "Delete Patient?", text, yes: "Delete", isDanger: true }))) return;
       const deleted = await remove.save({ Path }, { ...options, etag });
       if (!deleted.ok && deleted.error instanceof ApiError && deleted.error.code === "in_use")
         return tell({ kind: "danger", text: inUseText(deleted.error) });
@@ -89,6 +103,7 @@ export function useFamilyChanges({ answer, lists, onScreen }: Given) {
       ? `Would you like to disband and remove all members in the super family of ${head}?`
       : "The head of this super family no longer exists. Would you like to disband it and remove all its members?";
     if (!(await ask({ title: "Disband the super family?", text, yes: "Disband", isDanger: true }))) return;
+    if (!(await isStill("SuperFamily"))) return;
     say(await disband.save({ Path: { PatNum } }, options), "The super family is disbanded.");
   };
 
@@ -108,6 +123,7 @@ export function useFamilyChanges({ answer, lists, onScreen }: Given) {
       ? "The original patient clone is currently selected.  Breaking the original patient clone will cause all clone links in the current clone group to be broken."
       : "Break the currently selected clone from the current clone group?";
     if (!(await ask({ title: "Break the clones?", text, yes: "Break", isDanger: true }))) return;
+    if (!(await isStill("Clones"))) return;
     say(
       await unlink.save({ Path: { PatNum } }, options),
       isOriginal ? "This patient has no clones any more." : "This patient is no clone any more.",
