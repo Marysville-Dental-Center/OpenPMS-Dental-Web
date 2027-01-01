@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! An image with fewer points: each is the average of the area that it covers, so nothing thin is skipped.
 
-/// `samples` values for each point. Comes back as it is if it isn't longer than `longest`. Never with more than 4096 points a side.
+/// `samples` values for each point. Comes back as it is if it isn't longer than `longest`.
 pub(super) fn shrink(points: Vec<u8>, samples: u8, size: [u32; 2], longest: u32) -> (Vec<u8>, [u32; 2]) {
     let long = size[0].max(size[1]);
     if long <= longest {

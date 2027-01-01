@@ -65,6 +65,15 @@ pub struct Small {
     pub height: u32,
 }
 
+impl Look {
+    /// Whether an image of 8 bits that isn't DICOM looks as it is stored.
+    pub fn is_as_stored(&self) -> bool {
+        let has_window = self.window_max != 0 && (self.window_min > 0 || self.window_max < 255);
+        let has_gamma = self.gamma > 0.0 && (self.gamma - 1.0).abs() >= 0.005;
+        !(has_window || has_gamma || self.sharpen > 0 || self.smooth != Smooth::Off || self.is_auto_contrast || self.is_inverted)
+    }
+}
+
 impl Default for Look {
     fn default() -> Self {
         Self { window_min: 0, window_max: 0, gamma: 1.0, sharpen: 0, smooth: Smooth::Off, is_auto_contrast: false, is_inverted: false }
@@ -75,7 +84,12 @@ impl Default for Look {
 /// more than [`MAX_LONGEST`].
 pub fn small(bytes: &[u8], longest: u32, look: &Look) -> Result<Small, NotRead> {
     // As in `read`.
-    std::panic::catch_unwind(|| make(bytes, longest, look)).unwrap_or(Err(NotRead::Unreadable("a file that a library failed at")))
+    std::panic::catch_unwind(|| make(bytes, longest.min(MAX_LONGEST), look)).unwrap_or(Err(NotRead::Unreadable("a file that a library failed at")))
+}
+
+/// The same with every point of the image, for a file that leaves the program. It takes up to eight bytes of memory for each point.
+pub fn whole(bytes: &[u8], look: &Look) -> Result<Small, NotRead> {
+    std::panic::catch_unwind(|| make(bytes, u32::MAX, look)).unwrap_or(Err(NotRead::Unreadable("a file that a library failed at")))
 }
 
 /// The small picture of samples of which no file was made yet, as also of an image with missing rows. More than 8 bits are shown from their darkest to their
@@ -105,7 +119,8 @@ pub fn preview(samples: &Samples, bytes: &[u8], is_turned: bool, longest: u32) -
         kind: Kind::Picture,
         point_mm: None,
     };
-    std::panic::catch_unwind(|| picture_of(raw, longest, &look)).unwrap_or(Err(NotRead::Unreadable("samples that a library failed at")))
+    std::panic::catch_unwind(|| picture_of(raw, longest.min(MAX_LONGEST), &look))
+        .unwrap_or(Err(NotRead::Unreadable("samples that a library failed at")))
 }
 
 fn stretched(bytes: &[u8], order: ByteOrder) -> Vec<u8> {
@@ -123,7 +138,7 @@ fn make(bytes: &[u8], longest: u32, look: &Look) -> Result<Small, NotRead> {
 fn picture_of(raw: Raw, longest: u32, look: &Look) -> Result<Small, NotRead> {
     let (width, height, samples) = (raw.width, raw.height, raw.samples);
     let shown = shown(raw, look);
-    let (points, [w, h]) = shrink::shrink(shown, samples, [width, height], longest.clamp(1, MAX_LONGEST));
+    let (points, [w, h]) = shrink::shrink(shown, samples, [width, height], longest.max(1));
     let (bytes, mime) = match samples {
         1 | 3 => (jpeg(&points, samples, w, h), "image/jpeg"),
         _ => (png(&points, samples, w, h), "image/png"),

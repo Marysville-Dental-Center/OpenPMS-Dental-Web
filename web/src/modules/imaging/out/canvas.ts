@@ -30,4 +30,5 @@ export function newSheet(width: number, height: number): Sheet {
   return { pen, width, height, toFile };
 }
 
-export const readPicture = (file: Blob): Promise<ImageBitmap> => createImageBitmap(file);
+/** How a camera was held isn't applied, as the record has that already (docs/web-server.md, "Pictures"). */
+export const readPicture = (file: Blob): Promise<ImageBitmap> => createImageBitmap(file, { imageOrientation: "none" });

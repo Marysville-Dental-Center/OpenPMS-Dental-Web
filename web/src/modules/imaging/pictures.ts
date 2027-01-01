@@ -52,14 +52,38 @@ export async function loadSmaller(
   asking: Asking,
   { longest = SMALL, before }: { longest?: number; before?: Smaller | undefined } = {},
 ): Promise<Smaller> {
+  const answer = await whenThereIsRoom(asking, () =>
+    getPicture(docNum, "Small", longest, asking, before?.etag ?? null),
+  );
+  if (answer.status === 304 && before) return before;
+  const [width, height] = sizeIn(answer);
+  if (!width || !height) throw new Error(NO_SIZE);
+  return { file: await answer.blob(), width, height, etag: answer.headers.get("ETag") };
+}
+
+/** Every point of it, with its brightness, contrast and filters, for a file that leaves the program. `width` is null where it is the stored file itself. */
+export async function loadWhole(
+  docNum: number,
+  asking: Asking,
+): Promise<{ file: Blob; width: number | null; height: number | null }> {
+  const answer = await whenThereIsRoom(asking, () => getPicture(docNum, "Whole", null, asking, null));
+  const [width, height] = sizeIn(answer);
+  return { file: await answer.blob(), width, height };
+}
+
+/** What the web server says of the real image. */
+const sizeIn = (answer: Response) =>
+  (["Width", "Height"] as const).map((side) => Number(answer.headers.get(`Openpms-Image-${side}`)) || null) as [
+    number | null,
+    number | null,
+  ];
+
+/** Asks again while the web server has no place for it. */
+async function whenThereIsRoom<T>(asking: Asking, ask: () => Promise<T>): Promise<T> {
   const began = currentSession();
   for (let tries = 1; ; tries++) {
     try {
-      const answer = await getSmaller(docNum, longest, asking, before?.etag ?? null);
-      if (answer.status === 304 && before) return before;
-      const [width, height] = ["Width", "Height"].map((side) => Number(answer.headers.get(`Openpms-Image-${side}`)));
-      if (!width || !height) throw new Error(NO_SIZE);
-      return { file: await answer.blob(), width, height, etag: answer.headers.get("ETag") };
+      return await ask();
     } catch (error) {
       if (!(error instanceof ApiError && error.code === "busy" && tries <= PATIENT)) throw error;
       await new Promise((go) => setTimeout(go, (error.after ?? 1) * 1000));
@@ -70,9 +94,10 @@ export async function loadSmaller(
   }
 }
 
-async function getSmaller(
+async function getPicture(
   docNum: number,
-  longest: number,
+  which: "Small" | "Whole",
+  longest: number | null,
   { signal, background, reason }: Asking,
   etag: string | null,
 ) {
@@ -81,9 +106,9 @@ async function getSmaller(
   if (session) headers.set("Openpms-Session", session.SessionId);
   if (background) headers.set("Openpms-Background", "true");
   if (etag) headers.set("If-None-Match", etag);
-  const query = new URLSearchParams({ Longest: String(longest) });
+  const query = new URLSearchParams(longest === null ? {} : { Longest: String(longest) });
   for (const [name, value] of Object.entries(reason ?? {})) if (value !== undefined) query.set(name, String(value));
-  const answer = await fetch(`/app/images/${docNum}/Small?${query}`, {
+  const answer = await fetch(`/app/images/${docNum}/${which}?${query}`, {
     headers,
     ...(signal && { signal }),
     credentials: "same-origin",

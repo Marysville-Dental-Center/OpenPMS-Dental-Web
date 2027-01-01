@@ -12,16 +12,18 @@ use crate::{
 use api_client::Failure;
 use axum::{
     Router,
-    body::Bytes,
+    body::{Body, Bytes},
     extract::{Path, RawQuery, State},
     http::{HeaderMap, HeaderValue, Method, StatusCode, header},
     response::{IntoResponse, Response},
     routing::get,
 };
 use flate2::{Compression, write::GzEncoder};
+use futures_util::{StreamExt, stream};
+use hyper::body::Incoming;
 use pixels::{Look, MAX_LONGEST, MAX_POINTS, NotRead, Packing, Smooth};
 use serde::Deserialize;
-use std::{io::Write, sync::Arc, time::Duration};
+use std::{convert::Infallible, io::Write, sync::Arc, time::Duration};
 use tokio::{
     sync::{OwnedSemaphorePermit, Semaphore},
     task::spawn_blocking,
@@ -37,17 +39,28 @@ const FILES_MB: usize = 512;
 const MEMORY_MB: usize = 1024;
 /// What making one takes, measured for the largest: 311 MB for 2^26 points.
 const BYTES_FOR_A_POINT: u64 = 5;
+/// For one in its full size, whose colors and filters need more.
+const BYTES_FOR_A_WHOLE_POINT: u64 = 8;
 /// For the log.
 const WHAT: &str = "picture";
 const NOT_GRAY: &str = "not_gray";
 /// So long somebody waits for a place.
 const PATIENCE: Duration = Duration::from_secs(10);
 const ARRIVES: Duration = Duration::from_secs(60);
+/// Somebody has asked for a file and waits for it, and only one is made in its full size at a time.
+const WHOLE_PATIENCE: Duration = Duration::from_secs(60);
+/// In such pieces a file leaves that is here.
+const PIECE: usize = 256 << 10;
+/// A PNG says within so many bytes how deep it is.
+const BEGINNING: usize = 26;
 /// Why somebody may see an image, where the image itself doesn't say it. The API looks at them.
 const REASONS: [&str; 6] = ["SheetNum", "SheetDefNum", "PatNum", "For", "TaskNum", "ClaimNum"];
 
 pub fn routes() -> Router<Arc<App>> {
-    Router::new().route("/app/images/{document}/Full", get(full)).route("/app/images/{document}/Small", get(small))
+    Router::new()
+        .route("/app/images/{document}/Full", get(full))
+        .route("/app/images/{document}/Small", get(small))
+        .route("/app/images/{document}/Whole", get(whole))
 }
 
 /// How many pictures are under way at once. Fetching and making are counted apart, so that a file store that is slow doesn't hold the processors' places too.
@@ -59,13 +72,15 @@ pub struct Places {
     memory: Arc<Semaphore>,
     /// A picture that is made needs a processor.
     making: Arc<Semaphore>,
+    /// One in its full size, so that many of them at once take no more memory than one.
+    whole: Arc<Semaphore>,
 }
 
 impl Places {
     pub fn new() -> Self {
         let processors = std::thread::available_parallelism().map_or(2, |all| all.get().clamp(2, 8));
         let of = |places| Arc::new(Semaphore::new(places));
-        Self { fetching: of(FETCHING), files: of(FILES_MB), memory: of(MEMORY_MB), making: of(processors) }
+        Self { fetching: of(FETCHING), files: of(FILES_MB), memory: of(MEMORY_MB), making: of(processors), whole: of(1) }
     }
 }
 
@@ -81,9 +96,9 @@ fn megabytes(bytes: u64) -> u32 {
 }
 
 /// What is needed to make a picture of this file: by the size that it says of itself, and for a kind that isn't looked at here by the largest there is.
-fn needed(file: &[u8]) -> u32 {
+fn needed(file: &[u8], for_a_point: u64) -> u32 {
     let points = points_of(file).filter(|points| (1..=MAX_POINTS).contains(points)).unwrap_or(MAX_POINTS);
-    megabytes(points * BYTES_FOR_A_POINT)
+    megabytes(points * for_a_point)
 }
 
 /// The points of a PNG or a JPEG, by its first lines.
@@ -146,7 +161,7 @@ async fn fetch(app: &App, session: &Session, address: &str, held: Option<&Header
 
 /// Makes something of the file, beside the work of the connections.
 async fn make<T: Send + 'static>(app: &App, fetched: Fetched, how: impl FnOnce(&[u8]) -> Result<T, NotRead> + Send + 'static) -> Result<T, Refusal> {
-    let needed = needed(&fetched.file);
+    let needed = needed(&fetched.file, BYTES_FOR_A_POINT);
     beside(app, needed, fetched.room, move || how(&fetched.file)).await
 }
 
@@ -228,6 +243,8 @@ struct View {
 #[serde(rename_all = "PascalCase")]
 struct Window {
     #[serde(default)]
+    file_name: String,
+    #[serde(default)]
     windowing_min: i32,
     #[serde(default)]
     windowing_max: i32,
@@ -284,6 +301,83 @@ pub fn longest(query: &str) -> Result<u32, Refusal> {
         .ok_or_else(|| Refusal::new(StatusCode::BAD_REQUEST, "bad_request", "`Longest` says how many points the longer side has, 1 to 4096."))
 }
 
+/// How an image looks; or the API's answer, when that is another.
+async fn view_of(app: &App, session: &Session, document: u64, reasons: &str) -> Result<Result<View, Response>, Refusal> {
+    let answer = pass_on::read(app, session, &format!("/documents/{document}/View{reasons}"), None).await?;
+    if answer.status() != StatusCode::OK {
+        return Ok(Err(pass_on::answered(answer, WHAT, session)));
+    }
+    Ok(Ok(serde_json::from_slice(&api_client::read(answer).await?).map_err(|_| Failure::Unreadable)?))
+}
+
+/// The kind of a file that each browser shows as it is stored, by its first bytes: a JPEG, or a PNG of at most 8 bits.
+fn shown_as_stored(beginning: &[u8]) -> Option<&'static str> {
+    if beginning.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        return Some("image/jpeg");
+    }
+    (beginning.starts_with(b"\x89PNG\r\n\x1a\n") && beginning.get(24).is_some_and(|bits| *bits <= 8)).then_some("image/png")
+}
+
+/// The stored file as it arrives, without keeping it. None: it isn't what its name says.
+async fn streamed(answer: hyper::Response<Incoming>, session: &Session) -> Result<Option<Response>, Refusal> {
+    let length = answer.headers().get(header::CONTENT_LENGTH).cloned();
+    let mut coming = Body::new(answer.into_body()).into_data_stream();
+    let (mut pieces, mut beginning) = (Vec::new(), Vec::new());
+    while beginning.len() < BEGINNING
+        && let Some(piece) = timeout(ARRIVES, coming.next()).await.map_err(|_| Failure::TimedOut)?
+    {
+        let piece = piece.map_err(|_| Failure::Broken)?;
+        beginning.extend(piece.iter().take(BEGINNING));
+        pieces.push(Ok(piece));
+    }
+    let Some(mime) = shown_as_stored(&beginning) else { return Ok(None) };
+    let mut answer = ([(header::CONTENT_TYPE, mime)], Body::from_stream(stream::iter(pieces).chain(coming))).into_response();
+    if let Some(length) = length {
+        answer.headers_mut().insert(header::CONTENT_LENGTH, length);
+    }
+    Ok(Some(shown(answer, None, session)))
+}
+
+/// Every point of an image as a file, with the look of its record, for Export. Where that look changes nothing it is the stored file, which only passes through;
+/// then nothing is said of its size, which the browser sees. All others are made one after another.
+async fn whole(State(app): State<Arc<App>>, Path(document): Path<u64>, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
+    let session = asks(&app, &headers)?;
+    let reasons = reasons(&query.unwrap_or_default());
+    let view = match view_of(&app, &session, document, &reasons).await? {
+        Ok(view) => view,
+        Err(answer) => return Ok(answer),
+    };
+    let (look, name) = (view.look(), view.document.file_name.to_lowercase());
+    let address = format!("/documents/{document}/File{reasons}");
+    if look.is_as_stored() && [".jpg", ".jpeg", ".png"].iter().any(|end| name.ends_with(end)) {
+        let answer = pass_on::read(&app, &session, &address, None).await?;
+        if answer.status() != StatusCode::OK {
+            return Ok(pass_on::answered(answer, WHAT, &session));
+        }
+        if let Some(answer) = streamed(answer, &session).await? {
+            return Ok(answer);
+        }
+    }
+    // Before the file is fetched, so that whoever waits holds nothing.
+    let alone = room(&app.pictures.whole, 1, WHOLE_PATIENCE).await?;
+    let fetched = match fetch(&app, &session, &address, None).await? {
+        Ok(fetched) => fetched,
+        Err(answer) => return Ok(answer),
+    };
+    let needed = needed(&fetched.file, BYTES_FOR_A_WHOLE_POINT);
+    let picture = beside(&app, needed, (fetched.room, alone), move || pixels::whole(&fetched.file, &look)).await?;
+    let sizes = [("openpms-image-width", picture.width.to_string()), ("openpms-image-height", picture.height.to_string())];
+    // It counts among the files that are here until the last of it is sent.
+    let held = room(&app.pictures.files, megabytes(picture.bytes.len() as u64), PATIENCE).await?;
+    let length = picture.bytes.len();
+    let pieces = stream::unfold((Bytes::from(picture.bytes), held), |(mut left, held)| async move {
+        let piece = left.split_to(left.len().min(PIECE));
+        (!piece.is_empty()).then_some((Ok::<_, Infallible>(piece), (left, held)))
+    });
+    let kind = [(header::CONTENT_TYPE, HeaderValue::from_static(picture.mime)), (header::CONTENT_LENGTH, length.into())];
+    Ok(shown((kind, sizes, Body::from_stream(pieces)).into_response(), None, &session))
+}
+
 /// The whole image smaller, as it is shown, for a mount or a list. Not turned, flipped or cropped.
 async fn small(State(app): State<Arc<App>>, Path(document): Path<u64>, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
     let session = asks(&app, &headers)?;
@@ -291,11 +385,10 @@ async fn small(State(app): State<Arc<App>>, Path(document): Path<u64>, RawQuery(
     let longest = longest(&query)?;
     let reasons = reasons(&query);
 
-    let answer = pass_on::read(&app, &session, &format!("/documents/{document}/View{reasons}"), None).await?;
-    if answer.status() != StatusCode::OK {
-        return Ok(pass_on::answered(answer, WHAT, &session));
-    }
-    let look = serde_json::from_slice::<View>(&api_client::read(answer).await?).map_err(|_| Failure::Unreadable)?.look();
+    let look = match view_of(&app, &session, document, &reasons).await? {
+        Ok(view) => view.look(),
+        Err(answer) => return Ok(answer),
+    };
 
     // What the page has is of the file `held`, and is still right if the file is the same and it was made in the same way.
     let given = headers.get(header::IF_NONE_MATCH);
@@ -347,18 +440,38 @@ mod tests {
     #[tokio::test]
     async fn memory_decides_how_many_are_made() {
         let (places, short) = (Places::new(), Duration::from_millis(50));
-        let largest = needed(b"of an unknown kind");
+        let largest = needed(b"of an unknown kind", BYTES_FOR_A_POINT);
         assert_eq!(largest, 320);
         let mut taken = Vec::new();
         for _ in 0..3 {
             taken.push(room(&places.memory, largest, short).await.expect("room"));
         }
         assert!(room(&places.memory, largest, short).await.is_err());
-        assert!(room(&places.memory, needed(&png_of(3000, 2000)), short).await.is_ok(), "a usual one still has room");
+        assert!(room(&places.memory, needed(&png_of(3000, 2000), BYTES_FOR_A_POINT), short).await.is_ok(), "a usual one still has room");
     }
 
     fn png_of(width: u32, height: u32) -> Vec<u8> {
         [b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".as_slice(), &width.to_be_bytes(), &height.to_be_bytes()].concat()
+    }
+
+    #[tokio::test]
+    async fn one_in_full_size_leaves_room_for_the_usual_ones() {
+        let (places, short) = (Places::new(), Duration::from_millis(50));
+        let largest = needed(b"of an unknown kind", BYTES_FOR_A_WHOLE_POINT);
+        assert_eq!(largest, 512);
+        let first = [room(&places.whole, 1, short).await.expect("a place"), room(&places.memory, largest, short).await.expect("room")];
+        assert!(room(&places.whole, 1, short).await.is_err(), "the next waits, and holds nothing");
+        assert!(room(&places.memory, needed(b"", BYTES_FOR_A_POINT), short).await.is_ok(), "another of the largest as it is shown");
+        drop(first);
+        assert!(room(&places.whole, 1, short).await.is_ok());
+    }
+
+    #[test]
+    fn what_each_browser_shows() {
+        let png = |bits: u8| [png_of(5000, 3000), vec![bits, 0]].concat();
+        assert_eq!([png(1), png(8), png(16)].map(|file| shown_as_stored(&file)), [Some("image/png"), Some("image/png"), None]);
+        assert_eq!(shown_as_stored(b"\xFF\xD8\xFF\xE1"), Some("image/jpeg"));
+        assert_eq!([&b"II*\0"[..], b"", b"\x89PNG"].map(shown_as_stored), [None; 3]);
     }
 
     #[test]
@@ -371,7 +484,7 @@ mod tests {
             assert_eq!(points_of(&jpeg[..cut]), None, "{cut}");
         }
         assert_eq!(points_of(b"GIF89a"), None);
-        assert_eq!(needed(&png_of(u32::MAX, u32::MAX)), 320, "the reader refuses it");
-        assert_eq!(needed(&png_of(1, 1)), 1);
+        assert_eq!(needed(&png_of(u32::MAX, u32::MAX), BYTES_FOR_A_POINT), 320, "the reader refuses it");
+        assert_eq!(needed(&png_of(1, 1), BYTES_FOR_A_POINT), 1);
     }
 }

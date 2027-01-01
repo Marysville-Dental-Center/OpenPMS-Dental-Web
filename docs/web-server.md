@@ -213,11 +213,15 @@ Made by the web server from the file that `getDocumentFile` gives for the person
 |---|---|
 | `GET /app/images/{DocNum}/Full` | Every point of the image in the form `OPX1` ([image-viewer.md](image-viewer.md#what-the-web-server-should-send)), for the image viewer. With `Colors=2048` a picture in color comes as `Small` gives it, its longer side so many points, and with its own type; the page tells the two apart by `Content-Type` |
 | `GET /app/images/{DocNum}/Small?Longest=600` | The whole image smaller, its longer side `Longest` points (at most 4096, never more than it has), JPEG or PNG. Brightness, contrast and filters of its record are in it. **Not** turned, flipped or cropped: a mount does that itself. `Openpms-Image-Width` and `Openpms-Image-Height` are the sizes of the real image, in which the record's crop is measured |
+| `GET /app/images/{DocNum}/Whole` | Every point of the image as a file, for Export. Where the look of the record changes nothing and the file is a JPEG, or a PNG of at most 8 bits, it is the stored file as it is: it passes through without being kept, and says no size. Else it is made, with brightness, contrast and filters, as JPEG, or PNG if it is partly see-through, and has the two sizes of `Small`. Neither is turned, flipped or cropped |
 
-- Both have an `ETag`, and answer 304 to `If-None-Match`. The one of `Small` changes with the file and with its record.
+- **The limit of `Whole`:** an image that is made has at most 67,108,864 points (2^26), such as 8192 x 8192; a larger one is 415 `no_picture`. Only one is made at a time and the others wait up to a minute
+  before anything of them is fetched, then 503 `busy`. So ten at once take the memory of one: at most 160 MB for the file and 512 MB while it is made, in the room that all pictures share.
+  What is sent goes in pieces. A file that passes through has no limit here.
+- `Full` and `Small` have an `ETag`, and answer 304 to `If-None-Match`. The one of `Small` changes with the file and with its record.
 - `SheetNum`, `SheetDefNum`, `PatNum`, `For`, `TaskNum` and `ClaimNum` are passed on to `getDocumentFile`, where they say why somebody may see the image.
 - 503 `busy`, with `Retry-After`: many pictures are under way, and for 10 seconds there was no room in the memory or no processor. The page shows that it waits, and asks again.
-- **How a camera was held (EXIF) is not applied** to `Small`. The Windows app puts it into the record as `DegreesRotated` when it takes the file in; applied here too, the photo would be turned
+- **How a camera was held (EXIF) is not applied** to `Small` and `Whole`, and a file that passes through still says it: the page draws it without. The Windows app puts it into the record as `DegreesRotated` when it takes the file in; applied here too, the photo would be turned
   twice. A browser does apply it when it is given the file itself.
 - 415 `not_gray`, of `Full` without `Colors`: a PNG or JPEG with at least one point that has a color or is partly see-through. Its size and 16 bits don't matter. 415 `no_picture`: the file is none that can be shown. `getDocumentFile` still gives it. The API's own errors come through (`file_missing`, `store_unavailable`).
 

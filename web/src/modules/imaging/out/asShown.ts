@@ -8,7 +8,7 @@ import { placement, shownSize, WHOLE } from "../../../ui/image-viewer/geometry";
 import { type MountAnswer, type MountedDocument, type MountSlot, wordsOf } from "../answers";
 import { lieInViewer, partsOf, placeInSlot, type Size } from "../layout";
 import type { MountPicture } from "../MountLayout";
-import { type Asking, LARGEST, loadSmaller } from "../pictures";
+import { type Asking, LARGEST, loadSmaller, loadWhole } from "../pictures";
 import { newSheet, readPicture, type Sheet } from "./canvas";
 
 /** What shows, and what is to leave the program. */
@@ -28,6 +28,8 @@ export interface Drawn {
 /** So large a picture and no larger: paper needs less than a file. */
 export interface How {
   longest?: number;
+  /** An image by itself with each of its points. */
+  isWhole?: boolean;
   /** Where the picture leaves something free, as one that is turned by a few degrees does. */
   ground?: string;
   asking?: Asking;
@@ -35,6 +37,9 @@ export interface How {
 
 /** More of a mount no browser draws for sure. */
 const LARGEST_SHEET = 8192;
+/** And of an image in its full size: each browser of ours still draws so long a side, and so many points. */
+const LONGEST_SIDE = 16_384;
+const MOST_POINTS = 2 ** 26;
 /** So many pictures of a mount are asked for at the same time. */
 const AT_ONCE = 4;
 
@@ -81,24 +86,34 @@ function sheetOf(size: Size, ground: string, longest = LARGEST_SHEET): Sheet {
 async function imageAsShown(
   document: MountedDocument,
   patNum: number,
-  { longest = LARGEST, ground = "#000000", asking = {} }: How,
+  { longest = LARGEST, isWhole = false, ground = "#000000", asking = {} }: How,
 ): Promise<Drawn> {
   if (document.PatNum !== patNum) throw new NotTheirs();
-  const picture = await loadSmaller(document.DocNum ?? 0, asking, { longest });
-  const bitmap = await readPicture(picture.file).catch(() => {
+  const loading = isWhole
+    ? loadWhole(document.DocNum ?? 0, asking)
+    : loadSmaller(document.DocNum ?? 0, asking, { longest });
+  const { file, width, height } = await loading;
+  const bitmap = await readPicture(file).catch(() => {
     throw new NotReadable();
   });
+  const picture = { width: width ?? bitmap.width, height: height ?? bitmap.height };
   const lie = lieInViewer(document, picture);
   const shown = shownSize(picture, lie);
-  const scale = Math.min(1, bitmap.width / picture.width);
-  const sheet = sheetOf({ width: shown.width * scale, height: shown.height * scale }, ground);
+  const scale = Math.min(1, bitmap.width / picture.width, isWhole ? fitting(shown) : 1);
+  const size = { width: shown.width * scale, height: shown.height * scale };
+  const sheet = sheetOf(size, ground, isWhole ? LONGEST_SIDE : LARGEST_SHEET);
   const { a, b, c, d, e, f } = placement(sheet, picture, lie, WHOLE);
   sheet.pen.setTransform(a, b, c, d, e, f);
   sheet.pen.drawImage(bitmap, 0, 0, picture.width, picture.height);
   bitmap.close();
-  const isSmaller = longest >= LARGEST && scale < 1;
-  return { sheet, notes: isSmaller ? [`It was made smaller, to ${LARGEST} pixels on its longer side.`] : [] };
+  const isSmaller = (isWhole || longest >= LARGEST) && scale < 1;
+  const now = isWhole ? Math.max(sheet.width, sheet.height) : LARGEST;
+  return { sheet, notes: isSmaller ? [`It was made smaller, to ${now} pixels on its longer side.`] : [] };
 }
+
+/** How much smaller an image has to be for the browser to draw it: 1 for nearly all. */
+export const fitting = ({ width, height }: Size): number =>
+  Math.min(1, LONGEST_SIDE / Math.max(width, height), Math.sqrt(MOST_POINTS / (width * height)));
 
 async function mountAsShown(
   mount: MountAnswer,

@@ -287,6 +287,37 @@ fn samples_that_are_no_file_yet_are_shown_too() {
 }
 
 #[test]
+fn a_look_that_changes_nothing_says_so() {
+    let all = || gray(256, 1, |x, _| x as u8);
+    let stored: Vec<u8> = (0..=255).collect();
+    let some = [
+        NONE,
+        Look { window_max: 255, gamma: 1.004, ..NONE },
+        Look { window_min: 9, window_max: 0, gamma: 0.0, sharpen: -1, ..NONE },
+        Look { window_min: 1, window_max: 255, ..NONE },
+        Look { window_max: 254, ..NONE },
+        Look { gamma: 1.01, ..NONE },
+        Look { sharpen: 1, ..NONE },
+        Look { smooth: Smooth::Low, ..NONE },
+        Look { is_auto_contrast: true, ..NONE },
+        Look { is_inverted: true, ..NONE },
+    ];
+    assert_eq!(some.map(|look| look.is_as_stored()), [true, true, true, false, false, false, false, false, false, false]);
+    for look in some.into_iter().filter(Look::is_as_stored) {
+        assert_eq!(shown(all(), &look), stored, "{look:?}");
+    }
+}
+
+#[test]
+fn a_whole_picture_keeps_each_point() {
+    let wide = jpeg(&vec![90; 5000 * 3], 1, 5000, 3).unwrap();
+    let size = |bytes: &[u8]| raw(bytes).map(|raw| [raw.width, raw.height]).unwrap();
+    assert_eq!(size(&small(&wide, u32::MAX, &NONE).unwrap().bytes), [MAX_LONGEST, 2]);
+    let whole = whole(&wide, &Look { is_inverted: true, ..NONE }).unwrap();
+    assert_eq!((size(&whole.bytes), [whole.width, whole.height]), ([5000, 3], [5000, 3]));
+}
+
+#[test]
 fn from_a_file_to_a_file() {
     let wave = |samples: u32| -> Vec<u8> { (0..60 * 40 * samples).map(|i| (i / samples % 60 * 4) as u8).collect() };
     let gray = jpeg(&wave(1), 1, 60, 40).unwrap();

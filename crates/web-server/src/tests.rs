@@ -454,9 +454,13 @@ async fn view(State(made): State<Made>, Path(number): Path<u32>) -> Response {
     let is_inverted = made.lock().expect("no test panics while it holds this").is_inverted;
     let filters = json!({ "DocNum": 1, "Gamma": 1.0, "Sharpen": 0, "Smooth": "Off", "IsAutoContrast": false, "IsInverted": is_inverted });
     let filters = if number == 1 { filters } else { Value::Null };
+    let name = if number == 5 { "photo.tif" } else { "XRAY.PNG" };
     match number {
         99 => (StatusCode::NOT_FOUND, Json(json!({ "title": "No", "status": 404, "code": "not_found" }))).into_response(),
-        1 | 4 | 5 => Json(json!({ "Document": { "DocNum": number, "WindowingMin": 0, "WindowingMax": 0 }, "Adjustments": filters })).into_response(),
+        1 | 4 | 5 => {
+            Json(json!({ "Document": { "DocNum": number, "FileName": name, "WindowingMin": 0, "WindowingMax": 0 }, "Adjustments": filters }))
+                .into_response()
+        }
         _ => (StatusCode::FORBIDDEN, Json(json!({ "title": "No", "status": 403, "code": "permission_denied" }))).into_response(),
     }
 }
@@ -1353,6 +1357,33 @@ async fn a_small_picture_looks_as_the_record_says_and_is_made_anew_only_when_tha
     for wrong in ["", "?Longest=0", "?Longest=4097", "?Longest=x"] {
         assert_eq!(code(show(&format!("/app/images/1/Small{wrong}"), None).await).await, is(400, "bad_request"), "{wrong}");
     }
+}
+
+#[tokio::test]
+async fn an_image_leaves_with_each_of_its_points() {
+    let trial = signed_in().await;
+    let whole = async |number: u32| {
+        let answer = trial.ask(Method::GET, &format!("/app/images/{number}/Whole?PatNum=912"), |_| ()).await;
+        let (head, body) = answer.into_parts();
+        let body = to_bytes(body, usize::MAX).await.expect("whole").to_vec();
+        assert_eq!(head.headers.get("content-length").and_then(|length| length.to_str().ok()?.parse().ok()), Some(body.len()), "{number}");
+        (head, body)
+    };
+    // Where the record changes nothing it is the file itself.
+    let file = bytes(stored(Path(4), HeaderMap::new()).await).await;
+    for number in [1, 4] {
+        let (head, body) = whole(number).await;
+        assert_eq!((head.status, &head.headers["content-type"], &body), (StatusCode::OK, &HeaderValue::from_static("image/png"), &file));
+        assert!(!head.headers.contains_key("openpms-image-width"));
+    }
+    // With a filter, or as a file that no browser shows, it is made.
+    trial.asked().is_inverted = true;
+    for (number, width) in [(1, "2"), (5, "4")] {
+        let (head, body) = whole(number).await;
+        assert_eq!(["content-type", "openpms-image-width"].map(|name| of(&head.headers, name)), [Some("image/jpeg"), Some(width)]);
+        assert!(body.starts_with(&[0xFF, 0xD8]) && body.ends_with(&[0xFF, 0xD9]));
+    }
+    assert_eq!(code(trial.ask(Method::GET, "/app/images/3/Whole", |_| ()).await).await, is(403, "permission_denied"));
 }
 
 /// With a helper that is paired with the browser of whoever is signed in, and connected.

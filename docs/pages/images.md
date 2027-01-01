@@ -79,7 +79,7 @@ When one of several can't be deleted, the others are, and a bar above the image 
 there, and also at an answer that the others would get too: the sign-in has ended, the right is missing, too many requests, a fault of the server. The bar names that one, and those for which nothing was sent. Nothing is sent a second time, and nothing in the name of somebody who signs in meanwhile.
 
 **What leaves the program is what the person sees** (Print, Export, Copy): turned, flipped and cropped, with the stored brightness and filters; an image of a mount as its slot shows it; a mount with its
-ground, texts, and the numbers of empty slots. The page draws it from the picture that the web server makes, so its longer side has at most 4,096 points; a mount at most 8,192. The picture is made first, then the line is
+ground, texts, and the numbers of empty slots. The page draws it from the picture that the web server makes, whose longer side has at most 4,096 points for Print and Copy; Export has each point of the image, up to 16,384 on a side and 67 million in all. A mount has at most 8,192. The picture is made first, then the line is
 entered, and then the file, the clipboard or the print window gets it. Nothing goes on once somebody else has signed in. The file has the stored name: PNG for a PNG, GIF or BMP, otherwise JPEG; a mount its description and day, never the patient.
 On paper a mount has a heading, and an image when **Print Heading** is set in [Info](image-info.md): name, birth date, day, provider, description, teeth. A mount that is wider than high lies across the paper. `Ctrl+C` copies a marked text as ever, and the image only when no
 field or panel has the keyboard; in an open mount it is that of the chosen slot.
@@ -210,8 +210,8 @@ The page must never show one patient's image as another's. So it was decided:
 
 - **Videos:** which part plays is chosen in the Windows app (**Set start**, **Set end**), and so is **Save frame as photo**. The whole file comes before it plays, so a long film lets one wait. Tried with a made-up film in Chromium.
 - Other files aren't opened: one downloads them.
-- Print, Export and Copy leave out what is drawn or found on an image, and say so first. An image of more than 4,096 points is made smaller for them; **Download** gives the file as it is stored.
-- All images and PDFs of a category in one print: the web server would have to join them in one PDF.
+- Print, Export and Copy leave out what is drawn or found on an image, and say so first. An image of more than 4,096 points is made smaller for Print and Copy; Export has each point (`/app/images/{DocNum}/Whole`), and **Download** gives the file as it is stored.
+- The images of a category are one print, and each PDF is printed by itself: it is a stored file, which the web server doesn't join with others.
 - Printing was tried as far as the browser's print window, and its pages as a PDF; not on a printer.
 - A signature from a signature pad can't be opened or checked here.
 - Tried in Chromium at 1280, 1024 and 820 pixels with made-up answers, by keyboard and with axe. Not in another browser, not on a real tablet, not against the API's trial server, and not

@@ -112,7 +112,7 @@ export function useOut(patNum: number): Out {
     if (!(await mayGo(shown, "Export"))) return;
     await run("Not exported.", async (stillMine) => {
       const { name, type } = fileOf(shown, isAsTiff);
-      const { sheet, notes } = await asShown(shown, patNum);
+      const { sheet, notes } = await asShown(shown, patNum, { isWhole: true });
       const file = await sheet.toFile(type);
       const MountNum = mountOf(shown);
       const line = { Kind: "ImageExported" as const, ...numbersOf(shown), ...(MountNum && { MountNum }) };

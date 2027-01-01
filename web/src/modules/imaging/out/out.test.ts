@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
 import type { Item } from "./asShown";
-import { linesOf } from "./asShown";
+import { fitting, linesOf } from "./asShown";
 import { tiffOf } from "./tiff";
 import { countDrawn, fileOf, headingOf } from "./words";
 
@@ -41,6 +41,13 @@ test("the file has the stored name, and a kind that a browser can write", () => 
   const day = { DateCreated: "2026-05-14T09:00:00-07:00" };
   expect(fileOf(mount({ Description: "Full/mouth", ...day })).name).toBe("Full mouth 2026-05-14.jpg");
   expect(fileOf(mount(day)).name).toBe("Mount 2026-05-14.jpg");
+});
+
+test("an image leaves in its full size, if a browser can draw it", () => {
+  expect(fitting({ width: 9000, height: 7000 })).toBe(1);
+  expect(fitting({ width: 16_384, height: 4096 })).toBe(1);
+  expect(fitting({ width: 1000, height: 32_768 })).toBe(0.5);
+  expect(fitting({ width: 16_384, height: 16_384 })).toBe(0.5);
 });
 
 test("the heading of a print", () => {

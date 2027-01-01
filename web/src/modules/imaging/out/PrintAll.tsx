@@ -98,6 +98,7 @@ function PrintAll({ patNum, category }: { patNum: number; category: Category }) 
       {pdfs.length > 0 && (
         <section className={styles.part}>
           <h3>{counted(pdfs.length, "PDF")}, each printed by itself</h3>
+          <p className={styles.quiet}>They are stored files, and aren't joined with others.</p>
           <ul className={styles.list}>
             {pdfs.map((row) => (
               <li key={keyOf(row)}>
