@@ -113,23 +113,25 @@ export function useNoteEdit({
     if (added !== null) drafts.type({ PatNum, ProcNum, text: added, begun: { note: stored, ProcNoteNum } });
   }, [added, drafts, PatNum, ProcNum, stored, ProcNoteNum]);
 
-  /** What came of a save: the draft goes, or stays and says why, or two notes are to be made one. */
-  const settle = (saved: NoteSaved): boolean => {
+  /** What came of a save: the draft goes, or stays and says why, or two notes are to be made one. `kept`: what the note is then, if not the draft. */
+  const settle = (saved: NoteSaved, kept?: string): boolean => {
     const now = drafts.of(ProcNum);
     if (saved.kind === "saved") {
-      dictation.saved(now?.text ?? text);
+      // Words that were dictated and didn't come into the note wait on in Dictations.
+      dictation.saved(kept ?? now?.text ?? text);
       drafts.drop(ProcNum);
     }
     if (saved.kind === "doubt" && now) drafts.doubt(ProcNum);
     if (saved.kind === "merge" && now) merge(saved.theirs);
     return saved.kind === "saved";
   };
-  const save = async (merging?: Merging): Promise<boolean> => {
+  const save = async (merging?: Merging, theirs?: Theirs): Promise<boolean> => {
     const now = drafts.of(ProcNum);
     if (!now || faultOf(now.text)) return false;
+    const kept = merging?.choice === "KeepTheirs" ? theirs?.note : merging?.merged;
     const saved = await saveNote(ProcNum, filled(now.text), now.begun.ProcNoteNum, merging);
     const own = saved.kind === "merge" ? withOwn(now, saved.theirs) : null;
-    if (saved.kind !== "merge" || own === null) return settle(saved);
+    if (saved.kind !== "merge" || own === null) return settle(saved, kept);
     const { note, ProcNoteNum: newest } = saved.theirs;
     drafts.type({ PatNum, ProcNum, text: own, begun: { note, ProcNoteNum: newest } });
     return save();
@@ -146,7 +148,7 @@ export function useNoteEdit({
         mayChange={whyNotType({ ...facts, signers: theirs.signers }, isAudit, User.UserNum, rights)}
         // Saved once more by somebody, the panel opens anew with that.
         onChoose={async (merging) => {
-          if (await save(merging)) close();
+          if (await save(merging, theirs)) close();
         }}
         onClose={close}
       />,

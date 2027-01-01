@@ -102,6 +102,22 @@ test("in the panel: the words go in where the cursor was, and the dictation is d
   ]);
 });
 
+test("when a colleague's note is kept in place of mine, the dictation whose words are in no note waits on", async () => {
+  const question = { code: "note_merge", text: "", choices: [] };
+  const asks = { status: 409, body: { type: "", title: "", status: 409, code: "question", question } };
+  server.answer(saveNote, asks, { body: { Saved: false, ProcNote: null } });
+  const open = await openNote();
+  press("Dictate", open);
+  press("Add to Note", await panel("Dictation"));
+  server.answer(readNote, { body: groupWindow({ Note: "Theirs, and quite another", ProcNoteNum: 502 }) });
+  press("Save Notes", await panel("Group Note"));
+  press("Keep Theirs", await panel("Procedure Note Merge"));
+  await waitFor(() => expect(sent(saveNote)).toHaveLength(2));
+  expect(sent(saveNote)[1]?.body).toMatchObject({ MergeChoice: "KeepTheirs" });
+  await new Promise((go) => setTimeout(go, 50));
+  expect(sent(accepted)).toEqual([]);
+});
+
 test("at a locked note they go into the addition, and its place is another one", async () => {
   server.answer(readNote, { body: groupWindow({ IsLocked: true }) });
   const open = await openNote();
