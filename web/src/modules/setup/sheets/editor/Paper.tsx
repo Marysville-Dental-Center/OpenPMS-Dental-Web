@@ -6,6 +6,7 @@ import { linesCutOff, type OnPage } from "../../../../app/sheets/measure";
 import { fromArgb } from "../../../../ui/colors";
 import type { Draft, FieldDef } from "./draft";
 import styles from "./Editor.module.css";
+import { hasTabOrder } from "./forms";
 import type { Grown } from "./growth";
 import { pageEnds, pageSize, roomOf } from "./pages";
 import { drawnAlone, growthOf } from "./placed";
@@ -50,7 +51,11 @@ export function Paper({
   grid,
   isPlacing,
   grown,
+  lying,
+  mates,
+  isCounting,
   onChoose,
+  onCount,
   onMove,
   onSize,
   onPlace,
@@ -67,6 +72,13 @@ export function Paper({
   isPlacing: boolean;
   /** Of the one that is chosen: how far it grows on paper, and what it pushes. */
   grown: Grown | null;
+  /** Those that lie on another one, and print on it. */
+  lying: ReadonlySet<string>;
+  /** The boxes that belong to the chosen one. */
+  mates: ReadonlySet<string>;
+  /** One gives the fields their places in the order of the Tab key. */
+  isCounting: boolean;
+  onCount: (key: string) => void;
   onChoose: (keys: ReadonlySet<string>) => void;
   onMove: (dx: number, dy: number) => void;
   onSize: (handle: Handle, dx: number, dy: number) => void;
@@ -103,6 +115,7 @@ export function Paper({
     const target = event.target as Element;
     const handle = target.closest<SVGElement>("[data-handle]")?.dataset.handle;
     const key = target.closest<SVGElement>("[data-key]")?.dataset.key ?? null;
+    if (isCounting) return key === null ? undefined : onCount(key);
     const [first] = chosen;
     if (handle && first) {
       const [x = 0, y = 0] = handle.split(" ").map(Number);
@@ -204,11 +217,12 @@ export function Paper({
             role="button"
             tabIndex={0}
             aria-pressed={isChosen}
-            aria-label={`${calledOf(field)}, ${now.XPos ?? 0} across, ${now.YPos ?? 0} down`}
-            className={`${styles.item} ${isChosen ? styles.chosen : ""} ${field.FieldType === "Image" ? styles.behind : ""} ${grown?.pushed.includes(key) ? styles.pushed : ""}`}
+            aria-label={`${calledOf(field)}, ${now.XPos ?? 0} across, ${now.YPos ?? 0} down${isCounting && hasTabOrder(field) ? `, ${field.TabOrder ? `number ${field.TabOrder}` : "no number"}` : ""}`}
+            className={`${styles.item} ${isChosen ? styles.chosen : ""} ${field.FieldType === "Image" ? styles.behind : ""} ${grown?.pushed.includes(key) ? styles.pushed : ""} ${lying.has(key) ? styles.lying : ""} ${mates.has(key) ? styles.mate : ""}`}
             transform={shift && isChosen && isMovable(field) ? `translate(${shift.dx} ${shift.dy})` : undefined}
           >
             <OnPaper field={now} placed={drawnAlone(def, now)} />
+            {isCounting && hasTabOrder(field) && <Count field={field} />}
           </g>
         );
       })}
@@ -249,6 +263,15 @@ export function Paper({
   );
 }
 
+/** Its place in the order of the Tab key, at its corner. */
+const Count = ({ field: { XPos: x = 0, YPos: y = 0, TabOrder } }: { field: FieldDef }) => (
+  <g className={TabOrder ? styles.count : styles.noCount}>
+    <circle cx={x} cy={y} r={11} />
+    <text x={x} y={y + 4} textAnchor="middle">
+      {TabOrder || "–"}
+    </text>
+  </g>
+);
 const bandOf = ({ from, to }: { from: Point; to: Point }): Box => ({
   left: Math.min(from[0], to[0]),
   top: Math.min(from[1], to[1]),

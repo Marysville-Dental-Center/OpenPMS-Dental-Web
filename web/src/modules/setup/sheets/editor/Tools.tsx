@@ -6,10 +6,12 @@ import { CheckField, ChoiceField } from "../../../../ui/Field";
 import { useKeys } from "../../../../ui/keys";
 import { MenuButton, type MenuEntries } from "../../../../ui/Menu";
 import styles from "./Editor.module.css";
-import { always, mayAdd, type Offered } from "./offered";
+import { hasTabOrder } from "./forms";
+import { always, mayAdd, type New, newBoxes, newInputs, newLists, type Offered } from "./offered";
 import type { Lining } from "./places";
 import { kindOfField } from "./rules";
 import type { DeskWork } from "./useDesk";
+import { WholeField } from "./WholeField";
 
 const linings: readonly (readonly [Lining, string] | "line")[] = [
   ["left", "Left edges"],
@@ -32,32 +34,66 @@ export function Tools({
   work,
   offered,
   hasLanguages,
+  isHealthHidden,
   readOnly,
 }: {
   work: DeskWork;
   offered: Offered;
   hasLanguages: boolean;
+  /** The practice hides the feature Public Health, and with it its fields. */
+  isHealthHidden: boolean;
   readOnly: boolean;
 }) {
   const closed = readOnly && { needs: "Setup" };
   const none = work.keys.size === 0 && { why: "Choose a field first." };
+  /** Without the server's word nobody knows what a kind has; with it, what it hasn't isn't offered. */
+  const many = (type: New["type"], entriesOf: (kind: NonNullable<Offered["kind"]>) => readonly New[]): MenuEntries =>
+    offered.kind && !mayAdd(offered, type)
+      ? []
+      : [
+          {
+            text: kindOfField(type),
+            why: offered.why,
+            entries: offered.kind
+              ? entriesOf(offered.kind).map((one) => ({
+                  text: one.text,
+                  why: whyNot(one),
+                  onSelect: () => work.startPlacing(one),
+                }))
+              : [],
+          },
+        ];
+  const one = (type: New["type"]): MenuEntries =>
+    offered.kind && !mayAdd(offered, type)
+      ? []
+      : [{ text: kindOfField(type), why: offered.why, onSelect: () => work.startPlacing({ type }) }];
+  const whyNot = (entry: New): string | undefined => {
+    const names = [entry.FieldName, entry.more?.FieldName, entry.text];
+    return isHealthHidden && names.some((name) => name && offered.kind?.HiddenWithPublicHealth.includes(name))
+      ? "Public health is hidden in this practice."
+      : undefined;
+  };
   const adding: MenuEntries = [
     ...always
       .filter((type) => mayAdd(offered, type))
-      .map((type) => ({ text: kindOfField(type), onSelect: () => work.startPlacing(type) })),
+      .map((type) => ({ text: kindOfField(type), onSelect: () => work.startPlacing({ type }) })),
+    "line",
+    ...many("InputField", newInputs),
+    ...many("CheckBox", newBoxes),
+    ...many("ComboBox", newLists),
+    ...one("SigBox"),
+    // Only a treatment plan has it, so nobody is told about it elsewhere.
+    ...(offered.kind ? one("SigBoxPractice") : []),
     "line",
     {
       text: kindOfField("OutputText"),
       why: offered.why,
       entries: (offered.kind?.OutputTexts ?? []).map((name) => ({
         text: name,
-        onSelect: () => work.startPlacing("OutputText", name),
+        onSelect: () => work.startPlacing({ type: "OutputText", FieldName: name }),
       })),
     },
-    // Not on every kind, so only once the server says so.
-    ...(offered.kind && !mayAdd(offered, "PatImage")
-      ? []
-      : [{ text: kindOfField("PatImage"), why: offered.why, onSelect: () => work.startPlacing("PatImage") }]),
+    ...one("PatImage"),
   ];
   return (
     <>
@@ -90,6 +126,16 @@ export function Tools({
         <Button icon="delete" {...none} {...closed} onPress={work.remove} aria={{ "aria-keyshortcuts": "Delete" }}>
           Delete
         </Button>
+        <Button
+          {...closed}
+          {...(!work.shown.some(({ field }) => hasTabOrder(field)) && {
+            why: "Nothing is typed or chosen on this layout.",
+          })}
+          pressed={work.counting !== null}
+          onPress={work.counting === null ? work.startCounting : work.stopCounting}
+        >
+          Tab key order
+        </Button>
         <ChoiceField
           label="Grid"
           value={work.grid}
@@ -105,11 +151,29 @@ export function Tools({
           />
         )}
       </div>
+      {work.counting !== null && <Counting work={work} next={work.counting} />}
       {work.isPlacing && <Placing work={work} what={kindOfField(work.isPlacing.FieldType).toLowerCase()} />}
       <p role="status" className={styles.told}>
         {work.told}
       </p>
     </>
+  );
+}
+
+/** One goes through the fields, and they count. What had a number has it until somebody gives it another one. */
+function Counting({ work, next }: { work: DeskWork; next: number }) {
+  useKeys([{ keys: "Esc", does: "The order is done", run: work.stopCounting }]);
+  return (
+    <div className={styles.tools}>
+      <p className={styles.hint}>
+        Click the fields in the order in which the Tab key goes, or go there and press Enter.
+      </p>
+      <WholeField label="Next number" value={next} readOnly={false} onChange={(to) => to > 0 && work.setCounting(to)} />
+      <Button kind="primary" onPress={work.stopCounting}>
+        Done
+      </Button>
+      <Button onPress={work.clearCounting}>No order: from top to bottom</Button>
+    </div>
   );
 }
 

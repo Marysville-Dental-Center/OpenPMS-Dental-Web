@@ -5,7 +5,7 @@
 The windows are `FormSheetDefs`, `FormSheetDef`, `FormSheetDefEdit` with `SheetEditMobileCtrl`, the windows `FormSheetField…`, `FrmSheetFieldGridType`, `FormSheetDefDefaults`, `FormSheetTools` and
 `FormSheetExport`. A *layout* is what the program calls a sheet def: where each field stands. A *sheet* is one that was filled from it.
 
-**Status.** 2027-01-01. Built are part 1, the list, of part 2 the measure and the browser's print, part 3, [the layout's own properties](#the-layouts-own-properties), and part 4, [words, lines and pictures](#by-mouse-and-by-keyboard); what of them still waits stands [there](#the-list) and [there](#the-same-on-the-screen-and-on-paper). The editor is planned, and [what was open is decided](#decided).
+**Status.** 2027-01-01. Built are part 1, the list, of part 2 the measure and the browser's print, part 3, [the layout's own properties](#the-layouts-own-properties), part 4, [words, lines and pictures](#by-mouse-and-by-keyboard), and part 5, [forms](#tab-key-required-fields-groups); what of them still waits stands [there](#the-list) and [there](#the-same-on-the-screen-and-on-paper). The rest is planned, and [what was open is decided](#decided).
 
 ## The parts, in order
 
@@ -63,7 +63,7 @@ and also the fonts for which the web server makes no paper. Counted are fixed te
 
 `deleteSheetDef` decides. What its refusal names (`UsedBy`) is shown in the same words. **E-mails and text messages name no layout:** a message has its own text. What sends or shows a form by itself is an automation, which is in the list.
 
-**Read on the API's trial server:** both lists, and the panels of several layouts. **Not yet run against a real server:** rename, copy and delete, as the web server there doesn't know `saveSheetDef`, `deleteSheetDef` and `listPayPlanTemplates` yet. Until then this page doesn't count as complete.
+**Run on the API's trial server:** both lists and the panels, rename, copy, a new one, delete and the refusal with what uses it; in the editor each thing that is set, looked at again after loading anew, steps undone after a save, and two people at one layout. **Not yet run there:** what the server says of each kind (S2), so adding printed fields and what is filled in, and the preview.
 
 **Not here yet:** eForms, Letters and the Questionnaire. Each says so at its place.
 
@@ -137,8 +137,8 @@ each letter that is typed would be slow. Two programs with the same cases are le
 
 ## The editor
 
-**Built so far** (`web/src/modules/setup/sheets/editor`): the page with the paper, on which every field of a language shows at its place, the layout's own properties, steps that are undone, saving, and two people at one layout. Fields of every kind that the page knows are chosen, moved, lined up, copied and deleted. What they have can be set for printed and fixed texts, lines, frames and pictures; the other kinds keep what they have until
-their part is built.
+**Built so far** (`web/src/modules/setup/sheets/editor`): the page with the paper, on which every field of a language shows at its place, the layout's own properties, steps that are undone, saving, and two people at one layout. Fields of every kind that the page knows are chosen, moved, lined up, copied and deleted. What they have can be set for texts, lines, frames and pictures, and for all that is filled in; tables, special
+fields and drawings keep what they have until their part is built.
 
 Left the layout on its paper, as large as there is room; at the right the field that is chosen, and the list of all fields. On a narrow window the right part is a panel. It needs `Setup`; without it a layout can be looked at.
 
@@ -235,18 +235,25 @@ For patient forms, medical histories, consents and exams. A list and no paper: h
 
 - **Order:** a mode in which one goes through the fields by click or Enter and they count 1, 2, 3. The numbers that are there stand until somebody changes them. A field that gets a number pushes the others on. Without a number it comes after all others, from top to bottom.
 - **Required** for text, boxes of a group and signatures, as in the program. Not for lists, nor for a box of the program's that stands alone. Of boxes that belong together all or none: the page sets them together, so nobody can make a half one.
-- **Groups:** boxes of one value belong together by the value; `misc` boxes by the group's name. When one is chosen, the others of its group are marked on the paper. The group's caption is one for all.
+- **Groups:** boxes of one value belong together by the value; `misc` boxes by the group's name. When one is chosen, the others of its group are marked on the paper. The group's caption is one for all. A box that joins a group takes
+  over what the group has alike. Capitals make no difference in a group's name.
+- **Each box is added by itself**, with the value that it stands for: "Gender: Male", then "Gender: Female".
+- **The choices of a list** are written one by one and moved up and down, or taken from one of the program's lists. A list's name decides what filling makes of it, so an old one keeps its own.
 
 ### What is checked before it is saved
 
-With a list of everything that is wrong, not one after the other, and a click goes to the field. Nothing is taken away without a word.
+With a list of everything that is wrong, not one after the other, and a click goes to the field. Nothing is taken away without a word. **What has stood there for years holds nothing up:** a rule counts for a field
+that is new or was changed.
+
+**Only said, and never refused** ("To look at", while one works): two fields that lie on each other, as they print on each other, as soon as one of them was placed. Both are marked on the paper. Of a fixed text its letters count and not its whole place;
+lines, frames and the practice's pictures aren't meant. And a treatment plan without a place for the patient's signature, which is said once more with the save.
 
 | Kind | Rule |
 |---|---|
 | Every layout | A width and height for each field, but for lines. A name where the kind needs one. Inside the page |
 | A box for an allergy, a problem, a medication, and a field for a medication | Once in each language. Where there are boxes for medications, each field has its own |
 | `State` and `StateNoValidation` | Not both |
-| Treatment plan | In each language one signature box at most for the patient, one at most for the practice, and the main table. With none for the patient it can be saved: once, when its fields were changed, the page says that this plan can't be signed |
+| Treatment plan | In each language one signature box at most for the patient, and one at most for the practice. Its main table can't be taken away. With none for the patient it can be saved: once, when its fields were changed, the page says that this plan can't be signed |
 | Payment plan | One signature box at most |
 | Statement | The inserter barcode is free of other fields; one can save all the same |
 

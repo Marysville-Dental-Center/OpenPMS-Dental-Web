@@ -5,6 +5,7 @@ import { isOnePageKind } from "../../../../app/sheets/drawing";
 import { isKnown } from "../../../../app/sheets/letters";
 import { type Kind, kindName, nameFault } from "../sheets";
 import { changesOf, type Def, type Draft, type FieldDef, type Item, type Whole } from "./draft";
+import { isMainTable, wrongForms } from "./forms";
 import { lowest, pageCount, pageSize, pagesNeeded, roomOf } from "./pages";
 
 // ---- Kinds ----------------------------------------------------------------------------------------------------------------------------
@@ -86,6 +87,7 @@ export function faultsOf({ def, items }: Draft, base: Whole | null): Faults {
 }
 
 export interface FieldFault {
+  /** Empty for what stands at no field. */
   key: string;
   /** "“Welcome”: it stands outside the paper." */
   text: string;
@@ -104,17 +106,35 @@ function faultOfField(field: FieldDef, width: number, height: number): string | 
   const isOdd = isText(field) && FontSize !== undefined && !(FontSize >= smallest && FontSize <= largest);
   return isOdd ? `Its letters are from ${smallest} to ${largest} points.` : null;
 }
+/** The same kind and name in the same language. */
+const isLike = (one: FieldDef, other: FieldDef): boolean =>
+  one.FieldType === other.FieldType &&
+  one.FieldName === other.FieldName &&
+  (one.Language ?? "") === (other.Language ?? "");
 /** Only of what is new or has changed: what has stood there for years holds nothing up. */
 export function fieldFaults({ def, items }: Draft, base: Whole | null): readonly FieldFault[] {
   const { width } = pageSize(def);
   const height = roomOf(def);
   const before = new Map((base?.Fields ?? []).map((field) => [field.SheetFieldDefNum, field]));
-  return items.flatMap(({ key, field }) => {
+  const isNew = ({ field }: Item) => {
     const was = before.get(field.SheetFieldDefNum);
-    if (was && Object.keys(changesOf(was, field)).length === 0) return [];
-    const text = faultOfField(field, width, height);
-    return text ? [{ key, text: `${fieldName(field)}: ${text}` }] : [];
-  });
+    return !was || Object.keys(changesOf(was, field)).length > 0;
+  };
+  const left = new Set(items.map(({ field }) => field.SheetFieldDefNum));
+  const gone = (base?.Fields ?? []).filter(({ SheetFieldDefNum }) => !left.has(SheetFieldDefNum));
+  const named = new Map(items.map(({ key, field }) => [key, fieldName(field)]));
+  const wrong = [
+    ...items.filter(isNew).flatMap(({ key, field }) => {
+      const text = faultOfField(field, width, height);
+      return text ? [{ key, text }] : [];
+    }),
+    ...wrongForms({ def, items }, isNew, gone),
+  ];
+  const tables = gone.filter(isMainTable).filter((one) => !items.some(({ field }) => isLike(field, one)));
+  return [
+    ...wrong.map(({ key, text }) => ({ key, text: `${named.get(key)}: ${text}` })),
+    ...tables.map(() => ({ key: "", text: "A treatment plan needs its main table. Undo brings it back." })),
+  ];
 }
 /** The server raises the revision then: a field came or went, or fixed words have changed. */
 export function isNewRevision({ items }: Draft, base: Whole): boolean {
@@ -127,6 +147,18 @@ export function isNewRevision({ items }: Draft, base: Whole): boolean {
     })
   );
 }
+
+/** Whether anything at all of its fields is another than it is stored. */
+export const hasOtherFields = ({ items }: Draft, { Fields }: Whole): boolean => {
+  const before = new Map(Fields.map((field) => [field.SheetFieldDefNum, field]));
+  return (
+    items.length !== Fields.length ||
+    items.some(({ field }) => {
+      const was = before.get(field.SheetFieldDefNum);
+      return !was || Object.keys(changesOf(was, field)).length > 0;
+    })
+  );
+};
 
 const few = 5;
 const named = (fields: readonly FieldDef[]): string => {

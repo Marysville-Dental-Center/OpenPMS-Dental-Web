@@ -135,11 +135,28 @@
   stroke-opacity: 1;
 }
 
+/* Quiet, as one may want it: two that print on each other */
+.lying .place {
+  stroke: var(--warning);
+  stroke-width: 1.5;
+  stroke-opacity: 1;
+  stroke-dasharray: 2 3;
+}
+
+/* Boxes that belong together */
+.mate .place {
+  fill: var(--accent);
+  fill-opacity: 0.18;
+  stroke-width: 2;
+  stroke-opacity: 1;
+}
+
 .chosen .place,
 .chosen .near {
   stroke: var(--accent);
   stroke-width: 3;
   stroke-opacity: 1;
+  stroke-dasharray: none;
 }
 
 .item:focus-visible .place,
@@ -200,6 +217,27 @@
   stroke: color-mix(in srgb, var(--drawn-line) 60%, var(--drawn-paper));
   stroke-width: 1.5;
   stroke-dasharray: 10 6;
+}
+
+.count circle,
+.noCount circle {
+  fill: var(--accent);
+  stroke: var(--drawn-paper);
+}
+
+.noCount circle {
+  fill: var(--drawn-paper);
+  stroke: var(--accent);
+}
+
+.paper .count text {
+  fill: var(--text-on-accent);
+  font-size: 12px;
+}
+
+.paper .noCount text {
+  fill: var(--accent);
+  font-size: 12px;
 }
 
 /* ---- The properties ---- */
@@ -281,6 +319,18 @@
   list-style: none;
 }
 
+.faults {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Whole sentences: they go on on the next line */
+.faults button {
+  height: auto;
+  white-space: normal;
+  text-align: start;
+}
+
 .list {
   max-height: 18rem;
   overflow-y: auto;
@@ -310,6 +360,28 @@
 
 .list > div[aria-selected="true"] {
   background: var(--accent-subtle);
+}
+
+/* The choices of a list, one below the other */
+.options {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.options li,
+.adding {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: end;
+  gap: var(--space-1);
+}
+
+.adding {
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-top: var(--space-2);
 }
 
 .insert {

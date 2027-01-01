@@ -23,16 +23,27 @@ import type { Whole } from "./draft";
 import styles from "./Editor.module.css";
 import { FieldCard } from "./FieldCard";
 import { FieldList } from "./FieldList";
+import { unsigned } from "./forms";
+import { lyingOn } from "./lying";
 import { addressOf } from "./NewLayout";
 import { useOffered } from "./offered";
 import { Paper } from "./Paper";
 import { Properties } from "./Properties";
-import { type FieldFault, hiddenByPractice, isFieldKnown, isNewRevision, takenOutText } from "./rules";
+import {
+  calledOf,
+  type FieldFault,
+  hasOtherFields,
+  hiddenByPractice,
+  isFieldKnown,
+  isNewRevision,
+  takenOutText,
+} from "./rules";
 import { Tools } from "./Tools";
 import { useDesk } from "./useDesk";
 import { type LayoutWork, useLayout } from "./useLayout";
 
 const list = "/setup/forms";
+const noSignatureText = "This treatment plan can't be signed: it has no signature box";
 const Back = () => (
   <Link to={list} className={styles.back}>
     <Icon name="left" />
@@ -68,6 +79,17 @@ function Opened({ work }: { work: LayoutWork }) {
   const readOnly = !may("Setup") || isOfChart;
   const desk = useDesk(work, language, readOnly);
   const offered = useOffered(base.SheetDef.SheetType);
+  const lying = useMemo(() => lyingOn(def, items, base), [def, items, base]);
+  const lyingKeys = useMemo(() => new Set(lying.flat().map(({ key }) => key)), [lying]);
+  // A treatment plan that nobody can sign is no fault, so it is said and not refused; only to whoever has changed its fields.
+  const noSignature = isUnsaved && hasOtherFields(draft, base) ? unsigned(draft) : [];
+  const notes: readonly FieldFault[] = [
+    ...lying.map(([one, other]) => ({
+      key: one.key,
+      text: `${calledOf(one.field)} and ${calledOf(other.field)} lie on each other, and print on each other.`,
+    })),
+    ...noSignature.map((one) => ({ key: "", text: `${noSignatureText}${one ? ` (${languageName(one)})` : ""}.` })),
+  ];
   const goTo = (key: string) => {
     setLanguage(items.find((one) => one.key === key)?.field.Language ?? "");
     desk.choose(new Set([key]));
@@ -77,6 +99,8 @@ function Opened({ work }: { work: LayoutWork }) {
   const ask = useAsk();
   const isHealthHidden = isPrefOn(useLists("Prefs").lists?.Prefs ?? [], "EasyHidePublicHealth");
   const hasAsked = useRef(false);
+  /** Said once, as the next saves of the same layout don't change it. */
+  const hasTold = useRef(false);
   const save = async () => {
     const out = hiddenByPractice(draft, offered.kind?.HiddenWithPublicHealth ?? ofPublicHealth, isHealthHidden);
     const text = out.length > 0 ? takenOutText(out) : "";
@@ -86,8 +110,13 @@ function Opened({ work }: { work: LayoutWork }) {
       if (!(await ask({ title: "Save without them?", text: more, yes: "Save" }))) return;
       hasAsked.current = true;
     }
-    if (await work.save(out.map(({ key }) => key)))
-      tell({ kind: "done", text: ["The layout is saved.", text].filter(Boolean).join(" ") });
+    const unsignable = noSignature.length > 0 && !hasTold.current ? `${noSignatureText}.` : "";
+    if (!(await work.save(out.map(({ key }) => key)))) return;
+    if (unsignable) hasTold.current = true;
+    tell({
+      kind: unsignable ? "warning" : "done",
+      text: ["The layout is saved.", text, unsignable].filter(Boolean).join(" "),
+    });
   };
   const [anew, setAnew] = useState<number | null>(null);
   // Once nothing waits here any more.
@@ -186,7 +215,13 @@ function Opened({ work }: { work: LayoutWork }) {
             }
           >
             <div className={styles.desk}>
-              <Tools work={desk} offered={offered} hasLanguages={languages.length > 0} readOnly={readOnly} />
+              <Tools
+                work={desk}
+                offered={offered}
+                hasLanguages={languages.length > 0}
+                isHealthHidden={isHealthHidden}
+                readOnly={readOnly}
+              />
               <Paper
                 ref={desk.paper}
                 draft={draft}
@@ -196,6 +231,10 @@ function Opened({ work }: { work: LayoutWork }) {
                 grid={desk.grid}
                 isPlacing={desk.isPlacing !== null}
                 grown={desk.grown}
+                lying={lyingKeys}
+                mates={desk.mates}
+                isCounting={desk.counting !== null}
+                onCount={desk.count}
                 onChoose={desk.choose}
                 onMove={desk.move}
                 onSize={desk.size}
@@ -207,11 +246,12 @@ function Opened({ work }: { work: LayoutWork }) {
         </div>
         <div className={styles.side}>
           {work.fieldFaults.length > 0 && <FieldFaults faults={work.fieldFaults} onGo={goTo} />}
-          <FieldCard work={desk} def={def} offered={offered} readOnly={readOnly} />
+          <FieldCard work={desk} draft={draft} offered={offered} readOnly={readOnly} />
+          {!readOnly && <ToRead lines={notes} onGo={goTo} />}
           <Card title="Fields" icon="columns">
             <FieldList work={desk} />
             <p className={styles.quiet}>
-              {`${fields.length} ${fields.length === 1 ? "field" : "fields"} in all languages. Texts, lines, frames and pictures are changed here; what fills in a form, tables and drawings is moved here and changed in the Windows app.`}
+              {`${fields.length} ${fields.length === 1 ? "field" : "fields"} in all languages. Tables, special fields and drawings are moved here and changed in the Windows app, all others here.`}
               {unknown > 0 &&
                 ` ${unknown} of them ${unknown === 1 ? "is" : "are"} of a kind that this page doesn't know, and kept as ${unknown === 1 ? "it is" : "they are"}.`}
             </p>
@@ -229,12 +269,31 @@ const FieldFaults = ({ faults, onGo }: { faults: readonly FieldFault[]; onGo: (k
   <Card title="To be mended" icon="alert">
     <ul className={styles.faults}>
       {faults.map(({ key, text }) => (
-        <li key={key}>
-          <Button kind="link" onPress={() => onGo(key)}>
-            {text}
-          </Button>
-        </li>
+        <li key={`${key} ${text}`}>{key ? <GoTo text={text} onPress={() => onGo(key)} /> : text}</li>
       ))}
     </ul>
   </Card>
 );
+const GoTo = ({ text, onPress }: { text: string; onPress: () => void }) => (
+  <Button kind="link" onPress={onPress}>
+    {text}
+  </Button>
+);
+
+const most = 6;
+/** What one may want, and should know before one saves. It holds nothing up. */
+function ToRead({ lines, onGo }: { lines: readonly FieldFault[]; onGo: (key: string) => void }) {
+  if (lines.length === 0) return null;
+  return (
+    <Card title="To look at" icon="info">
+      <ul className={styles.faults}>
+        {lines.slice(0, most).map(({ key, text }) => (
+          <li key={`${key} ${text}`}>{key ? <GoTo text={text} onPress={() => onGo(key)} /> : text}</li>
+        ))}
+      </ul>
+      <p className={styles.quiet}>
+        {`${lines.length > most ? `And ${lines.length - most} more. ` : ""}It can be saved so.`}
+      </p>
+    </Card>
+  );
+}

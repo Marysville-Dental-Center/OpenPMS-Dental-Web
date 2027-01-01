@@ -13,8 +13,9 @@ import { CheckField, ChoiceField, NoteField } from "../../../../ui/Field";
 import { MenuButton } from "../../../../ui/Menu";
 import { fromField, toField } from "../../colors";
 import { ColorCell } from "../../EditList";
-import type { Def, FieldDef } from "./draft";
+import type { Def, Draft, FieldDef } from "./draft";
 import styles from "./Editor.module.css";
+import { FormPart } from "./FormPart";
 import type { Offered } from "./offered";
 import { growthOf, placedOf } from "./placed";
 import { isLine, isSizable } from "./places";
@@ -37,23 +38,27 @@ const areAll = (fields: readonly FieldDef[], ...types: readonly FieldDef["FieldT
 
 export function FieldCard({
   work,
-  def,
+  draft,
   offered,
   readOnly,
 }: {
   work: DeskWork;
-  def: Def;
+  draft: Draft;
   offered: Offered;
   readOnly: boolean;
 }) {
+  const { def } = draft;
   const fields = work.own.map(({ field }) => withUsual(field));
   const [first] = fields;
+  const [own] = work.own;
   if (!first) return null;
   const isOne = fields.length === 1;
   const isKnown = fields.every(({ FieldType }) => isFieldKnown(FieldType));
   const areTexts = areAll(fields, "StaticText", "OutputText");
+  const areTyped = areAll(fields, "InputField");
+  const isForm = isOne && areAll(fields, "InputField", "CheckBox", "ComboBox", "SigBox", "SigBoxPractice");
   const areDrawn = areAll(fields, "Line", "Rectangle");
-  const isHere = areTexts || areDrawn || areAll(fields, "Image") || areAll(fields, "PatImage");
+  const isHere = isForm || areTyped || areTexts || areDrawn || areAll(fields, "Image") || areAll(fields, "PatImage");
   const number = (name: "XPos" | "YPos" | "Width" | "Height", label: string, isFixed = false) => (
     <WholeField
       // Another field's number is never the one that somebody has begun to type here.
@@ -69,9 +74,12 @@ export function FieldCard({
     <div data-field-card="">
       <Card title={isOne ? kindOfField(first.FieldType) : `${fields.length} fields`} icon="edit">
         <div className={styles.fields}>
-          {isOne && first.FieldType !== "StaticText" && fieldName(first) !== kindOfField(first.FieldType) && (
-            <p className={`${styles.wide} ${styles.quiet}`}>{fieldName(first)}</p>
-          )}
+          {isOne &&
+            !isForm &&
+            first.FieldType !== "StaticText" &&
+            fieldName(first) !== kindOfField(first.FieldType) && (
+              <p className={`${styles.wide} ${styles.quiet}`}>{fieldName(first)}</p>
+            )}
           {isOne && first.FieldType === "StaticText" && <Words {...{ work, offered, readOnly }} field={first} />}
           {isOne && first.FieldType === "OutputText" && offered.kind && (
             <div className={styles.wide}>
@@ -93,7 +101,8 @@ export function FieldCard({
           {number("YPos", "Down")}
           {number("Width", "Width", noSize)}
           {number("Height", "Height", noSize)}
-          {areTexts && <Letters {...{ work, def, fields, readOnly }} />}
+          {(areTexts || areTyped) && <Letters {...{ work, def, fields, readOnly }} isTyped={areTyped} />}
+          {isForm && own && <FormPart {...{ work, def, draft, offered, readOnly }} field={own.field} key={own.key} />}
           {(areTexts || areDrawn) && (
             <ColorOf
               color={common(fields, "ItemColor")}
@@ -192,11 +201,14 @@ function Letters({
   work,
   def,
   fields,
+  isTyped,
   readOnly,
 }: {
   work: DeskWork;
   def: Def;
   fields: readonly FieldDef[];
+  /** What somebody types there begins at the left, and is never locked. */
+  isTyped: boolean;
   readOnly: boolean;
 }) {
   const family = common(fields, "FontName") ?? "";
@@ -225,14 +237,16 @@ function Letters({
         readOnly={readOnly}
         onChange={(FontSize) => work.set({ FontSize }, "FontSize")}
       />
-      <ChoiceField<"Left" | "Center" | "Right" | "">
-        label="Alignment"
-        none="They differ"
-        value={common(fields, "TextAlign") ?? ""}
-        choices={(["Left", "Center", "Right"] as const).map((value) => ({ value, text: value }))}
-        readOnly={readOnly}
-        onChange={(TextAlign) => TextAlign && work.set({ TextAlign })}
-      />
+      {!isTyped && (
+        <ChoiceField<"Left" | "Center" | "Right" | "">
+          label="Alignment"
+          none="They differ"
+          value={common(fields, "TextAlign") ?? ""}
+          choices={(["Left", "Center", "Right"] as const).map((value) => ({ value, text: value }))}
+          readOnly={readOnly}
+          onChange={(TextAlign) => TextAlign && work.set({ TextAlign })}
+        />
+      )}
       <div className={styles.wide}>
         <ChoiceField<string>
           label="Growth"
@@ -249,12 +263,14 @@ function Letters({
         readOnly={readOnly}
         onChange={(FontIsBold) => work.set({ FontIsBold })}
       />
-      <CheckField
-        label="Locked when it is filled"
-        checked={common(fields, "IsLocked") ?? false}
-        readOnly={readOnly}
-        onChange={(IsLocked) => work.set({ IsLocked })}
-      />
+      {!isTyped && (
+        <CheckField
+          label="Locked when it is filled"
+          checked={common(fields, "IsLocked") ?? false}
+          readOnly={readOnly}
+          onChange={(IsLocked) => work.set({ IsLocked })}
+        />
+      )}
     </>
   );
 }

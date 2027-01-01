@@ -384,3 +384,126 @@ test("what the server offers: printed fields and words in brackets, once it says
     service.read = null;
   }
 });
+
+/** What the server says of a patient form, as far as these tests need it. */
+const offersForms = (more: object = {}) => {
+  service.read = async ({ SheetType }) =>
+    ({
+      BuiltIn: [],
+      ...(SheetType && {
+        SheetType,
+        FieldTypes: ["StaticText", "InputField", "CheckBox", "ComboBox", "SigBox", "Line", "Rectangle", "Image"],
+        OutputTexts: [],
+        InputFields: ["FName", "LName", "misc"],
+        CheckBoxes: [
+          { FieldName: "misc", Values: [] },
+          { FieldName: "Gender", Values: ["Male", "Female"] },
+        ],
+        ComboBoxLists: [{ Name: "Patient Grade", FieldName: "GradeLevel", Options: ["First", "Second"] }],
+        Words: [],
+        HiddenWithPublicHealth: [],
+        HasExamWords: false,
+        ...more,
+      }),
+    }) as unknown as Awaited<ReturnType<NonNullable<typeof service.read>>>;
+};
+const addOne = async (kind: RegExp, name?: string) => {
+  press("Add");
+  fireEvent.click(await screen.findByRole("menuitem", { name: kind }));
+  if (name) fireEvent.click(await screen.findByRole("menuitem", { name }));
+  press("Put it in the middle");
+};
+
+test("boxes of a group: added one by one, and required and captioned together", async () => {
+  offersForms();
+  try {
+    const page = await open();
+    await addOne(/^Check box/, "Gender: Male");
+    await waitFor(() => expect(onPaper(/Check box Gender/)).toBeTruthy());
+    fireEvent.click(screen.getByLabelText("Required"));
+    type("Caption of the group on phones", "Your gender");
+    fireEvent.blur(screen.getByLabelText("Caption of the group on phones"));
+    type("Down", "700");
+    await addOne(/^Check box/, "Gender: Female");
+    // It takes over what the other one has.
+    expect(await screen.findByLabelText<HTMLInputElement>("Required: one of these 2 boxes")).toHaveProperty(
+      "checked",
+      true,
+    );
+    expect(screen.getByLabelText<HTMLInputElement>("Caption of the group on phones").value).toBe("Your gender");
+    fireEvent.click(screen.getByLabelText("Required: one of these 2 boxes"));
+    await expectNoAxeFaults();
+    press("Save");
+    await screen.findByText(/^The layout is saved/);
+    const boxes = ((page.last(save)?.body?.Fields ?? []) as { FieldName?: string }[]).filter(
+      ({ FieldName }) => FieldName === "Gender",
+    );
+    expect(boxes).toHaveLength(2);
+    for (const one of boxes) expect(one).toMatchObject({ UiLabelMobile: "Your gender", IsRequired: false });
+  } finally {
+    service.read = null;
+  }
+});
+
+test("a list: its choices in their order, one of the program's, and nothing that can't be stored", async () => {
+  offersForms();
+  try {
+    const page = await open();
+    await addOne(/^List/, "With your own choices");
+    const choice = await screen.findByLabelText("New choice");
+    const write = (text: string) => {
+      fireEvent.change(choice, { target: { value: text } });
+      fireEvent.keyDown(choice, { key: "Enter" });
+    };
+    write("One|two");
+    expect(screen.getByText(/can't have a semicolon or a vertical bar/)).toBeTruthy();
+    write("One");
+    write("Two");
+    press("Two up");
+    expect(screen.getByLabelText<HTMLInputElement>("Choice 1").value).toBe("Two");
+    press("Take One away");
+    press("Take one of the program's lists");
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Patient Grade" }));
+    await expectNoAxeFaults();
+    press("Save");
+    await screen.findByText(/^The layout is saved/);
+    const Fields = (page.last(save)?.body?.Fields ?? []) as { FieldType?: string }[];
+    expect(Fields.find(({ FieldType }) => FieldType === "ComboBox")).toMatchObject({
+      FieldName: "GradeLevel",
+      FieldValue: ";First|Second",
+    });
+  } finally {
+    service.read = null;
+  }
+});
+
+test("the order of the Tab key: by clicks or Enter, one after the other", async () => {
+  await open();
+  press("Tab key order");
+  const name = onPaper(/FName/) as Element;
+  expect(name.getAttribute("aria-label")).toMatch(/no number/);
+  fireEvent.keyDown(name, { key: "Enter" });
+  expect(screen.getByText(/FName is number 1/)).toBeTruthy();
+  expect(onPaper(/FName.*number 1/)).toBeTruthy();
+  // A signature is no place for the Tab key.
+  fireEvent.keyDown(onPaper(/Signature/) as Element, { key: "Enter" });
+  expect(screen.getByText(/has no place in the order/)).toBeTruthy();
+  await expectNoAxeFaults();
+  press("No order: from top to bottom");
+  expect(onPaper(/FName.*no number/)).toBeTruthy();
+  press("Done");
+  expect(screen.queryByText(/Click the fields in the order/)).toBeNull();
+});
+
+test("two that print on each other: marked and said, and it can be saved", async () => {
+  await open();
+  key(/FName/, " ");
+  expect(screen.queryByText("To look at")).toBeNull();
+  type("Down", "52");
+  expect(await screen.findByText(/Welcome.* and .*FName lie on each other, and print on each other/)).toBeTruthy();
+  await expectNoAxeFaults();
+  press("Save");
+  await screen.findByText(/^The layout is saved/);
+  // Once it is stored so, nobody is told again.
+  await waitFor(() => expect(screen.queryByText("To look at")).toBeNull());
+});

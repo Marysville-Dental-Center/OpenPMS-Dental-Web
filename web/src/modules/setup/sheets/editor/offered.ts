@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "../../../../api/client";
 import type { Kind } from "../sheets";
 import type { Def, FieldDef } from "./draft";
+import { answerOf, captionOf, own, withAutoNote } from "./forms";
 import { usualFont } from "./rules";
 
 type FieldType = NonNullable<FieldDef["FieldType"]>;
@@ -105,11 +106,66 @@ export const always = ["StaticText", "Line", "Rectangle", "Image"] as const;
 export const mayAdd = ({ kind }: Offered, type: FieldType): boolean => kind === null || kind.FieldTypes.includes(type);
 
 const black = -16777216;
+/** How large the program begins them. */
+const filledIn: Readonly<Partial<Record<FieldType, Pick<FieldDef, "Width" | "Height">>>> = {
+  CheckBox: { Width: 11, Height: 11 },
+  ComboBox: { Width: 155, Height: 19 },
+  SigBox: { Width: 364, Height: 81 },
+  SigBoxPractice: { Width: 364, Height: 81 },
+};
+/** One entry of the menu Add. */
+export interface New {
+  text: string;
+  type: FieldType;
+  FieldName?: string;
+  more?: Partial<FieldDef>;
+}
+const boxOf = (FieldName: string, value: string): Partial<FieldDef> => ({
+  RadioButtonValue: value,
+  // Of an allergy or a problem the box says Yes or No on a phone.
+  ...(FieldName.endsWith(":") && { UiLabelMobileRadioButton: answerOf(value) }),
+});
+const medical: Readonly<Record<string, string>> = { allergy: "An allergy", problem: "A problem" };
+const ownNames: Readonly<Record<string, string>> = { [own]: "One of your own" };
+/** The boxes that can be added: one for each value of a group. */
+export const newBoxes = ({ CheckBoxes }: SheetKind): readonly New[] =>
+  CheckBoxes.flatMap(({ FieldName, Values }): readonly New[] => {
+    const text = medical[FieldName] ?? ownNames[FieldName] ?? FieldName;
+    const name = FieldName in medical ? `${FieldName}:` : FieldName;
+    return Values.length === 0
+      ? [{ text, type: "CheckBox", FieldName: name }]
+      : Values.map((value) => ({
+          text: `${text}: ${answerOf(value)}`,
+          type: "CheckBox",
+          FieldName: name,
+          more: boxOf(name, value),
+        }));
+  });
+export const newInputs = ({ InputFields }: SheetKind): readonly New[] => [
+  ...InputFields.map((FieldName): New => ({ text: ownNames[FieldName] ?? FieldName, type: "InputField", FieldName })),
+  {
+    text: "An auto note",
+    type: "InputField",
+    FieldName: withAutoNote(0, "").FieldName ?? "",
+    more: withAutoNote(0, ""),
+  },
+];
+/** What a field gets with one of the program's lists. */
+export const listOf = ({ FieldName, Options }: SheetKind["ComboBoxLists"][number]): Partial<FieldDef> => ({
+  FieldName,
+  FieldValue: `;${Options.join("|")}`,
+});
+export const newLists = ({ ComboBoxLists }: SheetKind): readonly New[] => [
+  { text: "With your own choices", type: "ComboBox", more: { FieldValue: ";" } },
+  ...ComboBoxLists.map((list): New => ({ text: list.Name, type: "ComboBox", more: listOf(list) })),
+];
 /** As the program begins one. */
-export function newField(def: Def, FieldType: FieldType, FieldName = ""): FieldDef {
+export function newField(def: Def, FieldType: FieldType, FieldName = "", more: Partial<FieldDef> = {}): FieldDef {
   const size = def.FontSize || 9;
-  const plain = { FieldType, FieldName, FieldValue: "", ItemColor: black };
+  const plain = { FieldType, FieldName, FieldValue: "", ItemColor: black, ...more };
   const isText = FieldType === "StaticText" || FieldType === "OutputText";
+  const filled = filledIn[FieldType];
+  if (filled) return { ...plain, IsRequired: false, TabOrder: 0, ...filled };
   // A line of its letters, and a little room.
   const line = Math.ceil(((size * 100) / 72) * 1.3);
   if (isText)
@@ -123,6 +179,19 @@ export function newField(def: Def, FieldType: FieldType, FieldName = ""): FieldD
       GrowthBehavior: "None",
       IsLocked: true,
       Width: 200,
+      Height: line,
+    };
+  if (FieldType === "InputField")
+    return {
+      ...plain,
+      FontName: def.FontName || usualFont,
+      FontSize: size,
+      FontIsBold: false,
+      GrowthBehavior: "None",
+      IsRequired: false,
+      TabOrder: 0,
+      UiLabelMobile: captionOf(FieldName),
+      Width: 100,
       Height: line,
     };
   return FieldType === "Line" ? { ...plain, Width: 200, Height: 0 } : { ...plain, Width: 100, Height: 100 };

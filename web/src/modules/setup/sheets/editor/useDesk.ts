@@ -3,8 +3,18 @@
 import { type KeyboardEvent, useMemo, useRef, useState } from "react";
 import { useAsk } from "../../../../ui/Dialog";
 import type { Draft, FieldDef } from "./draft";
+import {
+  alsoOfGroup,
+  hasTabOrder,
+  isAutoNote,
+  joinedGroup,
+  matesOf,
+  own as ownName,
+  withoutTabOrder,
+  withTabPlace,
+} from "./forms";
 import { grownBy } from "./growth";
-import { newField } from "./offered";
+import { type New, newField } from "./offered";
 import { pageSize, roomOf } from "./pages";
 import { growthOf, placedOf } from "./placed";
 import {
@@ -38,6 +48,17 @@ const arrows: Readonly<Record<string, readonly [number, number]>> = {
   ArrowDown: [0, 1],
 };
 
+/** What makes another group of a box. */
+const ofGroup = ["FieldName", "RadioButtonGroup", "RadioButtonValue"] as const;
+/** Boxes that belong together have some things alike. One that joins them takes these over; what is set of one of them is set of all. */
+function withGroups(draft: Draft, keys: ReadonlySet<string>, to: Partial<FieldDef>): Draft {
+  if (!ofGroup.some((name) => name in to)) return alsoOfGroup(draft, keys, to);
+  return {
+    ...draft,
+    items: draft.items.map((item) => (keys.has(item.key) ? { ...item, field: joinedGroup(draft, item.field) } : item)),
+  };
+}
+
 export function useDesk(work: LayoutWork, language: string, readOnly: boolean) {
   const { draft, change } = work;
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
@@ -60,6 +81,12 @@ export function useDesk(work: LayoutWork, language: string, readOnly: boolean) {
   );
   const own = shown.filter(({ key }) => keys.has(key));
   const alone = own.length === 1 ? own[0]?.key : undefined;
+  /** The boxes that belong to the chosen one. */
+  const mates = useMemo(() => {
+    const field = draft.items.find(({ key }) => key === alone)?.field;
+    const all = field ? matesOf(draft, field) : [];
+    return new Set(all.map(({ key }) => key).filter((key) => key !== alone));
+  }, [alone, draft]);
   const grown = useMemo(() => {
     if (!alone) return null;
     const fields = shown.map((item) => placedOf(draft.def, item, growthOf(item.field)));
@@ -146,13 +173,21 @@ export function useDesk(work: LayoutWork, language: string, readOnly: boolean) {
   const place = async (x: number, y: number) => {
     if (!isPlacing) return;
     setPlacing(null);
-    const { FieldType, FieldName } = isPlacing;
+    const { FieldType, FieldName, RadioButtonValue } = isPlacing;
+    const isOneOfMany = FieldName === ownName || isAutoNote(isPlacing) || FieldName?.endsWith(":");
     // Twice can be wanted, as on both copies of a slip.
     const isThere =
-      FieldName && shown.some(({ field }) => field.FieldType === FieldType && field.FieldName === FieldName);
-    const text = `${FieldName} stands on this layout already.`;
+      FieldName &&
+      !isOneOfMany &&
+      shown.some(
+        ({ field }) =>
+          field.FieldType === FieldType &&
+          field.FieldName === FieldName &&
+          (field.RadioButtonValue ?? "") === (RadioButtonValue ?? ""),
+      );
+    const text = `${[FieldName, RadioButtonValue].filter(Boolean).join(": ")} stands on this layout already.`;
     if (isThere && !(await ask({ title: "Add it once more?", text, yes: "Add it" }))) return;
-    add(draft, [isPlacing], [x, y]);
+    add(draft, [joinedGroup(draft, { ...isPlacing, Language: language })], [x, y]);
   };
   /** Where one looks right now. */
   const placeInView = () => {
@@ -163,10 +198,34 @@ export function useDesk(work: LayoutWork, language: string, readOnly: boolean) {
     void place(desk.width / 2 - (isPlacing?.Width ?? 0) / 2, Math.max(0, ((top + foot) / 2 - box.top) * by));
   };
 
+  /** The order of the Tab key: which place the next one gets that is clicked. `null`: one works on the fields as ever. */
+  const [counting, setCounting] = useState<number | null>(null);
+  const stopCounting = () => {
+    setCounting(null);
+    tell("");
+  };
+  const count = (key: string) => {
+    const item = shown.find((one) => one.key === key);
+    if (!item || counting === null || readOnly) return;
+    const name = fieldName(item.field);
+    if (!hasTabOrder(item.field))
+      return tell(`${name}: nothing is typed or chosen there, so it has no place in the order`);
+    const same = [...all(draft, new Set([key]))];
+    change((now) => same.reduce((next, one) => withTabPlace(next, one, counting), now));
+    tell(`${name} is number ${counting}`);
+    setCounting(counting + 1);
+  };
+
   const onKey = (event: KeyboardEvent, key: string | null) => {
     const isControl = event.ctrlKey || event.metaKey;
     const arrow = arrows[event.key];
     const run = (): boolean => {
+      if (counting !== null) {
+        if (event.key === "Escape") stopCounting();
+        else if (key && (event.key === " " || event.key === "Enter")) count(key);
+        else return false;
+        return true;
+      }
       if (event.key === "Escape") {
         if (isPlacing) setPlacing(null);
         else if (keys.size > 0) choose(new Set());
@@ -238,13 +297,36 @@ export function useDesk(work: LayoutWork, language: string, readOnly: boolean) {
     place: (x: number, y: number) => void place(x, y),
     placeInView,
     stopPlacing: () => setPlacing(null),
-    startPlacing: (type: NonNullable<FieldDef["FieldType"]>, FieldName?: string) =>
-      setPlacing(newField(draft.def, type, FieldName)),
+    startPlacing: ({ type, FieldName, more }: Omit<New, "text">) => {
+      stopCounting();
+      setPlacing(newField(draft.def, type, FieldName, more));
+    },
+    /** What one sets of each that is chosen, where it changes others with it. */
+    edit: (to: (now: Draft, key: string) => Draft, typing?: string) => {
+      act((now, some) => [...some].reduce(to, now), typing);
+      tell("");
+    },
+    mates,
+    counting,
+    count,
+    startCounting: () => {
+      setPlacing(null);
+      setChosen(new Set());
+      setCounting(1);
+      tell("");
+    },
+    setCounting,
+    stopCounting,
+    clearCounting: () => {
+      change((now) => withoutTabOrder(now, language));
+      setCounting(1);
+      tell("No field has a place in the order now");
+    },
     size: (handle: Handle, dx: number, dy: number) =>
       actAloud((now, some) => [...some].reduce((next, one) => withSizeOf(next, one, handle, dx, dy, desk), now)),
     /** What one sets of all that are chosen. `typing`: what belongs to one step. */
     set: (to: Partial<FieldDef>, typing?: string) => {
-      act((now, some) => withChange(now, some, to), typing);
+      act((now, some) => withGroups(withChange(now, some, to), some, to), typing);
       // What was said of its place before isn't so any more.
       tell("");
     },
