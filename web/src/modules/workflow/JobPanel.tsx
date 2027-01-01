@@ -18,6 +18,7 @@ import { type Records, useFeatures, useJobs, useJobTypes, useRecords } from "./d
 import type { JsonObject } from "./form";
 import { Preview } from "./Preview";
 import { Refused, Trouble } from "./parts";
+import { hasPreview, whyNoPreview } from "./previews";
 import { SchemaForm, useForm } from "./SchemaForm";
 import { jobForm, trimmed } from "./schemas";
 import styles from "./Workflow.module.css";
@@ -227,7 +228,9 @@ function OneJob({
       isUnsaved={form.isChanged}
       buttons={
         <>
-          <Button onPress={() => form.check() && setView("preview")}>Preview</Button>
+          <Button why={whyNoPreview(job.JobType)} onPress={() => form.check() && setView("preview")}>
+            Preview
+          </Button>
           <Button onPress={() => setView("run")}>Run now</Button>
           <MenuButton
             kind="subtle"
@@ -267,7 +270,7 @@ export function AddJobPanel({ onClose }: { onClose: () => void }) {
   if (type && jobs) return <NewJob type={type} jobs={jobs} onBack={() => setType(undefined)} onClose={onClose} />;
   const offered = types.data?.data.Items.filter(({ JobType }) => !isMadeByServer(JobType));
   return (
-    <Panel title="Add a job" about="A new job is saved off. Preview it, then turn it on." onClose={onClose}>
+    <Panel title="Add a job" about="A new job is saved off. Look at it once more, then turn it on." onClose={onClose}>
       {offered && jobs ? (
         <ul className={styles.kinds}>
           {offered.map((one) => (
@@ -354,7 +357,12 @@ function NewJob({
       return false;
     }
     void refetch();
-    tell({ kind: "done", text: "The job was saved off. Preview it, then turn it on." });
+    tell({
+      kind: "done",
+      text: hasPreview(type.JobType)
+        ? "The job was saved off. Preview it, then turn it on."
+        : "The job was saved off. Turn it on when it is right.",
+    });
     const { JobNum } = saved.data;
     onClose();
     void open(<JobPanel key={JobNum} JobNum={JobNum} startsWith="form" onClose={close} />, {

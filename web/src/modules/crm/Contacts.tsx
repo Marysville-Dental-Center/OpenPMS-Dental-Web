@@ -32,6 +32,7 @@ import {
   type Around,
   bookedText,
   type Contact,
+  callerId,
   contactName,
   numberBelow,
   reachedText,
@@ -282,6 +283,7 @@ const columnsOf = (around: Around, nameOf: (user: number) => string): readonly C
       show: (one) => two(contactName(one), numberBelow(one)),
       look: () => ({ isBold: true }),
     },
+    { id: "callerId", head: "Caller ID", width: 90, grow: 1, isWrapped: true, text: (one) => callerId(one) },
     {
       id: "source",
       head: "Heard of us",

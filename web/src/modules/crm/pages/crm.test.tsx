@@ -24,7 +24,7 @@ test("who waits stands there with the time, and who is on a call now", async () 
   const grid = await inbox();
   expect(names(grid)).toEqual([
     "Nils Sample(503) 555-0183",
-    "(503) 555-0158, Caller ID: EXAMPLE O",
+    "(503) 555-0158",
     "Finn Specimen(503) 555-0147",
     "Ines Mockup(503) 555-0171",
     "Olga Placeholder(503) 555-0164",

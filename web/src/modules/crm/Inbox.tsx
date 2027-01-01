@@ -182,10 +182,11 @@ function LiveCalls() {
   if (calls.length === 0) return null;
   return (
     <section className={styles.live} aria-label="On a call now">
-      {calls.map(({ key, who, state, time, contact, phone }) => (
+      {calls.map(({ key, who, callerId, state, time, contact, phone }) => (
         <div key={key} className={styles.call}>
           <strong>On a call now</strong>
           <span>{who}</span>
+          {callerId && <span className={styles.quiet}>{`Caller ID: ${callerId}`}</span>}
           <span className={styles.quiet}>{state}</span>
           <span className={styles.quiet}>{time}</span>
           {contact !== undefined ? (
@@ -216,30 +217,31 @@ const waitingColumns: readonly Column<Shown>[] = [
   {
     id: "contact",
     head: "Contact",
-    width: 170,
+    width: 150,
     grow: 2,
     isWrapped: true,
     text: ({ name, number }) => [name, number].filter(Boolean).join(" "),
     show: ({ name, number }) => two(name, number),
     look: () => ({ isBold: true }),
   },
+  { id: "callerId", head: "Caller ID", width: 96, grow: 1, isWrapped: true, text: (one) => one.callerId },
   {
     id: "status",
     head: "Status",
-    width: 110,
+    width: 104,
     grow: 1,
     isWrapped: true,
     text: ({ status }) => [status.text, status.about].filter(Boolean).join(", "),
     show: ({ status }) => two(status.text, status.about),
   },
-  { id: "reached", head: "Reached", width: 120, grow: 1, isWrapped: true, text: ({ reached }) => reached },
-  { id: "booked", head: "Booked", width: 110, grow: 1, isWrapped: true, text: ({ booked }) => booked },
-  { id: "why", head: "Why", width: 130, grow: 1, isWrapped: true, text: ({ why }) => why },
-  { id: "latest", head: "Latest", width: 150, grow: 3, isWrapped: true, text: ({ latest }) => latest },
+  { id: "reached", head: "Reached", width: 112, grow: 1, isWrapped: true, text: ({ reached }) => reached },
+  { id: "booked", head: "Booked", width: 96, grow: 1, isWrapped: true, text: ({ booked }) => booked },
+  { id: "why", head: "Why", width: 118, grow: 1, isWrapped: true, text: ({ why }) => why },
+  { id: "latest", head: "Latest", width: 140, grow: 3, isWrapped: true, text: ({ latest }) => latest },
   {
     id: "waiting",
     head: "Waiting",
-    width: 140,
+    width: 120,
     isWrapped: true,
     text: ({ wait, since }) => `${wait.text} (since ${since})`,
     show: ({ wait, since }) => (
@@ -455,13 +457,14 @@ const closedColumns: readonly Column<Closed>[] = [
   {
     id: "contact",
     head: "Contact",
-    width: 170,
+    width: 150,
     grow: 2,
     isWrapped: true,
     text: ({ name, number }) => [name, number].filter(Boolean).join(" "),
     show: ({ name, number }) => two(name, number),
     look: () => ({ isBold: true }),
   },
+  { id: "callerId", head: "Caller ID", width: 96, grow: 1, isWrapped: true, text: (one) => one.callerId },
   { id: "was", head: "Was", width: 140, grow: 1, isWrapped: true, text: ({ was }) => was },
   {
     id: "closed",
@@ -471,9 +474,9 @@ const closedColumns: readonly Column<Closed>[] = [
     text: ({ closed }) => closed,
     sortBy: ({ at }) => Date.parse(at),
   },
-  { id: "how", head: "How", width: 200, grow: 3, isWrapped: true, text: ({ how }) => how },
+  { id: "how", head: "How", width: 170, grow: 3, isWrapped: true, text: ({ how }) => how },
   { id: "by", head: "By", width: 100, isWrapped: true, text: ({ by }) => by },
-  { id: "note", head: "Note", width: 160, grow: 2, isWrapped: true, text: ({ note }) => note },
+  { id: "note", head: "Note", width: 140, grow: 2, isWrapped: true, text: ({ note }) => note },
 ];
 
 function ClosedList({ rows, isOld, days }: { rows: readonly Closed[]; isOld: boolean; days: number }) {

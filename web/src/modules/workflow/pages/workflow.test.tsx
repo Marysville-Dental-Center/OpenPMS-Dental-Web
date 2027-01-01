@@ -116,6 +116,18 @@ test("the preview has the settings that aren't saved yet, and what is typed stay
   expect(saves()).toEqual([]);
 });
 
+test("a kind of job that might change something has no preview, and the button says so", async () => {
+  serve();
+  open("/workflow?tab=jobs");
+  await row("Recall, due next month");
+  fireEvent.pointerDown(screen.getAllByText("Insurance check")[0] as HTMLElement, mouse);
+  const job = await panel("Job: Insurance check");
+  const why = "Preview isn't offered for this kind of job: it isn't certain that it would change nothing.";
+  expect(within(job).getByRole("button", { name: "Preview", description: why })).toBeTruthy();
+  press("Preview", within(job));
+  expect(within(job).getByRole("button", { name: "Save" })).toBeTruthy();
+});
+
 test("a run by hand asks first and takes a note; a job that is off can't", async () => {
   const { saves } = serve();
   open("/workflow?tab=jobs");

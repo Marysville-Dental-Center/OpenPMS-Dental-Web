@@ -11,6 +11,7 @@ import { useJobActs } from "./acts";
 import { shownJobs, useJobs, useJobTypes } from "./data";
 import { JobPanel } from "./JobPanel";
 import { LineSwitch, Trouble } from "./parts";
+import { whyNoPreview } from "./previews";
 import styles from "./Workflow.module.css";
 import { type Job, jobStates, momentText, triggerText, whyNotOn, word } from "./words";
 
@@ -41,7 +42,7 @@ export function Jobs() {
     });
   const entries = (job: Job): MenuEntries => [
     { text: "Edit", keys: "Enter", onSelect: () => show(job) },
-    { text: "Preview", onSelect: () => show(job, "preview") },
+    { text: "Preview", why: whyNoPreview(job.JobType), onSelect: () => show(job, "preview") },
     { text: "Run now...", onSelect: () => show(job, "run") },
     "line",
     { text: "Delete...", isDanger: true, onSelect: () => void acts.deleteJob(job).then((isGone) => isGone && close()) },

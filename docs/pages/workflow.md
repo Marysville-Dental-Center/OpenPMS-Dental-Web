@@ -24,7 +24,7 @@ What the practice's jobs did and will do: reminders, recalls, insurance checks, 
 | Trigger | By a schedule in the practice's time, on events, or only by hand. Only the fields that fit what was chosen are shown, and only those are sent |
 | | The insurance check, Recall Sync, the claim snapshots and the HIE export run at times that the practice sets elsewhere. Then it says what these are and where, and no trigger is sent |
 | Acting user | Only with Security Admin. A job that has one shows its settings to others, but they can't be changed |
-| Preview | What a run would do now, line by line with the text of each message, also with settings that aren't saved yet. Nothing is sent |
+| Preview | What a run would do now, line by line with the text of each message, also with settings that aren't saved yet. Nothing is sent. Only for the kinds of jobs that the Windows app lists (`previews.ts`); for another the button says why |
 | Run now... | Takes a reason, which is shown with the run, and asks first. It runs as the job was saved last |
 | Add | First the kind. Where a kind allows one job and there is one, it can't be chosen. A new job is saved off |
 | Delete... | Asks first. What the job did stays in the history |

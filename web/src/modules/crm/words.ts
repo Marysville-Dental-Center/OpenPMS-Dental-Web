@@ -100,12 +100,12 @@ export function statusLines({ Stage, LostReason }: Contact): { text: string; abo
 const hasName = ({ FName, LName, PatientName }: Contact): boolean =>
   [FName, LName, PatientName].some((one) => one?.trim());
 
-/** The name; without one the number, and the name that the phone company gives. */
-export function contactName(contact: Contact, callerName = contact.CallerName): string {
-  if (hasName(contact) && contact.DisplayName?.trim()) return oneLine(contact.DisplayName, 200);
-  const caller = oneLine(callerName, 100);
-  return phoneText(contact.Phone) + (caller && `, Caller ID: ${caller}`);
-}
+/** The name; without one the number. What the phone company calls them is no name of theirs and stands apart, as `callerId`. */
+export const contactName = (contact: Contact): string =>
+  hasName(contact) && contact.DisplayName?.trim() ? oneLine(contact.DisplayName, 200) : phoneText(contact.Phone);
+/** The name that the phone company sends, of the row's own call when it has one. */
+export const callerId = (contact: Contact, ofCall?: string | null): string =>
+  oneLine(ofCall?.trim() ? ofCall : contact.CallerName, 100);
 /** Below a name; empty where the number stands in the name's place already. */
 export const numberBelow = (contact: Contact): string => (hasName(contact) ? phoneText(contact.Phone) : "");
 

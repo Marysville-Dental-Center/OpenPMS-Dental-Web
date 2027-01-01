@@ -300,7 +300,13 @@ export function settingsForm(
   values: Readonly<Record<string, unknown>>,
   may: (permission: string) => boolean,
 ): readonly { title: string; schema: JsonObject; value: JsonObject }[] {
-  const shown = catalog.filter(({ Kind }) => Kind !== "Constant").toSorted((one, other) => one.Order - other.Order);
+  // What somebody may not read isn't in the answer. It is left out, as its default would stand there like its value.
+  const shown = catalog
+    .filter(({ Kind, Key, ReadPermission }) => {
+      if (Kind === "Constant" || (ReadPermission && !may(ReadPermission))) return false;
+      return Kind !== "Setting" || Key in values;
+    })
+    .toSorted((one, other) => one.Order - other.Order);
   return [...new Set(shown.map(({ Group }) => Group))].map((title) => {
     const own = shown.filter(({ Group }) => Group === title);
     const shownOf = (one: Setting): Json => {

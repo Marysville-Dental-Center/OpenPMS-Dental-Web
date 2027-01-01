@@ -58,7 +58,7 @@ test("settings of the catalog: their groups, and who may change them", () => {
     }) as Schemas["SystemSetting"];
   const groups = settingsForm(
     [entry("A.B", "One", { Permission: "X" }), entry("C", "Two", {}), entry("D", "Two", { Kind: "Constant" })],
-    { "A.B": 5 },
+    { "A.B": 5, C: 1 },
     () => false,
   );
   expect(groups.map(({ title, value }) => [title, value])).toEqual([
@@ -66,6 +66,20 @@ test("settings of the catalog: their groups, and who may change them", () => {
     ["Two", { C: 1 }],
   ]);
   expect(groups[0]?.schema).toMatchObject({ properties: { A_B: { readOnly: true } } });
+});
+
+test("a setting whose value somebody may not read isn't shown, and not as its default either", () => {
+  const entry = (Key: string, more: object) =>
+    ({ Key, Group: "One", Label: Key, Order: 1, Kind: "Setting", Type: "Text", Default: "none", ...more }) as Entry;
+  type Entry = Schemas["SystemSetting"];
+  const groups = (may: boolean) =>
+    settingsForm(
+      [entry("A", {}), entry("B", {}), entry("C", { Kind: "Derived", ReadPermission: "X", Value: "read" })],
+      { A: "stored" },
+      () => may,
+    ).map(({ value }) => value);
+  expect(groups(false)).toEqual([{ A: "stored" }]);
+  expect(groups(true)).toEqual([{ A: "stored", C: "read" }]);
 });
 
 test("the server's faults go to their fields", () => {

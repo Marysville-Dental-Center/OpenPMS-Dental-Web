@@ -35,6 +35,7 @@ import { useContact, useReread } from "./use-contact";
 import {
   bookedText,
   type Contact,
+  callerId,
   contactName,
   type LostReason,
   numberBelow,
@@ -143,6 +144,8 @@ function Known({ contact, etag, isForText }: { contact: Contact; etag: string | 
     !contact.FName?.trim() && !contact.LName?.trim() && PatNum && contact.PatientName
       ? "The name is from the chart"
       : "",
+    // With a name of their own, that of the phone company says nothing more.
+    !number && callerId(contact) ? `Caller ID: ${callerId(contact)}` : "",
     OtherPhones.length > 0 ? `Also: ${OtherPhones.map(phoneText).join(", ")}` : "",
     OpenInboxReasons.length > 0 ? `In the inbox: ${OpenInboxReasons.map(reasonText).join(", ")}` : "",
   ].filter(Boolean);

@@ -70,6 +70,7 @@ Permission: Communication Contacts, Notes and Inbox. Without it the page says so
 |---|---|
 | The whole row was colored when somebody waits too long | Only the time is, with the same limits |
 | Phone and Since were columns | They stand below the name and the time |
+| The caller ID stood behind the number | A column of its own, Caller ID, as in the Windows app since version 1.0.4: what the phone company sends is no name that the practice gave |
 | How a call closed an item said also how long the call was | Left out of the list: it would take one question for each row. The call stands in the contact's history |
 | The contact was a window | It is a page, and each line of its history has its own buttons |
 | Texts that belong together stood under a head, the oldest first | One line each, the newest first, as everything else |

@@ -24,4 +24,4 @@ them one can read the pages.
 
 ## Other than in the Windows app
 
-Where images are kept isn't changed here: the path, a path for one computer, and the sign-in of an SFTP server stay in the Windows app.
+Where images are kept isn't changed here: the path, a path for one computer, and the sign-in of an SFTP server stay in the Windows app. So does the folder for crash reports: it is for those of the Windows app, which looks itself whether its computers can write there.

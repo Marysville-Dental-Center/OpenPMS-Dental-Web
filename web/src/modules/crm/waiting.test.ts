@@ -28,11 +28,18 @@ test("a row says who it is, where they stand, and what they wait for", () => {
   });
 });
 
-test("without a name the number stands there, with the name that the phone company gives", () => {
+test("without a name the number stands there, and the name that the phone company gives in its own column", () => {
   const unknown = contact(58, { Stage: "New", DisplayName: "(503) 555-0158" });
   const name = (more: object) => waitingOf(row(unknown, [item(1)], more), around);
   expect(name({})).toMatchObject({ name: "(503) 555-0158", number: "" });
-  expect(name({ CallerName: "SAMPLE N" }).name).toBe("(503) 555-0158, Caller ID: SAMPLE N");
+  expect(name({ CallerName: "SAMPLE N" })).toMatchObject({ name: "(503) 555-0158", callerId: "SAMPLE N" });
+  // That of the row's own call comes before the contact's.
+  const known = contact(58, { FName: "Olga", DisplayName: "Olga Placeholder", CallerName: "PLACEHOLDER O" });
+  expect(waitingOf(row(known, [item(1)]), around)).toMatchObject({
+    name: "Olga Placeholder",
+    callerId: "PLACEHOLDER O",
+  });
+  expect(waitingOf(row(known, [item(1)], { CallerName: "EXAMPLE CO" }), around).callerId).toBe("EXAMPLE CO");
   expect(waitingOf(row(contact(0, { Phone: null, IsNoCallerId: true }), [item(1)]), around).name).toBe(
     "(no caller ID)",
   );
@@ -115,13 +122,19 @@ test("calls that go on now", () => {
   const live = liveOf(
     list([
       call(2, { AnsweredByUserNum: 1 }),
-      call(1, { State: "Ringing", ContactNum: 9, ContactName: "Ada Mockup", DateTimeStart: "2026-12-31T16:00:00Z" }),
+      call(1, {
+        State: "Ringing",
+        ContactNum: 9,
+        ContactName: "Ada Mockup",
+        CallerName: "MOCKUP A",
+        DateTimeStart: "2026-12-31T16:00:00Z",
+      }),
     ]),
     now,
     around,
   );
   expect(live).toMatchObject([
-    { key: 1, who: "Ada Mockup", state: "Ringing", time: "1:12:00", contact: 9 },
+    { key: 1, who: "Ada Mockup", callerId: "MOCKUP A", state: "Ringing", time: "1:12:00", contact: 9 },
     { key: 2, who: "(503) 555-0163", state: "Answered by Fran", time: "2:41", contact: undefined },
   ]);
   expect(liveOf(list([], { IsStale: true }), now, around)).toBe("stale");

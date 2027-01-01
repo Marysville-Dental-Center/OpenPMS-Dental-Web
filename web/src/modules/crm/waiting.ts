@@ -5,12 +5,14 @@ import {
   type Around,
   bookedText,
   type Contact,
+  callerId,
   clockText,
   contactName,
   durationText,
   lostText,
   numberBelow,
   oneLine,
+  phoneText,
   type Reason,
   reachedText,
   reasonText,
@@ -31,6 +33,7 @@ export interface Waiting {
   row: InboxRow;
   name: string;
   number: string;
+  callerId: string;
   status: { text: string; about?: string };
   reached: string;
   booked: string;
@@ -58,7 +61,8 @@ export function waitingOf(row: InboxRow, around: Around): Waiting {
   return {
     key: Contact.ContactNum,
     row,
-    name: contactName(Contact, row.CallerName ?? Contact.CallerName),
+    name: contactName(Contact),
+    callerId: callerId(Contact, row.CallerName),
     number: numberBelow(Contact),
     status: statusLines(Contact),
     reached: reachedText(Contact, around),
@@ -110,6 +114,7 @@ export interface Closed {
   contact: Contact;
   name: string;
   number: string;
+  callerId: string;
   was: string;
   /** For the order, and as people read it. */
   at: string;
@@ -165,7 +170,8 @@ export function closedOf(rows: readonly InboxRow[], around: Around): readonly Cl
           key: item.InboxItemNum,
           item,
           contact: Contact,
-          name: contactName(Contact, CallerName ?? Contact.CallerName),
+          name: contactName(Contact),
+          callerId: callerId(Contact, CallerName),
           number: numberBelow(Contact),
           was: reasonText(item.Reason as Reason),
           at,
@@ -186,6 +192,8 @@ type Live = Schemas["CommLiveCallList"];
 export interface LiveCall {
   key: number;
   who: string;
+  /** The name that the phone company sends. */
+  callerId: string;
   state: string;
   /** Since it began, "2:41". */
   time: string;
@@ -201,15 +209,14 @@ export function liveOf(live: Live | undefined, now: number, around: Around): rea
   return live.Items.toSorted((one, other) => Date.parse(one.DateTimeStart) - Date.parse(other.DateTimeStart)).map(
     (call) => {
       const name = oneLine(call.ContactName, 200);
-      const caller = oneLine(call.CallerName, 100);
-      const who = name || contactName({ Phone: call.Phone ?? null } as Contact, "");
       const by = call.AnsweredByUserNum ? around.user(call.AnsweredByUserNum) : "";
       const seconds = Math.max(0, Math.floor((now - Date.parse(call.DateTimeStart)) / 1000));
       const two = (number: number) => String(number).padStart(2, "0");
       const clock = `${two(Math.floor(seconds / 3600))}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`;
       return {
         key: call.CallNum,
-        who: who + (caller && caller.toLowerCase() !== name.toLowerCase() ? `, Caller ID: ${caller}` : ""),
+        who: name || phoneText(call.Phone),
+        callerId: oneLine(call.CallerName, 100),
         state: call.State === "Ringing" ? "Ringing" : by ? `Answered by ${by}` : "Answered",
         time: durationText(clock),
         contact: call.ContactNum ?? undefined,
