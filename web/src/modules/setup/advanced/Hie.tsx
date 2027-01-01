@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
-import { isPrefOn, useLists } from "../../../app/lists";
+import { useLists } from "../../../app/lists";
 import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
@@ -13,6 +13,7 @@ import { useAsk } from "../../../ui/Dialog";
 import { timeText } from "../../../ui/dates";
 import { Mark } from "../../../ui/Mark";
 import { TimeField } from "../../../ui/TimeField";
+import { useClinics } from "../account/clinics";
 import { faultText } from "../asking";
 import { EditList } from "../EditList";
 import { ListPage } from "../ListPage";
@@ -53,6 +54,7 @@ export const hieFault = ({ IsEnabled, PathExportCCD, minutes }: Draft): string |
 
 export function HieSetup() {
   const { lists, error } = useLists("Clinics", "Prefs");
+  const clinics = useClinics(lists);
   const answer = useApi("getAllHieClinics", {}, { old: { types: ["hieclinic.*"] } });
   const { missing } = useRights();
   const { open, close } = useSidePanel();
@@ -63,15 +65,16 @@ export function HieSetup() {
   const readOnly = Boolean(allowed.needs || allowed.why);
   const all = (answer.data?.data.Items ?? []) as readonly Hie[];
   const of = (clinic: number) => all.find(({ ClinicNum }) => (ClinicNum ?? 0) === clinic);
-  const hasClinics = lists ? !isPrefOn(lists.Prefs, "EasyNoClinics") : false;
   const rows: readonly Row[] = [
-    { clinic: 0, name: "Practice", hie: of(0) },
-    ...(hasClinics && lists
-      ? lists.Clinics.filter(({ IsHidden, ClinicNum }) => !IsHidden || of(ClinicNum)).map(({ ClinicNum, Abbr }) => ({
-          clinic: ClinicNum,
-          name: Abbr,
-          hie: of(ClinicNum),
-        }))
+    ...(clinics?.isRestricted ? [] : [{ clinic: 0, name: "Practice", hie: of(0) }]),
+    ...(clinics?.isOn && lists
+      ? lists.Clinics.filter(({ IsHidden, ClinicNum }) => clinics.may(ClinicNum) && (!IsHidden || of(ClinicNum))).map(
+          ({ ClinicNum, Abbr }) => ({
+            clinic: ClinicNum,
+            name: Abbr,
+            hie: of(ClinicNum),
+          }),
+        )
       : []),
   ];
   const store = async ({ clinic, hie }: Row, draft: Draft): Promise<string | null | undefined> => {

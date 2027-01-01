@@ -102,3 +102,22 @@ test("combining", async () => {
   await screen.findByText(/All appointments are in Op 2 now/);
   expect(last("POST /api/v1/operatories/Merge")?.body).toMatchObject({ OperatoryNumInto: 2, OperatoryNums: [1, 2] });
 });
+
+test("somebody who is limited to a clinic chooses only that one, and only where the practice has clinics", async () => {
+  const Clinics = [
+    { ClinicNum: 1, Abbr: "North", IsHidden: false },
+    { ClinicNum: 2, Abbr: "South", IsHidden: false },
+  ];
+  const at = (ValueString: string) =>
+    openAt("/setup/appointments/operatories", {
+      lists: { Clinics, Prefs: [{ PrefName: "EasyNoClinics", ValueString }] },
+      clinics: { Enabled: true, IsRestricted: true, ClinicNums: [2] },
+    });
+  at("0");
+  await table();
+  const choice = await screen.findByLabelText<HTMLSelectElement>("Clinic");
+  expect([...choice.options].map((one) => one.textContent)).toEqual(["All clinics", "South"]);
+  at("1");
+  await screen.findByRole("button", { name: "Combine" });
+  expect(screen.queryByLabelText("Clinic")).toBeNull();
+});

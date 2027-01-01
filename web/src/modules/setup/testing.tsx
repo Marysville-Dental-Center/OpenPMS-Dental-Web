@@ -52,7 +52,11 @@ export function openAt(
         Name,
         // Another one each time, as a list that hasn't changed comes without its rows.
         Version: crypto.randomUUID(),
-        Rows: [...(made.lists[Name] ?? []), ...(lists[Name] ?? [])],
+        // Of a preference the first row counts: the one that the test gives.
+        Rows:
+          Name === "Prefs"
+            ? [...(lists.Prefs ?? []), ...(made.lists.Prefs ?? [])]
+            : [...(made.lists[Name] ?? []), ...(lists[Name] ?? [])],
       })),
       ServerDateTime: now,
     }),

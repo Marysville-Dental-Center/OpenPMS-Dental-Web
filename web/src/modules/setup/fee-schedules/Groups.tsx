@@ -10,6 +10,7 @@ import { useSave } from "../../../app/saving";
 import { Button } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
 import { ChoiceField, TextField } from "../../../ui/Field";
+import { useClinics } from "../account/clinics";
 import { faultText } from "../asking";
 import { EditList } from "../EditList";
 import { ListPage } from "../ListPage";
@@ -130,6 +131,7 @@ function GroupPanel({
   const ask = useAsk();
   const save = useSave("saveFeeSchedGroup");
   const erase = useSave("deleteFeeSchedGroup");
+  const clinics = useClinics(lists);
   const nameOf = (key: number) => lists.Clinics.find(({ ClinicNum }) => ClinicNum === key)?.Abbr ?? `Clinic ${key}`;
   const taken = (draft: Draft) => takenIn(groups, group?.key ?? 0, draft.sched);
   const version = async () => {
@@ -198,8 +200,8 @@ function GroupPanel({
       }
       fields={(draft) => {
         const others = taken(draft);
-        const free = lists.Clinics.filter(
-          ({ ClinicNum, IsHidden }) => !IsHidden && !others.has(ClinicNum) && !draft.clinics.includes(ClinicNum),
+        const free = (clinics?.shown ?? []).filter(
+          ({ ClinicNum }) => !others.has(ClinicNum) && !draft.clinics.includes(ClinicNum),
         );
         const gone = lists.Clinics.filter(({ ClinicNum, IsHidden }) => !IsHidden && others.has(ClinicNum));
         return [

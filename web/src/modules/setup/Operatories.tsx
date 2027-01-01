@@ -16,13 +16,14 @@ import { useAsk } from "../../ui/Dialog";
 import { CheckField, ChoiceField } from "../../ui/Field";
 import { Panel } from "../../ui/Panel";
 import { Failed, Loading } from "../../ui/States";
+import { type Clinics, useClinics } from "./account/clinics";
 import { faultText, useSaid, versionFor } from "./asking";
 import { type EditColumn, EditList } from "./EditList";
 import { changesOf, draftOf, faultOf, inOrder, type Operatory, placesOf, providersFor } from "./operatory";
 import { RecordPanel } from "./RecordPanel";
 import styles from "./Setup.module.css";
 
-type Practice = Lists<"Providers" | "ProviderClinicLinks" | "Clinics" | "Defs">;
+type Practice = Lists<"Providers" | "ProviderClinicLinks" | "Clinics" | "Defs" | "Prefs">;
 const all: Screen = { name: "getAllOperatorys", inputs: {} };
 /** In the choice of a clinic. */
 const everywhere = -1;
@@ -30,7 +31,8 @@ const noClinic = 0;
 
 export function Operatories() {
   const answer = useApi("getAllOperatorys", {});
-  const { lists, error, refetch } = useLists("Providers", "ProviderClinicLinks", "Clinics", "Defs");
+  const { lists, error, refetch } = useLists("Providers", "ProviderClinicLinks", "Clinics", "Defs", "Prefs");
+  const clinics = useClinics(lists);
   const { missing } = useRights();
   const { open, close, panel } = useSidePanel();
   const [clinic, setClinic] = useState(everywhere);
@@ -39,7 +41,7 @@ export function Operatories() {
   const said = useSaid();
   const items = answer.data?.data.Items;
   const wrong = items ? (lists ? null : error) : answer.error;
-  if (!items || !lists) {
+  if (!items || !lists || !clinics) {
     const trouble = wrong ? troubleOf(wrong) : null;
     return trouble ? (
       <Failed
@@ -57,14 +59,20 @@ export function Operatories() {
     );
   }
   const allowed = missing("Setup");
-  const hasClinics = lists.Clinics.length > 0;
+  const hasClinics = clinics.isOn;
   const rows = items.filter((one) => clinic === everywhere || (one.ClinicNum || noClinic) === clinic);
   const provider = (number: number | null | undefined) =>
     lists.Providers.find(({ ProvNum }) => ProvNum === number)?.Abbr ?? "";
   const keyOf = (one: Operatory) => one.OperatoryNum ?? 0;
   const edit = (row?: Operatory) =>
     void open(
-      <OperatoryPanel row={row} practice={lists} ClinicNum={clinic > noClinic ? clinic : null} onClose={close} />,
+      <OperatoryPanel
+        row={row}
+        practice={lists}
+        clinics={clinics}
+        ClinicNum={clinic > noClinic ? clinic : null}
+        onClose={close}
+      />,
     ).then((isOpen) => isOpen && setNow(row ? keyOf(row) : null));
   const order = async (keys: readonly number[]) => {
     const numbers = placesOf(items.map(keyOf), keys);
@@ -102,8 +110,8 @@ export function Operatories() {
               value={clinic}
               choices={[
                 { value: everywhere, text: "All clinics" },
-                { value: noClinic, text: "Without a clinic" },
-                ...lists.Clinics.filter(({ IsHidden }) => !IsHidden).map(({ ClinicNum, Abbr }) => ({
+                ...(clinics.isRestricted ? [] : [{ value: noClinic, text: "Without a clinic" }]),
+                ...clinics.shown.map(({ ClinicNum, Abbr }) => ({
                   value: ClinicNum,
                   text: Abbr,
                 })),
@@ -141,11 +149,13 @@ const inUse = "Operatory cannot be hidden if there are future appointments.";
 function OperatoryPanel({
   row,
   practice,
+  clinics,
   ClinicNum,
   onClose,
 }: {
   row: Operatory | undefined;
   practice: Practice;
+  clinics: Clinics;
   /** For a new one: the clinic whose operatories are shown. */
   ClinicNum: number | null;
   onClose: () => void;
@@ -157,7 +167,7 @@ function OperatoryPanel({
   const asking = useSaveAsking();
   const said = useSaid();
   const Path = { OperatoryNum: row?.OperatoryNum ?? 0 };
-  const hasClinics = practice.Clinics.length > 0;
+  const hasClinics = clinics.isOn;
   const allowed = missing("Setup");
   const readOnly = Boolean(allowed.needs || allowed.why);
 
@@ -209,8 +219,9 @@ function OperatoryPanel({
             name: "ClinicNum",
             label: "Clinic",
             isOff: !hasClinics,
+            // Whoever is limited to some clinics may choose those, and the one that is there stays.
             choices: practice.Clinics.filter(
-              ({ IsHidden, ClinicNum: number }) => !IsHidden || number === row?.ClinicNum,
+              ({ IsHidden, ClinicNum: number }) => (!IsHidden && clinics.may(number)) || number === row?.ClinicNum,
             ).map(({ ClinicNum: value, Abbr }) => ({ value, text: Abbr })),
           },
           {
