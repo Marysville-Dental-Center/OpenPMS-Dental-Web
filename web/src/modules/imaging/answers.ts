@@ -5,6 +5,11 @@ import type { Schemas } from "../../api/types";
 /** A row of `Images` in getImagesModule: a document that is in no mount, or a mount. */
 export type ImageRow = Schemas["ImagesModuleRow"];
 export type MountSlot = Schemas["MountItem"];
+/**
+ * What a text in a mount says. `TextFilled` has the patient's name and the like in their places; only a later version of the API sends it. Until
+ * then the text shows as it is stored, with the names of its fields.
+ */
+export const wordsOf = (text: MountSlot & { TextFilled?: string }): string => text.TextFilled ?? text.TextShowing ?? "";
 export type MountedDocument = Schemas["Document"];
 
 /** getMountView, as far as the layout goes. */

@@ -15,7 +15,7 @@ everything that changes one.
 | `ItemOrder` | What it is |
 |---|---|
 | 1, 2, 3 ... | A slot for a picture, and its number for people |
-| 0 | A text: `TextShowing` in `ColorFore` on `ColorTextBack` (may be clear), `FontSize` in points of the mount, never turned. It can't be chosen |
+| 0 | A text: `TextFilled`, where the API sends it, otherwise `TextShowing` as it is stored, in `ColorFore` on `ColorTextBack` (may be clear), `FontSize` in points of the mount, never turned. It can't be chosen |
 | -1 | An image that belongs to the mount and is in no slot. It isn't on the sheet but beside it, under **Unmounted** |
 
 **A picture in its slot** (`placeInSlot`), in this order: it is flipped left to right, turned clockwise, moved by its crop, made larger or smaller, and cut off at the slot's edge.

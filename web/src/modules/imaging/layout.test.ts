@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import type { MountedDocument } from "./answers";
+import { type MountedDocument, wordsOf } from "./answers";
 import { cropOf, fitScale, type Matrix, partsOf, placeBeyond, placeInSlot, type Size } from "./layout";
 import { madeUpMount } from "./testing";
 
@@ -113,4 +113,10 @@ test("the slot above and below", () => {
     undefined,
     undefined,
   ]);
+});
+
+test("a text in a mount shows as the API has filled it in, and as it is stored where it hasn't", () => {
+  const stored = { ItemOrder: 0, TextShowing: "[name]" };
+  const texts = [stored, { ...stored, TextFilled: "Ines" }, { ...stored, TextFilled: "" }];
+  expect(texts.map(wordsOf)).toEqual(["[name]", "Ines", ""]);
 });

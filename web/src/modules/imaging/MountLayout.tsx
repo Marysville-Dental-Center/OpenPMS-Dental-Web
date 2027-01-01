@@ -2,7 +2,7 @@
 import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { fromArgb } from "../../ui/colors";
 import { Failed } from "../../ui/States";
-import type { MountAnswer, MountedDocument } from "./answers";
+import { type MountAnswer, type MountedDocument, wordsOf } from "./answers";
 import { type Place, partsOf, placeBeyond, placeInSlot, type Size } from "./layout";
 import styles from "./MountLayout.module.css";
 import { usePicture } from "./picture";
@@ -62,7 +62,7 @@ function Layout({ patNum, mount, chosen, onChoose, onOpen, loadPicture, teethWor
               fontSize: inSheet(((text.FontSize ?? 0) * 96) / 72, Width),
             }}
           >
-            {text.TextShowing}
+            {wordsOf(text)}
           </p>
         ))}
         {places.length > 0 && (
