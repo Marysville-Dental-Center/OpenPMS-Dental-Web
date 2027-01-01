@@ -36,7 +36,7 @@ A card number that somebody types into a memo, a payee or a note is masked by th
 
 For a transaction out of an asset account (`FormTransactionEdit:737`, `CheckSheets`). It needs exactly one entry that takes money out of the account, a payee and a check number: what lacks is said before
 anything is saved. Then the transaction is saved as it stands, and the check is printed of what is stored, on the practice's layout for checks; with several one is chosen, without one it is the one that
-every practice has. Every field stands exactly where the layout has it, as the paper is printed already. **Print** can be pressed again when it didn't come out: the number stays the same. Who may not
+every practice has. The name and address on it are those of the clinic one works in, at the headquarters the practice's. Every field stands exactly where the layout has it, as the paper is printed already. **Print** can be pressed again when it didn't come out: the number stays the same. Who may not
 change the transaction prints it as it was saved.
 
 ## QuickBooks Online Setup

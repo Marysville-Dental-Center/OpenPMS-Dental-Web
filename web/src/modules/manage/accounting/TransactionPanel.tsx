@@ -3,6 +3,7 @@
 // FormJournalEntryEdit). Nothing is stored before Save.
 import { useRef, useState } from "react";
 import { ApiError, ask as read } from "../../../api/client";
+import { useClinicHere } from "../../../app/clinicHere";
 import { useApi } from "../../../app/data";
 import { useForm } from "../../../app/form";
 import { isPrefOn, useLists } from "../../../app/lists";
@@ -198,7 +199,8 @@ function Edit({
   const openPaper = useOpenPaper();
   const choose = useChoose();
   const { lists: layouts } = useLists("SheetDefs");
-  const me = useApi("getAuthMe", {}).data?.data;
+  /** Its name and address stand on the check, at the headquarters the practice's (CheckSheets.GetPracticeOrClinic). */
+  const here = useClinicHere();
   const [isPrinting, setPrinting] = useState(false);
   /** What stands here is looked at and saved first, and the check is printed of what is stored then (FormTransactionEdit:737). */
   const printCheck = async () => {
@@ -223,13 +225,12 @@ function Edit({
     if (!isDone || !now?.Transaction.TransactionNum || !one?.JournalEntryNum || origin === null) return;
     // A new one would be made twice from here.
     if (!isFixed) onClose();
-    const ClinicNum = me?.Clinics.DefaultClinicNum;
     openPaper({
       paper: {
         Check: now.Transaction.TransactionNum,
         AccountNum: origin,
         ...(SheetDefNum && { SheetDefNum }),
-        ...(ClinicNum && { ClinicNum }),
+        ...(here && { ClinicNum: here }),
       },
       title: "Check",
       log: [{ Kind: "Check", JournalEntryNum: one.JournalEntryNum }],
@@ -271,7 +272,16 @@ function Edit({
       buttons={
         <>
           {type === "Asset" && (
-            <Button icon="print" busy={isPrinting} onPress={() => void printCheck()}>
+            <Button
+              icon="print"
+              busy={isPrinting}
+              onPress={() => void printCheck()}
+              why={
+                here === undefined
+                  ? "The clinic that you work in isn't known yet. It is chosen in the header."
+                  : undefined
+              }
+            >
               Print Check
             </Button>
           )}

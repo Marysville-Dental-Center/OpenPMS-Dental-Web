@@ -288,6 +288,30 @@ test("the setup: accounts of deposits and of payment types, and what lacks", asy
   expect(of("POST /preferences/Save")).toHaveLength(0);
 });
 
+test("the check has the clinic that is chosen in the header, and at the headquarters none", async () => {
+  const clinics = [
+    { ClinicNum: 3, Abbr: "North", Description: "North", ItemOrder: 0, IsHidden: false },
+    { ClinicNum: 4, Abbr: "South", Description: "South", ItemOrder: 1, IsHidden: false },
+  ];
+  const printed = async (clinic: string) => {
+    const { asked } = openAt("/accounting?account=1", { has, clinics, prefs: { EasyNoClinics: "0" } });
+    await rowOf("Sample bite", history);
+    fireEvent.click(await screen.findByRole("button", { name: "Clinic: Headquarters" }));
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: clinic }));
+    press(body(), "Add Entry");
+    const entry = await panel("Add Entry");
+    type(entry, /Amount/, "-95.50");
+    await pick(entry, /Other Account/, /Dental Supplies/);
+    type(entry, "Payee", "Placeholder Lab");
+    type(entry, "Check Number", "2073");
+    press(entry, "Print Check");
+    await (await panel("Check", "Print")).findByTitle("Check on paper");
+    return asked.filter(({ name }) => name.startsWith("GET /app/papers/Checks/")).map(({ query }) => query.ClinicNum);
+  };
+  expect(await printed("South")).toEqual(["4"]);
+  expect(await printed("Headquarters")).toEqual([undefined]);
+});
+
 test("without the permission the page names it", async () => {
   openAt("/accounting", { has: [] });
   await screen.findByText(/"Accounting"/);
