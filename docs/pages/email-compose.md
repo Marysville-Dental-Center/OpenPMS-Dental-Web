@@ -46,7 +46,7 @@
 | The mail service refuses it | It is stored as not sent. The panel says why, and the next Send is the same message, corrected |
 | The API refuses it | The panel says why: an address that is none, a From without a password, an attachment whose file is gone. Nothing was stored |
 | **No answer came**, or `save_in_doubt` | What one wrote stays, and the panel says that the message may have gone. Send again without a change is the same request with the same `Idempotency-Key`, so it is never sent twice |
-| **It was changed after that** | It is another message, also with another autograph, and also when one goes back to the first after another one was tried. The panel asks first: the one before may have gone, and both may arrive |
+| **It was changed after that** | It is another message, also with another autograph. The panel asks first: the one before may have gone, and both may arrive |
 | **The mail service didn't confirm it** (`IsSendInDoubt`) | It may have gone. It can't be changed any more, only read. **Send Again** asks first, and then sends it as it was (`send_in_doubt`); **New Message** goes on with a copy |
 | A draft that somebody else has changed, sent or deleted meanwhile | Neither saved nor sent. **New Message** goes on with what one wrote |
 | One left the panel before the answer | A message says when it didn't go, or when that isn't known |

@@ -49,22 +49,34 @@ async function takeScreen(memory: QueryClient, { name, inputs }: Screen, result:
   });
 }
 
+const files = new WeakMap<object, string>();
+/** All of a save, as a text. A file says nothing of itself there, so each has a number: another file is another save. */
+export const textOf = (save: unknown): string =>
+  JSON.stringify(save, (_, value: unknown) => {
+    if (!(value instanceof FormData || value instanceof Blob)) return value;
+    const number = files.get(value) ?? `file ${crypto.randomUUID()}`;
+    files.set(value, number);
+    return number;
+  });
+
 /**
- * The key of a save. The same save sent again, because no answer came, has the same one, and the API does it only once. Another text, or
- * the same after a plain no, is another save.
+ * The keys of the saves that have no answer yet. The same save sent again has the same one, and the API does it only once; also when another
+ * one was tried in between, or somebody who goes back to the first would do it twice. Another text, or the same after an answer, is another
+ * save.
  */
 export class SaveKeys {
-  #last: { text: string; key: string } | null = null;
+  readonly #open = new Map<string, string>();
 
-  for(name: Name, inputs: object): string {
-    const text = `${name} ${JSON.stringify(inputs)}`;
-    if (this.#last?.text !== text) this.#last = { text, key: crypto.randomUUID() };
-    return this.#last.key;
+  /** `save`: `textOf` all of it. */
+  for(save: string): string {
+    const key = this.#open.get(save) ?? crypto.randomUUID();
+    this.#open.set(save, key);
+    return key;
   }
 
-  /** It was answered: done, or refused. */
-  settled(): void {
-    this.#last = null;
+  /** It was answered: done, or refused. That says nothing about the others. */
+  settled(save: string): void {
+    this.#open.delete(save);
   }
 }
 
@@ -109,23 +121,24 @@ export function useSave<N extends Name>(
     async (inputs: Inputs<N>, { etag, screens = [], signers = [] }: SaveOptions = {}): Promise<Saved<N>> => {
       const [first, ...others] = screens;
       const signing = signers.some(Boolean) ? ([signers[0]?.SignerId, signers[1]?.SignerId] as const) : undefined;
+      const all = textOf({ inputs, etag, signing });
       setRunning((count) => count + 1);
       try {
         const answer: Answer<Operations[N]["Answer"]> = await (
           ask as (name: N, inputs: Inputs<N>, options: object) => Promise<Answer<Operations[N]["Answer"]>>
         )(name, inputs, {
-          idempotencyKey: keys.current.for(name, { inputs, etag, signing }),
+          idempotencyKey: keys.current.for(all),
           ...(etag && { ifMatch: etag }),
           ...(signing && { signers: signing }),
           ...(first && { screen: screenText(first) }),
         });
-        keys.current.settled();
+        keys.current.settled(all);
         const result = (answer.data as { Screen?: ScreenResult } | undefined)?.Screen;
         if (first) await takeScreen(memory, first, result);
         for (const one of others) void memory.invalidateQueries({ queryKey: [one.name, one.inputs], exact: true });
         return { ok: true, data: answer.data, etag: answer.etag };
       } catch (error) {
-        if (!isInDoubt(error) && !(error instanceof ApiError && error.status >= 500)) keys.current.settled();
+        if (!isInDoubt(error) && !(error instanceof ApiError && error.status >= 500)) keys.current.settled(all);
         // Nobody knows whether it was saved: then the words for that, and not those for a read.
         const isLost = error instanceof TypeError;
         return { ok: false, error: isLost ? lostAnswer(error) : error };
@@ -139,7 +152,7 @@ export function useSave<N extends Name>(
   const sent = useRef<{ text: string; answer: Promise<Saved<N>> } | null>(null);
   const save = useCallback(
     (inputs: Inputs<N>, options?: SaveOptions) => {
-      const text = JSON.stringify([inputs, options?.etag, options?.signers?.map((one) => one?.SignerId)]);
+      const text = textOf([inputs, options?.etag, options?.signers?.map((one) => one?.SignerId)]);
       if (sent.current?.text === text) return sent.current.answer;
       const answer = send(inputs, options).finally(() => {
         if (sent.current?.answer === answer) sent.current = null;

@@ -19,6 +19,7 @@ import { ChoiceField, NoteField, TextField } from "../../../ui/Field";
 import { useKeys } from "../../../ui/keys";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { Panel } from "../../../ui/Panel";
+import { sendThisToo } from "../open";
 import { AddressField, type Person } from "./AddressField";
 import { autographOf, fromText, isFormatted, offered, split, withAutograph } from "./address";
 import styles from "./email.module.css";
@@ -346,17 +347,7 @@ export function EmailForm({
       }))
     )
       return;
-    if (
-      outbox.isAnother(draft, about) &&
-      !(await ask({
-        title: "Send this one too?",
-        text: "No answer came to a message that you sent from here, so it may have gone. This is another message, and both may arrive.",
-        yes: "Send this one too",
-        no: "Don't send",
-        isCareful: true,
-      }))
-    )
-      return;
+    if (outbox.isAnother(draft, about) && !(await ask(sendThisToo))) return;
     setMessage(null);
     setFailure(null);
     setBusy("sending");

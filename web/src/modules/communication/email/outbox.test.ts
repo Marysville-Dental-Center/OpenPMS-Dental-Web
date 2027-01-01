@@ -79,8 +79,8 @@ test("no answer: the same once more is the same, anything else is another messag
   wire.send.mockResolvedValueOnce(no("invalid_address", 422));
   await outbox.send({ ...draft, text: "Other" }, about);
   expect(outbox.isAnother({ ...draft, text: "Third" }, about)).toBe(true);
-  // And the key went with it: the first one again would be a second message now.
-  expect(outbox.isAnother(draft, about)).toBe(true);
+  // The first one again still has its key.
+  expect(outbox.isAnother(draft, about)).toBe(false);
 });
 
 test("no answer, and the same once more: then it is known", async () => {

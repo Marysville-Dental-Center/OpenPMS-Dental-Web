@@ -325,6 +325,33 @@ test("an answer that was lost: what one wrote stays, and sent again it is the sa
   expect(second?.key).toBe(first?.key);
 });
 
+test("another text after a lost answer is asked about, and the first one after it is still the same", async () => {
+  const done = sends;
+  sends = [];
+  await open();
+  const field = await write("Hello");
+  press("Send");
+  await screen.findByText(/the text may have gone/);
+  fireEvent.change(field, { target: { value: "Hello Ines" } });
+  press("Send");
+  await screen.findByRole("dialog", { name: "Send this one too?" });
+  press("Don't send");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(sent()).toHaveLength(1);
+  // The other one is refused, and one goes back to the first.
+  sends = [{ status: 422, body: { type: "about:blank", title: "", status: 422, code: "daily_limit" } }];
+  press("Send");
+  fireEvent.click(await screen.findByRole("button", { name: "Send this one too" }));
+  await screen.findByText(/the most texts it sends in a day/);
+  sends = done;
+  fireEvent.change(field, { target: { value: "Hello" } });
+  press("Send");
+  await screen.findByText("Text sent");
+  const [first, other, again] = sent();
+  expect(again?.key).toBe(first?.key);
+  expect(other?.key).not.toBe(first?.key);
+});
+
 test("quiet hours are asked about, also when a lost answer comes between", async () => {
   sends = [{ status: 409, body: { type: "about:blank", title: "", status: 409, code: "quiet_hours" } }];
   await open();

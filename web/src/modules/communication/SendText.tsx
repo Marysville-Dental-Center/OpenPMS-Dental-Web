@@ -16,6 +16,7 @@ import { ChoiceField, NoteField } from "../../ui/Field";
 import { Loading, Locked } from "../../ui/States";
 import styles from "./Communication.module.css";
 import { failedBecause, phoneText } from "./line";
+import { OpenSend, sendThisToo } from "./open";
 import { isQuietHours, longest, refusalOf, verdictOf } from "./sending";
 
 type Contact = Schemas["CommContact"];
@@ -58,6 +59,8 @@ export function SendText({
   useUnsaved(words.trim() !== "");
   /** What was agreed to send at this hour. Sent again, it must be the same to the letter to be sent only once. */
   const agreed = useRef<string | null>(null);
+  /** One that may have gone. */
+  const [open] = useState(() => new OpenSend());
 
   const { stop, about, isQuiet } = verdictOf(check.data?.data);
   const count = words.length;
@@ -85,12 +88,20 @@ export function SendText({
         agreed.current = text;
       }
     }
-    let answer = await save(inputs(agreed.current !== null));
-    if (!answer.ok && isQuietHours(answer.error)) {
+    const go = async (isAgreed: boolean) => {
+      const all = JSON.stringify(inputs(isAgreed));
+      if (open.isAnother(all) && !(await ask(sendThisToo))) return null;
+      const answer = await save(inputs(isAgreed));
+      open.went(all, !answer.ok && refusalOf(answer.error)?.isOpen === true);
+      return answer;
+    };
+    let answer = await go(agreed.current !== null);
+    if (answer && !answer.ok && isQuietHours(answer.error)) {
       if (!(await sendsAnyway())) return;
       agreed.current = text;
-      answer = await save(inputs(true));
+      answer = await go(true);
     }
+    if (!answer) return;
     if (!answer.ok) {
       const { title, text: what } = troubleOf(answer.error);
       setMessage(refusalOf(answer.error)?.text ?? `Not sent. ${title}. ${what}`);

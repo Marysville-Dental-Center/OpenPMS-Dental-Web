@@ -4,6 +4,7 @@
 import { ApiError } from "../../../api/client";
 import type { Operations, Schemas } from "../../../api/types";
 import { isInDoubt, type Saved } from "../../../app/saving";
+import { OpenSend } from "../open";
 import {
   type Draft,
   fieldsOf,
@@ -70,10 +71,7 @@ const wordsOfAll = (draft: Draft, { EmailAutographNum }: About): string => JSON.
 export class Outbox {
   readonly #wire: Wire;
   #stored: { message: Message; etag: string | null; draft: Draft } | null;
-  /** The send whose answer never came: all that one chose for it. */
-  #open: string | null = null;
-  /** Whether it was the last that went out. Only then has the same once more its key, by which the API knows it. */
-  #isLast = false;
+  readonly #open = new OpenSend();
 
   constructor(wire: Wire, stored: { message: Message; etag: string | null; draft: Draft } | null) {
     this.#wire = wire;
@@ -82,7 +80,7 @@ export class Outbox {
 
   /** Whether this would be another message than the one that may have gone already: then one is asked first. */
   isAnother(draft: Draft, about: About): boolean {
-    return this.#open !== null && !(this.#isLast && this.#open === wordsOfAll(draft, about));
+    return this.#open.isAnother(wordsOfAll(draft, about));
   }
 
   async save(draft: Draft, about: About): Promise<Went> {
@@ -123,22 +121,14 @@ export class Outbox {
       ...(about.EmailAutographNum && { EmailAutographNum: about.EmailAutographNum }),
       ...(isSure && { Confirm: ["send_in_doubt"] }),
     };
-    const isAnother = this.isAnother(draft, about);
     const sent = await this.#wire.send(body);
-    this.#isLast = !isAnother;
+    const isOpen = !sent.ok && isLost(sent.error);
+    this.#open.went(wordsOfAll(draft, about), isOpen);
     if (!sent.ok) {
-      if (isLost(sent.error)) {
-        this.#open = wordsOfAll(draft, about);
-        this.#isLast = true;
-        return { is: "open", of: "send" };
-      }
-      // A plain no: then the one before didn't go either, if it was the same.
-      if (!isAnother) this.#open = null;
+      if (isOpen) return { is: "open", of: "send" };
       if (number && codeOf(sent.error) === "not_found") return { is: "taken", how: "deleted" };
       return { is: "refused", error: sent.error };
     }
-    // An answer to another one says nothing about the one before.
-    if (!isAnother) this.#open = null;
     const { data: message } = sent;
     if (message.IsSendInDoubt) return { is: "doubtful", message };
     if (message.SentOrReceived !== "SendFailed") return { is: "sent" };
