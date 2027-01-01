@@ -63,6 +63,7 @@ import { DaySide } from "../side/DaySide";
 import { Pinboard, usePinned } from "../side/Pinboard";
 import { useSetStatus, useStatuses } from "../status";
 import { hasNone, none, useView } from "../useView";
+import { gapOf, whoCould } from "../worklist/gap";
 import styles from "./schedule.module.css";
 
 const isDay = (text: string | undefined): text is string => /^\d{4}-\d\d-\d\d$/.test(text ?? "");
@@ -397,6 +398,7 @@ function Days({
           portion: appointment.PatientPortion,
           fields: patients.get(PatNum)?.PatFields ?? nothing,
         }),
+        gap: gapOf(appointment, router.history.push),
       }),
       "line",
       { text: "Status", note: statusesOf.nameOf(appointment), entries: statusesOf.entries(appointment) },
@@ -539,7 +541,7 @@ function Days({
             {
               text: "Who could come?",
               note: `From the ASAP list, up to ${freeAt(spot.spot)} minutes`,
-              onSelect: () => router.history.push(`/appointments/worklist?list=asap&fits=${freeAt(spot.spot)}`),
+              onSelect: () => router.history.push(whoCould(freeAt(spot.spot), spot.spot.day)),
             },
             "line",
             ...blockouts.menuAt(spot.spot),

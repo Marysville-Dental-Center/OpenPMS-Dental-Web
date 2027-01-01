@@ -3,7 +3,7 @@
 // the pinboard (FormApptsOther.MakeAppointment).
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import type { Answer } from "../../../api/client";
 import { useTimeAt } from "../../../app/clock";
 import { useApi } from "../../../app/data";
@@ -15,10 +15,12 @@ import { pin } from "../../../app/pins";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
+import { Button } from "../../../ui/Button";
 import { shortDate, timeText } from "../../../ui/dates";
 import { Panel } from "../../../ui/Panel";
 import { Loading, Locked } from "../../../ui/States";
 import type { Block, Period } from "../book/answers";
+import { useFindTime } from "../find/useFindTime";
 import { composed, type EditLists, editLists, joined, type Spot, type Window } from "./draft";
 import { EditAppointment } from "./Edit";
 import styles from "./Edit.module.css";
@@ -111,6 +113,9 @@ function Form({
       },
     };
   }, []);
+  const findTime = useFindTime();
+  /** Set by the button that saves and looks for a time at once. */
+  const finds = useRef(false);
   const edit = useEdit({
     window,
     lists,
@@ -128,7 +133,8 @@ function Form({
       if (!AptNum || status === "Planned") return;
       if (isOut) {
         pin(AptNum);
-        if (!router.history.location.pathname.startsWith("/appointments/book"))
+        if (finds.current) findTime(AptNum);
+        else if (!router.history.location.pathname.startsWith("/appointments/book"))
           router.history.push("/appointments/book");
       } else void openPanel("appointment", { AptNum });
     },
@@ -153,10 +159,24 @@ function Form({
       isUnsaved={form.isUnsaved}
       isSaving={form.isSaving}
       onSave={async () => {
+        finds.current = false;
         await form.save();
         // It closes by itself, and something else may be open by then.
         return false;
       }}
+      buttons={
+        status === "UnschedList" && (
+          <Button
+            busy={form.isSaving}
+            onPress={() => {
+              finds.current = true;
+              void form.save();
+            }}
+          >
+            Save and Find a Time
+          </Button>
+        )
+      }
       message={form.trouble ? <Bar kind="danger">{form.trouble}</Bar> : undefined}
       onClose={close}
     >

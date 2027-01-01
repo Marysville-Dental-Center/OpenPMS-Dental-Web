@@ -13,6 +13,7 @@ import { useSave } from "../../../app/saving";
 import { isSameVersion } from "../../../app/version";
 import { Button } from "../../../ui/Button";
 import { Dialog, useAsk } from "../../../ui/Dialog";
+import type { Day } from "../../../ui/dates";
 import { CheckField } from "../../../ui/Field";
 import { startOf } from "../act/rules";
 import { useCallPatient } from "../act/useCalls";
@@ -20,7 +21,8 @@ import { useFindTime } from "../find/useFindTime";
 import { useFollowAsap } from "../release/useFollowAsap";
 import { nameIn, pinningOf, type Row, type Who } from "./rows";
 
-export function useRowActs(whoOf: (PatNum: number) => Who | undefined) {
+/** `day`: of the time that became free, for which one came here. The book opens there. */
+export function useRowActs(whoOf: (PatNum: number) => Who | undefined, day: Day | null = null) {
   const memory = useQueryClient();
   const router = useRouter();
   const tell = useTell();
@@ -50,7 +52,7 @@ export function useRowActs(whoOf: (PatNum: number) => Who | undefined) {
     for (const number of [...numbers].reverse()) pin(number);
     await select(rows.find((row) => row.AptNum === first)?.PatNum ?? null);
     if (finds) findTime(first);
-    else router.history.push("/appointments/book");
+    else router.history.push(day ? `/appointments/book?date=${day}` : "/appointments/book");
   };
 
   /** The deletion takes no version. So the list is read once more, and only those go that are as they were when the question was asked. */

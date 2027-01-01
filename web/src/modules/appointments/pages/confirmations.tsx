@@ -428,11 +428,14 @@ function Rows({
     !isHead(line) &&
     people.get(line.PatNum)?.Guarantor === family &&
     rows.filter((row) => people.get(row.PatNum)?.Guarantor === family).length > 1;
+  const chosenWho = people.get(chosen[0]?.PatNum ?? 0);
+  const chosenName = chosenWho && nameOf(chosenWho);
   const wanting = (way: "text" | "email") => usualFor(way, rows, whoOf, isGrouped, lists.Prefs).length;
   return (
     <>
-      {chosen.length === 0 && (
-        <div className={styles.tools}>
+      {/* Both take up their room all the time: a row that moved under the hand would be another patient's at the second press. */}
+      <div className={styles.still}>
+        <div className={styles.tools} style={{ visibility: chosen.length === 0 ? "visible" : "hidden" }}>
           <Button icon="text" onPress={() => void reach("text", none, rows)} {...ofWay("text")}>
             {`Text: ${wanting("text")}`}
           </Button>
@@ -444,7 +447,19 @@ function Rows({
           </MenuButton>
           <span className={styles.quiet}>Those who want it so and haven't had it. Or mark the rows yourself.</span>
         </div>
-      )}
+        {chosen.length === 1 && (
+          <div className={styles.tools}>
+            <Button icon="text" onPress={() => void reach("text", chosen, rows)} {...ofWay("text")}>
+              Text
+            </Button>
+            <Button icon="mail" onPress={() => void reach("email", chosen, rows)} {...ofWay("email")}>
+              Email
+            </Button>
+            <MenuButton entries={statuses(chosen)}>Status</MenuButton>
+            <span className={styles.quiet}>{chosenName}</span>
+          </div>
+        )}
+      </div>
       <div className={styles.list} aria-busy={isOld}>
         <Grid<Line>
           handle={grid}

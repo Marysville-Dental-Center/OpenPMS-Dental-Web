@@ -56,6 +56,8 @@ export interface Filter {
   hygiene: "all" | "only" | "not";
   /** At most so many minutes long: who could come into a time that became free. */
   fits: number | null;
+  /** The day of that time. */
+  on: Day | null;
 }
 
 /** "none": without an end, where the practice has one. */
@@ -96,6 +98,7 @@ export function filterOf(list: List, address: InAddress, prefs: Prefs, today: Da
     statuses: aptStatuses.filter((one) => statuses.split(",").includes(one)),
     hygiene: hygiene === "only" || hygiene === "not" ? hygiene : "all",
     fits: numberIn(address.fits),
+    on: isDay(address.on) ? address.on : null,
   };
 }
 
@@ -125,6 +128,7 @@ export function addressFor(
     statuses: filter.statuses.join(",") || undefined,
     hygiene: filter.hygiene === "all" ? undefined : filter.hygiene,
     fits: number(filter.fits),
+    on: filter.on ?? undefined,
   };
 }
 
@@ -164,7 +168,7 @@ export const shownOf = (rows: readonly Row[], { hygiene, fits }: Filter, list: L
 /** How many filters are set, for the button. */
 export const countOf = (list: List, filter: Filter, prefs: Prefs, today: Day, usualClinic: Chosen = null): number =>
   Object.entries(addressFor(list, filter, prefs, today, usualClinic)).filter(
-    ([name, value]) => value !== undefined && name !== "order" && name !== "fits",
+    ([name, value]) => value !== undefined && name !== "order" && name !== "fits" && name !== "on",
   ).length;
 
 export const nameIn = (who: Who | undefined): string => (who ? nameOf(who) : "UNKNOWN");

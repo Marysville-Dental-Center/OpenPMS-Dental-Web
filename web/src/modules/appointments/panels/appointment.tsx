@@ -39,6 +39,7 @@ import { PayerLines } from "../payer/PayerLines";
 import { plannedIn } from "../payer/words";
 import { ReleasePanel } from "../release/ReleasePanel";
 import { useSetStatus, useStatuses } from "../status";
+import { gapOf } from "../worklist/gap";
 import styles from "./appointment.module.css";
 
 export default function AppointmentPanel({ inputs, onClose }: PanelProps<"appointment">) {
@@ -209,6 +210,7 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
                 void openAny(<ConfirmText AptNum={AptNum} />, { name: `confirm ${AptNum}`, comesBack: true }),
               texting: missing("TextMessageSend"),
               calls: callsOf(patient),
+              gap: gapOf(appointment, router.history.push),
             })}
           >
             More for this appointment
@@ -218,6 +220,8 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
       onClose={onClose}
     >
       <div className={styles.marks}>
+        {appointment.AptStatus === "Broken" && <Mark kind="danger">Broken</Mark>}
+        {appointment.AptStatus === "Complete" && <Mark kind="good">Complete</Mark>}
         {alerts?.Premed && <Mark kind="attention">Premedicate</Mark>}
         {alerts?.HasMedicalAlert && <Mark kind="danger">Medical alert</Mark>}
         {appointment.Priority === "ASAP" && <Mark kind="accent">ASAP</Mark>}
@@ -249,7 +253,7 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
               </li>
             ))}
           </ol>
-          {next && (
+          {next && appointment.AptStatus !== "Broken" && (
             <div className={styles.next}>
               <Button
                 kind="primary"

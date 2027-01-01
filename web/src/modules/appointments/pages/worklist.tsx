@@ -15,7 +15,7 @@ import { narrow, upright, useMedia } from "../../../app/useMedia";
 import { Bar } from "../../../ui/Bar";
 import { Button, blockedText } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
-import { shortDate, useToday } from "../../../ui/dates";
+import { type Day, longDate, shortDate, useToday } from "../../../ui/dates";
 import type { Arrangement, Column } from "../../../ui/grid/arrange";
 import { Grid, type GridHandle } from "../../../ui/grid/Grid";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
@@ -118,6 +118,9 @@ function Which({ value, counts }: { value: Tab; counts: Partial<Record<Tab, numb
           ...Object.fromEntries(Object.keys(address).map((name) => [name, undefined])),
           provider: address.provider,
           clinic: address.clinic,
+          // Who could come into a free time may be on any of the lists.
+          fits: address.fits,
+          on: address.on,
           list: next === "unscheduled" ? undefined : next,
         })
       }
@@ -321,10 +324,12 @@ function Appointments() {
             <Bar
               kind="info"
               actions={
-                <Button onPress={() => setAddress({ fits: undefined })}>{`Show all ${rows.length + left}`}</Button>
+                <Button
+                  onPress={() => setAddress({ fits: undefined, on: undefined })}
+                >{`Show all ${rows.length + left}`}</Button>
               }
             >
-              {`A time of ${filter.fits} minutes is free. These ${rows.length} would fit, ${left} longer ones are left out.`}
+              {`A time of ${filter.fits} minutes is free${filter.on ? ` on ${longDate(filter.on)}` : ""}. These ${rows.length} would fit, ${left} longer ones are left out.`}
             </Bar>
           )}
           {without > 0 && (
@@ -359,6 +364,7 @@ function Appointments() {
             lists={lists}
             isOld={answer.isPlaceholderData}
             isReleased={filter.isReleased}
+            on={filter.on}
           />
         </>
       ) : (
@@ -411,6 +417,7 @@ function Rows({
   lists,
   isOld,
   isReleased,
+  on,
 }: {
   grid: RefObject<GridHandle | null>;
   list: List;
@@ -419,12 +426,13 @@ function Rows({
   lists: Named;
   isOld: boolean;
   isReleased: boolean;
+  on: Day | null;
 }) {
   const router = useRouter();
   const { select } = usePatient();
   const { missing } = useRights();
   const whoOf = (PatNum: number) => people.get(PatNum);
-  const acts = useRowActs(whoOf);
+  const acts = useRowActs(whoOf, on);
   const isNarrow = useMedia(narrow);
   const isUpright = useMedia(upright);
   const [arrangement, setArrangement] = useState<Arrangement>({});

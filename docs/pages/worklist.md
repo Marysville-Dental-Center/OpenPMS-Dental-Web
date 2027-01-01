@@ -59,7 +59,8 @@ with `Source` `UnscheduledList`, `setAppointmentsPriority` with `Source` `AsapLi
 
 **Built** so, and differently here: the rows have no phone number, nor whether a broken one was missed or canceled, so the columns say less than the picture. **Call** in the menu of a row looks the numbers up, and asks which one if
 there are several. The filters stand
-in a panel and count with OK. "Who could come?" in the book, at a free time, opens this page with `fits=` in the address. **Print** puts the list on paper as it stands there, with the
+in a panel and count with OK. "Who could come?" in the book, at a free time, opens this page with `fits=` and the day, `on=`, in the address: both stay when one goes to another list, and **Send to Pinboard** opens the book at that day. The menu of a broken
+appointment has it too, with the length of that one. **Print** puts the list on paper as it stands there, with the
 title of its old window. The recalls marked ASAP are its fourth part, with the list of [Recall](recall.md).
 
 **Missing:** a filter by length in `listAppointmentWorklist`, for "who could come?". Until then the page leaves out the longer ones of the pages it has read, and says so.

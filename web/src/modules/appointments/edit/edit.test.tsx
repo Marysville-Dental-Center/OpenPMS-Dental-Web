@@ -242,6 +242,20 @@ test("a new one without a time is made and waits on the pinboard of the book", a
   await settle();
 });
 
+test("Save and Find a Time makes it and looks for a time at once", async () => {
+  history.replaceState(null, "", "/patients/912/appointments");
+  render(<Frame />);
+  fireEvent.click(await screen.findByRole("button", { name: "Make Appt" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Make a new one" }));
+  const panel = (await screen.findByRole("heading", { name: "Procedures" })).closest("[data-panel]") as HTMLElement;
+  fireEvent.click(within(panel).getAllByRole("checkbox", { name: /Filling/ })[0] as HTMLElement);
+  press("Save and Find a Time", panel);
+  await waitFor(() => expect(location.pathname).toBe("/appointments/book"));
+  expect(await screen.findByRole("complementary", { name: "Find a time" })).toBeTruthy();
+  expect(practice.saves("/SaveEdit")).toHaveLength(1);
+  await settle();
+});
+
 test("a field of the practice that a colleague changes meanwhile isn't written over unseen", async () => {
   const AptNum = await openOne("2027-07-13");
   fireEvent.click(screen.getByRole("button", { name: /^Change Interpreter/ }));

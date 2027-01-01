@@ -237,6 +237,21 @@ test("Find a time goes to the book, and the panel that looks for one stays open 
   expect(await screen.findByRole("complementary", { name: "Find a time" })).toBeTruthy();
 });
 
+test("who comes into a free time goes to the book of that day, from the other lists too", async () => {
+  await start("?list=asap&fits=60&on=2027-05-04");
+  await screen.findByText(/^A time of 60 minutes is free on .*May 4, 2027\./);
+  fireEvent.click(screen.getByRole("radio", { name: /^Unscheduled/ }));
+  await waitFor(() => expect(location.search).not.toContain("asap"));
+  const list = await screen.findByRole("grid", { name: /Unscheduled/ });
+  await screen.findByText(/^A time of 60 minutes is free on /);
+  const one = rowsOf(list).find((each) => !each.textContent?.includes("Planned"));
+  fireEvent.contextMenu(one as HTMLElement);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Send to Pinboard" }));
+  await waitFor(() => expect(location.pathname).toBe("/appointments/book"));
+  expect(location.search).toBe("?date=2027-05-04");
+  await settle();
+});
+
 test("the recalls marked ASAP are a part of their own, and come off the list", async () => {
   await start();
   const part = await screen.findByRole("radio", { name: /^Recalls ASAP \d+$/ });

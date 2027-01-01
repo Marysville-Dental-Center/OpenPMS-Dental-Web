@@ -77,6 +77,8 @@ labels, postcards and the report **hardly**.
 
 **Built** so, and differently here:
 
+- With one row marked, **Text**, **Email** and **Status** for it stand where those for the whole list stood. That line keeps its height, so no row moves under the hand. Several marked ones have
+  the bar below the list.
 - The page opens with **To do**: everybody whose status is neither the one that a patient's own answer sets (`ApptEConfirmStatusAccepted`; without it, a status that is called Confirmed) nor
   one of somebody who is here. **All** has them all, as the old list had.
 - With nothing marked, two buttons above the list say how many want a text or an email and haven't had it. Either way the panel shows whom it reaches, whom not and why, the text with its

@@ -164,6 +164,24 @@ test("a status for several at once; those that are gone are counted", async () =
   expect(practice.saves("/ConfirmMany")[0]?.body).toMatchObject({ Confirmed: 506, Source: "ConfirmationList" });
 });
 
+test("marking a row moves none of them, and its status is one press away", async () => {
+  const list = await start("from=2027-05-03&to=2027-05-03&kind=all");
+  const all = screen.getByRole("button", { name: /^Text: \d+$/ });
+  const place = all.parentElement as HTMLElement;
+  mark(ofPatients(list)[0] as HTMLElement);
+  const tools = within(place.parentElement as HTMLElement);
+  await tools.findByRole("button", { name: "Status" });
+  // Its room stays, so the list below stays where it was: the second press of a double click meets the same row.
+  expect(place.isConnected).toBe(true);
+  expect(place.style.visibility).toBe("hidden");
+  expect(screen.queryByRole("button", { name: /^Text: \d+$/ })).toBeNull();
+  await expectNoAxeFaults();
+  fireEvent.click(tools.getByRole("button", { name: "Status" }));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Left message" }));
+  await waitFor(() => expect(practice.saves("/ConfirmMany")).toHaveLength(1));
+  expect(practice.saves("/ConfirmMany")[0]?.body.AptNums).toHaveLength(1);
+});
+
 test("each of the patient's numbers can be called from the row", async () => {
   const list = await start("from=2027-05-03&to=2027-05-03&kind=all");
   const both = ofPatients(list).find((one) => /\(503\)555-01\d\d/.test(one.textContent ?? "")) as HTMLElement;
