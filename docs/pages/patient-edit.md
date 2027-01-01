@@ -162,4 +162,3 @@ Reading: `getPatientEdit`, `listCdcrecs`, the practice's lists. Saving: `savePat
 
 | Missing | Where it can be done now |
 | --- | --- |
-| A button to call at the four phone numbers | With the softphone |

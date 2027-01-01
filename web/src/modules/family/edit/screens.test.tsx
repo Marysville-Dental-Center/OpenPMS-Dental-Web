@@ -883,6 +883,22 @@ test("a source is deleted from its list only after a yes, and a patient who is o
   expect(field(/^Preferred Name/).value).toBe("Annie");
 });
 
+test("each phone number has its call: what stands in the field is dialed, and what was typed stays", async () => {
+  await edit();
+  type(/^Home Phone/, "");
+  type(/^Wireless Phone/, "5035550144");
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Call Home Phone" }).getAttribute("aria-disabled")).toBe("true"),
+  );
+  await expectNoAxeFaults();
+  press("Call Wireless Phone");
+  await panelIs("Call");
+  await screen.findByText("(503)555-0144");
+  pressIn(screen.getByRole("complementary"), "Close");
+  await formIsThere();
+  expect(field(/^Wireless Phone/).value).toBe("(503)555-0144");
+});
+
 test("all referrals of the patient open from the field; what changed there is known to the form, and what was typed stays", async () => {
   rows.Referrals = [source(5, "Pattern", { FName: "Dan", IsDoctor: true }), source(6, "Website")] as never;
   const attach = { RefAttachNum: 9, ReferralNum: 5, RefType: "RefFrom" as const, ItemOrder: 1 };

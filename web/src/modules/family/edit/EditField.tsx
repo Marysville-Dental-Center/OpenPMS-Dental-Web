@@ -2,6 +2,7 @@
 // One field of Edit patient. Which fields there are, and their labels, is said by sections.ts; here is how each of them looks.
 import { type ReactNode, useState } from "react";
 import { api } from "../../../api/client";
+import { toDial, useCall } from "../../../app/call";
 import { useNow, useTimeAt } from "../../../app/clock";
 import { useTell } from "../../../app/notice";
 import { PatientField } from "../../../app/PatientField";
@@ -59,6 +60,7 @@ const halves: ReadonlySet<Field> = new Set(["Address", "Address2", "Email", "Fee
 const spanOf = (field: Field) => (field === "AddrNote" ? styles.row : halves.has(field) ? styles.half : "");
 
 type Plain<Value extends string | number> = readonly { value: Value; text: string }[];
+type PhoneField = "HmPhone" | "WkPhone" | "WirelessPhone" | "ICEPhone";
 type Named<Value> = { [Name in Field]: Draft[Name] extends Value ? Name : never }[Field];
 
 export function EditField({
@@ -316,13 +318,25 @@ function Control({ form, field, label }: { form: Form; field: Field; label: stri
     case "WkPhone":
     case "WirelessPhone":
     case "ICEPhone":
-      return text(field, { inputMode: "tel" });
+      return text(field, { inputMode: "tel", after: <Call form={form} field={field} label={label} /> });
     case "AskToArriveEarly":
       return text(field, { inputMode: "numeric", hint: "Minutes" });
     default:
       if (isBox(field)) return <Box {...{ form, field, label }} />;
       return text(field as Named<string>);
   }
+}
+
+/** Calls what stands in the field. That of the emergency contact belongs to them. */
+function Call({ form: { now }, field, label }: { form: Form; field: PhoneField; label: string }) {
+  const call = useCall();
+  const who = field === "ICEPhone" ? now.ICEName : [now.FName, now.LName].filter(Boolean).join(" ");
+  const why = toDial(now[field]) ? undefined : "There is no number to call.";
+  return (
+    <Button kind="subtle" icon="call" iconOnly why={why} onPress={() => call(now[field], who || undefined)}>
+      {`Call ${label}`}
+    </Button>
+  );
 }
 
 /** What "Additional" means, which has to be said. */
