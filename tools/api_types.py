@@ -63,7 +63,7 @@ WHOLE = {"integer": "number", "number": "number", "string": "string", "boolean":
 
 
 def git(spec, *words):
-    return subprocess.run(["git", "-C", spec, *words], capture_output=True, text=True, check=True).stdout
+    return subprocess.run(["git", "-C", spec, *words], capture_output=True, encoding="utf-8", check=True).stdout
 
 
 class Types:
@@ -292,7 +292,7 @@ def main():
     if args.requests:
         # Another version: what it doesn't have yet isn't there, and the tests say so where a page asks for it.
         every = {o["operationId"] for item in spec["paths"].values() for o in item.values() if isinstance(o, dict) and "operationId" in o}
-        Path(args.requests).write_text(requests(spec, find(spec, every)), encoding="utf-8")
+        Path(args.requests).write_text(requests(spec, find(spec, every)), encoding="utf-8", newline="\n")
         print(f"{len(every)} operations, from {commit[:8]}; it lacks {', '.join(sorted(set(lines) - every)) or 'none'} of the page's")
         return 0
     faults += [f"{name}: the specification has no such operation" for name in lines if name not in found]
@@ -303,7 +303,7 @@ def main():
         return 1
 
     if (text := "\n".join(lines) + "\n") != given:
-        (API / "operations.txt").write_text(text, encoding="utf-8")
+        (API / "operations.txt").write_text(text, encoding="utf-8", newline="\n")
 
     types = Types(spec)
     head = "// SPDX-License-Identifier: AGPL-3.0-or-later\n// Made by tools/api_types.py from operations.txt and the API's specification. Not changed by hand.\n\n"
@@ -314,12 +314,12 @@ def main():
     text += "".join(f"  {name}: {body};\n" for name, body in sorted(types.used.items()))
     text += "}\n\n/** The operations that the page may use. */\nexport interface Operations {\n"
     text += "".join(f"  {name}: {body};\n" for name, _, _, body in operations)
-    (API / "types.ts").write_text(text + "}\n", encoding="utf-8")
+    (API / "types.ts").write_text(text + "}\n", encoding="utf-8", newline="\n")
     text = head + "/** Method and path of each operation. Loaded beside the frame (tables.ts). */\n"
     text += 'import type { Operations } from "./types";\n\n'
     text += "export const PATHS: { readonly [Name in keyof Operations]: readonly [method: string, path: string] } = {\n"
     text += "".join(f"  {name}: {json.dumps([method, path])},\n" for name, method, path, _ in operations) + "};\n"
-    (API / "paths.ts").write_text(text, encoding="utf-8")
+    (API / "paths.ts").write_text(text, encoding="utf-8", newline="\n")
 
     text = head + "/** Events that make the answer of an operation old: their types (`patient.*` is a family), and which of them concern it. */\n"
     text += "export const CHANGED_BY: { readonly [name: string]: readonly { readonly Types: readonly string[]; readonly By: string }[] } = {\n"
@@ -327,20 +327,20 @@ def main():
         changed = found[name][2].get("x-changed-by")
         if changed:
             text += f"  {name}: {json.dumps([{'Types': e['Types'], 'By': e['By']} for e in changed['Events']])},\n"
-    (API / "changed-by.ts").write_text(text + "};\n", encoding="utf-8")
+    (API / "changed-by.ts").write_text(text + "};\n", encoding="utf-8", newline="\n")
     text = head + "/** What a save can bring along with its answer (`Openpms-Screen`), as it is afterwards. The API refuses a save that names any other. */\n"
     text += "export const SCREENS: { readonly [name: string]: readonly string[] } = {\n"
     text += "".join(f"  {name}: {json.dumps(screens)},\n" for name in lines if (screens := found[name][2].get("x-screens")))
-    (API / "screens.ts").write_text(text + "};\n", encoding="utf-8")
+    (API / "screens.ts").write_text(text + "};\n", encoding="utf-8", newline="\n")
     wanted = [name for name in lines if wants_version(types, *found[name][2:])]
     text = head + "/** What the API takes only with the version of the record (`If-Match`). Only for tests and tools/check_versions.py: nothing of it goes into the page. */\n"
     text += 'import type { Operations } from "./types";\n\nexport const WANTS_VERSION: readonly (keyof Operations)[] = [\n'
-    (API / "wants-version.ts").write_text(text + "".join(f"  {json.dumps(name)},\n" for name in wanted) + "];\n", encoding="utf-8")
-    (API / "requests.json").write_text(requests(spec, found), encoding="utf-8")
-    (API / "lists.ts").write_text(head + lists(spec, find(spec, {"getReferenceData"})["getReferenceData"][2]), encoding="utf-8")
+    (API / "wants-version.ts").write_text(text + "".join(f"  {json.dumps(name)},\n" for name in wanted) + "];\n", encoding="utf-8", newline="\n")
+    (API / "requests.json").write_text(requests(spec, found), encoding="utf-8", newline="\n")
+    (API / "lists.ts").write_text(head + lists(spec, find(spec, {"getReferenceData"})["getReferenceData"][2]), encoding="utf-8", newline="\n")
     rows = ([method, path, name, kind(method, found[name][2]), AT_THIS_COMPUTER.get(name, ""), str(LONG.get(name, ""))] for name, method, path, _ in operations)
-    (ROOT / "crates/web-server/operations.tsv").write_text("".join("\t".join(row).rstrip("\t") + "\n" for row in rows), encoding="utf-8")
-    (API / "specification.txt").write_text(commit + "\n", encoding="utf-8")
+    (ROOT / "crates/web-server/operations.tsv").write_text("".join("\t".join(row).rstrip("\t") + "\n" for row in rows), encoding="utf-8", newline="\n")
+    (API / "specification.txt").write_text(commit + "\n", encoding="utf-8", newline="\n")
     print(f"{len(lines)} operations, {len(types.used)} shapes, from {commit[:8]}")
     return 0
 
