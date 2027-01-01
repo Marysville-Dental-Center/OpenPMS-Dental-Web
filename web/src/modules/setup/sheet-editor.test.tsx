@@ -673,3 +673,80 @@ test("Show: kinds of fields are out of view while one works, go with nothing, an
   expect(await screen.findByRole("option", { name: /Welcome/ })).toBeTruthy();
   expect(screen.getByRole("option", { name: /New text/ }).getAttribute("aria-selected")).toBe("true");
 });
+
+test("Alt and a click put down what was copied, as often as one likes; on a field too, but not while one drags it", async () => {
+  const page = await open();
+  // The paper is as large here as it is.
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 850, 1100));
+  const paper = screen.getByRole("group", { name: /^The layout on paper/ });
+  const at = (x: number, y: number) => ({ button: 0, pointerId: 1, clientX: x, clientY: y, altKey: true });
+  const count = () => within(screen.getByRole("listbox", { name: "Fields" })).getAllByRole("option").length;
+  key(/FName/, " ");
+  press("Copy");
+  fireEvent.pointerDown(paper, at(300, 500));
+  fireEvent.pointerDown(paper, at(300, 600));
+  expect(count()).toBe(8);
+  const field = within(paper).getByRole("button", { name: /Welcome/ });
+  fireEvent.pointerDown(field, at(60, 55));
+  fireEvent.pointerUp(paper, at(60, 55));
+  expect(count()).toBe(9);
+  fireEvent.pointerDown(field, at(60, 55));
+  fireEvent.pointerMove(paper, at(90, 95));
+  fireEvent.pointerUp(paper, at(90, 95));
+  expect(count()).toBe(9);
+  vi.restoreAllMocks();
+  press("Save");
+  await screen.findByText(/^The layout is saved/);
+  const places = areNew(sentFields(page)).filter((one) => "Language" in one && one.Language === "");
+  expect(places).toMatchObject([
+    { FieldName: "FName", XPos: 300, YPos: 500 },
+    { FieldName: "FName", XPos: 300, YPos: 600 },
+    { FieldName: "FName", XPos: 60, YPos: 55 },
+  ]);
+});
+
+test("something on the barcode of a statement: asked at Save, once for the same fields", async () => {
+  const page = await open(9503);
+  const put = (what: string, FieldName: string, place: object) =>
+    page.routes[save]?.(1, {
+      SheetDefNum: 9503,
+      SheetDef: {},
+      Fields: [
+        { SheetFieldDefNum: 9621 },
+        {
+          FieldType: what,
+          FieldName,
+          FieldValue: "",
+          Width: 200,
+          Height: 25,
+          XPos: 500,
+          YPos: 30,
+          Language: "",
+          ...place,
+        },
+      ],
+    });
+  await page.theySave("sheetdef.updated", () => put("Special", "StatementInserterBarcode", {}));
+  await screen.findByRole("option", { name: /StatementInserterBarcode/ });
+  press("Add");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Line" }));
+  press("Put it in the middle");
+  type("Across", "520");
+  type("Down", "40");
+  press("Save");
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog.textContent).toMatch(/inserter's barcode.*On it: Line/);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  expect(page.last(save)).toBeUndefined();
+  press("Save");
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Save" }));
+  await screen.findByText(/^The layout is saved/);
+});
+
+test("the ways by mouse and keys are there to read, and the revision stands at the properties", async () => {
+  await open();
+  press("Mouse and keys");
+  expect(screen.getByText("Put down what was copied")).toBeTruthy();
+  expect(screen.getByText(/It never changes\. Revision 3\./)).toBeTruthy();
+  await expectNoAxeFaults();
+});

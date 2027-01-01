@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Above the paper: what is added, and what is done with the fields that are chosen.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "../../../../ui/Button";
 import { CheckField, ChoiceField } from "../../../../ui/Field";
 import { useKeys } from "../../../../ui/keys";
@@ -32,6 +32,21 @@ const linings: readonly (readonly [Lining, string] | "line")[] = [
   ["spaceDown", "Same space down"],
 ];
 const grids = [0, 10, 20, 25, 50, 100];
+/** What no button says. */
+const ways: readonly (readonly [does: string, how: string])[] = [
+  [
+    "Choose several",
+    "Ctrl and click, or draw a frame from an empty place. With the frame Ctrl adds to those that are chosen",
+  ],
+  ["Move", "Drag, or the arrow keys; with Shift by 10"],
+  ["Move freely", "Alt and drag: no helping lines, no grid"],
+  ["Size", "Drag an edge, or Alt and the arrow keys"],
+  ["Put down what was copied", "Alt and click, as often as you like"],
+  ["Copy, cut, paste", "Ctrl+C, Ctrl+X, Ctrl+V, also from one layout to another"],
+  ["Delete", "Delete or Backspace. Undo brings it back"],
+  ["Choose all, or none", "Ctrl+A, Esc"],
+  ["Set what a field has", "Enter"],
+];
 
 export function Tools({
   work,
@@ -101,6 +116,7 @@ export function Tools({
       ? [...many("Grid", newTables), ...many("Special", newSpecials), ...many("ScreenChart", newCharts)]
       : []),
   ];
+  const [hasWays, setWays] = useState(false);
   const kinds = [...new Set(work.there.map(({ field }) => field.FieldType))].toSorted((one, other) =>
     kindOfField(one).localeCompare(kindOfField(other)),
   );
@@ -170,6 +186,9 @@ export function Tools({
           choices={grids.map((value) => ({ value, text: value ? String(value) : "None" }))}
           onChange={work.setGrid}
         />
+        <Button kind="subtle" pressed={hasWays} onPress={() => setWays(!hasWays)}>
+          Mouse and keys
+        </Button>
         {hasLanguages && (
           <CheckField
             label={`Change matching fields of other languages too${work.keys.size > 0 && work.goesAlong ? ` (${work.also} now)` : ""}`}
@@ -179,6 +198,16 @@ export function Tools({
           />
         )}
       </div>
+      {hasWays && (
+        <dl className={styles.ways} aria-label="Mouse and keys">
+          {ways.map(([does, how]) => (
+            <div key={does}>
+              <dt>{does}</dt>
+              <dd>{how}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {work.counting !== null && <Counting work={work} next={work.counting} />}
       {work.isPlacing && <Placing work={work} what={kindOfField(work.isPlacing.FieldType).toLowerCase()} />}
       <p role="status" className={styles.told}>

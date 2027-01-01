@@ -63,6 +63,7 @@ export function Paper({
   onMove,
   onSize,
   onPlace,
+  onStamp,
   onKey,
 }: {
   ref: Ref<SVGSVGElement>;
@@ -90,6 +91,8 @@ export function Paper({
   onMove: (dx: number, dy: number) => void;
   onSize: (handle: Handle, dx: number, dy: number) => void;
   onPlace: (x: number, y: number) => void;
+  /** Alt and a click put there what was copied. Without it nothing is copied. */
+  onStamp: ((x: number, y: number) => void) | undefined;
   /** `key`: of the field that has the keyboard. */
   onKey: (event: KeyboardEvent, key: string | null) => void;
 }) {
@@ -127,6 +130,7 @@ export function Paper({
       return;
     }
     const isMore = event.ctrlKey || event.metaKey;
+    if (key === null && event.altKey && onStamp) return onStamp(at[0], at[1]);
     if (key === null) {
       // With a finger one scrolls there.
       if (event.pointerType !== "touch") {
@@ -166,9 +170,11 @@ export function Paper({
     const [x, y] = withinDesk(box, desk, help.dx, help.dy);
     setGesture({ ...gesture, help: { ...help, dx: x, dy: y } });
   };
-  const onPointerUp = () => {
+  const onPointerUp = (event: PointerEvent<SVGSVGElement>) => {
     setGesture(null);
     if (!gesture) return;
+    // On a field too; with Alt one can also drag it, and then it isn't a click.
+    if (gesture.kind === "move" && !gesture.help && event.altKey && onStamp) return onStamp(...gesture.from);
     if (gesture.kind === "size") {
       if (gesture.dx !== 0 || gesture.dy !== 0) onSize(gesture.handle, gesture.dx, gesture.dy);
     } else if (gesture.kind === "band") {

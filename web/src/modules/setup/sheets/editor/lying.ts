@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Two fields on each other print on each other. One may want it, so nothing is refused: both are marked, and it is said before one saves.
 import type { OnPage } from "../../../../app/sheets/measure";
-import { changesOf, type Def, type FieldDef, type Item, type Whole } from "./draft";
+import { changesOf, type Def, type Draft, type FieldDef, type Item, type Whole } from "./draft";
 import { drawnAlone, growthOf } from "./placed";
 import { type Box, boxOf, overlap } from "./places";
 
@@ -83,5 +83,30 @@ export function lyingOn(def: Def, items: readonly Item[], base: Whole | null): r
           overlap(one.box, other.box),
       )
       .map((other) => [one.item, other.item] as const),
+  );
+}
+
+const isBarcode = ({ FieldType, FieldName }: FieldDef): boolean =>
+  FieldType === "Special" && FieldName === "StatementInserterBarcode";
+/**
+ * What touches the barcode of a statement, by which a machine fills the envelopes: here lines, frames and pictures count too, and the whole place of a
+ * text, as in the Windows app (`GetOverlappingFields`).
+ */
+export function aroundBarcode({ def, items }: Draft): readonly Item[] {
+  if (def.SheetType !== "Statement") return [];
+  const language = ({ field }: Item) => field.Language ?? "";
+  const codes = items.filter(({ field }) => isBarcode(field) && (field.Width ?? 0) > 0 && (field.Height ?? 0) > 0);
+  // A line has no height or no width, and lies on it all the same.
+  const filled = ({ left, top, right, bottom }: Box): Box => ({
+    left,
+    top,
+    right: Math.max(right, left + 1),
+    bottom: Math.max(bottom, top + 1),
+  });
+  return items.filter(
+    (one) =>
+      !isBarcode(one.field) &&
+      one.field.FieldType !== "Parameter" &&
+      codes.some((code) => language(code) === language(one) && overlap(boxOf(code.field), filled(boxOf(one.field)))),
   );
 }

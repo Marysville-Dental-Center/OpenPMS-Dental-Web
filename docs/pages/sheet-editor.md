@@ -148,7 +148,7 @@ Left the layout on its paper, as large as there is room; at the right the field 
 | Property | Rule |
 |---|---|
 | Description | Needed, 255 letters. For an exam without `:` and `;`, as letters name it with them |
-| Kind | Chosen once, for a new one. It never changes (`type_fixed`) |
+| Kind | Chosen once, for a new one. It never changes (`type_fixed`). Beside it the number of the revision |
 | Font and size | The usual ones for new fields. From 2 points. A font that the server lacks is marked, and what stands for it is said |
 | Width, height, landscape | 10 at least, and no lower than the lowest field; the page says how high it has to be. An old layout with a field below its paper can still be changed in all else |
 | Pages | 1 to 10, and always 1 for a kind that print never makes two of. One is taken away only when nothing stands on it, in any language. How much room they have and where they end says `measure.ts`, as the print makes them |
@@ -188,18 +188,21 @@ Everything that the mouse can do has a key. A screen reader hears the field's na
 | Add | A button, then a click where it goes | The button, then Enter: in the middle of what is in view |
 | Go through the list | Click, with Shift to this one, with Ctrl one more | The arrows, with Shift several |
 | Copy, cut, paste | The buttons | Ctrl+C, Ctrl+X, Ctrl+V. Also from one layout to another. A paste goes 10 further right and down each time |
+| Put down what was copied | Alt and click, as often as one likes | |
 | Undo, redo | The buttons | Ctrl+Z, Ctrl+Y |
 | Delete | The button | Delete. No question, as it can be undone |
 | Open what one sets | Click: it stands at the right | Enter |
 | Out of it all | Click on an empty place | Escape |
 
 - **Pictures that cover the page** are chosen in the list or with Tab, so that they don't take every click. So is what lies under another field.
+- **Mouse and keys** above the paper lists what no button says.
 - **Show** takes kinds of fields out of view while one works on others that lie on or under them. It changes nothing of the layout, and what one adds, or goes to from a list, is in view again.
 - **With Alt** one drags freely, without helping lines and grid.
 - **What is added:** fixed text, lines, frames and pictures at any time. Printed fields, and the words in brackets for a fixed text, come from the server (S2); until it says them, the page says that they come with its next version. A new picture file is added in the Windows program.
 - **How far a text grows** on paper shows at the chosen one, with what it pushes down: measured with its words and without them (`growth.ts`).
 - **Alignment** for two or more: left, center, right, top, middle, bottom; the same width or height; equal distances. Two fields that would lie on each other are refused, and said.
 - **Helping lines** show while one drags, where an edge or middle is at that of another field, and the field stays there for a moment.
+- **The inserter's barcode of a statement** needs a clear place around it, or a machine doesn't read it. When something lies on it, lines and pictures too, Save asks first and names it.
 - **A grid**, off or from 10 to 100, as now. It pulls while one drags, and never moves what one doesn't touch.
 - **Undo:** each thing that one does is one step, also a drag, a paste of twenty fields or a change for all. At least 100 steps, until one leaves. It covers the layout's own properties too. What was chosen comes back with it.
 

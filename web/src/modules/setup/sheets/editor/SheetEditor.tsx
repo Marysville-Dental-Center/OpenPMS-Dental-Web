@@ -26,7 +26,7 @@ import { FieldCard } from "./FieldCard";
 import { FieldList } from "./FieldList";
 import { unsigned } from "./forms";
 import { LanguageCard, LanguageChoice } from "./Languages";
-import { lyingOn } from "./lying";
+import { aroundBarcode, lyingOn } from "./lying";
 import { addressOf } from "./NewLayout";
 import { useOffered } from "./offered";
 import { lacksPlaces, withPlaces } from "./onPhone";
@@ -124,6 +124,8 @@ function Opened({ work }: { work: LayoutWork }) {
   const ask = useAsk();
   const isHealthHidden = isPrefOn(useLists("Prefs").lists?.Prefs ?? [], "EasyHidePublicHealth");
   const hasAsked = useRef(false);
+  /** About these fields on the barcode one has said yes. */
+  const hasAskedOfBarcode = useRef("");
   /** Said once, as the next saves of the same layout don't change it. */
   const hasTold = useRef(false);
   const save = async () => {
@@ -134,6 +136,13 @@ function Opened({ work }: { work: LayoutWork }) {
       const more = `${text} Undo brings them back, as long as this page is open.`;
       if (!(await ask({ title: "Save without them?", text: more, yes: "Save" }))) return;
       hasAsked.current = true;
+    }
+    const near = isUnsaved ? aroundBarcode(draft) : [];
+    const names = near.map(({ key }) => key).join();
+    if (near.length > 0 && names !== hasAskedOfBarcode.current) {
+      const more = `An envelope inserter may not read it unless the place around it is clear. On it: ${near.map(({ field }) => calledOf(field)).join(", ")}.`;
+      if (!(await ask({ title: "Save with something on the inserter's barcode?", text: more, yes: "Save" }))) return;
+      hasAskedOfBarcode.current = names;
     }
     const unsignable = noSignature.length > 0 && !hasTold.current ? `${noSignatureText}.` : "";
     if (
@@ -290,6 +299,7 @@ function Opened({ work }: { work: LayoutWork }) {
                   onMove={desk.move}
                   onSize={desk.size}
                   onPlace={desk.place}
+                  onStamp={desk.hasCopies && !readOnly ? desk.stamp : undefined}
                   onKey={desk.onKey}
                 />
               </div>

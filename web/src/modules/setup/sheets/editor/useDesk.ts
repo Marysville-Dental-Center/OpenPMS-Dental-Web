@@ -21,6 +21,8 @@ import { pageSize, roomOf } from "./pages";
 import { growthOf, placedOf } from "./placed";
 import {
   alsoInOthers,
+  around,
+  boxOf,
   type Desk,
   type Handle,
   inReadingOrder,
@@ -180,6 +182,12 @@ export function useDesk(work: LayoutWork, language: string, readOnly: boolean, i
     copies = { ...copies, times: copies.times + 1 };
     add(draft, copies.fields, [copies.times * further, copies.times * further]);
   };
+  /** What was copied goes where one clicks with Alt, again and again. */
+  const stamp = (x: number, y: number) => {
+    if (readOnly || copies.fields.length === 0) return;
+    const { left, top } = around(copies.fields.map(boxOf));
+    add(draft, copies.fields, [Math.round(x - left), Math.round(y - top)]);
+  };
   const remove = () => {
     if (readOnly || keys.size === 0) return;
     const gone = all(draft, keys);
@@ -330,6 +338,7 @@ export function useDesk(work: LayoutWork, language: string, readOnly: boolean, i
     copy,
     cut,
     paste,
+    stamp,
     remove,
     lineUp,
     place: (x: number, y: number) => void place(x, y),

@@ -62,6 +62,23 @@
 }
 
 /* It keeps its line, so that the paper doesn't jump */
+.ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font-size: var(--text-small);
+}
+
+.ways dt {
+  font-weight: var(--bold);
+}
+
+.ways dd {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
 .told {
   min-height: 1.25rem;
   margin: 0;
