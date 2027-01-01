@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The pages of settings for reminders, and the messages of recall in the other languages of patients.
+
 import { useState } from "react";
 import { type Lists, prefOf, useLists } from "../../../app/lists";
 import { useSave } from "../../../app/saving";
 import { Card } from "../../../ui/Card";
 import { ChoiceField, NoteField, TextField } from "../../../ui/Field";
 import { useListsAgain, useSaid } from "../asking";
+import { useTyping } from "../draft";
 import { languageName, languagesIn } from "../preferences/languages";
 import type { Page, Row } from "../preferences/rows";
 import { SettingsPage } from "../preferences/SettingsPage";
@@ -77,12 +79,8 @@ function Translation({
   stored: string;
   readOnly: boolean;
 }) {
-  const [text, setText] = useState(stored);
-  const [given, setGiven] = useState(stored);
-  if (stored !== given) {
-    setGiven(stored);
-    setText(stored);
-  }
+  const { mine, set, newest } = useTyping({ text: stored });
+  const { text } = mine;
   const { save } = useSave("setLanguagePat");
   const again = useListsAgain();
   const said = useSaid();
@@ -90,10 +88,19 @@ function Translation({
   const fault = isSubject && text.length > 200 ? "Email subjects cannot be longer than 200 characters." : null;
   const store = async () => {
     if (text === stored || fault || readOnly) return;
+    const now = newest();
+    if (now.fault) return void said(now.fault);
     const saved = await save({ Body: { PrefName: row.name, Language: language, Translation: text } });
     if (said(saved, `${languageName(language)}: saved.`)) again("LanguagePats");
   };
-  const common = { label: row.text, hint: row.hint, fault, value: text, readOnly, onChange: setText };
+  const common = {
+    label: row.text,
+    hint: row.hint,
+    fault,
+    value: text,
+    readOnly,
+    onChange: (next: string) => set({ text: next }),
+  };
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: what is typed counts when one leaves the field, whichever of the two it is
     <div onBlur={() => void store()}>{isSubject ? <TextField {...common} /> : <NoteField {...common} rows={3} />}</div>

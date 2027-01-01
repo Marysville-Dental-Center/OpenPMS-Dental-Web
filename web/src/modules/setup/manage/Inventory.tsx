@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Inventory Setup (FormInventorySetup.cs), and which materials a procedure uses by default (FormSupplyProcCodes.cs).
+
 import { useState } from "react";
+import { ask } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
@@ -15,6 +17,7 @@ import { Loading } from "../../../ui/States";
 import { faultText } from "../asking";
 import { CodesField } from "../CodesField";
 import { type Code, codeOf } from "../codes";
+import { changedSince } from "../draft";
 import { EditList } from "../EditList";
 import { RecordPanel } from "../RecordPanel";
 import styles from "../Setup.module.css";
@@ -40,6 +43,11 @@ export const quantityIn = (text: string): number | null => {
   return text.trim() && Number.isFinite(read) && rounded > 0 ? rounded : null;
 };
 
+const materialsIn = (rows: readonly Schemas["SupplyProcCode"][]): readonly Material[] =>
+  rows
+    .toSorted((one, other) => (one.ItemOrder ?? 0) - (other.ItemOrder ?? 0))
+    .map((one) => ({ supply: one.SupplyNum ?? 0, quantity: String(one.Quantity) }));
+
 function Materials() {
   const { lists, error } = useLists("ProcedureCodes");
   const materials = useWhole("listSupplyProcCodes", {}, { types: ["supplyproccode.*"] });
@@ -59,11 +67,7 @@ function Materials() {
         key={code?.CodeNum ?? 0}
         code={code}
         codes={lists.ProcedureCodes}
-        first={(now) =>
-          (byCode.get(now) ?? [])
-            .toSorted((one, other) => one.ItemOrder - other.ItemOrder)
-            .map((one) => ({ supply: one.SupplyNum ?? 0, quantity: String(one.Quantity) }))
-        }
+        first={(now) => materialsIn(byCode.get(now) ?? [])}
         readOnly={Boolean(allowed.needs || allowed.why)}
         onSaved={materials.refetch}
         onClose={close}
@@ -130,7 +134,7 @@ function MaterialsPanel({
 }) {
   const { save, isSaving } = useSave("replaceSupplyProcCodes");
   const [known, setKnown] = useState<ReadonlyMap<number, Supply>>(new Map());
-  const start = code ? first(code.CodeNum) : [];
+  const [start] = useState(() => (code ? first(code.CodeNum) : []));
   const SupplyNums = start.map(({ supply }) => supply);
   const named = useApi("listSupplies", { Query: { SupplyNums, Limit: 1000 } }, { isOn: SupplyNums.length > 0 });
   const nameOf = (key: number): string => {
@@ -144,6 +148,16 @@ function MaterialsPanel({
       SupplyNum: supply,
       Quantity: quantityIn(quantity) ?? 0,
     }));
+    // The code has no version: what stands there now has to be what was shown.
+    try {
+      const { data } = await ask("listSupplyProcCodes", { Query: { CodeNum, Limit: 1000 } });
+      if (JSON.stringify(materialsIn(data.Items.filter((one) => one.CodeNum === CodeNum))) !== JSON.stringify(start)) {
+        onSaved();
+        return changedSince;
+      }
+    } catch (error) {
+      return faultText(error);
+    }
     const sent = await save({ Body: { CodeNum, Items } });
     onSaved();
     return sent.ok ? null : faultText(sent.error);

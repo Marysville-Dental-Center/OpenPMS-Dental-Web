@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A page of the settings that the server keeps for one part of the program, in cards, with the bar that saves what was changed.
+
 import { useState } from "react";
 import { ApiError } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
@@ -16,6 +17,7 @@ import { CheckField, ChoiceField, SwitchField, TextField } from "../../../ui/Fie
 import { PickField, PickManyField } from "../../../ui/PickField";
 import { Failed, Loading } from "../../../ui/States";
 import { faultText } from "../asking";
+import { bothChanged } from "../draft";
 import { EditList } from "../EditList";
 import look from "../preferences/Preferences.module.css";
 import styles from "../Setup.module.css";
@@ -174,6 +176,8 @@ function Ready({
   const { save, isSaving } = useSave("updateSettingValues");
   const tell = useTell();
   const [typed, setTyped] = useState<Readonly<Record<string, Typed>>>({});
+  /** As they were when somebody began to type; the values themselves are read anew meanwhile. */
+  const [began, setBegan] = useState<typeof values | null>(null);
   const [told, setTold] = useState<Readonly<Record<string, string>>>({});
   const [hasTried, setTried] = useState(false);
   /** What was typed and isn't what is stored. */
@@ -193,6 +197,12 @@ function Ready({
     setTried(true);
     const all = changed.map((entry) => [entry.Key, read(entry, typed[entry.Key] ?? null)] as const);
     if (all.some(([, found]) => "fault" in found)) return;
+    const both = changed.filter((entry) => began && !isSame(storedOf(entry, began), storedOf(entry, values)));
+    if (both.length > 0) {
+      setTold(Object.fromEntries(both.map(({ Key }) => [Key, bothChanged])));
+      return setBegan(values);
+    }
+    // Compared with this version: what others changed beside mine stays.
     const Values = Object.fromEntries(all.map(([key, found]) => [key, "value" in found ? found.value : null]));
     const saved = await save({ Query: { Part }, Body: { Values } }, { etag });
     if (!saved.ok) {
@@ -203,6 +213,7 @@ function Ready({
     }
     await onSaved();
     setTyped({});
+    setBegan(null);
     setTold({});
     setTried(false);
     tell({ kind: "done", text: "Saved." });
@@ -242,6 +253,7 @@ function Ready({
                     records={records}
                     onChange={(next) => {
                       setTyped({ ...typed, [entry.Key]: next });
+                      setBegan(began ?? values);
                       const { [entry.Key]: _, ...others } = told;
                       setTold(others);
                     }}
@@ -261,6 +273,7 @@ function Ready({
           <Button
             onPress={() => {
               setTyped({});
+              setBegan(null);
               setTold({});
               setTried(false);
             }}

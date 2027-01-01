@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // For tests only: the whole app at one address, with the made-up settings behind it.
-import { cleanup, configure, render } from "@testing-library/react";
+import { cleanup, configure, act as reactAct, render } from "@testing-library/react";
 import { vi } from "vitest";
 import { Frame } from "../../app/Frame";
 import { makeSetup } from "./made-up/setup.mjs";
@@ -61,13 +61,36 @@ export function openAt(
       ServerDateTime: now,
     }),
   };
+  const streams = new Set<EventTarget>();
   vi.stubGlobal(
     "EventSource",
-    class {
-      addEventListener() {}
-      close() {}
+    class extends EventTarget {
+      constructor() {
+        super();
+        streams.add(this);
+      }
+      close() {
+        streams.delete(this);
+      }
     },
   );
+  let events = 0;
+  const put = (name: string, given: Record<string, unknown>, number?: number, query: Record<string, string> = {}) =>
+    made.routes[name]?.(2, given, number, made.etagOf(name, number), query);
+  /** A colleague has changed something: `act` does it, and the stream says that there was an event of this type. */
+  const theySave = async (Type: string, act: (save: typeof put) => unknown) => {
+    act(put);
+    events += 1;
+    const data = JSON.stringify({ EventNum: events, Type, ServerDateTime: now });
+    await vi.waitFor(() => {
+      if (streams.size === 0) throw new Error("Nobody listens.");
+    });
+    await reactAct(async () => {
+      for (const one of streams) one.dispatchEvent(new MessageEvent("change", { data }));
+      // Changes that come close together are one read.
+      await new Promise((done) => setTimeout(done, 300));
+    });
+  };
   vi.stubGlobal("fetch", async (to: string, how: { method?: string; headers?: HeadersInit; body?: string } = {}) => {
     const { method = "GET", body } = how;
     const { pathname, searchParams } = new URL(to, "http://localhost");
@@ -103,5 +126,5 @@ export function openAt(
   });
   window.history.replaceState(null, "", address);
   render(<Frame />);
-  return { ...made, asked, last: (name: string) => asked.findLast((one) => one.name === name) };
+  return { ...made, asked, theySave, last: (name: string) => asked.findLast((one) => one.name === name) };
 }

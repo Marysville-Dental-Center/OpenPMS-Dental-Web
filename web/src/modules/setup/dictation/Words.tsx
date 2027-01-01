@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The words of an exam and their codes (FrmDictationSetup.Words.cs, FrmDictationWordEdit).
-import { useState } from "react";
+
 import { type Lists, useLists } from "../../../app/lists";
 import { useSidePanel, useUnsaved } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
@@ -13,6 +13,7 @@ import { Mark } from "../../../ui/Mark";
 import { useListsAgain, useSaid } from "../asking";
 import { CodesField } from "../CodesField";
 import { codeOf } from "../codes";
+import { useTyping } from "../draft";
 import { EditList } from "../EditList";
 import { ListPage } from "../ListPage";
 import look from "../preferences/Preferences.module.css";
@@ -63,14 +64,12 @@ function Table({ lists }: { lists: Lists<"ForkSettings" | "ProcedureCodes" | "De
   const said = useSaid();
   const storedOf = (name: string) => lists.ForkSettings.find(({ SettingKey }) => SettingKey === name)?.SettingValue;
   const stored = storedOf(key) ?? "";
-  const read = readChoices(stored);
   const finding = (storedOf(findingKey) ?? "").trim();
-  const [typed, setTyped] = useState<readonly Choice[] | null>(null);
-  const [typedFinding, setFinding] = useState<string | null>(null);
-  const choices = typed ?? read ?? [];
-  const nowFinding = typedFinding ?? finding;
-  const hasOther = typed !== null && choicesText(typed) !== choicesText(read ?? []);
-  const isChanged = hasOther || nowFinding !== finding;
+  const { mine, isChanged, set, newest, reset } = useTyping({ codes: stored, finding });
+  const read = readChoices(mine.codes);
+  const choices = read ?? [];
+  /** On the choices as they are then. */
+  const take = (next: Choice) => set(({ codes }) => ({ codes: choicesText(withCode(readChoices(codes) ?? [], next)) }));
   useUnsaved(isChanged);
   const allowed = missing("Setup");
   const readOnly = Boolean(allowed.needs || allowed.why);
@@ -89,24 +88,27 @@ function Table({ lists }: { lists: Lists<"ForkSettings" | "ProcedureCodes" | "De
         line={line}
         codes={offered}
         readOnly={readOnly}
-        onTake={(next) => setTyped(withCode(choices, next))}
+        onTake={take}
         onClose={close}
       />,
       // The codes that one has taken already stay, and are saved together.
       { keepsPage: true },
     );
   const store = async () => {
+    const now = newest();
+    if (now.fault) return void said(now.fault);
     const ProgramSettings = [
-      ...(hasOther ? [{ SettingKey: key, SettingValue: choicesText(choices), ValueOld: storedOf(key) ?? null }] : []),
-      ...(nowFinding !== finding
-        ? [{ SettingKey: findingKey, SettingValue: nowFinding, ValueOld: storedOf(findingKey) ?? null }]
+      ...(now.mine.codes !== stored
+        ? [{ SettingKey: key, SettingValue: now.mine.codes, ValueOld: storedOf(key) ?? null }]
+        : []),
+      ...(now.mine.finding !== finding
+        ? [{ SettingKey: findingKey, SettingValue: now.mine.finding, ValueOld: storedOf(findingKey) ?? null }]
         : []),
     ];
     const sent = await save({ Body: { ProgramSettings } });
     again("ForkSettings");
     if (!said(sent, "The codes are saved.")) return;
-    setTyped(null);
-    setFinding(null);
+    reset();
   };
   return (
     <>
@@ -151,7 +153,7 @@ function Table({ lists }: { lists: Lists<"ForkSettings" | "ProcedureCodes" | "De
               text: "Take Code Away",
               ...allowed,
               ...(!line.code && { why: "It has none." }),
-              onSelect: () => setTyped(withCode(choices, { ...line, code: "" })),
+              onSelect: () => take({ ...line, code: "" }),
             },
           ]}
         />
@@ -162,9 +164,9 @@ function Table({ lists }: { lists: Lists<"ForkSettings" | "ProcedureCodes" | "De
           hint="Without one a finding is a line in the visit's note only."
           isOne
           codes={offered}
-          value={nowFinding ? [nowFinding] : []}
+          value={mine.finding ? [mine.finding] : []}
           readOnly={readOnly}
-          onChange={([next = ""]) => setFinding(next)}
+          onChange={([next = ""]) => set({ finding: next })}
         />
       </Card>
       {isChanged && (
@@ -179,14 +181,7 @@ function Table({ lists }: { lists: Lists<"ForkSettings" | "ProcedureCodes" | "De
           >
             Save
           </Button>
-          <Button
-            onPress={() => {
-              setTyped(null);
-              setFinding(null);
-            }}
-          >
-            Discard
-          </Button>
+          <Button onPress={reset}>Discard</Button>
         </section>
       )}
     </>

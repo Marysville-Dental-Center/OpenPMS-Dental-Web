@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Card Processors: all of them with their state, and the settings of one. Each is also in Program Links.
+
 import { useState } from "react";
 import { ask as read } from "../../../api/client";
 import { useAddress } from "../../../app/address";
@@ -16,6 +17,7 @@ import { ChoiceField, SwitchField, TextField } from "../../../ui/Field";
 import { Mark } from "../../../ui/Mark";
 import { Loading, Locked } from "../../../ui/States";
 import { faultText, useListsAgain } from "../asking";
+import { bothChanged } from "../draft";
 import { EditList } from "../EditList";
 import { ListPage } from "../ListPage";
 import look from "../preferences/Preferences.module.css";
@@ -152,6 +154,9 @@ function Settings({
   const [clinic, setClinic] = useState(0);
   const [draft, setDraft] = useState<Draft>({});
   const [isEnabled, setEnabled] = useState<boolean | null>(null);
+  /** As it was when somebody began to type; the settings themselves are read anew meanwhile. */
+  const [began, setBegan] = useState<{ whole: Whole; etag: string | null; Enabled: boolean } | null>(null);
+  const now = { whole, etag, Enabled: program.Enabled };
   const [said, setSaid] = useState<{ kind: "done" | "danger"; text: string } | null>(null);
   const isNowOn = isEnabled ?? program.Enabled;
   const { Properties, Secrets } = changesOf(whole, processor, draft);
@@ -161,10 +166,12 @@ function Settings({
   const put = (field: Field, value: string | null) => {
     const { [keyOf(field, clinic)]: _, ...others } = draft;
     setDraft(value === null ? others : { ...others, [keyOf(field, clinic)]: value });
+    setBegan(began ?? now);
     setSaid(null);
   };
   const discard = () => {
     setDraft({});
+    setBegan(null);
     setEnabled(null);
     setSaid(null);
   };
@@ -206,6 +213,22 @@ function Settings({
       (isNowOn && !program.Enabled ? conflictOf(processor.id, enabled) : null) ??
       faultIn(whole, processor, draft, isNowOn, hasClinics ? looked : clinics);
     if (fault) return setSaid({ kind: "danger", text: fault });
+    // What is saved of a key nobody is told, so of these only that something changed is known.
+    const isBoth =
+      began !== null &&
+      ((isEnabled !== null && began.Enabled !== program.Enabled) ||
+        (Secrets.length > 0 && began.etag !== etag) ||
+        processor.fields.some((field) =>
+          clinics.some(
+            (one) =>
+              draft[keyOf(field, one.clinic)] !== undefined &&
+              storedOf(began.whole, field, one.clinic) !== storedOf(whole, field, one.clinic),
+          ),
+        ));
+    if (isBoth) {
+      setBegan(now);
+      return setSaid({ kind: "danger", text: bothChanged });
+    }
     const TurnOffOnlinePayments = await othersOnline();
     if (!TurnOffOnlinePayments) return;
     const sent = await save(
@@ -224,6 +247,7 @@ function Settings({
     await onSaved();
     if (!sent.ok) return setSaid({ kind: "danger", text: faultText(sent.error) });
     setDraft({});
+    setBegan(null);
     setEnabled(null);
     setSaid({ kind: "done", text: `${processor.title} is saved.` });
   };

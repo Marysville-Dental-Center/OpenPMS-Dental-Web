@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Insurance Blue Book (FormInsBlueBookRules.cs, FormInsBlueBookRuleEdit.cs): what insurance out of network will allow, by what it paid before.
+
 import { useState } from "react";
 import { useApi } from "../../../app/data";
 import { isPrefOn, prefOf, useLists } from "../../../app/lists";
@@ -15,6 +16,7 @@ import { ChoiceField, SwitchField, TextField } from "../../../ui/Field";
 import { Segments } from "../../../ui/Segments";
 import { Loading } from "../../../ui/States";
 import { faultText, useListsAgain } from "../asking";
+import { useTyping } from "../draft";
 import { EditList } from "../EditList";
 import setup from "../Setup.module.css";
 import styles from "./Insurance.module.css";
@@ -39,24 +41,23 @@ export function BlueBookPage() {
       .toSorted((one, other) => one.ItemOrder - other.ItemOrder)
       .map((rule) => ({ rule, limit: String(rule.LimitValue) })),
   };
-  return <Page key={JSON.stringify(stored)} stored={stored} onSaved={() => void answer.refetch()} />;
+  return <Page stored={stored} onSaved={() => void answer.refetch()} />;
 }
 
 function Page({ stored, onSaved }: { stored: BlueBook; onSaved: () => void }) {
-  const [draft, setDraft] = useState(stored);
+  const { mine: draft, isChanged, set: put, newest, reset } = useTyping(stored);
   const [fault, setFault] = useState<string | null>(null);
   const { missing, may } = useRights();
   const { save, isSaving } = useSave("saveInsBlueBookRules");
   const again = useListsAgain();
   const ask = useAsk();
   const tell = useTell();
-  const isChanged = JSON.stringify(draft) !== JSON.stringify(stored);
   useUnsaved(isChanged);
   const isLocked = !may("Setup");
   const why = isLocked ? "You may look at it only." : undefined;
   const isBlueBook = draft.feature === "BlueBook";
   const set = (change: Partial<BlueBook>) => {
-    setDraft({ ...draft, ...change });
+    put(change);
     setFault(null);
   };
   const setRule = (rule: Rule, change: { LimitType?: Rule["LimitType"]; limit?: string }) =>
@@ -73,18 +74,22 @@ function Page({ stored, onSaved }: { stored: BlueBook; onSaved: () => void }) {
   const store = async () => {
     const wrong = blueBookFault(draft);
     if (wrong) return setFault(wrong);
-    const isLegacy = draft.feature === "LegacyBlueBook";
+    // They are saved all together, so the others go along as they are now.
+    const now = newest();
+    if (now.fault) return setFault(now.fault);
+    const { feature, percent, usesPlan, method, rules } = now.mine;
+    const isLegacy = feature === "LegacyBlueBook";
     const text =
       "Allowed fee schedules will now be set up for all insurance plans that do not already have one. The name of each fee schedule will exactly match the name of the carrier. Once created, allowed fee schedules can be easily managed from the fee schedules window.";
     const GenerateAllowedFeeScheds =
       isLegacy && (await ask({ title: "Set up fee schedules?", text, yes: "Set them up", no: "Not now" }));
     const saved = await save({
       Body: {
-        AllowedFeeSchedsAutomate: draft.feature,
-        InsBlueBookUcrFeePercent: Number(draft.percent),
-        InsBlueBookUsePlanNumOverride: draft.usesPlan,
-        InsBlueBookAllowedFeeMethod: draft.method,
-        Rules: rulesTo(draft.rules),
+        AllowedFeeSchedsAutomate: feature,
+        InsBlueBookUcrFeePercent: Number(percent),
+        InsBlueBookUsePlanNumOverride: usesPlan,
+        InsBlueBookAllowedFeeMethod: method,
+        Rules: rulesTo(rules),
         GenerateAllowedFeeScheds,
       },
     });
@@ -213,7 +218,7 @@ function Page({ stored, onSaved }: { stored: BlueBook; onSaved: () => void }) {
         >
           Save
         </Button>
-        {isChanged && <Button onPress={() => setDraft(stored)}>Discard</Button>}
+        {isChanged && <Button onPress={reset}>Discard</Button>}
       </div>
     </>
   );

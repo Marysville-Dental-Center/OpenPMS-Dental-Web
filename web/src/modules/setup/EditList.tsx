@@ -230,6 +230,8 @@ function TextCell<Row>({
 }) {
   const own = column.text(row);
   const [text, setText] = useState<string | null>(null);
+  /** The row as it was when one began to type: a colleague may save another word meanwhile. */
+  const [began, setBegan] = useState({ row, own });
   const [fault, setFault] = useState<string | null>(null);
   const isSaving = useRef(false);
   const look = isFirst ? styles.name : styles.word;
@@ -240,16 +242,19 @@ function TextCell<Row>({
         type="button"
         className={look}
         aria-label={`${name}: ${own || "empty"}. Change it`}
-        onClick={() => setText(own)}
+        onClick={() => {
+          setText(own);
+          setBegan({ row, own });
+        }}
       >
         {own || <span className={styles.empty}>—</span>}
       </button>
     );
   const end = async () => {
     if (isSaving.current) return;
-    if (text === own) return setText(null);
+    if (text === began.own) return setText(null);
     isSaving.current = true;
-    const wrong = await column.onSave(row, text);
+    const wrong = await column.onSave(began.row, text);
     isSaving.current = false;
     setFault(wrong);
     if (!wrong) setText(null);

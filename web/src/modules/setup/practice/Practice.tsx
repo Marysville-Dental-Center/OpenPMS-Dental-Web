@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Setup > Practice (FormPractice.cs). The bank's number isn't among the lists, which everybody has, so it is read and saved by itself.
-import { useState } from "react";
+
 import { useApi } from "../../../app/data";
 import { useUnsaved } from "../../../app/panel";
 import { useSave } from "../../../app/saving";
@@ -9,6 +9,7 @@ import { Card } from "../../../ui/Card";
 import { NoteField } from "../../../ui/Field";
 import { Loading } from "../../../ui/States";
 import { faultText, useSaid } from "../asking";
+import { useTyping } from "../draft";
 import { groupsShown } from "../preferences/edit";
 import { Changed, Groups } from "../preferences/Settings";
 import { usePreferences } from "../preferences/usePreferences";
@@ -41,16 +42,17 @@ function Bank({ isLocked }: { isLocked: boolean }) {
     { old: { types: ["preference.*"] } },
   );
   const stored = data ? (data.data.Items[0]?.ValueString ?? "") : null;
-  const [typed, setTyped] = useState<string | null>(null);
+  const { mine, isChanged, set, newest, reset } = useTyping({ text: stored ?? "" });
+  const { text } = mine;
   const { save, isSaving } = useSave("savePreferences");
   const said = useSaid();
-  const text = typed ?? stored ?? "";
-  const isChanged = typed !== null && typed !== stored;
   useUnsaved(isChanged);
   const store = async () => {
+    const { fault } = newest();
+    if (fault) return void said(fault);
     const saved = await save({ Body: { Items: [{ PrefName: name, ValueString: text, ValueOld: stored }] } });
     await refetch();
-    if (said(saved, "The bank's number is saved.")) setTyped(null);
+    if (said(saved, "The bank's number is saved.")) reset();
   };
   return (
     <Card title="Bank">
@@ -64,14 +66,14 @@ function Bank({ isLocked }: { isLocked: boolean }) {
             rows={3}
             value={text}
             readOnly={isLocked}
-            onChange={setTyped}
+            onChange={(next) => set({ text: next })}
           />
           {isChanged && (
             <div className={styles.line}>
               <Button kind="primary" busy={isSaving} onPress={() => void store()}>
                 Save the bank
               </Button>
-              <Button onPress={() => setTyped(null)}>Discard</Button>
+              <Button onPress={reset}>Discard</Button>
             </div>
           )}
         </>

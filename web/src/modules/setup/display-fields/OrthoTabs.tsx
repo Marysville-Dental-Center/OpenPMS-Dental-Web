@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Ortho Chart Tabs (FormOrthoChartSetup.cs, FrmOrthoChartTabEdit.xaml.cs): their names and their order. One is hidden, never deleted.
+
 import { useState } from "react";
 import type { ListRows } from "../../../app/lists";
+import { useLists } from "../../../app/lists";
 import { useUnsaved } from "../../../app/panel";
 import { useSave } from "../../../app/saving";
 import { Button } from "../../../ui/Button";
 import { Panel } from "../../../ui/Panel";
 import { faultText, useListsAgain } from "../asking";
+import { changedSince } from "../draft";
 import { EditList } from "../EditList";
 
 type Tab = ListRows["OrthoChartTabs"];
@@ -23,6 +26,7 @@ export function OrthoTabs({ tabs, onClose }: { tabs: readonly Tab[]; onClose: ()
   );
   const [rows, setRows] = useState(start);
   const [fault, setFault] = useState<string | null>(null);
+  const newest = useLists("OrthoChartTabs").lists?.OrthoChartTabs;
   const { save, isSaving } = useSave("replaceOrthoChartTabs");
   const again = useListsAgain();
   useUnsaved(rows !== start);
@@ -30,12 +34,19 @@ export function OrthoTabs({ tabs, onClose }: { tabs: readonly Tab[]; onClose: ()
     setRows(rows.map((one) => (one.key === row.key ? { ...one, ...more } : one)));
     setFault(null);
   };
+  /** All of them are saved together: a name that a colleague has given meanwhile isn't taken back. */
+  const isOther = (row: Row) => {
+    const now = newest?.find((one) => one.OrthoChartTabNum === row.key);
+    return now !== undefined && (now.TabName !== row.TabName || now.IsHidden !== row.IsHidden);
+  };
   const store = async () => {
     const wrong = rows.some(({ TabName }) => !TabName.trim())
       ? "Each tab needs a name."
       : rows.every(({ IsHidden }) => IsHidden)
         ? "At least one tab must not be hidden."
-        : null;
+        : start.some(isOther)
+          ? changedSince
+          : null;
     setFault(wrong);
     if (wrong) return;
     const Items = rows.map(({ key, ...one }) => ({ ...(key > 0 && { OrthoChartTabNum: key }), ...one }));

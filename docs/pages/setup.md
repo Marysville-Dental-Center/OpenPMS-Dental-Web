@@ -23,7 +23,8 @@ The same for all of them (`EditList.tsx`, `RecordPanel.tsx`).
 | Color, Hidden | They count at once |
 | Order | Drag the row at its handle; or `Alt` and the arrow keys there |
 | Everything else | A click on the name, or **…**, opens the panel with all fields |
-| Two people at once | Before a save the row is read. When somebody else has changed the same field, nothing is written and the page says so |
+| Two people at once | Before a save the row is read. When somebody else has changed the same field, nothing is written and the page says so. On a page that stays open (`useTyping` in `draft.ts`) what only one of the two has changed goes together by itself; where both have, it is said before anything is written, and saving again puts one's own in place of theirs |
+| What is sent | Only what somebody has changed, never what the page happened to show. What the server takes only as a whole goes as it is at that moment |
 | What uses it | The server asks, in the words of the Windows app; nothing is saved without the answer |
 
 ## Definitions

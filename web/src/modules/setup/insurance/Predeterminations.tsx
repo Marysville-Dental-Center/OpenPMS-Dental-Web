@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Predeterminations (FormPredeterminationSetup.cs): which codes are asked about, and what the server does until the answer is there.
+
 import { useState } from "react";
 import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
@@ -13,6 +14,7 @@ import { ChoiceField, TextField } from "../../../ui/Field";
 import { Loading } from "../../../ui/States";
 import { faultText } from "../asking";
 import { codeOf } from "../codes";
+import { useTyping } from "../draft";
 import { preAuthOf } from "../lists/carrier";
 import { SettingsPage } from "../preferences/SettingsPage";
 import setup from "../Setup.module.css";
@@ -97,7 +99,6 @@ function Job({ number }: { number: number }) {
     .toSorted((one, other) => one.text.localeCompare(other.text));
   return (
     <Form
-      key={JSON.stringify(settings)}
       number={number}
       settings={settings}
       etag={answer.data.etag}
@@ -128,24 +129,25 @@ function Form({
   taskLists: readonly { value: number; text: string }[];
   onSaved: () => void;
 }) {
-  const first = followUpOf(settings);
-  const [draft, setDraft] = useState(first);
+  const { mine: draft, isChanged, set: put, newest, reset } = useTyping(followUpOf(settings));
   const [fault, setFault] = useState<string | null>(null);
   const { save, isSaving } = useSave("updateWorkflowJob");
   const tell = useTell();
-  const isChanged = JSON.stringify(draft) !== JSON.stringify(first);
   useUnsaved(isChanged);
   const set = (change: Partial<FollowUp>) => {
-    setDraft({ ...draft, ...change });
+    put(change);
     setFault(null);
   };
   const store = async () => {
     const wrong = followUpFault(draft);
     if (wrong) return setFault(wrong);
-    const saved = await save({ Path: { JobNum: number }, Body: { Settings: followUpTo(draft, settings) } }, { etag });
+    const now = newest();
+    if (now.fault) return setFault(now.fault);
+    const Settings = followUpTo(now.mine, settings);
+    const saved = await save({ Path: { JobNum: number }, Body: { Settings } }, { etag });
+    onSaved();
     if (!saved.ok) return setFault(faultText(saved.error));
     tell({ kind: "done", text: "The follow-up is saved." });
-    onSaved();
   };
   const isThere = draft.TaskListNum === 0 || taskLists.some(({ value }) => value === draft.TaskListNum);
   return (
@@ -182,7 +184,7 @@ function Form({
           <Button kind="primary" busy={isSaving} onPress={() => void store()}>
             Save the follow-up
           </Button>
-          <Button onPress={() => setDraft(first)}>Discard the follow-up</Button>
+          <Button onPress={() => reset()}>Discard the follow-up</Button>
         </div>
       )}
     </>

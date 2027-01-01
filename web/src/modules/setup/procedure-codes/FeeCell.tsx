@@ -23,19 +23,15 @@ export function FeeCell({
   why?: string | undefined;
   /** Its name for `onMove`. */
   cell: string;
-  /** False when the field is to show again what was there. */
   onDone: (text: string) => Promise<boolean>;
   onMove: (by: 1 | -1) => void;
 }) {
-  const [typed, setTyped] = useState(text);
-  const [given, setGiven] = useState(text);
-  if (text !== given) {
-    setGiven(text);
-    setTyped(text);
-  }
+  /** What is typed, and the fee over which it is typed: with that it is saved, also when a colleague's came meanwhile. */
+  const [now, setNow] = useState<{ typed: string; over: string; save: typeof onDone } | null>(null);
+  const typed = now?.typed ?? text;
   const done = async () => {
-    if (typed.trim() === text || why) return setTyped(text);
-    if (!(await onDone(typed))) setTyped(text);
+    if (now && now.typed.trim() !== now.over && !why) await now.save(now.typed);
+    setNow(null);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     const by = event.key === "Enter" || event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : null;
@@ -43,11 +39,11 @@ export function FeeCell({
       event.preventDefault();
       onMove(by);
     }
-    if (event.key !== "Escape" || typed === text) return;
+    if (event.key !== "Escape" || !now) return;
     // Only what was typed is given up, and not the page or panel around it.
     event.stopPropagation();
     event.nativeEvent.stopImmediatePropagation();
-    setTyped(text);
+    setNow(null);
   };
   return (
     <span className={styles.fee} title={why ?? title}>
@@ -60,7 +56,7 @@ export function FeeCell({
         readOnly={why !== undefined}
         value={typed}
         onFocus={(event) => event.target.select()}
-        onChange={(event) => setTyped(event.target.value)}
+        onChange={(event) => setNow({ typed: event.target.value, over: now?.over ?? text, save: now?.save ?? onDone })}
         onBlur={() => void done()}
         onKeyDown={onKeyDown}
       />

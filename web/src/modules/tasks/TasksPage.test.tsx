@@ -178,10 +178,7 @@ test("options are kept for the person, the filter for the list", async () => {
   fireEvent.click(panel().getByRole("button", { name: "Save" }));
   await waitFor(() => expect(last("GET /api/v1/tasks/View")?.query.FinishedSince).toBeDefined());
   expect(last("POST /api/v1/userodprefs/Set")?.body).toEqual({
-    Items: [
-      { FkeyType: "TaskCollapse", ValueString: "1" },
-      { FkeyType: "TaskBlockedMakeSound", ValueString: "0" },
-    ],
+    Items: [{ FkeyType: "TaskCollapse", ValueString: "1" }],
   });
 });
 

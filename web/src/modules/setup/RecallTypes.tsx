@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Recall Types (FormRecallTypes.cs, FormRecallTypeEdit.cs): what brings patients back, after which time, and Recall Sync for all of them.
+
 import { useEffect, useState } from "react";
 import { ApiError } from "../../api/client";
 import { useApi } from "../../app/data";
@@ -18,6 +19,7 @@ import { Loading } from "../../ui/States";
 import { faultText, useListsAgain } from "./asking";
 import { CodesField } from "./CodesField";
 import { codeOf, codesIn } from "./codes";
+import { changedSince } from "./draft";
 import { type EditColumn, EditList } from "./EditList";
 import { ListPage } from "./ListPage";
 import { PatternField } from "./PatternField";
@@ -55,7 +57,10 @@ const table: Table<"RecallTypeNum"> = {
 };
 
 const missingCode = "(missing code)";
-const triggersOf = ({ RecallTriggers, ProcedureCodes }: Practice, number: number): readonly string[] =>
+const triggersOf = (
+  { RecallTriggers, ProcedureCodes }: Lists<"RecallTriggers" | "ProcedureCodes">,
+  number: number,
+): readonly string[] =>
   RecallTriggers.filter(({ RecallTypeNum }) => RecallTypeNum === number).map(
     (one) => ProcedureCodes.find(({ CodeNum }) => CodeNum === one.CodeNum)?.ProcCode ?? missingCode,
   );
@@ -164,7 +169,7 @@ function TypePanel(props: {
 function TypeForm({
   row,
   number,
-  blockouts,
+  blockouts: blockoutsNow,
   practice,
   readOnly,
   onSaved,
@@ -179,6 +184,9 @@ function TypeForm({
   onSaved: () => void;
   onClose: () => void;
 }) {
+  // As they were when it was opened.
+  const [blockouts] = useState(blockoutsNow);
+  const newest = useLists("RecallTriggers", "ProcedureCodes").lists;
   const pref = (name: string) => prefOf(practice.Prefs, name);
   const own = specialOf(pref, number);
   const count = useCount(number);
@@ -219,6 +227,15 @@ function TypeForm({
         ? specialFault("None", { special: own, count: count ?? 1 }, 0)
         : specialFault(draft.special, { special: own, count: count ?? 1 }, counts[draft.special] ?? 1);
     if (change) return change;
+    // Triggers and blockouts have no version: what is to be changed has to be still as it was shown.
+    const triggers = draft.special === "ChildProphy" ? [] : draft.triggers;
+    const isOld = (now: string, before: readonly unknown[], mine: readonly unknown[]) =>
+      before.join() !== mine.join() && now !== before.join() && now !== mine.join();
+    if (
+      (newest && isOld(triggersOf(newest, number).join(), first.triggers, triggers)) ||
+      isOld(blockoutsNow.join(), blockouts, draft.blockouts)
+    )
+      return changedSince;
     const body = bodyOf(draft);
     let key = saved;
     if (key === 0) {
@@ -230,7 +247,6 @@ function TypeForm({
       const fault = await save(row, changed(body, row));
       if (fault) return fault;
     }
-    const triggers = draft.special === "ChildProphy" ? [] : draft.triggers;
     if (triggers.join() !== first.triggers.join()) {
       // One whose code is gone goes with the save.
       const CodeNums = triggers.flatMap((one) => codeOf(practice.ProcedureCodes, one)?.CodeNum ?? []);

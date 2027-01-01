@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The part of Electronic Billing that each clinic can have for itself. It is saved by itself: the sign-in goes into the API's key store and is
 // never shown again.
+
 import { useState } from "react";
 import { ask as askApi } from "../../../api/client";
 import { useApi } from "../../../app/data";
@@ -14,7 +15,9 @@ import { useAsk } from "../../../ui/Dialog";
 import { ChoiceField, Fields, TextField } from "../../../ui/Field";
 import { Loading } from "../../../ui/States";
 import { faultText, versionFor } from "../asking";
+import { useTyping } from "../draft";
 import styles from "../preferences/Preferences.module.css";
+import { changed as onlyChanged } from "../table";
 import { addresses, type Draft, draftOf, type Ebill, rowOf } from "./ebill";
 
 interface Props {
@@ -93,18 +96,16 @@ function Account({
   onSaved,
 }: Props & { clinic: number; practice: Ebill; own: Ebill | undefined; onSaved: () => void }) {
   const first = draftOf(own, practice, hasClinics);
-  const [changed, setChanged] = useState<Partial<Draft>>({});
+  const { mine: draft, isChanged, set: put, newest, reset } = useTyping<Draft>(first);
   const create = useSave("createEbill");
   const update = useSave("updateEbill");
   const signIn = useSave("setEbillCredentials");
   const [fault, setFault] = useState<string | null>(null);
   const ask = useAsk();
   const tell = useTell();
-  const draft = { ...first, ...changed };
-  const isChanged = (Object.keys(draft) as (keyof Draft)[]).some((name) => draft[name] !== first[name]);
   useUnsaved(isChanged);
   const set = (change: Partial<Draft>) => {
-    setChanged({ ...changed, ...change });
+    put(change);
     setFault(null);
   };
   const isKept = own?.HasCredentials ?? false;
@@ -113,17 +114,19 @@ function Account({
   const putSignIn = (EbillNum: number, UserName: string | null, Password: string | null) =>
     signIn.save({ Path: { EbillNum }, Body: { UserName, Password } });
   const save = async () => {
-    const { UserName, Password } = draft;
+    const now = newest();
+    if (now.fault) return setFault(now.fault);
+    const { UserName, Password } = now.mine;
     if (Boolean(UserName) !== Boolean(Password)) return setFault("A sign-in needs the user name and the password.");
-    const row = rowOf(draft, clinic, practice);
+    const row = rowOf(now.mine, clinic, practice);
     let key = own?.EbillNum ?? 0;
     if (own) {
-      const isOther = (Object.keys(row) as (keyof typeof row)[]).some((name) => row[name] !== own[name]);
-      if (isOther) {
+      const Body = onlyChanged<Partial<Ebill>>(row, own);
+      if (Object.keys(Body).length > 0) {
         const Path = { EbillNum: key };
-        const { etag, fault: old } = await versionFor<object>(() => askApi("getEbill", { Path }), own, row);
+        const { etag, fault: old } = await versionFor<object>(() => askApi("getEbill", { Path }), own, Body);
         if (old) return setFault(old);
-        const saved = await update.save({ Path, Body: row }, { etag });
+        const saved = await update.save({ Path, Body }, { etag });
         if (!saved.ok) return setFault(faultText(saved.error));
       }
     } else {
@@ -138,7 +141,7 @@ function Account({
         return setFault(`The sign-in isn't saved. ${faultText(sent.error)}`);
       }
     }
-    setChanged({});
+    reset();
     onSaved();
     tell({ kind: "done", text: "The account is saved." });
   };
@@ -214,7 +217,7 @@ function Account({
           >
             Save the account
           </Button>
-          <Button onPress={() => setChanged({})}>Discard the account</Button>
+          <Button onPress={reset}>Discard the account</Button>
         </div>
       )}
     </>

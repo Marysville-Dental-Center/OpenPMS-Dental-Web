@@ -67,7 +67,7 @@ export function QuickPaste() {
   };
   const storeNow = async (next: readonly Category[]) => {
     const wrong = await store(next);
-    if (wrong) said({ ok: false, error: new Error(wrong) });
+    if (wrong) said(wrong);
   };
   const editNote = (note?: Note) =>
     now &&

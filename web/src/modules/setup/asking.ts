@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A save in Setup that the API answers with a question about what uses the thing: asked in words, and sent again with the answer.
+
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { ApiError } from "../../api/client";
@@ -9,6 +10,7 @@ import { useTell } from "../../app/notice";
 import { troubleOf } from "../../app/problems";
 import type { Saved } from "../../app/saving";
 import { useAsk } from "../../ui/Dialog";
+import { changedSince } from "./draft";
 
 /** What the API wants to know; the same request with it among `Confirm` is the answer yes. */
 const reasonOf = (error: unknown): string | null =>
@@ -53,11 +55,19 @@ export function useListsAgain(): (...names: readonly ListName[]) => void {
 }
 
 /** Says what went wrong, and whether it went well. */
-export function useSaid(): (saved: { ok: true } | { ok: false; error: unknown } | null, done?: string) => boolean {
+export function useSaid(): (
+  /** A text: what is wrong, in words already. */
+  saved: { ok: true } | { ok: false; error: unknown } | string | null,
+  done?: string,
+) => boolean {
   const tell = useTell();
   return useCallback(
     (saved, done) => {
       if (!saved) return false;
+      if (typeof saved === "string") {
+        tell({ kind: "danger", text: saved });
+        return false;
+      }
       if (!saved.ok) tell({ kind: "danger", text: faultText(saved.error) });
       else if (done) tell({ kind: "done", text: done });
       return saved.ok;
@@ -80,8 +90,7 @@ export async function versionFor<Row extends object>(
     const isOld = (Object.keys(change) as (keyof Row)[]).some(
       (name) => JSON.stringify(data[name] ?? null) !== JSON.stringify(shown[name] ?? null),
     );
-    const fault = "Someone else has changed this just now. Close it, look at it, and change it again.";
-    return { etag, fault: isOld ? fault : null };
+    return { etag, fault: isOld ? changedSince : null };
   } catch (error) {
     return { etag: null, fault: faultText(error) };
   }

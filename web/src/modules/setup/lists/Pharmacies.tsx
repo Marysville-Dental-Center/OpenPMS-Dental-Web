@@ -75,7 +75,14 @@ export function Pharmacies() {
       change,
     );
     if (fault) return fault;
-    const Clinics = clinicsTo(now, picked, (key) => hasClinics && mayChoose(key));
+    // Only those that somebody has put in or out here: another one may be new meanwhile.
+    const shown = new Set(linksOf(row));
+    const touched = (key: number) => shown.has(key) !== picked.has(key);
+    const Clinics = clinicsTo(
+      now,
+      new Set([...picked].filter(touched)),
+      (key) => hasClinics && mayChoose(key) && touched(key),
+    );
     return end(await store.save({ Body: { PharmacyNum: row.PharmacyNum, ...change, Clinics } }, { etag }));
   };
   const remove = async (row: Pharmacy): Promise<string | null> => {

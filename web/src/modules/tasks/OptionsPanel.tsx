@@ -100,8 +100,12 @@ export function OptionsPanel({
         {
           Body: {
             Items: [
-              { FkeyType: "TaskCollapse", ValueString: isCollapsed ? "1" : "0" },
-              { FkeyType: "TaskBlockedMakeSound", ValueString: makesSound ? "1" : "0" },
+              ...(isCollapsed === chosen.isCollapsed
+                ? []
+                : [{ FkeyType: "TaskCollapse" as const, ValueString: isCollapsed ? "1" : "0" }]),
+              ...(makesSound === chosen.makesSound
+                ? []
+                : [{ FkeyType: "TaskBlockedMakeSound" as const, ValueString: makesSound ? "1" : "0" }]),
             ],
           },
         },

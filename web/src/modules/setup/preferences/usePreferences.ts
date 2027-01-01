@@ -170,7 +170,9 @@ export function usePreferences(right: Permission = "Setup", within?: string) {
     let EbillSignIns: readonly SignIn[] | undefined;
     for (let tries = 0; ; tries += 1) {
       if (Object.keys(sending).length === 0) return sending;
-      const sent = await send.save({ Body: { ...savingOf(sending), ...(EbillSignIns && { EbillSignIns }) } });
+      const sent = await send.save({
+        Body: { ...savingOf(sending), ...(EbillSignIns && { EbillSignIns: [...EbillSignIns] }) },
+      });
       if (sent.ok) return sending;
       // Another server for the statements: the sign-ins go along, or nothing is saved.
       const isAnother = sent.error instanceof ApiError && sent.error.code === "secret_needed_again";

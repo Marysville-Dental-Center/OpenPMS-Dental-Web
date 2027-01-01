@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Email Templates (FormEmailTemplateEdit.cs), Autographs (FormEmailAutographEdit.cs) and the Master Template (FrmEmailMasterTemplate.xaml.cs).
+
 import { type ChangeEvent, type SyntheticEvent, useRef, useState } from "react";
 import { ask } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
@@ -14,6 +15,7 @@ import { NoteField, TextField } from "../../../ui/Field";
 import { PickField } from "../../../ui/PickField";
 import { Loading } from "../../../ui/States";
 import { faultText, useListsAgain, useSaid } from "../asking";
+import { useTyping } from "../draft";
 import { Rows } from "../lists/Rows";
 import { inOrder } from "../lists/rules";
 import { Opened } from "../Opened";
@@ -382,16 +384,17 @@ export function Master() {
   const { save, isSaving } = useSave("savePreferences");
   const again = useListsAgain();
   const said = useSaid();
-  const [typed, setTyped] = useState<string | null>(null);
   const before = lists ? prefOf(lists.Prefs, master) : "";
-  const text = typed ?? before;
-  const isChanged = typed !== null && typed !== before;
+  const { mine, isChanged, set, newest, reset } = useTyping({ text: before });
+  const { text } = mine;
   useUnsaved(isChanged);
   const allowed = missing("Setup");
   const store = async () => {
+    const { fault } = newest();
+    if (fault) return void said(fault);
     const sent = await save({ Body: { Items: [{ PrefName: master, ValueString: text, ValueOld: before }] } });
     again("Prefs");
-    if (said(sent, "The Master Template is saved.")) setTyped(null);
+    if (said(sent, "The Master Template is saved.")) reset();
   };
   return (
     <Card title="Email Master Template">
@@ -405,7 +408,7 @@ export function Master() {
             readOnly={Boolean(allowed.needs || allowed.why)}
             value={text}
             fault={isChanged && !text.includes("@@@body@@@") ? "Without @@@body@@@ an email would be empty." : null}
-            onChange={setTyped}
+            onChange={(next) => set({ text: next })}
           />
           <div className={styles.line}>
             <Button
@@ -418,7 +421,7 @@ export function Master() {
             >
               Save
             </Button>
-            {isChanged && <Button onPress={() => setTyped(null)}>Discard</Button>}
+            {isChanged && <Button onPress={reset}>Discard</Button>}
           </div>
         </>
       ) : error ? (

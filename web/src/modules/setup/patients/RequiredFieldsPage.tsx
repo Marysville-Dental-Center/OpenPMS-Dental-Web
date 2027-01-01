@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Required Fields (FormRequiredFields.cs, FormReqFieldCondEdit.cs): what has to be filled in, always or under conditions.
+
 import { useState } from "react";
 import { ask as askApi } from "../../../api/client";
 import { defsOf, isPrefOn, type Lists, prefOf, useLists } from "../../../app/lists";
@@ -13,6 +14,7 @@ import { ChoiceField, Fields, SwitchField, TextField } from "../../../ui/Field";
 import { PickManyField } from "../../../ui/PickField";
 import { Loading } from "../../../ui/States";
 import { faultText, useListsAgain, useSaid } from "../asking";
+import { changedSince } from "../draft";
 import { EditList } from "../EditList";
 import { languageName, languagesIn } from "../preferences/languages";
 import { RecordPanel } from "../RecordPanel";
@@ -283,6 +285,17 @@ function Page({ lists }: { lists: Practice }) {
   );
 }
 
+/** In whatever order they come. */
+const conditionsText = (
+  rows: readonly Partial<Lists<"RequiredFieldConditions">["RequiredFieldConditions"][number]>[],
+) =>
+  rows
+    .map(({ Operator, ConditionValue, ConditionRelationship }) =>
+      [Operator, ConditionValue, ConditionRelationship].join(" "),
+    )
+    .toSorted()
+    .join("; ");
+
 function ConditionPanel({
   field,
   group,
@@ -306,7 +319,12 @@ function ConditionPanel({
     if (draft.name === null) return null;
     const Path = { RequiredFieldNum: field.RequiredFieldNum, ConditionType: draft.name };
     try {
-      const { etag } = await askApi("getRequiredFieldConditions", { Path });
+      const { data, etag } = await askApi("getRequiredFieldConditions", { Path });
+      // Those that were shown, or none for a new one.
+      if (conditionsText(data.Items) !== conditionsText(group?.rows ?? [])) {
+        onSaved();
+        return changedSince;
+      }
       const saved = await save({ Path, Body: { Items: conditionsTo(draft) } }, { etag });
       onSaved();
       return saved.ok ? null : faultText(saved.error);

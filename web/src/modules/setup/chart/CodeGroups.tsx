@@ -156,7 +156,7 @@ export function CodeGroups() {
     });
     if (!isSure) return;
     const wrong = await store(all.filter((one) => one.CodeGroupNum !== group.CodeGroupNum));
-    if (wrong) said({ ok: false, error: new Error(wrong) });
+    if (wrong) said(wrong);
     else close();
   };
   const order = async (keys: readonly number[]) => {
@@ -165,7 +165,7 @@ export function CodeGroups() {
       keys,
     );
     const wrong = await store(next.flatMap((key) => all.filter((one) => one.CodeGroupNum === key)));
-    if (wrong) said({ ok: false, error: new Error(wrong) });
+    if (wrong) said(wrong);
   };
   const setDefaults = async () => {
     const used = await read("getCodeGroupsReset", {}, {}).then(
