@@ -34,6 +34,49 @@ version 2 or later, used here under version 3):
   (selectedColor), written anew after GridOD.GetSelectedColor in
   OpenPmsDentalBusiness/UI/GridOD.cs
 
+The tooth chart, from Open PMS - Dental at its commit aacac1219. The places
+are in that repository, the files here are in web/src/ui/tooth-chart if no
+other folder is named. "OD" marks what Open Dental wrote, "fork" what Open
+PMS - Dental added to it.
+
+  teeth.bin         made by tools/tooth_models.py from the tooth models
+                    SparksToothChart/Resources/tooth1 to tooth8, tooth25,
+                    tooth27 to tooth32, toothA to toothE, toothP, toothR,
+                    toothS, toothT and implant (all .obj) (OD)
+  tools/tooth_models.py
+                    SparksToothChart/ToothGraphic.cs, ToothGroup.cs (OD,
+                    fork), Wpf3D/ToothMeshCache.cs (fork)
+  teeth.ts          SparksToothChart/ToothGraphic.cs, ToothChartData.cs,
+                    OpenPmsDentalBusiness/Logic/Tooth.cs (OD)
+  rootCanals.ts     SparksToothChart/ToothGraphic.cs (OD)
+  models.ts         SparksToothChart/ToothGraphic.cs, ToothGroup.cs (OD, fork)
+  arrange.ts        SparksToothChart/ToothGraphic.cs, ToothChartWrapper.cs,
+                    WpfControlsOD/UI/ToothChart/ToothChartRelay.cs (OD, fork)
+  selecting.ts      SparksToothChart/ToothChartData.cs (OD),
+                    ToothChartMouse.cs (fork, after OD)
+  view.ts           SparksToothChart/ToothChartData.cs (OD),
+                    Wpf3D/ToothScene.cs (fork)
+  placing.ts, flat.ts, scene.ts
+                    SparksToothChart/Wpf3D/ToothSceneBuilder.cs,
+                    Wpf3D/ToothScene.cs (fork, after OD)
+  matrix.ts         SparksToothChart/Wpf3D/ToothScene.cs (fork)
+  font.ts           SparksToothChart/Wpf3D/ToothSceneBuilder.cs,
+                    Wpf3D/ToothScene.cs (fork)
+  light.ts, webgl.ts
+                    SparksToothChart/Wpf3D/ToothChartRenderer.cs,
+                    Wpf3D/ToothScene.cs (fork)
+  overlay.ts        SparksToothChart/Wpf3D/ChartLayer2D.cs (fork)
+
+They were rewritten in TypeScript and Python and changed, in December 2026.
+
+Open Dental's part is Copyright (C) 2003 and later years, Jordan Sparks,
+D.M.D., Open Dental Software, Inc. and contributors, under the GNU General
+Public License, version 2 or (at your option) any later version, and is used
+here under version 3. The fork's part is Copyright (C) 2026 and later years,
+Open PMS - Dental contributors, under the GNU Affero General Public License,
+version 3 or (at your option) any later version. So says the NOTICE of Open
+PMS - Dental; the model files carry no copyright line or license of their own.
+
 From Fluent UI System Icons 1.1.348
 (https://github.com/microsoft/fluentui-system-icons): all other outlines in
 web/src/ui/icons.data.ts, under this license:

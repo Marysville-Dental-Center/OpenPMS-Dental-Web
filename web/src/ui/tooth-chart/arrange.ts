@@ -1,0 +1,277 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later AND GPL-2.0-or-later
+// Derived from Open Dental: SparksToothChart/ToothGraphic.cs, ToothChartWrapper.cs (the methods Set...), and the order of
+// ToothChartPainter in WpfControlsOD/UI/ToothChart/ToothChartRelay.cs (see NOTICE).
+
+import {
+  type ChartContent,
+  type Color,
+  type Movement,
+  type Surface,
+  surfaces,
+  type ToothState,
+  type Treatment,
+} from "./content";
+import type { GroupName } from "./models";
+import {
+  isPrimary,
+  type PermanentTooth,
+  placeOf,
+  primaryOf,
+  shapeOf,
+  type ToothId,
+  teethInDrawingOrder,
+} from "./teeth";
+
+export type Rgb = { readonly r: number; readonly g: number; readonly b: number };
+
+/** One tooth with all that is to be drawn on it. A color that is null: there is no such thing on this tooth. */
+type Working = {
+  readonly id: ToothId;
+  isVisible: boolean;
+  isNumberHidden: boolean;
+  /** Only for permanent teeth: the letter of the primary one is shown too. */
+  hasPrimaryLetter: boolean;
+  rotate: number;
+  tipM: number;
+  tipB: number;
+  shiftM: number;
+  shiftO: number;
+  shiftB: number;
+  /** The colors of the parts that aren't as nature made them. */
+  paint: { [name in GroupName]?: Rgb };
+  isRootHidden: boolean;
+  isCrown: boolean;
+  isPontic: boolean;
+  implant: Rgb | null;
+  rootCanal: Rgb | null;
+  buildup: Rgb | null;
+  sealant: Rgb | null;
+  bigX: Rgb | null;
+  retainedRoot: Rgb | null;
+  spaceMaintainer: Rgb | null;
+  bracket: Rgb | null;
+  watch: Rgb | null;
+  text: { readonly words: string; readonly color: Rgb } | null;
+};
+
+export type ArrangedTooth = Readonly<Working>;
+export type ArrangedTeeth = ReadonlyMap<ToothId, ArrangedTooth>;
+
+/** ToothGraphic.SetDefaultColors. */
+export const rootColor: Rgb = { r: 250, g: 245, b: 223 };
+export const enamelColor: Rgb = { r: 250, g: 250, b: 240 };
+
+/**
+ * The lower first premolars: their L reaches the gum line, so the lingual band was cut out of L, and a filling on L paints it too.
+ * tools/tooth_models.py finds them; a test compares.
+ */
+export const shapesWithBandFromL: ReadonlySet<string> = new Set(["28"]);
+
+export function readColor(color: Color): Rgb {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error(`Not a color of the form #c60000: ${color}`);
+  const number = Number.parseInt(color.slice(1), 16);
+  return { r: number >> 16, g: (number >> 8) & 255, b: number & 255 };
+}
+
+/** Puts together what is to be drawn on each tooth, in the order of the Windows program: primary teeth, other states, treatments. */
+export function arrangeTeeth(content: ChartContent): ArrangedTeeth {
+  const teeth = new Map(teethInDrawingOrder.map((id) => [id, untouched(id)]));
+  const change = (id: ToothId, changes: Partial<Working>) => {
+    const tooth = teeth.get(id);
+    if (tooth) Object.assign(tooth, changes);
+  };
+  const states = content.teeth ?? [];
+  for (const state of states) {
+    if (state.kind === "primary") setPrimary(teeth, state.tooth);
+  }
+  for (const state of states) {
+    if (state.kind === "missing") change(state.tooth, { isVisible: false });
+    else if (state.kind === "hidden") change(state.tooth, { isVisible: false, isNumberHidden: true });
+    else if (state.kind === "moved") moveBy(teeth, state.tooth, state);
+  }
+  for (const treatment of content.treatments ?? []) {
+    const tooth = teeth.get(treatment.tooth);
+    if (tooth) treat(tooth, treatment, states);
+  }
+  return teeth;
+}
+
+/** ToothGraphic.Reset: permanent teeth are there, primary ones aren't. */
+function untouched(id: ToothId): Working {
+  return {
+    id,
+    isVisible: !isPrimary(id),
+    isNumberHidden: false,
+    hasPrimaryLetter: false,
+    rotate: 0,
+    tipM: 0,
+    tipB: 0,
+    shiftM: 0,
+    shiftO: 0,
+    shiftB: 0,
+    paint: {},
+    isRootHidden: false,
+    isCrown: false,
+    isPontic: false,
+    implant: null,
+    rootCanal: null,
+    buildup: null,
+    sealant: null,
+    bigX: null,
+    retainedRoot: null,
+    spaceMaintainer: null,
+    bracket: null,
+    watch: null,
+    text: null,
+  };
+}
+
+function moveBy(teeth: ReadonlyMap<ToothId, Working>, id: ToothId, by: Movement) {
+  const tooth = teeth.get(id);
+  if (!tooth) return;
+  tooth.rotate += by.rotate ?? 0;
+  tooth.tipM += by.tipM ?? 0;
+  tooth.tipB += by.tipB ?? 0;
+  tooth.shiftM += by.shiftM ?? 0;
+  tooth.shiftO += by.shiftO ?? 0;
+  tooth.shiftB += by.shiftB ?? 0;
+}
+
+/**
+ * ToothChartWrapper.SetPrimary. The permanent tooth goes 12 mm into the gum. Primary molars are wider than the premolars that follow them, so
+ * they and all molars behind them make room.
+ */
+function setPrimary(teeth: ReadonlyMap<ToothId, Working>, id: PermanentTooth) {
+  const primary = primaryOf(id);
+  const tooth = teeth.get(id);
+  if (!tooth) return;
+  tooth.shiftO -= 12;
+  const before = primary ? teeth.get(primary) : undefined;
+  if (before) {
+    before.isVisible = true;
+    tooth.hasPrimaryLetter = true;
+  }
+  for (const [moved, shiftM] of roomFor.get(id) ?? []) moveBy(teeth, moved, { shiftM });
+}
+
+/** 21 moves J and not L, as in the Windows program. It looks like a slip there, but the chart has to look the same. */
+const roomFor = new Map<PermanentTooth, readonly (readonly [ToothId, number])[]>([
+  ["21", [["J", 0.5]]],
+  ["28", [["S", 0.5]]],
+  ["4", roomForMolars("A", -0.5, ["1", "2", "3"], -1)],
+  ["13", roomForMolars("J", -0.5, ["14", "15", "16"], -1)],
+  ["20", roomForMolars("K", -1.2, ["17", "18", "19"], -2.3)],
+  ["29", roomForMolars("T", -1.2, ["30", "31", "32"], -2.3)],
+]);
+
+function roomForMolars(primary: ToothId, by: number, molars: readonly ToothId[], molarsBy: number) {
+  return [[primary, by] as const, ...molars.map((molar) => [molar, molarsBy] as const)];
+}
+
+function treat(tooth: Working, treatment: Treatment, states: readonly ToothState[]) {
+  const color = readColor(treatment.color);
+  switch (treatment.kind) {
+    case "filling":
+      paintSurfaces(tooth, treatment.surfaces, color);
+      return;
+    case "crown":
+      tooth.isCrown = true;
+      paintCrown(tooth, color);
+      return;
+    case "pontic":
+      tooth.isPontic = true;
+      paintCrown(tooth, color);
+      return;
+    case "bridge": {
+      const isGone = states.some(
+        (state) => (state.kind === "missing" || state.kind === "hidden") && state.tooth === treatment.tooth,
+      );
+      if (isGone) tooth.isPontic = true;
+      else tooth.isCrown = true;
+      paintCrown(tooth, color);
+      return;
+    }
+    case "veneer":
+      // ToothChartWrapper.SetVeneer
+      paintSurfaces(tooth, "BFV", color);
+      paint(tooth, color, "enamelF", "DF", "MF", "IF");
+      return;
+    case "text":
+      if (treatment.text === "W") tooth.watch = color;
+      else tooth.text = treatment.text === "" ? null : { words: treatment.text, color };
+      return;
+    case "extraction":
+      tooth.bigX = color;
+      return;
+    default:
+      tooth[treatment.kind] = color;
+  }
+}
+
+/** ToothChartWrapper.SetCrown, SetPontic: the whole crown in one color. Where no tooth is, its root isn't drawn either. */
+function paintCrown(tooth: Working, color: Rgb) {
+  if (!tooth.isVisible) tooth.isRootHidden = true;
+  paintSurfaces(tooth, "MODBLFIV", color);
+  paint(tooth, color, "enamel", "LV", "enamelF");
+}
+
+/** ToothGraphic.SetSurfaceColors. */
+function paintSurfaces(tooth: Working, text: string, color: Rgb) {
+  for (const surface of readSurfaces(text)) {
+    paint(tooth, color, ...groupsOfSurface[surface]);
+    if (surface === "L" && shapesWithBandFromL.has(shapeOf(tooth.id).shape)) paint(tooth, color, "LV");
+  }
+}
+
+/** The surfaces in a text like MOD or BL5. What is no surface is passed over. */
+export function readSurfaces(text: string): Surface[] {
+  const found: Surface[] = [];
+  for (const match of text.matchAll(/L5|[MODBLFIV]/g)) {
+    const surface = surfaces.find((known) => known === match[0]);
+    if (surface) found.push(surface);
+  }
+  return found;
+}
+
+/** The parts of a model that a filling on the surface paints. */
+export const groupsOfSurface: Readonly<Record<Surface, readonly GroupName[]>> = {
+  M: ["M", "MF"],
+  O: ["O"],
+  D: ["D", "DF"],
+  B: ["B"],
+  L: ["L"],
+  F: ["F"],
+  I: ["I", "IF"],
+  V: ["V"],
+  L5: ["LV"],
+};
+
+function paint(tooth: Working, color: Rgb, ...names: readonly GroupName[]) {
+  for (const name of names) tooth.paint[name] = color;
+}
+
+/** ShiftO below -10 (ToothSceneBuilder.GetGroupColor): the tooth still waits in the bone and is drawn pale. */
+export function isUnerupted(tooth: ArrangedTooth): boolean {
+  return tooth.shiftO < -10;
+}
+
+/** DrawFacialView: a crown shows without its tooth when an implant carries it, and a pontic always. */
+export function isSeenFromCheek(tooth: ArrangedTooth): boolean {
+  return tooth.isVisible || (tooth.isCrown && tooth.implant !== null) || tooth.isPontic;
+}
+
+/** DrawOcclusalView: the primary tooth covers the permanent one, and pontics aren't drawn here. */
+export function isSeenFromAbove(tooth: ArrangedTooth, isCovered: boolean): boolean {
+  return !isCovered && (tooth.isVisible || (tooth.isCrown && tooth.implant !== null));
+}
+
+/** Only the root is left. A tooth that is missing has none. */
+export function isOnlyRoot(tooth: ArrangedTooth): boolean {
+  return tooth.retainedRoot !== null && tooth.isVisible;
+}
+
+/** DrawNumber: whether the number or letter stands on the chart. Without it a tooth can't be selected. */
+export function hasNumber(teeth: ArrangedTeeth, id: ToothId): boolean {
+  if (teeth.get(id)?.isNumberHidden !== false) return false;
+  return !isPrimary(id) || teeth.get(placeOf(id))?.hasPrimaryLetter === true;
+}
