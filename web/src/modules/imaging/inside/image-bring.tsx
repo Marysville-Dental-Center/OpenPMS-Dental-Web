@@ -309,7 +309,7 @@ function Line({
       {why && <p className={styles.why}>{why}</p>}
       {isOpen && isIn && (
         <fieldset className={styles.fields} aria-label={file.name}>
-          <DateField label="Date" value={day} required onChange={onDay} />
+          <DateField label="Date" value={day} required onChange={(day, fault) => onDay(day, fault)} />
           <TextField label="Description" value={description} maxLength={LONGEST} onChange={onDescription} />
         </fieldset>
       )}
