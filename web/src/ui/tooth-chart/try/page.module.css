@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.mouths {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+  font-family: sans-serif;
+  font-size: 13px;
+}
+
+/* The picture of the Windows program has other sides than the chart usually has. */
+.picture section > div:first-child {
+  aspect-ratio: 926 / 858;
+}
