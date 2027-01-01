@@ -120,6 +120,61 @@ test("a sign-in goes by way of the address at which the browser ended", async ()
   expect(await screen.findAllByText("Signed in as billing@example.com.")).toBeTruthy();
 });
 
+test("a certificate and a trust anchor say what they are before one says yes", async () => {
+  const { last } = openAt("/setup/manage/e-mail", { has: ["Setup", "EmailSend"] });
+  fireEvent.click(await screen.findByRole("button", { name: "office@example.com" }));
+  const details = (await screen.findByText("Certificate for Direct")).closest("details") as HTMLDetailsElement;
+  details.open = true;
+  const own = within(await screen.findByRole("region", { name: "Certificates of this address" }));
+  expect(own.getByText("Not valid today")).toBeTruthy();
+  expect(await screen.findByText("No trust anchor of the practice trusts it.")).toBeTruthy();
+  expect(last("POST /api/v1/emailaddresses/CheckTrust")?.body).toEqual({ Addresses: ["office@example.com"] });
+  const give = (label: RegExp, name: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { files: [new File(["made up"], name)] } });
+
+  give(/^Certificate with private key/, "office.pfx");
+  fireEvent.change(await screen.findByLabelText("Password of the file"), { target: { value: "made up" } });
+  press("Check and import");
+  const first = within(await screen.findByRole("dialog", { name: "Import this certificate?" }));
+  const kept = within(first.getByRole("region", { name: "Imported" }));
+  for (const fact of ["CN=Example Authority", "This address", "Signing and encryption", "B2".repeat(20)])
+    expect(kept.getByText(fact)).toBeTruthy();
+  expect(within(first.getByRole("region", { name: "Replaced by it" })).getByText("D4".repeat(20))).toBeTruthy();
+  expect(first.getByText(/it has no private key/)).toBeTruthy();
+  await expectNoAxeFaults();
+  fireEvent.click(first.getByRole("button", { name: "Import" }));
+  await screen.findByText("The certificate is in the practice's key store.");
+  const sent = last("POST /api/v1/emailaddresses/{}/Certificates")?.body;
+  expect(sent).toMatchObject({ Password: "made up", ReplaceThumbprints: ["D4".repeat(20)] });
+
+  give(/^Trust anchor/, "authority.cer");
+  const second = within(await screen.findByRole("dialog", { name: "Trust this authority?" }));
+  expect(second.getByText("Itself").closest("dl")?.textContent).toContain("A1".repeat(20));
+  fireEvent.click(second.getByRole("button", { name: "Trust it" }));
+  await screen.findByRole("region", { name: "Trust anchors of the practice" });
+  expect(await screen.findByText("A trust anchor of the practice trusts it.")).toBeTruthy();
+});
+
+test("a file of which nothing can be imported asks nothing", async () => {
+  const Skipped = [{ Thumbprint: "E5".repeat(20), Reason: "NotAuthority" }];
+  const { routes, last } = openAt("/setup/manage/e-mail", { has: ["Setup"] });
+  (routes as Record<string, unknown>)["POST /api/v1/emailaddresses/TrustAnchors"] = () => ({
+    Kept: [],
+    Replaced: [],
+    Skipped,
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "office@example.com" }));
+  const details = (await screen.findByText("Certificate for Direct")).closest("details") as HTMLDetailsElement;
+  details.open = true;
+  const files = [new File(["made up"], "a.cer")];
+  fireEvent.change(await screen.findByLabelText(/^Trust anchor/), { target: { files } });
+  expect(
+    await screen.findByText(/^Nothing of this file can be imported\. (E5)+: it isn't an authority's\.$/),
+  ).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(last("POST /api/v1/emailaddresses/CheckTrust")).toBeUndefined();
+});
+
 test("the address of a single user isn't that of the practice, and the default one stays", async () => {
   openAt("/setup/manage/e-mail", { has: ["Setup", "SecurityAdmin"], lists: { Prefs: [pref("9001")] } });
   const row = (await screen.findByText("fran@example.com")).closest("tr") as HTMLElement;

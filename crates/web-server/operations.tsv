@@ -56,6 +56,7 @@ POST	/cardtransactions/CheckTerminal	checkCardTerminal	save
 POST	/comm/texts/Check	checkCommTextRecipient	read
 GET	/comm/texts/Check	checkCommTextable	read
 POST	/emailmessages/CheckRecipients	checkEmailRecipients	save
+POST	/emailaddresses/CheckTrust	checkEmailTrust	read
 POST	/workflow/hieexport/CheckFolder	checkHieExportFolder	save
 POST	/paysimple/achpayments/{PayNum}/Check	checkPaySimpleAchPayment	save
 POST	/paysimple/achpayments/Check	checkPaySimpleAchPayments	save
@@ -891,6 +892,7 @@ GET	/emailaddresses	listEmailAddresses	read
 GET	/emailattaches	listEmailAttaches	read
 POST	/emailmessages/Contacts	listEmailContacts	read
 GET	/emailmessages	listEmailMessages	read
+GET	/emailaddresses/TrustAnchors	listEmailTrustAnchors	read
 GET	/employees	listEmployees	read
 GET	/employers	listEmployers	read
 GET	/encounters	listEncounters	read

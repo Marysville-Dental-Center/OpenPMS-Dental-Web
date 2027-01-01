@@ -160,6 +160,26 @@ export function makeManage({ lists, check, touch, table }) {
       AutographText: "The office",
     },
   ];
+  const certificate = (mark, year, more) => ({
+    Thumbprint: mark.repeat(20),
+    Subject: "CN=office@example.com",
+    Issuer: "CN=Example Authority",
+    NotBefore: `${year}-01-01T00:00:00Z`,
+    NotAfter: `${year + 2}-01-01T12:00:00Z`,
+    Binding: "Address",
+    Purpose: "Both",
+    IsValidToday: true,
+    ...more,
+  });
+  const renewed = certificate("B2", 2026);
+  const authority = certificate("A1", 2020, {
+    Subject: "CN=Example Authority",
+    NotAfter: "2040-01-01T12:00:00Z",
+    Binding: null,
+    Purpose: null,
+  });
+  let held = [certificate("D4", 2023, { IsValidToday: false })];
+  let anchors = [];
   let attached = [
     {
       EmailAttachNum: 9301,
@@ -235,7 +255,24 @@ export function makeManage({ lists, check, touch, table }) {
       return signingIn(number, { Status: "SignedIn", SignedInAs: EmailUsername });
     },
     "POST /api/v1/emailaddresses/{}/SignOut": (_user, _given, number) => credential(number, "None"),
-    "GET /api/v1/emailaddresses/{}/Certificates": () => ({ Items: [] }),
+    "GET /api/v1/emailaddresses/{}/Certificates": () => ({ Items: held }),
+    "POST /api/v1/emailaddresses/{}/Certificates": (_user, { DryRun }) => {
+      const found = {
+        Kept: [renewed],
+        Replaced: held,
+        Skipped: [{ Thumbprint: "C3".repeat(20), Reason: "NoPrivateKey" }],
+      };
+      if (!DryRun) held = [renewed];
+      return found;
+    },
+    "POST /api/v1/emailaddresses/CheckTrust": (_user, { Addresses }) => ({
+      Items: Addresses.map((Address) => ({ Address, Trusted: anchors.length > 0, UntrustedCount: 0 })),
+    }),
+    "GET /api/v1/emailaddresses/TrustAnchors": () => ({ Items: anchors }),
+    "POST /api/v1/emailaddresses/TrustAnchors": (_user, { DryRun }) => {
+      if (!DryRun) anchors = [authority];
+      return { Kept: [authority], Replaced: [], Skipped: [] };
+    },
     ...table("emailtemplates", "EmailTemplates", "EmailTemplateNum"),
     ...table("emailautographs", "EmailAutographs", "EmailAutographNum"),
     "GET /api/v1/emailattaches": () => ({ Items: [...attached], Next: null }),

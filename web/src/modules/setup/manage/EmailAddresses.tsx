@@ -2,7 +2,7 @@
 // Email Addresses (FormEmailAddresses.cs, FormEmailAddressEdit.cs, FormEmailCertRegister.cs). The server keeps the passwords and sign-ins; the
 // page only hears whether there is one.
 import { useQuery } from "@tanstack/react-query";
-import { type ChangeEvent, useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { ask as read } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
@@ -14,8 +14,7 @@ import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
-import { shortDate } from "../../../ui/dates";
-import { Fields, NoteField, SwitchField, TextField } from "../../../ui/Field";
+import { NoteField, SwitchField, TextField } from "../../../ui/Field";
 import { Mark } from "../../../ui/Mark";
 import { PickField } from "../../../ui/PickField";
 import { faultText, useListsAgain, useSaid } from "../asking";
@@ -24,7 +23,7 @@ import { ListPage } from "../ListPage";
 import { RecordPanel } from "../RecordPanel";
 import styles from "../Setup.module.css";
 import { changed, type Table, useTable } from "../table";
-import { base64Of } from "./bytes";
+import { Certificates } from "./Certificates";
 import {
   type Address,
   type AddressDraft,
@@ -368,7 +367,9 @@ export function AddressPanel({
       }}
     >
       {row && !readOnly && <State row={row} isShared={!mayHaveUser && !row.UserNum} />}
-      {row && !readOnly && hasCertificates && <Certificates EmailAddressNum={key} />}
+      {row && !readOnly && hasCertificates && (
+        <Certificates EmailAddressNum={key} address={row.EmailUsername ?? ""} />
+      )}
     </RecordPanel>
   );
 }
@@ -501,104 +502,5 @@ function State({ row, isShared }: { row: Address; isShared: boolean }) {
         </>
       )}
     </section>
-  );
-}
-
-const textOf = (one: Schemas["EmailCertificate"]): string =>
-  [one.Subject, `until ${shortDate(one.NotAfter.slice(0, 10))}`, one.Purpose].filter(Boolean).join(", ");
-const skipped = {
-  NoPrivateKey: "it has no private key",
-  NotBound: "it isn't of this address",
-  NotValidToday: "it isn't valid today",
-  NotUsable: "it can neither sign nor encrypt",
-  NotAuthority: "it isn't an authority's",
-} as const;
-
-/** For Direct, the encrypted email between practices. */
-function Certificates({ EmailAddressNum }: { EmailAddressNum: number }) {
-  const id = useId();
-  const Path = { EmailAddressNum };
-  const { data, error, refetch } = useApi("listEmailAddressCertificates", { Path });
-  const importing = useSave("importEmailAddressCertificate");
-  const anchoring = useSave("importEmailTrustAnchor");
-  const ask = useAsk();
-  const [password, setPassword] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const [said, setSaid] = useState<{ kind: "danger" | "done"; text: string } | null>(null);
-  const say = (wrong: unknown) => setSaid({ kind: "danger", text: faultText(wrong) });
-  const describe = ({ Kept, Skipped }: Schemas["EmailCertificateImport"]) =>
-    [
-      ...Kept.map(textOf),
-      ...Skipped.map(({ Thumbprint, Reason }) => `Not taken: ${Thumbprint.slice(0, 8)}, as ${skipped[Reason]}`),
-    ].join("; ");
-  const take = async () => {
-    if (!file) return;
-    setSaid(null);
-    const Pkcs12 = await base64Of(file);
-    const Body = { Pkcs12, Password: password };
-    const dry = await importing.save({ Path, Body: { ...Body, DryRun: true } });
-    if (!dry.ok) return say(dry.error);
-    const text = [
-      describe(dry.data),
-      dry.data.Replaced.length > 0 ? `It takes the place of: ${dry.data.Replaced.map(textOf).join("; ")}` : "",
-    ]
-      .filter(Boolean)
-      .join(". ");
-    if (!(await ask({ title: "Import this certificate?", text, yes: "Import", isCareful: true }))) return;
-    const ReplaceThumbprints = dry.data.Replaced.map(({ Thumbprint }) => Thumbprint);
-    const sent = await importing.save({ Path, Body: { ...Body, ReplaceThumbprints } });
-    if (!sent.ok) return say(sent.error);
-    setPassword("");
-    setFile(null);
-    setSaid({ kind: "done", text: "The certificate is in the practice's key store." });
-    void refetch();
-  };
-  const anchor = async (event: ChangeEvent<HTMLInputElement>) => {
-    const [chosen] = event.target.files ?? [];
-    event.target.value = "";
-    if (!chosen) return;
-    setSaid(null);
-    const Certificate = await base64Of(chosen);
-    const dry = await anchoring.save({ Body: { Certificate, DryRun: true } });
-    if (!dry.ok) return say(dry.error);
-    const text = `Direct messages from every address whose certificate it issued are then trusted. ${describe(dry.data)}`;
-    if (!(await ask({ title: "Trust this authority?", text, yes: "Trust it", isCareful: true }))) return;
-    const sent = await anchoring.save({ Body: { Certificate, DryRun: false } });
-    if (!sent.ok) return say(sent.error);
-    setSaid({ kind: "done", text: "The trust anchor was imported." });
-  };
-  return (
-    <details>
-      <summary>Certificate for Direct</summary>
-      {error !== null && <p role="alert">{faultText(error)}</p>}
-      {data?.data.Items.map((one) => (
-        <p key={one.Thumbprint}>
-          {textOf(one)} {one.IsValidToday === false && <Mark kind="danger">Not valid today</Mark>}
-        </p>
-      ))}
-      {data?.data.Items.length === 0 && <p className={styles.quiet}>There is none.</p>}
-      {said && <Bar kind={said.kind}>{said.text}</Bar>}
-      <p>
-        <label htmlFor={`${id}file`}>Certificate with private key (.pfx, .p12)</label>
-        <input
-          id={`${id}file`}
-          type="file"
-          accept=".pfx,.p12"
-          onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-        />
-      </p>
-      {file && (
-        <Fields>
-          <TextField label="Password of the file" type="password" value={password} onChange={setPassword} />
-          <Button busy={importing.isSaving} onPress={() => void take()}>
-            Check and import
-          </Button>
-        </Fields>
-      )}
-      <p>
-        <label htmlFor={`${id}anchor`}>Trust anchor (.cer, .crt, .der, .pem)</label>
-        <input id={`${id}anchor`} type="file" accept=".cer,.crt,.der,.pem" onChange={(event) => void anchor(event)} />
-      </p>
-    </details>
   );
 }

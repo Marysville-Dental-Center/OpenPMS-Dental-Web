@@ -37,7 +37,8 @@ The form of one address also opens as a panel from other modules: `openPanel("em
 | Password | Typed new, never shown. The server keeps it. With a change of the address it goes in the same save, as the server wants it anew for another mail server; alone it is saved by itself |
 | Gmail, Microsoft 365 | A sign-in at the mail service, for an address that is saved. Where the service gives a code, one types it there and the page waits. Otherwise the browser ends at a page that it can't reach, and one puts the address of that page here, as no program of this computer listens for it |
 | Another user name or kind | Forgets what is stored; that is asked first |
-| Certificate | For Direct. The file is checked first, and what it brings and replaces is asked |
+| Certificate | For Direct. The file is checked first. Before one says yes it stands there what is imported, what it replaces and what isn't imported and why: of each certificate its name, who issued it, for what and until when it is valid, and its thumbprint (`EmailCertificateWindow.DescribeImport`). Who may send emails also sees whether a trust anchor of the practice trusts the address |
+| Trust anchors | Those that the practice has, and a new one from a file, shown in the same way before one trusts it |
 | Templates | A description, and a subject or a body. A field in brackets goes where one wrote last. Files are attached at once and belong to the template when it is saved |
 | Autographs | A description and a text, and the address under whose emails it is put |
 | Master Template | The HTML around every formatted email, with `@@@body@@@` in it |
@@ -46,7 +47,7 @@ The form of one address also opens as a panel from other modules: `openPanel("em
 
 **Operations:** `getEmailAddress`, `createEmailAddress`, `updateEmailAddress`, `deleteEmailAddress`, `setEmailAddressPassword`,
 `startEmailAddressSignIn`, `completeEmailAddressSignIn`, `getEmailAddressSignIn`, `signOutEmailAddress`, `listEmailAddressCertificates`,
-`importEmailAddressCertificate`, `importEmailTrustAnchor`, `getEmailTemplate`, `createEmailTemplate`, `updateEmailTemplate`,
+`importEmailAddressCertificate`, `listEmailTrustAnchors`, `importEmailTrustAnchor`, `checkEmailTrust`, `getEmailTemplate`, `createEmailTemplate`, `updateEmailTemplate`,
 `deleteEmailTemplate`, `listEmailAttaches`, `uploadEmailAttach`, `createEmailAttach`, `deleteEmailAttach`, `getEmailAttachFile`,
 `getEmailAutograph`, `createEmailAutograph`, `updateEmailAutograph`, `deleteEmailAutograph`, `savePreferences`.
 

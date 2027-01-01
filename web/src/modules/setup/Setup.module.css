@@ -486,3 +486,13 @@ button.word:hover {
 .facts dd {
   margin: 0;
 }
+
+/* The certificates of an email address, and each with its facts below its name. */
+.certificates {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
