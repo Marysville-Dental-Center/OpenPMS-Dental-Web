@@ -6,8 +6,8 @@ Read from the Windows app at 6db79b093, and compared with version 1.0.4. Files: 
 `FormFamilyHealthEdit`, `FormVitalsignEdit2014`, `FormEhrMeasureEventEdit`, `FormInterventionEdit`, `FormEhrNotPerformedEdit`, `FormCDSIntervention`; the pickers `FormMedications`,
 `FormAllergySetup`, `FormDiseaseDefs`; `WpfControlsOD/Frms/FrmDiseaseEdit`, `WpfControlsOD/Logic/OtherEntryConvertL`; the rules in `Vitalsigns`, `OtherEntryConverts`, `HealthSaves`.
 
-**Status.** Built in `web/src/modules/medical`: the seven tabs on one page, each entry with its panel, and every save. Not yet, and marked "In the Windows app" under "…": Growth Chart,
-Medication Reconcile, Print Medications, Print Medical. Not there at all yet: the patient's answer on recording visits, the info button for reference links.
+**Status.** Built in `web/src/modules/medical`: the seven tabs on one page, each entry with its panel, and every save. Not yet, and marked "In the Windows app" under "…": Growth Chart
+and Medication Reconcile. Not there at all yet: the patient's answer on recording visits, the info button for reference links.
 
 | File | What |
 |---|---|
@@ -51,6 +51,7 @@ Medication Reconcile, Print Medications, Print Medical. Not there at all yet: th
 | The notes, the check box Premedicate, Current Meds Documented | The notes in a panel; the other two save at once |
 | Smoking status, Assessed, the filters, all SNOMED CT codes | One panel, **Assessment** |
 | Intervention, Patient Declined | **Cessation Intervention** |
+| Print Medications, Print Medical | Under **…**, the lists as the page shows them, with the discontinued and inactive ones where they are shown. Over as many sheets as they need; the old one has one sheet for the history. The birth date is whole on paper |
 | Save | There is none for the whole page: each panel has its own |
 
 ## What was dictated

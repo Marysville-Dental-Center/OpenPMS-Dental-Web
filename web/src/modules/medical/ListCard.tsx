@@ -35,7 +35,6 @@ export function ListCard<Row>({
   head,
   rows,
   hidden,
-  hiddenWord,
   columns,
   about,
   empty,
@@ -47,10 +46,8 @@ export function ListCard<Row>({
   /** Of the first column. */
   head: string;
   rows: readonly Row[];
-  /** What shows only when somebody asks: what is inactive. */
-  hidden?: readonly Row[];
-  /** "Inactive", "Discontinued". */
-  hiddenWord?: string;
+  /** What shows only when somebody asks: what is inactive, and the word for it: "Inactive", "Discontinued". */
+  hidden?: { rows: readonly Row[]; word: string; isShown: boolean; onShow: (isShown: boolean) => void };
   columns: readonly ListColumn<Row>[];
   about: (row: Row) => RowAbout;
   empty: string;
@@ -59,9 +56,8 @@ export function ListCard<Row>({
   foot?: ReactNode;
   most?: number;
 }) {
-  const [showsHidden, setShowsHidden] = useState(false);
   const [isAll, setAll] = useState(false);
-  const all = showsHidden ? [...rows, ...(hidden ?? [])] : rows;
+  const all = hidden?.isShown ? [...rows, ...hidden.rows] : rows;
   // One row more takes no more room than the button that hides it.
   const shown = isAll || all.length <= most + 1 ? all : all.slice(0, most);
   return (
@@ -70,9 +66,9 @@ export function ListCard<Row>({
       isFlush
       actions={
         <>
-          {hidden && hidden.length > 0 && (
-            <Button kind="subtle" onPress={() => setShowsHidden(!showsHidden)}>
-              {showsHidden ? `Hide ${hiddenWord}` : `Show ${hiddenWord} ${hidden.length}`}
+          {hidden && hidden.rows.length > 0 && (
+            <Button kind="subtle" onPress={() => hidden.onShow(!hidden.isShown)}>
+              {hidden.isShown ? `Hide ${hidden.word}` : `Show ${hidden.word} ${hidden.rows.length}`}
             </Button>
           )}
           {add && !add.needs && !add.why && (

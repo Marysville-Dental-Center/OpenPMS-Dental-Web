@@ -43,6 +43,7 @@ import {
 } from "./history";
 import { ListCard, type ListColumn } from "./ListCard";
 import styles from "./Medical.module.css";
+import { type Shown, useMedicalPaper } from "./MedicalPaper";
 import { NotDocumentedPanel } from "./NotDocumented";
 import {
   AddProblems,
@@ -148,6 +149,9 @@ function Page({ medical }: { medical: Ready }) {
   const assessments = useAssessments(medical);
   const interventions = useInterventions(medical);
   const [premed, setPremed] = useState<boolean | null>(null);
+  /** The lists of which the inactive ones show too. */
+  const [shownToo, setShownToo] = useState<ReadonlySet<keyof Shown>>(new Set());
+  const { print, paper } = useMedicalPaper(medical);
   const [own] = usePatients([PatNum]).rows ?? [];
   const dictation = useDictation({
     PatNum,
@@ -240,8 +244,8 @@ function Page({ medical }: { medical: Ready }) {
     { text: "Decision Support", onSelect: () => void openPanel("decision-support", { PatNum }) },
     later("Growth Chart"),
     later("Medication Reconcile"),
-    later("Print Medications"),
-    later("Print Medical"),
+    { text: "Print Medications", icon: "print", onSelect: () => void print("MedicationList", shown()) },
+    { text: "Print Medical", icon: "print", onSelect: () => void print("MedicalInformation", shown()) },
   ];
 
   // ---- The lists ----
@@ -259,6 +263,19 @@ function Page({ medical }: { medical: Ready }) {
   const allergyRows = (is: boolean) => history.Allergies.filter((one) => (one.StatusIsActive ?? false) === is);
   const medicationRows = (is: boolean) => history.Medications.filter((one) => isTaken(one, today) === is);
   const problemRows = (is: boolean) => history.Problems.filter((one) => isShownProblem(one) === is);
+  const hiddenOf = <Row,>(list: keyof Shown, word: string, rows: readonly Row[]) => ({
+    rows,
+    word,
+    isShown: shownToo.has(list),
+    onShow: (is: boolean) =>
+      setShownToo(new Set(is ? [...shownToo, list] : [...shownToo].filter((one) => one !== list))),
+  });
+  /** As the page shows them, for the paper. */
+  const shown = (): Shown => ({
+    allergies: [...allergyRows(true), ...(shownToo.has("allergies") ? allergyRows(false) : [])],
+    medications: [...medicationRows(true), ...(shownToo.has("medications") ? medicationRows(false) : [])],
+    problems: [...problemRows(true), ...(shownToo.has("problems") ? problemRows(false) : [])],
+  });
   const hasSource = history.Medications.some((one) => sourceOf(one));
 
   const isDocumented = DocumentedToday.EhrMeasureEventNum !== null;
@@ -323,6 +340,7 @@ function Page({ medical }: { medical: Ready }) {
 
   return (
     <>
+      {paper}
       <PageHead
         title="Medical"
         actions={
@@ -369,8 +387,7 @@ function Page({ medical }: { medical: Ready }) {
             title="Allergies"
             head="Allergy"
             rows={allergyRows(true)}
-            hidden={allergyRows(false)}
-            hiddenWord="Inactive"
+            hidden={hiddenOf("allergies", "Inactive", allergyRows(false))}
             empty="No allergies are entered."
             add={adds.allergy}
             columns={[
@@ -399,8 +416,7 @@ function Page({ medical }: { medical: Ready }) {
             title="Medications"
             head="Medication"
             rows={medicationRows(true)}
-            hidden={medicationRows(false)}
-            hiddenWord="Discontinued"
+            hidden={hiddenOf("medications", "Discontinued", medicationRows(false))}
             empty="No medications are entered."
             add={adds.medication}
             columns={[
@@ -456,8 +472,7 @@ function Page({ medical }: { medical: Ready }) {
             title="Problems"
             head="Problem"
             rows={problemRows(true)}
-            hidden={problemRows(false)}
-            hiddenWord="Inactive"
+            hidden={hiddenOf("problems", "Inactive", problemRows(false))}
             empty="No problems are entered."
             add={adds.problem}
             columns={[

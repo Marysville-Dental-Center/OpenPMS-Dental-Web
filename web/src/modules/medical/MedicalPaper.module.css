@@ -1,0 +1,68 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* On the screen there is nothing of it, and on the paper nothing else */
+.paper {
+  display: none;
+}
+
+@media print {
+  :global(body:has([data-paper]) > :not([data-paper])) {
+    display: none;
+  }
+
+  .paper {
+    display: block;
+    color: var(--drawn-line);
+    font-size: 10pt;
+    /* Not `anywhere`: a column would get as narrow as one letter */
+    overflow-wrap: break-word;
+  }
+
+  .paper :is(h1, h2, h3, p) {
+    margin: 0;
+    font-size: 10pt;
+    font-weight: var(--bold);
+    text-align: center;
+  }
+
+  .paper h1 {
+    font-size: 13pt;
+  }
+
+  .paper h2 {
+    margin-top: 18pt;
+  }
+
+  .paper h3 {
+    margin-top: 8pt;
+    text-align: left;
+  }
+
+  /* Never alone at the foot of a page */
+  .paper :is(h2, h3) {
+    break-after: avoid;
+  }
+
+  .paper .note {
+    font-weight: 400;
+    text-align: left;
+    white-space: pre-wrap;
+  }
+
+  .paper table {
+    width: 100%;
+    margin-top: 6pt;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  .paper tr {
+    break-inside: avoid;
+  }
+
+  .paper :is(th, td) {
+    padding: 2pt 4pt;
+    border: 0.5pt solid var(--stroke);
+    vertical-align: top;
+    white-space: pre-line;
+  }
+}

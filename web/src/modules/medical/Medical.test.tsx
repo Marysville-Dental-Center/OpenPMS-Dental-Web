@@ -269,6 +269,55 @@ test("vital signs go as a whole, and a pregnancy that is linked stays", async ()
   expect(saves()[0]?.headers.get("If-Match")).toBe('"41.1"');
 });
 
+/** Stands for the browser's print window: what the paper has while it is open. */
+const papers = () => {
+  const texts: string[] = [];
+  vi.stubGlobal("print", () => {
+    texts.push(document.querySelector("[data-paper]")?.textContent ?? "");
+    window.dispatchEvent(new Event("afterprint"));
+  });
+  return texts;
+};
+
+test("the medications on paper, as the page shows them, and only after the audit trail has it", async () => {
+  const texts = papers();
+  await open();
+  await choose("More for the medical history", /^Print Medications/);
+  await waitFor(() => expect(texts).toHaveLength(1));
+  expect(texts[0]).toMatch(/^Medications List For Ines DemoCreated \d\d\/\d\d\/\d{4}/);
+  expect(texts[0]).toContain("Sample tablets (Samplium)");
+  expect(texts[0]).not.toContain("Inactive");
+  expect(saves().at(-1)?.body).toEqual({ Kind: "MedicationList", PatNum: 912, Action: "Previewed" });
+  expect(document.querySelector("[data-paper]")).toBeNull();
+  await press(/^Show Discontinued/);
+  await choose("More for the medical history", /^Print Medications/);
+  await waitFor(() => expect(texts).toHaveLength(2));
+  expect(texts[1]).toContain("Inactive");
+});
+
+test("the history on paper: the whole birth date, problems, allergies and notes, but not what the staff keeps for itself", async () => {
+  const texts = papers();
+  known.history.PatientNote.Medical = "Made-up summary";
+  known.history.PatientNote.Service = "Made-up service note";
+  await open();
+  await choose("More for the medical history", /^Print Medical$/);
+  await waitFor(() => expect(texts).toHaveLength(1));
+  expect(texts[0]).toMatch(/^Medical History For Ines DemoBirthdate: 03\/14\/1979Created/);
+  for (const words of ["Problems", "Allergies", "Premedicate (PAC or other): Y", "Made-up summary"])
+    expect(texts[0]).toContain(words);
+  expect(texts[0]).not.toContain("Made-up service note");
+  expect(read("patients/912?")[0]?.address).toContain("ForPrint=true");
+});
+
+test("without its line in the audit trail nothing is printed", async () => {
+  const texts = papers();
+  await open();
+  known.instead.push(["POST", "/audit/trail/Printing", () => problem(503, "audit_unavailable")]);
+  await choose("More for the medical history", /^Print Medical$/);
+  expect(await screen.findByText(/^Not printed\./)).toBeTruthy();
+  expect(texts).toEqual([]);
+});
+
 test("Premedicate, documenting the medications, and the notes", async () => {
   await open();
   await click(screen.getByLabelText("Premedicate (PAC or other)"));

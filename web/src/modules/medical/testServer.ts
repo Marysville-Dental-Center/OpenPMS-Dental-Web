@@ -260,6 +260,10 @@ function answer(one: Asked): Response | Promise<Response> {
   if (is("/speech/jobs/77/Drafts"))
     return json({ Kind: "MedHistory", Content: known.dictated, Model: "made up", Redactions: 0, DateTimeCreated: "" });
   if (is("/speech/jobs/77")) return json({ JobNum: 77, State: "Accepted" });
+  // The birth date is whole for the paper alone.
+  if (is("/patients/912?ForPrint=true")) return json(ines);
+  if (address === "/api/v1/patients/912") return json({ ...ines, Birthdate: null });
+  if (is("/audit/trail/Printing")) return new Response(null, { status: 204 });
   if (is("/patients/Search")) return json({ Items: [ines], HasMore: false, ServerDateTime: "" });
   if (is("/referencedata")) {
     const names = new URL(address, "http://x").searchParams.get("Lists")?.split(",") ?? [];
