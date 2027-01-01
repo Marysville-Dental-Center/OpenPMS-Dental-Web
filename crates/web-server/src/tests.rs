@@ -404,6 +404,7 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
         .route("/api/v1/treatplans/{number}/Sign", post(sign))
         .route("/api/v1/auth/directory/Users", post(directory_users))
         .route("/api/v1/auth/directory/Attempts", post(directory_attempt))
+        .route("/api/v1/auth/signinscreen", get(async || Json(json!({ "IsNameTyped": true }))))
         .route("/api/v1/auth/sessions", post(open_session))
         .route("/api/v1/claims/LegacySends/{number}/Settle", post(settle))
         .route("/api/v1/documents/Files", post(file))

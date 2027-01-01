@@ -90,6 +90,10 @@ pub async fn pass_on(State(app): State<Arc<App>>, request: Request) -> Result<Re
         let make = || {
             let (mut parts, content) = http::Request::new(Full::from(content.clone())).into_parts();
             fill(&mut parts);
+            // This body is the web server's own, also where the page sent none.
+            if operation.computer.is_some() {
+                parts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+            }
             http::Request::from_parts(parts, content)
         };
         let key = head.headers.get("idempotency-key");
