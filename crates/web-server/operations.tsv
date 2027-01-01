@@ -131,6 +131,7 @@ POST	/zipcodes	createZipCode	save
 POST	/workflow/predeterminations/Decide	decideWorkflowPredeterminations	save
 DELETE	/alertcategories/{AlertCategoryNum}	deleteAlertCategory	save
 DELETE	/allergies/{AllergyNum}	deleteAllergy	save
+DELETE	/allergydefs/{AllergyDefNum}	deleteAllergyDef	save
 DELETE	/appointmentrules/{AppointmentRuleNum}	deleteAppointmentRule	save
 DELETE	/appointmenttypes/{AppointmentTypeNum}	deleteAppointmentType	save
 POST	/appointments/Remove	deleteAppointments	save
@@ -151,6 +152,7 @@ DELETE	/counties/{CountyNum}	deleteCounty	save
 DELETE	/definitions/{DefNum}	deleteDefinition	save
 DELETE	/deposits/{DepositNum}	deleteDeposit	save
 DELETE	/diseases/{DiseaseNum}	deleteDisease	save
+DELETE	/diseasedefs/{DiseaseDefNum}	deleteDiseaseDef	save
 DELETE	/documents/{DocNum}	deleteDocument	save
 DELETE	/ehrmeasureevents/{EhrMeasureEventNum}	deleteEhrMeasureEvent	save
 DELETE	/emailmessages/{EmailMessageNum}	deleteEmailMessage	save
@@ -167,6 +169,7 @@ DELETE	/imagedraws/{ImageDrawNum}	deleteImageDraw	save
 DELETE	/interventions/{InterventionNum}	deleteIntervention	save
 DELETE	/labcases/{LabCaseNum}	deleteLabCase	save
 DELETE	/laboratories/{LaboratoryNum}	deleteLaboratory	save
+DELETE	/medications/{MedicationNum}	deleteMedication	save
 DELETE	/medicationpats/{MedicationPatNum}	deleteMedicationPat	save
 DELETE	/mounts/{MountNum}	deleteMount	save
 POST	/orthohardwares/Delete	deleteOrthoHardwares	save
@@ -222,8 +225,10 @@ GET	/accountmodules/RunAging	getAgingRunProgress	read
 GET	/alertcategories/{AlertCategoryNum}	getAlertCategory	read
 GET	/appointmenttypes/All	getAllAppointmentTypes	read
 GET	/codegroups/All	getAllCodeGroups	read
+GET	/diseasedefs/All	getAllDiseaseDefs	read
 GET	/operatories/All	getAllOperatorys	read
 GET	/quickpastecats/All	getAllQuickPasteNotes	read
+GET	/allergydefs/{AllergyDefNum}	getAllergyDef	read
 GET	/appointments/{AptNum}	getAppointment	read
 GET	/appointments/{AptNum}/Edit	getAppointmentEdit	read
 GET	/appointments/Period	getAppointmentPeriod	read
@@ -268,6 +273,7 @@ GET	/counties/{CountyNum}	getCounty	read
 GET	/definitions/{DefNum}	getDefinition	read
 GET	/deposits/List	getDepositList	read
 GET	/deposits/{DepositNum}/Whole	getDepositWhole	read
+GET	/diseasedefs/{DiseaseDefNum}	getDiseaseDef	read
 GET	/documents/{DocNum}/File	getDocumentFile	read
 GET	/documents/{DocNum}/Signature	getDocumentSignature	read
 GET	/documents/{DocNum}/Thumbnail	getDocumentThumbnail	read
@@ -390,6 +396,7 @@ POST	/feescheds/HideUnused	hideUnusedFeeScheds	save
 POST	/autonotes/Import	importAutoNotes	save
 POST	/insplans/ImportMember	importInsPlanMember	save
 POST	/patients/{PatNum}/ImportForm	importPatientForm	save
+POST	/medications/Import	importMedications	save
 POST	/xchargetransactions/Import	importXChargeTransactions	save
 POST	/procedurelogs/{ProcNum}/Invalidate	invalidateProcedure	save
 POST	/comm/contacts/{ContactNum}/LinkPatient	linkCommContactPatient	save
@@ -441,6 +448,7 @@ GET	/feeschednotes	listFeeSchedNotes	read
 GET	/fees	listFees	read
 GET	/forms/due	listFormsDue	read
 GET	/grouppermissions	listGroupPermissions	read
+GET	/icd9s	listICD9s	read
 GET	/icd10s	listIcd10s	read
 GET	/imageadjustpresets	listImageAdjustPresets	read
 GET	/insplans/Shown	listInsPlansShown	read
@@ -451,6 +459,7 @@ GET	/labturnarounds	listLabTurnarounds	read
 GET	/laboratories	listLaboratories	read
 GET	/ledgersaves	listLedgerSaves	read
 GET	/loincs	listLoincs	read
+GET	/medications/InUse	listMedicationsInUse	read
 GET	/payments/Online	listOnlinePayments	read
 GET	/patplans/OrthoDue	listOrthoAutoClaims	read
 GET	/claims/Outstanding	listOutstandingClaims	read
@@ -558,6 +567,7 @@ POST	/procbuttons/Reorder	reorderProcButtons	save
 POST	/providers/Reorder	reorderProviders	save
 PUT	/appointmenttypes	replaceAppointmentTypes	save
 PUT	/codegroups	replaceCodeGroups	save
+PUT	/diseasedefs	replaceDiseaseDefs	save
 PUT	/operatories	replaceOperatorys	save
 POST	/patientraces/Replace	replacePatientRaces	save
 POST	/treatplans/ReplaceNotes	replaceTreatPlanNotes	save
@@ -672,6 +682,7 @@ POST	/comm/contacts/{ContactNum}/UnlinkPatient	unlinkCommContactPatient	save
 POST	/userods/{UserNum}/Unlock	unlockUserod	save
 POST	/appointments/{AptNum}/Unschedule	unscheduleAppointment	save
 PUT	/allergies/{AllergyNum}	updateAllergy	save
+PUT	/allergydefs/{AllergyDefNum}	updateAllergyDef	save
 PUT	/appointmentrules/{AppointmentRuleNum}	updateAppointmentRule	save
 PUT	/appointmenttypes/{AppointmentTypeNum}	updateAppointmentType	save
 PUT	/apptfielddefs/{ApptFieldDefNum}	updateApptFieldDef	save
@@ -689,6 +700,7 @@ PUT	/contacts/{ContactNum}	updateContact	save
 PUT	/counties/{CountyNum}	updateCounty	save
 PUT	/definitions/{DefNum}	updateDefinition	save
 PUT	/diseases/{DiseaseNum}	updateDisease	save
+PUT	/diseasedefs/{DiseaseDefNum}	updateDiseaseDef	save
 PUT	/documents/{DocNum}	updateDocument	save
 PUT	/ehrmeasureevents/{EhrMeasureEventNum}	updateEhrMeasureEvent	save
 PUT	/emailmessages/{EmailMessageNum}	updateEmailMessage	save

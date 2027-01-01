@@ -131,6 +131,7 @@ createZipCode
 decideWorkflowPredeterminations
 deleteAlertCategory
 deleteAllergy
+deleteAllergyDef
 deleteAppointmentRule
 deleteAppointmentType
 deleteAppointments
@@ -151,6 +152,7 @@ deleteCounty
 deleteDefinition
 deleteDeposit
 deleteDisease
+deleteDiseaseDef
 deleteDocument
 deleteEhrMeasureEvent
 deleteEmailMessage
@@ -167,6 +169,7 @@ deleteImageDraw
 deleteIntervention
 deleteLabCase
 deleteLaboratory
+deleteMedication
 deleteMedicationPat
 deleteMount
 deleteOrthoHardwares
@@ -222,8 +225,10 @@ getAgingRunProgress
 getAlertCategory
 getAllAppointmentTypes
 getAllCodeGroups
+getAllDiseaseDefs
 getAllOperatorys
 getAllQuickPasteNotes
+getAllergyDef
 getAppointment
 getAppointmentEdit
 getAppointmentPeriod
@@ -268,6 +273,7 @@ getCounty
 getDefinition
 getDepositList
 getDepositWhole
+getDiseaseDef
 getDocumentFile
 getDocumentSignature
 getDocumentThumbnail
@@ -390,6 +396,7 @@ hideUnusedFeeScheds
 importAutoNotes
 importInsPlanMember
 importPatientForm
+importMedications
 importXChargeTransactions
 invalidateProcedure
 linkCommContactPatient
@@ -441,6 +448,7 @@ listFeeSchedNotes
 listFees
 listFormsDue
 listGroupPermissions
+listICD9s
 listIcd10s
 listImageAdjustPresets
 listInsPlansShown
@@ -451,6 +459,7 @@ listLabTurnarounds
 listLaboratories
 listLedgerSaves
 listLoincs
+listMedicationsInUse
 listOnlinePayments
 listOrthoAutoClaims
 listOutstandingClaims
@@ -558,6 +567,7 @@ reorderProcButtons
 reorderProviders
 replaceAppointmentTypes
 replaceCodeGroups
+replaceDiseaseDefs
 replaceOperatorys
 replacePatientRaces
 replaceTreatPlanNotes
@@ -672,6 +682,7 @@ unlinkCommContactPatient
 unlockUserod
 unscheduleAppointment
 updateAllergy
+updateAllergyDef
 updateAppointmentRule
 updateAppointmentType
 updateApptFieldDef
@@ -689,6 +700,7 @@ updateContact
 updateCounty
 updateDefinition
 updateDisease
+updateDiseaseDef
 updateDocument
 updateEhrMeasureEvent
 updateEmailMessage

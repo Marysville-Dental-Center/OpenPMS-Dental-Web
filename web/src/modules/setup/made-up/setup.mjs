@@ -2,6 +2,7 @@
 // Made-up settings of a practice that nobody has, for `npm run pretend` and for the tests. It keeps what one changes as long as it runs.
 
 import { makeChart } from "./chart.mjs";
+import { makeClinical } from "./clinical.mjs";
 import { makeCodes } from "./codes.mjs";
 import { makeFees } from "./fees.mjs";
 import { makeNotes } from "./notes.mjs";
@@ -334,6 +335,7 @@ export function makeSetup() {
     ...makeCodes({ lists, refuse, table }),
     ...makeNotes({ lists, refuse, check, touch, table }),
     ...makeViews({ lists, refuse, check, touch }),
+    ...makeClinical({ lists, refuse, check, touch, table }),
     ...makeSmall({ lists, refuse, check, touch, table, etagAt }),
     ...makeChart({ lists, refuse, check, touch, table }),
     ...makeFees({ lists, refuse, check, touch, table }),
@@ -342,10 +344,6 @@ export function makeSetup() {
     "POST /api/v1/inssubs/SetAllAssignBen": () => ({ Count: 412 }),
     "POST /api/v1/treatplans/ReplaceNotes": () => ({ Count: 6 }),
     "POST /api/v1/patients/RebuildPhoneIndex": () => undefined,
-    "GET /api/v1/allergydefs": () => ({
-      Items: [{ AllergyDefNum: 1, Description: "No known allergies", IsHidden: false }],
-      Next: null,
-    }),
     ...table("appointmentrules", "AppointmentRules", "AppointmentRuleNum"),
     ...table("apptfielddefs", "ApptFieldDefs", "ApptFieldDefNum", { PickList: "" }),
     "POST /api/v1/apptfielddefs/Reorder": (_user, { Items }) => {

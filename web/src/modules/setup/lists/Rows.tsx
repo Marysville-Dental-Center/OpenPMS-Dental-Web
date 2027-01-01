@@ -6,6 +6,7 @@ import type { Blocked } from "../../../ui/Button";
 import { Button } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
 import { TextField } from "../../../ui/Field";
+import type { MenuEntries } from "../../../ui/Menu";
 import { Nothing } from "../../../ui/States";
 import { type EditColumn, EditList } from "../EditList";
 import { ListPage } from "../ListPage";
@@ -53,6 +54,10 @@ export interface RowsProps<Row, Draft extends object> {
   isInPlace?: boolean;
   /** Nothing when it is gone, otherwise why it isn't. */
   remove: (row: Row) => Promise<string | null>;
+  /** What else can be done with a row, before Delete. */
+  menuOf?: (row: Row) => MenuEntries;
+  /** The keys in their new order, where the list has one of its own. Only while all rows are in view. */
+  onOrder?: ((keys: readonly number[]) => void) | undefined;
   /** What one should know before it is deleted. */
   removeText?: string;
   /** Beside the search. */
@@ -114,7 +119,11 @@ export function Rows<Row, Draft extends object>(props: RowsProps<Row, Draft>) {
           nameAt={props.nameAt ?? 0}
           {...(props.isQuiet && { isQuiet: props.isQuiet })}
           {...(!props.isInPlace && { onOpen: edit })}
+          onOrder={
+            found.length === rows?.length && shown.length === found.length && !readOnly ? props.onOrder : undefined
+          }
           menu={(row) => [
+            ...(props.menuOf?.(row) ?? []),
             {
               text: "Delete",
               isDanger: true,
