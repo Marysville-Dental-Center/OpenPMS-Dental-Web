@@ -8,3 +8,4 @@ Copying and clearing schedules says first how many entries come and go	2027-01-0
 The schedules of several months at once	2027-01-01	pages/provider-hours.md#the-page	provider-hours	-	yes
 History of a verification beside the list	2027-01-01	pages/insurance-verification.md#the-page	insurance-verification	-	yes
 What the server read from the payer stands in the verification list	2027-01-01	pages/insurance-verification.md#the-page	insurance-verification	-	yes
+An import by itself only fills what is empty and adds allergies and problems; the rest waits for the staff	2027-01-01	pages/eform-fill.md#what-goes-by-itself	patient-forms	-	-
