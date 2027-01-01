@@ -49,8 +49,9 @@ function OfPatient({ PatNum }: { PatNum: number }) {
       <PageHead
         title="EHR"
         about={
-          provider &&
-          `Provider for this patient: ${[provider.Abbr, [provider.FName, provider.LName].filter(Boolean).join(" ")].filter(Boolean).join(" - ")}`
+          opening.isOpen && provider
+            ? `Provider for this patient: ${[provider.Abbr, [provider.FName, provider.LName].filter(Boolean).join(" ")].filter(Boolean).join(" - ")}`
+            : undefined
         }
         actions={
           <MenuButton
