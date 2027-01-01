@@ -5,6 +5,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { currentSession } from "../../api/client";
 import { useAddress } from "../../app/address";
+import { useInPractice, useTimeAt } from "../../app/clock";
 import { useApi } from "../../app/data";
 import { defsOf, prefOf, useLists } from "../../app/lists";
 import { NotRead } from "../../app/NotRead";
@@ -123,7 +124,21 @@ function usePayers(from: string, to: string): ReadonlyMap<number, Check> {
       old: { types: ["workflow.*", "appointment.*"] },
     },
   );
-  return useMemo(() => new Map((data?.data.Items ?? none).map((one) => [one.AptNum, one])), [data]);
+  // These times come as UTC, and those of the list as the practice's.
+  const inPractice = useInPractice();
+  const timeAt = useTimeAt();
+  return useMemo(() => {
+    const local = (time: string) => {
+      const { day, minutes } = inPractice(time);
+      return timeAt(day, minutes);
+    };
+    return new Map(
+      (data?.data.Items ?? none).map((one): [number, Check] => [
+        one.AptNum,
+        { ...one, DateTimeRead: one.DateTimeRead ? local(one.DateTimeRead) : null },
+      ]),
+    );
+  }, [data, inPractice, timeAt]);
 }
 
 function List({ lists }: { lists: Named }) {

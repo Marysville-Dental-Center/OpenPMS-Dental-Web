@@ -231,7 +231,7 @@ test("what the server read from the payer stands in the row and beside it", asyn
     AptDateTime: "2027-01-13T10:00:00-08:00",
     State: "Read",
     DateTimeAsked: null,
-    DateTimeRead: "2027-01-12T06:10:00-08:00",
+    DateTimeRead: "2027-01-12T14:10:00Z",
     PatientOwes: 0,
     Lines: [
       {
