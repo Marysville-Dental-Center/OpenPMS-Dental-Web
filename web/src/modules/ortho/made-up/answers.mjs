@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The ortho chart for the made-up web server (dev/world.mjs): the tabs and fields of a made-up practice, seven visits of Leo Demo, and the
 // chart of Ines Demo, which somebody else has open. Its hardware is with the Chart's answers.
-import { needs, refuse, routes } from "../../../../dev/world.mjs";
+import { needs, pass, refuse, routes } from "../../../../dev/world.mjs";
 
 const fields = [
   ["Provider", { InternalName: "Provider", ColumnWidth: 70 }],
@@ -152,6 +152,41 @@ export const begin = ({ patients, today, change }) => {
       locks.set(PatNum, { Holder, UserNum: Holder === "User" ? session.user.UserNum : null });
       told("patientnote.updated", PatNum);
       return lockOf(PatNum);
+    },
+    "GET /audit/trail/Record": ({ query }) => {
+      if (query.get("Kind") !== "OrthoChart") return pass;
+      const PatNum = Number(query.get("PatNum"));
+      const line = (SecurityLogNum, day, PermType, LogText, DateService) => ({
+        SecurityLogNum,
+        LogDateTime: `${day}T10:05:00-08:00`,
+        PermType,
+        LogText,
+        UserNum: 2,
+        UserName: "Dr. Example",
+        PatNum,
+        PatientName: "",
+        CompName: "FRONT-1",
+        FKey: 0,
+        LogSource: "None",
+        DateTPrevious: null,
+        DateService,
+      });
+      const Items = [
+        line(9903, "2026-12-10", "PatientFieldEdit", "Retainer changed from nothing to Lower", null),
+        ...rows
+          .filter((one) => one.PatNum === PatNum)
+          .toReversed()
+          .map(({ DateTimeService, OrthoChartRowNum, Cells }) =>
+            line(
+              OrthoChartRowNum,
+              DateTimeService.slice(0, 10),
+              "OrthoChartEditFull",
+              Cells.map(({ FieldName, FieldValue }) => `${FieldName}: ${FieldValue}`).join(", "),
+              DateTimeService,
+            ),
+          ),
+      ];
+      return { Items, Next: null, ServerDateTime: `${today}T18:00:00Z` };
     },
     "POST /orthocharts/Save": ({ given, session }) => {
       const { PatNum, Rows, DeletedRows = [], TakenOver } = given;

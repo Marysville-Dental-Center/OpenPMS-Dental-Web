@@ -23,6 +23,8 @@ let hardware: Schemas["OrthoHardware"][];
 let permissions: string[];
 let refusal: object | null;
 let asked: { method: string; path: string; body: unknown; key: string | null }[];
+/** Pages of the audit trail. */
+let trail: object[];
 /** Of saves, one after the other: done without an answer, or not done and without one. */
 let losing: ("done" | "not done")[];
 /** What was done, by its key: the API does nothing twice. */
@@ -77,6 +79,7 @@ function answer(method: string, path: string, body: Record<string, unknown>): un
   if (path.endsWith("/SetOrthoLock"))
     lock = { Holder: body.Holder as Lock["Holder"], UserNum: body.Holder === "User" ? UserNum : null };
   if (path.endsWith("OrthoLock")) return { PatNum, ...lock };
+  if (path === "/audit/trail/Record") return trail.shift() ?? { Items: [], Next: null };
   if (path === "/orthohardwares/Add") {
     const Items = (body.CopyFrom as number[]).map((one, at) => ({
       ...hardware.find(({ OrthoHardwareNum }) => OrthoHardwareNum === one),
@@ -123,6 +126,7 @@ beforeEach(() => {
   refusal = null;
   asked = [];
   losing = [];
+  trail = [];
   made = new Map();
   vi.stubGlobal("fetch", async (address: string, init: RequestInit = {}) => {
     const path = new URL(address, "http://localhost").pathname.replace("/api/v1", "");
@@ -445,6 +449,48 @@ describe("signatures", () => {
     await field("Upper Wire, 12/31/2026");
     press("03/12/2026");
     expect((await screen.findAllByText(/Signed by sample. With Change User/)).length).toBeGreaterThan(0);
+  });
+});
+
+describe("the audit trail", () => {
+  const entry = (
+    SecurityLogNum: number,
+    DateService: string | null,
+    LogText: string,
+    PermType = "OrthoChartEditFull",
+  ) => ({
+    SecurityLogNum,
+    LogDateTime: "2026-12-10T18:00:00Z",
+    PermType,
+    LogText,
+    UserNum: 2,
+    UserName: "sample",
+    DateService,
+  });
+
+  test("the newest first, of all visits or of one; the patient's fields by themselves; older ones when asked for", async () => {
+    trail = [
+      { Items: [entry(9, "2026-12-10", "Wire changed"), entry(8, null, "Retainer", "PatientFieldEdit")], Next: "n1" },
+      { Items: [entry(7, "2026-03-12", "Brackets entered")], Next: null },
+    ];
+    await open();
+    await field("Upper Wire, 12/31/2026");
+    press("More for the ortho chart");
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Audit Trail" }));
+    const panel = await screen.findByRole("complementary", { name: "Ortho Audit" });
+    const visits = await within(panel).findByRole("list", { name: "Audit Trail of the visits" });
+    expect(visits.textContent).toContain("Wire changed");
+    expect(visits.textContent).not.toContain("Retainer");
+    expect(within(panel).getByRole("list", { name: "Audit Trail of the patient fields" }).textContent).toContain(
+      "Retainer",
+    );
+    fireEvent.click(within(panel).getByRole("button", { name: "Show older entries" }));
+    await within(panel).findByText("Brackets entered");
+    expect(within(panel).queryByRole("button", { name: "Show older entries" })).toBeNull();
+    fireEvent.change(within(panel).getByRole("combobox", { name: "Visit" }), { target: { value: "3" } });
+    expect(within(panel).queryByText("Wire changed")).toBeNull();
+    expect(within(panel).getByText("Retainer")).toBeTruthy();
+    await expectNoAxeFaults(panel);
   });
 });
 

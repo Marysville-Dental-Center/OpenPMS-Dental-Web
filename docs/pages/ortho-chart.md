@@ -62,7 +62,16 @@ One person has the chart at a time (`getOrthoChartLock`, `setOrthoChartLock`).
 
 The page hears `patientnote.updated`, and asks every four seconds as well, like the Windows app, which has 5.5 seconds for its part too.
 
+**A save without an answer** is settled before anything else is saved. When the rows, read again, show all of it, it was done, and the page says so. Otherwise the next save, by
+**Save** or because somebody takes control, first sends the same once more, with the same key, which the API does only once; then what was typed since goes into the rows that there are. So
+no visit stands there twice.
+
 A browser that is closed, or a page that is loaded anew, can't say that it leaves. Then the chart stays with its user until somebody takes control.
+
+## Audit Trail
+
+Under "…", beside the page. The newest entries first, of all visits or of one, each with its time, user, permission and text. What was changed in the patient's own fields belongs to no
+visit and stands by itself below. 1,000 entries come at once, older ones when one asks for them. Who may read the whole Audit Trail has a link to that of the patient.
 
 ## The hardware
 
