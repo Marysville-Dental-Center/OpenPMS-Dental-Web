@@ -85,8 +85,8 @@ result**, or closing it, asks what came of it. Built against made-up answers, ne
 | **...** > **Return** in a payment that was made with CareCredit | CareCredit's refund page, for that purchase (`FormPayment:765`). Needs `PaymentCreate` for today. A purchase can't be voided |
 | Staff who may not send applications for patients, as in California | The server refuses it, and the page says why. The Windows app doesn't show the button there |
 
-**A payment is charged once.** While CareCredit's page is open for a payment nothing of it can be changed, saved or charged to a card, and while the panel Card is open CareCredit can't be opened. Where the practice has CareCredit, a charge
-first asks what was begun for this patient on another page or computer and may still go through (`listCardTransactions`, `listOpenCardApprovals`; `openCharges.ts`): then a person says whether the patient pays both. If that can't be read,
+**A payment is charged once,** by two checks of the page. While CareCredit's page is open for a payment nothing of it can be changed, saved or charged to a card, and while the panel Card is open CareCredit can't be opened. Where the practice has CareCredit, a charge
+also asks first what was begun for this patient on another page or computer and may still go through (`listCardTransactions`, `listOpenCardApprovals`; `openCharges.ts`): then a person says whether the patient pays both. If that can't be read,
 nothing is charged.
 
 ## Not built
