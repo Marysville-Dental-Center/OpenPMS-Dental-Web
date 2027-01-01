@@ -136,11 +136,23 @@ export function wasDone(before: Mount, gesture: Gesture): string {
     : `Moved from ${from} to ${to}. The image that was there is unmounted`;
 }
 
-/** The first slot without an image, where an unmounted one goes when nobody says where (ControlImageDisplay.cs, GetAvailSlots). */
-export const firstFree = (mount: Mount): number | null =>
-  mount.Items.filter((item) => (item.ItemOrder ?? 0) > 0 && !imageAt(mount, item.MountItemNum ?? 0)).sort(
-    (one, other) => (one.ItemOrder ?? 0) - (other.ItemOrder ?? 0),
-  )[0]?.MountItemNum ?? null;
+export interface FreeSlot {
+  mountItemNum: number;
+  /** Its number in the mount, from 1 on. */
+  order: number;
+}
+/** The slots without an image, from that one on, and after the last one those before it (ControlImageDisplay.cs, GetAvailSlots). */
+export function freeSlots(mount: Mount, from: number | null = null): FreeSlot[] {
+  const free = mount.Items.flatMap(({ MountItemNum = 0, ItemOrder }) =>
+    (ItemOrder ?? 0) > 0 && !imageAt(mount, MountItemNum)
+      ? [{ mountItemNum: MountItemNum, order: ItemOrder ?? 0 }]
+      : [],
+  ).sort((one, other) => one.order - other.order);
+  const first = orderOf(mount, from) ?? 0;
+  return [...free.filter(({ order }) => order >= first), ...free.filter(({ order }) => order < first)];
+}
+/** Where an unmounted one goes when nobody says where. */
+export const firstFree = (mount: Mount): number | null => freeSlots(mount)[0]?.mountItemNum ?? null;
 
 const images = (count: number) => (count === 1 ? "1 image" : `${count} images`);
 

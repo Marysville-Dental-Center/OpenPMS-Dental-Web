@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The two places in the app's frame, with the made-up web server's images.
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../api/client";
 import { Frame } from "../../app/Frame";
@@ -76,7 +76,8 @@ const answers = begin({ patients, change: () => {} });
 /** Saves, and what only they need, as the made-up web server answers them. */
 async function saveAnswer(method: string, url: URL, text: string, sent: Headers): Promise<Response | undefined> {
   const name = `${method} ${url.pathname.replace("/api/v1", "")}`;
-  if (method === "GET" && !/imageadjustpresets|mountdefs|practicefiles|taskattachments/.test(name)) return undefined;
+  if (method === "GET" && !/imageadjustpresets|mountdefs|practicefiles|taskattachments|documents.Store/.test(name))
+    return undefined;
   const given = JSON.parse(text);
   const headers = new Headers({ "Content-Type": "application/json" });
   const session = { user: { has: permissions.map(({ PermType }) => PermType) } };
@@ -2169,6 +2170,328 @@ test("when nobody knows whether a form was added, it isn't sent again and its fi
   await waitFor(() => expect(panel()).toBeNull());
   expect(asked.filter((one) => one === "POST /api/v1/documents")).toHaveLength(1);
   expect(sent("POST /documents/Files/Discard")).toEqual([]);
+});
+
+// ---- Import ----------------------------------------------------------------------------------------------------------------------------
+
+const mayCreate = [{ PermType: "ImageCreate" }, { PermType: "ImageEdit" }];
+/** At 8:30 in the evening in the practice, and the day after where the tests run. */
+const evening = Date.parse("2026-05-01T20:30:00-07:00");
+const fileOf = (name: string, content: string | Uint8Array<ArrayBuffer> = name) =>
+  new File([content], name, { lastModified: evening });
+/** The head of a JPEG whose camera lay on its side. */
+const sideways = new Uint8Array([
+  ...[0xff, 0xd8, 0xff, 0xe1, 0, 0x20, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x49, 0x49, 0x2a, 0, 8, 0, 0, 0],
+  ...[1, 0, 0x12, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0xff, 0xda, 0, 0],
+]);
+const mayImport = () => waitFor(() => expect(isOff(screen.getByRole("button", { name: "Import" }))).toBe(false));
+const pick = async (...chosen: File[]) => {
+  await mayImport();
+  press("Import");
+  fireEvent.change(document.querySelector("input[type=file]") as Element, { target: { files: chosen } });
+};
+const lines = () => [...panel().querySelectorAll("li")].map((one) => one.textContent ?? "");
+const dropped = (...given: File[]) => ({ dataTransfer: { types: ["Files"], files: given, items: [], dropEffect: "" } });
+const closePanel = () => fireEvent.click(within(panel()).getAllByRole("button", { name: "Close" })[0] as HTMLElement);
+const startImports = async (address = "/patients/912/images?document=912006") => {
+  permissions = mayCreate;
+  start(address);
+  await tree();
+};
+
+test("one file goes into the chosen category at once, with its day, kind and turn, and its details open", async () => {
+  await startImports();
+  await pick(fileOf("Smile.JPG", sideways));
+  const info = await inPanel("Item Info");
+  await info.findByText(/^This file is new\. Save keeps it\. Cancel takes it back/);
+  expect(sent("POST /documents/Files")[0]).toMatchObject({ PatNum: 912, Extension: ".JPG" });
+  const [record] = sent("POST /documents");
+  expect(record).toMatchObject({
+    PatNum: 912,
+    DocCategory: 105,
+    ImgType: "Photo",
+    DegreesRotated: 90,
+    DateCreated: "2026-05-01T20:30:00-07:00",
+  });
+  for (const name of ["Origin", "PrintHeading", "MountItemNum"]) expect(record).not.toHaveProperty(name);
+  await waitFor(() => expect(brought()).toBe(912900));
+  fireEvent.click(info.getByRole("button", { name: "Cancel" }));
+  await screen.findByText("The file was taken back.");
+  await waitFor(() => expect(item(/Referral letter/).getAttribute("aria-selected")).toBe("true"));
+});
+
+test("who may not create images can't import, and it says so", async () => {
+  start("/patients/912/images?document=912006");
+  await tree();
+  await waitFor(() => expect(isOff(screen.getByRole("button", { name: "Import" }))).toBe(true));
+  fireEvent.drop(item(/^Forms/), dropped(fileOf("a.pdf")));
+  await screen.findAllByText('You need the permission "Image Create".');
+  expect(panel()).toBeNull();
+});
+
+test("several files: what can't go says why, the category can be changed, and each goes by itself", async () => {
+  await startImports();
+  const large = fileOf("Film.mp4");
+  Object.defineProperty(large, "size", { value: 20_000_001 });
+  await pick(
+    fileOf("Plan.pdf"),
+    fileOf("Empty.pdf", ""),
+    large,
+    fileOf("Copy of Plan.pdf", "Plan.pdf"),
+    fileOf("Left.dcm"),
+    fileOf("Notes", "only text"),
+    fileOf("Odd.with an ending of more than twenty"),
+  );
+  const box = await inPlainPanel("Import");
+  await box.findByText("Plan.pdf");
+  expect(panel().textContent).toMatch(/For Sample, P912, born 03\/12\/1985\. Into "Letters"/);
+  expect(lines()[0]).toMatch(/^Plan\.pdfDocument · 1 KB · 05\/01\/2026$/);
+  expect(lines()[1]).toMatch(/This file is empty\./);
+  expect(lines()[2]).toMatch(/Too large: 20\.0 MB\. The practice takes files of up to 20\.0 MB\./);
+  expect(lines()[3]).toMatch(/The same file as "Plan\.pdf"\. It goes in once\./);
+  expect(lines()[4]).toMatch(/X-ray ·/);
+  expect(lines()[6]).toMatch(/at most 20 letters or digits/);
+  expect(sent("POST /documents/Files")).toEqual([]);
+  await expectNoAxeFaults();
+
+  fireEvent.click(box.getByRole("combobox", { name: "Category" }));
+  fireEvent.click(await screen.findByRole("option", { name: "Forms" }));
+  await waitFor(() => expect(panel().textContent).toMatch(/Into "Forms"/));
+  fireEvent.click(box.getByRole("button", { name: "Import 3 files" }));
+  await box.findByText("3 of 3 are there");
+  const records = sent("POST /documents");
+  expect(records.map(({ ImgType }) => ImgType)).toEqual(["Document", "Radiograph", "Document"]);
+  expect(new Set(records.map(({ DocCategory }) => DocCategory))).toEqual(new Set([101]));
+  expect(records[1]).toMatchObject({ PrintHeading: true });
+  expect(sent("POST /documents/Files").map(({ Extension }) => Extension)).toEqual([".pdf", ".dcm", ".txt"]);
+  expect(lines()[0]).toMatch(/There.*number 912900/);
+  // The last one is chosen, and the panel stays with what couldn't go.
+  await waitFor(() => expect(brought()).toBe(912902));
+  await expectNoAxeFaults();
+  closePanel();
+  await waitFor(() => expect(panel()).toBeNull());
+  expect(deletes()).toEqual([]);
+  expect(sent("POST /documents/Files/Discard")).toEqual([]);
+});
+
+test("of several, each has its details over the panel, and can be taken back by itself", async () => {
+  await startImports();
+  await pick(fileOf("One.pdf"), fileOf("Two.pdf"));
+  const box = await inPlainPanel("Import");
+  fireEvent.click(await box.findByRole("button", { name: "Import 2 files" }));
+  await box.findByText("2 of 2 are there");
+  fireEvent.click(box.getByRole("button", { name: "Info: One.pdf" }));
+  const info = await inPanel("Item Info");
+  expect(info.queryByText(/is new/)).toBeNull();
+  await waitFor(() => expect(brought()).toBe(912900));
+  // The audit trail over the details, and back the whole way.
+  fireEvent.click(info.getByRole("button", { name: "Audit Trail" }));
+  await inPlainPanel("Audit Trail for Document");
+  closePanel();
+  fireEvent.click((await inPanel("Item Info")).getByRole("button", { name: "Cancel" }));
+  const again = await inPlainPanel("Import");
+  expect(lines()).toHaveLength(2);
+
+  instead.set("/api/v1/documents/912900", { status: 503, code: "store_unavailable" });
+  fireEvent.click(again.getByRole("button", { name: "Take back: One.pdf" }));
+  expect(await pressIn(/^Take "One\.pdf" back\?$/, "Take back")).toContain(
+    "the images of Sample, P912, born 03/12/1985",
+  );
+  await again.findByText(/^It wasn't taken back\./);
+  instead.clear();
+  fireEvent.click(again.getByRole("button", { name: "Take back: One.pdf" }));
+  await pressIn(/^Take "One\.pdf" back\?$/, "Take back");
+  await again.findByText("1 of 2 are there, 1 taken back");
+  expect(lines()[0]).toMatch(/Taken back/);
+  expect(asked.filter((one) => one.startsWith("DELETE"))).toHaveLength(2);
+  expect(again.queryByRole("button", { name: "Take back: One.pdf" })).toBeNull();
+  // It was chosen for its details; now it is the one from before again.
+  await waitFor(() => expect(item(/Referral letter/).getAttribute("aria-selected")).toBe("true"));
+});
+
+test("one that fails doesn't stop the others; it goes on with the same key, and who gives up is asked", async () => {
+  await startImports();
+  await pick(fileOf("One.pdf"), fileOf("Two.pdf"));
+  const box = await inPlainPanel("Import");
+  instead.set("/api/v1/documents", { status: 503, code: "store_unavailable" });
+  fireEvent.click(await box.findByRole("button", { name: "Import 2 files" }));
+  await box.findByText("0 of 2 are there, 2 failed");
+  instead.clear();
+  fireEvent.click(box.getByRole("button", { name: "Try again: One.pdf" }));
+  await box.findByText("1 of 2 are there, 1 failed");
+  expect(sent("POST /documents/Files")).toHaveLength(2);
+  expect(sent("POST /documents")).toHaveLength(1);
+
+  closePanel();
+  expect(await pressIn(/^Stop importing\?$/, "Stay")).toMatch(/1 file isn't there yet/);
+  expect(panel()).toBeTruthy();
+  closePanel();
+  await pressIn(/^Stop importing\?$/, "Stop importing");
+  await waitFor(() => expect(panel()).toBeNull());
+  const { FileKey } = sent("POST /documents/Files")[1] as { FileKey: string };
+  await waitFor(() => expect(sent("POST /documents/Files/Discard")).toEqual([{ FileKey }]));
+  expect(deletes()).toEqual([]);
+});
+
+test("when nobody knows whether a file is there, it isn't sent again, its file stays, and the next one goes", async () => {
+  await startImports();
+  await pick(fileOf("One.pdf"), fileOf("Two.pdf"));
+  const box = await inPlainPanel("Import");
+  instead.set("/api/v1/documents", { status: 504, code: "save_in_doubt" });
+  fireEvent.click(await box.findByRole("button", { name: "Import 2 files" }));
+  await waitFor(() => expect(lines().filter((one) => /Nobody knows whether it is there/.test(one))).toHaveLength(2));
+  expect(box.queryByRole("button", { name: /Try/ })).toBeNull();
+  closePanel();
+  await waitFor(() => expect(panel()).toBeNull());
+  expect(asked.filter((one) => one === "POST /api/v1/documents")).toHaveLength(2);
+  expect(sent("POST /documents/Files/Discard")).toEqual([]);
+});
+
+test("who leaves the page while files go is asked; the one on its way stays with its patient, and no other is sent", async () => {
+  await startImports();
+  await pick(fileOf("One.pdf"), fileOf("Two.pdf"));
+  const box = await inPlainPanel("Import");
+  let answer = () => {};
+  instead.set("/api/v1/documents/Files", new Promise((done) => (answer = done)));
+  fireEvent.click(await box.findByRole("button", { name: "Import 2 files" }));
+  await waitFor(() => expect(asked).toContain("POST /api/v1/documents/Files"));
+  // Another window's patient isn't taken over, and nothing else begins meanwhile.
+  await selectElsewhere(913);
+  expect(location.pathname).toBe("/patients/912/images");
+  fireEvent.drop(item(/^Forms/), dropped(fileOf("Three.pdf")));
+  await screen.findByText("Files are still on their way. Wait until they are there.");
+  await leavePage("Stay");
+  expect(panel()).toBeTruthy();
+  await leavePage("Leave without saving");
+  await waitFor(() => expect(location.pathname).toBe("/images/unassigned"));
+  answer();
+  await screen.findByText(
+    '"One.pdf" was added to the images of Sample, P912, born 03/12/1985. 1 file after it was not sent.',
+  );
+  expect(sent("POST /documents").map(({ PatNum }) => PatNum)).toEqual([912]);
+  expect(sent("POST /documents/Files")).toHaveLength(1);
+});
+
+test("who signs in meanwhile goes on with nothing of it", async () => {
+  await startImports();
+  await pick(fileOf("One.pdf"), fileOf("Two.pdf"));
+  const box = await inPlainPanel("Import");
+  let answer = () => {};
+  instead.set("/api/v1/documents/Files", new Promise((done) => (answer = done)));
+  fireEvent.click(await box.findByRole("button", { name: "Import 2 files" }));
+  await waitFor(() => expect(asked).toContain("POST /api/v1/documents/Files"));
+  act(() => setSession(null));
+  answer();
+  await new Promise((done) => setTimeout(done, 100));
+  expect(asked.filter((one) => one === "POST /api/v1/documents/Files")).toHaveLength(1);
+  expect(sent("POST /documents")).toEqual([]);
+});
+
+test("files that are chosen after another patient was selected go to nobody", async () => {
+  await startImports();
+  await mayImport();
+  press("Import");
+  const before = document.querySelector("input[type=file]") as Element;
+  await selectElsewhere(913);
+  await tree();
+  for (const input of [before, document.querySelector("input[type=file]") as Element])
+    fireEvent.change(input, { target: { files: [fileOf("One.pdf")] } });
+  await new Promise((done) => setTimeout(done, 50));
+  expect(panel()).toBeNull();
+  expect(asked.some((one) => one.includes("/documents/Files"))).toBe(false);
+});
+
+test("files are dropped on a category, never on a hidden one, and elsewhere they do nothing", async () => {
+  await startImports();
+  await mayImport();
+  const over = (on: Element) => {
+    const event = createEvent.dragOver(on, dropped(fileOf("a.pdf"))) as DragEvent;
+    fireEvent(on, event);
+    return event.dataTransfer?.dropEffect;
+  };
+  expect(over(item(/^Old scans \(hidden\)/))).toBe("none");
+  expect(over(main())).toBe("none");
+  expect(over(item(/^Forms/))).toBe("copy");
+  await waitFor(() => expect(item(/^Forms/).getAttribute("data-over")).toBe("true"));
+  // The browser would show the file in place of the page.
+  expect(fireEvent.drop(main(), dropped(fileOf("a.pdf")))).toBe(false);
+  await waitFor(() => expect(item(/^Forms/).getAttribute("data-over")).toBe("false"));
+  expect(panel()).toBeNull();
+
+  const entryOf = (file: File, isDirectory: boolean) => ({
+    kind: "file",
+    getAsFile: () => file,
+    webkitGetAsEntry: () => ({ isDirectory }),
+  });
+  const items = [entryOf(fileOf("Folder", ""), true), entryOf(fileOf("a.pdf"), false)];
+  const both = { dataTransfer: { types: ["Files"], files: [], items } };
+  fireEvent.drop(item(/^Forms/), both);
+  expect(await pressIn(/^Import 2 files\?$/, "Cancel")).toContain('Into "Forms" of Sample, P912, born 03/12/1985');
+  expect(panel()).toBeNull();
+  fireEvent.drop(item(/^Forms/), both);
+  await pressIn(/^Import 2 files\?$/, "Import 2 files");
+  const box = await inPlainPanel("Import");
+  await box.findByText("A folder can't be imported. Choose the files in it.");
+  await box.findByText("1 of 1 is there");
+  expect(sent("POST /documents")).toMatchObject([{ DocCategory: 101 }]);
+});
+
+test("one file that is dropped asks nothing, and is chosen without its details", async () => {
+  await startImports();
+  await mayImport();
+  fireEvent.drop(item(/^Forms/), dropped(fileOf("a.pdf")));
+  await screen.findByText('Imported into "Forms".');
+  await waitFor(() => expect(brought()).toBe(912900));
+  expect(panel()).toBeNull();
+});
+
+test("in a mount files go into the free slots, only images, and only when there are enough", async () => {
+  await startImports("/patients/912/images?mount=912");
+  await screen.findByRole("listbox", { name: "Full mouth" });
+  await pick(fileOf("One.jpg"), fileOf("Two.dcm"), fileOf("Three.jpg"));
+  const full = await inPlainPanel("Import");
+  await full.findByText(/^Not enough slots in the mount for the number of files selected\. Free: 2\./);
+  closePanel();
+  await waitFor(() => expect(panel()).toBeNull());
+
+  await pick(fileOf("One.jpg"), fileOf("Letter.pdf"), fileOf("Two.dcm"));
+  const box = await inPlainPanel("Import");
+  await box.findByText("Only images go into a mount.");
+  await box.findByText("2 of 2 are there");
+  expect(panel().textContent).toMatch(/Into "Full mouth", one in each free slot/);
+  expect(box.queryByRole("combobox")).toBeNull();
+  expect(sent("POST /documents")).toMatchObject([
+    { MountItemNum: 17, DocCategory: 102, ImgType: "Photo" },
+    { MountItemNum: 18, DocCategory: 102, ImgType: "Radiograph" },
+  ]);
+  expect(location.search).toBe("?mount=912");
+  fireEvent.click(box.getByRole("button", { name: "Take back: One.jpg" }));
+  await pressIn(/^Take "One\.jpg" back\?$/, "Take back");
+  await box.findByText("1 of 2 are there, 1 taken back");
+});
+
+test("one file goes into the slot that is chosen, and the mount stays as it is", async () => {
+  await startImports("/patients/912/images?mount=912");
+  const slot = () => screen.findByRole("option", { name: /^Slot 18/ });
+  fireEvent.click(await slot());
+  await pick(fileOf("One.jpg"));
+  await screen.findByText('Imported into slot 18 of "Full mouth".');
+  expect(sent("POST /documents")).toMatchObject([{ MountItemNum: 18 }]);
+  await waitFor(() => expect(panel()).toBeNull());
+  expect((await slot()).getAttribute("aria-selected")).toBe("true");
+});
+
+test("when what the practice takes can't be read, nothing is sent until it can", async () => {
+  await startImports();
+  instead.set("/api/v1/documents/Store", { status: 503, code: "database_unavailable" });
+  await pick(fileOf("One.pdf"));
+  const box = await inPlainPanel("Import");
+  await box.findByText(/^Nothing was imported\./);
+  expect(sent("POST /documents/Files")).toEqual([]);
+  instead.clear();
+  fireEvent.click(box.getByRole("button", { name: "Retry" }));
+  await inPanel("Item Info");
+  expect(sent("POST /documents")).toHaveLength(1);
 });
 
 test("Find Tasks names the tasks that have the document attached", async () => {

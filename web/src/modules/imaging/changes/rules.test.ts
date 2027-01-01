@@ -306,6 +306,12 @@ test("what a move will do, in words, and where an unmounted image goes", () => {
   expect(mounts.willDo(mount, { does: "move", docNum: 61, slot: 21 })).toBeNull();
   expect(mounts.willDo(mount, { does: "unmount", docNum: 65 })).toBeNull();
   expect(mounts.firstFree(mount)).toBe(24);
+  // Files begin at the chosen slot, and go on from the first after the last one.
+  const empty = { ...mount, Documents: [] };
+  const all = mounts.freeSlots(empty).map(({ order }) => order);
+  expect(all).toEqual(all.toSorted((one, other) => one - other));
+  const from = empty.Items.find(({ ItemOrder }) => ItemOrder === all[1])?.MountItemNum;
+  expect(mounts.freeSlots(empty, from).map(({ order }) => order)).toEqual([...all.slice(1), all[0]]);
   const full = [...mount.Documents, { ...mount.Documents[0], Document: { DocNum: 66, MountItemNum: 24 } }];
   expect(mounts.firstFree({ ...mount, Documents: full as typeof mount.Documents })).toBeNull();
 });

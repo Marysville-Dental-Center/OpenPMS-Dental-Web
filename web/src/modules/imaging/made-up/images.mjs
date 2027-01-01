@@ -793,10 +793,18 @@ export function savesOf({ patients, change }) {
       return stored;
     },
     "POST /documents/Files/Discard": ({ given: { FileKey } }) => void files.delete(FileKey),
+    "GET /documents/Store": () => ({ Kind: "Folder", AcceptsFiles: true, IsAvailable: true, MaxFileBytes: 20_000_000 }),
     "POST /documents": ({ session, answer, given: { Sha256: _, Origin, PatNum, FileName, ...fields } }) => {
       if (Origin !== "ImagesForm") needs(session, "ImageCreate");
+      if (fields.MountItemNum) {
+        const MountNum = mountNumOf({ DocNum: PatNum * 1000, MountItemNum: fields.MountItemNum });
+        if (mountDocuments(MountNum, patients).some((one) => one.Document.MountItemNum === fields.MountItemNum))
+          throw refuse(409, "slot_taken", "There is an image in this slot already");
+        fields.DocCategory = mountOf(MountNum).DocCategory;
+      }
       const DocNum = PatNum * 1000 + 900 + brought.size;
-      brought.set(DocNum, { ending: FileName.split(".").pop(), DateCreated: taken, FileName, ...fields });
+      const own = { ending: FileName.split(".").pop().toLowerCase(), width: 800, height: 600, Description: "" };
+      brought.set(DocNum, { ...own, DateCreated: taken, FileName, ...fields });
       tellDocument(DocNum, "created");
       answer.setHeader("ETag", versionOf(DocNum));
       return documentOf(DocNum, patients).Document;

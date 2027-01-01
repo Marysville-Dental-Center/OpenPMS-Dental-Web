@@ -1,0 +1,278 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Files go among a patient's images, one after the other (docs/pages/image-import.md). What is on its way stands here and not in the panel, which
+// goes while the details of one of them are open. After ControlImageDisplay.cs (ToolBarImportSingle, ToolBarImportMount, panelMain_DragDrop) and
+// ControlImages.cs (imageSelector_DragDropImport).
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { currentSession } from "../../api/client";
+import { useInPractice, useTimeAt } from "../../app/clock";
+import { useTell } from "../../app/notice";
+import { useUnsaved } from "../../app/panel";
+import { troubleOf } from "../../app/problems";
+import { isInDoubt } from "../../app/saving";
+import { type Incoming, useBring } from "./bring";
+import type { Definition } from "./categories";
+import { type Checked, check, type Given, readStore, type Store } from "./incoming";
+import { type Beside, useBeside } from "./useBeside";
+import type { MountPlace } from "./useListDrag";
+import { useTakeBack } from "./useTakeBack";
+import { useWho } from "./who";
+
+export type FileState =
+  | { is: "here" | "waiting" | "going" | "taken" }
+  /** `wrong`: why it couldn't be taken back. */
+  | { is: "there"; docNum: number; wrong?: string; isTaking?: boolean }
+  /** `isLost`: nobody knows whether it is there. */
+  | { is: "failed"; error: unknown; isLost: boolean };
+
+/** What the panel shows of it. */
+export type Shown =
+  | { is: "reading" }
+  | { is: "unread"; error: unknown }
+  | {
+      is: "read";
+      files: readonly Checked[];
+      states: readonly FileState[];
+      category: Definition | undefined;
+      store: Store;
+      /** Why none of them can go. */
+      why: string | undefined;
+    };
+
+export interface Order {
+  given: readonly Given[];
+  /** Where they go. It is fixed when somebody begins, as the patient is, whatever is chosen meanwhile. */
+  into: { category: Definition | undefined } | { mount: MountPlace };
+  /** They go without another press. Else somebody can choose another category first. */
+  isAtOnce: boolean;
+  /** One by itself is there, and the panel isn't needed any more. */
+  onAlone: (docNum: number, about: { name: string; who: string }) => void;
+  /** All of several are through, and this was the last one that is there. */
+  onLast: (docNum: number) => void;
+  /** One of several was taken back. */
+  onTakenBack: (docNum: number) => void;
+}
+
+export interface Batch extends Beside {
+  mount: MountPlace | undefined;
+  /** More than one was given. */
+  isSeveral: boolean;
+  isAtOnce: boolean;
+  /** Its panel is open: now it begins. What was in the panel before is left. */
+  begin: () => void;
+  shown: () => Shown;
+  subscribe: (listener: () => void) => () => void;
+  read: () => void;
+  setCategory: (category: Definition) => void;
+  /** All that can go, or those that failed, by their places in the list. */
+  send: (which: readonly number[]) => void;
+  takeBack: (at: number) => Promise<void>;
+  slotOf: (at: number) => number | undefined;
+}
+
+export const isOnWay = ({ is }: FileState): boolean => is === "waiting" || is === "going";
+export const isToRetry = (state: FileState): boolean => state.is === "failed" && !state.isLost;
+/** Those that can go, by their places. */
+export const good = (files: readonly Checked[]): number[] => files.flatMap(({ fault }, at) => (fault ? [] : [at]));
+export const filesWords = (count: number): string => (count === 1 ? "1 file" : `${count} files`);
+
+const whyNone = (files: readonly Checked[], { takesFiles }: Store, into: Order["into"]): string | undefined => {
+  if (!takesFiles) return "This practice's files don't go through the server yet. Use the Windows app.";
+  if ("category" in into) return into.category ? undefined : "The practice has no image category that isn't hidden.";
+  const free = into.mount.slots.length;
+  return good(files).length > free
+    ? `Not enough slots in the mount for the number of files selected. Free: ${free}. Nothing was imported.`
+    : undefined;
+};
+
+/** Null while others are still on their way. */
+export function useImport(patNum: number): (order: Order) => Batch | null {
+  const tell = useTell();
+  const inPractice = useInPractice();
+  const timeAt = useTimeAt();
+  const { bring, forget } = useBring();
+  const remove = useTakeBack(patNum);
+  const who = useRef("");
+  who.current = useWho(patNum);
+  const [batch, setBatch] = useState<Batch | null>(null);
+  const [isOpen, setOpen] = useState(false);
+  /** The last one that is on its way comes to its end also when nobody waits for it. */
+  const isBusy = useRef(false);
+  const isHere = useRef(true);
+  useEffect(() => {
+    isHere.current = true;
+    return () => {
+      isHere.current = false;
+    };
+  }, []);
+  useUnsaved(isOpen);
+  useBeside(batch);
+
+  return ({ given, into, isAtOnce, onAlone, onLast, onTakenBack }) => {
+    if (isBusy.current) return null;
+    const session = currentSession();
+    const mount = "mount" in into ? into.mount : undefined;
+    let now: Shown = { is: "reading" };
+    let isLeft = false;
+    const listeners = new Set<() => void>();
+    /** Each file as it was begun, so that the next try goes on with the same one. */
+    const begun = new Map<number, Incoming>();
+
+    const show = (next: Shown) => {
+      now = next;
+      if (isLeft || !isHere.current) return;
+      const states = next.is === "read" ? next.states : [];
+      // At once: what opens next asks whether anything here isn't there yet.
+      flushSync(() => {
+        setOpen(states.some((one) => isOnWay(one) || isToRetry(one)));
+        for (const listener of listeners) listener();
+      });
+    };
+    const put = (at: number, state: FileState) => {
+      if (now.is === "read") show({ ...now, states: now.states.with(at, state) });
+    };
+    const stateOf = (at: number) => (now.is === "read" ? now.states[at] : undefined);
+    const slotAt = (at: number) => (now.is === "read" ? mount?.slots[good(now.files).indexOf(at)] : undefined);
+
+    const incomingOf = (at: number): Incoming | undefined => {
+      const before = begun.get(at);
+      if (before || now.is !== "read") return before;
+      const { file, name, imageType, date, turn } = now.files[at] as Checked;
+      const slot = slotAt(at);
+      const category = mount ? mount.category : now.category?.DefNum;
+      if (category === undefined || (mount && !slot)) return undefined;
+      const made: Incoming = {
+        ...{ file, name, patNum, category, imageType, date, turn },
+        hasHeading: imageType === "Radiograph",
+        ...(mount && slot && { slot: { mountNum: mount.mountNum, mountItemNum: slot.mountItemNum } }),
+      };
+      begun.set(at, made);
+      return made;
+    };
+    const goOne = async (at: number) => {
+      const incoming = incomingOf(at);
+      if (!incoming) return put(at, { is: "here" });
+      put(at, { is: "going" });
+      const made = await bring(incoming);
+      put(
+        at,
+        made.ok
+          ? { is: "there", docNum: made.docNum }
+          : { is: "failed", error: made.error, isLost: isInDoubt(made.error) },
+      );
+    };
+    const nextOne = () => (now.is === "read" ? now.states.findIndex(({ is }) => is === "waiting") : -1);
+    /** One after the other, also those that are asked for again meanwhile. */
+    const send = async (which: readonly number[]) => {
+      if (now.is !== "read" || now.why !== undefined) return;
+      show({ ...now, states: now.states.map((one, at) => (which.includes(at) ? { is: "waiting" } : one)) });
+      if (isBusy.current) return;
+      isBusy.current = true;
+      let last = -1;
+      try {
+        for (let at = nextOne(); at >= 0 && !isLeft; at = nextOne()) {
+          last = at;
+          await goOne(at);
+          // Nobody goes on with what another has begun, and nobody else reads of it.
+          if (currentSession() !== session) return;
+        }
+      } finally {
+        isBusy.current = false;
+      }
+      if (isLeft) return afterwards(last);
+      const { files, states } = now;
+      const there = states.findLast((one) => one.is === "there");
+      if (there?.is !== "there" || states.some(({ is }) => is === "failed")) return;
+      if (given.length === 1) onAlone(there.docNum, { name: files[0]?.file.name ?? "", who: who.current });
+      else onLast(there.docNum);
+    };
+
+    /** Nobody waits for it any more, and the one that was on its way has come to its end. */
+    const afterwards = (at: number) => {
+      const state = stateOf(at);
+      const incoming = begun.get(at);
+      if (!state || !incoming || now.is !== "read") return;
+      if (state.is === "failed") forget(incoming);
+      const name = `"${now.files[at]?.file.name}"`;
+      const left = now.states.filter(({ is }) => is === "waiting").length;
+      const what =
+        state.is === "there"
+          ? `${name} was added to the images of ${who.current}.`
+          : state.is === "failed" && state.isLost
+            ? `Nobody knows whether ${name} was added to the images of ${who.current}. Look there.`
+            : `${name} was not added to the images of ${who.current}.`;
+      const others = left > 0 ? ` ${filesWords(left)} after it ${left === 1 ? "was" : "were"} not sent.` : "";
+      tell({ kind: state.is === "there" && left === 0 ? "done" : "warning", text: what + others });
+    };
+
+    const read = async () => {
+      show({ is: "reading" });
+      try {
+        const whenOf = (at: number) => {
+          const { day, minutes } = inPractice(at);
+          return timeAt(day, minutes);
+        };
+        const store = await readStore();
+        const files = await check(given, store, { whenOf, isForMount: mount !== undefined });
+        if (isLeft || currentSession() !== session) return;
+        show({
+          ...{ is: "read", files, store, why: whyNone(files, store, into) },
+          states: files.map(() => ({ is: "here" })),
+          category: "category" in into ? into.category : undefined,
+        });
+        if (isAtOnce) void send(good(files));
+      } catch (error) {
+        show({ is: "unread", error });
+      }
+    };
+
+    const own: Batch = {
+      mount,
+      isSeveral: given.length > 1,
+      isAtOnce,
+      isShown: false,
+      goesAside: false,
+      shown: () => now,
+      subscribe: (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      read: () => void read(),
+      setCategory: (category) => now.is === "read" && show({ ...now, category }),
+      send: (which) => void send(which),
+      slotOf: (at) => slotAt(at)?.order,
+      async takeBack(at) {
+        const state = stateOf(at);
+        if (state?.is !== "there" || state.isTaking) return;
+        const { docNum } = state;
+        put(at, { is: "there", docNum, isTaking: true });
+        const failed = await remove(docNum, mount?.mountNum);
+        if (!failed) {
+          put(at, { is: "taken" });
+          return isHere.current ? onTakenBack(docNum) : undefined;
+        }
+        const { title, text } = troubleOf(failed.error);
+        const wrong = isInDoubt(failed.error)
+          ? "Nobody knows whether it was taken back. Look in the list."
+          : `It wasn't taken back. ${title}. ${text}`.trim();
+        put(at, { is: "there", docNum, wrong });
+        if ((isLeft || !own.isShown) && currentSession() === session)
+          tell({ kind: "danger", text: `"${incomingOf(at)?.name}", images of ${who.current}: ${wrong}` });
+      },
+      leave: () => {
+        if (isLeft) return;
+        isLeft = true;
+        // What failed and isn't tried again is taken out of the store. Of one in doubt the file stays.
+        for (const [at, incoming] of begun) if (stateOf(at)?.is === "failed") forget(incoming);
+        setBatch((now) => (now === own ? null : now));
+        setOpen(false);
+      },
+      begin: () => {
+        batch?.leave();
+        setBatch(own);
+        void read();
+      },
+    };
+    return own;
+  };
+}

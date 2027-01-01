@@ -36,8 +36,8 @@ export interface MountLayoutProps {
   isOne?: boolean;
   /** What was just done. */
   done?: string;
-  /** Somebody drags an image of the list, and where it is now: `useListDrag`. */
-  incoming?: { over: Target | undefined } | null;
+  /** Somebody drags an image of the list, and where it is now: `useListDrag`. Files from outside go only into slots. */
+  incoming?: { over: Target | undefined; isFiles?: boolean } | null;
   /** What can be done with the images. Without it they are only looked at. */
   changing?: Changing;
 }
@@ -162,7 +162,7 @@ function Layout({
           )}
         </section>
       )}
-      {beside.length === 0 && (isFromSlot || incoming) && (
+      {beside.length === 0 && (isFromSlot || (incoming && !incoming.isFiles)) && (
         <p className={styles.out} data-over={isOverOut} {...dropAt(null)}>
           {isFromSlot
             ? "Unmounted: drop it here to take it out of its slot"

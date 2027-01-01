@@ -1,17 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Something that was just brought in: its details open, and it stays only when somebody saves them (docs/pages/image-import.md). After
 // ControlImages.Reads.cs (ShowInfoOfNew), where the details are a window that nobody can leave without an answer.
-import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { type Answer, ApiError, ask, currentSession } from "../../api/client";
-import type { Schemas } from "../../api/types";
+import { currentSession } from "../../api/client";
 import { useTell } from "../../app/notice";
-import { useSidePanel, useUnsaved } from "../../app/panel";
+import { useUnsaved } from "../../app/panel";
 import { troubleOf } from "../../app/problems";
-import { isInDoubt, useSave } from "../../app/saving";
-import { listOf, viewOf } from "./changes/shown";
+import { isInDoubt } from "../../app/saving";
 import { useInfo } from "./Info";
+import { type Beside, useBeside } from "./useBeside";
+import { useTakeBack } from "./useTakeBack";
 
 export interface Made {
   docNum: number;
@@ -25,58 +23,38 @@ export interface Made {
 }
 
 /** What the page and the panel both know of it. It outlives the panel, which is drawn anew after the audit trail. */
-export interface IsNew extends Pick<Made, "word"> {
+export interface IsNew extends Beside, Pick<Made, "word"> {
   /** `doubt`: a save of its details had no answer. Then, as while one is on its way, nobody takes it back. */
   is: "new" | "saving" | "doubt" | "kept" | "taken";
-  /** Its details are open. */
-  isShown: boolean;
-  /** Another panel opens over the details, and they come back after it. */
-  goesAside: boolean;
   keep: () => void;
   /** Deletes it, once. What went wrong is the answer, for the panel to show; without the panel it is told. */
   takeBack: () => Promise<{ error: unknown } | null>;
-  /** Somebody goes away from it without saving. */
-  leave: () => void;
 }
 
 export function useNew(patNum: number): (made: Made) => Promise<void> {
-  const router = useRouter();
-  const memory = useQueryClient();
   const tell = useTell();
   const openInfo = useInfo(patNum);
-  const { panel } = useSidePanel();
-  const { save: remove } = useSave("deleteDocument");
+  const remove = useTakeBack(patNum);
   const [item, setItem] = useState<IsNew | null>(null);
-  const now = useRef<IsNew | null>(null);
   const isHere = useRef(true);
-  const settle = () => {
-    now.current = null;
-    setItem(null);
-  };
+  useEffect(() => {
+    isHere.current = true;
+    return () => {
+      isHere.current = false;
+    };
+  }, []);
+  const settle = () => setItem(null);
   useUnsaved(item !== null);
+  useBeside(item);
 
   const show = async (made: Made) => {
     const { docNum, word, name, who } = made;
     const began = currentSession();
     const what = `The ${word} "${name}"`;
-    const view = viewOf({ patNum, docNum });
-    const versionOf = async () => {
-      type View = Answer<Schemas["DocumentView"]>;
-      const seen = memory.getQueryData<View>([view.name, view.inputs])?.data.ETag;
-      return seen ?? (await ask("getDocumentView", { Path: { DocNum: docNum } })).data.ETag;
-    };
     const takeBack = async () => {
       own.is = "taken";
-      try {
-        const gone = await remove(
-          { Path: { DocNum: docNum }, Query: { Reason: "Cancelled" } },
-          { etag: await versionOf(), screens: [listOf(patNum)], deletes: [view] },
-        );
-        if (!gone.ok) throw gone.error;
-      } catch (error) {
-        // Somebody else was faster.
-        if (!(error instanceof ApiError && error.status === 404)) return failed(error);
-      }
+      const wrong = await remove(docNum);
+      if (wrong) return failed(wrong.error);
       settle();
       // To nobody who has signed in meanwhile.
       if (currentSession() !== began) return null;
@@ -120,29 +98,8 @@ export function useNew(patNum: number): (made: Made) => Promise<void> {
         });
       },
     };
-    if (!(await openInfo({ docNum }, own))) return;
-    now.current = own;
-    setItem(own);
+    if (await openInfo({ docNum }, own)) setItem(own);
   };
 
-  /** The panel that stands in place of the details for a while. */
-  const aside = useRef<unknown>(null);
-  useEffect(() => {
-    if (!item) return;
-    if (item.goesAside && !item.isShown) {
-      item.goesAside = false;
-      aside.current = panel;
-    } else if (!item.isShown && panel !== aside.current) item.leave();
-  }, [panel, item]);
-
-  // Another page, or another patient. When the page is drawn anew at the same address nobody has left.
-  const path = useRef(router.history.location.pathname);
-  useEffect(() => {
-    isHere.current = true;
-    return () => {
-      isHere.current = false;
-      if (router.history.location.pathname !== path.current) now.current?.leave();
-    };
-  }, [router]);
   return show;
 }

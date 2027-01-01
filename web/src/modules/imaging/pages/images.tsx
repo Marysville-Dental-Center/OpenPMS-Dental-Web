@@ -3,6 +3,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
+import { currentSession } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { type InAddress, useAddress } from "../../../app/address";
 import type { PageProps } from "../../../app/built";
@@ -14,18 +15,22 @@ import { type Permission, useRights } from "../../../app/rights";
 import { Bar } from "../../../ui/Bar";
 import { Button, blockedText } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
+import { useAsk } from "../../../ui/Dialog";
 import type { Point } from "../../../ui/image-viewer/geometry";
 import { Menu, MenuButton, type MenuEntries, type MenuEntry } from "../../../ui/Menu";
 import { Empty, Loading } from "../../../ui/States";
 import { useAdopted } from "../adopt";
 import { type ImageRow, keyOf } from "../answers";
-import { type Category, categoriesOf, categoryForNew, type Lists } from "../categories";
+import { type Category, categoriesOf, categoryForNew, type Definition, type Lists } from "../categories";
 import { NOT_YET } from "../changes/rights";
 import { choosing, only, type Several } from "../changes/several";
 import { nameOfRow } from "../changes/whole";
 import { FormsPanel } from "../Forms";
+import { ImportPanel } from "../Import";
+import { useInfo } from "../Info";
 import { ChosenDocument, NotHere } from "../Item";
 import { ItemHead } from "../ItemHead";
+import type { Given } from "../incoming";
 import { keep, openedSetting, widthSetting } from "../keep";
 import { ListEdge, withinWidth } from "../ListEdge";
 import { ChosenMount } from "../Mounted";
@@ -38,10 +43,13 @@ import severalStyles from "../Several.module.css";
 import { countOf, SeveralHead } from "../SeveralHead";
 import { useSmallPictures } from "../small";
 import { byRow, hasOwnPage, useEntries, useSeveralEntries } from "../useEntries";
+import { type FileGoal, useFileDrop } from "../useFileDrop";
+import { type Order, useImport } from "../useImport";
 import { type Filing, type Receiver, useListDrag } from "../useListDrag";
 import { useNew } from "../useNew";
 import { useWhole } from "../useWhole";
 import { WithLists } from "../WithLists";
+import { useWho } from "../who";
 import styles from "./images.module.css";
 
 export default function Images({ number: patNum }: PageProps) {
@@ -61,7 +69,6 @@ function OnePatient({ patNum }: { patNum: number }) {
         actions={
           <>
             <Camera />
-            <Button why={NOT_YET}>Import</Button>
             <span className={styles.headPlace} ref={setHead} />
             <Button icon="imaging" why={NOT_YET}>
               Mount / Acquire
@@ -328,31 +335,118 @@ function ImagesOf({
 
   // ---- New ones ---------------------------------------------------------------------------------------------------------------------------
 
-  const { open: openBeside } = useSidePanel();
+  const { open: openBeside, close: closeBeside } = useSidePanel();
   const openNew = useNew(patNum);
+  /** One that was taken back shows no more, and what was chosen before is chosen again. Who has gone to another one stays there. */
+  const insteadOf = (docNum: number, before: Chosen | null, into: Definition | undefined) => {
+    const { chosen: now } = latest.current;
+    if (now && "item" in now && now.item === `document ${docNum}`)
+      flushSync(() => choose(before ?? { category: into?.DefNum ?? 0 }));
+  };
   /** It is chosen and its details open. Who leaves them without saving takes it back, and what was chosen before is chosen again. */
-  const showNew = (docNum: number, word: string, into: number, about: { name: string; who: string }) => {
+  const showNew = (
+    docNum: number,
+    word: string,
+    into: Definition | undefined,
+    about: { name: string; who: string },
+  ) => {
     const before = latest.current.chosen;
     flushSync(() => choose({ item: `document ${docNum}` }));
-    const onTakenBack = () => {
-      const { chosen: now } = latest.current;
-      if (now && "item" in now && now.item === `document ${docNum}`)
-        flushSync(() => choose(before ?? { category: into }));
-    };
+    const onTakenBack = () => insteadOf(docNum, before, into);
     void openNew({ docNum, word, ...about, onTakenBack });
   };
   const openForms = () => {
     const into = categoryForNew(category?.number, lists);
-    const onAdded = (docNum: number, form: { name: string; who: string }) =>
-      showNew(docNum, "form", into?.DefNum ?? 0, form);
+    const onAdded = (docNum: number, form: { name: string; who: string }) => showNew(docNum, "form", into, form);
     void openBeside(<FormsPanel patNum={patNum} category={into} onAdded={onAdded} />, {
       name: `forms for ${patNum} into ${into?.DefNum}`,
     });
   };
 
-  // ---- Dragged to another category -----------------------------------------------------------------------------------------------------
+  // ---- Files ------------------------------------------------------------------------------------------------------------------------------
 
   const { missing } = useRights();
+  const mayCreate = missing("ImageCreate");
+  const ask = useAsk();
+  const who = useWho(patNum);
+  const openInfo = useInfo(patNum);
+  const importer = useImport(patNum);
+  const isHere = useRef(true);
+  useEffect(() => {
+    isHere.current = true;
+    return () => {
+      isHere.current = false;
+    };
+  }, []);
+  const usable = useMemo(() => lists.categories.filter((one) => !one.IsHidden), [lists]);
+  const where = (): Order["into"] => {
+    const mount = receiver.current?.free();
+    return mount ? { mount } : { category: categoryForNew(category?.number, lists) };
+  };
+  /** What was chosen or dropped goes to this patient, and to where it was when somebody began. */
+  const bringIn = async (given: readonly Given[], into: Order["into"], isDropped: boolean) => {
+    const no = blockedText(mayCreate);
+    if (no) return tell({ kind: "warning", text: no });
+    const began = latest.current.chosen;
+    const mount = "mount" in into ? into.mount : undefined;
+    const name = mount?.name ?? ("category" in into ? into.category?.ItemName : undefined);
+    const files = given.length === 1 ? "1 file" : `${given.length} files`;
+    if (isDropped && !mount && name && given.length > 1) {
+      const text = `Into "${name}" of ${who}, each as a new document.`;
+      if (!(await ask({ title: `Import ${files}?`, text, yes: `Import ${files}` })) || !isHere.current) return;
+    }
+    const isSame = () => latest.current.chosen === began;
+    const chooseNew = (docNum: number) => flushSync(() => choose({ item: `document ${docNum}` }));
+    const batch = importer({
+      given,
+      into,
+      // Where several go can be changed first, unless somebody has said it by the place where they let them go.
+      isAtOnce: given.length === 1 || isDropped || mount !== undefined,
+      onAlone: (docNum, about) => {
+        if (!mount && !isDropped) return showNew(docNum, "file", "category" in into ? into.category : undefined, about);
+        const slot = mount?.slots[0];
+        closeBeside();
+        tell({ kind: "done", text: `Imported into ${slot ? `slot ${slot.order} of ` : ""}"${name}".` });
+        // Who has gone to another one meanwhile stays there.
+        if (!isSame()) return;
+        if (slot) receiver.current?.choose(slot.mountItemNum);
+        else chooseNew(docNum);
+      },
+      onLast: (docNum) => !mount && isSame() && chooseNew(docNum),
+      onTakenBack: (docNum) => insteadOf(docNum, began, "category" in into ? into.category : undefined),
+    });
+    if (!batch) return tell({ kind: "warning", text: "Files are still on their way. Wait until they are there." });
+    const onInfo = (docNum: number) => {
+      if (!mount) chooseNew(docNum);
+      void openInfo({ docNum }, { over: batch });
+    };
+    if (await openBeside(<ImportPanel {...{ patNum, batch, onInfo }} categories={usable} />)) batch.begin();
+  };
+  const picker = useRef<HTMLInputElement>(null);
+  /** What was decided at the press, as the window for choosing files may stand open for long. */
+  const pickedFor = useRef<{ into: Order["into"]; session: ReturnType<typeof currentSession> } | null>(null);
+  const pickFiles = () => {
+    pickedFor.current = { into: where(), session: currentSession() };
+    picker.current?.click();
+  };
+  const takesFiles = (goal: FileGoal) =>
+    "slot" in goal
+      ? receiver.current !== null
+      : goal.category === null || usable.some(({ DefNum }) => DefNum === goal.category);
+  const filesOver = useFileDrop(takesFiles, (given, goal) => {
+    if (!("slot" in goal)) {
+      void bringIn(given, { category: categoryForNew(goal.category ?? category?.number, lists) }, true);
+    } else if (receiver.current) void bringIn(given, { mount: receiver.current.free(goal.slot) }, true);
+  });
+  const overByFiles =
+    filesOver && "category" in filesOver
+      ? (filesOver.category ?? categoryForNew(category?.number, lists)?.DefNum)
+      : undefined;
+  const slotByFiles =
+    filesOver && "slot" in filesOver ? receiver.current?.free(filesOver.slot).slots[0]?.mountItemNum : undefined;
+
+  // ---- Dragged to another category -----------------------------------------------------------------------------------------------------
+
   const willFile: Filing["willFile"] = (one, number) => {
     const to = lists.categories.find((category) => category.DefNum === number);
     if (!to || one.DocCategory === number) return null;
@@ -368,7 +462,10 @@ function ImagesOf({
     acts.file(one, { number, name });
   };
   const { over, category: overCategory, isIncoming, ghost, eventsOf } = useListDrag(receiver, { willFile, file });
-  const incoming = useMemo(() => (isIncoming ? { over } : null), [isIncoming, over]);
+  const incoming = useMemo(
+    () => (isIncoming ? { over } : slotByFiles !== undefined ? { over: slotByFiles, isFiles: true } : null),
+    [isIncoming, over, slotByFiles],
+  );
   const all = categories.map((one) => one.number);
 
   return (
@@ -397,7 +494,7 @@ function ImagesOf({
             Choose several
           </Button>
         </div>
-        <div className={styles.tree}>
+        <div className={styles.tree} data-takes-files="">
           <Selector
             categories={categories}
             opened={inList}
@@ -407,7 +504,7 @@ function ImagesOf({
             others={others}
             onSeveral={chooseMore}
             isAdding={isAdding}
-            over={overCategory}
+            over={overCategory ?? overByFiles}
             onOpen={open}
             onMenu={onMenu}
             onCategoryMenu={(category, at) => setCategoryMenu({ category, at })}
@@ -465,7 +562,7 @@ function ImagesOf({
         <div className={styles.item}>
           {item === null ? (
             <Empty title={rows.length === 0 ? "This patient has no images" : "Choose an image"}>
-              <p>To add one, use the Windows app.</p>
+              <p>To add one, press Import, or drop files on a category of the list.</p>
               {chosen && category && category.rows.length > 0 && <PrintAllButton entry={printAllOf(category)} />}
             </Empty>
           ) : !row ? (
@@ -513,7 +610,30 @@ function ImagesOf({
         />
       )}
       {ghost}
-      {head && createPortal(<Button onPress={openForms}>Forms</Button>, head)}
+      <input
+        ref={picker}
+        type="file"
+        multiple
+        hidden
+        aria-label="Files to import"
+        onChange={({ target }) => {
+          const given = [...(target.files ?? [])].map((file) => ({ file }));
+          // So that the same files can be chosen once more.
+          target.value = "";
+          const begun = pickedFor.current;
+          if (given.length > 0 && begun?.session === currentSession()) void bringIn(given, begun.into, false);
+        }}
+      />
+      {head &&
+        createPortal(
+          <>
+            <Button {...mayCreate} onPress={pickFiles}>
+              Import
+            </Button>
+            <Button onPress={openForms}>Forms</Button>
+          </>,
+          head,
+        )}
     </div>
   );
 }

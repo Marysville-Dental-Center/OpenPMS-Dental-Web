@@ -3,6 +3,7 @@
 // (ControlImages.MountDrop.cs; ImageSelector.xaml.cs and ControlImages.cs, imageSelector_DraggedToCategory).
 import { type MouseEvent, type PointerEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { fileKindOf, type ImageRow } from "./answers";
+import type { FreeSlot } from "./changes/mounts";
 import styles from "./MountLayout.module.css";
 import { STILL, type Target, targetAt } from "./useDragging";
 
@@ -11,6 +12,17 @@ export interface Receiver {
   /** What will happen, or why it can't be. Null: there is no such place. */
   willDo: (row: ImageRow, to: Target) => { words: string; isBlocked: boolean } | null;
   put: (row: ImageRow, to: Target) => void;
+  /** Where files go that are brought in: the free slots, from that one on, or from the chosen one. */
+  free: (from?: Target) => MountPlace;
+  choose: (slot: number) => void;
+}
+
+/** A mount as the goal of files. */
+export interface MountPlace {
+  mountNum: number;
+  name: string;
+  category: number;
+  slots: readonly FreeSlot[];
 }
 
 /** What lies in a slot: an image, a photo or a scanned page, and no mount and no other file (MountRegroup.cs, GetDropRefusal). */

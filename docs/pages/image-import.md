@@ -3,7 +3,7 @@
 Scan, import, paste, and files that come by themselves from a folder. Part of [Imaging](images.md). X-rays and the camera have their own place (`capture`, phase 4).
 
 **Status.** 2027-01-01. Read in the Windows app at `08423b383`: what `ControlImages*.cs` and `ControlImageDisplay*.cs` do when something is brought in. The drivers of the scanners were not read, as no
-scanner on USB is taken over (owner, 2026-12-31). Built is the way of one file into the store and the record (`web/src/modules/imaging/bring.ts`), and with it **Forms** of [Imaging](images.md). The rest: phases 2 and 4.
+scanner on USB is taken over (owner, 2026-12-31). Built are **Import** with files dropped on a category or a mount, and **Forms** of [Imaging](images.md). The rest: phases 2 and 4.
 
 ## What a new item gets
 
@@ -12,8 +12,9 @@ scanner on USB is taken over (owner, 2026-12-31). Built is the way of one file i
 | Patient | The one for whom it was begun |
 | Category | The chosen one, or that of the chosen item. If there is none, or it is hidden: the practice's (`ImageCategoryDefault`), else the first that isn't hidden. In a mount: the mount's |
 | Date | A scan, a pasted picture, a form: now. A file: the day it was last changed |
-| Type | DICOM: radiograph, with its heading and a first window. Other pictures: photo. Anything else: document |
-| Turn | As the photo itself says; in a slot of a mount as sent |
+| Type | By the ending of its name. DICOM (`.dcm`, `.dicom`): radiograph, with its heading. Other pictures, as the Windows app counts them: photo. Anything else, also a PDF or a video: document |
+| Ending | As the file has it. A file without one that begins as a picture does gets that picture's, any other `.txt` |
+| Turn | As a JPEG itself says (Exif), in a slot of a mount too |
 | Description | Empty, until somebody writes one |
 | Teeth | In a slot: the slot's |
 
@@ -21,15 +22,25 @@ scanner on USB is taken over (owner, 2026-12-31). Built is the way of one file i
 
 | One does | Permission | Steps | Saved with |
 |---|---|---|---|
-| Import, files dropped on a category | `ImageCreate` | Choose files. Dropped ones: asks before copying, "Copy files into this folder as new documents?" Each by itself; one that fails is named, the others go on. The last one is chosen, its [details](image-info.md) open | `uploadDocumentFile`, `createDocument` |
-| Files dropped on a mount | `ImageCreate`; into a taken slot as in [mounts](mount.md) | Images only. They fill the free slots from the chosen one on; "Not enough slots in the mount for the number of files selected." | The same, with `MountItemNum` |
+| Import, without a mount | `ImageCreate` | Choose files. One by itself goes at once, and its [details](image-info.md) open; who leaves them without saving takes it back. Several stand in the panel first, where their category can be changed | `uploadDocumentFile`, `createDocument` |
+| Files dropped on a category, or on the list below them | `ImageCreate` | Not on a hidden one. Several: asks first, with the patient, the category and how many. No details open; the last one is chosen | The same |
+| Import while a mount is open, or files dropped on it | `ImageCreate` | Images only. They fill the free slots from the chosen one on, or from where they are dropped, and then those before it. Too few: "Not enough slots in the mount for the number of files selected.", and none goes. No details open | The same, with `MountItemNum` |
 | Paste | `ImageCreate` | A picture or files from elsewhere: as above. An item copied in this app: a copy with everything but the signature | The same, or `copyImages` |
 | Scan, one page or many | `ImageCreate` | The scanner in the network; many pages become one PDF. Then the details; Cancel there takes it back | The same |
 | Import Automatically | `ImageCreate` | A folder; Start; each new file goes into the next free slot, or in as a single image, and then leaves the folder. Files that were there before are left alone | The same |
 | Forms | `ImagingModule` | [Imaging](images.md) | The same, with `Origin` `ImagesForm` |
 
-Each new document is entered in the log by the API. `FileKey`, made once for each file, makes it safe to send again. A file that was given but not recorded is taken back with `discardDocumentFile`, but not while nobody knows whether it was recorded. Too
-large or empty: the API says so, and the page names the file and the limit.
+**Each file by itself**, one after another: waiting, on its way, there, failed. It is "there" only with the number of its document. One that fails doesn't stop the others, and says why; **Try again** goes on where it ended, with the
+same `FileKey`. When nobody knows whether one was recorded, it isn't sent again, its file stays, and its line says so. Each one that is there has **Info**, its details, after which the panel comes back, and **Take back**,
+which asks and then deletes it (`deleteDocument`, `Reason` `Cancelled`). In the Windows app the details open after each file of several in turn, and Cancel there deletes that one.
+
+**What can't go is said at the file, before anything is sent:** an empty one, one that is too large, the same content twice in one choice, a folder, a name whose end can't be a file's (`Extension` of `uploadDocumentFile`), and for a mount
+what is no image. How large a file may be says only `getDocumentStore` (`MaxFileBytes`); when it names no limit, the page knows none, and the API's refusal stands at the file. The API refuses no kind of file.
+
+**DICOM:** such a file goes in as it is. The Windows app reads it at the import and keeps its first brightness and contrast (`WindowingMin`, `WindowingMax`) with the record; one that it can't read is taken all the same. Here they stay 0, until
+the Windows app works them out (`prepareDocumentImage`).
+
+Each new document is entered in the log by the API. `FileKey`, made once for each file, makes it safe to send again. A file that was given but not recorded is taken back with `discardDocumentFile`, but not while nobody knows whether it was recorded.
 
 ## Decided, so that no image gets into another chart
 
@@ -38,7 +49,8 @@ large or empty: the API says so, and the page names the file and the limit.
 3. **Import Automatically stops when another patient is chosen**, when one signs out and when its panel closes, and says so. It doesn't go on for the new patient by itself.
 4. **A file leaves the folder only after the API has recorded it.**
 5. **Who signs in after another** never goes on with the other's imports.
-6. **What couldn't be saved stays in the page** with its name and the reason, and can be sent again. When one leaves, the page asks. Nothing is kept in the browser.
+6. **What couldn't be saved stays in the page** with its name and the reason, and can be sent again. Who leaves while files are on their way, or after one that failed, is asked. The one on its way comes to its end and a notice says so, with
+   the patient; those after it aren't sent. What is there stays. Nothing is kept in the browser.
 
 ## Operations
 
@@ -47,7 +59,7 @@ large or empty: the API says so, and the page names the file and the limit.
 
 ## How it is divided
 
-Buttons in the toolbar of Imaging; a panel with one line for each file: picture or kind, name, how far it is, category. The category can be changed for all at once before they are sent.
+Buttons in the toolbar of Imaging; a panel that names patient and category, with one line for each file: name, kind, size, day, how far it is, and the slot in a mount. The category can be changed for all at once before they are sent.
 
 ## Where each old function went
 
@@ -55,7 +67,7 @@ Buttons in the toolbar of Imaging; a panel with one line for each file: picture 
 |---|---|
 | Scan Document, Radiograph, Photo | **Scan**, with the type as a choice |
 | Scan Multi-Page Document | The same |
-| Import; files dropped from Windows | **Import**, or drop them on the page |
+| Import; files dropped from Windows | **Import**, or drop them on a category or on the open mount. Elsewhere on the page they do nothing. The window for choosing files opens where the browser was last, not in the folder of the practice's setting |
 | Import Automatically: Change, Start, Close | The same, in Chrome and Edge. The browser asks for the folder each time |
 | Go To | The folder's name shows; a browser can't open it in Windows |
 | Paste | **Paste**, Ctrl+V |
@@ -64,7 +76,11 @@ Buttons in the toolbar of Imaging; a panel with one line for each file: picture 
 
 ## Not done, not tried
 
-Only Forms is built, and tried against made-up answers. Whether a browser may delete files of a folder that a person chose, and how often it asks, has to be tried.
+Import and Forms are tried against made-up answers, in Chromium at 1280, 1024 and 820 pixels, by keyboard and with axe; not against the API's trial server and not with a real scanner's or camera's files. Import reads each
+file whole into the browser's memory to work out its SHA-256, so a very long film may be too much for it; the line says so then. The Windows app can send new images of some categories to an image analysis by itself; the web app
+doesn't.
+
+**Scan** is not built: scanners in the network are the web server's work. Neither is **Import Automatically**, nor deleting the chosen files of a folder after they were imported. Whether a browser may delete files of a folder that a person chose, and how often it asks, has to be tried.
 
 ## Related
 

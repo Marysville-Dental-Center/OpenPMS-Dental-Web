@@ -58,6 +58,7 @@ What the security log says is written by the API with the save.
 | Delete several | As above, for each | One question with each by name and day, and what goes along; below them those that stay, each with the reason | The same, one after another, as the API has no save for several | 4, built |
 | Group into Mount... | `ImageCreate`; `ImageEdit` by date and `SignedImageEdit` for each | Only single images ([mounts](mount.md#group-into-mount)) | `groupImagesIntoMount` | 4, built |
 | Move to Patient... | `ImageDelete` by date; signed: `SignedImageEdit` too | Not to the same patient; not while a task, a laboratory order, a sheet, a statement or a saved treatment plan has it. Asks, and says what goes along: a whole mount, the other image of a pair | `moveImagesToPatient`, which enters it in the log of both patients | 4, built |
+| Import, files dropped on a category or a mount | `ImageCreate` | [New images](image-import.md) | `uploadDocumentFile`, `createDocument` | 4, built |
 | Forms | `ImagingModule` | A panel that names the patient and the category, with the practice's blank forms (`listPracticeFiles`); each press adds one. Without any: says how they get into the list | `getPracticeFile`, then as a [new image](image-import.md) with `Origin` `ImagesForm`. Its [details](image-info.md) open; Cancel there takes it back, and so does leaving without saving | 4, built |
 | Find Tasks | | The tasks that have this document attached, in a panel; a press opens the task. Not for a mount, as none can be attached | `listTaskAttachments`, `searchTasks` | 4, built |
 

@@ -51,8 +51,8 @@ interface ChosenMountProps {
   hasTeeth: boolean;
   /** Gets what the mount does with an image that comes from the list. */
   receiver: RefObject<Receiver | null>;
-  /** Somebody drags one, and where it is now. */
-  incoming: { over: Target | undefined } | null;
+  /** Somebody drags one, or files from outside, and where that is now. */
+  incoming: { over: Target | undefined; isFiles?: boolean } | null;
   /** Several are chosen in the list: the keys are for all of them, and not for the chosen slot. */
   isIdle?: boolean;
 }
@@ -187,7 +187,18 @@ function OpenMount({
     setDone({ words, docNum, to });
     goTo(to);
   };
-  useImperativeHandle(receiver, () => ({ willDo: willPut, put: (row, to) => void put(row, to) }));
+  const free: Receiver["free"] = (from = inSlot?.slot.MountItemNum ?? null) => ({
+    mountNum,
+    name: mount.Mount.Description || "Mount",
+    category: mount.Mount.DocCategory ?? 0,
+    slots: mounts.freeSlots(mount, from),
+  });
+  useImperativeHandle(receiver, () => ({
+    willDo: willPut,
+    put: (row, to) => void put(row, to),
+    free,
+    choose: goTo,
+  }));
   const choosePut = (slot: number) => {
     const isTaken = mounts.imageAt(mount, slot) !== undefined;
     const onPut = (row: ImageRow) => receiver.current?.put(row, slot);

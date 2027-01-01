@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A file on its way into a patient's images: given to the store first, then recorded (docs/pages/image-import.md). After ImageStore.cs, ImportForm.
 import { useRef } from "react";
-import { currentSession } from "../../api/client";
+import { ApiError, currentSession } from "../../api/client";
 import type { Operations, Schemas } from "../../api/types";
 import { isInDoubt, useSave } from "../../app/saving";
-import { listOf } from "./changes/shown";
+import { listOf, viewOf } from "./changes/shown";
 
 /** All of it is decided when somebody begins: for whom, and where it goes. */
 export interface Incoming {
@@ -15,14 +15,40 @@ export interface Incoming {
   category: number;
   imageType: Schemas["ImageType"];
   origin?: Schemas["DocumentOrigin"];
+  /** When it was made, with the offset of the practice; else now. */
+  date?: string;
+  /** In degrees to the right, as a camera notes it in its photos. */
+  turn?: number;
+  /** An X-ray is printed with the patient's name above it. */
+  hasHeading?: boolean;
+  /** An empty slot. The image then belongs to the mount and has its category. */
+  slot?: { mountNum: number; mountItemNum: number };
 }
 export type Brought = { ok: true; docNum: number } | { ok: false; error: unknown };
 
-/** As the name ends, with its dot; nothing for one without. */
-export const endingOf = (name: string): string => /\.[^.\s\\/]{1,20}$/.exec(name)?.[0] ?? "";
+/** As the name ends, with its dot; nothing for one without, or with one that the API doesn't take (`Extension` of `uploadDocumentFile`). */
+export const endingOf = (name: string): string => /\.[^.\\/:*?"<>|]{0,19}[^.\\/:*?"<>|\s]$/.exec(name)?.[0] ?? "";
 
 const hex = (bytes: ArrayBuffer) =>
   Array.from(new Uint8Array(bytes), (one) => one.toString(16).padStart(2, "0")).join("");
+
+/** What the page itself has to say about a file, in the form of the API's refusals. */
+const fault = (code: string, title: string, detail: string) =>
+  new ApiError({ type: "", title, detail, status: 0, code }, null);
+
+const anotherUser = () => fault("another_user", "Somebody else has signed in", "Nothing was sent.");
+
+/** Its SHA-256. A file that somebody has moved or changed since it was chosen can't be read, and neither can one that is too much for the browser. */
+export async function shaOf(file: Blob): Promise<string> {
+  const bytes = await file.arrayBuffer().catch(() => {
+    throw fault(
+      "file_unreadable",
+      "The browser can't read this file",
+      "Was it moved or changed? Then choose it again.",
+    );
+  });
+  return hex(await crypto.subtle.digest("SHA-256", bytes));
+}
 
 type Stored = Operations["uploadDocumentFile"]["Answer"];
 interface Trip {
@@ -41,7 +67,7 @@ interface Trip {
 async function begin({ file, name, patNum, origin }: Incoming): Promise<Trip> {
   const session = currentSession();
   const key = crypto.randomUUID();
-  const sha = hex(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()));
+  const sha = await shaOf(file);
   const about = {
     PatNum: patNum,
     Extension: endingOf(name),
@@ -66,16 +92,21 @@ export function useBring() {
   const trips = useRef(new Map<Incoming, Trip>());
 
   const bring = async (incoming: Incoming): Promise<Brought> => {
-    const { patNum, category, imageType, origin } = incoming;
-    const trip = trips.current.get(incoming) ?? (await begin(incoming));
+    const { patNum, category, imageType, origin, date, turn, hasHeading, slot } = incoming;
+    let trip = trips.current.get(incoming);
+    try {
+      trip ??= await begin(incoming);
+    } catch (error) {
+      return { ok: false, error };
+    }
     trips.current.set(incoming, trip);
-    if (currentSession() !== trip.session) return { ok: false, error: new Error("Somebody else has signed in.") };
+    if (currentSession() !== trip.session) return { ok: false, error: anotherUser() };
     if (!trip.stored) {
       const stored = await upload({ Body: trip.form });
       if (!stored.ok) return stored;
       trip.stored = stored.data;
     }
-    if (currentSession() !== trip.session) return { ok: false, error: new Error("Somebody else has signed in.") };
+    if (currentSession() !== trip.session) return { ok: false, error: anotherUser() };
     trip.record ??= {
       PatNum: patNum,
       DocCategory: category,
@@ -83,14 +114,24 @@ export function useBring() {
       ImgType: imageType,
       Sha256: trip.sha,
       ...(origin && { Origin: origin }),
+      ...(date && { DateCreated: date }),
+      ...(turn && { DegreesRotated: turn }),
+      ...(hasHeading && { PrintHeading: true }),
+      ...(slot && { MountItemNum: slot.mountItemNum }),
     };
-    const made = await create({ Body: trip.record }, { screens: [listOf(patNum)] });
+    const shown = slot ? viewOf({ patNum, mountNum: slot.mountNum }) : listOf(patNum);
+    const made = await create({ Body: trip.record }, { screens: [shown] });
     if (!made.ok) {
       trip.isInDoubt = isInDoubt(made.error);
       return made;
     }
+    // It is there only with its number.
+    if (!made.data.DocNum) {
+      trip.isInDoubt = true;
+      return { ok: false, error: fault("save_in_doubt", "No number came back", "") };
+    }
     trips.current.delete(incoming);
-    return { ok: true, docNum: made.data.DocNum ?? 0 };
+    return { ok: true, docNum: made.data.DocNum };
   };
 
   const forget = (incoming: Incoming): void => {

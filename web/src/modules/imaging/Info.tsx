@@ -3,7 +3,7 @@
 // and FormToothPicker.cs.
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { type Answer, ApiError } from "../../api/client";
 import type { Schemas } from "../../api/types";
 import { useTimeAt } from "../../app/clock";
@@ -50,28 +50,34 @@ import styles from "./Info.module.css";
 import { sizeWords } from "./Item";
 import { ToothPicker } from "./ToothPicker";
 import { numberingOf, teethWords } from "./teeth";
+import { type Beside, useIsShown } from "./useBeside";
 import type { IsNew } from "./useNew";
 
 export type Described = { docNum: number } | { mountNum: number };
 
-/** `openInfo({ docNum }, "teeth")`: with the keyboard at the teeth. */
-export function useInfo(patNum: number): (what: Described, part?: "teeth" | IsNew) => Promise<boolean> {
+/** `openInfo({ docNum }, "teeth")`: with the keyboard at the teeth. `over`: another panel, which comes back after the details. */
+export function useInfo(
+  patNum: number,
+): (what: Described, part?: "teeth" | IsNew | { over: Beside }) => Promise<boolean> {
   const { open } = useSidePanel();
   return useCallback(
     (what, part) => {
       const isImage = "docNum" in what;
+      const isNew = typeof part === "object" && "is" in part ? part : undefined;
+      const over = typeof part === "object" && "over" in part ? part.over : undefined;
       const name = `details of ${isImage ? `document ${what.docNum}` : `mount ${what.mountNum}`} ${part === "teeth" ? part : ""}`;
       const panel = isImage ? (
         <ImagePanel
           patNum={patNum}
           docNum={what.docNum}
           isAtTeeth={part === "teeth"}
-          isNew={typeof part === "object" ? part : undefined}
+          isNew={isNew}
+          over={over ?? isNew}
         />
       ) : (
         <MountPanel patNum={patNum} mountNum={what.mountNum} />
       );
-      return open(panel, { name });
+      return open(panel, { name, ...(over && { comesBack: true, keepsPage: true }) });
     },
     [open, patNum],
   );
@@ -84,19 +90,16 @@ function ImagePanel({
   docNum,
   isAtTeeth,
   isNew,
+  over,
 }: {
   patNum: number;
   docNum: number;
   isAtTeeth: boolean;
   isNew: IsNew | undefined;
+  /** What isn't done yet while the details are open: this new one, or the files that were brought in with it. */
+  over: Beside | undefined;
 }) {
-  useLayoutEffect(() => {
-    if (!isNew) return;
-    isNew.isShown = true;
-    return () => {
-      isNew.isShown = false;
-    };
-  }, [isNew]);
+  useIsShown(over);
   const view = useApi("getDocumentView", { Path: { DocNum: docNum } }, { shown: { PatNums: [patNum] } });
   const practice = useLists("Defs", "Prefs", "UserOdPrefs", "Providers");
   const shown = view.data?.data;
@@ -118,6 +121,7 @@ function ImagePanel({
       ofSlot={place && (slot?.ItemOrder ?? 0) > 0 ? (slot?.ToothNumbers ?? "") : undefined}
       isAtTeeth={isAtTeeth}
       isNew={isNew}
+      over={over}
     />
   );
 }
@@ -224,12 +228,14 @@ function OfImage({
   ofSlot,
   isAtTeeth,
   isNew,
+  over,
 }: {
   view: Schemas["DocumentView"];
   lists: Lists;
   ofSlot: string | undefined;
   isAtTeeth: boolean;
   isNew: IsNew | undefined;
+  over: Beside | undefined;
 }) {
   const { Document: document, Place } = view;
   const { DocNum = 0, PatNum } = document;
@@ -307,14 +313,13 @@ function OfImage({
     close();
   };
   const openTrail = async () => {
-    const isToCome = isNew !== undefined && isNew.is !== "kept" && isNew.is !== "taken";
-    if (isToCome) isNew.goesAside = true;
+    if (over) over.goesAside = true;
     const isOpen = await openPanel(
       "audit",
       { Kind: "Document", Key: DocNum, about: whenWords(stored.DateCreated) },
-      { comesBack: true, keepsPage: isToCome },
+      { comesBack: true, keepsPage: over !== undefined },
     );
-    if (isNew && !isOpen) isNew.goesAside = false;
+    if (over && !isOpen) over.goesAside = false;
   };
 
   const slot = Place && (Place.ItemOrder > 0 ? `Slot ${Place.ItemOrder}` : "Unmounted image");
