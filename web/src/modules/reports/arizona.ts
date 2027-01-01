@@ -10,7 +10,7 @@ type Row = Readonly<Record<string, unknown>>;
 export interface Said {
   patNum: number;
   text: string;
-  /** Its line isn't in the file. */
+  /** For this its line isn't in the file. Else something in the line was changed. */
   isLeftOut: boolean;
 }
 export interface Made {

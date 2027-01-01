@@ -11,6 +11,12 @@
   gap: var(--space-3);
 }
 
+/* A long name goes on in a second line, and the menu stays beside it */
+.grid h2 {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .arranging {
   display: flex;
   flex-wrap: wrap;

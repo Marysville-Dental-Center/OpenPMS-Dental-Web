@@ -77,7 +77,7 @@ function List({ title, sheet, running }: ListProps) {
         />
       </div>
       <aside className={styles.beside} aria-label="The file and the setup">
-        <Card title="The file" icon="text">
+        <Card title="The file">
           <p>One row for each patient, visit and line, for the center's own UDS+ tools. Nothing is sent anywhere.</p>
           <Facts
             facts={[

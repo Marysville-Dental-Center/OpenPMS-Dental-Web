@@ -59,7 +59,7 @@ function FileReport({ file }: { file: ArizonaFile }) {
       <div className={styles.row}>
         <PeriodRow range={range} onChange={({ from, to }) => setAddress({ from, to }, { replace: true })} />
       </div>
-      <Card title="The file" icon="text">
+      <Card title="The file">
         <p>{file.about} The file is made for the program, with fixed places. Nothing is sent anywhere.</p>
         <Facts facts={[{ name: "Name", value: file.name }]} />
         <Bar kind="warning">It holds patient information: keep it as securely as the patient chart.</Bar>
@@ -109,7 +109,7 @@ function Result({ made, name }: { made: Made; name: string }) {
       { id: "patient", head: "Patient", width: 170, text: ({ patNum }) => byNum.get(patNum) ?? `#${patNum}` },
       { id: "number", head: "PatNum", width: 84, align: "right", text: ({ patNum }) => String(patNum) },
       { id: "what", head: "What", width: 320, grow: 1, isWrapped: true, text: ({ text }) => text },
-      { id: "in", head: "The line", width: 110, text: ({ isLeftOut }) => (isLeftOut ? "Left out" : "In the file") },
+      { id: "in", head: "The line", width: 110, text: ({ isLeftOut }) => (isLeftOut ? "Left out" : "Changed") },
     ];
   }, [found]);
   const open = async ({ patNum }: Row) => {
