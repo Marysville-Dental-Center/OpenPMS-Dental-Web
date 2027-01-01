@@ -155,17 +155,17 @@ test("what one save tells of several things is read once, and what one deletes o
 
 const period = { Query: { DateFrom: "2027-01-12", DateTo: "2027-01-12", OperatoryNums: [1, 2] } };
 const day = (Body: unknown) => ({ Operation: "getAppointmentPeriod", Result: "There", ETag: '"b"', AsOf: "s.9", Body });
-const arrive = { Path: { AptNum: 55 }, Body: {} } as never;
+const confirm = { Path: { AptNum: 55 }, Body: {} } as never;
 
 function useBook() {
   const book = useApi("getAppointmentPeriod", period, { shown: { Days: ["2027-01-12", "2027-01-12"] } });
-  return { book, ...useSave("arriveAppointment") };
+  return { book, ...useSave("confirmAppointment") };
 }
-const arrived = (address: string) => address.endsWith("/Arrive");
+const confirmed = (address: string) => address.endsWith("/Confirm");
 
 test("a save sends version, key and screen; the screen stands at once, and its own event reads nothing again", async () => {
   answerWith = (address) =>
-    arrived(address)
+    confirmed(address)
       ? json({ Screen: day({ DateFrom: "after" }) })
       : json({ DateFrom: "before" }, 200, { ETag: '"a"' });
   const { result } = renderHook(useBook, { wrapper });
@@ -173,7 +173,7 @@ test("a save sends version, key and screen; the screen stands at once, and its o
   await waitFor(() => expect(result.current.book.data?.data.DateFrom).toBe("before"));
   const screens = [{ name: "getAppointmentPeriod", inputs: period }] as const;
   await act(async () => {
-    const [one, other] = [0, 1].map(() => result.current.save(arrive, { etag: '"x"', screens }));
+    const [one, other] = [0, 1].map(() => result.current.save(confirm, { etag: '"x"', screens }));
     expect((await one)?.ok).toBe(true);
     expect(await other).toBe(await one);
   });
@@ -191,17 +191,30 @@ test("a save sends version, key and screen; the screen stands at once, and its o
 });
 
 test("without the screen in the answer it is read again", async () => {
-  answerWith = (address) => (arrived(address) ? json({}) : json({ DateFrom: "x" }));
+  answerWith = (address) => (confirmed(address) ? json({}) : json({ DateFrom: "x" }));
   const { result } = renderHook(useBook, { wrapper });
   await waitFor(() => expect(result.current.book.data).toBeTruthy());
-  await act(() => result.current.save(arrive, { screens: [{ name: "getAppointmentPeriod", inputs: period }] }));
+  await act(() => result.current.save(confirm, { screens: [{ name: "getAppointmentPeriod", inputs: period }] }));
   await waitFor(() => expect(asked).toHaveLength(3));
+});
+
+test("a screen that the save can't bring along isn't named, as the API would refuse the whole save; it is read again", async () => {
+  answerWith = (address) =>
+    confirmed(address) ? json({ Screen: day({ DateFrom: "after" }) }) : json({ DateFrom: "x" });
+  const { result } = renderHook(useBook, { wrapper });
+  await waitFor(() => expect(result.current.book.data).toBeTruthy());
+  const unknown = { name: "listEmailAddresses", inputs: {} } as const;
+  const known = { name: "getAppointmentPeriod", inputs: period } as const;
+  await act(() => result.current.save(confirm, { screens: [unknown, known] }));
+  expect(asked[1]?.headers.get("Openpms-Screen")).toMatch(/^getAppointmentPeriod\?/);
+  await act(() => result.current.save(confirm, { screens: [unknown] }));
+  expect(asked[2]?.headers.has("Openpms-Screen")).toBe(false);
 });
 
 test("the same save after a lost answer has the same key, once it is done or with other words another", async () => {
   const keyOf = (at: number) => asked[at]?.headers.get("Idempotency-Key");
-  const { result } = renderHook(() => useSave("arriveAppointment"), { wrapper });
-  const save = (inputs = arrive) => act(() => result.current.save(inputs));
+  const { result } = renderHook(() => useSave("confirmAppointment"), { wrapper });
+  const save = (inputs = confirm) => act(() => result.current.save(inputs));
   answerWith = () => Promise.reject(new TypeError("Failed to fetch"));
   await save();
   answerWith = () => json({ code: "save_in_doubt", title: "", status: 502 }, 502);
@@ -225,7 +238,7 @@ test("the same save after a lost answer has the same key, once it is done or wit
     signers: [{ SignerId, User: { UserNum, UserName: "x" } }] as const,
   });
   answerWith = () => Promise.reject(new TypeError("Failed to fetch"));
-  for (const signer of [by("1", 7), by("2", 7), by("3", 8)]) await act(() => result.current.save(arrive, signer));
+  for (const signer of [by("1", 7), by("2", 7), by("3", 8)]) await act(() => result.current.save(confirm, signer));
   expect(keyOf(7)).toBe(keyOf(6));
   expect(keyOf(8)).not.toBe(keyOf(6));
   expect(result.current.isSaving).toBe(false);
@@ -233,11 +246,11 @@ test("the same save after a lost answer has the same key, once it is done or wit
 
 test("two saves alike are one, and two when they say that they are two acts", async () => {
   answerWith = () => json({ AptNum: 55 });
-  const { result } = renderHook(() => useSave("arriveAppointment"), { wrapper });
+  const { result } = renderHook(() => useSave("confirmAppointment"), { wrapper });
   const { save } = result.current;
-  await act(async () => void (await Promise.all([save(arrive), save(arrive)])));
+  await act(async () => void (await Promise.all([save(confirm), save(confirm)])));
   expect(asked).toHaveLength(1);
-  await act(async () => void (await Promise.all([save(arrive, { act: 1 }), save(arrive, { act: 2 })])));
+  await act(async () => void (await Promise.all([save(confirm, { act: 1 }), save(confirm, { act: 2 })])));
   expect(asked).toHaveLength(3);
   const keys = asked.map(({ headers }) => headers.get("Idempotency-Key"));
   expect(new Set(keys).size).toBe(3);
@@ -245,10 +258,10 @@ test("two saves alike are one, and two when they say that they are two acts", as
   answerWith = () => {
     throw new TypeError("Failed to fetch");
   };
-  await act(async () => void (await save(arrive, { act: 3 })));
+  await act(async () => void (await save(confirm, { act: 3 })));
   answerWith = () => json({ AptNum: 55 });
-  await act(async () => void (await save(arrive, { act: 4 })));
-  await act(async () => void (await save(arrive, { act: 3 })));
+  await act(async () => void (await save(confirm, { act: 4 })));
+  await act(async () => void (await save(confirm, { act: 3 })));
   const [lost, other, again] = asked.slice(3).map(({ headers }) => headers.get("Idempotency-Key"));
   expect(again).toBe(lost);
   expect(other).not.toBe(lost);

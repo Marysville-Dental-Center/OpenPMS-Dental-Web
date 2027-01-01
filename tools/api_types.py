@@ -4,6 +4,7 @@
   web/src/api/operations.txt       the list, written by hand: one operationId in each line; put in order here
   web/src/api/types.ts             the shapes of these operations
   web/src/api/changed-by.ts        which events make which of them old
+  web/src/api/screens.ts           which screens the answer of a save can bring along
   web/src/api/lists.ts             the rows of the lists of getReferenceData, and which events make each list old
   crates/web-server/operations.tsv method, path, operationId, whether it reads, saves or carries a file, and where it names the computer, for the web server
   web/src/api/specification.txt    the commit of the specification that they were made from
@@ -225,6 +226,10 @@ def main():
         if changed:
             text += f"  {name}: {json.dumps([{'Types': e['Types'], 'By': e['By']} for e in changed['Events']])},\n"
     (API / "changed-by.ts").write_text(text + "};\n", encoding="utf-8")
+    text = head + "/** What a save can bring along with its answer (`Openpms-Screen`), as it is afterwards. The API refuses a save that names any other. */\n"
+    text += "export const SCREENS: { readonly [name: string]: readonly string[] } = {\n"
+    text += "".join(f"  {name}: {json.dumps(screens)},\n" for name in lines if (screens := found[name][2].get("x-screens")))
+    (API / "screens.ts").write_text(text + "};\n", encoding="utf-8")
     (API / "lists.ts").write_text(head + lists(spec, find(spec, {"getReferenceData"})["getReferenceData"][2]), encoding="utf-8")
     (ROOT / "crates/web-server/operations.tsv").write_text("".join("\t".join([m, p, n, kind(m, found[n][2]), *([AT_THIS_COMPUTER[n]] if n in AT_THIS_COMPUTER else [])]) + "\n" for n, m, p, _ in operations), encoding="utf-8")
     (API / "specification.txt").write_text(commit + "\n", encoding="utf-8")

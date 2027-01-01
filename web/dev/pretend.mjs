@@ -134,6 +134,25 @@ const shown = (session) => ({
 });
 /** What the page may ask of the API. */
 const operations = readFileSync(new URL("../../crates/web-server/operations.tsv", import.meta.url), "utf8");
+/** Which screens the answer of a save can bring along: each line of the file is one operation. */
+const screensOf = Object.fromEntries(
+  [...readFileSync(new URL("../src/api/screens.ts", import.meta.url), "utf8").matchAll(/^ {2}(\w+): (\[.*\]),$/gm)].map(
+    ([, name, screens]) => [name, JSON.parse(screens)],
+  ),
+);
+/** The operation of a request, by the web server's list: one whose path is written out goes before one with a number in its place. */
+const ways = operations
+  .trim()
+  .split("\n")
+  .map((line) => line.split("\t"))
+  .map(([method, path, name]) => ({
+    method,
+    name,
+    fits: new RegExp(`^${path.replace(/\{\w+\}/g, "[^/]+")}$`),
+    open: path.split("{").length,
+  }))
+  .sort((one, other) => one.open - other.open);
+const operationOf = (method, path) => ways.find((one) => one.method === method && one.fits.test(path))?.name;
 /** Who signs beside somebody, by the number that the page sends with the save: the session and the user. */
 const signers = new Map();
 
@@ -381,6 +400,9 @@ const server = createServer(async (request, answer) => {
     const given = body ?? Object.fromEntries(query);
     const path = url.pathname.replace("/api/v1", "");
     const { method } = request;
+    const [wanted] = (request.headers["openpms-screen"] ?? "").split("?");
+    if (wanted && !screensOf[operationOf(method, path)]?.includes(wanted))
+      throw refuse(422, "screen_not_offered", `This save does not answer with ${wanted}`);
     const asked = { name: `${method} ${path}`, method, path, url, query, body, given, session, request, answer };
     let made = routes[name] && { body: routes[name](session, given, answer) };
     for (const one of answers) made ??= await one(asked);

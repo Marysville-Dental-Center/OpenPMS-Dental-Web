@@ -9,4 +9,5 @@ docs/parity-*.tsv linguist-generated
 web/src/api/operations.txt merge=union
 web/src/api/types.ts merge=union linguist-generated
 web/src/api/changed-by.ts merge=union linguist-generated
+web/src/api/screens.ts merge=union linguist-generated
 crates/web-server/operations.tsv merge=union linguist-generated

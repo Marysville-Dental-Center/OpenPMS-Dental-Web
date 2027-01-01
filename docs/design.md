@@ -272,6 +272,7 @@ the same in both.
    somebody types is shown as *not saved*, and the saved answer replaces it.
 4. Money is kept in cents, dates in the practice's time zone (`TimeZone` of `getCapabilities`), never in the computer's.
 5. A save names the screen it belongs to (`Openpms-Screen`), and the answer brings the new state of that screen. No second request.
+   Which screens a save can bring along the specification says (`x-screens`, in `web/src/api/screens.ts`); the API refuses any other, so those are read again.
 6. Every save has an `Idempotency-Key`. The same save sent again after a lost answer has the same key, also when another one was tried in
    between, so a second click or a retry can't save twice. Another text or another file is another save, with a key of its own.
 7. Long lists are fetched in pages and drawn only where they are seen.

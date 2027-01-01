@@ -3,6 +3,7 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Answer, ApiError, ask, type Signer } from "../api/client";
+import { SCREENS } from "../api/screens";
 import type { Operations, Schemas } from "../api/types";
 import { leave } from "./data";
 
@@ -114,7 +115,10 @@ export const isInDoubt = (error: unknown): boolean =>
 export interface SaveOptions {
   /** The `ETag` with which the record was read. */
   etag?: string | null | undefined;
-  /** What is on the screen and shall be right after the save. The first comes with the save's answer; the others are read again. */
+  /**
+   * What is on the screen and shall be right after the save. The first that the save can bring along (`x-screens` in the API's specification)
+   * comes with its answer; the others are read again.
+   */
   screens?: readonly Screen[];
   /** What this save deletes, as it was read: it isn't read once more only to hear that it is gone. */
   deletes?: readonly Screen[];
@@ -153,7 +157,9 @@ export function useSave<N extends Name>(
       inputs: Inputs<N>,
       { etag, screens = [], deletes = [], signers = [], act }: SaveOptions = {},
     ): Promise<Saved<N>> => {
-      const [first, ...others] = screens;
+      // The API refuses a save that names a screen which it can't bring along. So any other one is read again.
+      const first = screens.find((one) => SCREENS[name]?.includes(one.name));
+      const others = screens.filter((one) => one !== first);
       const signing = signers.some(Boolean) ? ([signers[0]?.SignerId, signers[1]?.SignerId] as const) : undefined;
       // By the person and not by the sign-in: whoever signs in again for the same save doesn't make it another one.
       const all = textOf({ inputs, etag, act, by: signing && [signers[0]?.User.UserNum, signers[1]?.User.UserNum] });
