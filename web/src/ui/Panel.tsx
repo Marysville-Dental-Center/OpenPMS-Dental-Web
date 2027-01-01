@@ -84,6 +84,7 @@ export function Panel({
   buttons,
   hasCancel,
   onSave,
+  saveText = "Save",
   isSaving,
   isUnsaved,
   isWide,
@@ -106,6 +107,8 @@ export function Panel({
    * `false`: it isn't saved. `"stays"`: it is saved and there is more to do here; what is new must not be made a second time then.
    */
   onSave?: () => Promise<boolean | "stays">;
+  /** In place of "Save" on its button, where that says more: "Book for Rosa Example". */
+  saveText?: ReactNode;
   isSaving?: boolean;
   isUnsaved?: boolean;
   /** For a list with many columns. */
@@ -244,7 +247,7 @@ export function Panel({
           {onSave && (
             <>
               <Button kind="primary" busy={isSaving ?? false} onPress={() => void save()}>
-                {isSaving ? "Saving" : "Save"}
+                {isSaving ? "Saving" : saveText}
               </Button>
               <Button onPress={() => void close()}>Cancel</Button>
             </>
