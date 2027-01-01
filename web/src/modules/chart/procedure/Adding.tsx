@@ -10,6 +10,7 @@ import { troubleOf } from "../../../app/problems";
 import { useSaveAsking } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
 import { type Screen, useSave } from "../../../app/saving";
+import { useSure } from "../../../app/sure";
 import { Button, blockedText } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
 import { shortDate } from "../../../ui/dates";
@@ -71,6 +72,9 @@ const estimateText = ({ SubscriberName, DateEffective, DateTerm, PatPlanCount }:
     .join(" · ");
 };
 
+/** What one sees of an estimate. When somebody has changed it since, it isn't taken back unseen. */
+const shown = ["Status", "PlanNum", "InsSubNum", "InsEstTotal", "InsPayEst", "WriteOffEst"] as const;
+
 export function AddEstimate({
   data: { ProcNum, PatNum, ClaimProcs },
   changes,
@@ -88,6 +92,7 @@ export function AddEstimate({
   const { screens, refused, done } = useChartSaves();
   const adding = useSave("createClaimProcEstimate");
   const removing = useSave("deleteClaimProc");
+  const sure = useSure();
   const answer = useApi("getInsPlansToChoose", { Path: { PatNum } }, { isOn: isOpen });
   const plans = (answer.data?.data.InsSubs ?? []).filter(({ IsOfPatient }) => hasUnused || IsOfPatient);
   const mine = ClaimProcs.filter(
@@ -107,13 +112,19 @@ export function AddEstimate({
     if (Created) done("Estimate added.");
     else done("The procedure has an estimate of this plan already, and it stays as it is.", [], true);
   };
-  const takeBack = async (ClaimProcNum: number) => {
+  const takeBack = async (row: (typeof ClaimProcs)[number]) => {
+    const ClaimProcNum = row.ClaimProcNum ?? 0;
     const Path = { ClaimProcNum };
     try {
-      const { etag } = await read("getClaimProc", { Path });
+      const now = await sure(
+        { title: "Take the new estimate back?", text: "It is deleted.", yes: "Take it back", isDanger: true },
+        () => read("getClaimProc", { Path }),
+        (one) => shown.every((name) => (one[name] ?? null) === (row[name] ?? null)),
+      );
+      if (!now) return;
       const saved = await removing.save(
         { Path, Query: { Context: "AddEstimateCancel" } },
-        { etag, screens: withWindow(screens(), ProcNum) },
+        { etag: now.etag, screens: withWindow(screens(), ProcNum) },
       );
       if (!saved.ok) throw saved.error;
       setMade((before) => before.filter((one) => one !== ClaimProcNum));
@@ -129,13 +140,8 @@ export function AddEstimate({
           <Button kind="subtle" icon="add" onPress={() => setOpen(true)} {...(why && { why })}>
             Add Estimate
           </Button>
-          {mine.map(({ ClaimProcNum = 0 }) => (
-            <Button
-              key={ClaimProcNum}
-              kind="subtle"
-              busy={removing.isSaving}
-              onPress={() => void takeBack(ClaimProcNum)}
-            >
+          {mine.map((row) => (
+            <Button key={row.ClaimProcNum} kind="subtle" busy={removing.isSaving} onPress={() => void takeBack(row)}>
               Take the new estimate back
             </Button>
           ))}

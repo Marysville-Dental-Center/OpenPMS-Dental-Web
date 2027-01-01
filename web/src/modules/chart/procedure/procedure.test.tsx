@@ -349,9 +349,19 @@ describe("Edit Procedure", () => {
     });
     // What was typed is still to be saved.
     expect(field("Amount").value).toBe("700.00");
-    server.answer("GET /claimprocs/72", { body: { ClaimProcNum: 72 }, etag: '"c72"' });
+    const now = estimate({ ClaimProcNum: 72, PlanNum: 52 });
+    // Somebody else has entered something in it: nothing is deleted.
+    server.answer(
+      "GET /claimprocs/72",
+      { body: { ...now, InsPayEst: 7 }, etag: '"c71"' },
+      { body: now, etag: '"c72"' },
+    );
     server.answer("DELETE /claimprocs/72", { status: 204 });
     fireEvent.click(await within(panel()).findByRole("button", { name: "Take the new estimate back" }));
+    await screen.findByText(/Someone else has changed this just now/);
+    expect(server.saves.some(({ method }) => method === "DELETE")).toBe(false);
+    fireEvent.click(within(panel()).getByRole("button", { name: "Take the new estimate back" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Take it back" }));
     await screen.findByText("The estimate is gone again.");
     expect(server.saves.find(({ method }) => method === "DELETE")?.query.get("Context")).toBe("AddEstimateCancel");
   });
