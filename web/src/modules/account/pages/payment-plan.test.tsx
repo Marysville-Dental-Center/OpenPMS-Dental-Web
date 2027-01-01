@@ -224,17 +224,18 @@ test("a template fills in the terms; the amount takes the number away", async ()
   expect(sent).toEqual([]);
 });
 
-test("a stored plan shows how far it is, and nothing can be saved before something changes", async () => {
+test("a stored plan shows its charges and payments, and nothing can be saved before something changes", async () => {
   window = storedPlan();
   open();
   const table = await schedule();
-  expect(within(table).getByText("Payment 2 of 3")).toBeTruthy();
+  expect(within(table).getByText("Charge 2 of 3")).toBeTruthy();
   expect(screen.getByRole("region", { name: "Figures" }).textContent).toContain("Balance$200.00");
-  expect(document.body.textContent).toContain("1 of 3, the next on 01/20/2099");
+  // Which of them is paid, and how many, is for the API to say.
+  expect(document.body.textContent).not.toContain("Payments made");
   expect(isOff("Save")).toBe(true);
   await expectNoAxeFaults(document.body);
   fireEvent.click(screen.getByRole("checkbox", { name: "Hide past activity" }));
-  expect(within(table).queryByText("Payment 1 of 3")).toBeNull();
+  expect(within(table).queryByText("Charge 1 of 3")).toBeNull();
 });
 
 test("changed terms are saved with the version that was read; the down payment and the first day stay", async () => {

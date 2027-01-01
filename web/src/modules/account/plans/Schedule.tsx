@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Charges Due: what was charged with what was paid on it, what is still to come, and the totals until today.
+// Charges Due: what was charged, what was paid, what is still to come, each in a row of its own with the balance after it, and the totals until
+// today.
 import { useMemo, useState } from "react";
 import type { Blocked } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
@@ -41,7 +42,7 @@ export function Schedule({
   const money = (value: Cents, hasNone = false) => <td className={styles.amount}>{hasNone ? "" : showMoney(value)}</td>;
   const whyOf = (row: PlanRow): Blocked => {
     if (row.isDownPayment) return { why: "Down payments cannot be deleted." };
-    if (row.payment !== 0) return { why: "Only a charge without a payment can be deleted." };
+    if (row.isNamed) return { why: "Only a charge without a payment can be deleted." };
     return row.PayPlanChargeNums.length === 0 ? { why: "It hasn't been posted yet." } : deleting;
   };
   /** One entry for each charge of the row: those of one day stand together. */
@@ -50,7 +51,7 @@ export function Schedule({
       ? {
           why: "Down payment charges cannot be altered. To change the down payment, delete the plan and make a new one.",
         }
-      : row.payment !== 0
+      : row.isNamed
         ? { why: "Charges with payments attached cannot be edited." }
         : row.PayPlanChargeNums.length === 0
           ? { why: "Only posted charges can be edited." }

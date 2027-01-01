@@ -20,7 +20,7 @@ import { useAsk } from "../../../ui/Dialog";
 import { useToday } from "../../../ui/dates";
 import { Icon } from "../../../ui/Icon";
 import { useKeys } from "../../../ui/keys";
-import { Mark, Meter } from "../../../ui/Mark";
+import { Mark } from "../../../ui/Mark";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { showMoney } from "../../../ui/money";
 import accountStyles from "../Account.module.css";
@@ -38,8 +38,6 @@ import {
   type PlanRow,
   type ProductionRow,
   productionRows,
-  progressOf,
-  scheduleRows,
   signatureText,
   storedItems,
 } from "./plan-rows";
@@ -277,10 +275,6 @@ export function PlanForm({
     nameLF(people.get(number ?? 0)) || (number ? `Patient ${number}` : "None");
   const isPaid = window.Splits.length > 0;
   const hasCharges = window.Charges.length > 0;
-  const progress = useMemo(
-    () => (stored ? progressOf(scheduleRows(window, lists, { today })) : undefined),
-    [stored, window, lists, today],
-  );
   const { Figures } = window;
   const signature = signatureText(window.Signature);
   const more: MenuEntries = [
@@ -470,16 +464,6 @@ export function PlanForm({
               </div>
             ))}
           </dl>
-          {progress && (
-            <div className={own.progress}>
-              <Meter
-                label="Payments made"
-                text={`${progress.made} of ${progress.of}${progress.next ? `, the next on ${progress.next}` : ""}`}
-                value={progress.made}
-                max={progress.of}
-              />
-            </div>
-          )}
         </section>
       )}
       <div className={styles.columns}>

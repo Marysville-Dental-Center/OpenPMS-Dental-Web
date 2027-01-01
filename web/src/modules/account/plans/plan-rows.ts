@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// A payment plan as it stands: its charges with what was paid on them, those to come, and its figures. The running balance is the only thing
-// that is worked out here, from what shows.
+// A payment plan as it stands: its charges, those to come, what was paid, each as a row of its own, and its figures. The running balance is the
+// only thing that is worked out here, from what shows. Which charge is paid isn't said: that is for the API to say.
 import type { Schemas } from "../../../api/types";
 import { toothShown } from "../../../app/teeth";
 import type { Day } from "../../../ui/dates";
-import type { Cents } from "../../../ui/money";
+import { type Cents, showMoney } from "../../../ui/money";
 import type { Lists } from "../lists";
 import { cents, date } from "../words";
 import type { Item } from "./terms";
@@ -25,8 +25,9 @@ export interface PlanRow {
   balance: Cents;
   /** Later than today. */
   isToCome: boolean;
-  /** Money that is on the plan and on none of its charges. */
   isPayment: boolean;
+  /** A payment names this charge, so it can't be changed any more. */
+  isNamed: boolean;
   /** Stored ones: nothing can be done with one that is still to come. */
   PayPlanChargeNums: readonly number[];
   isDownPayment: boolean;
@@ -39,7 +40,7 @@ export const chargeItem = ({ Production }: Window, { LinkType, FKey }: Charge, l
   return one.LinkType === "Adjustment" ? lists.defName(one.AdjType) : (lists.code(one.CodeNum)?.ProcCode ?? "");
 };
 
-/** Payment 3 of 12. All that is due on one day is one row, unless one wants each procedure by itself. */
+/** Charge 3 of 12. All that is due on one day is one row, unless one wants each procedure by itself. */
 export function scheduleRows(
   window: Window,
   lists: Lists,
@@ -51,8 +52,7 @@ export function scheduleRows(
   const counted = days.filter((day) =>
     all.some((one) => (one.ChargeDate ?? "") === day && !one.IsDownPayment && !one.IsOffset),
   );
-  const paidOn = (numbers: readonly number[]) =>
-    Splits.filter((one) => one.PayPlanChargeNum && numbers.includes(one.PayPlanChargeNum));
+  const named = new Set(Splits.map((one) => one.PayPlanChargeNum || 0));
   const rowOf = (day: Day, charges: readonly Charge[], key: string): Omit<PlanRow, "balance"> => {
     const sum = (name: "Principal" | "Interest") => charges.reduce((total, one) => total + cents(one[name]), 0);
     const numbers = charges.flatMap(({ PayPlanChargeNum }) => PayPlanChargeNum || []);
@@ -61,7 +61,7 @@ export function scheduleRows(
       ? "Down Payment"
       : charges.every((one) => one.IsOffset)
         ? "Offset"
-        : `Payment ${counted.indexOf(day) + 1} of ${counted.length}`;
+        : `Charge ${counted.indexOf(day) + 1} of ${counted.length}`;
     const [only] = charges;
     return {
       key,
@@ -71,37 +71,57 @@ export function scheduleRows(
       principal: sum("Principal"),
       interest: sum("Interest"),
       due: sum("Principal") + sum("Interest"),
-      payment: paidOn(numbers).reduce((total, one) => total + cents(one.SplitAmt), 0),
+      payment: 0,
       isToCome: day > today,
       isPayment: false,
+      isNamed: numbers.some((number) => named.has(number)),
       PayPlanChargeNums: numbers,
       isDownPayment,
     };
   };
-  const money = (key: string, day: Day, payment: Cents): Omit<PlanRow, "balance"> => ({
+  const money = (key: string, day: Day, payment: Cents, by: readonly string[]): Omit<PlanRow, "balance"> => ({
     key,
     day,
     date: date(day),
-    description: "Payment",
+    description: by.filter(Boolean).join(" ") || "Payment",
     principal: 0,
     interest: 0,
     due: 0,
     payment,
     isToCome: day > today,
     isPayment: true,
+    isNamed: false,
     PayPlanChargeNums: [],
     isDownPayment: false,
   });
-  const known = new Set(all.map((one) => one.PayPlanChargeNum || 0));
+  /** "Check #1077 100.00 (split)": what was paid, and whether the plan got only a part of it. */
+  const wordsOf = (type: number | null, number: string | null, whole: Cents | null, part: Cents) => [
+    lists.defName(type),
+    number ? `#${number}` : "",
+    whole ? showMoney(whole) : "",
+    whole && whole !== part ? "(split)" : "",
+  ];
+  // The splits of one payment on one day are one row.
+  const payments = new Map<string, { day: Day; PayNum: number; part: Cents }>();
+  for (const { DatePay, PayNum, SplitAmt } of Splits) {
+    const key = `payment ${PayNum} ${DatePay}`;
+    const before = payments.get(key)?.part ?? 0;
+    payments.set(key, { day: DatePay ?? "", PayNum: PayNum ?? 0, part: before + cents(SplitAmt) });
+  }
   const rows = [
     ...days.flatMap((day) => {
       const ofDay = all.filter((one) => (one.ChargeDate ?? "") === day);
       return isUngrouped ? ofDay.map((one, at) => rowOf(day, [one], `${day} ${at}`)) : [rowOf(day, ofDay, day)];
     }),
-    ...Splits.filter((one) => !one.PayPlanChargeNum || !known.has(one.PayPlanChargeNum)).map((one) =>
-      money(`split ${one.SplitNum}`, one.DatePay ?? "", cents(one.SplitAmt)),
-    ),
-    ...InsurancePayments.map((one, at) => money(`insurance ${at}`, one.DateCP ?? "", cents(one.InsPayAmt))),
+    ...[...payments].map(([key, { day, PayNum, part }]) => {
+      const one = window.Payments.find((other) => other.PayNum === PayNum);
+      return money(key, day, part, wordsOf(one?.PayType ?? null, one?.CheckNum ?? null, cents(one?.PayAmt), part));
+    }),
+    ...InsurancePayments.map((one, at) => {
+      const part = cents(one.InsPayAmt);
+      const words = wordsOf(one.PayType, one.CheckNum, one.CheckAmt === null ? null : cents(one.CheckAmt), part);
+      return money(`insurance ${at}`, one.DateCP ?? "", part, words);
+    }),
   ].sort((one, other) =>
     one.day < other.day ? -1 : one.day > other.day ? 1 : Number(one.isPayment) - Number(other.isPayment),
   );
@@ -122,14 +142,6 @@ export function currentTotals(rows: readonly PlanRow[]) {
   const due = sum("due");
   const payment = sum("payment");
   return { principal: sum("principal"), interest: sum("interest"), due, payment, balance: due - payment };
-}
-
-/** 10 of 12 payments made, the next on 01/10/2027. */
-export function progressOf(rows: readonly PlanRow[]): { made: number; of: number; next: string } | undefined {
-  const charges = rows.filter((one) => !one.isPayment && one.due > 0);
-  if (charges.length === 0) return undefined;
-  const open = charges.filter((one) => one.payment < one.due);
-  return { made: charges.length - open.length, of: charges.length, next: open[0]?.date ?? "" };
 }
 
 /** What is on a stored plan, for its next save. */

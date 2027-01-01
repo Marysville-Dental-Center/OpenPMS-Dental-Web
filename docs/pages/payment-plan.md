@@ -35,7 +35,7 @@ Typing the number of payments takes the amount away, and the other way around.
 | | |
 |---|---|
 | Figures | Balance, Accumulated Due, Paid so far, Principal paid so far, Total Cost of Loan (`Figures`), and how many payments are made |
-| **Charges Due** | One row for each day, with what was paid on it; **Ungrouped** shows each procedure by itself, **Hide past activity** only what is to come. Money that is on no charge has a row of its own. In the Windows app every payment has its own row |
+| **Charges Due** | One row for each day on which something is due, and one for each payment, with the balance after it; **Ungrouped** shows each procedure by itself, **Hide past activity** only what is to come. Which charge is paid, and how many, the page doesn't say: that is for the API to say |
 | **Delete Charge** | Under "…" of a charge, after a question. Not one with a payment, nor a down payment |
 | **Edit Charge** | Under "…" of a charge, and with a right click in the account: day, principal, interest, provider, clinic and note of one without a payment. Of several on one day each has its entry. With a fixed schedule only day, principal and note; with an interest rate the day needs `PayPlanChargeDateEdit`, and the principal stays. A day on which a charge is still to come is said, as that one would not be made then |
 | **Add Charge** | Under "…" of the plan: the next charge to come (`Projected`), made on the day and with the amounts that stand there. "No more charges can be created." when there is none |

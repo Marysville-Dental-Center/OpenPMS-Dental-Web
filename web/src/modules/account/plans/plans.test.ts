@@ -6,7 +6,6 @@ import {
   addableRows,
   currentTotals,
   productionRows,
-  progressOf,
   scheduleRows,
   signatureText,
   storedItems,
@@ -130,18 +129,20 @@ describe("terms", () => {
 
 describe("the schedule", () => {
   const lists = listsOf();
-  test("each charge with what was paid on it, and the running balance", () => {
+  test("each charge, each payment in a row of its own, and the running balance", () => {
     const rows = scheduleRows(storedPlan(), lists, { today });
     expect(
       rows.map(({ description, due, payment, balance, isToCome }) => [description, due, payment, balance, isToCome]),
     ).toEqual([
-      ["Payment 1 of 3", 10_000, 10_000, 0, false],
-      ["Payment 2 of 3", 10_000, 0, 10_000, true],
-      ["Payment 3 of 3", 10_000, 0, 20_000, true],
+      ["Charge 1 of 3", 10_000, 0, 10_000, false],
+      ["Payment", 0, 10_000, 0, false],
+      ["Charge 2 of 3", 10_000, 0, 10_000, true],
+      ["Charge 3 of 3", 10_000, 0, 20_000, true],
     ]);
     expect(currentTotals(rows)).toEqual({ principal: 10_000, interest: 0, due: 10_000, payment: 10_000, balance: 0 });
     expect(toCome(rows)).toHaveLength(2);
-    expect(progressOf(rows)).toMatchObject({ made: 1, of: 3, next: "01/20/2099" });
+    // A payment names the first one, so that one can't be changed any more.
+    expect(rows.map((one) => one.isNamed)).toEqual([true, false, false, false]);
   });
 
   test("a down payment isn't counted, a credit is no charge, and money on no charge has its own row", () => {
@@ -155,9 +156,24 @@ describe("the schedule", () => {
     expect(rows.map((one) => [one.description, one.balance])).toEqual([
       ["Down Payment", 5000],
       ["Payment", 2000],
-      ["Payment 1 of 1", 12_200],
+      ["Charge 1 of 1", 12_200],
     ]);
-    expect(progressOf([])).toBeUndefined();
+  });
+
+  test("a payment is one row, whatever charges its splits name, in the words of the account", () => {
+    const Splits = [
+      { SplitNum: 5, PayNum: 9, SplitAmt: 60, DatePay: "2026-12-22", PayPlanChargeNum: 71 },
+      { SplitNum: 6, PayNum: 9, SplitAmt: 15, DatePay: "2026-12-22", PayPlanChargeNum: null },
+      { SplitNum: 7, PayNum: 10, SplitAmt: -5, DatePay: "2026-12-24", PayPlanChargeNum: 71 },
+    ];
+    const Payments = [{ PayNum: 9, PayType: null, CheckNum: "1077", PayAmt: 100 }];
+    const Charges = [{ PayPlanChargeNum: 71, ChargeDate: "2026-12-20", Principal: 100 }];
+    const rows = scheduleRows(storedPlan({ Charges, Splits, Payments, Projected: [] }), lists, { today });
+    expect(rows.map((one) => [one.description, one.payment, one.balance])).toEqual([
+      ["Charge 1 of 1", 0, 10_000],
+      ["#1077 100.00 (split)", 7500, 2500],
+      ["Payment", -500, 3000],
+    ]);
   });
 
   test("charges of one day are one row, or each by itself with its code", () => {
@@ -171,8 +187,8 @@ describe("the schedule", () => {
     expect(one).toMatchObject({ due: 10_000, PayPlanChargeNums: [71, 72] });
     const each = scheduleRows(window, lists, { today, isUngrouped: true });
     expect(each.map((row) => [row.description, row.due])).toEqual([
-      ["Payment 1 of 1 · EX001", 6000],
-      ["Payment 1 of 1", 4000],
+      ["Charge 1 of 1 · EX001", 6000],
+      ["Charge 1 of 1", 4000],
     ]);
   });
 
