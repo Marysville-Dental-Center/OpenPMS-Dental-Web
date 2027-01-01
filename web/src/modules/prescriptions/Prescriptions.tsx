@@ -9,6 +9,7 @@ import { useOpenPanel } from "../../app/panels";
 import { usePatients } from "../../app/patient";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
+import { useMedia } from "../../app/useMedia";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { PageHead } from "../../ui/Card";
@@ -38,6 +39,7 @@ export function Prescriptions({ number }: PageProps) {
 
 const keyOf = (rx: RxPat) => rx.RxNum ?? 0;
 const nothing: readonly RxPat[] = [];
+const phone = "(max-width: 36rem)";
 
 function OfPatient({ PatNum }: { PatNum: number }) {
   const opening = useOpening(PatNum);
@@ -73,15 +75,16 @@ function OfPatient({ PatNum }: { PatNum: number }) {
   };
   const providerOf = ({ ProvNum }: RxPat) => lists?.Providers.find((one) => one.ProvNum === ProvNum)?.Abbr ?? "";
   const missingOf = (rx: RxPat) => missingIn(rx, isAsked).join(", ");
-  const columns: readonly Column<RxPat>[] = [
+  const isNarrow = useMedia(phone);
+  const all: readonly Column<RxPat>[] = [
     { id: "date", head: "Date", width: 92, text: (rx) => shortDate(rx.RxDate), sortBy: (rx) => rx.RxDate ?? "" },
     {
       id: "drug",
       head: "Drug",
-      width: 250,
+      width: isNarrow ? 94 : 220,
       grow: 2,
       text: (rx) => [rx.Drug, rx.IsControlled && "Controlled"].filter(Boolean).join(" "),
-      hint: (rx) => rx.Drug,
+      isWrapped: true,
       show: (rx) => (
         <span className={styles.pair}>
           <strong>{rx.Drug}</strong>
@@ -89,9 +92,10 @@ function OfPatient({ PatNum }: { PatNum: number }) {
         </span>
       ),
     },
-    { id: "sig", head: "Sig", width: 160, grow: 2, text: (rx) => rx.Sig ?? "", hint: (rx) => rx.Sig },
-    { id: "disp", head: "Disp", width: 72, text: (rx) => rx.Disp ?? "" },
-    { id: "refills", head: "Refills", width: 62, text: (rx) => rx.Refills ?? "" },
+    // What one takes, and how much of it, is never cut off: the row grows.
+    { id: "sig", head: "Sig", width: isNarrow ? 118 : 200, grow: 2, text: (rx) => rx.Sig ?? "", isWrapped: true },
+    { id: "disp", head: "Disp", width: 72, text: (rx) => rx.Disp ?? "", isWrapped: true },
+    { id: "refills", head: "Refills", width: 62, text: (rx) => rx.Refills ?? "", isWrapped: true },
     { id: "provider", head: "Provider", width: 76, text: providerOf },
     { id: "notes", head: "Notes", width: 90, grow: 1, text: (rx) => rx.Notes ?? "", hint: (rx) => rx.Notes },
     {
@@ -103,6 +107,10 @@ function OfPatient({ PatNum }: { PatNum: number }) {
       show: (rx) => <span className={styles.missing}>{missingOf(rx)}</span>,
     },
   ];
+
+  // On a phone the drug and its directions are what one sees without scrolling.
+  const first = all.filter(({ id }) => id === "drug" || id === "sig");
+  const columns = isNarrow ? [...first, ...all.filter((one) => !first.includes(one))] : all;
 
   const isOnAs = (name: string) => lists?.Programs.some((one) => one.ProgName === name && one.Enabled) ?? false;
   const active = services.filter(isOnAs);

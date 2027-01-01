@@ -8,7 +8,7 @@ const templates = [
   ["Sample capsules 500 mg", "1 capsule 4 times a day until all are taken", "28", "0", "Take with food."],
   [
     "Sample tablets 5 mg",
-    "1 tablet when in pain, at most 4 a day",
+    "1 tablet when in pain, at most 4 a day and never more than 2 at once. Stop after 3 days, and call if it isn't better by then",
     "6",
     "0",
     "Do not drive.",

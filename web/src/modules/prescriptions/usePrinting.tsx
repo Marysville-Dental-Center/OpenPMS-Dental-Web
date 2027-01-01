@@ -11,7 +11,7 @@ import { NotPrinted, usePrintSheets } from "../../app/sheets/usePrintSheets";
 import { useAsk } from "../../ui/Dialog";
 import { shortDate } from "../../ui/dates";
 import { asksForProcedure, missingIn, type RxPat } from "./rx";
-import { builtInPlaces, inBatches, type Kind, layoutFor, placesIn } from "./sheet";
+import { builtInPlaces, inBatches, type Kind, layoutFor, neverCut, placesIn } from "./sheet";
 import { useReadAgain } from "./useReadAgain";
 import { wordsFor } from "./words";
 
@@ -53,7 +53,7 @@ export function usePrinting(PatNum: number, ClinicNum: number | null): Printing 
     const sheets: Filled[] = [];
     for (const RxNumsOfOne of inBatches(RxNums, places)) {
       const Body = { ...layout, PatNum, ClinicNum, RxNums: RxNumsOfOne };
-      sheets.push((await askApi("fillSheet", { Body })).data);
+      sheets.push(neverCut((await askApi("fillSheet", { Body })).data));
     }
     await put(sheets);
   };

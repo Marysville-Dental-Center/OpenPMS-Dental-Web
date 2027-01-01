@@ -37,6 +37,7 @@ The page opens the patient's chart first, as the Chart module does.
 |---|---|---|
 | Columns | Date, Drug, Sig, Disp, Refills, Provider, Notes, Missing Info. The newest first | `FormRxManage:33–78` |
 | **New:** Controlled | A mark beside the drug | |
+| Never cut off | The drug with its strength, Sig, Disp and Refills: the row takes as many lines as they need, in every size. Notes open as in other lists | |
 | Missing Info | Procedure, Days of Supply: when the practice wants a procedure on prescriptions (`RxHasProc`), the clinic too, and this one asks for it | `SheetPrinting.ValidateRxForSheet` |
 | Open | Double click | `FormRxManage:80–92` |
 | Print Selected | One on the layout for one, several together on the layout for several. Those without a provider are left out and named | `FormRxManage:95–156` |
@@ -66,8 +67,8 @@ them; here one chooses the printer in the browser's window.
 ## On paper
 
 The API fills the practice's layout (`fillSheet`), and the page draws it: texts, lines, frames, check marks and the practice's pictures. For one prescription it is the clinic's default, else the practice's
-(`SheetsDefaultRx`), else the one that is built in. For several, and for the patient's instructions, it is the first of its kind. A text that needs more lines than its place has pushes down what is below it, so that
-nothing of a prescription is cut off. What the page can't draw it names, and prints nothing then.
+(`SheetsDefaultRx`), else the one that is built in. For several, and for the patient's instructions, it is the first of its kind. A text that needs more lines than its place has pushes down what is below it. Drug, Sig,
+Disp, Refills and the instructions do so also where the layout gives them a fixed place, so that nothing of a prescription is cut off. What the page can't draw it names, and prints nothing then.
 
 After the browser's window for printing the page asks **Did the prescription print?** Only with Yes it counts as printed (`printRxPats`).
 

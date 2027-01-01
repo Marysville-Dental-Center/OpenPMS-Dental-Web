@@ -8,27 +8,28 @@
   padding: 0 var(--page-side) var(--page-side);
 }
 
+/* Only the list gives way where there is little room */
+.page > :not(.grid) {
+  flex: none;
+}
+
 .grid {
   display: flex;
   flex: 0 1 auto;
   flex-direction: column;
-  min-height: 12rem;
+  min-height: 20rem;
 }
 
+/* The name of a drug has its strength in it, so it goes on in the next line */
 .pair {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  max-width: 100%;
-  height: 100%;
-  line-height: var(--line);
-  vertical-align: top;
+  gap: 0 var(--space-2);
 }
 
 .pair strong {
-  overflow: hidden;
   font-weight: var(--bold);
-  text-overflow: ellipsis;
 }
 
 .missing {

@@ -68,6 +68,22 @@ test("the patient's chart is opened first, and then the list shows with what is 
   await expectNoAxeFaults();
 });
 
+test("on a phone the drug and its directions come first, and neither is cut off", async () => {
+  vi.stubGlobal("matchMedia", (media: string) => ({
+    media,
+    matches: true,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  open("/patients/912/prescriptions");
+  await list();
+  const heads = screen.getAllByRole("columnheader").map((one) => one.textContent);
+  expect(heads.filter(Boolean).slice(0, 2)).toEqual(["Drug", "Sig"]);
+  const whole =
+    "1 tablet when in pain, at most 4 a day and never more than 2 at once. Stop after 3 days, and call if it isn't better by then";
+  expect(screen.getByRole("gridcell", { name: whole }).className).toContain("wrapped");
+});
+
 test("nothing else is read when the chart may not be opened", async () => {
   const { of } = open("/patients/912/prescriptions", {
     instead: ({ name }) => {

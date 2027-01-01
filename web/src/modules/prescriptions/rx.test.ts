@@ -20,7 +20,7 @@ import {
   templatesFor,
   usualPrescriber,
 } from "./rx";
-import { inBatches, layoutFor, placesIn } from "./sheet";
+import { inBatches, layoutFor, neverCut, placesIn } from "./sheet";
 
 test("the list has the newest first, and the looks into the monitoring service apart", () => {
   const { prescriptions, looks } = parted([
@@ -215,6 +215,24 @@ test("a text that grows pushes down what it would run into, and nothing beside i
   expect(tops("DownLocal")).toEqual([0, 25, 36, 90, 25, 40]);
   expect(tops("DownGlobal")).toEqual([0, 25, 36, 100, 25, 50]);
   expect(tops("None")).toEqual([0, 15, 26, 90, 15, 40]);
+});
+
+test("directions are never cut off on paper, also where the layout gives them a fixed place", () => {
+  const line = (FieldName: string, YPos: number): SheetField => ({
+    FieldType: "OutputText",
+    FieldName,
+    XPos: 0,
+    YPos,
+    Width: 100,
+    Height: 28,
+    GrowthBehavior: "None",
+  });
+  const tops = (first: string) => {
+    const { Fields } = neverCut({ Sheet: {}, Fields: [line(first, 0), line("prov.nameFL", 30)] });
+    return grown(Fields, (field) => (field.YPos === 0 ? 60 : 14)).map((one) => one.YPos);
+  };
+  for (const name of ["Drug", "Sig", "Sig4", "Disp2", "PatientInstruction"]) expect(tops(name)).toEqual([0, 62]);
+  expect(tops("clinic.address")).toEqual([0, 30]);
 });
 
 test("a layout with something that can't be drawn here isn't printed in half", () => {

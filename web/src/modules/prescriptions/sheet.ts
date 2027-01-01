@@ -2,6 +2,7 @@
 // A prescription on paper is one of the practice's layouts, filled by the API. Here: which layout, and how many go on one. How a sheet is
 // drawn is the app's (app/sheets).
 import { type Lists, prefOf } from "../../app/lists";
+import type { Filled, SheetField } from "../../app/sheets/drawing";
 
 export type Kind = "Rx" | "RxMulti" | "RxInstruction";
 export type Layout = { BuiltIn: Kind } | { SheetDefNum: number };
@@ -36,3 +37,17 @@ export function placesIn(fields: readonly { FieldName?: string }[]): number {
 
 export const inBatches = <T>(all: readonly T[], size: number): T[][] =>
   Array.from({ length: Math.ceil(all.length / size) }, (_, at) => all.slice(at * size, (at + 1) * size));
+
+/** What a patient takes, and how: of one prescription, or of several on a sheet. */
+const isOfDrug = ({ FieldName }: SheetField) =>
+  /^(?:Drug|Sig|Disp|Refills|PatientInstruction)[2-6]?$/.test(FieldName ?? "");
+
+/** What is said of the drug grows also where the layout gives it a fixed place: no line of it lies over another one or is cut off. */
+export const neverCut = (sheet: Filled): Filled => ({
+  ...sheet,
+  Fields: sheet.Fields.map((field) =>
+    isOfDrug(field) && (!field.GrowthBehavior || field.GrowthBehavior === "None")
+      ? { ...field, GrowthBehavior: "DownLocal" }
+      : field,
+  ),
+});
