@@ -56,6 +56,10 @@ const onePage: readonly (string | undefined)[] = [
 /** Sheets of this kind are always one page and use all of it (`Sheets.SheetTypeIsSinglePage`). */
 export const isOnePageKind = (kind: string | undefined): boolean => onePage.includes(kind);
 
+/** A prescription, or a sheet for several (`Layout.prescribed`). The patient's instructions are a letter. */
+export const prescribedOf = (kind: string | undefined): Layout<unknown>["prescribed"] =>
+  kind === "Rx" ? "One" : kind === "RxMulti" ? "Several" : undefined;
+
 const contentOf = (
   field: SheetField,
   { Sheet: { FontName, FontSize, SheetType }, lastName }: Filled,
@@ -97,7 +101,7 @@ export function layoutOf(filled: Filled): Layout<SheetField> {
     height: IsLandscape ? Width : Height,
     isOnePage: isOnePageKind(SheetType),
     isLandscape: IsLandscape ?? false,
-    prescribed: SheetType === "Rx" ? "One" : SheetType === "RxMulti" ? "Several" : undefined,
+    prescribed: prescribedOf(SheetType),
     fields: Fields.flatMap((field, at) => {
       const room = rooms[at];
       const isUsed = !used || room === undefined || used.has(room);

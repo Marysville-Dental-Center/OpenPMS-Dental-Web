@@ -2,6 +2,7 @@
 // The paper of a sheet: its pages, where everything on it stands, check boxes that belong together, lists, and drawings by
 // pen. After Sheets, SheetUtil, SheetFields and FormSheetFillEdit of the Windows app. A place is counted in hundredths of an inch.
 import type { Schemas } from "../../../api/types";
+import { prescribedOf } from "../../../app/sheets/drawing";
 import { type Font, Letters, type Piece } from "../../../app/sheets/letters";
 import { type Content, type Growth, type OnPage, pagesOf as onPages } from "../../../app/sheets/measure";
 import { wholeOf } from "../../../app/sheets/whole";
@@ -141,7 +142,7 @@ function contentOf(field: Field, tables: ReadonlyMap<string, number>, paper: Pap
       text: field.FieldValue,
       font: fontOf(field, paper),
       align: field.TextAlign ?? "Left",
-      // What is prescribed gets smaller letters where it has no room, here as on paper.
+      // A text without room gets smaller letters, here as on paper.
       whole: wholeOf(field, paper.kind),
     };
   if (isBox(field)) return { kind: "signature" };
@@ -168,6 +169,7 @@ export function laidOut(
   const pages = onPages(
     {
       ...paper,
+      prescribed: prescribedOf(paper.kind),
       fields: fields.map((field) => ({
         key: field,
         x: field.XPos,

@@ -448,12 +448,12 @@ export interface LaidOut<Key> {
   cut: readonly string[];
 }
 
-/** A filled layout as it is printed. `spills`: a text that is too long for its field goes on below it, which no paper does. */
+/** A filled layout as it is printed. `spills`, for the screen: a text that is too long for its field goes on below it, which no paper does, and nothing is refused. */
 export function laidOut<Key>(layout: Layout<Key>, { spills = false }: { spills?: boolean } = {}): LaidOut<Key> {
   const sheet = new Sheet(smallerTogether(layout));
   const stood = new Map(sheet.fields.map((field) => [field, field.y]));
   sheet.grow();
-  if (isApart(layout, sheet, stood)) return { pages: [], refused: [], isApart: true, cut: [] };
+  if (!spills && isApart(layout, sheet, stood)) return { pages: [], refused: [], isApart: true, cut: [] };
   sheet.cut();
   sheet.fields.sort(byLayer);
   const count = sheet.pageCount();

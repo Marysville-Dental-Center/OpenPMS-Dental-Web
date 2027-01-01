@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
+import { layoutOf } from "../../../app/sheets/drawing";
+import { laidOut as onPaper } from "../../../app/sheets/measure";
 import {
   autoNoteOf,
   boxNameOf,
@@ -173,7 +175,7 @@ test("each field has a name for those who hear the page", () => {
   expect([boxNameOf(box, all), boxNameOf({ ...box, YPos: 500 }, all)]).toEqual(["Parent", "Signature"]);
 });
 
-test("what is prescribed gets smaller letters where it has no room, as on paper; on another sheet it keeps them", () => {
+test("a text without room gets smaller letters, on every sheet, and the very ones that are printed", () => {
   const sig = field("sig", {
     FieldType: "OutputText",
     FieldName: "Sig",
@@ -183,9 +185,31 @@ test("what is prescribed gets smaller letters where it has no room, as on paper;
     Width: 300,
     Height: 60,
   });
-  const size = (SheetType: "Rx" | "PatientForm") =>
-    laidOut([sig], noTables, paperOf({ SheetType, Width: 550, Height: 425 })).fields[0]?.written?.size ?? 0;
-  expect(size("PatientForm")).toBeCloseTo((11 * 100) / 72);
-  expect(size("Rx")).toBeLessThan(size("PatientForm"));
-  expect(size("Rx")).toBeGreaterThanOrEqual((8 * 100) / 72 - 1e-6);
+  for (const SheetType of ["Rx", "PatientForm"] as const) {
+    const sheet = { SheetType, Width: 550, Height: 425 };
+    const size = (Height: number) =>
+      laidOut([{ ...sig, Height }], noTables, paperOf(sheet)).fields[0]?.written?.size ?? 0;
+    const [printed] = onPaper(layoutOf({ Sheet: sheet, Fields: [sig] })).pages[0]?.fields ?? [];
+    expect([size(60), size(90)], SheetType).toEqual([(10 * 100) / 72, (11 * 100) / 72]);
+    expect(printed?.letters?.size, SheetType).toBe(size(60));
+  }
+});
+
+test("on a prescription a long address moves no drug on the screen either, and what would need a second paper still shows", () => {
+  const one = (key: string, FieldName: string, YPos: number, FieldValue: string, more = {}) =>
+    field(key, { FieldType: "OutputText", FieldName, YPos, FieldValue, XPos: 50, Width: 170, Height: 14, ...more });
+  const grown = { GrowthBehavior: "DownLocal" } as const;
+  const address = "12345 North Sample Boulevard Extension, Building 12\nApartment 3456, care of Sampletown";
+  const all = [one("a", "pat.address", 100, address, grown), one("d", "Drug", 140, "Made-up rinse")];
+  const places = (SheetType: "Rx" | "PatientForm") =>
+    laidOut(all, noTables, paperOf({ SheetType, Width: 550, Height: 425 })).fields.map(({ YPos }) => YPos);
+  expect(places("Rx")).toEqual([100, 140]);
+  expect(places("PatientForm")[1]).toBeGreaterThan(140);
+  const long = [
+    one("s", "Sig", 300, `${words} `.repeat(20), grown),
+    field("l", { FieldType: "Line", YPos: 400, Width: 200 }),
+  ];
+  const several = laidOut(long, noTables, paperOf({ SheetType: "RxMulti", Width: 550, Height: 425 }));
+  expect([several.pages > 1, several.fields.every(({ key }) => key)]).toEqual([true, true]);
+  expect(several.fields[0]?.written?.pieces.length).toBeGreaterThan(5);
 });
