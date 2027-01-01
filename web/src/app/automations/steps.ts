@@ -12,6 +12,8 @@ export interface Step {
   Trigger: Trigger;
   /** Of the completed procedures. */
   ProcCodes?: readonly string[];
+  /** The prescriptions that were written, for a step about them. */
+  RxNums?: readonly number[];
 }
 
 const codesOf = ({ ProcCodes }: Automation): readonly string[] =>

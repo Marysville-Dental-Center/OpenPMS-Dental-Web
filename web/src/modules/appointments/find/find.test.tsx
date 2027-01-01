@@ -2,10 +2,10 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Frame } from "../../../app/Frame";
+import { pin, unpin } from "../../../app/pins";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import type { Appointment, Block, Operatory } from "../book/answers";
 import * as made from "../made-up/day.mjs";
-import { pin, unpin } from "../pins";
 import { Practice, patients, Stream, settle } from "../testing";
 import type { Opening } from "./finding";
 import { roomFor } from "./room";

@@ -14,7 +14,7 @@
   border-top: 1px solid var(--gridline);
 }
 
-.charge > :last-child {
+.charge > div:last-child {
   width: 100%;
 }
 

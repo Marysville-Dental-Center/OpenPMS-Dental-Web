@@ -8,6 +8,7 @@ import { isPrefOn, useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useOpenPanel } from "../../../app/panels";
 import { usePatient } from "../../../app/patient";
+import { unpin } from "../../../app/pins";
 import { troubleOf } from "../../../app/problems";
 import { type Answers, isCancelled, useSaveAsking } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
@@ -27,7 +28,6 @@ import {
 } from "../book/answers";
 import { nameIn } from "../book/facts";
 import { dayOf, type Held, type Kind } from "../book/useHold";
-import { unpin } from "../pins";
 import { screensOf, versionAfter } from "../saved";
 import { type Choice, type MoveAsked, MoveQuestion } from "./MoveQuestion";
 import { atTime, broughtBy, isWhereItWas, longest, patternOfLength } from "./rules";

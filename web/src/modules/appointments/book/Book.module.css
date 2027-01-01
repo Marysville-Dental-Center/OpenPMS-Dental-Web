@@ -391,10 +391,6 @@
   white-space: nowrap;
 }
 
-.alarm + strong {
-  max-width: calc(100% - 1.25rem);
-}
-
 .top strong {
   overflow: hidden;
   flex: 1 1 auto;
@@ -405,8 +401,9 @@
 
 /* A medical alert: it stays at any size */
 .alarm {
-  flex: none;
+  display: inline-block;
   width: 1rem;
+  margin-right: 0.25rem;
   border-radius: 4px;
   background: var(--danger);
   color: var(--text-on-accent);

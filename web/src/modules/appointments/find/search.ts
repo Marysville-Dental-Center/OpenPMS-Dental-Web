@@ -6,7 +6,7 @@ import { addDays, type Day } from "../../../ui/dates";
 
 export type When = "any" | "morning" | "afternoon" | "after3" | "own";
 export const whens = [
-  { value: "any", text: "Any time" },
+  { value: "any", text: "Any" },
   { value: "morning", text: "AM" },
   { value: "afternoon", text: "PM" },
   { value: "after3", text: "After 3" },

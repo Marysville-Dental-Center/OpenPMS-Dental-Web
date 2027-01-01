@@ -230,6 +230,7 @@ export function begin({ patients, change, screen }) {
       const waiting = AptNums.flatMap((AptNum) => book.dropWaiting(AptNum) ?? []);
       if (waiting.length > 0) return { AptNums: waiting.map((one) => one.AptNum), ProcNumsCompleted: [] };
       const all = AptNums.flatMap((AptNum) => book.remove(AptNum) ?? []);
+      if (all.length === 0) return pass;
       return { AptNums: all.map((one) => one.AptNum), ProcNumsCompleted: [], ...(all[0] && changed(all[0], request)) };
     },
     "POST /appointments/{}/Complete": ({ session, request, nums: [AptNum] }) => {

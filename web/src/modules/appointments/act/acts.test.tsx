@@ -2,10 +2,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Frame } from "../../../app/Frame";
+import { unpin } from "../../../app/pins";
 import { missingIn } from "../../../app/rights";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import * as made from "../made-up/day.mjs";
-import { unpin } from "../pins";
 import { Practice, patients, Stream, settle } from "../testing";
 import { type Act, breakingOf, brokenOf, kindsCharted, nextsOf, type Subject, subjectOf, toDo, whyNot } from "./rules";
 

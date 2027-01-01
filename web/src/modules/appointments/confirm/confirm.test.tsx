@@ -102,7 +102,7 @@ test("a family gets one message with all its visits, to the guarantor", () => {
   const lists = { Prefs: prefs, Clinics: [], Providers: [] } as unknown as MessageLists;
   const texts = { one: "Hello [NameF]", family: "Your visits:\n[FamilyApptList]" };
   expect(messages.map((message) => bodyOf("text", message, texts, whoOf, lists))).toEqual([
-    "Your visits:\nName1:  1/12/2027 at 9:00 AM\r\nName2:  1/12/2027 at 9:00 AM",
+    "Your visits:\nName1:  01/12/2027 at 9:00 AM\r\nName2:  01/12/2027 at 9:00 AM",
     "Hello Name3",
   ]);
 });

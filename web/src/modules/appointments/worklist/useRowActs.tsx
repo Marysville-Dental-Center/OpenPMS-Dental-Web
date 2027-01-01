@@ -7,13 +7,13 @@ import { ask as read } from "../../../api/client";
 import { useTell } from "../../../app/notice";
 import { useOpenPanel } from "../../../app/panels";
 import { usePatient } from "../../../app/patient";
+import { pin } from "../../../app/pins";
 import { troubleOf } from "../../../app/problems";
 import { useSave } from "../../../app/saving";
 import { Button } from "../../../ui/Button";
 import { Dialog, useAsk } from "../../../ui/Dialog";
 import { CheckField } from "../../../ui/Field";
 import { startOf } from "../act/rules";
-import { pin } from "../pins";
 import { nameIn, pinningOf, type Row, type Who } from "./rows";
 
 export function useRowActs(whoOf: (PatNum: number) => Who | undefined) {

@@ -153,8 +153,8 @@ export const Box = memo(function Box(props: BoxProps) {
       <span className={styles.words}>
         {/* Where the name needs the line, the time goes before what is done. */}
         <span className={`${styles.top} ${lines < 2 ? styles.single : ""}`}>
-          {alerts.length > 0 && <b className={styles.alarm}>!</b>}
           <strong style={{ color: title && inkOf(title.color) }}>
+            {alerts.length > 0 && <b className={styles.alarm}>!</b>}
             {isSmall && patient && title && names.has(title.name)
               ? initialAndLast(patient)
               : title && textOf(title, about)}

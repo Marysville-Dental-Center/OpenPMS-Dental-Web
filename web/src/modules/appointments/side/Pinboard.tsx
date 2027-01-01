@@ -5,6 +5,7 @@ import { useApi } from "../../../app/data";
 import { useTell } from "../../../app/notice";
 import { useOpenPanel } from "../../../app/panels";
 import { usePatient } from "../../../app/patient";
+import { unpin, usePins } from "../../../app/pins";
 import { troubleOf } from "../../../app/problems";
 import { useSave } from "../../../app/saving";
 import { Button } from "../../../ui/Button";
@@ -13,7 +14,6 @@ import { MenuButton } from "../../../ui/Menu";
 import { type Appointment, type BookLists, lengthOf, type Patient } from "../book/answers";
 import { nameIn } from "../book/facts";
 import { stripOf } from "../book/look";
-import { unpin, usePins } from "../pins";
 import styles from "./DaySide.module.css";
 
 const none: readonly never[] = [];

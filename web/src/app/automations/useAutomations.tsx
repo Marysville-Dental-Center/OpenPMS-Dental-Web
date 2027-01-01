@@ -145,10 +145,15 @@ export function useAutomations({ screens, readAgain }: AfterSaves): {
     try {
       for (const step of steps) {
         if (!automations || !mayRun(automations, step)) continue;
-        const { Trigger, ProcCodes } = step;
+        const { Trigger, ProcCodes, RxNums = [] } = step;
         const codes = [...new Set(ProcCodes)];
         const { data } = await read("listAutomationsToRun", {
-          Query: { PatNum, Trigger, ...(codes.length > 0 && { ProcCodes: codes }) },
+          Query: {
+            PatNum,
+            Trigger,
+            ...(codes.length > 0 && { ProcCodes: codes }),
+            ...(RxNums.length > 0 && { RxNums: [...RxNums] }),
+          },
         });
         for (const { AutomationNum } of data.Items) {
           const automation = automations.find((one) => one.AutomationNum === AutomationNum);

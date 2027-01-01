@@ -65,8 +65,8 @@ test("a day as the practice writes it to patients", () => {
   expect(
     ["", "d", "D", "MM/dd/yyyy", "dddd, MMMM d", "d 'of' MMM yy", "M-d"].map((format) => dayIn(day, format)),
   ).toEqual([
-    "1/2/2027",
-    "1/2/2027",
+    "01/02/2027",
+    "01/02/2027",
     "Saturday, January 2, 2027",
     "01/02/2027",
     "Saturday, January 2",

@@ -11,6 +11,7 @@ import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
 import { nameOf, usePatient } from "../../../app/patient";
+import { pin } from "../../../app/pins";
 import { addressFor as pageFor } from "../../../app/places";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
@@ -27,7 +28,6 @@ import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { Segments } from "../../../ui/Segments";
 import { Empty, Failed, Loading } from "../../../ui/States";
 import { minutesOf } from "../book/answers";
-import { pin } from "../pins";
 import { RecallFilters } from "../recall/RecallFilters";
 import {
   addressFor,

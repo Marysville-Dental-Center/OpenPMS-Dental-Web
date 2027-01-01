@@ -11,6 +11,7 @@ import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
 import { nameOf, usePatient } from "../../../app/patient";
+import { pin } from "../../../app/pins";
 import { addressFor as pageFor } from "../../../app/places";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
@@ -44,7 +45,6 @@ import {
   type Who,
 } from "../confirm/rows";
 import { type ReachLists, useReach } from "../confirm/useReach";
-import { pin } from "../pins";
 import styles from "./lists.module.css";
 
 const none: readonly never[] = [];
@@ -250,7 +250,7 @@ function Rows({
             way && (
               <span className={styles.reach}>
                 {icon && <Icon name={icon} />}
-                {way.text}
+                <span>{way.text}</span>
               </span>
             )
           );
