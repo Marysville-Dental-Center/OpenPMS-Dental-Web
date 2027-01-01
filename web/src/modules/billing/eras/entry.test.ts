@@ -156,7 +156,6 @@ test("the save names each row and has what was typed", () => {
         {
           ClaimProcNum: 0,
           RowKey: "total",
-          Status: "Received",
           InsPayAmt: 0,
           DedApplied: 0,
           AllowedOverride: null,
@@ -165,7 +164,6 @@ test("the save names each row and has what was typed", () => {
         },
         {
           ClaimProcNum: 1,
-          Status: "Received",
           InsPayAmt: 50.5,
           DedApplied: 0,
           AllowedOverride: 48,
@@ -182,7 +180,9 @@ test("a preauthorization saves its estimate, and leaves what is paid", () => {
   const { rows, window } = open(preview({ Rows: [previewRow(1, { Status: "Preauth", InsPayAmt: 0, InsPayEst: 48 })] }));
   expect(rows[0]?.insPay).toBe("48.00");
   const [saved] = entry.receiveBody(type(rows, 0, { insPay: "45" }), window, which, true).Payment.Procedures ?? [];
-  expect(saved).toMatchObject({ Status: "Preauth", InsPayEst: 45, InsPayAmt: 0 });
+  expect(saved).toMatchObject({ InsPayEst: 45, InsPayAmt: 0 });
+  // The server gives the status by itself, and refuses a payment that names one.
+  expect(saved).not.toHaveProperty("Status");
 });
 
 test("a split names the rows that go", () => {

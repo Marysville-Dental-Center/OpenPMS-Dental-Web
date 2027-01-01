@@ -322,16 +322,14 @@ const nameOf = ({ of: { ClaimProcNum, RowKey } }: Row): { ClaimProcNum: number; 
   ClaimProcNum > 0 ? { ClaimProcNum } : { ClaimProcNum, RowKey };
 
 function entryOf(row: Row): Entry {
-  const { Status, ClaimPaymentTracking, InsPayEst } = row.of;
+  // The window has no column for the status: the server gives it, and refuses a payment that names one (`not_for_era`).
+  const { ClaimPaymentTracking, InsPayEst } = row.of;
   const typedPay = typed(row.insPay) ?? 0;
   const paid = isPreauth(row) ? row.other : typedPay;
   const expected = isPreauth(row) ? typedPay : row.other;
   const allowed = typed(row.allowed);
   return {
     ...nameOf(row),
-    ...((Status === "Received" || Status === "Supplemental" || Status === "Preauth" || Status === "CapClaim") && {
-      Status,
-    }),
     InsPayAmt: toDollars(paid),
     ...((isPreauth(row) || expected !== toCents(InsPayEst ?? 0)) && { InsPayEst: toDollars(expected) }),
     DedApplied: toDollars(typed(row.deduct) ?? 0),
