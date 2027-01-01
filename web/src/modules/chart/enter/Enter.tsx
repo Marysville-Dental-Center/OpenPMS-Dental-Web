@@ -193,14 +193,22 @@ export function Enter(props: EnterProps) {
           }}
           onKeyDown={onKeyDown}
         />
-        <Button
-          kind="primary"
-          busy={tab.isSaving}
-          onPress={tab.enterLine}
-          {...(isBlocked ? whyNotLine : line.isReady ? {} : { why: line.words })}
-        >
-          Enter
-        </Button>
+        {/* Below Enter there is room beside the words of the line. */}
+        <div className={styles.beside}>
+          <Button
+            kind="primary"
+            busy={tab.isSaving}
+            onPress={tab.enterLine}
+            {...(isBlocked ? whyNotLine : line.isReady ? {} : { why: line.words })}
+          >
+            Enter
+          </Button>
+          {!hasMore && !isClosed && (
+            <Button kind="subtle" iconAfter="down" onPress={() => setMore(true)}>
+              {isPlain ? "Priority" : "Dx, priority"}
+            </Button>
+          )}
+        </div>
       </div>
       {isClosed && (
         <p className={styles.closed} role="status">
@@ -245,11 +253,6 @@ export function Enter(props: EnterProps) {
           readOnly={isClosed}
           onChange={(day) => onChosen({ ...chosen, day: day === tab.today ? null : day })}
         />
-        {!hasMore && (
-          <Button kind="subtle" iconAfter="down" onPress={() => setMore(true)} {...(isClosed && { why: notThere })}>
-            {isPlain ? "Priority" : "Dx, priority"}
-          </Button>
-        )}
       </div>
       {hasMore && (
         <div className={styles.fields}>

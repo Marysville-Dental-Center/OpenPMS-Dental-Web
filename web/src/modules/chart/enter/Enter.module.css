@@ -6,6 +6,20 @@
   gap: var(--space-2);
 }
 
+.beside {
+  display: grid;
+  justify-items: end;
+}
+
+.beside > :first-child {
+  width: 100%;
+}
+
+:global(:root:not([data-density="touch"])) .beside > :nth-child(2) {
+  min-height: 1.5rem;
+  padding-block: 0;
+}
+
 .row,
 .fits {
   display: flex;
@@ -30,7 +44,7 @@
 .buttons {
   display: grid;
   flex: 1;
-  grid-template-columns: 8.25rem minmax(0, 1fr);
+  grid-template-columns: clamp(6.25rem, 28%, 8.25rem) minmax(0, 1fr);
   gap: var(--space-3);
   min-height: 4.25rem;
 }
@@ -60,7 +74,7 @@
 .grid {
   display: grid;
   align-content: start;
-  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
   gap: var(--space-2);
 }
 

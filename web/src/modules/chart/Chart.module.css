@@ -484,6 +484,13 @@
   }
 }
 
+/* Beside an open panel the tabs need two lines each, and what one clicks in them shall still be in view. */
+@container (max-width: 52rem) {
+  .top {
+    grid-template-rows: 21.5rem;
+  }
+}
+
 /* For a finger the card grows with its teeth. */
 @container (min-width: 42.01rem) {
   :global(:root[data-density="touch"]) .teeth {
@@ -526,6 +533,12 @@
 
 .large > :first-child {
   grid-row: 1 / -1;
+}
+
+@container (max-width: 70rem) {
+  .page > .top.large {
+    grid-template-rows: minmax(0, 1fr) 8.5rem;
+  }
 }
 
 @container (max-width: 56rem) {

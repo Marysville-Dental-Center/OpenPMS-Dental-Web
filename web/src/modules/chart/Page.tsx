@@ -38,6 +38,7 @@ import { NoteInRow } from "./note/NoteText";
 import { OnTeeth } from "./OnTeeth";
 import { Pictures } from "./PicturesPart";
 import { Plans } from "./PlansPart";
+import { useLeaving } from "./planned/leaving";
 import { PlannedTab } from "./planned/PlannedTab";
 import { countPlanned } from "./planned/planned";
 import { currentPlans, plansMarked, proceduresOn } from "./plans";
@@ -165,6 +166,7 @@ export function Everything({
     else void open(<RowPanel live={live} line={line.key} />, { name: `chart ${line.key}` });
   };
   const automations = useAutomations(chart.PatNum);
+  useLeaving({ chart, rows, lists, today });
   const acts = useRowActs({
     live,
     lists,
