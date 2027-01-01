@@ -670,7 +670,7 @@ FormCDSSetup	setup-ehr	setup	S		Choose which users see which kinds of decision s
 FormCameraSettings	this-computer	setup	M	the browser chooses the camera and its picture size	Choose camera, picture size, buttons and keys for this computer
 FormCdsTriggerEdit	setup-ehr	setup	M		Define a trigger: problems, medications, labs, vitals; its message and source
 FormCdsTriggers	setup-ehr	setup	S		List decision support triggers, add and edit
-FormCentralChooseDatabase	gone	gone	-	mechanics: the web server knows the practices	Choose the Central Manager's own database
+FormCentralChooseDatabase	gone	gone	-	mechanics: the office's own API knows the others	Choose the Central Manager's own database
 FormCentralConnectionEdit	central	panel	S		Edit how one practice database is reached
 FormCentralConnectionGroupEdit	central	inline	S		Put practice databases into a group
 FormCentralConnectionGroups	central	section	S		List groups of practice databases

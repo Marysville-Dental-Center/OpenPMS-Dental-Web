@@ -80,7 +80,7 @@ FormCarrierEdit	Edit Carrier	Name, address, phone, payer ID and claim options of
 FormCarriers	Carriers	Search, add, combine and pick insurance carriers	8	Insurance carriers	/lists/carriers	Page	M	5		listCarriersShown combineCarriers importCanadianCarriers savePreferences callPhoneNumber
 FormCdsTriggerEdit	CDS Trigger Edit	Define a trigger: problems, medications, labs, vitals; its message and source	1	Setup of EHR	/setup/ehr	Setup page or a part of one	M	7		createEhrTrigger listAllergyDefs listCDSPermissions updateEhrTrigger listCvxs
 FormCdsTriggers	CDS Triggers	List decision support triggers, add and edit	2	Setup of EHR	/setup/ehr	Setup page or a part of one	S	7		createEhrMeasureEvent listCDSPermissions listEhrTriggers
-FormCentralChooseDatabase	Choose Database	Choose the Central Manager's own database	1	Falls away	(none)	Falls away	-	0	mechanics: the web server knows the practices	
+FormCentralChooseDatabase	Choose Database	Choose the Central Manager's own database	1	Falls away	(none)	Falls away	-	0	mechanics: the office's own API knows the others	
 FormCentralConnectionEdit	Edit Connection	Edit how one practice database is reached	1	Central Manager	/central	Side panel	S	7		
 FormCentralConnectionGroupEdit	Connection Group Edit	Put practice databases into a group	1	Central Manager	/central	Edited in place	S	7		
 FormCentralConnectionGroups	Connection Groups	List groups of practice databases	1	Central Manager	/central	Section of a page	S	7		
