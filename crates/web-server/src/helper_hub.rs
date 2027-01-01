@@ -118,6 +118,22 @@ pub struct Wanted {
     pub shown: Shown,
 }
 
+/// A helper in the list of all.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Listed {
+    pub number: u64,
+    /// The computer's name, as it gave it itself.
+    pub computer: String,
+    /// Who paired it, and when, in milliseconds since 1970 (UTC).
+    pub by: i64,
+    pub at: i64,
+    pub is_connected: bool,
+    /// It is connected, but speaks no version that this server does.
+    pub must_update: bool,
+    /// When it was last heard, the same way; 0: never since it was paired.
+    pub seen: i64,
+}
+
 #[derive(Debug)]
 struct Connection {
     /// The SHA-256 of the certificate it was made to.
@@ -125,6 +141,8 @@ struct Connection {
     who: Who,
     began: Duration,
     heard: Duration,
+    /// The same moment, in milliseconds since 1970 (UTC).
+    heard_ms: i64,
     sent: Duration,
 }
 
@@ -253,7 +271,8 @@ impl Hub {
         if unpaired >= self.limits.unpaired {
             return (id, vec![Do::Close(id), Do::Line("too many connections of helpers that aren't paired")]);
         }
-        self.connections.insert(id, Connection { certificate, who: Who::Unknown(random), began: now.at, heard: now.at, sent: now.at });
+        self.connections
+            .insert(id, Connection { certificate, who: Who::Unknown(random), began: now.at, heard: now.at, heard_ms: now.ms, sent: now.at });
         self.say(id, FromServer::Hello { versions: SPOKEN.to_vec(), random }, now.at);
         (id, self.done())
     }
@@ -261,7 +280,10 @@ impl Hub {
     /// The connection is gone, for whatever reason.
     pub fn closed(&mut self, connection: u64) -> Vec<Do> {
         self.codes.forget(connection);
-        if let Some(Connection { who: Who::Helper { number, .. }, .. }) = self.connections.remove(&connection) {
+        if let Some(Connection { who: Who::Helper { number, .. }, heard_ms, .. }) = self.connections.remove(&connection) {
+            if self.book.seen(number, heard_ms) {
+                self.todo.push(Do::Keep);
+            }
             self.gone(number);
         }
         self.done()
@@ -292,7 +314,7 @@ impl Hub {
     /// A helper says this.
     pub fn heard(&mut self, connection: u64, text: &str, now: Now) -> Vec<Do> {
         let Some(c) = self.connections.get_mut(&connection) else { return vec![] };
-        c.heard = now.at;
+        (c.heard, c.heard_ms) = (now.at, now.ms);
         let message = match FromHelper::read(text) {
             Ok(message) => message,
             Err(NotRead::Foreign) => return vec![Do::Line("a message of an unknown kind")],
@@ -341,6 +363,9 @@ impl Hub {
         if let Some(c) = self.connections.get_mut(&connection) {
             c.who = Who::Helper { number: helper, version, told: None };
         }
+        if self.book.seen(helper, now.ms) {
+            self.todo.push(Do::Keep);
+        }
         self.say(connection, FromServer::Welcome { version, now: now.ms }, now.at);
         let running: Vec<_> = self.series.iter().filter(|(_, s)| s.helper == helper && !s.is_over).map(|(key, _)| *key).collect();
         running.into_iter().for_each(|key| self.tell(Some(key), ToPage::Connected(true)));
@@ -383,7 +408,7 @@ impl Hub {
     /// Somebody with the Setup permission has typed this code into a browser. Gives the helper's number and the mark for that browser.
     pub fn typed(&mut self, code: &str, by: i64, now: Now) -> (Option<(u64, String)>, Vec<Do>) {
         let paired = self.codes.typed(code, now.at).and_then(|connection| match &self.connections.get(&connection)?.who {
-            Who::New(key, computer) => Some((connection, Known { key: key.clone(), computer: computer.clone(), by, at: now.ms })),
+            Who::New(key, computer) => Some((connection, Known { key: key.clone(), computer: computer.clone(), by, at: now.ms, seen: now.ms })),
             _ => None,
         });
         let paired = paired.map(|(connection, known)| {
@@ -394,6 +419,20 @@ impl Hub {
             (number, mark)
         });
         (paired, self.done())
+    }
+
+    /// All helpers, for Setup > Shared devices, in the order in which they were paired.
+    pub fn list(&self) -> Vec<Listed> {
+        let listed = |(number, known): (u64, &Known)| {
+            let (computer, by, at) = (known.computer.clone(), known.by, known.at);
+            let found = self.connections.values().find_map(|c| match c.who {
+                Who::Helper { number: n, version, .. } if n == number => Some((c.heard_ms, version)),
+                _ => None,
+            });
+            let must_update = matches!(found, Some((_, None)));
+            Listed { number, computer, by, at, is_connected: found.is_some(), must_update, seen: found.map_or(known.seen, |(ms, _)| ms) }
+        };
+        self.book.all().map(listed).collect()
     }
 
     /// Somebody with the Setup permission has removed this helper.

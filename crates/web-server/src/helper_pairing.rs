@@ -22,6 +22,9 @@ pub struct Known {
     /// Who paired it, and when, in milliseconds since 1970 (UTC).
     pub by: i64,
     pub at: i64,
+    /// When it was last there, the same way. Kept when a connection begins and when it ends; of one that stands, only the hub knows it to the second.
+    #[serde(default)]
+    pub seen: i64,
 }
 
 /// All that is kept of the pairings, and has to outlive a restart. If it is lost, the helpers are paired again; their images stay with them.
@@ -41,6 +44,16 @@ fn hash(mark: &str) -> String {
 impl Book {
     pub fn helper(&self, number: u64) -> Option<&Known> {
         self.helpers.get(&number)
+    }
+
+    /// All, with their numbers.
+    pub fn all(&self) -> impl Iterator<Item = (u64, &Known)> {
+        self.helpers.iter().map(|(number, known)| (*number, known))
+    }
+
+    /// It was there at this time. Whether that is news.
+    pub fn seen(&mut self, number: u64, ms: i64) -> bool {
+        self.helpers.get_mut(&number).is_some_and(|known| std::mem::replace(&mut known.seen, ms) != ms)
     }
 
     /// The helper beside the browser with this mark.

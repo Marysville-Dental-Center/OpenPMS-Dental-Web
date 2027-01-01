@@ -51,7 +51,7 @@ fn at(seconds: u64) -> Now {
 }
 
 fn known(key: &Pair) -> Known {
-    Known { key: key.key().to_vec(), computer: "ROOM-3".into(), by: 3, at: 0 }
+    Known { key: key.key().to_vec(), computer: "ROOM-3".into(), by: 3, at: 0, seen: 0 }
 }
 
 /// What is said to this connection.
@@ -277,6 +277,29 @@ fn a_second_browser_gets_its_own_mark_and_a_removed_number_is_never_given_again(
     assert_eq!((book.beside("a"), book.beside("b")), (Some(1), Some(1)));
     assert!(book.remove(1) && !book.remove(1));
     assert_eq!((book.beside("a"), book.pair(known(&other), "c")), (None, 2));
+}
+
+#[test]
+fn the_list_says_who_is_there_and_who_was_when() {
+    let mut bench = Bench::new();
+    let is = |bench: &Bench| bench.hub.list().into_iter().map(|l| (l.number, l.is_connected, l.must_update, l.seen)).collect::<Vec<_>>();
+    assert_eq!(is(&bench), [(1, false, false, 0), (2, false, false, 0)]);
+    let (one, two) = (bench.connect(1, 5), bench.connect_with(2, vec![99], 6));
+    bench.hear(one, &FromHelper::Alive, 20);
+    assert_eq!(is(&bench), [(1, true, false, at(20).ms), (2, true, true, at(6).ms)]);
+    // When it is gone, the file says when it was last heard, for after a restart.
+    let todo = bench.hub.closed(one);
+    assert!(todo.contains(&Do::Keep), "{todo:?}");
+    bench.hub.tick(at(60));
+    assert_eq!(is(&bench), [(1, false, false, at(20).ms), (2, false, false, at(6).ms)]);
+    let after = Hub::new(bench.hub.book.clone(), Limits::default(), random);
+    assert_eq!(after.list(), bench.hub.list());
+    bench.hub.closed(two);
+    bench.hub.remove(1, at(61));
+    assert_eq!(is(&bench).len(), 1);
+    // A file from before.
+    let old = r#"{"last":1,"helpers":{"1":{"key":[4],"computer":"ROOM-3","by":3,"at":7}},"marks":{}}"#;
+    assert_eq!(serde_json::from_str::<Book>(old).expect("it can be read").helper(1).expect("there").seen, 0);
 }
 
 #[test]

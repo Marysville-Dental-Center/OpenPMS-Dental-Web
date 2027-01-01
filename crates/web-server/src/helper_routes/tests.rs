@@ -202,7 +202,7 @@ impl World {
 
     /// A helper that is paired, and a browser beside it with the mark "mark".
     fn paired(&self, key: &Pair) -> u64 {
-        let known = Known { key: key.key().to_vec(), computer: "ROOM-3".into(), by: 3, at: 0 };
+        let known = Known { key: key.key().to_vec(), computer: "ROOM-3".into(), by: 3, at: 0, seen: 0 };
         self.meeting.with(|hub, _| (hub.book.pair(known, "mark"), vec![]))
     }
 
@@ -523,7 +523,7 @@ fn a_file_of_pairings_that_cant_be_read_is_never_written_over() {
     fs::write(&path, "{\"last\":").expect("written");
     assert!(read_book(&path).is_err());
     let mut book = Book::default();
-    book.pair(Known { key: vec![4; 65], computer: "ROOM-3".into(), by: 3, at: 0 }, "mark");
+    book.pair(Known { key: vec![4; 65], computer: "ROOM-3".into(), by: 3, at: 0, seen: 0 }, "mark");
     write_book(&path, &book).expect("written");
     assert_eq!(read_book(&path).expect("whole"), book);
     fs::remove_dir_all(&dir).expect("removed");
