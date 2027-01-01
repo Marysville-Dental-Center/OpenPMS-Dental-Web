@@ -48,7 +48,9 @@ export function SignCard({
     ? undefined
     : isTyped
       ? `Signed by ${by}. You have changed the row since, so that signature doesn't fit it any more.`
-      : `Signed by ${by}`;
+      : visit?.fits === false
+        ? `Signed by ${by}. The row was changed after that, so the signature doesn't fit it any more.`
+        : `Signed by ${by}`;
   return (
     <Card title={visit ? `Signature of ${whenShown(visit)}` : "Signature"}>
       <div className={styles.sign}>
@@ -58,7 +60,12 @@ export function SignCard({
           onChange={(strokes) => onChange((before) => signed(before, strokes, signer.signer ? who.UserNum : null))}
           about={about}
           onClear={hasStored && !blocked ? () => onChange(cleared) : undefined}
-          why={blocked ?? (isOthers ? `Signed by ${by}. With Change User you sign it in their place.` : undefined)}
+          why={
+            blocked ??
+            (isOthers
+              ? `Signed by ${by}${visit?.fits === false ? ", and the row was changed after that" : ""}. With Change User you sign it in their place.`
+              : undefined)
+          }
           actions={
             visit &&
             !why && <Button onPress={signer.open}>{signer.signer ? "Change User again" : "Change User"}</Button>

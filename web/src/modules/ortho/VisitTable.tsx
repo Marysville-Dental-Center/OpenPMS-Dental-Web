@@ -7,7 +7,7 @@ import { Mark, Status } from "../../ui/Mark";
 import { MenuButton, type MenuEntries } from "../../ui/Menu";
 import type { Lists } from "./lists";
 import styles from "./Ortho.module.css";
-import { type Changes, type Column, dayOf, isChanged, type Tab, textIn, type Visit } from "./visits";
+import { type Changes, type Column, dayOf, isChanged, signedWords, type Tab, textIn, type Visit } from "./visits";
 
 /** "12/31/2026", and the time when somebody gave one. */
 export function whenShown(visit: Visit): string {
@@ -136,7 +136,10 @@ export function VisitTable(props: Inputs) {
                   ) : isUnsaved ? (
                     <Mark kind="attention">{change.strokes.length > 0 ? "Signed, unsaved" : "Unsaved"}</Mark>
                   ) : (
-                    visit.isSigned && canSign && <Status>Signed</Status>
+                    visit.isSigned &&
+                    canSign && (
+                      <Status {...(visit.fits === false && { kind: "danger" })}>{signedWords(visit) ?? ""}</Status>
+                    )
                   )}
                 </td>
                 <td className={styles.more}>

@@ -23,6 +23,8 @@ let chart: Schemas["OrthoChartRowWhole"][];
 let hardware: Schemas["OrthoHardware"][];
 let permissions: string[];
 let refusal: object | null;
+/** The server lists `LockFrom`. */
+let knowsFrom: boolean;
 let asked: { method: string; path: string; body: unknown; key: string | null }[];
 /** Of each word about who has the chart: whether the browser sends it though the page is gone. */
 let kept: boolean[];
@@ -70,7 +72,11 @@ function answer(method: string, path: string, body: Record<string, unknown>): un
         Prefs: Object.entries(prefs).map(([PrefName, ValueString]) => ({ PrefName, ValueString })),
       }).map(([Name, Rows]) => ({ Name, Version: "1", Rows })),
     };
-  if (path === "/capabilities") return { TimeZone: "America/Los_Angeles", Parts: [] };
+  if (path === "/capabilities")
+    return {
+      TimeZone: "America/Los_Angeles",
+      Parts: knowsFrom ? [{ Resources: [{ Path: "/orthocharts", Features: ["LockFrom"] }] }] : [],
+    };
   if (path.startsWith("/chartmodules/")) return { PatNum, ToothInitials: [], OrthoHardwares: hardware };
   if (path.endsWith("/OrthoChart"))
     return {
@@ -81,7 +87,9 @@ function answer(method: string, path: string, body: Record<string, unknown>): un
       PatFields: [{ PatFieldNum: 1, PatNum, FieldName: "Retainer", FieldValue: "Lower" }],
       Ortho: { DateFirstProc: "2026-03-12", MonthsTotal: 24, MonthsInTreatment: 10 },
     };
-  if (path.endsWith("/SetOrthoLock"))
+  const from = body?.From as Partial<Lock> | undefined;
+  const isStill = !from || (from.Holder === lock.Holder && (from.UserNum ?? null) === (lock.UserNum ?? null));
+  if (path.endsWith("/SetOrthoLock") && isStill)
     lock = { Holder: body.Holder as Lock["Holder"], UserNum: body.Holder === "User" ? UserNum : null };
   if (path.endsWith("OrthoLock")) return { PatNum, ...lock };
   if (path === "/patfields/1" && method === "GET")
@@ -131,6 +139,7 @@ beforeEach(() => {
   ];
   hardware = [piece(1, "Bracket", "3"), piece(2, "Bracket", "4"), piece(3, "Bracket", "5"), piece(4, "Wire", "3-14")];
   refusal = null;
+  knowsFrom = false;
   asked = [];
   losing = [];
   kept = [];
@@ -411,6 +420,47 @@ describe("two people at one chart", () => {
   });
 });
 
+describe("with a server that knows who had it", () => {
+  const given = () => savesOf(`/patientnotes/${PatNum}/SetOrthoLock`);
+
+  test("an earlier server is never sent the member", async () => {
+    const page = await open();
+    await field("Upper Wire, 12/10/2026");
+    page.unmount();
+    await waitFor(() => expect(given()).toEqual([{ Holder: "User" }, { Holder: "Free" }]));
+  });
+
+  test("leaving frees it only as one's own", async () => {
+    knowsFrom = true;
+    const page = await open();
+    await field("Upper Wire, 12/10/2026");
+    // Somebody took it a moment ago, and the page doesn't know yet.
+    lock = theirs;
+    page.unmount();
+    await waitFor(() => expect(given().at(-1)).toEqual({ Holder: "Free", From: { Holder: "User", UserNum } }));
+    expect(lock).toEqual(theirs);
+  });
+
+  test("a window that closes says so too", async () => {
+    knowsFrom = true;
+    await open();
+    await field("Upper Wire, 12/10/2026");
+    window.dispatchEvent(new Event("pagehide"));
+    await waitFor(() => expect(given().at(-1)).toEqual({ Holder: "Free", From: { Holder: "User", UserNum } }));
+    expect(kept.at(-1)).toBe(true);
+  });
+
+  test("it is taken from whom one saw, and from nobody else", async () => {
+    knowsFrom = true;
+    lock = theirs;
+    await open();
+    await screen.findByText("Locked by: sample.");
+    press("Take Control");
+    await field("Upper Wire, 12/31/2026");
+    expect(given()).toEqual([{ Holder: "User", From: theirs }]);
+  });
+});
+
 describe("a save without an answer", () => {
   const keys = () => asked.filter(({ path }) => path === "/orthocharts/Save").map(({ key }) => key);
   const ofToday = () => chart.filter(({ DateTimeService }) => DateTimeService?.startsWith(today));
@@ -512,6 +562,38 @@ describe("signatures", () => {
     await field("Upper Wire, 12/31/2026");
     press("03/12/2026");
     expect((await screen.findAllByText(/Signed by sample. With Change User/)).length).toBeGreaterThan(0);
+  });
+});
+
+describe("whether a signature still fits", () => {
+  const signedRow = (more: object) => {
+    chart = [stored(41, today, { "Upper Wire": "Brackets" }, { UserNum, Signature: "0:abc", ...more })];
+  };
+  const cantTell = /this server doesn't say yet/;
+
+  test("the server says so: signed, or changed since", async () => {
+    signedRow({ IsSignatureValid: false });
+    await open();
+    await field("Upper Wire, 12/31/2026");
+    expect(within(row("12/31/2026")).getByText("Signed, but changed since")).toBeTruthy();
+    expect((await screen.findAllByText(/The row was changed after that/)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(cantTell)).toBeNull();
+  });
+
+  test("it fits", async () => {
+    signedRow({ IsSignatureValid: true });
+    await open();
+    await field("Upper Wire, 12/31/2026");
+    expect(within(row("12/31/2026")).getByText("Signed")).toBeTruthy();
+    expect(screen.queryByText(cantTell)).toBeNull();
+  });
+
+  test("an earlier server doesn't say it, and the page says that", async () => {
+    signedRow({});
+    await open();
+    await field("Upper Wire, 12/31/2026");
+    expect(within(row("12/31/2026")).getByText("Signed")).toBeTruthy();
+    expect(screen.getByText(cantTell)).toBeTruthy();
   });
 });
 

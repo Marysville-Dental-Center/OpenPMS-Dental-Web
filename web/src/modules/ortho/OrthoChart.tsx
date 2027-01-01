@@ -325,7 +325,7 @@ function Whole({ window, lists }: { window: Window; lists: Lists }) {
                 <p className={styles.foot}>
                   {rangeWords(range)}, {count}.
                   {canSign &&
-                    shown.some(({ isSigned }) => isSigned) &&
+                    shown.some(({ isSigned, fits }) => isSigned && fits === undefined) &&
                     " Whether a row was changed after it was signed, this server doesn't say yet; the Windows app shows it."}
                 </p>
               </section>

@@ -9,7 +9,7 @@ import { type Day, shortDate } from "../../ui/dates";
 import type { Lists } from "./lists";
 import styles from "./Paper.module.css";
 import { whenShown } from "./VisitTable";
-import { type Changes, isChanged, type Tab, textIn, type Visit } from "./visits";
+import { type Changes, isChanged, signedWords, type Tab, textIn, type Visit } from "./visits";
 
 export interface OnPaper {
   title: string;
@@ -71,7 +71,7 @@ function Paper({ title, tab, name, today, visits, changes, lists }: OnPaper) {
                       : kind === "signature"
                         ? isUnsaved
                           ? "Unsaved"
-                          : visit.isSigned && "Signed"
+                          : signedWords(visit)
                         : textIn(visit, change, name)}
                   </td>
                 ))}

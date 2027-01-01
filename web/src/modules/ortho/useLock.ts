@@ -8,6 +8,9 @@ import { useHear } from "../../app/hear";
 import { useSave } from "../../app/saving";
 
 export type Lock = Schemas["OrthoChartLock"];
+/** With the server after 1.0.0: it changes hands only if it still stands as this says. This type goes when the specification has it. */
+type From = Pick<Lock, "Holder" | "UserNum">;
+type SetBody = { Holder: Lock["Holder"]; From?: From };
 /** `taking`: it is ours, and the one before us still saves. */
 export type Hold = "reading" | "readOnly" | "mine" | "others" | "taking";
 
@@ -16,6 +19,7 @@ export type Hold = "reading" | "readOnly" | "mine" | "others" | "taking";
  * asks every four seconds.
  */
 export const times = { look: 4_000, save: 5_500 };
+const mentioned = ({ Holder, UserNum }: Lock): From => ({ Holder, UserNum });
 const wait = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
 
 const isSame = (one: Lock | null, other: Lock | null) =>
@@ -32,6 +36,7 @@ export function useLock({
   PatNum,
   UserNum,
   isOn,
+  takesFrom,
   onLost,
 }: {
   PatNum: number;
@@ -39,29 +44,41 @@ export function useLock({
   UserNum: number;
   /** False: one may only read, and takes nothing. */
   isOn: boolean;
+  /** The server lists `LockFrom`: then nothing is taken from, or freed for, somebody of whom the page doesn't know yet. */
+  takesFrom: boolean;
   /** Somebody has taken it. */
   onLost: (lock: Lock) => void;
 }) {
   const [state, setState] = useState<State>({ hold: isOn ? "reading" : "readOnly", lock: null, trouble: null });
   const { save } = useSave("setOrthoChartLock");
-  const last = useRef({ state, onLost, UserNum });
-  last.current = { state, onLost, UserNum };
+  const last = useRef({ state, onLost, UserNum, takesFrom });
+  last.current = { state, onLost, UserNum, takesFrom };
   /**
    * `changes`: an answer that was on its way while it changed here says nothing any more.
    * `holds`: by the last word of the server the chart is this page's, also while one still waits for whoever had it before.
-   * `isUnsure`: something was told since that may mean that somebody else has it. Until it is known, nothing is given back: `Free` would take it
-   * from them.
+   * `isUnsure`: something was told since that may mean that somebody else has it. Until it is known, nothing is given back to a server that
+   * doesn't know `From`: there `Free` would take it from them.
+   * `own`: how it stood when it was last known as this page's.
    */
-  const now = useRef({ isHere: false, isMine: false, holds: false, isUnsure: false, isTaking: false, changes: 0 });
+  const now = useRef({
+    isHere: false,
+    isMine: false,
+    holds: false,
+    isUnsure: false,
+    isTaking: false,
+    changes: 0,
+    own: null as Lock | null,
+  });
 
   const read = useCallback(
     async () => (await ask("getOrthoChartLock", { Path: { PatNum } }, { background: true })).data,
     [PatNum],
   );
   const set = useCallback(
-    async (Holder: Lock["Holder"]) => {
+    async (Holder: Lock["Holder"], from: Lock | null) => {
       now.current.changes += 1;
-      const saved = await save({ Path: { PatNum }, Body: { Holder } });
+      const Body: SetBody = { Holder, ...(from && last.current.takesFrom && { From: mentioned(from) }) };
+      const saved = await save({ Path: { PatNum }, Body });
       now.current.changes += 1;
       return saved;
     },
@@ -69,21 +86,25 @@ export function useLock({
   );
   const isMe = useCallback((lock: Lock) => lock.Holder === "User" && lock.UserNum === last.current.UserNum, []);
 
-  const grab = useCallback(async () => {
-    const saved = await set("User");
-    // Gone meanwhile: nobody is there who would hold it.
-    if (!now.current.isHere) {
-      if (saved.ok && isMe(saved.data)) await set("Free");
-      return;
-    }
-    now.current.isUnsure = false;
-    if (!saved.ok) setState((before) => ({ ...before, hold: "others", trouble: saved.error }));
-    else {
-      now.current.isMine = isMe(saved.data);
-      now.current.holds = now.current.isMine;
-      setState({ hold: now.current.isMine ? "mine" : "others", lock: saved.data, trouble: null });
-    }
-  }, [set, isMe]);
+  const grab = useCallback(
+    async (seen: Lock) => {
+      const saved = await set("User", seen);
+      // Gone meanwhile: nobody is there who would hold it.
+      if (!now.current.isHere) {
+        if (saved.ok && isMe(saved.data)) await set("Free", saved.data);
+        return;
+      }
+      now.current.isUnsure = false;
+      if (!saved.ok) setState((before) => ({ ...before, hold: "others", trouble: saved.error }));
+      else {
+        now.current.isMine = isMe(saved.data);
+        now.current.holds = now.current.isMine;
+        if (now.current.isMine) now.current.own = saved.data;
+        setState({ hold: now.current.isMine ? "mine" : "others", lock: saved.data, trouble: null });
+      }
+    },
+    [set, isMe],
+  );
 
   const look = useCallback(async () => {
     const { changes, isTaking } = now.current;
@@ -99,9 +120,12 @@ export function useLock({
       );
       return;
     }
-    if (isMe(lock) || lock.Holder === "LocalSwitch") return;
+    if (isMe(lock) || lock.Holder === "LocalSwitch") {
+      now.current.own = lock;
+      return;
+    }
     if (lock.Holder === "Free") {
-      await grab();
+      await grab(lock);
       return;
     }
     now.current.isMine = false;
@@ -120,7 +144,7 @@ export function useLock({
     const open = async () => {
       const lock = await read();
       if (!own.isHere) return;
-      if (lock.Holder === "Free") await grab();
+      if (lock.Holder === "Free") await grab(lock);
       else setState({ hold: "others", lock, trouble: null });
     };
     // Without an answer it opens to read; Take Control tries again.
@@ -130,7 +154,9 @@ export function useLock({
     }, times.look);
     // A window that is closed or loaded anew waits for no answer. The frame loads a page anew that comes back from the browser's memory.
     const close = () => {
-      if (own.holds && !own.isUnsure) giveBack("setOrthoChartLock", { Path: { PatNum }, Body: { Holder: "Free" } });
+      const From = last.current.takesFrom && own.own ? mentioned(own.own) : undefined;
+      const Body = { Holder: "Free" as const, ...(From && { From }) };
+      if (own.holds && (From || !own.isUnsure)) giveBack("setOrthoChartLock", { Path: { PatNum }, Body });
       own.isMine = false;
       own.holds = false;
     };
@@ -143,12 +169,12 @@ export function useLock({
       own.isMine = false;
       own.holds = false;
       if (!holds) return;
-      // Here there is time to look first.
-      if (!isUnsure) void set("Free");
+      // Here there is time to look first, where the server doesn't do that itself.
+      if (!isUnsure || last.current.takesFrom) void set("Free", own.own);
       else
         void read()
           .then(async (lock) => {
-            if (isMe(lock)) await set("Free");
+            if (isMe(lock)) await set("Free", lock);
           })
           .catch(() => {});
     };
@@ -178,14 +204,26 @@ export function useLock({
         return "changed";
       }
       // One's own other window knows only so that it isn't meant.
+      let from = seen;
       if (isMe(seen)) {
-        const told = await set("SameUserTakeover");
+        const told = await set("SameUserTakeover", seen);
         if (!told.ok) throw told.error;
+        from = told.data;
+        // Somebody else was quicker.
+        if (from.Holder !== "SameUserTakeover") {
+          back(from);
+          return "changed";
+        }
         await wait(times.save);
       }
-      const saved = await set("User");
+      const saved = await set("User", from);
       if (!saved.ok) throw saved.error;
       own.holds = isMe(saved.data);
+      if (!own.holds) {
+        back(saved.data);
+        return "changed";
+      }
+      own.own = saved.data;
       if (!isMe(seen) && seen.Holder !== "Free") await wait(times.save);
       const lock = await read();
       own.isUnsure = false;

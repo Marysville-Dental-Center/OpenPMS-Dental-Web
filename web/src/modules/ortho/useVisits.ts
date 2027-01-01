@@ -4,8 +4,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, type Signer } from "../../api/client";
 import type { Operations, Schemas } from "../../api/types";
+import { useApi } from "../../app/data";
 import { useTell } from "../../app/notice";
 import { useUnsaved } from "../../app/panel";
+import { hasFeature } from "../../app/picking/server";
 import { troubleOf } from "../../app/problems";
 import { useSigner } from "../../app/Signer";
 import { isInDoubt, useSave } from "../../app/saving";
@@ -166,10 +168,12 @@ export function useVisits(window: Window, lists: Lists, { today, mayEdit }: { to
     running.current = run.catch(() => {});
     return run;
   };
+  const capabilities = useApi("getCapabilities", {}).data?.data;
   const lock = useLock({
     PatNum,
     UserNum,
     isOn: mayEdit,
+    takesFrom: hasFeature(capabilities?.Parts ?? [], "/orthocharts", "LockFrom"),
     onLost: async (by) => {
       // What is being typed counts too: the fields hand on every letter.
       const result = await send({ TakenOver: true });

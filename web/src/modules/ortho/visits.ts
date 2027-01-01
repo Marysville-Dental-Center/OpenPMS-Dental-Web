@@ -8,7 +8,8 @@ import type { Day } from "../../ui/dates";
 import { type Stroke, signatureOf } from "../../ui/SignatureBox";
 import type { Lists } from "./lists";
 
-type Stored = Schemas["OrthoChartRowWhole"];
+/** `IsSignatureValid` comes with the server after 1.0.0; the type goes when the specification has it. */
+type Stored = Schemas["OrthoChartRowWhole"] & { IsSignatureValid?: boolean | null };
 export type SaveRow = Schemas["OrthoChartRowSave"];
 
 export interface Column {
@@ -66,6 +67,8 @@ export interface Visit {
   ProvNum: number | null;
   UserNum: number | null;
   isSigned: boolean;
+  /** Whether the signature still fits what stands in the row. Null: nobody can tell, as for one from a signature pad. Undefined: the server doesn't say. */
+  fits?: boolean | null | undefined;
   values: Values;
 }
 export const dayOf = ({ time }: Visit): Day => time.slice(0, 10);
@@ -93,6 +96,7 @@ export const visitsOf = (rows: readonly Stored[]): readonly Visit[] =>
     ProvNum: row.ProvNum ?? null,
     UserNum: row.UserNum ?? null,
     isSigned: isSigned(row.Signature),
+    fits: row.IsSignatureValid,
     values: Object.fromEntries(row.Cells.map((cell) => [cell.FieldName ?? "", cell.FieldValue ?? ""])),
   }));
 
@@ -104,6 +108,10 @@ export const newVisit = (key: number, time: string, ProvNum: number | null): Vis
   isSigned: false,
   values: {},
 });
+
+/** What is said of a stored signature. */
+export const signedWords = ({ isSigned, fits }: Visit): string | undefined =>
+  !isSigned ? undefined : fits === false ? "Signed, but changed since" : "Signed";
 
 /** By their time; those of one time as they were entered, and the new ones behind them. */
 export const inTime = (visits: readonly Visit[]): readonly Visit[] =>

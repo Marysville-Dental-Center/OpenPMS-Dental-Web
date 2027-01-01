@@ -252,6 +252,23 @@ describe("Edit Procedure", () => {
     });
   });
 
+  test("Set Complete takes the patient's site over, where the server says it", async () => {
+    server.answer(readIt, { body: windowOf({ SiteNum: 3 }, { PatientSiteNum: 5 }) });
+    await open();
+    press("Set Complete");
+    await waitFor(() => expect(saves()).toHaveLength(1));
+    expect(saves()[0]?.body).toMatchObject({ Procedure: { ProcStatus: "C", SiteNum: 5 } });
+  });
+
+  test("from a server that doesn't say it, no site is sent", async () => {
+    server.answer(readIt, { body: windowOf({ SiteNum: 3 }) });
+    await open();
+    press("Set Complete");
+    await waitFor(() => expect(saves()).toHaveLength(1));
+    expect(saves()[0]?.body).toHaveProperty("Procedure.ProcStatus", "C");
+    expect(saves()[0]?.body).not.toHaveProperty("Procedure.SiteNum");
+  });
+
   test("on a claim the fields are closed until somebody wants it all the same; tooth and code stay closed", async () => {
     const ClaimProcs = [estimate({ ClaimNum: 9, Status: "NotReceived" })];
     const Claims = [{ ClaimNum: 9, ClaimStatus: "S", ClaimType: "P", DateSent: "2026-05-05" }];

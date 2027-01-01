@@ -46,7 +46,8 @@ import {
 import styles from "./Procedure.module.css";
 import { scheduledFee, useEstimates } from "./useAmounts";
 
-type Data = Schemas["ProcedureEditData"];
+/** `PatientSiteNum` comes with the server after 1.0.0; the type goes when the specification has it. */
+type Data = Schemas["ProcedureEditData"] & { PatientSiteNum?: number | null };
 type ProcStat = Schemas["ProcStat"];
 
 const title = "Edit Procedure";
@@ -277,6 +278,8 @@ function Editor({
       ProcStatus: "C",
       ProcDate: completing.day,
       PlaceService: placeOfNumber(lists.pref("DefaultProcedurePlaceService")),
+      // An earlier server fills it in by itself, or leaves it as it is.
+      ...(data.PatientSiteNum !== undefined && { SiteNum: data.PatientSiteNum }),
       ...(completing.isAptGone && { AptNum: null }),
     };
     await send({ ...edit, changes: changesOf(stored, change) });

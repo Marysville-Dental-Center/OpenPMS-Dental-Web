@@ -71,7 +71,8 @@ One request with only what was changed, its version, and the claims that it was 
   is changed. **Treatment Planned** for a procedure without a fee does the same.
 - **Estimates** for what is typed come from `previewClaimEstimates` a moment after the last key, with a line that says that they aren't saved.
 - **Set Complete** and the status **Complete** take the day of the appointment, else today. On an appointment that is still to come it isn't possible. The button also takes the
-  practice's usual place of service, and saves. The patient's site isn't taken over yet ([parity.md](../parity.md#operations-that-are-missing), C9).
+  practice's usual place of service, and saves. The patient's site is taken over with the server after 1.0.0
+  ([parity.md](../parity.md#operations-that-are-missing), C9).
 - **After that** the practice's automations run: for a completed procedure, and for one that isn't billed to insurance any more.
 - **Somebody else changed it meanwhile:** their state shows with one's own changes over it, and a line says so.
 

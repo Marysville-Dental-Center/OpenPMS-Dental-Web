@@ -45,7 +45,8 @@ Without either the page is only for reading, and takes nothing. The API decides.
 For the row one is in, with the shared box. What is typed afterwards takes away what was just drawn. A signature of somebody else isn't written over by chance: **Change User** comes
 first. That person's name stands at the row they have signed, and at no other. Where only providers sign (`NotesProviderSignatureOnly`) the box says so.
 
-Whether a stored signature still fits its row the API doesn't say ([what is missing](#what-is-missing)); the page says *Signed* and, below the table, that it can't tell more.
+Whether a stored signature still fits its row comes with the server after 1.0.0 (`IsSignatureValid`): *Signed*, or *Signed, but changed since*. An earlier one doesn't say it; the page
+then says *Signed* and, below the table, that it can't tell more.
 
 ## Two people at one chart
 
@@ -118,8 +119,7 @@ visit and stands by itself below. 1,000 entries come at once, older ones when on
 
 ## What is missing
 
-Whether a row's signature still fits what stands in it: `OrthoChartRow` has only `Signature` as it is stored. The Windows app works it out itself and shows *Invalid*. O2 in
-[the missing operations](../parity.md#operations-that-are-missing).
+Whether a row's signature still fits what stands in it: with the server after 1.0.0. O2 in [the missing operations](../parity.md#operations-that-are-missing).
 
 ## Related
 
