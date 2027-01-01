@@ -108,3 +108,25 @@ export function procedureText(one: Procedure | undefined, lists: Lists): string 
 /** Of one procedure, or all. The order is the API's. */
 export const shownRows = (rows: readonly Row[], ProcNum: number | undefined, isAll: boolean): readonly Row[] =>
   ProcNum === undefined || isAll ? rows : rows.filter((one) => one.ProcNum === ProcNum);
+
+/** The page that fills a form, with the referral slip for this source. The provider is the one who refers. */
+export function slipAddress({
+  PatNum,
+  ReferralNum,
+  ProvNum,
+  Slip,
+}: {
+  PatNum: number;
+  ReferralNum: number;
+  ProvNum: number | null;
+  /** The layout that the source has of its own. */
+  Slip: number | null;
+}): string {
+  const layout = Slip ? { SheetDefNum: String(Slip) } : { BuiltIn: "ReferralSlip" };
+  return `/forms/0?${new URLSearchParams({
+    PatNum: String(PatNum),
+    ...layout,
+    ReferralNum: String(ReferralNum),
+    ...(ProvNum && { ProvNum: String(ProvNum) }),
+  })}`;
+}

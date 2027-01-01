@@ -210,6 +210,96 @@
   width: auto;
 }
 
+/* How often and where are words that have to stand there whole. Where a line has no room for them, a group takes two or three. */
+.holder {
+  container-type: inline-size;
+}
+
+.frequencies td.number {
+  width: 3.75rem;
+}
+
+.frequencies td.broad {
+  width: 8rem;
+}
+
+.frequencies td.number + td.broad {
+  width: 12.5rem;
+}
+
+.frequencies td.tick {
+  width: 2rem;
+}
+
+.tickWord {
+  display: none;
+}
+
+@container (max-width: 33rem) {
+  .frequencies thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .frequencies tr {
+    display: grid;
+    grid-template-areas: "name name tick" "number often area";
+    grid-template-columns: 3.25rem minmax(0, 1.7fr) minmax(0, 1fr);
+    gap: 0 var(--space-2);
+    padding-bottom: var(--space-2);
+  }
+
+  .frequencies tbody th {
+    grid-area: name;
+    align-self: center;
+  }
+
+  .frequencies tr > td.broad {
+    grid-area: area;
+  }
+
+  .frequencies tr > td.number,
+  .frequencies tr > td.tick,
+  .frequencies tr > td.broad,
+  .frequencies tr > td.number + td.broad {
+    width: auto;
+    min-width: 0;
+    padding-left: 0;
+  }
+
+  .frequencies tr > td.number {
+    grid-area: number;
+  }
+
+  .frequencies tr > td.number + td.broad {
+    grid-area: often;
+  }
+
+  .frequencies tr > td.tick {
+    display: flex;
+    grid-area: tick;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+
+  .tickWord {
+    display: inline;
+    color: var(--text-secondary);
+    font-size: var(--text-small);
+  }
+}
+
+@container (max-width: 21rem) {
+  .frequencies tr {
+    grid-template-areas: "name tick" "number often" ". area";
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+  }
+}
+
 .quick {
   display: grid;
   gap: var(--space-2);
@@ -219,4 +309,13 @@
 .rows {
   display: grid;
   grid-template-rows: minmax(12rem, auto);
+}
+
+/* Below the name of a group, one code in a line. */
+.codes {
+  display: block;
+  color: var(--text-secondary);
+  font-weight: var(--normal, 400);
+  font-size: var(--text-small);
+  white-space: pre-line;
 }

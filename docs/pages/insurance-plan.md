@@ -92,7 +92,12 @@ Without "Insurance Plan Edit" the plan can be read, and the patient's part and t
 
 ## Not here yet
 
-Label, Request benefits (with `eligibility`), the import from other programs, and the fields for Canada.
+| What | Why |
+| --- | --- |
+| Request benefits and the history of requests | They come with `eligibility`. The day of the last request shows with the coverage |
+| Trojan and IAP import | They read files and programs of the computer, which a browser can't |
+| The fields for Canada | With the Canadian claims, phase 7 |
+| A starting month of the benefit year together with yearly benefits of both kinds | The save puts all yearly benefits into the plan's year, so the mixture can't come up |
 
 ## Where it does something else
 
@@ -101,6 +106,9 @@ Label, Request benefits (with `eligibility`), the import from other programs, an
 | One window with everything | Sections, and the patient always beside them |
 | An unknown electronic ID is asked about while saving | Said below the field |
 | Drop goes at once | One question |
+| Search IDs opens one of two lists of payers | One search in both: the practice's payer IDs, and the clearinghouse's payers for who may see claims |
+| Label prints the carrier's label at once | The patient's labels open, with the carriers among them |
+| Ortho opens the patient's ortho setup | Ortho setup leads to Auto Ortho in the Account, where it is |
 | Without "Carrier Edit" no other carrier can be chosen | One of the practice's can be picked: the API asks only "Insurance Plan Edit" for that |
 | The benefits in a window of their own, saved with OK and then with the plan | A section, saved with the plan |
 | The list of plans is a window over the window | It takes the place of the form until one is chosen |

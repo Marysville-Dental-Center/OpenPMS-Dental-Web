@@ -17,6 +17,10 @@ test("the address says which form, by numbers", () => {
     is: "new sheet",
     fill: { BuiltIn: "ReferralLetter", PatNum: 912, ReferralNum: 8 },
   });
+  expect(wantedIn(0, { PatNum: "912", BuiltIn: "ReferralSlip", ReferralNum: "8", ProvNum: "3" })).toEqual({
+    is: "new sheet",
+    fill: { BuiltIn: "ReferralSlip", PatNum: 912, ReferralNum: 8, ProvNum: 3 },
+  });
   expect(wantedIn(0, { PatNum: "912", SheetDefNum: "71", LabCaseNum: "2", ReferralNum: "x" })).toEqual({
     is: "new sheet",
     fill: { SheetDefNum: 71, PatNum: 912, LabCaseNum: 2 },

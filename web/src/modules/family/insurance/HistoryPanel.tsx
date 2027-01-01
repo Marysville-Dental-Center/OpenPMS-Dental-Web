@@ -7,7 +7,7 @@ import { useApi } from "../../../app/data";
 import { useUnsaved } from "../../../app/panel";
 import { isCancelled, useSaveAsking } from "../../../app/questions";
 import { permissionName } from "../../../app/rights";
-import { useSave } from "../../../app/saving";
+import { type Screen, useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { blockedText } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
@@ -15,7 +15,6 @@ import { shortDate } from "../../../ui/dates";
 import { Fields } from "../../../ui/Field";
 import { Panel } from "../../../ui/Panel";
 import { Empty, Loading } from "../../../ui/States";
-import type { OnScreen } from "../data";
 import { changedBy, typedOver, useDraft } from "../useDraft";
 import { faultText, NotNow } from "./FamilyPanel";
 import { changesOf, clashesOf, datesOf, isDoneHere, places, rowKey, type Typed } from "./history-dates";
@@ -30,7 +29,10 @@ const datesIn = ({ Rows }: Edit) => datesOf(Rows);
 interface Props {
   PatNum: number;
   InsSubNum: number;
-  onScreen: OnScreen;
+  /** The screens that the save's answer brings along. */
+  screens: () => readonly Screen[];
+  /** Something was stored. */
+  onSaved: () => void;
   onClose: () => void;
 }
 
@@ -63,7 +65,8 @@ const hintOf = (date: Shown | undefined): string | undefined => {
 function Form({
   PatNum,
   InsSubNum,
-  onScreen,
+  screens,
+  onSaved,
   onClose,
   read,
   newest,
@@ -103,7 +106,7 @@ function Form({
       const left = changesOf(data.Rows, typedOver(dates, datesIn(now), theirs));
       if ("items" in left && left.items.length === 0) {
         // It was saved with the try before, whose answer was lost.
-        onScreen.reread();
+        onSaved();
         onClose();
         return true;
       }
@@ -118,9 +121,7 @@ function Form({
       return false;
     }
     const body = { PatNum, InsSubNum, Items: checked.items };
-    const { saved } = await saveAsking((Answers) =>
-      save({ Body: { ...body, Answers } }, { screens: [onScreen.screen] }),
-    );
+    const { saved } = await saveAsking((Answers) => save({ Body: { ...body, Answers } }, { screens: screens() }));
     if (!saved.ok) {
       if (!isCancelled(saved.error)) setFault({ text: faultText(saved.error) });
       return false;

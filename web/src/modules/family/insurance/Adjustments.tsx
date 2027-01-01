@@ -227,6 +227,7 @@ function Form({
       <Fields>
         <DateField
           label="Date"
+          hint="It has to fall within the benefit year for which it counts."
           value={day}
           onChange={(value, text) => {
             setDay(value);

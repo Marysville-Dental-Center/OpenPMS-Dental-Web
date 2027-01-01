@@ -83,7 +83,13 @@ type Change = Schemas["PatPlanChange"];
 
 const atOnce = 200;
 
-export function CoverageChanges({ coverage, onClose }: { coverage: Coverage; onClose: () => void }) {
+export function CoverageChanges({
+  coverage,
+  onClose,
+}: {
+  coverage: Pick<Coverage, "PatPlanNum" | "title">;
+  onClose: () => void;
+}) {
   const { PatPlanNum } = coverage;
   const today = useToday();
   const [from, setFrom] = useState<Day | null>(() => addMonths(today, -1));

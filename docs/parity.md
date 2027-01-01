@@ -1354,7 +1354,7 @@ still missing:
 
 <!-- generated:features -->
 
-New features written down: 23. In both programs: 2.
+New features written down: 26. In both programs: 2.
 
 | Lacks it | Feature | Since | Place | Phase |
 |---|---|---|---|---|
@@ -1380,6 +1380,9 @@ New features written down: 23. In both programs: 2.
 | Windows app | A condition of a list of one's own can be changed, and not only deleted and added again | 2027-01-01 | A report | 6 |
 | Windows app | Update Custom Tracking changes the marked claims alone | 2027-01-01 | A report | 6 |
 | Windows app | What the chart refuses of a screening is named with its reason | 2027-01-01 | Public health screening | 7 |
+| Windows app | Who of a family has something else is named before "Same for entire family" replaces it | 2027-01-01 | Patient information | 2 |
+| Windows app | Drop and Delete say what somebody else has changed since one saw it | 2027-01-01 | Insurance plan | 5 |
+| Windows app | What a colleague has changed in the same field is named, with theirs | 2027-01-01 | Insurance plan | 5 |
 <!-- /generated -->
 
 ## Known differences

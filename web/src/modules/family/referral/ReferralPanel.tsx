@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The referrals of one patient: the list, and below it the one that is open.
-import { useMemo, useState } from "react";
+import { useRouter } from "@tanstack/react-router";
+import { Fragment, useMemo, useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
@@ -42,6 +43,7 @@ import {
   type Row,
   referring,
   shownRows,
+  slipAddress,
 } from "./referral";
 
 type Answer = Schemas["PatientReferrals"];
@@ -139,6 +141,14 @@ function Shown({
     if (!moved.ok) setFault(faultText(moved.error));
     await newest();
   };
+  const { history } = useRouter();
+  /** On the source's own layout, or the one that every practice has. It opens filled; nothing is kept before Save there. */
+  const openSlip = async ({ ReferralNum, ProvNum }: Row) => {
+    if (!(await mayLeave())) return;
+    const Slip = lists.find("Referrals", "ReferralNum", ReferralNum)?.Slip;
+    history.push(slipAddress({ PatNum, ReferralNum: ReferralNum ?? 0, ProvNum: ProvNum || null, Slip: Slip || null }));
+    onClose();
+  };
   const custom = customLabel(lists) || kinds.RefCustom;
   const given = { PatNum, ProcNum, lists, referrals, newest, onScreen, onClose, custom, isLocked: blockedText(mayAdd) };
   const blank = (RefType: Kind): Partial<Row> => ({
@@ -168,7 +178,7 @@ function Shown({
       buttons={
         shown && (
           <>
-            <Button icon="print" {...later}>
+            <Button icon="print" onPress={() => void openSlip(shown)}>
               Referral slip
             </Button>
             {shown.RefType === "RefTo" && <Button {...later}>Write letter</Button>}
@@ -499,9 +509,15 @@ function Form({
       />
       {slips.length > 0 && (
         <p className={styles.quiet}>
-          {`Referral slips: ${slips
-            .map((one) => (one.DateTimeSheet ? shortDate(one.DateTimeSheet.slice(0, 10)) : "no date"))
-            .join(", ")}`}
+          Referral slips:{" "}
+          {slips.map((one, at) => (
+            <Fragment key={one.SheetNum}>
+              {at > 0 && ", "}
+              <Link to={`/forms/${one.SheetNum}`}>
+                {one.DateTimeSheet ? shortDate(one.DateTimeSheet.slice(0, 10)) : "no date"}
+              </Link>
+            </Fragment>
+          ))}
         </p>
       )}
     </Section>

@@ -43,7 +43,14 @@ Adding, changing and ordering need "Referral, Attach to Patient", Detach needs "
 
 ## Not here yet
 
-Referral slip and Write letter (with the sheets and letters). A new source, or changing one, is at the page `referrals`, where a link leads; a source made there can be chosen here at once.
+| What | Why |
+| --- | --- |
+| Write letter | A letter drafted from the chart belongs to dictation and visit notes, phase 7. A letter on one of the practice's layouts is in the patient's Letters |
+| The summary of care that the Windows app sends by itself when a patient is referred to a doctor with a direct address | With [EHR](ehr.md#what-waits). Nothing is sent from here, and the page sends nobody anywhere |
+
+**Referral slip** opens filled, on the source's own layout or the usual one, with the provider who refers. Nothing is kept before Save there. The slips that are kept stand with the referral and open by a click.
+
+A new source, or changing one, is at the page `referrals`, where a link leads; a source made there can be chosen here at once.
 
 ## Where it does something else
 

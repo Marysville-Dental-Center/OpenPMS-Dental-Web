@@ -47,7 +47,10 @@ export function useInsurance({ answer, onScreen }: Omit<Given, "onClose" | "list
     },
     remaining: () => void open(<RemainingPanel {...given} />, { name: "insurance remaining" }),
     history: ({ InsSubNum }: Coverage) =>
-      void open(<HistoryPanel {...given} {...{ InsSubNum, onScreen }} />, { name: `insurance history ${InsSubNum}` }),
+      void open(
+        <HistoryPanel {...given} InsSubNum={InsSubNum} screens={() => [onScreen.screen]} onSaved={onScreen.reread} />,
+        { name: `insurance history ${InsSubNum}` },
+      ),
     changes: (coverage: Coverage) =>
       void open(<CoverageChanges coverage={coverage} onClose={close} />, {
         name: `changes of coverage ${coverage.PatPlanNum}`,

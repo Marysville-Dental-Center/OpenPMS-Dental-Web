@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import type { Schemas } from "../../../api/types";
 import { defsOf, isPrefOn, type ListRows, prefOf } from "../../../app/lists";
+import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
@@ -28,6 +29,7 @@ import {
   typeQuestion,
 } from "./draft";
 import styles from "./Plan.module.css";
+import { SearchIDs } from "./SearchIDs";
 import type { PlanForm } from "./usePlan";
 
 type PlanFields = Draft["Plan"];
@@ -175,6 +177,17 @@ export function CarrierCard({ form }: { form: PlanForm }) {
   const payers = payersOf(Carrier.ElectID, lists.ElectIDs, lists.Carriers);
   const isNewID = Carrier.ElectID !== (edit.Carrier?.ElectID ?? "");
   const ids = isNewID && mayType ? payersBeginning(Carrier.ElectID, lists.ElectIDs) : [];
+  const { open, close } = useSidePanel();
+  const search = () =>
+    void open(
+      <SearchIDs
+        name={Carrier.CarrierName}
+        ids={lists.ElectIDs}
+        onChoose={(ElectID) => change((now) => ({ ...now, Carrier: { ...now.Carrier, ElectID } }))}
+        onClose={close}
+      />,
+      { keepsPage: true, name: "search ids" },
+    );
   return (
     <Card title="Carrier" icon="letter">
       {needs !== undefined && !mayNotPick && (
@@ -224,6 +237,13 @@ export function CarrierCard({ form }: { form: PlanForm }) {
               change((now) => ({ ...now, Carrier: { ...now.Carrier, ElectID } }));
             }}
           />
+          {mayType && (
+            <div>
+              <Button kind="subtle" icon="search" onPress={search}>
+                Search IDs
+              </Button>
+            </div>
+          )}
         </div>
         {text("Phone", "Phone", 30)}
         <ChoiceField

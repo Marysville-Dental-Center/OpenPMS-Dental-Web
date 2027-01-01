@@ -9,6 +9,7 @@ import { Link } from "../../../app/Link";
 import { isPrefOn } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
+import { useOpenPanel } from "../../../app/panels";
 import { addressFor } from "../../../app/places";
 import { useRights } from "../../../app/rights";
 import { useWhose } from "../../../app/whose";
@@ -24,6 +25,8 @@ import { Empty, Failed, Loading } from "../../../ui/States";
 import { useFamilyScreen } from "../edit/usePatientForm";
 import { Adjustments } from "../insurance/Adjustments";
 import { faultText } from "../insurance/FamilyPanel";
+import { HistoryPanel } from "../insurance/HistoryPanel";
+import { CoverageChanges } from "../insurance/PlansForFamily";
 import { later } from "../later";
 import { AuditTrail } from "../plan/AuditTrail";
 import { BenefitNotes } from "../plan/BenefitNotes";
@@ -141,7 +144,8 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
   const { edit, opened, draft, fault, isUnsaved } = form;
   const { missing } = useRights();
   const ask = useAsk();
-  const { close } = useSidePanel();
+  const { open, close } = useSidePanel();
+  const openPanel = useOpenPanel();
   const tell = useTell();
   const familyScreen = useFamilyScreen();
   const { drop, isSaving: isDropping } = useDropCoverage(familyScreen);
@@ -184,6 +188,14 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
     tell({ kind: "done", text });
     goTo(back);
   };
+  const openHistory = (of: number, InsSubNum: number) =>
+    void open(
+      <HistoryPanel PatNum={of} {...{ InsSubNum }} screens={familyScreen} onSaved={() => {}} onClose={close} />,
+      {
+        keepsPage: true,
+        name: "insurance history",
+      },
+    );
   /** A new one that is given up goes by itself when the page is left, unless it may be saved already. */
   const giveUp = () => goTo(back);
   const isInDoubt = () => madeNow(opened.PatPlanNum).isInDoubt === true;
@@ -245,7 +257,14 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
               icon="more"
               iconOnly
               entries={[
-                { text: "Label", icon: "print", onSelect: () => {}, ...later },
+                {
+                  text: "Label",
+                  icon: "print",
+                  onSelect: () => PatNum !== null && void openPanel("letters", { PatNum, tab: "labels" }),
+                  ...(PatNum === null && {
+                    why: "Open the plan from a patient: the labels are in the patient's Letters.",
+                  }),
+                },
                 {
                   text: "Delete",
                   icon: "delete",
@@ -341,6 +360,31 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
                   <CoverageCard
                     form={form}
                     entries={[
+                      ...(PatNum === null || opened.PatPlanNum === null
+                        ? []
+                        : [
+                            { text: "Insurance history", onSelect: () => openHistory(PatNum, coverage.InsSubNum) },
+                            {
+                              text: "Changes of this coverage",
+                              onSelect: () =>
+                                void open(<CoverageChanges coverage={{ ...coverage, title: name }} onClose={close} />, {
+                                  keepsPage: true,
+                                  name: "changes of the coverage",
+                                }),
+                            },
+                          ]),
+                      ...(PatNum !== null && isPrefOn(lists.Prefs, "OrthoEnabled")
+                        ? [
+                            {
+                              text: "Ortho setup",
+                              onSelect: () => goTo(addressFor("account", "", PatNum) ?? "/"),
+                              // It counts for the plan as it is stored.
+                              ...(edit.Plan.OrthoType !== "InitialPlusPeriodic" && {
+                                why: "It needs the Ortho Claim Type Initial Plus Periodic.",
+                              }),
+                            },
+                          ]
+                        : []),
                       {
                         text: "Drop",
                         isDanger: true,

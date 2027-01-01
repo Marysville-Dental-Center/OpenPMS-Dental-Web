@@ -6,6 +6,7 @@ import {
   type Box,
   benefitFault,
   boxValue,
+  codesOfGroup,
   finished,
   frequencyOf,
   frequencyRows,
@@ -227,4 +228,14 @@ test("a benefit is named after its group, its category, or its code", () => {
   expect(subjectOf(crowns, lists, codes)).toBe("Crowns");
   expect(subjectOf({ ...crowns, CovCatNum: null, CodeNum: 5 }, lists, codes)).toBe("EX002-Ex2");
   expect(subjectOf(max, lists, codes)).toBe("");
+});
+
+test("the codes of a group: single ones and ranges, with their short names", () => {
+  const codes = [
+    { ProcCode: "X0120", AbbrDesc: "ExamA" },
+    { ProcCode: "X0150", AbbrDesc: "" },
+    { ProcCode: "X0151", AbbrDesc: "Other" },
+  ];
+  expect(codesOfGroup("X0120, X0140-X0150", codes)).toEqual(["X0120 - ExamA", "X0150"]);
+  expect(codesOfGroup(undefined, codes)).toEqual([]);
 });

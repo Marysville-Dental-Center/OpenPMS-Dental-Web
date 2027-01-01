@@ -93,6 +93,15 @@ function isInGroup(code: string, ProcCodes: string): boolean {
   });
 }
 
+/** The codes of a group as the practice has them, with their short names. */
+export const codesOfGroup = (
+  ProcCodes: string | undefined,
+  codes: readonly Pick<ListRows["ProcedureCodes"], "ProcCode" | "AbbrDesc">[],
+): readonly string[] =>
+  codes
+    .filter(({ ProcCode }) => isInGroup(ProcCode, ProcCodes ?? ""))
+    .map(({ ProcCode, AbbrDesc }) => (AbbrDesc && AbbrDesc !== ProcCode ? `${ProcCode} - ${AbbrDesc}` : ProcCode));
+
 const isSameLimit = (one: Benefit, other: Benefit, lists: BenefitLists): boolean => {
   const category = ({ CovCatNum }: Benefit) =>
     lists.CovCats.find((row) => row.CovCatNum === CovCatNum)?.EbenefitCat === "General" ? 0 : CovCatNum || 0;

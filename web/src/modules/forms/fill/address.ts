@@ -33,7 +33,8 @@ export function wantedIn(number: number | undefined, address: InAddress): Wanted
   // Whom a letter goes to, and the case that a lab slip is for.
   const ReferralNum = numberIn(address.ReferralNum);
   const LabCaseNum = numberIn(address.LabCaseNum);
-  const ProvNum = ScreenGroupNum && numberIn(address.ProvNum);
+  // Who screens, or who refers with a slip.
+  const ProvNum = (ScreenGroupNum || ReferralNum) && numberIn(address.ProvNum);
   const ProcNums = address.ProcNums?.split(".").flatMap((one) => numberIn(one) ?? []);
   return {
     is: "new sheet",

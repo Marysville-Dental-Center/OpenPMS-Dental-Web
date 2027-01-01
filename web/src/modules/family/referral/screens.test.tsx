@@ -159,7 +159,12 @@ test("the list says who and which procedure; of the one that is open only the ch
   expect((await field(note)).value).toBe("Saw the sign");
   expect(screen.getByRole("gridcell", { name: "Dan Pattern, DMD" })).toBeTruthy();
   expect(screen.getByRole("gridcell", { name: "#14- RCT" })).toBeTruthy();
-  expect(screen.getByText(/^Referral slips: /)).toBeTruthy();
+  expect(
+    screen
+      .getByText(/^Referral slips:/)
+      .querySelector("a")
+      ?.getAttribute("href"),
+  ).toMatch(/^\/forms\/\d+$/);
   // Only for one who was referred to somebody.
   expect(screen.queryByLabelText("Referring Provider")).toBeNull();
   expect(screen.queryByRole("button", { name: "Write letter" })).toBeNull();

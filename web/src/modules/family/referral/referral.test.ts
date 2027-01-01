@@ -12,6 +12,7 @@ import {
   type Row,
   referring,
   shownRows,
+  slipAddress,
 } from "./referral";
 
 const lists = listsOf({
@@ -87,4 +88,10 @@ test("from a procedure one sees its own referrals, and all when one asks", () =>
   expect(shownRows(all, 31, false)).toHaveLength(1);
   expect(shownRows(all, 31, true)).toHaveLength(2);
   expect(shownRows(all, undefined, false)).toHaveLength(2);
+});
+
+test("a referral slip opens on the source's own layout, or on the one that every practice has, with who refers", () => {
+  const of = { PatNum: 912, ReferralNum: 8, ProvNum: 3, Slip: null };
+  expect(slipAddress(of)).toBe("/forms/0?PatNum=912&BuiltIn=ReferralSlip&ReferralNum=8&ProvNum=3");
+  expect(slipAddress({ ...of, ProvNum: null, Slip: 71 })).toBe("/forms/0?PatNum=912&SheetDefNum=71&ReferralNum=8");
 });

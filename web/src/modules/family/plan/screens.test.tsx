@@ -726,17 +726,25 @@ test("what is typed while a save is under way stays", async () => {
   expect((await field("Group Num")).value).toBe("1002");
 });
 
-test("a drop whose answer was lost can be pressed again, and one that is done is done", async () => {
-  others["DELETE /patplans/9"] = lost;
+test("a drop whose answer was lost: the page finds out by itself that it is done, and goes on", async () => {
+  others["DELETE /patplans/9"] = () => {
+    others["DELETE /patplans/9"] = (again) => again(404, { title: "Not found", status: 404, code: "not_found" });
+    return lost();
+  };
   open();
   await more(/^More for Anna/, "Drop");
   await answer("Drop");
-  expect(await screen.findByText(/It may have been saved/)).toBeTruthy();
+  await waitFor(() => expect(window.location.pathname).toBe("/patients/912/insurance"), { timeout: 10_000 });
+  const [first, second] = sent("DELETE /patplans/9").map((one) => one.headers.get("Idempotency-Key"));
+  expect(second).toBe(first);
+});
+
+test("a coverage that is gone already is done: nothing is left to ask about", async () => {
   others["GET /patplans/9"] = (say) => say(404, { title: "Not found", status: 404, code: "not_found" });
-  // It is gone: nothing is left to ask about.
+  open();
   await more(/^More for Anna/, "Drop");
   await waitFor(() => expect(window.location.pathname).toBe("/patients/912/insurance"));
-  expect(sent("DELETE /patplans/9")).toHaveLength(1);
+  expect(sent("DELETE /patplans/9")).toEqual([]);
 });
 
 test("what a colleague changes while one is asked isn't what is dropped or deleted", async () => {
@@ -960,4 +968,40 @@ test("a plan and a subscription that a colleague has changed since aren't delete
   await more(/^More for this plan/, "Delete");
   expect(await screen.findByText(/Subscriber ID \(now: SI-9\)/)).toBeTruthy();
   expect(asked.filter((one) => one.name.startsWith("DELETE"))).toEqual([]);
+});
+
+test("Search IDs finds a payer by a part of its name, and puts the ID into the field", async () => {
+  rows.ElectIDs = [{ ElectIDNum: 1, PayorID: "TEST2", CarrierName: "The Test Mutual" }];
+  others["GET /clearinghouse/payers"] = (say) =>
+    say(200, { Items: [{ PayerNum: 1, Name: "Mutual of Sample", PayerIds: ["SMPL9"] }] });
+  open();
+  await press("Search IDs");
+  await type("Payer or ID", "mutual");
+  expect(await screen.findByText("SMPL9")).toBeTruthy();
+  await expectNoAxeFaults();
+  fireEvent.doubleClick(await screen.findByText("TEST2"));
+  await waitFor(async () => expect((await field("Electronic ID")).value).toBe("TEST2"));
+  expect(screen.queryByRole("heading", { name: "Search IDs" })).toBeNull();
+});
+
+test("the codes of each frequency show when they are asked for", async () => {
+  await openBenefits([max]);
+  rows.ProcedureCodes = [{ CodeNum: 1, ProcCode: "X0120", AbbrDesc: "ExamA" }];
+  const box = await screen.findByRole("checkbox", { name: "Show Procedure Codes" });
+  expect(screen.queryByText("No codes")).toBeNull();
+  fireEvent.click(box);
+  expect((await screen.findAllByText("No codes")).length).toBeGreaterThan(0);
+});
+
+test("the history and the changes of the coverage open beside the plan, and what is typed there stays", async () => {
+  others["GET /procedurelogs/InsuranceHistory/Edit"] = (say) =>
+    say(200, { CarrierName: "Test", GroupName: "Sample PPO", GroupNum: "", Rows: [] });
+  others["GET /patplans/9/Changes"] = (say) => say(200, { Items: [], HasMore: false });
+  open();
+  await type("Group Num", "1002");
+  await more(/^More for Anna/, "Insurance history");
+  expect(await screen.findByRole("heading", { name: "Insurance history" })).toBeTruthy();
+  await more(/^More for Anna/, "Changes of this coverage");
+  await waitFor(() => expect(screen.queryByRole("heading", { name: "Insurance history" })).toBeNull());
+  expect((await field("Group Num")).value).toBe("1002");
 });

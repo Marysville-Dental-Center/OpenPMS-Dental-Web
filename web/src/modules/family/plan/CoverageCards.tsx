@@ -72,6 +72,7 @@ export function CoverageCard({ form, entries }: { form: PlanForm; entries: MenuE
         ]),
     { name: "Assignment", value: Sub.AssignBen ? "Pay provider" : "Pay patient" },
     { name: "Release of Info", value: Sub.ReleaseInfo ? "Yes" : "No" },
+    { name: "Last Benefit Request", value: date(edit.DateLastBenefitRequest) },
     ...(opened.PatPlanNum === null ? [] : [{ name: "Patient Plan ID", value: String(opened.PatPlanNum) }]),
   ];
   return (

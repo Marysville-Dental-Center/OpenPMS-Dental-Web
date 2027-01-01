@@ -21,6 +21,7 @@ import {
   type Box,
   boxValue,
   categoryRows,
+  codesOfGroup,
   type Frequency,
   frequencies,
   frequencyOf,
@@ -429,74 +430,91 @@ function Frequencies({ form, readOnly, change }: Given & { change: Change }) {
   const name = namer(rows);
   const { MonthRenew } = draft.Plan;
   const isOfPatient = edit.PatPlan !== null && edit.PatPlan !== undefined;
+  const [hasCodes, setHasCodes] = useState(false);
   return (
-    <Card title="Frequencies" icon="clock">
-      <table className={styles.boxes}>
-        <thead>
-          <tr>
-            <th scope="col">Code Group</th>
-            <th scope="col">#</th>
-            <th scope="col">Frequency</th>
-            <th scope="col">Treat Area</th>
-            {isOfPatient && <th scope="col">Pat</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => {
-            const { at, benefit, group } = row;
-            const set = (next: Benefit) => change((all) => put(all, at, next));
-            return (
-              <tr key={keyer(rows)(row)}>
-                <th scope="row">{group.GroupName}</th>
-                <td>
-                  <NumberField
-                    label={name(row, "number")}
-                    labelHidden
-                    readOnly={readOnly}
-                    max={255}
-                    value={benefit.Quantity || null}
-                    onChange={(Quantity, fault) => {
-                      note(name(row, "number"), fault);
-                      if (fault === null) set({ ...benefit, Quantity: Quantity ?? 0 });
-                    }}
-                  />
-                </td>
-                <td className={styles.broad}>
-                  <ChoiceField<Frequency>
-                    label={name(row, "frequency")}
-                    labelHidden
-                    readOnly={readOnly}
-                    value={frequencyOf(benefit)}
-                    choices={frequencies.map((value) => ({ value, text: value }))}
-                    onChange={(value) => set(withFrequency(benefit, value, MonthRenew))}
-                  />
-                </td>
-                <td className={styles.broad}>
-                  <ChoiceField
-                    label={name(row, "treatment area")}
-                    labelHidden
-                    readOnly={readOnly}
-                    value={benefit.TreatArea ?? "None"}
-                    choices={areas}
-                    onChange={(TreatArea) => set({ ...benefit, TreatArea })}
-                  />
-                </td>
-                {isOfPatient && (
-                  <td>
-                    <CheckField
-                      label={name(row, "only for this patient")}
+    <Card
+      title="Frequencies"
+      icon="clock"
+      actions={<CheckField label="Show Procedure Codes" checked={hasCodes} onChange={setHasCodes} />}
+    >
+      <div className={styles.holder}>
+        <table className={`${styles.boxes} ${styles.frequencies}`}>
+          <thead>
+            <tr>
+              <th scope="col">Code Group</th>
+              <th scope="col">#</th>
+              <th scope="col">Frequency</th>
+              <th scope="col">Treat Area</th>
+              {isOfPatient && <th scope="col">Pat</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const { at, benefit, group } = row;
+              const set = (next: Benefit) => change((all) => put(all, at, next));
+              return (
+                <tr key={keyer(rows)(row)}>
+                  <th scope="row">
+                    {group.GroupName}
+                    {hasCodes && (
+                      <span className={styles.codes}>
+                        {codesOfGroup(group.ProcCodes, lists.ProcedureCodes).join("\n") || "No codes"}
+                      </span>
+                    )}
+                  </th>
+                  <td className={styles.number}>
+                    <NumberField
+                      label={name(row, "number")}
                       labelHidden
                       readOnly={readOnly}
-                      checked={benefit.IsPatientOwn ?? false}
-                      onChange={(IsPatientOwn) => set({ ...benefit, IsPatientOwn })}
+                      max={255}
+                      value={benefit.Quantity || null}
+                      onChange={(Quantity, fault) => {
+                        note(name(row, "number"), fault);
+                        if (fault === null) set({ ...benefit, Quantity: Quantity ?? 0 });
+                      }}
                     />
                   </td>
-                )}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                  <td className={styles.broad}>
+                    <ChoiceField<Frequency>
+                      label={name(row, "frequency")}
+                      labelHidden
+                      readOnly={readOnly}
+                      value={frequencyOf(benefit)}
+                      choices={frequencies.map((value) => ({ value, text: value }))}
+                      onChange={(value) => set(withFrequency(benefit, value, MonthRenew))}
+                    />
+                  </td>
+                  <td className={styles.broad}>
+                    <ChoiceField
+                      label={name(row, "treatment area")}
+                      labelHidden
+                      readOnly={readOnly}
+                      value={benefit.TreatArea ?? "None"}
+                      choices={areas}
+                      onChange={(TreatArea) => set({ ...benefit, TreatArea })}
+                    />
+                  </td>
+                  {isOfPatient && (
+                    <td className={styles.tick}>
+                      <span className={styles.tickWord} aria-hidden="true">
+                        Pat
+                      </span>
+                      <CheckField
+                        label={name(row, "only for this patient")}
+                        labelHidden
+                        readOnly={readOnly}
+                        checked={benefit.IsPatientOwn ?? false}
+                        onChange={(IsPatientOwn) => set({ ...benefit, IsPatientOwn })}
+                      />
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
       {!readOnly && (
         <AddGroup
           form={form}
