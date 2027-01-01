@@ -145,6 +145,12 @@ test("only what the web server itself wants to be sent again is sent again", asy
   expect(new TextDecoder().decode((await picture).data)).toBe("OPX1");
   expect(fetch.mock.calls[1]?.[0]).toBe("/app/images/7/Full?SheetNum=4");
 
+  const size = { "Content-Type": "image/jpeg", "Openpms-Image-Width": "6000", "Openpms-Image-Height": "4000" };
+  fetch.mockResolvedValueOnce(new Response("JPEG", { headers: { ...size, ETag: '"c~4096"' } }));
+  const color = await readPicture(7, { Colors: 4096 });
+  expect(fetch.mock.lastCall?.[0]).toBe("/app/images/7/Full?Colors=4096");
+  expect(color).toMatchObject({ type: "image/jpeg", width: 6000, height: 4000, etag: '"c~4096"', notModified: false });
+
   fetch.mockReset().mockImplementation(async () => refused(503, "send_again", "1"));
   const file = expect(api("uploadDocumentFile", { Body: new FormData() })).rejects.toMatchObject({
     code: "send_again",

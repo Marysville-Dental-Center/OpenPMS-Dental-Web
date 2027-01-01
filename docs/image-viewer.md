@@ -36,7 +36,7 @@ below of a PNG or JPEG, and the web server sends it; not yet of a DICOM file.
 - **A length** is given in the unit of the scale. Without a scale it says "pixels", and the line under the image says "scale not known". `spacingOfScale` reads the
   scale as the Windows app stores it.
 
-`ZoomView` is for pictures in color: the same buttons, keys, wheel and fingers, turns and crops, without WebGL. It gets the picture as SVG, as it was taken, and lays it. What both do on the screen is in `useStage.ts`, their buttons in
+`ZoomView` is for pictures in color: the same buttons, keys, wheel and fingers, turns and crops, without WebGL. It gets the picture as SVG, as it was taken, and lays it. What it doesn't have it says: `whyNoMeasure` is the reason at the button Measure, and `onRightDrag` hears that somebody dragged with the right button, which changes nothing here. What both do on the screen is in `useStage.ts`, their buttons in
 `Controls.tsx`.
 
 Not in it: drawings that are stored.

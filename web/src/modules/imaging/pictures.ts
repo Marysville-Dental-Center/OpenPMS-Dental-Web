@@ -28,6 +28,8 @@ const SMALL = 640;
 /** The most that the web server gives of a picture with the look of its record. */
 export const LARGEST = 4096;
 
+const NO_SIZE = "The web server didn't say how large the image is.";
+
 /** So often a picture is asked for again while the web server has no place for it. */
 const PATIENT = 5;
 
@@ -56,7 +58,7 @@ export async function loadSmaller(
       const answer = await getSmaller(docNum, longest, asking, before?.etag ?? null);
       if (answer.status === 304 && before) return before;
       const [width, height] = ["Width", "Height"].map((side) => Number(answer.headers.get(`Openpms-Image-${side}`)));
-      if (!width || !height) throw new Error("The web server didn't say how large the image is.");
+      if (!width || !height) throw new Error(NO_SIZE);
       return { file: await answer.blob(), width, height, etag: answer.headers.get("ETag") };
     } catch (error) {
       if (!(error instanceof ApiError && error.code === "busy" && tries <= PATIENT)) throw error;
@@ -103,16 +105,15 @@ export type FullPicture = { is: "gray"; image: ViewerImage; etag: string | null 
 
 /** `before` is the picture that the page still has. It comes back when the server says that it is the right one. */
 export async function loadFull(docNum: number, asking: Asking, before?: FullPicture): Promise<FullPicture> {
-  try {
-    const etag = before?.is === "gray" ? before.etag : null;
-    const answer = await readPicture(docNum, {}, { ...asking, ...(etag && { ifNoneMatch: etag }) });
-    if (answer.notModified && before) return before;
-    return { is: "gray", image: readPixelForm(answer.data ?? new ArrayBuffer(0)), etag: answer.etag };
-  } catch (error) {
-    if (!(error instanceof ApiError && error.code === "not_gray")) throw error;
-    // Not the file itself: it lacks the brightness, contrast and filters of the record, and the browser would turn it as the camera says,
-    // which the record does already.
-    const color = before?.is === "color" ? before.picture : undefined;
-    return { is: "color", picture: await loadSmaller(docNum, asking, { longest: LARGEST, before: color }) };
+  const had = before?.is === "color" ? before.picture.etag : before?.etag;
+  const answer = await readPicture(docNum, { Colors: LARGEST }, { ...asking, ...(had && { ifNoneMatch: had }) });
+  if (answer.notModified && before) return before;
+  const { data = new ArrayBuffer(0), type, width, height, etag } = answer;
+  // In color it isn't the file itself: that lacks the brightness, contrast and filters of the record, and the browser would turn it as the
+  // camera says, which the record does already.
+  if (type.startsWith("image/")) {
+    if (!width || !height) throw new Error(NO_SIZE);
+    return { is: "color", picture: { file: new Blob([data], { type }), width, height, etag } };
   }
+  return { is: "gray", image: readPixelForm(data), etag };
 }

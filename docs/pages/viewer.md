@@ -58,7 +58,7 @@ sharpen 20, smooth low). Then the practice's own.
 - **Below 960 points of width** the controls stand under the image, closed at first. **Enhance** or the key `A` opens them.
 - **After a change** a gray image isn't sent again: the server says that its samples are the same. A picture in color comes anew with its look in it, so it changes when the slider is let go and not
   before, and the key `O` says that its original shows only by the preset.
-- **Dragging with the right button** on a gray image, also beside the list, changes contrast (sideways) and brightness (up and down) and saves at the end.
+- **Dragging with the right button** on a gray image, also beside the list, changes contrast (sideways) and brightness (up and down) and saves at the end. On a picture in color it changes nothing and says so: there the sliders do it.
 
 **How turning and cropping work**
 
@@ -146,9 +146,10 @@ The rules of [Imaging](images.md#whose-image-it-is), and:
 ## Not done, not tried
 
 - Drawing and layers: the rules, the saves and the way back are written and tested (`web/src/modules/imaging/changes`), and no button uses them yet. Above the image it says which drawings it has.
-- **Color photos** come from the web server with their brightness, contrast and filters, at most 4096 points long; of a larger one the page says so. Not the file itself: it lacks these,
+- **Color photos** come from the web server with their brightness, contrast and filters, at most 4096 points long (`Full` with `Colors`, [web-server.md](../web-server.md#pictures)): one request for either kind, and the answer's type says which it is. Of a larger one the page
+  says how large it is; its zoom, its size and its crop are those of the real one. What the page still has isn't sent again while the server says that it is the same. Not the file itself: it lacks these,
   and a browser would turn it as the camera says, which the record does already. They are turned, cropped, made larger, smaller and moved
-  like an X-ray (`ZoomView` in `web/src/ui/image-viewer`).
+  like an X-ray (`ZoomView` in `web/src/ui/image-viewer`), also beside the list. **Measure** stays above them, off, and says that it is for gray images.
 - The small pictures below, the keys `M`, `S`, **Show on second monitor**, layers, the other image of a pair, the state of an image analysis.
 - How findings of the image analysis were drawn in the Windows app was read only as far as a mount needs it.
 - The sending of images to the service, and the routines that print EOBs, were not read.

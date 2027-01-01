@@ -700,7 +700,11 @@ export function imagesAnswer(method, url, patients) {
       return { bytes: picture(one, Number(url.searchParams.get("Longest")) || 600), type: "image/png", headers };
     default:
       if (!one.width) return noPicture;
-      if (one.isColor) return { refused: 415, code: "not_gray", title: "This picture has colors." };
+      if (one.isColor) {
+        const longest = Number(url.searchParams.get("Colors"));
+        if (!longest) return { refused: 415, code: "not_gray", title: "This picture has colors." };
+        return { bytes: picture(one, longest), type: "image/png", headers };
+      }
       return { bytes: pixelForm(one), type: "application/octet-stream", headers: { ETag: `"f${number}"` } };
   }
 }

@@ -112,7 +112,7 @@ async function saveAnswer(method: string, url: URL, text: string, sent: Headers)
 async function serve(address: string, { method = "GET", body, headers: sent }: RequestInit = {}) {
   const url = new URL(address, "http://localhost");
   // Nobody looks at the pictures here, and large ones take long to make.
-  if (url.searchParams.has("Longest")) url.searchParams.set("Longest", "8");
+  for (const size of ["Longest", "Colors"]) if (url.searchParams.has(size)) url.searchParams.set(size, "8");
   asked.push(`${method} ${url.pathname}`);
   const given = new Headers(sent);
   const isOpening = !given.has("Openpms-Background");
@@ -406,6 +406,72 @@ test("a photo shows with the look of its record, and a file that is no picture s
   cleanup();
   start("/images/912011");
   await screen.findByRole("heading", { name: "This image can't be shown here" });
+});
+
+test("a picture in color comes at once, and not again while the server says that it is the same", async () => {
+  const sizes: (string | null)[] = [];
+  vi.stubGlobal("fetch", (address: string, init?: RequestInit) => {
+    const { pathname, searchParams } = new URL(address, "http://localhost");
+    if (pathname === "/app/images/912003/Full") sizes.push(searchParams.get("Colors"));
+    return serve(address, init);
+  });
+  start("/patients/912/images?document=912003");
+  await tree();
+  const photo = () => screen.findByRole("application", { name: /^Smile, front/ });
+  await photo();
+  expect(sizes).toEqual(["4096"]);
+  expect(asked.filter((one) => one === "GET /app/images/912003/Small").length).toBeLessThan(2);
+  press("Expand All");
+  fireEvent.click(item(/Periapical/));
+  await screen.findByRole("application", { name: /^Periapical/ });
+  fireEvent.click(item(/Smile, front/));
+  await photo();
+  expect(pictures.filter((one) => one.startsWith("912003"))).toEqual([
+    "912003 opened ",
+    expect.stringMatching(/^912003 opened "s.+"$/),
+  ]);
+});
+
+test("a picture in color has no gray tools and says why; a change of its look leaves the place one looks at", async () => {
+  permissions = mayEdit;
+  await enhance("/images/912003");
+  const stage = screen.getByRole("application", { name: /^Smile, front/ });
+  stage.setPointerCapture = () => {};
+  press("Measure");
+  expect(screen.getAllByText("Measure is for gray images. This picture is in color.").length).toBeGreaterThan(1);
+  const right = (clientX: number) => ({ pointerId: 1, button: 2, clientX, clientY: 10 });
+  fireEvent.pointerDown(stage, right(10));
+  fireEvent.pointerMove(stage, right(90));
+  fireEvent.pointerUp(stage, right(90));
+  await screen.findByText(/^Dragging with the right button is for gray images\./);
+  expect(saves).toEqual([]);
+  await expectNoAxeFaults();
+
+  const zoom = () => screen.getByText(/zoom \d+%/).textContent;
+  press("Zoom in");
+  const before = zoom();
+  move("Gamma", 2);
+  letGo("Gamma");
+  await waitFor(() => expect(pictures.filter((one) => one.startsWith("912003"))).toHaveLength(2));
+  expect(pictures.at(-1)).toMatch(/^912003 by itself "s.+"$/);
+  expect(zoom()).toBe(before);
+  expect(screen.getByRole("application", { name: /^Smile, front/ })).toBe(stage);
+});
+
+test("of a picture in color that is larger than what comes, the page says so and measures the real one", async () => {
+  vi.stubGlobal("fetch", async (address: string, init?: RequestInit) => {
+    const answer = await serve(address, init);
+    if (address.startsWith("/app/images/912003/Full")) {
+      answer.headers.set("Openpms-Image-Width", "6000");
+      answer.headers.set("Openpms-Image-Height", "4000");
+    }
+    return answer;
+  });
+  start("/images/912003");
+  await screen.findByText(
+    "This photo is 6000 x 4000 points, and here it shows with at most 4096 on its longer side. The file itself is whole: Download gives it.",
+  );
+  expect(screen.getByText(/^6000 × 4000 · zoom/)).toBeTruthy();
 });
 
 test("each opening asks the server anew, and an image that is still in memory shows only if it agrees", async () => {

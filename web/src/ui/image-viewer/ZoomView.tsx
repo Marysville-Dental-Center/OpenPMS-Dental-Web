@@ -16,6 +16,8 @@ export function ZoomView({
   label,
   turning,
   readOnlyReason,
+  whyNoMeasure,
+  onRightDrag,
   children,
 }: {
   size: Size;
@@ -24,13 +26,21 @@ export function ZoomView({
   /** Without it there are no buttons above the picture. */
   turning?: Turning | undefined;
   readOnlyReason?: string | undefined;
+  /** Measure stands above the picture as it does above an X-ray, and says this. */
+  whyNoMeasure?: string | undefined;
+  /** Somebody dragged with the right button, which changes brightness and contrast of an X-ray. Here it does nothing by itself. */
+  onRightDrag?: (() => void) | undefined;
   children: ReactNode;
 }) {
   const ids = useId();
   const element = useRef<HTMLDivElement>(null);
-  const stage = useStage(element, size, lie, {
-    Crop: cropTool(size, lie, (one, other) => void turning?.onCrop(one, other).then(afterCrop)),
-  });
+  const stage = useStage(
+    element,
+    size,
+    lie,
+    { Crop: cropTool(size, lie, (one, other) => void turning?.onCrop(one, other).then(afterCrop)) },
+    (is) => is === "done" && onRightDrag?.(),
+  );
   const afterCrop = (isDone: boolean) => (isDone ? stage.end("Cropped") : stage.clear());
   const { view, matrix, clip } = stage;
   const { a, b, c, d, e, f } = matrix;
@@ -38,7 +48,14 @@ export function ZoomView({
 
   return (
     <section className={`${styles.viewer} ${styles.onPicture}`} aria-label={label}>
-      {turning && <Pill stage={stage} turning={turning} why={readOnlyReason} />}
+      {turning && (
+        <Pill
+          stage={stage}
+          turning={turning}
+          why={readOnlyReason}
+          missing={whyNoMeasure === undefined ? undefined : { name: "Measure", why: whyNoMeasure }}
+        />
+      )}
       <div className={styles.stage}>
         <div
           ref={element}

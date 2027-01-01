@@ -419,13 +419,26 @@ export async function readPaper(paper: Paper, options: Options = {}): Promise<Bl
 }
 
 /** Every point of an image, in the form that the image viewer reads (docs/web-server.md, "Pictures"). `not_gray`: show the file itself. */
-export async function readPicture(DocNum: number, reason: ImageReason = {}, options: Options = {}) {
+export async function readPicture(
+  DocNum: number,
+  /** `Colors`: a picture in color comes too, its longer side at most so many points, and its `type` says so (docs/web-server.md, "Pictures"). */
+  reason: ImageReason & { Colors?: number } = {},
+  options: Options = {},
+) {
   const given = Object.entries(reason).filter(([, value]) => value !== undefined);
   const query = new URLSearchParams(given.map(([name, value]) => [name, String(value)]));
   const address = `/app/images/${DocNum}/Full${given.length ? `?${query}` : ""}`;
   const answer = await send("GET", address, undefined, options, undefined);
   const notModified = answer.status === 304;
-  return { data: notModified ? undefined : await answer.arrayBuffer(), etag: answer.headers.get("ETag"), notModified };
+  return {
+    data: notModified ? undefined : await answer.arrayBuffer(),
+    type: answer.headers.get("Content-Type") ?? "",
+    /** Of one in color: as large as it was taken, which may be more than came. */
+    width: Number(answer.headers.get("Openpms-Image-Width")),
+    height: Number(answer.headers.get("Openpms-Image-Height")),
+    etag: answer.headers.get("ETag"),
+    notModified,
+  };
 }
 
 /** The address of an operation with its numbers and filters. */

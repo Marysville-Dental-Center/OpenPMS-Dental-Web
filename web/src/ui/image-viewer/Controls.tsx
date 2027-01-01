@@ -92,6 +92,7 @@ export function Pill<Name extends string>({
   turning,
   why,
   isWhyKnown = false,
+  missing,
   children,
 }: {
   stage: Pick<Stage<Name | "Crop">, "tool" | "begin" | "end" | "say">;
@@ -99,12 +100,19 @@ export function Pill<Name extends string>({
   why?: string | undefined;
   /** It stands somewhere else already. */
   isWhyKnown?: boolean;
+  /** A tool that this kind of picture doesn't have, and why. Its button stays, so that nobody looks for it. */
+  missing?: { name: string; why: string } | undefined;
   /** More buttons, behind a line. */
   children?: ReactNode;
 }) {
-  const [isAsked, setAsked] = useState(false);
+  const [asked, setAsked] = useState<"Crop" | "missing" | null>(null);
   const whyNoCrop = why ?? turning?.whyNoCrop;
-  const words = isWhyKnown && why !== undefined ? undefined : (why ?? (isAsked ? whyNoCrop : undefined));
+  const words =
+    asked === "missing"
+      ? missing?.why
+      : isWhyKnown && why !== undefined
+        ? undefined
+        : (why ?? (asked === "Crop" ? whyNoCrop : undefined));
   return (
     <PillBar words={words}>
       {turning && (
@@ -113,7 +121,7 @@ export function Pill<Name extends string>({
           why={whyNoCrop}
           onPress={() => stage.begin("Crop")}
           onAsk={(reason) => {
-            setAsked(true);
+            setAsked("Crop");
             stage.say(reason);
           }}
         >
@@ -128,13 +136,25 @@ export function Pill<Name extends string>({
         <TurnButtons
           why={why}
           onTurn={(how) => {
-            setAsked(false);
+            setAsked(null);
             turning.onTurn(how);
           }}
           onAsk={stage.say}
         />
       )}
-      {children && <hr />}
+      {(missing || children) && <hr />}
+      {missing && (
+        <PillButton
+          why={missing.why}
+          onPress={() => {}}
+          onAsk={(reason) => {
+            setAsked("missing");
+            stage.say(reason);
+          }}
+        >
+          {missing.name}
+        </PillButton>
+      )}
       {children}
     </PillBar>
   );

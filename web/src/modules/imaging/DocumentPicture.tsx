@@ -69,7 +69,9 @@ export function DocumentPicture({
   const color = full.is === "here" && full.value.is === "color" ? full.value.picture : null;
   const notes = notShownOf(view);
   if (color && Math.max(color.width, color.height) > LARGEST)
-    notes.push(`This photo is larger than what shows here: ${color.width} x ${color.height} points.`);
+    notes.push(
+      `This photo is ${color.width} x ${color.height} points, and here it shows with at most ${LARGEST} on its longer side. The file itself is whole: Download gives it.`,
+    );
   return (
     <div className={styles.picture}>
       <Notes notes={notes} />
@@ -109,13 +111,18 @@ function Color({
   isSmall: boolean;
 }) {
   const turning = useTurning(view, enhancing, picture);
+  const tell = useTell();
+  const why = blockedText(enhancing.blocked);
+  const noDrag = `Dragging with the right button is for gray images. Of a picture in color, change brightness and contrast with the sliders of Enhance${isSmall ? ": open it large" : ""}.`;
   return (
     <ZoomView
       size={picture}
       lie={lieInViewer(view.Document, picture)}
       label={label}
       turning={isSmall ? undefined : turning}
-      readOnlyReason={blockedText(enhancing.blocked)}
+      readOnlyReason={why}
+      whyNoMeasure="Measure is for gray images. This picture is in color."
+      onRightDrag={() => tell({ kind: "info", text: why ?? noDrag })}
     >
       <Taken picture={picture} />
     </ZoomView>
