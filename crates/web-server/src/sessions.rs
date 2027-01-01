@@ -292,7 +292,10 @@ impl Session {
             };
             if unused >= idle {
                 let mut tokens = self.tokens.lock().await;
-                let _ = self.renew(api, &mut tokens, true).await;
+                // Nobody has used it, and the API can't say so: a computer that was left alone shows no copy of the schedule either.
+                if let Err(Failure::Unreachable | Failure::Broken | Failure::TimedOut) = self.renew(api, &mut tokens, true).await {
+                    self.end("Idle");
+                }
             }
         }
     }

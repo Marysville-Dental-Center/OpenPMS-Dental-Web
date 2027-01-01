@@ -2,7 +2,9 @@
 //! The whole server against a made-up API.
 
 use crate::{
-    App, door,
+    App,
+    copies::Copies,
+    door,
     hand::{Hands, Time},
     helper_file,
     helper_hub::{Do, Wanted},
@@ -520,7 +522,7 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
     let address = format!("http://{}", listener.local_addr().expect("an address"));
     tokio::spawn(async move { axum::serve(listener, api).await });
 
-    let parts = crate::Parts { scans, prints, papers: desk(), hands: Hands::new(Time::default()) };
+    let parts = crate::Parts { scans, prints, papers: desk(), hands: Hands::new(Time::default()), copies: Copies::none() };
     let app = App::new(Api::plain(&address, SHORT), vec!["pms.example.com".into()], ways(), true, parts);
     let issued: Issued = serde_json::from_value(tokens(0)).expect("as the API writes it");
     Trial::of(app, made, &issued)
@@ -563,7 +565,7 @@ impl Trial {
     }
 
     /// A request as our page sends it, changed by the test.
-    async fn ask(&self, method: Method, address: &str, change: impl FnOnce(&mut HeaderMap)) -> Response {
+    pub async fn ask(&self, method: Method, address: &str, change: impl FnOnce(&mut HeaderMap)) -> Response {
         self.ask_with(method, address, "{}", change).await
     }
 
@@ -777,8 +779,13 @@ async fn before(address: &str) -> Trial {
     before_with(|app| app.api = Api::plain(address, SHORT)).await
 }
 
+/// The API at this address, for which nobody waits long.
+pub fn short(address: &str) -> Api {
+    Api::plain(address, SHORT)
+}
+
 /// The same people at a server that is another in something.
-async fn before_with(change: impl FnOnce(&mut App)) -> Trial {
+pub async fn before_with(change: impl FnOnce(&mut App)) -> Trial {
     let trial = signed_in().await;
     let mut app = App {
         api: trial.app.api.clone(),
@@ -792,6 +799,7 @@ async fn before_with(change: impl FnOnce(&mut App)) -> Trial {
         prints: no_printers(),
         papers: desk(),
         hands: Hands::new(Time::default()),
+        copies: Copies::none(),
     };
     change(&mut app);
     Trial { app: Arc::new(app), ..trial }

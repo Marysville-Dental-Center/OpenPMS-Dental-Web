@@ -381,6 +381,59 @@ export async function signOut(): Promise<void> {
   setSession(null);
 }
 
+/** An appointment in the copy of the schedule (docs/web-server.md, "Copy of the schedule"). */
+export interface CopiedRow {
+  /** "08:55" */
+  Time: string;
+  Minutes: number;
+  Operatory: string;
+  OperatoryOrder: number;
+  Provider: string;
+  Status: string;
+  Confirmation: string;
+  PatNum: number;
+  LName: string;
+  FName: string;
+  MiddleI: string;
+  Preferred: string;
+  /** null: none is entered, or this person may not see it. */
+  Birthdate: string | null;
+  WirelessPhone: string;
+  HmPhone: string;
+  WkPhone: string;
+  Procedures: string;
+  Note: string;
+  MedUrgNote: string;
+  Premed: boolean;
+  HasMedicalAlert: boolean;
+  /** null: nobody has said, which isn't the same as none. */
+  Medical: {
+    IsShown: boolean;
+    AllergiesState: string;
+    Allergies: { Description: string; Reaction: string; IsUnknown: boolean }[];
+    ProblemsState: string;
+    Problems: { DiseaseName: string; IsUnknown: boolean }[];
+  } | null;
+}
+
+export interface CopiedDay {
+  ReadAt: string;
+  Date: string;
+  Rows: CopiedRow[];
+  /** Names of operatories that this person may not see. */
+  NotShown: string[];
+}
+
+/** The days of one's own copy of the schedule; `no_copy` when there is none. It is there also while the API is away. */
+export const readCopy = (): Promise<{ ReadAt: string; Days: string[] }> => own("GET", "schedule-copy");
+
+/** Each look is told to the audit trail, when it can be reached again. */
+export const readCopiedDay = (day: string): Promise<CopiedDay> => own("GET", `schedule-copy/${day}`);
+
+/** Before the print window opens. */
+export const copyPrinted = (day: string): Promise<void> =>
+  own("POST", `schedule-copy/${day}/printed`, undefined, session?.CsrfToken);
+
 /** Somebody typed, clicked or touched. The caller sends it at most once a minute. */
 export const stillActive = (): Promise<void> => own("POST", "active", undefined, session?.CsrfToken);
 

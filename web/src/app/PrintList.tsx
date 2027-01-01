@@ -79,7 +79,8 @@ export const daysOnPaper = (from: Day | null, to: Day | null): string =>
         ? `Until ${shortDate(to)}`
         : "All dates";
 
-function Paper({
+/** The list on paper. It stands beside the page; whoever shows it calls the browser's print window. */
+export function Paper({
   list: { heads, rows },
   title,
   about,

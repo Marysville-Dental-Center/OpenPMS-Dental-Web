@@ -313,7 +313,9 @@ export function Shell() {
       )}
       <div className={styles.bars}>
         {!isConnected && (
-          <Bar kind="warning">What other people change may not show right now. It connects again by itself.</Bar>
+          <Bar kind="warning" actions={path !== "/offline" && <Link to="/offline">Schedule copy</Link>}>
+            What other people change may not show right now. It connects again by itself.
+          </Bar>
         )}
         {isEnding && (
           <Bar kind="warning" actions={<Button onPress={stay}>Stay signed in</Button>}>

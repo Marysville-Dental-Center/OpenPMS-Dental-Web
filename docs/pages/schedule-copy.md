@@ -33,7 +33,8 @@ Nothing can be opened, moved or saved in it.
 
 ## How it is built
 
-Planned, not built yet. The web server makes the copy, keeps it and shows it; the page is a list over what the server gives.
+Built: the server's copy, the page for open sessions, and the audit trail. Planned: the way in without a session, and the evening's paper. The web server makes the copy, keeps it and shows it; the page is a list over what the server
+gives.
 
 **What is kept: rows, and no answer of the API.** The web server asks `getAppointmentPeriod` and the lists that name its numbers (`getReferenceData`: operatories, providers, confirmations), and writes only these members into a row; a member that
 isn't named here is never kept:
@@ -117,7 +118,7 @@ with `logScheduleCopyUse`, by the person's next session, and after 7 days by any
 ├ Time │ Operatory │ Provider │ Patient │ Phone │ Procedures │ Status │ Medical │ Note                  ┤
 ```
 
-- The page comes from the web server without anything from the API, and is loaded with the app, so that it is there when it is needed. The bar "Open PMS can't reach its server" leads to it.
+- The page comes from the web server, as its rows do, and asks nothing of the API. So it opens also when it is loaded anew while the API is away. The bar "Open PMS can't reach its server" leads to it.
 - **Find a name** is new: on the phone one looks for a person, not a time.
 - **The printout of the evening** is the same list, one day, by operatory, with "Printed 6:00 PM" on every sheet.
 

@@ -529,6 +529,22 @@ also for a scan or a job of another session, as if there were none.
 | Which printer for what, at which computer | Until browsers have names ([design.md](design.md#33-several-people-at-one-computer)) the person chooses, as `setPrinter` takes only a computer that the API knows by name. Later a computer with both apps shares one choice |
 | Scans that aren't a patient's images (EOBs, files of a task) | Later: the same scan with another end (`attachEob`, `createTaskAttachment`) |
 
+## Copy of the schedule
+
+Today and the next open day, to read while the API or the database is away. What is in it, who sees it and how it is kept: [the page](pages/schedule-copy.md). The web server makes one for each person who is
+signed in, in their name and by itself (`Openpms-Background`): 20 seconds after signing in, then every 15 minutes, and at once on a new day.
+
+| Request | Answer |
+|---|---|
+| `GET /app/schedule-copy` | `{ "ReadAt": "2027-01-11T10:42:03-08:00", "Days": ["2027-01-11", "2027-01-12"] }`. 404 `no_copy`: this person has none |
+| `GET /app/schedule-copy/{Day}` | `ReadAt`, `Date`, `Rows`, and `NotShown`: operatories that this person may not see. That it was looked at is written down first |
+| `POST /app/schedule-copy/{Day}/printed` | 204. Before the browser's print window opens |
+
+- **Whose copy** is never said in a request: it is that of the session. In a patient's hands it is 403 `in_hand`.
+- **A session that nobody has used** ends here too when the API can't be asked: after the practice's time without use, with `EndedReason` `Idle`.
+- **The audit trail** gets each look and each printing when the API is back (`logScheduleCopyUse`), from the person's next session, and after 7 days from anybody's. A use keeps its `Idempotency-Key` until the
+  API has it, so it is entered once.
+
 ## Live changes
 
 `GET /app/events?Session=<SessionId>`, a stream for `EventSource`, one for each browser window.
@@ -563,6 +579,9 @@ Everything is given in the environment. There is no settings file yet.
 | `OPENPMS_KERBEROS_REALM` | For the Windows account without typing: the domain as Kerberos writes it, `EXAMPLE.COM`. `KRB5_KTNAME` names the key table with the key of `HTTP/<first of OPENPMS_WEB_NAMES>`. Only in a program built with `--features kerberos` |
 | `OPENPMS_WEB_HAND_MINUTES` | How long a patient may have a browser that was handed over, 30 if nothing is said; 1 to 720 |
 | `OPENPMS_WEB_HAND_MORE_MINUTES`, `OPENPMS_WEB_HAND_MORE_TIMES` | How much more a patient gets when they ask for it, 15, and how often, 2; 0 to 720 and 0 to 10. 0 in either turns it off |
+| `OPENPMS_WEB_COPIES` | The folder for the copies of the schedule. Without it there are none. Which day it is there the web server knows by the practice's time zone and the system's list of them (package `tzdata`) |
+| `OPENPMS_WEB_COPIES_KEY` | Needed with it: a file of 32 bytes, the key that the copies are locked with. It comes from the system's key store: with systemd `LoadCredentialEncrypted=copies-key:...`, and here `%d/copies-key` |
+| `OPENPMS_WEB_COPIES_END_WITH_SESSION` | `yes` for shared computers: a person's copy is thrown away with their last session. `no` if nothing is said |
 | `OPENPMS_WEB_HELPERS` | Only in a program built with the feature `helper`: the file with the pairings of helpers, which the server writes. Without it no helper can come in. Needs HTTPS |
 | `OPENPMS_WEB_FONTS` | The folders with the fonts for papers, with `:` between them. If nothing is said, those of Ubuntu's packages `fonts-liberation` and `fonts-crosextra-carlito`. A practice's own fonts go into a folder that is added here |
 | `OPENPMS_WEB_PRINT_SYSTEM` | The print system (CUPS) of this computer, `127.0.0.1:631` if nothing is said |

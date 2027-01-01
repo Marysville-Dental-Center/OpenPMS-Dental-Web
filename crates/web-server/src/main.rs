@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! The web server of Open PMS - Dental for the web: serves the page, keeps the sessions, passes requests and live changes on between the page and the OpenPMS API.
 
+mod copies;
 mod devices;
 mod guard;
 mod hand;
@@ -72,6 +73,7 @@ struct App {
     papers: papers::Desk,
     /// Where a browser is in a patient's hands.
     hands: hand::Hands,
+    copies: copies::Copies,
 }
 
 /// What is made from the settings, each for a part of the server.
@@ -80,6 +82,7 @@ struct Parts {
     prints: prints::Prints,
     papers: papers::Desk,
     hands: hand::Hands,
+    copies: copies::Copies,
 }
 
 impl App {
@@ -96,6 +99,7 @@ impl App {
             prints: parts.prints,
             papers: parts.papers,
             hands: parts.hands,
+            copies: parts.copies,
         })
     }
 }
@@ -109,6 +113,7 @@ fn routes(app: &Arc<App>, more: Router) -> Router {
         .merge(scans::routes())
         .merge(prints::routes())
         .merge(papers::routes())
+        .merge(copies::routes())
         .route("/api/{*path}", any(pass_on::pass_on))
         .fallback_service(get(page::serve))
         .with_state(Arc::clone(app))
@@ -125,8 +130,10 @@ async fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
         prints: prints::Prints::new(prints::PrintSystem::new(settings.print_system)),
         papers: papers::Desk::new(&settings.fonts),
         hands: hand::Hands::new(settings.hand),
+        copies: settings.copies.map_or_else(|| Ok(copies::Copies::none()), copies::Copies::open)?,
     };
     let app = App::new(api, settings.names, settings.ways, settings.https.is_some(), parts);
+    tokio::spawn(copies::look_after(Arc::clone(&app)));
     let listener = TcpListener::bind(settings.listen).await?;
     println!("Listening on {}://{}", if app.is_https { "https" } else { "http" }, listener.local_addr()?);
     if cfg!(feature = "trial") {

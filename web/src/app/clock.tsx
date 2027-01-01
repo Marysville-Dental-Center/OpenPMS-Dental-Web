@@ -106,11 +106,13 @@ function isZone(name: string | undefined): name is string {
 
 /** Tells everything in it which day it is in the practice, also over midnight. Nothing in it is there before the practice's zone is known. */
 export function PracticeTime({ children }: { children: ReactNode }) {
-  const { data, error, refetch } = useApi("getCapabilities", {});
+  const { data, error, refetch, isPending } = useApi("getCapabilities", {});
   const told = data?.data.TimeZone;
   if (isZone(told)) lastZone = told;
   const zone = lastZone;
   // By this computer's zone "today" could be another day, and a page would ask for that one.
+  // The copy of the schedule is for the time when the server is away, and has its own day and time.
+  if (zone === undefined && location.pathname === "/offline" && !isPending) return children;
   if (zone === undefined) {
     if (!data && !error) return <Loading />;
     const trouble = error ? troubleOf(error) : null;
@@ -123,6 +125,9 @@ export function PracticeTime({ children }: { children: ReactNode }) {
         >
           <p>{trouble?.text ?? "The server names none that this browser knows."}</p>
           <p>Without it nobody can say which day it is in the practice, so nothing is shown.</p>
+          <p>
+            For the time when the server is away there may be a <a href="/offline">copy of the schedule</a>.
+          </p>
         </Failed>
       </main>
     );

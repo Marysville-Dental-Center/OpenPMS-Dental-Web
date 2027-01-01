@@ -245,7 +245,7 @@ impl Api {
         self.write(token, "/documents/Captures/Log", &json!({ "Kind": "Event", "PatNum": patient, "Text": text }), key).await
     }
 
-    async fn write(&self, token: &str, path: &str, body: &serde_json::Value, key: &str) -> Result<(), Failure> {
+    pub(crate) async fn write(&self, token: &str, path: &str, body: &serde_json::Value, key: &str) -> Result<(), Failure> {
         let mut request = post(body)?;
         request.headers_mut().insert("Idempotency-Key", HeaderValue::from_str(key).map_err(|_| Failure::Unreadable)?);
         let answer = self.send(request, path, Some(token)).await?;

@@ -2,6 +2,7 @@
 //! What the server must know to start. Everything else is a setting of the practice in Open PMS.
 
 use crate::{
+    copies::Place,
     hand,
     listen::Certificate,
     scans::Sizes,
@@ -11,7 +12,7 @@ use rustls::{
     ClientConfig, RootCertStore,
     pki_types::{CertificateDer, pem::PemObject},
 };
-use std::{env, error::Error, net::SocketAddr, ops::RangeInclusive, path::PathBuf, sync::Arc, time::Duration};
+use std::{env, error::Error, fs, net::SocketAddr, ops::RangeInclusive, path::PathBuf, sync::Arc, time::Duration};
 
 /// Where Ubuntu and Debian put Liberation and Carlito.
 const FONTS: &str = "/usr/share/fonts/truetype/liberation:/usr/share/fonts/truetype/crosextra";
@@ -29,6 +30,8 @@ pub struct Settings {
     pub fonts: Vec<PathBuf>,
     /// The print system of this computer.
     pub print_system: SocketAddr,
+    /// Where the copies of the schedule are kept.
+    pub copies: Option<Place>,
     /// So long a patient may have a browser that was handed over.
     pub hand: hand::Time,
     /// The file with the pairings of helpers. Without it none can come in.
@@ -81,6 +84,7 @@ impl Settings {
             fonts: env::split_paths(&given("OPENPMS_WEB_FONTS").unwrap_or_else(|| FONTS.into())).collect(),
             print_system: print_system(given("OPENPMS_WEB_PRINT_SYSTEM"))?,
             hand: time_in_hand(given)?,
+            copies: copies()?,
             names,
             api: needed("OPENPMS_API_ADDRESS")?,
             authority: needed("OPENPMS_API_AUTHORITY")?.into(),
@@ -107,6 +111,22 @@ fn scans(one: Option<String>, all: Option<String>) -> Result<Sizes, Fault> {
 fn print_system(given: Option<String>) -> Result<SocketAddr, Fault> {
     let address = given.as_deref().unwrap_or("127.0.0.1:631").trim().parse::<SocketAddr>().ok().filter(|address| address.ip().is_loopback());
     address.ok_or_else(|| "OPENPMS_WEB_PRINT_SYSTEM must be an address of this computer with its port, such as 127.0.0.1:631.".into())
+}
+
+/// Copies of the schedule need a folder and a key. The key is a file that the system unlocks for this program alone, and no setting.
+fn copies() -> Result<Option<Place>, Fault> {
+    let Some(folder) = given("OPENPMS_WEB_COPIES") else { return Ok(None) };
+    let file = needed("OPENPMS_WEB_COPIES_KEY")?;
+    let key = fs::read(&file).map_err(|e| format!("{file}: {e}"))?;
+    if key.len() != 32 {
+        return Err(format!("{file}: the key for the copies of the schedule has 32 bytes.").into());
+    }
+    let end_with_session = match given("OPENPMS_WEB_COPIES_END_WITH_SESSION").as_deref() {
+        None | Some("no") => false,
+        Some("yes") => true,
+        Some(_) => return Err("OPENPMS_WEB_COPIES_END_WITH_SESSION is yes or no.".into()),
+    };
+    Ok(Some(Place { folder: folder.into(), key, practice: needed("OPENPMS_API_ADDRESS")?, end_with_session }))
 }
 
 /// So long a patient may have a browser that was handed over, and so much more when they ask.

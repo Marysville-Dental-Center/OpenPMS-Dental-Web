@@ -2,12 +2,14 @@
 //! Talks to the OpenPMS API: mutual TLS, sessions, the event stream.
 
 mod captures;
+mod copies;
 pub mod events;
 mod patient;
 mod problem;
 mod sessions;
 
 pub use captures::{Capture, CaptureFile, Filed, NewFile, Reassign, Recovery};
+pub use copies::CopyUse;
 pub use problem::{Failure, Problem, Reference};
 pub use sessions::{DirectoryAttempt, DirectoryUser, DirectoryUsers, How, Issued, NewSession, SignInScreen, SignInUser};
 
