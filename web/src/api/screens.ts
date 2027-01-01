@@ -13,6 +13,7 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   addToSuperFamily: ["getFamilyModule"],
   adjustSupplyStock: ["getSupplyStock", "listSuppliesShown"],
   adoptPatientFiles: ["getImagesModule"],
+  applyNextInsuranceClaims: ["getEraAutoProcessedReport"],
   archiveTaskList: ["getTaskView"],
   assignInsVerifies: ["listInsVerifyWorklist"],
   attachClaimsToClaimPayment: ["getAccountModule", "getClaimEdit", "getClaimPaymentEdit", "listOutstandingClaims"],

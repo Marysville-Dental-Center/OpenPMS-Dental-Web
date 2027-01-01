@@ -117,3 +117,112 @@ test("who was referred for what, and the way to the referral", async () => {
   fireEvent.doubleClick(row);
   await waitFor(() => expect(location.pathname).toMatch(/^\/patients\/912/));
 });
+
+/** One of the three claims is entered, and another insurance waits for it. */
+const claimsOf = () => {
+  const name = (LName: string, FName: string) => ({ LName, FName, MiddleName: "", Suffix: "" });
+  const claim = (ClpSegmentIndex: number, Patient: object, more: object) => ({
+    ClpSegmentIndex,
+    Patient,
+    DateServiceFrom: "2027-01-04",
+    DateServiceTo: "2027-01-04",
+    Paid: 60,
+    UnknownAmounts: [],
+    IsEntered: false,
+    MayBeEntered: false,
+    IsSupplemental: false,
+    CarcHolds: [],
+    Procedures: [],
+    Claim: null,
+    Sums: null,
+    UnsentClaims: [],
+    ...more,
+  });
+  const reason = (Descript: string, Amount: number) => ({
+    Group: { Code: "CO", Descript: "Contractual Obligations" },
+    Reason: { Code: "45", Descript },
+    Amount,
+    UnknownAmounts: [],
+  });
+  const matched = (ClaimNum: number, ClaimStatus: string) => ({
+    ClaimNum,
+    PatNum: 912,
+    ClinicNum: null,
+    ClaimType: "P",
+    ClaimStatus,
+  });
+  return [
+    claim(10, name("Mockup", "Ada"), {
+      IsEntered: true,
+      Claim: matched(81, "R"),
+      Sums: { InsPayEst: 70, InsPayAmt: 60, WriteOffEst: 12, WriteOff: 12 },
+      UnsentClaims: [{ ClaimNum: 82, ClaimStatus: "H", PlanNum: 2 }],
+      Procedures: [
+        { SegmentIndex: 12, CodeBilled: "EX001", Adjustments: [] },
+        {
+          SegmentIndex: 14,
+          CodeBilled: "EX002",
+          Adjustments: [reason("Above the allowed fee", 12), reason("Copay", 8)],
+        },
+      ],
+    }),
+    claim(20, name("Stencil", "Dan"), {
+      Claim: matched(83, "S"),
+      Procedures: [{ SegmentIndex: 22, CodeBilled: "EX003", Adjustments: [] }],
+      CarcHolds: [{ Group: "CO", Reason: "97", SegmentIndex: 22 }],
+    }),
+    claim(30, name("Nobody", "Pat"), {}),
+  ];
+};
+
+test("the claims of a marked ERA: what came of each, why less was paid, and what the next insurance still gets", async () => {
+  answers["GET /etranss/700/Era"] = () => ({
+    Choices: [],
+    ChoicesWords: null,
+    Message: { TransactionSet: "0001", Claims: claimsOf() },
+  });
+  answers["POST /etranss/700/NextInsuranceClaims"] = ({ Answers }) =>
+    Answers
+      ? { ClaimNums: [82], Sent: [82] }
+      : refuse(409, "question", {
+          question: {
+            code: "next_insurance_claims",
+            text: "Send the claims of the next insurance?",
+            choices: [
+              { value: "WaitingToSend", label: "Change to waiting to send" },
+              { value: "Send", label: "Send now" },
+            ],
+          },
+        });
+  const grid = await open("eras-automatically-processed", "ERAs Automatically Processed");
+  const mark = (text: string, at: HTMLElement) =>
+    fireEvent.pointerDown(within(at).getByText(text).closest("[role=row]")?.firstElementChild as Element, {
+      pointerType: "mouse",
+      button: 0,
+    });
+  mark("Mockup, Ada", grid);
+  const claims = await screen.findByRole("grid", { name: "Claims of this ERA" });
+  const row = (text: string) => within(claims).getByText(text).closest("[role=row]")?.textContent;
+  expect(row("Mockup, Ada")).toContain("60.0070.0060.0010.0012.0012.000.00");
+  expect(row("Stencil, Dan")).toContain("CO-97 on procedure EX003");
+  expect(row("Nobody, Pat")).toContain("No Claim Attached");
+  const next = () => screen.getByRole("button", { name: /^Process Unsent Claims/ });
+  expect(next().getAttribute("aria-disabled")).toBe("true");
+  mark("Stencil, Dan", claims);
+  await screen.findByText("The payer gives no reasons for this claim.");
+  expect(next().getAttribute("aria-disabled")).toBe("true");
+  mark("Mockup, Ada", claims);
+  const reasons = await screen.findByRole("grid", { name: "Claim Procedure Adjustments" });
+  expect(within(reasons).getByText("Above the allowed fee").closest("[role=row]")?.textContent).toContain("1EX002");
+  await expectNoAxeFaults();
+  fireEvent.click(next());
+  const question = await screen.findByRole("dialog");
+  fireEvent.click(within(question).getByText("Send now"));
+  const ok = within(question).queryByRole("button", { name: "OK" });
+  if (ok) fireEvent.click(ok);
+  await screen.findByText("1 claim of the next insurance sent");
+  expect(asked.filter(({ name }) => name.endsWith("NextInsuranceClaims")).map(({ body }) => body)).toEqual([
+    { ClpSegmentIndex: 10, ClaimNum: 81 },
+    { ClpSegmentIndex: 10, ClaimNum: 81, Answers: { next_insurance_claims: "Send" } },
+  ]);
+});

@@ -171,6 +171,15 @@
   gap: var(--space-3);
 }
 
+.pictures figure {
+  margin: 0;
+}
+
+.preview {
+  max-height: 64px;
+  border-radius: var(--corner-card);
+}
+
 .pictures img {
   max-width: 100%;
   border-radius: var(--corner-card);

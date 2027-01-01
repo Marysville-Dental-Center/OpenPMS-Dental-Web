@@ -10,9 +10,9 @@ import { CheckField, ChoiceField, RadioField, TextField } from "../../ui/Field";
 import { Panel, Section } from "../../ui/Panel";
 import styles from "./ChoicesPanel.module.css";
 import { ConditionsEditor } from "./ConditionsEditor";
-import { type Choices, counts, type Definition, has, isByPatient, type Option } from "./choices";
+import { asksForAddresses, type Choices, counts, type Definition, has, isByPatient, type Option } from "./choices";
 import { type Condition, type Draft, draftOf, isOffered, readDraft } from "./conditions";
-import type { Named, Names } from "./names";
+import type { Named, Names, Which } from "./names";
 import { PeriodRow } from "./PeriodRow";
 import { headOf, optionName, valueName } from "./words";
 
@@ -130,6 +130,13 @@ export function ChoicesPanel({
             onChange={setDrafts}
           />
         )}
+        {asksForAddresses(definition) && (
+          <CheckField
+            label="Include address information (mostly too wide for a printout)"
+            checked={choices.addresses === true}
+            onChange={(addresses) => change({ addresses: addresses || undefined })}
+          />
+        )}
         {options.map((option) => (
           <OptionField
             key={option.Name}
@@ -140,6 +147,7 @@ export function ChoicesPanel({
             }
             value={choices.options[option.Name] ?? used?.[option.Name] ?? option.Default}
             names={names}
+            which={whichOf[`${definition.Report}.${option.Name}`]}
             year={today.slice(0, 4)}
             onChange={(value) => change({ options: { ...choices.options, [option.Name]: value } })}
           />
@@ -239,16 +247,24 @@ const numbersOf: Readonly<Record<string, (names: Names) => readonly Named[]>> = 
   ],
 };
 
+/** Where a window offers other definitions than the others do. */
+const whichOf: Readonly<Record<string, Which>> = {
+  "TreatmentFinder.BillingTypes": { withHidden: true },
+  "HiddenPaySplits.UnearnedTypes": { withHidden: true, isMarked: true },
+};
+
 function OptionField({
   option: { Name, Kind, Values, Category },
   value,
   names,
+  which,
   year,
   onChange,
 }: {
   option: Option;
   value: unknown;
   names: Names;
+  which: Which | undefined;
   year: string;
   onChange: (value: unknown) => void;
 }) {
@@ -297,7 +313,9 @@ function OptionField({
         title={label}
         all="All"
         from={
-          Kind === "Users" ? [{ number: 0, name: "Unassigned" }, ...names.users] : names.definitions(Category ?? "")
+          Kind === "Users"
+            ? [{ number: 0, name: "Unassigned" }, ...names.users]
+            : names.definitions(Category ?? "", which)
         }
         chosen={Array.isArray(value) ? (value as readonly number[]) : undefined}
         onChange={onChange}

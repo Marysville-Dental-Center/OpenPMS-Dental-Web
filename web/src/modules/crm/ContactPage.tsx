@@ -208,7 +208,7 @@ function Known({ contact, etag, isForText }: { contact: Contact; etag: string | 
             liveCall={liveCall}
             onVersions={(NoteNum) => void open(<VersionsPanel NoteNum={NoteNum} around={around} onClose={close} />)}
             onPictures={(TextNum, pictures) =>
-              void open(<PicturesPanel TextNum={TextNum} pictures={pictures} onClose={close} />)
+              void open(<PicturesPanel TextNum={TextNum} PatNum={PatNum ?? null} pictures={pictures} onClose={close} />)
             }
           />
         </div>

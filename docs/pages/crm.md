@@ -37,10 +37,12 @@ in the header, and the page of one contact. Calling comes with the phone.
 | Assigned to, Follow up | Each saves by itself. A follow-up without a time is at 9 AM, and at most two years ahead |
 | Send a text | Counted as the text service does: 160 letters, or 70 with others than the basic set, and above that one picture message. Before and after each text the server is asked whether one may go: a STOP, the chart's Text OK, a number that takes none, and the day's limit say so in place of the box; in quiet hours the button is Send anyway |
 | | What was written stays until the text went. When no answer came it says so, and the same text sent again goes once at most |
+| | **Picture...**: a JPEG, PNG, GIF or BMP goes with the words. It is turned as the camera meant, made small enough for the line, and nothing that the camera wrote beside it goes along. A line that takes no pictures says so |
 | | Templates; those that fill in a patient's details want a chart. Another line, where the practice has several |
 | Asked not to be texted? | Records it, with how they asked. Only a START from their phone takes it back |
 | History | Newest first, by 50: calls, voicemails, texts with their state, emails, faxes, notes and changes. Notes stand on the call or text they are about |
 | Play | A voicemail, or the recording of a call that has one; for calls with the permission Listen to Call Recordings. The sound is fetched when one presses Play and kept only while it plays |
+| Picture | Those of a text beside the history. With a chart linked each can be saved as a photo in a category of the chart's images, with the permission Image Create |
 | Save note | Is about the call going on now, or the one that waits for a note, and then clears that from the inbox. Put in inbox saves the note and puts the contact there |
 | Edit, Earlier versions... | One's own notes; those of others with the permission Commlog Edit |
 | Details | Names, email, birth date, address, how they heard of us. Only what was changed is sent, so nobody's entry is taken back |
@@ -54,7 +56,7 @@ Permission: Communication Contacts, Notes and Inbox. Without it the page says so
 
 `listCommInbox`, `countCommInbox`, `handleCommInboxContact`, `classifyCommContact`, `markCommContactNotAFit`, `reopenCommInboxItem`, `listCommLiveCalls`, `searchCommContacts`, `createCommContact`,
 `listCommCalls`, `listCommVoicemails`, `getCommStatus`, `getCommSettings`. For one contact: `getCommContact`, `updateCommContact`, `listCommContactTimeline`, `listCommTexts`, `getCommTextMedia`,
-`sendCommText`, `checkCommTextable`, `createCommOptOut`, `listCommLines`, `listWorkflowTemplates`, `previewWorkflowTemplate`, `createCommNote`, `getCommNote`, `updateCommNote`, `listCommNoteRevisions`,
+`sendCommText`, `uploadDocumentFile`, `createDocument`, `checkCommTextable`, `createCommOptOut`, `listCommLines`, `listWorkflowTemplates`, `previewWorkflowTemplate`, `createCommNote`, `getCommNote`, `updateCommNote`, `listCommNoteRevisions`,
 `mergeCommContacts`, `listCommContactPatientMatches`, `linkCommContactPatient`, `unlinkCommContactPatient`, `createCommContactPatient`, `assignCommCallNumber`, `getCommVoicemailAudio`, `getCommCall`, `getCommCallRecording`.
 
 ## The page
@@ -75,5 +77,4 @@ Permission: Communication Contacts, Notes and Inbox. Without it the page says so
 | The contact was a window | It is a page, and each line of its history has its own buttons |
 | Texts that belong together stood under a head, the oldest first | One line each, the newest first, as everything else |
 | The times of the quiet hours stood beside the box | Only that there are some now |
-| Picture... to send one | Not yet |
 | Play, Stop | Play is beside each voicemail and call, and in the menu of their lists. What plays has its own bar at the foot, with pause and the place in it |

@@ -28,8 +28,11 @@ export interface Length {
   isEmpty: boolean;
 }
 
-/** One text holds 160 letters of the basic set, or 70 when another one is among them. A longer one goes as a picture message, never split. */
-export function lengthOf(typed: string): Length {
+/**
+ * One text holds 160 letters of the basic set, or 70 when another one is among them. A longer one goes as a picture message, never split, and so
+ * does one with a picture.
+ */
+export function lengthOf(typed: string, hasPicture = false): Length {
   const text = composed(typed);
   const letters = [...text];
   const count = letters.length.toLocaleString("en-US");
@@ -42,7 +45,13 @@ export function lengthOf(typed: string): Length {
     };
   if (letters.length > most)
     return { words: `Too long: ${count} of ${most.toLocaleString("en-US")} characters.`, isProblem: true, isEmpty };
-  if (isEmpty) return { words: "", isProblem: false, isEmpty };
+  if (isEmpty)
+    return {
+      words: hasPicture ? "Goes as a picture message (MMS); write the words too." : "",
+      isProblem: false,
+      isEmpty,
+    };
+  if (hasPicture) return { words: "Goes as a picture message (MMS)", isProblem: false, isEmpty };
   const isBasic = letters.every((one) => basic.has(one) || double.has(one));
   const units = isBasic ? letters.reduce((sum, one) => sum + (double.has(one) ? 2 : 1), 0) : letters.length;
   const room = isBasic ? 160 : 70;

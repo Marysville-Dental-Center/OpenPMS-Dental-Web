@@ -16,6 +16,7 @@ import styles from "./ClaimsList.module.css";
 import { piecesOf } from "./mail";
 import type { Line } from "./table";
 import { recordsOf, textAt } from "./uds";
+import { useSingleLabels } from "./useSingleLabels";
 import type { ListProps, Work } from "./work";
 
 /** The labels of this report begin a little higher on the sheet than others. */
@@ -36,6 +37,7 @@ function List({ title, sheet, running }: ListProps) {
   const { select } = usePatient();
   const router = useRouter();
   const writeLetters = useLettersForMany();
+  const single = useSingleLabels();
   if (!table) return null;
   const at = table.Columns.findIndex(({ Key }) => Key === "PatNum");
   const numberOf = (line: Line) => Number(line.cells[at]);
@@ -102,9 +104,13 @@ function List({ title, sheet, running }: ListProps) {
             <Button kind="primary" onPress={labels}>
               Labels
             </Button>
+            <Button busy={single.isBusy} onPress={() => void single.print([...new Set(chosen.map(numberOf))])}>
+              Single Labels
+            </Button>
             <Button onPress={letters}>Letters</Button>
           </MarkedBar>
         )}
+        {single.paper}
       </div>
     </div>
   );

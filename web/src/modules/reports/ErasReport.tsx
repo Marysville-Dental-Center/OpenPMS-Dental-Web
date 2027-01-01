@@ -18,6 +18,7 @@ import { Grid } from "../../ui/grid/Grid";
 import { MarkedBar } from "../../ui/MarkedBar";
 import { PickManyField } from "../../ui/PickField";
 import styles from "./ClaimsList.module.css";
+import { EraClaims } from "./EraClaims";
 import { ListReport, sheetOf, useOpened } from "./ListReport";
 import type { Names } from "./names";
 import { PeriodRow } from "./PeriodRow";
@@ -104,6 +105,12 @@ export function ErasReport({ names }: { names: Names }) {
   const [trace, setTrace] = useState("");
   const range = rangeIn(address) ?? { from: addDays(today, -7), to: today };
   const chosen = posted.filter(({ value }) => address.posted?.split(",").includes(value)).map(({ value }) => value);
+  const hasClinics = !isPrefOn(names.lists.Prefs, "EasyNoClinics");
+  // As in the window only where the list shows the clinics.
+  const asksForClinics = hasClinics && isPrefOn(names.lists.Prefs, "EraShowStatusAndClinic");
+  const clinics = asksForClinics
+    ? names.clinics.filter(({ number }) => address.clinics?.split(",").includes(String(number)))
+    : [];
   const isOn = (name: string, usual: boolean) => (address[name] === undefined ? usual : address[name] === "1");
   const [acknowledged, preauths, zeros] = [isOn("acknowledged", false), isOn("preauths", true), isOn("zeros", true)];
   const change = (next: Record<string, string | undefined>) => setAddress(next, { replace: true });
@@ -119,6 +126,7 @@ export function ErasReport({ names }: { names: Names }) {
         ...(carrier && { CarrierName: carrier }),
         ...(trace && { TransRefNum: trace }),
         ...(chosen.length > 0 && { AutoProcessed: chosen }),
+        ...(clinics.length > 0 && { ClinicNums: clinics.map(({ number }) => number) }),
         ...(acknowledged && { Acknowledged: true }),
         ...(!preauths && { Preauths: false }),
         ...(!zeros && { ZeroPayments: false }),
@@ -133,7 +141,6 @@ export function ErasReport({ names }: { names: Names }) {
   const tell = useTell();
   const router = useRouter();
 
-  const hasClinics = !isPrefOn(names.lists.Prefs, "EasyNoClinics");
   const sheet = eras && sheetOf(title, eras, ({ EtransNum }) => EtransNum ?? 0, columnsOf(names, hasClinics));
   const selected = new Set(sheet?.lines.filter(({ key }) => marked.has(key)).map(({ key }) => key));
   const open = (key: string) => router.history.push(`/insurance/eras?era=${key}`);
@@ -155,6 +162,7 @@ export function ErasReport({ names }: { names: Names }) {
       range={range}
       said={[
         ...posted.filter(({ value }) => chosen.includes(value)).map(({ text }) => text),
+        ...clinics.map(({ name }) => name),
         ...(acknowledged ? ["With acknowledged ERAs"] : []),
       ]}
       names={names}
@@ -178,6 +186,19 @@ export function ErasReport({ names }: { names: Names }) {
               onChange={(next) => change({ posted: next.size > 0 ? [...next].join(",") : undefined })}
             />
           </span>
+          {asksForClinics && (
+            <span className={styles.pick}>
+              <PickManyField
+                label="Clinics"
+                labelHidden
+                none="All clinics"
+                things="clinics"
+                values={new Set(clinics.map(({ number }) => number))}
+                choices={names.clinics.map(({ number, name }) => ({ value: number, text: name }))}
+                onChange={(next) => change({ clinics: next.size > 0 ? [...next].join(",") : undefined })}
+              />
+            </span>
+          )}
           <CheckField
             label="Show Acknowledged"
             checked={acknowledged}
@@ -231,6 +252,7 @@ export function ErasReport({ names }: { names: Names }) {
           </div>
         </div>
       )}
+      {selected.size === 1 && <EraClaims key={[...selected][0]} EtransNum={Number([...selected][0])} names={names} />}
     </ListReport>
   );
 }

@@ -16,6 +16,7 @@ addSupplyOrderItems
 addToSuperFamily
 adjustSupplyStock
 adoptPatientFiles
+applyNextInsuranceClaims
 applyProcedureCodeImport
 applyRecallTypeInterval
 archiveTaskList

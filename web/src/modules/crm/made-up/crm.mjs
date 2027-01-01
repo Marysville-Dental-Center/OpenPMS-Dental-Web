@@ -407,6 +407,7 @@ export function makeCrm({ start = Date.now(), refuse, sound }) {
           CanText: true,
           CanFax: false,
           IsDefaultForTexts: true,
+          MaxPictureBytes: 1_000_000,
           State: "Ok",
         },
       ],

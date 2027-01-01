@@ -14,6 +14,7 @@ import { ChoiceField, NoteField, TextField } from "../../ui/Field";
 import { MenuButton } from "../../ui/Menu";
 import styles from "./Contact.module.css";
 import { wordsFor } from "./parts";
+import { NoPicture, pictureTypes, readyToSend, withPicture } from "./picture";
 import { composed, lengthOf, mayText, type Outcome, outcomeOf, refusalOf } from "./texts";
 import { useReread } from "./use-contact";
 import { type Around, type Contact, oneLine, phoneText } from "./words";
@@ -53,37 +54,72 @@ export function TextCard({
   const templates = (useApi("listWorkflowTemplates", { Query: { Channel: "Text" } }).data?.data.Items ?? []).toSorted(
     (one, other) => (one.Name ?? "").localeCompare(other.Name ?? "", "en-US"),
   );
-  useUnsaved(words.trim() !== "" && !send.isSaving);
+  /** One that is chosen. `null` while it is made ready. */
+  const [picture, setPicture] = useState<{ name: string; file: Blob | null } | null>(null);
+  const [noPicture, setNoPicture] = useState("");
+  const chooser = useRef<HTMLInputElement>(null);
+  /** The one that was chosen last counts, also when it is ready before another. */
+  const newest = useRef(0);
+  useUnsaved((words.trim() !== "" || picture !== null) && !send.isSaving);
   useEffect(() => {
     if (isFirst) box.current?.querySelector("textarea")?.focus();
   }, [isFirst]);
 
-  const length = lengthOf(words);
+  const length = lengthOf(words, picture !== null);
   // The next check knows better than the text that was refused before it.
   const state = mayText(
     check.data?.data,
     check.dataUpdatedAt > at ? undefined : outcome?.refused,
     known?.some(({ CanText }) => CanText),
   );
-  const isBlocked = length.isEmpty || length.isProblem || state.isBlocked;
+  const isBlocked = length.isEmpty || length.isProblem || state.isBlocked || picture?.file === null;
   const from = lines.find(({ LineNum }) => LineNum === line) ?? lines.find((one) => one.IsDefaultForTexts) ?? lines[0];
+  const mostBytes = from?.MaxPictureBytes ?? 0;
+  const noRoom = mostBytes > 0 ? undefined : "The texting line takes no pictures.";
+  const choose = async (chosen: File | undefined) => {
+    if (!chosen) return;
+    newest.current += 1;
+    const number = newest.current;
+    setNoPicture("");
+    setPicture({ name: chosen.name, file: null });
+    try {
+      const file = await readyToSend(chosen, mostBytes);
+      if (number === newest.current) setPicture({ name: chosen.name, file });
+    } catch (error) {
+      if (number !== newest.current) return;
+      setPicture(null);
+      setNoPicture(error instanceof NoPicture ? error.message : "This file can't be read as a picture.");
+    }
+  };
+  const takeAway = () => {
+    newest.current += 1;
+    setPicture(null);
+  };
+  /** The same words with the same picture are the same text, so that one whose answer was lost goes once. */
+  const made = useRef<{ of: string; picture: Blob; form: FormData } | null>(null);
   const sendIt = async () => {
     if (isBlocked || send.isSaving) return;
-    const inputs = {
-      Body: {
-        ContactNum,
-        Body: composed(words),
-        ...(lines.length > 1 && from && { LineNum: from.LineNum }),
-        ...(state.isQuiet && { AllowQuietHours: true }),
-      },
+    const text = {
+      ContactNum,
+      Body: composed(words),
+      ...(lines.length > 1 && from && { LineNum: from.LineNum }),
+      ...(state.isQuiet && { AllowQuietHours: true }),
     };
+    const file = picture?.file;
+    if (file && (made.current?.of !== JSON.stringify(text) || made.current.picture !== file))
+      made.current = { of: JSON.stringify(text), picture: file, form: withPicture(text, file) };
+    // The types know only a text without a picture.
+    const inputs = { Body: file ? (made.current?.form as unknown as typeof text) : text };
     const all = textOf(inputs);
     if (open.isAnother(all) && !(await ask(sendThisToo))) return;
     const saved = await send.save(inputs);
     open.went(all, saved.ok ? null : saved.error);
     const came = saved.ok ? outcomeOf(saved.data, around) : refusalOf(saved.error);
     setOutcome(came);
-    if (came.isDone) setWords("");
+    if (came.isDone) {
+      setWords("");
+      takeAway();
+    }
     if (saved.ok) await reread();
     else void memory.invalidateQueries({ queryKey: ["checkCommTextable"] });
   };
@@ -134,6 +170,36 @@ export function TextCard({
                 }}
               />
             </div>
+            {picture && (
+              <div className={styles.row}>
+                {picture.file ? (
+                  <Preview file={picture.file} />
+                ) : (
+                  <span role="status">Getting the picture ready...</span>
+                )}
+                <span className={styles.quiet}>{picture.name}</span>
+                <Button kind="subtle" why={send.isSaving ? "It is being sent." : undefined} onPress={takeAway}>
+                  Remove Picture
+                </Button>
+              </div>
+            )}
+            {noPicture && (
+              <p role="alert" className={styles.problem}>
+                {noPicture}
+              </p>
+            )}
+            <input
+              ref={chooser}
+              hidden
+              type="file"
+              aria-label="Picture for the text"
+              accept={pictureTypes.join(",")}
+              onChange={({ target }) => {
+                void choose(target.files?.[0]);
+                // The same one can be chosen again.
+                target.value = "";
+              }}
+            />
             <div className={styles.row}>
               {templates.length > 0 && (
                 <MenuButton
@@ -160,6 +226,14 @@ export function TextCard({
                   onChange={setLine}
                 />
               )}
+              <Button
+                icon="attach"
+                why={noRoom ?? (send.isSaving ? "The text is being sent." : undefined)}
+                {...missing("TextMessageSend")}
+                onPress={() => chooser.current?.click()}
+              >
+                Picture...
+              </Button>
               <span className={length.isProblem ? styles.problem : styles.quiet}>{length.words}</span>
               <span className={styles.end}>
                 <Button
@@ -171,7 +245,9 @@ export function TextCard({
                         ? length.words
                         : state.isBlocked
                           ? state.message
-                          : undefined
+                          : picture?.file === null
+                            ? "The picture isn't ready yet."
+                            : undefined
                   }
                   {...missing("TextMessageSend")}
                   onPress={() => void sendIt()}
@@ -208,6 +284,16 @@ export function TextCard({
       </div>
     </Card>
   );
+}
+
+function Preview({ file }: { file: Blob }) {
+  const [address, setAddress] = useState<string>();
+  useEffect(() => {
+    const made = URL.createObjectURL(file);
+    setAddress(made);
+    return () => URL.revokeObjectURL(made);
+  }, [file]);
+  return address ? <img className={styles.preview} src={address} alt="What goes with the text" /> : null;
 }
 
 /** They said so on the phone or here. Only they can take it back. */

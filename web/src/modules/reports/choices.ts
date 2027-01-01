@@ -29,6 +29,8 @@ export interface Choices {
   text?: string | undefined;
   /** Only this one. It isn't in the address either. */
   patient?: number | undefined;
+  /** With the addresses, in the two reports that leave them out by themselves. */
+  addresses?: boolean | undefined;
   options: Readonly<Record<string, unknown>>;
 }
 
@@ -38,7 +40,18 @@ export const has = ({ Fields }: Definition, name: Schemas["ReportField"]["Name"]
 export const goesByAge = ({ Report }: Definition): boolean => Report === "OutstandingInsClaims";
 
 /** The reports whose windows could show one patient's rows alone. */
-export const isByPatient = ({ Report }: Definition): boolean => Report === "DynamicPayPlanOvercharged";
+export const isByPatient = ({ Report }: Definition): boolean =>
+  Report === "DynamicPayPlanOvercharged" || Report === "ProcOverpaid";
+
+/** Good for letters, and too wide for most papers: so their windows ask whether they are wanted. */
+const ofAddresses: Readonly<Record<string, readonly string[]>> = {
+  NewPatients: ["Preferred", "Address", "Address2", "City", "State", "Zip"],
+  ReferralAnalysis: ["Title", "Address", "Address2", "City", "State", "Zip", "Specialty"],
+};
+export const asksForAddresses = ({ Report }: Definition): boolean => Report in ofAddresses;
+/** Without them they are still in files, and among the columns of the list. */
+export const isLeftOut = ({ Report }: Definition, { addresses }: Choices, column: string): boolean =>
+  !addresses && (ofAddresses[Report]?.includes(column) ?? false);
 
 /** What is chosen there is kept by the page alone. */
 export const isOnlyHere = (option: Option): boolean => !isInAddress(option);
@@ -103,6 +116,7 @@ export function fromAddress(definition: Definition, address: InAddress): Choices
     asOf: has(definition, "AsOf") && asOf ? rangeIn({ from: asOf, to: asOf })?.from : undefined,
     clinics: has(definition, "ClinicNums") ? numbers(address.clinics) : undefined,
     provs: has(definition, "ProvNums") ? numbers(address.providers) : undefined,
+    ...(asksForAddresses(definition) && address.addresses === "1" && { addresses: true }),
     options,
   };
 }
@@ -119,6 +133,7 @@ export function toAddress(definition: Definition, choices: Choices): InAddress {
     asOf: choices.asOf,
     clinics: list(choices.clinics),
     providers: list(choices.provs),
+    ...(asksForAddresses(definition) && { addresses: choices.addresses ? "1" : undefined }),
     ...Object.fromEntries(
       definition.Options.filter(isInAddress).map(({ Name }) => {
         const value = choices.options[Name];

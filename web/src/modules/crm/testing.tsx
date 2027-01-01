@@ -16,6 +16,14 @@ const say = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json" },
   });
 
+/** jsdom's own Blob has no `text`. */
+const textIn = (blob: Blob) =>
+  new Promise<string>((done) => {
+    const reader = new FileReader();
+    reader.onload = () => done(String(reader.result));
+    reader.readAsText(blob);
+  });
+
 /** December 31, 2026, 9:12 AM in the practice. */
 export const now = new Date("2026-12-31T17:12:00Z");
 
@@ -25,6 +33,11 @@ export function serve(granted: readonly string[] = ["CommContacts"]) {
   const own: Record<string, (given: Record<string, unknown>) => unknown> = {};
   const User = { UserNum: 1, UserName: "Fran" };
   const lists: Record<string, object[]> = {
+    Defs: [
+      { DefNum: 601, Category: "ImageCats", ItemName: "Photos", ItemValue: "", ItemOrder: 0, IsHidden: false },
+      { DefNum: 602, Category: "ImageCats", ItemName: "Letters", ItemValue: "", ItemOrder: 1, IsHidden: false },
+      { DefNum: 603, Category: "ImageCats", ItemName: "Old", ItemValue: "", ItemOrder: 2, IsHidden: true },
+    ],
     Userods: [
       { UserNum: 1, UserName: "Fran" },
       { UserNum: 2, UserName: "Lena" },
@@ -51,29 +64,41 @@ export function serve(granted: readonly string[] = ["CommContacts"]) {
     "GET /auth/me": () => ({ User, Permissions: granted.map((PermType) => ({ PermType })) }),
     "GET /capabilities": () => ({ TimeZone: "America/Los_Angeles" }),
   };
-  vi.stubGlobal("fetch", async (address: string, { method = "GET", body }: { method?: string; body?: string }) => {
-    const { pathname, searchParams } = new URL(address, "http://localhost");
-    const name = `${method} ${pathname.replace("/api/v1", "")}`;
-    if (name === "GET /referencedata")
-      return say({
-        Items: (searchParams.get("Lists") ?? "")
-          .split(",")
-          .map((Name) => ({ Name, Version: "1", Rows: lists[Name] ?? [] })),
-        ServerDateTime: now.toISOString(),
-      });
-    const given: Record<string, unknown> = body ? JSON.parse(body) : Object.fromEntries(searchParams);
-    const nums = [...name.matchAll(/\/(\d+)/g)].map(([, number]) => Number(number));
-    const route = name.replace(/\/\d+/g, "/{}");
-    if (name in frame) return say(own[name] ? await own[name](given) : frame[name]?.());
-    asked.push({ name, given });
-    try {
-      const answer = own[name] ? own[name](given) : routes[route]?.({ nums, given, user: 1 });
-      return answer instanceof Response ? answer : say(answer);
-    } catch (refused) {
-      if (refused instanceof Response) return refused;
-      throw refused;
-    }
-  });
+  vi.stubGlobal(
+    "fetch",
+    async (address: string, { method = "GET", body }: { method?: string; body?: string | FormData }) => {
+      const { pathname, searchParams } = new URL(address, "http://localhost");
+      const name = `${method} ${pathname.replace("/api/v1", "")}`;
+      if (name === "GET /referencedata")
+        return say({
+          Items: (searchParams.get("Lists") ?? "")
+            .split(",")
+            .map((Name) => ({ Name, Version: "1", Rows: lists[Name] ?? [] })),
+          ServerDateTime: now.toISOString(),
+        });
+      const parts = body instanceof FormData ? body : null;
+      // Of one with a file: what is said of it, and the file under "file".
+      const given: Record<string, unknown> = parts
+        ? {
+            ...JSON.parse(await textIn((parts.get("Text") ?? parts.get("Document")) as Blob)),
+            file: parts.get("Picture") ?? parts.get("File"),
+          }
+        : body
+          ? JSON.parse(body as string)
+          : Object.fromEntries(searchParams);
+      const nums = [...name.matchAll(/\/(\d+)/g)].map(([, number]) => Number(number));
+      const route = name.replace(/\/\d+/g, "/{}");
+      if (name in frame) return say(own[name] ? await own[name](given) : frame[name]?.());
+      asked.push({ name, given });
+      try {
+        const answer = own[name] ? own[name](given) : routes[route]?.({ nums, given, user: 1 });
+        return answer instanceof Response ? answer : say(answer);
+      } catch (refused) {
+        if (refused instanceof Response) return refused;
+        throw refused;
+      }
+    },
+  );
   vi.stubGlobal(
     "EventSource",
     class extends EventTarget {

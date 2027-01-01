@@ -6,6 +6,9 @@ import type { Sheet } from "./file";
 import styles from "./Paper.module.css";
 import { headingOf, isSum } from "./table";
 
+/** As wide on the screen as what still reads well on paper that stands upright. */
+const upright = 860;
+
 export function Paper({
   title,
   lines,
@@ -16,9 +19,13 @@ export function Paper({
   lines: readonly string[];
   sheets: readonly Sheet[];
 }) {
+  // Across when it is too wide to stand upright. The print window can still turn it.
+  const isWide = sheets.some(
+    ({ columns }) => columns.reduce((sum, { width, isExtra }) => sum + (isExtra ? 0 : width), 0) > upright,
+  );
   // Beside the page, so that the page itself can stay away from the paper.
   return createPortal(
-    <div className={styles.paper} data-paper="">
+    <div className={styles.paper} data-paper="" data-across={isWide || undefined}>
       <h1>{title}</h1>
       {lines.map((line) => (
         <p key={line}>{line}</p>

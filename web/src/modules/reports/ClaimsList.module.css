@@ -73,3 +73,9 @@
     flex: 1 1 16rem;
   }
 }
+
+/* A list in a card below another one. */
+.claims {
+  display: flex;
+  max-height: 20rem;
+}

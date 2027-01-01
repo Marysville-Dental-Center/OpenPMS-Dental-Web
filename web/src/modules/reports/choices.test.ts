@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { type Definition, fromAddress, requestOf, toAddress } from "./choices";
+import { type Definition, fromAddress, isLeftOut, requestOf, toAddress } from "./choices";
 import { definitionList } from "./made-up/runs.mjs";
 import { type Opening, openings, takesPeriod } from "./opens";
 
@@ -89,4 +89,16 @@ test("with another view a question of Unearned Income isn't asked, since the API
   expect(asked()).toEqual({});
   expect(asked("Net")).toEqual({ ProvNums: [7], Options: { View: "Net", UnearnedTypes: [3] } });
   expect(asked("LineItems")).toEqual({ DateFrom: "2026-12-01", DateTo: "2026-12-31", Options: { View: "LineItems" } });
+});
+
+test("the addresses are asked for where the window asks, and are in the address of the page", () => {
+  const of = (Report: string) => ({ Report, Fields: [], Options: [] }) as unknown as Definition;
+  const [newPatients, others] = [of("NewPatients"), of("ActivePatients")];
+  const without = fromAddress(newPatients, {});
+  const all = fromAddress(newPatients, { addresses: "1" });
+  expect([without, all].map((one) => isLeftOut(newPatients, one, "City"))).toEqual([true, false]);
+  expect(isLeftOut(newPatients, without, "LName")).toBe(false);
+  expect(isLeftOut(others, fromAddress(others, {}), "City")).toBe(false);
+  expect(toAddress(newPatients, all)).toMatchObject({ addresses: "1" });
+  expect(toAddress(others, all)).not.toHaveProperty("addresses");
 });

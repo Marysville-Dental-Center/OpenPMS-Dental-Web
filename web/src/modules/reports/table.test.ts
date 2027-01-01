@@ -119,3 +119,10 @@ test("the audit trail has words of their own for some reports that are printed",
   expect(printed("TreatmentFinder")).toEqual({ Kind: "TreatmentFinderList" });
   expect(printed("AgingAR")).toEqual({ Kind: "Report", Report: "AgingAR" });
 });
+
+test("a list whose window begins with the day does so here", () => {
+  const one = made([column("PatNum", "Patient"), column("Patient", "Text"), column("Date", "Date")], []);
+  const ids = (report: string) => columnsOf(report, one, names).map(({ id }) => id);
+  expect(ids("Adjustments")).toEqual(["Date", "Patient"]);
+  expect(ids("ProcOverpaid")).toEqual(["Patient", "Date"]);
+});

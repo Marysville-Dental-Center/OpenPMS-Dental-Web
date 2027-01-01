@@ -16,6 +16,7 @@ POST	/supplyorders/{SupplyOrderNum}/AddItems	addSupplyOrderItems	save
 POST	/patients/{PatNum}/AddToSuperFamily	addToSuperFamily	save
 POST	/supplies/{SupplyNum}/Adjust	adjustSupplyStock	save
 POST	/documents/Adopt	adoptPatientFiles	save
+POST	/etranss/{EtransNum}/NextInsuranceClaims	applyNextInsuranceClaims	save
 POST	/procedurecodes/ApplyImport	applyProcedureCodeImport	save
 POST	/recalltypes/{RecallTypeNum}/ApplyInterval	applyRecallTypeInterval	save
 POST	/tasklists/{TaskListNum}/Archive	archiveTaskList	save

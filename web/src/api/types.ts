@@ -2034,6 +2034,7 @@ export interface Operations {
   addToSuperFamily: { Path: { PatNum: number }; Body: { SuperFamily?: number | null; WhenHeadOfAnother?: "MoveAll" | "Disband" }; Answer: Schemas["PatientFamily"] };
   adjustSupplyStock: { Path: { SupplyNum: number }; Body: { SupplyLotNum?: number | null; Quantity: number; Reason: string }; Answer: Schemas["Supply"] };
   adoptPatientFiles: { Body: { PatNum: number }; Answer: Schemas["DocumentsAdopted"] };
+  applyNextInsuranceClaims: { Path: { EtransNum: number }; Body: { ClpSegmentIndex: number; ClaimNum: number; Answers?: Schemas["ClaimAnswers"] }; Answer: { ClaimNums?: Array<number>; Sent?: Array<number> } };
   applyProcedureCodeImport: { Body: Schemas["ProcedureCodeImport"]; Answer: Schemas["ProcedureCodeImportResult"] };
   applyRecallTypeInterval: { Path: { RecallTypeNum: number }; Body: { IntervalBefore: Schemas["Interval"] }; Answer: { RecallsChanged: number } };
   archiveTaskList: { Path: { TaskListNum: number }; Body: {  }; Answer: Schemas["TaskListSaved"] };
@@ -3517,6 +3518,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   addToSuperFamily: ["POST", "/patients/{PatNum}/AddToSuperFamily"],
   adjustSupplyStock: ["POST", "/supplies/{SupplyNum}/Adjust"],
   adoptPatientFiles: ["POST", "/documents/Adopt"],
+  applyNextInsuranceClaims: ["POST", "/etranss/{EtransNum}/NextInsuranceClaims"],
   applyProcedureCodeImport: ["POST", "/procedurecodes/ApplyImport"],
   applyRecallTypeInterval: ["POST", "/recalltypes/{RecallTypeNum}/ApplyInterval"],
   archiveTaskList: ["POST", "/tasklists/{TaskListNum}/Archive"],

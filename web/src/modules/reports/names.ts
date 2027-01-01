@@ -12,6 +12,13 @@ export interface Named {
   name: string;
 }
 
+export interface Which {
+  /** Also those that are hidden, which then say so. */
+  withHidden?: boolean;
+  /** Only those with a value: of the types of unearned income the ones that the account doesn't show. */
+  isMarked?: boolean;
+}
+
 export interface Names {
   provider: (number: number) => string;
   clinic: (number: number) => string;
@@ -23,7 +30,7 @@ export interface Names {
   clinics: readonly Named[];
   users: readonly Named[];
   feeSchedules: readonly Named[];
-  definitions: (category: string) => readonly Named[];
+  definitions: (category: string, which?: Which) => readonly Named[];
   lists: NameLists;
 }
 
@@ -74,8 +81,13 @@ export function namesOf(lists: NameLists, own: Clinics = clinicsOf(lists)): Name
     feeSchedules: inOrder(lists.FeeScheds)
       .filter((one) => !one.IsHidden)
       .map((one) => ({ number: one.FeeSchedNum, name: one.Description })),
-    definitions: (category) =>
-      defsOf(lists.Defs, category).map((one) => ({ number: one.DefNum, name: one.ItemName || one.ItemValue })),
+    definitions: (category, { withHidden = false, isMarked = false } = {}) =>
+      defsOf(lists.Defs, category, { withHidden })
+        .filter(({ ItemValue }) => !isMarked || ItemValue !== "")
+        .map(({ DefNum, ItemName, ItemValue, IsHidden }) => ({
+          number: DefNum,
+          name: `${ItemName || ItemValue}${IsHidden ? " (hidden)" : ""}`,
+        })),
     lists,
   };
 }

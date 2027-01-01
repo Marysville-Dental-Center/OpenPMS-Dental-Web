@@ -35,6 +35,9 @@ written by the API when the report runs.
 - **No sum is worked out here**: sums of a table, of a group and over several tables come with the answer.
 - **The words** are those of the old windows (`words.ts`); a number becomes the name of the provider, clinic, definition or user. Numbers of records don't show where a name says it.
 - A double click on a row with a patient, or its menu, goes to the patient's account.
+- **The day stands first** where the old window began with it, as in Adjustments and Write-offs.
+- **Include address information** is a choice of New Patients and Referral Analysis, as in their windows. Without it the addresses are only in files.
+- **Paper** lies across where the columns are too wide for a sheet that stands upright. The print window can turn it.
 - **Print** prints a sheet made for paper by the browser, and not the page. Before it, `logPrinting` enters that the report was opened for printing, since only the browser knows whether paper came
   out; when that can't be entered, nothing is printed. When the web server draws lists on paper, it takes this over ([design.md](../design.md#10-printing-and-pdf)).
 - **Export** gives the rows as they are shown, all of them. What a spreadsheet would take for a formula gets an apostrophe before it, as in the Windows app.
@@ -163,16 +166,28 @@ These aren't run by `runReport`. They look as the others do (`ListReport.tsx`), 
 | Report | |
 |---|---|
 | Supply Usage (`FormSupplyUsageReport`, here `SupplyReport.tsx`) | The month before to begin with; by item, or by procedure code with how many procedures it was used for. Used less what was put back, with the cost of each movement, and the cost of all. `getSupplyUsageReport` |
-| ERAs Automatically Processed (`FormRpEraAutoProcessed`, here `ErasReport.tsx`) | The last 7 days to begin with; by carrier, check number, result, and with or without acknowledged ones, preauthorizations and payments of $0. **Acknowledge** takes the marked ones off the list. A double click opens the ERA with its claims, which stood in the same window. `getEraAutoProcessedReport`, `acknowledgeEras` |
+| ERAs Automatically Processed (`FormRpEraAutoProcessed`, here `ErasReport.tsx`) | The last 7 days to begin with; by carrier, check number, result, and with or without acknowledged ones, preauthorizations and payments of $0; by clinic where `EraShowStatusAndClinic` shows the clinics. **Acknowledge** takes the marked ones off the list. A double click opens the ERA. Below the list stand [the claims of the one that is marked](#the-claims-of-an-era). `getEraAutoProcessedReport`, `acknowledgeEras`, `getEraEdit`, `applyNextInsuranceClaims` |
 | Referred Procedure Tracking (`FormReferralProcTrack`, here `ReferredReport.tsx`) | The last month to begin with; completed ones on request. A double click opens the patient's Family, where the referral is edited. `listProceduresReferred` |
+
+### The claims of an ERA
+
+As in the two lower lists of `FormRpEraAutoProcessed`; here `EraClaims.tsx`.
+
+- **Each claim:** whether it was received, its type, day and clinic, what was estimated, paid and written off, whether it is a supplemental payment, whether the payer gave reasons, and whether other claims for the same work still wait. CARC Hold says why the server left it for a person.
+- **The reasons** of the chosen claim stand below, by procedure.
+- **Process Unsent Claims of the Next Insurance** asks what becomes of them: wait to be sent, send, print, or nothing. It is off until the claim is received, and says why. Claims to print are printed in Send Claims.
+- A double click opens the claim; the menu also has the account.
+- An old message with several payments has **Select EOB**.
 
 ## Smaller work in a list
 
 | Report | What can be done |
 |---|---|
 | Payment Plans Overcharged (`FormRpDPPOvercharged`, here `OverchargedList.tsx`) | **Fix** takes back what the marked items were charged too much, after a question: `offsetOverchargedPayPlans`, 100 at a time. It says what got no offset. Without a marked item nothing is done; the old window then took all. In **Choices** one can have only the selected patient's plans; the old window began with them |
+| Procedures Overpaid (`FormRpProcOverpaid`) | In **Choices** one can have only the selected patient's procedures; the old window began with them |
+| Hidden Payment Splits (`FormRpHiddenPaySplits`) | Only the types of unearned income that the account doesn't show can be chosen, also hidden ones |
 | Incomplete Procedure Notes (`FormRpProcNote`) | A double click opens the chart |
-| Treatment Finder (`FormRpTreatmentFinder`, here `FinderList.tsx`) | A double click opens the chart; the menu also has the family and the account. The amounts of the patient (I) and the family (F) stand in one cell; the address is only in files. **Labels** prints a sheet of 30 for the marked patients, each once. **Letters** fills one letter for each of them, prints them and asks whether to keep them (`app/letters`); one layout at a time, where the window took several |
+| Treatment Finder (`FormRpTreatmentFinder`, here `FinderList.tsx`) | A double click opens the chart; the menu also has the family and the account. The amounts of the patient (I) and the family (F) stand in one cell; the address is only in files. **Labels** prints a sheet of 30 for the marked patients, each once; **Single Labels** one after the other for a label printer, with the layout of the patient's mailing label. Hidden billing types can be chosen too. **Letters** fills one letter for each of them, prints them and asks whether to keep them (`app/letters`); one layout at a time, where the window took several |
 | Birthdays (`FormRpBirthday`, here `Birthdays.tsx`) | **Postcards**: the message with `?FName` (the preferred name, if there is one), `?AgeOrdinal` and `?Age`, how the first card reads, **Save Message** for everybody (`BirthdayPostcardMsg`), and then the cards, as many on a sheet as for recalls. Who has no address is named and gets none |
 
 ## Sums that don't meet, as in the Windows app
@@ -195,12 +210,6 @@ These say so at their address, with the way in the Windows app.
 | What | Why |
 |---|---|
 | EHR Patient Export | It writes a summary of care (CCD) for each patient, and the API gives none for one patient yet ([H1](../parity.md#operations-that-are-missing)) |
-
-In the Windows app only, for now:
-
-| Report | What one does in its list |
-|---|---|
-| Treatment Finder | A single label on a label printer |
 
 Labels and postcards are drawn by `web/src/app/post`, as in Recall. So birthday cards follow the same shift of the paper (`RecallAdjustRight`, `RecallAdjustDown`) and, one to a sheet, the same paper of 7 by 5 inches; the
 old window didn't shift them, and took 6 by 4 inches.

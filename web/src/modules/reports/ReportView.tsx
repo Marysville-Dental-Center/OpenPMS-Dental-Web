@@ -19,7 +19,17 @@ import { MenuButton, type MenuEntries } from "../../ui/Menu";
 import { Segments } from "../../ui/Segments";
 import { Empty, Failed, Loading } from "../../ui/States";
 import { ChoicesPanel } from "./ChoicesPanel";
-import { type Choices, counts, type Definition, fromAddress, has, isOnlyHere, requestOf, toAddress } from "./choices";
+import {
+  type Choices,
+  counts,
+  type Definition,
+  fromAddress,
+  has,
+  isLeftOut,
+  isOnlyHere,
+  requestOf,
+  toAddress,
+} from "./choices";
 import { type Condition, conditionWords } from "./conditions";
 import type { Sheet } from "./file";
 import { missingFor } from "./missing";
@@ -183,7 +193,11 @@ export function ReportView({
       />,
     );
 
-  const sheets = useSheets(running, definition, names);
+  const made = useSheets(running, definition, names);
+  const sheets = made.map((sheet) => ({
+    ...sheet,
+    columns: sheet.columns.map((one) => (isLeftOut(definition, choices, one.id) ? { ...one, isExtra: true } : one)),
+  }));
   const said = run ? saidOf(run, definition, names, hasClinics) : [];
   const isCurrent = run !== undefined && words === undefined;
   const days = run ? daysOf(run.Used) : "";

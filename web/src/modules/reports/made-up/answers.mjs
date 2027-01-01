@@ -73,6 +73,22 @@ const pressFor = (words, found) => [
 
 export const opened = [
   {
+    name: "The claims of an ERA",
+    address: "/reports/eras-automatically-processed",
+    steps: [
+      `(() => {
+        const mark = (list, text) => {
+          const rows = [...document.querySelectorAll('[role=grid][aria-label="' + list + '"] [role=row]')];
+          const cell = rows.find((one) => one.textContent.includes(text))?.querySelector("[role=gridcell]");
+          cell?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse", button: 0 }));
+        };
+        if (!document.querySelector('[role=grid][aria-label="Claims of this ERA"]')) mark("ERAs Automatically Processed", "(3)");
+        else mark("Claims of this ERA", "20");
+        return Boolean(document.querySelector('[role=grid][aria-label="Claims of this ERA"] [aria-selected=true]'));
+      })()`,
+    ],
+  },
+  {
     name: "Arranging the graphs",
     address: "/reports/graphs",
     steps: pressFor("Setup", 'section[aria-label="Arranging the graphs"]'),

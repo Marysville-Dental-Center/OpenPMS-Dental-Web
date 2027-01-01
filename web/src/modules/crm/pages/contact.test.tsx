@@ -253,3 +253,94 @@ test("a date of birth isn't emptied because another one was mistyped", async () 
   await screen.findByText(/^Please fix data entry errors first\. Date of birth: /);
   expect(saves()).toEqual([]);
 });
+
+/** The browser's drawing, which the test's has not: each try is smaller than the one before. */
+function drawing(sizes: number[]) {
+  const made: { width: number; quality: number | undefined }[] = [];
+  vi.stubGlobal("createImageBitmap", async () => ({ width: 3200, height: 1600, close: () => {} }));
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:picture");
+  vi.spyOn(URL, "revokeObjectURL").mockReturnValue();
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    fillRect: () => {},
+    drawImage: () => {},
+  } as unknown as null);
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(function (
+    this: HTMLCanvasElement,
+    done,
+    _,
+    quality,
+  ) {
+    made.push({ width: this.width, quality });
+    done(new Blob([new Uint8Array(sizes.shift() ?? 10)], { type: "image/jpeg" }));
+  });
+  return made;
+}
+const choosePicture = (name: string, type: string) =>
+  fireEvent.change(screen.getByLabelText("Picture for the text"), {
+    target: { files: [new File(["a made-up picture"], name, { type })] },
+  });
+
+test("a picture goes with the text, small enough for the line, and after a lost answer as the very same", async () => {
+  const made = drawing([2_000_000, 1_500_000, 900_000]);
+  const { own, saves } = serve(all);
+  open("/crm?contact=83");
+  await history();
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Picture..." }).getAttribute("aria-disabled")).toBeNull(),
+  );
+  choosePicture("plan.pdf", "application/pdf");
+  await screen.findByText("This file can't be used as a picture: choose a JPEG, PNG, GIF or BMP.");
+  choosePicture("parking.png", "image/png");
+  await screen.findByRole("img", { name: "What goes with the text" });
+  expect(made).toEqual([0.9, 0.8, 0.7].map((quality) => ({ width: 1600, quality })));
+  // A picture needs its words.
+  screen.getByText("Goes as a picture message (MMS); write the words too.");
+  type("Text", "Where to park.");
+  await expectNoAxeFaults();
+  own["POST /comm/texts"] = () => {
+    throw new TypeError("Failed to fetch");
+  };
+  press("Send text");
+  await screen.findByText(/^No answer came/);
+  delete own["POST /comm/texts"];
+  press("Send text");
+  expect(await screen.findByText(/^Sent at/)).toBeTruthy();
+  const [first, second] = saves().map(({ given }) => given);
+  expect(first).toMatchObject({ ContactNum: 83, Body: "Where to park." });
+  expect(first?.file).toHaveProperty("size", 900_000);
+  expect(second).toEqual(first);
+  expect(screen.queryByRole("img", { name: "What goes with the text" })).toBeNull();
+});
+
+test("a received picture is saved in a category of the chart's images, once in each", async () => {
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:picture");
+  vi.spyOn(URL, "revokeObjectURL").mockReturnValue();
+  const { own, asked } = serve([...all, "ImageCreate"]);
+  own["GET /comm/texts/73/media/0"] = () =>
+    new Response("a made-up picture", { headers: { "Content-Type": "image/png" } });
+  own["POST /documents/Files"] = ({ PatNum, FileKey, Sha256 }) => ({ PatNum, FileKey, Sha256, FileName: "one.png" });
+  own["POST /documents"] = (given) => ({ ...given, DocNum: 71 });
+  const contact = {
+    ContactNum: 83,
+    PatNum: 912,
+    Stage: "ExistingPatient",
+    DisplayName: "Nils Sample",
+    Phone: "+15035550183",
+  };
+  own["GET /comm/contacts/83"] = () => contact;
+  open("/crm?contact=83");
+  press("Picture", await waitFor(() => line(/Here is my insurance card/)));
+  const beside = await panel("Picture");
+  const save = await within(beside).findByRole("button", { name: "Save to the chart's images" });
+  const categories = within(beside).getByLabelText("Category for picture 1") as HTMLSelectElement;
+  expect([...categories.options].map(({ text }) => text)).toEqual(["Photos", "Letters"]);
+  await expectNoAxeFaults();
+  fireEvent.click(save);
+  await within(beside).findByText("Saved in Photos");
+  expect(save.getAttribute("aria-disabled")).toBe("true");
+  const [file, record] = ["POST /documents/Files", "POST /documents"].map(
+    (name) => asked.find((one) => one.name === name)?.given,
+  );
+  expect(file).toMatchObject({ Extension: ".png", Sha256: expect.stringMatching(/^[0-9a-f]{64}$/) });
+  expect(record).toMatchObject({ DocCategory: 601, FileName: "one.png", ImgType: "Photo", Sha256: file?.Sha256 });
+});
