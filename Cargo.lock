@@ -663,6 +663,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "helper-sensor"
+version = "0.0.0"
+dependencies = [
+ "helper-protocol",
+ "helper-sensor",
+ "sha2",
+]
+
+[[package]]
 name = "http"
 version = "1.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -1,0 +1,23 @@
+[package]
+name = "helper-sensor"
+description = "The part of the helper that talks to an X-ray sensor's driver, through TWAIN. A program of its own, for 64 and 32 bit."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# The made-up TWAIN manager and source, for tests. Never in a release.
+sim = []
+
+[dependencies]
+helper-protocol = { path = "../helper-protocol" }
+sha2 = "0.11.3"
+
+[dev-dependencies]
+helper-sensor = { path = ".", features = ["sim"] }
+
+[lints]
+workspace = true

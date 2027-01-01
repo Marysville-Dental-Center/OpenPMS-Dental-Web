@@ -27,6 +27,12 @@ License, version 3 or later):
   CodeBase/UI/UiTheme.Colors.cs
 - web/src/ui/icons.data.ts: the outlines "chart" and "chartFilled", from
   icons/custom/tooth_20.svg and icons/custom/tooth_filled_20.svg
+- crates/helper-sensor: the order of the calls to a TWAIN source, the numbers
+  and structures of TWAIN, how a source's faults are borne, how an image is put
+  together, and the made-up source of the tests, written anew in Rust after
+  ImagingDeviceManager/TwainProtocol, ImagingDeviceManager/Capture,
+  ImagingDeviceManager/Imaging and tests/ImagingDeviceManagerTests. Nothing is
+  taken from the TWAIN Working Group's own files
 
 From Open PMS - Dental, Open Dental's part (GNU General Public License,
 version 2 or later, used here under version 3):
