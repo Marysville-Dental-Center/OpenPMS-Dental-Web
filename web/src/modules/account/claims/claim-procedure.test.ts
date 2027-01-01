@@ -4,8 +4,10 @@ import { listsOf } from "../testing";
 import {
   allowedSchedule,
   capitationWriteOff,
+  limited,
   partsOf,
   patientPortion,
+  paymentRowPreview,
   readOwnPercent,
   rowBody,
   rowFaults,
@@ -176,4 +178,44 @@ test("Edit Allowed Amt: which fee schedule, and why not", () => {
   const book = { AllowedFeeSched: 3, IsBlueBookEnabled: true };
   expect(of(book, { AllowedFeeSchedsAutomate: "2" }).why).toMatch(/Blue Book feature is on/);
   expect(of(book).schedule?.FeeSchedNum).toBe(3);
+});
+
+test("a row of a payment: its status, its plan, copay and percentage aren't changed there", () => {
+  const ofNew = { isNew: true };
+  const stored = onClaim({ Status: "Received", DateCP: "2026-12-16" });
+  const made = onClaim({ Status: "Supplemental", ClaimProcNum: 0, DateCP: "2026-12-31" });
+  expect(rowHolds(stored, "claim", rights(), ofNew)).toMatchObject({
+    save: {},
+    delete: { why: "It is stored on the claim, and is deleted there." },
+    status: "The payment gives it its status.",
+    payPlan: "The payment gives it its plan.",
+    writeOff: false,
+  });
+  expect(rowHolds(made, "claim", rights(), ofNew).delete).toEqual({});
+  expect(rowHolds(made, "claim", rights(), { ...ofNew, writeOffWhy: "left out" }).writeOff).toBe(true);
+  // What was paid before needs the right to change payments; a payment that begins here doesn't.
+  expect(rowHolds(stored, "claim", rights("InsPayEdit"), ofNew).save).toEqual({});
+  expect(rowHolds(stored, "claim", rights("InsPayEdit"), { isNew: false }).save).toEqual({ needs: "InsPayEdit" });
+  expect(rowHolds(stored, "claim", rights())).toMatchObject({ payPlan: undefined, copayAndPercent: undefined });
+});
+
+test("the estimate of a payment's row is asked with all that stands in it", () => {
+  const window = onClaim({ ClaimProcNum: 0, Status: "Supplemental", ProcDate: "2026-12-16" });
+  const mine = { ...rowFields(window.ClaimProc), AllowedOverride: 15000, InsPayAmt: 12000 };
+  expect(paymentRowPreview(window, mine)).toMatchObject({
+    PatNum: 912,
+    Procedures: [{ ProcNum: 11, Procedure: {} }],
+    ClaimProcs: [
+      { ClaimProcNum: null, Status: "Supplemental", AllowedOverride: 150, InsPayAmt: 120, BaseEst: 160, PlanNum: 61 },
+    ],
+    History: false,
+    OnlyRow: true,
+  });
+});
+
+test("the API's limits of two overrides come back into the row", () => {
+  const { ClaimProc } = onClaim();
+  const mine = { ...rowFields(ClaimProc), AllowedOverride: 25000, DedEstOverride: 5000 };
+  expect(limited(mine, { ...ClaimProc, AllowedOverride: 200, DedEstOverride: 50 })).toEqual({ AllowedOverride: 20000 });
+  expect(limited(mine, undefined)).toEqual({});
 });

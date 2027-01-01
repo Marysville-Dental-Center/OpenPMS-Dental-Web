@@ -51,6 +51,7 @@ allowed, payment, write-off, status, payment attached, pay tracking with `ClaimE
 | Go to Account, EOB Details | On a row |
 | Add Tracking Status | On a row. A claim that isn't matched is picked first, and is matched by it. The note begins with what the payer remarks. With an error code the claim is detached again (`FormEtrans835Edit:469`) |
 | Enter a payment | The rows are proposed by the server. Deductible puts all of it on one row, Write-off what the payer leaves open, each after the amounts were checked |
+| Edit Claim Procedure | On a row: its name, or a double click beside the fields. The same form as on the claim, with the row as it stands in the payment. It stores nothing: what was changed comes back into the row with **Take into the payment**, and is stored with the payment ([below](#edit-claim-procedure-on-a-row)) |
 | Split Claim | Procedures without a payment go on a claim of their own |
 | Payment typed before its ERA came | Somebody entered the payer's paper by hand. Opening the payment then says what stands on the claim already and whether it is from another ERA, what the claim has with this payment, and what the payer's message says: in the server's question, and above the rows, where it goes along with what one types. By the claim's own rows (`getClaimEdit`); without `ClaimView` by the claim's sum |
 | Save | Asked when the sums aren't the payer's, and before anything is paid twice: these questions begin at No. Then the next claim follows |
@@ -58,6 +59,18 @@ allowed, payment, write-off, status, payment attached, pay tracking with `ClaimE
 | Delete | Not with received claims; asks |
 | Note | Saved with the page |
 | Raw Message | As it came, to read |
+
+### Edit Claim Procedure on a row
+
+| What | Rule |
+|---|---|
+| The sums | Deductible, allowed amount, payment, write-off and fee billed come back into the row, and the sums follow. The overrides of the estimate (deductible, other insurance, the estimate itself, its write-off) change the estimate alone, and no sum |
+| Limits | An allowed amount above the fee, and a deductible above the estimate, come back as the API limits them, where it works the row out anew (`InsEstRecalcReceived` for a received one) |
+| Provider, payment date, code sent, pay tracking, remarks | Go with the payment when they were changed, each with its own permission |
+| Only to read | Status and payment plan: the payment gives them. Copay and percentage: a payment doesn't take their overrides; they are changed on the claim |
+| Write-off | Only while write-offs are included |
+| Delete | A row that the payment makes is left out of it, after a question. A stored row is deleted on the claim |
+| To open a row that the payment makes | Also needs `ClaimView` |
 
 ## Operations
 
@@ -67,6 +80,7 @@ allowed, payment, write-off, status, payment attached, pay tracking with `ClaimE
 | One ERA | `getEraEdit` with `Parts` `Sums` for what is on each claim and `Print` for paper, `getEtransMessageText`, `updateEtransNote`, `deleteEra` |
 | Matches | `getEraClaimChoices`, `attachEraClaim`, `detachEraClaim` |
 | Payments | `getClaimEdit` for what is on the claim, `previewEraClaim`, `receiveEraClaim`, `splitEraClaim`, `autoProcessEra` |
+| Edit Claim Procedure on a row | `getClaimProcEditData`; for a row that isn't stored yet `getClaimEdit` and `getNewClaimProcEditData`; `previewClaimEstimates` with `OnlyRow` |
 | The insurance payment | `finalizeEraPayment`, then [the insurance payment](insurance-payments.md) |
 | Aging | `updateFamiliesAging` with `AgingCalculateOnBatchClaimReceipt` |
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the payer pays on one claim goes on the account: the payer's words above, the rows to enter below, and their sums that must be equal.
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Inside } from "../../../app/Inside";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useSidePanel, useUnsaved } from "../../../app/panel";
@@ -16,7 +17,7 @@ import { shortDate } from "../../../ui/dates";
 import { CheckField, ChoiceField, TextField } from "../../../ui/Field";
 import { Status } from "../../../ui/Mark";
 import { MenuButton } from "../../../ui/Menu";
-import { showMoney } from "../../../ui/money";
+import { showMoney, toCents } from "../../../ui/money";
 import { Panel } from "../../../ui/Panel";
 import styles from "../Billing.module.css";
 import type { Words } from "../lists";
@@ -59,7 +60,7 @@ export interface Entering {
 
 export function EnterPayment(props: Entering) {
   const { EtransNum, claim, claims, ClaimNum, preview, words, next } = props;
-  const { close } = useSidePanel();
+  const { open, close } = useSidePanel();
   const ask = useAsk();
   const tell = useTell();
   const window = useMemo(() => entry.windowOf(preview, claims, claim), [preview, claims, claim]);
@@ -89,8 +90,8 @@ export function EnterPayment(props: Entering) {
   const isSaving = receive.isSaving || split.isSaving;
   const which = { ClpSegmentIndex: claim.ClpSegmentIndex, ClaimNum };
 
-  const change = (next: readonly entry.Row[]) => {
-    setRows([...next]);
+  const change = (next: readonly entry.Row[] | ((now: readonly entry.Row[]) => entry.Row[])) => {
+    setRows(typeof next === "function" ? next : [...next]);
     setChanged(true);
     setFault(null);
     setWrong(null);
@@ -143,6 +144,28 @@ export function EnterPayment(props: Entering) {
     const moved = entry.withDeductibleOn(rows, focused);
     if ("refused" in moved) setWrong(moved.refused);
     else change(moved.rows);
+  };
+  /** What is typed has to be amounts first: the form goes on from them. */
+  const openRow = (row: entry.Row) => {
+    if (!isFine()) return;
+    const key = entry.keyOf(row);
+    void open(
+      (closeIt) => (
+        <Inside
+          id="claim-procedure-of-payment"
+          ClaimNum={ClaimNum}
+          row={entry.toEdit(row)}
+          isNew={row.of.IsNew ?? row.of.ClaimProcNum === 0}
+          writeOffWhy={withWriteOffs ? undefined : entry.writeOffsLeftOut}
+          onBack={(changes, before) =>
+            change((now) => now.map((one) => (entry.keyOf(one) === key ? entry.edited(one, changes, before) : one)))
+          }
+          onDelete={() => change((now) => entry.without(now, key))}
+          onClose={closeIt}
+        />
+      ),
+      { name: `payment row ${key}`, comesBack: true, keepsPage: true },
+    );
   };
   const whyNoWriteOff = entry.writeOffsOff(preview, withWriteOffs);
   const writeOff = async () => {
@@ -229,6 +252,7 @@ export function EnterPayment(props: Entering) {
             fault={fault}
             isWriteOffOpen={whyNoWriteOff === null}
             onFocus={setFocused}
+            onOpen={openRow}
             onChange={(key, more) => change(rows.map((row) => (entry.keyOf(row) === key ? { ...row, ...more } : row)))}
           />
         </Card>
@@ -371,6 +395,7 @@ function EntryTable({
   fault,
   isWriteOffOpen,
   onFocus,
+  onOpen,
   onChange,
 }: {
   rows: readonly entry.Row[];
@@ -381,6 +406,7 @@ function EntryTable({
   fault: entry.Fault | null;
   isWriteOffOpen: boolean;
   onFocus: (key: string) => void;
+  onOpen: (row: entry.Row) => void;
   onChange: (key: string, more: Partial<entry.Row>) => void;
 }) {
   const { lists } = useLists("ProcedureCodes");
@@ -398,7 +424,7 @@ function EntryTable({
   const unequal = entry.unequalOf(rows, window);
   const isEstimate = rows.some(entry.isPreauth);
   // Shown only where it says something: mostly all are of the claim's day, which stands above.
-  const hasDates = rows.some(({ of }) => of.Date && of.Date !== window.preview.DateService);
+  const hasDates = rows.some((row) => entry.dayOf(row) && entry.dayOf(row) !== window.preview.DateService);
   const before = (hasDates ? 1 : 0) + (isSplitting ? 1 : 0);
   const codeOf = ({ of }: entry.Row) => lists?.ProcedureCodes.find(({ CodeNum }) => CodeNum === of.CodeNum);
   const trackings = [
@@ -442,6 +468,10 @@ function EntryTable({
                 key={key}
                 className={entry.isMarked(row, window) ? tables.fresh : undefined}
                 onFocus={() => onFocus(key)}
+                onDoubleClick={(event) => {
+                  // In a field it marks the word.
+                  if (!(event.target as Element).closest("input, select, button")) onOpen(row);
+                }}
               >
                 {isSplitting && (
                   <td>
@@ -453,12 +483,20 @@ function EntryTable({
                     />
                   </td>
                 )}
-                {hasDates && <td>{shortDate(row.of.Date)}</td>}
-                <td>{words.provider(row.of.ProvNum ?? 0)}</td>
+                {hasDates && <td>{shortDate(entry.dayOf(row))}</td>}
+                <td>{words.provider(entry.providerOf(row))}</td>
                 <td>{code?.ProcCode}</td>
                 <td>{toothShown(row.of.ToothNum ?? "", words.numbering)}</td>
-                <td>{name}</td>
-                <td className={tables.amount}>{amountText(row.of, "FeeBilled")}</td>
+                <td>
+                  <Button kind="link" onPress={() => onOpen(row)}>
+                    {name || "Procedure"}
+                  </Button>
+                </td>
+                <td className={tables.amount}>
+                  {row.more.FeeBilled === undefined
+                    ? amountText(row.of, "FeeBilled")
+                    : showMoney(toCents(entry.feeOf(row)))}
+                </td>
                 {entry.amountColumns.map((column) => (
                   <td key={column} className={`${tables.amount} ${tables.field}`} data-column={column}>
                     <TextField

@@ -122,6 +122,8 @@ A capitation estimate has only fee, copay and write-off, and its write-off follo
 
 **Save** (`saveClaimProc`, version of the row) sends what was changed, with what the API worked out from it. Where the procedure itself had "Do Not Bill to Ins" and one bills it here again, that is taken back too (`saveProcedure`).
 
+**On a row of an ERA's payment** it stores nothing and gives back what was changed: [ERAs](eras.md#edit-claim-procedure-on-a-row).
+
 **Edit Allowed Amt** changes the fee of this code in the plan's fee schedule for allowed amounts, or in that of a PPO plan (`Setup`), for every patient with it: `logFeeWindowOpened`, then `createFee`, `updateFee` or, emptied, `deleteFee`. It needs `FeeSchedEdit`, and `ProviderFeeEdit` for a provider's own fee. Not with the blue book, nor in a hidden schedule.
 
 ## How far it is

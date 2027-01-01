@@ -191,3 +191,88 @@ test("a split names the rows that go", () => {
   expect(body.Split).toEqual([{ ClaimProcNum: 1 }]);
   expect(body.Payment?.Procedures).toHaveLength(2);
 });
+
+/** Made-up claims. The sums are what the Windows app's window has after the same changes in its Edit Claim Procedure. */
+test("after Edit Claim Procedure the sums follow what is on the claim, and no override of the estimate", () => {
+  const { rows, window } = open();
+  const first = (...[changes, before]: [object, object]) => {
+    const next = rows.map((row, at) => (at === 0 ? entry.edited(row, changes, before) : row));
+    return { next, sums: entry.totalsOf(next, window), unequal: entry.unequalOf(next, window) };
+  };
+  const proposed = { fee: 9500, deduct: 0, allowed: 7600, insPay: 7600, writeOff: 1900 };
+  // The estimate: deductible, what other insurance pays, the estimate itself, and the write-off's.
+  const overrides = first(
+    { DedEstOverride: 25, PaidOtherInsOverride: 10, InsEstTotalOverride: 30, WriteOffEstOverride: 5 },
+    { DedEstOverride: -1, PaidOtherInsOverride: -1, InsEstTotalOverride: -1, WriteOffEstOverride: -1 },
+  );
+  expect(overrides.sums).toEqual(proposed);
+  expect(overrides.unequal).toEqual([]);
+  // The allowed amount is a column of its own; emptied, it counts as none.
+  expect(first({ AllowedOverride: 40 }, { AllowedOverride: 48 }).sums).toEqual({ ...proposed, allowed: 6800 });
+  expect(first({ AllowedOverride: -1 }, { AllowedOverride: 48 }).sums).toEqual({ ...proposed, allowed: 2800 });
+  // What is on the claim.
+  const onClaim = first(
+    { DedApplied: 5, InsPayAmt: 43, WriteOff: 12.5, FeeBilled: 62 },
+    { DedApplied: 0, InsPayAmt: 48, WriteOff: 12, FeeBilled: 60 },
+  );
+  expect(onClaim.sums).toEqual({ fee: 9700, deduct: 500, allowed: 7600, insPay: 7100, writeOff: 1950 });
+  expect(onClaim.unequal).toEqual(["fee", "deduct", "insPay"]);
+  // The estimated payment has no column where something is paid.
+  const estimated = first({ InsPayEst: 30 }, { InsPayEst: 48 });
+  expect(estimated.sums).toEqual(proposed);
+  expect(entry.receiveBody(estimated.next, window, which, true).Payment.Procedures?.[0]).toMatchObject({
+    InsPayAmt: 48,
+    InsPayEst: 30,
+  });
+});
+
+test("only what Edit Claim Procedure changed goes with the payment, and nothing that was changed back", () => {
+  const { rows, window } = open();
+  const [row] = rows as [entry.Row];
+  const changed = entry.edited(
+    row,
+    { ProvNum: 24, CodeSent: "EX009", DateCP: "2026-12-30", WriteOffEstOverride: 5, ClaimPaymentTracking: 4 },
+    { ProvNum: 23, CodeSent: "EX003", DateCP: "2026-12-16", WriteOffEstOverride: -1, ClaimPaymentTracking: null },
+  );
+  const sent = (one: entry.Row) => entry.receiveBody([one], window, which, true).Payment.Procedures?.[0];
+  const plain = { ClaimProcNum: 1, InsPayAmt: 48, DedApplied: 0, AllowedOverride: 48, WriteOff: 12, Remarks: "" };
+  expect(sent(changed)).toEqual({
+    ...plain,
+    ProvNum: 24,
+    CodeSent: "EX009",
+    DateCP: "2026-12-30",
+    WriteOffEstOverride: 5,
+    ClaimPaymentTracking: 4,
+  });
+  expect(entry.toEdit(changed)).toMatchObject({ ProvNum: 24, CodeSent: "EX009", InsPayAmt: 48, AllowedOverride: 48 });
+  const back = entry.edited(
+    changed,
+    { ProvNum: 23, CodeSent: "EX003", DateCP: "2026-12-16", WriteOffEstOverride: -1, ClaimPaymentTracking: null },
+    { ProvNum: 24, CodeSent: "EX009", DateCP: "2026-12-30", WriteOffEstOverride: 5, ClaimPaymentTracking: 4 },
+  );
+  expect(sent(back)).toEqual(plain);
+});
+
+test("in a preauthorization the estimate is the column, and a total payment has the day of the payment", () => {
+  const { rows } = open(
+    preview({
+      Rows: [
+        previewRow(1, { Status: "Preauth", InsPayAmt: 0, InsPayEst: 48 }),
+        previewRow(0, { RowKey: "total", ProcNum: 0, Date: "2026-12-31" }),
+      ],
+    }),
+  );
+  const [pre, total] = rows as [entry.Row, entry.Row];
+  expect(entry.toEdit(pre)).toMatchObject({ InsPayEst: 48, InsPayAmt: 0 });
+  expect(entry.edited(pre, { InsPayEst: 40 }, { InsPayEst: 48 })).toMatchObject({ insPay: "40.00", other: 0 });
+  const moved = entry.edited(total, { DateCP: "2026-12-29" }, { DateCP: "2026-12-31" });
+  expect(entry.dayOf(moved)).toBe("2026-12-29");
+  expect(entry.without([pre, moved], "total")).toEqual([pre]);
+});
+
+test("an amount that can't be read stays empty after Edit Claim Procedure until somebody types one", () => {
+  const { rows } = open(preview({ Rows: [previewRow(1, { InsPayAmt: 0, UnknownAmounts: ["InsPayAmt"] })] }));
+  const [row] = rows as [entry.Row];
+  expect(entry.edited(row, { ProvNum: 24 }, { ProvNum: 23 }).insPay).toBe("");
+  expect(entry.edited(row, { InsPayAmt: 31 }, { InsPayAmt: 0 }).insPay).toBe("31.00");
+});

@@ -655,6 +655,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getMyTasks: ["GET", "/tasks/Mine"],
   getNewAdjustmentEdit: ["GET", "/adjustments/NewEdit"],
   getNewAppointmentEdit: ["GET", "/appointments/NewEdit"],
+  getNewClaimProcEditData: ["GET", "/claimprocs/NewEditData"],
   getNewDepositEdit: ["GET", "/deposits/NewEdit"],
   getNewPayPlanEdit: ["GET", "/payplans/NewEdit"],
   getNewPaymentEdit: ["GET", "/payments/NewEdit"],

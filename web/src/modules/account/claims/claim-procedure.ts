@@ -189,9 +189,26 @@ export interface Holds {
   writeOff: boolean;
   writeOffEst: boolean;
   isOnCheck: boolean;
+  /** The insurance payment plan. */
+  payPlan: string | undefined;
+  /** The overrides of copay and percentage. */
+  copayAndPercent: string | undefined;
 }
 
-export function rowHolds(window: Window, from: From, { missing }: Pick<Rights, "missing">): Holds {
+/** A row of an insurance payment that is being entered. The form gives back what was changed, and nothing of it is stored before the payment is. */
+export interface OfPayment {
+  /** The payment begins on this row: no payment stood on it before. */
+  isNew: boolean;
+  /** Why no write-off can be typed. */
+  writeOffWhy?: string | undefined;
+}
+
+export function rowHolds(
+  window: Window,
+  from: From,
+  { missing }: Pick<Rights, "missing">,
+  ofPayment?: OfPayment,
+): Holds {
   const { ClaimProc: row, Claim, Procedure } = window;
   const day = (of: string | null | undefined) => (of ? { day: of.slice(0, 10) } : {});
   const status = row.Status ?? "Estimate";
@@ -201,7 +218,8 @@ export function rowHolds(window: Window, from: From, { missing }: Pick<Rights, "
   const writeOff = missing("InsWriteOffEdit", day(entered));
   const received = row.ClaimNum && isPaidStatus(status) ? missing("ClaimProcReceivedEdit", day(row.DateEntry)) : {};
   const sent = isSent ? missing("ClaimSentEdit", day(Claim?.DateSent)) : {};
-  const isPaid = isOnCheck || ["CapComplete", "Received", "Supplemental", "InsHist"].includes(status);
+  const isPaid =
+    isOnCheck || (!ofPayment?.isNew && ["CapComplete", "Received", "Supplemental", "InsHist"].includes(status));
   const payment = isPaid ? missing("InsPayEdit", day(row.DateCP)) : {};
   // From the procedure it also takes the right to change that.
   const existing = Procedure?.ProcStatus === "EO" || Procedure?.ProcStatus === "EC";
@@ -227,22 +245,26 @@ export function rowHolds(window: Window, from: From, { missing }: Pick<Rights, "
   return {
     save: all,
     delete: firstOf(
+      ofPayment && row.ClaimProcNum ? { why: "It is stored on the claim, and is deleted there." } : {},
       received,
       sent,
       ofProcedure,
       isOnCheck ? { why: "It is attached to an insurance check." } : payment,
       writeOff,
     ),
-    status: statusHold(window),
+    status: ofPayment ? "The payment gives it its status." : statusHold(window),
     noBill: Boolean(row.ClaimNum),
     provider: Boolean(row.ClaimNum) && isAttached && isOff(missing("ClaimProcClaimAttachedProvEdit")),
     paymentDay: isOnCheck,
     billed: isReadHere || isOff(missing("ClaimProcFieldsBilledToInsEdit")),
     insPay: isReadHere || isOnCheck || isOff(pays),
     ofClaim: isReadHere,
-    writeOff: isReadHere || isOff(writeOff),
+    writeOff: isReadHere || isOff(writeOff) || Boolean(ofPayment?.writeOffWhy),
     writeOffEst: isOff(writeOff),
     isOnCheck,
+    payPlan: ofPayment && "The payment gives it its plan.",
+    copayAndPercent:
+      ofPayment && "A payment doesn't change the overrides of copay and percentage. They are changed on the claim.",
   };
 }
 
@@ -354,6 +376,40 @@ export function previewOf(
     OnlyRow: true,
   } as Operations["previewClaimEstimates"]["Body"];
 }
+
+/** The same for a row of a payment: as it stands there, with what is typed. What the payment makes isn't stored yet. */
+export function paymentRowPreview(
+  { ClaimProc: row, PatNum }: Window,
+  mine: RowFields,
+): Operations["previewClaimEstimates"]["Body"] {
+  return {
+    PatNum,
+    Procedures: [{ ProcNum: row.ProcNum ?? null, Procedure: {} }],
+    ClaimProcs: [
+      {
+        ...Object.fromEntries(worked.flatMap((name) => (row[name] === undefined ? [] : [[name, row[name]]]))),
+        ...rowBody(mine),
+        ProcDate: row.ProcDate ?? null,
+        ClaimProcNum: row.ClaimProcNum || null,
+        ProcIndex: 0,
+        PlanNum: row.PlanNum ?? 0,
+        InsSubNum: row.InsSubNum ?? 0,
+      },
+    ],
+    History: false,
+    OnlyRow: true,
+  } as Operations["previewClaimEstimates"]["Body"];
+}
+
+/** An allowed amount above the fee, and a deductible above the estimate, come back from the API as what is possible. */
+export const limited = (mine: RowFields, estimate: ClaimProc | undefined): Partial<RowFields> =>
+  estimate
+    ? Object.fromEntries(
+        (["AllowedOverride", "DedEstOverride"] as const)
+          .filter((name) => estimate[name] !== undefined && typedOver(estimate[name]) !== mine[name])
+          .map((name) => [name, typedOver(estimate[name])]),
+      )
+    : {};
 
 /** Of a capitation row the write-off follows the copay: what the fee is above it. */
 export function capitationWriteOff(window: Window, copay: Cents | null): Cents {

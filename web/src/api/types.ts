@@ -1110,6 +1110,7 @@ export interface Schemas {
   MyAlertItemList: { Items: Array<Schemas["MyAlertItem"]> };
   MyTask: { Task: Schemas["Task"]; TaskETag: string; IsUnread: boolean; IsNew: boolean; LastNoteUserNum: number | null; IsListBlocked: boolean; IsListArchived: boolean; TaskListDescript?: string | null; About?: Schemas["TaskAbout"] | null };
   MyTaskList: { TaskListNums: Array<number>; Items: Array<Schemas["MyTask"]>; BlockedMakesSound: boolean; References?: Schemas["TaskReferences"]; ServerDateTime: Schemas["ServerDateTime"] };
+  NewClaimProcEditData: { PatNum: number; Claim: Schemas["Claim"] | null; Procedure: Schemas["Procedure"] | null; OtherClaimProcsOfClaim: Array<Schemas["ClaimProc"]>; People: Array<Schemas["ClaimWindowPerson"]>; PatPlans: Array<Schemas["PatPlan"]>; InsSubs: Array<Schemas["InsSub"]>; InsPlans: Array<Schemas["InsPlan"]>; Benefits: Array<Schemas["Benefit"]>; SubstitutionLinks: Array<Schemas["SubstitutionLink"]>; Fees: { FeeSched: number | null; PpoFeeSched: number | null; AllowedFeeSched: number | null; SubstCodeNum: number | null; CarrierAllowed: number | null } | null; OtherInsurance: { Paid: number; BaseEst: number; WriteOff: number }; PayPlans: Array<Schemas["PayPlan"]>; BlueBookText: string | null; IsOrthoLinked: boolean; AptProvNum?: number | null; Covers: Schemas["Covers"] };
   NewDepositEdit: { BankAccountInfo: string; Payments: Array<Schemas["DepositPayment"]>; ClaimPayments: Array<Schemas["DepositClaimPayment"]>; People: Array<Schemas["ClaimWindowPerson"]>; Covers: Schemas["Covers"] };
   NextLink: string | null;
   NoSendElectType: "SendElect" | "NoSendElect" | "NoSendSecondaryElect";
@@ -2755,6 +2756,7 @@ export interface Operations {
   getMyTasks: { Query?: { TaskNums?: Array<number>; ClinicNum?: number }; Answer: Schemas["MyTaskList"] };
   getNewAdjustmentEdit: { Query: { PatNum: number; ProcNum?: number }; Answer: Schemas["AdjustmentEditWindow"] };
   getNewAppointmentEdit: { Query: { PatNum: number; AptStatus: Schemas["ApptStatus"]; AptDate?: string; Parts?: Array<"Comms" | "Balances" | "EstPatientPortion"> }; Answer: Schemas["AppointmentEditWindow"] };
+  getNewClaimProcEditData: { Query: { PatNum: number; InsSubNum: number; PlanNum: number; ProcNum?: number; ClaimNum?: number }; Answer: Schemas["NewClaimProcEditData"] };
   getNewDepositEdit: { Query: { DateFrom: string; ClinicNum?: number; DepositNum?: number; PayTypes?: Array<number>; InsPayTypes?: Array<number> }; Answer: Schemas["NewDepositEdit"] };
   getNewPayPlanEdit: { Query: { PatNum: number }; Answer: Schemas["PayPlanEditWindow"] };
   getNewPaymentEdit: { Query: { PatNum: number; Scope?: "Family" | "SuperFamily"; IsTransfer?: boolean }; Answer: Schemas["PaymentEditWindow"] };

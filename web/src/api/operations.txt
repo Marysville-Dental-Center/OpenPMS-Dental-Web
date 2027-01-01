@@ -648,6 +648,7 @@ getMyAlertItems
 getMyTasks
 getNewAdjustmentEdit
 getNewAppointmentEdit
+getNewClaimProcEditData
 getNewDepositEdit
 getNewPayPlanEdit
 getNewPaymentEdit

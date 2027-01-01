@@ -37,9 +37,12 @@ import {
   hasEstimate,
   isCapitation,
   isPaidStatus,
+  limited,
+  type OfPayment,
   type Override,
   partsOf,
   patientPortion,
+  paymentRowPreview,
   previewOf,
   type RowFields,
   rowBody,
@@ -55,7 +58,7 @@ import type { ClaimProc } from "./claim-rows";
 import { wordsOf } from "./FinalizePayment";
 import { screensOf } from "./saves";
 
-const title = "Edit Claim Procedure";
+export const title = "Edit Claim Procedure";
 type More = AppLists<"Prefs" | "FeeScheds" | "ProviderClinicLinks" | "UserClinics" | "Userods">;
 
 export function ClaimProcedure({
@@ -114,9 +117,24 @@ export function ClaimProcedure({
 /** So long after the last key, in milliseconds. */
 const pause = 400;
 
+/** What a form of a payment's row gives back. */
+export interface PaymentRow extends OfPayment {
+  /** What was changed, in the API's members, and what it was. */
+  onBack: (changes: RowChanges, before: RowChanges) => void;
+  /** The payment goes without the row. */
+  onDelete: () => void;
+}
+export type RowChanges = ReturnType<typeof rowBody>;
+
 /** The row with the estimate for what is typed, or as it is stored as long as nothing is. */
-function useEstimate(window: Window, mine: RowFields, changes: Partial<RowFields>, from: From) {
-  const Body = previewOf(window, changes, from);
+function useEstimate(
+  window: Window,
+  mine: RowFields,
+  changes: Partial<RowFields>,
+  from: From,
+  ofPayment: OfPayment | undefined,
+) {
+  const Body = ofPayment ? paymentRowPreview(window, mine) : previewOf(window, changes, from);
   const text = JSON.stringify(Body);
   const [rested, setRested] = useState({ text, Body });
   useEffect(() => {
@@ -124,9 +142,9 @@ function useEstimate(window: Window, mine: RowFields, changes: Partial<RowFields
     const timer = setTimeout(() => setRested({ text, Body }), pause);
     return () => clearTimeout(timer);
   });
-  const isWanted = Object.keys(changes).length > 0 && hasEstimate(window, mine);
-  // For the row as it is stored there is nothing to ask.
-  const isTyped = rested.text !== JSON.stringify(previewOf(window, {}, from));
+  const isWanted = (ofPayment !== undefined || Object.keys(changes).length > 0) && hasEstimate(window, mine);
+  // For the row as it is stored there is nothing to ask. In a payment it stands already with the payer's amounts.
+  const isTyped = ofPayment !== undefined || rested.text !== JSON.stringify(previewOf(window, {}, from));
   const { data, error, isFetching } = useApi(
     "previewClaimEstimates",
     { Body: rested.Body },
@@ -140,9 +158,10 @@ function useEstimate(window: Window, mine: RowFields, changes: Partial<RowFields
   };
 }
 
-function Form({
+export function Form({
   window,
   from,
+  ofPayment,
   lists,
   more,
   readAgain,
@@ -150,6 +169,8 @@ function Form({
 }: {
   window: Window;
   from: From;
+  /** Then nothing is stored here. */
+  ofPayment?: PaymentRow | undefined;
   lists: Lists;
   more: More;
   readAgain: Parameters<typeof useForm<RowFields>>[0]["readAgain"];
@@ -167,7 +188,7 @@ function Form({
   const { ClaimProc: row, Claim, Procedure, Fees } = window;
   const Path = { ClaimProcNum: window.ClaimProcNum };
   const screens = () => screensOf(memory, "getClaimEdit", "getAccountModule");
-  const holds = rowHolds(window, from, rights);
+  const holds = rowHolds(window, from, rights, ofPayment);
   const isHeld = Boolean(holds.save.needs || holds.save.why);
   const mayBeLater = lists.isOn("FutureTransDatesAllowed") || lists.isOn("AllowFutureInsPayments");
 
@@ -186,20 +207,29 @@ function Form({
       tell({ kind: "warning", text: `The procedure still says "Do Not Bill to Ins". ${wordsOf(error)}` });
     }
   };
+  /** What is saved with it is worked out from just this, and not from what one typed a moment ago. */
+  const estimateFor = async (mine: RowFields, changes: Partial<RowFields>) => {
+    if (!hasEstimate(window, mine)) return undefined;
+    const Body = ofPayment ? paymentRowPreview(window, mine) : previewOf(window, changes, from);
+    const { data } = await askApi("previewClaimEstimates", { Body });
+    return data.Items[0]?.ClaimProcs[0];
+  };
   const form = useForm<RowFields>({
     stored: { fields: rowFields(row), etag: row.ETag },
     isNew: false,
-    check: (mine, before) => rowFaults(mine, before, window, { today, mayBeLater }),
+    check: (mine, before) => {
+      const faults = rowFaults(mine, before, window, { today, mayBeLater });
+      if (!ofPayment || faults.DateCP || !mine.DateCP || !isPaidStatus(mine.Status)) return faults;
+      // The payment is refused as a whole later, so it is said here.
+      const may = rights.missing("InsPayEdit", { day: mine.DateCP });
+      return may.needs || may.why ? { ...faults, DateCP: blockedText(may) ?? null } : faults;
+    },
     send: async (mine, changes, etag) => {
       let estimate: ClaimProc | undefined;
-      if (hasEstimate(window, mine)) {
-        // What is saved with it is worked out from just this, and not from what one typed a moment ago.
-        try {
-          const { data } = await askApi("previewClaimEstimates", { Body: previewOf(window, changes, from) });
-          estimate = data.Items[0]?.ClaimProcs[0];
-        } catch (error) {
-          return { ok: false, error } as const;
-        }
+      try {
+        estimate = await estimateFor(mine, changes);
+      } catch (error) {
+        return { ok: false, error } as const;
       }
       const isPreAuth = Claim?.ClaimType === "PreAuth" && mine.Status !== "Preauth";
       const Body = {
@@ -229,11 +259,22 @@ function Form({
   const changes = Object.fromEntries(
     Object.entries(mine).filter(([name, value]) => value !== before[name as keyof RowFields]),
   ) as Partial<RowFields>;
-  const estimate = useEstimate(window, mine, changes, from);
+  const estimate = useEstimate(window, mine, changes, from, ofPayment);
   const parts = partsOf(window, mine);
 
+  /** Also when nothing was typed: the payer may allow more than the fee. */
+  const giveBack = async ({ onBack }: PaymentRow, typed: Partial<RowFields>) => {
+    try {
+      const back = { ...typed, ...limited(mine, await estimateFor(mine, typed)) };
+      const names = Object.keys(back) as (keyof RowFields)[];
+      onBack(rowBody(back), rowBody(Object.fromEntries(names.map((name) => [name, before[name]]))));
+      return { ok: true, data: row, etag: null } as const;
+    } catch (error) {
+      return { ok: false, error } as const;
+    }
+  };
   const store = async () => {
-    const isSaved = await form.save();
+    const isSaved = await (ofPayment ? form.sendWith((typed) => giveBack(ofPayment, typed)) : form.save());
     if (isSaved) onClose();
     return isSaved;
   };
@@ -244,6 +285,10 @@ function Form({
         ? "Deleting this insurance payment will also delete the insurance payment for any attached labs. Continue?"
         : "Delete this estimate?";
     if (!(await ask({ title: "Delete this claim procedure?", text: isLast, yes: "Delete", isDanger: true }))) return;
+    if (ofPayment) {
+      ofPayment.onDelete();
+      return onClose();
+    }
     const isGone = await form.sendWith(
       (_, etag) =>
         remove(
@@ -324,6 +369,7 @@ function Form({
     />
   );
   const of = estimate.row;
+  const isCopayRead = Boolean(Procedure?.ProcNumLab) || holds.copayAndPercent !== undefined;
   const portion = patientPortion(window, mine, of);
   const logs = [
     ...window.InsBlueBookLogs,
@@ -336,7 +382,7 @@ function Form({
       onClose={onClose}
       isUnsaved={form.isUnsaved}
       isSaving={form.isSaving}
-      {...(!isHeld && { onSave: store })}
+      {...(!isHeld && { onSave: store, ...(ofPayment && { saveText: "Take into the payment" }) })}
       message={
         form.trouble ? (
           <Bar kind="danger" onClose={() => form.say("")}>
@@ -374,6 +420,7 @@ function Form({
         {holds.isOnCheck && (
           <Bar kind="info">This is attached to an insurance check, so certain changes are not allowed.</Bar>
         )}
+        {ofPayment && <Bar kind="info">Nothing of this is stored before the payment itself is saved.</Bar>}
         {!parts.isHistory && (
           <CheckField
             label="Do Not Bill to This Insurance"
@@ -429,7 +476,8 @@ function Form({
               canBeNone
               value={mine.PayPlanNum}
               choices={[...plans].map((number) => ({ value: number, text: `Payment plan ${number}` }))}
-              readOnly={isHeld}
+              readOnly={isHeld || holds.payPlan !== undefined}
+              hint={isHeld ? undefined : holds.payPlan}
               onChange={take("PayPlanNum")}
             />
           )}
@@ -453,6 +501,7 @@ function Form({
               {amount("Insurance Paid", "InsPayAmt", holds.insPay)}
               {amount("Write-off", "WriteOff", holds.writeOff)}
             </Fields>
+            {ofPayment?.writeOffWhy && <p className={styles.quiet}>{ofPayment.writeOffWhy}</p>}
             {row.ClaimAdjReasonCodes && (
               <p className={styles.quiet}>{`Claim Adj Reason Code: ${row.ClaimAdjReasonCodes}`}</p>
             )}
@@ -482,7 +531,7 @@ function Form({
                 </tr>
                 {!parts.isCapitation &&
                   over("Allowed Amt", "AllowedOverride", worked(Fees?.CarrierAllowed ?? undefined))}
-                {over("Patient Copay", "CopayOverride", worked(of.CopayAmt), Boolean(Procedure?.ProcNumLab))}
+                {over("Patient Copay", "CopayOverride", worked(of.CopayAmt), isCopayRead)}
                 {!parts.isCapitation && (
                   <>
                     {over("Deductible", "DedEstOverride", worked(of.DedEst), Boolean(Procedure?.ProcNumLab))}
@@ -497,7 +546,7 @@ function Form({
                           inputMode="numeric"
                           value={mine.PercentOverride}
                           fault={faults.PercentOverride}
-                          readOnly={isHeld || Boolean(Procedure?.ProcNumLab)}
+                          readOnly={isHeld || isCopayRead}
                           onChange={take("PercentOverride")}
                         />
                       </td>
@@ -525,6 +574,7 @@ function Form({
                 </tr>
               </tbody>
             </table>
+            {holds.copayAndPercent && <p className={styles.quiet}>{holds.copayAndPercent}</p>}
             {mine.Status === "CapComplete" && amount("Write-off", "WriteOff", holds.writeOff)}
             {estimate.error !== null && estimate.error !== undefined && (
               <Bar kind="warning">{`The estimate for what you have changed can't be read. ${wordsOf(estimate.error)}`}</Bar>

@@ -2,6 +2,7 @@
 // What the payer pays on one claim, as it is entered on the account: the rows that the API proposes, what staff type in them, and the sums that
 // have to be the payer's.
 import type { Operations, Schemas } from "../../../api/types";
+import type { InsideInputs } from "../../../app/Inside";
 import { type Cents, readMoney, showMoney, toCents, toDollars } from "../../../ui/money";
 import { centsOf, sumOf } from "./amounts";
 import { type EraClaim, togetherWith } from "./era";
@@ -16,8 +17,24 @@ type Entry = NonNullable<Schemas["ClaimPaymentEntry"]["Procedures"]>[number];
 export type AmountColumn = "deduct" | "allowed" | "insPay" | "writeOff";
 export const amountColumns: readonly AmountColumn[] = ["deduct", "allowed", "insPay", "writeOff"];
 
+/** What has no column here, and can be changed in Edit Claim Procedure. */
+const beside = [
+  "ProvNum",
+  "DateCP",
+  "CodeSent",
+  "FeeBilled",
+  "DedEstOverride",
+  "PaidOtherInsOverride",
+  "InsEstTotalOverride",
+  "WriteOffEstOverride",
+] as const;
+type Beside = Pick<Entry, (typeof beside)[number]>;
+
 export interface Row {
   of: Proposed;
+  /** Changed in Edit Claim Procedure, and what it was before the first change. */
+  more: Beside;
+  was: Beside;
   /** As they stand in the fields. */
   deduct: string;
   allowed: string;
@@ -43,6 +60,12 @@ export const windowOf = (preview: Preview, all: readonly EraClaim[], claim: EraC
   isSplit: claim.SplitWith.length > 0,
 });
 
+/** In dollars, as the API has it. */
+export const feeOf = ({ of, more }: Row): number => more.FeeBilled ?? of.FeeBilled ?? 0;
+export const providerOf = ({ of, more }: Row): number => more.ProvNum ?? of.ProvNum ?? 0;
+/** The procedure's day; a total payment has that of the payment. */
+export const dayOf = (row: Row): string | null => (isTotal(row) ? row.more.DateCP : undefined) ?? row.of.Date ?? null;
+
 export const keyOf = ({ of: { ClaimProcNum, RowKey } }: Row): string => (ClaimProcNum > 0 ? `${ClaimProcNum}` : RowKey);
 export const isPreauth = ({ of: { Status } }: Row): boolean => Status === "Preauth";
 export const isTotal = ({ of: { ProcNum } }: Row): boolean => ProcNum === 0;
@@ -62,9 +85,9 @@ const memberOf = (
           : "InsPayAmt";
 
 /** An amount that can't be read leaves its field empty, for staff to fill. */
-function proposedText(row: Proposed, column: AmountColumn): string {
+function proposedText(row: Proposed, column: AmountColumn, from: Partial<Proposed> = row): string {
   const member = memberOf(row, column);
-  const value = row[member];
+  const value = from[member];
   if (value === null || value === undefined) return column === "allowed" ? "" : showMoney(0);
   return value === 0 && row.UnknownAmounts?.includes(member) ? "" : showMoney(toCents(value));
 }
@@ -76,6 +99,8 @@ export const writeOffsAtFirst = ({ CanLeaveOutWriteOffs, IncludeWriteOffs }: Pre
 export const rowsOf = (preview: Preview): Row[] =>
   preview.Rows.map((of) => ({
     of,
+    more: {},
+    was: {},
     deduct: proposedText(of, "deduct"),
     allowed: proposedText(of, "allowed"),
     insPay: proposedText(of, "insPay"),
@@ -91,13 +116,14 @@ export const withWriteOffs = (rows: readonly Row[], isOn: boolean): Row[] =>
   rows.map((row) => ({ ...row, writeOff: isOn ? proposedText(row.of, "writeOff") : showMoney(0) }));
 
 const mayEdit = ({ Rows }: Preview): boolean => Rows.every(({ MayEditWriteOff }) => MayEditWriteOff === true);
+export const writeOffsLeftOut = "WriteOffs cannot be edited when Include Writeoffs checkbox is not checked.";
 /** Why write-offs can't be typed, or null. */
 export const writeOffsOff = (preview: Preview, areIncluded: boolean): string | null =>
   !mayEdit(preview)
     ? "Not authorized for Insurance Write-off Edit on every procedure of this payment."
     : areIncluded
       ? null
-      : "WriteOffs cannot be edited when Include Writeoffs checkbox is not checked.";
+      : writeOffsLeftOut;
 
 const statusWords: Partial<Record<Proposed["Status"], string>> = {
   Received: "Recd",
@@ -154,7 +180,7 @@ function totalOf(rows: readonly Row[], column: AmountColumn, theirs: Cents | nul
 export function totalsOf(rows: readonly Row[], window: Window): Totals {
   const theirs = eraTotals(window);
   return {
-    fee: rows.reduce((all, { of }) => all + toCents(of.FeeBilled ?? 0), 0),
+    fee: rows.reduce((all, row) => all + toCents(feeOf(row)), 0),
     deduct: totalOf(rows, "deduct", theirs.deduct),
     allowed: totalOf(rows, "allowed", theirs.allowed),
     insPay: totalOf(rows, "insPay", theirs.insPay),
@@ -294,6 +320,61 @@ export function withDeductibleOn(rows: readonly Row[], key: string | null): { ro
   };
 }
 
+// ---- Edit Claim Procedure on a row ------------------------------------------------------------------------------------------------------
+
+/** What the payer's -1 is: nobody allowed an amount. */
+const none = -1;
+type Given = InsideInputs["claim-procedure-of-payment"];
+
+/** The row as it stands here, as that form takes it. */
+export function toEdit(row: Row): Given["row"] {
+  const { ClaimProcNum, ProcNum, Status, CodeSent, FeeBilled, ProvNum, ClaimAdjReasonCodes } = row.of;
+  const pay = toDollars(typed(row.insPay) ?? 0);
+  const other = toDollars(row.other);
+  const allowed = typed(row.allowed);
+  return {
+    ClaimProcNum,
+    ProcNum,
+    Status,
+    ...(CodeSent !== undefined && { CodeSent }),
+    ...(FeeBilled !== undefined && { FeeBilled }),
+    ...(ProvNum && { ProvNum }),
+    ...(ClaimAdjReasonCodes && { ClaimAdjReasonCodes }),
+    ...row.more,
+    DedApplied: toDollars(typed(row.deduct) ?? 0),
+    AllowedOverride: allowed === null ? none : toDollars(allowed),
+    InsPayAmt: isPreauth(row) ? other : pay,
+    InsPayEst: isPreauth(row) ? pay : other,
+    WriteOff: toDollars(typed(row.writeOff) ?? 0),
+    ClaimPaymentTracking: row.tracking,
+    Remarks: row.remarks,
+  } as Given["row"];
+}
+
+/** What came back stands in the row. The overrides of the estimate change none of its amounts but the allowed one, as in the Windows app. */
+export function edited(row: Row, ...[changes, before]: Parameters<Given["onBack"]>): Row {
+  const has = (name: string) => name in changes;
+  const only = (of: typeof changes) =>
+    Object.fromEntries(beside.filter((name) => has(name)).map((name) => [name, of[name]])) as Beside;
+  const given = { ...changes, AllowedOverride: changes.AllowedOverride === none ? null : changes.AllowedOverride };
+  const texts = amountColumns
+    .filter((column) => has(memberOf(row.of, column)))
+    .map((column) => [column, proposedText(row.of, column, given as Partial<Proposed>)]);
+  const other = isPreauth(row) ? changes.InsPayAmt : changes.InsPayEst;
+  return {
+    ...row,
+    ...Object.fromEntries(texts),
+    more: { ...row.more, ...only(changes) },
+    was: { ...only(before), ...row.was },
+    ...(other !== undefined && { other: toCents(other) }),
+    ...(changes.Remarks !== undefined && { remarks: changes.Remarks }),
+    ...(has("ClaimPaymentTracking") && { tracking: changes.ClaimPaymentTracking ?? 0 }),
+  };
+}
+
+/** Only what the payment itself makes can leave it. */
+export const without = (rows: readonly Row[], key: string): Row[] => rows.filter((row) => keyOf(row) !== key);
+
 export const writeOffQuestion = "Write off unpaid amount on each procedure?";
 
 /** Write-off: what the payer leaves open of each procedure's fee. */
@@ -340,6 +421,9 @@ function entryOf(row: Row): Entry {
     AllowedOverride: allowed === null ? null : toDollars(allowed),
     WriteOff: toDollars(typed(row.writeOff) ?? 0),
     Remarks: row.remarks,
+    ...Object.fromEntries(
+      beside.filter((name) => row.more[name] !== row.was[name]).map((name) => [name, row.more[name]]),
+    ),
     ...(row.tracking !== (ClaimPaymentTracking ?? 0) && { ClaimPaymentTracking: row.tracking }),
   };
 }

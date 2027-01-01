@@ -648,6 +648,7 @@ GET	/alertitems/Mine	getMyAlertItems	read
 GET	/tasks/Mine	getMyTasks	read
 GET	/adjustments/NewEdit	getNewAdjustmentEdit	read
 GET	/appointments/NewEdit	getNewAppointmentEdit	read
+GET	/claimprocs/NewEditData	getNewClaimProcEditData	read
 GET	/deposits/NewEdit	getNewDepositEdit	read
 GET	/payplans/NewEdit	getNewPayPlanEdit	read
 GET	/payments/NewEdit	getNewPaymentEdit	read
