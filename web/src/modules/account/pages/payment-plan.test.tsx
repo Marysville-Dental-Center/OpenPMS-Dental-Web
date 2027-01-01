@@ -569,6 +569,23 @@ test("Recalculate lays the charges to come out anew, and they are stored with th
   ]);
 });
 
+test("who keeps the interest hears before Recalculate that it falls away", async () => {
+  const plan = oldPlan();
+  window = {
+    ...plan,
+    PayPlan: { ...plan.PayPlan, APR: 12, DateInterestStart: "2100-04-01" },
+    Charges: plan.Charges.map((one, at) => (at === 2 ? { ...one, Interest: 30 } : one)),
+  } as typeof window;
+  open();
+  await schedule();
+  await choose("More actions", "Recalculate");
+  const panel = within(await screen.findByRole("complementary", { name: "Payment Plan Recalculate" }));
+  expect(panel.queryByText(/falls away/)).toBeNull();
+  fireEvent.click(panel.getByLabelText("Recalculate Interest"));
+  panel.getByText(/^\$30\.00 of interest was still to come\. It falls away, .* begins on 04\/01\/2100\.$/);
+  await expectNoAxeFaults(document.body);
+});
+
 test("a negative adjustment makes the last charge smaller, and goes to the account where somebody wants it there", async () => {
   granted = [...granted, "AdjustmentCreate"];
   prefs = { PayPlanAdjType: "31" };

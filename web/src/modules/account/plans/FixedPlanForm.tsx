@@ -2,7 +2,7 @@
 // A payment plan with a fixed schedule on its page: what an insurance is expected to pay, and the patient plans of earlier years. The schedule is
 // made here from the terms, and the whole plan is saved at once.
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
@@ -56,7 +56,7 @@ import {
 } from "./fixed";
 import own from "./Plan.module.css";
 import type { PlanRow } from "./plan-rows";
-import { adjusted, balanceOf, recalculated, recalculateFault } from "./recalculate";
+import { adjusted, balanceOf, interestLost, recalculated, recalculateFault } from "./recalculate";
 import { Schedule } from "./Schedule";
 import { AdjustPanel, RecalculatePanel } from "./SchedulePanels";
 import { usePlanSaves } from "./saves";
@@ -202,12 +202,18 @@ export function FixedPlanForm({
   };
   const payments = begun.Splits.map((one) => ({ day: one.DatePay ?? "", amount: cents(one.SplitAmt) }));
   const paid = payments.reduce((all, one) => all + one.amount, 0);
+  const latest = useRef(mine);
+  latest.current = mine;
   const recalculate = () => {
     const by = withStart(mine.terms);
     const fault = wrong.size > 0 ? "Please fix data entry errors first." : recalculateFault(mine.charges, by, paid);
     if (fault) return say(fault);
     void panel.open(
       <RecalculatePanel
+        lostWith={(how) => {
+          const now = latest.current;
+          return interestLost(now.charges, withStart(now.terms), payments, how, today);
+        }}
         onDone={(how) =>
           redo((now) => ({
             ...laidOut(

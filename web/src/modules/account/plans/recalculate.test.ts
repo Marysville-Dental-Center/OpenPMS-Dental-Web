@@ -2,7 +2,7 @@
 // Recalculate and the negative adjustment, on a made-up plan of 300.00 in three payments of 100.00; the amounts are worked out by hand.
 import { describe, expect, test } from "vitest";
 import { type Draft, type FixedTerms, takenOff } from "./fixed";
-import { adjusted, adjustmentFault, balanceOf, recalculated, recalculateFault } from "./recalculate";
+import { adjusted, adjustmentFault, balanceOf, interestLost, recalculated, recalculateFault } from "./recalculate";
 
 const today = "2027-01-15";
 const charge = (num: number, day: string, principal: number, interest = 0, more: Partial<Draft> = {}): Draft => ({
@@ -95,6 +95,17 @@ describe("Recalculate", () => {
       today,
     );
     expect(told(now).slice(1)).toEqual(["2027-01-15 20000 0 Recalculated based on pay on principal"]);
+  });
+  test("interest that is kept and falls away is said, and only then", () => {
+    const all = [charge(1, "2027-01-01", 10000), charge(2, "2027-02-01", 10000), charge(3, "2027-03-01", 10000, 3000)];
+    const of = terms({ APR: 12, interestFrom: "2027-03-01" });
+    const lost = (amount: number, isInterestAnew = false) =>
+      interestLost(all, of, paid(amount), { isPrepay: false, isInterestAnew }, today);
+    expect(lost(30000)).toBe(
+      "$30.00 of interest was still to come. It falls away, because the plan now ends before its interest begins on 03/01/2027.",
+    );
+    expect(lost(30000, true)).toBeUndefined();
+    expect(lost(10000)).toBeUndefined();
   });
   test("a down payment, and a charge of an earlier recalculation, are none of the payments that are counted", () => {
     const all = [

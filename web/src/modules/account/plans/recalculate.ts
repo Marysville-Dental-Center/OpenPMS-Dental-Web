@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Recalculate, and the negative adjustment, of a patient plan with a fixed schedule (PayPlanEdit: RecalculateScheduleCharges,
 // CreatePayPlanAdjustments). The API takes every charge as it is sent, so their arithmetic is the page's, to the cent.
-import type { Day } from "../../../ui/dates";
+import { type Day, shortDate } from "../../../ui/dates";
 import { type Cents, showMoney, toDollars } from "../../../ui/money";
 import { type Draft, type FixedTerms, isAdjustment, nextNum, rateOf, rounded } from "./fixed";
 import { periodDay } from "./terms";
@@ -154,6 +154,15 @@ export function recalculated(
   if (!isInterestAnew && added.length === 0 && futureInterest > 0 && hasInterest(firstDay))
     return [...result, make(firstDay, { interest: futureInterest })];
   return result;
+}
+
+/** Interest that is kept falls away where the plan ends before the day from which it has interest. Staff who keep it hear that first. */
+export function interestLost(...given: Parameters<typeof recalculated>): string | undefined {
+  const [charges, { interestFrom }, , { isInterestAnew }, today] = given;
+  const toCome = (all: readonly Draft[]) => sum(all.filter((one) => one.day > today).map((one) => one.interest));
+  const before = toCome(charges);
+  if (isInterestAnew || !interestFrom || before <= 0 || toCome(recalculated(...given)) !== 0) return undefined;
+  return `$${showMoney(before)} of interest was still to come. It falls away, because the plan now ends before its interest begins on ${shortDate(interestFrom)}.`;
 }
 
 /** What is still to be paid, with the interest until today. */

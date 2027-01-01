@@ -12,8 +12,18 @@ import styles from "../payments/Payment.module.css";
 import { currency } from "../words";
 import { adjustmentFault, type How } from "./recalculate";
 
-export function RecalculatePanel({ onDone, onClose }: { onDone: (how: How) => void; onClose: () => void }) {
+export function RecalculatePanel({
+  lostWith,
+  onDone,
+  onClose,
+}: {
+  /** What falls away when it is done so. */
+  lostWith: (how: How) => string | undefined;
+  onDone: (how: How) => void;
+  onClose: () => void;
+}) {
   const [how, setHow] = useState<How>({ isPrepay: true, isInterestAnew: true });
+  const lost = lostWith(how);
   return (
     <Panel
       title="Payment Plan Recalculate"
@@ -48,6 +58,7 @@ export function RecalculatePanel({ onDone, onClose }: { onDone: (how: How) => vo
           checked={how.isInterestAnew}
           onChange={(isInterestAnew) => setHow((now) => ({ ...now, isInterestAnew }))}
         />
+        {lost && <Bar kind="warning">{lost}</Bar>}
       </div>
     </Panel>
   );
