@@ -59,8 +59,8 @@ POST	/diseases	createDisease	save
 POST	/diseasedefs	createDiseaseDef	save
 POST	/documents	createDocument	save
 POST	/ehrmeasureevents	createEhrMeasureEvent	save
-POST	/employers	createEmployer	save
 POST	/emailmessages	createEmailMessage	save
+POST	/employers	createEmployer	save
 POST	/familyhealths	createFamilyHealth	save
 POST	/feescheds	createFeeSched	save
 POST	/feeschednotes	createFeeSchedNote	save
@@ -480,8 +480,8 @@ POST	/claimpayments/{ClaimPaymentNum}/PaymentRows	setClaimPaymentRowOrder	save
 POST	/clinicprefs/Set	setClinicPrefs	save
 POST	/deflinks/Set	setDefLinks	save
 POST	/definitions/SetOrder	setDefinitionOrder	save
-POST	/patients/{PatNum}/SetFamilyBillingType	setFamilyBillingType	save
 POST	/emailmessages/{EmailMessageNum}/Attachments	setEmailMessageAttachments	save
+POST	/patients/{PatNum}/SetFamilyBillingType	setFamilyBillingType	save
 POST	/definitions/{DefNum}/ShowForClaimAttach	setImageCategoryShownForClaimAttach	save
 POST	/grouppermissions/SetItems	setItemPermissions	save
 POST	/languagepats/Set	setLanguagePat	save

@@ -610,8 +610,8 @@ export interface Schemas {
   PatientProviderChanges: { Run: boolean; Patients: Array<{ PatNum: number; PriProv: number; SeenMost: number }> };
   PatientRace: { PatientRaceNum?: number; PatNum?: number | null; Race?: Schemas["PatRace"]; CdcrecCode?: string; Description?: string; HeirarchicalCode?: string; IsEthnicity?: boolean };
   PatientRaceList: { Items: Array<Schemas["PatientRace"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
-  PatientSaved: (Schemas["Patient"]) & ({ OptOutText?: Schemas["OptOutText"] });
   PatientReferrals: { PatNum: number; RefAttaches: Array<(Schemas["RefAttach"]) & ({ ETag: string })>; Procedures: Array<{ ProcNum: number; CodeNum: number; ToothNum: string; Surf: string; ToothRange: string; UnitQty: number; UnitQtyType: Schemas["ProcUnitQtyType"] }>; Slips: Array<{ SheetNum: number; DateTimeSheet: string | null; ReferralNum: number }>; PriProv: number | null; LastVisitProvNum: number | null; Covers: Schemas["Covers"] };
+  PatientSaved: (Schemas["Patient"]) & ({ OptOutText?: Schemas["OptOutText"] });
   PatientSearch: { LName?: string; LNameAnywhere?: boolean; FName?: string; Phone?: string; Address?: string; City?: string; State?: string; Country?: string; Birthdate?: string | null; SSN?: string; PatNum?: number | null; ChartNumber?: string; Email?: string; SubscriberID?: string; InvoiceNumber?: number | null; ClaimNumber?: string; BillingType?: number | null; SiteNum?: number | null; ClinicNums?: Array<number>; AllClinics?: boolean; PatNums?: Array<number>; Members?: Array<{ LName?: string | null; FName?: string | null; Birthdate?: string | null }> | null; IncludeInactive?: boolean; IncludeArchived?: boolean; IncludeMerged?: boolean; GuarantorsOnly?: boolean; InitialPatNum?: number | null; Sort?: "PatNum" | "LName" | "FName" | "Age" | "PatStatus" | "HmPhone" | "WkPhone" | "WirelessPhone" | null; SortDescending?: boolean; Parts?: Array<"Visits" | "Specialty" | "Discharge" | "Admission">; Offset?: number; Limit?: number };
   PatientSearchResult: { Items: Array<Schemas["PatientSearchRow"]>; HasMore: boolean; Matches?: Array<{ PatNums: Array<number> }>; ServerDateTime: Schemas["ServerDateTime"] };
   PatientSearchRow: (Schemas["PatientSimple"]) & ({ IsExactMatch?: boolean; MayOpen?: boolean; Age?: number | null; SSN?: string; Address2?: string; Country?: string; BillingType?: number; SecProv?: number | null; SiteNum?: number | null; Ward?: string; AdmitDate?: string | null; StatementNum?: number | null; NextVisit?: string | null; LastVisit?: string | null; Specialty?: number | null; DischargeDate?: string | null; AdmissionExamDone?: boolean; RecallTypeNumDue?: number | null });
@@ -1052,8 +1052,8 @@ export interface Operations {
   createDiseaseDef: { Body: Schemas["DiseaseDefNew"]; Answer: Schemas["DiseaseDef"] };
   createDocument: { Body: Schemas["DocumentRecord"]; Answer: Schemas["Document"] };
   createEhrMeasureEvent: { Body: Schemas["EhrMeasureEventCreate"]; Answer: Schemas["EhrMeasureEvent"] };
-  createEmployer: { Body: Schemas["EmployerNew"]; Answer: Schemas["Employer"] };
   createEmailMessage: { Body: Schemas["EmailMessageWithAttachments"]; Answer: Schemas["EmailMessage"] };
+  createEmployer: { Body: Schemas["EmployerNew"]; Answer: Schemas["Employer"] };
   createFamilyHealth: { Body: Schemas["FamilyHealthCreate"]; Answer: Schemas["FamilyHealth"] };
   createFeeSched: { Body: Schemas["FeeSchedCreate"]; Answer: Schemas["FeeSched"] };
   createFeeSchedNote: { Body: Schemas["FeeSchedNoteCreate"]; Answer: Schemas["FeeSchedNote"] };
@@ -1473,8 +1473,8 @@ export interface Operations {
   setClinicPrefs: { Body: { ClinicNum: number; Items: Array<{ PrefName: string; ValueString: string | null; ValueOld: string | null }> }; Answer: Schemas["ClinicPrefsSaved"] };
   setDefLinks: { Body: { LinkType: Schemas["DefLinkType"]; FKey: number; DefNums: Array<number> }; Answer: { Items: Array<Schemas["DefLink"]> } };
   setDefinitionOrder: { Body: { Category: Schemas["DefCat"]; DefNums: Array<number>; LogEach?: boolean }; Answer: undefined };
-  setFamilyBillingType: { Path: { PatNum: number }; Body: { BillingType: number; Reason: "MarkedExcluded" | "MarkedNotExcluded" }; Answer: Schemas["PatientsChanged"] };
   setEmailMessageAttachments: { Path: { EmailMessageNum: number }; Body: { Attachments: Array<Schemas["EmailAttachSource"]> }; Answer: Schemas["EmailMessage"] };
+  setFamilyBillingType: { Path: { PatNum: number }; Body: { BillingType: number; Reason: "MarkedExcluded" | "MarkedNotExcluded" }; Answer: Schemas["PatientsChanged"] };
   setImageCategoryShownForClaimAttach: { Path: { DefNum: number }; Body: { IsShown: boolean }; Answer: undefined };
   setItemPermissions: { Body: Schemas["GroupPermissionItemsSet"]; Answer: undefined };
   setLanguagePat: { Body: { PrefName?: string | null; EFormFieldDefNum?: number | null; Language: string; Translation: string }; Answer: undefined };
@@ -1632,8 +1632,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createDiseaseDef: ["POST", "/diseasedefs"],
   createDocument: ["POST", "/documents"],
   createEhrMeasureEvent: ["POST", "/ehrmeasureevents"],
-  createEmployer: ["POST", "/employers"],
   createEmailMessage: ["POST", "/emailmessages"],
+  createEmployer: ["POST", "/employers"],
   createFamilyHealth: ["POST", "/familyhealths"],
   createFeeSched: ["POST", "/feescheds"],
   createFeeSchedNote: ["POST", "/feeschednotes"],
@@ -2053,8 +2053,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setClinicPrefs: ["POST", "/clinicprefs/Set"],
   setDefLinks: ["POST", "/deflinks/Set"],
   setDefinitionOrder: ["POST", "/definitions/SetOrder"],
-  setFamilyBillingType: ["POST", "/patients/{PatNum}/SetFamilyBillingType"],
   setEmailMessageAttachments: ["POST", "/emailmessages/{EmailMessageNum}/Attachments"],
+  setFamilyBillingType: ["POST", "/patients/{PatNum}/SetFamilyBillingType"],
   setImageCategoryShownForClaimAttach: ["POST", "/definitions/{DefNum}/ShowForClaimAttach"],
   setItemPermissions: ["POST", "/grouppermissions/SetItems"],
   setLanguagePat: ["POST", "/languagepats/Set"],

@@ -59,8 +59,8 @@ createDisease
 createDiseaseDef
 createDocument
 createEhrMeasureEvent
-createEmployer
 createEmailMessage
+createEmployer
 createFamilyHealth
 createFeeSched
 createFeeSchedNote
@@ -480,8 +480,8 @@ setClaimPaymentRowOrder
 setClinicPrefs
 setDefLinks
 setDefinitionOrder
-setFamilyBillingType
 setEmailMessageAttachments
+setFamilyBillingType
 setImageCategoryShownForClaimAttach
 setItemPermissions
 setLanguagePat
