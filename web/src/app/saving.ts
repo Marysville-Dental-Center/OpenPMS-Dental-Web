@@ -10,12 +10,20 @@ import { leave } from "./data";
 type Name = keyof Operations;
 type Inputs<N extends Name> = Omit<Operations[N], "Answer">;
 
-/** A read whose answer is on the screen, by the same name and inputs as in `useApi`. */
-export interface Screen<N extends Name = Name> {
+interface AnyScreen {
+  name: Name;
+  inputs: object;
+}
+interface OneScreen<N extends Name> extends AnyScreen {
   name: N;
   // Any read has at most these. Without them this would be an empty type, which TypeScript compares with each of the names: too many.
   inputs: Inputs<N> & { Path?: unknown; Query?: unknown; Body?: unknown };
 }
+/**
+ * A read whose answer is on the screen, by the same name and inputs as in `useApi`. Of any read the inputs are only some object: those of
+ * a thousand operations together are more than TypeScript works out.
+ */
+export type Screen<N extends Name = Name> = Name extends N ? AnyScreen : OneScreen<N>;
 
 /** The reads of these operations that are on the screen just now, for the `screens` of a save: the first of them comes with its answer. */
 export const screensNow = (memory: QueryClient, names: readonly Name[]): Screen[] =>
