@@ -37,7 +37,9 @@ export async function readWholePaper(paper: Paper, options: { signal?: AbortSign
   } catch (error) {
     const DocNum = filedAs(error);
     if (DocNum === undefined) throw error;
-    const { data } = await ask("getDocumentFile", { Path: { DocNum } }, options);
+    // Who may open the sheet may open its PDF, also without the right to all images.
+    const Query = "StoredSheet" in paper ? { Query: { SheetNum: paper.StoredSheet } } : {};
+    const { data } = await ask("getDocumentFile", { Path: { DocNum }, ...Query }, options);
     filed.add(data);
     return data;
   }

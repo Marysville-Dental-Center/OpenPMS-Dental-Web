@@ -363,6 +363,16 @@ function onePage(words) {
 }
 const open = new Set(["GET /app/signin", "POST /app/signin/trial"]);
 
+/** What was sent, as a text. Of a file that comes as a form that is the part beside it that describes it (`Document`, `Eob` ...), in JSON. */
+async function textOf(bytes, type) {
+  if (!type.startsWith("multipart/form-data")) return bytes.toString();
+  const parts = [...(await new Response(bytes, { headers: { "Content-Type": type } }).formData()).entries()];
+  const described = parts.find(
+    ([name, part]) => name !== "File" && (typeof part === "string" || part.type === "application/json"),
+  );
+  return described ? new Response(described[1]).text() : "{}";
+}
+
 const server = createServer(async (request, answer) => {
   const url = new URL(request.url, "http://localhost");
   const name = `${request.method} ${url.pathname}`;
@@ -393,8 +403,9 @@ const server = createServer(async (request, answer) => {
       request.on("close", () => session.streams.delete(answer));
       return;
     }
-    let text = "";
-    for await (const part of request) text += part;
+    const bytes = [];
+    for await (const part of request) bytes.push(part);
+    const text = await textOf(Buffer.concat(bytes), request.headers["content-type"] ?? "");
     const query = url.searchParams;
     const body = text ? JSON.parse(text) : undefined;
     const given = body ?? Object.fromEntries(query);

@@ -2,6 +2,7 @@
 // Made-up e-mails for the made-up web server (answers.mjs): nothing ever leaves it. A subject with "fail" in it isn't taken by the mail
 // service, and one with "doubt" may have gone. What is written is remembered until it ends.
 import { practice } from "../../../../dev/people.mjs";
+import { pass } from "../../../../dev/world.mjs";
 import { drExample, frontDesk, moment } from "../../overview/made-up/overview.mjs";
 
 const office = "office@example.com";
@@ -355,7 +356,8 @@ export function emailAnswers({ may, refuse, tell, file, family }) {
     ],
     [
       /^GET \/api\/v1\/patients\/(\d+)\/ImagesToChoose$/,
-      (session, _, number) => {
+      (session, query, number) => {
+        if (query.get("For") !== "Email") return pass;
         may(session, "EmailSend");
         const PatNum = Number(number);
         return { PatNum, Images: PatNum === 912 ? images : [], Covers: { PatNums: [PatNum] } };
