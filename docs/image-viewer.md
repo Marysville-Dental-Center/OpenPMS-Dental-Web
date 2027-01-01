@@ -53,7 +53,8 @@ of the graphics card. The grays that are mixed are the same.
 
 ## What the web server should send
 
-`crates/pixels` writes it, `trial/pixelForm.ts` reads it. One answer for one image, `application/octet-stream`, never kept (`Cache-Control: no-store`). All numbers are little-endian.
+`crates/pixels` writes it, `pixelForm.ts` reads it. The address stands in [web-server.md](web-server.md#pictures). One answer for one image, `application/octet-stream`, never kept
+(`Cache-Control: no-store`). All numbers are little-endian.
 
 | Byte | Holds |
 |---|---|

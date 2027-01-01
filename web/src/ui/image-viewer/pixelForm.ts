@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The proposed form in which the web server sends pixels (docs/image-viewer.md, "What the web server should send"). It is tried
-// here; when the server has it, this moves to where the page speaks with the server.
-import type { ViewerImage } from "../image";
+// The form in which the web server sends pixels (docs/image-viewer.md, "What the web server should send").
+import type { ViewerImage } from "./image";
 
 const HEAD = 32;
 

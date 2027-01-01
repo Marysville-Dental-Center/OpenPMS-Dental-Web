@@ -126,6 +126,8 @@ Made by the web server from the file that `getDocumentFile` gives for the person
 - Both have an `ETag`, and answer 304 to `If-None-Match`. The one of `Small` changes with the file and with its record.
 - `SheetNum`, `SheetDefNum`, `PatNum`, `For`, `TaskNum` and `ClaimNum` are passed on to `getDocumentFile`, where they say why somebody may see the image.
 - 503 `busy`, with `Retry-After`: many pictures are under way, and for 10 seconds there was no room in the memory or no processor. The page shows that it waits, and asks again.
+- **How a camera was held (EXIF) is not applied** to `Small`. The Windows app puts it into the record as `DegreesRotated` when it takes the file in; applied here too, the photo would be turned
+  twice. A browser does apply it when it is given the file itself.
 - 415 `not_gray`: a PNG or JPEG in color; the browser can show the file itself. 415 `no_picture`: the file is none that can be shown. `getDocumentFile` still gives it. The API's own errors come through (`file_missing`, `store_unavailable`).
 
 ## The helper beside a browser

@@ -5,9 +5,9 @@ import { createRoot } from "react-dom/client";
 import { placement, WHOLE } from "../geometry";
 import { ImageViewer, type ViewSettings } from "../ImageViewer";
 import type { ViewerImage } from "../image";
+import { readPixelForm } from "../pixelForm";
 import { createRenderer } from "../renderer";
 import { type GrayWindow, sampleToByte, windowSteps } from "../window";
-import { readPixelForm } from "./pixelForm";
 import { readFile } from "./readFiles";
 import "./trial.css";
 

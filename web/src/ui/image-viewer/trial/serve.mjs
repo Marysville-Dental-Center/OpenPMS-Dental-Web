@@ -20,7 +20,7 @@ const TYPES = {
   ".json": "application/json",
 };
 
-/** The samples in the form that pixelForm.ts reads. Packing 0: as they are. 1: differences, lower and upper bytes apart. */
+/** The samples in the form that ../pixelForm.ts reads. Packing 0: as they are. 1: differences, lower and upper bytes apart. */
 export function pixelForm(sample, raw, packing) {
   const { width, height, bitsAllocated, bitsStored, negative, file } = sample;
   const head = Buffer.alloc(32);
