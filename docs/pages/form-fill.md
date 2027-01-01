@@ -132,7 +132,8 @@ patient's address never takes its place. A sheet that belongs to no patient can'
 **Not here yet:** the button says so. The page's part is built and tested, and opens with the web server's part, which ties what is handed over to this one sheet, saved as the
 patient's (`whyNotHanded` in `web/src/modules/forms/later.ts`). Then it is so:
 
-**Hand to patient** is there for what a patient gives in and for whatever has a box that they may sign. What the staff has done so far is saved first. Then the browser shows
+**Hand to patient** is there for what a patient gives in and for whatever has a box that they may sign. What the staff has done so far is saved first. A field that still
+holds the number of an auto note is saved with its text then, also when nothing else was changed, so that the patient reads and signs what is stored. Then the browser shows
 the paper and nothing else of Open PMS ([design.md](../design.md#3-sign-in-and-sessions)).
 
 - The patient fills the fields and signs by hand, with **Done** at the end. It saves with `InKiosk`, so the API takes no signature by a button and clears none. The session ends

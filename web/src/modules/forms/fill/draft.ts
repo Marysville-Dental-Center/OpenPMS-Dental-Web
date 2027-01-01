@@ -333,9 +333,14 @@ export interface How {
   /** The patient fills it, on a device that the staff has handed over. */
   InKiosk?: true;
 }
+/** `isForHand`: the last save of the staff before a patient gets the sheet. Only this page knows it. */
+export interface Saving extends How {
+  isForHand?: true;
+}
 
 /** What Save sends; null when nothing has changed. `own` is who is signed in. */
-export function bodyOf(opened: Opened, draft: Draft, own: number, how: How = {}): Save | null {
+export function bodyOf(opened: Opened, draft: Draft, own: number, saving: Saving = {}): Save | null {
+  const { isForHand, ...how } = saving;
   const isAmongOthers = signersIn(draft).length > 0;
   const { head } = draft;
   const signatureFor = (key: string) => signatureIn(draft.signing.get(key), isAmongOthers, own);
@@ -378,7 +383,8 @@ export function bodyOf(opened: Opened, draft: Draft, own: number, how: How = {})
     const isNote = !how.InKiosk && !isStillLocked && autoNoteOf(opened.stored.get(field.key) ?? "") !== null;
     const isSent = isNew && (isTyped || isNote);
     const FontSize = field.FontSize === was.FontSize ? undefined : field.FontSize;
-    if ((isTyped && isNew) || Signature || FontSize !== undefined) isAnyField = true;
+    // A patient reads and signs the text of the auto note, so it is stored before they have it, also when nothing else was changed.
+    if ((isTyped && isNew) || Signature || FontSize !== undefined || (isForHand && isSent)) isAnyField = true;
     return {
       SheetFieldNum: field.SheetFieldNum ?? null,
       ...(isSent && !isBox(field) && { FieldValue: value }),
@@ -400,6 +406,10 @@ export function bodyOf(opened: Opened, draft: Draft, own: number, how: How = {})
     ...how,
   };
 }
+
+/** Whether the staff has something to save before a patient gets it. */
+export const isHandSaveDue = (opened: Opened, draft: Draft): boolean =>
+  bodyOf(opened, draft, 0, { isForHand: true }) !== null;
 
 /** Whether somebody would lose something by leaving. A new sheet counts only once something was done with it. */
 export function isChanged(opened: Opened, draft: Draft): boolean {

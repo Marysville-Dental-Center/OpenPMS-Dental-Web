@@ -523,6 +523,21 @@ test("a new sheet is stored before the patient gets it, and given back without D
   expect(saves()).toHaveLength(1);
 });
 
+test("a sheet with the number of an auto note is saved with its text before the patient gets it", async () => {
+  lists.AutoNotes = [{ AutoNoteNum: 9, AutoNoteName: "Rules", MainText: "Made-up rules", ControlNames: "" }];
+  stored.more = [field("InputField", 400, { FieldName: "misc", FieldValue: "AutoNoteNum:9" })];
+  await open();
+  await handOver();
+  expect(saves()).toHaveLength(1);
+  expect(saves()[0]?.body).toMatchObject({ SheetNum: 7, Sheet: {}, RequiredSkipped: true });
+  expect(saves()[0]?.body).not.toHaveProperty("isForHand");
+  expect(saves()[0]?.body.Fields.at(-1)).toEqual({ SheetFieldNum: 10, FieldValue: "Made-up rules" });
+  // Stored first, handed over then.
+  const order = asked.map(({ path }) => path).filter((path) => ["/sheets/Save", "/app/hand"].includes(path));
+  expect(order).toEqual(["/sheets/Save", "/app/hand"]);
+  delete lists.AutoNotes;
+});
+
 const picture = (FieldName: string) => field("Image", 400, { FieldName, XPos: 50, Height: 60 });
 
 test("a picture that can't be read is said at the signature, and no patient gets the form", async () => {

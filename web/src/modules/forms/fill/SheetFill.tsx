@@ -35,6 +35,7 @@ import {
   type How,
   isChanged,
   isGivenIn,
+  isHandSaveDue,
   isKeptAsPdf,
   isLocked,
   isOfPractice,
@@ -42,6 +43,7 @@ import {
   missingIn,
   type Opened,
   openedOf,
+  type Saving,
   type Signing,
   withFields,
   wrongState,
@@ -351,7 +353,7 @@ export function SheetFill({
   };
   /** What comes after the save, also when its answer came only with Retry. */
   const after = useRef<(stored: Stored | "same") => void>(() => {});
-  const saveThen = async (how: How, next: (stored: Stored | "same") => void) => {
+  const saveThen = async (how: Saving, next: (stored: Stored | "same") => void) => {
     if (isBusy || !check(how)) return;
     after.current = next;
     const stored = await saves.save(opened, draft, how);
@@ -643,7 +645,11 @@ export function SheetFill({
               <Button
                 why={whyNoHand}
                 busy={isBusy}
-                onPress={() => void (unsaved || isNew ? saveThen({ RequiredSkipped: true }, giveAway) : handNow())}
+                onPress={() =>
+                  void (isNew || isHandSaveDue(opened, draft)
+                    ? saveThen({ RequiredSkipped: true, isForHand: true }, giveAway)
+                    : handNow())
+                }
               >
                 Hand to patient
               </Button>

@@ -9,7 +9,16 @@ import { troubleOf } from "../../../app/problems";
 import { isForThisTry, isInDoubt, type SaveOptions, useSave } from "../../../app/saving";
 import { useAsk } from "../../../ui/Dialog";
 import { listOf } from "../reading";
-import { type AutoNotes, bodyOf, type Draft, type How, type Opened, openedOf, overwriting, signersIn } from "./draft";
+import {
+  type AutoNotes,
+  bodyOf,
+  type Draft,
+  type Opened,
+  openedOf,
+  overwriting,
+  type Saving,
+  signersIn,
+} from "./draft";
 
 export type Stored = { whole: Schemas["SheetWhole"]; etag: string | null };
 
@@ -27,7 +36,7 @@ export type Message =
 interface Try {
   opened: Opened;
   draft: Draft;
-  how: How;
+  how: Saving;
   body: Schemas["SheetSave"];
   options: SaveOptions;
 }
@@ -99,7 +108,7 @@ export function useSheetSaves(own: number, notes: AutoNotes) {
     return null;
   };
 
-  const sendOf = (opened: Opened, draft: Draft, how: How, body: Schemas["SheetSave"]) => {
+  const sendOf = (opened: Opened, draft: Draft, how: Saving, body: Schemas["SheetSave"]) => {
     const [one, other]: readonly (Signer | undefined)[] = signersIn(draft);
     const patients = new Set([opened.head.PatNum, draft.head.PatNum].filter((PatNum) => PatNum !== null));
     const options = {
@@ -140,7 +149,7 @@ export function useSheetSaves(own: number, notes: AutoNotes) {
     say: (text: string | null, kind: "danger" | "info" = "danger") =>
       setMessage(text === null ? null : { is: "said", text, kind }),
     /** The sheet as it is stored then. "same": nothing has changed, and nothing was sent. Null: it isn't saved, and `message` says why. */
-    save: async (opened: Opened, draft: Draft, how: How = {}): Promise<Stored | "same" | null> => {
+    save: async (opened: Opened, draft: Draft, how: Saving = {}): Promise<Stored | "same" | null> => {
       // What is open is found out first, and never by another save.
       if (lost.current) return null;
       const body = bodyOf(opened, draft, own, how);

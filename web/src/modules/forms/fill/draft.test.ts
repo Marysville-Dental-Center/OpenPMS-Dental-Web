@@ -9,6 +9,7 @@ import {
   draftOf,
   hasNewValues,
   isChanged,
+  isHandSaveDue,
   isLocked,
   missingIn,
   newSheet,
@@ -324,6 +325,26 @@ test("of a patient goes only what they have filled in", () => {
     Fields: numbers.map((one) => (one.SheetFieldNum === 2 ? { ...one, FieldValue: "c" } : one)),
     InKiosk: true,
   });
+});
+
+test("before a patient gets it, the staff stores the text of an auto note in place of its number", () => {
+  const opened = open();
+  // By itself the number is nothing to save.
+  expect(bodyOf(opened, draftOf(opened), 1)).toBeNull();
+  expect(isHandSaveDue(opened, draftOf(opened))).toBe(true);
+  expect(bodyOf(opened, draftOf(opened), 1, { isForHand: true, RequiredSkipped: true })).toEqual({
+    SheetNum: 7,
+    Sheet: {},
+    Fields: fields.map(({ SheetFieldNum }) =>
+      SheetFieldNum === 6 ? { SheetFieldNum, FieldValue: "Asked" } : { SheetFieldNum },
+    ),
+    RequiredSkipped: true,
+  });
+  // What is signed stays as it was signed, and without an auto note there is nothing to do.
+  const signed = open(true);
+  expect(isHandSaveDue(signed, draftOf(signed))).toBe(false);
+  const without = open(false, fields.slice(0, -1));
+  expect(isHandSaveDue(without, draftOf(without))).toBe(false);
 });
 
 test("a patient clears no signature, and isn't asked for what the practice signs", () => {
