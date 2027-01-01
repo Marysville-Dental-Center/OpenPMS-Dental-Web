@@ -13,6 +13,7 @@ import { pass } from "../../../../dev/world.mjs";
 import { adjustmentAnswers } from "./adjustments.mjs";
 import { cardAnswers } from "./cards.mjs";
 import { claimAnswers } from "./claims.mjs";
+import { orthoCaseAnswers } from "./ortho-cases.mjs";
 import { paymentAnswers } from "./payments.mjs";
 import { planAnswers } from "./plans.mjs";
 import { repeatAnswers } from "./repeating.mjs";
@@ -711,6 +712,17 @@ export function accountAnswers(patients, refuse, change = () => {}) {
   const cards = cardAnswers({ patients, plansOf: (PatNum) => own[PatNum]?.PayPlans ?? [], refuse, change });
   return [
     ...cards.answers,
+    ...orthoCaseAnswers({
+      casesOf: (PatNum) => {
+        own[PatNum] ??= {};
+        own[PatNum].Ortho ??= { DateFirstProc: null, MonthsTotal: 24, MonthsInTreatment: null, LastClaims: [] };
+        own[PatNum].Ortho.OrthoCases ??= [];
+        return own[PatNum].Ortho.OrthoCases;
+      },
+      all: () => Object.values(own).flatMap((one) => (one.Ortho?.OrthoCases ? [one.Ortho.OrthoCases] : [])),
+      codes: numbered,
+      refuse,
+    }),
     ...repeatAnswers({
       of: (PatNum) => {
         own[PatNum] ??= {};

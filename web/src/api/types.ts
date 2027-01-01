@@ -861,6 +861,8 @@ export interface Schemas {
   OrthoAutoClaims: { Items: Array<Schemas["OrthoAutoClaim"]>; Count: number; Next: Schemas["NextLink"]; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
   OrthoAutoProcFrequency: "Monthly" | "Quarterly" | "SemiAnnual" | "Annual";
   OrthoCase: { OrthoCaseNum?: number; PatNum?: number | null; ProvNum?: number | null; ClinicNum?: number | null; Fee?: number; FeeInsPrimary?: number; FeePat?: number; BandingDate?: string | null; DebondDate?: string | null; DebondDateExpected?: string | null; IsTransfer?: boolean; OrthoType?: number | null; SecDateTEntry?: string | null; SecUserNumEntry?: number | null; SecDateTEdit?: string | null; IsActive?: boolean; FeeInsSecondary?: number };
+  OrthoCaseActivated: { OrthoCase: Schemas["OrthoCase"]; Warnings: Array<string> };
+  OrthoCaseEditWindow: { PatNum: number; OrthoCase: Schemas["OrthoCase"]; RowETag: string; Schedule: Schemas["OrthoSchedule"] | null; Procedures: Array<{ OrthoProcLinkNum: number; ProcLinkType: Schemas["OrthoProcType"]; ProcNum: number; ProcDate: string | null; ProcStatus: Schemas["ProcStatOfRow"]; CodeNum: number; Fee: number; AptNum: number | null }>; PayPlanNum: number | null; PayPlan: Schemas["PayPlan"] | null; HasSecondaryInsurance: boolean; Covers: Schemas["Covers"] };
   OrthoChart: { OrthoChartNum?: number; PatNum?: number | null; DateService?: string | null; FieldName?: string; FieldValue?: string; UserNum?: number | null; ProvNum?: number | null; OrthoChartRowNum?: number | null };
   OrthoChartLock: { PatNum: number; Holder: "User" | "Free" | "SameUserTakeover" | "LocalSwitch"; UserNum: number | null };
   OrthoChartRow: { OrthoChartRowNum?: number; PatNum?: number | null; DateTimeService?: string | null; UserNum?: number | null; ProvNum?: number | null; Signature?: string };
@@ -884,6 +886,7 @@ export interface Schemas {
   OrthoRx: { OrthoRxNum?: number; OrthoHardwareSpecNum?: number | null; Description?: string; ToothRange?: string; ItemOrder?: number };
   OrthoRxCreate: { OrthoHardwareSpecNum: number | null; Description: string; ToothRange?: string; ItemOrder?: number };
   OrthoRxUpdate: { OrthoHardwareSpecNum?: number | null; Description?: string; ToothRange?: string; ItemOrder?: number };
+  OrthoSchedule: { OrthoScheduleNum?: number; BandingDateOverride?: string | null; DebondDateOverride?: string | null; BandingAmount?: number; VisitAmount?: number; DebondAmount?: number; IsActive?: boolean; SecDateTEdit?: string | null };
   OutstandingClaimList: { Items: Array<Schemas["ClaimPaySplit"]>; Covers: Schemas["Covers"]; ItemsNext: string | null };
   PatConsentFlags: "None" | "ShareMedicationHistoryErx";
   PatField: { PatFieldNum?: number; PatNum?: number | null; FieldName?: string; FieldValue?: string; SecUserNumEntry?: number | null; SecDateEntry?: string | null; SecDateTEdit?: string | null };
@@ -1087,6 +1090,7 @@ export interface Schemas {
   ProcedureGroupNoteNew: { PatNum: number; ProcNums?: Array<number>; ProcNumsJoined?: Array<number>; ProcNumsAtOpen?: Array<number>; Note?: string; ProcDate?: string; ProvNum?: number; ClinicNum?: number; IsLocked?: boolean; Signature?: Schemas["ProcNoteSignature"]; Signature2?: Schemas["ProcNoteSignature"] };
   ProcedureGroupNoteSave: { Note?: string; ProcNums?: Array<number>; ProcDate?: string; ProvNum?: number; ClinicNum?: number; IsLocked?: boolean; Signature?: Schemas["ProcNoteSignature"]; Signature2?: Schemas["ProcNoteSignature"]; ProcNoteNumSeen?: number; ETags?: Schemas["ProcedureETags"]; MergeChoice?: Schemas["ProcNoteMergeChoice"]; ProcNoteNumMerged?: number; NoteMerged?: string; ConfirmSignaturesCleared?: boolean };
   ProcedureGroupNoteWindow: (Schemas["ProcedureGroupNote"]) & ({ ETag: string; ProcStatus: Schemas["ProcStatOfRow"]; DateEntryC: string | null; AptNum: number | null; ProcGroupItemNums: Array<number>; Procedures: Array<{ ProcNum: number; ETag: string; ProcDate: string | null; CodeNum: number; ProcStatus: Schemas["ProcStatOfRow"]; ToothNum: string; ToothRange: string; Surf: string; IsLingualClassV: boolean; ProvNum: number | null; ProcFee: number; UnitQty: number; BaseUnits: number; IsLocked: boolean; MultiVisit: Schemas["ProcedureMultiVisit"] | null }>; Signed: Schemas["ProcedureNoteSigned"] | null; Signed2: Schemas["ProcedureNoteSigned"] | null; Covers: Schemas["Covers"] });
+  ProcedureList: { Items: Array<Schemas["Procedure"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"]; Covers?: Schemas["Covers"] };
   ProcedureMultiVisit: { GroupProcMultiVisitNum: number; IsInProcess: boolean };
   ProcedureNoteSigned: { Signature: string; SigIsTopaz: boolean; IsValid: boolean | null };
   ProcedureReferred: (Schemas["RefAttach"]) & ({ ETag: string; LName: string; FName: string; MiddleI: string; Preferred: string; CodeNum: number; ReferralLName: string; ReferralFName: string; ReferralMName: string });
@@ -1630,6 +1634,7 @@ export interface Operations {
   ackSigMessages: { Body: { SigMessageNums: Array<number> }; Answer: Schemas["SigMessageList"] };
   acknowledgeCareCreditErrors: { Body: Schemas["SystemCareCreditResponseNums"]; Answer: Schemas["SystemCareCreditResponseChanges"] };
   acknowledgeEras: { Body: { EtransNums: Array<number> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  activateOrthoCase: { Path: { OrthoCaseNum: number }; Answer: Schemas["OrthoCaseActivated"] };
   addFamily: { Body: { Shared?: { HmPhone?: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string; Country?: string; AddrNote?: string }; Members: Array<Record<string, unknown>>; ReferralNum?: number | null; CommlogNum?: number | null; DuplicateOk?: boolean; SavedWithRequiredFieldsMissing?: boolean }; Answer: Schemas["PatientFamily"] };
   addOrthoHardwares: { Body: { PatNum: number; OrthoHardwareSpecNums?: Array<number>; Teeth?: Array<string>; OrthoRxNums?: Array<number>; CopyFrom?: Array<number> }; Answer: Schemas["OrthoHardwareList"] };
   addRepeatChargeNow: { Path: { RepeatChargeNum: number }; Body: { ChargeAmt?: number; Note?: string; CopyNoteToProc?: boolean; UsePrepay?: boolean; UnearnedTypes?: Array<number> }; Answer: Schemas["RepeatChargeAdded"] };
@@ -1868,6 +1873,7 @@ export interface Operations {
   deleteMount: { Path: { MountNum: number }; Query?: { WithImages?: Array<number> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteMountDef: { Path: { MountDefNum: number }; Answer: undefined };
   deleteOldSecurityLogs: { Body: { DateTo: string }; Answer: Schemas["OldSecurityLogsDeleted"] };
+  deleteOrthoCase: { Path: { OrthoCaseNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteOrthoHardwareSpec: { Path: { OrthoHardwareSpecNum: number }; Answer: undefined };
   deleteOrthoHardwares: { Body: { OrthoHardwareNums: Array<number> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteOrthoRx: { Path: { OrthoRxNum: number }; Answer: undefined };
@@ -2072,6 +2078,7 @@ export interface Operations {
   getNewRxPatEdit: { Query: { PatNum: number }; Answer: Schemas["RxPatEditWindow"] };
   getNextChartNumber: { Answer: { ChartNumber: string } };
   getOperatory: { Path: { OperatoryNum: number }; Answer: Schemas["Operatory"] };
+  getOrthoCaseEdit: { Path: { OrthoCaseNum: number }; Answer: Schemas["OrthoCaseEditWindow"] };
   getOrthoChartLock: { Path: { PatNum: number }; Answer: Schemas["OrthoChartLock"] };
   getOrthoChartWindow: { Path: { PatNum: number }; Query?: { Parts?: Array<"Ortho"> }; Answer: Schemas["OrthoChartWindow"] };
   getOrthoHardware: { Path: { OrthoHardwareNum: number }; Answer: Schemas["OrthoHardware"] };
@@ -2296,6 +2303,7 @@ export interface Operations {
   listPracticeFiles: { Query: { Folder: Schemas["PracticeFolder"] }; Answer: Schemas["PracticeFileList"] };
   listPreferences: { Query?: { Offset?: number; Limit?: number; PrefName?: string; PrefNames?: Array<string> }; Answer: Schemas["PrefList"] };
   listProcButtonQuicks: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["ProcButtonQuickList"] };
+  listProcedures: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; ClinicNum?: number; PatNum?: number; AptNum?: number; PlannedAptNum?: number; ProcStatus?: Schemas["ProcStat"]; ProcStatuses?: Array<Schemas["ProcStat"]>; CodeNum?: number; ProvNum?: number; ProcDate?: string; ToothNum?: string; ProcDateFrom?: string; ProcDateTo?: string; DateTPFrom?: string; DateCompleteFrom?: string; DateCompleteTo?: string; Scheduled?: boolean; HasNote?: boolean; ProcNums?: Array<number>; ProcNumLabs?: Array<number>; ClinicNums?: Array<number>; AptNums?: Array<number> }; Answer: Schemas["ProcedureList"] };
   listProceduresReferred: { Query: { DateFrom: string; DateTo: string; WithCompleted?: boolean; Offset?: number; Limit?: number; Opened?: boolean }; Answer: Schemas["ProceduresReferred"] };
   listProviderClinics: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; ProvNum?: number; ClinicNums?: Array<number>; ProvNums?: Array<number> }; Answer: Schemas["ProviderClinicList"] };
   listProviderOpenClaims: { Path: { ProvNum: number }; Query?: { Offset?: number; Limit?: number }; Answer: Schemas["ProviderOpenClaims"] };
@@ -2513,6 +2521,7 @@ export interface Operations {
   saveMedicalHistory: { Path: { PatNum: number }; Body: { SmokingSnoMed?: string; Premed?: boolean; MedUrgNote?: string; Medical?: string; Service?: string; MedicalComp?: string; MedsDocumented?: boolean | null }; Answer: { EhrMeasureEventNum?: number | null; MedsNotRecorded: boolean } };
   saveMountDef: { Body: Schemas["MountDefSave"]; Answer: Schemas["MountDefWhole"] };
   saveMountThumbnail: { Path: { MountNum: number }; Body: { Picture: string }; Answer: undefined };
+  saveOrthoCase: { Body: { PatNum: number; OrthoCaseNum?: number | null; Fee: number; FeeInsPrimary: number; FeeInsSecondary?: number; FeePat: number; BandingDate: string; DebondDateExpected: string; IsTransfer?: boolean; BandingAmount?: number; AllVisitsAmount: number; VisitAmount: number; DebondAmount: number; BandingProcNum?: number | null; DetachedProcNums?: Array<number>; PayPlanNum?: number | null; IsClosed?: boolean }; Answer: Schemas["OrthoCase"] };
   saveOrthoChart: { Body: { PatNum: number; Rows: Array<Schemas["OrthoChartRowSave"]>; DeletedRows?: Array<number>; TakenOver?: boolean; ReleaseLock?: boolean }; Answer: Schemas["OrthoChartWhole"] };
   saveOrthoChartColumns: { Body: { Fields: Array<{ DisplayFieldNum?: number | null; InternalName?: "" | "Signature" | "Provider"; Description: string; DescriptionOverride?: string; ColumnWidth?: number; ItemOrder?: number; PickList?: string }>; DeletedFields?: Array<number>; Tabs: Array<{ OrthoChartTabNum: number; Columns: Array<{ Description: string; ColumnWidthOverride?: number }> }> }; Answer: { Fields: Array<Schemas["DisplayField"]>; Links: Array<Schemas["OrthoChartTabLink"]> } };
   savePatFieldDef: { Body: Schemas["PatFieldDefSave"]; Answer: Schemas["PatFieldDefWhole"] };
@@ -2745,6 +2754,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   ackSigMessages: ["POST", "/sigmessages/AckMany"],
   acknowledgeCareCreditErrors: ["POST", "/carecredit/responses/Acknowledge"],
   acknowledgeEras: ["POST", "/etranss/AcknowledgeEras"],
+  activateOrthoCase: ["POST", "/orthocases/{OrthoCaseNum}/Activate"],
   addFamily: ["POST", "/patients/AddFamily"],
   addOrthoHardwares: ["POST", "/orthohardwares/Add"],
   addRepeatChargeNow: ["POST", "/repeatcharges/{RepeatChargeNum}/AddNow"],
@@ -2983,6 +2993,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteMount: ["DELETE", "/mounts/{MountNum}"],
   deleteMountDef: ["DELETE", "/mountdefs/{MountDefNum}"],
   deleteOldSecurityLogs: ["POST", "/securitylogs/DeleteOld"],
+  deleteOrthoCase: ["DELETE", "/orthocases/{OrthoCaseNum}"],
   deleteOrthoHardwareSpec: ["DELETE", "/orthohardwarespecs/{OrthoHardwareSpecNum}"],
   deleteOrthoHardwares: ["POST", "/orthohardwares/Delete"],
   deleteOrthoRx: ["DELETE", "/orthorxs/{OrthoRxNum}"],
@@ -3187,6 +3198,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getNewRxPatEdit: ["GET", "/rxpats/NewEditData"],
   getNextChartNumber: ["GET", "/patients/NextChartNumber"],
   getOperatory: ["GET", "/operatories/{OperatoryNum}"],
+  getOrthoCaseEdit: ["GET", "/orthocases/{OrthoCaseNum}/Edit"],
   getOrthoChartLock: ["GET", "/patientnotes/{PatNum}/OrthoLock"],
   getOrthoChartWindow: ["GET", "/patients/{PatNum}/OrthoChart"],
   getOrthoHardware: ["GET", "/orthohardwares/{OrthoHardwareNum}"],
@@ -3411,6 +3423,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listPracticeFiles: ["GET", "/practicefiles"],
   listPreferences: ["GET", "/preferences"],
   listProcButtonQuicks: ["GET", "/procbuttonquicks"],
+  listProcedures: ["GET", "/procedurelogs"],
   listProceduresReferred: ["GET", "/refattaches/ProcTrack"],
   listProviderClinics: ["GET", "/providerclinics"],
   listProviderOpenClaims: ["GET", "/providers/{ProvNum}/OpenClaims"],
@@ -3628,6 +3641,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveMedicalHistory: ["POST", "/chartmodules/{PatNum}/MedicalHistory"],
   saveMountDef: ["POST", "/mountdefs/Save"],
   saveMountThumbnail: ["PUT", "/mounts/{MountNum}/Thumbnail"],
+  saveOrthoCase: ["POST", "/orthocases/Save"],
   saveOrthoChart: ["POST", "/orthocharts/Save"],
   saveOrthoChartColumns: ["POST", "/orthocharttabs/SaveColumns"],
   savePatFieldDef: ["POST", "/patfielddefs/Save"],

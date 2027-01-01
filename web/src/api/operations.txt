@@ -2,6 +2,7 @@ ackSigMessageButton
 ackSigMessages
 acknowledgeCareCreditErrors
 acknowledgeEras
+activateOrthoCase
 addFamily
 addOrthoHardwares
 addRepeatChargeNow
@@ -240,6 +241,7 @@ deleteMedicationPat
 deleteMount
 deleteMountDef
 deleteOldSecurityLogs
+deleteOrthoCase
 deleteOrthoHardwareSpec
 deleteOrthoHardwares
 deleteOrthoRx
@@ -444,6 +446,7 @@ getNewPaymentEdit
 getNewRxPatEdit
 getNextChartNumber
 getOperatory
+getOrthoCaseEdit
 getOrthoChartLock
 getOrthoChartWindow
 getOrthoHardware
@@ -668,6 +671,7 @@ listPortalPayments
 listPracticeFiles
 listPreferences
 listProcButtonQuicks
+listProcedures
 listProceduresReferred
 listProviderClinics
 listProviderOpenClaims
@@ -885,6 +889,7 @@ saveLaboratory
 saveMedicalHistory
 saveMountDef
 saveMountThumbnail
+saveOrthoCase
 saveOrthoChart
 saveOrthoChartColumns
 savePatFieldDef

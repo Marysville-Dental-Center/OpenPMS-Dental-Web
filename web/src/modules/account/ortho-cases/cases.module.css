@@ -1,0 +1,46 @@
+/* An ortho case on its page. */
+.stack {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--stroke);
+  text-align: right;
+}
+
+.table th:first-child,
+.table td:first-child {
+  text-align: left;
+  font-weight: inherit;
+}
+
+.table thead th {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: 400;
+}
+
+.table tbody tr:first-child {
+  font-weight: 600;
+}
+
+.quiet {
+  margin: 0;
+  color: var(--text-secondary);
+}

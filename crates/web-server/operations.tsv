@@ -2,6 +2,7 @@ POST	/sigmessages/AckButton	ackSigMessageButton	save
 POST	/sigmessages/AckMany	ackSigMessages	save
 POST	/carecredit/responses/Acknowledge	acknowledgeCareCreditErrors	save
 POST	/etranss/AcknowledgeEras	acknowledgeEras	save
+POST	/orthocases/{OrthoCaseNum}/Activate	activateOrthoCase	save
 POST	/patients/AddFamily	addFamily	save
 POST	/orthohardwares/Add	addOrthoHardwares	save
 POST	/repeatcharges/{RepeatChargeNum}/AddNow	addRepeatChargeNow	save
@@ -240,6 +241,7 @@ DELETE	/medicationpats/{MedicationPatNum}	deleteMedicationPat	save
 DELETE	/mounts/{MountNum}	deleteMount	save
 DELETE	/mountdefs/{MountDefNum}	deleteMountDef	save
 POST	/securitylogs/DeleteOld	deleteOldSecurityLogs	save
+DELETE	/orthocases/{OrthoCaseNum}	deleteOrthoCase	save
 DELETE	/orthohardwarespecs/{OrthoHardwareSpecNum}	deleteOrthoHardwareSpec	save
 POST	/orthohardwares/Delete	deleteOrthoHardwares	save
 DELETE	/orthorxs/{OrthoRxNum}	deleteOrthoRx	save
@@ -444,6 +446,7 @@ GET	/payments/NewEdit	getNewPaymentEdit	read
 GET	/rxpats/NewEditData	getNewRxPatEdit	read
 GET	/patients/NextChartNumber	getNextChartNumber	read
 GET	/operatories/{OperatoryNum}	getOperatory	read
+GET	/orthocases/{OrthoCaseNum}/Edit	getOrthoCaseEdit	read
 GET	/patientnotes/{PatNum}/OrthoLock	getOrthoChartLock	read
 GET	/patients/{PatNum}/OrthoChart	getOrthoChartWindow	read
 GET	/orthohardwares/{OrthoHardwareNum}	getOrthoHardware	read
@@ -668,6 +671,7 @@ GET	/cardtransactions/Portal	listPortalPayments	read
 GET	/practicefiles	listPracticeFiles	read
 GET	/preferences	listPreferences	read
 GET	/procbuttonquicks	listProcButtonQuicks	read
+GET	/procedurelogs	listProcedures	read
 GET	/refattaches/ProcTrack	listProceduresReferred	read
 GET	/providerclinics	listProviderClinics	read
 GET	/providers/{ProvNum}/OpenClaims	listProviderOpenClaims	read
@@ -885,6 +889,7 @@ POST	/laboratories/Save	saveLaboratory	save
 POST	/chartmodules/{PatNum}/MedicalHistory	saveMedicalHistory	save
 POST	/mountdefs/Save	saveMountDef	save
 PUT	/mounts/{MountNum}/Thumbnail	saveMountThumbnail	save
+POST	/orthocases/Save	saveOrthoCase	save
 POST	/orthocharts/Save	saveOrthoChart	save
 POST	/orthocharttabs/SaveColumns	saveOrthoChartColumns	save
 POST	/patfielddefs/Save	savePatFieldDef	save

@@ -35,6 +35,8 @@ export const looks = [
   "/payment-plans/3501",
   "/patients/950/income-transfer",
   "/patients/912/cards",
+  "/patients/950/ortho-case",
+  "/patients/950/ortho-case?case=2901",
 ];
 
 /** One step: presses what has these words, in the page, a panel or an open menu, and is true once it was there. */

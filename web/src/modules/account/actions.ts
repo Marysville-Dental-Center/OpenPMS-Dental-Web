@@ -199,11 +199,16 @@ export const orthoAction: Action = action("ortho", "Ortho");
 export const orthoCaseActions = ({
   hasActive,
   hasSelected,
+  isActive = false,
 }: {
   hasActive: boolean;
   hasSelected: boolean;
+  /** The selected one. */
+  isActive?: boolean;
 }): readonly Action[] => [
-  action("make-active", "Make Active", { ...(!hasSelected && { notNow: "Select a case first." }) }),
+  action("make-active", "Make Active", {
+    ...(!hasSelected ? { notNow: "Select a case first." } : isActive && { notNow: "It is active already." }),
+  }),
   action("add-ortho-case", "Add Ortho Case", { ...(hasActive && { notNow: "Not while a case is active." }) }),
 ];
 
