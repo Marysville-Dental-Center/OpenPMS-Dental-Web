@@ -13,10 +13,11 @@ export function useCaseSaves() {
   const { save: remove } = useSave("deleteOrthoCase");
   return useMemo(() => {
     const options = (etag?: string) => ({ ...(etag && { etag }), screens: screensOf(memory, "getAccountModule") });
-    const then = <Result extends { ok: boolean }>(saved: Result): Result => {
-      if (saved.ok)
-        for (const name of ["getOrthoCaseEdit", "getAccountModule"])
-          void memory.invalidateQueries({ queryKey: [name] });
+    const then = <Result extends { ok: boolean }>(
+      saved: Result,
+      names: readonly string[] = ["getOrthoCaseEdit", "getAccountModule"],
+    ): Result => {
+      if (saved.ok) for (const name of names) void memory.invalidateQueries({ queryKey: [name] });
       return saved;
     };
     return {
@@ -29,6 +30,7 @@ export function useCaseSaves() {
             { Path: { OrthoCaseNum } },
             { ...options(etag), deletes: screensNow(memory, ["getOrthoCaseEdit"]) },
           ),
+          ["getAccountModule"],
         ),
     };
   }, [memory, save, activate, remove]);

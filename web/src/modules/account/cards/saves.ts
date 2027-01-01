@@ -15,10 +15,9 @@ export function useCardSaves() {
   const { save: move } = useSave("moveCreditCard");
   const { save: order } = useSave("setCreditCardOrder");
   return useMemo(() => {
-    const then = <Result extends { ok: boolean }>(saved: Result): Result => {
-      if (saved.ok)
-        for (const name of ["listCreditCards", "getCreditCard", "getPaymentEdit", "getNewPaymentEdit"])
-          void memory.invalidateQueries({ queryKey: [name] });
+    const lists = ["listCreditCards", "getPaymentEdit", "getNewPaymentEdit"];
+    const then = <Result extends { ok: boolean }>(saved: Result, names = [...lists, "getCreditCard"]): Result => {
+      if (saved.ok) for (const name of names) void memory.invalidateQueries({ queryKey: [name] });
       return saved;
     };
     return {
@@ -41,6 +40,7 @@ export function useCardSaves() {
         const Query = asksCompany ? { Query: { AtProcessor: true } } : {};
         return then(
           await remove({ Path: { CreditCardNum }, ...Query }, { etag, deletes: screensNow(memory, ["getCreditCard"]) }),
+          lists,
         );
       },
       move: async (CreditCardNum: number, PatNum: number, etag: string) =>

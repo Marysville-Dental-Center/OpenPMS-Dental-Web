@@ -7,9 +7,14 @@
 
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 6rem;
+  grid-template-columns: minmax(0, 1fr) 5rem auto;
   align-items: end;
   gap: var(--space-2);
+}
+
+/* On the line of the fields beside it. */
+.row > span {
+  padding-block-end: var(--space-2);
 }
 
 .table {

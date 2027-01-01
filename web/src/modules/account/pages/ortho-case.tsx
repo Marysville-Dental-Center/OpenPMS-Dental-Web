@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Ortho Case: one fee for a whole treatment, who pays it, and how it is spread over banding, visits and debond (docs/pages/ortho-case.md).
 import { useLocation, useRouter } from "@tanstack/react-router";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { ApiError } from "../../../api/client";
 import type { PageProps } from "../../../app/built";
 import { useApi } from "../../../app/data";
@@ -189,14 +189,18 @@ function Shown({
     set({ BandingProcNum: ProcNum });
   };
 
-  const goBack = () => router.history.push(`/patients/${PatNum}/account`);
+  // One goes once the form knows that nothing of it waits any more, or it would ask about what is saved.
+  const [isEnded, setEnded] = useState(false);
+  useEffect(() => {
+    if (isEnded) router.history.push(`/patients/${PatNum}/account`);
+  }, [isEnded, router, PatNum]);
   const save = async () => {
     const fault = isActive ? caseFault(mine) : undefined;
     if (fault) return form.say(fault);
     if (await form.save()) {
       tell({ kind: "done", text: "The ortho case was saved." });
       // A new one has its number in the account.
-      if (!window) goBack();
+      if (!window) setEnded(true);
     }
   };
   useKeys([{ keys: "Ctrl+S", does: "Save", run: () => void save() }]);
@@ -221,7 +225,7 @@ function Shown({
     if (!(await ask({ title: "Delete this ortho case?", text, yes: "Delete", isDanger: true }))) return;
     if (await form.sendWith((_, etag) => saves.remove(number, etag ?? ""), { isAnyway: true })) {
       tell({ kind: "done", text: "The ortho case was deleted." });
-      goBack();
+      setEnded(true);
     }
   };
 
@@ -269,6 +273,7 @@ function Shown({
         onChange={(next, fault) => fault === null && take(next)}
       />
       <Percent label={label} value={value} fee={mine.fee} readOnly={isShown || isOff} onChange={take} />
+      <span aria-hidden="true">%</span>
     </div>
   );
   const doneCount = steps.filter(({ done }) => done).length;
@@ -513,7 +518,6 @@ function Percent({
       inputMode="decimal"
       value={typed ?? percentOf(value, fee)}
       readOnly={readOnly}
-      after="%"
       onChange={setTyped}
       onBlur={() => {
         const next = typed === null ? undefined : amountOf(typed, fee);
