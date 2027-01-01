@@ -4,6 +4,15 @@ all-features = true
 
 [advisories]
 yanked = "deny"
+# Each is looked at again with every new version of Typst, which brings all three, and goes as soon as Typst has done without.
+ignore = [
+    # quick-xml 0.38 can be kept busy, or fill the memory, by a file made for it. Here only citationberg uses it, to read citation styles. Our papers have none,
+    # and crates/paper lets Typst open no file (`World::file`). crates/scanning, which reads what scanners send, has the corrected 0.43.
+    { id = "RUSTSEC-2026-0194", reason = "only for citation styles, which no paper of ours has" },
+    { id = "RUSTSEC-2026-0195", reason = "only for citation styles, which no paper of ours has" },
+    # Not a weakness: nobody looks after ttf-parser any more. It reads only the fonts that the server's administrator has put there.
+    { id = "RUSTSEC-2026-0192", reason = "reads only the server's own fonts; Typst uses it too" },
+]
 
 [licenses]
 # Each fits AGPL-3.0-or-later. One that isn't here stops the build until somebody has looked at it.
