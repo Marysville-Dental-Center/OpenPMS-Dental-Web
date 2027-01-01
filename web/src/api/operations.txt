@@ -30,6 +30,7 @@ attachClaimsToClaimPayment
 attachEob
 attachEraClaim
 attachLabCases
+attachProcedureLab
 autoProcessEra
 breakAppointment
 breakPatientClones
@@ -421,6 +422,7 @@ deleteWorkflowTemplate
 deleteZipCode
 detachClaimsFromClaimPayment
 detachEraClaim
+detachProcedureLab
 disableFrontdeskPin
 disbandSuperFamily
 discardDocumentFile

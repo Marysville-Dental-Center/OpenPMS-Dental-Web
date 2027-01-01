@@ -19,6 +19,8 @@ export interface Fact {
   /** The same for the name: an allergy stands at the left and its reaction at the right. */
   isAlertName?: boolean;
   isBold?: boolean;
+  /** Who may can have it shown. */
+  isMasked?: boolean;
   ground?: string | undefined;
 }
 
@@ -140,7 +142,9 @@ export function factsOf(chart: Chart, lists: Lists, today: Day): readonly Fact[]
         return one(patient.AskToArriveEarly ? `${patient.AskToArriveEarly} minute(s)` : "");
       case "Birthdate":
         // Left out of the answer: it is masked for this user, or for everybody.
-        return one(patient.Birthdate === undefined ? "xx/xx/xxxx" : shortDate(patient.Birthdate));
+        return patient.Birthdate === undefined
+          ? [{ name, value: "xx/xx/xxxx", isMasked: true }]
+          : one(shortDate(patient.Birthdate));
       case "Broken Appts":
         return one(String(chart.BrokenAppts ?? 0));
       case "Date First Visit": {
@@ -245,6 +249,26 @@ export function factsOf(chart: Chart, lists: Lists, today: Day): readonly Fact[]
       key: `${InternalName} ${index}`,
     })),
   );
+}
+
+/** Where a field is changed, as a double click on it opens in the Windows app. Nothing for what only counts. */
+export type InfoPlace = "medical" | "referrals" | "family" | "patient";
+const ofMedical = new Set([
+  "Premedicate",
+  "Med Urgent",
+  "Medical Summary",
+  "Service Notes",
+  "Problems",
+  "Medications",
+  "Allergies",
+  "Tobacco Use",
+]);
+export function placeOfField(field: string): InfoPlace | null {
+  if (ofMedical.has(field)) return "medical";
+  if (field === "Referred From") return "referrals";
+  // The practice's own fields and the payor types are on the page Family.
+  if (field === "Payor Types" || field === "PatFields") return "family";
+  return field === "Broken Appts" ? null : "patient";
 }
 
 /** What stands in the Chart without asking: what one must not overlook, and in a few words what else there is. */

@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import type { Schemas } from "../../api/types";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
-import { other as another, codes, makeChart, PatNum, procedure } from "./testing";
+import { other as another, codes, makeChart, makeReference, PatNum, procedure } from "./testing";
 import { closeChart, openChart, TestServer } from "./testServer";
 
 giveSizes();
@@ -258,6 +258,65 @@ test("a consent form opens with the marked procedures, where it has a table of t
   fireEvent.click(screen.getByRole("menuitem", { name: "With a table" }));
   await waitFor(() => expect(location.pathname).toBe("/forms/0"));
   expect(new URLSearchParams(location.search).get("ProcNums")).toBe("12");
+});
+
+test("Add Procedure opens the list of codes, for what is chosen in Enter Treatment", async () => {
+  await openChart(server);
+  fireEvent.click(screen.getByRole("radio", { name: "Draw" }));
+  choose("Treatment 2", "Add Procedure...");
+  await panel("Procedure List");
+  expect(screen.getByRole("radio", { name: "Enter Treatment" }).getAttribute("aria-checked") ?? "true").toBe("true");
+});
+
+test("in Canada a lab fee is attached to the procedure beside it, and taken off again", async () => {
+  const fee = procedure(codes.cleaning, "TP", {}, { ObjectNum: 21 });
+  const attached = procedure(codes.cleaning, "TP", { ProcNumLab: 12 }, { ObjectNum: 22, Date: "2026-05-06" });
+  server.chart = makeChart({ ProgressNotes: [planned, fee, attached] });
+  const ProcedureCodes = (makeReference().Items.find(({ Name }) => Name === "ProcedureCodes")?.Rows ?? []).map((one) =>
+    one.CodeNum === codes.cleaning ? { ...one, IsCanadianLab: true } : one,
+  );
+  server.lists = { prefs: { LanguageAndRegion: "en-CA" }, ProcedureCodes } as never;
+  server.answer("POST /procedurelogs/12/AttachLab", { body: { Warnings: [] } });
+  await openChart(server);
+  const rows = () => within(list()).getAllByText(/Treatment 5/);
+  mark("Treatment 2");
+  fireEvent.pointerDown(rows()[0] as Element, { pointerType: "mouse", button: 0, ctrlKey: true });
+  choose("Treatment 2", "Attach Lab Fee");
+  await screen.findByText("Attached: 1 lab fee.");
+  fireEvent.contextMenu(rows()[1] as Element);
+  fireEvent.click(screen.getByRole("menuitem", { name: "Detach Lab Fee" }));
+  await screen.findByText("The lab fee is detached.");
+  expect(server.saves.map(({ path, body }) => [path, body])).toEqual([
+    ["/procedurelogs/12/AttachLab", { ProcNums: [21] }],
+    ["/procedurelogs/22/DetachLab", undefined],
+  ]);
+});
+
+test("Patient Info: each field leads to where it is changed, and a masked birth date is shown on request", async () => {
+  server.permissions = [...grants(), { PermType: "PatientDOBView" }, { PermType: "PatientEdit" }];
+  server.lists = {
+    DisplayFields: ["Birthdate", "Broken Appts", "Med Urgent"].map((InternalName, ItemOrder) => ({
+      ...{
+        DisplayFieldNum: ItemOrder + 1,
+        Category: "ChartPatientInformation",
+        InternalName,
+        Description: "",
+        ItemOrder,
+      },
+    })),
+  } as never;
+  server.answer("POST /patients/912/ShowField", { body: { Birthdate: "1985-03-09" } });
+  await openChart(server);
+  press("Patient Info");
+  const info = within(await panel("Patient Info"));
+  expect(info.queryByRole("button", { name: "Broken Appts" })).toBeNull();
+  fireEvent.click(info.getByRole("button", { name: "View DOB" }));
+  await info.findByText(/03\/09\/1985/);
+  expect(bodies()).toEqual([{ Field: "Birthdate", Place: "ChartModule" }]);
+  fireEvent.click(info.getByRole("button", { name: "Hide" }));
+  info.getByText(/xx\/xx\/xxxx/);
+  fireEvent.click(info.getByRole("button", { name: "Med Urgent" }));
+  await waitFor(() => expect(location.pathname).toBe("/patients/912/medical"));
 });
 
 test("Exam Sheet leads to those of the patient", async () => {

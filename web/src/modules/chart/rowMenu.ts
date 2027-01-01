@@ -113,13 +113,15 @@ const mayBecome = (status: "C" | "EC" | "EO") => (line: Line) => {
   return isPlainProcedure(line) && !isLocked(line) && now !== "D" && now !== status;
 };
 
+export const isLabFee = ({ row }: Line, lists: Lists): boolean =>
+  Boolean(lists.code(row.Procedure?.CodeNum)?.IsCanadianLab);
+
 const isCanada = (lists: Lists) => lists.pref("LanguageAndRegion").endsWith("CA");
 
 /** One procedure and one or two lab fees for it. */
 function isForLabFee(lines: readonly Line[], lists: Lists): boolean {
   if (lines.length < 2 || lines.length > 3 || !lines.every(isProcedure)) return false;
-  const isFee = ({ row }: Line) => Boolean(lists.code(row.Procedure?.CodeNum)?.IsCanadianLab);
-  return lines.filter((line) => !isFee(line)).length === 1;
+  return lines.filter((line) => !isLabFee(line, lists)).length === 1;
 }
 
 /** What it takes to change work that is done or existing: by its day, and for existing work by the day of its entry. */
@@ -247,6 +249,7 @@ export function rowMenu(
       text: "Detach Lab Fee",
       fits: (line) => Boolean(line.row.Procedure?.ProcNumLab),
       which: "attached lab fees",
+      takes: () => unless(count === 1, onlyOne),
     }),
     ...(isForLabFee(lines, lists) ? entry("attachLabFee", "Attach Lab Fee", noAudit, true) : []),
   ];

@@ -29,11 +29,15 @@ export const whyNotOne = (count: number): string | undefined =>
 export const whyNotAny = (count: number, isAudit: boolean): string | undefined =>
   isAudit ? "Not allowed in audit mode." : count === 0 ? "Mark a row first." : undefined;
 
-/** Opens the place where a row is changed. Nothing for a kind that has no such place yet, and for a group note. */
+/** Opens the place where a row is changed: a panel, or for a form its page. Nothing for a group note, which opens in its row, and for a deleted sheet. */
 export function placeFor(
-  { row: { ObjectType, ObjectNum }, isGroupNote }: { row: Pick<Row, "ObjectType" | "ObjectNum">; isGroupNote: boolean },
+  {
+    row: { ObjectType, ObjectNum, Sheet },
+    isGroupNote,
+  }: { row: Pick<Row, "ObjectType" | "ObjectNum" | "Sheet">; isGroupNote: boolean },
   openPanel: ReturnType<typeof useOpenPanel>,
   PatNum: number,
+  go: (address: string) => void,
   /** From a panel one comes back to it; from the list there is nothing to come back to. */
   back: { comesBack?: boolean } = { comesBack: true },
 ): (() => void) | undefined {
@@ -51,6 +55,16 @@ export function placeFor(
       return () => void openPanel("prescriptions", { PatNum, RxNum: ObjectNum }, back);
     case "ChartLetter":
       return () => void openPanel("letters", { DocNum: ObjectNum }, back);
+    case "Task":
+      return () => void openPanel("task", { TaskNum: ObjectNum }, back);
+    case "Email":
+      return () => void openPanel("email-compose", { EmailMessageNum: ObjectNum }, back);
+    case "Sheet":
+      return Sheet?.IsDeleted ? undefined : () => go(`/forms/${ObjectNum}?PatNum=${PatNum}`);
+    case "EForm":
+      return () => go(`/forms/${ObjectNum}?Is=eForm&PatNum=${PatNum}`);
+    case "Questionnaire":
+      return () => go(`/patients/${PatNum}/forms`);
     default:
       return undefined;
   }

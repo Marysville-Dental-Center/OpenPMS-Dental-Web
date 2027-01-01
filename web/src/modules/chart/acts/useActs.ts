@@ -6,6 +6,8 @@ import { troubleOf } from "../../../app/problems";
 import { questionOf, textOf, useSave } from "../../../app/saving";
 import { useAsk } from "../../../ui/Dialog";
 import type { Day } from "../../../ui/dates";
+import type { Lists } from "../lists";
+import { isLabFee } from "../rowMenu";
 import { clock, type Line } from "../rows";
 import { counted, useAskingOnce, useChartSaves } from "../saves";
 import { deleteQuestion, etagsOf, outcomeText, toDelete } from "./deleting";
@@ -32,6 +34,8 @@ export function useActs() {
   const editing = useSave("updateProcedures");
   const grouping = useSave("groupProcMultiVisits");
   const ungrouping = useSave("ungroupProcMultiVisits");
+  const attaching = useSave("attachProcedureLab");
+  const detaching = useSave("detachProcedureLab");
 
   /** All or none; the answer has the procedures as they are now. `day`: the one that is chosen in Enter Treatment, for what is on no appointment. */
   const setStatus = async (
@@ -193,7 +197,27 @@ export function useActs() {
     return saved.ok;
   };
 
+  /** Canada: one procedure, and the one or two lab fees that belong to it. */
+  const attachLabFee = async (lines: readonly Line[], lists: Lists): Promise<void> => {
+    const fees = lines.filter((line) => isLabFee(line, lists));
+    const owner = lines.find((line) => !fees.includes(line));
+    if (!owner || fees.length === 0) return;
+    const saved = await attaching.save(
+      { Path: { ProcNum: owner.row.ObjectNum }, Body: { ProcNums: numbersOf(fees) } },
+      { screens: screens() },
+    );
+    if (!saved.ok) refused("Attach Lab Fee", saved.error);
+    else done(`Attached: ${counted(fees.length, "lab fee")}.`, saved.data.Warnings);
+  };
+  const detachLabFee = async ({ row }: Line): Promise<void> => {
+    const saved = await detaching.save({ Path: { ProcNum: row.ObjectNum } }, { screens: screens() });
+    if (!saved.ok) refused("Detach Lab Fee", saved.error);
+    else done("The lab fee is detached.");
+  };
+
   return {
+    attachLabFee,
+    detachLabFee,
     setStatus,
     completeAppointment,
     finishTask,
@@ -210,6 +234,8 @@ export function useActs() {
       sheets.isSaving ||
       editing.isSaving ||
       grouping.isSaving ||
-      ungrouping.isSaving,
+      ungrouping.isSaving ||
+      attaching.isSaving ||
+      detaching.isSaving,
   };
 }

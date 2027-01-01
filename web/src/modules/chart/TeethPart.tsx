@@ -23,7 +23,6 @@ import {
 import styles from "./Chart.module.css";
 import type { Filter } from "./filters";
 import type { Kept } from "./kept";
-import { laterEntry } from "./Later";
 import type { Lists } from "./lists";
 import { type Chart, keyOf, type Line, type Row } from "./rows";
 import { TimeSlider } from "./TimeSlider";
@@ -167,7 +166,6 @@ export function TeethPart({
                   void picture.save(withDrawings(onTeeth(chart, shown, day, lists, null, ortho).content), day),
                 why: picture.isSaving ? "It is being saved." : picture.why,
               },
-              laterEntry("Print"),
             ]}
           >
             More for the tooth chart

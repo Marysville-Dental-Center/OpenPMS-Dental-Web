@@ -55,7 +55,13 @@ export function Pictures({
         <ul className={styles.strips}>
           {pictures.map((picture) => (
             <li key={keyOfPicture(picture)}>
-              <Link to={`/patients/${chart.PatNum}/images`}>
+              <Link
+                to={
+                  picture.MountNum
+                    ? `/patients/${chart.PatNum}/images?mount=${picture.MountNum}`
+                    : `/images/${picture.DocNum}`
+                }
+              >
                 <Small key={picture.SmallPictureVersion ?? ""} picture={picture} />
                 <span>
                   {shortDate(dayOf(picture.DateCreated))}: {picture.Description}

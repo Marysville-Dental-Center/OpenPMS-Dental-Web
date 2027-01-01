@@ -745,8 +745,8 @@ what the teeth were like follows from the rows that are there ([which procedures
 | Line of text below the chart | The same |
 | Grip at the corner; double click on it | The line between left and right; double click for the usual size |
 | Treatment note; saved when the mouse or cursor leaves | The pencil at the note, or **Treatment Note** in the head of the page, opens it beside the page; saved with **Save**. Nothing is saved by leaving: what isn't saved is asked about |
-| Patient Info, double click on a row | A click on the value: the field's own place (Medical, Referrals, Edit Patient) |
-| Right click > View DOB | **Show** at the field |
+| Patient Info, double click on a row | In the panel Patient Info the name of each field leads to its place: Medical, Referrals, Edit Patient, and for the practice's own fields and the payor types the page Family. Broken appointments are only counted. Medical facts and restrictions have the practice's color at their edge |
+| Right click > View DOB | **View DOB** at the field, where the birth date is masked. The audit trail says so |
 | Copying cells and rows (menu of every list) | `Ctrl+C` in the grid |
 
 ### Enter Treatment
@@ -803,12 +803,12 @@ what the teeth were like follows from the rows that are there ([which procedures
 | Click on a column head | Left out: the list keeps the order of the days |
 | Click on a group note's first line marks its procedures | The same |
 | Click or double click into a group note; Enter, F2 | The arrow of its row, or the right arrow key. F2 is the second view |
-| Double click on a procedure or other row; Edit Procedure, Open | Double click or Enter: panel, for a procedure [Edit Procedure](procedure.md) |
+| Double click on a procedure or other row; Edit Procedure, Open | Double click or Enter: its panel, for a procedure [Edit Procedure](procedure.md); a sheet or an eForm opens on its page, an old questionnaire on the page Forms. A deleted sheet, a deleted procedure and audit mode open what there is to read |
 | Open Group Note; Group Note; Auto Note; Edit Auto Note; Append; Add Procedure; Sign Note | The same names in the bar, the right-click and `...` menu |
 | Dictate, Insert Auto Note, Open Group Note on the note's own menu | Buttons under the open note; a double click on the row opens its panel |
 | Set Complete, Set Existing Current, Set Existing Other, Edit All, Delete | The same, in the bar and the menu; key Delete. Backspace: left out |
 | Print Day for Hospital; Print Routing Slip | **Print** |
-| Attach Lab Fee, Detach Lab Fee | `...` menu, Canada only; phase 3 |
+| Attach Lab Fee, Detach Lab Fee | The same, Canada only |
 | Group for Multiple Visits; View Multivisit Groups with Ungroup | The same; the group in the panel |
 | New Chart Letter, Edit Document, Properties, Delete Chart Letter | `...` menu; they open [Letters and labels](letters.md), the last three at the properties of the letter |
 | Refresh (main menu and notice line) | Left out: the page keeps itself current; the browser reloads |
@@ -832,7 +832,7 @@ What is different from the drawing, and what isn't there:
 
 | | |
 |---|---|
-| Entering treatment | The line, the six statuses, surfaces, date, diagnosis, prognosis, priority, quick buttons, the practice's buttons, Procedure List, and the panel that asks for what lacks. It needs a server that makes the entries itself (C1); the page asks for that. Where it isn't, the line says so before anybody types, and field, statuses and buttons are closed; all that is no entering stays open there. Not there: one's own buttons, the six pictures of a new patient, the reminder of preauthorizations (C3) |
+| Entering treatment | The line, the six statuses, surfaces, date, diagnosis, prognosis, priority, quick buttons, the practice's buttons, Procedure List, and the panel that asks for what lacks. It needs a server that makes the entries itself (C1); the page asks for that. Where it isn't, the line says so before anybody types, and field, statuses and buttons are closed; all that is no entering stays open there. After planning, what the patient's carrier or the practice's list wants a preauthorization for is asked about once, and leads to the panel Predeterminations; it is read after the save (C3) by who may open treatment plans. Not there: one's own buttons, the six pictures of a new patient |
 | Automations | After entering as completed, Set Complete, and completing an appointment: messages, commlogs, restricting the patient's scheduling or allowing it again, the patient's status. `listAutomationsToRun` says which. Forms and letters to fill in or print are named in words until the forms are here. A status for a patient who still has appointments in the future stays as it is, and that is said |
 | The look of the teeth | Not that of the Windows app ([decisions](../decisions.md#14-tooth-chart)): refined models, enamel and roots as they look, without gums. What is on which tooth, in which color, and where one clicks is the same. Crowns, pontics and veneers look like glazed ceramic, fillings lie a little lower with a fine edge, an implant is a threaded screw, root canals and posts are seen through the root, each in the color of its status. A sealant keeps its S and also shows in the fissures. The chosen teeth have a blue column and a filled number |
 | A tooth in words | What is on it, as the list of words says it: when the mouse rests on it, when a finger stays on it (which then chooses nothing), and while the keyboard is on it |
@@ -840,7 +840,7 @@ What is different from the drawing, and what isn't there:
 | Tilting, turning, making larger | On the large teeth, as in the Windows app since 1.0.4: tilted from -20 to 75 degrees, each tooth turned by up to 70 to each side, up to four times larger. **By mouse:** the right button held and moved, the wheel, and the wheel held to move the larger chart. **With two fingers:** apart or together for the size; moved together they tilt and turn, or move the chart while it is larger. **By keyboard**, on a tooth: Shift and the arrow keys, plus, minus and 0. Larger, Smaller and **Back to normal** are in the menu too, and Back to normal is a button while anything is changed; a double click beside the teeth does the same. What is seen is what is clicked. Drawings and texts are hidden while the angle is another one, and a line below the teeth says so. It ends with another patient, with a tool to draw with, and with the small teeth; nothing is saved, and prints and saved pictures show the normal view |
 | The practice's ground | The teeth stand on the color that the practice has chosen for the chart, in a framed field of its own; where that is white, or none, on the card. A letter or a number that couldn't be read on it is black or white |
 | Save to Images | In the menu of the tooth chart: the teeth as they show, with what is drawn on them and nothing selected, 1,230 by 921 points, as a PNG of less than 1 MB in the category for tooth charts. Without the file's name or its contents saying whose it is. On an earlier day of the slider the description says which. The same picture sent again, after an answer that was lost, is the same file; a file that couldn't be recorded is taken back (`discardDocumentFile`) |
-| Printing | The routing slip of an appointment, from its row: filled from what the records say now, by the practice's first layout for it. **Progress notes** and **day for the hospital** are built and off until the web server draws them (`chartPaper`): the page sends the rows as the list shows them, each with its record's number and the values it was made from, and the server compares them with the chart as it is then. What has changed is said by name, and **Print as it is now** sends them once more. Letters not yet |
+| Printing | The routing slip of an appointment, from its row: filled from what the records say now, by the practice's first layout for it. **Progress notes** and **day for the hospital** the web server draws: the page sends the rows as the list shows them, each with its record's number and the values it was made from, and the server compares them with the chart as it is then. What has changed is said by name, and **Print as it is now** sends them once more. Letters not yet |
 | Clinics | Edit Procedure and Edit All offer those that one may choose: for a user who is kept to some clinics, these, and the one that is set |
 | The list beside a panel | The columns grow narrower together as far as they may, and the row that the panel is about stays in sight |
 | Missing/Primary, Movements | All of it. The field of a movement that was typed stays when another movement is changed by its button |
@@ -852,10 +852,8 @@ What is different from the drawing, and what isn't there:
 | Chart views | New, changed, moved, deleted, with boxes, dates and columns |
 | The large tooth chart | The same page with other parts in view: the drawing goes on, and the list keeps what is typed in it and how far it is scrolled. In a window of its own (`/chart/teeth`) it is an opening of the patient. |
 | Medical, not dental | By the practice's preference only. A clinic's own mark waits for the choice of a clinic in the frame |
-| Strip of pictures | Opens Imaging and not yet the picture itself |
 | Tab Ortho | What hardware there is of an exam day, Show Graphics and Show Hidden for the teeth, and a button for each tab of the [ortho chart](ortho-chart.md), where all of it is changed |
 | Boxes Is TP View and Show Auto Commlogs | Not there. The view and the user's own setting count |
-| View DOB | Not there |
 
 ## Decided
 

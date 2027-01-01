@@ -97,6 +97,27 @@ test("a button is sent as that button, with the status and the priority that are
   });
 });
 
+test("what the carrier wants a preauthorization for is asked about once, without what is decided already", async () => {
+  server.permissions = [{ PermType: "ChartModule" }, { PermType: "TPModule" }];
+  const planned = (ProcNum: number, ToothNum: string) => ({
+    ProcNum,
+    CodeNum: codes.crown,
+    ToothNum,
+    ProcStatus: "TP",
+  });
+  server.answer("POST /procedurelogs/Batch", { body: { Items: [planned(61, "3"), planned(62, "5")], Warnings: [] } });
+  const need = (ProcNum: number) => ({ ProcNum, PreAuthNeed: "Carrier" });
+  server.answer(`GET /treatplanmodules/${PatNum}`, { body: { TreatPlans: [{ Rows: [need(61), need(62)] }] } });
+  server.answer("GET /workflow/predeterminations", { body: { Items: [{ ProcNum: 62, State: "Declined" }] } });
+  await start();
+  type("3 mo filling");
+  enter();
+  const dialog = await screen.findByRole("dialog", { name: "Preauthorization" });
+  expect(dialog.textContent).toContain("The patient's insurance carrier wants a preauthorization for: #3 Treatment 2.");
+  press("Later", dialog);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
 test("the status Complete says what is missing for it, and takes nothing", async () => {
   await start();
   pick("Complete");

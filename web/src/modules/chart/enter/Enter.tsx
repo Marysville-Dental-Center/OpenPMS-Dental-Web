@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The tab Enter Treatment: the line to type in, the six statuses, the surfaces, and the practice's buttons.
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
 import { type Catalog, type Choice, catalogOf, type QuickButton } from "../../../app/picking/names";
 import { type Practice, Questions } from "../../../app/picking/Questions";
@@ -47,6 +48,9 @@ export interface EnterProps {
   plans?: readonly number[];
   /** Hidden clinical data: fewer statuses, no diagnosis and prognosis. */
   isPlain: boolean;
+  /** Somebody wants the list of codes, from another place of the page: it opens once, and then says so. */
+  listAsked?: number;
+  onListOpened?: () => void;
 }
 
 /** All that stands in the tab, and what each of it does. */
@@ -272,7 +276,14 @@ export function Enter(props: EnterProps) {
         </div>
       )}
       <Buttons catalog={tab.catalog} blocked={whyNot} isSaving={tab.isSaving} onPick={(one) => tab.enterChoices([one])}>
-        <ProcedureListButton lists={lists} catalog={tab.catalog} onPick={tab.enterChoices} blocked={whyNot} />
+        <ProcedureListButton
+          lists={lists}
+          catalog={tab.catalog}
+          onPick={tab.enterChoices}
+          blocked={whyNot}
+          asked={props.listAsked}
+          onOpened={props.onListOpened}
+        />
       </Buttons>
     </>
   );
@@ -339,13 +350,18 @@ function ProcedureListButton({
   catalog,
   onPick,
   blocked,
+  asked = 0,
+  onOpened,
 }: {
   lists: Lists;
   catalog: Catalog;
   onPick: (choices: readonly Choice[]) => void;
   blocked: Blocked;
+  asked?: number | undefined;
+  onOpened?: (() => void) | undefined;
 }) {
   const { open, close } = useSidePanel();
+  const tell = useTell();
   const show = () =>
     void open(
       <ProcedureList
@@ -359,6 +375,16 @@ function ProcedureListButton({
       />,
       { name: "procedure list" },
     );
+  const why = blockedText(blocked);
+  const now = useRef({ show, why, onOpened });
+  now.current = { show, why, onOpened };
+  useEffect(() => {
+    if (asked === 0) return;
+    const { show, why, onOpened } = now.current;
+    onOpened?.();
+    if (why) tell({ kind: "warning", text: why });
+    else show();
+  }, [asked, tell]);
   return (
     <Button onPress={show} {...blocked}>
       Procedure List

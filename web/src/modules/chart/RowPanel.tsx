@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// A row of the progress notes with all that is known of it, for looking. The places where these things are changed come later.
+// A row of the progress notes with all that is known of it, for looking.
+import { useRouter } from "@tanstack/react-router";
 import { useSidePanel } from "../../app/panel";
 import { useOpenPanel } from "../../app/panels";
 import { Button } from "../../ui/Button";
 import { shortDate } from "../../ui/dates";
 import { Panel, Section } from "../../ui/Panel";
-import { Later, later } from "./Later";
 import { type Live, useNow } from "./live";
 import { placeFor } from "./marking";
 import { factsOfLine, groupOf, headOf, kindOf, longText, wholeNote } from "./rowFacts";
@@ -14,6 +14,7 @@ import { dateAndTime, signers } from "./rows";
 export function RowPanel({ live, line: key }: { live: Live; line: string }) {
   const { open, close } = useSidePanel();
   const openPanel = useOpenPanel();
+  const router = useRouter();
   const { PatNum, lines, lists } = useNow(live);
   const line = lines.get(key);
   if (!line)
@@ -26,14 +27,14 @@ export function RowPanel({ live, line: key }: { live: Live; line: string }) {
   const kind = kindOf(line);
   const notes = row.Procedure?.Notes ?? [];
   const group = groupOf(line, lines);
-  const edit = placeFor(line, openPanel, PatNum);
+  const edit = placeFor(line, openPanel, PatNum, router.history.push);
   const text = longText(line);
   return (
     <Panel
       title={kind}
       about={headOf(line)}
       onClose={close}
-      buttons={edit ? <Button onPress={edit}>{`Edit ${kind}`}</Button> : <Later kind="plain">{`Edit ${kind}`}</Later>}
+      buttons={edit && <Button onPress={edit}>{`Edit ${kind}`}</Button>}
     >
       <dl>
         {factsOfLine(line).map(([name, value]) => (
@@ -82,7 +83,7 @@ export function RowPanel({ live, line: key }: { live: Live; line: string }) {
         row.Note && (
           <Section title="Note">
             <p>{wholeNote(line)}</p>
-            {row.IsNoteCut && <p>The text goes on. All of it is in the e-mail. {later}</p>}
+            {row.IsNoteCut && <p>The text goes on. All of it is in the e-mail.</p>}
           </Section>
         )
       )}

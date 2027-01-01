@@ -30,6 +30,7 @@ POST	/claimpayments/{ClaimPaymentNum}/Attach	attachClaimsToClaimPayment	save
 POST	/eobattaches/Files	attachEob	file
 POST	/etranss/{EtransNum}/AttachClaim	attachEraClaim	save
 POST	/labcases/Attach	attachLabCases	save
+POST	/procedurelogs/{ProcNum}/AttachLab	attachProcedureLab	save
 POST	/etranss/{EtransNum}/AutoProcess	autoProcessEra	save
 POST	/appointments/{AptNum}/Break	breakAppointment	save
 POST	/patients/{PatNum}/BreakClones	breakPatientClones	save
@@ -421,6 +422,7 @@ DELETE	/workflow/templates/{TemplateNum}	deleteWorkflowTemplate	save
 DELETE	/zipcodes/{ZipCodeNum}	deleteZipCode	save
 POST	/claimpayments/{ClaimPaymentNum}/Detach	detachClaimsFromClaimPayment	save
 POST	/etranss/{EtransNum}/DetachClaim	detachEraClaim	save
+POST	/procedurelogs/{ProcNum}/DetachLab	detachProcedureLab	save
 POST	/frontdesk/pins/{PinNum}/Disable	disableFrontdeskPin	save
 POST	/patients/{PatNum}/DisbandSuperFamily	disbandSuperFamily	save
 POST	/documents/Files/Discard	discardDocumentFile	save

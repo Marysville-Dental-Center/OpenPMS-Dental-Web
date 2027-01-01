@@ -7,7 +7,7 @@ import { useOpenPanel } from "../../app/panels";
 import { useOpenPaper } from "../../app/paper";
 import { useRights } from "../../app/rights";
 import { useSession } from "../../app/session";
-import { Button, blockedText } from "../../ui/Button";
+import { Button } from "../../ui/Button";
 import { type Day, useToday } from "../../ui/dates";
 import { MenuButton, type MenuEntries } from "../../ui/Menu";
 import { EditAllPanel } from "./acts/EditAllPanel";
@@ -15,25 +15,17 @@ import { useActs } from "./acts/useActs";
 import { VisitsPanel } from "./acts/VisitsPanel";
 import type { Step } from "./automations/steps";
 import { codesOf } from "./enter/useEntering";
-import { later } from "./Later";
 import type { Lists } from "./lists";
 import type { Live } from "./live";
 import { GroupNotePanel, NewGroupNote } from "./note/GroupNotePanel";
 import { maySignNotes } from "./note/rights";
 import { SignPanel } from "./note/SignPanel";
 import type { Wanted } from "./paper/body";
-import { chartPaper } from "./paper/ChartPaper";
 import { type Action, type ActionId, groupNoteOf, rowMenu } from "./rowMenu";
 import type { Line } from "./rows";
 
 /** Those that stand in the bar themselves, in the old order of the buttons above the list. */
 const inBar: readonly ActionId[] = ["setComplete", "groupNote", "sign", "editAll", "delete"];
-/** They need a part that isn't there yet. */
-const comesLater: ReadonlySet<ActionId> = new Set<ActionId>(["addProcedure", "attachLabFee", "detachLabFee"]);
-
-const papers: ReadonlySet<ActionId> = new Set<ActionId>(["printNotes", "printDay"]);
-const isLater = (id: ActionId): boolean => comesLater.has(id) || (papers.has(id) && !chartPaper.isDrawn);
-
 export function useRowActs({
   live,
   lists,
@@ -45,6 +37,7 @@ export function useRowActs({
   onCompleted,
   onGone,
   onPrint,
+  onAddProcedure,
 }: {
   live: Live;
   lists: Lists;
@@ -59,6 +52,8 @@ export function useRowActs({
   /** The marked rows may not be there any more. */
   onGone: () => void;
   onPrint: (wanted: Wanted) => Promise<void>;
+  /** The list of all codes, for what is chosen in Enter Treatment. */
+  onAddProcedure: () => void;
 }) {
   const acts = useActs();
   const { open } = useSidePanel();
@@ -149,6 +144,15 @@ export function useRowActs({
       case "setExistingOther":
         await acts.setStatus(lines, "EO", day);
         break;
+      case "addProcedure":
+        onAddProcedure();
+        break;
+      case "attachLabFee":
+        await acts.attachLabFee(lines, lists);
+        break;
+      case "detachLabFee":
+        if (line) await acts.detachLabFee(line);
+        break;
       case "groupVisits":
         await acts.groupVisits(lines);
         break;
@@ -161,9 +165,7 @@ export function useRowActs({
   };
 
   const entriesOf = (lines: readonly Line[]): readonly (Action | "line")[] =>
-    rowMenu(lines, { lists, isAudit, missing, missingAny, maySign: maySignNotes(lists, User.UserNum), shown }).map(
-      (entry) => (entry !== "line" && isLater(entry.id) && !blockedText(entry) ? { ...entry, why: later } : entry),
-    );
+    rowMenu(lines, { lists, isAudit, missing, missingAny, maySign: maySignNotes(lists, User.UserNum), shown });
   const inMenu = (entries: readonly (Action | "line")[], lines: readonly Line[]): MenuEntries =>
     entries.map((entry) =>
       entry === "line"

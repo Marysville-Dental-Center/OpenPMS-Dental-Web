@@ -2064,6 +2064,7 @@ export interface Operations {
   attachEob: { Body: FormData; Answer: Schemas["EobAttach"] };
   attachEraClaim: { Path: { EtransNum: number }; Body: { ClpSegmentIndex: number; ClaimNum: number; ClaimIdentifier?: string | null }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   attachLabCases: { Body: { LabCaseNums: Array<number>; AptNum?: number | null; PlannedAptNum?: number | null }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  attachProcedureLab: { Path: { ProcNum: number }; Body: { ProcNums: Array<number> }; Answer: Schemas["ProceduresWritten"] };
   autoProcessEra: { Path: { EtransNum: number }; Answer: { Status?: Schemas["X835Status"]; Note?: string; ClaimPaymentNum?: number | null; DepositNum?: number | null; PaymentFinalizationError?: string | null; Posted: Array<number>; Left: Array<{ ClpSegmentIndex: number; ClaimNum?: number | null; Reason: string }> } };
   breakAppointment: { Path: { AptNum: number }; Body: { Broken?: Schemas["AppointmentBroken"]; Then?: "Stay" | "Unscheduled" | "Pinboard"; Note?: string; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   breakPatientClones: { Path: { PatNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -2455,6 +2456,7 @@ export interface Operations {
   deleteZipCode: { Path: { ZipCodeNum: number }; Answer: undefined };
   detachClaimsFromClaimPayment: { Path: { ClaimPaymentNum: number }; Body: { ClaimNums: Array<number> }; Answer: Schemas["ClaimPayment"] };
   detachEraClaim: { Path: { EtransNum: number }; Body: { ClpSegmentIndex: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  detachProcedureLab: { Path: { ProcNum: number }; Answer: Schemas["Procedure"] };
   disableFrontdeskPin: { Path: { PinNum: number }; Answer: Schemas["FrontdeskPin"] };
   disbandSuperFamily: { Path: { PatNum: number }; Answer: Schemas["PatientFamily"] };
   discardDocumentFile: { Body: { FileKey: string }; Answer: undefined };
@@ -3564,6 +3566,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   attachEob: ["POST", "/eobattaches/Files"],
   attachEraClaim: ["POST", "/etranss/{EtransNum}/AttachClaim"],
   attachLabCases: ["POST", "/labcases/Attach"],
+  attachProcedureLab: ["POST", "/procedurelogs/{ProcNum}/AttachLab"],
   autoProcessEra: ["POST", "/etranss/{EtransNum}/AutoProcess"],
   breakAppointment: ["POST", "/appointments/{AptNum}/Break"],
   breakPatientClones: ["POST", "/patients/{PatNum}/BreakClones"],
@@ -3955,6 +3958,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteZipCode: ["DELETE", "/zipcodes/{ZipCodeNum}"],
   detachClaimsFromClaimPayment: ["POST", "/claimpayments/{ClaimPaymentNum}/Detach"],
   detachEraClaim: ["POST", "/etranss/{EtransNum}/DetachClaim"],
+  detachProcedureLab: ["POST", "/procedurelogs/{ProcNum}/DetachLab"],
   disableFrontdeskPin: ["POST", "/frontdesk/pins/{PinNum}/Disable"],
   disbandSuperFamily: ["POST", "/patients/{PatNum}/DisbandSuperFamily"],
   discardDocumentFile: ["POST", "/documents/Files/Discard"],

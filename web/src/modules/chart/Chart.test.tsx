@@ -145,10 +145,10 @@ test("the search waits a moment and looks into the notes", async () => {
   expect(location.search).toBe("");
 });
 
-/** A kind that is changed nowhere here yet, so that its row opens for looking. */
-const mailOf = (Note: string) =>
+/** One that leads nowhere any more: it is only looked at. */
+const goneOf = (Note: string) =>
   ({
-    ...other("Email", { Note, Email: { Subject: "Made-up subject", SentOrReceived: "Sent" } as never }),
+    ...other("Sheet", { Note, Sheet: { Description: "Made-up form", IsDeleted: true } as never }),
     ObjectNum: 77,
   }) as const;
 
@@ -156,7 +156,7 @@ test("a group note marks its procedures, and a double click opens a row", async 
   const answer = chart;
   chart = (query, number) => {
     const before = answer(query, number) as ReturnType<typeof makeChart>;
-    return { ...before, ProgressNotes: [...(before.ProgressNotes ?? []), mailOf("Called about it")] };
+    return { ...before, ProgressNotes: [...(before.ProgressNotes ?? []), goneOf("Called about it")] };
   };
   await start();
   list().focus();
@@ -164,7 +164,7 @@ test("a group note marks its procedures, and a double click opens a row", async 
   fireEvent.pointerDown(row, { pointerType: "mouse", button: 0 });
   expect(screen.getByText("2 selected")).toBeTruthy();
   fireEvent.doubleClick(within(list()).getByText(/Called about it/));
-  const panel = await screen.findByRole("complementary", { name: "E-mail" });
+  const panel = await screen.findByRole("complementary", { name: "Sheet" });
   expect(panel.textContent).toContain("Called about it");
   await expectNoAxeFaults();
   key("Escape");
@@ -233,14 +233,14 @@ test("nothing of one patient is left for the next, but the view is", async () =>
 });
 
 test("what a colleague changes shows in the list and in the open panel, and the cursor stays where it is", async () => {
-  chart = () => makeChart({ ProgressNotes: [mailOf("Shade A2"), planned] });
+  chart = () => makeChart({ ProgressNotes: [goneOf("Shade A2"), planned] });
   await start();
   fireEvent.doubleClick(within(list()).getByText(/Shade A2/));
-  const panel = await screen.findByRole("complementary", { name: "E-mail" });
+  const panel = await screen.findByRole("complementary", { name: "Sheet" });
   const field = screen.getByRole("searchbox", { name: "Search the progress notes" });
   field.focus();
-  chart = () => makeChart({ ProgressNotes: [mailOf("Shade A3"), planned] });
-  const change = { EventNum: 7, Type: "emailmessage.updated", PatNum, ServerDateTime: "2027-01-12T09:00:00" };
+  chart = () => makeChart({ ProgressNotes: [goneOf("Shade A3"), planned] });
+  const change = { EventNum: 7, Type: "sheet.updated", PatNum, ServerDateTime: "2027-01-12T09:00:00" };
   act(() => void stream?.dispatchEvent(new MessageEvent("change", { data: JSON.stringify(change) })));
   await waitFor(() => expect(panel.textContent).toContain("Shade A3"));
   expect(words().join()).toContain("Shade A3");

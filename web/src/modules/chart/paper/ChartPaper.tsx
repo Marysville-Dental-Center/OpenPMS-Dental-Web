@@ -16,9 +16,6 @@ import type { Line } from "../rows";
 import { bodyOf, linesFor, nameOf, type PaperBody, type Wanted } from "./body";
 import styles from "./ChartPaper.module.css";
 
-/** Off until the web server draws these papers. Until then the entries stand there as what comes later. */
-export const chartPaper = { isDrawn: false };
-
 const titles: Readonly<Record<Wanted["kind"], string>> = {
   ProgressNotes: "Progress notes",
   HospitalDayReport: "Day report for hospital",

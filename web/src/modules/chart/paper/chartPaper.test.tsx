@@ -7,7 +7,6 @@ import { everything } from "../filters";
 import { codes, linesOf, makeChart, makeLists, other, procedure, today } from "../testing";
 import { closeChart, openChart, PatNum, TestServer } from "../testServer";
 import { bodyOf, type Printable } from "./body";
-import { chartPaper } from "./ChartPaper";
 
 const note = (Note: string, ProcNoteNum: number, EntryDateTime = "2026-12-11T10:00:00") => ({
   ProcNoteNum,
@@ -114,23 +113,12 @@ beforeEach(() => {
   giveSizes();
   server = new TestServer();
   server.chart = makeChart({ ProgressNotes: [done, call] });
-  chartPaper.isDrawn = true;
 });
-afterEach(() => {
-  chartPaper.isDrawn = false;
-  closeChart();
-});
+afterEach(closeChart);
 const papers = () => server.asked.filter(({ path }) => path === "/app/papers/Chart");
 const entry = (name: RegExp) => within(screen.getByRole("menu")).getByRole("menuitem", { name });
 const openMenu = () => fireEvent.click(screen.getByRole("button", { name: "More for the progress notes" }));
 const panel = (name: string) => screen.findByRole("complementary", { name });
-
-test("as long as no server draws it, the entry says that it comes later", async () => {
-  chartPaper.isDrawn = false;
-  await openChart(server);
-  openMenu();
-  expect(entry(/Print Progress Notes/).getAttribute("aria-disabled")).toBe("true");
-});
 
 test("the server enters that it was shown; the page doesn't do that a second time", async () => {
   await openChart(server);

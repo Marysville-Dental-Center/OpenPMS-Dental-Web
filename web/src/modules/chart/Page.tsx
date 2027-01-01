@@ -24,7 +24,6 @@ import { useDrawings } from "./draw/useDrawings";
 import { Enter } from "./enter/Enter";
 import { factsOf } from "./info";
 import { chosenFor, type Kept, type Tab } from "./kept";
-import { laterEntry } from "./Later";
 import { ListHead } from "./ListHead";
 import { LongSegments } from "./LongSegments";
 import type { ChartView, Lists } from "./lists";
@@ -40,7 +39,7 @@ import { OnTeeth } from "./OnTeeth";
 import { OrthoTab } from "./OrthoTab";
 import { Pictures } from "./PicturesPart";
 import { Plans } from "./PlansPart";
-import { chartPaper, usePrintChart } from "./paper/ChartPaper";
+import { usePrintChart } from "./paper/ChartPaper";
 import { useLeaving } from "./planned/leaving";
 import { PlannedTab } from "./planned/PlannedTab";
 import { countPlanned } from "./planned/planned";
@@ -170,7 +169,7 @@ export function Everything({
   /** A row opens where it is changed. In audit, and when a procedure is deleted, one sees what it was, with all its notes. */
   const openRow = (line: Line) => {
     const isOver = boxes.audit || line.row.Procedure?.ProcStatus === "D";
-    const edit = isOver ? undefined : placeFor(line, openPanel, chart.PatNum, {});
+    const edit = isOver ? undefined : placeFor(line, openPanel, chart.PatNum, router.history.push, {});
     if (line.isGroupNote) acts.openGroupNote(line);
     else if (edit) edit();
     else void open(<RowPanel live={live} line={line.key} />, { name: `chart ${line.key}` });
@@ -178,9 +177,15 @@ export function Everything({
   const automations = useAutomations(chart.PatNum);
   useLeaving({ chart, rows, lists, today });
   const print = usePrintChart(live);
-  const printNotes = chartPaper.isDrawn ? () => void print({ kind: "ProgressNotes" }) : undefined;
+  const printNotes = () => void print({ kind: "ProgressNotes" });
+  /** How often the list of codes was asked for from the progress notes. */
+  const [listAsked, setListAsked] = useState(0);
   const acts = useRowActs({
     onPrint: print,
+    onAddProcedure: () => {
+      keep({ tab: "enter", isNotesOnly: false });
+      setListAsked(listAsked + 1);
+    },
     live,
     lists,
     PatNum: chart.PatNum,
@@ -286,7 +291,7 @@ export function Everything({
                 icon="more"
                 iconOnly
                 entries={[
-                  printNotes ? { text: "Print", onSelect: printNotes } : laterEntry("Print"),
+                  { text: "Print", onSelect: printNotes },
                   { text: "Lab Case", onSelect: () => void openPanel("lab-case", { PatNum: chart.PatNum }) },
                   { text: "Medical", onSelect: () => router.history.push(`/patients/${PatNum}/medical`) },
                   { text: "Decision Support", onSelect: () => void openPanel("decision-support", { PatNum }) },
@@ -338,6 +343,8 @@ export function Everything({
                   onChosen={(next) => keep({ entry: { of: chart.PatNum, chosen: next } })}
                   {...(showsPlans && { plans: [...chosenPlans].map(Number) })}
                   isPlain={isPlain}
+                  listAsked={listAsked}
+                  onListOpened={() => setListAsked(0)}
                 />
               )}
               {tab === "missing" && <MissingTab {...marking} onTeeth={setTeeth} />}

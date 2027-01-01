@@ -45,11 +45,20 @@ test("marked rows that no longer show don't count, and why a button is grey", ()
 
 test("each kind leads to its own place, and the panel of the row comes back", () => {
   const opened: unknown[] = [];
-  const open = (row: Row) => placeFor(only(row), async (...given) => opened.push(given) > 0, 912)?.();
+  const open = (row: Row) =>
+    placeFor(
+      only(row),
+      async (...given) => opened.push(given) > 0,
+      912,
+      (path) => opened.push(path),
+    )?.();
   const lab = other("LabCase", { LabCase: { LaboratoryNum: 1, LaboratoryName: "Example" } });
   const rx = other("Rx");
   const letter = other("ChartLetter");
-  for (const row of [filling, visit, call, lab, rx, letter]) open(row);
+  const [task, email, sheet, form, old] = (["Task", "Email", "Sheet", "EForm", "Questionnaire"] as const).map((one) =>
+    other(one),
+  ) as [Row, Row, Row, Row, Row];
+  for (const row of [filling, visit, call, lab, rx, letter, task, email, sheet, form, old]) open(row);
   const back = { comesBack: true };
   expect(opened).toEqual([
     ["procedure", { ProcNum: filling.ObjectNum }, back],
@@ -58,8 +67,25 @@ test("each kind leads to its own place, and the panel of the row comes back", ()
     ["lab-case", { LabCaseNum: lab.ObjectNum }, back],
     ["prescriptions", { PatNum: 912, RxNum: rx.ObjectNum }, back],
     ["letters", { DocNum: letter.ObjectNum }, back],
+    ["task", { TaskNum: task.ObjectNum }, back],
+    ["email-compose", { EmailMessageNum: email.ObjectNum }, back],
+    `/forms/${sheet.ObjectNum}?PatNum=912`,
+    `/forms/${form.ObjectNum}?Is=eForm&PatNum=912`,
+    "/patients/912/forms",
   ]);
-  const nowhere = placeFor(only(group), async () => true, 912) ?? placeFor(only(other("Sheet")), async () => true, 912);
+  const nowhere =
+    placeFor(
+      only(group),
+      async () => true,
+      912,
+      () => {},
+    ) ??
+    placeFor(
+      only(other("Sheet", { Sheet: { SheetType: "Consent", IsDeleted: true } })),
+      async () => true,
+      912,
+      () => {},
+    );
   expect(nowhere).toBeUndefined();
 });
 

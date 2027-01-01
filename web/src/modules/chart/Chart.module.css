@@ -296,6 +296,9 @@
 }
 
 .facts > div {
+  /* In the color that the practice has for medical facts and restrictions. */
+  border-left: 0.25rem solid transparent;
+  padding-left: var(--space-2);
   display: grid;
   grid-template-columns: minmax(5rem, 42%) minmax(0, 1fr);
   gap: var(--space-2);

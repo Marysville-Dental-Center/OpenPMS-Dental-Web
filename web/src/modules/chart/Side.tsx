@@ -1,13 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The treatment note and Patient Info: beside the teeth in short, and all of it in a panel.
 import { useRouter } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { useTell } from "../../app/notice";
 import { useSidePanel } from "../../app/panel";
+import { useOpenPanel } from "../../app/panels";
+import { troubleOf } from "../../app/problems";
+import { useRights } from "../../app/rights";
+import { useSave } from "../../app/saving";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
+import { type Day, shortDate } from "../../ui/dates";
 import { Panel, Section } from "../../ui/Panel";
 import styles from "./Chart.module.css";
-import { type Fact, type Summary, summaryOf } from "./info";
+import { type Fact, placeOfField, type Summary, summaryOf } from "./info";
 import { type Live, useNow } from "./live";
 import { useTreatmentNote } from "./note/TreatmentNotePanel";
 import { useRoom } from "./useRoom";
@@ -105,11 +111,48 @@ export function SideLine({
   );
 }
 
-/** All fields that the practice has chosen, as in the Windows app. */
+/** The birth date where it is masked. It is shown on request, which the audit trail says, and only as long as the panel is there. */
+function useBirthdate(PatNum: number) {
+  const tell = useTell();
+  const { save, isSaving } = useSave("showPatientField", { isAside: true });
+  const [day, setDay] = useState<Day | null>(null);
+  const view = async () => {
+    const shown = await save({ Path: { PatNum }, Body: { Field: "Birthdate", Place: "ChartModule" } });
+    if (shown.ok) return setDay(shown.data.Birthdate ?? null);
+    const { title, text } = troubleOf(shown.error);
+    tell({ kind: "danger", text: [title, text].filter(Boolean).join(". ") });
+  };
+  return { day, view: () => void view(), hide: () => setDay(null), isSaving };
+}
+
+/** All fields that the practice has chosen, as in the Windows app: each leads to where it is changed. */
 export function InfoPanel({ live }: { live: Live }) {
   const { close } = useSidePanel();
   const { facts, treatment, PatNum } = useNow(live);
   const router = useRouter();
+  const openPanel = useOpenPanel();
+  const { missing, may } = useRights();
+  const shown = useBirthdate(PatNum);
+  const leads = {
+    medical: { onPress: () => router.history.push(`/patients/${PatNum}/medical`) },
+    family: { onPress: () => router.history.push(`/patients/${PatNum}/family`) },
+    referrals: { onPress: () => void openPanel("referrals-patient", { PatNum }, { comesBack: true }) },
+    patient: {
+      onPress: () => void openPanel("patient-edit", { PatNum }, { comesBack: true }),
+      ...missing("PatientEdit"),
+    },
+  };
+  /** The first line of a field leads to where it is changed. */
+  const leading = (fact: Fact, text: string) => {
+    const place = placeOfField(fact.field);
+    return place && text && fact.key.endsWith(" 0") ? (
+      <Button kind="link" {...leads[place]}>
+        {text}
+      </Button>
+    ) : (
+      text
+    );
+  };
   return (
     <Panel
       title="Patient Info"
@@ -121,12 +164,22 @@ export function InfoPanel({ live }: { live: Live }) {
       </Section>
       {facts && (
         <dl className={styles.facts}>
-          {facts.map(({ key, name, value, isAlert, isAlertName, isBold }) => (
-            <div key={key}>
-              <dt className={isAlertName ? styles.alert : isBold ? styles.dark : undefined}>{name}</dt>
-              <dd className={isAlert ? styles.alert : undefined}>{value}</dd>
-            </div>
-          ))}
+          {facts.map((fact) => {
+            const { key, name, value, isAlert, isAlertName, isBold, isMasked, ground } = fact;
+            return (
+              <div key={key} style={ground ? { borderLeftColor: ground } : undefined}>
+                <dt className={isAlertName ? styles.alert : isBold ? styles.dark : undefined}>{leading(fact, name)}</dt>
+                <dd className={isAlert ? styles.alert : undefined}>
+                  {isMasked && shown.day ? shortDate(shown.day) : name ? value : leading(fact, value)}
+                  {isMasked && may("PatientDOBView") && (
+                    <Button kind="link" busy={shown.isSaving} onPress={shown.day ? shown.hide : shown.view}>
+                      {shown.day ? "Hide" : "View DOB"}
+                    </Button>
+                  )}
+                </dd>
+              </div>
+            );
+          })}
         </dl>
       )}
     </Panel>
