@@ -129,7 +129,6 @@
 .where {
   color: var(--text-secondary);
   font-size: var(--text-small);
-  white-space: nowrap;
 }
 
 /* ---- What was found ---- */
