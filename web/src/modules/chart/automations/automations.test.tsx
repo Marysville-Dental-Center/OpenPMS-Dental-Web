@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Schemas } from "../../../api/types";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { codes, makeChart, PatNum, procedure } from "../testing";
@@ -33,18 +33,26 @@ test("it is asked only where an automation is set up for the step, and for proce
   expect(mayRun([automation({ Autotrigger: "ApptComplete", ProcCodes: "" })], { Trigger: "ApptComplete" })).toBe(true);
 });
 
-test("what can't be done here is said, and not left out", () => {
+test("a form or a letter is offered, and one whose layout is gone is said", () => {
   const form = { Description: "Made-up consent" };
   const lists = { form: (number: number | null | undefined) => (number ? form : undefined) } as Parameters<
     typeof doingOf
   >[1];
   const textOf = (more: Partial<Automation>) => {
     const doing = doingOf(automation(more), lists);
-    return doing.kind === "say" ? doing.text : doing.kind;
+    return "text" in doing ? doing.text : doing.kind;
   };
   expect(textOf({ AutoAction: "ShowConsentForm", SheetDefNum: 7, Description: "After a crown" })).toBe(
-    'After a crown: have the consent form signed "Made-up consent". Not here yet: use the Windows app.',
+    'After a crown: have the consent form signed "Made-up consent".',
   );
+  expect(textOf({ AutoAction: "ShowExamSheet" })).toBe(
+    "fill in the exam sheet. The practice doesn't have this layout any more.",
+  );
+  expect(doingOf(automation({ AutoAction: "PrintReferralLetter", SheetDefNum: 7 }), lists)).toMatchObject({
+    kind: "form",
+    SheetDefNum: 7,
+    isToReferral: true,
+  });
   expect(textOf({ AutoAction: "SetApptASAP" })).toBe("Invalid appointment for automation.");
   expect(textOf({ AutoAction: "PopUp", MessageContent: "Look" })).toBe("Look");
   // It is about prescriptions, and none was written.
@@ -103,6 +111,31 @@ test("after Set Complete: a message to read, then a commlog to save; what the AP
   await waitFor(() => expect(server.saves).toHaveLength(2));
   expect(server.saves[1]?.body).toMatchObject({ PatNum, Note: "Crown was placed.", Mode_: "None" });
   expect(asked().map(({ query }) => query.get("ProcCodes"))).toEqual(["EX002"]);
+});
+
+test("each form opens in a tab of its own, a letter with whom it goes to", async () => {
+  server.lists = {
+    ...server.lists,
+    SheetDefs: [{ SheetDefNum: 7, SheetType: "Consent", Description: "Made-up layout" }],
+    Automations: [
+      automation({ AutomationNum: 1, AutoAction: "ShowConsentForm", SheetDefNum: 7 }),
+      automation({ AutomationNum: 2, AutoAction: "PrintReferralLetter", SheetDefNum: 7 }),
+    ],
+  } as never;
+  const Items = [
+    { AutomationNum: 1, ReferralNum: null },
+    { AutomationNum: 2, ReferralNum: 5 },
+  ];
+  server.answer("GET /automations/ToRun", { body: { Items } });
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  await setComplete();
+  const said = await screen.findByRole("dialog", { name: "Automation" });
+  for (const button of within(said).getAllByRole("button", { name: "Open the form" })) fireEvent.click(button);
+  expect(open.mock.calls.map(([address]) => address)).toEqual([
+    `/forms/0?SheetDefNum=7&PatNum=${PatNum}`,
+    `/forms/0?SheetDefNum=7&PatNum=${PatNum}&ReferralNum=5`,
+  ]);
+  open.mockRestore();
 });
 
 test("without an automation for it nothing is asked", async () => {

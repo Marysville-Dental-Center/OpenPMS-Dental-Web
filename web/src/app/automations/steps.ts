@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the practice has set up to happen by itself when a procedure or an appointment is completed (Automations.Trigger in the Windows app). The
-// API says which of them are to run, as it knows their conditions; here is what each does, and the words for what can't be done here.
+// API says which of them are to run, as it knows their conditions; here is what each does.
 import type { Schemas } from "../../api/types";
-import { later } from "../later";
 import type { ListRows } from "../lists";
 
 export type Automation = ListRows["Automations"];
@@ -30,6 +29,8 @@ export function mayRun(automations: readonly Automation[], { Trigger, ProcCodes 
 
 export type Doing =
   | { kind: "say"; text: string }
+  /** A form to fill in, or a letter: it opens beside what one is at. */
+  | { kind: "form"; text: string; SheetDefNum: number; isToReferral: boolean }
   /** Said once, and not again for this patient in the next ten minutes. */
   | { kind: "sayOnce"; text: string }
   | { kind: "commlog"; CommType: number | null; Note: string }
@@ -44,10 +45,12 @@ export function doingOf(
 ): Doing {
   const { AutoAction, MessageContent, CommType, PatStatus, SheetDefNum, Description } = automation;
   const form = lists.form(SheetDefNum)?.Description;
-  const toDo = (what: string): Doing => ({
-    kind: "say",
-    text: `${Description ? `${Description}: ` : ""}${what}${form ? ` "${form}"` : ""}. ${later}`,
-  });
+  const toDo = (what: string, isToReferral = false): Doing => {
+    const text = `${Description ? `${Description}: ` : ""}${what}`;
+    return form && SheetDefNum
+      ? { kind: "form", text: `${text} "${form}".`, SheetDefNum, isToReferral }
+      : { kind: "say", text: `${text}. The practice doesn't have this layout any more.` };
+  };
   switch (AutoAction) {
     case "PopUp":
       return { kind: "say", text: MessageContent };
@@ -64,7 +67,7 @@ export function doingOf(
     case "PrintPatientLetter":
       return toDo("print the letter");
     case "PrintReferralLetter":
-      return toDo("print the letter to who referred the patient");
+      return toDo("print the letter to who referred the patient", true);
     case "ShowExamSheet":
       return toDo("fill in the exam sheet");
     case "ShowConsentForm":

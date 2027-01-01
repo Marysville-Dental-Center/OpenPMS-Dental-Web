@@ -9,6 +9,7 @@ import { Dialog, useAsk } from "../../ui/Dialog";
 import { nowIn, timeAt } from "../clock";
 import { useApi } from "../data";
 import { useLists } from "../lists";
+import { useOpenPanel } from "../panels";
 import { troubleOf } from "../problems";
 import { useRights } from "../rights";
 import { type Screen, useSave } from "../saving";
@@ -25,6 +26,12 @@ export interface AfterSaves {
 
 const none: readonly never[] = [];
 
+/** What is said, and the form that goes with it. */
+interface Said {
+  text: string;
+  form?: { name: string; onOpen: () => void };
+}
+
 /** `run(PatNum, [{ Trigger: "ApptBreak" }])` after the save, and `dialog` somewhere in the page. */
 export function useAutomations({ screens, readAgain }: AfterSaves): {
   run: (PatNum: number, steps: readonly Step[]) => Promise<void>;
@@ -39,15 +46,16 @@ export function useAutomations({ screens, readAgain }: AfterSaves): {
   const zone = useApi("getCapabilities", {}).data?.data.TimeZone;
   const { missing } = useRights();
   const ask = useAsk();
+  const openPanel = useOpenPanel();
   const commlogs = useSave("createCommlog");
   const restricting = useSave("createPatRestriction");
   const allowing = useSave("deletePatRestriction");
   const statuses = useSave("setPatientStatus");
   const telling = useSave("logAuditLines");
-  const [said, setSaid] = useState<{ texts: readonly string[]; done: () => void } | null>(null);
+  const [said, setSaid] = useState<{ texts: readonly Said[]; done: () => void } | null>(null);
 
   /** Waits until somebody has read it, as some of it is a warning. */
-  const say = (texts: readonly string[]) =>
+  const say = (texts: readonly Said[]) =>
     new Promise<void>((resolve) => {
       if (texts.length === 0) resolve();
       else
@@ -84,7 +92,13 @@ export function useAutomations({ screens, readAgain }: AfterSaves): {
     return null;
   };
 
-  const runOne = async (PatNum: number, automation: Automation, texts: string[]): Promise<void> => {
+  const runOne = async (
+    PatNum: number,
+    automation: Automation,
+    ReferralNum: number | null,
+    said: Said[],
+  ): Promise<void> => {
+    const texts = { push: (text: string) => said.push({ text }) };
     const doing = doingOf(automation, {
       form: (number) => SheetDefs.find((one) => one.SheetDefNum === number),
     });
@@ -92,12 +106,24 @@ export function useAutomations({ screens, readAgain }: AfterSaves): {
       case "say":
         texts.push(doing.text);
         break;
+      case "form": {
+        const { text, SheetDefNum, isToReferral } = doing;
+        const whom = isToReferral && ReferralNum ? `&ReferralNum=${ReferralNum}` : "";
+        const isUnknown = isToReferral && !whom;
+        // In a tab of its own, as there can be several, and what one is at goes on. A letter to nobody known is begun where one chooses whom.
+        const onOpen = () =>
+          isUnknown
+            ? void openPanel("letters", { PatNum, tab: "letter" })
+            : void window.open(`/forms/0?SheetDefNum=${SheetDefNum}&PatNum=${PatNum}${whom}`, "_blank", "noopener");
+        said.push({ text, form: { name: isUnknown ? "Open Letters" : "Open the form", onOpen } });
+        break;
+      }
       case "sayOnce":
         if (quiet.take(automation.AutomationNum, PatNum, Date.now())) texts.push(doing.text);
         break;
       case "commlog": {
         // What came before it is read first, as before.
-        await say(texts.splice(0));
+        await say(said.splice(0));
         const isYes = await ask({
           title: `New commlog${doing.CommType ? `: ${Defs.find((one) => one.DefNum === doing.CommType)?.ItemName ?? ""}` : ""}`,
           text: doing.Note,
@@ -141,7 +167,7 @@ export function useAutomations({ screens, readAgain }: AfterSaves): {
   };
 
   const run = async (PatNum: number, steps: readonly Step[]): Promise<void> => {
-    const texts: string[] = [];
+    const texts: Said[] = [];
     try {
       for (const step of steps) {
         if (!automations || !mayRun(automations, step)) continue;
@@ -155,14 +181,14 @@ export function useAutomations({ screens, readAgain }: AfterSaves): {
             ...(RxNums.length > 0 && { RxNums: [...RxNums] }),
           },
         });
-        for (const { AutomationNum } of data.Items) {
+        for (const { AutomationNum, ReferralNum } of data.Items) {
           const automation = automations.find((one) => one.AutomationNum === AutomationNum);
-          if (automation) await runOne(PatNum, automation, texts);
+          if (automation) await runOne(PatNum, automation, ReferralNum, texts);
         }
       }
     } catch (error) {
       // No answer: what the person was at goes on without the rest.
-      texts.push(wordsOf("What the practice has set up to happen by itself", error));
+      texts.push({ text: wordsOf("What the practice has set up to happen by itself", error) });
     }
     await say(texts);
   };
@@ -180,8 +206,11 @@ export function useAutomations({ screens, readAgain }: AfterSaves): {
           </Button>
         }
       >
-        {said.texts.map((text) => (
-          <p key={text}>{text}</p>
+        {said.texts.map(({ text, form }) => (
+          <div key={text}>
+            <p>{text}</p>
+            {form && <Button onPress={form.onOpen}>{form.name}</Button>}
+          </div>
         ))}
       </Dialog>
     ),
