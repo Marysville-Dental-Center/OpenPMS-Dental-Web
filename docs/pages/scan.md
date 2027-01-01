@@ -41,7 +41,7 @@ jammed, when its cover is open, when it wants a sign-in (then it isn't supported
 3. Each page: a click shows it large, **Move up**, **Move down**, **Turn** (90 degrees to the right), **Leave out** and **Take in**.
 4. **File 7 pages** files them. The panel closes, and the new item is chosen, unless somebody has chosen another one meanwhile. **Throw away** asks first.
 
-How far the scanner is comes by the event `scan`; while it runs, the page also asks every 2 seconds, should the stream be interrupted.
+How far the scanner is comes by the event `scan`; while it runs, the page also asks every 2 seconds, should the stream be interrupted. When the web server doesn't answer, the panel says so; the frame does too, but only of what other people change.
 
 ### What can be lost, and how not
 

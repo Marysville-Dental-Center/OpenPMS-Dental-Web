@@ -2184,6 +2184,9 @@ test("a small picture that isn't there is made once, and then it is everybody's"
   const lower = () => within(strip).getByRole("option", { name: /^Lower jaw/ });
   await waitFor(() => expect(thumbnails()).toEqual(["PUT /documents/912004/Thumbnail"]));
   expect(atob(String(byItself.find(({ what }) => what.endsWith("/Thumbnail"))?.body.Picture))).toBe("image/jpeg");
+  // Its record says that it is turned by 90 degrees, as of a page that was turned in Scan, and so it was drawn.
+  const isTurned = ([name, a, b, c]: unknown[]) => name === "setTransform" && a === 0 && Number(b) > 0 && Number(c) < 0;
+  expect(drawn.some(isTurned)).toBe(true);
   // It shows as the API gives it back.
   await waitFor(() => expect(lower().querySelector("img")).toBeTruthy());
   expect(asked).toContain("GET /api/v1/documents/912004/Thumbnail");

@@ -151,7 +151,7 @@ export function ScanPanel({
 
 /** What one has to know now: the most important alone. */
 function messageOf(
-  { scan, pages, error, sent, isGone, isFound, isSoonGone }: Now,
+  { scan, pages, error, sent, isGone, isFound, isSoonGone, isAway }: Now,
   work: Scanning,
   found: string | undefined,
 ): ReactNode {
@@ -185,6 +185,13 @@ function messageOf(
       </Bar>
     );
   }
+  if (isAway)
+    return (
+      <Bar kind="warning">
+        <strong>The web server doesn't answer.</strong> The scanner may still be at work. This page asks again by
+        itself, and the pages come when it answers.
+      </Bar>
+    );
   if (isSoonGone)
     return (
       <Bar kind="warning" actions={<Button onPress={work.touch}>Keep them</Button>}>

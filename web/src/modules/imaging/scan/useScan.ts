@@ -45,6 +45,8 @@ export interface Now {
   isGone: boolean;
   /** Nobody has touched them for long. */
   isSoonGone: boolean;
+  /** It didn't answer when the page last asked how far the scanner is. */
+  isAway: boolean;
 }
 const nothing: Now = {
   scan: null,
@@ -55,6 +57,7 @@ const nothing: Now = {
   sent: null,
   isGone: false,
   isSoonGone: false,
+  isAway: false,
 };
 
 export interface Scanning extends Beside {
@@ -115,6 +118,7 @@ export function useScan(patNum: number) {
     const take = (scan: Scan) => {
       if (isLeft || (now.scan && now.scan.ScanId !== scan.ScanId)) return;
       touched();
+      if (now.isAway) set({ isAway: false });
       // Of two answers the one with more pages is the newer one.
       if (scan.Is !== "Filed" && scan.Pages < now.pages.length) return;
       set({ scan, pages: withNew(now.pages, scan.Pages) });
@@ -130,7 +134,7 @@ export function useScan(patNum: number) {
         if (isLeft) return;
         if (isGoneBy(error)) failed(error);
         // It may be there again at the next look.
-        else set({});
+        else set({ isAway: true });
       }
     };
     /** The events of another window's scan have another number. */

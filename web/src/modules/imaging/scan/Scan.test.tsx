@@ -194,6 +194,17 @@ test("an empty feeder is said, and a jam keeps the pages that came", async () =>
   button("Scan more");
 });
 
+test("while the web server can't be reached it says so, and goes on by itself", async () => {
+  await open();
+  const down = () => Promise.reject(new TypeError("Failed to fetch"));
+  instead = [[/^GET \/app\/scans\/[^/]+$/, down]];
+  await press("Start");
+  await screen.findByText(/The web server doesn't answer/);
+  await expectNoAxeFaults();
+  await waitFor(() => expect(button("File 3 pages").getAttribute("aria-disabled")).not.toBe("true"), { timeout: 8000 });
+  expect(screen.queryByText(/The web server doesn't answer/)).toBeNull();
+});
+
 test("who leaves pages that aren't filed is asked, and then they are gone", async () => {
   await open();
   await scanThree();
