@@ -1,0 +1,193 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The list of images that wait, and beside it the one that is chosen. Where there is no room for both, it stands below. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100%;
+  min-height: 0;
+  padding: 0 var(--page-side) var(--space-4);
+  container-type: inline-size;
+}
+
+.both {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 23.25rem;
+  gap: var(--space-4);
+  min-height: 0;
+}
+
+/* A panel shows the image: the list has all the room. */
+.alone {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.list {
+  display: flex;
+  align-self: start;
+  max-height: 100%;
+  min-height: 11rem;
+}
+
+.chosen {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+}
+
+.what {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.nobody {
+  align-self: start;
+  padding: var(--space-6) var(--space-4);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 13rem;
+  overflow: hidden;
+  background: var(--drawn-line);
+  color: var(--drawn-paper);
+}
+
+.stage img {
+  width: 100%;
+  height: 13rem;
+  object-fit: contain;
+}
+
+.unseen {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  text-align: center;
+}
+
+.about {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) 1.125rem var(--space-3);
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.whose {
+  display: grid;
+  min-width: 0;
+}
+
+.whose strong {
+  font-size: var(--text-title);
+  overflow-wrap: anywhere;
+}
+
+.whose span {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) 1.125rem;
+  border-top: 1px solid var(--stroke);
+}
+
+.ways > :first-child {
+  flex: 1 0 100%;
+}
+
+.ways > :last-child {
+  margin-left: auto;
+}
+
+.head {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: inherit;
+}
+
+/* ---- In the list ---- */
+
+.small {
+  display: block;
+  width: 3.625rem;
+  height: 2.5rem;
+  overflow: hidden;
+  border-radius: var(--corner);
+  background: var(--quiet-subtle);
+}
+
+.small img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.two {
+  display: grid;
+  padding-block: var(--space-1);
+  line-height: 1.35;
+}
+
+.two > :last-child {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+@container (max-width: 54rem) {
+  .both:not(.alone) {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .both:not(.alone) .list {
+    max-height: 22rem;
+  }
+
+  .what {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .what .stage,
+  .what .stage img {
+    height: 100%;
+    min-height: 15.625rem;
+  }
+
+  .what .stage img {
+    position: absolute;
+    inset: 0;
+  }
+
+  .ways > :first-child {
+    flex: none;
+  }
+}

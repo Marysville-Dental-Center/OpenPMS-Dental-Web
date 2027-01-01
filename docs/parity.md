@@ -1361,6 +1361,7 @@ Where both programs show or do something else with the same data, although the w
 | `form-fill` | A sheet is printed, sent by e-mail or made a PDF from its window. A referral letter with a tooth chart or a table, and copies for the images, are made as PDFs | Not yet: the web server is to make the PDF of a stored sheet. Such letters can't be saved yet, and no copy is filed. That a patient fills a form on a tablet that the staff hands over comes later | Until the web server makes it. The tablet comes beside the kiosk |
 | `time-clock` | A punch made while the server is away waits on that computer, and is sent later with the computer's time | It isn't taken. The page says so at once, reads what the server has as soon as it can, and never sends anything later by itself | It stays so: nothing is kept in the browser |
 | `time-cards` | The end of a payroll file's name, 00 to ZZ, is the first that is free in the folder | It counts from 00 each time that the page is opened, as a browser doesn't say which files are there | It stays so |
+| `unassigned-images` | The window has the images of its own computer, and Recent captures: copies of images that were filed, to get one back | The images of all computers whose helper is connected. No copies: the helper keeps an image only until it is filed | It stays so |
 
 ## How this was made, and how far to trust it
 
