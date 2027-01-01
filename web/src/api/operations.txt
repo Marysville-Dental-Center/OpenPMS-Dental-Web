@@ -17,8 +17,8 @@ archiveTaskList
 arriveAppointment
 assignClaimTrackings
 assignCommCallNumber
-assignInsVerifies
 assignFrontdeskPin
+assignInsVerifies
 attachClaimsToClaimPayment
 attachEob
 attachEraClaim
@@ -146,9 +146,9 @@ createOrthoRx
 createPatField
 createPatRestriction
 createPatient
-createPayPlanTemplate
 createPayPeriod
 createPayPeriods
+createPayPlanTemplate
 createPayTerminal
 createPayorType
 createPerioExam
@@ -331,9 +331,8 @@ deleteWorkflowTemplate
 deleteZipCode
 detachClaimsFromClaimPayment
 detachEraClaim
-discardDocumentFile
-discardSupplyCount
 disableFrontdeskPin
+discardDocumentFile
 discardSupplyCount
 discountProcedures
 dropImageIntoMount
@@ -353,8 +352,8 @@ getAlertCategory
 getAllAppointmentTypes
 getAllCodeGroups
 getAllDiseaseDefs
-getAllFieldDefLinks
 getAllDisplayReports
+getAllFieldDefLinks
 getAllHieClinics
 getAllOperatorys
 getAllQuickPasteNotes
@@ -414,6 +413,7 @@ getCounty
 getCovCat
 getCovSpan
 getCreditCard
+getDashboardGroup
 getDefinition
 getDepositList
 getDepositWhole
@@ -514,6 +514,7 @@ getPayPlanEdit
 getPayPlanTemplate
 getPaymentEdit
 getPayPeriod
+getPayPlanTemplate
 getPayTerminal
 getPayorType
 getPerioChart
@@ -769,11 +770,9 @@ listSuppliesShown
 listSupplyLots
 listSupplyNeededsShown
 listSupplyOrders
-listSupplyProcPendingsShown
-listTaskAttachments
-listSupplies
 listSupplyProcCodes
 listSupplyProcPendingsShown
+listTaskAttachments
 listTaskListCounts
 listTaskSubscriptions
 listTasks
@@ -893,7 +892,6 @@ replaceAppointmentTypes
 replaceCodeGroups
 replaceDiseaseDefs
 replaceFieldDefLinks
-replaceNullTexts
 replaceHieClinics
 replaceNullTexts
 replaceOperatorys
@@ -904,10 +902,11 @@ replaceTreatPlanNotes
 reprocessCareCreditBatches
 requestPdmpReport
 resendClaim
+resetAccountsReceivableMonths
 resetAutoCodes
 resetCodeGroups
-resetCovCats
 resetComputerZoom
+resetCovCats
 resetProcButtons
 resizeAppointment
 resolveRecurringChargeInDoubt
@@ -1016,9 +1015,13 @@ setDefLinks
 setDefaultCardProcedures
 setDefinitionOrder
 setDisplayFields
+setDashboardGroup
+setDefLinks
+setDefaultCardProcedures
+setDefinitionOrder
+setDisplayReports
 setEbillCredentials
 setEhrLabImages
-setDisplayReports
 setEmailAddressPassword
 setEmailMessageAttachments
 setFamilyBillingType
@@ -1159,8 +1162,8 @@ updateOrthoRx
 updatePatField
 updatePatient
 updatePatientNote
-updatePayPlanTemplate
 updatePayPeriod
+updatePayPlanTemplate
 updatePayTerminal
 updatePayorType
 updatePerioExam

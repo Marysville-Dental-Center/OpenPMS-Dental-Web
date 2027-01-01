@@ -1,0 +1,46 @@
+/* On the screen there is nothing of it, and on the paper nothing else. */
+.paper {
+  display: none;
+}
+
+@page graphs {
+  size: landscape;
+  margin: 12mm;
+}
+
+@media print {
+  :global(body:has([data-paper]) > :not([data-paper])) {
+    display: none;
+  }
+
+  .paper {
+    display: block;
+    page: graphs;
+    color: var(--drawn-line);
+    font-size: 9pt;
+    print-color-adjust: exact;
+  }
+
+  .paper h1 {
+    margin: 0;
+    font-size: 15pt;
+  }
+
+  .paper h2 {
+    margin: 0;
+    font-size: 11pt;
+  }
+
+  .paper p {
+    margin: 0 0 4pt;
+  }
+
+  .grid {
+    display: grid;
+    gap: 12pt;
+  }
+
+  .grid > section {
+    break-inside: avoid;
+  }
+}

@@ -180,7 +180,7 @@ These say so at their address, with the way in the Windows app.
 
 | What | Why |
 |---|---|
-| EHR Patient Export | It writes a summary of care (CCD) for each patient, and the API makes none yet |
+| EHR Patient Export | It writes a summary of care (CCD) for each patient, and the API gives none for one patient yet ([H1](../parity.md#operations-that-are-missing)) |
 
 In the Windows app only, for now:
 

@@ -17,8 +17,8 @@ POST	/tasklists/{TaskListNum}/Archive	archiveTaskList	save
 POST	/appointments/{AptNum}/Arrive	arriveAppointment	save
 POST	/claimtrackings/Assign	assignClaimTrackings	save
 POST	/comm/calls/{CallNum}/AssignNumber	assignCommCallNumber	save
-POST	/insverifies/Assign	assignInsVerifies	save
 POST	/frontdesk/pins	assignFrontdeskPin	save
+POST	/insverifies/Assign	assignInsVerifies	save
 POST	/claimpayments/{ClaimPaymentNum}/Attach	attachClaimsToClaimPayment	save
 POST	/eobattaches/Files	attachEob	file
 POST	/etranss/{EtransNum}/AttachClaim	attachEraClaim	save
@@ -146,9 +146,9 @@ POST	/orthorxs	createOrthoRx	save
 POST	/patfields	createPatField	save
 POST	/patrestrictions	createPatRestriction	save
 POST	/patients	createPatient	save
-POST	/payplantemplates	createPayPlanTemplate	save
 POST	/payperiods	createPayPeriod	save
 POST	/payperiods/CreateMany	createPayPeriods	save
+POST	/payplantemplates	createPayPlanTemplate	save
 POST	/payterminals	createPayTerminal	save
 POST	/payortypes	createPayorType	save
 POST	/perioexams	createPerioExam	save
@@ -331,9 +331,8 @@ DELETE	/workflow/templates/{TemplateNum}	deleteWorkflowTemplate	save
 DELETE	/zipcodes/{ZipCodeNum}	deleteZipCode	save
 POST	/claimpayments/{ClaimPaymentNum}/Detach	detachClaimsFromClaimPayment	save
 POST	/etranss/{EtransNum}/DetachClaim	detachEraClaim	save
-POST	/documents/Files/Discard	discardDocumentFile	save
-POST	/supplycounts/{SupplyCountNum}/Discard	discardSupplyCount	save
 POST	/frontdesk/pins/{PinNum}/Disable	disableFrontdeskPin	save
+POST	/documents/Files/Discard	discardDocumentFile	save
 POST	/supplycounts/{SupplyCountNum}/Discard	discardSupplyCount	save
 POST	/procedurelogs/Discount	discountProcedures	save
 POST	/mounts/{MountNum}/Drop	dropImageIntoMount	save
@@ -353,8 +352,8 @@ GET	/alertcategories/{AlertCategoryNum}	getAlertCategory	read
 GET	/appointmenttypes/All	getAllAppointmentTypes	read
 GET	/codegroups/All	getAllCodeGroups	read
 GET	/diseasedefs/All	getAllDiseaseDefs	read
-GET	/fielddeflinks/All	getAllFieldDefLinks	read
 GET	/displayreports/All	getAllDisplayReports	read
+GET	/fielddeflinks/All	getAllFieldDefLinks	read
 GET	/hieclinics/All	getAllHieClinics	read
 GET	/operatories/All	getAllOperatorys	read
 GET	/quickpastecats/All	getAllQuickPasteNotes	read
@@ -414,6 +413,7 @@ GET	/counties/{CountyNum}	getCounty	read
 GET	/covcats/{CovCatNum}	getCovCat	read
 GET	/covspans/{CovSpanNum}	getCovSpan	read
 GET	/creditcards/{CreditCardNum}	getCreditCard	read
+GET	/dashboardlayouts/Groups/{DashboardGroupName}	getDashboardGroup	read
 GET	/definitions/{DefNum}	getDefinition	read
 GET	/deposits/List	getDepositList	read
 GET	/deposits/{DepositNum}/Whole	getDepositWhole	read
@@ -514,6 +514,7 @@ GET	/payplans/{PayPlanNum}/Edit	getPayPlanEdit	read
 GET	/payplantemplates/{PayPlanTemplateNum}	getPayPlanTemplate	read
 GET	/payments/{PayNum}/Edit	getPaymentEdit	read
 GET	/payperiods/{PayPeriodNum}	getPayPeriod	read
+GET	/payplantemplates/{PayPlanTemplateNum}	getPayPlanTemplate	read
 GET	/payterminals/{PayTerminalNum}	getPayTerminal	read
 GET	/payortypes/{PayorTypeNum}	getPayorType	read
 GET	/patients/{PatNum}/PerioChart	getPerioChart	read
@@ -769,11 +770,9 @@ GET	/supplies/Shown	listSuppliesShown	read
 GET	/supplylots	listSupplyLots	read
 GET	/supplyneededs/Shown	listSupplyNeededsShown	read
 GET	/supplyorders	listSupplyOrders	read
-GET	/supplyprocpendings/Shown	listSupplyProcPendingsShown	read
-GET	/taskattachments	listTaskAttachments	read
-GET	/supplies	listSupplies	read
 GET	/supplyproccodes	listSupplyProcCodes	read
 GET	/supplyprocpendings/Shown	listSupplyProcPendingsShown	read
+GET	/taskattachments	listTaskAttachments	read
 GET	/tasklists/Counts	listTaskListCounts	read
 GET	/tasksubscriptions	listTaskSubscriptions	read
 GET	/tasks	listTasks	read
@@ -893,7 +892,6 @@ PUT	/appointmenttypes	replaceAppointmentTypes	save
 PUT	/codegroups	replaceCodeGroups	save
 PUT	/diseasedefs	replaceDiseaseDefs	save
 PUT	/fielddeflinks	replaceFieldDefLinks	save
-POST	/databasemaintenances/NullTexts	replaceNullTexts	save
 PUT	/hieclinics	replaceHieClinics	save
 POST	/databasemaintenances/NullTexts	replaceNullTexts	save
 PUT	/operatories	replaceOperatorys	save
@@ -904,10 +902,11 @@ POST	/treatplans/ReplaceNotes	replaceTreatPlanNotes	save
 POST	/carecredit/responses/Reprocess	reprocessCareCreditBatches	save
 POST	/rxpats/PdmpReport	requestPdmpReport	save
 POST	/claims/{ClaimNum}/Resend	resendClaim	save
+POST	/graphs/AccountsReceivable/Reset	resetAccountsReceivableMonths	save
 POST	/autocodes/Reset	resetAutoCodes	save
 POST	/codegroups/Reset	resetCodeGroups	save
-POST	/covcats/Reset	resetCovCats	save
 POST	/computerprefs/{ComputerPrefNum}/ResetZoom	resetComputerZoom	save
+POST	/covcats/Reset	resetCovCats	save
 POST	/procbuttons/Reset	resetProcButtons	save
 POST	/appointments/{AptNum}/Resize	resizeAppointment	save
 POST	/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/Resolve	resolveRecurringChargeInDoubt	save
@@ -1016,9 +1015,13 @@ POST	/deflinks/Set	setDefLinks	save
 POST	/creditcards/DefaultProcedures	setDefaultCardProcedures	save
 POST	/definitions/SetOrder	setDefinitionOrder	save
 PUT	/displayfields/Categories/{Category}	setDisplayFields	save
+PUT	/dashboardlayouts/Groups/{DashboardGroupName}	setDashboardGroup	save
+POST	/deflinks/Set	setDefLinks	save
+POST	/creditcards/DefaultProcedures	setDefaultCardProcedures	save
+POST	/definitions/SetOrder	setDefinitionOrder	save
+PUT	/displayreports	setDisplayReports	save
 POST	/ebills/{EbillNum}/Credentials	setEbillCredentials	save
 POST	/ehrlabs/{EhrLabNum}/Images	setEhrLabImages	save
-PUT	/displayreports	setDisplayReports	save
 POST	/emailaddresses/{EmailAddressNum}/Password	setEmailAddressPassword	save
 POST	/emailmessages/{EmailMessageNum}/Attachments	setEmailMessageAttachments	save
 POST	/patients/{PatNum}/SetFamilyBillingType	setFamilyBillingType	save
@@ -1159,8 +1162,8 @@ PUT	/orthorxs/{OrthoRxNum}	updateOrthoRx	save
 PUT	/patfields/{PatFieldNum}	updatePatField	save
 PUT	/patients/{PatNum}	updatePatient	save
 PUT	/patientnotes/{PatNum}	updatePatientNote	save
-PUT	/payplantemplates/{PayPlanTemplateNum}	updatePayPlanTemplate	save
 PUT	/payperiods/{PayPeriodNum}	updatePayPeriod	save
+PUT	/payplantemplates/{PayPlanTemplateNum}	updatePayPlanTemplate	save
 PUT	/payterminals/{PayTerminalNum}	updatePayTerminal	save
 PUT	/payortypes/{PayorTypeNum}	updatePayorType	save
 PUT	/perioexams/{PerioExamNum}	updatePerioExam	save

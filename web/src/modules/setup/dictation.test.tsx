@@ -109,6 +109,10 @@ test("the words are changed on the page and saved together", async () => {
   fireEvent.keyDown(field, { key: "Enter" });
   fireEvent.click(panel.getByRole("button", { name: "Save" }));
   const bar = within(await screen.findByRole("region", { name: "What you changed" }));
+  // Another word opens beside what isn't saved yet, without a question.
+  fireEvent.click(within(table).getByRole("button", { name: "Night guard" }));
+  await screen.findByRole("complementary", { name: "Code for a Kind of Work" });
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
   fireEvent.click(bar.getByRole("button", { name: "Save" }));
   await waitFor(() =>
     expect(last("POST /api/v1/preferences/Save")?.body).toEqual({

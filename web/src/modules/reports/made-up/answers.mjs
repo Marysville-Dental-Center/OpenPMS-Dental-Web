@@ -3,6 +3,7 @@
 import { routes } from "../../../../dev/world.mjs";
 import { claimLists, makeClaims } from "./claims.mjs";
 import { udsSetup } from "./files.mjs";
+import { graphReports, runGraph } from "./graphs.mjs";
 import { labelPeople, slips, supplyUsage } from "./own-lists.mjs";
 import { displayReports } from "./reports.mjs";
 import { definitionList, payTypes, run } from "./runs.mjs";
@@ -15,6 +16,9 @@ export const rights = [
   "UserQuery",
   "ChartModule",
   "PatientDOBView",
+  "GraphicalReports",
+  "GraphicalReportSetup",
+  "ReportProdIncAllProviders",
 ];
 export const lists = {
   ...claimLists,
@@ -48,6 +52,8 @@ export const looks = [
   "/reports/patients-raw?Fields=LName,FName,Guarantor,LastVisit",
   "/reports/referrals-raw",
   "/reports/patient-list",
+  "/reports/graphs",
+  "/reports/graphs?tab=2",
   "/reports/uds-plus",
   "/reports/eligibility-file",
   "/reports/encounter-file",
@@ -65,6 +71,11 @@ const pressFor = (words, found) => [
 ];
 
 export const opened = [
+  {
+    name: "Arranging the graphs",
+    address: "/reports/graphs",
+    steps: pressFor("Setup", 'section[aria-label="Arranging the graphs"]'),
+  },
   {
     name: "The setup of UDS+",
     address: "/reports/uds-plus",
@@ -174,6 +185,11 @@ export function begin({ today }) {
         ({ given }) => run(Report, given, today, claims),
       ]),
     ),
+    ...Object.fromEntries(
+      graphReports.map((Report) => [`POST /reports/${Report}/Run`, ({ given }) => runGraph(Report, given, today)]),
+    ),
+    // Nothing of one's own: the tabs that every practice has.
+    "GET /dashboardlayouts/Groups/Default": () => ({ Items: [] }),
     "GET /supplyledgers/UsageReport": ({ given }) => supplyUsage(given.GroupBy),
     "POST /patients/ForLabels": () => ({ Items: labelPeople, HasMore: false }),
     "POST /sheets/FillMany": ({ given }) => slips(given.AptNums),

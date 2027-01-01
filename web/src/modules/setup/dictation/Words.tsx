@@ -92,6 +92,8 @@ function Table({ lists }: { lists: Lists<"ForkSettings" | "ProcedureCodes" | "De
         onTake={(next) => setTyped(withCode(choices, next))}
         onClose={close}
       />,
+      // The codes that one has taken already stay, and are saved together.
+      { keepsPage: true },
     );
   const store = async () => {
     const ProgramSettings = [
