@@ -1,0 +1,220 @@
+.page {
+  /* What only readers hear stands within it, and so scrolls with it */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0 var(--page-side) var(--page-side);
+}
+
+.grid {
+  display: flex;
+  flex-direction: column;
+  max-height: 50vh;
+  min-height: 9rem;
+}
+
+.about {
+  margin: 0;
+  padding: var(--space-2) 1.125rem;
+  color: var(--text-secondary);
+}
+
+/* ---- Results ---- */
+
+/* Whoever goes through it with the Tab key scrolls it along */
+.scroller {
+  position: relative;
+  overflow-x: auto;
+}
+
+.results {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.results :is(th, td) {
+  height: var(--control);
+  padding: 0.125rem var(--space-2);
+  border-top: 1px solid var(--gridline);
+  font-weight: 400;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+
+.results thead th {
+  height: 2rem;
+  border-top: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+.results :is(th, td):first-child {
+  padding-left: 1.125rem;
+}
+
+.results .group {
+  font-weight: var(--bold);
+}
+
+.results .value,
+.results .outside {
+  font-weight: var(--bold);
+  white-space: pre-line;
+}
+
+.results .outside,
+.choices .outside {
+  color: var(--danger);
+}
+
+.results .more {
+  width: 1%;
+  text-align: right;
+}
+
+/* Belongs to the row above it */
+.results .comment td {
+  height: auto;
+  padding-bottom: var(--space-2);
+  border-top: 0;
+  color: var(--text-secondary);
+  white-space: pre-line;
+}
+
+.flags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.open {
+  min-height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--bold);
+  text-align: left;
+  cursor: pointer;
+}
+
+.open:hover {
+  text-decoration: underline;
+}
+
+.notes {
+  padding: var(--space-2) 1.125rem var(--space-3);
+  border-top: 1px solid var(--gridline);
+}
+
+.notes h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-small);
+}
+
+.notes p,
+.text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* ---- The panels ---- */
+
+.stack {
+  /* What only readers hear stands within it, and so scrolls with it */
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.attach {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.attach > :first-child {
+  flex: 1 1 16rem;
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) 1.25rem;
+}
+
+.space {
+  flex: 1;
+}
+
+.laboratories {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: 1.75rem;
+  list-style: decimal-leading-zero;
+}
+
+.laboratories span {
+  display: block;
+  color: var(--text-secondary);
+}
+
+.message {
+  margin: 0;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.images,
+.choices {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.images li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.choices li > :is(strong, small) {
+  display: block;
+}
+
+.choices small {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.choice {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-field);
+  background: var(--surface-raised);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice:hover {
+  background: var(--subtle-hover);
+}
+
+.rule p {
+  margin: 0;
+}

@@ -170,6 +170,7 @@ DELETE	/deposits/{DepositNum}	deleteDeposit	save
 DELETE	/diseases/{DiseaseNum}	deleteDisease	save
 DELETE	/diseasedefs/{DiseaseDefNum}	deleteDiseaseDef	save
 DELETE	/documents/{DocNum}	deleteDocument	save
+DELETE	/ehrlabs/{EhrLabNum}	deleteEhrLab	save
 DELETE	/ehrmeasureevents/{EhrMeasureEventNum}	deleteEhrMeasureEvent	save
 DELETE	/emailmessages/{EmailMessageNum}	deleteEmailMessage	save
 POST	/emailmessages/DeleteBefore	deleteEmailMessagesBefore	save
@@ -190,6 +191,7 @@ DELETE	/laboratories/{LaboratoryNum}	deleteLaboratory	save
 DELETE	/languageforeigns/{LanguageForeignNum}	deleteLanguageForeign	save
 POST	/languages/Delete	deleteLanguages	save
 DELETE	/medications/{MedicationNum}	deleteMedication	save
+POST	/medlabs/{MedLabNum}/DeleteReport	deleteMedLabReport	save
 DELETE	/medicationpats/{MedicationPatNum}	deleteMedicationPat	save
 DELETE	/mounts/{MountNum}	deleteMount	save
 POST	/securitylogs/DeleteOld	deleteOldSecurityLogs	save
@@ -314,6 +316,7 @@ GET	/emailattaches/{EmailAttachNum}/File	getEmailAttachFile	read
 GET	/emailmessages/{EmailMessageNum}	getEmailMessage	read
 GET	/employees/{EmployeeNum}	getEmployee	read
 GET	/employers/{EmployerNum}	getEmployer	read
+GET	/ehrlabs/{EhrLabNum}/Whole	getEhrLabWhole	read
 GET	/eobattaches/{EobAttachNum}	getEobAttach	read
 GET	/eobattaches/{EobAttachNum}/File	getEobFile	read
 GET	/equipments/{EquipmentNum}	getEquipment	read
@@ -339,6 +342,9 @@ GET	/labcases/{LabCaseNum}/Edit	getLabCaseEdit	read
 GET	/labturnarounds/{LabTurnaroundNum}/DueDate	getLabTurnaroundDueDate	read
 GET	/laboratories/{LaboratoryNum}/Whole	getLaboratoryWhole	read
 GET	/languageforeigns/{LanguageForeignNum}	getLanguageForeign	read
+GET	/medlabs/{MedLabNum}/Message	getMedLabMessage	read
+GET	/medlabs/{MedLabNum}/Report	getMedLabReport	read
+GET	/medlabresults/{MedLabResultNum}/History	getMedLabResultHistory	read
 GET	/chartmodules/{PatNum}/MedicalHistory	getMedicalHistory	read
 GET	/medications/{MedicationNum}	getMedication	read
 GET	/mountdefs/{MountDefNum}/Whole	getMountDefWhole	read
@@ -487,6 +493,10 @@ GET	/workflow/billingcharges/DueRecurringCharges	listDueRecurringCharges	read
 GET	/dunnings	listDunnings	read
 GET	/emailattaches	listEmailAttaches	read
 POST	/emailmessages/Contacts	listEmailContacts	read
+GET	/documents	listDocuments	read
+GET	/dunnings	listDunnings	read
+GET	/ehrlabimages	listEhrLabImages	read
+GET	/ehrlabs	listEhrLabs	read
 GET	/emailmessages	listEmailMessages	read
 GET	/employees	listEmployees	read
 GET	/employers	listEmployers	read
@@ -506,6 +516,8 @@ GET	/insplans/Shown	listInsPlansShown	read
 GET	/claimpayments/List	listInsurancePayments	read
 GET	/labcases	listLabCases	read
 GET	/labcases/ByAppointment	listLabCasesShown	read
+GET	/labpanels	listLabPanels	read
+GET	/labresults	listLabResults	read
 GET	/labturnarounds	listLabTurnarounds	read
 GET	/laboratories	listLaboratories	read
 GET	/languageforeigns	listLanguageForeigns	read
@@ -517,6 +529,8 @@ GET	/databasemaintenances/Runs	listMaintenanceRuns	read
 GET	/medications/InUse	listMedicationsInUse	read
 GET	/payments/Online	listOnlinePayments	read
 GET	/patplans/OrthoDue	listOrthoAutoClaims	read
+GET	/medlabs/Orders	listMedLabOrders	read
+GET	/oidinternals	listOIDInternals	read
 GET	/claims/Outstanding	listOutstandingClaims	read
 GET	/patrestrictions	listPatRestrictions	read
 POST	/patients/ForLabels	listPatientsForLabels	read
@@ -611,6 +625,7 @@ POST	/schedules/{ScheduleNum}/Move	moveBlockout	save
 POST	/documents/MoveToPatient	moveImagesToPatient	save
 POST	/insplans/{PlanNum}/MoveSubscribers	moveInsPlanSubscribers	save
 POST	/patients/MoveToClinic	movePatientsToClinic	save
+POST	/medlabs/{MedLabNum}/Patient	moveMedLabsToPatient	save
 POST	/patients/MoveToProvider	movePatientsToProvider	save
 POST	/supplies/Move	moveSupplies	save
 POST	/tasklists/{TaskListNum}/Move	moveTaskList	save
@@ -704,6 +719,7 @@ POST	/claims/{ClaimNum}/Save	saveClaimEdit	save
 POST	/clinics/Save	saveClinic	save
 POST	/deposits/Save	saveDeposit	save
 POST	/feeschedgroups/Save	saveFeeSchedGroup	save
+POST	/ehrlabs/Save	saveEhrLab	save
 POST	/fees/Save	saveFees	save
 POST	/documents/Adjustments	saveImageAdjustments	save
 POST	/labcases/Save	saveLabCase	save
@@ -752,6 +768,10 @@ POST	/grouppermissions/SetItems	setItemPermissions	save
 POST	/languagepats/Set	setLanguagePat	save
 POST	/patientnotes/{PatNum}/SetOrthoLock	setOrthoChartLock	save
 POST	/orthohardwares/SetHidden	setOrthoHardwaresHidden	save
+POST	/ehrlabs/{EhrLabNum}/Images	setEhrLabImages	save
+POST	/definitions/{DefNum}/ShowForClaimAttach	setImageCategoryShownForClaimAttach	save
+POST	/grouppermissions/SetItems	setItemPermissions	save
+POST	/medlabs/{MedLabNum}/Provider	setMedLabProvider	save
 POST	/patients/{PatNum}/SetStatus	setPatientStatus	save
 POST	/patients/SetStatuses	setPatientStatuses	save
 POST	/payperiods/{PayPeriodNum}/SetNote	setPayPeriodNote	save

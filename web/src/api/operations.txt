@@ -170,6 +170,7 @@ deleteDeposit
 deleteDisease
 deleteDiseaseDef
 deleteDocument
+deleteEhrLab
 deleteEhrMeasureEvent
 deleteEmailMessage
 deleteEmailMessagesBefore
@@ -190,6 +191,7 @@ deleteLaboratory
 deleteLanguageForeign
 deleteLanguages
 deleteMedication
+deleteMedLabReport
 deleteMedicationPat
 deleteMount
 deleteOldSecurityLogs
@@ -314,6 +316,7 @@ getEmailAttachFile
 getEmailMessage
 getEmployee
 getEmployer
+getEhrLabWhole
 getEobAttach
 getEobFile
 getEquipment
@@ -339,6 +342,9 @@ getLabCaseEdit
 getLabTurnaroundDueDate
 getLaboratoryWhole
 getLanguageForeign
+getMedLabMessage
+getMedLabReport
+getMedLabResultHistory
 getMedicalHistory
 getMedication
 getMountDefWhole
@@ -487,6 +493,10 @@ listDueRecurringCharges
 listDunnings
 listEmailAttaches
 listEmailContacts
+listDocuments
+listDunnings
+listEhrLabImages
+listEhrLabs
 listEmailMessages
 listEmployees
 listEmployers
@@ -506,6 +516,8 @@ listInsPlansShown
 listInsurancePayments
 listLabCases
 listLabCasesShown
+listLabPanels
+listLabResults
 listLabTurnarounds
 listLaboratories
 listLanguageForeigns
@@ -517,6 +529,8 @@ listMaintenanceRuns
 listMedicationsInUse
 listOnlinePayments
 listOrthoAutoClaims
+listMedLabOrders
+listOIDInternals
 listOutstandingClaims
 listPatRestrictions
 listPatientsForLabels
@@ -611,6 +625,7 @@ moveBlockout
 moveImagesToPatient
 moveInsPlanSubscribers
 movePatientsToClinic
+moveMedLabsToPatient
 movePatientsToProvider
 moveSupplies
 moveTaskList
@@ -704,6 +719,7 @@ saveClaimEdit
 saveClinic
 saveDeposit
 saveFeeSchedGroup
+saveEhrLab
 saveFees
 saveImageAdjustments
 saveLabCase
@@ -752,6 +768,10 @@ setItemPermissions
 setLanguagePat
 setOrthoChartLock
 setOrthoHardwaresHidden
+setEhrLabImages
+setImageCategoryShownForClaimAttach
+setItemPermissions
+setMedLabProvider
 setPatientStatus
 setPatientStatuses
 setPayPeriodNote

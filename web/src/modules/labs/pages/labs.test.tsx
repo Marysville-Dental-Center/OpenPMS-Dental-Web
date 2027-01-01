@@ -1,0 +1,300 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Medical Labs in the frame: orders with their results, Lab Order Edit, images, and the reports of a laboratory.
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { open, refuse } from "../testing";
+
+giveSizes();
+afterEach(() => vi.unstubAllGlobals());
+
+type Inside = ReturnType<typeof within>;
+const click = (element: HTMLElement) => act(async () => void fireEvent.click(element));
+const press = (name: string | RegExp, inside: Inside = screen as never) => click(inside.getByRole("button", { name }));
+const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
+const panel = async (name: string | RegExp) => within(await screen.findByRole("complementary", { name }));
+const dialog = async (name: string | RegExp) => within(await screen.findByRole("dialog", { name }));
+const textIn = (field: HTMLElement) => (field as HTMLInputElement).value;
+const cell = (name: string | RegExp) => screen.findByRole("gridcell", { name });
+const openRow = async (name: string | RegExp) => {
+  const found = await cell(name);
+  await act(async () => void fireEvent.doubleClick(found));
+};
+/** Lab Order Edit, once the order has been read. */
+const openOrder = async (test: string) => {
+  await openRow(test);
+  await screen.findByLabelText("Test Performed");
+  return panel("Lab Order");
+};
+const openReport = async (tests: RegExp) => {
+  open("/patients/912/labs?view=reports");
+  await openRow(tests);
+  await screen.findByRole("button", { name: "More for this lab" });
+  return panel("Medical Lab");
+};
+
+test("the chart is opened first; the results of the newest order stand below, and what is out of range says so", async () => {
+  const { asked } = open("/patients/912/labs");
+  const results = within(await screen.findByRole("table", { name: "Results of Sample blood count" }));
+  const names = asked.map((one) => one.name);
+  expect(names.indexOf("GET /chartmodules/912")).toBeGreaterThan(-1);
+  expect(names.indexOf("GET /chartmodules/912")).toBeLessThan(names.indexOf("GET /ehrlabs"));
+  const high = within(results.getByRole("rowheader", { name: "Sample value B" }).closest("tr") as HTMLElement);
+  expect(high.getByText("High")).toBeTruthy();
+  expect(high.getByText("11.8").className).toContain("outside");
+  expect(results.getByText("13.9").className).not.toContain("outside");
+  expect(results.getByText("A little above, look again in 3 months")).toBeTruthy();
+  expect(
+    screen.getByText(/Collected 11\/12\/2026 11:30 AM · reported 11\/14\/2026 4:05 PM · Sample Medical/),
+  ).toBeTruthy();
+  expect(screen.getByRole("radio", { name: "Lab Orders 4" })).toBeTruthy();
+  expect(screen.getByRole("radio", { name: "Lab Reports 2" })).toBeTruthy();
+  await expectNoAxeFaults();
+});
+
+test("another order, one that waits, and results of 2011 that are only to read", async () => {
+  open("/patients/912/labs");
+  await click(await cell("Sample clotting test"));
+  fireEvent.click(await cell("Sample clotting test"), { detail: 1 });
+  expect(await screen.findByText("No results have come in yet.")).toBeTruthy();
+  fireEvent.click(await cell("Sample fats of 2011"), { detail: 1 });
+  const results = within(await screen.findByRole("table", { name: "Results of Sample fats of 2011" }));
+  expect(results.getByText("Low")).toBeTruthy();
+  expect(screen.getByText(/only to read/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+});
+
+test("Edit: only what is changed goes, with the version, and every result keeps its place", async () => {
+  const { of } = open("/patients/912/labs");
+  const edit = await openOrder("Sample blood count");
+  type(edit.getByLabelText("Test Performed"), "Sample count, corrected");
+  await press("Sample value B", edit);
+  const result = await panel("Lab Result");
+  type(result.getByLabelText("Value"), "x");
+  await press("Take over", result);
+  expect(result.getByText("Please fix data entry errors first.")).toBeTruthy();
+  type(result.getByLabelText("Value"), "11.2");
+  type(result.getByLabelText("Add Note"), "Typed | twice");
+  await press("Take over", result);
+  const again = await panel("Lab Order");
+  expect(again.getByText("11.2")).toBeTruthy();
+  await press("Save", again);
+  await waitFor(() => expect(of("POST /ehrlabs/Save")).toHaveLength(1));
+  const [save] = of("POST /ehrlabs/Save");
+  expect(save?.headers.get("If-Match")).toBe('"o1"');
+  expect(save?.headers.get("Idempotency-Key")).toBeTruthy();
+  const { Results, UsiText, Notes } = save?.body ?? {};
+  expect(UsiText).toBe("Sample count, corrected");
+  expect(Notes).toEqual([{ EhrLabNoteNum: 890 }]);
+  expect(Results).toHaveLength(4);
+  expect(Results[0]).toEqual({ EhrLabResultNum: expect.any(Number), Notes: [] });
+  expect(Results[1]).toEqual({
+    EhrLabResultNum: expect.any(Number),
+    ObservationValueNumeric: 11.2,
+    Notes: [{ EhrLabNoteNum: expect.any(Number) }, { Comments: "Typed  twice" }],
+  });
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  expect(await screen.findByRole("table", { name: /Results of/ })).toBeTruthy();
+});
+
+test("a new order gets the next number, or needs one of its own", async () => {
+  const { of } = open("/patients/912/labs");
+  await cell("Sample blood count");
+  await press("Add");
+  await screen.findByLabelText("Test Performed");
+  const edit = await panel("New Lab Order");
+  type(edit.getByLabelText("Test Performed"), "Sample new test");
+  await click(edit.getByLabelText("Give it the next order number"));
+  await press("Save", edit);
+  await edit.findByText("Order must have valid placer or filler order number with universal ID.");
+  expect(of("POST /ehrlabs/Save")).toHaveLength(0);
+  await click(edit.getByLabelText("Give it the next order number"));
+  await expectNoAxeFaults();
+  await press("Save", edit);
+  await waitFor(() => expect(of("POST /ehrlabs/Save")).toHaveLength(1));
+  expect(of("POST /ehrlabs/Save")[0]?.body).toEqual({
+    PatNum: 912,
+    IsNewOrder: true,
+    AutoOrderNumber: true,
+    UsiText: "Sample new test",
+    Notes: [],
+    Results: [],
+    CopyTos: [],
+    ClinicalInfos: [],
+    Specimens: [],
+  });
+});
+
+test("somebody else was faster: what one typed stays, and a person saves again", async () => {
+  let count = 0;
+  const { of } = open("/patients/912/labs", {
+    instead: ({ name }) => {
+      if (name !== "POST /ehrlabs/Save" || count++ > 0) return undefined;
+      throw refuse(412, "precondition_failed");
+    },
+  });
+  const edit = await openOrder("Sample blood count");
+  type(edit.getByLabelText("Test Performed"), "Mine");
+  await press("Save", edit);
+  await edit.findByText(/Someone else changed this just now/);
+  expect(textIn(edit.getByLabelText("Test Performed"))).toBe("Mine");
+  expect(of("POST /ehrlabs/Save")).toHaveLength(1);
+  await press("Save", edit);
+  await waitFor(() => expect(of("POST /ehrlabs/Save")).toHaveLength(2));
+});
+
+test("a number that another order has is refused in the old window's words", async () => {
+  open("/patients/912/labs");
+  const edit = await openOrder("Sample clotting test");
+  await press("Show Numbers and Codes", edit);
+  const number = within(edit.getByRole("region", { name: "Placer Order Number" }));
+  type(number.getByLabelText("ID"), "1003");
+  await press("Save", edit);
+  expect(await edit.findByText(/Another lab order already has this order number/)).toBeTruthy();
+});
+
+test("decision support is asked before a result is saved, and one can go back", async () => {
+  const { of } = open("/patients/912/labs", {
+    instead: ({ name }) => {
+      if (name === "GET /cdspermissions") return { Items: [{ ShowCDS: true, LabTestCDS: true }] };
+      if (name !== "POST /ehrtriggers/Match") return undefined;
+      const EhrTrigger = { EhrTriggerNum: 1, Instructions: "Made-up advice", Bibliography: "" };
+      return { Items: [{ Rules: [{ EhrTrigger, InterventionMessage: "Made-up rule" }] }] };
+    },
+  });
+  const edit = await openOrder("Sample blood count");
+  await press("Add Result", edit);
+  const result = await panel("New Lab Result");
+  type(result.getByLabelText("Test Performed"), "Sample value E");
+  await press("Take over", result);
+  const again = await panel("Lab Order");
+  await press("Save", again);
+  const question = await dialog("Decision support");
+  expect(question.getByText("Made-up advice")).toBeTruthy();
+  await press("Go back", question);
+  expect(of("POST /ehrlabs/Save")).toHaveLength(0);
+  expect(of("POST /ehrtriggers/Match")[0]?.body.Items).toHaveLength(1);
+  await press("Save", again);
+  await press("Save", await dialog("Decision support"));
+  await waitFor(() => expect(of("POST /ehrlabs/Save")).toHaveLength(1));
+});
+
+test("the parent of an order is only to read, and Delete is asked about", async () => {
+  const { of } = open("/patients/912/labs");
+  const edit = await openOrder("Sample sugar test");
+  await press("More for this order", edit);
+  await click(screen.getByRole("menuitem", { name: "View Parent" }));
+  const parent = await panel("Parent Lab Order");
+  await waitFor(() => expect(textIn(screen.getByLabelText("Test Performed"))).toBe("Sample blood count"));
+  expect(parent.queryByRole("button", { name: "Save" })).toBeNull();
+  await press("Back", await panel("Parent Lab Order"));
+  await press("More for this order", await panel("Lab Order"));
+  await click(screen.getByRole("menuitem", { name: "Delete" }));
+  await press("Delete", await dialog("Delete this lab order?"));
+  await waitFor(() => expect(of("DELETE /ehrlabs/3")[0]?.headers.get("If-Match")).toBe('"o1"'));
+});
+
+test("images: attached or waiting, but not both", async () => {
+  const { of } = open("/patients/912/labs", {
+    instead: ({ name }) =>
+      name === "GET /documents"
+        ? {
+            Items: [
+              {
+                DocNum: 5021,
+                DocCategory: 135,
+                Description: "Made-up photo",
+                DateCreated: "2026-11-12T10:00:00-08:00",
+              },
+            ],
+          }
+        : undefined,
+  });
+  await cell("Sample blood count");
+  await click(await screen.findByRole("button", { name: "Images 1" }));
+  await screen.findByLabelText("11/12/2026 · Made-up photos · Made-up photo");
+  const images = await panel("Lab Images");
+  await click(images.getByLabelText("Waiting for Images"));
+  await press("Save", images);
+  await images.findByText(/only allowed if there are no images currently attached/);
+  await click(images.getByLabelText("11/12/2026 · Made-up photos · Made-up photo"));
+  await press("Save", images);
+  await waitFor(() => expect(of("POST /ehrlabs/1/Images")[0]?.body).toEqual({ IsWaiting: true, DocNums: [] }));
+  expect(await screen.findByRole("button", { name: "Waiting for Images" })).toBeTruthy();
+});
+
+test("a report: its results by test, its laboratories, the history of a result and the message", async () => {
+  const report = await openReport(/Sample blood count, Sample sugar test/);
+  const results = within(report.getByRole("table", { name: "Results" }));
+  expect(results.getByText("Alert High")).toBeTruthy();
+  expect(results.queryByText("Sample value never done")).toBeNull();
+  expect(report.getByText("Trial Laboratory")).toBeTruthy();
+  expect(report.getByText("Made-up remark of the laboratory.")).toBeTruthy();
+  await expectNoAxeFaults();
+  await press("More for Sample value B", report);
+  await click(screen.getByRole("menuitem", { name: "Result History" }));
+  const history = await panel("Result History");
+  expect(await history.findByText("16.9 g/dL")).toBeTruthy();
+  await press("Back", history);
+  const again = await panel("Medical Lab");
+  await press("More for this lab", again);
+  await click(screen.getByRole("menuitem", { name: "Show HL7" }));
+  expect(await (await panel("Show HL7")).findByText(/MSH\|/)).toBeTruthy();
+});
+
+test("a report whose message names somebody else says so, and can be moved", async () => {
+  const report = await openReport(/^Sample clotting test$/);
+  expect(report.getByRole("alert").textContent).toContain("It has another birth date than this chart.");
+  await press("More for this lab", report);
+  await click(screen.getByRole("menuitem", { name: "Move to Another Patient" }));
+  await press("Move", report);
+  expect(report.getByText("Please attach to patient first.")).toBeTruthy();
+});
+
+test("a report of nobody is attached from the foot of the page, and nobody is proposed", async () => {
+  const { of } = open("/patients/912/labs");
+  expect(await screen.findByText("1 lab report is not attached to a patient yet.")).toBeTruthy();
+  await press("Attach");
+  await screen.findByRole("button", { name: "More for this lab" });
+  const report = await panel("Medical Lab");
+  expect(report.getByText("The laboratory's message is for Nobody, Made Up, born 06/06/1966.")).toBeTruthy();
+  await press("Attach", report);
+  expect(report.getByText("Please attach to patient first.")).toBeTruthy();
+  expect(of("POST /medlabs/14/Patient")).toHaveLength(0);
+  await click(report.getByRole("combobox", { name: "Patient" }));
+  await click(await screen.findByRole("option", { name: /Demo, Ines/ }));
+  await press("Attach", report);
+  await waitFor(() => expect(of("POST /medlabs/14/Patient")[0]?.body).toEqual({ PatNum: 912 }));
+  expect(await screen.findByText(/The lab is attached to Demo, Ines/)).toBeTruthy();
+});
+
+test("the ordering provider is changed for the whole specimen, and Delete says what goes", async () => {
+  const { of } = open("/patients/912/labs?view=reports");
+  await openRow(/Sample blood count, Sample sugar test/);
+  await screen.findByRole("button", { name: "More for this lab" });
+  const report = await panel("Medical Lab");
+  await press("More for this lab", report);
+  await click(screen.getByRole("menuitem", { name: "Change Provider" }));
+  await click(report.getByRole("combobox", { name: "Ordering Physician" }));
+  await click(screen.getByRole("option", { name: /Sam Sample/ }));
+  await press("Update all", await dialog("Change the ordering provider?"));
+  await waitFor(() => expect(of("POST /medlabs/11/Provider")[0]?.body).toEqual({ ProvNum: 2 }));
+  await press("More for this lab", report);
+  await click(screen.getByRole("menuitem", { name: "Delete" }));
+  const question = await dialog("Delete this MedLab?");
+  expect(question.getByText(/all orders, results, and specimens/)).toBeTruthy();
+  await press("Delete", question);
+  await waitFor(() => expect(of("POST /medlabs/11/DeleteReport")).toHaveLength(1));
+});
+
+test("nothing else is read when the chart may not be opened", async () => {
+  const { of } = open("/patients/912/labs", {
+    instead: ({ name }) => {
+      if (name === "GET /chartmodules/912") throw refuse(403, "permission_denied", "Not permitted");
+      return undefined;
+    },
+  });
+  expect(await screen.findByRole("heading", { name: "Not permitted" })).toBeTruthy();
+  expect(of("GET /ehrlabs")).toHaveLength(0);
+  expect(of("GET /medlabs/Orders")).toHaveLength(0);
+});
