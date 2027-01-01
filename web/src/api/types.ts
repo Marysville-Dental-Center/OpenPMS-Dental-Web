@@ -130,10 +130,15 @@ export interface Schemas {
   CommItemSource: "User" | "WebSched" | "ProgramLink" | "ApptReminder" | "EServices" | "SupplementalBackup" | "ApptThankYou" | "FHIR" | "NewPatThankYou" | "MsgToPay" | "MassEmail";
   CommSentOrReceived: "Neither" | "Sent" | "Received";
   Commlog: { CommlogNum?: number; PatNum?: number | null; CommDateTime?: string | null; CommType?: number | null; Note?: string; Mode_?: Schemas["CommItemMode"]; SentOrReceived?: Schemas["CommSentOrReceived"]; UserNum?: number | null; Signature?: string; SigIsTopaz?: boolean; DateTStamp?: string | null; DateTimeEnd?: string | null; CommSource?: Schemas["CommItemSource"]; ProgramNum?: number | null; DateTEntry?: string | null; ReferralNum?: number | null; CommReferralBehavior?: Schemas["EnumCommReferralBehavior"] };
+  CommlogChange: (Schemas["CommlogUpdate"]) & ({ Drawn?: Schemas["CommlogDrawn"]; OfNewEntry?: "Autosave" | "Save" });
   CommlogCreate: { PatNum?: number | null; CommDateTime: string | null; CommType?: number | null; Note: string; Mode_: Schemas["CommItemMode"]; SentOrReceived: Schemas["CommSentOrReceived"]; UserNum?: number | null; Signature?: string; SigIsTopaz?: boolean; DateTimeEnd?: string | null; CommSource?: Schemas["CommItemSource"]; ProgramNum?: number | null; ReferralNum?: number | null; CommReferralBehavior?: Schemas["EnumCommReferralBehavior"] };
   CommlogDrawn: { Strokes: Array<Array<Array<number>>>; BoxWidth?: number; BoxHeight?: number };
+  CommlogHist: { CommlogHistNum?: number; HistSource?: Schemas["CommlogHistSource"]; DateTStamp?: string | null; DateTEntry?: string | null; CommlogNum?: number; PatNum?: number; CommDateTime?: string | null; CommType?: number; Note?: string; Mode_?: Schemas["CommItemMode"]; SentOrReceived?: Schemas["CommSentOrReceived"]; UserNum?: number; Signature?: string; DateTimeEnd?: string | null; CommSource?: Schemas["CommItemSource"]; ProgramNum?: number; ReferralNum?: number; CommReferralBehavior?: Schemas["EnumCommReferralBehavior"] };
+  CommlogHistList: { Items: Array<Schemas["CommlogHist"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  CommlogHistSource: "WrapUp";
   CommlogList: { Items: Array<Schemas["Commlog"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   CommlogNew: (Schemas["CommlogCreate"]) & ({ Autosave?: boolean; Drawn?: Schemas["CommlogDrawn"] });
+  CommlogUpdate: { PatNum?: number | null; CommDateTime?: string | null; CommType?: number | null; Note?: string; Mode_?: Schemas["CommItemMode"]; SentOrReceived?: Schemas["CommSentOrReceived"]; UserNum?: number | null; Signature?: string; SigIsTopaz?: boolean; DateTimeEnd?: string | null; CommSource?: Schemas["CommItemSource"]; ProgramNum?: number | null; ReferralNum?: number | null; CommReferralBehavior?: Schemas["EnumCommReferralBehavior"] };
   ConfirmationSource: "Schedule" | "ConfirmationList" | "ConfirmationListMessage" | "ScheduleMessage";
   ContactMethod: "None" | "DoNotCall" | "HmPhone" | "WkPhone" | "WirelessPh" | "Email" | "SeeNotes" | "Mail" | "TextMessage";
   CoverNewPlan: { CarrierNum?: number | null; CarrierName?: string; CarrierPhone?: string; EmployerName?: string; GroupName?: string; GroupNum?: string };
@@ -655,6 +660,7 @@ export interface Operations {
   deleteChartView: { Path: { ChartViewNum: number }; Answer: undefined };
   deleteClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { DeleteEobs?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteClaimWithProcedures: { Path: { ClaimNum: number }; Query?: { Context?: "EditClaim" }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteCommlog: { Path: { CommlogNum: number }; Query?: { Reason?: "Deleted" | "AutosaveDiscarded" }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteDeposit: { Path: { DepositNum: number }; Query?: { Confirm?: Array<"send_in_doubt"> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteDisease: { Path: { DiseaseNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteEhrMeasureEvent: { Path: { EhrMeasureEventNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -707,6 +713,7 @@ export interface Operations {
   getClearinghouseDelivery: { Path: { DeliveryNum: number }; Answer: Schemas["ClearinghouseDelivery"] };
   getClearinghouseIntervention: { Path: { InterventionNum: number }; Answer: Schemas["ClearinghouseIntervention"] };
   getClearinghouseMailingDocument: { Path: { MailingNum: number }; Query?: { Part?: "Packet" | "ClaimForm" | "Attachments" | "Label" }; Answer: Blob };
+  getCommlog: { Path: { CommlogNum: number }; Answer: Schemas["Commlog"] };
   getDepositList: { Query?: { ClinicNums?: Array<number>; Unattached?: boolean; ItemsBefore?: string }; Answer: Schemas["DepositListData"] };
   getDepositWhole: { Path: { DepositNum: number }; Answer: Schemas["DepositWhole"] };
   getDocumentFile: { Path: { DocNum: number }; Query?: { Attachment?: boolean; SheetNum?: number; SheetDefNum?: number; PatNum?: number; For?: Schemas["ImageChosenFor"]; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
@@ -769,6 +776,7 @@ export interface Operations {
   listClearinghouseInterventions: { Query?: { State?: Schemas["ClearinghouseInterventionState"]; PayerNum?: number; Offset?: number; Limit?: number }; Answer: Schemas["ClearinghouseInterventionList"] };
   listClearinghouseMailings: { Query?: { State?: Schemas["ClearinghouseMailingState"]; PayerNum?: number; ClinicNum?: number; Offset?: number; Limit?: number }; Answer: Schemas["ClearinghouseMailingList"] };
   listClearinghousePayers: { Query?: { Q?: string; PayerId?: string; CarrierNum?: number; Channel?: Schemas["ClearinghouseChannel"]; Transaction?: Schemas["ClearinghouseTransactionKind"]; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["ClearinghousePayerList"] };
+  listCommlogHists: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; PatNum?: number; CommlogNum?: number; HistSource?: Schemas["CommlogHistSource"] }; Answer: Schemas["CommlogHistList"] };
   listCommlogs: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; PatNum?: number; CommType?: number; Mode_?: Schemas["CommItemMode"]; SentOrReceived?: Schemas["CommSentOrReceived"]; UserNum?: number; ReferralNum?: number; CommSource?: Schemas["CommItemSource"]; DateStart?: string; DateEnd?: string; PatNums?: Array<number> }; Answer: Schemas["CommlogList"] };
   listDunnings: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; BillingType?: number; AgeAccount?: number }; Answer: Schemas["DunningList"] };
   listEobAttaches: { Query?: { Offset?: number; Limit?: number; ClaimPaymentNum?: number; ClaimNumPreAuth?: number }; Answer: Schemas["EobAttachList"] };
@@ -857,6 +865,7 @@ export interface Operations {
   ungroupProcMultiVisits: { Body: Schemas["ProcMultiVisitProcs"]; Answer: Schemas["ProcMultiVisitGroup"] };
   updateAllergy: { Path: { AllergyNum: number }; Body: Schemas["AllergyUpdate"]; Answer: Schemas["Allergy"] };
   updateClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { Context?: "DepositEdit" }; Body: Schemas["ClaimPaymentToUpdate"]; Answer: Schemas["ClaimPayment"] };
+  updateCommlog: { Path: { CommlogNum: number }; Body: Schemas["CommlogChange"]; Answer: Schemas["Commlog"] };
   updateDisease: { Path: { DiseaseNum: number }; Body: Schemas["DiseaseUpdate"]; Answer: Schemas["Disease"] };
   updateDocument: { Path: { DocNum: number }; Body: Schemas["DocumentChange"]; Answer: Schemas["Document"] };
   updateEhrMeasureEvent: { Path: { EhrMeasureEventNum: number }; Body: Schemas["EhrMeasureEventUpdate"]; Answer: Schemas["EhrMeasureEvent"] };
@@ -944,6 +953,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteChartView: ["DELETE", "/chartviews/{ChartViewNum}"],
   deleteClaimPayment: ["DELETE", "/claimpayments/{ClaimPaymentNum}"],
   deleteClaimWithProcedures: ["POST", "/claims/{ClaimNum}/Delete"],
+  deleteCommlog: ["DELETE", "/commlogs/{CommlogNum}"],
   deleteDeposit: ["DELETE", "/deposits/{DepositNum}"],
   deleteDisease: ["DELETE", "/diseases/{DiseaseNum}"],
   deleteEhrMeasureEvent: ["DELETE", "/ehrmeasureevents/{EhrMeasureEventNum}"],
@@ -996,6 +1006,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getClearinghouseDelivery: ["GET", "/clearinghouse/deliveries/{DeliveryNum}"],
   getClearinghouseIntervention: ["GET", "/clearinghouse/interventions/{InterventionNum}"],
   getClearinghouseMailingDocument: ["GET", "/clearinghouse/mailings/{MailingNum}/document"],
+  getCommlog: ["GET", "/commlogs/{CommlogNum}"],
   getDepositList: ["GET", "/deposits/List"],
   getDepositWhole: ["GET", "/deposits/{DepositNum}/Whole"],
   getDocumentFile: ["GET", "/documents/{DocNum}/File"],
@@ -1058,6 +1069,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listClearinghouseInterventions: ["GET", "/clearinghouse/interventions"],
   listClearinghouseMailings: ["GET", "/clearinghouse/mailings"],
   listClearinghousePayers: ["GET", "/clearinghouse/payers"],
+  listCommlogHists: ["GET", "/commloghists"],
   listCommlogs: ["GET", "/commlogs"],
   listDunnings: ["GET", "/dunnings"],
   listEobAttaches: ["GET", "/eobattaches"],
@@ -1146,6 +1158,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   ungroupProcMultiVisits: ["POST", "/procmultivisits/Ungroup"],
   updateAllergy: ["PUT", "/allergies/{AllergyNum}"],
   updateClaimPayment: ["PUT", "/claimpayments/{ClaimPaymentNum}"],
+  updateCommlog: ["PUT", "/commlogs/{CommlogNum}"],
   updateDisease: ["PUT", "/diseases/{DiseaseNum}"],
   updateDocument: ["PUT", "/documents/{DocNum}"],
   updateEhrMeasureEvent: ["PUT", "/ehrmeasureevents/{EhrMeasureEventNum}"],

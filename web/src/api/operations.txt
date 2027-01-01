@@ -53,6 +53,7 @@ deleteAppointments
 deleteChartView
 deleteClaimPayment
 deleteClaimWithProcedures
+deleteCommlog
 deleteDeposit
 deleteDisease
 deleteEhrMeasureEvent
@@ -105,6 +106,7 @@ getClaimsToSend
 getClearinghouseDelivery
 getClearinghouseIntervention
 getClearinghouseMailingDocument
+getCommlog
 getDepositList
 getDepositWhole
 getDocumentFile
@@ -167,6 +169,7 @@ listClearinghouseDeliveries
 listClearinghouseInterventions
 listClearinghouseMailings
 listClearinghousePayers
+listCommlogHists
 listCommlogs
 listDunnings
 listEobAttaches
@@ -255,6 +258,7 @@ undoClaimSends
 ungroupProcMultiVisits
 updateAllergy
 updateClaimPayment
+updateCommlog
 updateDisease
 updateDocument
 updateEhrMeasureEvent

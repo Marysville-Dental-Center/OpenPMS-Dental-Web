@@ -1,0 +1,73 @@
+# Commlog (`commlog`)
+
+**Address** none: a panel beside any page, for a patient (`PatNum`, a new one) or for an entry (`CommlogNum`) · **size** M · the window Communication Item (`FrmCommItem`, `FrmCommItemHistory`).
+
+**Status.** 2027-01-01. Built (`web/src/modules/communication`), against made-up answers; not yet tried with the API's trial server. What is missing is under [Left out](#left-out).
+
+## What it shows
+
+| Field | New | Rules |
+|---|---|---|
+| **Date**, **Time** | Now, by the practice's clock | Both required |
+| **Type** | The practice's type marked `MISC`, else its first | The definitions of `CommLogTypes`, hidden ones behind a switch, without those marked `ODHQ`; for a referral source's entry `CommLogReferralTypes` |
+| **Mode** | Phone | None, Email, Mail, Phone, In Person, Text, Email and Text, Phone and Text, Fax |
+| **Sent or Received** | Received | Neither, Sent, Received |
+| **Note** | Empty, with the cursor in it | At most 65,535 bytes |
+| **Signature** | | Drawn with mouse, finger or pen; stored with Save. A change of any field above takes a stored one away, and the panel says so before |
+| **User**, **Created** | | Of a stored entry |
+| **History** | | The entry as it was before each change, and until when |
+
+With `EnterpriseCommlogOmitDefaults` a new one begins without type, mode and direction, and all three are required.
+
+## Saving by itself
+
+Only a **new** entry, and only where the practice wants it (`CommLogAutoSave`): every ten seconds, if something changed since the last time.
+
+| It doesn't save by itself | Why |
+|---|---|
+| An entry that was there before | Only Save changes it |
+| While a field is empty that is required, or can't be read | As with Save |
+| Before anything is in the note | Otherwise a panel that one only opened would leave an empty entry |
+| While Save runs, or when the session has ended | |
+| The signature | It is given for what stands there at Save |
+
+- **What was saved by itself is there only for good after Save.** Who closes the panel, opens another one or goes to another page is asked, and the entry is deleted (`AutosaveDiscarded`). If that fails, a message says that it is still in the chart.
+- **It stays** when nobody could be asked: the browser was closed, the computer went off, the session ended. So nothing written is lost. Logging off is such a case too.
+- **It was refused, or the web server has no way to the API** (`api_unreachable`: it was certainly not done): the panel says why, and tries again ten seconds later.
+- **No answer came** (none at all, `save_in_doubt`, any other 5xx): nothing goes out by itself any more. What one wrote stays, and the panel says "Not saved yet. The server hasn't
+  answered." with **Retry**. Retry and Save send the very same request with the same `Idempotency-Key`, so nothing is entered twice, and after it what was written since. Then
+  it saves by itself again.
+- **Who leaves then** is asked as always. Nothing is sent, also no deletion, and a message says that the entry may still be in the chart.
+- One constant in `entry.ts`, `goesOnInDoubt`, lets it go on by itself instead, with the same key.
+
+## Operations
+
+| Operation | For | Permission |
+|---|---|---|
+| `createCommlog`, with `Autosave` when it goes by itself | A new entry | `CommlogCreate` |
+| `updateCommlog` with `OfNewEntry` (`Autosave`, `Save`) | The same entry from then on. Save is sent also when nothing is new, for its line in the security log | `CommlogCreate` |
+| `updateCommlog` | A stored entry; only the fields that differ | `CommlogEdit`, with its limit by the stored date. None for a referral source's entry |
+| `deleteCommlog`, with `AutosaveDiscarded` when it is taken back | **Delete**, after a question; only at a stored entry | As the change |
+| `getCommlog` | A stored entry; again after `commlog.*` | Any one of `FamilyModule`, `ChartModule`, `AccountModule`, `AppointmentsModule`, `TPModule` |
+| `listCommlogHists` | History, when it is opened | Any one of the same without `TPModule` |
+
+- **Without the permission** a stored entry can be read, and the panel names what is missing. A new one isn't opened.
+- **Somebody else changed it meanwhile:** what one hasn't touched becomes theirs, what one typed stays. Where both changed the same field, a bar names it, and the next Save puts one's own in place of theirs.
+- **A card number in a signed note** is refused by the API (`card_number`): take it out and sign again.
+- **Attached to a text message** it can't be deleted (`text_message`).
+
+**With keys:** Ctrl+S and Ctrl+Enter save and close, Esc closes.
+
+## Left out
+
+| | Why |
+|---|---|
+| End | The window keeps it, but doesn't show it. What is stored stays as it is |
+| A commlog that stays open, and its User Prefs (`FrmCommItemUserPrefs`) | Nothing in the Windows app opens the window that way any more |
+| Auto Note, Edit Auto Note | They come with the shared parts. The buttons say so |
+| Whether a stored signature still fits | [K1](../parity.md#operations-that-are-missing). The panel says "Signed" |
+| A signature pad | It comes with [the helper](../helper.md) |
+
+## Related
+
+[overview.md](overview.md) · [family.md](family.md) · [account.md](account.md)

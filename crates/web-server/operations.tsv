@@ -53,6 +53,7 @@ POST	/appointments/Remove	deleteAppointments	save
 DELETE	/chartviews/{ChartViewNum}	deleteChartView	save
 DELETE	/claimpayments/{ClaimPaymentNum}	deleteClaimPayment	save
 POST	/claims/{ClaimNum}/Delete	deleteClaimWithProcedures	save
+DELETE	/commlogs/{CommlogNum}	deleteCommlog	save
 DELETE	/deposits/{DepositNum}	deleteDeposit	save
 DELETE	/diseases/{DiseaseNum}	deleteDisease	save
 DELETE	/ehrmeasureevents/{EhrMeasureEventNum}	deleteEhrMeasureEvent	save
@@ -105,6 +106,7 @@ GET	/claims/ToSend	getClaimsToSend	read
 GET	/clearinghouse/deliveries/{DeliveryNum}	getClearinghouseDelivery	read
 GET	/clearinghouse/interventions/{InterventionNum}	getClearinghouseIntervention	read
 GET	/clearinghouse/mailings/{MailingNum}/document	getClearinghouseMailingDocument	read
+GET	/commlogs/{CommlogNum}	getCommlog	read
 GET	/deposits/List	getDepositList	read
 GET	/deposits/{DepositNum}/Whole	getDepositWhole	read
 GET	/documents/{DocNum}/File	getDocumentFile	read
@@ -167,6 +169,7 @@ GET	/clearinghouse/deliveries	listClearinghouseDeliveries	read
 GET	/clearinghouse/interventions	listClearinghouseInterventions	read
 GET	/clearinghouse/mailings	listClearinghouseMailings	read
 GET	/clearinghouse/payers	listClearinghousePayers	read
+GET	/commloghists	listCommlogHists	read
 GET	/commlogs	listCommlogs	read
 GET	/dunnings	listDunnings	read
 GET	/eobattaches	listEobAttaches	read
@@ -255,6 +258,7 @@ POST	/etranss/UndoClaimSend	undoClaimSends	save
 POST	/procmultivisits/Ungroup	ungroupProcMultiVisits	save
 PUT	/allergies/{AllergyNum}	updateAllergy	save
 PUT	/claimpayments/{ClaimPaymentNum}	updateClaimPayment	save
+PUT	/commlogs/{CommlogNum}	updateCommlog	save
 PUT	/diseases/{DiseaseNum}	updateDisease	save
 PUT	/documents/{DocNum}	updateDocument	save
 PUT	/ehrmeasureevents/{EhrMeasureEventNum}	updateEhrMeasureEvent	save

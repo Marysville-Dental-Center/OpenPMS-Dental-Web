@@ -19,17 +19,16 @@ const moved = ms(today) - ms("2026-12-31");
 const on = (day) => new Date(ms(day) + moved).toISOString().slice(0, 10);
 const minutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 /** "2026-12-31T09:00" */
-const moment = (text) => at(on(text.slice(0, 10)), minutes(text.slice(11) || "00:00"));
+export const moment = (text) => at(on(text.slice(0, 10)), minutes(text.slice(11) || "00:00"));
 
 /** What is in no other made-up part's lists. The numbers of the staff are 21 and up, in their order. */
 const first = 21;
-const [frontDesk, drExample, , muster] = staff.map((_, index) => first + index);
+export const [frontDesk, drExample, , muster] = staff.map((_, index) => first + index);
 export const lists = {
   Defs: [
     [701, "PaymentTypes", "Check"],
     [702, "PaymentTypes", "Card"],
     [711, "AdjTypes", "Courtesy"],
-    [721, "CommLogTypes", "Insurance"],
   ].map(([DefNum, Category, ItemName], ItemOrder) => ({
     DefNum,
     Category,
@@ -222,22 +221,6 @@ export const coverages = {
 
 // ---- What was said, and what is to do ----
 
-const commlog = (CommlogNum, PatNum, when, Mode_, SentOrReceived, Note, CommType = null) => ({
-  CommlogNum,
-  PatNum,
-  CommDateTime: moment(when),
-  CommType,
-  Note,
-  Mode_,
-  SentOrReceived,
-  UserNum: frontDesk,
-});
-const commlogs = [
-  commlog(6101, 912, "2026-12-29T16:10", "Text", "Received", "Confirmed, see you Thursday."),
-  commlog(6100, 912, "2026-12-22T10:05", "Phone", "Sent", "Asked for the new insurance card.", 721),
-  commlog(6111, 1204, "2026-12-28T09:20", "Text", "Sent", "Confirmation for the first visit"),
-  commlog(6110, 1204, "2026-12-21T13:45", "Phone", "Received", "Asked for a first visit"),
-];
 const form = (EFormDefNum, Description, more = {}) => ({
   EFormDefNum,
   Description,
@@ -343,13 +326,6 @@ export function overviewAnswers(patients, refuse) {
         const { PatNum } = patientOf(session, number);
         if (PatNum === 917) throw refuse(500, "internal", "Something went wrong in the server.");
         return account(PatNum);
-      },
-    ],
-    [
-      /^GET \/api\/v1\/commlogs$/,
-      (session, query) => {
-        may(session, "FamilyModule", "ChartModule", "AccountModule", "AppointmentsModule", "TPModule");
-        return list(commlogs.filter(({ PatNum }) => PatNum === ofPatient(query)));
       },
     ],
     [

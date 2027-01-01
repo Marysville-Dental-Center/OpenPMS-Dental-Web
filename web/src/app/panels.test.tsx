@@ -30,7 +30,7 @@ function Page() {
     first: () => open(<Form title="First" />, { name: "first" }),
     unsaved: () => open(<Form title="Unsaved" isUnsaved />, { name: "unsaved" }),
     second: () => open(<Form title="Second" />, { comesBack: true }),
-    commlog: () => openPanel("commlog", { PatNum: 912 }, { comesBack: true }),
+    letters: () => openPanel("letters", { PatNum: 912 }, { comesBack: true }),
   };
   return (
     <>
@@ -91,8 +91,8 @@ test("another module's panel says where it is, until it is built, and the one be
   await start();
   press("first");
   await heading("First");
-  press("commlog");
-  await heading("Commlog");
+  press("letters");
+  await heading("Letters and labels");
   expect(screen.getByText("Not here yet: use the Windows app.")).toBeTruthy();
   await expectNoAxeFaults();
   press("Close");
