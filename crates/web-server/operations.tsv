@@ -1,11 +1,11 @@
-POST	/appointments/{AptNum}/Arrive	arriveAppointment
-POST	/appointments/{AptNum}/Confirm	confirmAppointment
-GET	/appointments/{AptNum}/Edit	getAppointmentEdit
-GET	/appointments/Period	getAppointmentPeriod
-GET	/auth/me	getAuthMe
-GET	/capabilities	getCapabilities
-GET	/referencedata	getReferenceData
-GET	/appointments/WaitingRoom	getWaitingRoom
-POST	/appointments/{AptNum}/Move	moveAppointment
-POST	/appointments/SaveEdit	saveAppointmentEdit
-POST	/patients/Search	searchPatients
+POST	/appointments/{AptNum}/Arrive	arriveAppointment	save
+POST	/appointments/{AptNum}/Confirm	confirmAppointment	save
+GET	/appointments/{AptNum}/Edit	getAppointmentEdit	read
+GET	/appointments/Period	getAppointmentPeriod	read
+GET	/auth/me	getAuthMe	read
+GET	/capabilities	getCapabilities	read
+GET	/referencedata	getReferenceData	read
+GET	/appointments/WaitingRoom	getWaitingRoom	read
+POST	/appointments/{AptNum}/Move	moveAppointment	save
+POST	/appointments/SaveEdit	saveAppointmentEdit	save
+POST	/patients/Search	searchPatients	read

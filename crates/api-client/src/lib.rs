@@ -1,2 +1,162 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Talks to the OpenPMS API: mutual TLS, tokens, the list of operations.
+//! Talks to the OpenPMS API: mutual TLS, sessions, the event stream.
+
+pub mod events;
+mod patient;
+mod problem;
+mod sessions;
+
+pub use problem::{Failure, Problem};
+pub use sessions::{DirectoryUser, How, Issued, NewSession, SignInScreen, SignInUser};
+
+use bytes::Bytes;
+use http::{HeaderValue, Method, Request, Response, StatusCode, header};
+use http_body_util::{BodyExt, Full, Limited};
+use hyper::body::Incoming;
+use hyper_rustls::{HttpsConnector, HttpsConnectorBuilder};
+use hyper_util::{
+    client::legacy::{Client, connect::HttpConnector},
+    rt::TokioExecutor,
+};
+use patient::Patient;
+use rustls::{
+    ClientConfig, RootCertStore,
+    pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject},
+};
+use serde::{Serialize, de::DeserializeOwned};
+use std::{error::Error, path::Path, time::Duration};
+
+/// The largest answer that is read whole here. Answers that are only passed on have no limit.
+const LARGEST: usize = 4 << 20;
+
+/// How long this program waits for the API.
+#[derive(Clone, Copy, Debug)]
+pub struct Limits {
+    /// For a connection, with its TLS. Packets may be swallowed without a word, so this is another case than "refused".
+    pub connect: Duration,
+    /// For the beginning of an answer, once the request has gone out.
+    pub answer: Duration,
+    /// For a sign of life on the stream of events. The API says something every 5 seconds.
+    pub silence: Duration,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Self { connect: Duration::from_secs(4), answer: Duration::from_secs(60), silence: Duration::from_secs(20) }
+    }
+}
+
+/// The API at one address, as one registered client.
+#[derive(Clone, Debug)]
+pub struct Api {
+    http: Client<Patient<HttpsConnector<HttpConnector>>, Full<Bytes>>,
+    base: String,
+    limits: Limits,
+}
+
+impl Api {
+    /// `address` is `https://name:port`. `authority` is the file of the authority that the API's certificate must come from; `certificate` and `key` are this program's own, all as
+    /// PEM.
+    ///
+    /// # Errors
+    /// When a file can't be read, or the key isn't the certificate's.
+    pub fn new(address: &str, authority: &Path, certificate: &Path, key: &Path) -> Result<Self, Box<dyn Error + Send + Sync>> {
+        if !address.starts_with("https://") {
+            return Err("The API's address must begin with https://".into());
+        }
+        let mut roots = RootCertStore::empty();
+        for one in certificates(authority)? {
+            roots.add(one)?;
+        }
+        let key = PrivateKeyDer::from_pem_file(key).map_err(|e| format!("{}: {e}", key.display()))?;
+        let tls = ClientConfig::builder_with_provider(rustls::crypto::aws_lc_rs::default_provider().into())
+            .with_safe_default_protocol_versions()?
+            .with_root_certificates(roots)
+            .with_client_auth_cert(certificates(certificate)?, key)?;
+        Ok(Self::with(address, HttpsConnectorBuilder::new().with_tls_config(tls).https_only(), Limits::default()))
+    }
+
+    /// A made-up API for tests: without TLS, or with `https://` one that no certificate is good enough for.
+    #[cfg(feature = "plain")]
+    #[must_use]
+    pub fn plain(address: &str, limits: Limits) -> Self {
+        let tls = ClientConfig::builder_with_provider(rustls::crypto::aws_lc_rs::default_provider().into())
+            .with_safe_default_protocol_versions()
+            .expect("the library's own versions")
+            .with_root_certificates(RootCertStore::empty())
+            .with_no_client_auth();
+        Self::with(address, HttpsConnectorBuilder::new().with_tls_config(tls).https_or_http(), limits)
+    }
+
+    fn with(address: &str, builder: HttpsConnectorBuilder<hyper_rustls::builderstates::WantsProtocols1>, limits: Limits) -> Self {
+        let mut connector = HttpConnector::new();
+        connector.enforce_http(false);
+        connector.set_nodelay(true);
+        let http = Client::builder(TokioExecutor::new())
+            .pool_idle_timeout(Duration::from_secs(30))
+            .build(Patient { inner: builder.enable_http1().wrap_connector(connector), limit: limits.connect });
+        Self { http, base: format!("{}/api/v1", address.trim_end_matches('/')), limits }
+    }
+
+    /// Sends a request. `path` begins with `/` and may have a query; `token` is the user's.
+    ///
+    /// # Errors
+    /// Only when no answer came. Whatever the API answers is an answer here. After [`Failure::Unreachable`] nothing was done; after the others it may have been.
+    pub async fn send(&self, mut request: Request<Full<Bytes>>, path: &str, token: Option<&str>) -> Result<Response<Incoming>, Failure> {
+        *request.uri_mut() = format!("{}{path}", self.base).parse().map_err(|_| Failure::Unreadable)?;
+        if let Some(token) = token {
+            let mut value = HeaderValue::try_from(format!("Bearer {token}")).map_err(|_| Failure::Unreadable)?;
+            value.set_sensitive(true);
+            request.headers_mut().insert(header::AUTHORIZATION, value);
+        }
+        match tokio::time::timeout(self.limits.connect + self.limits.answer, self.http.request(request)).await {
+            Err(_) => Err(Failure::TimedOut),
+            Ok(Err(error)) if error.is_connect() => Err(Failure::Unreachable),
+            // The connection broke after the request went out: what it asked for may have been done.
+            Ok(Err(_)) => Err(Failure::Broken),
+            Ok(Ok(answer)) => Ok(answer),
+        }
+    }
+
+    /// Sends and reads JSON, for the requests that this program makes itself.
+    async fn json<T: DeserializeOwned>(&self, request: Request<Full<Bytes>>, path: &str, token: Option<&str>) -> Result<T, Failure> {
+        let answer = self.send(request, path, token).await?;
+        let status = answer.status();
+        let body = read(answer).await?;
+        if status.is_success() {
+            return serde_json::from_slice(&body).map_err(|_| Failure::Unreadable);
+        }
+        Err(Failure::Refused(Problem::read(status, &body)))
+    }
+}
+
+/// The whole content of a small answer.
+///
+/// # Errors
+/// When it breaks off, or is larger than 4 MB.
+pub async fn read(answer: Response<Incoming>) -> Result<Bytes, Failure> {
+    Limited::new(answer.into_body(), LARGEST).collect().await.map(|all| all.to_bytes()).map_err(|_| Failure::Broken)
+}
+
+fn post(body: &impl Serialize) -> Result<Request<Full<Bytes>>, Failure> {
+    let body = serde_json::to_vec(body).map_err(|_| Failure::Unreadable)?;
+    let mut request = Request::new(Full::from(body));
+    *request.method_mut() = Method::POST;
+    request.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    Ok(request)
+}
+
+fn certificates(file: &Path) -> Result<Vec<CertificateDer<'static>>, Box<dyn Error + Send + Sync>> {
+    let found =
+        CertificateDer::pem_file_iter(file).and_then(Iterator::collect::<Result<Vec<_>, _>>).map_err(|e| format!("{}: {e}", file.display()))?;
+    if found.is_empty() {
+        return Err(format!("{}: no certificate in it", file.display()).into());
+    }
+    Ok(found)
+}
+
+/// Whether the API refused the token itself.
+#[must_use]
+pub fn token_refused(status: StatusCode) -> bool {
+    status == StatusCode::UNAUTHORIZED
+}

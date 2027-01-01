@@ -7,7 +7,14 @@ yanked = "deny"
 
 [licenses]
 # Each fits AGPL-3.0-or-later. One that isn't here stops the build until somebody has looked at it.
-allow = ["AGPL-3.0-or-later", "Apache-2.0", "BSD-3-Clause", "MIT", "Unicode-3.0"]
+allow = [
+    "AGPL-3.0-or-later",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "ISC",
+    "MIT",
+    "Unicode-3.0",
+]
 
 [bans]
 multiple-versions = "warn"

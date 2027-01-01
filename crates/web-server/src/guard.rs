@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! Who may ask: the cookie, the tab's own session, and the proof that a request comes from our page. And the headers of every answer.
+
+use crate::{
+    App,
+    refusal::Refusal,
+    sessions::{Session, random},
+};
+use axum::{
+    extract::{Request, State},
+    http::{HeaderMap, HeaderValue, Method, StatusCode, header},
+    middleware::Next,
+    response::{IntoResponse, Response},
+};
+use serde_json::json;
+use std::{io::Write, sync::Arc, time::Instant};
+use subtle::ConstantTimeEq;
+
+pub const COOKIE: &str = "__Host-session";
+
+const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; \
+                      frame-src 'self' blob:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'";
+
+const ALWAYS: [(&str, &str); 7] = [
+    ("content-security-policy", POLICY),
+    ("x-content-type-options", "nosniff"),
+    ("x-frame-options", "DENY"),
+    ("referrer-policy", "no-referrer"),
+    ("cross-origin-opener-policy", "same-origin"),
+    ("cross-origin-resource-policy", "same-origin"),
+    ("permissions-policy", "geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()"),
+];
+
+/// What the log says of a request, set by whoever answers it.
+#[derive(Clone)]
+pub struct Done {
+    /// The operation, or a word for it. Never the address: it has patients' numbers.
+    pub what: &'static str,
+    pub user: Option<i64>,
+}
+
+/// Around every request: the name asked for, the headers of the answer, one line in the log.
+pub async fn around(State(app): State<Arc<App>>, request: Request, next: Next) -> Response {
+    let began = Instant::now();
+    let number = random::<8>();
+    let method = request.method().clone();
+    let path = request.uri().path();
+    let data = path.starts_with("/app/") || path.starts_with("/api/");
+    // Behind a foreign name that leads to this address, a foreign page would count as our own.
+    let known = text(request.headers(), "host").is_some_and(|host| app.names.iter().any(|name| name.eq_ignore_ascii_case(host)));
+    let mut answer = if known || path == "/healthz" {
+        next.run(request).await
+    } else {
+        Refusal::new(StatusCode::MISDIRECTED_REQUEST, "unknown_name", "This server isn't known by that name.").into_response()
+    };
+    let done = answer.extensions_mut().remove::<Done>();
+    let headers = answer.headers_mut();
+    for (name, value) in ALWAYS {
+        headers.insert(name, HeaderValue::from_static(value));
+    }
+    if data {
+        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    }
+    if let Ok(value) = HeaderValue::from_str(&number) {
+        headers.insert("openpms-request", value);
+    }
+    if data || answer.status().is_server_error() {
+        let line = json!({
+            "request": number,
+            "method": method.as_str(),
+            "what": done.as_ref().map_or("other", |done| done.what),
+            "user": done.and_then(|done| done.user),
+            "status": answer.status().as_u16(),
+            "ms": u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX),
+        });
+        // A log that can't be written stops nobody's work.
+        let _ = writeln!(std::io::stdout(), "{line}");
+    }
+    answer
+}
+
+fn text<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
+    headers.get(name).and_then(|value| value.to_str().ok())
+}
+
+/// The session of the cookie, ended or not.
+pub fn by_cookie(app: &App, headers: &HeaderMap) -> Option<Arc<Session>> {
+    let cookies = headers.get_all(header::COOKIE).iter().filter_map(|value| value.to_str().ok()).flat_map(|value| value.split(';'));
+    let (_, value) = cookies.filter_map(|one| one.trim().split_once('=')).find(|(name, _)| *name == COOKIE)?;
+    app.sessions.find(value)
+}
+
+/// Who asks. `tab` is the session that the page says it was opened in; none only where the page doesn't know it yet.
+pub fn signed_in(app: &App, headers: &HeaderMap, tab: Option<&str>) -> Result<Arc<Session>, Refusal> {
+    let session = by_cookie(app, headers).ok_or_else(Refusal::not_signed_in)?;
+    if tab.is_some_and(|tab| tab != session.id) {
+        return Err(Refusal::another_user());
+    }
+    match session.ended() {
+        Some(reason) => Err(Refusal::ended(&reason)),
+        None => Ok(session),
+    }
+}
+
+/// Who asks, for a request of the page that carries its headers; for everything but a read also its secret.
+pub fn from_page(app: &App, method: &Method, headers: &HeaderMap) -> Result<Arc<Session>, Refusal> {
+    let session = signed_in(app, headers, Some(text(headers, "openpms-session").unwrap_or_default()))?;
+    if method != Method::GET {
+        from_here(headers, &session.csrf)?;
+    }
+    Ok(session)
+}
+
+/// The secret is right, and the browser says that our own page sent the request.
+pub fn from_here(headers: &HeaderMap, secret: &str) -> Result<(), Refusal> {
+    let given = text(headers, "openpms-csrf").unwrap_or_default();
+    let ours = match text(headers, "sec-fetch-site") {
+        Some(site) => site == "same-origin",
+        // An old browser: the page's own address must be the one it asks.
+        None => text(headers, "origin").and_then(|origin| origin.split_once("://")).is_some_and(|(_, host)| Some(host) == text(headers, "host")),
+    };
+    if ours && bool::from(given.as_bytes().ct_eq(secret.as_bytes())) { Ok(()) } else { Err(Refusal::forged()) }
+}

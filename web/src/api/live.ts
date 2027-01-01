@@ -9,13 +9,13 @@ type Event = Schemas["SystemEvent"];
 
 /** What the stream tells the page. */
 export interface Live {
-  /** Everything up to here was sent before. `Series` names the count; numbers of two series can't be compared. */
+  /** Everything up to here was sent before. The first one comes at once: read the screens after it. `Series` names the count; numbers of two series can't be compared. */
   position?(now: { Series: string; EventNum: number }): void;
   change?(event: Event): void;
   /** Changes may be missing: everything shown is read again. */
   reset?(): void;
   /** The quiet bar before the end; the end, with its reason; or rights that changed. */
-  session?(now: { Is: "Ending"; EndsAt: string } | { Is: "Ended"; EndedReason: string } | { Is: "Changed" }): void;
+  session?(now: { Is: "Ending"; Seconds: number } | { Is: "Ended"; EndedReason: string } | { Is: "Changed" }): void;
   version?(now: { Version: string }): void;
   /** False while changes may not show. */
   connected?(is: boolean): void;
@@ -54,7 +54,6 @@ export function openLive(live: Live, silence = SILENCE): () => void {
       live.connected?.(true);
       live.position?.(now);
     };
-    on("open", position);
     on("position", position);
     on("change", (event) => live.change?.(event));
     on("reset", () => live.reset?.());

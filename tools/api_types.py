@@ -4,7 +4,7 @@
   web/src/api/operations.txt       the list, written by hand: one operationId in each line
   web/src/api/types.ts             the shapes of these operations
   web/src/api/changed-by.ts        which events make which of them old
-  crates/web-server/operations.tsv method, path and operationId, for the web server
+  crates/web-server/operations.tsv method, path, operationId, and whether it reads or saves, for the web server
   web/src/api/specification.txt    the commit of the specification that they were made from
 
 Run: python3 tools/api_types.py [--spec ../OpenPMS-Dental-API] [--same]
@@ -160,7 +160,7 @@ def main():
         if changed:
             text += f"  {name}: {json.dumps([{'Types': e['Types'], 'By': e['By']} for e in changed['Events']])},\n"
     (API / "changed-by.ts").write_text(text + "};\n", encoding="utf-8")
-    (ROOT / "crates/web-server/operations.tsv").write_text("".join(f"{m}\t{p}\t{n}\n" for n, m, p, _ in operations), encoding="utf-8")
+    (ROOT / "crates/web-server/operations.tsv").write_text("".join(f"{m}\t{p}\t{n}\t{'read' if m == 'GET' or found[n][2].get('x-reads-only') else 'save'}\n" for n, m, p, _ in operations), encoding="utf-8")
     (API / "specification.txt").write_text(commit + "\n", encoding="utf-8")
     print(f"{len(lines)} operations, {len(types.used)} shapes, from {commit[:8]}")
     return 0

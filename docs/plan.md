@@ -207,9 +207,9 @@ It is thrown together from the first pieces of phase 0 and spike 5, size M. It i
 **How to try it against the API's trial server.** The trial server is a copy of the API with a made-up practice and made-up users
 ([described here](https://github.com/Marysville-Dental-Center/OpenPMS-Dental/blob/main/docs/specs/api-trial.md)).
 
-1. Start the trial server.
-2. Register the web server there as a client that signs its users in itself (`createAuthClient`, `AuthenticatesUsers`).
-3. Start the web server with the development sign-in, which exists only in test builds and shows the trial's users to choose from.
+1. Start the trial server. `python3 tools/trial_day.py <folder of the trial>` gives it made-up patients and some days of appointments.
+2. Give the web server the certificate that the trial has made for the practice's program ([web-server.md](web-server.md#starting-it)).
+3. Start the web server as a test build (`--features trial`): it shows the trial's users to choose from, without a password.
 4. Open it in two browsers, as two users. Set an appointment to *Arrived* in one, watch the other.
 5. Sign in as the user without rights: each button says which permission is missing.
 
@@ -236,7 +236,7 @@ Since 2026-12-31. Each folder is changed only by the one who has it. Others ask.
 
 | Who | Folders | What |
 |---|---|---|
-| **Server** | `crates/web-server` (but not its `helper_*.rs`), `crates/api-client`, `web/src/api`, `docs/web-server.md`, the scripts that generate from the specification | Sessions, sign-in, passing on, events, headers, logs; spikes 5 and 1; the types |
+| **Server** | `crates/web-server` (but not its `helper_*.rs`), `crates/api-client`, `crates/windows-sign-in`, `tools/test-domain`, `web/src/api`, `docs/web-server.md`, the scripts that generate from the specification | Sessions, sign-in, passing on, events, headers, logs; spikes 5 and 1; the types |
 | **Page** | `web/src/ui` (but not the two folders named below), `web/src/app`, `web/src/modules/appointments`, `docs/ui.md` | Shared parts, the grid, the frame, search with old names, the first slice's page. At first with made-up answers |
 | **Helper** | `crates/helper`, `crates/helper-protocol`, `crates/web-server/src/helper_*.rs` | Pieces 1 to 5 of [helper.md](helper.md#in-which-order-it-is-built). *Server* only mounts its part of the web server |
 | **Sensor** | `crates/helper-sensor` | Pieces 6 and 7 of the same: the part with TWAIN, window, tray, setup; on Windows |

@@ -3,7 +3,7 @@
 **What this is.** The contract between the page in the browser and the web server: addresses, session, errors, live changes, and what the page is given at
 the start. Both sides are built against this page. Why it is so: [design.md](design.md#2-architecture).
 
-**Status.** 2026-12-31, first version. Nothing of it is built. Who changes something here tells the other side first. What the page gets from the API itself stands in the
+**Status.** 2026-12-31, first version. Built so far: everything but the ways in of a practice (Windows, form), `version`, workstations with a name, and HTTPS. Who changes something here tells the other side first. What the page gets from the API itself stands in the
 [API's specification](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-API); its names and shapes are used as they are, and types are generated from it.
 
 ## Addresses
@@ -72,13 +72,15 @@ passed on as they are. The web server's own:
 | Status | `code` | What the page does |
 |---|---|---|
 | 401 | `not_signed_in` | Covers the screen, asks for sign-in, keeps what was typed |
-| 401 | `session_ended`, with `EndedReason` | The same, and says why |
+| 401 | `session_ended`, with `EndedReason` | The same, and says why: the API's reasons, or `Restarted` when the web server was stopped |
 | 403 | `csrf_failed` | Loads `/app/session` once and tries again; then says so |
 | 404 | `operation_not_allowed` | A fault of ours |
 | 409 | `another_user` | This tab belongs to somebody who was signed in before. It covers itself |
-| 413 | `too_large` | Says the limit |
-| 502 | `api_unreachable` | "Open PMS can't reach its server". A save may have been done: send it again only with the same `Idempotency-Key` |
-| 504 | `api_timeout` | The same |
+| 413 | `too_large` | Says the limit: 2 MB; uploads come with the Images module |
+| 502 | `api_unreachable` | "Open PMS can't reach its server". A save was not done: it can be sent again. No connection within 4 seconds counts as this too |
+| 504 | `api_timeout` | The server was asked and didn't answer within a minute. Only for what reads |
+| 502, 504 | `save_in_doubt` | A save went out, and its answer was lost. Says so, and never sends it again by itself; only with the same `Idempotency-Key`, or after a look at the record |
+| 421 | `unknown_name` | Nothing: the browser asked for the server under a name that isn't its own |
 
 No answer at all means the web server or the network is away. Each answer has `Openpms-Request`, a number the page shows with an error.
 
@@ -88,16 +90,32 @@ No answer at all means the web server or the network is away. Each answer has `O
 
 | Event | Data | What the page does |
 |---|---|---|
-| `open` | `{ "Series": "...", "EventNum": 5012 }` | Begins. Read screens after this |
 | `change` | The API's `SystemEvent` | Reads again what it touches, if older than this |
-| `position` | `{ "Series": "...", "EventNum": 5020 }`, every 5 seconds | Up to here nothing was missed. Three missing: "Changes may not show", connect again |
+| `position` | `{ "Series": "...", "EventNum": 5020 }`, at once and then every 5 seconds | The first: begins, and reads its screens now. Each: up to here nothing was missed. None for 15 seconds: "Changes may not show", connect again |
 | `reset` | | Everything shown is read again |
-| `session` | `{ "Is": "Ending", "EndsAt": "..." }`, `{ "Is": "Ended", "EndedReason": "Idle" }` or `{ "Is": "Changed" }` | The quiet bar; the cover; ask for `/app/session` and `getAuthMe` again |
+| `session` | `{ "Is": "Ending", "Seconds": 60 }`, `{ "Is": "Ended", "EndedReason": "Idle" }` or `{ "Is": "Changed" }` | The quiet bar; the cover; ask for `/app/session` and `getAuthMe` again |
 | `version` | `{ "Version": "0.1.1" }` | "A new version is ready", at the next change of page |
 
-After a break the browser sends the last number by itself (`Last-Event-ID`), and the stream goes on from there; a page that opens it anew gives the number in `After`. An event of the API has the API's number as its `id`.
+After a break the browser sends the last number by itself (`Last-Event-ID`), and the stream goes on from there; a page that opens it anew gives the number in `After`. The `id` of an event is for that alone; it is not the number of the API.
 
 Which screen an event touches is generated from the specification (`x-changed-by`) into `web/src/api/changed-by.ts`.
+
+## Starting it
+
+Everything is given in the environment. There is no settings file yet.
+
+| Name | What |
+|---|---|
+| `OPENPMS_API_ADDRESS` | The API: `https://name:port` |
+| `OPENPMS_API_AUTHORITY` | File (PEM) of the authority that the API's certificate comes from |
+| `OPENPMS_API_CERTIFICATE`, `OPENPMS_API_KEY` | Files (PEM) of this program's own certificate and its key. The API knows it as a client that signs its users in itself and as the practice's own program (`AuthenticatesUsers`, `IsOpenPmsProgram`) |
+| `OPENPMS_WEB_LISTEN` | Where it listens, `127.0.0.1:8080` if nothing is said. Other computers can't reach this version, as it has no HTTPS yet |
+| `OPENPMS_WEB_NAMES` | The names, with port, that browsers may use, with commas between them. If nothing is said, `127.0.0.1` and `localhost` with the port |
+
+**Against the API's trial server:** build the page (`npm run build` in `web`), then `cargo run -p web-server --features trial`. Only with `trial` can one sign in, by choosing one of the
+made-up users, without a password. Such a program says so when it starts, and is never given to anybody.
+
+**The log** is the program's output, one line of JSON for each request: number, method, operation, user's number, status, time. Never an address, a name or content.
 
 ## Until the server is there
 

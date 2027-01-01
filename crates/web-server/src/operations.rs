@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! The operations of the API that the page may use. The list is made by `tools/api_types.py`.
+
+use axum::http::Method;
+
+pub struct Operations(Vec<Operation>);
+
+pub struct Operation {
+    method: &'static str,
+    path: Vec<&'static str>,
+    pub name: &'static str,
+    /// It changes something, so it isn't simply sent again when its answer is lost.
+    pub saves: bool,
+}
+
+impl Operations {
+    pub fn listed() -> Self {
+        Self::read(include_str!("../operations.tsv"))
+    }
+
+    fn read(text: &'static str) -> Self {
+        let line = |line: &'static str| {
+            let mut fields = line.split('\t');
+            let (method, path, name, kind) = (fields.next()?, fields.next()?, fields.next()?, fields.next()?);
+            Some(Operation { method, path: path.trim_start_matches('/').split('/').collect(), name, saves: kind != "read" })
+        };
+        Self(text.lines().filter_map(line).collect())
+    }
+
+    /// The operation at this path (without `/api/v1`), as the browser sent it. A fixed word goes before a number: `/appointments/Period` is no appointment.
+    pub fn find(&self, method: &Method, path: &str) -> Option<&Operation> {
+        let path: Vec<&str> = path.strip_prefix('/')?.split('/').collect();
+        let fits = |operation: &&Operation| {
+            operation.method == method.as_str()
+                && operation.path.len() == path.len()
+                && operation.path.iter().zip(&path).all(|(ours, theirs)| ours == theirs || (ours.starts_with('{') && is_value(theirs)))
+        };
+        let fixed = |operation: &&Operation| operation.path.iter().filter(|part| !part.starts_with('{')).count();
+        self.0.iter().filter(fits).max_by_key(fixed)
+    }
+}
+
+/// Numbers, names and dates. Nothing that could mean another path to the API: no percent sign, no dots alone.
+fn is_value(part: &str) -> bool {
+    part.bytes().any(|b| b != b'.') && part.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_.~".contains(&b))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const LIST: &str = "GET\t/appointments/{AptNum}\tgetAppointment\tread\nGET\t/appointments/Period\tgetAppointmentPeriod\tread\n\
+                        POST\t/appointments/{AptNum}/Arrive\tarriveAppointment\tsave\n";
+
+    #[test]
+    fn only_what_is_listed_is_found() {
+        let operations = Operations::read(LIST);
+        let find = |method: Method, path| operations.find(&method, path).map(|operation| operation.name);
+        assert_eq!(find(Method::GET, "/appointments/7"), Some("getAppointment"));
+        assert_eq!(find(Method::GET, "/appointments/Period"), Some("getAppointmentPeriod"));
+        assert_eq!(find(Method::POST, "/appointments/7/Arrive"), Some("arriveAppointment"));
+        for path in [
+            "/appointments/7/Arrive",
+            "/appointments/",
+            "/appointments/..",
+            "/appointments/%2e%2e",
+            "/appointments/a%2Fb",
+            "/appointments",
+            "//appointments/7",
+            "appointments/7",
+        ] {
+            assert_eq!(find(Method::GET, path), None, "{path}");
+        }
+        assert_eq!(find(Method::DELETE, "/appointments/7"), None);
+    }
+
+    #[test]
+    fn nothing_on_the_list_opens_or_ends_a_session() {
+        let operations = Operations::listed();
+        assert!(operations.find(&Method::GET, "/auth/me").is_some_and(|operation| !operation.saves));
+        assert!(operations.find(&Method::POST, "/patients/Search").is_some_and(|operation| !operation.saves), "a question too long for an address");
+        assert!(operations.find(&Method::POST, "/appointments/SaveEdit").is_some_and(|operation| operation.saves));
+        for (method, path) in
+            [(Method::POST, "/auth/sessions"), (Method::POST, "/auth/sessions/Refresh"), (Method::POST, "/auth/clients"), (Method::GET, "/events")]
+        {
+            assert!(operations.find(&method, path).is_none(), "{path}");
+        }
+    }
+}

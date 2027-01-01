@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! The web server's own requests, `/app/...`: signing in and out, the session, live changes.
+
+use crate::{
+    App,
+    guard::{self, COOKIE, Done},
+    refusal::Refusal,
+    sessions::Session,
+};
+use axum::{
+    Json, Router,
+    extract::{Query, State},
+    http::{HeaderMap, HeaderValue, Method, StatusCode, header},
+    response::{IntoResponse, Response, Sse},
+    routing::{any, get, post},
+};
+use serde::Deserialize;
+use serde_json::json;
+use std::sync::Arc;
+
+type Shared = State<Arc<App>>;
+
+pub fn routes() -> Router<Arc<App>> {
+    let routes = Router::new()
+        .route("/app/session", get(session))
+        .route("/app/signin", get(ways))
+        .route("/app/signout", post(sign_out))
+        .route("/app/active", post(active))
+        .route("/app/events", get(events));
+    #[cfg(feature = "trial")]
+    let routes = routes.route("/app/signin/trial", post(trial::sign_in));
+    routes.route("/app/{*other}", any(|| async { Refusal::not_allowed() }))
+}
+
+fn noted(answer: impl IntoResponse, what: &'static str, session: Option<&Session>) -> Response {
+    let mut answer = answer.into_response();
+    answer.extensions_mut().insert(Done { what, user: session.map(|session| session.user.user_num) });
+    answer
+}
+
+async fn session(State(app): Shared, headers: HeaderMap) -> Response {
+    match guard::signed_in(&app, &headers, None) {
+        Ok(session) => noted(Json(session.shown()), "session", Some(&session)),
+        Err(refusal) => noted(refusal, "session", None),
+    }
+}
+
+async fn ways(State(app): Shared) -> Result<Response, Refusal> {
+    let screen = app.api.sign_in_screen().await?;
+    let ways: &[&str] = if cfg!(feature = "trial") { &["Trial"] } else { &[] };
+    Ok(noted(Json(json!({ "Ways": ways, "IsNameTyped": screen.is_name_typed, "Users": screen.users })), "ways to sign in", None))
+}
+
+/// Keeps a new session and gives its cookie. Whoever was signed in in this browser before is signed out.
+#[cfg_attr(not(feature = "trial"), allow(dead_code, reason = "the ways in of a practice come next"))]
+async fn begin(app: &App, headers: &HeaderMap, new: Session) -> Response {
+    if let Some(before) = guard::by_cookie(app, headers) {
+        // When the API can't be asked, it ends the old session itself after its time without use.
+        let _ = before.sign_out(&app.api, "SignedOut").await;
+    }
+    let session = app.sessions.add(new, &app.api);
+    let mut answer = noted(Json(session.shown()), "sign in", Some(&session));
+    set_cookie(&mut answer, session.cookie(), "");
+    answer
+}
+
+fn set_cookie(answer: &mut Response, value: &str, more: &str) {
+    if let Ok(cookie) = HeaderValue::from_str(&format!("{COOKIE}={value}; Path=/; Secure; HttpOnly; SameSite=Strict{more}")) {
+        answer.headers_mut().insert(header::SET_COOKIE, cookie);
+    }
+}
+
+async fn sign_out(State(app): Shared, headers: HeaderMap) -> Result<Response, Refusal> {
+    let session = guard::from_page(&app, &Method::POST, &headers)?;
+    let result = session.sign_out(&app.api, "SignedOut").await.map_err(Refusal::from);
+    let mut answer = noted(result.map(|()| StatusCode::NO_CONTENT), "sign out", Some(&session));
+    set_cookie(&mut answer, "", "; Max-Age=0");
+    Ok(answer)
+}
+
+async fn active(State(app): Shared, headers: HeaderMap) -> Result<Response, Refusal> {
+    let session = guard::from_page(&app, &Method::POST, &headers)?;
+    session.active(&app.api).await?;
+    Ok(noted(StatusCode::NO_CONTENT, "active", Some(&session)))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Window {
+    session: String,
+    after: Option<String>,
+}
+
+/// `EventSource` can't send headers of ours, so the tab names its session in the address. A foreign page can't read the answer.
+async fn events(State(app): Shared, Query(window): Query<Window>, headers: HeaderMap) -> Result<Response, Refusal> {
+    let session = guard::signed_in(&app, &headers, Some(&window.session))?;
+    let after = headers.get("last-event-id").and_then(|value| value.to_str().ok()).map(str::to_owned).or(window.after);
+    Ok(noted(Sse::new(session.live.listen(after.as_deref())), "events", Some(&session)))
+}
+
+#[cfg(feature = "trial")]
+mod trial {
+    use super::{App, Deserialize, HeaderMap, Json, Refusal, Response, Session, Shared, State, begin, guard};
+    use api_client::{How, NewSession};
+    use axum::extract::ConnectInfo;
+    use std::net::SocketAddr;
+
+    #[derive(Deserialize)]
+    #[serde(rename_all = "PascalCase")]
+    pub struct Chosen {
+        user_num: i64,
+    }
+
+    /// Without a password, for the made-up users of the API's trial server.
+    pub async fn sign_in(
+        State(app): Shared,
+        ConnectInfo(from): ConnectInfo<SocketAddr>,
+        headers: HeaderMap,
+        Json(chosen): Json<Chosen>,
+    ) -> Result<Response, Refusal> {
+        guard::from_here(&headers, "signin")?;
+        let app: &App = &app;
+        let screen = app.api.sign_in_screen().await?;
+        let user = screen.users.into_iter().find(|user| user.user_num == chosen.user_num).ok_or_else(Refusal::not_signed_in)?;
+        // Until a browser has a name of its own (docs/design.md, section 3.3), the security log names its address.
+        let computer = from.ip().to_string();
+        let issued = app.api.open_session(&NewSession { user_num: user.user_num, how: How::Other, computer: &computer }).await?;
+        Ok(begin(app, &headers, Session::new(user, computer, &issued)).await)
+    }
+}

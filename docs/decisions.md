@@ -98,9 +98,10 @@ Few, widely used, looked after, and with licenses that fit. Versions are those o
 | Tests | Vitest, Testing Library, Playwright, axe-core, MSW | 5.1, 16.3, 1.66, 4.14 (MPL-2.0), 3.0 | Each the usual one for its job | |
 | Checks of style | Biome | 2.6, MIT or Apache-2.0 | One fast tool | ESLint with Prettier |
 | Web server | axum on tokio | 0.8 and 1.55, MIT | The usual one in Rust, small, well kept | actix-web |
-| HTTPS | rustls | 0.23, Apache-2.0, ISC or MIT | Safe language, client certificates | OpenSSL |
-| To the API | hyper | 1.13, MIT | Streams without copying, and events | reqwest 0.13, MIT or Apache-2.0: a layer more |
-| Kerberos | libgssapi over the system's library | 0.11, MIT | The system's proven Kerberos, not one of our own | A Rust Kerberos |
+| HTTPS | rustls, with aws-lc-rs for the mathematics | 0.23, Apache-2.0, ISC or MIT; 1.20, ISC and Apache-2.0 | Safe language, client certificates. ISC is as free as MIT; parts under rustls (rustls-webpki, untrusted) have no other license | OpenSSL |
+| To the API | hyper, with hyper-util and hyper-rustls | 1.13, MIT; Apache-2.0, ISC or MIT | Streams without copying, and events | reqwest 0.13, MIT or Apache-2.0: a layer more |
+| Small things of the web server | serde and serde_json; getrandom; subtle; futures-util | 1.0, 0.4, 0.3, MIT or Apache-2.0; 2.6, BSD-3-Clause | JSON; the system's random numbers; comparing secrets in even time; streams to the page. Each is used by the libraries above anyway | |
+| Kerberos | libgssapi over the system's library; base64 for the header | 0.11, MIT; 0.22, MIT or Apache-2.0 | The system's proven Kerberos, not one of our own. It needs `libkrb5-dev` and clang to build, so it is a feature of its own (`kerberos` in `crates/windows-sign-in`) | A Rust Kerberos |
 | Directory | ldap3 | 0.12, MIT or Apache-2.0 | The usual one | |
 | Images | image; dicom-object; jpeg2k | 0.25, 0.10, 0.11, MIT or Apache-2.0 | Cover the formats that are stored | |
 | PDF | Typst as a library | 0.15, Apache-2.0 | Text that flows and fields at fixed places from one tool | See [Paper](#paper) |

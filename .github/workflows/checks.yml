@@ -28,6 +28,11 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+      # The system's Kerberos library, for the sign-in with a Windows account. Its own test is sign-in.yml.
+      - run: sudo apt-get install --yes libkrb5-dev libclang-dev
+      # With what only test builds have: signing in as one of the trial's made-up users.
+      - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+      - run: cargo test --workspace --all-features --locked
 
   dependencies:
     runs-on: ubuntu-24.04
