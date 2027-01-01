@@ -12,7 +12,8 @@ type Inputs<N extends Name> = Omit<Operations[N], "Answer">;
 /** A read whose answer is on the screen, by the same name and inputs as in `useApi`. */
 export interface Screen<N extends Name = Name> {
   name: N;
-  inputs: Inputs<N>;
+  // Any read has at most these. Without them this would be an empty type, which TypeScript compares with each of the names: too many.
+  inputs: Inputs<N> & { Path?: unknown; Query?: unknown; Body?: unknown };
 }
 
 /** The reads of these operations that are on the screen just now, for the `screens` of a save: the first of them comes with its answer. */
