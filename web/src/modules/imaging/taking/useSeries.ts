@@ -11,14 +11,17 @@ const REST = 1_500;
 /** So long the helper has to answer to an order. */
 const ANSWER = 8_000;
 
+/** `lost`: nobody knows. `resting`: something was pressed just before, and nothing was sent. */
+export type Became = "told" | "notTold" | "lost" | "resting";
+
 export interface Series {
   told: Told;
   /** Something was pressed just now, and the helper hasn't answered yet. */
   isBusy: boolean;
   /** What became of the last order, when it isn't what was wanted. */
   trouble: { does: Order["does"]; is: "lost" | "notTold" | "passed" | "silent"; error?: unknown } | null;
-  /** Tells the helper. Once: nothing is ever sent again by itself. False: it wasn't told, or nobody knows. */
-  press: (what: Order) => Promise<boolean>;
+  /** Tells the helper one after the other. Once: nothing is ever sent again by itself. */
+  press: (...orders: readonly Order[]) => Promise<Became>;
   forget: () => void;
 }
 
@@ -65,21 +68,25 @@ export function useSeries(series: string, onFiled: (slot: number | null) => void
   }, [waiting, now, isNow]);
 
   const press = useCallback(
-    async (what: Order) => {
+    async (...orders: readonly Order[]): Promise<Became> => {
       // Two clicks in the same moment, before the button has gone to rest.
-      if (isUnderWay.current) return false;
+      if (isUnderWay.current) return "resting";
       isUnderWay.current = true;
       setResting(true);
       setTrouble(null);
       const rested = new Promise((done) => setTimeout(done, REST));
+      let does: Order["does"] = "stop";
       try {
-        await order(series, what);
-        if (what.does === "target") setWaiting(what);
-        return true;
+        for (const one of orders) {
+          does = one.does;
+          await order(series, one);
+          if (one.does === "target") setWaiting(one);
+        }
+        return "told";
       } catch (error) {
-        const isRefused = error instanceof ApiError && error.status < 500;
-        setTrouble({ does: what.does, is: isRefused ? "notTold" : "lost", error });
-        return false;
+        const is = error instanceof ApiError && error.status < 500 ? "notTold" : "lost";
+        setTrouble({ does, is, error });
+        return is;
       } finally {
         void rested.then(() => {
           isUnderWay.current = false;

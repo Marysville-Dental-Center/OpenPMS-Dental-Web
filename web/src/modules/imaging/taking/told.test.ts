@@ -213,3 +213,11 @@ test("a sound only for one that has just been filed", () => {
   expect(isJustFiled(after(opened), line(image(1, "Filed")))).toBe(false);
   expect(slot(1).Number).toBe(1);
 });
+
+test("a slot says that an image may be held for it until one has come, also after somebody has gone on", () => {
+  const on = after(opened, line(image(7, "Filed", "old")), line(failed("Crashed", held)), line(ready()));
+  expect(on.held).toEqual([707]);
+  // The one from before, told once more.
+  expect(hear(on, line(image(7, "Filed", "old"))).held).toEqual([707]);
+  expect(hear(on, line(image(7, "Arrived", "new"))).held).toEqual([]);
+});

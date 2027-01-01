@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Images that are taken one by one, into no mount: each as it comes.
+import type { ImageLine } from "../../../api/helper";
+import { onPicture } from "../../../ui/image-viewer/onPicture";
+import { Picture, useSingle } from "./Large";
+import styles from "./Taking.module.css";
+
+export function Singles({ patNum, images }: { patNum: number; images: readonly ImageLine[] }) {
+  return (
+    <div className={`${styles.stage} ${onPicture}`}>
+      {images.length === 0 ? (
+        <p>Each image shows here as soon as it is taken.</p>
+      ) : (
+        <ul className={styles.singles}>
+          {images.map((one, at) => (
+            <li key={one.Image}>
+              <One patNum={patNum} line={one} number={at + 1} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function One({ patNum, line, number }: { patNum: number; line: ImageLine; number: number }) {
+  const image = useSingle(patNum, line.State === "Filed" ? line.DocNum : null);
+  return (
+    <>
+      <span className={styles.order}>{number}</span>
+      {image ? (
+        <Picture image={image} label={`Image ${number}`} longest={640} />
+      ) : (
+        <span className={styles.tag}>{line.State === "Waits" ? "It waits for a person" : "Filing"}</span>
+      )}
+    </>
+  );
+}

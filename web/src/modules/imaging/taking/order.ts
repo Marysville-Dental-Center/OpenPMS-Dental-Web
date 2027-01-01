@@ -41,11 +41,11 @@ export const takeLast = (state: StateLine, slots: readonly number[]): Target =>
   target(state.Take, [...numbers(state.Next).filter((one) => !slots.includes(one)), ...slots]);
 
 /** The slot isn't taken after all. */
-export const leaveOut = (state: StateLine, slot: number): Target =>
-  target(
-    state.Take,
-    numbers(state.Next).filter((one) => one !== slot),
-  );
+export const leaveOut = (state: StateLine, slot: number): Target => only(state, (one) => one !== slot);
+
+/** Only these of what is ordered. For a take that has failed this says too whether its own slot is due again: not if it isn't among them. */
+export const only = (state: StateLine, isWanted: (slot: number) => boolean): Target =>
+  target(state.Take, numbers(state.Next).filter(isWanted));
 
 /** Leaves the slot that is waited for. It can be taken at the end. */
 export const skip = (state: StateLine): Target =>

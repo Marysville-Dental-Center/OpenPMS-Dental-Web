@@ -19,9 +19,11 @@ export interface Told {
   isNow: boolean;
   /** The last of each image, in the order in which they came. */
   images: readonly ImageLine[];
+  /** Slots for which the sensor's software may hold an image. They say so until an image has come for them, also once somebody has gone on. */
+  held: readonly number[];
 }
 
-export const nothingTold: Told = { link: "opening", hasHelper: null, now: null, isNow: false, images: [] };
+export const nothingTold: Told = { link: "opening", hasHelper: null, now: null, isNow: false, images: [], held: [] };
 
 export type Heard = { is: "opened" | "broken" | "gone" } | { is: "line"; line: SeriesLine };
 
@@ -48,10 +50,14 @@ export function hear(told: Told, heard: Heard): Told {
       const images = isKnown
         ? told.images.map((one) => (one.Image === line.Image ? line : one))
         : [...told.images, line];
-      return { ...told, images };
+      const at = line.Slot?.MountItemNum;
+      return { ...told, images, held: isKnown ? told.held : told.held.filter((one) => one !== at) };
     }
-    case "State":
-      return { ...told, now: line, isNow: told.link === "open" && told.hasHelper !== false };
+    case "State": {
+      const at = line.State === "Failed" && line.MayHold ? line.Slot?.MountItemNum : undefined;
+      const held = at === undefined || told.held.includes(at) ? told.held : [...told.held, at];
+      return { ...told, held, now: line, isNow: told.link === "open" && told.hasHelper !== false };
+    }
     case "Over":
     case "NotBegun":
       return { ...told, now: line, isNow: told.link === "open" };
