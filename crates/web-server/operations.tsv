@@ -166,6 +166,7 @@ POST	/procedurelogs/Batch	createProcedures	save
 POST	/userods/CreateForProviders	createProviderUsers	save
 POST	/reactivations	createReactivation	save
 POST	/appointments/Recall	createRecallAppointment	save
+POST	/recalls	createRecall	save
 POST	/recalltypes	createRecallType	save
 POST	/referrals	createReferral	save
 POST	/rxpats	createRxPat	save
@@ -296,6 +297,7 @@ DELETE	/procedurelogs/{ProcNum}/GroupNote	deleteProcedureGroupNote	save
 POST	/procedurelogs/Remove	deleteProcedures	save
 DELETE	/programs/{ProgramNum}	deleteProgram	save
 DELETE	/reactivations/{ReactivationNum}	deleteReactivation	save
+DELETE	/recalls/{RecallNum}	deleteRecall	save
 POST	/recalltypes/{RecallTypeNum}/DeleteRecalls	deleteRecallTypeRecalls	save
 DELETE	/referrals/{ReferralNum}	deleteReferral	save
 DELETE	/repeatcharges/{RepeatChargeNum}	deleteRepeatCharge	save
@@ -540,6 +542,7 @@ GET	/programs/{ProgramNum}/Whole	getProgramWhole	read
 GET	/providers/{ProvNum}/Whole	getProviderWhole	read
 GET	/reactivations/{ReactivationNum}	getReactivation	read
 GET	/procedurelogs/InsuranceHistory/Edit	getProcedureInsuranceHistoryEdit	read
+GET	/recalls/{RecallNum}	getRecall	read
 GET	/recalls/SynchAll	getRecallSynchProgress	read
 GET	/recalltypes/{RecallTypeNum}	getRecallType	read
 GET	/commlogs/RecallUndoCount	getRecallUndoCount	read
@@ -1086,7 +1089,9 @@ POST	/cardtransactions/Start	startCardTransaction	save	ComputerName
 POST	/emailaddresses/{EmailAddressNum}/SignIn	startEmailAddressSignIn	save
 POST	/fees/ToolRuns	startFeeToolRun	save
 POST	/patients/Start	startPatient	save
+POST	/recalls/{RecallNum}/SwitchType	switchRecallType	save
 POST	/recalls/SynchAll	synchAllRecalls	save
+POST	/recalls/Synch	synchRecalls	save
 POST	/treatplans/Synchronize	synchronizeTreatPlans	save
 POST	/claims/{ClaimNum}/TakeEditLock	takeClaimEditLock	save	ComputerName
 POST	/mounts/{MountNum}/TakeOut	takeImageOutOfMount	save
@@ -1187,6 +1192,7 @@ PUT	/procedurecodes/{CodeNum}	updateProcedureCode	save
 POST	/procedurelogs/{ProcNum}/GroupNote	updateProcedureGroupNote	save
 POST	/procedurelogs/EditAll	updateProcedures	save
 PUT	/reactivations/{ReactivationNum}	updateReactivation	save
+PUT	/recalls/{RecallNum}	updateRecall	save
 PUT	/recalltypes/{RecallTypeNum}	updateRecallType	save
 PUT	/referrals/{ReferralNum}	updateReferral	save
 POST	/repeatcharges/ChangeAmounts	updateRepeatChargeAmounts	save

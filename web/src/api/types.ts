@@ -1217,6 +1217,8 @@ export interface Schemas {
   RecallListAddress: { Address: string; Address2: string; City: string; State: string; Zip: string; ClinicNum: number | null; Language: string };
   RecallListRow: { RecallNum: number; PatNum: number; Guarantor?: number; LName?: string; FName?: string; Preferred?: string; MiddleI?: string; Language?: string; Birthdate?: string | null; AgeYears?: number | null; BillingType?: number | null; GuarantorLName?: string; GuarantorFName?: string; GuarantorEmail?: string; FamilyDateDue?: string | null; CarrierNames?: Array<string>; RecallTypeNum: number; RecallInterval?: Schemas["Interval"]; DateDue: string | null; DatePrevious?: string | null; RecallStatus?: number | null; Note?: string; Priority?: Schemas["RecallPriority"]; NumReminders?: number; DateLastReminder?: string | null; HmPhone?: string; WkPhone?: string; WirelessPhone?: string; Email?: string; PreferRecallMethod?: Schemas["ContactMethod"]; TxtMsgOk?: Schemas["YN"]; ClinicNum?: number | null; DateScheduled?: string | null; ETag: string; PatientAddress?: Schemas["RecallListAddress"]; GuarantorAddress?: Schemas["RecallListAddress"] };
   RecallListRowList: { Items: Array<Schemas["RecallListRow"]>; Next: Schemas["NextLink"]; Count: number; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
+  RecallCreate: { PatNum: number | null; DateDue?: string | null; RecallInterval?: Schemas["Interval"]; RecallStatus?: number | null; Note?: string; IsDisabled?: boolean; RecallTypeNum: number | null; DisableUntilBalance?: number; DisableUntilDate?: string | null; Priority?: Schemas["RecallPriority"]; TimePatternOverride?: string };
+  RecallList: { Items: Array<Schemas["Recall"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   RecallPriority: "Normal" | "ASAP";
   RecallReminder: { CommlogNum?: number; WebSchedRecallNum?: number; DateTimeSent: string; PatNum: number; LName: string; FName: string; MiddleI: string; Preferred: string; Birthdate?: string | null; AgeYears: number | null; Way: "Commlog" | "OnlineByHand" | "OnlineByItself"; Mode_?: Schemas["CommItemMode"]; CommSource: Schemas["CommItemSource"]; ClinicNum: number | null; RecallNum?: number | null; RecallTypeNum?: number | null; DateDue?: string | null; RecallStatus?: number | null };
   RecallReminderList: { Items: Array<Schemas["RecallReminder"]>; Next: Schemas["NextLink"]; Count: number; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
@@ -1230,6 +1232,7 @@ export interface Schemas {
   RecallTypeUpdate: { Description?: string; DefaultInterval?: Schemas["Interval"]; TimePattern?: string; Procedures?: string; AppendToSpecial?: boolean };
   ReceivableAccount: { PatNum: number; LName: string; FName: string; MiddleI: string; Preferred: string; ClinicNum: number | null; PriProv: number | null; BillingType: number | null; Bal_0_30: number; Bal_31_60: number; Bal_61_90: number; BalOver90: number; BalTotal: number; InsEst: number; PayPlanDue: number; DateLastPay: string | null; DateLastProc: string | null; DateBalBegan: string | null; HasInsPending: boolean; HasUnreceivedClaim: boolean; HasUnsentProcs: boolean; HasAddress: boolean; IsAdult: boolean; LastTransType: string | null; LastTransDateTime: string | null; LastStatusType: string | null; LastStatusDateTime: string | null; DateTimeSuspended: string | null; ServiceType: string | null };
   ReceivableAccounts: { Next: Schemas["NextLink"]; Count: number; ServerDateTime: Schemas["ServerDateTime"]; Items: Array<Schemas["ReceivableAccount"]> };
+  RecallUpdate: { PatNum?: number | null; DateDue?: string | null; RecallInterval?: Schemas["Interval"]; RecallStatus?: number | null; Note?: string; IsDisabled?: boolean; RecallTypeNum?: number | null; DisableUntilBalance?: number; DisableUntilDate?: string | null; Priority?: Schemas["RecallPriority"]; TimePatternOverride?: string };
   RecordKind: "Claim" | "Patient" | "Procedure" | "Appointment" | "Task" | "TaskList" | "Delivery" | "Mailing" | "Era" | "Payment" | "InsPlan" | "Carrier" | "Provider" | "User" | "Clearinghouse" | "ClearinghouseTransaction" | "ClearinghouseReport" | "ClearinghouseBatch" | "EligibilityInquiry" | "WorkflowJob" | "WorkflowRun" | "PayPlan" | "Deposit" | "EForm" | "Document" | "Statement" | "StatementMailing" | "Adjustment" | "Clinic" | "RecallType" | "SchedulingRule" | "CardTransaction" | "Supply" | "Mount" | "InsPayment" | "Sheet";
   RecordReference: { Kind: Schemas["RecordKind"]; Num: number; Text: string; Name?: string; Withheld?: boolean; Short?: string; Subject?: string; PatNum?: number; IsGone?: boolean };
   RecordUseKind: "Patients" | "Allergies" | "Subscribers" | "ReferredTo" | "ReferredFrom" | "Custom" | "PlansFeeSched" | "PlansCopay" | "PlansAllowed" | "PlansManual" | "Plans" | "Recalls" | "Entries" | "FutureAppointments";
@@ -1907,6 +1910,7 @@ export interface Operations {
   createProviderUsers: { Body: { UserGroupNums: Array<number>; Items: Array<{ ProvNum: number; PasswordHash?: Schemas["UserodPasswordHash"]; IsStrong?: boolean }> }; Answer: Schemas["ProviderUsersCreated"] };
   createReactivation: { Body: Schemas["ReactivationCreate"]; Answer: Schemas["Reactivation"] };
   createRecallAppointment: { Body: { PatNum: number; RecallNum?: number | null; AptDateTime?: string | null; Op?: number | null; FitPlace?: boolean; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
+  createRecall: { Body: Schemas["RecallCreate"]; Answer: Schemas["Recall"] };
   createRecallType: { Body: Schemas["RecallTypeCreate"]; Answer: Schemas["RecallType"] };
   createReferral: { Body: Schemas["ReferralNew"]; Answer: Schemas["Referral"] };
   createRxPat: { Body: Schemas["RxPatNew"]; Answer: Schemas["RxPat"] };
@@ -2037,6 +2041,7 @@ export interface Operations {
   deleteProcedures: { Body: { ProcNums: Array<number>; Source: "Chart" | "TreatmentPlan" | "Appointment"; AptNum?: number; ETags?: Schemas["ProcedureETags"]; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["ProceduresDeleted"] };
   deleteProgram: { Path: { ProgramNum: number }; Answer: undefined };
   deleteReactivation: { Path: { ReactivationNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteRecall: { Path: { RecallNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteRecallTypeRecalls: { Path: { RecallTypeNum: number }; Answer: { RecallsDeleted: number } };
   deleteReferral: { Path: { ReferralNum: number }; Answer: undefined };
   deleteRepeatCharge: { Path: { RepeatChargeNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -2281,6 +2286,7 @@ export interface Operations {
   getProviderWhole: { Path: { ProvNum: number }; Answer: Schemas["ProviderWhole"] };
   getReactivation: { Path: { ReactivationNum: number }; Answer: Schemas["Reactivation"] };
   getProcedureInsuranceHistoryEdit: { Query: { PatNum: number; InsSubNum: number }; Answer: Schemas["ProcedureInsuranceHistoryEdit"] };
+  getRecall: { Path: { RecallNum: number }; Answer: Schemas["Recall"] };
   getRecallSynchProgress: { Answer: Schemas["RecallSynchProgress"] };
   getRecallType: { Path: { RecallTypeNum: number }; Answer: Schemas["RecallType"] };
   getRecallUndoCount: { Query: { Date: string }; Answer: Schemas["CommlogUndoCount"] };
@@ -2827,7 +2833,9 @@ export interface Operations {
   startEmailAddressSignIn: { Path: { EmailAddressNum: number }; Body: Schemas["EmailSignInRequest"]; Answer: Schemas["EmailSignIn"] };
   startFeeToolRun: { Body: Schemas["FeeToolRunStart"]; Answer: Schemas["FeeToolRun"] };
   startPatient: { Body: { From: "SelectPatient" | "FamilyModule"; JoinPatNum?: number; LName?: string; FName?: string; Birthdate?: string | null; ClinicNum?: number | null; PriProv?: number | null }; Answer: Schemas["Patient"] };
+  switchRecallType: { Path: { RecallNum: number }; Body: { RecallTypeNum?: number | null }; Answer: Schemas["Recall"] };
   synchAllRecalls: { Answer: Schemas["RecallSynchProgress"] };
+  synchRecalls: { Body: { PatNum: number }; Answer: Schemas["RecallList"] };
   synchronizeTreatPlans: { Body: { PatNum: number; StoreEstimates?: boolean; SortByTooth?: boolean | null }; Answer: Schemas["TreatPlansInStep"] };
   takeClaimEditLock: { Path: { ClaimNum: number }; Body: Omit<Schemas["ClaimEditLockRequest"], "ComputerName">; Answer: Schemas["ClaimEditLockAnswer"] };
   takeImageOutOfMount: { Path: { MountNum: number }; Body: { Document: Schemas["ImageSeen"] }; Answer: Schemas["MountImagesPlaced"] };
@@ -2928,6 +2936,7 @@ export interface Operations {
   updateProcedureGroupNote: { Path: { ProcNum: number }; Body: Schemas["ProcedureGroupNoteSave"]; Answer: Schemas["ProcedureGroupNote"] };
   updateProcedures: { Body: { ProcNums: Array<number>; ProcDate?: string; ProvNum?: number; ClinicNum?: number; Source?: "EditAll" | "EditClaim"; PlaceService?: Schemas["PlaceOfService"]; Prosthesis?: "I" | "R"; DateOriginalProsth?: string | null; ETags?: Schemas["ProcedureETags"]; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["ProceduresWritten"] };
   updateReactivation: { Path: { ReactivationNum: number }; Body: Schemas["ReactivationUpdate"]; Answer: Schemas["Reactivation"] };
+  updateRecall: { Path: { RecallNum: number }; Body: Schemas["RecallUpdate"]; Answer: Schemas["Recall"] };
   updateRecallType: { Path: { RecallTypeNum: number }; Body: Schemas["RecallTypeUpdate"]; Answer: Schemas["RecallType"] };
   updateReferral: { Path: { ReferralNum: number }; Body: Schemas["ReferralChange"]; Answer: Schemas["Referral"] };
   updateRepeatChargeAmounts: { Body: { ProcCode: string; ChargeAmt: number; NewChargeAmt: number; SuperFamilyHead?: number | null; DateStartFrom?: string | null; Which?: "Enabled" | "Disabled" | "Both"; PreviewOnly?: boolean }; Answer: Schemas["RepeatChargeAmountsChanged"] };
@@ -3141,6 +3150,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createProviderUsers: ["POST", "/userods/CreateForProviders"],
   createReactivation: ["POST", "/reactivations"],
   createRecallAppointment: ["POST", "/appointments/Recall"],
+  createRecall: ["POST", "/recalls"],
   createRecallType: ["POST", "/recalltypes"],
   createReferral: ["POST", "/referrals"],
   createRxPat: ["POST", "/rxpats"],
@@ -3271,6 +3281,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteProcedures: ["POST", "/procedurelogs/Remove"],
   deleteProgram: ["DELETE", "/programs/{ProgramNum}"],
   deleteReactivation: ["DELETE", "/reactivations/{ReactivationNum}"],
+  deleteRecall: ["DELETE", "/recalls/{RecallNum}"],
   deleteRecallTypeRecalls: ["POST", "/recalltypes/{RecallTypeNum}/DeleteRecalls"],
   deleteReferral: ["DELETE", "/referrals/{ReferralNum}"],
   deleteRepeatCharge: ["DELETE", "/repeatcharges/{RepeatChargeNum}"],
@@ -3515,6 +3526,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getProviderWhole: ["GET", "/providers/{ProvNum}/Whole"],
   getReactivation: ["GET", "/reactivations/{ReactivationNum}"],
   getProcedureInsuranceHistoryEdit: ["GET", "/procedurelogs/InsuranceHistory/Edit"],
+  getRecall: ["GET", "/recalls/{RecallNum}"],
   getRecallSynchProgress: ["GET", "/recalls/SynchAll"],
   getRecallType: ["GET", "/recalltypes/{RecallTypeNum}"],
   getRecallUndoCount: ["GET", "/commlogs/RecallUndoCount"],
@@ -4061,7 +4073,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   startEmailAddressSignIn: ["POST", "/emailaddresses/{EmailAddressNum}/SignIn"],
   startFeeToolRun: ["POST", "/fees/ToolRuns"],
   startPatient: ["POST", "/patients/Start"],
+  switchRecallType: ["POST", "/recalls/{RecallNum}/SwitchType"],
   synchAllRecalls: ["POST", "/recalls/SynchAll"],
+  synchRecalls: ["POST", "/recalls/Synch"],
   synchronizeTreatPlans: ["POST", "/treatplans/Synchronize"],
   takeClaimEditLock: ["POST", "/claims/{ClaimNum}/TakeEditLock"],
   takeImageOutOfMount: ["POST", "/mounts/{MountNum}/TakeOut"],
@@ -4162,6 +4176,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateProcedureGroupNote: ["POST", "/procedurelogs/{ProcNum}/GroupNote"],
   updateProcedures: ["POST", "/procedurelogs/EditAll"],
   updateReactivation: ["PUT", "/reactivations/{ReactivationNum}"],
+  updateRecall: ["PUT", "/recalls/{RecallNum}"],
   updateRecallType: ["PUT", "/recalltypes/{RecallTypeNum}"],
   updateReferral: ["PUT", "/referrals/{ReferralNum}"],
   updateRepeatChargeAmounts: ["POST", "/repeatcharges/ChangeAmounts"],

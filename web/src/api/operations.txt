@@ -166,6 +166,7 @@ createProcedures
 createProviderUsers
 createReactivation
 createRecallAppointment
+createRecall
 createRecallType
 createReferral
 createRxPat
@@ -296,6 +297,7 @@ deleteProcedureGroupNote
 deleteProcedures
 deleteProgram
 deleteReactivation
+deleteRecall
 deleteRecallTypeRecalls
 deleteReferral
 deleteRepeatCharge
@@ -540,6 +542,7 @@ getProgramWhole
 getProviderWhole
 getReactivation
 getProcedureInsuranceHistoryEdit
+getRecall
 getRecallSynchProgress
 getRecallType
 getRecallUndoCount
@@ -1086,7 +1089,9 @@ startCardTransaction
 startEmailAddressSignIn
 startFeeToolRun
 startPatient
+switchRecallType
 synchAllRecalls
+synchRecalls
 synchronizeTreatPlans
 takeClaimEditLock
 takeImageOutOfMount
@@ -1187,6 +1192,7 @@ updateProcedureCode
 updateProcedureGroupNote
 updateProcedures
 updateReactivation
+updateRecall
 updateRecallType
 updateReferral
 updateRepeatChargeAmounts

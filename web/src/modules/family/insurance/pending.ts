@@ -46,8 +46,6 @@ export const tidy = (entry: Entry): Entry => ({
   Employer: entry.Employer.trim(),
 });
 
-export const isSame = (one: Entry, other: Entry): boolean => JSON.stringify(one) === JSON.stringify(other);
-
 /** Why it can't be saved, or nothing. */
 export function faultOf(entry: Entry, PatNum: number): string | undefined {
   if (!entry.PatNumSubscriber) return "A subscriber is required.";

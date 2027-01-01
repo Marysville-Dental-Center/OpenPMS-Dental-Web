@@ -11,7 +11,6 @@ import {
   type Entry,
   entryOf,
   faultOf,
-  isSame,
   plansLike,
   sameInsurance,
   tidy,
@@ -206,11 +205,10 @@ const entry = (more: Partial<Entry> = {}): Entry => ({ ...entryOf(entered), ...m
 const carrier = (CarrierNum: number, CarrierName: string, IsHidden = false) =>
   ({ CarrierNum, CarrierName, IsHidden }) as never;
 
-test("what is saved has no spaces around it, and the ID no dashes: that alone is a change", () => {
+test("what is saved has no spaces around it, and the ID no dashes: as the API keeps it", () => {
   const typed = entry({ SubscriberID: " SI-004 419 ", CarrierName: " Test Insurance " });
   expect(tidy(typed)).toMatchObject({ SubscriberID: "SI004419", CarrierName: "Test Insurance" });
-  expect(isSame(tidy(typed), tidy(entry()))).toBe(true);
-  expect(isSame(tidy(entry({ Phone: "1" })), tidy(entry()))).toBe(false);
+  expect(tidy(typed)).toEqual(tidy(entry()));
 });
 
 test("the subscriber, the ID and the relationship have to fit together", () => {

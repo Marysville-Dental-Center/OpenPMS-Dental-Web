@@ -36,7 +36,7 @@ export function Adjustments({ PatNum, coverage }: { PatNum: number; coverage: Co
   };
   const form = (now?: Adjustment) => (
     <Form
-      key={now?.ETag ?? "new"}
+      key={now?.ClaimProcNum ?? "new"}
       ids={{ PatNum, PlanNum, InsSubNum }}
       {...(now && { now })}
       onDone={done}
@@ -94,7 +94,7 @@ export function Adjustments({ PatNum, coverage }: { PatNum: number; coverage: Co
 
 function Form({
   ids,
-  now,
+  now: given,
   onDone,
   onCancel,
 }: {
@@ -103,6 +103,8 @@ function Form({
   onDone: () => void;
   onCancel: () => void;
 }) {
+  // As it was when it was opened: a newer one must not be overwritten.
+  const [now] = useState(given);
   const today = useToday();
   const ask = useAsk();
   const create = useSave("createInsuranceAdjustment");

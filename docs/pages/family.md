@@ -506,7 +506,7 @@ Panel from the right, one at a time: patient-edit, family-changes, patient-recal
 - **Insurance** (`coverage.ts`) shows each coverage in short, with what is left of the yearly maximum from `getPatientInsuranceSummary`. The page doesn't
   work it out: what was paid and what is pending are taken off. Insurance that waits to be taken over and a discount plan stand there too. When it can't be read, the rest of the page is there all the same.
   Everything of part 1, Insurance Plans, is at [`patient-insurance`](patient-insurance.md), behind All of insurance; 11 to 14 open its panels from here too.
-- **Recall and Referrals** (`lines.ts`): a line for each, with Scheduled or Not scheduled, and with the status of a patient who was referred out; notes and
+- **Recall and Referrals** (`lines.ts`), Open on Recall being [`patient-recall`](patient-recall.md): a line for each, with Scheduled or Not scheduled, and with the status of a patient who was referred out; notes and
   the phone number below.
 - **Patient fields** (`app/fields`, also for the ortho chart and the appointment) are changed in place: click or Enter, type, Enter saves, Esc leaves it as it was; for a finger there are two buttons. A box to tick
   is saved at once. All of the practice's fields are shown, also empty ones. If a colleague was faster, what is stored now stands beside what was typed.

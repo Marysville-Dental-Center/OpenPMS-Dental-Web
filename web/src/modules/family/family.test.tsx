@@ -214,9 +214,9 @@ test("the menu of a member goes by keyboard, and says what comes later or which 
 
   // Without the permission a button stands in the "..." of its card.
   expect(within(await card("Contact")).queryByRole("button", { name: "Edit" })).toBeNull();
-  const recalls = within(await card("Recall")).getByRole("button", { name: "Open" });
-  expect(recalls.getAttribute("aria-disabled")).toBe("true");
-  expect(recalls.parentElement?.textContent).toContain("Not here yet");
+  const referrals = within(await card("Referrals")).getByRole("button", { name: "Open" });
+  expect(referrals.getAttribute("aria-disabled")).toBe("true");
+  expect(referrals.parentElement?.textContent).toContain("Not here yet");
   const remove = within(await more("More for the super family")).getByRole("menuitem", { name: /Remove/ });
   expect(remove.textContent).toContain("Patient Edit");
 });

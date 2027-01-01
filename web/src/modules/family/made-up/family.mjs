@@ -152,9 +152,11 @@ export const lists = {
   FieldDefLinks: [],
   RecallTypes: [
     { RecallTypeNum: 1, Description: "Prophy", DefaultInterval: { Months: 6 }, TimePattern: "", Procedures: "" },
-    { RecallTypeNum: 2, Description: "X-rays", DefaultInterval: { Months: 6 }, TimePattern: "", Procedures: "" },
-    { RecallTypeNum: 3, Description: "Perio", DefaultInterval: { Months: 6 }, TimePattern: "", Procedures: "" },
+    { RecallTypeNum: 2, Description: "X-rays", DefaultInterval: { Years: 2 }, TimePattern: "", Procedures: "" },
+    { RecallTypeNum: 3, Description: "Perio", DefaultInterval: { Months: 3 }, TimePattern: "", Procedures: "" },
+    { RecallTypeNum: 4, Description: "Night guard check", DefaultInterval: { Years: 1 }, TimePattern: "", Procedures: "" },
   ],
+  RecallTriggers: [1, 2, 3].map((one) => ({ RecallTriggerNum: one, RecallTypeNum: one, CodeNum: one })),
   CovCats: [
     { CovCatNum: 1, Description: "General", CovOrder: 0, EbenefitCat: "General" },
     { CovCatNum: 2, Description: "Diagnostic", CovOrder: 1, EbenefitCat: "Diagnostic" },
@@ -347,6 +349,17 @@ const payorTypes = [
 ];
 const etagOf = (number, version) => `"${number}-${version}"`;
 const without = ({ version, ...row }) => row;
+/** As `recalls` says it, with a version for each. */
+const stamped = (row) => {
+  row.version = (row.version ?? 0) + 1;
+  row.DateTStamp = `2027-01-01T08:00:${String(row.version % 60).padStart(2, "0")}-08:00`;
+  return row;
+};
+for (const row of recalls) {
+  row.DateDueCalc = row.DateDue;
+  row.Priority = "Normal";
+  stamped(row);
+}
 
 const clone = { LName: "Demo", FName: "Ines", MiddleI: "M", Preferred: "", PatStatus: "Patient", ClinicNum: null };
 const own = {
@@ -439,7 +452,7 @@ function familyOf(PatNum, patients, has, refuse) {
     Family: { Guarantor, SuperFamily, Members },
     MemberFacts: Members.map((one) => ({ PatNum: one.PatNum, ...ageOf(one.Birthdate), IsMerged: false })),
     OtherPatients: [],
-    Recalls: recalls.filter((one) => Members.some((member) => member.PatNum === one.PatNum)),
+    Recalls: recalls.filter((one) => Members.some((member) => member.PatNum === one.PatNum)).map(without),
     PatFields: fields.map(without),
     PayorType: PayorType ? without(PayorType) : null,
     ETags: fields.map((one) => ({
@@ -622,6 +635,53 @@ export function familyAnswers(patients, refuse) {
       may,
       withScreen,
     }),
+    [
+      /^GET \/api\/v1\/recalls\/(\d+)$/,
+      ({ answer }, _, number) => {
+        const row = recalls.find((one) => one.RecallNum === Number(number));
+        if (!row) throw refuse(404, "not_found", "It is gone");
+        answer.setHeader("ETag", etagOf(number, row.version));
+        return without(row);
+      },
+    ],
+    [
+      /^POST \/api\/v1\/recalls\/Synch$/,
+      ({ given }) => ({ Items: recalls.filter((one) => one.PatNum === given.PatNum).map(without), Next: null }),
+    ],
+    [
+      /^POST \/api\/v1\/recalls$/,
+      (from) => {
+        const RecallNum = Math.max(...recalls.map((one) => one.RecallNum)) + 1;
+        const { PatNum, RecallTypeNum, DateDue = null, ...more } = from.given;
+        const interval = lists.RecallTypes.find((one) => one.RecallTypeNum === RecallTypeNum).DefaultInterval;
+        recalls.push(stamped(recallOf(RecallNum, PatNum, RecallTypeNum, DateDue, { RecallInterval: interval, ...more })));
+        return withScreen(from, without(recalls.at(-1)));
+      },
+    ],
+    [
+      /^POST \/api\/v1\/recalls\/(\d+)\/SwitchType$/,
+      (from, _, number) => {
+        const row = recalls.find((one) => one.RecallNum === Number(number));
+        const { RecallTypeNum } = from.given;
+        const { DefaultInterval } = lists.RecallTypes.find((one) => one.RecallTypeNum === RecallTypeNum);
+        stamped(Object.assign(row, { RecallTypeNum, RecallInterval: DefaultInterval }));
+        return withScreen(from, without(row));
+      },
+    ],
+    [
+      /^PUT \/api\/v1\/recalls\/(\d+)$/,
+      (from, _, number) => {
+        const row = recalls[changing(recalls, "RecallNum", number, from.request, refuse)];
+        return withScreen(from, without(stamped(Object.assign(row, from.given))));
+      },
+    ],
+    [
+      /^DELETE \/api\/v1\/recalls\/(\d+)$/,
+      (from, _, number) => {
+        recalls.splice(changing(recalls, "RecallNum", number, from.request, refuse), 1);
+        return withScreen(from);
+      },
+    ],
     ...saves("patfields", patFields, "PatFieldNum"),
     ...saves("payortypes", payorTypes, "PayorTypeNum"),
   ];

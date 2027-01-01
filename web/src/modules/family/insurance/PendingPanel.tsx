@@ -28,6 +28,7 @@ import {
   type Option,
   Options,
 } from "./FamilyPanel";
+import { changedText, isChanged, useDraft } from "../useDraft";
 import styles from "./Insurance.module.css";
 import {
   carriersLike,
@@ -35,7 +36,6 @@ import {
   type Entry,
   entryOf,
   faultOf,
-  isSame,
   plansLike,
   sameInsurance,
   tidy,
@@ -73,12 +73,10 @@ function Loaded(props: LoadedProps) {
     return (
       <Form
         {...props}
-        key={read.data.etag ?? ""}
-        now={read.data.data}
-        etag={read.data.etag}
+        read={read.data}
         carriers={lists.Carriers}
         employers={lists.Employers}
-        onReread={() => void read.refetch()}
+        newest={async () => (await read.refetch()).data}
       />
     );
   const trouble = read.error ?? error;
@@ -101,16 +99,20 @@ function Loaded(props: LoadedProps) {
 
 type Rows = NonNullable<ReturnType<typeof useLists<"Carriers" | "Employers">>["lists"]>;
 
-interface FormProps extends LoadedProps {
-  now: Schemas["InsPending"];
+interface Stored {
+  data: Schemas["InsPending"];
   etag: string | null;
+}
+
+interface FormProps extends LoadedProps {
+  read: Stored;
   carriers: Rows["Carriers"];
   employers: Rows["Employers"];
-  onReread: () => void;
+  newest: () => Promise<Stored | undefined>;
 }
 
 function Form(props: FormProps) {
-  const { answer, onScreen, onClose, InsPendingNum, now, etag, carriers, employers, onReread } = props;
+  const { answer, onScreen, onClose, InsPendingNum, read, carriers, employers, newest } = props;
   const { PatNum } = answer;
   const { missing } = useRights();
   const needs = missing("InsPlanEdit");
@@ -122,10 +124,9 @@ function Form(props: FormProps) {
   const convert = useSave("convertInsPending");
   const remove = useSave("deleteInsPending");
 
-  const before = useMemo(() => entryOf(now), [now]);
-  const [entry, setEntry] = useState(before);
+  const form = useDraft(read, entryOf);
+  const { now, draft: entry, setDraft: setEntry, isUnsaved } = form;
   const [fault, setFault] = useState<string | null>(null);
-  const isUnsaved = !isSame(tidy(entry), tidy(before));
   useUnsaved(isUnsaved);
   const change = (part: Partial<Entry>) => {
     setFault(null);
@@ -176,17 +177,20 @@ function Form(props: FormProps) {
     onScreen.reread();
     return false;
   };
-  /** The version for what follows, or nothing when it didn't work. */
-  const save = async (): Promise<{ etag: string | null } | null> => {
-    if (!check(faultOf(entry, PatNum))) return null;
-    if (!isUnsaved) return { etag };
-    const saved = await store.save(
-      { Path: { InsPendingNum }, Body: tidy(entry) },
-      { etag, screens: [onScreen.screen] },
-    );
-    if (saved.ok) return saved;
-    failed(saved.error);
-    return null;
+  const save = async (): Promise<boolean> => {
+    if (!check(faultOf(entry, PatNum))) return false;
+    if (!isUnsaved) return true;
+    const options = { etag: form.etag, screens: [onScreen.screen] };
+    const saved = await store.save({ Path: { InsPendingNum }, Body: tidy(entry) }, options);
+    if (saved.ok) {
+      form.begin(saved);
+      return true;
+    }
+    const newer = isChanged(saved.error) ? await newest() : undefined;
+    if (!newer) return failed(saved.error);
+    form.goOnWith(newer);
+    setFault(changedText);
+    return false;
   };
   const saveOnly = async () => {
     if (await save()) onClose();
@@ -212,8 +216,6 @@ function Form(props: FormProps) {
     );
     if (!done.ok) {
       failed(done.error);
-      // What was typed is saved by now.
-      if (!isGone(done.error) && isUnsaved) onReread();
       return;
     }
     tell({ kind: "done", text: convertedText(done.data) });
@@ -222,7 +224,7 @@ function Form(props: FormProps) {
   const deleteNow = async () => {
     const question = { title: "Delete this pending insurance?", text: "What the patient entered is then gone." };
     if (!(await ask({ ...question, yes: "Delete", isDanger: true }))) return;
-    const gone = await remove.save({ Path: { InsPendingNum } }, { etag, screens: [onScreen.screen] });
+    const gone = await remove.save({ Path: { InsPendingNum } }, { etag: form.etag, screens: [onScreen.screen] });
     if (gone.ok) onClose();
     else failed(gone.error);
   };

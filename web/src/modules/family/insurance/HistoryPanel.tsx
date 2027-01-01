@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Insurance history: the last two dates of exams, cleanings, X-rays and so on, for what a plan pays only now and then.
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { useUnsaved } from "../../../app/panel";
@@ -15,6 +15,7 @@ import { Fields } from "../../../ui/Field";
 import { Panel } from "../../../ui/Panel";
 import { Empty, Loading } from "../../../ui/States";
 import type { OnScreen } from "../data";
+import { useDraft } from "../useDraft";
 import { Cancel, faultText, NotNow } from "./FamilyPanel";
 import { changesOf, datesOf, isDoneHere, places, rowKey, type Typed } from "./history-dates";
 import styles from "./Insurance.module.css";
@@ -23,6 +24,7 @@ type Edit = Schemas["ProcedureInsuranceHistoryEdit"];
 type Shown = Schemas["ProcedureInsuranceHistoryRow"]["Dates"][number];
 
 const title = "Insurance history";
+const datesIn = ({ Rows }: Edit) => datesOf(Rows);
 
 interface Props {
   PatNum: number;
@@ -33,19 +35,14 @@ interface Props {
 
 export function HistoryPanel(props: Props) {
   const { PatNum, InsSubNum, onClose } = props;
-  const [said, setSaid] = useState<string | null>(null);
   const read = useApi("getProcedureInsuranceHistoryEdit", { Query: { PatNum, InsSubNum } });
   if (read.data)
     return (
       <Form
-        key={JSON.stringify(read.data.data.Rows)}
         {...props}
-        now={read.data.data}
-        said={said}
-        onSaid={(text) => {
-          setSaid(text);
-          void read.refetch();
-        }}
+        // It has no version of its own.
+        read={{ data: read.data.data, etag: JSON.stringify(read.data.data.Rows) }}
+        newest={async () => (await read.refetch()).data?.data}
       />
     );
   return (
@@ -67,12 +64,12 @@ function Form({
   InsSubNum,
   onScreen,
   onClose,
-  now,
-  said,
-  onSaid,
-}: Props & { now: Edit; said: string | null; onSaid: (text: string) => void }) {
+  read,
+  newest,
+}: Props & { read: { data: Edit; etag: string }; newest: () => Promise<Edit | undefined> }) {
+  const { now, draft: dates, setDraft: setDates, begin } = useDraft(read, datesIn);
   const { Rows } = now;
-  const [dates, setDates] = useState(() => datesOf(Rows));
+  const [said, setSaid] = useState<string | null>(null);
   const [fault, setFault] = useState<{ text: string; key?: string } | null>(null);
   const { save, isSaving } = useSave("saveProcedureInsuranceHistory");
   const saveAsking = useSaveAsking();
@@ -106,9 +103,14 @@ function Form({
     }
     const { Warnings } = saved.data;
     // What wasn't saved is there to be read.
-    if (Warnings.length > 0) onSaid(Warnings.join("\n"));
-    else onClose();
-    return Warnings.length === 0;
+    if (Warnings.length === 0) {
+      onClose();
+      return true;
+    }
+    setSaid(Warnings.join("\n"));
+    const newer = await newest();
+    if (newer) begin({ data: newer, etag: JSON.stringify(newer.Rows) });
+    return false;
   };
 
   const plan = [now.CarrierName, now.GroupName, now.GroupNum && `group ${now.GroupNum}`].filter(Boolean).join(" · ");
@@ -141,8 +143,7 @@ function Form({
         Rows.map((row) => {
           const key = rowKey(row);
           return (
-            <Fragment key={key}>
-              <section className={styles.dates} aria-label={row.Description}>
+              <section key={key} className={styles.dates} aria-label={row.Description}>
                 <h3>
                   <strong>{row.Description}</strong>
                   {!row.HasValidHistProcCode && (
@@ -170,7 +171,6 @@ function Form({
                   })}
                 </Fields>
               </section>
-            </Fragment>
           );
         })
       )}
