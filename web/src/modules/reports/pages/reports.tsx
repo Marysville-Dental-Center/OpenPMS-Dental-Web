@@ -243,6 +243,7 @@ function Elsewhere() {
         <p>All appointment lists, with recall and confirmations</p>
         <p>Labels, letters and postcards: where they are written</p>
         <p>Deposit slips, accounting, sent claims and images: on their own pages</p>
+        <p>Measure Calc, the EHR measures of a provider for a period: in the Windows app, in a patient's EHR window</p>
         <p>User Query and Custom Reports end, as in the Windows app</p>
       </div>
     </Card>

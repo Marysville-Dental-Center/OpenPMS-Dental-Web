@@ -60,7 +60,8 @@ The numbers are those of [parity.md](../parity.md#operations-that-are-missing).
 
 ## Left out
 
-Encryption and Hash. Measure Calc, Quality Meas. and Patient List are about all patients and belong to [Reports](reports.md).
+Encryption and Hash. Measure Calc, Quality Meas. and Patient List are about all patients: Patient List is among the
+[Reports](reports.md), which say that Measure Calc is done in the Windows app. Quality Meas. only says there that the measures of 2027 aren't in the program.
 
 The description of a code of CPT, HCPCS, CVX or RxNorm in Not Performed: the API finds those one at a time. The code is there.
 

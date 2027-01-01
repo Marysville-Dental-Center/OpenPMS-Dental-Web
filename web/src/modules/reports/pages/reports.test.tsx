@@ -35,6 +35,8 @@ test("all reports in their groups, each opening with today", async () => {
   const monthly = screen.getByRole("region", { name: "Monthly" });
   expect(within(monthly).getByRole("img", { name: "Favorite" })).toBeTruthy();
   expect(screen.getByRole("region", { name: "Lists" }).querySelectorAll("li")).toHaveLength(7);
+  // Its old name leads here.
+  expect(screen.getByText(/^Measure Calc, .* in the Windows app/)).toBeTruthy();
   // An entry with days of its own takes no period along.
   expect((await report("This Month")).getAttribute("href")).toBe("/reports/this-month");
   await expectNoAxeFaults();

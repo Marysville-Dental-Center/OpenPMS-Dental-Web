@@ -46,6 +46,7 @@ Nothing is saved here. The line in the audit trail is written when a report runs
 | Setup | "…" > Setup |
 | Laser Labels | A button at the top right. Graphic Reports stands beside it, from the menu Reports |
 | The note at the foot | The card "Printed in other places" |
+| Measure Calc, Measure Detail | In the Windows app, in a patient's EHR window; the card "Printed in other places" says so |
 | User Query | Ends, as in the Windows app |
 | PW Reports, Business Analytics | Not here yet: they open other programs |
 
