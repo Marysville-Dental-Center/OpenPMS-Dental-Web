@@ -4,6 +4,7 @@
 import { ApiError } from "../../../api/client";
 import type { Operations, Schemas } from "../../../api/types";
 import { troubleOf } from "../../../app/problems";
+import { namedBeside } from "../../../app/recordNames";
 import { isInDoubt } from "../../../app/saving";
 import type { Day } from "../../../ui/dates";
 
@@ -170,7 +171,7 @@ export function postcardWords(error: unknown): string {
     const known = refusalOf(error.code);
     if (known) return known;
     if (error.code === "vendor_refused")
-      return `The postcard service refused this: ${error.problem.detail ?? ""}`.trim();
+      return `The postcard service refused this: ${namedBeside(error.problem, error.problem.detail)}`.trim();
   }
   const { title, text } = troubleOf(error);
   return [title, text].filter(Boolean).join(". ");

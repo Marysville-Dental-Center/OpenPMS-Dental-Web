@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../../api/client";
 import type { Schemas } from "../../api/types";
 import { troubleOf } from "../../app/problems";
+import { namedBeside } from "../../app/recordNames";
 import { useSave } from "../../app/saving";
 import { Empty, Failed, Loading } from "../../ui/States";
 import { listOf, viewOf } from "./changes/shown";
@@ -30,7 +31,10 @@ export function NoteFile({ view }: { view: Schemas["DocumentView"] }) {
   if (code === "note_unreadable")
     return (
       <Empty title="No file can be made of this document's note">
-        <p>{made.error instanceof ApiError && made.error.problem.detail} The document stays as it is.</p>
+        <p>
+          {made.error instanceof ApiError && namedBeside(made.error.problem, made.error.problem.detail)} The document
+          stays as it is.
+        </p>
       </Empty>
     );
   if (code === "no_note_file" || code === "invalid_request")

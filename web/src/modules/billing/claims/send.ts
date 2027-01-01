@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Sending the claims that were chosen: what was found before, what goes together, and what is known afterwards.
 import { ApiError } from "../../../api/client";
-import { named } from "../../../app/recordNames";
+import { named, namedBeside } from "../../../app/recordNames";
 import { isInDoubt } from "../../../app/saving";
-import { namedOfProblem } from "../named";
 import { type Check, type Checks, type Claim, checkOf, claimName, isPaper, missingOf } from "./waiting";
 
 /** One thing that the checks found, as the panel "Problems found before sending" shows it. */
@@ -154,7 +153,7 @@ export function refusedOf(error: unknown, claims: readonly Claim[]): Refused {
     };
   const named = (problem.references ?? []).flatMap(({ kind, num }) => (kind === "Claim" ? [num] : []));
   const off = goneCodes.has(code) ? nums.filter((num) => named.includes(num)) : [];
-  const words = [namedOfProblem(problem) || `${problem.title}.`, ...(isOne ? [] : ["Nothing was sent."])];
+  const words = [namedBeside(problem, problem.detail) || `${problem.title}.`, ...(isOne ? [] : ["Nothing was sent."])];
   if (off.length > 0 && off.length < claims.length) words.push("The other claims are still marked.");
   return { ...result, off, isToCheck: code === "claims_invalid", text: words.join(" ") };
 }

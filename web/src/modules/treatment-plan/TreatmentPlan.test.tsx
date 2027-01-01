@@ -630,7 +630,8 @@ test("Add Procs: a better code is asked about and goes back with the entries; wh
   const replies: unknown[] = [
     {
       code: "question",
-      question: { code: "auto_code", text: "EX003 is better.", choices: [] },
+      question: { code: "auto_code", text: "EX003 is better than procedure #12.", choices: [] },
+      references: [{ kind: "Procedure", num: 12, text: "procedure #12", name: "EX002 on tooth 12" }],
       CodeNum: 3,
       Entry: 0,
       Entries,
@@ -646,7 +647,9 @@ test("Add Procs: a better code is asked about and goes back with the entries; wh
     return new Response(JSON.stringify(body), { status: 409, headers: { "Content-Type": "application/json" } });
   });
   fireEvent.click(panel().getByRole("button", { name: "Add to Plan" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Yes, EX003" }));
+  const yes = await screen.findByRole("button", { name: "Yes, EX003" });
+  expect(screen.getByText("EX003 is better than EX002 on tooth 12.")).toBeTruthy();
+  fireEvent.click(yes);
   await waitFor(() => expect(panel().getByText("The code is hidden.")).toBeTruthy());
   expect(saves()[1]?.body).toMatchObject({
     Picks: saves()[0]?.body && expect.any(Array),

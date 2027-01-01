@@ -76,6 +76,9 @@ test("words, notes, and addresses that may be opened", () => {
   expect(postcardWords(error("vendor_refused", "No such size"))).toBe(
     "The postcard service refused this: No such size",
   );
+  const refused = error("vendor_refused", "No address for patient #912");
+  refused.problem.references = [{ kind: "Patient", num: 912, text: "patient #912", name: "Ines Demo" }];
+  expect(postcardWords(refused)).toBe("The postcard service refused this: No address for Ines Demo");
   expect(recipientNotes({ OutsideUS: 0, IncompleteAddress: 3, SharedCard: 21 })).toBe(
     "3 with an incomplete address skipped; 21 share a household card",
   );

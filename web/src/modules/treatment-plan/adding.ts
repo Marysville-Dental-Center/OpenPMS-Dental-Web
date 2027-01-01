@@ -4,6 +4,7 @@
 import { groupCode } from "../../app/picking/names";
 import type { Picked, PickProblem } from "../../app/picking/server";
 import { readSurfaces } from "../../app/picking/surfaces";
+import { namedBeside } from "../../app/recordNames";
 import type { Numbering } from "../../ui/tooth-chart/teeth";
 import type { Code } from "./lists";
 import { readTeeth } from "./typing";
@@ -164,7 +165,7 @@ export function rowsRefused(problem: PickProblem, of: readonly number[]): Readon
     if (at) say(Number(at), message || "This can't be entered so.");
   }
   if (said.size === 0) {
-    const text = problem.detail || problem.title;
+    const text = namedBeside(problem, problem.detail) || problem.title;
     if (typeof problem.Entry === "number") say(problem.Entries?.[problem.Entry]?.Pick, text);
     else say(problem.Pick, text);
   }

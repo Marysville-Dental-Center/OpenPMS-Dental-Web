@@ -86,5 +86,9 @@ test("a refusal belongs to the row whose pick it is about", () => {
     [7, "Not there."],
   ]);
   expect(said({ Entries, Entry: 2, detail: "The code is hidden." })).toEqual([[9, "The code is hidden."]]);
+  const references = [{ kind: "Procedure", num: 12, text: "procedure #12", name: "EX003 on tooth 3" }];
+  expect(said({ Entries, Entry: 2, detail: "Procedure #12 is there.", references })).toEqual([
+    [9, "EX003 on tooth 3 is there."],
+  ]);
   expect(said({})).toEqual([]);
 });

@@ -8,6 +8,7 @@ import type { Operations, Schemas } from "../../api/types";
 import { readAgain } from "../../app/data";
 import { useTell } from "../../app/notice";
 import type { Entry, Picked, PickProblem } from "../../app/picking/server";
+import { namedBeside } from "../../app/recordNames";
 import { isInDoubt, useSave } from "../../app/saving";
 import { useChoose } from "../../ui/Dialog";
 import { rowsRefused } from "./adding";
@@ -70,7 +71,7 @@ export function useAdding(PatNum: number, lists: Lists) {
         const better = lists.code(problem.CodeNum ?? 0);
         const answer = await choose({
           title: "Change Code?",
-          text: problem.question?.text ?? "",
+          text: namedBeside(problem, problem.question?.text),
           choices: [
             { value: "Yes", label: better ? `Yes, ${better.ProcCode}` : "Yes" },
             ...(lists.needsAutoCode ? [] : [{ value: "No", label: "No" }]),

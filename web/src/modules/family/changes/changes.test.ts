@@ -54,6 +54,16 @@ test("what has to be deleted first is listed; eForms and images with their numbe
   ];
   const error = new ApiError({ type: "", title: "In use", status: 409, code: "in_use", Kinds }, null);
   expect(inUseText(error)).toMatch(/following data: Appointments, Images: 3$/);
+  const references = [{ kind: "Claim", num: 456, text: "claim #456", name: "the claim of 9/5/2026" } as const];
+  const other = {
+    type: "",
+    title: "In use",
+    status: 409,
+    code: "in_use",
+    detail: "A payment on claim #456",
+    references,
+  };
+  expect(inUseText(new ApiError(other, null))).toMatch(/following data: A payment on the claim of 9\/5\/2026$/);
 });
 
 const clinics = [1, 2, 3].map((ClinicNum) => ({ ClinicNum, ItemOrder: 3 - ClinicNum, IsHidden: false })) as never;

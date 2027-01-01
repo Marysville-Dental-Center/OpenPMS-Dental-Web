@@ -55,7 +55,10 @@ const patients = [912, 913, 920].map((PatNum) => ({
 /** Of each file that was given, also of one that was refused. */
 const fileKeys: string[] = [];
 /** What the server says to an address in place of the usual: a status and code, or a promise to wait for. */
-const instead = new Map<string, { status: number; code: string } | Promise<void>>();
+const instead = new Map<
+  string,
+  { status: number; code: string; detail?: string; references?: object[] } | Promise<void>
+>();
 const asked: string[] = [];
 /** How each full picture was asked for. */
 const pictures: string[] = [];
@@ -2110,9 +2113,15 @@ test("a note with only an address, or one that can't be read, says so", async ()
     /practice's own server, choose .* in the Windows app.* Otherwise .* import it here/,
   );
   cleanup();
-  instead.set("/api/v1/documents/912012/ConvertNote", { status: 422, code: "note_unreadable" });
+  instead.set("/api/v1/documents/912012/ConvertNote", {
+    status: 422,
+    code: "note_unreadable",
+    detail: "The note of document #912012 can't be read.",
+    references: [{ kind: "Document", num: 912012, text: "document #912012", name: "the film of 9/5/2026" }],
+  });
   start("/patients/912/images?document=912012");
   await screen.findByRole("heading", { name: "No file can be made of this document's note" });
+  expect(main().textContent).toContain("The note of the film of 9/5/2026 can't be read. The document stays as it is.");
   expect(asked.filter((one) => one.endsWith("/ConvertNote"))).toHaveLength(2);
 });
 

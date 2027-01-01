@@ -3,6 +3,7 @@
 import type { ApiError } from "../../../api/client";
 import type { Operations, Schemas } from "../../../api/types";
 import type { ListRows } from "../../../app/lists";
+import { namedBeside } from "../../../app/recordNames";
 import type { Lists } from "../lists";
 import { billingType, clinic, date, feeSchedule, nameFL, spaced } from "../words";
 
@@ -85,7 +86,7 @@ export function inUseText({ problem }: ApiError): string {
   const kinds = (problem.Kinds ?? []).map(({ Kind, Count }) =>
     Kind === "eForms" || Kind === "Images" ? `${Kind}: ${Count}` : Kind,
   );
-  const what = kinds.join(", ") || problem.detail || "";
+  const what = kinds.join(", ") || namedBeside(problem, problem.detail);
   return `You cannot delete this patient without first deleting the following data: ${what}`;
 }
 
