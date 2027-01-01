@@ -8,6 +8,7 @@ import {
   type Appointment,
   type Block,
   type BookLists,
+  colorOfProvider,
   isNote,
   isOfDay,
   lengthOf,
@@ -17,6 +18,7 @@ import {
 } from "../book/answers";
 import { coloredProcedures, nameIn, textOf } from "../book/facts";
 import { asapSlotsIn, asapSlotText, blockoutsIn, hoursIn } from "../book/hours";
+import { mirrorsOf } from "../book/mirrors";
 import { place } from "../book/place";
 import type { View } from "../book/view";
 
@@ -113,6 +115,8 @@ export interface Column {
   /** When somebody works there. */
   hours: readonly { start: number; stop: number }[];
   blockouts: readonly { key: number; start: number; stop: number; text: string; color: number }[];
+  /** Second copies of appointments that stand in another operatory. `isOver`: one of this operatory is there too, and stays readable. */
+  mirrors: readonly { key: string; start: number; stop: number; text: string; color: number; isOver: boolean }[];
 }
 
 const medical = new Set(["MedUrgNote", "PremedFlag"]);
@@ -140,6 +144,12 @@ function columnOf(
     return { key: one.AptNum, start, stop: start + lengthOf(one) };
   };
   const places = place(own.map(times));
+  const mirrors = view.hasMirrors
+    ? appointments
+        .filter((one) => one.AptDateTime?.slice(0, 10) === day)
+        .flatMap((one) => mirrorsOf(one, view.operatories, here))
+        .filter((one) => one.operatory === operatory.OperatoryNum)
+    : [];
   const main = view.facts.filter((one) => one.at === "Main" && one.name !== "ConfirmedColor");
   const provider = lists.Providers.find(
     (one) => one.ProvNum === (operatory.IsHygiene ? operatory.ProvHygienist : operatory.ProvDentist),
@@ -167,6 +177,14 @@ function columnOf(
         appointment,
       };
     }),
+    mirrors: mirrors.map(({ appointment, start, stop, provider: number }) => ({
+      key: `${appointment.AptNum} ${start}`,
+      start,
+      stop,
+      text: `Mirror: ${nameIn(patients.get(appointment.PatNum ?? 0))}\n${appointment.ProcDescript}`,
+      color: colorOfProvider(lists.Providers, number),
+      isOver: own.map(times).some((one) => one.start < stop && one.stop > start),
+    })),
     hours: hoursIn(operatory, here, unassigned).map((one) => ({
       start: minutesOf(one.StartTime),
       stop: minutesOf(one.StopTime),

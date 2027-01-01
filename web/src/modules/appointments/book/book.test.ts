@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
+import { columnsOf } from "../paper/pages";
 import type { Appointment, Block, BookLists, Operatory, Patient } from "./answers";
 import { weekTitle } from "./DateBar";
 import { ageOf, coloredProcedures, labOf, textOf } from "./facts";
@@ -480,4 +481,21 @@ test("a second copy stands where the other provider works, for the time that the
   // At hygiene the dentist is the other one. Of several operatories the first in the practice's order counts.
   expect(shown([], { ...one, IsHygiene: true })[0]).toEqual([3, 490, 500, 1]);
   expect(shown([], { ...one, IsHygiene: true, Op: 3 })).toEqual([]);
+});
+
+test("on paper it stands in that operatory too, and only for a view that shows them", () => {
+  const one = appointment({ IsMirrored: true, PatternSecondary: "//XX////", ProcDescript: "Crown" });
+  const own = lists();
+  const shown = viewFor(own.ApptViews[0]?.ApptViewNum ?? 0, own, []);
+  const operatories = [operatory(1), operatory(3, { ProvHygienist: 2 })];
+  const mirrors = (hasMirrors: boolean) =>
+    columnsOf(["2026-12-31"], {
+      view: { ...shown, operatories, hasMirrors },
+      lists: own,
+      blocks: [],
+      appointments: [one],
+      patients: new Map([[9, patient]]),
+    }).map((column) => column.mirrors.map(({ start, stop, text, isOver }) => [start, stop, text, isOver]));
+  expect(mirrors(true)).toEqual([[], [[490, 500, "Mirror: Sample, 'Annie' Anna B\nCrown", false]]]);
+  expect(mirrors(false)).toEqual([[], []]);
 });

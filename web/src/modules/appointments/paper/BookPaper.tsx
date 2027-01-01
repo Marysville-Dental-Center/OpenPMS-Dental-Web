@@ -136,6 +136,19 @@ export function Page({ at, ...book }: Pages & { at: number }) {
                   style={placed(visit.start, visit.stop)}
                 />
               ))}
+              {column.mirrors.filter(isHere).map(({ key, start, stop, text, color, isOver }) => (
+                <p
+                  key={key}
+                  className={`${styles.blockout} ${styles.mirror}`}
+                  style={{
+                    ...placed(start, stop),
+                    ...(isOver && { left: "50%" }),
+                    ...(setup.colors === "full" && { backgroundColor: tintOf(fromArgb(color) ?? "#808080") }),
+                  }}
+                >
+                  {text}
+                </p>
+              ))}
             </div>
           </div>
         );

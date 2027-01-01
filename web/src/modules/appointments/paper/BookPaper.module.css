@@ -102,3 +102,9 @@
   border: 0.5pt dashed var(--drawn-line);
   font-style: italic;
 }
+
+/* A second copy lies over the visits, and never looks like one */
+.mirror {
+  background: var(--surface-raised);
+  white-space: pre-line;
+}
