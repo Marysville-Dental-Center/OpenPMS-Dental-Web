@@ -252,6 +252,33 @@ test("a family that heads another super family joins only after one has said wha
   ]);
 });
 
+test("a family is found by an inactive member with Select Patient, and the way that was chosen stays", async () => {
+  const finn = { ...carla, PatNum: 441, FName: "Finn", PatStatus: "Inactive" };
+  others["POST /patients/Search"] = (say) =>
+    say(200, { Items: asked.at(-1)?.body?.IncludeInactive === true ? [finn] : [], HasMore: false });
+  others["GET /patients/441/Family"] = (say) => say(200, other);
+  await open();
+  others["POST /patients/913/Move"] = (say) => say(200, person(913, "Ben"));
+  await act("More for Ben Sample", /Move to another family/);
+  const search = await screen.findByRole("combobox", { name: /^Family/ });
+  // The header has a button of the same name, for the patient of all pages.
+  const panel = search.closest("[data-panel]") as HTMLElement;
+  fireEvent.click(within(panel).getByRole("button", { name: "Select Patient" }));
+  fireEvent.change(await screen.findByLabelText("Name, birth date, phone, or number"), { target: { value: "Model" } });
+  await screen.findByText("0 found");
+  fireEvent.click(screen.getByRole("button", { name: "More fields" }));
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Show Inactive Patients" }));
+  fireEvent.doubleClick(await screen.findByRole("gridcell", { name: "Finn" }));
+  // The family's guarantor, and below the others.
+  expect(await screen.findByText("Carla Model")).toBeTruthy();
+  await expectNoAxeFaults();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.click(buttonOfPanel("Move"));
+  expect(await screen.findByText(/Ben Sample is in the family of Carla Model now/)).toBeTruthy();
+  expect(sent("POST /patients/913/Move").map((one) => one.body)).toEqual([{ Guarantor: 441 }]);
+  expect(window.location.pathname).toBe("/patients/912/family");
+});
+
 test("a super family is disbanded after a question; its head's family can't just leave it", async () => {
   more.Family = { Guarantor: 912, SuperFamily: 912, Members: familyOf().Family.Members };
   await open();

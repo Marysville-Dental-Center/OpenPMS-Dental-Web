@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// A family, found by any of its members. Below the field it says whose it is.
+// A family, found by any of its members, in the field or, for one who is inactive or has died, in Select Patient. Below the field it says whose it is.
 import { useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { PatientField } from "../../../app/PatientField";
+import { AskPatient } from "../../../app/SelectPatient";
 import { Mark } from "../../../ui/Mark";
 import { NotNow } from "../insurance/FamilyPanel";
 import { nameFL } from "../words";
@@ -29,17 +30,16 @@ export function ChooseFamily({
   chosen: ReturnType<typeof useChosenFamily>;
   onChange: () => void;
 }) {
+  const take = (value: number | null) => {
+    choose(value);
+    onChange();
+  };
   return (
     <>
-      <PatientField
-        label={label}
-        value={PatNum}
-        required
-        onChange={(value) => {
-          choose(value);
-          onChange();
-        }}
-      />
+      <PatientField label={label} value={PatNum} required onChange={take} />
+      <div>
+        <AskPatient onSelect={take} />
+      </div>
       {family ? <Whose family={family} /> : PatNum !== null && error && <NotNow error={error} onRetry={again} />}
     </>
   );

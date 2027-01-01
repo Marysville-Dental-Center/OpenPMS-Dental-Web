@@ -517,7 +517,7 @@ Panel from the right, one at a time: patient-edit, family-changes, patient-recal
   A link that is hidden for a clinic still shows, until the app knows in which clinic one works.
 - **Buttons and menus** (`card-actions.ts`): each card has its buttons and a `...`. An action whose permission is missing stands in the `...` and names it;
   one that can't be done for another reason stays where it is and says why.
-- Questions are dialogs. A patient (4, 8) is chosen in a field that searches as Select Patient does.
+- Questions are dialogs. A patient (4, 8) is chosen in a field that searches as Select Patient does. The field finds active ones; **Select Patient** below it has the whole search, for a family that is known by somebody inactive or deceased.
 - A color from the practice's definitions is a dot before the value; bold, red and the words ("X", "Disabled") carry the meaning too, never the color alone.
 
 | Phase | What |
