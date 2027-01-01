@@ -574,7 +574,7 @@ impl<'a> Form<'a> {
             }
             FormContent::Choices { label, place, label_width, choices, about } => {
                 let mut room = (x, top, wide);
-                let mut end = top;
+                let mut end;
                 let least = 25.0 * UNIT;
                 let natural = self.label_width(label)? + BETWEEN_CHOICES * UNIT;
                 match place {

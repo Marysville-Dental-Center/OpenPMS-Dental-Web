@@ -16,7 +16,7 @@ use crate::{
     error::PaperError,
     fonts::Fonts,
     grid,
-    layout::{Align, Color, Content, Field, Growth, Layout, MOST_PAGES, legend_font},
+    layout::{Align, Color, Content, Field, Font, Growth, Layout, MOST_PAGES, legend_font},
     text::{Letters, PAPER, SCREEN, TABS},
 };
 use std::{cmp::Ordering, collections::HashSet};
