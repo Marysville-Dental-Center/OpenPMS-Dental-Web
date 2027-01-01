@@ -4,6 +4,7 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Arrangement } from "../../ui/grid/arrange";
+import type { Boxes } from "./paper";
 
 export interface Kept {
   /** Use Ins Max and Deduct. */
@@ -12,18 +13,21 @@ export interface Kept {
   byTooth: boolean | null;
   /** The sums of each group and of all. */
   hasSums: boolean;
+  /** What shows on the paper of a plan. */
+  paper: Boxes;
   /** Which columns show, where and how wide, and which one sorts. */
   columns: Arrangement;
 }
 
-const first: Kept = { isLimited: true, byTooth: null, hasSums: true, columns: {} };
+const first: Kept = { isLimited: true, byTooth: null, hasSums: true, paper: {}, columns: {} };
 const memories = new WeakMap<QueryClient, Kept>();
 
 export function useKept(): readonly [Kept, (change: Partial<Kept>) => void] {
   const memory = useQueryClient();
   const [kept, setKept] = useState<Kept>(() => memories.get(memory) ?? first);
   const keep = (change: Partial<Kept>) => {
-    const next = { ...kept, ...change };
+    // An open panel keeps something too, and doesn't know what was changed beside it.
+    const next = { ...(memories.get(memory) ?? first), ...change };
     memories.set(memory, next);
     setKept(next);
   };

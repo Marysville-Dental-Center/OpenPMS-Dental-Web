@@ -28,7 +28,7 @@ test("priorities, colors and the buttons of other programs", () => {
     ["2", undefined, 1, false],
     ["Old", undefined, 2, true],
   ]);
-  expect(lists.links).toEqual(["Made Up"]);
+  expect(lists.links(912).map(({ text }) => text)).toEqual(["Made Up"]);
   expect([lists.prognosis(21), lists.diagnosis(31), lists.diagnosis(null)]).toEqual(["Good", "W", ""]);
 });
 

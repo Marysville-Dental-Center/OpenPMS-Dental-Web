@@ -26,7 +26,6 @@ import {
   type ActionName,
   arrange,
   builtByNow,
-  notHere,
   rowActions,
   type Situation,
   savedPlanActions,
@@ -40,12 +39,13 @@ import { columnChoices, partsOfRow } from "./choices";
 import { estimateOf, payerOf } from "./estimate";
 import { DiscountForm, HeadingForm } from "./Forms";
 import { chosenFields, hasBothFees, hasTaxColumn } from "./fields";
+import { useFiling } from "./filing";
 import { groupsOf, noPriority } from "./groups";
 import { useKept } from "./kept";
 import type { Lists } from "./lists";
 import { Procedures } from "./Procedures";
-import { paperBody, paperOf } from "./paper";
-import { PlanPaperPanel } from "./planPaper";
+import { type Boxes, paperBody, paperOf, type Usual } from "./paper";
+import { attachedAs, EmailPlanPanel, ofEmail, PlanPaperPanel } from "./planPaper";
 import { chosenPlan } from "./plans";
 import { usePreAuthorizing } from "./preAuthorizing";
 import { decisionForAll, kindOf, type PredetMark, predetMark, useDecide } from "./predetermination";
@@ -167,7 +167,7 @@ function Everything({
   const rowSaves = useRowSaves(PatNum);
   const planSaves = usePlanSaves(PatNum);
   const { decide } = useDecide(PatNum);
-  const { preAuthorize } = usePreAuthorizing(PatNum);
+  const { preAuthorize } = usePreAuthorizing(PatNum, lists);
   const router = useRouter();
   const can = useCan();
   const notStored = useInStep(PatNum, reading.isOld ? undefined : screen, today);
@@ -282,6 +282,19 @@ function Everything({
   };
 
   const paper = plan && paperOf(plan);
+  const usualBoxes: Usual = {
+    ShowFees: true,
+    ShowIns: payer !== null,
+    ShowDiscount: sum.discount !== 0,
+    ShowSubtotals: true,
+    ShowTotals: true,
+    ShowCompleted: lists.showsCompleted,
+    hidden: new Set([
+      ...(lists.hidesInsurance ? (["ShowIns"] as const) : []),
+      ...(lists.isMedical ? (["ShowCompleted"] as const) : []),
+    ]),
+  };
+  const fileCopy = useFiling(PatNum, lists.copyCategories);
   const situation = (these: readonly ProcedureRow[]): Situation => ({
     plan,
     hasActive: screen.TreatPlans.some((one) => one.TPStatus === "Active"),
@@ -318,14 +331,31 @@ function Everything({
       if (commitNote.current && !(await commitNote.current())) return;
       if (lists.asksHeading) setForm({ is: "heading", rows: some });
       else await savePlan(some, plan.Heading);
-    } else if (name === "Sign TP" || name === "Print TP") {
-      // The note is on what is signed.
+    } else if (name === "Sign TP" || name === "Print TP" || name === "Email TP") {
+      // The note is on what is signed, printed and sent.
       if (commitNote.current && !(await commitNote.current())) return;
-      if (name === "Print TP" && paper?.is === "drawn")
-        return void open(
-          <PlanPaperPanel body={paperBody(screen, plan, { isLimited, byTooth, today })} onClose={close} />,
-          { name: `paper ${plan.TreatPlanNum}`, comesBack: true, keepsPage: true },
+      if (name === "Email TP" && paper?.is === "kept")
+        return void openPanel(
+          "email-compose",
+          { PatNum, Attach: [{ name: attachedAs, DocNum: paper.DocNum }], ...ofEmail },
+          { keepsPage: true },
         );
+      if (name !== "Sign TP" && paper?.is === "drawn") {
+        const bodyWith = (boxes: Boxes) => paperBody(screen, plan, { isLimited, byTooth, today }, boxes);
+        const shared = { onFile: fileCopy, onClose: close };
+        return void open(
+          name === "Print TP" ? (
+            <PlanPaperPanel
+              {...{ ...shared, bodyWith, usual: usualBoxes }}
+              first={kept.paper}
+              onBoxes={(boxes) => keep({ paper: boxes })}
+            />
+          ) : (
+            <EmailPlanPanel {...shared} body={bodyWith(kept.paper)} />
+          ),
+          { name: `${name} ${plan.TreatPlanNum}`, comesBack: name === "Print TP", keepsPage: true },
+        );
+      }
       router.history.push(`/treatment-plans/${plan.TreatPlanNum}/sign${name === "Print TP" ? "?copy=1" : ""}`);
     } else if (name === "PreAuthorization") await preAuthorize(these);
     else if (name === "Withdraw Predetermination...") setForm({ is: "withdraw", rows: these });
@@ -408,6 +438,7 @@ function Everything({
     );
   };
 
+  const links = lists.links(PatNum);
   const now = situation(selectedRows);
   const { first, others, atList, atPlans, more } = arrange(now);
   const notes = [
@@ -606,8 +637,7 @@ function Everything({
                 ...more.map((action) =>
                   action.name === "Open" ? { text: "Open", onSelect: openPlan } : entryOf(action, selectedRows),
                 ),
-                ...(lists.links.length > 0 ? (["line"] as const) : []),
-                ...lists.links.map((text) => ({ text, why: notHere, onSelect: () => {} })),
+                ...(links.length > 0 ? (["line", ...links] as const) : []),
               ]}
             >
               More for this plan

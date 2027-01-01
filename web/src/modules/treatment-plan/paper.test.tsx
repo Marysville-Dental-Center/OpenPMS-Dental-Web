@@ -7,7 +7,7 @@ import { newMemory } from "../../app/data";
 import { NoticeProvider } from "../../app/notice";
 import { AskProvider } from "../../ui/Dialog";
 import { planAnswer } from "./invented";
-import { paperBody } from "./paper";
+import { isBoxOn, paperBody, toggled, type Usual } from "./paper";
 import { PlanPaper } from "./planPaper";
 
 const pictureOf = vi.hoisted(() => vi.fn());
@@ -36,6 +36,31 @@ test("a saved plan is as it was saved, another one as it shows", () => {
   expect(later.TreatPlanShow).toEqual({
     ...{ SortByTooth: true, WithoutMax: true, AsOf: "2027-02-01" },
   });
+});
+
+test("the boxes for the paper: untouched they are the server's, and Fees takes the others along", () => {
+  const usual: Usual = {
+    ShowFees: true,
+    ShowIns: true,
+    ShowDiscount: false,
+    ShowSubtotals: true,
+    ShowTotals: true,
+    ShowCompleted: true,
+    hidden: new Set(),
+  };
+  const noFees = toggled({ ShowTotals: false, ShowCompleted: false }, usual, "ShowFees");
+  expect(noFees).toEqual({ ShowFees: false, ShowCompleted: false });
+  const on = (["ShowFees", "ShowIns", "ShowTotals", "ShowCompleted"] as const).map((box) =>
+    isBoxOn(noFees, usual, box),
+  );
+  expect(on).toEqual([false, false, false, false]);
+  expect(isBoxOn({ ShowFees: false }, usual, "ShowCompleted")).toBe(true);
+  const withIns = toggled(noFees, usual, "ShowIns");
+  expect(withIns).toMatchObject({ ShowFees: false, ShowIns: true });
+  expect(toggled({}, usual, "ShowDiscount")).toEqual({ ShowDiscount: true });
+  // Also for a saved plan, whose amounts and order stay as they were saved.
+  const saved = paperBody(of, planAnswer(4, "Saved", "Crown"), { isLimited: false, byTooth: true, today }, withIns);
+  expect(saved.TreatPlanShow).toEqual({ ShowFees: false, ShowCompleted: false, ShowIns: true });
 });
 
 const saves: unknown[] = [];

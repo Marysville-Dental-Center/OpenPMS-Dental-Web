@@ -129,7 +129,7 @@ export function waitsForServer({
 }: Pick<Situation, "plan" | "addsPicked" | "drawsPaper" | "hasPaper" | "whyNoPaper">): string {
   const names = [
     ...(addsPicked ? [] : ["Add Procs"]),
-    ...(drawsPaper || hasPaper || whyNoPaper || !plan ? [] : ["Print TP"]),
+    ...(drawsPaper || hasPaper || whyNoPaper || !plan ? [] : ["Print TP", "Email TP"]),
   ];
   return names.length > 0
     ? `With a later version of the server: ${names.join(", ")}. Until then use the Windows app for this.`
@@ -171,7 +171,7 @@ export const notHere = "In the Windows app.";
 
 /**
  * What this app can do by now. Lab Case, Plan Appt and Schedule open the panel of another place, which says itself when it isn't there yet.
- * Print TP goes by the server and the plan (`drawsPaper`, `hasPaper`). Still missing: Email TP.
+ * Print TP and Email TP go by the server and the plan (`drawsPaper`, `hasPaper`).
  */
 export const builtByNow: ReadonlySet<ActionName> = new Set([
   "PreAuthorization",
@@ -193,9 +193,10 @@ export const builtByNow: ReadonlySet<ActionName> = new Set([
 
 function blocked(name: ActionName, situation: Situation): Blocked {
   // First what no click on this page would change.
-  if (name === "Print TP" && situation.whyNoPaper) return { why: situation.whyNoPaper };
-  const isHere = situation.built.has(name) || (name === "Print TP" && (situation.hasPaper || situation.drawsPaper));
-  if (!isHere) return { why: name === "Print TP" ? comesLater : notHere };
+  const isOfPaper = name === "Print TP" || name === "Email TP";
+  if (isOfPaper && situation.whyNoPaper) return { why: situation.whyNoPaper };
+  const isHere = situation.built.has(name) || (isOfPaper && (situation.hasPaper || situation.drawsPaper));
+  if (!isHere) return { why: isOfPaper ? comesLater : notHere };
   const why = obstacle(name, situation);
   if (why) return { why };
   const { plan, today, rights, discountType } = situation;

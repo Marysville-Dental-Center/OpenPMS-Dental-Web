@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { expect, test } from "vitest";
 import { insured, listsFor, planAnswer, plannedAnswer, savedAnswer, screenAnswer } from "./invented";
+import { firstOf } from "./preAuthorizing";
 import {
   deleteBody,
   deleteQuestion,
@@ -206,4 +208,11 @@ test("a preauthorization goes without the laboratory's rows, which come along by
 test("one on a planned appointment stands in the way of another", () => {
   expect(plannedAlready(plan, rows.slice(0, 2))).toBe(false);
   expect(plannedAlready(plan, rows)).toBe(true);
+});
+
+test("in Canada the first procedures go on a preauthorization with their lab fees, which don't count", () => {
+  const row = (ProcNum: number, ownerNum: number | null = null) => ({ ProcNum, ownerNum });
+  const rows = [row(1), row(11, 1), row(2), row(3), row(33, 3)];
+  expect(firstOf(rows, 2).map(({ ProcNum }) => ProcNum)).toEqual([1, 11, 2]);
+  expect(firstOf(rows, 7)).toEqual(rows);
 });

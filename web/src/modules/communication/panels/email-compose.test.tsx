@@ -522,33 +522,20 @@ test("an address on the web goes as one typed it, whatever the old list of short
   expect(sentOnes()).toHaveLength(1);
 });
 
-test("images of the patient go along, by their number; a paper of a treatment plan can't be made yet, and is named", async () => {
+test("images of the patient go along, by their number", async () => {
   await open({
     PatNum: 912,
     Subject: "Treatment Plan",
     MsgType: "TreatmentPlan",
-    Attach: [
-      { name: "x-ray.jpg", DocNum: 30 },
-      { name: "TreatmentPlan.pdf", paper: { kind: "TreatmentPlan", TreatPlanNum: 5 } },
-    ],
+    Attach: [{ name: "x-ray.jpg", DocNum: 30 }],
   });
   await textField();
-  screen.getByText(/TreatmentPlan.pdf isn't attached. It can't be made here yet/);
-  expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
-  // No other paper is made in its place.
-  expect(asked.some(({ path }) => path.startsWith("/app/papers"))).toBe(false);
   press("Add image");
   const card = await screen.findByRole("button", { name: /Card/ });
   // A mount can't be attached.
   expect(screen.queryByText("Series")).toBeNull();
   fireEvent.click(card);
   press("Send");
-  await screen.findByRole("dialog", { name: "Send it without TreatmentPlan.pdf?" });
-  press("Don't send");
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(sentOnes()).toEqual([]);
-  press("Send");
-  fireEvent.click(await screen.findByRole("button", { name: "Send without it" }));
   await isGone();
   expect(sentOnes()[0]?.body).toMatchObject({
     Subject: "Treatment Plan",
@@ -570,6 +557,31 @@ test("a file that the page has made and given to the API already goes along unde
     MsgType: "PaymentReceipt",
     Attachments: [{ DisplayedFileName: "Receipt.pdf", ActualFileName: "b/78" }],
   });
+});
+
+test("a paper that is made already goes along, and whoever made it hears when the message went out with it", async () => {
+  sends = [1, 2].map(() => ({ status: 200, body: {} }));
+  const onSent = vi.fn();
+  const file = new Blob(["%PDF-1.4 a plan"], { type: "application/pdf" });
+  const paper = { kind: "Made" as const, of: "plan 5", file, onSent };
+  const inputs = { PatNum: 912, Subject: "Treatment Plan", Attach: [{ name: "TreatmentPlan.pdf", paper }] };
+  await open(inputs);
+  await textField();
+  await screen.findByRole("button", { name: "TreatmentPlan.pdf" });
+  // It isn't made a second time.
+  expect(asked.some(({ path }) => path.startsWith("/app/papers"))).toBe(false);
+  press("Send");
+  await isGone();
+  expect(sentOnes()[0]?.body).toMatchObject({ Attachments: [{ DisplayedFileName: "TreatmentPlan.pdf" }] });
+  expect(onSent).toHaveBeenCalledTimes(1);
+  cleanup();
+  await open(inputs);
+  await textField();
+  fireEvent.click(await screen.findByRole("button", { name: "TreatmentPlan.pdf" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Remove" }));
+  press("Send");
+  await isGone();
+  expect(onSent).toHaveBeenCalledTimes(1);
 });
 
 test("to somebody else than the patient; an address that isn't known stays empty", async () => {

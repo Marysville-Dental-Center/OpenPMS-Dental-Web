@@ -46,7 +46,7 @@ export interface PaperProps {
   /** What one should know about this paper: that it has no tooth chart. */
   note?: string | undefined;
   /** After each press of Print: the page asks whether the paper came out, where something depends on it. */
-  onPrint?: (() => void) | undefined;
+  onPrint?: ((file: Blob) => void) | undefined;
   /** After Print: whether it came out, where something counts as sent then. Only the person knows it. In the panel alone. */
   asks?: Asking | undefined;
   /** `missing("…")`, where printing needs a permission of its own. */
@@ -125,9 +125,9 @@ function PaperPanel(props: PaperProps) {
         )}
         <PaperView
           {...props}
-          onPrint={() => {
+          onPrint={(file) => {
             if (asks) setAsked(true);
-            onPrint?.();
+            onPrint?.(file);
           }}
         />
       </div>
@@ -193,7 +193,7 @@ export function PaperView({
   }
   const printed = () => {
     void enter(linesOf("Printed", log, claimForm));
-    onPrint?.();
+    onPrint?.(file);
   };
   return (
     <div ref={place} className={styles.paper}>

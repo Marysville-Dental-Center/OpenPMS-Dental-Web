@@ -21,8 +21,8 @@ export type EmailAttach =
   | { name: string; ActualFileName: string }
   | {
       name: string;
-      paper:
-        | { kind: "TreatmentPlan"; TreatPlanNum: number }
+      paper: /** Made already, by who opens the panel: `of` tells it from others, and `onSent` comes when the message with it went out. */
+        | { kind: "Made"; of: string; file: Blob; onSent?: () => void }
         | { kind: "Statement"; StatementNum: number }
         /** As it is stored: filled, signed, or the PDF that was filed of it. */
         | { kind: "Sheet"; SheetNum: number };

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The practice's lists, as far as this page looks something up in them.
 import { type Lists as AppLists, defsOf, isPrefOn, type ListRows, prefOf } from "../../app/lists";
+import { programLinks } from "../../app/program-links";
 import { type ConsentForm, consentForms } from "../../app/sheets/consents";
 import { fromArgb } from "../../ui/colors";
+import type { MenuEntry } from "../../ui/Menu";
 import type { Numbering } from "../../ui/tooth-chart/teeth";
 
 export const listNames = [
@@ -69,8 +71,8 @@ export interface Lists {
   users: readonly { UserNum: number; UserName: string }[];
   /** None: the practice has chosen nothing. */
   fields: readonly Field[];
-  /** The words on the buttons of other programs. */
-  links: readonly string[];
+  /** The program links that the practice has put here. */
+  links: (PatNum: number) => readonly MenuEntry[];
   /** The practice's consent forms; without any, the one that every practice has. */
   consents: readonly ConsentForm[];
   numbering: Numbering;
@@ -91,6 +93,8 @@ export interface Lists {
   asksHeading: boolean;
   /** A plan that the patient signed is kept as a PDF. */
   keepsSignedCopy: boolean;
+  /** The categories of a patient's images that get a copy of each plan that is printed or e-mailed. */
+  copyCategories: readonly number[];
   /** What a new plan has as its note. */
   planNote: string;
   practiceTitle: string;
@@ -145,7 +149,6 @@ export function listsOf(all: AppLists<(typeof listNames)[number]>): Lists {
   const clinics = finder(all.Clinics, (clinic) => clinic.ClinicNum);
   const carriers = finder(all.Carriers, (carrier) => carrier.CarrierNum);
   const users = finder(all.Userods, (user) => user.UserNum);
-  const programs = finder(all.Programs, (program) => program.ProgramNum);
   const isOn = (name: string) => isPrefOn(all.Prefs, name);
   return {
     priorities: new Map(
@@ -171,9 +174,7 @@ export function listsOf(all: AppLists<(typeof listNames)[number]>): Lists {
     fields: all.DisplayFields.filter((field) => field.Category === "TreatmentPlanModule")
       .sort((one, other) => one.ItemOrder - other.ItemOrder)
       .map((field) => ({ name: field.InternalName, title: field.Description, width: field.ColumnWidth })),
-    links: all.ToolButItems.filter(
-      (item) => item.ToolBar === "TreatmentPlanModule" && programs(item.ProgramNum)?.Enabled,
-    ).map((item) => item.ButtonText),
+    links: (PatNum) => programLinks(all, "TreatmentPlanModule", PatNum),
     consents: consentForms(all.SheetDefs),
     numbering: numberings[Number(prefOf(all.Prefs, "UseInternationalToothNumbers"))] ?? "universal",
     isCanada: prefOf(all.Prefs, "LanguageAndRegion").endsWith("CA"),
@@ -187,6 +188,8 @@ export function listsOf(all: AppLists<(typeof listNames)[number]>): Lists {
     discountPercent: prefOf(all.Prefs, "TreatPlanDiscountPercent"),
     asksHeading: isOn("TreatPlanPromptSave"),
     keepsSignedCopy: isOn("TreatPlanSaveSignedToPdf"),
+    // "R" among the uses of an image category: for treatment plans. None that is hidden.
+    copyCategories: defsOf(all.Defs, "ImageCats").flatMap((one) => (one.ItemValue.includes("R") ? [one.DefNum] : [])),
     planNote: prefOf(all.Prefs, "TreatmentPlanNote"),
     practiceTitle: prefOf(all.Prefs, "PracticeTitle"),
     signBoxes: signBoxesOf(all),

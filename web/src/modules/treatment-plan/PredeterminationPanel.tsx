@@ -72,7 +72,7 @@ function Parts({
   const rights = useRights();
   const { decide, isSaving } = useDecide(screen.PatNum);
   const [trouble, setTrouble] = useState<NotDone | null>(null);
-  const { preAuthorize, isSaving: isAsking } = usePreAuthorizing(screen.PatNum);
+  const { preAuthorize, isSaving: isAsking } = usePreAuthorizing(screen.PatNum, lists);
   const [withdrawn, setWithdrawn] = useState<PredetRow | null>(null);
   const withdrawnState = withdrawn && states.get(withdrawn.ProcNum);
   const [isAll, setAll] = useState(false);

@@ -21,12 +21,13 @@ Read from the Windows app at 87620d5e0 (release 1.0.4).
 
 - **an image of the patient**, `{ name, DocNum }`. The API copies its file;
 - **a file that the page has made** and has given to the API already (`uploadEmailAttach`), `{ name, ActualFileName }`, as the receipt of a card payment; or
-- **a paper that the web server makes**, `{ name, paper: { kind: "Statement", StatementNum } }`, `{ kind: "Sheet", SheetNum }` (as it is stored, or the PDF that was filed of it), or `{ kind: "TreatmentPlan", TreatPlanNum }`. The panel has it made
-  as it opens, gives it to the API (`uploadEmailAttach`), and attaches it under `name`. Nothing is sent or saved before that, and **Show** in its menu shows it. One that fails is named above the
-  message with the reason and **Retry**, and Send asks whether the message shall go without it.
+- **a paper**, `{ name, paper }`. `{ kind: "Statement", StatementNum }` and `{ kind: "Sheet", SheetNum }` (as it is stored, or the PDF that was filed of it) the web server makes as the panel
+  opens. `{ kind: "Made", of, file, onSent }` is there already: `file` is its PDF, and `onSent` comes when the message went out with it. The panel gives it to the API (`uploadEmailAttach`) and
+  attaches it under `name`. Nothing is sent or saved before that, and **Show** in its menu shows it. One that fails is named above the message with the reason and **Retry**, and Send asks
+  whether the message shall go without it.
   - **A statement** is the filed one, else as it is drawn now. That it was sent is for the statement's own panel to save.
-  - **A treatment plan isn't made yet:** the panel says so. Its paper is a sheet, and the web server can only fill a new one from the records, which needn't be what is stored. A plan whose signed
-    copy is kept comes by its `DocNum`. What is made of what stands in one place (`paperOf` in `email/papers.ts`).
+  - **A treatment plan** the page [Treatment Plan](treatment-plan.md#print-tp-email-tp) makes itself, as its tooth chart is drawn there, and files a copy when it was sent. A plan whose signed
+    copy is kept comes by its `DocNum`.
 
 ## Writing
 
@@ -109,7 +110,6 @@ State, From, To, CC, BCC, who sent it, the text and the attachments. A received 
 |---|---|
 | Edit HTML with pictures, links and tables; templates that are formatted; a formatted draft | They come with the editor for formatted text. The entries say so |
 | The look of a formatted message | It would need a frame that the web server allows for it alone |
-| The paper of a treatment plan, and of any stored sheet | [How it is opened](#how-it-is-opened) |
 | Show in, for a plain draft | Until it is sent it can be hidden in the Windows app only |
 | A mount as an attachment | [E1](../parity.md#operations-that-are-missing) |
 | Direct Message, Signed, and opening an encrypted message | They come later. The entries say so |

@@ -24,23 +24,53 @@ export interface Shown {
   today: string;
 }
 
+/** The boxes of the tab Show, for the paper: on the screen one chooses columns. Left out: what the API does by itself. */
+export const boxNames = {
+  ShowFees: "Fees",
+  ShowIns: "Insurance Estimates",
+  ShowDiscount: "Discount",
+  ShowSubtotals: "Subtotals",
+  ShowTotals: "Totals",
+  ShowCompleted: "Graphical Completed Tx",
+} as const;
+export type Box = keyof typeof boxNames;
+export type Boxes = Partial<Record<Box, boolean>>;
+
+/** How the boxes stand when nobody has touched them: of this patient, this plan and this practice. */
+export interface Usual extends Record<Box, boolean> {
+  /** The practice hides insurance, or it is a medical one without a tooth chart: then the box isn't there. */
+  hidden: ReadonlySet<Box>;
+}
+export const isBoxOn = (boxes: Boxes, usual: Usual, box: Box): boolean =>
+  boxes[box] ?? (usual[box] && (box === "ShowFees" || box === "ShowCompleted" || boxes.ShowFees !== false));
+
+/** Fees takes the others along, as in the Windows app: what goes on with it is only what has something to show. */
+export function toggled(boxes: Boxes, usual: Usual, box: Box): Boxes {
+  const isOn = !isBoxOn(boxes, usual, box);
+  if (box !== "ShowFees") return { ...boxes, [box]: isOn };
+  const { ShowCompleted } = boxes;
+  return { ...(ShowCompleted !== undefined && { ShowCompleted }), ShowFees: isOn };
+}
+
 /** What `fillSheet` takes for the paper of a plan: with the amounts and the order that one sees. */
 export function paperBody(
   { PatNum, AsOf, Patient }: Pick<Screen, "PatNum" | "AsOf"> & { Patient: Pick<Screen["Patient"], "ClinicNum"> },
   plan: Pick<Plan, "TreatPlanNum" | "TPStatus">,
   { isLimited, byTooth, today }: Shown,
+  boxes: Boxes = {},
 ) {
   return {
     PatNum,
     TreatPlanNum: plan.TreatPlanNum,
     // The layout is that of the patient's clinic, where it has one.
     ClinicNum: Patient.ClinicNum ?? 0,
-    TreatPlanShow: isSaved(plan)
-      ? {}
-      : {
-          SortByTooth: byTooth,
-          ...(!isLimited && { WithoutMax: true }),
-          ...(AsOf !== today && { AsOf }),
-        },
+    TreatPlanShow: {
+      ...boxes,
+      ...(!isSaved(plan) && {
+        SortByTooth: byTooth,
+        ...(!isLimited && { WithoutMax: true }),
+        ...(AsOf !== today && { AsOf }),
+      }),
+    },
   };
 }

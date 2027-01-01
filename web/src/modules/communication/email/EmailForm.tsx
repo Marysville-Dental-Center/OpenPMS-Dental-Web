@@ -341,6 +341,7 @@ export function EmailForm({
 
   /** What became of it. What one wrote stays in every case but the good one. */
   const sayOf = (went: Went, did: "sent" | "saved") => {
+    if (went.is === "sent") papers.sent(draft.files);
     if (!isHere() && went.is !== "sent" && went.is !== "saved") {
       // Somebody has left meanwhile, and would take it for done.
       const words =
@@ -480,7 +481,7 @@ export function EmailForm({
           <Bar
             key={one.attach.name}
             kind="warning"
-            actions={one.canRetry && <Button onPress={() => papers.retry(one.attach)}>Retry</Button>}
+            actions={<Button onPress={() => papers.retry(one.attach)}>Retry</Button>}
           >
             {`${one.attach.name} isn't attached. ${one.why}`}
           </Bar>

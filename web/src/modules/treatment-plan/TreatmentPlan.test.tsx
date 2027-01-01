@@ -702,7 +702,7 @@ test("with the server's feature a plan is saved as it shows, without the maximum
   expect(saves()[0]?.body).not.toHaveProperty("AsOf");
 });
 
-test("PreAuthorization asks which insurance, and says where it waits", async () => {
+test("PreAuthorization asks which insurance, and what was made opens", async () => {
   const insurance = (InsSubNum: number, CarrierName: string) => ({
     ...{ InsSubNum, PlanNum: InsSubNum - 100, CarrierName },
     ...{ IsOfPatient: true, IsPlanGone: false, IsMedical: false },
@@ -717,7 +717,8 @@ test("PreAuthorization asks which insurance, and says where it waits", async () 
   fireEvent.contextMenu(within(grid()).getByText("Cap"));
   choose("PreAuthorization");
   fireEvent.click(await screen.findByRole("button", { name: "Example Mutual" }));
-  await screen.findByText(/waits in Send Claims/);
+  await screen.findByText("The preauthorization is made. Look at it here and send it.");
+  await waitFor(() => expect(location.pathname).toBe("/claims/77"));
   expect(saves().map(({ body }) => body)).toEqual([
     {
       ...{ PatNum: 912, ProcNums: [2], ClaimType: "PreAuth", PlanNum: 22, InsSubNum: 122, PatRelat: "Self" },
@@ -955,11 +956,11 @@ test("a saved plan that is deleted comes off with the save's own answer: nothing
 test("what the server has already isn't named among what waits", async () => {
   answers["/api/v1/capabilities"] = canDo("/procedurelogs", "ProcedurePicks");
   await open();
-  await card("Estimate").findByText(/^With a later version of the server: Print TP\. /);
+  await card("Estimate").findByText(/^With a later version of the server: Print TP, Email TP\. /);
 });
 
 test("what waits for a later server stands on the page at once", async () => {
-  const waits = /^With a later version of the server: Add Procs, Print TP\. /;
+  const waits = /^With a later version of the server: Add Procs, Print TP, Email TP\. /;
   await open();
   await card("Estimate").findByText(waits);
   // A saved plan is deleted in its panel, as in the Windows app.
@@ -972,15 +973,34 @@ test("Print TP draws the plan that shows; a signed one never, also where no copy
   answers["/api/v1/capabilities"] = canDo("/sheets/Fill", "TreatPlanPaper");
   const papers = () => asked.filter(({ address }) => address === "/app/papers/Sheets");
   await open();
+  answers["POST /app/papers/Sheets"] = {};
   await waitFor(() => press("Print TP"));
   await waitFor(() => expect(papers()).toHaveLength(1));
   expect(papers()[0]?.body).toMatchObject({ PatNum: 912, TreatPlanNum: 50, TreatPlanShow: { SortByTooth: false } });
+  // What shows on the paper is chosen there, and stays for the next one.
+  fireEvent.click(screen.getByRole("button", { name: "Show" }));
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Fees" }));
+  await waitFor(() => expect(papers()).toHaveLength(2));
+  expect(papers()[1]?.body).toMatchObject({ TreatPlanShow: { ShowFees: false } });
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
   plan(/Shown in June/);
   await card("Estimate").findByText(/^The signed paper isn't kept as a document/);
   expect(main().queryByRole("button", { name: "Print TP" })).toBeNull();
   press("More for this plan");
   expect(screen.getByRole("menu").textContent).toMatch(/Print TP\s*The signed paper isn't kept as a document/);
-  expect(papers()).toHaveLength(1);
+  expect(papers()).toHaveLength(2);
+});
+
+test("Email TP draws the plan that shows, and the message begins with it", async () => {
+  answers["/api/v1/auth/me"] = me(...rightsOfAll, "EmailSend");
+  answers["/api/v1/capabilities"] = canDo("/sheets/Fill", "TreatPlanPaper");
+  answers["POST /app/papers/Sheets"] = {};
+  await open();
+  await waitFor(() => press("Email TP"));
+  await waitFor(() => expect(asked.filter(({ address }) => address === "/app/papers/Sheets")).toHaveLength(1));
+  await screen.findByRole("complementary", { name: /e-mail/i });
+  const papers = asked.filter(({ address }) => address === "/app/papers/Sheets");
+  expect(papers.map(({ body }) => body)).toMatchObject([{ PatNum: 912, TreatPlanNum: 50 }]);
 });
 
 test("an open panel of a plan that somebody deletes says so and keeps what it shows", async () => {

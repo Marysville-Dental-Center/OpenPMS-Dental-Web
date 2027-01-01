@@ -47,11 +47,11 @@ as one without these features.
 | What | For |
 |---|---|
 | Add Procs | The server that makes the procedures of what was picked (the feature `ProcedurePicks` of `/procedurelogs`, C1 of [chart.md](chart.md#what-is-missing)). Without it the page says so and sends nothing |
-| Print TP of a plan that isn't signed | The server that fills its paper (T1): the feature `TreatPlanPaper` of `/sheets/Fill`. The web server draws it |
-| Email TP | The paper, as Print TP. The panel [E-mail](email-compose.md) is there and takes a kept copy by its `DocNum`; its part for a paper that the web server makes is still to come |
+| Print TP and Email TP of a plan that isn't signed | The server that fills its paper (T1): the feature `TreatPlanPaper` of `/sheets/Fill`. The web server draws it |
+| Print TP and Email TP of a signed plan whose copy isn't kept | Open: [the paper of a signed plan](#print-tp-email-tp) |
 | Save TP as of another day, or without maximum and deductible | The server with the feature `SaveAsShown` of `/treatplans` (T2). Until then it says what to change first |
 | Create Preauth Now | T4 |
-| Plan + Release | The appointment's panel, opened at its part Scheduling |
+| Plan + Release | The appointment's panel, once it has the part Scheduling |
 
 ### Neighbors
 
@@ -371,6 +371,12 @@ very same can be sent again, so that there are not two ([design.md](../design.md
 | Saved, not signed | Drawn. Its rows, heading and note are as they were saved; layout, patient, practice and benefits as of today, as in the Windows app |
 | Active or inactive | Drawn, with the amounts and the order that the page shows |
 
+**What it shows** is chosen in the menu **Show** above the paper, with the boxes of the tab Show. What nobody has touched goes by the API's rule, which is that of the
+Windows app; Fees takes the other amounts along. It stays until one signs out, also for Email TP. The copy that the server keeps of a signed plan goes by the API's rule.
+
+**A copy** of what was printed or sent goes to the patient's images, once for each category that is marked for treatment plans (`filing.ts`); the same paper once, however often Print is
+pressed. What can't be filed is said.
+
 **Its tooth chart** the page draws, as the Chart does for Save to Images (`toothPicture.ts`), and sends it along as `ToothChartPicture`. What is on it the API says with the filled
 paper (`ToothChart` of `fillSheet`): the plan's procedures, each as planned, referred work and conditions, and completed work as the preference has it. So the page has no rule of its own for that. Where
 the picture can't be made, the paper comes without it and says so; a layout without a place for it gets none. On the signing page it is drawn once and stays as it is.
@@ -602,7 +608,7 @@ Beside a panel and on a tablet held upright the cards stand below the procedures
 - **A lost answer** is said as such, and what there is now is read. No save is sent again by the page. When somebody sends the same once more, it goes out just as it was, with its key, its version
   and the numbers it had, though the page has read something newer: so a plan isn't made or signed twice. "Still being saved" (`idempotency_in_progress`) counts as a lost answer.
 - **"Estimates as of" begins with today for each patient.** With or without the maximum, order, columns and sums stay as somebody left them until they sign out.
-- **PreAuthorization** asks which insurance, makes the preauthorization, and says that it waits in Send Claims, where it is looked at and sent. **Ask again**, at an answer
+- **PreAuthorization** asks which insurance, makes the preauthorization, and opens its page, where it is looked at and sent. In Canada it takes the first seven procedures and says so. **Ask again**, at an answer
   that has lapsed, does the same for that procedure.
 - **Add Procs** is a panel. A code, found by number or name, or a quick button becomes a row with its teeth, and its surfaces or its area. A row that still needs something
   says so. All rows go onto the active plan in one save, all or none. What the API says of one stands at its row; a better code it asks about.
@@ -644,10 +650,10 @@ Address: `/treatment-plans/5522/sign`, the place `treatment-sign`. `?copy=1` sho
 | LabCase | Button Lab Case; `lab-case` |
 | Consent, and its menu of forms | **Consent** under "..." and in the menu of a row, with the same forms; the page [Fill a form](form-fill.md) opens with the selected procedures: those that the text of the form lists, and its table. A table that gets none asks for them |
 | Print TP | The same button. The PDF opens in the viewer and is printed from there ([design.md](../design.md#10-printing-and-pdf)) |
-| Email TP | The same button; `email-compose` with the PDF |
+| Email TP | The same button. The paper is drawn, and [E-mail](email-compose.md) opens with it: to the patient, subject "Treatment Plan", the file `TreatmentPlan.pdf`. A signed plan goes as its kept copy |
 | Sign TP | The same button; `treatment-sign` |
 | Add Procs | The same button, a panel |
-| Program links | At the end of "..." |
+| Program links | At the end of "...". One that is a web address opens; for a program it says "Opens only from the Windows app" |
 | **Buttons** New TP | The same, beside the plans; the panel of a plan |
 | Save TP | The filled button in the card Estimate |
 | Delete | Under "...", in the menu of a row, in the bar of several rows, and the key |
@@ -670,7 +676,7 @@ Address: `/treatment-plans/5522/sign`, the place `treatment-sign`. `?copy=1` sho
 | Double click | `claim` |
 | Right click: four entries for attachments | `claim-attachments` |
 | **Set Priority** click | The menu of a row, and the bar at the foot for several |
-| **Tab Show** all seven boxes | *Use Ins Max and Deduct* under **Change** in the card Estimate; fees, insurance, discount, subtotals and totals in the menu Columns. *Graphical Completed Tx* comes with the paper, the only place where it shows something |
+| **Tab Show** all seven boxes | *Use Ins Max and Deduct* under **Change** in the card Estimate. On the screen fees, insurance, discount, subtotals and totals are in the menu Columns. For the paper they are in the menu **Show** above it, with *Graphical Completed Tx*, which shows something only there |
 | The rule that switches the boxes, and its question | Left out ([decided](#decided)): the three columns are always there, and insurance goes by the plan. What somebody has chosen stays until they sign out |
 | **Tab Sort by** | In the menu Columns, until one signs out |
 | **Tab Printing**, classic view | Left out ([decided](#decided)): such plans print with the practice's layout |
