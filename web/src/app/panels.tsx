@@ -88,6 +88,8 @@ export interface PanelInputs {
         Subject?: string;
         /** To somebody else than the patient, as a laboratory. Empty: nobody yet, and one types the address. */
         To?: string;
+        /** It goes out from the clinic's address also when one has an address of one's own: the patient's clinic, else the one worked in. */
+        From?: "Clinic";
         MsgType?: Schemas["EmailMessageSource"];
         /** What stands in it already, above the autograph. */
         Text?: string;

@@ -35,6 +35,7 @@ export function open(
     prefs = {},
     cardFeatures = [],
     worksIn,
+    rows = {},
   }: {
     has: readonly string[];
     instead?: Instead;
@@ -43,6 +44,8 @@ export function open(
     cardFeatures?: readonly string[];
     /** Then the practice has the clinics North (3) and South (4), and this is the one in the header; 0 is the headquarters. */
     worksIn?: number;
+    /** Lists that are other ones than usual. */
+    rows?: Record<string, readonly object[]>;
   },
 ): { asked: Asked[]; of: (name: string) => Asked[] } {
   cleanup();
@@ -81,11 +84,12 @@ export function open(
         Name,
         Version: "1",
         Rows:
-          worksIn === undefined
+          rows[Name] ??
+          (worksIn === undefined
             ? rowsOf(Name, prefs)
             : Name === "Clinics"
               ? clinics
-              : rowsOf(Name, { EasyNoClinics: "0", ...prefs }),
+              : rowsOf(Name, { EasyNoClinics: "0", ...prefs })),
       })),
       ServerDateTime: `${today}T09:08:00-08:00`,
     }),

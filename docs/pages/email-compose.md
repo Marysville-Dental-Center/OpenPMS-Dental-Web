@@ -35,7 +35,7 @@ Read from the Windows app at 87620d5e0 (release 1.0.4).
 
 | Field | New | Rules |
 |---|---|---|
-| **From** | One's own address, else the clinic's, else the practice's (`EmailDefaultAddressNum`), else the first that belongs to nobody | Required. Offered are the practice's addresses and one's own, no colleague's. It says when an address can't send yet |
+| **From** | One's own address, else the clinic's (the patient's; of a message about nobody the one worked in), else the practice's (`EmailDefaultAddressNum`), else the first that belongs to nobody. A deposit slip goes out from the clinic's also when one has an own | Required. Offered are the practice's addresses and one's own, no colleague's. It says when an address can't send yet |
 | **To**, **CC**, **BCC** | The patient's address | At least one in the three, and each must look like an address. Typed, chosen from the family and the referral sources, or found in the mailbox from two letters on (`EnableEmailAddressAutoComplete`) |
 | **Subject** | Empty; `RE:` and the patient's name when a referral source is added | |
 | **Text** | The autograph of the address | |

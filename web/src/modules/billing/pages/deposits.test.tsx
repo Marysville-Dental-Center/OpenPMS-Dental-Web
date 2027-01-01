@@ -127,6 +127,29 @@ test("Email PDF opens a message about nobody, with the slip; without the permiss
   await screen.findByRole("complementary", { name: /e-mail/i });
 });
 
+test("the message with a slip goes out from the clinic one works in, not from one's own address", async () => {
+  const address = (EmailAddressNum: number, EmailUsername: string, UserNum: number | null) => ({
+    ...{ EmailAddressNum, EmailUsername, UserNum },
+    ...{ SenderAddress: "", CredentialState: "Stored" },
+  });
+  open("/deposits?deposit=30", {
+    has: [...has, "EmailSend"],
+    prefs: { EmailDefaultAddressNum: "1" },
+    worksIn: 4,
+    rows: {
+      Clinics: [{ ClinicNum: 4, Abbr: "South", Description: "South", EmailAddressNum: 2, EmailAliasOverride: "" }],
+      EmailAddresses: [
+        address(1, "office@example.com", null),
+        address(2, "south@example.com", null),
+        address(3, "desk@example.com", 1),
+      ],
+    },
+  });
+  await more("Email PDF");
+  const from = await screen.findByLabelText<HTMLSelectElement>(/^From/);
+  expect(from.selectedOptions[0]?.text).toBe("south@example.com");
+});
+
 const online = { has, prefs: { AccountingSoftware: "2" } };
 const more = async (entry: string) => {
   fireEvent.click(await screen.findByRole("button", { name: "More for this slip" }));

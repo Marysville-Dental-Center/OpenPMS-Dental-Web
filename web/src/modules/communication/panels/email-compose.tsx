@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One e-mail beside whatever page one is on (docs/pages/email-compose.md): a new one to a patient, a draft, or one that was sent or received.
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ApiError, currentSession } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
+import { useClinicHere } from "../../../app/clinicHere";
 import { useApi } from "../../../app/data";
 import { prefOf, useLists } from "../../../app/lists";
 import type { EmailAttach, PanelProps } from "../../../app/panels";
@@ -10,7 +11,7 @@ import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
 import { Panel } from "../../../ui/Panel";
 import { Failed, Loading, Locked } from "../../../ui/States";
-import { autographOf, behind, fromText, isFormatted, split, usual, withAutograph } from "../email/address";
+import { autographOf, behind, fromText, isFormatted, ofClinic, split, usual, withAutograph } from "../email/address";
 import { EmailForm, type WriteLists, type Written } from "../email/EmailForm";
 import { type Answering, EmailRead } from "../email/EmailRead";
 import { type Draft, draftOf, emptyDraft, isUnsent } from "../email/message";
@@ -34,6 +35,8 @@ export type View =
       subject?: string | undefined;
       /** In place of the patient's address. */
       to?: string | undefined;
+      /** From the clinic's address, not from one's own. */
+      isFromClinic?: boolean;
       MsgType: Schemas["EmailMessageSource"];
       isMeantAsDirect?: boolean | undefined;
       text?: string | undefined;
@@ -50,6 +53,7 @@ export default function EmailPanel({ inputs, onClose }: PanelProps<"email-compos
           attach: inputs.Attach ?? [],
           subject: inputs.Subject,
           to: inputs.To,
+          isFromClinic: inputs.From === "Clinic",
           MsgType: inputs.MsgType ?? "Manual",
           text: inputs.Text,
           onSent: inputs.onSent,
@@ -194,6 +198,7 @@ function Writing({
   attach = nothing,
   subject = "",
   to,
+  isFromClinic = false,
   MsgType,
   isMeantAsDirect,
   text = "",
@@ -207,6 +212,7 @@ function Writing({
   attach?: readonly EmailAttach[];
   subject?: string | undefined;
   to?: string | undefined;
+  isFromClinic?: boolean;
   MsgType: Schemas["EmailMessageSource"];
   isMeantAsDirect?: boolean | undefined;
   text?: string | undefined;
@@ -234,7 +240,13 @@ function Writing({
   // Who may send and not open a patient types the address. A server that doesn't answer is something else.
   const isForbidden = answer.error instanceof ApiError && answer.error.status === 403;
   const patient = answer.data?.data ?? null;
-  const isThere = lists && isKnown && (PatNum === null || patient || isForbidden);
+  // A message about nobody goes out from where one worked as it was begun; another clinic in the header changes nothing of it.
+  const here = useClinicHere();
+  const began = useRef(here);
+  began.current ??= here;
+  const worksIn = began.current;
+  const isThere =
+    lists && isKnown && (PatNum === null ? stored || worksIn !== undefined : patient !== null || isForbidden);
   const written = useMemo((): Written | null => {
     if (!isThere) return null;
     const first = stored
@@ -243,7 +255,18 @@ function Writing({
           stored.files,
           behind(lists.EmailAddresses, stored.message.FromAddress ?? "")?.EmailAddressNum ?? null,
         )
-      : beginning({ lists, patient, me, start, attach, subject, to, text });
+      : beginning({
+          lists,
+          patient,
+          worksIn: PatNum === null ? worksIn : 0,
+          me,
+          isFromClinic,
+          start,
+          attach,
+          subject,
+          to,
+          text,
+        });
     return {
       start: first,
       stored: stored ?? null,
@@ -255,7 +278,24 @@ function Writing({
       papers: papersIn(attach),
       onSent,
     };
-  }, [isThere, lists, patient, me, stored, start, attach, subject, to, text, onSent, PatNum, MsgType, isMeantAsDirect]);
+  }, [
+    isThere,
+    lists,
+    patient,
+    worksIn,
+    me,
+    isFromClinic,
+    stored,
+    start,
+    attach,
+    subject,
+    to,
+    text,
+    onSent,
+    PatNum,
+    MsgType,
+    isMeantAsDirect,
+  ]);
   if (!lists || !written)
     return (
       <Waiting
@@ -284,7 +324,9 @@ function Writing({
 function beginning({
   lists,
   patient,
+  worksIn,
   me,
+  isFromClinic,
   start,
   attach,
   subject,
@@ -293,7 +335,10 @@ function beginning({
 }: {
   lists: WriteLists;
   patient: Schemas["Patient"] | null;
+  /** For a message about nobody. */
+  worksIn: number | undefined;
   me: number | undefined;
+  isFromClinic: boolean;
   start: Draft | undefined;
   attach: readonly EmailAttach[];
   subject: string;
@@ -301,7 +346,11 @@ function beginning({
   text: string;
 }): Draft {
   const clinic = lists.Clinics.find((one) => patient?.ClinicNum && one.ClinicNum === patient.ClinicNum);
-  const own = usual(lists.EmailAddresses, me, clinic, Number(prefOf(lists.Prefs, "EmailDefaultAddressNum")));
+  const sender = clinic ?? lists.Clinics.find((one) => worksIn && one.ClinicNum === worksIn);
+  const practice = Number(prefOf(lists.Prefs, "EmailDefaultAddressNum"));
+  const own = isFromClinic
+    ? ofClinic(lists.EmailAddresses, sender, practice)
+    : usual(lists.EmailAddresses, me, sender, practice);
   // A message that goes on as another one is as it was; an answer, and one to somebody, gets an autograph.
   if (start?.fromText) return start;
   const from = lists.EmailAddresses.find((one) => one.EmailAddressNum === start?.from) ?? own;

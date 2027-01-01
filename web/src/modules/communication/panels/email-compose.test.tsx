@@ -17,6 +17,13 @@ import { chooseText } from "../email/formatted/choice";
 
 giveSizes();
 
+/** The clinic in the header; `undefined` while it isn't known. */
+let worksIn: number | undefined;
+vi.mock("../../../app/clinicHere", async (original) => ({
+  ...(await original<object>()),
+  useClinicHere: () => worksIn,
+}));
+
 const session = {
   SessionId: "s1",
   CsrfToken: "secret",
@@ -209,6 +216,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2027-01-12T17:05:30Z") });
   granted = ["EmailSend", "EmailMessageDelete", "ChartModule", "FamilyModule"];
   hasRaw = true;
+  worksIn = 0;
   row = sent;
   attaches = [];
   asked = [];
@@ -871,6 +879,43 @@ test("a deposit slip goes to whom one types, and is about no patient", async () 
   await screen.findByRole("button", { name: "Deposit slip.pdf" });
   expect(asked.some(({ path }) => path === "/app/papers/Deposits/30")).toBe(true);
   expect(asked.some(({ path }) => path.startsWith("/patients/"))).toBe(false);
+});
+
+const address = (EmailAddressNum: number, name: string, UserNum: number | null = null) => ({
+  ...{ EmailAddressNum, EmailUsername: `${name}@example.com`, UserNum },
+  ...{ SenderAddress: "", CredentialState: "Stored" },
+});
+const from = async () => {
+  await textField();
+  return (screen.getByLabelText(/^From/) as HTMLSelectElement).selectedOptions[0]?.text;
+};
+const nobody = { PatNum: null, To: "", Subject: "Deposit Slip" } as const;
+
+test.each([
+  ["about nobody, from the clinic", 4, [], { ...nobody, From: "Clinic" }, "south"],
+  ["also when one has an address of one's own", 4, [address(3, "desk", 1)], { ...nobody, From: "Clinic" }, "south"],
+  ["at a clinic without an address", 5, [address(3, "desk", 1)], { ...nobody, From: "Clinic" }, "office"],
+  ["at the headquarters", 0, [address(3, "desk", 1)], { ...nobody, From: "Clinic" }, "office"],
+  ["about nobody, and nothing is said of the clinic", 4, [], nobody, "south"],
+  ["the same with an address of one's own", 4, [address(3, "desk", 1)], nobody, "desk"],
+  ["to a patient without a clinic", 4, [], { PatNum: 912 }, "office"],
+] as const)("whom it goes out from: %s", async (_, clinic, own, inputs, expected) => {
+  worksIn = clinic;
+  lists.EmailAddresses = [address(1, "office"), address(2, "south"), ...own];
+  lists.Clinics = [
+    { ClinicNum: 4, EmailAddressNum: 2, EmailAliasOverride: "" },
+    { ClinicNum: 5, EmailAddressNum: null, EmailAliasOverride: "" },
+  ];
+  await open(inputs);
+  expect(await from()).toBe(`${expected}@example.com`);
+});
+
+test("a message about nobody waits until it is known where one works", async () => {
+  worksIn = undefined;
+  await open({ ...nobody, From: "Clinic" });
+  await waitFor(() => expect(asked.some(({ path }) => path.startsWith("/referencedata"))).toBe(true));
+  await act(() => new Promise((done) => setTimeout(done, 50)));
+  expect(screen.queryByLabelText(/^From/)).toBeNull();
 });
 
 test("closing asks nothing for a paper that nobody has added by hand", async () => {

@@ -97,7 +97,7 @@ export function SlipCard({
       keepsPage: true,
     });
   };
-  /** To the accountant, or whoever it is: nobody's address is known, so one types it (FormDepositEdit:887). */
+  /** To the accountant, or whoever it is: nobody's address is known, so one types it. From the clinic one works in (FormDepositEdit:905). */
   const email = async () => {
     if (!DepositNum) return;
     const Attach = [
@@ -105,7 +105,7 @@ export function SlipCard({
     ];
     await openPanel(
       "email-compose",
-      { PatNum: null, Attach, Subject: "Deposit Slip", To: "", MsgType: "Sheet" },
+      { PatNum: null, Attach, Subject: "Deposit Slip", To: "", From: "Clinic", MsgType: "Sheet" },
       { keepsPage: true },
     );
   };
