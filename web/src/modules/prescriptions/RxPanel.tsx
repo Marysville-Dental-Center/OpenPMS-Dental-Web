@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // New Rx and Edit Rx: one panel in place of two windows. A template fills in the rest; what the practice's list says about the drug and this
 // patient shows at once, and is asked about before anything is saved.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import { useAutomations } from "../../app/automations/useAutomations";
 import { useClinics } from "../../app/clinics";
@@ -29,7 +29,7 @@ import { PickField } from "../../ui/PickField";
 import { Failed, Loading } from "../../ui/States";
 import type { Numbering } from "../../ui/tooth-chart/teeth";
 import { AuditTrail } from "./AuditTrail";
-import { type Allergies, allergiesOf, byNumber, matchesOf, matchWords, question } from "./allergies";
+import { type Allergies, question } from "./allergies";
 import { DrugField } from "./DrugField";
 import styles from "./Prescriptions.module.css";
 import {
@@ -52,6 +52,7 @@ import {
   usualPrescriber,
   type Window,
 } from "./rx";
+import { notAllowed, useAllergies } from "./useAllergies";
 import { usePrinting } from "./usePrinting";
 import { useRx, useWindow } from "./useRx";
 
@@ -127,8 +128,6 @@ export function RxPanel({ inputs, onClose }: PanelProps<"prescriptions">) {
     </Panel>
   );
 }
-
-const notAllowed = "You aren't allowed to see this patient's allergies.";
 
 /**
  * In the head of the panel, so that it stays in view whatever one scrolls or types, and whole. That nobody has asked yet is something else than that
@@ -229,33 +228,24 @@ function Edit({
     },
   );
   const isHighOnly = isPrefOn(Prefs, "EhrRxAlertHighSeverity");
-  // As the patient's header reads it, which has it already.
-  const history = useApi(
-    "getChartHealthHistory",
-    { Path: { PatNum } },
-    { old: { types: ["patient.*", "patientnote.*", "allergy.*", "allergydef.*"], PatNum } },
-  );
-  const medications = useMemo(() => byNumber(lists.Medications), [lists.Medications]);
-  const none = Number(prefOf(Prefs, "AllergiesIndicateNone")) || 0;
-  const allergiesIn = (data: NonNullable<typeof history.data>["data"]) => allergiesOf(data, medications, none);
-  const allergies = history.data ? allergiesIn(history.data.data) : null;
-  const ofPatientNow = history.data ? ownWords(history.data.data) : null;
+  const checking = useAllergies(PatNum);
+  const ofPatientNow = checking.history && ownWords(checking.history);
   /** A number goes only with the name that it was given for. */
   const drugNow = {
     name: mine.Drug,
     RxCui: mine.Drug === rx?.Drug ? rx?.RxCui : mine.Drug === template?.Drug ? template?.RxCui : null,
   };
-  const match = allergies && !readOnly ? matchWords(mine.Drug, matchesOf(drugNow, allergies, medications)) : "";
+  const match = readOnly ? "" : checking.wordsFor(drugNow);
   const warnings = template && !rx ? alertWords(alerts.data?.data.Items ?? [], isHighOnly, ofPatientNow) : [];
   /** What a person has read about this drug and this patient, and gone on. Anything else is asked about again. */
-  const accepted = useRef("");
+  const accepted = useRef(new Set<string>());
 
   const [trouble, setTrouble] = useState("");
   const [faults, setFaults] = useState<Faults>({});
   const [dateFault, setDateFault] = useState<string | null>(null);
   const [isTrail, setTrail] = useState(false);
   const automations = useAutomations({ screens: () => [], readAgain: () => {} });
-  const printing = usePrinting(PatNum, mine.ClinicNum);
+  const printing = usePrinting(PatNum, mine.ClinicNum, checking.mayPrint);
   const drug = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (wasNew) drug.current?.focus();
@@ -283,10 +273,9 @@ function Edit({
     // The drug of a stored one was asked about when it was entered here.
     if (rx && (rx.Drug ?? "") === mine.Drug) return true;
     // As they are at this moment: a colleague may have entered one just now.
-    const read = await history.refetch();
-    const isForbidden = read.error instanceof ApiError && read.error.status === 403;
-    if (read.error && !isForbidden) {
-      setTrouble("The patient's allergies couldn't be read. Nothing is saved yet; try it again.");
+    const read = await checking.read();
+    if ("trouble" in read) {
+      setTrouble(`${read.trouble} Nothing is saved yet; try it again.`);
       return false;
     }
     const answer = template && !rx ? (alerts.data ?? (await alerts.refetch({ cancelRefetch: false })).data) : null;
@@ -294,17 +283,17 @@ function Edit({
       setTrouble("The alerts of this template couldn't be read. Nothing is saved yet; try it again.");
       return false;
     }
-    const data = isForbidden ? null : (read.data?.data ?? null);
-    const ofPatient = data && ownWords(data);
-    const now = data ? matchWords(mine.Drug, matchesOf(drugNow, allergiesIn(data), medications)) : "";
-    const unchecked = data ? uncheckedWords(ofPatient) : `${notAllowed} Ask about them before you prescribe.`;
+    const { history } = read;
+    const ofPatient = history && ownWords(history);
+    const now = checking.wordsFor(drugNow, history);
+    const unchecked = history ? uncheckedWords(ofPatient) : `${notAllowed} Ask about them before you prescribe.`;
     const words = [
       ...(now ? [question(now)] : []),
       ...(unchecked ? [unchecked] : []),
       ...alertWords(answer?.data.Items ?? [], isHighOnly, ofPatient),
     ];
     const asked = JSON.stringify([mine.Drug, words]);
-    if (words.length === 0 || accepted.current === asked) return true;
+    if (words.length === 0 || accepted.current.has(asked)) return true;
     const isYes = await ask({
       title: now ? "Allergy" : "Alert",
       text: words.map((text) => <p key={text}>{text}</p>),
@@ -312,7 +301,10 @@ function Edit({
       no: now ? "No" : "Go back",
       isCareful: true,
     });
-    if (isYes) accepted.current = asked;
+    if (isYes) {
+      accepted.current.add(asked);
+      checking.accept(now ? [now] : history ? [] : [notAllowed]);
+    }
     return isYes;
   };
   /** What is stored now, or nothing when it isn't. */
@@ -429,7 +421,7 @@ function Edit({
       about={
         <>
           {patient && nameOf(patient)}
-          <OfPatient allergies={allergies} error={history.error} onRetry={() => void history.refetch()} />
+          <OfPatient allergies={checking.allergies} error={checking.error} onRetry={checking.retry} />
         </>
       }
       isUnsaved={isUnsaved}

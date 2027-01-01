@@ -131,3 +131,6 @@ export const matchWords = (drug: string, matches: readonly Allergy[]): string =>
     ? ""
     : `${drug.trim() || "This drug"}: this patient is allergic to ${matches.map(({ text }) => text).join(" and ")}.`;
 export const question = (words: string): string => `${words} Prescribe it anyway?`;
+/** Before stored ones go on paper, a paragraph each: `found` are the sentences about them, `count` is how many would be printed. */
+export const printQuestion = (found: readonly string[], count: number): readonly string[] =>
+  count === 1 ? found.map(question) : [...found, `Print all ${count} anyway? With No none of them is printed.`];

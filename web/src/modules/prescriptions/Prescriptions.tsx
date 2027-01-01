@@ -22,6 +22,7 @@ import { Empty, Failed, Loading } from "../../ui/States";
 import { Monitoring, services } from "./Monitoring";
 import styles from "./Prescriptions.module.css";
 import { asksForProcedure, missingIn, parted, type RxPat } from "./rx";
+import { useAllergies } from "./useAllergies";
 import { usePrinting } from "./usePrinting";
 
 export function Prescriptions({ number }: PageProps) {
@@ -54,7 +55,8 @@ function OfPatient({ PatNum }: { PatNum: number }) {
   const items = answer.data?.data.Items ?? nothing;
   const { prescriptions, looks } = useMemo(() => parted(items), [items]);
   const ClinicNum = usePatients([PatNum]).rows?.[0]?.ClinicNum || null;
-  const printing = usePrinting(PatNum, ClinicNum);
+  const { mayPrint } = useAllergies(PatNum, opening.isOpen);
+  const printing = usePrinting(PatNum, ClinicNum, mayPrint);
   const isAsked = lists !== undefined && asksForProcedure(lists, ClinicNum);
 
   const openOne = ({ RxNum }: RxPat) => void openPanel("prescriptions", { PatNum, RxNum: RxNum ?? 0 });

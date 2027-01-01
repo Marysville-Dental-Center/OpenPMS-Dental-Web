@@ -628,6 +628,12 @@ const allergy = (Description: string, Reaction = "", AllergyDefNum = 3) => ({
   Allergy: { AllergyNum: AllergyDefNum, AllergyDefNum, Reaction, StatusIsActive: true },
   AllergyDef: { AllergyDefNum, Description },
 });
+const historyWith =
+  (Allergies: ReturnType<typeof allergy>[]) =>
+  ({ name }: { name: string }) =>
+    name === "GET /chartmodules/912/HealthHistory"
+      ? { PatNum: 912, Allergies, Problems: [], Medications: [] }
+      : undefined;
 /** A new prescription for somebody with these; `now` can be changed while it is open. */
 const withAllergies = async (now: { all: ReturnType<typeof allergy>[] }, more: Parameters<typeof open>[1] = {}) => {
   const shown = open("/patients/912/prescriptions", {
@@ -671,6 +677,8 @@ test("a drug with the name of an allergy is asked about before it is saved, begi
   await press("Save and Print", edit);
   await press("Prescribe it anyway", await dialog("Allergy"));
   await waitFor(() => expect(of(posted)).toHaveLength(1));
+  // The paper comes without a second question about the same.
+  await dialog("Did the prescription print?");
 });
 
 test("an allergy that a colleague enters while the prescription is open counts", async () => {
@@ -712,4 +720,57 @@ test("Edit Rx: another drug is asked about, other directions aren't", async () =
   type(edit.getByLabelText("Refills"), "1");
   await press("Save", edit);
   await waitFor(() => expect(of("PUT /rxpats/302")[0]?.body).toEqual({ Refills: "1" }));
+});
+
+test("a stored one whose allergy was entered since is asked about before it goes on paper, and once", async () => {
+  const { of } = open("/patients/912/prescriptions", { instead: historyWith([allergy("Sample rinse", "Hives")]) });
+  const edit = await openRow("Sample rinse 0.1%");
+  const filled = "POST /sheets/Fill";
+  const instructions = async () => {
+    await press("More for this prescription", edit);
+    await click(screen.getByRole("menuitem", { name: "Pat Instr." }));
+  };
+  await instructions();
+  const question = await dialog("Allergy");
+  question.getByText("Sample rinse 0.1%: this patient is allergic to Sample rinse (Hives). Prescribe it anyway?");
+  expect(document.activeElement).toBe(question.getByRole("button", { name: "No" }));
+  await press("No", question);
+  expect(of(filled)).toHaveLength(0);
+  await instructions();
+  await press("Prescribe it anyway", await dialog("Allergy"));
+  await waitFor(() => expect(of(filled)).toHaveLength(1));
+  await press("Save and Print", edit);
+  await dialog("Did the prescription print?");
+  expect(of(filled)).toHaveLength(2);
+});
+
+test("Print Selected names the ones that it is about, and No prints none", async () => {
+  const { of } = open("/patients/912/prescriptions", { instead: historyWith([allergy("Sample rinse")]) });
+  await list();
+  for (const at of [0, 1]) {
+    const row = screen.getAllByRole("gridcell", { name: "11/12/2026" })[at]?.closest("[role=row]");
+    await act(async () => void fireEvent.click(row?.querySelector("[data-check]") as HTMLElement, { detail: 1 }));
+  }
+  await press("Print Selected");
+  const question = await dialog("Allergy");
+  question.getByText("Sample rinse 0.1%: this patient is allergic to Sample rinse.");
+  question.getByText("Print all 2 anyway? With No none of them is printed.");
+  await press("No", question);
+  expect(of("POST /sheets/Fill")).toHaveLength(0);
+  await press("Print Selected");
+  await press("Print all anyway", await dialog("Allergy"));
+  await dialog("Did all 2 prescriptions print?");
+});
+
+test("when the allergies can't be read nothing stored goes on paper", async () => {
+  const { of } = open("/patients/912/prescriptions", {
+    instead: ({ name }) => {
+      if (name === "GET /chartmodules/912/HealthHistory") throw refuse(500, "broken");
+      return undefined;
+    },
+  });
+  const edit = await openRow("Sample rinse 0.1%");
+  await press("Save and Print", edit);
+  await screen.findByText(/Not printed\. The patient's allergies couldn't be read\. Try it again\./);
+  expect(of("POST /sheets/Fill")).toHaveLength(0);
 });

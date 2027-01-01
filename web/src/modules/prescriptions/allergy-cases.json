@@ -8,7 +8,8 @@
     "For an allergy called Other the reaction text counts like a name. For any other allergy the reaction doesn't count.",
     "The medication that the practice's list links to the allergy counts too, with its generic one, by name and by RxNorm number. A brand of the practice's medications that is typed whole stands for its generic one.",
     "Allergies that aren't active, and an entry for no known allergies, never ask.",
-    "Families of drugs are not compared. Those cases have isUndecided."
+    "Families of drugs are not compared. Those cases have isUndecided.",
+    "It is asked before a drug is saved, and before a stored prescription goes on paper (Print, Print Selected, the patient's instructions), also when the allergy was entered after the prescription. Once for the same drug and the same allergies as long as one is at it. Of several the ones that it is about are named, and No prints none."
   ],
   "cases": [
     {
@@ -671,6 +672,68 @@
       "isUndecided": true,
       "asks": false,
       "words": null
+    }
+  ],
+  "printing": [
+    {
+      "why": "A stored one whose allergy was entered since: the same question as before saving.",
+      "allergies": [
+        {
+          "name": "Codeine",
+          "reaction": "Hives",
+          "isActive": true
+        }
+      ],
+      "drugs": ["Codeine 30 mg"],
+      "words": ["Codeine 30 mg: this patient is allergic to Codeine (Hives). Prescribe it anyway?"]
+    },
+    {
+      "why": "Nothing to ask.",
+      "allergies": [
+        {
+          "name": "Codeine",
+          "reaction": "Hives",
+          "isActive": true
+        }
+      ],
+      "drugs": ["Made-up rinse"],
+      "words": null
+    },
+    {
+      "why": "Of several only the ones that it is about are named, and the number is of all that would be printed.",
+      "allergies": [
+        {
+          "name": "Codeine",
+          "reaction": "Hives",
+          "isActive": true
+        },
+        {
+          "name": "Penicillin",
+          "reaction": "",
+          "isActive": true
+        }
+      ],
+      "drugs": ["Codeine 30 mg", "Made-up rinse", "PCN VK 500"],
+      "words": [
+        "Codeine 30 mg: this patient is allergic to Codeine (Hives).",
+        "PCN VK 500: this patient is allergic to Penicillin.",
+        "Print all 3 anyway? With No none of them is printed."
+      ]
+    },
+    {
+      "why": "The same drug twice is named once.",
+      "allergies": [
+        {
+          "name": "Codeine",
+          "reaction": "",
+          "isActive": true
+        }
+      ],
+      "drugs": ["Codeine 30 mg", "Codeine 30 mg"],
+      "words": [
+        "Codeine 30 mg: this patient is allergic to Codeine.",
+        "Print all 2 anyway? With No none of them is printed."
+      ]
     }
   ]
 }

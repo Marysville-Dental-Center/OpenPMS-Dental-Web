@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { allergiesOf, byNumber, matchesOf, matchWords, question } from "./allergies";
-import { cases } from "./allergy-cases.json";
+import { allergiesOf, byNumber, matchesOf, matchWords, printQuestion, question } from "./allergies";
+import { cases, printing } from "./allergy-cases.json";
 import words from "./allergy-words.json";
 
 interface Linked {
@@ -51,6 +51,18 @@ test.each((cases as Case[]).map((one) => [`${one.allergies.map(({ name }) => nam
     expect(said !== "").toBe(asks);
   },
 );
+
+test.each(printing.map((one) => [one.why, one] as const))("on paper: %s", (_, { allergies, drugs, words: asked }) => {
+  const all = allergiesOf(historyOf(allergies), new Map(), 0);
+  const said = drugs.map((name) => matchWords(name, matchesOf({ name }, all, new Map()))).filter(Boolean);
+  expect(said.length > 0 ? printQuestion([...new Set(said)], drugs.length) : null).toEqual(asked);
+});
+const historyOf = (allergies: Case["allergies"]) => ({
+  Allergies: allergies.map(({ name, reaction, isActive }, at) => ({
+    Allergy: { AllergyDefNum: at + 50, Reaction: reaction, StatusIsActive: isActive },
+    AllergyDef: { Description: name },
+  })),
+});
 
 const of = (Description: string, more: object = {}) => ({
   Allergy: { AllergyDefNum: 7, StatusIsActive: true, Reaction: "", ...more },

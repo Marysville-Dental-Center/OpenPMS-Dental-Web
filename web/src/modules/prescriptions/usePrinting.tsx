@@ -13,8 +13,11 @@ import { shortDate } from "../../ui/dates";
 import { inOurPlaces } from "./places";
 import { asksForProcedure, missingIn, type RxPat } from "./rx";
 import { builtInPlaces, inBatches, isTorn, type Kind, type Layout, layoutFor, placesIn } from "./sheet";
+import { type Checking, NotRead } from "./useAllergies";
 import { useReadAgain } from "./useReadAgain";
 import { wordsFor } from "./words";
+
+const drugOf = ({ Drug = "", RxCui }: RxPat) => ({ name: Drug, RxCui });
 
 export interface Printing {
   /** True when a person said that it is printed. */
@@ -26,8 +29,8 @@ export interface Printing {
   paper: ReactNode;
 }
 
-/** `ClinicNum`: whose layout, and whose rules about procedures. */
-export function usePrinting(PatNum: number, ClinicNum: number | null): Printing {
+/** `ClinicNum`: whose layout, and whose rules about procedures. `mayPrint`: whether a person goes on, where the patient is allergic to one of them. */
+export function usePrinting(PatNum: number, ClinicNum: number | null, mayPrint: Checking["mayPrint"]): Printing {
   const ask = useAsk();
   const tell = useTell();
   const { lists } = useLists("SheetDefs", "Prefs", "ClinicPrefs", "Clinics");
@@ -81,7 +84,10 @@ export function usePrinting(PatNum: number, ClinicNum: number | null): Printing 
     try {
       return await work();
     } catch (error) {
-      tell({ kind: "danger", text: `Not printed. ${error instanceof NotPrinted ? error.message : wordsFor(error)}` });
+      tell({
+        kind: "danger",
+        text: `Not printed. ${error instanceof NotPrinted || error instanceof NotRead ? error.message : wordsFor(error)}`,
+      });
       return false;
     } finally {
       isBusy.current = false;
@@ -103,6 +109,7 @@ export function usePrinting(PatNum: number, ClinicNum: number | null): Printing 
               ? `Cannot print until missing info is fixed: ${[...missing].join(", ")}.`
               : "One or more of the selected prescriptions is missing information. Please fix and try again.",
           );
+        if (!(await mayPrint(ready.map(drugOf)))) return false;
         const isApart = await putOnPaper(ready.length === 1 ? "Rx" : "RxMulti", ready, lists);
         const skipped = prescriptions.filter((one) => !one.ProvNum);
         const isOne = ready.length === 1;
@@ -134,6 +141,7 @@ export function usePrinting(PatNum: number, ClinicNum: number | null): Printing 
     printInstructions: async (prescription) => {
       await run(async () => {
         if (!lists) throw new NotPrinted("The practice's layouts aren't here yet. Try it again in a moment.");
+        if (!(await mayPrint([drugOf(prescription)]))) return false;
         await putOnPaper("RxInstruction", [prescription], lists);
         return true;
       });
