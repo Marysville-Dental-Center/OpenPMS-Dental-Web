@@ -441,6 +441,21 @@ test("who was deleted meanwhile, who is archived, and a module one may not open 
   expect(await screen.findByText('You need the permission "Family Module".')).toBeTruthy();
 });
 
+test("without the permission for the module, and while it isn't known, nothing of the patient is asked for", async () => {
+  granted = ["PatientEdit"];
+  open("/patients/912/family");
+  expect(await screen.findByText('You need the permission "Family Module".')).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 2, name: "Not authorized" })).toBeTruthy();
+  expect(reads()).toEqual([]);
+  await expectNoAxeFaults();
+  cleanup();
+
+  // Permissions that can't be read keep nobody from the page: the API decides.
+  others["GET /api/v1/auth/me"] = (say) => say(400, problem(400, "made_up"));
+  open("/patients/912/family");
+  await waitFor(() => expect(reads()).toHaveLength(1));
+});
+
 test("without an answer it says so, tries again by itself, and keeps what is there (39)", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   let isAway = true;

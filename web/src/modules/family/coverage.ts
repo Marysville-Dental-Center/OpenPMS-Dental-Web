@@ -20,8 +20,8 @@ export interface PlanCard {
   /** Nothing when the plan has no yearly maximum. */
   left?: {
     text: string;
-    /** 0 to 1, for the bar. */
-    share: number;
+    /** What is used of it, 0 to 1: the bar fills with that, as on the other pages. */
+    used: number;
   };
   rows: readonly { label: string; value: string; isAlert?: boolean }[];
 }
@@ -41,7 +41,7 @@ export function leftOf({ AnnualMax, RemainingAfterPending: Remaining }: Item): P
   if (typeof AnnualMax !== "number" || typeof Remaining !== "number") return undefined;
   return {
     text: `${amount(Remaining)} left of ${amount(AnnualMax)}`,
-    share: AnnualMax > 0 ? Math.min(1, Math.max(0, Remaining / AnnualMax)) : 0,
+    used: AnnualMax > 0 ? Math.min(1, Math.max(0, 1 - Remaining / AnnualMax)) : 1,
   };
 }
 

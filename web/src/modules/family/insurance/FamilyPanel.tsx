@@ -9,6 +9,7 @@ import { Panel } from "../../../ui/Panel";
 import { Failed, Loading } from "../../../ui/States";
 import { type OnScreen, useFamily } from "../data";
 import type { Lists } from "../lists";
+import { NotAuthorized } from "../lock";
 import styles from "./Insurance.module.css";
 
 export interface OfPatient {
@@ -29,11 +30,17 @@ export function FamilyPanel({
   onClose,
   children,
 }: OfPatient & { title: string; children: (given: Given) => ReactNode }) {
-  const { lists, answer, trouble, onScreen } = useFamily(PatNum, { isBeside: true });
+  const { lists, answer, lock, trouble, onScreen } = useFamily(PatNum, { isBeside: true });
   if (lists && answer) return children({ answer, lists, onScreen, onClose });
   return (
     <Panel title={title} onClose={onClose}>
-      {trouble ? <NotNow error={trouble.error} onRetry={trouble.again} /> : <Loading />}
+      {lock ? (
+        <NotAuthorized lock={lock} />
+      ) : trouble ? (
+        <NotNow error={trouble.error} onRetry={trouble.again} />
+      ) : (
+        <Loading />
+      )}
     </Panel>
   );
 }

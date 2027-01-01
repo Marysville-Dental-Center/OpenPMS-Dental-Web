@@ -34,10 +34,16 @@ export function OnePatient({
   title: string;
   children: (given: ShownPatient) => ReactNode;
 }) {
-  const { lists, answer, trouble, onScreen } = useFamily(PatNum);
+  const { lists, answer, lock, trouble, onScreen } = useFamily(PatNum);
   const patient = answer?.Family.Members.find((one) => one.PatNum === PatNum);
   const refused = trouble?.error instanceof ApiError ? trouble.error : undefined;
 
+  if (lock)
+    return (
+      <NoPatient page={title} title="Not authorized">
+        {lock}
+      </NoPatient>
+    );
   if (refused?.status === 403) return <NotAllowed page={title} error={refused} />;
   const isGone = refused?.status === 404 && refused.code !== "operation_not_allowed";
   if (isGone || patient?.PatStatus === "Deleted")

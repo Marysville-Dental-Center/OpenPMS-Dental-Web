@@ -556,3 +556,27 @@ test("as a page: the family shows after the save, and with Comm a new commlog of
   expect(await screen.findByRole("complementary", { name: /Commlog|Communication/ })).toBeTruthy();
   expect(screen.queryByRole("dialog")).toBeNull();
 });
+
+test("who may not edit patients gets no form, and nothing is asked that the API would refuse", async () => {
+  granted = ["FamilyModule"];
+  open("/patients/912/edit");
+  expect(await screen.findByText('You need the permission "Patient Edit".')).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  expect(sent("GET /patients/912/Edit")).toEqual([]);
+  await expectNoAxeFaults();
+});
+
+test("a patient who is deleted, or whom nobody knows, can't be edited", async () => {
+  window912 = windowOf({}, { PatStatus: "Deleted" });
+  open("/patients/912/edit");
+  expect(await screen.findByText("Selected patient has been deleted by another workstation.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  await expectNoAxeFaults();
+  cleanup();
+
+  others["GET /patients/912/Edit"] = (say) => say(404, problem(404, "not_found"));
+  open("/patients/912/edit");
+  expect(await screen.findByText("Selected patient has been deleted by another workstation.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+});

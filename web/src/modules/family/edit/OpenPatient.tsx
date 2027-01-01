@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Opens Edit patient: reads somebody who is there, or starts somebody new, who is given up again when nobody saves.
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { ApiError } from "../../../api/client";
 import type { Operations } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
@@ -8,7 +9,8 @@ import { useTell } from "../../../app/notice";
 import { useUnsaved } from "../../../app/panel";
 import { troubleOf } from "../../../app/problems";
 import { useSave } from "../../../app/saving";
-import { Failed, Loading } from "../../../ui/States";
+import { Empty, Failed, Loading } from "../../../ui/States";
+import { NotAuthorized, useLock } from "../lock";
 import { definitions, noBillingTypes } from "./choices";
 import { EditPatient, type Shell, type ShellProps } from "./EditPatient";
 import { type EditLists, editListNames } from "./lists";
@@ -37,10 +39,13 @@ const bodyOf = (who: Exclude<Who, { PatNum: number }>): Operations["startPatient
 
 export function OpenPatient({ who, ...given }: Given & { who: Who }) {
   const { lists, error, refetch } = useLists(...editListNames);
+  const lock = useLock("PatientEdit");
   const title = "PatNum" in who ? "Edit patient" : "New patient";
   const without = (children: ReactNode) =>
     given.shell({ title, message: null, isSaving: false, isUnsaved: false, children });
-  if (!lists) return without(error ? <NoAnswer error={error} onRetry={() => void refetch()} /> : <Loading />);
+  if (lock) return without(<NotAuthorized lock={lock} />);
+  if (!lists || lock === undefined)
+    return without(error ? <NoAnswer error={error} onRetry={() => void refetch()} /> : <Loading />);
   if (definitions(lists, "BillingTypes", 0).length === 0)
     return without(<Failed title="The patient cannot be edited now.">{<p>{noBillingTypes}</p>}</Failed>);
   const shared = { ...given, lists, without };
@@ -61,6 +66,16 @@ function NoAnswer({ error, onRetry }: { error: unknown; onRetry: () => void }) {
     </Failed>
   );
 }
+
+const isGone = (error: unknown) =>
+  error instanceof ApiError && error.status === 404 && error.code !== "operation_not_allowed";
+
+/** In the words of the Family module. */
+const Gone = () => (
+  <Empty title="No patient">
+    <p>Selected patient has been deleted by another workstation.</p>
+  </Empty>
+);
 
 function Existing({
   PatNum,
@@ -90,6 +105,8 @@ function Existing({
   }, [isSaved, PatNum]);
 
   if (isSaved) return without(<Loading>Saved</Loading>);
+  // A new patient's row has this status until it is saved.
+  if (!isNew && (isGone(now.error) || first?.data.Patient.PatStatus === "Deleted")) return without(<Gone />);
   if (!first)
     return without(now.isError ? <NoAnswer error={now.error} onRetry={() => void now.refetch()} /> : <Loading />);
   return (

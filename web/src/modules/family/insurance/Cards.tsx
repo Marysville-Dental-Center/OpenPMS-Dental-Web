@@ -82,7 +82,7 @@ const History = ({ coverage: { history } }: { coverage: Coverage }) =>
 
 const Left = ({ left }: { left: PlanCard["left"] }) =>
   left ? (
-    <Meter label="Annual maximum" text={left.text} value={left.share} max={1} />
+    <Meter label="Annual maximum" text={left.text} value={left.used} max={1} />
   ) : (
     <p className={styles.quiet}>The plan has no annual maximum.</p>
   );

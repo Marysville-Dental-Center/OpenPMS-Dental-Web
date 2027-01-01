@@ -35,7 +35,7 @@ const Plan = ({ plan: { title, about, marks, left, rows } }: { plan: PlanCard })
         ))}
       </span>
     </p>
-    {left && <Meter label="Annual maximum" text={left.text} value={left.share} max={1} />}
+    {left && <Meter label="Annual maximum" text={left.text} value={left.used} max={1} />}
     <Facts
       facts={rows.map(({ label, value, isAlert }) => ({
         name: label,

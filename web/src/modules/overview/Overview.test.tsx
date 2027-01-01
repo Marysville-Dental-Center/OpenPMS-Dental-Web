@@ -218,6 +218,16 @@ test("what somebody may not see says which permission it needs, and the rest sho
   await expectNoAxeFaults();
 });
 
+test("Add insurance without the Family Module names that permission, and asks for nothing of the family", async () => {
+  granted = ["AccountModule"];
+  answers["/patplans/Summary"] = insuranceAnswer();
+  await open();
+  press(await screen.findByRole("button", { name: "Add insurance" }));
+  expect(await screen.findByText('You need the permission "Family Module".')).toBeTruthy();
+  expect(asked.map(({ path }) => path)).not.toContain("/familymodules/912");
+  await expectNoAxeFaults();
+});
+
 test("without the permission for a payment its button says so", async () => {
   granted = everything.filter((one) => one !== "PaymentCreate");
   await open();

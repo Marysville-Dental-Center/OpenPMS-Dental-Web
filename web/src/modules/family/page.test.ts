@@ -140,8 +140,8 @@ test("a coverage in short: what is left is the API's number, and a medical plan 
     item(2, { InsPlan: { IsMedical: true }, AnnualMax: 1000, Remaining: 10, RemainingAfterPending: -20 }),
   ]);
   expect(cards.map((card) => [card.marks, card.title, card.left])).toEqual([
-    [["Primary"], "Sample PPO", { text: "$1,050.00 left of $1,500.00", share: 0.7 }],
-    [["Medical"], "Sample Insurance", { text: "-$20.00 left of $1,000.00", share: 0 }],
+    [["Primary"], "Sample PPO", { text: "$1,050.00 left of $1,500.00", used: expect.closeTo(0.3) }],
+    [["Medical"], "Sample Insurance", { text: "-$20.00 left of $1,000.00", used: 1 }],
     [["Secondary"], "Sample PPO", undefined],
   ]);
   expect(cards[0]?.rows).toEqual([

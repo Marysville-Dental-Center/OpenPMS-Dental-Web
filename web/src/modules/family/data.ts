@@ -6,6 +6,7 @@ import type { Schemas } from "../../api/types";
 import { useApi } from "../../app/data";
 import type { Screen } from "../../app/saving";
 import { type Lists, useFamilyLists } from "./lists";
+import { useLock } from "./lock";
 
 type Part = Schemas["FamilyModulePart"];
 
@@ -89,11 +90,12 @@ export interface OnScreen {
 export function useFamily(PatNum: number, { isBeside = false } = {}) {
   const reference = useFamilyLists();
   const { lists } = reference;
+  const lock = useLock("FamilyModule");
   // Whose changes concern this page is known with the first answer. Before, any does.
   const [covers, setCovers] = useState<readonly number[]>();
   const inputs = useMemo(() => ({ Path: { PatNum }, Query: { Parts: lists ? partsFor(lists) : [] } }), [PatNum, lists]);
   const module = useApi("getFamilyModule", inputs, {
-    isOn: lists !== undefined,
+    isOn: lists !== undefined && lock === "",
     ...(!isBeside && { opens: PatNum }),
     ...(covers && { shown: { PatNums: covers } }),
   });
@@ -107,5 +109,5 @@ export function useFamily(PatNum: number, { isBeside = false } = {}) {
     () => ({ screen: { name: "getFamilyModule", inputs }, reread: () => void refetch() }),
     [inputs, refetch],
   );
-  return { lists, answer, trouble: ofLists ?? ofModule, onScreen };
+  return { lists, answer, lock, trouble: ofLists ?? ofModule, onScreen };
 }
