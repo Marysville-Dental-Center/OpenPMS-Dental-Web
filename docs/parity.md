@@ -1358,7 +1358,7 @@ still missing:
 
 <!-- generated:features -->
 
-New features written down: 37. In both programs: 3.
+New features written down: 36. In both programs: 2.
 
 | Lacks it | Feature | Since | Place | Phase |
 |---|---|---|---|---|
@@ -1382,15 +1382,11 @@ New features written down: 37. In both programs: 3.
 | Windows app | The notes of an evaluation | 2027-01-01 | Dental school | 7 |
 | Windows app | A condition of a list of one's own can be changed, and not only deleted and added again | 2027-01-01 | A report | 6 |
 | Windows app | A report is found by words of its name or its group | 2027-01-01 | Reports | 6 |
-| Windows app | Files that came with an e-mail go to a patient's images in one step | 2027-01-01 | E-mail inbox | 6 |
-| Web app | Files that came with an e-mail go to a patient's images in one step | 2027-01-01 | E-mail inbox | 6 |
 | Windows app | Update Custom Tracking changes the marked claims alone | 2027-01-01 | A report | 6 |
 | Windows app | What the chart refuses of a screening is named with its reason | 2027-01-01 | Public health screening | 7 |
 | Windows app | Who of a family has something else is named before "Same for entire family" replaces it | 2027-01-01 | Patient information | 2 |
 | Windows app | Drop and Delete say what somebody else has changed since one saw it | 2027-01-01 | Insurance plan | 5 |
 | Windows app | What a colleague has changed in the same field is named, with theirs | 2027-01-01 | Insurance plan | 5 |
-| Windows app | Files that came with an e-mail go to a patient's images in one step | 2027-01-01 | E-mail inbox | 6 |
-| Web app | Files that came with an e-mail go to a patient's images in one step | 2027-01-01 | E-mail inbox | 6 |
 | Windows app | Before and afters that make themselves, shared with the patient by one press | 2027-01-01 | Imaging | 4 |
 | Windows app | Who is calling shows on every page, also where no softphone is | 2027-01-01 | Phone | 7 |
 | Windows app | A view of the book shows while it is edited how it will look | 2027-01-01 | Setup of appointments | 6 |
@@ -1400,6 +1396,7 @@ New features written down: 37. In both programs: 3.
 | Windows app | Who runs a job over the whole practice may leave the page; it is shown again with Stop | 2027-01-01 | Tools | 6 |
 | Windows app | A merge names what does not match also for discount plans, billing types and allergies | 2027-01-01 | Merge | 6 |
 | Windows app | Two people who change different fields of one setting both keep their changes | 2027-01-01 | Setup | 6 |
+| Windows app | Files that came with an e-mail go to a patient's images in one step | 2027-01-01 | E-mail inbox | 6 |
 <!-- /generated -->
 
 ## Known differences
