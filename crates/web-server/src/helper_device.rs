@@ -112,7 +112,7 @@ struct Read {
 const ONLY_32: &str = " (32-bit TWAIN)";
 
 /// The name of the source, and whether its driver is for 32 bit only.
-fn source(stored: &str) -> (&str, bool) {
+pub fn source(stored: &str) -> (&str, bool) {
     let stored = stored.trim();
     let split = stored.len().checked_sub(ONLY_32.len()).filter(|at| *at > 0 && stored.is_char_boundary(*at)).map(|at| stored.split_at(at));
     match split {
@@ -165,6 +165,12 @@ pub fn usable(number: u64, stored: &str, settings: &Settings, is_test: bool) -> 
     };
     let originals = read.get("rawcategory").parse().ok();
     Ok(Usable { device: Device { device: number, is_32_bit, settings, tested }, turning, originals })
+}
+
+/// The turning alone, for an image that is there already and that a person files. What else is wrong with the settings doesn't hold it up.
+pub fn turning(number: u64, stored: &str, settings: &Settings) -> Result<Turning, Unusable> {
+    let read = Read::of(&settings.items)?.ok_or(Unusable::NotShared)?;
+    if read.get("polarity").eq_ignore_ascii_case("Invert") { Ok(usable(number, stored, settings, false)?.turning) } else { Ok(Turning::Off) }
 }
 
 /// How many bits an image for this slot may have: as many as were tested, if it can be told from the teeth and the turning which way up it is. Else

@@ -29,7 +29,10 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 use tokio::{
-    sync::mpsc::{self, Receiver, Sender, error::TrySendError},
+    sync::{
+        mpsc::{self, Receiver, Sender, error::TrySendError},
+        oneshot,
+    },
     time::{MissedTickBehavior, interval, timeout},
 };
 
@@ -66,7 +69,12 @@ struct Inside {
     out: HashMap<u64, Sender<Out>>,
     /// Files of images that haven't come whole yet, with their ticket.
     files: HashMap<ImageKey, (String, Files)>,
+    /// Who waits for the files of an image that a person wants to see.
+    wants: HashMap<ImageKey, Vec<oneshot::Sender<Shown>>>,
 }
+
+/// An image that a person looks at or files, with its files.
+pub type Shown = Arc<(Image, Files)>;
 
 /// The meeting point, with a network.
 pub struct Meeting<A> {
@@ -105,7 +113,7 @@ impl<A: Around> Meeting<A> {
     /// Has to be called inside tokio, as the clock begins to run.
     pub fn new(around: A, book: PathBuf, limits: Limits) -> io::Result<Arc<Self>> {
         let hub = Hub::new(read_book(&book)?, limits, random);
-        let inside = Mutex::new(Inside { hub, out: HashMap::new(), files: HashMap::new() });
+        let inside = Mutex::new(Inside { hub, out: HashMap::new(), files: HashMap::new(), wants: HashMap::new() });
         let meeting = Arc::new(Self { inside, around, book, began: Instant::now() });
         let weak = Arc::downgrade(&meeting);
         tokio::spawn(async move {
@@ -181,6 +189,15 @@ impl<A: Around> Meeting<A> {
                         meeting.with(|hub, now| ((), hub.filed(key, answer.unwrap_or(Err(NotFiled::Later)), now)));
                     });
                 }
+                Do::Show(image) => {
+                    let files = inside.files.remove(&image.image).map(|(_, files)| files).unwrap_or_default();
+                    let waiting = inside.wants.remove(&image.image).unwrap_or_default();
+                    let shown = Arc::new((*image, files));
+                    for one in waiting {
+                        // Who has gone away meanwhile needs it no more.
+                        let _ = one.send(Arc::clone(&shown));
+                    }
+                }
                 Do::Log(note, session) => {
                     let meeting = Arc::clone(self);
                     tokio::spawn(async move {
@@ -192,8 +209,37 @@ impl<A: Around> Meeting<A> {
                 Do::Line(text) => self.around.line(text),
             }
         }
-        let Inside { hub, files, .. } = inside;
+        let Inside { hub, files, wants, .. } = inside;
         files.retain(|key, (ticket, _)| hub.asks(*key, ticket));
+        // Whoever waits for one of these hears that it doesn't come.
+        wants.retain(|key, _| hub.is_wanted(*key));
+    }
+
+    /// The file comes as soon as it is asked for, as if the helper had sent it.
+    #[cfg(test)]
+    pub async fn comes(self: &Arc<Self>, image: ImageKey, role: Role, bytes: Vec<u8>) {
+        loop {
+            let ticket = self.inside().hub.ticket(image);
+            if let Some(ticket) = ticket {
+                assert!(self.uploaded(image, role, &ticket, Some(bytes)));
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    }
+
+    /// The files of an image that waits for a person. None: it doesn't wait any more, or its helper didn't give them.
+    pub async fn show(self: &Arc<Self>, key: ImageKey) -> Option<Shown> {
+        let (here, comes) = oneshot::channel();
+        {
+            let mut inside = self.inside();
+            let (is, todo) = inside.hub.want(key, self.now());
+            if is {
+                inside.wants.entry(key).or_default().push(here);
+            }
+            self.act(&mut inside, todo);
+        }
+        comes.await.ok()
     }
 
     /// The SHA-256 is that of the certificate this connection was made to, which the helper signs for.

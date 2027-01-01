@@ -7,6 +7,7 @@ use crate::{
     helper_hub::{Limits, NoStart},
     helper_routes::Meeting,
     helper_start::{self, Asked, NotReady},
+    helper_waiting,
     refusal::Refusal,
     sessions::Session,
     taking::{self, Point, Taking, Window, utc},
@@ -29,12 +30,12 @@ pub const MARK: &str = "__Host-computer";
 const KEPT: u32 = 400 * 24 * 60 * 60;
 
 pub struct Door {
-    app: Arc<App>,
+    pub app: Arc<App>,
     pub point: Point,
     pub taking: Arc<Taking>,
 }
 
-type Shared = State<Arc<Door>>;
+pub type Shared = State<Arc<Door>>;
 
 /// `book` is the file with the pairings.
 pub fn open(app: &Arc<App>, book: PathBuf) -> io::Result<Arc<Door>> {
@@ -53,6 +54,7 @@ pub fn routes(door: &Arc<Door>) -> Router {
         .route("/app/helper/series/{series}/again", post(again))
         .route("/app/helper/series/{series}/stop", post(stop))
         .route("/app/helpers", get(list))
+        .merge(helper_waiting::routes())
         .route("/app/helpers/{number}", delete(remove))
         .with_state(Arc::clone(door))
         .merge(door.point.routes())
@@ -69,7 +71,7 @@ fn set_mark(answer: &mut Response, mark: &str) {
     }
 }
 
-fn noted(answer: impl IntoResponse, what: &'static str, session: &Session) -> Response {
+pub fn noted(answer: impl IntoResponse, what: &'static str, session: &Session) -> Response {
     let mut answer = answer.into_response();
     answer.extensions_mut().insert(Done { what, user: Some(session.user.user_num) });
     answer
@@ -94,7 +96,7 @@ async fn beside(State(door): Shared, headers: HeaderMap) -> Result<Response, Ref
 }
 
 /// The API says who may do it.
-async fn may(app: &App, session: &Session, what: &str, title: &str) -> Result<(), Refusal> {
+pub async fn may(app: &App, session: &Session, what: &str, title: &str) -> Result<(), Refusal> {
     let api = &app.api;
     let permissions = session.ask(api, |token| async move { api.permissions(&token).await }).await?;
     if permissions.iter().any(|one| one == what) {

@@ -24,6 +24,17 @@ pub struct NewFile {
     pub label: &'static str,
     /// The time in its name.
     pub date_created: String,
+    /// For an image that is given to another patient.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reassign: Option<Reassign>,
+}
+
+/// Says that the file is of such an image.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct Reassign {
+    /// When the image arrived.
+    pub received_at: String,
 }
 
 /// An image to be filed (`ImageCapture`).
@@ -37,9 +48,15 @@ pub struct Capture {
     /// The mount; none for a single image.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mount_num: Option<u64>,
-    /// Its slot.
+    /// Its slot; with `extra` the one it was meant for.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mount_item_num: Option<u64>,
+    /// Beside the mount.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub extra: bool,
+    /// Of an image without a slot.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub description: String,
     /// Its files.
     pub images: Vec<CaptureFile>,
     /// When it was taken.
@@ -49,8 +66,9 @@ pub struct Capture {
     pub prov_num: Option<u64>,
     /// `Radiograph` or `Photo`.
     pub img_type: &'static str,
-    /// The device.
-    pub imaging_device_num: u64,
+    /// The device; none, if it is gone.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub imaging_device_num: Option<u64>,
     /// The number that the source's own software gave it.
     pub capture_id: String,
     /// How the picture for display was made; only with a pair.
@@ -61,6 +79,39 @@ pub struct Capture {
     pub adjustments: String,
     /// For the audit trail. Never a patient's name.
     pub log_text: String,
+    /// Only when a person files it from those that waited.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recovery: Option<Recovery>,
+}
+
+/// How a person files an image that waited (`ImageCaptureRecovery`).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct Recovery {
+    /// `Assigned` to the patient it was taken for, or `Reassigned` to another one.
+    pub kind: &'static str,
+    /// Whose it was; only when it is reassigned, and when it is known.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pat_num_from: Option<u64>,
+    /// Why, in the person's words.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    /// When it arrived.
+    pub received_at: String,
+    /// Who took it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub taken_by_user_num: Option<u64>,
+    /// The image in words.
+    pub text: String,
+}
+
+/// Where an image is in the chart.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Filed {
+    /// The document that is worked with.
+    pub document: u64,
+    /// Whose it is now. Of an image that was filed before, perhaps another one.
+    pub patient: u64,
 }
 
 /// A file of it.
@@ -123,14 +174,23 @@ impl Api {
         if status.is_success() { Ok(()) } else { Err(Failure::Refused(Problem::read(status, &body))) }
     }
 
-    /// Files an image: the document, its place and its links, or nothing. The answer is the number of the document that is worked with.
+    /// Takes a file back that no document has, so that none is made of it later by itself. `key` is a new one each time: the same file may be given
+    /// and taken back more than once.
+    ///
+    /// # Errors
+    /// When the API can't be asked or says no, as it does when a document has it.
+    pub async fn discard_document_file(&self, token: &str, file_key: &str, key: &str) -> Result<(), Failure> {
+        self.write(token, "/documents/Files/Discard", &json!({ "FileKey": file_key }), key).await
+    }
+
+    /// Files an image: the document, its place and its links, or nothing. The answer says where it is.
     ///
     /// # Errors
     /// When the API can't be asked or says no. Then it isn't known to be filed, and may be sent again: with the same key it is filed once.
-    pub async fn file_capture(&self, token: &str, capture: &Capture) -> Result<u64, Failure> {
+    pub async fn file_capture(&self, token: &str, capture: &Capture) -> Result<Filed, Failure> {
         #[derive(Deserialize)]
         #[serde(rename_all = "PascalCase")]
-        struct Filed {
+        struct Answer {
             capture_key: String,
             document: Document,
         }
@@ -138,11 +198,24 @@ impl Api {
         #[serde(rename_all = "PascalCase")]
         struct Document {
             doc_num: u64,
+            pat_num: u64,
         }
-        let filed: Filed = self.find(token, "/documents/Captures", capture).await?;
+        let filed: Answer = self.find(token, "/documents/Captures", capture).await?;
         // On this number the only other copy is deleted.
         let is_it = filed.capture_key.eq_ignore_ascii_case(&capture.capture_key) && filed.document.doc_num > 0;
-        if is_it { Ok(filed.document.doc_num) } else { Err(Failure::Unreadable) }
+        if is_it { Ok(Filed { document: filed.document.doc_num, patient: filed.document.pat_num }) } else { Err(Failure::Unreadable) }
+    }
+
+    /// Writes that somebody discards an image that was never filed. Only then may its file go. `patient`: whose session it was, if that is known.
+    ///
+    /// # Errors
+    /// When the API can't be asked or says no. Then it isn't known to be written, and the image stays.
+    pub async fn log_capture_discarded(&self, token: &str, patient: Option<u64>, received_at: &str, text: &str, key: &str) -> Result<(), Failure> {
+        let mut body = json!({ "ReceivedAt": received_at, "Text": text });
+        if let Some(patient) = patient {
+            body["PatNum"] = patient.into();
+        }
+        self.write(token, "/documents/Captures/Discarded", &body, key).await
     }
 
     /// Writes that something happened while X-rays of this patient were taken. With the same key it is written once, however often it is sent.
@@ -150,9 +223,13 @@ impl Api {
     /// # Errors
     /// When the API can't be asked or says no. Then it isn't known to be written.
     pub async fn log_capture_event(&self, token: &str, patient: u64, text: &str, key: &str) -> Result<(), Failure> {
-        let mut request = post(&json!({ "Kind": "Event", "PatNum": patient, "Text": text }))?;
+        self.write(token, "/documents/Captures/Log", &json!({ "Kind": "Event", "PatNum": patient, "Text": text }), key).await
+    }
+
+    async fn write(&self, token: &str, path: &str, body: &serde_json::Value, key: &str) -> Result<(), Failure> {
+        let mut request = post(body)?;
         request.headers_mut().insert("Idempotency-Key", HeaderValue::from_str(key).map_err(|_| Failure::Unreadable)?);
-        let answer = self.send(request, "/documents/Captures/Log", Some(token)).await?;
+        let answer = self.send(request, path, Some(token)).await?;
         let status = answer.status();
         if status.is_success() {
             return Ok(());

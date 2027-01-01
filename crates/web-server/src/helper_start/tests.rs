@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 /// As the API answers. The device has settings that were saved as they are, and no test image.
 pub fn answers() -> Value {
     json!({
-        "Patient": { "PatNum": 912, "LName": "Demo", "FName": "Ines", "Preferred": "", "MiddleI": "B", "Birthdate": "2019-01-13", "PatStatus": "Patient", "Age": 7 },
+        "Patient": { "PatNum": 912, "LName": "Demo", "FName": "Ines", "Preferred": "", "MiddleI": "B", "Birthdate": "2019-01-13", "PatStatus": "Patient", "Age": 7, "MayOpen": true },
         "Device": { "ImagingDeviceNum": 12, "Description": "Room 3", "ComputerName": "", "DeviceType": "TwainRadiograph", "TwainName": "Example Sensor" },
         "Items": [{ "SettingKey": "Stored", "SettingValue": "1" }],
         "Hash": helper_device::tests::hash(12, &[("Stored", "1")]),

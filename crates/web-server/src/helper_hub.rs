@@ -75,6 +75,8 @@ pub enum Do {
     /// The files of this image are here, as they were announced: make the file and give it to the API, in the name of this session.
     /// [`Hub::filed`] follows.
     File(Box<Image>, String),
+    /// The files of this image are here, for the person who wants to look at it or to file it.
+    Show(Box<Image>),
     /// Write this into the audit trail, in the name of this session. [`Hub::noted`] follows.
     Log(Note, String),
     /// A line for the log, without anything from a message.
@@ -119,6 +121,15 @@ pub struct Wanted {
     pub bits: u8,
     pub provider: Option<u64>,
     pub shown: Shown,
+}
+
+/// An image that waits for a person.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Waiting {
+    pub helper: u64,
+    /// The computer that it is on.
+    pub computer: String,
+    pub image: Image,
 }
 
 /// A helper in the list of all.
@@ -194,11 +205,20 @@ enum Filing {
     /// Asked for at the next chance, not before this time.
     Due(Duration),
     /// The upload is awaited, with this ticket, until then. The files that have come.
-    Asked { ticket: String, until: Duration, come: Vec<Role> },
+    Asked { ticket: String, until: Duration, come: Vec<Role>, is_for_person: bool },
     /// The API is asked.
     Running,
     /// A person must look.
     Person,
+    /// The same, and one wants to: asked for at the next chance.
+    Wanted,
+}
+
+impl Filing {
+    /// It goes nowhere by itself.
+    fn is_persons(&self) -> bool {
+        matches!(self, Self::Person | Self::Wanted | Self::Asked { is_for_person: true, .. })
+    }
 }
 
 /// The meeting point.
@@ -400,8 +420,11 @@ impl Hub {
         let ends: Vec<_> = ends.collect();
         ends.into_iter().for_each(|(key, why)| self.end(key, why, now.at));
         for held in self.images.values_mut() {
-            if matches!(held.is, Filing::Asked { until, .. } if now.at >= until) {
-                held.is = Filing::Due(now.at);
+            if let Filing::Asked { until, is_for_person, .. } = held.is
+                && now.at >= until
+            {
+                // A person is told, and may want it again.
+                held.is = if is_for_person { Filing::Person } else { Filing::Due(now.at) };
             }
         }
         self.ask(now.at);
@@ -550,7 +573,7 @@ impl Hub {
                 self.end(key, Stop::SignedOut, now.at);
             }
         }
-        let waiting: Vec<_> = self.images.iter().filter(|(_, h)| !matches!(h.is, Filing::Running | Filing::Person)).map(|(key, _)| *key).collect();
+        let waiting: Vec<_> = self.images.iter().filter(|(_, h)| h.is != Filing::Running && !h.is.is_persons()).map(|(key, _)| *key).collect();
         for key in waiting {
             if self.images.get(&key).is_some_and(|held| self.session_for(&held.image, held.helper).is_none()) {
                 self.leave(key, now.at);
@@ -672,7 +695,8 @@ impl Hub {
         let is_busy = |helper| self.images.values().any(|h| h.helper == helper && matches!(h.is, Filing::Asked { .. } | Filing::Running));
         let mut next: BTreeMap<u64, ImageKey> = BTreeMap::new();
         for (key, held) in &self.images {
-            if matches!(held.is, Filing::Due(from) if at >= from) && !is_busy(held.helper) && self.of(held.helper).is_some() {
+            let is_next = held.is == Filing::Wanted || matches!(held.is, Filing::Due(from) if at >= from);
+            if is_next && !is_busy(held.helper) && self.of(held.helper).is_some() {
                 // The oldest first.
                 let first = next.entry(held.helper).or_insert(*key);
                 if self.images[first].image.taken_at > held.image.taken_at {
@@ -683,7 +707,8 @@ impl Hub {
         for (helper, key) in next {
             let ticket = (self.random)();
             if let Some(held) = self.images.get_mut(&key) {
-                held.is = Filing::Asked { ticket: hex(&ticket), until: at + self.limits.upload, come: vec![] };
+                let is_for_person = held.is == Filing::Wanted;
+                held.is = Filing::Asked { ticket: hex(&ticket), until: at + self.limits.upload, come: vec![], is_for_person };
             }
             self.say_to(helper, FromServer::Send { image: key, ticket }, at);
         }
@@ -707,16 +732,29 @@ impl Hub {
         if self.awaited(key, role, ticket).is_none() {
             return vec![];
         }
+        let Some(held) = self.images.get_mut(&key) else { return vec![] };
+        let is_persons = held.is.is_persons();
+        if !is_whole && is_persons {
+            held.is = Filing::Person;
+            self.ask(now.at);
+            return self.done();
+        }
         if !is_whole {
             self.not_filed(key, NotFiled::Damaged, now.at);
             return self.done();
         }
-        let Some(held) = self.images.get_mut(&key) else { return vec![] };
         if let Filing::Asked { come, .. } = &mut held.is {
             come.push(role);
             if come.len() < held.image.files.len() {
                 return vec![];
             }
+        }
+        if is_persons {
+            held.is = Filing::Person;
+            let image = Box::new(held.image.clone());
+            self.todo.push(Do::Show(image));
+            self.ask(now.at);
+            return self.done();
         }
         // Here the image is on two computers and filed on none. The helper hears nothing yet.
         let (image, helper) = (held.image.clone(), held.helper);
@@ -746,6 +784,73 @@ impl Hub {
                 }
             }
             Err(why) => self.not_filed(key, why, now.at),
+        }
+        self.ask(now.at);
+        self.done()
+    }
+
+    // --- The images that wait for a person
+
+    /// All of them, on all computers whose helper is connected.
+    pub fn waiting(&self) -> Vec<Waiting> {
+        let of = |held: &Held| Waiting {
+            helper: held.helper,
+            computer: self.book.helper(held.helper).map(|helper| helper.computer.clone()).unwrap_or_default(),
+            image: held.image.clone(),
+        };
+        let mut all: Vec<_> = self.images.values().filter(|held| held.is.is_persons()).map(of).collect();
+        all.sort_by_key(|one| (one.image.taken_at, one.image.image));
+        all
+    }
+
+    /// With which ticket its files are awaited.
+    #[cfg(test)]
+    pub fn ticket(&self, key: ImageKey) -> Option<String> {
+        self.images.get(&key).and_then(|held| if let Filing::Asked { ticket, .. } = &held.is { Some(ticket.clone()) } else { None })
+    }
+
+    /// Somebody wants its files: [`Do::Show`] follows, as long as [`Hub::is_wanted`]. `false`: it doesn't wait for a person.
+    pub fn want(&mut self, key: ImageKey, now: Now) -> (bool, Vec<Do>) {
+        let Some(held) = self.images.get_mut(&key).filter(|held| held.is.is_persons()) else { return (false, vec![]) };
+        if held.is == Filing::Person {
+            held.is = Filing::Wanted;
+        }
+        self.ask(now.at);
+        (true, self.done())
+    }
+
+    /// Its files are still to come.
+    pub fn is_wanted(&self, key: ImageKey) -> bool {
+        self.images.get(&key).is_some_and(|held| held.is.is_persons() && held.is != Filing::Person)
+    }
+
+    /// A person files or discards it now. Nobody else can until [`Hub::filed`], [`Hub::given_back`] or [`Hub::discarded`]. `false`: it waits no more, or
+    /// somebody else has it.
+    pub fn take(&mut self, key: ImageKey) -> bool {
+        // Somebody who only looks at it meanwhile is told that it's gone.
+        let held = self.images.get_mut(&key).filter(|held| held.is.is_persons());
+        held.map(|held| held.is = Filing::Running).is_some()
+    }
+
+    /// It was neither filed nor discarded, and waits on.
+    pub fn given_back(&mut self, key: ImageKey, now: Now) -> Vec<Do> {
+        let Some(held) = self.images.get_mut(&key).filter(|held| held.is == Filing::Running) else { return vec![] };
+        held.is = Filing::Person;
+        let helper = held.helper;
+        if self.of(helper).is_none() {
+            // It is offered again when its helper is back.
+            self.images.remove(&key);
+        }
+        self.ask(now.at);
+        self.done()
+    }
+
+    /// It was discarded, and that is in the audit trail. Is the helper away, the image comes again, and waits again.
+    pub fn discarded(&mut self, key: ImageKey, now: Now) -> Vec<Do> {
+        if self.images.get(&key).is_some_and(|held| held.is == Filing::Running)
+            && let Some(Held { helper, .. }) = self.images.remove(&key)
+        {
+            self.say_to(helper, FromServer::Discarded { image: key }, now.at);
         }
         self.ask(now.at);
         self.done()

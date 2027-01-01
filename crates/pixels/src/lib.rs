@@ -21,7 +21,7 @@ mod write;
 
 pub use form::{Image, Kind, Packing, Values};
 pub use read::{MAX_POINTS, NotRead, read};
-pub use small::{Look, MAX_LONGEST, Small, Smooth, small};
+pub use small::{Look, MAX_LONGEST, Small, Smooth, preview, small};
 pub use write::{
     AboutDisplay, Black, ByteOrder, Capture, Display, Exposure, Files, Format, Local, Mount, NotWritten, Place, Samples, Slot, Source, Turning,
     Unused, Written, files, view, write,

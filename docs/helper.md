@@ -265,6 +265,7 @@ what was ordered: the web server compares patient, mount and user with the serie
 | The slot was filled by someone else meanwhile (`slot_taken`) | Waits; offered for the side of the mount |
 | The patient was merged into another | Filed for the patient who was kept; the API names that one |
 | The patient was deleted, the mount is gone, the category is missing | Waits, with the reason |
+| The sensor handed an image over again, which may be the patient's before | Waits. Nobody is suggested as its patient |
 
 **What one can do with it**
 
@@ -274,7 +275,7 @@ what was ordered: the web server compares patient, mount and user with the serie
 | **Give to another patient** | Edit images | Nobody is suggested. One searches for the patient, sees both names and birth dates, types a reason. Logged for both patients |
 | **Discard** | Delete images | A reason; logged first (`logCaptureDiscarded`), then deleted |
 
-Before it is filed, the web server asks whether it was filed already (`findCaptures`), so an answer that got lost doesn't make two documents. The list shows the
+It keeps its key when it is filed, so an answer that got lost doesn't make two documents: the API answers with the one that is there. The list shows the
 images of all helpers that are connected, and says which computers aren't. After 7 days the count turns into a warning for the office manager.
 
 ## What the person sees

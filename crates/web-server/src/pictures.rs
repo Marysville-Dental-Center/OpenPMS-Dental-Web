@@ -145,12 +145,28 @@ async fn fetch(app: &App, session: &Session, address: &str, held: Option<&Header
 
 /// Makes something of the file, beside the work of the connections.
 async fn make<T: Send + 'static>(app: &App, fetched: Fetched, how: impl FnOnce(&[u8]) -> Result<T, NotRead> + Send + 'static) -> Result<T, Refusal> {
-    let memory = room(&app.pictures.memory, needed(&fetched.file), PATIENCE).await?;
+    let needed = needed(&fetched.file);
+    beside(app, needed, fetched.room, move || how(&fetched.file)).await
+}
+
+/// The same for samples that were never a file.
+#[cfg(any(test, feature = "helper"))]
+pub async fn of_samples<T: Send + 'static>(app: &App, points: u64, how: impl FnOnce() -> Result<T, NotRead> + Send + 'static) -> Result<T, Refusal> {
+    beside(app, megabytes(points.min(MAX_POINTS) * BYTES_FOR_A_POINT), (), how).await
+}
+
+async fn beside<T: Send + 'static>(
+    app: &App,
+    needed: u32,
+    held: impl Send + 'static,
+    how: impl FnOnce() -> Result<T, NotRead> + Send + 'static,
+) -> Result<T, Refusal> {
+    let memory = room(&app.pictures.memory, needed, PATIENCE).await?;
     let making = room(&app.pictures.making, 1, PATIENCE).await?;
     let made = spawn_blocking(move || {
         // Held to the end, also when the page no longer waits.
-        let _rooms = (fetched.room, memory, making);
-        how(&fetched.file)
+        let _rooms = (held, memory, making);
+        how()
     });
     let no = |code, title| Refusal::new(StatusCode::UNSUPPORTED_MEDIA_TYPE, code, title);
     made.await.unwrap_or(Err(NotRead::Unreadable("the reader failed"))).map_err(|why| match why {
@@ -249,14 +265,19 @@ fn mark_of(file: &HeaderValue, longest: u32, look: &Look) -> Option<HeaderValue>
     HeaderValue::try_from(format!("\"{file}~{longest}.{window_min}.{window_max}.{gamma}.{sharpen}.{smooth:?}.{contrast}{inverted}\"")).ok()
 }
 
+/// `Longest` of the address.
+pub fn longest(query: &str) -> Result<u32, Refusal> {
+    let longest = query.split('&').find_map(|one| one.strip_prefix("Longest=")).and_then(|value| value.parse().ok());
+    longest
+        .filter(|longest| (1..=MAX_LONGEST).contains(longest))
+        .ok_or_else(|| Refusal::new(StatusCode::BAD_REQUEST, "bad_request", "`Longest` says how many points the longer side has, 1 to 4096."))
+}
+
 /// The whole image smaller, as it is shown, for a mount or a list. Not turned, flipped or cropped.
 async fn small(State(app): State<Arc<App>>, Path(document): Path<u64>, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
     let session = asks(&app, &headers)?;
     let query = query.unwrap_or_default();
-    let longest = query.split('&').find_map(|one| one.strip_prefix("Longest=")).and_then(|value| value.parse().ok());
-    let longest = longest
-        .filter(|longest| (1..=MAX_LONGEST).contains(longest))
-        .ok_or_else(|| Refusal::new(StatusCode::BAD_REQUEST, "bad_request", "`Longest` says how many points the longer side has, 1 to 4096."))?;
+    let longest = longest(&query)?;
     let reasons = reasons(&query);
 
     let answer = pass_on::read(&app, &session, &format!("/documents/{document}/View{reasons}"), None).await?;

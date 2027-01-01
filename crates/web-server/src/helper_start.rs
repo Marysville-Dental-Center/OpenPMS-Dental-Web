@@ -128,7 +128,8 @@ pub struct Category {
 #[derive(Debug, Clone)]
 pub struct Order {
     pub patient: u64,
-    pub device: u64,
+    /// None: it isn't known, or is gone.
+    pub device: Option<u64>,
     pub device_name: String,
     pub source: String,
     pub provider: Option<u64>,
@@ -197,7 +198,7 @@ impl From<NotReady> for Refusal {
     }
 }
 
-fn of_device(why: Unusable) -> Refusal {
+pub fn of_device(why: Unusable) -> Refusal {
     let (code, title) = match why {
         Unusable::NoSource => ("device_without_source", "The sensor has no source. See Setup > Imaging > Devices."),
         Unusable::NotShared => {
@@ -235,7 +236,7 @@ pub fn ready(asked: &Asked, known: Known, computer: &str, user: u64) -> Result<R
 
     let mut order = Order {
         patient: asked.pat_num,
-        device: asked.imaging_device_num,
+        device: Some(asked.imaging_device_num),
         device_name: device.description,
         source: for_helper.settings.source.clone(),
         provider: asked.prov_num,
@@ -305,7 +306,7 @@ fn next(view: &MountView, slots: &[Slot], asked: &[u64]) -> Result<Vec<Slot>, No
     Ok(next)
 }
 
-fn study(mount: &TheMount) -> Option<pixels::Mount> {
+pub fn study(mount: &TheMount) -> Option<pixels::Mount> {
     let digits: String = mount.study_key.as_ref()?.chars().filter(|c| *c != '-').collect();
     let key = u128::from_str_radix(&digits, 16).ok().filter(|_| digits.len() == 32)?.to_be_bytes();
     let created = mount.date_created.as_deref().and_then(moment).map(|(local, _)| local)?;
@@ -328,7 +329,7 @@ fn date(text: &str) -> Option<String> {
 }
 
 /// "2027-01-01T01:30:00.5-08:00": what the clock there shows, and its minutes ahead of UTC.
-fn moment(text: &str) -> Option<(Local, i16)> {
+pub fn moment(text: &str) -> Option<(Local, i16)> {
     let (clock, rest) = text.split_at_checked(19)?;
     let number = |range: std::ops::Range<usize>| clock.get(range)?.parse::<u16>().ok();
     let small = |range| number(range).and_then(|n| u8::try_from(n).ok());

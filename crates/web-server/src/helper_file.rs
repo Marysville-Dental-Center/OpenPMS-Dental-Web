@@ -3,13 +3,22 @@
 //! call. Only the number of its document counts as filed, as the helper deletes its copy on that word. Sent again it is the same image, as its keys are
 //! made of the image's own.
 
-use crate::{helper_routes::Files, helper_start::Order, log, sessions::Session, taking::utc};
-use api_client::{Api, Capture, CaptureFile, Failure, NewFile};
+use crate::{
+    helper_routes::{Files, Shown},
+    helper_start::Order,
+    log,
+    sessions::{Session, random},
+    taking::utc,
+};
+use api_client::{Api, Capture, CaptureFile, Failure, Filed, NewFile, Reassign, Recovery};
 use axum::body::Bytes;
-use helper_protocol::{Image, NotFiled, Role, pipe};
+use helper_protocol::{Image, ImageKey, NotFiled, Role, pipe};
 use pixels::{Display, Format, Local, NotWritten, Place, Source, Written};
 use ring::digest::{SHA256, digest};
 use std::sync::Arc;
+
+/// The kind of a [`Recovery`] for another patient.
+pub const REASSIGNED: &str = "Reassigned";
 
 /// A file, ready to be given to the API.
 #[derive(Debug)]
@@ -26,12 +35,70 @@ struct Made {
     capture: Capture,
 }
 
+/// Where a person files an image that waited.
+#[derive(Debug, Clone)]
+pub struct Chosen {
+    /// It goes there only if nobody has to guess: a person has looked at it.
+    pub to: To,
+    /// For an image without a slot.
+    pub description: String,
+    /// It has fewer rows than it should, and the person knows.
+    pub is_part_enough: bool,
+    pub recovery: Recovery,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum To {
+    /// The slot it was taken for.
+    Slot(u64),
+    /// Beside the mount; with the slot it was meant for, if that is known.
+    Beside(Option<u64>),
+    /// By itself.
+    Single,
+}
+
+impl To {
+    /// The slot it is for.
+    fn item(self) -> Option<u64> {
+        match self {
+            Self::Slot(item) => Some(item),
+            Self::Beside(item) => item,
+            Self::Single => None,
+        }
+    }
+}
+
+/// So often a person may file the same image again after its document was deleted.
+const AGAIN: u32 = 20;
+
+/// Under which key it is filed. After its document was deleted a person may file it once more: that is another document, and sent twice still one.
+fn key(image: ImageKey, again: u32) -> String {
+    if again == 0 {
+        return image.to_string();
+    }
+    let mut of = image.bytes().to_vec();
+    of.extend(again.to_be_bytes());
+    half(&of)
+}
+
+/// A UUID for these bytes, always the same.
+pub fn half(of: &[u8]) -> String {
+    let mut key = [0; 16];
+    key.copy_from_slice(&digest(&SHA256, of).as_ref()[..16]);
+    uuid(key)
+}
+
 /// Makes the files. It takes the processor for a moment, so it isn't done beside other work.
-fn make(image: &Image, files: &Files, order: &Order) -> Result<Made, NotWritten> {
+fn make(image: &Image, files: &Files, order: &Order, chosen: Option<&Chosen>, key: &str) -> Result<Made, NotWritten> {
     let of = |role: Role| files.iter().find(|(one, _)| *one == role).map(|(_, bytes)| &bytes[..]);
-    let samples = samples(image);
+    let mut samples = samples(image);
+    if chosen.is_some_and(|chosen| chosen.is_part_enough) {
+        samples.rows = samples.gaps.iter().fold(samples.rows, |all, [_, missing]| all.saturating_add(*missing));
+        (samples.height, samples.gaps) = (Some(samples.rows), vec![]);
+    }
     let source = of(Role::Description).and_then(|text| Source::read(&String::from_utf8_lossy(text))).unwrap_or_default();
-    let slot = image.slot.map(|slot| order.slots.get(&slot.item).cloned().ok_or(NotWritten::Place("the slot isn't in the mount")));
+    let item = chosen.map_or_else(|| image.slot.map(|slot| slot.item), |chosen| chosen.to.item());
+    let slot = item.map(|item| order.slots.get(&item).cloned().ok_or(NotWritten::Place("the slot isn't in the mount")));
     let slot = slot.transpose()?;
     let taken = practice_time(image.taken_at, order.ahead);
     let series = image.series.map_or([0; 16], |key| *key.bytes());
@@ -56,14 +123,25 @@ fn make(image: &Image, files: &Files, order: &Order) -> Result<Made, NotWritten>
         Some((clock, ahead)) => with_offset(clock, ahead),
         None => utc(image.taken_at),
     };
-    let ready = ready(image, order, file, &taken_at);
-    let place = slot.map_or_else(|| "a single image".to_owned(), |slot| format!("slot {}", slot.order));
+    let mut ready = ready(key, order, file, &taken_at);
+    let to = chosen.map(|chosen| chosen.to);
+    let place = match (slot, to) {
+        (Some(slot), Some(To::Beside(_))) => format!("beside the mount, for slot {}", slot.order),
+        (Some(slot), _) => format!("slot {}", slot.order),
+        (None, Some(To::Beside(_))) => "beside the mount".into(),
+        (None, _) => "a single image".into(),
+    };
+    if let Some(chosen) = chosen.filter(|chosen| chosen.recovery.kind == REASSIGNED) {
+        ready.about.reassign = Some(Reassign { received_at: chosen.recovery.received_at.clone() });
+    }
     Ok(Made {
         capture: Capture {
-            capture_key: image.image.to_string(),
+            capture_key: key.to_owned(),
             pat_num: order.patient,
-            mount_num: order.mount,
-            mount_item_num: image.slot.map(|slot| slot.item),
+            mount_num: order.mount.filter(|_| to != Some(To::Single)),
+            mount_item_num: item,
+            extra: matches!(to, Some(To::Beside(_))),
+            description: chosen.map(|chosen| chosen.description.clone()).unwrap_or_default(),
             images: vec![ready.as_filed.clone()],
             date_created: taken_at,
             prov_num: order.provider,
@@ -73,12 +151,13 @@ fn make(image: &Image, files: &Files, order: &Order) -> Result<Made, NotWritten>
             rendering: String::new(),
             adjustments: String::new(),
             log_text: sentence(image, order, &source, &place),
+            recovery: chosen.map(|chosen| chosen.recovery.clone()),
         },
         files: vec![ready],
     })
 }
 
-fn samples(image: &Image) -> pixels::Samples {
+pub fn samples(image: &Image) -> pixels::Samples {
     let s = &image.samples;
     pixels::Samples {
         width: s.width,
@@ -93,16 +172,14 @@ fn samples(image: &Image) -> pixels::Samples {
     }
 }
 
-fn ready(image: &Image, order: &Order, file: Written, taken_at: &str) -> Ready {
+fn ready(key: &str, order: &Order, file: Written, taken_at: &str) -> Ready {
     let content = Bytes::from(file.bytes);
     let sha256 = hex(digest(&SHA256, &content).as_ref());
     // Of the image and of what is in the file: should another version of this program make other bytes of the same image, that is another file.
-    let mut of = image.image.bytes().to_vec();
+    let mut of = key.as_bytes().to_vec();
     of.extend(sha256.as_bytes());
     of.extend(order.patient.to_be_bytes());
-    let mut key = [0; 16];
-    key.copy_from_slice(&digest(&SHA256, &of).as_ref()[..16]);
-    let file_key = uuid(key);
+    let file_key = half(&of);
     let extension = match file.format {
         Format::Dicom => Format::Dicom.extension(),
         Format::Png => Format::Png.extension(),
@@ -115,7 +192,7 @@ fn ready(image: &Image, order: &Order, file: Written, taken_at: &str) -> Ready {
             windowing_min: file.window_min,
             windowing_max: file.window_max,
         },
-        about: NewFile { pat_num: order.patient, extension, file_key, sha256, label: "Xray", date_created: taken_at.to_owned() },
+        about: NewFile { pat_num: order.patient, extension, file_key, sha256, label: "Xray", date_created: taken_at.to_owned(), reassign: None },
         content,
     }
 }
@@ -154,7 +231,7 @@ fn with_offset(c: Local, ahead: i16) -> String {
     format!("{clock}{sign}{:02}:{:02}", ahead / 60, ahead % 60)
 }
 
-fn short(text: &str, most: usize) -> String {
+pub fn short(text: &str, most: usize) -> String {
     text.chars().filter(|c| !c.is_control()).take(most).collect()
 }
 
@@ -184,38 +261,68 @@ fn sentence(image: &Image, order: &Order, source: &Source, place: &str) -> Strin
     format!("Capture: {}.", parts.join(", "))
 }
 
-/// Files it in the name of this session.
-pub async fn file(api: &Api, session: &Session, image: Image, files: Files, mut order: Order) -> Result<u64, NotFiled> {
-    let here = Arc::new((image, files));
-    for is_first in [true, false] {
-        let (all, for_this) = (Arc::clone(&here), order.clone());
-        let made = tokio::task::spawn_blocking(move || make(&all.0, &all.1, &for_this)).await;
-        let made = match made {
-            Ok(Ok(made)) => made,
-            Ok(Err(not_written)) => {
-                log::note("helper", &format!("no file is made of an image: {not_written}"));
-                return Err(NotFiled::Person);
-            }
-            Err(_) => return Err(NotFiled::Person),
-        };
+/// Why it isn't filed.
+#[derive(Debug)]
+pub enum Unfiled {
+    NotWritten(NotWritten),
+    Api(Failure),
+}
+
+/// Files it in the name of this session, as it was ordered.
+pub async fn file(api: &Api, session: &Session, image: Image, files: Files, order: Order) -> Result<u64, NotFiled> {
+    give(api, session, Arc::new((image, files)), order, None).await.map(|(filed, _)| filed.document).map_err(|unfiled| match unfiled {
+        Unfiled::NotWritten(_) => NotFiled::Person,
+        Unfiled::Api(failure) => why(&failure),
+    })
+}
+
+/// Files it in the name of this session, as it was ordered or as a person has chosen. The second number is that of the patient it was filed for: another than
+/// the order's, if that one was merged. If the document is of a third one, it was filed before.
+pub async fn give(api: &Api, session: &Session, shown: Shown, mut order: Order, chosen: Option<Chosen>) -> Result<(Filed, u64), Unfiled> {
+    let chosen = Arc::new(chosen);
+    let (mut is_first, mut again) = (true, 0);
+    loop {
+        let (shown, for_this, chosen_now) = (Arc::clone(&shown), order.clone(), Arc::clone(&chosen));
+        let made = tokio::task::spawn_blocking(move || make(&shown.0, &shown.1, &for_this, (*chosen_now).as_ref(), &key(shown.0.image, again)));
+        let made = made.await.unwrap_or(Err(NotWritten::Failed)).map_err(|not_written| {
+            log::note("helper", &format!("no file is made of an image: {not_written}"));
+            Unfiled::NotWritten(not_written)
+        })?;
         let failure = match send(api, session, &made).await {
-            Ok(document) => return Ok(document),
+            Ok(filed) => return Ok((filed, order.patient)),
             Err(failure) => failure,
         };
         log::note("helper", &format!("an image isn't filed: {failure}"));
-        match kept(&failure).filter(|_| is_first) {
-            Some(patient) => order.patient = patient,
-            None => return Err(why(&failure)),
+        let is_reassigned = chosen.as_ref().as_ref().is_some_and(|chosen| chosen.recovery.kind == REASSIGNED);
+        let is_deleted = matches!(&failure, Failure::Refused(problem) if problem.code == "capture_deleted");
+        match kept(&failure).filter(|_| is_first && !is_reassigned) {
+            Some(patient) => (order.patient, is_first) = (patient, false),
+            None if is_deleted && chosen.is_some() && again < AGAIN => again += 1,
+            None => return Err(Unfiled::Api(failure)),
         }
     }
-    Err(NotFiled::Person)
 }
 
-async fn send(api: &Api, session: &Session, made: &Made) -> Result<u64, Failure> {
+async fn send(api: &Api, session: &Session, made: &Made) -> Result<Filed, Failure> {
     for file in &made.files {
         session.ask(api, |token| async move { api.upload_document_file(&token, &file.about, &file.content).await }).await?;
     }
-    session.ask(api, |token: Arc<str>| async move { api.file_capture(&token, &made.capture).await }).await
+    let answer = session.ask(api, |token: Arc<str>| async move { api.file_capture(&token, &made.capture).await }).await;
+    let is_taken_back = match &answer {
+        // It was there already, as another patient's: these files have no use.
+        Ok(filed) => filed.patient != made.capture.pat_num,
+        Err(failure) => why(failure) == NotFiled::Person && matches!(failure, Failure::Refused(_)),
+    };
+    for file in made.files.iter().filter(|_| is_taken_back) {
+        // Left there, the API would make a document of it some day, in the chart of a patient whom it perhaps doesn't show.
+        let (file, once) = (file.about.file_key.as_str(), random::<16>());
+        let once = once.as_str();
+        let done = session.ask(api, |token| async move { api.discard_document_file(&token, file, once).await }).await;
+        if let Err(failure) = done {
+            log::note("helper", &format!("the file of an image that wasn't filed isn't taken back: {failure}"));
+        }
+    }
+    answer
 }
 
 /// Whether it is tried again by itself. When in doubt a person looks; the helper keeps the image either way.

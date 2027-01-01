@@ -211,7 +211,32 @@ image when it arrived, so an image that is sent again is filed once. When the AP
 patient was merged into another, it is filed for the one who was kept. Any other refusal needs a person, and the helper keeps its copy.
 
 **Not built yet:** filing a picture for display beside its original as a pair (until then the sensor isn't asked for one, so nothing is left out unseen), a second exposure for a slot that has an image,
-the teeth of single images, and filing what waits for a person.
+and the teeth of single images.
+
+**Images that wait for a person.** What each way means: [helper.md](helper.md#images-that-couldnt-be-filed). The code: [`helper_waiting.rs`](../crates/web-server/src/helper_waiting.rs). `{Image}` is the image's key.
+
+| Request | With | Answer |
+|---|---|---|
+| `GET /app/captures` | | `{ "Captures": [...], "Away": [{ "Number": 2, "Computer": "ROOM-4" }] }`: the images of all helpers that are connected, the oldest first, and the computers whose helper isn't. No names; the page asks the API for them |
+| `GET /app/captures/{Image}/Small?Longest=600` | | The picture, for the one who decides. It is fetched from the helper each time and kept nowhere. 403 `permission_denied` also for a patient whom the API doesn't let this person open |
+| `GET /app/captures/{Image}/Plan` | | Where **Assign** would put it now: `{ "To": "Beside", "Why": "SlotTaken", "PatNum": 912, "MountNum": 55, "MountItemNum": 702, "DocCategory": 135 }` |
+| `POST /app/captures/{Image}/Assign` | `{ "To": "Beside" }`: as the person saw it. `DocCategory` where the plan has none; `"AsItIs": true` when rows are missing | 200 `{ "DocNum": 5021, "PatNum": 912 }`. Another `PatNum` than the plan's: the patient was merged. 409 `plan_changed`, with the new `Plan` |
+| `POST /app/captures/{Image}/Reassign` | `{ "PatNum": 913, "Reason": "...", "DocCategory": 135, "ProvNum": 3 }`, and `AsItIs` | The same. By itself, without mount and teeth |
+| `POST /app/captures/{Image}/Discard` | `{ "Reason": "..." }` | 204 |
+
+Each image in the list has `Image`, `Helper`, `Computer`, `PatNum` with `IsPatientSure`, `MountNum`, `MountItemNum`, `SlotNumber`, `DateTaken` with `IsTimeSure`, `UserNum`, `ProvNum`, `ImagingDeviceNum`, `Width`,
+`Height`, `Bits`, `MissingRows` (`null`: nobody knows whether rows are missing) and `Came`: `Asked`, `Extra` (one more than asked for), `Late` (after the end) or `Again` (handed over again).
+
+- The list and the picture need `ImageCreate`, `ImageEdit` or `ImageDelete`; the three ways need one each, in this order. The API decides, also by the date.
+- `To` is `Slot`, `Beside` (the mount) or `Single`. `Why` it isn't the slot: `SlotTaken`, `SlotGone`, `SlotUnknown`, `OneMore`, `MountGone`, `MountOfOtherPatient`.
+- 409 `patient_unknown`: an image that was handed over again may be of the patient before, so nobody is suggested. It can only be given to somebody, or discarded.
+- 409 `incomplete`, with `MissingRows`: rows are missing, or nobody knows. The page says so, and the person who still wants it sends `AsItIs`.
+- 404 `no_capture`: it doesn't wait any more, somebody else has it just now, or its computer isn't connected.
+- 409 `filed_elsewhere`, with `PatNum` and `DocNum`: it is in another chart already, as when an answer was lost or somebody moved it. It waits no more.
+- 422 `reason_missing`, with `MaxLength`. 422 `no_file`, with `Why`: no file can be made of it, as of more than 8 bits without the name of a study. It waits on.
+- **What is begun is done to its end**, also when the page is closed. The helper deletes its copy only after the number of the document, or after the line in the audit trail
+  (`logCaptureDiscarded`). With any other answer the image waits on, and the same can be done once more: it is filed once. Was its document deleted meanwhile, a person files it as a new one.
+- A file that was given to the API for an image that it then refused is taken back (`discardDocumentFile`). Left there, it would become a document by itself some day.
 
 What may stand for an exposure without an image is written into the audit trail (`logCaptureEvent`), in the name of who began the series.
 

@@ -108,7 +108,7 @@ impl Around for Arc<Taking> {
         Box::pin(async move {
             let order = image.series.and_then(|series| self.orders().get(&series).cloned());
             let order = order.filter(|(of, _)| *of == session).map(|(_, order)| order);
-            let fits = |order: &Order| (image.patient, image.device, image.mount) == (Some(order.patient), Some(order.device), order.mount);
+            let fits = |order: &Order| (image.patient, image.device, image.mount) == (Some(order.patient), order.device, order.mount);
             let order = order.filter(fits).filter(|order| image.slot.is_some() == order.mount.is_some() && !image.is_unassigned);
             let (Some(order), Some(session)) = (order, self.session(&session)) else { return Err(NotFiled::Person) };
             helper_file::file(&self.app.api, &session, image, files, order).await

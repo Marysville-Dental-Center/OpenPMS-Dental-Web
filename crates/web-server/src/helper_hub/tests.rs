@@ -713,3 +713,50 @@ fn a_note_is_kept_by_the_helper_until_the_audit_trail_has_it() {
     bench.hub.signed_out("s", at(7));
     assert_eq!(bench.hear(id, &FromHelper::Note(note(3, series)), 8), []);
 }
+
+// --- The images that wait for a person
+
+#[test]
+fn an_image_that_waits_is_shown_to_a_person_and_goes_nowhere_by_itself() {
+    let (mut bench, id, series) = Bench::running();
+    bench.hear(id, &FromHelper::Image(Box::new(Image { is_unassigned: true, ..image(1, Some(series)) })), 2);
+    assert_eq!(bench.hub.waiting().iter().map(|one| (one.image.image, one.computer.is_empty())).collect::<Vec<_>>(), [(key(1), false)]);
+    assert!(!bench.hub.want(key(2), at(3)).0, "there is none");
+    let (is, todo) = bench.hub.want(key(1), at(3));
+    assert!(is && bench.hub.is_wanted(key(1)) && Bench::ticket(&todo, key(1)).is_some());
+    // That whoever took it signs out changes nothing for who looks at it.
+    bench.hub.signed_out("s", at(3));
+    let todo = bench.upload(&todo, key(1), 4);
+    assert!(matches!(&todo[..], [Do::Show(image)] if image.image == key(1)), "{todo:?}");
+    assert!(!bench.hub.is_wanted(key(1)) && bench.hub.waiting().len() == 1);
+
+    // One person at a time. What came of it the helper hears only when it is known.
+    assert!(bench.hub.take(key(1)) && !bench.hub.take(key(1)) && bench.hub.waiting().is_empty());
+    assert!(!bench.hub.want(key(1), at(5)).0);
+    assert_eq!(said(&bench.hub.given_back(key(1), at(5)), id), []);
+    assert_eq!(bench.hub.waiting().len(), 1);
+    assert!(bench.hub.take(key(1)));
+    assert_eq!(said(&bench.hub.discarded(key(1), at(6)), id), [FromServer::Discarded { image: key(1) }]);
+    assert!(bench.hub.waiting().is_empty() && bench.hub.discarded(key(1), at(6)).is_empty());
+}
+
+#[test]
+fn a_file_that_doesnt_come_leaves_the_image_waiting() {
+    let (mut bench, id, series) = Bench::running();
+    bench.hear(id, &FromHelper::Image(Box::new(Image { is_unassigned: true, ..image(1, Some(series)) })), 2);
+    let (_, todo) = bench.hub.want(key(1), at(3));
+    let ticket = Bench::ticket(&todo, key(1)).expect("asked for");
+    assert_eq!(said(&bench.hub.uploaded(key(1), Role::Picture, &ticket, false, at(4)), id), [], "the helper keeps it anyway");
+    assert!(!bench.hub.is_wanted(key(1)) && bench.hub.waiting().len() == 1);
+    bench.hub.want(key(1), at(5));
+    let late = 5 + Limits::default().upload.as_secs();
+    (6..late).step_by(20).for_each(|now| drop(bench.hear(id, &FromHelper::Alive, now)));
+    bench.hub.tick(at(late));
+    assert!(!bench.hub.is_wanted(key(1)) && bench.hub.waiting().len() == 1);
+
+    // Its helper goes while a person files it, which then fails: it is offered again when that is back.
+    assert!(bench.hub.take(key(1)));
+    bench.hub.closed(id);
+    bench.hub.given_back(key(1), at(late + 1));
+    assert!(bench.hub.waiting().is_empty() && !bench.hub.take(key(1)));
+}

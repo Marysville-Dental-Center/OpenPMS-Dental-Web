@@ -254,6 +254,39 @@ fn a_smaller_image_has_the_averages() {
 }
 
 #[test]
+fn samples_that_are_no_file_yet_are_shown_too() {
+    let samples = |bits: u8, gaps: Vec<[u32; 2]>| Samples {
+        width: 4,
+        height: None,
+        rows: 2 - gaps.len() as u32,
+        gaps,
+        bits_per_sample: bits.min(16),
+        bits_per_point: bits,
+        black: Black::Lowest,
+        byte_order: ByteOrder::Little,
+        per_meter: None,
+    };
+    let of = |samples: &Samples, bytes: &[u8], is_turned| {
+        let small = preview(samples, bytes, is_turned, 100).map(|small| raw(&small.bytes).unwrap());
+        small.map(|raw| if let Values::Eight(points) = raw.values { points } else { panic!("16 bits") })
+    };
+    let near = |one: &[u8], other: &[u8]| one.len() == other.len() && one.iter().zip(other).all(|(a, b)| a.abs_diff(*b) < 12);
+    let flat = [200; 8];
+    assert!(near(&of(&samples(8, vec![]), &flat, false).unwrap(), &flat));
+    assert!(near(&of(&samples(8, vec![]), &flat, true).unwrap(), &[55; 8]), "the setting turns them round");
+    assert!(near(&of(&Samples { black: Black::Highest, ..samples(8, vec![]) }, &flat, false).unwrap(), &[55; 8]), "so does the source");
+    // The darkest of 16 bits is black and the brightest white, whatever they are.
+    let deep: Vec<u8> = [3000u16, 3000, 3000, 3000, 7000, 7000, 7000, 7000].iter().flat_map(|v| v.to_le_bytes()).collect();
+    assert!(near(&of(&samples(16, vec![]), &deep, false).unwrap(), &[0, 0, 0, 0, 255, 255, 255, 255]));
+    let same: Vec<u8> = [3000u16; 8].iter().flat_map(|v| v.to_be_bytes()).collect();
+    assert!(of(&Samples { byte_order: ByteOrder::Big, ..samples(16, vec![]) }, &same, false).is_ok());
+    // A missing row lies in between.
+    assert_eq!(of(&samples(8, vec![[0, 1]]), &flat, false).unwrap().len(), 8);
+    assert!(of(&samples(8, vec![[0, 1]]), &flat[..4], false).is_err() && of(&samples(12, vec![]), &flat, false).is_err());
+    assert_eq!(preview(&Samples { width: 1 << 14, rows: 1 << 14, ..samples(8, vec![]) }, &[], false, 100), Err(NotRead::TooLarge));
+}
+
+#[test]
 fn from_a_file_to_a_file() {
     let wave = |samples: u32| -> Vec<u8> { (0..60 * 40 * samples).map(|i| (i / samples % 60 * 4) as u8).collect() };
     let gray = jpeg(&wave(1), 1, 60, 40).unwrap();

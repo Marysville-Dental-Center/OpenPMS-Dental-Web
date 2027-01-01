@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+use super::*;
+use crate::{helper_file, helper_start};
+use helper_protocol::Samples;
+
+fn mount(change: impl FnOnce(&mut Value)) -> MountView {
+    let mut view = helper_start::tests::answers()["Mount"].take();
+    change(&mut view);
+    serde_json::from_value(view).expect("as the API answers")
+}
+
+fn image() -> Image {
+    helper_file::tests::image(8, vec![0; 8]).0
+}
+
+#[test]
+fn it_goes_into_its_slot_only_if_that_is_sure() {
+    let view = mount(|_| ());
+    let of = |image: &Image, view| {
+        let Plan { to, why } = plan(image, view, true);
+        (to, why)
+    };
+    assert_eq!(of(&image(), Some(&view)), (To::Slot(702), None));
+    let taken = mount(|view| view["Documents"][0]["MountItemNum"] = 702.into());
+    assert_eq!(of(&image(), Some(&taken)), (To::Beside(Some(702)), Some("SlotTaken")));
+    let changed = mount(|view| view["Items"][1]["MountItemNum"] = 710.into());
+    assert_eq!(of(&image(), Some(&changed)), (To::Beside(None), Some("SlotGone")));
+    assert_eq!(of(&Image { slot: None, ..image() }, Some(&view)), (To::Beside(None), Some("SlotUnknown")));
+    assert_eq!(of(&Image { came: ImageKind::Extra, ..image() }, Some(&view)), (To::Beside(None), Some("OneMore")));
+    assert_eq!(of(&image(), None), (To::Single, Some("MountGone")));
+    assert_eq!(of(&Image { mount: None, slot: None, ..image() }, None), (To::Single, None));
+    assert_eq!(plan(&image(), Some(&view), false), Plan { to: To::Single, why: Some("MountOfOtherPatient") });
+}
+
+#[test]
+fn one_that_was_handed_over_again_is_nobodys() {
+    assert_eq!(owner(&image()), Some(912));
+    assert_eq!(owner(&Image { came: ImageKind::Again, ..image() }), None);
+}
+
+#[test]
+fn rows_that_nobody_counted_count_as_missing() {
+    let of = |height, gaps: Vec<[u32; 2]>| Image { samples: Samples { height, gaps, ..image().samples }, ..image() };
+    assert!(!is_part(&of(Some(2), vec![])));
+    assert!(is_part(&of(None, vec![])) && is_part(&of(Some(3), vec![])) && is_part(&of(Some(2), vec![[1, 1]])));
+    assert!(words(&of(None, vec![]), "ROOM-3").ends_with("it isn't known whether rows are missing"));
+}
+
+#[test]
+fn the_words_for_the_audit_trail_fit_whatever_the_computer_is_called() {
+    let text = words(&Image { is_time_sure: false, ..image() }, &"\"x\n".repeat(400));
+    assert!(text.chars().count() + SHORT_REASON + 60 < REASON && !text.contains('\n'), "{text}");
+}

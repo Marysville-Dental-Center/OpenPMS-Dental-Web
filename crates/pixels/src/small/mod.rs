@@ -13,8 +13,8 @@ mod tests;
 use image::ExtendedColorType;
 use image::codecs::jpeg::JpegEncoder;
 
-use crate::read::{Raw, raw};
-use crate::{Kind, NotRead, Values};
+use crate::read::{MAX_POINTS, Raw, raw};
+use crate::{Black, ByteOrder, Kind, NotRead, Samples, Values};
 use filter::{Plane, blur_away, contrast, each, half_to_even, median};
 
 /// The longest side that is made.
@@ -78,8 +78,49 @@ pub fn small(bytes: &[u8], longest: u32, look: &Look) -> Result<Small, NotRead> 
     std::panic::catch_unwind(|| make(bytes, longest, look)).unwrap_or(Err(NotRead::Unreadable("a file that a library failed at")))
 }
 
+/// The small picture of samples of which no file was made yet, as also of an image with missing rows. More than 8 bits are shown from their darkest to their
+/// brightest value. `is_turned`: the device's setting turns the values round.
+pub fn preview(samples: &Samples, bytes: &[u8], is_turned: bool, longest: u32) -> Result<Small, NotRead> {
+    let rows = samples.gaps.iter().fold(samples.rows, |all, [_, missing]| all.saturating_add(*missing));
+    let points = u64::from(samples.width) * u64::from(rows);
+    if points == 0 || points > MAX_POINTS {
+        return Err(NotRead::TooLarge);
+    }
+    if bytes.len() as u64 != points * u64::from(samples.bits_per_point / 8) {
+        return Err(NotRead::Unreadable("samples of another length"));
+    }
+    let values = match samples.bits_per_point {
+        8 | 24 => bytes.to_vec(),
+        16 => stretched(bytes, samples.byte_order),
+        _ => return Err(NotRead::Unreadable("samples of another depth")),
+    };
+    let look = Look { is_inverted: is_turned || samples.black == Black::Highest, ..Look::default() };
+    let raw = Raw {
+        width: samples.width,
+        height: rows,
+        samples: if samples.bits_per_point == 24 { 3 } else { 1 },
+        values: Values::Eight(values),
+        bits_stored: 8,
+        is_negative: false,
+        kind: Kind::Picture,
+        point_mm: None,
+    };
+    std::panic::catch_unwind(|| picture_of(raw, longest, &look)).unwrap_or(Err(NotRead::Unreadable("samples that a library failed at")))
+}
+
+fn stretched(bytes: &[u8], order: ByteOrder) -> Vec<u8> {
+    let of = |[one, two]: [u8; 2]| if order == ByteOrder::Little { u16::from_le_bytes([one, two]) } else { u16::from_be_bytes([one, two]) };
+    let values = || bytes.as_chunks().0.iter().map(|pair| u32::from(of(*pair)));
+    let (low, high) = values().fold((u32::MAX, 0), |(low, high), v| (low.min(v), high.max(v)));
+    let range = high.saturating_sub(low).max(1);
+    values().map(|v| u8::try_from((v - low) * 255 / range).unwrap_or(u8::MAX)).collect()
+}
+
 fn make(bytes: &[u8], longest: u32, look: &Look) -> Result<Small, NotRead> {
-    let raw = raw(bytes)?;
+    picture_of(raw(bytes)?, longest, look)
+}
+
+fn picture_of(raw: Raw, longest: u32, look: &Look) -> Result<Small, NotRead> {
     let (width, height, samples) = (raw.width, raw.height, raw.samples);
     let shown = shown(raw, look);
     let (points, [w, h]) = shrink::shrink(shown, samples, [width, height], longest.clamp(1, MAX_LONGEST));

@@ -60,6 +60,14 @@ struct Asked {
     is_merged: bool,
     /// What was filed: the patient, the slot and the key of the file.
     filed: Vec<(Value, Value, String)>,
+    /// What was sent to file an image or to write that one was discarded, whole.
+    sent: Vec<Value>,
+    /// An image that was filed for this patient before, and is there still.
+    is_there: Option<u64>,
+    /// The next filing is refused with this code.
+    refuses: Option<&'static str>,
+    /// The user may do with images what their names say.
+    images: Vec<&'static str>,
 }
 
 type Attempts = Vec<(String, bool)>;
@@ -100,7 +108,9 @@ async fn anything(State(made): State<Made>, method: Method, uri: Uri, headers: H
     if !good {
         return refused("Idle");
     }
-    let permissions = json!([{ "PermType": "ImageCreate" }, { "PermType": if asked.may_set_up { "Setup" } else { "ChartModule" } }]);
+    let mut permissions = vec!["ImageCreate", if asked.may_set_up { "Setup" } else { "ChartModule" }];
+    permissions.extend(&asked.images);
+    let permissions: Vec<_> = permissions.iter().map(|name| json!({ "PermType": name })).collect();
     (
         [("etag", "\"2\""), ("openpms-as-of", "a-5"), ("x-of-the-api", "1"), ("set-cookie", "a=b")],
         Json(json!({ "AptNum": 7, "Permissions": permissions })),
@@ -217,6 +227,10 @@ fn known(what: &'static str) -> axum::routing::MethodRouter<Made> {
 /// Files an image, unless its patient was merged.
 async fn capture(State(made): State<Made>, Json(body): Json<Value>) -> Response {
     let mut asked = made.lock().expect("no test panics while it holds this");
+    asked.sent.push(body.clone());
+    if let Some(code) = asked.refuses.take() {
+        return (StatusCode::CONFLICT, Json(json!({ "title": "No", "status": 409, "code": code }))).into_response();
+    }
     if asked.is_merged && body["PatNum"] == 912 {
         let references = json!([{ "kind": "Patient", "num": 913 }]);
         let problem = json!({ "title": "Merged", "status": 409, "code": "patient_merged", "references": references });
@@ -224,7 +238,14 @@ async fn capture(State(made): State<Made>, Json(body): Json<Value>) -> Response 
     }
     let file = body["Images"][0]["FileKey"].as_str().unwrap_or_default().to_owned();
     asked.filed.push((body["PatNum"].clone(), body["MountItemNum"].clone(), file));
-    (StatusCode::CREATED, Json(json!({ "CaptureKey": body["CaptureKey"], "Document": { "DocNum": 9001 } }))).into_response()
+    let patient = asked.is_there.map_or_else(|| body["PatNum"].clone(), Value::from);
+    (StatusCode::CREATED, Json(json!({ "CaptureKey": body["CaptureKey"], "Document": { "DocNum": 9001, "PatNum": patient } }))).into_response()
+}
+
+/// Writes that an image was discarded.
+async fn discarded(State(made): State<Made>, Json(body): Json<Value>) -> StatusCode {
+    made.lock().expect("no test panics while it holds this").sent.push(body);
+    StatusCode::NO_CONTENT
 }
 
 struct Trial {
@@ -248,6 +269,7 @@ async fn signed_in() -> Trial {
         .route("/api/v1/auth/sessions", post(open_session))
         .route("/api/v1/documents/Files", post(file))
         .route("/api/v1/documents/Captures", post(capture))
+        .route("/api/v1/documents/Captures/Discarded", post(discarded))
         .route("/api/v1/patients/Search", known("Search"))
         .route("/api/v1/imagingdevices/12", known("Device"))
         .route("/api/v1/imagingdevices/12/Settings", known("Settings"))
@@ -984,5 +1006,97 @@ async fn a_series_begins_as_the_api_has_it_and_its_images_go_into_the_chart() {
     assert_eq!(trial.ask(Method::POST, "/app/signout", |_| ()).await.status(), StatusCode::NO_CONTENT);
     assert_eq!(file(&image, &trial.session).await, Err(NotFiled::Person));
     assert_eq!(trial.made.lock().expect("no test panics while it holds this").filed.len(), 2);
+    std::fs::remove_dir_all(dir).expect("the test's own folder");
+}
+
+/// The body of an answer that isn't JSON.
+async fn bytes(answer: Response) -> Vec<u8> {
+    to_bytes(answer.into_body(), usize::MAX).await.expect("a whole answer").to_vec()
+}
+
+#[tokio::test]
+async fn an_image_that_waits_is_looked_at_and_filed_by_a_person_or_discarded() {
+    let (trial, door, helper, dir) = beside_a_helper("waits").await;
+    let made = || trial.made.lock().expect("no test panics while it holds this");
+    let (image, files) = helper_file::tests::image(8, vec![0, 50, 100, 150, 200, 250, 30, 60]);
+    let (samples, at) = (files[0].1.clone(), format!("/app/captures/{}", image.image));
+    let offer = |image: &helper_protocol::Image| {
+        let message = FromHelper::Image(Box::new(helper_protocol::Image { is_unassigned: true, ..image.clone() })).write();
+        door.point.with(|hub, now| ((), hub.heard(helper, &message, now)));
+    };
+    let post = async |what: &str, body: Value| {
+        let request = Request::post(format!("{at}/{what}"))
+            .header("host", "pms.example.com")
+            .header("cookie", &trial.cookie)
+            .header("sec-fetch-site", "same-origin")
+            .header("openpms-session", &trial.session)
+            .header("openpms-csrf", &trial.csrf)
+            .header("content-type", "application/json");
+        trial.send(request.body(Body::from(body.to_string())).expect("a valid request"), |_| ()).await
+    };
+    // The helper sends the file as soon as it is asked for.
+    let with_file = async |what: &str, body: Value| tokio::join!(post(what, body), door.point.comes(image.image, files[0].0, samples.clone())).0;
+    let count = async || content(trial.ask(Method::GET, "/app/captures", |_| ()).await).await["Captures"].as_array().map_or(0, Vec::len);
+
+    offer(&image);
+    let listed = content(trial.ask(Method::GET, "/app/captures", |_| ()).await).await;
+    let one = &listed["Captures"][0];
+    assert_eq!((&one["Computer"], &one["PatNum"], &one["SlotNumber"], &one["MissingRows"]), (&json!("ROOM-3"), &json!(912), &json!(1), &json!(0)));
+    assert_eq!(listed["Away"], json!([]));
+
+    let small = format!("{at}/Small?Longest=100");
+    let (answer, ()) = tokio::join!(trial.ask(Method::GET, &small, |_| ()), door.point.comes(image.image, files[0].0, samples.clone()));
+    assert_eq!((answer.status(), answer.headers()["openpms-image-height"].to_str().ok()), (StatusCode::OK, Some("2")));
+    assert!(!bytes(answer).await.is_empty());
+
+    // It goes where the person saw that it goes, and nowhere else.
+    let plan = content(trial.ask(Method::GET, &format!("{at}/Plan"), |_| ()).await).await;
+    assert_eq!((&plan["To"], &plan["Why"], &plan["MountItemNum"], &plan["DocCategory"]), (&json!("Slot"), &Value::Null, &json!(702), &json!(135)));
+    assert_eq!(code(post("Assign", json!({ "To": "Beside" })).await).await, is(409, "plan_changed"));
+    assert!(made().sent.is_empty());
+
+    // Refused: its file is taken back, it waits on, and can be filed after all.
+    made().refuses = Some("slot_taken");
+    assert_eq!(code(with_file("Assign", json!({ "To": "Slot" })).await).await, is(409, "slot_taken"));
+    assert!(trial.requests().iter().any(|(_, address, ..)| address.ends_with("/documents/Files/Discard")));
+    assert_eq!(count().await, 1);
+    let answer = with_file("Assign", json!({ "To": "Slot" })).await;
+    assert_eq!(content(answer).await, json!({ "DocNum": 9001, "PatNum": 912 }));
+    let sent = made().sent.last().cloned().expect("filed");
+    assert_eq!((&sent["MountItemNum"], &sent["Extra"], &sent["Recovery"]["Kind"]), (&json!(702), &Value::Null, &json!("Assigned")));
+    assert_eq!(sent["Recovery"]["TakenByUserNum"], 7);
+    assert_eq!(code(post("Assign", json!({ "To": "Slot" })).await).await, is(404, "no_capture"));
+
+    // To another patient, with the right, a reason, and the category that somebody chose.
+    offer(&image);
+    let other = json!({ "PatNum": 913, "Reason": " Siblings were mixed up. ", "DocCategory": 136 });
+    assert_eq!(code(post("Reassign", other.clone()).await).await, is(403, "permission_denied"));
+    made().images = vec!["ImageEdit", "ImageDelete"];
+    assert_eq!(code(post("Reassign", json!({ "PatNum": 912, "Reason": "x", "DocCategory": 136 })).await).await, is(422, "same_patient"));
+    assert_eq!(code(post("Reassign", json!({ "PatNum": 913, "Reason": " ", "DocCategory": 136 })).await).await, is(422, "reason_missing"));
+    assert_eq!(with_file("Reassign", other.clone()).await.status(), StatusCode::OK);
+    let sent = made().sent.last().cloned().expect("filed");
+    assert_eq!((&sent["PatNum"], &sent["MountNum"], &sent["MountItemNum"]), (&json!(913), &Value::Null, &Value::Null));
+    let recovery = &sent["Recovery"];
+    assert_eq!(
+        (&recovery["Kind"], &recovery["PatNumFrom"], &recovery["Reason"]),
+        (&json!("Reassigned"), &json!(912), &json!("Siblings were mixed up."))
+    );
+
+    // It was in the other's chart all along, as an answer was lost: that is said, and it waits no more.
+    offer(&image);
+    made().is_there = Some(912);
+    assert_eq!(code(with_file("Reassign", other).await).await, is(409, "filed_elsewhere"));
+    assert_eq!(count().await, 0);
+
+    // Rows are missing: only if the person knows. And away with it, with a reason.
+    let part = helper_protocol::Samples { height: Some(3), ..image.samples.clone() };
+    offer(&helper_protocol::Image { samples: part, ..image.clone() });
+    assert_eq!(code(post("Assign", json!({ "To": "Slot" })).await).await, is(409, "incomplete"));
+    assert_eq!(post("Discard", json!({ "Reason": "Half of it is missing." })).await.status(), StatusCode::NO_CONTENT);
+    let sent = made().sent.last().cloned().expect("written");
+    let text = sent["Text"].as_str().unwrap_or_default();
+    assert!(text.contains("1 rows are missing") && text.ends_with("Reason: Half of it is missing."), "{text}");
+    assert_eq!((count().await, &sent["PatNum"]), (0, &json!(912)));
     std::fs::remove_dir_all(dir).expect("the test's own folder");
 }
