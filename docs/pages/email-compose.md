@@ -76,9 +76,10 @@ State, From, To, CC, BCC, the patient, who sent it, the text and the attachments
 | **Reply All**, behind "…" | The same and whoever else stood in To; CC as it was. Each once, and oneself not. Without anybody else the entry says so | |
 | **Forward**, behind "…" | Empty | The attachments, but not the signature of a signed message (`smime.p7s`). Each can be removed |
 
-- **The text shows first.** What came from outside is read letter by letter and becomes text: no picture is fetched, no link can be pressed, nothing runs. Where a link leads stands behind its words. A message that has
-  only a formatted part is read, and answered, by the words in it.
-- **Show as it came** shows the look of a formatted one, in [a closed frame](#a-formatted-message). Each message begins with its text again.
+- **A formatted one shows its look at once**, in [a closed frame](#a-formatted-message) and without its pictures. What is formatted of a received message stands only in the message as it came, so that is read as the panel
+  opens; "Reading the message" stands there until then. Where nothing is formatted the text shows, and where the message as it came can't be read the text too, with the reason.
+- **Show the text only** shows its words alone, read letter by letter: no link can be pressed, and where one leads stands behind its words. **Show as it came** goes back. The choice holds for the next messages until one signs
+  out, and is stored nowhere. Answers and what is sent on always begin with the text; of a message that has only a formatted part, with the words in it.
 - **Raw Message**, behind "…" of a received one, shows every line as it was received, with its head.
 - **Change Patient**, behind "…", files the message under another patient, found as in Select Patient.
 - **Refresh**, behind "…" of a received message, reads its fields again from the message as it came, where that was kept. Whether it was read stays.
@@ -110,7 +111,9 @@ It comes from outsiders, so it is treated as hostile: as if each one were writte
 | **Pictures that came inside** | Nothing until **Show Images**, as in the Windows app. Then only what begins as a PNG, JPEG, GIF or BMP, whatever it is called |
 | **Pictures on the web** | Never fetched: whoever sent the message would learn when and where it was opened. The panel says how many there are |
 | **A link** | Only to the web, to mail or to a telephone. The panel first says the whole address and asks, then it opens in a tab of its own, which learns nothing of this page. Where the words of a link name another place than it leads to, "[leads to …]" stands behind them |
-| **A very long one** | Ends after 20,000 elements, and the panel says so. Its text is whole |
+| **The same in the browser's own ways** | The middle button and Ctrl or Shift with a click ask as well, and so does Enter. Only the browser's own menu at a link (the right button, "Open link in new tab") and dragging a link out aren't the page's: there nobody is asked, as anywhere on the web. The sandbox lets that tab open, outside of the frame; it can't reach this page, and learns nothing of it |
+| **By keyboard** | Tab goes into the frame and from link to link, Shift+Tab comes out again. After the question one is at the link again, and Esc closes the panel |
+| **A very long one** | Ends after 20,000 elements, and the panel says so. Its text is whole. 2 MB of pure markup took half a second to show, 2 MB with pictures nothing that one would notice |
 | **One that came encrypted** (`ReceivedDirect`) | Its look can't be read: what the API keeps as it came is encrypted still. The text shows |
 
 `build.test.ts` tries the usual ways around such a wall one by one. `npm run look` opens one in a browser under the web server's policy, and finds a fault if anything ran, was fetched or moved the frame.
@@ -126,7 +129,7 @@ It comes from outsiders, so it is treated as hostile: as if each one were writte
 | `reprocessEmailMessage` | **Refresh** | `EmailSend` |
 | `deleteEmailMessage` | **Delete**, after a question | `EmailSend`; for any but a draft also `EmailMessageDelete`, with its limit by the date |
 | `getEmailMessage` (without the message as it came), `listEmailAttaches`, `getEmailAttachFile` | A stored message; again after `emailmessage.*` | `EmailSend` or `ChartModule` |
-| `getEmailMessage` with `WithRaw` | **Show as it came**, **Raw Message**, and a received message without a plain text | The same |
+| `getEmailMessage` with `WithRaw` | A received message as it came, when one reads it formatted, for **Raw Message**, and without a plain text | The same |
 | `uploadEmailAttach` | A file from this computer, and a paper | `EmailSend` |
 | The web server's `GET /app/papers/Sheets/{SheetNum}` ([Papers](../web-server.md#papers)) | A stored sheet | As its page |
 | The web server's `GET /app/papers/Statements/{StatementNum}` ([Papers](../web-server.md#papers)) | A statement | `AccountModule` or `Billing` |

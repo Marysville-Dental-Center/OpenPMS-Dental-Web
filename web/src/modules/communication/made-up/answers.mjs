@@ -36,13 +36,16 @@ const pressRow = (words, more = "") => `(() => {
 })()`;
 const received = [click("main li button", "Re: Statement"), `Boolean(document.querySelector("aside section"))`];
 export const opened = [
-  { name: "An e-mail that came", address: "/patients/912/communication", steps: received },
+  {
+    name: "The text of an e-mail that came",
+    address: "/patients/912/communication",
+    steps: [...received, click("aside button", "Show the text only")],
+  },
   {
     name: "A formatted e-mail as it came",
     address: "/patients/912/communication",
     steps: [
       ...received,
-      click("aside button", "Show as it came"),
       `document.querySelector("aside iframe")?.contentDocument.body.textContent.includes("Hello from Ines")`,
       click("aside button", "Show Images"),
       `document.querySelector("aside iframe").contentDocument.images[0].naturalWidth === 120`,

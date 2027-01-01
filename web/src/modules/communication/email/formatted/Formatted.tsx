@@ -53,7 +53,7 @@ export function Formatted({
     const height = page.scrollHeight + (page.scrollWidth > page.clientWidth ? 20 : 0);
     one.style.height = `${Math.min(Math.max(height, lowest), highest)}px`;
   };
-  const open = async (link: Element) => {
+  const open = async (link: HTMLElement) => {
     const to = link.getAttribute("href") ?? "";
     const isWeb = /^https?:/i.test(to);
     const isSure = await question({
@@ -70,6 +70,8 @@ export function Formatted({
       isCareful: true,
     });
     if (isSure) window.open(to, "_blank", "noopener,noreferrer");
+    // Whoever came by the keyboard goes on from here.
+    link.focus({ preventScroll: true });
   };
   const fill = () => {
     const doc = frame.current?.contentDocument;
@@ -81,7 +83,7 @@ export function Formatted({
     const of = (kind: Picture["kind"]) => pictures.current.filter((one) => one.kind === kind).length;
     setCount({ inside: of("inside"), web: of("web"), isCut: markup.isCut });
     const press = (event: Event) => {
-      const link = (event.target as Element | null)?.closest?.("a[href]");
+      const link = (event.target as Element | null)?.closest?.<HTMLElement>("a[href]");
       if (!link) return;
       event.preventDefault();
       void open(link);

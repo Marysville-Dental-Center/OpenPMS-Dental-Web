@@ -110,6 +110,16 @@ export function build(doc: Document, { styles: sheets, body }: Markup): Picture[
   const Sheet = (doc.defaultView as (Window & typeof globalThis) | null)?.CSSStyleSheet;
   // Reads styles and belongs to no page, so nothing in it is ever fetched or drawn.
   const reader = doc.implementation.createHTMLDocument("").createElement("span");
+  /** A long message says the same few styles again and again. */
+  const known = new Map<string, readonly (readonly [name: string, value: string, priority: string])[]>();
+  const stylesIn = (said: string) => {
+    const before = known.get(said);
+    if (before) return before;
+    reader.style.cssText = said;
+    const clean = [...cleanStyles(reader.style)];
+    known.set(said, clean);
+    return clean;
+  };
 
   const dress = (element: HTMLElement, from: ReadonlyMap<string, string>) => {
     for (const [name, value] of from) {
@@ -117,9 +127,7 @@ export function build(doc: Document, { styles: sheets, body }: Markup): Picture[
         element.setAttribute(name, value.trim());
     }
     const style = from.get("style");
-    if (!style) return;
-    reader.style.cssText = style;
-    for (const [name, value, how] of cleanStyles(reader.style)) element.style.setProperty(name, value, how);
+    if (style) for (const [name, value, how] of stylesIn(style)) element.style.setProperty(name, value, how);
   };
   const fill = (into: HTMLElement, tag: Tag) => {
     for (const one of tag.inside) {

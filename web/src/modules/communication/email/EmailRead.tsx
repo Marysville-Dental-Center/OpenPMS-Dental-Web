@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// A message as it was sent or received, to read only. Of a formatted one the text shows; its look stands in a closed frame when one asks for
-// it (formatted/Formatted.tsx). What came from outside never becomes a part of the page itself.
+// A message as it was sent or received, to read only. A formatted one shows its look in a closed frame (formatted/Formatted.tsx), or its text
+// alone for who wants that. What came from outside never becomes a part of the page itself.
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -24,6 +24,7 @@ import { behind } from "./address";
 import { ChangePatient } from "./ChangePatient";
 import { sendAgain } from "./EmailForm";
 import styles from "./email.module.css";
+import { chooseText, readsText } from "./formatted/choice";
 import { Formatted } from "./formatted/Formatted";
 import { readCame } from "./formatted/mime";
 import { useLeaving } from "./leaving";
@@ -73,18 +74,20 @@ export function EmailRead({
     HtmlType = "Regular",
     FailReason,
   } = stored.message;
-  const [look, setLook] = useState<"text" | "came">("text");
+  const [look, setLook] = useState<"text" | "came">(readsText() ? "text" : "came");
+  /** One has pressed for the look of this one: then it says why there is none. */
+  const [wasAsked, setAsked] = useState(false);
   const [isRaw, setRaw] = useState(false);
   const isEncrypted = SentOrReceived === "ReceivedEncrypted";
   const hasRaw = isReceived(stored.message) && !isWebMail(stored.message);
-  // What was formatted of a received one stands only in the message as it came. It can be long, so it is read when it is needed.
+  // What was formatted of a received one stands only in the message as it came. It can be long, so the rest stands there already.
   const isTextless = !stored.message.BodyText?.trim();
   const whole = useApi(
     "getEmailMessage",
     { Path: { EmailMessageNum }, Query: { WithRaw: true } },
     { isOn: hasRaw && !isEncrypted && (isRaw || isTextless || look === "came") },
   );
-  const raw = whole.data?.data.RawEmailIn;
+  const raw = whole.data && (whole.data.data.RawEmailIn ?? "");
   const came = useMemo(() => (raw ? readCame(raw) : null), [raw]);
   // One without a plain part is read, and answered, by the text of its formatted one.
   const message =
@@ -112,8 +115,11 @@ export function EmailRead({
   const when = at ? `${shortDate(at.day)} ${timeText(at.minutes)}` : "";
   const state = stateOf(message);
   const { text, isFormatted } = readable(message);
-  const html = HtmlType !== "Html" && isFormatted ? (message.BodyText ?? "") : (came?.html ?? null);
-  /** Why there is no look to show. */
+  const isWaiting = whole.isLoading && (look === "came" || isTextless);
+  const html = isWaiting
+    ? null
+    : (came?.html ?? (HtmlType !== "Html" && isFormatted ? (message.BodyText ?? "") : null));
+  /** Why it can't be read as it came. */
   const noLook = !hasRaw
     ? undefined
     : whole.error
@@ -122,9 +128,14 @@ export function EmailRead({
         ? "Email message no longer contains original raw message."
         : came?.isEncrypted
           ? "It came encrypted. Its look can only be seen in the Windows app."
-          : came && html === null
+          : wasAsked && came && html === null
             ? "Nothing in this message is formatted. Its text is all there is."
             : undefined;
+  const show = (next: "text" | "came") => {
+    setLook(next);
+    setAsked(next === "came");
+    chooseText(next === "text");
+  };
   const isDraft = SentOrReceived === "Neither" || (SentOrReceived === "SendFailed" && !IsSendInDoubt);
   const maySend = missing("EmailSend");
   const mayDelete =
@@ -324,23 +335,24 @@ export function EmailRead({
             This message is formatted. Only its text is shown here, without pictures. The Windows app shows it as it is.
           </p>
         )}
-        {HtmlType !== "Html" && !isEncrypted && (hasRaw || html !== null) && (
+        {HtmlType !== "Html" && !isEncrypted && (html !== null || (hasRaw && !came && raw !== "")) && (
           <div>
-            <Button
-              busy={look === "came" && whole.isLoading}
-              onPress={() => setLook(look === "came" ? "text" : "came")}
-            >
-              {look === "came" ? "Show the text only" : "Show as it came"}
-            </Button>
+            {look === "came" && whole.error ? (
+              <Button onPress={() => void whole.refetch()}>Retry</Button>
+            ) : (
+              <Button onPress={() => show(look === "came" ? "text" : "came")}>
+                {look === "came" ? "Show the text only" : "Show as it came"}
+              </Button>
+            )}
           </div>
         )}
-        {look === "came" && noLook && <p className={styles.quiet}>{noLook}</p>}
+        {look === "came" && html === null && noLook && <p className={styles.quiet}>{noLook}</p>}
         {look === "came" && html !== null ? (
           <Formatted key={html} html={html} inside={came?.pictures ?? []} files={files} />
         ) : (
           // biome-ignore lint/a11y/noNoninteractiveTabindex: a long text is scrolled and marked with the keyboard
           <section className={styles.text} aria-label="Text of the e-mail" tabIndex={0}>
-            {text || (whole.isLoading ? "Reading the message" : "Without text")}
+            {isWaiting ? "Reading the message" : text || "Without text"}
           </section>
         )}
         {isRaw && (

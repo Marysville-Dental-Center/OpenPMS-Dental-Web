@@ -245,8 +245,8 @@ test("a click shows the message beside the list, and only then it is read; the c
   );
   const beside = await screen.findByRole("complementary", { name: "Photos" });
   expect(document.activeElement).toBe(list());
-  // Nothing of it loads or opens by itself, and the name of a file is text.
-  expect(beside.querySelectorAll("img, a[href], iframe, b")).toHaveLength(0);
+  // Nothing of it loads or opens by itself, its look stands in a frame of its own, and the name of a file is text.
+  expect(beside.querySelectorAll("img, a[href], iframe[src], iframe[srcdoc], b")).toHaveLength(0);
   expect(within(beside).getByText("<b>a</b>.jpg")).toBeTruthy();
   expect(asked.every(({ url }) => !url.includes("example.com"))).toBe(true);
   expect(document.title).not.toContain("Photos");

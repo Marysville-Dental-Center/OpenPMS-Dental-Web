@@ -13,6 +13,7 @@ import { SidePanelProvider, useSidePanel } from "../../../app/panel";
 import { type PanelInputs, useOpenPanel } from "../../../app/panels";
 import { AskProvider } from "../../../ui/Dialog";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { chooseText } from "../email/formatted/choice";
 
 giveSizes();
 
@@ -234,6 +235,7 @@ beforeEach(() => {
     },
   );
   setSession(session);
+  chooseText(false);
 });
 afterEach(() => {
   act(() => setSession(null));
@@ -748,6 +750,8 @@ test("a received message shows as text and nothing else; its answer begins with 
   };
   attaches = [{ EmailAttachNum: 1, DisplayedFileName: "page.html", ActualFileName: "a/1" }];
   await open({ EmailMessageNum: 801 });
+  await screen.findByTitle("The e-mail as it came");
+  press("Show the text only");
   const region = await screen.findByRole("region", { name: "Text of the e-mail" });
   expect(region.innerHTML).toBe("Thank you");
   expect(document.querySelector("iframe, img, [onclick]")).toBeNull();
@@ -894,7 +898,7 @@ function giveFrames() {
 }
 const frameOf = () => screen.getByTitle<HTMLIFrameElement>("The e-mail as it came");
 
-test("a formatted message shows its text, and as it came in a closed frame", async () => {
+test("a formatted message shows its look at once, in a closed frame, or its text for who wants that", async () => {
   giveFrames();
   const opened = vi.spyOn(window, "open").mockReturnValue(null);
   const address = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:x");
@@ -926,10 +930,7 @@ test("a formatted message shows its text, and as it came in a closed frame", asy
     ].join("\r\n"),
   };
   await open({ EmailMessageNum: 801 });
-  await screen.findByText("Hello there");
-  // It can be long, so it is asked for only when it is needed.
-  expect(asked.filter(({ path }) => path.includes("WithRaw=true"))).toEqual([]);
-  press("Show as it came");
+  await screen.findByText("Reading the message");
   await waitFor(() => expect(frameOf().contentDocument?.body.innerHTML).toContain("<p>Hello <b>there</b></p>"));
   const inside = frameOf().contentDocument as Document;
   // Each word more here would open something: scripts, forms, downloads, this page's address.
@@ -952,16 +953,30 @@ test("a formatted message shows its text, and as it came in a closed frame", asy
   go();
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Open" }));
   await waitFor(() => expect(opened).toHaveBeenCalledWith("https://out.example/in", "_blank", "noopener,noreferrer"));
-  press("Show the text only");
-  await screen.findByText("Hello there");
   press("More for this e-mail");
   fireEvent.click(screen.getByRole("menuitem", { name: "Raw Message" }));
   expect((await screen.findByLabelText("Raw Message")).textContent).toContain("Content-ID: <one>");
+  // The choice holds for the next message, for which nothing long is read then, and ends with the session.
+  press("Show the text only");
+  await screen.findByText("Hello there");
+  cleanup();
+  asked = [];
+  await open({ EmailMessageNum: 801 });
+  await screen.findByText("Hello there");
+  expect(asked.filter(({ path }) => path.includes("WithRaw=true"))).toEqual([]);
+  press("Show as it came");
+  await waitFor(() => expect(frameOf()).toBeTruthy());
+  press("Show the text only");
+  cleanup();
+  setSession({ ...session, SessionId: "next" } as never);
+  await open({ EmailMessageNum: 801 });
+  await waitFor(() => expect(frameOf()).toBeTruthy());
   opened.mockRestore();
   address.mockRestore();
 });
 
-test("one without a plain part is read and answered by its formatted one; without either the panel says so", async () => {
+test("one without a plain part is answered by its formatted one; without either the panel says so", async () => {
+  giveFrames();
   row = {
     ...sent,
     SentOrReceived: "Read",
@@ -969,19 +984,19 @@ test("one without a plain part is read and answered by its formatted one; withou
     RawEmailIn: "Content-Type: text/html\n\n<p>Only <i>this</i></p>",
   };
   await open({ EmailMessageNum: 801 });
-  await screen.findByText("Only this");
+  await waitFor(() => expect(frameOf().contentDocument?.body.innerHTML).toBe("<p>Only <i>this</i></p>"));
   press("Reply");
   expect(((await screen.findByLabelText("Text")) as HTMLTextAreaElement).value).toContain(">Only this");
   cleanup();
   row = { ...row, BodyText: "Plain", RawEmailIn: "Subject: x\n\nPlain" };
   await open({ EmailMessageNum: 801 });
   await screen.findByText("Plain");
-  press("Show as it came");
-  await screen.findByText("Nothing in this message is formatted. Its text is all there is.");
+  // That is as it should be, so there is nothing to say or to press.
+  expect(screen.queryByText(/Nothing in this message is formatted/)).toBeNull();
+  expect(screen.queryByRole("button", { name: /Show/ })).toBeNull();
   cleanup();
   row = { ...row, RawEmailIn: "" };
   await open({ EmailMessageNum: 801 });
   await screen.findByText("Plain");
-  press("Show as it came");
   await screen.findByText("Email message no longer contains original raw message.");
 });
