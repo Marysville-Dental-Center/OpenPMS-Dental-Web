@@ -50,8 +50,21 @@
   gap: 0.625rem;
 }
 
+/* For a finger there is more in it than fits, and it scrolls by itself: so the teeth stay beside what one presses for them, and the notes below are in view. */
 :global(:root[data-density="touch"]) .top {
-  grid-template-rows: auto;
+  grid-template-rows: 24rem;
+}
+
+:global(:root[data-density="touch"]) .top > .work {
+  overflow-y: auto;
+}
+
+/* What warns stays in view when the page is scrolled to the notes. */
+:global(:root[data-density="touch"]) .page > header:has(.alerts > *) {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--surface);
 }
 
 .top > section,
@@ -464,6 +477,28 @@
   flex-basis: 24rem;
 }
 
+/* A tablet held across: with the cards at the side the tabs would need two lines each. */
+@container (max-width: 80rem) {
+  :global(:root[data-density="touch"]) .top {
+    grid-template-columns: 19.5rem minmax(0, 1fr);
+  }
+
+  :global(:root[data-density="touch"]) .side {
+    display: none;
+  }
+
+  :global(:root[data-density="touch"]) .sideLine {
+    display: contents;
+  }
+}
+
+/* Held upright they need two lines all the same. */
+@container (max-width: 56rem) {
+  :global(:root[data-density="touch"]) .top {
+    grid-template-rows: 32rem;
+  }
+}
+
 @container (max-width: 70rem) {
   .top {
     grid-template-columns: 19.5rem minmax(0, 1fr);
@@ -519,7 +554,8 @@
 }
 
 @container (max-width: 42rem) {
-  .top {
+  .top,
+  :global(:root[data-density="touch"]) .top {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
   }

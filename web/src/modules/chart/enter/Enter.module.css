@@ -139,6 +139,12 @@
 }
 
 /* For a finger */
+/* Less than three rows of them nobody finds; where there is no room for these, the part around it scrolls. */
+:global(:root[data-density="touch"]) .buttons {
+  flex: 1 0 9.5rem;
+  min-height: 9.5rem;
+}
+
 :global(:root[data-density="touch"]) .categories button {
   min-height: var(--control);
 }

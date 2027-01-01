@@ -306,6 +306,7 @@ export function Everything({
                       void openPanel("patient-forms", { PatNum, SheetDefNum, ProcNums: [...proceduresMarked] }),
                   ),
                   { text: "Exam Sheet", onSelect: () => router.history.push(`/patients/${PatNum}/exam-sheets`) },
+                  { text: "Referrals...", onSelect: () => void openPanel("referrals-patient", { PatNum }) },
                   { text: "Rx Manage", onSelect: () => router.history.push(`/patients/${PatNum}/prescriptions`) },
                   { text: "eRx", onSelect: () => void openPanel("erx", { PatNum }), ...missing("RxCreate") },
                   {
