@@ -239,8 +239,8 @@ DELETE	/workflow/templates/{TemplateNum}	deleteWorkflowTemplate	save
 DELETE	/zipcodes/{ZipCodeNum}	deleteZipCode	save
 POST	/claimpayments/{ClaimPaymentNum}/Detach	detachClaimsFromClaimPayment	save
 POST	/etranss/{EtransNum}/DetachClaim	detachEraClaim	save
-POST	/supplycounts/{SupplyCountNum}/Discard	discardSupplyCount	save
 POST	/documents/Files/Discard	discardDocumentFile	save
+POST	/supplycounts/{SupplyCountNum}/Discard	discardSupplyCount	save
 POST	/procedurelogs/Discount	discountProcedures	save
 POST	/mounts/{MountNum}/Drop	dropImageIntoMount	save
 POST	/sheets/Fill	fillSheet	read

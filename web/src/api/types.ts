@@ -1584,8 +1584,8 @@ export interface Operations {
   deleteZipCode: { Path: { ZipCodeNum: number }; Answer: undefined };
   detachClaimsFromClaimPayment: { Path: { ClaimPaymentNum: number }; Body: { ClaimNums: Array<number> }; Answer: Schemas["ClaimPayment"] };
   detachEraClaim: { Path: { EtransNum: number }; Body: { ClpSegmentIndex: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
-  discardSupplyCount: { Path: { SupplyCountNum: number }; Body: { Reason?: string }; Answer: Schemas["SupplyCount"] };
   discardDocumentFile: { Body: { FileKey: string }; Answer: undefined };
+  discardSupplyCount: { Path: { SupplyCountNum: number }; Body: { Reason?: string }; Answer: Schemas["SupplyCount"] };
   discountProcedures: { Body: { ProcNums: Array<number>; Percent: number; ETags?: Schemas["ProcedureETags"]; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["ProceduresWritten"] };
   dropImageIntoMount: { Path: { MountNum: number }; Body: { Document: Schemas["ImageSeen"]; MountItemNum?: number | null; InSlot?: Schemas["ImageSeen"] | null }; Answer: Schemas["MountImagesPlaced"] };
   fillSheet: { Body: Schemas["SheetFill"]; Answer: Schemas["SheetFilled"] };
@@ -2473,8 +2473,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteZipCode: ["DELETE", "/zipcodes/{ZipCodeNum}"],
   detachClaimsFromClaimPayment: ["POST", "/claimpayments/{ClaimPaymentNum}/Detach"],
   detachEraClaim: ["POST", "/etranss/{EtransNum}/DetachClaim"],
-  discardSupplyCount: ["POST", "/supplycounts/{SupplyCountNum}/Discard"],
   discardDocumentFile: ["POST", "/documents/Files/Discard"],
+  discardSupplyCount: ["POST", "/supplycounts/{SupplyCountNum}/Discard"],
   discountProcedures: ["POST", "/procedurelogs/Discount"],
   dropImageIntoMount: ["POST", "/mounts/{MountNum}/Drop"],
   fillSheet: ["POST", "/sheets/Fill"],

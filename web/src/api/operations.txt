@@ -239,8 +239,8 @@ deleteWorkflowTemplate
 deleteZipCode
 detachClaimsFromClaimPayment
 detachEraClaim
-discardSupplyCount
 discardDocumentFile
+discardSupplyCount
 discountProcedures
 dropImageIntoMount
 fillSheet
