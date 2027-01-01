@@ -63,7 +63,7 @@ isn't in the list can be added with the city and state that are typed (`createZi
 declined and other stand alone. That short list is for a practice with `ShowFeatureEhr`; everybody else has the whole list of the CDC with its codes (`listCdcrecs`), as in the Windows
 app. Of that one Save refuses what can't be together: declined with another one, and not Hispanic with a Hispanic ethnicity. When the codes aren't loaded, the field says so.
 
-The age stands below the birth date, on the day of death for somebody who died, and with months below 18 years. State and Medicaid State offer the abbreviations that begin as typed.
+The age stands below the birth date, on the day of death for somebody who died, and with months below 18 years. State and Medicaid State offer the abbreviations that begin as typed. A site shows its place of service and its note, a source that refers whether it is a patient or a doctor, and its business.
 
 Employers that begin with what is typed show below the field. **Auto** gives the next chart number, **Now** the time of the practice, **Map** opens the address in a new
 tab, where the practice has maps on. The responsible party can be any patient.

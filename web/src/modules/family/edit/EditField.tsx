@@ -10,6 +10,7 @@ import { DateField } from "../../../ui/DateField";
 import { readDate, shortDate, useToday } from "../../../ui/dates";
 import { CheckField, ChoiceField, NoteField, TextField } from "../../../ui/Field";
 import { type Choice, PickField } from "../../../ui/PickField";
+import { spaced } from "../words";
 import {
   beginning,
   clinics,
@@ -141,8 +142,12 @@ function Control({ form, field, label }: { form: Form; field: Field; label: stri
       {...ties}
     />
   );
-  const name = (at: "County" | "Site", names: readonly string[]) => {
-    const choices = named(names, now[at]);
+  const name = (
+    at: "County" | "Site",
+    names: readonly string[],
+    about: (text: string) => string | undefined = () => undefined,
+  ) => {
+    const choices = named(names, now[at]).map((one) => ({ ...one, about: about(one.text) }));
     return (
       <PickField
         label={label}
@@ -224,6 +229,10 @@ function Control({ form, field, label }: { form: Form; field: Field; label: stri
       return name(
         field,
         lists.Sites.map((one) => one.Description),
+        (text) => {
+          const site = lists.Sites.find((one) => one.Description === text);
+          return [site?.PlaceService && spaced(site.PlaceService), site?.Note].filter(Boolean).join(", ") || undefined;
+        },
       );
     case "Races":
       return <Races form={form} />;
