@@ -3,6 +3,7 @@
 import { needs, pass, refuse, routes } from "../../../../dev/world.mjs";
 import { makeTools } from "./tools.mjs";
 
+export const features = [["/workflow/billingcharges/FamilyBalancer", "TransfersChecked"]];
 export const rights = [
   "AuditTrail",
   "ViewAppointmentAuditTrail",

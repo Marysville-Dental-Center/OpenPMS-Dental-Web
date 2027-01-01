@@ -25,6 +25,7 @@ import {
   storedOf,
 } from "./automation";
 import { type Ending, endingOf } from "./Job";
+import { useMayDelete } from "./useMayDelete";
 
 const title = "Family Balancer Automation Settings";
 
@@ -46,6 +47,7 @@ function Settings({ prefs, onClose }: { prefs: Lists<"Prefs">["Prefs"]; onClose:
   const [stored] = useState(() => storedOf(prefs));
   const [now, setNow] = useState(() => automationOf(stored));
   const [trouble, setTrouble] = useState<Ending | null>(null);
+  const mayDelete = useMayDelete();
   const set = (change: Partial<typeof now>) => setNow((old) => ({ ...old, ...change }));
   const items = itemsOf(stored, now);
   const lastRun = lastRunOf(prefs);
@@ -119,7 +121,14 @@ function Settings({ prefs, onClose }: { prefs: Lists<"Prefs">["Prefs"]; onClose:
           fault={daysFault(now)}
           onChange={(days) => set({ days })}
         />
-        <CheckField label="Delete All Transfers" checked={now.deletes} onChange={(deletes) => set({ deletes })} />
+        <CheckField
+          label="Delete All Transfers"
+          checked={now.deletes}
+          // What is on can be turned off with any server.
+          readOnly={!mayDelete && !now.deletes}
+          onChange={(deletes) => set({ deletes })}
+        />
+        {!mayDelete && <p>Delete All Transfers comes with a later version of the server.</p>}
       </div>
     </Panel>
   );

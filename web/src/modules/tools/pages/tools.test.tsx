@@ -132,8 +132,12 @@ test("a move that runs already is shown, and nothing new begins", async () => {
 test("the Family Balancer: deleting transfers looks for a backup first, and going on without one is entered", async () => {
   const { of } = open("/tools/family-balancer", {
     has,
+    checksTransfers: true,
     instead: ({ name }) => (name === "GET /backups/Status" ? { IsRecentEnough: false, LastGoodAt: null } : undefined),
   });
+  await waitFor(() =>
+    expect(screen.getByLabelText<HTMLInputElement>(/Delete All Transfers, regardless of date/).disabled).toBe(false),
+  );
   fireEvent.click(await screen.findByLabelText(/Delete All Transfers, regardless of date/));
   press("Start FIFO");
   const question = within(await screen.findByRole("dialog"));
@@ -146,6 +150,15 @@ test("the Family Balancer: deleting transfers looks for a backup first, and goin
   ]);
   expect(screen.getByRole("region", { name: "Output" }).textContent).toContain("Guarantor 911: 2 transfers");
   await expectNoAxeFaults();
+});
+
+test("with a server that can't say how many transfers it would delete, none are deleted from here", async () => {
+  open("/tools/family-balancer", { has, prefs: automation });
+  await screen.findByText("Delete All Transfers comes with a later version of the server.");
+  for (const box of screen.getAllByLabelText<HTMLInputElement>(/^Delete All Transfers/))
+    expect(box.disabled).toBe(true);
+  press("Configure Automation");
+  expect((await screen.findByLabelText<HTMLInputElement>("Delete All Transfers")).disabled).toBe(true);
 });
 
 test("without the permission each job names it and asks nothing", async () => {
@@ -178,12 +191,14 @@ test("Configure Automation: what was changed goes out at once, and deleting all 
   const { of } = open("/tools/family-balancer", {
     has,
     prefs: automation,
+    checksTransfers: true,
     instead: ({ name }) =>
       name === "POST /preferences/Save" ? { Changed: [], ProgramSettingsChanged: [] } : undefined,
   });
   await screen.findByRole("button", { name: "Configure Automation" });
   press("Configure Automation");
   fireEvent.click(await screen.findByLabelText("Enabled"));
+  await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>("Delete All Transfers").disabled).toBe(false));
   fireEvent.click(screen.getByLabelText("Delete All Transfers"));
   await expectNoAxeFaults();
   press("Save");

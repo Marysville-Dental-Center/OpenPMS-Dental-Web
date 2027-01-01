@@ -47,11 +47,14 @@ export function open(
     instead,
     prefs = {},
     rows = {},
+    checksTransfers = false,
   }: {
     has: readonly string[];
     instead?: (asked: Asked) => object | undefined;
     prefs?: Record<string, string>;
     rows?: Record<string, Record<string, unknown>[]>;
+    /** The server looks at each payment before it deletes transfers. */
+    checksTransfers?: boolean;
   },
 ) {
   cleanup();
@@ -88,7 +91,21 @@ export function open(
       Version: "0",
     }),
     "GET /auth/me": () => ({ User, Permissions: has.map((PermType) => ({ PermType })) }),
-    "GET /capabilities": () => ({ TimeZone: "America/Los_Angeles" }),
+    "GET /capabilities": () => ({
+      TimeZone: "America/Los_Angeles",
+      Parts: [
+        {
+          Name: "x",
+          Resources: [
+            {
+              Path: "/workflow/billingcharges/FamilyBalancer",
+              Since: "1.0",
+              Features: checksTransfers ? ["TransfersChecked"] : [],
+            },
+          ],
+        },
+      ],
+    }),
     "GET /referencedata": (query) => ({
       Items: (query.get("Lists") ?? "").split(",").map((Name) => ({ Name, Version: "1", Rows: rowsOf(Name) })),
       ServerDateTime,

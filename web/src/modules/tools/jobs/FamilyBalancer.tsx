@@ -27,6 +27,7 @@ import { useBackupBefore } from "./backup";
 import { type Draft, deletes, faultOf, isGoing, type Request, type Run, requestOf, stateText } from "./balancer";
 import { counted, Ended, endingOf, useEnding } from "./Job";
 import { runIn, useFollow } from "./useFollow";
+import { useMayDelete } from "./useMayDelete";
 
 const title = "Family Balancer";
 const read = async (RunNum: number, signal: AbortSignal) =>
@@ -56,6 +57,7 @@ function Balancer({ lists }: { lists: Lists<"Defs" | "Prefs"> }) {
   const { missing } = useRights();
   const { ending, setEnding, clear } = useEnding();
   const { save } = useSave("runFamilyBalancer");
+  const mayDelete = useMayDelete();
   const cancel = useSave("cancelWorkflowRun");
   const ask = useAsk();
   const before = useBackupBefore();
@@ -152,6 +154,7 @@ function Balancer({ lists }: { lists: Lists<"Defs" | "Prefs"> }) {
     >
       <Ended ending={ending} onClose={clear} />
       {error !== null && <Trouble error={error} onRetry={again} />}
+      {!mayDelete && <p>Delete All Transfers comes with a later version of the server.</p>}
       {run && <Progress run={run} isStopping={cancel.isSaving} onStop={() => void stop()} />}
       <Card title="Income Transfers">
         <div className={styles.stack}>
@@ -185,6 +188,7 @@ function Balancer({ lists }: { lists: Lists<"Defs" | "Prefs"> }) {
           <CheckField
             label="Delete All Transfers, regardless of date, but only with no payment type and an amount of 0"
             checked={draft.deletes}
+            readOnly={!mayDelete}
             onChange={(next) => set({ deletes: next })}
           />
           <div className={styles.filters}>
@@ -210,6 +214,7 @@ function Balancer({ lists }: { lists: Lists<"Defs" | "Prefs"> }) {
           <CheckField
             label="Delete All Transfers, regardless of payment date or payment type"
             checked={draft.recreateDeletes}
+            readOnly={!mayDelete}
             onChange={(recreateDeletes) => set({ recreateDeletes })}
           />
           <div className={styles.filters}>{tool("RecreateSplits")}</div>
