@@ -27,9 +27,6 @@ export function remainingText({ DateBanding, MonthsTreat }: Due, today: Day): st
   return `${months} months, ${days} days`;
 }
 
-/** Sent again after a lost answer, it is answered with the claim that it made, and makes no second one. */
-export const claimKey = (ProcNum: number, PatPlanNum: number): string => `opms-orthoauto${ProcNum}-${PatPlanNum}`;
-
 export const procedureBody = (due: Due): Operations["createProcedures"]["Body"] => ({
   PatNum: due.PatNum,
   Source: "OrthoAuto",

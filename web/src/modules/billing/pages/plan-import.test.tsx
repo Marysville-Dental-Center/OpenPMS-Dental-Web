@@ -112,7 +112,7 @@ test("when nobody can say who they are, nothing starts", async () => {
   expect(screen.queryByRole("grid")).toBeNull();
 });
 
-test("a new patient without an answer is not made twice by a second run", async () => {
+test("a new patient without an answer is asked about, made once, and the rest goes on", async () => {
   let isLost = true;
   const { of } = open("/insurance/plan-import", {
     has,
@@ -127,10 +127,10 @@ test("a new patient without an answer is not made twice by a second run", async 
   await list();
   press("Import 5 members");
   await answer("Import");
-  await screen.findByText(/^Example, Eva: no answer came, so this member may be saved/);
-  press("Import 2 members");
-  await answer("Import");
-  await waitFor(() => expect(of("POST /patients")).toHaveLength(2));
+  await screen.findByText(/^No answer came, so the new patient may be saved already/);
+  press("Save again");
+  await screen.findByRole("heading", { name: "Done" });
   const keys = of("POST /patients").map(({ headers }) => headers.get("Idempotency-Key"));
-  expect(keys[1]).toBe(keys[0]);
+  expect(keys).toEqual([keys[0], keys[0]]);
+  expect(of(written)).toHaveLength(4);
 });

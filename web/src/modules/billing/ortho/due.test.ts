@@ -48,7 +48,6 @@ test("the procedure has nothing but its code, day, provider and clinic, and the 
     PatPlanNum: 51,
     OrthoMonthsTreat: 255,
   });
-  expect(rules.claimKey(7, 51)).toBe("opms-orthoauto7-51");
 });
 
 test("only a refusal says that there is surely no claim", () => {

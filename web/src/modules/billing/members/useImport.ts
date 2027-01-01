@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Writes the members of an enrollment file one after the other: the patient, the employer, and the coverage.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type Answer, ApiError, ask } from "../../../api/client";
+import { ApiError, ask } from "../../../api/client";
 import type { Operations, Schemas } from "../../../api/types";
-import { isInDoubt, SaveKeys, textOf } from "../../../app/saving";
+import { isInDoubt, type Saved, useSave } from "../../../app/saving";
 import { wordsFor } from "../parts";
 import type { Member } from "./file";
 import * as rules from "./match";
@@ -57,12 +57,22 @@ export interface Result {
   isStopped: boolean;
 }
 
+/** What was answered; a refusal, or no answer at all, ends this member. */
+function answered<N extends keyof Operations>(saved: Saved<N>): { data: Operations[N]["Answer"] } {
+  if (!saved.ok) throw saved.error;
+  return saved;
+}
+
 export function useImport() {
   const [progress, setProgress] = useState<{ done: number; of: number } | null>(null);
   const isRunning = useRef(false);
   const isHere = useRef(true);
-  /** They last as long as the file is open: what has no answer yet is sent with the same key in the next run, and done once. */
-  const keys = useRef(new SaveKeys());
+  // Without an answer the page is held under a question, and the very same goes again: nobody is made twice.
+  const { save: createPatient } = useSave("createPatient", { record: "the new patient" });
+  const { save: updatePatient } = useSave("updatePatient");
+  const { save: replaceRaces } = useSave("replacePatientRaces", { record: "the patient's races" });
+  const { save: createEmployer } = useSave("createEmployer", { record: "the employer" });
+  const { save: importMember } = useSave("importInsPlanMember", { record: "the member's insurance" });
   useEffect(() => {
     isHere.current = true;
     return () => {
@@ -91,25 +101,6 @@ export function useImport() {
         const left = new Set<number>();
         const employers = new Map<string, Schemas["Employer"][]>();
         let isStopped = false;
-        const send = async <N extends keyof Operations>(
-          name: N,
-          inputs: Omit<Operations[N], "Answer">,
-          ifMatch?: string,
-        ): Promise<Answer<Operations[N]["Answer"]>> => {
-          const text = textOf({ name, inputs, ifMatch });
-          const write = ask as (name: N, inputs: object, options: object) => Promise<Answer<Operations[N]["Answer"]>>;
-          try {
-            const answer = await write(name, inputs, {
-              idempotencyKey: keys.current.for(text),
-              ...(ifMatch && { ifMatch }),
-            });
-            keys.current.settled(text);
-            return answer;
-          } catch (error) {
-            keys.current.failed(text, error);
-            throw error;
-          }
-        };
         const add = (name: keyof rules.Counts) => {
           counts = { ...counts, [name]: counts[name] + 1 };
         };
@@ -119,7 +110,7 @@ export function useImport() {
           if (who.is === "several" || (who.is === "nobody" && !createsPatients)) return null;
           const email = member.person.Email ?? "";
           if (who.is === "nobody") {
-            const { data } = await send("createPatient", { Body: rules.newPatient(member) });
+            const { data } = answered(await createPatient({ Body: rules.newPatient(member) }));
             const PatNum = data.PatNum ?? 0;
             add("created");
             if (email && !data.Email) add("emailsLeftOut");
@@ -132,17 +123,18 @@ export function useImport() {
           const before = await ask("getPatient", { Path: { PatNum } });
           const changes = rules.changesFor(member, before.data);
           if (changes) {
-            const { data } = await send(
-              "updatePatient",
-              {
-                Path: { PatNum },
-                Body: { ...changes, SameForFamily: [], Source: "Ins834", WhenEmailTaken: "LeaveOut" },
-              },
-              before.etag ?? undefined,
+            const { data } = answered(
+              await updatePatient(
+                {
+                  Path: { PatNum },
+                  Body: { ...changes, SameForFamily: [], Source: "Ins834", WhenEmailTaken: "LeaveOut" },
+                },
+                { etag: before.etag },
+              ),
             );
             if (changes.Email && data.Email !== changes.Email) add("emailsLeftOut");
           }
-          if (member.races) await send("replacePatientRaces", { Body: { PatNum, CdcrecCodes: [...member.races] } });
+          if (member.races) answered(await replaceRaces({ Body: { PatNum, CdcrecCodes: [...member.races] } }));
           add("updated");
           return PatNum;
         };
@@ -156,7 +148,7 @@ export function useImport() {
           }
           const found = rules.employerFor(employer, all);
           if (found !== null) return found;
-          const { data } = await send("createEmployer", { Body: { ...employer, Source: "Ins834" } });
+          const { data } = answered(await createEmployer({ Body: { ...employer, Source: "Ins834" } }));
           all.push(data);
           add("employers");
           return data.EmployerNum ?? null;
@@ -170,9 +162,11 @@ export function useImport() {
           if (PatNum === null) return false;
           const EmployerNum = await writeEmployer(member);
           if (member.coverages.length === 0 && !doesDrop) return true;
-          const { data } = await send("importInsPlanMember", {
-            Body: rules.coverageBody(member, PatNum, EmployerNum, doesDrop),
-          });
+          const { data } = answered(
+            await importMember({
+              Body: rules.coverageBody(member, PatNum, EmployerNum, doesDrop),
+            }),
+          );
           const added = rules.addCoverages(counts, data);
           counts = added.counts;
           if (added.contradiction)
@@ -204,7 +198,7 @@ export function useImport() {
         if (isHere.current) setProgress(null);
       }
     },
-    [],
+    [createPatient, updatePatient, replaceRaces, createEmployer, importMember],
   );
   return { run, progress };
 }

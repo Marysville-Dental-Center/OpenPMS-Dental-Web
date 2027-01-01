@@ -2,6 +2,7 @@
 // Generates the procedure and the claim of each marked row, one after the other. What an earlier try left is gone on with.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, ask } from "../../../api/client";
+import { useSave } from "../../../app/saving";
 import { wordsFor } from "../parts";
 import * as rules from "./due";
 
@@ -11,6 +12,10 @@ const atOnce = 200;
 export function useGenerate(hiddenCode: (CodeNum: number) => string | null) {
   /** Null: nothing is under way. */
   const [progress, setProgress] = useState<{ done: number; of: number } | null>(null);
+  // Without an answer the page is held under a question, and the very same goes again: no row gets a second procedure or claim.
+  const { save: makeProcedure } = useSave("createProcedures", { record: "the procedure of a row" });
+  const { save: makeClaim } = useSave("createClaimsFromProcedures", { record: "the claim of a row" });
+  const { save: takeBack } = useSave("cancelNewProcedure");
   const isRunning = useRef(false);
   const isHere = useRef(true);
   useEffect(() => {
@@ -32,43 +37,29 @@ export function useGenerate(hiddenCode: (CodeNum: number) => string | null) {
       let ProcNum = now.ProcNum;
       const isNew = ProcNum === null;
       if (ProcNum === null) {
-        try {
-          const { data } = await ask(
-            "createProcedures",
-            { Body: rules.procedureBody(now) },
-            { idempotencyKey: crypto.randomUUID() },
-          );
-          ProcNum = data.Items[0]?.ProcNum ?? null;
-        } catch (error) {
-          // If only the answer got lost, the next try finds the procedure.
-          return { is: "refused", why: wordsFor(error) };
-        }
+        const made = await makeProcedure({ Body: rules.procedureBody(now) });
+        // Who leaves without an answer: the next try finds the procedure, if it is there.
+        if (!made.ok) return { is: "refused", why: wordsFor(made.error) };
+        ProcNum = made.data.Items[0]?.ProcNum ?? null;
         if (ProcNum === null) return { is: "refused", why: "The procedure was not made." };
       }
-      try {
-        const { data } = await ask(
-          "createClaimsFromProcedures",
-          { Body: rules.claimBody(now, ProcNum) },
-          { idempotencyKey: rules.claimKey(ProcNum, now.PatPlanNum) },
-        );
-        if (data.Claims.length > 0) return { is: "made" };
-        return { is: "unknown", why: data.ErrorText?.trim() || "The server named no claim." };
-      } catch (error) {
-        const why = wordsFor(error);
-        if (!rules.isSurelyNotMade(error)) return { is: "unknown", why };
-        // The procedure was only for this claim. One of an earlier try stays, and the next try goes on with it.
-        if (isNew) {
-          try {
-            await ask("cancelNewProcedure", { Path: { ProcNum } }, { idempotencyKey: crypto.randomUUID() });
-          } catch (wrong) {
-            // It is on a claim all the same.
-            if (wrong instanceof ApiError && wrong.code === "not_new") return { is: "unknown", why };
-          }
-        }
-        return { is: "refused", why };
+      const claim = await makeClaim({ Body: rules.claimBody(now, ProcNum) });
+      if (claim.ok) {
+        if (claim.data.Claims.length > 0) return { is: "made" };
+        return { is: "unknown", why: claim.data.ErrorText?.trim() || "The server named no claim." };
       }
+      const why = wordsFor(claim.error);
+      if (!rules.isSurelyNotMade(claim.error)) return { is: "unknown", why };
+      // The procedure was only for this claim. One of an earlier try stays, and the next try goes on with it.
+      if (isNew) {
+        const taken = await takeBack({ Path: { ProcNum } });
+        // It is on a claim all the same.
+        if (!taken.ok && taken.error instanceof ApiError && taken.error.code === "not_new")
+          return { is: "unknown", why };
+      }
+      return { is: "refused", why };
     },
-    [hiddenCode],
+    [hiddenCode, makeProcedure, makeClaim, takeBack],
   );
 
   /** Null: another one is under way. `confirm` is asked with what is still due. */
