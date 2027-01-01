@@ -75,7 +75,7 @@
 
 .insurance th {
   padding: 0 var(--space-1);
-  font-weight: var(--normal);
+  font-weight: 400;
   text-align: end;
 }
 
