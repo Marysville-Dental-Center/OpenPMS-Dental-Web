@@ -10,6 +10,7 @@ Opened from [the account](account.md): what a plan is for, its terms, what it ha
 |---|---|
 | `terms.ts` | The terms, what is wrong with them, a template, and what a save sends |
 | `plan-rows.ts` | The rows of Charges Due with their running balance, the totals until today, and the production |
+| `fixed.ts`, `recalculate.ts`, `credits.ts` | A fixed schedule: how it is made, made anew and made smaller, and what it is for |
 | `saves.ts` | The saves, each with the version that was read (`WholeETag`) |
 
 ## Who works out what
@@ -59,8 +60,11 @@ Insurance payment plans, and the patient plans of earlier years (`FormPayPlan`).
 | | |
 |---|---|
 | **About this plan** | Insurance Plan (all of the family's, `getInsPlansToChoose`) or Guarantor, Date of Agreement, Tx Completed Amt, Category, Provider, Clinic, Note. A new plan begins with what the patient owes as its Total Amount, a month from now |
-| **Terms** | Total Amount, Date of First Payment, Down Payment, APR, Interest Start Date, Number of Payments or Payment Amount, Charge Frequency. They count once **Create Schedule** has made the charges with them, which asks when there are some; the note then says with which terms. Save says so when terms wait |
+| **Terms** | Total Amount, Date of First Payment, Down Payment, APR, Interest Start Date or so many first payments without interest, Number of Payments or Payment Amount, Charge Frequency. They count once **Create Schedule** has made the charges with them, which asks when there are some; the note then says with which terms. Save says so when terms wait |
 | **Charges Due** | Edit and Delete at every charge, also those to come, **Add Charge** and **Clear** under "…". All of it is stored with Save |
+| **Tx Credits** | Of a patient plan (`FormPayPlanCredits`): its procedures with what is left before the plan, each credit below its procedure with its day, its amount and what is left after it, and Total Tx Amt. **Add** at a procedure, **Add for what is left** for all that are ticked, **Add Unattached**; Edit and Delete under "…". Work that isn't done has no day. A procedure on a dynamic plan gets none. Where accounting is enforced each has a procedure, but for adjustments. What belongs to another provider than the plan is asked about at Save. Without a schedule Total Tx Amt can become the Total Amount with one button |
+| **Recalculate** | Under "…" once the plan has begun (`FormPayPlanRecalculate`, `recalculate.ts`): the charges until today stay, those to come are made anew. What was paid ahead gets a charge of today, and then either pays the next ones (Prepay) or makes the principal smaller (Pay on principal); interest anew or as it was. What is paid ahead comes off the last charge as off any other, so the plan costs no more than it did |
+| **Negative Adjustment** | Under "…": comes off the last charges first, as a row of its own, at most what is still to be paid. The credits become as much less, and with **Also make line item in Account Module** the account gets it too (`AdjustmentCreate`, `PayPlanAdjType`) |
 | **Close Plan**, **Reopen**, **Delete** | As with the others, with the questions of this window |
 
 Questions of the API, as when the amounts differ, are asked as they come.
@@ -79,7 +83,8 @@ All saves but `issueDynamicPayPlanCharges` need `PayPlanEdit`; the API decides.
 | | Why |
 |---|---|
 | Print, Sign and Print | The API draws no paper for a plan yet (G17 in [the list](../parity.md#operations-that-are-missing)). The page shows whether the plan is signed |
-| Of a fixed schedule: Recalculate, a negative adjustment, and the credits of a patient plan (Tx credits) | Later. Until then in the Windows app; the credits stay as they are |
+| The print of the Tx credits | Comes with the papers of a plan |
+| The lock date for the day of a single credit | The API holds a save by the day of the plan |
 | A new plan for a family that is with the collection agency | The Windows app also suspends the account there. Until the page does that too, such a plan is made there, and the page says so |
 | A guarantor outside the family | The list has the family |
 | The card that pays the plan | Comes with Saved cards |

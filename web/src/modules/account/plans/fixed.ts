@@ -5,6 +5,7 @@ import type { Schemas } from "../../../api/types";
 import type { Day } from "../../../ui/dates";
 import { type Cents, toDollars } from "../../../ui/money";
 import { cents, withLines } from "../words";
+import { type Credit, creditsOf } from "./credits";
 import { periodDay } from "./terms";
 
 type Window = Schemas["PayPlanEditWindow"];
@@ -36,11 +37,19 @@ export interface FixedTerms {
   downPayment: Cents;
   APR: number;
   interestFrom: Day | null;
+  /** No interest for the first so many payments. Create Schedule makes the day of it. */
+  interestDelay?: number;
   /** One of the two. */
   count: number;
   payment: Cents;
   frequency: Frequency;
 }
+
+/** With the day from which interest counts, where the number of payments before it was typed. */
+export const withStart = ({ interestDelay = 0, ...terms }: FixedTerms): FixedTerms =>
+  interestDelay > 0 && terms.APR > 0
+    ? { ...terms, interestFrom: periodDay(terms.firstDay, interestDelay, terms.frequency) }
+    : terms;
 
 /** A charge as it will be saved. */
 export interface Draft {
@@ -74,12 +83,17 @@ export interface Fixed {
   /** Those with which the charges were made: only they are saved. */
   made: FixedTerms;
   charges: readonly Draft[];
+  /** Of a patient plan: what it is for. */
+  credits: readonly Credit[];
+  /** Negative adjustments that go to the account with the save, each above 0 here. */
+  adjustments: readonly Cents[];
+  SheetDefNum: number;
   /** Made anew or cleared: charges with a payment may go. */
   isNewSchedule: boolean;
 }
 
 /** To the even cent at a half, as the Windows app rounds. */
-function rounded(amount: number): Cents {
+export function rounded(amount: number): Cents {
   const scaled = amount * 100;
   const below = Math.floor(scaled);
   const rest = scaled - below;
@@ -87,7 +101,7 @@ function rounded(amount: number): Cents {
   return below % 2 === 0 ? below : below + 1;
 }
 
-const rateOf = ({ APR, frequency }: FixedTerms): number => (APR === 0 ? 0 : APR / 100 / perYear[frequency]);
+export const rateOf = ({ APR, frequency }: FixedTerms): number => (APR === 0 ? 0 : APR / 100 / perYear[frequency]);
 
 /** The amount of each payment: as typed, or from their number, rounded up so that the last one is the smaller. */
 export function periodPayment(terms: FixedTerms): Cents {
@@ -185,6 +199,9 @@ export function fixedOf(window: Window, { today, total }: { today: Day; total: C
     terms,
     made: terms,
     charges,
+    credits: window.Type === "Patient" ? creditsOf(window) : [],
+    adjustments: [],
+    SheetDefNum: plan?.SheetDefNum ?? 0,
     isNewSchedule: false,
   };
 }
@@ -192,7 +209,7 @@ export function fixedOf(window: Window, { today, total }: { today: Day; total: C
 const isSame = (one: FixedTerms, other: FixedTerms) =>
   (Object.keys(one) as (keyof FixedTerms)[]).every((name) => one[name] === other[name]);
 /** Terms were typed that no schedule was made with. */
-export const hasOpenTerms = ({ terms, made }: Fixed): boolean => !isSame(terms, made);
+export const hasOpenTerms = ({ terms, made }: Fixed): boolean => !isSame(withStart(terms), made);
 
 /** What keeps a plan from being saved. */
 export function fixedFault(
@@ -206,11 +223,11 @@ export function fixedFault(
   return isInsurance && !mine.PlanNum ? "An insurance plan must be selected." : undefined;
 }
 
-/** What a save sends: the whole plan with every charge that it has then. A patient plan keeps its credits as they are. */
+/** What a save sends: the whole plan with every charge and credit that it has then. */
 export function fixedBody(window: Window, mine: Fixed): Save {
   const { PayPlan: plan, PatNum, Charges, Type } = window;
   const isInsurance = Type !== "Patient";
-  const credits = isInsurance ? [] : Charges.filter((one) => one.ChargeType === "Credit");
+  const stored = new Map(Charges.map((one) => [one.PayPlanChargeNum, one]));
   const { made } = mine;
   return {
     ...(plan?.PayPlanNum && { PayPlanNum: plan.PayPlanNum }),
@@ -228,7 +245,7 @@ export function fixedBody(window: Window, mine: Fixed): Save {
     DateInterestStart: made.interestFrom,
     Note: mine.Note,
     PlanCategory: mine.PlanCategory,
-    SheetDefNum: plan?.SheetDefNum ?? 0,
+    SheetDefNum: mine.SheetDefNum,
     Charges: [
       ...mine.charges.map((one) => ({
         ...(one.num > 0 && { PayPlanChargeNum: one.num }),
@@ -240,17 +257,22 @@ export function fixedBody(window: Window, mine: Fixed): Save {
         ...(one.isDownPayment ? { IsDownPayment: true } : { Note: one.Note }),
         ...(one.ProcNum && { ProcNum: one.ProcNum }),
       })),
-      ...credits.map((one) => ({
-        ...(one.PayPlanChargeNum && { PayPlanChargeNum: one.PayPlanChargeNum }),
-        ChargeType: "Credit" as const,
-        // Of work that isn't done yet: it gets its day when it is.
-        ChargeDate: one.ChargeDate && one.ChargeDate < "9999" ? one.ChargeDate : null,
-        Principal: one.Principal ?? 0,
-        Interest: one.Interest ?? 0,
-        Note: one.Note ?? "",
-        ProcNum: one.ProcNum ?? null,
-      })),
+      // An insurance plan has one, which is the API's.
+      ...(isInsurance ? [] : mine.credits).map((one) => {
+        const before = stored.get(one.num);
+        return {
+          ...(one.num > 0 && { PayPlanChargeNum: one.num }),
+          ChargeType: "Credit" as const,
+          ChargeDate: one.day,
+          Principal: toDollars(one.amount),
+          Interest: before?.Interest ?? 0,
+          // With its own ends of lines, where nobody has changed it.
+          Note: before && withLines(before.Note ?? "") === one.Note ? (before.Note ?? "") : one.Note,
+          ProcNum: one.ProcNum || null,
+        };
+      }),
     ],
+    ...(mine.adjustments.length > 0 && { Adjustments: mine.adjustments.map((one) => ({ AdjAmt: -toDollars(one) })) }),
     ...(mine.isNewSchedule && { IsNewSchedule: true }),
   };
 }
@@ -258,9 +280,22 @@ export function fixedBody(window: Window, mine: Fixed): Save {
 /** The note says with which terms the schedule was made, as in the Windows app. `before`: as it was when the plan was opened. */
 export const noteWith = (
   before: string,
-  { today, day, total, APR, cost }: Record<"today" | "day" | "total" | "APR" | "cost", string>,
+  {
+    today,
+    day,
+    total,
+    APR,
+    cost,
+    adjustment,
+  }: Record<"today" | "day" | "total" | "APR" | "cost", string> & { adjustment?: string | undefined },
 ): string =>
-  `${before}${today} - Date of Agreement: ${day}, Total Amount: ${total}, APR: ${APR}, Total Cost of Loan: ${cost}`;
+  `${before}${today} - Date of Agreement: ${day}, Total Amount: ${total}, APR: ${APR}, Total Cost of Loan: ${cost}${adjustment ? `, Adjustment: ${adjustment}` : ""}`;
+/** What was taken off the schedule, 0 or below. */
+export const takenOff = (charges: readonly Draft[]): Cents =>
+  sum(
+    charges.filter((one) => one.principal < 0),
+    "principal",
+  );
 
 /** The plan as it would be with these charges, for the list that shows them. */
 export const shownWith = (window: Window, { charges }: Fixed): Window => ({

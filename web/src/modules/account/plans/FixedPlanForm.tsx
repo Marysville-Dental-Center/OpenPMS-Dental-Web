@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ApiError } from "../../../api/client";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
+import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useSidePanel, useUnsaved } from "../../../app/panel";
 import { isCancelled } from "../../../app/questions";
@@ -31,6 +32,7 @@ import { planRows } from "../claims/other-plan";
 import type { Lists } from "../lists";
 import styles from "../payments/Payment.module.css";
 import { cents, currency, date, nameLF } from "../words";
+import { completedTx, creditsFault, freeCredit, isOfOther, totalTx, workRows } from "./credits";
 import { DraftCharge } from "./DraftCharge";
 import {
   costOf,
@@ -48,12 +50,17 @@ import {
   scheduleFault,
   scheduleOf,
   shownWith,
+  takenOff,
+  withStart,
 } from "./fixed";
 import own from "./Plan.module.css";
 import type { PlanRow } from "./plan-rows";
+import { adjusted, balanceOf, recalculated, recalculateFault } from "./recalculate";
 import { Schedule } from "./Schedule";
+import { AdjustPanel, RecalculatePanel } from "./SchedulePanels";
 import { usePlanSaves } from "./saves";
 import { NumberField } from "./TermsFields";
+import { TxCredits } from "./TxCredits";
 import { deletePlanQuestion, frequencies, readCount, readRate } from "./terms";
 import type { PlanWindow } from "./usePlanWindow";
 
@@ -114,6 +121,13 @@ export function FixedPlanForm({
     if (end?.address) router.history.replace(end.address);
   }, [end, router]);
 
+  /** What is left of the patient's procedures, for the credits of a patient plan. */
+  const work = useApi(
+    "getAccountCharges",
+    { Path: { PatNum }, Query: { Scope: "Family", Planned: true } },
+    { isOn: !isInsurance },
+  );
+
   const change = (more: Partial<Fixed>) => {
     setMessage(null);
     setMine((now) => ({ ...now, ...more }));
@@ -147,7 +161,27 @@ export function FixedPlanForm({
     setMessage(null);
     setMine((now) => withCharges(now, act(now.charges)));
   };
+  /** With these charges, made with these terms, and the note that says so. */
+  const laidOut = (now: Fixed, next: readonly Draft[], by: FixedTerms): Fixed => {
+    const { terms: shown } = withCharges({ ...now, terms: by }, next);
+    const off = takenOff(next);
+    return {
+      ...now,
+      charges: next,
+      terms: shown,
+      made: shown,
+      Note: noteWith(first.Note, {
+        today: date(today),
+        day: date(now.day),
+        total: showMoney(principalOfCharges(next)),
+        APR: String(by.APR),
+        cost: showMoney(costOf(next)),
+        adjustment: off < 0 ? showMoney(off) : undefined,
+      }),
+    };
+  };
   const create = async () => {
+    const terms = withStart(mine.terms);
     const fault = wrong.size > 0 ? "Please fix data entry errors first." : scheduleFault(terms, terms.count > 0);
     if (fault) return say(fault);
     const text = "The charges that show now are taken away.";
@@ -156,20 +190,64 @@ export function FixedPlanForm({
     const made = scheduleOf(terms, today);
     if (!made) return say(neverPaid);
     // None has the number of one that it takes the place of, so that the old ones go.
-    const { terms: shown } = withCharges(mine, made);
-    change({
-      charges: made,
-      terms: shown,
-      made: shown,
-      isNewSchedule: true,
-      Note: noteWith(first.Note, {
-        today: date(today),
-        day: date(mine.day),
-        total: showMoney(principalOfCharges(made)),
-        APR: String(terms.APR),
-        cost: showMoney(costOf(made)),
-      }),
-    });
+    change({ ...laidOut(mine, made, terms), isNewSchedule: true });
+  };
+  /** As it is then: the page can be worked on beside a panel. */
+  const redo = (act: (now: Fixed) => Fixed) => {
+    setMessage(null);
+    setMine(act);
+  };
+  const payments = begun.Splits.map((one) => ({ day: one.DatePay ?? "", amount: cents(one.SplitAmt) }));
+  const paid = payments.reduce((all, one) => all + one.amount, 0);
+  const recalculate = () => {
+    const by = withStart(mine.terms);
+    const fault = wrong.size > 0 ? "Please fix data entry errors first." : recalculateFault(mine.charges, by, paid);
+    if (fault) return say(fault);
+    void panel.open(
+      <RecalculatePanel
+        onDone={(how) =>
+          redo((now) => ({
+            ...laidOut(
+              now,
+              recalculated(now.charges, withStart(now.terms), payments, how, today),
+              withStart(now.terms),
+            ),
+            isNewSchedule: true,
+          }))
+        }
+        onClose={panel.close}
+      />,
+      { name: "recalculate", keepsPage: true },
+    );
+  };
+  const adjust = () => {
+    if (!Number(lists.text("PayPlanAdjType")))
+      return say(
+        "Adjustments cannot be created for payment plans until a default adjustment type has been selected in account preferences.",
+      );
+    void panel.open(
+      <AdjustPanel
+        balance={balanceOf(mine.charges, paid, today)}
+        account={missing("AdjustmentCreate", { day: today })}
+        onDone={(amount, isInAccount) =>
+          redo((now) => {
+            const next = laidOut(now, adjusted(now.charges, amount, today), now.made);
+            return {
+              ...next,
+              // Terms that were typed wait as before.
+              terms: { ...now.terms, total: next.made.total },
+              // What the plan is for becomes as much less.
+              ...(completedTx(now.credits) > 0 && {
+                credits: [...now.credits, { ...freeCredit(now.credits, today), amount: -amount, Note: "Adjustment" }],
+              }),
+              ...(isInAccount && { adjustments: [...now.adjustments, amount] }),
+            };
+          })
+        }
+        onClose={panel.close}
+      />,
+      { name: "plan adjustment", keepsPage: true },
+    );
   };
   const clear = async () => {
     const text = "Clear all charges and adjustments from amortization schedule? Credits will not be cleared.";
@@ -230,8 +308,17 @@ export function FixedPlanForm({
   const send = (more: { Close?: true; IsClosed?: false } = {}) =>
     during("save", async () => {
       const how = { isInsurance, today, mayBeLater: lists.isOn("FutureTransDatesAllowed") };
-      const fault = wrong.size > 0 ? "Please fix data entry errors first." : fixedFault(mine, how);
+      const fault =
+        wrong.size > 0
+          ? "Please fix data entry errors first."
+          : (fixedFault(mine, how) ?? (isInsurance ? undefined : creditsFault(mine.credits, lists)));
       if (fault) return say(fault);
+      if (mine.credits !== first.credits) {
+        const rows = workRows(begun, work.data?.data.Charges ?? [], mine.credits, lists);
+        const title = "Credits of another provider?";
+        const text = "Provider(s) for procedure credits do not match the provider on the payment plan. Continue?";
+        if (isOfOther(rows, mine.ProvNum) && !(await ask({ title, text, yes: "Continue" }))) return;
+      }
       const saved = await saves.saveFixed({ ...fixedBody(begun, mine), ...more }, WholeETag);
       if (!saved.ok) return failed(saved.error);
       tell({ kind: "done", text: more.Close ? "The payment plan was closed." : "Payment plan saved." });
@@ -289,6 +376,9 @@ export function FixedPlanForm({
           ...plans,
         ]
       : plans;
+  const papers = (useLists("SheetDefs").lists?.SheetDefs ?? [])
+    .filter((one) => one.SheetType === "PaymentPlan")
+    .toSorted((one, other) => one.Description.localeCompare(other.Description) || one.SheetDefNum - other.SheetDefNum);
   const providers = lists.all("Providers").filter((one) => !one.IsHidden || one.ProvNum === mine.ProvNum);
   const clinics = lists.all("Clinics").filter((one) => !one.IsHidden || one.ClinicNum === mine.ClinicNum);
   const categories = lists.defs("PayPlanCategories").filter((one) => !one.IsHidden || one.DefNum === mine.PlanCategory);
@@ -304,6 +394,25 @@ export function FixedPlanForm({
       ...firstOf(noChange, charges.length === 0 && { why: "There is no schedule." }),
     },
     { text: "Add Charge", onSelect: addCharge, ...noChange },
+    ...(isInsurance
+      ? []
+      : [
+          {
+            text: "Recalculate",
+            onSelect: recalculate,
+            ...firstOf(
+              noChange,
+              !(stored !== null && first.terms.firstDay < today) && {
+                why: "The plan hasn't begun yet: make its schedule anew.",
+              },
+            ),
+          },
+          {
+            text: "Negative Adjustment",
+            onSelect: adjust,
+            ...firstOf(noChange, charges.length === 0 && { why: "There is no schedule." }),
+          },
+        ]),
     "line",
     {
       text: "Delete",
@@ -440,7 +549,7 @@ export function FixedPlanForm({
               />
               <MoneyField
                 label="Tx Completed Amt"
-                value={mine.completed}
+                value={isInsurance ? mine.completed : completedTx(mine.credits)}
                 readOnly={isHeld || !isInsurance}
                 onChange={take("completed", (completed) => change({ completed }))}
               />
@@ -468,6 +577,18 @@ export function FixedPlanForm({
                   choices={clinics.map((one) => ({ value: one.ClinicNum, text: one.Abbr }))}
                   readOnly={isHeld}
                   onChange={(ClinicNum) => change({ ClinicNum: ClinicNum ?? 0 })}
+                />
+              )}
+              {lists.isOn("PayPlansUseSheets") && (
+                <ChoiceField
+                  label="Sheet"
+                  value={papers.some((one) => one.SheetDefNum === mine.SheetDefNum) ? mine.SheetDefNum : 0}
+                  choices={[
+                    { value: 0, text: "Default" },
+                    ...papers.map((one) => ({ value: one.SheetDefNum, text: one.Description })),
+                  ]}
+                  readOnly={isHeld}
+                  onChange={(SheetDefNum) => change({ SheetDefNum })}
                 />
               )}
               <div className={styles.note}>
@@ -523,17 +644,31 @@ export function FixedPlanForm({
                 readOnly={isHeld}
                 onChange={(APR, fault) => {
                   note("APR", fault);
-                  if (fault === null) changeTerms({ APR, ...(APR === 0 && { interestFrom: null }) });
+                  if (fault === null) changeTerms({ APR, ...(APR === 0 && { interestFrom: null, interestDelay: 0 }) });
                 }}
               />
               {terms.APR > 0 && (
+                <NumberField
+                  label="No interest for the first … payments"
+                  value={terms.interestDelay ?? 0}
+                  read={readCount}
+                  readOnly={isHeld || hasBegun}
+                  onChange={(interestDelay, fault) => {
+                    note("delay", fault);
+                    if (fault === null)
+                      changeTerms({ interestDelay, ...(interestDelay > 0 && { interestFrom: null }) });
+                  }}
+                />
+              )}
+              {terms.APR > 0 && (
                 <DateField
                   label="Interest Start Date"
-                  value={terms.interestFrom}
+                  value={withStart(terms).interestFrom}
                   readOnly={isHeld || hasBegun}
                   onChange={(interestFrom, fault) => {
                     note("interest", fault);
-                    if (fault === null) changeTerms({ interestFrom });
+                    if (fault === null && interestFrom !== withStart(terms).interestFrom)
+                      changeTerms({ interestFrom, interestDelay: 0 });
                   }}
                 />
               )}
@@ -565,6 +700,14 @@ export function FixedPlanForm({
             {hasOpenTerms(mine) && (
               <p className={styles.quiet}>These terms count once Create Schedule has made the charges with them.</p>
             )}
+            {!isInsurance && charges.length === 0 && totalTx(mine.credits) !== terms.total && (
+              <div className={styles.tools}>
+                <span className={styles.quiet}>{`Total Tx Amt is ${showMoney(totalTx(mine.credits))}.`}</span>
+                <Button {...noChange} onPress={() => changeTerms({ total: totalTx(mine.credits) })}>
+                  Use it as Total Amount
+                </Button>
+              </div>
+            )}
           </div>
         </Card>
         <Schedule
@@ -579,6 +722,22 @@ export function FixedPlanForm({
           }}
           editing={noChange}
         />
+        {mine.adjustments.length > 0 && (
+          <p className={styles.quiet}>
+            {`With Save ${mine.adjustments.map((one) => currency(-one)).join(" and ")} goes to the account as an adjustment.`}
+          </p>
+        )}
+        {!isInsurance && (
+          <TxCredits
+            window={begun}
+            charges={work.data?.data.Charges}
+            credits={mine.credits}
+            lists={lists}
+            today={today}
+            blocked={noChange}
+            onChange={(act) => redo((now) => ({ ...now, credits: act(now.credits) }))}
+          />
+        )}
       </div>
     </div>
   );

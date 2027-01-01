@@ -49,6 +49,7 @@ export const lists = {
     OrthoEnabled: "1",
     OrthoBandingCodes: "EX010",
     PayPlansVersion: "2",
+    PayPlanAdjType: "1031",
     RigorousAdjustments: "1",
     ClaimEditShowPatResponsibility: "1",
     ClearinghouseDefaultDent: "1",
@@ -296,6 +297,7 @@ const payPlans = [
   payPlan(2501, { Type: "Dynamic", PatNum: 951, PlanCategory: 1061 }),
   payPlan(2502, { ...closed, Date: day(0, -11), Paid: 420, PrincipalPaid: 400, Balance: 0 }),
   payPlan(2503, { ...closed, Date: day(0, -9), Paid: 415, PrincipalPaid: 395, Balance: 5, IsOvercharged: true }),
+  payPlan(2505, { Date: day(-50), Principal: 360, TotalCost: 366, Balance: 366, Due: 101.5 }),
   { Type: "Installment", InstallmentPlanNum: 2504, PatNum: 951, Date: day(-40), IsClosed: false, Due: 45 },
 ];
 /** The one of that family, as its own panel has it. */

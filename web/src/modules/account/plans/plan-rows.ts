@@ -51,25 +51,34 @@ export function scheduleRows(
   const { Charges, Projected, Splits, InsurancePayments } = window;
   const all = [...Charges.filter((one) => one.ChargeType !== "Credit"), ...Projected];
   const days = [...new Set(all.map((one) => one.ChargeDate ?? ""))].sort();
+  // With a fixed schedule each charge is a row of its own, with its note; what was taken off, or made to match payments, is no payment of the plan.
+  const isFixed = window.Type !== "Dynamic";
+  const isApart = (one: Charge) =>
+    isFixed && ((one.Principal ?? 0) < 0 || /recalculated based on/i.test(one.Note ?? ""));
   const counted = days.filter((day) =>
-    all.some((one) => (one.ChargeDate ?? "") === day && !one.IsDownPayment && !one.IsOffset),
+    all.some((one) => (one.ChargeDate ?? "") === day && !one.IsDownPayment && !one.IsOffset && !isApart(one)),
   );
   const named = new Set(Splits.map((one) => one.PayPlanChargeNum || 0));
   const rowOf = (day: Day, charges: readonly Charge[], key: string): Omit<PlanRow, "balance"> => {
     const sum = (name: "Principal" | "Interest") => charges.reduce((total, one) => total + cents(one[name]), 0);
     const numbers = charges.flatMap(({ PayPlanChargeNum }) => PayPlanChargeNum || []);
     const isDownPayment = charges.some((one) => one.IsDownPayment);
+    const [only] = charges;
+    const note = isFixed && !isDownPayment ? (only?.Note ?? "").trim() : "";
     const name = isDownPayment
       ? "Down Payment"
       : charges.every((one) => one.IsOffset)
         ? "Offset"
-        : `Charge ${counted.indexOf(day) + 1} of ${counted.length}`;
-    const [only] = charges;
+        : only && isApart(only)
+          ? (only.Principal ?? 0) < 0
+            ? "Adjustment"
+            : ""
+          : `Charge ${counted.indexOf(day) + 1} of ${counted.length}`;
     return {
       key,
       day,
       date: date(day),
-      description: [name, isUngrouped && only && chargeItem(window, only, lists)].filter(Boolean).join(" · "),
+      description: [name, isUngrouped && only && chargeItem(window, only, lists), note].filter(Boolean).join(" · "),
       principal: sum("Principal"),
       interest: sum("Interest"),
       due: sum("Principal") + sum("Interest"),
@@ -113,7 +122,10 @@ export function scheduleRows(
   const rows = [
     ...days.flatMap((day) => {
       const ofDay = all.filter((one) => (one.ChargeDate ?? "") === day);
-      return isUngrouped ? ofDay.map((one, at) => rowOf(day, [one], `${day} ${at}`)) : [rowOf(day, ofDay, day)];
+      if (isFixed) ofDay.sort((one, other) => Number((one.Principal ?? 0) < 0) - Number((other.Principal ?? 0) < 0));
+      return isUngrouped || isFixed
+        ? ofDay.map((one, at) => rowOf(day, [one], `${day} ${at}`))
+        : [rowOf(day, ofDay, day)];
     }),
     ...[...payments].map(([key, { day, PayNum, part }]) => {
       const one = window.Payments.find((other) => other.PayNum === PayNum);

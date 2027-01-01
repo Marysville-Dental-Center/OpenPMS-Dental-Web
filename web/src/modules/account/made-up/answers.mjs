@@ -45,6 +45,7 @@ export const looks = [
   "/payments/2201",
   "/payment-plans/new?patient=912",
   "/payment-plans/3501",
+  "/payment-plans/2505",
   "/patients/950/income-transfer",
   "/patients/912/cards",
   "/patients/950/ortho-case",
@@ -121,6 +122,23 @@ export const opened = [
     name: "Account: a card that is charged",
     address: "/payments/new?patient=912",
     steps: [type("[data-amount] input", "85"), press("Charge card"), panel("[type=radio]"), still],
+  },
+  {
+    name: "Account: the credits of a plan with a fixed schedule",
+    address: "/payment-plans/2505",
+    steps: [
+      `(() => {
+        const found = document.querySelector("table[aria-label='Tx Credits'] tbody button");
+        found?.scrollIntoView({ block: "center" });
+        return Boolean(found);
+      })()`,
+      still,
+    ],
+  },
+  {
+    name: "Account: a plan with a fixed schedule, made smaller",
+    address: "/payment-plans/2505",
+    steps: [press("More actions"), press("Negative Adjustment"), panel("input"), still],
   },
   {
     name: "Account: what a transfer moves",

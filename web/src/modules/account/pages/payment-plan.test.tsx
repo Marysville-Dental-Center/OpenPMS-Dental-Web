@@ -37,6 +37,7 @@ const session = {
   Version: "0",
 };
 let granted: string[];
+let prefs: Record<string, string>;
 let window: PlanWindow;
 let isGone: boolean;
 let sent: { name: string; body: Record<string, unknown> | undefined; etag: string | null; key: string | null }[];
@@ -56,7 +57,7 @@ async function serve(address: string, { method = "GET", body, headers }: Request
     return say(200, { User: { UserNum: 1 }, Permissions: granted.map((PermType) => ({ PermType })) });
   if (path === "/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
   if (path === "/referencedata") {
-    const rows = rowsOf() as Record<string, unknown[]>;
+    const rows = rowsOf({ prefs }) as Record<string, unknown[]>;
     return say(200, {
       Items: (url.searchParams.get("Lists") ?? "")
         .split(",")
@@ -100,6 +101,7 @@ class Stream extends EventTarget {
 
 beforeEach(() => {
   granted = ["AccountModule", "PayPlanEdit"];
+  prefs = {};
   window = freshPlan();
   isGone = false;
   sent = [];
@@ -511,6 +513,113 @@ test("a stored plan with a fixed schedule: a charge is changed and another delet
   // What the page reads then is its own save, and nobody else's.
   await screen.findByRole("button", { name: "Close Plan" });
   expect(screen.queryByText(/^Someone else/)).toBeNull();
+});
+
+/** 300.00 in three charges of 100.00, the first of them past and paid twice over, for a filling. */
+const oldPlan = () =>
+  storedPlan(
+    {
+      ...{ Type: "Patient", Production: [], Projected: [] },
+      Charges: [
+        ...["2026-12-20", "2099-01-20", "2099-02-20"].map((ChargeDate, at) => ({
+          ...{ PayPlanChargeNum: 71 + at, ChargeType: "Debit" as const, ChargeDate, Principal: 100, ProvNum: 91 },
+        })),
+        {
+          ...{ PayPlanChargeNum: 75, ChargeType: "Credit" as const, ChargeDate: "2026-12-10", Principal: 300 },
+          ...{ ProcNum: 11, ProvNum: 91, Note: "EX001: Made-up filling" },
+        },
+      ],
+      Splits: [{ SplitNum: 1, SplitAmt: 200, DatePay: "2026-12-20", PayPlanNum: 7, PayPlanChargeNum: 71 }],
+    },
+    { NumberOfPayments: 3, PayAmt: 0 },
+  );
+
+test("Recalculate lays the charges to come out anew, and they are stored with the plan", async () => {
+  window = oldPlan();
+  open();
+  await schedule();
+  await choose("More actions", "Recalculate");
+  const panel = within(await screen.findByRole("complementary", { name: "Payment Plan Recalculate" }));
+  await expectNoAxeFaults(document.body);
+  fireEvent.click(panel.getByRole("button", { name: "Recalculate" }));
+  const row = (text: string) => within(screen.getByRole("table", { name: "Charges Due" })).getByText(text);
+  await waitFor(() => expect(row("Recalculated based on prepayment")).toBeTruthy());
+  expect(row("Charge 2 of 3 · Prepaid")).toBeTruthy();
+  expect(sent).toEqual([]);
+  save();
+  await waitFor(() => expect(sent).toHaveLength(1));
+  const body = sent[0]?.body as { Charges: { ChargeType: string; PayPlanChargeNum?: number; Principal: number }[] };
+  expect(body).toMatchObject({
+    IsNewSchedule: true,
+    NumberOfPayments: 3,
+    Note: expect.stringContaining("Total Amount"),
+  });
+  expect(body.Charges.map((one) => [one.ChargeType, one.PayPlanChargeNum, one.Principal])).toEqual([
+    ["Debit", 71, 100],
+    ["Debit", undefined, 100],
+    ["Debit", undefined, 0],
+    ["Debit", undefined, 100],
+    ["Credit", 75, 300],
+  ]);
+});
+
+test("a negative adjustment makes the last charge smaller, and goes to the account where somebody wants it there", async () => {
+  granted = [...granted, "AdjustmentCreate"];
+  prefs = { PayPlanAdjType: "31" };
+  window = oldPlan();
+  open();
+  await schedule();
+  await choose("More actions", "Negative Adjustment");
+  const panel = within(await screen.findByRole("complementary", { name: "Negative Pay Plan Adjustment" }));
+  // 300.00 less the 200.00 that are paid.
+  expect(panel.getByText(/^\$100\.00 is still to be paid/)).toBeTruthy();
+  const amount = (value: string) => {
+    fireEvent.change(panel.getByLabelText("Amount"), { target: { value } });
+    fireEvent.blur(panel.getByLabelText("Amount"));
+  };
+  amount("100.01");
+  fireEvent.click(panel.getByRole("button", { name: "Save" }));
+  await panel.findByText("Cannot add an adjustment totaling more than remaining balance due.");
+  amount("40");
+  fireEvent.click(panel.getByLabelText("Also make line item in Account Module"));
+  fireEvent.click(panel.getByRole("button", { name: "Save" }));
+  await screen.findByText("With Save -$40.00 goes to the account as an adjustment.");
+  save();
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body).toMatchObject({
+    Adjustments: [{ AdjAmt: -40 }],
+    Note: expect.stringContaining("Adjustment: -40.00"),
+    Charges: [
+      { PayPlanChargeNum: 71 },
+      { PayPlanChargeNum: 72 },
+      { PayPlanChargeNum: 73, Principal: 100 },
+      { ChargeType: "Debit", ChargeDate: "2099-02-20", Principal: -40 },
+      { ChargeType: "Credit", PayPlanChargeNum: 75, Principal: 300 },
+      { ChargeType: "Credit", Principal: -40, Note: "Adjustment", ProcNum: null },
+    ],
+  });
+});
+
+test("Tx Credits: what the plan is for can be changed, added and deleted, and is stored with the plan", async () => {
+  window = oldPlan();
+  open();
+  const credits = async () => within(await screen.findByRole("table", { name: "Tx Credits" }));
+  await waitFor(async () => expect((await credits()).getByText("Total Tx Amt")).toBeTruthy());
+  await choose(/^More: 300\.00/, "Edit Credit");
+  const panel = within(await screen.findByRole("complementary", { name: "Tx Credit" }));
+  fireEvent.change(panel.getByLabelText("Amount"), { target: { value: "250" } });
+  fireEvent.blur(panel.getByLabelText("Amount"));
+  fireEvent.click(panel.getByRole("button", { name: "Save" }));
+  await waitFor(async () => expect((await credits()).getAllByText("250.00").length).toBeGreaterThan(1));
+  await expectNoAxeFaults(document.body);
+  save();
+  await waitFor(() => expect(sent).toHaveLength(1));
+  const body = sent[0]?.body as { Charges: object[] };
+  expect(body.Charges.at(-1)).toEqual({
+    ...{ PayPlanChargeNum: 75, ChargeType: "Credit", ChargeDate: "2026-12-10", Principal: 250 },
+    ...{ Interest: 0, Note: "EX001: Made-up filling", ProcNum: 11 },
+  });
+  expect(body).not.toHaveProperty("IsNewSchedule");
 });
 
 test("Close Plan of an insurance plan asks, and closes with the same charges", async () => {

@@ -50,6 +50,16 @@ export function planAnswers({ entries, patients, codes, plansOf, all, refuse, ch
         Interest: 0,
         IsDownPayment: one.PayPlan.Note === "Down Payment",
       }));
+    // One of an earlier year has those to come as well, and the last is smaller by an adjustment.
+    if (figures.Type === "Patient" && !figures.IsClosed)
+      for (const at of [0, 1, 2, 3, 4])
+        charges.push({
+          ...{
+            PayPlanChargeNum: number * 10 + 5 + at,
+            ChargeDate: periodOf(figures.Date, Math.min(at, 3) + 1, "Monthly"),
+          },
+          ...{ Principal: at === 4 ? -40 : 100, Interest: at === 4 ? 0 : 1.5, IsDownPayment: false },
+        });
     const made = {
       plan: {
         PayPlanNum: number,
@@ -108,6 +118,18 @@ export function planAnswers({ entries, patients, codes, plansOf, all, refuse, ch
       rows.push({ ChargeDate, Principal, Interest, IsDownPayment: false });
     }
     return rows;
+  }
+  /** Of an earlier year: for its first procedures with something left, as much as it charges. */
+  function creditsOf(made) {
+    if (figuresOf(made.plan.PayPlanNum).Type !== "Patient") return [];
+    made.credits ??= openOf(made.plan.PatNum)
+      .filter((one) => one.Type === "Procedure")
+      .slice(0, 2)
+      .map((one, at) => ({
+        ...{ PayPlanChargeNum: made.plan.PayPlanNum * 10 + at, ChargeType: "Credit", ChargeDate: one.Date },
+        ...{ Principal: 180, Interest: 0, ProcNum: one.ProcNum, Note: one.Procedure.Descript },
+      }));
+    return made.credits;
   }
   const full = (made) => (one) => ({
     PayPlanNum: made.plan.PayPlanNum,
@@ -189,7 +211,7 @@ export function planAnswers({ entries, patients, codes, plansOf, all, refuse, ch
       Type: figures.Type,
       PayPlan: made.plan,
       WholeETag: tagOf(number),
-      Charges: made.charges.map(full(made)),
+      Charges: [...made.charges.map(full(made)), ...creditsOf(made)],
       Links: [],
       IsUnfinished: false,
       Figures: { AccumulatedDue: sum(made.charges.map((one) => one.Principal + one.Interest)), ...figures },
