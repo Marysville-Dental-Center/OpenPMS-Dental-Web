@@ -100,6 +100,18 @@ impl From<Failure> for Refusal {
     }
 }
 
+#[cfg(test)]
+impl Refusal {
+    /// What the page is told.
+    pub fn told(self) -> Value {
+        let mut told = json!({ "code": self.code });
+        for (name, value) in self.more {
+            told[name] = value;
+        }
+        told
+    }
+}
+
 impl IntoResponse for Refusal {
     fn into_response(self) -> Response {
         let mut problem = json!({ "type": "about:blank", "title": self.title, "status": self.status.as_u16(), "code": self.code });

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Papers through the whole web server, of made-up answers of the API. Where each text stands is tested in `crates/paper`.
 
+use super::chart::tests as chart;
 use crate::tests::{Trial, code, colored, content, is, signed_in};
 use axum::{
     body::to_bytes,
@@ -422,6 +423,64 @@ async fn what_a_stored_sheet_lacks_is_said() {
     }
     trial.says("/sheets/5/Whole", changed(&add(field("Image", "gone.png", "", [1, 1, 9, 9]))));
     assert_eq!(read(trial.paper("/app/papers/Sheets/5?Pictures=false", None).await).await.0.len(), 1, "a person has chosen so");
+}
+
+/// A patient with a chart of four entries, and what is asked around it.
+async fn with_chart() -> Trial {
+    let trial = signed_in().await;
+    let list = |items: Value| json!({ "Items": items, "Next": null, "ServerDateTime": "2027-01-31T08:00:00-08:00" });
+    trial.says("/chartmodules/912", chart::stored().remove(0));
+    trial.says("/definitions", list(chart::kinds().into()));
+    trial.says(
+        "/preferences",
+        list(json!([{ "PrefName": "PracticeTitle", "ValueString": "Example Dental" }, { "PrefName": "EasyHideHospitals", "ValueString": "0" }])),
+    );
+    trial.says("/patients/912", json!({ "FName": "Maria", "LName": "Muster", "Birthdate": null, "ClinicNum": null, "Ward": "B" }));
+    trial.says("/familymodules/912", json!({ "Picture": { "DocNum": 4 } }));
+    trial
+}
+
+impl Trial {
+    async fn chart(&self, wanted: &Value) -> Response {
+        let change = |headers: &mut axum::http::HeaderMap| {
+            headers.insert(header::CONTENT_TYPE, "application/json".parse().expect("a value"));
+        };
+        self.ask_with(Method::POST, "/app/papers/Chart", wanted, change).await
+    }
+}
+
+#[tokio::test]
+async fn progress_notes_leave_their_trace_before_the_paper_is_given_out() {
+    let trial = with_chart().await;
+    assert_eq!(read(trial.chart(&chart::wanted()).await).await.0, [(612.0, 792.0)]);
+    let line = ("/audit/trail/Printing".to_owned(), json!({ "Kind": "ProgressNotes", "Action": "Previewed", "PatNum": 912 }));
+    assert_eq!(trial.asked().documents, std::slice::from_ref(&line));
+
+    trial.asked().answers = vec![StatusCode::SERVICE_UNAVAILABLE];
+    assert_eq!(trial.chart(&chart::wanted()).await.status(), StatusCode::SERVICE_UNAVAILABLE, "no trace, no paper");
+
+    let mut other = chart::wanted();
+    other["Rows"][0]["Note"] = json!("Something that isn't stored.");
+    let asked = trial.asked().documents.len();
+    assert_eq!(code(trial.chart(&other).await).await, is(409, "chart_changed"));
+    assert_eq!(trial.asked().documents.len(), asked, "what isn't printed leaves no line");
+}
+
+#[tokio::test]
+async fn the_day_report_is_for_practices_that_use_it() {
+    let trial = with_chart().await;
+    let mut wanted = chart::wanted();
+    (wanted["Kind"], wanted["Day"], wanted["Filter"]) = (json!("HospitalDayReport"), json!("2026-12-11"), Value::Null);
+    wanted["Rows"] = json!([wanted["Rows"][0]]);
+    assert_eq!(pictures(trial.chart(&wanted).await).await, (vec![1], "Day report for hospital".to_owned()));
+    assert_eq!(trial.asked().documents.last().expect("a line").1["Kind"], "HospitalDayReport");
+    wanted["WithoutPicture"] = json!(true);
+    assert_eq!(pictures(trial.chart(&wanted).await).await.0, [0]);
+    trial.says(
+        "/preferences",
+        json!({ "Items": [{ "PrefName": "EasyHideHospitals", "ValueString": "1" }], "ServerDateTime": "2027-01-31T08:00:00-08:00" }),
+    );
+    assert_eq!(code(trial.chart(&wanted).await).await, is(422, "nothing_to_print"));
 }
 
 #[tokio::test]

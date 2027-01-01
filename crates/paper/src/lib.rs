@@ -11,6 +11,7 @@
 //!
 //! Layouts and pages hold patient data, and so does their `Debug` output: keep them out of logs.
 
+mod chart;
 mod claim;
 mod drawing;
 mod error;
@@ -23,6 +24,7 @@ mod sheet;
 mod text;
 mod typst_drawer;
 
+pub use chart::{ChartColumn, ChartHead, ChartPaper, ChartRow, chart_pages};
 pub use claim::{ClaimField, ClaimForm, claim_pages};
 pub use drawing::{Area, Drawer, Mark, Page, Picture};
 pub use error::PaperError;

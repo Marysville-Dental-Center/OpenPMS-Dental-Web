@@ -204,6 +204,28 @@ pub async fn fetch(app: &App, session: &Session, needed: Needed<'_>) -> Result<(
     Ok((pictures, bytes))
 }
 
+/// The patient's own picture, for the day report; None: there is none.
+pub async fn of_patient(app: &App, session: &Session, patient: i64) -> Result<Option<Picture>, Refusal> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "PascalCase")]
+    struct Family {
+        picture: Option<Shown>,
+    }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "PascalCase")]
+    struct Shown {
+        doc_num: i64,
+    }
+    let answer = pass_on::read_again(app, session, &format!("/familymodules/{patient}?Parts=Picture")).await?;
+    let family: Family = api_client::read_json(answer).await?;
+    let Some(Shown { doc_num }) = family.picture else { return Ok(None) };
+    let needed = Needed { pictures: Vec::new(), clinic: 0, stored: None, tooth_chart: None, has_legend: false };
+    match file(app, session, &Wanted::Document(doc_num), &needed).await? {
+        Some(file) => read(app, file, &mut MOST_POINTS.clone()).await.map(Some),
+        None => Err(unable("paper_picture", "The patient's picture isn't in the practice's store.")),
+    }
+}
+
 /// The colors stand at their places among those definitions that aren't hidden.
 async fn legend(app: &App, session: &Session) -> Result<Content, Refusal> {
     let answer = pass_on::read(app, session, "/definitions?Category=ChartGraphicColors&IsHidden=false", None).await?;

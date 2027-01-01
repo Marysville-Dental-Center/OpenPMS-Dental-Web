@@ -157,11 +157,18 @@ pub fn touch(session: &Session, headers: &HeaderMap) {
 
 /// What the web server itself needs of the API, in the name of who is signed in. `held` is the `ETag` of what the page has already.
 pub async fn read(app: &App, session: &Session, path: &str, held: Option<&HeaderValue>) -> Result<http::Response<Incoming>, Refusal> {
+    read_with(app, session, path, held.map(|held| (header::IF_NONE_MATCH, held.clone()))).await
+}
+
+/// The same for what the person sees already, so that the audit trail has no second opening of the patient.
+pub async fn read_again(app: &App, session: &Session, path: &str) -> Result<http::Response<Incoming>, Refusal> {
+    read_with(app, session, path, Some((HeaderName::from_static("openpms-background"), HeaderValue::from_static("reread")))).await
+}
+
+async fn read_with(app: &App, session: &Session, path: &str, more: Option<(HeaderName, HeaderValue)>) -> Result<http::Response<Incoming>, Refusal> {
     let ask = async |token: &str| {
         let mut request = http::Request::new(Empty::new());
-        if let Some(held) = held {
-            request.headers_mut().insert(header::IF_NONE_MATCH, held.clone());
-        }
+        request.headers_mut().extend(more.clone());
         app.api.send(request, path, Some(token)).await
     };
     let token = session.token(&app.api, None).await.map_err(|failure| over(session, failure))?;

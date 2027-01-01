@@ -456,6 +456,8 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
         .route("/api/v1/patients/{number}", get(said))
         .route("/api/v1/patients/{number}/PerioChart", get(said))
         .route("/api/v1/clinics/{number}", get(said))
+        .route("/api/v1/chartmodules/{number}", get(said))
+        .route("/api/v1/familymodules/{number}", get(said))
         .route("/api/v1/definitions", get(said))
         .route("/api/v1/sheetdefs/{number}/Whole", get(said))
         .route("/api/v1/preferences", get(said))

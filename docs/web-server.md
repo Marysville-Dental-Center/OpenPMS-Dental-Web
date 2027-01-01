@@ -290,6 +290,7 @@ the places of the Windows app's print. Nothing is kept on the server.
 |---|---|---|
 | `GET /app/papers/Claims?ClaimNum=71&ClaimNum=72` | 1 to 100 claims, one after the other in one PDF | `fillClaimForms`: each claim's own form, else the one of its plan |
 | `GET /app/papers/Statements/{StatementNum}` | `Fresh`, `IncludePatientLastName`, `ExcludeTransfers`, each `true` or `false` | `getStatementPdf`. The API draws it, or has the one that was filed |
+| `POST /app/papers/Chart` | [The chart](#the-chart-on-paper) | The entries that the page sends, compared with `getChartModule` |
 | `GET /app/papers/Deposits/{DepositNum}` | | `getDepositWhole`, on the practice's first layout for deposit slips (by description), else on the one that comes with the program |
 | `GET /app/papers/PerioExams/{PerioExamNum}` | `Previous` and `PreviousProbing`, as the two switches of the chart; `true` if nothing is said | `getPerioChart`, with the practice's limits and colors |
 | `GET /app/papers/Sheets/{SheetNum}` | | `getSheetWhole`: a sheet as it is stored, with what was typed, ticked, drawn and signed |
@@ -328,7 +329,38 @@ the places of the Windows app's print. Nothing is kept on the server.
 - **The tooth chart of a treatment plan** is drawn by the page, which sends it with the request as one more member of the body, `ToothChartPicture`: a PNG of at most 1 MB in Base64. The PDF's title then
   says that the page has drawn it. Its legend is drawn here. Without the picture the page sends `ShowToothChart` false in `TreatPlanShow`, and says that the paper has none.
 
-**Not built yet:** the graphical perio chart, a blank claim form.
+### The chart on paper
+
+The words of the chart's list are made in the page, as the API gives facts. So for the progress notes and the day report for a hospital the page sends its entries. That must not be a way to have any
+text printed under a patient's name:
+
+1. **Each entry names its record** (`ObjectType`, `ObjectNum`) and has the raw values that it was made of (`Seen`), its `Cells` and its `Note`. The page sends no title, no name and no date of today.
+2. **The web server reads the chart again,** in the name of who is signed in, and compares: the raw values; the cells that follow from them (date, time, tooth, status, amount, marks); and every note, word
+   for word. Two notes are shorter on purpose, and the paper shows them so: of a commlog that the program wrote itself the first line, at most 38 letters, with `(...)`; and `Raw HTML Email` for such an e-mail.
+   Of a cell in the page's own words, at most 100 letters may be something else than what the record has, and 255 of a procedure's description.
+3. **One difference, and there is no paper:** 409 `chart_changed` with `Changed` (`ObjectType`, `ObjectNum`, and `What`: names of columns and values), `Gone`, and `New`, the number of entries that the
+   page doesn't know (`Known` is how many it has). Never a text. The page reads the chart anew and asks whether to print it as it is now.
+4. **At the top stands what is shown and what isn't:** view, days, boxes, search, teeth, older entries that weren't loaded, and how many entries are left out. The web server counts them itself.
+5. **At the foot of each page:** when it was printed and by whom, "as shown on the screen", and the number of this print.
+6. **The trace comes first.** The web server writes the line into the audit trail (`logPrinting`, `Previewed`) before it gives out the paper; without the line there is no paper. The page tells only `Printed`, when
+   its **Print** is pressed. The program's log has the number of the print and a check sum of the PDF, and no text.
+
+| Member of the body | |
+|---|---|
+| `PatNum`, `Kind` | `ProgressNotes` or `HospitalDayReport` |
+| `Filter` | For the progress notes: `View`, `IsChanged`, `From`, `To`, `Period` (its words, such as `Last year`), `Boxes` (names of those that are on), `ShowsNotes`, `Audit`, `SuperFamily`, `Automatic`, `Search`, `Teeth` |
+| `Day` | For the day report: `2026-12-11`. It has all completed procedures of that day, whatever the boxes say, and nothing else |
+| `Known`, `OlderFrom` | How many entries the page has in all; the day of `NotesNext` when somebody goes on without the older ones |
+| `Columns` | `Name`, `Heading`, `Width`, 40 at most |
+| `Rows` | `ObjectType`, `ObjectNum`, `Seen`, `Cells`, `Note`, `Color`, `Ground` (`#0000b4`); 20,000 at most, the body 32 MB |
+| `WithoutPicture` | `true`: the day report without the patient's picture, which somebody has chosen. The paper says so |
+
+- **Nothing is cut off:** a note goes on on the next page, and a letter that no font has, or a cell longer than a page, makes no paper (`paper_font`, `paper_layout`). Below an e-mail whose text goes on (`IsNoteCut`) the
+  page puts "This e-mail goes on. Only its beginning is here."
+- **The birth date** on the day report is as the person may see it. Where it is hidden from them, the paper says "not shown". The Windows app prints it whole.
+- 422 `nothing_to_print`: no entries, or a practice that hides what is for hospitals (`EasyHideHospitals`).
+
+**Not built yet:** the teeth of the chart on paper, the graphical perio chart, a blank claim form.
 
 **One knowing difference from the Windows app's print:** a margin above the enamel (+2) isn't counted among the teeth with a large margin. The Windows app counts the number as it is
 stored, 102, in the line below the chart, though it doesn't show it in red. Here both follow what is shown, as on the page's chart.

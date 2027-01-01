@@ -488,3 +488,91 @@ fn sums_titles_boxes_and_drawings_stand_where_the_app_prints_them() {
     let nothing = Layout { fields: vec![field([100, 100, 400, 20], Growth::DownGlobal, Content::Grid(Grid { rows: vec![], ..grid }))], ..layout };
     assert!(paper::pages(&nothing, &fonts).expect("a page")[0].marks.is_empty(), "without rows there is no title either");
 }
+
+fn chart(rows: Vec<paper::ChartRow>, signature: Option<&str>) -> paper::ChartPaper {
+    let column = |heading: &str, width, align| paper::ChartColumn { heading: heading.to_owned(), width, align };
+    paper::ChartPaper {
+        title: "Chart Progress Notes".to_owned(),
+        head: paper::ChartHead::EveryPage {
+            day: "1/5/2026".to_owned(),
+            patient: "Maria Muster - 912".to_owned(),
+            shorter: "M. Muster - 912".to_owned(),
+        },
+        about: vec!["All dates".to_owned(), "All 3 entries".to_owned()],
+        columns: vec![
+            column("Date", 72.0, Align::Left),
+            column("Th", 27.0, Align::Left),
+            column("Description", 300.0, Align::Left),
+            column("Amount", 54.0, Align::Right),
+        ],
+        rows,
+        signature: signature.map(str::to_owned),
+        foot: "Printed as shown on the screen".to_owned(),
+    }
+}
+
+fn entry(text: &str, note: &str) -> paper::ChartRow {
+    paper::ChartRow {
+        cells: vec!["1/5/2026".to_owned(), "14".to_owned(), text.to_owned(), "85.00".to_owned()],
+        note: note.to_owned(),
+        color: Color::BLACK,
+        ground: None,
+    }
+}
+
+/// All texts of a page, from top to bottom.
+fn words(page: &Page) -> Vec<(f64, String)> {
+    let text = |mark: &Mark| if let Mark::Text { text, baseline, .. } = mark { Some((*baseline, text.clone())) } else { None };
+    page.marks.iter().filter_map(text).collect()
+}
+
+/// A note of several pages is there word for word, in its order, and every page has its head, its headings and its foot.
+#[test]
+fn a_long_note_goes_on_and_nothing_of_it_is_lost() {
+    let note: Vec<String> = (1..=1500).map(|number| format!("word{number}")).collect();
+    let fonts = fonts();
+    let pages = paper::chart_pages(&chart(vec![entry("first", ""), entry("long", &note.join(" ")), entry("last", "two\r\nlines")], None), &fonts)
+        .expect("pages");
+    assert!(pages.len() > 1, "{} pages", pages.len());
+    let mut found = Vec::new();
+    for (at, page) in pages.iter().enumerate() {
+        let words = words(page);
+        let has = |text: &str| words.iter().any(|(_, one)| one == text);
+        assert!(has("Chart Progress Notes") && has("Maria Muster - 912") && has("Description") && has("Printed as shown on the screen"));
+        assert!(has(&format!("Page {} / {}", at + 1, pages.len())));
+        assert!(words.iter().all(|(baseline, _)| *baseline < 1070.0), "nothing runs off the page");
+        found.extend(words.iter().flat_map(|(_, text)| text.split(' ')).filter(|word| word.starts_with("word")).map(str::to_owned));
+    }
+    assert_eq!(found, note);
+}
+
+#[test]
+fn entries_go_to_the_next_page_whole_and_the_signature_is_never_alone() {
+    let fonts = fonts();
+    for count in 40..75 {
+        let rows = (1..=count).map(|number| entry(&format!("entry {number}"), "")).collect();
+        let pages = paper::chart_pages(&chart(rows, Some("Signature____")), &fonts).expect("pages");
+        let last = words(&pages[pages.len() - 1]);
+        assert!(
+            last.iter().any(|(_, text)| text == "Signature____") && last.iter().any(|(_, text)| *text == format!("entry {count}")),
+            "{count} entries"
+        );
+        let all: Vec<String> = pages.iter().flat_map(words).map(|(_, text)| text).filter(|text| text.starts_with("entry ")).collect();
+        assert_eq!(all.len(), count);
+    }
+}
+
+#[test]
+fn a_chart_that_cannot_be_drawn_whole_is_no_paper() {
+    let fonts = fonts();
+    let endless = "very long ".repeat(4000);
+    assert!(
+        matches!(paper::chart_pages(&chart(vec![entry(&endless, "")], None), &fonts), Err(PaperError::Layout(_))),
+        "a cell doesn't go over pages"
+    );
+    let strange = paper::chart_pages(&chart(vec![entry("x", "two tablets \u{1F48A}")], None), &fonts);
+    assert!(matches!(strange, Err(PaperError::CharactersMissing { .. })), "a letter that no font has isn't left out");
+    let mut wrong = chart(vec![entry("x", "")], None);
+    wrong.columns.pop();
+    assert!(matches!(paper::chart_pages(&wrong, &fonts), Err(PaperError::Layout(_))));
+}

@@ -2,6 +2,7 @@
 //! Papers as PDFs, to look at and to print (docs/web-server.md, "Papers"). The API says what stands on them, in the name of who is signed in, and so decides
 //! who sees it. `crates/paper` draws them at the places of the Windows app's print.
 
+mod chart;
 mod deposit;
 mod filled;
 mod perio;
@@ -10,15 +11,15 @@ mod pictures;
 use crate::{
     App,
     guard::{self, Done},
-    pass_on,
+    log, pass_on,
     refusal::Refusal,
-    sessions::Session,
+    sessions::{Session, random},
 };
 use api_client::Failure;
 use axum::{
     Json, Router,
     body::Bytes,
-    extract::{Path, RawQuery, State},
+    extract::{DefaultBodyLimit, Path, RawQuery, State},
     http::{HeaderMap, HeaderValue, Method, Request, StatusCode, header},
     response::{IntoResponse, Response},
     routing::{get, post},
@@ -27,7 +28,10 @@ use deposit::{Around, DepositWhole, LayoutWhole, built_in, day, fill};
 use filled::{ClaimForms, FilledSheet};
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::body::Incoming;
-use paper::{Color, Drawer, Fonts, Layout, MICROSOFT_SANS_SERIF, Page, PaperError, StandIn, TypstDrawer, claim_pages, pages, perio_page};
+use paper::{
+    ChartHead, ChartPaper, Color, Drawer, Fonts, Layout, MICROSOFT_SANS_SERIF, Page, PaperError, StandIn, TypstDrawer, chart_pages, claim_pages,
+    pages, perio_page,
+};
 use perio::{Choices, Limits};
 use pictures::{Needed, Pictures};
 use ring::digest::{Context, SHA256};
@@ -106,6 +110,8 @@ fn bad(title: &str) -> Refusal {
 pub fn routes() -> Router<Arc<App>> {
     Router::new()
         .route("/app/papers/Statements/{statement}", get(statement))
+        // A chart of many years has thousands of entries.
+        .route("/app/papers/Chart", post(chart_paper).layer(DefaultBodyLimit::max(LARGEST)))
         .route("/app/papers/Claims", get(claims))
         .route("/app/papers/Deposits/{deposit}", get(deposit_slip))
         .route("/app/papers/PerioExams/{exam}", get(perio_exam))
@@ -376,6 +382,117 @@ async fn perio_exam(State(app): Shared, Path(exam): Path<i64>, RawQuery(query): 
     }
     let pdf = app.papers.draw("Perio exam", move |fonts| Ok(vec![perio_page(&page, fonts)?])).await?;
     Ok(shown(Some(pdf.into()), mark, "perio exam as PDF", &session))
+}
+
+/// The patient, as the person may see them: a birth date that is hidden from them is hidden on the paper too.
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct OfChart {
+    f_name: String,
+    l_name: String,
+    birthdate: Option<String>,
+    clinic_num: Option<i64>,
+    #[serde(default)]
+    ward: String,
+}
+
+/// The chart once more, as it is stored now: all its entries, or without the older ones if somebody goes on without them.
+async fn stored_chart(app: &App, session: &Session, wanted: &chart::Wanted) -> Result<(chart::Stored, Option<String>), Refusal> {
+    /// Each answer has a thousand entries or more.
+    const MOST_ANSWERS: usize = 60;
+    let filter = wanted.filter.as_ref();
+    let (audit, super_family) = (filter.is_some_and(|one| one.audit), filter.is_some_and(|one| one.super_family));
+    let address = format!("/chartmodules/{}?Parts=ProgressNotes&Audit={audit}&SuperFamilyCommlogs={super_family}", wanted.pat_num);
+    let (mut answers, mut next): (Vec<Value>, Option<String>) = (Vec::new(), None);
+    loop {
+        let before = next.as_deref().map(|day| format!("&NotesBefore={day}")).unwrap_or_default();
+        let answer = whole(pass_on::read_again(app, session, &format!("{address}{before}")).await?).await?;
+        let answer: Value = serde_json::from_slice(&answer).map_err(|_| Failure::Unreadable)?;
+        let older = answer["NotesNext"].as_str().and_then(|day| day.get(..10)).map(str::to_owned);
+        answers.push(answer);
+        // A day that doesn't go back would go on for ever.
+        let goes_back = older.is_some() && (next.is_none() || older < next);
+        next = older;
+        if next.is_none() || wanted.older_from.is_some() {
+            break;
+        }
+        if !goes_back || answers.len() >= MOST_ANSWERS {
+            return Err(Failure::Unreadable.into());
+        }
+    }
+    let kinds: Value = api_client::read_json(pass_on::read(app, session, "/definitions?Category=CommLogTypes", None).await?).await?;
+    let kinds = kinds["Items"].as_array().cloned().unwrap_or_default();
+    Ok((chart::Stored::new(answers, &kinds).ok_or(Failure::Unreadable)?, next))
+}
+
+/// Writes the line in the audit trail. Without it there is no paper.
+async fn enter(app: &App, session: &Session, line: &Value) -> Result<(), Refusal> {
+    let (line, key) = (&line.to_string(), &random::<16>());
+    let tell = |token: Arc<str>| async move {
+        let request = Request::post("/").header(header::CONTENT_TYPE, "application/json").header("idempotency-key", key);
+        let request = request.body(Full::from(line.clone())).map_err(|_| Failure::Unreadable)?;
+        let answer = app.api.send(request, "/audit/trail/Printing", Some(&token)).await?;
+        if answer.status().is_success() { Ok(()) } else { Err(api_client::read_json::<Value>(answer).await.err().unwrap_or(Failure::Unreadable)) }
+    };
+    Ok(session.ask(&app.api, tell).await?)
+}
+
+/// The progress notes, or the day report for a hospital. The entries come from the page, as they stand on the screen, and are compared with what is stored; all
+/// around them comes from here. What is printed leaves its trace before anybody has the paper.
+async fn chart_paper(State(app): Shared, headers: HeaderMap, Json(wanted): Json<chart::Wanted>) -> Result<Response, Refusal> {
+    const PREFERENCES: &str = "/preferences?PrefNames=PracticeTitle&PrefNames=EasyHideHospitals&PrefNames=UseInternationalToothNumbers";
+    let session = guard::from_page(&app, &Method::POST, &headers)?;
+    pass_on::touch(&session, &headers);
+    wanted.check()?;
+    let (patient, is_report) = (wanted.pat_num, wanted.kind == chart::Kind::HospitalDayReport);
+    let (stored, older_from) = stored_chart(&app, &session, &wanted).await?;
+    let said: List<Preference> = api_client::read_json(pass_on::read(&app, &session, PREFERENCES, None).await?).await?;
+    let value = |name: &str| said.items.iter().find(|one| one.pref_name == name).map_or("", |one| one.value_string.trim());
+    let hides_hospitals = value("EasyHideHospitals") == "1";
+    if is_report && hides_hospitals {
+        return Err(unable("nothing_to_print", "This practice doesn't use the day report for hospitals."));
+    }
+    let person: OfChart = api_client::read_json(pass_on::read_again(&app, &session, &format!("/patients/{patient}")).await?).await?;
+    let (without_picture, filter, of_day) = (wanted.without_picture, wanted.filter.clone(), wanted.day.clone());
+    let chart::Compared { columns, rows, left_out } = wanted.compare(&stored, matches!(value("UseInternationalToothNumbers"), "" | "0"))?;
+
+    let now = filled::moment(&said.server_date_time).ok_or(Failure::Unreadable)?;
+    let (today, name) = (day(said.server_date_time.get(..10)), format!("{} {}", person.f_name, person.l_name));
+    let (title, kind, head, about) = if is_report {
+        let practice = match person.clinic_num.filter(|clinic| *clinic > 0) {
+            Some(clinic) => {
+                api_client::read_json::<ClinicName>(pass_on::read(&app, &session, &format!("/clinics/{clinic}"), None).await?).await?.description
+            }
+            None => value("PracticeTitle").to_owned(),
+        };
+        let birthdate = person.birthdate.as_deref().map_or_else(|| "not shown".into(), |date| day(Some(date)));
+        let lines = [practice, name, format!("Birthdate: {birthdate}"), format!("Printed: {today}"), format!("Ward: {}", person.ward)];
+        let picture = if without_picture { None } else { pictures::of_patient(&app, &session, patient).await? };
+        let mut about = vec![format!("Day: {}", day(of_day.as_deref())), "All completed procedures of this day".to_owned()];
+        if without_picture {
+            about.push("Without the patient's picture".into());
+        }
+        ("Day report for hospital", "HospitalDayReport", ChartHead::FirstPage { lines: lines.into(), picture }, about)
+    } else {
+        let initial = person.f_name.chars().next().map(|first| format!("{first}. ")).unwrap_or_default();
+        let head =
+            ChartHead::EveryPage { day: today, patient: format!("{name} - {patient}"), shorter: format!("{initial}{} - {patient}", person.l_name) };
+        let about = filter.unwrap_or_default().lines(rows.len(), left_out, older_from.as_deref());
+        ("Progress notes", "ProgressNotes", head, about)
+    };
+    let signature = (!hides_hospitals).then(|| if is_report { "Signature____" } else { "Signature____ Date____" }.to_owned());
+    let (number, count) = (random::<4>().to_uppercase(), rows.len());
+    let foot = format!("Printed {now} by {}, as shown on the screen. Print {number}", session.user.user_name);
+    let paper = ChartPaper { title: "Chart Progress Notes".into(), head, about, columns, rows, signature, foot };
+    let pdf = app.papers.draw(title, move |fonts| chart_pages(&paper, fonts)).await?;
+
+    enter(&app, &session, &json!({ "Kind": kind, "Action": "Previewed", "PatNum": patient })).await?;
+    let check = ring::digest::digest(&SHA256, &pdf).as_ref().iter().fold(String::new(), |mut text, byte| {
+        let _ = write!(text, "{byte:02x}");
+        text
+    });
+    log::line(&json!({ "what": "a chart on paper", "kind": kind, "print": number, "check": check, "entries": count, "user": session.user.user_num }));
+    Ok(shown(Some(pdf.into()), mark_of(check.as_bytes()), "chart as PDF", &session))
 }
 
 /// Whether the page wants the paper without its pictures, as a person has chosen. Only for what has no other question in its address.

@@ -510,7 +510,7 @@ impl PlanGrid {
 }
 
 /// The day and the time of a signature, as the Windows app writes them: `1/5/2026 3:04:05 PM`.
-fn moment(text: &str) -> Option<String> {
+pub fn moment(text: &str) -> Option<String> {
     let (date, time) = (text.get(..10)?, text.get(11..19)?);
     let hour: u32 = time.get(..2)?.parse().ok()?;
     let half = if hour < 12 { "AM" } else { "PM" };
