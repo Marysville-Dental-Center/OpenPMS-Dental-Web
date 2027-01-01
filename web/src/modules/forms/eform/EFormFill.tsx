@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInPractice, useNow, useTimeAt } from "../../../app/clock";
 import { useApi } from "../../../app/data";
 import { wordsFor } from "../../../app/form";
-import { InHand } from "../../../app/InHand";
+import { handOverBlocked, InHand } from "../../../app/InHand";
 import { type Lists, prefOf } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useUnsaved } from "../../../app/panel";
@@ -44,7 +44,7 @@ import { FormFields } from "./FormFields";
 import type { Family } from "./family";
 import { HandedEForm } from "./HandedEForm";
 import { passOn } from "./handed";
-import { canImportByItself, whyNoPaper, whyNotHanded } from "./later";
+import { canImportByItself, whyNoPaper } from "./later";
 import { MoveDialog } from "./MoveDialog";
 import { usePaging } from "./paging";
 import { type Field, faultsIn, hiddenIn, pagesOf, unseenIn, widthsOf } from "./rules";
@@ -263,10 +263,9 @@ export function EFormFill({
   const whySave = whyNot ?? (saves.isOpen ? "Retry first." : undefined);
   const saveFirst = isNew || unsaved ? "Save it first." : isUnfinished ? "It is still being filled." : undefined;
   const whyNoHand =
-    whyNotHanded ??
     whySave ??
     (hasFeature(parts, "/eforms", "UnfinishedForms") ? undefined : "This comes with a later version of the server.") ??
-    (session.CanHandOver ? undefined : "This comes with a later version of the web server.");
+    handOverBlocked(session).why;
   const { message } = saves;
   return (
     <div className={styles.page}>

@@ -51,7 +51,7 @@ One save for the whole form, with only what has changed. A new one is sent whole
 
 ## In a patient's hands
 
-**Not here yet:** the button says so. The page's part is written and waits for the web server and the API (`later.ts`).
+It needs a web server that holds the browser to this one form, and an API that keeps unfinished forms (`UnfinishedForms` at `/eforms`); else the button says what is missing.
 
 - The patient sees the questions, page by page, and **Done** at the end; nothing of the practice: no description, category, day or other patient.
 - **Nothing is read there.** The staff's page has read the form, the family and the insurance before, and gives on only what the program's own windows show a patient: first and last
@@ -63,8 +63,7 @@ One save for the whole form, with only what has changed. A new one is sent whole
 - **The page is loaded anew:** the browser asks first. Then the session ends, what was typed is lost, and the page says "Please give this back to our staff".
 - A new form is stored before the patient gets it, without asking for what is required (`RequiredSkipped`).
 
-**Being filled.** Until the patient gives such a form in, it is unfinished (`IsUnfinished`, where the server lists `UnfinishedForms` at `/eforms`; else **Hand to patient** says that it needs a later
-server). The page and the list say so, and nobody imports or prints it meanwhile. The first save that asks for everything finishes it, and sets the status Filled: **Done** of the patient, or
+**Being filled.** Until the patient gives such a form in, it is unfinished (`IsUnfinished`, where the server lists `UnfinishedForms` at `/eforms`). The page and the list say so, and nobody imports or prints it meanwhile. The first save that asks for everything finishes it, and sets the status Filled: **Done** of the patient, or
 **Save** of the staff, also when nothing else has changed. Whoever made the form may finish it for some hours without `EFormEdit`, as with the sheets, but not take signatures away. The API knows
 whose it is and for how long, so the page lets one try.
 
@@ -186,7 +185,6 @@ the browser back, in their name and only if they may; else the form waits in the
 
 | | Why |
 |---|---|
-| Hand to patient | It needs the web server, which has to hold the browser to this one form, and a way to store a form whose questions nobody has answered yet ([parity.md](../parity.md#operations-that-are-missing)) |
 | Print, Save to Images | They need a PDF of the form as it is stored, which the web server is to make |
 | Answers that go into the chart by themselves (`AutoImport`), and the import window for eForms | The first is the API's part, which it doesn't have yet; the second isn't built. When a form has such answers, the page says so after it is saved |
 | A signature pad | It comes with [the helper](../helper.md) |

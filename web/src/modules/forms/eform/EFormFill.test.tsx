@@ -7,15 +7,6 @@ import { Frame } from "../../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { eFormAnswers } from "../made-up/eforms.mjs";
 
-/** What waits for the web server and the API is tried here all the same. */
-const waits = vi.hoisted(() => ({ hand: undefined as string | undefined }));
-vi.mock("./later", async (original) => ({
-  ...(await original<typeof import("./later")>()),
-  get whyNotHanded() {
-    return waits.hand;
-  },
-}));
-
 giveSizes();
 document.head.append(Object.assign(document.createElement("style"), { textContent: "[hidden] { display: none }" }));
 
@@ -132,7 +123,6 @@ beforeEach(() => {
   features = ["UnfinishedForms", "SignatureStrokes"];
   asked = [];
   next = [];
-  waits.hand = undefined;
   answer = eFormAnswers({
     refuse: (status, code, title) => new Refusal(status, code, title),
     tell: () => {},
@@ -318,12 +308,9 @@ test("without the permission one reads", async () => {
 });
 
 test("what waits for the server says so at once", async () => {
-  const later = await vi.importActual<typeof import("./later")>("./later");
-  waits.hand = later.whyNotHanded;
   await open(stored);
-  for (const name of ["Hand to patient", "Print", "Save to Images"])
+  for (const name of ["Print", "Save to Images"])
     expect(screen.getByRole("button", { name }).getAttribute("aria-disabled"), name).toBe("true");
-  expect(wasAsked("/app/hand")).toBe(0);
 });
 
 test("a server that keeps no unfinished form gives none to a patient, and the button says so", async () => {

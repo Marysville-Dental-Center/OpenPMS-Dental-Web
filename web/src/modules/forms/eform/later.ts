@@ -2,11 +2,6 @@
 // What of an eForm waits for the web server or the API. Each place says so at once.
 import { notYet } from "../later";
 
-/**
- * Hand to patient. With `undefined` it opens, where the server keeps unfinished forms: the page's part is built. It waits for the web server, which
- * has to hold the browser to this one form (docs/pages/eform-fill.md).
- */
-export const whyNotHanded: string | undefined = notYet;
 /** A PDF of a stored form, for Print and Save to Images. */
 export const whyNoPaper: string | undefined = notYet;
 /**
