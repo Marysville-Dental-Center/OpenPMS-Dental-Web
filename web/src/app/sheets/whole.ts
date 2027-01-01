@@ -73,6 +73,14 @@ function hasCity({ FieldType, FieldName = "", FieldValue = "" }: Field, kind: st
   return FieldType === "StaticText" && FieldValue.trim().includes("\n");
 }
 
+/** Which of several prescriptions a filled field belongs to, by the number at the end of its name: none is the first, and 1 or more than 6 are no number. */
+function partOf({ FieldType, FieldName = "" }: Field): Whole["part"] {
+  const [, name = "", number = ""] = /^(.*?)(\d?)$/.exec(FieldName) ?? [];
+  const place = number === "" ? 1 : Number(number);
+  const isNone = FieldType !== "OutputText" || !FieldName || (number !== "" && (place < 2 || place > 6));
+  return isNone ? undefined : { place, isDrug: name === "Drug" };
+}
+
 /** What else is known of a field. */
 export interface About {
   /** Which of several prescriptions it belongs to, by its drug. */
@@ -98,6 +106,7 @@ export function wholeOf(field: Field, kind: string | undefined, { drug, person, 
     smallest: field.FieldType === "ComboBox" ? null : is === "Address" ? leastNames : least,
     refuses: (isPrescription(kind) && is !== "Address") || isCity || isLastName,
     is,
+    part: kind === "RxMulti" ? partOf(field) : undefined,
     tails: isPrescription(kind),
     needsShortest: person !== undefined && (isLabel(kind) || kind === "LabSlip") && isOfPerson(field, last),
   };

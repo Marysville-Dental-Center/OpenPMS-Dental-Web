@@ -165,6 +165,15 @@ pub enum Prescribed {
     Several,
 }
 
+/// Which prescription of a sheet for several a filled text belongs to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Part {
+    /// The number of its place, from 1 on.
+    pub place: usize,
+    /// It is the drug, or the word in an unused place.
+    pub is_drug: bool,
+}
+
 /// A text whose end is never missing without a word.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Whole {
@@ -176,6 +185,8 @@ pub struct Whole {
     pub refuses: bool,
     /// What kind of text it is.
     pub is: Is,
+    /// On a sheet for several prescriptions.
+    pub part: Option<Part>,
     /// Half of the tails of its last line's letters have to be there. Otherwise its feet are enough, as everybody can read that.
     pub tails: bool,
     /// What stands there instead once somebody has agreed that it is cut, the first of these that has room: of a name, so that the last name is never what is

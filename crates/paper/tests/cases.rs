@@ -8,7 +8,8 @@
 //! The fonts: the folders of `OPENPMS_WEB_FONTS`, otherwise those of Ubuntu's packages `fonts-liberation` and `fonts-crosextra-carlito`.
 
 use paper::{
-    Align, Color, Content, Field, Font, Fonts, Grid, Growth, Is, Layout, MICROSOFT_SANS_SERIF, Mark, PaperError, Prescribed, StandIn, Whole, pages,
+    Align, Color, Content, Field, Font, Fonts, Grid, Growth, Is, Layout, MICROSOFT_SANS_SERIF, Mark, PaperError, Part, Prescribed, StandIn, Whole,
+    pages,
 };
 use serde_json::{Value, json};
 use std::{env, fs, path::PathBuf};
@@ -65,6 +66,7 @@ fn field(given: &Value) -> Field {
                     "Typed" => Is::Typed,
                     _ => Is::Filled,
                 },
+                part: one["part"].as_object().map(|part| Part { place: whole(&part["place"]) as usize, is_drug: part["isDrug"] == true }),
                 tails: one["tails"] == true,
                 shorter: one["shorter"].as_array().into_iter().flatten().map(|one| words(one).to_owned()).collect(),
                 needs_shortest: one["needsShortest"] == true,

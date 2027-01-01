@@ -35,7 +35,7 @@ pub use eform::{
 };
 pub use error::PaperError;
 pub use fonts::{FontFile, Fonts, Heights, KNOWN_HEIGHTS, MATCHES, MICROSOFT_SANS_SERIF, NEAREST, NamedFont, OTHERWISE, StandIn, TAHOMA};
-pub use layout::{Align, Color, Column, Content, Field, Font, Grid, Growth, Is, Layout, Prescribed, Row, Whole};
+pub use layout::{Align, Color, Column, Content, Field, Font, Grid, Growth, Is, Layout, Part, Prescribed, Row, Whole};
 pub use perio::{COLUMNS, PROBING_ROWS, PerioCell, PerioPage, PerioRow, SHORT_ROWS, perio_page};
 pub use perio_marks::PerioMark;
 pub use sheet::pages;

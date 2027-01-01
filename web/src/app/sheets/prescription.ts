@@ -49,16 +49,17 @@ function findMoved(fields: readonly Field[], grown: Field, growth: number, page:
   return moved;
 }
 
+/** A line can go to the left. */
+const leftOf = ({ x, width }: Field): number => Math.min(x, x + width);
+const rightOf = ({ x, width }: Field): number => Math.max(x, x + width);
+
 /** What stands in the same column further down. What overlaps already, as a picture behind the text does, is not below. */
 function isBelow(field: Field, above: Field): boolean {
-  // A line can go to the left.
-  const left = ({ x, width }: Field) => Math.min(x, x + width);
-  const right = ({ x, width }: Field) => Math.max(x, x + width);
   return (
     field.y > above.y &&
     field.y >= above.y + above.height - overlap &&
-    left(field) < right(above) &&
-    right(field) > left(above)
+    leftOf(field) < rightOf(above) &&
+    rightOf(field) > leftOf(above)
   );
 }
 
@@ -72,22 +73,69 @@ function wordsBefore(fields: readonly Field[], field: Field): readonly Field[] {
   return before.filter((one) => isOf(one) === "Fixed" && filled.every(({ x }) => x <= one.x));
 }
 
+/** A line to sign on, or a box for it. A line across the whole sheet is its border. */
+const isToSign = ({ content, width, height }: Field, wide: number): boolean =>
+  content.kind === "signature" ||
+  (content.kind === "line" && height === 0 && Math.abs(width) < Math.trunc((wide * 3) / 4));
+
 /**
- * Whether the sheet is refused, once everything has grown. Several prescriptions are never on more than one page. One alone is always one page, and what was
- * moved below its end is lost: `stood` is where each field was before.
+ * Whether the sheet is refused, once everything has grown. A sheet for several has one page, or each prescription is whole on one of its pages. One alone is always
+ * one page, and what was moved below its end is lost: `stood` is where each field was before.
  */
 export function isApart<Key>(
-  { prescribed, width: wide, height: high }: Layout<Key>,
+  { prescribed, width, height }: Layout<Key>,
   sheet: { fields: readonly Placed<Key>[]; pageCount: () => number },
   stood: ReadonlyMap<Field, number>,
 ): boolean {
-  if (prescribed === "Several") return sheet.pageCount() > 1;
-  if (!prescribed) return false;
-  // A line across the whole sheet is its border, and no line to sign on.
-  const isToSign = ({ content, width, height }: Field) =>
-    content.kind === "signature" ||
-    (content.kind === "line" && height === 0 && Math.abs(width) < Math.trunc((wide * 3) / 4));
-  return sheet.fields.some(
-    (field) => field.y > (stood.get(field) ?? field.y) && isToSign(field) && field.y + field.height > high,
+  const isMoved = (field: Field) => field.y > (stood.get(field) ?? field.y);
+  if (prescribed === "Several") return sheet.pageCount() > 1 && !isEachWhole(sheet.fields, isMoved, width, height);
+  return (
+    prescribed === "One" &&
+    sheet.fields.some((field) => isMoved(field) && isToSign(field, width) && field.y + field.height > height)
   );
+}
+
+/**
+ * For a practice's own layout with several pages (`SheetPrescriptionRoom.IsEachPlaceOnOnePage`): each place has all that is numbered as its own on one page, and every line
+ * or box for a signature is on the page of the place that it stands in, one below each drug. In doubt false: a layout that is refused can be changed, a loose signature
+ * can't be called back.
+ */
+function isEachWhole(
+  fields: readonly Field[],
+  isMoved: (field: Field) => boolean,
+  width: number,
+  height: number,
+): boolean {
+  // What stands above the first page's margin is on the first page.
+  const pageOf = (y: number) => Math.trunc(Math.max(y - 40, 0) / Math.max(height - 100, 1));
+  const partOf = ({ content }: Field) => (content.kind === "text" ? content.whole?.part : undefined);
+  const places = [1, 2, 3, 4, 5, 6].flatMap((number) => {
+    const own = fields.filter((field) => partOf(field)?.place === number && isSeen(field));
+    const drug = own.find((field) => partOf(field)?.isDrug);
+    if (!drug) return [];
+    const page = pageOf(drug.y);
+    const top = own.reduce((one, other) => (other.y < one.y ? other : one));
+    return [
+      {
+        ...{ page, drug, top, isSigned: false },
+        isWhole: own.every(({ y, height }) => pageOf(y) === page && pageOf(y + height - 1) === page),
+        left: Math.min(...own.map(leftOf)),
+        right: Math.max(...own.map(rightOf)),
+      },
+    ];
+  });
+  if (!places.every(({ isWhole }) => isWhole)) return false;
+  for (const field of fields.filter((one) => isToSign(one, width))) {
+    const above = places.filter(
+      ({ top, left, right }) => top.y <= field.y && left < rightOf(field) && right > leftOf(field),
+    );
+    const [place] = above.toSorted((one, other) => other.top.y - one.top.y);
+    if (place?.page !== pageOf(field.y) || place.page !== pageOf(field.y + Math.max(field.height - 1, 0))) return false;
+    // The line of the place above, moved into the head of this one.
+    if (isMoved(field) && field.y < place.drug.y && !isMoved(place.top)) return false;
+    // A line above the drug is the head's.
+    place.isSigned ||= field.y > place.drug.y;
+  }
+  // One line for all of them, or a fixed text to sign on, would leave a paper with a drug that nobody signed. An unused place needs none.
+  return places.length > 0 && places.every(({ isSigned, drug }) => isSigned || drug.growth === "FillDown");
 }

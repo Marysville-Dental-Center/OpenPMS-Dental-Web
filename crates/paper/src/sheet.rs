@@ -690,6 +690,7 @@ mod tests {
             smallest: Some(if is_address { 6.0 } else { 8.0 }),
             refuses: !is_address,
             is,
+            part: None,
             tails: true,
             shorter: Vec::new(),
             needs_shortest: false,

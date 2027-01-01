@@ -3,7 +3,7 @@
 //! (`web/src/app/sheets/whole.ts`), and `whole.json` holds both together.
 
 use super::{Filled, Person};
-use paper::{Is, Whole};
+use paper::{Is, Part, Whole};
 use serde::Deserialize;
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
@@ -92,6 +92,18 @@ fn kind_of(field: &Filled, kind: &str) -> Is {
     }
 }
 
+/// Which of several prescriptions a filled field belongs to, by the number at the end of its name: none is the first, and 1 or more than 6 are no number.
+fn part_of(field: &Filled) -> Option<Part> {
+    let name = field.field_name.as_str();
+    let place = match name.chars().last().filter(|_| field.field_type == "OutputText")? {
+        last @ '2'..='6' => last as usize - '0' as usize,
+        last if last.is_ascii_digit() => return None,
+        _ => 1,
+    };
+    let is_drug = name.strip_prefix("Drug").is_some_and(|number| number.len() < 2);
+    Some(Part { place, is_drug })
+}
+
 /// What else is known of a field.
 #[derive(Clone, Copy, Default)]
 pub struct About<'a> {
@@ -123,6 +135,7 @@ pub fn whole_of(field: &Filled, kind: &str, About { drug, is_to_sign }: About) -
         smallest: (field.field_type != "ComboBox").then_some(if is == Is::Address { LEAST_NAMES } else { LEAST }),
         refuses: is_prescription(kind) && is != Is::Address || has_city || is_last_name,
         is,
+        part: (kind == "RxMulti").then(|| part_of(field)).flatten(),
         tails: is_prescription(kind),
         shorter: field.shorter.clone(),
         needs_shortest: field.is_looked_up && (is_label(kind) || kind == "LabSlip") && is_of_person(field),
@@ -369,6 +382,8 @@ mod tests {
             let said = ["name", "refuses", "is", "tails", "needsShortest"].map(|one| expected[one].clone());
             assert_eq!(json!([made.name, made.refuses, format!("{:?}", made.is), made.tails, made.needs_shortest]), json!(said), "{case}");
             assert!(made.smallest == expected["smallest"].as_f64(), "{case}");
+            let part = made.part.map(|part| json!({ "place": part.place, "isDrug": part.is_drug }));
+            assert_eq!(json!(part), expected["part"], "{case}");
         }
     }
 }

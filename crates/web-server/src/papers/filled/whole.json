@@ -29,7 +29,11 @@
       "refuses": true,
       "is": "Filled",
       "tails": true,
-      "needsShortest": false
+      "needsShortest": false,
+      "part": {
+        "place": 2,
+        "isDrug": false
+      }
     }
   },
   {
@@ -46,7 +50,11 @@
       "refuses": true,
       "is": "Filled",
       "tails": true,
-      "needsShortest": false
+      "needsShortest": false,
+      "part": {
+        "place": 3,
+        "isDrug": true
+      }
     }
   },
   {
@@ -63,7 +71,11 @@
       "refuses": true,
       "is": "Filled",
       "tails": true,
-      "needsShortest": false
+      "needsShortest": false,
+      "part": {
+        "place": 1,
+        "isDrug": false
+      }
     }
   },
   {
@@ -144,7 +156,11 @@
       "refuses": false,
       "is": "Address",
       "tails": true,
-      "needsShortest": false
+      "needsShortest": false,
+      "part": {
+        "place": 4,
+        "isDrug": false
+      }
     }
   },
   {

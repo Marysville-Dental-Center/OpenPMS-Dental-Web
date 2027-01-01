@@ -22,6 +22,8 @@ export interface Whole {
    * prescription it only takes the room that is free. `Fixed`: words of the layout. `Filled` by the program, `Typed` or chosen by somebody.
    */
   is?: "Address" | "Fixed" | "Filled" | "Typed";
+  /** On a sheet for several prescriptions: the number of its place, from 1 on, and whether it is the drug, or the word in an unused place. */
+  part?: { place: number; isDrug: boolean } | undefined;
   /** Half of the tails of its last line's letters have to be there. Otherwise its feet are enough, as everybody can read that. */
   tails: boolean;
   /** What stands there instead where it has no room, the first of these that has: of a name, so that the last name is never what is missing. */
