@@ -36,7 +36,7 @@ export function readsOf({ sheet, pictures }: Opened, fields: readonly Field[]): 
 }
 
 /** An address for a file, as long as it shows. The browser keeps the file until it is given back. */
-function useAddressOf(file: Blob | null): string | null {
+export function useAddressOf(file: Blob | null): string | null {
   const [address, setAddress] = useState<string | null>(null);
   useEffect(() => {
     if (!file) return;

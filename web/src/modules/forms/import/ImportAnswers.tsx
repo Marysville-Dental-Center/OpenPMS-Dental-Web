@@ -20,6 +20,7 @@ import { CheckField } from "../../../ui/Field";
 import { Empty } from "../../../ui/States";
 import { wentWrong } from "../fill/saves";
 import { listOf } from "../reading";
+import { Cards } from "./Cards";
 import styles from "./Import.module.css";
 import { type Around, changedSince, type Edits, hasNewInsurance, isNew, type Row, stopsOf } from "./rows";
 import { ValueField } from "./ValueField";
@@ -311,6 +312,7 @@ export function ImportAnswers<A extends Around>({
           </Bar>
         )}
       </div>
+      <Cards cards={around.chart.InsuranceCards} />
       {rows.length === 0 ? (
         <Empty title="Nothing on this form can be imported">
           <p>None of its fields belongs to the chart.</p>

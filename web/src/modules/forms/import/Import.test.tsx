@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../../api/client";
+import type { Schemas } from "../../../api/types";
 import { Frame } from "../../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 
@@ -47,7 +48,7 @@ const startOf = () => ({
   OtherPatients: [],
   Coverages: [],
   InsPendings: [],
-  InsuranceCards: [],
+  InsuranceCards: [] as Schemas["PatientFormImportWindow"]["InsuranceCards"],
   Allergies: [],
   Problems: [],
   Medications: [],
@@ -72,6 +73,7 @@ const colleague = (Type: string) => {
 const saves = () => asked.filter(({ path }) => path === "/patients/912/ImportForm");
 
 let kept: { MembersNotChanged?: number[] };
+let granted: string[];
 async function serve(
   address: string,
   { method = "GET", body, headers }: { method?: string; body?: string; headers?: HeadersInit } = {},
@@ -87,8 +89,7 @@ async function serve(
   });
   const [plain = ""] = path.split("?");
   if (plain === "/app/session") return say(200, session);
-  if (plain === "/auth/me")
-    return say(200, { Permissions: ["AccountModule", "PatientSSNView"].map((PermType) => ({ PermType })) });
+  if (plain === "/auth/me") return say(200, { Permissions: granted.map((PermType) => ({ PermType })) });
   if (plain === "/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
   if (plain === "/patients/Search") return say(200, { Items: [person], HasMore: false });
   if (plain === "/referencedata") {
@@ -124,6 +125,8 @@ async function serve(
       });
     return say(fate, { type: "about:blank", title: "It went wrong", status: fate, code });
   }
+  if (path === "/documents/31/File")
+    return new Response(new Uint8Array([0xff, 0xd8, 0xff]), { headers: { "Content-Type": "image/jpeg" } });
   return say(404, { type: "about:blank", title: "None", status: 404, code: "not_found" });
 }
 
@@ -131,6 +134,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2027-01-12T17:05:30Z") });
   fields = [input("Email", "ines.demo@example.com"), input("WirelessPhone", "5035550142"), input("SSN", "")];
   chart = startOf();
+  granted = ["AccountModule", "PatientSSNView"];
   fates = [];
   kept = {};
   code = "validation";
@@ -197,6 +201,31 @@ test("a value is changed in its line, and Escape leaves it as it was", async () 
   press("Import 2 answers");
   await atList();
   expect(saves()[0]?.body).toMatchObject({ Patient: { WirelessPhone: "(503)555-0199" } });
+});
+
+test("the insurance cards stand above the lines, one of each side, and each opens whole", async () => {
+  const card = (DocNum: number, ImageCaptureType: "PrimaryInsFront" | "PrimaryInsBack") => ({
+    ...{ DocNum, ImageCaptureType, DateCreated: "2027-01-11T09:00:00-08:00", Read: null },
+  });
+  chart.InsuranceCards = [card(32, "PrimaryInsBack"), card(31, "PrimaryInsFront"), card(30, "PrimaryInsFront")];
+  granted = ["AccountModule", "ImagingModule"];
+  await open();
+  const cards = within(screen.getByRole("region", { name: "Insurance cards" }));
+  const front = await cards.findByRole("img", { name: "Insurance card: Primary, front" });
+  expect(front.closest("a")?.getAttribute("href")).toBe("/images/31");
+  expect(cards.getAllByRole("figure").map((one) => one.textContent)).toEqual([
+    "Primary, front · 01/11/2027",
+    "Can't be shown herePrimary, back · 01/11/2027",
+  ]);
+  await expectNoAxeFaults();
+});
+
+test("without the right to images the cards aren't asked for, and it says why", async () => {
+  chart.InsuranceCards = [{ DocNum: 31, ImageCaptureType: "PrimaryInsFront", DateCreated: null, Read: null }];
+  await open();
+  expect(screen.getByRole("region", { name: "Insurance cards" }).textContent).toMatch(/permission/i);
+  await expectNoAxeFaults();
+  expect(asked.some(({ path }) => path.startsWith("/documents/"))).toBe(false);
 });
 
 test("a masked number shows when asked for, and isn't put into the field", async () => {

@@ -67,7 +67,15 @@ export function importAnswers({ sheets, tell, markEForm }) {
       OtherPatients: [],
       Coverages: [],
       InsPendings: [],
-      InsuranceCards: [],
+      // Two photos of the made-up images stand for the sides of a card.
+      InsuranceCards: isInes
+        ? ["PrimaryInsFront", "PrimaryInsBack"].map((ImageCaptureType, at) => ({
+            DocNum: 912003 + at,
+            ImageCaptureType,
+            DateCreated: "2026-12-30T09:15:00-08:00",
+            Read: null,
+          }))
+        : [],
       Allergies: isInes
         ? [{ AllergyNum: 1, AllergyDefNum: 1, Description: "Made-up pills", Reaction: "Rash", IsActive: true }]
         : [],

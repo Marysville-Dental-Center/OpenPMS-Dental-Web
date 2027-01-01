@@ -28,6 +28,48 @@
   margin-bottom: var(--space-3);
 }
 
+/* Beside each other, large enough to read a number on them, and the lines keep their place below */
+.cards {
+  flex: none;
+  margin-bottom: var(--space-3);
+}
+
+.cards summary {
+  min-height: var(--control);
+  color: var(--text-secondary);
+  line-height: var(--control);
+  cursor: pointer;
+}
+
+.sides {
+  display: flex;
+  gap: var(--space-3);
+  overflow-x: auto;
+}
+
+.card {
+  display: grid;
+  flex: none;
+  align-content: space-between;
+  gap: var(--space-1);
+  min-width: 8rem;
+  margin: 0;
+}
+
+.card img {
+  display: block;
+  height: 7.5rem;
+  max-width: 15rem;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-field);
+  object-fit: contain;
+}
+
+.card figcaption {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
 /* Holds the words that only a screen reader reads: without it they would make the page scroll too */
 .frame {
   position: relative;

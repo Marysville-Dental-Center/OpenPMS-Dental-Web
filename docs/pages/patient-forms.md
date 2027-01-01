@@ -58,6 +58,7 @@ the chart in one save.
 - **No answer came:** nothing can be changed, and **Retry** sends the same with the same key. When nobody can say any more what became of it, the lines begin again with what the chart
   has then.
 - **Nothing is new:** the button says **Mark as imported**.
+- **The insurance cards** that the patient took with the form stand above the lines, one picture for each side, and each opens whole in a tab of its own. They can be folded away.
 - **Insurance** is shown beside what the patient has, also as it was read from the card, and can't be imported yet. The form then stays among those to import, unless **The insurance
   is done** is ticked.
 
@@ -71,6 +72,7 @@ the chart in one save.
 | `fillSheet`, `createSheets` | To Kiosk: each form filled from the records, then all in one save | Any module's; anybody |
 | `setUserOdPrefs` | What one chose to see | Anybody |
 | `getSheetWhole`, `getPatientFormImport` | The form, and what the chart has beside it | Any module's |
+| `getDocumentFile` | The pictures of the insurance cards | `ImagingModule` |
 | `importPatientForm` | Import | Anybody |
 | `showPatientField` | View, at a masked number or birth date | `PatientSSNView`, `PatientDOBView` |
 | `listAllergyDefs` | Names that look alike | Any module's |
