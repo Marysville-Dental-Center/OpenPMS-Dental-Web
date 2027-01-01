@@ -2,7 +2,8 @@
 // How an image lies: flipped, turned, cropped. What each button does to it, and what of it is saved. After the Windows app
 // (ControlImageDisplay.cs, ToolBarFlip_Click and those below it, and panelMain_MouseUp; FrmDocumentSize, FrmDocumentSizeMount, ImageTools.cs).
 import type { Schemas } from "../../../api/types";
-import { cosAndSin, roundHalfToEven, type Size, turnedSize } from "../layout";
+import { cosAndSin, type Point, turnedSize } from "../../../ui/image-viewer/geometry";
+import { roundHalfToEven, type Size } from "../layout";
 
 type Document = Schemas["Document"];
 type Change = Schemas["DocumentChange"];
@@ -52,11 +53,18 @@ export function rotate(from: Lie, reason: keyof typeof TURNS, isInMount: boolean
   };
 }
 
+const sizeBetween = (one: Point, other: Point) =>
+  rounded({ width: Math.abs(one.x - other.x), height: Math.abs(one.y - other.y) });
+/** Not a click or a line. */
+export function isRectangle(one: Point, other: Point): boolean {
+  const { width, height } = sizeBetween(one, other);
+  return width >= 1 && height >= 1;
+}
+
 /** A rectangle on the turned image, between two of its corners, measured from the image's center to the right and down. */
-export function crop(from: Lie, one: { x: number; y: number }, other: { x: number; y: number }): Made {
-  const width = roundHalfToEven(Math.abs(one.x - other.x));
-  const height = roundHalfToEven(Math.abs(one.y - other.y));
-  if (width < 1 || height < 1) return { why: "Drag a rectangle over the part that is to stay." };
+export function crop(from: Lie, one: Point, other: Point): Made {
+  const { width, height } = sizeBetween(one, other);
+  if (!isRectangle(one, other)) return { why: "Drag a rectangle over the part that is to stay." };
   const CropX = roundHalfToEven((one.x + other.x) / 2) + 0;
   const CropY = roundHalfToEven(-(one.y + other.y) / 2) + 0;
   return { to: { ...from, CropX, CropY, CropW: width, CropH: height }, reason: "Crop" };
@@ -101,6 +109,15 @@ const centered = ({ width, height }: Size) => ({ CropX: 0, CropY: 0, CropW: widt
 export function zoomOf({ DegreesRotated, CropW, CropH }: Lie, slot: Size, image: Size): number {
   if (CropW === 0 || CropH === 0) return 100;
   return Math.round((fitting(slot, image, DegreesRotated).width / CropW) * 1000) / 10;
+}
+
+/** In percent, with one place behind the point; 100 is one pixel of the image on one of the mount. */
+export function zoomOfPixels({ DegreesRotated, CropW }: Lie, slot: Size, image: Size): number {
+  const isOnItsSide = DegreesRotated === 90 || DegreesRotated === 270;
+  const { width, height } = isOnItsSide ? { width: slot.height, height: slot.width } : slot;
+  // The height of a crop isn't looked at, here as where the image is drawn.
+  const scale = CropW === 0 ? Math.min(width / image.width, height / image.height) : width / CropW;
+  return Math.round(scale * 1000) / 10;
 }
 
 export type Shown = "Fit" | "100%" | "Fill" | { zoom: number };

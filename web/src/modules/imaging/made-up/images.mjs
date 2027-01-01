@@ -192,6 +192,7 @@ function documentOf(DocNum, patients) {
       MountItemNum: slot,
       IsFlipped: slot === 2,
       DegreesRotated: slot === 3 ? 180 : 0,
+      ...(slot === 4 && { CropX: 40, CropY: 20, CropW: 600, CropH: 460 }),
     };
   if (!isMany && slot === 17) made = { ...xray, Description: "Retake", MountItemNum: 30 };
   if (!made) return undefined;
@@ -557,6 +558,20 @@ export function savesOf({ patients, change }) {
           return { DocNum, Saved: true, Refused: null };
         }),
       };
+    },
+    "PUT /documents/{}": ({ nums: [DocNum], session, request, answer, given: { Reason, ...fields } }) => {
+      const before = documentOf(DocNum, patients)?.Document;
+      if (!before) throw refuse(404, "not_found", "There is no such image");
+      needs(session, "ImageEdit");
+      if (request.headers["if-match"] !== versionOf(DocNum))
+        throw refuse(412, "precondition_failed", "Changed by somebody else");
+      const isTurned = (fields.DegreesRotated ?? before.DegreesRotated) !== before.DegreesRotated && Reason !== "Flip";
+      if (isTurned && before.CropW > 0 && before.CropX && before.CropY)
+        throw refuse(422, "crop_first", "Remove crop before attempting to change rotation.");
+      keep(DocNum, { Document: fields });
+      change({ Type: "document.updated", Resource: "documents", Key: DocNum, PatNum: before.PatNum });
+      answer.setHeader("ETag", versionOf(DocNum));
+      return documentOf(DocNum, patients).Document;
     },
     "GET /imageadjustpresets": () => ({ Items: [...presets.values()], Next: null }),
     "GET /imageadjustpresets/{}": ({ nums: [number], answer }) => {

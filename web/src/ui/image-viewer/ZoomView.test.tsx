@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { expectNoAxeFaults } from "../testing";
+import type { Orientation } from "./geometry";
 import { ZoomView } from "./ZoomView";
 
 beforeEach(() => {
@@ -18,12 +19,18 @@ beforeEach(() => {
       disconnect() {}
     },
   );
-  render(
-    <ZoomView size={{ width: 800, height: 400 }} label="Smile, front">
+  show();
+});
+const size = { width: 800, height: 400 };
+const turning = { onTurn: vi.fn(), onCrop: vi.fn() };
+const show = (lie: Orientation = { turn: 0, flipped: false }) => {
+  cleanup();
+  return render(
+    <ZoomView size={size} lie={lie} label="Smile, front" turning={turning}>
       <rect data-testid="content" />
     </ZoomView>,
   );
-});
+};
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -33,7 +40,11 @@ afterEach(() => {
 const stage = () => screen.getByRole("application", { name: "Smile, front" });
 const placed = () => {
   const space = screen.getByTestId("content").parentElement;
-  return ["x", "y", "width", "height"].map((name) => Number(space?.getAttribute(name)));
+  const [a = 0, b = 0, c = 0, d = 0, e = 0, f = 0] = (space?.getAttribute("transform") ?? "")
+    .replace(/[a-z()]/g, "")
+    .split(" ")
+    .map(Number);
+  return [e, f, a * size.width + c * size.height, b * size.width + d * size.height].map((length) => length + 0);
 };
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const point = (pointerId: number, clientX: number, clientY: number) => ({ pointerId, clientX, clientY });
@@ -83,4 +94,42 @@ test("Left and Right alone are left to the page, and nothing is saved from the b
   removeEventListener("keydown", heard);
   expect(heard).toHaveBeenCalledTimes(1);
   expect(fireEvent.contextMenu(stage())).toBe(false);
+});
+
+test("turned and cropped as it is stored, with the crop in the middle", () => {
+  const { container } = show({ turn: 180, flipped: false, crop: { x: 100, y: 0, width: 200, height: 150 } });
+  // Twice as large as it was taken, the crop's center in the middle: 300 from the left of the turned picture's 800 is its left edge.
+  expect(placed()).toEqual([200 + 300 * 2, 150 + 200 * 2, -1600, -800]);
+  const clip = container.querySelector("clipPath rect");
+  expect(["x", "y", "width", "height"].map((name) => clip?.getAttribute(name))).toEqual(["0", "0", "400", "300"]);
+  expect(screen.getByText(/turned 180° clockwise · cropped to 200 × 150/)).toBeTruthy();
+});
+
+test("cropped with the mouse, and the rectangle stays until the page has answered", async () => {
+  let answer: (isDone: boolean) => void = () => {};
+  turning.onCrop.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+  );
+  stage().setPointerCapture = () => {};
+  press("Crop");
+  const mouse = (clientX: number, clientY: number) => ({ pointerId: 1, button: 0, clientX, clientY });
+  const draw = () => {
+    fireEvent.pointerDown(stage(), mouse(50, 100));
+    fireEvent.pointerMove(stage(), mouse(150, 200));
+    fireEvent.pointerUp(stage(), mouse(150, 200));
+  };
+  draw();
+  // Half as large on the screen as it was taken, with 50 of the view above it.
+  expect(turning.onCrop).toHaveBeenLastCalledWith({ x: -300, y: -100 }, { x: -100, y: 100 });
+  const isPressed = () => screen.getByRole("button", { name: "Crop" }).getAttribute("aria-pressed");
+  const drawn = () => stage().parentElement?.querySelectorAll("rect[height='100']").length;
+  expect(drawn()).toBe(2);
+  await act(async () => answer(false));
+  expect([isPressed(), drawn()]).toEqual(["true", 0]);
+  draw();
+  await act(async () => answer(true));
+  expect([isPressed(), drawn()]).toEqual(["false", 0]);
 });

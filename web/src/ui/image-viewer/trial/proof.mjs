@@ -233,8 +233,8 @@ function readScreenshot(bytes) {
   return { width, height, at: (x, y) => out[(y * width + x) * channels] };
 }
 
-/** The canvas as it is on the screen at 100%, against the image turned and flipped here by hand. */
-async function compareScreen(page, sample, { turn, flipped, min, max, filters }) {
+/** The canvas as it is on the screen at 100%, against the image turned, flipped and cropped here by hand. */
+async function compareScreen(page, sample, { turn, flipped, crop, min, max, filters }) {
   await page.locator("canvas").blur();
   await page.mouse.move(0, 0);
   await settle(page);
@@ -249,8 +249,14 @@ async function compareScreen(page, sample, { turn, flipped, min, max, filters })
   const grays = filters && asWindowsFiltered(raw, sample, { min, max, filters });
   const isSideways = turn === 90 || turn === 270;
   const [width, height] = isSideways ? [sample.height, sample.width] : [sample.width, sample.height];
-  const left = Math.round(shot.width / 2 - width / 2);
-  const top = Math.round(shot.height / 2 - height / 2);
+  const left = Math.round(shot.width / 2 - (crop?.x ?? 0) - width / 2);
+  const top = Math.round(shot.height / 2 + (crop?.y ?? 0) - height / 2);
+  const cut = crop && {
+    left: Math.round(left + width / 2 + crop.x - crop.width / 2),
+    top: Math.round(top + height / 2 - crop.y - crop.height / 2),
+  };
+  const isCut = (x, y) =>
+    crop && (x < cut.left || y < cut.top || x >= cut.left + crop.width || y >= cut.top + crop.height);
   const back = {
     0: (x, y) => [x, y],
     90: (x, y) => [y, sample.height - 1 - x],
@@ -261,7 +267,7 @@ async function compareScreen(page, sample, { turn, flipped, min, max, filters })
   for (let y = 0; y < shot.height; y++) {
     for (let x = 0; x < shot.width; x++) {
       let expected = GROUND;
-      if (x >= left && y >= top && x < left + width && y < top + height) {
+      if (x >= left && y >= top && x < left + width && y < top + height && !isCut(x, y)) {
         const [column, row] = back(x - left, y - top);
         const at = row * sample.width + (flipped ? sample.width - 1 - column : column);
         expected = grays ? grays[at] : table[raw[at]];
@@ -270,6 +276,16 @@ async function compareScreen(page, sample, { turn, flipped, min, max, filters })
     }
   }
   return { largest, points: `${shot.width} x ${shot.height}` };
+}
+
+/** From one place of the image to another, both as parts of its width and height on the screen. */
+async function dragOver(page, from, to) {
+  const box = await page.locator("canvas").boundingBox();
+  const at = ([x, y]) => [box.x + x * box.width, box.y + y * box.height];
+  await page.mouse.move(...at(from));
+  await page.mouse.down();
+  await page.mouse.move(...at(to), { steps: 4 });
+  await page.mouse.up();
 }
 
 async function proveUse(browser) {
@@ -282,15 +298,16 @@ async function proveUse(browser) {
     const page = await newPage(other);
     await openImage(page, sample.name);
     let orientation = { turn: 0, flipped: false };
-    for (const press of [[], ["+90, Rotate Right"], ["Flip"], ["-90, Rotate Left", "-90, Rotate Left"]]) {
+    for (const press of [[], ["+90, Rotate Right"], ["Flip"], ["180, Rotate 180"], ["Crop"]]) {
       for (const name of press) await button(page, name).click();
+      if (press[0] === "Crop") await dragOver(page, [0.45, 0.3], [0.62, 0.81]);
       const saved = await page.evaluate(() => JSON.parse(document.body.dataset.saved ?? "null"));
       if (saved) orientation = saved;
       await button(page, "100%").click();
       const { largest, points } = await compareScreen(page, sample, { ...orientation, min: 0, max: 255 });
       check(
         largest === 0,
-        `${words}: ${points} points at 100%, turned ${orientation.turn}${orientation.flipped ? ", flipped" : ""}: off by ${largest}`,
+        `${words}: ${points} points at 100%, turned ${orientation.turn}${orientation.flipped ? ", flipped" : ""}${orientation.crop ? `, cropped to ${orientation.crop.width} x ${orientation.crop.height}` : ""}: off by ${largest}`,
       );
     }
     await page.evaluate(axe);

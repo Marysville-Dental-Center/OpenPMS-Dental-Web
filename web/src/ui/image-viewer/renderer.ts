@@ -4,7 +4,7 @@
 // same size, in which a table then gives each gray its gamma and turns it around where the image is inverted. Then that picture is laid into the
 // view. The Windows app works in this order too, so a picture that is shrunk or
 // enlarged mixes the same grays; and zoom and pan don't touch the samples again.
-import type { Matrix, Size } from "./geometry";
+import type { Matrix, Point, Size } from "./geometry";
 import type { ViewerImage } from "./image";
 import type { WindowSteps } from "./window";
 
@@ -68,8 +68,8 @@ export class DrawingFailed extends Error {}
 export type Renderer = {
   /** Throws DrawingFailed, with words for the screen. */
   setImage(image: ViewerImage): void;
-  /** `curve`: the gray that is shown for each of the 256 that the window gives. */
-  draw(steps: WindowSteps, curve: Uint8Array, matrix: Matrix, view: Size): void;
+  /** `curve`: the gray that is shown for each of the 256 that the window gives. `clip`: only this part of the view, from its top left. */
+  draw(steps: WindowSteps, curve: Uint8Array, matrix: Matrix, view: Size, clip: (Point & Size) | null): void;
   /** The 8-bit picture as the graphics card made it, row by row from the top left. Slow; for tests. */
   readPicture(): Uint8Array;
   dispose(): void;
@@ -163,7 +163,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
     hasSmaller = false;
   }
 
-  function draw(steps: WindowSteps, curve: Uint8Array, matrix: Matrix, view: Size) {
+  function draw(steps: WindowSteps, curve: Uint8Array, matrix: Matrix, view: Size, clip: (Point & Size) | null) {
     if (gl.isContextLost()) return;
     // A canvas is emptied when its size is set, so this is done only now that it is drawn again at once.
     if (canvas.width !== view.width) canvas.width = view.width;
@@ -183,14 +183,20 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
       hasSmaller = true;
     }
     // At 100% nothing may be mixed: each pixel is the gray that the window gave it.
-    const filter = matrix.scale === 1 ? gl.NEAREST : gl.LINEAR;
+    const isPixelOnPixel = matrix.scale === 1 && (matrix.a === 0 || matrix.b === 0);
+    const filter = isPixelOnPixel ? gl.NEAREST : gl.LINEAR;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, matrix.scale < 1 ? gl.LINEAR_MIPMAP_LINEAR : filter);
     gl.uniform4f(showAt.turn ?? null, matrix.a, matrix.b, matrix.c, matrix.d);
     gl.uniform2f(showAt.shift ?? null, matrix.e, matrix.f);
     gl.uniform2f(showAt.pictureSize ?? null, size.width, size.height);
     gl.uniform2f(showAt.viewSize ?? null, view.width, view.height);
+    if (clip) {
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(clip.x, view.height - clip.y - clip.height, clip.width, clip.height);
+    }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.disable(gl.SCISSOR_TEST);
   }
 
   function readPicture(): Uint8Array {

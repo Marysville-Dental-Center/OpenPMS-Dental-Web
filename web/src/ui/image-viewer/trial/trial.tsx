@@ -2,8 +2,9 @@
 // A page with one image, to try the viewer and to measure it (docs/image-viewer.md, "Trying and measuring"). Not part of the app.
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import type { Turning } from "../Controls";
 import { curveOf, type Filters, filtered, isAmongNeighbors, NO_FILTERS } from "../filters";
-import { placement, WHOLE } from "../geometry";
+import { type Crop, placement, WHOLE } from "../geometry";
 import { ImageViewer, type ViewSettings } from "../ImageViewer";
 import type { ViewerImage } from "../image";
 import { readPixelForm } from "../pixelForm";
@@ -34,6 +35,10 @@ function Trial() {
     setImage(null);
     if (sample) load(sample).then(setImage);
   }, [sample]);
+  const save = (next: ViewSettings) => {
+    setSettings(next);
+    document.body.dataset.saved = JSON.stringify(next);
+  };
   return (
     <main>
       <h1 hidden>Image viewer, trial</h1>
@@ -70,14 +75,26 @@ function Trial() {
           image={image}
           label={`Made-up image ${sample?.name}`}
           settings={settings}
-          onSettings={(next, isSettled) => {
-            setSettings(next);
-            if (isSettled) document.body.dataset.saved = JSON.stringify(next);
+          onWindow={(window) => setSettings({ ...settings, window })}
+          turning={{
+            onTurn: (how) => save({ ...settings, ...turned(settings, how) }),
+            onCrop: async (one, other) => {
+              const [width, height] = [Math.abs(other.x - one.x), Math.abs(other.y - one.y)].map(Math.round);
+              const [x, y] = [(one.x + other.x) / 2, -(one.y + other.y) / 2].map(Math.round);
+              save({ ...settings, crop: { x, y, width, height } as Crop });
+              return true;
+            },
           }}
         />
       )}
     </main>
   );
+}
+
+/** What the app does (modules/imaging/changes/lie.ts), in short. */
+function turned({ turn, flipped }: ViewSettings, how: Parameters<Turning["onTurn"]>[0]) {
+  if (how === "Flip") return { turn: (360 - turn) % 360, flipped: !flipped };
+  return { turn: (turn + { RotateLeft: 270, RotateRight: 90, Rotate180: 180 }[how]) % 360, flipped };
 }
 
 const root = document.getElementById("root");
@@ -115,7 +132,7 @@ const trial = {
       const now = isAmongNeighbors(filters) ? filtered(image, window, filters) : { image, isWindowed: false };
       renderer.setImage(now.image);
       const steps = windowSteps(now.image, now.isWindowed ? FULL : window);
-      renderer.draw(steps, curveOf(filters), placement(VIEW, image, { turn: 0, flipped: false }, WHOLE), VIEW);
+      renderer.draw(steps, curveOf(filters), placement(VIEW, image, { turn: 0, flipped: false }, WHOLE), VIEW, null);
       await fetch(`/drawn/${name}/${as}`, {
         method: "POST",
         body: renderer.readPicture() as Uint8Array<ArrayBuffer>,
@@ -135,13 +152,13 @@ const trial = {
     mark();
     renderer.setImage(image);
     const matrix = placement(VIEW, image, { turn: 0, flipped: false }, WHOLE);
-    renderer.draw(windowSteps(image, FULL), PLAIN, matrix, VIEW);
+    renderer.draw(windowSteps(image, FULL), PLAIN, matrix, VIEW, null);
     wait();
     mark();
     const changes: number[] = [];
     for (let step = 1; step <= 60; step++) {
       const before = performance.now();
-      renderer.draw(windowSteps(image, { min: step, max: 255 - step }), PLAIN, matrix, VIEW);
+      renderer.draw(windowSteps(image, { min: step, max: 255 - step }), PLAIN, matrix, VIEW, null);
       wait();
       changes.push(performance.now() - before);
     }

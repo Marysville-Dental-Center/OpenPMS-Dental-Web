@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Where each picture of a mount lies. All lengths are the mount's own pixels, in which its slots are measured too. Written anew after the
 // Windows app (Open PMS - Dental); each function names the place its rule comes from.
+import { type Crop, cosAndSin, type Orientation, turnedSize } from "../../ui/image-viewer/geometry";
 import type { MountAnswer, MountedDocument, MountSlot } from "./answers";
 
 export interface Size {
@@ -14,26 +15,6 @@ export function roundHalfToEven(value: number): number {
   return Math.abs(value % 1) === 0.5 && near % 2 !== 0 ? near - 1 : near;
 }
 
-export function cosAndSin(degrees: number): [number, number] {
-  const quarters = degrees / 90;
-  // Exact for the quarter turns, which nearly all are.
-  if (Number.isInteger(quarters)) {
-    const quarter = ((quarters % 4) + 4) % 4;
-    return [[1, 0, -1, 0][quarter] ?? 1, [0, 1, 0, -1][quarter] ?? 0];
-  }
-  const angle = (degrees * Math.PI) / 180;
-  return [Math.cos(angle), Math.sin(angle)];
-}
-
-/** The room that a picture needs after its turn. */
-export function turnedSize(image: Size, degrees: number): Size {
-  const [cos, sin] = cosAndSin(degrees);
-  return {
-    width: Math.abs(image.width * cos) + Math.abs(image.height * sin),
-    height: Math.abs(image.width * sin) + Math.abs(image.height * cos),
-  };
-}
-
 /**
  * How large the picture is in the slot, as a factor, when all of it just fits after its turn. OpenPmsDentalBusiness/Imaging/ImageHelper.cs,
  * CalcSizeFit, with its rounding to whole pixels, and WpfControlsOD/Misc/ImageTools.cs, CalcScaleFit.
@@ -43,8 +24,6 @@ export function fitScale(slot: Size, image: Size, degrees: number): number {
   const isWider = slot.width / slot.height > width / height;
   return slot.width / roundHalfToEven(isWider ? (height * slot.width) / slot.height : width);
 }
-
-type Crop = { x: number; y: number; width: number; height: number };
 
 /**
  * The part of the turned picture that is shown: its center, from the picture's center to the right and up, and its size. Null when nothing is
@@ -66,6 +45,13 @@ export function cropOf(document: MountedDocument, image: Size): Crop | null {
     height: isOnItsSide ? width : height,
   };
 }
+
+/** How the viewer shows it. */
+export const lieInViewer = (document: MountedDocument, image: Size): Orientation => ({
+  turn: document.DegreesRotated ?? 0,
+  flipped: document.IsFlipped === true,
+  crop: cropOf(document, image),
+});
 
 /** From picture to slot, as SVG and CSS write it: x' = a*x + c*y + e, y' = b*x + d*y + f. */
 export type Matrix = readonly [a: number, b: number, c: number, d: number, e: number, f: number];

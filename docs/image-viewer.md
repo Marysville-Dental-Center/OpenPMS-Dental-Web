@@ -14,28 +14,32 @@ below of a PNG or JPEG, and the web server sends it; not yet of a DICOM file.
 |---|---|
 | `image` | Width, height, samples (8 or 16 bits), bits stored (8 to 16), positive or negative, DICOM or another picture, size of a pixel if known |
 | `label` | What the image is, in words, for who doesn't see it |
-| `settings` | What is stored with the image: the window (`min`, `max`), the filters, the turn (0, 90, 180, 270), flipped or not |
-| `onSettings` | Is told each change. While somebody drags with the right button, `isSettled` is false; it is true at the end, and only then the page saves |
+| `settings` | What is stored with the image: the window (`min`, `max`), the filters, the turn in degrees, flipped or not, the crop |
+| `onWindow` | Is told each change of brightness and contrast. While somebody drags with the right button, `isSettled` is false; it is true at the end, and only then the page saves |
+| `turning` | What the buttons Flip, -90, +90, 180 and Crop do. The page saves it and then gives other `settings`; the viewer itself turns nothing. `whyNoCrop`: why this image isn't cropped |
 | `readOnlyReason` | If given, the image can't be changed, and its buttons say this, for example which permission is needed |
-| `isPlain` | Without the bar above the image, for a small place. Mouse and keys do the same |
+| `isPlain` | Without the buttons above the image, for a small place. Mouse and keys do the same |
 
 - **Zoom, pan and the measured line** belong to the viewer and aren't stored. They stay when the small first picture is replaced by the full one. For another X-ray
   the page gives another `key`.
-- **Keys**, when the image has the focus: `+`, `-`, `Home` (whole image), `Shift` with an arrow (move). While measuring: arrows, `Shift` with an arrow for ten
+- **Turned or cropped anew** it shows whole again, as in the Windows app. Flipped, it stays in its place.
+- **Crop:** only the part shows, in the middle, and nothing of the rest. Its place and size are those of the Windows app: the center, from the center of the turned image to the right and up. `onCrop` gets two corners, measured to the
+  right and **down**.
+- **Keys**, when the image has the focus: `+`, `-`, `Home` (whole image), `Shift` with an arrow (move). While measuring or cropping: arrows, `Shift` with an arrow for ten
   pixels, `Enter` for each end, `Esc`. Left and Right alone are left to the page, as they go to the next image of a mount in the Windows app.
 - **Mouse:** wheel, dragging, and dragging with the right button for contrast (sideways) and brightness (up and down). **Fingers:** one moves, two zoom.
 - **Sliders** are the page's: [Enhance](pages/viewer.md) has them beside the image, and the trial two of its own.
 - **Colors** on a picture and beside it (ground, chosen, a drawn line) are in `ImageViewer.module.css`, and whoever shows pictures takes them from there by `onPicture`.
-- **100%** is one pixel of the image on one pixel of the screen, and then nothing is mixed.
+- **100%** is one pixel of the image on one pixel of the screen, and then nothing is mixed, unless the image is turned by another angle than a quarter.
 - **It says in words** when WebGL 2 is missing, when the graphics card was reset (the image comes back by itself), when an image is too large for the device or
   isn't complete.
 - **A length** is given in the unit of the scale. Without a scale it says "pixels", and the line under the image says "scale not known". `spacingOfScale` reads the
   scale as the Windows app stores it.
 
-`ZoomView` is for pictures in color: the same buttons, keys, wheel and fingers for larger, smaller and moving, without WebGL. It gets the picture as SVG, turned and cropped by the page, and
-changes nothing of it.
+`ZoomView` is for pictures in color: the same buttons, keys, wheel and fingers, turns and crops, without WebGL. It gets the picture as SVG, as it was taken, and lays it. What both do on the screen is in `useStage.ts`, their buttons in
+`Controls.tsx`.
 
-Not in it: color photos, crop, turns other than by 90 degrees, drawings that are stored.
+Not in it: drawings that are stored.
 
 ## The same gray as in the Windows app
 
@@ -139,7 +143,7 @@ outside the repository.
 
 **The same picture.** `proof.mjs` has the Windows app's formulas a second time, with its floats and steps, and compares each point of what the graphics side made: 10 images,
 11 windows and 4 sets of filters each, 346 million points. **The largest difference is 0.** There was no Windows app to compare with: its lines were read and written anew. With the rounding of halves taken out of the drawing on purpose, it finds differences of 1. On the screen at 100%,
-with 1, 1.5 and 2 pixels to one, turned and flipped, the difference is 0 too.
+with 1, 1.5 and 2 pixels to one, turned by quarters, flipped and cropped, the difference is 0 too.
 
 **Filters** all at once (smooth high, sharpen, auto contrast), on the same computer: 0.35 to 0.6 seconds for an intraoral image, 0.7 for a panoramic one. They were measured on the page's
 side and not in the worker.

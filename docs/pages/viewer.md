@@ -3,7 +3,7 @@
 `/images/{DocNum}`, and the same inside [Imaging](images.md): one image large, or a [mount](mount.md); brightness, filters, drawing, measuring, comparing.
 
 **Status.** 2027-01-01. The Windows app's windows are read (at `08423b383`). Built for phase 1: the page (`web/src/modules/imaging/pages/viewer.tsx`) around the part that shows one gray image
-([image-viewer.md](../image-viewer.md)). Built of phase 4: **Enhance** (`Enhance.tsx`, `useEnhance.ts`), with presets. Turning and flipping are for looking only so far, and a line says so.
+([image-viewer.md](../image-viewer.md)). Built of phase 4: **Enhance** (`Enhance.tsx`, `useEnhance.ts`), with presets; **Crop, Flip, -90, +90, 180** (`DocumentPicture.tsx`) and **Size/Rotation** (`SizeRotation.tsx`).
 
 **Read for it:** `FormImageViewer.cs`, `ControlImageEnhance.cs`, `FormImageEnhance.cs`, `FormImageFloat.cs`, `WindowImageFloatWindows`, `ControlImageDisplay*.cs`, `ControlImageDock.cs`,
 `FrmDocumentSize`, `FrmImageDrawEdit`, `FormImageDrawColor`, `FrmImageFilter`, `FrmImageScale`, `FrmPearlLayers`, `FormImages.cs`, `ImageSignaturePermissions.cs`.
@@ -35,7 +35,7 @@ say which permission is missing.
 | Save as preset..., Rename, Update, Delete | `ImageAdjustPresets` | Name; "Delete the preset ...?" | `createImageAdjustPreset`, `updateImageAdjustPreset`, `deleteImageAdjustPreset` | Yes |
 | Flip, Rotate Left, Rotate Right, Rotate 180 | Image rule | "Remove crop before attempting to change rotation." | `updateDocument`, `Reason` of each | Yes |
 | Crop | Image rule | "Crop to Rectangle?" Single images only | `updateDocument` `Crop` | Yes |
-| Size/Rotation | Image rule | Flipped, degrees (also parts of one), Reset of the crop or of all | `updateDocument` `Size` | Yes |
+| Size/Rotation | Image rule | Flipped, degrees (of a single image also parts of one), Reset of the crop or of all; in a slot Zoom, Fit, 100% Pix, Expand Fill | `updateDocument` `Size` | Yes |
 | Text, Pen, Line, Polygon, Edit Points, Eraser, Change Color | Image rule | "Text is required." A finding of the image analysis can't be erased singly | `createImageDraw`, `updateImageDraw`, `deleteImageDraw`, when the pen is let go | No |
 | Set Scale | Image rule | Known length of a line that one clicks, or pixels for each unit; decimals; unit | The same, one scale for each image or mount | No |
 | Measure | Image rule to keep it, none to look | "A scale must be set before using measure." A single image without one takes the practice's (`ImagingDefaultScaleValue`) | As a text, if one wants | No |
@@ -60,6 +60,22 @@ sharpen 20, smooth low). Then the practice's own.
   before, and the key `O` says that its original shows only by the preset.
 - **Dragging with the right button** on a gray image, also beside the list, changes contrast (sideways) and brightness (up and down) and saves at the end.
 
+**How turning and cropping work**
+
+- **Above the image:** Crop, Pan | Flip, -90, +90, 180. Each click saves by itself, and the image turns when the server has said yes. Without that it lies as it did. `Ctrl+Z` takes one after the other
+  back, together with what Enhance did.
+- **Flip** changes left and right on the screen, however the image is turned: one on its side is turned the other way around with it.
+  A crop keeps its place from the image's center, so beside the middle it then shows the part that lay opposite.
+- **Crop:** one drags a rectangle with mouse, pen or finger, or sets two corners with the arrow keys (`Shift`: ten pixels) and `Enter`. The corners stay on what shows; in the Windows app they may lie beside
+  it. After the question it is saved, the image shows whole, and the mode is Pan again. `Cancel` keeps the mode for another rectangle, `Esc` ends it.
+- **Cropped aside** (its center neither straight above, below nor beside the image's) an image isn't turned. A crop in the middle stays as it is when a single image is turned.
+- **In a mount** an image shows here as its slot shows it. A quarter turn exchanges the width and height of its crop, so that the same part stays in view. **Crop** is for single images; the button says so. Nothing else of
+  the mount changes.
+- **Size/Rotation** opens beside the image, above Enhance, from the **...** menu. Of a single image: flipped, degrees (also parts of one, and less than 0), Remove crop, Reset all. In a slot: flipped, whole degrees, zoom
+  (100 is Fit), and **Fit**, **100% Pix** and **Expand Fill**, which put the image in the middle of its slot; each takes what is typed with it. Fit is how the crop of an image in a slot is removed. When the image is
+  turned in another way meanwhile, the fields follow. Of an image that is in no slot of its mount it isn't offered.
+- **A crop of an old version** is stored anew with today's numbers (`prepareDocumentImage`) before anything else of it changes.
+
 **When a save is refused** the image goes back to how it is stored, and the reason shows. When somebody else changed the image meanwhile, it is read again and says so. What was typed stays.
 
 **EOBs and amendments** (`FormImages`): the files of an insurance payment, a preauthorization or an amendment are no images of the patient's folder. They get a section on the page of the payment or
@@ -68,7 +84,7 @@ is replaced ("This will delete your old file. Proceed?"). Deleting a payment's E
 
 ## Operations
 
-Enhance: `saveImageAdjustments`, `listImageAdjustPresets`, `getImageAdjustPreset`, `createImageAdjustPreset`, `updateImageAdjustPreset`, `deleteImageAdjustPreset`. Phase 1: `getDocumentView`, `getMountView`, `getDocumentFile`; `logAuditLines` before a [download](images.md#what-it-checks-asks-and-saves); `getImagesModule` opens the patient's record first, so that the opening is in the log also when somebody comes by a link. Phase 4: the
+Flip, rotate, crop, Size/Rotation: `updateDocument`, `prepareDocumentImage`. Enhance: `saveImageAdjustments`, `listImageAdjustPresets`, `getImageAdjustPreset`, `createImageAdjustPreset`, `updateImageAdjustPreset`, `deleteImageAdjustPreset`. Phase 1: `getDocumentView`, `getMountView`, `getDocumentFile`; `logAuditLines` before a [download](images.md#what-it-checks-asks-and-saves); `getImagesModule` opens the patient's record first, so that the opening is in the log also when somebody comes by a link. Phase 4: the
 table above, `getImageAnalysis`, `saveImageAnalysis`, `prepareDocumentImage`, `saveDocumentThumbnail`, `saveMountThumbnail`.
 
 **Missing:** none.
@@ -77,7 +93,7 @@ table above, `getImageAnalysis`, `saveImageAnalysis`, `prepareDocumentImage`, `s
 
 ```
 ┌───────────────────────────────────────────────────────────────────────────────┐
-│ Fit  100%  -  +  | Crop Pan Flip Rotate | Draw  Measure | Enhance  Layers ... │
+│ Crop Pan | Flip -90 +90 180 | Draw  Measure               Enhance  Layers ... │
 ├─────────────────────────────────────────────────────────────┬─────────────────┤
 │ Image 3 of 18 | Taken 1/12/2027 | Teeth: 3, 4               │ Enhance         │
 │                                                             │  presets        │
@@ -128,10 +144,10 @@ The rules of [Imaging](images.md#whose-image-it-is), and:
 
 ## Not done, not tried
 
-- Everything that saves but Enhance: the rules, the saves and the way back are written and tested (`web/src/modules/imaging/changes`), and no button uses them yet. What the viewer part can't do yet stands in [image-viewer.md](../image-viewer.md): crop, other angles, stored drawings. Above the image it says which of them it has.
+- Drawing, layers, and the slots of a mount: the rules, the saves and the way back are written and tested (`web/src/modules/imaging/changes`), and no button uses them yet. Above the image it says which drawings it has.
 - **Color photos** come from the web server with their brightness, contrast and filters, at most 4096 points long; of a larger one the page says so. Not the file itself: it lacks these,
-  and a browser would turn it as the camera says, which the record does already. They show turned and cropped as stored and can be made larger, smaller and moved
-  like an X-ray (`ZoomView` in `web/src/ui/image-viewer`), but not turned or flipped for looking.
+  and a browser would turn it as the camera says, which the record does already. They are turned, cropped, made larger, smaller and moved
+  like an X-ray (`ZoomView` in `web/src/ui/image-viewer`).
 - The small pictures below, the keys `T`, `M`, `S`, **Show on second monitor**, layers, the other image of a pair, the state of an image analysis.
 - How findings of the image analysis were drawn in the Windows app was read only as far as a mount needs it.
 - The sending of images to the service, and the routines that print EOBs, were not read.

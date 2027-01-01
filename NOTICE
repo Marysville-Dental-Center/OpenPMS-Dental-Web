@@ -129,6 +129,18 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       ConvertCropIfNeeded), WpfControlsOD/Misc/ImageTools.cs (CalcScaleFit) and
       OpenPmsDental/User Controls/ControlImageDisplay.cs (DrawMountOne)
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+  web/src/modules/imaging/changes/lie.ts
+    flipping, turning, cropping, and the size of an image in its slot, written
+    anew
+      from OpenPmsDental/User Controls/ControlImageDisplay.cs
+      (ToolBarFlip_Click, ToolBarRotateL_Click, ToolBarRotateR_Click,
+      ToolBarRotate180_Click, panelMain_MouseUp),
+      WpfControlsOD/Frms/FrmDocumentSize.xaml.cs (butSave_Click,
+      butCropReset_Click, butResetAll_Click), FrmDocumentSizeMount.xaml.cs
+      beside it (FrmDocumentSizeMount_Load, butFit_Click, but100_Click,
+      butExpandFill_Click, butSave_Click) and WpfControlsOD/Misc/ImageTools.cs
+      (CalcZoomMount, CalcZoomToSize, CalcExpandToFill)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
 
   crates/pixels/src/jpeg.rs (check, next_marker)
       from CheckStream, CheckFrameHeader and FindMarker in

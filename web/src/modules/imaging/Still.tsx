@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useState } from "react";
+import { type Matrix, placement, shownSize, WHOLE } from "../../ui/image-viewer/geometry";
 import type { MountedDocument } from "./answers";
-import { cropOf, placeInSlot, type Size, turnedSize } from "./layout";
+import { lieInViewer } from "./layout";
 import type { MountPicture } from "./MountLayout";
 import styles from "./Still.module.css";
 
@@ -16,12 +17,8 @@ export function useAddress(file: Blob): string | null {
   return address;
 }
 
-/** How large a picture is once it is turned and cropped. */
-export const shownSize = (picture: MountPicture, document: MountedDocument): Size =>
-  cropOf(document, picture) ?? turnedSize(picture, document.DegreesRotated ?? 0);
-
-/** A picture turned, flipped and cropped as it is stored, in a space as large as `shownSize`. */
-export function Placed({ picture, document }: { picture: MountPicture; document: MountedDocument }) {
+/** A picture as it was taken, in SVG, each of its pixels 1 long. */
+export function Taken({ picture, at }: { picture: MountPicture; at?: Matrix }) {
   const address = useAddress(picture.file);
   return (
     address && (
@@ -30,29 +27,27 @@ export function Placed({ picture, document }: { picture: MountPicture; document:
         width={picture.width}
         height={picture.height}
         preserveAspectRatio="none"
-        transform={`matrix(${placeInSlot(shownSize(picture, document), picture, document).join(" ")})`}
+        transform={at && `matrix(${[at.a, at.b, at.c, at.d, at.e, at.f].join(" ")})`}
       />
     )
   );
 }
 
-/** The same, as large as there is room. What is cropped away shows with `isWhole`. */
+/** Turned, flipped and cropped as it is stored, as large as there is room. */
 export function Still({
   picture,
   document,
-  isWhole = false,
   label,
 }: {
   picture: MountPicture;
   document: MountedDocument;
-  isWhole?: boolean;
   label: string;
 }) {
-  const shown = isWhole ? { ...document, CropW: 0, CropH: 0 } : document;
-  const { width, height } = shownSize(picture, shown);
+  const lie = lieInViewer(document, picture);
+  const size = shownSize(picture, lie);
   return (
-    <svg className={styles.still} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label}>
-      <Placed picture={picture} document={shown} />
+    <svg className={styles.still} viewBox={`0 0 ${size.width} ${size.height}`} role="img" aria-label={label}>
+      <Taken picture={picture} at={placement(size, picture, lie, WHOLE)} />
     </svg>
   );
 }

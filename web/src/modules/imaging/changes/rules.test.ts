@@ -127,6 +127,10 @@ test("size in a slot: fit, 100%, fill, and a zoom", () => {
   expect(size({ zoom: 200 })).toMatchObject({ CropW: 500, CropH: 375 });
   expect(lie.zoomOf({ ...plain, CropW: 500, CropH: 375 }, slot, image)).toBe(200);
   expect(lie.zoomOf(plain, slot, image)).toBe(100);
+  const percent = (from: lie.Lie) => lie.zoomOfPixels(from, slot, image);
+  expect(percent({ ...plain, CropW: slot.width / 2, CropH: 1 })).toBe(200);
+  expect(percent(plain)).toBe(Math.round(Math.min(slot.width / image.width, slot.height / image.height) * 1000) / 10);
+  expect(percent({ ...plain, DegreesRotated: 90, CropW: slot.height, CropH: 1 })).toBe(100);
   expect(lie.sizeInSlot(plain, asIs, { zoom: 0 }, slot, image)).toHaveProperty("why");
 });
 

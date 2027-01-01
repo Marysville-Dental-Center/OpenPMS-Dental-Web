@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The full picture of an image while a part of the page needs it.
 import { type QueryClient, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { Schemas } from "../../api/types";
+import type { Size } from "./layout";
 import { type FullPicture, loadFull } from "./pictures";
 import { useLoaded } from "./useLoaded";
 
@@ -41,6 +42,19 @@ async function open(memory: QueryClient, shown: Shown, signal: AbortSignal, back
   const picture = await loadFull(shown.Document.DocNum ?? 0, { signal, background }, have);
   memory.setQueryData(queryKey, picture);
   return picture;
+}
+
+const sizeOf = (picture: FullPicture): Size => (picture.is === "gray" ? picture.image : picture.picture);
+
+/** How many pixels the open image has, as it was taken. Null until it is there. Nothing is asked for here. */
+export function useOpenSize(shown: Shown): Size | null {
+  const { data } = useQuery({ ...fullPicture(shown), enabled: false });
+  // Another look is read anew, and has as many.
+  const [last, setLast] = useState<Size | null>(null);
+  const size = data ? sizeOf(data) : last;
+  if (size && (size.width !== last?.width || size.height !== last.height))
+    setLast({ width: size.width, height: size.height });
+  return last;
 }
 
 /** For the one part of a page that shows the image. It gets a `key` for each image. */

@@ -27,14 +27,17 @@
 }
 
 .side {
+  display: flex;
   flex: none;
+  flex-direction: column;
+  gap: 0.875rem;
   width: 17.375rem;
   overflow: auto;
   border-radius: var(--corner-card);
 }
 
-.side > * {
-  min-height: 100%;
+.side > :last-child {
+  flex: 1 0 auto;
 }
 
 /* Below the image, with the sliders side by side. The page doesn't scroll, so that the image stays in view while one moves them. */

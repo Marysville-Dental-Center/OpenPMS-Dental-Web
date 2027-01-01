@@ -10,6 +10,11 @@ import { forgetSaves, imagesAnswer, type PretendFile, type PretendRefusal, withI
 import { giveRoom } from "./testing";
 
 giveRoom();
+// There is no WebGL here, and an X-ray that can't show isn't turned either.
+vi.mock("../../ui/image-viewer/renderer", async (original) => ({
+  ...(await original<object>()),
+  createRenderer: () => ({ setImage: () => {}, draw: () => {}, dispose: () => {} }),
+}));
 
 const patients = [912, 913, 920].map((PatNum) => ({
   PatNum,
@@ -575,4 +580,145 @@ test("without the right everything of Enhance stays, moves nothing, and says wha
   expect(slider("Gamma").value).toBe("1");
   expect(saves).toEqual([]);
   await expectNoAxeFaults(main());
+});
+
+// ---- Flip, rotate, crop ----------------------------------------------------------------------------------------------------------------
+
+const turns = () => saves.filter(({ what }) => what.startsWith("PUT /documents/")).map(({ body }) => body);
+const lies = () => screen.getByText(/zoom \d+%/).textContent;
+const facts = (words: RegExp) => waitFor(() => expect(lies()).toMatch(words), { timeout: 5000 });
+const undo = () => fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
+const fromMenu = async (name: RegExp) => {
+  press("More for this image");
+  fireEvent.click(await screen.findByRole("menuitem", { name }));
+};
+
+test("flipped and rotated it is saved at once, and Ctrl+Z takes one after the other back", async () => {
+  permissions = mayEdit;
+  await enhance("/images/912705");
+  press("+90, Rotate Right");
+  await facts(/turned 90° clockwise/);
+  press("Flip");
+  await facts(/turned 270° clockwise · flipped/);
+  press("180, Rotate 180");
+  await facts(/turned 90° clockwise · flipped/);
+  expect(turns()).toEqual([
+    { DegreesRotated: 90, Reason: "RotateRight" },
+    { IsFlipped: true, DegreesRotated: 270, Reason: "Flip" },
+    { DegreesRotated: 90, Reason: "Rotate180" },
+  ]);
+  expect(screen.queryByText(/only/i)).toBeNull();
+  undo();
+  await facts(/turned 270° clockwise · flipped/);
+  undo();
+  await facts(/turned 90° clockwise · scale/);
+  undo();
+  await facts(/^((?!turned).)*$/);
+  expect(turns().at(-1)).toEqual({ DegreesRotated: 0, Reason: "RotateLeft" });
+  await expectNoAxeFaults(main());
+});
+
+test("an image in a slot keeps showing the same part when it is turned, and one cropped aside isn't turned", async () => {
+  permissions = mayEdit;
+  await enhance("/images/912705");
+  const crop = screen.getByRole("button", { name: "Crop" });
+  expect(crop.getAttribute("aria-disabled")).toBe("true");
+  await fromMenu(/^Size/);
+  fireEvent.change(screen.getByRole("textbox", { name: /^Zoom/ }), { target: { value: "200" } });
+  press("Save");
+  await facts(/cropped to 457 × 350/);
+  press("-90, Rotate Left");
+  await facts(/turned 270° clockwise · cropped to 350 × 457/);
+  expect(turns()).toEqual([
+    { CropW: 457, CropH: 350, Reason: "Size" },
+    { DegreesRotated: 270, CropW: 350, CropH: 457, Reason: "RotateLeft" },
+  ]);
+  cleanup();
+  await enhance("/images/912704");
+  press("+90, Rotate Right");
+  await screen.findByText("Remove crop before attempting to change rotation.");
+  press("Flip");
+  await waitFor(() => expect(turns().length).toBe(3));
+  expect(turns()[2]).toEqual({ IsFlipped: true, Reason: "Flip" });
+});
+
+test("a single photo is cropped to a rectangle after a question, and Size/Rotation removes the crop", async () => {
+  permissions = mayEdit;
+  await enhance("/images/912003");
+  const draw = () => {
+    const picture = screen.getByRole("application");
+    press("Crop");
+    fireEvent.keyDown(picture, { key: "Enter" });
+    for (let i = 0; i < 10; i++) fireEvent.keyDown(picture, { key: "ArrowRight", shiftKey: true });
+    for (let i = 0; i < 8; i++) fireEvent.keyDown(picture, { key: "ArrowDown", shiftKey: true });
+    fireEvent.keyDown(picture, { key: "Enter" });
+  };
+  draw();
+  await screen.findByRole("heading", { name: "Crop to Rectangle?" });
+  press("Cancel");
+  await waitFor(() => expect(screen.queryByRole("heading", { name: "Crop to Rectangle?" })).toBeNull());
+  expect(turns()).toEqual([]);
+  fireEvent.keyDown(screen.getByRole("application"), { key: "Escape" });
+  draw();
+  const question = (await screen.findByRole("heading", { name: "Crop to Rectangle?" })).parentElement as HTMLElement;
+  fireEvent.click(within(question).getByRole("button", { name: "Crop" }));
+  await facts(/cropped to 100 × 80/);
+  expect(turns()).toEqual([{ CropX: 50, CropY: -40, CropW: 100, CropH: 80, Reason: "Crop" }]);
+
+  await fromMenu(/^Size/);
+  const size = screen.getByRole("region", { name: "Size/Rotation" });
+  expect(size.textContent).toContain("100 × 80");
+  fireEvent.change(within(size).getByRole("textbox"), { target: { value: "2,5" } });
+  press("Save");
+  expect(within(size).getByText(/^A number/)).toBeTruthy();
+  await expectNoAxeFaults(main());
+  press("Remove crop");
+  await facts(/^((?!cropped).)*$/);
+  fireEvent.change(within(size).getByRole("textbox"), { target: { value: "-2.5" } });
+  press("Save");
+  await facts(/turned 357.5° clockwise/);
+  expect(turns().slice(1)).toEqual([
+    { CropX: 0, CropY: 0, CropW: 0, CropH: 0, Reason: "Size" },
+    { DegreesRotated: -2.5, Reason: "Size" },
+  ]);
+});
+
+test("a rectangle isn't saved for an image that somebody has turned meanwhile", async () => {
+  permissions = mayEdit;
+  await enhance("/images/912003");
+  press("Crop");
+  const picture = screen.getByRole("application");
+  for (const key of ["Enter", "ArrowRight", "ArrowDown", "Enter"]) fireEvent.keyDown(picture, { key, shiftKey: true });
+  await screen.findByRole("heading", { name: "Crop to Rectangle?" });
+  await act(async () => screen.getByRole("button", { name: "+90, Rotate Right", hidden: true }).click());
+  await facts(/turned 90°/);
+  const question = screen.getByRole("heading", { name: "Crop to Rectangle?" }).parentElement as HTMLElement;
+  fireEvent.click(within(question).getByRole("button", { name: "Crop" }));
+  await screen.findByText(/^Somebody has turned the image meanwhile/);
+  expect(turns()).toEqual([{ DegreesRotated: 90, Reason: "RotateRight" }]);
+});
+
+test("without a yes of the server it lies as it did: a refusal, no answer, and another's change", async () => {
+  permissions = mayEdit;
+  await enhance("/images/912705");
+  const puts = () => asked.filter((one) => one === "PUT /api/v1/documents/912705").length;
+  instead.set("/api/v1/documents/912705", { status: 503, code: "save_in_doubt" });
+  press("Flip");
+  await screen.findByText(/It may have been saved/);
+  expect(puts()).toBe(1);
+  expect(lies()).not.toContain("flipped");
+  instead.set("/api/v1/documents/912705", { status: 412, code: "precondition_failed" });
+  press("Flip");
+  await waitFor(() => expect(puts()).toBe(2));
+  await screen.findByText(/^Not saved\./);
+  expect(lies()).not.toContain("flipped");
+});
+
+test("without the right the buttons stay and say what is needed", async () => {
+  permissions = [];
+  await enhance("/images/912003");
+  for (const name of ["Crop", "Flip", "180, Rotate 180"])
+    expect(screen.getByRole("button", { name, description: /"ImageEdit"|Image Edit/ })).toBeTruthy();
+  press("Flip");
+  expect(asked.some((one) => one.startsWith("PUT"))).toBe(false);
 });

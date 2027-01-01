@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { ApiError } from "../../api/client";
 import type { Schemas } from "../../api/types";
 import { useTell } from "../../app/notice";
 import { troubleOf } from "../../app/problems";
 import { Bar } from "../../ui/Bar";
-import { Button, blockedText } from "../../ui/Button";
+import { blockedText } from "../../ui/Button";
+import { useAsk } from "../../ui/Dialog";
 import { shortDate } from "../../ui/dates";
-import type { Orientation, Turn } from "../../ui/image-viewer/geometry";
+import type { Turning } from "../../ui/image-viewer/Controls";
 import { ImageViewer } from "../../ui/image-viewer/ImageViewer";
 import type { ViewerImage } from "../../ui/image-viewer/image";
 import { spacingOfScale } from "../../ui/image-viewer/measure";
@@ -16,11 +17,14 @@ import { ZoomView } from "../../ui/image-viewer/ZoomView";
 import { useKeys } from "../../ui/keys";
 import { Empty, Failed } from "../../ui/States";
 import { dayOf } from "./categories";
+import { crop, flip, isRectangle, type Lie, lieOf, rotate } from "./changes/lie";
 import { drawnFilters, isDicom } from "./changes/look";
 import styles from "./DocumentPicture.module.css";
 import { useOpened } from "./full";
+import { lieInViewer, type Size } from "./layout";
+import type { MountPicture } from "./MountLayout";
 import { LARGEST, loadSmaller } from "./pictures";
-import { Placed, Still, shownSize } from "./Still";
+import { Still, Taken } from "./Still";
 import type { Enhancing } from "./useEnhance";
 import { useLoaded } from "./useLoaded";
 
@@ -40,7 +44,6 @@ export function DocumentPicture({
   /** Beside the list, where the picture needs the room. */
   isSmall?: boolean;
 }) {
-  const { Document: document } = view;
   const full = useOpened(view);
   const label = nameOfDocument(view);
 
@@ -64,7 +67,7 @@ export function DocumentPicture({
   if (full.is === "here" && full.value.is === "gray")
     return <Gray view={view} enhancing={enhancing} isSmall={isSmall} image={full.value.image} label={label} />;
   const color = full.is === "here" && full.value.is === "color" ? full.value.picture : null;
-  const notes = notShownOf(view, false);
+  const notes = notShownOf(view);
   if (color && Math.max(color.width, color.height) > LARGEST)
     notes.push(`This photo is larger than what shows here: ${color.width} x ${color.height} points.`);
   return (
@@ -74,9 +77,7 @@ export function DocumentPicture({
         {color ? (
           <>
             <NoOriginal />
-            <ZoomView size={shownSize(color, document)} label={label}>
-              <Placed picture={color} document={document} />
-            </ZoomView>
+            <Color view={view} enhancing={enhancing} picture={color} label={label} isSmall={isSmall} />
           </>
         ) : (
           <FirstLook view={view} />
@@ -94,6 +95,70 @@ function NoOriginal() {
   return null;
 }
 
+function Color({
+  view,
+  enhancing,
+  picture,
+  label,
+  isSmall,
+}: {
+  view: View;
+  enhancing: Enhancing;
+  picture: MountPicture;
+  label: string;
+  isSmall: boolean;
+}) {
+  const turning = useTurning(view, enhancing, picture);
+  return (
+    <ZoomView
+      size={picture}
+      lie={lieInViewer(view.Document, picture)}
+      label={label}
+      turning={isSmall ? undefined : turning}
+      readOnlyReason={blockedText(enhancing.blocked)}
+    >
+      <Taken picture={picture} />
+    </ZoomView>
+  );
+}
+
+const TURNS = {
+  Flip: "Flip",
+  RotateLeft: "Rotate Left",
+  RotateRight: "Rotate Right",
+  Rotate180: "Rotate 180",
+} as const;
+
+/** What the buttons above the image save. The image shows it once the server has said yes. */
+function useTurning({ Document: document, Place }: View, { lie }: Enhancing, size: Size): Turning {
+  const ask = useAsk();
+  const { DocNum = 0 } = document;
+  const isInMount = Boolean(Place);
+  return {
+    onTurn: (how) =>
+      void lie(DocNum, (from) => (how === "Flip" ? flip(from) : rotate(from, how, isInMount)), TURNS[how], size),
+    onCrop: async (one, other) => {
+      const isSure =
+        isRectangle(one, other) &&
+        (await ask({
+          title: "Crop to Rectangle?",
+          text: "Only this part shows then, in the Windows app too. The file stays whole: Size/Rotation in the … menu removes the crop again.",
+          yes: "Crop",
+        }));
+      // The rectangle was drawn on the image as it lay then.
+      const drawnOn = lieOf(document);
+      const make = (from: Lie) =>
+        from.DegreesRotated === drawnOn.DegreesRotated && from.IsFlipped === drawnOn.IsFlipped
+          ? crop(from, one, other)
+          : { why: "Somebody has turned the image meanwhile. Draw the rectangle again." };
+      return isSure && lie(DocNum, make, "Crop", size);
+    },
+    ...(isInMount && {
+      whyNoCrop: "Crop is for single images. How much of an image shows in its slot: Size/Rotation in the … menu.",
+    }),
+  };
+}
+
 /** The small picture until the full one is there, and words so that nobody reads from it. */
 function FirstLook({ view }: { view: View }) {
   const { Document: document } = view;
@@ -101,24 +166,13 @@ function FirstLook({ view }: { view: View }) {
   return (
     <>
       {small.is === "here" && (
-        // The viewer shows an X-ray whole, a photo is shown cropped: nothing jumps when the full one comes.
-        <Still
-          picture={small.value}
-          document={document}
-          isWhole={document.ImgType !== "Photo"}
-          label={`${nameOfDocument(view)}, small`}
-        />
+        <Still picture={small.value} document={document} label={`${nameOfDocument(view)}, small`} />
       )}
       <p role="status" className={styles.loading}>
         Loading full image
       </p>
     </>
   );
-}
-
-function storedTurn({ IsFlipped, DegreesRotated = 0 }: View["Document"]): Orientation {
-  const turn = (((Math.round(DegreesRotated / 90) * 90) % 360) + 360) % 360;
-  return { turn: turn as Turn, flipped: IsFlipped === true };
 }
 
 function Gray({
@@ -140,12 +194,7 @@ function Gray({
   const drawn = useMemo(() => drawnFilters(filters), [filters]);
   useKeys([{ keys: "O", does: "The image without what Enhance does, until the next click", run: toggleOriginal }]);
 
-  const stored = storedTurn(view.Document);
-  const version = JSON.stringify(stored);
-  const [changed, setChanged] = useState<{ from: string; turn: Orientation } | null>(null);
-  // When somebody stores another turn, that one shows, and not what was tried here on the old one.
-  const turned = changed?.from === version ? changed.turn : stored;
-  const isChanged = JSON.stringify(turned) !== version;
+  const turning = useTurning(view, enhancing, image);
   const scale = view.Drawings.find((drawing) => drawing.DrawType === "ScaleValue")?.DrawingSegment ?? "";
   const shown = useMemo((): ViewerImage => {
     // Only a scale that somebody has set counts. A file's own is measured at the sensor and not at the tooth.
@@ -155,12 +204,7 @@ function Gray({
   }, [image, scale]);
   return (
     <div className={styles.picture}>
-      <Notes notes={notShownOf(view, true)} />
-      {isChanged && (
-        <Bar kind="info" actions={<Button onPress={() => setChanged(null)}>As it is stored</Button>}>
-          Turned for looking only. That isn't saved.
-        </Bar>
-      )}
+      <Notes notes={notShownOf(view)} />
       <div className={`${styles.stage} ${onPicture}`}>
         {isOriginal && (
           <p role="status" className={styles.original}>
@@ -171,13 +215,10 @@ function Gray({
           image={shown}
           label={label}
           isPlain={isSmall}
-          settings={{ ...turned, window: look.window, filters: drawn }}
-          {...(why && { readOnlyReason: why })}
-          onSettings={({ window, turn, flipped }, isSettled) => {
-            if (turn !== turned.turn || flipped !== turned.flipped)
-              setChanged({ from: version, turn: { turn, flipped } });
-            else void choose({ window, filters }, isSettled);
-          }}
+          settings={{ ...lieInViewer(view.Document, image), window: look.window, filters: drawn }}
+          turning={turning}
+          readOnlyReason={why}
+          onWindow={(window, isSettled) => void choose({ window, filters }, isSettled)}
         />
       </div>
     </div>
@@ -192,20 +233,15 @@ const counted = (count: number, one: string, many: string) =>
   count === 0 ? "" : `${count} ${count === 1 ? one : many}`;
 
 /** What the Windows app shows of this image and this page doesn't yet. It must be said, or somebody takes it for not being there. */
-export function notShownOf({ Document: document, Drawings, IsPairOfAnotherPatient }: View, isGray: boolean): string[] {
+export function notShownOf({ Drawings, IsPairOfAnotherPatient }: View): string[] {
   const findings = Drawings.filter((drawing) => drawing.Finding).length;
   const drawings = Drawings.filter((drawing) => !drawing.Finding && drawing.DrawType !== "ScaleValue").length;
   const missing = [
     counted(drawings, "drawing", "drawings"),
     counted(findings, "finding of the image analysis", "findings of the image analysis"),
   ].filter(Boolean);
-  const { CropW = 0, CropH = 0, DegreesRotated = 0 } = document;
   return [
     missing.length > 0 ? `Not shown here yet: ${missing.join(", ")}. The Windows app shows them.` : "",
-    isGray && CropW > 0 && CropH > 0 ? "This image is cropped in the Windows app. Here all of it shows." : "",
-    isGray && DegreesRotated % 90 !== 0
-      ? `It is turned by ${DegreesRotated}° in the Windows app. Here it is turned by the nearest quarter.`
-      : "",
     IsPairOfAnotherPatient
       ? "The other image of this pair is filed with another patient, so it isn't offered here."
       : "",

@@ -21,12 +21,13 @@ import { Empty, Loading } from "../../../ui/States";
 import { fileKindOf } from "../answers";
 import { dayOf } from "../categories";
 import { Enhance } from "../Enhance";
-import { fullPicture, type Shown } from "../full";
+import { fullPicture, type Shown, useOpenSize } from "../full";
 import { DocumentContent } from "../Item";
 import { MoreOf } from "../ItemHead";
 import { partsOf } from "../layout";
 import { NoteAndSignature } from "../NoteAndSignature";
 import { Query } from "../Query";
+import { SizeRotation } from "../SizeRotation";
 import { teethWords } from "../teeth";
 import { useEnhance } from "../useEnhance";
 import styles from "./viewer.module.css";
@@ -155,9 +156,30 @@ function One({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }
     { Path: { MountNum: Place?.MountNum ?? 0 } },
     { shown: { PatNums: [patNum] }, isOn: false },
   ).data?.data;
-  const back: MenuEntry[] = [
+  const size = useOpenSize(view);
+  const slot = mount?.Items.find((item) => Place && item.MountItemNum === document.MountItemNum);
+  const isBeside = slot !== undefined && (slot.ItemOrder ?? 0) < 1;
+  const [isSizing, setSizing] = useState(false);
+  const sizing = useRef<HTMLFormElement>(null);
+  const toSize = () => {
+    flushSync(() => setSizing(true));
+    sizing.current?.querySelector("input")?.focus();
+  };
+  const whyNoSize = !size
+    ? "The image isn't here yet."
+    : Place && !slot
+      ? "The mount isn't read yet."
+      : isBeside
+        ? "This image is in no slot of its mount."
+        : undefined;
+  const first: MenuEntry[] = [
     { text: "Undo", icon: "undo", keys: "Ctrl+Z", onSelect: undo, why: canUndo ? undefined : "Nothing to take back." },
     { text: "Redo", keys: "Ctrl+Y", onSelect: redo, why: canRedo ? undefined : "Nothing was taken back." },
+    {
+      text: "Size/Rotation",
+      onSelect: toSize,
+      why: whyNoSize,
+    },
   ];
   return (
     <div className={styles.page}>
@@ -172,7 +194,7 @@ function One({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }
               </Button>
             )}
             <Button onPress={() => router.history.push(list)}>{Place ? "The whole mount" : "All images"}</Button>
-            <MoreOf view={view} first={canEnhance ? back : []} />
+            <MoreOf view={view} first={canEnhance ? first : []} />
           </>
         }
       >
@@ -189,9 +211,19 @@ function One({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }
           </div>
           <NoteAndSignature view={view} />
         </div>
-        {canEnhance && isOpen && (
+        {canEnhance && (isOpen || isSizing) && (
           <div className={styles.side}>
-            <Enhance view={view} mount={mount} enhancing={enhancing} box={controls} />
+            {isSizing && size && (!Place || slot) && (
+              <SizeRotation
+                document={document}
+                image={size}
+                slot={slot ? { width: slot.Width ?? 0, height: slot.Height ?? 0 } : null}
+                enhancing={enhancing}
+                onClose={() => setSizing(false)}
+                box={sizing}
+              />
+            )}
+            {isOpen && <Enhance view={view} mount={mount} enhancing={enhancing} box={controls} />}
           </div>
         )}
       </div>
