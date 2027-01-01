@@ -189,6 +189,35 @@ test("a payer's card is charged for the payment that is entered, and its answer 
   expect(of("POST /cardtransactions/Start")).toHaveLength(1);
 });
 
+test.each([
+  ["a type", { ClaimPaymentPickStatementType: "1" }, ["DepositSlips"], null, "Payment type is required."],
+  [
+    "the date of its deposit",
+    { ShowAutoDeposit: "1" },
+    ["DepositSlips"],
+    "",
+    "Please enter a valid Auto Deposit Date.",
+  ],
+  ["the right to its deposit", { ShowAutoDeposit: "1" }, [], null, /^You need the permission "[^"]+"\.$/],
+] as const)("no card of a payer is charged while Save still needs %s", async (_, prefs, more, depositDate, said) => {
+  const { of } = open(address, { has: [...has, ...more], prefs });
+  await grid("Insurance payments");
+  press("Add");
+  const panel = await screen.findByRole("complementary", { name: "Add insurance payment" });
+  const type = (label: RegExp, value: string) =>
+    fireEvent.change(within(panel).getByLabelText(label), { target: { value } });
+  type(/^Carrier Name/, "Sample Insurance");
+  type(/^Amount/, "344");
+  if (depositDate !== null) type(/^Deposit Date/, depositDate);
+  press("Charge card...", panel);
+  await within(panel).findByText(said);
+  expect(screen.queryByText("Card company")).toBeNull();
+  // Save says the same.
+  press("Save", panel);
+  within(panel).getByText(said);
+  expect([...of("POST /cardtransactions/Start"), ...of("POST /claimpayments")]).toEqual([]);
+});
+
 test("a payer's card whose end nobody knows is said at the payment, and charged again only by who says so", async () => {
   const sent = {
     ...{ CardTransactionNum: 5, Reference: "r5", Kind: "Sale", Source: "EdgeExpressCNP", State: "InDoubt" },

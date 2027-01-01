@@ -66,17 +66,13 @@ export function EditPayment({
     setForm({ ...form, ...more });
     setFault(null);
   };
-  const save = async (): Promise<boolean> => {
-    setWrong(null);
+  const isFaulty = (): boolean => {
     const found = rules.faultOf(form, settings, payment);
     setFault(found);
-    if (found) return false;
-    const fields = rules.missingOf(form, settings, payment);
-    if (fields.length > 0) {
-      const isSure = await ask({ title: "Something is missing", text: rules.missingQuestion, yes: "Save anyway" });
-      setLacking(fields);
-      if (!isSure) return false;
-    }
+    return found !== null;
+  };
+  /** For all that Save writes, a deposit with the payment too. */
+  const isPermitted = (): boolean => {
     for (const { permission, day } of rules.permissionsOf(form, settings, payment, isNew || !payment)) {
       const { needs, why } = missing(permission, day ? { day } : {});
       if (needs || why) {
@@ -84,6 +80,18 @@ export function EditPayment({
         return false;
       }
     }
+    return true;
+  };
+  const save = async (): Promise<boolean> => {
+    setWrong(null);
+    if (isFaulty()) return false;
+    const fields = rules.missingOf(form, settings, payment);
+    if (fields.length > 0) {
+      const isSure = await ask({ title: "Something is missing", text: rules.missingQuestion, yes: "Save anyway" });
+      setLacking(fields);
+      if (!isSure) return false;
+    }
+    if (!isPermitted()) return false;
     const question = rules.amountQuestion(form, payment);
     if (question && !(await ask({ title: "Another amount?", text: question, yes: "Continue" }))) return false;
     const isMissing = fields.length > 0;
@@ -120,6 +128,9 @@ export function EditPayment({
     return missing(permission, { day: card.day });
   };
   const charge = async () => {
+    setWrong(null);
+    // The same as before Save, or a card is charged for a payment that nobody can save.
+    if (isFaulty() || !isPermitted()) return;
     const before = isCharged
       ? "A card was charged for this payment already. The payer pays twice then, and a charge is not taken back."
       : isOpenCard
