@@ -637,8 +637,7 @@ The address carries the view: `/patients/912/account?family=1&from=2027-01-01&to
 
 Until its phase a button stands in its place and says that it comes later.
 
-**Built:** all but the following. **Not here yet**, each says so where it stands: Add Multiple,
-Service Date View Window (its entries open `/patients/912/service-dates` in a tab of its own as soon as that page is there), Get CareCredit Self-Service Link, the entries for attachments in the menu of a claim's row, and quick notes in the two notes.
+**Built:** all but the following. **Not here yet**, each says so where it stands: Service Date View Window (its entries open `/patients/912/service-dates` in a tab of its own as soon as that page is there), Get CareCredit Self-Service Link, the entries for attachments in the menu of a claim's row, and quick notes in the two notes.
 
 ## 7. Where each old function went
 

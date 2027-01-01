@@ -116,7 +116,7 @@ export function ServiceDates({
     return asMenu(entryActions(chosenEntries, lists, { isByServiceDate: true }), missing, {
       "service-date-view": onLedger,
       "service-date-window": onServiceWindow,
-      "add-adjustment": chosenEntries.length > 1 ? undefined : () => onAdjust(chosenEntries),
+      "add-adjustment": () => onAdjust(chosenEntries),
       refund: () => onRefund(chosenEntries),
       ...chargeRuns(chosenEntries, charges),
     });

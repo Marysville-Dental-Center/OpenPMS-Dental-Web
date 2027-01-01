@@ -168,10 +168,10 @@ function Shown({
   }, []);
   const router = useRouter();
   const tell = useTell();
-  const adjust = useAdjust(PatNum);
   const payment = usePayment(PatNum);
   const { open, close } = useSidePanel();
   const who = nameLF(people.get(PatNum));
+  const adjust = useAdjust(PatNum, who);
   const repeat = (RepeatChargeNum?: number) => {
     const day = lists.isOn("BillingUseBillingCycleDay") ? Math.max(billingDay ?? 1, 1) : null;
     const given = { PatNum, who, billingDay: day, lists, onClose: close };
@@ -268,6 +268,7 @@ function Shown({
               "repeating-charge": () => repeat(),
               cards: () => router.history.push(`/patients/${PatNum}/cards`),
               adjustment: () => adjust(marked.current),
+              "several-adjustments": () => adjust(marked.current, { isMany: true }),
               "sales-tax-adjustment": () => void quick.applyTax(marked.current),
               "quick-procs": openQuick,
               "sales-tax": () => void addTax(),

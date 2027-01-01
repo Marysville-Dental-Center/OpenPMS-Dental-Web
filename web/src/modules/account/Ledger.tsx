@@ -166,8 +166,7 @@ export function Ledger({
     return asMenu(entryActions(chosenEntries, lists), missing, {
       "service-date-view": onServiceDates,
       "service-date-window": onServiceWindow,
-      // Of several procedures it is Add Multiple, which isn't here yet.
-      "add-adjustment": chosenEntries.length > 1 ? undefined : () => onAdjust(chosenEntries),
+      "add-adjustment": () => onAdjust(chosenEntries),
       refund: () => onRefund(chosenEntries),
       ...chargeRuns(chosenEntries, charges),
     });

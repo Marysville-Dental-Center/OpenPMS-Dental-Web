@@ -13,7 +13,7 @@ import { AdjustmentForm } from "./AdjustmentForm";
 import { type Given, title } from "./rules";
 
 /** The lists that only the form needs, beside those of the account. */
-const useNeeded = () => {
+export const useNeeded = () => {
   const own = useAccountLists();
   const more = useLists(
     "Prefs",

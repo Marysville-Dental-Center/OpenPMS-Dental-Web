@@ -39,6 +39,12 @@
 - **Delete** asks once.
 - **Somebody else changed it meanwhile:** who has typed nothing sees the change by itself. Otherwise a bar says so, and **Show the change** begins again with what is stored. Nothing is saved over it.
 
+## Add Multiple
+
+From **Adjustment > Add Multiple** of the account, and from Add Adjustment for several procedures: a wide panel with the patient's completed procedures that have something left, those selected in the account ticked (`getAccountCharges`, with what insurance paid too much counted whole). The **Credit Filter** is as in Attach; without credits all show. Type, **Fixed Amount**, **% of Remaining** or **% of Fee**, date, provider and clinic (**Inherit**: the procedure's, or else the patient's) and note make one adjustment for each ticked procedure, or one that is on none. They stand in the list with what is left then, until **Save** sends all at once (`createAdjustments`). A type with a percent of its own brings it along. Save with an empty list adds what stands in the form first.
+
+Said before anything is added: what is missing, a procedure of an ortho case, and what the preference `AdjustmentBlockNegativeExceedingPatPortion` says of an adjustment that takes off more than is left.
+
 ## Operations
 
 | Operation | For | Permission |
@@ -57,8 +63,7 @@ Without the permission a stored one can be read, and the panel names what is mis
 
 | | Why |
 |---|---|
-| Add Multiple (`FormAdjustMulti`), and Add Adjustment for several procedures | Comes later; the menu says so |
-| Apply Sales Tax | Comes with the saves of [the page Account](account.md) |
+| In Add Multiple: **Update** of adjustments in the list | They are deleted there and added again |
 
 ## Related
 

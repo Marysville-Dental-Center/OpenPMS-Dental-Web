@@ -3,6 +3,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../../api/client";
 import { PracticeTime } from "../../../app/clock";
@@ -13,6 +14,7 @@ import { type PanelInputs, useOpenPanel } from "../../../app/panels";
 import { AskProvider } from "../../../ui/Dialog";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import "../panels/adjustment";
+import { ManyAdjustments } from "./ManyAdjustments";
 
 giveSizes();
 vi.setConfig({ testTimeout: 20_000 });
@@ -186,15 +188,13 @@ function Opener({ inputs }: { inputs: PanelInputs["adjustment"] }) {
   );
 }
 
-async function opened(inputs: PanelInputs["adjustment"]) {
+function show(shown: ReactNode) {
   const root = createRootRoute({
     component: () => (
       <PracticeTime>
         <AskProvider>
           <NoticeProvider>
-            <SidePanelProvider>
-              <Opener inputs={inputs} />
-            </SidePanelProvider>
+            <SidePanelProvider>{shown}</SidePanelProvider>
           </NoticeProvider>
         </AskProvider>
       </PracticeTime>
@@ -206,6 +206,10 @@ async function opened(inputs: PanelInputs["adjustment"]) {
       <RouterProvider router={router as never} />
     </QueryClientProvider>,
   );
+}
+
+async function opened(inputs: PanelInputs["adjustment"]) {
+  show(<Opener inputs={inputs} />);
   fireEvent.click(await screen.findByRole("button", { name: "Open" }));
   // While it loads the panel is another element.
   await screen.findByLabelText("Note");
@@ -367,4 +371,49 @@ test("where links are enforced provider stays the procedure's, until somebody wi
   expect(panel.textContent).toContain("so provider should not be edited");
   await act(async () => press("Edit Anyway"));
   expect(panel.textContent).not.toContain("should not be edited");
+});
+
+const onClose = vi.fn();
+const many = async (ProcNums: number[]) => {
+  onClose.mockClear();
+  show(<ManyAdjustments PatNum={912} who="Demo, Ines" ProcNums={ProcNums} screens={() => []} onClose={onClose} />);
+  return within(await screen.findByRole("table", { name: "Procedures" }));
+};
+const pickType = async (name: RegExp) => {
+  fireEvent.click(screen.getByRole("combobox", { name: /^Type/ }));
+  fireEvent.click(await screen.findByRole("option", { name }));
+};
+
+test("Add Multiple: what is selected is ticked; the percent of a type comes by itself, and all are saved together", async () => {
+  const table = await many([7]);
+  expect((table.getByRole("checkbox", { name: /EX001/ }) as HTMLInputElement).checked).toBe(true);
+  await expectNoAxeFaults(document.body);
+  press("Add");
+  await screen.findByText("Please pick an adjustment type.");
+  await pickType(/Cash discount/);
+  expect((screen.getByLabelText(/^Percent/) as HTMLInputElement).value).toBe("10");
+  press("Add");
+  await table.findByText("-32.00");
+  expect(table.getByText("6.80")).toBeTruthy();
+  press("Save");
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(saves()).toHaveLength(1);
+  expect(saves()[0]).toMatchObject({
+    path: "/adjustments/Many",
+    body: { PatNum: 912, CountCredits: "Allocated", Items: [{ ProcNum: 7, AdjAmt: -32, AdjType: 3, ProvNum: 91 }] },
+  });
+});
+
+test("Add Multiple: more than is left is asked about, where the practice wants that, and stays out with No", async () => {
+  prefs = { ...prefs, AdjustmentBlockNegativeExceedingPatPortion: "0" };
+  const table = await many([7]);
+  await pickType(/Courtesy discount/);
+  type(screen.getByRole("textbox", { name: /^Amount/ }), "50");
+  press("Save");
+  const dialog = await screen.findByRole("dialog", { name: "Overpaid Procedure Warning" });
+  expect(dialog.textContent).toContain("Remaining amount on 1 procedure(s) is negative. Continue?");
+  fireEvent.click(within(dialog).getByRole("button", { name: "No" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(saves()).toEqual([]);
+  expect(table.queryByText("-50.00")).toBeNull();
 });

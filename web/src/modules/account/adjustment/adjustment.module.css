@@ -110,3 +110,37 @@
   text-align: right;
   white-space: nowrap;
 }
+
+.scroll {
+  max-height: 22rem;
+  overflow: auto;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner);
+}
+
+.many {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.many th,
+.many td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--stroke);
+  text-align: left;
+}
+
+.many th {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: var(--normal);
+}
+
+.many .number {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.added td {
+  color: var(--text-secondary);
+}
