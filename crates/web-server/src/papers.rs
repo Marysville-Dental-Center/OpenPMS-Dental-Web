@@ -483,7 +483,8 @@ async fn eform_paper(State(app): Shared, Path(form): Path<i64>, headers: HeaderM
             place.insert(name_of(&app, &session, named).await?);
         }
     }
-    let today = said.server_date_time.get(..10).unwrap_or_default();
+    let clock = practice::clock(&app, &session, &said.server_date_time).await?;
+    let today = clock.get(..10).unwrap_or_default();
     let paper = form.paper(&eform::Around { today, space: (space("EformsSpaceBelowEachField"), space("EformsSpaceToRightEachField")), names })?;
     // All that decides how it looks is in it.
     let mark = mark_of(format!("{paper:?}").as_bytes());

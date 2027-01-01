@@ -641,7 +641,7 @@ async fn an_electronic_form_is_printed_as_it_shows() {
     let trial = signed_in().await;
     trial.says(
         "/preferences",
-        json!({ "Items": [{ "PrefName": "EformsSpaceBelowEachField", "ValueString": "10" }], "ServerDateTime": "2027-01-31T08:00:00-08:00" }),
+        json!({ "Items": [{ "PrefName": "EformsSpaceBelowEachField", "ValueString": "10" }], "ServerDateTime": "2027-02-01T04:00:00.120Z" }),
     );
     trial.says("/patients/913", json!({ "FName": "Pat", "LName": "Example" }));
     trial.says("/inssubs/31", json!({ "InsSubNum": 31, "PlanNum": 7, "Subscriber": 913 }));
@@ -699,6 +699,34 @@ async fn an_electronic_form_is_printed_as_it_shows() {
     trial.says("/eforms/5/Whole", other);
     assert_eq!(code(trial.paper("/app/papers/EForms/5", None).await).await, is(422, "paper_layout"));
     assert_eq!(code(trial.paper("/app/papers/EForms/6", None).await).await, is(404, "not_found"));
+}
+
+#[tokio::test]
+async fn an_age_counts_by_the_practices_day_and_once_it_is_signed_by_the_forms() {
+    let trial = signed_in().await;
+    // In the practice it is still January 31.
+    trial.says("/preferences", json!({ "Items": [], "ServerDateTime": "2027-02-01T04:00:00.120Z" }));
+    let field = |number: i32, kind: &str, label: &str, answer: &str, condition: &str| {
+        let parent = if condition.is_empty() { "" } else { "Birthdate" };
+        json!({ "EFormFieldNum": number, "FieldType": kind, "ValueLabel": label, "ValueString": answer, "ConditionalParent": parent, "ConditionalValue": condition })
+    };
+    let asks_guardian = async |birthdate: &str, is_signed: bool| {
+        let fields = [
+            field(1, "DateField", "Birthdate", birthdate, ""),
+            field(2, "TextField", "Guardian", "Pat Example", "<18"),
+            field(3, "SigBox", "Sign here", if is_signed { "0abc" } else { "" }, ""),
+        ];
+        let form = json!({ "Description": "Consent", "DateTimeShown": "2026-01-05T08:00:00-08:00", "MaxWidth": 600 });
+        let signatures = json!([{ "EFormFieldNum": 3, "IsSigned": is_signed, "Valid": if is_signed { json!(false) } else { Value::Null } }]);
+        trial.says("/eforms/5/Whole", json!({ "EForm": form, "Fields": fields, "Signatures": signatures }));
+        let answer = trial.paper("/app/papers/EForms/5", None).await;
+        assert_eq!(answer.status(), StatusCode::OK);
+        let pdf = Document::load_mem(&to_bytes(answer.into_body(), usize::MAX).await.expect("a whole file")).expect("a PDF");
+        pdf.extract_text(&[1]).expect("its text").contains("Guardian")
+    };
+    assert!(asks_guardian("2/1/2009", false).await, "18 tomorrow");
+    assert!(!asks_guardian("1/31/2009", false).await, "18 today");
+    assert!(asks_guardian("1/31/2009", true).await, "17 when it was signed");
 }
 
 /// A patient with a chart of four entries, and what is asked around it.
@@ -778,7 +806,7 @@ async fn the_day_report_names_the_clinic_of_its_work() {
     assert!(without.contains("ExampleDental") && !without.contains("north"), "this practice has no clinics");
     let clinics = [("PracticeTitle", "Example Dental"), ("EasyHideHospitals", "0"), ("EasyNoClinics", "0")];
     let clinics: Vec<_> = clinics.into_iter().map(|(name, value)| json!({ "PrefName": name, "ValueString": value })).collect();
-    trial.says("/preferences", json!({ "Items": clinics, "ServerDateTime": "2027-01-31T08:00:00-08:00" }));
+    trial.says("/preferences", json!({ "Items": clinics, "ServerDateTime": "2027-02-01T04:00:00.120Z" }));
     assert!(text().await.contains("ExampleDental,north"));
 }
 
