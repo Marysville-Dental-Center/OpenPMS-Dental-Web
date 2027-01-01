@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// A series as the page hears of it, and what somebody orders. While this is in the page, the series counts as shown.
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { ApiError } from "../../../api/client";
+import { type Order, openSeries, order } from "../../../api/helper";
+import { became } from "./order";
+import { type Heard, hear, isJustFiled, nothingTold, type Told } from "./told";
+
+/** So long a button rests after it was pressed: a second click that comes by itself must not be a second order. End twice means more than once. */
+const REST = 1_500;
+/** So long the helper has to answer to an order. */
+const ANSWER = 8_000;
+
+export interface Series {
+  told: Told;
+  /** Something was pressed just now, and the helper hasn't answered yet. */
+  isBusy: boolean;
+  /** What became of the last order, when it isn't what was wanted. */
+  trouble: { does: Order["does"]; is: "lost" | "notTold" | "passed" | "silent"; error?: unknown } | null;
+  /** Tells the helper. Once: nothing is ever sent again by itself. False: it wasn't told, or nobody knows. */
+  press: (what: Order) => Promise<boolean>;
+  forget: () => void;
+}
+
+export function useSeries(series: string, onFiled: (slot: number | null) => void): Series {
+  const [told, dispatch] = useReducer(hear, nothingTold);
+  const [isResting, setResting] = useState(false);
+  const [waiting, setWaiting] = useState<Extract<Order, { does: "target" }> | null>(null);
+  const [trouble, setTrouble] = useState<Series["trouble"]>(null);
+  const last = useRef({ told, onFiled });
+  last.current.onFiled = onFiled;
+  const isUnderWay = useRef(false);
+
+  useEffect(() => {
+    last.current.told = nothingTold;
+    const take = (heard: Heard) => {
+      const before = last.current.told;
+      last.current.told = hear(before, heard);
+      dispatch(heard);
+      if (isJustFiled(before, heard) && heard.is === "line" && heard.line.Is === "Image")
+        last.current.onFiled(heard.line.Slot?.MountItemNum ?? null);
+    };
+    return openSeries(series, {
+      opened: () => take({ is: "opened" }),
+      broken: () => take({ is: "broken" }),
+      gone: () => take({ is: "gone" }),
+      line: (line) => take({ is: "line", line }),
+    });
+  }, [series]);
+
+  const { now, isNow } = told;
+  useEffect(() => {
+    if (!waiting) return;
+    const is = isNow && now?.Is === "State" ? became(waiting, now) : now && now.Is !== "State" ? "done" : null;
+    if (is) {
+      setWaiting(null);
+      if (is === "passed") setTrouble({ does: "target", is });
+      return;
+    }
+    const timer = setTimeout(() => {
+      setWaiting(null);
+      setTrouble({ does: "target", is: "silent" });
+    }, ANSWER);
+    return () => clearTimeout(timer);
+  }, [waiting, now, isNow]);
+
+  const press = useCallback(
+    async (what: Order) => {
+      // Two clicks in the same moment, before the button has gone to rest.
+      if (isUnderWay.current) return false;
+      isUnderWay.current = true;
+      setResting(true);
+      setTrouble(null);
+      const rested = new Promise((done) => setTimeout(done, REST));
+      try {
+        await order(series, what);
+        if (what.does === "target") setWaiting(what);
+        return true;
+      } catch (error) {
+        const isRefused = error instanceof ApiError && error.status < 500;
+        setTrouble({ does: what.does, is: isRefused ? "notTold" : "lost", error });
+        return false;
+      } finally {
+        void rested.then(() => {
+          isUnderWay.current = false;
+          setResting(false);
+        });
+      }
+    },
+    [series],
+  );
+  const forget = useCallback(() => setTrouble(null), []);
+  return { told, isBusy: isResting || waiting !== null, trouble, press, forget };
+}

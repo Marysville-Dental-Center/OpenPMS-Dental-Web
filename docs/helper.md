@@ -299,11 +299,13 @@ log.
 | Filed | "Slot 3 is filed", with a sound |
 | Ended without an image | "**Do not expose again** until you have looked at it. The sensor's software ended without an image: *reason*" |
 | Held | "**Do not expose.** The sensor's software may still hold an image for slot 7". If the source can hand it over again: **Ask for the image again**, then **Go on without it**. If not: "Look for it in the sensor's own software on this computer. If it is there, save it there and import it here", with **Import** and **Go on without it**, neither of them filled, so that nobody goes on by habit |
-| Not stored | "**Do not expose.** The image couldn't be saved", **Try again**, **Give it up** |
+| Not stored | "**Do not expose.** The image couldn't be saved", **Try again**. **Give it up** stands only in the helper's own window, as the image is then gone; the page says so |
 | The sensor's software doesn't answer | "**Do not expose.** The sensor's software doesn't answer", said again every 30 seconds, and **End it; an image it holds may be lost** |
 | An image came after a stop, or one more than asked for | "An image for slot 3 waits", at once and on the slot itself: it isn't in the slot, and the slot isn't empty either |
 | Rows are missing, or the image came over the pipe damaged | "**Do not expose again yet**. The image is incomplete". It is kept |
 | The sensor is unplugged or offline while it is waited for, if the source reports it | "The sensor isn't there", until the source says anything else: some never say that it is back |
+| The sensor handed earlier images over again, after **Ask for the image again** | "**Do not expose again yet.** The sensor's software has handed earlier images over again", with the way to the unassigned ones and **Go on without it** |
+| No connection, in the page | "No connection", and what was heard last as the past, never as "ready". A "do not expose" stays. Nothing can be pressed until the helper has said anew how things stand |
 | Stopping | "Waiting for the sensor's software to finish" |
 
 **The most important words are "do not expose again".** Each failure after an exposure begins with them, as the first thing people do is to repeat it.
