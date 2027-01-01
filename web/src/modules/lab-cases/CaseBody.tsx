@@ -268,6 +268,7 @@ function Order({
       </Fields>
       <div ref={box}>
         <NoteField
+          kind="Lab"
           label="Instructions"
           rows={4}
           readOnly={isLocked}

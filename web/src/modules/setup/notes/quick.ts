@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Quick paste notes as the whole list that is saved (FrmQuickPaste.xaml.cs, FrmQuickPasteCat.xaml.cs, FrmQuickPasteNoteEdit.xaml.cs).
 import type { Schemas } from "../../../api/types";
+import { kindNames } from "../../../app/quickTexts";
 
 export interface Note {
   /** 0 for a new one. */
@@ -16,18 +17,10 @@ export interface Category {
   notes: readonly Note[];
 }
 
-const names = [
-  "None Procedure Appointment CommLog Adjustment Claim Email InsPlan Letter MedicalSummary ServiceNotes MedicalHistory",
-  "MedicationEdit MedicationPat PatAddressNote Payment PayPlan Query Referral Rx FinancialNotes ChartTreatment",
-  "MedicalUrgent Statement Recall Popup TxtMsg Task Schedule TreatPlan ClaimCustomTrack AutoNotePrompt JobManager ReadOnly",
-  "Lab Equipment Etrans834Import InCaseOfEmergency ProviderSearchFilter ProgramLink PhoneEmpDefaultStatus WebChat FAQ Sheets",
-]
-  .join(" ")
-  .split(" ");
 /** Nobody but the makers of Open Dental had a use for these. */
 const unused = new Set(["JobManager", "ProviderSearchFilter", "PhoneEmpDefaultStatus", "WebChat", "FAQ"]);
 /** In the order of their numbers, which are what is stored. */
-export const types: readonly { value: number; text: string }[] = names
+export const types: readonly { value: number; text: string }[] = kindNames
   .map((name, value) => ({ value, text: name }))
   .filter(({ text }) => !unused.has(text));
 

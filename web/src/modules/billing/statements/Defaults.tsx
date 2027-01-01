@@ -225,6 +225,7 @@ function Form({
             />
           )}
           <NoteField
+            kind="Statement"
             label="General Message"
             hint="Besides dunning and appointment messages"
             value={message("BillingDefaultsNote")}
@@ -232,6 +233,7 @@ function Form({
             onChange={setMessage("BillingDefaultsNote")}
           />
           <NoteField
+            kind="Statement"
             label="Invoice Note"
             rows={2}
             value={message("BillingDefaultsInvoiceNote")}
@@ -261,6 +263,7 @@ function Form({
               onChange={setMessage("BillingEmailSubject")}
             />
             <NoteField
+              kind="Statement"
               label="Body"
               hint="[nameF], [nameFL] and [PatNum] stand for the patient."
               value={message("BillingEmailBodyText")}

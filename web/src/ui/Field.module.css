@@ -143,9 +143,36 @@ select.input:disabled {
   font-variant-numeric: tabular-nums;
 }
 
+.area {
+  position: relative;
+  width: 100%;
+}
+
 .note {
+  display: block;
   padding-block: var(--space-1);
   resize: vertical;
+}
+
+/* At the right end of the label's line, or within the note where it has none to see */
+.help {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 2px);
+  font-size: var(--text-small);
+}
+
+.within .help {
+  top: 2px;
+  right: 0.375rem;
+  bottom: auto;
+  border-radius: var(--corner-field);
+  background: var(--surface-raised);
+  opacity: 0;
+}
+
+.within:is(:hover, :focus-within) .help {
+  opacity: 1;
 }
 
 .hint {

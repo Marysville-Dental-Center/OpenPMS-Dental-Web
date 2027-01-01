@@ -9,6 +9,7 @@ import {
   useLocation,
 } from "@tanstack/react-router";
 import { Suspense } from "react";
+import { NoteHelp } from "../ui/noteHelp";
 import { Loading } from "../ui/States";
 import { pageParts } from "./built";
 import { ClinicProvider } from "./clinicHere";
@@ -16,6 +17,7 @@ import { PracticeTime } from "./clock";
 import { DoubtProvider } from "./doubt";
 import { MenuPage } from "./MenuPage";
 import { NoPage, NotBuilt, Where } from "./NotBuilt";
+import { NoteTools } from "./NoteTools";
 import { NoticeProvider } from "./notice";
 import { SidePanelProvider } from "./panel";
 import { PatientProvider } from "./patient";
@@ -31,7 +33,9 @@ const root = createRootRoute({
           <PatientProvider asksFirst>
             <NoticeProvider>
               <DoubtProvider>
-                <Shell />
+                <NoteHelp value={NoteTools}>
+                  <Shell />
+                </NoteHelp>
               </DoubtProvider>
             </NoticeProvider>
           </PatientProvider>

@@ -537,7 +537,14 @@ export function AdjustmentForm({
             <Fault text={shown.procedure} />
           </div>
         </Card>
-        <NoteField label="Note" rows={3} value={draft.note} readOnly={readOnly} onChange={(note) => change({ note })} />
+        <NoteField
+          kind="Adjustment"
+          label="Note"
+          rows={3}
+          value={draft.note}
+          readOnly={readOnly}
+          onChange={(note) => change({ note })}
+        />
         {stored?.DateEntry && (
           <Facts facts={[{ name: "Entry Date", value: shortDate(stored.DateEntry.slice(0, 10)) }]} />
         )}

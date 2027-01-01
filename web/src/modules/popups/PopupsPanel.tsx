@@ -220,6 +220,7 @@ function Form({
       {row && <Dates row={row} lists={lists} />}
       {row && !row.IsArchived && began.isOther && <Bar kind="warning">{otherText(row.Description)}</Bar>}
       <NoteField
+        kind="Popup"
         label="Text"
         labelHidden
         value={draft.text}

@@ -499,7 +499,7 @@ function Form({
             />
           )}
         </Fields>
-        <NoteField label="Note" rows={2} value={entry.note} onChange={(note) => change({ note })} />
+        <NoteField kind="Adjustment" label="Note" rows={2} value={entry.note} onChange={(note) => change({ note })} />
         <div className={styles.both}>
           <Button icon="add" onPress={() => void add()}>
             {ticked.length > 1 ? `Add to ${ticked.length} procedures` : "Add"}

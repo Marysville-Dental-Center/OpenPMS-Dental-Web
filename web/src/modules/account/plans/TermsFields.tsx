@@ -180,6 +180,7 @@ export function TermsFields({
         )}
         <div className={styles.note}>
           <NoteField
+            kind="PayPlan"
             label="Note"
             rows={terms.Note.includes("\n") ? 4 : 1}
             value={terms.Note}

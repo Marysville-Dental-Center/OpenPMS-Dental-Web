@@ -78,7 +78,7 @@ export function DraftCharge({
           <TextField label="Interest" align="right" value={showMoney(draft.interest)} readOnly onChange={() => {}} />
         )}
       </Fields>
-      <NoteField label="Note" value={Note} fault={wasTried ? faults.Note : null} onChange={setNote} />
+      <NoteField kind="Adjustment" label="Note" value={Note} fault={wasTried ? faults.Note : null} onChange={setNote} />
     </Panel>
   );
 }

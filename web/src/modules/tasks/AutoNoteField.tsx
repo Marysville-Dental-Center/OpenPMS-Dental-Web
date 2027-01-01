@@ -34,7 +34,7 @@ export function AutoNoteField({
         caret.current = caretOf(event.target);
       }}
     >
-      <NoteField {...field} />
+      <NoteField kind="Task" {...field} />
       {!readOnly && (
         <div className={styles.line}>
           <Button aria={{ "aria-label": `Auto Note, ${label}` }} onPress={() => onAutoNote({ insert })}>

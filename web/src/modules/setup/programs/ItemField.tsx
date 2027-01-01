@@ -53,7 +53,7 @@ export function ItemField({
       return <p>{item.text}</p>;
     case "text":
       return item.lines ? (
-        <NoteField {...common} rows={item.lines} value={value} onChange={put} />
+        <NoteField kind={null} {...common} rows={item.lines} value={value} onChange={put} />
       ) : (
         <TextField {...common} value={value} onChange={put} />
       );

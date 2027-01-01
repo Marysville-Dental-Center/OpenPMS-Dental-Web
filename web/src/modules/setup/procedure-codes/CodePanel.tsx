@@ -316,6 +316,7 @@ function WithAutoNote({
       }}
     >
       <NoteField
+        kind={label.includes("Claim") ? "Claim" : "Procedure"}
         label={label}
         hint={label === "Completed Note" ? "Goes into the note of the procedure when it is completed" : undefined}
         value={value}

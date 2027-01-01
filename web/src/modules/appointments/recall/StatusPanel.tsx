@@ -164,7 +164,7 @@ export function StatusPanel({
       {hasCommlog && (
         <>
           <ChoiceField label="Mode" value={mode} choices={modes} onChange={setMode} />
-          <NoteField label="Note" rows={3} value={note} onChange={setTyped} />
+          <NoteField kind="CommLog" label="Note" rows={3} value={note} onChange={setTyped} />
         </>
       )}
       <Section title="For">

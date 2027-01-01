@@ -72,7 +72,13 @@ function TreatmentNotePanel({ live }: { live: Live }) {
       isUnsaved={isUnsaved}
       message={form.trouble && <Bar kind="danger">{form.trouble}</Bar>}
     >
-      <NoteField label="Treatment Note" rows={12} value={mine.Treatment} onChange={form.take("Treatment")} />
+      <NoteField
+        kind="ChartTreatment"
+        label="Treatment Note"
+        rows={12}
+        value={mine.Treatment}
+        onChange={form.take("Treatment")}
+      />
       {isTheirs && (
         <Section
           title="Their note"

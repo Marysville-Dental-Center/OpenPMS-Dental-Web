@@ -835,6 +835,7 @@ export function PaymentForm({
               )}
               <div className={styles.note}>
                 <NoteField
+                  kind="Payment"
                   label="Note"
                   rows={fields.PayNote.includes("\n") ? 4 : 1}
                   value={fields.PayNote}

@@ -231,6 +231,7 @@ function OfMedication({
       )}
       <Fields>
         <NoteField
+          kind="MedicationPat"
           label={
             isPrefOn(lists.Prefs, "ShowFeatureEhr") ? "Count, Instructions, and Refills" : "Notes for this Patient"
           }
@@ -365,6 +366,7 @@ function TypedForAll({
     <>
       {trouble && <Bar kind="danger">{trouble}</Bar>}
       <NoteField
+        kind="MedicationEdit"
         label="Medication Notes for all patients"
         labelHidden
         rows={3}
@@ -1117,20 +1119,34 @@ function OfInfo({ medical }: { medical: Ready }) {
     <Entry title="Medical Info" form={form}>
       <Fields>
         <NoteField
+          kind="MedicalUrgent"
           label="Med Urgent"
           rows={2}
           value={mine.MedUrgNote}
           fault={mine.MedUrgNote.length > 255 ? "255 letters at most." : null}
           onChange={(MedUrgNote) => set({ MedUrgNote })}
         />
-        <NoteField label="Medical Summary" rows={4} value={mine.Medical} onChange={(Medical) => set({ Medical })} />
         <NoteField
+          kind="MedicalSummary"
+          label="Medical Summary"
+          rows={4}
+          value={mine.Medical}
+          onChange={(Medical) => set({ Medical })}
+        />
+        <NoteField
+          kind="MedicalHistory"
           label="Medical History - Complete and Detailed (does not show in chart)"
           rows={8}
           value={mine.MedicalComp}
           onChange={(MedicalComp) => set({ MedicalComp })}
         />
-        <NoteField label="Service Notes" rows={3} value={mine.Service} onChange={(Service) => set({ Service })} />
+        <NoteField
+          kind="ServiceNotes"
+          label="Service Notes"
+          rows={3}
+          value={mine.Service}
+          onChange={(Service) => set({ Service })}
+        />
       </Fields>
     </Entry>
   );

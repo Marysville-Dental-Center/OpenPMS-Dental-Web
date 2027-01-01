@@ -130,6 +130,7 @@ export function ReactivationPanel({ row }: { row: Lost }) {
         onChange={form.take("ReactivationStatus")}
       />
       <NoteField
+        kind="Recall"
         label="Administrative Note"
         rows={4}
         value={mine.ReactivationNote}

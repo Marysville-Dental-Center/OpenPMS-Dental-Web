@@ -456,6 +456,7 @@ export function CommlogForm({
           )}
         </div>
         <NoteField
+          kind="CommLog"
           label="Note"
           rows={6}
           value={draft.note}

@@ -355,6 +355,7 @@ export function ReachPanel({
               />
             )}
             <NoteField
+              kind={noun === "Text" ? "TxtMsg" : "Email"}
               label={hasParts ? noun : label}
               rows={noun === "Text" || subject === null ? 4 : 7}
               value={body}

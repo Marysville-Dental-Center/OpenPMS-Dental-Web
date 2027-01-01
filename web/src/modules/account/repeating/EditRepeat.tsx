@@ -271,7 +271,7 @@ function Form({
             onChange={(types) => set({ types })}
           />
         )}
-        <NoteField label="Note" value={mine.Note} onChange={take("Note")} />
+        <NoteField kind="Procedure" label="Note" value={mine.Note} onChange={take("Note")} />
         <CheckField
           label="Copy note to procedure billing note."
           checked={mine.CopyNoteToProc}

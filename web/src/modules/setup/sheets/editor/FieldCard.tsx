@@ -206,6 +206,7 @@ function Words({
   return (
     <div ref={box} className={styles.wide}>
       <NoteField
+        kind={null}
         label="Words"
         rows={5}
         value={text}

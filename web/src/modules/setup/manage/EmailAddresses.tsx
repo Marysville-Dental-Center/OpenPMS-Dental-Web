@@ -487,7 +487,7 @@ function State({ row, isShared }: { row: Address; isShared: boolean }) {
             <li>At the end the browser says that it can't reach a page. That is right so.</li>
             <li>Copy the whole address of that page, and put it here within 10 minutes.</li>
           </ol>
-          <NoteField label="Address of that page" rows={3} value={pasted} onChange={setPasted} />
+          <NoteField kind={null} label="Address of that page" rows={3} value={pasted} onChange={setPasted} />
           <div className={styles.line}>
             <Button kind="primary" busy={complete.isSaving} onPress={() => void finish()}>
               Finish the sign-in

@@ -206,6 +206,7 @@ export function EditAppointment({
   const note = (
     <Card title={noteName} icon="edit">
       <NoteField
+        kind="Appointment"
         label={noteName}
         labelHidden
         rows={4}

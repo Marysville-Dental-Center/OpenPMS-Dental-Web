@@ -301,6 +301,7 @@ Familiar keys stay where the browser lets them be.
 | `Ctrl+K` | Search | |
 | `Alt+1` to `Alt+6` | Appointments, Patients, Tasks, Billing, Reports, CRM | |
 | `Ctrl+S`, in a panel `Ctrl+Enter` too | Save. A panel closes with it | |
+| In a note: `Ctrl+D`, `Ctrl+Q`, `?` with an abbreviation, `Shift+F3` | The day; the Quick Paste Notes; the one with this abbreviation; capitals, small letters, Each Word. **Insert** at the note has the first two without keys | In a browser that closes with `Ctrl+Q` only **Insert** works |
 | `Esc` | Close the panel; asks when something is unsaved | |
 | `Ctrl+Alt+L` | Lock, or switch user on a shared computer | |
 | `?` | The keys of this page | |

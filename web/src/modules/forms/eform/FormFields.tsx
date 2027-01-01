@@ -167,7 +167,11 @@ function OneField(props: FieldsProps & { field: Field }) {
     case "Label":
       return <Rich label={field.ValueLabel} />;
     case "TextField":
-      return IsTextWrap ? <NoteField {...shared} /> : <TextField {...shared} inputMode={keyboardFor(field)} />;
+      return IsTextWrap ? (
+        <NoteField kind={null} {...shared} />
+      ) : (
+        <TextField {...shared} inputMode={keyboardFor(field)} />
+      );
     case "DateField":
       return <DateAnswer {...shared} onWrong={(isWrong) => props.onWrong(key, isWrong)} />;
     case "CheckBox":

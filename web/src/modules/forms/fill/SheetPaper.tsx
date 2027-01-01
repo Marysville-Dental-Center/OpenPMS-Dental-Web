@@ -7,6 +7,7 @@ import {
   type PointerEvent,
   type ReactNode,
   type RefObject,
+  use,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -17,6 +18,7 @@ import type { Schemas } from "../../../api/types";
 import { familyOf } from "../../../app/sheets/SheetPaper";
 import { fromArgb } from "../../../ui/colors";
 import { dollars } from "../../../ui/money";
+import { NoteHelp } from "../../../ui/noteHelp";
 import type { Opened } from "./draft";
 import styles from "./Fill.module.css";
 import { OpenImage } from "./PatientImage";
@@ -242,6 +244,8 @@ const Typed = memo(function Typed({
   acts: RefObject<TextActs>;
 }) {
   const { key, FieldValue } = field;
+  const own = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const Help = use(NoteHelp);
   const [Width, Height] = [Math.max(1, field.Width), Math.max(1, field.Height)];
   const text = {
     id,
@@ -262,7 +266,8 @@ const Typed = memo(function Typed({
   const isLong = grows(field) || FieldValue.includes("\n") || field.Height >= ((field.FontSize ?? 10) * 96 * 2.2) / 72;
   return (
     <>
-      {isLong ? <textarea {...text} /> : <input {...text} />}
+      {isLong ? <textarea {...text} ref={own} /> : <input {...text} ref={own} />}
+      {Help && !text.readOnly && <Help field={own} kind="Sheets" isSilent />}
       {field.written && field.written.pieces.length > 0 && (
         <svg
           className={styles.written}

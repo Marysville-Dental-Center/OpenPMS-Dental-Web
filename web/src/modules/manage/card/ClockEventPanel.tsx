@@ -235,7 +235,7 @@ export function ClockEventPanel({
         {clinics.length > 0 && (
           <PickField label="Clinic" value={mine.clinic} choices={clinics} onChange={(clinic) => form.set({ clinic })} />
         )}
-        <NoteField label="Note" value={mine.note} onChange={(note) => form.set({ note })} />
+        <NoteField kind="CommLog" label="Note" value={mine.note} onChange={(note) => form.set({ note })} />
       </div>
     </Panel>
   );

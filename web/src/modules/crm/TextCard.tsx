@@ -145,7 +145,9 @@ export function TextCard({
           <>
             <p>{state.reason}</p>
             {state.isInChart && PatNum && <Button onPress={onOpenChart}>Open chart</Button>}
-            {words && <NoteField label="What was typed" value={words} onChange={setWords} readOnly rows={2} />}
+            {words && (
+              <NoteField kind="TxtMsg" label="What was typed" value={words} onChange={setWords} readOnly rows={2} />
+            )}
           </>
         ) : (
           <>
@@ -159,6 +161,7 @@ export function TextCard({
               }}
             >
               <NoteField
+                kind="TxtMsg"
                 label="Text"
                 labelHidden
                 rows={2}

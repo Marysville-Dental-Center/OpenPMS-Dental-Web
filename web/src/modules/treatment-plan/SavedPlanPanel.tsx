@@ -196,6 +196,7 @@ function SavedPlan({
           onChange={(Heading) => change({ Heading })}
         />
         <NoteField
+          kind="TreatPlan"
           label="Note"
           value={draft.Note}
           rows={4}

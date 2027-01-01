@@ -274,6 +274,7 @@ function Form({
                 {part === "payors" && (
                   <>
                     <NoteField
+                      kind={null}
                       label="Payors"
                       hint="The list of payor IDs should be separated by commas with no spaces or other punctuation."
                       rows={8}

@@ -265,9 +265,10 @@ function New({ whole, due, onDone, onClose }: Common & { whole: Whole; due: Day 
           {`Closes the due date ${due ? shortDate(due) : "(none)"}. Done and recorded by ${session.User.UserName}.`}
         </p>
         <Lines entry={entry} {...rest} />
-        <NoteField label="Note" rows={2} value={note} onChange={setNote} />
+        <NoteField kind="Equipment" label="Note" rows={2} value={note} onChange={setNote} />
         {isFailed && (
           <NoteField
+            kind="Equipment"
             label="Corrective actions"
             required
             rows={2}
@@ -384,9 +385,10 @@ function Correct({
           {`Done on ${shortDate(record.DateDone)} and recorded by ${doneBy}. Closed the due date ${shortDate(record.DateDue) || "(none)"}.`}
         </p>
         <Lines entry={entry} {...rest} />
-        <NoteField label="Note" rows={2} value={note} onChange={setNote} />
+        <NoteField kind="Equipment" label="Note" rows={2} value={note} onChange={setNote} />
         {(isFailed || corrective !== "" || before.corrective !== "") && (
           <NoteField
+            kind="Equipment"
             label="Corrective actions"
             required={isFailed}
             rows={2}

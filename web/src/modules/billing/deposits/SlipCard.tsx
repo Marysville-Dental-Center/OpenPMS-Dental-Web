@@ -134,6 +134,7 @@ export function SlipCard({
       />
       <TextField label="Batch #" value={form.batch} maxLength={25} onChange={(batch) => set({ batch })} />
       <NoteField
+        kind={null}
         label="Bank Account Info"
         rows={3}
         value={form.bankAccount}

@@ -117,6 +117,7 @@ export function RecordPanel<Draft extends object>({
     if (field.kind === "note")
       return (
         <NoteField
+          kind={null}
           key={key}
           {...{ label, hint, readOnly }}
           rows={field.rows ?? 4}

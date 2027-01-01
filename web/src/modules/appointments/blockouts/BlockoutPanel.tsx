@@ -280,7 +280,14 @@ function Form({
           </p>
         )}
       </fieldset>
-      <NoteField label="Note" rows={3} value={mine.Note} readOnly={readOnly} onChange={form.take("Note")} />
+      <NoteField
+        kind="Schedule"
+        label="Note"
+        rows={3}
+        value={mine.Note}
+        readOnly={readOnly}
+        onChange={form.take("Note")}
+      />
     </Panel>
   );
 }

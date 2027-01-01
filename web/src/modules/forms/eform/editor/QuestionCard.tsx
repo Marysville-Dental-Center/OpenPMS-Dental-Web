@@ -187,6 +187,7 @@ export function LabelField({ work, item, readOnly }: Omit<Props, "kinds">) {
     // biome-ignore lint/a11y/noStaticElementInteractions: it only hears that the text was left
     <div onBlur={typed.forget}>
       <NoteField
+        kind={null}
         label="Label"
         rows={Math.min(6, Math.max(2, Math.ceil(text.length / 38)))}
         value={text}

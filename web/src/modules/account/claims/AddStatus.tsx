@@ -138,7 +138,7 @@ function Form({
           choices={[none, ...errors]}
           onChange={(next) => setError(next ?? 0)}
         />
-        <NoteField label="Log Note" rows={4} value={Note} onChange={setNote} />
+        <NoteField kind="ClaimCustomTrack" label="Log Note" rows={4} value={Note} onChange={setNote} />
       </div>
     </Panel>
   );

@@ -260,6 +260,7 @@ function Edit({
           onChange={take("name")}
         />
         <NoteField
+          kind="Equipment"
           label="Description"
           hint="What to do, where, which supplies"
           rows={3}

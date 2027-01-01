@@ -407,6 +407,7 @@ function NoteCard({ PatNum, note }: { PatNum: number; note: string }) {
     <Card title="Appointment note" icon="edit">
       {trouble && <Bar kind="danger">{trouble}</Bar>}
       <NoteField
+        kind="Appointment"
         label="Appointment note"
         labelHidden
         rows={3}

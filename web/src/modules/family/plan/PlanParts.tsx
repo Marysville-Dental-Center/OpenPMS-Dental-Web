@@ -124,6 +124,7 @@ export function PlanCard({ form, onPick }: { form: PlanForm; onPick: ReactNode }
           />
         )}
         <NoteField
+          kind="InsPlan"
           label="Plan Note"
           rows={2}
           readOnly={readOnly}

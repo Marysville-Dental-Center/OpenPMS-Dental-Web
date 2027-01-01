@@ -103,6 +103,8 @@ function Translation({
   };
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: what is typed counts when one leaves the field, whichever of the two it is
-    <div onBlur={() => void store()}>{isSubject ? <TextField {...common} /> : <NoteField {...common} rows={3} />}</div>
+    <div onBlur={() => void store()}>
+      {isSubject ? <TextField {...common} /> : <NoteField kind={null} {...common} rows={3} />}
+    </div>
   );
 }

@@ -472,6 +472,7 @@ export function FixedPlanForm({
               )}
               <div className={styles.note}>
                 <NoteField
+                  kind="PayPlan"
                   label="Note"
                   rows={mine.Note.length > 90 || mine.Note.includes("\n") ? 4 : 1}
                   value={mine.Note}

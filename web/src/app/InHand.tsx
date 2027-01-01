@@ -10,6 +10,7 @@ import { Bar } from "../ui/Bar";
 import { type Blocked, Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { type KeyBinding, useKeys } from "../ui/keys";
+import { NoteHelp } from "../ui/noteHelp";
 import { serverNow } from "./clock";
 import { asking, take, useHand } from "./hand";
 import styles from "./InHand.module.css";
@@ -76,7 +77,7 @@ export function HandFrame({
           )}
         </div>
         <h1 id={id}>{title}</h1>
-        {children}
+        <NoteHelp value={null}>{children}</NoteHelp>
       </div>
     </dialog>
   );

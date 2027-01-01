@@ -46,6 +46,19 @@ export function makeNotes({ lists, refuse, check, touch, table }) {
     },
     { QuickPasteCatNum: 6802, Description: "Hygiene", DefaultForTypes: "", Notes: [] },
   ];
+  Object.defineProperties(lists, {
+    QuickPasteCats: {
+      enumerable: true,
+      get: () => quick.map(({ Notes: _, ...one }, ItemOrder) => ({ ...one, ItemOrder })),
+    },
+    QuickPasteNotes: {
+      enumerable: true,
+      get: () =>
+        quick.flatMap(({ QuickPasteCatNum, Notes }) =>
+          Notes.map((one, ItemOrder) => ({ ...one, QuickPasteCatNum, ItemOrder })),
+        ),
+    },
+  });
   let next = 7000;
   const key = (given) => {
     next += 1;

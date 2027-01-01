@@ -82,6 +82,7 @@ export function EditPerioDate({
           onChange={(ProvNum) => setMine((now) => ({ ...now, ProvNum }))}
         />
         <NoteField
+          kind="Procedure"
           label="Notes"
           rows={6}
           value={mine.Note ?? ""}

@@ -200,7 +200,7 @@ function Form({
           onChange={take("APR")}
         />
       </Fields>
-      <NoteField label="Note" value={mine.Note} fault={faults.Note} onChange={take("Note")} />
+      <NoteField kind="PayPlan" label="Note" value={mine.Note} fault={faults.Note} onChange={take("Note")} />
     </Panel>
   );
 }

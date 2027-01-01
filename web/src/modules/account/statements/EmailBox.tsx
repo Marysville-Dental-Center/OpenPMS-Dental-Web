@@ -110,6 +110,7 @@ function Message({
       </Fields>
       <TextField label="Subject" value={text.Subject} onChange={(Subject) => change({ Subject })} />
       <NoteField
+        kind="Email"
         label="Text"
         rows={5}
         value={text.BodyText}

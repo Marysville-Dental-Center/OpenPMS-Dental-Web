@@ -190,6 +190,7 @@ export function ExamNotes({
       {/* biome-ignore lint/a11y/noStaticElementInteractions: it only hears that the field was left */}
       <div onBlur={() => void (held.current === null && leave())}>
         <NoteField
+          kind="Procedure"
           label="Exam Notes"
           labelHidden
           rows={3}

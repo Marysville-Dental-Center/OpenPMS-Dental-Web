@@ -190,6 +190,7 @@ export function NewGroupNote({ live, PatNum, lines }: { live: Live; PatNum: numb
     >
       <div className={styles.editor} onSelect={(event) => (caret.current = caretOf(event.target))}>
         <NoteField
+          kind="Procedure"
           label="Notes"
           rows={8}
           value={draft.note}

@@ -77,7 +77,7 @@ export function TextsCard({
             return (
               // biome-ignore lint/a11y/noStaticElementInteractions: it only hears that the text was left
               <div key={part} onBlur={fillUp}>
-                {usual.length > 60 ? <NoteField {...shared} rows={3} /> : <TextField {...shared} />}
+                {usual.length > 60 ? <NoteField kind={null} {...shared} rows={3} /> : <TextField {...shared} />}
               </div>
             );
           })

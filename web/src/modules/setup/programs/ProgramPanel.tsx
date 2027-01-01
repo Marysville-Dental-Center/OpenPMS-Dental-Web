@@ -337,6 +337,7 @@ export function ProgramPanel({
                       onChange={(FilePath) => change({ FilePath })}
                     />
                     <NoteField
+                      kind="ProgramLink"
                       label="Output File: template"
                       hint="With fields such as [NameFL], [PatNum] and [Birthdate]"
                       rows={4}

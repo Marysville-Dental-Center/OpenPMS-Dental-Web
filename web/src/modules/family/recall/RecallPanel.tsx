@@ -448,6 +448,7 @@ function Form({
         </div>
       </Fields>
       <NoteField
+        kind="Recall"
         label="Administrative Note"
         hint="This note is deleted every time the recall is reset."
         rows={2}

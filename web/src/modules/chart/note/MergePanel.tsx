@@ -88,6 +88,7 @@ export function MergePanel({
         <Words begun={begun} note={mine} />
       </Section>
       <NoteField
+        kind="Procedure"
         label="Merged note"
         hint="Theirs, a line, then what you added. You can edit it."
         rows={8}

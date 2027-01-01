@@ -640,6 +640,7 @@ export function EmailForm({
           </MenuButton>
         </div>
         <NoteField
+          kind="Email"
           label="Text"
           labelHidden
           rows={11}

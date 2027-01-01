@@ -304,6 +304,7 @@ function Choices({ words, lists }: { words: Words; lists: Lists }) {
             <p className={styles.quiet}>Each clinic's own message stands on its statements.</p>
           ) : (
             <NoteField
+              kind="Statement"
               label="General Message"
               hint="[InstallmentPlanTerms] is replaced by the family's installment plan."
               value={options.note}

@@ -449,7 +449,7 @@ function EntryForm({
           onChange={(SentOrReceived) => set({ SentOrReceived })}
         />
       </Fields>
-      <NoteField label="Note" rows={3} value={draft.Note} onChange={(Note) => set({ Note })} />
+      <NoteField kind="Referral" label="Note" rows={3} value={draft.Note} onChange={(Note) => set({ Note })} />
       <SwitchField
         label="Anchored at the top"
         checked={draft.isAnchored}

@@ -271,7 +271,13 @@ export function NoteCard({
     <section className={styles.note} aria-label="Note of this plan" onBlur={leave}>
       {draft ? (
         <div className={styles.noteField} ref={box}>
-          <NoteField label="Note" value={draft.text} onChange={(text) => change({ ...draft, text })} rows={3} />
+          <NoteField
+            kind="TreatPlan"
+            label="Note"
+            value={draft.text}
+            onChange={(text) => change({ ...draft, text })}
+            rows={3}
+          />
         </div>
       ) : (
         <>

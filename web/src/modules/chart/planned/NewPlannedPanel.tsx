@@ -80,7 +80,7 @@ export function NewPlannedPanel({
           </Rows>
         )}
       </Section>
-      <NoteField label="Note" value={note} onChange={setNote} />
+      <NoteField kind="Appointment" label="Note" value={note} onChange={setNote} />
     </Panel>
   );
 }

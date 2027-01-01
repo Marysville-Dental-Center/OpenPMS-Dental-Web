@@ -373,8 +373,15 @@ function Form({
               {box("Service Date View", "IsServiceDateView")}
             </div>
           </Section>
-          <NoteField label="Note" rows={3} value={now.Note ?? ""} onChange={(Note) => change({ Note })} />
           <NoteField
+            kind="Statement"
+            label="Note"
+            rows={3}
+            value={now.Note ?? ""}
+            onChange={(Note) => change({ Note })}
+          />
+          <NoteField
+            kind="Statement"
             label="Bold Note"
             rows={2}
             value={now.NoteBold ?? ""}

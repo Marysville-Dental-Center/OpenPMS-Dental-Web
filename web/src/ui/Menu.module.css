@@ -45,8 +45,12 @@
   font-size: var(--text-small);
 }
 
+/* Two lines have air above and below them */
+.entry:has(.note, .reason) {
+  padding-block: var(--space-1);
+}
+
 .note {
-  padding-bottom: var(--space-1);
   color: var(--text-secondary);
 }
 

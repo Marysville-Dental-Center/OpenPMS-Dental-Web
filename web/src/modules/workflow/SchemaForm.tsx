@@ -161,7 +161,7 @@ function OneField({ field, now, records, fault, onChange }: FieldPart) {
     const text = words(field, now, records);
     const why = { label: title, hint: field.why ?? (about || undefined) };
     return text.includes("\n") || text.length > 60 ? (
-      <NoteField {...why} value={text} onChange={() => {}} readOnly rows={3} />
+      <NoteField kind={null} {...why} value={text} onChange={() => {}} readOnly rows={3} />
     ) : (
       <TextField {...why} value={text} onChange={() => {}} readOnly />
     );
@@ -219,9 +219,9 @@ function OneField({ field, now, records, fault, onChange }: FieldPart) {
     case "moment":
       return <Moment {...shared} now={now} onChange={onChange} />;
     case "lines":
-      return <NoteField {...shared} value={lines(now)} onChange={onChange} rows={4} />;
+      return <NoteField kind={null} {...shared} value={lines(now)} onChange={onChange} rows={4} />;
     case "list":
-      return <NoteField {...shared} value={listLines(field, now)} onChange={onChange} rows={3} />;
+      return <NoteField kind={null} {...shared} value={listLines(field, now)} onChange={onChange} rows={3} />;
     case "rows":
       return <Rows field={field} now={now} records={records} fault={fault} onChange={onChange} />;
     default:

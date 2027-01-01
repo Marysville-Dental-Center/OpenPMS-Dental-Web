@@ -134,7 +134,7 @@ function Note({
   return (
     <section aria-label={`${name}, being written`} onBlur={leave}>
       <div ref={field}>
-        <NoteField label={name} rows={6} value={typed} readOnly={isSaving} onChange={setTyped} />
+        <NoteField kind="FinancialNotes" label={name} rows={6} value={typed} readOnly={isSaving} onChange={setTyped} />
       </div>
       {theirs !== null && (
         <Bar kind="warning">{`Someone else changed this note meanwhile. Stored now: ${theirs || "nothing"}`}</Bar>

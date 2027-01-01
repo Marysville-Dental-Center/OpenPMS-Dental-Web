@@ -116,6 +116,7 @@ export function HistoryCard({
         {!mayReadTexts && <p className={styles.quiet}>Texts are hidden: they need the permission Text Message View.</p>}
         <div className={styles.newNote}>
           <NoteField
+            kind="CommLog"
             label="Write a note"
             rows={2}
             value={note}
@@ -294,7 +295,7 @@ function BoxFields({
     box.is === "number" ? (
       <TextField {...shared} label="Their number" inputMode="tel" maxLength={30} />
     ) : (
-      <NoteField {...shared} label={box.is === "add" ? box.title : "The note"} rows={2} />
+      <NoteField kind="CommLog" {...shared} label={box.is === "add" ? box.title : "The note"} rows={2} />
     );
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: only listens for the keys of the field in it

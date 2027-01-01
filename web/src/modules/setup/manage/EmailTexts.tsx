@@ -229,6 +229,7 @@ function Words({
       {/* biome-ignore lint/a11y/noStaticElementInteractions: it only notes where one writes */}
       <div onSelect={note(false)} onBlur={note(false)}>
         <NoteField
+          kind="Email"
           label="Body"
           rows={12}
           readOnly={readOnly}
@@ -407,6 +408,7 @@ export function Master() {
       {lists ? (
         <>
           <NoteField
+            kind="Email"
             label="Master Template"
             rows={22}
             readOnly={Boolean(allowed.needs || allowed.why)}

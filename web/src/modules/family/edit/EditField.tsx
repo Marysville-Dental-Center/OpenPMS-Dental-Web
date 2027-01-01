@@ -253,6 +253,7 @@ function Control({ form, field, label }: { form: Form; field: Field; label: stri
     case "AddrNote":
       return (
         <NoteField
+          kind="PatAddressNote"
           label={label}
           value={now.AddrNote}
           onChange={(AddrNote) => change({ AddrNote })}

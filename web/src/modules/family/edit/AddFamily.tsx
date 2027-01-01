@@ -414,6 +414,7 @@ function Address({ family, lists, change, tiesOf, onFault }: Shared & { onFault:
           </div>
           <div className={styles.half}>
             <NoteField
+              kind="PatAddressNote"
               label="Address and Phone Notes"
               value={shared.AddrNote}
               rows={1}

@@ -6,9 +6,12 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type Ref,
+  use,
   useId,
+  useRef,
 } from "react";
 import styles from "./Field.module.css";
+import { NoteHelp, type NoteKind } from "./noteHelp";
 
 export interface FieldProps {
   label: string;
@@ -152,23 +155,35 @@ export interface NoteFieldProps extends FieldProps {
   onChange: (value: string) => void;
   rows?: number;
   readOnly?: boolean;
+  /** What the note is about: which Quick Paste Notes come first. `null` where it is none: an address, a command, a list for a program. */
+  kind?: NoteKind | null;
 }
 
 /** Text of several lines. */
 export function NoteField(props: NoteFieldProps) {
+  const field = useRef<HTMLTextAreaElement>(null);
+  const Help = use(NoteHelp);
   return (
     <Field isWide {...props}>
       {(ties) => (
-        <textarea
-          {...ties}
-          className={`${styles.input} ${styles.note}`}
-          rows={props.rows ?? 4}
-          value={props.value}
-          readOnly={props.readOnly}
-          autoComplete="off"
-          spellCheck={false}
-          onChange={(event) => props.onChange(event.target.value)}
-        />
+        <div className={`${styles.area} ${props.labelHidden ? styles.within : ""}`}>
+          <textarea
+            {...ties}
+            ref={field}
+            className={`${styles.input} ${styles.note}`}
+            rows={props.rows ?? 4}
+            value={props.value}
+            readOnly={props.readOnly}
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(event) => props.onChange(event.target.value)}
+          />
+          {Help && !props.readOnly && props.kind !== null && (
+            <span className={styles.help}>
+              <Help field={field} kind={props.kind} />
+            </span>
+          )}
+        </div>
       )}
     </Field>
   );

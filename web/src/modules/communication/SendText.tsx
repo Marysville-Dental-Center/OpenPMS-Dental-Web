@@ -211,6 +211,7 @@ export function SendText({
       ) : (
         <>
           <NoteField
+            kind="TxtMsg"
             label="Text"
             rows={4}
             value={words}

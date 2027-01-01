@@ -324,7 +324,7 @@ function Form({
               onChange={take("CanChargeWhenNoBal")}
             />
           )}
-          <NoteField label="Note" value={mine.Note} onChange={take("Note")} />
+          <NoteField kind="FinancialNotes" label="Note" value={mine.Note} onChange={take("Note")} />
           <Button
             kind="subtle"
             onPress={() => set({ amount: 0, DateStart: null, DateStop: null, Note: "", PayPlanNum: null })}

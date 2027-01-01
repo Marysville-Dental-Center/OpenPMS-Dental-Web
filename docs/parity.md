@@ -1418,6 +1418,7 @@ Where both programs show or do something else with the same data, although the w
 | `confirmations`, `worklist` | An open list is filled anew only with Refresh, and says that something changed | What colleagues change shows at once; the marks stay | It stays so |
 | `confirmations` | The text of a message is the one of the setup | It can be changed in the panel, for this once | It stays so |
 | `shell` | Show on the right side: a module beside the one that is open, in one window | Open in its own window, in the patient's header: the two windows stand beside each other, each with any page, and the second one can stay on its patient | It stays so: a browser has windows for it, also on a second screen |
+| `auto-notes` | Quick Paste Notes open with a right click in a field, and have a button Date. In some fields `?nc.` with a full stop stays as it is, in others it is replaced. The day is that of the computer | They open from **Insert** at the field, as a right click is the browser's own, and have a search. Every field replaces it. The day is the practice's | It stays so |
 | `appointment` | Finish & Send (Revise, once it was sent) and Notes PDF, in a practice that works with eClinicalWorks | They aren't there yet | The server that has HL7 |
 | `appointment` | Obs: syndromic observations of the visit, where EHR is in use | It isn't there yet | It is built with EHR |
 | `appointment` | Visit Summary and Record Visit beside the other buttons | In the Chart | They are here too |

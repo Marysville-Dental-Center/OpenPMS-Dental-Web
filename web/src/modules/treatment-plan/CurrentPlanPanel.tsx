@@ -306,7 +306,7 @@ function CurrentPlan({
             fault={fault}
             onChange={(Heading) => change({ Heading })}
           />
-          <NoteField label="Note" value={draft.Note} rows={3} onChange={(Note) => change({ Note })} />
+          <NoteField kind="TreatPlan" label="Note" value={draft.Note} rows={3} onChange={(Note) => change({ Note })} />
         </Fields>
       )}
       {!isUnassigned && (

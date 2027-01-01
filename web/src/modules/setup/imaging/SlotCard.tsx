@@ -121,6 +121,7 @@ export function SlotCard({
         </>
       )}
       <NoteField
+        kind={null}
         label="Text to show"
         hint="No images can be placed where there is text"
         rows={isOne ? 4 : 2}

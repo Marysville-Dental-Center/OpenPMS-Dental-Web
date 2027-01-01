@@ -128,7 +128,7 @@ export function Refund({
           />
           <TextField label="Check #" value={CheckNum} onChange={setCheck} />
         </Fields>
-        <NoteField label="Note" rows={2} value={PayNote} onChange={setNote} />
+        <NoteField kind="Payment" label="Note" rows={2} value={PayNote} onChange={setNote} />
         {work && (
           <Section title="Comes off the account">
             {off.length === 0 && <p className={styles.quiet}>Nothing. Only the payment goes back.</p>}

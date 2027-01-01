@@ -335,7 +335,7 @@ function Form({
   const ask = useAsk();
   const create = useSave("createRefAttach", { record: "the referral" });
   const update = useSave("updateRefAttach");
-  const remove = useSave("deleteRefAttach");
+  const remove = useSave("deleteRefAttach", { gone: "detached" });
   const [wrong, setWrong] = useState({ date: false, done: false });
   const [fault, setFault] = useState<string | null>(null);
   const isUnsaved = form.isUnsaved || wrong.date || wrong.done;
@@ -492,9 +492,17 @@ function Form({
         </p>
       )}
       {source?.Note && (
-        <NoteField label="Notes about referral source" rows={2} value={source.Note} readOnly onChange={() => {}} />
+        <NoteField
+          kind="Referral"
+          label="Notes about referral source"
+          rows={2}
+          value={source.Note}
+          readOnly
+          onChange={() => {}}
+        />
       )}
       <NoteField
+        kind="Referral"
         label="Patient note"
         rows={3}
         value={draft.Note}

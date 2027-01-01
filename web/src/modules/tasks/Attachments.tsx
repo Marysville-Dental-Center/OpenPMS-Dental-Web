@@ -177,7 +177,7 @@ function Edit({
   return (
     <div className={styles.column}>
       <TextField label="Name" value={description} maxLength={255} fault={fault} onChange={setDescription} />
-      <NoteField label="Text" value={text} onChange={setText} />
+      <NoteField kind="Task" label="Text" value={text} onChange={setText} />
       <div className={styles.line}>
         <Button kind="primary" onPress={() => void save()} busy={create.isSaving || update.isSaving}>
           Save attachment

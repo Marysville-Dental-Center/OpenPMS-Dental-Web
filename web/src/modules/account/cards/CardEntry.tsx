@@ -370,7 +370,7 @@ export function CardEntry({
             ? "The whole charge is taken back. That goes only until the card company has settled it, mostly on the same day."
             : "The money goes back to the card that was charged, as a payment of its own."}
         </p>
-        <NoteField label="Note" value={note} onChange={setNote} />
+        <NoteField kind="FinancialNotes" label="Note" value={note} onChange={setNote} />
       </>
     ) : (
       <p>The number is typed on the card company's own page. Nothing is charged.</p>

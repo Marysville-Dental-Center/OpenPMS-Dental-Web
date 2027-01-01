@@ -21,6 +21,7 @@ import { Button, blockedText } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
 import { Dialog, useAsk } from "../../../ui/Dialog";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
+import { askNoteHelp, type NoteAct } from "../../../ui/noteHelp";
 import { notYet, whyNotHanded } from "../later";
 import { listOf } from "../reading";
 import { momentText } from "../records";
@@ -259,6 +260,12 @@ export function SheetFill({
       />,
       { name: `image ${field?.key ?? "new"}`, keepsPage: true },
     );
+  };
+
+  const helpWith = (act: NoteAct) => {
+    const place = document.getElementById(`field-${text.current?.key}`);
+    if (place) askNoteHelp(place, act);
+    else saves.say("Put the cursor into a field first, then choose it.");
   };
 
   const pointAt = ({ key, text: words }: Fault) => {
@@ -571,6 +578,8 @@ export function SheetFill({
           : undefined);
   const menu: MenuEntries = [
     { text: "Auto Note", ...onPaper, onSelect: autoNote },
+    { text: "Insert Date", keys: "Ctrl+D", ...onPaper, onSelect: () => helpWith("date") },
+    { text: "Insert Quick Paste Note", keys: "Ctrl+Q", ...onPaper, onSelect: () => helpWith("quick") },
     {
       text: "Change printed texts",
       isChecked: areTextsOpen,

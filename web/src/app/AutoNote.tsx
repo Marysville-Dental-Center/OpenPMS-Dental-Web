@@ -342,6 +342,7 @@ function Question({
       </legend>
       {"words" in draft ? (
         <NoteField
+          kind="AutoNotePrompt"
           label={prompt.label || prompt.name}
           labelHidden
           rows={2}

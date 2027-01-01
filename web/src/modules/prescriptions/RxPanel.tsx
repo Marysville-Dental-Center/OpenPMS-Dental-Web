@@ -433,6 +433,7 @@ function Edit({
             }}
           />
           <NoteField
+            kind="Rx"
             label="Sig"
             rows={linesOf(mine.Sig, 2)}
             value={mine.Sig}
@@ -499,6 +500,7 @@ function Edit({
             />
           )}
           <NoteField
+            kind="Rx"
             label="Patient Instructions"
             rows={linesOf(mine.PatientInstruction, 2)}
             value={mine.PatientInstruction}

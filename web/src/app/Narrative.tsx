@@ -18,6 +18,7 @@ export function NarrativeField({
 }) {
   return (
     <NoteField
+      kind="Claim"
       label={label}
       value={value}
       readOnly={readOnly}

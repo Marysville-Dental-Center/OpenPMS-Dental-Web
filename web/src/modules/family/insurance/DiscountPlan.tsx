@@ -274,8 +274,14 @@ function Form({ answer, lists, onScreen, onClose, plans }: Given & { plans: read
           }}
         />
       </Fields>
-      <NoteField label="Subscriber Note" value={SubNote} onChange={(value) => change({ SubNote: value })} />
       <NoteField
+        kind="InsPlan"
+        label="Subscriber Note"
+        value={SubNote}
+        onChange={(value) => change({ SubNote: value })}
+      />
+      <NoteField
+        kind="InsPlan"
         label="Plan Note"
         hint={blockedText(mayEditPlan) ?? "For everybody with this plan."}
         value={typedNote ?? PlanNote}

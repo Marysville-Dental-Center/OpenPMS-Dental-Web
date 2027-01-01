@@ -224,6 +224,7 @@ function Control({
     case "text":
       return row.isLong ? (
         <NoteField
+          kind={null}
           {...common}
           value={value}
           rows={row.lines ?? 6}

@@ -212,6 +212,7 @@ export function NoteText({
         <Bar kind="warning">This note was saved by somebody since you began. You choose when you save.</Bar>
       )}
       <NoteField
+        kind="Procedure"
         label="Notes"
         labelHidden={isInRow ?? false}
         value={text}
@@ -326,6 +327,7 @@ export function Addition({
   return (
     <>
       <NoteField
+        kind="Procedure"
         label="Appended Note"
         rows={3}
         value={text}

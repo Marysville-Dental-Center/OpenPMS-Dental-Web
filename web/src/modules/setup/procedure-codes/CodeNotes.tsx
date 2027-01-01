@@ -152,7 +152,7 @@ function NoteForm({
         none="No time"
         onChange={(next) => set({ ProcTime: next })}
       />
-      <NoteField label="Note of the provider" value={draft.Note} onChange={(Note) => set({ Note })} />
+      <NoteField kind="Procedure" label="Note of the provider" value={draft.Note} onChange={(Note) => set({ Note })} />
       <div className={styles.line}>
         <Button kind="primary" busy={isSaving} onPress={() => void store()}>
           Save the note

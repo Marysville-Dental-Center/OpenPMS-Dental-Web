@@ -265,6 +265,7 @@ export function NoteCard({ form: { draft, change } }: { form: PlanForm }) {
   return (
     <Card title="Subscriber note" icon="edit">
       <NoteField
+        kind="InsPlan"
         label="Subscriber note"
         labelHidden
         rows={3}

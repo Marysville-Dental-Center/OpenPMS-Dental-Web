@@ -326,6 +326,7 @@ export function BillingPart({ sites, ...props }: PartProps & { sites: readonly {
     <>
       {!isCanada && (
         <NoteField
+          kind="Procedure"
           label="E-claim Note"
           isWide
           rows={2}

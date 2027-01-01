@@ -247,6 +247,7 @@ export function General(typing: Typing) {
           <TextOf {...typing} name="PreAuthString" label="Predeterm Number" />
         </Fields>
         <NoteField
+          kind="Claim"
           label="Claim Note (this will show on the claim when submitted)"
           rows={3}
           value={now.ClaimNote ?? ""}

@@ -352,12 +352,14 @@ export function EditStatements({ nums, onSaved }: { nums: readonly number[]; onS
           />
           {checks.map(([name, label]) => yesNoField(name, label, rows))}
           <NoteField
+            kind="Statement"
             label="Note"
             hint={common(rows, (_, one) => one.Note) === undefined ? differ : undefined}
             value={changes.Note ?? common(rows, (_, one) => one.Note) ?? ""}
             onChange={(Note) => set({ Note })}
           />
           <NoteField
+            kind="Statement"
             label="Bold Note"
             rows={2}
             hint={common(rows, (_, one) => one.NoteBold) === undefined ? differ : undefined}

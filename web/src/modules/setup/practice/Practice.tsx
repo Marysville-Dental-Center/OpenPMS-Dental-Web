@@ -62,6 +62,7 @@ function Bank({ isLocked }: { isLocked: boolean }) {
       ) : (
         <>
           <NoteField
+            kind={null}
             label="Bank Deposit Acct Number and Info"
             rows={3}
             value={text}

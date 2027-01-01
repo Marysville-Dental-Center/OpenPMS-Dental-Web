@@ -328,6 +328,7 @@ function Editor({
           }}
         >
           <NoteField
+            kind={null}
             label="Text"
             rows={9}
             value={draft.MainText}

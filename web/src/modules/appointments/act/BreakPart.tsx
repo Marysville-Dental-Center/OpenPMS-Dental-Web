@@ -124,6 +124,7 @@ export function Charge({
             onChange={(next) => next !== null && onChange({ ...breaking, ProvNum: next })}
           />
           <NoteField
+            kind="Procedure"
             label="Chart notes"
             hint="Left empty, it says which appointment was broken."
             isWide
@@ -132,6 +133,7 @@ export function Charge({
             onChange={(next) => onChange({ ...breaking, note: next })}
           />
           <NoteField
+            kind="Adjustment"
             label="Account notes"
             isWide
             rows={2}

@@ -193,7 +193,14 @@ function Edit({
           ))}
         </Fields>
       </Section>
-      <NoteField label="Plan Note" rows={4} value={mine.PlanNote} readOnly={readOnly} onChange={take("PlanNote")} />
+      <NoteField
+        kind="InsPlan"
+        label="Plan Note"
+        rows={4}
+        value={mine.PlanNote}
+        readOnly={readOnly}
+        onChange={take("PlanNote")}
+      />
       {num !== null && <Patients num={num} count={count} />}
     </Panel>
   );

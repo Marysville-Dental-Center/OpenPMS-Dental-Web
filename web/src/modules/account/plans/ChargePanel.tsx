@@ -239,7 +239,14 @@ function Form({
           />
         )}
       </Fields>
-      <NoteField label="Note" value={mine.Note} fault={faults.Note} readOnly={isOff} onChange={take("Note")} />
+      <NoteField
+        kind="Adjustment"
+        label="Note"
+        value={mine.Note}
+        fault={faults.Note}
+        readOnly={isOff}
+        onChange={take("Note")}
+      />
       {!isNew && (
         <Facts
           facts={[
