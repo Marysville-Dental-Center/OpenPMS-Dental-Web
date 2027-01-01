@@ -512,3 +512,17 @@ export function confirm(AptNum, Confirmed) {
 }
 
 export const saveEdit = (AptNum, changes) => put(byNumber.get(AptNum), changes);
+
+/** What only the day's read has beside the appointment itself. */
+const more = [
+  "ETag",
+  "CodeNums",
+  "CarrierNum1",
+  "CarrierNum2",
+  "Production",
+  "NetProduction",
+  "PatientPortion",
+  "LabCases",
+  "ApptFields",
+];
+export const plain = (one) => Object.fromEntries(Object.entries(one).filter(([name]) => !more.includes(name)));

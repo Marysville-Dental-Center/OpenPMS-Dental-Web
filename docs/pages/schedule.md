@@ -270,7 +270,8 @@ The production of the day and of an operatory is added up in the page from `Prod
 - The list beside the drawing ([design.md](../design.md#12-drawn-screens-schedule-tooth-chart-perio)): the day as a table by time and operatory, with the same menu.
 - **One click on a status**, in the panel or by right click: `confirmAppointment` with `Source` `Schedule`, as the list of the Windows app does. The API stamps the
   time that the practice has tied to the status. **Undo** sends `confirmAppointment` with the old status, or `saveAppointmentEdit` with the old status and times where
-  a time was stamped, which needs `AppointmentEdit`. There is none when the answer had no version, and it does nothing if the appointment was changed since.
+  a time was stamped, which needs `AppointmentEdit`. The version for it is in the day that comes
+  with the save (`Openpms-Screen`), as the answer of the save itself has none; without it there is no Undo. It does nothing if the appointment was changed since.
   Otherwise `saveAppointmentEdit` belongs to the panel Edit Appointment.
 - **A view that is gone is never asked for**, and the view "none" is named to the API as 0: without an operatory the answer has no appointments, and a full day would
   look empty.

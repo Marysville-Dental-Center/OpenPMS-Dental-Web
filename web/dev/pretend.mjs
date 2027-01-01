@@ -230,23 +230,22 @@ const routes = {
     if (!window) throw gone();
     return window;
   },
-  "POST /api/v1/appointments/{}/Confirm": (session, { Confirmed }, answer, request, AptNum) => {
+  "POST /api/v1/appointments/{}/Confirm": (session, { Confirmed }, _answer, request, AptNum) => {
     needs(session, "ApptConfirmStatusEdit", "AppointmentEdit");
     const one = book.confirm(AptNum, Confirmed);
     if (!one) throw gone();
-    answer.setHeader("ETag", one.ETag);
-    return { ...one, ...changed(one, request) };
+    // As the real one: no ETag with it. The day beside it has one for each appointment.
+    return { ...book.plain(one), ...changed(one, request) };
   },
-  "POST /api/v1/appointments/SaveEdit": (session, { AptNum, Appointment }, answer, request) => {
+  "POST /api/v1/appointments/SaveEdit": (session, { AptNum, Appointment }, _answer, request) => {
     needs(session, "AppointmentEdit");
     const found = book.appointment(AptNum);
     if (!found) throw gone();
     if (request.headers["if-match"] !== found.one.ETag)
       throw new Problem(412, "precondition_failed", "Changed by somebody else");
     const one = book.saveEdit(AptNum, Appointment);
-    answer.setHeader("ETag", one.ETag);
     return {
-      Appointment: one,
+      Appointment: book.plain(one),
       Placement: "Kept",
       PlacementReason: null,
       DeletedAptNums: [],

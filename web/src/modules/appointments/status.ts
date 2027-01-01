@@ -9,8 +9,9 @@ import { defsOf, useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
-import { type Screen, useSave } from "../../app/saving";
+import { useSave } from "../../app/saving";
 import { fromArgb } from "../../ui/colors";
+import { screensOf, versionAfter } from "./saved";
 
 export interface Status {
   number: number;
@@ -61,22 +62,15 @@ export function useSetStatus(): (before: Before, status: Status, name: string) =
         const { title, text } = troubleOf(error);
         tell({ kind: "danger", text: `${name}: ${title}. ${text}` });
       };
-      /** The day that is on the screen comes with the answer. The appointment in the panel is read again. */
-      const screens = (): Screen[] =>
-        (["getAppointmentPeriod", "getAppointmentEdit"] as const).flatMap((operation) =>
-          memory
-            .getQueryCache()
-            .findAll({ queryKey: [operation], type: "active" })
-            .map(({ queryKey }) => ({ name: operation, inputs: queryKey[1] }) as Screen),
-        );
       const done = await confirm(
         { Path: { AptNum }, Body: { Confirmed: status.number, Source: "Schedule" } },
-        { screens: screens() },
+        { screens: screensOf(memory) },
       );
       if (!done.ok) {
         failed(done.error);
         return;
       }
+      const version = versionAfter(memory, done.data);
       const isStamped = times.some((time) => (done.data[time] ?? null) !== (before[time] ?? null));
       const was = before.Confirmed;
 
@@ -84,8 +78,8 @@ export function useSetStatus(): (before: Before, status: Status, name: string) =
         try {
           // Taken back only if nobody has changed it since.
           const now = await ask("getAppointmentEdit", { Path: { AptNum } });
-          const version = now.data.Appointment?.ETag;
-          if (!version || !done.etag || bare(version) !== bare(done.etag)) {
+          const current = now.data.Appointment?.ETag;
+          if (!version || !current || bare(current) !== bare(version)) {
             tell({ kind: "warning", text: `${name}: someone else changed this meanwhile. It stays as it is.` });
             return;
           }
@@ -93,7 +87,7 @@ export function useSetStatus(): (before: Before, status: Status, name: string) =
             !isStamped && was
               ? await confirm(
                   { Path: { AptNum }, Body: { Confirmed: was, Source: "Schedule" } },
-                  { screens: screens() },
+                  { screens: screensOf(memory) },
                 )
               : await saveEdit(
                   {
@@ -108,7 +102,7 @@ export function useSetStatus(): (before: Before, status: Status, name: string) =
                       ),
                     },
                   },
-                  { etag: version, screens: screens() },
+                  { etag: current, screens: screensOf(memory) },
                 );
           if (back.ok) tell({ kind: "done", text: `${name}: ${statuses.of(was)?.name ?? "no status"} again` });
           else failed(back.error);
@@ -118,8 +112,7 @@ export function useSetStatus(): (before: Before, status: Status, name: string) =
       };
       // Without the right to edit, the time that was filled in can't be taken away again. Without a version nobody could tell whether somebody
       // else has changed the appointment since.
-      const canUndo =
-        Boolean(done.etag) && was !== status.number && (isStamped || !was ? may("AppointmentEdit") : true);
+      const canUndo = version !== null && was !== status.number && (isStamped || !was ? may("AppointmentEdit") : true);
       tell({ kind: "done", text: `${name}: ${status.name}`, ...(canUndo && { undo: () => void undo() }) });
     },
     [memory, tell, statuses, may, confirm, saveEdit],

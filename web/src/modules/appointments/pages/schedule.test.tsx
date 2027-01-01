@@ -26,15 +26,21 @@ let eventNum = 1;
 /** The view that the user had last. */
 let mine: object[] = [];
 let isBroken = false;
+/** Whether the day comes with a save. */
+let hasScreen = true;
 const asked: { name: string; headers: Headers; body: unknown; view: string | null }[] = [];
 const names = () => asked.map((one) => one.name);
 
-/** What a save answers with, as the real web server does it. */
-function saved(one: { ETag: string }, screenOf: string | null) {
+/** What a save answers with, as the API does it: no version of its own, but the day beside it has one for each appointment. */
+function saved(one: object, screenOf: string | null) {
   eventNum += 1;
   const query = new URLSearchParams(screenOf?.split("?")[1]);
   const Body = made.period({ DateFrom: query.get("DateFrom") ?? day, DateTo: day }, patients);
-  return { ...one, Screen: { Operation: "getAppointmentPeriod", Result: "There", Body, AsOf: `a.${eventNum}` } };
+  const Operation = "getAppointmentPeriod";
+  const Screen = hasScreen
+    ? { Operation, Result: "There", Body, AsOf: `a.${eventNum}` }
+    : { Operation, Result: "Failed" };
+  return { ...made.plain(one), Screen };
 }
 
 async function serve(
@@ -45,12 +51,11 @@ async function serve(
   const name = `${method} ${pathname}`;
   const sent = body ? JSON.parse(body) : undefined;
   asked.push({ name, headers, body: sent, view: searchParams.get("ApptViewNum") });
-  const say = (answer?: unknown, { status = 200, etag }: { status?: number; etag?: string } = {}) =>
+  const say = (answer?: unknown, { status = 200 }: { status?: number } = {}) =>
     new Response(answer === undefined ? null : JSON.stringify(answer), {
       status,
       headers: {
         "Content-Type": "application/json",
-        ...(etag && { ETag: etag }),
         ...(method === "GET" && { "Openpms-As-Of": `a.${eventNum}` }),
       },
     });
@@ -88,14 +93,14 @@ async function serve(
   if (pathname.endsWith("/Edit")) return say(made.edit(AptNum, patients));
   if (pathname.endsWith("/Confirm")) {
     const one = made.confirm(AptNum, sent.Confirmed);
-    return one ? say(saved(one, headers.get("Openpms-Screen")), { etag: one.ETag }) : say(undefined, { status: 404 });
+    return one ? say(saved(one, headers.get("Openpms-Screen"))) : say(undefined, { status: 404 });
   }
   if (pathname.endsWith("/SaveEdit")) {
     const before = made.appointment(sent.AptNum)?.one;
     if (headers.get("If-Match") !== before?.ETag)
       return say({ type: "about:blank", title: "", status: 412, code: "precondition_failed" }, { status: 412 });
     const one = made.saveEdit(sent.AptNum, sent.Appointment);
-    return say(saved(one, headers.get("Openpms-Screen")), { etag: one.ETag });
+    return say(saved(one, headers.get("Openpms-Screen")));
   }
   return new Response(null, { status: 204 });
 }
@@ -117,6 +122,7 @@ beforeEach(() => {
   has = ["AppointmentsModule", "AppointmentEdit", "ApptConfirmStatusEdit"];
   mine = [];
   isBroken = false;
+  hasScreen = true;
   asked.length = 0;
   vi.stubGlobal("fetch", serve);
   vi.stubGlobal("EventSource", Stream);
@@ -289,4 +295,17 @@ test("when nobody knows the last view, the first one opens", async () => {
   isBroken = true;
   await start();
   expect(viewAsked()).toEqual(["1"]);
+});
+
+test("without a version there is no way back", async () => {
+  hasScreen = false;
+  const book = await start();
+  const AptNum = numberOf(boxes(book)[4]);
+  const element = box(AptNum);
+  if (element) fireEvent.click(element);
+  fireEvent.click(await screen.findByRole("button", { name: "Arrived" }));
+  await screen.findByText(/: Arrived$/);
+  expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  // The day is read again instead.
+  await waitFor(() => expect(box(AptNum)?.getAttribute("aria-label")).toContain("; Arrived; "));
 });

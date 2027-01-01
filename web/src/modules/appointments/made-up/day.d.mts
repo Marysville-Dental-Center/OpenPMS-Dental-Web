@@ -16,3 +16,4 @@ export function appointment(AptNum: number): { one: Changed; day: string } | und
 export function edit(AptNum: number, patients: readonly object[]): object | undefined;
 export function confirm(AptNum: number, Confirmed: number): Changed | undefined;
 export function saveEdit(AptNum: number, changes: object): Changed;
+export function plain(one: object): object;
