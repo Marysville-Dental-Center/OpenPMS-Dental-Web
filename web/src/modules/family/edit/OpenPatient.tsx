@@ -121,6 +121,8 @@ function Existing({
       begin={begin}
       shell={(props) => <Noted {...props} shell={shell} />}
       onSaved={(_, notes) => {
+        // The form of a new one leads to another page, which says nothing of the save.
+        if (isNew) tell({ kind: "done", text: "The new patient was saved." });
         // What didn't go as wanted stays until somebody has read it.
         if (notes.length > 0) tell({ kind: "danger", text: notes.join("\n") });
         onNowSaved?.();

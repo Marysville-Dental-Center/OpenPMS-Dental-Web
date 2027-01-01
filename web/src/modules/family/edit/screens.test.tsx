@@ -454,6 +454,7 @@ test("a new member is started once, saved as new, and is the selected patient th
     IsNew: true,
     Patient: { FName: "kim" },
   });
+  expect(await screen.findByText("The new patient was saved.")).toBeTruthy();
   await act(() => new Promise((done) => setTimeout(done, 50)));
   expect(sent("POST /patients/1300/CancelNew")).toEqual([]);
   expect(window.location.href + document.title).not.toMatch(/kim|sample/i);
