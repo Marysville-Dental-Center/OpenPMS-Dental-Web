@@ -17,15 +17,16 @@ Of `Imaging/ImageStore.cs` only the parts that file, move and delete.
 |---|---|
 | Categories | All that aren't hidden, empty ones too. A hidden one only if this patient has something in it, with "(hidden)" behind its name |
 | Order in a category | By day, without the time; the oldest first, or the newest first where the practice set it so (`ImagingOrderDescending`). On the same day documents before mounts, then by number |
-| A row | Picture of its kind (document, X-ray, photo, file, mount), "date: description" |
+| A row | Picture of its kind (document, X-ray, photo, file, mount), "date: description"; what doesn't fit shows when the mouse rests on it |
 | Left out | Images in a mount (the mount stands for them), chart letters (they are in Chart) |
 | Category that is no image category any more | Shown in the first one |
 | Small pictures in place of rows | For a category marked for it in Setup (`M` in its `ItemValue`): picture, date, description |
 | Opened and closed | Kept for each person, by category. Collapse All, Expand All. A category that opens because something in it was chosen by a link isn't kept |
+| The list put away | **Hide the list** gives the image the whole width, and **List** above the image brings it back. Not kept, as in the Windows app |
 | Width of the list | Kept for each person. One drags the edge between list and image, or moves it with the arrow keys; 160 to 480 points |
 | A chosen category | Stays chosen from patient to patient |
 
-**The chosen item** is in the viewer beside the list. Below it, for a document only: its note, and its signature as it was drawn, or "Document or note has changed since it was signed". The signature is opened in the page with the text that the API gives for what
+**The chosen item** is in the viewer beside the list. Above it stand its name, date, teeth and provider; of a mount its name, date, provider, number of images and note. Below it, for a document only: its note, and its signature as it was drawn, or "Document or note has changed since it was signed". The signature is opened in the page with the text that the API gives for what
 is signed now; the name of who signed by a button stands there in letters.
 
 | What is chosen | What opens |

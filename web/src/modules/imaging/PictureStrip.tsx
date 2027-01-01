@@ -153,7 +153,9 @@ function Strip({
               {...dragOf?.(row)}
             >
               <RowPicture row={row} loadPicture={loadPicture} />
-              <span className={styles.words}>{row.Description || "No description"}</span>
+              <span className={styles.words} title={row.Description}>
+                {row.Description || "No description"}
+              </span>
               <span className="only-read">
                 {[shortDate(dayOf(row)), kindOf(row), row.IsSigned && "signed"]
                   .filter(Boolean)

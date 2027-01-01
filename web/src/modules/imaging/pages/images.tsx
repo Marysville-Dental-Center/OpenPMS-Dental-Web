@@ -220,6 +220,15 @@ function ImagesOf({
   const [width, setWidth] = useState(() => remembered().width ?? lists.width);
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const [hasList, setHasList] = useState(chosen === null || !("item" in chosen));
+  /** On a wide screen, where the list is there unless somebody puts it away for a larger image. As in the Windows app this isn't kept. */
+  const [isAway, setAway] = useState(false);
+  const hideButton = useRef<HTMLButtonElement>(null);
+  const listButton = useRef<HTMLButtonElement>(null);
+  /** The keyboard goes to the button that does the opposite, as the one that was pressed is gone. */
+  const putAway = (isNow: boolean) => {
+    flushSync(() => setAway(isNow));
+    (isNow ? listButton : hideButton).current?.focus();
+  };
 
   const item = chosen && "item" in chosen ? chosen.item : null;
   const rested = useRested(item);
@@ -498,7 +507,7 @@ function ImagesOf({
   const all = categories.map((one) => one.number);
 
   return (
-    <div className={styles.parts} data-list={hasList ? "open" : "closed"}>
+    <div className={styles.parts} data-list={hasList ? "open" : "closed"} data-away={isAway}>
       <nav
         aria-label="Images of this patient"
         className={styles.list}
@@ -522,6 +531,11 @@ function ImagesOf({
           >
             Choose several
           </Button>
+          <span className={styles.hide}>
+            <Button ref={hideButton} kind="subtle" icon="left" iconOnly onPress={() => putAway(true)}>
+              Hide the list
+            </Button>
+          </span>
         </div>
         <div className={styles.tree} data-takes-files="">
           <Selector
@@ -553,7 +567,14 @@ function ImagesOf({
       />
       <div className={styles.show}>
         <div className={styles.toggle}>
-          <Button pressed={hasList} onPress={() => setHasList(!hasList)}>
+          <Button
+            ref={listButton}
+            pressed={hasList && !isAway}
+            onPress={() => {
+              setHasList(isAway || !hasList);
+              if (isAway) putAway(false);
+            }}
+          >
             List
           </Button>
         </div>
@@ -571,7 +592,14 @@ function ImagesOf({
         )}
         {isSeveral && <SeveralHead rows={rowsOfAll} {...ofAll} progress={acts.progress} onOne={chooseOne} />}
         {row && !isSeveral && (
-          <ItemHead row={row} patNum={patNum} entries={entries} onOpen={open} actions={setActions} />
+          <ItemHead
+            row={row}
+            patNum={patNum}
+            toothNumbers={lists.toothNumbers}
+            entries={entries}
+            onOpen={open}
+            actions={setActions}
+          />
         )}
         {category && (
           <PictureStrip

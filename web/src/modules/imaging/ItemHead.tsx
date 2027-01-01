@@ -14,17 +14,21 @@ import { useInfo } from "./Info";
 import styles from "./Item.module.css";
 import { useCopyKey } from "./out/copyKey";
 import { useOut } from "./out/useOut";
+import { teethWords } from "./teeth";
 import { hasOwnPage, outOfView, useEntryKeys } from "./useEntries";
 
 export function ItemHead({
   row,
   patNum,
+  toothNumbers,
   entries,
   onOpen,
   actions,
 }: {
   row: ImageRow;
   patNum: number;
+  /** The practice's numbering. */
+  toothNumbers: number;
   /** `useEntries`. Those of a mount stand in its own menu, below what was done in it. */
   entries: MenuEntries;
   onOpen: (row: ImageRow) => void;
@@ -44,8 +48,10 @@ export function ItemHead({
   const provNum = mount?.Mount.ProvNum ?? view?.Document.ProvNum;
   const about = [
     shortDate(dayOf(row)),
+    teethWords(view?.Document.ToothNumbers, toothNumbers),
     provNum ? providers?.find((one) => one.ProvNum === provNum)?.Abbr : "",
     mount && countWords(mount),
+    mount?.Mount.Note,
   ];
   return (
     <header className={styles.head}>

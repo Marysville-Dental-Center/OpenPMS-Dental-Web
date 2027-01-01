@@ -61,7 +61,19 @@
   background: var(--surface-raised);
 }
 
+.hide {
+  margin-left: auto;
+}
+
 .toggle {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--stroke);
+}
+
+/* Put away on a wide screen: the button List above the image brings it back */
+.parts[data-away="true"] .list,
+.parts[data-away="true"] .edge,
+.parts[data-away="false"] .toggle {
   display: none;
 }
 
@@ -88,17 +100,17 @@
     flex-direction: column-reverse;
   }
 
-  .toggle {
+  .parts[data-away] .toggle {
     display: block;
-    padding: var(--space-2) var(--space-3);
-    border-bottom: 1px solid var(--stroke);
   }
 
-  .edge {
+  .edge,
+  .hide {
     display: none;
   }
 
-  .list {
+  .parts[data-list="open"] .list {
+    display: flex;
     width: auto;
     height: 40%;
   }

@@ -280,6 +280,7 @@ const icons: Readonly<Record<string, IconName>> = { Mount: "columns", "X-ray": "
 
 function Item({ row, loadPicture }: { row: ImageRow; loadPicture?: SelectorProps["loadPicture"] }) {
   const kind = kindOf(row);
+  const words = [shortDate(dayOf(row)), row.Description].filter(Boolean).join(": ") || "No description";
   return (
     <>
       {loadPicture ? (
@@ -289,8 +290,9 @@ function Item({ row, loadPicture }: { row: ImageRow; loadPicture?: SelectorProps
       ) : (
         <Icon name={icons[kind] ?? "forms"} />
       )}
-      <span className={styles.words}>
-        {[shortDate(dayOf(row)), row.Description].filter(Boolean).join(": ") || "No description"}
+      {/* What doesn't fit shows when the mouse rests on it */}
+      <span className={styles.words} title={words}>
+        {words}
         <span className="only-read">, {kind}</span>
       </span>
       {row.IsSigned && (

@@ -808,6 +808,21 @@ test("what is open and how wide the list is stays for the person, and is sent on
   await waitFor(() => expect(kept().length).toBe(3), { timeout: 3000 });
 });
 
+test("the list can be put away for a larger image, and above the image stand its teeth", async () => {
+  start("/patients/912/images?document=912001");
+  await tree();
+  expect(await screen.findByText(/ · Teeth: 2, 3, 30, 31/)).toBeTruthy();
+  const parts = screen.getByRole("navigation", { name: "Images of this patient" }).parentElement;
+  press("Hide the list");
+  expect(parts?.dataset.away).toBe("true");
+  const list = screen.getByRole("button", { name: "List" });
+  expect(document.activeElement).toBe(list);
+  fireEvent.click(list);
+  expect([parts?.dataset.away, parts?.dataset.list]).toEqual(["false", "open"]);
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Hide the list" }));
+  await expectNoAxeFaults(main());
+});
+
 test("who may not export an image of that day can't download it, and hears why", async () => {
   permissions = [{ PermType: "ImageExport", DateLimit: "2026-12-31" }];
   start("/patients/912/images?document=912001");
