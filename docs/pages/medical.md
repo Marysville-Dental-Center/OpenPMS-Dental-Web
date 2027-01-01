@@ -6,7 +6,7 @@ Read from the Windows app at 6db79b093, and compared with version 1.0.4. Files: 
 `FormFamilyHealthEdit`, `FormVitalsignEdit2014`, `FormEhrMeasureEventEdit`, `FormInterventionEdit`, `FormEhrNotPerformedEdit`, `FormCDSIntervention`; the pickers `FormMedications`,
 `FormAllergySetup`, `FormDiseaseDefs`; `WpfControlsOD/Frms/FrmDiseaseEdit`, `WpfControlsOD/Logic/OtherEntryConvertL`; the rules in `Vitalsigns`, `OtherEntryConverts`, `HealthSaves`.
 
-**Status.** Built in `web/src/modules/medical`: the seven tabs on one page, each entry with its panel, and every save. Not there at all yet: the patient's answer on recording visits, the info button for reference links.
+**Status.** Built in `web/src/modules/medical`: the seven tabs on one page, each entry with its panel, and every save. Not there yet: the info button for reference links.
 
 | File | What |
 |---|---|
@@ -50,6 +50,7 @@ Read from the Windows app at 6db79b093, and compared with version 1.0.4. Files: 
 | The notes, the check box Premedicate, Current Meds Documented | The notes in a panel; the other two save at once |
 | Smoking status, Assessed, the filters, all SNOMED CT codes | One panel, **Assessment** |
 | Intervention, Patient Declined | **Cessation Intervention** |
+| The patient's answer on recording visits, and Record a New Answer | Below the title, where the practice records visits |
 | Growth Chart | Under **…**: height and weight by age, and the same as a list. Only for who may see the birth date, as a point's place tells it |
 | Medication Reconcile, which the old program has in EHR | Under **…**: a card on the page with the image that was brought, which stays in view while one changes the medications beside it, and the days on which it was done |
 | Print Medications, Print Medical | Under **…**, the lists as the page shows them, with the discontinued and inactive ones where they are shown. Over as many sheets as they need; the old one has one sheet for the history. The birth date is whole on paper |

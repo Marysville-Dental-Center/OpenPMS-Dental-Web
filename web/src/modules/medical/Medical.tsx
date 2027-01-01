@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import type { PageProps } from "../../app/built";
 import { useInPractice } from "../../app/clock";
 import { useDecisions } from "../../app/decisions";
+import { ConsentLine } from "../../app/dictation/Consent";
 import { listPlace } from "../../app/dictation/jobs";
 import { useDictation } from "../../app/dictation/useDictation";
 import { isPrefOn } from "../../app/lists";
@@ -353,6 +354,7 @@ function Page({ medical }: { medical: Ready }) {
           </>
         }
       />
+      {dictation.isOffered && <ConsentLine PatNum={PatNum} patient={own ? nameOf(own) : ""} />}
       {isReconciling && (
         <div className={styles.above}>
           <Reconcile PatNum={PatNum} onClose={() => setReconciling(false)} />

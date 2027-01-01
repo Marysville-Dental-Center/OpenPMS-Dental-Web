@@ -139,6 +139,8 @@ export const known = {
   instead: [] as [method: string, begins: string, answer: () => Response | Promise<Response>][],
   /** The server after 1.0.0 compares `…Old` with what is stored; 1.0.0 refuses these members. */
   comparesOld: false,
+  /** What the patient said about recording visits. Null: the practice records none. */
+  consents: null as Partial<Schemas["SpeechConsent"]>[] | null,
   images: [] as Partial<Schemas["ImagesModuleRow"]>[],
   /** When the medications were reconciled. */
   reconciled: [] as Partial<Schemas["EhrMeasureEvent"]>[],
@@ -155,6 +157,7 @@ export function begin(): void {
     dictated: null,
     instead: [],
     comparesOld: false,
+    consents: null,
     birthdate: null,
     images: [],
     reconciled: [],
@@ -264,7 +267,16 @@ function answer(one: Asked): Response | Promise<Response> {
     return json({ TimeZone: "America/Los_Angeles", Parts });
   }
   if (is("/settings/values"))
-    return json({ Part: "Speech", Values: { "Speech.Enabled": true, "Speech.DraftsEnabled": true } });
+    return json({
+      Part: "Speech",
+      Values: {
+        "Speech.Enabled": true,
+        "Speech.DraftsEnabled": true,
+        "Speech.Ambient.Enabled": known.consents !== null,
+      },
+    });
+  if (is("/settings/catalog")) return page([{ Key: "Speech.Ambient.ConsentVersion", Value: 2 }]);
+  if (is("/speech/consents")) return page(known.consents ?? []);
   if (is("/speech/jobs/77/Drafts"))
     return json({ Kind: "MedHistory", Content: known.dictated, Model: "made up", Redactions: 0, DateTimeCreated: "" });
   if (is("/speech/jobs/77")) return json({ JobNum: 77, State: "Accepted" });

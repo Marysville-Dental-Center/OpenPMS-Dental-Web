@@ -368,6 +368,20 @@ test("Medication Reconcile: the patient's list beside the chart's, and the days 
   expect(card.getByRole("img", { name: "To reconcile" })).toBeTruthy();
 });
 
+test("the patient's answer on recording visits stands there, where the practice records them", async () => {
+  known.granted = [...known.granted, "SpeechDictate"];
+  known.dictated = { Allergies: [], Medications: [], Problems: [] } as never;
+  await open();
+  expect(await screen.findByRole("button", { name: "Dictate" })).toBeTruthy();
+  expect(screen.queryByText(/^Recording visits/)).toBeNull();
+  cleanup();
+  known.consents = [];
+  await open();
+  expect(await screen.findByText(/^Recording visits: not asked yet/)).toBeTruthy();
+  await press("Record a New Answer");
+  expect(await screen.findByRole("complementary")).toBeTruthy();
+});
+
 test("without its line in the audit trail nothing is printed", async () => {
   const texts = papers();
   await open();
