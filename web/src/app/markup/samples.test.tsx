@@ -12,9 +12,10 @@ interface Sample {
   html: string;
   words?: string;
 }
-const { master, cases } = JSON.parse(
-  readFileSync("src/modules/communication/email/html/markup-samples.json", "utf8"),
-) as { master: string; cases: Sample[] };
+const { master, cases } = JSON.parse(readFileSync("src/app/markup/markup-samples.json", "utf8")) as {
+  master: string;
+  cases: Sample[];
+};
 
 test.each(cases)("$id", ({ markup, master: isWithin, html, words }) => {
   let now: [string, string?];

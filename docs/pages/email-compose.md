@@ -54,9 +54,9 @@ Read from the Windows app at 87620d5e0 (release 1.0.4).
 Pages of other modules have the same editor as a part of their forms (`inside/formatted-text.tsx`, `<Inside id="formatted-text">`): e-mail templates, dunning messages and Billing Defaults.
 
 **Edit HTML** takes the text as it stands, with the formatted autograph of the address below it, and opens the editor in its place. **Edit Text** goes back for as long as nothing in it is formatted. It is the
-markup of the Windows app: `email/html/translate.ts` makes HTML of it, within the practice's Master Template (`EmailMasterTemplate`), and both programs can go on
+markup of the Windows app: `web/src/app/markup/translate.ts` makes HTML of it, for every page that has such a text, within the practice's Master Template (`EmailMasterTemplate`), and both programs can go on
 with what the other one wrote. The API keeps the markup (`BodyText`) and sends the HTML (`HtmlText`). **Both programs make the same of the same text**, and say the same words where it can't become an e-mail:
-`email/html/markup-samples.json` has 157 made-up texts with what becomes of each, and what the Windows app makes of them is what is expected here.
+`web/src/app/markup/markup-samples.json` has 157 made-up texts with what becomes of each, and what the Windows app makes of them is what is expected here.
 
 A "<" that no letter and no "/" follows is text, as in "3 < 4", and so is an "&"; "&<" and "&>" are the signs themselves anywhere. What can't become an e-mail is said with its line and the mark, as in "Line 4: this
 mark has no end: <b>".

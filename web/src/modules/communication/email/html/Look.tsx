@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the markup of a formatted e-mail becomes, half a second after the last letter.
 import { useEffect, useState } from "react";
+import { MarkupFault, toHtml } from "../../../../app/markup/translate";
 import styles from "../email.module.css";
 import { Formatted } from "../formatted/Formatted";
 import type { Folder } from "./folder";
-import { MarkupFault, toHtml } from "./translate";
 
 function lookOf(text: string, isRaw: boolean, master: string | null): { html: string; fault: string | null } {
   try {

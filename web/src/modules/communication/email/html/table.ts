@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A table of a formatted e-mail as rows and cells, and back (FormMarkupTableEdit of the Windows app).
-import { markFault, rowsOf, tablesIn } from "./translate";
+import { markFault, rowsOf, tablesIn } from "../../../../app/markup/translate";
 
 export interface Table {
   /** `width` in pixels, as one typed it. */

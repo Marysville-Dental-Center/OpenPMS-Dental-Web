@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What in the text of a formatted e-mail can't become one, in words for whoever writes it: the line, what is wrong, and the mark. MarkupCheck of
 // the Windows app, with its words, as staff work with both programs. Asked only after the translation has failed, so it refuses nothing by itself.
-import { rootOf } from "../../../../app/xml";
+import { rootOf } from "../xml";
 import { beginsMark } from "./within";
 
 /** The text as it is read: lines end with "\n" alone, the line end of Shift+Enter is one, and what no HTML can hold is a space. */

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Billing Defaults: what new statements start with, for the practice, and the messages that a clinic can have of its own.
 import type { Operations } from "../../../api/types";
-import { areTagsClosed } from "../../../app/xml";
+import { markFault } from "../../../app/markup/translate";
 
 /** What a clinic can have a value of its own for. */
 export const messageKeys = [
@@ -156,10 +156,8 @@ export function clinicSaved(stored: Stored, clinic: number, items: ClinicItems):
 /** Why an e-mail of this body could not be sent. Only HTML is looked at: raw HTML goes out as it was written. */
 export function faultOfBody(body: string, type: string): string | null {
   if (type !== "1" || !body) return null;
-  const opened = body.split("[[").length - 1;
-  if (!areTagsClosed(body))
-    return "The email body is not valid HTML: each tag needs its end, as in <b>text</b>. Correct it, or choose Plain Text.";
-  return opened > body.split("]]").length - 1 ? "The email body has [[ without its ]]." : null;
+  const fault = markFault(body);
+  return fault && `The email body is not valid HTML. Correct it, or choose Plain Text. ${fault}`;
 }
 export function faultOfPractice(stored: Stored, draft: Draft): string | null {
   const value = (key: Key) => practiceValue(stored, draft, key);

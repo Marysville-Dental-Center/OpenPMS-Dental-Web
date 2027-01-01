@@ -2,7 +2,7 @@
 // Dunning messages and templates of payment plans: what they can't be saved with, and which show (FormDunningSetup.cs, FormDunningEdit.cs,
 // FormPayPlanTemplateEdit.cs).
 import type { Schemas } from "../../../api/types";
-import { areTagsClosed } from "../../../app/xml";
+import { markFault } from "../../../app/markup/translate";
 
 // ---- Dunning messages ---------------------------------------------------------------------------------------------------------------
 
@@ -28,13 +28,11 @@ export const showsDunning = (one: Dunning, sieve: DunningSieve, hasSuperFamilies
   (sieve.InsIsPending === "Unknown" || one.InsIsPending === sieve.InsIsPending) &&
   (sieve.ClinicNum === null || (one.ClinicNum ?? 0) === sieve.ClinicNum);
 
-/** HTML needs an end for each tag; raw HTML goes out as it was written. */
+/** Only HTML is looked at: raw HTML goes out as it was written. */
 export function bodyFault(body: string, type: Schemas["EmailType"]): string | null {
   if (type !== "Html" || !body) return null;
-  const isOpen = body.split("[[").length > body.split("]]").length;
-  return !areTagsClosed(body) || isOpen
-    ? "The email body is not valid HTML: each tag needs its end, as in <b>text</b>. Correct it, or choose Plain Text."
-    : null;
+  const fault = markFault(body);
+  return fault && `The email body is not valid HTML. Correct it, or choose Plain Text. ${fault}`;
 }
 
 export interface DunningDraft {

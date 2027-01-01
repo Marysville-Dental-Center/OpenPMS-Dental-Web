@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { plainOf, toHtml, toMarkupValue, toPlainMarkup } from "./translate";
+import { markFault, plainOf, toHtml, toMarkupValue, toPlainMarkup } from "./translate";
 import { markupFault, missingPicture } from "./validate";
 
 /** Without the lines on which the blocks stand. */
@@ -108,4 +108,18 @@ test("what is wrong in a long text is said at once", () => {
   for (const sign of ["&< ", "&> ", "< ", "&&< ", "&"])
     expect(markupFault(`<b ${sign.repeat(40)}`)).toMatch(/^Line 1: /);
   expect(performance.now() - began).toBeLessThan(1000);
+});
+
+test("whether each tag has its end", () => {
+  const isWhole = (markup: string) => markFault(markup) === null;
+  expect(isWhole('<b>Hello</b> & <br></br> &< 5 &> 4 <span style="color:red">x</span>')).toBe(true);
+  for (const wrong of ["Hello<br/>you", "<br />", "<b>one</b><br/>"]) expect(isWhole(wrong)).toBe(false);
+  for (const right of [
+    "<b>one <b>two</b> three</b>",
+    "<b>one<br/>two</b>",
+    '{|\n!Width="100"|Day\n|-\n|One<br/>two\n|}',
+  ])
+    expect(isWhole(right)).toBe(true);
+  expect(isWhole("<b>Hello")).toBe(false);
+  expect(isWhole("<b><i>Hello</b></i>")).toBe(false);
 });

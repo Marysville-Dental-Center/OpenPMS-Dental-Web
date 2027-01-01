@@ -3,8 +3,8 @@
 // the Windows app makes them (EmailPreviewControl.ReplaceTemplateFields and what it calls).
 import type { Schemas } from "../../../api/types";
 import { type ListRows, type Lists, prefOf } from "../../../app/lists";
+import { toHtmlValue, toMarkupValue } from "../../../app/markup/translate";
 import { type Day, longDate, monthName, parts, shortDate, timeText } from "../../../ui/dates";
-import { toHtmlValue, toMarkupValue } from "./html/translate";
 
 export type FillLists = Lists<"Prefs" | "Clinics" | "Providers" | "Employees" | "Userods">;
 type Patient = Schemas["Patient"];

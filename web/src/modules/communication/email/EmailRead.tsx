@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useInPractice } from "../../../app/clock";
 import { useApi } from "../../../app/data";
 import { type Lists, prefOf } from "../../../app/lists";
+import { asSent } from "../../../app/markup/translate";
 import { useTell } from "../../../app/notice";
 import { nameOf, usePatients } from "../../../app/patient";
 import { useRights } from "../../../app/rights";
@@ -30,7 +31,6 @@ import { Formatted } from "./formatted/Formatted";
 import { readCame } from "./formatted/mime";
 import { useHiding } from "./hiding";
 import { useFolder } from "./html/folder";
-import { asSent } from "./html/translate";
 import { useLeaving } from "./leaving";
 import {
   asksToDelete,

@@ -29,7 +29,7 @@ How a page of settings works: [Setup](setup.md).
 | | Rule | Read in |
 |---|---|---|
 | One | One of the messages has to be there. Days in Adv counts only with an age | `FormDunningEdit:170` |
-| E-mail | Takes the place of that of Billing Defaults. HTML is written with the [editor of the e-mails](email-compose.md#formatted-text) and its preview, and needs an end for each tag | `BillingEmailHtml.GetBodyError` |
+| E-mail | Takes the place of that of Billing Defaults. HTML is written with the [editor of the e-mails](email-compose.md#formatted-text) and its preview, is read as for the message that goes out, and what can't become one is said with its line | `BillingEmailHtml.GetBodyError` |
 | Clinic | One, none, or all of them. Somebody who is limited to clinics sees theirs, and those for all | `FormDunningSetup:40` |
 
 ## Electronic Billing

@@ -65,7 +65,7 @@ In Billing Defaults: `Billing` changes them; since zero and sending by themselve
 | Save | Only what was changed, the practice first, then each clinic. What was saved before a fault stays saved |
 | Refused | Intermingled and single patient together; a number of days that is none; an e-mail in HTML whose tags don't close, or with one that is its own end (`<br/>`) |
 | A clinic that leaves the practice's defaults | Starts with a copy of all six |
-| How the e-mail looks | Below its body, for HTML and raw HTML: tags, colors, fonts, lists and tables. The page makes its own elements of the words, so nothing of a text gets in as markup (`web/src/app/formatted.ts`) |
+| How the e-mail looks | Below its body, for HTML and raw HTML: tags, colors, fonts, lists and tables. The page makes its own elements of the words, so nothing of a text gets in as markup (`web/src/app/formatted.ts`). Markup is read as for the message that goes out (`web/src/app/markup`), and what can't become one is said with its line, also at Save |
 | The body of an e-mail and its type | Are saved together |
 | Afterwards | Billing Options choose their days, who stands together, and the message anew |
 

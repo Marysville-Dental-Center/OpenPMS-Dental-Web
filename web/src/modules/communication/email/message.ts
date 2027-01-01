@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One e-mail: what it is, what one writes in it, and what of that goes to the API (the window Edit Email Message, FormEmailMessageEdit).
 import type { Schemas } from "../../../api/types";
+import { markupFault } from "../../../app/markup/validate";
 import { isAddress, isSame as isSameAddress, join, simple, split } from "./address";
 import { hiddenIn } from "./fill";
-import { markupFault } from "./html/validate";
 import { readable } from "./text";
 
 export type Message = Schemas["EmailMessage"];
