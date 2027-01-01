@@ -125,7 +125,7 @@ export function marksOf(items: readonly Item[]): readonly Mark[] {
   if (signatures.length > 1 && !signatures.some(({ field }) => practiceSigner(field)) && signatures[0])
     say(
       signatures[0],
-      "Two or more signature boxes, and none is the practice's: the patient will be asked to sign all of them. Choose at a box who signs in it.",
+      "Two or more signature boxes, and none is the practice's: the patient will be asked to sign all of them.",
     );
   const uses = new Map<Use, Item>();
   for (const item of items) {
