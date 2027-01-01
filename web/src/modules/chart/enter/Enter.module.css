@@ -67,8 +67,12 @@
 .categories button {
   justify-content: start;
   width: 100%;
-  min-height: 0;
+  min-height: 1.5rem;
   padding: 0.125rem var(--space-2);
+  /* In a narrow column a name takes two lines. */
+  line-height: 1.2;
+  text-align: start;
+  white-space: normal;
 }
 
 .grid {
