@@ -936,6 +936,35 @@ export function savesOf({ patients, change }) {
       answer.setHeader("ETag", versionOf(DocNum));
       return documentOf(DocNum, patients).Document;
     },
+    "POST /documents/Copy": ({
+      session,
+      given: { DocNum, MountNum, PatNum, DocCategory, MountItemNum, WithDrawings },
+    }) => {
+      needs(session, "ImageCreate");
+      const copy = (from, fields) => {
+        const { Document } = documentOf(from, patients);
+        const number = PatNum * 1000 + 900 + brought.size;
+        const own = { ending: Document.FileName.split(".").pop().toLowerCase(), width: 800, height: 600 };
+        brought.set(number, { ...own, ...Document, DocNum: number, MountItemNum: 0, Signature: "", ...fields });
+        if (WithDrawings !== false) drawingsOf.set(`d${number}`, drawnOn(`d${from}`));
+        tellDocument(number, "created", PatNum);
+        return number;
+      };
+      if (DocNum) {
+        if (MountItemNum) {
+          const into = mountNumOf({ DocNum: PatNum * 1000, MountItemNum });
+          if (mountDocuments(into, patients).some((one) => one.Document.MountItemNum === MountItemNum))
+            throw refuse(409, "slot_taken", "There is an image in this slot already");
+        }
+        return { MountNum: null, DocNums: [copy(DocNum, { DocCategory, ...(MountItemNum && { MountItemNum }) })] };
+      }
+      const number = firstMade + made.size;
+      const { ETag: _, ...mount } = mountOf(MountNum);
+      const slots = slotsOf(MountNum).map((slot) => ({ ...slot, MountItemNum: number * 100 + slot.ItemOrder }));
+      made.set(number, { mount: { ...mount, MountNum: number, PatNum, DocCategory }, slots });
+      tellMount(number, "created");
+      return { MountNum: number, DocNums: [] };
+    },
     // As above, with the file by its key. With `Extra` it goes beside the slots.
     "POST /documents/Captures": ({ session, answer, given }) => {
       needs(session, "ImageCreate");

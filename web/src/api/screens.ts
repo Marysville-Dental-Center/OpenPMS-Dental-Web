@@ -46,6 +46,7 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   convertPatientAllergy: ["getChartModule", "getMedicalHistory"],
   convertPatientProblem: ["getChartModule", "getMedicalHistory"],
   copyBlockouts: ["getAppointmentPeriod"],
+  copyImages: ["getImagesModule"],
   copySchedules: ["getScheduleMonth"],
   copyTask: ["getTaskView"],
   createAccount: ["listAccountChoices"],

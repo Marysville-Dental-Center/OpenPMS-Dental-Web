@@ -16,6 +16,7 @@ import type { MenuEntry } from "../../../ui/Menu";
 import type { ImageRow } from "../answers";
 import { give } from "../Download";
 import { asShown, type Drawn, type Item, NotReadable, NotTheirs } from "./asShown";
+import { rememberCopied } from "./copied";
 import { PdfPaper } from "./PdfPaper";
 import { putOnPaper } from "./paper";
 import { dayOfItem, fileOf, hasHeading, headingOf, isTiff } from "./words";
@@ -35,6 +36,8 @@ export const printed = (item: Item): Printed =>
 
 const numbersOf = (item: Item) =>
   item.is === "mount" ? { MountNum: item.mount.Mount.MountNum ?? 0 } : { DocNum: item.document.DocNum ?? 0 };
+const itemOf = (item: Item) =>
+  item.is === "mount" ? { mountNum: item.mount.Mount.MountNum ?? 0 } : { docNum: item.document.DocNum ?? 0 };
 const mountOf = (item: Item) =>
   item.is === "image" ? item.mountNum : item.is === "slot" ? item.mount.Mount.MountNum : undefined;
 
@@ -150,7 +153,8 @@ export function useOut(patNum: number): Out {
         await coming.catch(() => {});
         throw fault.error ?? new NoClipboard();
       });
-      const words = "Copied. It can be pasted into another program.";
+      rememberCopied({ ...itemOf(shown), patNum, isWithoutDrawings }, await coming);
+      const words = "Copied. It can be pasted into another program, or here as a copy with all its details.";
       tell({ kind: notes.length > 0 ? "warning" : "done", text: [words, ...notes].join(" ") });
     });
 

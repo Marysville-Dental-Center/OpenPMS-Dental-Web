@@ -29,6 +29,7 @@ vi.mock("../../ui/image-viewer/renderer", async (original) => ({
 /** What was drawn on the sheets that leave the program, and of which kind their files are. There is no canvas here. */
 const { drawn, files } = vi.hoisted(() => ({ drawn: [] as unknown[][], files: [] as string[] }));
 vi.mock("./out/canvas", () => ({
+  isSamePicture: async (one: Blob, other: Blob) => (await one.text()) === (await other.text()),
   readPicture: async () => ({ width: 8, height: 8, close: () => {} }),
   newSheet: (width: number, height: number) => {
     const does =
@@ -3148,6 +3149,60 @@ test("the button Paste: a picture, none, and a browser that doesn't allow it", a
   press("Paste");
   await (await inPanel("Item Info")).findByText(/^This file is new\./);
   expect(sent("POST /documents")).toMatchObject([{ PatNum: 913, ImgType: "Photo" }]);
+  clipboard.mockRestore();
+});
+
+test("what was copied here is pasted as a copy with its details, and a picture changed elsewhere as a new one", async () => {
+  vi.stubGlobal("ClipboardItem", class {});
+  const clipboard = vi
+    .spyOn(navigator, "clipboard", "get")
+    .mockReturnValue({ write: async () => {} } as unknown as Clipboard);
+  const copyOf = async (name: string) => {
+    press(name);
+    await isRead();
+    fireEvent.click(await entry(/^Copy(?! without)/));
+    await screen.findByText(/^Copied\. It can be pasted into another program, or here as a copy/);
+  };
+  // As the sheet above writes it.
+  const ours = () => new File(["image/png"], "image.png", { type: "image/png" });
+  await startImports("/patients/912/images?document=912002");
+  await mayImport();
+  await copyOf("More for this image");
+  pasted(document.body, ours());
+  const info = await inPanel("Item Info");
+  await info.findByText(/^This copy is new\./);
+  expect(sent("POST /documents/Copy")).toEqual([{ DocNum: 912002, PatNum: 912, DocCategory: 102, WithDrawings: true }]);
+  fireEvent.click(info.getByRole("button", { name: "Cancel" }));
+  await screen.findByText("The copy was taken back.");
+  await waitFor(() => expect(panel()).toBeNull());
+
+  // Into the slot that is chosen, and into none that has an image.
+  fireEvent.click(item(/Full mouth/));
+  fireEvent.click(await screen.findByRole("option", { name: /^Slot 1,/ }));
+  pasted(document.body, ours());
+  await screen.findByText("Choose an empty slot in the mount first.");
+  fireEvent.click(await screen.findByRole("option", { name: /^Slot 18/ }));
+  pasted(document.body, ours());
+  await screen.findByText("Pasted into slot 18.");
+  expect(sent("POST /documents/Copy")[1]).toMatchObject({ DocNum: 912002, MountItemNum: 18 });
+  expect(sent("POST /documents")).toEqual([]);
+
+  // A mount becomes another mount. It is chosen.
+  await copyOf("More for this mount");
+  pasted(document.body, ours());
+  await screen.findByText("The mount was pasted.");
+  expect(sent("POST /documents/Copy")[2]).toEqual({
+    MountNum: 912,
+    PatNum: 912,
+    DocCategory: 102,
+    WithDrawings: true,
+  });
+  await waitFor(() => expect(location.search).toMatch(/^\?mount=(?!912$)\d+$/));
+
+  fireEvent.click(item(/Periapical/));
+  pasted(document.body, fileOf("image.png"));
+  await (await inPanel("Item Info")).findByText(/^This file is new\./);
+  expect(sent("POST /documents/Copy")).toHaveLength(3);
   clipboard.mockRestore();
 });
 

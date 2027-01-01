@@ -38,6 +38,7 @@ import { keep, openedSetting, widthSetting } from "../keep";
 import { ListEdge, withinWidth } from "../ListEdge";
 import { ChosenMount } from "../Mounted";
 import { cameraCategory, categoriesForPhotos, type PhotoLayout, photoLayoutsOf, useNewMount } from "../newMount";
+import { type Copied, copiedItem } from "../out/copied";
 import { usePrintAll } from "../out/PrintAll";
 import { PictureStrip } from "../PictureStrip";
 import { Query } from "../Query";
@@ -51,10 +52,11 @@ import { useScan } from "../scan/useScan";
 import { BeforeAfter } from "../sharing/BeforeAfter";
 import { useSharingEntries } from "../sharing/useSharingEntries";
 import { useSmallPictures } from "../small";
+import { useCopies } from "../useCopies";
 import { byRow, hasOwnPage, useEntries, useSeveralEntries } from "../useEntries";
 import { type FileGoal, useFileDrop } from "../useFileDrop";
 import { type Order, useImport } from "../useImport";
-import { type Filing, type Receiver, useListDrag } from "../useListDrag";
+import { type Filing, type MountPlace, type Receiver, useListDrag } from "../useListDrag";
 import { useNew } from "../useNew";
 import { type Pasted, readPasted, usePasteKey } from "../usePaste";
 import { useWhole } from "../useWhole";
@@ -71,6 +73,9 @@ export default function Images({ number: patNum }: PageProps) {
   if (!patNum || selected !== patNum) return <Loading />;
   return <OnePatient key={patNum} patNum={patNum} />;
 }
+
+/** Where a paste goes. */
+type PasteInto = { category: Definition | undefined } | { mount: MountPlace };
 
 function OnePatient({ patNum }: { patNum: number }) {
   /** In the page's head, for what needs to know which category is chosen. */
@@ -452,7 +457,7 @@ function ImagesOf({
     };
   }, []);
   const usable = useMemo(() => lists.categories.filter((one) => !one.IsHidden), [lists]);
-  const where = (): Order["into"] => {
+  const where = (): PasteInto => {
     const mount = receiver.current?.free();
     return mount ? { mount } : { category: categoryForNew(category?.number, lists) };
   };
@@ -531,15 +536,39 @@ function ImagesOf({
       ...{ category: cameraCategory(lists), layout, make: makeMount },
       onMade: ({ mountNum }) => flushSync(() => choose({ item: `mount ${mountNum}` })),
     });
-  const paste = ({ given, isPicture }: Pasted, into: Order["into"]) => {
+  const copies = useCopies(patNum);
+  /** An item that was copied in this program comes with its details (ControlImageDisplay.cs, ToolBarPasteTypeAndKey). */
+  const pasteItem = async (item: Copied, into: PasteInto) => {
+    const began = latest.current.chosen;
+    const made = await copies(item, into);
+    if (!made) return;
+    const there = "mountNum" in made ? "The mount that was pasted" : "The copy";
+    if (!isHere.current) return tell({ kind: "done", text: `${there} is among the images of ${who}.` });
+    const isSame = latest.current.chosen === began;
+    if ("docNum" in made && !made.slot) {
+      const category = "category" in into ? into.category : undefined;
+      if (isSame) return showNew(made.docNum, "copy", category, { name: "Copy", who });
+      return tell({ kind: "done", text: `The copy is among the images of ${who}.` });
+    }
+    closeBeside();
+    tell({ kind: "done", text: "slot" in made ? `Pasted into slot ${made.slot?.order}.` : "The mount was pasted." });
+    if (!isSame) return;
+    if ("mountNum" in made) flushSync(() => choose({ item: `mount ${made.mountNum}` }));
+    else if (made.slot) receiver.current?.choose(made.slot.mountItemNum);
+  };
+  const paste = async ({ given, isPicture }: Pasted, into: PasteInto) => {
     const no = blockedText(mayCreate);
     if (no || given.length === 0)
       return tell({ kind: "warning", text: no ?? "No picture or file is on the clipboard." });
+    const session = currentSession();
+    const item = isPicture && given[0] ? await copiedItem(given[0].file) : null;
+    if (!isHere.current || currentSession() !== session) return;
+    if (item) return pasteItem(item, into);
     if (isPicture && "mount" in into && !into.mount.isChosen)
       return tell({ kind: "warning", text: "Choose an empty slot in the mount first." });
     void bringIn(given, into, false);
   };
-  usePasteKey((pasted) => paste(pasted, where()));
+  usePasteKey((pasted) => void paste(pasted, where()));
   const pasteByButton = async () => {
     // The browser may ask for leave first, and that can take long.
     const into = where();

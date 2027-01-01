@@ -93,6 +93,7 @@ POST	/alertcategories/{AlertCategoryNum}/Copy	copyAlertCategory	save
 POST	/apptviews/{ApptViewNum}/Copy	copyApptView	save
 POST	/schedules/CopyBlockouts	copyBlockouts	save
 POST	/evaluationdefs/{EvaluationDefNum}/Copy	copyEvaluationDef	save
+POST	/documents/Copy	copyImages	save
 POST	/schedules/Copy	copySchedules	save
 POST	/tasks/{TaskNum}/Copy	copyTask	save
 POST	/userods/{UserNum}/Copy	copyUserod	save

@@ -93,6 +93,7 @@ copyAlertCategory
 copyApptView
 copyBlockouts
 copyEvaluationDef
+copyImages
 copySchedules
 copyTask
 copyUserod
