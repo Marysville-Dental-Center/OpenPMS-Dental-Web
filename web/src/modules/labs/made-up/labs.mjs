@@ -122,6 +122,7 @@ export function makeLabs({ today, refuse, change }) {
     ...more,
   });
   let meds = [
+    med(15, 913, "S-4300", "Sample liver test"),
     med(11, 912, "S-4401", "Sample blood count", { NoteLab: "Made-up remark of the laboratory." }),
     med(12, 912, "S-4401", "Sample sugar test", { ActionCode: "G" }),
     med(13, 912, "S-4388", "Sample clotting test", {
@@ -260,14 +261,18 @@ export function makeLabs({ today, refuse, change }) {
     "GET /labpanels": ({ query }) => page(panels.filter((one) => one.PatNum === Number(query.get("PatNum")))),
     "GET /labresults": ({ query }) => page(query.get("PatNum") === "912" ? panelResults : []),
     "GET /medlabs/Orders": ({ query }) => {
-      const isNobody = query.get("Unmatched") === "Only";
-      const own = meds.filter((one) => (isNobody ? !one.PatNum : one.PatNum === Number(query.get("PatNum"))));
+      const unmatched = query.get("Unmatched");
+      const wanted = Number(query.get("PatNum"));
+      const [from, to] = [query.get("DateFrom") ?? "", query.get("DateTo") ?? "9999"];
+      const own = meds
+        .filter((one) => (one.PatNum ? unmatched !== "Only" && (!wanted || one.PatNum === wanted) : unmatched))
+        .filter(({ DateTimeReported }) => DateTimeReported >= from && DateTimeReported.slice(0, 10) <= to);
       const Items = own
         .filter((one, index) => own.findIndex((each) => each.SpecimenID === one.SpecimenID) === index)
         .map((one) => ({
           ...one,
-          LName: "",
-          FName: "",
+          LName: one.PatNum ? (one.PatNum === 912 ? "Demo" : "Sample") : "",
+          FName: one.PatNum ? (one.PatNum === 912 ? "Ines" : "Otto") : "",
           MiddleI: "",
           ClinicNum: null,
           IsPreliminary: one.ResultStatus === "P",

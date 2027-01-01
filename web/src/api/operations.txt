@@ -1079,6 +1079,7 @@ receiveClaimPayment
 receiveEmailMessages
 receiveEraClaim
 receiveSupplies
+reconcileMedLabs
 recordSpeechConsent
 reformatPhoneNumbers
 refreshDatedTasks

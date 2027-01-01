@@ -1,6 +1,6 @@
 # Medical labs (`labs`)
 
-**Address** `/patients/{PatNum}/labs`, and `?view=reports` for the reports · **size** M · **phase** 7 · [parity.md](../parity.md#chart)
+**Address** `/patients/{PatNum}/labs`, `?view=reports` for the reports, and `?view=all` for those of all patients · **size** M · **phase** 7 · [parity.md](../parity.md#chart)
 
 Tests of a medical laboratory: what was ordered, and what came back. Not the dental laboratory's work, which is in [Lab Cases](lab-cases.md). Words and parts as in [ui.md](../ui.md).
 
@@ -9,13 +9,14 @@ Read from the Windows app at 6db79b093, and compared with version 1.0.4: `FormEh
 `EhrLabResults`, `MedLabResults`, `MedLabPatientCheck`.
 
 **Status.** Built in `web/src/modules/labs`. Not yet, and marked "In the Windows app": Import (L2) and Create PDF (L3), see [parity.md](../parity.md#operations-that-are-missing). Not there at all: the
-reference links of a result (Infobutton), the one-time reading of old messages, all patients' reports in one list, and the test messages to Public Health.
+reference links of a result (Infobutton), and the test messages to Public Health.
 
 | File | What |
 |---|---|
 | `results.ts`, `codes.data.ts` | Orders, reports and results in words, what is out of range, times as HL7 writes them; the codes |
 | `Labs.tsx`, `OrderCard.tsx`, `ResultTable.tsx` | The page: the lists, and the results of the chosen order |
 | `OrderPanel.tsx`, `ResultPanel.tsx`, `useOrder.ts` | Lab Order Edit, one result, and what is sent |
+| `AllReports.tsx`, `reportColumns.tsx` | The reports of all patients, and the columns of both lists |
 | `fields.tsx`, `fields.data.ts` | A time, a code to find, and the many fields that only a message needs |
 | `ImagesPanel.tsx` | Which images belong to an order |
 | `ReportPanel.tsx`, `Unattached.tsx` | A laboratory's report; those that belong to nobody |
@@ -65,10 +66,13 @@ What a laboratory sent, one line for each specimen. It opens beside the list and
 
 **Reports that belong to nobody** are named at the foot of every patient's labs, with **Attach**.
 
+**All Patients** lists the reports of everybody by the days on which they were reported, the last three months to begin with, by clinic, and with or without those that belong to nobody. Without a patient the page is this list. A practice whose
+old messages were never read again is asked there to do it once, and is told what came of it (`FormMedLabs`).
+
 ## Operations
 
 `listEhrLabs`, `getEhrLabWhole`, `saveEhrLab`, `deleteEhrLab`, `listEhrLabImages`, `setEhrLabImages`, `listDocuments`, `listLabPanels`, `listLabResults`, `listMedLabOrders`, `getMedLabReport`,
-`getMedLabMessage`, `getMedLabResultHistory`, `moveMedLabsToPatient`, `setMedLabProvider`, `deleteMedLabReport`, `listLoincs`, `listSnomeds`, `listUcums`, `listOIDInternals`, `listCDSPermissions`,
+`getMedLabMessage`, `getMedLabResultHistory`, `moveMedLabsToPatient`, `reconcileMedLabs`, `setMedLabProvider`, `deleteMedLabReport`, `listLoincs`, `listSnomeds`, `listUcums`, `listOIDInternals`, `listCDSPermissions`,
 `matchEhrTriggers`.
 
 **Tablet:** the same. **Phone:** the table of results is scrolled sideways.

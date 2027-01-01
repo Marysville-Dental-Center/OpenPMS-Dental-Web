@@ -1079,6 +1079,7 @@ POST	/claims/{ClaimNum}/ReceivePayment	receiveClaimPayment	save
 POST	/emailmessages/Receive	receiveEmailMessages	save
 POST	/etranss/{EtransNum}/ReceiveClaim	receiveEraClaim	save
 POST	/supplies/Receive	receiveSupplies	save
+POST	/medlabs/Reconcile	reconcileMedLabs	save		600
 POST	/speech/consents	recordSpeechConsent	save
 POST	/patients/ReformatPhoneNumbers	reformatPhoneNumbers	save		1800
 POST	/tasks/RefreshDated	refreshDatedTasks	save

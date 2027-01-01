@@ -3122,6 +3122,7 @@ export interface Operations {
   receiveEmailMessages: { Body: { EmailAddressNum: number; WaitSeconds?: number }; Answer: Schemas["EmailReceiveResult"] };
   receiveEraClaim: { Path: { EtransNum: number }; Body: { ClpSegmentIndex: number; ClaimNum: number; Payment: Schemas["ClaimPaymentEntry"]; InsPayPlanNum?: number | null; IncludeWriteOffPercCoPay?: boolean | null }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   receiveSupplies: { Body: { Lines: Array<{ SupplyOrderItemNum: number; Quantity: number; LotNumber?: string; DateExpiry?: string | null }>; Answers?: Record<string, "Yes" | "No"> }; Answer: Schemas["SupplyLedgerList"] };
+  reconcileMedLabs: { Answer: { OrdersRead: number; OrdersMade: number; MessagesFailed: number; MessagesDiffering: number; FilesNotDeleted: number; FilesNotStored: number } };
   recordSpeechConsent: { Body: Schemas["SpeechConsentCreate"]; Answer: Schemas["SpeechConsent"] };
   reformatPhoneNumbers: { Answer: Schemas["PhoneNumbersReformatted"] };
   refreshDatedTasks: { Body: { Date: string; DateType: "Day" | "Week" | "Month" }; Answer: Schemas["TasksRefreshed"] };
@@ -4636,6 +4637,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   receiveEmailMessages: ["POST", "/emailmessages/Receive"],
   receiveEraClaim: ["POST", "/etranss/{EtransNum}/ReceiveClaim"],
   receiveSupplies: ["POST", "/supplies/Receive"],
+  reconcileMedLabs: ["POST", "/medlabs/Reconcile"],
   recordSpeechConsent: ["POST", "/speech/consents"],
   reformatPhoneNumbers: ["POST", "/patients/ReformatPhoneNumbers"],
   refreshDatedTasks: ["POST", "/tasks/RefreshDated"],

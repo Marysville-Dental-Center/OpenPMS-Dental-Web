@@ -424,3 +424,61 @@ test("nothing else is read when the chart may not be opened", async () => {
   expect(of("GET /ehrlabs")).toHaveLength(0);
   expect(of("GET /medlabs/Orders")).toHaveLength(0);
 });
+
+test("the reports of all patients: by days, and with those of nobody", async () => {
+  const { asked } = open("/patients/912/labs");
+  await click(await screen.findByRole("radio", { name: "All Patients" }));
+  expect(await cell("Sample, Otto")).toBeTruthy();
+  const last = () => asked.findLast(({ name }) => name === "GET /medlabs/Orders")?.query;
+  // Three months, as the program begins, and no patient.
+  expect(last()?.get("DateFrom")).toBe("2026-09-30");
+  expect(last()?.get("PatNum")).toBeNull();
+  expect(last()?.get("Unmatched")).toBeNull();
+  expect(screen.queryByRole("gridcell", { name: "Not attached" })).toBeNull();
+  await expectNoAxeFaults();
+
+  const which = screen.getByLabelText<HTMLSelectElement>("Reports");
+  const nobody = [...which.options].find((one) => one.textContent === "Only unattached labs");
+  await act(async () => void fireEvent.change(which, { target: { value: nobody?.value } }));
+  expect(await cell("Not attached")).toBeTruthy();
+  expect(screen.queryByRole("gridcell", { name: "Sample, Otto" })).toBeNull();
+
+  // An empty day is any day.
+  const from = screen.getByLabelText("From");
+  await act(async () => void fireEvent.change(from, { target: { value: "" } }));
+  await act(async () => void fireEvent.blur(from));
+  await waitFor(() => expect(last()?.get("DateFrom")).toBeNull());
+  await openRow("Not attached");
+  await screen.findByRole("button", { name: "More for this lab" });
+  expect((await panel("Medical Lab")).getByText(/message is for Nobody, Made Up/)).toBeTruthy();
+});
+
+test("without a patient the labs are the reports of all", async () => {
+  open("/patients/0/labs");
+  expect(await cell("Sample, Otto")).toBeTruthy();
+});
+
+test("old messages are read again once, and what came of it is said after the setting has changed too", async () => {
+  const { of } = open("/patients/912/labs?view=all", {
+    more: { Prefs: [{ PrefName: "MedLabReconcileDone", ValueString: "0" }] },
+    instead: ({ name }) =>
+      name === "POST /medlabs/Reconcile"
+        ? {
+            OrdersRead: 3,
+            OrdersMade: 3,
+            MessagesFailed: 1,
+            MessagesDiffering: 0,
+            FilesNotDeleted: 0,
+            FilesNotStored: 0,
+          }
+        : undefined,
+  });
+  expect(await screen.findByText("1 lab has no patient. Its message has to be read again once.")).toBeTruthy();
+  await press("Read them again");
+  expect(of("POST /medlabs/Reconcile")).toHaveLength(0);
+  await press("Read them again", await dialog("Read the messages of these reports again?"));
+  expect(
+    await screen.findByText("3 labs were read again. Number failed: 1. Their labs are as they were."),
+  ).toBeTruthy();
+  expect(of("POST /medlabs/Reconcile")).toHaveLength(1);
+});

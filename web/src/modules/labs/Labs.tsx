@@ -19,31 +19,41 @@ import { Grid } from "../../ui/grid/Grid";
 import { Status } from "../../ui/Mark";
 import { MenuButton } from "../../ui/Menu";
 import { Segments } from "../../ui/Segments";
-import { Empty, Failed, Loading } from "../../ui/States";
+import { Failed, Loading } from "../../ui/States";
+import { AllReports } from "./AllReports";
 import styles from "./Labs.module.css";
 import { OrderCard, PanelCard } from "./OrderCard";
 import { OrderPanel } from "./OrderPanel";
 import { ReportPanel } from "./ReportPanel";
-import { type OrderRow, orderRows, type ReportRow, reportState } from "./results";
+import { keyOfReport, useReportColumns } from "./reportColumns";
+import { type OrderRow, orderRows } from "./results";
 import { Unattached } from "./Unattached";
 
 export function Labs({ number }: PageProps) {
   // Nothing of one patient is left for the next.
   if (number && Number.isSafeInteger(number)) return <OfPatient key={number} PatNum={number} />;
+  return <OfAll />;
+}
+
+/** Without a patient there are only the reports of all. */
+function OfAll() {
+  const openReport = useOpenReport();
   return (
-    <>
-      <h1 className="only-read">Medical Labs</h1>
-      <Empty title="No patient is selected">
-        <p>Choose one with Select Patient.</p>
-      </Empty>
-    </>
+    <div className={styles.page}>
+      <PageHead title="Medical Labs" />
+      <AllReports onOpen={openReport} />
+    </div>
   );
+}
+function useOpenReport(): (MedLabNum: number) => void {
+  const { open, close } = useSidePanel();
+  return (MedLabNum) =>
+    void open(<ReportPanel MedLabNum={MedLabNum} onClose={close} />, { name: `lab report ${MedLabNum}` });
 }
 
 const inWindowsApp = "In the Windows app.";
 const none: readonly never[] = [];
 const keyOfOrder = (row: OrderRow) => row.key;
-const keyOfReport = (row: ReportRow) => row.MedLabNum;
 
 const orderColumns: readonly Column<OrderRow>[] = [
   { id: "time", head: "Date Time", width: 160, text: (row) => row.time, sortBy: (row) => row.sort },
@@ -65,7 +75,7 @@ function OfPatient({ PatNum }: { PatNum: number }) {
   const inPractice = useInPractice();
   const { open, close } = useSidePanel();
   const [address, setAddress] = useAddress();
-  const view = address.view === "reports" ? "reports" : "orders";
+  const view = address.view === "reports" || address.view === "all" ? address.view : "orders";
   const { lists, error: listError, refetch } = useLists("Providers");
   const Query = { PatNum, Limit: 1000 };
   const orders = useApi("listEhrLabs", { Query }, { isOn, old: { types: ["ehrlab.*"], PatNum } });
@@ -93,8 +103,7 @@ function OfPatient({ PatNum }: { PatNum: number }) {
     void open(<OrderPanel PatNum={PatNum} EhrLabNum={EhrLabNum} onClose={close} />, {
       name: `lab order ${EhrLabNum ?? "new"}`,
     });
-  const openReport = (MedLabNum: number) =>
-    void open(<ReportPanel MedLabNum={MedLabNum} onClose={close} />, { name: `lab report ${MedLabNum}` });
+  const openReport = useOpenReport();
   const attach = () => {
     const waiting = unmatched.data?.data.Items ?? none;
     const [first] = waiting;
@@ -102,55 +111,7 @@ function OfPatient({ PatNum }: { PatNum: number }) {
     else void open(<Unattached onOpen={openReport} onClose={close} />, { name: "lab reports of nobody" });
   };
 
-  const reportColumns = useMemo<readonly Column<ReportRow>[]>(() => {
-    const when = (time: string | null) => {
-      if (!time) return "";
-      const { day, minutes } = inPractice(time);
-      return `${shortDate(day)} ${timeText(minutes)}`;
-    };
-    return [
-      {
-        id: "reported",
-        head: "Date & Time Reported",
-        width: 168,
-        text: (row) => when(row.DateTimeReported),
-        sortBy: (row) => row.DateTimeReported ?? "",
-      },
-      {
-        id: "entered",
-        head: "Date & Time Entered",
-        width: 168,
-        text: (row) => when(row.DateTimeEntered),
-        sortBy: (row) => row.DateTimeEntered ?? "",
-      },
-      {
-        id: "status",
-        head: "Status",
-        width: 120,
-        text: (row) => reportState(row)?.text ?? "",
-        show: (row) => {
-          const state = reportState(row);
-          return state && <Status kind={state.kind}>{state.text}</Status>;
-        },
-      },
-      {
-        id: "provider",
-        head: "Provider",
-        width: 90,
-        text: (row) => lists?.Providers.find((one) => one.ProvNum === row.ProvNum)?.Abbr ?? "",
-      },
-      { id: "specimen", head: "Specimen ID", width: 110, text: (row) => row.SpecimenID },
-      {
-        id: "tests",
-        head: "Test(s) Description",
-        width: 200,
-        grow: 1,
-        text: (row) => row.ObsTestDescripts.join(", "),
-        hint: (row) => row.ObsTestDescripts.join(", "),
-      },
-    ];
-  }, [inPractice, lists]);
-
+  const reportColumns = useReportColumns(lists?.Providers);
   const answers = [orders, panels, results, reports] as const;
   const failed = answers.filter((one) => one.error);
   const error = opening.error ?? failed[0]?.error ?? listError;
@@ -202,8 +163,9 @@ function OfPatient({ PatNum }: { PatNum: number }) {
             segments={[
               { value: "orders", text: `Lab Orders ${rows.length}` },
               { value: "reports", text: `Lab Reports ${reports.data?.data.Count ?? 0}` },
+              { value: "all", text: "All Patients" },
             ]}
-            onChange={(next) => setAddress({ view: next === "reports" ? next : undefined })}
+            onChange={(next) => setAddress({ view: next === "orders" ? undefined : next })}
           />
         )}
       </PageHead>
@@ -220,6 +182,8 @@ function OfPatient({ PatNum }: { PatNum: number }) {
         ) : (
           <Loading>Reading the labs</Loading>
         )
+      ) : view === "all" ? (
+        <AllReports onOpen={openReport} />
       ) : view === "reports" ? (
         <div className={styles.grid}>
           <Grid
@@ -267,7 +231,7 @@ function OfPatient({ PatNum }: { PatNum: number }) {
           )}
         </>
       )}
-      {isThere && waiting > 0 && (
+      {isThere && view !== "all" && waiting > 0 && (
         <Bar kind="warning" actions={<Button onPress={attach}>Attach</Button>}>
           <strong>
             {waiting === 1
