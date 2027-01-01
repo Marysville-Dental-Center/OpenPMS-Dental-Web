@@ -1,0 +1,18 @@
+# What cargo deny checks: known weaknesses, licenses, where a library comes from. See docs/decisions.md, "Building blocks".
+[graph]
+all-features = true
+
+[advisories]
+yanked = "deny"
+
+[licenses]
+# Each fits AGPL-3.0-or-later. One that isn't here stops the build until somebody has looked at it.
+allow = ["AGPL-3.0-or-later", "Apache-2.0", "BSD-3-Clause", "MIT", "Unicode-3.0"]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

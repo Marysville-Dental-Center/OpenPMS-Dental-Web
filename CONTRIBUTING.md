@@ -1,0 +1,38 @@
+# Contributing
+
+**Who pushes.** The maintainers work directly on `main`. Everybody else is welcome with an issue or a pull request from a fork. For anything larger than
+a small fix, open an issue first: most of the design is decided ([docs/decisions.md](docs/decisions.md)), and the order of work is in
+[docs/plan.md](docs/plan.md).
+
+**Your contribution** is under this repository's license, AGPL-3.0-or-later ([LICENSE](LICENSE)). Say where code comes from if you didn't write it;
+it must fit that license and is named in [NOTICE](NOTICE).
+
+**Never in this repository:** patient data or anything about a real practice, secrets, descriptions of procedure codes that belong to others, a device
+maker's software. Made-up people and numbers only (555-01xx, example.com).
+
+## Running the checks
+
+They are the ones GitHub runs for each push and pull request. Needed: Rust 1.93 or later, Node.js 22.12 or later, Python 3.
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+cargo deny check                                 # needs cargo-deny
+
+cd web
+npm ci --ignore-scripts
+npm run check                                    # types, Biome, tests, build
+
+cd ..
+python3 tools/check_imports.py                   # a module imports only from app, ui and api
+python3 tools/parity.py --spec ../OpenPMS-Dental-API    # the API specification, checked out beside this repository
+```
+
+Build the page before the server if the server should serve it: `cargo build` puts what is in `web/dist` into the program.
+
+```sh
+cargo run -p web-server                          # http://127.0.0.1:8080
+```
+
+A security problem is reported privately: [SECURITY.md](SECURITY.md).

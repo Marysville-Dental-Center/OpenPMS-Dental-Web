@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.png binary
+*.dcm binary
+# Written by tools, not read line by line in a review.
+Cargo.lock linguist-generated
+web/package-lock.json linguist-generated
+docs/parity-*.tsv linguist-generated

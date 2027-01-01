@@ -1,5 +1,11 @@
-__pycache__/
 /target/
-node_modules/
+/web/node_modules/
 /web/dist/
+/web/coverage/
+__pycache__/
+# Settings and keys of a server that runs here
 .env
+.env.*
+*.pem
+*.key
+*.pfx

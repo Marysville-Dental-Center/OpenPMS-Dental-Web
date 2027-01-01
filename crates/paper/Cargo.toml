@@ -1,0 +1,12 @@
+[package]
+name = "paper"
+description = "Draws PDFs from filled layouts and hands them to printers in the network."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
