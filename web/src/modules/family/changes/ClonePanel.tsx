@@ -7,9 +7,11 @@ import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { mayHaveGone } from "../../../app/open";
 import { usePatient } from "../../../app/patient";
+import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { useSession } from "../../../app/session";
 import { Bar } from "../../../ui/Bar";
+import { Button } from "../../../ui/Button";
 import { Facts } from "../../../ui/Card";
 import { ChoiceField, Fields } from "../../../ui/Field";
 import { Panel } from "../../../ui/Panel";
@@ -75,18 +77,18 @@ function Form({ answer, lists, onScreen, onClose, specialties }: Given & { speci
   const patient = Family.Members.find((one) => one.PatNum === PatNum);
   // A clone has its name in capitals, so the original says it.
   const named = clones[0] ?? patient ?? {};
+  const usual = Number(lists.text("PracticeDefaultProv"));
+  // The practice's default may be hidden by now. It is taken all the same, so it has to be seen.
   const providers = useMemo(
     () =>
       lists
         .all("Providers")
-        .filter((one) => !one.IsHidden)
+        .filter((one) => !one.IsHidden || one.ProvNum === usual)
         .toSorted((one, other) => one.ItemOrder - other.ItemOrder)
-        .map((one) => ({ value: one.ProvNum, text: provider(lists, one.ProvNum) })),
-    [lists],
+        .map((one) => ({ value: one.ProvNum, text: provider(lists, one.ProvNum), isHidden: one.IsHidden })),
+    [lists, usual],
   );
-  const [PriProv, setPriProv] = useState<number | null>(
-    Number(lists.text("PracticeDefaultProv")) || providers[0]?.value || null,
-  );
+  const [PriProv, setPriProv] = useState<number | null>(usual || providers.find((one) => !one.isHidden)?.value || null);
   const [DefNum, setDefNum] = useState(specialties[0]?.DefNum ?? 0);
   const ClinicNums = specialties.find((one) => one.DefNum === DefNum)?.ClinicNums ?? [];
   const [typed, setClinic] = useState<number | null>(null);
@@ -148,7 +150,15 @@ function Form({ answer, lists, onScreen, onClose, specialties }: Given & { speci
           { name: "First Name", value: named.FName ?? "" },
           { name: "Preferred", value: named.Preferred ?? "" },
           { name: "Middle Initial", value: named.MiddleI ?? "" },
-          { name: "Birthdate, Age", value: [date(patient?.Birthdate), age(facts ?? {})].filter(Boolean).join(", ") },
+          {
+            name: "Birthdate, Age",
+            value:
+              !patient?.Birthdate && typeof facts?.AgeYears === "number" ? (
+                <MaskedBirthdate PatNum={clones[0]?.PatNum ?? PatNum} age={age(facts)} />
+              ) : (
+                [date(patient?.Birthdate), age(facts ?? {})].filter(Boolean).join(", ")
+              ),
+          },
         ]}
       />
       <ChoiceField
@@ -181,5 +191,29 @@ function Form({ answer, lists, onScreen, onClose, specialties }: Given & { speci
         Insurance is copied too. Later changes go over with Sync, in the menu of Patient clones.
       </p>
     </ActPanel>
+  );
+}
+
+/** The age is told, the date only to who may see it and asks for it. It is kept as long as the panel is open. */
+function MaskedBirthdate({ PatNum, age: years }: { PatNum: number; age: string }) {
+  const { may } = useRights();
+  const tell = useTell();
+  const show = useSave("showPatientField", { isAside: true });
+  const [seen, setSeen] = useState<string | null>(null);
+  const view = async () => {
+    const shown = await show.save({ Path: { PatNum }, Body: { Field: "Birthdate", Place: "CloneAdd" } });
+    if (shown.ok) setSeen(date(shown.data.Birthdate));
+    else tell({ kind: "danger", text: faultText(shown.error) });
+  };
+  return (
+    <>
+      {`${seen ?? "xx/xx/xxxx"}, ${years} `}
+      {may("PatientDOBView") && (
+        <Button kind="link" busy={show.isSaving} onPress={() => (seen ? setSeen(null) : void view())}>
+          {seen ? "Hide" : "View"}
+          <span className="only-read"> birthdate</span>
+        </Button>
+      )}
+    </>
   );
 }

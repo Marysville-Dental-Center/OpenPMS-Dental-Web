@@ -308,6 +308,28 @@ test("a clone whose insurance wasn't copied is there all the same, and it says h
   expect(sent("POST /patients/912/Clone")).toHaveLength(1);
 });
 
+test("a masked birth date is shown on request, and the practice's provider is seen though hidden by now", async () => {
+  permissions.push("PatientDOBView");
+  const usual = (rows.Providers as { IsHidden: boolean }[])[1];
+  if (!usual) throw new Error("no such provider");
+  usual.IsHidden = true;
+  onTestFinished(() => {
+    usual.IsHidden = false;
+  });
+  more.Family = { Guarantor: 912, SuperFamily: null, Members: [person(912, "Anna"), person(913, "Ben")] };
+  others["POST /patients/912/ShowField"] = (say) => say(200, { Birthdate: "1980-05-02" });
+  await open();
+  fireEvent.click((await card("Patient clones")).getByRole("button", { name: "Add" }));
+  await screen.findByLabelText("Specialty");
+  const panel = within(screen.getByRole("complementary", { name: "Add a clone" }));
+  expect(panel.getByText(/xx\/xx\/xxxx, 46/)).toBeTruthy();
+  expect(panel.getByRole("combobox", { name: /Primary Provider/ }).textContent).toContain("DOC2");
+  fireEvent.click(panel.getByRole("button", { name: "View birthdate" }));
+  expect(await panel.findByRole("button", { name: "Hide birthdate" })).toBeTruthy();
+  expect(panel.queryByText(/xx\/xx\/xxxx/)).toBeNull();
+  expect(sent("POST /patients/912/ShowField")[0]?.body).toEqual({ Field: "Birthdate", Place: "CloneAdd" });
+});
+
 test("synchronizing says what it changed, or that there was nothing", async () => {
   await open();
   let Changes = [{ Field: "WkPhone", Was: "", Now: "(503)555-0161" }];
@@ -315,6 +337,12 @@ test("synchronizing says what it changed, or that there was nothing", async () =
   await act("More for clones", /Sync/);
   await answer("Synchronize the clones?", "Synchronize");
   expect(await screen.findByText("Work Phone: none changed to (503)555-0161")).toBeTruthy();
+  const writeText = vi.fn(async () => undefined);
+  vi.spyOn(navigator, "clipboard", "get").mockReturnValue({ writeText } as unknown as Clipboard);
+  fireEvent.click(screen.getByRole("button", { name: "Copy All" }));
+  await waitFor(() =>
+    expect(writeText).toHaveBeenCalledWith("ANNA Sample #950\r\nWork Phone: none changed to (503)555-0161"),
+  );
   Changes = [];
   await act("More for clones", /Sync/);
   await answer("Synchronize the clones?", "Synchronize");

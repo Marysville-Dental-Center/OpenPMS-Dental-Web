@@ -16,7 +16,7 @@ Read from the Windows app: the toolbar and the menus of `ControlFamily`, and `Fo
 | | Remove | At once |
 | | Disband | A question; where the head of the super family is gone, it says so |
 | Patient clones | Add | The panel **Add a clone** |
-| | Sync | A question, then a panel with what was changed in each chart |
+| | Sync | A question, then a panel with what was changed in each chart, and **Copy All**. The window's Print isn't there: the audit trail of the API has no kind for such a text |
 | | Break | A question; for the original it says that every link goes |
 
 After each of them a line says what is so now. When the API refuses one, its reason stays until it is closed, and the page is read again. So it is after a lost answer: the page shows whether it is done, and the same once more is the same change, never a second one.
@@ -39,7 +39,7 @@ Everybody becomes the subscriber of their own coverage. Who has a `MedicaidID` i
 
 ## Add a clone
 
-Names and birth date to read; specialty, primary provider (the practice's default at first) and, with clinics, the clinic. A specialty that another clone has isn't offered. With clinics a specialty is offered only where a clinic has it, and Unspecified for the clinics that are left without one. The clone is the selected patient afterwards. If its insurance could not be copied it is there all the same, and a line says how to copy it.
+Names and birth date to read, a masked one with **View** for whoever has `PatientDOBView`; specialty, primary provider (the practice's default at first, also one that is hidden by now) and, with clinics, the clinic. A specialty that another clone has isn't offered. With clinics a specialty is offered only where a clinic has it, and Unspecified for the clinics that are left without one. The clone is the selected patient afterwards. If its insurance could not be copied it is there all the same, and a line says how to copy it.
 
 ## From another page
 
@@ -47,4 +47,4 @@ Names and birth date to read; specialty, primary provider (the practice's defaul
 
 ## Operations
 
-`getFamilyModule` for the family shown, `getPatientFamily` for the one that is chosen, `setPatientGuarantor`, `movePatient`, `deletePatient`, `addToSuperFamily`, `removeFromSuperFamily`, `disbandSuperFamily`, `createPatientClone`, `syncPatientClones`, `breakPatientClones`, `getPatientInsuranceSummary`, `addSuperFamilyInsurance`, and for the IDs `getInsPlanEdit`, `saveInsPlanEdit`, `cancelNewInsPlanEdit`.
+`getFamilyModule` for the family shown, `getPatientFamily` for the one that is chosen, `setPatientGuarantor`, `movePatient`, `deletePatient`, `addToSuperFamily`, `removeFromSuperFamily`, `disbandSuperFamily`, `createPatientClone`, `syncPatientClones`, `breakPatientClones`, `showPatientField` with the place `CloneAdd`, `getPatientInsuranceSummary`, `addSuperFamilyInsurance`, and for the IDs `getInsPlanEdit`, `saveInsPlanEdit`, `cancelNewInsPlanEdit`.
