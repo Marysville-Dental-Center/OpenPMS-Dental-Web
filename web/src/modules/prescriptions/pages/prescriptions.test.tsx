@@ -589,7 +589,7 @@ test("an allergy in the patient's own words is said before any drug, and asked a
   await press("New Rx");
   await screen.findByRole("combobox", { name: "Drug" });
   const edit = await panel("New Rx");
-  await edit.findByText(/No alert can tell whether this drug is safe .* “Penicilin”\. Compare it yourself\./);
+  await edit.findByText("Allergies: Other (Penicilin)");
   await expectNoAxeFaults();
   // Without a template there is no alert of the practice at all: it is asked all the same.
   type(await edit.findByRole("combobox", { name: "Drug" }), "Made-up cillin");
@@ -620,4 +620,96 @@ test("when the allergies can't be read nothing is saved without a word", async (
   await press("Save", edit);
   (await dialog("Alert")).getByText(/You aren't allowed to see this patient's allergies/);
   expect(of("POST /rxpats")).toHaveLength(0);
+});
+
+// ---- Allergies ------------------------------------------------------------------------------------------------------------------------------
+
+const allergy = (Description: string, Reaction = "", AllergyDefNum = 3) => ({
+  Allergy: { AllergyNum: AllergyDefNum, AllergyDefNum, Reaction, StatusIsActive: true },
+  AllergyDef: { AllergyDefNum, Description },
+});
+/** A new prescription for somebody with these; `now` can be changed while it is open. */
+const withAllergies = async (now: { all: ReturnType<typeof allergy>[] }, more: Parameters<typeof open>[1] = {}) => {
+  const shown = open("/patients/912/prescriptions", {
+    ...more,
+    instead: ({ name }) =>
+      name === "GET /chartmodules/912/HealthHistory"
+        ? { PatNum: 912, Allergies: now.all, Problems: [], Medications: [] }
+        : undefined,
+  });
+  await list();
+  await press("New Rx");
+  await screen.findByRole("combobox", { name: "Drug" });
+  return { ...shown, edit: await panel("New Rx") };
+};
+const posted = "POST /rxpats";
+
+test("all allergies stand above the drug; that there are none and that nobody has asked are two things", async () => {
+  const { edit } = await withAllergies({ all: [allergy("Codeine", "Hives"), allergy("Made-up latex", "", 4)] });
+  await edit.findByText("Allergies: Codeine (Hives), Made-up latex");
+  await expectNoAxeFaults();
+  const none = await withAllergies({ all: [allergy("No Known Allergies")] });
+  await none.edit.findByText("No known allergies");
+  const unasked = await withAllergies({ all: [] });
+  await unasked.edit.findByText("Allergies not recorded. Ask the patient.");
+  // Nothing ever says that a drug is safe.
+  type(unasked.edit.getByRole("combobox", { name: "Drug" }), "Codeine 30 mg");
+  expect(unasked.edit.queryByText(/safe|no conflict/i)).toBeNull();
+});
+
+test("a drug with the name of an allergy is asked about before it is saved, beginning at No", async () => {
+  const { edit, of } = await withAllergies({ all: [allergy("Codeine", "Hives")] });
+  type(edit.getByRole("combobox", { name: "Drug" }), "Tylenol w/ codeine #3");
+  await edit.findByText("Tylenol w/ codeine #3: this patient is allergic to Codeine (Hives).");
+  await press("Save", edit);
+  const question = await dialog("Allergy");
+  question.getByText("Tylenol w/ codeine #3: this patient is allergic to Codeine (Hives). Prescribe it anyway?");
+  expect(document.activeElement).toBe(question.getByRole("button", { name: "No" }));
+  await press("No", question);
+  expect(of(posted)).toHaveLength(0);
+  // Save and Print asks as well, and who goes on is asked once.
+  await press("Save and Print", edit);
+  await press("Prescribe it anyway", await dialog("Allergy"));
+  await waitFor(() => expect(of(posted)).toHaveLength(1));
+});
+
+test("an allergy that a colleague enters while the prescription is open counts", async () => {
+  const now = { all: [allergy("Made-up latex")] };
+  const { edit, of } = await withAllergies(now);
+  type(edit.getByRole("combobox", { name: "Drug" }), "Codeine 30 mg");
+  expect(edit.queryByText(/is allergic to/)).toBeNull();
+  now.all = [...now.all, allergy("Codeine", "", 4)];
+  colleague("allergy.created");
+  await edit.findByText("Codeine 30 mg: this patient is allergic to Codeine.");
+  // One of which the page hasn't heard yet is found as it is saved.
+  type(edit.getByRole("combobox", { name: "Drug" }), "Samplecillin");
+  now.all = [...now.all, allergy("Samplecillin", "", 5)];
+  await press("Save", edit);
+  (await dialog("Allergy")).getByText("Samplecillin: this patient is allergic to Samplecillin. Prescribe it anyway?");
+  expect(of(posted)).toHaveLength(0);
+});
+
+test("Edit Rx: another drug is asked about, other directions aren't", async () => {
+  const { of } = open("/patients/912/prescriptions", {
+    instead: ({ name }) =>
+      name === "GET /chartmodules/912/HealthHistory"
+        ? {
+            PatNum: 912,
+            Allergies: [allergy("Codeine"), allergy("Sample rinse", "", 4)],
+            Problems: [],
+            Medications: [],
+          }
+        : undefined,
+  });
+  const edit = await openRow("Sample rinse 0.1%");
+  // The one that is stored is named too, and was asked about when it was entered.
+  await edit.findByText("Sample rinse 0.1%: this patient is allergic to Sample rinse.");
+  type(edit.getByRole("combobox", { name: "Drug" }), "Codeine 30 mg");
+  await press("Save", edit);
+  await press("No", await dialog("Allergy"));
+  expect(of("PUT /rxpats/302")).toHaveLength(0);
+  type(edit.getByRole("combobox", { name: "Drug" }), "Sample rinse 0.1%");
+  type(edit.getByLabelText("Refills"), "1");
+  await press("Save", edit);
+  await waitFor(() => expect(of("PUT /rxpats/302")[0]?.body).toEqual({ Refills: "1" }));
 });

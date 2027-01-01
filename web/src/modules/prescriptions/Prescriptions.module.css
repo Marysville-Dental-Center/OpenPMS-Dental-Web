@@ -159,3 +159,16 @@
   font-weight: var(--bold);
   cursor: pointer;
 }
+
+/* What the patient is allergic to, in the head of a prescription. It takes the room that it needs, and is never cut. */
+.allergies,
+.noAllergies {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.allergies {
+  color: var(--danger);
+  font-size: var(--text-body);
+  font-weight: var(--bold);
+}
