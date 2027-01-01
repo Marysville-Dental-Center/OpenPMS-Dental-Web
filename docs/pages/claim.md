@@ -60,6 +60,8 @@ is a save of its own; when one fails, Save sends the rest. **To Supplemental** m
 **Total Payment** (under **...**, or a double click on its row) opens a payment that was entered as a total: amounts, day, provider, pay tracking, payment plan, remarks; **Delete** takes it off the claim. It needs `ClaimProcReceivedEdit` and `InsPayEdit`, by their
 days. On an insurance check its amount and day stay, and it can't be deleted; the write-off needs `InsWriteOffEdit`.
 
+**Primary EOB**, in the attachments of a secondary claim whose files go with it, shows the scans of the checks that the first insurance paid with (`listClaims`, `listClaimProcs`, `listClaimPayments`, `listEobAttaches`), and how many other patients a check pays. One is looked at and then attached, under a name by which it is known as the EOB. A PDF that can have pages of other patients isn't attached.
+
 **The EOB of a preauthorization** belongs to the claim: **Add EOB**, then **View EOB**, opens it beside the claim, where more are added and deleted.
 
 **View EOB** of another claim leads to the insurance payment and its EOB, **View ERA** to the ERA, **History** to what was sent last; an insurance payment opens with a double click. Of several EOBs or ERAs one chooses.
@@ -169,7 +171,8 @@ fees; and what is left then goes to the first. It stands in the fields, and some
 | | |
 |---|---|
 | The panel for a new claim that another module opens (`openPanel("claim", …)`), and a preauthorization from the treatment plan | With the treatment plan |
-| Of attachments: the primary's EOB, a perio chart as a picture, a part cut out of the screen by the program itself, sending them alone to DentalXChange or EDS, Attachment History | Later |
+| Of attachments: single pages of a PDF with the primary's EOB where it pays other patients too, a perio chart as a picture, a part cut out of the screen by the program itself | Later. Until then a page is scanned by itself, and a picture is pasted |
+| Sending attachments alone to DentalXChange or EDS, and Attachment History | In the Windows app. The program itself talks to these two and signs in there; the API records it and gives the sign-in to that program only |
 | The status of a total payment, and the Canadian part | Later |
 | Canada: paying lab fees with their procedure | With the claims for Canada |
 | A name for the browser's window in the hold | The hold goes by the address of the computer, with "Web" before it ([G15](../parity.md#operations-that-are-missing)). Two pages of one person at one computer share it |

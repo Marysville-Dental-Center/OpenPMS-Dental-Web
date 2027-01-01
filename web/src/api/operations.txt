@@ -813,8 +813,10 @@ listCdcrecs
 listCertEmployees
 listCerts
 listChartLetters
+listClaimPayments
 listClaimProcs
 listClaimSeatHolds
+listClaims
 listClassRequirements
 listClearinghouseDeliveries
 listClearinghouseInterventions

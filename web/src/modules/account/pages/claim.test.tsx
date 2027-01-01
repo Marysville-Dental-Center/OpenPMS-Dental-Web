@@ -125,6 +125,8 @@ async function serve(address: string, { method = "GET", body, headers }: Request
     };
     return say(200, { ClaimNum: 14, Holder, KeepSeconds: 30, FreeMinutes: 5, IsMine: !holder });
   }
+  if (path === "/eobattaches" && url.searchParams.get("ClaimPaymentNum") === "9")
+    return say(200, { Items: [{ EobAttachNum: 5, ClaimPaymentNum: 9, FileName: "scan.png" }], Next: null });
   if (method === "GET" && path === "/eobattaches") {
     const Items = claim.HasPreAuthEob ? [{ EobAttachNum: 5, DateTCreated: "2027-01-12T08:30:00-08:00" }] : [];
     return say(200, url.searchParams.get("ClaimNumPreAuth") === "14" ? { Items, Next: null } : undefined);
@@ -137,6 +139,11 @@ async function serve(address: string, { method = "GET", body, headers }: Request
     );
   if (method === "GET" && path === "/claimtrackings/4")
     return say(200, { ClaimTrackingNum: 4, TrackingDefNum: 5, TrackingErrorDefNum: 0, Note: "Before" }, '"t1"');
+  if (method === "GET" && path === "/claims") return say(200, { Items: [{ ClaimNum: 13, ClaimType: "P" }] });
+  if (method === "GET" && path === "/claimprocs") return say(200, { Items: [{ ClaimPaymentNum: 9, PatNum: 1 }] });
+  if (method === "GET" && path === "/claimpayments")
+    return say(200, { Items: [{ ClaimPaymentNum: 9, CarrierName: "Sample Insurance", CheckDate: "2026-12-20" }] });
+  if (path === "/eobattaches/5/File") return new Response(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]));
   if (method === "GET") return say(204);
   const given = new Headers(headers);
   const name = `${method} ${path}`;
@@ -921,4 +928,24 @@ test("History leads to what was sent last, and EOB and payment to their page", a
   await list();
   await choose(/^History/);
   await waitFor(() => expect(second.history.location.href).toBe("/insurance/messages/82"));
+});
+
+test("Primary EOB: a scan of the first insurance's check goes along with a secondary claim", async () => {
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:made-up");
+  const sending = { ...dataOf().Sending, CommBridge: "OpenPmsApi" as const };
+  claim = dataOf({
+    claim: { ClaimType: "S" },
+    Sending: sending,
+    OtherClaimProcs: [{ ClaimProcNum: 5, ProcNum: 11, ClaimNum: 13 }],
+  });
+  open();
+  await list();
+  press("Attachments");
+  fireEvent.click(await screen.findByRole("button", { name: "Primary EOB" }));
+  expect(await screen.findByText("Sample Insurance, 12/20/2026, $0.00")).toBeTruthy();
+  press("Scan 1 of 1");
+  expect(await screen.findByRole("img", { name: "PrimaryEOB_2026-12-20_1.png" })).toBeTruthy();
+  await expectNoAxeFaults(document.body);
+  press("Attach this scan");
+  await waitFor(() => expect(sent.map(({ name }) => name)).toEqual(["POST /claimattaches/Files"]));
 });

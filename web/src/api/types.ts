@@ -223,6 +223,7 @@ export interface Schemas {
   ClaimHistory: { Items: Array<Schemas["ClaimHistoryItem"]>; ItemsNext: string | null };
   ClaimHistoryItem: { EtransNum: number; DateTimeTrans: string | null; Etype: Schemas["EtransType"]; PatNum: number | null; PatName: string; CarrierName: string; Clearinghouse: string; ClaimNum: number | null; AckCode: string; Note: string; UserNum: number | null; OfficeSequenceNumber: number; CarrierTransCounter: number; TranSetId835: string; EtransMessageTextNum: number | null };
   ClaimLegacySend: { LegacySendNum: number; State: Schemas["LegacySendState"]; DateTimeBegun: string; DateTimeExpected: string; DateTimeSettled?: string | null; SettledBy?: "Result" | "Evidence" | "Person" | "Interrupted" | null; UserNum: number; UserName?: string | null; ComputerName: string; ClearinghouseNum?: number; BatchNumber?: number; EtransNum?: number | null; IsResend: boolean; Reason?: string | null };
+  ClaimList: { Items: Array<Schemas["Claim"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   ClaimPaySplit: { ClaimNum: number; PatNum: number; PatName: string; CarrierName: string; DateService: string | null; ProvTreat: number | null; ClinicNum: number | null; ClaimStatus: string; ClaimIdentifier: string; FeeBilled: number; InsPayAmt: number };
   ClaimPayment: { ClaimPaymentNum?: number; CheckDate?: string | null; CheckAmt?: number; CheckNum?: string; BankBranch?: string; Note?: string; ClinicNum?: number | null; DepositNum?: number | null; CarrierName?: string; DateIssued?: string | null; IsPartial?: boolean; PayType?: number | null; SecUserNumEntry?: number | null; SecDateEntry?: string | null; SecDateTEdit?: string | null; PayGroup?: number | null };
   ClaimPaymentAutoDeposit: { DateDeposit: string; Batch?: string; DepositAccountNum?: number };
@@ -230,6 +231,7 @@ export interface Schemas {
   ClaimPaymentEditData: { ClaimPaymentNum: number; ClaimPayment: (Schemas["ClaimPayment"]) & ({ ETag: string }); HasEob: boolean; Deposit: { DepositNum: number; DateDeposit: string | null; DepositAccountNum: number | null; Amount: number; Batch: string; IsAuto: boolean } | null; Claims: Array<(Schemas["ClaimPaySplit"]) & ({ PaymentRow: number })>; TotalAttached: number; Covers: Schemas["Covers"]; SecondaryClaims?: Array<{ PatNum: number; PatName: string; ProcDate: string | null }> };
   ClaimPaymentEditPart: "SecondaryClaims";
   ClaimPaymentEntry: { Mode: "ByTotal" | "ByProcedure" | "Supplemental" | "InPlace"; InsPayAmt?: number; WriteOff?: number; DedApplied?: number; Procedures?: Array<{ ClaimProcNum: number; RowKey?: string | null; NewRow?: "Total" | "Supplemental" | "LabsTotal" | null; FromClaimProcNum?: number | null; Status?: "Received" | "Supplemental" | "Preauth" | "CapClaim" | null; InsPayEst?: number | null; ProvNum?: number | null; ProcDate?: string | null; DateCP?: string | null; CodeSent?: string | null; FeeBilled?: number | null; DedEstOverride?: number | null; InsEstTotalOverride?: number | null; PaidOtherInsOverride?: number | null; WriteOffEstOverride?: number | null; PayPlanNum?: number | null; ClaimPaymentTracking?: number | null; SecDateTEdit?: string | null; InsPayAmt?: number; WriteOff?: number; DedApplied?: number; AllowedOverride?: number | null; Remarks?: string }>; DateCP?: string; Answers?: Schemas["ClaimAnswers"] };
+  ClaimPaymentList: { Items: Array<Schemas["ClaimPayment"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   ClaimPaymentToCreate: (Schemas["ClaimPaymentCreate"]) & ({ AutoDeposit?: Schemas["ClaimPaymentAutoDeposit"]; SavedWithRequiredFieldsMissing?: boolean });
   ClaimPaymentToUpdate: (Schemas["ClaimPaymentUpdate"]) & ({ AutoDeposit?: Schemas["ClaimPaymentAutoDeposit"]; SavedWithRequiredFieldsMissing?: boolean });
   ClaimPaymentUpdate: { CheckDate?: string | null; CheckAmt?: number; CheckNum?: string; BankBranch?: string; Note?: string; ClinicNum?: number | null; DepositNum?: number | null; CarrierName?: string; DateIssued?: string | null; PayType?: number | null; PayGroup?: number | null; IsPartial?: boolean };
@@ -2884,8 +2886,10 @@ export interface Operations {
   listCertEmployees: { Query?: { Offset?: number; Limit?: number; CertNum?: number; EmployeeNum?: number }; Answer: Schemas["CertEmployeeList"] };
   listCerts: { Query?: { Offset?: number; Limit?: number; CertCategoryNum?: number; IsHidden?: boolean }; Answer: Schemas["CertList"] };
   listChartLetters: { Query: { PatNum: number; History?: boolean }; Answer: { Items: Array<Schemas["ChartLetter"]> } };
+  listClaimPayments: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; DepositNum?: number; PayType?: number; PayGroup?: number; CheckNum?: string; IsPartial?: boolean; SecDateTEdit?: string; CheckDateFrom?: string; CheckDateTo?: string; ClaimPaymentNums?: Array<number> }; Answer: Schemas["ClaimPaymentList"] };
   listClaimProcs: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; PatNum?: number; ProcNum?: number; ClaimNum?: number; ClaimPaymentNum?: number; PlanNum?: number; InsSubNum?: number; Status?: Schemas["ClaimProcStatus"]; PayPlanNum?: number; SecDateTEdit?: string; ProcDateFrom?: string; ProcDateTo?: string; PatNums?: Array<number>; ProcNums?: Array<number>; ClaimNums?: Array<number>; PayPlanNums?: Array<number>; Statuses?: Array<Schemas["ClaimProcStatus"]> }; Answer: Schemas["ClaimProcList"] };
   listClaimSeatHolds: { Query?: { State?: "Waiting" | "Released"; PatNum?: number; ClinicNum?: number }; Answer: Schemas["ClaimSeatHoldList"] };
+  listClaims: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; PatNum?: number; ClaimStatus?: string; ClaimStatuses?: Array<"U" | "H" | "W" | "S" | "R" | "I">; ClaimType?: string; PlanNum?: number; PlanNum2?: number; InsSubNum?: number; ProvTreat?: number; ClaimIdentifier?: string; CustomTracking?: number; SecDateTEdit?: string; DateServiceFrom?: string; DateServiceTo?: string; DateSentBefore?: string; Outstanding?: boolean; ClaimNums?: Array<number>; ProvNum?: number }; Answer: Schemas["ClaimList"] };
   listClassRequirements: { Query: { SchoolClassNum: number; SchoolCourseNum: number }; Answer: Schemas["ClassRequirements"] };
   listClearinghouseDeliveries: { Query?: { ClaimIdentifier?: string; ClaimNum?: number; BatchNum?: number; PayerNum?: number; Channel?: Schemas["ClearinghouseChannel"]; State?: Schemas["ClearinghouseDeliveryState"]; Latest?: boolean; WaitingFor?: "Person" | "Attachments" | "Site" | "WorkflowFix" | "WorkerRestart" | "RecentClaimsCheck"; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["ClearinghouseDeliveryList"] };
   listClearinghouseInterventions: { Query?: { State?: Schemas["ClearinghouseInterventionState"]; PayerNum?: number; Offset?: number; Limit?: number }; Answer: Schemas["ClearinghouseInterventionList"] };
@@ -4413,8 +4417,10 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listCertEmployees: ["GET", "/certemployees"],
   listCerts: ["GET", "/certs"],
   listChartLetters: ["GET", "/documents/ChartLetters"],
+  listClaimPayments: ["GET", "/claimpayments"],
   listClaimProcs: ["GET", "/claimprocs"],
   listClaimSeatHolds: ["GET", "/claims/SeatHolds"],
+  listClaims: ["GET", "/claims"],
   listClassRequirements: ["GET", "/reqstudents/ClassCounts"],
   listClearinghouseDeliveries: ["GET", "/clearinghouse/deliveries"],
   listClearinghouseInterventions: ["GET", "/clearinghouse/interventions"],

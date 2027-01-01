@@ -82,5 +82,4 @@ After Save a new payment stays open at its own address, with **Print Receipt**; 
 
 | | |
 |---|---|
-| A payment link | Later, in the Windows app until then |
 | Another account for a stored payment that keeps its type | The Windows app can't either |

@@ -813,8 +813,10 @@ GET	/cdcrecs	listCdcrecs	read
 GET	/certemployees	listCertEmployees	read
 GET	/certs	listCerts	read
 GET	/documents/ChartLetters	listChartLetters	read
+GET	/claimpayments	listClaimPayments	read
 GET	/claimprocs	listClaimProcs	read
 GET	/claims/SeatHolds	listClaimSeatHolds	read
+GET	/claims	listClaims	read
 GET	/reqstudents/ClassCounts	listClassRequirements	read
 GET	/clearinghouse/deliveries	listClearinghouseDeliveries	read
 GET	/clearinghouse/interventions	listClearinghouseInterventions	read

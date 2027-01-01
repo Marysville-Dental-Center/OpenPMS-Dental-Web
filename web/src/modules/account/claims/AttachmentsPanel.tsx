@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Claim Attachments: pictures and PDFs that go along with a claim, from the patient's images, from this computer, or pasted. A file is given to the
 // practice's store as it is added; on the claim it is with Save.
-import { type ClipboardEvent, useEffect, useRef, useState } from "react";
+import { type ClipboardEvent, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
 import { useFile } from "../../../app/files";
 import { Inside } from "../../../app/Inside";
@@ -13,13 +13,15 @@ import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { TextField } from "../../../ui/Field";
 import { Panel, Section } from "../../../ui/Panel";
-import { PdfViewer } from "../../../ui/PdfViewer";
 import { Failed, Loading, Nothing } from "../../../ui/States";
 import { type Attached, attachedOf, attachmentsBody, type Kind, kindOf, nameFor, uploadForm } from "./attachments";
 import styles from "./Claim.module.css";
 import type { Data } from "./claim-rows";
 import { wordsOf } from "./FinalizePayment";
 import { OfClaim, type Opened } from "./OfClaim";
+import { PrimaryEob } from "./PrimaryEob";
+import { mayHaveEob } from "./primary-eob";
+import { ShownFile } from "./ShownFile";
 import { useClaimSaves } from "./saves";
 
 const title = "Claim Attachments";
@@ -49,6 +51,7 @@ function Form({ data: read, ClaimNum, onClose }: { data: Data } & Opened) {
   const [narrative, setNarrative] = useState(Claim.Narrative ?? "");
   const [chosen, setChosen] = useState<string | null>(all[0]?.key ?? null);
   const [isPicking, setPicking] = useState(false);
+  const [isPickingEob, setPickingEob] = useState(false);
   const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
   const [isSaving, setSaving] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -177,6 +180,15 @@ function Form({ data: read, ClaimNum, onClose }: { data: Data } & Opened) {
               void add([file], ImgType === "Radiograph" || ImgType === "Photo" ? ImgType : "Document");
             }}
           />
+        ) : isPickingEob ? (
+          <PrimaryEob
+            data={data}
+            onCancel={() => setPickingEob(false)}
+            onFile={(file) => {
+              setPickingEob(false);
+              void add([file], "Document");
+            }}
+          />
         ) : (
           <>
             <Section
@@ -186,6 +198,7 @@ function Form({ data: read, ClaimNum, onClose }: { data: Data } & Opened) {
                   <Button icon="add" onPress={() => setPicking(true)}>
                     Add Image
                   </Button>
+                  {mayHaveEob(data) && <Button onPress={() => setPickingEob(true)}>Primary EOB</Button>}
                   <Button onPress={() => void readClipboard()}>Paste Image</Button>
                   <Button onPress={() => input.current?.click()}>From this computer</Button>
                   <input
@@ -278,33 +291,11 @@ function Shown({ one: { ClaimAttachNum, file: own, name } }: { one: Attached }) 
     own === undefined && ClaimAttachNum ? { Path: { ClaimAttachNum } } : null,
   );
   const file = own ?? stored.file;
-  const [shown, setShown] = useState<{ kind: Awaited<ReturnType<typeof kindOf>>; address: string | null } | null>(null);
-  useEffect(() => {
-    if (!file) return;
-    let address: string | null = null;
-    let isHere = true;
-    void kindOf(file).then((kind) => {
-      if (!isHere) return;
-      // As the picture that it is and as nothing else.
-      if (kind && kind !== "pdf") address = URL.createObjectURL(new Blob([file], { type: kind }));
-      setShown({ kind, address });
-    });
-    return () => {
-      isHere = false;
-      if (address) URL.revokeObjectURL(address);
-    };
-  }, [file]);
   if (stored.error)
     return (
       <Failed title="The file can't be shown now." onRetry={stored.retry}>
         <p>{wordsOf(stored.error)}</p>
       </Failed>
     );
-  if (!file || !shown) return <Loading>Reading the file</Loading>;
-  if (shown.kind === "pdf") return <PdfViewer title={name} file={file} />;
-  return shown.address ? (
-    <img className={styles.picture} src={shown.address} alt={name} />
-  ) : (
-    <p>This kind of file isn't shown here. The Windows app opens it.</p>
-  );
+  return file ? <ShownFile file={file} name={name} /> : <Loading>Reading the file</Loading>;
 }
