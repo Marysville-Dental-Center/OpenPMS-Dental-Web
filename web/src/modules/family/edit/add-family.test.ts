@@ -124,6 +124,26 @@ test("required fields count for the shared part, for each line with a name, and 
   ]);
 });
 
+test("what is missing is said in the words of this window", () => {
+  const names = ["BillingType", "PrimaryProvider", "SecondaryProvider", "Clinic"] as const;
+  const RequiredFields = names.map(
+    (FieldName, at) => ({ RequiredFieldNum: at + 1, FieldType: "PatientInfo", FieldName }) as const,
+  );
+  const lists = editLists({ RequiredFields, prefs: { EasyNoClinics: "0", PriProvDefaultToSelectProv: "1" } });
+  const none = { PriProv: 0, SecProv: 0, ClinicNum: 0 };
+  // Another clinic brings its usual billing type, so that goes last.
+  const emptied = change(three, [0, none], [1, none], [0, { BillingType: 0 }], [1, { BillingType: 0 }]);
+  const rows = requiredOfFamily(emptied, today, lists);
+  const said = (at: number) => rows.flatMap((one) => ("line" in one && one.line === at ? [one.missing] : []));
+  expect(said(0)).toEqual([
+    "A billing type must be selected for the guarantor.",
+    "Selection cannot be 'Select Provider'",
+    "Selection cannot be 'none'",
+    "Selection cannot be 'Unassigned'.",
+  ]);
+  expect(said(1)[0]).toBe("A billing type must be selected.");
+});
+
 test("a condition holds for the whole family when it holds for one of it", () => {
   const conditioned = editLists({
     RequiredFields: [{ RequiredFieldNum: 1, FieldType: "PatientInfo", FieldName: "City" }],

@@ -691,8 +691,16 @@ test("consent is shared after the save, and a failure is told", async () => {
   const outcome = await runSave(editingOf({ SharesHistory: true }), opened, failing);
   expect(outcome).toMatchObject({
     kind: "saved",
-    notes: [expect.stringMatching(/^The patient was saved\.\nUnable to set/)],
+    notes: [expect.stringMatching(/^The patient is saved, but the consent did not reach the prescribing service\. ./)],
   });
+  const errors = [
+    { field: "Birthdate", code: "required", message: "The patient's birthdate is missing." },
+    { field: "HmPhone", code: "required" },
+  ];
+  const incomplete = { ...tools, share: async () => refused("erx_incomplete", { errors }, 422) };
+  expect(await runSave(editingOf({ SharesHistory: true }), opened, incomplete)).toHaveProperty("notes", [
+    "The patient is saved. The prescribing service needs more for the consent: The patient's birthdate is missing; HmPhone.",
+  ]);
 });
 
 test("after texts were turned off one reads only what went wrong", () => {

@@ -57,6 +57,16 @@ export const appointmentsGone = (AptNums: readonly number[]): Pick<Operations["d
   Body: { AptNums: [...AptNums], Source: "PatientDeceased" },
 });
 
+/** The consent did not reach the prescribing service: what it needs, or else why. */
+export function consentNote(error: unknown): string {
+  const problem = error instanceof ApiError ? error.problem : undefined;
+  const missing = problem?.code === "erx_incomplete" ? (problem.errors ?? []) : [];
+  if (missing.length === 0)
+    return `The patient is saved, but the consent did not reach the prescribing service. ${refusalOf(error).text}`;
+  const names = missing.map(({ message, field }) => (message ?? field).replace(/\.$/, ""));
+  return `The patient is saved. The prescribing service needs more for the consent: ${names.join("; ")}.`;
+}
+
 const reasons: Partial<Record<string, string>> = {
   QuietHours: "it is outside the hours for texts",
   SendingDisabled: "texts are stopped for the practice",

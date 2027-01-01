@@ -58,7 +58,8 @@ The order is `steps.ts`, the way from the click to the saved patient `flow.ts`. 
    the answer. A chart number that is taken says whose it is.
 
 After the save, in this order: the appointments that one agreed to delete, and the consent for the prescribing service, which is stored only once the service knows of
-it. If one of them fails, the patient is saved and a note says what wasn't done. When texts were turned off, a note says only if the confirming text didn't go.
+it. If one of them fails, the patient is saved and a note says what wasn't done. Of the consent it says what is missing: "The patient is saved. The prescribing service
+needs more for the consent: …". When texts were turned off, a note says only if the confirming text didn't go.
 
 ## What is sent
 
@@ -99,6 +100,7 @@ Reading: `getPatientEdit`, the practice's lists. Saving: `savePatientEdit`, `sta
 
 ## Where it does something else
 
-- Nothing that isn't shown is required: Clinic without clinics, and the Medicaid fields where the practice hides them.
+- Nothing that isn't shown is required by the page: Clinic without clinics, and the Medicaid fields where the practice hides them. The API still decides: if it requires
+  such a field, the page says so as with any other refusal.
 - In Add family a clinic is required of the lines that have a name, and not of empty ones.
 - The same question of the API is asked once. If it comes again after a yes, the window stays open.

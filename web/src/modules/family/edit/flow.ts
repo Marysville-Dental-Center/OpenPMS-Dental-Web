@@ -6,7 +6,7 @@ import type { Day } from "../../../ui/dates";
 import { type Address, addressOf, type Checked, checked, notChecked, prepare } from "./address";
 import type { Draft, Field } from "./draft";
 import { isOn } from "./lists";
-import { appointmentsGone, optOutNote, refusalOf } from "./refusals";
+import { appointmentsGone, consentNote, optOutNote, refusalOf } from "./refusals";
 import { type Said, saveOf } from "./save";
 import { type Answered, type Editing, nextStep, withAddress } from "./steps";
 
@@ -115,10 +115,7 @@ async function finish(
     const shared = await tools.share({ PatNum, ClinicNum: isOwnClinic ? now.ClinicNum : worksIn });
     // It is stored only once the service knows of it.
     const stored = shared.ok ? await tools.save({ Note: { Consent: ["ShareMedicationHistoryErx"] } }, etag) : shared;
-    if (!stored.ok) {
-      const { text } = refusalOf(stored.error);
-      notes.push(`The patient was saved.\nUnable to set patient medication access consent for DoseSpot: ${text}`);
-    }
+    if (!stored.ok) notes.push(consentNote(stored.error));
   }
   return notes.filter((note) => note !== undefined);
 }

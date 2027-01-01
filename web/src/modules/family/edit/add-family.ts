@@ -304,6 +304,16 @@ export type FamilyRequired =
   | (Required & { where: "line"; line: number })
   | { where: "insurance"; field: keyof Insurance; missing?: string };
 
+/** This window says it a little differently from Edit Patient. */
+const ownWords = ({ field, missing }: Required, line: number): Required => {
+  if (!missing) return { field };
+  if (field === "BillingType" && line === 0)
+    return { field, missing: "A billing type must be selected for the guarantor." };
+  if (field === "SecProv") return { field, missing: "Selection cannot be 'none'" };
+  if (field === "PriProv") return { field, missing: "Selection cannot be 'Select Provider'" };
+  return { field, missing };
+};
+
 /** The required fields of this window. A condition holds for all when it holds for one of the five. */
 export function requiredOfFamily(
   { shared, lines, insurances, referral }: FamilyDraft,
@@ -339,7 +349,11 @@ export function requiredOfFamily(
     if (!lineNames.has(row.FieldName)) return [];
     return drafts.flatMap((draft, line) =>
       line === 0 || isTouched(draft as unknown as Line)
-        ? check(row, isWantedNow, draft, about, lists).map((one) => ({ ...one, where: "line" as const, line }))
+        ? check(row, isWantedNow, draft, about, lists).map((one) => ({
+            ...ownWords(one, line),
+            where: "line" as const,
+            line,
+          }))
         : [],
     );
   });
