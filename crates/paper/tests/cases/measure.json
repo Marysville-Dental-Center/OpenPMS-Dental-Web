@@ -1,0 +1,807 @@
+{
+ "About": [
+  "Layouts with their texts, and where crates/paper puts each line. The Rust test cases.rs and the page's own measuring (web/src/app/sheets) have to come to the same.",
+  "Places are hundredths of an inch from the page's upper left corner. Fields have the names of the API. Every place may be off by 0.01.",
+  "Pages is made by: PAPER_WRITE_CASES=1 cargo test -p paper --test cases. Look at what has changed in it."
+ ],
+ "Fonts": [],
+ "Cases": [
+  {
+   "Name": "One line, left, center and right",
+   "Width": 850,
+   "Height": 1100,
+   "IsLandscape": false,
+   "IsOnePage": false,
+   "Fields": [
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 50,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "Invented words"
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 70,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Center",
+     "FieldValue": "Invented words"
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 90,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Right",
+     "FieldValue": "Invented words"
+    }
+   ],
+   "Pages": []
+  },
+  {
+   "Name": "Lines break after a space, by the widths of the font",
+   "Width": 850,
+   "Height": 1100,
+   "IsLandscape": false,
+   "IsOnePage": false,
+   "Fields": [
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 50,
+     "Width": 300,
+     "Height": 200,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "This text is invented and long enough to need several lines, so that one sees where each of them ends. This text is invented and long enough to need several lines, so that one sees where each of them ends. "
+    }
+   ],
+   "Pages": []
+  },
+  {
+   "Name": "The same in bold, in other fonts and sizes",
+   "Width": 850,
+   "Height": 1100,
+   "IsLandscape": false,
+   "IsOnePage": false,
+   "Fields": [
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 50,
+     "Width": 300,
+     "Height": 90,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": true,
+     "TextAlign": "Left",
+     "FieldValue": "This text is invented and long enough to need several lines, so that one sees where each of them ends. "
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 150,
+     "Width": 300,
+     "Height": 90,
+     "GrowthBehavior": "None",
+     "FontName": "Times New Roman",
+     "FontSize": 11,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "This text is invented and long enough to need several lines, so that one sees where each of them ends. "
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 250,
+     "Width": 300,
+     "Height": 90,
+     "GrowthBehavior": "None",
+     "FontName": "Courier New",
+     "FontSize": 8,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "This text is invented and long enough to need several lines, so that one sees where each of them ends. "
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 350,
+     "Width": 300,
+     "Height": 120,
+     "GrowthBehavior": "None",
+     "FontName": "Microsoft Sans Serif",
+     "FontSize": 12,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "This text is invented and long enough to need several lines, so that one sees where each of them ends. "
+    }
+   ],
+   "Pages": []
+  },
+  {
+   "Name": "A hyphen ends a line only before a letter",
+   "Width": 850,
+   "Height": 1100,
+   "IsLandscape": false,
+   "IsOnePage": false,
+   "Fields": [
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 50,
+     "Width": 120,
+     "Height": 90,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "An invented and well-known follow-up of some over-the-counter things, 555-0100-0199-0123-0145"
+    }
+   ],
+   "Pages": []
+  },
+  {
+   "Name": "A word longer than a line is broken anywhere",
+   "Width": 850,
+   "Height": 1100,
+   "IsLandscape": false,
+   "IsOnePage": false,
+   "Fields": [
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 50,
+     "Width": 150,
+     "Height": 90,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "A WxyzWxyzWxyzWxyzWxyzWxyzWxyzWxyzWxyzWxyzWxyzWxyzWxyzWxyzWxyzWxyzWxyzWxyzWxyzWxyz end"
+    }
+   ],
+   "Pages": []
+  },
+  {
+   "Name": "Spaces at the end of a line reach past it",
+   "Width": 850,
+   "Height": 1100,
+   "IsLandscape": false,
+   "IsOnePage": false,
+   "Fields": [
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 50,
+     "Width": 120,
+     "Height": 60,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "Some invented words                                        and more of them"
+    }
+   ],
+   "Pages": []
+  },
+  {
+   "Name": "Line breaks of both kinds, and empty lines",
+   "Width": 850,
+   "Height": 1100,
+   "IsLandscape": false,
+   "IsOnePage": false,
+   "Fields": [
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 50,
+     "Width": 300,
+     "Height": 90,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "One\r\n\r\nThree\nFour\n"
+    }
+   ],
+   "Pages": []
+  },
+  {
+   "Name": "Tabs",
+   "Width": 850,
+   "Height": 1100,
+   "IsLandscape": false,
+   "IsOnePage": false,
+   "Fields": [
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 50,
+     "Width": 300,
+     "Height": 60,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "a\tb\tc\n\tunder b\nlonger than one\tstop"
+    }
+   ],
+   "Pages": []
+  },
+  {
+   "Name": "What has no room is cut off, and the last line is filled",
+   "Width": 850,
+   "Height": 1100,
+   "IsLandscape": false,
+   "IsOnePage": false,
+   "Fields": [
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 50,
+     "Width": 300,
+     "Height": 30,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "This text is invented and long enough to need several lines, so that one sees where each of them ends. This text is invented and long enough to need several lines, so that one sees where each of them ends. "
+    }
+   ],
+   "Pages": []
+  },
+  {
+   "Name": "A field without a width or a height has no limit",
+   "Width": 850,
+   "Height": 1100,
+   "IsLandscape": false,
+   "IsOnePage": false,
+   "Fields": [
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 50,
+     "Width": 0,
+     "Height": 0,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "This text is invented and long enough to need several lines, so that one sees where each of them ends. "
+    }
+   ],
+   "Pages": []
+  },
+  {
+   "Name": "A text grows and moves down what it meets, with what stands beside that",
+   "Width": 850,
+   "Height": 1100,
+   "IsLandscape": false,
+   "IsOnePage": false,
+   "Fields": [
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 50,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "DownLocal",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "This text is invented and long enough to need several lines, so that one sees where each of them ends. This text is invented and long enough to need several lines, so that one sees where each of them ends. "
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 70,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "Below it"
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 500,
+     "YPos": 70,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "Beside that"
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 300,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "Far below"
+    }
+   ],
+   "Pages": []
+  },
+  {
+   "Name": "A text grows and moves down everything below it",
+   "Width": 850,
+   "Height": 1100,
+   "IsLandscape": false,
+   "IsOnePage": false,
+   "Fields": [
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 50,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "DownGlobal",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "This text is invented and long enough to need several lines, so that one sees where each of them ends. This text is invented and long enough to need several lines, so that one sees where each of them ends. "
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 500,
+     "YPos": 50,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "Beside it"
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 500,
+     "YPos": 70,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "Below it"
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 300,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "Far below"
+    }
+   ],
+   "Pages": []
+  },
+  {
+   "Name": "A text that has room enough moves nothing",
+   "Width": 850,
+   "Height": 1100,
+   "IsLandscape": false,
+   "IsOnePage": false,
+   "Fields": [
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 50,
+     "Width": 300,
+     "Height": 40,
+     "GrowthBehavior": "DownGlobal",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "Short"
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 100,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "Below it"
+    }
+   ],
+   "Pages": []
+  },
+  {
+   "Name": "Two texts grow, the second from where the first has moved it",
+   "Width": 850,
+   "Height": 1100,
+   "IsLandscape": false,
+   "IsOnePage": false,
+   "Fields": [
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 50,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "DownLocal",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "This text is invented and long enough to need several lines, so that one sees where each of them ends. "
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 66,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "DownLocal",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "This text is invented and long enough to need several lines, so that one sees where each of them ends. "
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 82,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "Last"
+    }
+   ],
+   "Pages": []
+  },
+  {
+   "Name": "A text goes on on the next page, between two lines",
+   "Width": 850,
+   "Height": 1100,
+   "IsLandscape": false,
+   "IsOnePage": false,
+   "Fields": [
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 960,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "DownLocal",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "This text is invented and long enough to need several lines, so that one sees where each of them ends. This text is invented and long enough to need several lines, so that one sees where each of them ends. This text is invented and long enough to need several lines, so that one sees where each of them ends. This text is invented and long enough to need several lines, so that one sees where each of them ends. "
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 980,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "Below it"
+    }
+   ],
+   "Pages": []
+  },
+  {
+   "Name": "A text without room for a line goes to the next page",
+   "Width": 850,
+   "Height": 1100,
+   "IsLandscape": false,
+   "IsOnePage": false,
+   "Fields": [
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 1030,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "Goes on"
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 1090,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "Is on the second page"
+    }
+   ],
+   "Pages": []
+  },
+  {
+   "Name": "Only one page: it has no margins and nothing moves to another",
+   "Width": 346,
+   "Height": 108,
+   "IsLandscape": true,
+   "IsOnePage": true,
+   "Fields": [
+    {
+     "FieldType": "StaticText",
+     "XPos": 25,
+     "YPos": 10,
+     "Width": 300,
+     "Height": 19,
+     "GrowthBehavior": "None",
+     "FontName": "Microsoft Sans Serif",
+     "FontSize": 12,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "Invented name"
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 25,
+     "YPos": 29,
+     "Width": 300,
+     "Height": 19,
+     "GrowthBehavior": "DownLocal",
+     "FontName": "Microsoft Sans Serif",
+     "FontSize": 12,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "12 Invented Lane\r\nApt 3"
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 25,
+     "YPos": 48,
+     "Width": 300,
+     "Height": 19,
+     "GrowthBehavior": "None",
+     "FontName": "Microsoft Sans Serif",
+     "FontSize": 12,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "Exampleton, XX 00000"
+    }
+   ],
+   "Pages": []
+  },
+  {
+   "Name": "A signature that the end of a page would cut goes to the next page, with all below it",
+   "Width": 850,
+   "Height": 1100,
+   "IsLandscape": false,
+   "IsOnePage": false,
+   "Fields": [
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 900,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "Above"
+    },
+    {
+     "FieldType": "SigBox",
+     "XPos": 50,
+     "YPos": 980,
+     "Width": 362,
+     "Height": 79
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 1070,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "Below"
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 1100,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "The end"
+    }
+   ],
+   "Pages": []
+  },
+  {
+   "Name": "It stays where the page ends at its edge, as there is only one",
+   "Width": 850,
+   "Height": 1100,
+   "IsLandscape": false,
+   "IsOnePage": false,
+   "Fields": [
+    {
+     "FieldType": "SigBox",
+     "XPos": 50,
+     "YPos": 980,
+     "Width": 362,
+     "Height": 79
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 1070,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "Below"
+    }
+   ],
+   "Pages": []
+  },
+  {
+   "Name": "A text that grows moves a signature over the end of a page",
+   "Width": 850,
+   "Height": 1100,
+   "IsLandscape": false,
+   "IsOnePage": false,
+   "Fields": [
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 800,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "DownGlobal",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "This text is invented and long enough to need several lines, so that one sees where each of them ends. This text is invented and long enough to need several lines, so that one sees where each of them ends. This text is invented and long enough to need several lines, so that one sees where each of them ends. "
+    },
+    {
+     "FieldType": "SigBox",
+     "XPos": 50,
+     "YPos": 940,
+     "Width": 362,
+     "Height": 79
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 1030,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "Below"
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 1060,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "The end"
+    }
+   ],
+   "Pages": []
+  },
+  {
+   "Name": "A signature on a page that lies on its side",
+   "Width": 1100,
+   "Height": 850,
+   "IsLandscape": true,
+   "IsOnePage": false,
+   "Fields": [
+    {
+     "FieldType": "SigBox",
+     "XPos": 50,
+     "YPos": 730,
+     "Width": 362,
+     "Height": 79
+    },
+    {
+     "FieldType": "StaticText",
+     "XPos": 50,
+     "YPos": 840,
+     "Width": 300,
+     "Height": 14,
+     "GrowthBehavior": "None",
+     "FontName": "Arial",
+     "FontSize": 9,
+     "FontIsBold": false,
+     "TextAlign": "Left",
+     "FieldValue": "Below"
+    }
+   ],
+   "Pages": []
+  }
+ ]
+}

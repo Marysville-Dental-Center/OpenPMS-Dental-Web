@@ -464,6 +464,60 @@ async fn who_sets_up_a_form_or_layout_sees_it_drawn() {
     assert_eq!(code(trial.paper("/app/papers/SheetDefs/5?Language=%20", None).await).await, is(400, "bad_request"));
 }
 
+#[tokio::test]
+async fn a_layout_that_is_not_saved_yet_is_drawn_as_a_stored_one() {
+    let trial = signed_in().await;
+    let place = [25, 10, 300, 19];
+    let mut layout = sheet("Consent", [850, 1100], false, &[field("OutputText", "nameFL", "", place), field("SigBox", "", "", [25, 1000, 362, 79])]);
+    layout["SheetDef"] = layout["Sheet"].take();
+    trial.says("/sheetdefs/5/Whole", layout.clone());
+    let bytes = async |answer: Response| {
+        assert_eq!(answer.status(), StatusCode::OK);
+        to_bytes(answer.into_body(), usize::MAX).await.expect("a whole file")
+    };
+    let text = |pdf: &[u8]| Document::load_mem(pdf).and_then(|pdf| pdf.extract_text(&[1])).expect("its text").replace(char::is_whitespace, "");
+    let stored = text(&bytes(trial.paper("/app/papers/SheetDefs/5", None).await).await);
+    assert!(stored.contains("nameFL") && stored.contains("SigBox"), "{stored}");
+    assert_eq!(text(&bytes(trial.sheet_at("/app/papers/SheetDefs", &layout).await).await), stored);
+    layout["Fields"][0]["FieldName"] = json!("birthdate");
+    assert!(text(&bytes(trial.sheet_at("/app/papers/SheetDefs", &layout).await).await).contains("birthdate"));
+    assert!(trial.asked().filled.is_empty() && trial.asked().documents.is_empty(), "the API has nothing to fill and nothing to keep");
+    assert_eq!(code(trial.sheet_at("/app/papers/SheetDefs", &json!({ "Fields": [] })).await).await, is(400, "bad_request"));
+}
+
+#[tokio::test]
+async fn the_page_gets_the_fonts_with_their_measures() {
+    let trial = signed_in().await;
+    let answer = trial.paper("/app/papers/Fonts", None).await;
+    assert_eq!(answer.headers()[header::CONTENT_TYPE], "application/json");
+    let mark = answer.headers()[header::ETAG].to_str().expect("a mark").to_owned();
+    assert_eq!(trial.paper("/app/papers/Fonts", Some(&mark)).await.status(), StatusCode::NOT_MODIFIED);
+    let all = content(answer).await;
+    let named = |name: &str, bold: bool| {
+        let fonts = all["Fonts"].as_array().expect("fonts");
+        let font = fonts.iter().find(|one| one["Name"] == name && one["Bold"] == bold).expect("it is there");
+        let file = &all["FontFiles"][font["FontFile"].as_u64().expect("a place") as usize];
+        (font.clone(), file.clone())
+    };
+    let (arial, file) = named("Arial", false);
+    assert_eq!((&arial["IsStandIn"], &file["Family"], &file["Units"]), (&json!(false), &json!("Liberation Sans"), &json!(2048)));
+    assert_eq!(arial["Ascent"].as_f64().expect("a height") * 2048.0, 1854.0);
+    // The space and the letters after it: Arial's own widths.
+    assert_eq!((&file["Widths"][0][0], &file["Widths"][0][1][0], &file["Widths"][0][1][33]), (&json!(32), &json!(569), &json!(1366)));
+    let (sans, _) = named("Microsoft Sans Serif", true);
+    assert_eq!((&sans["IsStandIn"], sans["Ascent"].as_f64().expect("a height") * 2048.0), (&json!(true), 1888.0));
+
+    let address = format!("/app/papers/Fonts/{}", file["File"].as_str().expect("everybody may have it"));
+    let answer = trial.paper(&address, None).await;
+    assert_eq!(answer.headers()[header::CONTENT_TYPE], "font/ttf");
+    let mark = answer.headers()[header::ETAG].to_str().expect("a mark").to_owned();
+    assert!(to_bytes(answer.into_body(), usize::MAX).await.expect("a whole file").starts_with(&[0, 1, 0, 0]));
+    assert_eq!(trial.paper(&address, Some(&mark)).await.status(), StatusCode::NOT_MODIFIED);
+    for other in ["/app/papers/Fonts/0000000000000000", "/app/papers/Fonts/..%2F..%2Fetc%2Fpasswd"] {
+        assert_eq!(code(trial.paper(other, None).await).await, is(404, "not_found"), "{other}");
+    }
+}
+
 /// A patient with a chart of four entries, and what is asked around it.
 async fn with_chart() -> Trial {
     let trial = signed_in().await;

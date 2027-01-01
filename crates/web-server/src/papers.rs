@@ -5,6 +5,7 @@
 mod chart;
 mod deposit;
 mod filled;
+mod measures;
 mod perio;
 mod pictures;
 
@@ -28,6 +29,7 @@ use deposit::{Around, DepositWhole, LayoutWhole, built_in, day, fill};
 use filled::{ClaimForms, FilledSheet, Form};
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::body::Incoming;
+use measures::Measures;
 use paper::{
     ChartHead, ChartPaper, Color, Drawer, Fonts, Layout, MICROSOFT_SANS_SERIF, Page, PaperError, StandIn, TypstDrawer, chart_pages, claim_pages,
     pages, perio_page,
@@ -53,6 +55,8 @@ const STATEMENT: [&str; 3] = ["Fresh", "IncludePatientLastName", "ExcludeTransfe
 pub struct Desk {
     /// None: there is no font to draw with.
     tools: Option<Arc<(Fonts, TypstDrawer)>>,
+    /// The same fonts for the page.
+    measures: Option<Measures>,
     places: Semaphore,
 }
 
@@ -75,7 +79,8 @@ impl Desk {
             println!("No papers can be drawn: {why}");
             None
         });
-        Self { tools: tools.map(Arc::new), places: Semaphore::new(AT_ONCE) }
+        let measures = tools.as_ref().map(|(fonts, _)| Measures::new(fonts));
+        Self { tools: tools.map(Arc::new), measures, places: Semaphore::new(AT_ONCE) }
     }
 
     async fn draw(
@@ -83,8 +88,7 @@ impl Desk {
         title: &'static str,
         make: impl FnOnce(&Fonts) -> Result<Vec<Page>, PaperError> + Send + 'static,
     ) -> Result<Vec<u8>, Refusal> {
-        let none = || Refusal::new(StatusCode::SERVICE_UNAVAILABLE, "no_fonts", "The server has no fonts to draw papers with.");
-        let tools = Arc::clone(self.tools.as_ref().ok_or_else(none)?);
+        let tools = Arc::clone(self.tools.as_ref().ok_or_else(no_fonts)?);
         // Never closed, so there is always a place in the end.
         let _place = self.places.acquire().await;
         let drawn = spawn_blocking(move || tools.1.pdf(title, &make(&tools.0)?)).await;
@@ -96,6 +100,10 @@ impl Desk {
             unable(code, &format!("{why}."))
         })
     }
+}
+
+fn no_fonts() -> Refusal {
+    Refusal::new(StatusCode::SERVICE_UNAVAILABLE, "no_fonts", "The server has no fonts to draw papers with.")
 }
 
 /// It can't be drawn as the Windows app prints it. Then there is no paper at all, as nobody would see what is missing on it.
@@ -115,7 +123,10 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/app/papers/ClaimForms/{form}", get(claim_form))
         .route("/app/papers/Claims", get(claims))
         .route("/app/papers/Deposits/{deposit}", get(deposit_slip))
+        .route("/app/papers/Fonts", get(measures::all))
+        .route("/app/papers/Fonts/{file}", get(measures::file))
         .route("/app/papers/PerioExams/{exam}", get(perio_exam))
+        .route("/app/papers/SheetDefs", post(unsaved_layout))
         .route("/app/papers/SheetDefs/{layout}", get(sheet_layout))
         .route("/app/papers/Sheets", post(sheet))
         .route("/app/papers/Sheets/{sheet}", get(stored_sheet))
@@ -405,11 +416,34 @@ async fn claim_form(State(app): Shared, Path(form): Path<i64>, RawQuery(query): 
     Ok(shown(Some(pdf.into()), mark, "claim form as PDF", &session))
 }
 
-/// The same for a sheet's layout, in one language: the one that its address names, or that of the fields without any.
+/// The same for a sheet's layout that is stored.
 async fn sheet_layout(State(app): Shared, Path(layout): Path<i64>, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
     let session = asks(&app, &headers)?;
+    let answer = whole(pass_on::read(&app, &session, &format!("/sheetdefs/{layout}/Whole"), None).await?).await?;
+    let layout = serde_json::from_slice(&answer).map_err(|_| Failure::Unreadable)?;
+    previewed(&app, &session, (layout, &answer), query.as_deref(), &headers).await
+}
+
+/// And for one that somebody is changing, as the page has it now. Nothing is stored by it, and it has nothing of a patient.
+async fn unsaved_layout(State(app): Shared, RawQuery(query): RawQuery, headers: HeaderMap, Json(layout): Json<Value>) -> Result<Response, Refusal> {
+    let session = guard::from_page(&app, &Method::POST, &headers)?;
+    pass_on::touch(&session, &headers);
+    let sent = layout.to_string();
+    let layout = serde_json::from_value(layout).map_err(|_| bad("The layout is `SheetDef` and `Fields`, each with its place and size."))?;
+    previewed(&app, &session, (layout, sent.as_bytes()), query.as_deref(), &headers).await
+}
+
+/// A layout as it prints, in one language: the one that the address names, or that of the fields without any. With the bytes that it was read from, for the
+/// paper's mark.
+async fn previewed(
+    app: &App,
+    session: &Session,
+    (LayoutWhole { sheet_def, fields }, read): (LayoutWhole, &[u8]),
+    query: Option<&str>,
+    headers: &HeaderMap,
+) -> Result<Response, Refusal> {
     let (mut are_left_out, mut language) = (false, "");
-    for (name, value) in given(query.as_deref()) {
+    for (name, value) in given(query) {
         match (name, value) {
             ("Pictures", "false") => are_left_out = true,
             ("Pictures", "true") => {}
@@ -417,16 +451,14 @@ async fn sheet_layout(State(app): Shared, Path(layout): Path<i64>, RawQuery(quer
             _ => return Err(bad("The address of a layout takes `Language` and `Pictures`.")),
         }
     }
-    let answer = whole(pass_on::read(&app, &session, &format!("/sheetdefs/{layout}/Whole"), None).await?).await?;
-    let LayoutWhole { sheet_def, fields } = serde_json::from_slice(&answer).map_err(|_| Failure::Unreadable)?;
     let fields = fields.into_iter().filter(|field| field.language == language).flat_map(filled::Filled::preview).collect();
-    let (layout, pictures) = laid_out(&app, &session, FilledSheet::new(sheet_def, fields), are_left_out, None).await?;
-    let mark = mark_of(&[&answer[..], language.as_bytes(), &pictures, b"preview"].concat());
-    if is_held(&headers, &mark) {
-        return Ok(shown(None, mark, "sheet layout as PDF", &session));
+    let (layout, pictures) = laid_out(app, session, FilledSheet::new(sheet_def, fields), are_left_out, None).await?;
+    let mark = mark_of(&[read, language.as_bytes(), &pictures, b"preview"].concat());
+    if is_held(headers, &mark) {
+        return Ok(shown(None, mark, "sheet layout as PDF", session));
     }
     let pdf = app.papers.draw("Sheet layout, a preview", move |fonts| pages(&layout, fonts)).await?;
-    Ok(shown(Some(pdf.into()), mark, "sheet layout as PDF", &session))
+    Ok(shown(Some(pdf.into()), mark, "sheet layout as PDF", session))
 }
 
 /// The patient, with the whole birth date, which a paper has for everybody (docs/decisions.md, 33). None: an older API that hides it from this person.

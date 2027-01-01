@@ -28,7 +28,7 @@ pub use chart::{ChartColumn, ChartHead, ChartPaper, ChartRow, chart_pages};
 pub use claim::{ClaimField, ClaimForm, claim_pages};
 pub use drawing::{Area, Drawer, Mark, Page, Picture};
 pub use error::PaperError;
-pub use fonts::{Fonts, Heights, MATCHES, MICROSOFT_SANS_SERIF, StandIn};
+pub use fonts::{FontFile, Fonts, Heights, MATCHES, MICROSOFT_SANS_SERIF, NamedFont, StandIn};
 pub use layout::{Align, Color, Column, Content, Field, Font, Grid, Growth, Layout, Row};
 pub use perio::{COLUMNS, PROBING_ROWS, PerioCell, PerioPage, PerioRow, SHORT_ROWS, perio_page};
 pub use sheet::pages;

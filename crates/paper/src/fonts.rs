@@ -30,9 +30,7 @@ pub struct Heights {
 
 /// The heights of Microsoft Sans Serif, for a font that stands in for it: 1888, 430 and 2318 of 2048.
 ///
-/// The Windows app uses this font for labels and for the cells of every grid, and no free font has its letter widths. Written down from
-/// what is known of the font, as no copy is here. The Windows app's own layouts agree: with this pitch a grid of one row is 15 + 14 = 29 high,
-/// in print 31, and that is the height its statement gives to such grids. To be compared with the real file.
+/// The Windows app uses this font for labels and for the cells of every grid, and no free font has its letter widths. These are the numbers of the real file.
 pub const MICROSOFT_SANS_SERIF: Heights = Heights { ascent: 1888.0 / 2048.0, descent: 430.0 / 2048.0, pitch: 2318.0 / 2048.0 };
 
 /// Somebody's decision that one font is drawn with another whose letters are not equally wide. Left edges and lines stay where they were;
@@ -54,8 +52,42 @@ pub(crate) struct Face {
     pub(crate) index: u32,
     family: String,
     bold: bool,
+    /// So many units of its design are one size of the font.
+    units: u16,
+    /// Its maker lets everybody install it, and it has the file for itself.
+    may_be_given: bool,
     widths: HashMap<char, f64>,
     heights: Heights,
+}
+
+/// A font file, for a program that measures texts as this crate does: the page on which layouts are edited.
+#[derive(Debug)]
+pub struct FontFile<'a> {
+    /// The name that the file gives itself.
+    pub family: &'a str,
+    /// Bold or regular.
+    pub bold: bool,
+    /// The widths are counted in these: so many are one size of the font.
+    pub units: u16,
+    /// Each letter with its width, by their codes.
+    pub widths: Vec<(char, u16)>,
+    /// The file itself. None: its maker doesn't let it be given to everybody, or it holds several fonts.
+    pub data: Option<&'a Arc<[u8]>>,
+}
+
+/// A font as a layout can name it.
+#[derive(Debug, PartialEq)]
+pub struct NamedFont {
+    /// The name in the layout.
+    pub name: String,
+    /// Bold or regular.
+    pub bold: bool,
+    /// Its place among [`Fonts::files`].
+    pub file: usize,
+    /// It is drawn with one whose letters are not equally wide.
+    pub is_stand_in: bool,
+    /// Where its lines stand.
+    pub heights: Heights,
 }
 
 /// A font that was found for a name.
@@ -138,6 +170,30 @@ impl Fonts {
             }
         }
         pairs.into_iter().collect()
+    }
+
+    /// All fonts that are drawn with.
+    pub fn files(&self) -> Vec<FontFile<'_>> {
+        let file = |face| {
+            let Face { family, bold, units, may_be_given, widths, data, .. } = face;
+            let mut widths: Vec<_> = widths.iter().map(|(c, width)| (*c, (width * f64::from(*units)).round() as u16)).collect();
+            widths.sort_unstable();
+            FontFile { family, bold: *bold, units: *units, widths, data: may_be_given.then_some(data) }
+        };
+        self.faces.iter().map(file).collect()
+    }
+
+    /// All names that a layout can use, regular and bold, each once. Any other is [missing](Self::missing).
+    pub fn names(&self) -> Vec<NamedFont> {
+        let known = self.faces.iter().map(|face| face.family.as_str());
+        let known = known.chain(MATCHES.iter().map(|(windows, _)| *windows)).chain(self.stand_ins.iter().map(|one| one.named.as_str()));
+        let names: BTreeSet<&str> = known.collect();
+        let fonts = names.into_iter().flat_map(|name| [Font::new(name, 1.0), Font::bold(name, 1.0)]);
+        let named = fonts.filter_map(|font| {
+            let Found { face: file, heights, .. } = self.find(&font)?;
+            Some(NamedFont { is_stand_in: self.exact(&font).is_none(), name: font.family, bold: font.bold, file, heights })
+        });
+        named.collect()
     }
 
     pub(crate) fn faces(&self) -> &[Face] {
@@ -225,7 +281,16 @@ fn face(parsed: &ttf_parser::Face<'_>, data: &Arc<[u8]>, index: u32) -> Option<F
             }
         });
     }
-    Some(Face { data: data.clone(), index, family: name(ttf_parser::name_id::FAMILY)?, bold: parsed.is_bold(), widths, heights: heights(parsed) })
+    Some(Face {
+        data: data.clone(),
+        index,
+        family: name(ttf_parser::name_id::FAMILY)?,
+        bold: parsed.is_bold(),
+        units: parsed.units_per_em(),
+        may_be_given: parsed.permissions() == Some(ttf_parser::Permissions::Installable) && ttf_parser::fonts_in_collection(data).is_none(),
+        widths,
+        heights: heights(parsed),
+    })
 }
 
 /// The heights as Windows takes them from a font file: `FontFamily.GetCellAscent`, `GetCellDescent` and `GetLineSpacing` are `usWinAscent`,

@@ -293,6 +293,8 @@ the places of the Windows app's print. Nothing is kept on the server.
 | `POST /app/papers/Chart` | [The chart](#the-chart-on-paper) | The entries that the page sends, compared with `getChartModule` |
 | `GET /app/papers/ClaimForms/{ClaimFormNum}` | | `getClaimFormWhole`. A preview for the editor: really drawn, with each item's name in place of its text |
 | `GET /app/papers/SheetDefs/{SheetDefNum}` | `Language`, for the fields of one language; if nothing is said, those without any | `getSheetDefWhole`. The same for a sheet's layout: names where texts will stand, and a frame with its name for what comes only with a patient (signature, table, patient's picture, tooth chart) |
+| `POST /app/papers/SheetDefs` | The same `Language` and `Pictures`. The body is `SheetDef` and `Fields`, as `getSheetDefWhole` gives them | The body: a layout that isn't saved yet, drawn as the one above. Nothing is stored |
+| `GET /app/papers/Fonts`, `GET /app/papers/Fonts/{File}` | | [The fonts for the page](#the-fonts-for-the-page) |
 | `GET /app/papers/Deposits/{DepositNum}` | | `getDepositWhole`, on the practice's first layout for deposit slips (by description), else on the one that comes with the program |
 | `GET /app/papers/PerioExams/{PerioExamNum}` | `Previous` and `PreviousProbing`, as the two switches of the chart; `true` if nothing is said | `getPerioChart`, with the practice's limits and colors |
 | `GET /app/papers/Sheets/{SheetNum}` | | `getSheetWhole`: a sheet as it is stored, with what was typed, ticked, drawn and signed |
@@ -364,6 +366,23 @@ text printed under a patient's name:
   The API fills sheets and claim forms that way. For the day report and the perio exam the web server reads the patient with `ForPrint`, and the API then writes the line in the audit trail itself. An
   API before the version that serves `getTreatPlanModule` answers as for the screen: then the day report says "not shown", and the perio exam has no birth date.
 - 422 `nothing_to_print`: no entries, or a practice that hides what is for hospitals (`EasyHideHospitals`).
+
+### The fonts for the page
+
+Who edits a layout sees where its lines break, and a paper has to break them there too. So the page measures with what the papers are drawn with. `GET /app/papers/Fonts`:
+
+```json
+{
+  "Fonts": [{ "Name": "Arial", "Bold": false, "FontFile": 4, "IsStandIn": false, "Ascent": 0.9052734375, "Descent": 0.2119140625, "Pitch": 1.14990234375 }],
+  "FontFiles": [{ "Family": "Liberation Sans", "Bold": false, "Units": 2048, "Widths": [[32, [569, 569, 727]]], "File": "0123456789abcdef" }]
+}
+```
+
+- **`Fonts`** has every name that a layout can use. A font that isn't among them is missing here, and a paper with it is refused (`paper_font`). `FontFile` is the place in the second list. Heights are parts of the font's size.
+- **`IsStandIn`:** the letters are not as wide as those of the font with this name, so lines can break elsewhere than in the Windows app's print.
+- **`Widths`:** the code of a letter, then its width and those of the letters after it, in units of which `Units` are one size of the font.
+- **`File`** is for `GET /app/papers/Fonts/{File}`, the font itself. `null`: its maker doesn't let everybody install it, as with fonts that a practice has added, or the file holds several. The name stands for the content, so the page keeps a file as long as it is open.
+- Refused in a patient's hands, as all papers are. The page reads them before.
 
 **Not built yet:** the teeth of the chart on paper, the graphical perio chart, a blank claim form.
 
