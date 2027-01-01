@@ -5,8 +5,8 @@ import {
   amountOf,
   bodyOf,
   changesOf,
-  defaultPercent,
   type Draft,
+  defaultPercent,
   draftOf,
   excludedTypes,
   faultsOf,
@@ -23,7 +23,16 @@ import {
 import { choicesOf } from "./SelectProcedure";
 
 const def = (DefNum: number, ItemValue: string, more = {}) =>
-  ({ DefNum, ItemValue, Category: "AdjTypes", ItemName: `Type ${DefNum}`, ItemOrder: DefNum, IsHidden: false, Supp: "", ...more }) as never;
+  ({
+    DefNum,
+    ItemValue,
+    Category: "AdjTypes",
+    ItemName: `Type ${DefNum}`,
+    ItemOrder: DefNum,
+    IsHidden: false,
+    Supp: "",
+    ...more,
+  }) as never;
 const defs = [def(1, "+"), def(2, "-"), def(3, "-", { IsHidden: true }), def(4, "dp"), def(5, "-", { ItemOrder: 0 })];
 const less = { ItemValue: "-" };
 const more = { ItemValue: "+" };
@@ -107,7 +116,13 @@ describe("the amount", () => {
     expect(amountOf(draft({ isPercent: true, percent: "10" }), null)).toBe(null);
   });
   test("a type's own percent, as it is stored", () => {
-    expect(["12.50", "90", "", "x", "1001"].map((Supp) => defaultPercent({ Supp }))).toEqual(["12.5", "90", null, null, null]);
+    expect(["12.50", "90", "", "x", "1001"].map((Supp) => defaultPercent({ Supp }))).toEqual([
+      "12.5",
+      "90",
+      null,
+      null,
+      null,
+    ]);
   });
   test("less with a type that subtracts, and never a nothing with a sign", () => {
     expect([signed(1000, less), signed(1000, more), signed(1000, { ItemValue: "dp" })]).toEqual([-1000, 1000, -1000]);
@@ -121,8 +136,17 @@ describe("what goes to the API", () => {
     Procedure: { ProvNum: 92, ClinicNum: 5 },
   } as unknown as Window;
   test("a new one begins today with the procedure's provider and clinic, else the patient's, and what the opener knows goes before", () => {
-    expect(newDraft({ PatNum: 1 }, window, "2027-01-12")).toMatchObject({ day: "2027-01-12", ProvNum: 91, ClinicNum: 4, type: null });
-    expect(newDraft({ PatNum: 1, ProcNum: 7 }, window, "2027-01-12")).toMatchObject({ ProvNum: 92, ClinicNum: 5, ProcNum: 7 });
+    expect(newDraft({ PatNum: 1 }, window, "2027-01-12")).toMatchObject({
+      day: "2027-01-12",
+      ProvNum: 91,
+      ClinicNum: 4,
+      type: null,
+    });
+    expect(newDraft({ PatNum: 1, ProcNum: 7 }, window, "2027-01-12")).toMatchObject({
+      ProvNum: 92,
+      ClinicNum: 5,
+      ProcNum: 7,
+    });
     expect(newDraft({ PatNum: 1, ProvNum: 93, ClinicNum: 6, AdjType: 2 }, window, "2027-01-12")).toMatchObject({
       ProvNum: 93,
       ClinicNum: 6,
@@ -138,19 +162,28 @@ describe("what goes to the API", () => {
     expect(alone).toMatchObject({ AdjAmt: 10, ProcNum: null, ProcDate: "2027-01-12", IsFromCollections: true });
   });
   test("of a stored one only what differs, and nothing when nothing does", () => {
-    const before = draftOf({ AdjDate: "2027-01-12", AdjAmt: -10, AdjType: 2, ProvNum: 91, ProcNum: 7, AdjNote: "a" }, defs);
+    const before = draftOf(
+      { AdjDate: "2027-01-12", AdjAmt: -10, AdjType: 2, ProvNum: 91, ProcNum: 7, AdjNote: "a" },
+      defs,
+    );
     expect(before.amount).toBe(1000);
     const same = { before: less, now: less };
     expect(changesOf(before, before, null, same)).toBe(null);
     expect(changesOf(before, { ...before, note: "b" }, null, same)).toEqual({ AdjNote: "b" });
     // Another type turns the sign.
-    expect(changesOf(before, { ...before, type: 1 }, null, { before: less, now: more })).toEqual({ AdjType: 1, AdjAmt: 10 });
+    expect(changesOf(before, { ...before, type: 1 }, null, { before: less, now: more })).toEqual({
+      AdjType: 1,
+      AdjAmt: 10,
+    });
     expect(changesOf(before, { ...before, ProcNum: null }, null, same)).toEqual({ ProcNum: null });
   });
 });
 
 describe("what is missing", () => {
-  const faults = (changes: Partial<Draft>, { values = {}, isNew = true, asksSource = false, blocked = {} as Blocked, zero = false } = {}) =>
+  const faults = (
+    changes: Partial<Draft>,
+    { values = {}, isNew = true, asksSource = false, blocked = {} as Blocked, zero = false } = {},
+  ) =>
     faultsOf(draft(changes), {
       fee: 10_000,
       today: "2027-01-12",
@@ -180,7 +213,9 @@ describe("what is missing", () => {
   });
   test("who may only enter nothing hears it at the amount, and an older date at the date", () => {
     const blocked = { needs: "Adjustment Create" };
-    expect(faults({}, { blocked, zero: true })).toEqual({ amount: "Amount has to be 0.00 due to security permission." });
+    expect(faults({}, { blocked, zero: true })).toEqual({
+      amount: "Amount has to be 0.00 due to security permission.",
+    });
     expect(faults({ amount: 0 }, { blocked, zero: true })).toEqual({});
     expect(faults({}, { blocked: { why: "Only newer." } })).toEqual({ day: "Only newer." });
     expect(faults({}, { isNew: false, blocked: { why: "Only newer." } })).toEqual({ day: "Only newer." });
@@ -201,7 +236,9 @@ test("who works in a clinic", () => {
   const inClinic = (ClinicNum: number) => [1, 2, 3].filter((ProvNum) => worksIn(ClinicNum, ProvNum, rows));
   expect(inClinic(4)).toEqual([1, 3]);
   expect(inClinic(5)).toEqual([2, 3]);
-  expect([1, 2, 3].filter((one) => worksIn(9, one, { ...rows, Prefs: prefs({ EasyNoClinics: "1" }) }))).toEqual([1, 2, 3]);
+  expect([1, 2, 3].filter((one) => worksIn(9, one, { ...rows, Prefs: prefs({ EasyNoClinics: "1" }) }))).toEqual([
+    1, 2, 3,
+  ]);
 });
 
 test("completed work of the patient can be chosen; where credits count only what has something left", () => {

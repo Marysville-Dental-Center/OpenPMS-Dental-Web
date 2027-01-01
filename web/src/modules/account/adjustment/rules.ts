@@ -52,7 +52,11 @@ export const signOf = (type: Pick<Def, "ItemValue"> | undefined): 1 | -1 =>
 export const isOfDiscountPlan = (type: Pick<Def, "ItemValue"> | undefined): boolean => type?.ItemValue === "dp";
 
 /** A type is denied only when every group of the person denies it, or all types. */
-export function isDenied(type: number, groups: readonly number[], rows: readonly ListRows["GroupPermissions"][]): boolean {
+export function isDenied(
+  type: number,
+  groups: readonly number[],
+  rows: readonly ListRows["GroupPermissions"][],
+): boolean {
   const denying = new Set(
     rows
       .filter((one) => one.PermType === "AdjustmentTypeDeny" && (!one.FKey || one.FKey === type))
@@ -184,7 +188,8 @@ export const title = "Edit Adjustment";
 /** A new one: today, for the procedure's provider and clinic, or else the patient's. */
 export function newDraft({ AdjType, ProvNum, ClinicNum, ProcNum, PatNum }: Start, window: Window, today: Day): Draft {
   const patient = window.Patients.find((one) => one.PatNum === PatNum);
-  const from = ProcNum && window.Procedure ? window.Procedure : { ProvNum: patient?.PriProv, ClinicNum: patient?.ClinicNum };
+  const from =
+    ProcNum && window.Procedure ? window.Procedure : { ProvNum: patient?.PriProv, ClinicNum: patient?.ClinicNum };
   return {
     day: today,
     type: AdjType || null,
@@ -246,7 +251,9 @@ export function faultsOf(
     faults.day = "Adjustment date can not be in the future.";
   if (draft.isPercent && draft.percent.trim() && readPercent(draft.percent) === null)
     faults.amount = "Percent must be from 0 to 1000, with at most 2 decimal places.";
-  else if (amount === null) faults.amount = draft.isPercent && draft.percent.trim() ? "The procedure's fee isn't there yet." : "Please enter an amount.";
+  else if (amount === null)
+    faults.amount =
+      draft.isPercent && draft.percent.trim() ? "The procedure's fee isn't there yet." : "Please enter an amount.";
   if (draft.type === null) faults.type = "Please select a type first.";
   if (draft.ProcNum === null && prefOf(prefs, "RigorousAdjustments") === "0")
     faults.procedure = "You must attach a procedure to the adjustment.";

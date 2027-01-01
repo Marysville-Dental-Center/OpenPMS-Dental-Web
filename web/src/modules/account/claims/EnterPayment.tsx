@@ -9,8 +9,8 @@ import { Bar } from "../../../ui/Bar";
 import { type Blocked, Button, blockedText } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { DateField } from "../../../ui/DateField";
-import { type Day, useToday } from "../../../ui/dates";
 import { useAsk } from "../../../ui/Dialog";
+import { type Day, useToday } from "../../../ui/dates";
 import { ChoiceField, TextField } from "../../../ui/Field";
 import { useKeys } from "../../../ui/keys";
 import { MoneyField } from "../../../ui/MoneyField";
@@ -151,7 +151,8 @@ export function EnterPayment({
         onChange={(value, fault) => {
           note(`${one.key} ${name}`, fault);
           // An empty field is nothing; only Allowed may have none.
-          if (fault === null) setPayment((now) => changeLine(now, one.key, { [name]: value ?? (name === "allowed" ? null : 0) }));
+          if (fault === null)
+            setPayment((now) => changeLine(now, one.key, { [name]: value ?? (name === "allowed" ? null : 0) }));
         }}
       />
     </td>
@@ -182,29 +183,41 @@ export function EnterPayment({
             )}
             {isTotalSpread && (
               <div className={styles.total}>
-                <MoneyField label="Please enter an amount" value={total} min={0} onChange={(value, fault) => {
-                  note("total", fault);
-                  if (fault === null) spreadOut(value);
-                }} />
+                <MoneyField
+                  label="Please enter an amount"
+                  value={total}
+                  min={0}
+                  onChange={(value, fault) => {
+                    note("total", fault);
+                    if (fault === null) spreadOut(value);
+                  }}
+                />
                 <p className={styles.quiet}>
-                  The amount fills each procedure up to its Ins Est, in order. Before you save, the Deductible and the Ins Pay amounts
-                  should exactly match the insurance EOB.
+                  The amount fills each procedure up to its Ins Est, in order. Before you save, the Deductible and the
+                  Ins Pay amounts should exactly match the insurance EOB.
                 </p>
               </div>
             )}
             {isOneTotal && (
               <div className={styles.total}>
-                <DateField label="Payment Date" required value={day} onChange={(value, fault) => {
-                  note("day", fault);
-                  setDay(value);
-                }} />
+                <DateField
+                  label="Payment Date"
+                  required
+                  value={day}
+                  onChange={(value, fault) => {
+                    note("day", fault);
+                    setDay(value);
+                  }}
+                />
               </div>
             )}
             {payment.payPlans.length > 0 && (
               <div className={styles.total}>
                 <ChoiceField
                   label="Insurance Payment Plan"
-                  value={payment.PayPlanNum || hasChosenPlan || payment.payPlans.length === 1 ? payment.PayPlanNum : null}
+                  value={
+                    payment.PayPlanNum || hasChosenPlan || payment.payPlans.length === 1 ? payment.PayPlanNum : null
+                  }
                   choices={[
                     ...payment.payPlans.map((one) => ({
                       value: one.PayPlanNum ?? 0,

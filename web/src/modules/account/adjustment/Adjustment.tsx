@@ -57,8 +57,17 @@ export function NewAdjustment({ given, onClose }: { given: Given; onClose: () =>
       </Panel>
     );
   if (!needed.lists || !needed.rows || !answer.data)
-    return <Waiting of={answer} needed={needed} gone="The patient or the procedure does not exist any more." onClose={onClose} />;
-  return <AdjustmentForm window={answer.data.data} given={given} lists={needed.lists} rows={needed.rows} onClose={onClose} />;
+    return (
+      <Waiting
+        of={answer}
+        needed={needed}
+        gone="The patient or the procedure does not exist any more."
+        onClose={onClose}
+      />
+    );
+  return (
+    <AdjustmentForm window={answer.data.data} given={given} lists={needed.lists} rows={needed.rows} onClose={onClose} />
+  );
 }
 
 export function StoredAdjustment({ AdjNum, onClose }: { AdjNum: number; onClose: () => void }) {

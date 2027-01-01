@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The page of a claim: what one sees, what each button sends, and the payment with its check.
 import { QueryClientProvider } from "@tanstack/react-query";
-import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../../api/client";
@@ -29,7 +35,15 @@ const session = {
   Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
   Version: "0",
 };
-const all = ["ClaimView", "ClaimSend", "ClaimSentEdit", "ClaimDelete", "InsPayCreate", "InsPayEdit", "UpdateCustomTracking"];
+const all = [
+  "ClaimView",
+  "ClaimSend",
+  "ClaimSentEdit",
+  "ClaimDelete",
+  "InsPayCreate",
+  "InsPayEdit",
+  "UpdateCustomTracking",
+];
 let granted: string[];
 let prefs: Record<string, string>;
 let claim: Data;
@@ -47,7 +61,8 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   const url = new URL(address, "http://x");
   const path = url.pathname.replace("/api/v1", "");
   if (path === "/app/session") return say(200, session);
-  if (path === "/auth/me") return say(200, { User: { UserNum: 1 }, Permissions: granted.map((PermType) => ({ PermType })) });
+  if (path === "/auth/me")
+    return say(200, { User: { UserNum: 1 }, Permissions: granted.map((PermType) => ({ PermType })) });
   if (path === "/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
   if (path === "/referencedata") {
     const rows: Record<string, unknown[]> = {
@@ -145,7 +160,11 @@ function open(address = "/claims/14", making?: Making) {
       </PracticeTime>
     ),
   });
-  const account = createRoute({ getParentRoute: () => root, path: "/patients/1/account", component: () => <p>Account of 1</p> });
+  const account = createRoute({
+    getParentRoute: () => root,
+    path: "/patients/1/account",
+    component: () => <p>Account of 1</p>,
+  });
   const router = createRouter({
     routeTree: root.addChildren([page, account]),
     history: createMemoryHistory({ initialEntries: [address] }),
@@ -262,7 +281,9 @@ test("a claim that waits is sent, and a sent one again after a question", async 
   await list();
   expect(screen.queryByRole("button", { name: "Enter Payment" })).toBe(null);
   press("Send");
-  await waitFor(() => expect(saves()).toMatchObject([["POST /claims/Send", { ClaimNums: [14], Context: "EditClaim" }]]));
+  await waitFor(() =>
+    expect(saves()).toMatchObject([["POST /claims/Send", { ClaimNums: [14], Context: "EditClaim" }]]),
+  );
   cleanup();
   claim = dataOf();
   sent = [];
@@ -383,7 +404,15 @@ test("a new claim: Save keeps it, then the claims of the other plans are made, a
     ["POST /claims/14/Save", { Claim: {}, IsNew: true, Answers: {} }],
     [
       "POST /claims/FromProcedures",
-      { PatNum: 1, ProcNums: [11, 12], ClaimType: "P", Step: "Others", LeadClaimNum: 14, Source: "Account", Answers: {} },
+      {
+        PatNum: 1,
+        ProcNums: [11, 12],
+        ClaimType: "P",
+        Step: "Others",
+        LeadClaimNum: 14,
+        Source: "Account",
+        Answers: {},
+      },
     ],
   ]);
   expect(screen.queryByRole("dialog")).toBe(null);

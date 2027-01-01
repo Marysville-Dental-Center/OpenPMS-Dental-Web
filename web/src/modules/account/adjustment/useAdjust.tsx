@@ -16,11 +16,13 @@ export function useAdjust(PatNum: number): (entries: readonly Entry[]) => void {
   const { missing } = useRights();
   return useCallback(
     (entries) => {
-      const procedures = entries.flatMap((one) => (one.Procedure ? [{ ...one.Procedure, PatNum: one.PatNum, day: one.Date }] : []));
+      const procedures = entries.flatMap((one) =>
+        one.Procedure ? [{ ...one.Procedure, PatNum: one.PatNum, day: one.Date }] : [],
+      );
       if (procedures.length < entries.length) return tell({ kind: "info", text: "You can only select procedures." });
       if (procedures.length > 1) return tell({ kind: "info", text: `Add Multiple: ${later}` });
       const [one] = procedures;
-      const why = one && blockedText(missing("ProcCompleteAddAdj", { day: one.day }));
+      const why = one && blockedText(missing("ProcCompleteAddAdj", { day: one.day ?? undefined }));
       if (why) return tell({ kind: "info", text: `Adjustment: ${why}` });
       const given = { PatNum: one?.PatNum ?? PatNum, asksSource: true, ...(one && { ProcNum: one.ProcNum }) };
       const name = `adjustment ${JSON.stringify(given)}`;

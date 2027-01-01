@@ -25,7 +25,11 @@ const filters: readonly { value: Credits; text: string; hint: string }[] = [
 ];
 
 const leftOf = (charge: Charge, credits: Credits): number =>
-  credits === "None" ? charge.AmountOriginal : credits === "All" ? (charge.Left ?? charge.LeftAttached) : charge.LeftAttached;
+  credits === "None"
+    ? charge.AmountOriginal
+    : credits === "All"
+      ? (charge.Left ?? charge.LeftAttached)
+      : charge.LeftAttached;
 
 /** Completed work of the patient. Where credits count, what has nothing left is out. */
 export const choicesOf = (charges: readonly Charge[], PatNum: number, credits: Credits): readonly Charge[] =>
@@ -63,7 +67,9 @@ export function SelectProcedure({
       ) : !rows ? (
         <Loading />
       ) : rows.length === 0 ? (
-        <Nothing>{credits === "None" ? "No completed procedure." : "No completed procedure with something left."}</Nothing>
+        <Nothing>
+          {credits === "None" ? "No completed procedure." : "No completed procedure with something left."}
+        </Nothing>
       ) : (
         <ul className={styles.choices} aria-label="Select Procedure">
           {rows.map((one) => {
@@ -79,7 +85,9 @@ export function SelectProcedure({
               <li key={one.ProcNum}>
                 <button type="button" aria-disabled={why !== undefined} onClick={() => !why && onChoose(one)}>
                   <span>
-                    {[shortDate(one.Date), lists.provider(one.ProvNum), code?.ProcCode, place].filter(Boolean).join(" \u00b7 ")}
+                    {[shortDate(one.Date), lists.provider(one.ProvNum), code?.ProcCode, place]
+                      .filter(Boolean)
+                      .join(" \u00b7 ")}
                     <small>{why ?? one.Procedure?.Descript}</small>
                   </span>
                   <span className={styles.amounts}>

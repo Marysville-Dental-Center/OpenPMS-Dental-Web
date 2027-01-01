@@ -199,10 +199,7 @@ export function MoreOfClaim({ data, edit }: { data: Data; edit: (about: string) 
         <FactList facts={generalFacts(data)} />
       </Card>
       <div className={styles.two}>
-        <Card
-          title="Attachments"
-          actions={<Button why="Not here yet: use the Windows app.">Attachments</Button>}
-        >
+        <Card title="Attachments" actions={<Button why="Not here yet: use the Windows app.">Attachments</Button>}>
           {files.length === 0 && !data.Claim.Narrative ? (
             <p className={styles.quiet}>Nothing is attached.</p>
           ) : (

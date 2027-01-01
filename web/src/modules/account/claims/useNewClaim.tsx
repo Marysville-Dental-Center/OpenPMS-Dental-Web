@@ -70,7 +70,10 @@ export function useNewClaim({
   return async (kind, selected) => {
     if (isBusy.current) return;
     if (selected.length === 0 && hasOlder)
-      return tell({ kind: "info", text: "The older entries are still on their way. Try again in a moment, or select the procedures." });
+      return tell({
+        kind: "info",
+        text: "The older entries are still on their way. Try again in a moment, or select the procedures.",
+      });
     isBusy.current = true;
     try {
       const estimates = await estimatesOf(PatNum);

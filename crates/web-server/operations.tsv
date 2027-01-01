@@ -168,8 +168,8 @@ POST	/workflow/jobs	createWorkflowJob	save
 POST	/workflow/templates	createWorkflowTemplate	save
 POST	/zipcodes	createZipCode	save
 POST	/workflow/predeterminations/Decide	decideWorkflowPredeterminations	save
-DELETE	/alertcategories/{AlertCategoryNum}	deleteAlertCategory	save
 DELETE	/adjustments/{AdjNum}	deleteAdjustment	save
+DELETE	/alertcategories/{AlertCategoryNum}	deleteAlertCategory	save
 DELETE	/allergies/{AllergyNum}	deleteAllergy	save
 DELETE	/allergydefs/{AllergyDefNum}	deleteAllergyDef	save
 DELETE	/appointmentrules/{AppointmentRuleNum}	deleteAppointmentRule	save
@@ -303,6 +303,7 @@ GET	/accountmodules/{PatNum}	getAccountModule	read
 GET	/accountmodules/RunAging	getAgingRunProgress	read
 GET	/alertcategories/{AlertCategoryNum}	getAlertCategory	read
 GET	/adjustments/{AdjNum}/Edit	getAdjustmentEdit	read
+GET	/alertcategories/{AlertCategoryNum}	getAlertCategory	read
 GET	/appointmenttypes/All	getAllAppointmentTypes	read
 GET	/codegroups/All	getAllCodeGroups	read
 GET	/diseasedefs/All	getAllDiseaseDefs	read

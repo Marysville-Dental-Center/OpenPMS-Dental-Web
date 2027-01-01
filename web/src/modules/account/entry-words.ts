@@ -21,7 +21,11 @@ export interface Told {
 
 /** What stands before a procedure's name: "MOD", "UL-", "S2-", "U-", by what its code is for. */
 export function placeBefore(
-  { Surf = "", ToothNum = "", IsLingualClassV = false }: { Surf?: string; ToothNum?: string; IsLingualClassV?: boolean },
+  {
+    Surf = "",
+    ToothNum = "",
+    IsLingualClassV = false,
+  }: { Surf?: string; ToothNum?: string; IsLingualClassV?: boolean },
   area: string | undefined,
   ways: Parameters<typeof areaShown>[2],
 ): string {

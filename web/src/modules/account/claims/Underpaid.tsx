@@ -57,10 +57,18 @@ export function Underpaid({
         onChange={(next) => setDraft((begun) => ({ before: begun?.before ?? text, text: next }))}
       />
       {message && <Bar kind={message.isDoubt ? "warning" : "danger"}>{message.text}</Bar>}
-      {isOthers && isChanged && <Bar kind="warning">Someone else changed the reasons. They are now: {text || "(empty)"}</Bar>}
+      {isOthers && isChanged && (
+        <Bar kind="warning">Someone else changed the reasons. They are now: {text || "(empty)"}</Bar>
+      )}
       {(isChanged || message) && (
         <div className={styles.actions}>
-          <Button kind="primary" {...blocked} busy={isSaving} aria={{ "aria-label": "Save the reasons" }} onPress={() => void keep()}>
+          <Button
+            kind="primary"
+            {...blocked}
+            busy={isSaving}
+            aria={{ "aria-label": "Save the reasons" }}
+            onPress={() => void keep()}
+          >
             Save
           </Button>
           <Button aria={{ "aria-label": "Cancel the change of the reasons" }} onPress={end}>

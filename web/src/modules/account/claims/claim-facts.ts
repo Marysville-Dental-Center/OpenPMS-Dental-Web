@@ -76,7 +76,11 @@ export function planName({ InsPlans }: Pick<Data, "InsPlans">, PlanNum: number |
 }
 
 /** "Spouse of Jon Demo", and "Self" for somebody's own plan. */
-function relationOf({ InsSubs, People }: Data, InsSubNum: number | null | undefined, relation: Claim["PatRelat"]): string {
+function relationOf(
+  { InsSubs, People }: Data,
+  InsSubNum: number | null | undefined,
+  relation: Claim["PatRelat"],
+): string {
   const text = relations[relation ?? "Self"];
   const Subscriber = InsSubs.find((one) => one.InsSubNum === InsSubNum)?.Subscriber;
   const person = People.find((one) => one.PatNum === Subscriber);
@@ -168,7 +172,8 @@ export const notFinalized = ({ ClaimProcs }: Pick<Data, "ClaimProcs">): Cents =>
 export function noPaymentText(data: Data): string {
   const expected = cents(data.Totals.InsPayEst);
   const waiting = notFinalized(data);
-  if (waiting > 0) return `${showMoney(waiting)} was entered and is on no insurance payment yet. Finalize Payment adds the check.`;
+  if (waiting > 0)
+    return `${showMoney(waiting)} was entered and is on no insurance payment yet. Finalize Payment adds the check.`;
   if (data.Claim.ClaimType === "PreAuth") return "A preauthorization brings an estimate, and no payment.";
   return `${showMoney(expected)} is expected. Enter Payment as total or by procedure when it comes.`;
 }

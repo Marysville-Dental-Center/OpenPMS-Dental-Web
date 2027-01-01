@@ -21,7 +21,7 @@ import styles from "./Claim.module.css";
 import { notFinalized } from "./claim-facts";
 import type { Data } from "./claim-rows";
 import { checkBody } from "./finalize";
-import { type Opened, OfClaim } from "./OfClaim";
+import { OfClaim, type Opened } from "./OfClaim";
 import { useClaimSaves } from "./saves";
 
 type Made = { payment: Schemas["ClaimPayment"]; etag: string };
@@ -166,7 +166,9 @@ function Form({
             }}
           />
           <p className={styles.quiet}>
-            {isThisClaim ? "Batch: several claims on one EOB." : "All that was entered and waits for a check, on any claim."}
+            {isThisClaim
+              ? "Batch: several claims on one EOB."
+              : "All that was entered and waits for a check, on any claim."}
           </p>
         </div>
         <Fields>

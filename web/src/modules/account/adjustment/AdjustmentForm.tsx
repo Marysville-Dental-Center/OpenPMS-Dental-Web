@@ -31,8 +31,8 @@ import {
   amountOf,
   bodyOf,
   changesOf,
-  defaultPercent,
   type Draft,
+  defaultPercent,
   draftOf,
   excludedTypes,
   faultsOf,
@@ -270,7 +270,11 @@ export function AdjustmentForm({
   const detach = () => {
     setEditsAnyway(false);
     // A percent needs the fee: what it came to stays.
-    change({ ProcNum: null, procDay: procedure?.ProcDate ?? draft.procDay, ...(draft.isPercent && { isPercent: false, amount }) });
+    change({
+      ProcNum: null,
+      procDay: procedure?.ProcDate ?? draft.procDay,
+      ...(draft.isPercent && { isPercent: false, amount }),
+    });
   };
 
   // ---- What one sees --------------------------------------------------------------------------------------------------------------------
@@ -316,7 +320,8 @@ export function AdjustmentForm({
         kind="warning"
         actions={onAnew && <Button onPress={() => void onAnew()}>Show the change</Button>}
       >
-        Someone else changed this adjustment meanwhile. What you typed is not saved; to go on, look at the change and enter yours again.
+        Someone else changed this adjustment meanwhile. What you typed is not saved; to go on, look at the change and
+        enter yours again.
       </Bar>
     ),
     message && (
@@ -398,7 +403,11 @@ export function AdjustmentForm({
                 value={draft.percent}
                 readOnly={readOnly}
                 fault={shown.amount}
-                hint={hundredths !== null && fee !== null ? `Amount: ${dollars(toDollars(percentOf(fee, hundredths)))}` : undefined}
+                hint={
+                  hundredths !== null && fee !== null
+                    ? `Amount: ${dollars(toDollars(percentOf(fee, hundredths)))}`
+                    : undefined
+                }
                 onChange={(percent) => change({ percent })}
               />
             ) : (
@@ -429,7 +438,9 @@ export function AdjustmentForm({
                 onChange={(way) => {
                   setTypedWrong((before) => ({ ...before, amount: false }));
                   // The dollars that a percent came to stay. An amount is no percent, so that begins empty.
-                  change(way === "fixed" ? { isPercent: false, amount } : { isPercent: true, percent: "", amount: null });
+                  change(
+                    way === "fixed" ? { isPercent: false, amount } : { isPercent: true, percent: "", amount: null },
+                  );
                 }}
               />
             </div>
@@ -524,7 +535,9 @@ export function AdjustmentForm({
           </div>
         </Card>
         <NoteField label="Note" rows={3} value={draft.note} readOnly={readOnly} onChange={(note) => change({ note })} />
-        {stored?.DateEntry && <Facts facts={[{ name: "Entry Date", value: shortDate(stored.DateEntry.slice(0, 10)) }]} />}
+        {stored?.DateEntry && (
+          <Facts facts={[{ name: "Entry Date", value: shortDate(stored.DateEntry.slice(0, 10)) }]} />
+        )}
       </div>
     </Panel>
   );
@@ -545,7 +558,15 @@ const Fault = ({ text }: { text: string | undefined }) =>
   ) : null;
 
 /** The arithmetic of the procedure. Each amount is the API's, and the last is what it says is left with this adjustment on top. */
-function Figures({ of, adjustment, lists }: { of: NonNullable<Window["Procedure"]>; adjustment: number; lists: Lists }) {
+function Figures({
+  of,
+  adjustment,
+  lists,
+}: {
+  of: NonNullable<Window["Procedure"]>;
+  adjustment: number;
+  lists: Lists;
+}) {
   const tooth = toothShown(of.ToothNum, lists.numbering);
   const figures: readonly (readonly [string, number])[] = [
     ["Write-offs", -toCents(of.WriteOff)],

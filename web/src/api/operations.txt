@@ -168,8 +168,8 @@ createWorkflowJob
 createWorkflowTemplate
 createZipCode
 decideWorkflowPredeterminations
-deleteAlertCategory
 deleteAdjustment
+deleteAlertCategory
 deleteAllergy
 deleteAllergyDef
 deleteAppointmentRule
@@ -303,6 +303,7 @@ getAccountModule
 getAgingRunProgress
 getAlertCategory
 getAdjustmentEdit
+getAlertCategory
 getAllAppointmentTypes
 getAllCodeGroups
 getAllDiseaseDefs

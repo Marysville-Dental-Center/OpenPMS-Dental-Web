@@ -36,12 +36,7 @@ export const EditClaim = (given: Opened & ForNew) => (
 
 type Day = "DateService" | "DateSentOrig" | "DateSent" | "DateReceived" | "AccidentDate";
 type Text =
-  | "AccidentST"
-  | "RefNumString"
-  | "PreAuthString"
-  | "PriorAuthorizationNumber"
-  | "ClaimIdentifier"
-  | "OrigRefNum";
+  "AccidentST" | "RefNumString" | "PreAuthString" | "PriorAuthorizationNumber" | "ClaimIdentifier" | "OrigRefNum";
 
 function Form({
   data: read,
@@ -88,9 +83,10 @@ function Form({
     if (saved.ok) {
       onClose();
       onSaved?.();
-    }
-    else if (saved.error instanceof ApiError && saved.error.status === 412)
-      tell("Someone else changed this claim meanwhile. What you typed is not saved; close the panel to see the claim as it is now.");
+    } else if (saved.error instanceof ApiError && saved.error.status === 412)
+      tell(
+        "Someone else changed this claim meanwhile. What you typed is not saved; close the panel to see the claim as it is now.",
+      );
     else if (!isCancelled(saved.error)) tell(wordsOf(saved.error), isInDoubt(saved.error));
     return saved.ok;
   };
@@ -214,7 +210,8 @@ function Form({
             onChange={(ClaimNote) => change({ ClaimNote })}
           />
           <p className={styles.quiet}>
-            Place of Service and Crown, Bridge, or Denture are changed in the Windows app for now, as the claim's procedures change with them.
+            Place of Service and Crown, Bridge, or Denture are changed in the Windows app for now, as the claim's
+            procedures change with them.
           </p>
         </Section>
         <Section title="Misc">

@@ -33,6 +33,8 @@ export interface Schemas {
   AdjustmentToCreate: (Schemas["AdjustmentCreate"]) & ({ PercentOfFee?: number | null; IsFromCollections?: boolean; Answers?: Record<string, "Yes" | "No"> });
   AdjustmentToUpdate: (Schemas["AdjustmentUpdate"]) & ({ PercentOfFee?: number | null; Answers?: Record<string, "Yes" | "No"> });
   AdjustmentUpdate: { AdjDate?: string | null; AdjAmt?: number; PatNum?: number | null; AdjType?: number | null; ProvNum?: number | null; AdjNote?: string; ProcDate?: string | null; ProcNum?: number | null; ClinicNum?: number | null; StatementNum?: number | null; TaxTransID?: number };
+  AlertCategory: { AlertCategoryNum?: number; IsHQCategory?: boolean; InternalName?: string; Description?: string };
+  AlertType: "Generic" | "OnlinePaymentsPending" | "VoiceMailMonitor" | "RadiologyProcedures" | "CallbackRequested" | "WebSchedNewPat" | "WebSchedNewPatApptCreated" | "NumberBarredFromTexting" | "MaxConnectionsMonitor" | "WebSchedASAPApptCreated" | "AsteriskServerMonitor" | "MultipleEConnectors" | "EConnectorDown" | "EConnectorError" | "DoseSpotProviderRegistered" | "DoseSpotClinicRegistered" | "WebSchedRecallApptCreated" | "ClinicsChanged" | "ClinicsChangedInternal" | "MultipleOpenDentalServices" | "OpenDentalServiceDown" | "WebMailReceived" | "EconnectorEmailTooManySendFails" | "SupplementalBackups" | "EConnectorMySqlTime" | "CareCreditBatchError" | "PatientArrival" | "EmailSecure" | "WebSchedExistingPatApptCreated" | "CloudAlertWithinLimit" | "WebFormsReady" | "PushHubDown" | "Update" | "ReplicationMonitor" | "WebSchedRecallsNotSending" | "TenDlc" | "AddToCalendar" | "EConnectorRedistributableMissing" | "SMSThread" | "SignatureCleared" | "Pearl" | "BetterDiagnostics" | "MessageToPayTag" | "MassEmailUpload" | "MassEmailReceipt" | "HQNotification" | "TreatmentPlanImagesFolderInaccesible" | "PaymentPlanImagesFolderInaccesible" | "CannotCreateOrAccessPatientFolder" | "DefaultEmailNotSet" | "PaySuite" | "EServiceListenerError" | "MariaDbFullBackupError" | "MariaDbIncrementalBackupError" | "EConnectorCritical" | "MaintenanceDueSoon" | "MaintenanceOverdue" | "InventoryLowStock" | "InventoryExpiring" | "PredeterminationNotSent";
   Allergy: { AllergyNum?: number; AllergyDefNum?: number | null; PatNum?: number | null; Reaction?: string; StatusIsActive?: boolean; DateTStamp?: string | null; DateAdverseReaction?: string | null; SnomedReaction?: string };
   AllergyCreate: { AllergyDefNum: number | null; PatNum: number | null; Reaction?: string; StatusIsActive?: boolean; DateAdverseReaction?: string | null; SnomedReaction?: string };
   AllergyDef: { AllergyDefNum?: number; Description?: string; IsHidden?: boolean; DateTStamp?: string | null; SnomedType?: Schemas["SnomedAllergy"]; MedicationNum?: number | null; UniiCode?: string };
@@ -1754,8 +1756,8 @@ export interface Operations {
   createWorkflowTemplate: { Body: Schemas["WorkflowTemplateCreate"]; Answer: Schemas["WorkflowTemplate"] };
   createZipCode: { Body: Schemas["ZipCodeCreate"]; Answer: Schemas["ZipCode"] };
   decideWorkflowPredeterminations: { Body: Schemas["WorkflowPredeterminationDecide"]; Answer: Schemas["WorkflowPredeterminationList"] };
-  deleteAlertCategory: { Path: { AlertCategoryNum: number }; Answer: undefined };
   deleteAdjustment: { Path: { AdjNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteAlertCategory: { Path: { AlertCategoryNum: number }; Answer: undefined };
   deleteAllergy: { Path: { AllergyNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteAllergyDef: { Path: { AllergyDefNum: number }; Answer: undefined };
   deleteAppointmentRule: { Path: { AppointmentRuleNum: number }; Answer: undefined };
@@ -1889,6 +1891,7 @@ export interface Operations {
   getAgingRunProgress: { Answer: Schemas["AccountModuleAgingRun"] };
   getAlertCategory: { Path: { AlertCategoryNum: number }; Answer: Schemas["AlertCategory"] };
   getAdjustmentEdit: { Path: { AdjNum: number }; Query?: { ProcNum?: number }; Answer: Schemas["AdjustmentEditWindow"] };
+  getAlertCategory: { Path: { AlertCategoryNum: number }; Answer: Schemas["AlertCategory"] };
   getAllAppointmentTypes: { Answer: Schemas["AppointmentTypeWholeList"] };
   getAllCodeGroups: { Answer: Schemas["CodeGroupWholeList"] };
   getAllDiseaseDefs: { Answer: Schemas["DiseaseDefWholeList"] };
@@ -2825,8 +2828,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createWorkflowTemplate: ["POST", "/workflow/templates"],
   createZipCode: ["POST", "/zipcodes"],
   decideWorkflowPredeterminations: ["POST", "/workflow/predeterminations/Decide"],
-  deleteAlertCategory: ["DELETE", "/alertcategories/{AlertCategoryNum}"],
   deleteAdjustment: ["DELETE", "/adjustments/{AdjNum}"],
+  deleteAlertCategory: ["DELETE", "/alertcategories/{AlertCategoryNum}"],
   deleteAllergy: ["DELETE", "/allergies/{AllergyNum}"],
   deleteAllergyDef: ["DELETE", "/allergydefs/{AllergyDefNum}"],
   deleteAppointmentRule: ["DELETE", "/appointmentrules/{AppointmentRuleNum}"],
@@ -2960,6 +2963,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getAgingRunProgress: ["GET", "/accountmodules/RunAging"],
   getAlertCategory: ["GET", "/alertcategories/{AlertCategoryNum}"],
   getAdjustmentEdit: ["GET", "/adjustments/{AdjNum}/Edit"],
+  getAlertCategory: ["GET", "/alertcategories/{AlertCategoryNum}"],
   getAllAppointmentTypes: ["GET", "/appointmenttypes/All"],
   getAllCodeGroups: ["GET", "/codegroups/All"],
   getAllDiseaseDefs: ["GET", "/diseasedefs/All"],

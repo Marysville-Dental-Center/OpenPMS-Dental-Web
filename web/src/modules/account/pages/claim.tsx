@@ -28,8 +28,8 @@ import { MenuButton, type MenuEntries, type MenuEntry, SplitButton } from "../..
 import { dollars } from "../../../ui/money";
 import { Empty, Failed, Loading, Locked } from "../../../ui/States";
 import { AddStatus } from "../claims/AddStatus";
-import { ClaimHead, MoreOfClaim, Payments, Procedures, StatusHistory } from "../claims/ClaimCards";
 import styles from "../claims/Claim.module.css";
+import { ClaimHead, MoreOfClaim, Payments, Procedures, StatusHistory } from "../claims/ClaimCards";
 import { beginPayment, type Mode, type Payment } from "../claims/claim-payment";
 import { claimRows, type Data } from "../claims/claim-rows";
 import { resendChoices } from "../claims/claim-save";
@@ -126,7 +126,9 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
   const failed = (error: unknown) => {
     if (isCancelled(error)) return;
     const isChanged = error instanceof ApiError && error.status === 412;
-    const text = isChanged ? "Someone else changed this claim meanwhile. Nothing was saved; look at it and try again." : wordsOf(error);
+    const text = isChanged
+      ? "Someone else changed this claim meanwhile. Nothing was saved; look at it and try again."
+      : wordsOf(error);
     setMessage({ text, isDoubt: isInDoubt(error) });
   };
   /** One after the other: the second would go with the version before the first. */
@@ -244,35 +246,35 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
               </Button>
             </>
           ) : (
-          <>
-            <Button icon="print" why={later}>
-              Print
-            </Button>
-            {main !== "send" && !payment && (
-              <Button {...blocks.resend} busy={busy === "resend"} onPress={() => void resend()}>
-                Resend
+            <>
+              <Button icon="print" why={later}>
+                Print
               </Button>
-            )}
-            {main === "send" && (
-              <Button kind="primary" {...blocks.send} busy={busy === "send"} onPress={send}>
-                Send
-              </Button>
-            )}
-            {main === "pay" && !payment && (
-              <SplitButton
-                kind="primary"
-                menuLabel="Other ways to enter the payment"
-                entries={payEntries}
-                {...blocks[modeOf[usual]]}
-                onPress={() => pay(usual)}
-              >
-                Enter Payment
-              </SplitButton>
-            )}
-            <MenuButton entries={more} icon="more" iconOnly>
-              More actions
-            </MenuButton>
-          </>
+              {main !== "send" && !payment && (
+                <Button {...blocks.resend} busy={busy === "resend"} onPress={() => void resend()}>
+                  Resend
+                </Button>
+              )}
+              {main === "send" && (
+                <Button kind="primary" {...blocks.send} busy={busy === "send"} onPress={send}>
+                  Send
+                </Button>
+              )}
+              {main === "pay" && !payment && (
+                <SplitButton
+                  kind="primary"
+                  menuLabel="Other ways to enter the payment"
+                  entries={payEntries}
+                  {...blocks[modeOf[usual]]}
+                  onPress={() => pay(usual)}
+                >
+                  Enter Payment
+                </SplitButton>
+              )}
+              <MenuButton entries={more} icon="more" iconOnly>
+                More actions
+              </MenuButton>
+            </>
           )
         }
       >

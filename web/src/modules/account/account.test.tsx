@@ -106,7 +106,18 @@ async function serve(
     return say(200, {
       PatNum: 912,
       PatPlans: [{ PatPlanNum: 1, Ordinal: 1, InsSubNum: 71, Relationship: "Spouse" }],
-      InsSubs: [{ InsSubNum: 71, PlanNum: 61, SubscriberName: { LName: "Demo", FName: "Jon" }, CarrierName: "Example Dental", DateEffective: "2024-01-01", DateTerm: null, IsOfPatient: true, IsPlanGone: false }],
+      InsSubs: [
+        {
+          InsSubNum: 71,
+          PlanNum: 61,
+          SubscriberName: { LName: "Demo", FName: "Jon" },
+          CarrierName: "Example Dental",
+          DateEffective: "2024-01-01",
+          DateTerm: null,
+          IsOfPatient: true,
+          IsPlanGone: false,
+        },
+      ],
     });
   if (name === "POST /api/v1/claims/FromProcedures") {
     made.push(JSON.parse(String(body)));
@@ -114,7 +125,15 @@ async function serve(
   }
   if (name === "GET /api/v1/adjustments/NewEdit") {
     const Patients = [{ PatNum: 912, Guarantor: 912, PriProv: null, ClinicNum: null }];
-    return say(200, { PatNum: 912, Adjustment: null, RowETag: null, Procedure: null, Splits: [], PayPlanNums: [], Patients });
+    return say(200, {
+      PatNum: 912,
+      Adjustment: null,
+      RowETag: null,
+      Procedure: null,
+      Splits: [],
+      PayPlanNums: [],
+      Patients,
+    });
   }
   const PatNum = /accountmodules\/(\d+)$/.exec(name)?.[1];
   return PatNum ? module(Number(PatNum), say, url.searchParams) : say(204);
@@ -429,7 +448,9 @@ test("a procedure older than one may adjust says so, and no panel opens", async 
 });
 
 const insured = (PatNum: number, say: Say, query: URLSearchParams) => {
-  const Items = [{ PatPlan: { Ordinal: 1, InsSubNum: 71 }, InsSub: { InsSubNum: 71, PlanNum: 61 }, InsPlan: { PlanNum: 61 } }];
+  const Items = [
+    { PatPlan: { Ordinal: 1, InsSubNum: 71 }, InsSub: { InsSubNum: 71, PlanNum: 61 }, InsPlan: { PlanNum: 61 } },
+  ];
   return say(200, account(PatNum, query, { Insurance: [{ PatNum, Items }] as never }));
 };
 
@@ -444,10 +465,21 @@ test("New Claim makes the claim of what is selected and opens it, to be kept or 
   fireEvent.click(screen.getByRole("button", { name: "New Claim" }));
   expect(await screen.findByText(/^This claim was made just now/)).toBeTruthy();
   expect(made).toEqual([
-    { PatNum: 912, ProcNums: [1], ClaimType: "P", Step: "Lead", PickMedicalClaim: true, Source: "Account", Answers: {} },
+    {
+      PatNum: 912,
+      ProcNums: [1],
+      ClaimType: "P",
+      Step: "Lead",
+      PickMedicalClaim: true,
+      Source: "Account",
+      Answers: {},
+    },
   ]);
   // All rows of the patient were read, however few came at once.
-  expect(asked.filter(({ name }) => name.endsWith("/claimprocs")).map(({ query }) => query.get("Offset"))).toEqual(["0", "1"]);
+  expect(asked.filter(({ name }) => name.endsWith("/claimprocs")).map(({ query }) => query.get("Offset"))).toEqual([
+    "0",
+    "1",
+  ]);
 });
 
 test("without a plan no claim is made, and the reason is told", async () => {

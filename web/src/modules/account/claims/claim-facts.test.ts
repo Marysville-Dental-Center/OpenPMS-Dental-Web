@@ -34,20 +34,30 @@ test("who pays, for whom, and by whom", () => {
 });
 
 test("what goes along, in words", () => {
-  const data = dataOf({ claim: { PlaceService: "PatientsHome", AccidentRelated: "A", IsProsthesis: "R", IsOrtho: true } });
+  const data = dataOf({
+    claim: { PlaceService: "PatientsHome", AccidentRelated: "A", IsProsthesis: "R", IsOrtho: true },
+  });
   expect(valuesOf(generalFacts(data))).toMatchObject({
     "Place of Service": "Patient's Home",
     "Accident Related": "Auto",
     "Crown, Bridge, or Denture": "Replacement",
     "Is For Ortho": "Yes",
   });
-  expect(valuesOf(generalFacts(dataOf()))).toMatchObject({ "Accident Related": "No", "Crown, Bridge, or Denture": "No" });
+  expect(valuesOf(generalFacts(dataOf()))).toMatchObject({
+    "Accident Related": "No",
+    "Crown, Bridge, or Denture": "No",
+  });
   // Until one is stored, the one that the API has ready.
   expect(valuesOf(miscFacts(dataOf()))["Claim Identifier (CLM01)"]).toBe("1/14");
 });
 
 test("what was noted, the oldest first", () => {
-  const line = (ClaimTrackingNum: number, DateTimeEntry: string, more = {}) => ({ ClaimTrackingNum, DateTimeEntry, UserNum: 1, ...more });
+  const line = (ClaimTrackingNum: number, DateTimeEntry: string, more = {}) => ({
+    ClaimTrackingNum,
+    DateTimeEntry,
+    UserNum: 1,
+    ...more,
+  });
   const data = dataOf({
     Trackings: [
       line(2, "2026-12-29T10:20:00-08:00", { TrackingDefNum: 5, Note: "Answer in January" }),
@@ -62,7 +72,9 @@ test("what was noted, the oldest first", () => {
 
 test("what stands where no payment is", () => {
   expect(noPaymentText(dataOf())).toMatch(/^127\.40 is expected/);
-  const paid = dataOf({ ClaimProcs: [row(1, 11, { InsPayAmt: 51.4 }), row(2, 12, { InsPayAmt: 76, ClaimPaymentNum: 8 })] });
+  const paid = dataOf({
+    ClaimProcs: [row(1, 11, { InsPayAmt: 51.4 }), row(2, 12, { InsPayAmt: 76, ClaimPaymentNum: 8 })],
+  });
   expect(notFinalized(paid)).toBe(5140);
   expect(noPaymentText(paid)).toMatch(/^51\.40 was entered and is on no insurance payment yet/);
   expect(noPaymentText(dataOf({ claim: { ClaimType: "PreAuth" } }))).toMatch(/preauthorization/);
