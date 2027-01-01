@@ -970,11 +970,6 @@ export interface Schemas {
   PayPlanEditWindow: { PatNum: number; Type: "Patient" | "Dynamic" | "Insurance" | null; PayPlan: Schemas["PayPlan"] | null; WholeETag: string | null; Charges: Array<Schemas["PayPlanCharge"]>; Links: Array<Schemas["PayPlanLink"]>; IsUnfinished: boolean; Figures: Schemas["AccountPayPlan"] | null; Splits: Array<Schemas["PaySplit"]>; Payments: Array<{ PayNum: number; PayType: number | null; CheckNum: string; PayAmt: number }>; InsurancePayments: Array<{ ClaimNum: number; ClaimPaymentNum: number | null; DateCP: string | null; ProvNum: number | null; InsPayAmt: number; PayType: number | null; CheckNum: string | null; CheckAmt: number | null }>; InsurancePlan: { PlanNum: number; InsSubNum: number; CarrierNum: number; CarrierName: string; Subscriber: number; IsOfFamily: boolean } | null; Production: Array<Schemas["PayPlanProduction"]>; Projected: Array<Schemas["PayPlanCharge"]>; PeriodsSkipped?: Array<string>; CreditedProcedures?: Array<{ ProcNum: number; ProcStatus: Schemas["ProcStatOfRow"] }>; ChargesDue: boolean; OrthoCaseNum: number | null; Signature: Schemas["PayPlanSignatureState"] | null; ProvNum: number | null; ClinicNum: number | null; IsGuarantorInCollections: boolean; Patients: Array<Schemas["AccountPerson"]>; Covers: Schemas["Covers"] };
   PayPlanFrequency: "Weekly" | "EveryOtherWeek" | "OrdinalWeekday" | "Monthly" | "Quarterly";
   PayPlanItem: { PayPlanNum: number; LinkType: "Adjustment" | "Procedure"; FKey: number };
-  PayPlanTemplate: { PayPlanTemplateNum?: number; PayPlanTemplateName?: string; ClinicNum?: number | null; APR?: number; InterestDelay?: number; PayAmt?: number; NumberOfPayments?: number; ChargeFrequency?: Schemas["PayPlanFrequency"]; DownPayment?: number; DynamicPayPlanTPOption?: Schemas["DynamicPayPlanTPOptions"]; Note?: string; IsHidden?: boolean; SheetDefNum?: number | null };
-  PayPlanTemplateCreate: { PayPlanTemplateName: string; ClinicNum?: number | null; APR?: number; InterestDelay?: number; PayAmt?: number; NumberOfPayments?: number; ChargeFrequency?: Schemas["PayPlanFrequency"]; DownPayment?: number; DynamicPayPlanTPOption?: Schemas["DynamicPayPlanTPOptions"]; Note?: string; IsHidden?: boolean; SheetDefNum?: number | null };
-  PayPlanTemplateList: { Items: Array<Schemas["PayPlanTemplate"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
-  PayPlanTemplateUpdate: { PayPlanTemplateName?: string; ClinicNum?: number | null; APR?: number; InterestDelay?: number; PayAmt?: number; NumberOfPayments?: number; ChargeFrequency?: Schemas["PayPlanFrequency"]; DownPayment?: number; DynamicPayPlanTPOption?: Schemas["DynamicPayPlanTPOptions"]; Note?: string; IsHidden?: boolean; SheetDefNum?: number | null };
-  PayPlansClosed: { NextAfterPayPlanNum: number | null; PayPlanNums: Array<number>; Skipped: Array<{ PayPlanNum: number; Reason: "Busy" | "Unfinished" }> };
   PayPlanLink: { PayPlanLinkNum?: number; PayPlanNum?: number | null; LinkType?: Schemas["PayPlanLinkType"]; FKey?: number; AmountOverride?: number; SecDateTEntry?: string | null };
   PayPlanLinkType: "None" | "Adjustment" | "Procedure" | "OrthoCase";
   PayPlanProduction: { PayPlanLinkNum: number; LinkType: "Adjustment" | "Procedure"; FKey: number; PatNum: number; DateCredit: string | null; DateProduction: string | null; ProvNum: number | null; ClinicNum: number | null; CodeNum: number | null; ProcStatus?: Schemas["ProcStatOfRow"] | null; ToothNum: string; Descript: string; AdjType: number | null; Amount: number; AmountOverride: number | null; Charged: number; Paid: number };
@@ -983,7 +978,9 @@ export interface Schemas {
   PayPlanSaved: (Schemas["PayPlanWhole"]) & ({ AdjNums?: Array<number>; TransferPayNums?: Array<number>; LedgerSaveNum: number });
   PayPlanSignatureState: { IsSigned: boolean; Valid: boolean | null; KeyText: string };
   PayPlanTemplate: { PayPlanTemplateNum?: number; PayPlanTemplateName?: string; ClinicNum?: number | null; APR?: number; InterestDelay?: number; PayAmt?: number; NumberOfPayments?: number; ChargeFrequency?: Schemas["PayPlanFrequency"]; DownPayment?: number; DynamicPayPlanTPOption?: Schemas["DynamicPayPlanTPOptions"]; Note?: string; IsHidden?: boolean; SheetDefNum?: number | null };
+  PayPlanTemplateCreate: { PayPlanTemplateName: string; ClinicNum?: number | null; APR?: number; InterestDelay?: number; PayAmt?: number; NumberOfPayments?: number; ChargeFrequency?: Schemas["PayPlanFrequency"]; DownPayment?: number; DynamicPayPlanTPOption?: Schemas["DynamicPayPlanTPOptions"]; Note?: string; IsHidden?: boolean; SheetDefNum?: number | null };
   PayPlanTemplateList: { Items: Array<Schemas["PayPlanTemplate"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  PayPlanTemplateUpdate: { PayPlanTemplateName?: string; ClinicNum?: number | null; APR?: number; InterestDelay?: number; PayAmt?: number; NumberOfPayments?: number; ChargeFrequency?: Schemas["PayPlanFrequency"]; DownPayment?: number; DynamicPayPlanTPOption?: Schemas["DynamicPayPlanTPOptions"]; Note?: string; IsHidden?: boolean; SheetDefNum?: number | null };
   PayPlanWhole: { PayPlan: Schemas["PayPlan"]; Charges: Array<Schemas["PayPlanCharge"]>; Links: Array<Schemas["PayPlanLink"]>; AmountPaid: number; IsUnfinished: boolean };
   PayPlansClosed: { NextAfterPayPlanNum: number | null; PayPlanNums: Array<number>; Skipped: Array<{ PayPlanNum: number; Reason: "Busy" | "Unfinished" }> };
   PayPlansOffset: { Offset: Array<(Schemas["PayPlanItem"]) & ({ PayPlanChargeNum: number; Principal: number })>; NotOffset: Array<(Schemas["PayPlanItem"]) & ({ Reason: "NotOvercharged" | "NotOnPlan" | "Busy" | "Unfinished" })> };
@@ -1180,7 +1177,9 @@ export interface Schemas {
   ReminderRule: { ReminderRuleNum?: number; ReminderCriterion?: Schemas["EhrCriterion"]; CriterionFK?: number; CriterionValue?: string; Message?: string };
   ReminderRuleList: { Items: Array<Schemas["ReminderRule"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   RepeatCharge: { RepeatChargeNum?: number; PatNum?: number | null; ProcCode?: string; ChargeAmt?: number; DateStart?: string | null; DateStop?: string | null; Note?: string; CopyNoteToProc?: boolean; CreatesClaim?: boolean; IsEnabled?: boolean; UsePrepay?: boolean; Npi?: string; ErxAccountId?: string; ProviderName?: string; ChargeAmtAlt?: number; UnearnedTypes?: string; Frequency?: Schemas["EnumRepeatChargeFrequency"] };
+  RepeatChargeAdded: { ProcNum: number; PayNum: number | null; LedgerSaveNum: number };
   RepeatChargeAmountsChanged: { Changed: Array<{ RepeatChargeNum: number; PatNum: number; IsEnabled: boolean; PatientName?: Schemas["PatientNames"] | null }>; LedgerSaveNum: number };
+  RepeatChargeSave: { RepeatChargeNum?: number; PatNum: number; ProcCode?: string; ChargeAmt?: number; DateStart?: string; DateStop?: string | null; Frequency?: "Monthly" | "Quarterly" | "Annually"; Note?: string; CopyNoteToProc?: boolean; CreatesClaim?: boolean; IsEnabled?: boolean; UsePrepay?: boolean; UnearnedTypes?: Array<number>; BillingCycleDay?: number; Npi?: string; ErxAccountId?: string; ProviderName?: string; ChargeAmtAlt?: number; Answers?: Record<string, "Yes" | "No"> };
   ReportColumn: { Key: string; Kind: Schemas["ReportColumnKind"]; IsList: boolean; IsSum: boolean; IsMasked: boolean };
   ReportColumnKind: "Text" | "Date" | "DateTime" | "Time" | "Money" | "Number" | "Count" | "Percent" | "YesNo" | "Age" | "Patient" | "Provider" | "Clinic" | "Definition" | "Code" | "Carrier" | "User" | "Claim" | "Procedure" | "Appointment" | "PayPlan" | "ClaimPayment" | "Payment" | "Account" | "DiscountPlan" | "Employer" | "FeeSchedule" | "InsPlan" | "InsSub" | "Recall" | "RefAttach" | "Referral" | "Site" | "Transaction";
   ReportConditionField: { Field: string; Kind: "Text" | "Number" | "Date" | "YesNo" | "Choice" | "Definition" | "Provider" | "FeeSchedule"; Values: Array<string> | null; Category: string | null; TakesDates: boolean; ValueKinds: Array<string> | null; Description: string | null };
@@ -1633,6 +1632,7 @@ export interface Operations {
   acknowledgeEras: { Body: { EtransNums: Array<number> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   addFamily: { Body: { Shared?: { HmPhone?: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string; Country?: string; AddrNote?: string }; Members: Array<Record<string, unknown>>; ReferralNum?: number | null; CommlogNum?: number | null; DuplicateOk?: boolean; SavedWithRequiredFieldsMissing?: boolean }; Answer: Schemas["PatientFamily"] };
   addOrthoHardwares: { Body: { PatNum: number; OrthoHardwareSpecNums?: Array<number>; Teeth?: Array<string>; OrthoRxNums?: Array<number>; CopyFrom?: Array<number> }; Answer: Schemas["OrthoHardwareList"] };
+  addRepeatChargeNow: { Path: { RepeatChargeNum: number }; Body: { ChargeAmt?: number; Note?: string; CopyNoteToProc?: boolean; UsePrepay?: boolean; UnearnedTypes?: Array<number> }; Answer: Schemas["RepeatChargeAdded"] };
   addRequiredFields: { Body: { FieldType: Schemas["RequiredFieldType"]; FieldNames: Array<Schemas["RequiredFieldName"]> }; Answer: { Items: Array<Schemas["RequiredField"]> } };
   addSupplyOrderItems: { Path: { SupplyOrderNum: number }; Body: { SupplyNums: Array<number> }; Answer: Schemas["SupplyOrder"] };
   adjustSupplyStock: { Path: { SupplyNum: number }; Body: { SupplyLotNum?: number | null; Quantity: number; Reason: string }; Answer: Schemas["Supply"] };
@@ -1748,9 +1748,9 @@ export interface Operations {
   createImageAdjustPreset: { Body: Schemas["ImageAdjustPresetCreate"]; Answer: Schemas["ImageAdjustPreset"] };
   createImageDraw: { Body: Schemas["ImageDrawCreate"]; Answer: Schemas["ImageDraw"] };
   createImagingDevice: { Body: Schemas["ImagingDeviceCreate"]; Answer: Schemas["ImagingDevice"] };
+  createIncomeTransfer: { Body: { PatNum: number; DateAsOf?: string; ClinicNum?: number; Logic: "Rigorous" | "Fifo" | "ClaimReceived"; ClaimNum?: number; PreviewOnly?: boolean; ExceptPayNum?: number | null; Basis?: string }; Answer: Schemas["IncomeTransferMade"] };
   createInsFilingCode: { Body: Schemas["InsFilingCodeCreate"]; Answer: Schemas["InsFilingCode"] };
   createInsFilingCodeSubtype: { Body: Schemas["InsFilingCodeSubtypeCreate"]; Answer: Schemas["InsFilingCodeSubtype"] };
-  createIncomeTransfer: { Body: { PatNum: number; DateAsOf?: string; ClinicNum?: number; Logic: "Rigorous" | "Fifo" | "ClaimReceived"; ClaimNum?: number; PreviewOnly?: boolean; ExceptPayNum?: number | null; Basis?: string }; Answer: Schemas["IncomeTransferMade"] };
   createIntervention: { Body: Schemas["InterventionCreate"]; Answer: Schemas["Intervention"] };
   createLanguageForeign: { Body: Schemas["LanguageForeignCreate"]; Answer: Schemas["LanguageForeign"] };
   createLimitedStatement: { Body: { PatNum: number; PatNums: Array<number>; ProcNums?: Array<number>; AdjNums?: Array<number>; PayNums?: Array<number>; ClaimNums?: Array<number>; SuperFamily?: number | null; LimitedCustomFamily?: Schemas["EnumLimitedCustomFamily"] }; Answer: Schemas["Statement"] };
@@ -1892,6 +1892,7 @@ export interface Operations {
   deleteReactivation: { Path: { ReactivationNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteRecallTypeRecalls: { Path: { RecallTypeNum: number }; Answer: { RecallsDeleted: number } };
   deleteReferral: { Path: { ReferralNum: number }; Answer: undefined };
+  deleteRepeatCharge: { Path: { RepeatChargeNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteRxDef: { Path: { RxDefNum: number }; Answer: undefined };
   deleteRxPat: { Path: { RxNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteSheet: { Path: { SheetNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -1971,9 +1972,9 @@ export interface Operations {
   getChartModule: { Path: { PatNum: number }; Query?: { Parts?: Array<Schemas["ChartModulePart"]>; Audit?: boolean; SuperFamilyCommlogs?: boolean; NotesBefore?: string }; Answer: Schemas["ChartModule"] };
   getChartViewWhole: { Path: { ChartViewNum: number }; Answer: Schemas["ChartViewWhole"] };
   getClaimEdit: { Path: { ClaimNum: number }; Query?: { Parts?: Array<Schemas["ClaimEditPart"]> }; Answer: Schemas["ClaimEditData"] };
+  getClaimEditLock: { Path: { ClaimNum: number }; Answer: Schemas["ClaimEditLock"] };
   getClaimForm: { Path: { ClaimFormNum: number }; Answer: Schemas["ClaimForm"] };
   getClaimFormWhole: { Path: { ClaimFormNum: number }; Answer: Schemas["ClaimFormWhole"] };
-  getClaimEditLock: { Path: { ClaimNum: number }; Answer: Schemas["ClaimEditLock"] };
   getClaimHistory: { Query: { DateFrom: string; DateTo: string; Types?: Array<Schemas["EtransType"]>; ItemsBefore?: string }; Answer: Schemas["ClaimHistory"] };
   getClaimPaymentEdit: { Path: { ClaimPaymentNum: number }; Query?: { Parts?: Array<Schemas["ClaimPaymentEditPart"]> }; Answer: Schemas["ClaimPaymentEditData"] };
   getClaimsOwner: { Answer: Schemas["ClaimsOwner"] };
@@ -2090,8 +2091,8 @@ export interface Operations {
   getPatientNote: { Path: { PatNum: number }; Answer: Schemas["PatientNote"] };
   getPatientReferrals: { Path: { PatNum: number }; Answer: Schemas["PatientReferrals"] };
   getPatientsToMerge: { Query: { PatNums: Array<number> }; Answer: Schemas["PatientsToMerge"] };
-  getPayPlanTemplate: { Path: { PayPlanTemplateNum: number }; Answer: Schemas["PayPlanTemplate"] };
   getPayPlanEdit: { Path: { PayPlanNum: number }; Answer: Schemas["PayPlanEditWindow"] };
+  getPayPlanTemplate: { Path: { PayPlanTemplateNum: number }; Answer: Schemas["PayPlanTemplate"] };
   getPaymentEdit: { Path: { PayNum: number }; Query?: { PatNum?: number; Scope?: "Family" | "SuperFamily" }; Answer: Schemas["PaymentEditWindow"] };
   getPayorType: { Path: { PayorTypeNum: number }; Answer: Schemas["PayorType"] };
   getPerioChart: { Path: { PatNum: number }; Answer: Schemas["PerioChart"] };
@@ -2118,6 +2119,7 @@ export interface Operations {
   getReferenceData: { Query?: { Lists?: Array<Schemas["ReferenceListName"]>; Have?: Array<string> }; Answer: Schemas["ReferenceLists"] };
   getReferral: { Path: { ReferralNum: number }; Answer: Schemas["Referral"] };
   getReferralWhole: { Path: { ReferralNum: number }; Answer: Schemas["ReferralWhole"] };
+  getRepeatCharge: { Path: { RepeatChargeNum: number }; Answer: Schemas["RepeatCharge"] };
   getReportRun: { Path: { RunId: string }; Query?: { Wait?: number }; Answer: Schemas["ReportRun"] };
   getRequiredFieldConditions: { Path: { RequiredFieldNum: number; ConditionType: Schemas["RequiredFieldName"] }; Answer: { Items: Array<Schemas["RequiredFieldCondition"]> } };
   getRxDefWhole: { Path: { RxDefNum: number }; Answer: Schemas["RxDefWhole"] };
@@ -2287,8 +2289,6 @@ export interface Operations {
   listPayPlanTemplates: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; IsHidden?: boolean }; Answer: Schemas["PayPlanTemplateList"] };
   listPayTerminals: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number }; Answer: Schemas["PayTerminalList"] };
   listPayments: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; PatNum?: number; PayType?: number; DepositNum?: number; PaymentSource?: Schemas["CreditCardSource"]; ProcessStatus?: Schemas["ProcessStat"]; ExternalId?: string; SecDateTEdit?: string; PayDateFrom?: string; PayDateTo?: string; DateEntryFrom?: string; Unattached?: boolean; PayNums?: Array<number>; PatNums?: Array<number>; ClinicNums?: Array<number>; PayTypes?: Array<number>; ProcessStatuses?: Array<Schemas["ProcessStat"]> }; Answer: Schemas["PaymentList"] };
-  listPayPlanTemplates: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; IsHidden?: boolean }; Answer: Schemas["PayPlanTemplateList"] };
-  listPayments: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; PatNum?: number; PayType?: number; DepositNum?: number; PaymentSource?: Schemas["CreditCardSource"]; ProcessStatus?: Schemas["ProcessStat"]; ExternalId?: string; SecDateTEdit?: string; PayDateFrom?: string; PayDateTo?: string; DateEntryFrom?: string; Unattached?: boolean; PayNums?: Array<number>; PatNums?: Array<number>; ClinicNums?: Array<number>; PayTypes?: Array<number>; ProcessStatuses?: Array<Schemas["ProcessStat"]> }; Answer: Schemas["PaymentList"] };
   listPayorTypes: { Query?: { Offset?: number; Limit?: number; PatNum?: number; SopCode?: string }; Answer: Schemas["PayorTypeList"] };
   listPharmClinics: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; PharmacyNum?: number }; Answer: Schemas["PharmClinicList"] };
   listPopups: { Query?: { Offset?: number; Limit?: number; PatNum?: number; IsArchived?: boolean; PopupNumArchive?: number; IncludeFamily?: boolean; ActiveOnly?: boolean }; Answer: Schemas["PopupList"] };
@@ -2420,8 +2420,8 @@ export interface Operations {
   refundPayment: { Path: { PayNum: number }; Body: { PayAmt?: number; PayType?: number; PayDate?: string; CheckNum?: string; BankBranch?: string; MerchantFee?: number; PayNote?: string; Splits?: Array<Schemas["PaymentDraftSplit"]>; DepositAccountNum?: number | null; Adjustments?: Array<Schemas["AdjustmentCreate"]>; Answers?: Record<string, "Yes" | "No"> }; Answer: Schemas["Payment"] };
   releaseClaimEditLock: { Path: { ClaimNum: number }; Answer: { Released: Schemas["ClaimEditLockHolder"] | null } };
   releaseClaimSeatHold: { Path: { ClaimNum: number }; Body: { On: "Seat" | "PrepDate"; SeatProcNum?: number | null; ProcNums?: Array<number> | null }; Answer: Schemas["ClaimSeatHoldReleaseResult"] };
-  removeRequiredFields: { Body: { RequiredFieldNums: Array<number> }; Answer: undefined };
   removePayPlanProduction: { Path: { PayPlanNum: number }; Body: { PayPlanLinkNums: Array<number> }; Answer: Schemas["PayPlanProductionRemoved"] };
+  removeRequiredFields: { Body: { RequiredFieldNums: Array<number> }; Answer: undefined };
   reopenCommInboxItem: { Path: { InboxItemNum: number }; Answer: Schemas["CommInboxItem"] };
   reopenTask: { Path: { TaskNum: number }; Body: {  }; Answer: Schemas["TaskSaved"] };
   reorderApptFieldDefs: { Body: { Items: Array<{ ApptFieldDefNum: number; ItemOrder: number }> }; Answer: undefined };
@@ -2526,6 +2526,7 @@ export interface Operations {
   saveProcedureNote: { Path: { ProcNum: number }; Body: { Note: string; AppendNote?: boolean; ProcNoteNumSeen?: number; MergeChoice?: Schemas["ProcNoteMergeChoice"]; ProcNoteNumMerged?: number; NoteMerged?: string; ConfirmSignaturesCleared?: boolean; Signature?: Schemas["ProcNoteSignature"]; DeviceSignature?: Schemas["ProcNoteDeviceSignature"]; AppendedAt?: string }; Answer: Schemas["ProcNoteSaved"] };
   saveProgramLink: { Body: { ProgramNum?: number | null; ProgDesc?: string; Enabled?: boolean; Path?: string; CommandLine?: string; Note?: string; PluginDllName?: string; ButtonImage?: string; FileTemplate?: string; FilePath?: string; ButtonText?: string; ToolBars?: Array<Schemas["EnumToolBar"]>; PathOverride?: { ComputerName: string; Path: string }; Properties?: Array<Schemas["ProgramSettingSave"]>; Preferences?: Schemas["ProgramLinkPreferences"]; Secrets?: Array<Schemas["ProgramSettingSave"]>; RemoveClinicNums?: Array<number>; TurnOffOnlinePayments?: Array<{ ProgramNum: number; ClinicNum: number }> }; Answer: Schemas["ProgramWhole"] };
   saveProvider: { Body: Schemas["ProviderSaveRequest"]; Answer: Schemas["ProviderSaved"] };
+  saveRepeatCharge: { Body: Schemas["RepeatChargeSave"]; Answer: Schemas["RepeatCharge"] };
   saveRxDef: { Body: Schemas["RxDefSave"]; Answer: Schemas["RxDefWhole"] };
   saveScheduleDay: { Body: { SchedDate: string; ProvNums?: Array<number>; EmployeeNums?: Array<number>; ClinicNum?: number | null; Items: Array<Schemas["ScheduleDayItem"]>; Answers?: Schemas["ScheduleAnswers"] }; Answer: Schemas["ScheduleDay"] };
   saveSheet: { Body: Schemas["SheetSave"]; Answer: Schemas["SheetWhole"] };
@@ -2746,6 +2747,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   acknowledgeEras: ["POST", "/etranss/AcknowledgeEras"],
   addFamily: ["POST", "/patients/AddFamily"],
   addOrthoHardwares: ["POST", "/orthohardwares/Add"],
+  addRepeatChargeNow: ["POST", "/repeatcharges/{RepeatChargeNum}/AddNow"],
   addRequiredFields: ["POST", "/requiredfields/Add"],
   addSupplyOrderItems: ["POST", "/supplyorders/{SupplyOrderNum}/AddItems"],
   adjustSupplyStock: ["POST", "/supplies/{SupplyNum}/Adjust"],
@@ -2861,9 +2863,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createImageAdjustPreset: ["POST", "/imageadjustpresets"],
   createImageDraw: ["POST", "/imagedraws"],
   createImagingDevice: ["POST", "/imagingdevices"],
+  createIncomeTransfer: ["POST", "/payments/IncomeTransfer"],
   createInsFilingCode: ["POST", "/insfilingcodes"],
   createInsFilingCodeSubtype: ["POST", "/insfilingcodesubtypes"],
-  createIncomeTransfer: ["POST", "/payments/IncomeTransfer"],
   createIntervention: ["POST", "/interventions"],
   createLanguageForeign: ["POST", "/languageforeigns"],
   createLimitedStatement: ["POST", "/statements/Limited"],
@@ -3005,6 +3007,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteReactivation: ["DELETE", "/reactivations/{ReactivationNum}"],
   deleteRecallTypeRecalls: ["POST", "/recalltypes/{RecallTypeNum}/DeleteRecalls"],
   deleteReferral: ["DELETE", "/referrals/{ReferralNum}"],
+  deleteRepeatCharge: ["DELETE", "/repeatcharges/{RepeatChargeNum}"],
   deleteRxDef: ["DELETE", "/rxdefs/{RxDefNum}"],
   deleteRxPat: ["DELETE", "/rxpats/{RxNum}"],
   deleteSheet: ["DELETE", "/sheets/{SheetNum}"],
@@ -3084,9 +3087,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getChartModule: ["GET", "/chartmodules/{PatNum}"],
   getChartViewWhole: ["GET", "/chartviews/{ChartViewNum}/Whole"],
   getClaimEdit: ["GET", "/claims/{ClaimNum}/Edit"],
+  getClaimEditLock: ["GET", "/claims/{ClaimNum}/EditLock"],
   getClaimForm: ["GET", "/claimforms/{ClaimFormNum}"],
   getClaimFormWhole: ["GET", "/claimforms/{ClaimFormNum}/Whole"],
-  getClaimEditLock: ["GET", "/claims/{ClaimNum}/EditLock"],
   getClaimHistory: ["GET", "/claims/History"],
   getClaimPaymentEdit: ["GET", "/claimpayments/{ClaimPaymentNum}/Edit"],
   getClaimsOwner: ["GET", "/claims/Owner"],
@@ -3203,8 +3206,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getPatientNote: ["GET", "/patientnotes/{PatNum}"],
   getPatientReferrals: ["GET", "/patients/{PatNum}/Referrals"],
   getPatientsToMerge: ["GET", "/patients/Merge"],
-  getPayPlanTemplate: ["GET", "/payplantemplates/{PayPlanTemplateNum}"],
   getPayPlanEdit: ["GET", "/payplans/{PayPlanNum}/Edit"],
+  getPayPlanTemplate: ["GET", "/payplantemplates/{PayPlanTemplateNum}"],
   getPaymentEdit: ["GET", "/payments/{PayNum}/Edit"],
   getPayorType: ["GET", "/payortypes/{PayorTypeNum}"],
   getPerioChart: ["GET", "/patients/{PatNum}/PerioChart"],
@@ -3231,6 +3234,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getReferenceData: ["GET", "/referencedata"],
   getReferral: ["GET", "/referrals/{ReferralNum}"],
   getReferralWhole: ["GET", "/referrals/{ReferralNum}/Whole"],
+  getRepeatCharge: ["GET", "/repeatcharges/{RepeatChargeNum}"],
   getReportRun: ["GET", "/reportruns/{RunId}"],
   getRequiredFieldConditions: ["GET", "/requiredfields/{RequiredFieldNum}/Conditions/{ConditionType}"],
   getRxDefWhole: ["GET", "/rxdefs/{RxDefNum}/Whole"],
@@ -3400,8 +3404,6 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listPayPlanTemplates: ["GET", "/payplantemplates"],
   listPayTerminals: ["GET", "/payterminals"],
   listPayments: ["GET", "/payments"],
-  listPayPlanTemplates: ["GET", "/payplantemplates"],
-  listPayments: ["GET", "/payments"],
   listPayorTypes: ["GET", "/payortypes"],
   listPharmClinics: ["GET", "/pharmclinics"],
   listPopups: ["GET", "/popups"],
@@ -3533,8 +3535,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   refundPayment: ["POST", "/payments/{PayNum}/Refund"],
   releaseClaimEditLock: ["POST", "/claims/{ClaimNum}/ReleaseEditLock"],
   releaseClaimSeatHold: ["POST", "/claims/{ClaimNum}/ReleaseSeatHold"],
-  removeRequiredFields: ["POST", "/requiredfields/Remove"],
   removePayPlanProduction: ["POST", "/payplans/{PayPlanNum}/RemoveProduction"],
+  removeRequiredFields: ["POST", "/requiredfields/Remove"],
   reopenCommInboxItem: ["POST", "/comm/inbox/items/{InboxItemNum}/Reopen"],
   reopenTask: ["POST", "/tasks/{TaskNum}/Reopen"],
   reorderApptFieldDefs: ["POST", "/apptfielddefs/Reorder"],
@@ -3639,6 +3641,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveProcedureNote: ["POST", "/procedurelogs/{ProcNum}/Note"],
   saveProgramLink: ["POST", "/programs/Save"],
   saveProvider: ["POST", "/providers/Save"],
+  saveRepeatCharge: ["POST", "/repeatcharges/Save"],
   saveRxDef: ["POST", "/rxdefs/Save"],
   saveScheduleDay: ["POST", "/schedules/SaveDay"],
   saveSheet: ["POST", "/sheets/Save"],

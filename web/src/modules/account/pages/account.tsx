@@ -38,10 +38,11 @@ import { PayPlans } from "../PayPlans";
 import { Problems } from "../Problems";
 import { usePayment } from "../payments/usePayment";
 import { RepeatCharges } from "../RepeatCharges";
+import { NewRepeat, StoredRepeat } from "../repeating/EditRepeat";
 import { ServiceDates } from "../ServiceDates";
 import { useStatements } from "../statements/useStatements";
 import { useView } from "../view";
-import { peopleOf } from "../words";
+import { nameLF, peopleOf } from "../words";
 
 /** What one has chosen to see stays from patient to patient, as long as one is here. All else begins anew. */
 export default function Account({ number }: PageProps) {
@@ -159,6 +160,16 @@ function Shown({
   const router = useRouter();
   const adjust = useAdjust(PatNum);
   const payment = usePayment(PatNum);
+  const { open, close } = useSidePanel();
+  const who = nameLF(people.get(PatNum));
+  const repeat = (RepeatChargeNum?: number) => {
+    const day = lists.isOn("BillingUseBillingCycleDay") ? Math.max(billingDay ?? 1, 1) : null;
+    const given = { PatNum, who, billingDay: day, lists, onClose: close };
+    void open(
+      RepeatChargeNum ? <StoredRepeat {...given} RepeatChargeNum={RepeatChargeNum} /> : <NewRepeat {...given} />,
+      { name: `repeating charge ${RepeatChargeNum ?? "new"}` },
+    );
+  };
   const family = answer.Family;
   const guarantor = family?.Members.find((one) => one.PatNum === family.Guarantor);
   const statements = useStatements({
@@ -201,6 +212,7 @@ function Shown({
               payment: () => payment.take(marked.current),
               "allocate-unearned": () => payment.take(marked.current, { isAllocating: true }),
               "income-transfer": () => router.history.push(`/patients/${PatNum}/income-transfer`),
+              "repeating-charge": () => repeat(),
               cards: () => router.history.push(`/patients/${PatNum}/cards`),
               adjustment: () => adjust(marked.current),
               ...ofPlans,
@@ -256,6 +268,8 @@ function Shown({
             billingDay={billingDay}
             lists={lists}
             action={action("repeating-charge")}
+            onAdd={() => repeat()}
+            onOpen={repeat}
           />
           <PayPlans
             {...shared}

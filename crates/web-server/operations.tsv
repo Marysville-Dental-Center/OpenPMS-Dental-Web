@@ -4,6 +4,7 @@ POST	/carecredit/responses/Acknowledge	acknowledgeCareCreditErrors	save
 POST	/etranss/AcknowledgeEras	acknowledgeEras	save
 POST	/patients/AddFamily	addFamily	save
 POST	/orthohardwares/Add	addOrthoHardwares	save
+POST	/repeatcharges/{RepeatChargeNum}/AddNow	addRepeatChargeNow	save
 POST	/requiredfields/Add	addRequiredFields	save
 POST	/supplyorders/{SupplyOrderNum}/AddItems	addSupplyOrderItems	save
 POST	/supplies/{SupplyNum}/Adjust	adjustSupplyStock	save
@@ -119,9 +120,9 @@ POST	/feeschednotes	createFeeSchedNote	save
 POST	/imageadjustpresets	createImageAdjustPreset	save
 POST	/imagedraws	createImageDraw	save
 POST	/imagingdevices	createImagingDevice	save
+POST	/payments/IncomeTransfer	createIncomeTransfer	save
 POST	/insfilingcodes	createInsFilingCode	save
 POST	/insfilingcodesubtypes	createInsFilingCodeSubtype	save
-POST	/payments/IncomeTransfer	createIncomeTransfer	save
 POST	/interventions	createIntervention	save
 POST	/languageforeigns	createLanguageForeign	save
 POST	/statements/Limited	createLimitedStatement	save
@@ -263,6 +264,7 @@ DELETE	/programs/{ProgramNum}	deleteProgram	save
 DELETE	/reactivations/{ReactivationNum}	deleteReactivation	save
 POST	/recalltypes/{RecallTypeNum}/DeleteRecalls	deleteRecallTypeRecalls	save
 DELETE	/referrals/{ReferralNum}	deleteReferral	save
+DELETE	/repeatcharges/{RepeatChargeNum}	deleteRepeatCharge	save
 DELETE	/rxdefs/{RxDefNum}	deleteRxDef	save
 DELETE	/rxpats/{RxNum}	deleteRxPat	save
 DELETE	/sheets/{SheetNum}	deleteSheet	save
@@ -342,9 +344,9 @@ GET	/chartmodules/{PatNum}/HealthHistory	getChartHealthHistory	read
 GET	/chartmodules/{PatNum}	getChartModule	read
 GET	/chartviews/{ChartViewNum}/Whole	getChartViewWhole	read
 GET	/claims/{ClaimNum}/Edit	getClaimEdit	read
+GET	/claims/{ClaimNum}/EditLock	getClaimEditLock	read
 GET	/claimforms/{ClaimFormNum}	getClaimForm	read
 GET	/claimforms/{ClaimFormNum}/Whole	getClaimFormWhole	read
-GET	/claims/{ClaimNum}/EditLock	getClaimEditLock	read
 GET	/claims/History	getClaimHistory	read
 GET	/claimpayments/{ClaimPaymentNum}/Edit	getClaimPaymentEdit	read
 GET	/claims/Owner	getClaimsOwner	read
@@ -461,8 +463,8 @@ GET	/patients/{PatNum}/MergedInto	getPatientMergedInto	read
 GET	/patientnotes/{PatNum}	getPatientNote	read
 GET	/patients/{PatNum}/Referrals	getPatientReferrals	read
 GET	/patients/Merge	getPatientsToMerge	read
-GET	/payplantemplates/{PayPlanTemplateNum}	getPayPlanTemplate	read
 GET	/payplans/{PayPlanNum}/Edit	getPayPlanEdit	read
+GET	/payplantemplates/{PayPlanTemplateNum}	getPayPlanTemplate	read
 GET	/payments/{PayNum}/Edit	getPaymentEdit	read
 GET	/payortypes/{PayorTypeNum}	getPayorType	read
 GET	/patients/{PatNum}/PerioChart	getPerioChart	read
@@ -489,6 +491,7 @@ GET	/patients/{PatNum}/RecordsForSheet	getRecordsForSheet	read
 GET	/referencedata	getReferenceData	read
 GET	/referrals/{ReferralNum}	getReferral	read
 GET	/referrals/{ReferralNum}/Whole	getReferralWhole	read
+GET	/repeatcharges/{RepeatChargeNum}	getRepeatCharge	read
 GET	/reportruns/{RunId}	getReportRun	read
 GET	/requiredfields/{RequiredFieldNum}/Conditions/{ConditionType}	getRequiredFieldConditions	read
 GET	/rxdefs/{RxDefNum}/Whole	getRxDefWhole	read
@@ -658,8 +661,6 @@ GET	/payperiods	listPayPeriods	read
 GET	/payplantemplates	listPayPlanTemplates	read
 GET	/payterminals	listPayTerminals	read
 GET	/payments	listPayments	read
-GET	/payplantemplates	listPayPlanTemplates	read
-GET	/payments	listPayments	read
 GET	/payortypes	listPayorTypes	read
 GET	/pharmclinics	listPharmClinics	read
 GET	/popups	listPopups	read
@@ -791,8 +792,8 @@ POST	/rxpats/ErxClinic	registerErxClinic	save
 POST	/payments/{PayNum}/Refund	refundPayment	save
 POST	/claims/{ClaimNum}/ReleaseEditLock	releaseClaimEditLock	save
 POST	/claims/{ClaimNum}/ReleaseSeatHold	releaseClaimSeatHold	save
-POST	/requiredfields/Remove	removeRequiredFields	save
 POST	/payplans/{PayPlanNum}/RemoveProduction	removePayPlanProduction	save
+POST	/requiredfields/Remove	removeRequiredFields	save
 POST	/comm/inbox/items/{InboxItemNum}/Reopen	reopenCommInboxItem	save
 POST	/tasks/{TaskNum}/Reopen	reopenTask	save
 POST	/apptfielddefs/Reorder	reorderApptFieldDefs	save
@@ -897,6 +898,7 @@ POST	/procedurelogs/{ProcNum}/Save	saveProcedure	save
 POST	/procedurelogs/{ProcNum}/Note	saveProcedureNote	save
 POST	/programs/Save	saveProgramLink	save
 POST	/providers/Save	saveProvider	save
+POST	/repeatcharges/Save	saveRepeatCharge	save
 POST	/rxdefs/Save	saveRxDef	save
 POST	/schedules/SaveDay	saveScheduleDay	save
 POST	/sheets/Save	saveSheet	save

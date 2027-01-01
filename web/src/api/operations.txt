@@ -4,6 +4,7 @@ acknowledgeCareCreditErrors
 acknowledgeEras
 addFamily
 addOrthoHardwares
+addRepeatChargeNow
 addRequiredFields
 addSupplyOrderItems
 adjustSupplyStock
@@ -119,9 +120,9 @@ createFeeSchedNote
 createImageAdjustPreset
 createImageDraw
 createImagingDevice
+createIncomeTransfer
 createInsFilingCode
 createInsFilingCodeSubtype
-createIncomeTransfer
 createIntervention
 createLanguageForeign
 createLimitedStatement
@@ -263,6 +264,7 @@ deleteProgram
 deleteReactivation
 deleteRecallTypeRecalls
 deleteReferral
+deleteRepeatCharge
 deleteRxDef
 deleteRxPat
 deleteSheet
@@ -342,9 +344,9 @@ getChartHealthHistory
 getChartModule
 getChartViewWhole
 getClaimEdit
+getClaimEditLock
 getClaimForm
 getClaimFormWhole
-getClaimEditLock
 getClaimHistory
 getClaimPaymentEdit
 getClaimsOwner
@@ -461,8 +463,8 @@ getPatientMergedInto
 getPatientNote
 getPatientReferrals
 getPatientsToMerge
-getPayPlanTemplate
 getPayPlanEdit
+getPayPlanTemplate
 getPaymentEdit
 getPayorType
 getPerioChart
@@ -489,6 +491,7 @@ getRecordsForSheet
 getReferenceData
 getReferral
 getReferralWhole
+getRepeatCharge
 getReportRun
 getRequiredFieldConditions
 getRxDefWhole
@@ -658,8 +661,6 @@ listPayPeriods
 listPayPlanTemplates
 listPayTerminals
 listPayments
-listPayPlanTemplates
-listPayments
 listPayorTypes
 listPharmClinics
 listPopups
@@ -791,8 +792,8 @@ registerErxClinic
 refundPayment
 releaseClaimEditLock
 releaseClaimSeatHold
-removeRequiredFields
 removePayPlanProduction
+removeRequiredFields
 reopenCommInboxItem
 reopenTask
 reorderApptFieldDefs
@@ -897,6 +898,7 @@ saveProcedure
 saveProcedureNote
 saveProgramLink
 saveProvider
+saveRepeatCharge
 saveRxDef
 saveScheduleDay
 saveSheet

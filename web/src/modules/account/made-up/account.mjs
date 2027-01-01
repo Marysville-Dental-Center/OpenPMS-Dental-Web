@@ -15,6 +15,7 @@ import { cardAnswers } from "./cards.mjs";
 import { claimAnswers } from "./claims.mjs";
 import { paymentAnswers } from "./payments.mjs";
 import { planAnswers } from "./plans.mjs";
+import { repeatAnswers } from "./repeating.mjs";
 import { statementAnswers } from "./statements.mjs";
 
 const today = new Date();
@@ -710,6 +711,15 @@ export function accountAnswers(patients, refuse, change = () => {}) {
   const cards = cardAnswers({ patients, plansOf: (PatNum) => own[PatNum]?.PayPlans ?? [], refuse, change });
   return [
     ...cards.answers,
+    ...repeatAnswers({
+      of: (PatNum) => {
+        own[PatNum] ??= {};
+        own[PatNum].RepeatCharges ??= [];
+        return own[PatNum].RepeatCharges;
+      },
+      all: () => Object.values(own).flatMap((one) => (one.RepeatCharges ? [one.RepeatCharges] : [])),
+      refuse,
+    }),
     [
       /^GET \/api\/v1\/accountmodules\/(\d+)$/,
       // Overview asks at the same address. Only Account says whether it is for the whole family.

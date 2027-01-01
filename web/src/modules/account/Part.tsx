@@ -157,10 +157,10 @@ export function PageActions({
 }
 
 /** "Add" at the head of a list, for what its records are made with. Nothing when it isn't there for anybody. */
-export function Add({ action, runs }: { action: Action | undefined; runs?: Doing }) {
+export function Add({ action, runs, onPress }: { action: Action | undefined; runs?: Doing; onPress?: () => void }) {
   const { missing } = useRights();
   if (!action) return null;
-  if (!action.menu) return <ActionButton action={{ ...action, short: "Add" }} icon="add" />;
+  if (!action.menu) return <ActionButton action={{ ...action, short: "Add" }} icon="add" onPress={onPress} />;
   return (
     <MenuButton entries={asMenu(action.menu, missing, runs)} icon="add" iconAfter={undefined}>
       Add

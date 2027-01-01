@@ -53,6 +53,12 @@ const type = (field, words) => `(() => {
   found.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
   return true;
 })()`;
+/** One step: a double click on the first line of a list. */
+const open = (list) => `(() => {
+  const row = document.querySelector('[aria-label=${JSON.stringify(list)}] [data-row]');
+  row?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+  return Boolean(row);
+})()`;
 /** Nothing moves any more: a panel slides in. */
 const still = "document.getAnimations().length === 0";
 const panel = (what) => `document.querySelector("[data-panel] ${what}") !== null`;
@@ -66,6 +72,11 @@ export const opened = [
     steps: [press("More actions"), press("Adjustment"), panel("input"), still],
   },
   { name: "Account: Statement", address: "/patients/912/account", steps: [press("Statement"), panel("button"), still] },
+  {
+    name: "Account: Edit Repeat Charge",
+    address: "/patients/950/account",
+    steps: [open("Repeat Charges"), panel("input"), still],
+  },
   { name: "Account: Credit Card Edit", address: "/patients/912/cards", steps: [press("Edit"), panel("input"), still] },
   {
     name: "Account: a card that is charged",

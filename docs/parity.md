@@ -1394,6 +1394,7 @@ Where both programs show or do something else with the same data, although the w
 | `income-transfer` | Opening the window puts insurance payments by total onto their procedures | Transfer does, after a question | It stays so: opening a page changes nothing |
 | `cards` | A card number can be typed, of which the last four digits are saved | Only four digits can be typed | It stays so: no card number in the page |
 | `cards` | Next Charge Date counts from the start date, also when that is over | It counts from today then | It stays so |
+| `repeat-charge` | Manual adds the procedure, and Delete deletes the charge, at once | Both ask first | It stays so |
 | `card-entry` | After the approval the payment window is saved | The server writes the payment with the approval | It stays so |
 
 ## How this was made, and how far to trust it

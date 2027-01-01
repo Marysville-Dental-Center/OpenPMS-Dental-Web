@@ -3,7 +3,6 @@ import { useMemo } from "react";
 import { Grid } from "../../ui/grid/Grid";
 import type { Action } from "./actions";
 import type { Lists } from "./lists";
-import { useOpening } from "./opening";
 import { Add, List, Part, ticked } from "./Part";
 import { inTurn, type RepeatCharge, repeatColumns, repeatTitle } from "./repeat-charges";
 import { fitted } from "./widths";
@@ -15,21 +14,24 @@ export function RepeatCharges({
   billingDay,
   lists,
   action,
+  onAdd,
+  onOpen,
 }: {
   charges: readonly RepeatCharge[] | undefined;
   billingDay: number | undefined;
   lists: Lists;
   /** Makes one. Nothing where the practice doesn't use them: then the section shows only when there are some. */
   action: Action | undefined;
+  onAdd: () => void;
+  onOpen: (RepeatChargeNum: number) => void;
 }) {
-  const open = useOpening();
   const rows = useMemo(() => inTurn(charges), [charges]);
   const columns = useMemo(() => ticked(fitted(repeatColumns(lists), rows), "Enabled"), [lists, rows]);
   if (rows.length === 0 && !action) return null;
   return (
     <Part
       title={repeatTitle(lists, billingDay)}
-      actions={<Add action={action} />}
+      actions={<Add action={action} onPress={onAdd} />}
       none={rows.length === 0 && "No repeating charge yet."}
     >
       <List>
@@ -39,7 +41,7 @@ export function RepeatCharges({
           columns={columns}
           rowKey={rowKey}
           startsCompact
-          onOpen={() => open({ name: "Repeating Charge" })}
+          onOpen={(row) => onOpen(rowKey(row))}
         />
       </List>
     </Part>
