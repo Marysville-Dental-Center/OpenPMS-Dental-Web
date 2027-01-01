@@ -812,10 +812,20 @@ export function saveWhole({ AptNum, Appointment, ProcNums }, patients, etag) {
   if (!found) return null;
   if (etag !== found.one.ETag) return "old";
   const own = new Set(ProcNums);
-  const CodeNums = edit(AptNum, patients)
-    .Procedures.filter((one) => own.has(one.ProcNum))
-    .map((one) => one.CodeNum);
+  const kept = edit(AptNum, patients).Procedures.filter((one) => own.has(one.ProcNum));
+  const CodeNums = kept.map((one) => one.CodeNum);
+  numbered.set(
+    AptNum,
+    kept.map((one) => one.ProcNum),
+  );
   return put(found, { ...Appointment, CodeNums });
+}
+
+/** A procedure keeps its number when another one is taken off its appointment. */
+const numbered = new Map();
+function numbersOf({ AptNum, CodeNums }) {
+  const own = numbered.get(AptNum);
+  return own?.length === CodeNums.length ? own : CodeNums.map((_, index) => AptNum * 10 + index);
 }
 
 export function edit(AptNum, patients) {
@@ -847,7 +857,7 @@ export function edit(AptNum, patients) {
     Balances: { EstBalance: (patient.PatNum % 5) * 43, FamilyBalance: (patient.PatNum % 5) * 61 },
     PatientPortion: one.PatientPortion,
     Procedures: one.CodeNums.map((CodeNum, index) => ({
-      ProcNum: one.AptNum * 10 + index,
+      ProcNum: numbersOf(one)[index],
       PatNum: one.PatNum,
       AptNum: one.AptNum,
       CodeNum,
