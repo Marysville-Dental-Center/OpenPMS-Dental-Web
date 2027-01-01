@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ApiError } from "../api/client";
 import { blockedText } from "../ui/Button";
 import { noteServerTime, nowIn, timeAt } from "./clock";
-import { newMemory, takeChange, takePosition, useApi } from "./data";
+import { leave, newMemory, takeChange, takePosition, useApi } from "./data";
 import { defsOf, prefOf, useLists } from "./lists";
 import { troubleOf } from "./problems";
 import { missingAnyIn, missingIn } from "./rights";
@@ -131,6 +131,26 @@ test("lists come in one request, and after an event only the one it names, with 
   await waitFor(() => expect(asked).toHaveLength(3));
   await act(async () => takeChange(memory, change("system.changes_unknown")));
   await waitFor(() => expect(asked.length).toBeGreaterThan(3));
+});
+
+test("what one save tells of several things is read once, and what one deletes oneself not at all", async () => {
+  answerWith = listsNow("1");
+  const { result } = renderHook(() => useLists("Prefs"), { wrapper });
+  await waitFor(() => expect(result.current.lists).toBeDefined());
+  await act(async () => {
+    for (const EventNum of [11, 12, 13]) takeChange(memory, change("preference.updated", { EventNum }));
+    await new Promise((done) => setTimeout(done, 300));
+  });
+  expect(asked).toHaveLength(2);
+  const key = memory.getQueryCache().findAll({ type: "active" })[0]?.queryKey ?? [];
+  leave(memory, key);
+  await act(async () => {
+    takeChange(memory, change("preference.updated", { EventNum: 14 }));
+    await new Promise((done) => setTimeout(done, 300));
+  });
+  expect(asked).toHaveLength(2);
+  // Whoever opens it again asks, and hears that it is gone.
+  expect(memory.getQueryState(key)?.isInvalidated).toBe(true);
 });
 
 const period = { Query: { DateFrom: "2027-01-12", DateTo: "2027-01-12", OperatoryNums: [1, 2] } };

@@ -166,6 +166,7 @@ export function ReachPanel({
         const outcome = await send(key, draft, sure.current.has(key));
         keep(key, outcome);
         if (outcome.is === "sent" || outcome.is === "unmarked") sent += 1;
+        if (outcome.is === "waiting" && outcome.isQuiet) setChecked((before) => before && { ...before, isQuiet: true });
         if (outcome.stops) {
           setHalt(outcome.stops);
           break;
@@ -374,7 +375,7 @@ export function ReachPanel({
         <CheckField
           label="Send now, although patients are left alone at this hour"
           checked={draft.isLateOk}
-          readOnly={isFixed}
+          readOnly={now !== null}
           onChange={(isLateOk) => setDraft({ ...draft, isLateOk })}
         />
       )}

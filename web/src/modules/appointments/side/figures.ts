@@ -85,11 +85,13 @@ export function countsOf(appointments: readonly Appointment[], view: View, uncon
   return { booked: shown.length, unconfirmed: shown.filter((one) => one.Confirmed === unconfirmed).length };
 }
 
-/** Cases of the laboratory that aren't back, in the view's operatories. */
-export const labOut = (rows: Period["LabCases"], view: View): number =>
-  (rows ?? [])
-    .filter((row) => view.operatories.some(({ OperatoryNum }) => OperatoryNum === row.OperatoryNum))
-    .reduce((sum, row) => sum + row.NotReceived, 0);
+/** Cases of the laboratory that aren't back, in the view's operatories. Null: the day has none at all. */
+export function labOut(rows: Period["LabCases"], view: View): number | null {
+  const own = (rows ?? []).filter((row) =>
+    view.operatories.some(({ OperatoryNum }) => OperatoryNum === row.OperatoryNum),
+  );
+  return own.length === 0 ? null : own.reduce((sum, row) => sum + row.NotReceived, 0);
+}
 
 export interface Hours {
   key: string;

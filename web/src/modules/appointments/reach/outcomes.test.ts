@@ -7,10 +7,11 @@ import { forgetUnsure, isUnsure, noteUnsure, OpenSends } from "./unsure";
 const refused = (status: number, code: string) => new ApiError({ type: "", title: "No", status, code }, null);
 
 test("what is one person's goes on to the next, what is everybody's halts and blames nobody", () => {
-  for (const code of ["opted_out", "no_text_consent", "do_not_contact", "quiet_hours"])
+  for (const code of ["opted_out", "no_text_consent", "do_not_contact"])
     expect(outcomeOf(refused(409, code), true)).toMatchObject({ is: "refused" });
   expect(outcomeOf(refused(422, "not_textable"), true).stops).toBeUndefined();
   for (const [status, code] of [
+    [409, "quiet_hours"],
     [409, "sending_disabled"],
     [429, "daily_limit"],
     [503, "consent_unknown"],

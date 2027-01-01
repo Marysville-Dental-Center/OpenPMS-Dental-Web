@@ -6,11 +6,11 @@ import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
 import { later } from "../../../app/later";
 import { isPrefOn, useLists } from "../../../app/lists";
+import { NotRead } from "../../../app/NotRead";
 import { useSidePanel } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
 import { usePatient } from "../../../app/patient";
 import { usePins } from "../../../app/pins";
-import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
 import { narrow, useMedia } from "../../../app/useMedia";
 import { Button, blockedText } from "../../../ui/Button";
@@ -18,7 +18,7 @@ import { type Day, longDate, timeText, useToday } from "../../../ui/dates";
 import { Menu, MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { PanelPlace } from "../../../ui/Panel";
 import type { Point } from "../../../ui/popover";
-import { Empty, Failed, Loading } from "../../../ui/States";
+import { Empty, Loading } from "../../../ui/States";
 import { want } from "../act/asked";
 import { menuOf as actsMenu } from "../act/menu";
 import { subjectOf } from "../act/rules";
@@ -195,7 +195,7 @@ export default function Schedule() {
           <p>{blockedText(needed)}</p>
         </Empty>
       ) : wrong ? (
-        <Trouble
+        <NotRead
           error={wrong}
           onRetry={() => {
             refetch();
@@ -223,15 +223,6 @@ export default function Schedule() {
         <Loading>Loading the day</Loading>
       )}
     </div>
-  );
-}
-
-function Trouble({ error, onRetry }: { error: unknown; onRetry: () => void }) {
-  const { title, text, request } = troubleOf(error);
-  return (
-    <Failed title={title} request={request} onRetry={onRetry}>
-      <p>{text}</p>
-    </Failed>
   );
 }
 

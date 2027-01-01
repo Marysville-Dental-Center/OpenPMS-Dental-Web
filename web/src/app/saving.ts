@@ -4,6 +4,7 @@ import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Answer, ApiError, ask, type Signer } from "../api/client";
 import type { Operations, Schemas } from "../api/types";
+import { leave } from "./data";
 
 type Name = keyof Operations;
 type Inputs<N extends Name> = Omit<Operations[N], "Answer">;
@@ -105,6 +106,8 @@ export interface SaveOptions {
   etag?: string | null | undefined;
   /** What is on the screen and shall be right after the save. The first comes with the save's answer; the others are read again. */
   screens?: readonly Screen[];
+  /** What this save deletes, as it was read: it isn't read once more only to hear that it is gone. */
+  deletes?: readonly Screen[];
   /** Who signs in the first and in the second box, where that is somebody else than who is signed in (`useSigner`). */
   signers?: readonly [first?: Signer | null | undefined, second?: Signer | null | undefined];
 }
@@ -131,11 +134,18 @@ export function useSave<N extends Name>(
   }, []);
 
   const send = useCallback(
-    async (inputs: Inputs<N>, { etag, screens = [], signers = [] }: SaveOptions = {}): Promise<Saved<N>> => {
+    async (
+      inputs: Inputs<N>,
+      { etag, screens = [], deletes = [], signers = [] }: SaveOptions = {},
+    ): Promise<Saved<N>> => {
       const [first, ...others] = screens;
       const signing = signers.some(Boolean) ? ([signers[0]?.SignerId, signers[1]?.SignerId] as const) : undefined;
       // By the person and not by the sign-in: whoever signs in again for the same save doesn't make it another one.
       const all = textOf({ inputs, etag, by: signing && [signers[0]?.User.UserNum, signers[1]?.User.UserNum] });
+      const isGoing = (is: boolean) => {
+        for (const one of deletes) leave(memory, [one.name, one.inputs], is);
+      };
+      isGoing(true);
       setRunning((count) => count + 1);
       try {
         const answer: Answer<Operations[N]["Answer"]> = await (
@@ -152,6 +162,7 @@ export function useSave<N extends Name>(
         for (const one of others) void memory.invalidateQueries({ queryKey: [one.name, one.inputs], exact: true });
         return { ok: true, data: answer.data, etag: answer.etag };
       } catch (error) {
+        isGoing(false);
         keys.current.failed(all, error);
         // Nobody knows whether it was saved: then the words for that, and not those for a read.
         const isLost = error instanceof TypeError;

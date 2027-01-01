@@ -21,6 +21,9 @@ interface Item {
   run: () => void;
 }
 
+/** So many patients stand in the list. */
+const most = 6;
+
 export function Search({ ref }: { ref: Ref<HTMLInputElement> }) {
   const [text, setText] = useState("");
   const [isOpen, setOpen] = useState(false);
@@ -60,29 +63,28 @@ function Field({
 
   const searches = useMemo(() => (isWanted ? searchesFor(text, today) : []), [isWanted, text, today]);
   const settled = useSettled(searches);
-  const found = usePatientSearch(settled, 6);
+  const found = usePatientSearch(settled, most);
   const isCurrent = settled === searches && !found.isPlaceholderData;
   const patients = searches.length > 0 && isCurrent ? (found.data?.rows ?? []) : [];
 
+  const mayOpen = patients.filter((row) => row.MayOpen !== false);
+  const hasMore = mayOpen.length > most || (isCurrent && found.data?.hasMore === true);
   const items: readonly Item[] = isWanted
     ? [
-        ...patients
-          .filter((row) => row.MayOpen !== false)
-          .slice(0, 6)
-          .map((row) => ({
-            key: `patient ${row.PatNum}`,
-            icon: "person" as const,
-            title: nameOf(row),
-            about: [
-              row.Birthdate && shortDate(row.Birthdate),
-              row.Age && `age ${row.Age}`,
-              row.WirelessPhone || row.HmPhone,
-              `#${row.PatNum}`,
-            ]
-              .filter(Boolean)
-              .join(" · "),
-            run: () => void select(row.PatNum),
-          })),
+        ...mayOpen.slice(0, most).map((row) => ({
+          key: `patient ${row.PatNum}`,
+          icon: "person" as const,
+          title: nameOf(row),
+          about: [
+            row.Birthdate && shortDate(row.Birthdate),
+            row.Age && `age ${row.Age}`,
+            row.WirelessPhone || row.HmPhone,
+            `#${row.PatNum}`,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          run: () => void select(row.PatNum),
+        })),
         ...find(lines, text).map((hit) => ({
           key: `${hit.title} ${hit.about}`,
           icon: "right" as const,
@@ -150,6 +152,7 @@ function Field({
           items={items}
           now={now}
           isSearching={isSearching}
+          firstPatients={hasMore ? Math.min(mayOpen.length, most) : null}
           onClose={close}
           onChoose={choose}
         />
@@ -164,6 +167,7 @@ function Results({
   items,
   now,
   isSearching,
+  firstPatients,
   onClose,
   onChoose,
 }: {
@@ -172,6 +176,8 @@ function Results({
   items: readonly Item[];
   now: number;
   isSearching: boolean;
+  /** So many patients of more that there are. Null: all. */
+  firstPatients: number | null;
   onClose: () => void;
   onChoose: (item: Item) => void;
 }) {
@@ -198,7 +204,9 @@ function Results({
         ))}
       </div>
       <p role="status" className={styles.status}>
-        {items.length > 0 ? (
+        {firstPatients ? (
+          `The first ${firstPatients} patients. Type more of the name for the others.`
+        ) : items.length > 0 ? (
           <span className="only-read">{`${items.length} found`}</span>
         ) : isSearching ? (
           "Searching"

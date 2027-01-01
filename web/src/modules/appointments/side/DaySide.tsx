@@ -53,7 +53,13 @@ export function DaySide({
           <Pair name="Booked">{booked}</Pair>
           <Pair name="Unconfirmed">{unconfirmed}</Pair>
           <Pair name="Lab">
-            {lab === 0 ? "All received" : <span className={styles.danger}>{`${lab} not received`}</span>}
+            {lab === null ? (
+              "None"
+            ) : lab === 0 ? (
+              "All received"
+            ) : (
+              <span className={styles.danger}>{`${lab} not received`}</span>
+            )}
           </Pair>
           {production && (
             <Pair name="Production">

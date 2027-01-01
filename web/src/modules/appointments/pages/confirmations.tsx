@@ -7,6 +7,7 @@ import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
 import { later } from "../../../app/later";
 import { defsOf, useLists } from "../../../app/lists";
+import { NotRead } from "../../../app/NotRead";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
@@ -28,7 +29,7 @@ import { Icon, type IconName } from "../../../ui/Icon";
 import { Status } from "../../../ui/Mark";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { Segments } from "../../../ui/Segments";
-import { Empty, Failed, Loading } from "../../../ui/States";
+import { Empty, Loading } from "../../../ui/States";
 import { minutesOf } from "../book/answers";
 import { ConfirmFilters } from "../confirm/ConfirmFilters";
 import {
@@ -72,7 +73,6 @@ export default function Confirmations() {
   );
   const panel = useSidePanel();
   const error = wrong ?? (answer.data ? null : answer.error);
-  const trouble = error ? troubleOf(error) : null;
   const done = useMemo(() => (lists ? doneStatuses(lists) : new Set<number>()), [lists]);
   const items = answer.data?.data.Items ?? none;
   const todo = useMemo(() => items.filter((row) => !done.has(row.Confirmed ?? 0)), [items, done]);
@@ -131,17 +131,14 @@ export default function Confirmations() {
         <Empty title="Nothing to show">
           <p>{blockedText(needed)}</p>
         </Empty>
-      ) : trouble ? (
-        <Failed
-          title={trouble.title}
-          request={trouble.request}
+      ) : error ? (
+        <NotRead
+          error={error}
           onRetry={() => {
             refetch();
             if (answer.error) void answer.refetch();
           }}
-        >
-          <p>{trouble.text}</p>
-        </Failed>
+        />
       ) : answer.data && lists ? (
         <Rows
           rows={filter.kind === "todo" ? todo : items}

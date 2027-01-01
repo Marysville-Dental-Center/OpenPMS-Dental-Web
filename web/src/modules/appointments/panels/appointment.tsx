@@ -8,11 +8,11 @@ import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { prefOf, useLists } from "../../../app/lists";
 import { Where } from "../../../app/NotBuilt";
+import { NotRead } from "../../../app/NotRead";
 import { useSidePanel } from "../../../app/panel";
 import { type PanelProps, useOpenPanel } from "../../../app/panels";
 import { nameOf } from "../../../app/patient";
 import { openingOf } from "../../../app/places";
-import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
 import { Bar } from "../../../ui/Bar";
 import { Button, blockedText } from "../../../ui/Button";
@@ -23,7 +23,7 @@ import { MenuButton } from "../../../ui/Menu";
 import { dollars } from "../../../ui/money";
 import { Panel } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
-import { Failed, Loading } from "../../../ui/States";
+import { Loading } from "../../../ui/States";
 import { menuOf } from "../act/menu";
 import { subjectOf } from "../act/rules";
 import { TasksPanel } from "../act/TasksPanel";
@@ -74,13 +74,10 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
   const appointment = window?.Appointment;
   const alerts = useAlerts(appointment?.PatNum);
   if (!window || !appointment || !lists) {
-    const trouble = answer.error ? troubleOf(answer.error) : null;
     return (
       <Panel title="Appointment" isNarrow onClose={onClose}>
-        {trouble ? (
-          <Failed title={trouble.title} request={trouble.request} onRetry={() => void answer.refetch()}>
-            <p>{trouble.text}</p>
-          </Failed>
+        {answer.error ? (
+          <NotRead error={answer.error} onRetry={() => void answer.refetch()} />
         ) : window && !appointment ? (
           <Bar kind="info">This appointment isn't there any more.</Bar>
         ) : (

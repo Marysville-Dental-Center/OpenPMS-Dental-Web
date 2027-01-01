@@ -374,8 +374,8 @@ try {
     for (const address of addresses) {
       await page.send("Page.navigate", { url: siteOf(address) + address });
       if (isOfKit(address)) {
-        // Another origin keeps its own size of the rows.
-        await signIn(page);
+        // Another origin keeps its own size of the rows. Nobody signs in there; the form for it is one of the parts that it shows.
+        await page.until(`document.querySelector("main h1")`);
         await page.run(`localStorage.setItem("openpms-density", "${density}"), location.reload()`);
       }
       await page.until(

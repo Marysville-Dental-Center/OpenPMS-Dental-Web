@@ -20,6 +20,11 @@
   margin: 0;
 }
 
+/* They stand close together, also below each other */
+.quick button {
+  min-height: 1.5rem;
+}
+
 .results {
   display: grid;
   justify-items: start;

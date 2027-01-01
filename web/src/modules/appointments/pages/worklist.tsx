@@ -6,10 +6,10 @@ import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
 import { later } from "../../../app/later";
 import { useLists } from "../../../app/lists";
+import { NotRead } from "../../../app/NotRead";
 import { useSidePanel } from "../../../app/panel";
 import { usePatient } from "../../../app/patient";
 import { addressFor as pageFor } from "../../../app/places";
-import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
 import { narrow, upright, useMedia } from "../../../app/useMedia";
 import { Bar } from "../../../ui/Bar";
@@ -20,7 +20,7 @@ import type { Arrangement, Column } from "../../../ui/grid/arrange";
 import { Grid } from "../../../ui/grid/Grid";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { Segments } from "../../../ui/Segments";
-import { Empty, Failed, Loading } from "../../../ui/States";
+import { Empty, Loading } from "../../../ui/States";
 import { FilterPanel } from "../worklist/FilterPanel";
 import {
   addressFor,
@@ -70,7 +70,6 @@ export default function Worklist() {
   const panel = useSidePanel();
 
   const error = wrong ?? (answer.data ? null : answer.error);
-  const trouble = error ? troubleOf(error) : null;
   const count = lists && filter ? countOf(list, filter, lists.Prefs, today) : 0;
   const rows = filter && answer.data ? shownOf(answer.data.data.Items, filter, list) : none;
   const total = answer.data?.data.Count ?? 0;
@@ -129,17 +128,14 @@ export default function Worklist() {
         <Empty title="Nothing to show">
           <p>{blockedText(needed)}</p>
         </Empty>
-      ) : trouble ? (
-        <Failed
-          title={trouble.title}
-          request={trouble.request}
+      ) : error ? (
+        <NotRead
+          error={error}
           onRetry={() => {
             refetch();
             if (answer.error) void answer.refetch();
           }}
-        >
-          <p>{trouble.text}</p>
-        </Failed>
+        />
       ) : answer.data && filter && lists ? (
         <>
           {filter.fits !== null && (

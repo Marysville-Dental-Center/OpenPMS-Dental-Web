@@ -260,6 +260,21 @@ test("a fault that is everybody's halts the others, until somebody lets them go 
   await settle();
 });
 
+test("quiet hours that begin meanwhile halt everybody, and the others go on only when somebody says so", async () => {
+  const panel = await three("2027-12");
+  texts({ State: "Sent" }, { status: 409, code: "quiet_hours" });
+  again(panel, "Send to 3");
+  await within(panel).findByText(/^From now on patients are left alone.* 2 still wait\./);
+  const goOn = () => within(panel).getByRole("button", { name: "Go on" });
+  expect(goOn().getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(within(panel).getByRole("checkbox", { name: /^Send now, although/ }));
+  await waitFor(() => expect(goOn().getAttribute("aria-disabled")).toBeNull());
+  fireEvent.click(goOn());
+  await within(panel).findByText("3 sent");
+  expect(sent().map(({ body }) => body.AllowQuietHours)).toEqual([undefined, undefined, true, true]);
+  await settle();
+});
+
 test("no answer halts too; the same once more has the same key, and closing names who may have got one", async () => {
   const panel = await three("2027-07");
   texts("lost");

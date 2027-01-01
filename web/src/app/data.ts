@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Answers of the API in memory, and how they stay true. They are read once and kept until a colleague's change makes them old.
-import { keepPreviousData, QueryClient, type UseQueryResult, useQuery } from "@tanstack/react-query";
+import {
+  hashKey,
+  keepPreviousData,
+  type Query,
+  QueryClient,
+  type UseQueryResult,
+  useQuery,
+} from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { CHANGED_BY } from "../api/changed-by";
 import { type Answer, ApiError, ask } from "../api/client";
@@ -51,7 +58,7 @@ export function newMemory(): QueryClient {
     },
   });
   memory.getQueryCache().subscribe((told) => {
-    if (told.type !== "updated" || told.action.type !== "success") return;
+    if (told.type !== "updated" || told.action.type !== "success" || isLeft(memory, told.query.queryHash)) return;
     const { queryKey, queryHash, meta, state } = told.query;
     const { series, events } = heardBy(memory);
     const isMissing = ({ event, at }: Heard["events"][number]) =>
@@ -201,15 +208,55 @@ export function takePosition(memory: QueryClient, { Series, EventNum }: { Series
   });
 }
 
+/** What one is deleting oneself: nobody reads that again only to hear that it is gone. Numbers are never given twice, so it stays so. */
+const leaving = new WeakMap<QueryClient, Set<string>>();
+const isLeft = (memory: QueryClient, queryHash: string): boolean => leaving.get(memory)?.has(queryHash) ?? false;
+/** `is: false`: it wasn't deleted after all. */
+export function leave(memory: QueryClient, queryKey: readonly unknown[], is = true): void {
+  const all = leaving.get(memory) ?? new Set();
+  leaving.set(memory, all);
+  if (is) all.add(hashKey(queryKey));
+  else all.delete(hashKey(queryKey));
+}
+
+/** One save tells of several things, one after the other. They are heard together, so that nothing is read once for each. */
+const together = 100;
+const waiting = new WeakMap<QueryClient, Event[]>();
+
 /** A colleague has changed something: what it touches is read again. A hidden tab reads when somebody looks at it. */
 export function takeChange(memory: QueryClient, event: Event): void {
   const { series, events } = heardBy(memory);
   const at = Date.now();
   heard.set(memory, { series, events: [...events.filter((one) => at - one.at < late), { event, at }] });
-  const isNamed = event.Type !== "system.changes_unknown";
+  const before = waiting.get(memory);
+  if (before) {
+    before.push(event);
+    return;
+  }
+  const all = [event];
+  waiting.set(memory, all);
+  setTimeout(() => {
+    waiting.delete(memory);
+    readAgain(memory, all);
+  }, together);
+}
+
+function readAgain(memory: QueryClient, events: readonly Event[]): void {
+  const { series } = heardBy(memory);
+  const isOld = ({ meta, state }: Query) =>
+    meta !== undefined &&
+    events.some(
+      (event) =>
+        concerns(meta as Meta, event, state.data) &&
+        !(event.Type !== "system.changes_unknown" && isIn(state.data, event, series)),
+    );
   void memory.invalidateQueries({
-    predicate: ({ meta, state }) =>
-      meta !== undefined && concerns(meta as Meta, event, state.data) && !(isNamed && isIn(state.data, event, series)),
+    predicate: (query) => isOld(query) && !isLeft(memory, query.queryHash),
     refetchType: document.hidden ? "none" : "active",
+  });
+  // Whoever opens it again hears that it is gone.
+  void memory.invalidateQueries({
+    predicate: (query) => isLeft(memory, query.queryHash) && isOld(query),
+    refetchType: "none",
   });
 }

@@ -13,7 +13,7 @@ export type Outcome = (
   /** Nobody knows whether it went. `isOpen`: no answer came, and the same once more goes only if it didn't. */
   | { is: "doubt"; why: string; isOpen: boolean }
   /** It wasn't tried, or surely didn't go, for a reason that isn't this person's. */
-  | { is: "waiting" }
+  | { is: "waiting"; isQuiet?: boolean }
 ) & {
   /** It would be the same for everybody: the others wait until somebody has read this. */
   stops?: string;
@@ -72,6 +72,9 @@ export function outcomeOf(error: unknown, isSend: boolean): Outcome {
       stops: "No answer came to the last one. Look whether the connection is there before the others go out.",
     };
   const { code = "", status = 0 } = error instanceof ApiError ? error : {};
+  // They began while this was running: from now on everybody is left alone, unless somebody says so.
+  if (code === "quiet_hours")
+    return { is: "waiting", isQuiet: true, stops: "From now on patients are left alone at this hour." };
   const stops = own[code];
   if (stops) return { is: "waiting", stops };
   // The sign-in has ended, a right is missing, too many at once, or the server is away or has a fault.

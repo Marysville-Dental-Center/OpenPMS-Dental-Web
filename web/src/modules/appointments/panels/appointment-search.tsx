@@ -5,9 +5,9 @@ import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState }
 import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
 import { defsOf, useLists } from "../../../app/lists";
+import { NotRead } from "../../../app/NotRead";
 import type { PanelProps } from "../../../app/panels";
 import { nameOf } from "../../../app/patient";
-import { troubleOf } from "../../../app/problems";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { fromArgb } from "../../../ui/colors";
@@ -17,7 +17,7 @@ import { ChoiceField } from "../../../ui/Field";
 import { Panel } from "../../../ui/Panel";
 import { PickManyField } from "../../../ui/PickField";
 import { Segments } from "../../../ui/Segments";
-import { Failed, Loading } from "../../../ui/States";
+import { Loading } from "../../../ui/States";
 import { TimeField } from "../../../ui/TimeField";
 import { minutesOf } from "../book/answers";
 import { type Opening, useMarks, useTake } from "../find/finding";
@@ -35,7 +35,6 @@ export default function AppointmentSearch({ inputs: { AptNum }, onClose }: Panel
   const named = useLists(...lists);
   const window = answer.data?.data;
   const error = answer.error ?? named.error;
-  const { title, text, request } = error ? troubleOf(error) : { title: "", text: "", request: null };
   const one = window?.Appointment;
   return (
     <Panel
@@ -56,9 +55,7 @@ export default function AppointmentSearch({ inputs: { AptNum }, onClose }: Panel
           named={named.lists}
         />
       ) : error ? (
-        <Failed title={title} request={request ?? undefined} onRetry={() => void answer.refetch()}>
-          <p>{text}</p>
-        </Failed>
+        <NotRead error={error} onRetry={() => void answer.refetch()} />
       ) : window ? (
         <Bar kind="info">This appointment isn't there any more.</Bar>
       ) : (
@@ -297,12 +294,7 @@ function Days({
   const items = (data?.data.Items ?? none) as readonly Opening[];
   useEffect(() => onFound(from, items), [onFound, from, items]);
   if (error && !data) {
-    const { title, text, request } = troubleOf(error);
-    return (
-      <Failed title={title} request={request} onRetry={() => void refetch()}>
-        <p>{text}</p>
-      </Failed>
-    );
+    return <NotRead error={error} onRetry={() => void refetch()} />;
   }
   if (!data) return <Loading>Looking for a time</Loading>;
   const { HasMore, DateSearchedTo } = data.data;

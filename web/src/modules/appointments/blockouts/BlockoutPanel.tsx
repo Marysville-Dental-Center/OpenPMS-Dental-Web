@@ -5,9 +5,9 @@ import { ApiError, ask as read } from "../../../api/client";
 import { useApi } from "../../../app/data";
 import { type Faults, type Stored, useForm, wordsFor } from "../../../app/form";
 import { useLists } from "../../../app/lists";
+import { NotRead } from "../../../app/NotRead";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
-import { troubleOf } from "../../../app/problems";
 import { isCancelled, useSaveAsking } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
@@ -19,7 +19,7 @@ import { type Day, longDate } from "../../../ui/dates";
 import { CheckField, Fields, NoteField } from "../../../ui/Field";
 import { Panel } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
-import { Failed, Loading } from "../../../ui/States";
+import { Loading } from "../../../ui/States";
 import { TimeField } from "../../../ui/TimeField";
 import { type Block, minutesOf } from "../book/answers";
 import { screensOf } from "../saved";
@@ -68,16 +68,9 @@ export function BlockoutPanel({ ScheduleNum, notShown }: { ScheduleNum: number; 
   const { close } = useSidePanel();
   const answer = useApi("getScheduleBlock", { Path: { ScheduleNum } }, { old: { types: ["schedule.*"] } });
   if (!answer.data) {
-    const trouble = answer.error ? troubleOf(answer.error) : null;
     return (
       <Panel title="Edit Blockout" isNarrow onClose={close}>
-        {trouble ? (
-          <Failed title={trouble.title} request={trouble.request} onRetry={() => void answer.refetch()}>
-            <p>{trouble.text}</p>
-          </Failed>
-        ) : (
-          <Loading />
-        )}
+        {answer.error ? <NotRead error={answer.error} onRetry={() => void answer.refetch()} /> : <Loading />}
       </Panel>
     );
   }
@@ -198,7 +191,15 @@ function Form({
     if (isNew) return;
     if (!(await ask({ title: "Delete Blockout?", text: old?.ItemName ?? "", yes: "Delete", isDanger: true }))) return;
     const isGone = await form.sendWith(
-      (_, etag) => deleting.save({ Path: { ScheduleNum }, Body: {} }, { etag, screens: screensOf(memory) }),
+      (_, etag) =>
+        deleting.save(
+          { Path: { ScheduleNum }, Body: {} },
+          {
+            etag,
+            screens: screensOf(memory),
+            deletes: [{ name: "getScheduleBlock", inputs: { Path: { ScheduleNum } } }],
+          },
+        ),
       { isAnyway: true },
     );
     if (!isGone) return;

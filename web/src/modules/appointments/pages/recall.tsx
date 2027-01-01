@@ -7,6 +7,7 @@ import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
 import { later } from "../../../app/later";
 import { isPrefOn, useLists } from "../../../app/lists";
+import { NotRead } from "../../../app/NotRead";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
@@ -26,7 +27,7 @@ import { Grid } from "../../../ui/grid/Grid";
 import type { Key } from "../../../ui/grid/select";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { Segments } from "../../../ui/Segments";
-import { Empty, Failed, Loading } from "../../../ui/States";
+import { Empty, Loading } from "../../../ui/States";
 import { minutesOf } from "../book/answers";
 import { ReactivationPanel } from "../recall/ReactivationPanel";
 import { RecallFilters } from "../recall/RecallFilters";
@@ -95,7 +96,6 @@ export default function Recall() {
   );
   const answer = { due, reminded, reactivation: lost }[part];
   const error = wrong ?? (answer.data ? null : answer.error);
-  const trouble = error ? troubleOf(error) : null;
   const total = answer.data?.data.Count ?? 0;
   const count = countOf(part, filter, prefs, today);
   const short = (day: Day | null) => (day ? dayWords(day, today) : "");
@@ -178,17 +178,14 @@ export default function Recall() {
         <Empty title="Nothing to show">
           <p>{blockedText(needed)}</p>
         </Empty>
-      ) : trouble ? (
-        <Failed
-          title={trouble.title}
-          request={trouble.request}
+      ) : error ? (
+        <NotRead
+          error={error}
           onRetry={() => {
             refetch();
             if (answer.error) void answer.refetch();
           }}
-        >
-          <p>{trouble.text}</p>
-        </Failed>
+        />
       ) : answer.data && lists ? (
         <>
           {total > most && (
