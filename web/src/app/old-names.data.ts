@@ -968,7 +968,7 @@ export const windows: readonly (readonly string[])[] = [
   ["Select Procedure","account","Pick procedures or account entries with their open amounts"],
   ["Edit Treatment Plan Procedure","treatment-plan","One procedure of a saved treatment plan: priority, fee, estimates"],
   ["Procedure Code Tools","procedure-codes","Add, update or reset codes, auto codes, buttons, recall types"],
-  ["Attachments for the Claim","claim-attachments","Choose pictures and narrative for procedures before their claim"],
+  ["Attachments for the Claim","procedure-attachments","Choose pictures and narrative for procedures before their claim"],
   ["Select Production","payment-plan","Choose unpaid procedures and adjustments for a payment plan"],
   ["Program Link","program-links","Set up a program link: path, buttons, properties, clinics"],
   ["Hide Program Link Button by Clinic","program-links","Choose clinics where a link's button is hidden"],

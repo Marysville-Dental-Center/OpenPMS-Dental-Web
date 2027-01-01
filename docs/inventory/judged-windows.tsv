@@ -921,7 +921,7 @@ FormProcLockTool	tools	section	S		Lock completed procedures between two dates
 FormProcNoteAppend	progress-notes	inline	S		Append a signed addition to a locked note
 FormProcSelect	account	picker	M		Pick procedures or account entries with their open amounts
 FormProcTools	procedure-codes	dialog	M		Add, update or reset codes, auto codes, buttons, recall types
-FormProcedureAttachments	claim-attachments	panel	M		Choose pictures and narrative for procedures before their claim
+FormProcedureAttachments	procedure-attachments	panel	M		Choose pictures and narrative for procedures before their claim
 FormProgramLinkEdit	program-links	setup	M		Set up a program link: path, buttons, properties, clinics
 FormProgramLinkHideClinics	program-links	inline	S		Choose clinics where a link's button is hidden
 FormProgramLinkOutputFile	program-links	inline	S		Edit path and template of a link's output file

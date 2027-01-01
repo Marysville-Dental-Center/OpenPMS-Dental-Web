@@ -109,6 +109,8 @@ export interface PanelInputs {
   "treatment-plan": { TreatPlanNum: number } | { PatNum: number };
   /** Materials Used of these procedures. */
   supplies: { ProcNums: readonly number[] };
+  /** Attachments for the Claim: what the payers want for these procedures, before there is a claim. */
+  "procedure-attachments": { ProcNums: readonly number[] };
 }
 
 /** For the component of a panel: `export default function Commlog({ inputs, onClose }: PanelProps<"commlog">)`. */

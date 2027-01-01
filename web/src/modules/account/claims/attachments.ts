@@ -55,9 +55,6 @@ export async function uploadForm(ClaimNum: number, file: File): Promise<Operatio
   return form;
 }
 
-/** As long as DentalXChange takes it. */
-export const longestNarrative = 2000;
-
 /** What a save sends, or nothing when all is as it was. The list is sent whole: what isn't in it is taken off the claim. */
 export function attachmentsBody(
   { Claim, Attachments }: Pick<Data, "Claim" | "Attachments">,

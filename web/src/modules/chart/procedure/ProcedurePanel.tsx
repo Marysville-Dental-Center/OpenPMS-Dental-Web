@@ -30,6 +30,7 @@ import { type Lists, useChartLists } from "../lists";
 import { dateAndTime, dayOf, groupCode } from "../rows";
 import { useAskingOnce, useChartSaves } from "../saves";
 import { AddEstimate, LinkAdjustment } from "./Adding";
+import { AttachmentsPart } from "./AttachmentsPart";
 import { CanadaPart, type LabFees, labFeesOf } from "./CanadaPart";
 import { closingOf, dayForRights, isOnClaim, type Part, whyNotAnyway } from "./closing";
 import { bodyOf, changesOf, clashesOf, dayToComplete, type Edit, type Values } from "./editing";
@@ -275,7 +276,7 @@ function Editor({
       ];
       // What it says stands over this panel, so that stays until then.
       setRunning(true);
-      await automations.run(steps);
+      await automations.run(steps, onClose);
       setRunning(false);
     }
     onClose();
@@ -547,6 +548,13 @@ function Editor({
           <Estimates rows={estimates.rows} data={data} carriers={carriers} />
           <AddEstimate data={data} changes={changes} why={whyNotEstimate} />
         </Section>
+
+        <AttachmentsPart
+          ProcNum={ProcNum}
+          hasInsurance={ClaimProcs.length > 0}
+          lists={lists}
+          onOpen={() => void openPanel("procedure-attachments", { ProcNums: [ProcNum] }, { comesBack: true })}
+        />
 
         <MoneyPart
           data={data}

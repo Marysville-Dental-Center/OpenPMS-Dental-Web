@@ -13,6 +13,7 @@ import { useOpenPanel } from "../panels";
 import { troubleOf } from "../problems";
 import { useRights } from "../rights";
 import { type Screen, useSave } from "../saving";
+import { ownProvNum, waitingFor } from "./attachments";
 import { awaitingOf, countsStock } from "./materials";
 import { type Automation, doingOf, mayRun, Quiet, type Step } from "./steps";
 
@@ -33,18 +34,22 @@ interface Said {
   form?: { name: string; onOpen: () => void };
 }
 
-/** `run(PatNum, [{ Trigger: "ApptBreak" }])` after the save, and `dialog` somewhere in the page. */
+/**
+ * `run(PatNum, [{ Trigger: "ApptBreak" }])` after the save, and `dialog` somewhere in the page. A panel in which something was completed gives
+ * `closing`: it stays while something is said over it, and closes before another panel opens.
+ */
 export function useAutomations({ screens, readAgain }: AfterSaves): {
-  run: (PatNum: number, steps: readonly Step[]) => Promise<void>;
+  run: (PatNum: number, steps: readonly Step[], closing?: () => void) => Promise<void>;
   dialog: ReactNode;
 } {
   const memory = useQueryClient();
   const quiet = quiets.get(memory) ?? new Quiet();
   quiets.set(memory, quiet);
-  const { lists } = useLists("Automations", "SheetDefs", "Defs", "ForkSettings");
+  const { lists } = useLists("Automations", "SheetDefs", "Defs", "ForkSettings", "Userods");
   const automations = lists?.Automations;
   const { Defs = none, SheetDefs = none } = lists ?? {};
-  const zone = useApi("getCapabilities", {}).data?.data.TimeZone;
+  const server = useApi("getCapabilities", {}).data?.data;
+  const zone = server?.TimeZone;
   const { missing } = useRights();
   const ask = useAsk();
   const openPanel = useOpenPanel();
@@ -167,7 +172,7 @@ export function useAutomations({ screens, readAgain }: AfterSaves): {
     }
   };
 
-  const run = async (PatNum: number, steps: readonly Step[]): Promise<void> => {
+  const run = async (PatNum: number, steps: readonly Step[], closing?: () => void): Promise<void> => {
     const texts: Said[] = [];
     try {
       for (const step of steps) {
@@ -193,18 +198,21 @@ export function useAutomations({ screens, readAgain }: AfterSaves): {
     }
     await say(texts);
     const completed = [...new Set(steps.flatMap(({ ProcNums = [] }) => ProcNums))];
-    if (completed.length === 0 || !countsStock(lists?.ForkSettings ?? none)) return;
-    try {
-      const ProcNums = await awaitingOf(completed);
-      if (ProcNums.length > 0) await openPanel("supplies", { ProcNums }, { comesBack: true });
-    } catch {
+    const isCounted = completed.length > 0 && countsStock(lists?.ForkSettings ?? none);
+    const taken = isCounted ? await awaitingOf(completed).catch(() => null) : none;
+    if (!taken)
       await say([{ text: "The materials couldn't be read. The procedures are on the list Awaiting Materials." }]);
-    }
+    const me = ownProvNum(lists?.Userods ?? none);
+    const wanted = me && server && completed.length > 0 ? await waitingFor(me, completed, server.Parts) : none;
+    closing?.();
+    if (taken && taken.length > 0) await openPanel("supplies", { ProcNums: taken }, { comesBack: true });
+    // Above the materials, which come back when it closes.
+    if (wanted.length > 0) await openPanel("procedure-attachments", { ProcNums: wanted }, { comesBack: true });
   };
   const now = useRef(run);
   now.current = run;
   return {
-    run: useCallback((PatNum, steps) => now.current(PatNum, steps), []),
+    run: useCallback((PatNum, steps, closing) => now.current(PatNum, steps, closing), []),
     dialog: said && (
       <Dialog
         title="Automation"

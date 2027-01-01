@@ -1,0 +1,64 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.whole {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+}
+
+.needs {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0;
+}
+
+.needs div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}
+
+.needs dt {
+  color: var(--text-secondary);
+}
+
+.needs dd {
+  margin: 0;
+}
+
+.quiet {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+/* On a page of its own */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 60rem);
+  align-content: start;
+  gap: var(--space-3);
+  padding: 0 var(--page-side) var(--space-6);
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-4) 1.125rem;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+}
+
+/* They stay in view however many pictures there are */
+.foot {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--stroke);
+  background: var(--surface-raised);
+}

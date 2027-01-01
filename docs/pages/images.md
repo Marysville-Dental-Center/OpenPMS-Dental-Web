@@ -93,7 +93,7 @@ selects nobody. The question names both patients with birth date and number. Aft
 remembers of the first one: not its row, its details, its pictures, nor a mount that held it.
 
 **The picker** (`FormImagePickerPatient`, for a sheet, an e-mail, a task) is the same list with one image beside it and OK. Built: a part that the page or panel of another module
-has within it, `<Inside id="image-picker" ...>` (`web/src/modules/imaging/inside/image-picker.tsx`), so that nothing typed there is lost. `<Inside id="image-file" ...>` gives the chosen one as a file instead: a picture as it shows, a PDF as it is stored; a claim attaches it. Under the list the chosen one shows as in Imaging, a PDF too, so that
+has within it, `<Inside id="image-picker" ...>` (`web/src/modules/imaging/inside/image-picker.tsx`), so that nothing typed there is lost. `<Inside id="image-file" ...>` gives the chosen one as a file instead: a picture as it shows, a PDF as it is stored; a claim attaches it. `<Inside id="image-ticks" ...>` has small pictures with a box at each, under the categories that the practice has chosen for claims, for who takes several: Attachments for the Claim. Under the list the chosen one shows as in Imaging, a PDF too, so that
 nobody takes one by its name alone; **Choose**, a double click or `Enter` takes it. What the caller can't take (a mount) stays in the list and says why. Its list is `getImagesToChoose`, which also decides
 who may choose for what, and every picture is asked for with the same words. It saves nothing. No other module uses it yet.
 

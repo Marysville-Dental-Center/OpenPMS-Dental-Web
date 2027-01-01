@@ -140,7 +140,7 @@ function Picking({
 
 // ---- The chosen one, so that nobody takes another one by its name -----------------------------------------------------------------------
 
-interface PreviewProps {
+export interface PreviewProps {
   row: ImageRow;
   PatNum: number;
   reason: ChosenFor & { PatNum: number };
@@ -174,7 +174,7 @@ async function drawn({ row, PatNum, reason }: PreviewProps, signal: AbortSignal)
   return (await asShown({ is: "image", document: data.Document }, PatNum, how)).sheet.toFile("image/png");
 }
 
-function PicturePreview(props: PreviewProps) {
+export function PicturePreview(props: PreviewProps) {
   // Anew when the list says that it has changed.
   const state = useLoaded((signal) => drawn(props, signal), props.row.SmallPictureVersion ?? "");
   if (state.is === "waiting") return <Loading />;

@@ -77,6 +77,7 @@ combineCarriers
 combineEmployers
 completeAppointment
 completeEmailAddressSignIn
+completeProcedureAttachments
 confirmAppointment
 confirmAppointments
 confirmSupplyMaterials
@@ -681,6 +682,7 @@ getProcButtonWhole
 getProcCodeNote
 getProcedure
 getProcedureAmounts
+getProcedureAttachments
 getProcedureCode
 getProcedureCodeWhole
 getProcedureEditData
@@ -1078,6 +1080,7 @@ printClearinghouseMailings
 printRxPats
 punchClockEvent
 putCommContactInInbox
+putProcedureAttachments
 readWorkflowFrequencyCheck
 reassignClaimForm
 reassignPrimaryProviders

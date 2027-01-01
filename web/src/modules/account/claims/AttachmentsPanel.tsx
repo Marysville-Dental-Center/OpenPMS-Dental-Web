@@ -5,25 +5,17 @@ import { type ClipboardEvent, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
 import { useFile } from "../../../app/files";
 import { Inside } from "../../../app/Inside";
+import { NarrativeField } from "../../../app/Narrative";
 import { useUnsaved } from "../../../app/panel";
 import { isCancelled } from "../../../app/questions";
 import { isInDoubt, useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
-import { NoteField, TextField } from "../../../ui/Field";
+import { TextField } from "../../../ui/Field";
 import { Panel, Section } from "../../../ui/Panel";
 import { PdfViewer } from "../../../ui/PdfViewer";
 import { Failed, Loading, Nothing } from "../../../ui/States";
-import {
-  type Attached,
-  attachedOf,
-  attachmentsBody,
-  type Kind,
-  kindOf,
-  longestNarrative,
-  nameFor,
-  uploadForm,
-} from "./attachments";
+import { type Attached, attachedOf, attachmentsBody, type Kind, kindOf, nameFor, uploadForm } from "./attachments";
 import styles from "./Claim.module.css";
 import type { Data } from "./claim-rows";
 import { wordsOf } from "./FinalizePayment";
@@ -261,12 +253,7 @@ function Form({ data: read, ClaimNum, onClose }: { data: Data } & Opened) {
                 <Shown key={one.key} one={one} />
               </>
             )}
-            <NoteField
-              label="Narrative (optional)"
-              value={narrative}
-              hint={`${narrative.length}/${longestNarrative}`}
-              onChange={(text) => setNarrative(text.slice(0, longestNarrative))}
-            />
+            <NarrativeField label="Narrative (optional)" value={narrative} onChange={setNarrative} />
             <p className={styles.quiet}>
               They go along when the claim is sent. To cut a part out of the screen: Windows+Shift+S, then Paste Image.
             </p>

@@ -633,3 +633,56 @@ describe("the rules", () => {
     expect(whyNotAnyway([{ ...claim, ClaimStatus: "S" }], { missing })).toContain("Claim Sent Edit");
   });
 });
+
+describe("attachments for the claim", () => {
+  const kept = (ProcNum: number, more: object = {}) => ({
+    ...{ ProcNum, PatNum, ProvNum: 1, ProcCode: `EX${ProcNum}`, State: "Needed", Narrative: null },
+    Requirements: [{ Ordinal: 1, Required: ["RB"] }],
+    ...{ Missing: ["RB"], DocNums: [], SuggestedDocNums: [], ...more },
+  });
+  const me = (ProvNum: number | null) => {
+    server.features = ["ProcedurePicks", "ProcedureAttachments"];
+    server.lists = { ...server.lists, Userods: [{ UserNum: 1, UserName: "Front Desk", ProvNum }] } as never;
+    server.answer("GET /procedurelogs/12/Attachments", { body: kept(12), etag: '"a12"' });
+    server.answer("GET /procedurelogs", { body: { Items: [], Next: null } });
+    server.answer(`GET /patients/${PatNum}/ImagesToChoose`, { body: { PatNum, Images: [] } });
+  };
+
+  test("Edit Procedure says whom the claim waits for, and leads to where they are chosen", async () => {
+    me(null);
+    await open();
+    await within(panel()).findByText(/Still missing: radiographs\. Waiting for DOC1/);
+    press("Choose");
+    await screen.findByRole("button", { name: "Save Draft" });
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    // And back.
+    await screen.findByRole("complementary", { name: "Edit Procedure" });
+  });
+
+  test("nothing stands there where the payers want nothing, or with a server that doesn't keep it", async () => {
+    me(null);
+    server.features = ["ProcedurePicks"];
+    await open();
+    expect(within(panel()).queryByText("Attachments for the Claim")).toBeNull();
+    expect(server.asked.some(({ path }) => path.endsWith("/Attachments"))).toBe(false);
+  });
+
+  test("its own provider is asked at once after a completion, and nobody else", async () => {
+    me(1);
+    await open();
+    press("Set Complete");
+    await screen.findByRole("complementary", { name: "Attachments for the Claim" });
+    // It was saved, so nobody is asked about it, and it doesn't come back.
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  });
+
+  test("another provider isn't asked", async () => {
+    me(2);
+    await open();
+    press("Set Complete");
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: "Edit Procedure" })).toBeNull());
+    expect(screen.queryByRole("complementary", { name: "Attachments for the Claim" })).toBeNull();
+  });
+});

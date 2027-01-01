@@ -77,6 +77,7 @@ POST	/carriers/{CarrierNum}/Combine	combineCarriers	save		1800
 POST	/employers/Combine	combineEmployers	save		1800
 POST	/appointments/{AptNum}/Complete	completeAppointment	save
 POST	/emailaddresses/{EmailAddressNum}/CompleteSignIn	completeEmailAddressSignIn	save
+POST	/procedurelogs/{ProcNum}/Attachments/Complete	completeProcedureAttachments	save
 POST	/appointments/{AptNum}/Confirm	confirmAppointment	save
 POST	/appointments/ConfirmMany	confirmAppointments	save
 POST	/supplyprocpendings/Confirm	confirmSupplyMaterials	save
@@ -681,6 +682,7 @@ GET	/procbuttons/{ProcButtonNum}/Whole	getProcButtonWhole	read
 GET	/proccodenotes/{ProcCodeNoteNum}	getProcCodeNote	read
 GET	/procedurelogs/{ProcNum}	getProcedure	read
 GET	/procedurelogs/Amounts	getProcedureAmounts	read
+GET	/procedurelogs/{ProcNum}/Attachments	getProcedureAttachments	read
 GET	/procedurecodes/{CodeNum}	getProcedureCode	read
 GET	/procedurecodes/{CodeNum}/Whole	getProcedureCodeWhole	read
 GET	/procedurelogs/{ProcNum}/EditData	getProcedureEditData	read
@@ -1078,6 +1080,7 @@ GET	/clearinghouse/mailings/Print	printClearinghouseMailings	read		120
 POST	/rxpats/Print	printRxPats	save
 POST	/clockevents/Punch	punchClockEvent	save
 POST	/comm/inbox	putCommContactInInbox	save
+PUT	/procedurelogs/{ProcNum}/Attachments	putProcedureAttachments	save
 POST	/workflow/frequencychecks/{AptNum}/Read	readWorkflowFrequencyCheck	save
 POST	/claimforms/{ClaimFormNum}/Reassign	reassignClaimForm	save		1800
 POST	/patients/ReassignPrimaryProviders	reassignPrimaryProviders	save		1800

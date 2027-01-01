@@ -1365,6 +1365,7 @@ export interface Schemas {
   ProcedureAmountsItem: { ProcNum: number; ProcStatus: Schemas["ProcStat"] | null; CodeNum: number; ProcCode: string; Descript: string; AbbrDesc?: string; LaymanTerm?: string | null; ToothNum?: string | null; Surf?: string | null; IsLingualClassV?: boolean; ToothRange?: string | null; Priority?: number | null; ProcDate?: string | null; DateTP?: string | null; AptNum?: number | null; ProvNum?: number | null; ClinicNum?: number | null; Fee: number; Discount: number; InsEst: number; InsPaid: number; WriteOff: number; PatPortion: number; LimitsMet?: Array<Schemas["InsuranceLimitMet"]> };
   ProcedureAmountsTotals: { Fee: number; Discount: number; InsEst: number; InsPaid: number; WriteOff: number; PatPortion: number };
   ProcedureAnswers: Record<string, "Yes" | "No">;
+  ProcedureAttachments: { ProcNum: number; PatNum?: number; ProvNum: number; ProcCode?: string; State: "NotNeeded" | "Needed" | "Draft" | "Completed"; Requirements: Array<{ Ordinal: number; PayerNum?: number | null; Required: Array<string>; Recommended?: Array<string> }>; Missing: Array<string>; DocNums: Array<number>; SuggestedDocNums: Array<number>; Narrative?: string | null; CompletedByUserNum?: number | null; DateTimeCompleted?: string | null; DateTimeReopened?: string | null; ClaimNums?: Array<number> };
   ProcedureCode: { CodeNum?: number; ProcCode?: string; Descript?: string; AbbrDesc?: string; ProcTime?: string; ProcCat?: number; TreatArea?: Schemas["TreatmentArea"]; NoBillIns?: boolean; IsProsth?: boolean; DefaultNote?: string; IsHygiene?: boolean; GTypeNum?: number; AlternateCode1?: string; MedicalCode?: string; IsTaxed?: boolean; PaintType?: Schemas["ToothPaintingType"]; GraphicColor?: number; LaymanTerm?: string; IsCanadianLab?: boolean; PreExisting?: boolean; BaseUnits?: number; SubstitutionCode?: string; SubstOnlyIf?: Schemas["SubstitutionCondition"]; DateTStamp?: string | null; IsMultiVisit?: boolean; DrugNDC?: string; RevenueCodeDefault?: string; ProvNumDefault?: number | null; CanadaTimeUnits?: number; IsRadiology?: boolean; DefaultClaimNote?: string; DefaultTPNote?: string; BypassGlobalLock?: Schemas["BypassLockStatus"]; TaxCode?: string; PaintText?: string; AreaAlsoToothRange?: boolean; DiagnosticCodes?: string };
   ProcedureCodeCreate: { ProcCode: string; Descript: string; AbbrDesc: string; ProcTime?: string; ProcCat: number; TreatArea?: Schemas["TreatmentArea"]; NoBillIns?: boolean; IsProsth?: boolean; DefaultNote?: string; IsHygiene?: boolean; GTypeNum?: number; AlternateCode1?: string; MedicalCode?: string; IsTaxed?: boolean; PaintType?: Schemas["ToothPaintingType"]; GraphicColor?: number; LaymanTerm?: string; IsCanadianLab?: boolean; PreExisting?: boolean; BaseUnits?: number; SubstitutionCode?: string; SubstOnlyIf?: Schemas["SubstitutionCondition"]; IsMultiVisit?: boolean; DrugNDC?: string; RevenueCodeDefault?: string; ProvNumDefault?: number | null; CanadaTimeUnits?: number; IsRadiology?: boolean; DefaultClaimNote?: string; DefaultTPNote?: string; BypassGlobalLock?: Schemas["BypassLockStatus"]; TaxCode?: string; PaintText?: string; AreaAlsoToothRange?: boolean; DiagnosticCodes?: string };
   ProcedureCodeImport: { Source: Schemas["ProcedureCodeImportSource"]; OtherCodeSystem?: Schemas["ProcedureCodeImportSystem"]; Updates?: Array<Schemas["ProcedureCodeImportField"]>; Adds?: Array<Schemas["ProcedureCodeImportAdd"]>; Changes?: Array<Schemas["ProcedureCodeImportChange"]>; CountSkipped?: number; CountNotFound?: number; CountRefused?: number; IsRunEntered?: boolean };
@@ -2147,6 +2148,7 @@ export interface Operations {
   combineEmployers: { Body: { EmployerNums: Array<number> }; Answer: Schemas["Employer"] };
   completeAppointment: { Path: { AptNum: number }; Body: { ChangeCompletedProviders?: boolean | null }; Answer: Schemas["AppointmentCompleted"] };
   completeEmailAddressSignIn: { Path: { EmailAddressNum: number }; Body: { State: string; Code?: string | null; Error?: string | null }; Answer: Schemas["EmailSignIn"] };
+  completeProcedureAttachments: { Path: { ProcNum: number }; Answer: Schemas["ProcedureAttachments"] };
   confirmAppointment: { Path: { AptNum: number }; Body: { Confirmed: number; Source?: Schemas["ConfirmationSource"] }; Answer: Schemas["Appointment"] };
   confirmAppointments: { Body: { AptNums: Array<number>; Confirmed: number; Source?: Schemas["ConfirmationSource"] }; Answer: { Items: Array<Schemas["Appointment"]>; AptNumsGone: Array<number> } };
   confirmSupplyMaterials: { Body: { ProcNums: Array<number>; Lines: Array<{ ProcNum: number; SupplyNum: number; SupplyLotNum?: number | null; LotNumber?: string; DateExpiry?: string | null; Lot?: "Auto" | "None"; Quantity: number }>; ReasonImplantWithoutLot?: string; Answers?: Record<string, "Yes" | "No"> }; Answer: Schemas["SupplyMaterialsConfirmed"] };
@@ -2751,6 +2753,7 @@ export interface Operations {
   getProcCodeNote: { Path: { ProcCodeNoteNum: number }; Answer: Schemas["ProcCodeNote"] };
   getProcedure: { Path: { ProcNum: number }; Answer: Schemas["Procedure"] };
   getProcedureAmounts: { Query: { PatNum: number; ProcNums?: Array<number>; AptNum?: number; TreatPlanNum?: number; ProcStatuses?: Array<Schemas["ProcStat"]> }; Answer: Schemas["ProcedureAmounts"] };
+  getProcedureAttachments: { Path: { ProcNum: number }; Answer: Schemas["ProcedureAttachments"] };
   getProcedureCode: { Path: { CodeNum: number }; Answer: Schemas["ProcedureCode"] };
   getProcedureCodeWhole: { Path: { CodeNum: number }; Answer: Schemas["ProcedureCodeWhole"] };
   getProcedureEditData: { Path: { ProcNum: number }; Answer: Schemas["ProcedureEditData"] };
@@ -3148,6 +3151,7 @@ export interface Operations {
   printRxPats: { Body: { RxNums: Array<number> }; Answer: { Items: Array<Schemas["RxPat"]>; Skipped: Array<number> } };
   punchClockEvent: { Body: { PunchKey: string; EmployeeNum: number; Punch: "In" | "Break" | "Lunch" | "Home"; IsWorkingHome?: boolean; ClinicNum?: number | null; DateTime?: string; IsLate?: boolean; PressedByUserNum?: number; GiveUp?: boolean }; Answer: Schemas["ClockEventPunched"] };
   putCommContactInInbox: { Body: { ContactNum: number; Note: string }; Answer: Schemas["CommInboxItem"] };
+  putProcedureAttachments: { Path: { ProcNum: number }; Body: { DocNums: Array<number>; Narrative: string | null }; Answer: Schemas["ProcedureAttachments"] };
   readWorkflowFrequencyCheck: { Path: { AptNum: number }; Body?: { PlanNum?: number | null }; Answer: Schemas["WorkflowFrequencyCheck"] };
   reassignClaimForm: { Path: { ClaimFormNum: number }; Body: { ToClaimFormNum: number }; Answer: Schemas["ClaimFormReassigned"] };
   reassignPrimaryProviders: { Body: { From: Array<number>; Run?: boolean; Patients?: Array<{ PatNum: number; PriProv: number; SeenMost: number }> }; Answer: Schemas["PatientProviderChanges"] };
@@ -3673,6 +3677,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   combineEmployers: ["POST", "/employers/Combine"],
   completeAppointment: ["POST", "/appointments/{AptNum}/Complete"],
   completeEmailAddressSignIn: ["POST", "/emailaddresses/{EmailAddressNum}/CompleteSignIn"],
+  completeProcedureAttachments: ["POST", "/procedurelogs/{ProcNum}/Attachments/Complete"],
   confirmAppointment: ["POST", "/appointments/{AptNum}/Confirm"],
   confirmAppointments: ["POST", "/appointments/ConfirmMany"],
   confirmSupplyMaterials: ["POST", "/supplyprocpendings/Confirm"],
@@ -4277,6 +4282,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getProcCodeNote: ["GET", "/proccodenotes/{ProcCodeNoteNum}"],
   getProcedure: ["GET", "/procedurelogs/{ProcNum}"],
   getProcedureAmounts: ["GET", "/procedurelogs/Amounts"],
+  getProcedureAttachments: ["GET", "/procedurelogs/{ProcNum}/Attachments"],
   getProcedureCode: ["GET", "/procedurecodes/{CodeNum}"],
   getProcedureCodeWhole: ["GET", "/procedurecodes/{CodeNum}/Whole"],
   getProcedureEditData: ["GET", "/procedurelogs/{ProcNum}/EditData"],
@@ -4674,6 +4680,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   printRxPats: ["POST", "/rxpats/Print"],
   punchClockEvent: ["POST", "/clockevents/Punch"],
   putCommContactInInbox: ["POST", "/comm/inbox"],
+  putProcedureAttachments: ["PUT", "/procedurelogs/{ProcNum}/Attachments"],
   readWorkflowFrequencyCheck: ["POST", "/workflow/frequencychecks/{AptNum}/Read"],
   reassignClaimForm: ["POST", "/claimforms/{ClaimFormNum}/Reassign"],
   reassignPrimaryProviders: ["POST", "/patients/ReassignPrimaryProviders"],

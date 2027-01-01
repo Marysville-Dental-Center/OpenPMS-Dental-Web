@@ -7,5 +7,8 @@ import type { Step } from "./steps";
 
 export function useAutomations(PatNum: number) {
   const { run, dialog } = useAll(useChartSaves());
-  return { run: useCallback((steps: readonly Step[]) => run(PatNum, steps), [run, PatNum]), dialog };
+  return {
+    run: useCallback((steps: readonly Step[], closing?: () => void) => run(PatNum, steps, closing), [run, PatNum]),
+    dialog,
+  };
 }
