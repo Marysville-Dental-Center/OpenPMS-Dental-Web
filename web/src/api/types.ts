@@ -646,6 +646,12 @@ export interface Schemas {
   InsPlansToChoose: { PatNum: number; PatPlans: Array<{ PatPlanNum: number; Ordinal: number; InsSubNum: number; Relationship: Schemas["Relat"] }>; InsSubs: Array<Schemas["InsPlanToChoose"]>; InsPendings?: Array<Schemas["InsPendingToChoose"]>; Family?: Array<Schemas["PatientNames"]>; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
   InsRunState: "Running" | "Done" | "Cancelled" | "Failed" | "Interrupted";
   InsSub: { InsSubNum?: number; PlanNum?: number | null; Subscriber?: number | null; DateEffective?: string | null; DateTerm?: string | null; ReleaseInfo?: boolean; AssignBen?: boolean; SubscriberID?: string; BenefitNotes?: string; SubscNote?: string; SecUserNumEntry?: number | null; SecDateEntry?: string | null; SecDateTEdit?: string | null };
+  InsVerify: { InsVerifyNum?: number; DateLastVerified?: string | null; UserNum?: number | null; VerifyType?: Schemas["VerifyTypes"]; FKey?: number; DefNum?: number | null; DateLastAssigned?: string | null; Note?: string; DateTimeEntry?: string | null; HoursAvailableForVerification?: number; SecDateTEdit?: string | null };
+  InsVerifyCount: { Count: number };
+  InsVerifyHist: { InsVerifyHistNum?: number; VerifyUserNum?: number | null; InsVerifyNum?: number; DateLastVerified?: string | null; UserNum?: number; VerifyType?: Schemas["VerifyTypes"]; FKey?: number; DefNum?: number; Note?: string; DateLastAssigned?: string | null; DateTimeEntry?: string | null; HoursAvailableForVerification?: number; SecDateTEdit?: string | null };
+  InsVerifyHistList: { Items: Array<Schemas["InsVerifyHist"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  InsVerifyWorklist: { Items: Array<Schemas["InsVerifyWorklistItem"]>; Covers?: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
+  InsVerifyWorklistItem: { InsVerify: Schemas["InsVerify"]; PatNum: number; AptNum: number; AptDateTime: string; ClinicNum?: number | null; PatPlanNum?: number | null; InsSubNum?: number | null; PlanNum?: number; CarrierNum?: number; CarrierName?: string; ETag?: string; PlanInsVerify?: Schemas["InsVerify"] | null; PlanInsVerifyETag?: string | null; IsMedicaid?: boolean; LName?: string; FName?: string; MiddleI?: string; Preferred?: string; Birthdate?: string; Subscriber?: number | null; SubscriberID?: string; SubscriberLName?: string; SubscriberFName?: string; SubscriberMiddleI?: string; SubscriberPreferred?: string; SubscriberBirthdate?: string; SubscriberSSN?: string; GroupName?: string; GroupNum?: string; PlanNote?: string; EmpName?: string; CarrierPhone?: string };
   InsuranceLimitMet: { Kind: "Frequency" | "Age"; Ordinal: number; Quantity?: number | null; Period?: "Months" | "Years" | "ServiceYear" | "CalendarYear" | "Last12Months" | "Lifetime" | "Days" | "Other" | null; Periods?: number | null; Per?: "Patient" | "Tooth" | "Quadrant" | "Arch" | null; LastDate?: string | null; DateAvailable?: string | null; AgeMax?: number | null };
   InsuranceMaintenanceCheckName: "DatesNoZeros" | "BenefitsWithExactDuplicatesForInsPlan" | "BenefitYearlyMaxWithInvalidBenefit" | "CanadaCarriersCdaMissingInfo" | "DiscountPlanSubWithInvalidDiscountPlanNum" | "FeeDeleteDuplicates" | "FeeDeleteForInvalidProc" | "FeeScheduleHiddenWithPatient" | "InsPendingWithInvalidPatient" | "InsPlanInvalidCarrier" | "InsPlanNoClaimForm" | "InsVerifyRedundantEntries" | "PatPlanDeleteWithInvalidInsSubNum" | "PatPlanDeleteWithInvalidPatNum" | "PatPlanOrdinalTwoToOne" | "PatPlanOrdinalZeroToOne" | "BenefitsWithPartialDuplicatesForInsPlan" | "ClearinghouseInvalidCommBridge" | "ClearinghouseInvalidFormat" | "PatPlanOrdinalDuplicates";
   InsuranceMaintenanceCheckResult: { Check: Schemas["InsuranceMaintenanceCheckName"]; Mode: "Check" | "Breakdown" | "Fix"; NumberFound: number; Log: string; References?: Array<Schemas["RecordReference"]> };
@@ -1081,7 +1087,12 @@ export interface Schemas {
   ScheduleAnswers: Record<string, string>;
   ScheduleBlock: (Schemas["Schedule"]) & ({ OperatoryNums: Array<number> });
   ScheduleChangeCount: { Count: number; CountDeleted?: number; CountSkipped?: number; CountHolidays?: number };
+  ScheduleDay: { SchedDate: string; Items: Array<Schemas["ScheduleBlock"]> };
+  ScheduleDayItem: { ScheduleNum?: number | null; SchedType?: Schemas["ScheduleType"]; ProvNum?: number | null; EmployeeNum?: number | null; StartTime?: string; StopTime?: string; Status?: Schemas["SchedStatus"]; Note?: string; ClinicNum?: number | null; OperatoryNums?: Array<number> };
+  ScheduleMonth: { Items: Array<Schemas["ScheduleMonthRow"]>; ServerDateTime: Schemas["ServerDateTime"] };
+  ScheduleMonthRow: { SchedDate: string; SchedType: Schemas["ScheduleType"]; Status: Schemas["SchedStatus"]; ProvNum: number | null; EmployeeNum: number | null; ClinicNum: number | null; StartTime: string; StopTime: string; Note: string };
   ScheduleType: "Practice" | "Provider" | "Blockout" | "Employee" | "WebSchedASAP";
+  ScheduleWeekView: "FullWeek" | "WorkWeek" | "Weekend";
   SchedulingRelease: { ReleaseNum: number; PatNum: number; PlannedAptNum: number; Mode: Schemas["SchedulingReleaseMode"]; State: Schemas["SchedulingReleaseState"]; WaitingFor: Array<Schemas["SchedulingReleaseWaitingFor"]>; ProvNum?: number | null; ProviderName?: string | null; OperatoryNums?: Array<number>; Windows?: Array<Schemas["SchedulingReleaseWindow"]>; AnyTime?: boolean; Preferences?: Schemas["SchedulingReleasePreferences"] | null; Minutes: number; VisitLabel?: string | null; ProcNums?: Array<number>; DateEarliest: string; DateLatest: string; After?: Schemas["SchedulingReleaseSequence"] | null; NotePatient?: string | null; NoteStaff?: string | null; ReleasedBy: "User" | "Rule"; ReleasedByUserNum?: number | null; RuleName?: string | null; ClinicNum?: number | null; RequestNum?: number | null; BookedAptNum?: number | null; ExhaustedTaskNum?: number | null; DateTimeCreated: string; DateTimeOpened?: string | null; DateTimeNotified?: string | null; DateTimeExhausted?: string | null; DateTimeClosed?: string | null; DateTStamp?: string };
   SchedulingReleaseList: { Items: Array<Schemas["SchedulingRelease"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   SchedulingReleaseMode: "SelfSchedule" | "StaffSchedule";
@@ -1354,6 +1365,7 @@ export interface Schemas {
   VaccinePatSave: { VaccinePatNum?: number | null; VaccineDefNum?: number | null; DateTimeStart?: string | null; DateTimeEnd?: string | null; AdministeredAmt?: number; DrugUnitNum?: number | null; LotNumber?: string; Note?: string; FilledCity?: string; FilledST?: string; CompletionStatus?: Schemas["VaccineCompletionStatus"]; AdministrationNoteCode?: Schemas["VaccineAdministrationNote"]; ProvNumOrdering?: number | null; ProvNumAdminister?: number | null; DateExpire?: string | null; RefusalReason?: Schemas["VaccineRefusalReason"]; ActionCode?: Schemas["VaccineAction"]; AdministrationRoute?: Schemas["VaccineAdministrationRoute"]; AdministrationSite?: Schemas["VaccineAdministrationSite"]; PatNum?: number; Observations: Array<Schemas["VaccineObsSave"]> };
   VaccinePatWhole: (Schemas["VaccinePat"]) & ({ Observations?: Array<Schemas["VaccineObs"]> });
   VaccineRefusalReason: "None" | "ParentalDecision" | "ReligiousExemption" | "Other" | "PatientDecision";
+  VerifyTypes: "None" | "InsuranceBenefit" | "PatientEnrollment";
   Vitalsign: { VitalsignNum?: number; PatNum?: number | null; Height?: number; Weight?: number; BpSystolic?: number; BpDiastolic?: number; DateTaken?: string | null; HasFollowupPlan?: boolean; IsIneligible?: boolean; Documentation?: string; ChildGotNutrition?: boolean; ChildGotPhysCouns?: boolean; WeightCode?: string; HeightExamCode?: string; WeightExamCode?: string; BMIExamCode?: string; EhrNotPerformedNum?: number | null; PregDiseaseNum?: number | null; BMIPercentile?: number; Pulse?: number; AgeYears?: number | null; AgeMonths?: number | null };
   WaitingPatient: { AptNum: number; PatNum: number; LName: string; FName: string; Preferred: string; Op: number | null; AptDateTime: string; DateTimeArrived: string };
   WaitingRoom: { Items: Array<Schemas["WaitingPatient"]>; Covers: Schemas["Covers"] };
@@ -1372,6 +1384,11 @@ export interface Schemas {
   WorkflowDayOfWeek: "Sunday" | "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday";
   WorkflowFamilyBalancerRequest: { Tool: "IncomeTransferFifo" | "IncomeTransferRigorous" | "RecreateSplits" | "InsuranceOverpayments"; PatNum?: number | null; DateChangedSince?: string | null; DateIncomeTransfer?: string | null; DateAsOf?: string | null; DeleteTransfers?: boolean; DatePay?: string | null; PayTypeDefNum?: number | null; ClinicNum?: number | null };
   WorkflowFinanceChargeRequest: { Kind?: "Finance" | "Billing"; ChargeDate?: string; AgeOfAccount?: "Over30" | "Over60" | "Over90"; BillingTypes?: Array<number>; APR?: number; AtLeast?: number; OnlyIfOver?: number; IsCompound?: boolean; BillingChargeAmount?: number; ExcludeInsPending?: boolean; DaysInsPendingExclude?: number; ExcludeBadAddresses?: boolean; ExcludeInactive?: boolean; ExcludeWithoutTruthInLending?: boolean; ExcludeLessThan?: number; IgnoreInPerson?: boolean; ExcludeNotBilledSince?: string | null; ProvNum?: number | null; ContinueRunNum?: number; Answers?: Record<string, "Yes" | "No"> };
+  WorkflowFrequencyCheck: { AptNum: number; PatNum: number; AptDateTime: string; State: "Waiting" | "Read" | "ReadEarlier" | "Unread" | "Missed"; DateTimeAsked?: string | null; DateTimeRead?: string | null; PatientOwes: number; Lines: Array<Schemas["WorkflowFrequencyLine"]>; References?: Array<Schemas["RecordReference"]> };
+  WorkflowFrequencyCheckList: { Items: Array<Schemas["WorkflowFrequencyCheck"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  WorkflowFrequencyLimit: { Quantity: number; Period: "Months" | "Years" | "ServiceYear" | "CalendarYear" | "Last12Months" | "Lifetime" | "Days" | "Other"; Periods: number; Per: "Patient" | "Tooth" | "Quadrant" | "Arch"; AgeMin?: number | null; AgeMax?: number | null; Held: boolean };
+  WorkflowFrequencyLine: { ProcNum: number; PlanNum?: number | null; ProcCode: string; ToothNum?: string; Surf?: string; Limit?: Schemas["WorkflowFrequencyLimit"] | null; Services?: Array<Schemas["WorkflowFrequencyService"]>; Remaining?: number | null; Over: boolean; How: "Estimate" | "Override" | "Check" | "None"; InsEst?: number | null; PatientPortion?: number | null; CheckReason?: "NoTooth" | "NoQuadrant" | "NotHeld" | "NotCovered" | null; Reason?: string | null; CheckByHand?: boolean };
+  WorkflowFrequencyService: { Date: string; ToothNum?: string; Surf?: string; ProcNum?: number | null };
   WorkflowItemOutcome: "Sent" | "Done" | "Skipped" | "Deferred" | "Failed" | "Pending";
   WorkflowItemReason: "None" | "NoTextConsent" | "NoEmailConsent" | "OptedOut" | "QuietHours" | "AlreadySent" | "NoAddress" | "InvalidAddress" | "NotEligible" | "AppointmentChanged" | "Booked" | "Replied" | "Paid" | "PatientInactive" | "Deceased" | "SendingDisabled" | "NotOnTestAllowlist" | "ClosedDate" | "TooLate" | "LimitReached" | "ChannelUnavailable" | "DoNotContact" | "MessagedRecently" | "InConversation" | "AlreadyKnown" | "NotTextable" | "BookedOnline" | "CheckUnavailable" | "ProviderRejected" | "ProviderUnavailable" | "TemplateMissing" | "RenderFailed" | "PayerUnreachable" | "NeedsPerson" | "ValidationFailed" | "InternalError";
   WorkflowJob: { JobNum: number; JobType: string; Name: string; Description?: string | null; ClinicNum?: number | null; Enabled: boolean; Trigger: Schemas["WorkflowTrigger"]; TriggerFrom?: "Job" | "Practice"; Settings: Record<string, unknown>; StartAt: string; State: Schemas["WorkflowJobState"]; LastRunNum?: number | null; LastRunAt?: string | null; LastRunState?: Schemas["WorkflowRunState"] | null; NextRunAt?: string | null; Availability?: Schemas["WorkflowJobTypeAvailability"]; DateTimeCreated?: string; DateTimeModified?: string; ModifiedByUserNum?: number | null; ActsAsUserNum?: number | null };
@@ -1454,6 +1471,7 @@ export interface Operations {
   arriveAppointment: { Path: { AptNum: number }; Body: { DateTime?: string | null }; Answer: Schemas["Appointment"] };
   assignClaimTrackings: { Body: { ClaimNums: Array<number>; UserNum: number }; Answer: Schemas["ClaimTrackingList"] };
   assignCommCallNumber: { Path: { CallNum: number }; Body: { Phone: string }; Answer: Schemas["CommCall"] };
+  assignInsVerifies: { Body: { InsVerifyNums: Array<number>; UserNum?: number | null; DefNum?: number | null; Note?: string }; Answer: Schemas["InsVerifyCount"] };
   attachClaimsToClaimPayment: { Path: { ClaimPaymentNum: number }; Body: { ClaimNums: Array<number> }; Answer: Schemas["ClaimPayment"] };
   attachEob: { Body: FormData; Answer: Schemas["EobAttach"] };
   attachEraClaim: { Path: { EtransNum: number }; Body: { ClpSegmentIndex: number; ClaimNum: number; ClaimIdentifier?: string | null }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -1484,7 +1502,9 @@ export interface Operations {
   cleanUpFeeScheds: { Answer: Schemas["FeeSchedCount"] };
   clearBlockouts: { Body: { SchedDate: string; OperatoryNum?: number | null; ClinicNum?: number | null }; Answer: Schemas["ScheduleChangeCount"] };
   clearClockEventCalculations: { Body: { DateStart: string; DateEnd: string; EmployeeNums: Array<number>; Which: "Manual" | "Auto" }; Answer: Schemas["ClockEventsCleared"] };
+  clearExpiredInsVerifies: { Answer: Schemas["InsVerifyCount"] };
   clearOldTransactionTexts: { Body: { Mode: "Check" | "Fix"; NumberExpected?: number | null }; Answer: Schemas["OldTransactionTextsResult"] };
+  clearSchedules: { Body: { DateStart: string; DateEnd: string; View?: Schemas["ScheduleWeekView"]; ProvNums?: Array<number>; EmployeeNums?: Array<number>; IncludePracticeNotes?: boolean; IncludeClinicNotes?: boolean; ClinicNum?: number | null }; Answer: Schemas["ScheduleChangeCount"] };
   clearTCodes: { Body?: { IsRunEntered?: boolean }; Answer: { CountDeleted: number; CountMoved: number } };
   closePaidPayPlans: { Body: { OlderPlans?: boolean; InsurancePlans?: boolean; AfterPayPlanNum?: number }; Answer: Schemas["PayPlansClosed"] };
   combineCarriers: { Path: { CarrierNum: number }; Body: { CarrierNums: Array<number> }; Answer: Schemas["CarrierCombineResult"] };
@@ -1498,6 +1518,7 @@ export interface Operations {
   copyAlertCategory: { Path: { AlertCategoryNum: number }; Answer: Schemas["AlertCategory"] };
   copyApptView: { Path: { ApptViewNum: number }; Body: { Description?: string; View?: Schemas["ApptViewSave"] }; Answer: Schemas["ApptView"] };
   copyBlockouts: { Body: { ApptViewNum?: number | null; ClinicNum?: number | null; DateStart: string; DateEnd: string; DateTo: string; Repeat?: number; IncludeWeekends?: boolean; ReplaceExisting?: boolean }; Answer: Schemas["ScheduleChangeCount"] };
+  copySchedules: { Body: { DateStart: string; DateEnd: string; DateTo: string; Repeat?: number | null; View?: Schemas["ScheduleWeekView"]; ProvNums?: Array<number>; EmployeeNums?: Array<number>; IncludePracticeNotes?: boolean; IncludeClinicNotes?: boolean; ClinicNum?: number | null; ReplaceExisting?: boolean; WarnOverlap?: boolean; Answers?: Schemas["ScheduleAnswers"] }; Answer: Schemas["ScheduleChangeCount"] };
   copyTask: { Path: { TaskNum: number }; Body: Schemas["TaskCopy"]; Answer: Schemas["TaskSaved"] };
   copyUserod: { Path: { UserNum: number }; Body: { UserName: string; PasswordHash?: Schemas["UserodPasswordHash"]; IsStrong?: boolean; IsPasswordResetRequired?: boolean }; Answer: Schemas["UserodSaved"] };
   countCodeSystemCodes: { Answer: { Items: Array<{ CodeSystemName: "CDCREC" | "CDT" | "CPT" | "CVX" | "HCPCS" | "ICD9CM" | "ICD10CM" | "LOINC" | "RXNORM" | "SNOMEDCT" | "SOP"; Count: number }> } };
@@ -1859,6 +1880,8 @@ export interface Operations {
   getRxPat: { Path: { RxNum: number }; Answer: Schemas["RxPat"] };
   getRxPatEdit: { Path: { RxNum: number }; Answer: Schemas["RxPatEditWindow"] };
   getScheduleBlock: { Path: { ScheduleNum: number }; Answer: Schemas["ScheduleBlock"] };
+  getScheduleDay: { Query?: { SchedDate?: string; ProvNums?: Array<number>; EmployeeNums?: Array<number>; ClinicNum?: number }; Answer: Schemas["ScheduleDay"] };
+  getScheduleMonth: { Query: { DateFrom: string; DateTo: string; ProvNums?: Array<number>; EmployeeNums?: Array<number>; WithPracticeNotes?: boolean; WithClinicNotes?: boolean; ClinicNum?: number; InClinicOnly?: boolean }; Answer: Schemas["ScheduleMonth"] };
   getSchedulingRelease: { Path: { ReleaseNum: number }; Answer: Schemas["SchedulingRelease"] };
   getSettingValues: { Query: { Part: Schemas["SystemSettingsPart"] }; Answer: Schemas["SystemSettingValues"] };
   getSettingsCatalog: { Query?: { Part?: Schemas["SystemSettingsPart"] }; Answer: Schemas["SystemSettingList"] };
@@ -1978,6 +2001,8 @@ export interface Operations {
   listIcd10s: { Query?: { Offset?: number; Limit?: number; Icd10Code?: string; Search?: string; Icd10Codes?: Array<string> }; Answer: Schemas["Icd10List"] };
   listImageAdjustPresets: { Query?: { Offset?: number; Limit?: number; IsHidden?: boolean }; Answer: Schemas["ImageAdjustPresetList"] };
   listInsPlansShown: { Query?: { CarrierName?: string; CarrierNameNot?: string; EmpName?: string; GroupName?: string; GroupNum?: string; PlanNumHas?: string; TrojanID?: string; WithHidden?: boolean; PlanType?: "CategoryPercentage" | "PpoPercentage" | "FlatCopay" | "Capitation"; FeeSchedType?: Schemas["FeeScheduleType"]; FeeSchedNum?: number; FeeSchedNumNot?: number; CodeNum?: number; OrderBy?: "Carrier" | "Employer"; Offset?: number; Limit?: number }; Answer: Schemas["InsPlansShown"] };
+  listInsVerifyHists: { Query?: { Offset?: number; Limit?: number; InsVerifyNum?: number; VerifyType?: Schemas["VerifyTypes"]; FKey?: number; VerifyUserNum?: number; DateFrom?: string; DateTo?: string }; Answer: Schemas["InsVerifyHistList"] };
+  listInsVerifyWorklist: { Query?: { DateFrom?: string; DateTo?: string; ClinicNum?: number; UserNum?: number; VerifyType?: Schemas["VerifyTypes"]; DefNum?: number; ClinicNums?: Array<number>; Regions?: Array<number>; CarrierNums?: Array<number>; Filing?: "Standard" | "Medicaid"; PastDue?: boolean; DateFromMedicaid?: string; DateToMedicaid?: string; PatientEnrollmentDays?: number; BenefitEligibilityDays?: number; PatientEnrollmentDaysMedicaid?: number; BenefitEligibilityDaysMedicaid?: number }; Answer: Schemas["InsVerifyWorklist"] };
   listInsurancePayments: { Query: { DateFrom: string; DateTo: string; ClinicNum?: number; PayGroup?: number; ItemsBefore?: string }; Answer: Schemas["InsurancePaymentList"] };
   listInterventions: { Query?: { Offset?: number; Limit?: number; PatNum?: number; CodeSet?: Schemas["InterventionCodeSet"]; ProvNum?: number; CodeValue?: string; DateFrom?: string; DateTo?: string }; Answer: Schemas["InterventionList"] };
   listLabCases: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; PatNum?: number; LaboratoryNum?: number; AptNum?: number; PlannedAptNum?: number; ProvNum?: number; DueFrom?: string; DueTo?: string; Open?: boolean }; Answer: Schemas["LabCaseList"] };
@@ -2053,6 +2078,7 @@ export interface Operations {
   listUserods: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; UserName?: string; IsHidden?: boolean; EmployeeNum?: number; ProvNum?: number; UserGroupNum?: number }; Answer: Schemas["UserodList"] };
   listVaccinePats: { Query?: { Offset?: number; Limit?: number; PatNum?: number; VaccineDefNum?: number; CompletionStatus?: Schemas["VaccineCompletionStatus"]; DateFrom?: string; DateTo?: string; Parts?: Array<"Observations"> }; Answer: Schemas["VaccinePatList"] };
   listWorkflowAlerts: { Query?: { State?: Schemas["WorkflowAlertState"]; ForCaller?: boolean; Kind?: Schemas["WorkflowAlertKind"]; Severity?: Schemas["WorkflowAlertSeverity"]; JobNum?: number; ProvNum?: number; ClinicNum?: number; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["WorkflowAlertList"] };
+  listWorkflowFrequencyChecks: { Query?: { PatNum?: number; AptNum?: number; DateFrom?: string; DateTo?: string; Offset?: number; Limit?: number }; Answer: Schemas["WorkflowFrequencyCheckList"] };
   listWorkflowHistory: { Query: { PatNum: number; JobNum?: number; Outcome?: Schemas["WorkflowItemOutcome"]; From?: string; To?: string; Offset?: number; Limit?: number }; Answer: Schemas["WorkflowRunItemList"] };
   listWorkflowJobTypes: { Query?: { Category?: Schemas["WorkflowJobCategory"]; Availability?: Schemas["WorkflowJobTypeAvailability"] }; Answer: Schemas["WorkflowJobTypeList"] };
   listWorkflowJobs: { Query?: { JobType?: string; Enabled?: boolean; State?: Schemas["WorkflowJobState"]; ClinicNum?: number; DateTStamp?: string; Offset?: number; Limit?: number }; Answer: Schemas["WorkflowJobList"] };
@@ -2112,6 +2138,7 @@ export interface Operations {
   printRxPats: { Body: { RxNums: Array<number> }; Answer: { Items: Array<Schemas["RxPat"]>; Skipped: Array<number> } };
   punchClockEvent: { Body: { PunchKey: string; EmployeeNum: number; Punch: "In" | "Break" | "Lunch" | "Home"; IsWorkingHome?: boolean; ClinicNum?: number | null; DateTime?: string; IsLate?: boolean; PressedByUserNum?: number; GiveUp?: boolean }; Answer: Schemas["ClockEventPunched"] };
   putCommContactInInbox: { Body: { ContactNum: number; Note: string }; Answer: Schemas["CommInboxItem"] };
+  readWorkflowFrequencyCheck: { Path: { AptNum: number }; Body?: { PlanNum?: number | null }; Answer: Schemas["WorkflowFrequencyCheck"] };
   reassignPrimaryProviders: { Body: { From: Array<number>; Run?: boolean; Patients?: Array<{ PatNum: number; PriProv: number; SeenMost: number }> }; Answer: Schemas["PatientProviderChanges"] };
   rebuildPatientPhoneIndex: { Answer: undefined };
   recalculateDroppedPlanEstimates: { Body: { Mode: "Check" | "Fix"; NumberExpected?: number | null }; Answer: Schemas["DroppedPlanEstimatesResult"] };
@@ -2204,6 +2231,7 @@ export interface Operations {
   saveProcedure: { Path: { ProcNum: number }; Body: { Procedure?: Schemas["ProcedureUpdate"]; Note?: string; ProcNoteNumSeen?: number; MergeChoice?: Schemas["ProcNoteMergeChoice"]; ProcNoteNumMerged?: number; NoteMerged?: string; ConfirmSignaturesCleared?: boolean; Signature?: Schemas["ProcNoteSignature"]; IsLocked?: boolean; NoBillIns?: boolean; IsNoBillInsOwnOnly?: boolean; LabFees?: Array<number>; IsQuickAdd?: boolean; IsFeeTyped?: boolean; ClaimNumsSeen?: Array<number>; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["Procedure"] };
   saveProcedureNote: { Path: { ProcNum: number }; Body: { Note: string; AppendNote?: boolean; ProcNoteNumSeen?: number; MergeChoice?: Schemas["ProcNoteMergeChoice"]; ProcNoteNumMerged?: number; NoteMerged?: string; ConfirmSignaturesCleared?: boolean; Signature?: Schemas["ProcNoteSignature"]; DeviceSignature?: Schemas["ProcNoteDeviceSignature"]; AppendedAt?: string }; Answer: Schemas["ProcNoteSaved"] };
   saveProvider: { Body: Schemas["ProviderSaveRequest"]; Answer: Schemas["ProviderSaved"] };
+  saveScheduleDay: { Body: { SchedDate: string; ProvNums?: Array<number>; EmployeeNums?: Array<number>; ClinicNum?: number | null; Items: Array<Schemas["ScheduleDayItem"]>; Answers?: Schemas["ScheduleAnswers"] }; Answer: Schemas["ScheduleDay"] };
   saveSheet: { Body: Schemas["SheetSave"]; Answer: Schemas["SheetWhole"] };
   saveSupply: { Body: Schemas["SupplySave"]; Answer: Schemas["SupplySaved"] };
   saveSupplyCountLine: { Body: { SupplyCountNum?: number | null; SupplyNum: number; SupplyLotNum?: number | null; LotNumber?: string; DateExpiry?: string | null; QtyCounted: number; IsAdded?: boolean }; Answer: Schemas["SupplyCountLine"] };
@@ -2374,6 +2402,7 @@ export interface Operations {
   uploadDocumentFile: { Body: FormData; Answer: Schemas["DocumentFileStored"] };
   uploadEmailAttach: { Body: FormData; Answer: Schemas["EmailAttachFileStored"] };
   validateClaims: { Body: { ClaimNums: Array<number>; ClearinghouseNum?: number }; Answer: Schemas["ClaimValidationList"] };
+  verifyInsVerify: { Path: { InsVerifyNum: number }; Body: { DateLastVerified?: string; DefNum?: number | null; Note?: string; AptNum?: number | null; AppointmentScheduledDays?: number | null; PatientEnrollmentDays?: number | null; BenefitEligibilityDays?: number | null }; Answer: Schemas["InsVerify"] };
   waitClaimSeatHold: { Path: { ClaimNum: number }; Answer: Schemas["Claim"] };
   zeroOutClaims: { Body: { ClaimNums: Array<number> }; Answer: undefined };
 }
@@ -2394,6 +2423,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   arriveAppointment: ["POST", "/appointments/{AptNum}/Arrive"],
   assignClaimTrackings: ["POST", "/claimtrackings/Assign"],
   assignCommCallNumber: ["POST", "/comm/calls/{CallNum}/AssignNumber"],
+  assignInsVerifies: ["POST", "/insverifies/Assign"],
   attachClaimsToClaimPayment: ["POST", "/claimpayments/{ClaimPaymentNum}/Attach"],
   attachEob: ["POST", "/eobattaches/Files"],
   attachEraClaim: ["POST", "/etranss/{EtransNum}/AttachClaim"],
@@ -2424,7 +2454,9 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   cleanUpFeeScheds: ["POST", "/feescheds/CleanUp"],
   clearBlockouts: ["POST", "/schedules/ClearBlockouts"],
   clearClockEventCalculations: ["POST", "/clockevents/ClearCalculations"],
+  clearExpiredInsVerifies: ["POST", "/insverifies/ClearExpired"],
   clearOldTransactionTexts: ["POST", "/databasemaintenances/OldTransactionTexts"],
+  clearSchedules: ["POST", "/schedules/Clear"],
   clearTCodes: ["POST", "/procedurecodes/ClearTCodes"],
   closePaidPayPlans: ["POST", "/payplans/ClosePaid"],
   combineCarriers: ["POST", "/carriers/{CarrierNum}/Combine"],
@@ -2438,6 +2470,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   copyAlertCategory: ["POST", "/alertcategories/{AlertCategoryNum}/Copy"],
   copyApptView: ["POST", "/apptviews/{ApptViewNum}/Copy"],
   copyBlockouts: ["POST", "/schedules/CopyBlockouts"],
+  copySchedules: ["POST", "/schedules/Copy"],
   copyTask: ["POST", "/tasks/{TaskNum}/Copy"],
   copyUserod: ["POST", "/userods/{UserNum}/Copy"],
   countCodeSystemCodes: ["GET", "/codesystems/Counts"],
@@ -2799,6 +2832,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getRxPat: ["GET", "/rxpats/{RxNum}"],
   getRxPatEdit: ["GET", "/rxpats/{RxNum}/EditData"],
   getScheduleBlock: ["GET", "/schedules/{ScheduleNum}/Block"],
+  getScheduleDay: ["GET", "/schedules/Day"],
+  getScheduleMonth: ["GET", "/schedules/Period"],
   getSchedulingRelease: ["GET", "/scheduling/releases/{ReleaseNum}"],
   getSettingValues: ["GET", "/settings/values"],
   getSettingsCatalog: ["GET", "/settings/catalog"],
@@ -2918,6 +2953,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listIcd10s: ["GET", "/icd10s"],
   listImageAdjustPresets: ["GET", "/imageadjustpresets"],
   listInsPlansShown: ["GET", "/insplans/Shown"],
+  listInsVerifyHists: ["GET", "/insverifyhists"],
+  listInsVerifyWorklist: ["GET", "/insverifies/Worklist"],
   listInsurancePayments: ["GET", "/claimpayments/List"],
   listInterventions: ["GET", "/interventions"],
   listLabCases: ["GET", "/labcases"],
@@ -2993,6 +3030,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listUserods: ["GET", "/userods"],
   listVaccinePats: ["GET", "/vaccinepats"],
   listWorkflowAlerts: ["GET", "/workflow/alerts"],
+  listWorkflowFrequencyChecks: ["GET", "/workflow/frequencychecks"],
   listWorkflowHistory: ["GET", "/workflow/history"],
   listWorkflowJobTypes: ["GET", "/workflow/jobtypes"],
   listWorkflowJobs: ["GET", "/workflow/jobs"],
@@ -3052,6 +3090,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   printRxPats: ["POST", "/rxpats/Print"],
   punchClockEvent: ["POST", "/clockevents/Punch"],
   putCommContactInInbox: ["POST", "/comm/inbox"],
+  readWorkflowFrequencyCheck: ["POST", "/workflow/frequencychecks/{AptNum}/Read"],
   reassignPrimaryProviders: ["POST", "/patients/ReassignPrimaryProviders"],
   rebuildPatientPhoneIndex: ["POST", "/patients/RebuildPhoneIndex"],
   recalculateDroppedPlanEstimates: ["POST", "/databasemaintenances/DroppedPlanEstimates"],
@@ -3144,6 +3183,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveProcedure: ["POST", "/procedurelogs/{ProcNum}/Save"],
   saveProcedureNote: ["POST", "/procedurelogs/{ProcNum}/Note"],
   saveProvider: ["POST", "/providers/Save"],
+  saveScheduleDay: ["POST", "/schedules/SaveDay"],
   saveSheet: ["POST", "/sheets/Save"],
   saveSupply: ["POST", "/supplies/Save"],
   saveSupplyCountLine: ["POST", "/supplycountlines/Save"],
@@ -3314,6 +3354,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   uploadDocumentFile: ["POST", "/documents/Files"],
   uploadEmailAttach: ["POST", "/emailattaches/Files"],
   validateClaims: ["POST", "/claims/Validate"],
+  verifyInsVerify: ["POST", "/insverifies/{InsVerifyNum}/Verify"],
   waitClaimSeatHold: ["POST", "/claims/{ClaimNum}/WaitForSeat"],
   zeroOutClaims: ["POST", "/claims/ZeroOut"],
 };

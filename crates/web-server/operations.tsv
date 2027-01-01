@@ -12,6 +12,7 @@ POST	/tasklists/{TaskListNum}/Archive	archiveTaskList	save
 POST	/appointments/{AptNum}/Arrive	arriveAppointment	save
 POST	/claimtrackings/Assign	assignClaimTrackings	save
 POST	/comm/calls/{CallNum}/AssignNumber	assignCommCallNumber	save
+POST	/insverifies/Assign	assignInsVerifies	save
 POST	/claimpayments/{ClaimPaymentNum}/Attach	attachClaimsToClaimPayment	save
 POST	/eobattaches/Files	attachEob	file
 POST	/etranss/{EtransNum}/AttachClaim	attachEraClaim	save
@@ -42,7 +43,9 @@ POST	/databasemaintenances/NotesWhiteSpace	cleanNotesWhiteSpace	save
 POST	/feescheds/CleanUp	cleanUpFeeScheds	save
 POST	/schedules/ClearBlockouts	clearBlockouts	save
 POST	/clockevents/ClearCalculations	clearClockEventCalculations	save
+POST	/insverifies/ClearExpired	clearExpiredInsVerifies	save
 POST	/databasemaintenances/OldTransactionTexts	clearOldTransactionTexts	save
+POST	/schedules/Clear	clearSchedules	save
 POST	/procedurecodes/ClearTCodes	clearTCodes	save
 POST	/payplans/ClosePaid	closePaidPayPlans	save
 POST	/carriers/{CarrierNum}/Combine	combineCarriers	save
@@ -56,6 +59,7 @@ POST	/diseases/{DiseaseNum}/Convert	convertPatientProblem	save
 POST	/alertcategories/{AlertCategoryNum}/Copy	copyAlertCategory	save
 POST	/apptviews/{ApptViewNum}/Copy	copyApptView	save
 POST	/schedules/CopyBlockouts	copyBlockouts	save
+POST	/schedules/Copy	copySchedules	save
 POST	/tasks/{TaskNum}/Copy	copyTask	save
 POST	/userods/{UserNum}/Copy	copyUserod	save
 GET	/codesystems/Counts	countCodeSystemCodes	read
@@ -417,6 +421,8 @@ GET	/reportruns/{RunId}	getReportRun	read
 GET	/rxpats/{RxNum}	getRxPat	read
 GET	/rxpats/{RxNum}/EditData	getRxPatEdit	read
 GET	/schedules/{ScheduleNum}/Block	getScheduleBlock	read
+GET	/schedules/Day	getScheduleDay	read
+GET	/schedules/Period	getScheduleMonth	read
 GET	/scheduling/releases/{ReleaseNum}	getSchedulingRelease	read
 GET	/settings/values	getSettingValues	read
 GET	/settings/catalog	getSettingsCatalog	read
@@ -536,6 +542,8 @@ GET	/icd9s	listICD9s	read
 GET	/icd10s	listIcd10s	read
 GET	/imageadjustpresets	listImageAdjustPresets	read
 GET	/insplans/Shown	listInsPlansShown	read
+GET	/insverifyhists	listInsVerifyHists	read
+GET	/insverifies/Worklist	listInsVerifyWorklist	read
 GET	/claimpayments/List	listInsurancePayments	read
 GET	/interventions	listInterventions	read
 GET	/labcases	listLabCases	read
@@ -611,6 +619,7 @@ GET	/userodapptviews	listUserodApptViews	read
 GET	/userods	listUserods	read
 GET	/vaccinepats	listVaccinePats	read
 GET	/workflow/alerts	listWorkflowAlerts	read
+GET	/workflow/frequencychecks	listWorkflowFrequencyChecks	read
 GET	/workflow/history	listWorkflowHistory	read
 GET	/workflow/jobtypes	listWorkflowJobTypes	read
 GET	/workflow/jobs	listWorkflowJobs	read
@@ -670,6 +679,7 @@ GET	/clearinghouse/mailings/Print	printClearinghouseMailings	read
 POST	/rxpats/Print	printRxPats	save
 POST	/clockevents/Punch	punchClockEvent	save
 POST	/comm/inbox	putCommContactInInbox	save
+POST	/workflow/frequencychecks/{AptNum}/Read	readWorkflowFrequencyCheck	save
 POST	/patients/ReassignPrimaryProviders	reassignPrimaryProviders	save
 POST	/patients/RebuildPhoneIndex	rebuildPatientPhoneIndex	save
 POST	/databasemaintenances/DroppedPlanEstimates	recalculateDroppedPlanEstimates	save
@@ -762,6 +772,7 @@ POST	/procbuttons/Save	saveProcButton	save
 POST	/procedurelogs/{ProcNum}/Save	saveProcedure	save
 POST	/procedurelogs/{ProcNum}/Note	saveProcedureNote	save
 POST	/providers/Save	saveProvider	save
+POST	/schedules/SaveDay	saveScheduleDay	save
 POST	/sheets/Save	saveSheet	save
 POST	/supplies/Save	saveSupply	save
 POST	/supplycountlines/Save	saveSupplyCountLine	save
@@ -932,5 +943,6 @@ PUT	/zipcodes/{ZipCodeNum}	updateZipCode	save
 POST	/documents/Files	uploadDocumentFile	file
 POST	/emailattaches/Files	uploadEmailAttach	file
 POST	/claims/Validate	validateClaims	save
+POST	/insverifies/{InsVerifyNum}/Verify	verifyInsVerify	save
 POST	/claims/{ClaimNum}/WaitForSeat	waitClaimSeatHold	save
 POST	/claims/ZeroOut	zeroOutClaims	save

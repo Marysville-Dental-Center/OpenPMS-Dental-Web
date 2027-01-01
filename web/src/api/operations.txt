@@ -12,6 +12,7 @@ archiveTaskList
 arriveAppointment
 assignClaimTrackings
 assignCommCallNumber
+assignInsVerifies
 attachClaimsToClaimPayment
 attachEob
 attachEraClaim
@@ -42,7 +43,9 @@ cleanNotesWhiteSpace
 cleanUpFeeScheds
 clearBlockouts
 clearClockEventCalculations
+clearExpiredInsVerifies
 clearOldTransactionTexts
+clearSchedules
 clearTCodes
 closePaidPayPlans
 combineCarriers
@@ -56,6 +59,7 @@ convertPatientProblem
 copyAlertCategory
 copyApptView
 copyBlockouts
+copySchedules
 copyTask
 copyUserod
 countCodeSystemCodes
@@ -417,6 +421,8 @@ getReportRun
 getRxPat
 getRxPatEdit
 getScheduleBlock
+getScheduleDay
+getScheduleMonth
 getSchedulingRelease
 getSettingValues
 getSettingsCatalog
@@ -536,6 +542,8 @@ listICD9s
 listIcd10s
 listImageAdjustPresets
 listInsPlansShown
+listInsVerifyHists
+listInsVerifyWorklist
 listInsurancePayments
 listInterventions
 listLabCases
@@ -611,6 +619,7 @@ listUserodApptViews
 listUserods
 listVaccinePats
 listWorkflowAlerts
+listWorkflowFrequencyChecks
 listWorkflowHistory
 listWorkflowJobTypes
 listWorkflowJobs
@@ -670,6 +679,7 @@ printClearinghouseMailings
 printRxPats
 punchClockEvent
 putCommContactInInbox
+readWorkflowFrequencyCheck
 reassignPrimaryProviders
 rebuildPatientPhoneIndex
 recalculateDroppedPlanEstimates
@@ -762,6 +772,7 @@ saveProcButton
 saveProcedure
 saveProcedureNote
 saveProvider
+saveScheduleDay
 saveSheet
 saveSupply
 saveSupplyCountLine
@@ -932,5 +943,6 @@ updateZipCode
 uploadDocumentFile
 uploadEmailAttach
 validateClaims
+verifyInsVerify
 waitClaimSeatHold
 zeroOutClaims
