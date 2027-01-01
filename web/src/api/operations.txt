@@ -277,8 +277,8 @@ runReport
 saveAlertCategory
 saveAppointmentEdit
 saveChartView
-saveDeposit
 saveClaimEdit
+saveDeposit
 saveImageAdjustments
 saveMedicalHistory
 savePatientEdit

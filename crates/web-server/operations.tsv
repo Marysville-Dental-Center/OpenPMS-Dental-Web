@@ -277,8 +277,8 @@ POST	/reports/{Report}/Run	runReport	read
 POST	/alertcategories/{AlertCategoryNum}/Save	saveAlertCategory	save
 POST	/appointments/SaveEdit	saveAppointmentEdit	save
 POST	/chartviews/Save	saveChartView	save
-POST	/deposits/Save	saveDeposit	save
 POST	/claims/{ClaimNum}/Save	saveClaimEdit	save
+POST	/deposits/Save	saveDeposit	save
 POST	/documents/Adjustments	saveImageAdjustments	save
 POST	/chartmodules/{PatNum}/MedicalHistory	saveMedicalHistory	save
 POST	/patients/{PatNum}/Save	savePatientEdit	save
