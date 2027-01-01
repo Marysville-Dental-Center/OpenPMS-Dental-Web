@@ -104,7 +104,7 @@ export function useMoreOf({
   const out = useOut(patNum);
   const openSign = useSign(patNum);
   const { missing } = useRights();
-  const mount = useMountOf(view);
+  const { mount } = useMountOf(view);
   const { DocNum: docNum = 0 } = view.Document;
   const own: MenuEntry[] = [
     { text: "Info", keys: "Alt+Enter", onSelect: () => openInfo({ docNum }) },

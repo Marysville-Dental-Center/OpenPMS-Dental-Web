@@ -2,6 +2,7 @@
 // What is drawn on an image or a mount, as SVG in its own pixels. After the Windows app (ControlImageDisplay.cs, DrawDrawings and DrawDrawing).
 import type { Orientation, Size } from "../../../ui/image-viewer/geometry";
 import { type Drawing, isClear, pointsOf, wordsOf } from "../changes/drawings";
+import { kindsOf } from "../changes/layers";
 import { AS_TAKEN, inkOf, LEAST, WIDE } from "./ink";
 import { type Hidden, shownDrawing } from "./masks";
 import type { ShownDrawing } from "./shownHere";
@@ -82,7 +83,7 @@ function One({ drawing, zoom, lie }: { drawing: Drawing; zoom: number; lie: Pick
   );
 }
 
-/** For who doesn't see them: "Drawn on it: 2 lines, the text "Watch this"". */
+/** For who doesn't see them: "Drawn on it: 2 lines, the text "Watch this". Found by the image analysis: 1 Calculus." */
 export function drawnWords(drawings: readonly ShownDrawing[], hidden: Hidden): string {
   const own = drawings.map(({ drawing }) => drawing).filter((one) => !one.Finding);
   const count = (is: Drawing["DrawType"], one: string, many: string) => {
@@ -97,5 +98,8 @@ export function drawnWords(drawings: readonly ShownDrawing[], hidden: Hidden): s
       .filter((one) => one.DrawType === "Text")
       .map((one) => `the text "${wordsOf(shownDrawing(one, hidden)).text}"`),
   ];
-  return parts.length > 0 ? `Drawn on it: ${parts.join(", ")}.` : "";
+  const found = kindsOf(drawings.map(({ drawing }) => drawing).filter((one) => one.Finding));
+  return [parts.length > 0 && `Drawn on it: ${parts.join(", ")}.`, found && `Found by the image analysis: ${found}.`]
+    .filter(Boolean)
+    .join(" ");
 }

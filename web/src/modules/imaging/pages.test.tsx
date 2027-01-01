@@ -250,7 +250,7 @@ test("categories, what is in them, and one document with its note and signature"
   fireEvent.click(item(/Bitewing right/));
   await screen.findByRole("heading", { name: /^Bitewing right/ });
   expect((await screen.findByRole("textbox", { name: "Note" })).textContent).toContain("between 3 and 4");
-  await within(main()).findByText("Drawn on it: 1 line.");
+  await within(main()).findByText(/^Drawn on it: 1 line\. Found by the image analysis: 1 /);
   await waitFor(() => expect(location.search).toBe("?document=912001"));
   await expectNoAxeFaults();
 
@@ -374,6 +374,30 @@ test("a mount opens its images by themselves, and the keys go through it", async
   fireEvent.keyDown(document.body, { key: "ArrowLeft" });
   await expectNoAxeFaults();
   expect(location.pathname).toBe("/images/912701");
+});
+
+test("an image of a mount says it while what is drawn on the mount isn't read, also from a link", async () => {
+  let answer = () => {};
+  instead.set("/api/v1/mounts/912/View", new Promise<void>((done) => (answer = done)));
+  start("/images/912702");
+  await screen.findByText("Reading what is drawn on its mount");
+  answer();
+  await screen.findByText(/^Drawn on it: 1 line, the text "Watch this"\./);
+  expect(screen.queryByText(/is drawn on its mount/)).toBeNull();
+});
+
+test("what is drawn on a mount can't be read: the image says so, and one can try again", async () => {
+  instead.set("/api/v1/mounts/912/View", { status: 403, code: "forbidden" });
+  start("/images/912702");
+  await screen.findByText(/^What is drawn on its mount couldn't be read, so it doesn't show here\./);
+  await expectNoAxeFaults();
+  // Nothing leaves as if nothing were drawn.
+  press("More for this image");
+  expect((await entry(/^Print/)).getAttribute("aria-disabled")).toBe("true");
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+  instead.clear();
+  press("Try again");
+  await screen.findByText(/^Drawn on it: 1 line, the text "Watch this"\./);
 });
 
 test("the viewer shows nothing of an image whose opening can't be entered", async () => {

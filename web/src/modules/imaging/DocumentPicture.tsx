@@ -28,7 +28,7 @@ import styles from "./DocumentPicture.module.css";
 import { Drawings, drawnWords } from "./drawing/Drawings";
 import { drawnOnImage, hiddenByMount } from "./drawing/shownHere";
 import { useHidden } from "./drawing/useHidden";
-import { useMountOf } from "./drawing/useMountOf";
+import { MountWords, useMountOf } from "./drawing/useMountOf";
 import { needsWindow } from "./firstWindows";
 import { useOpened } from "./full";
 import { lieInViewer, type Size } from "./layout";
@@ -140,11 +140,11 @@ function Color({ picture, ...props }: Shown & { picture: MountPicture }) {
   const { acts, menu } = usePictureMenu(props, turning);
   const tell = useTell();
   const aids = useAids();
-  const { drawn, words } = useDrawn(view, picture);
+  const { drawn, words, below } = useDrawn(view, picture);
   const why = blockedText(enhancing.blocked);
   const noDrag = `Dragging with the right button is for gray images. Of a picture in color, change brightness and contrast with the sliders of Enhance${isSmall ? ": open it large" : ""}.`;
   return (
-    <>
+    <div className={styles.picture}>
       <ZoomView
         size={picture}
         lie={lieInViewer(view.Document, picture)}
@@ -161,14 +161,16 @@ function Color({ picture, ...props }: Shown & { picture: MountPicture }) {
         <Taken picture={picture} />
       </ZoomView>
       <p className="only-read">{words}</p>
+      {below}
       {menu}
-    </>
+    </div>
   );
 }
 
 /** What is drawn on the image, and for who doesn't see it in words. */
 function useDrawn(view: View, size: Size) {
-  const mount = useMountOf(view);
+  const of = useMountOf(view);
+  const { mount } = of;
   const hidden = useHidden();
   const { width, height } = size;
   const drawings = useMemo(() => drawnOnImage(view, mount, { width, height }, AT_FIRST), [view, mount, width, height]);
@@ -179,6 +181,7 @@ function useDrawn(view: View, size: Size) {
         ? (zoom: number) => <Drawings drawings={drawings} size={size} zoom={zoom} lie={lie} />
         : undefined,
     words: drawnWords(drawings, hidden),
+    below: <MountWords {...of} />,
   };
 }
 
@@ -242,7 +245,7 @@ function Gray({ image, ...props }: Shown & { image: ViewerImage }) {
   const { filters } = look;
   const aids = useAids();
   const filtered = useMemo(() => drawnFilters(filters), [filters]);
-  const { drawn, words } = useDrawn(view, image);
+  const { drawn, words, below } = useDrawn(view, image);
   useKeys([{ keys: "O", does: "The image without what Enhance does, until the next click", run: toggleOriginal }]);
 
   const { DocNum: docNum = 0 } = view.Document;
@@ -292,6 +295,7 @@ function Gray({ image, ...props }: Shown & { image: ViewerImage }) {
         <p className="only-read">{words}</p>
         {menu}
       </div>
+      {below}
     </div>
   );
 }

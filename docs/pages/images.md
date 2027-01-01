@@ -145,7 +145,7 @@ of the image is empty and doesn't show the one before.
 **Long lists.** List and strip make only the items near the view. Tried with 500 images in one category.
 
 **What is drawn shows,** and what the image analysis has found, but for the parts of the teeth, which the Windows app hides at first too. An image in a mount shows what is drawn on the mount over its slot. What was drawn on it before it came
-into the mount doesn't show there; a line above it says so, as it shows again once the image is taken out. Mounts, photos and the small picture that comes first have the filters in them.
+into the mount doesn't show there; a line above it says so, as it shows again once the image is taken out. While the mount isn't read, or can't be, the image says that instead of showing nothing, and Print, Export and Copy wait for it. A PDF has nothing drawn on it, in neither program; a TIFF is an image like any other. Mounts, photos and the small picture that comes first have the filters in them.
 
 **Birth dates and Social Security numbers in texts.** Who may not see birth dates (`PatientDOBView`) or Social Security numbers (`PatientSSNView`) sees them masked in texts on images and mounts, as in the Windows app: on the screen, in what a
 screen reader says, and in the picture to choose from for another form. The page doesn't know the patient's own and doesn't ask for them, so it goes by the shape, and by a word before it such as DOB: every full date, nine digits written as such a number, and

@@ -66,5 +66,5 @@ test("letters are as large as in the Windows app: points of 96 to the inch", () 
       birthdate: true,
       ssn: true,
     }),
-  ).toBe('Drawn on it: 1 line, the text "Hi; there".');
+  ).toBe('Drawn on it: 1 line, the text "Hi; there". Found by the image analysis: 1 Caries - Progressed.');
 });

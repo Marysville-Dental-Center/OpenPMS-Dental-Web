@@ -38,6 +38,19 @@ export const TOOTH_PART_COLORS: readonly { name: string; color: string }[] = [
   { name: "Restoration", color: "#ffbea1" },
 ];
 
+/** How many of each kind, by the names of the switches: "2 Caries - Incipient, 1 Calculus". */
+export function kindsOf(findings: readonly Drawing[]): string {
+  const counts = new Map<string, number>();
+  for (const { Finding } of findings) {
+    const layer = [...PATHOLOGY, ...NON_PATHOLOGY, TOOTH_PARTS].find((one) =>
+      one.numbers.includes(Finding?.Layer ?? 0),
+    );
+    const name = layer?.name ?? "of another kind";
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return [...counts].map(([name, count]) => `${count} ${name}`).join(", ");
+}
+
 export interface ShownLayers {
   /** What people drew. */
   hasDrawings: boolean;
