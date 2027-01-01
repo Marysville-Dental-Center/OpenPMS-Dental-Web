@@ -421,6 +421,22 @@ test("a stored payment: Save sends its number, its version and all its splits", 
   ]);
 });
 
+test("Surcharge Fee: shown where there is one, and no number is refused", async () => {
+  window = stored();
+  window = { ...window, Payment: { ...window.Payment, MerchantFee: 1.5 } } as typeof window;
+  open("/payments/7");
+  const fee = (await screen.findByLabelText("Surcharge Fee")) as HTMLInputElement;
+  expect(fee.value).toBe("1.50");
+  type(fee, "a lot");
+  press("Save");
+  expect(await screen.findByText("Please enter a valid amount for 'Surcharge Fee'.")).toBeTruthy();
+  expect(sent).toHaveLength(0);
+  type(fee, "2");
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body).toMatchObject({ PayNum: 7, MerchantFee: 2 });
+});
+
 test("changed by somebody else meanwhile: what was typed stays, and one sees it", async () => {
   window = stored();
   open("/payments/7");

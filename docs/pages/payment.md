@@ -52,7 +52,7 @@ What only the account knows is asked by the API (409 `question`): a charge that 
 
 | Part | |
 |---|---|
-| Payment | Payment Type, Amount (one begins there), Payment Date, Paid By, Clinic, Check #, Bank-Branch, Note, Entry Date. Who paid can be chosen for a new payment; in the Windows app it is fixed. "Prefer this patient" pays the payer's own charges first |
+| Payment | Payment Type, Amount (one begins there), Payment Date, Paid By, Clinic, Check #, Bank-Branch, Note, Entry Date. Surcharge Fee with PayConnect where the clinic charges one, and on a payment that has one; that of a card company is not changed. Who paid can be chosen for a new payment; in the Windows app it is fixed. "Prefer this patient" pays the payer's own charges first |
 | The collection agency | With Transworld enabled and the guarantor in collections (`IsGuarantorInCollections` of `getNewAdjustmentEdit`; the payment's own window doesn't say it), one answers whom the money is from before Save (`IsFromCollections`) |
 | Splits | Outstanding or Treat Plan, Group By None, Provider, Clinic and Provider, and a filter. A check mark pays a charge as far as the money goes; an amount pays a part. **AmtEnd** is what is left before this payment. Below stand the splits that are on no charge |
 | Edit Payment Split | Beside the list: patient, provider, amount, unearned type, clinic, another family, payment plan, and what it is attached to, with what remains there. Its Save changes the page; nothing is stored before the page is saved |

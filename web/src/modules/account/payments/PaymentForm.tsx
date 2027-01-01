@@ -8,6 +8,7 @@ import { ApiError } from "../../../api/client";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { later } from "../../../app/later";
+import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useUnsaved } from "../../../app/panel";
 import { isCancelled } from "../../../app/questions";
@@ -49,6 +50,7 @@ import {
   paymentFault,
   paymentTypes,
   storedFields,
+  surchargeField,
   type Fields as Typed,
   withRest,
 } from "./payment-save";
@@ -197,6 +199,8 @@ export function PaymentForm({
     if (end?.address) router.history.replace(end.address);
   }, [end, router]);
 
+  const properties = useLists("ProgramProperties").lists?.ProgramProperties;
+  const surcharge = surchargeField(stored, fields, lists, properties);
   const proposeFor = (amount: Cents, by: Payer, prefers: boolean) => {
     if (!isOwn && !isAllocating)
       setTypedSplits(propose({ amount, payer: by, charges: Charges, first, prefersPayer: prefers }, lists));
@@ -277,7 +281,8 @@ export function PaymentForm({
   const ready = (): string | ReturnType<typeof paymentBody> => {
     const all = withRest(fields, splits, payer, lists);
     const fault =
-      (wrong.size > 0 && "Please fix data entry errors first.") ||
+      (surcharge && wrong.has("surcharge") && "Please enter a valid amount for 'Surcharge Fee'.") ||
+      ([...wrong].some((field) => field !== "surcharge") && "Please fix data entry errors first.") ||
       (asksSource && source === null && "Please choose whom the payment is from.") ||
       paymentFault(fields, all, lists, { today });
     if (fault) return fault;
@@ -557,6 +562,17 @@ export function PaymentForm({
                 readOnly={isLocked}
                 onChange={(BankBranch) => change({ BankBranch })}
               />
+              {surcharge && (
+                <MoneyField
+                  label="Surcharge Fee"
+                  value={fields.surcharge}
+                  readOnly={isLocked || surcharge.readOnly}
+                  onChange={(amount, fault) => {
+                    note("surcharge", fault);
+                    if (fault === null) change({ surcharge: amount ?? 0 });
+                  }}
+                />
+              )}
               <div className={styles.note}>
                 <NoteField
                   label="Note"

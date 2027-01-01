@@ -22,6 +22,8 @@ export interface Fields {
   ClinicNum: number;
   CheckNum: string;
   BankBranch: string;
+  /** Surcharge Fee, of a payment that no card company has. */
+  surcharge: Cents;
   PayNote: string;
   /** Income transfer: money goes from one split to another. */
   isTransfer: boolean;
@@ -42,6 +44,7 @@ export const newFields = (today: Day, lists: Lists, ClinicNum: number): Fields =
   ClinicNum,
   CheckNum: "",
   BankBranch: "",
+  surcharge: 0,
   PayNote: "",
   isTransfer: false,
 });
@@ -53,6 +56,7 @@ export const storedFields = (stored: Schemas["Payment"]): Fields => ({
   ClinicNum: stored.ClinicNum ?? 0,
   CheckNum: stored.CheckNum ?? "",
   BankBranch: stored.BankBranch ?? "",
+  surcharge: cents(stored.MerchantFee),
   PayNote: stored.PayNote ?? "",
   isTransfer: !stored.PayType,
 });
@@ -67,6 +71,35 @@ export function withRest(fields: Fields, splits: readonly Split[], payer: Payer,
   return fields.isTransfer || left <= 0
     ? splits
     : [...splits, freeSplit({ ...payer, ClinicNum: fields.ClinicNum }, left, lists)];
+}
+
+interface Property {
+  ProgramNum?: number | null | undefined;
+  PropertyDesc?: string | undefined;
+  PropertyValue?: string | null | undefined;
+  ClinicNum?: number | null | undefined;
+}
+const isSurcharge = "PayConnect2.0 Integration Type: 0 for normal, 1 for surcharge";
+/**
+ * Surcharge Fee: with PayConnect where the clinic charges one, and on every payment that has one. A card company's own is not changed, nor
+ * that of a payment that was voided.
+ */
+export function surchargeField(
+  stored: Schemas["Payment"] | null | undefined,
+  { isTransfer, ClinicNum }: Pick<Fields, "isTransfer" | "ClinicNum">,
+  lists: Lists,
+  properties: readonly Property[] = [],
+): { readOnly: boolean } | undefined {
+  const program = lists.all("Programs").find((one) => one.ProgName === "PayConnect" && one.Enabled);
+  const settingOf = (name: string) => {
+    const all = properties.filter((one) => one.ProgramNum === program?.ProgramNum && one.PropertyDesc === name);
+    const own = all.find((one) => (one.ClinicNum ?? 0) === (lists.hasClinics ? ClinicNum : 0));
+    return (own ?? all.find((one) => !one.ClinicNum))?.PropertyValue;
+  };
+  const isCharged = program !== undefined && settingOf("Program Version") === "2" && settingOf(isSurcharge) === "1";
+  if (isTransfer || (!isCharged && !(cents(stored?.MerchantFee) > 0))) return undefined;
+  const isOfCard = Boolean(stored?.PaymentSource && stored.PaymentSource !== "None");
+  return { readOnly: isOfCard || Boolean(stored?.PayNote?.toLowerCase().includes("void")) };
 }
 
 /** In the order and the words of the Windows app. What only the account knows, the API asks. */
@@ -115,6 +148,7 @@ export function paymentBody(
   splits: readonly Split[],
   { isFromCollections = false } = {},
 ): Body {
+  const isOfCard = Boolean(stored?.PaymentSource && stored.PaymentSource !== "None");
   const isOfTransfer = fields.isTransfer || (fields.amount === 0 && !fields.PayType);
   return {
     ...(stored?.PayNum && { PayNum: stored.PayNum }),
@@ -125,6 +159,7 @@ export function paymentBody(
     PayAmt: toDollars(fields.amount),
     CheckNum: fields.CheckNum,
     BankBranch: fields.BankBranch,
+    ...(!isOfCard && fields.surcharge !== cents(stored?.MerchantFee) && { MerchantFee: toDollars(fields.surcharge) }),
     PayNote: fields.PayNote,
     ...(isFromCollections && { IsFromCollections: true }),
     Splits: splits.filter((one) => stored || one.amount !== 0).map(splitBody),

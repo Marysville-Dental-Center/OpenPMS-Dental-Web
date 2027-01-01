@@ -11,6 +11,7 @@ import {
   paymentFault,
   planOverpayment,
   storedFields,
+  surchargeField,
   withRest,
 } from "./payment-save";
 import { propose, splitOn, storedSplits } from "./splits";
@@ -137,4 +138,24 @@ test("after a save the family's balance, when the account came with the answer",
   expect(saved({ Result: "Failed" })).toBe("");
   expect(saved({ Body: { ...Body, IsFamily: false } })).toBe("");
   expect(balanceSaved({}, lists)).toBe("");
+});
+
+test("Surcharge Fee: with PayConnect where the clinic charges one; a card company's own stays", () => {
+  const surcharging = listsOf({ Programs: [{ ProgramNum: 9, ProgName: "PayConnect", Enabled: true }] } as never);
+  const property = (PropertyDesc: string, PropertyValue: string) => ({
+    ProgramNum: 9,
+    PropertyDesc,
+    PropertyValue,
+    ClinicNum: null,
+  });
+  const kind = "PayConnect2.0 Integration Type: 0 for normal, 1 for surcharge";
+  const on = [property("Program Version", "2"), property(kind, "1")];
+  const field = (...given: [Parameters<typeof surchargeField>[0], Partial<Fields>?, typeof on?]) =>
+    surchargeField(given[0], fields(given[1]), surcharging, given[2] ?? []);
+  expect(field(null)).toBeUndefined();
+  expect(field(null, {}, on)).toEqual({ readOnly: false });
+  expect(field(null, { isTransfer: true }, on)).toBeUndefined();
+  expect(field({ MerchantFee: 2 })).toEqual({ readOnly: false });
+  expect(field({ MerchantFee: 2, PaymentSource: "PayConnect" })).toEqual({ readOnly: true });
+  expect(field({ MerchantFee: 2, PayNote: "Voided" })).toEqual({ readOnly: true });
 });
