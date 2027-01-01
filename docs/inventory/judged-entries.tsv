@@ -1,4 +1,4 @@
-Place	Entry	Page	New
+Place	Entry	Page	New	FoundByHand
 Main toolbar	Select Patient	patient-select	Patient field in the top bar, or F2
 Main toolbar	Commlog	commlog	Button Commlog in the patient bar opens a side panel
 Main toolbar	E-mail	email-compose	Button E-mail in the patient bar opens a side panel
@@ -468,12 +468,20 @@ Treatment Plan: context menu	Select Attachment for DentalXChange	claim-attachmen
 Treatment Plan: context menu	Paste Attachment(s) for DentalXChange	claim-attachments	Panel Attachments > Paste, for DentalXChange
 Treatment Plan: context menu	View Sent Attachments for DentalXChange	claim-attachments	Panel Attachments > Sent, for DentalXChange
 Treatment Plan: button	Plan Appt	treatment-plan	Button Plan Appt for the marked procedures
+Treatment Plan: button	Plan + Release	treatment-plan	Button Plan + Release; opens the new planned appointment at Scheduling	ControlTreat.SchedulingReleases.cs
 Treatment Plan: button	Refresh	treatment-plan	Gone: the page keeps itself current; the browser reloads
 Treatment Plan: button	Save TP	treatment-plan	Button Save TP
 Treatment Plan: button	Delete	treatment-plan	Button Delete for the marked procedures
 Treatment Plan: button	New TP	treatment-plan	Button New TP
-Treatment Plan: button	Ins Rem	treatment-plan	Ins Rem beside the plan; opens the remaining benefits
+Treatment Plan: button	Ins Rem	treatment-plan	Insurance remaining at Benefits, for everybody; in the Windows app only in Canada
 Treatment Plan: context menu	Withdraw Predetermination...	predetermination	Right-click or ... menu of a predetermination
+Treatment Plan: context menu	Go To Appointment	treatment-plan	Panel of a plan: right-click a procedure, or the link in its column Apt	FormTreatPlanCurEdit.cs: menuItemGotToAppt
+Treatment Plan: context menu	Go To Planned Appointment	treatment-plan	Panel of a plan: right-click a procedure, or the link in its column Apt	FormTreatPlanCurEdit.cs: menuItemGoToPlanned
+Treatment Plan: list	Set Priority	treatment-plan	Set Priority beside the procedures; also in their right-click or ... menu	ControlTreat.cs: listSetPr
+Treatment Plan: tab	Show	treatment-plan	Show beside the procedures, with the same boxes	ControlTreat.designer.cs: tabPageShow
+Treatment Plan: tab	Sort by	treatment-plan	Sort by, below Show	ControlTreat.cs: tabPageSort
+Treatment Plan: tab	Printing	treatment-plan	Left out: plans from before version 17.1 print with the practice's layout	ControlTreat.cs: tabPagePrint
+Treatment Plan: field	Estimates as of	treatment-plan	Estimates as of, above the procedures; in the address too	ControlTreat.cs: dateTimeTP
 Chart: toolbar	Print	progress-notes	Button Print, or Ctrl+P
 Chart: toolbar	New Rx	prescriptions	Button New Rx
 Chart: toolbar	eRx	erx	Button eRx
@@ -485,7 +493,7 @@ Chart: toolbar	Exam Sheet	exam-sheets	Button Exam Sheet
 Chart: toolbar	Commlog	commlog	Button Commlog, on every page of a patient
 Chart: toolbar	CCD	ehr	Tab EHR of the patient > CCD
 Chart: toolbar	EHR	ehr	Tab EHR of the patient
-Chart: toolbar	Layout	chart	Layout in the ... menu of the Chart
+Chart: toolbar	Layout	chart	Left out: the Chart has one arrangement; Layout in its ... menu says so
 Chart: toolbar	Communication	communication	Tab Communication of the patient
 Chart: context menu	Delete	progress-notes	Right-click or ... menu of a row; key Delete
 Chart: context menu	Set Complete	progress-notes	Right-click or ... menu of a row > Set Complete
@@ -566,7 +574,7 @@ Chart: context menu	Open Group Note...	progress-notes	Group Note button of the n
 Chart: context menu	Scheduling...	appointment	Right-click or ... menu of a planned appointment > Scheduling
 Chart: context menu	Visit Summary...	dictation	Button Print > Visit Summary
 Chart: context menu	Record Visit...	dictation	Button Record Visit beside Dictate
-Chart: context menu	Add/Edit Layouts	chart	Layout in the ... menu of the Chart
+Chart: context menu	Add/Edit Layouts	chart	Left out: the Chart has one arrangement; Layout in its ... menu says so
 Imaging: toolbar	Fit 1	viewer	Button Fit 1 in the viewer
 Imaging: toolbar	Crop	viewer	Button Crop in the viewer
 Imaging: toolbar	Pan	viewer	Button Pan, or drag with the space bar held

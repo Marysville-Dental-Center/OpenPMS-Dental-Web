@@ -1,0 +1,63 @@
+# Setup of appointments: the views (`setup-appointments`)
+
+**Address** `/setup/appointments/views` · the place has size L and **phase** 6 · [parity.md](../parity.md#setup)
+
+So far this page describes only the views of the book. Operatories, types, rules, fields, confirmations, recall and reactivation follow when their turn comes.
+Files as [with the book](schedule.md#where-the-rules-were-read).
+
+A view says which operatories and providers stand in the book, and what an appointment shows. Each clinic has its own; the first twelve have `F1` to `F12`.
+
+## The list
+
+| | Rule | Read in |
+|---|---|---|
+| Views | By clinic, in the order staff see them; up and down | `FormApptViews:55–73`, `FormApptViews:174–215` |
+| Add, Copy, open | A copy has all settings and stands after the first one; nothing is stored before Save | `FormApptViews:79–148` |
+| Time increment | 5, 10 or 15 minutes, for the whole practice | `FormApptViews:44–52`, `FormApptViews:242` |
+| Procedure colors | Leads to the colors of procedures by code | `FormApptViews:224` |
+
+## One view
+
+| Part | Rule | Read in |
+|---|---|---|
+| Description, clinic | The description can't be empty | `FormApptViewEdit:664` |
+| Operatories, provider bars | At least one of each. A clinic's view offers that clinic's operatories. Those hidden since stay in the view until they are taken out | `FormApptViewEdit:263–276`, `FormApptViewEdit:91`, `FormApptViewEdit:656–662` |
+| Only operatories of scheduled providers | And then: only if they work before, or after, a time | `FormApptViewEdit:316–332`, `FormApptViewEdit:683–702` |
+| Week | Only days on which somebody works or there are appointments | `FormApptViewEdit:77` |
+| Rows for each time step | 1 to 3 | `FormApptViewEdit:617–624` |
+| Least width of an operatory | 0 to 2,000 pixels; the book scrolls sideways when they don't fit | `FormApptViewEdit:668–677` |
+| Where the book begins | A time, 8:00 if none is given, or by the day's schedule | `FormApptViewEdit:70–71`, `FormApptViewEdit:703–713` |
+| Card on resting, mirrored appointments | On or off for this view | `FormApptViewEdit:72–78` |
+| Waiting room | How names are written there | `FormApptViewEdit:98` |
+| **What an appointment shows** | Three areas: the main one, upper right, lower right. Into each come facts of the program, the practice's appointment fields and patient fields. Every row has its text color, and some a background; both corners say whether they grow sideways or downward. At least one row in the main area | `FormApptViewEdit:110–262`, `FormApptViewEdit:336–560`, `FormApptViewEdit:679` |
+
+The facts are listed [with the book](schedule.md#on-an-appointment).
+
+## Operations
+
+`listApptViews`, `getApptViewWhole`, `saveApptView` with `If-Match`, `copyApptView` with `View` at its Save, `reorderApptViews`, `deleteApptView`; `savePreferences` for the
+increment. Right: `Setup`.
+
+## The page
+
+```
+┌ Views   Clinic ▾     F1 Front desk   F2 Hygiene   F3 Dr. Example   + Add                                ┐
+├ Name …   Operatories ☑☑☐☑   Providers ☑☑☐        │  ┌───────────────┐                                  │
+│ An appointment shows                              │  │ Anna Sample  !│  How it looks, with invented     │
+│   Main ▾ [name] [procedures] [note] [+]           │  │ Cleaning, exam│  appointments                    │
+│   Upper right ▾ [!] [V]   Lower right ▾ [lab]     │  └───────────────┘                                  │
+│ More ▸  width, first hour, week, card, waiting room                                              [Save] │
+```
+
+- **New: the picture at the right** changes while one chooses. In the Windows app one sees the result only in the book.
+- Rows are dragged within and between the areas, or moved with the arrow keys. A click on one opens its color.
+- The book has **Change this view**, for whoever may.
+- Views are shared by both apps, so what is changed here shows there, and no fact may be missing in either.
+
+**Used** when the practice begins, and a few times a year. **Tablet, phone:** it works, without dragging; not made for it.
+
+**Missing:** nothing.
+
+## Related
+
+[schedule.md](schedule.md) · [design.md](../design.md)

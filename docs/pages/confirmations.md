@@ -1,0 +1,87 @@
+# Confirmations (`confirmations`)
+
+**Address** `/appointments/confirmations?from=…&to=…` · **size** M · **phase** 2 · [parity.md](../parity.md#appointments)
+
+The Confirmation List of the Windows app: who comes in the next days, who has said so, and how to reach the others. File names as
+[with the book](schedule.md#where-the-rules-were-read).
+
+## What it shows
+
+| | Rule | Read in |
+|---|---|---|
+| Days | The next two working days, counted from tomorrow, without Saturday and Sunday | `FormConfirmList:62–63`, `FormConfirmList:168` |
+| Filters | All, Recall Only, Exclude Recall, Hygiene Prescheduled; provider; clinic; status; families together (default from `ConfirmGroupByFamily`) | `FormConfirmList:53–90` |
+| Columns | Date and time, when it was scheduled, patient, age, how to reach them, note of address and phone, status, procedures, medical (red), note | `FormConfirmList:267–286` |
+| A family | With one row selected, the rows of the same family turn red | `FormConfirmList:320–342` |
+| Order | By time; with families together, the family at its time | `listConfirmations` |
+
+## What staff do
+
+| To do | Rule | Read in |
+|---|---|---|
+| Set a status | For all rows selected, in one save. `ApptConfirmStatusEdit`, else locked | `FormConfirmList:374–418`, `FormConfirmList:83` |
+| Open | Double click: [the appointment](appointment.md), with the way to the pinboard | `FormConfirmList:349–370` |
+| Right-click | Select Patient, See Chart, Send to Pinboard; call each number | `FormConfirmList:108–164`, `FormConfirmList:46` |
+| E-mail, text, postcards: to whom | To the rows selected. With none selected, to those of the list who want it this way, have an address or number, and haven't had it. A first date is needed then | `FormConfirmList:196–211`, `FormConfirmList:914–927`, `FormConfirmList:1143` |
+| **E-mail** | `EmailSend`; the status for "e-mailed" must be set up; the sender is chosen. The API says first whom it leaves out and why: unsubscribed, do not contact, no or a wrong address. They are shown; then it asks once | `FormConfirmList:891–955`, `FormConfirmList:849–888` |
+| **Text** | `TextMessageSend`; the status for "texted" must be set up; only numbers that may be texted; asks once; after an error asks whether to go on | `FormConfirmList:1118–1184`, `FormConfirmList:1269` |
+| After sending | The status becomes "e-mailed" or "texted". Sent, but the status wasn't saved: these patients are named | `FormConfirmList:1245` |
+| A family in one message | The practice's text for families, with all its visits; to the guarantor | `FormConfirmList:989–1024` |
+| An appointment deleted meanwhile | No message goes out for it | `FormConfirmList:524` |
+| **Postcards** | Those who want mail; 1, 3 or 4 on a sheet; text for one or for a family; a commlog for each | `FormConfirmList:569–646` |
+| **Labels** | 30 on a sheet, with a preview | `FormConfirmList:457–481` |
+| **Report**, **Print** | The report needs `UserQuery`; the print is the list as shown | `FormConfirmList:429`, `FormConfirmList:1299` |
+| Refresh | By the button; the rows don't change under somebody's hands | `FormConfirmList:816` |
+
+## Operations
+
+| For | Operation |
+|---|---|
+| The list | `listConfirmations`, in pages |
+| Status, one or many | `confirmAppointments` (names those that are gone) |
+| E-mail | `checkEmailRecipients` with `Purpose` `Confirmation`, `sendEmailMessage` |
+| Text | `checkCommTextRecipient`, `sendCommText` |
+| Commlogs of the postcards | `createCommlogs` |
+| That something was printed or exported | `logPrinting`, `logAuditLines` |
+
+Texts of the messages come from the practice's settings in `getReferenceData`. Labels and postcards are printed from a PDF ([design.md](../design.md#10-printing-and-pdf)).
+
+## The page
+
+```
+┌ Confirmations    [Mon Jan 11 – Tue Jan 12 ▾]  Kind ▾  Provider ▾  Clinic ▾  Status ▾   ☑ Families together ┐
+│ 23 appointments · 9 confirmed · 14 to do        E-mail (6)   Text (5)   Mail (1) ▾   Status ▾   Print ▾     │
+├ ☐ │ Time │ Patient, age │ Reach by │ Status │ Procedures │ Medical │ Notes │ Scheduled on                   ┤
+│ …                                                                                                            │
+```
+
+| Old | New |
+|---|---|
+| With nothing selected, a message goes to all it fits | The button says to how many, and opens the list of them with boxes; nothing is sent before **Send** there |
+| Skipped patients in a window of their own | In the same list, below, with the reason and a link to the patient |
+| Report (a query) | **Print**, with the columns shown, and export |
+| Labels, Postcards | Under **Mail** |
+| Select Patient, See Chart, Send to Pinboard | The name is a link; `…` has the others. The appointment opens in the panel, with the list still there |
+
+- After each message the row shows at once: sent, refused, in doubt. Going on after an error isn't asked; the others go on, and what failed stays ticked.
+- News comes as a bar, "3 rows changed. Show", as in every list ([ui.md](../ui.md)).
+- Filters are in the address, so a practice can keep "tomorrow, hygiene" as a bookmark.
+
+**Used:** days, status and calling **daily**; text and e-mail **daily** where the practice doesn't send them by itself; families **weekly**;
+labels, postcards and the report **hardly**.
+
+**Tablet:** time, patient, reach by, status; the rest opens in the row. **Phone:** useful for calling from elsewhere, the number being a link; the same rows as cards. No sending to many.
+
+## What is missing
+
+Nothing.
+
+## Open question
+
+| | Question | Proposed |
+|---|---|---|
+| 5 | In the Windows app **Text** with nothing selected goes to everybody it fits, after one question. In the web app, should it open the list of names first? | Yes: one click more, and one sees who gets it |
+
+## Related
+
+[schedule.md](schedule.md) · [appointment.md](appointment.md)

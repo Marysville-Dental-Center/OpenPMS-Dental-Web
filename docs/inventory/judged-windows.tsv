@@ -915,7 +915,7 @@ FormProcCodeNoteEdit	procedure-codes	inline	S		Edit a provider's default note an
 FormProcCodes	procedure-codes	page	L		Search codes, compare and edit fees of three schedules, pick codes
 FormProcCodesOther	procedure-codes	dialog	S		Import another Canadian code system from a file
 FormProcEdit	procedure	page	L		Edit a procedure: teeth, fee, note, signature, estimates, billing, materials
-FormProcEditAll	progress-notes	panel	M		Change date, provider, fee, prosthesis and billing of several procedures
+FormProcEditAll	progress-notes	panel	M		Change date, provider and clinic of several procedures; fees only as a new provider brings them
 FormProcGroup	progress-notes	panel	L		Write and sign one note for several procedures
 FormProcLockTool	tools	section	S		Lock completed procedures between two dates
 FormProcNoteAppend	progress-notes	inline	S		Append a signed addition to a locked note
@@ -991,7 +991,7 @@ FormSpellCheck	auto-notes	setup	S		Keep the practice's own words for the spell c
 FormSpellChecker	gone	gone	-	not in use in the Windows app	Check the spelling of a text
 FormSplash	gone	gone	-	mechanics: start picture	Show a picture while the program starts
 FormSshHostKeys	setup-advanced	setup	S		Accept or remove keys of the servers files are sent to
-FormSurfacePicker	tooth-chart	inline	S		Choose surfaces for the chosen tooth
+FormSurfacePicker	dictation	inline	S		Choose the surfaces of a dictated line's tooth
 FormTPsign	treatment-sign	page	M		Show a treatment plan, sign it, print or e-mail
 FormTelephone	tools	section	S		Reformat all telephone numbers the same way
 FormTestLatency	about	section	S		Measure how fast the server answers

@@ -1,0 +1,55 @@
+# The schedule on paper (`schedule-print`)
+
+**Address** none: opened from [the book](schedule.md) and from an appointment · **size** M · **phase** 2 · [parity.md](../parity.md#appointments) ·
+[how printing works](../design.md#10-printing-and-pdf)
+
+Files as [with the book](schedule.md#where-the-rules-were-read); `FormRpRouting` is in `OpenPmsDental/Forms Reports`.
+
+## What can be printed
+
+| | Rule | Read in |
+|---|---|---|
+| **The book** | The day or week as shown, with the operatories of the view. At least one must be shown | `ControlAppt:910–939` |
+| Its settings | From and to, full hours; font size; operatories on a page; upright or across; full color, less color, gray. Kept for the practice by Save; changed and not saved, it asks | `FormApptPrintSetup:38–60`, `FormApptPrintSetup:74–150`, `FormApptPrintSetup:160–180` |
+| **Routing slips** | For one appointment; for the view shown; for the day, all providers of this clinic; or as a report: date, providers, clinics | `ControlAppt:2345–2352`, `FormApptPrintSetup:207–224`, `FormRpRouting:46–95`, `FormRpRouting:199–235` |
+| Which layout | The practice's own; with several, one chooses for one appointment | `FormRpRouting:132–157`, `FormRpRouting:186–196`, `ControlAppt:2352` |
+| **Appointment card** | For the patient, or for the whole family: the practice's address, names and coming visits, and the address to send it to | `ControlAppt:2337–2343`, `ControlAppt:4748–4842` |
+| **Label** | For one appointment | `ControlAppt:4855–4858` |
+
+The slips of a day are the report "Routing Slips" and have its right.
+
+## Operations
+
+| For | Operation |
+|---|---|
+| The book | What the page has loaded (`getAppointmentPeriod`); settings in `getReferenceData`, kept with `savePreferences` |
+| Slips | `runReport` with `RoutingSlips` for the appointments of a day; `fillSheet` for each |
+| Card, label | `getPatientAppointments` for each member |
+| That it was printed | `logPrinting`, one line for each print |
+
+## The page
+
+```
+┌ Print                                                   ✕ ┐
+│ (•) The book   ( ) Routing slips   ( ) Cards              │
+│ Day  Tue Jan 12     From 8 to 17     Gray ▾               │
+│ More ▸  font size, operatories on a page, upright, across │
+│ [ the first page, small ]                                 │
+│                                   Preview   [Print]       │
+└───────────────────────────────────────────────────────────┘
+```
+
+- One panel for all of it. From an appointment it opens with that one: slip, card, card for the family, label.
+- The book on paper is drawn by the web server from the same data as on the screen, not from the screen: so it has whole pages, heads on each, and the time it was printed.
+- What is chosen is remembered for the person; the practice's own values are changed in Setup, so nobody is asked whether to save.
+- Several slips are one PDF, one after the other, in the order of the visits.
+
+**Used:** slips every morning where a practice works with them; the book now and then, and as the evening's printout ([schedule-copy.md](schedule-copy.md)); cards at the front desk; labels hardly.
+
+**Tablet:** the same panel, to a printer in the network. **Phone:** no.
+
+**Missing:** `fillSheet` for many appointments at once would save a request for each slip. To be measured first; the web server can ask for several side by side.
+
+## Related
+
+[schedule.md](schedule.md) · [schedule-copy.md](schedule-copy.md)

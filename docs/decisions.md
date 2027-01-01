@@ -3,7 +3,8 @@
 **What this is.** The choices behind the Open PMS web app: what was weighed, what speaks for and against, and what it costs to change one's
 mind later. At the end stand the [owner's answers](#the-owners-answers) and the [questions for the owner](#open-questions-for-the-owner).
 
-**Status.** 2026-12-31. *Owner* means the owner decided. *Proposed* means decided in this design and open to a word from the owner.
+**Status.** 2026-12-31. *Owner* means the owner decided. *Proposed* means decided in this design and open to a word from the owner. A date alone
+means decided on that day.
 
 | | Decision | By |
 |---|---|---|
@@ -32,6 +33,12 @@ mind later. At the end stand the [owner's answers](#the-owners-answers) and the 
 | 23 | [The rarely used areas, all of them, in order](#23-the-rarely-used-areas) | Owner |
 | 24 | [Scanners in the network, asked by the web server](#24-scanning-documents) | Owner, way proposed |
 | 25 | [The first screens now, alongside the plan](#25-when-the-real-screens-begin) | Owner |
+| 26 | [Procedures are entered by button or code; the API holds the rules](#26-entering-procedures) | 2026-12-31 |
+| 27 | [Save TP names the procedures, not the amounts](#27-saving-a-treatment-plan) | 2026-12-31 |
+| 28 | [The API fills the paper of a treatment plan](#28-the-paper-of-a-treatment-plan) | 2026-12-31 |
+| 29 | [No silent saves in phase 1](#29-no-silent-saves-in-phase-1) | 2026-12-31 |
+| 30 | [The columns of a grid come from the practice's Display Fields](#30-columns-of-a-grid) | 2026-12-31 |
+| 31 | [Patient fields are edited in place](#31-patient-fields) | 2026-12-31 |
 
 ## 1. Rust and React
 
@@ -390,6 +397,57 @@ The owner, 2026-12-31: *"Now, alongside (Recommended)."*
 
 So [the smallest first slice](plan.md#the-smallest-first-slice) is built now, with spikes 5 and 1 before it. Where computers are shared, the tests of the
 server's release always go first.
+
+## 26. Entering procedures
+
+2026-12-31. A procedure button, a quick button, and a code that is typed or picked go through `createProcedures`, with teeth and surfaces.
+
+| Option | For | Against | Changing later |
+|---|---|---|---|
+| The page makes the entries, as the Windows app does | Nothing new in the API | Clinical rules in the page, and made twice | High: two programs to change |
+| **The API makes them** | One place for area, teeth, auto codes and visits; the page holds none of these rules | One more way into an operation that is there, before phase 3 | Small |
+
+- **When something lacks, nothing is written.** The answer names everything that lacks at once, and the page asks for it in one panel. The Windows app opens a window
+  for each and enters the rest meanwhile.
+- **The request says whether it is a button or a code.** Without a tooth a button's quadrant codes take the quadrants in turn; a typed or picked one is asked about.
+- It holds for the [Chart](pages/chart.md#what-is-missing) and for Add Procs in the [Treatment Plan](pages/treatment-plan.md#what-is-missing).
+
+## 27. Saving a treatment plan
+
+2026-12-31. **Save TP** sends `ProcNums` with `ExpectedPatAmt` to `saveTreatPlan`, and two members that are to be built: without the maximum, and `AsOf`.
+
+| Option | For | Against | Changing later |
+|---|---|---|---|
+| The rows as shown (`Rows`), as the Windows app | Nothing new in the API | The page would work out texts and amounts that are stored | Small |
+| **The procedures, and the patient's sum that was shown** | The API works out what is stored. If the sum differs, nothing is saved, so nobody signs other amounts than those shown | Two more members | Small |
+
+**An active or inactive plan** (its panel) is read right before its save, and only what one has added or taken off oneself is changed in it. `saveTreatPlanEdit`
+takes all procedures of the plan; so what somebody else has put on or taken off since the panel opened stays as it is.
+
+## 28. The paper of a treatment plan
+
+2026-12-31. `fillSheet` fills the practice's layout for a treatment plan too, with its grids and sums, for printing, e-mail and signing. Against the web server doing
+it: then it would know fields and sums, which are the API's. The web server still draws the PDF ([12](#paper)).
+
+## 29. No silent saves in phase 1
+
+2026-12-31. The Windows app saves some things by itself when a patient is opened: it brings treatment plans in step and stores their estimates, repairs a coverage
+whose link to its plan is broken, and takes off a discount plan when there is insurance as well. In phase 1 one can only look, so the page sends none of these. It
+shows what the API answers, and what would be put right stays as it is. They come with the phase in which the page can save: [Family](pages/family.md) in phase 2,
+[Treatment Plan](pages/treatment-plan.md) and [Chart](pages/chart.md) in phase 3.
+
+## 30. Columns of a grid
+
+2026-12-31. Where the practice has *Display Fields* for a grid, they say which columns there are, in which order, how wide and under which names; without a list of
+its own the Windows app's usual ones. That is where each person starts. What a person changes, widths and hidden columns, lies on top and is kept for that person
+only.
+
+Against "each person's own from the start": staff who help each other would look at different lists, and the practice's setup would mean nothing here.
+
+## 31. Patient fields
+
+2026-12-31. The practice's own patient fields are changed where they stand, in [Family](pages/family.md) and [Account](pages/account.md): click or Enter, type, Enter
+or leave the field. Only these. Address, phone and the like open `patient-edit`, as it asks whether a change holds for the family too.
 
 ## The owner's answers
 

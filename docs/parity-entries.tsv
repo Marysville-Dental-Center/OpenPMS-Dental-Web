@@ -465,8 +465,16 @@ Treatment Plan: button	Refresh	Gone: the page keeps itself current; the browser 
 Treatment Plan: button	Save TP	Button Save TP	/patients/{PatNum}/treatment-plan
 Treatment Plan: button	Delete	Button Delete for the marked procedures	/patients/{PatNum}/treatment-plan
 Treatment Plan: button	New TP	Button New TP	/patients/{PatNum}/treatment-plan
-Treatment Plan: button	Ins Rem	Ins Rem beside the plan; opens the remaining benefits	/patients/{PatNum}/treatment-plan
+Treatment Plan: button	Ins Rem	Insurance remaining at Benefits, for everybody; in the Windows app only in Canada	/patients/{PatNum}/treatment-plan
+Treatment Plan: button	Plan + Release	Button Plan + Release; opens the new planned appointment at Scheduling	/patients/{PatNum}/treatment-plan
 Treatment Plan: context menu	Withdraw Predetermination...	Right-click or ... menu of a predetermination	(panel)
+Treatment Plan: context menu	Go To Appointment	Panel of a plan: right-click a procedure, or the link in its column Apt	/patients/{PatNum}/treatment-plan
+Treatment Plan: context menu	Go To Planned Appointment	Panel of a plan: right-click a procedure, or the link in its column Apt	/patients/{PatNum}/treatment-plan
+Treatment Plan: list	Set Priority	Set Priority beside the procedures; also in their right-click or ... menu	/patients/{PatNum}/treatment-plan
+Treatment Plan: tab	Show	Show beside the procedures, with the same boxes	/patients/{PatNum}/treatment-plan
+Treatment Plan: tab	Sort by	Sort by, below Show	/patients/{PatNum}/treatment-plan
+Treatment Plan: tab	Printing	Left out: plans from before version 17.1 print with the practice's layout	/patients/{PatNum}/treatment-plan
+Treatment Plan: field	Estimates as of	Estimates as of, above the procedures; in the address too	/patients/{PatNum}/treatment-plan
 Chart: toolbar	Print	Button Print, or Ctrl+P	(part of Chart)
 Chart: toolbar	New Rx	Button New Rx	/patients/{PatNum}/prescriptions
 Chart: toolbar	eRx	Button eRx	(frame or window)
@@ -478,7 +486,7 @@ Chart: toolbar	Exam Sheet	Button Exam Sheet	(part of Forms)
 Chart: toolbar	Commlog	Button Commlog, on every page of a patient	(panel)
 Chart: toolbar	CCD	Tab EHR of the patient > CCD	/patients/{PatNum}/ehr
 Chart: toolbar	EHR	Tab EHR of the patient	/patients/{PatNum}/ehr
-Chart: toolbar	Layout	Layout in the ... menu of the Chart	/patients/{PatNum}/chart
+Chart: toolbar	Layout	Left out: the Chart has one arrangement; Layout in its ... menu says so	/patients/{PatNum}/chart
 Chart: toolbar	Communication	Tab Communication of the patient	/patients/{PatNum}/communication
 Chart: context menu	Delete	Right-click or ... menu of a row; key Delete	(part of Chart)
 Chart: context menu	Set Complete	Right-click or ... menu of a row > Set Complete	(part of Chart)
@@ -559,7 +567,7 @@ Chart: context menu	Open Group Note...	Group Note button of the note field	(part
 Chart: context menu	Scheduling...	Right-click or ... menu of a planned appointment > Scheduling	/appointments/{AptNum}
 Chart: context menu	Visit Summary...	Button Print > Visit Summary	(panel)
 Chart: context menu	Record Visit...	Button Record Visit beside Dictate	(panel)
-Chart: context menu	Add/Edit Layouts	Layout in the ... menu of the Chart	/patients/{PatNum}/chart
+Chart: context menu	Add/Edit Layouts	Left out: the Chart has one arrangement; Layout in its ... menu says so	/patients/{PatNum}/chart
 Imaging: toolbar	Fit 1	Button Fit 1 in the viewer	/images/{DocNum}
 Imaging: toolbar	Crop	Button Crop in the viewer	/images/{DocNum}
 Imaging: toolbar	Pan	Button Pan, or drag with the space bar held	/images/{DocNum}

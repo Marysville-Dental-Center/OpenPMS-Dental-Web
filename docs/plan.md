@@ -22,11 +22,11 @@ Numbers are from [parity.md](parity.md#by-phase-and-size). *Windows covered* cou
 | **0 Foundation** | Nobody yet; it can be signed in to | 3 | 42 | 4 % |
 | **1 Look** | Everybody who wants to look something up, also on a tablet | 0 (21 to look at) | 0 | 4 % |
 | **2 Front desk's day** | The front desk | 28 | 99 | 14 % |
-| **3 Chairside** | Hygienists, assistants, dentists, but for taking images | 13 | 48 | 19 % |
+| **3 Chairside** | Hygienists, assistants, dentists, but for taking images | 13 | 47 | 19 % |
 | **4 Images** | The operatory completely | 9 | 35 | 23 % |
 | **5 Insurance and billing** | The billing office | 32 | 135 | 36 % |
-| **6 Running the office** | The office manager | 56 | 387 | 76 % |
-| **7 Specialties** | EHR, CRM, school, ortho, public health, daycare, Canada, several practices | 32 | 242 | 100 % |
+| **6 Running the office** | The office manager | 56 | 387 | 75 % |
+| **7 Specialties** | EHR, CRM, school, ortho, public health, daycare, Canada, several practices | 32 | 243 | 100 % |
 
 The share by windows looks small at first. It is the wrong measure for use: the windows of phases 2 and 3 are those open all day, and those of
 phase 6 are mostly small setup windows.
@@ -154,7 +154,7 @@ its own. Each step is a project that can be used when it is done; until then its
 | Step | Part | Places | Windows | Size |
 |---|---|---|---|---|
 | 1 | Editors and languages | Claim form editor, Sheet editor, eForm editor, Language translation | 38 | 27 |
-| 2 | Chairside, the rest | Radiology orders to approve, Electronic prescriptions, Ortho chart, Dictation and visit notes, Setup of dictation | 19 | 23 |
+| 2 | Chairside, the rest | Radiology orders to approve, Electronic prescriptions, Ortho chart, Dictation and visit notes, Setup of dictation | 20 | 23 |
 | 3 | Patients, CRM and phone | Communication, Postcards, Patient dashboards, CRM, Phone, Setup of the CRM | 14 | 26 |
 | 4 | Front office, the rest | Import of plans (834), Kiosk, Setup wizard | 6 | 9 |
 | 5 | Exchange with other systems | Medical labs, Code systems, Advanced setup, HL7 | 39 | 17 |

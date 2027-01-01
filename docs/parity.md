@@ -28,7 +28,8 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 | of them that get a place in the web app | 988 |
 | of them that fall away | 95 |
 | **Places in the web app** (pages, panels, parts with a title) | 173 |
-| Entries of menus, toolbars and right-click menus | 623 |
+| Entries of menus, toolbars and right-click menus | 631 |
+| of them found by hand, as the script can't see them | 8 |
 | Groups of entries | 17 |
 | Controls with a screen of their own inside windows, counted with their window | 140 |
 <!-- /generated -->
@@ -84,11 +85,11 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 | 0 Foundation | 6 | 3 | 0 | 1 | 2 | 42 | 39 | 2 | 1 |
 | 1 Look | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2 Front desk's day | 35 | 28 | 4 | 16 | 8 | 99 | 63 | 21 | 15 |
-| 3 Chairside | 13 | 13 | 2 | 4 | 7 | 48 | 30 | 12 | 6 |
+| 3 Chairside | 13 | 13 | 2 | 4 | 7 | 47 | 29 | 12 | 6 |
 | 4 Images | 7 | 9 | 2 | 3 | 4 | 35 | 19 | 13 | 3 |
 | 5 Insurance and billing | 29 | 32 | 6 | 15 | 11 | 135 | 55 | 50 | 30 |
 | 6 Running the office | 41 | 56 | 13 | 26 | 17 | 387 | 247 | 111 | 29 |
-| 7 Specialties | 27 | 32 | 3 | 17 | 12 | 242 | 176 | 54 | 12 |
+| 7 Specialties | 27 | 32 | 3 | 17 | 12 | 243 | 177 | 54 | 12 |
 | **All** | **173** | **173** | **30** | **82** | **61** | **988** | **629** | **263** | **96** |
 <!-- /generated -->
 
@@ -142,7 +143,7 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Radiology orders to approve | `/chart/radiology-orders` | Orders that wait for a provider, from all patients | S | 7 | 7 | 1 |
 | Chart | `/patients/{PatNum}/chart` | Tooth chart, procedure entry, progress notes, planned appointments | L | 1 | 3 | 0 |
 | Progress notes | (part of Chart) | Views, filters, notes in the row, group notes, signing | L | 1 | 3 | 8 |
-| Tooth chart | `/patients/{PatNum}/chart/teeth` | Drawing of teeth, conditions, movements, drawings; also large in its own window | L | 1 | 3 | 2 |
+| Tooth chart | `/patients/{PatNum}/chart/teeth` | Drawing of teeth, conditions, movements, drawings; also large in its own window | L | 1 | 3 | 1 |
 | Perio chart | `/patients/{PatNum}/perio` | Exams by keyboard or voice, graphical chart | L | 3 | 3 | 2 |
 | Medical | `/patients/{PatNum}/medical` | Problems, medications, allergies, family health, tobacco, vital signs | M | 1 | 3 | 10 |
 | Prescriptions | `/patients/{PatNum}/prescriptions` | Write, print, templates, alerts, monitoring service | M | 3 | 3 | 3 |
@@ -150,7 +151,7 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Lab case | `/lab-cases/{LabCaseNum}` | One lab case | S | 3 | 3 | 3 |
 | Ortho chart | `/patients/{PatNum}/ortho` | Tabs of ortho fields, hardware, prescriptions | L | 3 | 7 | 6 |
 | Exam sheets | (part of Forms) | Exam sheets of a patient | S | 3 | 3 | 1 |
-| Dictation and visit notes | (panel) | Dictate, record a visit, review the draft | L | 3 | 7 | 7 |
+| Dictation and visit notes | (panel) | Dictate, record a visit, review the draft | L | 3 | 7 | 8 |
 | Clinical decision support | (panel) | Alerts, education material, triggers | M | 7 | 7 | 4 |
 | EHR | `/patients/{PatNum}/ehr` | Summaries, care plans, orders, encounters, vaccines, measures of a patient | L | 7 | 7 | 33 |
 | Medical labs | `/patients/{PatNum}/labs` | Lab orders and results | M | 7 | 7 | 15 |
@@ -912,7 +913,7 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 </details>
 
 <details>
-<summary><b>Treatment Plan: context menu</b> (5)</summary>
+<summary><b>Treatment Plan: context menu</b> (7)</summary>
 
 | In the Windows app | In the web app | Address |
 |---|---|---|
@@ -921,11 +922,13 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | Paste Attachment(s) for DentalXChange | Panel Attachments > Paste, for DentalXChange | (panel of Claim) |
 | View Sent Attachments for DentalXChange | Panel Attachments > Sent, for DentalXChange | (panel of Claim) |
 | Withdraw Predetermination... | Right-click or ... menu of a predetermination | (panel) |
+| Go To Appointment | Panel of a plan: right-click a procedure, or the link in its column Apt | `/patients/{PatNum}/treatment-plan` |
+| Go To Planned Appointment | Panel of a plan: right-click a procedure, or the link in its column Apt | `/patients/{PatNum}/treatment-plan` |
 
 </details>
 
 <details>
-<summary><b>Treatment Plan: button</b> (6)</summary>
+<summary><b>Treatment Plan: button</b> (7)</summary>
 
 | In the Windows app | In the web app | Address |
 |---|---|---|
@@ -934,7 +937,37 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | Save TP | Button Save TP | `/patients/{PatNum}/treatment-plan` |
 | Delete | Button Delete for the marked procedures | `/patients/{PatNum}/treatment-plan` |
 | New TP | Button New TP | `/patients/{PatNum}/treatment-plan` |
-| Ins Rem | Ins Rem beside the plan; opens the remaining benefits | `/patients/{PatNum}/treatment-plan` |
+| Ins Rem | Insurance remaining at Benefits, for everybody; in the Windows app only in Canada | `/patients/{PatNum}/treatment-plan` |
+| Plan + Release | Button Plan + Release; opens the new planned appointment at Scheduling | `/patients/{PatNum}/treatment-plan` |
+
+</details>
+
+<details>
+<summary><b>Treatment Plan: list</b> (1)</summary>
+
+| In the Windows app | In the web app | Address |
+|---|---|---|
+| Set Priority | Set Priority beside the procedures; also in their right-click or ... menu | `/patients/{PatNum}/treatment-plan` |
+
+</details>
+
+<details>
+<summary><b>Treatment Plan: tab</b> (3)</summary>
+
+| In the Windows app | In the web app | Address |
+|---|---|---|
+| Show | Show beside the procedures, with the same boxes | `/patients/{PatNum}/treatment-plan` |
+| Sort by | Sort by, below Show | `/patients/{PatNum}/treatment-plan` |
+| Printing | Left out: plans from before version 17.1 print with the practice's layout | `/patients/{PatNum}/treatment-plan` |
+
+</details>
+
+<details>
+<summary><b>Treatment Plan: field</b> (1)</summary>
+
+| In the Windows app | In the web app | Address |
+|---|---|---|
+| Estimates as of | Estimates as of, above the procedures; in the address too | `/patients/{PatNum}/treatment-plan` |
 
 </details>
 
@@ -954,7 +987,7 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | Commlog | Button Commlog, on every page of a patient | (panel) |
 | CCD | Tab EHR of the patient > CCD | `/patients/{PatNum}/ehr` |
 | EHR | Tab EHR of the patient | `/patients/{PatNum}/ehr` |
-| Layout | Layout in the ... menu of the Chart | `/patients/{PatNum}/chart` |
+| Layout | Left out: the Chart has one arrangement; Layout in its ... menu says so | `/patients/{PatNum}/chart` |
 | Communication | Tab Communication of the patient | `/patients/{PatNum}/communication` |
 
 </details>
@@ -999,7 +1032,7 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | Scheduling... | Right-click or ... menu of a planned appointment > Scheduling | `/appointments/{AptNum}` |
 | Visit Summary... | Button Print > Visit Summary | (panel) |
 | Record Visit... | Button Record Visit beside Dictate | (panel) |
-| Add/Edit Layouts | Layout in the ... menu of the Chart | `/patients/{PatNum}/chart` |
+| Add/Edit Layouts | Left out: the Chart has one arrangement; Layout in its ... menu says so | `/patients/{PatNum}/chart` |
 
 </details>
 
@@ -1184,12 +1217,23 @@ screen, one action for a whole save. A new operation comes last. What is left:
 | G10 | The scanners and printers in the network: name, address, the mark of its certificate, which computers use it | `setPrinter` keeps a printer's name for a computer and a kind of paper; the computers' settings know only what is attached to them | One more preference with the list, saved with `savePreferences` | A value | 2 |
 | G11 | Canadian claims: sending, asking, reading the answer | `listCanadianNetworks`, `importCanadianCarriers`; the messages themselves are made by the Windows app | The messages are made and read in the API, as for the other claims: an action to send one and a read of its answer, designed when its turn comes | Rules of its own | 7, step 9 |
 | G12 | Central Manager: several practices at once | Each practice's API knows only its own practice | Nothing in the API: the web server asks the API of each practice, each with its own sign-in. To be checked in the design of step 10 | None so far | 7, step 10 |
+| C1 | A click on a procedure button, a typed or picked code, and Add Procs | `createProcedures` takes finished entries. The rules that make entries (area, teeth, auto codes, visits, groups of visits, six pictures) stand in the Windows app only | **Decided, to be built for a later version of the API:** `createProcedures` also takes `ProcButtonNum`, `ProcButtonQuickNum` or a code, each with teeth and surfaces, in place of finished `Entries`. A button and a typed or picked code are told apart in the request, as a button alone takes the quadrants in turn. When something lacks, nothing is written, and the answer names everything that lacks at once. The page holds none of the rules | A member | 3 |
+| C2 | Priorities added for a button's visits | `createDefinition`, which belongs to the setup (`DefEdit`) | **Decided** with C1: the API adds them | Part of C1 | 3 |
+| C3 | The reminder of preauthorizations | `PreAuthNeed` of each row in `getTreatPlanModule` (needs `TPModule`); decisions in `listWorkflowPredeterminations` (`TPModule` or `AppointmentsModule`) | `PreAuthNeed`, as it is after the decision, for each procedure in the answer of `createProcedures`. Until then the reminder comes only for who has those permissions | A member | 3 |
+| C4 | Sending marked procedures by HL7 | `listHL7Msgs`, `listHL7ProcAttaches`: reading only | An action of its own, designed with HL7 | New | 7 |
+| C6 | `procbuttonquick.*` as an event of the Chart | The events exist, `x-changed-by` of `getChartModule` doesn't name them | Name them | Text | 3 |
+| C7 | Erasing or recoloring a drawing, moving, changing or deleting a text | `updateToothInitial` and `deleteToothInitial` want `If-Match`, but `ETags` of `getChartModule` has only the patient, the notes and the custom fields. So `getToothInitial` has to be asked before each | `toothinitials` among the `ETags` of `getChartModule`. Until then the extra request | A value | 3 |
+| T1 | The paper of a treatment plan, here and in `treatment-sign` | `fillSheet` refuses this kind (422 `not_filled_here`) and says such paper comes from an operation of its own. There is none. `getTreatPlanModule` has the rows, the tooth chart and the signatures, but not the layout's other fields, nor the grids in words with their sums | **Decided, to be built for a later version of the API:** `fillSheet` takes a `TreatmentPlan` layout with `TreatPlanNum` and the Show boxes, and fills its fields and the grids, Subtotal and Total among them | A kind of an existing one | 3 |
+| T2 | Save TP, when what is shown isn't as of today with maximum and deductible | `saveTreatPlan` with `ProcNums` saves only that. Anything else went with `Rows`, made by the client | **Decided, to be built for a later version of the API:** Two more members of `saveTreatPlan`: without the maximum, and `AsOf`. The page doesn't use `Rows` | Members | 3 |
+
+The rows with C and T come from the plans of [the Chart](pages/chart.md#what-is-missing) and of [the Treatment Plan](pages/treatment-plan.md#what-is-missing), and have the
+numbers they have there.
 
 **Taken off the list on 2026-12-31** (their numbers aren't given again): that a list was exported is told with `logAuditLines`, which gets a kind for it (G5). Daycare (G8) and accounts
 at a dental laboratory (G9) are not built in the API: a database that Open PMS makes has no tables for daycare, and such accounts come only with the sending of cases, in phase 7.
 
-**In numbers:** 6 small additions to what exists (G1 to G4, G6 and G10, one of them only if needed), 1 change of a description (G7), and the messages of the Canadian claims networks (G11).
-**Only G11 needs new operations with rules of their own.**
+**In numbers:** 11 additions to what exists (G1 to G4, G6, G10, C1 with C2, C3, C7, T1 and T2; G6 only if needed), 2 changes of a description (G7 and C6), the messages of the Canadian
+claims networks (G11), and sending by HL7 (C4). **Only G11 and C4 need new operations with rules of their own.** C1 brings rules into an operation that is there.
 
 **Still to be checked, page by page.** Each page's design begins with a list of what it shows and saves beside the operations it uses. For the
 windows whose operations couldn't be read from the source, that is the first real check:
@@ -1230,6 +1274,7 @@ New features written down: 0. In both programs: 0.
 |---|---|---|
 | The list of windows | A script reads the source of the Windows app: every class that is a window | Complete, for the version below |
 | The list of entries | The same script reads the menus, toolbars and right-click menus from the code | Complete for what stands in the code. Entries that a practice adds itself (program links, its own buttons) can't be in it; their place is the same toolbar |
+| Entries found by hand | Read in the source where the script can't see them: tabs, lists, fields, buttons made in code. Where each stands is in the column `FoundByHand` of `judged-entries.tsv` | Only from modules whose page has been designed; more will come |
 | Operations of a window | The script follows the calls from a window to the program's API classes, four steps deep | A hint. Some are missing, some belong to a branch that is seldom used |
 | What a window does, its new place, its form | Judged by reading: names, labels and summaries for all, the code for about a third | Good enough to plan with. Each is checked when its page is designed |
 | Sizes | Judged | Rough. Sums are better than single ones |
@@ -1245,7 +1290,7 @@ python3 tools/inventory.py --program ../OpenPMS-Dental --spec ../OpenPMS-Dental-
 python3 tools/parity.py --spec ../OpenPMS-Dental-API
 ```
 
-The second script names every window and entry that has no place yet. Places are given in `docs/inventory/judged-windows.tsv` and
+The second script names every window and entry that has no place yet, and every judged entry that the source no longer has. Places are given in `docs/inventory/judged-windows.tsv` and
 `judged-entries.tsv`, new places in `judged-pages.tsv`, new features in `features.tsv`.
 
 ## Related

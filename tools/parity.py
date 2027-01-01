@@ -3,10 +3,12 @@
 
 Reads  docs/inventory/derived-windows.tsv, derived-entries.tsv   made by tools/inventory.py
        docs/inventory/judged-pages.tsv, judged-windows.tsv, judged-entries.tsv, features.tsv   written by hand
+       In judged-entries.tsv the last column, FoundByHand, stands only in rows of entries that tools/inventory.py can't find, such as a tab, a list
+       or a button made in code. It says where in the source the entry is: the file, and the control where that helps.
 Writes docs/parity-windows.tsv, docs/parity-entries.tsv
        the parts of docs/parity.md and docs/plan.md between "generated" marks
 
-Fails when a window or a menu entry has no place, a place is unknown, a place of phase 7 has no step, a new feature has no description,
+Fails when a window or a menu entry has no place, a judged entry is neither in the source's list nor found by hand, a place is unknown, a place of phase 7 has no step, a new feature has no description,
 or a document names an operation that the specification does not have (with --spec), or links to something that is not there.
 It doesn't fail when one program lacks a new feature that the other has: it names it, here and in docs/parity.md.
 
@@ -91,6 +93,17 @@ def main():
         if c not in {w["Class"] for w in derived}:
             faults.append(f"judged, but not in the source: {c}")
 
+    listed = Counter((e["Place"], e["Entry"]) for e in entries)
+    by_hand = []
+    for key, rows in places.items():
+        for j in rows:
+            if j["FoundByHand"] and listed[key]:
+                faults.append(f"marked as found by hand, but the script finds it: {key[0]}: {key[1]}")
+            elif j["FoundByHand"]:
+                by_hand.append(j)
+        if sum(1 for j in rows if not j["FoundByHand"]) > listed[key]:
+            faults.append(f"judged entry that isn't in the source's list (if it is in the source, say where in FoundByHand): {key[0]}: {key[1]}")
+
     menu = []
     for e in entries:
         if e["Note"] == "group":
@@ -105,6 +118,15 @@ def main():
             faults.append(f"unknown place {j['Page']} of entry {e['Entry']}")
             continue
         menu.append({"Where": e["Place"], "OldEntry": e["Entry"], "NewPlace": j["New"], "Address": pages[j["Page"]]["Address"], "_page": j["Page"]})
+    for j in by_hand:
+        if j["Page"] not in pages:
+            faults.append(f"unknown place {j['Page']} of entry {j['Entry']}")
+            continue
+        # Behind its own group, or else behind the last group of the same module.
+        module = j["Place"].partition(":")[0]
+        same = [i for i, m in enumerate(menu) if m["Where"] == j["Place"]] or [i for i, m in enumerate(menu) if m["Where"].partition(":")[0] == module]
+        menu.insert(same[-1] + 1 if same else len(menu), {
+            "Where": j["Place"], "OldEntry": j["Entry"], "NewPlace": j["New"], "Address": pages[j["Page"]]["Address"], "_page": j["Page"]})
 
     write(DOCS / "parity-windows.tsv", windows, ["Window", "Title", "Does", "OldPlace", "NewPlace", "Address", "Form", "Size", "Phase", "Why", "Operations"])
     write(DOCS / "parity-entries.tsv", menu, ["Where", "OldEntry", "NewPlace", "Address"])
@@ -118,7 +140,8 @@ def main():
         ["of them that get a place in the web app", len(built)],
         ["of them that fall away", by_form["gone"]],
         ["**Places in the web app** (pages, panels, parts with a title)", len(real)],
-        ["Entries of menus, toolbars and right-click menus", sum(1 for e in entries if e["Note"] != "group")],
+        ["Entries of menus, toolbars and right-click menus", sum(1 for e in entries if e["Note"] != "group") + len(by_hand)],
+        ["of them found by hand, as the script can't see them", len(by_hand)],
         ["Groups of entries", sum(1 for e in entries if e["Note"] == "group")],
         ["Controls with a screen of their own inside windows, counted with their window", controls],
     ])
@@ -231,7 +254,7 @@ def slug(head):
 
 def check_documents(spec):
     """Links between the documents, and names of operations against the specification."""
-    faults, files = [], sorted(DOCS.glob("*.md")) + [ROOT / "README.md", ROOT / "CLAUDE.md"]
+    faults, files = [], sorted(DOCS.glob("*.md")) + sorted((DOCS / "pages").glob("*.md")) + [ROOT / "README.md", ROOT / "CLAUDE.md"]
     files = [f for f in files if f.exists()]
     heads = {}
     for f in files:
