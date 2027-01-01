@@ -112,7 +112,7 @@ export const stored = (
 ): Schemas["OrthoChartRowWhole"] => ({
   OrthoChartRowNum,
   PatNum,
-  DateTimeService: `${day}T00:00:00`,
+  DateTimeService: `${day}T00:00:00-08:00`,
   UserNum: 2,
   ProvNum: 7,
   Signature: "",

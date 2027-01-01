@@ -62,7 +62,7 @@ type Values = Readonly<Record<string, string>>;
 export interface Visit {
   /** The number of the row. Below 0: it isn't saved yet. */
   key: number;
-  /** "2026-12-31T00:00:00"; with a time when somebody gave one. */
+  /** In the practice, with its offset: "2026-12-31T00:00:00-08:00"; with a time when somebody gave one. */
   time: string;
   ProvNum: number | null;
   UserNum: number | null;

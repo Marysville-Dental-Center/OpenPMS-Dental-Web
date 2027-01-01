@@ -2,7 +2,7 @@
 // Beside the visits: how long the treatment lasts, the practice's own fields; and the small forms for a row and for a range of dates.
 import { useState } from "react";
 import type { Schemas } from "../../api/types";
-import { useNow } from "../../app/clock";
+import { useNow, useTimeAt } from "../../app/clock";
 import { type PatientFieldRow, PatientFields } from "../../app/fields/PatientFields";
 import type { Screen } from "../../app/saving";
 import { Button } from "../../ui/Button";
@@ -85,8 +85,6 @@ export function FieldsCard({
   );
 }
 
-const pad = (number: number) => String(number).padStart(2, "0");
-
 /** Add New Ortho Chart Date: day, time if it matters, and provider. */
 export function AddRow({
   lists,
@@ -100,6 +98,7 @@ export function AddRow({
   onCancel: () => void;
 }) {
   const now = useNow();
+  const timeAt = useTimeAt();
   const [when, setWhen] = useState<DayTime>({ day: today, minutes: null });
   const [fault, setFault] = useState<string | null>(null);
   const [isTried, setTried] = useState(false);
@@ -112,8 +111,7 @@ export function AddRow({
       onSubmit={(event) => {
         event.preventDefault();
         setTried(true);
-        if (day && !fault)
-          onAdd(`${day}T${pad(Math.floor((minutes ?? 0) / 60))}:${pad((minutes ?? 0) % 60)}:00`, ProvNum || null);
+        if (day && !fault) onAdd(timeAt(day, minutes ?? 0), ProvNum || null);
       }}
     >
       <DateTimeField

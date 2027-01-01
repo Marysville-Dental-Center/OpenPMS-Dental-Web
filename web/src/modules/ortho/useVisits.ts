@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, type Signer } from "../../api/client";
 import type { Operations, Schemas } from "../../api/types";
+import { useTimeAt } from "../../app/clock";
 import { useApi } from "../../app/data";
 import { useTell } from "../../app/notice";
 import { useUnsaved } from "../../app/panel";
@@ -189,14 +190,15 @@ export function useVisits(window: Window, lists: Lists, { today, mayEdit }: { to
   });
 
   const isMine = lock.hold === "mine";
+  const timeAt = useTimeAt();
   const visits = useMemo(() => {
     // Today has a row as soon as one has the chart. It is stored when something stands in it.
     const own =
-      isMine && !hasToday(stored, known, today) ? [newVisit(todayKey, `${today}T00:00:00`, Patient.PriProv)] : [];
+      isMine && !hasToday(stored, known, today) ? [newVisit(todayKey, timeAt(today, 0), Patient.PriProv)] : [];
     const kept =
-      own.length === 0 && changes.has(todayKey) ? [newVisit(todayKey, `${today}T00:00:00`, Patient.PriProv)] : [];
+      own.length === 0 && changes.has(todayKey) ? [newVisit(todayKey, timeAt(today, 0), Patient.PriProv)] : [];
     return inTime([...stored, ...own, ...kept, ...added]);
-  }, [stored, known, today, isMine, Patient.PriProv, added, changes]);
+  }, [stored, known, today, timeAt, isMine, Patient.PriProv, added, changes]);
   const now = useRef({ visits, changes, signer: signer.signer });
   now.current = { visits, changes, signer: signer.signer };
 

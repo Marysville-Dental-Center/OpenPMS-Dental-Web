@@ -123,6 +123,8 @@ function store({ Rows, DeletedRows }: { Rows: Schemas["OrthoChartRowSave"][]; De
       ...Cells.map((one) => [one.FieldName, one.FieldValue]),
     ]);
     const time = before?.DateTimeService ?? DateTimeService ?? "";
+    // The server takes no time without its offset.
+    if (!/T[\d:]+[+-]\d\d:\d\d$/.test(time)) throw new Error(`No time with an offset: ${time}`);
     const next = stored(OrthoChartRowNum ?? 60 + chart.length, time.slice(0, 10), values, {
       UserNum,
       Signature: Signature?.Strokes ? "0:new" : (before?.Signature ?? ""),
@@ -236,7 +238,7 @@ describe("the visits", () => {
         Rows: [
           { OrthoChartRowNum: 42, Cells: [{ FieldName: "Hygiene", FieldValue: "Fair" }] },
           {
-            DateTimeService: "2026-12-31T00:00:00",
+            DateTimeService: "2026-12-31T00:00:00-08:00",
             ProvNum: 7,
             Cells: [{ FieldName: "Upper Wire", FieldValue: "0.018" }],
           },
@@ -288,7 +290,7 @@ describe("the visits", () => {
     press("Save");
     await waitFor(() => expect(savesOf("/orthocharts/Save")).toHaveLength(1));
     expect(savesOf("/orthocharts/Save")[0]?.Rows).toEqual([
-      expect.objectContaining({ DateTimeService: "2026-12-15T00:00:00", ProvNum: 7 }),
+      expect.objectContaining({ DateTimeService: "2026-12-15T00:00:00-08:00", ProvNum: 7 }),
     ]);
   });
 
