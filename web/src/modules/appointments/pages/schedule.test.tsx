@@ -1,0 +1,251 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The first slice (docs/plan.md) against the made-up practice of made-up/day.mjs: the day, a status with one click, the way back, a colleague.
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, test, vi } from "vitest";
+import { Frame } from "../../../app/Frame";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import * as made from "../made-up/day.mjs";
+
+giveSizes();
+
+const day = "2027-01-12";
+const patients = Array.from({ length: 300 }, (_, index) => ({
+  PatNum: 900 + index,
+  Guarantor: 900 + index,
+  LName: `Sample${index}`,
+  FName: "Anna",
+  MiddleI: "",
+  Preferred: "",
+  Age: 40,
+  HmPhone: "(503)555-0101",
+  WkPhone: "",
+  WirelessPhone: "",
+}));
+let has: string[] = [];
+let eventNum = 1;
+const asked: { name: string; headers: Headers; body: unknown }[] = [];
+const names = () => asked.map((one) => one.name);
+
+/** What a save answers with, as the real web server does it. */
+function saved(one: { ETag: string }, screenOf: string | null) {
+  eventNum += 1;
+  const query = new URLSearchParams(screenOf?.split("?")[1]);
+  const Body = made.period({ DateFrom: query.get("DateFrom") ?? day, DateTo: day }, patients);
+  return { ...one, Screen: { Operation: "getAppointmentPeriod", Result: "There", Body, AsOf: `a.${eventNum}` } };
+}
+
+async function serve(
+  address: string,
+  { method = "GET", headers, body }: { method?: string; headers: Headers; body?: string },
+) {
+  const { pathname, searchParams } = new URL(address, "http://localhost");
+  const name = `${method} ${pathname}`;
+  const sent = body ? JSON.parse(body) : undefined;
+  asked.push({ name, headers, body: sent });
+  const say = (answer?: unknown, { status = 200, etag }: { status?: number; etag?: string } = {}) =>
+    new Response(answer === undefined ? null : JSON.stringify(answer), {
+      status,
+      headers: {
+        "Content-Type": "application/json",
+        ...(etag && { ETag: etag }),
+        ...(method === "GET" && { "Openpms-As-Of": `a.${eventNum}` }),
+      },
+    });
+  const User = { UserNum: 1, UserName: "Front Desk" };
+  if (pathname === "/app/session")
+    return say({
+      SessionId: "s1",
+      CsrfToken: "c",
+      User,
+      EndsAt: "2030-01-01T00:00:00Z",
+      IdleMinutes: 20,
+      Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
+      Version: "0",
+    });
+  if (pathname === "/api/v1/auth/me") return say({ User, Permissions: has.map((PermType) => ({ PermType })) });
+  if (pathname === "/api/v1/capabilities") return say({ TimeZone: "America/Los_Angeles" });
+  if (pathname === "/api/v1/referencedata")
+    return say({
+      Items: made.referenceData((searchParams.get("Lists") ?? "").split(",")),
+      ServerDateTime: new Date().toISOString(),
+    });
+  if (pathname === "/api/v1/appointments/Period")
+    return say(made.period({ DateFrom: searchParams.get("DateFrom") ?? day, DateTo: day }, patients));
+  if (pathname === "/api/v1/patients/Search")
+    return say({
+      Items: patients.filter((one) => sent.PatNums?.includes(one.PatNum)),
+      HasMore: false,
+      ServerDateTime: new Date().toISOString(),
+    });
+  const AptNum = Number(/\/(\d+)\//.exec(pathname)?.[1]);
+  if (pathname.endsWith("/Edit")) return say(made.edit(AptNum, patients));
+  if (pathname.endsWith("/Confirm")) {
+    const one = made.confirm(AptNum, sent.Confirmed);
+    return one ? say(saved(one, headers.get("Openpms-Screen")), { etag: one.ETag }) : say(undefined, { status: 404 });
+  }
+  if (pathname.endsWith("/SaveEdit")) {
+    const before = made.appointment(sent.AptNum)?.one;
+    if (headers.get("If-Match") !== before?.ETag)
+      return say({ type: "about:blank", title: "", status: 412, code: "precondition_failed" }, { status: 412 });
+    const one = made.saveEdit(sent.AptNum, sent.Appointment);
+    return say(saved(one, headers.get("Openpms-Screen")), { etag: one.ETag });
+  }
+  return new Response(null, { status: 204 });
+}
+
+class Stream extends EventTarget {
+  static last: Stream | undefined;
+  constructor(readonly url: string) {
+    super();
+    Stream.last = this;
+  }
+  close() {}
+  say(name: string, data: unknown) {
+    act(() => void this.dispatchEvent(new MessageEvent(name, { data: JSON.stringify(data) })));
+  }
+}
+
+beforeEach(() => {
+  cleanup();
+  has = ["AppointmentsModule", "AppointmentEdit", "ApptConfirmStatusEdit"];
+  asked.length = 0;
+  vi.stubGlobal("fetch", serve);
+  vi.stubGlobal("EventSource", Stream);
+  Element.prototype.scrollIntoView = () => {};
+});
+
+const start = async (address = `/appointments/book?date=${day}`) => {
+  history.replaceState(null, "", address);
+  render(<Frame />);
+  return screen.findByRole("region", { name: "Appointments on Tuesday, January 12, 2027" });
+};
+const boxes = (book: HTMLElement) => [...book.querySelectorAll<HTMLElement>("[data-appointment]")];
+const box = (AptNum: number) => document.querySelector<HTMLElement>(`[data-appointment="${AptNum}"]`);
+const numberOf = (element: HTMLElement | undefined) => Number(element?.getAttribute("data-appointment"));
+
+test("the day shows, one appointment opens beside it, and its patient is the selected one", async () => {
+  const book = await start();
+  const all = boxes(book);
+  expect(all.length).toBe(made.period({ DateFrom: day, DateTo: day }, patients).Appointments.length);
+  expect(all[0]?.getAttribute("aria-label")).toMatch(
+    /^8:\d\d AM to \d+:\d\d AM; Sample\d+, Anna; (Not Called|Confirmed); /,
+  );
+  expect(
+    within(book)
+      .getAllByRole("heading")
+      .map((one) => one.textContent),
+  ).toEqual(["Op 1", "Op 2", "Op 3", "Hygiene 1", "Hygiene 2", "Consult"]);
+  await expectNoAxeFaults();
+  if (all[0]) fireEvent.click(all[0]);
+  await screen.findByRole("heading", { name: /^Sample\d+, Anna · 40$/ });
+  expect(box(numberOf(all[0]))?.getAttribute("aria-pressed")).toBe("true");
+  await screen.findByText(/^40 · #\d+$/);
+  await expectNoAxeFaults();
+  // Nothing about a patient in the address.
+  expect(location.pathname + location.search).toBe(`/appointments/book?date=${day}`);
+});
+
+test("Arrived with one click, in the panel and in the book, and the way back", async () => {
+  const book = await start();
+  const AptNum = numberOf(boxes(book)[1]);
+  const before = box(AptNum)?.getAttribute("aria-label");
+  const element = box(AptNum);
+  if (element) fireEvent.click(element);
+  fireEvent.click(await screen.findByRole("button", { name: "Arrived" }));
+  await screen.findByRole("button", { name: /^Arrived \d+:\d\d$/, pressed: true });
+  expect(box(AptNum)?.getAttribute("aria-label")).toContain("; Arrived; ");
+  // The same element, with other words: nothing was drawn anew.
+  expect(box(AptNum)).toBe(element);
+  const save = asked.find((one) => one.name.endsWith("/Confirm"));
+  expect(save?.body).toMatchObject({ Source: "Schedule" });
+  expect(save?.headers.get("Idempotency-Key")).toBeTruthy();
+  expect(save?.headers.get("Openpms-Screen")).toContain(`getAppointmentPeriod?DateFrom=${day}`);
+  // The day came with the save and wasn't read again.
+  expect(names().filter((one) => one.endsWith("/Period"))).toHaveLength(1);
+
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+  await waitFor(() => expect(box(AptNum)?.getAttribute("aria-label")).toBe(before));
+  await screen.findByRole("button", { name: "Arrived", pressed: false });
+  // The time had been filled in, so it takes the appointment's own save to empty it.
+  expect(asked.find((one) => one.name.endsWith("/SaveEdit"))?.body).toMatchObject({
+    AptNum,
+    Appointment: { DateTimeArrived: null },
+  });
+});
+
+test("nothing is taken back that somebody else has changed since", async () => {
+  const book = await start();
+  const AptNum = numberOf(boxes(book)[2]);
+  const element = box(AptNum);
+  if (element) fireEvent.click(element);
+  fireEvent.click(await screen.findByRole("button", { name: "Arrived" }));
+  const undo = await screen.findByRole("button", { name: "Undo" });
+  made.confirm(AptNum, 504);
+  fireEvent.click(undo);
+  await screen.findByText(/someone else changed this meanwhile/);
+  expect(names().some((one) => one.endsWith("/SaveEdit"))).toBe(false);
+});
+
+test("what a colleague does shows by itself", async () => {
+  const book = await start();
+  const one = made.confirm(numberOf(boxes(book)[3]), 503);
+  Stream.last?.say("position", { Series: "a", EventNum: eventNum });
+  eventNum += 1;
+  Stream.last?.say("change", { EventNum: eventNum, Type: "appointment.updated", PatNum: one?.PatNum, Days: [day] });
+  await waitFor(() => expect(box(one?.AptNum ?? 0)?.getAttribute("aria-label")).toContain("; Arrived; "));
+});
+
+test("a right click has the statuses, and without the right each says which one is missing", async () => {
+  has = ["AppointmentsModule"];
+  const book = await start();
+  const element = boxes(book)[0];
+  if (!element) throw new Error("nothing there");
+  fireEvent.contextMenu(element, { clientX: 300, clientY: 300 });
+  const entry = await screen
+    .findByRole("menuitemradio", { name: /^Arrived/ })
+    .catch(() => screen.findByText("Arrived"));
+  expect(entry.closest("[role^=menuitem]")?.textContent).toContain('You need the permission "');
+  fireEvent.click(entry);
+  fireEvent.keyDown(entry, { key: "Escape" });
+  fireEvent.click(element);
+  const arrived = await screen.findByRole("button", { name: "Arrived" });
+  expect(arrived.getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(arrived);
+  expect(names().some((one) => one.endsWith("/Confirm"))).toBe(false);
+});
+
+test("without the module's own right nothing is read", async () => {
+  has = [];
+  history.replaceState(null, "", "/appointments/book");
+  render(<Frame />);
+  await screen.findByText(/^You need the permission "/);
+  await screen.findByText("Nothing to show");
+});
+
+test("days and views by key, and the day as a list", async () => {
+  await start();
+  await act(async () => void fireEvent.keyDown(document.body, { key: "ArrowRight" }));
+  const next = await screen.findByRole("region", { name: "Appointments on Wednesday, January 13, 2027" });
+  expect(location.search).toBe("?date=2027-01-13");
+  await act(async () => void fireEvent.keyDown(document.body, { key: "F2" }));
+  await waitFor(() => expect(within(next).queryByRole("heading", { name: "Op 1" })).toBeNull());
+  expect(location.search).toBe("?date=2027-01-13&view=2");
+  fireEvent.click(screen.getByRole("button", { name: "As a list" }));
+  const list = await screen.findByRole("grid", { name: "Appointments on Wednesday, January 13, 2027" });
+  expect(within(list).getAllByText("Hygiene 1").length).toBeGreaterThan(0);
+  await expectNoAxeFaults();
+});
+
+test("up and down go from one appointment to the next", async () => {
+  const book = await start();
+  const inFirst = boxes(book);
+  const first = inFirst.find((one) => one.tabIndex === 0);
+  expect(inFirst.filter((one) => one.tabIndex === 0)).toHaveLength(1);
+  act(() => first?.focus());
+  if (first) fireEvent.keyDown(first, { key: "ArrowDown" });
+  const second = document.activeElement;
+  expect(second).not.toBe(first);
+  expect(inFirst).toContain(second);
+  if (second) fireEvent.keyDown(second, { key: "ArrowUp" });
+  expect(document.activeElement).toBe(first);
+});

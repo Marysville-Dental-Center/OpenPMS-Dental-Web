@@ -170,6 +170,16 @@ production, the pinboard, the waiting room, the day's notes.
 
 **No right to move?** The cursor says so before one drags, not after.
 
+**With keys:** arrow left and right change the day, `T` is today, `F1` to `F12` the first twelve views. Up and down go from one appointment to the
+next, Enter opens it, the menu key has its statuses. **As a list** shows the same day in words.
+
+**Arrived with one click**, in the panel or by a right click. The API stamps the time where the practice has tied it to the status. **Undo** shows for ten
+seconds; it does nothing if somebody else has changed the appointment since. Where the time was filled in, it needs the right to edit appointments.
+
+**Here now:** one day as the practice's views show it, and the status. **Not yet:** the week, moving, lengths, blockouts to change, the pinboard, the side column
+(waiting room, production, staff, lab), the card when the mouse rests, second copies for the other provider, the marks of preauthorizations and of the payer's
+history, the choice of a clinic, and the view that a person used last: until then the first one opens.
+
 ## The chart
 
 - The same parts in the same places: tooth chart top left, progress notes below, entering treatment at the right, tabs for planned work.

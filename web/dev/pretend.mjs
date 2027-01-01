@@ -5,6 +5,7 @@
 //   node dev/pretend.mjs [port]      then `npm run dev` in another window
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
+import * as book from "../src/modules/appointments/made-up/day.mjs";
 import { treatmentPlanAnswers } from "./treatment-plans.mjs";
 
 const port = Number(process.argv[2] ?? 5272);
@@ -55,13 +56,25 @@ const patients = Array.from({ length: 400 }, (_, index) => {
 });
 
 const users = [
-  { UserNum: 1, UserName: "Front Desk", has: ["AppointmentEdit", "AppointmentMove", "TPModule"] },
+  {
+    UserNum: 1,
+    UserName: "Front Desk",
+    has: ["AppointmentsModule", "AppointmentEdit", "ApptConfirmStatusEdit", "AppointmentMove", "TPModule"],
+  },
   {
     UserNum: 2,
     UserName: "Dr. Gray",
-    has: ["AppointmentEdit", "AppointmentMove", "TPModule", "ArchivedPatientSelect"],
+    has: [
+      "AppointmentsModule",
+      "AppointmentEdit",
+      "ApptConfirmStatusEdit",
+      "AppointmentMove",
+      "TPModule",
+      "ArchivedPatientSelect",
+    ],
   },
-  { UserNum: 3, UserName: "No Rights", has: [] },
+  { UserNum: 3, UserName: "No Rights", has: ["AppointmentsModule"] },
+  { UserNum: 4, UserName: "Nothing At All", has: [] },
 ];
 
 // ---- Sessions and the stream ----
@@ -171,7 +184,74 @@ function searchPatients(wanted) {
   return { Items: fits.slice(from, to), HasMore: fits.length > to, ServerDateTime };
 }
 
+const needs = (session, ...permissions) => {
+  if (permissions.some((one) => session.user.has.includes(one))) return;
+  const problem = new Problem(403, "forbidden", "Not permitted");
+  problem.body.Permissions = permissions;
+  throw problem;
+};
+/** An appointment was changed: everybody hears of it, and who asked for it gets the day with the answer. */
+function changed(one, request) {
+  change({
+    Type: "appointment.updated",
+    Resource: "appointments",
+    Key: one.AptNum,
+    PatNum: one.PatNum,
+    Days: [one.AptDateTime.slice(0, 10)],
+  });
+  const [Operation, query] = (request.headers["openpms-screen"] ?? "").split("?");
+  if (Operation !== "getAppointmentPeriod") return {};
+  const Body = book.period(Object.fromEntries(new URLSearchParams(query)), patients);
+  return { Screen: { Operation, Result: "There", Body, AsOf: `${series}.${eventNum}` } };
+}
+const gone = () => new Problem(404, "not_found", "No such appointment");
+
 const routes = {
+  /** The lists of all made-up parts together. What only another part has is hidden where one chooses. */
+  "GET /api/v1/referencedata": (session, { Lists = "" }) => {
+    const [, others] = patterns.find(([one]) => one.test("GET /api/v1/referencedata"));
+    const { Items } = others(session, new URLSearchParams({ Lists }));
+    return {
+      Items: book.referenceData(Lists.split(",")).map((one, at) => ({
+        ...one,
+        Rows: [...one.Rows, ...Items[at].Rows.map((row) => ({ IsHidden: one.Name === "Providers", ...row }))],
+      })),
+      ServerDateTime: new Date().toISOString(),
+    };
+  },
+  "GET /api/v1/appointments/Period": (session, query) => {
+    needs(session, "AppointmentsModule");
+    return book.period(query, patients);
+  },
+  "GET /api/v1/appointments/{}/Edit": (_, _query, _answer, _request, AptNum) => {
+    const window = book.edit(AptNum, patients);
+    if (!window) throw gone();
+    return window;
+  },
+  "POST /api/v1/appointments/{}/Confirm": (session, { Confirmed }, answer, request, AptNum) => {
+    needs(session, "ApptConfirmStatusEdit", "AppointmentEdit");
+    const one = book.confirm(AptNum, Confirmed);
+    if (!one) throw gone();
+    answer.setHeader("ETag", one.ETag);
+    return { ...one, ...changed(one, request) };
+  },
+  "POST /api/v1/appointments/SaveEdit": (session, { AptNum, Appointment }, answer, request) => {
+    needs(session, "AppointmentEdit");
+    const found = book.appointment(AptNum);
+    if (!found) throw gone();
+    if (request.headers["if-match"] !== found.one.ETag)
+      throw new Problem(412, "precondition_failed", "Changed by somebody else");
+    const one = book.saveEdit(AptNum, Appointment);
+    answer.setHeader("ETag", one.ETag);
+    return {
+      Appointment: one,
+      Placement: "Kept",
+      PlacementReason: null,
+      DeletedAptNums: [],
+      Warnings: [],
+      ...changed(one, request),
+    };
+  },
   "GET /app/signin": () => ({
     Ways: ["Trial"],
     IsNameTyped: false,
@@ -235,13 +315,19 @@ const server = createServer(async (request, answer) => {
       request.on("close", () => session.streams.delete(answer));
       return;
     }
+    // A number in the address is given to the route on its own.
+    const number = /\/(\d+)(?=\/|$)/.exec(name)?.[1];
     const [pattern, answers] = patterns.find(([one]) => one.test(name)) ?? [];
     const route =
-      routes[name] ?? (answers && ((from) => answers(from, url.searchParams, ...name.match(pattern).slice(1))));
+      routes[number ? name.replace(`/${number}`, "/{}") : name] ??
+      (answers && ((from) => answers(from, url.searchParams, ...name.match(pattern).slice(1))));
     if (!route) throw new Problem(404, "operation_not_allowed", "Not on the list");
     let text = "";
     for await (const part of request) text += part;
-    say(200, route(session, text ? JSON.parse(text) : {}, answer));
+    const given = text ? JSON.parse(text) : Object.fromEntries(url.searchParams);
+    const body = route(session, given, answer, request, Number(number));
+    if (request.method === "GET") answer.setHeader("Openpms-As-Of", `${series}.${eventNum}`);
+    say(200, body);
   } catch (error) {
     if (error instanceof Problem) say(error.body.status, error.body, "application/problem+json");
     else

@@ -1,0 +1,342 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* --from and --length are minutes, --lines is how many lines of text stand in one minute. */
+.book {
+  --line-height: calc(var(--letters) * 1.3);
+  --minute: calc(var(--line-height) * var(--lines));
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border-top: 1px solid var(--stroke-strong);
+  background: var(--surface-raised);
+  font-size: var(--letters);
+  line-height: var(--line-height);
+  scroll-padding: 2rem 0 0 6rem;
+}
+
+:root[data-density="normal"] .book {
+  --line-height: calc(var(--letters) * 1.5);
+}
+
+:root[data-density="touch"] .book {
+  --line-height: calc(var(--letters) * 1.8);
+}
+
+.sheet {
+  display: grid;
+  grid-template-columns: auto repeat(var(--operatories), minmax(var(--narrowest), 1fr));
+  min-width: min-content;
+}
+
+/* ---- Heads, which stay at the top ---- */
+
+.head {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  overflow: hidden;
+  height: 1.5rem;
+  padding: 0 2px;
+  border-right: 1px solid var(--stroke-strong);
+  border-bottom: 1px solid var(--stroke-strong);
+  background: var(--surface-subtle);
+  font-size: var(--text-body);
+  line-height: 1.5rem;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.corner_ {
+  display: flex;
+  z-index: 4;
+  left: 0;
+  justify-content: flex-end;
+  padding: 0;
+}
+
+.notes {
+  flex: 1;
+  background: var(--warning-subtle);
+  font-size: var(--text-small);
+}
+
+.barHeads {
+  display: flex;
+  height: 100%;
+}
+
+.barHead {
+  width: var(--bar);
+  border-left: 1px solid var(--stroke-strong);
+}
+
+/* ---- Time and providers, which stay at the left ---- */
+
+.side {
+  position: sticky;
+  z-index: 2;
+  left: 0;
+  display: flex;
+  border-right: 1px solid var(--stroke-strong);
+  background: var(--surface-subtle);
+}
+
+.hours {
+  position: relative;
+  width: 3.5em;
+}
+
+.hour,
+.minutes {
+  position: absolute;
+  top: calc(var(--from) * var(--minute));
+  right: 2px;
+  color: var(--text-secondary);
+}
+
+.hour {
+  color: var(--text);
+  font-weight: var(--bold);
+}
+
+.bar {
+  position: relative;
+  width: var(--bar);
+  border-left: 1px solid var(--stroke-strong);
+}
+
+.load {
+  position: absolute;
+  top: calc(var(--from) * var(--minute) + 1px);
+  right: 0;
+  left: 0;
+  height: calc(var(--length) * var(--minute) - 1px);
+  background: var(--ground);
+}
+
+.twice {
+  background: repeating-linear-gradient(135deg, var(--ground) 0 2px, var(--drawn-line) 2px 4px);
+}
+
+/* ---- Columns ---- */
+
+.column {
+  position: relative;
+  height: calc(1440 * var(--minute));
+  border-right: 1px solid var(--stroke-strong);
+}
+
+.behind {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* A line for each step, a dark one for each hour. Over the ground, below the appointments. */
+.lines::after {
+  position: absolute;
+  background:
+    repeating-linear-gradient(to bottom, var(--stroke-strong-hover) 0 1px, transparent 1px calc(60 * var(--minute))),
+    repeating-linear-gradient(to bottom, var(--stroke) 0 1px, transparent 1px calc(var(--step) * var(--minute)));
+  content: "";
+  inset: 0;
+  pointer-events: none;
+}
+
+.ground {
+  position: absolute;
+  top: calc(var(--from) * var(--minute));
+  left: 0;
+  width: 100%;
+  height: calc(var(--length) * var(--minute));
+}
+
+.assigned {
+  width: var(--bar);
+}
+
+.second {
+  left: var(--bar);
+}
+
+.blockout {
+  overflow: hidden;
+  outline-offset: -2px;
+  padding: 0 3px;
+  white-space: pre-line;
+}
+
+.notShown {
+  position: sticky;
+  top: 3rem;
+  padding: var(--space-2);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.now {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--from) * var(--minute));
+  right: 0;
+  left: 0;
+  height: 1px;
+  pointer-events: none;
+}
+
+/* ---- One appointment ---- */
+
+.box {
+  position: absolute;
+  top: calc(var(--from) * var(--minute));
+  /* At the right a little is left free, to click on the time behind it. */
+  left: calc((100% - 0.5rem) * var(--at));
+  display: flex;
+  container-type: inline-size;
+  overflow: hidden;
+  width: calc((100% - 0.5rem) * var(--of));
+  height: calc(var(--length) * var(--minute));
+  min-height: 3px;
+  padding: 0;
+  border: 1px solid var(--drawn-line);
+  border-radius: 4px;
+  background: var(--ground);
+  font: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.selected {
+  z-index: 1;
+  outline: 3px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.box:focus-visible {
+  z-index: 1;
+  outline: 3px solid var(--text);
+  outline-offset: 0;
+}
+
+.timeBar {
+  position: relative;
+  flex: none;
+  width: var(--bar);
+  border-right: 1px solid var(--drawn-line);
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--drawn-paper) 0 calc(var(--step) * var(--minute) - 1px),
+    var(--stroke-strong) 0 calc(var(--step) * var(--minute))
+  );
+}
+
+.stretch {
+  position: absolute;
+  top: calc(var(--from) * var(--minute));
+  left: 0;
+  width: 100%;
+  height: calc(var(--length) * var(--minute));
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--ground) 0 calc(var(--step) * var(--minute) - 1px),
+    var(--stroke-strong) 0 calc(var(--step) * var(--minute))
+  );
+}
+
+.half {
+  left: 50%;
+  width: 50%;
+}
+
+.letter {
+  position: absolute;
+  top: calc(var(--from) * var(--minute));
+  left: 1px;
+  color: var(--drawn-line);
+  font-family: var(--font-mono);
+}
+
+.words {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+  padding: 0 1px;
+}
+
+.line {
+  display: block;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.corner {
+  position: absolute;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 100%;
+}
+
+.UR {
+  top: 0;
+}
+
+/* From the bottom up, and from the right to the left: the last of the list is in the corner. */
+.LR {
+  bottom: 0;
+}
+
+.inRow {
+  flex-direction: row-reverse;
+  gap: 3px;
+}
+
+.LR.inRow {
+  flex-direction: row;
+}
+
+.mark {
+  overflow: hidden;
+  max-width: 100%;
+  height: var(--line-height);
+  padding: 0 1px;
+  border: 1px solid var(--drawn-line);
+  background: var(--drawn-paper);
+  line-height: calc(var(--line-height) - 2px);
+  white-space: nowrap;
+}
+
+.circle {
+  display: block;
+  flex: none;
+  width: calc(var(--line-height) - 2px);
+  height: calc(var(--line-height) - 2px);
+  margin: 1px;
+  border: 1px solid var(--drawn-line);
+  border-radius: 50%;
+}
+
+.cross {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  fill: none;
+  stroke: var(--drawn-line);
+}
+
+.cross path {
+  vector-effect: non-scaling-stroke;
+}
+
+/* Too narrow for words: a plain box. */
+@container (max-width: 14px) {
+  .timeBar,
+  .words {
+    display: none;
+  }
+}

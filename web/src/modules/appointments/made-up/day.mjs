@@ -1,0 +1,514 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// A made-up practice for the appointment book: its lists, and the appointments of any day. Everything is invented, also the codes. The same
+// day always has the same appointments, until somebody changes one.
+
+const argb = (hex) => 0xff000000 | Number.parseInt(hex, 16) | 0;
+const two = (number) => String(number).padStart(2, "0");
+const offset = (day) => {
+  const text = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", timeZoneName: "longOffset" })
+    .formatToParts(new Date(`${day}T20:00:00Z`))
+    .find((part) => part.type === "timeZoneName").value;
+  return text.slice(3) || "+00:00";
+};
+/** A time of day as the API writes it. */
+export const at = (day, minutes) => `${day}T${two(Math.floor(minutes / 60))}:${two(minutes % 60)}:00${offset(day)}`;
+const clock = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Los_Angeles",
+  dateStyle: "short",
+  timeStyle: "medium",
+  hourCycle: "h23",
+});
+/** Now in the practice, which is somewhere on the West Coast. */
+export function now() {
+  const [day, time] = clock.format(new Date()).split(", ");
+  const [hours, minutes] = time.split(":").map(Number);
+  return { day, minutes: (hours % 24) * 60 + minutes };
+}
+
+// ---- The lists ----
+
+const provider = (ProvNum, Abbr, LName, color, more = {}) => ({
+  ProvNum,
+  Abbr,
+  LName,
+  FName: "",
+  ItemOrder: ProvNum,
+  ProvColor: argb(color),
+  IsHidden: false,
+  IsSecondary: false,
+  ...more,
+});
+const operatory = (OperatoryNum, OpName, ProvDentist, ProvHygienist = null) => ({
+  OperatoryNum,
+  OpName,
+  Abbrev: OpName,
+  ItemOrder: OperatoryNum,
+  IsHidden: false,
+  ProvDentist,
+  ProvHygienist,
+  IsHygiene: ProvHygienist !== null,
+  ClinicNum: null,
+});
+const defs = (Category, first, rows) =>
+  rows.map(([ItemName, color, ItemValue = ""], ItemOrder) => ({
+    DefNum: first + ItemOrder,
+    Category,
+    ItemOrder,
+    ItemName,
+    ItemValue,
+    ItemColor: argb(color),
+    IsHidden: false,
+  }));
+const view = (ApptViewNum, Description, more = {}) => ({
+  ApptViewNum,
+  Description,
+  ItemOrder: ApptViewNum,
+  RowsPerIncr: 1,
+  OnlyScheduledProvs: false,
+  OnlySchedBeforeTime: "00:00:00",
+  OnlySchedAfterTime: "00:00:00",
+  StackBehavUR: "Horizontal",
+  StackBehavLR: "Horizontal",
+  ClinicNum: null,
+  ApptTimeScrollStart: "08:00:00",
+  IsScrollStartDynamic: false,
+  IsApptBubblesDisabled: false,
+  WidthOpMinimum: 0,
+  ...more,
+});
+let itemNum = 0;
+const item = (ApptViewNum, more) => {
+  itemNum += 1;
+  return {
+    ApptViewItemNum: itemNum,
+    ApptViewNum,
+    OpNum: null,
+    ProvNum: null,
+    ElementDesc: "",
+    ElementOrder: itemNum,
+    ElementColor: argb("000000"),
+    ElementAlignment: "Main",
+    ApptFieldDefNum: null,
+    PatFieldDefNum: null,
+    IsMobile: false,
+    ...more,
+  };
+};
+const fact = (ApptViewNum, ElementDesc, color = "000000", ElementAlignment = "Main", more = {}) =>
+  item(ApptViewNum, { ElementDesc, ElementColor: argb(color), ElementAlignment, ...more });
+
+const statuses = {
+  unconfirmed: 501,
+  confirmed: 502,
+  arrived: 503,
+  seated: 504,
+  dismissed: 505,
+};
+const codes = [
+  ["X001", "Cleaning", 110],
+  ["X002", "Exam", 65],
+  ["X003", "Pictures", 80],
+  ["X004", "Filling", 210],
+  ["X005", "Crown", 1240],
+];
+
+const lists = {
+  Providers: [
+    provider(1, "GRAY", "Gray", "b7d7f0", { PreferredName: "" }),
+    provider(2, "LAKE", "Lake", "f3d9a4"),
+    provider(3, "HYG1", "Reed", "c8e6c0", { IsSecondary: true }),
+    provider(4, "HYG2", "Stone", "e5c9e8", { IsSecondary: true }),
+  ],
+  Operatories: [
+    operatory(1, "Op 1", 1),
+    operatory(2, "Op 2", 1),
+    operatory(3, "Op 3", 2),
+    operatory(4, "Hygiene 1", 1, 3),
+    operatory(5, "Hygiene 2", 2, 4),
+    operatory(6, "Consult", null),
+  ],
+  Employees: [{ EmployeeNum: 1, FName: "Robin", LName: "Sample", IsHidden: false }],
+  Carriers: [
+    { CarrierNum: 1, CarrierName: "Example Dental", ApptTextBackColor: argb("fff2b3") },
+    { CarrierNum: 2, CarrierName: "Sample Mutual", ApptTextBackColor: argb("000000") },
+  ],
+  ApptFieldDefs: [],
+  PatFieldDefs: [{ PatFieldDefNum: 1, FieldName: "Likes" }],
+  Defs: [
+    ...defs("AppointmentColors", 401, [
+      ["Open", "ffffff"],
+      ["Closed", "d9d9d9"],
+      ["Complete", "c9cfd6"],
+      ["Holiday", "f4c7c3"],
+      ["Blockout text", "333333"],
+      ["Patient note", "fff7cc"],
+      ["Patient note completed", "e6e0c2"],
+    ]),
+    ...defs("BlockoutTypes", 451, [
+      ["Lunch", "cfd8dc"],
+      ["Emergencies", "ffcdd2"],
+    ]),
+    ...defs("ApptConfirmed", statuses.unconfirmed, [
+      ["Not Called", "ffffff"],
+      ["Confirmed", "90caf9"],
+      ["Arrived", "ffee58"],
+      ["Seated", "81c784"],
+      ["Dismissed", "b0bec5"],
+    ]),
+  ],
+  ApptViews: [
+    view(1, "Everybody"),
+    view(2, "Hygiene", { RowsPerIncr: 2 }),
+    view(3, "Today's doctors", { OnlyScheduledProvs: true }),
+  ],
+  ApptViewItems: [
+    ...[1, 2, 3, 4, 5, 6].map((OpNum) => item(1, { OpNum })),
+    ...[1, 2, 3, 4].map((ProvNum) => item(1, { ProvNum })),
+    fact(1, "PatientName"),
+    fact(1, "ASAP", "8b0000"),
+    fact(1, "MedUrgNote", "8b0000"),
+    fact(1, "PremedFlag", "8b0000"),
+    fact(1, "Lab", "8b0000"),
+    fact(1, "ProcsColored"),
+    fact(1, "Note"),
+    fact(1, "ConfirmedColor", "000000", "UR"),
+    fact(1, "HasIns[I]", "a5d6a7", "UR"),
+    fact(1, "IsLate[L]", "b71c1c", "LR"),
+    fact(1, "Production", "1b5e20", "LR"),
+    ...[4, 5].map((OpNum) => item(2, { OpNum })),
+    ...[3, 4].map((ProvNum) => item(2, { ProvNum })),
+    fact(2, "PatientName"),
+    fact(2, "Age"),
+    fact(2, "WirelessPhone"),
+    fact(2, "InsuranceColor"),
+    fact(2, "", "0d47a1", "Main", { PatFieldDefNum: 1 }),
+    fact(2, "Procs"),
+    fact(2, "ConfirmedColor", "000000", "UR"),
+    ...[1, 2, 3, 4, 5].map((OpNum) => item(3, { OpNum })),
+    ...[1, 2].map((ProvNum) => item(3, { ProvNum })),
+    fact(3, "PatientName"),
+    fact(3, "Procs"),
+    fact(3, "LateColor", "ef9a9a"),
+  ],
+  Prefs: Object.entries({
+    AppointmentTimeIncrement: "10",
+    AppointmentTimeLineColor: String(argb("d50000")),
+    AppointmentTimeArrivedTrigger: String(statuses.arrived),
+    AppointmentTimeSeatedTrigger: String(statuses.seated),
+    AppointmentTimeDismissedTrigger: String(statuses.dismissed),
+    ApptFontSize: "8",
+    ApptProvbarWidth: "11",
+    ScheduleProvUnassigned: "1",
+    SolidBlockouts: "1",
+    ApptProvbarShowOnOps: "0",
+  }).map(([PrefName, ValueString]) => ({ PrefName, ValueString })),
+  ProcedureCodes: codes.map(([ProcCode, Descript], index) => ({
+    CodeNum: index + 1,
+    ProcCode,
+    Descript,
+    AbbrDesc: Descript,
+  })),
+};
+
+export const referenceData = (names) => names.map((Name) => ({ Name, Version: "1", Rows: lists[Name] ?? [] }));
+
+// ---- The days ----
+
+/** Numbers that look like chance and are always the same. */
+function dice(seed) {
+  let state = [...seed].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7);
+  return (most) => {
+    state = (state * 1_103_515_245 + 12_345) >>> 0;
+    return (state >>> 8) % most;
+  };
+}
+
+const days = new Map();
+const byNumber = new Map();
+let version = 1;
+const mark = (one) => {
+  version += 1;
+  one.ETag = `"${version}"`;
+};
+
+function makeDay(day, patients) {
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+  if (weekday === 0 || weekday === 6) return [];
+  const roll = dice(day);
+  const first = (Date.parse(`${day}T00:00:00Z`) / 86_400_000) * 100;
+  const all = [];
+  const add = (Op, start, length, more = {}) => {
+    const { ProvDentist, ProvHygienist, IsHygiene } = lists.Operatories.find((one) => one.OperatoryNum === Op);
+    const patient = patients[roll(300)];
+    const chosen = IsHygiene ? [1, 2, ...(roll(2) ? [3] : [])] : [[4], [5], [4, 3]][roll(3)];
+    const units = length / 5;
+    const names = chosen.map((number) => codes[number - 1][1]);
+    const production = chosen.reduce((sum, number) => sum + codes[number - 1][2], 0);
+    const one = {
+      AptNum: first + all.length,
+      PatNum: patient.PatNum,
+      AptStatus: "Scheduled",
+      Pattern: IsHygiene ? "X".repeat(units) : `//${"X".repeat(Math.max(0, units - 4))}//`,
+      PatternSecondary: IsHygiene ? `${"/".repeat(units - 2)}XX` : "",
+      Confirmed: [statuses.unconfirmed, statuses.confirmed][roll(2)],
+      TimeLocked: false,
+      Op,
+      Note: roll(6) === 0 ? "Wants to be called an hour before." : "",
+      ProvNum: ProvDentist ?? 1,
+      ProvHyg: ProvHygienist,
+      AptDateTime: at(day, start),
+      NextAptNum: null,
+      UnschedStatus: null,
+      IsNewPatient: roll(9) === 0,
+      ProcDescript: names.join(", "),
+      Assistant: 1,
+      ClinicNum: null,
+      IsHygiene,
+      DateTStamp: null,
+      DateTimeArrived: null,
+      DateTimeSeated: null,
+      DateTimeDismissed: null,
+      InsPlan1: null,
+      InsPlan2: null,
+      DateTimeAskedToArrive: null,
+      ProcsColored: names
+        .map((name) => `<span color="${argb(name === "Exam" ? "0d47a1" : "000000")}">${name}</span>`)
+        .join(""),
+      ColorOverride: 0,
+      AppointmentTypeNum: null,
+      SecUserNumEntry: 1,
+      SecDateTEntry: null,
+      Priority: roll(11) === 0 ? "ASAP" : "Normal",
+      ProvBarText: "",
+      ItemOrderPlanned: 0,
+      IsMirrored: false,
+      CodeNums: chosen,
+      CarrierNum1: roll(3) ? 1 + roll(2) : null,
+      CarrierNum2: null,
+      Production: production,
+      NetProduction: production,
+      PatientPortion: Math.round(production * 0.3),
+      LabCases:
+        chosen[0] === 5
+          ? [
+              {
+                LabCaseNum: 1,
+                LaboratoryNum: 1,
+                Laboratory: "Made-up Lab",
+                DateTimeDue: at(day, 0),
+                DateTimeSent: at(day, 0),
+                DateTimeRecd: null,
+                DateTimeChecked: null,
+              },
+            ]
+          : [],
+      ApptFields: [],
+      IsProphyOrPerioPastDue: false,
+      IsRecallPastDue: false,
+      IsRecallAppointment: IsHygiene,
+      IsInsuranceToVerify: false,
+      PreAuths: [],
+      ...more,
+    };
+    mark(one);
+    all.push(one);
+  };
+  for (const Op of [1, 2, 3, 4, 5]) {
+    const { IsHygiene } = lists.Operatories.find((one) => one.OperatoryNum === Op);
+    for (let time = 8 * 60; time < 17 * 60; ) {
+      const length = IsHygiene ? 60 : [30, 40, 60, 90][roll(4)];
+      const isFree = roll(5) === 0;
+      const isLunch = time < 13 * 60 && time + length > 12 * 60;
+      if (isLunch) time = 13 * 60;
+      else {
+        if (!isFree && time + length <= 17 * 60) add(Op, time, length);
+        time += length;
+      }
+    }
+  }
+  // Two at one time, one that was missed, and a note.
+  const double = all.find((one) => one.Op === 1);
+  if (double) add(1, 8 * 60 + 20, 40);
+  add(6, 10 * 60, 30, { AptStatus: "Broken" });
+  add(6, 11 * 60, 20, { AptStatus: "PtNote", Note: "Bring the old pictures.", ProcDescript: "", ProcsColored: "" });
+  return all;
+}
+
+const dayOf = (day, patients) => {
+  let all = days.get(day);
+  if (!all) {
+    all = makeDay(day, patients);
+    days.set(day, all);
+    for (const one of all) byNumber.set(one.AptNum, { one, day });
+  }
+  return all;
+};
+
+function blocksOf(day) {
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+  const block = (ScheduleNum, SchedType, start, stop, more) => ({
+    ScheduleNum,
+    SchedDate: day,
+    StartTime: `${two(Math.floor(start / 60))}:${two(start % 60)}:00`,
+    StopTime: `${two(Math.floor(stop / 60))}:${two(stop % 60)}:00`,
+    SchedType,
+    ProvNum: null,
+    BlockoutType: null,
+    Note: "",
+    Status: "Open",
+    EmployeeNum: null,
+    DateTStamp: null,
+    ClinicNum: null,
+    OperatoryNums: [],
+    ETag: '"1"',
+    ...more,
+  });
+  if (weekday === 0 || weekday === 6) return [];
+  return [
+    block(1, "Practice", 0, 0, { Note: weekday === 1 ? "Team meeting at 7:45." : "" }),
+    ...[1, 2, 3, 4].flatMap((ProvNum) => [
+      // The second doctor is away on Fridays.
+      ...(ProvNum === 2 && weekday === 5
+        ? []
+        : [
+            block(ProvNum * 10, "Provider", 480, 720, { ProvNum }),
+            block(ProvNum * 10 + 1, "Provider", 780, 1020, { ProvNum }),
+          ]),
+    ]),
+    block(90, "Blockout", 720, 780, { BlockoutType: 451, OperatoryNums: [1, 2, 3, 4, 5, 6] }),
+    block(91, "Blockout", 840, 900, { BlockoutType: 452, OperatoryNums: [6], Note: "Keep free until noon." }),
+  ];
+}
+
+const patientIn = (one) => ({
+  PatNum: one.PatNum,
+  Guarantor: one.Guarantor,
+  LName: one.LName,
+  FName: one.FName,
+  MiddleI: one.MiddleI,
+  Preferred: one.Preferred,
+  Birthdate: one.Birthdate,
+  AgeYears: one.Age,
+  AgeMonths: 3,
+  Address: one.Address,
+  Address2: "",
+  City: one.City,
+  State: one.State,
+  Zip: one.Zip,
+  AddrNote: "",
+  HmPhone: one.HmPhone,
+  WkPhone: one.WkPhone,
+  WirelessPhone: one.WirelessPhone,
+  Email: one.Email,
+  PreferConfirmMethod: "None",
+  PreferContactMethod: "None",
+  PreferRecallMethod: "None",
+  AskToArriveEarly: 0,
+  IsSchedulingRestricted: false,
+  Language: "",
+  Ward: "",
+  BillingType: null,
+  CreditType: "",
+  ImageFolder: "",
+  ApptModNote: "",
+  MedUrgNote: one.PatNum % 13 === 0 ? "Allergic to made-up pills" : "",
+  Premed: one.PatNum % 17 === 0,
+  HasMedicalAlert: one.PatNum % 13 === 0,
+  FamFinUrgNote: "",
+  HasFamilyBalance: one.PatNum % 5 === 0,
+  HasInsurance: one.PatNum % 3 !== 0,
+  HasUnsentInsurance: false,
+  DiscountPlanNum: null,
+  DiscountPlan: "",
+  Guardians: [],
+  Referrals: [],
+  PatFields: one.PatNum % 4 === 0 ? [{ FieldName: "Likes", FieldValue: "Mornings" }] : [],
+});
+
+export function period({ DateFrom, DateTo }, patients) {
+  const Appointments = dayOf(DateFrom, patients);
+  const PatNums = [...new Set(Appointments.map((one) => one.PatNum))].sort((one, other) => one - other);
+  return {
+    DateFrom,
+    DateTo,
+    Appointments,
+    Patients: PatNums.map((number) => patientIn(patients.find((one) => one.PatNum === number))),
+    Schedules: blocksOf(DateFrom),
+    Covers: { PatNums },
+  };
+}
+
+export const appointment = (AptNum) => byNumber.get(AptNum);
+
+export function edit(AptNum, patients) {
+  const found = byNumber.get(AptNum);
+  if (!found) return undefined;
+  const { one } = found;
+  const patient = patients.find(({ PatNum }) => PatNum === one.PatNum);
+  const carrier = one.CarrierNum1 && {
+    PlanNum: one.CarrierNum1,
+    CarrierName: lists.Carriers[one.CarrierNum1 - 1].CarrierName,
+  };
+  return {
+    Appointment: one,
+    PatInsPlan1: carrier || null,
+    PatInsPlan2: null,
+    HasInvalidPatPlans: false,
+    InvalidPatPlans: [],
+    Patient: {
+      ...patientIn(patient),
+      TxtMsgOk: "Unknown",
+      SiteNum: null,
+      PriProv: 1,
+      SecProv: null,
+      ClinicNum: null,
+      PatStatus: "Patient",
+      Position: "Single",
+      Gender: "Unknown",
+    },
+    Balances: { EstBalance: (patient.PatNum % 5) * 43, FamilyBalance: (patient.PatNum % 5) * 61 },
+    PatientPortion: one.PatientPortion,
+    Procedures: one.CodeNums.map((CodeNum, index) => ({
+      ProcNum: one.AptNum * 10 + index,
+      PatNum: one.PatNum,
+      AptNum: one.AptNum,
+      CodeNum,
+      ProcFee: codes[CodeNum - 1][2],
+      ToothNum: CodeNum === 4 || CodeNum === 5 ? "3" : "",
+      Surf: CodeNum === 4 ? "MO" : "",
+      ProcStatus: "TP",
+      ETag: '"1"',
+      Note: "",
+      NoteUserNum: null,
+      IsNoteSigned: false,
+    })),
+    OtherAppointments: [],
+    ApptFields: [],
+    Covers: { PatNums: [one.PatNum] },
+  };
+}
+
+/** Puts a changed appointment in the place of the old one. The day it is on is what the others are told. */
+function put({ one, day }, changes) {
+  const next = { ...one, ...changes };
+  mark(next);
+  const all = days.get(day);
+  all[all.indexOf(one)] = next;
+  byNumber.set(next.AptNum, { one: next, day });
+  return next;
+}
+
+/** A status that stands for arriving, seating or leaving fills in the time, if there is none yet. */
+export function confirm(AptNum, Confirmed) {
+  const found = byNumber.get(AptNum);
+  if (!found) return undefined;
+  const time = {
+    [statuses.arrived]: "DateTimeArrived",
+    [statuses.seated]: "DateTimeSeated",
+    [statuses.dismissed]: "DateTimeDismissed",
+  }[Confirmed];
+  const { day, minutes } = now();
+  return put(found, { Confirmed, ...(time && !found.one[time] && { [time]: at(day, minutes) }) });
+}
+
+export const saveEdit = (AptNum, changes) => put(byNumber.get(AptNum), changes);

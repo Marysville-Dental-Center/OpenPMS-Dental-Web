@@ -1,0 +1,206 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The appointment book: one day, as the practice's views show it. What is built and what isn't: docs/ui.md.
+import { useEffect, useMemo, useState } from "react";
+import { useAddress } from "../../../app/address";
+import { useApi } from "../../../app/data";
+import { useLists } from "../../../app/lists";
+import { useOpenPanel } from "../../../app/panels";
+import { usePatient } from "../../../app/patient";
+import { troubleOf } from "../../../app/problems";
+import { useRights } from "../../../app/rights";
+import { longDate, useToday } from "../../../ui/dates";
+import { Menu, type MenuEntries } from "../../../ui/Menu";
+import type { Point } from "../../../ui/popover";
+import { Empty, Failed, Loading } from "../../../ui/States";
+import { type Appointment, type Block, bookLists, type Patient, type Period } from "../book/answers";
+import { Book, useInView } from "../book/Book";
+import { DateBar } from "../book/DateBar";
+import { DayList } from "../book/DayList";
+import { nameIn } from "../book/facts";
+import { useShownAppointment } from "../book/selected";
+import { viewFor, viewsOf } from "../book/view";
+import { useSetStatus, useStatuses } from "../status";
+import styles from "./schedule.module.css";
+
+const isDay = (text: string | undefined): text is string => /^\d{4}-\d\d-\d\d$/.test(text ?? "");
+const nothing: readonly never[] = [];
+
+export default function Schedule() {
+  const today = useToday();
+  const [{ date, view: wanted, list }, setAddress] = useAddress();
+  const day = isDay(date) ? date : today;
+  const { missing } = useRights();
+  const needed = missing("AppointmentsModule");
+  const isAllowed = !needed.needs;
+
+  const { lists, error, refetch } = useLists(...bookLists);
+  const views = useMemo(() => (lists ? viewsOf(lists) : nothing), [lists]);
+  // The first view, until the person has chosen one.
+  const number = wanted !== undefined && /^\d+$/.test(wanted) ? Number(wanted) : lists && (views[0]?.ApptViewNum ?? 0);
+  const answer = useApi(
+    "getAppointmentPeriod",
+    {
+      Query: {
+        DateFrom: day,
+        DateTo: day,
+        ApptViewNum: number ?? 0,
+        Parts: ["Appointments", "Schedules", "VerifyInsurance"],
+      },
+    },
+    { shown: { Days: [day, day] }, isOn: number !== undefined && isAllowed, keepsLast: true },
+  );
+  const period = answer.data?.data;
+  // While the next day is on its way, the old one stays, paler. It is never shown as if it were the new one.
+  const isOld = answer.isPlaceholderData;
+  const wrong = error ?? (period && !isOld ? null : answer.error);
+
+  const bar = (
+    <DateBar
+      day={day}
+      onDay={(next) => setAddress({ date: next === today ? undefined : next })}
+      views={views}
+      view={number ?? 0}
+      onView={(next) => setAddress({ view: String(next) })}
+      isList={list === "1"}
+      onList={(is) => setAddress({ list: is ? "1" : undefined }, { replace: true })}
+    />
+  );
+  return (
+    <div className={styles.page}>
+      {bar}
+      {!isAllowed ? (
+        <Empty title="Nothing to show">
+          <p>{`You need the permission "${needed.needs}".`}</p>
+        </Empty>
+      ) : wrong ? (
+        <Trouble
+          error={wrong}
+          onRetry={() => {
+            refetch();
+            if (answer.error) void answer.refetch();
+          }}
+        />
+      ) : lists && period && number !== undefined ? (
+        <div className={styles.day} aria-busy={isOld} {...(isOld && { inert: true })}>
+          <OneDay
+            day={isOld ? period.DateFrom : day}
+            number={number}
+            lists={lists}
+            period={period}
+            isList={list === "1"}
+          />
+        </div>
+      ) : (
+        <Loading>Loading the day</Loading>
+      )}
+    </div>
+  );
+}
+
+function Trouble({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const { title, text, request } = troubleOf(error);
+  return (
+    <Failed title={title} request={request} onRetry={onRetry}>
+      <p>{text}</p>
+    </Failed>
+  );
+}
+
+function OneDay({
+  day,
+  number,
+  lists,
+  period,
+  isList,
+}: {
+  day: string;
+  number: number;
+  lists: Parameters<typeof viewFor>[1];
+  period: Period;
+  isList: boolean;
+}) {
+  const blocks = (period.Schedules ?? nothing) as readonly Block[];
+  const appointments = (period.Appointments ?? nothing) as readonly Appointment[];
+  const view = useMemo(() => viewFor(number, lists, blocks), [number, lists, blocks]);
+  const patients = useMemo(
+    () => new Map((period.Patients ?? nothing).map((one): [number, Patient] => [one.PatNum, one])),
+    [period.Patients],
+  );
+  const { select } = usePatient();
+  const openPanel = useOpenPanel();
+  const selected = useShownAppointment();
+  const menuOf = useMenu(patients);
+  const [menu, setMenu] = useState<{ appointment: Appointment; at: Point } | null>(null);
+  useInView(selected);
+
+  const open = async (appointment: Appointment) => {
+    // First the patient: from there on everything on the screen is about them.
+    if (appointment.PatNum) await select(appointment.PatNum);
+    await openPanel("appointment", { AptNum: appointment.AptNum });
+  };
+  // The one the menu is for may be gone by now.
+  const inMenu = menu && appointments.find((one) => one.AptNum === menu.appointment.AptNum);
+  useEffect(() => {
+    if (menu && !inMenu) setMenu(null);
+  }, [menu, inMenu]);
+
+  const label = `Appointments on ${longDate(day)}`;
+  if (view.operatories.length === 0)
+    return (
+      <Empty title="No operatories in this view">
+        <p>Nobody works on this day in the operatories of this view, or it has none. Choose another view.</p>
+      </Empty>
+    );
+  return (
+    <>
+      {isList ? (
+        <DayList
+          label={label}
+          appointments={appointments}
+          patients={patients}
+          lists={lists}
+          view={view}
+          selected={selected}
+          onOpen={(one) => void open(one)}
+          menu={menuOf}
+        />
+      ) : (
+        <Book
+          label={label}
+          day={day}
+          view={view}
+          lists={lists}
+          appointments={appointments}
+          patients={patients}
+          blocks={blocks}
+          notShown={period.OperatoriesNotShown ?? nothing}
+          selected={selected}
+          onOpen={(one) => void open(one)}
+          onMenu={(appointment, at) => setMenu({ appointment, at })}
+        />
+      )}
+      {menu && inMenu && (
+        <Menu
+          label={nameIn(patients.get(inMenu.PatNum ?? 0))}
+          entries={menuOf(inMenu)}
+          at={menu.at}
+          onClose={() => setMenu(null)}
+        />
+      )}
+    </>
+  );
+}
+
+/** A right click: the statuses, as the list at the right of the old window has them. */
+function useMenu(patients: ReadonlyMap<number, Patient>): (appointment: Appointment) => MenuEntries {
+  const statuses = useStatuses();
+  const setStatus = useSetStatus();
+  const { missing } = useRights();
+  return (appointment) =>
+    statuses.all.map((status) => ({
+      text: status.name,
+      isChecked: status.number === appointment.Confirmed,
+      onSelect: () => void setStatus(appointment, status, nameIn(patients.get(appointment.PatNum ?? 0))),
+      ...missing("ApptConfirmStatusEdit"),
+    }));
+}
