@@ -169,7 +169,7 @@ function Tree({ folder, now, onShow }: { folder: Folder; now: number | null; onS
             aria-current={now === AutoNoteNum || undefined}
             onClick={() => onShow(AutoNoteNum)}
           >
-            {AutoNoteName}
+            {AutoNoteName.trim() || "No name"}
           </button>
         </li>
       ))}

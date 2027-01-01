@@ -120,7 +120,7 @@ export function Sheet({
                 {...(!isFilled && { "data-item": item.key, title: item.field })}
                 data-marked={(!isFilled && marked.includes(item.key)) || undefined}
               >
-                {text || item.field}
+                {text || item.field || "No field"}
               </span>
             );
           })}

@@ -425,7 +425,7 @@ const pause = 1_500;
 
 /** The sync runs on the server, also when one leaves the page. Whoever comes sees one that is running. */
 function Sync({ isOld, readOnly, onStarted }: { isOld: boolean; readOnly: boolean; onStarted: () => void }) {
-  const progress = useApi("getRecallSynchProgress", {}, { old: { types: [] } });
+  const progress = useApi("getRecallSynchProgress", {}, { isOn: !readOnly, old: { types: [] } });
   const start = useSave("synchAllRecalls");
   const [fault, setFault] = useState<string | null>(null);
   const now = progress.data?.data;

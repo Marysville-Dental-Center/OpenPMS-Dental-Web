@@ -148,7 +148,7 @@ export function QuickPaste() {
                   aria-current={key === now?.key || undefined}
                   onClick={() => setChosen(key)}
                 >
-                  {name}
+                  {name.trim() || "No name"}
                 </button>
               </li>
             ))}

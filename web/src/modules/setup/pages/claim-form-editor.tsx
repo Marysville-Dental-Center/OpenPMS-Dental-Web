@@ -156,7 +156,7 @@ function Editor({ number, first, firstEtag }: { number: number; first: Form; fir
                     );
                   }}
                 >
-                  {picture || field}
+                  {picture || field || "No field"}
                 </button>
               </li>
             ))}

@@ -416,7 +416,6 @@ export function makeSetup() {
     ...makeViews({ lists, refuse, check, touch }),
     ...programs,
     ...makeScheduling({ refuse, check, touch }),
-    ...makePrograms({ lists, refuse, check, touch }),
     ...makeDisplay({ lists, refuse, check, touch }),
     ...makeImaging({ lists, table, refuse, check, touch }),
     ...makeClinicLists({ lists, table, refuse, check, touch }),

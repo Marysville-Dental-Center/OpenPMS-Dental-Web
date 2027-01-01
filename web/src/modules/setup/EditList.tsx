@@ -110,6 +110,8 @@ export function EditList<Row>({
   });
   const extra = (column: EditColumn<Row>) =>
     column.isExtra === "wide" ? styles.wide : column.isExtra ? styles.extra : undefined;
+  const shownIn = (row: Row, shown: ReactNode) =>
+    (typeof shown === "string" ? shown : given(row)).trim() ? shown : <span className={styles.empty}>No name</span>;
   return (
     <table className={styles.list} aria-label={label}>
       <thead>
@@ -192,7 +194,7 @@ export function EditList<Row>({
                       />
                     ) : place === nameAt && onOpen ? (
                       <button type="button" className={styles.name} onClick={() => onOpen(row)}>
-                        {column.show(row)}
+                        {shownIn(row, column.show(row))}
                       </button>
                     ) : (
                       column.show(row)

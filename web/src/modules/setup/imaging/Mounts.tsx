@@ -112,7 +112,7 @@ export function Mounts() {
               <Small mount={row} items={items} />
               <div className={styles.named}>
                 <span>
-                  <Link to={addressOf(row.MountDefNum)}>{row.Description}</Link>
+                  <Link to={addressOf(row.MountDefNum)}>{row.Description || "No name"}</Link>
                   <small>{`${isPhoto(items) ? "Photos" : "X-rays"}, ${items.length} ${items.length === 1 ? "place" : "places"}`}</small>
                 </span>
                 <MenuButton

@@ -126,7 +126,9 @@ export function ClaimForms() {
             id: "name",
             head: "ClaimForm",
             kind: "show",
-            show: (row) => <Link to={`/setup/insurance/claim-forms/${row.ClaimFormNum}`}>{row.Description}</Link>,
+            show: (row) => (
+              <Link to={`/setup/insurance/claim-forms/${row.ClaimFormNum}`}>{row.Description || "No name"}</Link>
+            ),
           },
           {
             id: "default",
