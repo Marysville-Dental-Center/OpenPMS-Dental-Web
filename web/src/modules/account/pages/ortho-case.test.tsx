@@ -167,6 +167,26 @@ const type = (label: string, value: string) => {
   fireEvent.blur(field(label));
 };
 
+test("a percent or an amount that is none stays, and nothing is saved until it is right", async () => {
+  open();
+  fireEvent.click(await screen.findByLabelText("Is Transfer from another orthodontist"));
+  type("Fee", "1000");
+  for (const wrong of ["120", "half"]) {
+    type("Debond Amount, percent", wrong);
+    press("Save");
+    await screen.findByText("What is typed in 'Debond Amount (%)' is not valid. Please correct it first.");
+    expect(field("Debond Amount, percent").value).toBe(wrong);
+  }
+  type("Primary Insurance", "a lot");
+  type("Debond Amount, percent", "10");
+  press("Save");
+  await screen.findByText("What is typed in 'Primary Insurance' is not valid. Please correct it first.");
+  // Another fee works the patient's part out anew; what is no amount waits for somebody.
+  type("Primary Insurance", "400");
+  expect(field("Patient Portion").value).toBe("600.00");
+  expect(sent).toEqual([]);
+});
+
 test("a transfer is entered: the rest of the fee, the visits and the steps follow, and Save sends all of it", async () => {
   open();
   fireEvent.click(await screen.findByLabelText("Is Transfer from another orthodontist"));

@@ -120,7 +120,8 @@ Every save goes with an `Idempotency-Key`. "Version" is the `If-Match` of the cl
 | Total Payment: Save, Delete | `saveClaimProc`, `deleteClaimProc`, version of the row | Only what was changed; `Context` `ClaimProcWindow` |
 | EOB of a preauthorization | `attachEob`, `deleteEobAttach` | `ClaimNumPreAuth` |
 | Split | `splitClaim` | The procedures that go to a claim of their own |
-| Status History, Add | `updateClaimsCustomTracking` | Status, error, note |
+| Status History, Add | `updateClaimsCustomTracking` | Status, error, note. A status has to be chosen; None asks first, and isn't there with `ClaimTrackingStatusExcludesNone`. With `ClaimTrackingRequiresError` an error code too, where the practice has some |
+| Status History, a line by double click | `updateClaimTracking`, its version | The same. Needs `ClaimHistoryEdit`, by the day of the line |
 | Delete | `deleteClaimWithProcedures`, version | `Context` `EditClaim` |
 | Finalize Payment | `createClaimPaymentBatch`, then `updateClaimPayment` with its version, then `finalizeClaimPaymentDates` | This claim only, or all that wait. Cancel takes the new payment back: `deleteClaimPayment` |
 

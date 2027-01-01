@@ -141,7 +141,12 @@ const historyColumns: readonly Column<Tracked>[] = [
 ];
 const trackedKey = (row: Tracked) => row.key;
 
-export function StatusHistory({ data, lists, actions }: Given & { actions: ReactNode }) {
+export function StatusHistory({
+  data,
+  lists,
+  actions,
+  onOpen,
+}: Given & { actions: ReactNode; onOpen: (row: Tracked) => void }) {
   const users = useLists("Userods").lists?.Userods;
   const rows = useMemo(
     () => trackedRows(data, lists, (number) => users?.find((one) => one.UserNum === number)?.UserName ?? ""),
@@ -150,7 +155,14 @@ export function StatusHistory({ data, lists, actions }: Given & { actions: React
   return (
     <Part title="Status History" actions={actions} none={rows.length === 0 && "Nothing was noted yet."}>
       <List>
-        <Grid label="Status History" rows={rows} columns={historyColumns} rowKey={trackedKey} keepsOrder />
+        <Grid
+          label="Status History"
+          rows={rows}
+          columns={historyColumns}
+          rowKey={trackedKey}
+          keepsOrder
+          onOpen={onOpen}
+        />
       </List>
     </Part>
   );

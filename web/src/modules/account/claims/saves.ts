@@ -57,6 +57,7 @@ export function useClaimSaves({ ClaimNum, ETag }: { ClaimNum: number; ETag: stri
   const { save: split } = useSave("splitClaim", { record: "the split" });
   const { save: remove } = useSave("deleteClaimWithProcedures");
   const { save: track } = useSave("updateClaimsCustomTracking");
+  const { save: changeTracking } = useSave("updateClaimTracking");
   const { save: batch } = useSave("createClaimPaymentBatch", { record: "the insurance payment" });
   const { save: writeCheck } = useSave("updateClaimPayment");
   const { save: dropCheck } = useSave("deleteClaimPayment");
@@ -109,6 +110,15 @@ export function useClaimSaves({ ClaimNum, ETag }: { ClaimNum: number; ETag: stri
         ),
       track: (Body: Omit<Operations["updateClaimsCustomTracking"]["Body"], "ClaimNums">) =>
         track({ Body: { ClaimNums: [ClaimNum], ...Body } }, options("getClaimEdit")),
+      changeTracking: async (
+        ClaimTrackingNum: number,
+        Body: Operations["updateClaimTracking"]["Body"],
+        etag: string,
+      ) => {
+        const saved = await changeTracking({ Path: { ClaimTrackingNum }, Body }, { etag, ...options("getClaimEdit") });
+        void memory.invalidateQueries({ queryKey: ["getClaimTracking"] });
+        return saved;
+      },
       /** Makes the insurance payment, which is not finished until its check is saved. */
       finalize: (isThisClaimOnly: boolean) => batch({ Body: batchBody(ClaimNum, { isThisClaimOnly }) }, options()),
       saveCheck: (ClaimPaymentNum: number, Body: Schemas["ClaimPaymentUpdate"], etag: string) =>
@@ -134,6 +144,7 @@ export function useClaimSaves({ ClaimNum, ETag }: { ClaimNum: number; ETag: stri
     split,
     remove,
     track,
+    changeTracking,
     batch,
     writeCheck,
     dropCheck,

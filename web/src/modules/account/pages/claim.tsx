@@ -27,7 +27,7 @@ import { Mark } from "../../../ui/Mark";
 import { MenuButton, type MenuEntries, SplitButton } from "../../../ui/Menu";
 import { dollars } from "../../../ui/money";
 import { Empty, Failed, Loading, Locked } from "../../../ui/States";
-import { AddStatus } from "../claims/AddStatus";
+import { AddStatus, EditStatus } from "../claims/AddStatus";
 import { AttachmentsPanel } from "../claims/AttachmentsPanel";
 import styles from "../claims/Claim.module.css";
 import { ClaimHead, MoreOfClaim, Payments, Procedures, StatusHistory } from "../claims/ClaimCards";
@@ -324,6 +324,11 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
     if (why) tell({ kind: "info", text: why });
     else openTotal(of);
   };
+  const openStatus = ({ key, at }: { key: number; at: string }) => {
+    const why = blockedText(rights.missing("ClaimHistoryEdit", at ? { day: at.slice(0, 10) } : {}));
+    if (why) return tell({ kind: "info", text: why });
+    void open(<EditStatus ClaimNum={ClaimNum} ClaimTrackingNum={key} onClose={close} />, { name: `status ${key}` });
+  };
   const main = mainAction(data);
   const payModes = (isPreAuth ? ["ByProcedure"] : ["ByTotal", "ByProcedure", "Supplemental"]) as readonly Mode[];
   const payEntries = payModes.map((mode) => ({
@@ -493,6 +498,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
         <StatusHistory
           data={data}
           lists={lists}
+          onOpen={openStatus}
           actions={
             <Button
               icon="add"

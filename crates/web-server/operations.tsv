@@ -439,6 +439,7 @@ GET	/claimforms/{ClaimFormNum}/Whole	getClaimFormWhole	read
 GET	/claims/History	getClaimHistory	read
 GET	/claimpayments/{ClaimPaymentNum}/Edit	getClaimPaymentEdit	read
 GET	/claimprocs/{ClaimProcNum}	getClaimProc	read
+GET	/claimtrackings/{ClaimTrackingNum}	getClaimTracking	read
 GET	/claims/Owner	getClaimsOwner	read
 GET	/claims/ToSend	getClaimsToSend	read
 GET	/clearinghouses/{ClearinghouseNum}	getClearinghouse	read
@@ -1227,6 +1228,7 @@ PUT	/certemployees/{CertEmployeeNum}	updateCertEmployee	save
 PUT	/documents/{DocNum}/ChartLetter	updateChartLetter	save
 PUT	/claimpayments/{ClaimPaymentNum}	updateClaimPayment	save
 PUT	/claimprocs/{ClaimProcNum}	updateClaimProc	save
+PUT	/claimtrackings/{ClaimTrackingNum}	updateClaimTracking	save
 POST	/claims/CustomTracking	updateClaimsCustomTracking	save
 PUT	/clearinghouse/payers/{PayerNum}	updateClearinghousePayer	save
 PUT	/clockevents/{ClockEventNum}	updateClockEvent	save

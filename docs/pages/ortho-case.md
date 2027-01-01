@@ -18,7 +18,7 @@ Ortho Case** while none is active.
 | Fee Details | The fee and its portions. With one insurance the rest goes into the other field. Of a stored case also what is completed and what remains, shared out like the fee |
 | Procedures | Banding, each planned visit, debond, with the day on which it was completed |
 | Dates | Transfer or banding procedure (a planned one with a code of `OrthoBandingCodes` and no discount), banding and debond |
-| Procedure Breakdown | The amounts of banding, all visits and debond, also in percent |
+| Procedure Breakdown | The amounts of banding, all visits and debond, also in percent. What is no amount, percent or day stays as it was typed, and Save names the field |
 | Visit Details | How many visits, and one visit's amount; one follows from the other |
 | Payment Plan | The plan that pays the case: a link once there is one, else the patient's plans to choose from |
 

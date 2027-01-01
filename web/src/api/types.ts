@@ -244,6 +244,7 @@ export interface Schemas {
   ClaimTracking: { ClaimTrackingNum?: number; ClaimNum?: number | null; TrackingType?: Schemas["ClaimTrackingType"]; UserNum?: number | null; DateTimeEntry?: string | null; Note?: string; TrackingDefNum?: number | null; TrackingErrorDefNum?: number | null };
   ClaimTrackingList: { Items: Array<Schemas["ClaimTracking"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   ClaimTrackingType: "StatusHistory" | "ClaimUser" | "ClaimProcReceived";
+  ClaimTrackingUpdate: { TrackingType?: Schemas["ClaimTrackingType"]; UserNum?: number | null; Note?: string; TrackingDefNum?: number | null; TrackingErrorDefNum?: number | null };
   ClaimUpdate: { PatNum?: number | null; DateService?: string | null; DateSent?: string | null; ClaimStatus?: string; DateReceived?: string | null; PlanNum?: number | null; ProvTreat?: number | null; PreAuthString?: string; IsProsthesis?: string; PriorDate?: string | null; ReasonUnderPaid?: string; ClaimNote?: string; ClaimType?: string; ProvBill?: number | null; ReferringProv?: number | null; RefNumString?: string; PlaceService?: Schemas["PlaceOfService"]; AccidentRelated?: string; AccidentDate?: string | null; AccidentST?: string; EmployRelated?: Schemas["YN"]; IsOrtho?: boolean; OrthoRemainM?: number; OrthoDate?: string | null; PatRelat?: Schemas["Relat"]; PlanNum2?: number | null; PatRelat2?: Schemas["Relat"]; Radiographs?: number; ClinicNum?: number | null; ClaimForm?: number | null; AttachedFlags?: string; AttachmentID?: string; CanadianMaterialsForwarded?: string; CanadianReferralProviderNum?: string; CanadianReferralReason?: number; CanadianIsInitialLower?: string; CanadianDateInitialLower?: string | null; CanadianMandProsthMaterial?: number; CanadianIsInitialUpper?: string; CanadianDateInitialUpper?: string | null; CanadianMaxProsthMaterial?: number; InsSubNum?: number | null; InsSubNum2?: number | null; CanadaTransRefNum?: string; CanadaEstTreatStartDate?: string | null; CanadaInitialPayment?: number; CanadaPaymentMode?: number; CanadaTreatDuration?: number; CanadaNumAnticipatedPayments?: number; CanadaAnticipatedPayAmount?: number; PriorAuthorizationNumber?: string; SpecialProgramCode?: Schemas["EnumClaimSpecialProgram"]; UniformBillType?: string; MedType?: Schemas["EnumClaimMedType"]; AdmissionTypeCode?: string; AdmissionSourceCode?: string; PatientStatusCode?: string; CustomTracking?: number | null; DateResent?: string | null; ProvOrderOverride?: number | null; OrthoTotalM?: number; ShareOfCost?: number; OrderingReferralNum?: number | null; DateSentOrig?: string | null; DateIllnessInjuryPreg?: string | null; DateIllnessInjuryPregQualifier?: Schemas["DateIllnessInjuryPregQualifier"]; DateOther?: string | null; DateOtherQualifier?: Schemas["DateOtherQualifier"]; IsOutsideLab?: boolean; Narrative?: string };
   ClaimValCodeLog: { ClaimValCodeLogNum?: number; ClaimNum?: number | null; ClaimField?: string; ValCode?: string; ValAmount?: number; Ordinal?: number };
   ClaimValidation: { ClaimNum: number; CanSend: boolean; MissingData: Array<string>; Warnings: Array<string>; Findings?: Array<Schemas["ClaimFinding"]>; AttachmentsIncompleteProcNums?: Array<number>; References?: Array<Schemas["RecordReference"]> };
@@ -2306,6 +2307,7 @@ export interface Operations {
   getClaimHistory: { Query: { DateFrom: string; DateTo: string; Types?: Array<Schemas["EtransType"]>; ItemsBefore?: string }; Answer: Schemas["ClaimHistory"] };
   getClaimPaymentEdit: { Path: { ClaimPaymentNum: number }; Query?: { Parts?: Array<Schemas["ClaimPaymentEditPart"]> }; Answer: Schemas["ClaimPaymentEditData"] };
   getClaimProc: { Path: { ClaimProcNum: number }; Answer: Schemas["ClaimProc"] };
+  getClaimTracking: { Path: { ClaimTrackingNum: number }; Answer: Schemas["ClaimTracking"] };
   getClaimsOwner: { Answer: Schemas["ClaimsOwner"] };
   getClaimsToSend: { Query?: { ClaimNums?: Array<number>; Parts?: Array<"Validation"> }; Answer: Schemas["ClaimsToSend"] };
   getClearinghouse: { Path: { ClearinghouseNum: number }; Answer: Schemas["Clearinghouse"] };
@@ -3094,6 +3096,7 @@ export interface Operations {
   updateChartLetter: { Path: { DocNum: number }; Body: Schemas["ChartLetterChange"]; Answer: Schemas["ChartLetter"] };
   updateClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { Context?: "DepositEdit" }; Body: Schemas["ClaimPaymentToUpdate"]; Answer: Schemas["ClaimPayment"] };
   updateClaimProc: { Path: { ClaimProcNum: number }; Query?: { Context?: "PreauthClaimCheck" | "MarkAllReceived" | "OrthoAutoZero" | "ProcEditNoBillIns" | "ProcFieldsToRows"; InsEditLog?: boolean }; Body: Schemas["ClaimProcUpdate"]; Answer: Schemas["ClaimProc"] };
+  updateClaimTracking: { Path: { ClaimTrackingNum: number }; Body: Schemas["ClaimTrackingUpdate"]; Answer: Schemas["ClaimTracking"] };
   updateClaimsCustomTracking: { Body: { ClaimNums: Array<number>; TrackingDefNum?: number; TrackingErrorDefNum?: number; Note?: string }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   updateClearinghousePayer: { Path: { PayerNum: number }; Body: Schemas["ClearinghousePayerUpdate"]; Answer: Schemas["ClearinghousePayer"] };
   updateClockEvent: { Path: { ClockEventNum: number }; Body: Schemas["ClockEventChange"]; Answer: Schemas["ClockEvent"] };
@@ -3656,6 +3659,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getClaimHistory: ["GET", "/claims/History"],
   getClaimPaymentEdit: ["GET", "/claimpayments/{ClaimPaymentNum}/Edit"],
   getClaimProc: ["GET", "/claimprocs/{ClaimProcNum}"],
+  getClaimTracking: ["GET", "/claimtrackings/{ClaimTrackingNum}"],
   getClaimsOwner: ["GET", "/claims/Owner"],
   getClaimsToSend: ["GET", "/claims/ToSend"],
   getClearinghouse: ["GET", "/clearinghouses/{ClearinghouseNum}"],
@@ -4444,6 +4448,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateChartLetter: ["PUT", "/documents/{DocNum}/ChartLetter"],
   updateClaimPayment: ["PUT", "/claimpayments/{ClaimPaymentNum}"],
   updateClaimProc: ["PUT", "/claimprocs/{ClaimProcNum}"],
+  updateClaimTracking: ["PUT", "/claimtrackings/{ClaimTrackingNum}"],
   updateClaimsCustomTracking: ["POST", "/claims/CustomTracking"],
   updateClearinghousePayer: ["PUT", "/clearinghouse/payers/{PayerNum}"],
   updateClockEvent: ["PUT", "/clockevents/{ClockEventNum}"],

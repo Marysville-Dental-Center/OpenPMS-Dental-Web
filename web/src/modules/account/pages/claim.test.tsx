@@ -77,6 +77,14 @@ async function serve(address: string, { method = "GET", body, headers }: Request
       Userods: [{ UserNum: 1, UserName: "FD" }],
       Defs: [
         { DefNum: 5, Category: "ClaimCustomTracking", ItemName: "Called the insurance", ItemOrder: 1, IsHidden: false },
+        {
+          DefNum: 7,
+          Category: "ClaimErrorCode",
+          ItemName: "E7",
+          ItemValue: "Sent twice",
+          ItemOrder: 1,
+          IsHidden: false,
+        },
         { DefNum: 6, Category: "InsurancePaymentType", ItemName: "Check", ItemOrder: 1, IsHidden: false },
       ],
       ProcedureCodes: [
@@ -127,6 +135,8 @@ async function serve(address: string, { method = "GET", body, headers }: Request
       claim.ClaimProcs.find((one) => path === `/claimprocs/${one.ClaimProcNum}`) ?? {},
       `"row ${path.slice("/claimprocs/".length)}"`,
     );
+  if (method === "GET" && path === "/claimtrackings/4")
+    return say(200, { ClaimTrackingNum: 4, TrackingDefNum: 5, TrackingErrorDefNum: 0, Note: "Before" }, '"t1"');
   if (method === "GET") return say(204);
   const given = new Headers(headers);
   const name = `${method} ${path}`;
@@ -360,6 +370,59 @@ test("a total payment on a check keeps its amount and its day", async () => {
   expect(screen.getByRole("button", { name: "Delete" }).getAttribute("aria-disabled")).toBe("true");
 });
 
+test("Add Status: a status has to be chosen, None asks, and the practice may want an error code", async () => {
+  prefs = { ...prefs, ClaimTrackingRequiresError: "1" };
+  open();
+  await list();
+  press("Add");
+  const panel = async () => await screen.findByRole("complementary", { name: "Add Status" });
+  const pick = async (label: string, option: string) => {
+    fireEvent.click(within(await panel()).getByLabelText(label));
+    fireEvent.click(await screen.findByRole("option", { name: option }));
+  };
+  const save = async () => fireEvent.click(within(await panel()).getByRole("button", { name: "Save" }));
+  await panel();
+  await save();
+  await screen.findByText("You must specify a Custom Track Status.");
+  await pick("Status *", "None");
+  await save();
+  await screen.findByText("You must specify an error code.");
+  await pick("Error", "E7");
+  expect(screen.getByText("Sent twice")).toBeTruthy();
+  await save();
+  const question = await screen.findByRole("dialog", { name: "Set the status to none?" });
+  expect(question.textContent).toContain("will disable filtering in the Outstanding Claims Report");
+  expect(sent).toEqual([]);
+  fireEvent.click(within(question).getByRole("button", { name: "OK" }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body).toEqual({ ClaimNums: [14], TrackingDefNum: 0, TrackingErrorDefNum: 7, Note: "" });
+});
+
+test("a line of the Status History is changed by its own permission, with its version", async () => {
+  const Trackings = [
+    { ClaimTrackingNum: 4, TrackingDefNum: 5, Note: "Before", DateTimeEntry: "2027-01-11T09:00:00-08:00" },
+  ];
+  claim = dataOf({ Trackings });
+  open();
+  await list();
+  const row = () => within(screen.getByRole("grid", { name: "Status History" })).getByText("Before");
+  fireEvent.doubleClick(row());
+  await screen.findByText(/You need the permission/);
+  cleanup();
+  granted = [...all, "ClaimHistoryEdit"];
+  open();
+  await list();
+  fireEvent.doubleClick(row());
+  fireEvent.change(await screen.findByLabelText("Log Note"), { target: { value: "After" } });
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({
+    name: "PUT /claimtrackings/4",
+    etag: '"t1"',
+    body: { TrackingDefNum: 5, TrackingErrorDefNum: 0, Note: "After" },
+  });
+});
+
 test("a check that can't be written: Save goes on from there, and Later takes the payment back", async () => {
   claim = dataOf({
     claim: { ClaimStatus: "R" },
@@ -462,22 +525,6 @@ test("Reasons underpaid: changed by somebody else, what was typed stays; without
   granted = all.filter((one) => one !== "ClaimSentEdit");
   open();
   expect((await reasons()).readOnly).toBe(true);
-});
-
-test("a line for the status history", async () => {
-  open();
-  await list();
-  press("Add");
-  type(await screen.findByLabelText("Log Note"), "Answer in January");
-  press("Save");
-  await waitFor(() =>
-    expect(saves()).toEqual([
-      [
-        "POST /claims/CustomTracking",
-        { ClaimNums: [14], TrackingDefNum: 0, TrackingErrorDefNum: 0, Note: "Answer in January" },
-      ],
-    ]),
-  );
 });
 
 test("Ins Overpaid waits on the claim, and To Supplemental asks first", async () => {

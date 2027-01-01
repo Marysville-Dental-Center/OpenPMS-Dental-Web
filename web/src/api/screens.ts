@@ -291,6 +291,7 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   updateChartLetter: ["getChartModule"],
   updateClaimPayment: ["getAccountModule", "getClaimEdit", "getClaimPaymentEdit", "listInsurancePayments"],
   updateClaimProc: ["getAccountModule", "getClaimEdit"],
+  updateClaimTracking: ["getClaimEdit", "getClaimsToSend"],
   updateClaimsCustomTracking: ["getClaimEdit", "getClaimsToSend"],
   updateCommlog: ["getAppointmentEdit", "getNewAppointmentEdit", "getChartModule", "getAccountModule"],
   updateCreditCard: ["listCreditCards"],

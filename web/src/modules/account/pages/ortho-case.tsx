@@ -162,7 +162,19 @@ function Shown({
   // Nothing is entered before it is known where the treatment begins.
   const waits = !mine.isTransfer && mine.BandingProcNum === null;
   const isShown = isFixed || waits;
-  const change = (next: CaseFields) => set(next);
+  /** By the field, its label: what is typed there is no amount, percent or day. It stays, and nothing is saved until it is right. */
+  const [wrong, setWrong] = useState<Readonly<Partial<Record<keyof CaseFields, string>>>>({});
+  const note = (field: keyof CaseFields, label: string | null) =>
+    setWrong(({ [field]: _, ...others }) => (label === null ? others : { ...others, [field]: label }));
+  const change = (next: CaseFields) => {
+    // Another amount takes the place of what is typed.
+    for (const field of Object.keys(wrong) as (keyof CaseFields)[]) if (next[field] !== mine[field]) note(field, null);
+    set(next);
+  };
+  const mistyped = () => {
+    const [label] = Object.values(wrong);
+    return label && `What is typed in '${label}' is not valid. Please correct it first.`;
+  };
 
   const codes = lists
     .text("OrthoBandingCodes")
@@ -195,7 +207,7 @@ function Shown({
     if (isEnded) router.history.push(`/patients/${PatNum}/account`);
   }, [isEnded, router, PatNum]);
   const save = async () => {
-    const fault = isActive ? caseFault(mine) : undefined;
+    const fault = mistyped() || (isActive ? caseFault(mine) : undefined);
     if (fault) return form.say(fault);
     if (await form.save()) {
       tell({ kind: "done", text: "The ortho case was saved." });
@@ -205,7 +217,7 @@ function Shown({
   };
   useKeys([{ keys: "Ctrl+S", does: "Save", run: () => void save() }]);
   const shut = async () => {
-    const fault = caseFault(mine);
+    const fault = mistyped() || caseFault(mine);
     if (fault) return form.say(fault);
     const isSure = await ask({
       title: "Close this case?",
@@ -256,23 +268,29 @@ function Shown({
     { id: "amount", head: "Amount", width: 90, align: "right", text: (one) => showMoney(one.amount) },
     { id: "day", head: "Date Completed", width: 130, grow: 1, text: stepDate },
   ];
-  const money = (label: string, value: Cents | null, take: (next: Cents | null) => void) => (
+  type Part = "fee" | "patient" | "primary" | "secondary" | "banding" | "visits" | "debond" | "visit";
+  const money = (label: string, field: Part, take: (next: Cents | null) => void) => (
     <MoneyField
       label={label}
-      value={value}
+      value={mine[field]}
       readOnly={isShown}
-      onChange={(next, fault) => fault === null && take(next)}
+      onChange={(next, fault) => {
+        note(field, fault && label);
+        if (fault === null) take(next);
+      }}
     />
   );
-  const row = (label: string, value: Cents | null, take: (next: Cents | null) => void, isOff = false) => (
+  const row = (label: string, field: Part, take: (next: Cents | null) => void) => (
     <div className={styles.row}>
-      <MoneyField
+      {money(label, field, take)}
+      <Percent
         label={label}
-        value={value}
-        readOnly={isShown || isOff}
-        onChange={(next, fault) => fault === null && take(next)}
+        value={mine[field]}
+        fee={mine.fee}
+        readOnly={isShown}
+        onWrong={(isWrong) => note(field, isWrong ? `${label} (%)` : null)}
+        onChange={take}
       />
-      <Percent label={label} value={value} fee={mine.fee} readOnly={isShown || isOff} onChange={take} />
       <span aria-hidden="true">%</span>
     </div>
   );
@@ -299,15 +317,15 @@ function Shown({
             <div className={styles.stack}>
               {!isFixed && (
                 <div className={page.facts}>
-                  {money("Fee", mine.fee, (fee) => change(withFee(mine, fee, hasSecondary)))}
-                  {money("Patient Portion", mine.patient, (next) =>
+                  {money("Fee", "fee", (fee) => change(withFee(mine, fee, hasSecondary)))}
+                  {money("Patient Portion", "patient", (next) =>
                     change(withPortion(mine, "patient", next, hasSecondary)),
                   )}
-                  {money("Primary Insurance", mine.primary, (next) =>
+                  {money("Primary Insurance", "primary", (next) =>
                     change(withPortion(mine, "primary", next, hasSecondary)),
                   )}
                   {hasSecondary &&
-                    money("Secondary Insurance", mine.secondary, (next) =>
+                    money("Secondary Insurance", "secondary", (next) =>
                       change(withPortion(mine, "secondary", next, hasSecondary)),
                     )}
                 </div>
@@ -391,13 +409,19 @@ function Shown({
                 label={mine.isTransfer ? "Transfer Date" : "Banding Date"}
                 value={mine.BandingDate}
                 readOnly={isFixed}
-                onChange={(BandingDate, fault) => fault === null && set({ BandingDate })}
+                onChange={(BandingDate, fault) => {
+                  note("BandingDate", fault && (mine.isTransfer ? "Transfer Date" : "Banding Date"));
+                  if (fault === null) set({ BandingDate });
+                }}
               />
               <DateField
                 label={isOver ? "Debond Date" : "Expected Debond Date"}
                 value={mine.DebondDate}
                 readOnly={isDateFixed}
-                onChange={(DebondDate, fault) => fault === null && set({ DebondDate })}
+                onChange={(DebondDate, fault) => {
+                  note("DebondDate", fault && (isOver ? "Debond Date" : "Expected Debond Date"));
+                  if (fault === null) set({ DebondDate });
+                }}
               />
               {days !== null && (
                 <p
@@ -408,10 +432,9 @@ function Shown({
           </Card>
           <Card title="Procedure Breakdown">
             <div className={styles.stack}>
-              {!mine.isTransfer &&
-                row("Banding Amount", mine.banding, (next) => change(withPart(mine, "banding", next)))}
-              {row("All Visits Amount", mine.visits, (next) => change(withPart(mine, "visits", next)))}
-              {row("Debond Amount", mine.debond, (next) => change(withPart(mine, "debond", next)))}
+              {!mine.isTransfer && row("Banding Amount", "banding", (next) => change(withPart(mine, "banding", next)))}
+              {row("All Visits Amount", "visits", (next) => change(withPart(mine, "visits", next)))}
+              {row("Debond Amount", "debond", (next) => change(withPart(mine, "debond", next)))}
             </div>
           </Card>
           <Card title="Visit Details">
@@ -435,7 +458,7 @@ function Shown({
                   change(withCount(mine, digits === "" ? null : Number(digits)));
                 }}
               />
-              {row("Amount per Visit", mine.visit, (next) => change(withVisit(mine, next)))}
+              {row("Amount per Visit", "visit", (next) => change(withVisit(mine, next)))}
             </div>
           </Card>
           <Card title="Payment Plan">
@@ -495,21 +518,32 @@ function Shown({
   );
 }
 
-/** An amount as a part of the fee. What is typed counts when one leaves the field. */
+/** An amount as a part of the fee. What is no percent stays there, and says so. */
 function Percent({
   label,
   value,
   fee,
   readOnly,
+  onWrong,
   onChange,
 }: {
   label: string;
   value: Cents | null;
   fee: Cents | null;
   readOnly: boolean;
+  onWrong: (isWrong: boolean) => void;
   onChange: (value: Cents) => void;
 }) {
   const [typed, setTyped] = useState<string | null>(null);
+  const [isLeft, setLeft] = useState(false);
+  // Another amount from outside takes the place of the text.
+  const [given, setGiven] = useState(value);
+  if (value !== given) {
+    setGiven(value);
+    if (typed !== null && amountOf(typed, fee) !== value) setTyped(null);
+  }
+  const next = typed === null || typed.trim() === "" ? undefined : amountOf(typed, fee);
+  const isWrong = typed !== null && typed.trim() !== "" && next === undefined;
   return (
     <TextField
       label={`${label}, percent`}
@@ -518,11 +552,18 @@ function Percent({
       inputMode="decimal"
       value={typed ?? percentOf(value, fee)}
       readOnly={readOnly}
-      onChange={setTyped}
+      fault={isLeft && isWrong ? "0 to 100" : undefined}
+      onChange={(text) => {
+        setTyped(text);
+        setLeft(false);
+        // With each letter, so that a save by key has what is on the screen.
+        const amount = amountOf(text, fee);
+        onWrong(text.trim() !== "" && amount === undefined);
+        if (amount !== undefined && amount !== value) onChange(amount);
+      }}
       onBlur={() => {
-        const next = typed === null ? undefined : amountOf(typed, fee);
-        setTyped(null);
-        if (next !== undefined && next !== value) onChange(next);
+        setLeft(true);
+        if (!isWrong) setTyped(null);
       }}
     />
   );

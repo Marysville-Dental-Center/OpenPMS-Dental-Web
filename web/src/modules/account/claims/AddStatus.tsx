@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// A line for the Status History of a claim: who called the insurance, and what it said.
+// A line for the Status History of a claim: who called the insurance, and what it said. Also one that is there already.
 import { useState } from "react";
+import type { Schemas } from "../../../api/types";
+import { useApi } from "../../../app/data";
 import { useUnsaved } from "../../../app/panel";
 import { isInDoubt } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
+import { useAsk } from "../../../ui/Dialog";
 import { NoteField } from "../../../ui/Field";
 import { Panel } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
+import { Loading } from "../../../ui/States";
 import type { Lists } from "../lists";
 import styles from "./Claim.module.css";
 import type { Data } from "./claim-rows";
@@ -14,37 +18,83 @@ import { wordsOf } from "./FinalizePayment";
 import { OfClaim, type Opened } from "./OfClaim";
 import { useClaimSaves } from "./saves";
 
-const title = "Add Status";
 export const AddStatus = (given: Opened) => (
-  <OfClaim title={title} {...given}>
-    {(read) => <Form {...read} onClose={given.onClose} />}
+  <OfClaim title="Add Status" {...given}>
+    {(read) => <Form title="Add Status" {...read} onClose={given.onClose} />}
   </OfClaim>
 );
 
-function Form({ data, lists, onClose }: { data: Data; lists: Lists; onClose: () => void }) {
+type Entry = Schemas["ClaimTracking"];
+/** One that is there: its version goes with the save. The claim then has the status of this entry, whichever it is. */
+export const EditStatus = ({ ClaimTrackingNum, ...given }: Opened & { ClaimTrackingNum: number }) => (
+  <OfClaim title="Edit Status" {...given}>
+    {(read) => <Stored {...read} ClaimTrackingNum={ClaimTrackingNum} onClose={given.onClose} />}
+  </OfClaim>
+);
+
+interface Read {
+  data: Data;
+  lists: Lists;
+  onClose: () => void;
+}
+function Stored({ ClaimTrackingNum, ...given }: Read & { ClaimTrackingNum: number }) {
+  const { data, error } = useApi("getClaimTracking", { Path: { ClaimTrackingNum } });
+  if (data) return <Form title="Edit Status" {...given} stored={{ entry: data.data, etag: data.etag ?? "" }} />;
+  return (
+    <Panel title="Edit Status" onClose={given.onClose}>
+      {error ? <Bar kind="danger">{wordsOf(error)}</Bar> : <Loading />}
+    </Panel>
+  );
+}
+
+const none = { value: 0, text: "None" };
+const noFilter =
+  "Setting the status to none will disable filtering in the Outstanding Claims Report. Do you wish to set the status of this claim to none?";
+
+function Form({
+  title,
+  data,
+  lists,
+  stored,
+  onClose,
+}: Read & { title: string; stored?: { entry: Entry; etag: string } }) {
   const saves = useClaimSaves({ ClaimNum: data.ClaimNum, ETag: data.Claim.ETag });
-  const [status, setStatus] = useState<number | null>(null);
-  const [error, setError] = useState<number | null>(null);
-  const [Note, setNote] = useState("");
+  const ask = useAsk();
+  const [first] = useState(stored);
+  const withoutNone = lists.isOn("ClaimTrackingStatusExcludesNone");
+  const before = {
+    // None that isn't allowed any more has to be chosen anew.
+    status: first ? first.entry.TrackingDefNum || (withoutNone ? null : 0) : null,
+    error: first?.entry.TrackingErrorDefNum ?? 0,
+    Note: first?.entry.Note ?? "",
+  };
+  const [status, setStatus] = useState<number | null>(before.status);
+  const [error, setError] = useState(before.error);
+  const [Note, setNote] = useState(before.Note);
   const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
   const [isSaving, setSaving] = useState(false);
-  const isChanged = status !== null || error !== null || Note !== "";
+  const isChanged = status !== before.status || error !== before.error || Note !== before.Note;
   useUnsaved(isChanged);
-  const choices = (category: string) =>
+  const choices = (category: string, now: number | null) =>
     lists
       .defs(category)
-      .filter((one) => !one.IsHidden)
+      .filter((one) => !one.IsHidden || one.DefNum === now)
       .map(({ DefNum, ItemName }) => ({ value: DefNum, text: ItemName }));
+  const errors = choices("ClaimErrorCode", error);
 
   const save = async () => {
     if (isSaving) return false;
-    if (!isChanged) {
-      setMessage({ text: "Choose a status, or write a note.", isDoubt: false });
-      return false;
-    }
-    setMessage(null);
+    const fault =
+      (status === null && "You must specify a Custom Track Status.") ||
+      (lists.isOn("ClaimTrackingRequiresError") && errors.length > 0 && !error && "You must specify an error code.");
+    setMessage(fault ? { text: fault, isDoubt: false } : null);
+    if (fault || status === null) return false;
+    if (status === 0 && !(await ask({ title: "Set the status to none?", text: noFilter, yes: "OK" }))) return false;
     setSaving(true);
-    const saved = await saves.track({ TrackingDefNum: status ?? 0, TrackingErrorDefNum: error ?? 0, Note });
+    const body = { TrackingDefNum: status, TrackingErrorDefNum: error, Note };
+    const saved = first
+      ? await saves.changeTracking(first.entry.ClaimTrackingNum ?? 0, body, first.etag)
+      : await saves.track(body);
     setSaving(false);
     if (saved.ok) onClose();
     else setMessage({ text: wordsOf(saved.error), isDoubt: isInDoubt(saved.error) });
@@ -68,19 +118,19 @@ function Form({ data, lists, onClose }: { data: Data; lists: Lists; onClose: () 
       <div className={styles.panel}>
         <PickField
           label="Status"
-          none="None"
-          canBeNone
+          required
           value={status}
-          choices={choices("ClaimCustomTracking")}
+          choices={[...(withoutNone ? [] : [none]), ...choices("ClaimCustomTracking", status)]}
           onChange={setStatus}
         />
         <PickField
           label="Error"
-          none="None"
-          canBeNone
           value={error}
-          choices={choices("ClaimErrorCode")}
-          onChange={setError}
+          readOnly={errors.length === 0}
+          // What the practice has written about the code.
+          hint={lists.find("Defs", "DefNum", error)?.ItemValue || undefined}
+          choices={[none, ...errors]}
+          onChange={(next) => setError(next ?? 0)}
         />
         <NoteField label="Log Note" rows={4} value={Note} onChange={setNote} />
       </div>

@@ -439,6 +439,7 @@ getClaimFormWhole
 getClaimHistory
 getClaimPaymentEdit
 getClaimProc
+getClaimTracking
 getClaimsOwner
 getClaimsToSend
 getClearinghouse
@@ -1227,6 +1228,7 @@ updateCertEmployee
 updateChartLetter
 updateClaimPayment
 updateClaimProc
+updateClaimTracking
 updateClaimsCustomTracking
 updateClearinghousePayer
 updateClockEvent
