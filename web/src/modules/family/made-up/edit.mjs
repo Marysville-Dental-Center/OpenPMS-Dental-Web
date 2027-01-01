@@ -52,8 +52,8 @@ export const editLists = {
     { CarrierNum: 2, CarrierName: "Test Insurance", Phone: "(503)555-0120", ElectID: "EX002", IsHidden: false },
   ],
   ElectIDs: [
-    { ElectIDNum: 1, PayorID: "EX001", CarrierName: "Sample Insurance" },
-    { ElectIDNum: 2, PayorID: "EX002", CarrierName: "Test Insurance" },
+    { ElectIDNum: 1, PayorID: "EX001", CarrierName: "Sample Insurance", CommBridge: "None" },
+    { ElectIDNum: 2, PayorID: "EX002", CarrierName: "Test Insurance", CommBridge: "None" },
   ],
   ClaimForms: [{ ClaimFormNum: 1, Description: "Sample claim form", IsHidden: false }],
   InsFilingCodes: [{ InsFilingCodeNum: 7, Descript: "Sample filing code", ItemOrder: 0 }],
