@@ -174,6 +174,8 @@ time from the API; answers already given are sent again with them.
 - The panel beside the book is for looking and for the status; **Open** leads to the page, where all of it is changed. A new appointment opens at a right click or a double click on a free
   time, with all its fields beside the book; without a time it goes on the pinboard, and **Save and Find a Time** looks for one at once. Nothing is stored before either of them.
   Who opens it from another page can give it a note and a provider to begin with (`Note`, `ProvNum`), and hears when it was saved (`onMade`).
+- **For whom** a new one is, is the title of its panel: the name, large, with the year of birth, or the age for somebody who may not see birth dates. At a time of the book the button says "Book for" and the name, a long one cut off at its end, and
+  **Another patient** asks for somebody else for the same time. What was typed is asked about first, and the one that was begun is noted as given up, as with Cancel.
 - The panel of a broken appointment says **Broken** and doesn't offer **Mark as arrived**; its statuses stay. A complete one says **Complete**.
 - **Complete**, **Break** and the other acts are done with the stored appointment, so they wait until what was typed is saved. The page's own status only leads back: from complete or broken to
   scheduled.

@@ -24,6 +24,8 @@ import { useFindTime } from "../find/useFindTime";
 import { composed, type EditLists, editLists, joined, type Spot, type Window } from "./draft";
 import { EditAppointment } from "./Edit";
 import styles from "./Edit.module.css";
+import { Another, BookFor, ForWhom } from "./forWhom";
+import who from "./forWhom.module.css";
 import { stepsAfter, useAfterSave } from "./useAfterSave";
 import { useEdit } from "./useEdit";
 
@@ -148,13 +150,32 @@ function Form({
   const where = lists.Operatories.find((one) => one.OperatoryNum === at?.operatory)?.OpName;
   return (
     <Panel
-      title={title}
-      about={[
-        name,
-        at ? `${shortDate(at.day)} ${timeText(at.minutes)}, ${where}` : status !== "Planned" && "goes on the pinboard",
-      ]
-        .filter(Boolean)
-        .join(" · ")}
+      title={<ForWhom patient={patient} />}
+      about={
+        <span className={who.about}>
+          {at && (
+            <Another
+              PatNum={PatNum}
+              at={at}
+              isNote={status === "PtNote"}
+              isUnsaved={form.isUnsaved}
+              timeAt={timeAt}
+              giveUp={close}
+            />
+          )}
+          <span>
+            {[
+              title,
+              at
+                ? `${shortDate(at.day)} ${timeText(at.minutes)}, ${where}`
+                : status !== "Planned" && "goes on the pinboard",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        </span>
+      }
+      {...(status === "Scheduled" && { saveText: <BookFor patient={patient} /> })}
       isWide
       isUnsaved={form.isUnsaved}
       isSaving={form.isSaving}

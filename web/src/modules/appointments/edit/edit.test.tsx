@@ -211,7 +211,7 @@ test("a new one at a time of the book: nothing is stored before Save, and giving
 
   const again = await begin("Procedures");
   fireEvent.click(within(again).getAllByRole("checkbox", { name: /Filling/ })[0] as HTMLElement);
-  press("Save", again);
+  press(/^Book for /, again);
   await screen.findByText(/: the appointment is made$/);
   const [saved] = practice.saves("/SaveEdit");
   expect(saved?.body).toMatchObject({

@@ -98,7 +98,7 @@ isn't moved under the hand ([ui.md](../ui.md#the-appointment-book)).
 | Right | `AppointmentCreate` | `ControlApptPanel:883` |
 | Time | Rounded down to the view's step of 5, 10 or 15 minutes | `ControlApptPanel:895` |
 | On a blockout that blocks | Refused: "Block appointment scheduling" | `ControlApptPanel:897` |
-| Which patient | Chosen first; the one in the patient bar is offered | `ControlAppt:248–392` |
+| Which patient | The one in the patient bar, at once; without one it is chosen first. [Known difference](../parity.md#known-differences): the name is the panel's title and stands in its button, with **Another patient** beside it | `ControlAppt:248–392` |
 | Who can't | A patient with the restriction "no scheduling", a merged, archived or deceased one. For a merged one the other is offered | `ControlAppt.Reads:47–69`, `AppointmentL:395–408` |
 | The patient has something outstanding | Patient Appointments opens instead, so that an unscheduled or planned one is used | `ControlAppt:323` |
 | A new patient in an operatory for prospective patients | Asks whether the status becomes Prospective; and the other way round | `ControlAppt:288` |
