@@ -1,14 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the server can do beside what every one can. An earlier one doesn't list it, and then the page says so and sends nothing.
-import type { Schemas } from "../../api/types";
 import { useApi } from "../../app/data";
-
-type Parts = Schemas["SystemCapabilities"]["Parts"];
-
-export const hasFeature = (parts: Parts, path: string, feature: string): boolean =>
-  parts.some(({ Resources }) =>
-    Resources.some(({ Path, Features }) => Path === path && Boolean(Features?.includes(feature))),
-  );
+import { canPick, hasFeature } from "../../app/picking/server";
 
 export interface Can {
   /** Add Procs: the server makes the procedures of what was picked. */
@@ -29,7 +22,7 @@ const paperFeature: string | null = null;
 export function useCan(): Can {
   const parts = useApi("getCapabilities", {}).data?.data.Parts ?? [];
   return {
-    addsPicked: hasFeature(parts, "/procedurelogs", "ProcedurePicks"),
+    addsPicked: canPick(parts),
     savesAsShown: hasFeature(parts, "/treatplans", "SaveAsShown"),
     drawsPaper: paperFeature !== null && hasFeature(parts, "/sheets", paperFeature),
   };

@@ -6,9 +6,10 @@ import { useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import type { Operations, Schemas } from "../../api/types";
 import { useTell } from "../../app/notice";
+import type { Entry, Picked, PickProblem } from "../../app/picking/server";
 import { isInDoubt, useSave } from "../../app/saving";
 import { useChoose } from "../../ui/Dialog";
-import { type Entry, type Picked, type PickProblem, rowsRefused } from "./adding";
+import { rowsRefused } from "./adding";
 import type { Lists } from "./lists";
 import { type NotDone, notDone, screensOf } from "./sending";
 

@@ -1,32 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Add Procs: rows of a code with the teeth and the surfaces or the area that one types, and what is sent of them. Which procedures come of a
 // row, with which fees, and what it lacks, the API says; here stands only what one would see in the row anyway.
-import type { Schemas } from "../../api/types";
+import { groupCode } from "../../app/picking/names";
+import type { Picked, PickProblem } from "../../app/picking/server";
+import { readSurfaces } from "../../app/picking/surfaces";
 import type { Numbering } from "../../ui/tooth-chart/teeth";
 import type { Code } from "./lists";
 import { readTeeth } from "./typing";
-
-// What `createProcedures` takes and answers with the feature `ProcedurePicks`. These types go when the page's specification has them.
-
-export interface Picked {
-  ProcButtonQuickNum?: number;
-  CodeNum?: number;
-  TeethSelected?: readonly string[];
-  Surfaces?: string;
-  IsLingualClassV?: boolean;
-  Area?: string;
-}
-export type Entry = Schemas["ProcedureEntry"] & { Pick?: number };
-interface Lacking {
-  Entry: number;
-  Kind: string;
-}
-/** A refusal with the entries it is about. */
-export type PickProblem = Schemas["Problem"] & {
-  Entries?: readonly Entry[];
-  Lacking?: readonly Lacking[];
-  Pick?: number;
-};
 
 export interface AddRow {
   key: number;
@@ -55,21 +35,6 @@ const areaNames: Readonly<Record<string, string>> = {
 export const areaName = ({ TreatArea }: Code): string => areaNames[TreatArea] ?? "";
 
 // ---- What is typed ----------------------------------------------------------------------------------------------------------------
-
-export interface Surfaces {
-  letters: string;
-  isLingualClassV: boolean;
-}
-
-/** "mo", "b5", "mol5", as they are stored. Null for what is none. The same as the Chart reads them (chart/enter/surfaces.ts). */
-export function readSurfaces(word: string): Surfaces | null {
-  const found = word.toUpperCase().match(/^(?:[BF]5|L5|[MOIDBFVL]|5$)+$/);
-  if (!found) return null;
-  const parts: readonly string[] = word.toUpperCase().match(/[BFL]5|[MOIDBFVL5]/g) ?? [];
-  const letters = new Set(parts.map((part) => (/^([BF]?5|V)$/.test(part) ? "V" : (part[0] ?? ""))));
-  if (letters.size !== parts.length) return null;
-  return { letters: [...letters].join(""), isLingualClassV: parts.includes("L5") };
-}
 
 const areas: Readonly<Record<string, ReadonlyMap<string, string>>> = {
   Quad: new Map(["UR", "UL", "LR", "LL"].map((one) => [one, one])),
@@ -141,8 +106,6 @@ export function readRow({ code, quick, teeth, place }: AddRow, numbering: Number
 
 // ---- The codes --------------------------------------------------------------------------------------------------------------------
 
-/** Group notes are no treatment. */
-const groupCode = "~GRP~";
 const most = 30;
 
 /** By code or by any words of the name. A code that is typed whole comes first, then those that begin so. */

@@ -2,7 +2,6 @@
 // Add Procs: what is read from a row, which codes are found, and to which rows a refusal belongs.
 import { expect, test } from "vitest";
 import { type AddRow, findCodes, picksOf, readRow, rowsRefused } from "./adding";
-import { hasFeature } from "./can";
 import type { Code } from "./lists";
 
 const code = (CodeNum: number, TreatArea: string, more: Partial<Code> = {}) =>
@@ -88,13 +87,4 @@ test("a refusal belongs to the row whose pick it is about", () => {
   ]);
   expect(said({ Entries, Entry: 2, detail: "The code is hidden." })).toEqual([[9, "The code is hidden."]]);
   expect(said({})).toEqual([]);
-});
-
-test("a feature counts only at its own address", () => {
-  const parts = [
-    { Name: "patient" as const, Resources: [{ Path: "/treatplans", Since: "1.1", Features: ["SaveAsShown"] }] },
-  ];
-  expect(hasFeature(parts, "/treatplans", "SaveAsShown")).toBe(true);
-  expect(hasFeature(parts, "/patients", "SaveAsShown")).toBe(false);
-  expect(hasFeature([], "/treatplans", "SaveAsShown")).toBe(false);
 });
