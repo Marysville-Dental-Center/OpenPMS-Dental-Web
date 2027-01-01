@@ -13,12 +13,9 @@ import { chartAnswers, chartLists } from "./chart.mjs";
 import { overviewAnswers, lists as overviewLists } from "./overview.mjs";
 import { withPeople } from "./people.mjs";
 import { perioLists, perioRoutes } from "./perio.mjs";
-import { displayReports } from "./reports.mjs";
-import { treatmentPlanAnswers, treatmentPlanLists } from "./treatment-plans.mjs";
-import { familyAnswers, makeFamilies } from "./pretend-family.mjs";
 import { familyAnswers } from "./pretend-family.mjs";
 import { displayReports } from "./reports.mjs";
-import { treatmentPlanAnswers } from "./treatment-plans.mjs";
+import { treatmentPlanAnswers, treatmentPlanLists } from "./treatment-plans.mjs";
 
 const port = Number(process.argv[2] ?? 5272);
 
@@ -333,6 +330,7 @@ const routes = {
     const [, others] = patterns.find(([one]) => one.test("GET /api/v1/referencedata"));
     const { Items } = others(session, new URLSearchParams({ Lists }));
     const ofTasks = taskLists.referenceData(Lists.split(","));
+    const ofFamilyLists = familyLists?.(session, new URLSearchParams({ Lists }));
     return withImageLists({
       Items: book.referenceData(Lists.split(",")).map((one, at) => ({
         ...one,
@@ -345,6 +343,7 @@ const routes = {
           ...(one.Name === "DisplayReports" ? displayReports : []),
           ...(overviewLists[one.Name] ?? []),
           ...(perioLists[one.Name] ?? []),
+          ...(ofFamilyLists?.Items[at].Rows ?? []),
         ].filter(
           (row, index, all) => !row.UserNum || all.findIndex(({ UserNum }) => UserNum === row.UserNum) === index,
         ),
@@ -461,29 +460,16 @@ class File {
 
 /** Addresses with a number in them, or with a query. */
 const refuse = (status, code, title, more) => new Problem(status, code, title, more);
+const ofFamily = familyAnswers(patients, refuse);
+const familyLists = ofFamily.find(([pattern]) => pattern.test("GET /api/v1/referencedata"))?.[1];
 const patterns = [
   [/^GET \/api\/v1\/referencedata$/, (_, query) => practiceLists(query.get("Lists")?.split(","))],
   ...treatmentPlanAnswers(patients, refuse),
+  ...ofFamily,
   ...overviewAnswers(patients, refuse),
   ...chartAnswers(patients, refuse, (type, text) => new File(type, text), change),
 ];
-const refuse = (status, code, title, more) => new Problem(status, code, title, more);
-const ofModules = [...treatmentPlanAnswers(patients, refuse), ...familyAnswers(patients, refuse)];
-const ofLists = ofModules
-  .filter(([pattern]) => pattern.test("GET /api/v1/referencedata"))
-  .map(([, answers]) => answers);
-/** The rows that each of these modules needs, one after the other. */
-function allLists(session, query) {
-  const [first, ...others] = ofLists.map((answers) => answers(session, query));
-  const Items = first.Items.map((list, at) => ({
-    ...list,
-    Rows: [...list.Rows, ...others.flatMap(({ Items }) => Items[at].Rows)],
-  }));
-  return { ...first, Items };
-}
 const billing = beginBilling(today);
-/** Addresses with a number in them, or with a query. */
-const patterns = [[/^GET \/api\/v1\/referencedata$/, allLists], ...ofModules];
 const open = new Set(["GET /app/signin", "POST /app/signin/trial"]);
 
 const server = createServer(async (request, answer) => {
@@ -531,13 +517,13 @@ const server = createServer(async (request, answer) => {
       routes[number ? name.replace(`/${number}`, "/{}") : name] ??
       (answers &&
         ((from, given) =>
-          // A read gets its query, a save its body; what a save has besides comes last, for those that want it.
-          answers(from, request.method === "GET" ? url.searchParams : given, ...name.match(pattern).slice(1), {
-            given,
-            answer,
-            request,
-          })));
-          answers({ ...from, given, request, answer }, url.searchParams, ...name.match(pattern).slice(1))));
+          // A read gets its query, a save its body; what a save has besides is with the session, and comes last too.
+          answers(
+            { ...from, given, request, answer },
+            request.method === "GET" ? url.searchParams : given,
+            ...name.match(pattern).slice(1),
+            { given, answer, request },
+          )));
     let text = "";
     for await (const part of request) text += part;
     const given = text ? JSON.parse(text) : Object.fromEntries(url.searchParams);
