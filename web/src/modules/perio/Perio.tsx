@@ -18,6 +18,7 @@ import { MenuButton, type MenuEntry } from "../../ui/Menu";
 import { Empty, Failed, Loading, Nothing } from "../../ui/States";
 import { type Action, type ActionName, arrange } from "./actions";
 import { AdvanceSequence, ExamNotes, Exams, Index, NumberPad, NumbersInRed, PlaqueHistory } from "./Cards";
+import { useClosing } from "./closing";
 import type { Entering } from "./entering";
 import { skipsAsked } from "./entering";
 import { numberOf } from "./exams";
@@ -165,6 +166,10 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
       : focus === "button"
         ? bindings.filter(({ keys }) => !moves.has(keys))
         : bindings,
+  );
+  useClosing(
+    () => trouble === null && keeper.isUnsaved,
+    () => void keeper.save(),
   );
   const isStuck = trouble !== null && (entering?.changed.length ?? 0) > 0;
   useUnsaved(isStuck);

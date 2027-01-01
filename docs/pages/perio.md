@@ -125,7 +125,7 @@ ones without the implants.
 | It was printed | `logPrinting`: `PerioChart`, `GraphicalPerioChart` | |
 
 Each save answers with the chart as it is after it, so nothing is read because of one's own saves; what a colleague changed meanwhile is read when the save is over. A new exam whose answer
-was lost is sent again as it was, with the same key.
+was lost is sent again as it was, with the same key, and nothing else goes in its place: after Add, Copy and Default the page waits under a question; where readings became a new exam, the chart is read first.
 
 The page opens the patient's chart first, as the Chart module does (`getChartModule`), once for each time that somebody enters it with a patient, and not again for who comes from
 the Chart. When that is refused it shows why and reads nothing else. Then everything is read with `getPerioChart`.
@@ -137,9 +137,12 @@ case before another exam, Add, Default, Copy and SkipTeeth, and on leaving the p
 |---|---|
 | Somebody else changed or deleted the exam (412, 404) | Nothing of theirs is written over. All that is shown becomes a new exam, with the same date, provider, note and skipped teeth, and one goes on typing there: "Another user changed this exam. Your readings were saved as a new exam." |
 | Refused, or the server is away | What was typed stays. It goes with the next number, or with **Save** |
-| The answer was lost | Nothing is sent again by itself. The chart is read: with the readings in it, all is well and one goes on; without, it says that they weren't saved, and a person presses **Save** |
+| The answer was lost, or the server had a fault while it saved | Nothing is sent again by itself. The chart is read: with the readings in it, all is well and one goes on; without, it says that they weren't saved, and a person presses **Save** |
 | Another save on the same record (`record_busy`) | Tried again twice |
 | A note that somebody else has changed too | Both are shown. Where the other changed something else, Save puts one's own beside it |
+| The exam of a note, date or provider was deleted | "This exam was deleted meanwhile", with the words that were typed |
+| No answer to a note, date or provider | The chart is read: with them in it they are saved. Without, it says that they may be |
+| The browser is closed while a note or a number waits | The browser asks, and it is sent meanwhile |
 
 Another exam, or Add, doesn't come before the numbers are saved. A colleague's numbers show by themselves while nothing of one's own waits, and the cursor stays.
 

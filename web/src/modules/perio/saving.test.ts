@@ -283,6 +283,40 @@ test("a new exam that may still come is sent again as it was, and what was typed
   expect(probing(exams.at(-1), 1)).toMatchObject({ DBvalue: 3, Bvalue: 2 });
 });
 
+test("after a fault of the server a new exam may be there already: the very same goes again, and never another", async () => {
+  const { keeper, type, sent, next, exams, store } = open([exam(1, "2026-12-31")]);
+  store(1, { Note: "theirs" });
+  next.push(fault(412, "precondition_failed"), fault(500, "internal"));
+  type(3);
+  await settle();
+  expect(keeper.now.trouble).toEqual({ is: "doubt" });
+  // Typing on sends nothing in its place.
+  type(2);
+  await settle();
+  const made = () => sent.filter((one) => one.what === "exam").map((one) => one.body);
+  expect(made()).toHaveLength(1);
+  keeper.take([...exams]);
+  expect(await keeper.save()).toBe(true);
+  expect(made()).toHaveLength(2);
+  expect(made()[1]).toEqual(made()[0]);
+  expect(probing(exams.at(-1), 1)).toMatchObject({ DBvalue: 3, Bvalue: 2 });
+});
+
+test("numbers that were saved before the server had a fault are found in the chart, and make no new exam", async () => {
+  const { keeper, type, sent, next, exams, store } = open([exam(1, "2026-12-31")]);
+  next.push(fault(500, "internal"));
+  type(3);
+  await settle();
+  expect(keeper.now.trouble).toEqual({ is: "doubt" });
+  store(1, { Measures: (sent[0]?.body as Reading[]) ?? [] });
+  keeper.take([...exams]);
+  expect(keeper.now.trouble).toBeNull();
+  type(2);
+  await settle();
+  expect(whats(sent)).toEqual(["readings", "readings"]);
+  expect(keeper.now.isSavedAsNew).toBe(false);
+});
+
 test("a colleague's numbers show while nothing of one's own waits, and the cursor stays", async () => {
   const { keeper, exams, store, type, hold, release } = open([exam(1, "2026-12-31")]);
   const cell = cellOf("Probing", 8, "B") as Cell;

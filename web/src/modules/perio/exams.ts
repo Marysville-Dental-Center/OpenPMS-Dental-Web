@@ -83,6 +83,11 @@ export function changesOf(before: Described, now: Described): Described | null {
   const changed = describedBy.filter((field) => now[field] !== before[field]);
   return changed.length > 0 ? Object.fromEntries(changed.map((field) => [field, now[field]])) : null;
 }
+/** All of it is in the exam already. */
+export const isIn = (changes: Described, exam: Exam): boolean => {
+  const stored = describedOf(exam);
+  return describedBy.every((field) => !(field in changes) || changes[field] === stored[field]);
+};
 /** What both have changed: then a person chooses. Where there is none, one's own changes can go again beside theirs. */
 export const clashes = (before: Described, mine: Described, theirs: Described): readonly (keyof Described)[] =>
   describedBy.filter(

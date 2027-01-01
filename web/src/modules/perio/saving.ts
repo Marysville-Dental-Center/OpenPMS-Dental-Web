@@ -3,10 +3,11 @@
 //
 // - It saves by itself after each number. While a save is under way the next numbers wait, and go together in the next one.
 // - When somebody else has changed or deleted the exam meanwhile, nothing of theirs is written over: everything shown goes into a new exam.
-// - A save whose answer was lost is never sent again by itself. The chart is read, and what is found there says whether it was saved.
+// - A save whose answer was lost, or after which the server had a fault, is never sent again by itself. The chart is read, and what is found
+//   there says whether it was saved.
 import { ApiError } from "../../api/client";
 import type { Operations } from "../../api/types";
-import { isInDoubt, type Saved } from "../../app/saving";
+import { mayBeDone, type Saved } from "../../app/saving";
 import { allReadings, chartOf, hasReadings, type Reading } from "./chart";
 import { type Changed, changedReadings, type Entering, type Options, opened, renewed, together } from "./entering";
 import { afterDeleting, clashes, type Described, describedOf, type Exam, lastOf, numberOf } from "./exams";
@@ -60,6 +61,9 @@ const isAltered = (error: unknown) => error instanceof ApiError && (error.status
 
 /** Somebody else's change was read before one's own went out: nothing is sent, as the server would refuse it with the version of before. */
 const altered = () => new ApiError({ type: "", title: "Changed", status: 412, code: "precondition_failed" }, null);
+
+/** As the server says it of an exam that isn't there any more. */
+const deleted = () => new ApiError({ type: "", title: "", status: 404, code: "not_found" }, null);
 
 const time = (exam: Pick<Exam, "DateTMeasureEdit">) => (exam.DateTMeasureEdit ? Date.parse(exam.DateTMeasureEdit) : 0);
 
@@ -233,7 +237,7 @@ export class Keeper {
         busy += 1;
         continue;
       }
-      if (isInDoubt(error) && !this.#lost) this.#lost = { readings, names, etag: exam.ETag };
+      if (mayBeDone(error) && !this.#lost) this.#lost = { readings, names, etag: exam.ETag };
       this.#putBack(names);
       this.#sending = null;
       this.#set({ isSaving: false, trouble: this.#lost ? { is: "doubt" } : { is: "refused", error } });
@@ -280,10 +284,10 @@ export class Keeper {
       return null;
     }
     this.#putBack(names);
-    if (isInDoubt(saved.error)) this.#unsure = body;
+    if (mayBeDone(saved.error)) this.#unsure = body;
     // One that is refused for what is in it never comes: the next one is made anew.
     else if (saved.error instanceof ApiError && [400, 422].includes(saved.error.status)) this.#unsure = null;
-    if (isInDoubt(saved.error))
+    if (mayBeDone(saved.error))
       this.#lost = {
         newExam: body.Measures ?? [],
         names,
@@ -374,10 +378,10 @@ export class Keeper {
    * Exam Notes, and Edit Perio Date, also of an exam that somebody has just left. Only what was changed is sent. The version is the newest that is
    * known here, as one's own numbers move it on too; so what the form began with (`before`) says whether somebody else was faster.
    */
-  describe(PerioExamNum: number, changes: Described, before: Described): Promise<Saved<"updatePerioExam"> | null> {
+  describe(PerioExamNum: number, changes: Described, before: Described): Promise<Saved<"updatePerioExam">> {
     return this.#inTurn(async () => {
       const exam = this.examOf(PerioExamNum);
-      if (!exam) return null;
+      if (!exam) return { ok: false, error: deleted() };
       if (clashes(before, { ...before, ...changes }, describedOf(exam)).length > 0)
         return { ok: false, error: altered() };
       const saved = await this.sends.described(numberOf(exam), exam.ETag, changes);

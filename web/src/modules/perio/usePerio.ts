@@ -8,11 +8,11 @@ import { useLists } from "../../app/lists";
 import { useOpening } from "../../app/opening";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
-import { isInDoubt, type Saved, type Screen, useSave } from "../../app/saving";
+import { mayBeDone, type Saved, type Screen, useSave } from "../../app/saving";
 import { useToday } from "../../ui/dates";
 import type { Sequence } from "./advance";
 import { usualOptions, withOptions } from "./entering";
-import { changesOf, clashes, type Described, describedOf, type Exam, type Previous, whichExam } from "./exams";
+import { changesOf, clashes, type Described, describedOf, type Exam, isIn, type Previous, whichExam } from "./exams";
 import { pictureForm, pictureRecord, toothChartCategory } from "./filing";
 import { type Act, acted } from "./keys";
 import type { Kind } from "./places";
@@ -67,7 +67,10 @@ export function usePerio(PatNum: number, onLost: (text: string) => void = () => 
   const screens = useMemo<readonly Screen[]>(() => [{ name: "getPerioChart", inputs }], [inputs]);
 
   const { save: saveReadings } = useSave("savePerioExam");
-  const { save: create, isSaving: isAdding } = useSave("createPerioExam", { hasOwnRule: true });
+  // Without an answer the page waits under a question, and only the very same goes again.
+  const { save: create, isSaving: isAdding } = useSave("createPerioExam", { record: "the exam" });
+  // The exam that what was typed becomes: that one saves by itself while one types, and the keeper looks in the chart what became of it.
+  const { save: saveAsNew, isSaving: isSavingAsNew } = useSave("createPerioExam", { hasOwnRule: true });
   const { save: setSkips, isSaving: isSkipping } = useSave("setPerioExamSkippedTeeth");
   const { save: update, isSaving: isDescribing } = useSave("updatePerioExam");
   const { save: remove, isSaving: isDeleting } = useSave("deletePerioExam");
@@ -81,7 +84,7 @@ export function usePerio(PatNum: number, onLost: (text: string) => void = () => 
     const at = (PerioExamNum: number) => ({ Path: { PerioExamNum } });
     const sends: Sends = {
       readings: (num, etag, Measures) => saveReadings({ ...at(num), Body: { Measures } }, { etag, screens }),
-      exam: (Body) => create({ Body }, { screens }),
+      exam: (Body) => saveAsNew({ Body }, { screens }),
       skips: (num, etag, ToothNums) => setSkips({ ...at(num), Body: { ToothNums } }, { etag, screens }),
       described: (num, etag, Body) => update({ ...at(num), Body }, { etag, screens }),
       deleted: (num, etag) => remove(at(num), { etag, screens }),
@@ -91,12 +94,13 @@ export function usePerio(PatNum: number, onLost: (text: string) => void = () => 
     return new Keeper(sends, mayEdit, usualOptions, true);
   });
   const now = useSyncExternalStore(keeper.watch, () => keeper.now);
-  const isOneUnderWay = now.isSaving || isAdding || isSkipping || isDescribing || isDeleting;
+  const isOneUnderWay = now.isSaving || isAdding || isSavingAsNew || isSkipping || isDescribing || isDeleting;
   if (isOneUnderWay !== isOwnSave) setOwnSave(isOneUnderWay);
   const readAgain = useCallback(async () => {
     const { data } = await latest.current.refetch();
     // Also an answer that says nothing new is one: what was lost isn't there.
     if (data) keeper.take(data.data.Exams);
+    return data?.data.Exams;
   }, [keeper]);
 
   const exams = chart.data?.data.Exams;
@@ -142,7 +146,8 @@ export function usePerio(PatNum: number, onLost: (text: string) => void = () => 
     if (!(await keeper.save())) return notYet(keeper);
     const saved = await create({ Body: { PatNum, ExamDate: today, Kind } }, { screens });
     if (saved.ok) keeper.added({ ...saved.data, ETag: saved.etag ?? "" });
-    else if (isInDoubt(saved.error)) void readAgain();
+    // One may have gone on without the answer.
+    else if (mayBeDone(saved.error)) void readAgain();
     return doneOf(saved);
   };
 
@@ -157,10 +162,13 @@ export function usePerio(PatNum: number, onLost: (text: string) => void = () => 
     if (!changes) return { ok: true };
     const began = { ...before, Note: before.Note ?? "" };
     const saved = await keeper.describe(PerioExamNum, changes, began);
-    if (!saved) return { ok: false, error: null, clash: [] };
     if (saved.ok) return { ok: true };
-    const isAltered = saved.error instanceof ApiError && saved.error.status === 412;
-    if (isAltered || isInDoubt(saved.error)) await readAgain();
+    const isAltered = saved.error instanceof ApiError && [404, 412].includes(saved.error.status);
+    const isOpen = mayBeDone(saved.error);
+    const read = isAltered || isOpen ? await readAgain() : undefined;
+    // No answer came, and the chart has it: it is saved.
+    const stored = read?.find((one) => one.PerioExamNum === PerioExamNum);
+    if (isOpen && stored && isIn(changes, stored)) return { ok: true };
     const exam = keeper.examOf(PerioExamNum);
     if (!isAltered || !exam) return { ok: false, error: saved.error, clash: [] };
     const theirs = describedOf(exam);

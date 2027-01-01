@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What stands beside the perio chart: the exams and their notes at the left, the order of entering, the sums and the red numbers at the right.
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { ApiError } from "../../api/client";
 import { useTell } from "../../app/notice";
 import { useUnsaved } from "../../app/panel";
 import { troubleOf } from "../../app/problems";
+import { mayBeDone } from "../../app/saving";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
@@ -14,6 +16,7 @@ import { Nothing } from "../../ui/States";
 import { type Direction, forwardOrReverse, type Sequence } from "./advance";
 import styles from "./Cards.module.css";
 import { type Chart, chartOf, type Flag } from "./chart";
+import { useClosing } from "./closing";
 import { directionChosen, type Entering, type Options, withOptions } from "./entering";
 import { type Exam, examsBefore, numberOf, type Previous, shortNote, whichExam } from "./exams";
 import type { Act } from "./keys";
@@ -84,6 +87,7 @@ export function Exams({
 /** What to say when date, provider or note couldn't be saved. */
 export function describeTrouble(done: DescribeDone): string {
   if (done.ok) return "";
+  if (done.error instanceof ApiError && done.error.status === 404) return "This exam was deleted meanwhile.";
   const { title, text } = troubleOf(done.error);
   if (done.clash.includes("Note"))
     return `Someone else changed this note too. Theirs is stored: “${done.theirs?.Note ?? ""}”. Yours isn't.`;
@@ -119,34 +123,45 @@ export function ExamNotes({
   const isGone = useRef(false);
   /** Somebody else's note would be lost by this one: then it goes only when a person says so, and not by leaving the field. */
   const held = useRef<DescribeDone | null>(null);
-  /** What is on its way: it isn't sent a second time when the page closes meanwhile. */
+  /** What is on its way or has arrived: it isn't sent a second time when the page closes meanwhile. */
   const going = useRef<typeof draft>(null);
   /** Nobody sees the card any more, so the note is said with its words: it would be lost without one. */
-  const tellLost = (typed: NonNullable<typeof draft>, done: DescribeDone) =>
-    !done.ok &&
-    tell({
-      kind: "danger",
-      text: `The note of the perio exam of ${whichExam(typed.before, PatNum)} was not saved. ${describeTrouble(done)} You typed: ${typed.text}`,
-    });
+  const tellLost = (typed: NonNullable<typeof draft>, done: DescribeDone) => {
+    if (done.ok) return;
+    const what = `The note of the perio exam of ${whichExam(typed.before, PatNum)}`;
+    const why = mayBeDone(done.error)
+      ? `${what} may have been saved, or not. Look at the exam before you enter it again.`
+      : `${what} was not saved. ${describeTrouble(done)}`;
+    tell({ kind: "danger", text: `${why} You typed: ${typed.text}` });
+  };
   const leave = async () => {
     const { draft: typed } = now.current;
-    if (!typed) return;
+    // The click on Save also leaves the field: that is one save.
+    if (!typed || typed === going.current) return;
     going.current = typed;
     // The number may be another one by now: an exam that somebody else changed became a new one.
     const done = await describe(numberOf(now.current.exam), typed.before, { ...typed.before, Note: typed.text });
-    going.current = null;
+    if (!done.ok && going.current === typed) going.current = null;
     if (isGone.current) {
       tellLost(typed, done);
       return;
     }
     setTrouble(describeTrouble(done));
     held.current = !done.ok && done.clash.length > 0 ? done : null;
-    if (done.ok) setDraft((later) => (later === typed ? null : later));
+    // What was typed since goes on from one's own, which is no colleague's.
+    if (done.ok)
+      setDraft((later) =>
+        later === typed || !later ? null : { ...later, before: { ...later.before, Note: typed.text } },
+      );
     else if (done.theirs) {
       const theirs = done.theirs;
       setDraft((later) => later && { ...later, before: { ...later.before, ...theirs } });
     }
   };
+  useClosing(
+    () => draft !== null && draft.text !== (draft.before.Note ?? "") && trouble === "",
+    () => void leave(),
+  );
   // The page closes, or another exam comes, while the cursor is still in the note.
   const last = useRef(tellLost);
   last.current = tellLost;
