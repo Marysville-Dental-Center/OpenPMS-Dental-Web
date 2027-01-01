@@ -1,19 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { expect, test } from "vitest";
+import { type ServiceItem, type ServiceRow, serviceColumns, serviceRows } from "../../app/service-dates";
 import { shortDate } from "../../ui/dates";
 import { ledgerRows } from "./ledger-rows";
 import { settingsFor } from "./options";
-import {
-  entryRowOf,
-  entryRowsOf,
-  folded,
-  openingOfService,
-  type ServiceItem,
-  type ServiceRow,
-  serviceColumns,
-  serviceRows,
-} from "./service-dates";
+import { entryRowOf, entryRowsOf, folded, openingOfService } from "./service-dates";
 import { claim, entry, everyKind, listsOf, person, procedure } from "./testing";
 
 const people = new Map([person(1, "Anna")].map((one) => [one.PatNum ?? 0, one]));

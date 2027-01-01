@@ -2,6 +2,15 @@
 // The account by date of service, in place of the ledger. What one chooses here is chosen among the entries too, so the same can be done.
 import { useMemo, useState } from "react";
 import { useRights } from "../../app/rights";
+import {
+  isBelowProcedure,
+  isNoTransaction,
+  type ServiceItem,
+  type ServiceRow,
+  serviceColumns,
+  serviceLook,
+  serviceRows,
+} from "../../app/service-dates";
 import { upright, useMedia } from "../../app/useMedia";
 import { Button } from "../../ui/Button";
 import { CheckField } from "../../ui/Field";
@@ -16,18 +25,7 @@ import { ledgerRows } from "./ledger-rows";
 import { useOpening } from "./opening";
 import { List, Part } from "./Part";
 import { chargeRuns } from "./plans/useCharges";
-import {
-  entryRowsOf,
-  folded,
-  isBelowProcedure,
-  isNoTransaction,
-  openingOfService,
-  type ServiceItem,
-  type ServiceRow,
-  serviceColumns,
-  serviceLook,
-  serviceRows,
-} from "./service-dates";
+import { entryRowsOf, folded, openingOfService } from "./service-dates";
 
 const rowKey = (row: ServiceRow) => row.key;
 

@@ -153,18 +153,13 @@ export const hasSigned = (lists: Lists): boolean =>
 /** The columns that the practice has chosen. Of a field that this list doesn't know, the head stays and the cells are blank. */
 /** What an everyday value needs here. A practice's narrower widths are made for the letters of the Windows app. */
 const least = new Map([
-  ...["Date", "Trans Date"].map((name) => [name, 84] as const),
-  // With the button of its day.
-  ["Service Date", 112],
+  ["Date", 84],
   ...["Prov", "Clinic"].map((name) => [name, 56] as const),
   ["Code", 76],
-  ...["Charge", "Charges", "Credits", "Production", "Balance", "InsBal", "AcctBal"].map((name) => [name, 62] as const),
+  ...["Charges", "Credits", "Balance"].map((name) => [name, 62] as const),
 ]);
-/** These get all room that is left, so this is only the least. */
-const words = new Map([
-  ["Description", 90],
-  ["Reference", 120],
-]);
+/** It gets all room that is left, so this is only the least. */
+const words = new Map([["Description", 90]]);
 
 export const widthOf = ({ InternalName, ColumnWidth }: { InternalName: string; ColumnWidth: number }): number =>
   words.get(InternalName) ?? Math.max(ColumnWidth || 60, least.get(InternalName) ?? 0);

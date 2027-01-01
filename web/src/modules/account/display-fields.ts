@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Which fields and columns the practice shows, from its Display Fields. To be exchanged for the shared part of `app` when that is there.
 import type { ListRows } from "../../app/lists";
+import { usualServiceFields } from "../../app/service-dates";
 
 export type DisplayField = Pick<
   ListRows["DisplayFields"],
@@ -28,17 +29,7 @@ const defaults = {
     field("Balance", 60),
   ],
   AccountPatientInformation: [],
-  AccountModuleServiceDateView: [
-    field("Service Date"),
-    field("Trans Date"),
-    field("Patient", 90),
-    field("Reference"),
-    field("Charge"),
-    field("Production"),
-    field("Prov"),
-    field("InsBal"),
-    field("AcctBal"),
-  ],
+  AccountModuleServiceDateView: usualServiceFields,
 };
 
 /** The practice's own list, or the usual one. */
