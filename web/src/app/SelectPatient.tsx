@@ -13,7 +13,7 @@ import type { Key } from "../ui/grid/select";
 import { Panel } from "../ui/Panel";
 import { useSidePanel } from "./panel";
 import { useOpenPanel } from "./panels";
-import { type PatientRow, usePatient, usePatients } from "./patient";
+import { notOpen, type PatientRow, usePatient, usePatients } from "./patient";
 import { newPatientFrom, searchesFor, type Wanted } from "./patient-search";
 import { placeAt } from "./places";
 import { troubleOf } from "./problems";
@@ -181,12 +181,7 @@ export function SelectPatient({ onSelect }: { onSelect?: (PatNum: number) => voi
             <strong>{trouble.title}.</strong> {trouble.text}
           </Bar>
         ) : (
-          row?.MayOpen === false && (
-            <Bar kind="warning">
-              This patient is assigned to a clinic that you are not authorized for. Contact an Administrator to grant
-              you access or to create an appointment in your clinic to avoid patient duplication.
-            </Bar>
-          )
+          row?.MayOpen === false && <Bar kind="warning">{notOpen}</Bar>
         )
       }
       buttons={

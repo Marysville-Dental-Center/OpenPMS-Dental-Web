@@ -10,7 +10,7 @@ import { prefOf, useLists } from "../../../app/lists";
 import { NotRead } from "../../../app/NotRead";
 import { useSidePanel } from "../../../app/panel";
 import { type PanelProps, useOpenPanel } from "../../../app/panels";
-import { nameOf } from "../../../app/patient";
+import { nameOf, usePatient } from "../../../app/patient";
 import { openingOf } from "../../../app/places";
 import { useRights } from "../../../app/rights";
 import { Bar } from "../../../ui/Bar";
@@ -54,6 +54,7 @@ function useAlerts(PatNum: number | null | undefined) {
 function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
   useShows(AptNum);
   const router = useRouter();
+  const { select } = usePatient();
   const answer = useApi("getAppointmentEdit", {
     Path: { AptNum },
     Query: { Parts: ["Balances", "EstPatientPortion", "LabCases"] },
@@ -168,7 +169,8 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
             icon="more"
             iconOnly
             entries={menuOf(subject, acts, {
-              onAppointments: () => router.history.push(`/patients/${patient.PatNum}/appointments`),
+              onAppointments: () =>
+                void select(patient.PatNum).then(() => router.history.push(`/patients/${patient.PatNum}/appointments`)),
               onTasks: () => void openAny(<TasksPanel one={subject} />, { name: `tasks ${AptNum}`, comesBack: true }),
               onText: () => void openPanel("text-message", { PatNum: patient.PatNum }),
               texting: missing("TextMessageSend"),

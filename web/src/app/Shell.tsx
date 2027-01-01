@@ -17,6 +17,7 @@ import { NewMenu, PersonMenu } from "./HeaderMenus";
 import { tellHearers } from "./hear";
 import { KeysPanel } from "./KeysPanel";
 import { Link } from "./Link";
+import { Gated, useGate } from "./mayOpen";
 import { PatientHeader } from "./PatientHeader";
 import { useSidePanel } from "./panel";
 import { nameOf, usePatient, usePatients } from "./patient";
@@ -211,8 +212,10 @@ export function Shell() {
   const isScrolled = useIsScrolled(main, path);
   const whose = useShownWhose();
   const inAddress = /^\/patients\/(\d+)(\/|$)/.exec(path)?.[1];
-  const ofPatient = inAddress ? Number(inAddress) : whose?.PatNum;
-  const now = ofPatient ? "Patients" : destinationAt(path);
+  const gate = useGate(path);
+  // Who isn't let in has no header: it would show who it is.
+  const ofPatient = gate.is !== "open" ? undefined : inAddress ? Number(inAddress) : whose?.PatNum;
+  const now = ofPatient || inAddress ? "Patients" : destinationAt(path);
 
   useScroll(main);
   const over = useRef<HTMLDivElement>(null);
@@ -328,7 +331,9 @@ export function Shell() {
         )}
       </div>
       <main id="page" ref={main} tabIndex={-1} className={styles.page}>
-        <Outlet />
+        <Gated gate={gate} onSelectPatient={() => selectPatient()}>
+          <Outlet />
+        </Gated>
       </main>
       {panel}
       <div ref={over} className={styles.over}>

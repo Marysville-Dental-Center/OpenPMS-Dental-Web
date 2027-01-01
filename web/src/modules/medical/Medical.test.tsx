@@ -78,7 +78,7 @@ test("the chart is opened first, then everything stands on one page", async () =
 });
 
 test("refused the chart, nothing of the medical history is asked", async () => {
-  known.instead.push(["GET", "/chartmodules/912", () => problem(403, "patient_archived")]);
+  known.instead.push(["GET", "/chartmodules/912?", () => problem(403, "patient_archived")]);
   history.replaceState(null, "", "/patients/912/medical");
   render(<Frame />);
   expect(await screen.findByText("This patient is archived")).toBeTruthy();

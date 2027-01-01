@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useMemo } from "react";
 import type { Schemas } from "../../api/types";
-import { Link } from "../../app/Link";
 import { useOpenPanel } from "../../app/panels";
 import { lettersOf } from "../../app/patient";
 import { useRights } from "../../app/rights";
+import { ShownPatientLink } from "../../app/ShownPatientLink";
 import { Card } from "../../ui/Card";
 import { useToday } from "../../ui/dates";
 import { Face, Mark } from "../../ui/Mark";
@@ -30,9 +30,9 @@ function Member({ member, menu, picture }: { member: MemberCard; menu: MenuEntri
           {member.isShown ? (
             <strong>{member.fullName}</strong>
           ) : (
-            <Link to={`/patients/${member.PatNum}/family`} className={styles.person}>
+            <ShownPatientLink PatNum={member.PatNum} to={`/patients/${member.PatNum}/family`} className={styles.person}>
               {member.fullName}
-            </Link>
+            </ShownPatientLink>
           )}
           {member.isGuarantor && <Mark kind="accent">Guarantor</Mark>}
         </p>

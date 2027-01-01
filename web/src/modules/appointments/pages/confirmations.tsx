@@ -360,7 +360,8 @@ function Rows({
       {
         text: "See Chart",
         ...missing("ChartModule"),
-        onSelect: () => router.history.push(pageFor("chart", "", last.PatNum) ?? "/"),
+        onSelect: () =>
+          void select(last.PatNum).then(() => router.history.push(pageFor("chart", "", last.PatNum) ?? "/")),
       },
       { text: "Send to Pinboard", onSelect: () => void toPinboard(all) },
       "line",

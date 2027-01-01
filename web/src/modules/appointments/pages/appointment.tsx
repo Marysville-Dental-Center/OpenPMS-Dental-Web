@@ -8,7 +8,7 @@ import { NotRead } from "../../../app/NotRead";
 import { PatientAlerts } from "../../../app/PatientAlerts";
 import { useSidePanel } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
-import { nameOf } from "../../../app/patient";
+import { nameOf, usePatient } from "../../../app/patient";
 import { useRights } from "../../../app/rights";
 import { Bar } from "../../../ui/Bar";
 import { type Blocked, Button } from "../../../ui/Button";
@@ -66,6 +66,7 @@ const settled: Partial<Record<Draft["AptStatus"], string>> = {
 
 function Stored({ window, lists }: { window: Window; lists: EditLists }) {
   const router = useRouter();
+  const { select } = usePatient();
   const { missing } = useRights();
   const acts = useActs();
   const openPanel = useOpenPanel();
@@ -99,7 +100,7 @@ function Stored({ window, lists }: { window: Window; lists: EditLists }) {
   const first = (one: Blocked): Blocked => (form.isUnsaved ? unsaved : one);
   const isOnlyNote = isNote(status);
   const entries: MenuEntries = menuOf(subject, acts, {
-    onAppointments: () => router.history.push(`/patients/${PatNum}/appointments`),
+    onAppointments: () => void select(PatNum).then(() => router.history.push(`/patients/${PatNum}/appointments`)),
     onTasks: () => void open(<TasksPanel one={subject} />, { name: `tasks ${AptNum}`, keepsPage: true }),
     onText: () => void openPanel("text-message", { PatNum }, { keepsPage: true }),
     texting: missing("TextMessageSend"),

@@ -309,7 +309,8 @@ function Rows({
         text: "See Chart",
         icon: "chart",
         ...missing("ChartModule"),
-        onSelect: () => router.history.push(pageFor("chart", "", last.PatNum) ?? "/"),
+        onSelect: () =>
+          void select(last.PatNum).then(() => router.history.push(pageFor("chart", "", last.PatNum) ?? "/")),
       },
       { text: "Send to Pinboard", onSelect: () => void acts.toPinboard(chosen) },
       ...(chosen.length === 1 ? [{ text: "Find a time", onSelect: () => void acts.toPinboard(chosen, true) }] : []),

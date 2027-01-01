@@ -275,7 +275,8 @@ function PeopleGrid<Row extends { PatNum: number; Guarantor?: number | null }>({
   const [only] = selected.size === 1 ? rows.filter((row) => selected.has(rowKey(row))) : [];
   const family = only?.Guarantor;
   const isAlone = !family || rows.filter((row) => row.Guarantor === family).length < 2;
-  const go = (place: string, row: Row) => router.history.push(pageFor(place, "", row.PatNum) ?? "/");
+  const go = (place: string, row: Row) =>
+    void select(row.PatNum).then(() => router.history.push(pageFor(place, "", row.PatNum) ?? "/"));
   const all = (chosen: readonly Row[]): MenuEntries => {
     const last = chosen.at(-1);
     if (!last) return [];
@@ -644,6 +645,7 @@ function LostList({
   const { missing } = useRights();
   const openPanel = useOpenPanel();
   const router = useRouter();
+  const { select } = usePatient();
   const beforeMaking = useMaking();
   const { toBook } = useScheduling();
   const { open } = useSidePanel();
@@ -752,7 +754,10 @@ function LostList({
           text: "Schedule Family",
           note: "On the page of their appointments",
           ...whyOne(chosen),
-          onSelect: () => chosen[0] && router.history.push(`/patients/${chosen[0].PatNum}/appointments`),
+          onSelect: () => {
+            const [one] = chosen;
+            if (one) void select(one.PatNum).then(() => router.history.push(`/patients/${one.PatNum}/appointments`));
+          },
         },
         "line",
         { text: "Set Status", onSelect: () => ask(chosen, true) },

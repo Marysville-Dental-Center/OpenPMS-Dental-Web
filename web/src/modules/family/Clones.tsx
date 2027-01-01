@@ -2,8 +2,8 @@
 // The same person with other specialties: the original first.
 import { useCallback, useMemo } from "react";
 import type { Schemas } from "../../api/types";
-import { Link } from "../../app/Link";
 import { usePatient } from "../../app/patient";
+import { ShownPatientLink } from "../../app/ShownPatientLink";
 import { Card } from "../../ui/Card";
 import type { Column } from "../../ui/grid/arrange";
 import { Grid } from "../../ui/grid/Grid";
@@ -35,7 +35,13 @@ const nameColumn: Column<CloneRow> = {
   show: (row) => (
     <>
       <span className={styles.name}>
-        {row.isShown ? <strong>{row.name}</strong> : <Link to={`/patients/${row.PatNum}/family`}>{row.name}</Link>}
+        {row.isShown ? (
+          <strong>{row.name}</strong>
+        ) : (
+          <ShownPatientLink PatNum={row.PatNum} to={`/patients/${row.PatNum}/family`}>
+            {row.name}
+          </ShownPatientLink>
+        )}
         {row.isOriginal && <Mark kind="accent">Original</Mark>}
       </span>
       <span className={styles.below}>{`#${row.PatNum}`}</span>

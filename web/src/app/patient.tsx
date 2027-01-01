@@ -17,8 +17,14 @@ interface Selected {
   setFollows: (follows: boolean) => void;
   /** For a page that shows one patient's record alone: the window stays there until what this gives back is called, or a person chooses. */
   stay: () => () => void;
-  /** `null`: nobody, as after a patient was merged into another or may not be opened. A patient's page then gives way to the first page. */
+  /**
+   * For whom somebody has before them already: a row of a list, a visit in the book. Nobody asks again there whether this patient may be opened.
+   * `null`: nobody, as after a patient was merged into another or may not be opened. A patient's page then gives way to the first page.
+   */
   select: (PatNum: number | null) => Promise<void>;
+  /** A page of theirs shows without being asked first, as for a member of the family who is shown. By an address alone it is asked (`useMayOpen`). */
+  letIn: (PatNum: number) => void;
+  isLetIn: (PatNum: number) => boolean;
 }
 
 const Context = createContext<Selected | null>(null);
@@ -40,12 +46,19 @@ const channelName = "openpms-patient";
 /** In `window.name`, which outlives a reload and is no storage that others read. */
 const staying = "openpms-stays";
 
-export function PatientProvider({ children }: { children: ReactNode }) {
+/** `asksFirst`: who comes by an address is selected only once they are let in. The frame does it; a part alone in a test has nobody to ask. */
+export function PatientProvider({ children, asksFirst = false }: { children: ReactNode; asksFirst?: boolean }) {
   const router = useRouter();
   const path = useLocation({ select: (location) => location.pathname });
   const { isUnsaved, mayLeave } = useSidePanel();
   const here = inAddress(path);
-  const [PatNum, setPatNum] = useState(here);
+  const [PatNum, setPatNum] = useState(asksFirst ? null : here);
+  const [letInto, setLetInto] = useState<ReadonlySet<number>>(() => new Set());
+  const isLetIn = useCallback((one: number) => !asksFirst || letInto.has(one), [asksFirst, letInto]);
+  const letIn = useCallback(
+    (one: number) => setLetInto((before) => (before.has(one) ? before : new Set([...before, one]))),
+    [],
+  );
   const [recent, setRecent] = useState<readonly number[]>([]);
   const [isToFollow, setFollowing] = useState(() => window.name !== staying);
   const [isHeld, setHeld] = useState(false);
@@ -78,6 +91,7 @@ export function PatientProvider({ children }: { children: ReactNode }) {
   /** On a patient's page the address changes too, and the module stays. */
   const show = useCallback(
     (next: number | null) => {
+      if (next !== null) letIn(next);
       take(next);
       const from = inAddress(now.current.path);
       if (from === null || from === next) return;
@@ -85,7 +99,7 @@ export function PatientProvider({ children }: { children: ReactNode }) {
       if (next === null) router.history.replace("/");
       else router.history.push(now.current.path.replace(/^\/patients\/\d+/, `/patients/${next}`));
     },
-    [router, take],
+    [router, take, letIn],
   );
 
   const select = useCallback(
@@ -98,11 +112,15 @@ export function PatientProvider({ children }: { children: ReactNode }) {
   );
 
   // A link, the button Back or a bookmark led to another patient.
+  const isFirst = useRef(asksFirst && here !== null);
   useEffect(() => {
-    if (here === null || here === now.current.PatNum) return;
+    if (here === null || here === now.current.PatNum || !isLetIn(here)) return;
     take(here);
-    if (now.current.follows) channel.current?.postMessage({ PatNum: here } satisfies Said);
-  }, [here, take]);
+    // The window opened with this one: the others stay where they are.
+    const wasFirst = isFirst.current;
+    isFirst.current = false;
+    if (now.current.follows && !wasFirst) channel.current?.postMessage({ PatNum: here } satisfies Said);
+  }, [here, take, isLetIn]);
 
   useEffect(() => {
     const own = new BroadcastChannel(channelName);
@@ -124,13 +142,18 @@ export function PatientProvider({ children }: { children: ReactNode }) {
   }, [isUnsaved, setFollows, show]);
 
   const value = useMemo(
-    () => ({ PatNum, recent, follows, setFollows, stay, select }),
-    [PatNum, recent, follows, setFollows, stay, select],
+    () => ({ PatNum, recent, follows, setFollows, stay, select, letIn, isLetIn }),
+    [PatNum, recent, follows, setFollows, stay, select, letIn, isLetIn],
   );
   return <Context value={value}>{children}</Context>;
 }
 
 export type PatientRow = Schemas["PatientSearchRow"];
+
+/** Why somebody can't be opened (`MayOpen`), in the words of the Windows app. */
+export const notOpen =
+  "This patient is assigned to a clinic that you are not authorized for. Contact an Administrator to grant you access or to create an " +
+  "appointment in your clinic to avoid patient duplication.";
 
 /** Who the patients with these numbers are. */
 export function usePatients(PatNums: readonly number[]) {

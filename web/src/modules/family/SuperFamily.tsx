@@ -2,8 +2,8 @@
 // The super family: a row for each family, its guarantor and below the others. The practice chooses the columns.
 import { useCallback, useMemo } from "react";
 import type { Schemas } from "../../api/types";
-import { Link } from "../../app/Link";
 import { usePatient } from "../../app/patient";
+import { ShownPatientLink } from "../../app/ShownPatientLink";
 import { Card } from "../../ui/Card";
 import type { Column } from "../../ui/grid/arrange";
 import { Grid } from "../../ui/grid/Grid";
@@ -38,7 +38,9 @@ function columnFor(field: DisplayField, shownFamily: number): Column<SuperFamily
             {row.PatNum === shownFamily ? (
               <strong>{row.name}</strong>
             ) : (
-              <Link to={`/patients/${row.PatNum}/family`}>{row.name}</Link>
+              <ShownPatientLink PatNum={row.PatNum} to={`/patients/${row.PatNum}/family`}>
+                {row.name}
+              </ShownPatientLink>
             )}
             {row.isHead && <Mark kind="accent">Head</Mark>}
           </span>

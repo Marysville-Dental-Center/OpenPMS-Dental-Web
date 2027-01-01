@@ -5,16 +5,13 @@ import { useMemo, useState } from "react";
 import { shortDate, useToday } from "../ui/dates";
 import type { FieldProps } from "../ui/Field";
 import { FindField } from "../ui/FindField";
-import { nameOf, type PatientRow, usePatient, usePatients } from "./patient";
+import { nameOf, notOpen, type PatientRow, usePatient, usePatients } from "./patient";
 import { searchesFor } from "./patient-search";
 import { troubleOf } from "./problems";
 import { usePatientSearch, useSettled } from "./usePatientSearch";
 
 /** Who isn't among so many is found sooner with another letter. */
 const limit = 12;
-
-const notOpen =
-  "This patient is assigned to a clinic that you are not authorized for. Contact an Administrator to grant you access.";
 
 const aboutOf = ({ Birthdate, WirelessPhone, HmPhone, PatNum }: PatientRow) =>
   [Birthdate && shortDate(Birthdate), WirelessPhone || HmPhone, `#${PatNum}`].filter(Boolean).join(" · ");

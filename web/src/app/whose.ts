@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A page that belongs to a patient, though its address names another record: an image, a claim. Then the frame shows the patient's header.
-import { useEffect, useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 
 interface Whose {
   PatNum: number;
@@ -17,7 +17,8 @@ const set = (next: Whose | null) => {
 
 /** `useWhose(PatNum, "images")` in the page, as soon as it knows. Nothing and `null`: not yet, or nobody's. */
 export function useWhose(PatNum: number | null | undefined, tab: string): void {
-  useEffect(() => {
+  // Before the page is painted: the frame may have to ask first whether this patient may be opened.
+  useLayoutEffect(() => {
     if (!PatNum) return;
     const own = { PatNum, tab };
     set(own);

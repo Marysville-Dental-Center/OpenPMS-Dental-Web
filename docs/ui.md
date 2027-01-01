@@ -140,6 +140,22 @@ How many windows became how many places is counted in [parity.md](parity.md#tota
 - `Ctrl`+click or the middle button opens a second tab, as everywhere on the web.
 - Somebody without the right gets a page that says which permission is needed.
 
+### Who may be opened
+
+The API says of each patient whether this user may open them (`MayOpen` of `searchPatients`): by the patient's clinic, and by the clinics of their appointments. The Windows app asks at some
+places and not at others, and the web app does the same:
+
+| Somebody comes to a patient | Asked? |
+|---|---|
+| In Select Patient, the search at the top, a field or a list in which one picks a patient | Yes. Who can't be opened stands there, and choosing them says why, in the words of the Windows app |
+| By an address: a link, a bookmark, a reload, a new tab | Yes, before anything of them shows, and before they are the selected patient. The same words stand in place of the page |
+| From a task, to its patient or its appointment | Yes |
+| By a claim or an image that the window was opened with | Yes, as soon as the record says whose it is, and before it shows |
+| From a row that stands there already: a visit in the book, a recall, a report; a member of the family, the super family, a clone | No: whoever sees the row goes on with it |
+
+If nobody can say it, the page stays closed, with **Retry**. In the code a page does nothing for it: `select(PatNum)` of `usePatient` is for a row that one sees, `<ShownPatientLink>` is the link
+for it, any other address is asked about by the frame (`app/mayOpen.tsx`), and `useMayOpen()` is for what leads to a patient by itself.
+
 ## Several windows and monitors
 
 | | How |

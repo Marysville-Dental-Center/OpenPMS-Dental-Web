@@ -220,6 +220,8 @@ test("who may not see the Chart is told which permission it takes", async () => 
 test("nothing of one patient is left for the next, but the view is", async () => {
   await start();
   key("F2");
+  // The view goes into the address a moment later.
+  await waitFor(() => expect(location.search).not.toBe(""));
   fireEvent.change(screen.getByRole("searchbox", { name: "Search the progress notes" }), { target: { value: "xyz" } });
   const another = procedure(codes.crown, "TP", {}, { Note: "" });
   chart = (_, number) => ({ ...makeChart({ ProgressNotes: [another, done] }), PatNum: number });

@@ -2,13 +2,14 @@
 // The one search at the top: patients, pages, settings, reports, and all of it by its old name.
 import { useRouter } from "@tanstack/react-router";
 import { type KeyboardEvent, type Ref, type RefObject, useId, useMemo, useRef, useState } from "react";
+import { Bar } from "../ui/Bar";
 import { shortDate, useToday } from "../ui/dates";
 import { Icon, type IconName } from "../ui/Icon";
 import { usePopover } from "../ui/popover";
 import popover from "../ui/popover.module.css";
 import { find, index } from "./find";
 import { useOldNames } from "./NotBuilt";
-import { nameOf, usePatient } from "./patient";
+import { nameOf, notOpen, usePatient } from "./patient";
 import { searchesFor } from "./patient-search";
 import styles from "./Search.module.css";
 import { usePatientSearch, useSettled } from "./usePatientSearch";
@@ -19,6 +20,8 @@ interface Item {
   title: string;
   about: string;
   run: () => void;
+  /** In place of `run`: it says why not. */
+  refuses?: () => void;
 }
 
 /** So many patients stand in the list. */
@@ -67,11 +70,12 @@ function Field({
   const isCurrent = settled === searches && !found.isPlaceholderData;
   const patients = searches.length > 0 && isCurrent ? (found.data?.rows ?? []) : [];
 
-  const mayOpen = patients.filter((row) => row.MayOpen !== false);
-  const hasMore = mayOpen.length > most || (isCurrent && found.data?.hasMore === true);
+  /** Somebody of another clinic was chosen: why not stands in the list, which stays open. */
+  const [refused, setRefused] = useState<number | null>(null);
+  const hasMore = patients.length > most || (isCurrent && found.data?.hasMore === true);
   const items: readonly Item[] = isWanted
     ? [
-        ...mayOpen.slice(0, most).map((row) => ({
+        ...patients.slice(0, most).map((row) => ({
           key: `patient ${row.PatNum}`,
           icon: "person" as const,
           title: nameOf(row),
@@ -84,6 +88,7 @@ function Field({
             .filter(Boolean)
             .join(" · "),
           run: () => void select(row.PatNum),
+          ...(row.MayOpen === false && { refuses: () => setRefused(row.PatNum) }),
         })),
         ...find(lines, text).map((hit) => ({
           key: `${hit.title} ${hit.about}`,
@@ -102,6 +107,10 @@ function Field({
   };
   const choose = (item: Item | undefined) => {
     if (!item) return;
+    if (item.refuses) {
+      item.refuses();
+      return;
+    }
     onType("");
     close();
     item.run();
@@ -140,6 +149,7 @@ function Field({
           onType(event.target.value);
           onOpen(true);
           setAt(0);
+          setRefused(null);
         }}
         onFocus={() => onOpen(true)}
         onBlur={close}
@@ -152,7 +162,8 @@ function Field({
           items={items}
           now={now}
           isSearching={isSearching}
-          firstPatients={hasMore ? Math.min(mayOpen.length, most) : null}
+          firstPatients={hasMore ? Math.min(patients.length, most) : null}
+          why={patients.some((row) => row.PatNum === refused) ? notOpen : null}
           onClose={close}
           onChoose={choose}
         />
@@ -168,6 +179,7 @@ function Results({
   now,
   isSearching,
   firstPatients,
+  why,
   onClose,
   onChoose,
 }: {
@@ -178,12 +190,15 @@ function Results({
   isSearching: boolean;
   /** So many patients of more that there are. Null: all. */
   firstPatients: number | null;
+  /** Why the one that was chosen can't be opened. */
+  why: string | null;
   onClose: () => void;
   onChoose: (item: Item) => void;
 }) {
   const box = usePopover(anchor, onClose);
   return (
     <div ref={box} popover="manual" className={`${popover.box} ${styles.results}`}>
+      <div role="alert">{why && <Bar kind="warning">{why}</Bar>}</div>
       <div role="listbox" id={`${id}-list`} aria-label="Found">
         {items.map((item, index) => (
           // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/useFocusableInteractive: the field has the focus and hears the keys
@@ -192,6 +207,7 @@ function Results({
             id={`${id}-${index}`}
             role="option"
             aria-selected={index === now}
+            aria-disabled={item.refuses ? true : undefined}
             className={styles.item}
             // The field keeps the focus, or the list would close before the click.
             onPointerDown={(event) => event.preventDefault()}

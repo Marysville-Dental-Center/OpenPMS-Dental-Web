@@ -2,6 +2,7 @@
 // What is done to a task from its row, its panel or its page: one save each, and a word about it.
 import { useRouter } from "@tanstack/react-router";
 import type { Operations } from "../../api/types";
+import { useMayOpen } from "../../app/mayOpen";
 import { useTell } from "../../app/notice";
 import { usePatient } from "../../app/patient";
 import { addressFor, openingOf } from "../../app/places";
@@ -27,6 +28,7 @@ export function useDoes(screens: readonly Screen[]) {
   const ask = useAsk();
   const router = useRouter();
   const { select } = usePatient();
+  const mayOpen = useMayOpen();
   const update = useSave("updateTask");
   const markRead = useSave("markTaskRead");
   const erase = useSave("deleteTask");
@@ -64,6 +66,7 @@ export function useDoes(screens: readonly Screen[]) {
       tell({ kind: "warning", text: `${what} has been deleted or is not available.` });
       return;
     }
+    if (!(await mayOpen(PatNum))) return;
     await select(PatNum);
     const appointment = About?.Appointment;
     const isInBook = appointment?.AptDateTime && !["UnschedList", "Planned"].includes(appointment.AptStatus);

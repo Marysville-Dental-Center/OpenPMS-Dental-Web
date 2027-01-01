@@ -1,0 +1,5 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* As if it weren't there: the page stands in the frame as all others do. */
+.through {
+  display: contents;
+}

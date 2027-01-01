@@ -26,7 +26,7 @@ const root = createRootRoute({
   component: () => (
     <PracticeTime>
       <SidePanelProvider>
-        <PatientProvider>
+        <PatientProvider asksFirst>
           <NoticeProvider>
             <DoubtProvider>
               <Shell />

@@ -2,9 +2,10 @@
 // Whom or what a task is about: nobody, a patient, or one of a patient's appointments. Chosen in place, without leaving the task.
 import { useMemo, useState } from "react";
 import { useApi } from "../../app/data";
-import { nameOf, usePatient, usePatients } from "../../app/patient";
+import { nameOf, notOpen, usePatient, usePatients } from "../../app/patient";
 import { searchesFor } from "../../app/patient-search";
 import { usePatientSearch, useSettled } from "../../app/usePatientSearch";
+import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { shortDate, useToday } from "../../ui/dates";
 import { TextField } from "../../ui/Field";
@@ -22,6 +23,7 @@ function PickPatient({ label, onPick }: { label: string; onPick: (PatNum: number
   const today = useToday();
   const { PatNum, recent } = usePatient();
   const [typed, setTyped] = useState("");
+  const [refused, setRefused] = useState<number | null>(null);
   const settled = useSettled(typed);
   const searches = useMemo(() => searchesFor(settled, today), [settled, today]);
   const found = usePatientSearch(searches, most);
@@ -36,14 +38,15 @@ function PickPatient({ label, onPick }: { label: string; onPick: (PatNum: number
         placeholder="Name, birth date or phone"
         onChange={setTyped}
       />
+      <div role="alert">{rows.some((row) => row.PatNum === refused) && <Bar kind="warning">{notOpen}</Bar>}</div>
       <ul className={styles.picks} aria-label="Patients">
         {rows.map((row) => (
           <li key={row.PatNum}>
             <button
               type="button"
               className={styles.pick}
-              disabled={row.MayOpen === false}
-              onClick={() => onPick(row.PatNum)}
+              aria-disabled={row.MayOpen === false || undefined}
+              onClick={() => (row.MayOpen === false ? setRefused(row.PatNum) : onPick(row.PatNum))}
             >
               <span>{nameOf(row)}</span>
               <span className={styles.quiet}>{row.Birthdate ? shortDate(row.Birthdate) : ""}</span>

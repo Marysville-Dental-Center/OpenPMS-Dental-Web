@@ -361,7 +361,7 @@ function Days({
     const one = subjectOf(appointment, patients.get(PatNum), appointment.CodeNums);
     return [
       ...actsMenu(one, acts, {
-        onAppointments: () => router.history.push(`/patients/${PatNum}/appointments`),
+        onAppointments: () => void select(PatNum).then(() => router.history.push(`/patients/${PatNum}/appointments`)),
         onTasks: () => void openAny(<TasksPanel one={one} />, { name: `tasks ${one.AptNum}` }),
         onText: () => void openPanel("text-message", { PatNum }),
         texting: missing("TextMessageSend"),
