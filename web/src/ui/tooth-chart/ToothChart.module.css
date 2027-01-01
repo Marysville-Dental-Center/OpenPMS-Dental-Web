@@ -92,3 +92,20 @@
   background: var(--accent);
   color: var(--text-on-accent);
 }
+
+/* The ground that a practice has chosen: a field of its own, with some room around the teeth. */
+.framed {
+  overflow: hidden;
+  padding: var(--space-2);
+  border: 1px solid var(--stroke-strong);
+  border-radius: var(--corner-card);
+}
+
+/* These rows stand closer together, which leaves room above and below them. */
+.ortho {
+  overflow: hidden;
+}
+
+.ortho > .picture {
+  margin-block: -8%;
+}

@@ -2,7 +2,7 @@
 // What is on the teeth besides treatment, as the tooth chart takes it: which are missing, primary or moved, and ortho hardware. For the Chart and
 // the ortho chart (ToothChartPainter in the Windows app).
 import type { Schemas } from "../../api/types";
-import { fromArgb } from "../../ui/colors";
+import { contrast, fromArgb, textOn } from "../../ui/colors";
 import type { Day } from "../../ui/dates";
 import type { ChartColors, Color, Movement, OrthoWire, ToothState, Treatment } from "../../ui/tooth-chart/content";
 import { isToothId, placeNumber, toothOfNumber } from "../../ui/tooth-chart/teeth";
@@ -13,20 +13,29 @@ type Hardware = Schemas["OrthoHardware"];
 export const colorAt = (argb: number | undefined, otherwise: Color): Color =>
   ((argb && fromArgb(argb)) || otherwise) as Color;
 
-/** The practice's own colors of the chart: some of its definitions of that category, by their place in it, hidden ones too. */
-export function chartColors(defs: readonly { ItemColor: number }[]): Partial<ChartColors> {
-  const own: Partial<Record<keyof ChartColors, Color>> = {};
-  for (const [name, place] of [
-    ["background", 10],
-    ["text", 11],
-    ["selectedText", 12],
-    ["selectedBack", 13],
-  ] as const) {
+/** As it was chosen, or black or white where it couldn't be read on this ground: a number that one doesn't see is none. */
+const readableOn = (ground: Color, ink: Color | undefined): Color =>
+  ink && contrast(ink, ground) >= 4.5 ? ink : textOn(ground);
+
+/**
+ * The practice's own colors of the chart: some of its definitions of that category, by their place in it, hidden ones too. Without a ground of its
+ * own the teeth stand on that of the card.
+ */
+export function chartColors(defs: readonly { ItemColor: number }[]): ChartColors {
+  const own = (place: number): Color | undefined => {
     const argb = defs[place]?.ItemColor;
-    if (argb) own[name] = colorAt(argb, "#ffffff");
-  }
-  return own;
+    return argb ? colorAt(argb, white) : undefined;
+  };
+  const background = own(10) ?? white;
+  const selectedBack = own(13) ?? textOn(background);
+  return {
+    background,
+    text: readableOn(background, own(11)),
+    selectedText: readableOn(selectedBack, own(12)),
+    selectedBack,
+  };
 }
+const white: Color = "#ffffff";
 
 const movements: Readonly<Record<string, keyof Movement>> = {
   Rotate: "rotate",

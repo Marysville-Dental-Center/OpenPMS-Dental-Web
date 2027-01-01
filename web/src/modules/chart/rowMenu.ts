@@ -6,6 +6,7 @@
 import { hasPrompts } from "../../app/autoNotes";
 import type { Rights } from "../../app/rights";
 import type { Blocked } from "../../ui/Button";
+import { completeIsOff } from "./enter/useEntering";
 import type { Lists } from "./lists";
 import type { Line } from "./rows";
 
@@ -214,7 +215,12 @@ export function rowMenu(
         text: "Set Complete",
         fits: mayBecome("C"),
         which: "procedures that aren't completed, locked or deleted",
-        takes: (line) => firstOf(missing("ProcComplCreate"), oldStatus(line)),
+        takes: (line) =>
+          firstOf(
+            unless(lists.isOn("AllowSettingProcsComplete"), completeIsOff),
+            missing("ProcComplCreate"),
+            oldStatus(line),
+          ),
       });
   const existing = (id: ActionId, text: string, status: "EC" | "EO") =>
     fitting({

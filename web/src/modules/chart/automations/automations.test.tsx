@@ -64,6 +64,7 @@ test("a message can be quiet for ten minutes, for this patient", () => {
 let server: TestServer;
 beforeEach(() => {
   server = new TestServer();
+  server.lists = { prefs: { AllowSettingProcsComplete: "1" } };
   const rights = ["ProcComplCreate", "ProcCompleteStatusEdit"];
   server.permissions = rights.map((PermType) => ({ PermType }) as Partial<Schemas["AuthPermission"]>);
   server.chart = makeChart({ ProgressNotes: [procedure(codes.crown, "TP", {}, { ObjectNum: 12 })] });
@@ -81,6 +82,7 @@ const asked = () => server.asked.filter(({ path }) => path === "/automations/ToR
 
 test("after Set Complete: a message to read, then a commlog to save; what the API doesn't name doesn't happen", async () => {
   server.lists = {
+    ...server.lists,
     Automations: [
       automation({ AutomationNum: 1, MessageContent: "Give the made-up leaflet." }),
       automation({ AutomationNum: 2, MessageContent: "Its condition isn't met." }),
@@ -104,14 +106,14 @@ test("after Set Complete: a message to read, then a commlog to save; what the AP
 });
 
 test("without an automation for it nothing is asked", async () => {
-  server.lists = { Automations: [automation({ ProcCodes: "EX001" })] };
+  server.lists = { ...server.lists, Automations: [automation({ ProcCodes: "EX001" })] };
   await setComplete();
   expect(asked()).toEqual([]);
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("who may not restrict scheduling: it is skipped, with its line in the audit trail", async () => {
-  server.lists = { Automations: [automation({ AutoAction: "PatRestrictApptSchedTrue" })] };
+  server.lists = { ...server.lists, Automations: [automation({ AutoAction: "PatRestrictApptSchedTrue" })] };
   server.answer("GET /automations/ToRun", { body: { Items: [{ AutomationNum: 1, ReferralNum: null }] } });
   await setComplete();
   await waitFor(() => expect(server.saves).toHaveLength(2));
@@ -123,7 +125,7 @@ test("who may not restrict scheduling: it is skipped, with its line in the audit
 });
 
 test("when the API can't say what is to run, that is said, and the procedure stays complete", async () => {
-  server.lists = { Automations: [automation({})] };
+  server.lists = { ...server.lists, Automations: [automation({})] };
   server.answer("GET /automations/ToRun", server.refuse("internal", {}, 500));
   await setComplete();
   const said = await screen.findByRole("dialog", { name: "Automation" });

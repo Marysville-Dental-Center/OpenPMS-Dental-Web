@@ -189,7 +189,8 @@
 }
 
 .teethLarge {
-  width: min(100cqw, 100cqh * 1.335);
+  /* A little less than its height would let it be: a field around it has its own room. */
+  width: min(100cqw, 100cqh * 1.335 - 0.625rem);
 }
 
 .legend {

@@ -101,6 +101,7 @@ const asks = (code: string, text = "") =>
 // ---- Statuses, deleting, Edit All ------------------------------------------------------------------------------------------------------
 
 test("Set Complete goes for all marked rows in one request, by their versions", async () => {
+  server.lists = { prefs: { AllowSettingProcsComplete: "1" } };
   server.answer("POST /procedurelogs/ChangeStatus", { body: { Items: [{}, {}], Warnings: ["No claim yet."] } });
   await openChart(server);
   mark("Treatment 2");

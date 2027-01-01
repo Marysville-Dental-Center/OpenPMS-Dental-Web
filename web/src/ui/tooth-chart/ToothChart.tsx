@@ -2,8 +2,9 @@
 
 import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "../Button";
+import { contrast } from "../colors";
 import { type ArrangedTeeth, arrangeTeeth } from "./arrange";
-import { type ChartContent, type Surface, surfaces } from "./content";
+import { type ChartContent, type Surface, surfaces, usualColors } from "./content";
 import { ChartDrawing, type DrawingStatus, type DrawReport } from "./drawing";
 import type { Hit } from "./hit";
 import {
@@ -165,9 +166,17 @@ export function ToothChart(props: ToothChartProps) {
   };
 
   const hasDrawing = status === "drawn" || status === "loading";
+  const ground = content.colors?.background ?? usualColors.background;
+  // A practice's own ground is a field in the card. White is the card's own.
+  const isFramed = hasDrawing && contrast(ground, "#ffffff") > 1.1;
   return (
     <section aria-label={label} className={styles.chart}>
-      <div ref={host} className={hasDrawing ? styles.picture : styles.away} data-tool={props.tool?.kind} />
+      <div
+        className={`${isFramed ? styles.framed : ""} ${content.isOrtho ? styles.ortho : ""}`}
+        style={isFramed ? { backgroundColor: ground } : undefined}
+      >
+        <div ref={host} className={hasDrawing ? styles.picture : styles.away} data-tool={props.tool?.kind} />
+      </div>
       {!hasDrawing && (
         <>
           <p role="status">{reasons[status]}</p>

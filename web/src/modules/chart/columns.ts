@@ -14,6 +14,8 @@ interface Known {
   isUsual?: boolean;
   /** Narrower than this its usual text is cut, whatever a chart view says: the Windows app writes 1/5/2026, and here it is 01/05/2026. */
   least?: number;
+  /** So narrow it may become where there is little room, before the list scrolls sideways. */
+  tight?: number;
   /** Two words go on in the next line. */
   isWrapped?: boolean;
   /** Stays when there is little room. */
@@ -31,22 +33,23 @@ const known: Readonly<Record<string, Known>> = {
     isShort: true,
   },
   Time: { width: 42, text: (line) => line.time, sortBy: (line) => line.row.Time ?? null },
-  Th: { width: 27, text: (line) => line.tooth, isUsual: true, isShort: true },
-  Surf: { width: 46, text: (line) => line.surfaces, isUsual: true, isShort: true },
-  Dx: { width: 28, text: (line) => line.diagnosis, isUsual: true },
+  Th: { width: 27, tight: 24, text: (line) => line.tooth, isUsual: true, isShort: true },
+  Surf: { width: 46, tight: 40, text: (line) => line.surfaces, isUsual: true, isShort: true },
+  Dx: { width: 28, tight: 24, text: (line) => line.diagnosis, isUsual: true },
   Description: { width: 197, text: (line) => line.description.replaceAll("\n", " · "), isUsual: true, isShort: true },
-  Stat: { width: 50, least: 50, isWrapped: true, text: (line) => line.status, isUsual: true, isShort: true },
-  Prov: { width: 66, least: 66, isWrapped: true, text: (line) => line.provider, isUsual: true },
+  Stat: { width: 50, tight: 38, least: 50, isWrapped: true, text: (line) => line.status, isUsual: true, isShort: true },
+  Prov: { width: 66, tight: 60, least: 66, isWrapped: true, text: (line) => line.provider, isUsual: true },
   Amount: {
     width: 54,
+    tight: 48,
     align: "right",
     text: (line) => line.amount,
     sortBy: (line) => readMoney(line.amount).value,
     isUsual: true,
   },
-  "Proc Code": { width: 64, align: "center", text: (line) => line.code, isUsual: true },
-  User: { width: 66, least: 62, isWrapped: true, text: (line) => line.user, isUsual: true },
-  Signed: { width: 62, isWrapped: true, text: (line) => line.signed, isUsual: true },
+  "Proc Code": { width: 64, tight: 50, align: "center", text: (line) => line.code, isUsual: true },
+  User: { width: 66, tight: 48, least: 62, isWrapped: true, text: (line) => line.user, isUsual: true },
+  Signed: { width: 62, tight: 44, isWrapped: true, text: (line) => line.signed, isUsual: true },
   Priority: { width: 48, text: (line) => line.priority },
   "Date TP": {
     width: 72,
@@ -100,6 +103,27 @@ export function columnsOf(view: ChartView | undefined, lists: Lists, isNarrow = 
       ...(isNarrow && !one.isShort && { isExtra: true }),
     };
   });
+}
+
+/** For the arrow of a group note and the bar at the side. */
+const besides = 48;
+/** The description has to say something. */
+const leastDescription = 104;
+
+/**
+ * For a list of this width, in pixels at the usual text size of a list: the columns grow narrower together as far as they may, with a little room
+ * to spare, as letters aren't equally wide everywhere. A chart view that has too many for that scrolls sideways.
+ */
+export function fitted(columns: readonly Column<Line>[], width: number): readonly Column<Line>[] {
+  const shown = columns.filter((one) => !one.isExtra);
+  const leastOf = ({ id, width: own }: Column<Line>) =>
+    Math.min(own, id === "Description" ? leastDescription : roomy(known[id]?.tight ?? known[id]?.least ?? own));
+  const sum = (of: (one: Column<Line>) => number) => shown.reduce((all, one) => all + of(one), 0);
+  const over = sum((one) => one.width) + besides - width * 0.96;
+  const most = sum((one) => one.width - leastOf(one));
+  if (width <= 0 || over <= 0 || most <= 0) return columns;
+  const share = Math.min(1, over / most);
+  return columns.map((one) => ({ ...one, width: Math.floor(one.width - (one.width - leastOf(one)) * share) }));
 }
 
 /** All columns that one may choose, by their old names. Those for clinics only where the practice has clinics. */

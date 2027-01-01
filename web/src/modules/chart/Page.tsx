@@ -17,7 +17,7 @@ import { MenuButton } from "../../ui/Menu";
 import type { ToothId } from "../../ui/tooth-chart";
 import { useAutomations } from "./automations/useAutomations";
 import styles from "./Chart.module.css";
-import { columnsOf } from "./columns";
+import { columnsOf, fitted } from "./columns";
 import { DrawTab, firstPen, toolFor } from "./draw/DrawTab";
 import { useDrawings } from "./draw/useDrawings";
 import { Enter } from "./enter/Enter";
@@ -52,7 +52,7 @@ import { TeethPart } from "./TeethPart";
 import { numberingOf } from "./teeth";
 import { useLater, useLines } from "./useLines";
 import { useRowActs } from "./useRowActs";
-import { useNarrow, useStays } from "./useStays";
+import { useListWidth, useNarrow, useStays } from "./useStays";
 
 export interface Shared {
   isLarge: boolean;
@@ -191,6 +191,8 @@ export function Everything({
   /** A group note opens right in its row. */
   const notes = useStays();
   const isNarrow = useNarrow(notes);
+  const listWidth = useListWidth(notes);
+  const fitting = useMemo(() => fitted(columns, listWidth), [columns, listWidth]);
   const details = useCallback(
     ({ isGroupNote, row }: Line) =>
       isGroupNote
@@ -386,7 +388,7 @@ export function Everything({
             <div className={styles.list}>
               <Notes
                 lines={lines}
-                columns={columns}
+                columns={fitting}
                 showsNotes={boxes.notes}
                 typed={typed}
                 isAudit={boxes.audit}

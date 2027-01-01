@@ -6,8 +6,9 @@ import { type About, type Action, type ActionId, rowMenu } from "./rowMenu";
 import type { Row } from "./rows";
 import { codes, linesOf, makeLists, other, procedure } from "./testing";
 
+const mayComplete = { prefs: { AllowSettingProcsComplete: "1" } };
 const menu = (rows: readonly Row[], more: Partial<About> = {}, shown: readonly Row[] = rows) => {
-  const lists = more.lists ?? makeLists();
+  const lists = more.lists ?? makeLists(mayComplete);
   return rowMenu(linesOf(rows, lists), {
     lists,
     isAudit: false,
@@ -81,6 +82,11 @@ test("an entry that fits only some of the marked rows is grey, and says for whic
   expect(has("groupNote", [planned, call])?.why).toBe("Only for procedures that aren't locked or deleted.");
   expect(has("open", [planned, done])).toBeUndefined();
   expect(has("delete", [done, existing, locked])).toBeUndefined();
+});
+
+test("where only visits are set complete, the entry says so beforehand", () => {
+  expect(has("setComplete", [planned], { lists: makeLists() })?.why).toMatch(/^Set the procedure complete by setting/);
+  expect(has("setComplete", [visit], { lists: makeLists() })?.why).toBeUndefined();
 });
 
 test("what may be deleted", () => {

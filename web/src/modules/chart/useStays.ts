@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A panel that opens beside the page makes it narrower, and what stands above the notes then higher. The notes stay where one was reading them.
 import { type RefObject, useEffect, useRef, useState } from "react";
+import { usualLetters } from "../../ui/grid/arrange";
 
 export function useStays(): RefObject<HTMLElement | null> {
   const part = useRef<HTMLElement>(null);
@@ -49,4 +50,22 @@ export function useNarrow(part: RefObject<HTMLElement | null>): boolean {
     return () => observer.disconnect();
   }, [part]);
   return isNarrow;
+}
+
+/** How wide the list in a part of the page is, in pixels at the usual text size of a list. 0: not known yet. In steps, so that a few pixels draw nothing anew. */
+export function useListWidth(part: RefObject<HTMLElement | null>): number {
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const own = part.current;
+    if (!own) return;
+    const observer = new ResizeObserver(() => {
+      if (own.clientWidth === 0) return;
+      const list = own.querySelector("[role=treegrid]") ?? own;
+      const letters = Number.parseFloat(getComputedStyle(list).fontSize) || usualLetters;
+      setWidth(Math.floor((own.clientWidth * usualLetters) / letters / 8) * 8);
+    });
+    observer.observe(own);
+    return () => observer.disconnect();
+  }, [part]);
+  return width;
 }

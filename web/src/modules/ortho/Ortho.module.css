@@ -312,16 +312,10 @@
   gap: var(--space-3);
 }
 
-/* The rows stand closer here than in the Chart, which leaves room above and below them. */
 .teeth {
   width: 100%;
   max-width: 44rem;
   margin: 0 auto;
-  overflow: hidden;
-}
-
-.teeth > * {
-  margin-block: -8%;
 }
 
 .line {

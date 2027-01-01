@@ -2,7 +2,7 @@
 // Expected from ToothChartPainter, OrthoHardwares and FillTrackSlider of the Windows app.
 import { expect, test } from "vitest";
 import type { Schemas } from "../../api/types";
-import { lastExam } from "../../app/picking/marks";
+import { chartColors, lastExam } from "../../app/picking/marks";
 import { everything, type Filter } from "./filters";
 import type { Chart, Row } from "./rows";
 import { daysOf, onTeeth, ownProviders, rowsOnTeeth } from "./teethContent";
@@ -148,10 +148,21 @@ test("marks: missing, primary, moved, drawn and written", () => {
   expect(content.labels).toEqual([{ text: "see; note", color: "#000000", at: { x: 10, y: 20 } }]);
   expect(content.colors).toEqual({
     background: placeColor(10, 2),
-    text: placeColor(11, 2),
-    selectedText: placeColor(12, 2),
+    // Those made up for the letters are as dark as the ground.
+    text: "#ffffff",
+    selectedText: "#ffffff",
     selectedBack: placeColor(13, 2),
   });
+});
+
+test("the practice's ground: its letters as chosen where they can be read on it, or else black or white", () => {
+  const colorsOf = (own: Record<number, number>) =>
+    chartColors(Array.from({ length: 14 }, (_, place) => ({ ItemColor: own[place] ?? 0 })));
+  const [gray, black, white, yellow] = [0x959196, -16777216, 0xffffff, 0xffff00];
+  expect(colorsOf({ 10: gray, 11: black })).toMatchObject({ background: "#959196", text: "#000000" });
+  expect(colorsOf({ 10: black, 11: black })).toMatchObject({ background: "#000000", text: "#ffffff" });
+  expect(colorsOf({ 10: black, 11: yellow })).toMatchObject({ text: "#ffff00" });
+  expect(colorsOf({ 11: white })).toMatchObject({ background: "#ffffff", text: "#000000" });
 });
 
 test("the line below: texts of codes that paint no tooth, by their day", () => {
