@@ -219,6 +219,17 @@ fn take<'a>(rest: &mut &'a [u8], kind: u8) -> Option<&'a [u8]> {
     (found == kind).then_some(content)
 }
 
+/// The first part of this kind. Before the name some directories write which question they answer, others don't.
+fn find(mut rest: &[u8], kind: u8) -> Option<&[u8]> {
+    while let Some(&next) = rest.first() {
+        let content = take(&mut rest, next)?;
+        if next == kind {
+            return Some(content);
+        }
+    }
+    None
+}
+
 /// Code, text and, for "Who am I?", the name in the answer to message `number`.
 fn answer(mut message: &[u8], number: u8, kind: u8) -> Option<(u8, String, Option<String>)> {
     let to = take(&mut message, 0x02)?;
@@ -226,7 +237,7 @@ fn answer(mut message: &[u8], number: u8, kind: u8) -> Option<(u8, String, Optio
     let &[code] = take(&mut answer, 0x0a)? else { return None };
     let _name = take(&mut answer, 0x04)?;
     let text = take(&mut answer, 0x04)?;
-    let who = take(&mut answer, 0x8b).and_then(|who| String::from_utf8(who.to_vec()).ok());
+    let who = find(answer, 0x8b).and_then(|who| String::from_utf8(who.to_vec()).ok());
     (to == [number]).then(|| (code, String::from_utf8_lossy(text).into_owned(), who))
 }
 
@@ -320,6 +331,8 @@ mod tests {
     async fn yes_counts_only_for_the_one_who_was_asked_about() {
         let anna = b"\x30\x17\x02\x01\x02\x78\x12\x0a\x01\x00\x04\x00\x04\x00\x8b\x09u:ex\\Anna";
         assert_eq!(answered(YES, anna).await.expect("readable"), Answer::Right);
+        let with_question = b"\x30\x1c\x02\x01\x02\x78\x17\x0a\x01\x00\x04\x00\x04\x00\x8a\x031.3\x8b\x09u:EX\\anna";
+        assert_eq!(answered(YES, with_question).await.expect("readable"), Answer::Right);
         let guest = b"\x30\x18\x02\x01\x02\x78\x13\x0a\x01\x00\x04\x00\x04\x00\x8b\x0au:EX\\Guest";
         assert_eq!(answered(YES, guest).await.expect("readable"), Answer::Wrong);
         // It doesn't know the question, or leaves the name out.

@@ -107,6 +107,10 @@ before the first real use.
 The worst case is the web server taken over while people are signed in. Against it: no access to the database, no tokens on disk, one certificate to
 withdraw, the API's own checks, limits and audit for each request.
 
+**No key exchange here withstands a quantum computer of the future.** ring, the library for the mathematics of HTTPS, has none
+([decisions.md](decisions.md#building-blocks)). Somebody who records the traffic today could read it then. In the office's own network and its VPN that is accepted for now (2026-12-31).
+**It is decided again before a practice opens the app to anything but office and VPN.**
+
 ## 5. X-rays: quality, size, speed
 
 Dentists decide from these pictures. A picture that is a little wrong is worse than none.
@@ -374,7 +378,6 @@ A spike is a small try-out that is thrown away. Each answers one question. They 
 
 | | Question | It proves | As small as | Before |
 |---|---|---|---|---|
-| **1** | Can people sign in with their Windows account without typing? | A ticket from Chrome, Edge and Firefox is accepted; without one the form comes; a wrong clock is explained; HTTP/2 doesn't get in the way | One page, a test domain of two virtual machines. Size S | Phase 0 ends |
 | **3** | Does our paper match? | One statement, one claim form, one label, laid over the Windows app's: nothing off by more than half a millimeter; same line breaks | A command that makes three PDFs. Size M | Phase 2 |
 | **4** | Can the helper take an X-ray? | From a click in the page to an image filed in the trial server, with one sensor source: first the TWAIN Working Group's sample source, later one real sensor; stopping anything in the middle loses nothing | The helper with its one job. Size M | Phase 4 |
 | **6** | Does the tooth chart look the same? | The Windows app's models in the browser; five made-up mouths side by side; under 50 ms for a change | One page. Size M | Phase 3 |
@@ -382,9 +385,34 @@ A spike is a small try-out that is thrown away. Each answers one question. They 
 
 | **8** | Do scanning and printing work with nothing on the computer? | Ten sheets, both sides, from a scanner in the network by its address, over HTTPS with its own certificate; a PDF printed from Chrome and Edge without the dialog; a label on a printer in the network, its size right | A command that scans and prints, and one page. Size S | Phase 2 |
 
-**Order:** 1 first, as sign-in depends on it; 3 and 8 next, as they are needed for the first phase in which people work; 6, 7. Spike 4 runs
+**Order:** 3 and 8 first, as they are needed for the first phase in which people work; 6, 7. Spike 4 runs
 beside them, as the owner has asked for the helper and it depends on no other part.
 What a spike shows is written into this file, and the question is taken out: spike 2 is in [section 5](#5-x-rays-quality-size-speed).
+
+### What spike 1 showed (2026-12-31)
+
+**The browsers sign in with the Windows account, without typing. Not tried yet: a Windows computer in a real domain.**
+
+Tried on a computer of GitHub's with Linux, in a made-up domain (Samba) that is built anew for each run: `tools/test-domain/run.sh`, run by the workflow "Sign-in" whenever this part
+changes.
+
+| | |
+|---|---|
+| curl, Chrome, Edge, Firefox | Each is let in with its ticket (AES), on a port with HTTP/2 and on one with HTTP/1.1 alone |
+| No ticket, NTLM, a broken ticket | Nobody is let in; the form can follow |
+| A clock that is ten minutes off | Refused, and the page can say that it is the clock |
+| Name and password over LDAPS | Right, wrong, must be changed, switched off, locked, a server with a foreign certificate, a directory that is away: each is told apart. A wrong password counts once |
+
+What it means for the app:
+
+- **HTTP/1.1 must stay switched on beside HTTP/2.** All three browsers ask over HTTP/2, and then send the ticket over HTTP/1.1. They do that by themselves, and one sees nothing of it.
+- **Each browser must be told once, by the practice's policies, that it may show the Windows account to this address**: `AuthServerAllowlist` for Chrome and Edge,
+  `Authentication`, `SPNEGO` for Firefox. Otherwise it shows nothing, and the form comes.
+- On Linux, Chrome and Edge showed the ticket only from the second start of a profile on. Windows uses another way to the tickets, where this isn't expected.
+- A directory can say yes for somebody else than the one it was asked about. So it is asked afterwards for whom it said yes.
+
+**Open, to be tried before the first practice:** Windows with Chrome and Edge in a real domain, with the policies set there; what Chrome and Edge do on a Windows computer that has no
+policy (a window of their own for name and password is expected, so the page asks by itself only where it has worked before); Active Directory itself in place of Samba.
 
 ### What spike 5 showed (2026-12-31)
 

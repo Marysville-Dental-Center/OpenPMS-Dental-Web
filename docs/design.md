@@ -160,7 +160,8 @@ A wrong password is told to the API (`recordAuthDirectoryAttempt`), so the lock 
 
 **When the directory doesn't answer, nobody new can sign in.** There is no second door. Sessions that are open go on.
 
-**Spike 1** proves way 1 with real browsers against a test domain, over HTTP/2 and HTTP/1.1.
+Way 1 works with Chrome, Edge and Firefox against a test domain ([what spike 1 showed](obstacles.md#what-spike-1-showed-2026-12-31)); a real Windows computer is still to be tried.
+The page asks for it by itself only in a browser where it has worked before.
 
 ### 3.2 The session
 
