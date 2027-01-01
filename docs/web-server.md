@@ -336,7 +336,7 @@ web server draws come with the pages that need them.
 |---|---|
 | Scan | `ImageCreate`, asked before the paper is drawn in, and again by the API at filing |
 | Print | Every member of staff. Whoever can't read a record gets nothing of it to print |
-| The list of scanners and printers, test, queues | `Setup`. The list is one preference ([G10](parity.md)): name, address, the certificate's mark, which computers have it first. It has no secret |
+| The list of scanners and printers, test, queues | `Setup`. The list is one preference, in [this form](parity.md#the-list-of-scanners-and-printers-g10). It has no secret |
 | Which printer for what, at which computer | `PrinterSetup`: `setPrinter` of the API, with the name from the list. On that computer the Windows app finds no printer of this name and goes on to its default one |
 
 **What stays in memory.** Nothing of a scan or a paper is written to a disk, and none of it is in the log.

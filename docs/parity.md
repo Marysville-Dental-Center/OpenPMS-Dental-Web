@@ -1219,7 +1219,7 @@ screen, one action for a whole save. A new operation comes last. What is left:
 | G4 | Forms still missing, in the panel of an appointment | `getAppointmentEdit` has parts; forms are in `getPatientForms` and `listFormsDue` | One more part of `getAppointmentEdit`. Until then a second request | A part | 2 |
 | G6 | Small pictures of X-rays when the web server stands far from the files | `getDocumentFile` gives the whole file; the web server makes it smaller | Nothing at first. If measuring shows a need: the longest side as a parameter | A parameter | 4 |
 | G7 | The web server asks for the names of the sign-in page and finds a badge | `getSignInScreen` and `findAuthDirectoryUsers` are for the practice's own program on its workstations | The web server is registered the same way, and the description says so | Text | 0 |
-| G10 | The scanners and printers in the network: name, address, the mark of its certificate, which computers use it | `setPrinter` keeps a printer's name for a computer and a kind of paper; the computers' settings know only what is attached to them | One more preference with the list, saved with `savePreferences` | A value | 2 |
+| G10 | The scanners and printers in the network: name, address, the mark of its certificate, which computers use it | `setPrinter` keeps a printer's name for a computer and a kind of paper; the computers' settings know only what is attached to them | One more preference with the list, saved with `savePreferences`, in [this form](#the-list-of-scanners-and-printers-g10) | A value | 2 |
 | G11 | Canadian claims: sending, asking, reading the answer | `listCanadianNetworks`, `importCanadianCarriers`; the messages themselves are made by the Windows app | The messages are made and read in the API, as for the other claims: an action to send one and a read of its answer, designed when its turn comes | Rules of its own | 7, step 9 |
 | G12 | Central Manager: several practices at once | Each practice's API knows only its own practice | Nothing in the API: the web server asks the API of each practice, each with its own sign-in. To be checked in the design of step 10 | None so far | 7, step 10 |
 | G13 | The texts in a mount, such as the patient's name and the day | `getMountView` gives them as they are stored, with the names of their fields; the Windows app fills and masks them | One more member of each of its `Items`, `TextFilled`: filled in and masked by the API. Written for a later version. Until then the page shows the text as it is stored | A member | 4 |
@@ -1248,6 +1248,47 @@ screen, one action for a whole save. A new operation comes last. What is left:
 
 The rows with C and T come from the plans of [the Chart](pages/chart.md#what-is-missing) and of [the Treatment Plan](pages/treatment-plan.md#what-is-missing), and have the
 numbers they have there; O1 comes from [the Overview](pages/overview.md#one-read-for-the-page), K1 from [Commlog](pages/commlog.md#left-out), K2 from [Communication](pages/communication.md#left-out), E1 from [E-mail](pages/email-compose.md#left-out).
+
+### The list of scanners and printers (G10)
+
+One preference, `NetworkScannersAndPrinters`. Its value is this JSON, or empty: none. An example with one of each, all invented:
+
+```json
+{
+  "Scanners": [
+    {
+      "Id": "front",
+      "Name": "Front desk",
+      "Address": "https://scanner.example.com",
+      "CertificateMark": "00:01:02:03:04:05:06:07:08:09:0A:0B:0C:0D:0E:0F:10:11:12:13:14:15:16:17:18:19:1A:1B:1C:1D:1E:1F",
+      "FirstFor": ["FRONT-1"]
+    }
+  ],
+  "Printers": [
+    {
+      "Id": "labels",
+      "Name": "Labels, front desk",
+      "Queue": "Labels"
+    }
+  ]
+}
+```
+
+| Member | | What it may be |
+|---|---|---|
+| `Scanners`, `Printers` | needed | 0 to 50 entries each, in the order in which a person sees them |
+| `Id` | needed | 1 to 40 of `a` to `z`, `0` to `9` and `-`; each once in its list. Setup makes it for a new entry, and it stays when the name changes: addresses and open pages have it |
+| `Name` | needed | 1 to 100 letters, not only spaces; each once in its list, as `setPrinter` keeps a printer by its name |
+| `Address` | needed for a scanner | `http://` or `https://`, a host, and a port and a path where the scanner has its own; 255 letters at most. No `@`, no `?`, no `#`, so no name and password either |
+| `CertificateMark` | needed for a scanner | With `https`: SHA-256 of the scanner's certificate, 32 pairs of `0` to `9` and `A` to `F` with `:` between them, as `POST /app/scanners/test` gives it. With `http`: `null` |
+| `FirstFor` | may be left out | The names of the computers that offer this scanner first, as in `CompName` of `setPrinter`; 200 at most. Used once browsers have names |
+| `Queue` | needed for a printer | Its name in the print system of the web server's computer: 1 to 127 of `a` to `z`, `A` to `Z`, `0` to `9`, `-`, `_` and `.`, not with `.` first. A tray that is used for one kind of paper is a printer of its own there |
+
+- **Who:** saving needs `Setup`; any signed-in member of the staff reads it. It holds no secret: a scanner that wants a name and password isn't supported.
+- **What the API checks** when it is saved: the table above, and nothing beyond it. Anything else is 422 and names the entry. It asks no scanner and no printer.
+- **Which printer for what, at which computer,** isn't here: that is `setPrinter`, with `Name` as its `PrinterName`.
+- **Members that somebody doesn't know** are left as they are when the list is saved, so that a later version can add one.
+- **The web server** reads it in the name of who is signed in and checks it once more. An entry that it can't use is left out, and the others count.
 
 **Taken off the list on 2026-12-31** (their numbers aren't given again): that a list was exported is told with `logAuditLines`, which gets a kind for it (G5). Daycare (G8) and accounts
 at a dental laboratory (G9) are not built in the API: a database that Open PMS makes has no tables for daycare, and such accounts come only with the sending of cases, in phase 7.
