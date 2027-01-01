@@ -62,6 +62,8 @@ export function useClaimSaves({ ClaimNum, ETag }: { ClaimNum: number; ETag: stri
   const { save: batch } = useSave("createClaimPaymentBatch", { record: "the insurance payment" });
   const { save: writeCheck } = useSave("updateClaimPayment");
   const { save: dropCheck } = useSave("deleteClaimPayment");
+  const { save: waitForSeat } = useSave("waitClaimSeatHold");
+  const { save: release } = useSave("releaseClaimSeatHold");
   const { save: finish } = useSave("finalizeClaimPaymentDates", { record: "the insurance payment" });
   return useMemo(() => {
     const Path = { ClaimNum };
@@ -105,6 +107,28 @@ export function useClaimSaves({ ClaimNum, ETag }: { ClaimNum: number; ETag: stri
       /** Its paper came out: it counts as sent. */
       printed: async () =>
         (await asking((Answers) => mark({ Body: { ClaimNums: [ClaimNum], Answers } }, options()))).saved,
+      /** The patient comes back for the seat later. */
+      waitForSeat: () => waitForSeat({ Path }, ofClaim()),
+      /** The claim stops waiting: dated on its seat, or sent without it. */
+      release: (Body: Operations["releaseClaimSeatHold"]["Body"]) => release({ Path, Body }, ofClaim()),
+      /** Rows whose payment is on the claim with the banding are received with nothing, one after the other. */
+      receiveWithNothing: async (numbers: readonly number[]): Promise<{ error: unknown } | undefined> => {
+        try {
+          for (const ClaimProcNum of numbers) {
+            const row = { Path: { ClaimProcNum } };
+            const { etag } = await askApi("getClaimProc", row);
+            const inputs = {
+              ...row,
+              Query: { Context: "OrthoAutoZero" as const },
+              Body: { Status: "Received" as const, InsPayAmt: 0 },
+            };
+            const saved = await writeRow(inputs, { etag, ...options() });
+            if (!saved.ok) return { error: saved.error };
+          }
+        } catch (error) {
+          return { error };
+        }
+      },
       split: (ProcNums: number[]) => split({ Path, Body: { ProcNums } }, options()),
       /** The claim's own page closes, so only the account is read again. */
       remove: () =>

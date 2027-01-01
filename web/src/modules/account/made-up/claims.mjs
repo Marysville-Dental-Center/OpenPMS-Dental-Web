@@ -89,6 +89,20 @@ export function claimAnswers({ entries, plansOf, codes, refuse }) {
     claims.get(2101).rows.push({ ...oneRow, ...ofTotal, ClaimProcNum: next(), Remarks: "Made up" });
   }
 
+  // And one waits until its crown is seated.
+  const crown = claims.get(2104)?.Claim;
+  if (crown)
+    crown.SeatHold = {
+      HoldNum: 1,
+      State: "Waiting",
+      Group: "Crowns",
+      PrepDate: crown.DateService,
+      ProcNums: [2004],
+      SeatCodes: ["EX005", "EX006"],
+      SeatBooked: null,
+      DateTimeCreated: `${crown.DateService}T09:00:00-08:00`,
+    };
+
   const get = (number) => {
     const claim = claims.get(Number(number));
     if (!claim) throw refuse(404, "not_found", "There is no such claim");

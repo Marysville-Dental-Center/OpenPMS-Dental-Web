@@ -136,7 +136,7 @@ describe("how far it is", () => {
   });
 
   test("a claim that waits for its seat isn't sent, and a dropped plan isn't computed again", () => {
-    const held = at("U", { SeatHold: { State: "Waiting" } as never });
+    const held = at("U", { SeatHold: { State: "Waiting", ProcNums: [11] } as never });
     expect(blocksOf(held, all).send.why).toMatch(/waits/);
     expect(blocksOf(dataOf({ PatPlans: [] }), all).recalculate.why).toMatch(/dropped/);
   });

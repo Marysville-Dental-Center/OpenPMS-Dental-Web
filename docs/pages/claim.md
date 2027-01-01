@@ -22,6 +22,8 @@ What is missing stands under [Not built](#not-built).
 | `saves.ts` | All saves, with version, key and questions |
 | `claim-facts.ts` | What the cards say |
 | `useHold.ts`, `HoldBar.tsx` | Who has the claim open |
+| `seat.ts`, `SeatBar.tsx` | A claim that waits until its work is seated |
+| `ortho-banding.ts` | Ortho payments that belong to the claim with the banding |
 | `narrative.ts`, `NarrativeBar.tsx` | The narrative that isn't in the note yet: how much room there is, and the file |
 | `useClaimPaper.ts` | The claim on its form |
 | `useNewClaim.tsx`, `useFreshClaim.ts` | New Claim from the account, and the new claim on its page |
@@ -57,6 +59,12 @@ radiographs, as in the Windows app. The narrative is there too.
 
 **Ins Overpaid or Underpaid** (two buttons in the Windows app) keeps what insurance is expected to take back or to pay yet, by procedure: a row of its own that waits (`setPendingSupplementalClaimProc`, `deleteClaimProc`). Each row
 is a save of its own; when one fails, Save sends the rest. **To Supplemental** makes payments of them, after a question.
+
+**A claim that waits for its seat** (`Claim.SeatHold`) says above the procedures for which codes and teeth, when it was prepared and whether the seat is booked. **Keep Waiting** is for a patient who comes back later (`waitClaimSeatHold`), **Send on Prep Date** sends it without the seat, after a question, and **Date on Seat** dates it on a completed seat procedure that one chooses (`getClaimEdit` with `Parts` `SeatProcedures`, `releaseClaimSeatHold`). They need `ClaimSend`. Until then its status stays. Afterwards one line says on what it was dated, and who released it.
+
+**Ortho payments on one claim.** Where the practice (`OrthoInsPayConsolidated`) or the carrier has the insurance payments of a treatment together, By Procedure on the procedure of Auto Ortho asks whether to go to the claim with the banding: with Yes the row here is received with 0.00 (`updateClaimProc`, `Context` `OrthoAutoZero`), and Enter Payment opens there. As a total or supplemental it can't be entered on a claim that has nothing else.
+
+**Add Adjustment** (under **...**) is for the one marked procedure, once it is completed.
 
 **Label** has the address of the carrier, on the practice's first layout for it (`fillSheet`).
 

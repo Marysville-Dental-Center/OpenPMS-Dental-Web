@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What can be changed on a claim beside its procedures. Only what was changed is sent (claim-save.ts).
+
 import { useState } from "react";
 import { ApiError } from "../../../api/client";
 import { useLists } from "../../../app/lists";
@@ -23,6 +24,7 @@ import { DayOf, General, Misc, OtherCoverage, SentSeparately, type Typing } from
 import { wordsOf } from "./FinalizePayment";
 import { OfClaim, type Opened } from "./OfClaim";
 import { useClaimSaves } from "./saves";
+import { isWaitingForSeat, statusLocked } from "./seat";
 
 /** As the Windows app has its tabs. What is edited first has the general part with it. */
 export type About = "Claim" | "General" | "Attachments" | "Misc";
@@ -169,6 +171,8 @@ function Form({
               label="Claim Status"
               value={now.ClaimStatus ?? ""}
               choices={statusChoices(data, lists)}
+              readOnly={isWaitingForSeat(data)}
+              hint={isWaitingForSeat(data) ? statusLocked : undefined}
               onChange={(ClaimStatus) => change({ ClaimStatus })}
             />
             <ChoiceField

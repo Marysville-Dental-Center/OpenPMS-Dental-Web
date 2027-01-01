@@ -1367,7 +1367,7 @@ still missing:
 
 <!-- generated:features -->
 
-New features written down: 39. In both programs: 2.
+New features written down: 41. In both programs: 2.
 
 | Lacks it | Feature | Since | Place | Phase |
 |---|---|---|---|---|
@@ -1409,6 +1409,8 @@ New features written down: 39. In both programs: 2.
 | Windows app | The earlier versions of a commlog, as the server keeps them | 2027-01-01 | Commlog | 2 |
 | Windows app | Photos that take themselves when they lie on the earlier picture | 2027-01-01 | Take pictures | 4 |
 | Windows app | One button for scanning, one page or many | 2027-01-01 | Import, paste, scan | 4 |
+| Windows app | What the family owes after a payment shows while it is split | 2027-01-01 | Payment | 2 |
+| Windows app | The amounts of a claim are held against the EOB while they are entered | 2027-01-01 | Claim | 5 |
 <!-- /generated -->
 
 ## Known differences
@@ -1464,10 +1466,11 @@ Where both programs show or do something else with the same data, although the w
 | `setup-imaging` | The names of a device's drivers are offered from the computer that one sits at | They are typed | It stays so: a browser doesn't know them |
 | `statement` | Limited with rows of one other member of the family makes the statement of the patient who is open | It makes that of the member whose rows they are | It stays |
 | `payment-plan` | Create Schedule shows the charges before the plan is saved | They show after Save: only the API works them out, and it does so for a saved plan. The page says so | It stays, unless the API gets a preview |
-| `payment-plan` | In Charges Due every payment has its own row | What was paid on a charge stands in its row. Money that is on no charge has a row of its own | It stays |
 | `income-transfer` | Transfer moves the money at once | A question shows first from where and to where how much goes | It stays so: what moves money shows it before |
 | `income-transfer` | Opening the window puts insurance payments by total onto their procedures | Transfer does, after a question | It stays so: opening a page changes nothing |
-| `claim` | A payment that is on a check is changed in the window of its procedure. Amounts are typed into the list of the procedures | It is taken off the check first. Correct Payment opens the amounts for typing | Until the window of a claim's procedure is built; the second stays so |
+| `claim` | The amounts of a payment are typed into the list of the procedures | Enter Payment and Correct Payment open the list for typing, and one Save keeps all of it | It stays so |
+| `claim` | Date on Seat and Send on Prep Date save first what was changed in the window | What is typed in Edit Claim is saved there, and these are on the page of the claim | It stays so |
+| `claim` | For an ortho payment that goes to the claim with the banding that claim opens over this one, and afterwards the other procedures of this claim can be paid | The page goes to that claim; the other procedures are paid when one comes back | It stays so |
 | `claim-attachments` | A file from the computer or the clipboard is filed among the patient's images too. Word and text files can be attached | It goes on the claim only. Pictures and PDFs, which the API can print with the claim | It stays so, unless the first is wanted |
 | `ortho-case` | A case is closed only with a completed debond, and its plan is made from its window | The same; a plan is made on its own page and then chosen in the case | It stays so |
 | `cards` | A card number can be typed, of which the last four digits are saved | Only four digits can be typed | It stays so: no card number in the page |

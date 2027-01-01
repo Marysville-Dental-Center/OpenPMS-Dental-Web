@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // How far a claim is, and what can be done with it now. Whether somebody may is asked of the rights; the API decides both again.
+
 import type { Permission, Rights } from "../../../app/rights";
 import type { Blocked } from "../../../ui/Button";
 import type { Lists } from "../lists";
 import { cents, date } from "../words";
 import { canCorrect } from "./claim-payment";
 import type { ClaimProc, Data } from "./claim-rows";
+import { isWaitingForSeat } from "./seat";
 
 /** In the order of the Windows app. */
 const statuses = [
@@ -107,7 +109,7 @@ export function claimBlocks(
   const edit = heldBy ? { why: heldBy } : editBlock(data, { missing });
   const isPreAuth = Claim.ClaimType === "PreAuth";
   const planType = InsPlans.find((one) => one.PlanNum === Claim.PlanNum)?.PlanType;
-  const isHeld = because(Claim.SeatHold?.State === "Waiting", "It waits for the day on which the work is seated.");
+  const isHeld = because(isWaitingForSeat(data), "It waits for the day on which the work is seated.");
   const pay = first(
     because(isNew, "Save the new claim first."),
     isPreAuth ? {} : missing("InsPayCreate"),

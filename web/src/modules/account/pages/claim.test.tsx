@@ -1208,3 +1208,80 @@ test("Write Narrative: it is read and corrected beside the claim, and the claim'
   );
   await waitFor(() => expect(screen.queryByRole("complementary", { name: "Claim Narrative" })).toBeNull());
 });
+
+const hold = {
+  ...{ HoldNum: 3, State: "Waiting" as const, Group: "Crowns", PrepDate: "2026-12-16", ProcNums: [11] },
+  ...{ SeatCodes: ["EX002"], SeatBooked: { AptNum: 8, AptDateTime: "2027-01-20T09:00:00-08:00" } },
+  DateTimeCreated: "2026-12-16T09:00:00Z",
+};
+const waiting = (more: Partial<Data> = {}) =>
+  dataOf({ claim: { ClaimStatus: "U", DateSent: null, DateSentOrig: null, SeatHold: hold }, ...more });
+
+test("a claim that waits for its seat says so, goes on waiting, and is sent on the preparation date only after a question", async () => {
+  claim = waiting();
+  open();
+  await screen.findByText(
+    /^Waiting for the seat: Crowns, EX002 on .*, prepared 12\/16\/2026; seat booked 01\/20\/2027\./,
+  );
+  await expectNoAxeFaults(document.body);
+  press("Keep Waiting");
+  await waitFor(() => expect(saves()).toEqual([["POST /claims/14/WaitForSeat", undefined]]));
+  await screen.findByText("The claim goes on waiting for its seat.");
+  press("Send on Prep Date");
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(document.activeElement?.textContent).toBe("Cancel");
+  fireEvent.click(dialog.getByRole("button", { name: "Send on Prep Date" }));
+  await waitFor(() => expect(saves()[1]).toEqual(["POST /claims/14/ReleaseSeatHold", { On: "PrepDate" }]));
+  expect(sent.every(({ etag, key }) => etag === '"c1"' && key)).toBe(true);
+  press("Edit Claim");
+  const panel = within(await screen.findByRole("complementary", { name: "Edit Claim" }));
+  panel.getByText(/the status stays as it is until the claim is released/);
+});
+
+test("Date on Seat takes a completed seat procedure, and says when there is none", async () => {
+  claim = waiting({ SeatProcedures: [] });
+  open();
+  await screen.findByText(/^Waiting for the seat/);
+  press("Date on Seat...");
+  await screen.findByText(/^No seat procedure of EX002 is completed for this patient/);
+  const seat = { ProcNum: 21, ProcDate: "2027-01-11", CodeNum: 2, ToothNum: "4", ToothRange: "", ProvNum: 91 };
+  claim = waiting({ SeatProcedures: [seat] });
+  press("Date on Seat...");
+  const dialog = within(await screen.findByRole("dialog"));
+  fireEvent.click(dialog.getByRole("button", { name: "01/11/2027, EX002, 4, EXAM" }));
+  await waitFor(() => expect(saves()).toEqual([["POST /claims/14/ReleaseSeatHold", { On: "Seat", SeatProcNum: 21 }]]));
+});
+
+test("a claim that was dated on its seat says it, and offers nothing more", async () => {
+  const Released = [
+    { ...{ ProcNums: [11], On: "Seat" as const, SeatDate: "2027-01-11" }, ClaimNums: [14], DateTimeReleased: "" },
+  ];
+  claim = dataOf({ claim: { SeatHold: { ...hold, State: "Released", Released } } });
+  open();
+  await screen.findByText("Dated on the seat 01/11/2027 (prepared 12/16/2026).");
+  expect(screen.queryByRole("button", { name: "Keep Waiting" })).toBeNull();
+});
+
+test("Add Adjustment is for the one marked procedure, once it is completed", async () => {
+  granted = [...all, "AdjustmentCreate"];
+  open();
+  await list();
+  press("More actions");
+  const entry = await screen.findByRole("menuitem", { name: /^Add Adjustment/ });
+  expect(entry.getAttribute("aria-disabled")).toBe("true");
+  expect(entry.textContent).toContain("Select one procedure to add an adjustment.");
+});
+
+test("an ortho payment that belongs to the claim with the banding: received here with 0.00, and entered there", async () => {
+  prefs = { ...prefs, OrthoInsPayConsolidated: "1", OrthoAutoProcCodeNum: "1" };
+  claim = dataOf({ OrthoBanding: { ClaimNum: 40 } });
+  const router = open();
+  await list();
+  press("Enter Payment");
+  const dialog = within(await screen.findByRole("dialog"));
+  fireEvent.click(dialog.getByRole("button", { name: "Go to that claim" }));
+  await waitFor(() => expect(router.history.location.href).toBe("/claims/40?enter=payment"));
+  expect(sent.map(({ name, body, etag }) => [name, body, etag])).toEqual([
+    ["PUT /claimprocs/1", { Status: "Received", InsPayAmt: 0 }, '"row 1"'],
+  ]);
+});

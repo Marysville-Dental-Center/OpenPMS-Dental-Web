@@ -37,6 +37,7 @@ export const looks = [
   "/patients/917/account",
   "/patients/950/account",
   "/patients/950/account?super=1",
+  "/claims/2104",
   "/claims/3101",
   "/claims/3102",
   "/claims/3102?enter=payment",

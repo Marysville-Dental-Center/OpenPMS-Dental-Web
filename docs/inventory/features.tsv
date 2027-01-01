@@ -38,3 +38,5 @@ Files that came with an e-mail go to a patient's images in one step	2027-01-01	p
 The earlier versions of a commlog, as the server keeps them	2027-01-01	pages/commlog.md#what-it-shows	commlog	-	yes
 Photos that take themselves when they lie on the earlier picture	2027-01-01	pages/camera.md	camera	-	yes
 One button for scanning, one page or many	2027-01-01	pages/scan.md#decided-by-whom	image-import	-	yes
+What the family owes after a payment shows while it is split	2027-01-01	pages/payment.md#on-the-page	payment	-	yes
+The amounts of a claim are held against the EOB while they are entered	2027-01-01	pages/claim.md#the-page	claim	-	yes

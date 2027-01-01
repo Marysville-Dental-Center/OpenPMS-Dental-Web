@@ -29,6 +29,7 @@ import { Mark } from "../../../ui/Mark";
 import { MenuButton, type MenuEntries, SplitButton } from "../../../ui/Menu";
 import { dollars } from "../../../ui/money";
 import { Empty, Failed, Loading, Locked } from "../../../ui/States";
+import { NewAdjustment } from "../adjustment/Adjustment";
 import { AddStatus, EditStatus } from "../claims/AddStatus";
 import { AttachmentsPanel } from "../claims/AttachmentsPanel";
 import styles from "../claims/Claim.module.css";
@@ -54,6 +55,8 @@ import {
 } from "../claims/narrative";
 import { useClaim } from "../claims/OfClaim";
 import { Overpaid } from "../claims/OverpaidPanel";
+import { goToBanding, noBanding, paidOnBanding } from "../claims/ortho-banding";
+import { SeatBar } from "../claims/SeatBar";
 import { makingWith, useClaimSaves } from "../claims/saves";
 import { TotalPayment } from "../claims/TotalPaymentPanel";
 import { totalBlock, totalName, totalPayments } from "../claims/total";
@@ -226,8 +229,33 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
     const said = isInDoubt(failed.error) ? "No answer came." : wordsOf(failed.error);
     tell({ kind: "warning", text: `The payment is saved. Not all procedures were marked received: ${said}` });
   };
+  /** The payment of an ortho treatment goes to the claim with its banding, where the practice or the carrier wants them together. */
+  const payOnBanding = async (rows: readonly ClaimProc[]) => {
+    if (!(await ask(goToBanding))) return;
+    await run(
+      "banding",
+      async () => {
+        const Query = { Parts: ["OrthoBanding" as const] };
+        const found = await askApi("getClaimEdit", { Path: { ClaimNum }, Query }).catch((error: unknown) => ({
+          error,
+        }));
+        if ("error" in found) return { ok: false, error: found.error };
+        const failed = await saves.receiveWithNothing(rows.flatMap((one) => one.ClaimProcNum ?? []));
+        if (failed) return { ok: false, error: failed.error };
+        const banding = found.data.OrthoBanding?.ClaimNum;
+        if (banding) router.history.push(`/claims/${banding}?enter=payment`);
+        else tell({ kind: "warning", text: noBanding });
+        return { ok: true };
+      },
+      "Received here with 0.00.",
+    );
+  };
   const pay = (mode: Mode) => {
     const begun = beginPayment(mode, data, lists, { chosen });
+    const taken = "payment" in begun ? begun.payment.lines.flatMap(({ of }) => of.ClaimProcNum ?? []) : [];
+    const elsewhere = paidOnBanding(mode, data, lists, taken);
+    if (elsewhere && "rows" in elsewhere) return void payOnBanding(elsewhere.rows);
+    if (elsewhere) return tell({ kind: "info", text: elsewhere.refusal });
     if ("refusal" in begun) return tell({ kind: "info", text: begun.refusal });
     setMessage(null);
     setPayment({ first: begun.payment, data });
@@ -394,6 +422,12 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
     if (why) return tell({ kind: "info", text: why });
     void open(<EditStatus ClaimNum={ClaimNum} ClaimTrackingNum={key} onClose={close} />, { name: `status ${key}` });
   };
+  /** For the one marked procedure, once it is completed. */
+  const [only] = chosen;
+  const marked = chosen.length === 1 && only?.ProcNum ? only.ProcNum : undefined;
+  const isCompleted = data.Procedures.some((one) => one.ProcNum === marked && one.ProcStatus === "C");
+  const addAdjustment = () =>
+    marked && void open(<NewAdjustment given={{ PatNum, ProcNum: marked, asksSource: true }} onClose={close} />);
   const main = mainAction(data);
   const payModes = (isPreAuth ? ["ByProcedure"] : ["ByTotal", "ByProcedure", "Supplemental"]) as readonly Mode[];
   const payEntries = payModes.map((mode) => ({
@@ -421,6 +455,14 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
       ...(fresh.isNew && { why: "Save the new claim first." }),
     },
     { text: "Finalize Payment", onSelect: () => finalize(false), ...blocks.finalize },
+    {
+      text: "Add Adjustment",
+      onSelect: addAdjustment,
+      ...rights.missingAny(["AdjustmentCreate", "AdjustmentEditZero"]),
+      ...(!marked
+        ? { why: "Select one procedure to add an adjustment." }
+        : !isCompleted && { why: "Adjustments may only be added to completed procedures." }),
+    },
     "line",
     {
       text: "View ERA",
@@ -515,6 +557,15 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
       {(hold.is === "theirs" || hold.is === "free" || hold.is === "lost") && (
         <HoldBar hold={hold} onTake={take} onRelease={release} />
       )}
+      <SeatBar
+        data={data}
+        lists={lists}
+        blocked={
+          fresh.isNew ? { why: "Save the new claim first." } : heldBy ? { why: heldBy } : rights.missing("ClaimSend")
+        }
+        saves={saves}
+        onFailed={failed}
+      />
       {untold && (
         <NarrativeBar
           open={untold}
