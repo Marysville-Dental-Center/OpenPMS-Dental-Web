@@ -12,6 +12,7 @@ export type BenefitsLeft = Schemas["PatPlanBenefitsLeft"];
 export type EditWindow = Operations["getTreatPlanEdit"]["Answer"];
 export type EditProcedure = EditWindow["Procedures"][number];
 
+export type Predetermination = Schemas["WorkflowPredetermination"];
 /** Where a procedure's predetermination is. */
 export type Decided = Schemas["WorkflowPredeterminationState"];
 

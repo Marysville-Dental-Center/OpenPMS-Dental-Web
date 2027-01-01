@@ -17,7 +17,7 @@ const def = (DefNum: number, Category: string, ItemName: string, more = {}) => (
 
 const code = (CodeNum: number, Descript: string, TreatArea: string, LaymanTerm = "") => ({
   CodeNum,
-  ProcCode: `T${CodeNum}`,
+  ProcCode: `EX${String(CodeNum).padStart(3, "0")}`,
   Descript,
   LaymanTerm,
   AbbrDesc: Descript.slice(0, 4),
@@ -132,7 +132,7 @@ export const savedAnswer = (ProcTPNum: number, more: Partial<SavedRow> = {}): Sa
   Priority: null,
   ToothNumTP: "",
   Surf: "",
-  ProcCode: "T1",
+  ProcCode: "EX001",
   Descript: "Sample filling",
   FeeAmt: 0,
   PriInsAmt: 0,

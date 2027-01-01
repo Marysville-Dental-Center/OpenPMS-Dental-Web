@@ -285,8 +285,8 @@ test("the panel of a current plan has its procedures", async () => {
   const panel = await screen.findByRole("complementary", { name: "Active Treatment Plan" });
   await within(panel).findByRole("grid", { name: "Treatment Planned Procedures" });
   expect(texts("Treatment Planned Procedures").slice(1)).toEqual([
-    ["TP", "3", "MO", "T1", "Sample filling", "1", ""],
-    ["TP", "14", "", "T2", "Cap", "1", ""],
+    ["TP", "3", "MO", "EX001", "Sample filling", "1", ""],
+    ["TP", "14", "", "EX002", "Cap", "1", ""],
   ]);
   fireEvent.change(within(panel).getByRole("searchbox", { name: "Filter Treatment Planned Procedures" }), {
     target: { value: "cap" },
@@ -542,7 +542,7 @@ test("on a tablet the plans are one field, and an arrow opens the other columns 
   const [arrow] = screen.getAllByRole("button", { name: "The other columns" });
   fireEvent.click(arrow as HTMLElement);
   expect(
-    screen.getByText("Code T1 · Fee 230.00 · Allowed 200.00 · Pri Ins 120.00 · Sec Ins 0.00 · Discount 30.00"),
+    screen.getByText("Code EX001 · Fee 230.00 · Allowed 200.00 · Pri Ins 120.00 · Sec Ins 0.00 · Discount 30.00"),
   ).toBeTruthy();
   expect(selected()).toBe(0);
   fireEvent.click(box("Select all"));

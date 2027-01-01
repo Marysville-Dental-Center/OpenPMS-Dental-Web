@@ -1,0 +1,178 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Signing a saved plan: whether it can be signed, which others the patient could choose, what goes to the API, and what it says afterwards.
+// The page makes no signature itself: it sends the strokes, and the API binds them to the plan as it was read.
+import type { Operations } from "../../api/types";
+import { useTell } from "../../app/notice";
+import { shortDate } from "../../ui/dates";
+import { toCents, toDollars } from "../../ui/money";
+import { isSaved, type Plan } from "./answers";
+import { chosenInstead, dayOf } from "./plans";
+import { type Outcome, useSend } from "./sending";
+
+type Stored = Operations["getTreatPlan"]["Answer"];
+type Body = Operations["signTreatPlan"]["Body"];
+type Box = NonNullable<Body["Patient"]>;
+
+// ---- Before -----------------------------------------------------------------------------------------------------------------------
+
+export type Signable =
+  | { is: "yes" }
+  | { is: "no"; why: string }
+  /** It is signed, and its copy is kept: that opens. */
+  | { is: "signed"; DocNum: number; text: string }
+  /** The copy is kept no more. Asked before, as the signature and the copy are one save. */
+  | { is: "lost"; question: string };
+
+export function signable(plan: Plan, plans: readonly Plan[], keepsCopy: boolean): Signable {
+  if (!isSaved(plan)) return { is: "no", why: "You may only sign a saved TP, not an Active or Inactive TP." };
+  if (plan.DateTDeclined !== null) {
+    const instead = chosenInstead(plan, plans);
+    const chose = instead && ` and chose ${instead}`;
+    return {
+      is: "no",
+      why: `The patient declined this plan on ${shortDate(dayOf(plan.DateTDeclined))}${chose}. To offer it again, save the option again.`,
+    };
+  }
+  if (plan.DocNum && plan.IsFileThere === false)
+    return {
+      is: "lost",
+      question: "Unable to open saved treatment plan. Would you like to recreate document using current information?",
+    };
+  // As in the Windows app, the patient's signature counts; the practice may still sign as long as there is no copy.
+  if (keepsCopy && plan.IsSignedByPatient && plan.DocNum && plan.IsFileThere)
+    return {
+      is: "signed",
+      DocNum: plan.DocNum,
+      text: "Document already signed and saved to PDF. Unsign treatment plan from edit window to enable resigning.",
+    };
+  return { is: "yes" };
+}
+
+/**
+ * The plans among which the patient can choose, the one to be signed first. They are all saved ones that are neither signed nor declined: with
+ * the patient's signature on one the API marks the others as declined.
+ */
+export function optionsOf(plans: readonly Plan[], TreatPlanNum: number): readonly Plan[] {
+  const own = plans.filter((plan) => plan.TreatPlanNum === TreatPlanNum);
+  const others = plans.filter(
+    (plan) =>
+      isSaved(plan) && plan.TreatPlanNum !== TreatPlanNum && plan.DateTDeclined === null && !plan.IsSignedByPatient,
+  );
+  return [...own, ...others];
+}
+
+/** Under the options, so that nobody is surprised. Empty for a single one. */
+export function choiceNote(options: readonly Pick<Plan, "Heading">[]): string {
+  if (options.length < 2) return "";
+  return options.length === 2
+    ? "When this one is signed, the other is marked as declined."
+    : "When this one is signed, the others are marked as declined.";
+}
+
+// ---- The two boxes ----------------------------------------------------------------------------------------------------------------
+
+/** x, y and nothing else, in the box as it was drawn in. */
+export type Stroke = readonly (readonly [x: number, y: number])[];
+
+export interface BoxDraft {
+  strokes: readonly Stroke[];
+  width: number;
+  height: number;
+  /** "Clear" was pressed on a signature that was there. */
+  isCleared: boolean;
+  /** The practice's box: signed by a button, with the name and the time of who is signed in. */
+  isElectronic: boolean;
+  name: string;
+}
+export const emptyBox = (name: string | undefined): BoxDraft => ({
+  strokes: [],
+  width: 0,
+  height: 0,
+  isCleared: false,
+  isElectronic: false,
+  name: name ?? "",
+});
+
+/** A dot is a stroke too, but nothing at all is none. */
+const drawn = (box: BoxDraft): number[][][] =>
+  box.strokes.filter((stroke) => stroke.length > 0).map((stroke) => stroke.map(([x, y]) => [x, y]));
+
+/** undefined: nothing was done in it, and it isn't touched. */
+function boxOf(box: BoxDraft, before: { name: string | undefined; isSigned: boolean }): Box | undefined {
+  const name = box.name !== (before.name ?? "") ? { SignatureText: box.name } : {};
+  const strokes = drawn(box);
+  if (box.isElectronic) return { ...name, Digital: true };
+  if (strokes.length > 0) return { ...name, Strokes: strokes, BoxWidth: box.width, BoxHeight: box.height };
+  if (box.isCleared && before.isSigned) return { ...name, Clear: true };
+  return "SignatureText" in name ? name : undefined;
+}
+
+/** null: nobody signed or changed anything, so nothing is sent. */
+export function signBody(
+  plan: Stored,
+  /** The patient's part as it was shown, in cents. */
+  patient: number,
+  boxes: { Patient: BoxDraft; Practice: BoxDraft },
+  /** The clinic that one works in: its layout says who may sign in which box. */
+  ClinicNum: number | null,
+  { NoCopy = false }: { NoCopy?: boolean } = {},
+): Body | null {
+  const Patient = boxOf(boxes.Patient, { name: plan.SignatureText, isSigned: Boolean(plan.Signature) });
+  const Practice = boxOf(boxes.Practice, {
+    name: plan.SignaturePracticeText,
+    isSigned: Boolean(plan.SignaturePractice),
+  });
+  if (!Patient && !Practice) return null;
+  return {
+    ...(Patient && { Patient }),
+    ...(Practice && { Practice }),
+    ExpectedPatAmt: toDollars(patient),
+    ...(ClinicNum !== null && { ClinicNum }),
+    ...(NoCopy && { NoCopy }),
+  };
+}
+
+/** What the patient pays by a saved plan, in cents. */
+export const patientPart = (plan: Pick<Plan, "SavedRows">): number =>
+  (plan.SavedRows ?? []).reduce((sum, row) => sum + toCents(row.PatAmt ?? 0), 0);
+
+// ---- After ------------------------------------------------------------------------------------------------------------------------
+
+type Signed = Operations["signTreatPlan"]["Answer"];
+
+/** What became of it beside the signature. What wasn't completed stands first: it has to be finished by a person. */
+export function signedLines(
+  answer: Signed,
+  plans: readonly Pick<Plan, "TreatPlanNum" | "Heading">[],
+): { kind: "done" | "warning"; lines: readonly string[] } {
+  const named = (numbers: readonly number[] = []) =>
+    numbers.map((number) => plans.find((plan) => plan.TreatPlanNum === number)?.Heading || "a saved plan").join(", ");
+  const problems = [answer.ChoiceProblem, answer.ArchiveProblem].filter(
+    (text) => text != null && text !== "",
+  ) as string[];
+  const declined = named(answer.DeclinedTreatPlanNums);
+  const changed = named(answer.ChangedTreatPlanNums);
+  return {
+    kind: problems.length > 0 ? "warning" : "done",
+    lines: [
+      ...(problems.length > 0 ? ["The plan is signed.", ...problems] : ["Signed"]),
+      ...(declined ? [`Declined: ${declined}`] : []),
+      ...(changed ? [`Changed for this one: ${changed}`] : []),
+    ],
+  };
+}
+
+export function useSigning(PatNum: number, plans: readonly Plan[]) {
+  const tell = useTell();
+  const { send, isSaving } = useSend("signTreatPlan", PatNum);
+  const sign = async (TreatPlanNum: number, Body: Body, etag: string | null | undefined): Promise<Outcome<Signed>> => {
+    const done = await send({ Path: { TreatPlanNum }, Body }, { etag });
+    if (done.is === "done") {
+      const isSigning = [Body.Patient, Body.Practice].some((box) => box?.Strokes || box?.Digital);
+      const { kind, lines } = signedLines(done.data, plans);
+      tell({ kind, text: isSigning || kind === "warning" ? lines.join("\n") : "Saved" });
+    }
+    return done;
+  };
+  return { sign, isSaving };
+}

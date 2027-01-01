@@ -9,7 +9,7 @@ import { useLists as useAppLists } from "../../app/lists";
 import { troubleOf } from "../../app/problems";
 import { permissionName } from "../../app/rights";
 import { type Day, useToday } from "../../ui/dates";
-import type { Decided, Plan, Screen } from "./answers";
+import type { Decided, Plan, Predetermination, Screen } from "./answers";
 import { type Lists, listNames, listsOf } from "./lists";
 
 /** What this page looks up in the practice's lists. */
@@ -97,11 +97,15 @@ export function usePlanRows(
 }
 
 /**
- * What the provider decided on the predeterminations of a patient, by procedure. `undefined` as long as nobody knows, also when it can't be
- * read or the permission is missing: then the marks are as they were without any decision.
+ * The predeterminations of a patient, by procedure. `undefined` as long as nobody knows, also when they can't be read or the permission is
+ * missing: then the marks are as they were without any decision.
  */
-export function useDecided(PatNum: number, isOn: boolean, readAt: number): ReadonlyMap<number, Decided> | undefined {
-  const { data, refetch } = useQuery({
+export function usePredeterminations(
+  PatNum: number,
+  isOn: boolean,
+  readAt: number,
+): { states: ReadonlyMap<number, Predetermination> | undefined; error: unknown; retry: () => void } {
+  const { data, error, refetch } = useQuery({
     queryKey: ["listWorkflowPredeterminations", PatNum],
     enabled: isOn,
     // The specification names no events for this operation. A decision has one of its own; that a claim went out or was answered makes the
@@ -115,7 +119,14 @@ export function useDecided(PatNum: number, isOn: boolean, readAt: number): Reado
     last.current = readAt;
     if (isOn) void refetch();
   }, [readAt, isOn, refetch]);
-  return useMemo(() => data && new Map(data.data.Items.map((one) => [one.ProcNum, one.State])), [data]);
+  const states = useMemo(() => data && new Map(data.data.Items.map((one) => [one.ProcNum, one])), [data]);
+  return { states, error, retry: () => void refetch() };
+}
+
+/** Only where each is. */
+export function useDecided(PatNum: number, isOn: boolean, readAt: number): ReadonlyMap<number, Decided> | undefined {
+  const { states } = usePredeterminations(PatNum, isOn, readAt);
+  return useMemo(() => states && new Map([...states].map(([ProcNum, one]) => [ProcNum, one.State])), [states]);
 }
 
 export interface Refusal {

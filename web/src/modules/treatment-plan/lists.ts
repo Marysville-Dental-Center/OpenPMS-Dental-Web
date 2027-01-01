@@ -63,6 +63,16 @@ export interface Lists {
   showsCompleted: boolean;
   /** Numbers say nothing about the order in which something was entered. */
   hasRandomNumbers: boolean;
+  /** The adjustment type of a treatment plan's discount: a permission can be limited to some. null: none is set. */
+  discountType: number | null;
+  /** What the field of the discount begins with. */
+  discountPercent: string;
+  /** Save TP asks for the heading. */
+  asksHeading: boolean;
+  /** A plan that the patient signed is kept as a PDF. */
+  keepsSignedCopy: boolean;
+  /** What a new plan has as its note. */
+  planNote: string;
 }
 
 const numberings: readonly Numbering[] = ["universal", "fdi", "haderup", "palmer"];
@@ -112,5 +122,10 @@ export function listsOf(all: AppLists<(typeof listNames)[number]>): Lists {
     isMedical: isOn("PracticeIsMedicalOnly"),
     showsCompleted: isOn("TreatPlanShowCompleted"),
     hasRandomNumbers: isOn("RandomPrimaryKeys"),
+    discountType: Number(prefOf(all.Prefs, "TreatPlanDiscountAdjustmentType")) || null,
+    discountPercent: prefOf(all.Prefs, "TreatPlanDiscountPercent"),
+    asksHeading: isOn("TreatPlanPromptSave"),
+    keepsSignedCopy: isOn("TreatPlanSaveSignedToPdf"),
+    planNote: prefOf(all.Prefs, "TreatmentPlanNote"),
   };
 }

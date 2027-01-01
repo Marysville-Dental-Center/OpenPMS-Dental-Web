@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Signing a saved plan, the paper of a plan, and the teeth that are typed in Add Procs.
+import { expect, test } from "vitest";
+import { planAnswer, savedAnswer } from "./invented";
+import { paperOf } from "./paper";
+import {
+  type BoxDraft,
+  choiceNote,
+  emptyBox,
+  optionsOf,
+  patientPart,
+  signable,
+  signBody,
+  signedLines,
+} from "./signing";
+import { readTeeth } from "./typing";
+
+const crown = planAnswer(4, "Saved", "Crown on 14");
+const filling = planAnswer(5, "Saved", "Filling on 14");
+const signed = planAnswer(6, "Saved", "Before", { IsSignedByPatient: true, DocNum: 88, IsFileThere: true });
+const declined = planAnswer(7, "Saved", "Long ago", {
+  DateTDeclined: "2026-06-15T10:00:00-07:00",
+  TreatPlanNumChosen: 6,
+});
+const plans = [planAnswer(2, "Active", "Now"), crown, filling, signed, declined];
+
+test("whether a plan can be signed, and what it says when not", () => {
+  const is = (plan: typeof crown, keepsCopy = true) => signable(plan, plans, keepsCopy);
+  expect(is(crown)).toEqual({ is: "yes" });
+  expect(is(planAnswer(2, "Active", "Now"))).toMatchObject({ is: "no" });
+  expect(is(declined)).toEqual({
+    is: "no",
+    why: "The patient declined this plan on 6/15/2026 and chose Before. To offer it again, save the option again.",
+  });
+  expect(is(signed)).toMatchObject({ is: "signed", DocNum: 88 });
+  expect(is(signed, false)).toEqual({ is: "yes" });
+  expect(is({ ...signed, IsFileThere: false })).toMatchObject({ is: "lost" });
+  // While the store can't say whether the file is there, nobody is told that it is lost.
+  expect(is({ ...signed, IsFileThere: null })).toEqual({ is: "yes" });
+});
+
+test("the options are the saved plans that are neither signed nor declined", () => {
+  expect(optionsOf(plans, 5).map((plan) => plan.Heading)).toEqual(["Filling on 14", "Crown on 14"]);
+  expect(optionsOf(plans, 6).map((plan) => plan.Heading)).toEqual(["Before", "Crown on 14", "Filling on 14"]);
+  expect(choiceNote([crown])).toBe("");
+  expect(choiceNote([crown, filling])).toContain("the other is marked as declined");
+  expect(choiceNote([crown, filling, signed])).toContain("the others are");
+});
+
+const stored = {
+  TreatPlanNum: 4,
+  SignatureText: "",
+  SignaturePracticeText: "Dr. Example",
+  SignaturePractice: "made up",
+};
+const untouched = { Patient: emptyBox(""), Practice: emptyBox("Dr. Example") };
+const draw = (more: Partial<BoxDraft> = {}): BoxDraft => ({
+  ...emptyBox(""),
+  strokes: [
+    [
+      [1, 2],
+      [3, 4],
+    ],
+    [],
+  ],
+  width: 360,
+  height: 76,
+  ...more,
+});
+
+test("only a box in which something was done is sent, with the sum that was shown", () => {
+  expect(signBody(stored, 53200, untouched, null)).toBeNull();
+  expect(signBody(stored, 53200, { ...untouched, Patient: draw({ name: "Ines Demo" }) }, 5, { NoCopy: true })).toEqual({
+    Patient: {
+      SignatureText: "Ines Demo",
+      Strokes: [
+        [
+          [1, 2],
+          [3, 4],
+        ],
+      ],
+      BoxWidth: 360,
+      BoxHeight: 76,
+    },
+    ExpectedPatAmt: 532,
+    ClinicNum: 5,
+    NoCopy: true,
+  });
+  const practice = (box: Partial<BoxDraft>) =>
+    signBody(stored, 0, { ...untouched, Practice: { ...untouched.Practice, ...box } }, null)?.Practice;
+  expect(practice({ isCleared: true })).toEqual({ Clear: true });
+  expect(practice({ name: "Dr. Sample" })).toEqual({ SignatureText: "Dr. Sample" });
+  expect(practice({ isElectronic: true })).toEqual({ Digital: true });
+  // Cleared and drawn anew is a new signature.
+  expect(practice({ ...draw(), name: "Dr. Example", isCleared: true })).toMatchObject({ BoxWidth: 360 });
+  // There was nothing to clear.
+  expect(signBody(stored, 0, { ...untouched, Patient: { ...emptyBox(""), isCleared: true } }, null)).toBeNull();
+});
+
+test("the sum is that of the rows, to the cent", () => {
+  const rows = [0.1, 0.2, 340].map((PatAmt, at) => savedAnswer(50 + at, { PatAmt }));
+  expect(patientPart(planAnswer(4, "Saved", "", { SavedRows: rows }))).toBe(34030);
+});
+
+test("afterwards it says what else has changed, and first what a person has to finish", () => {
+  expect(signedLines({ DeclinedTreatPlanNums: [5], ChangedTreatPlanNums: [6, 99] }, plans)).toEqual({
+    kind: "done",
+    lines: ["Signed", "Declined: Filling on 14", "Changed for this one: Before, a saved plan"],
+  });
+  expect(signedLines({ ChoiceProblem: "Make that plan active.", ArchiveProblem: null }, plans)).toEqual({
+    kind: "warning",
+    lines: ["The plan is signed.", "Make that plan active."],
+  });
+});
+
+test("the paper of a signed plan is the copy that was kept, where the practice keeps them", () => {
+  expect(paperOf(signed, true)).toEqual({ is: "kept", DocNum: 88 });
+  expect(paperOf(signed, false)).toEqual({ is: "drawn" });
+  expect(paperOf({ ...signed, IsFileThere: false }, true)).toEqual({ is: "drawn" });
+  expect(paperOf(crown, true)).toEqual({ is: "drawn" });
+});
+
+test("teeth are typed as one, a list or a range, in the practice's numbers", () => {
+  const teeth = (text: string, numbering: Parameters<typeof readTeeth>[1] = "universal") =>
+    readTeeth(text, numbering).teeth;
+  expect(teeth("3")).toEqual(["3"]);
+  expect(teeth(" 5,3 4;5 ")).toEqual(["5", "3", "4"]);
+  expect(teeth("3 - 5, a-c")).toEqual(["3", "4", "5", "A", "B", "C"]);
+  expect(teeth("")).toEqual([]);
+  for (const text of ["33", "5-3", "30-c", "3-", "3-4-5", "x"])
+    expect(readTeeth(text, "universal").fault).toContain("is no");
+  expect(teeth("18, 48", "fdi")).toEqual(["1", "32"]);
+  expect(teeth("3", "fdi")).toBeNull();
+});
