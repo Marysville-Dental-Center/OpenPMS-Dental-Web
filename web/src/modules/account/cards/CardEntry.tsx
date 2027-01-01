@@ -42,6 +42,7 @@ import {
   type Way,
   waysOf,
 } from "./charge";
+import { useMayCharge } from "./openCharges";
 import { jpegOf } from "./signature";
 import { useCardRun } from "./useCardRun";
 
@@ -118,8 +119,10 @@ export function CardEntry({
   };
 
   const clinicName = (number: number) => lists.clinic(number)?.Abbr || "the practice's own";
+  const mayCharge = useMayCharge(lists);
   const { now, begin, stop, sign, again } = useCardRun({
     onApproved,
+    mayCharge: (whose) => mayCharge(whose, "card"),
     mayAsk: (other) =>
       ask({
         title: "Another clinic's account",

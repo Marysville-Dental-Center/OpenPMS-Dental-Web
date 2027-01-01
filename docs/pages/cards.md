@@ -26,6 +26,7 @@ company was ever asked**, and it isn't tried with the API's trial server yet.
 | `saves.ts` | The saves of cards |
 | `charge.ts` | The ways to charge a card, what is sent, what the answer is called |
 | `useCardRun.ts` | One transaction from its start to its end |
+| `openCharges.ts` | What may still go through for a patient, before a card or CareCredit is begun |
 | `CardEntry.tsx`, `signature.ts` | The panel Card; the picture of a signature |
 
 ## Saved Cards
@@ -82,6 +83,10 @@ result**, or closing it, asks what came of it. Built against made-up answers, ne
 | **CareCredit**, the button that the practice has put on Account's toolbar | `FormCareCredit`: the offer where the patient is pre-approved, else the application; Lookup; Reports; Promotions with `Setup`; Transactions. Where providers have merchant numbers of their own, only those are offered, and a closed one opens nothing |
 | **CareCredit** in a new payment | CareCredit gets the payment as it stands, with its amount. Nothing is saved here: the server writes the payment when CareCredit has the purchase, also days later, so the form ends either way and nobody enters it by hand (`FormPayment:455`). Its type is that of CareCredit's setup, unless the practice wants it chosen (`PaymentsPromptForPayType`). By the payer's provider; where providers have numbers of their own and this one has none, the server says so |
 | Staff who may not send applications for patients, as in California | The server refuses it, and the page says why. The Windows app doesn't show the button there |
+
+**A payment is charged once.** While CareCredit's page is open for a payment nothing of it can be changed, saved or charged to a card, and while the panel Card is open CareCredit can't be opened. Where the practice has CareCredit, a charge
+first asks what was begun for this patient on another page or computer and may still go through (`listCardTransactions`, `listOpenCardApprovals`; `openCharges.ts`): then a person says whether the patient pays both. If that can't be read,
+nothing is charged.
 
 ## Not built
 

@@ -83,6 +83,8 @@ const cardTransaction = {
 };
 
 const approved = { State: "Approved", AccountState: "Written", AmountApproved: 10, PayNum: 7 };
+/** What was begun for the patient before, by its state; `null`: it can't be read. */
+let begunBefore: object[] | null;
 /** What is on record from one look to the next; the last one stays. */
 let looks: object[];
 
@@ -105,6 +107,14 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   if (path === "/payterminals")
     return say(200, { Items: [{ PayTerminalNum: 1, TerminalID: "T1", CCIntegration: "PayConnect" }] });
   const isCard = path.startsWith("/cardtransactions/");
+  if (path === "/cardtransactions" && method === "GET") {
+    const wanted = (one: object, name: string, of: string) =>
+      (url.searchParams.get(name) ?? (one as Record<string, unknown>)[of]) === (one as Record<string, unknown>)[of];
+    if (!begunBefore) return say(500);
+    return say(200, {
+      Items: begunBefore.filter((one) => wanted(one, "State", "State") && wanted(one, "Sources", "Source")),
+    });
+  }
   if (path === "/cardtransactions/OpenApprovals") return say(200, { Items: [] });
   if (isCard && method === "GET") {
     return say(200, { ...cardTransaction, ...((looks.length > 1 ? looks.shift() : looks[0]) ?? {}) });
@@ -165,6 +175,7 @@ beforeEach(() => {
   asked = [];
   refusals = {};
   looks = [approved];
+  begunBefore = [];
   vi.stubGlobal("fetch", vi.fn(serve));
   vi.stubGlobal("EventSource", Stream);
   setSession(session as never);
@@ -602,11 +613,12 @@ test("a card that is charged: the payment goes with it, the server writes it, an
   expect(sent.map(({ name }) => name)).toEqual(["POST /cardtransactions/Start", "POST /cardtransactions/5/Run"]);
 });
 
-test("CareCredit gets the payment as it stands, the server writes it, and nobody saves it here as well", async () => {
+const PageUrl = "https://pages.example.com/start";
+/** The practice has CareCredit, whose page opens in the tab that this gives. */
+const withCareCredit = () => {
   programs = [{ ProgramNum: 1, ProgName: "CareCredit", Enabled: true }];
   const tab = { opener: {}, location: { replace: vi.fn() }, close: vi.fn() };
   vi.spyOn(globalThis, "open").mockReturnValue(tab as never);
-  const PageUrl = "https://pages.example.com/start";
   vi.stubGlobal("fetch", async (address: string, how: RequestInit = {}) => {
     const was = await serve(address, how);
     if (address.includes("/carecredit/pages"))
@@ -614,6 +626,11 @@ test("CareCredit gets the payment as it stands, the server writes it, and nobody
     if (!address.includes("/carecredit/responses/9/Pullback")) return was;
     return Response.json({ ProcessingStatus: "Completed", TransType: "Purchase", Amount: 10, PayNum: 7 });
   });
+  return tab;
+};
+
+test("CareCredit gets the payment as it stands, the server writes it, and nobody saves it here as well", async () => {
+  const tab = withCareCredit();
   const history = open();
   await screen.findByLabelText("Amount");
   type(screen.getByLabelText("Amount"), "10");
@@ -645,6 +662,97 @@ const chargeTen = async () => {
   return history;
 };
 const notKnown = /nobody knows yet whether it was charged/;
+
+test("while CareCredit's page is open for it, no card is charged for the payment, and nothing of it changes", async () => {
+  withCareCredit();
+  open();
+  type(await amount(), "10");
+  await waitFor(() => expect(isOff("Charge card...")).toBe(false));
+  press("CareCredit");
+  await screen.findByRole("button", { name: "Get the result" });
+  expect([isOff("Charge card..."), isOff("Save"), isOff("Add Split"), isOff("Prepay")]).toEqual([
+    true,
+    true,
+    true,
+    true,
+  ]);
+  press("Charge card...");
+  fireEvent.keyDown(document.body, { key: "s", ctrlKey: true });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(screen.queryByRole("button", { name: /^Charge \$/ })).toBe(null);
+  expect((await amount()).readOnly).toBe(true);
+  expect(screen.getByRole("combobox", { name: /^Paid By/ }).getAttribute("aria-readonly")).toBe("true");
+  expect(sent.map(({ name }) => name)).toEqual(["POST /carecredit/pages"]);
+});
+
+test("while the card's panel is there, CareCredit can't be opened; it can when that is closed", async () => {
+  const tab = withCareCredit();
+  open();
+  type(await amount(), "10");
+  press("Charge card...");
+  await screen.findByRole("button", { name: "Charge $10.00" });
+  expect(isOff("CareCredit")).toBe(true);
+  press("CareCredit");
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(tab.location.replace).not.toHaveBeenCalled();
+  expect(sent).toEqual([]);
+  const panel = within(screen.getByRole("complementary", { name: "Card" }));
+  fireEvent.click(panel.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(isOff("CareCredit")).toBe(false));
+});
+
+const begun = { ...cardTransaction, CardTransactionNum: 8, State: "Sent", DateTimeStarted: "2027-01-01T10:00:00" };
+test("a CareCredit purchase that was begun on another page: a card is charged only when somebody wants both", async () => {
+  withCareCredit();
+  begunBefore = [{ ...begun, Source: "CareCredit" }];
+  open();
+  type(await amount(), "10");
+  press("Charge card...");
+  const charge = await screen.findByRole("button", { name: "Charge $10.00" });
+  await waitFor(() => expect(charge.getAttribute("aria-disabled")).not.toBe("true"));
+  fireEvent.click(charge);
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByText(/CareCredit: \$10\.00, begun on 01\/01\/2027/)).toBeTruthy();
+  fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBe(null));
+  expect(sent).toEqual([]);
+  fireEvent.click(await screen.findByRole("button", { name: "Charge $10.00" }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Charge" }));
+  await waitFor(() => expect(sent[0]?.name).toBe("POST /cardtransactions/Start"));
+});
+
+test.each([
+  ["a card whose end nobody knows", [{ ...begun, State: "InDoubt" }], /PayConnect: \$10\.00/],
+  ["CareCredit's page on another computer", [{ ...begun, Source: "CareCredit" }], /CareCredit: \$10\.00/],
+])("%s: CareCredit's page is opened only when somebody wants both", async (_, before, words) => {
+  const tab = withCareCredit();
+  begunBefore = before;
+  open();
+  type(await amount(), "10");
+  press("CareCredit");
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByText(words)).toBeTruthy();
+  fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(isOff("CareCredit")).toBe(false));
+  expect(tab.location.replace).not.toHaveBeenCalled();
+  expect(sent).toEqual([]);
+});
+
+test("where nobody can tell whether something is open, neither a card nor CareCredit is begun", async () => {
+  const tab = withCareCredit();
+  begunBefore = null;
+  open();
+  type(await amount(), "10");
+  press("CareCredit");
+  await screen.findByText(/^Nothing was charged, as it isn't known/);
+  expect(tab.location.replace).not.toHaveBeenCalled();
+  press("Charge card...");
+  const charge = await screen.findByRole("button", { name: "Charge $10.00" });
+  await waitFor(() => expect(charge.getAttribute("aria-disabled")).not.toBe("true"));
+  fireEvent.click(charge);
+  await within(screen.getByRole("complementary", { name: "Card" })).findByText(/^Nothing was charged, as it isn't/);
+  expect(sent).toEqual([]);
+});
 
 test("nobody waits any more: neither saved nor charged, also with another amount, until its end is known", async () => {
   looks = [{ State: "Sent" }];

@@ -27,9 +27,12 @@ export function useCardRun({
   onApproved,
   /** Before it runs: the account is another clinic's than the payment's. */
   mayAsk,
+  mayCharge,
 }: {
   onApproved: (one: Transaction) => void;
   mayAsk: (AccountClinicNum: number) => Promise<boolean>;
+  /** Before a patient's card is charged: something else may still go through for them (`useMayCharge`). Words say why not. */
+  mayCharge: (PatNum: number) => Promise<boolean | string>;
 }) {
   const memory = useQueryClient();
   const asking = useSaveAsking();
@@ -45,8 +48,8 @@ export function useCardRun({
       isHere.current = false;
     };
   }, []);
-  const heard = useRef({ onApproved, mayAsk });
-  heard.current = { onApproved, mayAsk };
+  const heard = useRef({ onApproved, mayAsk, mayCharge });
+  heard.current = { onApproved, mayAsk, mayCharge };
   /** It went out without an answer, so it may not have arrived: then it is run once more, which sends it only if it wasn't sent. */
   const isRunLost = useRef(false);
 
@@ -117,6 +120,13 @@ export function useCardRun({
           setNow({ is: "idle" });
           return `No card was run, as it isn't known whether one of this patient was approved already. ${wordsOf(error)}`;
         }
+      if (Body.PatNum && Body.Kind === "Sale") {
+        const may = await heard.current.mayCharge(Body.PatNum);
+        if (may !== true) {
+          setNow({ is: "idle" });
+          return may || null;
+        }
+      }
       const { saved } = await asking<"startCardTransaction", "Yes" | "No" | "Principal" | "Prepayment">((all) => {
         const { plan_overpaid, ...others } = all;
         const Payment = Body.Payment && { Payment: { ...Body.Payment, ...planOverpayment(plan_overpaid) } };

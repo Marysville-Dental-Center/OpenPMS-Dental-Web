@@ -34,6 +34,7 @@ import { PickField } from "../../../ui/PickField";
 import { CardEntry, type Task } from "../cards/CardEntry";
 import { cardText, chargeDays, frequencyText } from "../cards/cards";
 import { type Draft, draftOf, originalOf, outcomeOf, type Transaction, waitsForPerson } from "../cards/charge";
+import { hasCareCredit, useMayCharge } from "../cards/openCharges";
 import { wordsOf } from "../claims/FinalizePayment";
 import { makingAfter } from "../claims/saves";
 import { useGoOn } from "../claims/useGoOn";
@@ -89,6 +90,9 @@ import {
 import type { PaymentWindow } from "./usePaymentWindow";
 
 const inUse: Blocked = { why: "A card is being charged for it." };
+const atCareCredit: Blocked = { why: "CareCredit's page is open for this payment." };
+const cardFirst: Blocked = { why: "Close the card's panel first." };
+const moment: Blocked = { why: "One moment: something else is being done with this payment." };
 const notSettled: Blocked = { why: "A card was used for it, and that isn't settled yet." };
 const isOff = ({ needs, why }: Blocked) => Boolean(needs || why);
 
@@ -338,9 +342,20 @@ export function PaymentForm({
 
   const allowed = paymentBlocks(begun, rights, { today });
   // What the card company is asked for is this payment: nobody saves or deletes it meanwhile.
-  const isInUse = isCharging || charged !== null ? inUse : openCard && !waitsForPerson(openCard) ? notSettled : null;
-  const blocks = isInUse ? { ...allowed, save: isInUse, delete: isInUse, refund: isInUse } : allowed;
+  const isAtCareCredit = busy === "careCredit";
+  const isInUse = isAtCareCredit
+    ? atCareCredit
+    : isCharging || charged !== null
+      ? inUse
+      : openCard && !waitsForPerson(openCard)
+        ? notSettled
+        : null;
+  const blocks = isInUse
+    ? { save: isInUse, delete: isInUse, refund: isInUse, changeAmount: isInUse, addSplit: isInUse }
+    : allowed;
   const isSecond: Blocked = openCard ? notSettled : {};
+  /** One payment is charged once: by a card or by CareCredit, and not while it is saved or deleted. */
+  const isActing: Blocked = isAtCareCredit ? atCareCredit : busy ? moment : {};
   const isCard =
     begun.CardTransactions.length > 0 ||
     begun.OnlineTransaction !== null ||
@@ -488,6 +503,7 @@ export function PaymentForm({
       original ? {} : { why: "There is no charge here that could go back." },
       rights.missing("PaymentCreate", Kind === "Refund" ? { day: today } : {}),
       isInUse ?? isSecond,
+      isActing,
       unsaved,
     ),
   });
@@ -560,7 +576,12 @@ export function PaymentForm({
           {
             text: "Check ACH status",
             onSelect: () => void checkAch(),
-            ...firstOf(rights.missing("PaymentEdit", { day: stored?.PayDate ?? undefined }), unsaved),
+            ...firstOf(
+              rights.missing("PaymentEdit", { day: stored?.PayDate ?? undefined }),
+              isInUse ?? {},
+              card ? cardFirst : {},
+              unsaved,
+            ),
           },
         ]
       : []),
@@ -583,6 +604,7 @@ export function PaymentForm({
   ];
 
   const charge = () => {
+    if (busy) return;
     const fault = ready();
     if (typeof fault === "string") return setMessage({ text: fault, isDoubt: false });
     setMessage(null);
@@ -598,13 +620,20 @@ export function PaymentForm({
     return draftOf(body, { hasChosenType: lists.isOn("PaymentsPromptForPayType") });
   };
   const careCredit = useCareCredit();
-  const hasCareCredit = !isAllocating && lists.find("Programs", "ProgName", "CareCredit")?.Enabled === true;
+  const mayCharge = useMayCharge(lists);
   /** Nothing of the payment is saved here: the server writes it when CareCredit has the purchase, also days later (FormPayment:455). */
   const payByCareCredit = async () => {
+    if (busy || card) return;
     const whole = draft();
     if (typeof whole === "string") return setMessage({ text: whole, isDoubt: false });
     setMessage(null);
     setBusy("careCredit");
+    const may = await mayCharge(whole.PatNum, "careCredit");
+    if (may !== true) {
+      setBusy(null);
+      if (may) setMessage({ text: may, isDoubt: false });
+      return;
+    }
     const isOpen = await careCredit.start(
       {
         LandingPage: "PR",
@@ -664,12 +693,7 @@ export function PaymentForm({
               <Button onPress={() => router.history.push(account)}>Back to Account</Button>
             )}
             {isOpen ? (
-              <Button
-                kind="primary"
-                busy={busy === "save"}
-                {...(busy === "careCredit" ? { why: "CareCredit's page is open for this payment." } : blocks.save)}
-                onPress={() => void save()}
-              >
+              <Button kind="primary" busy={busy === "save"} {...blocks.save} onPress={() => void save()}>
                 Save
               </Button>
             ) : (
@@ -677,12 +701,14 @@ export function PaymentForm({
                 Print Receipt
               </Button>
             )}
-            {hasCareCredit && (
+            {!isAllocating && hasCareCredit(lists) && (
               <Button
-                busy={busy === "careCredit"}
+                busy={isAtCareCredit}
                 onPress={() => void payByCareCredit()}
                 {...firstOf(
+                  card ? cardFirst : {},
                   blocks.save,
+                  isActing,
                   isSecond,
                   // Its page is opened for the payment that stands here.
                   stored ? { why: "Enter the CareCredit purchase as a new payment." } : {},
@@ -737,6 +763,7 @@ export function PaymentForm({
                   {...firstOf(
                     blocks.save,
                     isSecond,
+                    isActing,
                     fields.amount > 0 ? {} : { why: "Enter an amount first." },
                     begun.Deposit ? { why: "The payment is on a deposit." } : {},
                   )}
@@ -801,7 +828,7 @@ export function PaymentForm({
               <PickField
                 label="Paid By"
                 value={payerNum}
-                readOnly={stored !== null || isAllocating}
+                readOnly={stored !== null || isAllocating || isInUse !== null}
                 choices={window.Patients.filter((one) => !one.IsMerged || one.PatNum === payerNum).map((one) => ({
                   value: one.PatNum,
                   text: nameOf(one.PatNum),
@@ -916,7 +943,7 @@ export function PaymentForm({
               <CheckField
                 label="Prefer this patient"
                 checked={prefersPayer}
-                readOnly={isOwn}
+                readOnly={isOwn || isInUse !== null}
                 onChange={(prefers) => {
                   setPrefersPayer(prefers);
                   proposeFor(fields.amount, payer, prefers);
@@ -1048,6 +1075,7 @@ export function PaymentForm({
           who={`${nameOf(payerNum)}, payment of ${date(card.is === "sale" ? fields.PayDate : today)}`}
           cards={window.CreditCards.filter((one) => one.PatNum === payerNum)}
           lists={lists}
+          blocked={isActing}
           onBusy={setCharging}
           onApproved={(one) => {
             if (waitsForPerson(one)) return;

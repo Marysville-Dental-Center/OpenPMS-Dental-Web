@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Before a card is charged, or CareCredit's page is opened: what was begun for this patient at another company, or on another page or computer, and may
+// still go through. The server holds back the same amount at the same company; whether a patient pays at two companies a person has to know.
+import { useCallback } from "react";
+import { ask as read } from "../../../api/client";
+import { useAsk } from "../../../ui/Dialog";
+import { wordsOf } from "../claims/FinalizePayment";
+import type { Lists } from "../lists";
+import { cents, currency, date } from "../words";
+import { companyNames, isOpen, openApproval, type Transaction } from "./charge";
+
+export const hasCareCredit = (lists: Lists): boolean =>
+  lists.find("Programs", "ProgName", "CareCredit")?.Enabled === true;
+
+const ofCareCredit = async (PatNum: number): Promise<readonly Transaction[]> =>
+  (await read("listCardTransactions", { Query: { PatNum, Sources: ["CareCredit"], Limit: 100 } })).data.Items.filter(
+    isOpen,
+  );
+
+/** What the question says of them. */
+export function openText(all: readonly Transaction[]): string {
+  const what = all.map(
+    (one) =>
+      `${companyNames[one.Source]}: ${currency(cents(one.Amount))}, begun on ${date(one.DateTimeStarted.slice(0, 10))}`,
+  );
+  return `For this patient there is a charge whose end isn't known yet (${what.join("; ")}). If it goes through, the patient pays that too, and its payment is entered by itself.`;
+}
+
+/** Whether the patient may be charged now. Asked only where the practice has CareCredit: the card companies' own are the server's to hold back. */
+export function useMayCharge(lists: Lists): (PatNum: number, by: "card" | "careCredit") => Promise<boolean | string> {
+  const ask = useAsk();
+  const isOn = hasCareCredit(lists);
+  return useCallback(
+    async (PatNum, by) => {
+      if (!isOn) return true;
+      let open: readonly Transaction[];
+      try {
+        open = await ofCareCredit(PatNum);
+        if (by === "careCredit") {
+          const why = openApproval((await read("listOpenCardApprovals", { Query: { PatNum } })).data.Items);
+          if (why) return why;
+          for (const State of ["Sent", "InDoubt"] as const) {
+            const { Items } = (await read("listCardTransactions", { Query: { PatNum, State, Limit: 100 } })).data;
+            open = [...open, ...Items.filter(({ Source }) => Source !== "CareCredit")];
+          }
+        }
+      } catch (error) {
+        return `Nothing was charged, as it isn't known whether another charge of this patient is still open. ${wordsOf(error)}`;
+      }
+      if (open.length === 0) return true;
+      return await ask({ title: "Charge it all the same?", text: openText(open), yes: "Charge", isCareful: true });
+    },
+    [ask, isOn],
+  );
+}
