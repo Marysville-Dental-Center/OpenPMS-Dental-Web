@@ -577,6 +577,10 @@ export interface Schemas {
   EnumEFormStatus: "None" | "ShowInEClipboard" | "Filled";
   EnumImgDeviceType: "TwainRadiograph" | "XDR" | "TwainMulti";
   EnumLimitedCustomFamily: "None" | "Patient" | "Family" | "SuperFamily";
+  EnumMaintFailingAnswer: "No" | "Yes" | "None";
+  EnumMaintFieldType: "PassFail" | "Number" | "Text" | "Date" | "Attachment" | "ChecklistStep" | "YesNo";
+  EnumMaintIntervalUnit: "Days" | "Weeks" | "Months" | "Years";
+  EnumMaintScheduleType: "Interval" | "Weekdays" | "AfterCompletion";
   EnumOcrCaptureType: "Miscellaneous" | "PrimaryInsFront" | "PrimaryInsBack" | "SecondaryInsFront" | "SecondaryInsBack";
   EnumOrthoHardwareType: "Bracket" | "Wire" | "Elastic";
   EnumOrthoInsPayConsolidate: "Global" | "ForceConsolidateOn" | "ForceConsolidateOff";
@@ -858,6 +862,25 @@ export interface Schemas {
   MaintenanceRun: { StartedAt: string; EndedAt: string | null; UserNum: number | null; ClientNum: number | null; Operation: string; Check: string; Mode: Schemas["MaintenanceRunMode"]; PatNum: number | null; Outcome: "Done" | "Failed" | "NotFinished"; NumberFound: number | null; ProblemCode: string | null };
   MaintenanceRunList: { Items: Array<Schemas["MaintenanceRun"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   MaintenanceRunMode: "Check" | "Breakdown" | "Scan" | "Fix";
+  MaintBoard: { DateToday: string; Items: Array<Schemas["MaintBoardItem"]>; Equipments: Array<Schemas["Equipment"]>; WorkDays: Schemas["MaintWorkDays"] };
+  MaintBoardItem: { Item: Schemas["MaintItem"]; DateLastDone: string | null; DateCoveredThrough: string | null; LastRecord: Schemas["MaintRecord"] | null };
+  MaintField: { MaintFieldNum?: number; MaintItemNum?: number | null; ItemOrder?: number; FieldName?: string; FieldType?: Schemas["EnumMaintFieldType"]; Unit?: string; HasMin?: boolean; ValueMin?: number; HasMax?: boolean; ValueMax?: number; IsRequired?: boolean; FailingAnswer?: Schemas["EnumMaintFailingAnswer"] };
+  MaintItem: { MaintItemNum?: number; ItemName?: string; Description?: string; EquipmentNum?: number | null; ScheduleType?: Schemas["EnumMaintScheduleType"]; IntervalCount?: number; IntervalUnit?: Schemas["EnumMaintIntervalUnit"]; Weekdays?: number; DateAnchor?: string | null; LeadDays?: number; UserNumAssigned?: number | null; UserGroupNumAssigned?: number | null; IsHidden?: boolean; SecUserNumEntry?: number | null; SecDateTEntry?: string | null; SecDateTEdit?: string | null };
+  MaintItemCreate: { ItemName: string; Description?: string; EquipmentNum?: number | null; ScheduleType: Schemas["EnumMaintScheduleType"]; IntervalCount?: number; IntervalUnit?: Schemas["EnumMaintIntervalUnit"]; Weekdays?: number; DateAnchor?: string | null; LeadDays?: number; UserNumAssigned?: number | null; UserGroupNumAssigned?: number | null; IsHidden?: boolean };
+  MaintItemSetup: { Item: Schemas["MaintItem"]; Steps: Array<Schemas["MaintStep"]>; Fields: Array<Schemas["MaintField"]> };
+  MaintItemSetupField: { MaintFieldNum?: number | null; FieldName: string; FieldType: Schemas["EnumMaintFieldType"]; Unit?: string; HasMin?: boolean; ValueMin?: number; HasMax?: boolean; ValueMax?: number; IsRequired?: boolean; FailingAnswer?: Schemas["EnumMaintFailingAnswer"] };
+  MaintItemSetupRequest: { Item: Schemas["MaintItemCreate"]; Steps: Array<Schemas["MaintItemSetupStep"]>; Fields: Array<Schemas["MaintItemSetupField"]> };
+  MaintItemSetupStep: { MaintStepNum?: number | null; Description: string; ImageFileName?: string };
+  MaintItemWhole: { Item: (Schemas["MaintItem"]) & ({ ETag: string }); Steps: Array<Schemas["MaintStep"]>; Fields: Array<Schemas["MaintField"]>; DateLastDone: string | null; DateCoveredThrough: string | null; LastRecord: Schemas["MaintRecord"] | null; Records: Array<Schemas["MaintRecord"]> };
+  MaintRecord: { MaintRecordNum?: number; MaintItemNum?: number | null; DateDone?: string | null; DateDue?: string | null; UserNum?: number | null; Note?: string; CorrectiveActions?: string; IsFlagged?: boolean; SecDateTEntry?: string | null; UserNumCorrected?: number | null; DateTCorrected?: string | null };
+  MaintRecordCreate: { MaintItemNum?: number | null; DateDone?: string | null; DateDue?: string | null; Note?: string; CorrectiveActions?: string };
+  MaintRecordCreateRequest: (Schemas["MaintRecordCreate"]) & ({ Values: Array<Schemas["MaintRecordValueCreate"]> });
+  MaintRecordList: { Items: Array<Schemas["MaintRecord"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  MaintRecordValue: { MaintRecordValueNum?: number; MaintRecordNum?: number | null; MaintStepNum?: number | null; MaintFieldNum?: number | null; ItemOrder?: number; FieldType?: Schemas["EnumMaintFieldType"]; Label?: string; Unit?: string; ValueText?: string; IsFlagged?: boolean };
+  MaintRecordValueCreate: { MaintRecordNum?: number | null; MaintStepNum?: number | null; MaintFieldNum?: number | null; ItemOrder?: number; FieldType?: Schemas["EnumMaintFieldType"]; Label?: string; Unit?: string; ValueText?: string; IsFlagged?: boolean };
+  MaintRecordValueList: { Items: Array<Schemas["MaintRecordValue"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  MaintStep: { MaintStepNum?: number; MaintItemNum?: number | null; ItemOrder?: number; Description?: string; ImageFileName?: string };
+  MaintWorkDays: { DateFrom: string; DateTo: string; Weekdays: number; ScheduledDays: Array<string>; Holidays: Array<string> };
   MatchCardinality: "One" | "OneOfEachCategory" | "TwoOrMore" | "All";
   MatchedRule: { EhrTrigger: Schemas["EhrTrigger"]; InterventionMessage: string; References: Array<{ Type: string; Code: string; CodeSystem: "None" | "Snomed" | "Icd9" | "Icd10" | "Loinc" | "RxNorm" | "ProblemDef" | "AllergyDef"; Description: string }> };
   MatchedRules: { Items: Array<{ Rules: Array<Schemas["MatchedRule"]> }> };
@@ -1842,6 +1865,7 @@ export interface Operations {
   copySchedules: { Body: { DateStart: string; DateEnd: string; DateTo: string; Repeat?: number | null; View?: Schemas["ScheduleWeekView"]; ProvNums?: Array<number>; EmployeeNums?: Array<number>; IncludePracticeNotes?: boolean; IncludeClinicNotes?: boolean; ClinicNum?: number | null; ReplaceExisting?: boolean; WarnOverlap?: boolean; Answers?: Schemas["ScheduleAnswers"] }; Answer: Schemas["ScheduleChangeCount"] };
   copyTask: { Path: { TaskNum: number }; Body: Schemas["TaskCopy"]; Answer: Schemas["TaskSaved"] };
   copyUserod: { Path: { UserNum: number }; Body: { UserName: string; PasswordHash?: Schemas["UserodPasswordHash"]; IsStrong?: boolean; IsPasswordResetRequired?: boolean }; Answer: Schemas["UserodSaved"] };
+  correctMaintRecord: { Path: { MaintRecordNum: number }; Body: { Note: string; CorrectiveActions?: string; Values: Array<Schemas["MaintRecordValueCreate"]> }; Answer: Schemas["MaintRecord"] };
   countCodeSystemCodes: { Answer: { Items: Array<{ CodeSystemName: "CDCREC" | "CDT" | "CPT" | "CVX" | "HCPCS" | "ICD9CM" | "ICD10CM" | "LOINC" | "RXNORM" | "SNOMEDCT" | "SOP"; Count: number }> } };
   countCommInbox: { Answer: { Contacts: number; Items: number; NewestItemNum?: number | null; ServerDateTime?: Schemas["ServerDateTime"] } };
   countPatientsBy: { Query: { By: Array<"PriProv" | "SecProv" | "Clinic"> }; Answer: { Items: Array<{ By: "PriProv" | "SecProv" | "Clinic"; Num: number; PatStatus: Schemas["PatientStatus"]; Count: number }> } };
@@ -1908,6 +1932,8 @@ export interface Operations {
   createIntervention: { Body: Schemas["InterventionCreate"]; Answer: Schemas["Intervention"] };
   createLanguageForeign: { Body: Schemas["LanguageForeignCreate"]; Answer: Schemas["LanguageForeign"] };
   createLimitedStatement: { Body: { PatNum: number; PatNums: Array<number>; ProcNums?: Array<number>; AdjNums?: Array<number>; PayNums?: Array<number>; ClaimNums?: Array<number>; SuperFamily?: number | null; LimitedCustomFamily?: Schemas["EnumLimitedCustomFamily"] }; Answer: Schemas["Statement"] };
+  createMaintItemSetup: { Body: Schemas["MaintItemSetupRequest"]; Answer: Schemas["MaintItemSetup"] };
+  createMaintRecord: { Body: Schemas["MaintRecordCreateRequest"]; Answer: Schemas["MaintRecord"] };
   createMedication: { Body: Schemas["MedicationCreate"]; Answer: Schemas["Medication"] };
   createMedicationPat: { Body: Schemas["MedicationPatCreate"]; Answer: Schemas["MedicationPat"] };
   createOperatory: { Body: Schemas["OperatoryCreate"]; Answer: Schemas["Operatory"] };
@@ -2037,6 +2063,7 @@ export interface Operations {
   deleteLanguageForeign: { Path: { LanguageForeignNum: number }; Answer: undefined };
   deleteLanguages: { Body: { Items: Array<{ ClassType: string; English: string }> }; Answer: undefined };
   deleteMedLabReport: { Path: { MedLabNum: number }; Answer: { Deleted: number; DocumentsLeft: number } };
+  deleteMaintItem: { Path: { MaintItemNum: number }; Answer: undefined };
   deleteMedication: { Path: { MedicationNum: number }; Answer: undefined };
   deleteMedicationPat: { Path: { MedicationPatNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteMount: { Path: { MountNum: number }; Query?: { WithImages?: Array<number> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -2264,6 +2291,12 @@ export interface Operations {
   getMedLabMessage: { Path: { MedLabNum: number }; Answer: Schemas["MedLabMessage"] };
   getMedLabReport: { Path: { MedLabNum: number }; Answer: Schemas["MedLabReport"] };
   getMedLabResultHistory: { Path: { MedLabResultNum: number }; Answer: Schemas["MedLabResultList"] };
+  getMaintBoard: { Answer: Schemas["MaintBoard"] };
+  getMaintItem: { Path: { MaintItemNum: number }; Answer: Schemas["MaintItem"] };
+  getMaintItemWhole: { Path: { MaintItemNum: number }; Answer: Schemas["MaintItemWhole"] };
+  getMaintRecord: { Path: { MaintRecordNum: number }; Answer: Schemas["MaintRecord"] };
+  getMaintRecordValueFile: { Path: { MaintRecordValueNum: number }; Query?: { Attachment?: boolean }; Answer: Blob };
+  getMaintStepPicture: { Path: { MaintStepNum: number }; Query?: { Attachment?: boolean }; Answer: Blob };
   getMedicalHistory: { Path: { PatNum: number }; Query?: { Parts?: Array<Schemas["MedicalHistoryPart"]> }; Answer: Schemas["MedicalHistory"] };
   getMedication: { Path: { MedicationNum: number }; Answer: Schemas["Medication"] };
   getMountDefWhole: { Path: { MountDefNum: number }; Answer: Schemas["MountDefWhole"] };
@@ -2512,6 +2545,8 @@ export interface Operations {
   listMaintenanceRuns: { Query?: { From?: string; To?: string; Check?: string; Mode?: Schemas["MaintenanceRunMode"]; UserNum?: number; Offset?: number; Limit?: number }; Answer: Schemas["MaintenanceRunList"] };
   listMedLabOrders: { Query?: { PatNum?: number; Unmatched?: "Also" | "Only"; DateFrom?: string; DateTo?: string; ClinicNums?: Array<number>; Offset?: number; Limit?: number }; Answer: Schemas["MedLabOrders"] };
   listMedicalOrders: { Query?: { Offset?: number; Limit?: number; PatNum?: number; MedOrderType?: Schemas["MedicalOrderType"]; ProvNum?: number; IsDiscontinued?: boolean; DateFrom?: string; DateTo?: string }; Answer: Schemas["MedicalOrderList"] };
+  listMaintRecordValues: { Query?: { Offset?: number; Limit?: number; MaintRecordNum?: number; MaintStepNum?: number; MaintFieldNum?: number; IsFlagged?: boolean; MaintRecordNums?: Array<number> }; Answer: Schemas["MaintRecordValueList"] };
+  listMaintRecords: { Query?: { Offset?: number; Limit?: number; MaintItemNum?: number; UserNum?: number; IsFlagged?: boolean; DateFrom?: string; DateTo?: string; MaintItemNums?: Array<number> }; Answer: Schemas["MaintRecordList"] };
   listMedicationsInUse: { Answer: { MedicationNums: Array<number> } };
   listOIDInternals: { Query?: { Offset?: number; Limit?: number; IDType?: Schemas["IdentifierType"] }; Answer: Schemas["OIDInternalList"] };
   listOnlinePayments: { Query: { DateFrom: string; DateTo?: string; ProcessStatuses?: Array<Schemas["ProcessStat"]>; Sources?: Array<Schemas["CreditCardSource"]>; ClinicNums?: Array<number>; Offset?: number; Limit?: number }; Answer: Schemas["OnlinePaymentList"] };
@@ -2766,6 +2801,7 @@ export interface Operations {
   saveInsPlanEdit: { Body: { PlanNum: number; PatPlanNum?: number | null; InsSubNum?: number | null; IsNewPlan?: boolean; IsBlankPlan?: boolean; IsNewPatPlan?: boolean; CoverageLogged?: boolean; ForAll?: boolean; Plan?: Schemas["InsPlanUpdate"]; Carrier?: Schemas["InsPlanEditCarrier"] | null; EmployerName?: string | null; Benefits?: Array<Schemas["InsPlanEditBenefit"]> | null; SubstitutionLinks?: Array<Schemas["InsPlanSubstitution"]> | null; InsSub?: Schemas["InsSubUpdate"]; PatPlan?: Schemas["PatPlanUpdate"]; DateBenefitsVerified?: string | null; DateEligibilityVerified?: string | null; HasInsHist?: boolean; Answers?: Record<string, "Yes" | "No"> }; Answer: Schemas["InsPlanEditSaved"] };
   saveLabCase: { Body: Schemas["LabCaseSave"]; Answer: Schemas["LabCaseWhole"] };
   saveLaboratory: { Body: Schemas["LaboratorySave"]; Answer: Schemas["LaboratoryWhole"] };
+  saveMaintItemSetup: { Path: { MaintItemNum: number }; Body: Schemas["MaintItemSetupRequest"]; Answer: Schemas["MaintItemSetup"] };
   saveMedicalHistory: { Path: { PatNum: number }; Body: { SmokingSnoMed?: string; Premed?: boolean; MedUrgNote?: string; Medical?: string; Service?: string; MedicalComp?: string; MedsDocumented?: boolean | null }; Answer: { EhrMeasureEventNum?: number | null; MedsNotRecorded: boolean } };
   saveMountDef: { Body: Schemas["MountDefSave"]; Answer: Schemas["MountDefWhole"] };
   saveMountThumbnail: { Path: { MountNum: number }; Body: { Picture: string }; Answer: undefined };
@@ -3020,6 +3056,7 @@ export interface Operations {
   updateZipCode: { Path: { ZipCodeNum: number }; Body: Schemas["ZipCodeUpdate"]; Answer: Schemas["ZipCode"] };
   uploadDocumentFile: { Body: FormData; Answer: Schemas["DocumentFileStored"] };
   uploadEmailAttach: { Body: FormData; Answer: Schemas["EmailAttachFileStored"] };
+  uploadMaintFile: { Path: { MaintItemNum: number }; Body: FormData; Answer: Schemas["PracticeFile"] };
   validateClaims: { Body: { ClaimNums: Array<number>; ClearinghouseNum?: number }; Answer: Schemas["ClaimValidationList"] };
   verifyInsVerify: { Path: { InsVerifyNum: number }; Body: { DateLastVerified?: string; DefNum?: number | null; Note?: string; AptNum?: number | null; AppointmentScheduledDays?: number | null; PatientEnrollmentDays?: number | null; BenefitEligibilityDays?: number | null }; Answer: Schemas["InsVerify"] };
   waitClaimSeatHold: { Path: { ClaimNum: number }; Answer: Schemas["Claim"] };
@@ -3110,6 +3147,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   copySchedules: ["POST", "/schedules/Copy"],
   copyTask: ["POST", "/tasks/{TaskNum}/Copy"],
   copyUserod: ["POST", "/userods/{UserNum}/Copy"],
+  correctMaintRecord: ["POST", "/maintrecords/{MaintRecordNum}/Correct"],
   countCodeSystemCodes: ["GET", "/codesystems/Counts"],
   countCommInbox: ["GET", "/comm/inbox/Count"],
   countPatientsBy: ["GET", "/patients/Counts"],
@@ -3176,6 +3214,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createIntervention: ["POST", "/interventions"],
   createLanguageForeign: ["POST", "/languageforeigns"],
   createLimitedStatement: ["POST", "/statements/Limited"],
+  createMaintItemSetup: ["POST", "/maintitems/Setup"],
+  createMaintRecord: ["POST", "/maintrecords"],
   createMedication: ["POST", "/medications"],
   createMedicationPat: ["POST", "/medicationpats"],
   createOperatory: ["POST", "/operatories"],
@@ -3305,6 +3345,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteLanguageForeign: ["DELETE", "/languageforeigns/{LanguageForeignNum}"],
   deleteLanguages: ["POST", "/languages/Delete"],
   deleteMedLabReport: ["POST", "/medlabs/{MedLabNum}/DeleteReport"],
+  deleteMaintItem: ["DELETE", "/maintitems/{MaintItemNum}"],
   deleteMedication: ["DELETE", "/medications/{MedicationNum}"],
   deleteMedicationPat: ["DELETE", "/medicationpats/{MedicationPatNum}"],
   deleteMount: ["DELETE", "/mounts/{MountNum}"],
@@ -3532,6 +3573,12 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getMedLabMessage: ["GET", "/medlabs/{MedLabNum}/Message"],
   getMedLabReport: ["GET", "/medlabs/{MedLabNum}/Report"],
   getMedLabResultHistory: ["GET", "/medlabresults/{MedLabResultNum}/History"],
+  getMaintBoard: ["GET", "/maintitems/Board"],
+  getMaintItem: ["GET", "/maintitems/{MaintItemNum}"],
+  getMaintItemWhole: ["GET", "/maintitems/{MaintItemNum}/Whole"],
+  getMaintRecord: ["GET", "/maintrecords/{MaintRecordNum}"],
+  getMaintRecordValueFile: ["GET", "/maintrecordvalues/{MaintRecordValueNum}/File"],
+  getMaintStepPicture: ["GET", "/maintsteps/{MaintStepNum}/Picture"],
   getMedicalHistory: ["GET", "/chartmodules/{PatNum}/MedicalHistory"],
   getMedication: ["GET", "/medications/{MedicationNum}"],
   getMountDefWhole: ["GET", "/mountdefs/{MountDefNum}/Whole"],
@@ -3780,6 +3827,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listMaintenanceRuns: ["GET", "/databasemaintenances/Runs"],
   listMedLabOrders: ["GET", "/medlabs/Orders"],
   listMedicalOrders: ["GET", "/medicalorders"],
+  listMaintRecordValues: ["GET", "/maintrecordvalues"],
+  listMaintRecords: ["GET", "/maintrecords"],
   listMedicationsInUse: ["GET", "/medications/InUse"],
   listOIDInternals: ["GET", "/oidinternals"],
   listOnlinePayments: ["GET", "/payments/Online"],
@@ -4034,6 +4083,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveInsPlanEdit: ["POST", "/insplans/Save"],
   saveLabCase: ["POST", "/labcases/Save"],
   saveLaboratory: ["POST", "/laboratories/Save"],
+  saveMaintItemSetup: ["POST", "/maintitems/{MaintItemNum}/Setup"],
   saveMedicalHistory: ["POST", "/chartmodules/{PatNum}/MedicalHistory"],
   saveMountDef: ["POST", "/mountdefs/Save"],
   saveMountThumbnail: ["PUT", "/mounts/{MountNum}/Thumbnail"],
@@ -4288,6 +4338,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateZipCode: ["PUT", "/zipcodes/{ZipCodeNum}"],
   uploadDocumentFile: ["POST", "/documents/Files"],
   uploadEmailAttach: ["POST", "/emailattaches/Files"],
+  uploadMaintFile: ["POST", "/maintitems/{MaintItemNum}/Files"],
   validateClaims: ["POST", "/claims/Validate"],
   verifyInsVerify: ["POST", "/insverifies/{InsVerifyNum}/Verify"],
   waitClaimSeatHold: ["POST", "/claims/{ClaimNum}/WaitForSeat"],

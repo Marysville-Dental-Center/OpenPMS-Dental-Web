@@ -80,6 +80,7 @@ copyBlockouts
 copySchedules
 copyTask
 copyUserod
+correctMaintRecord
 countCodeSystemCodes
 countCommInbox
 countPatientsBy
@@ -146,6 +147,8 @@ createInsuranceAdjustment
 createIntervention
 createLanguageForeign
 createLimitedStatement
+createMaintItemSetup
+createMaintRecord
 createMedication
 createMedicationPat
 createOperatory
@@ -275,6 +278,7 @@ deleteLaboratory
 deleteLanguageForeign
 deleteLanguages
 deleteMedLabReport
+deleteMaintItem
 deleteMedication
 deleteMedicationPat
 deleteMount
@@ -502,6 +506,11 @@ getLanguageForeign
 getMedLabMessage
 getMedLabReport
 getMedLabResultHistory
+getMaintBoard
+getMaintItemWhole
+getMaintRecord
+getMaintRecordValueFile
+getMaintStepPicture
 getMedicalHistory
 getMedication
 getMountDefWhole
@@ -750,6 +759,8 @@ listMaintenanceChecks
 listMaintenanceRuns
 listMedLabOrders
 listMedicalOrders
+listMaintRecordValues
+listMaintRecords
 listMedicationsInUse
 listOIDInternals
 listOnlinePayments
@@ -1004,6 +1015,7 @@ saveInsBlueBookRules
 saveInsPlanEdit
 saveLabCase
 saveLaboratory
+saveMaintItemSetup
 saveMedicalHistory
 saveMountDef
 saveMountThumbnail
@@ -1258,6 +1270,7 @@ updateWorkflowTemplate
 updateZipCode
 uploadDocumentFile
 uploadEmailAttach
+uploadMaintFile
 validateClaims
 verifyInsVerify
 waitClaimSeatHold

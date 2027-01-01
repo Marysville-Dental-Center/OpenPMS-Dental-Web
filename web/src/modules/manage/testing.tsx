@@ -6,6 +6,7 @@ import { Frame } from "../../app/Frame";
 import { makeAlerts } from "./made-up/alerts.mjs";
 import { types } from "./made-up/card.mjs";
 import { makeClock } from "./made-up/clock.mjs";
+import { makeMaintenance } from "./made-up/maintenance.mjs";
 import { buttons, elements, makeMessages } from "./made-up/messages.mjs";
 import { makeSupplies } from "./made-up/supplies.mjs";
 
@@ -68,9 +69,15 @@ export function openAt(address: string, given: Partial<Office> = {}) {
   const messages = makeMessages({ now, refuse });
   const store = makeSupplies({ now, refuse, isTracking: office.isTracking });
   const alerts = makeAlerts({ now, refuse });
-  const routes = Object.entries({ ...made.routes, ...messages.routes, ...store.routes, ...alerts.routes }).map(
-    ([name, give]) => [new RegExp(`^${name.replaceAll("{}", "(\\d+)")}$`), give] as const,
-  );
+  const maintenance = makeMaintenance({ now, refuse });
+  const routes = Object.entries({
+    ...made.routes,
+    ...messages.routes,
+    ...store.routes,
+    ...alerts.routes,
+    ...maintenance.routes,
+    ...maintenance.settings,
+  }).map(([name, give]) => [new RegExp(`^${name.replaceAll("{}", "(\\d+)")}$`), give] as const);
   const asked: Asked[] = [];
   const users = [
     { UserNum: 1, UserName: "Fran Dummy" },
@@ -152,14 +159,16 @@ export function openAt(address: string, given: Partial<Office> = {}) {
     const one: Asked = {
       name: `${method} ${pathname.replace(/^\/api\/v1/, "")}`,
       query: Object.fromEntries(searchParams),
-      body: body ? JSON.parse(String(body)) : undefined,
+      body: body instanceof FormData ? body : body ? JSON.parse(String(body)) : undefined,
       headers: new Headers(headers),
     };
     asked.push(one);
     try {
       const first = await office.instead(one);
       const answer = first === undefined ? answerTo(one) : first;
-      const etag = store.etagFor(one.name, answer);
+      if (answer instanceof Object && "bytes" in answer)
+        return new Response(answer.bytes as BlobPart, { headers: { "Content-Type": "image/png" } });
+      const etag = store.etagFor(one.name, answer) ?? maintenance.etagFor(one.name, answer);
       return new Response(JSON.stringify(answer), {
         headers: { "Content-Type": "application/json", ...(etag && { ETag: etag }) },
       });
@@ -183,6 +192,7 @@ export function openAt(address: string, given: Partial<Office> = {}) {
     messages: messages.all,
     store,
     alerts,
+    maintenance,
     office,
     asked,
     hear,

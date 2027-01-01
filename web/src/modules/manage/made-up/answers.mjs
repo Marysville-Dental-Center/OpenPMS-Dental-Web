@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The area Manage for the made-up web server (dev/world.mjs).
-import { refuse, routes } from "../../../../dev/world.mjs";
+import { File, pass, refuse, routes } from "../../../../dev/world.mjs";
 import { makeAlerts } from "./alerts.mjs";
 import { types } from "./card.mjs";
 import { makeClock } from "./clock.mjs";
+import { makeMaintenance } from "./maintenance.mjs";
 import { buttons, elements, makeMessages } from "./messages.mjs";
 import { categories, makeSupplies } from "./supplies.mjs";
 
@@ -34,6 +35,8 @@ export const rights = [
   "SupplierEdit",
   "EquipmentSetup",
   "EquipmentDelete",
+  "MaintenanceSetup",
+  "MaintenanceRecord",
 ];
 export const lists = () => ({
   ...made,
@@ -56,10 +59,27 @@ export const looks = [
   "/supplies?tab=suppliers",
   "/equipment",
   "/alerts",
+  "/maintenance",
+  "/maintenance?history=all",
 ];
 const openRow = (words) =>
   `(() => { const one = [...document.querySelectorAll('[role="row"]')].find((row) => row.textContent.includes("${words}")); one?.firstElementChild.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); return Boolean(document.querySelector("aside h2")); })()`;
+const press = (words) =>
+  `(() => { const one = [...document.querySelectorAll("button")].find((one) => one.textContent === "${words}"); one?.click(); return Boolean(one); })()`;
 export const opened = [
+  {
+    name: "maintenance-record",
+    address: "/maintenance?item=1",
+    steps: [press("Record"), `Boolean(document.querySelector("aside ol"))`],
+  },
+  {
+    name: "maintenance-item",
+    address: "/maintenance?item=1",
+    steps: [
+      press("Edit Item"),
+      `Boolean([...document.querySelectorAll("aside button")].find((one) => one.textContent === "Add a step"))`,
+    ],
+  },
   { name: "alerts-details", address: "/alerts", steps: [openRow("Claims were rejected")] },
   { name: "time-card-event", address: "/time-cards/1", steps: [openRow("Forgot to clock in")] },
   { name: "time-card-adjust", address: "/time-cards/1", steps: [openRow("Agreed")] },
@@ -81,19 +101,31 @@ export function begin({ change }) {
   const alerts = makeAlerts({ now, refuse, change });
   // The names of any records are told by the module that asks for most of them.
   const { "POST /records/Names": _, ...alertRoutes } = alerts.routes;
+  const maintenance = makeMaintenance({ now, refuse, change, file: (type, bytes) => new File(type, bytes) });
+  // Of the settings only those of maintenance are here.
+  const settings = Object.entries(maintenance.settings).map(([name, give]) => [
+    name,
+    (asked) => (asked.query.get("Part") === "Maintenance" ? give(asked) : pass),
+  ]);
   made.ForkSettings = store.lists.ForkSettings;
   made.Employees = clock.rows;
   made.PayPeriods = clock.cards.periods;
   const answer = routes(
     Object.fromEntries(
-      Object.entries({ ...clock.routes, ...messages.routes, ...store.routes, ...alertRoutes }).map(([name, give]) => [
-        name,
-        (asked) => give({ ...asked, ifMatch: asked.request.headers["if-match"] }),
-      ]),
+      Object.entries({
+        ...clock.routes,
+        ...messages.routes,
+        ...store.routes,
+        ...alertRoutes,
+        ...maintenance.routes,
+        ...Object.fromEntries(settings),
+      }).map(([name, give]) => [name, (asked) => give({ ...asked, ifMatch: asked.request.headers["if-match"] })]),
     ),
   );
   return async (asked) => {
     const made = await answer(asked);
-    return made && { ...made, etag: store.etagFor(asked.name, made.body) };
+    return (
+      made && { ...made, etag: store.etagFor(asked.name, made.body) ?? maintenance.etagFor(asked.name, made.body) }
+    );
   };
 }

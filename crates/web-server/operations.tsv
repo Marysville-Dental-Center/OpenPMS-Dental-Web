@@ -80,6 +80,7 @@ POST	/schedules/CopyBlockouts	copyBlockouts	save
 POST	/schedules/Copy	copySchedules	save
 POST	/tasks/{TaskNum}/Copy	copyTask	save
 POST	/userods/{UserNum}/Copy	copyUserod	save
+POST	/maintrecords/{MaintRecordNum}/Correct	correctMaintRecord	save
 GET	/codesystems/Counts	countCodeSystemCodes	read
 GET	/comm/inbox/Count	countCommInbox	read
 GET	/patients/Counts	countPatientsBy	read
@@ -146,6 +147,8 @@ POST	/claimprocs/Adjustment	createInsuranceAdjustment	save
 POST	/interventions	createIntervention	save
 POST	/languageforeigns	createLanguageForeign	save
 POST	/statements/Limited	createLimitedStatement	save
+POST	/maintitems/Setup	createMaintItemSetup	save
+POST	/maintrecords	createMaintRecord	save
 POST	/medications	createMedication	save
 POST	/medicationpats	createMedicationPat	save
 POST	/operatories	createOperatory	save
@@ -275,6 +278,7 @@ DELETE	/laboratories/{LaboratoryNum}	deleteLaboratory	save
 DELETE	/languageforeigns/{LanguageForeignNum}	deleteLanguageForeign	save
 POST	/languages/Delete	deleteLanguages	save
 POST	/medlabs/{MedLabNum}/DeleteReport	deleteMedLabReport	save
+DELETE	/maintitems/{MaintItemNum}	deleteMaintItem	save
 DELETE	/medications/{MedicationNum}	deleteMedication	save
 DELETE	/medicationpats/{MedicationPatNum}	deleteMedicationPat	save
 DELETE	/mounts/{MountNum}	deleteMount	save
@@ -502,6 +506,12 @@ GET	/languageforeigns/{LanguageForeignNum}	getLanguageForeign	read
 GET	/medlabs/{MedLabNum}/Message	getMedLabMessage	read
 GET	/medlabs/{MedLabNum}/Report	getMedLabReport	read
 GET	/medlabresults/{MedLabResultNum}/History	getMedLabResultHistory	read
+GET	/maintitems/Board	getMaintBoard	read
+GET	/maintitems/{MaintItemNum}	getMaintItem	read
+GET	/maintitems/{MaintItemNum}/Whole	getMaintItemWhole	read
+GET	/maintrecords/{MaintRecordNum}	getMaintRecord	read
+GET	/maintrecordvalues/{MaintRecordValueNum}/File	getMaintRecordValueFile	read
+GET	/maintsteps/{MaintStepNum}/Picture	getMaintStepPicture	read
 GET	/chartmodules/{PatNum}/MedicalHistory	getMedicalHistory	read
 GET	/medications/{MedicationNum}	getMedication	read
 GET	/mountdefs/{MountDefNum}/Whole	getMountDefWhole	read
@@ -750,6 +760,8 @@ GET	/databasemaintenances/Checks	listMaintenanceChecks	read
 GET	/databasemaintenances/Runs	listMaintenanceRuns	read
 GET	/medlabs/Orders	listMedLabOrders	read
 GET	/medicalorders	listMedicalOrders	read
+GET	/maintrecordvalues	listMaintRecordValues	read
+GET	/maintrecords	listMaintRecords	read
 GET	/medications/InUse	listMedicationsInUse	read
 GET	/oidinternals	listOIDInternals	read
 GET	/payments/Online	listOnlinePayments	read
@@ -1004,6 +1016,7 @@ POST	/insbluebookrules/Save	saveInsBlueBookRules	save
 POST	/insplans/Save	saveInsPlanEdit	save
 POST	/labcases/Save	saveLabCase	save
 POST	/laboratories/Save	saveLaboratory	save
+POST	/maintitems/{MaintItemNum}/Setup	saveMaintItemSetup	save
 POST	/chartmodules/{PatNum}/MedicalHistory	saveMedicalHistory	save
 POST	/mountdefs/Save	saveMountDef	save
 PUT	/mounts/{MountNum}/Thumbnail	saveMountThumbnail	save
@@ -1258,6 +1271,7 @@ PUT	/workflow/templates/{TemplateNum}	updateWorkflowTemplate	save
 PUT	/zipcodes/{ZipCodeNum}	updateZipCode	save
 POST	/documents/Files	uploadDocumentFile	file
 POST	/emailattaches/Files	uploadEmailAttach	file
+POST	/maintitems/{MaintItemNum}/Files	uploadMaintFile	file
 POST	/claims/Validate	validateClaims	save
 POST	/insverifies/{InsVerifyNum}/Verify	verifyInsVerify	save
 POST	/claims/{ClaimNum}/WaitForSeat	waitClaimSeatHold	save
