@@ -5,6 +5,7 @@ import type { InAddress } from "../../../app/address";
 import { type Lists, prefOf } from "../../../app/lists";
 import { nameOf } from "../../../app/patient";
 import { addDays, type Day, shortDate } from "../../../ui/dates";
+import { type Chosen, clinicIn, clinicText } from "../clinicFilter";
 import { stateText } from "../release/rules";
 
 export type Row = Schemas["AppointmentWorklistRow"];
@@ -75,7 +76,7 @@ function usualDays(list: List, prefs: Prefs, today: Day): { from: Day | null; to
   return { from: before === null ? null : addDays(today, -before), to: after === null ? null : addDays(today, after) };
 }
 
-export function filterOf(list: List, address: InAddress, prefs: Prefs, today: Day): Filter {
+export function filterOf(list: List, address: InAddress, prefs: Prefs, today: Day, usualClinic: Chosen = null): Filter {
   const usual = usualDays(list, prefs, today);
   const day = (text: string | undefined, other: Day | null) => (isDay(text) ? text : text === none ? null : other);
   const { order, hygiene, statuses = "" } = address;
@@ -84,7 +85,7 @@ export function filterOf(list: List, address: InAddress, prefs: Prefs, today: Da
     to: day(address.to, usual.to),
     provider: numberIn(address.provider),
     site: numberIn(address.site),
-    clinic: numberIn(address.clinic),
+    clinic: clinicIn(address.clinic, prefs, usualClinic),
     codeFrom: address.codeFrom ?? "",
     codeTo: address.codeTo ?? "",
     // The ASAP list had the order of the days.
@@ -99,8 +100,14 @@ export function filterOf(list: List, address: InAddress, prefs: Prefs, today: Da
 }
 
 /** What of it stands in the address: only what is not as usual. */
-export function addressFor(list: List, filter: Filter, prefs: Prefs, today: Day): InAddress {
-  const usual = filterOf(list, {}, prefs, today);
+export function addressFor(
+  list: List,
+  filter: Filter,
+  prefs: Prefs,
+  today: Day,
+  usualClinic: Chosen = null,
+): InAddress {
+  const usual = filterOf(list, {}, prefs, today, usualClinic);
   const day = (value: Day | null, other: Day | null) => (value === other ? undefined : (value ?? none));
   const number = (value: number | null) => (value === null ? undefined : String(value));
   return {
@@ -108,7 +115,7 @@ export function addressFor(list: List, filter: Filter, prefs: Prefs, today: Day)
     to: day(filter.to, usual.to),
     provider: number(filter.provider),
     site: number(filter.site),
-    clinic: number(filter.clinic),
+    clinic: clinicText(filter.clinic, usualClinic),
     codeFrom: filter.codeFrom.trim() || undefined,
     codeTo: (filter.codeFrom.trim() && filter.codeTo.trim()) || undefined,
     order: filter.order === usual.order ? undefined : filter.order,
@@ -155,8 +162,8 @@ export const shownOf = (rows: readonly Row[], { hygiene, fits }: Filter, list: L
   );
 
 /** How many filters are set, for the button. */
-export const countOf = (list: List, filter: Filter, prefs: Prefs, today: Day): number =>
-  Object.entries(addressFor(list, filter, prefs, today)).filter(
+export const countOf = (list: List, filter: Filter, prefs: Prefs, today: Day, usualClinic: Chosen = null): number =>
+  Object.entries(addressFor(list, filter, prefs, today, usualClinic)).filter(
     ([name, value]) => value !== undefined && name !== "order" && name !== "fits",
   ).length;
 

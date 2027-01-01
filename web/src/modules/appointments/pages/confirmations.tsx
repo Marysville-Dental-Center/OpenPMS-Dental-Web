@@ -33,6 +33,7 @@ import { Segments } from "../../../ui/Segments";
 import { Empty, Loading } from "../../../ui/States";
 import { useCalls } from "../act/useCalls";
 import { minutesOf } from "../book/answers";
+import { useUsualClinic } from "../clinicFilter";
 import { ConfirmFilters } from "../confirm/ConfirmFilters";
 import { HouseCalls } from "../confirm/HouseCalls";
 import { houseCalls } from "../confirm/house-calls";
@@ -73,11 +74,16 @@ export default function Confirmations() {
   const links = useLists("Programs", "ProgramProperties").lists;
   const calls = links ? houseCalls(links.Programs, links.ProgramProperties) : null;
   const [isCalling, setCalling] = useState(false);
-  const filter = useMemo(() => filterOf(address, lists?.Prefs ?? none, today), [address, lists, today]);
+  const known = useUsualClinic(lists?.Prefs);
+  const usualClinic = known ?? null;
+  const filter = useMemo(
+    () => filterOf(address, lists?.Prefs ?? none, today, usualClinic),
+    [address, lists, today, usualClinic],
+  );
   const answer = useApi(
     "listConfirmations",
     { Query: queryFor(filter) },
-    { isOn: !needed.needs && lists !== undefined, keepsLast: true, isReread: true },
+    { isOn: !needed.needs && known !== undefined, keepsLast: true, isReread: true },
   );
   const panel = useSidePanel();
   const openPanel = useOpenPanel();
@@ -88,7 +94,9 @@ export default function Confirmations() {
   const todo = useMemo(() => items.filter((row) => !done.has(row.Confirmed ?? 0)), [items, done]);
   const counts: Partial<Record<Kind, number>> =
     filter.kind === "todo" || filter.kind === "all" ? { todo: todo.length, all: items.length } : {};
-  const count = [filter.provider, filter.clinic, filter.status].filter((one) => one !== null).length;
+  const count = [filter.provider !== null, filter.clinic !== usualClinic, filter.status !== null].filter(
+    Boolean,
+  ).length;
   const short = (day: Day) => dayWords(day, today);
   return (
     <div className={styles.page}>
@@ -105,6 +113,7 @@ export default function Confirmations() {
                     filter={filter}
                     onDone={(next) => setAddress(next)}
                     prefs={lists?.Prefs ?? none}
+                    usualClinic={usualClinic}
                     onClose={panel.close}
                   />,
                   { name: "filters" },

@@ -11,6 +11,7 @@ The Confirmation List of the Windows app: who comes in the next days, who has sa
 |---|---|---|
 | Days | The next two working days, counted from tomorrow, without Saturday and Sunday | `FormConfirmList:62–63`, `FormConfirmList:168` |
 | Filters | All, Recall Only, Exclude Recall, Hygiene Prescheduled; provider; clinic; status; families together (default from `ConfirmGroupByFamily`) | `FormConfirmList:53–90` |
+| Clinic | Begins with the one that one works in, as in [the lists of who waits](worklist.md#what-they-show) | `FormConfirmList:70` |
 | Columns | Date and time, when it was scheduled, patient, age, how to reach them, note of address and phone, status, procedures, medical (red), note | `FormConfirmList:267–286` |
 | A family | With one row selected, the rows of the same family turn red | `FormConfirmList:320–342` |
 | Order | By time; with families together, the family at its time | `listConfirmations` |

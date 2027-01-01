@@ -12,6 +12,7 @@ Three windows of the Windows app with the same rows, filters and orders, and the
 | What is in it | On the unscheduled list; broken ones too when ticked | Planned and not scheduled yet | Marked ASAP: scheduled, planned, unscheduled, broken; and recalls marked ASAP |
 | Days | From and to, by `UnschedDaysPast`, `UnschedDaysFuture` | By `PlannedApptDaysPast`, `PlannedApptDaysFuture`; All Dates | Recalls by `RecallDaysPast`, `RecallDaysFuture` |
 | Filters | Provider, site, clinic, codes from and to | The same; "Released", those with an open scheduling release | The same; status, hygiene or not; for recalls the number of reminders and families |
+| Clinic | Begins with the one that one works in; at the headquarters with what has none. With `EnterpriseApptList` there is no "All": one clinic after the other | The same | The same |
 | Order | By status, name or date | The same | A click on a column |
 | Columns | Patient, date, status, unscheduled status, provider, procedures, note | Patient, date, status, provider, procedures, note, or the release in its place | Patient, date, both statuses, provider, procedures, **length**, note |
 | Read in | `FormUnsched:40–107`, `FormUnsched:318–330` | `FormTrackNext:39–140`, `FormTrackNext.SchedulingReleases:24–77` | `FormASAP:40–101`, `FormASAP:183–197` |

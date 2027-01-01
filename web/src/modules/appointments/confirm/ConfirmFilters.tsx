@@ -11,17 +11,21 @@ import { useToday } from "../../../ui/dates";
 import { CheckField, Fields } from "../../../ui/Field";
 import { Panel } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
+import { type Chosen, ClinicFilter, clinicText } from "../clinicFilter";
 import { providerChoices } from "../providers";
 import { type Filter, filterOf } from "./rows";
 
 export function ConfirmFilters({
   filter: first,
   prefs,
+  usualClinic,
   onDone,
   onClose,
 }: {
   filter: Filter;
   prefs: Lists<"Prefs">["Prefs"];
+  /** With which the list begins. */
+  usualClinic: Chosen;
   onDone: (address: InAddress) => void;
   onClose: () => void;
 }) {
@@ -32,14 +36,14 @@ export function ConfirmFilters({
   const clinics = useClinics(lists);
   const change = (next: Partial<Filter>) => setFilter({ ...filter, ...next });
   const wrong = faults.from ?? faults.to ?? (filter.to < filter.from ? "The last day is before the first." : null);
-  const usual = filterOf({}, prefs, today);
+  const usual = filterOf({}, prefs, today, usualClinic);
   const number = (value: number | null) => (value === null ? undefined : String(value));
   const done = () => {
     onDone({
       from: filter.from === usual.from ? undefined : filter.from,
       to: filter.to === usual.to ? undefined : filter.to,
       provider: number(filter.provider),
-      clinic: number(filter.clinic),
+      clinic: clinicText(filter.clinic, usualClinic),
       status: number(filter.status),
       families: filter.isGrouped === isPrefOn(prefs, "ConfirmGroupByFamily") ? undefined : filter.isGrouped ? "1" : "0",
     });
@@ -80,21 +84,7 @@ export function ConfirmFilters({
           choices={providerChoices(lists?.Providers ?? [])}
           onChange={(provider) => change({ provider })}
         />
-        {clinics?.isOn && (
-          <PickField
-            label="Clinic"
-            none="All"
-            canBeNone
-            value={filter.clinic}
-            choices={[
-              ...(clinics.may(0) ? [{ value: 0, text: "Unassigned" }] : []),
-              ...clinics
-                .rows(filter.clinic)
-                .map((one) => ({ value: one.ClinicNum, text: one.Description, isHidden: one.IsHidden })),
-            ]}
-            onChange={(clinic) => change({ clinic })}
-          />
-        )}
+        <ClinicFilter clinics={clinics} prefs={prefs} value={filter.clinic} onChange={(clinic) => change({ clinic })} />
         <PickField
           label="Status"
           none="All"

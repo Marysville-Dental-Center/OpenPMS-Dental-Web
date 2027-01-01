@@ -22,6 +22,7 @@ import { MenuButton } from "../../../ui/Menu";
 import { Segments } from "../../../ui/Segments";
 import { Empty, Loading } from "../../../ui/States";
 import { minutesOf } from "../book/answers";
+import { useUsualClinic } from "../clinicFilter";
 import { useMaking } from "../patient/useMaking";
 import { DueList, definition, type Named, named, PeopleGrid, typeOf, useEmail } from "../recall/DueList";
 import { ReactivationPanel } from "../recall/ReactivationPanel";
@@ -69,8 +70,13 @@ export default function Recall() {
   const hasLost = lists !== undefined && isPrefOn(lists.Prefs, "ShowFeatureReactivations");
   const part: Part = address.list === "reminded" || (address.list === "reactivation" && hasLost) ? address.list : "due";
   const prefs = lists?.Prefs ?? none;
-  const filter = useMemo(() => filterOf(part, address, prefs, today), [part, address, prefs, today]);
-  const isOn = !needed.needs && lists !== undefined;
+  const known = useUsualClinic(lists?.Prefs);
+  const usualClinic = known ?? null;
+  const filter = useMemo(
+    () => filterOf(part, address, prefs, today, usualClinic),
+    [part, address, prefs, today, usualClinic],
+  );
+  const isOn = !needed.needs && known !== undefined;
   const how = { keepsLast: true, isReread: true };
   const due = useApi("listRecallList", { Query: queryDue(filter) }, { ...how, isOn: isOn && part === "due" });
   const reminded = useApi(
@@ -86,7 +92,7 @@ export default function Recall() {
   const answer = { due, reminded, reactivation: lost }[part];
   const error = wrong ?? (answer.data ? null : answer.error);
   const total = answer.data?.data.Count ?? 0;
-  const count = countOf(part, filter, prefs, today);
+  const count = countOf(part, filter, prefs, today, usualClinic);
   const short = (day: Day | null) => (day ? dayWords(day, today) : "");
   const [isUndoing, setUndoing] = useState(false);
   const range =
@@ -113,9 +119,9 @@ export default function Recall() {
                   <RecallFilters
                     part={part}
                     filter={filter}
-                    usual={filterOf(part, {}, prefs, today)}
+                    usual={filterOf(part, {}, prefs, today, usualClinic)}
                     prefs={prefs}
-                    onDone={(next) => setAddress(addressFor(part, next, prefs, today))}
+                    onDone={(next) => setAddress(addressFor(part, next, prefs, today, usualClinic))}
                     onClose={panel.close}
                   />,
                   { name: `filters ${part}` },

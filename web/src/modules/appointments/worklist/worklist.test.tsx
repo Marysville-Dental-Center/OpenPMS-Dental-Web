@@ -101,6 +101,20 @@ test("a release in words", () => {
   ).toMatch(/^Auto: Crowns, waiting for a saved plan and prior visit;/);
 });
 
+test("the clinic: the one that one works in, all of them, or one after the other where the practice wants it so", () => {
+  const big = [...prefs, { PrefName: "EnterpriseApptList", ValueString: "1" }] as typeof prefs;
+  const of = (text: string | undefined, all = prefs) => filterOf("asap", { clinic: text }, all, today, 7).clinic;
+  expect([of(undefined), of("all"), of("8"), of("0")]).toEqual([7, null, 8, 0]);
+  expect([of(undefined, big), of("all", big), of("8", big)]).toEqual([7, 7, 8]);
+  const filter = filterOf("asap", {}, prefs, today, 7);
+  expect(queryFor("asap", filter)).toMatchObject({ ClinicNum: 7 });
+  expect(countOf("asap", filter, prefs, today, 7)).toBe(0);
+  const all = { ...filter, clinic: null };
+  expect(addressFor("asap", all, prefs, today, 7)).toMatchObject({ clinic: "all" });
+  expect(countOf("asap", all, prefs, today, 7)).toBe(1);
+  expect(queryFor("asap", all)).not.toHaveProperty("ClinicNum");
+});
+
 // ---- Through the page -------------------------------------------------------------------------------------------------------------------
 
 let practice: Practice;
@@ -334,5 +348,31 @@ test("one that never had a time is in no days: the list says so, and shows it", 
   fireEvent.click(screen.getByRole("button", { name: "Show those with a day" }));
   await waitFor(() => expect(location.search).toBe(""));
   await waitFor(() => expect(rowsOf(screen.getByRole("grid"))).toHaveLength(before));
+  await settle();
+});
+
+test("the lists begin with the clinic one works in; at the headquarters with what has none", async () => {
+  practice.set({ EasyNoClinics: "0", ClinicTrackLast: "None" });
+  practice.give("Clinics", [{ ClinicNum: 7, Abbr: "Harbor", Description: "Harbor", ItemOrder: 1 }]);
+  practice.give("UserOdPrefs", []);
+  const works = (DefaultClinicNum: number | null) =>
+    practice.instead.set("/auth/me", () => ({
+      status: 200,
+      body: {
+        User: { UserNum: 1, UserName: "Fran Dummy" },
+        Permissions: [{ PermType: "AppointmentsModule" }],
+        Clinics: { Enabled: true, ClinicNums: [], DefaultClinicNum },
+      },
+    }));
+  works(7);
+  await start();
+  expect(new Set(reads().map(({ query }) => query.get("ClinicNum")))).toEqual(new Set(["7"]));
+  fireEvent.click(screen.getByRole("button", { name: "All filters" }));
+  expect((await screen.findByRole("combobox", { name: "Clinic" })).textContent).toContain("Harbor");
+  cleanup();
+  practice.asked.length = 0;
+  works(null);
+  await start();
+  expect(new Set(reads().map(({ query }) => query.get("ClinicNum")))).toEqual(new Set(["0"]));
   await settle();
 });

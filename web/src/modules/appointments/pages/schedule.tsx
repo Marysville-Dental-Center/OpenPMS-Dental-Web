@@ -47,6 +47,7 @@ import { blockoutsIn, hoursIn } from "../book/hours";
 import { ReadyPeriod, useReadyPart } from "../book/ready";
 import { useMoves, useShownAppointment } from "../book/selected";
 import { dayOf, type Kind, useHold } from "../book/useHold";
+import { useProgramEntries } from "../book/useProgramEntries";
 import { type View, viewFor, viewsOf } from "../book/view";
 import { daysShown, weekOf } from "../book/week";
 import { ConfirmText } from "../confirm/ConfirmText";
@@ -157,6 +158,7 @@ export default function Schedule() {
     shown: view?.operatories ?? nothing,
     notShown: (period?.OperatoriesNotShown ?? nothing) as readonly number[],
   });
+  const programs = useProgramEntries();
   const blockouts = view && { text: "Blockouts", entries: atBlockouts.menuOf(day, view.operatories) };
 
   const bar = (
@@ -220,6 +222,7 @@ export default function Schedule() {
                 { name: "print the book" },
               ),
           },
+          ...programs,
         ]}
       >
         More for the appointment book

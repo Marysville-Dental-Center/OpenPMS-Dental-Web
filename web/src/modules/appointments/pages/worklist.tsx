@@ -21,6 +21,7 @@ import { Grid, type GridHandle } from "../../../ui/grid/Grid";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { Segments } from "../../../ui/Segments";
 import { Empty, Loading } from "../../../ui/States";
+import { type Chosen, useUsualClinic } from "../clinicFilter";
 import { DueList, named } from "../recall/DueList";
 import { RecallFilters } from "../recall/RecallFilters";
 import {
@@ -133,14 +134,19 @@ function AsapRecalls() {
   const needed = missing("AppointmentsModule");
   const { lists, error: wrong, refetch } = useLists(...named);
   const prefs = lists?.Prefs ?? none;
-  const filter = useMemo(() => recallFilter("due", address, prefs, today), [address, prefs, today]);
+  const known = useUsualClinic(lists?.Prefs);
+  const usualClinic = known ?? null;
+  const filter = useMemo(
+    () => recallFilter("due", address, prefs, today, usualClinic),
+    [address, prefs, today, usualClinic],
+  );
   const answer = useApi(
     "listRecallList",
     { Query: queryAsap(filter) },
-    { isOn: !needed.needs && lists !== undefined, keepsLast: true, isReread: true },
+    { isOn: !needed.needs && known !== undefined, keepsLast: true, isReread: true },
   );
-  const counts = useCounts("recalls", answer.data?.data.Count, lists?.Prefs, !needed.needs);
-  const count = recallCount("due", filter, prefs, today);
+  const counts = useCounts("recalls", answer.data?.data.Count, lists?.Prefs, known, !needed.needs);
+  const count = recallCount("due", filter, prefs, today, usualClinic);
   const error = wrong ?? (answer.data ? null : answer.error);
   const total = answer.data?.data.Count ?? 0;
   return (
@@ -158,9 +164,9 @@ function AsapRecalls() {
                   <RecallFilters
                     part="due"
                     filter={filter}
-                    usual={recallFilter("due", {}, prefs, today)}
+                    usual={recallFilter("due", {}, prefs, today, usualClinic)}
                     prefs={prefs}
-                    onDone={(next) => setAddress(recallAddress("due", next, prefs, today))}
+                    onDone={(next) => setAddress(recallAddress("due", next, prefs, today, usualClinic))}
                     onClose={panel.close}
                   />,
                   { name: "filters recalls" },
@@ -224,13 +230,17 @@ function Appointments() {
   const needed = missing("AppointmentsModule");
   const isAllowed = !needed.needs;
   const { lists, error: wrong, refetch } = useLists("Prefs", "Providers", "Defs");
-  const filter = useMemo(() => lists && filterOf(list, address, lists.Prefs, today), [lists, list, address, today]);
+  const usualClinic = useUsualClinic(lists?.Prefs);
+  const filter = useMemo(
+    () => (lists && usualClinic !== undefined ? filterOf(list, address, lists.Prefs, today, usualClinic) : undefined),
+    [lists, list, address, today, usualClinic],
+  );
   const answer = useApi(
     "listAppointmentWorklist",
     { Query: queryFor(list, filter ?? filterOf(list, {}, none, today)) },
     { isOn: isAllowed && filter !== undefined, keepsLast: true, isReread: true },
   );
-  const counts = useCounts(list, answer.data?.data.Count, lists?.Prefs, isAllowed);
+  const counts = useCounts(list, answer.data?.data.Count, lists?.Prefs, usualClinic, isAllowed);
   const people = useMemo(
     () => new Map((answer.data?.data.Patients ?? none).map((one): [number, Who] => [one.PatNum, one])),
     [answer.data],
@@ -240,7 +250,7 @@ function Appointments() {
   const panel = useSidePanel();
 
   const error = wrong ?? (answer.data ? null : answer.error);
-  const count = lists && filter ? countOf(list, filter, lists.Prefs, today) : 0;
+  const count = lists && filter ? countOf(list, filter, lists.Prefs, today, usualClinic) : 0;
   const rows = filter && answer.data ? shownOf(answer.data.data.Items, filter, list) : none;
   const total = answer.data?.data.Count ?? 0;
   const left = (answer.data?.data.Items.length ?? 0) - rows.length;
@@ -268,8 +278,8 @@ function Appointments() {
                   <FilterPanel
                     list={list}
                     filter={filter}
-                    usual={filterOf(list, {}, lists.Prefs, today)}
-                    onDone={(next) => setAddress(addressFor(list, next, lists.Prefs, today))}
+                    usual={filterOf(list, {}, lists.Prefs, today, usualClinic)}
+                    onDone={(next) => setAddress(addressFor(list, next, lists.Prefs, today, usualClinic))}
                     onClose={panel.close}
                   />,
                   { name: `filters ${list}` },
@@ -363,12 +373,13 @@ function useCounts(
   list: Tab,
   now: number | undefined,
   prefs: Parameters<typeof filterOf>[2] | undefined,
+  usualClinic: Chosen | undefined,
   isAllowed: boolean,
 ): Partial<Record<Tab, number>> {
   const today = useToday();
-  const isOn = isAllowed && prefs !== undefined && now !== undefined;
+  const isOn = isAllowed && prefs !== undefined && usualClinic !== undefined && now !== undefined;
   const queryOf = (one: List) => ({
-    Query: { ...queryFor(one, filterOf(one, {}, prefs ?? none, today)), Limit: 1 },
+    Query: { ...queryFor(one, filterOf(one, {}, prefs ?? none, today, usualClinic)), Limit: 1 },
   });
   const unscheduled = useApi("listAppointmentWorklist", queryOf("unscheduled"), {
     isOn: isOn && list !== "unscheduled",
@@ -377,7 +388,7 @@ function useCounts(
   const asap = useApi("listAppointmentWorklist", queryOf("asap"), { isOn: isOn && list !== "asap" });
   const recalls = useApi(
     "listRecallList",
-    { Query: { ...queryAsap(recallFilter("due", {}, prefs ?? none, today)), Limit: 1 } },
+    { Query: { ...queryAsap(recallFilter("due", {}, prefs ?? none, today, usualClinic)), Limit: 1 } },
     { isOn: isOn && list !== "recalls" },
   );
   const counts: Partial<Record<Tab, number>> = {};

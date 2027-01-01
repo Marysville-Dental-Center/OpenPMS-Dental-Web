@@ -8,6 +8,7 @@ import { DateField } from "../../../ui/DateField";
 import { CheckField, ChoiceField, Fields } from "../../../ui/Field";
 import { Panel } from "../../../ui/Panel";
 import { PickField, PickManyField } from "../../../ui/PickField";
+import { ClinicFilter } from "../clinicFilter";
 import { providerChoices } from "../providers";
 import { type Filter, orders, type Part } from "./rows";
 
@@ -95,21 +96,7 @@ export function RecallFilters({
             />
           </>
         )}
-        {clinics?.isOn && (
-          <PickField
-            label="Clinic"
-            none="All"
-            canBeNone
-            value={filter.clinic}
-            choices={[
-              ...(clinics.may(0) ? [{ value: 0, text: "Unassigned" }] : []),
-              ...clinics
-                .rows(filter.clinic)
-                .map((one) => ({ value: one.ClinicNum, text: one.Description, isHidden: one.IsHidden })),
-            ]}
-            onChange={(clinic) => change({ clinic })}
-          />
-        )}
+        <ClinicFilter clinics={clinics} prefs={prefs} value={filter.clinic} onChange={(clinic) => change({ clinic })} />
         {lists && part !== "reminded" && !isPrefOn(prefs, "EasyHidePublicHealth") && lists.Sites.length > 0 && (
           <PickField
             label="Site"

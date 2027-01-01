@@ -9,7 +9,7 @@ One window with three lists: whose recall is due, who was reminded, and, where t
 
 | List | What is in it | Read in |
 |---|---|---|
-| **Recalls** | Due between two dates, by the settings `RecallDaysPast` and `RecallDaysFuture`. Filters: recall types, provider, clinic, site, number of reminders, reminded ones too, conflicting types, families together, order. The practice chooses the columns: due date, patient, age, type, interval, reminders, last reminder, how to reach, status, note, billing type, carrier | `FormRecallList:83–205`, `FormRecallList:295–365` |
+| **Recalls** | Due between two dates, by the settings `RecallDaysPast` and `RecallDaysFuture`. Filters: recall types, provider, clinic (it begins with the one that one works in, as in [the lists of who waits](worklist.md#what-they-show)), site, number of reminders, reminded ones too, conflicting types, families together, order. The practice chooses the columns: due date, patient, age, type, interval, reminders, last reminder, how to reach, status, note, billing type, carrier | `FormRecallList:83–205`, `FormRecallList:295–365` |
 | **Reminders** | Who was reminded in the last month, how, and the recall's status now | `FormRecallList:150–151`, `FormRecallList:1569–1575` |
 | **Reactivations** | Patients not seen since a number of days (`ReactivationDaysPast`), only with `ShowFeatureReactivations`. Filters as above, and billing type, inactive ones, those who don't want to be contacted | `FormRecallList:77`, `FormRecallList:137–145`, `FormRecallList:1636–1651` |
 

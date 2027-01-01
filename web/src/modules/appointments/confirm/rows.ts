@@ -4,6 +4,7 @@ import type { Operations, Schemas } from "../../../api/types";
 import type { InAddress } from "../../../app/address";
 import { defsOf, isPrefOn, type Lists, prefOf } from "../../../app/lists";
 import { addDays, type Day, weekday } from "../../../ui/dates";
+import { type Chosen, clinicIn } from "../clinicFilter";
 import type { MessageLists } from "../reach/message";
 import { familyLine, filled, withPostalAddress } from "../reach/message";
 import type { Text } from "../reach/ReachPanel";
@@ -46,7 +47,7 @@ const numberIn = (text: string | undefined): number | null => (/^\d+$/.test(text
 const isDay = (text: string | undefined): text is Day => /^\d{4}-\d\d-\d\d$/.test(text ?? "");
 
 /** The next two working days from tomorrow. */
-export function filterOf(address: InAddress, prefs: Prefs, today: Day): Filter {
+export function filterOf(address: InAddress, prefs: Prefs, today: Day, usualClinic: Chosen = null): Filter {
   const from = isDay(address.from) ? address.from : workDay(today, 1);
   const to = isDay(address.to) ? address.to : workDay(today, 2);
   return {
@@ -55,7 +56,7 @@ export function filterOf(address: InAddress, prefs: Prefs, today: Day): Filter {
     to: [from, to].toSorted()[1] ?? to,
     kind: kindNames.find(({ value }) => value === address.kind)?.value ?? "todo",
     provider: numberIn(address.provider),
-    clinic: numberIn(address.clinic),
+    clinic: clinicIn(address.clinic, prefs, usualClinic),
     status: numberIn(address.status),
     isGrouped: address.families === undefined ? isPrefOn(prefs, "ConfirmGroupByFamily") : address.families === "1",
   };

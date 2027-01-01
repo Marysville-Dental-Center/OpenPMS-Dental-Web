@@ -263,6 +263,7 @@ Built: the day, the week and the list, moving, the appointment's menu, the pinbo
 | List of confirmation statuses at the right | In the panel, first line; and the menu |
 | Toolbar Unsched, Break, Complete, Delete | Panel; the menu |
 | Toolbar Pat Appts | The patient's name in the panel leads there; the menu |
+| The practice's program links, Rapid Call | The menu **…** of the book. A web address opens from there; a program only from the Windows app, and the entry says so |
 | Make Appt, Make Recall, Make Family Recall | **Make** |
 | Lists | **Lists**, which leads to the pages of this module |
 | The blockout menu | **Blockouts** for the day and week; right-click for one. One blockout opens in the panel |

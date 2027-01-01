@@ -4,6 +4,7 @@ import type { Operations, Schemas } from "../../../api/types";
 import type { InAddress } from "../../../app/address";
 import { isPrefOn, type ListRows, type Lists, prefOf } from "../../../app/lists";
 import { addDays, type Day } from "../../../ui/dates";
+import { type Chosen, clinicIn, clinicText } from "../clinicFilter";
 
 // The server always answers with every field, though the specification doesn't promise it.
 export type Due = Required<Schemas["RecallListRow"]>;
@@ -65,7 +66,7 @@ export const orders = {
   ],
 } as const;
 
-export function filterOf(part: Part, address: InAddress, prefs: Prefs, today: Day): Filter {
+export function filterOf(part: Part, address: InAddress, prefs: Prefs, today: Day, usualClinic: Chosen = null): Filter {
   const usual = usualDays(part, prefs, today);
   const day = (text: string | undefined, other: Day | null) => (isDay(text) ? text : text === none ? null : other);
   const choices: readonly { value: string }[] = part === "reminded" ? [] : orders[part];
@@ -74,7 +75,7 @@ export function filterOf(part: Part, address: InAddress, prefs: Prefs, today: Da
     from: day(address.from, usual.from),
     to: day(address.to, usual.to),
     provider: numberIn(address.provider),
-    clinic: numberIn(address.clinic),
+    clinic: clinicIn(address.clinic, prefs, usualClinic),
     site: numberIn(address.site),
     types: (address.types ?? "").split(",").flatMap((text) => numberIn(text) ?? []),
     count: numberIn(address.count),
@@ -87,8 +88,14 @@ export function filterOf(part: Part, address: InAddress, prefs: Prefs, today: Da
   };
 }
 
-export function addressFor(part: Part, filter: Filter, prefs: Prefs, today: Day): InAddress {
-  const usual = filterOf(part, {}, prefs, today);
+export function addressFor(
+  part: Part,
+  filter: Filter,
+  prefs: Prefs,
+  today: Day,
+  usualClinic: Chosen = null,
+): InAddress {
+  const usual = filterOf(part, {}, prefs, today, usualClinic);
   const day = (value: Day | null, other: Day | null) => (value === other ? undefined : (value ?? none));
   const number = (value: number | null) => (value === null ? undefined : String(value));
   const flag = (is: boolean) => (is ? "1" : undefined);
@@ -96,7 +103,7 @@ export function addressFor(part: Part, filter: Filter, prefs: Prefs, today: Day)
     from: day(filter.from, usual.from),
     to: day(filter.to, usual.to),
     provider: number(filter.provider),
-    clinic: number(filter.clinic),
+    clinic: clinicText(filter.clinic, usualClinic),
     site: number(filter.site),
     types: filter.types.join(",") || undefined,
     count: number(filter.count),
@@ -108,8 +115,8 @@ export function addressFor(part: Part, filter: Filter, prefs: Prefs, today: Day)
     inactive: flag(filter.hasInactive),
   };
 }
-export const countOf = (part: Part, filter: Filter, prefs: Prefs, today: Day): number =>
-  Object.entries(addressFor(part, filter, prefs, today)).filter(
+export const countOf = (part: Part, filter: Filter, prefs: Prefs, today: Day, usualClinic: Chosen = null): number =>
+  Object.entries(addressFor(part, filter, prefs, today, usualClinic)).filter(
     ([name, value]) => value !== undefined && name !== "order",
   ).length;
 

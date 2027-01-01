@@ -8,6 +8,7 @@ import { DateField } from "../../../ui/DateField";
 import { CheckField, ChoiceField, Fields, TextField } from "../../../ui/Field";
 import { Panel } from "../../../ui/Panel";
 import { PickField, PickManyField } from "../../../ui/PickField";
+import { ClinicFilter } from "../clinicFilter";
 import { providerChoices } from "../providers";
 import { type Filter, type List, listNames, type Status, statusNames } from "./rows";
 
@@ -82,24 +83,12 @@ export function FilterPanel({
           choices={providerChoices(lists?.Providers ?? [])}
           onChange={(provider) => change({ provider })}
         />
-        {clinics?.isOn && (
-          <PickField
-            label="Clinic"
-            none="All"
-            canBeNone
-            value={filter.clinic}
-            choices={[
-              ...(clinics.may(0) ? [{ value: 0, text: "Unassigned" }] : []),
-              ...clinics.rows(filter.clinic).map((one) => ({
-                value: one.ClinicNum,
-                text: one.Description,
-                short: one.Abbr,
-                isHidden: one.IsHidden,
-              })),
-            ]}
-            onChange={(clinic) => change({ clinic })}
-          />
-        )}
+        <ClinicFilter
+          clinics={clinics}
+          prefs={lists?.Prefs ?? []}
+          value={filter.clinic}
+          onChange={(clinic) => change({ clinic })}
+        />
         {lists && !on("EasyHidePublicHealth") && lists.Sites.length > 0 && (
           <PickField
             label="Site"
