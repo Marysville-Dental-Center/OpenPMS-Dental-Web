@@ -187,6 +187,19 @@ export function overNewer(
   ];
 }
 
+/** Whether somebody else has changed or deleted an observation that I have changed too. */
+export const isOverTheirs = (
+  rows: readonly ObservationRow[],
+  base: readonly Observation[],
+  current: readonly Observation[],
+): boolean =>
+  rows.some(({ stored, changes }) => {
+    if (!stored || Object.keys(changes).length === 0) return false;
+    const of = (all: readonly Observation[]) =>
+      JSON.stringify(all.find((one) => one.VaccineObsNum === stored.VaccineObsNum));
+    return of(base) !== of(current);
+  });
+
 /** "Group 1" where there are several in it; nothing for one on its own. */
 export function groupNames(rows: readonly ObservationRow[]): readonly string[] {
   const shared = [...new Set(rows.map((one) => one.group))].filter(

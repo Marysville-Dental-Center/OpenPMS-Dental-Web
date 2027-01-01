@@ -3,7 +3,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
-import { type Asked, open, refuse } from "../testing";
+import { type Asked, colleague, open, refuse, savedByColleague } from "../testing";
 
 giveSizes();
 afterEach(() => vi.unstubAllGlobals());
@@ -167,6 +167,27 @@ test("a save that comes too late keeps what was typed, and goes with the new ver
   await waitFor(() => expect(of("POST /vaccinepats/Save")).toHaveLength(2));
 });
 
+test("a vaccine that was read again while one typed is saved with the version over which one began", async () => {
+  const { of } = open("/patients/912/ehr");
+  const edit = await openRecord(/Sample flu vaccine/, "Vaccine Edit", "Lot Number");
+  type(edit.getByLabelText("Lot Number"), "EX-80");
+  const [first] = of("GET /vaccinepats/1/Whole");
+  expect(first).toBeTruthy();
+  const { VaccinePatNum, Observations } = await (await fetch("/api/v1/vaccinepats/1/Whole", {})).json();
+  const kept = Observations.map(({ VaccineObsNum }: { VaccineObsNum: number }) => ({ VaccineObsNum }));
+  const theirs = { VaccinePatNum, Note: "Theirs", Observations: kept };
+  await savedByColleague("/vaccinepats/1/Whole", "/vaccinepats/Save", theirs, "POST");
+  const reads = of("GET /vaccinepats/1/Whole").length;
+  colleague("vaccinepat.updated");
+  await waitFor(() => expect(of("GET /vaccinepats/1/Whole").length).toBeGreaterThan(reads));
+  await press("Save", edit);
+  await edit.findByText(/Someone else changed this just now/);
+  expect((edit.getByLabelText("Lot Number") as HTMLInputElement).value).toBe("EX-80");
+  await press("Save", edit);
+  await waitFor(() => expect(of("POST /vaccinepats/Save")).toHaveLength(3));
+  expect(of("POST /vaccinepats/Save")[2]?.body.Note).toBeUndefined();
+});
+
 test("whether the patient allows exporting is saved with its version", async () => {
   const { of } = open("/patients/912/ehr");
   const field = await screen.findByLabelText("Patient allows exporting to other EHRs");
@@ -254,6 +275,25 @@ test("an amendment: what is missing, without dates of its own, and its scan afte
   const about = JSON.parse(await (scan as Asked).body.get("Scan").text());
   expect(about.Extension).toBe(".pdf");
   expect(about.Sha256).toMatch(/^[0-9a-f]{64}$/);
+});
+
+test("a scan goes with the version to which it was chosen, and not over a colleague's", async () => {
+  const { of } = open(at("amendments"));
+  const edit = await openRecord(/Made-up addition/, "Edit Amendment", "Source Name");
+  const file = new File(["%PDF-1.4 made up"], "request.pdf");
+  await act(
+    async () => void fireEvent.change(edit.getByLabelText("File of the request"), { target: { files: [file] } }),
+  );
+  await savedByColleague("/ehramendments/2", "/ehramendments/2", { Description: "Theirs" });
+  const reads = of("GET /ehramendments/2").length;
+  colleague("ehramendment.updated");
+  await waitFor(() => expect(of("GET /ehramendments/2").length).toBeGreaterThan(reads));
+  await press("Save", edit);
+  await screen.findByText(/The amendment is saved, but not its scan/);
+  const [one] = of("POST /ehramendments/2/File");
+  await press("Save", edit);
+  await waitFor(() => expect(of("POST /ehramendments/2/File")).toHaveLength(2));
+  expect(of("POST /ehramendments/2/File")[1]?.headers.get("If-Match")).not.toBe(one?.headers.get("If-Match"));
 });
 
 test("when only the scan fails the amendment isn't made twice", async () => {

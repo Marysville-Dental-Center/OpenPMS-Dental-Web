@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // For tests only: a panel as another module opens it, with the made-up letters of made-up/, and what it asked them.
-import { QueryClientProvider } from "@tanstack/react-query";
+import { type QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { act, cleanup, render } from "@testing-library/react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { vi } from "vitest";
 import { PracticeTime } from "../../app/clock";
-import { newMemory } from "../../app/data";
+import { newMemory, takeChange } from "../../app/data";
 import { NoticeProvider } from "../../app/notice";
 import { SidePanelProvider, useSidePanel } from "../../app/panel";
 import { SessionGate } from "../../app/session";
@@ -20,6 +20,13 @@ export interface Asked {
   headers: Headers;
   // biome-ignore lint/suspicious/noExplicitAny: what a page sends is looked at member by member
   body: any;
+}
+/** The same record saved by somebody else, with the version that is stored now. */
+export async function savedByColleague(read: string, save: string, body: object, method = "PUT"): Promise<void> {
+  const stored = await fetch(`/api/v1${read}`);
+  const headers = { "If-Match": stored.headers.get("ETag") ?? "" };
+  const { ok } = await fetch(`/api/v1${save}`, { method, headers, body: JSON.stringify(body) });
+  if (!ok) throw new Error("The colleague's save was refused");
 }
 class Refusal extends Error {
   constructor(
@@ -43,7 +50,10 @@ async function partsOf(form: FormData): Promise<object> {
 
 export const rights = ["ProcComplCreate", "ProcCompleteNote", "ChartModule"];
 type Show = (sidePanel: ReturnType<typeof useSidePanel>) => void;
+/** Of the person who is signed in. */
+let own: QueryClient | undefined;
 function Page({ show }: { show: Show }) {
+  own = useQueryClient();
   const sidePanel = useSidePanel();
   const first = useRef(show);
   // biome-ignore lint/correctness/useExhaustiveDependencies: it is opened once
@@ -164,5 +174,10 @@ export async function open(
   });
   const router = createRouter({ routeTree: root, history: createMemoryHistory({ initialEntries: ["/one"] }) });
   await act(async () => void render(<RouterProvider router={router as never} />));
-  return { asked, router, of: (name: string) => asked.filter((one) => one.name === name) };
+  /** A colleague has changed something, and the page reads it again in the background. */
+  const colleague = (Type: string) =>
+    act(
+      async () => own && takeChange(own, { EventNum: 1, Type, PatNum: 912, ServerDateTime: `${today}T09:08:00-08:00` }),
+    );
+  return { asked, router, colleague, of: (name: string) => asked.filter((one) => one.name === name) };
 }

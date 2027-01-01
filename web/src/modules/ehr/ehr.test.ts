@@ -4,6 +4,7 @@ import { duration } from "./Events";
 import {
   criterionText,
   groupNames,
+  isOverTheirs,
   lacksRequest,
   observationFault,
   observationRows,
@@ -58,6 +59,17 @@ test("a colleague's new observations join mine, and none is deleted unseen", () 
   expect(groupNames(now)).toEqual(["Group 1", "", "Group 1", ""]);
   // One that I took out stays out.
   expect(overNewer([first], base, [observation(1), observation(2)])).toHaveLength(1);
+});
+
+test("an observation that both have changed", () => {
+  const base = [observation(1), observation(2)];
+  const [first, second] = observationRows(base);
+  if (!first || !second) throw new Error("two");
+  const mine = [{ ...first, changes: { ValReported: "mine" } }, second];
+  const theirs = (at: number) => base.map((one, index) => (index === at ? { ...one, ValReported: "theirs" } : one));
+  expect([isOverTheirs(mine, base, theirs(0)), isOverTheirs(mine, base, theirs(1))]).toEqual([true, false]);
+  expect(isOverTheirs(mine, base, [observation(2)])).toBe(true);
+  expect(isOverTheirs(mine, base, structuredClone(base))).toBe(false);
 });
 
 test("what an observation lacks", () => {

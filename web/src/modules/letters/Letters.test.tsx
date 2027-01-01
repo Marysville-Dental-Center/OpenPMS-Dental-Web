@@ -4,7 +4,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 import Letters from "./panels/letters";
-import { type Asked, open, refuse } from "./testing";
+import { type Asked, open, refuse, savedByColleague } from "./testing";
 
 giveSizes();
 let downloads: string[];
@@ -220,6 +220,21 @@ test("a description is saved with the version it was read in", async () => {
   expect(one?.body).toEqual({ Description: "To Dr. Pattern" });
   expect(one?.headers.get("If-Match")).toBe('"1"');
   await shows("The chart letter is saved.");
+});
+
+test("a letter that a colleague has changed is signed only by somebody who has seen it", async () => {
+  const { of, colleague } = await start({ DocNum: 7801 });
+  await shows("Chart Letter Properties");
+  await press("Clear");
+  await savedByColleague("/documents/7801/ChartLetter", "/documents/7801/ChartLetter", { Description: "Theirs" });
+  await colleague("document.updated");
+  await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>("Description").value).toBe("Theirs"));
+  await press("Save");
+  await shows(/Someone else changed this letter just now/);
+  expect(of("PUT /documents/7801/ChartLetter")).toHaveLength(1);
+  await press("Clear");
+  await press("Save");
+  await waitFor(() => expect(of("PUT /documents/7801/ChartLetter")[1]?.body).toEqual({ Clear: true }));
 });
 
 test("a file that was changed outside is said, and goes into the log once", async () => {

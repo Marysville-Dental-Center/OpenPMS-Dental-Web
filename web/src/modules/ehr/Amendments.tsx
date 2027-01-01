@@ -21,6 +21,13 @@ import { PartCard } from "./PartCard";
 import { NotYet, RecordPanel } from "./RecordPanel";
 import { wordsFor } from "./words";
 
+/** A scan that waits for Save, with the version of the amendment to which it was chosen. */
+interface Chosen {
+  name: string;
+  Body: Promise<FormData | null>;
+  etag: string | null | undefined;
+}
+
 const title = "Edit Amendment";
 const none: readonly Amendment[] = [];
 const states = [
@@ -113,7 +120,7 @@ function AmendmentPanel({
   const attach = useSave("saveEhrAmendmentFile");
   const detach = useSave("deleteEhrAmendmentFile");
   const input = useRef<HTMLInputElement>(null);
-  const [chosen, setChosen] = useState<{ name: string; Body: Promise<FormData | null> } | null>(null);
+  const [chosen, setChosen] = useState<Chosen | null>(null);
   const [isShown, setShown] = useState(false);
   const [trouble, setTrouble] = useState("");
   const one = answer.data?.data;
@@ -176,9 +183,12 @@ function AmendmentPanel({
         if (!chosen) return null;
         const { EhrAmendmentNum: stored = 0 } = saved.data as Amendment;
         const Body = await chosen.Body;
-        // newest: the answer of the save just before
-        const sent = Body && (await attach.save({ Path: { EhrAmendmentNum: stored }, Body }, { etag: saved.etag }));
+        // Alone, the file goes with the version to which it was chosen: a colleague may have put in another one since.
+        const etag = saved.data === one ? (chosen.etag ?? saved.etag) : saved.etag;
+        const sent = Body && (await attach.save({ Path: { EhrAmendmentNum: stored }, Body }, { etag }));
         if (sent?.ok) return null;
+        // Somebody has been told what is there now: saving again is meant for that.
+        setChosen({ ...chosen, etag: undefined });
         const why = sent ? wordsFor(sent.error) : "The file can't be read. Choose it again.";
         setTrouble(`The amendment is saved, but not its scan. ${why}`);
         // From now on it is no new one, or saving again would make a second.
@@ -268,7 +278,9 @@ function AmendmentPanel({
                 accept=".pdf,.jpg,.jpeg,.png"
                 onChange={(event) => {
                   const file = event.target.files?.[0];
-                  if (file) setChosen({ name: file.name, Body: scanForm(file).catch(() => null) });
+                  // newest: it is kept with the file from the moment when that is chosen
+                  if (file)
+                    setChosen({ name: file.name, Body: scanForm(file).catch(() => null), etag: answer.data?.etag });
                   event.target.value = "";
                 }}
               />

@@ -3,7 +3,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
-import { open, refuse } from "../testing";
+import { colleague, open, refuse } from "../testing";
 
 giveSizes();
 afterEach(() => vi.unstubAllGlobals());
@@ -160,6 +160,28 @@ test("somebody else changed it: what one typed stays, and a person saves again",
   await press("Save");
   await screen.findByText("The lab case is saved.");
   expect(of("POST /labcases/Save")).toHaveLength(2);
+});
+
+test("a case that was read again while one typed is saved with the version over which one began", async () => {
+  const { of } = open("/lab-cases/2");
+  await screen.findByRole("region", { name: "Order" });
+  const { LabCase } = await (await fetch("/api/v1/labcases/2/Edit", {})).json();
+  type(screen.getByLabelText("Instructions"), "Mine");
+  const headers = { "If-Match": LabCase.ETag };
+  const Products = LabCase.Products.map(({ LabCaseProductNum }: { LabCaseProductNum: number }) => ({
+    LabCaseProductNum,
+  }));
+  const body = JSON.stringify({ LabCaseNum: 2, Instructions: "Theirs", Products });
+  expect((await fetch("/api/v1/labcases/Save", { method: "POST", headers, body })).ok).toBe(true);
+  const reads = of("GET /labcases/2/Edit").length;
+  colleague("labcase.updated", LabCase.PatNum);
+  await waitFor(() => expect(of("GET /labcases/2/Edit").length).toBeGreaterThan(reads));
+  await press("Save");
+  expect((await screen.findByRole("alert")).textContent).toContain("Someone else changed the same thing just now");
+  expect(of("POST /labcases/Save")[1]?.headers.get("If-Match")).toBe(LabCase.ETag);
+  expect((screen.getByLabelText("Instructions") as HTMLTextAreaElement).value).toBe("Mine");
+  await press("Save");
+  await screen.findByText("The lab case is saved.");
 });
 
 test("Delete: refused beforehand with a slip, asked about without one", async () => {

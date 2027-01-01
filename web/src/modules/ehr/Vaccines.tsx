@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Vaccines: what the patient was given, or why not, with the observations about it. A vaccine and its observations are one save.
 import { useState } from "react";
+import { ApiError } from "../../api/client";
 import { useInPractice, useNow, useTimeAt } from "../../app/clock";
 import { useApi } from "../../app/data";
 import { prefOf, useLists } from "../../app/lists";
@@ -23,6 +24,7 @@ import {
   codeSystems,
   completions,
   groupNames,
+  isOverTheirs,
   type Observation,
   type ObservationRow,
   observationFault,
@@ -247,7 +249,13 @@ function VaccinePanel({
             mine.AdministeredAmt && !/^\d*\.?\d+$/.test(mine.AdministeredAmt) ? "Please enter a valid amount." : null,
         };
       }}
-      send={(mine, changes, etag) => {
+      send={async (mine, changes, etag) => {
+        if (kept && isOverTheirs(kept.rows, kept.base, current)) {
+          // Said once, as a refusal. What stands here then lies over theirs, and goes when somebody saves it again.
+          setKept(rows);
+          const problem = { type: "", title: "Changed", status: 412, code: "precondition_failed" };
+          return { ok: false, error: new ApiError(problem, null) };
+        }
         const { AdministeredAmt, ...others } = isNew ? mine : changes;
         // One that isn't administered has no vaccine.
         const isGiven = mine.CompletionStatus !== "NotAdministered";

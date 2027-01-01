@@ -125,6 +125,8 @@ function Shown({
   const { save: note } = useSave("logChartLetterMismatch");
   const [strokes, setStrokes] = useState<readonly Stroke[]>([]);
   const [isCleared, setCleared] = useState(false);
+  /** The letter as it was when somebody began to sign, or took the signature away. */
+  const signed = useRef(etag);
   const [isBusy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const sent = useRef<{ file: File; form: Promise<FormData> } | null>(null);
@@ -176,6 +178,12 @@ function Shown({
       );
       return false;
     }
+    if (signature && signed.current !== etag) {
+      setStrokes([]);
+      setCleared(false);
+      form.say("Someone else changed this letter just now. Look at it, and then sign it again.");
+      return false;
+    }
     const isDone = signature
       ? await form.sendWith((changes, version) =>
           change(
@@ -202,6 +210,10 @@ function Shown({
     void reread();
     tell({ kind: "done", text: "The chart letter is saved." });
     return true;
+  };
+  const clear = () => {
+    signed.current = etag;
+    setCleared(true);
   };
   const erase = async () => {
     const isYes = await askFirst({
@@ -344,11 +356,12 @@ function Shown({
             label={`Signer: ${User.UserName}`}
             strokes={strokes}
             onChange={(next) => {
+              if (!signature) signed.current = etag;
               setStrokes(next);
               setCleared(false);
             }}
             about={about}
-            onClear={letter.IsSigned && !isLocked ? () => setCleared(true) : undefined}
+            onClear={letter.IsSigned && !isLocked ? clear : undefined}
             why={why}
           />
           <p className={styles.quiet}>Any new version of the letter clears the signature.</p>
