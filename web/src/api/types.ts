@@ -450,6 +450,13 @@ export interface Schemas {
   GrowthBehaviorEnum: "None" | "DownLocal" | "DownGlobal" | "FillRightDown" | "FillDown" | "FillRight" | "FillDownFitColumns";
   Guardian: { GuardianNum?: number; PatNumChild?: number | null; PatNumGuardian?: number | null; Relationship?: Schemas["GuardianRelationship"]; IsGuardian?: boolean };
   GuardianRelationship: "None" | "Mother" | "Stepfather" | "Stepmother" | "Grandfather" | "Grandmother" | "Father" | "Brother" | "CareGiver" | "FosterChild" | "Guardian" | "Grandparent" | "Other" | "Parent" | "Stepchild" | "Self" | "Sibling" | "Sister" | "Spouse" | "Child" | "LifePartner" | "Friend" | "Grandchild" | "Sitter";
+  HealthImportAllergy: { Do: "Add" | "Stop" | "Reactivate"; AllergyNum?: number | null; AllergyDefNum?: number | null; RxCui?: number | null; Name?: string; Unlisted?: Schemas["HealthImportUnlisted"] };
+  HealthImportDone: { Result: "Added" | "Stopped" | "Reactivated" | "NoteSet" | "Updated" | "AlreadyThere" | "LeftOut"; Key?: number | null };
+  HealthImportMedication: { Do: "Add" | "Stop" | "Reactivate" | "SetNote"; MedicationPatNum?: number | null; MedicationNum?: number | null; RxCui?: number | null; Name?: string; Text?: string };
+  HealthImportProblem: { Do: "Add" | "Stop" | "Reactivate" | "SetNote" | "SetFromMessage"; DiseaseNum?: number | null; DiseaseDefNum?: number | null; SnomedCode?: string; Name?: string; Text?: string; KeepDateStop?: boolean; DateStart?: string | null; DateStop?: string | null; ExternalRoot?: string; ExternalId?: string; Unlisted?: Schemas["HealthImportUnlisted"] };
+  HealthImportResult: { Allergies: Array<Schemas["HealthImportDone"]>; Problems: Array<Schemas["HealthImportDone"]>; Medications: Array<Schemas["HealthImportDone"]>; VitalsignNum?: number | null; VitalsAlreadyThere: boolean; Changes: Array<string>; NotImported: Array<string> };
+  HealthImportUnlisted: "Other" | "Definition" | "LeaveOut";
+  HealthImportVitals: { DateTaken: string; Height?: number | null; Weight?: number | null; BpSystolic?: number | null; BpDiastolic?: number | null; Pulse?: number | null };
   HideInFlags: "None" | "EmailInbox" | "ApptEdit" | "ChartProgNotes" | "AccountProgNotes" | "AccountCommLog";
   Icd10: { Icd10Num?: number; Icd10Code?: string; Description?: string; IsCode?: string };
   Icd10List: { Items: Array<Schemas["Icd10"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
@@ -626,6 +633,9 @@ export interface Schemas {
   PatientEditWindow: (Schemas["PatientEdit"]) & ({ RaceNames: Array<{ CdcrecCode: string; Description: string; HeirarchicalCode: string }>; Family: Schemas["PatientFamily"]; MemberFacts: Array<Schemas["PatientMemberFacts"]>; OtherPatients: Array<Schemas["PatientNames"]>; RefAttaches: Array<Schemas["RefAttach"]>; Covers: Schemas["Covers"] });
   PatientFamily: { Guarantor: number; SuperFamily?: number | null; Members: Array<Schemas["Patient"]>; SuperFamilyGuarantors?: Array<Schemas["PatientSimple"]> };
   PatientFieldShown: { SSN?: string; Birthdate?: string };
+  PatientFormImport: { Source: "Sheet" | "EForm" | "EFormAuto"; SheetNum?: number | null; EFormNum?: number | null; Patient?: Schemas["PatientUpdate"]; Note?: { ICEName?: string; ICEPhone?: string }; IsImported?: boolean; IsAddressSameForFamily?: boolean; PatFields?: Array<{ FieldName: string; FieldValue: string }>; ReferralNum?: number | null; OtherChanges?: Array<{ Field: string; From: string; To: string }>; Health?: { Allergies?: Array<Schemas["HealthImportAllergy"]>; Problems?: Array<Schemas["HealthImportProblem"]>; Medications?: Array<Schemas["HealthImportMedication"]>; Vitals?: Schemas["HealthImportVitals"] } };
+  PatientFormImportWindow: { PatNum: number; Patient: { PatStatus: Schemas["PatientStatus"]; LName: string; FName: string; MiddleI: string; Preferred: string; Gender: Schemas["PatientGender"]; Position: Schemas["PatientPosition"]; Birthdate?: string | null; SSN: string; WkPhone: string; WirelessPhone: string; Email: string; PreferContactMethod: Schemas["ContactMethod"]; PreferConfirmMethod: Schemas["ContactMethod"]; PreferRecallMethod: Schemas["ContactMethod"]; StudentStatus: string; Address: string; Address2: string; City: string; State: string; Zip: string; HmPhone: string }; SSNDiffers?: boolean; BirthdateDiffers?: boolean; Note: { ICEName: string; ICEPhone: string }; IsAddressSameForFamily: boolean; Members: Array<(Schemas["PatientNames"]) & ({ PatStatus: Schemas["PatientStatus"] })>; OtherPatients: Array<Schemas["PatientNames"]>; Coverages: Array<{ PatPlanNum: number; Ordinal: number; Relationship: Schemas["Relat"]; InsSubNum: number | null; Subscriber: number | null; SubscriberID: string; PlanNum: number | null; GroupName: string; GroupNum: string; CarrierNum: number | null; CarrierName: string; CarrierPhone: string; EmployerNum: number | null; EmployerName: string }>; InsPendings: Array<Schemas["InsPending"]>; InsuranceCards: Array<{ DocNum: number; ImageCaptureType: "PrimaryInsFront" | "PrimaryInsBack" | "SecondaryInsFront" | "SecondaryInsBack"; DateCreated: string | null; Read: { SubscriberName: string; SubscriberID: string; CarrierName: string; CarrierPhone: string; EmployerName: string; GroupNum: string } | null }>; Allergies: Array<{ AllergyNum: number; AllergyDefNum: number | null; Description: string | null; Reaction: string; IsActive: boolean; DateTStamp?: string | null }>; Problems: Array<{ DiseaseNum: number; DiseaseDefNum: number | null; Description: string | null; PatNote: string; ProbStatus: Schemas["ProblemStatus"]; IsActive: boolean; DateTStamp?: string | null }>; Medications: Array<{ MedicationPatNum: number; MedicationNum: number | null; MedName: string; GenericName: string | null; PatNote: string; DateStart: string | null; DateStop: string | null; RxCui: number | null; IsActive: boolean; DateTStamp?: string | null }>; ReferredFrom: { RefAttachNum: number; ReferralNum: number } | null; PatFields: Array<{ PatFieldNum: number; FieldName: string; FieldValue: string }>; Vitalsign: { VitalsignNum: number; DateTaken: string | null; Height: number | null; Weight: number | null; BpSystolic: number | null; BpDiastolic: number | null; Pulse: number | null } | null; Covers: Schemas["Covers"] };
+  PatientFormImported: { PatNum: number; Changed: Array<string>; IsEmailLeftOut: boolean; IsReferralAttached: boolean; MembersChanged: Array<number>; Health?: Schemas["HealthImportResult"] };
   PatientFormRow: { SheetNum?: number; EFormNum?: number; DocNum?: number; DateTime: string | null; Description: string; DateTEdited: string | null; DateTimeSubmitted?: string | null; SheetType?: Schemas["SheetTypeEnum"]; ShowInTerminal?: number; IsWebForm?: boolean; Status?: Schemas["EnumEFormStatus"]; IsImported?: boolean; DocCategory?: number | null; IsSigned?: boolean };
   PatientForms: { PatNum: number; Forms: Array<Schemas["PatientFormRow"]>; Covers: Schemas["Covers"] };
   PatientGender: "Male" | "Female" | "Unknown" | "Other";
@@ -864,9 +874,9 @@ export interface Schemas {
   SheetSignatureState: { SheetFieldNum: number; IsSigned: boolean; Valid: boolean | null };
   SheetTypeEnum: "LabelPatient" | "LabelCarrier" | "LabelReferral" | "ReferralSlip" | "LabelAppointment" | "Rx" | "Consent" | "PatientLetter" | "ReferralLetter" | "PatientForm" | "RoutingSlip" | "MedicalHistory" | "LabSlip" | "ExamSheet" | "DepositSlip" | "Statement" | "MedLabResults" | "TreatmentPlan" | "Screening" | "PaymentPlan" | "RxMulti" | "ERA" | "ERAGridHeader" | "RxInstruction" | "PatientDashboard" | "PatientDashboardWidget" | "ChartModule" | "None" | "Check";
   SheetUpdate: { SheetType?: Schemas["SheetTypeEnum"]; PatNum?: number | null; DateTimeSheet?: string | null; FontSize?: number; FontName?: string; Width?: number; Height?: number; IsLandscape?: boolean; InternalNote?: string; Description?: string; ShowInTerminal?: number; IsWebForm?: boolean; IsMultiPage?: boolean; IsDeleted?: boolean; SheetDefNum?: number | null; DocNum?: number | null; ClinicNum?: number | null; DateTSheetEdited?: string | null; HasMobileLayout?: boolean; RevID?: number; WebFormSheetID?: number | null; DateTimeSubmitted?: string | null };
+  SheetWhole: { Sheet: Schemas["Sheet"]; Fields: Array<Schemas["SheetField"]>; Signatures: Array<Schemas["SheetSignatureState"]>; Grids?: Array<Schemas["SheetGrid"]>; Pictures?: Array<{ SheetFieldNum: number; DocNum?: number; MountNum?: number; Version?: string }>; LaboratoryEmail?: string };
   SheetsFill: { SheetDefNum?: number; BuiltIn?: "LabelPatientMail" | "LabelPatientLFAddress" | "LabelPatientLFChartNumber" | "LabelPatientLFPatNum" | "LabelPatientRadiograph" | "LabelText" | "LabelCarrier" | "LabelAppointment" | "Consent" | "PatientLetter" | "PatientLetterTxFinder" | "PatientRegistration" | "FinancialAgreement" | "HIPAA" | "COVID19" | "RoutingSlip" | "MedicalHist" | "ExamSheet"; AptNums?: Array<number>; CarrierNums?: Array<number>; PatNums?: Array<number>; ClinicNum?: number | null };
   SheetsFilled: { Sheets: Array<{ RecordNum: number; Sheet: Schemas["Sheet"]; Fields: Array<Schemas["SheetField"]>; Grids: Array<Schemas["SheetGrid"]> }>; LeftOut: Array<number> };
-  SheetWhole: { Sheet: Schemas["Sheet"]; Fields: Array<Schemas["SheetField"]>; Signatures: Array<Schemas["SheetSignatureState"]>; Grids?: Array<Schemas["SheetGrid"]>; Pictures?: Array<{ SheetFieldNum: number; DocNum?: number; MountNum?: number; Version?: string }>; LaboratoryEmail?: string };
   Site: { SiteNum?: number; Description?: string; Note?: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string; ProvNum?: number | null; PlaceService?: Schemas["PlaceOfService"] };
   SiteList: { Items: Array<Schemas["Site"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   Snomed: { SnomedNum?: number; SnomedCode?: string; Description?: string };
@@ -1357,6 +1367,7 @@ export interface Operations {
   getPatientAppointments: { Path: { PatNum: number }; Query?: { WithOpenTasks?: boolean }; Answer: Schemas["PatientAppointments"] };
   getPatientEdit: { Path: { PatNum: number }; Answer: Schemas["PatientEditWindow"] };
   getPatientFamily: { Path: { PatNum: number }; Answer: Schemas["PatientFamily"] };
+  getPatientFormImport: { Path: { PatNum: number }; Query?: { SheetNum?: number; EFormNum?: number }; Answer: Schemas["PatientFormImportWindow"] };
   getPatientForms: { Path: { PatNum: number }; Answer: Schemas["PatientForms"] };
   getPatientInsuranceSummary: { Query: { PatNum: number; AsOf?: string }; Answer: Schemas["PatPlanSummary"] };
   getPatientReferrals: { Path: { PatNum: number }; Answer: Schemas["PatientReferrals"] };
@@ -1417,6 +1428,7 @@ export interface Operations {
   handleCommInboxContact: { Path: { ContactNum: number }; Body: { InboxItemNums: Array<number>; Note: string; SeenAt: string; ReadAt?: string }; Answer: Schemas["CommInboxItemList"] };
   hideUnusedFeeScheds: { Answer: Schemas["FeeSchedCount"] };
   importInsPlanMember: { Body: { PatNum: number; CarrierName: string; TIN?: string; SubscriberID: string; GroupNum?: string; Relationship: Schemas["Relat"]; ReleaseInfo?: boolean; MedicarePart?: "A" | "B" | null; EmployerNum?: number | null; Coverages: Array<{ DateEffective?: string | null; DateTerm?: string | null; IsDropped?: boolean }>; DropOthers?: boolean }; Answer: Schemas["InsPlanMemberImport"] };
+  importPatientForm: { Path: { PatNum: number }; Body: Schemas["PatientFormImport"]; Answer: Schemas["PatientFormImported"] };
   importXChargeTransactions: { Body: { Rows: Array<Schemas["XChargeReportRow"]> }; Answer: Schemas["XChargeRowsImported"] };
   invalidateProcedure: { Path: { ProcNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   linkCommContactPatient: { Path: { ContactNum: number }; Body: { PatNum: number; SetGuarantor?: boolean }; Answer: Schemas["CommContact"] };
@@ -2013,6 +2025,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getPatientAppointments: ["GET", "/patients/{PatNum}/AppointmentsShown"],
   getPatientEdit: ["GET", "/patients/{PatNum}/Edit"],
   getPatientFamily: ["GET", "/patients/{PatNum}/Family"],
+  getPatientFormImport: ["GET", "/patients/{PatNum}/FormImport"],
   getPatientForms: ["GET", "/patients/{PatNum}/Forms"],
   getPatientInsuranceSummary: ["GET", "/patplans/Summary"],
   getPatientReferrals: ["GET", "/patients/{PatNum}/Referrals"],
@@ -2073,6 +2086,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   handleCommInboxContact: ["POST", "/comm/inbox/{ContactNum}/Handle"],
   hideUnusedFeeScheds: ["POST", "/feescheds/HideUnused"],
   importInsPlanMember: ["POST", "/insplans/ImportMember"],
+  importPatientForm: ["POST", "/patients/{PatNum}/ImportForm"],
   importXChargeTransactions: ["POST", "/xchargetransactions/Import"],
   invalidateProcedure: ["POST", "/procedurelogs/{ProcNum}/Invalidate"],
   linkCommContactPatient: ["POST", "/comm/contacts/{ContactNum}/LinkPatient"],

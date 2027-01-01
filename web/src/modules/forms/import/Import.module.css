@@ -1,0 +1,156 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The lines of a form beside the chart. They scroll in their frame, below a head that stays. */
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 0 var(--page-side) var(--space-6);
+}
+
+.back {
+  color: var(--text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.back:hover,
+.choose {
+  color: var(--accent);
+}
+
+.bars {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.bars:not(:empty) {
+  margin-bottom: var(--space-3);
+}
+
+.frame {
+  flex: 0 1 auto;
+  min-height: 11rem;
+  overflow: auto;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: left;
+}
+
+.table th,
+.table td {
+  height: var(--row);
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--stroke);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.table th {
+  font-weight: inherit;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+}
+
+.table .section th {
+  background: var(--surface);
+  font-weight: var(--bold);
+}
+
+.ticked {
+  background: var(--accent-subtle);
+}
+
+.none,
+.hint {
+  color: var(--text-secondary);
+}
+
+.hint {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-small);
+}
+
+/* As the text beside it, until the mouse or the keyboard is there */
+.value {
+  min-height: var(--control);
+  margin: 0 calc(var(--space-2) * -1);
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--corner-field);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.value:hover {
+  border-color: var(--stroke-strong);
+  background: var(--surface-raised);
+}
+
+.isNew {
+  font-weight: var(--bold);
+}
+
+.fault {
+  color: var(--danger);
+  font-weight: var(--bold);
+}
+
+.field {
+  margin: 0 calc(var(--space-2) * -1);
+}
+
+.masked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+}
+
+.table .box {
+  text-align: center;
+}
+
+.table thead th:last-child {
+  width: 6.5rem;
+  text-align: center;
+}
+
+/* The whole cell is there for a finger */
+.box label {
+  display: grid;
+  place-items: center;
+  min-height: var(--control);
+  cursor: pointer;
+}
+
+.box input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.box input[aria-disabled] {
+  opacity: 0.4;
+}

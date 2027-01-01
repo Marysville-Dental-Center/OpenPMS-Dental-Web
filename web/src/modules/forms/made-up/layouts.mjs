@@ -104,6 +104,58 @@ const registration = () => [
   words(70, 299, 730, "I have read the privacy notice of the practice."),
 ];
 
+/** The names of these fields are those that an import knows. */
+const patientForm = () => [
+  words(50, 50, 750, "Patient Form", { FontSize: 16, FontIsBold: true, TextAlign: "Center", Height: 28 }),
+  ...[
+    ["Last name", "LName"],
+    ["First name", "FName"],
+    ["Birthdate", "Birthdate"],
+    ["Social Security number", "SSN"],
+    ["Mobile phone", "WirelessPhone"],
+    ["E-mail", "Email"],
+    ["Who sent you?", "referredFrom"],
+    ["In an emergency we call", "ICEName"],
+    ["Their phone", "ICEPhone"],
+    ["Address", "Address"],
+    ["City", "City"],
+    ["State", "State"],
+    ["Zip", "Zip"],
+    ["Home phone", "HmPhone"],
+    ["Insurance", "ins1CarrierName"],
+    ["Number of the insured", "ins1SubscriberID"],
+  ].flatMap(([text, name], at) => [words(50, 110 + at * 35, 220, text), ...input(280, 110 + at * 35, 520, name)]),
+  words(50, 680, 220, "How shall we reach you?"),
+  ...["TextMessage", "Email"].flatMap((RadioButtonValue, at) => [
+    box(280 + at * 110, 681, { FieldName: "PreferContactMethod", RadioButtonGroup: "Contact", RadioButtonValue }),
+    words(300 + at * 110, 680, 80, ["Text", "E-mail"][at]),
+  ]),
+  box(50, 715, { FieldName: "addressAndHmPhoneIsSameEntireFamily", RadioButtonValue: "X" }),
+  words(70, 714, 730, "The address is the same for the entire family."),
+];
+
+const yesNoOf = (y, text, FieldName) => [
+  ...(text ? [words(50, y, 240, text)] : []),
+  ...["Y", "N"].flatMap((RadioButtonValue, at) => [
+    box(300 + at * 55, y + 1, { FieldName, RadioButtonGroup: FieldName, RadioButtonValue }),
+    words(317 + at * 55, y, 34, ["Yes", "No"][at]),
+  ]),
+];
+const history = () => [
+  words(50, 50, 750, "Medical History Update", { FontSize: 16, FontIsBold: true, TextAlign: "Center", Height: 28 }),
+  words(50, 110, 750, "Are you allergic to", { FontIsBold: true }),
+  ...yesNoOf(140, "Made-up pills", "allergy:Made-up pills"),
+  ...yesNoOf(170, "Made-up latex", "allergy:Made-up latex"),
+  words(50, 215, 750, "Do you still take", { FontIsBold: true }),
+  field("OutputText", 50, 245, 240, 17, { FieldName: "inputMed1" }),
+  ...yesNoOf(245, "", "checkMed1"),
+  words(50, 280, 60, "Also"),
+  ...input(120, 280, 400, "inputMed2"),
+  words(50, 325, 750, "Do you have", { FontIsBold: true }),
+  ...yesNoOf(355, "Made-up asthma", "problem:Made-up asthma"),
+  ...yesNoOf(385, "Diabetes", "problem:Diabetes"),
+];
+
 const consent = () => [
   words(50, 50, 750, "Sample consent", { FontSize: 16, FontIsBold: true, TextAlign: "Center", Height: 28 }),
   words(50, 110, 750, "I, [nameFL], agree to the treatment that is planned for [apptDateMonthSpelled]:"),
@@ -140,6 +192,8 @@ const layout = (SheetDefNum, Description, SheetType, fields) => ({
 export const layouts = [
   layout(701, "Medical History", "MedicalHistory", medical),
   layout(702, "Registration", "PatientForm", registration),
+  layout(703, "Patient Form", "PatientForm", patientForm),
+  layout(704, "Medical History Update", "MedicalHistory", history),
   layout(71, "Sample consent", "Consent", consent),
   layout(72, "Example consent", "Consent", consent),
 ];

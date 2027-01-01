@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A patient's sheets, eForms and scanned forms (docs/pages/patient-forms.md).
 import { useRouter } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useAddress } from "../../app/address";
 import type { PageProps } from "../../app/built";
 import { useApi } from "../../app/data";
 import { defsOf, useLists } from "../../app/lists";
@@ -22,6 +23,7 @@ import { Empty, Failed, Loading } from "../../ui/States";
 import { AddEForm } from "./AddEForm";
 import { AddSheet } from "./AddSheet";
 import styles from "./Forms.module.css";
+import { ImportSheet } from "./import/ImportSheet";
 import { later, notYet } from "./later";
 import {
   addressOf,
@@ -88,7 +90,16 @@ function OfPatient({ PatNum }: { PatNum: number }) {
   const rows = answer.data?.data.Forms;
   const shown = useMemo(() => shownOf(rows ?? [], view), [rows, view]);
 
-  const go = (address: string) => history.push(address);
+  const [address, setAddress] = useAddress();
+  const SheetNum = /^[1-9]\d{0,15}$/.test(address.Import ?? "") ? Number(address.Import) : null;
+  const importOf = useCallback(
+    (Import: number | undefined) => setAddress({ Import: Import?.toString() }),
+    [setAddress],
+  );
+  // Back doesn't lead to an import that is done.
+  const endImport = () => setAddress({ Import: undefined }, { replace: true });
+
+  const go = (to: string) => history.push(to);
   const columns = useMemo((): readonly Column<FormRow>[] => {
     const categories = new Map(
       defsOf(lists?.Defs ?? [], "ImageCats", { withHidden: true }).map((def) => [def.DefNum, def.ItemName]),
@@ -159,19 +170,25 @@ function OfPatient({ PatNum }: { PatNum: number }) {
         show: (row) =>
           awaitsImport(row) && (
             <span className={styles.inRow}>
-              <Button why={notYet}>Import</Button>
+              <Button why={row.SheetNum ? undefined : notYet} onPress={() => importOf(row.SheetNum)}>
+                Import
+              </Button>
             </span>
           ),
       },
     ];
-  }, [lists]);
+  }, [lists, importOf]);
 
   const menu = ([row]: readonly FormRow[]): MenuEntries => {
     if (!row) return [];
     const from = (how: string) => `/forms/0?PatNum=${PatNum}&From=${row.SheetNum}&How=${how}`;
     return [
       { text: "Open", icon: "open", keys: "Enter", why: whyNotOpen(row), onSelect: () => go(addressOf(row, PatNum)) },
-      { text: "Import", why: whyNoImport(row) ?? notYet, onSelect: () => {} },
+      {
+        text: "Import",
+        why: whyNoImport(row) ?? (row.SheetNum ? undefined : notYet),
+        onSelect: () => importOf(row.SheetNum),
+      },
       "line",
       { text: "Pre-Fill", why: whyNoCopy(row) ?? later("form-fill"), onSelect: () => go(from("prefill")) },
       { text: "Copy", why: whyNoCopy(row) ?? later("form-fill"), onSelect: () => go(from("copy")) },
@@ -180,6 +197,8 @@ function OfPatient({ PatNum }: { PatNum: number }) {
   const error = opening.error ?? (rows ? null : answer.error);
   const trouble = error ? troubleOf(error) : null;
   const refusal = opening.blocked ? blockedOpening(opening.blocked) : refusedText(error);
+  if (SheetNum && opening.isOpen)
+    return <ImportSheet key={SheetNum} PatNum={PatNum} SheetNum={SheetNum} onClose={endImport} />;
   return (
     <div className={styles.page}>
       <PageHead

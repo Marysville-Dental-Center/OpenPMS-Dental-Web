@@ -285,6 +285,21 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
     the view is kept
       from OpenPmsDentalBusiness/EForms/PatientFormsList.cs, the fork's own part,
       AGPL-3.0-or-later
+  web/src/modules/forms/import/rows.ts, reading-form.ts and ImportSheet.tsx
+    which fields of a sheet stand for what on the chart, what is ticked, how
+    dates, numbers and masks are read, and what may be changed
+      from OpenPmsDental/Forms/FormSheetImport.cs, and Patients.cs,
+      SheetFields.cs and Medications.cs in
+      OpenPmsDentalBusiness/Data Interface/
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+    several entries of one name, and what a save sends
+      from FormSheetImport.Health.cs, FormSheetImport.Clinical.cs and
+      FormSheetImport.Routed.cs in OpenPmsDental/Forms/, and
+      HealthImportMatch.cs, the fork's own part, AGPL-3.0-or-later
+  web/src/modules/forms/import/alike.ts
+    names that are written almost alike
+      from OpenPmsDentalBusiness/EForms/NameLikeness.cs, the fork's own part,
+      AGPL-3.0-or-later
   web/src/modules/forms/fill/paper.ts and SheetPaper.tsx
     the pages of a sheet, what grows with its text and moves what is below,
     check boxes that belong together, lists, drawings by pen, the tables of

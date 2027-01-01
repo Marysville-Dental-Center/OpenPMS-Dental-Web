@@ -266,6 +266,7 @@ getPatient
 getPatientAppointments
 getPatientEdit
 getPatientFamily
+getPatientFormImport
 getPatientForms
 getPatientInsuranceSummary
 getPatientReferrals
@@ -326,6 +327,7 @@ groupProcMultiVisits
 handleCommInboxContact
 hideUnusedFeeScheds
 importInsPlanMember
+importPatientForm
 importXChargeTransactions
 invalidateProcedure
 linkCommContactPatient

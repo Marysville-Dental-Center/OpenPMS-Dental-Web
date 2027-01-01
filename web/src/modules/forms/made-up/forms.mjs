@@ -71,8 +71,8 @@ const appointments = {
   ],
 };
 
-/** Two of the sheets that are there at the start. */
-export const startNumbers = { signed: 7702, inQueue: 7703 };
+/** Some of the sheets that are there at the start. */
+export const startNumbers = { signed: 7702, inQueue: 7703, answers: 7705, history: 7706 };
 
 export function formsAnswers(change, refuse) {
   /** By their numbers. The version goes into the ETag. */
@@ -179,8 +179,11 @@ export function formsAnswers(change, refuse) {
     const { def, fields } = layouts.find((one) => one.def.SheetDefNum === number);
     const { Sheet, Fields } = filled(912, def, fields);
     const answer = (field) => {
-      const { FieldType, ReportableName, RadioButtonGroup } = field;
+      const { FieldType, FieldName, RadioButtonValue, ReportableName, RadioButtonGroup } = field;
       if (FieldType === "SigBox" && isSigned) return { ...field, FieldValue: "0signed", DateTimeSig: moment(when) };
+      if (FieldType === "CheckBox" && FieldName !== "misc")
+        return said[FieldName] === RadioButtonValue ? { ...field, FieldValue: "X" } : field;
+      if (FieldName in said) return { ...field, FieldValue: said[FieldName] };
       if (FieldType === "CheckBox")
         return said[RadioButtonGroup] === ReportableName ? { ...field, FieldValue: "X" } : field;
       return said[ReportableName] && !RadioButtonGroup ? { ...field, FieldValue: said[ReportableName] } : field;
@@ -213,6 +216,34 @@ export function formsAnswers(change, refuse) {
   const inKiosk = { ShowInTerminal: 1, InternalNote: "Ask about the drops" };
   start(startNumbers.inQueue, 701, "2026-12-31T09:00", inKiosk, { said });
   start(7704, 71, "2026-12-31T09:00", { ShowInTerminal: 2 });
+  const fromHome = { DateTimeSubmitted: moment("2026-12-29T19:48") };
+  start(startNumbers.answers, 703, "2026-12-29T19:48", fromHome, {
+    said: {
+      Email: "ines.demo@example.com",
+      WirelessPhone: "503-555-0142",
+      HmPhone: "",
+      Birthdate: "3/14/1979",
+      SSN: "000-12-6789",
+      PreferContactMethod: "TextMessage",
+      referredFrom: "Carla, a friend",
+      ICEName: "Jon Demo",
+      ICEPhone: "503 555 0141",
+      addressAndHmPhoneIsSameEntireFamily: "X",
+      ins1CarrierName: "Made-up Dental",
+      ins1SubscriberID: "EX-4711",
+    },
+  });
+  start(startNumbers.history, 704, "2026-12-29T19:52", fromHome, {
+    said: {
+      "allergy:Made-up pills": "N",
+      "allergy:Made-up latex": "Y",
+      inputMed1: "Samplium",
+      checkMed1: "Y",
+      inputMed2: "sample drop",
+      "problem:Made-up asthma": "Y",
+      "problem:Diabetes": "N",
+    },
+  });
   const other = (key, row) => others.set(key, row);
   other("e761", {
     PatNum: 912,

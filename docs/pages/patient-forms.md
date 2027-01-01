@@ -2,7 +2,7 @@
 
 **Address** `/patients/{PatNum}/forms` · **size** M · the window Patient Forms (`FormPatientForms` with `PatientFormsList`), and the two windows that choose a new form (`FrmSheetPicker`, `FrmEFormPicker`).
 
-**Status.** 2027-01-01. The list and the adding are built (`web/src/modules/forms`), against made-up answers; not yet tried with the API's trial server. Import comes next, see [Left out](#left-out).
+**Status.** 2027-01-01. The list, the adding and the import of sheets are built (`web/src/modules/forms`), against made-up answers; not yet tried with the API's trial server. See [Left out](#left-out).
 
 ## What it shows
 
@@ -27,6 +27,7 @@ A patient's sheets (patient forms, medical histories; consents where the practic
 | Add Sheet | A panel with the practice's forms; **Fill here**, or **To Kiosk** |
 | Add eForm | A panel; the chosen one opens on its page |
 | Pre-Fill, Copy | In the row's menu. For sheets only |
+| Import | At a form that waits for it, and in the row's menu: [below](#import) |
 | Kiosk, the entries of Setup | Under "…" |
 
 **Add Sheet.** Several can be ticked for the kiosk; they go there in one save, all or none. One at a time is filled here. The window let one choose several for both and opened only the last: here the button says so.
@@ -35,6 +36,26 @@ A patient's sheets (patient forms, medical histories; consents where the practic
 - **A form whose text names an appointment** asks which, when there are several. The only one is taken by itself.
 - **Nothing is stored** by choosing: a form that is filled here is saved on its page.
 - **An answer that was lost** may mean that the forms are in the kiosk. The choice can't be changed then, and **Retry** sends the same with the same key, so they come there once.
+
+## Import
+
+`/patients/{PatNum}/forms?Import={SheetNum}`, in the place of the list. Each answer of a patient form or a medical history stands beside what the chart has, and what is ticked goes to
+the chart in one save.
+
+- **Ticked at the start** is what differs. An answer that is empty takes nothing away: the chart's value stays until somebody empties the import value.
+- **An import value** is changed in its line: click, or Enter. Escape leaves it as it was.
+- **Who sent the patient, and medications that they typed,** are chosen from the practice's lists first.
+- **Same for entire family** is there whenever the form has an address. Ticked, the family gets the address too.
+- **Allergies, problems, medications:** Yes adds one or sets it active again, No sets it inactive. Where nobody can tell which of several a No means, none is ticked. A name that looks
+  almost like one that the patient or the list has is pointed out.
+- **A birth date that can't be read** stops the import until it is changed or left out.
+- **Masked numbers** stay masked, with **View** for who may. A masked one on the form is no answer.
+- **Somebody else has changed the same meanwhile:** nothing is saved, and the line shows the new value.
+- **No answer came:** nothing can be changed, and **Retry** sends the same with the same key. When nobody can say any more what became of it, the lines begin again with what the chart
+  has then.
+- **Nothing is new:** the button says **Mark as imported**.
+- **Insurance** is shown beside what the patient has, also as it was read from the card, and can't be imported yet. The form then stays among those to import, unless **The insurance
+  is done** is ticked.
 
 ## Operations
 
@@ -45,6 +66,10 @@ A patient's sheets (patient forms, medical histories; consents where the practic
 | `getRecordsForSheet` | Procedures and appointments to choose from, when a form asks | Any module's |
 | `fillSheet`, `createSheets` | To Kiosk: each form filled from the records, then all in one save | Any module's; anybody |
 | `setUserOdPrefs` | What one chose to see | Anybody |
+| `getSheetWhole`, `getPatientFormImport` | The form, and what the chart has beside it | Any module's |
+| `importPatientForm` | Import | Anybody |
+| `showPatientField` | View, at a masked number or birth date | `PatientSSNView`, `PatientDOBView` |
+| `listAllergyDefs` | Names that look alike | Any module's |
 
 Layouts, their fields, eForms and the image categories come with the practice's lists (`SheetDefs`, `SheetFieldDefs`, `EFormDefs`, `Defs`). Of a kind for which the practice has no layout the built-in ones are offered.
 
@@ -54,6 +79,8 @@ Layouts, their fields, eForms and the image categories come with the practice's 
 
 | | Why |
 |---|---|
-| Import | Comes next. Until then its button says "Use the Windows app" |
+| Import of eForms | Comes with them |
+| Import of insurance | It needs choosing a plan, which comes with the page of the insurance. Until then in the Windows app |
+| Checking an address with the post on import | In Edit Patient |
 | Filling eForms | Not here yet: their [page](form-fill.md) says so |
 | Kiosk, Setup | With their own pages |

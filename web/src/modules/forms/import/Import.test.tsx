@@ -1,0 +1,263 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The import in its frame, against made-up answers: what is sent, what happens when an answer is lost, and when a colleague was faster.
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { setSession } from "../../../api/client";
+import { Frame } from "../../../app/Frame";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+
+giveSizes();
+
+const session = {
+  SessionId: "s1",
+  CsrfToken: "secret",
+  User: { UserNum: 1, UserName: "Fran Dummy" },
+  EndsAt: "2027-01-12T22:00:00Z",
+  IdleMinutes: 20,
+  Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
+  Version: "0",
+};
+const input = (FieldName: string, FieldValue: string) => ({ FieldType: "InputField", FieldName, FieldValue });
+const person = { PatNum: 912, LName: "Demo", FName: "Ines", MiddleI: "", Preferred: "", PatStatus: "Patient" };
+const startOf = () => ({
+  PatNum: 912,
+  Patient: {
+    ...person,
+    Gender: "Female",
+    Position: "Married",
+    SSN: "xxx-xx-6789",
+    WkPhone: "",
+    WirelessPhone: "(503)555-0142",
+    Email: "ines@example.com",
+    PreferContactMethod: "None",
+    PreferConfirmMethod: "None",
+    PreferRecallMethod: "None",
+    StudentStatus: "",
+    Address: "",
+    Address2: "",
+    City: "",
+    State: "",
+    Zip: "",
+    HmPhone: "",
+  },
+  SSNDiffers: false,
+  Note: { ICEName: "", ICEPhone: "" },
+  IsAddressSameForFamily: true,
+  Members: [person],
+  OtherPatients: [],
+  Coverages: [],
+  InsPendings: [],
+  InsuranceCards: [],
+  Allergies: [],
+  Problems: [],
+  Medications: [],
+  ReferredFrom: null,
+  PatFields: [],
+  Vitalsign: null,
+  Covers: { PatNums: [912] },
+});
+
+let fields: object[];
+let chart: ReturnType<typeof startOf>;
+/** What becomes of the saves, one after the other. "lost": no answer. */
+let fates: (number | "lost")[];
+let code: string;
+let asked: { method: string; path: string; body: Record<string, unknown> | undefined; key: string | null }[];
+const saves = () => asked.filter(({ path }) => path === "/patients/912/ImportForm");
+
+async function serve(
+  address: string,
+  { method = "GET", body, headers }: { method?: string; body?: string; headers?: HeadersInit } = {},
+) {
+  const say = (status: number, answer: unknown) =>
+    new Response(JSON.stringify(answer), { status, headers: { "Content-Type": "application/json" } });
+  const path = address.replace("/api/v1", "");
+  asked.push({
+    method,
+    path,
+    body: body ? JSON.parse(body) : undefined,
+    key: new Headers(headers).get("Idempotency-Key"),
+  });
+  const [plain = ""] = path.split("?");
+  if (plain === "/app/session") return say(200, session);
+  if (plain === "/auth/me")
+    return say(200, { Permissions: ["AccountModule", "PatientSSNView"].map((PermType) => ({ PermType })) });
+  if (plain === "/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
+  if (plain === "/patients/Search") return say(200, { Items: [person], HasMore: false });
+  if (plain === "/referencedata") {
+    const names = new URL(address, "http://x").searchParams.get("Lists")?.split(",") ?? [];
+    return say(200, {
+      Items: names.map((Name) => ({ Name, Version: "1", Rows: [] })),
+      ServerDateTime: new Date().toISOString(),
+    });
+  }
+  if (plain === "/accountmodules/912") return say(200, {});
+  if (plain === "/patients/912/Forms") return say(200, { PatNum: 912, Forms: [], Covers: { PatNums: [912] } });
+  if (plain === "/patients/912/FormImport") return say(200, chart);
+  if (plain === "/patients/912/ShowField") return say(200, { SSN: "000126789" });
+  if (plain === "/sheets/7/Whole") {
+    const Sheet = { SheetNum: 7, PatNum: 912, SheetType: "PatientForm", Description: "Registration" };
+    return say(200, {
+      Sheet: { ...Sheet, DateTimeSheet: "2027-01-11T09:00:00-08:00" },
+      Fields: fields.map((field, SheetFieldNum) => ({ SheetFieldNum, ...field })),
+      Signatures: [],
+    });
+  }
+  if (plain === "/patients/912/ImportForm") {
+    const fate = fates.shift() ?? 200;
+    if (fate === "lost") throw new TypeError("Failed to fetch");
+    if (fate === 200)
+      return say(200, {
+        PatNum: 912,
+        Changed: [],
+        IsEmailLeftOut: false,
+        IsReferralAttached: false,
+        MembersChanged: [],
+      });
+    return say(fate, { type: "about:blank", title: "It went wrong", status: fate, code });
+  }
+  return say(404, { type: "about:blank", title: "None", status: 404, code: "not_found" });
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2027-01-12T17:05:30Z") });
+  fields = [input("Email", "ines.demo@example.com"), input("WirelessPhone", "5035550142"), input("SSN", "")];
+  chart = startOf();
+  fates = [];
+  code = "validation";
+  asked = [];
+  vi.stubGlobal("fetch", serve);
+  vi.stubGlobal(
+    "EventSource",
+    class {
+      addEventListener() {}
+      close() {}
+    },
+  );
+  history.replaceState(null, "", "/patients/912/forms?Import=7");
+});
+afterEach(() => {
+  act(() => setSession(null));
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const open = async () => {
+  render(<Frame />);
+  return await screen.findByRole("table");
+};
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const lineOf = (name: string) => screen.getByRole("rowheader", { name }).closest("tr") as HTMLElement;
+const atList = () => waitFor(() => expect(location.search).toBe(""));
+
+test("the patient is opened first, what is new goes to the chart, and the list comes back", async () => {
+  await open();
+  const order = asked
+    .map(({ path }) => path.split("?")[0])
+    .filter((path) => /accountmodules|FormImport|Whole/.test(path ?? ""));
+  expect(order[0]).toBe("/accountmodules/912");
+  expect(within(lineOf("E-mail")).getByRole<HTMLInputElement>("checkbox").checked).toBe(true);
+  expect(within(lineOf("Wireless Phone")).getByRole<HTMLInputElement>("checkbox").checked).toBe(false);
+  await expectNoAxeFaults();
+  press("Import 1 answer");
+  await atList();
+  expect(saves().map(({ body }) => body)).toEqual([
+    { Source: "Sheet", SheetNum: 7, Patient: { Email: "ines.demo@example.com" }, IsImported: true },
+  ]);
+});
+
+test("a value is changed in its line, and Escape leaves it as it was", async () => {
+  await open();
+  const change = () => within(lineOf("Wireless Phone")).getByRole("button", { name: /^Change Wireless Phone/ });
+  fireEvent.click(change());
+  const typed = screen.getByRole("textbox", { name: "Wireless Phone" });
+  await expectNoAxeFaults();
+  fireEvent.change(typed, { target: { value: "5035550199" } });
+  fireEvent.keyDown(typed, { key: "Escape" });
+  expect(change().textContent).toContain("(503)555-0142");
+  expect(document.activeElement).toBe(change());
+  fireEvent.click(change());
+  const again = screen.getByRole("textbox", { name: "Wireless Phone" });
+  fireEvent.change(again, { target: { value: "5035550199" } });
+  fireEvent.keyDown(again, { key: "Enter" });
+  expect(change().textContent).toContain("(503)555-0199");
+  press("Import 2 answers");
+  await atList();
+  expect(saves()[0]?.body).toMatchObject({ Patient: { WirelessPhone: "(503)555-0199" } });
+});
+
+test("a masked number shows when asked for, and isn't put into the field", async () => {
+  await open();
+  const line = lineOf("SSN");
+  within(line).getAllByText("xxx-xx-6789");
+  fireEvent.click(within(line).getByRole("button", { name: "View SSN" }));
+  await within(line).findByText("000126789");
+  expect(asked.find(({ path }) => path.endsWith("/ShowField"))?.body).toEqual({ Field: "SSN", Place: "FormImport" });
+  fireEvent.click(within(line).getByRole("button", { name: /^Change SSN/ }));
+  const typed = screen.getByRole<HTMLInputElement>("textbox", { name: "SSN" });
+  expect(typed.value).toBe("");
+  fireEvent.keyDown(typed, { key: "Enter" });
+  expect(within(lineOf("SSN")).getByRole<HTMLInputElement>("checkbox").checked).toBe(false);
+});
+
+test("a lost answer is found out with the same save, and nothing else can be done before", async () => {
+  fates = ["lost", "lost", 200];
+  await open();
+  press("Import 1 answer");
+  await screen.findByText("The server hasn't answered. It may be imported already: Retry finds out.");
+  expect(screen.getByRole("button", { name: "Import 1 answer" }).getAttribute("aria-disabled")).toBe("true");
+  press("Retry");
+  await waitFor(() => expect(saves()).toHaveLength(2));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Retry" }).getAttribute("aria-busy")).not.toBe("true"));
+  press("Retry");
+  await atList();
+  expect(new Set(saves().map(({ key }) => key)).size).toBe(1);
+  expect(saves()).toHaveLength(3);
+});
+
+test("when nobody can say it any more, the lines begin again with what the chart has", async () => {
+  fates = [409];
+  code = "save_in_doubt";
+  await open();
+  chart.Patient.Email = "ines@example.com";
+  press("Import 1 answer");
+  await waitFor(() => expect(saves()).toHaveLength(1));
+  chart = { ...chart, Patient: { ...chart.Patient, Email: "ines.demo@example.com" } };
+  await screen.findByText(/^It may have been imported\./);
+  await waitFor(() => screen.getByRole("button", { name: /^(Mark as imported|Import 1 answer)$/ }));
+});
+
+test("a colleague who was faster isn't written over unseen", async () => {
+  await open();
+  chart = { ...chart, Patient: { ...chart.Patient, Email: "other@example.com" } };
+  press("Import 1 answer");
+  await screen.findByText(/Somebody else has changed this meanwhile: E-mail\./);
+  expect(saves()).toHaveLength(0);
+  await within(lineOf("E-mail")).findByText("other@example.com");
+  press("Import 1 answer");
+  await atList();
+});
+
+test("insurance stays for the Windows app, and so does the form, unless somebody says that it is done", async () => {
+  fields = [...fields, input("ins1CarrierName", "Made-up Dental")];
+  await open();
+  press("Import 1 answer");
+  await atList();
+  expect(saves()[0]?.body).not.toHaveProperty("IsImported");
+  cleanup();
+  history.replaceState(null, "", "/patients/912/forms?Import=7");
+  await open();
+  fireEvent.click(screen.getByRole("checkbox", { name: "The insurance is done" }));
+  press("Import 1 answer");
+  await atList();
+  expect(saves()[1]?.body).toHaveProperty("IsImported", true);
+});
+
+test("a form with nothing new is marked as imported", async () => {
+  fields = [input("Email", "ines@example.com")];
+  await open();
+  press("Mark as imported");
+  await atList();
+  expect(saves()[0]?.body).toEqual({ Source: "Sheet", SheetNum: 7, IsImported: true });
+});
