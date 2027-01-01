@@ -12,9 +12,9 @@ import { openAt } from "./testing";
 
 giveSizes();
 
-function open(address: string, { has = ["Setup", "SecurityAdmin"], isMine = true } = {}) {
+function open(address: string, { has = ["Setup", "SecurityAdmin"], isMine = true, providers = [] as object[] } = {}) {
   const ehr = makeEhr({ isMine });
-  const made = openAt(address, { has, lists });
+  const made = openAt(address, { has, lists: { ...lists, ...(providers.length > 0 && { Providers: providers }) } });
   // They are asked only once the sign-in has answered.
   for (const [name, route] of Object.entries(ehr.routes)) {
     const [method, path] = name.split(" ");
@@ -235,6 +235,25 @@ test("a reminder rule that a colleague changes while one types: another word sta
   press("Save", rule);
   await rule.findByText(/Someone else has changed this just now/);
   expect(sent(`PUT /reminderrules/${num}`)).toHaveLength(0);
+});
+
+test("a provider key needs the names of a provider, letter for letter", async () => {
+  const { sent } = open("/setup/ehr?view=providers", {
+    providers: [{ ProvNum: 1, LName: "Example", FName: "Dora", Abbr: "DOC1", IsHidden: false }],
+  });
+
+  fireEvent.click(await screen.findByRole("button", { name: "Add" }));
+  const made = await panel("Add Provider Key");
+  type(made, /^Last Name/, "Example");
+  type(made, /^First Name/, "Nora");
+  type(made, /^Year/, "27");
+  press("Save", made);
+  await made.findByText("No provider has exactly these names.");
+  type(made, /^First Name/, "Dora");
+  press("Save", made);
+  await waitFor(() =>
+    expect(sent("POST /ehrprovkeys")).toEqual([{ LName: "Example", FName: "Dora", YearValue: 27, ProvKey: "" }]),
+  );
 });
 
 test("encounters for days that are over: after a question, and it says how many", async () => {

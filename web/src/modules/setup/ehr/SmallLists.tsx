@@ -256,19 +256,31 @@ type ProviderKey = Schemas["EhrProvKey"];
 
 export function ProviderKeys() {
   const answer = useProviderKeys();
+  const { lists, error, refetch } = useLists("Providers");
   const { missing, may } = useRights();
   const { open, close } = useSidePanel();
   const nameOf = (row: ProviderKey) => `${row.LName ?? ""}, ${row.FName ?? ""}`;
   const edit = (row?: ProviderKey) =>
-    void open(<KeyPanel key={row?.EhrProvKeyNum ?? 0} row={row} readOnly={!may("Setup")} onClose={close} />);
+    void open(
+      <KeyPanel
+        key={row?.EhrProvKeyNum ?? 0}
+        row={row}
+        providers={lists?.Providers ?? []}
+        readOnly={!may("Setup")}
+        onClose={close}
+      />,
+    );
   return (
     <ListPage
       title="Provider Keys"
       where={where}
       about="Which providers report the measures of the EHR, year by year. A key is only kept: nothing checks it."
-      isReady={answer.data !== undefined}
-      error={answer.error}
-      onRetry={() => void answer.refetch()}
+      isReady={answer.data !== undefined && lists !== undefined}
+      error={answer.error ?? error}
+      onRetry={() => {
+        refetch();
+        void answer.refetch();
+      }}
       allowed={missing("Setup")}
       onAdd={() => edit()}
     >
@@ -288,7 +300,12 @@ export function ProviderKeys() {
   );
 }
 
-function KeyPanel({ row, readOnly, onClose }: Close & { row: ProviderKey | undefined }) {
+function KeyPanel({
+  row,
+  providers,
+  readOnly,
+  onClose,
+}: Close & { row: ProviderKey | undefined; providers: readonly ListRows["Providers"][] }) {
   const { save, remove, isSaving } = useOwnTable<"EhrProvKeyNum", ProviderKey>(providerKeys, "listEhrProvKeys");
   const bodyOf = ({ YearValue, ...names }: { LName: string; FName: string; YearValue: string; ProvKey: string }) => ({
     ...names,
@@ -307,7 +324,12 @@ function KeyPanel({ row, readOnly, onClose }: Close & { row: ProviderKey | undef
       faultOf={({ LName, FName, YearValue }) => {
         if (!LName.trim() || !FName.trim())
           return "Please enter the provider's names as they stand in the list of providers.";
-        return /^\d{2}$/.test(YearValue.trim()) ? null : "Invalid year, must be two digits.";
+        if (!/^\d{2}$/.test(YearValue.trim())) return "Invalid year, must be two digits.";
+        // The server wants exactly these names, and its refusal doesn't say so.
+        const isSame = LName === row?.LName && FName === row?.FName;
+        return isSame || providers.some((one) => one.LName === LName && one.FName === FName)
+          ? null
+          : "No provider has exactly these names.";
       }}
       onSave={(draft) => save(row, row ? changed(bodyOf(draft), row) : bodyOf(draft))}
       isSaving={isSaving}
