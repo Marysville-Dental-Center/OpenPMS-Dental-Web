@@ -361,8 +361,7 @@ Windows app's capture code is taken as a program of its own in the place of the 
 
 The sample source's setups are downloaded by the test run, checked against a known SHA-256, and are never part of this repository or a release.
 
-**Before it is used on a patient:** pieces 1 to 8, the questions about medical devices and about patents
-([obstacles.md](obstacles.md#18-licenses-and-rules-for-health-software)), and a series taken in both apps and compared point by point.
+**Before it is used on a patient:** pieces 1 to 8, and a series taken in both apps and compared point by point.
 
 ## To be decided or found out
 

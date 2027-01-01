@@ -123,8 +123,7 @@ them (mount, slots, live pictures) is the rest of phase 4. Left out of the helpe
 schedule, the camera, watched folders. Other jobs may be added later without a new program: card terminals (phase 5), other programs, buttons of
 cameras and microphones (phase 6).
 
-**Needs:** spikes 2 and 4; a list of the sensors at the practices that take part; the questions about medical devices and about patents answered
-([obstacles.md](obstacles.md#18-licenses-and-rules-for-health-software)).
+**Needs:** spikes 2 and 4; a list of the sensors at the practices that take part.
 
 **Parity is measured by:** a full-mouth series taken in both apps with the same source; no image lost when server, network or helper stop in the middle; images equal point by point.
 

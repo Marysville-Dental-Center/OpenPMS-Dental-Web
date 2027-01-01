@@ -405,8 +405,7 @@ All of 2026-12-31, in the owner's words.
 
 ## Open questions for the owner
 
-None at the moment: all that stood here were answered on 2026-12-31. Two questions are for others: whether the image viewer is a medical device, and the one for
-a patent attorney, both before phase 4 ([obstacles.md](obstacles.md#18-licenses-and-rules-for-health-software)).
+None at the moment: all that stood here were answered on 2026-12-31.
 
 ## Related
 

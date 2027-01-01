@@ -308,11 +308,10 @@ The appointment book and the chart get a list beside the picture that says the s
 | May each library be used? | A list with licenses, checked in the build; what isn't on the list stops it |
 | Names and texts of procedure codes | Belong to their owner. The repository and its tests have none; they come from the practice's own data |
 | Windows fonts on a Linux server | Not shipped; free ones with equal widths |
-| Patents on taking dental images in a web app | There is a United States patent, [US 10,673,922 B2](https://patents.google.com/patent/US10673922B2/en), "Cloud based 2D dental imaging system with HTML web browser acquisition", granted 2020-06-02. Whether it or another one matters for this app is **a question for a patent attorney, answered before phase 4 is built**. This document has no opinion on it |
-| Is a program that shows X-rays a medical device? | In the United States, programs that only store and show images are treated differently from ones that help to find disease. **To be confirmed by someone who knows** before the app is offered to other practices. Until then the viewer does what the Windows app's viewer does and no more; findings of other services are shown as theirs |
+| What may the image viewer do? | What the Windows app's viewer does, and no more: store and show. Findings of other services are shown as theirs. The owner, 2026-12-31: questions of medical devices don't hold up phase 4 |
 | Privacy rules (HIPAA) | The app gives what a practice needs for it: own accounts, audit trail, log-off, encryption on the way. The practice's own duties stay its own |
 
-**Noticed early by:** the check in the build; both questions, medical device and patents, asked before phase 4.
+**Noticed early by:** the check in the build.
 
 ## 19. Support and updates at other practices
 
