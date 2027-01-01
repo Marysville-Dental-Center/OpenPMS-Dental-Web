@@ -8,6 +8,8 @@ confirmAppointment
 copyTask
 createClaimPayment
 createClaimsFromProcedures
+createDocument
+createPerioExam
 createPopup
 createTask
 createTaskAttachment
@@ -19,6 +21,7 @@ decideWorkflowPredeterminations
 deleteClaimPayment
 deleteClaimWithProcedures
 deleteEra
+deletePerioExam
 deleteProcTP
 deleteProcedures
 deleteTask
@@ -58,6 +61,7 @@ getInsPlansToChoose
 getMyTasks
 getPatientAppointments
 getPatientInsuranceSummary
+getPerioChart
 getReferenceData
 getTaskAttachment
 getTaskEdit
@@ -88,6 +92,7 @@ listTasks
 listUserOdPrefs
 listUserodApptViews
 listWorkflowPredeterminations
+logPrinting
 logTaskAction
 markClaimsPrinted
 markClearinghouseMailingMailed
@@ -106,6 +111,8 @@ resizeAppointment
 respondClearinghouseIntervention
 retryClaim
 saveAppointmentEdit
+savePerioExam
+savePreferences
 saveTreatPlan
 saveTreatPlanEdit
 searchPatients
@@ -113,6 +120,7 @@ searchTasks
 sendClaims
 sendClearinghouseDelivery
 setClaimPaymentRowOrder
+setPerioExamSkippedTeeth
 setTreatPlanPriorities
 setUserApptView
 setUserOdPrefs
@@ -125,6 +133,7 @@ undoClaimSends
 updateClaimPayment
 updateEtransNote
 updateFamiliesAging
+updatePerioExam
 updatePopup
 updateProcTP
 updateTask

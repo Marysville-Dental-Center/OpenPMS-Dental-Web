@@ -8,6 +8,8 @@ POST	/appointments/{AptNum}/Confirm	confirmAppointment	save
 POST	/tasks/{TaskNum}/Copy	copyTask	save
 POST	/claimpayments	createClaimPayment	save
 POST	/claims/FromProcedures	createClaimsFromProcedures	save
+POST	/documents	createDocument	save
+POST	/perioexams	createPerioExam	save
 POST	/popups	createPopup	save
 POST	/tasks	createTask	save
 POST	/taskattachments	createTaskAttachment	save
@@ -19,6 +21,7 @@ POST	/workflow/predeterminations/Decide	decideWorkflowPredeterminations	save
 DELETE	/claimpayments/{ClaimPaymentNum}	deleteClaimPayment	save
 POST	/claims/{ClaimNum}/Delete	deleteClaimWithProcedures	save
 POST	/etranss/{EtransNum}/DeleteEra	deleteEra	save
+DELETE	/perioexams/{PerioExamNum}	deletePerioExam	save
 DELETE	/proctps/{ProcTPNum}	deleteProcTP	save
 POST	/procedurelogs/Remove	deleteProcedures	save
 DELETE	/tasks/{TaskNum}	deleteTask	save
@@ -58,6 +61,7 @@ GET	/patients/{PatNum}/InsPlansToChoose	getInsPlansToChoose	read
 GET	/tasks/Mine	getMyTasks	read
 GET	/patients/{PatNum}/AppointmentsShown	getPatientAppointments	read
 GET	/patplans/Summary	getPatientInsuranceSummary	read
+GET	/patients/{PatNum}/PerioChart	getPerioChart	read
 GET	/referencedata	getReferenceData	read
 GET	/taskattachments/{TaskAttachmentNum}	getTaskAttachment	read
 GET	/tasks/{TaskNum}/Edit	getTaskEdit	read
@@ -88,6 +92,7 @@ GET	/tasks	listTasks	read
 GET	/userodprefs	listUserOdPrefs	read
 GET	/userodapptviews	listUserodApptViews	read
 GET	/workflow/predeterminations	listWorkflowPredeterminations	read
+POST	/audit/trail/Printing	logPrinting	save
 POST	/tasks/{TaskNum}/Log	logTaskAction	save
 POST	/claims/Printed	markClaimsPrinted	save
 POST	/clearinghouse/mailings/{MailingNum}/MarkMailed	markClearinghouseMailingMailed	save
@@ -106,6 +111,8 @@ POST	/appointments/{AptNum}/Resize	resizeAppointment	save
 POST	/clearinghouse/interventions/{InterventionNum}/Respond	respondClearinghouseIntervention	save
 POST	/claims/{ClaimNum}/Retry	retryClaim	save
 POST	/appointments/SaveEdit	saveAppointmentEdit	save
+PUT	/perioexams/{PerioExamNum}/Measures	savePerioExam	save
+POST	/preferences/Save	savePreferences	save
 POST	/treatplans/{TreatPlanNum}/Save	saveTreatPlan	save
 POST	/treatplans/{TreatPlanNum}/Edit	saveTreatPlanEdit	save
 POST	/patients/Search	searchPatients	read
@@ -113,6 +120,7 @@ POST	/tasks/Search	searchTasks	read
 POST	/claims/Send	sendClaims	save
 POST	/clearinghouse/deliveries/{DeliveryNum}/Send	sendClearinghouseDelivery	save
 POST	/claimpayments/{ClaimPaymentNum}/PaymentRows	setClaimPaymentRowOrder	save
+PUT	/perioexams/{PerioExamNum}/SkippedTeeth	setPerioExamSkippedTeeth	save
 POST	/treatplans/Priorities	setTreatPlanPriorities	save
 POST	/userodapptviews/Set	setUserApptView	save
 POST	/userodprefs/Set	setUserOdPrefs	save
@@ -125,6 +133,7 @@ POST	/etranss/UndoClaimSend	undoClaimSends	save
 PUT	/claimpayments/{ClaimPaymentNum}	updateClaimPayment	save
 POST	/etranss/{EtransNum}/Note	updateEtransNote	save
 POST	/accountmodules/Aging	updateFamiliesAging	save
+PUT	/perioexams/{PerioExamNum}	updatePerioExam	save
 PUT	/popups/{PopupNum}	updatePopup	save
 PUT	/proctps/{ProcTPNum}	updateProcTP	save
 PUT	/tasks/{TaskNum}	updateTask	save
