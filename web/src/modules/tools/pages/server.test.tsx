@@ -19,6 +19,15 @@ const row = async (words: string) => {
   if (!found) throw new Error(`No row ${words}`);
   return found;
 };
+/** The list draws what is near alone: scrolls down until the check is there. */
+const far = async (words: string) => {
+  const grid = await screen.findByRole("grid");
+  for (let top = 0; top < 9000; top += 400) {
+    grid.scrollTop = top;
+    fireEvent.scroll(grid);
+    if (within(grid).queryByText(words)) return;
+  }
+};
 const mark = async (words: string) => fireEvent.pointerDown(await row(words), { pointerType: "mouse", button: 0 });
 const posts = (asked: readonly { name: string }[]) => asked.filter(({ name }) => name.endsWith("/MaintenanceCheck"));
 
@@ -323,4 +332,170 @@ test("Repeat Charge says whose charges change before it asks", async () => {
   });
   expect(click).toHaveBeenCalled();
   click.mockRestore();
+});
+
+test("zero dates are looked for in the tables of every area, one after the other, and the results add up", async () => {
+  const addresses = [
+    "POST /accounts/MaintenanceCheck",
+    "POST /appointments/MaintenanceCheck",
+    "POST /claims/MaintenanceCheck",
+    "POST /chartmodules/MaintenanceCheck",
+    "POST /emailmessages/Maintenance",
+    "POST /documents/MaintenanceCheck",
+    "POST /insplans/MaintenanceCheck",
+    "POST /payments/MaintenanceCheck",
+    "POST /patients/MaintenanceCheck",
+    "POST /procedurelogs/MaintenanceCheck",
+    "POST /userods/MaintenanceCheck",
+    "POST /definitions/MaintenanceCheck",
+    "POST /supplies/MaintenanceCheck",
+    "POST /tasks/MaintenanceCheck",
+    "POST /clockevents/MaintenanceCheck",
+    "POST /treatplans/MaintenanceCheck",
+  ];
+  const { asked } = open("/tools/maintenance", {
+    has,
+    instead: ({ name }) => {
+      const at = addresses.indexOf(name);
+      if (at < 0) return undefined;
+      // Two areas have some; the others have nothing to say.
+      const count = { 3: 2, 12: 5 }[at] ?? 0;
+      return {
+        NumberFound: count,
+        Count: count,
+        Log: count ? `Area ${at}: ${count} zero dates\n` : "",
+        References: [],
+      };
+    },
+  });
+  const sent = () => asked.filter(({ name }) => addresses.includes(name));
+  await far("DatesNoZeros");
+  await mark("DatesNoZeros");
+  press("Check");
+  await screen.findByText(/Area 3: 2 zero dates\s+Area 12: 5 zero dates/);
+  expect(sent().map(({ name }) => name)).toEqual(addresses);
+  for (const { name, body } of sent())
+    expect(body).toEqual({ [name.includes("email") ? "Name" : "Check"]: "DatesNoZeros", Mode: "Check" });
+  press("Fix");
+  const question = within(await screen.findByRole("dialog"));
+  question.getByText(/^The last Check found something in 1 of 1/);
+  fireEvent.click(question.getByRole("button", { name: "Fix" }));
+  await waitFor(() => expect(sent()).toHaveLength(32));
+  expect(new Set(sent().map(({ body }) => body.Mode))).toEqual(new Set(["Check", "Fix"]));
+  expect(
+    sent()
+      .slice(16)
+      .every(({ body }) => body.Mode === "Fix"),
+  ).toBe(true);
+});
+
+test("an area that says no ends the check there, and those after it aren't asked", async () => {
+  const { of } = open("/tools/maintenance", {
+    has,
+    instead: ({ name }) => {
+      if (name === "POST /claims/MaintenanceCheck") throw new Refusal(409, "maintenance_running", "It runs already");
+      return undefined;
+    },
+  });
+  await far("DatesNoZeros");
+  await mark("DatesNoZeros");
+  press("Fix");
+  await answer("Fix");
+  await screen.findByText(/^It stopped at DatesNoZeros\./);
+  expect(of("POST /appointments/MaintenanceCheck")).toHaveLength(1);
+  expect(of("POST /chartmodules/MaintenanceCheck")).toEqual([]);
+  within(await row("DatesNoZeros")).getByText(/^ERROR: /);
+});
+
+test("the checks of automation and of the two about recalls go to addresses of their own", async () => {
+  const { of } = open("/tools/maintenance", {
+    has,
+    instead: ({ name, body }) => {
+      const isFix = body?.Mode === "Fix";
+      if (name === "POST /recalltypes/RepairMissing") return { RecallsFound: 4, RecallTypesAdded: isFix ? 1 : 0 };
+      if (name === "POST /recalltypes/RepairTriggers") return { TriggersFound: 3, TriggersDeleted: isFix ? 3 : 0 };
+      if (name === "POST /programs/MaintenanceCheck") return { NumberFound: 0, Log: "" };
+      return undefined;
+    },
+  });
+  const check = async (name: string, button: string, said: string) => {
+    await far(name);
+    await mark(name);
+    press(button);
+    if (button === "Fix") await answer("Fix");
+    await waitFor(async () => within(await row(name)).getByText(said));
+  };
+  await check("AutoCodeItemsWithNoAutoCode", "Check", "Done. No maintenance needed.");
+  expect(of("POST /programs/MaintenanceCheck").map(({ body }) => body)).toEqual([
+    { Check: "AutoCodeItemsWithNoAutoCode", Mode: "Check" },
+  ]);
+  await check("RecallsWithInvalidRecallType", "Check", "Recalls without a recall type: 4.");
+  await check(
+    "RecallsWithInvalidRecallType",
+    "Fix",
+    "Recalls without a recall type: 4. Temporary recall types added: 1. Give them their names.",
+  );
+  await check("RecallTriggerDeleteBadCodeNum", "Check", "Recall triggers without a procedure code: 3.");
+  await check("RecallTriggerDeleteBadCodeNum", "Fix", "Recall triggers without a procedure code: 3. Deleted: 3.");
+  for (const address of ["POST /recalltypes/RepairMissing", "POST /recalltypes/RepairTriggers"])
+    expect(of(address).map(({ body }) => body)).toEqual([{ Mode: "Check" }, { Mode: "Fix" }]);
+});
+
+test("the tools that clean texts and estimates count first, and fix what they counted", async () => {
+  const columnOf = (Column: string, CountRows: number, CountRowsSigned: number, CountRowsFixed: number) => ({
+    ...{ Column, CountRows, CountRowsSigned, CountRowsFixed },
+    ...{ CountChars: CountRows, CountRowsChanged: 0 },
+  });
+  const { of } = open("/tools/maintenance?view=tools", {
+    has,
+    instead: ({ name, body }) => {
+      const isFix = body?.Mode === "Fix";
+      if (name === "POST /databasemaintenances/InvalidCharacters")
+        return {
+          Mode: body.Mode,
+          Columns: [
+            columnOf("patient.LName", 2, 0, isFix ? 2 : 0),
+            columnOf("procnote.Note", 5, 1, isFix ? 4 : 0),
+            ...(isFix ? [] : [columnOf("commlog.Note", 0, 0, 0)]),
+          ],
+          Previews: [],
+          Log: "",
+        };
+      if (name === "POST /databasemaintenances/NotesWhiteSpace")
+        return { Mode: body.Mode, NumberFound: 4, Columns: [], Log: "" };
+      if (name === "POST /databasemaintenances/DroppedPlanEstimates")
+        return { Mode: body.Mode, NumberFound: 6, Procedures: 9, StillToCompute: isFix ? 2 : 0, Log: "" };
+      return undefined;
+    },
+  });
+  const run = async (name: string, question: RegExp, done: string) => {
+    fireEvent.click(await screen.findByRole("button", { name: `Run ${name}` }));
+    within(await screen.findByRole("dialog")).getByText(question);
+    await answer("Run");
+    await screen.findByText(`${name}: ${done}`);
+  };
+  const bodies = (address: string) => of(`POST /databasemaintenances/${address}`).map(({ body }) => body);
+
+  await run(
+    "Invalid Characters (GDI+)",
+    /^Found in patient\.LName: 2 rows; procnote\.Note: 5 rows, 1 of them signed\./,
+    "6 rows fixed.",
+  );
+  const [scan, fix] = bodies("InvalidCharacters");
+  expect(scan.Mode).toBe("Scan");
+  expect(scan.Columns).toHaveLength(19);
+  // Only where something was found.
+  expect(fix).toEqual({ Columns: ["patient.LName", "procnote.Note"], Mode: "Fix" });
+
+  await run("Notes White Space", /^4 runs of white space found/, "4 runs trimmed.");
+  const [look, trim] = bodies("NotesWhiteSpace");
+  expect(look).toEqual({ Columns: expect.arrayContaining(["commlog.Note", "insplan.PlanNote"]), Mode: "Check" });
+  expect(trim).toEqual({ Columns: look.Columns, Mode: "Fix" });
+
+  await run(
+    "Recalc Estimates",
+    /^6 patients with 9 procedures that have such an estimate\./,
+    "The server calculates the estimates now. Patients still to come: 2.",
+  );
+  expect(bodies("DroppedPlanEstimates")).toEqual([{ Mode: "Check" }, { Mode: "Fix", NumberExpected: 6 }]);
 });
