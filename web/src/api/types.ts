@@ -399,6 +399,7 @@ export interface Operations {
   getEtransMessageText: { Path: { EtransMessageTextNum: number }; Query?: { ForPrint?: boolean }; Answer: Schemas["EtransMessageText"] };
   getFamilyModule: { Path: { PatNum: number }; Query?: { Parts?: Array<Schemas["FamilyModulePart"]> }; Answer: Schemas["FamilyModule"] };
   getMyTasks: { Query?: { TaskNums?: Array<number>; ClinicNum?: number }; Answer: Schemas["MyTaskList"] };
+  getPatient: { Path: { PatNum: number }; Query?: { Parts?: Array<"MessageFacts">; ForPrint?: boolean }; Answer: Schemas["Patient"] };
   getPatientAppointments: { Path: { PatNum: number }; Query?: { WithOpenTasks?: boolean }; Answer: Schemas["PatientAppointments"] };
   getPatientInsuranceSummary: { Query: { PatNum: number; AsOf?: string }; Answer: Schemas["PatPlanSummary"] };
   getReferenceData: { Query?: { Lists?: Array<Schemas["ReferenceListName"]>; Have?: Array<string> }; Answer: Schemas["ReferenceLists"] };
@@ -525,6 +526,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getEtransMessageText: ["GET", "/etransmessagetexts/{EtransMessageTextNum}"],
   getFamilyModule: ["GET", "/familymodules/{PatNum}"],
   getMyTasks: ["GET", "/tasks/Mine"],
+  getPatient: ["GET", "/patients/{PatNum}"],
   getPatientAppointments: ["GET", "/patients/{PatNum}/AppointmentsShown"],
   getPatientInsuranceSummary: ["GET", "/patplans/Summary"],
   getReferenceData: ["GET", "/referencedata"],

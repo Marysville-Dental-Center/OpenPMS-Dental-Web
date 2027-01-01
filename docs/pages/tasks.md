@@ -5,7 +5,7 @@
 Lists, inboxes and reminders; one task beside them or as a page; the search. The windows are `UserControlTasks`, `FormTaskEdit` with its notes, attachments, history and
 readers, `FormTaskListSelect`, `FormTaskListEdit`, `FormTaskOptions`, `FrmTaskFilter`, `FormTaskListBlock` and `FormTaskSearch`.
 
-**Status.** 2027-01-01. Built, with tests, but for what stands under [What is missing](#what-is-missing). Tasks that come up over a page follow with [Popups](../parity.md#the-places).
+**Status.** 2027-01-01. Built, with tests, but for what stands under [What is missing](#what-is-missing). Tasks that come up over a page and the number beside Tasks: [Popups](popups.md).
 
 ## What it shows
 
@@ -55,7 +55,6 @@ readers, `FormTaskListSelect`, `FormTaskListEdit`, `FormTaskOptions`, `FrmTaskFi
 
 | What | Why |
 |---|---|
-| Tasks and reminders that come up over a page, and the number beside Tasks | They come with the popups |
 | Attaching, importing and opening a document | With Imaging. Until then a link leads to the patient's pictures |
 | Changing From User | It needs the sign-in of the other user: in the Windows app |
 | The clinic that one works in, for the filter | The web app has no choice of a clinic yet. A person who is limited to clinics gets only theirs, as the API has it |

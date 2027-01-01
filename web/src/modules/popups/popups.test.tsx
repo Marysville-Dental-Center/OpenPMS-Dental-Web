@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The card over the page and the panel, against the made-up popups.
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
+import { Frame } from "../../app/Frame";
+import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
+import { makePopups } from "./made-up/popups.mjs";
+
+giveSizes();
+
+const person = (PatNum: number, FName: string) => ({
+  PatNum,
+  Guarantor: 911,
+  LName: "Demo",
+  FName,
+  MiddleI: "",
+  Preferred: "",
+  PatStatus: "Patient",
+  Birthdate: "1979-03-14",
+  Age: 47,
+});
+const people = [person(911, "Jon"), person(912, "Ines"), person(913, "Leo"), { ...person(920, "Eva"), Guarantor: 920 }];
+
+function openAt(address: string, { has = [] as readonly string[], pref = "" } = {}) {
+  cleanup();
+  const made = makePopups({ today: "2027-01-12", people });
+  const asked: { name: string; body: Record<string, unknown> | undefined; ifMatch: string | null }[] = [];
+  const User = { UserNum: 1, UserName: "Fran Dummy" };
+  const plain: Record<string, (body: { PatNums?: number[] }, query: URLSearchParams) => unknown> = {
+    "GET /app/session": () => ({
+      SessionId: "s1",
+      CsrfToken: "c",
+      User,
+      EndsAt: "2030-01-01T00:00:00Z",
+      IdleMinutes: 20,
+      Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
+      Version: "0",
+    }),
+    "GET /api/v1/auth/me": () => ({ User, Permissions: has.map((PermType) => ({ PermType })) }),
+    "GET /api/v1/capabilities": () => ({ TimeZone: "America/Los_Angeles" }),
+    "GET /api/v1/referencedata": (_body, query) => ({
+      Items: (query.get("Lists") ?? "").split(",").map((Name) => ({
+        Name,
+        Version: "1",
+        Rows:
+          Name === "Userods"
+            ? [User, { UserNum: 2, UserName: "Dr. Example" }, { UserNum: 5, UserName: "R. Muster" }]
+            : Name === "Prefs"
+              ? [{ PrefName: "PopupsDisableTimeSpan", ValueString: pref }]
+              : [],
+      })),
+      ServerDateTime: "2027-01-12T11:59:00-08:00",
+    }),
+    "POST /api/v1/patients/Search": ({ PatNums = [] }) => ({
+      Items: people.filter((one) => PatNums.includes(one.PatNum)),
+      HasMore: false,
+      ServerDateTime: "2027-01-12T11:59:00-08:00",
+    }),
+    "GET /api/v1/patients/{}": () => ({ PatNum: 912, SuperFamily: null }),
+  };
+  vi.stubGlobal(
+    "EventSource",
+    class {
+      addEventListener() {}
+      close() {}
+    },
+  );
+  vi.stubGlobal("fetch", async (to: string, how: { method?: string; headers?: HeadersInit; body?: string } = {}) => {
+    const { method = "GET", body } = how;
+    const { pathname, searchParams } = new URL(to, "http://localhost");
+    const number = Number(/\/(\d+)(?=\/|$)/.exec(pathname)?.[1]) || undefined;
+    const name = `${method} ${number ? pathname.replace(`/${number}`, "/{}") : pathname}`;
+    const sent = body ? JSON.parse(body) : undefined;
+    const ifMatch = new Headers(how.headers).get("If-Match");
+    const say = (answer: unknown, status = 200) =>
+      new Response(JSON.stringify(answer), { status, headers: { "Content-Type": "application/json" } });
+    const own = plain[name];
+    if (own) return say(own(sent ?? {}, searchParams));
+    const route = made.routes[name];
+    if (!route) return say({ type: "", title: `No ${name}`, status: 404, code: "operation_not_allowed" }, 404);
+    asked.push({ name, body: sent, ifMatch });
+    return say(route(1, sent ?? Object.fromEntries(searchParams), number, ifMatch));
+  });
+  window.history.replaceState(null, "", address);
+  render(<Frame />);
+  return { asked, last: (name: string) => asked.findLast((one) => one.name === name) };
+}
+const card = (name: RegExp) => screen.findByRole("dialog", { name });
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+
+test("one after the other, until OK, and not again soon", async () => {
+  openAt("/patients/912/chart");
+  const first = await card(/^Popup for Ines Demo$/);
+  expect(first.textContent).toMatch(/Needs a ride home after longer visits/);
+  await waitFor(() => expect(first.textContent).toMatch(/Dr\. Example, 6\/14\/2026 · changed 11\/3\/2026/));
+  expect(within(first).getByText("1 more")).toBeTruthy();
+  await expectNoAxeFaults();
+  press("OK");
+  const second = await card(/^Popup for the family of Jon Demo$/);
+  fireEvent.click(within(second).getByRole("button", { name: "OK" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  // Leo has a note of his own; the family's stays away for a while.
+  window.history.pushState(null, "", "/patients/913/chart");
+  window.dispatchEvent(new PopStateEvent("popstate"));
+  await card(/^Popup for Leo Demo$/);
+  press("OK");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+test("disabling it", async () => {
+  const { last } = openAt("/patients/912/chart");
+  await card(/Ines/);
+  press("Disable for");
+  const forGood = await screen.findByRole("menuitem", { name: /^For good/ });
+  expect(forGood.textContent).toMatch(/Popup Edit/);
+  fireEvent.click(screen.getByRole("menuitem", { name: /^Another time/ }));
+  press("Disable");
+  expect(screen.getByText("Enter minutes between 1 and 1440.")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Minutes"), { target: { value: "30" } });
+  press("Disable");
+  await card(/family of Jon/);
+  expect(last("PUT /api/v1/popups/{}")).toBeUndefined();
+
+  const other = openAt("/patients/912/chart", { has: ["PopupEdit"] });
+  await card(/Ines/);
+  press("Disable for");
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^For good/ }));
+  await card(/family of Jon/);
+  expect(other.last("PUT /api/v1/popups/{}")).toEqual({
+    name: "PUT /api/v1/popups/{}",
+    body: { DateTimeDisabled: expect.stringMatching(/^\d{4}-.*-0[78]:00$/) },
+    ifMatch: expect.stringMatching(/^"/),
+  });
+});
+
+test("the panel: the family's, a new one, the audit trail", async () => {
+  const { last } = openAt("/patients/920/chart", { has: ["PopupEdit"], pref: "1.00:00:00" });
+  await screen.findByRole("heading", { level: 1 });
+  press("More for this patient");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Popups" }));
+  await screen.findByText("No popups in this family");
+  press("New popup");
+  press("Save");
+  expect(screen.getByText("Please enter text first.")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Text"), { target: { value: "Bring the new insurance card." } });
+  await expectNoAxeFaults();
+  press("Save");
+  await screen.findByText("Bring the new insurance card.");
+  expect(last("POST /api/v1/popups")?.body).toMatchObject({
+    PatNum: 920,
+    PopupLevel: "Patient",
+    // The practice lets them end after a day.
+    DateTimeDisabled: expect.stringMatching(/^20/),
+  });
+  // Written just now, it doesn't come up at once.
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("changing and deleting one", async () => {
+  const { last } = openAt("/patients/912/chart", { has: ["PopupEdit"] });
+  await card(/Ines/);
+  press("Edit");
+  const text = await screen.findByLabelText("Text");
+  press("Audit Trail");
+  await screen.findByText("Needs a ride home.");
+  fireEvent.change(text, { target: { value: "Needs a ride home, always." } });
+  press("Save");
+  await waitFor(() =>
+    expect(last("PUT /api/v1/popups/{}")?.body).toEqual({ Description: "Needs a ride home, always." }),
+  );
+  await waitFor(() => expect(screen.queryByLabelText("Text")).toBeNull());
+  press("Open the popup for Demo, Leo");
+  press("Delete");
+  await waitFor(() => expect(last("PUT /api/v1/popups/{}")?.body).toEqual({ IsArchived: true }));
+  await waitFor(() => expect(screen.queryByText(/Afraid of the chair/)).toBeNull());
+  fireEvent.click(screen.getByLabelText("Show Deleted"));
+  await screen.findByText(/Afraid of the chair/);
+  expect(screen.getByText("Deleted")).toBeTruthy();
+});

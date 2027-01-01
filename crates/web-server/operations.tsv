@@ -48,6 +48,7 @@ GET	/etranss/{EtransNum}/Edit	getEtransEdit	read
 GET	/etransmessagetexts/{EtransMessageTextNum}	getEtransMessageText	read
 GET	/familymodules/{PatNum}	getFamilyModule	read
 GET	/tasks/Mine	getMyTasks	read
+GET	/patients/{PatNum}	getPatient	read
 GET	/patients/{PatNum}/AppointmentsShown	getPatientAppointments	read
 GET	/patplans/Summary	getPatientInsuranceSummary	read
 GET	/referencedata	getReferenceData	read

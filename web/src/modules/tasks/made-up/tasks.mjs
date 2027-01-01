@@ -475,8 +475,9 @@ export function makeTasks({ today, offset = "-08:00", patients = [] }) {
   /** By method and address: (user, what was sent, the number in the address, If-Match). */
   const routes = {
     "GET /api/v1/tasks/View": (user, given) => view(user, given),
-    "GET /api/v1/tasks/Mine": (user) => ({
+    "GET /api/v1/tasks/Mine": (user, { TaskNums }) => ({
       Items: tasks
+        .filter((one) => !TaskNums || String(TaskNums).split(",").includes(String(one.TaskNum)))
         .filter((one) => isOpen(one) && followed.some(([, who, list]) => who === user && isBelow(one, list)))
         .map((one) => ({
           Task: { ...one },

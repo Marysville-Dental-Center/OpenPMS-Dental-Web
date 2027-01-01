@@ -1,0 +1,39 @@
+# Popups (`popups`)
+
+**Address** none: a card over the page, and a panel from **…** in the patient's header · **size** S · **phase** 1 · [parity.md](../parity.md#the-places)
+
+What a practice has written down for whoever opens a patient, and tasks that come up. The windows are `FormPopupDisplay`, `FormPopupsForFam`, `FrmPopupEdit`, `FrmPopupAudit`, and
+for tasks `FormOpenDentalTasks`.
+
+## What it shows
+
+| What | Rule | Code |
+|---|---|---|
+| The card at the upper right | When a patient is selected: the patient's own popups, those for the family by anybody in it, and those for the super family, unless they are disabled or deleted. One after the other, by number. It stands until somebody answers it, also on another page. One that is written meanwhile comes up the next time | `over/patient-popups.tsx`, `rules.ts` |
+| Under the text | Who wrote it and when, and when it was changed last | `rules.ts` |
+| The panel | All popups of the family and the super family, in the order of the API, with the level and until when they come up. **Show Deleted** | `PopupsPanel.tsx` |
+| The card at the lower left | A task that somebody has just filed for the person or answered, and a reminder at its time. Not one's own words, and nothing of a list that is blocked; that one may be heard all the same. Three at once, the others as a number | `over/task-popups.tsx`, `mine.ts` in `tasks` |
+| The number beside Tasks | New tasks of the lists that one follows, without reminders and archived lists | `mine.ts` in `tasks` |
+
+## What staff do
+
+| To do | Rule |
+|---|---|
+| OK | It doesn't come again for 10 minutes in this window |
+| Disable for | 10 minutes, an hour, or up to a day, in this window. Nothing of it is stored: who loads the page again sees it again. For good: on all computers, for who wrote it or with `PopupEdit` |
+| New popup, Edit | Text, for whom, until when. A new one ends after the time that the practice has set (`PopupsDisableTimeSpan`). Another text keeps the old one in the audit trail |
+| Delete | It can be seen with **Show Deleted**, so nobody is asked |
+| A task: Open, Done, Later | Done has **Undo**. Later only takes the card away |
+
+## Operations
+
+`listFamilyPopups`, `listPopups` for the audit trail, `createPopup`, `updatePopup`; `getPatient` for whether there is a super family. For tasks `getMyTasks`, `logTaskAction`, `updateTask`, and the
+event `task.popup`.
+
+## What is missing
+
+| What | Why |
+|---|---|
+| Disabling for some minutes on all computers | A popup has one time in the database, from which on it is disabled for good. With the server after 1.0.0, if it is wanted |
+| Popups of automations | They come with the automations |
+| The sound before anybody has clicked in the page | The browser doesn't allow it |

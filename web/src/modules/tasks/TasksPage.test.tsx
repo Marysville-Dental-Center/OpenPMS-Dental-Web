@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The page with its lists, one task beside it, a new one, the menus and the search, against the made-up tasks.
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 import { openAt } from "./testing";
@@ -190,4 +190,21 @@ test("the search marks what it found", async () => {
   expect(last("POST /api/v1/tasks/Search")?.body).toMatchObject({ Including: "driver", IncludeNotes: true });
   expect(document.querySelector("mark")?.textContent).toBe("driver");
   await expectNoAxeFaults();
+});
+
+test("the number in the header, and a task that comes up over another page", async () => {
+  const { hear, last, taskOf, routes } = openAt("/patients/912/chart");
+  // Four new ones of the lists that one follows; the reminder for tomorrow isn't counted.
+  await waitFor(() => expect(screen.getByRole("link", { name: /^Tasks\s*4/ })).toBeTruthy());
+  expect(screen.queryByRole("region", { name: /^New task/ })).toBeNull();
+  const filed = routes["POST /api/v1/tasks"]?.(2, { TaskListNum: 101, Descript: "Ring her", PriorityDefNum: 7811 });
+  const { TaskNum } = filed as { TaskNum: number };
+  act(() => hear("change", { EventNum: 9, Type: "task.popup", Resource: "tasks", Key: TaskNum }));
+  const card = await screen.findByRole("region", { name: "New task from Dr. Example" });
+  expect(card.textContent).toMatch(/Inbox of Fran Dummy · Urgent.*Ring her/);
+  expect(last("GET /api/v1/tasks/Mine")?.query).toEqual({ TaskNums: String(TaskNum) });
+  await expectNoAxeFaults();
+  fireEvent.click(within(card).getByRole("button", { name: "Done" }));
+  await waitFor(() => expect(screen.queryByRole("region", { name: /^New task/ })).toBeNull());
+  expect(taskOf(TaskNum).TaskStatus).toBe("Done");
 });

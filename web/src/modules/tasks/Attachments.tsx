@@ -63,7 +63,7 @@ export function Attachments({
               );
             return (
               <li key={TaskAttachmentNum}>
-                <Tile icon={DocNum ? "imaging" : "letter"} />
+                <Tile icon={DocNum ? "imaging" : "attach"} />
                 <div className={styles.main}>
                   <p>{Description}</p>
                   {Boolean(DocNum) && (
