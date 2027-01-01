@@ -129,7 +129,7 @@ Requests that are the web server's own stand under `/app/...`: session, events, 
 | Data | TanStack Query, in memory only |
 | Types | Generated from the API specification for the operations on the list (`tools/api_types.py`) |
 | Controls | React Aria Components under the app's own look |
-| Lists | One grid of our own, over TanStack Table and TanStack Virtual |
+| Lists | One grid of our own, over TanStack Virtual |
 | Style | CSS modules and CSS variables |
 | Tests | Vitest, Testing Library, Playwright, axe-core |
 

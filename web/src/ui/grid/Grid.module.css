@@ -1,0 +1,261 @@
+.frame {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  border: 1px solid var(--stroke);
+  background: var(--surface-raised);
+}
+
+.grid {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-variant-numeric: tabular-nums;
+}
+
+.grid:focus-visible {
+  outline: var(--focus);
+  outline-offset: -1px;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: var(--columns);
+  min-width: var(--least);
+}
+
+/* ---- Head and foot stay in view ---- */
+
+.head,
+.foot {
+  position: sticky;
+  z-index: 1;
+  min-width: var(--least);
+  background: var(--surface-subtle);
+  font-weight: var(--bold);
+}
+
+.head {
+  top: 0;
+  border-bottom: 1px solid var(--stroke);
+}
+
+.foot {
+  bottom: 0;
+  border-top: 1px solid var(--stroke-strong);
+}
+
+.title {
+  position: relative;
+  min-width: 0;
+  border-right: 1px solid var(--stroke);
+}
+
+.title button {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  height: var(--row);
+  padding: 0 0.3125rem;
+  border: 0;
+  background: transparent;
+  font-weight: var(--bold);
+  text-align: inherit;
+  cursor: pointer;
+  user-select: none;
+  touch-action: pan-x;
+}
+
+.title button:hover {
+  background: var(--subtle-hover);
+}
+
+.title button:focus-visible {
+  outline-offset: -2px;
+}
+
+.title button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title.center button {
+  justify-content: center;
+}
+
+.title.right button {
+  justify-content: flex-end;
+}
+
+.edge {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: -4px;
+  width: 8px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.title:last-of-type .edge {
+  right: 0;
+}
+
+.dropBefore::before,
+.dropLast {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: -2px;
+  width: 3px;
+  height: 100%;
+  background: var(--accent);
+  content: "";
+}
+
+.dropLast {
+  right: 0;
+  left: auto;
+}
+
+/* ---- Rows ---- */
+
+.body {
+  position: relative;
+  min-width: var(--least);
+}
+
+.row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  border-bottom: 1px solid var(--gridline);
+  background-color: var(--surface-raised);
+  cursor: default;
+  user-select: none;
+}
+
+.varied {
+  min-height: var(--row);
+}
+
+.row:hover {
+  box-shadow: inset 0 0 0 100vmax rgb(60 90 150 / 7%);
+}
+
+.selected {
+  background-color: var(--accent-subtle);
+  color: var(--text-selected);
+}
+
+.selected::before,
+.active::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+}
+
+.selected::before {
+  width: 2px;
+  background: var(--selection-bar-no-focus);
+}
+
+.grid:focus .selected::before {
+  background: var(--accent);
+}
+
+.grid:focus .active::after {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.last {
+  border-bottom-color: var(--stroke-strong);
+}
+
+.cell {
+  overflow: hidden;
+  min-width: 0;
+  padding: 0 0.3125rem;
+  border-right: 1px solid var(--gridline);
+  line-height: calc(var(--row) - 1px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.foot .cell {
+  line-height: var(--row);
+}
+
+.center {
+  text-align: center;
+}
+
+.right {
+  text-align: right;
+}
+
+.wrapped,
+.note {
+  padding-block: calc((var(--row) - 1px - 1lh) / 2);
+  line-height: var(--line);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.note {
+  grid-column: 1 / -1;
+  padding-inline: 0.3125rem;
+  border-top: 1px solid var(--gridline);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid var(--gridline);
+}
+
+.check input,
+.box {
+  width: var(--icon);
+  height: var(--icon);
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.box {
+  display: inline-flex;
+  border: 1px solid var(--stroke-strong);
+  border-radius: 2px;
+  background: var(--surface-raised);
+}
+
+.selected .box {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.box svg {
+  width: 100%;
+  height: 100%;
+}
+
+.empty {
+  position: absolute;
+  inset: calc(var(--row) + 1px) 0 auto;
+  padding: var(--space-4);
+  color: var(--text-secondary);
+  text-align: center;
+  pointer-events: none;
+}

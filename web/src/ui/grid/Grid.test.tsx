@@ -1,0 +1,228 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { cleanup, createEvent, fireEvent, render, screen, within } from "@testing-library/react";
+import { type ComponentProps, useState } from "react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { expectNoAxeFaults, giveSizes } from "../testing";
+import type { Column } from "./arrange";
+import { Grid } from "./Grid";
+
+giveSizes();
+beforeEach(cleanup);
+afterEach(() => document.documentElement.removeAttribute("style"));
+
+interface Row {
+  id: number;
+  name: string;
+  cents: number;
+}
+const rows: readonly Row[] = ["Sample", "Example", "Trial", "Test", "Model"].map((name, index) => ({
+  id: 100 + index,
+  name,
+  cents: (index * 37) % 5,
+}));
+const columns: readonly Column<Row>[] = [
+  { id: "name", head: "Name", width: 100, grow: 1, text: (row) => row.name },
+  {
+    id: "amount",
+    head: "Amount",
+    width: 60,
+    align: "right",
+    text: (row) => `${row.cents}.00`,
+    sortBy: (row) => row.cents,
+    total: "10.00",
+  },
+  { id: "extra", head: "Extra", width: 60, text: () => "x", isExtra: true },
+];
+const rowKey = (row: Row) => row.id;
+
+function List(props: Partial<ComponentProps<typeof Grid<Row>>>) {
+  return <Grid label="People" rows={rows} columns={columns} rowKey={rowKey} selection="many" {...props} />;
+}
+
+const grid = () => screen.getByRole("grid", { name: "People" });
+const shown = () => [...document.querySelectorAll("[data-row]")].map((row) => row.firstElementChild?.textContent);
+const selected = () =>
+  screen.queryAllByRole("row", { selected: true }).map((row) => row.firstElementChild?.textContent);
+const active = () =>
+  document.getElementById(grid().getAttribute("aria-activedescendant") ?? "")?.firstElementChild?.textContent;
+const key = (name: string, more = {}) => fireEvent.keyDown(grid(), { key: name, ...more });
+const mouse = (name: string, more = {}) =>
+  fireEvent.pointerDown(screen.getByRole("gridcell", { name }), { pointerType: "mouse", button: 0, ...more });
+
+test("has names, numbers and sums for those who hear the page", async () => {
+  render(<List />);
+  expect(grid().getAttribute("aria-rowcount")).toBe("7");
+  expect(shown()).toEqual(["Sample", "Example", "Trial", "Test", "Model"]);
+  expect(screen.getByRole("gridcell", { name: "10.00" })).toBeTruthy();
+  mouse("Trial");
+  await expectNoAxeFaults();
+});
+
+test("arrows select, Shift selects a range, Ctrl only moves, Space turns around, Ctrl+A takes all", () => {
+  const select = vi.fn();
+  render(<List onSelect={select} />);
+  key("ArrowDown");
+  expect(selected()).toEqual(["Sample"]);
+  key("ArrowDown");
+  key("ArrowDown", { shiftKey: true });
+  expect(selected()).toEqual(["Example", "Trial"]);
+  key("End", { ctrlKey: true });
+  expect(active()).toBe("Model");
+  expect(selected()).toEqual(["Example", "Trial"]);
+  key(" ");
+  expect(selected()).toEqual(["Example", "Trial", "Model"]);
+  key("a", { ctrlKey: true });
+  expect(selected()).toHaveLength(5);
+  expect(select).toHaveBeenLastCalledWith(new Set([100, 101, 102, 103, 104]));
+  key("Home");
+  expect(selected()).toEqual(["Sample"]);
+});
+
+test("the mouse selects as in the Windows app", () => {
+  render(<List />);
+  mouse("Example");
+  mouse("Test", { shiftKey: true });
+  expect(selected()).toEqual(["Example", "Trial", "Test"]);
+  mouse("Trial", { ctrlKey: true });
+  expect(selected()).toEqual(["Example", "Test"]);
+});
+
+test("a double click or Enter opens the row", () => {
+  const open = vi.fn();
+  render(<List onOpen={open} />);
+  fireEvent.doubleClick(screen.getByRole("gridcell", { name: "Trial" }));
+  expect(open).toHaveBeenLastCalledWith(rows[2]);
+  key("End");
+  key("Enter");
+  expect(open).toHaveBeenLastCalledWith(rows[4]);
+});
+
+test("typing goes to the row, and the same letter to the next one with it", () => {
+  render(<List />);
+  key("t");
+  expect(active()).toBe("Trial");
+  key("e");
+  expect(active()).toBe("Test");
+});
+
+test("a click on a head sorts, a second one turns it around, and the selection stays with its row", () => {
+  render(<List />);
+  mouse("Example");
+  const head = screen.getByRole("button", { name: "Name" });
+  fireEvent.click(head);
+  expect(shown()).toEqual(["Example", "Model", "Sample", "Test", "Trial"]);
+  expect(screen.getByRole("columnheader", { name: "Name" }).getAttribute("aria-sort")).toBe("ascending");
+  fireEvent.click(head);
+  expect(shown()).toEqual(["Trial", "Test", "Sample", "Model", "Example"]);
+  expect(selected()).toEqual(["Example"]);
+});
+
+test("the menu of a head hides, shows, moves and sizes columns, and what was changed is told", async () => {
+  const arranged = vi.fn();
+  render(<List onArrange={arranged} />);
+  const heads = () => screen.getAllByRole("columnheader").map((head) => head.textContent);
+  const menu = (head: string, entry: string) => {
+    fireEvent.contextMenu(screen.getByRole("button", { name: head }));
+    fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: entry }));
+  };
+  menu("Name", "Show Extra");
+  expect(heads()).toEqual(["Name", "Amount", "Extra"]);
+  menu("Name", "Move right");
+  expect(heads()).toEqual(["Amount", "Name", "Extra"]);
+  menu("Name", "Hide Name");
+  expect(heads()).toEqual(["Amount", "Extra"]);
+  expect(arranged).toHaveBeenLastCalledWith({
+    order: ["amount", "name", "extra"],
+    shown: { extra: true, name: false },
+  });
+  menu("Extra", "All columns as they were");
+  expect(heads()).toEqual(["Name", "Amount"]);
+  fireEvent.contextMenu(screen.getByRole("button", { name: "Name" }));
+  await expectNoAxeFaults();
+});
+
+test("arrows go from head to head", () => {
+  render(<List />);
+  const [first, second] = [
+    screen.getByRole("button", { name: "Name" }),
+    screen.getByRole("button", { name: "Amount" }),
+  ];
+  first.focus();
+  fireEvent.keyDown(first, { key: "ArrowRight" });
+  expect(document.activeElement).toBe(second);
+  expect([first.tabIndex, second.tabIndex]).toEqual([-1, 0]);
+});
+
+test("Ctrl+C copies the selected rows as a table", () => {
+  render(<List />);
+  mouse("Example");
+  key("ArrowDown", { shiftKey: true });
+  const copy = createEvent.copy(grid());
+  const data = new Map<string, string>();
+  Object.defineProperty(copy, "clipboardData", {
+    value: { setData: (kind: string, text: string) => data.set(kind, text) },
+  });
+  fireEvent(grid(), copy);
+  expect(data.get("text/plain")).toBe("Example\t2.00\r\nTrial\t4.00");
+  expect(copy.defaultPrevented).toBe(true);
+});
+
+test("a right click on a selected row keeps the others, on another row it selects that", () => {
+  const menu = vi.fn(() => [{ text: "Refund", onSelect: () => {}, needs: "Payment Edit" }]);
+  render(<List menu={menu} />);
+  mouse("Example");
+  key("ArrowDown", { shiftKey: true });
+  fireEvent.contextMenu(screen.getByRole("gridcell", { name: "Trial" }));
+  expect(menu).toHaveBeenLastCalledWith([rows[1], rows[2]]);
+  expect(
+    within(screen.getByRole("menu"))
+      .getAllByRole("menuitem")
+      .map((item) => item.textContent),
+  ).toEqual(['Refund You need the permission "Payment Edit".', "Copy Cell Text", "Copy RowsCtrl+C"]);
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  fireEvent.contextMenu(screen.getByRole("gridcell", { name: "Model" }));
+  expect(menu).toHaveBeenLastCalledWith([rows[4]]);
+});
+
+function Shrinking() {
+  const [list, setList] = useState(rows);
+  return (
+    <>
+      <button type="button" onClick={() => setList(rows.filter((row) => row.name !== "Trial"))}>
+        Delete
+      </button>
+      <List rows={list} />
+    </>
+  );
+}
+
+test("when a colleague deletes the row one is on, the arrows go on from its place", () => {
+  render(<Shrinking />);
+  key("t");
+  expect(active()).toBe("Trial");
+  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+  expect(active()).toBe("Test");
+  key("ArrowDown");
+  expect(active()).toBe("Model");
+});
+
+test("on a tablet there are boxes to tick, and a finger selects when it is lifted", async () => {
+  document.documentElement.style.setProperty("--row", "2.75rem");
+  render(<List />);
+  const row = (name: string) =>
+    screen.getByRole("gridcell", { name }).closest("[data-row]")?.firstElementChild as HTMLElement;
+  fireEvent.pointerDown(row("Example"), { pointerType: "touch" });
+  expect(screen.queryAllByRole("row", { selected: true })).toHaveLength(0);
+  fireEvent.click(row("Example"), { detail: 1 });
+  fireEvent.click(row("Test"), { detail: 1 });
+  expect(screen.getAllByRole("row", { selected: true })).toHaveLength(2);
+  await expectNoAxeFaults();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
+  expect(screen.getAllByRole("row", { selected: true })).toHaveLength(5);
+});
+
+test("an empty list says so", () => {
+  render(<List rows={[]} empty="No claims are waiting." />);
+  expect(screen.getByText("No claims are waiting.")).toBeTruthy();
+  key("ArrowDown");
+});

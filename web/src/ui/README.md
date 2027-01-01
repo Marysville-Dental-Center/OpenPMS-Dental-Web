@@ -12,3 +12,12 @@ The shared parts. No patient words in here, and no requests. It imports from not
 | `dates.ts`, `money.ts`, `colors.ts`                                                                    | Days, cents, text that can be read on a practice's colors                                                       |
 | `tokens.css`                                                                                           | Every color and size, by purpose. Nothing else names a color by its number                                      |
 | `testing.ts`                                                                                           | `expectNoAxeFaults`, in the test of every part and page                                                         |
+
+## The grid
+
+`grid/Grid.tsx`, for every list. Give it rows, columns and the number of a row; it does the rest ([ui.md](../../../docs/ui.md#lists-and-tables)). With 5,000
+rows: `/dev/grid`.
+
+- `columns`, `rowKey`, `rowLook` and `note` must stay the same from one drawing to the next (outside the component, or `useMemo`), or all rows are drawn anew.
+- `text` is what is shown, copied and measured; `sortBy` gives the date, cents or number behind it.
+- `arrangement` and `onArrange` are for the app to keep for the person. The grid stores nothing.

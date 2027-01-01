@@ -1,0 +1,474 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { useVirtualizer } from "@tanstack/react-virtual";
+import {
+  type ClipboardEvent,
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  memo,
+  type PointerEvent,
+  type ReactNode,
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { mix, selectedColor, textOn, token } from "../colors";
+import { Icon } from "../Icon";
+import { Menu, type MenuEntries } from "../Menu";
+import type { Point } from "../popover";
+import { type Arrangement, asTable, type Column, inOrder, isShown, type Look, layOut, sorted } from "./arrange";
+import styles from "./Grid.module.css";
+import { Head, type HeadMenu } from "./Head";
+import { type Chosen, choose, drag, type How, type Key, type SelectionMode } from "./select";
+import { useRowHeight } from "./useRowHeight";
+
+export interface RowLook extends Look {
+  /** A darker line below, where a group of rows ends. */
+  isLast?: boolean | undefined;
+}
+
+export interface GridProps<Row> {
+  /** What the list is, for those who hear the page. */
+  label: string;
+  rows: readonly Row[];
+  columns: readonly Column<Row>[];
+  /** The number of the record. */
+  rowKey: (row: Row) => Key;
+  selection?: SelectionMode;
+  /** When the page needs to know the selected rows. Otherwise the grid keeps them itself. */
+  selected?: ReadonlySet<Key>;
+  onSelect?: (selected: ReadonlySet<Key>) => void;
+  /** A double click, or Enter. */
+  onOpen?: (row: Row) => void;
+  /** For a right click or the menu key: what can be done with these rows. Copying is always there. */
+  menu?: (rows: readonly Row[]) => MenuEntries;
+  rowLook?: (row: Row) => RowLook | undefined;
+  /** Text below the row, over its whole width. */
+  note?: (row: Row) => string | undefined;
+  /** What a person changed, when the app keeps it. Otherwise it lasts as long as the page. */
+  arrangement?: Arrangement;
+  onArrange?: (arrangement: Arrangement) => void;
+  /** Boxes to tick before each row. By themselves where one has no Ctrl key: on a tablet. */
+  hasChecks?: boolean;
+  /** Shown when there are no rows. */
+  empty?: ReactNode;
+}
+
+const nobody: ReadonlySet<Key> = new Set();
+const checkWidth = 36;
+
+/**
+ * The one grid for all lists. Only the rows in view are drawn, so thousands are no matter. It selects, sorts, copies and colors as the
+ * grids of the Windows app do.
+ */
+export function Grid<Row>(props: GridProps<Row>) {
+  const { label, rows, columns, rowKey, selection = "one", onSelect, onOpen, menu, rowLook, note, empty } = props;
+  const id = useId();
+  const scroller = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
+  const rowHeight = useRowHeight();
+  const isTouch = rowHeight >= 40;
+  const hasChecks = selection === "many" && (props.hasChecks ?? isTouch);
+
+  const [ownArrangement, setOwnArrangement] = useState<Arrangement>({});
+  const arrangement = props.arrangement ?? ownArrangement;
+  const arrange = (next: Arrangement) => {
+    setOwnArrangement(next);
+    props.onArrange?.(next);
+  };
+
+  const ordered = useMemo(() => inOrder(columns, arrangement), [columns, arrangement]);
+  const visible = useMemo(() => ordered.filter((column) => isShown(column, arrangement)), [ordered, arrangement]);
+  const inTurn = useMemo(() => sorted(rows, columns, arrangement.sorting), [rows, columns, arrangement.sorting]);
+  const keys = useMemo(() => inTurn.map(rowKey), [inTurn, rowKey]);
+
+  const [chosen, setChosen] = useState<Chosen>({ selected: props.selected ?? nobody, active: null, anchor: null });
+  const now: Chosen = { ...chosen, selected: props.selected ?? chosen.selected };
+  // Where the active row was last: when a colleague deletes it, the next one takes its place.
+  const lastActive = useRef(0);
+  let active = now.active === null ? -1 : keys.indexOf(now.active);
+  if (active < 0 && now.active !== null) active = Math.min(lastActive.current, keys.length - 1);
+  if (active >= 0) lastActive.current = active;
+
+  const [menuAt, setMenuAt] = useState<(Point & { column: Column<Row> | undefined }) | null>(null);
+
+  const [headMenu, setHeadMenu] = useState<HeadMenu | null>(null);
+
+  // Rows have one height, unless text goes on in a next line. Then each is measured when it comes into view.
+  const isVaried = Boolean(note) || visible.some((column) => column.isWrapped);
+  const [edges, setEdges] = useState({ head: rowHeight, foot: 0 });
+  useLayoutEffect(() => {
+    const next = { head: head.current?.offsetHeight ?? 0, foot: foot.current?.offsetHeight ?? 0 };
+    setEdges((before) => (before.head === next.head && before.foot === next.foot ? before : next));
+  });
+  const virtual = useVirtualizer({
+    count: inTurn.length,
+    getScrollElement: () => scroller.current,
+    estimateSize: () => rowHeight,
+    getItemKey: useCallback((index: number) => keys[index] ?? index, [keys]),
+    overscan: 8,
+    scrollMargin: edges.head,
+    scrollPaddingStart: edges.head,
+    scrollPaddingEnd: edges.foot,
+  });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the heights are estimated anew when the density changes
+  useLayoutEffect(() => virtual.measure(), [rowHeight]);
+
+  const take = (next: Chosen) => {
+    setChosen(next);
+    if (next.selected !== now.selected) onSelect?.(next.selected);
+  };
+  const go = (to: number, how: How) => {
+    if (keys.length === 0) return;
+    const at = Math.max(0, Math.min(to, keys.length - 1));
+    take(choose(now, keys, at, how, selection));
+    virtual.scrollToIndex(at);
+  };
+  const rowsSelected = () => inTurn.filter((row) => now.selected.has(rowKey(row)));
+
+  // ---- Mouse and touch -------------------------------------------------------------------------------------------------------------
+
+  const rowAt = (target: EventTarget): number =>
+    Number((target as Element).closest<HTMLElement>("[data-row]")?.dataset.row ?? -1);
+  const isCheck = (target: EventTarget) => (target as Element).closest("[data-check]") !== null;
+  const isControl = (event: MouseEvent | PointerEvent | KeyboardEvent) => event.ctrlKey || event.metaKey;
+  // The mouse is down. What a move does then changes with each drawing, so the listener asks here.
+  const onDrag = useRef((_: globalThis.PointerEvent) => {});
+  const press = useRef<{ from: number; before: ReadonlySet<Key>; isControl: boolean } | null>(null);
+
+  const onPointerDown = (event: PointerEvent) => {
+    // A finger may be about to scroll. It selects when it is lifted, by the click.
+    if (event.pointerType !== "mouse" || event.button !== 0) return;
+    const at = rowAt(event.target);
+    if (at < 0) return;
+    const withControl = isControl(event) || isCheck(event.target);
+    if (selection === "many") {
+      press.current = { from: at, before: now.selected, isControl: withControl };
+      // On the window, because a drag may leave the list, and ends wherever the button is released.
+      const ending = new AbortController();
+      const { signal } = ending;
+      window.addEventListener("pointermove", (move) => onDrag.current(move), { signal });
+      for (const end of ["pointerup", "pointercancel", "blur"])
+        window.addEventListener(end, () => ending.abort(), { signal });
+    }
+    take(choose(now, keys, at, withControl ? "toggle" : event.shiftKey ? "range" : "only", selection));
+  };
+  onDrag.current = (event) => {
+    const pressed = press.current;
+    const box = scroller.current?.getBoundingClientRect();
+    if (!pressed || !box) return;
+    const top = box.top + edges.head;
+    const bottom = box.bottom - edges.foot;
+    const y = Math.max(top + 1, Math.min(event.clientY, bottom - 1));
+    let at = virtual.getVirtualItemForOffset(y - box.top + (scroller.current?.scrollTop ?? 0))?.index;
+    if (at === undefined) return;
+    // Beyond the end of the list: it goes on with each move of the mouse, faster the further away.
+    if (event.clientY !== y) at += Math.trunc((event.clientY - y) / 8) + Math.sign(event.clientY - y);
+    at = Math.max(0, Math.min(at, keys.length - 1));
+    if (keys[at] === now.active) return;
+    take(drag(pressed.before, keys, pressed.from, at, pressed.isControl));
+    virtual.scrollToIndex(at);
+  };
+  const onClick = (event: MouseEvent) => {
+    if ((event.nativeEvent as globalThis.PointerEvent).pointerType === "mouse") return;
+    const at = rowAt(event.target);
+    if (at >= 0 && event.detail > 0) take(choose(now, keys, at, isCheck(event.target) ? "toggle" : "only", selection));
+  };
+  const onDoubleClick = (event: MouseEvent) => {
+    const row = inTurn[rowAt(event.target)];
+    if (row && !isCheck(event.target)) onOpen?.(row);
+  };
+  const onContextMenu = (event: MouseEvent) => {
+    const at = rowAt(event.target);
+    if (at >= 0) {
+      const key = keys[at];
+      // A right click on a selected row keeps all that is selected. On another one it selects that.
+      if (key !== undefined && !now.selected.has(key)) take(choose(now, keys, at, "only", selection));
+      const cell = (event.target as Element).closest<HTMLElement>("[data-column]")?.dataset.column;
+      setMenuAt({ x: event.clientX, y: event.clientY, column: visible.find((column) => column.id === cell) });
+    } else if (event.target === scroller.current && active >= 0) {
+      // The menu key
+      const box = document.getElementById(`${id}-${active}`)?.getBoundingClientRect();
+      if (!box) return;
+      setMenuAt({ x: box.left + 24, y: box.bottom, column: visible[0] });
+    } else return;
+    event.preventDefault();
+  };
+
+  // ---- Keys -----------------------------------------------------------------------------------------------------------------------
+
+  const typed = useRef({ text: "", at: 0 });
+  const find = (letter: string, time: number): number => {
+    const before = time - typed.current.at > 1000 ? "" : typed.current.text;
+    const text = before + letter.toLowerCase();
+    typed.current = { text, at: time };
+    const by = visible.find((column) => column.id === arrangement.sorting?.column) ?? visible[0];
+    if (!by) return -1;
+    // The first letter goes on to the next row with it; further letters stay if the row still fits.
+    const start = before ? Math.max(active, 0) : active + 1;
+    for (let step = 0; step < inTurn.length; step++) {
+      const at = (start + step) % inTurn.length;
+      const row = inTurn[at];
+      if (row && by.text(row).toLowerCase().startsWith(text)) return at;
+    }
+    return -1;
+  };
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.target !== scroller.current || event.altKey) return;
+    const page = Math.max(1, Math.floor((scroller.current.clientHeight - edges.head - edges.foot) / rowHeight) - 1);
+    const to: Record<string, number> = {
+      ArrowUp: active < 0 ? 0 : active - 1,
+      ArrowDown: active + 1,
+      PageUp: active - page,
+      PageDown: active + page,
+      Home: 0,
+      End: keys.length - 1,
+    };
+    const next = to[event.key];
+    if (next !== undefined) go(next, isControl(event) ? "move" : event.shiftKey ? "range" : "only");
+    else if (event.key === "Enter" && onOpen && !isControl(event)) {
+      const row = inTurn[active];
+      if (row) onOpen(row);
+    } else if (event.key === " " && !(typed.current.text && event.timeStamp - typed.current.at < 1000)) {
+      if (active >= 0) go(active, selection === "many" ? "toggle" : "only");
+    } else if (isControl(event)) {
+      if (event.key.toLowerCase() !== "a" || selection !== "many") return;
+      take({ ...now, selected: new Set(keys) });
+    } else if (event.key.length === 1) {
+      const at = find(event.key, event.timeStamp);
+      if (at >= 0) go(at, "only");
+    } else return;
+    event.preventDefault();
+  };
+  const onCopy = (event: ClipboardEvent) => {
+    const chosenRows = rowsSelected();
+    if (event.target !== scroller.current || chosenRows.length === 0) return;
+    event.clipboardData.setData("text/plain", asTable(chosenRows, visible));
+    event.preventDefault();
+  };
+
+  // ---- Drawing --------------------------------------------------------------------------------------------------------------------
+
+  const { columns: widths, least } = layOut(visible, arrangement, hasChecks ? checkWidth : 0);
+  const hasFoot = visible.some((column) => column.total !== undefined);
+  const items = virtual.getVirtualItems();
+  return (
+    <div className={styles.frame}>
+      {/* biome-ignore lint/a11y/useSemanticElements: a table can't draw only the rows in view */}
+      <div
+        ref={scroller}
+        role="grid"
+        tabIndex={0}
+        aria-label={label}
+        aria-rowcount={inTurn.length + 1 + (hasFoot ? 1 : 0)}
+        aria-colcount={visible.length + (hasChecks ? 1 : 0)}
+        aria-multiselectable={selection === "many" || undefined}
+        aria-activedescendant={items.some((item) => item.index === active) ? `${id}-${active}` : undefined}
+        className={styles.grid}
+        style={{ "--columns": widths, "--least": least } as CSSProperties}
+        onPointerDown={onPointerDown}
+        onClick={onClick}
+        onDoubleClick={onDoubleClick}
+        onContextMenu={onContextMenu}
+        onKeyDown={onKeyDown}
+        onCopy={onCopy}
+      >
+        <Head
+          ref={head}
+          ordered={ordered}
+          visible={visible}
+          rows={inTurn}
+          arrangement={arrangement}
+          onArrange={arrange}
+          onMenu={setHeadMenu}
+          checks={
+            hasChecks
+              ? {
+                  isAll: keys.length > 0 && now.selected.size >= keys.length,
+                  onAll: (isAll) => take({ ...now, selected: isAll ? new Set(keys) : nobody }),
+                }
+              : undefined
+          }
+        />
+        {/* biome-ignore lint/a11y/useSemanticElements: as above */}
+        <div role="rowgroup" className={styles.body} style={{ height: virtual.getTotalSize() }}>
+          {items.map((item) => {
+            const row = inTurn[item.index];
+            return (
+              row && (
+                <GridRow
+                  key={item.key}
+                  id={`${id}-${item.index}`}
+                  row={row}
+                  index={item.index}
+                  top={item.start - edges.head}
+                  height={isVaried ? undefined : rowHeight}
+                  measure={isVaried ? virtual.measureElement : undefined}
+                  columns={visible}
+                  look={rowLook}
+                  note={note}
+                  hasCheck={hasChecks}
+                  isSelected={now.selected.has(keys[item.index] ?? "")}
+                  canSelect={selection !== "none"}
+                  isActive={item.index === active}
+                />
+              )
+            );
+          })}
+        </div>
+        {hasFoot && (
+          // biome-ignore lint/a11y/useSemanticElements: as above
+          <div role="rowgroup" ref={foot} className={styles.foot}>
+            {/* biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: as above; the grid has the focus for its rows */}
+            <div role="row" aria-rowindex={inTurn.length + 2} className={styles.line}>
+              {hasChecks && <span />}
+              {visible.map((column, index) => (
+                // biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: as above
+                <div
+                  key={column.id}
+                  role="gridcell"
+                  aria-colindex={index + (hasChecks ? 2 : 1)}
+                  className={`${styles.cell} ${styles[column.align ?? "left"]}`}
+                >
+                  {column.total}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+      {inTurn.length === 0 && <div className={styles.empty}>{empty ?? "Nothing here."}</div>}
+      {headMenu && <Menu {...headMenu} onClose={() => setHeadMenu(null)} />}
+      {menuAt && (
+        <Menu
+          label={label}
+          at={menuAt}
+          onClose={() => setMenuAt(null)}
+          entries={[
+            ...withLine(menu?.(rowsSelected()) ?? []),
+            ...copying(menuAt.column, inTurn[active], rowsSelected(), visible),
+          ]}
+        />
+      )}
+    </div>
+  );
+}
+
+const withLine = (entries: MenuEntries): MenuEntries => (entries.length > 0 ? [...entries, "line"] : entries);
+
+/** The last two entries of each row's menu, as in the Windows app. */
+function copying<Row>(
+  column: Column<Row> | undefined,
+  row: Row | undefined,
+  rows: readonly Row[],
+  visible: readonly Column<Row>[],
+): MenuEntries {
+  const text = row && column?.text(row);
+  const write = (what: string) => void navigator.clipboard?.writeText(what);
+  return [
+    { text: "Copy Cell Text", why: text ? undefined : "The cell is empty.", onSelect: () => write(text ?? "") },
+    {
+      text: "Copy Rows",
+      keys: "Ctrl+C",
+      why: rows.length > 0 ? undefined : "No row is selected.",
+      onSelect: () => write(asTable(rows, visible)),
+    },
+  ];
+}
+
+interface RowProps<Row> {
+  id: string;
+  row: Row;
+  index: number;
+  top: number;
+  height: number | undefined;
+  measure: ((element: Element | null) => void) | undefined;
+  columns: readonly Column<Row>[];
+  look: ((row: Row) => RowLook | undefined) | undefined;
+  note: ((row: Row) => string | undefined) | undefined;
+  hasCheck: boolean;
+  isSelected: boolean;
+  canSelect: boolean;
+  isActive: boolean;
+}
+
+function colorsOf(look: Look | undefined, isSelected: boolean, under?: string): CSSProperties {
+  if (!look) return {};
+  let ground = look.ground;
+  // A cell's color is mixed with its row's, and both with the selection, as in the Windows app.
+  if (ground && under) ground = mix(ground, under);
+  if (ground && isSelected)
+    ground = under ? mix(ground, token("--accent-subtle")) : selectedColor(ground, token("--accent-subtle"));
+  const ink = look.ink ?? (ground && textOn(ground));
+  return {
+    ...(ground && { backgroundColor: ground }),
+    ...(ink && { color: ink }),
+    ...(look.isBold !== undefined && { fontWeight: look.isBold ? "var(--bold)" : "normal" }),
+  };
+}
+
+function PlainRow<Row>(props: RowProps<Row>) {
+  const { id, row, index, top, height, measure, columns, hasCheck, isSelected, canSelect, isActive } = props;
+  const look = props.look?.(row);
+  const note = props.note?.(row);
+  const first = hasCheck ? 2 : 1;
+  return (
+    // biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: as the grid itself, which has the focus for its rows
+    <div
+      id={id}
+      ref={measure}
+      role="row"
+      data-row={index}
+      data-index={index}
+      aria-rowindex={index + 2}
+      aria-selected={canSelect ? isSelected : undefined}
+      className={[
+        styles.row,
+        styles.line,
+        isSelected && styles.selected,
+        isActive && styles.active,
+        look?.isLast && styles.last,
+        height === undefined && styles.varied,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      style={{ transform: `translateY(${top}px)`, height, ...colorsOf(look, isSelected) }}
+    >
+      {hasCheck && (
+        // biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: as above
+        <div role="gridcell" aria-colindex={1} data-check="" className={styles.check}>
+          <span className={styles.box}>{isSelected && <Icon name="check" />}</span>
+        </div>
+      )}
+      {columns.map((column, at) => {
+        const own = column.look?.(row);
+        return (
+          // biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: as above
+          <div
+            key={column.id}
+            role="gridcell"
+            aria-colindex={at + first}
+            data-column={column.id}
+            className={`${styles.cell} ${styles[column.align ?? "left"]} ${column.isWrapped ? styles.wrapped : ""}`}
+            style={own && colorsOf(own, isSelected, own.ground && look?.ground)}
+          >
+            {column.show ? column.show(row) : column.text(row)}
+          </div>
+        );
+      })}
+      {note && (
+        // biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: as above
+        <div role="gridcell" aria-colindex={first} aria-colspan={columns.length} className={styles.note}>
+          {note}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const GridRow = memo(PlainRow) as typeof PlainRow;

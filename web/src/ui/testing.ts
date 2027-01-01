@@ -16,3 +16,20 @@ export async function expectNoAxeFaults(element: Element = document.body): Promi
     [],
   );
 }
+
+/**
+ * Nothing has a size in the tests, so a grid would draw no rows. This makes each grid 600 pixels high and anything in it a row's height.
+ * Call it once, above the tests.
+ */
+export function giveSizes(): void {
+  const give = (name: string, size: (element: HTMLElement) => number) =>
+    Object.defineProperty(HTMLElement.prototype, name, {
+      configurable: true,
+      get(this: HTMLElement) {
+        return size(this);
+      },
+    });
+  const height = (element: HTMLElement) => (element.getAttribute("role") === "grid" ? 600 : 24);
+  for (const name of ["offsetWidth", "clientWidth"]) give(name, () => 800);
+  for (const name of ["offsetHeight", "clientHeight"]) give(name, height);
+}

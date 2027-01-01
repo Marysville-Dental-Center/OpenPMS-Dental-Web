@@ -4,7 +4,7 @@
 and the chart, and how somebody who knows Open Dental feels at home. How it is built is in [design.md](design.md). Every window with its new
 place is in [parity.md](parity.md).
 
-**Status.** Design, 2026-12-31. Nothing is built. All names and numbers in the pictures are invented.
+**Status.** Design, 2026-12-31. Built so far: the shared parts and the grid (`web/src/ui`). All names and numbers in the pictures are invented.
 
 ## Contents
 
@@ -172,11 +172,16 @@ production, the pinboard, the waiting room, the day's notes.
 
 One grid for all lists, because a practice program is mostly lists.
 
-- Dense rows (24 pixels at the front desk, 44 on touch). The head stays in view. Columns can be moved, widened, hidden; this is remembered for the
-  person.
-- Arrow keys move, Enter opens, Space selects, `Shift` selects a range, `Ctrl+C` copies as a table. Typing jumps to the row.
-- Sort by clicking a head; filters above the list, kept in the address.
-- Sums at the foot come from the API.
+- Dense rows (24 pixels at the front desk, 44 on touch). Head and foot stay in view. Rows and cells have the colors of the practice, a long text may go on
+  in a second line, and a note may stand below its row.
+- **Selecting is as in the Windows app:** click, `Ctrl`+click, `Shift`+click, or drag over rows. A right click on a selected row keeps all that is
+  selected. On a tablet there are boxes to tick.
+- A double click or Enter opens. Arrow keys move, `Shift` with them selects a range, Space selects, `Ctrl+A` selects all, `Ctrl+C` copies as a table. Typing
+  jumps to the row.
+- **Columns:** a click on a head sorts, a second one turns it around. A drag moves the column, its right edge makes it wider, a double click on that edge
+  fits it to its longest text. The head's own menu (right click, or the menu key) has all of this and hides and shows columns. It is remembered for the person.
+- A selection stays with its rows when the list is sorted or a colleague changes it.
+- Filters above the list, kept in the address. Sums at the foot come from the API.
 - **Export** and **Print** at the same place in each list, if one has the right.
 
 ## Keyboard

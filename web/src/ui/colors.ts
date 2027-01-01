@@ -39,6 +39,13 @@ export function textOn(ground: string): "#000000" | "#ffffff" {
 const average = (one: Rgb, other: Rgb): string =>
   toHex([(one[0] + other[0]) / 2, (one[1] + other[1]) / 2, (one[2] + other[2]) / 2]);
 
+/** Half of each. */
+export const mix = (one: string, other: string): string => average(toRgb(one), toRgb(other));
+
+/** The value of a color of tokens.css, for what is worked out with a color and not only painted. */
+export const token = (name: `--${string}`): string =>
+  getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#ffffff";
+
 /**
  * The ground of a selected row that has a color of its own: half of each, as in the Windows app (GridOD.GetSelectedColor). A light blue
  * too near to the selection's own would not stand out, so that one is mixed with a darker blue.
