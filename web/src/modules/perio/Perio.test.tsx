@@ -1,0 +1,191 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The page in its frame: one types into it at once, and everything around it says what came of it.
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { setSession } from "../../api/client";
+import { Frame } from "../../app/Frame";
+import { expectNoAxeFaults } from "../../ui/testing";
+import { exam, reading } from "./invented";
+import { begin, known, problem, saves, serve } from "./testServer";
+
+class Stream extends EventTarget {
+  close() {}
+}
+beforeEach(() => {
+  begin();
+  vi.stubGlobal("fetch", serve);
+  vi.stubGlobal("EventSource", Stream);
+});
+afterEach(() => {
+  cleanup();
+  setSession(null);
+  localStorage.clear();
+  window.name = "";
+  delete document.documentElement.dataset.density;
+  vi.unstubAllGlobals();
+});
+
+const open = async () => {
+  history.replaceState(null, "", "/patients/912/perio");
+  render(<Frame />);
+  return await screen.findByRole("grid", { name: "Perio chart" });
+};
+const key = (...names: string[]) => {
+  for (const name of names) {
+    const ctrlKey = name.startsWith("Ctrl+");
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: name.replace("Ctrl+", ""), ctrlKey });
+  }
+};
+const press = (name: string) => act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+const entry = async (name: RegExp) => {
+  await press("More for this chart");
+  return screen.getByRole("menuitem", { name });
+};
+const choose = async (name: RegExp) => {
+  const found = await entry(name);
+  await act(async () => void fireEvent.click(found));
+};
+/** The place where the cursor is, as it is read out. */
+const cursor = () => document.getElementById(screen.getByRole("grid").getAttribute("aria-activedescendant") ?? "");
+const title = () => screen.getByRole("heading", { level: 1 }).parentElement?.textContent;
+
+test("one types at once: numbers, a mark, back and undo; each is saved, and the title says where one is", async () => {
+  const grid = await open();
+  expect(document.activeElement).toBe(grid);
+  expect(cursor()?.getAttribute("aria-label")).toBe("Probing, tooth 1, facial, distal, empty");
+  key("3", "2", "b");
+  expect(cursor()?.getAttribute("aria-label")).toBe("Probing, tooth 1, facial, mesial, empty");
+  key("ArrowLeft");
+  expect(cursor()?.getAttribute("aria-label")).toBe("Probing, tooth 1, facial, middle, 2, bleeding");
+  await waitFor(() => expect(title()).toContain("Tooth 1, facial · saved"));
+  key(" ");
+  expect(cursor()?.getAttribute("aria-label")).toBe("Probing, tooth 1, facial, middle, 2");
+  key("Ctrl+z", "Ctrl+z");
+  expect(cursor()?.getAttribute("aria-label")).toContain("Probing, tooth 1, facial, mesial");
+  key("Ctrl+2");
+  expect(grid.querySelector("tr[data-section='0'][data-kind='Probing'] td[data-col='3']")?.textContent).toBe("12");
+  await waitFor(() => expect(saves().length).toBeGreaterThan(1));
+  expect(saves().every(({ address }) => address === "/api/v1/perioexams/2/Measures")).toBe(true);
+  await expectNoAxeFaults();
+});
+
+test("a click sets the cursor, a click on tooth numbers selects teeth for a mark and for SkipTeeth", async () => {
+  const grid = await open();
+  expect((await entry(/SkipTeeth/)).getAttribute("aria-disabled")).toBe("true");
+  key("Escape");
+  const place = grid.querySelector("tr[data-section='3'][data-kind='MGJ'] td[data-col='8']") as Element;
+  fireEvent.pointerDown(place, { button: 0, pointerType: "mouse" });
+  expect(title()).toContain("Tooth 30, facial");
+  await press("Tooth 3");
+  await press("Tooth 4");
+  expect(title()).toContain("2 teeth selected");
+  await act(async () => key("p"));
+  expect(screen.getByRole("button", { name: /^Plaque/ }).textContent).toContain("6%");
+  await choose(/SkipTeeth/);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Tooth 3, skipped" })).toBeTruthy());
+  expect(saves().at(-1)).toMatchObject({ address: "/api/v1/perioexams/2/SkippedTeeth", body: { ToothNums: [3, 4] } });
+  expect(screen.getByRole("button", { name: "Tooth 19i" })).toBeTruthy();
+});
+
+test("the keys belong to the note while one types there, and it is saved when one leaves it", async () => {
+  await open();
+  const note = screen.getByRole("textbox", { name: "Exam Notes" });
+  await act(async () => note.focus());
+  key("3", "b", "Ctrl+2");
+  expect(saves()).toHaveLength(0);
+  fireEvent.change(note, { target: { value: "Made-up note" } });
+  await act(async () => note.blur());
+  await waitFor(() => expect(saves()).toHaveLength(1));
+  expect(saves()[0]).toMatchObject({ method: "PUT", address: "/api/v1/perioexams/2", body: { Note: "Made-up note" } });
+});
+
+test("another exam from the list, and its date by a double click", async () => {
+  await open();
+  await press("6/15/2026 MUST");
+  const chosen = screen.getByRole("button", { name: "6/15/2026 MUST" });
+  await waitFor(() => expect(chosen.getAttribute("aria-current")).toBe("true"));
+  await act(async () => void fireEvent.doubleClick(chosen));
+  const panel = await screen.findByRole("complementary", { name: "Edit Perio Date" });
+  const date = within(panel).getByLabelText(/Exam Date/) as HTMLInputElement;
+  expect(date.value).toBe("6/15/2026");
+  fireEvent.change(date, { target: { value: "" } });
+  await act(async () => void fireEvent.click(within(panel).getByRole("button", { name: "Save" })));
+  expect(panel.textContent).toContain("Please fix data entry errors first.");
+  fireEvent.change(date, { target: { value: "6/16/2026" } });
+  await expectNoAxeFaults();
+  await act(async () => void fireEvent.click(within(panel).getByRole("button", { name: "Save" })));
+  await waitFor(() => expect(saves()).toHaveLength(1));
+  expect(saves()[0]).toMatchObject({ address: "/api/v1/perioexams/1", body: { ExamDate: "2026-06-16" } });
+});
+
+test("what is refused stays in the chart, and the page says so until it is saved", async () => {
+  await open();
+  known.instead.push(["PUT", "/perioexams/2/Measures", () => problem(502, "api_unreachable")]);
+  key("3");
+  const bar = await screen.findByRole("alert");
+  expect(bar.textContent).toContain("What you typed isn't saved yet");
+  expect(title()).not.toContain("saved");
+  await act(async () => void fireEvent.click(within(bar).getByRole("button", { name: "Save" })));
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  expect(title()).toContain("saved");
+});
+
+test("somebody else changed the exam: a new one, said above the chart, and one goes on typing", async () => {
+  await open();
+  known.exams = known.exams.map((one) => (one.PerioExamNum === 2 ? { ...one, ETag: '"2.9"' } : one));
+  key("3");
+  await screen.findByText(/Your readings were saved as a new exam/);
+  key("2");
+  await waitFor(() => expect(saves().at(-1)?.address).toBe("/api/v1/perioexams/99/Measures"));
+  expect(known.exams).toHaveLength(3);
+});
+
+test("Copy and Delete ask first, in the old words", async () => {
+  await open();
+  await choose(/^Copy$/);
+  const copy = screen.getByRole("dialog", { name: "A copy will be made of the previous exam. Continue?" });
+  await act(async () => void fireEvent.click(within(copy).getByRole("button", { name: "Cancel" })));
+  expect(saves()).toHaveLength(0);
+  await choose(/^Delete$/);
+  const question = screen.getByRole("dialog", { name: "Delete Exam?" });
+  await act(async () => void fireEvent.click(within(question).getByRole("button", { name: "Delete" })));
+  await waitFor(() => expect(saves().at(-1)?.method).toBe("DELETE"));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "12/31/2026 MUST" })).toBeNull());
+});
+
+test("the limits beside the chart, with the teeth; without the right they say which is missing", async () => {
+  known.exams = [exam(2, "2026-12-31", [reading("Probing", 3, 5)])];
+  known.granted = [{ PermType: "PerioEdit" }];
+  await open();
+  expect((await entry(/Numbers in red/)).textContent).toContain('You need the permission "Setup"');
+  key("Escape");
+  await choose(/Count Teeth/);
+  const panel = await screen.findByRole("complementary", { name: "Numbers in red" });
+  expect(panel.textContent).toContain("Teeth: 3");
+  const raise = within(panel).getByRole("button", { name: "Raise the limit for Probing" });
+  expect(raise.getAttribute("aria-disabled")).toBe("true");
+});
+
+test("without the right to change it, the exam is only looked at", async () => {
+  known.granted = [];
+  const grid = await open();
+  expect(grid.getAttribute("aria-readonly")).toBe("true");
+  key("3");
+  expect(saves()).toHaveLength(0);
+  expect(screen.getByText(/you need the permission "Perio Chart Edit"/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Add" })).toBeNull();
+  expect((await entry(/^Add/)).textContent).toContain('You need the permission "Perio Chart Edit"');
+});
+
+test("a patient without an exam: Add begins one, and one types into it", async () => {
+  known.exams = [];
+  history.replaceState(null, "", "/patients/912/perio");
+  render(<Frame />);
+  await screen.findByText(/has no perio exam yet/);
+  await expectNoAxeFaults();
+  await press("Add");
+  const grid = await screen.findByRole("grid", { name: "Perio chart" });
+  await waitFor(() => expect(document.activeElement).toBe(grid));
+  key("3");
+  await waitFor(() => expect(saves().at(-1)?.address).toBe("/api/v1/perioexams/99/Measures"));
+});

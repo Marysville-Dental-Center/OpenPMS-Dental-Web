@@ -11,6 +11,7 @@ import * as taskLists from "../src/modules/tasks/made-up/tasks.mjs";
 import { overviewAnswers, lists as overviewLists } from "./overview.mjs";
 import { withPeople } from "./people.mjs";
 import { displayReports } from "./reports.mjs";
+import { perioLists, perioRoutes } from "./perio.mjs";
 import { treatmentPlanAnswers } from "./treatment-plans.mjs";
 
 const port = Number(process.argv[2] ?? 5272);
@@ -94,6 +95,7 @@ const users = [
       "FamilyModule",
       "ChartModule",
       "PaymentCreate",
+      "PerioEdit",
     ],
   },
   {
@@ -120,6 +122,9 @@ const users = [
       "PaymentCreate",
       "ArchivedPatientSelect",
       ...ofTasks,
+      "PerioEdit",
+      "PerioEditCopy",
+      "Setup",
     ],
   },
   { UserNum: 3, UserName: "No Rights", has: ["AppointmentsModule"] },
@@ -285,6 +290,13 @@ const taskRoutes = Object.fromEntries(
   ]),
 );
 
+/** Another part of the page that came with a save (`Openpms-Screen`), when it is the one of this name. */
+const beside = (request, name, body) => {
+  const [Operation] = (request.headers["openpms-screen"] ?? "").split("?");
+  return Operation === name
+    ? { Screen: { Operation, Result: "There", Body: body(), AsOf: `${series}.${eventNum}` } }
+    : {};
+};
 /** The view of the appointment book that each user had last. */
 const lastViews = new Map();
 const routes = {
@@ -308,6 +320,7 @@ const routes = {
           (row, index, all) => !row.UserNum || all.findIndex(({ UserNum }) => UserNum === row.UserNum) === index,
         ),
           ...(overviewLists[one.Name] ?? []),
+          ...(perioLists[one.Name] ?? []),
         ],
       })),
       ServerDateTime: new Date().toISOString(),
@@ -387,6 +400,15 @@ const routes = {
     return row;
   },
   "POST /api/v1/patients/Search": (_, body) => searchPatients(body),
+  // Once for all: what somebody chose for themselves or the practice isn't kept here.
+  "POST /api/v1/userodprefs/Set": () => undefined,
+  "POST /api/v1/preferences/Save": () => ({ Changed: [], ProgramSettingsChanged: [] }),
+  ...perioRoutes({
+    today,
+    problem: (status, code, title) => new Problem(status, code, title),
+    tell: change,
+    beside,
+  }),
 };
 /** Addresses with a number in them, or with a query. */
 const refuse = (status, code, title, more) => new Problem(status, code, title, more);

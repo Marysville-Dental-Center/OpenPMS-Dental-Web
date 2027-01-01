@@ -1,0 +1,262 @@
+.page {
+  /* What only readers hear stands within it, and so scrolls with it */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100%;
+  min-height: 0;
+  padding: 0 var(--page-side) var(--space-3);
+  container: perio / inline-size;
+}
+
+/* ---- A desk: the exams at the left, the chart, what one sets and reads at the right ---- */
+
+.body {
+  display: grid;
+  flex: 1;
+  grid-template: "left chart right" minmax(0, 1fr) / 13rem minmax(0, 1fr) 13rem;
+  gap: 0.625rem;
+  min-height: 0;
+}
+
+.left,
+.right {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.left {
+  grid-area: left;
+}
+
+.right {
+  grid-area: right;
+}
+
+.sheet {
+  grid-area: chart;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-2) var(--space-2) 0.375rem;
+  overflow-y: auto;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+}
+
+/* ---- No room beside the chart: everything else goes below it ---- */
+
+@container perio (max-width: 62rem) {
+  .body {
+    grid-template: "chart" auto "right" auto "left" auto / minmax(0, 1fr);
+    flex: none;
+  }
+
+  .left,
+  .right {
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    overflow: visible;
+  }
+
+  .sheet {
+    overflow: visible;
+  }
+}
+
+/* ---- The chart ---- */
+
+.chart {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: calc(var(--perio-row, 16px) * 0.72);
+  line-height: 1;
+  cursor: default;
+  user-select: none;
+}
+
+.chart:focus-visible {
+  outline: none;
+}
+
+.names {
+  width: 7.2em;
+}
+
+.chart tr {
+  height: var(--perio-row, 16px);
+}
+
+.chart td,
+.chart th {
+  position: relative;
+  padding: 0;
+  border-top: 1px solid var(--gridline);
+  font-weight: 400;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.chart th[scope="row"] {
+  padding-right: 0.6em;
+  border-top-color: transparent;
+  color: var(--text-secondary);
+  text-align: right;
+}
+
+.chart td {
+  background: var(--surface-subtle);
+}
+
+.chart .edge {
+  border-left: 1px solid var(--stroke);
+}
+
+.chart td:last-child {
+  border-right: 1px solid var(--stroke);
+}
+
+.chart [data-col] {
+  cursor: pointer;
+}
+
+.chart .now > td {
+  background: var(--surface-raised);
+}
+
+.chart .now > * {
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* Room for the marks above the numbers */
+.chart .probing > td {
+  padding-top: 2px;
+}
+
+.chart .old {
+  color: var(--text-secondary);
+}
+
+.chart .red {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.chart .old.red {
+  font-weight: 400;
+}
+
+.chart .skipped,
+.chart .now > .skipped {
+  background: var(--quiet-subtle);
+  color: var(--text-secondary);
+}
+
+.chart .chosen,
+.chart .now > .chosen {
+  background: var(--face);
+}
+
+.chart .cursor {
+  background: var(--surface-raised);
+  outline: 2px solid var(--stroke-strong);
+  outline-offset: -2px;
+}
+
+/* The keys go into the chart */
+.chart:focus .cursor {
+  outline-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+/* Between the jaws */
+.chart .gap > td {
+  height: calc(var(--perio-row, 16px) * 0.5);
+  border: 0;
+  background: none;
+}
+
+/* ---- The marks: above the number, each at its own place ---- */
+
+.dot {
+  position: absolute;
+  top: 0;
+  width: 22%;
+  max-width: 4px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.plaque {
+  left: 2%;
+  background: var(--accent);
+}
+
+.calculus {
+  left: 26%;
+  background: var(--success);
+}
+
+.bleeding {
+  left: 51%;
+  background: var(--danger);
+}
+
+.suppuration {
+  left: 76%;
+  background: var(--dot-attention);
+}
+
+/* ---- Tooth numbers ---- */
+
+.teeth {
+  height: calc(var(--perio-row, 16px) * 1.3);
+}
+
+.chart .teeth > th {
+  border-top: 0;
+  background: var(--accent-subtle);
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.chart .teeth > .skipped {
+  background: var(--quiet-subtle);
+}
+
+.teeth button {
+  width: 100%;
+  height: calc(var(--perio-row, 16px) * 1.3);
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.teeth .skipped button {
+  color: var(--text-secondary);
+}
+
+.teeth button:hover {
+  background: var(--subtle-pressed);
+}
+
+.teeth .at,
+.teeth button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.teeth button[aria-pressed="true"] {
+  background: var(--accent-strong);
+}

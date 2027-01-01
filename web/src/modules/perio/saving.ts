@@ -48,6 +48,8 @@ export interface Now {
   readonly trouble: Trouble | null;
   /** Another user changed this exam, and what was typed became this new one. */
   readonly isSavedAsNew: boolean;
+  /** One more each time that an exam is opened. An exam that became a new one while it was typed is the same opening. */
+  readonly opening: number;
 }
 
 /** So often a save is tried again when another one is under way on the same record. Nothing was saved then. */
@@ -59,7 +61,15 @@ const isAltered = (error: unknown) => error instanceof ApiError && (error.status
 const time = (exam: Pick<Exam, "DateTMeasureEdit">) => (exam.DateTMeasureEdit ? Date.parse(exam.DateTMeasureEdit) : 0);
 
 export class Keeper {
-  #now: Now = { exam: null, entering: null, isSaving: false, savedAt: null, trouble: null, isSavedAsNew: false };
+  #now: Now = {
+    exam: null,
+    entering: null,
+    isSaving: false,
+    savedAt: null,
+    trouble: null,
+    isSavedAsNew: false,
+    opening: 0,
+  };
   #watchers = new Set<() => void>();
   /** Everything that moves the exam's version on goes one after the other, or one's own save would look like somebody else's. */
   #last: Promise<unknown> = Promise.resolve();
@@ -69,6 +79,8 @@ export class Keeper {
   #exams: readonly Exam[] = [];
   /** Exams made here that no reading has had yet. */
   #made = new Set<number>();
+  /** Versions of the exam that were here already. One of them that comes again is an answer from before. */
+  #had = new Set<string>();
 
   constructor(
     private readonly sends: Sends,
@@ -88,6 +100,7 @@ export class Keeper {
   };
   #set(change: Partial<Now>): void {
     this.#now = { ...this.#now, ...change };
+    if (change.exam) this.#had.add(change.exam.ETag);
     for (const tell of this.#watchers) tell();
   }
 
@@ -111,12 +124,14 @@ export class Keeper {
 
   #open(exam: Exam | undefined): void {
     this.#lost = null;
+    this.#had.clear();
     this.#set({
       exam: exam ?? null,
       entering: exam ? opened(chartOf(exam.Measures), exam.SkippedTeeth, this.options, this.mayEdit(exam)) : null,
       savedAt: null,
       trouble: null,
       isSavedAsNew: false,
+      opening: this.#now.opening + 1,
     });
   }
 
@@ -142,7 +157,7 @@ export class Keeper {
       if (!this.#made.has(numberOf(exam))) this.#open(lastOf(exams));
     }
     // An answer from before one's own last save says nothing new.
-    else if (own.ETag !== exam.ETag && time(own) >= time(exam)) this.#renew(own);
+    else if (!this.#had.has(own.ETag) && time(own) >= time(exam)) this.#renew(own);
   }
   #renew(exam: Exam): void {
     const { entering } = this.#now;
@@ -325,14 +340,22 @@ export class Keeper {
     });
   }
 
-  /** Exam Notes, and Edit Perio Date. Only what was changed is sent. */
-  describe(changes: Described): Promise<Saved<"updatePerioExam"> | null> {
+  /** An exam as it is known here: the one that is shown with its own last version. */
+  examOf(PerioExamNum: number): Exam | undefined {
+    const { exam } = this.#now;
+    if (exam && numberOf(exam) === PerioExamNum) return exam;
+    return this.#exams.find((one) => numberOf(one) === PerioExamNum);
+  }
+
+  /** Exam Notes, and Edit Perio Date, also of an exam that somebody has just left. Only what was changed is sent. */
+  describe(PerioExamNum: number, changes: Described): Promise<Saved<"updatePerioExam"> | null> {
     return this.#inTurn(async () => {
-      const { exam } = this.#now;
+      const exam = this.examOf(PerioExamNum);
       if (!exam) return null;
       const saved = await this.sends.described(numberOf(exam), exam.ETag, changes);
       const { exam: own } = this.#now;
-      if (saved.ok && own) this.#set({ exam: { ...own, ...saved.data, ETag: saved.etag ?? own.ETag } });
+      if (saved.ok && own && numberOf(own) === PerioExamNum)
+        this.#set({ exam: { ...own, ...saved.data, ETag: saved.etag ?? own.ETag } });
       return saved;
     });
   }

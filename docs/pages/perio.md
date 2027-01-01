@@ -5,8 +5,8 @@ Id `perio`, address `/patients/{PatNum}/perio`, phase 3, size L. It belongs to t
 Read from the Windows app at 6db79b093. Files: **CP** = `OpenPmsDental/User Controls/ContrPerio.cs` with its parts `Direction` and `Voice`; **FP** = `OpenPmsDental/Forms/FormPerio.cs`
 with `AutoSave` and `VoiceCharting`; `FormPerioEdit`, `FormPerioGraphical`, `FormPerioSetup`; the rules in `PerioMeasures`, `PerioExams`, `PerioAutoSave`, `PerioSaves`.
 
-**Status.** Built: everything that doesn't depend on the look, in `web/src/modules/perio`: reading, every save, the order of entering, keys, red numbers, sums, earlier exams,
-the words on paper. Not yet: the page itself, the drawing of the graphical chart, paper, voice.
+**Status.** Built: the chart with everything around it, in `web/src/modules/perio`. Not yet, and marked "In the Windows app" under "…": the drawing of the graphical chart
+(the shared tooth chart can't draw it yet), Print and Save to Images (the paper of a perio exam), Voice Charting.
 
 | File | What |
 |---|---|
@@ -17,6 +17,8 @@ the words on paper. Not yet: the page itself, the drawing of the graphical chart
 | `red.ts`, `exams.ts`, `paper.ts` | Red numbers, Count Teeth, indexes, comparing; earlier exams; printed words |
 | `saving.ts` | Keeps one exam while it is typed: when it is saved, and what becomes of a save that fails |
 | `usePerio.ts`, `actions.ts` | All requests; what can be done, and why not |
+| `view.ts`, `PerioGrid.tsx` | What is drawn, and the chart itself |
+| `Perio.tsx`, `Cards.tsx`, `Panels.tsx` | The page, what stands beside the chart, Edit Perio Date and Numbers in red |
 
 ## What it shows
 
@@ -130,11 +132,16 @@ Another exam, or Add, doesn't come before the numbers are saved. A colleague's n
 
 ## The page
 
-The pictures are perio, perio-2 and perio-3 of the design. Not built yet. From the rules above:
-
-- The chart has the focus when the page opens and after each button, so that one types at once. The note has keys of its own.
-- **Add** is the filled button, **Voice Charting** and **Graphical** stand beside it, the rest is under "…", with the reason where it can't be done.
-- On a tablet the number pad with 0 to 9 and 10, the four marks, and Forward or Reverse.
+- **The chart has the keyboard** when the page opens, when another exam comes, and after each button, so that one types at once. While somebody types into a field or a panel the
+  keys belong to that. On a button the numbers and letters still go into the chart, the arrow keys and the space bar don't.
+- **The title** says where the cursor is and when the last number was saved: "Tooth 25, facial · saved 9:12 AM".
+- **Add** is the filled button, everything else stands under "…", with the reason or the permission where it can't be done.
+- **Tooth numbers** are buttons: one stop for the Tab key in each jaw, arrow keys from tooth to tooth, the space bar selects.
+- **The marks** in the card Index are buttons too.
+- **The rows grow** with the window. Two earlier exams always have room, up to five where the window is high; then the chart is scrolled. Where it isn't wide enough, or a panel is
+  open, the cards go below the chart.
+- **On a tablet** a number pad stands beside the chart: 0 to 9, 10, and back.
+- **For those who hear the page** the chart is a grid, and the place where the cursor is says its row, tooth, side, site, number and marks.
 
 ## Where each old function went
 
@@ -150,7 +157,7 @@ The pictures are perio, perio-2 and perio-3 of the design. Not built yet. From t
 | 0 to 10, Bleeding, Suppuration, Plaque, Calculus | Keys; buttons on a tablet |
 | Calc Index % | Left out: the indexes are always right |
 | Count Teeth | The numbers are always right. Under "…" it says which teeth |
-| Arrows at the limits | **Numbers in red** under "…" |
+| Arrows at the limits | **Numbers in red** under "…": a panel, which also names the teeth |
 | Edit Color at the four marks | Setup > Definitions, *Misc Colors*; `setup-chart` leads there |
 | Setup | `setup-chart` |
 | Listen, Start Voice Charting | **Voice Charting**, see below |

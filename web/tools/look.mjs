@@ -34,6 +34,8 @@ const addresses = [
   "/patients/913/treatment-plan",
   "/patients/914/treatment-plan",
   "/patients/915/treatment-plan",
+  "/patients/912/perio",
+  "/patients/913/perio",
   "/appointments/book",
   "/tasks",
   "/tasks/502",

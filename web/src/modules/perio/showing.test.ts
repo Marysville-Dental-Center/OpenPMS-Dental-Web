@@ -7,6 +7,7 @@ import { exam, mobility, reading } from "./invented";
 import { type Cell, cellOf, type Kind, rowName, rowsOf, type Site, toothName } from "./places";
 import { compared, indexOf, isRed, type Limits, nextLimit, redTeeth, sitesOf } from "./red";
 import { ownPrevious, ownSequence, type PerioLists, settingsOf } from "./settings";
+import { roomFor, rowsShown } from "./view";
 
 const limits: Limits = { Probing: 4, MGJ: 0, GingMargin: 2, CAL: 5, Furcation: 1, Mobility: 1, AttGing: null };
 const at = (kind: Kind, tooth: number, site: Site) => cellOf(kind, tooth, site) as Cell;
@@ -185,4 +186,42 @@ test("what the practice and the person chose", () => {
   expect(other.previous).toEqual({ exams: false, probing: true });
   expect(ownSequence("FacialsFirst")[0]?.ValueString).toBe("1");
   expect(ownPrevious({ exams: false, probing: true }).map((one) => one.ValueString)).toEqual(["1", "0"]);
+});
+
+test("what is drawn: the open row outside, earlier numbers in gray, and a row that is the same says so", () => {
+  const chart = chartOf(shown.Measures);
+  const view = (now = chart) =>
+    rowsShown({
+      exams,
+      exam: shown,
+      chart: now,
+      previous: { exams: true, probing: true },
+      limits,
+      usesRecession: false,
+      most: 6,
+    });
+  const rows = view();
+  expect(rows[0].map((row) => row.name).slice(0, 4)).toEqual(["6/15/2026", "12/12/2025", "6/3/2025", "MGJ"]);
+  expect(rows[3].map((row) => row.name).at(-1)).toBe("6/15/2026");
+  expect(rows[0].filter((row) => row.isOpen).map((row) => row.kind)).toEqual([
+    "Probing",
+    "MGJ",
+    "GingMargin",
+    "Furcation",
+    "Mobility",
+  ]);
+  // MB of tooth 3 is the right one of its three places.
+  expect(rows[0][0]?.cells[8]).toEqual({ text: "5", isRed: true, isOld: false, marks: 0 });
+  expect(rows[0][3]?.cells[8]).toMatchObject({ text: "7", isOld: true });
+  expect(rows[0].at(-1)?.cells).toHaveLength(16);
+  const other = view(chartOf([reading("Probing", 30, 2)]));
+  expect(other[1].map((row) => row.print)).toEqual(rows[1].map((row) => row.print));
+  expect(other[3].at(-1)?.print).not.toBe(rows[3].at(-1)?.print);
+});
+
+test("as many earlier exams as have room, two at least, and rows that fill the height", () => {
+  expect(roomFor(576, 9)).toMatchObject({ most: 3 });
+  expect(roomFor(850, 9).most).toBe(6);
+  expect(roomFor(850, 1).row).toBe(27);
+  expect(roomFor(0, 4, true)).toEqual({ most: 3, row: 20 });
 });

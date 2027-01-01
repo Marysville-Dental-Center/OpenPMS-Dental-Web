@@ -1,0 +1,399 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The perio chart of a patient (docs/pages/perio.md). One types into it as into the old window: numbers, B, S, P, C, and it goes on by itself.
+import { useRouter } from "@tanstack/react-router";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import type { PageProps } from "../../app/built";
+import { useDensity } from "../../app/density";
+import { useTell } from "../../app/notice";
+import { useSidePanel, useUnsaved } from "../../app/panel";
+import { troubleOf } from "../../app/problems";
+import { Bar } from "../../ui/Bar";
+import { Button } from "../../ui/Button";
+import { PageHead } from "../../ui/Card";
+import { useAsk } from "../../ui/Dialog";
+import { shortDate, timeText } from "../../ui/dates";
+import { useKeys } from "../../ui/keys";
+import { MenuButton, type MenuEntry } from "../../ui/Menu";
+import { Empty, Failed, Loading, Nothing } from "../../ui/States";
+import { type Action, type ActionName, arrange } from "./actions";
+import { AdvanceSequence, ExamNotes, Exams, Index, NumberPad, NumbersInRed, PlaqueHistory } from "./Cards";
+import type { Entering } from "./entering";
+import { skipsAsked } from "./entering";
+import { numberOf } from "./exams";
+import { bindingsOf, spaceBar } from "./keys";
+import { EditPerioDate, RedPanel } from "./Panels";
+import styles from "./Perio.module.css";
+import { PerioGrid } from "./PerioGrid";
+import { placeName } from "./places";
+import type { Settings } from "./settings";
+import { type Done, type Perio as Everything, usePerio } from "./usePerio";
+import { roomFor, rowsShown, teethOf, termOf } from "./view";
+
+const built: ReadonlySet<ActionName> = new Set([
+  "Add",
+  "Copy",
+  "Default",
+  "Delete",
+  "Edit Perio Date",
+  "Copy Note",
+  "SkipTeeth",
+  "Undo",
+  "Count Teeth",
+  "Numbers in red",
+  "Setup",
+]);
+
+export function Perio({ number }: PageProps) {
+  // Nothing of one patient is left for the next.
+  if (number && Number.isSafeInteger(number)) return <OfPatient key={number} PatNum={number} />;
+  return (
+    <>
+      <h1 className="only-read">Perio Chart</h1>
+      <Empty title="No patient is selected">
+        <p>Choose one with Select Patient.</p>
+      </Empty>
+    </>
+  );
+}
+
+function OfPatient({ PatNum }: { PatNum: number }) {
+  const perio = usePerio(PatNum);
+  const { error, retry, settings, isReady } = perio;
+  // What somebody may not see any more isn't shown, also when it was read before.
+  const trouble = error ? troubleOf(error) : null;
+  const isShown = isReady && settings !== undefined;
+  if (trouble && !isShown)
+    return (
+      <div className={styles.page}>
+        <PageHead title="Perio Chart" />
+        <Failed title={trouble.title} request={trouble.request} onRetry={retry}>
+          <p>{trouble.text}</p>
+        </Failed>
+      </div>
+    );
+  if (!isShown)
+    return (
+      <>
+        <h1 className="only-read">Perio Chart</h1>
+        <Loading>Reading the perio chart</Loading>
+      </>
+    );
+  return (
+    <div className={styles.page}>
+      <Page perio={perio} settings={settings} />
+    </div>
+  );
+}
+
+// ---- Where the keys go --------------------------------------------------------------------------------------------------------------
+
+/** What has the keyboard: the chart or nothing, a button, or a field in which somebody types. */
+type Focus = "chart" | "button" | "text";
+function focusOf(chart: HTMLElement | null): Focus {
+  const at = document.activeElement;
+  if (!at || at === document.body || at === chart) return "chart";
+  const isText = at.matches("textarea, select, [contenteditable], input:not([type=checkbox], [type=radio])");
+  return isText || at.closest("aside, dialog, [popover]") ? "text" : "button";
+}
+function useFocus(chart: RefObject<HTMLElement | null>): Focus {
+  const [focus, setFocus] = useState<Focus>("chart");
+  useEffect(() => {
+    const look = () => setFocus(focusOf(chart.current));
+    const later = () => queueMicrotask(look);
+    document.addEventListener("focusin", look);
+    document.addEventListener("focusout", later);
+    return () => {
+      document.removeEventListener("focusin", look);
+      document.removeEventListener("focusout", later);
+    };
+  }, [chart]);
+  return focus;
+}
+const moves = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Backspace", "Delete"]);
+
+/** How high the place of the chart is. Where it has no height of its own, as below 62 rem, the rows are as high as letters need. */
+function useHeight(ref: RefObject<HTMLElement | null>): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const look = () => setHeight(getComputedStyle(element).overflowY === "visible" ? 0 : element.clientHeight - 14);
+    const watch = new ResizeObserver(look);
+    watch.observe(element);
+    return () => watch.disconnect();
+  }, [ref]);
+  return height;
+}
+
+const clock = (time: string | null | undefined): string => {
+  const [, hour, minute] = /T(\d\d):(\d\d)/.exec(time ?? "") ?? [];
+  return hour && minute ? timeText(Number(hour) * 60 + Number(minute)) : "";
+};
+
+// ---- The page -----------------------------------------------------------------------------------------------------------------------
+
+function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
+  const { now, chart: all, act, keeper, previous, rights, today } = perio;
+  const { exam, entering, trouble } = now;
+  const exams = all?.Exams ?? [];
+  const router = useRouter();
+  const ask = useAsk();
+  const tell = useTell();
+  const { open } = useSidePanel();
+  const isTouch = useDensity() === "touch";
+  const chart = useRef<HTMLTableElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const height = useHeight(sheet);
+  const focus = useFocus(chart);
+  const toChart = () => chart.current?.focus({ preventScroll: true });
+
+  // One types at once, as in the old window.
+  const opening = now.opening;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each exam that opens is the reason
+  useEffect(() => {
+    if (focusOf(chart.current) !== "text") toChart();
+  }, [opening]);
+
+  const bindings = useMemo(() => bindingsOf(act), [act]);
+  useKeys(
+    !entering || focus === "text"
+      ? []
+      : focus === "button"
+        ? bindings.filter(({ keys }) => !moves.has(keys))
+        : bindings,
+  );
+  const isStuck = trouble !== null && (entering?.changed.length ?? 0) > 0;
+  useUnsaved(isStuck);
+
+  const change = (next: (before: Entering) => Entering) => keeper.do(next);
+  const say = (done: Done, text?: string) => {
+    if (done.ok) {
+      if (text) tell({ kind: "done", text });
+      return;
+    }
+    // What couldn't be saved of the exam itself stands above the chart already.
+    if (!done.error) return;
+    const { title, text: more } = troubleOf(done.error);
+    tell({ kind: "danger", text: `${title}. ${more}` });
+  };
+
+  const openExam = (PerioExamNum: number) => {
+    const one = keeper.examOf(PerioExamNum);
+    const isMissing = !rights.may("PerioEdit", { day: one?.ExamDate ?? undefined });
+    if (!one || isMissing) return;
+    void open(<EditPerioDate exam={one} settings={settings} describe={perio.describe} />, {
+      name: `perio ${PerioExamNum}`,
+    });
+  };
+  const openRed = () => void open(<RedPanel keeper={keeper} />, { name: "perio red" });
+  const run: Partial<Record<ActionName, () => void>> = {
+    Add: () => void perio.add("New").then(say),
+    Copy: () =>
+      void ask({
+        title: "A copy will be made of the previous exam. Continue?",
+        text: `The exam of ${shortDate(exams.at(-1)?.ExamDate)}, with today's date.`,
+        yes: "Copy",
+      }).then(async (isYes) => isYes && say(await perio.add("Copy"))),
+    Default: () => void perio.add("Default").then(say),
+    Delete: () =>
+      void ask({
+        title: "Delete Exam?",
+        text: `The exam of ${shortDate(exam?.ExamDate)} goes with all its numbers. Nothing brings it back.`,
+        yes: "Delete",
+        isDanger: true,
+      }).then(async (isYes) => isYes && say(await perio.deleteExam(), "The perio exam is deleted.")),
+    "Edit Perio Date": () => exam && openExam(numberOf(exam)),
+    "Copy Note": () =>
+      void navigator.clipboard.writeText(exam?.Note ?? "").then(
+        () => tell({ kind: "done", text: "The note is copied." }),
+        () => tell({ kind: "danger", text: "The browser didn't allow copying the note." }),
+      ),
+    SkipTeeth: () => entering && void perio.skipTeeth(skipsAsked(entering)).then(say),
+    Undo: () => act({ do: "undo" }),
+    "Count Teeth": openRed,
+    "Numbers in red": openRed,
+    Setup: () => router.history.push("/setup/chart/perio"),
+  };
+  const { first, others, more } = arrange({
+    exam: exam ? (exam.ExamDate ?? today) : null,
+    exams: exams.length,
+    teeth: entering?.teeth.length ?? 0,
+    canUndo: (entering?.before.length ?? 0) > 0,
+    hasNote: Boolean(exam?.Note),
+    hasDefault: settings.hasDefault,
+    hasImageCategory: perio.hasImageCategory,
+    today,
+    rights,
+    built,
+  });
+  const press = ({ name }: Action) => {
+    run[name]?.();
+    toChart();
+  };
+  const entry = (action: Action): MenuEntry => ({
+    text: action.name,
+    ...(action.keys && { keys: action.keys }),
+    ...(action.needs && { needs: action.needs }),
+    ...(action.why && { why: action.why }),
+    isDanger: action.name === "Delete",
+    onSelect: () => press(action),
+  });
+
+  const [cell] = entering?.cells ?? [];
+  const count = entering?.cells.length ?? 0;
+  const teeth = entering?.teeth.length ?? 0;
+  const where =
+    count > 1
+      ? `${count} places selected`
+      : teeth > 0
+        ? `${teeth} ${teeth === 1 ? "tooth" : "teeth"} selected`
+        : cell && placeName(cell, settings.numbering);
+  const saved = now.isSaving
+    ? "saving"
+    : now.savedAt !== null && !trouble
+      ? `saved ${clock(exam?.DateTMeasureEdit)}`
+      : "";
+
+  const { most, row } = roomFor(height, exams.length, isTouch);
+  const skipped = entering?.skipped;
+  const shown = useMemo(
+    () =>
+      exam && entering
+        ? rowsShown({
+            exams,
+            exam,
+            chart: entering.chart,
+            previous,
+            limits: settings.limits,
+            usesRecession: settings.usesRecession,
+            most,
+          })
+        : null,
+    [exams, exam, entering, previous, settings, most],
+  );
+  const jaws = useMemo(() => {
+    const implants = all?.ImplantTeeth ?? [];
+    const of = (isUpper: boolean) => teethOf(isUpper, skipped ?? [], implants, settings.numbering);
+    return { upper: of(true), lower: of(false) };
+  }, [all, skipped, settings]);
+
+  return (
+    <>
+      <PageHead
+        title="Perio Chart"
+        about={<output>{[where, saved].filter(Boolean).join(" · ")}</output>}
+        actions={
+          <>
+            {others.map((action) => (
+              <Button key={action.name} onPress={() => press(action)}>
+                {action.name}
+              </Button>
+            ))}
+            <MenuButton icon="more" iconOnly iconAfter={undefined} entries={more.map(entry)}>
+              More for this chart
+            </MenuButton>
+            {first && (
+              <Button kind="primary" icon="add" busy={perio.isAdding} onPress={() => press(first)}>
+                {first.name}
+              </Button>
+            )}
+          </>
+        }
+      />
+      {perio.error ? (
+        <Bar kind="danger" actions={<Button onPress={perio.retry}>Retry</Button>}>
+          {`${troubleOf(perio.error).title}. What you see may have changed since.`}
+        </Bar>
+      ) : null}
+      {trouble && <Trouble perio={perio} />}
+      {now.isSavedAsNew && (
+        <Bar kind="warning">Another user changed this exam. Your readings were saved as a new exam.</Bar>
+      )}
+      {entering && !entering.canEdit && (
+        <Bar kind="info">
+          {rights.missing("PerioEdit").needs
+            ? 'This exam can only be looked at. To change it you need the permission "Perio Chart Edit".'
+            : `This exam can only be looked at. ${rights.missing("PerioEdit", { day: exam?.ExamDate ?? undefined }).why ?? ""}`}
+        </Bar>
+      )}
+      <div className={styles.body}>
+        <div className={styles.left}>
+          <Exams
+            exams={exams}
+            shown={exam}
+            provider={settings.provider}
+            previous={previous}
+            onShow={(one) => void keeper.show(numberOf(one)).then(toChart)}
+            onOpen={(one) => openExam(numberOf(one))}
+            onPrevious={(next) => void perio.choosePrevious(next).then(say)}
+          />
+          {exam && entering && (
+            <ExamNotes key={now.opening} exam={exam} canEdit={entering.canEdit} describe={perio.describe} />
+          )}
+          {exam && <PlaqueHistory exams={exams} shown={exam} />}
+        </div>
+        <div ref={sheet} className={styles.sheet} style={{ "--perio-row": `${row}px` } as React.CSSProperties}>
+          {entering && shown ? (
+            <PerioGrid
+              ref={chart}
+              entering={entering}
+              rows={shown}
+              upper={jaws.upper}
+              lower={jaws.lower}
+              numbering={settings.numbering}
+              usesRecession={settings.usesRecession}
+              colors={settings.colors}
+              onSpace={() => act(spaceBar)}
+              change={change}
+            />
+          ) : (
+            <Nothing>This patient has no perio exam yet. Add begins one with today's date.</Nothing>
+          )}
+        </div>
+        {entering && (
+          <div className={styles.right}>
+            {isTouch && <NumberPad entering={entering} act={act} />}
+            <AdvanceSequence
+              entering={entering}
+              term={termOf(entering.chart, settings.usesRecession)}
+              onSequence={(sequence) => void perio.chooseSequence(sequence).then(say)}
+              change={change}
+            />
+            <Index entering={entering} colors={settings.colors} act={act} />
+            <NumbersInRed
+              chart={entering.chart}
+              limits={settings.limits}
+              term={termOf(entering.chart, settings.usesRecession)}
+            />
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** What was typed and isn't saved. It stays in the chart, and a person decides. */
+function Trouble({ perio }: { perio: Everything }) {
+  const { keeper, now } = perio;
+  const { trouble } = now;
+  const save = <Button onPress={() => void keeper.save()}>Save</Button>;
+  if (!trouble) return null;
+  if (trouble.is === "doubt")
+    return (
+      <Bar kind="warning" actions={<Button onPress={() => keeper.lookAgain()}>Look again</Button>}>
+        The last numbers may have been saved: the answer was lost. They are being looked for, and nothing is sent twice.
+      </Bar>
+    );
+  if (trouble.is === "notSaved")
+    return (
+      <Bar kind="danger" actions={save}>
+        The last numbers were not saved. They still stand in the chart.
+      </Bar>
+    );
+  const { title, text } = troubleOf(trouble.error);
+  return (
+    <Bar kind="danger" actions={save}>
+      {`${title}. ${text} What you typed isn't saved yet; it stays in the chart.`}
+    </Bar>
+  );
+}

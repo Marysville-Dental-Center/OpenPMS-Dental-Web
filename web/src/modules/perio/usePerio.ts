@@ -30,6 +30,23 @@ const notYet = (keeper: Keeper): Failed => {
 };
 const doneOf = (saved: Saved<keyof Operations>): Done => (saved.ok ? done : { ok: false, error: saved.error });
 
+/** The limits for red numbers, and one step up or down. They are the practice's, for everybody. */
+export function useLimits() {
+  const { lists } = useLists(...listNames);
+  const settings = useMemo(() => lists && settingsOf(lists), [lists]);
+  const { save } = useSave("savePreferences");
+  const changeLimit = async (kind: Kind, isUp: boolean): Promise<Done> => {
+    const PrefName = limitPrefs[kind];
+    const limit = settings?.limits[kind] ?? null;
+    const next = nextLimit(kind, limit, isUp);
+    if (!lists || next === limit) return done;
+    const ValueOld = lists.Prefs.find((one) => one.PrefName === PrefName)?.ValueString ?? null;
+    const Items = [{ PrefName, ValueString: next === null ? "" : String(next), ValueOld }];
+    return doneOf(await save({ Body: { Items } }));
+  };
+  return { settings, changeLimit };
+}
+
 /** For one patient; a page gives it a `key` by the patient, so that nothing of one is left for the next. */
 export function usePerio(PatNum: number) {
   const today = useToday();
@@ -45,7 +62,6 @@ export function usePerio(PatNum: number) {
   const { save: setSkips } = useSave("setPerioExamSkippedTeeth");
   const { save: update } = useSave("updatePerioExam");
   const { save: remove } = useSave("deletePerioExam");
-  const { save: savePreferences } = useSave("savePreferences");
   const { save: saveOwn } = useSave("setUserOdPrefs");
   const { save: upload } = useSave("uploadDocumentFile");
   const { save: record } = useSave("createDocument");
@@ -113,15 +129,15 @@ export function usePerio(PatNum: number) {
   };
 
   /** Exam Notes and Edit Perio Date: `before` is what the form began with. Nothing changed, nothing is sent. */
-  const describe = async (before: Described, mine: Described): Promise<DescribeDone> => {
+  const describe = async (PerioExamNum: number, before: Described, mine: Described): Promise<DescribeDone> => {
     const changes = changesOf(before, mine);
     if (!changes) return { ok: true };
-    const saved = await keeper.describe(changes);
+    const saved = await keeper.describe(PerioExamNum, changes);
     if (!saved) return { ok: false, error: null, clash: [] };
     if (saved.ok) return { ok: true };
     const isAltered = saved.error instanceof ApiError && saved.error.status === 412;
     if (isAltered || isInDoubt(saved.error)) await readAgain();
-    const { exam } = keeper.now;
+    const exam = keeper.examOf(PerioExamNum);
     return { ok: false, error: saved.error, clash: isAltered && exam ? clashes(before, mine, exam) : [] };
   };
 
@@ -130,17 +146,6 @@ export function usePerio(PatNum: number) {
     if (!saved) return { ok: false, error: null };
     if (!saved.ok) void readAgain();
     return doneOf(saved);
-  };
-
-  /** One step up or down. The practice's setting, for everybody. */
-  const changeLimit = async (kind: Kind, isUp: boolean): Promise<Done> => {
-    const PrefName = limitPrefs[kind];
-    const limit = settings?.limits[kind] ?? null;
-    const next = nextLimit(kind, limit, isUp);
-    if (!lists || next === limit) return done;
-    const ValueOld = lists.Prefs.find((one) => one.PrefName === PrefName)?.ValueString ?? null;
-    const Items = [{ PrefName, ValueString: next === null ? "" : String(next), ValueOld }];
-    return doneOf(await savePreferences({ Body: { Items } }));
   };
 
   /** One's own choices hold at once; that they are kept for the next time is a save of its own. */
@@ -193,7 +198,6 @@ export function usePerio(PatNum: number) {
     skipTeeth,
     describe,
     deleteExam,
-    changeLimit,
     chooseSequence,
     choosePrevious,
     saveToImages,

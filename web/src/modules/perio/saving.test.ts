@@ -291,10 +291,19 @@ test("a colleague's numbers show while nothing of one's own waits, and the curso
   expect(keeper.now.trouble).toBeNull();
 });
 
+test("an answer from before one's own note, of the same second, changes nothing", async () => {
+  const { keeper, exams } = open([exam(1, "2026-12-31")]);
+  const old = [...exams];
+  await keeper.describe(1, { Note: "Made-up note" });
+  const time = keeper.now.exam?.DateTMeasureEdit ?? null;
+  keeper.take(old.map((one) => ({ ...one, DateTMeasureEdit: time })));
+  expect(keeper.now.exam?.Note).toBe("Made-up note");
+});
+
 test("the exam's other saves wait for the numbers, so none of them looks like somebody else's", async () => {
   const { keeper, type, sent, exams } = open([exam(1, "2026-12-31")]);
   type(3);
-  const note = keeper.describe({ Note: "Made-up note" });
+  const note = keeper.describe(1, { Note: "Made-up note" });
   type(2);
   const skip = keeper.skip([1]);
   expect([(await note)?.ok, (await skip)?.ok]).toEqual([true, true]);
@@ -305,6 +314,16 @@ test("the exam's other saves wait for the numbers, so none of them looks like so
   expect(exams[0]).toMatchObject({ Note: "Made-up note", SkippedTeeth: [1] });
   expect(probing(exams[0], 1)).toMatchObject({ DBvalue: 3, Bvalue: 2 });
   expect(keeper.now).toMatchObject({ isSavedAsNew: false, entering: { skipped: [1] } });
+});
+
+test("a note that is saved after one has gone to another exam goes to its own", async () => {
+  const { keeper, exams } = open([exam(1, "2026-06-15"), exam(2, "2026-12-31")]);
+  const { opening } = keeper.now;
+  await keeper.show(1);
+  expect(keeper.now.opening).toBe(opening + 1);
+  await keeper.describe(2, { Note: "Made-up note" });
+  expect(exams.map((one) => one.Note)).toEqual(["", "Made-up note"]);
+  expect(keeper.now.exam).toMatchObject({ PerioExamNum: 1, Note: "" });
 });
 
 test("teeth can't be skipped while the numbers can't be saved", async () => {
