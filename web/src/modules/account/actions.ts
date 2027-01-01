@@ -3,7 +3,7 @@
 // Open PMS. Nothing of it writes yet, so each says why not; what else speaks against it goes before.
 import type { Permission, Rights } from "../../app/rights";
 import { type Blocked, blockedText } from "../../ui/Button";
-import type { MenuEntries, MenuEntry } from "../../ui/Menu";
+import type { MenuEntry } from "../../ui/Menu";
 import type { Entry } from "./entry-words";
 import type { Lists } from "./lists";
 
@@ -243,7 +243,10 @@ export function blockOf(one: Checked, missing: Rights["missing"]): Blocked {
 /** What the page does itself, by the id of the action. What isn't named is not there yet. */
 export type Doing = Readonly<Record<string, (() => void) | undefined>>;
 
-export const asMenu = (actions: Actions, missing: Rights["missing"], doing: Doing = {}): MenuEntries =>
+/** Without headings, and without entries that have more in them. */
+type PlainEntries = readonly (MenuEntry | "line")[];
+
+export const asMenu = (actions: Actions, missing: Rights["missing"], doing: Doing = {}): PlainEntries =>
   actions.map((one): MenuEntry | "line" => {
     if (one === "line") return one;
     const onSelect = doing[one.id];
@@ -252,7 +255,7 @@ export const asMenu = (actions: Actions, missing: Rights["missing"], doing: Doin
   });
 
 /** Of several actions one menu, each with what is below it. */
-export const inOneMenu = (actions: readonly Action[], missing: Rights["missing"], doing: Doing = {}): MenuEntries =>
+export const inOneMenu = (actions: readonly Action[], missing: Rights["missing"], doing: Doing = {}): PlainEntries =>
   actions.flatMap((one, index) => [
     ...(index > 0 && (one.menu || actions[index - 1]?.menu) ? (["line"] as const) : []),
     ...(one.isOnlyMenu ? [] : asMenu([one], missing, doing)),

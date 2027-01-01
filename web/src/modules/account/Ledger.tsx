@@ -214,9 +214,13 @@ export function Ledger({
             ) : hasDates ? (
               "No entries in these days."
             ) : (
-              <Empty title="No entries yet">
-                <p>Work completed in the Chart, payments, adjustments and claims stand here, the newest at the foot.</p>
-              </Empty>
+              <div className={styles.nobody}>
+                <Empty title="No entries yet">
+                  <p>
+                    Work completed in the Chart, payments, adjustments and claims stand here, the newest at the foot.
+                  </p>
+                </Empty>
+              </div>
             )
           }
         />

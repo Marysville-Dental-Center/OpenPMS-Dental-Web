@@ -216,6 +216,15 @@
   min-height: calc(3 * var(--row));
 }
 
+/* The words for an account without entries lie over the list, which doesn't grow with them: room for four lines, as beside an open panel */
+.list:has(.nobody) {
+  min-height: calc(var(--row) + 12rem);
+}
+
+.nobody {
+  text-align: left;
+}
+
 /* As much as fits below what stands above it, so that the newest entries are in view. */
 .tall {
   max-height: max(18rem, 100vh - 25rem);
