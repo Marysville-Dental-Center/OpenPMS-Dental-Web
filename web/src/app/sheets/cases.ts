@@ -38,7 +38,13 @@ const contentOf = ({ text, font = "", size = 0, bold = false, align = "Left", ki
   if (kind === "emptyTable") return { kind: "table", heightAt: () => 0, mayVanish: true };
   return { kind: kind === "signature" ? "signature" : "line" };
 };
-export const layoutOf = ({ width, height, onePage = false, landscape = false, fields }: Case): Layout<Given["kind"]> => ({
+export const layoutOf = ({
+  width,
+  height,
+  onePage = false,
+  landscape = false,
+  fields,
+}: Case): Layout<Given["kind"]> => ({
   width,
   height,
   isOnePage: onePage,
