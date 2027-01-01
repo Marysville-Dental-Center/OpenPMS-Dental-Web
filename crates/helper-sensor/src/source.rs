@@ -74,16 +74,9 @@ impl Failed {
     }
 }
 
-/// What came of an offered image.
+/// An image that the source offers, before anything of it was taken.
 #[derive(Debug)]
-pub enum Transfer {
-    /// It is here, whole or in part.
-    Received(Box<Received>),
-    /// Nothing of it is here.
-    Failed(Failed),
-    /// There wasn't one, though the source had said so.
-    Nothing,
-}
+pub struct Offer(Result<ImageInfo, Failed>);
 
 /// The manager and, once it is open, the source.
 #[derive(Debug)]
@@ -101,6 +94,8 @@ pub struct Source<D: Desk> {
     reason: Option<Said>,
     is_safe: bool,
     window: bool,
+    /// It refused to the last to be disabled, and only counts as it.
+    has_refused: bool,
     /// More than 8 bits were set and not yet taken back.
     is_deep: bool,
     bits: u8,
@@ -130,6 +125,7 @@ impl<D: Desk> Source<D> {
             reason: None,
             is_safe: false,
             window: true,
+            has_refused: false,
             is_deep: false,
             bits: 8,
             is_memory: false,
@@ -460,6 +456,15 @@ impl<D: Desk> Source<D> {
     pub fn count_as_disabled(&mut self) {
         self.note(format!("the source refused to be disabled, condition code {}; it counts as disabled", self.last));
         self.state = 4;
+        self.has_refused = true;
+    }
+
+    /// Before the next enable: one that only counts as disabled is asked once more, as it would refuse everything else. If it refuses this too, it gets
+    /// its chance all the same: some say no and have done it.
+    pub fn disable_anew(&mut self) {
+        if std::mem::take(&mut self.has_refused) {
+            self.call(Call::Disable { window: self.window });
+        }
     }
 
     // ---------------------------------------------------------------- the messages
@@ -522,16 +527,26 @@ impl<D: Desk> Source<D> {
         self.refused_events >= MOST_REFUSED_EVENTS
     }
 
-    /// Asks the source with an empty message whether it has something to say, also behind reports of the device. What it says comes with the next
-    /// [`Source::run`].
+    /// Asks the source with an empty message whether it has something to say, until it has nothing more: it may have two things at once, and would say the
+    /// second with the next message, whosever that is. What it says comes with the next [`Source::run`].
     pub fn ask(&mut self) {
         for _ in 0..8 {
             let (_, reported) = self.desk.event(None);
             self.note_report(reported);
-            if reported != msg::DEVICE_EVENT {
+            if reported == msg::NULL {
                 break;
             }
         }
+    }
+
+    /// What the source reported about its device and nobody has heard yet.
+    pub fn take_reported(&mut self) -> Vec<u32> {
+        self.reported.drain(..).collect()
+    }
+
+    /// Whether the next [`Source::run`] has something to tell at once.
+    pub fn has_news(&self) -> bool {
+        self.notice.is_some() || !self.reported.is_empty()
     }
 
     /// Whether the source has said that an image is ready. Forgets it.
@@ -579,30 +594,30 @@ impl<D: Desk> Source<D> {
         (self.call(Call::Pending(&mut count)) == Rc::SUCCESS).then_some(count)
     }
 
-    /// Takes the image that the source offers. Afterwards the source waits for [`Source::end_transfer`], whatever came of it, unless there was
-    /// [`Transfer::Nothing`].
-    pub fn transfer(&mut self) -> Transfer {
+    /// What the source says about the image that it offers; `None` if there is none, though it had said so. Nothing of the image is touched yet, so that
+    /// the helper can be told of it before.
+    pub fn look(&mut self) -> Option<Offer> {
         let pending = self.pending();
         let mut info = ImageInfo { width: -1, height: -1, ..ImageInfo::default() };
         if self.call(Call::ImageInfo(&mut info)) != Rc::SUCCESS {
             if pending == Some(0) {
                 self.note("an image was announced, and none is there");
-                return Transfer::Nothing;
+                return None;
             }
-            self.state = 7;
-            return Transfer::Failed(Failed { said: self.said(), is_layout: false });
+            return Some(Offer(Err(Failed { said: self.said(), is_layout: false })));
         }
+        Some(Offer(Ok(info)))
+    }
+
+    /// Takes the image. Afterwards the source waits for [`Source::end_transfer`], whatever came of it. An error: nothing of it is here.
+    pub fn transfer(&mut self, offer: Offer) -> Result<Box<Received>, Failed> {
         // From here on it is ended like one that came.
         self.state = 7;
-        let came = if self.is_memory { self.through_memory(info) } else { self.as_bitmap(info) };
-        match came {
-            Ok((picture, broke)) => {
-                let (description, black, display) = if broke.is_none() { self.describe(&picture) } else { (None, None, None) };
-                let picture = Picture { black: black.unwrap_or(picture.black), ..picture };
-                Transfer::Received(Box::new(Received { picture, description, display, broke }))
-            }
-            Err(failed) => Transfer::Failed(failed),
-        }
+        let info = offer.0?;
+        let (picture, broke) = if self.is_memory { self.through_memory(info) } else { self.as_bitmap(info) }?;
+        let (description, black, display) = if broke.is_none() { self.describe(&picture) } else { (None, None, None) };
+        let picture = Picture { black: black.unwrap_or(picture.black), ..picture };
+        Ok(Box::new(Received { picture, description, display, broke }))
     }
 
     /// Why a picture in this layout can't be read with certainty. Nothing is ever guessed.

@@ -4,7 +4,7 @@ use super::source::{After, Habits, Inside};
 use crate::{
     desk::{Desk, Heard, Pipe, Woke},
     part::Part,
-    twain::{Call, Rc, msg},
+    twain::{Call, Rc, device_event, msg},
 };
 use helper_protocol::pipe::{ByteOrder, Device, Ended, FromPart, Hello, Image, Manager, Talk, ToPart, VERSION, Whole};
 use std::{
@@ -32,8 +32,20 @@ pub enum Step {
     Die,
 }
 
+/// An order that the helper gives: when, for which take, and which.
+pub type Order = (Duration, u32, ToPart);
+
+/// Another helper in the place of the made-up one, such as the real one's states.
+pub trait Bench: std::fmt::Debug {
+    /// The part has said this.
+    fn heard(&mut self, now: Duration, take: u32, said: &FromPart) -> Vec<Order>;
+    /// A second has passed.
+    fn tick(&mut self, now: Duration) -> Vec<Order>;
+}
+
 #[derive(Clone, Debug)]
 enum Coming {
+    Tick,
     Source(After),
     Order(u32, ToPart),
     Gone,
@@ -56,6 +68,14 @@ pub struct World {
     pub opened: Option<String>,
     /// How often it was enabled.
     pub enabled: u32,
+    /// Another helper than the made-up one. Then that one does nothing but check.
+    pub bench: Option<Box<dyn Bench>>,
+    /// Images that the source had ready.
+    pub offered: u32,
+    /// Of these, those that became ready only after the source had refused to be disabled, and that it forgot with the next disable or its end.
+    pub forgotten: u32,
+    /// Exposures that the source had reported and forgot, as it was disabled before their images were ready.
+    pub lost: u32,
     /// Messages for somebody else's window: sent, and arrived there.
     pub foreign: (u32, u32),
     /// "Quit" that was said again.
@@ -94,6 +114,10 @@ impl World {
             images: vec![],
             opened: None,
             enabled: 0,
+            bench: None,
+            offered: 0,
+            forgotten: 0,
+            lost: 0,
             foreign: (0, 0),
             quit_again: 0,
             stores_after: Some(Duration::from_millis(20)),
@@ -147,6 +171,11 @@ impl World {
     fn happen(&mut self, what: Coming) {
         let after = match what {
             Coming::Order(take, order) => return self.inbox.push_back((take, order)),
+            Coming::Tick => {
+                assert!(self.now < secs(100_000), "it never ends: {:#?}", self.said);
+                self.at(self.now + secs(1), Coming::Tick);
+                return self.ask(|bench, now| bench.tick(now));
+            }
             Coming::Gone => {
                 self.is_gone = true;
                 return;
@@ -155,6 +184,8 @@ impl World {
         };
         match after {
             After::Image(shots) => {
+                self.source.exposures = self.source.exposures.saturating_sub(shots.len() as u32);
+                self.offered += shots.len() as u32;
                 self.source.shots.extend(shots);
                 self.source.notices.push_back(msg::TRANSFER_READY);
                 // The manager says so too, in real life.
@@ -167,6 +198,7 @@ impl World {
                 self.source.notices.push_back(msg::CLOSE_REQUEST);
             }
             After::Device(code) => {
+                self.source.exposures += u32::from(code == device_event::CAPTURED);
                 self.source.devices.push_back(code);
                 self.source.notices.push_back(msg::DEVICE_EVENT);
             }
@@ -221,7 +253,14 @@ impl World {
             self.steps.pop_front();
             self.walk();
         }
+        self.ask(|bench, now| bench.heard(now, take, &said));
         self.said.push((self.now, take, said));
+    }
+
+    fn ask(&mut self, what: impl FnOnce(&mut dyn Bench, Duration) -> Vec<Order>) {
+        let now = self.now;
+        let orders = self.bench.as_deref_mut().map(|bench| what(bench, now)).unwrap_or_default();
+        orders.into_iter().for_each(|(when, take, order)| self.at(when, Coming::Order(take, order)));
     }
 
     /// The steps up to the next one that waits for a word.
@@ -426,6 +465,15 @@ pub fn play(world: World) -> Ending {
     ending
 }
 
+/// The same, once, as it is: for a world with a [`Bench`], which can't be had twice.
+pub fn play_once(mut world: World) -> Ending {
+    if world.bench.is_some() {
+        world.stores_after = None;
+        world.at(secs(1), Coming::Tick);
+    }
+    play_on(world, |sim| sim)
+}
+
 fn play_on<D: Desk>(world: World, desk: impl FnOnce(SimDesk) -> D) -> Ending {
     let world = Shared::new(RefCell::new(world));
     world.borrow_mut().walk();
@@ -434,6 +482,8 @@ fn play_on<D: Desk>(world: World, desk: impl FnOnce(SimDesk) -> D) -> Ending {
     Part::new(desk(SimDesk(world.clone())), SimPipe(world.clone()), hello).run();
     let mut world = world.replace(World::new(Habits::default(), &[]));
     world.ended_at = world.now;
+    // What still waited when the program ended gets nobody.
+    world.foreign.0 -= world.queue.iter().filter(|is_own| !**is_own).count() as u32;
     let state = world.source.state;
     Ending { world, state }
 }

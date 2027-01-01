@@ -395,7 +395,7 @@ fn what_the_device_reports_becomes_states() {
     let world = takes(Habits { enables: [happens].into(), claims: true, ..Habits::default() }, open_all, &[take16]);
     let at = |state| world.said.iter().position(|(.., s)| *s == FromPart::State(state));
     assert!(at(State::SensorReady) < at(State::Exposed) && at(State::Exposed) < at(State::Receiving), "{:?}", world.said);
-    assert!(world.log().contains(&"the source reports device event 9"));
+    assert!(at(State::Exposed) < at(State::SensorAway), "unplugged; the take goes on, and the image comes after all");
 }
 
 // -------------------------------------------------------------------- the messages
@@ -453,6 +453,9 @@ fn the_source_wants_to_close() {
     assert_eq!((one(&world).why, one(&world).may_hold), (WhyEnded::ClosedByPerson, false), "no alarm");
     let world = takes(closes(condition::OPERATION_ERROR), open, &[take16]);
     assert_eq!((one(&world).why, one(&world).said.code), (WhyEnded::ClosedWithReason, Some(5)), "read before the disable, which clears it");
+    // It claims the message of another window with the second thing it has to say.
+    let happens = vec![(secs(3), After::Foreign), image(3, vec![Shot::default()]), (secs(3), After::Close(0))];
+    takes(Habits { enables: [happens].into(), claims: true, ..Habits::default() }, open, &[take16]);
     // In either order, also if the source says both with one message.
     let (closes, shot, foreign) = ((secs(3), After::Close(0)), image(3, vec![Shot::default()]), (secs(3), After::Foreign));
     for both in [vec![closes.clone(), shot.clone()], vec![foreign.clone(), closes.clone(), shot.clone()], vec![foreign, shot, closes]] {
@@ -564,6 +567,119 @@ fn more_images_than_asked_for_are_extras() {
     assert_eq!(one(&world).images, 3, "it is asked once more before it is disabled");
     let world = takes(Habits { counts: false, ..gives(vec![Shot::default(); 2]) }, open, &[take16]);
     assert_eq!(one(&world).images, 2);
+}
+
+/// If all ends in the middle of the second one, the helper knows that there was a second.
+#[test]
+fn each_image_is_said_before_anything_of_it_is_touched() {
+    for (take, one_by_one) in [(take8 as fn() -> ToPart, false), (take16, false), (take16, true)] {
+        let world = takes(Habits { one_by_one, ..gives(vec![Shot::default(); 3]) }, open, &[take]);
+        let order: Vec<bool> = world
+            .said
+            .iter()
+            .filter_map(|(.., said)| match said {
+                FromPart::State(State::Receiving) => Some(false),
+                FromPart::Image(_) => Some(true),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(order, [false, true, false, true, false, true]);
+    }
+    let happens = vec![(secs(1), After::FalseReady), (secs(9), After::Close(0))];
+    let world = takes(Habits { enables: [happens].into(), ..Habits::default() }, open, &[take16]);
+    assert!(!world.said.iter().any(|(.., s)| *s == FromPart::State(State::Receiving)), "what isn't there isn't said either");
+}
+
+fn exposed(after: u64) -> (Duration, After) {
+    (secs(after), After::Device(device_event::CAPTURED))
+}
+
+/// The source has reported an exposure and is still reading the sensor when the stop comes. A disable would throw the image away.
+#[test]
+fn a_stop_waits_for_the_image_of_an_exposure_that_was_reported() {
+    let plan = |happens| Habits { enables: [happens].into(), ..Habits::default() };
+    let world = stopped(plan(vec![exposed(2), image(12, vec![Shot::default()])]), open_all, secs(3));
+    assert_eq!((one(&world).why, kinds(&world), one(&world).may_hold, world.lost), (WhyEnded::Stopped, vec![ImageKind::Late], false, 0));
+    // The report and the stop at the same time.
+    let world = stopped(plan(vec![exposed(3), image(12, vec![Shot::default()])]), open_all, secs(3));
+    assert_eq!((kinds(&world), world.lost), (vec![ImageKind::Late], 0));
+    // "Ready" with nothing there doesn't end the waiting.
+    let world = stopped(plan(vec![exposed(2), (secs(5), After::FalseReady), image(12, vec![Shot::default()])]), open_all, secs(3));
+    assert_eq!((kinds(&world), world.lost), (vec![ImageKind::Late], 0));
+}
+
+#[test]
+fn an_exposure_whose_image_never_comes_is_said_at_the_end() {
+    let plan = |happens| Habits { enables: [happens].into(), ..Habits::default() };
+    let end_of = |world: &World| world.said.iter().find(|(.., s)| is_ended(s)).map(|(when, ..)| *when);
+    let world = stopped(plan(vec![exposed(2)]), open_all, secs(3));
+    assert_eq!((one(&world).why, one(&world).may_hold, world.lost, end_of(&world)), (WhyEnded::Stopped, true, 1, Some(secs(33))));
+    let refusals = vec![refuses(0x8500, vec![]); 3].into();
+    let world = stopped(Habits { refusals, ..plan(vec![exposed(2)]) }, open_all, secs(3));
+    assert_eq!((one(&world).may_hold, end_of(&world)), (true, Some(secs(63))), "not longer than a source that is still finishing");
+    // The source itself says that nothing more comes.
+    let world = takes(plan(vec![exposed(2), (secs(4), After::Close(5))]), open_all, &[take16]);
+    assert_eq!((one(&world).why, one(&world).may_hold, end_of(&world)), (WhyEnded::ClosedWithReason, true, Some(secs(4))));
+}
+
+/// Somebody presses the button once more while the first image is being stored.
+#[test]
+fn a_second_exposure_while_the_first_image_is_stored() {
+    let happens = vec![exposed(1), image(5, vec![Shot::default()]), exposed(6), image(20, vec![Shot::default()])];
+    let steps = [Step::Say(0, open_all), Step::Until(is_opened), Step::Say(1, take16), Step::Until(is_ended), Step::Say(0, close)];
+    let mut world = World::new(Habits { enables: [happens].into(), ..Habits::default() }, &steps);
+    world.stores_after = Some(secs(3));
+    let world = right(play(world));
+    assert_eq!((one(&world).why, kinds(&world), world.lost), (WhyEnded::Delivered, vec![ImageKind::Asked, ImageKind::Extra], 0));
+}
+
+/// Two exposures, one image: the first image doesn't make the second exposure forgotten.
+#[test]
+fn two_exposures_and_one_image() {
+    let happens = vec![exposed(1), exposed(2), image(5, vec![Shot::default()]), image(20, vec![Shot::default()])];
+    let world = takes(Habits { enables: [happens.clone()].into(), ..Habits::default() }, open_all, &[take16]);
+    assert_eq!((kinds(&world), one(&world).may_hold, world.lost), (vec![ImageKind::Asked, ImageKind::Extra], false, 0));
+    let world = takes(Habits { enables: [happens[..3].to_vec()].into(), ..Habits::default() }, open_all, &[take16]);
+    assert_eq!((one(&world).why, one(&world).images, one(&world).may_hold, world.lost), (WhyEnded::Delivered, 1, true, 1));
+}
+
+/// The source refused to be disabled, and while its image is stored somebody presses the button once more.
+#[test]
+fn an_exposure_while_the_source_is_finishing_gets_its_time_too() {
+    let steps = [Step::Say(0, open_all), Step::Until(is_opened), Step::Say(1, take16), Step::Until(is_ready), Step::Say(1, stop)];
+    let steps = [&steps[..], &[Step::Until(is_ended), Step::Say(0, close)]].concat();
+    let happens = vec![image(5, vec![Shot::default()]), exposed(6), image(20, vec![Shot::default()])];
+    let mut world = World::new(Habits { refusals: [refuses(0x8500, happens)].into(), ..Habits::default() }, &steps);
+    world.stores_after = Some(secs(3));
+    let world = right(play(world));
+    assert_eq!((kinds(&world), one(&world).may_hold, world.lost), (vec![ImageKind::Late, ImageKind::Extra], false, 0));
+    // It says that it wants to close: nothing more comes, and nobody waits.
+    let happens = vec![exposed(6), (secs(8), After::Close(0))];
+    let world = right(play(World::new(Habits { refusals: [refuses(0x8500, happens)].into(), ..Habits::default() }, &steps)));
+    assert_eq!((one(&world).why, one(&world).may_hold, world.ended_at), (WhyEnded::Stopped, true, secs(8)));
+}
+
+/// The helper's patience after a stop is 90 seconds, and begins anew with each image. With each image the source gets its time anew too, and with
+/// nothing else.
+#[test]
+fn only_an_image_gives_a_source_more_time() {
+    let happens = vec![exposed(1), exposed(2), image(28, vec![Shot::default()]), image(50, vec![Shot::default()])];
+    let world = stopped(Habits { enables: [happens].into(), ..Habits::default() }, open_all, secs(3));
+    assert_eq!((kinds(&world), world.lost), (vec![ImageKind::Late, ImageKind::Extra], 0), "the second one 47 seconds after the stop");
+    let broken = || Shot { fails_at: Some((0, condition::OPERATION_ERROR)), ..Shot::default() };
+    let happens = (1..9).map(|i| image(i * 25, vec![broken()])).collect();
+    let refusals = [vec![refuses(0x8500, happens)], vec![refuses(0x8500, vec![]); 20]].concat().into();
+    let world = stopped(Habits { refusals, ..Habits::default() }, open_all, secs(3));
+    assert_eq!((one(&world).why, one(&world).may_hold, world.ended_at), (WhyEnded::TransferFailed, true, secs(63)));
+}
+
+/// Nobody can store it. It is left with the source, also if it is ready only after that.
+#[test]
+fn if_the_helper_dies_after_an_exposure_its_image_stays_with_the_source() {
+    let steps = [Step::Say(0, open_all), Step::Until(is_opened), Step::Say(1, take16), Step::Until(is_ready), Step::Pause(secs(3)), Step::Die];
+    let happens = vec![exposed(2), image(12, vec![Shot::default()])];
+    let ending = play(World::new(Habits { enables: [happens].into(), ..Habits::default() }, &steps));
+    assert_eq!((ending.state, ending.world.lost, ending.world.ended_at), (6, 0, secs(12)));
 }
 
 #[test]
@@ -686,6 +802,17 @@ fn any_code_means_finishing_while_disabling_is_safe_and_else_only_those_that_are
         ],
     ));
     assert_eq!((one(&ending.world).images, ending.world.called("disable")), (0, 1), "it counts as disabled at once");
+}
+
+/// It refuses with a code that says nothing. If it gave no image, nobody knows what it has; and it is asked once more before the next enable.
+#[test]
+fn a_source_that_refuses_to_be_disabled_for_no_reason() {
+    let twice = || [vec![image(1, vec![Shot::default()])], vec![image(1, vec![Shot::default()])]].into();
+    let world = takes(Habits { enables: twice(), refusals: [refuses(1, vec![])].into(), ..Habits::default() }, open, &[take16, take16]);
+    let ends = world.ends();
+    assert_eq!((ends[0].may_hold, ends[1].why, kinds(&world).len()), (false, WhyEnded::Delivered, 2), "it gave its image: no alarm each time");
+    let world = stopped(Habits { refusals: [refuses(1, vec![])].into(), ..Habits::default() }, open, secs(3));
+    assert_eq!((one(&world).why, one(&world).may_hold), (WhyEnded::Stopped, true));
 }
 
 /// The disable that follows an image may be refused too.

@@ -355,6 +355,7 @@ proof of most of them, above all of stops, refusals and 32 bit.
 |---|---|
 | A stop while the enable is being prepared: don't enable at all | |
 | Before a stop, ask once more whether an image is ready. Finish the running transfer; take every image that is still offered (500 at most); only then disable | A stop in the wrong order throws images away |
+| If the source has reported an exposure whose image isn't there yet, a stop waits for it, up to 30 seconds, before the source is disabled; so does the end of a take whose first image is here. Not if the source itself wants to close, as then nothing more comes. An exposure without its image: "may still hold an image" | A disable while the sensor is still being read throws the image away |
 | **After a refusal to be disabled** that means "I am finishing" (codes set for the device, or any while "safe" is on): keep the loop going, up to 30 seconds. An image: take it, then disable. "Wants to close": read the reason, disable. Nothing: disable again; refused again, up to 30 seconds more, a last try, and then it counts as disabled and "may still hold an image" | It refuses until it has sent its sign. Asking in a loop doesn't help |
 | After any other refusal it counts as disabled | It won't ever send a sign |
 | After "the source wants to close", first read its reason, then disable it. The reason "success" is a person who closed the window: no alarm | Afterwards the reason is gone |

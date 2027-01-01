@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! What the helper orders, and what becomes of it: opening, a take from its enable to its end, and the order in which everything is stopped.
 //!
-//! Three rules stand above the others. An image that the source offers is taken, whatever was asked for meanwhile. "Got it" is said only when the
-//! helper has the image on its disk, or a person gave it up. And nothing is ended in a hurry: what the source may hold, it keeps.
+//! Four rules stand above the others. Each exposure and each image is said before anything of it can be lost, as nobody can know what isn't said. An
+//! image that the source offers is taken, whatever was asked for meanwhile. "Got it" is said only when the helper has the image on its disk, or a
+//! person gave it up. And nothing is ended in a hurry: what the source may hold, it keeps.
 use crate::{
     desk::{Desk, Heard, Pipe},
-    source::{Failed, Happened, Received, Source, Transfer},
+    source::{Failed, Happened, Received, Source},
     twain::{Identity, condition, device_event},
 };
 use helper_protocol::pipe::{
@@ -59,6 +60,13 @@ struct Running {
     images: u32,
     tried: u32,
     may_hold: bool,
+    /// Exposures that the source reported and whose images haven't come: TWAIN has one report for each image. So a second one isn't forgotten when
+    /// the image of the first arrives.
+    exposures: u32,
+    /// The source wants to close: then nothing more comes.
+    is_closing: bool,
+    /// The take was over, and the image of that exposure is waited for until then.
+    waits_until: Option<Duration>,
     bits: Option<u8>,
     lower: String,
     /// The image that the helper hasn't answered yet.
@@ -242,7 +250,8 @@ impl<D: Desk, P: Pipe> Part<D, P> {
             (_, Some(failed)) => (if failed.is_layout { WhyEnded::LayoutUnusable } else { WhyEnded::TransferFailed }, failed.said),
             (why, None) => (why.unwrap_or(WhyEnded::Error), t.said),
         };
-        let ended = Ended { why, said, images: t.images, may_hold: t.may_hold, bits: t.bits, lower: clean(&t.lower, MAX_TEXT) };
+        // An exposure without its image: the source has it, or nobody.
+        let ended = Ended { why, said, images: t.images, may_hold: t.may_hold || t.exposures > 0, bits: t.bits, lower: clean(&t.lower, MAX_TEXT) };
         // If the helper is gone, nobody hears it, and it makes the end itself.
         self.say(number, FromPart::Ended(ended));
         self.source.quit_again();
@@ -256,6 +265,7 @@ impl<D: Desk, P: Pipe> Part<D, P> {
     /// Everything before the enable, and the enable itself. An error: nothing was enabled.
     fn prepare(&mut self, take: Take) -> Result<(), (WhyEnded, Said)> {
         let ours = |why, text: &str| (why, Said { code: None, text: clean(text, MAX_TEXT) });
+        self.source.disable_anew();
         if self.is_again_set && !self.take_again_back() {
             return Err(ours(
                 WhyEnded::EnableRefused,
@@ -291,13 +301,19 @@ impl<D: Desk, P: Pipe> Part<D, P> {
                 6 => match self.take_all() {
                     Taken::Gone => return,
                     // It may say so for ever.
-                    Taken::Nothing if self.take.why.is_some() => return self.disable(),
+                    Taken::Nothing if self.take.why.is_some() => {
+                        if !self.comes_after_all() {
+                            return self.disable();
+                        }
+                        self.source.is_offered();
+                    }
                     _ => {}
                 },
                 5 if self.take.why.is_some() => {
                     // Once more, as a disable would throw away an image that is ready.
                     self.source.ask();
-                    if !self.source.take_ready() {
+                    self.source.take_reported().into_iter().for_each(|code| self.device(code));
+                    if !self.source.take_ready() && !self.comes_after_all() {
                         return self.disable();
                     }
                     if self.take.tried >= MAX_IMAGES {
@@ -308,6 +324,33 @@ impl<D: Desk, P: Pipe> Part<D, P> {
                 }
                 5 => self.wait_for_image(),
                 _ => return,
+            }
+        }
+    }
+
+    /// An exposure was reported, its image isn't here, and the source hasn't said that it wants to close.
+    fn is_coming(&self) -> bool {
+        self.take.exposures > 0 && !self.take.is_closing && matches!(self.take.why, Some(WhyEnded::Stopped | WhyEnded::Delivered))
+    }
+
+    /// The take is over, but the source has reported an exposure whose image hasn't come. A disable could throw it away while the sensor is still being
+    /// read, so it gets its time. Not if the source itself wants to close: then it says that nothing more comes. True if the image is offered.
+    fn comes_after_all(&mut self) -> bool {
+        if !self.is_coming() {
+            return false;
+        }
+        let until = *self.take.waits_until.get_or_insert(self.source.desk.now() + FINISHING);
+        loop {
+            match self.source.run(Some(until)) {
+                Happened::Ready => return true,
+                Happened::Device(code) => self.device(code),
+                Happened::Order => self.hear(),
+                Happened::Quit => {}
+                Happened::WantsToClose => {
+                    self.wants_to_close();
+                    return false;
+                }
+                Happened::SourceGone | Happened::Time => return false,
             }
         }
     }
@@ -343,6 +386,7 @@ impl<D: Desk, P: Pipe> Part<D, P> {
     /// Its reason was read before anything disables it. "No error" is a person who closed the window.
     fn wants_to_close(&mut self) {
         let Some(said) = self.source.reason() else { return };
+        self.take.is_closing = true;
         if self.take.why.is_none() {
             let is_person = said.code == Some(condition::SUCCESS);
             self.take.why = Some(if is_person { WhyEnded::ClosedByPerson } else { WhyEnded::ClosedWithReason });
@@ -353,7 +397,12 @@ impl<D: Desk, P: Pipe> Part<D, P> {
     fn device(&mut self, code: u32) {
         match code {
             device_event::READY => self.state(State::SensorReady),
-            device_event::CAPTURED => self.state(State::Exposed),
+            device_event::CAPTURED => {
+                self.take.exposures += 1;
+                self.state(State::Exposed);
+            }
+            // The take goes on. Some sources never say that it is back.
+            device_event::OFFLINE | device_event::REMOVED => self.state(State::SensorAway),
             other => self.say(0, FromPart::Log(format!("the source reports device event {other}"))),
         }
     }
@@ -362,7 +411,6 @@ impl<D: Desk, P: Pipe> Part<D, P> {
 
     /// Takes every image that is offered.
     fn take_all(&mut self) -> Taken {
-        self.state(State::Receiving);
         let mut is_any = false;
         while self.source.state() == 6 {
             self.hear_stop();
@@ -375,24 +423,25 @@ impl<D: Desk, P: Pipe> Part<D, P> {
                 self.take.may_hold = true;
                 break;
             }
-            let received = match self.source.transfer() {
-                Transfer::Nothing => {
-                    self.source.is_not_offered();
-                    break;
-                }
-                Transfer::Failed(failed) => Err(failed),
-                Transfer::Received(received) => Ok(received),
+            let Some(offer) = self.source.look() else {
+                self.source.is_not_offered();
+                break;
             };
+            // Each one, before it is touched: if all ends here, the helper knows that there was one more.
+            self.state(State::Receiving);
+            let received = self.source.transfer(offer);
             is_any = true;
             self.take.tried += 1;
             if let Some(failed) = received.as_ref().map_or_else(|f| Some(f.clone()), |r| r.broke.clone()) {
                 self.take.may_hold = true;
                 self.take.failed.get_or_insert(failed);
             }
-            if let Ok(received) = received
-                && !self.deliver(*received)
-            {
-                return Taken::Gone;
+            if let Ok(received) = received {
+                self.take.exposures = self.take.exposures.saturating_sub(1);
+                if !self.deliver(*received) {
+                    return Taken::Gone;
+                }
+                self.take.waits_until = self.take.waits_until.map(|_| self.source.desk.now() + FINISHING);
             }
             if !self.source.end_transfer() {
                 self.take.may_hold = true;
@@ -480,6 +529,8 @@ impl<D: Desk, P: Pipe> Part<D, P> {
             return;
         }
         if self.take.why == Some(WhyEnded::SourceGone) || !self.source.is_finishing() {
+            // It is confused. If it has given its image, that is no reason for an alarm each time; else nobody knows what it has.
+            self.take.may_hold |= self.take.images == 0;
             return self.source.count_as_disabled();
         }
         self.state(State::Finishing);
@@ -491,7 +542,8 @@ impl<D: Desk, P: Pipe> Part<D, P> {
         if self.source.state() != 5 || self.source.disable() {
             return;
         }
-        if self.source.is_finishing() {
+        // Once more, if the time wasn't spent on waiting for an image already.
+        if self.source.is_finishing() && self.take.waits_until.is_none() {
             if self.disabled_after_sign() {
                 return;
             }
@@ -510,10 +562,13 @@ impl<D: Desk, P: Pipe> Part<D, P> {
             match self.source.run(Some(until)) {
                 Happened::Ready if self.take.tried < MAX_IMAGES => {
                     self.source.is_offered();
+                    let images = self.take.images;
                     match self.take_all() {
                         Taken::Gone => return true,
                         Taken::Nothing => continue,
-                        Taken::Some => until = self.source.desk.now() + FINISHING,
+                        // Only an image gives it more time: the helper's own patience, 90 seconds, begins anew with each image and with nothing else.
+                        Taken::Some if self.take.images > images => until = self.source.desk.now() + FINISHING,
+                        Taken::Some => {}
                     }
                 }
                 Happened::WantsToClose => self.wants_to_close(),
@@ -527,6 +582,12 @@ impl<D: Desk, P: Pipe> Part<D, P> {
                 }
                 Happened::Ready | Happened::Quit => continue,
                 Happened::Time | Happened::SourceGone => return false,
+            }
+            // Something may have happened while the last image was stored. It comes first, and the image of an exposure that was reported is waited for.
+            self.source.ask();
+            self.source.take_reported().into_iter().for_each(|code| self.device(code));
+            if self.source.has_news() || self.is_coming() {
+                continue;
             }
             if self.source.disable() {
                 return true;

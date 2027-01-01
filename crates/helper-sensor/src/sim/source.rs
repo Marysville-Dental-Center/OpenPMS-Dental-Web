@@ -5,6 +5,7 @@ use crate::{
     capability::{Container, item_type},
     twain::{BufferSizes, Call, Identity, ImageInfo, ItemValue, Native, Rc, Strip, cap, condition, item, msg},
 };
+use helper_protocol::pipe::{FromPart, State};
 use std::{collections::VecDeque, time::Duration};
 
 /// One image of the made-up source.
@@ -206,6 +207,8 @@ pub(super) struct Inside {
     pub broken: Option<u16>,
     pub piece: u32,
     pub window: bool,
+    /// Exposures that it has reported or is about to, and whose images aren't ready yet.
+    pub exposures: u32,
     /// It refused the last disable.
     pub has_refused: bool,
 }
@@ -220,6 +223,18 @@ impl World {
     fn must_be(&mut self, name: &str, states: &[u8]) {
         if !states.contains(&self.source.state) {
             self.faults.push(format!("{name} in state {}", self.source.state));
+        }
+    }
+
+    /// The helper must know of each image before anything of it is touched.
+    fn must_be_said(&mut self) {
+        let last = self.said.iter().rev().find_map(|(.., said)| match said {
+            FromPart::State(State::Receiving) => Some(true),
+            FromPart::Image(_) | FromPart::State(State::Ready { .. }) => Some(false),
+            _ => None,
+        });
+        if last != Some(true) {
+            self.faults.push("an image is taken that the helper wasn't told of".to_owned());
         }
     }
 
@@ -291,7 +306,8 @@ impl World {
             }
             Call::CloseSource => {
                 // One that refused to the last to be disabled is closed all the same.
-                self.must_be("close source", if self.source.has_refused { &[4, 5] } else { &[4] });
+                self.must_be("close source", if self.source.has_refused { &[4, 5, 6] } else { &[4] });
+                self.forgotten += self.source.shots.len() as u32;
                 self.source.state = 3;
                 Rc::SUCCESS
             }
@@ -322,7 +338,9 @@ impl World {
             }
             Call::EndTransfer(left) => self.end_transfer(left),
             Call::ResetTransfers => {
-                self.must_be("reset", &[6, 7]);
+                if self.habits.counts || !self.source.shots.is_empty() {
+                    self.must_be("reset", &[6, 7]);
+                }
                 self.source.shots.clear();
                 self.source.state = 5;
                 Rc::SUCCESS
@@ -393,6 +411,9 @@ impl World {
             };
             return Rc::SUCCESS;
         }
+        if self.source.has_refused {
+            return self.refuse(condition::SEQUENCE_ERROR);
+        }
         self.must_be("set", &[4]);
         if number == cap::DEVICE_EVENT {
             return Rc::SUCCESS;
@@ -414,6 +435,9 @@ impl World {
     }
 
     fn enable(&mut self, window: bool) -> Rc {
+        if self.source.has_refused {
+            return self.refuse(condition::SEQUENCE_ERROR);
+        }
         self.must_be("enable", &[4]);
         if self.held(cap::TRANSFER_COUNT) != 1 {
             self.faults.push("enabled without asking for one image".to_owned());
@@ -423,6 +447,7 @@ impl World {
             return if rc == Rc::FAILURE { self.refuse(code) } else { rc };
         }
         self.source.state = 5;
+        self.source.exposures = 0;
         self.source.window = window;
         self.enabled += 1;
         let happens = self.habits.enables.pop_front().unwrap_or_default();
@@ -433,11 +458,11 @@ impl World {
     }
 
     fn disable(&mut self, window: bool) -> Rc {
-        self.source.has_refused = true;
+        let was_refused = std::mem::replace(&mut self.source.has_refused, true);
         if self.source.broken.is_some() {
             return self.refuse(condition::SEQUENCE_ERROR);
         }
-        self.must_be("disable", &[5]);
+        self.must_be("disable", if was_refused { &[5, 6] } else { &[5] });
         if window != self.source.window {
             self.faults.push("disabled with another window than enabled".to_owned());
         }
@@ -445,10 +470,16 @@ impl World {
             self.plan(happens);
             return self.refuse(code);
         }
+        if was_refused {
+            self.forgotten += self.source.shots.len() as u32;
+            self.source.shots.clear();
+        }
         if !self.source.shots.is_empty() {
             self.faults.push("disabled while an image was ready".to_owned());
             self.source.shots.clear();
         }
+        // A disabled source forgets the exposures that it was still reading.
+        self.lost += std::mem::take(&mut self.source.exposures);
         self.source.state = 4;
         self.source.has_refused = false;
         self.source.notices.clear();
@@ -457,6 +488,10 @@ impl World {
     }
 
     fn end_transfer(&mut self, left: &mut i32) -> Rc {
+        if !self.habits.counts && self.source.shots.is_empty() {
+            // It said "ready" and won't say that nothing is there. Nobody can know better.
+            return self.refuse(condition::SEQUENCE_ERROR);
+        }
         self.must_be("end transfer", &[6, 7]);
         if self.is_unanswered() {
             self.faults.push("\"got it\" before the helper has the image".to_owned());
@@ -487,6 +522,9 @@ impl World {
             self.faults.push("the buffer wasn't cleared".to_owned());
         }
         let Some(shot) = self.source.shots.front().cloned() else { return self.refuse(condition::SEQUENCE_ERROR) };
+        if self.source.state == 6 {
+            self.must_be_said();
+        }
         self.source.state = 7;
         if shot.is_empty {
             return Rc::TRANSFER_DONE;
@@ -527,6 +565,7 @@ impl World {
 
     fn native_transfer(&mut self, native: &mut Option<Native>) -> Rc {
         self.must_be("native transfer", &[6]);
+        self.must_be_said();
         let Some(shot) = self.source.shots.front().cloned() else { return self.refuse(condition::SEQUENCE_ERROR) };
         if self.held(cap::BIT_DEPTH) > 8 {
             self.faults.push("a bitmap of more than 8 bits".to_owned());

@@ -17,6 +17,8 @@ helper-protocol = { path = "../helper-protocol" }
 sha2 = "0.11.3"
 
 [dev-dependencies]
+# The helper's own side of the pipe, and the list of what a part can do wrong.
+helper = { path = "../helper", features = ["stand-in"] }
 helper-sensor = { path = ".", features = ["sim"] }
 
 [lints]

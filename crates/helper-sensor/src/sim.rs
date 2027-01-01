@@ -9,4 +9,4 @@ mod source;
 mod world;
 
 pub use source::{After, Habits, Shot};
-pub use world::{Ending, SimDesk, SimPipe, Step, World, device, play, secs};
+pub use world::{Bench, Ending, SimDesk, SimPipe, Step, World, device, play, play_once, secs};
