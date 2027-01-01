@@ -558,9 +558,6 @@ export const windows: Readonly<Record<string, Window>> = {
         items: [
           choice("DoseSpot Environment", "Environment", same("Production", "Staging"), { isShown: usesDoseSpot }),
           secret("DoseSpot Subscription Key", "Subscription Key", { isShown: usesDoseSpot }),
-          onOff("DoseSpot Through Service", "The server contacts DoseSpot (keys stay on the server)", {
-            isShown: usesDoseSpot,
-          }),
           text("DoseSpot Clinic ID", "Clinic ID", { byClinic: true, isShown: usesDoseSpot }),
           secret("DoseSpot Clinic Key", "Clinic Key", { byClinic: true, isShown: usesDoseSpot }),
         ],

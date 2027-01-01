@@ -20,7 +20,7 @@ import { Loading, Locked } from "../../../ui/States";
 import { faultText, useListsAgain } from "../asking";
 import { RecordPanel } from "../RecordPanel";
 import styles from "./Security.module.css";
-import { accountOf, domainUserOf, employeeName, toLookAt } from "./user";
+import { accountOf, domainUserOf, employeeName, lastAdminWords, toLookAt } from "./user";
 
 type User = Required<Schemas["Userod"]>;
 
@@ -75,7 +75,7 @@ export function Accounts() {
   const remove = async (user: User) => {
     const others = rows.filter((one) => one !== user && !one.IsHidden && isAdmin(one) && accountOf(one.DomainUser));
     const isLast = isAdmin(user) && others.length === 0;
-    const text = `${user.UserName}: ${accountOf(user.DomainUser)}. Nobody can sign in as them with Windows then.${isLast ? " This is the last administrator with a Windows account: nobody could manage the users any more." : ""}`;
+    const text = `${user.UserName}: ${accountOf(user.DomainUser)}. Nobody can sign in as them with Windows then.${isLast ? ` ${lastAdminWords}` : ""}`;
     const yes = "Remove Link";
     if (
       !(await ask({

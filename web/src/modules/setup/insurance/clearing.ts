@@ -11,7 +11,6 @@ export type Saving = Schemas["ClearinghouseSave"];
 
 export const formats: readonly Format[] = [
   "None",
-  "x837D_4010",
   "Renaissance",
   "Canadian",
   "Dutch",
@@ -19,6 +18,8 @@ export const formats: readonly Format[] = [
   "x837_5010_med_inst",
   "Ramq",
 ];
+/** Stored from long ago. It is shown, and another one has to be chosen. */
+export const isOldFormat = (format: Format): boolean => format === "x837D_4010";
 export const bridges: readonly Bridge[] = [
   "OpenPmsApi",
   "None",
@@ -183,6 +184,8 @@ export function clearingFault(draft: Draft, senders: Readonly<Record<string, boo
   if (!draft.Description) return "Description cannot be blank.";
   if (!/^\d{1,3}$/.test(draft.ModemPort.trim()) || Number(draft.ModemPort) > 255)
     return "Modem Port is a small number.";
+  if (isOldFormat(draft.Eformat))
+    return "The format x837D_4010 is no longer supported: payers take 5010. Choose x837D_5010_dental for dental claims, or x837_5010_med_inst for medical ones, and save again.";
   if (draft.CommBridge === "OpenPmsApi" && !draft.Eformat.includes("5010"))
     return "The OpenPMS API takes 5010 claims only: choose the format x837D_5010_dental or x837_5010_med_inst.";
   if (!isX12(draft.Eformat)) return null;

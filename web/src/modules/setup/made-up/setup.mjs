@@ -388,7 +388,11 @@ export function makeSetup() {
     }),
     ...makeTranslation({ lists, table }),
     ...makeServerSettings({ refuse, check, touch }, ofRecalls),
-    "POST /api/v1/preferences/Save": (_user, { Items = [], ProgramSettings = [] }) => {
+    "POST /api/v1/preferences/Save": (_user, { Items = [], ProgramSettings = [], EbillSignIns }) => {
+      // Another server for the statements takes the stored sign-ins only when they are typed once more.
+      const hasSignIn = lists.EbillRows.some(({ HasCredentials }) => HasCredentials);
+      if (Items.some(({ PrefName }) => PrefName === "BillingElectStmtUploadURL") && hasSignIn && !EbillSignIns)
+        throw refuse(409, "secret_needed_again", "The server was changed: enter the password again");
       const isOld = ({ PrefName, ValueString, ValueOld }) => {
         if (PrefName === "PracticeBankNumber") return bank !== ValueOld;
         const now = lists.Prefs.find((row) => row.PrefName === PrefName)?.ValueString ?? null;

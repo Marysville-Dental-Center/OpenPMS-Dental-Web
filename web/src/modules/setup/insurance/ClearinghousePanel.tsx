@@ -23,6 +23,7 @@ import {
   formats,
   hasServices,
   isCanadian,
+  isOldFormat,
   isX12,
   type Own,
   type Secret,
@@ -348,7 +349,12 @@ function SignIn({
         <ChoiceField
           label="Format"
           value={draft.Eformat}
-          choices={formats.map((value) => ({ value, text: value }))}
+          choices={[
+            ...formats.map((value) => ({ value, text: value })),
+            ...(isOldFormat(draft.Eformat)
+              ? [{ value: draft.Eformat, text: `${draft.Eformat} (no longer supported)` }]
+              : []),
+          ]}
           readOnly={readOnly || !isPractices || isApi}
           onChange={(Eformat) => set({ Eformat })}
         />

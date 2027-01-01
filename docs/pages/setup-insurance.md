@@ -17,6 +17,7 @@ Delete: not while a plan uses it, or a provider has it as the default.
 | | Rule | Read in |
 |---|---|---|
 | Set Default | A dental e-claim format for dental claims, med/inst for medical ones. The first one of all serves for eligibility too | `FormClearinghouses:430` |
+| Format | x837D_4010 is not offered any more; who has it is asked to choose 5010 | `ClaimFormat4010` |
 | Who sends the claims | While the API does, only its connection is in the list, and when the program fetches reports doesn't count. The server refuses a change while claims are on their way | `setClaimsOwner` |
 | X12 fields | Checked as the window does, and only for the formats x837 | `FormClearinghouseEdit.ValidateFields` |
 | A clinic | Sign-in, folders, sender and services of its own. What is the same as the practice's follows it | `saveClearinghouse` |

@@ -20,6 +20,7 @@ import setup from "../Setup.module.css";
 import { GroupPanel } from "./GroupPanel";
 import { ItemsPanel } from "./ItemsPanel";
 import { LimitPanel } from "./LimitPanel";
+import { isGroupOfLastAdmins } from "./lastAdmin";
 import styles from "./Security.module.css";
 import {
   bestOf,
@@ -35,14 +36,25 @@ import {
   tree,
 } from "./tree";
 import { abouts } from "./tree.data";
+import { lastGroupWords } from "./user";
 
-export type GroupLists = Lists<"UserGroups" | "UserGroupAttaches" | "Userods" | "Defs" | "DisplayReports" | "Prefs">;
+export type GroupLists = Lists<
+  "UserGroups" | "UserGroupAttaches" | "Userods" | "GroupPermissions" | "Defs" | "DisplayReports" | "Prefs"
+>;
 export type Change = Schemas["GroupPermissionChange"];
 
 const all = permissionsIn(tree).length;
 
 export function Groups() {
-  const { lists } = useLists("UserGroups", "UserGroupAttaches", "Userods", "Defs", "DisplayReports", "Prefs");
+  const { lists } = useLists(
+    "UserGroups",
+    "UserGroupAttaches",
+    "Userods",
+    "GroupPermissions",
+    "Defs",
+    "DisplayReports",
+    "Prefs",
+  );
   const { open, close } = useSidePanel();
   const { missing } = useRights();
   const [chosen, setChosen] = useState<number | null>(null);
@@ -166,13 +178,19 @@ function Tree({ group, lists }: { group: GroupLists["UserGroups"][number]; lists
       if (takesDates(permission)) return limit(permission);
       return count1({ Grant: [{ PermType: permission }] });
     }
-    const text =
-      "Users of this group alone can't change users, groups and the security settings any more. Somebody else must still be able to.";
-    if (
-      permission === "SecurityAdmin" &&
-      !(await ask({ title: "Take Security Admin away?", text, yes: "Take it away", isCareful: true }))
-    )
-      return;
+    if (permission === "SecurityAdmin") {
+      let isLast: boolean;
+      try {
+        isLast = await isGroupOfLastAdmins(lists, UserGroupNum);
+      } catch (error) {
+        return tell({ kind: "danger", text: faultText(error) });
+      }
+      const text = isLast
+        ? lastGroupWords
+        : "Users of this group alone can't change users, groups and the security settings any more.";
+      const question = { title: "Take Security Admin away?", text, yes: "Take it away", isCareful: true };
+      if (!(await ask({ ...question, isDanger: isLast }))) return;
+    }
     return count1({ Revoke: [permission] });
   };
   const everything = async (isAll: boolean) => {

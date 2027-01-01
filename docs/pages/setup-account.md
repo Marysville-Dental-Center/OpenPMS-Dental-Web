@@ -41,6 +41,7 @@ How a page of settings works: [Setup](setup.md).
 | Output Path | Each way has its own, and needs one | `EbillSettings` |
 | Account and addresses | For the practice and for each clinic, saved by themselves. A clinic without an account number of its own has the practice's | `FormEbillSetup:280` |
 | Sign-in | User name and password together. The server keeps them and never shows them | `setEbillCredentials` |
+| URL Override | Another server than before gets the stored sign-ins only when each is typed once more; they go with that save (`EbillSignIns`), and without them nothing is saved | `FormEbillSetup.AskSignIns` |
 
 **Operations:** `savePreferences`, `setDefaultCardProcedures`, `listPayPlanTemplates`, `getPayPlanTemplate`, `createPayPlanTemplate`, `updatePayPlanTemplate`, `listDunnings`, `getDunning`, `createDunning`, `updateDunning`, `deleteDunning`, `listEbills`, `getEbill`, `createEbill`, `updateEbill`, `setEbillCredentials`.
 **Permission:** `Setup`.

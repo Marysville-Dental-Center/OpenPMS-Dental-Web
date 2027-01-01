@@ -43,7 +43,8 @@ test("the fields of X12 are checked in the order of the window", () => {
   expect(fault({ ISA15: "X" })).toMatch(/ISA15/);
   expect(fault({ ISA16: "3G" })).toMatch(/Component element/);
   expect(fault({ Eformat: "Renaissance", ISA05: "" })).toBeNull();
-  expect(fault({ CommBridge: "OpenPmsApi", Eformat: "x837D_4010" })).toMatch(/5010 claims only/);
+  expect(fault({ CommBridge: "OpenPmsApi", Eformat: "x837D_4010" })).toMatch(/no longer supported/);
+  expect(fault({ CommBridge: "OpenPmsApi", Eformat: "Renaissance" })).toMatch(/5010 claims only/);
   expect(fault({}, { "0": true })).toMatch(/Sender TIN/);
   const sender = { SenderTIN: "000000001", SenderName: "A", SenderTelephone: "555-555-0100" };
   expect(fault(sender, { "0": true })).toMatch(/10 digits/);

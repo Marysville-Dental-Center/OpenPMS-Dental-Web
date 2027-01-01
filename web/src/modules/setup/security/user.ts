@@ -222,3 +222,18 @@ export function toLookAt(user: Linked, users: readonly Linked[], domain: string)
     ...(user.DateTLastLogin ? [] : ["Linked, but never signed in"]),
   ];
 }
+
+/** Who can let people in: administrators with an account of the practice's domain. Whether the domain has switched one off, it alone knows. */
+export function adminsWhoGetIn<User extends Linked>(
+  users: readonly User[],
+  isAdmin: (user: User) => boolean,
+  domain: string,
+): readonly User[] {
+  const isOfOther = ({ DomainUser }: User) =>
+    domain !== "" && domainOf(DomainUser).toLowerCase() !== domain.toLowerCase();
+  return users.filter((one) => !one.IsHidden && accountOf(one.DomainUser) && !isOfOther(one) && isAdmin(one));
+}
+export const lastAdminWords =
+  "This is the only administrator who can sign in with a Windows account. After this change nobody can let people in any more, and only the practice's server can help. First link another administrator to a Windows account, in Security, Windows Accounts.";
+export const lastGroupWords =
+  "Only administrators of this user group can sign in with a Windows account. Without this permission of the group nobody can let people in any more, and only the practice's server can help. First link an administrator of another group to a Windows account, in Security, Windows Accounts.";

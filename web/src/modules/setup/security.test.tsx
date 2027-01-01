@@ -16,6 +16,7 @@ import {
 } from "./security/tree";
 import {
   accountOf,
+  adminsWhoGetIn,
   copyName,
   domainUserOf,
   draftOf,
@@ -225,11 +226,34 @@ test("a group gets and loses permissions at once", async () => {
   });
 });
 
+test("who gets in: an administrator with an account of the practice's domain who isn't hidden", () => {
+  const user = (UserNum: number, more: object = {}) => ({
+    UserNum,
+    UserName: `u${UserNum}`,
+    DomainUser: "own\\u",
+    IsHidden: false,
+    DateTLastLogin: "",
+    ...more,
+  });
+  const users = [
+    user(1),
+    user(2, { IsHidden: true }),
+    user(3, { DomainUser: "other\\u" }),
+    user(4, { DomainUser: "" }),
+    user(5),
+  ];
+  const numbers = (domain: string) =>
+    adminsWhoGetIn(users, ({ UserNum }) => UserNum !== 5, domain).map(({ UserNum }) => UserNum);
+  expect(numbers("own")).toEqual([1]);
+  expect(numbers("")).toEqual([1, 3]);
+});
+
 test("the last administrators keep their permission", async () => {
   openAt("/setup/security?view=groups", admin);
   await screen.findByRole("button", { name: /^Admin/ });
   type(await screen.findByLabelText("Find a permission").then(() => "Find a permission"), "security admin");
   fireEvent.click(screen.getByRole("checkbox", { name: /^Security Admin/ }));
+  await screen.findByText(/^Only administrators of this user group can sign in with a Windows account/);
   await asked("Take it away");
   await screen.findByText(/No other group has Security Admin/);
   press("Edit Group");

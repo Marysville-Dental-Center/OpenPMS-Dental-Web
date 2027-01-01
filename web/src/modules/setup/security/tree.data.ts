@@ -75,8 +75,7 @@ export const treeText = `
     SetupWizard
     WebFormAccess
     Zoom
-  "eServices"
-    EServicesSetup
+  "Workflow"
     WorkflowSetup
   "Help"
     QueryMonitor

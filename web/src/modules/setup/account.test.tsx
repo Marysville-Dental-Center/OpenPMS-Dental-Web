@@ -159,6 +159,30 @@ test("Electronic Billing: the fields of the way of sending, and a sign-in that i
   });
 });
 
+test("another server for the statements: the stored sign-in is typed again, and goes with the save", async () => {
+  const { last, asked } = openAt("/setup/account/electronic-billing");
+  fireEvent.change(await screen.findByLabelText("User Name"), { target: { value: "sample" } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "made-up" } });
+  press("Save the account");
+  await waitFor(() => expect(last("POST /api/v1/ebills/{}/Credentials")).toBeDefined());
+  fireEvent.change(screen.getByLabelText(/^URL Override/), { target: { value: "https://statements.example" } });
+  press("Save");
+  const panel = within(await screen.findByRole("complementary", { name: /Type the sign-in again/ }));
+  fireEvent.click(panel.getByRole("button", { name: "Save" }));
+  await panel.findByText("Each needs the user name and the password.");
+  fireEvent.change(panel.getByLabelText("User Name"), { target: { value: "sample" } });
+  fireEvent.change(panel.getByLabelText("Password"), { target: { value: "made-up 2" } });
+  await expectNoAxeFaults();
+  fireEvent.click(panel.getByRole("button", { name: "Save" }));
+  const saves = () => asked.filter(({ name }) => name === "POST /api/v1/preferences/Save");
+  await waitFor(() => expect(saves()).toHaveLength(2));
+  expect(last("POST /api/v1/preferences/Save")?.body).toMatchObject({
+    Items: [{ PrefName: "BillingElectStmtUploadURL", ValueString: "https://statements.example" }],
+    EbillSignIns: [{ UserName: "sample", Password: "made-up 2" }],
+  });
+  await screen.findByText("The preferences are saved.");
+});
+
 test("a dunning message is changed, and stands there twice after Duplicate", async () => {
   const { last } = openAt("/setup/account/dunning-messages");
   fireEvent.click((await screen.findAllByRole("button", { name: "Standard Account" }))[0] as HTMLElement);

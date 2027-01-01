@@ -12,6 +12,7 @@ import { Segments } from "../../../ui/Segments";
 import { faultText, useConfirming, useListsAgain } from "../asking";
 import { Opened } from "../Opened";
 import { type FieldOf, RecordPanel } from "../RecordPanel";
+import { isLastAdmin } from "./lastAdmin";
 import styles from "./Security.module.css";
 import type { UserLists } from "./Users";
 import {
@@ -21,6 +22,7 @@ import {
   draftOf,
   employeeName,
   faultOf,
+  lastAdminWords,
   noClinic,
   opensClinics,
   providerName,
@@ -115,6 +117,11 @@ function Form({
   const domain = domainOf(whole?.Userod.DomainUser) || pref("DomainObjectGuid");
   const practiceLogOff = Number(pref("SecurityLogOffAfterMinutes"));
 
+  const hasAdmin = (groups: readonly number[]) =>
+    lists.GroupPermissions.some(
+      ({ PermType, UserGroupNum }) =>
+        PermType === "SecurityAdmin" && UserGroupNum !== null && groups.includes(UserGroupNum),
+    );
   const store = async (draft: Draft): Promise<string | null | undefined> => {
     if (
       hasClinics &&
@@ -127,6 +134,16 @@ function Form({
       }))
     )
       return undefined;
+    const wasIn = !first.isHidden && first.account !== "" && hasAdmin(first.groups);
+    if (user && wasIn && (draft.isHidden || !draft.account.trim() || !hasAdmin(draft.groups))) {
+      try {
+        const isLast = await isLastAdmin(lists, user.UserNum ?? 0);
+        const question = { title: "Go on all the same?", text: lastAdminWords, yes: "Go on", isDanger: true };
+        if (isLast && !(await ask({ ...question, isCareful: true }))) return undefined;
+      } catch (error) {
+        return faultText(error);
+      }
+    }
     const Body = requestOf(draft, first, whole, { hasClinics, domain });
     const saved = await confirming(
       (Confirm) =>
@@ -156,6 +173,11 @@ function Form({
       tell({
         kind: "warning",
         text: "User logoff overrides will not take effect until the Global Security setting “Allow user override for automatic logoff” is on.",
+      });
+    if (!draft.isHidden && !draft.account.trim())
+      tell({
+        kind: "warning",
+        text: "This user is saved, but has no Windows account yet and cannot sign in, not with a badge either, until one is linked: Domain User in this panel.",
       });
     return null;
   };

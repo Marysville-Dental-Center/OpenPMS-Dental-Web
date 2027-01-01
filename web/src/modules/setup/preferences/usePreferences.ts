@@ -9,6 +9,7 @@ import { useUnsaved } from "../../../app/panel";
 import { type Permission, useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { useAsk } from "../../../ui/Dialog";
+import { type SignIn, useTypeSignIns } from "../account/signIns";
 import { faultText, useListsAgain } from "../asking";
 import { codeOf } from "../codes";
 import { dayIn } from "./day";
@@ -27,6 +28,7 @@ import {
 import { isOn, type Row, type See, storedIn } from "./rows";
 
 const reminder = "BackupReminderLastDateRun";
+const statementAddress = "BillingElectStmtUploadURL";
 const phoneTable = "PatientPhoneUsePhonenumberTable";
 const cobRules = ["Basic", "Standard", "CarveOut", "SecondaryMedicaid"] as const;
 const none: Draft = {};
@@ -42,6 +44,7 @@ export function usePreferences(right: Permission = "Setup", within?: string) {
     "ProcedureCodes",
     "RecallTypes",
     "Programs",
+    "Clinics",
   );
   const [draft, setDraft] = useState<Draft>(none);
   const [faults, setFaults] = useState<Readonly<Record<string, string>>>({});
@@ -50,6 +53,7 @@ export function usePreferences(right: Permission = "Setup", within?: string) {
   const ask = useAsk();
   const tell = useTell();
   const again = useListsAgain();
+  const typeSignIns = useTypeSignIns();
   const send = useSave("savePreferences");
   const phones = useSave("rebuildPatientPhoneIndex");
   const lockTimes = useSave("lockAllAppointmentTimes");
@@ -163,10 +167,19 @@ export function usePreferences(right: Permission = "Setup", within?: string) {
 
   const sendAll = async (): Promise<Draft | null> => {
     let sending = draft;
+    let EbillSignIns: readonly SignIn[] | undefined;
     for (let tries = 0; ; tries += 1) {
       if (Object.keys(sending).length === 0) return sending;
-      const sent = await send.save({ Body: savingOf(sending) });
+      const sent = await send.save({ Body: { ...savingOf(sending), ...(EbillSignIns && { EbillSignIns }) } });
       if (sent.ok) return sending;
+      // Another server for the statements: the sign-ins go along, or nothing is saved.
+      const isAnother = sent.error instanceof ApiError && sent.error.code === "secret_needed_again";
+      if (isAnother && !EbillSignIns && sending[statementAddress]) {
+        const typed = await typeSignIns(now.current?.Clinics ?? []);
+        if (!typed) return null;
+        EbillSignIns = typed;
+        continue;
+      }
       const isTheirs = sent.error instanceof ApiError && sent.error.code === "changed_elsewhere";
       if (!isTheirs || tries === 3) {
         tell({ kind: "danger", text: faultText(sent.error) });
