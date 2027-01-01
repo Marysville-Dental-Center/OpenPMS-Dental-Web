@@ -164,3 +164,67 @@ test("the Family Balancer starts nothing while its date can't be read: empty wou
   await screen.findByText(/^Please fix data entry errors first\. Changed Since Date: /);
   expect(of("POST /workflow/billingcharges/FamilyBalancer")).toEqual([]);
 });
+
+const automation = {
+  FamilyBalancerEnabled: "0",
+  FamilyBalancerTimeRun: "0001-01-01 00:00:00",
+  FamilyBalancerUseFIFO: "1",
+  FamilyBalancerChangedSinceUseLastDayRun: "0",
+  FamilyBalancerChangedSinceNumDays: "14",
+  FamilyBalancerDeleteAllTransfers: "0",
+};
+
+test("Configure Automation: what was changed goes out at once, and deleting all transfers is asked about first", async () => {
+  const { of } = open("/tools/family-balancer", {
+    has,
+    prefs: automation,
+    instead: ({ name }) =>
+      name === "POST /preferences/Save" ? { Changed: [], ProgramSettingsChanged: [] } : undefined,
+  });
+  await screen.findByRole("button", { name: "Configure Automation" });
+  press("Configure Automation");
+  fireEvent.click(await screen.findByLabelText("Enabled"));
+  fireEvent.click(screen.getByLabelText("Delete All Transfers"));
+  await expectNoAxeFaults();
+  press("Save");
+  const question = within(await screen.findByRole("dialog"));
+  expect(question.getByText(/^Each day at 12:00 AM this deletes all income transfers of /)).toBeTruthy();
+  expect(of("POST /preferences/Save")).toEqual([]);
+  fireEvent.click(question.getByRole("button", { name: "Save" }));
+  await screen.findByText("The settings are saved.");
+  expect(of("POST /preferences/Save").map(({ body }) => body)).toEqual([
+    {
+      Items: [
+        { PrefName: "FamilyBalancerEnabled", ValueString: "1", ValueOld: "0" },
+        { PrefName: "FamilyBalancerDeleteAllTransfers", ValueString: "1", ValueOld: "0" },
+      ],
+    },
+  ]);
+  expect(screen.queryByLabelText("Enabled")).toBeNull();
+});
+
+test("Configure Automation: a colleague's change is not overwritten, and what was typed stays", async () => {
+  open("/tools/family-balancer", {
+    has,
+    prefs: automation,
+    instead: ({ name }) => {
+      if (name === "POST /preferences/Save") throw new Refusal(409, "changed_elsewhere", "Changed");
+      return undefined;
+    },
+  });
+  await screen.findByRole("button", { name: "Configure Automation" });
+  press("Configure Automation");
+  fireEvent.click(await screen.findByLabelText("Use Rigorous"));
+  press("Save");
+  await screen.findByText(/Someone else has changed these settings meanwhile, so nothing was saved/);
+  expect((screen.getByLabelText("Use Rigorous") as HTMLInputElement).checked).toBe(true);
+});
+
+test("Configure Automation needs Setup as well, and isn't there for a single family", async () => {
+  open("/tools/family-balancer", { has: ["SecurityAdmin"], prefs: automation });
+  const button = await screen.findByRole("button", { name: "Configure Automation" });
+  expect(button.getAttribute("aria-disabled")).toBe("true");
+  open("/tools/family-balancer?patient=911", { has, prefs: automation });
+  await screen.findByRole("button", { name: "Start FIFO" });
+  expect(screen.queryByRole("button", { name: "Configure Automation" })).toBeNull();
+});

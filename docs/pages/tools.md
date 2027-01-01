@@ -2,8 +2,8 @@
 
 **Address** `/tools`, and a word for each job: `/tools/patient-status-setter` · **size** M · **phase** 6 · [parity.md](../parity.md#tools)
 
-The menu Tools as a page, and the small jobs on the whole practice. The windows are `FormPatientStatusTool`, `FormProcLockTool`, `FormTelephone`, `FrmPayPlansClose`, `FormSubscriberMove` and
-`FormFamilyBalancer`.
+The menu Tools as a page, and the small jobs on the whole practice. The windows are `FormPatientStatusTool`, `FormProcLockTool`, `FormTelephone`, `FrmPayPlansClose`, `FormSubscriberMove`,
+`FormFamilyBalancer` and `FrmFamilyBalancerSetup`.
 
 **Status.** 2027-01-01. Built, but for what stands at the end.
 
@@ -29,6 +29,9 @@ At the left of each page of the Tools stand the others.
 - **When an answer is lost** nothing is done again by itself. The page says what to look at.
 - **Many patients at once** go to the server 100 at a time, and the page says how many are changed so far.
 - **Log** of the balancer writes the server's lines into a file, unchanged.
+- **Configure Automation** of the balancer opens a panel: Enabled, Time to Run, FIFO or Rigorous, the families that were changed since the last run or some days before today (0 to 255), Delete All Transfers. It needs
+  `Setup` as well. Save sends what was changed (`savePreferences`), each with the value that the panel began with: when a colleague has changed one meanwhile, nothing is saved, and the page says so. When deleting
+  is new, a question says at what time the transfers of which families go. It isn't there for a single family.
 
 ## Differs from the windows, on purpose
 
@@ -42,6 +45,5 @@ At the left of each page of the Tools stand the others.
 
 | What | Why |
 |---|---|
-| **Configure Automation** of the balancer | It belongs to the setup of income transfers. The button says where it is in the Windows app |
 | **View** of a plan in Move Subscribers | The page of an insurance plan isn't built yet |
 | The button that opens the balancer for one family | It belongs to the Account; the address takes the patient |

@@ -636,7 +636,7 @@ FrmChildRooms	gone	gone	-	ended: daycare leaves the Windows app too	List of clas
 FrmChildTeacherSelect	gone	gone	-	ended: daycare leaves the Windows app too	Choose a teacher for a room
 FrmChildren	gone	gone	-	ended: daycare leaves the Windows app too	List of children; add, edit, choose one
 FrmClearinghouseIntervention	held-claims	panel	M		Answer what a payer's site asked for, or mark it done
-FrmFamilyBalancerSetup	income-transfer	setup	S		When and how the family balancer runs by itself
+FrmFamilyBalancerSetup	tools	setup	S		When and how the family balancer runs by itself
 FrmFeeSchedEdit	fees	panel	S		One fee schedule: description, type, hidden, global, notes
 FrmFeeSchedNoteEdit	fees	inline	S		One dated note of a fee schedule and its clinics
 FrmFeeSchedNotes	fees	section	S		Dated notes of one fee schedule

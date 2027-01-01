@@ -1324,7 +1324,7 @@ export const windows: readonly (readonly string[])[] = [
   ["Email Master Template","setup-manage","Edit the HTML frame used by all formatted e-mails"],
   ["Edit Employer","employers","Name of an employer"],
   ["Insert Link to External Resource","email-compose","Insert a web link with its display text"],
-  ["Family Balancer Automation Settings","income-transfer","When and how the family balancer runs by itself"],
+  ["Family Balancer Automation Settings","tools","When and how the family balancer runs by itself"],
   ["Select Family Member","family","Pick a member of the family"],
   ["Edit Fee Schedule","fees","One fee schedule: description, type, hidden, global, notes"],
   ["Fee Schedule Note Edit","fees","One dated note of a fee schedule and its clinics"],

@@ -7,6 +7,7 @@ import { useAddress } from "../../../app/address";
 import { keep } from "../../../app/exports";
 import { defsOf, isPrefOn, type Lists, useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
+import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
@@ -21,6 +22,7 @@ import { Loading } from "../../../ui/States";
 import { ifRead } from "../../../ui/wrong";
 import styles from "../Tools.module.css";
 import { ToolsFrame, Trouble } from "../ToolsFrame";
+import { AutomationPanel } from "./AutomationPanel";
 import { useBackupBefore } from "./backup";
 import { type Draft, deletes, faultOf, isGoing, type Request, type Run, requestOf, stateText } from "./balancer";
 import { counted, Ended, endingOf, useEnding } from "./Job";
@@ -57,6 +59,7 @@ function Balancer({ lists }: { lists: Lists<"Defs" | "Prefs"> }) {
   const cancel = useSave("cancelWorkflowRun");
   const ask = useAsk();
   const before = useBackupBefore();
+  const { open, close } = useSidePanel();
   const [isStarting, setStarting] = useState(false);
   const [draft, setDraft] = useState<Draft>({
     transferDate: today,
@@ -137,9 +140,14 @@ function Balancer({ lists }: { lists: Lists<"Defs" | "Prefs"> }) {
     <ToolsFrame
       title={PatNum ? `${title}, the family of #${PatNum}` : title}
       actions={
-        <Button why="It is set up in the Windows app: Family Balancer > Configure Automation.">
-          Configure Automation
-        </Button>
+        !PatNum && (
+          <Button
+            {...missing("Setup")}
+            onPress={() => void open(<AutomationPanel onClose={close} />, { name: "family balancer automation" })}
+          >
+            Configure Automation
+          </Button>
+        )
       }
     >
       <Ended ending={ending} onClose={clear} />

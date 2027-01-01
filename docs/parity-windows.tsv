@@ -978,7 +978,7 @@ FrmEFormTextBoxEdit	Edit TextBox	Set a text box's label, linked field, lines and
 FrmEmailMasterTemplate	Email Master Template	Edit the HTML frame used by all formatted e-mails	1	Setup of the office	/setup/manage/{Page}	Setup page or a part of one	S	6		savePreferences
 FrmEmployerEdit	Edit Employer	Name of an employer	1	Employers	/lists/employers	Edited in place	S	5		
 FrmExternalLink	Insert Link to External Resource	Insert a web link with its display text	2	E-mail	(panel)	Edited in place	S	2		
-FrmFamilyBalancerSetup	Family Balancer Automation Settings	When and how the family balancer runs by itself	1	Income transfer	/patients/{PatNum}/income-transfer	Setup page or a part of one	S	5		savePreferences
+FrmFamilyBalancerSetup	Family Balancer Automation Settings	When and how the family balancer runs by itself	1	Tools	/tools/{Tool}	Setup page or a part of one	S	6		savePreferences
 FrmFamilyMemberSelect	Select Family Member	Pick a member of the family	4	Family	/patients/{PatNum}/family	Picker in a field	S	2		
 FrmFeeSchedEdit	Edit Fee Schedule	One fee schedule: description, type, hidden, global, notes	2	Fee schedules	/setup/fees	Side panel	S	6		
 FrmFeeSchedNoteEdit	Fee Schedule Note Edit	One dated note of a fee schedule and its clinics	1	Fee schedules	/setup/fees	Edited in place	S	6		

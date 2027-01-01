@@ -88,8 +88,8 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 | 2 Front desk's day | 38 | 33 | 5 | 19 | 9 | 97 | 60 | 21 | 16 |
 | 3 Chairside | 13 | 13 | 2 | 4 | 7 | 47 | 29 | 12 | 6 |
 | 4 Images | 8 | 10 | 2 | 4 | 4 | 35 | 19 | 13 | 3 |
-| 5 Insurance and billing | 31 | 34 | 7 | 16 | 11 | 134 | 55 | 50 | 29 |
-| 6 Running the office | 41 | 56 | 13 | 26 | 17 | 387 | 247 | 111 | 29 |
+| 5 Insurance and billing | 31 | 34 | 7 | 16 | 11 | 133 | 54 | 50 | 29 |
+| 6 Running the office | 41 | 56 | 13 | 26 | 17 | 388 | 248 | 111 | 29 |
 | 7 Specialties | 28 | 33 | 5 | 16 | 12 | 232 | 168 | 53 | 11 |
 | **All** | **182** | **182** | **34** | **86** | **62** | **974** | **617** | **262** | **95** |
 <!-- /generated -->
@@ -105,14 +105,14 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 | Appointments | 34 | 12 |
 | Family | 91 | 21 |
 | Setup | 288 | 33 |
-| Account | 57 | 16 |
+| Account | 56 | 16 |
 | Treatment Plan | 7 | 3 |
 | Imaging | 33 | 9 |
 | Manage | 124 | 32 |
 | Reports | 78 | 6 |
 | CRM | 8 | 2 |
 | Lists | 57 | 13 |
-| Tools | 22 | 5 |
+| Tools | 23 | 5 |
 <!-- /generated -->
 
 ## The places
@@ -255,7 +255,7 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Payment plan | `/payment-plans/{PayPlanNum}` | Terms, charges, credits, signature | L | 5 | 5 | 8 |
 | Repeating charge | (panel) | Repeating charges of a patient | S | 5 | 5 | 1 |
 | Saved cards | `/patients/{PatNum}/cards` | Cards of a patient and their recurring charges | M | 5 | 5 | 2 |
-| Income transfer | `/patients/{PatNum}/income-transfer` | Unearned income and transfers within a family | M | 5 | 5 | 2 |
+| Income transfer | `/patients/{PatNum}/income-transfer` | Unearned income and transfers within a family | M | 5 | 5 | 1 |
 | Claim | `/claims/{ClaimNum}` | A claim with procedures, attachments, history, payments, status | L | 2 | 5 | 6 |
 | Attachments for the Claim | (panel of Procedure) | Pictures and narrative that the payers want for procedures, chosen before their claim | M | 5 | 5 | 1 |
 | Claim Procedure | (panel) | Insurance estimate and payment of one procedure: fee, percent, deductible, write-off, overrides | M | 2 | 2 | 1 |
@@ -364,7 +364,7 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 |---|---|---|---|---|---|---|
 | Audit trail | `/audit` | The security log, also of one record | M | 6 | 6 | 2 |
 | Merge | `/tools/merge/{Kind}` | Patients, providers, referrals, medications and others: one page with a kind | M | 6 | 6 | 7 |
-| Tools | `/tools/{Tool}` | Small jobs on the whole practice: status setter, lock procedures, telephone numbers, income transfers of many families | M | 6 | 6 | 5 |
+| Tools | `/tools/{Tool}` | Small jobs on the whole practice: status setter, lock procedures, telephone numbers, income transfers of many families | M | 6 | 6 | 6 |
 | Database maintenance | `/tools/maintenance` | Checks and fixes that the server runs | M | 6 | 6 | 6 |
 | Backup | `/tools/backup` | When the server was last backed up, back up now | S | 6 | 6 | 2 |
 
