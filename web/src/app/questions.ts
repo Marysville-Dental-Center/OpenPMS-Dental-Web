@@ -20,10 +20,12 @@ const careful: ReadonlySet<string> = new Set([
   // A payment of an insurance is posted.
   "era_claim_already_entered",
   "era_same_payment_other_era",
+  "era_supplemental",
   // A card is charged.
   "same_amount_today",
   "page_may_be_paid",
   "terminal_clear",
+  "procedure_on_other_card",
   // Sales tax, and the finance charges of all accounts, are added.
   "sales_tax_exists",
   "charged_recently",
