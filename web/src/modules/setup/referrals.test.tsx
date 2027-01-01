@@ -11,6 +11,7 @@ import {
   ofPatient,
   phoneShown,
   phoneStored,
+  phoneTyped,
   type Referral,
   referralFault,
   showsReferral,
@@ -49,6 +50,10 @@ test("by clinic: one without a clinic belongs to all", () => {
 });
 
 test("phones and numbers as they are stored", () => {
+  expect([phoneTyped("5035550101", "en-US"), phoneTyped("5035550101", "en-GB")]).toEqual([
+    "(503)555-0101",
+    "5035550101",
+  ]);
   expect([phoneStored("(555) 555-0131"), phoneStored(" 555-0131 x2 "), phoneShown("5555550131")]).toEqual([
     "5555550131",
     "555-0131 x2",
@@ -95,7 +100,18 @@ test("a doctor: the number shows when one asks, and an entry is saved by itself"
   press("View SSN");
   expect(screen.getByLabelText<HTMLInputElement>(/^SSN or TIN/).value).toBe("000000001");
   press("Add Comm");
-  fireEvent.change(screen.getByLabelText("Note"), { target: { value: "Asked for pictures" } });
+  fireEvent.change(screen.getByLabelText("Note"), { target: { value: "Asked for pictures. " } });
+  // An auto note stands over it, and goes in behind what was written.
+  press("Auto Note");
+  fireEvent.click(await screen.findByRole("combobox", { name: "Select Auto Note" }));
+  fireEvent.click(await screen.findByRole("option", { name: /^Made-up visit/ }));
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Insert" }).getAttribute("aria-disabled")).not.toBe("true"),
+  );
+  press("Insert");
+  await screen.findByRole("button", { name: "Save Comm" });
+  const words = "Asked for pictures. Nothing to note.";
+  expect(screen.getByLabelText<HTMLTextAreaElement>("Note").value).toBe(words);
   press("Save Comm");
   await waitFor(() =>
     expect(last("POST /api/v1/commlogs/Batch")?.body).toEqual({
@@ -106,13 +122,13 @@ test("a doctor: the number shows when one asks, and an entry is saved by itself"
           CommType: 4241,
           Mode_: "None",
           SentOrReceived: "Neither",
-          Note: "Asked for pictures",
+          Note: words,
           CommReferralBehavior: "None",
         },
       ],
     }),
   );
-  await screen.findByText("Asked for pictures");
+  await screen.findByText(words);
   fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "Books within a week" } });
   press("Save");
   await waitFor(() => expect(last("PUT /api/v1/referrals/{}")?.body).toEqual({ Note: "Books within a week" }));
@@ -134,4 +150,45 @@ test("a new one of the same name is asked about", async () => {
   press("Save");
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Add" }));
   await waitFor(() => expect(last("POST /api/v1/referrals")?.body).toEqual({ LName: "Website", DuplicateOk: true }));
+});
+
+test("what was said with a new source waits for it, and is sent again when only that failed", async () => {
+  const { last } = openAt("/lists/referrals", { has });
+  await screen.findByRole("button", { name: "Website" });
+  press("Add");
+  fireEvent.click(await screen.findByRole("button", { name: "No, somebody else" }));
+  fireEvent.change(await screen.findByLabelText(/^Last Name/), { target: { value: "Muster" } });
+  fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "5035550101" } });
+  expect(screen.getByLabelText<HTMLInputElement>("Phone").value).toBe("(503)555-0101");
+  press("Add Comm");
+  fireEvent.change(screen.getByLabelText("Note"), { target: { value: "Asked for a card" } });
+  // Half written: nothing of it gets lost.
+  press("Save");
+  await screen.findByText(/^The communication that you are writing/);
+  press("Save Comm");
+  await screen.findByText("Asked for a card");
+  expect(last("POST /api/v1/commlogs/Batch")).toBeUndefined();
+  await expectNoAxeFaults();
+  press("Save");
+  await waitFor(() => expect(last("POST /api/v1/commlogs/Batch")).toBeTruthy());
+  expect(last("POST /api/v1/referrals")?.body).toEqual({
+    LName: "Muster",
+    Telephone: "5035550101",
+    DuplicateOk: false,
+  });
+  const Items = last("POST /api/v1/commlogs/Batch")?.body?.Items as { ReferralNum: number; Note: string }[];
+  expect(Items).toMatchObject([{ Note: "Asked for a card", CommType: 4241 }]);
+  expect(Items[0]?.ReferralNum).toBeGreaterThan(4584);
+});
+
+test("without the permission to change one the title says so, and in Canada the fields have its names", async () => {
+  openAt("/lists/referrals", {
+    has: ["ReferralAdd"],
+    lists: { Prefs: [{ PrefName: "LanguageAndRegion", ValueString: "en-CA" }] },
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Example" }));
+  await screen.findByRole("heading", { name: "Edit Referral - Read Only" });
+  for (const name of ["Province", "Postal Code"]) expect(screen.getByLabelText(name)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "View CDA Number" })).toBeTruthy();
+  expect(screen.queryByLabelText("It is")).toBeNull();
 });

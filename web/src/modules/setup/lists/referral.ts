@@ -4,6 +4,8 @@ import type { Schemas } from "../../../api/types";
 import type { ListRows } from "../../../app/lists";
 
 export type Referral = ListRows["Referrals"];
+/** What whoever takes one needs to know of it. */
+export type Source = Pick<Referral, "ReferralNum" | "IsDoctor">;
 
 // ---- Which ones show ----------------------------------------------------------------------------------------------------------------
 
@@ -42,6 +44,12 @@ export const showsReferral = (row: Referral, sieve: Sieve): boolean =>
   (sieve.Other || Boolean(row.PatNum) || row.IsDoctor) &&
   (!sieve["Preferred Only"] || row.IsPreferred);
 
+/** What the question before a deletion says. */
+export const removeText = "Not while a patient, a claim or a procedure names it. Then it can be hidden instead.";
+
+export const nameOf = (row: Pick<Referral, "FName" | "LName">): string =>
+  [row.FName, row.LName].filter(Boolean).join(" ");
+
 /** Each word in the last name, the first name or the business name. */
 export const wordsIn = (row: Referral): readonly string[] => [row.LName, row.FName, row.BusinessName];
 
@@ -73,6 +81,24 @@ export interface Draft {
   Note: string;
   DisplayNote: string;
   clinics: readonly number[];
+  /** What was said with a source that isn't saved yet: it goes along with it. */
+  entries: readonly NewEntry[];
+  /** An entry of the Communications Log is being written. */
+  isWriting: boolean;
+}
+
+/** (503)555-0101, also while it is typed. Anything else stays as it is. Where telephone numbers look otherwise, all of it does. */
+export function phoneTyped(text: string, region: string): string {
+  if (!/(US|CA)$/.test(region)) return text;
+  const steps: readonly [RegExp, string][] = [
+    [/^([2-9])$/, "($1"],
+    [/^1(\d)$/, "1($1"],
+    [/^(1?)\((\d{3})(\d)$/, "$1($2)$3"],
+    [/^(1?)\((\d{3})\)(\d{3})(\d)$/, "$1($2)$3-$4"],
+    [/^(1?)(\d{3})(\d{3})(\d{4})$/, "$1($2)$3-$4"],
+  ];
+  const step = steps.find(([form]) => form.test(text));
+  return step ? text.replace(...step) : text;
 }
 
 /** Ten digits stand in the usual form, anything else as it is stored. */
@@ -115,6 +141,8 @@ export const draftOf = (row: Partial<Schemas["Referral"]>, clinics: readonly num
   Note: row.Note ?? "",
   DisplayNote: row.DisplayNote ?? "",
   clinics,
+  entries: [],
+  isWriting: false,
 });
 
 /** A patient as a source: what the patient's record has, and nothing of it is changed here. */
@@ -136,21 +164,32 @@ export const ofPatient = (one: Partial<Schemas["Patient"]>): Partial<Schemas["Re
   };
 };
 
-export const referralFault = ({ LName, Telephone, SSN }: Draft, first: Draft): string | null => {
+export const referralFault = ({ LName, Telephone, SSN, isWriting }: Draft, first: Draft): string | null => {
+  if (isWriting) return "The communication that you are writing isn't saved yet: Save Comm or Cancel Comm first.";
   if (phoneStored(Telephone).length > 30) return "Phone must be 30 characters or less.";
   if (!LName) return "Please enter a last name.";
   return SSN !== first.SSN && ssnStored(SSN).length > 9 ? "SSN or TIN has nine digits, without dashes." : null;
 };
 
 /** Only what was changed, as the API has it. */
-export function changeOf(draft: Draft, first: Draft): Omit<Partial<Draft>, "clinics"> {
-  const { clinics: _, ...all } = { ...draft, Telephone: phoneStored(draft.Telephone), SSN: ssnStored(draft.SSN) };
+export function changeOf(draft: Draft, first: Draft): Omit<Partial<Draft>, "clinics" | "entries" | "isWriting"> {
+  const {
+    clinics: _,
+    entries: _entries,
+    isWriting: _isWriting,
+    ...all
+  } = { ...draft, Telephone: phoneStored(draft.Telephone), SSN: ssnStored(draft.SSN) };
   return Object.fromEntries(
     Object.entries(all).filter(([name]) => draft[name as keyof Draft] !== first[name as keyof Draft]),
   );
 }
 
 // ---- What was said ------------------------------------------------------------------------------------------------------------------
+
+export type NewEntry = Pick<
+  Required<Schemas["Commlog"]>,
+  "CommType" | "Mode_" | "SentOrReceived" | "Note" | "CommReferralBehavior"
+>;
 
 /** The anchored ones first, then the newest. The hidden ones only when somebody asks. */
 export function entriesShown<Entry extends Pick<Schemas["Commlog"], "CommReferralBehavior" | "CommDateTime">>(

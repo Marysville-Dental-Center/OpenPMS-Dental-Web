@@ -22,6 +22,8 @@ export type FieldOf<Draft> = { label: string; hint?: string | undefined; isOff?:
       isNumber?: boolean | "decimal";
       /** So many letters at the start become capital ones while one types them. */
       capitals?: 1 | 2;
+      /** What becomes of the text while one types, as the signs of a telephone number. */
+      typed?: (text: string) => string;
     }
   | { kind: "note"; name: NamesOf<Draft, string>; rows?: number }
   | {
@@ -75,7 +77,8 @@ export function RecordPanel<Draft extends object>({
   const isChanged = JSON.stringify(draft) !== JSON.stringify(start);
   useUnsaved(isChanged);
   const set = (change: Partial<Draft>) => {
-    setDraft({ ...draft, ...change });
+    // What comes after an answer of the server doesn't take back what was typed meanwhile.
+    setDraft((now) => ({ ...now, ...change }));
     setFault(null);
   };
   const save = async (): Promise<boolean> => {
@@ -111,7 +114,10 @@ export function RecordPanel<Draft extends object>({
           })}
           required={field.required}
           maxLength={field.maxLength ?? 255}
-          onChange={(next) => put(field.name, next.length <= (field.capitals ?? 0) ? next.toUpperCase() : next)}
+          onChange={(next) => {
+            const text = field.typed?.(next) ?? next;
+            put(field.name, text.length <= (field.capitals ?? 0) ? text.toUpperCase() : text);
+          }}
         />
       );
     if (field.kind === "note")

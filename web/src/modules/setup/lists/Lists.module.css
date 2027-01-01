@@ -94,3 +94,19 @@
   border: 1px solid var(--stroke);
   border-radius: var(--corner-field);
 }
+
+/* The color that the practice gave to a type of communication */
+.entries button > .type {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: var(--space-1);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner);
+}
+
+.sources {
+  display: flex;
+  min-height: 12rem;
+  max-height: max(18rem, calc(100dvh - 20rem));
+}
