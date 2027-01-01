@@ -8,6 +8,7 @@ import {
   beginPayment,
   changeLine,
   compare,
+  edited,
   type Mode,
   moveDeductible,
   type Payment,
@@ -16,6 +17,7 @@ import {
   paymentFault,
   paymentTotals,
   stillOpen,
+  toEdit,
   writeOffUnpaid,
 } from "./claim-payment";
 import { claimRows, storedTotals, totalsOf } from "./claim-rows";
@@ -260,8 +262,8 @@ describe("a payment", () => {
     test("begins with what was entered, and sends only what is different", () => {
       const payment = begin("InPlace", data);
       expect(payment.lines.map(({ key, insPay, deduct }) => [key, insPay, deduct])).toEqual([["1", 5140, 500]]);
-      expect(paymentBody(payment, lists)).toEqual({ Mode: "InPlace", Procedures: [] });
-      const body = paymentBody(changeLine(payment, "1", { insPay: 0 }), lists);
+      expect(paymentBody(payment)).toEqual({ Mode: "InPlace", Procedures: [] });
+      const body = paymentBody(changeLine(payment, "1", { insPay: 0 }));
       expect(body).toEqual({
         Mode: "InPlace",
         // Its payment plan, its deductible and its remarks stay as they are stored.
@@ -299,7 +301,7 @@ describe("a payment", () => {
       patientExpected: 3185,
       patientAfter: 3185,
     });
-    expect(paymentBody(payment, lists)).toEqual({
+    expect(paymentBody(payment)).toEqual({
       Mode: "ByProcedure",
       Procedures: [
         {
@@ -318,9 +320,9 @@ describe("a payment", () => {
 
   test("what is left open after it, which one is asked about", () => {
     const data = dataOf({ ClaimProcs: [row(1, 11), row(2, 12), row(3, 11, { IsOverpay: true })] });
-    const first = paymentBody(begin("ByProcedure", data, { chosen: data.ClaimProcs.slice(0, 1) }), lists);
+    const first = paymentBody(begin("ByProcedure", data, { chosen: data.ClaimProcs.slice(0, 1) }));
     expect(stillOpen(data, first).map((one) => one.ClaimProcNum)).toEqual([2]);
-    expect(stillOpen(data, paymentBody(begin("ByProcedure", data), lists))).toEqual([]);
+    expect(stillOpen(data, paymentBody(begin("ByProcedure", data)))).toEqual([]);
     expect(stillOpen(data, { Mode: "ByTotal" })).toEqual([]);
   });
 
@@ -339,7 +341,7 @@ describe("a payment", () => {
     const data = dataOf({ ClaimProcs: [row(1, 11, { DedApplied: 10, InsPayEst: 41.4, WriteOff: 2 }), row(2, 12)] });
     const payment = begin("ByTotal", data);
     expect(payment.lines).toMatchObject([{ kind: "Total", insPay: 4140, deduct: 1000 }]);
-    const body = paymentBody(changeLine(payment, "total", { insPay: 4000, remarks: "Made up" }), lists, today);
+    const body = paymentBody(changeLine(payment, "total", { insPay: 4000, remarks: "Made up" }), today);
     expect(body).toEqual({
       Mode: "ByTotal",
       InsPayAmt: 40,
@@ -372,13 +374,13 @@ describe("a payment", () => {
     expect(of(15925)).toEqual([6425, 9500]);
     expect(of(16000)).toEqual([6500, 9500]);
     expect(of(0)).toEqual([0, 0]);
-    const body = paymentBody(begin("ByTotal", dataOf(), { total: 12000 }, split), lists, today);
+    const body = paymentBody(begin("ByTotal", dataOf(), { total: 12000 }, split), today);
     expect(body).not.toHaveProperty("InsPayAmt");
     expect(body.Procedures?.map((one) => one.InsPayAmt)).toEqual([51.4, 68.6]);
     // Each procedure is received with it, also one that gets nothing; a supplemental row stays what it is.
     expect(body.Procedures?.map((one) => one.Status)).toEqual(["Received", "Received"]);
     const more = dataOf({ ClaimProcs: [row(1, 11), row(2, 12), row(3, 11, { Status: "Supplemental" })] });
-    const statuses = paymentBody(begin("ByTotal", more, { total: 100 }, split), lists, today).Procedures;
+    const statuses = paymentBody(begin("ByTotal", more, { total: 100 }, split), today).Procedures;
     expect(statuses?.map((one) => [one.InsPayAmt, one.Status])).toEqual([
       [1, "Received"],
       [0, "Received"],
@@ -396,7 +398,7 @@ describe("a payment", () => {
     const payment = changeLine(begin("Supplemental", data, { chosen: [one] }), "supp-1", { insPay: 500 });
     expect(payment.lines.map(patientOf)).toEqual([-500]);
     expect(compare(data, payment)).toBeUndefined();
-    expect(paymentBody(payment, lists).Procedures).toEqual([
+    expect(paymentBody(payment).Procedures).toEqual([
       {
         ClaimProcNum: 0,
         RowKey: "supp-1",
@@ -422,7 +424,7 @@ describe("a payment", () => {
     const ClaimProcs = [row(1, 11, { Status: "Preauth", InsPayEst: 10 })];
     const data = dataOf({ claim: { ClaimType: "PreAuth" }, ClaimProcs });
     const payment = changeLine(begin("ByProcedure", data), "1", { insEst: 5500 });
-    const [sent] = paymentBody(payment, lists).Procedures ?? [];
+    const [sent] = paymentBody(payment).Procedures ?? [];
     expect(sent).toMatchObject({ Status: "Preauth", InsPayEst: 55, InsPayAmt: 0 });
     expect(sent).not.toHaveProperty("PayPlanNum");
   });
@@ -439,7 +441,7 @@ describe("a payment", () => {
       [1000, 6600, 6600],
     ]);
     // The estimates are changed with it, so they are sent.
-    expect(moved && paymentBody(moved, lists).Procedures?.map(({ InsPayEst }) => InsPayEst)).toEqual([51.4, 66]);
+    expect(moved && paymentBody(moved).Procedures?.map(({ InsPayEst }) => InsPayEst)).toEqual([51.4, 66]);
     expect(moveDeductible(payment, "1")?.lines).toEqual(payment.lines);
     expect(moveDeductible(begin("ByProcedure"), "1")).toBeUndefined();
   });
@@ -459,9 +461,28 @@ describe("a payment", () => {
     expect(paymentFault(several)).toMatch(/Choose the insurance payment plan/);
     expect(paymentFault(several, true)).toBeUndefined();
     expect(paymentFault({ ...several, PayPlanNum: 6 })).toBeUndefined();
-    expect(paymentBody({ ...several, PayPlanNum: 6 }, lists).Procedures?.every((one) => one.PayPlanNum === 6)).toBe(
-      true,
+    expect(paymentBody({ ...several, PayPlanNum: 6 }).Procedures?.every((one) => one.PayPlanNum === 6)).toBe(true);
+  });
+
+  test("what Edit Claim Procedure gives back of a row is sent, and nothing that was changed back", () => {
+    const payment = begin("ByProcedure");
+    const [first] = payment.lines;
+    if (!first) throw new Error("no row");
+    const given = toEdit(payment, first, today);
+    expect(given).toMatchObject({ ClaimProcNum: 1, Status: "Received", DateCP: today });
+    const before = { Status: "Received", PayPlanNum: 0, FeeBilled: 60, WriteOffEstOverride: -1 } as const;
+    const once = edited(first, { Status: "CapClaim", PayPlanNum: 6, FeeBilled: 50, WriteOffEstOverride: 7 }, before);
+    expect(once.billed).toBe(5000);
+    const bodyOf = (one: typeof once) => paymentBody({ ...payment, lines: [one] }).Procedures?.[0];
+    expect(bodyOf(once)).toMatchObject({ Status: "CapClaim", PayPlanNum: 6, FeeBilled: 50, WriteOffEstOverride: 7 });
+    const back = bodyOf(
+      edited(once, { FeeBilled: 60, WriteOffEstOverride: -1 }, { FeeBilled: 50, WriteOffEstOverride: 7 }),
     );
+    expect(back).not.toHaveProperty("FeeBilled");
+    expect(back).not.toHaveProperty("WriteOffEstOverride");
+    // None, where the payment has a plan, is none.
+    const none = edited(first, { PayPlanNum: 0 }, { PayPlanNum: 5 });
+    expect(paymentBody({ ...payment, PayPlanNum: 5, lines: [none] }).Procedures?.[0]?.PayPlanNum).toBe(0);
   });
 
   test("a write-off below nothing only with a supplemental payment", () => {
@@ -469,11 +490,10 @@ describe("a payment", () => {
     expect(paymentFault(payment)).toBe("Only supplemental payments can have a negative write-off.");
   });
 
-  test("the tracking goes along only where the practice shows it", () => {
-    const shown = listsOf({ prefs: { ClaimEditShowPayTracking: "1" } });
-    const payment = changeLine(begin("ByProcedure"), "1", { tracking: 7 });
-    expect(paymentBody(payment, shown).Procedures?.[0]?.ClaimPaymentTracking).toBe(7);
-    expect(paymentBody(payment, lists).Procedures?.[0]).not.toHaveProperty("ClaimPaymentTracking");
+  test("the tracking goes along where it was changed", () => {
+    const payment = begin("ByProcedure");
+    expect(paymentBody(payment).Procedures?.[0]).not.toHaveProperty("ClaimPaymentTracking");
+    expect(paymentBody(changeLine(payment, "1", { tracking: 7 })).Procedures?.[0]?.ClaimPaymentTracking).toBe(7);
   });
 });
 

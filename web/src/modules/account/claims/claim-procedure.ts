@@ -201,7 +201,11 @@ export interface OfPayment {
   isNew: boolean;
   /** Why no write-off can be typed. */
   writeOffWhy?: string | undefined;
+  /** The payment says of each row what it becomes, and on which plan it is paid. That of an ERA doesn't. */
+  takesStatusAndPlan?: boolean;
 }
+/** What a row can become by a payment. */
+export const paymentStatuses: ReadonlySet<Status> = new Set(["Received", "Supplemental", "Preauth", "CapClaim"]);
 
 export function rowHolds(
   window: Window,
@@ -239,6 +243,7 @@ export function rowHolds(
     ? { why: "It is part of an income transfer, and can only be deleted." }
     : {};
   const all = firstOf(isTransfer, received, sent, ofProcedure, payment);
+  const isGiven = ofPayment !== undefined && !ofPayment.takesStatusAndPlan;
   const isReadHere = from === "procedure" && Boolean(row.ClaimNum);
   const isAttached = status === "Received" || status === "NotReceived" || status === "CapClaim";
   const pays = row.InsPayAmt ? missing("InsPayEdit", day(row.DateCP)) : missing("InsPayCreate");
@@ -252,7 +257,7 @@ export function rowHolds(
       isOnCheck ? { why: "It is attached to an insurance check." } : payment,
       writeOff,
     ),
-    status: ofPayment ? "The payment gives it its status." : statusHold(window),
+    status: isGiven ? "The payment gives it its status." : statusHold(window),
     noBill: Boolean(row.ClaimNum),
     provider: Boolean(row.ClaimNum) && isAttached && isOff(missing("ClaimProcClaimAttachedProvEdit")),
     paymentDay: isOnCheck,
@@ -262,7 +267,7 @@ export function rowHolds(
     writeOff: isReadHere || isOff(writeOff) || Boolean(ofPayment?.writeOffWhy),
     writeOffEst: isOff(writeOff),
     isOnCheck,
-    payPlan: ofPayment && "The payment gives it its plan.",
+    payPlan: isGiven ? "The payment gives it its plan." : undefined,
     copayAndPercent:
       ofPayment && "A payment doesn't change the overrides of copay and percentage. They are changed on the claim.",
   };
@@ -316,6 +321,8 @@ export function rowFaults(
 
 const sentOverride = (amount: Cents | null): number => (amount === null ? blank : toDollars(amount));
 
+/** What was changed, in the API's members. */
+export type RowChanges = Body;
 /** Of all fields, or of those that somebody changed. */
 export function rowBody(fields: Partial<RowFields>): Body {
   const body: Record<string, unknown> = {};

@@ -165,6 +165,8 @@ async function serve(address: string, { method = "GET", body, headers }: Request
     claim = dataOf({ claim: { ClaimType: "PreAuth" }, HasPreAuthEob: true });
     return say(201, { EobAttachNum: 5, ClaimNumPreAuth: 14 });
   }
+  // The estimate as it was typed.
+  if (path === "/claimprocs/Preview") return say(200, { Items: [{ ProcIndex: 0, ...JSON.parse(String(body)) }] });
   if (path === "/claimattaches/Files") return say(200, { ActualFileName: "f1.png" });
   if (path === "/claims/14/ReceivePayment") {
     const paid = { Status: "Received" as const, ClaimPaymentNum: null };
@@ -458,6 +460,93 @@ test("a check that can't be written: Save goes on from there, and Later takes th
   await waitFor(() => expect(within(panel).getByRole("button", { name: "Save" })).toBeTruthy());
   fireEvent.click(within(panel).getByRole("button", { name: "Later" }));
   await waitFor(() => expect(saves().at(-1)?.[0]).toBe("DELETE /claimpayments/70"));
+});
+
+/** What Edit Claim Procedure reads beside a row. */
+const besideRow = () => ({
+  PatNum: 1,
+  Claim: claim.Claim,
+  Procedure: null,
+  OtherClaimProcsOfClaim: [],
+  People: [],
+  PatPlans: [],
+  InsSubs: [],
+  InsPlans: [],
+  Benefits: [],
+  SubstitutionLinks: [],
+  Fees: null,
+  OtherInsurance: { Paid: 0, BaseEst: 0, WriteOff: 0 },
+  PayPlans: [],
+  IsOrthoLinked: false,
+});
+const rowForm = async () => {
+  // While it is read a panel stands there that the form takes the place of.
+  await screen.findByLabelText("Insurance Paid");
+  return screen.getByRole("complementary", { name: "Edit Claim Procedure" });
+};
+
+test("Enter Payment: a row opens Edit Claim Procedure, which stores nothing and gives back what was changed", async () => {
+  granted = [...all, "ClaimProcFieldsBilledToInsEdit"];
+  const [first] = claim.ClaimProcs;
+  others = {
+    "/claimprocs/1/EditData": {
+      ...besideRow(),
+      ClaimProcNum: 1,
+      ClaimProc: { ...first, ETag: '"r1"' },
+      Procedure: claim.Procedures[0],
+      InsBlueBookLogs: [],
+      NextInsBlueBookLog: null,
+    },
+  };
+  open();
+  await list();
+  press("Enter Payment");
+  const table = await screen.findByRole("table", { name: "Payment by procedure" });
+  const paid = () => (within(table).getByRole("textbox", { name: /^Ins Pay, EX001/ }) as HTMLInputElement).value;
+  type(within(table).getByRole("textbox", { name: /^Ins Pay, EX001/ }), "50");
+  fireEvent.click(within(table).getByRole("button", { name: /Desensitizing/ }));
+  const form = await rowForm();
+  const field = (label: string) => within(form).getByLabelText(label) as HTMLInputElement;
+  expect(field("Insurance Paid").value).toBe("50.00");
+  await expectNoAxeFaults();
+  press("Save Payment");
+  await screen.findByText(/^Edit Claim Procedure is still open\./);
+  type(field("Insurance Paid"), "40");
+  type(field("Code Sent to Ins"), "EX009");
+  fireEvent.click(within(form).getByRole("button", { name: "Take into the payment" }));
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Edit Claim Procedure" })).toBe(null));
+  expect(paid()).toBe("40.00");
+  expect(saves().filter(([name]) => name !== "POST /claimprocs/Preview")).toEqual([]);
+  press("Save Payment");
+  await screen.findByRole("complementary", { name: "Finalize Payment" });
+  const body = sent.find(({ name }) => name === "POST /claims/14/ReceivePayment")?.body;
+  const [changed, other] = (body?.Procedures ?? []) as Record<string, unknown>[];
+  expect(changed).toMatchObject({ ClaimProcNum: 1, Status: "Received", InsPayAmt: 40, CodeSent: "EX009" });
+  expect(other).not.toHaveProperty("CodeSent");
+  expect(changed).not.toHaveProperty("FeeBilled");
+});
+
+test("As Total: the total payment opens as well, and without it the procedures are received with no payment", async () => {
+  others = { "/claimprocs/NewEditData": { ...besideRow(), AptProvNum: null, BlueBookText: null } };
+  open("/claims/14?enter=payment");
+  await screen.findByRole("table", { name: "Payment by procedure" });
+  fireEvent.click(screen.getByRole("radio", { name: "As Total" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Total Payment" }));
+  const form = await rowForm();
+  fireEvent.click(within(form).getByRole("button", { name: "Delete" }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
+  await screen.findByText(/^The total payment was deleted\./);
+  press("Save Payment");
+  await waitFor(() =>
+    expect(sent.find(({ name }) => name === "POST /claims/14/ReceivePayment")?.body).toEqual({
+      Mode: "ByTotal",
+      InsPayAmt: 0,
+      WriteOff: 0,
+      DedApplied: 0,
+      Procedures: [],
+      Answers: {},
+    }),
+  );
 });
 
 test("as a total that is spread over the procedures", async () => {

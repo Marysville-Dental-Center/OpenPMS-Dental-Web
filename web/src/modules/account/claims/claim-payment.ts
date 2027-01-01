@@ -7,6 +7,7 @@ import type { Day } from "../../../ui/dates";
 import { type Cents, toDollars } from "../../../ui/money";
 import type { Lists } from "../lists";
 import { cents } from "../words";
+import type { RowChanges } from "./claim-procedure";
 import {
   type Amounts,
   amountsOf,
@@ -17,6 +18,7 @@ import {
   type Totals,
   totalsOf,
 } from "./claim-rows";
+import type { Given } from "./payment-row";
 
 type Entry = Schemas["ClaimPaymentEntry"];
 type EntryRow = NonNullable<Entry["Procedures"]>[number];
@@ -35,7 +37,23 @@ export interface PayLine extends Omit<Amounts, "billed"> {
   insEstBefore: Cents;
   remarks: string;
   tracking: number;
+  /** Changed in Edit Claim Procedure, without a field here, and what it was before the first change. */
+  more: Beside;
+  was: Beside;
 }
+const beside = [
+  "Status",
+  "PayPlanNum",
+  "ProvNum",
+  "DateCP",
+  "CodeSent",
+  "FeeBilled",
+  "DedEstOverride",
+  "PaidOtherInsOverride",
+  "InsEstTotalOverride",
+  "WriteOffEstOverride",
+] as const;
+type Beside = Pick<EntryRow, (typeof beside)[number]>;
 
 export interface Payment {
   mode: Mode;
@@ -63,6 +81,8 @@ const line = (of: ClaimProc, data: Data, more: Partial<PayLine> = {}): PayLine =
     insEstBefore: amounts.insEst,
     remarks: of.Remarks ?? "",
     tracking: of.ClaimPaymentTracking ?? 0,
+    more: {},
+    was: {},
     ...more,
   };
 };
@@ -224,7 +244,8 @@ export const writeOffUnpaid = (payment: Payment, key?: string): Payment => ({
   ),
 });
 
-const statusOf = ({ kind, of }: PayLine): ClaimProc["Status"] => (kind === "Supplemental" ? "Supplemental" : of.Status);
+const statusOf = ({ kind, of, more }: PayLine): ClaimProc["Status"] =>
+  more.Status ?? (kind === "Supplemental" ? "Supplemental" : of.Status);
 /** Pat Resp of a row, with what is typed. */
 export const patientOf = (one: PayLine): Cents => patientPart({ Status: statusOf(one) }, one.fee, one);
 
@@ -286,17 +307,75 @@ const isDifferent = (one: PayLine): boolean => {
 };
 
 /** What a row becomes, as the window sets it. It is sent with every row: of a total that is spread, this is what receives the procedures. */
-function statusAfter({ mode, isPreAuth }: Payment, { kind, of }: PayLine): EntryRow["Status"] {
+function statusAfter({ mode, isPreAuth }: Payment, { kind, of, more }: PayLine): EntryRow["Status"] {
+  if (more.Status) return more.Status;
   if (kind !== "stored") return kind === "Total" ? "Received" : "Supplemental";
   if (isPreAuth) return "Preauth";
   if (of.Status === "Supplemental" || of.Status === "CapClaim") return of.Status;
   return mode === "ByProcedure" || of.Status === "NotReceived" || of.Status === "Received" ? "Received" : undefined;
 }
 
+// ---- Edit Claim Procedure on a row ------------------------------------------------------------------------------------------------------
+
+const none = -1;
+/** The row as it stands here, as that form takes it. `day`: that of the payment. */
+export function toEdit(payment: Payment, one: PayLine, day: Day): Given {
+  const { of, kind } = one;
+  const Status = statusAfter(payment, one) ?? of.Status;
+  return {
+    // A further payment begins with what the row has that it follows.
+    ...(kind === "Supplemental" && of),
+    ClaimProcNum: kind === "stored" ? (of.ClaimProcNum ?? 0) : 0,
+    ProcNum: of.ProcNum ?? 0,
+    PayPlanNum: payment.keepsPlans ? (of.PayPlanNum ?? 0) : payment.PayPlanNum,
+    FeeBilled: toDollars(one.billed),
+    DateCP: day,
+    DateEntry: day,
+    ...(one.more as Partial<Pick<ClaimProc, keyof Beside>>),
+    ...(Status && { Status }),
+    DedApplied: toDollars(one.deduct),
+    AllowedOverride: one.allowed === null ? none : toDollars(one.allowed),
+    InsPayEst: toDollars(one.insEst),
+    InsPayAmt: toDollars(one.insPay),
+    WriteOff: toDollars(one.writeOff),
+    Remarks: one.remarks,
+    ClaimPaymentTracking: one.tracking || null,
+  };
+}
+
+/** What came back stands in the row. */
+export function edited(one: PayLine, changes: RowChanges, before: RowChanges): PayLine {
+  const has = (name: string) => name in changes;
+  const only = (of: RowChanges) =>
+    Object.fromEntries(beside.filter((name) => has(name)).map((name) => [name, of[name]])) as Beside;
+  const amount = (name: "DedApplied" | "InsPayEst" | "InsPayAmt" | "WriteOff", now: Cents) =>
+    has(name) ? cents(changes[name]) : now;
+  const { AllowedOverride } = changes;
+  return {
+    ...one,
+    billed: has("FeeBilled") ? cents(changes.FeeBilled) : one.billed,
+    deduct: amount("DedApplied", one.deduct),
+    allowed: AllowedOverride === undefined ? one.allowed : AllowedOverride === none ? null : cents(AllowedOverride),
+    insEst: amount("InsPayEst", one.insEst),
+    insPay: amount("InsPayAmt", one.insPay),
+    writeOff: amount("WriteOff", one.writeOff),
+    remarks: changes.Remarks ?? one.remarks,
+    tracking: has("ClaimPaymentTracking") ? (changes.ClaimPaymentTracking ?? 0) : one.tracking,
+    more: { ...one.more, ...only(changes) },
+    was: { ...only(before), ...one.was },
+  };
+}
+
+/** What is sent beside the amounts: nothing that was changed back. The plan goes as it was chosen, as that of the payment can be another since. */
+function besideOf({ more, was }: PayLine): Beside {
+  const { Status: _, PayPlanNum, ...others } = more;
+  const changed = Object.entries(others).filter(([name, value]) => value !== was[name as keyof Beside]);
+  return { ...Object.fromEntries(changed), ...(PayPlanNum !== undefined && { PayPlanNum: PayPlanNum ?? 0 }) };
+}
+
 /** What is sent. `DateCP`: the day of the payment, for a total; for the others it is today. */
-export function paymentBody(payment: Payment, lists: Lists, DateCP?: Day): Entry {
+export function paymentBody(payment: Payment, DateCP?: Day): Entry {
   const { mode, isPreAuth, lines, PayPlanNum, keepsPlans } = payment;
-  const showsTracking = lists.isOn("ClaimEditShowPayTracking");
   const isCorrection = mode === "InPlace";
   const Procedures = lines
     .filter((one) => !isCorrection || isDifferent(one))
@@ -322,13 +401,14 @@ export function paymentBody(payment: Payment, lists: Lists, DateCP?: Day): Entry
         }),
         ...((isNew || one.remarks !== (of.Remarks ?? "")) && { Remarks: one.remarks }),
         ...(!keepsPlans && { PayPlanNum }),
-        ...((isNew || (showsTracking && one.tracking !== (of.ClaimPaymentTracking ?? 0))) && {
-          ClaimPaymentTracking: one.tracking,
-        }),
+        ...((isNew || one.tracking !== (of.ClaimPaymentTracking ?? 0)) && { ClaimPaymentTracking: one.tracking }),
+        ...besideOf(one),
         ...(of.SecDateTEdit && { SecDateTEdit: of.SecDateTEdit }),
       };
     });
   const [total] = lines;
+  // The total was deleted: the procedures are received without a payment.
+  if (mode === "ByTotal" && !total) return { Mode: mode, InsPayAmt: 0, WriteOff: 0, DedApplied: 0, Procedures: [] };
   const isTotal = mode === "ByTotal" && total?.kind === "Total";
   return {
     Mode: mode,

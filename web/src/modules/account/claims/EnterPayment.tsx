@@ -2,7 +2,7 @@
 // Enter Payment, in the place of the claim's procedures: as a total, by procedure, or a supplemental payment. What the fields begin with and
 // what is sent stand in claim-payment.ts; what becomes of it is the API's.
 import { Fragment, useEffect, useRef, useState } from "react";
-import { useUnsaved } from "../../../app/panel";
+import { useSidePanel, useUnsaved } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import type { Saved } from "../../../app/saving";
 import { toothShown } from "../../../app/teeth";
@@ -24,6 +24,7 @@ import {
   beginPayment,
   changeLine,
   compare,
+  edited,
   isSpread,
   type Mode,
   moveDeductible,
@@ -33,9 +34,11 @@ import {
   paymentBody,
   paymentFault,
   paymentTotals,
+  toEdit,
   writeOffUnpaid,
 } from "./claim-payment";
 import { type ClaimProc, type Data, rowOf } from "./claim-rows";
+import { PaymentProcedure } from "./PaymentProcedure";
 
 export const modeNames: Readonly<Record<Mode, string>> = {
   ByTotal: "As Total",
@@ -84,11 +87,53 @@ export function EnterPayment({
   const isChanged = payment !== begun || total !== null || wrong.size > 0;
   useUnsaved(isChanged);
 
+  // A row's form goes with the rows: when they are others, or this is closed, nobody waits for it.
+  const { open } = useSidePanel();
+  const closeRow = useRef<(() => void) | undefined>(undefined);
+  const isRowOpen = useRef(false);
+  useEffect(() => () => closeRow.current?.(), []);
+  const openRow = (one: PayLine) => {
+    if (wrong.size > 0) return setMessage("Please fix data entry errors first.");
+    setMessage(null);
+    void open(
+      (close) => {
+        closeRow.current = close;
+        return (
+          <PaymentProcedure
+            isOpen={isRowOpen}
+            ClaimNum={data.ClaimNum}
+            row={toEdit(payment, one, (one.kind === "Total" && day) || today)}
+            isNew={one.kind !== "stored"}
+            takesStatusAndPlan
+            onBack={(changes, before) => {
+              const { DateCP, ...others } = changes;
+              const isDay = one.kind === "Total" && DateCP;
+              if (isDay) setDay(DateCP);
+              setPayment((now) => ({
+                ...now,
+                lines: now.lines.map((line) =>
+                  line.key === one.key ? edited(line, isDay ? others : changes, before) : line,
+                ),
+              }));
+            }}
+            onDelete={() => setPayment((now) => ({ ...now, lines: now.lines.filter((line) => line.key !== one.key) }))}
+            onClose={() => {
+              setMessage(null);
+              close();
+            }}
+          />
+        );
+      },
+      { name: `payment row ${data.ClaimNum} ${one.key}`, keepsPage: true },
+    );
+  };
+
   const start = (mode: Mode) => {
     const why = blockedText(blocks[mode]);
     const next = why ? { refusal: why } : beginPayment(mode, data, lists, { chosen });
     if ("refusal" in next) return setMessage(next.refusal);
     setMessage(null);
+    closeRow.current?.();
     setPayment(next.payment);
     setBegun(next.payment);
     setTotal(null);
@@ -97,6 +142,7 @@ export function EnterPayment({
   };
   const spreadOut = (amount: Cents | null) => {
     setTotal(amount);
+    closeRow.current?.();
     const next = beginPayment("ByTotal", data, lists, { total: amount ?? 0 });
     if ("refusal" in next) return setMessage(next.refusal);
     setMessage(null);
@@ -114,6 +160,8 @@ export function EnterPayment({
 
   const save = async () => {
     if (isSaving) return;
+    if (isRowOpen.current)
+      return setMessage("Edit Claim Procedure is still open. Take it into the payment, or cancel it, and then save.");
     const isMissing = (isTotalSpread && total === null) || (isOneTotal && !day);
     const fault =
       (wrong.size > 0 && "Please fix data entry errors first.") ||
@@ -121,8 +169,8 @@ export function EnterPayment({
       paymentFault(payment, hasChosenPlan);
     if (fault) return setMessage(fault);
     setMessage(null);
-    const body = paymentBody(payment, lists, isOneTotal ? (day ?? undefined) : undefined);
-    if (body.Procedures?.length === 0) return onClose();
+    const body = paymentBody(payment, isOneTotal ? (day ?? undefined) : undefined);
+    if (body.Mode !== "ByTotal" && body.Procedures?.length === 0) return onClose();
     setSaving(true);
     const { saved, text } = await onSave(body);
     setSaving(false);
@@ -255,6 +303,15 @@ export function EnterPayment({
             )}
           </div>
         )}
+        {payment.lines.length === 0 && (
+          <div className={styles.padded}>
+            <Bar kind="info">
+              {payment.mode === "ByTotal"
+                ? "The total payment was deleted. Saved like this, the procedures are received without a payment."
+                : "All rows were deleted. There is nothing to save."}
+            </Bar>
+          </div>
+        )}
         <div className={styles.scroll}>
           <table ref={table} className={styles.typed}>
             <caption className="only-read">{isPreAuth ? "Estimates by procedure" : "Payment by procedure"}</caption>
@@ -306,12 +363,35 @@ export function EnterPayment({
                   />
                 );
                 const line = (
-                  <tr key={one.key} data-chosen={one.key === key} onFocus={() => setKey(one.key)}>
+                  <tr
+                    key={one.key}
+                    data-chosen={one.key === key}
+                    onFocus={() => setKey(one.key)}
+                    onDoubleClick={(event) => {
+                      // In a field it marks the word. What was entered before is opened from the claim's list.
+                      const isInField = (event.target as Element).closest("input, select, button");
+                      if (!isInField && !isCorrection) openRow(one);
+                    }}
+                  >
                     <td>{one.kind === "Total" ? "" : row.number}</td>
-                    {!isNarrow && <td>{row.provider}</td>}
+                    {!isNarrow && (
+                      <td>
+                        {one.more.ProvNum
+                          ? (lists.find("Providers", "ProvNum", one.more.ProvNum)?.Abbr ?? "")
+                          : row.provider}
+                      </td>
+                    )}
                     <td>{row.code}</td>
                     <td>{toothShown(row.procedure?.ToothNum ?? "", lists.numbering)}</td>
-                    <td>{one.kind === "Total" ? "Total Payment" : row.description}</td>
+                    <td>
+                      {isCorrection ? (
+                        row.description
+                      ) : (
+                        <Button kind="link" onPress={() => openRow(one)}>
+                          {(one.kind === "Total" ? "Total Payment" : row.description) || "Procedure"}
+                        </Button>
+                      )}
+                    </td>
                     <td className={styles.amount}>{showMoney(one.fee)}</td>
                     {!isNarrow && <td className={styles.amount}>{showMoney(one.billed)}</td>}
                     {field(one, "deduct", "Deduct")}

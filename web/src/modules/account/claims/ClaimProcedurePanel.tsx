@@ -43,7 +43,9 @@ import {
   partsOf,
   patientPortion,
   paymentRowPreview,
+  paymentStatuses,
   previewOf,
+  type RowChanges,
   type RowFields,
   rowBody,
   rowFaults,
@@ -124,7 +126,6 @@ export interface PaymentRow extends OfPayment {
   /** The payment goes without the row. */
   onDelete: () => void;
 }
-export type RowChanges = ReturnType<typeof rowBody>;
 
 /** The row with the estimate for what is typed, or as it is stored as long as nothing is. */
 function useEstimate(
@@ -332,7 +333,10 @@ export function Form({
   if (row.PayPlanNum) plans.add(row.PayPlanNum);
 
   const pickStatus = (next: RowFields["Status"]) => {
-    const why = statusFault(next, window);
+    const why =
+      ofPayment && !paymentStatuses.has(next)
+        ? "A payment makes it received, supplemental, a preauthorization or a capitation claim."
+        : statusFault(next, window);
     if (why) return tell({ kind: "info", text: why });
     // Of capitation the day of the payment is that of the work, so that aging is right.
     set({ Status: next, ...(next === "CapComplete" && { DateCP: Procedure?.ProcDate ?? null }) });

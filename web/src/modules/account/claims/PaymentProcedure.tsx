@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Edit Claim Procedure on a row of a payment that is being entered: what it needs is read, and the form gives back what was changed.
-import { useState } from "react";
+import { type RefObject, useEffect, useState } from "react";
 import { ApiError } from "../../../api/client";
 import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
@@ -17,11 +17,20 @@ export interface PaymentProcedureProps extends PaymentRow {
   ClaimNum: number;
   /** As the payment has it now. */
   row: Given;
+  /** Says whether it is open, also when another panel takes its place. */
+  isOpen?: RefObject<boolean>;
   onClose: () => void;
 }
 
-export function PaymentProcedure({ ClaimNum, row, onClose, ...ofPayment }: PaymentProcedureProps) {
+export function PaymentProcedure({ ClaimNum, row, isOpen, onClose, ...ofPayment }: PaymentProcedureProps) {
   const today = useToday();
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, [isOpen]);
   // What it began with stays: it is looked at beside what is typed.
   const [given] = useState(row);
   const { ClaimProcNum, ProcNum } = given;

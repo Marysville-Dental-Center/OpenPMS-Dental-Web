@@ -17,6 +17,7 @@ What is missing stands under [Not built](#not-built).
 | `claim-state.ts` | How far a claim is; for each action why it can't be done now; the questions before deleting; splitting |
 | `claim-save.ts` | What a save sends, what has to be put right first, what is asked |
 | `claim-payment.ts` | Enter Payment, and the comparison with the EOB |
+| `payment-row.ts`, `PaymentProcedure.tsx` | Edit Claim Procedure on a row of a payment that is being entered, also for the ERA's |
 | `finalize.ts` | The insurance payment (check) behind it |
 | `saves.ts` | All saves, with version, key and questions |
 | `claim-facts.ts` | What the cards say |
@@ -122,6 +123,8 @@ A capitation estimate has only fee, copay and write-off, and its write-off follo
 
 **Save** (`saveClaimProc`, version of the row) sends what was changed, with what the API worked out from it. Where the procedure itself had "Do Not Bill to Ins" and one bills it here again, that is taken back too (`saveProcedure`).
 
+**On a row of Enter Payment** (`PaymentProcedure.tsx`) the same form opens with a press on the procedure's name or a double click on the row, a total payment's row too; not where a payment is put right, as its row is on the claim's list. It stores nothing: **Take into the payment** gives back what was changed, the sums follow, and all is saved with the payment. Save Payment waits while the form is open. The status can be received, supplemental, a preauthorization or a capitation claim. The overrides of copay and percentage are only read there, as `receiveClaimPayment` has no member for them. **Delete** takes a row that the payment makes out of it again; without its total row a payment As Total receives the procedures with no amount. What the rows of a claim have already is deleted on the claim.
+
 **On a row of an ERA's payment** it stores nothing and gives back what was changed: [ERAs](eras.md#edit-claim-procedure-on-a-row).
 
 **Edit Allowed Amt** changes the fee of this code in the plan's fee schedule for allowed amounts, or in that of a PPO plan (`Setup`), for every patient with it: `logFeeWindowOpened`, then `createFee`, `updateFee` or, emptied, `deleteFee`. It needs `FeeSchedEdit`, and `ProviderFeeEdit` for a provider's own fee. Not with the blue book, nor in a hidden schedule.
@@ -155,7 +158,7 @@ Every save goes with an `Idempotency-Key`. "Version" is the `If-Match` of the cl
 | Recalculate Estimates | `saveClaimEdit`, version | `Recalculate`, and no field |
 | Send | `sendClaims` | The claim, `Context` `EditClaim` |
 | Resend | `resendClaim`, version | `AsReplacement` |
-| Enter Payment | `receiveClaimPayment`, the version at which one began to enter it | The amounts of each row, what it becomes (`Status`) and its `SecDateTEdit`; `InsPayEst`, Allowed, Remarks and Pay Tracking only where they were changed, and of a correction only the amounts that are others. The payment plan where one is asked for; supplemental and corrected rows keep theirs. As Total: one new row, or the amount spread over the procedures with `ClaimPayByTotalSplitsAuto`. Supplemental: a new row for each chosen procedure |
+| Enter Payment | `receiveClaimPayment`, the version at which one began to enter it | The amounts of each row, what it becomes (`Status`) and its `SecDateTEdit`; `InsPayEst`, Allowed, Remarks, Pay Tracking and what was changed in Edit Claim Procedure (provider, day, code, fee billed, the other overrides) only where they were changed, and of a correction only the amounts that are others. The payment plan where one is asked for; supplemental and corrected rows keep theirs. As Total: one new row, or the amount spread over the procedures with `ClaimPayByTotalSplitsAuto`. Supplemental: a new row for each chosen procedure |
 | Mark all as received, after By Procedure left rows open | `updateClaimProc` for each, with its version | `Context` `MarkAllReceived`, `Status` |
 | Total Payment: Save, Delete | `saveClaimProc`, `deleteClaimProc`, version of the row | Only what was changed; `Context` `ClaimProcWindow` |
 | EOB of a preauthorization | `attachEob`, `deleteEobAttach` | `ClaimNumPreAuth` |
