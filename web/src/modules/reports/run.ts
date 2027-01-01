@@ -139,6 +139,8 @@ export interface Running {
   error: unknown;
   again: () => void;
   stop: () => void;
+  /** Reads a part of it again after a save, by what else is asked, and puts it in its place. */
+  part: (more: Partial<RunRequest>, merge: (run: Run, part: Run) => Run) => void;
 }
 
 /** Runs it whenever something else is asked; `null`: nothing yet. */
@@ -164,11 +166,24 @@ export function useRun(report: string, body: RunRequest | null): Running {
       (run) => isCurrent() && setNow({ run, words: undefined, error: null }),
       (error) => isCurrent() && setNow({ run: undefined, words: undefined, error }),
     );
-    return () => control.abort();
+    return () => ending.current?.abort();
   }, [report, asked, count]);
+  const again = () => setCount((before) => before + 1);
   return {
     ...now,
-    again: () => setCount((before) => before + 1),
+    again,
+    part: (more, merge) => {
+      // While the whole report is under way it would be older than what was saved.
+      if (asked === null || !now.run || now.words) return again();
+      const control = new AbortController();
+      ending.current = control;
+      const isCurrent = () => !control.signal.aborted;
+      setNow((before) => ({ ...before, words: "Reading again what was saved" }));
+      runReport(report, { ...JSON.parse(asked), ...more }, control.signal).then(
+        (part) => isCurrent() && setNow(({ run }) => ({ run: run && merge(run, part), words: undefined, error: null })),
+        (error) => isCurrent() && setNow({ run: undefined, words: undefined, error }),
+      );
+    },
     stop: () => {
       ending.current?.abort();
       setNow((before) => ({ run: before.run, words: undefined, error: null }));

@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Outstanding Insurance Claims with invented rows that can be given to somebody, tracked and cleared, for the made-up web server and the tests.
+
+const days = 86_400_000;
+const before = (today, count) => new Date(Date.parse(`${today}T00:00:00Z`) - count * days).toISOString().slice(0, 10);
+
+const option = (Name, Kind, more = {}) => ({
+  Name,
+  Kind,
+  Values: null,
+  Category: null,
+  Conditions: null,
+  Default: Kind === "YesNo" ? false : null,
+  DefaultPreference: null,
+  MayBeEmpty: false,
+  Description: "",
+  ...more,
+});
+
+export const claimOptions = [
+  option("DateBy", "Choice", { Values: ["DateSent", "DateSentOrig", "DateService"], Default: "DateSent" }),
+  option("PreAuths", "Choice", { Values: ["Include", "Exclude", "Only"], Default: "Include" }),
+  option("Users", "Users"),
+  option("Tracking", "Definition", { Category: "ClaimCustomTracking" }),
+  option("TrackingError", "Definition", { Category: "ClaimErrorCode" }),
+  option("IncludeSuppressed", "YesNo"),
+];
+export const claimColumns =
+  "ClaimNum:Claim CarrierNum:Carrier Carrier:Text CarrierPhone:Text ClaimType:Text UserNum:User PatNum:Patient Patient:Text PatientBirthdate:Date DateService:Date DateSent:Date DateSentOrig:Date TrackingDefNum:Definition TrackingDate:Date TrackingErrorDefNum:Definition SuppressedUntil:Date Amount:Money+ GroupNum:Text GroupName:Text Subscriber:Text SubscriberBirthdate:Date SubscriberID:Text";
+
+const def = (DefNum, Category, ItemName, ItemValue, ItemOrder) => ({
+  DefNum,
+  Category,
+  ItemName,
+  ItemValue,
+  ItemOrder,
+  IsHidden: false,
+});
+export const claimLists = {
+  Defs: [
+    def(9321, "ClaimCustomTracking", "Called, in process", "", 10),
+    def(9322, "ClaimCustomTracking", "Waiting for EOB", "", 11),
+    def(9331, "ClaimErrorCode", "Missing X-ray", "The payer asks for an X-ray of the tooth.", 0),
+    def(9332, "ClaimErrorCode", "Subscriber ID", "The payer doesn't know the subscriber.", 1),
+  ],
+  // Who may be given a claim: the first two users.
+  GroupPermissions: [{ GroupPermKey: "9301", UserGroupNum: 9301, PermType: "ClaimSentEdit" }],
+  UserGroupAttaches: [
+    { UserGroupAttachNum: 9301, UserNum: 1, UserGroupNum: 9301 },
+    { UserGroupAttachNum: 9302, UserNum: 2, UserGroupNum: 9301 },
+  ],
+};
+
+const carriers = ["Example Dental Plan", "Placeholder Mutual", "Sample Insurance"];
+// Carrier, type, user, patient, name, age in days, fee, tracking, error
+const first = [
+  [0, "P", 2, 913, "Blank, Finn", 72, 865, 9322, 9331],
+  [0, "S", 2, 914, "Testcase, Kim", 70, 148.5, null, null],
+  [0, "P", null, 912, "Mockup, Ada", 51, 438, 9321, null],
+  [0, "PreAuth", null, 915, "Stencil, Dan", 44, 1180, null, null],
+  [1, "P", null, 916, "Mock, Ivo", 63, 224, null, null],
+  [1, "P", null, 917, "Filler, Ben", 55, 96, null, 9332],
+  [1, "P", 1, 918, "Sketch, Leo", 37, 187, null, null],
+  [2, "P", 1, 912, "Mockup, Ada", 86, 1240, 9321, null],
+  [2, "P", 1, 914, "Testcase, Kim", 78, 312, 9322, null],
+  [2, "S", null, 913, "Blank, Finn", 49, 75, null, null],
+  [2, "P", 1, 916, "Mock, Ivo", 41, 1310, null, null],
+  [2, "P", null, 918, "Sketch, Leo", 33, 342.5, null, null],
+];
+/** Those of the made-up deliveries: two held, one that failed, one to mail. */
+const numbers = [48830, 48824, 48828];
+
+/** The claims of one made-up server. They go when they are cleared. */
+export function makeClaims(today) {
+  let claims = first.map(
+    ([carrier, ClaimType, UserNum, PatNum, Patient, age, Amount, TrackingDefNum, TrackingErrorDefNum], at) => {
+      const sent = before(today, age);
+      return {
+        ClaimNum: numbers[at] ?? 9_400 + at,
+        CarrierNum: carrier + 1,
+        Carrier: carriers[carrier],
+        CarrierPhone: `555-017${carrier}`,
+        ClaimType,
+        UserNum,
+        PatNum,
+        Patient,
+        PatientBirthdate: `19${70 + at}-04-0${1 + (at % 9)}`,
+        DateService: before(today, age + 1),
+        DateSent: sent,
+        DateSentOrig: sent,
+        TrackingDefNum,
+        TrackingDate: TrackingDefNum && before(today, 20 + at),
+        TrackingErrorDefNum,
+        SuppressedUntil: null,
+        Amount,
+        GroupNum: `EX-${100 + at}`,
+        GroupName: "Example Works",
+        Subscriber: Patient,
+        SubscriberBirthdate: `19${70 + at}-04-0${1 + (at % 9)}`,
+        SubscriberID: `EX00${1000 + at}`,
+      };
+    },
+  );
+  const change = (ClaimNums, more) => {
+    claims = claims.map((one) => (ClaimNums.includes(one.ClaimNum) ? { ...one, ...more } : one));
+  };
+  const fits = {
+    DateFrom: (one, day, by) => one[by] >= day,
+    DateTo: (one, day, by) => one[by] <= day,
+    PatNums: ({ PatNum }, all) => all.includes(PatNum),
+    Text: ({ Carrier }, text) => Carrier.toLowerCase().includes(text.toLowerCase()),
+    PreAuths: ({ ClaimType }, which) => which === "Include" || (ClaimType === "PreAuth") === (which === "Only"),
+    Users: ({ UserNum }, all) => all.includes(UserNum ?? 0),
+    Tracking: ({ TrackingDefNum }, one) => (TrackingDefNum ?? 0) === one,
+    TrackingError: ({ TrackingErrorDefNum }, one) => TrackingErrorDefNum === one,
+  };
+  return {
+    rows: (body) => {
+      const { Options = {}, ...asked } = { DateTo: before(today, 30), ...body };
+      const choices = Object.entries({ ...asked, ...Options }).filter(([name, value]) => fits[name] && value !== null);
+      return claims.filter((one) =>
+        choices.every(([name, value]) => fits[name](one, value, Options.DateBy ?? "DateSent")),
+      );
+    },
+    usualTo: before(today, 30),
+    routes: {
+      "POST /claimtrackings/Assign": ({ given: { ClaimNums, UserNum } }) => {
+        change(ClaimNums, { UserNum: UserNum || null });
+        return { Items: [], Next: null, ServerDateTime: new Date().toISOString() };
+      },
+      "POST /claims/CustomTracking": ({ given: { ClaimNums, TrackingDefNum, TrackingErrorDefNum } }) => {
+        change(ClaimNums, {
+          TrackingDefNum: TrackingDefNum || null,
+          TrackingErrorDefNum: TrackingErrorDefNum || null,
+          TrackingDate: TrackingDefNum ? today : null,
+        });
+      },
+      "POST /claims/ZeroOut": ({ given: { ClaimNums } }) => {
+        claims = claims.filter(({ ClaimNum }) => !ClaimNums.includes(ClaimNum));
+      },
+    },
+  };
+}

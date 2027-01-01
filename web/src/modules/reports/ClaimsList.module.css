@@ -1,0 +1,75 @@
+/* The list, and at its right what is known of the one claim that is marked. */
+.both {
+  display: flex;
+  flex: 0 1 auto;
+  gap: var(--space-4);
+  min-height: 12rem;
+}
+
+/* The bar for several marked ones stands below the list, in its width. */
+.list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.beside {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 17rem;
+  overflow: auto;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pick {
+  width: 11rem;
+}
+
+.old {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.old > legend {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+/* The label before the field: this is one line of small choices. */
+.old > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+}
+
+@media (max-width: 900px) {
+  .both {
+    flex-direction: column;
+  }
+
+  .beside {
+    flex-flow: row wrap;
+    width: auto;
+  }
+
+  .beside > section {
+    flex: 1 1 16rem;
+  }
+}

@@ -2,6 +2,7 @@ addFamily
 applyRecallTypeInterval
 archiveTaskList
 arriveAppointment
+assignClaimTrackings
 attachClaimsToClaimPayment
 attachEob
 attachEraClaim
@@ -308,6 +309,7 @@ updateClaimPayment
 updateCommlog
 updateDefinition
 updateDisease
+updateClaimsCustomTracking
 updateDocument
 updateEhrMeasureEvent
 updateEtransNote
@@ -339,3 +341,4 @@ updateTreatPlanFees
 uploadDocumentFile
 validateClaims
 waitClaimSeatHold
+zeroOutClaims

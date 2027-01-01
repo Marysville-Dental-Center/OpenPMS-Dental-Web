@@ -2,6 +2,7 @@ POST	/patients/AddFamily	addFamily	save
 POST	/recalltypes/{RecallTypeNum}/ApplyInterval	applyRecallTypeInterval	save
 POST	/tasklists/{TaskListNum}/Archive	archiveTaskList	save
 POST	/appointments/{AptNum}/Arrive	arriveAppointment	save
+POST	/claimtrackings/Assign	assignClaimTrackings	save
 POST	/claimpayments/{ClaimPaymentNum}/Attach	attachClaimsToClaimPayment	save
 POST	/eobattaches/Files	attachEob	file
 POST	/etranss/{EtransNum}/AttachClaim	attachEraClaim	save
@@ -308,6 +309,7 @@ PUT	/claimpayments/{ClaimPaymentNum}	updateClaimPayment	save
 PUT	/commlogs/{CommlogNum}	updateCommlog	save
 PUT	/definitions/{DefNum}	updateDefinition	save
 PUT	/diseases/{DiseaseNum}	updateDisease	save
+POST	/claims/CustomTracking	updateClaimsCustomTracking	save
 PUT	/documents/{DocNum}	updateDocument	save
 PUT	/ehrmeasureevents/{EhrMeasureEventNum}	updateEhrMeasureEvent	save
 POST	/etranss/{EtransNum}/Note	updateEtransNote	save
@@ -339,3 +341,4 @@ POST	/procedurelogs/UpdateFees	updateTreatPlanFees	save
 POST	/documents/Files	uploadDocumentFile	file
 POST	/claims/Validate	validateClaims	save
 POST	/claims/{ClaimNum}/WaitForSeat	waitClaimSeatHold	save
+POST	/claims/ZeroOut	zeroOutClaims	save

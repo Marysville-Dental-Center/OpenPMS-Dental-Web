@@ -72,7 +72,7 @@ export function ChoicesPanel({
       <div className={styles.choices}>
         {isRange && (
           <Section title="Date Range">
-            <PeriodRow range={choices.range ?? null} onChange={(range) => change({ range })} />
+            <PeriodRow range={choices.range ?? null} onChange={(range) => change({ range, old: undefined })} />
           </Section>
         )}
         {has(definition, "Text") && (
@@ -216,7 +216,9 @@ function OptionField({
       <Several
         title={label}
         all="All"
-        from={Kind === "Users" ? names.users : names.definitions(Category ?? "")}
+        from={
+          Kind === "Users" ? [{ number: 0, name: "Unassigned" }, ...names.users] : names.definitions(Category ?? "")
+        }
         chosen={Array.isArray(value) ? (value as readonly number[]) : undefined}
         onChange={onChange}
       />

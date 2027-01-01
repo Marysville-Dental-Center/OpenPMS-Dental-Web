@@ -116,6 +116,9 @@ export interface Schemas {
   ClaimSendResult: { Claims: Array<Schemas["Claim"]>; EtransNum?: number; BatchNumber?: number; ClearinghouseBatchNum?: number | null };
   ClaimSplitResult: { Claim: Schemas["Claim"]; NewClaim: Schemas["Claim"] };
   ClaimToSend: { ClaimNum: number; PatNum: number | null; PatName: string; ClaimStatus: "U" | "H" | "W" | "P" | "S" | "R" | "I"; DateService: string | null; CarrierName: string; CarrierNum: number | null; ClinicNum: number | null; ProvTreat: number | null; MedType: Schemas["EnumClaimMedType"]; ClearinghouseNum: number | null; NoSendElect: Schemas["NoSendElectType"]; Ordinal: number; CanSendElect: boolean; ProcCodes: Array<string>; CustomTracking: number | null; HasIcd9: boolean; UnconfirmedSend: string | null; LegacySend: Schemas["ClaimLegacySend"] | null; SecDateTEdit: string | null; Validation?: Schemas["ClaimValidation"] | null };
+  ClaimTracking: { ClaimTrackingNum?: number; ClaimNum?: number | null; TrackingType?: Schemas["ClaimTrackingType"]; UserNum?: number | null; DateTimeEntry?: string | null; Note?: string; TrackingDefNum?: number | null; TrackingErrorDefNum?: number | null };
+  ClaimTrackingList: { Items: Array<Schemas["ClaimTracking"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  ClaimTrackingType: "StatusHistory" | "ClaimUser" | "ClaimProcReceived";
   ClaimValidation: { ClaimNum: number; CanSend: boolean; MissingData: Array<string>; Warnings: Array<string>; Findings?: Array<Schemas["ClaimFinding"]>; AttachmentsIncompleteProcNums?: Array<number>; References?: Array<Schemas["RecordReference"]> };
   ClaimValidationList: { Items: Array<Schemas["ClaimValidation"]> };
   ClaimWindowPerson: { PatNum: number; LName: string; FName: string; MiddleI: string; Preferred: string };
@@ -658,6 +661,7 @@ export interface Operations {
   applyRecallTypeInterval: { Path: { RecallTypeNum: number }; Body: { IntervalBefore: Schemas["Interval"] }; Answer: { RecallsChanged: number } };
   archiveTaskList: { Path: { TaskListNum: number }; Body: {  }; Answer: Schemas["TaskListSaved"] };
   arriveAppointment: { Path: { AptNum: number }; Body: { DateTime?: string | null }; Answer: Schemas["Appointment"] };
+  assignClaimTrackings: { Body: { ClaimNums: Array<number>; UserNum: number }; Answer: Schemas["ClaimTrackingList"] };
   attachClaimsToClaimPayment: { Path: { ClaimPaymentNum: number }; Body: { ClaimNums: Array<number> }; Answer: Schemas["ClaimPayment"] };
   attachEob: { Body: FormData; Answer: Schemas["EobAttach"] };
   attachEraClaim: { Path: { EtransNum: number }; Body: { ClpSegmentIndex: number; ClaimNum: number; ClaimIdentifier?: string | null }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -964,6 +968,7 @@ export interface Operations {
   updateCommlog: { Path: { CommlogNum: number }; Body: Schemas["CommlogChange"]; Answer: Schemas["Commlog"] };
   updateDefinition: { Path: { DefNum: number }; Query?: { Confirm?: Array<"definition_in_use" | "billing_type_in_use" | "task_attachment_category"> }; Body: Schemas["DefUpdate"]; Answer: Schemas["Def"] };
   updateDisease: { Path: { DiseaseNum: number }; Body: Schemas["DiseaseUpdate"]; Answer: Schemas["Disease"] };
+  updateClaimsCustomTracking: { Body: { ClaimNums: Array<number>; TrackingDefNum?: number; TrackingErrorDefNum?: number; Note?: string }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   updateDocument: { Path: { DocNum: number }; Body: Schemas["DocumentChange"]; Answer: Schemas["Document"] };
   updateEhrMeasureEvent: { Path: { EhrMeasureEventNum: number }; Body: Schemas["EhrMeasureEventUpdate"]; Answer: Schemas["EhrMeasureEvent"] };
   updateEtransNote: { Path: { EtransNum: number }; Body: { Note?: string; EraWindowClosed?: boolean }; Answer: Schemas["Etrans"] };
@@ -995,6 +1000,7 @@ export interface Operations {
   uploadDocumentFile: { Body: FormData; Answer: Schemas["DocumentFileStored"] };
   validateClaims: { Body: { ClaimNums: Array<number>; ClearinghouseNum?: number }; Answer: Schemas["ClaimValidationList"] };
   waitClaimSeatHold: { Path: { ClaimNum: number }; Answer: Schemas["Claim"] };
+  zeroOutClaims: { Body: { ClaimNums: Array<number> }; Answer: undefined };
 }
 
 /** Method and path of each. */
@@ -1003,6 +1009,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   applyRecallTypeInterval: ["POST", "/recalltypes/{RecallTypeNum}/ApplyInterval"],
   archiveTaskList: ["POST", "/tasklists/{TaskListNum}/Archive"],
   arriveAppointment: ["POST", "/appointments/{AptNum}/Arrive"],
+  assignClaimTrackings: ["POST", "/claimtrackings/Assign"],
   attachClaimsToClaimPayment: ["POST", "/claimpayments/{ClaimPaymentNum}/Attach"],
   attachEob: ["POST", "/eobattaches/Files"],
   attachEraClaim: ["POST", "/etranss/{EtransNum}/AttachClaim"],
@@ -1309,6 +1316,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateCommlog: ["PUT", "/commlogs/{CommlogNum}"],
   updateDefinition: ["PUT", "/definitions/{DefNum}"],
   updateDisease: ["PUT", "/diseases/{DiseaseNum}"],
+  updateClaimsCustomTracking: ["POST", "/claims/CustomTracking"],
   updateDocument: ["PUT", "/documents/{DocNum}"],
   updateEhrMeasureEvent: ["PUT", "/ehrmeasureevents/{EhrMeasureEventNum}"],
   updateEtransNote: ["POST", "/etranss/{EtransNum}/Note"],
@@ -1340,4 +1348,5 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   uploadDocumentFile: ["POST", "/documents/Files"],
   validateClaims: ["POST", "/claims/Validate"],
   waitClaimSeatHold: ["POST", "/claims/{ClaimNum}/WaitForSeat"],
+  zeroOutClaims: ["POST", "/claims/ZeroOut"],
 };

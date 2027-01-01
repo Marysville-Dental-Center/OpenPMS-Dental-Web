@@ -30,6 +30,7 @@ import styles from "./ReportView.module.css";
 import { NoReport, type Run, useRun } from "./run";
 import { columnsOf, isSum, type Line, linesOf } from "./table";
 import { choiceWords, headOf, notes, optionName, tableName, valueName } from "./words";
+import { type Work, works } from "./work";
 
 const keyOf = (line: Line) => line.key;
 const lookOf = (line: Line) => (isSum(line) ? { isBold: true, isLast: true } : undefined);
@@ -74,7 +75,34 @@ function saidOf(run: Run, definition: Definition, names: Names, hasClinics: bool
   ];
 }
 
-export function ReportView({ opening, definition, names }: { opening: Opening; definition: Definition; names: Names }) {
+/** What every report has whose list is only read. */
+const plain: Pick<Work, "useNames" | "useSheets"> = {
+  useNames: (names) => names,
+  useSheets: ({ run }, { Report }, names) =>
+    useMemo(
+      () =>
+        (run?.Tables ?? []).map((table) => ({
+          title: tableName(Report, table.Key),
+          columns: columnsOf(Report, table, names),
+          lines: linesOf(table, names),
+        })),
+      [run, names, Report],
+    ),
+};
+
+export function ReportView({
+  opening,
+  definition,
+  names: all,
+}: {
+  opening: Opening;
+  definition: Definition;
+  names: Names;
+}) {
+  // One view shows one report as long as it lives, so its hooks stay the same.
+  const work = works[definition.Report];
+  const { useNames, useSheets } = work ?? plain;
+  const names = useNames(all);
   const today = useToday();
   const router = useRouter();
   const { open, close } = useSidePanel();
@@ -86,7 +114,8 @@ export function ReportView({ opening, definition, names }: { opening: Opening; d
   const usual = definition.Report === "ProviderPayroll" ? payPeriod(names, today) : undefined;
   const missing = missingFor(definition, choices);
   const body = requestOf(definition, opening, choices, today, usual);
-  const { run, words, error, again, stop } = useRun(definition.Report, missing ? null : body);
+  const running = useRun(definition.Report, missing ? null : body);
+  const { run, words, error, again, stop } = running;
   const hasClinics = !isPrefOn(names.lists.Prefs, "EasyNoClinics");
 
   const take = (next: Choices, how?: { replace?: boolean }) => {
@@ -119,17 +148,7 @@ export function ReportView({ opening, definition, names }: { opening: Opening; d
       />,
     );
 
-  const sheets = useMemo(
-    () =>
-      (run?.Tables ?? []).map(
-        (table): Sheet => ({
-          title: tableName(definition.Report, table.Key),
-          columns: columnsOf(definition.Report, table, names),
-          lines: linesOf(table, names),
-        }),
-      ),
-    [run, names, definition.Report],
-  );
+  const sheets = useSheets(running, definition, names);
   const said = run ? saidOf(run, definition, names, hasClinics) : [];
   const isCurrent = run !== undefined && words === undefined;
   const days = run ? daysOf(run.Used) : "";
@@ -199,7 +218,9 @@ export function ReportView({ opening, definition, names }: { opening: Opening; d
         )}
       </PageHead>
       <div className={styles.row}>
-        {has(definition, "AsOf") ? (
+        {work ? (
+          <work.Filters choices={choices} take={take} running={running} names={names} />
+        ) : has(definition, "AsOf") ? (
           <div className={styles.asOf}>
             <DateField
               key={choices.asOf}
@@ -219,9 +240,7 @@ export function ReportView({ opening, definition, names }: { opening: Opening; d
             <PeriodRow range={range} onChange={(next) => take({ ...choices, range: next }, { replace: true })} />
           ))
         )}
-        {said.map((one) => (
-          <Mark key={one}>{one}</Mark>
-        ))}
+        {!work && said.map((one) => <Mark key={one}>{one}</Mark>)}
         <span className={styles.end}>
           {at && (
             <span className={styles.quiet}>
@@ -233,7 +252,7 @@ export function ReportView({ opening, definition, names }: { opening: Opening; d
           </Button>
         </span>
       </div>
-      {run?.Notes.map((code) => notes[code] && <p key={code}>{notes[code]}</p>)}
+      {!work && run?.Notes.map((code) => notes[code] && <p key={code}>{notes[code]}</p>)}
       {words && (
         <div className={styles.going}>
           <Loading>{words}</Loading>
@@ -249,7 +268,12 @@ export function ReportView({ opening, definition, names }: { opening: Opening; d
       ) : error ? (
         <Trouble error={error} onRetry={again} />
       ) : (
-        run && (
+        run &&
+        (work && sheets[0] ? (
+          <div className={styles.tables} aria-busy={!isCurrent}>
+            <work.List title={opening.title} sheet={sheets[0]} running={running} names={names} />
+          </div>
+        ) : (
           <div className={`${styles.tables} ${run.Tables.length > 1 ? styles.several : ""}`} aria-busy={!isCurrent}>
             {run.Tables.map((table, at) => {
               const sheet = sheets[at];
@@ -277,7 +301,7 @@ export function ReportView({ opening, definition, names }: { opening: Opening; d
               </dl>
             )}
           </div>
-        )
+        ))
       )}
       {paper}
     </div>

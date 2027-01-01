@@ -5,8 +5,8 @@
 One page for the report windows of the Windows app: each has a window with questions, and a window with the result (`FormReportComplex`, or a list of its own). Read at
 [OpenPMS-Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental) `08423b383`.
 
-**Status.** 2027-01-01. Built, with its tests (`web/src/modules/reports`): choices, tables, sums, print, files, for the reports of `runReport` below. Not built: the work that some windows do in
-their list ([below](#not-here-yet)).
+**Status.** 2027-01-01. Built, with its tests (`web/src/modules/reports`): choices, tables, sums, print, files, for the reports of `runReport` below, and the work in
+[Outstanding Insurance Claims](#outstanding-insurance-claims). Not built: the work that some other windows do in their list ([below](#not-here-yet)).
 
 ## What the windows do
 
@@ -39,6 +39,29 @@ written by the API when the report runs.
   out; when that can't be entered, nothing is printed. When the web server draws lists on paper, it takes this over ([design.md](../design.md#10-printing-and-pdf)).
 - **Export** gives the rows as they are shown, all of them. What a spreadsheet would take for a formula gets an apostrophe before it, as in the Windows app.
 
+## Outstanding Insurance Claims
+
+`/reports/outstanding-insurance-claims` (`FormRpOutstandingIns`, `FormClaimCustomTrackingUpdate`, `RpOutstandingIns`). The list, its print and its files are those of every report; what one does in it is
+in `ClaimsList.tsx` and `TrackingPanel.tsx`, the rules in `claims.ts`.
+
+| | Rule |
+|---|---|
+| Columns | Those of the setup of display fields for this report, with the practice's words; without a setup the usual fourteen. The patient's number stands before the name where the practice has set it. On the screen a day of this year has no year; paper and files have it |
+| Days Old | At least 30 and no greatest number to begin with; 0 or empty is no limit, both empty shows all. The address keeps the number of days and not the dates. Where the practice has set it, the row has a range of dates instead |
+| Mine | The claims assigned to oneself, in all clinics |
+| Choices | Which date counts, last custom tracking status, last error definition, Ignore Custom Tracking (also those that their status keeps out of the list for now), clinics. What is chosen there stands as a mark in the row |
+| One claim | A click shows Carrier/Plan Info and Patient/Subscriber Info beside the list. A double click opens the claim; the row's menu has Go to Account |
+| Assign User | Only users with the permission to change sent claims can be chosen, or nobody |
+| Update Custom Tracking | A status is required. None is offered only where the practice allows it, and asks first. Error code and note are optional |
+| Zero Claims | Asks first. Never for a preauthorization |
+| Delivery | Held, To mail or Failed for a claim that isn't on its way, from the newest delivery. Why it failed shows on the word. Only for somebody who may see deliveries |
+| After a save | Only the claims of its patients are read again, and each keeps its place; with more than 50 patients the whole report is run again |
+
+Operations: `assignClaimTrackings`, `updateClaimsCustomTracking`, `zeroOutClaims`, `listClearinghouseDeliveries`, `listClearinghouseMailings`. Each takes 1,000 claims at most.
+
+Other than in the Windows app: Update Custom Tracking changes the marked claims, and no longer all of the list; Zero Claims without a marked claim doesn't take the whole list. Who wants all of them
+presses Ctrl+A.
+
 ## Not here yet
 
 These say so at their address, with the way in the Windows app.
@@ -54,7 +77,6 @@ In the Windows app only, for now:
 
 | Report | What one does in its list |
 |---|---|
-| Outstanding Insurance Claims | Assign User, Update Custom Tracking, Zero Claims; days old instead of dates |
 | Procedures Not Billed to Insurance | Create Claims |
 | Claims Not Sent, Insurance Pending Supplementals, Unfinalized Insurance Payments | Open the claim or the payment; create and delete payments |
 | Payment Plans Overcharged, Treatment Finder, Birthdays | Correct plans; letters, labels and postcards |

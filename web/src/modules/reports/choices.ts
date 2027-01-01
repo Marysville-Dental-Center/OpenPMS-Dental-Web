@@ -3,7 +3,7 @@
 // the report's own default then counts, and the answer says which it was (`Used`).
 import type { Schemas } from "../../api/types";
 import type { InAddress } from "../../app/address";
-import type { Day } from "../../ui/dates";
+import { addDays, type Day } from "../../ui/dates";
 import type { Opening } from "./opens";
 import { type Range, rangeIn } from "./period";
 import type { RunRequest } from "./run";
@@ -11,8 +11,16 @@ import type { RunRequest } from "./run";
 export type Definition = Pick<Schemas["ReportDefinition"], "Report" | "Fields" | "Options">;
 export type Option = Schemas["ReportOption"];
 
+/** So many days old at least and at most, as on the page of the outstanding claims. Empty is no limit. */
+export interface DaysOld {
+  min?: number | undefined;
+  max?: number | undefined;
+}
+
 export interface Choices {
   range?: Range | undefined;
+  /** In place of a range. It stays so many days when the day changes. */
+  old?: DaysOld | undefined;
   asOf?: Day | undefined;
   /** All when left out. */
   clinics?: readonly number[] | undefined;
@@ -24,6 +32,8 @@ export interface Choices {
 
 export const has = ({ Fields }: Definition, name: Schemas["ReportField"]["Name"]): boolean =>
   Fields.some((one) => one.Name === name);
+
+export const goesByAge = ({ Report }: Definition): boolean => Report === "OutstandingInsClaims";
 
 /** A text can be a name, so it isn't in the address; conditions are more than an address can hold. */
 const isInAddress = ({ Kind }: Option): boolean => Kind !== "Text" && Kind !== "Conditions";
@@ -50,6 +60,26 @@ function read({ Kind, Values }: Option, text: string): unknown {
   }
 }
 
+const mostDays = 50_000;
+/** What is typed for a number of days: nothing where it is empty or 0, `null` where it is no number of days. */
+export function daysIn(text: string): number | undefined | null {
+  const number = Number(text);
+  if (!text.trim() || number === 0) return undefined;
+  return /^\d+$/.test(text.trim()) && number <= mostDays ? number : null;
+}
+
+/** "30-90", "30-", "-": both may be missing. */
+function readOld(text = ""): DaysOld | undefined {
+  const found = /^(\d*)-(\d*)$/.exec(text);
+  const [min, max] = [daysIn(found?.[1] ?? ""), daysIn(found?.[2] ?? "")];
+  return found && min !== null && max !== null ? { min, max } : undefined;
+}
+
+const daysOf = ({ min, max }: DaysOld, today: Day) => ({
+  ...(max && { DateFrom: addDays(today, -max) }),
+  DateTo: addDays(today, -(min ?? 0)),
+});
+
 /** Names of the report's own options begin with a capital letter; ours, as `from`, don't. */
 export function fromAddress(definition: Definition, address: InAddress): Choices {
   const options: Record<string, unknown> = {};
@@ -61,6 +91,7 @@ export function fromAddress(definition: Definition, address: InAddress): Choices
   const { asOf } = address;
   return {
     range: has(definition, "DateFrom") ? rangeIn(address) : undefined,
+    old: goesByAge(definition) ? readOld(address.old) : undefined,
     asOf: has(definition, "AsOf") && asOf ? rangeIn({ from: asOf, to: asOf })?.from : undefined,
     clinics: has(definition, "ClinicNums") ? numbers(address.clinics) : undefined,
     provs: has(definition, "ProvNums") ? numbers(address.providers) : undefined,
@@ -72,8 +103,11 @@ export function fromAddress(definition: Definition, address: InAddress): Choices
 export function toAddress(definition: Definition, choices: Choices): InAddress {
   const list = (all: readonly number[] | undefined) => (all?.length ? all.join(",") : undefined);
   return {
-    from: choices.range?.from,
-    to: choices.range?.to,
+    from: choices.old ? undefined : choices.range?.from,
+    to: choices.old ? undefined : choices.range?.to,
+    ...(goesByAge(definition) && {
+      old: choices.old && `${choices.old.min ?? ""}-${choices.old.max ?? ""}`,
+    }),
     asOf: choices.asOf,
     clinics: list(choices.clinics),
     providers: list(choices.provs),
@@ -103,7 +137,7 @@ export function requestOf(
   today: Day,
   usual: Range = { from: today, to: today },
 ): RunRequest {
-  const { range, asOf, clinics, provs, text, options }: Choices = opening.isFixed ? { options: {} } : choices;
+  const { range, old, asOf, clinics, provs, text, options }: Choices = opening.isFixed ? { options: {} } : choices;
   const days = opening.days?.(today) ?? range ?? (withoutDefault.has(definition.Report) ? usual : undefined);
   const chosen = Object.fromEntries(
     Object.entries({ ...opening.options, ...options }).filter(
@@ -111,7 +145,7 @@ export function requestOf(
     ),
   );
   return {
-    ...(days && { DateFrom: days.from, DateTo: days.to }),
+    ...(old ? daysOf(old, today) : days && { DateFrom: days.from, DateTo: days.to }),
     ...(asOf && { AsOf: asOf }),
     ...(clinics?.length && { ClinicNums: [...clinics] }),
     ...(provs?.length && { ProvNums: [...provs] }),

@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Reports in whose list one works, each with columns, choices and a list of its own. All others look alike (ReportView.tsx).
+import type { ComponentType } from "react";
+import { claims } from "./ClaimsList";
+import type { Choices, Definition } from "./choices";
+import type { Sheet } from "./file";
+import type { Names } from "./names";
+import type { Running } from "./run";
+
+export interface FiltersProps {
+  choices: Choices;
+  take: (choices: Choices, how?: { replace?: boolean }) => void;
+  running: Running;
+  names: Names;
+}
+
+export interface ListProps {
+  title: string;
+  /** Its first table, as the grid shows it. */
+  sheet: Sheet;
+  running: Running;
+  names: Names;
+}
+
+export interface Work {
+  /** The names one can choose from, where they are fewer than in other reports. */
+  useNames: (names: Names) => Names;
+  useSheets: (running: Running, definition: Definition, names: Names) => readonly Sheet[];
+  /** In place of the period and of what the run took. */
+  Filters: ComponentType<FiltersProps>;
+  List: ComponentType<ListProps>;
+}
+
+export const works: Readonly<Record<string, Work>> = { OutstandingInsClaims: claims };

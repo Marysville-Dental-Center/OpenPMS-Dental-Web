@@ -150,10 +150,11 @@ export function linesOf(table: Table, names: Names): readonly Line[] {
 
 export const isSum = (line: Line): boolean => line.sums !== undefined;
 
-export function columnsOf(report: string, table: Table, names: Names): readonly Column<Line>[] {
+/** `isAll`: also those that only carry a number, for a list that picks its columns itself. */
+export function columnsOf(report: string, table: Table, names: Names, isAll = false): readonly Column<Line>[] {
   const keys = new Set(table.Columns.map(({ Key }) => Key));
-  const shown = table.Columns.map((column, at) => ({ column, at })).filter(({ column }) =>
-    isShown(report, column, keys),
+  const shown = table.Columns.map((column, at) => ({ column, at })).filter(
+    ({ column }) => isAll || isShown(report, column, keys),
   );
   const hasSums = Object.keys(table.Sums).length > 0;
   const first = shown.find(({ column }) => !column.IsSum)?.column.Key;

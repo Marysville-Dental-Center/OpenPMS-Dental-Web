@@ -2,6 +2,8 @@
 // Four reports with invented rows, in the forms of the API, for the made-up web server and the tests: one with views and sums, one that is
 // cut into groups, one as of a day, and one that needs a word first.
 
+import { claimColumns, claimOptions, makeClaims } from "./claims.mjs";
+
 const field = (text) => {
   const [Name, Default = null] = text.split(":");
   return { Name, Default, Description: "" };
@@ -117,6 +119,9 @@ const definitions = [
     [],
     [table("Patients", "PatNum:Patient Patient:Text AddrNote:Text MedUrgNote:Text")],
   ),
+  definition("OutstandingInsClaims", "DateFrom DateTo:Today-30 ClinicNums ProvNums PatNums Text", claimOptions, [
+    table("Claims", claimColumns),
+  ]),
 ];
 
 /** What the payments of the made-up reports are paid with. */
@@ -225,12 +230,13 @@ const rows = {
       const estimate = at % 3 === 0 ? sum / 2 : 0;
       return [...person(at), ...parts, sum, estimate, sum - estimate, at % 5 === 4 ? null : addDays(asOf, -at * 9)];
     }),
+  Claims: ({ claims, body }) => claims.rows(body).map((row) => Object.values(row)),
   Patients: ({ text }) => [[...person(0), `Gate code 0000 (${text})`, null]],
 };
 const shownIn = { Daily: "Transactions", Monthly: "Days", Annual: "Months", Provider: "Providers" };
 
-/** What `runReport` answers, at once and with all rows. */
-export function run(report, body, today) {
+/** What `runReport` answers, at once and with all rows. `claims`: those of the server, when they can be worked on. */
+export function run(report, body, today, claims = makeClaims(today)) {
   const found = definitions.find(({ Report }) => Report === report);
   if (!found) return undefined;
   const Options = Object.fromEntries(
@@ -241,6 +247,8 @@ export function run(report, body, today) {
   );
   const has = (name) => found.Fields.some(({ Name }) => Name === name);
   const asked = {
+    body,
+    claims,
     from: body.DateFrom ?? today,
     to: body.DateTo ?? body.DateFrom ?? today,
     asOf: body.AsOf ?? today,
@@ -278,8 +286,8 @@ export function run(report, body, today) {
     DateTimeAsOf: `${today}T09:12:00-08:00`,
     Error: null,
     Used: {
-      DateFrom: has("DateFrom") ? asked.from : null,
-      DateTo: has("DateTo") ? asked.to : null,
+      DateFrom: !has("DateFrom") ? null : report === "OutstandingInsClaims" ? (body.DateFrom ?? null) : asked.from,
+      DateTo: !has("DateTo") ? null : report === "OutstandingInsClaims" ? (body.DateTo ?? claims.usualTo) : asked.to,
       AsOf: has("AsOf") ? asked.asOf : null,
       ClinicNums: null,
       IsAllClinics: true,
