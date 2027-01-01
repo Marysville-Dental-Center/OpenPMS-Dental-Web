@@ -203,6 +203,15 @@ test("birthday postcards: the message, how the first one reads, and the cards on
   expect(document.querySelector("[data-paper]")?.textContent).toContain("Dear Dan, happy 11th!");
 });
 
+test("letters from the Treatment Finder are for the marked patients, each once", async () => {
+  await start("/reports/treatment-finder", "Treatment Finder");
+  const list = await screen.findByRole("grid", { name: "Treatment Finder" });
+  fireEvent.click(within(list).getByRole("checkbox", { name: "Select all" }));
+  press("Letters");
+  const panel = await screen.findByRole("complementary", { name: "Letters" });
+  expect(within(panel).getByText("3 patients")).toBeTruthy();
+});
+
 test("labels from the Treatment Finder go to the marked patients", async () => {
   await start("/reports/treatment-finder", "Treatment Finder");
   const list = await screen.findByRole("grid", { name: "Treatment Finder" });

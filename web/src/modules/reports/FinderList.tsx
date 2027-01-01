@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Treatment Finder: marked patients get a label, and the menu leads to their chart, family and account (FormRpTreatmentFinder).
+// Treatment Finder: marked patients get a letter or a label, and the menu leads to their chart, family and account (FormRpTreatmentFinder).
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
+import { useLettersForMany } from "../../app/letters/useLettersForMany";
 import { useSidePanel } from "../../app/panel";
 import { usePatient } from "../../app/patient";
 import { addressFor } from "../../app/places";
@@ -14,6 +15,7 @@ import { MarkedBar } from "../../ui/MarkedBar";
 import styles from "./ClaimsList.module.css";
 import { piecesOf } from "./mail";
 import type { Line } from "./table";
+import { recordsOf, textAt } from "./uds";
 import type { ListProps, Work } from "./work";
 
 /** The labels of this report begin a little higher on the sheet than others. */
@@ -33,6 +35,7 @@ function List({ title, sheet, running }: ListProps) {
   const { open, close } = useSidePanel();
   const { select } = usePatient();
   const router = useRouter();
+  const writeLetters = useLettersForMany();
   if (!table) return null;
   const at = table.Columns.findIndex(({ Key }) => Key === "PatNum");
   const numberOf = (line: Line) => Number(line.cells[at]);
@@ -41,10 +44,21 @@ function List({ title, sheet, running }: ListProps) {
     await select(numberOf(line));
     router.history.push(addressFor(page, "", numberOf(line)) ?? "/");
   };
-  const labels = () => {
-    // Somebody with two plans has two rows, and gets one label.
+  // Somebody with two plans has two rows, and gets one letter and one label.
+  const once = () => {
     const rows = new Map(chosen.toReversed().map((line) => [numberOf(line), line.cells]));
-    const { pieces, left } = piecesOf({ ...table, Rows: [...rows.values()].toReversed() as typeof table.Rows });
+    return { ...table, Rows: [...rows.values()].toReversed() as typeof table.Rows };
+  };
+  const letters = () =>
+    writeLetters({
+      kind: "PatientLetter",
+      people: recordsOf(once()).map((row) => ({
+        PatNum: Number(row.PatNum),
+        name: [textAt(row, "LName"), textAt(row, "FName")].filter(Boolean).join(", "),
+      })),
+    });
+  const labels = () => {
+    const { pieces, left } = piecesOf(once());
     void open(
       <PostPanel
         kind="labels"
@@ -88,9 +102,7 @@ function List({ title, sheet, running }: ListProps) {
             <Button kind="primary" onPress={labels}>
               Labels
             </Button>
-            <Button why="Letters to many aren't here yet. In the Windows app: Reports > Standard > Treatment Finder.">
-              Letters
-            </Button>
+            <Button onPress={letters}>Letters</Button>
           </MarkedBar>
         )}
       </div>

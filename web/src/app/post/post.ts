@@ -83,12 +83,12 @@ export function labelSheets(pieces: readonly Piece[], free: number, top: number)
 
 // ---- Postcards: one, three or four on a sheet --------------------------------------------------------------------------------------------
 
-/** Every other number was four in the old window. */
+/** Any other stored number counts as three, as the Windows app takes it (PostcardSheets). */
 const layoutOf = (perSheet: number) =>
   perSheet === 1
     ? // 7 by 5 inches, a paper of its own
       { places: [[0, 0]], paper: { Width: 500, Height: 700, IsLandscape: true }, addressWidth: 360 }
-    : perSheet === 3
+    : perSheet !== 4
       ? { places: [0, 366, 732].map((y) => [0, y]), paper: { Width: 850, Height: 1100 }, addressWidth: 480 }
       : {
           places: [0, 425].flatMap((y) => [0, 550].map((x) => [x, y])),

@@ -172,7 +172,7 @@ These aren't run by `runReport`. They look as the others do (`ListReport.tsx`), 
 |---|---|
 | Payment Plans Overcharged (`FormRpDPPOvercharged`, here `OverchargedList.tsx`) | **Fix** takes back what the marked items were charged too much, after a question: `offsetOverchargedPayPlans`, 100 at a time. It says what got no offset. Without a marked item nothing is done; the old window then took all. In **Choices** one can have only the selected patient's plans; the old window began with them |
 | Incomplete Procedure Notes (`FormRpProcNote`) | A double click opens the chart |
-| Treatment Finder (`FormRpTreatmentFinder`, here `FinderList.tsx`) | A double click opens the chart; the menu also has the family and the account. The amounts of the patient (I) and the family (F) stand in one cell; the address is only in files. **Labels** prints a sheet of 30 for the marked patients, each once |
+| Treatment Finder (`FormRpTreatmentFinder`, here `FinderList.tsx`) | A double click opens the chart; the menu also has the family and the account. The amounts of the patient (I) and the family (F) stand in one cell; the address is only in files. **Labels** prints a sheet of 30 for the marked patients, each once. **Letters** fills one letter for each of them, prints them and asks whether to keep them (`app/letters`); one layout at a time, where the window took several |
 | Birthdays (`FormRpBirthday`, here `Birthdays.tsx`) | **Postcards**: the message with `?FName` (the preferred name, if there is one), `?AgeOrdinal` and `?Age`, how the first card reads, **Save Message** for everybody (`BirthdayPostcardMsg`), and then the cards, as many on a sheet as for recalls. Who has no address is named and gets none |
 
 ## Sums that don't meet, as in the Windows app
@@ -200,7 +200,7 @@ In the Windows app only, for now:
 
 | Report | What one does in its list |
 |---|---|
-| Treatment Finder | Letters to the marked patients, and a single label on a label printer |
+| Treatment Finder | A single label on a label printer |
 
 Labels and postcards are drawn by `web/src/app/post`, as in Recall. So birthday cards follow the same shift of the paper (`RecallAdjustRight`, `RecallAdjustDown`) and, one to a sheet, the same paper of 7 by 5 inches; the
 old window didn't shift them, and took 6 by 4 inches.
