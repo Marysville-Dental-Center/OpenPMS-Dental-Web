@@ -843,7 +843,13 @@ impl Machine {
         let last = run.take.take();
         let (is_again, is_due) = (std::mem::take(&mut run.wants_again), last.as_ref().is_some_and(|t| t.is_due));
         let slot = if is_again || is_due { last.and_then(|t| t.slot) } else { run.next.pop_front() };
-        let most = if run.is_test_due || run.is_unreadable { 8 } else { run.start.device.tested.as_ref().map_or(16, |t| t.bits) };
+        let most = match &run.start.device.tested {
+            _ if run.is_test_due || run.is_unreadable => 8,
+            Some(tested) => tested.bits,
+            None if run.start.patient.is_some() => 8,
+            // The test image itself.
+            None => 16,
+        };
         let bits = slot.map_or(run.start.bits, |s| s.bits).min(most);
         let (no, part) = (self.takes, part.no);
         let stage = if is_again { Stage::Armed } else { Stage::Marking };

@@ -213,6 +213,10 @@ impl Room {
 
     /// The page begins a mount with so many slots.
     async fn start(&mut self, slots: u16) -> SeriesKey {
+        self.start_with(slots, Some(Tested { version: "1".into(), version_text: "made up".into(), bits: 8 })).await
+    }
+
+    async fn start_with(&mut self, slots: u16, tested: Option<Tested>) -> SeriesKey {
         let settings = pipe::Device {
             source: "Made-up Sensor".into(),
             safe_capability: Some(0x8001),
@@ -226,7 +230,6 @@ impl Room {
             byte_order: pipe::ByteOrder::Little,
             window: true,
         };
-        let tested = Some(Tested { version: "1".into(), version_text: "made up".into(), bits: 8 });
         let device = Device { device: 4, is_32_bit: false, settings, tested };
         let mount = Mount { mount: 55, of: slots, next: (1..=slots).map(|number| Slot { item: 100 + u64::from(number), number, bits: 8 }).collect() };
         let shown = Shown { patient: "Anna Sample".into(), ..Shown::default() };
@@ -406,6 +409,16 @@ async fn three_slots_and_nothing_goes_wrong() {
     // The first says nothing for display, the second does; both have their description.
     let roles = |n: usize| found.filed[n].0.files.iter().map(|f| f.role).collect::<Vec<_>>();
     assert_eq!((roles(0), roles(1)), (vec![Role::Picture, Role::Description], vec![Role::Picture, Role::Display, Role::Description]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_sensor_without_a_test_image_takes_them_with_8_bits() {
+    let mut room = Room::with(&[]).await;
+    room.start_with(2, None).await;
+    assert!(room.attend(None, SECOND * 20).await);
+    let found = room.check().await;
+    assert_eq!((found.slots(), found.held.len(), found.noted()), (vec![1, 2], 0, vec![]));
+    assert_eq!(found.log, Vec::<String>::new());
 }
 
 /// Each mood of the sensor in the first take; then it behaves. So each slot has its image in the end, and only what has to be looked at is left.

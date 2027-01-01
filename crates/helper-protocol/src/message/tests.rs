@@ -186,6 +186,15 @@ fn a_kind_that_is_not_known_is_told_apart_from_a_broken_message() {
 }
 
 #[test]
+fn a_patient_is_taken_with_8_bits_where_no_test_image_has_passed() {
+    let mut start = start();
+    start.device.tested = None;
+    start.mount = Some(Mount { mount: 55, of: 18, next: vec![Slot { bits: 8, ..SLOT }] });
+    let message = FromServer::Start(Box::new(start));
+    assert_eq!(FromServer::read(&message.write()), Ok(message));
+}
+
+#[test]
 fn what_cannot_be_is_refused() {
     let refused = |message: FromServer, what| assert_eq!(FromServer::read(&message.write()), Err(NotRead::OutOfBounds(what)));
     let with = |change: fn(&mut Start)| {
@@ -197,7 +206,7 @@ fn what_cannot_be_is_refused() {
     refused(with(|s| s.shown.mount = "one\ntwo".into()), "text");
     refused(with(|s| s.device.settings.source.clear()), "the sensor's settings");
     refused(with(|s| s.device.settings.source = "a\u{7}".into()), "the sensor's settings");
-    refused(with(|s| s.device.tested = None), "a patient without a test image");
+    refused(with(|s| s.device.tested = None), "more than 8 bits without a test image");
     refused(with(|s| s.bits = 12), "depth");
     refused(with(|s| s.mount = Some(Mount { mount: 1, of: 1, next: vec![Slot { bits: 0, ..SLOT }] })), "depth");
     refused(

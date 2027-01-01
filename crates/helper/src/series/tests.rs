@@ -313,6 +313,7 @@ fn the_depth_is_decided_before_the_enable() {
     assert_eq!(depth(|s| s.device.tested.iter_mut().for_each(|t| t.bits = 14), opened()), (14, false));
     let other = Opened { source: Source { version: "1.1".into(), ..opened().source }, ..opened() };
     assert_eq!(depth(|_| {}, other.clone()), (8, true), "another driver than the one of the test image");
+    assert_eq!(depth(|s| s.device.tested = None, opened()), (8, false), "no test image, whatever the server says");
     let test = |s: &mut Start| (s.patient, s.mount, s.device.tested, s.bits) = (None, None, None, 16);
     assert_eq!(depth(test, other), (16, false), "the test image itself");
     // What can't be read isn't asked for again.

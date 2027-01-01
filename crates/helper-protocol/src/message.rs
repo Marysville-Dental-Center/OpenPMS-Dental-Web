@@ -243,7 +243,7 @@ pub struct Device {
     pub is_32_bit: bool,
     /// The source's name and what is set for it.
     pub settings: pipe::Device,
-    /// The test image that has passed; none for a series that takes one.
+    /// The test image that has passed. Without one a patient's images have 8 bits; the series that takes one has none either.
     pub tested: Option<Tested>,
 }
 
@@ -655,7 +655,9 @@ impl FromServer {
                 must(start.device.settings.is_right(), "the sensor's settings")?;
                 let tested = start.device.tested.iter();
                 must(tested.clone().all(|t| is_text(&t.version) && is_depth(t.bits)) && is_depth(start.bits), "depth")?;
-                must(tested.clone().count() == 1 || start.patient.is_none(), "a patient without a test image")?;
+                let mut depths = start.mount.iter().flat_map(|m| &m.next).map(|s| s.bits).chain([start.bits]);
+                let is_sure = tested.count() == 1 || start.patient.is_none() || depths.all(|bits| bits == 8);
+                must(is_sure, "more than 8 bits without a test image")?;
                 must(start.patient.is_some() || start.mount.is_none(), "a mount without a patient")?;
                 slots(start.mount.as_ref().map_or(&[], |m| &m.next))?;
             }
