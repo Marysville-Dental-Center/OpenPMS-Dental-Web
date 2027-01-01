@@ -22,11 +22,16 @@ export function OldSlip({
   DepositNum,
   words,
   slips,
+  isToSend,
+  onSending,
   onGone,
 }: {
   DepositNum: number;
   words: Words;
   slips: ReactNode;
+  /** It was just saved as a new one, and goes to QuickBooks Online where the practice makes its deposits there. */
+  isToSend: boolean;
+  onSending: () => void;
   onGone: () => void;
 }) {
   const today = useToday();
@@ -136,7 +141,13 @@ export function OldSlip({
               isNew={false}
               DepositNum={DepositNum}
               {...(into && { into })}
-              online={{ isSent: whole.Deposit.IsSentToQuickBooksOnline ?? false, state: whole.QuickBooksOnlineState }}
+              online={{
+                isSent: whole.Deposit.IsSentToQuickBooksOnline ?? false,
+                state: whole.QuickBooksOnlineState,
+                isDraft: whole.IsDraft,
+              }}
+              isToSend={isToSend}
+              onSending={onSending}
               deleteOff={rules.deleteOff(whole)}
               onSave={keep}
               onCancel={() => {}}

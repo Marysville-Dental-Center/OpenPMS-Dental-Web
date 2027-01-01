@@ -10,7 +10,7 @@ Sending to QuickBooks Online has only been seen with made-up answers, never with
 
 | What | Rule | Read in |
 |---|---|---|
-| The list | Date and amount; the clinics where the practice has them; QuickBooks only while a send isn't settled | `FormDeposits` |
+| The list | Date and amount; the clinics where the practice has them; QuickBooks while a send isn't settled, and with QuickBooks Online **Not sent** for each that isn't | `FormDeposits` |
 | Clinics | Above the list, for its slips only: at first the one worked in, at the headquarters those with a payment of no clinic. A slip without any payment is always there | `FormDeposits:49` |
 | Payments of a new slip | From the start date on, not on a slip yet, of the types that go on slips | `FormDepositEdit` |
 | Patient payments | Date, patient, type, check number, bank-branch, amount | `FormDepositEdit` |
@@ -34,7 +34,7 @@ Sending to QuickBooks Online has only been seen with made-up answers, never with
 | Save | At least one payment. More than a slip has lines for is asked about |
 | A stored slip | Its payments and its amount stay. Date, batch, bank account info, memo and the auto deposit account may change |
 | Email PDF | The slip on paper goes along with a new message. It is about no patient, and one types to whom. It goes out from the address of the clinic one works in, else of the practice, also when one has an address of one's own (`FormDepositEdit:887`, `:905`) |
-| Send QBO | Where QuickBooks Online is the deposit software: accounts and class, those of its setup (`FormDepositEdit:447`, `FormQBAccountSelect`). One that was sent already goes again only after a question. When no clear answer came it is **Check QBO**: the page shows what is there of the same date and amount, a person says whether it is there, and nothing goes again before that. Never tried with a real account |
+| Send QBO | Where QuickBooks Online is the deposit software: accounts and class, those of its setup (`FormDepositEdit:447`, `FormQBAccountSelect`). One that was sent already goes again only after a question. When no clear answer came it is **Check QBO**: the page shows what is there of the same date and amount, a person says whether it is there, and nothing goes again before that. After Save of a new slip it opens by itself (`FormDepositEdit.Routed`, `SaveRouted`), and a slip that isn't sent says **Not sent to QuickBooks Online yet** as long as that is so |
 | Delete | Asks first. Refused, with the reason, once accounting has locked or reconciled it. The payments can be deposited again |
 
 ## Operations
@@ -60,7 +60,7 @@ Sending to QuickBooks Online has only been seen with made-up answers, never with
 
 | What | Why |
 |---|---|
-| Send to QuickBooks Desktop | It runs on a computer, so it is for the Windows app. With QuickBooks Online a slip is made first and sent then; the Windows app can do both with one button |
+| Send to QuickBooks Desktop | It runs on a computer, so it is for the Windows app. With QuickBooks Online a slip is saved first, and sending it is asked about then |
 
 ## Related
 

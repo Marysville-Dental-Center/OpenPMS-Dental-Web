@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A saved deposit slip on its way to QuickBooks Online, which the server sends, and one of which nobody knows whether it arrived (FormDepositEdit with
 // .Routed, FormQBAccountSelect). It is never sent twice without a person who has looked there.
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ask as read } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
@@ -8,7 +9,7 @@ import { useApi } from "../../../app/data";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { codeOf, quickBooksWords, readAtIntuit } from "../../../app/quickBooksOnline";
-import { useSave } from "../../../app/saving";
+import { screensNow, useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
@@ -43,6 +44,9 @@ export function QuickBooksOnline({ isInDoubt, ...given }: Props) {
   );
 }
 
+/** Whether it is sent stands on the slip and in the list. */
+const shown = ["getDepositWhole", "getDepositList"] as const;
+
 const again = {
   title: "Send it again?",
   text: "This deposit has already been sent to QuickBooks Online and should only be sent again if it is missing from your account. Continue?",
@@ -53,6 +57,7 @@ const again = {
 function Send({ DepositNum, etag, isSent, onDoubt, onClose }: Omit<Props, "isInDoubt"> & { onDoubt: () => void }) {
   const ask = useAsk();
   const tell = useTell();
+  const memory = useQueryClient();
   const connection = useApi("getQuickBooksOnline", {});
   const { lists, error, refetch } = useLists("Programs", "ProgramProperties");
   const { save, isSaving } = useSave("sendDepositToQuickBooksOnline", { record: "the deposit" });
@@ -88,7 +93,7 @@ function Send({ DepositNum, etag, isSent, onDoubt, onClose }: Omit<Props, "isInD
             ...(Confirm.length > 0 && { Confirm }),
           },
         },
-        { etag },
+        { etag, screens: screensNow(memory, shown) },
       );
     if (isSent && !(await ask(again))) return;
     let saved = await send(isSent ? ["already_sent"] : []);
@@ -196,6 +201,7 @@ function Send({ DepositNum, etag, isSent, onDoubt, onClose }: Omit<Props, "isInD
 /** A person looks there, and says what there is. */
 function Settle({ DepositNum, onClose }: Pick<Props, "DepositNum" | "onClose">) {
   const tell = useTell();
+  const memory = useQueryClient();
   const [looked, setLooked] = useState<Sent | null>(null);
   const [trouble, setTrouble] = useState<string | null>(null);
   const [isLooking, setLooking] = useState(false);
@@ -215,7 +221,7 @@ function Settle({ DepositNum, onClose }: Pick<Props, "DepositNum" | "onClose">) 
   };
   const say = async (Outcome: "Created" | "NotCreated") => {
     const Body = { Outcome, ...(Outcome === "Created" && chosen && { QuickBooksID: chosen }) };
-    const saved = await save({ Path: { DepositNum }, Body });
+    const saved = await save({ Path: { DepositNum }, Body }, { screens: screensNow(memory, shown) });
     if (!saved.ok)
       return setTrouble(
         codeOf(saved.error) === "not_in_doubt"

@@ -191,6 +191,54 @@ test("Send QBO: the accounts that are offered, and a deposit that was sent alrea
   expect(sends[0]?.headers.get("If-Match")).toBeTruthy();
 });
 
+const notSent = "Not sent to QuickBooks Online yet.";
+test("a new slip is saved, and sending it stands there at once; until it is sent the slip and the list say so", async () => {
+  let isSent = false;
+  const { of } = open("/deposits", {
+    ...online,
+    instead: ({ name }) => {
+      if (name === "GET /quickbooksonline")
+        return { State: "Connected", CompanyName: "Sample", Environment: "Production" };
+      const Deposit = { DepositNum: 31, DateDeposit: "2026-12-31", Amount: 920, IsSentToQuickBooksOnline: isSent };
+      if (name === "GET /deposits/31/Whole")
+        return { Deposit, Payments: [], ClaimPayments: [], People: [], IsDraft: false };
+      if (name === "GET /deposits/List")
+        return { Items: [{ ...Deposit, ClinicNums: [], TransactionNum: null, IsDraft: false }], ItemsNext: null };
+      if (name !== "POST /deposits/31/SendToQuickBooksOnline") return undefined;
+      isSent = true;
+      return answerOf("Sent", { DepositNum: 31 });
+    },
+  });
+  await grid("Patient Payments");
+  press("Save", await slip("New deposit slip"));
+  const panel = await screen.findByRole("complementary", { name: "QuickBooks Online" });
+  await screen.findByText(notSent);
+  within(await grid("Deposit slips")).getByRole("gridcell", { name: "Not sent" });
+  // Nobody has to: closed it stays as it is, and isn't opened again by itself.
+  press("Close", panel);
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  screen.getByText(notSent);
+  expect(of("POST /deposits/31/SendToQuickBooksOnline")).toHaveLength(0);
+  await more("Send QBO");
+  const send = () => screen.findByRole("button", { name: "Send" });
+  await waitFor(async () => expect((await send()).getAttribute("aria-disabled")).not.toBe("true"));
+  fireEvent.click(await send());
+  await screen.findByText("Deposit successfully sent to QuickBooks Online.");
+  await waitFor(() => expect(screen.queryByText(notSent)).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("gridcell", { name: "Not sent" })).toBeNull());
+  expect(of("POST /deposits/31/SendToQuickBooksOnline")).toHaveLength(1);
+});
+
+test("without QuickBooks Online nothing is said of it", async () => {
+  open("/deposits", { has });
+  await grid("Patient Payments");
+  press("Save", await slip("New deposit slip"));
+  await slip("Deposit Slip");
+  await screen.findByText("The deposit slip is saved.");
+  expect([screen.queryByText(notSent), screen.queryByText("Not sent")]).toEqual([null, null]);
+  expect(screen.queryByRole("complementary")).toBeNull();
+});
+
 test("no clear answer: a person looks there and says it, and nothing is sent again by itself", async () => {
   const { of } = open("/deposits?deposit=30", {
     ...online,

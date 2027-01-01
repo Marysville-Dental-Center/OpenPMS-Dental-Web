@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The slip itself: its sum, its day, and what is written on it.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { otherText, useBegun } from "../../../app/begun";
 import { useLists } from "../../../app/lists";
 import { useSidePanel, useUnsaved } from "../../../app/panel";
@@ -31,6 +31,8 @@ export function SlipCard({
   DepositNum,
   into,
   online,
+  isToSend = false,
+  onSending,
   deleteOff,
   onSave,
   onCancel,
@@ -48,7 +50,10 @@ export function SlipCard({
   /** Where a stored one went in accounting, in words. */
   into?: string;
   /** What QuickBooks Online has of a stored one. */
-  online?: { isSent: boolean; state?: "Sending" | "InDoubt" | undefined };
+  online?: { isSent: boolean; state?: "Sending" | "InDoubt" | undefined; isDraft: boolean };
+  /** Sending it is asked about at once, and only this once. */
+  isToSend?: boolean;
+  onSending?: () => void;
   deleteOff?: string | null;
   /** The answer says what is wrong, or null when it is saved. */
   onSave: (form: Form, etag: string | null | undefined) => Promise<{ text: string; error?: unknown } | null>;
@@ -97,6 +102,15 @@ export function SlipCard({
       keepsPage: true,
     });
   };
+  const isLeft = quickBooks === "Online" && online && !online.isSent && !online.state && !online.isDraft;
+  const sendNow = useRef(() => {});
+  sendNow.current = () => {
+    onSending?.();
+    if (isLeft) void toQuickBooks();
+  };
+  useEffect(() => {
+    if (isToSend) sendNow.current();
+  }, [isToSend]);
   /** To the accountant, or whoever it is: nobody's address is known, so one types it. From the clinic one works in (FormDepositEdit:905). */
   const email = async () => {
     if (!DepositNum) return;
@@ -151,6 +165,7 @@ export function SlipCard({
         </Bar>
       )}
       {isOther && !wrong && <Bar kind="warning">{otherText()}</Bar>}
+      {isLeft && <Bar kind="warning">Not sent to QuickBooks Online yet.</Bar>}
       <DateField
         label="Date"
         value={form.date}

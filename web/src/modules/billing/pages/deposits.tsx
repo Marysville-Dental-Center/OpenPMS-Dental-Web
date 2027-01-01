@@ -15,7 +15,7 @@ import { Loading } from "../../../ui/States";
 import styles from "../Billing.module.css";
 import { NewSlip } from "../deposits/NewSlip";
 import { OldSlip } from "../deposits/OldSlip";
-import { clinicsText, inOrder, type Slip, type Sum } from "../deposits/slip";
+import { clinicsText, inOrder, quickBooksOf, type Slip, type Sum } from "../deposits/slip";
 import { clinicsAtFirst, useWords, type Words } from "../lists";
 import { Needs, Trouble, wordsFor } from "../parts";
 import { useOlder } from "../useOlder";
@@ -43,6 +43,8 @@ function Slips({ words }: { words: Words }) {
   const slips = useMemo(() => older.parts.flatMap(({ Items }) => inOrder(Items)), [older.parts]);
   const show = (DepositNum: number | null) => setAddress({ deposit: DepositNum ? String(DepositNum) : undefined });
   const refetch = () => void answer.refetch();
+  /** Just saved as a new one: the program sends it with the same Save (FormDepositEdit.Routed, SaveRouted). */
+  const [toSend, setToSend] = useState<number | null>(null);
   const list = (sum: Sum | null) => (
     <Card title="Deposit Slips" isFlush>
       {words.hasClinics && (
@@ -94,6 +96,8 @@ function Slips({ words }: { words: Words }) {
           DepositNum={chosen}
           words={words}
           slips={list(null)}
+          isToSend={toSend === chosen}
+          onSending={() => setToSend(null)}
           onGone={() => {
             refetch();
             show(null);
@@ -106,6 +110,7 @@ function Slips({ words }: { words: Words }) {
           onCancel={() => slips[0]?.DepositNum && show(slips[0].DepositNum)}
           onSaved={(DepositNum) => {
             refetch();
+            setToSend(DepositNum);
             show(DepositNum);
           }}
         />
@@ -138,7 +143,8 @@ function List({
     ],
     [slips, sum],
   );
-  const hasQuickBooks = slips.some(({ QuickBooksOnlineState }) => QuickBooksOnlineState);
+  const isOnline = quickBooksOf(words.pref) === "Online";
+  const hasQuickBooks = isOnline || slips.some(({ QuickBooksOnlineState }) => QuickBooksOnlineState);
   const columns = useMemo(
     (): readonly Column<Line>[] => [
       {
@@ -165,7 +171,11 @@ function List({
               id: "quickbooks",
               head: "QuickBooks",
               width: 76,
-              text: (line: Line) => (!line.isNew && line.QuickBooksOnlineState ? "Check there" : ""),
+              text: (line: Line) => {
+                if (line.isNew) return "";
+                if (line.QuickBooksOnlineState) return "Check there";
+                return isOnline && !line.IsSentToQuickBooksOnline && !line.IsDraft ? "Not sent" : "";
+              },
             },
           ]
         : []),
@@ -179,7 +189,7 @@ function List({
         sortBy: (line) => (line.isNew ? line.sum.amount : toCents(line.Amount ?? 0)),
       },
     ],
-    [words, hasQuickBooks],
+    [words, hasQuickBooks, isOnline],
   );
   const selected = useMemo(() => new Set([chosen ?? 0]), [chosen]);
   return (
