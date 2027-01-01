@@ -282,6 +282,19 @@
   }
 }
 
+/* For a finger all is larger, so the cards go below the table sooner. */
+@container (max-width: 64rem) {
+  :global(:root[data-density="touch"]) .page > .whole {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :global(:root[data-density="touch"]) .card {
+    flex: none;
+    max-height: 32rem;
+  }
+}
+
 /* ---- Hardware ---- */
 
 .hardware {

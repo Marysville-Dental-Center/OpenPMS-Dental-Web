@@ -1,23 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The planned appointments: the visits that the patient needs, in their order. Note and scheduling stand below their row, so that nothing scrolls
 // sideways.
+import { useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useSidePanel } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
+import { pin } from "../../../app/pins";
 import { useRights } from "../../../app/rights";
 import { Button, blockedText } from "../../../ui/Button";
+import { useAsk } from "../../../ui/Dialog";
 import type { Day } from "../../../ui/dates";
 import { CheckField } from "../../../ui/Field";
 import type { Column } from "../../../ui/grid/arrange";
 import { Grid } from "../../../ui/grid/Grid";
 import type { Key } from "../../../ui/grid/select";
 import styles from "../Chart.module.css";
-import { Later, laterEntry } from "../Later";
 import type { Lists } from "../lists";
 import type { Live } from "../live";
 import type { Chart } from "../rows";
 import { NewPlannedPanel } from "./NewPlannedPanel";
-import { besides, type PlannedLine, plannedLines } from "./planned";
+import { besides, isPinAMove, numberToPin, type PlannedLine, pinQuestion, plannedLines, whyNotPin } from "./planned";
 import { usePlanned } from "./usePlanned";
 
 const columns: readonly Column<PlannedLine>[] = [
@@ -59,7 +61,22 @@ export function PlannedTab({
   const openPanel = useOpenPanel();
   const { missing } = useRights();
   const { remove, move, setDone, isSaving } = usePlanned(chart.PatNum, all);
-  const isDone = chart.Family.Members.find((one) => one.PatNum === chart.PatNum)?.PlannedIsDone ?? false;
+  const person = chart.Family.Members.find((one) => one.PatNum === chart.PatNum);
+  const isDone = person?.PlannedIsDone ?? false;
+  const router = useRouter();
+  const ask = useAsk();
+  const pinBlocked = (some: readonly PlannedLine[]) => {
+    const why = whyNotPin(some, person?.PatStatus);
+    return why ? { why } : some.some(isPinAMove) ? missing("AppointmentMove") : {};
+  };
+  /** And to the appointment book, where they are given their time. */
+  const sendToPinboard = async (some: readonly PlannedLine[]) => {
+    const text = pinQuestion(some);
+    if (text && !(await ask({ title: "Pinboard", text, yes: "Move", no: "Cancel" }))) return;
+    // The first one is to stand first there too.
+    for (const line of some.toReversed()) pin(numberToPin(line));
+    router.history.push("/appointments/book");
+  };
 
   const open = ({ planned }: PlannedLine) => void openPanel("appointment", { AptNum: planned.AptNum });
   const add = () =>
@@ -101,7 +118,7 @@ export function PlannedTab({
                   line && void openPanel("appointment", { AptNum: line.planned.AptNum, opensAt: "Scheduling" }),
                 ...single,
               },
-              laterEntry("Pinboard"),
+              { text: "Pinboard", icon: "pin", onSelect: () => void sendToPinboard(rows), ...pinBlocked(rows) },
               {
                 text: "Lab Case",
                 onSelect: () =>
@@ -135,7 +152,9 @@ export function PlannedTab({
         >
           Delete
         </Button>
-        <Later kind="plain">Pinboard</Later>
+        <Button onPress={() => void sendToPinboard(chosen)} {...pinBlocked(chosen)}>
+          Pinboard
+        </Button>
         <Button icon="up" iconOnly busy={isSaving} onPress={() => go(above)} {...up}>
           Up
         </Button>

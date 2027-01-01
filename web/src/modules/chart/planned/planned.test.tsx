@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Planned appointments, through the page, against a made-up server.
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type { Schemas } from "../../../api/types";
+import { usePins } from "../../../app/pins";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { codes, makeChart, makeLists, PatNum, procedure } from "../testing";
 import { closeChart, openChart, TestServer } from "../testServer";
-import { movedTo, type Planned, toPlan } from "./planned";
+import { movedTo, type Planned, pinQuestion, plannedLines, toPlan, whyNotPin } from "./planned";
 
 giveSizes();
 
@@ -75,6 +76,22 @@ describe("the tab", () => {
     expect(saved()[0]?.body).toEqual({ AptNums: [3], Source: "Chart" });
   });
 
+  test("Pinboard goes to the appointment book with the marked ones, and is asked about one that has its time", async () => {
+    const Scheduled = { AptNum: 77, AptStatus: "Scheduled" as const, AptDateTime: "2027-02-01T09:00:00" };
+    server.chart = makeChart({ PlannedAppts: [plan(1, "first"), plan(3, "third", { Scheduled })] });
+    await openChart(server);
+    fireEvent.click(screen.getByRole("radio", { name: "Planned Appts 2" }));
+    mark("third");
+    expect(
+      screen.getByRole("button", { name: "Pinboard" }).getAttribute("aria-disabled") ??
+        (screen.getByRole("button", { name: "Pinboard" }) as HTMLButtonElement).disabled,
+    ).toBeTruthy();
+    mark("first");
+    press("Pinboard");
+    await waitFor(() => expect(location.pathname).toBe("/appointments/book"));
+    expect(renderHook(() => usePins()).result.current).toEqual([1]);
+  });
+
   test("Done deletes all after a question, and nothing with No", async () => {
     server.answer("POST /appointments/Planned/Done", { body: { AptNums: [1, 2, 3, 4] } });
     await open();
@@ -124,4 +141,26 @@ test("one goes to the place of another", () => {
   expect(movedTo(PlannedAppts, 4, 1)).toEqual([4, 1, 2, 3]);
   expect(movedTo(PlannedAppts, 7, 1)).toEqual([1, 2, 3, 4]);
   expect(toPlan([], makeLists())).toEqual([]);
+});
+
+describe("what may go to the pinboard", () => {
+  const withStatus = (AptNum: number, AptStatus: "Complete" | "Scheduled" | "Broken") =>
+    plan(AptNum, "x", { Scheduled: { AptNum: 70 + AptNum, AptStatus, AptDateTime: "2027-02-01T09:00:00" } });
+  const lines = (...all: readonly Planned[]) => plannedLines(all, true, makeLists(), "2027-01-12");
+
+  test("nobody's who can't come, and none with something completed", () => {
+    expect(whyNotPin([], "Patient")).toBe("Mark one first.");
+    expect(whyNotPin(lines(plan(1, "first")), "Deceased")).toBe(
+      "Appointments cannot be scheduled for deceased patients.",
+    );
+    expect(whyNotPin(lines(plan(1, "first"), over), "Patient")).toContain("Completed procedures are attached");
+    expect(whyNotPin(lines(plan(1, "first")), "Patient")).toBeUndefined();
+  });
+
+  test("it is asked about those that would be moved from their time, not about broken ones", () => {
+    expect(pinQuestion(lines(plan(1, "first"), withStatus(2, "Broken")))).toBeNull();
+    expect(pinQuestion(lines(withStatus(2, "Complete"), withStatus(3, "Scheduled")))).toBe(
+      "You are about to move appointments: one already completed, one already on the schedule. Continue?",
+    );
+  });
 });

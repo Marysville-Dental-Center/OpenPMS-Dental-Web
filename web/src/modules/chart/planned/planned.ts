@@ -135,3 +135,31 @@ export function toPlan(lines: readonly Line[], lists: Pick<Lists, "def">): reado
     )
     .toSorted((one, other) => place(one) - place(other));
 }
+
+// ---- To the pinboard -------------------------------------------------------------------------------------------------------------------
+
+/** From a planned one that nothing was made of yet a new appointment is made, and it stays. Else its appointment itself is moved. */
+export const isPinAMove = ({ planned }: PlannedLine): boolean => planned.Scheduled !== undefined;
+
+/** Why these can't go to the pinboard (butPin_Click). Nothing: they can. */
+export function whyNotPin(lines: readonly PlannedLine[], status: string | undefined): string | undefined {
+  if (lines.length === 0) return "Mark one first.";
+  if (status === "Archived" || status === "Deceased")
+    return `Appointments cannot be scheduled for ${status.toLowerCase()} patients.`;
+  return lines.some(({ planned }) => planned.Procs.some((one) => one.ProcStatus === "C"))
+    ? "Completed procedures are attached. Edit the planned appointment first."
+    : undefined;
+}
+
+/** What is asked before: an appointment that is over, or has its time already, would be moved. */
+export function pinQuestion(lines: readonly PlannedLine[]): string | null {
+  const count = (status: string) => lines.filter(({ planned }) => planned.Scheduled?.AptStatus === status).length;
+  const words = (many: number, what: string) => (many > 0 ? [many === 1 ? `one ${what}` : `${many} ${what}`] : []);
+  const moved = [
+    ...words(count("Complete"), "already completed"),
+    ...words(count("Scheduled"), "already on the schedule"),
+  ];
+  return moved.length > 0 ? `You are about to move appointments: ${moved.join(", ")}. Continue?` : null;
+}
+
+export const numberToPin = ({ planned }: PlannedLine): number => planned.Scheduled?.AptNum ?? planned.AptNum;
