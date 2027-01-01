@@ -51,7 +51,7 @@ One panel in place of four windows:
 4. Order. The usual is after the other coverage; what comes behind it moves down.
 
 Save first adds the coverage (`addPatientInsurance`) and then saves relationship and order (`saveInsPlanEdit`). When the second is refused, the coverage is taken back
-(`cancelNewInsPlanEdit`), and the form stays as it was typed.
+(`cancelNewInsPlanEdit`), and the form stays as it was typed. When the answer is lost it may be complete, so it stays: Save once more goes on with the same coverage, and adds none.
 
 ## Insurance remaining
 
@@ -82,6 +82,8 @@ Convert saves what was changed first. The subscriber ID loses its dashes and spa
 The plan, Date Effective, Date Term, Subscriber Note, and the **plan's own** note, which everybody with this plan shares: it is sent only when it was changed and needs `InsPlanEdit`. Drop is one
 question; when there is a subscriber note, its two answers say whether the note is kept as a commlog.
 
+The save names no version of the patient's own part ([parity.md](../parity.md#operations-that-are-missing), F1), so the page reads it once more before it sends: if a colleague has changed it, nothing is sent, and what was typed stands on top of what is stored now.
+
 A patient has either insurance or a discount plan, never both. The button that can't be used says why.
 
 ## The two lists
@@ -104,7 +106,7 @@ A patient has either insurance or a discount plan, never both. The button that c
 | `createInsuranceAdjustment`, `updateClaimProc`, `deleteClaimProc` | Adjustments |
 | `getProcedureInsuranceHistoryEdit`, `saveProcedureInsuranceHistory` | Insurance history |
 | `getInsPending`, `updateInsPending`, `deleteInsPending`, `convertInsPending` | Pending insurance |
-| `listDiscountPlans`, `saveDiscountPlanSub`, `dropDiscountPlanSub` | Discount plan |
+| `listDiscountPlans`, `listDiscountPlanSubs`, `saveDiscountPlanSub`, `dropDiscountPlanSub` | Discount plan |
 | `listPatPlanChanges` | Changes of this coverage |
 
 ## Where it does something else

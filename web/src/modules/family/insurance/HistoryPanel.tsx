@@ -16,7 +16,7 @@ import { Panel } from "../../../ui/Panel";
 import { Empty, Loading } from "../../../ui/States";
 import type { OnScreen } from "../data";
 import { useDraft } from "../useDraft";
-import { Cancel, faultText, NotNow } from "./FamilyPanel";
+import { faultText, NotNow } from "./FamilyPanel";
 import { changesOf, datesOf, isDoneHere, places, rowKey, type Typed } from "./history-dates";
 import styles from "./Insurance.module.css";
 
@@ -133,7 +133,6 @@ function Form({
           )
         )
       }
-      buttons={<Cancel onClose={onClose} />}
     >
       {Rows.length === 0 ? (
         <Empty title="No code group is marked Show In History.">

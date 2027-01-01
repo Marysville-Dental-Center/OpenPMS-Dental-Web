@@ -102,7 +102,7 @@ export function CoverageChanges({ coverage, onClose }: { coverage: Coverage; onC
     {
       id: "date",
       head: "Log Date",
-      width: 140,
+      width: 164,
       text: (one) => dateTime(one.DateTStamp),
       sortBy: (one) => one.DateTStamp ?? null,
     },

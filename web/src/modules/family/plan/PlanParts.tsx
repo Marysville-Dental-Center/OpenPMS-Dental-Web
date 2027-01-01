@@ -145,7 +145,8 @@ export function CarrierCard({ form }: { form: PlanForm }) {
   const { draft, change, lists, pickCarrier, edit } = form;
   const { readOnly: mayNotPick } = useFieldsOf(form);
   const { missing } = useRights();
-  const mayType = !mayNotPick && missing("CarrierCreate").needs === undefined;
+  const needs = missing("CarrierCreate").needs ?? missing("CarrierEdit").needs;
+  const mayType = !mayNotPick && needs === undefined;
   const { Carrier, Plan } = draft;
   const text = (
     name: Exclude<keyof Draft["Carrier"], "NoSendElect">,
@@ -173,6 +174,11 @@ export function CarrierCard({ form }: { form: PlanForm }) {
   const ids = isNewID && mayType ? payersBeginning(Carrier.ElectID, lists.ElectIDs) : [];
   return (
     <Card title="Carrier" icon="letter">
+      {needs !== undefined && !mayNotPick && (
+        <p
+          className={styles.quiet}
+        >{`One of the practice's carriers can be picked. To type here you need the permission "${needs}".`}</p>
+      )}
       <Fields>
         {mayType || mayNotPick ? (
           <div className={styles.field}>

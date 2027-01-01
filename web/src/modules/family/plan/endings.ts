@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // How a coverage ends: dropped for one patient; or the subscription, or the plan itself, deleted.
-import { ask as read } from "../../../api/client";
+import { ApiError, ask as read } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { type Screen, useSave } from "../../../app/saving";
 import { useAsk } from "../../../ui/Dialog";
@@ -10,24 +10,35 @@ import { faultText } from "../insurance/FamilyPanel";
 /** Nothing: it is done. An empty text: somebody answered No. Else what was in the way. */
 type Ended = string | undefined;
 
+/** Somebody else was faster, or one's own try before, whose answer was lost: what was wanted is so. */
+const isGone = (error: unknown): boolean => error instanceof ApiError && error.status === 404;
+
 const noCarrier = "This plan doesn't have a carrier attached and probably is being created by another user right now. ";
 
 export function useDropCoverage(screens: () => readonly Screen[]) {
   const ask = useAsk();
   const { save, isSaving } = useSave("deletePatPlan");
-  const drop = async ({ PatPlanNum, title }: { PatPlanNum: number; title: string }): Promise<Ended> => {
+  const drop = async ({
+    PatPlanNum,
+    title,
+    hasCarrier,
+  }: {
+    PatPlanNum: number;
+    title: string;
+    hasCarrier: boolean;
+  }): Promise<Ended> => {
     const question = {
-      title: `Drop ${title}?`,
-      text: "Drop a plan when a patient changes carriers or is no longer covered. This does not delete the plan.",
+      title: `Drop ${title || "this insurance"}?`,
+      text: `${hasCarrier ? "" : noCarrier}Drop a plan when a patient changes carriers or is no longer covered. This does not delete the plan.`,
       yes: "Drop",
     };
     if (!(await ask({ ...question, isDanger: true }))) return "";
     try {
       const { etag } = await read("getPatPlan", { Path: { PatPlanNum } });
       const gone = await save({ Path: { PatPlanNum } }, { etag, screens: screens() });
-      return gone.ok ? undefined : faultText(gone.error);
+      return gone.ok || isGone(gone.error) ? undefined : faultText(gone.error);
     } catch (error) {
-      return faultText(error);
+      return isGone(error) ? undefined : faultText(error);
     }
   };
   return { drop, isSaving };
@@ -59,15 +70,15 @@ export function useDeletePlan() {
         if (!(await ask({ title: "Delete the subscription?", text, yes: "Delete", isDanger: true }))) return "";
         const { etag } = await read("getInsSub", { Path: { InsSubNum } });
         const gone = await removeSub.save({ Path: { InsSubNum }, Query: { PatNum } }, { etag, screens });
-        return gone.ok ? undefined : faultText(gone.error);
+        return gone.ok || isGone(gone.error) ? undefined : faultText(gone.error);
       }
       const text = `${begin}The plan goes with its benefits, and nobody is covered by it any more.`;
       if (!(await ask({ title: "Delete Plan?", text, yes: "Delete", isDanger: true }))) return "";
       const { etag } = await read("getInsPlan", { Path: { PlanNum } });
       const gone = await removePlan.save({ Path: { PlanNum }, Query: { PatNum } }, { etag, screens });
-      return gone.ok ? undefined : faultText(gone.error);
+      return gone.ok || isGone(gone.error) ? undefined : faultText(gone.error);
     } catch (error) {
-      return faultText(error);
+      return isGone(error) ? undefined : faultText(error);
     }
   };
   return { deleteIt, isSaving: removePlan.isSaving || removeSub.isSaving };

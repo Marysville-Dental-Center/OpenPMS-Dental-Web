@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One insurance plan, and the patient's coverage by it when it was opened from there.
 import { useLocation } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAutomations } from "../../../app/automations/useAutomations";
 import type { PageProps } from "../../../app/built";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { isPrefOn } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
+import { useSidePanel } from "../../../app/panel";
 import { addressFor } from "../../../app/places";
 import { useRights } from "../../../app/rights";
 import { useWhose } from "../../../app/whose";
@@ -15,6 +17,7 @@ import { Button } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
 import { RadioField } from "../../../ui/Field";
+import { useKeys } from "../../../ui/keys";
 import { Mark } from "../../../ui/Mark";
 import { MenuButton } from "../../../ui/Menu";
 import { Empty, Failed, Loading } from "../../../ui/States";
@@ -50,25 +53,45 @@ const title = "Insurance plan";
 export default function InsurancePlanPage({ number }: PageProps) {
   const search = useLocation({ select: (location) => location.searchStr });
   const beside = besideIn(search);
+  const familyScreen = useFamilyScreen();
+  // Here, as the plan may get another address with the save.
+  const automations = useAutomations({ screens: familyScreen, readAgain: () => {} });
   if (!number)
     return (
-      <>
+      <div className={styles.whole}>
         <PageHead title={title} />
         <Empty title="No plan">
           <p>A plan is opened from the insurance of a patient.</p>
         </Empty>
-      </>
+      </div>
     );
-  return <Reading key={`${number} ${beside.PatPlanNum} ${beside.InsSubNum}`} PlanNum={number} beside={beside} />;
+  return (
+    <div className={styles.whole}>
+      <Reading
+        key={`${number} ${beside.PatPlanNum} ${beside.InsSubNum}`}
+        PlanNum={number}
+        beside={beside}
+        onBillingType={(PatNum) => void automations.run(PatNum, [{ Trigger: "BillingTypeSet" }])}
+      />
+      {automations.dialog}
+    </div>
+  );
 }
 
-function Reading({ PlanNum, beside }: { PlanNum: number; beside: Beside }) {
+interface Which {
+  PlanNum: number;
+  beside: Beside;
+  /** The save has given the patient the billing type of the plan. */
+  onBillingType: (PatNum: number) => void;
+}
+
+function Reading({ PlanNum, beside, onBillingType }: Which) {
   const { lists, error, refetch } = usePlanLists();
   const read = useApi("getInsPlanEdit", readOf(PlanNum, beside));
   useTakeBack(beside.PatPlanNum);
   useWhose(read.data?.data.PatPlan?.PatNum, "family");
   // After it was dropped or deleted there is no answer any more; until the page is left, what was there stays.
-  if (lists && read.data) return <Plan {...{ beside, lists }} read={read.data} />;
+  if (lists && read.data) return <Plan {...{ beside, lists, onBillingType }} read={read.data} />;
   const trouble = error ?? read.error;
   const retry = () => {
     refetch();
@@ -100,13 +123,14 @@ const sections = [
 ] as const;
 type Section = (typeof sections)[number];
 
-function Plan({ read, beside, lists }: { read: Read; beside: Beside; lists: PlanLists }) {
+function Plan({ read, beside, lists, onBillingType }: Omit<Which, "PlanNum"> & { read: Read; lists: PlanLists }) {
   // As it was when the page was opened: once saved it is a coverage as any other.
   const [made, setMade] = useState(() => madeNow(beside.PatPlanNum));
   const form = usePlan({ read, beside, made, lists });
   const { edit, opened, draft, fault, isUnsaved } = form;
   const { missing } = useRights();
   const ask = useAsk();
+  const { close } = useSidePanel();
   const tell = useTell();
   const familyScreen = useFamilyScreen();
   const { drop, isSaving: isDropping } = useDropCoverage(familyScreen);
@@ -139,6 +163,7 @@ function Plan({ read, beside, lists }: { read: Read; beside: Beside; lists: Plan
     ].filter(Boolean);
     tell({ kind: saved.Warnings.length > 0 ? "warning" : "done", text: told.join("\n") || "Saved." });
     const PlanNum = saved.Edit.Plan.PlanNum ?? opened.PlanNum;
+    if (saved.SetBillingType && PatNum !== null) onBillingType(PatNum);
     if (PlanNum !== read.data.Plan.PlanNum) goTo(planAddress(PlanNum, beside), { isInstead: true });
   };
   const leaveAfter = (trouble: string | undefined, text: string) => {
@@ -148,14 +173,16 @@ function Plan({ read, beside, lists }: { read: Read; beside: Beside; lists: Plan
     tell({ kind: "done", text });
     goTo(back);
   };
-  /** A new one that is given up goes by itself when the page is left. */
+  /** A new one that is given up goes by itself when the page is left, unless it may be saved already. */
   const giveUp = () => goTo(back);
+  const isInDoubt = () => madeNow(opened.PatPlanNum).isInDoubt === true;
   const dropIt = async () => {
-    if (made.isNewCoverage || opened.PatPlanNum === null) return giveUp();
-    leaveAfter(await drop({ PatPlanNum: opened.PatPlanNum, title: name }), "Dropped.");
+    if ((made.isNewCoverage && !isInDoubt()) || opened.PatPlanNum === null) return giveUp();
+    const hasCarrier = Boolean(edit.Carrier);
+    leaveAfter(await drop({ PatPlanNum: opened.PatPlanNum, title: name, hasCarrier }), "Dropped.");
   };
   const deletePlan = async () => {
-    if (made.isNewPlan) return giveUp();
+    if (made.isNewPlan && !isInDoubt()) return giveUp();
     leaveAfter(await deleteIt(edit), "Deleted.");
   };
   const pick = async ({ PlanNum }: { PlanNum: number }) => {
@@ -164,6 +191,7 @@ function Plan({ read, beside, lists }: { read: Read; beside: Beside; lists: Plan
     if (!made.isNewPlan && !(await ask({ title: "Use this plan?", text, yes: "Use this plan", isCareful: true })))
       return;
     const trouble = await form.pickPlan(PlanNum);
+    close();
     if (trouble) form.setFault(trouble);
     setPicking(false);
   };
@@ -171,8 +199,17 @@ function Plan({ read, beside, lists }: { read: Read; beside: Beside; lists: Plan
     const text = "The fields of the plan begin empty. Nothing is stored before you save.";
     if (!made.isNewPlan && !(await ask({ title: "Blank Plan?", text, yes: "Blank Plan", isCareful: true }))) return;
     form.startOver();
+    close();
     setPicking(false);
   };
+  // An address from before: the coverage has another plan since. A save from here would move it back.
+  const own = isUnsaved ? undefined : edit.InsSub?.PlanNum;
+  const isElsewhere = Boolean(own) && own !== opened.PlanNum;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once for each plan that it is on
+  useEffect(() => {
+    if (own && isElsewhere) goTo(planAddress(own, beside), { isInstead: true });
+  }, [own, isElsewhere]);
+  useKeys(isPicking ? [] : [{ keys: "Ctrl+S", does: "Save", run: () => void save() }]);
   const mayPick = made.isNewPlan ? undefined : missing("InsPlanPickListExisting").needs;
   const coverage = {
     PlanNum: opened.PlanNum,
@@ -180,6 +217,7 @@ function Plan({ read, beside, lists }: { read: Read; beside: Beside; lists: Plan
     InsSubNum: edit.InsSub?.InsSubNum ?? 0,
   };
 
+  if (isElsewhere) return <Loading />;
   return (
     <>
       <PageHead
@@ -248,15 +286,17 @@ function Plan({ read, beside, lists }: { read: Read; beside: Beside; lists: Plan
               </Bar>
             )}
             {!mayNotEdit && edit.InsSub && others > 0 && (
-              <RadioField
-                label="What a change of the plan is for"
-                value={form.forAll ? "all" : "new"}
-                choices={[
-                  { value: "all", text: "Change Plan for all subscribers" },
-                  { value: "new", text: "Create new Plan if needed" },
-                ]}
-                onChange={(value) => form.setForAll(value === "all")}
-              />
+              <div className={styles.choice}>
+                <RadioField
+                  label="What a change of the plan is for"
+                  value={form.forAll ? "all" : "new"}
+                  choices={[
+                    { value: "all", text: "Change Plan for all subscribers" },
+                    { value: "new", text: "Create new Plan if needed" },
+                  ]}
+                  onChange={(value) => form.setForAll(value === "all")}
+                />
+              </div>
             )}
             {at === "Plan" && (
               <>

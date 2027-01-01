@@ -4,6 +4,8 @@ import { useState } from "react";
 import { ask as read } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { isPrefOn } from "../../../app/lists";
+import { PatientField } from "../../../app/PatientField";
+import { usePatients } from "../../../app/patient";
 import { useRights } from "../../../app/rights";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
@@ -31,23 +33,30 @@ const relations: readonly Schemas["Relat"][] = [
   "LifePartner",
   "Dependent",
 ];
+const none: readonly number[] = [];
 const upTo = (most: number) => Array.from({ length: most }, (_, at) => ({ value: at + 1, text: String(at + 1) }));
 
-/** Who the chosen subscriber is: one of the family that came with the plan, or the stored one. */
-const subscriberOf = ({ edit, draft }: PlanForm): string => {
-  const person = edit.SubscriberFamily.find((one) => one.PatNum === draft.Sub.Subscriber) ?? edit.Subscriber;
-  return person ? nameFL(person) : "";
-};
+/** Who the chosen subscriber is: one of the family that came with the plan, the stored one, or anybody else, who is read. */
+function useSubscriberName({ edit, draft }: PlanForm): string {
+  const { Subscriber } = draft.Sub;
+  const person = [...edit.SubscriberFamily, ...(edit.Subscriber ? [edit.Subscriber] : [])].find(
+    (one) => one.PatNum === Subscriber,
+  );
+  const { rows } = usePatients(person || Subscriber === null ? none : [Subscriber]);
+  const other = person ?? rows?.find((one) => one.PatNum === Subscriber);
+  return other ? nameFL(other) : "";
+}
 
 export function CoverageCard({ form, entries }: { form: PlanForm; entries: MenuEntries }) {
   const { edit, opened, draft } = form;
   const [isOpen, setOpen] = useState(opened.isNewCoverage);
   const title = edit.Patient ? nameFL(edit.Patient) : "Subscriber";
   const { Sub, Pat } = draft;
+  const subscriber = useSubscriberName(form);
   // What a save asks for stands in the fields.
   const isShown = isOpen || (form.fault !== null && /^(Subscriber ID|Relationship)/.test(form.fault));
   const facts = [
-    { name: "Subscriber", value: subscriberOf(form) },
+    { name: "Subscriber", value: subscriber },
     { name: "Subscriber ID", value: Sub.SubscriberID },
     {
       name: "Effective Dates",
@@ -160,6 +169,8 @@ function SubscriberField({ form }: { form: PlanForm }) {
   const { missing } = useRights();
   const ask = useAsk();
   const [isOpen, setOpen] = useState(false);
+  const [isOther, setOther] = useState(false);
+  const name = useSubscriberName(form);
   const [isReading, setReading] = useState(false);
   const [trouble, setTrouble] = useState<string | null>(null);
   const InsSubNum = edit.InsSub?.InsSubNum ?? 0;
@@ -189,37 +200,48 @@ function SubscriberField({ form }: { form: PlanForm }) {
     });
     if (isYes) setOpen(true);
   };
+  const choose = (Subscriber: number | null) =>
+    change((now) => {
+      if (Subscriber === null || Subscriber === now.Sub.Subscriber) return now;
+      // The ID belongs to the person: back at the stored one, the stored ID is right again.
+      const isStored = Subscriber === edit.InsSub?.Subscriber;
+      return {
+        ...now,
+        Sub: { ...now.Sub, Subscriber, SubscriberID: (isStored && edit.InsSub?.SubscriberID) || "" },
+      };
+    });
   if (isOpen)
-    return (
-      <ChoiceField
+    return isOther ? (
+      <PatientField
         label="Subscriber"
+        hint="The ID belongs to the person, so enter the new one."
         value={draft.Sub.Subscriber}
-        choices={edit.SubscriberFamily.map((one) => ({ value: one.PatNum, text: nameFL(one) }))}
-        hint="The family of the subscriber. The ID belongs to the person, so enter the new one."
-        onChange={(Subscriber) =>
-          change((now) => ({
-            ...now,
-            Sub: {
-              ...now.Sub,
-              Subscriber,
-              SubscriberID: Subscriber === now.Sub.Subscriber ? now.Sub.SubscriberID : "",
-            },
-          }))
-        }
+        onChange={choose}
       />
+    ) : (
+      <div>
+        <ChoiceField
+          label="Subscriber"
+          value={draft.Sub.Subscriber}
+          choices={edit.SubscriberFamily.map((one) => ({ value: one.PatNum, text: nameFL(one) }))}
+          hint="The family of the subscriber. The ID belongs to the person, so enter the new one."
+          onChange={choose}
+        />
+        <Button kind="subtle" onPress={() => setOther(true)}>
+          More patients
+        </Button>
+      </div>
     );
   return (
     <>
       <div className={styles.line}>
         <div>
           <span className={styles.quiet}>Subscriber</span>
-          <span>{subscriberOf(form)}</span>
+          <span>{name}</span>
         </div>
-        {edit.SubscriberFamily.length > 1 && (
-          <Button kind="subtle" busy={isReading} {...missing("InsPlanChangeSubsc")} onPress={() => void begin()}>
-            Change
-          </Button>
-        )}
+        <Button kind="subtle" busy={isReading} {...missing("InsPlanChangeSubsc")} onPress={() => void begin()}>
+          Change
+        </Button>
       </div>
       {trouble && <Bar kind="warning">{trouble}</Bar>}
     </>

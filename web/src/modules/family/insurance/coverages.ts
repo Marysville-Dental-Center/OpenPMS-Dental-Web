@@ -21,6 +21,8 @@ export interface Coverage {
   PlanNum: number;
   InsSubNum: number;
   title: string;
+  /** Without one somebody is probably making it right now. */
+  hasCarrier: boolean;
   marks: readonly string[];
   facts: readonly Line[];
   /** "Calendar Year" or when the service year begins. */
@@ -84,6 +86,7 @@ export function coveragesOf(
       PlanNum: InsPlan.PlanNum ?? 0,
       InsSubNum: InsSub.InsSubNum ?? 0,
       title: InsPlan.GroupName || Carrier.CarrierName || "",
+      hasCarrier: Boolean(Carrier.CarrierNum),
       marks: [names[at] ?? "", PatPlan.IsPending ? "Pending" : "", item?.IsTerminated ? "Ended" : ""].filter(Boolean),
       facts: lines((row) => !isBenefit(row) && !isHistory(row) && !apart.has(row.key)),
       period: rows.find((row) => row.key === "Benefit Period")?.values[column] ?? "",

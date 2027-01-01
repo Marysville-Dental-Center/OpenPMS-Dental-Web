@@ -37,7 +37,7 @@ export function AuditTrail({ PlanNum }: { PlanNum: number }) {
     {
       id: "date",
       head: "Log Date",
-      width: 150,
+      width: 184,
       text: ({ change }) => dateTime(change.DateTStamp),
       sortBy: ({ change }) => change.DateTStamp,
     },

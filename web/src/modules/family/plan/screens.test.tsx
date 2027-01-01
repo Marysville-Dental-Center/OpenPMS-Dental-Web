@@ -197,9 +197,10 @@ test("only what was typed is saved, for all subscribers as the practice has it, 
 });
 
 test("a plan of their own gets its address", async () => {
+  const now = editOf({ Plan: planOf(77, "Own"), InsSub: { ...editOf().InsSub, PlanNum: 77 } });
   others["POST /insplans/Save"] = (say) =>
-    say(200, { Edit: editOf({ Plan: planOf(77, "Own") }), Written: "InsertCopy", PatNumsRecomputed: [], Warnings: [] });
-  others["GET /insplans/77/Edit"] = (say) => say(200, editOf({ Plan: planOf(77, "Own") }));
+    say(200, { Edit: now, Written: "InsertCopy", PatNumsRecomputed: [], Warnings: [] });
+  others["GET /insplans/77/Edit"] = (say) => say(200, now);
   open();
   fireEvent.click(await screen.findByRole("radio", { name: "Create new Plan if needed" }));
   await type("Group Name", "Own");
@@ -572,4 +573,189 @@ test("without a benefit note of their own, one of another subscriber can be read
   const note = await field("Benefit notes of another subscriber");
   expect([note.value, note.readOnly]).toEqual(["Imported note", true]);
   expect(sent("GET /insplans/5/BenefitNotes")[0]?.query.get("ExceptInsSubNum")).toBe("3");
+});
+
+// ---- After a lost answer, and beside a colleague ----
+
+const lost = () => {
+  throw new TypeError("Failed to fetch");
+};
+const isNew = () => {
+  edit = editOf({ Plan: { PlanNum: 5 }, Carrier: null, EmployerName: "", OtherSubscriptionCount: 0 });
+  noteMade(9, { isNewPlan: true, given: { Relationship: "Child", Ordinal: 1 } });
+};
+
+test("new insurance whose save got no answer is never taken back: it may be saved", async () => {
+  isNew();
+  others["POST /insplans/Save"] = lost;
+  open();
+  await typeCarrier("Brand New");
+  await press("Save");
+  expect(await screen.findByText(/It may have been saved/)).toBeTruthy();
+  await press("Save");
+  const [first, second] = [sent("POST /insplans/Save")[0], await saved(2)];
+  expect(second.headers.get("Idempotency-Key")).toBe(first?.headers.get("Idempotency-Key"));
+  fireEvent.click(await screen.findByRole("link", { name: "Insurance of Anna Sample" }));
+  await answer("Leave without saving");
+  await waitFor(() => expect(window.location.pathname).toBe("/patients/912/insurance"));
+  expect(await screen.findByText(/Nobody knows yet whether the new insurance was saved/)).toBeTruthy();
+  expect(sent("POST /patplans/9/CancelNew")).toEqual([]);
+});
+
+test("a plan that nobody else had when it was opened is never changed for somebody who came since", async () => {
+  edit = editOf({ OtherSubscriptionCount: 0, OtherSubscribers: { Count: 0, Items: [], HasMore: false } });
+  open();
+  await type("Group Num", "1002");
+  await press("Save");
+  expect((await saved()).body).toMatchObject({ ForAll: false });
+});
+
+test("benefits that a colleague has added or changed meanwhile stay, beside one's own", async () => {
+  let version = 1;
+  withCategories();
+  const own = { ...crowns, BenefitNum: 2 };
+  const diagnostic = { ...crowns, BenefitNum: 4, CovCatNum: 2, Percent: 100 };
+  const theirs = [max, { ...diagnostic, Percent: 90 }, own, { ...crowns, BenefitNum: 7, CovCatNum: 7, Percent: 70 }];
+  others["GET /insplans/5/Edit"] = (say) =>
+    say(200, editOf({ Benefits: version === 1 ? [max, diagnostic, own] : theirs }), `"${version}"`);
+  others["POST /insplans/Save"] = (say) => {
+    version = 2;
+    return say(412, { title: "Changed", status: 412, code: "precondition_failed" });
+  };
+  open();
+  await press("Benefits");
+  await type("Crowns, percent", "60");
+  await press("Save");
+  expect(await screen.findByText(/^Somebody else has changed this meanwhile/)).toBeTruthy();
+  await press("Save");
+  const { Benefits } = (await saved(2)).body as { Benefits: { BenefitNum: number; Percent: number | null }[] };
+  expect(Benefits.map((one) => [one.BenefitNum, one.Percent])).toEqual([
+    [1, null],
+    [4, 90],
+    [2, 60],
+    [7, 70],
+  ]);
+});
+
+test("a coverage that is on another plan by now isn't moved back by a save", async () => {
+  let isMoved = false;
+  const { InsSub } = editOf();
+  others["GET /insplans/5/Edit"] = (say) =>
+    say(200, editOf(isMoved ? { InsSub: { ...InsSub, PlanNum: 77 } } : {}), isMoved ? '"2"' : '"1"');
+  others["POST /insplans/Save"] = (say) => {
+    isMoved = true;
+    return say(412, { title: "Changed", status: 412, code: "precondition_failed" });
+  };
+  open();
+  await type("Group Num", "1002");
+  await press("Save");
+  expect(await screen.findByText(/is on another plan by now/)).toBeTruthy();
+  await press("Save");
+  expect((await saved(2)).headers.get("If-Match")).toBe('"1"');
+});
+
+test("an old address of a coverage that has another plan since leads to that plan", async () => {
+  const { InsSub } = editOf();
+  const now = editOf({ Plan: planOf(77, "Own"), InsSub: { ...InsSub, PlanNum: 77 } });
+  others["GET /insplans/5/Edit"] = (say) => say(200, editOf({ InsSub: { ...InsSub, PlanNum: 77 } }));
+  others["GET /insplans/77/Edit"] = (say) => say(200, now);
+  open();
+  expect(await screen.findByRole("heading", { name: "Own", level: 1 })).toBeTruthy();
+  expect(window.location.pathname + window.location.search).toBe("/insurance/plans/77?patplan=9");
+});
+
+test("what is typed while a save is under way stays", async () => {
+  let arrive = () => {};
+  const arrived = new Promise<void>((done) => {
+    arrive = done;
+  });
+  others["POST /insplans/Save"] = (say) =>
+    arrived.then(() =>
+      say(200, {
+        Edit: editOf({ Plan: planOf(5, "Sample PPO", { GroupNum: "1002" }) }),
+        Written: "Update",
+        PatNumsRecomputed: [],
+        Warnings: [],
+      }),
+    ) as unknown as Response;
+  open();
+  await type("Group Num", "1002");
+  await press("Save");
+  await saved();
+  await type("Plan Note", "Typed meanwhile");
+  arrive();
+  expect(await screen.findByText("Saved.")).toBeTruthy();
+  expect((await field("Plan Note")).value).toBe("Typed meanwhile");
+  expect((await field("Group Num")).value).toBe("1002");
+});
+
+test("a drop whose answer was lost can be pressed again, and one that is done is done", async () => {
+  others["DELETE /patplans/9"] = lost;
+  open();
+  await more(/^More for Anna/, "Drop");
+  await answer("Drop");
+  expect(await screen.findByText(/It may have been saved/)).toBeTruthy();
+  others["GET /patplans/9"] = (say) => say(404, { title: "Not found", status: 404, code: "not_found" });
+  await more(/^More for Anna/, "Drop");
+  await answer("Drop");
+  await waitFor(() => expect(window.location.pathname).toBe("/patients/912/insurance"));
+  expect(sent("DELETE /patplans/9")).toHaveLength(1);
+});
+
+test("without Carrier Edit a carrier is only picked, and the permission is named", async () => {
+  granted = granted.filter((one) => one !== "CarrierEdit");
+  open();
+  expect(await screen.findByText(/"Carrier Edit"/)).toBeTruthy();
+  expect((await field("Phone")).readOnly).toBe(true);
+  fireEvent.click(await screen.findByRole("combobox", { name: "Carrier" }));
+  fireEvent.click(await screen.findByRole("option", { name: /Test Mutual/ }));
+  await press("Save");
+  expect((await saved()).body).toMatchObject({ Plan: { CarrierNum: 3 } });
+});
+
+test("another subscriber may be anybody, not only one of the family", async () => {
+  others["GET /inssubs/3/Use"] = (say) =>
+    say(200, { ClaimCount: 0, ClaimProcCount: 0, EtransCount: 0, PayPlanCount: 0, StopsChange: false });
+  edit = editOf({ SubscriberFamily: [names(913, "Ben")] });
+  open();
+  await press("Edit");
+  await press("Change");
+  await answer("Change");
+  await press("More patients");
+  expect(await screen.findByRole("combobox", { name: /^Subscriber/ })).toBeTruthy();
+});
+
+test("a plan that sets the patient's billing type sets off what the practice has for that", async () => {
+  rows.Automations = [
+    { AutomationNum: 1, Autotrigger: "BillingTypeSet", AutoAction: "PopUp", MessageContent: "Ask for the card." },
+  ] as never;
+  others["GET /automations/Due"] = (say) => say(200, { Items: [] });
+  others["POST /insplans/Save"] = (say) =>
+    say(200, { Edit: edit, Written: "Update", PatNumsRecomputed: [912], SetBillingType: 7, Warnings: [] });
+  open();
+  await type("Group Num", "1002");
+  await press("Save");
+  expect(await screen.findByText(/set the patient's billing type to Sample billing/)).toBeTruthy();
+  await waitFor(() => expect(asked.some((one) => /automations/i.test(one.name))).toBe(true));
+});
+
+test("a benefit opens beside the plan: nobody is asked about what is typed there, and it finds its row also after a change of the list", async () => {
+  await openBenefits([max, crowns, exclusion]);
+  await type("Crowns, percent", "60");
+  fireEvent.doubleClick(await screen.findByText("Exclusions"));
+  expect(await screen.findByRole("complementary", { name: "Edit benefit" })).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  // The one before it goes meanwhile, so the rows move up.
+  await type("Crowns, percent", "");
+  await choose("Type", "CoInsurance");
+  await type("Percent", "20");
+  await expectNoAxeFaults();
+  await press("OK");
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Edit benefit" })).toBeNull());
+  await press("Save");
+  const { Benefits } = (await saved()).body as { Benefits: { BenefitNum: number; Percent: number | null }[] };
+  expect(Benefits.map((one) => [one.BenefitNum, one.Percent])).toEqual([
+    [1, null],
+    [3, 20],
+  ]);
 });

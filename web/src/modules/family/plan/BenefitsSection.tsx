@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The benefits of a plan: a box for each common one, lines for frequencies and ages, and the rest as rows; or everything as rows.
 import { useState } from "react";
+import { useSidePanel } from "../../../app/panel";
 import { rangeShown } from "../../../app/teeth";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
@@ -29,6 +30,7 @@ import {
   newFrequency,
   notSimple,
   otherRows,
+  placeOf,
   put,
   quickGroups,
   type Row,
@@ -71,8 +73,7 @@ export function BenefitsSection({ form, readOnly }: Given) {
   const { Benefits, Plan } = draft;
   const why = notSimple(Benefits, lists, lists.Prefs);
   const [wantsAll, setWantsAll] = useState(false);
-  /** The benefit that is open: its place in the list, or a new one. */
-  const [open, setOpen] = useState<number | "new" | null>(null);
+  const { open, close } = useSidePanel();
   const ask = useAsk();
   const isAll = wantsAll || why !== undefined;
   const changeBenefits: Change = (next) => change((now) => ({ ...now, Benefits: next(now.Benefits) }));
@@ -80,7 +81,6 @@ export function BenefitsSection({ form, readOnly }: Given) {
     change((now) => ({ ...now, Plan: { ...now.Plan, MonthRenew }, Benefits: inYear(now.Benefits, MonthRenew) }));
   const rows = isAll ? shownRows(Benefits, lists) : otherRows(Benefits, lists);
   const patient = edit.Patient ? nameFL(edit.Patient) : undefined;
-  const opened = typeof open === "number" ? Benefits[open] : undefined;
   const [general] = lists.CovCats.filter((one) => !one.IsHidden).toSorted(
     (one, other) => one.CovOrder - other.CovOrder,
   );
@@ -90,16 +90,32 @@ export function BenefitsSection({ form, readOnly }: Given) {
     TimePeriod: Plan.MonthRenew === 0 ? "CalendarYear" : "ServiceYear",
     CovCatNum: general?.CovCatNum ?? null,
   };
-  const deleteIt = async (at: number) => {
+  const deleteIt = async (one: Benefit) => {
     const question = {
       title: "Delete this benefit?",
       text: "It is gone for good once the plan is saved.",
       yes: "Delete",
     };
     if (!(await ask({ ...question, isDanger: true }))) return;
-    changeBenefits((all) => put(all, at, null));
-    setOpen(null);
+    changeBenefits((all) => put(all, placeOf(one, all), null));
+    close();
   };
+  /** Beside the list. `null`: a new one. */
+  const openBenefit = (one: Benefit | null) =>
+    void open(
+      <EditBenefit
+        benefit={one ?? fresh}
+        lists={lists}
+        patient={patient}
+        onDone={(next) => {
+          changeBenefits((all) => put(all, one && placeOf(one, all), next));
+          close();
+        }}
+        onCancel={close}
+        onDelete={one ? () => void deleteIt(one) : undefined}
+      />,
+      { keepsPage: true, name: `benefit ${one ? (one.BenefitNum ?? JSON.stringify(one)) : "new"}` },
+    );
   return (
     <>
       <Card title="Benefit Year" icon="appointments">
@@ -136,10 +152,7 @@ export function BenefitsSection({ form, readOnly }: Given) {
                 { value: "simple", text: "Simplified View" },
                 { value: "all", text: "All rows" },
               ]}
-              onChange={(value) => {
-                setOpen(null);
-                setWantsAll(value === "all");
-              }}
+              onChange={(value) => setWantsAll(value === "all")}
             />
           )}
         </div>
@@ -157,27 +170,13 @@ export function BenefitsSection({ form, readOnly }: Given) {
           </div>
         </div>
       )}
-      {(opened || open === "new") && (
-        <EditBenefit
-          key={open}
-          benefit={opened ?? fresh}
-          lists={lists}
-          patient={patient}
-          onDone={(next) => {
-            changeBenefits((all) => put(all, open === "new" ? null : open, next));
-            setOpen(null);
-          }}
-          onCancel={() => setOpen(null)}
-          onDelete={typeof open === "number" ? () => void deleteIt(open) : undefined}
-        />
-      )}
       <Card
         title={isAll ? "Benefits" : "Other Benefits"}
         icon="insurance"
         isFlush
         actions={
           !readOnly && (
-            <Button icon="add" onPress={() => setOpen("new")}>
+            <Button icon="add" onPress={() => openBenefit(null)}>
               Add
             </Button>
           )
@@ -191,12 +190,12 @@ export function BenefitsSection({ form, readOnly }: Given) {
             rowKey={(one) => one.at}
             selection="one"
             {...(!readOnly && {
-              onOpen: ({ at }: Row) => setOpen(at),
+              onOpen: ({ benefit }: Row) => openBenefit(benefit),
               menu: ([one]: readonly Row[]) =>
                 one
                   ? [
-                      { text: "Edit benefit", onSelect: () => setOpen(one.at) },
-                      { text: "Delete", isDanger: true, onSelect: () => void deleteIt(one.at) },
+                      { text: "Edit benefit", onSelect: () => openBenefit(one.benefit) },
+                      { text: "Delete", isDanger: true, onSelect: () => void deleteIt(one.benefit) },
                     ]
                   : [],
             })}

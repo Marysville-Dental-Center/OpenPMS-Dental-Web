@@ -113,7 +113,7 @@ const planOf = (plan: Schemas["InsPlan"]): PlanFields => ({
   PerVisitInsAmount: plan.PerVisitInsAmount ?? 0,
 });
 
-const isFixedSchedule = (FeeSchedNum: number | null, schedules: readonly ListRows["FeeScheds"][]): boolean =>
+export const isFixedSchedule = (FeeSchedNum: number | null, schedules: readonly ListRows["FeeScheds"][]): boolean =>
   schedules.some((one) => one.FeeSchedNum === FeeSchedNum && one.FeeSchedType === "FixedBenefit");
 
 export const draftOf = (edit: Edit, schedules: readonly ListRows["FeeScheds"][]): Draft => {
@@ -253,14 +253,14 @@ export const chooseFeeSchedule = (draft: Draft, FeeSched: number | null): Draft 
   Plan: { ...draft.Plan, FeeSched, ...(draft.Plan.PlanType === "" && { IsBlueBookEnabled: FeeSched === null }) },
 });
 
-/** The schedules of a kind, in the practice's order; a hidden one only when the plan has it. */
+/** The schedules of a kind, in the practice's order. What the plan has is there in any case, also a hidden one and one of another kind. */
 export const schedulesOf = (
   schedules: readonly ListRows["FeeScheds"][],
   kinds: readonly Schemas["FeeScheduleType"][],
   now: number | null,
 ): readonly { value: number; text: string }[] =>
   schedules
-    .filter((one) => kinds.includes(one.FeeSchedType) && (!one.IsHidden || one.FeeSchedNum === now))
+    .filter((one) => (kinds.includes(one.FeeSchedType) && !one.IsHidden) || one.FeeSchedNum === now)
     .toSorted((one, other) => one.ItemOrder - other.ItemOrder)
     .map((one) => ({ value: one.FeeSchedNum, text: `${one.Description}${one.IsHidden ? " (hidden)" : ""}` }));
 
@@ -289,7 +289,13 @@ export function payersOf(
 // ---- Saving ----
 
 /** Why it isn't saved yet, in the order in which the Windows app looks. */
-export function faultOf(draft: Draft, opened: Opened, hasSub: boolean, hasFault: boolean): string | undefined {
+export function faultOf(
+  draft: Draft,
+  opened: Opened,
+  hasSub: boolean,
+  hasFault: boolean,
+  schedules: readonly ListRows["FeeScheds"][],
+): string | undefined {
   const { Plan, Sub, Pat, Carrier, isFixed } = draft;
   const flag = Plan.CanadianPlanFlag;
   const isCode = (text: string) => /^[A-Za-z0-9]{1,6}$/.test(text);
@@ -304,6 +310,8 @@ export function faultOf(draft: Draft, opened: Opened, hasSub: boolean, hasFault:
   if (opened.PatPlanNum !== null && !Pat.Relationship) return "Relationship to Subscriber is not allowed to be blank.";
   if (isFixed && !Plan.CopayFeeSched)
     return "Fixed Benefit insurance plans require a Fixed Benefit Amounts fee schedule to be selected.";
+  if (Plan.CopayFeeSched && isFixed !== isFixedSchedule(Plan.CopayFeeSched, schedules))
+    return `PPO Fixed Benefits Fee Schedules can only be assigned to PPO Fixed Benefits plan types. Please make a valid selection from ${isFixed ? "Fixed Benefit Amounts" : "Patient Co-pay Amounts"}, under Fee schedules.`;
   if (hasDoubles(draft.SubstitutionLinks))
     return "You have made a duplicate substitution code and need to fix this before continuing.";
   return undefined;
@@ -379,6 +387,37 @@ export function bodyOf(
   };
 }
 
+/**
+ * A list that is saved as a whole, row by row: what a colleague has added, changed or deleted stays so, and what was typed goes over it.
+ * `numberOf`: what tells the stored rows apart; a new one has none.
+ */
+function mergeRows<Row>(
+  mine: readonly Row[],
+  before: readonly Row[],
+  newer: readonly Row[],
+  numberOf: (row: Row) => number | null | undefined,
+): readonly Row[] {
+  const byNumber = (rows: readonly Row[]) => new Map(rows.map((one) => [numberOf(one), one]));
+  const [own, was, now] = [byNumber(mine), byNumber(before), byNumber(newer)];
+  const isOwn = (row: Row) => !isSame(row, was.get(numberOf(row)));
+  return [
+    ...newer.flatMap((theirs) => {
+      const number = numberOf(theirs);
+      const row = own.get(number);
+      // Mine was deleted, or it was never there.
+      if (row === undefined) return was.has(number) ? [] : [theirs];
+      return [isOwn(row) ? row : theirs];
+    }),
+    // New ones; and what was typed into one that a colleague has deleted is a new one.
+    ...mine.flatMap((row) => {
+      const number = numberOf(row);
+      // One that was sent with a save is among the newer ones, with its number.
+      if (!number) return before.some((one) => isSame(one, row)) ? [] : [row];
+      return now.has(number) || !isOwn(row) ? [] : [{ ...row, BenefitNum: undefined, SubstitutionLinkNum: undefined }];
+    }),
+  ];
+}
+
 /** What was typed over the stored one, put on a newer one: field by field, so that only what both have changed is the typed one. */
 export function mergeOf(draft: Draft, before: Draft, newer: Draft): Draft {
   const over = <T extends object>(now: T, was: T, next: T): T => ({ ...next, ...changed(now, was) });
@@ -388,6 +427,13 @@ export function mergeOf(draft: Draft, before: Draft, newer: Draft): Draft {
     Carrier: over(draft.Carrier, before.Carrier, newer.Carrier),
     Sub: over(draft.Sub, before.Sub, newer.Sub),
     Pat: over(draft.Pat, before.Pat, newer.Pat),
+    Benefits: mergeRows(draft.Benefits, before.Benefits, newer.Benefits, (one) => one.BenefitNum),
+    SubstitutionLinks: mergeRows(
+      draft.SubstitutionLinks,
+      before.SubstitutionLinks,
+      newer.SubstitutionLinks,
+      (one) => one.SubstitutionLinkNum,
+    ),
   };
 }
 

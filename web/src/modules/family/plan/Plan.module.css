@@ -1,5 +1,12 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
+/* The page with its margins. What is only read out is placed absolutely: it must stay in here and not make the window scroll. */
+.whole {
+  position: relative;
+  padding: 0 var(--page-side) var(--space-6);
+  container-type: inline-size;
+}
+
 /* ---- The page: the sections at the left, the plan, and the patient beside it ---- */
 
 .page,
@@ -59,6 +66,22 @@
   background: var(--accent-subtle);
   color: var(--accent-strong);
   font-weight: var(--bold);
+}
+
+/* ---- For whom a change is: above whatever is changed ---- */
+
+.choice {
+  padding: var(--space-3) 1.125rem;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+}
+
+.choice fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-6);
 }
 
 /* ---- Inside the cards ---- */
@@ -170,6 +193,11 @@
   font-size: var(--text-small);
 }
 
+/* Above the fields, which stand away from what is before them */
+.boxes thead th + th {
+  padding-left: var(--space-2);
+}
+
 .boxes td {
   width: 6.5rem;
   padding: var(--space-1) 0 var(--space-1) var(--space-2);
@@ -184,16 +212,6 @@
   display: grid;
   gap: var(--space-2);
   margin-bottom: var(--space-4);
-}
-
-.foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.last {
-  margin-left: auto;
 }
 
 .rows {

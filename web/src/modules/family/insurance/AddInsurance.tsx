@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { useTell } from "../../../app/notice";
+import { mayHaveGone } from "../../../app/open";
 import { PatientField } from "../../../app/PatientField";
 import { isCancelled, useSaveAsking } from "../../../app/questions";
 import { useSave } from "../../../app/saving";
@@ -18,16 +19,7 @@ import { relationship } from "../coverage";
 import { noteMade, planAddress } from "../plan/opened";
 import { useGoTo } from "../plan/useGoTo";
 import { nameFL } from "../words";
-import {
-  Cancel,
-  FamilyPanel,
-  faultText,
-  type Given,
-  NotNow,
-  type OfPatient,
-  type Option,
-  Options,
-} from "./FamilyPanel";
+import { FamilyPanel, faultText, type Given, NotNow, type OfPatient, type Option, Options } from "./FamilyPanel";
 
 export const relations: readonly Schemas["Relat"][] = [
   "Self",
@@ -98,6 +90,8 @@ function Form({ answer, onScreen, onClose }: Given) {
   const [relation, setRelation] = useState<Schemas["Relat"] | null>(null);
   const [order, setOrder] = useState(mine.length + 1);
   const [fault, setFault] = useState<string | null>(null);
+  /** Added already, and nobody knows whether its relationship and order were saved: the next Save goes on with it. */
+  const [begun, setBegun] = useState<{ InsSubNum: number; PlanNum: number; PatPlanNum: number; etag: string | null }>();
 
   const Subscriber = isSelf ? PatNum : isOther ? other : person;
   const { choices, own, plans } = usePlansOf(Subscriber);
@@ -124,7 +118,7 @@ function Form({ answer, onScreen, onClose }: Given) {
   const has = new Set(mine.map((one) => one.InsSub.InsSubNum));
   const options: Option<number>[] = (own ?? []).map((one) => {
     const plan = plans?.find((row) => row.PlanNum === one.PlanNum);
-    const isMine = has.has(one.InsSubNum);
+    const isMine = has.has(one.InsSubNum) && one.InsSubNum !== begun?.InsSubNum;
     return {
       value: one.InsSubNum,
       title: plan?.GroupName || one.CarrierName,
@@ -144,17 +138,22 @@ function Form({ answer, onScreen, onClose }: Given) {
     };
   });
 
+  const stop = (text: string) => {
+    setFault(text);
+    return false;
+  };
+  const notAdded = (error: unknown) => {
+    if (!mayHaveGone(error)) return stop(faultText(error));
+    onScreen.reread();
+    return stop(`${faultText(error)} Where it was added, it isn't complete yet: Save once more goes on with the same.`);
+  };
   const save = async () => {
-    const stop = (text: string) => {
-      setFault(text);
-      return false;
-    };
     if (Subscriber === null) return stop("Please pick a patient first.");
     if (chosen === null) return stop("Please select a plan first.");
     const Relationship = isSelf ? "Self" : relation;
     if (chosen === newPlan) {
       const made = await add.save({ Body: { PatNum, Subscriber } });
-      if (!made.ok) return stop(faultText(made.error));
+      if (!made.ok) return notAdded(made.error);
       const { Plan, PatPlan } = made.data;
       const PatPlanNum = PatPlan?.PatPlanNum ?? 0;
       noteMade(PatPlanNum, { isNewPlan: true, given: { Relationship, Ordinal: order } });
@@ -162,23 +161,35 @@ function Form({ answer, onScreen, onClose }: Given) {
       return true;
     }
     if (Relationship === null) return stop("Please select a relationship first.");
-    const added = await add.save({ Body: { PatNum, Subscriber, InsSubNum: chosen } });
-    if (!added.ok) return stop(faultText(added.error));
-    const { Plan, PatPlan } = added.data;
-    const PatPlanNum = PatPlan?.PatPlanNum ?? 0;
+    let now = begun?.InsSubNum === chosen ? begun : undefined;
+    const isGoingOn = now !== undefined;
+    if (!now) {
+      const added = await add.save({ Body: { PatNum, Subscriber, InsSubNum: chosen } });
+      if (!added.ok) return notAdded(added.error);
+      const { Plan, PatPlan } = added.data;
+      const numbers = { PlanNum: Plan.PlanNum ?? 0, PatPlanNum: PatPlan?.PatPlanNum ?? 0 };
+      now = { InsSubNum: chosen, ...numbers, etag: added.etag };
+    }
+    const { PlanNum, PatPlanNum, etag } = now;
     const body = {
-      PlanNum: Plan.PlanNum ?? 0,
+      PlanNum,
       PatPlanNum,
       IsNewPatPlan: true,
       PatPlan: { Relationship, Ordinal: order },
     };
-    const options = { etag: added.etag, screens: [onScreen.screen] };
+    const options = { etag, screens: [onScreen.screen] };
     const { saved } = await saveAsking((Answers) => finish.save({ Body: { ...body, Answers } }, options));
     if (saved.ok) {
       const { Warnings } = saved.data;
       if (Warnings.length > 0) tell({ kind: "warning", text: Warnings.join("\n") });
       onClose();
       return true;
+    }
+    // It may be complete, so it is neither taken back nor added once more.
+    if (isGoingOn || mayHaveGone(saved.error)) {
+      setBegun(now);
+      onScreen.reread();
+      return isCancelled(saved.error) ? false : stop(`${faultText(saved.error)} The insurance stands on the page.`);
     }
     // Nothing half done stays: the coverage goes again, as with Cancel in the Windows app.
     const undone = await takeBack.save({ Path: { PatPlanNum }, Body: {} }, { screens: [onScreen.screen] });
@@ -212,7 +223,6 @@ function Form({ answer, onScreen, onClose }: Given) {
       isSaving={add.isSaving || finish.isSaving || takeBack.isSaving}
       isUnsaved={isUnsaved}
       message={fault && <Bar kind="danger">{fault}</Bar>}
-      buttons={<Cancel onClose={onClose} />}
     >
       <Field label="Is this patient the subscriber?">
         {() => (

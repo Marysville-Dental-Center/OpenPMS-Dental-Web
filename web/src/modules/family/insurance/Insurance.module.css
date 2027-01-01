@@ -1,5 +1,12 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
+/* The page with its margins. What is only read out is placed absolutely: it must stay in here and not make the window scroll. */
+.whole {
+  position: relative;
+  padding: 0 var(--page-side) var(--space-6);
+  container-type: inline-size;
+}
+
 /* ---- The page: one plan with what belongs to it beside it, or the plans side by side ---- */
 
 .page,
@@ -31,7 +38,7 @@
   .facts dl {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--space-5);
+    column-gap: var(--space-6);
   }
 }
 
@@ -213,15 +220,11 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: var(--space-5);
+  gap: var(--space-6);
 }
 
 @container (min-width: 40rem) {
   .halves > div {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
-
-.right {
-  margin-left: auto;
 }

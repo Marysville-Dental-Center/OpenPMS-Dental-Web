@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A patient's discount plan: which one, from when to when, and the two notes. Dropping it may keep the note about the patient.
 import { useMemo, useState } from "react";
+import { ask } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
+import { mayHaveGone } from "../../../app/open";
 import { useUnsaved } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
@@ -17,15 +19,15 @@ import { Panel } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
 import { Empty, Loading } from "../../../ui/States";
 import type { OnScreen } from "../data";
+import { changedText, useDraft } from "../useDraft";
 import { feeSchedule } from "../words";
-import { Cancel, FamilyPanel, faultText, type Given, NotNow, type OfPatient } from "./FamilyPanel";
-import styles from "./Insurance.module.css";
+import { FamilyPanel, faultText, type Given, NotNow, type OfPatient } from "./FamilyPanel";
 
 const title = "Discount plan";
 
 /** Asks, and drops it. What comes back is what went wrong; nothing when it is dropped; `null` when somebody thought better of it. */
 export function useDropDiscountPlan(onScreen: OnScreen) {
-  const ask = useAsk();
+  const confirm = useAsk();
   const choose = useChoose();
   const { save, isSaving } = useSave("dropDiscountPlanSub");
   const drop = async (sub: Schemas["DiscountPlanSub"], SubNote: string): Promise<string | undefined | null> => {
@@ -41,7 +43,7 @@ export function useDropDiscountPlan(onScreen: OnScreen) {
             { value: "drop", label: "Drop without the note" },
           ],
         })
-      : (await ask({ ...question, yes: "Drop", isDanger: true }))
+      : (await confirm({ ...question, yes: "Drop", isDanger: true }))
         ? "drop"
         : null;
     if (answer === null) return null;
@@ -84,27 +86,42 @@ function Loaded(given: Given) {
   );
 }
 
+interface Entry {
+  DiscountPlanNum: number | null;
+  DateEffective: Day | null;
+  DateTerm: Day | null;
+  SubNote: string;
+}
+const entryOf = (sub: Schemas["DiscountPlanSub"] | null | undefined): Entry => ({
+  DiscountPlanNum: sub?.DiscountPlanNum ?? null,
+  DateEffective: sub?.DateEffective ?? null,
+  DateTerm: sub?.DateTerm ?? null,
+  SubNote: sub?.SubNote ?? "",
+});
+
+const versioned = (sub: Schemas["DiscountPlanSub"] | null | undefined) => ({
+  data: sub,
+  etag: JSON.stringify(entryOf(sub)),
+});
+
 function Form({ answer, lists, onScreen, onClose, plans }: Given & { plans: readonly Schemas["DiscountPlan"][] }) {
   const { PatNum, DiscountPlanSub: sub } = answer;
   const { missing } = useRights();
   const mayEditPlan = missing("InsPlanEdit");
   const { save, isSaving } = useSave("saveDiscountPlanSub");
   const { drop, isDropping } = useDropDiscountPlan(onScreen);
-  const first = sub?.DiscountPlanNum ?? answer.DiscountPlan?.DiscountPlanNum ?? null;
-  const [DiscountPlanNum, setPlan] = useState<number | null>(first);
-  const [from, setFrom] = useState<Day | null>(sub?.DateEffective ?? null);
-  const [to, setTo] = useState<Day | null>(sub?.DateTerm ?? null);
-  const [SubNote, setSubNote] = useState(sub?.SubNote ?? "");
+  const [first] = useState(sub?.DiscountPlanNum ?? null);
+  const form = useDraft(versioned(sub), entryOf);
+  const { DiscountPlanNum, DateEffective, DateTerm, SubNote } = form.draft;
   /** Of the chosen plan, once it was changed. */
   const [typedNote, setTypedNote] = useState<string | null>(null);
   const [wrong, setWrong] = useState({ from: false, to: false });
-  const [isChanged, setChanged] = useState(false);
   const [fault, setFault] = useState<string | null>(null);
-  useUnsaved(isChanged);
-  const change = (what: () => void) => {
+  const isUnsaved = form.isUnsaved || typedNote !== null || wrong.from || wrong.to;
+  useUnsaved(isUnsaved);
+  const change = (part: Partial<Entry>) => {
     setFault(null);
-    setChanged(true);
-    what();
+    form.setDraft((now) => ({ ...now, ...part }));
   };
   const plan = plans.find((one) => one.DiscountPlanNum === DiscountPlanNum);
   const PlanNote = plan?.PlanNote ?? "";
@@ -122,20 +139,35 @@ function Form({ answer, lists, onScreen, onClose, plans }: Given & { plans: read
   const store = async () => {
     if (wrong.from || wrong.to) return stop("Please fix data entry errors first.");
     if (!plan || DiscountPlanNum === null) return stop("Invalid plan. Please select another plan.");
+    // The save takes no version, so it is looked here whether a colleague has changed it since.
+    try {
+      const { Items } = (await ask("listDiscountPlanSubs", { Query: { PatNum } })).data;
+      const newest = versioned(Items[0]);
+      if (newest.etag !== form.etag) {
+        form.goOnWith(newest);
+        onScreen.reread();
+        return stop(changedText);
+      }
+    } catch (error) {
+      return stop(faultText(error));
+    }
     const saved = await save(
       {
         Body: {
           PatNum,
           DiscountPlanNum,
-          DateEffective: from,
-          DateTerm: to,
+          DateEffective,
+          DateTerm,
           SubNote,
           ...(typedNote !== null && typedNote !== PlanNote && { PlanNote: typedNote }),
         },
       },
       { screens: [onScreen.screen] },
     );
-    if (!saved.ok) return stop(faultText(saved.error));
+    if (!saved.ok) {
+      if (mayHaveGone(saved.error)) onScreen.reread();
+      return stop(faultText(saved.error));
+    }
     onClose();
     return true;
   };
@@ -152,19 +184,14 @@ function Form({ answer, lists, onScreen, onClose, plans }: Given & { plans: read
       onClose={onClose}
       onSave={store}
       isSaving={isSaving}
-      isUnsaved={isChanged}
+      isUnsaved={isUnsaved}
       message={fault && <Bar kind="danger">{fault}</Bar>}
       buttons={
-        <>
-          <Cancel onClose={onClose} />
-          {sub && (
-            <span className={styles.right}>
-              <Button kind="danger" busy={isDropping} onPress={() => void dropIt()}>
-                Drop
-              </Button>
-            </span>
-          )}
-        </>
+        sub && (
+          <Button kind="danger" busy={isDropping} onPress={() => void dropIt()}>
+            Drop
+          </Button>
+        )
       }
     >
       <PickField
@@ -172,12 +199,10 @@ function Form({ answer, lists, onScreen, onClose, plans }: Given & { plans: read
         value={DiscountPlanNum}
         choices={choices}
         none="Choose a plan"
-        onChange={(value) =>
-          change(() => {
-            setPlan(value);
-            setTypedNote(null);
-          })
-        }
+        onChange={(value) => {
+          change({ DiscountPlanNum: value });
+          setTypedNote(null);
+        }}
         required
       />
       {plan && (
@@ -191,32 +216,31 @@ function Form({ answer, lists, onScreen, onClose, plans }: Given & { plans: read
       <Fields>
         <DateField
           label="Date Effective"
-          value={from}
-          onChange={(value, text) =>
-            change(() => {
-              setFrom(value);
-              setWrong((now) => ({ ...now, from: text !== null }));
-            })
-          }
+          value={DateEffective}
+          onChange={(value, text) => {
+            change({ DateEffective: value });
+            setWrong((now) => ({ ...now, from: text !== null }));
+          }}
         />
         <DateField
           label="Date Term"
-          value={to}
-          onChange={(value, text) =>
-            change(() => {
-              setTo(value);
-              setWrong((now) => ({ ...now, to: text !== null }));
-            })
-          }
+          value={DateTerm}
+          onChange={(value, text) => {
+            change({ DateTerm: value });
+            setWrong((now) => ({ ...now, to: text !== null }));
+          }}
         />
       </Fields>
-      <NoteField label="Subscriber Note" value={SubNote} onChange={(value) => change(() => setSubNote(value))} />
+      <NoteField label="Subscriber Note" value={SubNote} onChange={(value) => change({ SubNote: value })} />
       <NoteField
         label="Plan Note"
         hint={blockedText(mayEditPlan) ?? "For everybody with this plan."}
         value={typedNote ?? PlanNote}
         readOnly={mayEditPlan.needs !== undefined || !plan}
-        onChange={(value) => change(() => setTypedNote(value))}
+        onChange={(value) => {
+          setFault(null);
+          setTypedNote(value);
+        }}
       />
     </Panel>
   );

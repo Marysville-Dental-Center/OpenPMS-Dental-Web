@@ -11,6 +11,7 @@ import {
   chooseFeeSchedule,
   draftOf,
   faultOf,
+  mergeOf,
   type Opened,
   payersOf,
   pickCarrier,
@@ -108,7 +109,7 @@ test("a new plan begins as the practice wants, and who isn't the subscriber has 
 });
 
 test("what is missing is said before anything is sent", () => {
-  const fault = (now: typeof draft, hasFault = false) => faultOf(now, opened, true, hasFault);
+  const fault = (now: typeof draft, hasFault = false) => faultOf(now, opened, true, hasFault, schedules);
   expect(fault(draft)).toBeUndefined();
   expect(fault(draft, true)).toBe("Please fix data entry errors first.");
   expect(fault({ ...draft, Sub: { ...draft.Sub, SubscriberID: " " } })).toBe("Subscriber ID not allowed to be blank.");
@@ -171,4 +172,36 @@ test("the payers of an electronic ID are named, and one that nobody has is unkno
   expect(payersOf("EX009", ids, carriers).isUnknown).toBe(false);
   expect(payersOf("EX777", ids, carriers).isUnknown).toBe(true);
   expect(payersOf("", ids, carriers).isUnknown).toBe(false);
+});
+
+test("a fee schedule of fixed benefits and the type PPO Fixed Benefit go together, or it isn't saved", () => {
+  const fixed = draftOf({ ...edit, Plan: { ...edit.Plan, CopayFeeSched: 2 } }, schedules);
+  const fault = (one: typeof draft) => faultOf(one, opened, true, false, schedules);
+  expect(fault(fixed)).toBeUndefined();
+  const only = /^PPO Fixed Benefits Fee Schedules can only be assigned to PPO Fixed Benefits plan types/;
+  expect(fault(changeType(fixed, "ppo", prefs({})))).toMatch(only);
+  // A schedule of co-pays is none of fixed benefits: the plan would stay PPO Percentage, with every percentage at 100.
+  const copay = { ...draft, Plan: { ...draft.Plan, CopayFeeSched: 1 } };
+  expect(fault(copay)).toBeUndefined();
+  expect(fault(changeType(copay, "fixed", prefs({})))).toMatch(only);
+});
+
+test("rows that a colleague has added, changed and deleted, beside one's own", () => {
+  const row = (BenefitNum: number | null, Percent: number): Benefit => ({ ...percent, BenefitNum, Percent });
+  const of = (...Benefits: Benefit[]) => ({ ...draft, Benefits });
+  const before = of(row(1, 10), row(2, 20), row(3, 30), row(4, 40));
+  // Mine: 2 changed, 3 deleted, 4 changed, a new one. Theirs: 1 changed, 4 deleted, 5 added.
+  const mine = of(row(1, 10), row(2, 21), row(4, 41), row(null, 99));
+  const theirs = of(row(1, 11), row(2, 20), row(3, 30), row(5, 50));
+  const found = mergeOf(mine, before, theirs).Benefits.map((one) => [one.BenefitNum ?? null, one.Percent]);
+  expect(found).toEqual([
+    [1, 11],
+    [2, 21],
+    [5, 50],
+    [null, 41],
+    [null, 99],
+  ]);
+  // After one's own save the new one has its number, and is there once.
+  const sent = of(row(1, 10), row(null, 99));
+  expect(mergeOf(sent, sent, of(row(1, 10), row(7, 99))).Benefits).toHaveLength(2);
 });

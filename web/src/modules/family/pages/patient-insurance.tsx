@@ -77,9 +77,8 @@ function Shown({ answer, lists, trouble, onScreen }: ShownPatient) {
     </>
   );
   return (
-    <div className={styles.stack}>
+    <div className={`${styles.whole} ${styles.stack}`}>
       <div>
-        {family && <Link to={family}>Family</Link>}
         <PageHead
           title={title}
           actions={
@@ -88,7 +87,9 @@ function Shown({ answer, lists, trouble, onScreen }: ShownPatient) {
               {coverages.length > 0 && <Button {...later}>Request benefits</Button>}
             </Actions>
           }
-        />
+        >
+          {family && <Link to={family}>Family</Link>}
+        </PageHead>
         {trouble && <Stale trouble={trouble} />}
         {hasLost && (
           <Bar kind="warning">An insurance of this patient doesn't show: its plan or its subscriber is gone.</Bar>

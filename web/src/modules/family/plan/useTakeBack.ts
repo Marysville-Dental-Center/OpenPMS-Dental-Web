@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A coverage that was made to be filled in goes again when somebody leaves the page without saving it, as with Cancel in the Windows app.
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTell } from "../../../app/notice";
 import { useSave } from "../../../app/saving";
@@ -11,12 +12,20 @@ export function useTakeBack(PatPlanNum: number | null): void {
   const { save } = useSave("cancelNewInsPlanEdit");
   const familyScreen = useFamilyScreen();
   const tell = useTell();
+  const memory = useQueryClient();
   const isHere = useRef(false);
   const [{ isNewPlan, isNewCoverage }] = useState(() => madeNow(PatPlanNum));
   const takeBack = async () => {
     // Saved meanwhile: then it is no new one any more.
     if (PatPlanNum === null || !isNewCoverage || !madeNow(PatPlanNum).isNewCoverage) return;
+    const { isInDoubt } = madeNow(PatPlanNum);
     isFinished(PatPlanNum);
+    if (isInDoubt) {
+      const text =
+        "Nobody knows yet whether the new insurance was saved, so it was left as it is. Look at it here, and drop it if it isn't right.";
+      for (const { inputs } of familyScreen()) void memory.invalidateQueries({ queryKey: ["getFamilyModule", inputs] });
+      return tell({ kind: "warning", text });
+    }
     const gone = await save({ Path: { PatPlanNum }, Body: { IsNewPlan: isNewPlan } }, { screens: familyScreen() });
     if (gone.ok) tell({ kind: "info", text: "The new insurance was not saved, so it was taken back." });
     else

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
+import { mayHaveGone } from "../../../app/open";
 import { useUnsaved } from "../../../app/panel";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
@@ -50,6 +51,8 @@ export function Adjustments({
       ids={{ PatNum, PlanNum, InsSubNum }}
       {...(now && { now })}
       onDone={done}
+      // It may be there: then it stands in the list, before somebody enters it once more.
+      onDoubt={() => void read.refetch()}
       onCancel={() => setOpen(null)}
     />
   );
@@ -112,11 +115,13 @@ function Form({
   ids,
   now: given,
   onDone,
+  onDoubt,
   onCancel,
 }: {
   ids: { PatNum: number; PlanNum: number; InsSubNum: number };
   now?: Adjustment;
   onDone: () => void;
+  onDoubt: () => void;
   onCancel: () => void;
 }) {
   // As it was when it was opened: a newer one must not be overwritten.
@@ -151,8 +156,9 @@ function Form({
           { etag: now.ETag },
         )
       : await create.save({ Body: { ...ids, ...values, InsEditLog: true } });
-    if (saved.ok) onDone();
-    else setFault(faultText(saved.error));
+    if (saved.ok) return onDone();
+    if (mayHaveGone(saved.error)) onDoubt();
+    setFault(faultText(saved.error));
   };
   const deleteIt = async () => {
     if (!now) return;
@@ -162,8 +168,9 @@ function Form({
       { Path: { ClaimProcNum: now.ClaimProcNum }, Query: { Context: "InsuranceAdjustment", InsEditLog: true } },
       { etag: now.ETag },
     );
-    if (gone.ok) onDone();
-    else setFault(faultText(gone.error));
+    if (gone.ok) return onDone();
+    if (mayHaveGone(gone.error)) onDoubt();
+    setFault(faultText(gone.error));
   };
   return (
     <fieldset className={styles.options}>

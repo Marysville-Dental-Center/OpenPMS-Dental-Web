@@ -39,8 +39,10 @@ export function useInsurance({ answer, onScreen }: Omit<Given, "onClose" | "list
     plan: ({ PlanNum, PatPlanNum }: Coverage) => router.history.push(planAddress(PlanNum, { PatPlanNum })),
     drop: async (coverage: Coverage) => {
       const trouble = await dropCoverage(coverage);
-      if (trouble) tell({ kind: "danger", text: trouble });
-      else if (trouble === undefined) tell({ kind: "done", text: "Dropped." });
+      if (trouble) {
+        tell({ kind: "danger", text: trouble });
+        onScreen.reread();
+      } else if (trouble === undefined) tell({ kind: "done", text: "Dropped." });
     },
     remaining: () => void open(<RemainingPanel {...given} />, { name: "insurance remaining" }),
     history: ({ InsSubNum }: Coverage) =>

@@ -14,7 +14,10 @@ POST	/documents/Adopt	adoptPatientFiles	save
 POST	/procedurecodes/ApplyImport	applyProcedureCodeImport	save
 POST	/patplans/Add	addPatientInsurance	save
 POST	/patplans/AddSuperFamilyPlan	addSuperFamilyInsurance	save
+POST	/supplyorders/{SupplyOrderNum}/AddItems	addSupplyOrderItems	save
 POST	/patients/{PatNum}/AddToSuperFamily	addToSuperFamily	save
+POST	/supplies/{SupplyNum}/Adjust	adjustSupplyStock	save
+POST	/procedurecodes/ApplyImport	applyProcedureCodeImport	save
 POST	/recalltypes/{RecallTypeNum}/ApplyInterval	applyRecallTypeInterval	save
 POST	/tasklists/{TaskListNum}/Archive	archiveTaskList	save
 POST	/appointments/{AptNum}/Arrive	arriveAppointment	save
@@ -28,8 +31,8 @@ POST	/etranss/{EtransNum}/AttachClaim	attachEraClaim	save
 POST	/labcases/Attach	attachLabCases	save
 POST	/etranss/{EtransNum}/AutoProcess	autoProcessEra	save
 POST	/appointments/{AptNum}/Break	breakAppointment	save
-POST	/clockevents/Calculate	calculateClockEventOvertime	save
 POST	/patients/{PatNum}/BreakClones	breakPatientClones	save
+POST	/clockevents/Calculate	calculateClockEventOvertime	save
 POST	/clearinghouse/mailings/{MailingNum}/Cancel	cancelClearinghouseMailing	save
 POST	/fees/ToolRuns/{RunNum}/Cancel	cancelFeeToolRun	save
 POST	/appointments/{AptNum}/CancelNew	cancelNewAppointment	save
@@ -169,9 +172,10 @@ POST	/procedurelogs/GroupNote	createProcedureGroupNote	save
 POST	/procedurelogs/Batch	createProcedures	save
 POST	/userods/CreateForProviders	createProviderUsers	save
 POST	/reactivations	createReactivation	save
-POST	/appointments/Recall	createRecallAppointment	save
 POST	/recalls	createRecall	save
+POST	/appointments/Recall	createRecallAppointment	save
 POST	/recalltypes	createRecallType	save
+POST	/refattaches	createRefAttach	save
 POST	/referrals	createReferral	save
 POST	/rxpats	createRxPat	save
 POST	/scheduledprocesses	createScheduledProcess	save
@@ -188,7 +192,6 @@ POST	/suppliers	createSupplier	save
 POST	/supplyneededs	createSupplyNeeded	save
 POST	/supplyorders	createSupplyOrder	save
 POST	/supplyorders/CreateMany	createSupplyOrders	save
-POST	/refattaches	createRefAttach	save
 POST	/tasks	createTask	save
 POST	/taskattachments	createTaskAttachment	save
 POST	/tasklists	createTaskList	save
@@ -312,6 +315,7 @@ DELETE	/referrals/{ReferralNum}	deleteReferral	save
 DELETE	/repeatcharges/{RepeatChargeNum}	deleteRepeatCharge	save
 DELETE	/rxdefs/{RxDefNum}	deleteRxDef	save
 DELETE	/refattaches/{RefAttachNum}	deleteRefAttach	save
+DELETE	/referrals/{ReferralNum}	deleteReferral	save
 DELETE	/rxpats/{RxNum}	deleteRxPat	save
 DELETE	/scheduledprocesses/{ScheduledProcessNum}	deleteScheduledProcess	save
 DELETE	/sheets/{SheetNum}	deleteSheet	save
@@ -352,6 +356,7 @@ POST	/frontdesk/pins/{PinNum}/Disable	disableFrontdeskPin	save
 POST	/documents/Files/Discard	discardDocumentFile	save
 POST	/supplycounts/{SupplyCountNum}/Discard	discardSupplyCount	save
 POST	/patients/{PatNum}/DisbandSuperFamily	disbandSuperFamily	save
+POST	/supplycounts/{SupplyCountNum}/Discard	discardSupplyCount	save
 POST	/procedurelogs/Discount	discountProcedures	save
 POST	/discountplansubs/{DiscountSubNum}/Drop	dropDiscountPlanSub	save
 POST	/mounts/{MountNum}/Drop	dropImageIntoMount	save
@@ -490,6 +495,7 @@ GET	/inspendings/{InsPendingNum}	getInsPending	read
 GET	/insplans/{PlanNum}	getInsPlan	read
 GET	/insplans/{PlanNum}/BenefitNotes	getInsPlanBenefitNotes	read
 GET	/insplans/{PlanNum}/Edit	getInsPlanEdit	read
+GET	/insplans/MoveRuns/{RunNum}	getInsPlanMoveRun	read
 GET	/patients/{PatNum}/InsPlansToChoose	getInsPlansToChoose	read
 GET	/interventions/{InterventionNum}	getIntervention	read
 GET	/inssubs/{InsSubNum}	getInsSub	read
@@ -561,6 +567,7 @@ GET	/providers/{ProvNum}/Whole	getProviderWhole	read
 GET	/reactivations/{ReactivationNum}	getReactivation	read
 GET	/procedurelogs/InsuranceHistory/Edit	getProcedureInsuranceHistoryEdit	read
 GET	/providers/{ProvNum}/Whole	getProviderWhole	read
+GET	/reactivations/{ReactivationNum}	getReactivation	read
 GET	/recalls/{RecallNum}	getRecall	read
 GET	/recalls/SynchAll	getRecallSynchProgress	read
 GET	/recalltypes/{RecallTypeNum}	getRecallType	read
@@ -692,10 +699,10 @@ GET	/cpts	listCpts	read
 GET	/creditcards	listCreditCards	read
 GET	/cvxs	listCvxs	read
 GET	/deflinks	listDefLinks	read
+GET	/discountplansubs	listDiscountPlanSubs	read
 GET	/discountplans	listDiscountPlans	read
 GET	/documents	listDocuments	read
 GET	/workflow/billingcharges/DueRecurringCharges	listDueRecurringCharges	read
-GET	/discountplans	listDiscountPlans	read
 GET	/dunnings	listDunnings	read
 GET	/ebills	listEbills	read
 GET	/ehramendments	listEhrAmendments	read
@@ -868,12 +875,11 @@ POST	/creditcards/{CreditCardNum}/Move	moveCreditCard	save
 POST	/documents/MoveToPatient	moveImagesToPatient	save
 POST	/insplans/{PlanNum}/MoveSubscribers	moveInsPlanSubscribers	save
 POST	/medlabs/{MedLabNum}/Patient	moveMedLabsToPatient	save
+POST	/patients/{PatNum}/Move	movePatient	save
 POST	/patients/MoveToClinic	movePatientsToClinic	save
 POST	/patients/MoveToProvider	movePatientsToProvider	save
-POST	/supplies/Move	moveSupplies	save
-POST	/patients/{PatNum}/Move	movePatient	save
-POST	/patients/MoveToProvider	movePatientsToProvider	save
 POST	/refattaches/{RefAttachNum}/Move	moveRefAttach	save
+POST	/supplies/Move	moveSupplies	save
 POST	/tasklists/{TaskListNum}/Move	moveTaskList	save
 POST	/payplans/OffsetOvercharged	offsetOverchargedPayPlans	save
 POST	/rxpats/ErxPage	openErxPage	save
@@ -998,9 +1004,9 @@ PUT	/documents/{DocNum}/Thumbnail	saveDocumentThumbnail	save
 POST	/payplans/SaveDynamic	saveDynamicPayPlan	save
 POST	/ehramendments/{EhrAmendmentNum}/File	saveEhrAmendmentFile	file
 POST	/ehrlabs/Save	saveEhrLab	save
+POST	/discountplansubs/Save	saveDiscountPlanSub	save
 POST	/feeschedgroups/Save	saveFeeSchedGroup	save
 POST	/fees/Save	saveFees	save
-POST	/discountplansubs/Save	saveDiscountPlanSub	save
 POST	/documents/Adjustments	saveImageAdjustments	save
 POST	/insbluebookrules/Save	saveInsBlueBookRules	save
 POST	/insplans/Save	saveInsPlanEdit	save
@@ -1223,12 +1229,12 @@ POST	/procedurelogs/EditAll	updateProcedures	save
 PUT	/reactivations/{ReactivationNum}	updateReactivation	save
 PUT	/recalls/{RecallNum}	updateRecall	save
 PUT	/recalltypes/{RecallTypeNum}	updateRecallType	save
+PUT	/refattaches/{RefAttachNum}	updateRefAttach	save
 PUT	/referrals/{ReferralNum}	updateReferral	save
 POST	/repeatcharges/ChangeAmounts	updateRepeatChargeAmounts	save
 PUT	/rxpats/{RxNum}	updateRxPat	save
 PUT	/scheduledprocesses/{ScheduledProcessNum}	updateScheduledProcess	save
 PUT	/scheduling/releases/{ReleaseNum}	updateSchedulingRelease	save
-PUT	/refattaches/{RefAttachNum}	updateRefAttach	save
 PUT	/settings/values	updateSettingValues	save
 PUT	/sigbutdefs/{SigButDefNum}	updateSigButDef	save
 PUT	/sigelementdefs/{SigElementDefNum}	updateSigElementDef	save

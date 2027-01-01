@@ -289,11 +289,9 @@ function Form(props: FormProps) {
             Save changes
           </Button>
           <Cancel onClose={onClose} />
-          <span className={styles.right}>
-            <Button kind="danger" icon="delete" busy={isBusy} onPress={() => void deleteNow()} {...needs}>
-              Delete
-            </Button>
-          </span>
+          <Button kind="danger" icon="delete" busy={isBusy} onPress={() => void deleteNow()} {...needs}>
+            Delete
+          </Button>
         </>
       }
     >

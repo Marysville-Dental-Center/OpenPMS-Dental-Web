@@ -1,21 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One benefit with everything that it can say.
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { Schemas } from "../../../api/types";
 import { prefOf } from "../../../app/lists";
+import { useUnsaved } from "../../../app/panel";
 import { rangeShown } from "../../../app/teeth";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
-import { Card } from "../../../ui/Card";
+import { useAsk } from "../../../ui/Dialog";
 import { CheckField, ChoiceField, Fields, TextField } from "../../../ui/Field";
 import { MoneyField } from "../../../ui/MoneyField";
 import { toCents, toDollars } from "../../../ui/money";
+import { Panel } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
 import type { Numbering } from "../../../ui/tooth-chart/teeth";
 import { benefitFault, canHaveTeeth, finished, isLimitOfItsOwn, readTeeth } from "./benefits";
 import type { Benefit } from "./draft";
 import { NumberField } from "./NumberField";
-import styles from "./Plan.module.css";
 import type { PlanLists } from "./usePlan";
 
 const plain = <T extends string>(...values: readonly T[]) =>
@@ -87,11 +88,12 @@ export function EditBenefit({
   const [teeth, setTeeth] = useState(() => rangeShown(benefit.ToothRange ?? "", numbering));
   const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set());
   const [fault, setFault] = useState<string | null>(null);
-  const own = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    own.current?.scrollIntoView?.({ block: "nearest" });
-    own.current?.querySelector<HTMLElement>("select, input, button[aria-haspopup]")?.focus({ preventScroll: true });
-  }, []);
+  const isUnsaved =
+    wrong.size > 0 ||
+    JSON.stringify(now) !== JSON.stringify(benefit) ||
+    teeth !== rangeShown(benefit.ToothRange ?? "", numbering);
+  useUnsaved(isUnsaved);
+  const ask = useAsk();
   const set = (part: Partial<Benefit>) => {
     setFault(null);
     setNow((before) => ({ ...before, ...part }));
@@ -108,147 +110,160 @@ export function EditBenefit({
     if (stop) setFault(stop);
     else onDone(next);
   };
+  /** Of what is typed here alone: the plan's own form stays as it is. */
+  const cancel = async () => {
+    const question = {
+      title: "Leave without saving?",
+      text: "What you changed here isn't in the plan yet.",
+      yes: "Leave without saving",
+      no: "Stay",
+    };
+    if (!isUnsaved || (await ask(question))) onCancel();
+  };
   // Of the three only one can be chosen: the other two go.
   const subject = { CovCatNum: null, CodeNum: null, CodeGroupNum: null };
   return (
-    <div ref={own}>
-      <Card title={onDelete ? "Edit benefit" : "New benefit"} icon="edit">
-        <div className={styles.stack}>
-          {fault && <Bar kind="danger">{fault}</Bar>}
-          <Fields columns={4}>
-            <PickField
-              label="Category"
-              canBeNone
-              none="None"
-              value={now.CovCatNum || null}
-              choices={lists.CovCats.toSorted((one, other) => one.CovOrder - other.CovOrder).map((one) => ({
-                value: one.CovCatNum,
-                text: one.Description,
-                isHidden: one.IsHidden,
-              }))}
-              onChange={(CovCatNum) => set({ ...subject, CovCatNum })}
-            />
-            <PickField
-              label="or Proc Code"
-              canBeNone
-              none="None"
-              value={now.CodeNum || null}
-              choices={lists.ProcedureCodes.map((one) => ({
-                value: one.CodeNum,
-                text: one.Descript,
-                short: one.ProcCode,
-              }))}
-              onChange={(CodeNum) => set({ ...subject, CodeNum })}
-            />
-            <PickField
-              label="or Code Group"
-              canBeNone
-              none="None"
-              value={now.CodeGroupNum || null}
-              choices={lists.CodeGroups.toSorted((one, other) => one.ItemOrder - other.ItemOrder).map((one) => ({
-                value: one.CodeGroupNum,
-                text: one.GroupName,
-                isHidden: one.IsHidden,
-              }))}
-              onChange={(CodeGroupNum) => set({ ...subject, CodeGroupNum })}
-            />
-            <ChoiceField
-              label="Type"
-              value={now.BenefitType}
-              choices={types}
-              onChange={(BenefitType) => set({ BenefitType })}
-            />
-            <NumberField
-              label="Percent"
-              max={100}
-              value={now.Percent ?? null}
-              onChange={(Percent, text) => {
-                note("Percent", text);
-                if (text === null) set({ Percent });
-              }}
-            />
-            <MoneyField
-              label="Amount"
-              min={0}
-              value={centsOf(now.MonetaryAmt)}
-              onChange={(value, text) => {
-                note("Amount", text);
-                if (text === null) set({ MonetaryAmt: value === null ? null : toDollars(value) });
-              }}
-            />
-            <ChoiceField
-              label="Time Period"
-              value={now.TimePeriod ?? "None"}
-              choices={periods}
-              onChange={(TimePeriod) => set({ TimePeriod })}
-            />
-            <ChoiceField
-              label="Coverage Level"
-              value={now.CoverageLevel}
-              choices={levels}
-              onChange={(CoverageLevel) => set({ CoverageLevel })}
-            />
-            <NumberField
-              label="Quantity"
-              max={255}
-              value={now.Quantity || null}
-              onChange={(Quantity, text) => {
-                note("Quantity", text);
-                if (text === null) set({ Quantity: Quantity ?? 0 });
-              }}
-            />
-            <ChoiceField
-              label="Qualifier"
-              value={now.QuantityQualifier ?? "None"}
-              choices={qualifiers}
-              onChange={(QuantityQualifier) => set({ QuantityQualifier })}
-            />
-            <ChoiceField
-              label="Treatment Area"
-              value={now.TreatArea ?? "None"}
-              choices={areas}
-              onChange={(TreatArea) => set({ TreatArea })}
-            />
-            {hasTeeth && (
-              <TextField
-                label="Teeth"
-                hint="Such as 2,15 or 23-26. Empty is every tooth."
-                value={teeth}
-                onChange={(value) => {
-                  setFault(null);
-                  setTeeth(value);
-                }}
-              />
-            )}
-          </Fields>
-          {isLimitOfItsOwn(now, lists) && (
-            <ChoiceField
-              label="Yearly maximum"
-              value={now.YearlyMaximum ?? "Undecided"}
-              choices={decisions}
-              onChange={(YearlyMaximum) => set({ YearlyMaximum })}
-            />
+    <Panel
+      title={onDelete ? "Edit benefit" : "New benefit"}
+      about="It is stored when the plan is saved."
+      onClose={onCancel}
+      isUnsaved={isUnsaved}
+      message={fault && <Bar kind="danger">{fault}</Bar>}
+      buttons={
+        <>
+          <Button kind="primary" onPress={take}>
+            OK
+          </Button>
+          <Button onPress={() => void cancel()}>Cancel</Button>
+          {onDelete && (
+            <Button kind="danger" onPress={onDelete}>
+              Delete
+            </Button>
           )}
-          {patient !== undefined && (
-            <CheckField
-              label={`Patient Override, for ${patient} alone`}
-              checked={now.IsPatientOwn ?? false}
-              onChange={(IsPatientOwn) => set({ IsPatientOwn })}
-            />
-          )}
-          <div className={styles.foot}>
-            <Button onPress={take}>OK</Button>
-            <Button onPress={onCancel}>Cancel</Button>
-            {onDelete && (
-              <div className={styles.last}>
-                <Button kind="danger" onPress={onDelete}>
-                  Delete
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
-      </Card>
-    </div>
+        </>
+      }
+    >
+      <Fields>
+        <PickField
+          label="Category"
+          canBeNone
+          none="None"
+          value={now.CovCatNum || null}
+          choices={lists.CovCats.toSorted((one, other) => one.CovOrder - other.CovOrder).map((one) => ({
+            value: one.CovCatNum,
+            text: one.Description,
+            isHidden: one.IsHidden,
+          }))}
+          onChange={(CovCatNum) => set({ ...subject, CovCatNum })}
+        />
+        <PickField
+          label="or Proc Code"
+          canBeNone
+          none="None"
+          value={now.CodeNum || null}
+          choices={lists.ProcedureCodes.map((one) => ({
+            value: one.CodeNum,
+            text: one.Descript,
+            short: one.ProcCode,
+          }))}
+          onChange={(CodeNum) => set({ ...subject, CodeNum })}
+        />
+        <PickField
+          label="or Code Group"
+          canBeNone
+          none="None"
+          value={now.CodeGroupNum || null}
+          choices={lists.CodeGroups.toSorted((one, other) => one.ItemOrder - other.ItemOrder).map((one) => ({
+            value: one.CodeGroupNum,
+            text: one.GroupName,
+            isHidden: one.IsHidden,
+          }))}
+          onChange={(CodeGroupNum) => set({ ...subject, CodeGroupNum })}
+        />
+        <ChoiceField
+          label="Type"
+          value={now.BenefitType}
+          choices={types}
+          onChange={(BenefitType) => set({ BenefitType })}
+        />
+        <NumberField
+          label="Percent"
+          max={100}
+          value={now.Percent ?? null}
+          onChange={(Percent, text) => {
+            note("Percent", text);
+            if (text === null) set({ Percent });
+          }}
+        />
+        <MoneyField
+          label="Amount"
+          min={0}
+          value={centsOf(now.MonetaryAmt)}
+          onChange={(value, text) => {
+            note("Amount", text);
+            if (text === null) set({ MonetaryAmt: value === null ? null : toDollars(value) });
+          }}
+        />
+        <ChoiceField
+          label="Time Period"
+          value={now.TimePeriod ?? "None"}
+          choices={periods}
+          onChange={(TimePeriod) => set({ TimePeriod })}
+        />
+        <ChoiceField
+          label="Coverage Level"
+          value={now.CoverageLevel}
+          choices={levels}
+          onChange={(CoverageLevel) => set({ CoverageLevel })}
+        />
+        <NumberField
+          label="Quantity"
+          max={255}
+          value={now.Quantity || null}
+          onChange={(Quantity, text) => {
+            note("Quantity", text);
+            if (text === null) set({ Quantity: Quantity ?? 0 });
+          }}
+        />
+        <ChoiceField
+          label="Qualifier"
+          value={now.QuantityQualifier ?? "None"}
+          choices={qualifiers}
+          onChange={(QuantityQualifier) => set({ QuantityQualifier })}
+        />
+        <ChoiceField
+          label="Treatment Area"
+          value={now.TreatArea ?? "None"}
+          choices={areas}
+          onChange={(TreatArea) => set({ TreatArea })}
+        />
+        {hasTeeth && (
+          <TextField
+            label="Teeth"
+            hint="Such as 2,15 or 23-26. Empty is every tooth."
+            value={teeth}
+            onChange={(value) => {
+              setFault(null);
+              setTeeth(value);
+            }}
+          />
+        )}
+      </Fields>
+      {isLimitOfItsOwn(now, lists) && (
+        <ChoiceField
+          label="Yearly maximum"
+          value={now.YearlyMaximum ?? "Undecided"}
+          choices={decisions}
+          onChange={(YearlyMaximum) => set({ YearlyMaximum })}
+        />
+      )}
+      {patient !== undefined && (
+        <CheckField
+          label={`Patient Override, for ${patient} alone`}
+          checked={now.IsPatientOwn ?? false}
+          onChange={(IsPatientOwn) => set({ IsPatientOwn })}
+        />
+      )}
+    </Panel>
   );
 }

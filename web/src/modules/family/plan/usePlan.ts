@@ -4,6 +4,7 @@ import { useState } from "react";
 import { type Answer, ask } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { type ListRows, type Lists, useLists } from "../../../app/lists";
+import { mayHaveGone } from "../../../app/open";
 import { isCancelled, useSaveAsking } from "../../../app/questions";
 import { type Screen, useSave } from "../../../app/saving";
 import { useFamilyScreen } from "../edit/usePatientForm";
@@ -23,7 +24,7 @@ import {
   pickCarrier,
   startOf,
 } from "./draft";
-import type { Made } from "./opened";
+import { type Made, noteDoubt } from "./opened";
 
 type Edit = Schemas["InsPlanEdit"];
 export type Read = Pick<Answer<Edit>, "data" | "etag">;
@@ -55,6 +56,9 @@ export const readOf = (PlanNum: number, { PatPlanNum, InsSubNum }: Beside): Scre
   Path: { PlanNum },
   ...(PatPlanNum !== null ? { Query: { PatPlanNum } } : InsSubNum !== null && { Query: { InsSubNum } }),
 });
+
+const movedText =
+  "This coverage is on another plan by now, so nothing was saved. What you typed is still here: open the plan anew from the patient's insurance and type it there.";
 
 interface State {
   stored: Read;
@@ -112,13 +116,14 @@ export function usePlan({ read, beside, made, lists }: { read: Read; beside: Bes
       setFault(text);
       return { saved: null, fault: text };
     };
-    const missing = faultOf(draft, opened, edit.InsSub != null, wrong.size > 0);
+    const missing = faultOf(draft, opened, edit.InsSub != null, wrong.size > 0, lists.FeeScheds);
     if (missing) return not(missing);
     const body = bodyOf(draft, drafted(edit), opened, {
       InsSubNum: beside.InsSubNum,
       isPicked,
       isBlank,
-      ForAll: forAll || edit.OtherSubscriptionCount === 0,
+      // Nobody else was on it: whoever came since isn't changed without a word.
+      ForAll: forAll && edit.OtherSubscriptionCount > 0,
       picked,
     });
     if (!body) return { saved: null, fault: null };
@@ -133,13 +138,24 @@ export function usePlan({ read, beside, made, lists }: { read: Read; beside: Bes
       setFault(null);
       const after = drafted(saved.data.Edit);
       const stored = { data: saved.data.Edit, etag: saved.etag };
-      setState({ stored, start: after, draft: after, isPicked: false, isBlank: false, picked: null });
+      // What was typed since the save was sent isn't in it, and stays.
+      setState((now) => ({
+        stored,
+        start: after,
+        draft: mergeOf(now.draft, draft, after),
+        isPicked: false,
+        isBlank: false,
+        picked: null,
+      }));
       return { saved: saved.data, fault: null };
     }
     if (isCancelled(saved.error)) return not(null);
+    if (mayHaveGone(saved.error)) noteDoubt(beside.PatPlanNum);
     if (!isChanged(saved.error)) return not(faultText(saved.error));
     try {
       const newer = await readAnew(opened.PlanNum);
+      // With the newer version a save would move it back here.
+      if (newer.data.InsSub?.PlanNum !== edit.InsSub?.PlanNum) return not(movedText);
       const was = drafted(edit);
       const now = drafted(newer.data);
       setState((all) => ({ ...all, stored: newer, start: now, draft: mergeOf(all.draft, was, now) }));

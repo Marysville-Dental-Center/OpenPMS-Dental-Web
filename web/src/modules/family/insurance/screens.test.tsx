@@ -102,6 +102,7 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
     });
   if (name === "POST /patients/Search") return say(200, { Items: [], HasMore: false });
   if (/^GET \/patients\/\d+\/InsPlansToChoose$/.test(name)) return say(200, { InsSubs: [] });
+  if (name === "GET /discountplansubs") return say(200, { Items: [], Next: null });
   if (name === "GET /payortypes") return say(200, { Items: [] });
   return say(204);
 }
@@ -464,4 +465,55 @@ test("Open plan leads to its page, and Drop takes the coverage away after a ques
   await waitFor(() => expect(sent("DELETE /patplans/1")).toHaveLength(1));
   await press("Open plan");
   await waitFor(() => expect(window.location.pathname + window.location.search).toBe("/insurance/plans/1?patplan=1"));
+});
+
+const lost = () => {
+  throw new TypeError("Failed to fetch");
+};
+
+test("added insurance whose last answer was lost stays, as it may be complete", async () => {
+  await addAsSpouse();
+  others["POST /insplans/Save"] = lost;
+  await press("Save");
+  expect((await screen.findByRole("alert")).textContent).toContain("It may have been saved");
+  expect(sent("POST /patplans/40/CancelNew")).toEqual([]);
+  // The same again is the same save: nothing is added a second time.
+  others["POST /insplans/Save"] = (say) => say(200, { Warnings: [] });
+  await press("Save");
+  await isClosed("Order");
+  expect(sent("POST /patplans/Add")).toHaveLength(1);
+  const [first, second] = sent("POST /insplans/Save").map((one) => one.headers.get("Idempotency-Key"));
+  expect(second).toBe(first);
+});
+
+test("a colleague has changed the discount plan meanwhile: it is said, and only what was typed is put in place of theirs", async () => {
+  const sub = { DiscountSubNum: 4, DiscountPlanNum: 1, SubNote: "Paid in cash", DateTerm: null };
+  own = { DiscountPlanSub: sub, DiscountPlan: savings };
+  others["GET /discountplans"] = (say) => say(200, { Items: [savings], Next: null });
+  others["POST /discountplansubs/Save"] = (say) => say(200, {});
+  open();
+  fireEvent.click(within(await card("Sample Savings")).getByRole("button", { name: "Edit" }));
+  fireEvent.change(await screen.findByLabelText("Subscriber Note"), { target: { value: "Paid by card" } });
+  others["GET /discountplansubs"] = (say) => say(200, { Items: [{ ...sub, DateTerm: "2027-12-31" }], Next: null });
+  await press("Save");
+  expect((await screen.findByRole("alert")).textContent).toContain("Somebody else has changed this meanwhile");
+  expect(sent("POST /discountplansubs/Save")).toEqual([]);
+  await press("Save");
+  await isClosed("Subscriber Note");
+  expect(sent("POST /discountplansubs/Save")[0]?.body).toMatchObject({
+    DateTerm: "2027-12-31",
+    SubNote: "Paid by card",
+  });
+});
+
+test("what was used elsewhere and got no answer: the list is read again, so that nobody enters it twice", async () => {
+  own = insured(item(1, "Sample PPO"));
+  others["POST /claimprocs/Adjustment"] = lost;
+  open();
+  fireEvent.click(await within(await card("Insurance remaining")).findByRole("button", { name: "Details" }));
+  await press("Add");
+  const before = sent("GET /insplans/1/Edit").length;
+  await press("Save adjustment");
+  expect(await screen.findByText(/It may have been saved/)).toBeTruthy();
+  await waitFor(() => expect(sent("GET /insplans/1/Edit").length).toBeGreaterThan(before));
 });

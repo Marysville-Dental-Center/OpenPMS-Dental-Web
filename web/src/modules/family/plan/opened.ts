@@ -24,6 +24,8 @@ export function besideIn(search: string): { PatPlanNum: number | null; InsSubNum
 export interface Made extends Pick<Opened, "isNewPlan" | "isNewCoverage"> {
   /** What was chosen before the page opened. */
   given?: Partial<Draft["Pat"]>;
+  /** A save of it got no answer, or stopped on its way: it may be there, so nobody takes it back by leaving. */
+  isInDoubt?: boolean;
 }
 const made = new Map<number, Made>();
 const old: Made = { isNewPlan: false, isNewCoverage: false };
@@ -34,6 +36,10 @@ const old: Made = { isNewPlan: false, isNewCoverage: false };
  */
 export const noteMade = (PatPlanNum: number, about: Omit<Made, "isNewCoverage">): void => {
   made.set(PatPlanNum, { ...about, isNewCoverage: true });
+};
+export const noteDoubt = (PatPlanNum: number | null): void => {
+  const about = PatPlanNum !== null && made.get(PatPlanNum);
+  if (about) about.isInDoubt = true;
 };
 export const madeNow = (PatPlanNum: number | null): Made => (PatPlanNum !== null && made.get(PatPlanNum)) || old;
 export const isFinished = (PatPlanNum: number): void => void made.delete(PatPlanNum);

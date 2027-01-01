@@ -379,6 +379,20 @@ export const put = (benefits: readonly Benefit[], at: number | null, next: Benef
       : benefits
     : benefits.flatMap((one, index) => (index !== at ? [one] : next ? [next] : []));
 
+/**
+ * The same for one that was opened a while ago. The list may have another order since, and after a save its rows have numbers. `null`: it
+ * isn't there any more.
+ */
+export function placeOf(one: Benefit, benefits: readonly Benefit[]): number | null {
+  const text = (row: Benefit) => JSON.stringify({ ...row, BenefitNum: null });
+  const at = [
+    benefits.indexOf(one),
+    benefits.findIndex((row) => !none(row.BenefitNum) && row.BenefitNum === one.BenefitNum),
+    benefits.findIndex((row) => none(one.BenefitNum) && text(row) === text(one)),
+  ].find((index) => index >= 0);
+  return at ?? null;
+}
+
 // ---- The benefit year ----
 
 /** All yearly benefits follow the year of the plan. */
