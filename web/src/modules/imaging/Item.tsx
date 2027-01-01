@@ -1,20 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What is chosen: a document or a mount, large, with what the API says about it now.
-import { useState } from "react";
 import { api } from "../../api/client";
 import type { Schemas } from "../../api/types";
 import { troubleOf } from "../../app/problems";
-import { Bar } from "../../ui/Bar";
 import { Empty, Failed, Loading } from "../../ui/States";
 import { fileKindOf } from "./answers";
 import { DocumentPicture, nameOfDocument } from "./DocumentPicture";
 import styles from "./Item.module.css";
-import { MountLayout } from "./MountLayout";
 import { NoteAndSignature } from "./NoteAndSignature";
-import { loadSmaller } from "./pictures";
 import { Query } from "./Query";
 import { useAddress } from "./Still";
-import { teethWords } from "./teeth";
 import { type Enhancing, useEnhance } from "./useEnhance";
 import { useLoaded } from "./useLoaded";
 
@@ -116,48 +111,4 @@ function Pdf({ view }: { view: Schemas["DocumentView"] }) {
 function PdfFrame({ file, title }: { file: Blob; title: string }) {
   const address = useAddress(file);
   return address && <iframe className={styles.pdf} src={address} title={title} />;
-}
-
-/** With a `key` for each mount. */
-export function ChosenMount({
-  patNum,
-  mountNum,
-  toothNumbers,
-  onOpen,
-}: {
-  patNum: number;
-  mountNum: number;
-  toothNumbers: number;
-  onOpen: (docNum: number) => void;
-}) {
-  const [slot, setSlot] = useState<number | null>(null);
-  return (
-    <Query name="getMountView" inputs={{ Path: { MountNum: mountNum } }} patNum={patNum}>
-      {(mount) =>
-        mount.Mount.PatNum !== patNum || mount.Mount.MountNum !== mountNum ? (
-          <NotHere />
-        ) : (
-          <div className={styles.item}>
-            {mount.Drawings.length > 0 && (
-              <Bar kind="warning">
-                Not shown here yet: what is drawn or was found on this mount ({mount.Drawings.length}). The Windows app
-                shows it.
-              </Bar>
-            )}
-            <div className={styles.mount}>
-              <MountLayout
-                patNum={patNum}
-                mount={mount}
-                chosen={slot}
-                onChoose={setSlot}
-                onOpen={onOpen}
-                loadPicture={(document, signal) => loadSmaller(document.DocNum ?? 0, { signal, background: true })}
-                teethWords={(stored) => teethWords(stored, toothNumbers)}
-              />
-            </div>
-          </div>
-        )
-      }
-    </Query>
-  );
 }

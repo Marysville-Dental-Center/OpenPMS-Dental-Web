@@ -23,6 +23,69 @@ const TURNS = [
 
 type Stage<Name extends string> = ReturnType<typeof useStage<HTMLElement, Name>>;
 
+/** A button of a pill. One that can't be used can still be reached, to hear why: it is not "disabled". */
+export function PillButton({
+  children,
+  name,
+  pressed,
+  why,
+  onPress,
+  onAsk,
+}: {
+  children: string;
+  /** In place of what it says, for those who hear it. */
+  name?: string | undefined;
+  pressed?: boolean | undefined;
+  /** Why it can't be used. */
+  why?: string | undefined;
+  onPress: () => void;
+  /** Somebody pressed it all the same. */
+  onAsk?: ((why: string) => void) | undefined;
+}) {
+  const id = useId();
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={name}
+        aria-pressed={pressed}
+        aria-disabled={why !== undefined}
+        aria-describedby={why === undefined ? undefined : id}
+        onClick={() => (why === undefined ? onPress() : onAsk?.(why))}
+      >
+        {children}
+      </button>
+      {why !== undefined && (
+        <span id={id} hidden>
+          {why}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** Buttons above a picture or a mount, and beside them a sentence. */
+export function PillBar({ words, children }: { words?: string | undefined; children: ReactNode }) {
+  return (
+    <div className={styles.bar}>
+      <div className={styles.tools}>{children}</div>
+      {words && <span>{words}</span>}
+    </div>
+  );
+}
+
+/** Flipping and turning. */
+export function TurnButtons({
+  onTurn,
+  ...blocked
+}: Pick<Turning, "onTurn"> & { why: string | undefined; onAsk: (why: string) => void }) {
+  return TURNS.map(({ how, text, name }) => (
+    <PillButton key={how} name={name} {...blocked} onPress={() => onTurn(how)}>
+      {text}
+    </PillButton>
+  ));
+}
+
 /** Above the picture: what a click on it does, and turning. `why`: why nothing of it can be changed. */
 export function Pill<Name extends string>({
   stage,
@@ -39,56 +102,41 @@ export function Pill<Name extends string>({
   /** More buttons, behind a line. */
   children?: ReactNode;
 }) {
-  const id = useId();
   const [isAsked, setAsked] = useState(false);
   const whyNoCrop = why ?? turning?.whyNoCrop;
-  // Not "disabled": the keyboard must reach a button to hear why it can't be used.
-  const blocked = (reason: string | undefined) => ({
-    "aria-disabled": reason !== undefined,
-    "aria-describedby": reason === undefined ? undefined : `${id}why`,
-  });
   const words = isWhyKnown && why !== undefined ? undefined : (why ?? (isAsked ? whyNoCrop : undefined));
-  const crop = () => {
-    if (whyNoCrop === undefined) return stage.begin("Crop");
-    setAsked(true);
-    stage.say(whyNoCrop);
-  };
   return (
-    <div className={styles.bar}>
-      <div className={styles.tools}>
-        {turning && (
-          <button type="button" aria-pressed={stage.tool === "Crop"} {...blocked(whyNoCrop)} onClick={crop}>
-            Crop
-          </button>
-        )}
-        <button type="button" aria-pressed={stage.tool === null} onClick={() => stage.tool !== null && stage.end()}>
-          Pan
-        </button>
-        {turning && <hr />}
-        {turning &&
-          TURNS.map(({ how, text, name }) => (
-            <button
-              key={how}
-              type="button"
-              aria-label={name}
-              {...blocked(why)}
-              onClick={() => {
-                setAsked(false);
-                if (why === undefined) turning.onTurn(how);
-                else stage.say(why);
-              }}
-            >
-              {text}
-            </button>
-          ))}
-        {children && <hr />}
-        {children}
-      </div>
-      {words && <span>{words}</span>}
-      <span id={`${id}why`} hidden>
-        {whyNoCrop}
-      </span>
-    </div>
+    <PillBar words={words}>
+      {turning && (
+        <PillButton
+          pressed={stage.tool === "Crop"}
+          why={whyNoCrop}
+          onPress={() => stage.begin("Crop")}
+          onAsk={(reason) => {
+            setAsked(true);
+            stage.say(reason);
+          }}
+        >
+          Crop
+        </PillButton>
+      )}
+      <PillButton pressed={stage.tool === null} onPress={() => stage.tool !== null && stage.end()}>
+        Pan
+      </PillButton>
+      {turning && <hr />}
+      {turning && (
+        <TurnButtons
+          why={why}
+          onTurn={(how) => {
+            setAsked(false);
+            turning.onTurn(how);
+          }}
+          onAsk={stage.say}
+        />
+      )}
+      {children && <hr />}
+      {children}
+    </PillBar>
   );
 }
 

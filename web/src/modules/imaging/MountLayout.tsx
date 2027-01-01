@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { fromArgb } from "../../ui/colors";
+import type { Point } from "../../ui/image-viewer/geometry";
 import { onPicture } from "../../ui/image-viewer/onPicture";
+import { ARROWS } from "../../ui/image-viewer/onScreen";
 import { Failed } from "../../ui/States";
 import { type MountAnswer, type MountedDocument, wordsOf } from "./answers";
 import { type Place, partsOf, placeBeyond, placeInSlot, type Size } from "./layout";
 import styles from "./MountLayout.module.css";
 import { usePicture } from "./picture";
+import { type Drag, type Dragging, dropAt, type Target, useDragging } from "./useDragging";
 
 /**
  * The picture of one image as the mount needs it: the whole image as it was taken, with its brightness, contrast and filters, but not turned,
@@ -24,9 +27,23 @@ export interface MountLayoutProps {
   onChoose: (slot: number | null) => void;
   /** Double click or Enter on an image. */
   onOpen: (docNum: number) => void;
-  loadPicture: (document: MountedDocument, signal: AbortSignal) => Promise<MountPicture | null>;
+  /** `isLarge`: it fills the view. */
+  loadPicture: (document: MountedDocument, signal: AbortSignal, isLarge?: boolean) => Promise<MountPicture | null>;
   /** "Teeth: 3, 4", in the practice's numbering. */
   teethWords: (stored: string) => string;
+  /** Only the chosen slot shows, as large as there is room. */
+  isOne?: boolean;
+  /** What was just done. */
+  done?: string;
+  /** What can be done with the images. Without it they are only looked at. */
+  changing?: Changing;
+}
+
+export interface Changing extends Dragging {
+  /** What happens to an image that is dropped there, or why it can't be dropped. Null: nothing. */
+  willDo: (docNum: number, to: Target) => { words: string; isBlocked: boolean } | null;
+  /** Right click, or the menu key. */
+  onMenu: (place: Place, at: Point) => void;
 }
 
 /** A mount with its slots, its texts, and beside it the images that are in none of its slots. */
@@ -42,19 +59,56 @@ export function MountLayout(props: MountLayoutProps) {
   return <Layout key={`${props.patNum} ${Mount.MountNum}`} {...props} />;
 }
 
-function Layout({ patNum, mount, chosen, onChoose, onOpen, loadPicture, teethWords }: MountLayoutProps) {
+/** So much of the view a slot takes when it shows alone (ControlImageDisplay.cs, ToolBarZoomOne_Click). */
+const ONE = 0.95;
+
+function Layout({
+  patNum,
+  mount,
+  chosen,
+  onChoose,
+  onOpen,
+  loadPicture,
+  teethWords,
+  isOne = false,
+  done = "",
+  changing,
+}: MountLayoutProps) {
+  const around = useRef<HTMLDivElement>(null);
+  const { drag, eventsOf, isClick } = useDragging(around, changing);
   const { places, texts, beside } = useMemo(() => partsOf(mount), [mount]);
   const { Width = 0, Height = 0, Description, ColorBack = 0, ColorFore = 0, ColorTextBack = 0 } = mount.Mount;
   const back = fromArgb(ColorBack) ?? "#000000";
-  const common = { patNum, chosen, onChoose, onOpen, loadPicture, teethWords, mount };
+  const common = {
+    patNum,
+    chosen,
+    onChoose,
+    onOpen,
+    loadPicture,
+    teethWords,
+    mount,
+    changing,
+    drag,
+    eventsOf,
+    isClick,
+  };
   const choice = [...places, ...beside].find((place) => place.slot.MountItemNum === chosen);
+  const one = isOne && choice && places.includes(choice) ? choice.slot : null;
+  const isFromSlot = drag !== null && places.some((place) => place.document?.DocNum === drag.docNum);
   const full = places.filter((place) => place.hidden > 0).map((place) => `Slot ${place.slot.ItemOrder}`);
   return (
-    <div className={`${styles.around} ${onPicture}`}>
-      <div className={styles.stage}>
+    <div ref={around} className={`${styles.around} ${onPicture}`}>
+      <div className={styles.stage} data-one={one !== null}>
         <div
           className={styles.sheet}
-          style={{ aspectRatio: `${Width} / ${Height}`, "--shape": Width / Height, background: back } as CSSProperties}
+          style={
+            {
+              aspectRatio: `${Width} / ${Height}`,
+              "--shape": Width / Height,
+              background: back,
+              ...(one && aloneOf(one, mount.Mount)),
+            } as CSSProperties
+          }
         >
           {texts.map((text) => (
             <p
@@ -72,27 +126,76 @@ function Layout({ patNum, mount, chosen, onChoose, onOpen, loadPicture, teethWor
             </p>
           ))}
           {places.length > 0 && (
-            <Places {...common} places={places} label={Description || "Mount"} className={styles.slots} />
+            <Places
+              {...common}
+              places={places}
+              label={Description || "Mount"}
+              className={styles.slots}
+              large={one?.MountItemNum ?? null}
+            />
           )}
         </div>
       </div>
       <p className={styles.note}>
-        {[
-          choice && nameOf(choice, beside.includes(choice), choice.document?.PatNum === patNum, teethWords),
-          "These pictures are small: a double click opens one to read it",
-        ]
-          .filter(Boolean)
-          .join(" · ")}
+        {choice && `${nameOf(choice, beside.includes(choice), choice.document?.PatNum === patNum, teethWords)} · `}
+        {/* Always there, so that what comes into it is read out. */}
+        <strong role="status">{done}</strong>
+        {!done &&
+          (changing?.isAdjusting
+            ? "Adjust: drag a picture within its slot, or move the chosen one with the arrow keys. Esc ends it"
+            : "These pictures are small: a double click opens one to read it")}
       </p>
       {beside.length > 0 && (
-        <section className={styles.beside} aria-label="Unmounted">
+        <section
+          className={styles.beside}
+          aria-label="Unmounted"
+          data-over={isFromSlot && drag.over === null}
+          {...dropAt(null)}
+        >
           <h3>Unmounted</h3>
           <Places {...common} places={beside} label="Unmounted images" className={styles.row} back={back} />
+          {changing && (
+            <p className={styles.about}>
+              Images of this mount that are in no slot. Drag one onto a slot, or use its menu.
+            </p>
+          )}
         </section>
+      )}
+      {beside.length === 0 && isFromSlot && (
+        <p className={styles.out} data-over={drag.over === null} {...dropAt(null)}>
+          Unmounted: drop it here to take it out of its slot
+        </p>
       )}
       {full.length > 0 && (
         <p className={styles.note}>{full.join(", ")}: more than one image is filed here. Only the first shows.</p>
       )}
+      {drag && <Ghost drag={drag} words={drag.over === undefined ? null : changing?.willDo(drag.docNum, drag.over)} />}
+    </div>
+  );
+}
+
+/** What goes along with the pointer, and what will happen where it is now. */
+function Ghost({
+  drag: { at, picture, size },
+  words,
+}: {
+  drag: Drag;
+  words: ReturnType<Changing["willDo"]> | undefined;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (picture) box.current?.replaceChildren(picture);
+  }, [picture]);
+  const scale = Math.min(1, 140 / Math.max(size.width, size.height, 1));
+  return (
+    <div className={styles.ghost} style={{ left: at.x, top: at.y }}>
+      <div
+        ref={box}
+        className={styles.carried}
+        style={{ width: size.width * scale, height: size.height * scale }}
+        aria-hidden="true"
+      />
+      {words && <span data-blocked={words.isBlocked}>{words.words}</span>}
     </div>
   );
 }
@@ -110,8 +213,24 @@ function boxOf(
   return { left: ofWidth(Xpos), top: ofHeight(Ypos), width: ofWidth(Width), height: ofHeight(Height) };
 }
 
-interface PlacesProps extends Omit<MountLayoutProps, "mount"> {
+/** The sheet so large and so placed that one slot fills the view; all in parts of the view, so that nothing is measured. */
+function aloneOf({ Xpos = 0, Ypos = 0, Width = 0, Height = 0 }: Place["slot"], mount: MountAnswer["Mount"]) {
+  const [width, height] = [mount.Width ?? 1, mount.Height ?? 1];
+  const middle = [(Xpos + Width / 2) / width, (Ypos + Height / 2) / height].map((part) => `${-100 * part}%`);
+  return {
+    "--alone": `calc(${ONE} * min(${(100 * width) / Width}cqw, ${(100 * width) / Height}cqh))`,
+    transform: `translate(${middle.join(", ")})`,
+  };
+}
+
+interface PlacesProps
+  extends Omit<MountLayoutProps, "mount" | "changing" | "isOne" | "done">,
+    Omit<ReturnType<typeof useDragging>, "drag"> {
   mount: MountAnswer;
+  changing: Changing | undefined;
+  drag: Drag | null;
+  /** The slot that shows alone. */
+  large?: number | null;
   places: readonly Place[];
   label: string;
   className: string | undefined;
@@ -132,6 +251,11 @@ function Places({
   onOpen,
   loadPicture,
   teethWords,
+  large = null,
+  changing,
+  drag,
+  eventsOf,
+  isClick,
 }: PlacesProps) {
   const list = useRef<HTMLDivElement>(null);
   const at = places.findIndex((place) => place.slot.MountItemNum === chosen);
@@ -144,6 +268,16 @@ function Places({
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
     const now = places[at];
+    const arrow = ARROWS[event.key];
+    if (arrow && changing?.isAdjusting && !isBeside && now?.document?.DocNum && isOurs(now)) {
+      event.preventDefault();
+      const why = changing.whyNot(now.document.DocNum);
+      if (why !== undefined) return changing.onBlocked(why);
+      // By a fiftieth of the slot, which is some pixels on the screen, however large the mount is.
+      const by = Math.max(1, Math.round((now.slot.Width ?? 0) / 50));
+      changing.onAdjust(now.document.DocNum, { x: arrow.x * by, y: arrow.y * by });
+      return;
+    }
     let to: Place | undefined;
     if (event.key === "ArrowRight") to = places[at + 1];
     else if (event.key === "ArrowLeft") to = places[Math.max(at - 1, 0)];
@@ -157,7 +291,21 @@ function Places({
     event.preventDefault();
     if (!to) return;
     if (to !== now) onChoose(to.slot.MountItemNum ?? null);
-    (list.current?.children[places.indexOf(to)] as HTMLElement | undefined)?.focus();
+    (list.current?.children[places.indexOf(to)] as HTMLElement | undefined)?.focus({ preventScroll: !isBeside });
+  };
+  /** Once for a key that was held. */
+  const onKeyUp = (event: KeyboardEvent) => {
+    if (ARROWS[event.key]) changing?.onAdjusted();
+  };
+  const openMenu = (place: Place, event: MouseEvent<HTMLElement>) => {
+    // "Save image as" would put the picture on this computer's disk, and nobody would know.
+    event.preventDefault();
+    if (!changing) return;
+    if (place.slot.MountItemNum !== chosen) onChoose(place.slot.MountItemNum ?? null);
+    // The menu key has no place of its own.
+    const box = event.currentTarget.getBoundingClientRect();
+    const byMouse = event.clientX !== 0 || event.clientY !== 0;
+    changing.onMenu(place, byMouse ? { x: event.clientX, y: event.clientY } : { x: box.left, y: box.bottom });
   };
 
   // The places stay where they are, so the chosen one is brought into view only in the row, which can be longer than the page is wide.
@@ -173,9 +321,12 @@ function Places({
       aria-orientation={isBeside ? "horizontal" : undefined}
       className={className}
       onKeyDown={onKeyDown}
+      onKeyUp={onKeyUp}
+      onBlur={() => changing?.onAdjusted()}
     >
       {places.map((place, index) => {
         const { slot, document } = place;
+        const docNum = document?.DocNum && isOurs(place) ? document.DocNum : null;
         const isChosen = index === at;
         const size = isBeside ? BESIDE : { width: slot.Width ?? 0, height: slot.Height ?? 0 };
         return (
@@ -185,29 +336,51 @@ function Places({
             role="option"
             aria-selected={isChosen}
             tabIndex={isChosen || (at < 0 && index === 0) ? 0 : -1}
-            className={styles.slot}
-            style={isBeside ? { background: back } : boxOf(slot, mount.Mount)}
+            className={isBeside ? styles.unmounted : styles.slot}
+            style={isBeside ? undefined : boxOf(slot, mount.Mount)}
+            data-over={drag !== null && drag.docNum !== docNum && !isBeside && drag.over === slot.MountItemNum}
+            data-carried={drag !== null && drag.docNum === docNum}
+            data-hand={changing && docNum ? (changing.isAdjusting && !isBeside ? "adjust" : "move") : undefined}
+            {...(isBeside ? {} : dropAt(slot.MountItemNum ?? null))}
+            {...(docNum && changing && eventsOf(docNum, isBeside ? null : (slot.Width ?? 0)))}
             onClick={() => {
-              if (!isChosen) onChoose(slot.MountItemNum ?? null);
+              if (isClick.current && !isChosen) onChoose(slot.MountItemNum ?? null);
+              isClick.current = true;
             }}
             onDoubleClick={() => open(place)}
+            onContextMenu={(event) => openMenu(place, event)}
           >
             <span className="only-read">{nameOf(place, isBeside, isOurs(place), teethWords)}</span>
-            {!document ? (
-              <BigNumber size={size} order={slot.ItemOrder ?? 0} />
-            ) : !isOurs(place) ? (
-              <span className={styles.words} aria-hidden="true">
-                Not this patient's image
+            <span className={styles.frame} style={isBeside ? { background: back } : undefined}>
+              {!document ? (
+                <BigNumber size={size} order={slot.ItemOrder ?? 0} />
+              ) : !isOurs(place) ? (
+                <span className={styles.words} aria-hidden="true">
+                  Not this patient's image
+                </span>
+              ) : (
+                [false, ...(large === slot.MountItemNum && !isBeside ? [true] : [])].map((isLarge) => (
+                  <InSlot
+                    // An element of its own for each image, each look of it and each slot: see usePicture.
+                    key={`${document.DocNum} ${versionOf(mount, document)} ${isLarge}`}
+                    size={size}
+                    // Beside the mount all of the image is to be seen, but the right way around.
+                    document={isBeside ? { ...document, CropW: 0, CropH: 0 } : document}
+                    loadPicture={loadPicture}
+                    isLarge={isLarge}
+                  />
+                ))
+              )}
+              {document && !isBeside && (
+                <span className={styles.order} aria-hidden="true">
+                  {slot.ItemOrder}
+                </span>
+              )}
+            </span>
+            {isBeside && (
+              <span className={styles.name} aria-hidden="true">
+                {isOurs(place) ? document?.Description || "Unmounted image" : ""}
               </span>
-            ) : (
-              <InSlot
-                // An element of its own for each image, each look of it and each slot: see usePicture.
-                key={`${document.DocNum} ${versionOf(mount, document)}`}
-                size={size}
-                // Beside the mount all of the image is to be seen, but the right way around.
-                document={isBeside ? { ...document, CropW: 0, CropH: 0 } : document}
-                loadPicture={loadPicture}
-              />
             )}
           </div>
         );
@@ -267,15 +440,18 @@ function InSlot({
   size,
   document,
   loadPicture,
+  isLarge,
 }: {
   size: Size;
   document: MountedDocument;
   loadPicture: MountLayoutProps["loadPicture"];
+  /** It comes over the small one, which shows meanwhile and says what is wrong. */
+  isLarge: boolean;
 }) {
   const place = useRef<HTMLSpanElement>(null);
   const [image, setImage] = useState<Size | null>(null);
   const picture = usePicture(async (signal) => {
-    const answer = await loadPicture(document, signal);
+    const answer = await loadPicture(document, signal, isLarge);
     if (answer && !signal.aborted) setImage({ width: answer.width, height: answer.height });
     return answer && answer.width > 0 && answer.height > 0 ? answer.file : null;
   }, place);
@@ -292,8 +468,10 @@ function InSlot({
           />
         </svg>
       )}
-      {picture.is === "waiting" && <span className={styles.words}>Loading</span>}
-      {(picture.is === "failed" || picture.is === "none") && <span className={styles.words}>Can't be shown</span>}
+      {!isLarge && picture.is === "waiting" && <span className={styles.words}>Loading</span>}
+      {!isLarge && (picture.is === "failed" || picture.is === "none") && (
+        <span className={styles.words}>Can't be shown</span>
+      )}
     </span>
   );
 }

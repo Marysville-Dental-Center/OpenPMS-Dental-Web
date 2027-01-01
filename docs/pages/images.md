@@ -3,8 +3,8 @@
 `/patients/{PatNum}/images`. The patient's images under their categories, the chosen one beside them, and what one does to whole items: find, print, copy, export, move,
 delete. Its parts: [the viewer](viewer.md), [mounts](mount.md), [an item's details](image-info.md), [new images](image-import.md).
 
-**Status.** 2026-12-31. The Windows app's windows are read (at `08423b383`). Built for phase 1, in `web/src/modules/imaging`: the page, with the list, the strip, the chosen image, mount or
-PDF, note and signature, in the look of the design. Camera, Import and Mount / Acquire stand there and say that they are in the Windows app. It only reads, against made-up answers so far; only a download is entered in the log. What is still missing stands [below](#not-done-not-tried); everything that saves comes until phase 4.
+**Status.** 2027-01-01. The Windows app's windows are read (at `08423b383`). Built for phase 1, in `web/src/modules/imaging`: the page, with the list, the strip, the chosen image, mount or
+PDF, note and signature, in the look of the design. Camera, Import and Mount / Acquire stand there and say that they are in the Windows app. The images of a mount can be moved, turned and taken out ([mounts](mount.md)); of the list itself nothing is changed here yet. Against made-up answers so far. What is still missing stands [below](#not-done-not-tried).
 
 **Read for it:** `Main Modules/ControlImages*.cs` (nine files), `ImageSelector.xaml.cs`, `WindowingSlider`, `ZoomSlider`, `Forms/FormImagePickerPatient*.cs`, `Api/Images/ImagesCalls.cs`.
 Of `Imaging/ImageStore.cs` only the parts that file, move and delete.
@@ -90,7 +90,7 @@ What the security log says is written by the API with the save.
 ```
 
 The image beside the list has the buttons for its size and no others; brightness (but for dragging with the right button, which saves), turning and measuring are in the viewer (**Open large**, double click or `Enter`). A mount shows whole,
-as large as there is room. Download is in the image's menu.
+as large as there is room, with buttons and a menu for its slots ([mounts](mount.md)). Download is in the image's menu.
 
 On a tablet held upright the list is away until **List** is pressed, and the strip is how one goes from image to image.
 
@@ -154,11 +154,11 @@ The page must never show one patient's image as another's. So it was decided:
 
 ## Not done, not tried
 
-- Every button that saves, but the download, which writes its line in the log. So the page doesn't look for files that were put into the patient's folder outside of the program (`adoptPatientFiles`).
+- Every button that saves, but the download, which writes its line in the log, and what is done in a mount. So the page doesn't look for files that were put into the patient's folder outside of the program (`adoptPatientFiles`).
 - **Videos and other files** aren't opened: the page says to use the Windows app. They can be downloaded. A video needs `media-src blob:` in the security policy.
   A file that is still in its note isn't shown either.
 - The web server reads no DICOM file yet ([web-server.md](../web-server.md#pictures)): such an X-ray says that it can't be shown.
-- The width of the list is the one of the Windows app and can't be changed here. Several items can't be chosen. No right-click menu yet.
+- The width of the list is the one of the Windows app and can't be changed here. Several items can't be chosen. No right-click menu yet but on the images of a mount.
 - A signature is said in words, not drawn. One from a signature pad can't be checked here.
 - Tried in Chromium at 1280, 1024 and 820 pixels with made-up answers, by keyboard and with axe. Not in another browser, not on a real tablet, not against the API's trial server, and not
   compared with the Windows app on the same data.

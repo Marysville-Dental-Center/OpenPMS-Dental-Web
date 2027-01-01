@@ -944,6 +944,7 @@ export interface Operations {
   deleteDefinition: { Path: { DefNum: number }; Query?: { Confirm?: Array<"auto_notes_uncategorized"> }; Answer: undefined };
   deleteDeposit: { Path: { DepositNum: number }; Query?: { Confirm?: Array<"send_in_doubt"> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteDisease: { Path: { DiseaseNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteDocument: { Path: { DocNum: number }; Query?: { Reason?: "Deleted" | "Cancelled" }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteEhrMeasureEvent: { Path: { EhrMeasureEventNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteEobAttach: { Path: { EobAttachNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteEra: { Path: { EtransNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -1419,6 +1420,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteDefinition: ["DELETE", "/definitions/{DefNum}"],
   deleteDeposit: ["DELETE", "/deposits/{DepositNum}"],
   deleteDisease: ["DELETE", "/diseases/{DiseaseNum}"],
+  deleteDocument: ["DELETE", "/documents/{DocNum}"],
   deleteEhrMeasureEvent: ["DELETE", "/ehrmeasureevents/{EhrMeasureEventNum}"],
   deleteEobAttach: ["DELETE", "/eobattaches/{EobAttachNum}"],
   deleteEra: ["POST", "/etranss/{EtransNum}/DeleteEra"],

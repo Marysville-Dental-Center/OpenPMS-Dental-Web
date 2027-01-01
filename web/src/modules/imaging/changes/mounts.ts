@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Images in the slots of a mount: where one may go, what is sent for it, and how it gets back. After the Windows app
-// (ControlImageDisplay.cs, panelMain_MouseUp and ToolBarUnmount_Click; MountSaves.cs). What an image takes from its new slot the API decides.
+// (ControlImageDisplay.cs, panelMain_MouseUp; ControlImages.cs, ToolBarUnmount_Click; MountSaves.cs). What an image takes from its new slot the API decides.
 import type { Operations, Schemas } from "../../../api/types";
 
 type Mount = Pick<Schemas["MountView"], "Items" | "Documents">;
@@ -94,6 +94,35 @@ export const placeWords = (mount: Mount, slot: number | null): string => {
   const order = orderOf(mount, slot);
   return order && order > 0 ? `slot ${order}` : "the unmounted images";
 };
+
+/** What a gesture will do, to be read before it is done. Null: nothing. */
+export function willDo(mount: Mount, gesture: Gesture): string | null {
+  const place = placeOf(mount, gesture);
+  if (!place) return null;
+  if (gesture.does === "unmount") return "Out of its slot, to the unmounted images";
+  const to = placeWords(mount, gesture.slot);
+  if (!place.InSlot) return `To ${to}`;
+  return place.Gesture === "MoveToSlot"
+    ? `Changes places with ${to}`
+    : `To ${to}; the image there goes to the unmounted images`;
+}
+/** The same once it is done. */
+export function wasDone(before: Mount, gesture: Gesture): string {
+  const from = placeWords(before, imageIn(before, gesture.docNum)?.Document.MountItemNum ?? null);
+  if (gesture.does === "unmount") return `Unmounted from ${from}`;
+  const to = placeWords(before, gesture.slot);
+  const isTaken = imageAt(before, gesture.slot) !== undefined;
+  if (!isTaken) return `Moved from ${from} to ${to}`;
+  return placeOf(before, gesture)?.Gesture === "MoveToSlot"
+    ? `${from[0]?.toUpperCase()}${from.slice(1)} and ${to} changed places`
+    : `Moved from ${from} to ${to}. The image that was there is unmounted`;
+}
+
+/** The first slot without an image, where an unmounted one goes when nobody says where (ControlImageDisplay.cs, GetAvailSlots). */
+export const firstFree = (mount: Mount): number | null =>
+  mount.Items.filter((item) => (item.ItemOrder ?? 0) > 0 && !imageAt(mount, item.MountItemNum ?? 0)).sort(
+    (one, other) => (one.ItemOrder ?? 0) - (other.ItemOrder ?? 0),
+  )[0]?.MountItemNum ?? null;
 
 const images = (count: number) => (count === 1 ? "1 image" : `${count} images`);
 

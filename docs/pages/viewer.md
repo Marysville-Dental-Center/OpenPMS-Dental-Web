@@ -144,7 +144,7 @@ The rules of [Imaging](images.md#whose-image-it-is), and:
 
 ## Not done, not tried
 
-- Drawing, layers, and the slots of a mount: the rules, the saves and the way back are written and tested (`web/src/modules/imaging/changes`), and no button uses them yet. Above the image it says which drawings it has.
+- Drawing and layers: the rules, the saves and the way back are written and tested (`web/src/modules/imaging/changes`), and no button uses them yet. Above the image it says which drawings it has.
 - **Color photos** come from the web server with their brightness, contrast and filters, at most 4096 points long; of a larger one the page says so. Not the file itself: it lacks these,
   and a browser would turn it as the camera says, which the record does already. They are turned, cropped, made larger, smaller and moved
   like an X-ray (`ZoomView` in `web/src/ui/image-viewer`).

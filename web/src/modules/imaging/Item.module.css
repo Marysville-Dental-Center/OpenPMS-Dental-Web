@@ -37,10 +37,8 @@
   overflow: auto;
 }
 
-.mount {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
+.own {
+  display: contents;
 }
 
 .pdf {

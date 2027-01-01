@@ -197,7 +197,7 @@ test("each turn is sent with the version that the last one made", async () => {
     { DegreesRotated: 180, Reason: "RotateRight" },
   ]);
   expect(saves[0]?.headers.get("If-Match")).toBe("a");
-  expect(saves[0]?.headers.get("Openpms-Screen")).toBe("getImagesModule?PatNum=912");
+  expect(saves[0]?.headers.get("Openpms-Screen")).toBe("getImagesModule?PatNum=912&Parts=List");
   expect(saves[1]?.headers.get("If-Match")).not.toBe("a");
   await undo(now);
   expect(saves[2]?.body).toEqual({ DegreesRotated: 90, Reason: "RotateLeft" });

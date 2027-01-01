@@ -18,6 +18,7 @@ export function useSlots(
   const { save: saveDrop } = useSave("dropImageIntoMount");
   const { save: saveOut } = useSave("takeImageOutOfMount");
   const { save: saveSplit } = useSave("splitMount");
+  const { save: saveDelete } = useSave("deleteDocument");
   const place = useCallback(
     async (gesture: mounts.Gesture): Promise<Outcome> => {
       const mount = memory.mount();
@@ -105,6 +106,18 @@ export function useSlots(
       }),
     [list, saveOut, view, without],
   );
+  /** For good, with its file. Only an unmounted one: a slot is emptied before. */
+  const remove = useCallback(
+    (docNum: number) =>
+      without(async (_path, mount) => {
+        const image = mounts.imageIn(mount, docNum);
+        if (!image) return { ok: false, error: goneImage };
+        const inputs = { Path: { DocNum: docNum } };
+        const saved = await saveDelete(inputs, { etag: image.ETag, screens: [view, list] });
+        return saved.ok ? { ok: true, data: docNum } : saved;
+      }),
+    [list, saveDelete, view, without],
+  );
   /** The mount is gone then, as a rule, so the list shows first. */
   const split = useCallback(
     () =>
@@ -114,5 +127,5 @@ export function useSlots(
     [list, saveSplit, without],
   );
 
-  return { move, drop, takeOut, split };
+  return { move, drop, takeOut, remove, split };
 }

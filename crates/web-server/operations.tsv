@@ -91,6 +91,7 @@ DELETE	/commlogs/{CommlogNum}	deleteCommlog	save
 DELETE	/definitions/{DefNum}	deleteDefinition	save
 DELETE	/deposits/{DepositNum}	deleteDeposit	save
 DELETE	/diseases/{DiseaseNum}	deleteDisease	save
+DELETE	/documents/{DocNum}	deleteDocument	save
 DELETE	/ehrmeasureevents/{EhrMeasureEventNum}	deleteEhrMeasureEvent	save
 DELETE	/eobattaches/{EobAttachNum}	deleteEobAttach	save
 POST	/etranss/{EtransNum}/DeleteEra	deleteEra	save

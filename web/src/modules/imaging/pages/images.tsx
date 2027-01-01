@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The place "Imaging" (docs/pages/images.md): a patient's images under their categories, the chosen one beside them. It reads only.
+// The place "Imaging" (docs/pages/images.md): a patient's images under their categories, the chosen one beside them.
 import { useRouter } from "@tanstack/react-router";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import type { Schemas } from "../../../api/types";
@@ -11,8 +11,9 @@ import { PageHead } from "../../../ui/Card";
 import { Empty, Loading } from "../../../ui/States";
 import { type ImageRow, keyOf } from "../answers";
 import { categoriesOf, type Lists } from "../categories";
-import { ChosenDocument, ChosenMount, NotHere } from "../Item";
+import { ChosenDocument, NotHere } from "../Item";
 import { hasOwnPage, ItemHead } from "../ItemHead";
+import { ChosenMount, NOT_YET } from "../Mounted";
 import { PictureStrip } from "../PictureStrip";
 import { loadSmallOf } from "../pictures";
 import { Query } from "../Query";
@@ -27,8 +28,6 @@ export default function Images({ number: patNum }: PageProps) {
   if (!patNum || selected !== patNum) return <Loading />;
   return <OnePatient key={patNum} patNum={patNum} />;
 }
-
-const NOT_YET = "Not here yet: use the Windows app.";
 
 function OnePatient({ patNum }: { patNum: number }) {
   return (
@@ -139,6 +138,7 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
   const categories = useMemo(() => categoriesOf(rows, lists), [rows, lists]);
   const [chosen, setChosen, writeAddress] = useChosen();
   const [changed, setChanged] = useState(() => remembered().opened);
+  const [actions, setActions] = useState<HTMLElement | null>(null);
   const [hasList, setHasList] = useState(chosen === null || !("item" in chosen));
 
   const item = chosen && "item" in chosen ? chosen.item : null;
@@ -223,7 +223,7 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
             List
           </Button>
         </div>
-        {row && <ItemHead row={row} patNum={patNum} onOpen={open} />}
+        {row && <ItemHead row={row} patNum={patNum} onOpen={open} actions={setActions} />}
         {category && (
           <PictureStrip
             key={category.number}
@@ -239,7 +239,7 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
         <div className={styles.item}>
           {item === null ? (
             <Empty title={rows.length === 0 ? "This patient has no images" : "Choose an image"}>
-              <p>Images can be looked at here. To add, change, print or export one, use the Windows app.</p>
+              <p>To add, print or export one, use the Windows app.</p>
             </Empty>
           ) : !row ? (
             <NotHere />
@@ -252,6 +252,8 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
               mountNum={row.MountNum}
               toothNumbers={lists.toothNumbers}
               onOpen={openDocument}
+              onSplit={(docNum) => choose({ item: `document ${docNum}` })}
+              head={actions}
             />
           ) : (
             <ChosenDocument key={item} patNum={patNum} docNum={row.DocNum ?? 0} />

@@ -91,6 +91,7 @@ deleteCommlog
 deleteDefinition
 deleteDeposit
 deleteDisease
+deleteDocument
 deleteEhrMeasureEvent
 deleteEobAttach
 deleteEra

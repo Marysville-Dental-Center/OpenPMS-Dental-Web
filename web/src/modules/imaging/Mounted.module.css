@@ -1,0 +1,63 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.item {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.parts {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.mount {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow: auto;
+  background: var(--picture-ground);
+  color: var(--picture-text);
+}
+
+.mount button:focus-visible {
+  outline-color: var(--picture-chosen);
+}
+
+.layout {
+  flex: 1;
+  min-height: 0;
+}
+
+.more {
+  display: contents;
+}
+
+.side {
+  flex: none;
+  width: 17.375rem;
+  overflow: auto;
+  border-left: 1px solid var(--stroke);
+}
+
+/* It fills this side, so it needs no frame of its own */
+.parts .side > * {
+  border: 0;
+  border-radius: 0;
+}
+
+/* Below the mount, as there is no room beside it */
+@media (max-width: 60rem) {
+  .parts {
+    flex-direction: column;
+  }
+
+  .side {
+    width: auto;
+    max-height: 45%;
+    border-top: 1px solid var(--stroke);
+    border-left: 0;
+  }
+}

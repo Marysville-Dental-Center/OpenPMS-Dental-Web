@@ -150,11 +150,14 @@ const keep = (DocNum, { Document, Adjustments }) => {
     count: (before?.count ?? 0) + 1,
   });
 };
+/** Those that were deleted since. */
+const gone = new Set();
 /** The practice's own presets of Enhance. */
 const presets = new Map();
 /** As it was at the beginning, for the next test. */
 export function forgetSaves() {
   kept.clear();
+  gone.clear();
   presets.clear();
   presets.set(1, {
     ImageAdjustPresetNum: 1,
@@ -172,6 +175,10 @@ export function forgetSaves() {
 }
 forgetSaves();
 
+/** An image in none of the slots has an item of its own, from this number on. */
+const beside = 50;
+const isBeside = (MountItemNum) => MountItemNum >= beside;
+
 /** At the visit of Ines Demo (../../../../dev/people.mjs) when pictures were taken. */
 const taken = "2026-05-14T09:10:00-07:00";
 
@@ -179,6 +186,7 @@ const taken = "2026-05-14T09:10:00-07:00";
 function documentOf(DocNum, patients) {
   const PatNum = Math.floor(DocNum / 1000);
   const at = DocNum % 1000;
+  if (gone.has(DocNum)) return undefined;
   if (!patients.some((one) => one.PatNum === PatNum)) return undefined;
   const isMany = PatNum === many.patient;
   let made = isMany ? undefined : singles[at - 1];
@@ -194,7 +202,7 @@ function documentOf(DocNum, patients) {
       DegreesRotated: slot === 3 ? 180 : 0,
       ...(slot === 4 && { CropX: 40, CropY: 20, CropW: 600, CropH: 460 }),
     };
-  if (!isMany && slot === 17) made = { ...xray, Description: "Retake", MountItemNum: 30 };
+  if (!isMany && slot === 17) made = { ...xray, Description: "Retake", MountItemNum: beside };
   if (!made) return undefined;
   const { ending, width, height, drawings = [], Adjustments = null, HasSmallPicture = true, ...Document } = made;
   return {
@@ -220,6 +228,7 @@ function documentOf(DocNum, patients) {
 
 const all = (PatNum, patients) =>
   Array.from({ length: 999 }, (_, index) => documentOf(PatNum * 1000 + index + 1, patients)).filter(Boolean);
+const mountDocuments = (PatNum, patients) => all(PatNum, patients).filter(({ Document }) => Document.MountItemNum);
 const shown = ({ Document, Adjustments }) => ({
   Document,
   ETag: versionOf(Document.DocNum),
@@ -450,6 +459,7 @@ export function imagesAnswer(method, url, patients) {
   if (what === "mount" || what === "mountThumbnail") {
     if (number === many.patient || !patients.some((one) => one.PatNum === number)) return null;
     if (what === "mountThumbnail") return { bytes: png(150, 100, draw(150, 100, number), false), type: "image/png" };
+    const inMount = mountDocuments(number, patients);
     return {
       Mount: mountOf(number),
       ETag: `"m${number}"`,
@@ -465,12 +475,13 @@ export function imagesAnswer(method, url, patients) {
           TextShowing: "Made-up series",
           FontSize: 24,
         },
-        { MountItemNum: 30, ItemOrder: -1, Xpos: 0, Ypos: 0, Width: 300, Height: 230 },
+        ...inMount
+          .map(({ Document }) => Document.MountItemNum)
+          .filter(isBeside)
+          .map((MountItemNum) => ({ MountItemNum, ItemOrder: -1, Xpos: 0, Ypos: 0, Width: 300, Height: 230 })),
       ],
       Guides: [],
-      Documents: all(number, patients)
-        .filter(({ Document }) => Document.MountItemNum)
-        .map(shown),
+      Documents: inMount.map(shown),
       Drawings: [],
       Covers: { PatNums: [number] },
     };
@@ -540,6 +551,20 @@ export function savesOf({ patients, change }) {
       throw refuse(412, "precondition_failed", "Changed by somebody else");
     return preset;
   };
+  const old = () => refuse(412, "precondition_failed", "Changed by somebody else");
+  const tellDocument = (DocNum, what = "updated") =>
+    change({ Type: `document.${what}`, Resource: "documents", Key: DocNum, PatNum: Math.floor(DocNum / 1000) });
+  /** An image of a mount, as somebody has seen it in this slot, or in any. */
+  const imageOf = (MountNum, { DocNum, ETag }, slot) => {
+    const one = mountDocuments(MountNum, patients).find(({ Document }) => Document.DocNum === DocNum)?.Document;
+    if (!one || ETag !== versionOf(DocNum) || (slot && one.MountItemNum !== slot)) throw old();
+    return one;
+  };
+  const put = (DocNum, MountItemNum) => {
+    const ToothNumbers = slots.find((slot) => slot.MountItemNum === MountItemNum)?.ToothNumbers ?? "";
+    keep(DocNum, { Document: { MountItemNum, ToothNumbers, CropX: 0, CropY: 0, CropW: 0, CropH: 0 } });
+    tellDocument(DocNum);
+  };
   const tellPreset = (Key, what) =>
     change({ Type: `imageadjustpreset.${what}`, Resource: "imageadjustpresets", Key, PatNum: null });
   return {
@@ -572,6 +597,42 @@ export function savesOf({ patients, change }) {
       change({ Type: "document.updated", Resource: "documents", Key: DocNum, PatNum: before.PatNum });
       answer.setHeader("ETag", versionOf(DocNum));
       return documentOf(DocNum, patients).Document;
+    },
+    "DELETE /documents/{}": ({ nums: [DocNum], session, request }) => {
+      if (!documentOf(DocNum, patients)) throw refuse(404, "not_found", "There is no such image");
+      needs(session, "ImageDelete");
+      if (request.headers["if-match"] !== versionOf(DocNum)) throw old();
+      gone.add(DocNum);
+      tellDocument(DocNum, "deleted");
+    },
+    "POST /mounts/{}/Place": ({ nums: [MountNum], session, given: { Gesture, Document, MountItemNum, InSlot } }) => {
+      needs(session, "ImageEdit");
+      const image = imageOf(MountNum, Document);
+      const inMount = mountDocuments(MountNum, patients);
+      const free = Math.max(beside, ...inMount.map((one) => one.Document.MountItemNum)) + 1;
+      if (Gesture === "Unmount") put(image.DocNum, free);
+      else {
+        const there = inMount.filter((one) => one.Document.MountItemNum === MountItemNum);
+        if (there.length > 0 !== Boolean(InSlot)) throw old();
+        const other = InSlot && imageOf(MountNum, InSlot, MountItemNum);
+        put(image.DocNum, MountItemNum);
+        if (other) put(other.DocNum, Gesture === "MoveToSlot" ? image.MountItemNum : free);
+      }
+      return {
+        MountNum,
+        Documents: [image, InSlot].filter(Boolean).map((one) => documentOf(one.DocNum, patients).Document),
+      };
+    },
+    "POST /mounts/{}/TakeOut": ({ nums: [MountNum], session, given: { Document } }) => {
+      needs(session, "ImageEdit");
+      put(imageOf(MountNum, Document).DocNum, 0);
+      return { MountNum, Documents: [documentOf(Document.DocNum, patients).Document] };
+    },
+    // The mount stays: in these answers it always is there.
+    "POST /mounts/{}/Split": ({ nums: [MountNum], session, given: { Documents } }) => {
+      needs(session, "ImageEdit");
+      for (const { DocNum } of Documents.map((one) => imageOf(MountNum, one))) put(DocNum, 0);
+      return { DocNums: Documents.map(({ DocNum }) => DocNum), MountDeleted: false, KeptFor: "Note" };
     },
     "GET /imageadjustpresets": () => ({ Items: [...presets.values()], Next: null }),
     "GET /imageadjustpresets/{}": ({ nums: [number], answer }) => {

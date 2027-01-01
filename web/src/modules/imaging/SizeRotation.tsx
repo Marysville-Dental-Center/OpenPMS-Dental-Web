@@ -44,7 +44,7 @@ export function SizeRotation({
   image: Size;
   /** Of an image in a mount. */
   slot: Size | null;
-  enhancing: Enhancing;
+  enhancing: Pick<Enhancing, "lie" | "blocked">;
   onClose: () => void;
   box: RefObject<HTMLFormElement | null>;
 }) {

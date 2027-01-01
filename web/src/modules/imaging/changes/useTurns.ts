@@ -25,7 +25,9 @@ export function useTurns(opened: Opened) {
   const name = JSON.stringify(opened);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the same image or mount is the same, whoever made the object.
   const { memory, view, list } = useMemo(() => {
-    const list: Screen = { name: "getImagesModule", inputs: { Path: { PatNum: opened.patNum } } };
+    // As the pages read it.
+    const inputs = { Path: { PatNum: opened.patNum }, Query: { Parts: ["List" as const] } };
+    const list: Screen = { name: "getImagesModule", inputs };
     return { memory: new Memory(client, opened), view: viewOf(opened), list };
   }, [client, name]);
   const [steps, setSteps] = useState(NO_STEPS);

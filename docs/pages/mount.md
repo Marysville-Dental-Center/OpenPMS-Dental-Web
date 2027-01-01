@@ -2,8 +2,8 @@
 
 Part of [the viewer](viewer.md) and of [Imaging](images.md): a mount as it lies there, and, from phase 4 on, filling, rearranging and regrouping it.
 
-**Status.** 2026-12-31. The Windows app's windows are read (at `08423b383`). Built: how a mount is shown (`MountLayout.tsx` and `layout.ts` in `web/src/modules/imaging`). Not built:
-everything that changes one.
+**Status.** 2027-01-01. The Windows app's windows are read (at `08423b383`). Built, in `web/src/modules/imaging`: how a mount is shown (`MountLayout.tsx`, `layout.ts`), and what is done
+with the images in its slots (`Mounted.tsx`, `useDragging.ts`, `changes/`). Not built: taking an X-ray into a slot or again, Group into Mount, Edit Layout, drawing.
 
 **Read for it:** `User Controls/ControlImageDisplay*.cs` (seven files), `UnmountedBar.xaml.cs`, `Imaging/MountHelper.cs`, `MountRegroup.cs`, `MountSlotPlaces.cs`, `ImageTeeth.cs`,
 `FrmMountGroup`, `FrmMountItemEdit`, `FrmMountLayoutEdit`, `FrmDocumentSizeMount`, `ControlImages.MountDrop.cs`, `ControlImages.Regroup.cs`.
@@ -18,7 +18,7 @@ everything that changes one.
 | 0 | A text: `TextFilled`, where the API sends it, otherwise `TextShowing` as it is stored, in `ColorFore` on `ColorTextBack` (may be clear), `FontSize` in points of the mount, never turned. It can't be chosen |
 | -1 | An image that belongs to the mount and is in no slot. It isn't on the sheet but below it, under **Unmounted** |
 
-All of the sheet shows, as large as there is room. A line below it says which slot is chosen, with its teeth.
+All of the sheet shows, as large as there is room. A line below it says which slot is chosen, with its teeth, and then what was just moved, as long as that holds.
 
 **A picture in its slot** (`placeInSlot`), in this order: it is flipped left to right, turned clockwise, moved by its crop, made larger or smaller, and cut off at the slot's edge.
 
@@ -28,14 +28,38 @@ All of the sheet shows, as large as there is room. A line below it says which sl
 | With a crop | `CropX`, `CropY` is the crop's center from the picture's center, **to the right and up**, in pixels of the image itself. The crop's width fills the slot; its height isn't looked at |
 | An old crop (`IsCropOld`) | Measured from the corner of the picture before it was turned. It is worked out anew for showing (`cropOf`). `prepareDocumentImage` stores the new one |
 
-**An empty slot** shows its number, gray, as large as in the Windows app. Each slot has a thin gray line, the chosen one a light blue one beside black.
+**An empty slot** shows its number, gray, as large as in the Windows app. A slot with an image has it small in its corner. Each slot has a thin gray line, the chosen one a light blue one
+beside black.
 
-**Images beside the mount** stand in a row, all of each picture, the right way around and without its crop.
+**Images beside the mount** stand in a row, all of each picture, the right way around and without its crop, with their description below.
 
 **Drawings** on a mount are in the mount's pixels. An image's own drawings don't show in the mount; findings of the image analysis do, inside their slot. Not built yet.
 
 **Moving around.** Arrow left and right go by number, up and down to the slot above or below, `Home` and `End` to the ends. `Enter` or a double click opens the image in the viewer. An empty
 slot can be chosen, as that is where a new image goes.
+
+## What one does with it
+
+**Above the sheet**, for the chosen slot: **Pan**, **Adjust**, **Fit 1** | **Flip**, **-90**, **+90**, **180** | **...**, which is the menu that a right click or the menu key opens too. A button
+that can't be used stays, can be reached, and says why when it is pressed: no slot is chosen, the slot is empty, the image is in no slot, a permission is missing.
+
+| | |
+|---|---|
+| Pan | An image that is dragged goes to another place. Beside the pointer stands what will happen: "To slot 7", "Changes places with slot 7", "Out of its slot, to the unmounted images", or why not. `Esc` while dragging ends it. Dropped where it was or beside everything, nothing happens |
+| Adjust | The picture is moved within its slot, by dragging or with the arrow keys. It is saved when it is let go, or when the key is: one save and one step back, however long it was held. `Esc` ends Adjust |
+| Fit 1 | The chosen slot fills 95% of the view, as in the Windows app, with a larger picture. Here it stays so until the button is pressed again, and goes along to the next slot |
+| Flip, -90, +90, 180 | As in [the viewer](viewer.md). A quarter turn also exchanges the crop's width and height |
+
+**Menu of a slot:** Open, Move to slot..., Adjust, Fit 1, Size/Rotation, Unmount, Retake X-ray, Save as Single Image. **Of an unmounted image:** Open, Remount into the first free slot, which it
+names, Move to slot..., Save as Single Image, Delete. **Move to slot...** is the way without a mouse: a list of the slots, with teeth and which are empty. **Size/Rotation** opens beside the
+mount and goes along to the slot that is chosen.
+
+**Above it all:** **Undo**, and in the mount's menu Redo and Split into Single Images. Each change is saved at once by itself. `Ctrl+Z` and `Ctrl+Y` go through the moves, Adjust and turns, as long
+as the mount is open. An image that comes back into its slot gets its crop and teeth again. Save as Single Image, Split and Delete ask before, as nothing takes them back; what was done before
+them can't be taken back any more either.
+
+**Retake X-ray** is in the menu and can't be used yet: the image goes out of its slot only when the new exposure begins, and the web app doesn't take X-rays yet. An image that was retaken stands
+under **Unmounted** as "Retake: slot 9".
 
 ### Decided, so that nobody mistakes an image
 
@@ -64,7 +88,7 @@ somebody else has changed since is refused (412) with "An image was changed on a
 |---|---|---|---|---|
 | Move to another slot; if that is taken, the two change places | Mount rule | | `placeMountImage` `MoveToSlot` | A crop |
 | Adjust: move the picture in its slot | Mount rule | | `updateDocument` `Adjust` | Yes |
-| Unmount, Remount | Mount rule | Remount: into the chosen slot, else the first free one; "Please select an item in the mount first." | `placeMountImage` `Unmount`, `Remount` | |
+| Unmount, Remount | Mount rule | Remount: into the chosen slot, else the first free one; "Please select an item in the mount first." Here the menu names the first free slot, and **Move to slot...** has the others | `placeMountImage` `Unmount`, `Remount` | |
 | Put a single image into a slot or beside | Image rule, for the image that leaves the slot too | Why one can't go in: another patient's, in a mount already, no image | `dropImageIntoMount` | Each image |
 | Save as Single Image | Image rule | "Save this image as a single image? The mount keeps an empty slot." | `takeImageOutOfMount` | Yes |
 | Split into Single Images | Image rule for each | "Split the mount ... into N single images? An empty mount without a note or drawings of its own is then deleted." | `splitMount` | Each image, and the mount |
@@ -93,9 +117,9 @@ the page shows the names of the fields as they are stored.
 | Click on a slot | The same; arrow keys |
 | Pan, and dragging an image to another slot | The same; by keyboard **Move to slot...** in its menu |
 | Adj | Button **Adjust**; arrow keys move the picture |
-| Zoom One | Button **Fit 1** |
+| Zoom One | Button **Fit 1**, which stays on |
 | Unmount | In the image's menu, or drag it to **Unmounted** |
-| Unmounted bar: Remount, Delete, Retake, Single Image | The menu of an image under **Unmounted** |
+| Unmounted bar: Remount, Delete, Retake, Single Image | The menu of an image under **Unmounted**. Retake is in the menu of the slot, as it is the slot's image that is taken again |
 | Unmounted bar: Close | Not needed: the row is there as long as there are images in it |
 | Size/Rotation (Item Size and Rotation on Mount) | In the image's menu; opens in place |
 | Save as Single Image, Split into Single Images, Group into Mount... | The same words in the menus |
@@ -107,10 +131,10 @@ the page shows the names of the fields as they are stored.
 
 ## Not done, not tried
 
-- No button changes a mount yet. The rules, saves and undo for moving, unmounting, taking out, splitting, drawing and the layers are written and tested
-  (`web/src/modules/imaging/changes`); retaking and the window of its slots aren't. No "Adjusted", no zoom of the whole mount.
+- Not here: Retake X-ray, Group into Mount, Edit Layout, a single image from the list into a slot (`dropImageIntoMount` is written and tested, nothing uses it), teeth and information in the
+  menu, "Adjusted", zoom of the mount but for Fit 1.
 - Drawings and findings on a mount don't show; a line above it says so, with their number.
-- Shown in Chromium with made-up pictures, looked at, and checked with axe. Not beside the Windows app on the same mount, not on a tablet, not in another browser.
+- Shown in Chromium with made-up pictures, looked at, and checked with axe; dragged there with a mouse and with a made-up finger. Not beside the Windows app on the same mount, not on a tablet, not in another browser.
 - Text: the letters of another font break their lines elsewhere.
 
 ## Related

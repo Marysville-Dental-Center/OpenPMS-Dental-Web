@@ -64,6 +64,8 @@ async function saveAnswer(method: string, url: URL, text: string, sent: Headers)
 
 async function serve(address: string, { method = "GET", body, headers: sent }: RequestInit = {}) {
   const url = new URL(address, "http://localhost");
+  // Nobody looks at the pictures here, and large ones take long to make.
+  if (url.searchParams.has("Longest")) url.searchParams.set("Longest", "8");
   asked.push(`${method} ${url.pathname}`);
   const given = new Headers(sent);
   const isOpening = !given.has("Openpms-Background");
@@ -149,7 +151,8 @@ const start = (address: string) => {
   render(<Frame />);
 };
 const bar = () => screen.getByRole("region", { name: "Patient" });
-const tree = () => screen.findByRole("tree", {}, { timeout: 5000 });
+/** The first test also waits until the page itself is loaded, which takes long on a busy computer. */
+const tree = () => screen.findByRole("tree", {}, { timeout: 15_000 });
 const item = (name: RegExp) => within(screen.getByRole("tree")).getByRole("treeitem", { name });
 const main = () => screen.getByRole("main");
 /** Somebody selects another patient in another window of this browser. */
@@ -721,4 +724,192 @@ test("without the right the buttons stay and say what is needed", async () => {
     expect(screen.getByRole("button", { name, description: /"ImageEdit"|Image Edit/ })).toBeTruthy();
   press("Flip");
   expect(asked.some((one) => one.startsWith("PUT"))).toBe(false);
+});
+
+// ---- The slots of a mount --------------------------------------------------------------------------------------------------------------
+
+const mayAll = [...mayEdit, { PermType: "ImageDelete" }, { PermType: "ImageCreate" }];
+const places = () => saves.filter(({ what }) => what.includes("/mounts/912/")).map(({ body }) => body);
+const inMount = () => within(screen.getByRole("listbox", { name: "Full mouth" })).getAllByRole("option");
+const slot = (number: number) => inMount()[number - 1] as HTMLElement;
+/** What stands in a slot, for those who hear it. */
+const words = (number: number) => slot(number).querySelector(".only-read")?.textContent;
+const holds = (number: number, text: string) => waitFor(() => expect(words(number)).toContain(text), { timeout: 5000 });
+const choose = async (place: HTMLElement, name: RegExp) => {
+  fireEvent.contextMenu(place);
+  fireEvent.click(await screen.findByRole("menuitem", { name }));
+};
+const openMount = async () => {
+  // Every picture is near the view.
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      #seen: (entries: { isIntersecting: boolean }[]) => void;
+      constructor(seen: (entries: { isIntersecting: boolean }[]) => void) {
+        this.#seen = seen;
+      }
+      observe() {
+        this.#seen([{ isIntersecting: true }]);
+      }
+      disconnect() {}
+    },
+  );
+  start("/patients/912/images?mount=912");
+  await screen.findByRole("listbox", { name: "Full mouth" }, { timeout: 5000 });
+  await waitFor(() => expect(slot(16).querySelector("image")).toBeTruthy(), { timeout: 5000 });
+};
+const drag = (from: HTMLElement, to: Element | null, { dropped = true } = {}) => {
+  document.elementFromPoint = () => to;
+  const mouse = { pointerId: 1, isPrimary: true, button: 0 };
+  fireEvent.pointerDown(from, { ...mouse, clientX: 10, clientY: 10 });
+  fireEvent.pointerMove(from, { ...mouse, clientX: 60, clientY: 40 });
+  if (!dropped) return;
+  fireEvent.pointerUp(from, { ...mouse, clientX: 60, clientY: 40 });
+  fireEvent.click(from);
+};
+const transformOf = (number: number) => slot(number).querySelector("image")?.getAttribute("transform");
+
+test("an image is dragged to another slot, and Ctrl+Z brings both back", async () => {
+  permissions = mayAll;
+  await openMount();
+  drag(slot(1), slot(7), { dropped: false });
+  expect(screen.getByText("Changes places with slot 7")).toBeTruthy();
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  fireEvent.pointerUp(slot(1), { pointerId: 1, clientX: 60, clientY: 40 });
+  expect(screen.queryByText("Changes places with slot 7")).toBeNull();
+
+  drag(slot(1), slot(7));
+  await holds(7, "Full mouth 1,");
+  await holds(1, "Full mouth 7");
+  expect(places()).toEqual([
+    expect.objectContaining({
+      Gesture: "MoveToSlot",
+      MountItemNum: 7,
+      InSlot: expect.objectContaining({ DocNum: 912707 }),
+    }),
+  ]);
+  expect(screen.getByText("Slot 1 and slot 7 changed places")).toBeTruthy();
+  expect(slot(7).getAttribute("aria-selected")).toBe("true");
+  undo();
+  await holds(1, "Full mouth 1,");
+  expect(screen.queryByText("Slot 1 and slot 7 changed places")).toBeNull();
+  // Dropped where it was, or beside everything: nothing is sent.
+  drag(slot(1), slot(1));
+  drag(slot(1), null);
+  expect(places()).toHaveLength(2);
+  await expectNoAxeFaults(main());
+});
+
+test("out of its slot, and by the menu into the first free one or any other", async () => {
+  permissions = mayAll;
+  await openMount();
+  const beside = () => screen.getByRole("region", { name: "Unmounted" });
+  drag(slot(2), beside());
+  await holds(2, "empty");
+  const image = () => within(beside()).getByRole("option", { name: /Full mouth 2/ });
+  await choose(image(), /^Remount into slot 2$/);
+  await holds(2, "Full mouth 2");
+  await choose(slot(2), /^Unmount/);
+  await holds(2, "empty");
+  await choose(image(), /^Move to slot/);
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Slot 18,.*empty/ }));
+  await holds(18, "Full mouth 2");
+  await waitFor(() => expect(document.activeElement).toBe(slot(18)));
+  expect(places().map(({ Gesture }) => Gesture)).toEqual(["Unmount", "Remount", "Unmount", "Remount"]);
+});
+
+test("Adjust: the keys move the picture, it is saved once when the key is let go, and the mouse does the same", async () => {
+  permissions = mayAll;
+  await openMount();
+  fireEvent.click(slot(5));
+  const before = transformOf(5);
+  press("Adjust");
+  expect(document.activeElement).toBe(slot(5));
+  for (let count = 0; count < 3; count++) fireEvent.keyDown(slot(5), { key: "ArrowRight" });
+  const moved = transformOf(5);
+  expect(moved).not.toBe(before);
+  expect(turns()).toEqual([]);
+  fireEvent.keyUp(slot(5), { key: "ArrowRight" });
+  await waitFor(() => expect(turns()).toHaveLength(1));
+  // Three times six pixels of the mount to the right, in pixels of the image.
+  expect(turns()[0]).toEqual({ CropX: -55, CropW: 913, CropH: 700, Reason: "Adjust" });
+  expect(transformOf(5)).toBe(moved);
+  drag(slot(5), slot(8));
+  await waitFor(() => expect(turns()).toHaveLength(2));
+  expect(turns()[1]).toMatchObject({ Reason: "Adjust" });
+  expect(places()).toEqual([]);
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(isPressed("Pan")).toBe("true");
+  undo();
+  await waitFor(() => expect(transformOf(5)).toBe(moved));
+  undo();
+  await waitFor(() => expect(transformOf(5)).toBe(before));
+});
+
+test("the buttons turn the chosen image, and say why when there is none", async () => {
+  permissions = mayAll;
+  await openMount();
+  press("Flip");
+  expect(screen.getByText("Choose an image in the mount first.", { selector: "span:not([hidden])" })).toBeTruthy();
+  fireEvent.click(slot(17));
+  press("Flip");
+  expect(screen.getByText("This slot is empty.", { selector: "span:not([hidden])" })).toBeTruthy();
+  fireEvent.click(slot(5));
+  press("+90, Rotate Right");
+  await waitFor(() => expect(turns()).toEqual([{ DegreesRotated: 90, Reason: "RotateRight" }]));
+  await choose(slot(5), /^Size\/Rotation/);
+  await waitFor(() =>
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Degrees rotated" }).value).toBe("90"),
+  );
+  press("Fit 1");
+  expect(isPressed("Fit 1")).toBe("true");
+  expect(document.activeElement).toBe(slot(5));
+  await waitFor(() => expect(slot(5).querySelectorAll("image")).toHaveLength(2));
+  await expectNoAxeFaults(main());
+});
+
+test("to the list as a single image, and an unmounted one deleted, each after a question", async () => {
+  permissions = mayAll;
+  await openMount();
+  await choose(slot(8), /^Save as Single Image/);
+  await screen.findByRole("heading", { name: "Save this image as a single image?" });
+  press("Cancel");
+  expect(places()).toEqual([]);
+  await choose(slot(8), /^Save as Single Image/);
+  await screen.findByRole("heading", { name: "Save this image as a single image?" });
+  press("Save as Single Image");
+  await holds(8, "empty");
+  await waitFor(() => expect(item(/Full mouth 8/)).toBeTruthy(), { timeout: 5000 });
+
+  const retaken = () => screen.queryByRole("option", { name: "Retake" });
+  await choose(retaken() as HTMLElement, /^Delete/);
+  await screen.findByRole("heading", { name: "Permanently delete this image?" });
+  press("Delete");
+  await waitFor(() => expect(retaken()).toBeNull());
+  expect(saves.at(-1)?.what).toBe("DELETE /documents/912717");
+});
+
+test("a move that nobody knows of is said and never sent again, and another's change is shown", async () => {
+  permissions = mayAll;
+  await openMount();
+  const posts = () => asked.filter((one) => one === "POST /api/v1/mounts/912/Place").length;
+  instead.set("/api/v1/mounts/912/Place", { status: 503, code: "save_in_doubt" });
+  drag(slot(1), slot(7));
+  await screen.findByText(/It may have been saved/);
+  expect(posts()).toBe(1);
+  instead.set("/api/v1/mounts/912/Place", { status: 412, code: "precondition_failed" });
+  drag(slot(1), slot(7));
+  await screen.findByText(/^Not saved\./);
+  expect(words(1)).toContain("Full mouth 1,");
+});
+
+test("without the right nothing moves, and it is said what is needed", async () => {
+  permissions = [];
+  await openMount();
+  drag(slot(1), slot(7));
+  await screen.findByText(/"ImageEdit"|Image Edit/, { selector: "[role=status] *" });
+  fireEvent.contextMenu(slot(1));
+  for (const name of [/^Move to slot/, /^Unmount/, /^Save as Single Image/, /^Retake X-ray/])
+    expect((await screen.findByRole("menuitem", { name })).getAttribute("aria-disabled")).toBe("true");
+  expect(places()).toEqual([]);
 });

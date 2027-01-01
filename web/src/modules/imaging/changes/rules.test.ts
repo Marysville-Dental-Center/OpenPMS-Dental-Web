@@ -290,6 +290,25 @@ test("a mount: what is sent for a move, and the gesture that takes it back", () 
   expect(mounts.placeWords(mount, 23)).toBe("slot 3");
 });
 
+test("what a move will do, in words, and where an unmounted image goes", () => {
+  const says = (gesture: mounts.Gesture) => [mounts.willDo(mount, gesture), mounts.wasDone(mount, gesture)];
+  expect(says({ does: "move", docNum: 61, slot: 24 })).toEqual(["To slot 4", "Moved from slot 1 to slot 4"]);
+  expect(says({ does: "move", docNum: 61, slot: 22 })).toEqual([
+    "Changes places with slot 2",
+    "Slot 1 and slot 2 changed places",
+  ]);
+  expect(says({ does: "move", docNum: 65, slot: 22 })).toEqual([
+    "To slot 2; the image there goes to the unmounted images",
+    "Moved from the unmounted images to slot 2. The image that was there is unmounted",
+  ]);
+  expect(mounts.wasDone(mount, { does: "unmount", docNum: 61 })).toBe("Unmounted from slot 1");
+  expect(mounts.willDo(mount, { does: "move", docNum: 61, slot: 21 })).toBeNull();
+  expect(mounts.willDo(mount, { does: "unmount", docNum: 65 })).toBeNull();
+  expect(mounts.firstFree(mount)).toBe(24);
+  const full = [...mount.Documents, { ...mount.Documents[0], Document: { DocNum: 66, MountItemNum: 24 } }];
+  expect(mounts.firstFree({ ...mount, Documents: full as typeof mount.Documents })).toBeNull();
+});
+
 test("what a move took from an image is given back, and nothing else", () => {
   expect(mounts.repairs({ CropW: 5, CropH: 4, ToothNumbers: "3" }, { ToothNumbers: "3" })).toEqual([
     { CropX: 0, CropY: 0, CropW: 5, CropH: 4, Reason: "Adjust" },

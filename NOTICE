@@ -147,6 +147,21 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       butExpandFill_Click, butSave_Click) and WpfControlsOD/Misc/ImageTools.cs
       (CalcZoomMount, CalcZoomToSize, CalcExpandToFill)
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+  web/src/modules/imaging/changes/mounts.ts, changes/useSlots.ts beside it,
+  web/src/modules/imaging/useDragging.ts, Mounted.tsx and MountLayout.tsx
+    moving images between the slots of a mount and out of them, moving a picture
+    within its slot, and showing one slot alone, written anew
+      from OpenPmsDental/User Controls/ControlImageDisplay.cs
+      (panelMain_MouseDown, panelMain_MouseUp, ToolBarZoomOne_Click,
+      GetAvailSlots, DrawMountOneBigNumber),
+      WpfControlsOD/UI/Controls/ImagingModule/UnmountedBar.xaml.cs and
+      OpenPmsDental/Main Modules/ControlImages.cs (ToolBarUnmount_Click,
+      unmountedBar_Remount)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later, and
+      from OpenPmsDentalBusiness/Api/Images/MountSaves.cs,
+      OpenPmsDentalBusiness/Imaging/MountRegroup.cs (Remount) and
+      ControlImageDisplay.cs (menuPanelMain_OpeningRetake), the fork's own part,
+      AGPL-3.0-or-later
 
   crates/pixels/src/jpeg.rs (check, next_marker)
       from CheckStream, CheckFrameHeader and FindMarker in
