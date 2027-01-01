@@ -5,8 +5,7 @@
 Two windows of the Windows app: Reports > Standard (`FormReportsMore`) and Standard Reports Favorites (`FormReportsFiltered`). Read at
 [OpenPMS-Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental) `08423b383`.
 
-**Status.** 2027-01-01. Built, with its tests (`web/src/modules/reports`). The [page of one report](../parity.md#reports) is not: until then a report's address says where it is in the
-Windows app.
+**Status.** 2027-01-01. Built, with its tests (`web/src/modules/reports`). What a click opens: [report.md](report.md).
 
 ## What the windows show and check
 

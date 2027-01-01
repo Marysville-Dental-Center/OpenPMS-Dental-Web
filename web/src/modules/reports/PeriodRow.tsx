@@ -21,22 +21,33 @@ function faultIn({ from, to }: Typed): Typed["fault"] {
   return from > to ? { to: "This day is before the first one." } : undefined;
 }
 
-export function PeriodRow({ range, onChange }: { range: Range; onChange: (range: Range) => void }) {
+const none = { from: null, to: null };
+const same = (one: Range | null, other: Range | null) => one?.from === other?.from && one?.to === other?.to;
+
+export function PeriodRow({
+  range,
+  onChange,
+}: {
+  /** `null`: all dates, for a report that can go without. */
+  range: Range | null;
+  onChange: (range: Range) => void;
+}) {
   const today = useToday();
-  const name = periodName(range, today);
+  const name = range ? periodName(range, today) : "All dates";
+  const why = range ? undefined : "Choose a period first.";
   // What is typed stays here until both days stand and are in order. Another range from outside takes its place.
-  const [typing, setTyping] = useState<{ of: Range; typed: Typed }>({ of: range, typed: range });
-  const typed: Typed = typing.of.from === range.from && typing.of.to === range.to ? typing.typed : range;
+  const [typing, setTyping] = useState<{ of: Range | null; typed: Typed }>({ of: range, typed: range ?? none });
+  const typed: Typed = same(typing.of, range) ? typing.typed : (range ?? none);
   const type = (change: Partial<Typed>) => setTyping({ of: range, typed: { ...typed, fault: undefined, ...change } });
   const finish = (change: Partial<Typed>) => {
     const { from, to } = { ...typed, ...change };
     const fault = faultIn({ from, to });
     if (fault || !from || !to) type({ ...change, fault });
-    else if (from !== range.from || to !== range.to) onChange({ from, to });
+    else if (!same(range, { from, to })) onChange({ from, to });
   };
   return (
     <div className={styles.row}>
-      <Button icon="left" iconOnly onPress={() => onChange(step(range, -1))}>
+      <Button icon="left" iconOnly why={why} onPress={() => range && onChange(step(range, -1))}>
         Earlier
       </Button>
       <MenuButton
@@ -48,7 +59,7 @@ export function PeriodRow({ range, onChange }: { range: Range; onChange: (range:
       >
         {name}
       </MenuButton>
-      <Button icon="right" iconOnly onPress={() => onChange(step(range, 1))}>
+      <Button icon="right" iconOnly why={why} onPress={() => range && onChange(step(range, 1))}>
         Later
       </Button>
       <div className={styles.day}>

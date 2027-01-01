@@ -17,6 +17,7 @@ import { MenuButton } from "../../../ui/Menu";
 import { Segments } from "../../../ui/Segments";
 import { Empty, Failed, Loading } from "../../../ui/States";
 import { catalogLists, type Entry, favoritesOf, fits, type Group, groupsOf } from "../catalog";
+import { takesPeriod } from "../opens";
 import { PeriodRow } from "../PeriodRow";
 import { type Range, rangeIn } from "../period";
 import { Star } from "../Star";
@@ -46,7 +47,8 @@ export default function Reports() {
   const found = (isFavorites ? favoritesOf(groups ?? []) : (groups ?? []).flatMap(({ entries }) => entries)).filter(
     (one) => fits(one, typed),
   );
-  const addressOf = ({ slug }: Entry) => `/reports/${slug}?from=${range.from}&to=${range.to}`;
+  const addressOf = ({ slug }: Entry) =>
+    `/reports/${slug}${takesPeriod(slug) ? `?from=${range.from}&to=${range.to}` : ""}`;
   const go = (address: string | null) => address && router.history.push(address);
   const onKeyDown = (event: KeyboardEvent) => {
     const first = found.find((one) => !blockedText(one.blocked));

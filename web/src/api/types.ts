@@ -387,6 +387,27 @@ export interface Schemas {
   ReferralType: "RefTo" | "RefFrom" | "RefCustom";
   Relat: "Self" | "Spouse" | "Child" | "Employee" | "HandicapDep" | "SignifOther" | "InjuredPlaintiff" | "LifePartner" | "Dependent";
   RepeatCharge: { RepeatChargeNum?: number; PatNum?: number | null; ProcCode?: string; ChargeAmt?: number; DateStart?: string | null; DateStop?: string | null; Note?: string; CopyNoteToProc?: boolean; CreatesClaim?: boolean; IsEnabled?: boolean; UsePrepay?: boolean; Npi?: string; ErxAccountId?: string; ProviderName?: string; ChargeAmtAlt?: number; UnearnedTypes?: string; Frequency?: Schemas["EnumRepeatChargeFrequency"] };
+  ReportColumn: { Key: string; Kind: Schemas["ReportColumnKind"]; IsList: boolean; IsSum: boolean; IsMasked: boolean };
+  ReportColumnKind: "Text" | "Date" | "DateTime" | "Time" | "Money" | "Number" | "Count" | "Percent" | "YesNo" | "Age" | "Patient" | "Provider" | "Clinic" | "Definition" | "Code" | "Carrier" | "User" | "Claim" | "Procedure" | "Appointment" | "PayPlan" | "ClaimPayment" | "Payment" | "Account" | "DiscountPlan" | "Employer" | "FeeSchedule" | "InsPlan" | "InsSub" | "Recall" | "RefAttach" | "Referral" | "Site" | "Transaction";
+  ReportConditionField: { Field: string; Kind: "Text" | "Number" | "Date" | "YesNo" | "Choice" | "Definition" | "Provider" | "FeeSchedule"; Values: Array<string> | null; Category: string | null; TakesDates: boolean; ValueKinds: Array<string> | null; Description: string | null };
+  ReportDefinition: { Report: string; Description: string; Permissions: Array<string>; Entries: Array<Schemas["ReportEntry"]>; IsLogged: boolean; AllProviders: string | null; Fields: Array<Schemas["ReportField"]>; Options: Array<Schemas["ReportOption"]>; Tables: Array<Schemas["ReportTableDefinition"]>; Totals: Array<Schemas["ReportTotalDefinition"]>; Notes: Array<{ Code: string; Description: string }>; Cut: "Family" | "Day" | "None" };
+  ReportDefinitionList: { Items: Array<Schemas["ReportDefinition"]>; ServerDateTime: Schemas["ServerDateTime"] };
+  ReportEntry: { InternalName: string; Only: string | null };
+  ReportField: { Name: "DateFrom" | "DateTo" | "AsOf" | "ClinicNums" | "ProvNums" | "PatNums" | "Text"; Default: string | null; Description: string };
+  ReportGroup: { Value: Schemas["ReportValue"]; Count: number; Sums: Schemas["ReportSums"] };
+  ReportOption: { Name: string; Kind: "YesNo" | "Choice" | "Choices" | "Number" | "Numbers" | "Text" | "Definition" | "Definitions" | "Users" | "Conditions"; Values: Array<string> | null; Category: string | null; Conditions: Array<Schemas["ReportConditionField"]> | null; Default: unknown; DefaultPreference: string | null; MayBeEmpty: boolean; Description: string };
+  ReportRows: { Table: string; Rows: Array<Array<Schemas["ReportValue"]>>; RowsNext: number | null };
+  ReportRun: { RunId: string; Report: string; State: Schemas["ReportRunState"]; Ahead: number | null; Done: number | null; Total: number | null; DateTimeAsOf: string | null; Error: Schemas["ReportRunError"] | null; Used: Schemas["ReportUsed"]; Tables: Array<Schemas["ReportTable"]>; Totals: Array<Schemas["ReportTotal"]>; Notes: Array<string> };
+  ReportRunError: { Code: string; RowCount: number | null };
+  ReportRunRequest: { DateFrom?: string; DateTo?: string; AsOf?: string; ClinicNums?: Array<number>; ProvNums?: Array<number>; PatNums?: Array<number>; Text?: string; Options?: Record<string, unknown>; Wait?: number };
+  ReportRunState: "Queued" | "Running" | "Succeeded" | "Failed" | "Cancelled";
+  ReportSums: Record<string, number>;
+  ReportTable: { Key: string; Columns: Array<Schemas["ReportColumn"]>; Rows: Array<Array<Schemas["ReportValue"]>>; RowsNext: number | null; Count: number; Sums: Schemas["ReportSums"]; GroupBy: string | null; Groups: Array<Schemas["ReportGroup"]> };
+  ReportTableDefinition: { Key: string; When: string | null; Description: string; Columns: Array<{ Key: string; Kind: Schemas["ReportColumnKind"]; IsList: boolean; IsSum: boolean; When: string | null; Description: string }>; GroupBy: string | null; Order: Array<string> };
+  ReportTotal: { Key: string; Kind: Schemas["ReportColumnKind"]; Value: number };
+  ReportTotalDefinition: { Key: string; Kind: Schemas["ReportColumnKind"]; When: string | null; Description: string; Of: Array<string>; Less: Array<string> };
+  ReportUsed: { DateFrom: string | null; DateTo: string | null; AsOf: string | null; ClinicNums: Array<number> | null; IsAllClinics: boolean; ProvNums: Array<number> | null; IsAllProviders: boolean; PatNums: Array<number> | null; Text: string | null; Options: Record<string, unknown>; IsCopy: boolean };
+  ReportValue: unknown;
   RxPat: { RxNum?: number; PatNum?: number | null; RxDate?: string | null; Drug?: string; Sig?: string; Disp?: string; Refills?: string; ProvNum?: number | null; Notes?: string; PharmacyNum?: number | null; IsControlled?: boolean; DateTStamp?: string | null; SendStatus?: Schemas["RxSendStatus"]; RxCui?: number; DosageCode?: string; ErxGuid?: string; IsErxOld?: boolean; ErxPharmacyInfo?: string; IsProcRequired?: boolean; ProcNum?: number; DaysOfSupply?: number; PatientInstruction?: string; ClinicNum?: number | null; UserNum?: number | null; RxType?: Schemas["RxTypes"] };
   RxSendStatus: "Unsent" | "InElectQueue" | "SentElect" | "Printed" | "Faxed" | "CalledIn" | "GaveScript" | "Pending";
   RxTypes: "Rx" | "LogicoyAccess" | "BambooAccess";
@@ -527,6 +548,7 @@ export interface Operations {
   autoProcessEra: { Path: { EtransNum: number }; Answer: { Status?: Schemas["X835Status"]; Note?: string; ClaimPaymentNum?: number | null; DepositNum?: number | null; PaymentFinalizationError?: string | null; Posted: Array<number>; Left: Array<{ ClpSegmentIndex: number; ClaimNum?: number | null; Reason: string }> } };
   cancelClearinghouseMailing: { Path: { MailingNum: number }; Body?: { Reason?: string }; Answer: Schemas["ClearinghouseMailing"] };
   cancelNewPatient: { Path: { PatNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  cancelReportRun: { Path: { RunId: string }; Answer: undefined };
   cancelWorkflowRun: { Path: { RunNum: number }; Answer: Schemas["WorkflowRun"] };
   changeProcedureStatuses: { Body: { ProcNums: Array<number>; ProcStatus: "C" | "EC" | "EO"; ProcDate?: string; ProvNum?: number; Source?: "Chart" | "Dictation" | "Screening"; ETags?: Schemas["ProcedureETags"]; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["ProceduresWritten"] };
   checkPostalAddress: { Body: { Address: string; Address2?: string; City?: string; State?: string; Zip?: string }; Answer: Schemas["PostalAddressCheck"] };
@@ -635,6 +657,7 @@ export interface Operations {
   getProcedure: { Path: { ProcNum: number }; Answer: Schemas["Procedure"] };
   getProcedureGroupNote: { Path: { ProcNum: number }; Answer: Schemas["ProcedureGroupNoteWindow"] };
   getReferenceData: { Query?: { Lists?: Array<Schemas["ReferenceListName"]>; Have?: Array<string> }; Answer: Schemas["ReferenceLists"] };
+  getReportRun: { Path: { RunId: string }; Query?: { Wait?: number }; Answer: Schemas["ReportRun"] };
   getRxPat: { Path: { RxNum: number }; Answer: Schemas["RxPat"] };
   getSheet: { Path: { SheetNum: number }; Answer: Schemas["Sheet"] };
   getStatementMailingDocument: { Path: { MailingNum: number }; Query?: { StatementNums?: Array<number> }; Answer: Blob };
@@ -670,6 +693,8 @@ export interface Operations {
   listPatRestrictions: { Query?: { Offset?: number; Limit?: number; PatNum?: number; PatRestrictType?: Schemas["PatRestrict"] }; Answer: Schemas["PatRestrictionList"] };
   listPayorTypes: { Query?: { Offset?: number; Limit?: number; PatNum?: number; SopCode?: string }; Answer: Schemas["PayorTypeList"] };
   listPopups: { Query?: { Offset?: number; Limit?: number; PatNum?: number; IsArchived?: boolean; PopupNumArchive?: number; IncludeFamily?: boolean; ActiveOnly?: boolean }; Answer: Schemas["PopupList"] };
+  listReportDefinitions: { Answer: Schemas["ReportDefinitionList"] };
+  listReportRunRows: { Path: { RunId: string }; Query: { Table: string; After: number }; Answer: Schemas["ReportRows"] };
   listStatementMailings: { Query?: { State?: Schemas["WorkflowStatementMailingState"]; ClinicNum?: number; Offset?: number; Limit?: number }; Answer: Schemas["WorkflowStatementMailingList"] };
   listTaskListCounts: { Query?: { Parent?: number; Trunk?: "Main" | "Subscribed" | "Repeating" | "Day" | "Week" | "Month"; Date?: string; TaskType?: "Normal" | "Reminder" | "All"; UserNum?: number; TopTaskListNum?: number; ClinicNum?: number; IncludeArchived?: boolean }; Answer: Schemas["TaskListCountList"] };
   listTaskSubscriptions: { Query?: { Offset?: number; Limit?: number; UserNum?: number; TaskListNum?: number; TaskNum?: number }; Answer: Schemas["TaskSubscriptionList"] };
@@ -699,6 +724,7 @@ export interface Operations {
   resizeAppointment: { Path: { AptNum: number }; Body: { Pattern: string }; Answer: Schemas["Appointment"] };
   respondClearinghouseIntervention: { Path: { InterventionNum: number }; Body: { Response?: string; Done?: boolean; Dismiss?: boolean }; Answer: Schemas["ClearinghouseIntervention"] };
   retryClaim: { Path: { ClaimNum: number }; Body: { Channel?: "Electronic" | "Fax" | "Mail"; DeliveryNum?: number | null }; Answer: Schemas["Claim"] };
+  runReport: { Path: { Report: string }; Body: Schemas["ReportRunRequest"]; Answer: Schemas["ReportRun"] };
   saveAppointmentEdit: { Body: { AptNum?: number | null; Appointment: Schemas["AppointmentUpdate"]; ProcNums: Array<number>; InsPlan1?: number | null; InsPlan2?: number | null; LabCaseNums?: Array<number>; Broken?: Schemas["AppointmentBroken"]; Then?: "Stay" | "Unscheduled" | "Pinboard"; FitPlace?: boolean; FitFrom?: "Schedule" | "Chart"; IsDraft?: boolean; IsPinned?: boolean; IsNew?: boolean; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   saveChartView: { Body: Schemas["ChartViewSave"]; Answer: Schemas["ChartViewWhole"] };
   saveImageAdjustments: { Body: { Items: Array<Schemas["ImageAdjustment"]> }; Answer: Schemas["ImageAdjustmentsSaved"] };
@@ -770,6 +796,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   autoProcessEra: ["POST", "/etranss/{EtransNum}/AutoProcess"],
   cancelClearinghouseMailing: ["POST", "/clearinghouse/mailings/{MailingNum}/Cancel"],
   cancelNewPatient: ["POST", "/patients/{PatNum}/CancelNew"],
+  cancelReportRun: ["POST", "/reportruns/{RunId}/Cancel"],
   cancelWorkflowRun: ["POST", "/workflow/runs/{RunNum}/Cancel"],
   changeProcedureStatuses: ["POST", "/procedurelogs/ChangeStatus"],
   checkPostalAddress: ["POST", "/programs/AddressCheck"],
@@ -878,6 +905,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getProcedure: ["GET", "/procedurelogs/{ProcNum}"],
   getProcedureGroupNote: ["GET", "/procedurelogs/{ProcNum}/GroupNote"],
   getReferenceData: ["GET", "/referencedata"],
+  getReportRun: ["GET", "/reportruns/{RunId}"],
   getRxPat: ["GET", "/rxpats/{RxNum}"],
   getSheet: ["GET", "/sheets/{SheetNum}"],
   getStatementMailingDocument: ["GET", "/workflow/statementmailings/{MailingNum}/document"],
@@ -913,6 +941,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listPatRestrictions: ["GET", "/patrestrictions"],
   listPayorTypes: ["GET", "/payortypes"],
   listPopups: ["GET", "/popups"],
+  listReportDefinitions: ["GET", "/reports"],
+  listReportRunRows: ["GET", "/reportruns/{RunId}/Rows"],
   listStatementMailings: ["GET", "/workflow/statementmailings"],
   listTaskListCounts: ["GET", "/tasklists/Counts"],
   listTaskSubscriptions: ["GET", "/tasksubscriptions"],
@@ -942,6 +972,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   resizeAppointment: ["POST", "/appointments/{AptNum}/Resize"],
   respondClearinghouseIntervention: ["POST", "/clearinghouse/interventions/{InterventionNum}/Respond"],
   retryClaim: ["POST", "/claims/{ClaimNum}/Retry"],
+  runReport: ["POST", "/reports/{Report}/Run"],
   saveAppointmentEdit: ["POST", "/appointments/SaveEdit"],
   saveChartView: ["POST", "/chartviews/Save"],
   saveImageAdjustments: ["POST", "/documents/Adjustments"],

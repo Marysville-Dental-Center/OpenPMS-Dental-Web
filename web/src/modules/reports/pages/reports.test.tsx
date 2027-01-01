@@ -1,55 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, expect, test } from "vitest";
 import { Frame } from "../../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
-import { displayReports } from "../invented";
+import { refuse, serve } from "../testing";
 
 giveSizes();
 
 let granted: object[];
 let isBroken: boolean;
-const say = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 beforeEach(() => {
   cleanup();
-  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-12T18:00:00Z") });
   granted = [{ PermType: "Reports" }, { PermType: "UserQuery" }, { PermType: "GraphicalReports" }];
   isBroken = false;
-  const User = { UserNum: 1, UserName: "Front Desk" };
-  const answers: Record<string, () => unknown> = {
-    "/app/session": () => ({
-      SessionId: "s1",
-      CsrfToken: "c",
-      User,
-      EndsAt: "2030-01-01T00:00:00Z",
-      IdleMinutes: 20,
-      Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
-      Version: "0",
-    }),
-    "/api/v1/auth/me": () => ({ User, Permissions: granted }),
-    "/api/v1/capabilities": () => ({ TimeZone: "America/Los_Angeles" }),
-  };
-  vi.stubGlobal("fetch", async (address: string) => {
-    const { pathname, searchParams } = new URL(address, "http://localhost");
-    if (pathname === "/api/v1/referencedata") {
-      if (isBroken) return say({ type: "", title: "No", status: 400, code: "internal" }, 400);
-      const Items = (searchParams.get("Lists") ?? "").split(",").map((Name) => ({
-        Name,
-        Version: "1",
-        Rows: Name === "DisplayReports" ? displayReports : [],
-      }));
-      return say({ Items, ServerDateTime: new Date().toISOString() });
-    }
-    const answer = answers[pathname];
-    return answer ? say(answer()) : new Response(null, { status: 204 });
-  });
-  vi.stubGlobal(
-    "EventSource",
-    class extends EventTarget {
-      close() {}
-    },
+  serve(
+    () => granted,
+    () => (isBroken ? { "GET /referencedata": () => refuse(400, "internal") } : {}),
   );
 });
 
@@ -67,6 +34,8 @@ test("all reports in their groups, each opening with today", async () => {
   const monthly = screen.getByRole("region", { name: "Monthly" });
   expect(within(monthly).getByRole("img", { name: "Favorite" })).toBeTruthy();
   expect(screen.getByRole("region", { name: "Lists" }).querySelectorAll("li")).toHaveLength(7);
+  // An entry with days of its own takes no period along.
+  expect((await report("This Month")).getAttribute("href")).toBe("/reports/this-month");
   await expectNoAxeFaults();
 });
 

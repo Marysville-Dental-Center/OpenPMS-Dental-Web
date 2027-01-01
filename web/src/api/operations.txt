@@ -7,6 +7,7 @@ attachEraClaim
 autoProcessEra
 cancelClearinghouseMailing
 cancelNewPatient
+cancelReportRun
 cancelWorkflowRun
 changeProcedureStatuses
 checkPostalAddress
@@ -115,6 +116,7 @@ getPerioChart
 getProcedure
 getProcedureGroupNote
 getReferenceData
+getReportRun
 getRxPat
 getSheet
 getStatementMailingDocument
@@ -150,6 +152,8 @@ listOutstandingClaims
 listPatRestrictions
 listPayorTypes
 listPopups
+listReportDefinitions
+listReportRunRows
 listStatementMailings
 listTaskListCounts
 listTaskSubscriptions
@@ -179,6 +183,7 @@ reopenTask
 resizeAppointment
 respondClearinghouseIntervention
 retryClaim
+runReport
 saveAppointmentEdit
 saveChartView
 saveImageAdjustments

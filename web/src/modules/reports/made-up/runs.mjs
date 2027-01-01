@@ -1,0 +1,303 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Four reports with invented rows, in the forms of the API, for the made-up web server and the tests: one with views and sums, one that is
+// cut into groups, one as of a day, and one that needs a word first.
+
+const field = (text) => {
+  const [Name, Default = null] = text.split(":");
+  return { Name, Default, Description: "" };
+};
+const option = (Name, Kind, more = {}) => ({
+  Name,
+  Kind,
+  Values: null,
+  Category: null,
+  Conditions: null,
+  Default: Kind === "YesNo" ? false : null,
+  DefaultPreference: null,
+  MayBeEmpty: false,
+  Description: "",
+  ...more,
+});
+/** "Amount:Money+" has a sum, "ProvNums:Provider[]" is a list. */
+const column = (text) => {
+  const [Key, kind] = text.split(":");
+  return { Key, Kind: kind.replace(/\[\]|\+/g, ""), IsList: kind.includes("[]"), IsSum: kind.endsWith("+") };
+};
+const table = (Key, columns, GroupBy = null) => ({
+  Key,
+  When: null,
+  Description: "",
+  Columns: columns.split(" ").map((one) => ({ ...column(one), When: null, Description: "" })),
+  GroupBy,
+  Order: [],
+});
+const definition = (Report, fields, Options, Tables, Totals = []) => ({
+  Report,
+  Description: "",
+  Permissions: ["Reports"],
+  Entries: [],
+  IsLogged: true,
+  AllProviders: null,
+  Fields: fields.split(" ").map(field),
+  Options,
+  Tables,
+  Totals: Totals.map((Key) => ({ Key, Kind: "Money", When: null, Description: "", Of: [], Less: [] })),
+  Notes: [],
+  Cut: "Day",
+});
+
+const income = (first) =>
+  `${first} Production:Money+ Adjustment:Money+ WriteOff:Money+ TotalProduction:Money+ PatientIncome:Money+ UnearnedIncome:Money+ InsuranceIncome:Money+ TotalIncome:Money+`;
+const definitions = [
+  definition(
+    "ProductionIncome",
+    "DateFrom DateTo ClinicNums ProvNums",
+    [
+      option("View", "Choice", { Values: ["Daily", "Monthly", "Annual", "Provider"], Default: "Daily" }),
+      option("WriteOffsBy", "Choice", {
+        Values: ["InsPayDate", "ProcDate", "ClaimPayDate"],
+        Default: "ClaimPayDate",
+        DefaultPreference: "ReportsPPOwriteoffDefaultToProcDate",
+      }),
+      option("IncludeUnearned", "YesNo", { Default: true }),
+      option("ClinicInfo", "YesNo"),
+      option("ByClinic", "YesNo"),
+    ],
+    [
+      table(
+        "Transactions",
+        "Date:Date PatNum:Patient Patient:Text Type:Text Description:Text ProvNum:Provider Production:Money+ Adjustment:Money+ WriteOff:Money+ PatientIncome:Money+ InsuranceIncome:Money+",
+      ),
+      table("Days", income("Date:Date")),
+      table("Months", income("Month:Date")),
+      table("Providers", income("ProvNum:Provider")),
+    ],
+    ["TotalProduction", "TotalIncome"],
+  ),
+  definition(
+    "Payments",
+    "DateFrom:Today DateTo:Today ClinicNums ProvNums",
+    [
+      option("InsurancePaymentTypes", "Definitions", { Category: "InsurancePaymentType", MayBeEmpty: true }),
+      option("PatientPaymentTypes", "Definitions", { Category: "PaymentTypes", MayBeEmpty: true }),
+      option("ByPatient", "YesNo"),
+      option("ByProvider", "YesNo", { Default: true }),
+    ],
+    [
+      table(
+        "InsurancePayments",
+        "Date:Date Carrier:Text PatNum:Patient Patient:Text ProvNums:Provider[] CheckNum:Text Amount:Money+ PayType:Definition ClaimPaymentNum:ClaimPayment",
+        "PayType",
+      ),
+      table(
+        "PatientPayments",
+        "Date:Date PatNum:Patient Patient:Text ProvNums:Provider[] CheckNum:Text Amount:Money+ PayType:Definition PayNum:Payment",
+        "PayType",
+      ),
+    ],
+  ),
+  definition(
+    "AgingAR",
+    "AsOf:Today ClinicNums ProvNums",
+    [
+      option("ByFamily", "YesNo", { Default: true }),
+      option("Age", "Choice", { Values: ["Any", "Over30", "Over60", "Over90"], Default: "Any" }),
+      option("BillingTypes", "Definitions", { Category: "BillingTypes" }),
+    ],
+    [
+      table(
+        "Balances",
+        "PatNum:Patient Patient:Text Bal0To30:Money+ Bal31To60:Money+ Bal61To90:Money+ BalOver90:Money+ BalTotal:Money+ InsPayEst:Money+ PatientPortion:Money+ DateLastPay:Date",
+      ),
+    ],
+  ),
+  definition(
+    "PatientNotes",
+    "Text",
+    [],
+    [table("Patients", "PatNum:Patient Patient:Text AddrNote:Text MedUrgNote:Text")],
+  ),
+];
+
+/** What the payments of the made-up reports are paid with. */
+export const payTypes = [
+  {
+    DefNum: 9301,
+    Category: "InsurancePaymentType",
+    ItemName: "Example EFT",
+    ItemValue: "",
+    ItemOrder: 0,
+    IsHidden: false,
+  },
+  { DefNum: 9302, Category: "PaymentTypes", ItemName: "Check", ItemValue: "", ItemOrder: 0, IsHidden: false },
+  { DefNum: 9303, Category: "PaymentTypes", ItemName: "Cash", ItemValue: "", ItemOrder: 1, IsHidden: false },
+];
+
+export const definitionList = () => ({ Items: definitions, ServerDateTime: new Date().toISOString() });
+
+const names = [
+  "Mockup, Ada",
+  "Blank, Finn",
+  "Testcase, Kim",
+  "Stencil, Dan",
+  "Mock, Ivo",
+  "Filler, Ben",
+  "Sketch, Leo",
+];
+const person = (at) => [912 + (at % names.length), names[at % names.length]];
+const addDays = (day, count) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10);
+/** Invented cents that look like chance and are always the same. */
+const some = (at, most) => ((((at + 3) * 7919) % most) * 5) / 100;
+
+function incomes(at) {
+  const [production, adjustment, writeOff, paid, unearned, insurance] = [
+    9_000 + some(at, 40_000),
+    -some(at + 1, 9_000),
+    -900 - some(at + 2, 9_000),
+    1_200 + some(at + 3, 30_000),
+    some(at + 4, 4_000),
+    2_400 + some(at + 5, 30_000),
+  ];
+  return [
+    production,
+    adjustment,
+    writeOff,
+    production + adjustment + writeOff,
+    paid,
+    unearned,
+    insurance,
+    paid + unearned + insurance,
+  ];
+}
+
+const rows = {
+  Transactions: ({ from }) => {
+    const kinds = [
+      ["Procedure", "EX001 Example procedure", 180, 0, 0, 0, 0],
+      ["Adjustment", "Courtesy", 0, -18, 0, 0, 0],
+      ["WriteOff", "Example Dental Plan", 0, 0, -42.5, 0, 0],
+      ["PatientPayment", "Check", 0, 0, 0, 65.25, 0],
+      ["InsurancePayment", "Example Dental Plan", 0, 0, 0, 0, 112],
+    ];
+    return Array.from({ length: 35 }, (_, at) => {
+      const [type, words, ...amounts] = kinds[at % kinds.length];
+      return [from, ...person(at), type, words, 1 + (at % 2), ...amounts];
+    });
+  },
+  Days: ({ from, to }) => {
+    const all = [];
+    for (let day = from; day <= to && all.length < 400; day = addDays(day, 1)) all.push([day, ...incomes(all.length)]);
+    return all;
+  },
+  Months: ({ from, to }) => {
+    const all = [];
+    for (let day = `${from.slice(0, 7)}-01`; day <= to; day = `${addDays(day, 32).slice(0, 7)}-01`)
+      all.push([day, ...incomes(all.length)]);
+    return all;
+  },
+  Providers: () => [1, 2].map((ProvNum) => [ProvNum, ...incomes(ProvNum)]),
+  InsurancePayments: ({ from }) =>
+    Array.from({ length: 4 }, (_, at) => [
+      from,
+      "Example Dental Plan",
+      ...person(at),
+      [1, 2],
+      `10${at}`,
+      112.5 + at,
+      9301,
+      5_000 + at,
+    ]),
+  PatientPayments: ({ from }) =>
+    Array.from({ length: 9 }, (_, at) => [
+      from,
+      ...person(at),
+      [1 + (at % 2)],
+      at < 5 ? `20${at}` : "",
+      40 + at * 7.25,
+      at < 5 ? 9302 : 9303,
+      7_000 + at,
+    ]),
+  Balances: ({ asOf }) =>
+    Array.from({ length: 24 }, (_, at) => {
+      const parts = [0, 1, 2, 3].map((age) => (at % 4 >= age ? 20 + some(at + age, 9_000) : 0));
+      const sum = parts.reduce((total, part) => total + part, 0);
+      const estimate = at % 3 === 0 ? sum / 2 : 0;
+      return [...person(at), ...parts, sum, estimate, sum - estimate, at % 5 === 4 ? null : addDays(asOf, -at * 9)];
+    }),
+  Patients: ({ text }) => [[...person(0), `Gate code 0000 (${text})`, null]],
+};
+const shownIn = { Daily: "Transactions", Monthly: "Days", Annual: "Months", Provider: "Providers" };
+
+/** What `runReport` answers, at once and with all rows. */
+export function run(report, body, today) {
+  const found = definitions.find(({ Report }) => Report === report);
+  if (!found) return undefined;
+  const Options = Object.fromEntries(
+    found.Options.map(({ Name, Default, DefaultPreference }) => [
+      Name,
+      body.Options?.[Name] ?? (DefaultPreference ? "InsPayDate" : Default),
+    ]),
+  );
+  const has = (name) => found.Fields.some(({ Name }) => Name === name);
+  const asked = {
+    from: body.DateFrom ?? today,
+    to: body.DateTo ?? body.DateFrom ?? today,
+    asOf: body.AsOf ?? today,
+    text: body.Text ?? "",
+  };
+  const Tables = found.Tables.filter(({ Key }) => report !== "ProductionIncome" || Key === shownIn[Options.View]).map(
+    ({ Key, Columns, GroupBy }) => {
+      const columns = Columns.map(({ Key, Kind, IsList, IsSum }) => ({ Key, Kind, IsList, IsSum, IsMasked: false }));
+      const all = rows[Key](asked);
+      const sums = (some) =>
+        Object.fromEntries(
+          columns.flatMap(({ Key, IsSum }, at) =>
+            IsSum ? [[Key, Math.round(some.reduce((sum, row) => sum + row[at] * 100, 0)) / 100]] : [],
+          ),
+        );
+      const at = columns.findIndex(({ Key }) => Key === GroupBy);
+      const Groups =
+        at < 0
+          ? []
+          : [...new Set(all.map((row) => row[at]))].map((Value) => {
+              const own = all.filter((row) => row[at] === Value);
+              return { Value, Count: own.length, Sums: sums(own) };
+            });
+      return { Key, Columns: columns, Rows: all, RowsNext: null, Count: all.length, Sums: sums(all), GroupBy, Groups };
+    },
+  );
+  const sum = (...keys) => keys.reduce((total, key) => total + (Tables[0].Sums[key] ?? 0), 0);
+  return {
+    RunId: "made-up",
+    Report: report,
+    State: "Succeeded",
+    Ahead: null,
+    Done: null,
+    Total: null,
+    DateTimeAsOf: `${today}T09:12:00-08:00`,
+    Error: null,
+    Used: {
+      DateFrom: has("DateFrom") ? asked.from : null,
+      DateTo: has("DateTo") ? asked.to : null,
+      AsOf: has("AsOf") ? asked.asOf : null,
+      ClinicNums: null,
+      IsAllClinics: true,
+      ProvNums: body.ProvNums ?? null,
+      IsAllProviders: !body.ProvNums,
+      PatNums: null,
+      Text: body.Text ?? null,
+      Options,
+      IsCopy: false,
+    },
+    Tables,
+    Totals:
+      Options.View === "Daily"
+        ? [
+            { Key: "TotalProduction", Kind: "Money", Value: sum("Production", "Adjustment", "WriteOff") },
+            { Key: "TotalIncome", Kind: "Money", Value: sum("PatientIncome", "InsuranceIncome") },
+          ]
+        : [],
+    Notes: [],
+  };
+}

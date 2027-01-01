@@ -1,0 +1,100 @@
+/* The title, the choices, and below them the tables in the room that is left. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  min-height: 0;
+  padding: 0 var(--page-side) var(--space-4);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.asOf > div {
+  display: flex;
+  align-items: center;
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.quiet {
+  color: var(--text-secondary);
+}
+
+.going {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.tables {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow: auto;
+}
+
+.tables[aria-busy="true"] {
+  opacity: 0.55;
+}
+
+.table {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 12rem;
+}
+
+.list {
+  display: flex;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+/* One below the other, each as high as its rows. The page scrolls, and a long one in itself too. */
+.several > .table {
+  flex: none;
+  min-height: 0;
+}
+
+.several .list {
+  max-height: 34rem;
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-6);
+  margin: 0;
+  padding: var(--space-2) 1.125rem;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+}
+
+.totals > div {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.totals dt {
+  color: var(--text-secondary);
+}
+
+.totals dd {
+  margin: 0;
+  font-weight: var(--bold);
+}

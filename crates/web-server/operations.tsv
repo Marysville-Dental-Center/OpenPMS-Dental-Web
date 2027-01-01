@@ -7,6 +7,7 @@ POST	/etranss/{EtransNum}/AttachClaim	attachEraClaim	save
 POST	/etranss/{EtransNum}/AutoProcess	autoProcessEra	save
 POST	/clearinghouse/mailings/{MailingNum}/Cancel	cancelClearinghouseMailing	save
 POST	/patients/{PatNum}/CancelNew	cancelNewPatient	save
+POST	/reportruns/{RunId}/Cancel	cancelReportRun	save
 POST	/workflow/runs/{RunNum}/Cancel	cancelWorkflowRun	save
 POST	/procedurelogs/ChangeStatus	changeProcedureStatuses	save
 POST	/programs/AddressCheck	checkPostalAddress	save
@@ -115,6 +116,7 @@ GET	/patients/{PatNum}/PerioChart	getPerioChart	read
 GET	/procedurelogs/{ProcNum}	getProcedure	read
 GET	/procedurelogs/{ProcNum}/GroupNote	getProcedureGroupNote	read
 GET	/referencedata	getReferenceData	read
+GET	/reportruns/{RunId}	getReportRun	read
 GET	/rxpats/{RxNum}	getRxPat	read
 GET	/sheets/{SheetNum}	getSheet	read
 GET	/workflow/statementmailings/{MailingNum}/document	getStatementMailingDocument	read
@@ -150,6 +152,8 @@ GET	/claims/Outstanding	listOutstandingClaims	read
 GET	/patrestrictions	listPatRestrictions	read
 GET	/payortypes	listPayorTypes	read
 GET	/popups	listPopups	read
+GET	/reports	listReportDefinitions	read
+GET	/reportruns/{RunId}/Rows	listReportRunRows	read
 GET	/workflow/statementmailings	listStatementMailings	read
 GET	/tasklists/Counts	listTaskListCounts	read
 GET	/tasksubscriptions	listTaskSubscriptions	read
@@ -179,6 +183,7 @@ POST	/tasks/{TaskNum}/Reopen	reopenTask	save
 POST	/appointments/{AptNum}/Resize	resizeAppointment	save
 POST	/clearinghouse/interventions/{InterventionNum}/Respond	respondClearinghouseIntervention	save
 POST	/claims/{ClaimNum}/Retry	retryClaim	save
+POST	/reports/{Report}/Run	runReport	read
 POST	/appointments/SaveEdit	saveAppointmentEdit	save
 POST	/chartviews/Save	saveChartView	save
 POST	/documents/Adjustments	saveImageAdjustments	save
