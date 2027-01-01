@@ -3,7 +3,7 @@
 // Import reads (EFormDefImport). It is read as data, member by member: nothing of it is run or asked for elsewhere. What nobody knows here isn't
 // left away silently: the file is refused, and why.
 import type { Operations, Schemas } from "../../../api/types";
-import { rootOf } from "../sheets/xml";
+import { rootOf } from "../../../app/xml";
 import { types, type Whole } from "./eforms";
 
 type Given = Operations["createEFormDefs"]["Body"]["EFormDefs"][number];
