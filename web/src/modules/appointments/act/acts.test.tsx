@@ -352,6 +352,13 @@ test("a quick hand pulls a card off the pinboard, though it never moved on it", 
   await settle();
 });
 
+test("the patient's numbers are called from the menu", async () => {
+  const AptNum = await start("2027-04-21");
+  await menu(AptNum, /^Call Home Phone/);
+  await screen.findByRole("heading", { name: "Call" });
+  await settle();
+});
+
 test("the chart of orthodontics is in the menu where the practice wants it there", async () => {
   practice.set({ ApptModuleShowOrthoChartItem: "1" });
   const AptNum = await start("2027-04-20");

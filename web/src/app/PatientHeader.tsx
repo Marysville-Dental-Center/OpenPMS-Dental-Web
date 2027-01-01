@@ -7,6 +7,7 @@ import { Icon } from "../ui/Icon";
 import { Face, Mark } from "../ui/Mark";
 import { MenuButton } from "../ui/Menu";
 import { Tabs } from "../ui/Tabs";
+import { CallButton, useCallEntry } from "./call";
 import { PanelLater, panelCode } from "./PanelLater";
 import { PatientAlerts } from "./PatientAlerts";
 import styles from "./PatientHeader.module.css";
@@ -50,6 +51,7 @@ export function PatientHeader({
   const isPhone = useMedia(onPhone);
   const isSmall = isScrolled || tall.has(placeOf(tab ?? "")?.area ?? "");
   const isShort = isSmall || isPhone;
+  const callEntry = useCallEntry();
   const phone = row?.WirelessPhone || row?.HmPhone || row?.WkPhone;
   const messages = [
     { text: "Text", icon: "text", onSelect: () => void openPanel("text-message", { PatNum }) },
@@ -100,9 +102,15 @@ export function PatientHeader({
           )}
           {!isPhone && (
             <>
-              <Button icon="call" iconOnly={isNarrow || isSmall} why="Not here yet: use the Windows app.">
-                Call
-              </Button>
+              <CallButton
+                iconOnly={isNarrow || isSmall}
+                {...(row && { who: nameOf(row) })}
+                numbers={[
+                  { name: "Mobile", number: row?.WirelessPhone },
+                  { name: "Home", number: row?.HmPhone },
+                  { name: "Work", number: row?.WkPhone },
+                ]}
+              />
               <MenuButton icon="chat" iconOnly={isNarrow || isSmall} entries={messages}>
                 Message
               </MenuButton>
@@ -121,7 +129,7 @@ export function PatientHeader({
             icon="more"
             iconOnly
             entries={[
-              ...(isPhone ? messages : []),
+              ...(isPhone ? [{ ...callEntry(phone, row && nameOf(row)), icon: "call" } as const, ...messages] : []),
               ...(isShort
                 ? ([
                     { text: "Add note", icon: "edit", onSelect: () => void openPanel("commlog", { PatNum }) },

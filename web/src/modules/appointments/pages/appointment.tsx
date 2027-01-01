@@ -24,6 +24,7 @@ import { menuOf } from "../act/menu";
 import { subjectOf } from "../act/rules";
 import { TasksPanel } from "../act/TasksPanel";
 import { useActs } from "../act/useActs";
+import { useCalls } from "../act/useCalls";
 import { useVisitEntries } from "../act/useVisit";
 import { ConfirmText } from "../confirm/ConfirmText";
 import { type Draft, type EditLists, editLists, isNote, numbersIn, type Window } from "../edit/draft";
@@ -74,6 +75,7 @@ function Stored({ window, lists }: { window: Window; lists: EditLists }) {
   const { select } = usePatient();
   const { missing } = useRights();
   const acts = useActs();
+  const callsOf = useCalls();
   const openPanel = useOpenPanel();
   const { open } = useSidePanel();
   const { after, dialog } = useAfterSave();
@@ -134,6 +136,7 @@ function Stored({ window, lists }: { window: Window; lists: EditLists }) {
     onText: () => void openPanel("text-message", { PatNum }, { keepsPage: true }),
     onConfirmText: () => void open(<ConfirmText AptNum={AptNum} />, { name: `confirm ${AptNum}`, keepsPage: true }),
     texting: missing("TextMessageSend"),
+    calls: callsOf(patient),
   })
     .concat([
       "line",
@@ -148,7 +151,7 @@ function Stored({ window, lists }: { window: Window; lists: EditLists }) {
       typeof entry === "object" &&
       "text" in entry &&
       form.isUnsaved &&
-      !/^(Patient App|Appointment T|Send T|Audit|Visit S)/.test(entry.text)
+      !/^(Patient App|Appointment T|Send T|Call |Audit|Visit S)/.test(entry.text)
         ? { ...entry, ...unsaved }
         : entry,
     );

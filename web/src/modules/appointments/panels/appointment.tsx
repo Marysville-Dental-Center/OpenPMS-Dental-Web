@@ -29,6 +29,7 @@ import { menuOf } from "../act/menu";
 import { subjectOf } from "../act/rules";
 import { TasksPanel } from "../act/TasksPanel";
 import { useActs } from "../act/useActs";
+import { useCalls } from "../act/useCalls";
 import { hasTime, minutesOf, type Period } from "../book/answers";
 import { useMove, useShows } from "../book/selected";
 import { ConfirmText } from "../confirm/ConfirmText";
@@ -73,6 +74,7 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
   const { missing } = useRights();
   const move = useMove();
   const acts = useActs();
+  const callsOf = useCalls();
   const openPanel = useOpenPanel();
   const { open: openAny } = useSidePanel();
   const window = answer.data?.data;
@@ -196,6 +198,7 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
               onConfirmText: () =>
                 void openAny(<ConfirmText AptNum={AptNum} />, { name: `confirm ${AptNum}`, comesBack: true }),
               texting: missing("TextMessageSend"),
+              calls: callsOf(patient),
             })}
           >
             More for this appointment

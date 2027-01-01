@@ -1422,7 +1422,6 @@ Where both programs show or do something else with the same data, although the w
 | `schedule` | A double click on the $ of an appointment opens the Treatment Plan | A click opens the appointment beside the book, and the line of the payer's history there leads to it | It stays so |
 | `appointment` | The release of a planned appointment is saved with the window's Save | A panel with a save of its own, as it is a record of its own | It stays so |
 | `appointment` | Finish & Send (Revise, once it was sent) and Notes PDF, in a practice that works with eClinicalWorks | They aren't there yet | The server that has HL7 |
-| `appointment` | Obs: syndromic observations of the visit, where EHR is in use | It isn't there yet | It is built with EHR |
 | `appointment` | Visit Summary beside the other buttons | In the Windows app. Record Visit is under **...** | It is here too |
 | `appointment` | Add opens the list of procedure codes, where several are marked with Ctrl and Shift. For one that needs a tooth or an area its window opens | The field finds one code by its name or number, or takes several with commas: "EX001, EX002". They are planned in one save; the tooth is entered at the procedure in the list | The web app has the list of codes here too |
 | `schedule` | A new appointment that is still on the pinboard when the program closes is deleted | It stays on the Unscheduled List without a date, as a browser can close without a word | It stays so |
