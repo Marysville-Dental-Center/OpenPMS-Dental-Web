@@ -322,7 +322,7 @@ export function newCardBody(
   return {
     PatNum,
     ...all,
-    ...(ClinicNum > 0 && { ClinicNum }),
+    ClinicNum,
     // The same card once more, so its holder too.
     ...(copyOf?.CardHolderName && { CardHolderName: copyOf.CardHolderName }),
     ...(copyOf?.CreditCardNum && { CopyOfCreditCardNum: copyOf.CreditCardNum }),

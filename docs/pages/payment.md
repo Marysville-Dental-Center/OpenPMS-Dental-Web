@@ -67,6 +67,10 @@ After a new claim Allocate Unearned opens by itself (`ShowAllocateUnearnedPaymen
 
 After Save a new payment stays open at its own address, with **Print Receipt**; Allocate Unearned leads back to the account. When somebody else has saved the payment meanwhile, what was typed stays, and one chooses when to see the newer one.
 
+**The clinic of a new payment**, also of Allocate Unearned, goes by the preference `PaymentClinicSetting`, one rule in `app/paymentClinic.ts`: the clinic one works in, the patient's, or the one worked in and at the headquarters the
+patient's. Without clinics it is none, also for a patient who still has one. Another **Paid By** takes its clinic along, as long as nobody has chosen one. Where it goes by the clinic one works in and that isn't known yet, no payment can be
+begun, and the page says so.
+
 **Pay into Account** shows where the practice books payments of this type by itself (`AccountingAutoPays`), for a new payment or one that gets another type; the first account is chosen. **Apply to Recurring Charge** names the payer's cards that have one, and then the day of the charge: this month's or the last one's, of several days in the month each one's last two, by the week those of two months. That day is the payment's too, unless the preference `RecurringChargesUseTransDate` says otherwise. **Mark as Processed** is for a payment from online. In a split **Remainder** makes the splits as much as the payment.
 
 **None (Income Transfer)**, the last payment type of a new payment, makes it one of 0: each split takes money from where it is, below 0, or puts it where it belongs. Only what is attached counts there. [Income Transfer](income-transfer.md) finds such splits by itself.

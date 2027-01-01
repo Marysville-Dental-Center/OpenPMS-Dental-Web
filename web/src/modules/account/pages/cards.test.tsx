@@ -36,7 +36,10 @@ const session = {
   Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
   Version: "0",
 };
+const works = vi.hoisted(() => ({ here: 0 as number | undefined }));
+vi.mock("../../../app/clinicHere", () => ({ useClinicHere: () => works.here }));
 let granted: string[];
+let prefs: Record<string, string>;
 let programs: object[];
 let cards: SavedCard[];
 let features: Record<string, string[]>;
@@ -93,7 +96,7 @@ async function serve(address: string, { method = "GET", body, headers }: Request
     return say(200, { TimeZone: "America/Los_Angeles", Parts: [{ Name: "x", Resources }] });
   }
   if (path === "/referencedata") {
-    const rows = { ...rowsOf({}), Programs: programs } as unknown as Record<string, unknown[]>;
+    const rows = { ...rowsOf({ prefs }), Programs: programs } as unknown as Record<string, unknown[]>;
     return say(200, {
       Items: (url.searchParams.get("Lists") ?? "")
         .split(",")
@@ -133,6 +136,8 @@ class Stream extends EventTarget {
 }
 
 beforeEach(() => {
+  works.here = 0;
+  prefs = {};
   version = '"x1"';
   granted = ["AccountModule", "PaymentCreate"];
   programs = [{ ProgramNum: 1, ProgName: "PayConnect", Enabled: true }];
@@ -279,6 +284,55 @@ test("the card company is asked first; when nobody can tell, a person decides", 
   expect(names()).toEqual(["DELETE /creditcards/8?AtProcessor=true"]);
   await inDialog("Delete it here");
   await waitFor(() => expect(names()).toEqual(["DELETE /creditcards/8?AtProcessor=true", "DELETE /creditcards/8"]));
+});
+
+test.each([
+  [4, 4],
+  [0, 0],
+])(
+  "a card that is written down, or used once more, belongs to the clinic one works in: %i",
+  async (here, ClinicNum) => {
+    // Those that the patient has are another clinic's.
+    cards = cards.map((one) => ({ ...one, ClinicNum: 9 }));
+    prefs = { StoreCCnumbers: "1" };
+    works.here = here;
+    open();
+    await press("Add New Card");
+    await screen.findByLabelText(/^Last four digits/);
+    type("Last four digits", "0188");
+    type("Exp (MMYY)", "0831");
+    await press("Save");
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ name: "POST /creditcards", body: { PatNum: 1, ClinicNum } });
+    await choose(/^More for .*0142/, "Reuse Existing Card");
+    await screen.findByRole("heading", { name: "Reuse Existing Card" });
+    await press("Save");
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toMatchObject({ name: "POST /creditcards", body: { CopyOfCreditCardNum: 7, ClinicNum } });
+  },
+);
+
+test("a card that the card company stores goes to the account of the clinic one works in", async () => {
+  cards = cards.map((one) => ({ ...one, ClinicNum: 9 }));
+  works.here = 4;
+  features["/cardtransactions"]?.push("CardCallsByServer.EdgeExpressCNP");
+  open();
+  await press("Add New Card");
+  await press("Open the card company's page");
+  await waitFor(() => expect(sent).not.toHaveLength(0));
+  expect(sent[0]).toMatchObject({ name: "POST /cardtransactions/Start", body: { Kind: "SaveCard", ClinicNum: 4 } });
+});
+
+test("as long as the clinic one works in isn't known, no card is saved, and both ways say why", async () => {
+  works.here = undefined;
+  open();
+  const add = await button("Add New Card");
+  expect(add.getAttribute("aria-disabled")).toBe("true");
+  await choose(/^More for .*0142/, "Reuse Existing Card");
+  await screen.findByRole("heading", { name: "Reuse Existing Card" });
+  await press("Save");
+  await within(await screen.findByRole("complementary")).findByText(/The clinic that you work in isn't known yet/);
+  expect(sent).toEqual([]);
 });
 
 test("another order names every card, also those that aren't shown", async () => {

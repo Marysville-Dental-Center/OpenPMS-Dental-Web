@@ -193,7 +193,8 @@ export function paymentBody(
     PatNum: stored?.PatNum ?? PatNum,
     PayDate: fields.PayDate,
     PayType: isOfTransfer ? null : fields.PayType,
-    ClinicNum: fields.ClinicNum || null,
+    // 0 says that it is of no clinic; without a number it isn't said.
+    ClinicNum: fields.ClinicNum,
     PayAmt: toDollars(fields.amount),
     CheckNum: fields.CheckNum,
     BankBranch: fields.BankBranch,

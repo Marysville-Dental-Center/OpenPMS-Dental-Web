@@ -2,6 +2,7 @@
 // Credit Card Edit: what is known of a saved card, and its recurring charge. A new expiration is told to the card company first, where it needs that.
 import { useState } from "react";
 import { ApiError } from "../../../api/client";
+import { useClinicHere } from "../../../app/clinicHere";
 import { useApi } from "../../../app/data";
 import { useForm } from "../../../app/form";
 import { hasFeature } from "../../../app/picking/server";
@@ -115,17 +116,23 @@ function Form({
   const fixed = card && copyOf === undefined ? fixedFields(lists) : { expires: false, Zip: false };
   const ofBank = card !== undefined && isBank(card);
   const [stored] = useState(() => cardFields(card ?? {}));
-  const clinic = all?.Items[0]?.ClinicNum ?? 0;
+  /** A new card belongs to the clinic one works in. */
+  const here = useClinicHere();
 
   const form = useForm<CardFields>({
     stored: { fields: card ? cardFields(card) : stored, etag },
     isNew,
     check: (mine, before) => cardFaults(mine, copyOf ? cardFields({}) : before, { today, isBank: ofBank, canRecur }),
     send: async (mine, _, version) => {
-      if (isNew || !card)
+      if (isNew || !card) {
+        if (here === undefined) {
+          form.say("The clinic that you work in isn't known yet. It is chosen in the header.");
+          return null;
+        }
         return await saves.create(
-          newCardBody(PatNum, mine, { copyOf: copyOf === undefined ? undefined : card, ClinicNum: clinic, canRecur }),
+          newCardBody(PatNum, mine, { copyOf: copyOf === undefined ? undefined : card, ClinicNum: here, canRecur }),
         );
+      }
       const body = cardBody(mine, form.before, canRecur);
       const save = (asksCompany: boolean) => saves.update(card.CreditCardNum, body, version ?? "", { asksCompany });
       const asked = body.CCExpiration === undefined ? "nobody" : whoIsAsked(card, lists, "expiration");

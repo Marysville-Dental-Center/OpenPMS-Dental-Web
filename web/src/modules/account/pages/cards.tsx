@@ -3,6 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { ApiError, ask as askApi } from "../../../api/client";
 import type { PageProps } from "../../../app/built";
+import { useClinicHere } from "../../../app/clinicHere";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { useTell } from "../../../app/notice";
@@ -229,6 +230,8 @@ function Shown({
         }}
       />,
     );
+  /** A card that is saved now belongs to the clinic one works in. */
+  const here = useClinicHere();
   const add = () =>
     void open(
       lists.isOn("StoreCCnumbers") ? (
@@ -237,7 +240,7 @@ function Shown({
         <CardEntry
           task={{ is: "keep" }}
           PatNum={PatNum}
-          ClinicNum={all[0]?.ClinicNum ?? 0}
+          ClinicNum={here ?? 0}
           who={who}
           cards={all}
           lists={lists}
@@ -284,7 +287,12 @@ function Shown({
         <Link to="/billing/recurring-cards">CC Recurring</Link>
       </p>
     </>,
-    <Button kind="primary" icon="add" onPress={add}>
+    <Button
+      kind="primary"
+      icon="add"
+      onPress={add}
+      {...(here === undefined && { why: "The clinic that you work in isn't known yet. It is chosen in the header." })}
+    >
       Add New Card
     </Button>,
   );

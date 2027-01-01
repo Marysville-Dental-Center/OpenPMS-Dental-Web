@@ -100,6 +100,8 @@ export interface FormProps {
   first: ReadonlySet<string>;
   /** Allocate Unearned, for a new one. */
   isAllocating: boolean;
+  /** Where a new payment of this patient is booked, as the practice has it. Known when one begins (`paymentClinicOf`). */
+  clinicOf: (patient: { ClinicNum?: number | null }) => number | undefined;
   /** Somebody else has saved it since. */
   isNewer: boolean;
   onShowNewer: () => void;
@@ -119,6 +121,7 @@ export function PaymentForm({
   lists,
   first,
   isAllocating,
+  clinicOf,
   isNewer,
   onShowNewer,
   onChanged,
@@ -151,7 +154,7 @@ export function PaymentForm({
     stored
       ? storedFields(stored)
       : {
-          ...newFields(today, lists, people.get(PatNum)?.ClinicNum ?? 0),
+          ...newFields(today, lists, clinicOf(people.get(PatNum) ?? {}) ?? 0),
           ...(isAllocating && { isTransfer: true, PayType: 0 }),
         },
   );
@@ -757,9 +760,12 @@ export function PaymentForm({
                 }))}
                 onChange={(next) => {
                   if (!next) return;
+                  // As if the payment had been begun for that patient, unless somebody has chosen a clinic.
+                  const isUsual = fields.ClinicNum === clinicOf(people.get(payerNum) ?? {});
+                  const ClinicNum = (isUsual ? clinicOf(people.get(next) ?? {}) : undefined) ?? fields.ClinicNum;
                   setPayerNum(next);
-                  change({ recurringCard: 0, recurringDay: null });
-                  proposeFor(fields.amount, payerOf(next), prefersPayer);
+                  change({ recurringCard: 0, recurringDay: null, ClinicNum });
+                  proposeFor(fields.amount, { ...payerOf(next), ClinicNum }, prefersPayer);
                 }}
               />
               {lists.hasClinics && (

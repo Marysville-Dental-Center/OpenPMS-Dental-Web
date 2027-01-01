@@ -45,6 +45,8 @@ Each card with its last four digits, its expiration, who holds it, its clinic wh
 | Move To Patient | `moveCreditCard`, version | Not with a recurring charge |
 | Add New Card | A card transaction `SaveCard` on the page of Global Payments V1 | With `StoreCCnumbers` a card without a card company is written down: four digits and the expiration |
 
+A new card, also one that is there once more, belongs to the clinic one works in, or to none at the headquarters. As long as that clinic isn't known no card is saved, and the page says why.
+
 A card that X-Charge holds can only be deleted, or get another expiration, in the Windows app: its program runs on one computer.
 
 ## Charging a card

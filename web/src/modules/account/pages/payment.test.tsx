@@ -30,6 +30,8 @@ import Payment from "./payment";
 giveSizes();
 vi.setConfig({ testTimeout: 20_000 });
 
+const works = vi.hoisted(() => ({ here: 0 as number | undefined }));
+vi.mock("../../../app/clinicHere", () => ({ useClinicHere: () => works.here }));
 const session = {
   SessionId: "s1",
   CsrfToken: "secret",
@@ -144,6 +146,7 @@ class Stream extends EventTarget {
 beforeEach(() => {
   payPlans = [];
   granted = all;
+  works.here = 0;
   prefs = {
     RigorousAccounting: "0",
     PrepaymentUnearnedType: "41",
@@ -827,4 +830,92 @@ test("None (Income Transfer): a payment of nothing, whose splits take money from
     [11, 10],
     ["unearned 41", -10],
   ]);
+});
+
+const ofClinics = (Anna: number | null, Ben: number | null): Window => {
+  const all = windowOf();
+  return { ...all, Patients: all.Patients.map((one) => ({ ...one, ClinicNum: one.PatNum === 1 ? Anna : Ben })) };
+};
+// PaymentClinicSetting, whether there are clinics, the clinic one works in, the patient's; then the one that is sent.
+test.each([
+  ["0", true, 4, 3, 4],
+  ["0", true, 0, 3, 0],
+  ["1", true, 4, 3, 3],
+  ["1", true, 0, 3, 3],
+  ["1", true, 4, null, 0],
+  ["1", true, undefined, 3, 3],
+  ["2", true, 4, 3, 4],
+  ["2", true, 0, 3, 3],
+  ["0", false, 0, 3, 0],
+  ["1", false, 0, 3, 0],
+  ["2", false, 0, 3, 0],
+])(
+  "setting %s, clinics %s, working in %s, a patient of %s: a new payment goes to clinic %i",
+  async (setting, hasClinics, here, own, booked) => {
+    prefs = { ...prefs, PaymentClinicSetting: setting, EasyNoClinics: hasClinics ? "0" : "1" };
+    works.here = here;
+    window = ofClinics(own, 9);
+    open();
+    type(await amount(), "38.80");
+    await waitFor(() => expect(part(filling).value).toBe("38.80"));
+    press("Save");
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.body).toMatchObject({ ClinicNum: booked });
+  },
+);
+
+test("Allocate Unearned goes to the same clinic as any payment", async () => {
+  prefs = { ...prefs, PaymentClinicSetting: "0", EasyNoClinics: "0" };
+  works.here = 4;
+  const given = ofClinics(3, 9);
+  const Charges = [
+    { ...work(0, -25), Type: "PaySplit" as const, SplitNum: 5, UnearnedType: 41, Left: null },
+    ...given.AccountCharges.Charges.map((one) => ({ ...one, Left: null })),
+  ];
+  const Unearned = [{ UnearnedType: 41, IsHidden: false, Amount: 25 }];
+  window = { ...given, AccountCharges: { ...given.AccountCharges, IsTransfer: true, Charges, Unearned } };
+  open("/payments/new?patient=1&allocate=1", ["adjustment 12"]);
+  await waitFor(() => expect(part(adjustment).value).toBe("14.35"));
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body).toMatchObject({ PayAmt: 0, PayType: null, ClinicNum: 4 });
+});
+
+test("who pays takes the clinic along, as if one had begun with that patient; one that somebody chose stays", async () => {
+  prefs = { ...prefs, PaymentClinicSetting: "1", EasyNoClinics: "0" };
+  extra = { Clinics: ["North", "South", "West"].map((Abbr, at) => ({ ClinicNum: at + 3, Abbr })) };
+  window = ofClinics(3, 4);
+  open();
+  await amount();
+  const field = (name: RegExp) => screen.getByRole("combobox", { name });
+  const pick = (name: RegExp, option: RegExp) => {
+    fireEvent.click(field(name));
+    fireEvent.click(screen.getByRole("option", { name: option }));
+  };
+  expect(field(/^Clinic/).textContent).toBe("North");
+  pick(/^Paid By/, /Ben/);
+  expect(field(/^Clinic/).textContent).toBe("South");
+  pick(/^Clinic/, /West/);
+  pick(/^Paid By/, /Anna/);
+  expect(field(/^Clinic/).textContent).toBe("West");
+});
+
+test("a form that is there stays, also when the clinic one works in is read anew", async () => {
+  prefs = { ...prefs, PaymentClinicSetting: "0", EasyNoClinics: "0" };
+  works.here = 4;
+  open();
+  type(await amount(), "38.80");
+  works.here = undefined;
+  type(screen.getByLabelText("Check #"), "1077");
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body).toMatchObject({ ClinicNum: 4, CheckNum: "1077" });
+});
+
+test("no payment is begun as long as the clinic one works in isn't known, where it goes by that", async () => {
+  prefs = { ...prefs, PaymentClinicSetting: "0", EasyNoClinics: "0" };
+  works.here = undefined;
+  open();
+  await screen.findByText(/The clinic that you work in isn't known yet/);
+  expect(screen.queryByLabelText("Amount")).toBeNull();
 });

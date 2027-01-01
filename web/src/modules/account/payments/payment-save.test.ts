@@ -69,7 +69,7 @@ test("what has to be put right, in the words of Open PMS", () => {
 test("a new payment is sent without a number and without splits of nothing", () => {
   const nothing = splitOn(work(13, 12.85), 0, lists);
   const body = paymentBody(windowOf(), fields({ CheckNum: "1077" }), [...splits, nothing]);
-  expect(body).toMatchObject({ PatNum: 1, PayDate: today, PayType: 21, PayAmt: 50, CheckNum: "1077", ClinicNum: null });
+  expect(body).toMatchObject({ PatNum: 1, PayDate: today, PayType: 21, PayAmt: 50, CheckNum: "1077", ClinicNum: 0 });
   expect(body).not.toHaveProperty("PayNum");
   expect(body.Splits).toEqual([
     expect.objectContaining({ PatNum: 1, SplitAmt: 38.8, ProcNum: 11, AdjNum: null, UnearnedType: null }),

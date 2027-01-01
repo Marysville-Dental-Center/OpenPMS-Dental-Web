@@ -5,6 +5,8 @@ import { type ReactNode, useEffect, useState } from "react";
 import { ApiError } from "../../../api/client";
 import { useAddress } from "../../../app/address";
 import type { PageProps } from "../../../app/built";
+import { useClinicHere } from "../../../app/clinicHere";
+import { paymentClinicOf } from "../../../app/paymentClinic";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
 import { isSameVersion } from "../../../app/version";
@@ -47,6 +49,12 @@ function One({ which }: { which: Which }) {
   const blocked = isNew ? missing("PaymentCreate", { day: today }) : {};
   const isBlocked = Boolean(blocked.needs || blocked.why);
   const { lists, window, error, again, isSuper, setSuper } = usePaymentWindow(which, isKnown && !isBlocked);
+  const here = useClinicHere();
+  const clinicOf = (patient: { ClinicNum?: number | null }) =>
+    lists && paymentClinicOf({ Prefs: lists.all("Prefs") }, here, patient);
+  // To which clinic a new payment goes isn't guessed: it waits until it is known where one works. A form that is there stays, whatever is read anew.
+  const [isPlaced, setPlaced] = useState(!isNew);
+  if (!isPlaced && clinicOf({}) !== undefined) setPlaced(true);
   useWhose(isNew ? which.PatNum : window?.PatNum, "account");
   if (isBlocked)
     return (
@@ -60,11 +68,12 @@ function One({ which }: { which: Which }) {
         <Empty title={isNew ? "No such patient" : "The payment has been deleted."} />
       </Plain>
     );
-  if (window && lists)
+  if (window && lists && isPlaced)
     return (
       <Kept
         window={window}
         lists={lists}
+        clinicOf={clinicOf}
         isAllocating={isNew && which.isTransfer}
         isSuper={isSuper}
         onSuper={setSuper}
@@ -77,6 +86,10 @@ function One({ which }: { which: Which }) {
         <Failed title="The payment cannot be shown now." request={trouble.request} onRetry={again}>
           <p>{[trouble.title, trouble.text].filter(Boolean).join(". ")}</p>
         </Failed>
+      ) : window && lists ? (
+        <Empty title="Your clinic isn't known yet">
+          The clinic that you work in isn't known yet, and a new payment goes by it. It is chosen in the header.
+        </Empty>
       ) : (
         <Loading />
       )}
@@ -92,6 +105,7 @@ function Kept({
 }: {
   window: PaymentWindow;
   lists: Lists;
+  clinicOf: (patient: { ClinicNum?: number | null }) => number | undefined;
   isAllocating: boolean;
   isSuper: boolean;
   onSuper: (is: boolean) => void;
