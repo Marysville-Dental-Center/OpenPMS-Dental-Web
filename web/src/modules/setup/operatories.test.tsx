@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Operatories against the made-up ones: the rules, the panel, the order, and combining.
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { fireEvent, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
+import { usePins } from "../../app/pins";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 import { namesApart } from "./Operatories";
 import { inOrder, type Provider, placesOf, providersFor } from "./operatory";
@@ -108,6 +109,67 @@ test("combining", async () => {
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Combine" }));
   await screen.findByText(/All appointments are in Op 2 now/);
   expect(last("POST /api/v1/operatories/Merge")?.body).toMatchObject({ OperatoryNumInto: 2, OperatoryNums: [1] });
+});
+
+test("what would overlap after combining is listed, goes to the pinboard, and is printed", async () => {
+  const apt = (AptNum: number, more: object) => ({
+    AptNum,
+    PatNum: 440,
+    AptStatus: "Scheduled",
+    AptDateTime: "2027-01-05T09:20:00",
+    Op: 1,
+    ProvNum: 1,
+    IsHygiene: false,
+    ProcDescript: "EX1",
+    Note: "",
+    ...more,
+  });
+  const { last } = openAt("/setup/appointments/operatories", {
+    answers: {
+      "GET /api/v1/appointments": {
+        Items: [apt(72, { Note: "Call first" }), apt(71, { AptDateTime: "2027-01-04T14:00:00", PatNum: 441 })],
+        Next: null,
+      },
+      "POST /api/v1/records/Names": {
+        References: [
+          { Kind: "Patient", Num: 440, Text: "patient 440", Name: "Model, Carla" },
+          { Kind: "Patient", Num: 441, Text: "patient 441", Name: "Mock, Hugo" },
+        ],
+      },
+    },
+  });
+  await table();
+  press("Combine");
+  await screen.findByRole("heading", { name: "Combine Operatories" });
+  fireEvent.click(panel().getByLabelText("Op 1"));
+  fireEvent.click(panel().getByLabelText("Op 3"));
+  fireEvent.change(panel().getByLabelText("Keep this one"), { target: { value: "1" } });
+  fireEvent.click(panel().getByRole("button", { name: "Combine" }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Combine" }));
+  await screen.findByText(/^Cannot merge operatories due to appointment conflicts: 2 would overlap/);
+  expect(screen.queryByRole("heading", { name: "Combine Operatories" })).toBeNull();
+  await screen.findByText("Model, Carla");
+  const print = vi.fn();
+  vi.stubGlobal("print", print);
+  await expectNoAxeFaults();
+  press("Print");
+  await waitFor(() => expect(print).toHaveBeenCalled());
+  expect(last("POST /api/v1/audit/trail/Printing")?.body).toEqual({
+    Kind: "AppointmentConflicts",
+    Action: "Previewed",
+  });
+  const paper = document.querySelector("[data-paper]")?.textContent ?? "";
+  expect(paper).toMatch(
+    /^Operatory Merge - Conflict Appointment List.*Mock, Hugo01\/04\/2027 {2}2:00 PM.*Model, Carla.*Call first/,
+  );
+  fireEvent(window, new Event("afterprint"));
+  fireEvent.contextMenu(screen.getByText("Mock, Hugo"));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Send to Pinboard" }));
+  await waitFor(() => expect(screen.queryByText("Mock, Hugo")).toBeNull());
+  expect(screen.getByText("Model, Carla")).toBeTruthy();
+  const { result } = renderHook(usePins);
+  expect(result.current).toEqual([71]);
+  expect(screen.getByRole("button", { name: "Appointment book" })).toBeTruthy();
 });
 
 test("somebody who is limited to a clinic chooses only that one, and only where the practice has clinics", async () => {

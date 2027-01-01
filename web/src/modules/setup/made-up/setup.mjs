@@ -486,6 +486,9 @@ export function makeSetup() {
     "POST /api/v1/operatories/{}/UpdateProviders": () => ({ AptNumsChanged: [71, 72], AptNumsSkipped: [] }),
     "POST /api/v1/operatories/Merge": (_user, { OperatoryNumInto, OperatoryNums }) => {
       if (OperatoryNums.includes(OperatoryNumInto)) throw refuse(400, "validation_failed", "The request is not valid");
+      // Op 3 is full at the same times.
+      if (OperatoryNums.includes(3) || OperatoryNumInto === 3)
+        throw refuse(409, "appointment_conflicts", "Appointments would overlap", { AptNums: [71, 72], count: 2 });
       for (const one of lists.Operatories)
         if (OperatoryNums.includes(one.OperatoryNum) && one.OperatoryNum !== OperatoryNumInto) one.IsHidden = true;
       return {};

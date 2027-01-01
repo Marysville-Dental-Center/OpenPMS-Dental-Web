@@ -22,12 +22,15 @@ export function openAt(
     has = ["Setup", "DefEdit"],
     lists = {},
     features = [],
+    answers = {},
     clinics: Clinics = { Enabled: false, ClinicNums: [] },
   }: {
     has?: readonly string[];
     lists?: Record<string, readonly object[]>;
     /** What this server can beside what every one can: `["/hl7msgs", "Hl7Interface"]`. */
     features?: readonly (readonly [path: string, feature: string])[];
+    /** What other modules' operations answer that a page here reads. */
+    answers?: Record<string, object>;
     clinics?: { Enabled: boolean; IsRestricted?: boolean; ClinicNums: readonly number[] };
   } = {},
 ) {
@@ -118,6 +121,7 @@ export function openAt(
       const own = plain[name];
       if (own) return say(own(searchParams));
       asked.push({ name, query, body: sent, ifMatch });
+      if (answers[name]) return say(answers[name]);
       const route = made.routes[name];
       if (!route)
         return say({ type: "about:blank", title: `No ${name}`, status: 404, code: "operation_not_allowed" }, 404);

@@ -16,10 +16,10 @@ A view says which operatories and providers stand in the book, and what an appoi
 | Is Hidden | Not while it has future appointments; the server knows. Operatories are never deleted | `FormOperatoryEdit:237` |
 | Update provs on future appts | The appointments from today on take the providers of the schedule. Needs `AppointmentEdit`. It says how many were changed and how many stayed | `FormOperatoryEdit:118` |
 | Combine | Two or more, and the one that stays. Two of the same name are told apart by the abbreviation. The server counts the appointments and asks. Nothing is combined when any would overlap | `FormOperatories:190` |
+| Appointment Conflicts | After that refusal the page lists those that would overlap, the first 200 of them: to print, to open, and to send to the pinboard, one or several. What is on the pinboard leaves the list | `FormApptConflicts:40`, `FormApptConflicts:111` |
 
-**Operations:** `getAllOperatorys`, `getOperatory`, `createOperatory`, `updateOperatory`, `replaceOperatorys`, `mergeOperatories`, `updateOperatoryAppointmentProviders`. Right: `Setup`.
-
-**Missing:** the list of the appointments that overlap after Combine; the page says how many there are.
+**Operations:** `getAllOperatorys`, `getOperatory`, `createOperatory`, `updateOperatory`, `replaceOperatorys`, `mergeOperatories`, `updateOperatoryAppointmentProviders`, `listAppointments`, `getRecordNames`, `logPrinting`.
+Right: `Setup`; to read the appointments that overlap also `AppointmentsModule`.
 
 ## Types, rules, fields
 

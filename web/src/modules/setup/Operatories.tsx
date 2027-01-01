@@ -21,6 +21,7 @@ import { Failed, Loading } from "../../ui/States";
 import { faultText, useSaid, versionFor } from "./asking";
 import { changedSince, isLike, useNewest } from "./draft";
 import { type EditColumn, EditList } from "./EditList";
+import { type Conflicts, OperatoryConflicts } from "./OperatoryConflicts";
 import { changesOf, draftOf, faultOf, inOrder, type Operatory, placesOf, providersFor } from "./operatory";
 import { RecordPanel } from "./RecordPanel";
 import styles from "./Setup.module.css";
@@ -39,6 +40,7 @@ export function Operatories() {
   const { open, close, panel } = useSidePanel();
   const [clinic, setClinic] = useState(everywhere);
   const [now, setNow] = useState<number | null>(null);
+  const [conflicts, setConflicts] = useState<Conflicts | null>(null);
   const replace = useSave("replaceOperatorys");
   const said = useSaid();
   const items = answer.data?.data.Items;
@@ -100,7 +102,7 @@ export function Operatories() {
     { id: "hygiene", head: "Is Hygiene", kind: "show", isExtra: true, show: (row) => (row.IsHygiene ? "Yes" : "") },
     { id: "hidden", head: "Is Hidden", kind: "show", show: (row) => (row.IsHidden ? "Hidden" : "") },
   ];
-  return (
+  const list = (
     <Card
       title="Operatories"
       icon="tasks"
@@ -122,7 +124,13 @@ export function Operatories() {
               onChange={setClinic}
             />
           )}
-          <Button {...allowed} onPress={() => void open(<CombinePanel rows={items} onClose={close} />)}>
+          <Button
+            {...allowed}
+            onPress={() => {
+              setConflicts(null);
+              void open(<CombinePanel rows={items} onConflicts={setConflicts} onClose={close} />);
+            }}
+          >
             Combine
           </Button>
           <Button kind="primary" icon="add" {...allowed} onPress={() => edit()}>
@@ -144,6 +152,20 @@ export function Operatories() {
         onOrder={allowed.needs || allowed.why ? undefined : (keys) => void order(keys)}
       />
     </Card>
+  );
+  return (
+    <>
+      {conflicts && (
+        <OperatoryConflicts
+          key={conflicts.AptNums.join()}
+          conflicts={conflicts}
+          operatories={items}
+          Providers={lists.Providers}
+          onClose={() => setConflicts(null)}
+        />
+      )}
+      {list}
+    </>
   );
 }
 
@@ -286,7 +308,16 @@ export function namesApart(rows: readonly Operatory[]): ReadonlyMap<number, stri
 }
 
 /** Which ones, and which of them stays. The API counts the appointments and asks. */
-function CombinePanel({ rows, onClose }: { rows: readonly Operatory[]; onClose: () => void }) {
+function CombinePanel({
+  rows,
+  onConflicts,
+  onClose,
+}: {
+  rows: readonly Operatory[];
+  /** What would overlap: the page lists it in the panel's place. */
+  onConflicts: (conflicts: Conflicts) => void;
+  onClose: () => void;
+}) {
   const [chosen, setChosen] = useState<readonly number[]>([]);
   const [kept, setKept] = useState<number | null>(null);
   const [fault, setFault] = useState<string | null>(null);
@@ -319,10 +350,9 @@ function CombinePanel({ rows, onClose }: { rows: readonly Operatory[]; onClose: 
     const { error } = saved;
     if (error instanceof ApiError && error.code === "cancelled") return;
     if (error instanceof ApiError && error.code === "appointment_conflicts") {
-      const count = error.problem.count ?? error.problem.AptNums?.length ?? 0;
-      return setFault(
-        `Cannot merge operatories due to appointment conflicts: ${count} would overlap. Move them in the book first.`,
-      );
+      const { AptNums = [], count = AptNums.length } = error.problem;
+      onConflicts({ AptNums, count });
+      return onClose();
     }
     setFault(faultText(error));
   };
