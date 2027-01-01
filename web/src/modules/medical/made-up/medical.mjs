@@ -311,6 +311,13 @@ export function medicalRoutes({ today, needs, problem, tell, beside }) {
     "POST /api/v1/chartmodules/{}/MedicalHistory": (session, body, answer, request, PatNum) => {
       needs(session, "ChartModule");
       const { Patient, PatientNote, DocumentedToday } = of(PatNum);
+      const stored = { ...PatientNote, ...Patient };
+      for (const [name, was] of Object.entries(body))
+        if (name.endsWith("Old")) {
+          const field = name.slice(0, -3);
+          if ((stored[field] || null) !== (was || null) && stored[field] !== body[field])
+            throw problem(409, "changed_elsewhere", "Changed by somebody else");
+        }
       for (const field of ["Premed", "MedUrgNote", "SmokingSnoMed"]) if (field in body) Patient[field] = body[field];
       for (const field of ["Medical", "MedicalComp", "Service"]) if (field in body) PatientNote[field] = body[field];
       if (body.MedsDocumented) DocumentedToday.EhrMeasureEventNum ??= ++number;

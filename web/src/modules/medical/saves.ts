@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Every save of the page. What is on the screen comes back with each.
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { ApiError } from "../../api/client";
 import type { Operations } from "../../api/types";
 import { type Saved, type SaveOptions, useSave } from "../../app/saving";
 import { during, type Medical } from "./reading";
@@ -116,11 +118,37 @@ export function useInterventions(medical: Medical): Saver<Body<"createInterventi
   };
 }
 
+type Info = Body<"saveMedicalHistory">;
+/** Servers that don't know the members `…Old`, as 1.0.0: one save has told. */
+const older = new WeakSet<QueryClient>();
+/** Refused for these alone, and so nothing of it is stored. */
+const knowsNoOld = (error: unknown): boolean => {
+  const errors = error instanceof ApiError && error.status === 400 ? (error.problem.errors ?? []) : [];
+  return errors.length > 0 && errors.every(({ field, code }) => /Old$/.test(field) && code === "not_allowed");
+};
+/** Somebody else has saved one of these fields since it was read. Nothing of the save is stored. */
+export const isChangedElsewhere = (error: unknown): boolean =>
+  error instanceof ApiError && error.status === 409 && error.code === "changed_elsewhere";
+
 /** The patient's own fields of this page. */
 export function useInfo(medical: Medical) {
+  const memory = useQueryClient();
   const { save, isSaving } = useOwnSave("saveMedicalHistory", medical);
+  const send = (Body: Info) => save({ Path: { PatNum: medical.PatNum }, Body });
   return {
     isSaving,
-    save: (Body: Body<"saveMedicalHistory">) => save({ Path: { PatNum: medical.PatNum }, Body }),
+    save: send,
+    /**
+     * With what was read before: the server compares, and stores nothing when somebody else was faster. `null`: it doesn't know that, and nothing
+     * was sent or stored. Then the page compares by itself. The members `…Old` go into the types when the specification has them.
+     */
+    saveOver: async (Body: Info, was: Info): Promise<AnySaved | null> => {
+      if (older.has(memory)) return null;
+      const before = Object.keys(Body).map((field) => [`${field}Old`, was[field as keyof Info] ?? null]);
+      const saved = await send({ ...Body, ...Object.fromEntries(before) });
+      if (saved.ok || !knowsNoOld(saved.error)) return saved;
+      older.add(memory);
+      return null;
+    },
   };
 }

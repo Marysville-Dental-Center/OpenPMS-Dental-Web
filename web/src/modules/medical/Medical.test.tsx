@@ -418,6 +418,41 @@ test("a smoking status that a colleague has chosen meanwhile is said before it i
   await waitFor(() => expect(saves()[0]?.body).toEqual({ SmokingSnoMed: "449868002" }));
 });
 
+test("a server that compares by itself gets what was read, and its no is said as before", async () => {
+  known.comparesOld = true;
+  await open();
+  await press("Edit", within(screen.getByRole("region", { name: "Medical Info" })));
+  const edit = await panel("Medical Info");
+  const before = known.history.PatientNote.Service;
+  type(edit.getByLabelText("Service Notes"), "Likes the evening.");
+  known.history = structuredClone(known.history);
+  known.history.PatientNote.Service = "Somebody else's.";
+  const reads = read("chartmodules/912/MedicalHistory").length;
+  await press("Save", edit);
+  await edit.findByText(/Someone else changed the same note just now/);
+  expect(saves().map(({ body }) => body)).toEqual([{ Service: "Likes the evening.", ServiceOld: before ?? null }]);
+  // It is read only after the no, and not before each save.
+  expect(read("chartmodules/912/MedicalHistory").length).toBeGreaterThan(reads);
+  await press("Save", edit);
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  expect(saves().at(-1)?.body).toEqual({ Service: "Likes the evening.", ServiceOld: "Somebody else's." });
+});
+
+test("the smoking status too: a colleague's is said, and then mine takes its place", async () => {
+  known.comparesOld = true;
+  await open();
+  await press("Assessment");
+  const add = await panel("Tobacco Use Assessment");
+  const status = add.getByLabelText("Current Smoking Status") as HTMLSelectElement;
+  type(status, [...status.options].find((one) => one.text === "Smokes every day")?.value ?? "");
+  known.history = structuredClone(known.history);
+  known.history.Patient.SmokingSnoMed = "8517006";
+  await press("Save", add);
+  await add.findByText(/Someone else changed the smoking status just now/);
+  await press("Save", add);
+  await waitFor(() => expect(saves()[1]?.body).toEqual({ SmokingSnoMed: "449868002", SmokingSnoMedOld: "8517006" }));
+});
+
 test("the notes of a medication, for all patients, that a colleague writes meanwhile aren't written over unseen", async () => {
   known.granted = [...known.granted, "MedicationDefEdit"];
   await open();

@@ -137,6 +137,8 @@ export const known = {
   dictated: null as Schemas["SpeechDraftMedHistory"] | null,
   /** An answer that comes instead, once, by the beginning of its address. */
   instead: [] as [method: string, begins: string, answer: () => Response | Promise<Response>][],
+  /** The server after 1.0.0 compares `…Old` with what is stored; 1.0.0 refuses these members. */
+  comparesOld: false,
 };
 export function begin(): void {
   asked.length = 0;
@@ -147,6 +149,7 @@ export function begin(): void {
     rules: [],
     dictated: null,
     instead: [],
+    comparesOld: false,
   });
 }
 
@@ -265,6 +268,21 @@ function answer(one: Asked): Response | Promise<Response> {
   }
   if (is("/chartmodules/912/MedicalHistory")) {
     if (method === "GET") return json(known.history, 200, { ETag: '"history"' });
+    const old = Object.keys(body).filter((field) => field.endsWith("Old"));
+    if (old.length > 0 && !known.comparesOld) {
+      // Nothing came of it, so for the tests it was no save.
+      asked.splice(asked.indexOf(one), 1);
+      const errors = old.map((field) => ({ field, code: "not_allowed", message: "not a field of this request" }));
+      return problem(400, "validation_failed", { errors });
+    }
+    const stored = { ...known.history.PatientNote, ...known.history.Patient } as Record<string, unknown>;
+    const changed = old
+      .map((field) => field.slice(0, -3))
+      .filter((field) => (stored[field] || null) !== (body[`${field}Old`] || null) && stored[field] !== body[field]);
+    if (changed.length > 0)
+      return problem(409, "changed_elsewhere", {
+        errors: changed.map((field) => ({ field, code: "changed_elsewhere" })),
+      });
     Object.assign(known.history.Patient, "Premed" in body && { Premed: body.Premed });
     return withScreen({ MedsNotRecorded: body.MedsDocumented === true });
   }

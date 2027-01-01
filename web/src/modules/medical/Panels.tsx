@@ -52,7 +52,15 @@ import {
 } from "./history";
 import { AddToList, FindRxNorm, FindSnomed } from "./Lookups";
 import styles from "./Medical.module.css";
-import { useAllergies, useInfo, useMedications, useProblems, useRelatives, useVitals } from "./saves";
+import {
+  isChangedElsewhere,
+  useAllergies,
+  useInfo,
+  useMedications,
+  useProblems,
+  useRelatives,
+  useVitals,
+} from "./saves";
 
 /** A record of the patient, or a new one. */
 export interface EntryProps {
@@ -1079,19 +1087,23 @@ export function InfoPanel({ PatNum }: { PatNum: number }) {
 function OfInfo({ medical }: { medical: Ready }) {
   const { history, readAgain } = medical;
   const info = useInfo(medical);
-  // The operation knows no version. So what somebody else has saved meanwhile is looked for here before one's own goes out.
   const [seen, setSeen] = useState(() => infoFields(history));
   const form = useForm({
     stored: { fields: seen, etag: undefined },
     isNew: false,
     check: nothing,
     send: async (_, changes) => {
+      const sent = await info.saveOver(changes, seen);
+      if (sent && (sent.ok || !isChangedElsewhere(sent.error))) return sent;
       const now = infoFields((await readAgain()) ?? medical.history);
-      const clash = (Object.keys(changes) as (keyof typeof now)[]).some(
-        (field) => now[field] !== seen[field] && now[field] !== changes[field],
-      );
+      // A server of before knows no version here. So what somebody else has saved meanwhile is looked for before one's own goes out.
+      const isClash =
+        sent !== null ||
+        (Object.keys(changes) as (keyof typeof now)[]).some(
+          (field) => now[field] !== seen[field] && now[field] !== changes[field],
+        );
       setSeen(now);
-      if (!clash) return await info.save(changes);
+      if (!isClash) return await info.save(changes);
       form.say(
         "Someone else changed the same note just now; it stands in the card beside. Saving again puts yours in place of theirs.",
       );
