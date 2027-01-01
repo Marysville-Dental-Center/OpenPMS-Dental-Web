@@ -11,13 +11,13 @@ import { Status } from "../../ui/Mark";
 import { Panel } from "../../ui/Panel";
 import { PickField } from "../../ui/PickField";
 import { Failed, Loading } from "../../ui/States";
-import { NO_ANSWER } from "./bring";
 import type { Definition } from "./categories";
+import { stopQuestion, wordsOf } from "./fileWords";
 import styles from "./Import.module.css";
 import { sizeWords } from "./Item";
 import type { Checked } from "./incoming";
 import { useIsShown } from "./useBeside";
-import { type Batch, type FileState, filesWords, good, isOnWay, isToRetry } from "./useImport";
+import { type Batch, type FileState, filesWords, good, isToRetry } from "./useImport";
 import { useWho } from "./who";
 
 export function ImportPanel({
@@ -62,20 +62,8 @@ export function ImportPanel({
   const count = (is: FileState["is"]) => states.filter((one) => one.is === is).length;
 
   const leave = async () => {
-    const left = states.filter((one) => isOnWay(one) || isToRetry(one)).length;
-    const text = [
-      `${filesWords(left)} ${left === 1 ? "isn't" : "aren't"} there yet.`,
-      count("going") > 0 && "The one that is on its way still comes to its end.",
-      count("there") > 0 && "What is there stays.",
-      "Nothing else is sent, and nothing is kept here.",
-    ];
-    const question = {
-      title: "Stop importing?",
-      text: text.filter(Boolean).join(" "),
-      yes: "Stop importing",
-      no: "Stay",
-    };
-    if (left === 0 || (await ask(question))) close();
+    const question = stopQuestion(states);
+    if (!question || (await ask(question))) close();
   };
   const takeBack = async (at: number) => {
     const name = files[at]?.file.name;
@@ -155,17 +143,8 @@ export function ImportPanel({
   );
 }
 
-const words: Record<FileState["is"], readonly [string, "plain" | "accent" | "good" | "danger"] | null> = {
-  here: null,
-  waiting: ["Waiting", "plain"],
-  going: ["On its way", "accent"],
-  there: ["There", "good"],
-  failed: ["Failed", "danger"],
-  taken: ["Taken back", "plain"],
-};
-
 function FileLine({
-  one: { file, kind, date, fault },
+  one,
   state,
   slot,
   onAgain,
@@ -179,24 +158,8 @@ function FileLine({
   onInfo: (docNum: number) => void;
   onTakeBack: () => void;
 }) {
-  const doubt = state.is === "failed" ? state.doubt : undefined;
-  const trouble = state.is === "failed" && !doubt ? troubleOf(state.error) : null;
-  const status = fault
-    ? (["Can't go", "danger"] as const)
-    : doubt
-      ? (["Not known", "danger"] as const)
-      : words[state.is];
-  const why =
-    fault ??
-    (doubt === "unknown"
-      ? "Nobody knows whether it is there. Look in the list before you import it again."
-      : doubt
-        ? NO_ANSWER
-        : trouble
-          ? [trouble.title, trouble.text].filter(Boolean).join(". ")
-          : state.is === "there"
-            ? state.wrong
-            : undefined);
+  const { file, kind, date } = one;
+  const { status, why } = wordsOf(one, state);
   const about = [
     kind,
     sizeWords(file.size),

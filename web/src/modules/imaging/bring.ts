@@ -21,6 +21,7 @@ export interface Incoming {
   turn?: number;
   /** An X-ray is printed with the patient's name above it. */
   hasHeading?: boolean;
+  description?: string;
   /** An empty slot. The image then belongs to the mount and has its category. */
   slot?: { mountNum: number; mountItemNum: number };
 }
@@ -100,7 +101,7 @@ export function useBring() {
   const trips = useRef(new Map<Incoming, Trip>());
 
   const bring = async (incoming: Incoming): Promise<Brought> => {
-    const { patNum, category, imageType, origin, date, turn, hasHeading, slot } = incoming;
+    const { patNum, category, imageType, origin, date, turn, hasHeading, description, slot } = incoming;
     let trip = trips.current.get(incoming);
     try {
       trip ??= await begin(incoming);
@@ -125,6 +126,7 @@ export function useBring() {
       ...(date && { DateCreated: date }),
       ...(turn && { DegreesRotated: turn }),
       ...(hasHeading && { PrintHeading: true }),
+      ...(description && { Description: description }),
       ...(slot && { MountItemNum: slot.mountItemNum }),
     };
     const shown = slot ? viewOf({ patNum, mountNum: slot.mountNum }) : listOf(patNum);

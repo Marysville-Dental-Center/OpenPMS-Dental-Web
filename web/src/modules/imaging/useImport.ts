@@ -44,6 +44,8 @@ export interface Order {
   into: { category: Definition | undefined } | { mount: MountPlace };
   /** They go without another press. Else somebody can choose another category first. */
   isAtOnce: boolean;
+  /** They come from outside, as with an e-mail: what they are their first bytes say, and what they are called is their description. */
+  byContent?: boolean;
   /** One by itself is there, and the panel isn't needed any more. */
   onAlone: (docNum: number, about: { name: string; who: string }) => void;
   /** All of several are through, and this was the last one that is there. */
@@ -63,6 +65,8 @@ export interface Batch extends Beside {
   subscribe: (listener: () => void) => () => void;
   read: () => void;
   setCategory: (category: Definition) => void;
+  /** Of one that hasn't been sent yet. */
+  change: (at: number, to: Partial<Pick<Checked, "date" | "description">>) => void;
   /** All that can go, or those that failed, by their places in the list. */
   send: (which: readonly number[]) => void;
   takeBack: (at: number) => Promise<void>;
@@ -107,7 +111,7 @@ export function useImport(patNum: number): (order: Order) => Batch | null {
   useUnsaved(isOpen);
   useBeside(batch);
 
-  return ({ given, into, isAtOnce, onAlone, onLast, onTakenBack }) => {
+  return ({ given, into, isAtOnce, byContent = false, onAlone, onLast, onTakenBack }) => {
     if (isBusy.current) return null;
     const session = currentSession();
     const mount = "mount" in into ? into.mount : undefined;
@@ -136,12 +140,12 @@ export function useImport(patNum: number): (order: Order) => Batch | null {
     const incomingOf = (at: number): Incoming | undefined => {
       const before = begun.get(at);
       if (before || now.is !== "read") return before;
-      const { file, name, imageType, date, turn } = now.files[at] as Checked;
+      const { file, name, imageType, date, turn, description = "" } = now.files[at] as Checked;
       const slot = slotAt(at);
       const category = mount ? mount.category : now.category?.DefNum;
       if (category === undefined || (mount && !slot)) return undefined;
       const made: Incoming = {
-        ...{ file, name, patNum, category, imageType, date, turn },
+        ...{ file, name, patNum, category, imageType, date, turn, description: description.trim() },
         hasHeading: imageType === "Radiograph",
         ...(mount && slot && { slot: { mountNum: mount.mountNum, mountItemNum: slot.mountItemNum } }),
       };
@@ -207,7 +211,7 @@ export function useImport(patNum: number): (order: Order) => Batch | null {
           return timeAt(day, minutes);
         };
         const store = await readStore();
-        const files = await check(given, store, { whenOf, isForMount: mount !== undefined });
+        const files = await check(given, store, { whenOf, isForMount: mount !== undefined, byContent });
         if (isLeft || currentSession() !== session) return;
         show({
           ...{ is: "read", files, store, why: whyNone(files, store, into) },
@@ -233,6 +237,11 @@ export function useImport(patNum: number): (order: Order) => Batch | null {
       },
       read: () => void read(),
       setCategory: (category) => now.is === "read" && show({ ...now, category }),
+      change: (at, to) => {
+        if (now.is !== "read") return;
+        const one = now.files[at];
+        if (one && stateOf(at)?.is === "here") show({ ...now, files: now.files.with(at, { ...one, ...to }) });
+      },
       send: (which) => void send(which),
       slotOf: (at) => slotAt(at)?.order,
       async takeBack(at) {

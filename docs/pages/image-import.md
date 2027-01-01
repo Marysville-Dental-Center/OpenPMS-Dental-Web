@@ -39,6 +39,13 @@ which asks and then deletes it (`deleteDocument`, `Reason` `Cancelled`). In the 
 **What can't go is said at the file, before anything is sent:** an empty one, one that is too large, the same content twice in one choice, a folder, a name whose end can't be a file's (`Extension` of `uploadDocumentFile`), and for a mount
 what is no image. How large a file may be says only `getDocumentStore` (`MaxFileBytes`); when it names no limit, the page knows none, and the API's refusal stands at the file. The API refuses no kind of file.
 
+**Files of another page**, such as those of an e-mail: `<Inside id="image-bring" PatNum files onDone onCancel />` (`web/src/modules/imaging/inside/image-bring.tsx`) is the same import within that page. Each file has a tick, a date, filled in
+with the one that the page gives, and a description, filled in with its name without the ending; one category is for all, at first the practice's usual one. What a file is its first bytes say and not its name: a JPEG called `.png` gets the
+ending of a JPEG, and a PDF or a picture (JPEG, PNG, GIF, BMP, TIFF) whose bytes say nothing of the kind can't go. As such files come from strangers, only pictures, X-rays and PDFs, by
+their first bytes, begin ticked; others say that they are neither and can be ticked. Programs, scripts, web pages, links and documents with macros can't go at all, known by the end of their name or by their first bytes. **Import** itself takes any kind of file, as the Windows app
+does. Each one that is there leads to its image and has **Take back**. **Done** tells the page which came in, with their `DocNum`; when none did it
+is **Cancel**. Without `ImageCreate` the button **Import** names the permission.
+
 **DICOM:** such a file goes in as it is. The Windows app reads it at the import and keeps its first brightness and contrast (`WindowingMin`, `WindowingMax`) with the record; one that it can't read is taken all the same. Here they stay 0, until
 the Windows app works them out (`prepareDocumentImage`).
 
