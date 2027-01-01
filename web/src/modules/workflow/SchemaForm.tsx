@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useInPractice, useTimeAt } from "../../app/clock";
 import { Button } from "../../ui/Button";
 import { DateField } from "../../ui/DateField";
+import { DateTimeField } from "../../ui/DateTimeField";
 import { shortDate, timeText } from "../../ui/dates";
 import { CheckField, ChoiceField, NoteField, TextField } from "../../ui/Field";
 import { PickField } from "../../ui/PickField";
@@ -254,30 +255,20 @@ function TimeOfDay({ now, onChange, ...shared }: Shared & { now: Json; onChange:
 }
 
 /** A day and a time of the practice, as one moment. */
-function Moment({ now, onChange, label, hint, ...shared }: Shared & { now: Json; onChange: (next: Json) => void }) {
+function Moment({ now, onChange, label, fault, hint }: Shared & { now: Json; onChange: (next: Json) => void }) {
   const inPractice = useInPractice();
   const timeAt = useTimeAt();
   const was = typeof now === "string" && now ? inPractice(now) : undefined;
-  const put = (day: string | null, minutes: number | null) =>
-    onChange(day ? new Date(timeAt(day, minutes ?? 0)).toISOString().replace(/\.\d+Z$/, "Z") : null);
   return (
-    <>
-      <div className={styles.moment}>
-        <DateField
-          {...shared}
-          label={label}
-          value={was?.day ?? null}
-          onChange={(day) => put(day, was?.minutes ?? null)}
-        />
-        <TimeField
-          label={`${label}: time`}
-          labelHidden
-          value={was?.minutes ?? null}
-          onChange={(minutes) => put(was?.day ?? null, minutes)}
-        />
-      </div>
-      {hint && <p className={styles.about}>{hint}</p>}
-    </>
+    <DateTimeField
+      label={label}
+      hint={hint}
+      fault={fault}
+      value={{ day: was?.day ?? null, minutes: was?.minutes ?? null }}
+      onChange={({ day, minutes }) =>
+        onChange(day ? new Date(timeAt(day, minutes ?? 0)).toISOString().replace(/\.\d+Z$/, "Z") : null)
+      }
+    />
   );
 }
 

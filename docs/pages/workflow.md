@@ -48,7 +48,7 @@ it names.
 As [design.md](../design.md) has it: five tabs, and beside the list a panel for one job or template. The preview and Run now take the form's place in the same panel, and what was typed stays.
 
 - The jobs and the runs follow the server by themselves. Refresh reads all of it again.
-- The page waits for the practice's time zone: every time on it is the practice's.
+- Every time on it is the practice's.
 - The patients are asked for by name in one question for all lines, and no name stands in the address.
 - Before a switch in a line or a deletion the job is read once more for its version, as the lists have none.
 

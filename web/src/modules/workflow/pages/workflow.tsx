@@ -3,8 +3,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useAddress } from "../../../app/address";
-import { useIsZoned } from "../../../app/clock";
-import { useApi } from "../../../app/data";
 import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { Button } from "../../../ui/Button";
@@ -14,7 +12,6 @@ import { Tabs } from "../../../ui/Tabs";
 import { History } from "../History";
 import { AddJobPanel } from "../JobPanel";
 import { Jobs } from "../Jobs";
-import { Trouble } from "../parts";
 import { Runs } from "../Runs";
 import { Settings } from "../Settings";
 import { OneTemplate, Templates } from "../Templates";
@@ -35,9 +32,6 @@ export default function Workflow() {
   const memory = useQueryClient();
   const { isKnown, missing } = useRights();
   const { open, close } = useSidePanel();
-  // Everything here has a time, and it is the practice's.
-  const isZoned = useIsZoned();
-  const practice = useApi("getCapabilities", {});
   const view: View = tab && Object.hasOwn(views, tab) ? (tab as View) : "runs";
   const { Part, permissions } = views[view];
   const blocked = permissions.map((one) => missing(one)).find(({ needs, why }) => needs || why);
@@ -73,15 +67,7 @@ export default function Workflow() {
         onGo={(address) => router.history.push(address)}
         tabs={Object.entries(views).map(([name, { text }]) => ({ text, address: addressOf(name) }))}
       />
-      {!isZoned && practice.error ? (
-        <Trouble error={practice.error} onRetry={() => void practice.refetch()} />
-      ) : !isKnown || !isZoned ? (
-        <Loading />
-      ) : blocked ? (
-        <Locked {...blocked} />
-      ) : (
-        <Part key={view} />
-      )}
+      {!isKnown ? <Loading /> : blocked ? <Locked {...blocked} /> : <Part key={view} />}
     </div>
   );
 }

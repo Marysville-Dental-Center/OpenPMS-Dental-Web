@@ -46,6 +46,21 @@ export const looks = [
   "/reports/patient-list",
 ];
 
+export const opened = [
+  {
+    name: "The conditions of a list of one's own",
+    address: "/reports/patients-raw",
+    steps: [
+      `(() => {
+        const press = (words) => [...document.querySelectorAll("button")].find((one) => one.textContent === words)?.click();
+        if (!document.querySelector("[data-panel]")) press("Choices");
+        else press("Add a condition");
+        return Boolean(document.querySelector("[data-panel] fieldset select"));
+      })()`,
+    ],
+  },
+];
+
 const before = (today, count) =>
   new Date(Date.parse(`${today}T00:00:00Z`) - count * 86_400_000).toISOString().slice(0, 10);
 
