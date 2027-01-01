@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the made-up answers of all modules share. Each module has `src/modules/<module>/made-up/answers.mjs`, which dev/pretend.mjs and
-// tools/look.mjs find by themselves, so that no two modules change the same file. It may export, each of these if it needs it:
+// tools/look.mjs find by themselves, so that no two modules change the same file. A part of a module that somebody else builds may have its own,
+// in `src/modules/<module>/<part>/made-up/answers.mjs`. It may export, each of these if it needs it:
 //
 //   rights       permissions that the made-up users have, by their names in the API: ["AccountModule", ...]
 //   without      those that one of them lacks, so that one sees what is said then: { "Fran Dummy": ["ArchivedPatientSelect"] }
@@ -103,7 +104,7 @@ export async function collect() {
   const modules = new URL("../src/modules/", import.meta.url);
   const files = readdirSync(modules, { recursive: true })
     .map((file) => file.replaceAll("\\", "/"))
-    .filter((file) => /^[^/]+\/made-up\/answers\.mjs$/.test(file))
+    .filter((file) => /^[^/]+(\/[^/]+)?\/made-up\/answers\.mjs$/.test(file))
     .sort((one, other) => isBook(other) - isBook(one) || (one < other ? -1 : 1));
   return Promise.all(files.map((file) => import(new URL(file, modules))));
 }

@@ -162,8 +162,10 @@ const PATIENT = 5;
  * What rests while a patient has it waits here (`rests`), also after the refusal `in_hand`, when the web server knew it first. Else two
  * refusals of the web server say that nothing was done and that the same request will do: `send_again`, when a file came with a token that was too old, and
  * `busy`, when too many pictures are under way. Nothing else is ever sent twice here. The API's own `busy` goes to the page: that may be about a save.
+ *
+ * For the files beside this one; a page has `ask` and what they give.
  */
-async function send(
+export async function send(
   method: string,
   address: string,
   body: unknown,
