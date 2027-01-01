@@ -80,8 +80,8 @@ export function recalculated(
 
   let over = sum(payments.filter((one) => one.day <= today).map((one) => one.amount));
   over -= sum(past.map((one) => one.principal + one.interest));
-  // That charge is principal, so it is no more than is left. With a prepayment the last charge makes up for it, where there is one to come.
-  const extra = Math.max(0, isPrepay && principal > 0 ? over : Math.min(over, principal));
+  // That charge is principal, so it is no more than is left.
+  const extra = Math.max(0, Math.min(over, principal));
   if (!isPrepay && over > 0) {
     principal -= over;
     over = 0;
@@ -123,22 +123,24 @@ export function recalculated(
     } else if (ahead > 0) {
       applied = ahead;
       own -= ahead;
-      if (isInterestAnew && hasInterest(day)) interest = rounded(toDollars(left - ahead) * rate);
+      if (isInterestAnew && hasInterest(day)) interest = rounded(toDollars(Math.max(0, left - ahead)) * rate);
     }
     if (interest === 0) sharing--;
     const isLast = (remaining > 0 && added.length === remaining - 1) || left + interest <= payment;
     const isEnd = isLast || left < applied;
     if (isEnd) {
-      // What is paid ahead and not used yet is in the charge of today already. Where that is more than is left, this one gives it back.
-      own = left - ahead;
-      if (own < 0) interest = 0;
-      else if (!isInterestAnew && hasInterest(day)) interest = interestLeft;
+      // What is paid ahead and not used yet is in the charge of today already.
+      own = Math.max(0, left - ahead);
+      if (!isInterestAnew && hasInterest(day)) interest = interestLeft;
     }
     ahead -= applied;
     left = isEnd ? 0 : left - applied - own;
     interestLeft -= interest;
     added.push(make(day, { principal: own, interest, Note }));
   }
+  // All principal is paid: interest that is kept is still to come.
+  if (!isInterestAnew && added.length === 0 && futureInterest > 0)
+    added.push(make(firstDay, { interest: futureInterest }));
   const result = [...past, ...(extra > 0 ? [match] : []), ...added];
 
   // Less was paid than was due: the next charge has interest for that too.

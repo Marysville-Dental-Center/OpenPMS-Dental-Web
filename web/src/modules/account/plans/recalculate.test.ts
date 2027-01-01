@@ -43,19 +43,24 @@ describe("Recalculate", () => {
     expect(told(now).slice(2)).toEqual(["2027-02-01 0 0 Prepaid", "2027-03-01 5000 0"]);
     expect(now.reduce((all, one) => all + one.principal, 0)).toBe(30000);
   });
-  test("more was paid than the principal that is left, while interest is open: no more is charged than the plan has", () => {
-    const sum = (all: readonly Draft[]) => all.reduce((of, one) => of + one.principal, 0);
+  test("more was paid than the principal that is left, while interest is open: no more principal is charged, and the interest stays", () => {
     const all = [
       charge(1, "2027-01-01", 10000),
       charge(2, "2027-02-01", 10000, 3000),
       charge(3, "2027-03-01", 10000, 3000),
     ];
-    const onPrincipal = recalculated(all, terms(), paid(35000), principal, today);
-    expect(told(onPrincipal).slice(1)).toEqual(["2027-01-15 20000 0 Recalculated based on pay on principal"]);
-    const ahead = recalculated(all, terms(), paid(35000), { isPrepay: true, isInterestAnew: false }, today);
-    expect(sum(ahead)).toBe(30000);
-    const last = ahead.at(-1);
-    expect([(last?.principal ?? 0) < 0, last?.interest]).toEqual([true, 0]);
+    const kept = (isPrepay: boolean) =>
+      told(recalculated(all, terms(), paid(35000), { isPrepay, isInterestAnew: false }, today)).slice(1);
+    expect(kept(false)).toEqual(["2027-01-15 20000 0 Recalculated based on pay on principal", "2027-02-01 0 6000"]);
+    expect(kept(true)).toEqual([
+      "2027-01-15 20000 0 Recalculated based on prepayment",
+      "2027-02-01 0 0 Prepaid",
+      "2027-03-01 0 6000 Prepaid",
+    ]);
+    // Made anew, what is paid has none.
+    expect(told(recalculated(all, terms(), paid(35000), principal, today)).slice(1)).toEqual([
+      "2027-01-15 20000 0 Recalculated based on pay on principal",
+    ]);
   });
   test("paid on principal, the charges to come stay as large and the plan ends sooner", () => {
     const now = recalculated(three, terms({ count: 0, payment: 10000 }), paid(20000), principal, today);
