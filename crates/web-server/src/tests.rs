@@ -440,7 +440,8 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
     let address = format!("http://{}", listener.local_addr().expect("an address"));
     tokio::spawn(async move { axum::serve(listener, api).await });
 
-    let app = App::new(Api::plain(&address, SHORT), vec!["pms.example.com".into()], ways(), true, scans, prints, desk(), Hands::new(LONGEST));
+    let parts = crate::Parts { scans, prints, papers: desk(), hands: Hands::new(LONGEST) };
+    let app = App::new(Api::plain(&address, SHORT), vec!["pms.example.com".into()], ways(), true, parts);
     let issued: Issued = serde_json::from_value(tokens(0)).expect("as the API writes it");
     Trial::of(app, made, &issued)
 }
