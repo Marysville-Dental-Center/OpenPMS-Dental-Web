@@ -6,7 +6,7 @@ import { prefOf } from "../../../app/lists";
 import { troubleOf } from "../../../app/problems";
 import type { Saved } from "../../../app/saving";
 import { type Day, readDate } from "../../../ui/dates";
-import { blankDraft, type Draft } from "./draft";
+import { blankDraft, type Draft, type Field, tooLong } from "./draft";
 import { type EditLists, isOn, same } from "./lists";
 import { refusalOf } from "./refusals";
 import { type About, check, isKindMet, isWanted, type Required, type RequiredName, requiredRows } from "./required";
@@ -215,10 +215,36 @@ function insuranceFault({ lines, insurances }: FamilyDraft): string | undefined 
   return undefined;
 }
 
+const labels: Partial<Record<Field, string>> = {
+  LName: "Last Name",
+  FName: "First Name",
+  SSN: "SS#",
+  Email: "E-mail",
+  WirelessPhone: "Wireless Phone",
+  HmPhone: "Home Phone",
+  Address: "Address",
+  Address2: "Address2",
+  City: "City",
+  State: "ST",
+  Zip: "Zip",
+};
+
+function tooLongIn(one: SharedFields | Line): string | undefined {
+  for (const [field, value] of Object.entries(one) as [Field, unknown][]) {
+    const text = tooLong(field, labels[field] ?? field, value);
+    if (text) return text;
+  }
+  return undefined;
+}
+
 /** What has to be right before the save, in the order of the Windows app. */
 export function familyFault(family: FamilyDraft, today: Day, lists: EditLists): string | undefined {
   const { lines } = family;
   const [first] = lines;
+  for (const one of [...lines, family.shared]) {
+    const text = tooLongIn(one);
+    if (text) return text;
+  }
   if (lines.some((line) => readDate(line.Birthdate, today).fault !== null))
     return "Please fix data entry errors first.";
   const email = sameEmail(lines);

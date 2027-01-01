@@ -37,8 +37,8 @@ SSN and birth date come masked or not at all. **View** shows them (`showPatientF
 
 ## While one types
 
-`typing.ts`: a capital at the start of names and addresses, states in capitals, telephone numbers as (503)555-0101 in America and Canada. Leaving the ZIP code fills
-city and state when both are empty; with several towns it asks which, and a code that isn't in the list can be added. Of the races, declined and other stand alone.
+`typing.ts`: an SSN of nine digits gets its dashes in America, a capital at the start of names and addresses, states in capitals, telephone
+numbers as (503)555-0101 in America and Canada. Leaving the ZIP code fills city and state when both are empty; with several towns it asks which, and a code that isn't in the list can be added. Of the races, declined and other stand alone.
 
 **Relationships** (`relationships.ts`) are those of the whole family and are saved with the patient. Defaults replaces them all, after a question when there are any:
 each child gets the eldest woman and the eldest man of the family, both ways.
@@ -47,8 +47,8 @@ each child gets the eldest woman and the eldest man of the family, both ways.
 
 The order is `steps.ts`, the way from the click to the saved patient `flow.ts`. Cancel at any question saves nothing.
 
-1. What is typed: birth date, Date of First Visit, the dates of the hospital, Date-Time Deceased, Ask To Arrive Early, primary provider, and the SSN: one that is masked
-   is refused, another form is a question in America.
+1. What is typed: texts that are too long, birth date, Date of First Visit, the dates of the hospital, Date-Time Deceased, Ask To Arrive
+   Early, primary provider, and the SSN: one that is masked is refused, another form is a question in America.
 2. Required fields (`required.ts`): "Required fields are missing or incorrect.  Click OK to save anyway or Cancel to return and finish editing patient information."
    Cancel marks what is missing. Of one kind of condition one is enough, and every kind has to hold; of a birth date the age counts.
 3. The address (`address.ts`), when it is new or changed, in the United States, and the practice has it on. What the postal service found stands beside what was typed:

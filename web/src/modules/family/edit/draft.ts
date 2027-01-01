@@ -216,3 +216,11 @@ export const longest: Partial<Record<Field, number>> = {
   SexualOrientationNote: 255,
   GenderIdentityNote: 255,
 };
+
+/** The sentence for a text that can't be stored whole. `name`: the label of the field. */
+export function tooLong(field: Field, name: string, value: unknown): string | undefined {
+  const most = longest[field];
+  if (most === undefined || typeof value !== "string" || value.length <= most) return undefined;
+  const [can, has] = [most, value.length].map((count) => count.toLocaleString("en-US"));
+  return `"${name}" is too long to save: it can have ${can} characters and has ${has}. Please shorten it.`;
+}

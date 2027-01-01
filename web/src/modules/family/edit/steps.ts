@@ -4,7 +4,7 @@
 import { readDate } from "../../../ui/dates";
 import { type Address, isToCheck } from "./address";
 import { readDayTime } from "./dates";
-import type { Draft, Field } from "./draft";
+import { type Draft, type Field, tooLong } from "./draft";
 import { type EditLists, isOn, regionOf, same } from "./lists";
 import { type About, requiredFields } from "./required";
 import { siteNum } from "./save";
@@ -27,6 +27,8 @@ export interface Editing {
   before: Draft;
   now: Draft;
   isNew: boolean;
+  /** Of the fields that are shown. */
+  labels: Partial<Record<Field, string>>;
   about: About;
   lists: EditLists;
 }
@@ -42,6 +44,14 @@ const additional = "OTH";
 const isSsn = (text: string): boolean => /^\d{3}-\d{2}-\d{4}$/.test(text);
 /** Somebody typed or pasted what a screen masks. */
 const isMasked = (text: string): boolean => /^[x*•]{2,}[a-z\d]{0,4}$/i.test(text.replaceAll(/[-.\s]/g, ""));
+
+function checkLength({ now, labels }: Editing): Step | undefined {
+  for (const [field, label] of Object.entries(labels) as [Field, string][]) {
+    const text = tooLong(field, label, now[field]);
+    if (text) return fault(text, field);
+  }
+  return undefined;
+}
 
 function checkTyped({ before, now, about, lists }: Editing, { isSsnOk, isMissingOk }: Answered): Step | undefined {
   const { today, isBirthdateHidden } = about;
@@ -102,7 +112,7 @@ function isGrownUp({ Birthdate }: Draft, { today, age, isBirthdateHidden }: Abou
 
 export function nextStep(editing: Editing, answered: Answered): Step {
   const { before, now, isNew, lists } = editing;
-  const typed = checkTyped(editing, answered);
+  const typed = checkLength(editing) ?? checkTyped(editing, answered);
   if (typed) return typed;
   if (!answered.isAddressDone && isToCheck(before, now, isNew, lists)) return { kind: "check address" };
   return checkData(editing) ?? { kind: "save" };

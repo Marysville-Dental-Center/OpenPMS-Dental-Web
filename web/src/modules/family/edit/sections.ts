@@ -126,6 +126,12 @@ export function sectionsOf(answer: Window, lists: EditLists): Partial<Record<Sec
   };
 }
 
+/** The label of every field that is there. */
+export const labelsOf = (answer: Window, lists: EditLists): Partial<Record<Field, string>> =>
+  Object.fromEntries(
+    Object.values(sectionsOf(answer, lists)).flatMap((fields) => fields.map(({ field, label }) => [field, label])),
+  );
+
 /** A field that can only be read says why: a permission, a value that is masked, or what can't be taken back. */
 export function locksOf(answer: Window, before: Draft, missing: Rights["missing"]): Partial<Record<Field, Blocked>> {
   const { PriProv } = answer.Patient;

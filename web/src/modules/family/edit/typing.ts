@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the window does while somebody types: capitals, telephone numbers, the town of a ZIP code, races that exclude each other.
 import type { ListRows } from "../../../app/lists";
+import { ssn } from "../words";
 import type { Draft, Field } from "./draft";
 
 const named = new Set<Field>(["LName", "FName", "MiddleI", "Preferred", "Salutation", "Address", "Address2", "City"]);
@@ -28,6 +29,13 @@ export function typed(field: Field, text: string, region: string): string {
     return text.length <= most ? text.toUpperCase() : text;
   }
   return named.has(field) && text.length === 1 ? text.toUpperCase() : text;
+}
+
+/** The number when one leaves the field: nine digits get their dashes. Only in America; what was read masked and not touched is left alone. */
+export function leaveSsn(text: string, before: string, region: string): { text: string; fault?: string } {
+  const formed = ssn(text);
+  if (region !== "US" || !text || text === before || /^\d{3}-\d{2}-\d{4}$/.test(formed)) return { text: formed };
+  return { text, fault: "Patient's Social Security Number is invalid." };
 }
 
 type ZipCode = ListRows["ZipCodes"];

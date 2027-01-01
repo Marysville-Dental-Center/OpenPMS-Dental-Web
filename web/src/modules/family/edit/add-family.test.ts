@@ -86,6 +86,7 @@ test("provider, clinic with its billing type, and the box of the insurance go to
 test("the checks, in the order of the window", () => {
   expect(fault(three)).toBeUndefined();
   expect(fault(change(three, [1, { Birthdate: "never" }]))).toBe("Please fix data entry errors first.");
+  expect(fault(change(three, [1, { FName: "x".repeat(101) }]))).toMatch(/^"First Name" is too long to save/);
   const same = change(three, [0, { Email: "a@example.com" }], [2, { Email: "A@example.com" }]);
   expect(fault(same)).toMatch(/^Patients 1 and 3 have the same e-mail address\./);
   expect(fault(change(same, [2, { PatStatus: "NonPatient" }]))).toBeUndefined();

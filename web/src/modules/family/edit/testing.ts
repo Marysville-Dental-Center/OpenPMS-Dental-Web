@@ -6,6 +6,7 @@ import { person, rowsOf } from "../testing";
 import { type Draft, draftOf } from "./draft";
 import type { EditLists } from "./lists";
 import { aboutOf } from "./required";
+import { labelsOf } from "./sections";
 import type { Editing } from "./steps";
 
 export const today = "2027-03-10";
@@ -86,7 +87,14 @@ export function editingOf(
   }: { lists?: EditLists; answer?: Window; isNew?: boolean } = {},
 ): Editing {
   const before = draftOf(answer, lists, { isNew });
-  return { before, now: { ...before, ...changes }, isNew, about: aboutOf(answer, before, today), lists };
+  return {
+    before,
+    now: { ...before, ...changes },
+    isNew,
+    about: aboutOf(answer, before, today),
+    labels: labelsOf(answer, lists),
+    lists,
+  };
 }
 
 export const refused = (code: string, more: object = {}, status = 409) =>

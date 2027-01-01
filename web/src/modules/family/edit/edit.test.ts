@@ -13,7 +13,7 @@ import { saveOf } from "./save";
 import { billingSameLock, clinicBillingType, locksOf, referredFromLock, saveLock, sectionsOf } from "./sections";
 import { type Answered, nextStep } from "./steps";
 import { editingOf, editLists, refused, today, windowOf } from "./testing";
-import { leaveZip, phoneTyped, shortRaces, textOk, toggleRace, townOf, typed, zipChoices } from "./typing";
+import { leaveSsn, leaveZip, phoneTyped, shortRaces, textOk, toggleRace, townOf, typed, zipChoices } from "./typing";
 
 type Editing = ReturnType<typeof editingOf>;
 const step = (editing: Editing, answered: Answered = {}) => nextStep(editing, answered);
@@ -92,6 +92,19 @@ test("a ZIP code fills the town only when it is empty, and asks when there are s
   expect(leaveZip({ ...empty, Zip: "973" }, []).kind).toBe("nothing");
   expect(townOf(row("Salem"))).toEqual({ Zip: "97301", City: "Salem", State: "OR" });
   expect(zipChoices("", [row("Salem"), row("Keizer", false)])).toHaveLength(1);
+});
+
+test("nine digits get their dashes when one leaves the field, and another number is told", () => {
+  expect(leaveSsn("900000002", "", "US")).toEqual({ text: "900-00-0002" });
+  expect(leaveSsn("90000", "", "US")).toEqual({ text: "90000", fault: "Patient's Social Security Number is invalid." });
+  expect(leaveSsn("xxx-xx-0001", "xxx-xx-0001", "US")).toEqual({ text: "xxx-xx-0001" });
+  expect(leaveSsn("90000", "", "CA").fault).toBeUndefined();
+});
+
+test("a text that can't be stored whole is told before anything else", () => {
+  expect(textOf(editingOf({ Title: "x".repeat(16), Birthdate: "never" }))).toBe(
+    '"Title (Mr., Ms.)" is too long to save: it can have 15 characters and has 16. Please shorten it.',
+  );
 });
 
 test("declined and other stand alone among the races; text OK can be taken back", () => {
