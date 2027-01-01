@@ -91,6 +91,7 @@ POST	/feeschednotes	createFeeSchedNote	save
 POST	/imageadjustpresets	createImageAdjustPreset	save
 POST	/imagedraws	createImageDraw	save
 POST	/interventions	createIntervention	save
+POST	/languageforeigns	createLanguageForeign	save
 POST	/medications	createMedication	save
 POST	/medicationpats	createMedicationPat	save
 POST	/operatories	createOperatory	save
@@ -170,6 +171,8 @@ DELETE	/imagedraws/{ImageDrawNum}	deleteImageDraw	save
 DELETE	/interventions/{InterventionNum}	deleteIntervention	save
 DELETE	/labcases/{LabCaseNum}	deleteLabCase	save
 DELETE	/laboratories/{LaboratoryNum}	deleteLaboratory	save
+DELETE	/languageforeigns/{LanguageForeignNum}	deleteLanguageForeign	save
+POST	/languages/Delete	deleteLanguages	save
 DELETE	/medications/{MedicationNum}	deleteMedication	save
 DELETE	/medicationpats/{MedicationPatNum}	deleteMedicationPat	save
 DELETE	/mounts/{MountNum}	deleteMount	save
@@ -305,6 +308,7 @@ GET	/patients/{PatNum}/InsPlansToChoose	getInsPlansToChoose	read
 GET	/labcases/{LabCaseNum}/Edit	getLabCaseEdit	read
 GET	/labturnarounds/{LabTurnaroundNum}/DueDate	getLabTurnaroundDueDate	read
 GET	/laboratories/{LaboratoryNum}/Whole	getLaboratoryWhole	read
+GET	/languageforeigns/{LanguageForeignNum}	getLanguageForeign	read
 GET	/chartmodules/{PatNum}/MedicalHistory	getMedicalHistory	read
 GET	/medications/{MedicationNum}	getMedication	read
 GET	/mountdefs/{MountDefNum}/Whole	getMountDefWhole	read
@@ -464,6 +468,8 @@ GET	/labcases	listLabCases	read
 GET	/labcases/ByAppointment	listLabCasesShown	read
 GET	/labturnarounds	listLabTurnarounds	read
 GET	/laboratories	listLaboratories	read
+GET	/languageforeigns	listLanguageForeigns	read
+GET	/languages	listLanguages	read
 GET	/ledgersaves	listLedgerSaves	read
 GET	/loincs	listLoincs	read
 GET	/medications/InUse	listMedicationsInUse	read
@@ -726,6 +732,7 @@ PUT	/feeschednotes/{FeeSchedNoteNum}	updateFeeSchedNote	save
 PUT	/imageadjustpresets/{ImageAdjustPresetNum}	updateImageAdjustPreset	save
 PUT	/imagedraws/{ImageDrawNum}	updateImageDraw	save
 PUT	/interventions/{InterventionNum}	updateIntervention	save
+PUT	/languageforeigns/{LanguageForeignNum}	updateLanguageForeign	save
 PUT	/medications/{MedicationNum}	updateMedication	save
 PUT	/medicationpats/{MedicationPatNum}	updateMedicationPat	save
 PUT	/mounts/{MountNum}	updateMount	save

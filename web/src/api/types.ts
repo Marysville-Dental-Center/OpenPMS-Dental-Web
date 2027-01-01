@@ -589,6 +589,12 @@ export interface Schemas {
   LaboratoryList: { Items: Array<Schemas["Laboratory"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   LaboratorySave: { LaboratoryNum?: number | null; Description?: string; Phone?: string; Notes?: string; Slip?: number | null; Address?: string; City?: string; State?: string; Zip?: string; Email?: string; WirelessPhone?: string; IsHidden?: boolean; Turnarounds: Array<Schemas["LabTurnaroundSave"]> };
   LaboratoryWhole: (Schemas["Laboratory"]) & ({ Turnarounds?: Array<Schemas["LabTurnaround"]> });
+  Language: { LanguageNum?: number; ClassType?: string; English?: string; IsObsolete?: boolean };
+  LanguageForeign: { LanguageForeignNum?: number; ClassType?: string; English?: string; Culture?: string; Translation?: string; Comments?: string };
+  LanguageForeignCreate: { ClassType: string; English: string; Culture: string; Translation?: string; Comments?: string };
+  LanguageForeignList: { Items: Array<Schemas["LanguageForeign"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  LanguageForeignUpdate: { Translation?: string; Comments?: string };
+  LanguageList: { Items: Array<Schemas["Language"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   LedgerSave: { LedgerSaveNum: number; Operation: string; State: "Running" | "Stopped" | "Finished" | "Closed"; UserNum: number | null; DateTimeStarted: string; PatNums: Array<number>; StepsDone: Array<Schemas["LedgerSaveStep"]>; StepsMissing: Array<Schemas["LedgerSaveStep"]>; Resources: Array<string>; Amount?: number | null; TypeDefNum?: number | null; RecordDate?: string | null; PatNum?: number | null; ClinicNum?: number | null; References?: Array<Schemas["RecordReference"]>; EnteredSince?: string | null };
   LedgerSaveList: { Items: Array<Schemas["LedgerSave"]>; Patients?: Array<Schemas["PatientNames"]> };
   LedgerSaveStep: "Adjustments" | "InstallmentPlan" | "Payment" | "Splits" | "RecurringCharge" | "Document" | "Accounting" | "Entries" | "PlanOverpayment" | "PrepaidReturn" | "SavedCard" | "WebAnswer" | "Collections" | "LateCharges" | "CardTransaction" | "Deposit" | "DepositPayments" | "InsurancePayment" | "PayPlan" | "PayPlanCharges" | "PayPlanLinks" | "Transfer" | "BillingDay" | "RepeatCharge" | "Procedure" | "Commlogs" | "ClaimProcs" | "Claim" | "Fees" | "Estimates" | "Delete" | "Logs" | "Aging";
@@ -1308,6 +1314,7 @@ export interface Operations {
   createImageAdjustPreset: { Body: Schemas["ImageAdjustPresetCreate"]; Answer: Schemas["ImageAdjustPreset"] };
   createImageDraw: { Body: Schemas["ImageDrawCreate"]; Answer: Schemas["ImageDraw"] };
   createIntervention: { Body: Schemas["InterventionCreate"]; Answer: Schemas["Intervention"] };
+  createLanguageForeign: { Body: Schemas["LanguageForeignCreate"]; Answer: Schemas["LanguageForeign"] };
   createMedication: { Body: Schemas["MedicationCreate"]; Answer: Schemas["Medication"] };
   createMedicationPat: { Body: Schemas["MedicationPatCreate"]; Answer: Schemas["MedicationPat"] };
   createOperatory: { Body: Schemas["OperatoryCreate"]; Answer: Schemas["Operatory"] };
@@ -1387,6 +1394,8 @@ export interface Operations {
   deleteIntervention: { Path: { InterventionNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteLabCase: { Path: { LabCaseNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteLaboratory: { Path: { LaboratoryNum: number }; Answer: undefined };
+  deleteLanguageForeign: { Path: { LanguageForeignNum: number }; Answer: undefined };
+  deleteLanguages: { Body: { Items: Array<{ ClassType: string; English: string }> }; Answer: undefined };
   deleteMedication: { Path: { MedicationNum: number }; Answer: undefined };
   deleteMedicationPat: { Path: { MedicationPatNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteMount: { Path: { MountNum: number }; Query?: { WithImages?: Array<number> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -1522,6 +1531,7 @@ export interface Operations {
   getLabCaseEdit: { Path: { LabCaseNum: number }; Answer: Schemas["LabCaseEditWindow"] };
   getLabTurnaroundDueDate: { Path: { LabTurnaroundNum: number }; Query?: { DateSent?: string; ClinicNum?: number }; Answer: { DateTimeDue: string } };
   getLaboratoryWhole: { Path: { LaboratoryNum: number }; Answer: Schemas["LaboratoryWhole"] };
+  getLanguageForeign: { Path: { LanguageForeignNum: number }; Answer: Schemas["LanguageForeign"] };
   getMedicalHistory: { Path: { PatNum: number }; Query?: { Parts?: Array<Schemas["MedicalHistoryPart"]> }; Answer: Schemas["MedicalHistory"] };
   getMedication: { Path: { MedicationNum: number }; Answer: Schemas["Medication"] };
   getMountDefWhole: { Path: { MountDefNum: number }; Answer: Schemas["MountDefWhole"] };
@@ -1681,6 +1691,8 @@ export interface Operations {
   listLabCasesShown: { Query?: { DateFrom?: string; DateTo?: string; WithCompleted?: boolean; WithUnattached?: boolean; ClinicNums?: Array<number>; Offset?: number; Limit?: number }; Answer: Schemas["LabCasesShown"] };
   listLabTurnarounds: { Query?: { Offset?: number; Limit?: number; LaboratoryNum?: number }; Answer: Schemas["LabTurnaroundList"] };
   listLaboratories: { Query?: { Offset?: number; Limit?: number; IsHidden?: boolean }; Answer: Schemas["LaboratoryList"] };
+  listLanguageForeigns: { Query?: { Offset?: number; Limit?: number; Culture?: string; ClassType?: string }; Answer: Schemas["LanguageForeignList"] };
+  listLanguages: { Query?: { Offset?: number; Limit?: number; ClassType?: string; IsObsolete?: boolean }; Answer: Schemas["LanguageList"] };
   listLedgerSaves: { Query?: { PatNum?: number }; Answer: Schemas["LedgerSaveList"] };
   listLoincs: { Query?: { Offset?: number; Limit?: number; LoincCode?: string; ClassType?: string; Search?: string; LoincCodes?: Array<string> }; Answer: Schemas["LoincList"] };
   listMedicationsInUse: { Answer: { MedicationNums: Array<number> } };
@@ -1943,6 +1955,7 @@ export interface Operations {
   updateImageAdjustPreset: { Path: { ImageAdjustPresetNum: number }; Body: Schemas["ImageAdjustPresetUpdate"]; Answer: Schemas["ImageAdjustPreset"] };
   updateImageDraw: { Path: { ImageDrawNum: number }; Body: Schemas["ImageDrawUpdate"]; Answer: Schemas["ImageDraw"] };
   updateIntervention: { Path: { InterventionNum: number }; Body: Schemas["InterventionUpdate"]; Answer: Schemas["Intervention"] };
+  updateLanguageForeign: { Path: { LanguageForeignNum: number }; Body: Schemas["LanguageForeignUpdate"]; Answer: Schemas["LanguageForeign"] };
   updateMedication: { Path: { MedicationNum: number }; Body: Schemas["MedicationUpdate"]; Answer: Schemas["Medication"] };
   updateMedicationPat: { Path: { MedicationPatNum: number }; Body: Schemas["MedicationPatUpdate"]; Answer: Schemas["MedicationPat"] };
   updateMount: { Path: { MountNum: number }; Body: Schemas["MountChange"]; Answer: Schemas["Mount"] };
@@ -2087,6 +2100,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createImageAdjustPreset: ["POST", "/imageadjustpresets"],
   createImageDraw: ["POST", "/imagedraws"],
   createIntervention: ["POST", "/interventions"],
+  createLanguageForeign: ["POST", "/languageforeigns"],
   createMedication: ["POST", "/medications"],
   createMedicationPat: ["POST", "/medicationpats"],
   createOperatory: ["POST", "/operatories"],
@@ -2166,6 +2180,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteIntervention: ["DELETE", "/interventions/{InterventionNum}"],
   deleteLabCase: ["DELETE", "/labcases/{LabCaseNum}"],
   deleteLaboratory: ["DELETE", "/laboratories/{LaboratoryNum}"],
+  deleteLanguageForeign: ["DELETE", "/languageforeigns/{LanguageForeignNum}"],
+  deleteLanguages: ["POST", "/languages/Delete"],
   deleteMedication: ["DELETE", "/medications/{MedicationNum}"],
   deleteMedicationPat: ["DELETE", "/medicationpats/{MedicationPatNum}"],
   deleteMount: ["DELETE", "/mounts/{MountNum}"],
@@ -2301,6 +2317,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getLabCaseEdit: ["GET", "/labcases/{LabCaseNum}/Edit"],
   getLabTurnaroundDueDate: ["GET", "/labturnarounds/{LabTurnaroundNum}/DueDate"],
   getLaboratoryWhole: ["GET", "/laboratories/{LaboratoryNum}/Whole"],
+  getLanguageForeign: ["GET", "/languageforeigns/{LanguageForeignNum}"],
   getMedicalHistory: ["GET", "/chartmodules/{PatNum}/MedicalHistory"],
   getMedication: ["GET", "/medications/{MedicationNum}"],
   getMountDefWhole: ["GET", "/mountdefs/{MountDefNum}/Whole"],
@@ -2460,6 +2477,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listLabCasesShown: ["GET", "/labcases/ByAppointment"],
   listLabTurnarounds: ["GET", "/labturnarounds"],
   listLaboratories: ["GET", "/laboratories"],
+  listLanguageForeigns: ["GET", "/languageforeigns"],
+  listLanguages: ["GET", "/languages"],
   listLedgerSaves: ["GET", "/ledgersaves"],
   listLoincs: ["GET", "/loincs"],
   listMedicationsInUse: ["GET", "/medications/InUse"],
@@ -2722,6 +2741,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateImageAdjustPreset: ["PUT", "/imageadjustpresets/{ImageAdjustPresetNum}"],
   updateImageDraw: ["PUT", "/imagedraws/{ImageDrawNum}"],
   updateIntervention: ["PUT", "/interventions/{InterventionNum}"],
+  updateLanguageForeign: ["PUT", "/languageforeigns/{LanguageForeignNum}"],
   updateMedication: ["PUT", "/medications/{MedicationNum}"],
   updateMedicationPat: ["PUT", "/medicationpats/{MedicationPatNum}"],
   updateMount: ["PUT", "/mounts/{MountNum}"],

@@ -12,6 +12,7 @@ import { makeProviders } from "./providers.mjs";
 import { makeSecurity } from "./security.mjs";
 import { makeServerSettings } from "./server-settings.mjs";
 import { makeSmall } from "./small.mjs";
+import { makeTranslation } from "./translation.mjs";
 import { makeViews } from "./views.mjs";
 
 const def = (DefNum, Category, ItemName, ItemValue = "", color = 0, more = {}) => ({
@@ -310,6 +311,7 @@ export function makeSetup() {
       Items: bank === null ? [] : [{ PrefNum: 1, PrefName: "PracticeBankNumber", ValueString: bank, Comments: "" }],
       Next: null,
     }),
+    ...makeTranslation({ lists, table }),
     ...makeServerSettings({ refuse, check, touch }, ofRecalls),
     "POST /api/v1/preferences/Save": (_user, { Items = [], ProgramSettings = [] }) => {
       const isOld = ({ PrefName, ValueString, ValueOld }) => {

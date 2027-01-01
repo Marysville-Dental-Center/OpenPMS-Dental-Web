@@ -91,6 +91,7 @@ createFeeSchedNote
 createImageAdjustPreset
 createImageDraw
 createIntervention
+createLanguageForeign
 createMedication
 createMedicationPat
 createOperatory
@@ -170,6 +171,8 @@ deleteImageDraw
 deleteIntervention
 deleteLabCase
 deleteLaboratory
+deleteLanguageForeign
+deleteLanguages
 deleteMedication
 deleteMedicationPat
 deleteMount
@@ -305,6 +308,7 @@ getInsPlansToChoose
 getLabCaseEdit
 getLabTurnaroundDueDate
 getLaboratoryWhole
+getLanguageForeign
 getMedicalHistory
 getMedication
 getMountDefWhole
@@ -464,6 +468,8 @@ listLabCases
 listLabCasesShown
 listLabTurnarounds
 listLaboratories
+listLanguageForeigns
+listLanguages
 listLedgerSaves
 listLoincs
 listMedicationsInUse
@@ -726,6 +732,7 @@ updateFeeSchedNote
 updateImageAdjustPreset
 updateImageDraw
 updateIntervention
+updateLanguageForeign
 updateMedication
 updateMedicationPat
 updateMount
