@@ -45,6 +45,9 @@ import { remember, remembered } from "../remembered";
 import { type Chosen, Selector } from "../Selector";
 import severalStyles from "../Several.module.css";
 import { countOf, SeveralHead } from "../SeveralHead";
+import { pagesWords } from "../scan/pages";
+import { ScanPanel } from "../scan/ScanPanel";
+import { useScan } from "../scan/useScan";
 import { BeforeAfter } from "../sharing/BeforeAfter";
 import { useSharingEntries } from "../sharing/useSharingEntries";
 import { useSmallPictures } from "../small";
@@ -502,6 +505,20 @@ function ImagesOf({
     )
       batch.begin();
   };
+  const startScan = useScan(patNum);
+  /** The patient and the category are those at the press, whatever is chosen while the scanner works. */
+  const openScan = () => {
+    const into = categoryForNew(category?.number, lists);
+    const began = latest.current.chosen;
+    void startScan(
+      (work) => openBeside(<ScanPanel {...{ patNum, work, category: into }} categories={usable} />),
+      (docNum, count) => {
+        closeBeside();
+        tell({ kind: "done", text: `${pagesWords(count)} filed.` });
+        if (latest.current.chosen === began) flushSync(() => choose({ item: `document ${docNum}` }));
+      },
+    );
+  };
   const picker = useRef<HTMLInputElement>(null);
   /** What was decided at the press, as the window for choosing files may stand open for long. */
   const pickedFor = useRef<{ into: Order["into"]; session: ReturnType<typeof currentSession> } | null>(null);
@@ -808,6 +825,9 @@ function ImagesOf({
           createPortal(
             <>
               <Camera patNum={patNum} onFiles={pickForMount} />
+              <Button {...mayCreate} onPress={openScan}>
+                Scan
+              </Button>
               <Button {...mayCreate} onPress={() => pickFiles(where())}>
                 Import
               </Button>

@@ -2,8 +2,9 @@
 
 Two ways by which a new image comes without anybody choosing a file: **Scan**, from a scanner in the network, and **Import Automatically**, from a folder. Part of [new images](image-import.md), whose rules hold here too.
 
-**Status.** 2027-01-01. Decided by the owner. **Import Automatically** is built (`web/src/modules/imaging/watching`), **Scan** isn't. The Windows app was read at `87620d5e0d`, version 1.0.4 (`ControlImages.cs`, `ControlImages.Scan.cs`, `ControlImages.ImportFolder.cs`, `FolderImport.cs`).
-For **Scan** the web server's part is built ([web-server.md](../web-server.md#scanners-and-printers-in-the-network)) and was tried against a made-up scanner only. **Import Automatically** was tried in Chrome with a folder of the same computer.
+**Status.** 2027-01-01. Decided by the owner. Both are built: **Scan** (`web/src/modules/imaging/scan`) and **Import Automatically** (`web/src/modules/imaging/watching`). The Windows app was read at `87620d5e0d`, version 1.0.4 (`ControlImages.cs`, `ControlImages.Scan.cs`, `ControlImages.ImportFolder.cs`, `FolderImport.cs`).
+Scan was tried against made-up scanners only, never with a real one.
+A page that was turned was looked at after it was filed: it is turned in Imaging, large, in the small picture that the page makes of it, and on paper. **Import Automatically** was tried in Chrome with a folder of the same computer.
 
 ## Scan
 
@@ -29,23 +30,31 @@ jammed, when its cover is open, when it wants a sign-in (then it isn't supported
 ### What the page needs
 
 - **From the web server:** everything for documents is there: `GET /app/scanners`, `GET /app/scanners/{Id}`, `POST /app/scanners/{Id}/scan`, `GET /app/scans/{ScanId}` and its pages, `stop`, `file`, `DELETE`, and the event `scan`.
-- **Still missing there,** in the request `file`:
-  - `ImgType`: `Document` (if nothing is said), `Radiograph` or `Photo`. Today everything is filed as `Document`. A radiograph gets its heading for print (`PrintHeading`), as with Import.
-  - Radiograph and photo take exactly one page, else 422 `bad_pages`.
-  - One page that is turned stays a picture, with `DegreesRotated`. Today it becomes a PDF.
-- **From Setup:** the list of scanners (G10). Without one the button says that there is no scanner yet, and where it is set up.
+- **With `file`:** `ImgType` and the turn of a single page, as [web-server.md](../web-server.md#scanners-and-printers-in-the-network) has them.
+- **From Setup:** the list of scanners (G10). Without one the panel says that there is none yet, and that **Import** takes what was scanned in another way.
+
+### The panel
+
+1. **Scan** opens it: category (the chosen one, as with [new images](image-import.md#what-a-new-item-gets)), type, description, and the scanner. The first scanner is the one that Setup has for this computer. At first: feeder, one side, gray,
+   200 dots per inch, letter; or what the scanner has that comes closest. What one chose last stays until one signs out.
+2. **Start** draws the pages in; each shows as it comes. Meanwhile **Stop**. Afterwards the scanner stands in one line, with **Change** and **Scan more**.
+3. Each page: a click shows it large, **Move up**, **Move down**, **Turn** (90 degrees to the right), **Leave out** and **Take in**.
+4. **File 7 pages** files them. The panel closes, and the new item is chosen, unless somebody has chosen another one meanwhile. **Throw away** asks first.
+
+How far the scanner is comes by the event `scan`; while it runs, the page also asks every 2 seconds, should the stream be interrupted.
 
 ### What can be lost, and how not
 
 | What may happen | What then |
 |---|---|
 | A jam, an open cover, no answer in the middle | The pages that came stay. The panel says why it stopped and goes on with **Scan more** |
-| Two sheets drawn in at once, or a side left out | No scanner tells it. The panel shows the number of pages, large, beside their pictures, and **File** repeats it: "File 7 pages" |
+| Two sheets drawn in at once, or a side left out | No scanner tells it. The panel shows the number of pages, large, above their pictures, asks whether it fits the paper, and **File** repeats it: "File 7 pages" |
 | Somebody leaves with pages that aren't filed | They are asked first. After leaving, the pages are gone; the paper is still there |
+| There are pages of this session from before, as after the page was loaded anew, or in another window | **Start** says so, and **Show them here** shows them, with the word that one looks whose they are. Without that no new ones are drawn in |
 | The session ends, or somebody else signs in | The pages are gone at once, as nobody may file what another has scanned. So the panel says that they aren't filed yet |
-| Nobody touches it for 15 minutes | The same. The panel says so after 10 |
-| The answer to **File** is lost | It can be pressed again: the web server knows the scan and never makes two documents of it |
-| Another patient is chosen during the scan | It stays with the one for whom it was begun; the panel closes only after the question |
+| Nobody touches it for 15 minutes | The same. The panel says so after 10, and **Keep them** keeps them |
+| The answer to **File** is lost | Nothing can be changed then, and **File 7 pages again** sends the same: the web server knows the scan and never makes two documents of it |
+| Another patient is chosen during the scan | It stays with the one for whom it was begun; the panel closes only after the question. What is being filed goes to its end, and a word says to whom it went |
 | The scanner is at work for another person | It says so before any paper is drawn in |
 | The wrong person's papers lie in the feeder | Nobody can know it but who looks at the pages. Therefore they are seen before they are filed |
 

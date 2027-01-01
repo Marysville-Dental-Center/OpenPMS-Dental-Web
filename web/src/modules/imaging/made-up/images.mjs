@@ -929,6 +929,8 @@ export function savesOf({ patients, change }) {
       }
       const DocNum = PatNum * 1000 + 900 + brought.size;
       const own = { ending: FileName.split(".").pop().toLowerCase(), width: 800, height: 600, Description: "" };
+      // Whoever sees it first makes its small picture.
+      own.HasSmallPicture = false;
       brought.set(DocNum, { ...own, DateCreated: taken, FileName, ...fields });
       tellDocument(DocNum, "created");
       answer.setHeader("ETag", versionOf(DocNum));

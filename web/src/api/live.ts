@@ -2,6 +2,7 @@
 // Live changes: the stream of docs/web-server.md, and which answers an event makes old.
 
 import { currentSession, onSession, setSession } from "./client";
+import { tellScan } from "./scans";
 import { tables } from "./tables";
 import type { Operations, Schemas } from "./types";
 
@@ -59,6 +60,7 @@ export function openLive(live: Live, silence = SILENCE): () => void {
     on("change", (event) => live.change?.(event));
     on("reset", () => live.reset?.());
     on("version", (now) => live.version?.(now));
+    on("scan", tellScan);
     on("session", (now: { Is: string }) => {
       if (now.Is === "InHand") {
         const session = currentSession();

@@ -3,7 +3,7 @@
 Scan, import, paste, and files that come by themselves from a folder. Part of [Imaging](images.md). X-rays and the camera have their own place (`capture`, phase 4).
 
 **Status.** 2027-01-01. Read in the Windows app at `87620d5e0d`, version 1.0.4: what `ControlImages*.cs` and `ControlImageDisplay*.cs` do when something is brought in. The drivers of the scanners were not read, as no
-scanner on USB is taken over (owner, 2026-12-31). Built are **Import** with files dropped on a category or a mount, **Paste**, and **Forms** of [Imaging](images.md). The rest: phases 2 and 4.
+scanner on USB is taken over (owner, 2026-12-31). Built are **Import** with files dropped on a category or a mount, **Paste**, **Scan** ([scan.md](scan.md)), and **Forms** of [Imaging](images.md). The rest: phases 2 and 4.
 
 ## What a new item gets
 
@@ -91,7 +91,7 @@ Import, Paste and Forms are tried against made-up answers, in Chromium at 1280, 
 file whole into the browser's memory to work out its SHA-256, so a very long film may be too much for it; the line says so then. The Windows app can send new images of some categories to an image analysis by itself; the web app
 doesn't.
 
-**Scan** is not built; the web server's part of it is. What is decided for it: [scan.md](scan.md). **Import Automatically** wasn't tried with a folder on a server in the network, nor in Edge or on Windows ([what was tried](scan.md#what-was-tried)). Deleting the chosen files of a folder after an import is not built.
+**Scan** was tried against made-up scanners only. What is decided for it: [scan.md](scan.md). **Import Automatically** wasn't tried with a folder on a server in the network, nor in Edge or on Windows ([what was tried](scan.md#what-was-tried)). Deleting the chosen files of a folder after an import is not built.
 
 ## Related
 

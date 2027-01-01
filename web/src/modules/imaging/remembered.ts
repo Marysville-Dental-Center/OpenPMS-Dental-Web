@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What stays when one goes to another patient or module and comes back, as long as this person is signed in: only numbers of categories, a width,
-// and how one looks at images.
+// how one looks at images, and how one scans.
 import { currentSession } from "../../api/client";
+import type { ScanColor, ScanWanted } from "../../api/scans";
 import { type AidsInUse, SPOT_RADIUS } from "../../ui/image-viewer/aids";
 import { AT_FIRST, type ShownLayers } from "./changes/layers";
 import type { FolderHandle } from "./watching/folder";
@@ -25,6 +26,8 @@ interface Remembered {
   hasLayers: boolean;
   /** The folder of Import Automatically. Not where it is: the browser doesn't say that. */
   folder: FolderHandle | null;
+  /** How one scanned last: the scanner, which of its ways, and what was asked of it. */
+  scan: { scanner?: string; source?: number; color?: ScanColor; resolution?: number; size: ScanWanted["Size"] };
 }
 
 const nothing: Omit<Remembered, "session"> = {
@@ -37,6 +40,7 @@ const nothing: Omit<Remembered, "session"> = {
   layers: AT_FIRST,
   hasLayers: false,
   folder: null,
+  scan: { size: "Letter" },
 };
 let kept: Remembered = { session: undefined, ...nothing };
 
