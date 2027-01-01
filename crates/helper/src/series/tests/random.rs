@@ -203,7 +203,7 @@ impl World {
                 assert!(self.released.contains(&image), "only what is filed or discarded is deleted");
                 self.disk.remove(&image);
             }
-            Action::Upload(image) => assert!(self.arrived.contains_key(&image)),
+            Action::Upload(image, _) => assert!(self.arrived.contains_key(&image)),
             Action::Say(FromHelper::Image(image)) => drop(self.known.insert(image.image)),
             Action::Say(FromHelper::Waiting { images, notes, .. }) => {
                 self.known.extend(images.iter().map(|i| i.image));
@@ -350,7 +350,7 @@ impl World {
             (3, _) => Event::Disconnected,
             (4, _) => Event::Connected,
             (5 | 6, Some(image)) => Event::Heard(FromServer::Filed { image, document: 1 }),
-            (7, Some(image)) => Event::Heard(FromServer::Send { image }),
+            (7, Some(image)) => Event::Heard(FromServer::Send { image, ticket: [5; 32] }),
             (8, _) => Event::Heard(FromServer::Again { series, no, how: self.how() }),
             (9, _) => Event::Heard(FromServer::Stop { series, no, why: if self.random.is_one_in(3) { Stop::End } else { Stop::PageLeft } }),
             (10, _) => match self.machine.notes.keys().next() {

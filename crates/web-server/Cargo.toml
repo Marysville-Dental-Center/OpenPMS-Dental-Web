@@ -25,6 +25,8 @@ getrandom = "0.4.4"
 hyper = { version = "1.13.1", features = ["http1", "http2", "server"] }
 hyper-util = { version = "0.1.23", features = ["http1", "http2", "server-auto", "service", "tokio"] }
 rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
+helper-protocol = { path = "../helper-protocol" }
+ring = "0.17.14"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.158"
 subtle = "2.6.1"
@@ -36,5 +38,6 @@ zeroize = { version = "1.9.2", features = ["serde"] }
 
 [dev-dependencies]
 api-client = { path = "../api-client", features = ["plain"] }
+helper = { path = "../helper" }
 tokio = { version = "1.55.1", features = ["io-util"] }
 tower = { version = "0.5.3", features = ["util"] }

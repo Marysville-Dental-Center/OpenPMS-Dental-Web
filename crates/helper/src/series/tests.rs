@@ -526,7 +526,7 @@ fn what_was_stored_is_there_after_the_power_was_off() {
     let image = b.held(1).clone();
     let mut later = Bench { machine: Machine::new(vec![image.clone()], vec![]), notes: 200, no: 1 };
     assert_eq!(later.on(Event::Connected)[0], Action::Say(FromHelper::Waiting { images: vec![image], notes: vec![], more: false }));
-    assert_eq!(later.on(Event::Heard(FromServer::Send { image: key(1) })), [Action::Upload(key(1))]);
+    assert_eq!(later.on(Event::Heard(FromServer::Send { image: key(1), ticket: [5; 32] })), [Action::Upload(key(1), [5; 32])]);
 }
 
 #[test]
@@ -583,7 +583,7 @@ fn only_filed_or_discarded_deletes_the_copy() {
     assert_eq!(b.on(Event::Heard(FromServer::Discarded { image })), [Action::Delete(image)]);
     // The answer came twice, and the file is asked for again.
     assert_eq!(b.on(Event::Heard(FromServer::Discarded { image })), [Action::Delete(image)]);
-    assert_eq!(b.on(Event::Heard(FromServer::Send { image })), [Action::Say(FromHelper::Gone { image })]);
+    assert_eq!(b.on(Event::Heard(FromServer::Send { image, ticket: [5; 32] })), [Action::Say(FromHelper::Gone { image })]);
     // It couldn't be deleted: tried again at the next connection, and never offered again.
     let actions = b.on(Event::Connected);
     let offers = |a: &Action| matches!(a, Action::Say(FromHelper::Waiting { images, .. }) if !images.is_empty());
@@ -809,7 +809,7 @@ fn a_full_disk_in_the_middle_of_a_series() {
     assert!(!b.machine.may_end());
     // The server can get it from memory, and then it is safe.
     assert!(actions.iter().any(|a| matches!(a, Action::Say(FromHelper::Image(_)))));
-    assert_eq!(b.on(Event::Heard(FromServer::Send { image: key(1) })), [Action::Upload(key(1))]);
+    assert_eq!(b.on(Event::Heard(FromServer::Send { image: key(1), ticket: [5; 32] })), [Action::Upload(key(1), [5; 32])]);
     assert!(b.on(Event::Heard(FromServer::Filed { image: key(1), document: 1 })).contains(&Action::GotIt(key(1))));
     assert_eq!(takes(&b.ended(1, WhyEnded::Delivered, 1, false)), [2]);
 }
@@ -819,7 +819,7 @@ fn an_image_that_was_only_uploaded_isnt_safe() {
     let mut b = Bench::ready(2, false);
     b.image(1, 1);
     b.on(Event::Store(Store::NotStored(key(1))));
-    assert_eq!(b.on(Event::Heard(FromServer::Send { image: key(1) })), [Action::Upload(key(1))]);
+    assert_eq!(b.on(Event::Heard(FromServer::Send { image: key(1), ticket: [5; 32] })), [Action::Upload(key(1), [5; 32])]);
     // The connection breaks after the upload and before the API's number. Nothing says "got it", and the image is offered again.
     b.on(Event::Disconnected);
     let held = |b: &Bench| failed(b.is()).0 == Failure::NotStored && b.machine.waiting() == 1 && !b.machine.may_end() && b.records() == 1;

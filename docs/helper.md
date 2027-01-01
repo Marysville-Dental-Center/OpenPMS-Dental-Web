@@ -79,13 +79,17 @@ nothing). Everything but the sensor part, the key store and the window also runs
 
 1. The helper is installed with the web server's address. It makes a key pair in Windows' key store: in the computer's security chip (TPM) where there is one,
    and never exportable. It sends the public key to the web server.
-2. The helper's window shows a code of eight letters and digits. It is good for 5 minutes, for one use, and for 5 tries.
+2. The web server makes a code of eight letters and digits, and the helper's window shows it. It is good for 5 minutes and for one use. Nobody can know which
+   code a wrong one was meant to be, so it counts against all that are open; after 5 a code is void, and its helper shows a new one.
 3. Somebody with the Setup permission opens **Setup > This computer** in the browser on the same computer and types the code.
 4. The web server keeps: the helper's public key, the computer's name, who paired it and when. The browser gets a mark, a cookie with a random number that
    scripts can't read, which says "this is the browser beside helper 7".
 
 A second browser on that computer, or another Windows user's, does steps 2 to 4 again and gets its own mark. **Setup > Shared devices** lists all helpers, with
 when each was last there, and **Remove** ends one at once.
+
+**Where that is kept:** in a file of the web server's own. It holds public keys and names of computers, and of a browser's mark only the SHA-256, so who reads it
+can't pretend to be anybody. A number is never given twice. If the file is lost, the helpers are paired again, and their images are still with them.
 
 **Why a code and not "the same address in the network"?** Addresses change, and several computers can look like one.
 
@@ -99,7 +103,8 @@ when each was last there, and **Remove** ends one at once.
   every 30 seconds, a little spread, so that all computers don't come at once.
 - **No connection at all** is the same for the person as one that is refused or falls silent: "No connection". A packet that is swallowed somewhere is never
   answered, so a try has a limit of its own: 5 seconds until the connection stands, 10 more until the server has said who it takes the helper for.
-- **Images** don't go over this connection but as an upload of their own, with their length and SHA-256, so a large one never delays "stop".
+- **Images** don't go over this connection but as an upload of their own, with their length and SHA-256, so a large one never delays "stop". The upload shows a
+  ticket that came with `send`: random, good for this image and this once. One image at a time from each helper, the oldest first.
 - **Versions.** Each side says which versions of the protocol it speaks; the highest common one is used. Without one, no new series is started and the page says
   "The helper on this computer must be updated". **Giving over images it still has works with every version there ever was.**
 
@@ -112,7 +117,7 @@ when each was last there, and **Remove** ends one at once.
 | Server | `target` | The whole list of the slots that come next (skip, retake, a slot that was clicked), and the take it was made for. Is the helper further, the list is passed over |
 | Server | `again` | After a failure a person has looked: ask the source for the image again, go on without it, or end the sensor part, as the sensor's software doesn't answer |
 | Server | `stop` | And why: End, signed out, another patient |
-| Server | `send` | Give this image over now. The helper gives none unasked |
+| Server | `send` | Give this image over now, with this ticket. The helper gives none unasked |
 | Server | `filed` | This image is filed, and the document's number. Now its copy may be deleted |
 | Server | `not_filed` | With the reason. The image stays |
 | Server | `discarded`, `noted` | A person discarded the image, and that is in the audit trail; this note is in it |
@@ -242,7 +247,8 @@ computer as a signed-in person: whatever the helper can open, such a program can
 
 ## Images that couldn't be filed
 
-An image goes into the chart by itself only as long as the person who started the series is signed in at this computer. The API asks for that. Otherwise it waits under
+An image goes into the chart by itself only as long as the person who started the series is signed in at this computer. The API asks for that. And only if it is
+what was ordered: the web server compares patient, mount and user with the series it has started itself, and sees whether all rows are there. Otherwise it waits under
 **Unassigned captures**, on the Imaging page and as a count at the sign-in page of that computer.
 
 | Case | What happens |

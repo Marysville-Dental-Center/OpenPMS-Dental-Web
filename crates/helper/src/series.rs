@@ -137,7 +137,7 @@ pub enum Action {
     /// Delete its file.
     DeleteNote(NoteKey),
     /// Give the image over, from the disk or from memory.
-    Upload(ImageKey),
+    Upload(ImageKey, [u8; 32]),
     /// Tell the server.
     Say(FromHelper),
     /// The 30 minutes begin anew.
@@ -461,8 +461,8 @@ impl Machine {
                     self.end(if why == Stop::End { StopWhy::Person } else { StopWhy::Series }, now);
                 }
             }
-            FromServer::Send { image } => match self.images.get(&image) {
-                Some(held) if !held.is_done => self.todo.push(Action::Upload(image)),
+            FromServer::Send { image, ticket } => match self.images.get(&image) {
+                Some(held) if !held.is_done => self.todo.push(Action::Upload(image, ticket)),
                 _ => self.say(FromHelper::Gone { image }),
             },
             FromServer::Filed { image, .. } | FromServer::Discarded { image } => self.done(image),

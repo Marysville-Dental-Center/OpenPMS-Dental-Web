@@ -12,7 +12,7 @@ use std::{io, time::Duration};
 pub trait Signer {
     /// The public key, 65 bytes.
     fn key(&self) -> &[u8];
-    /// Signs these bytes: ECDSA with P-256 and SHA-256, in the form ASN.1.
+    /// Signs these bytes: ECDSA with P-256 and SHA-256, the two numbers of 32 bytes one after the other, as Windows gives them.
     fn sign(&self, bytes: &[u8]) -> io::Result<Vec<u8>>;
 }
 

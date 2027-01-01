@@ -95,6 +95,9 @@ pub enum FromServer {
     Send {
         /// Which.
         image: ImageKey,
+        /// Goes with the upload, which is a request of its own and proves with it that it is this helper's. Good for this image and this once.
+        #[serde(with = "hex")]
+        ticket: [u8; 32],
     },
     /// The API has it. Only now may the helper delete its copy.
     Filed {
@@ -134,7 +137,7 @@ pub enum FromHelper {
         program: String,
         /// Its number, from the pairing.
         helper: u64,
-        /// [`crate::proof`], signed with the helper's key.
+        /// [`crate::proof`], signed with the helper's key: ECDSA with P-256 and SHA-256, the two numbers of 32 bytes one after the other.
         #[serde(with = "hex_text")]
         signature: Vec<u8>,
     },
@@ -149,7 +152,7 @@ pub enum FromHelper {
         /// The public key it has made: a point of the curve P-256, 65 bytes (SEC 1, uncompressed).
         #[serde(with = "hex_text")]
         key: Vec<u8>,
-        /// [`crate::proof_of_key`], signed with that key.
+        /// [`crate::proof_of_key`], signed with that key in the same way.
         #[serde(with = "hex_text")]
         signature: Vec<u8>,
     },

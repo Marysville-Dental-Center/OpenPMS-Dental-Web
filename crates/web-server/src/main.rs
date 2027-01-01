@@ -3,6 +3,10 @@
 
 mod guard;
 mod listen;
+// Not in the program that is given out until the page and the helper can use it.
+#[cfg(test)]
+mod helper_hub;
+mod helper_pairing;
 mod live;
 mod log;
 mod operations;
