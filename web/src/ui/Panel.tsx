@@ -73,6 +73,7 @@ export function Panel({
   children,
   message,
   buttons,
+  hasCancel,
   onSave,
   isSaving,
   isUnsaved,
@@ -89,6 +90,8 @@ export function Panel({
   message?: ReactNode;
   /** In the foot, after Save and Cancel. One with `kind="danger"`, as Delete, stands at the right, so it comes last. */
   buttons?: ReactNode;
+  /** Without Save: Cancel stands behind `buttons`, and asks as closing does. */
+  hasCancel?: boolean;
   /**
    * Saves. Without it there is no Save button. `true`: it is saved and the panel closes, whether by the button, Ctrl+S or Ctrl+Enter.
    * `false`: it isn't saved. `"stays"`: it is saved and there is more to do here; what is new must not be made a second time then.
@@ -205,6 +208,7 @@ export function Panel({
             </>
           )}
           {buttons}
+          {hasCancel && !onSave && <Button onPress={() => void close()}>Cancel</Button>}
         </footer>
       )}
     </Tag>

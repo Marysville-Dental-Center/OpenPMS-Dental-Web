@@ -29,6 +29,7 @@ import { TasksPanel } from "../act/TasksPanel";
 import { useActs } from "../act/useActs";
 import { hasTime, minutesOf, type Period } from "../book/answers";
 import { useMove, useShows } from "../book/selected";
+import { ConfirmText } from "../confirm/ConfirmText";
 import { NewAppointment } from "../edit/NewAppointment";
 import { useSetStatus, useStatuses } from "../status";
 import styles from "./appointment.module.css";
@@ -173,6 +174,8 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
                 void select(patient.PatNum).then(() => router.history.push(`/patients/${patient.PatNum}/appointments`)),
               onTasks: () => void openAny(<TasksPanel one={subject} />, { name: `tasks ${AptNum}`, comesBack: true }),
               onText: () => void openPanel("text-message", { PatNum: patient.PatNum }),
+              onConfirmText: () =>
+                void openAny(<ConfirmText AptNum={AptNum} />, { name: `confirm ${AptNum}`, comesBack: true }),
               texting: missing("TextMessageSend"),
             })}
           >

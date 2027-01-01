@@ -22,6 +22,7 @@ import { menuOf } from "../act/menu";
 import { subjectOf } from "../act/rules";
 import { TasksPanel } from "../act/TasksPanel";
 import { useActs } from "../act/useActs";
+import { ConfirmText } from "../confirm/ConfirmText";
 import { type Draft, type EditLists, editLists, isNote, numbersIn, type Window } from "../edit/draft";
 import { EditAppointment } from "../edit/Edit";
 import styles from "../edit/Edit.module.css";
@@ -103,6 +104,7 @@ function Stored({ window, lists }: { window: Window; lists: EditLists }) {
     onAppointments: () => void select(PatNum).then(() => router.history.push(`/patients/${PatNum}/appointments`)),
     onTasks: () => void open(<TasksPanel one={subject} />, { name: `tasks ${AptNum}`, keepsPage: true }),
     onText: () => void openPanel("text-message", { PatNum }, { keepsPage: true }),
+    onConfirmText: () => void open(<ConfirmText AptNum={AptNum} />, { name: `confirm ${AptNum}`, keepsPage: true }),
     texting: missing("TextMessageSend"),
   })
     .concat([

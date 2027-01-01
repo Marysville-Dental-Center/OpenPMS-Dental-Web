@@ -4,6 +4,9 @@
 
 **Status.** 2027-01-01. Built (`web/src/modules/communication`), against made-up answers; not yet tried with the API's trial server. What is missing is under [Left out](#left-out).
 
+**Beside another page** (`panels/text-message.tsx`): the field for a text alone, from **Message > Text** of the patient's header and from an appointment. It closes when the text
+was sent. A text of today whose outcome nobody knows is told before one writes.
+
 ## What it shows
 
 **One list**, the newest first, of the last 12 months; **Show what was before ...** adds a year each time. It begins with 12 lines, **Show more** adds 30. The names of things are those of the CRM in the Windows app.

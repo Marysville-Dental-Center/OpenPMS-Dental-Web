@@ -16,15 +16,13 @@ import { Empty, Failed, Loading, Locked, Nothing } from "../../ui/States";
 import styles from "./Communication.module.css";
 import { Lines } from "./Lines";
 import { type Filter, filters, shownOf } from "./line";
-import { type Gap, useCommunication } from "./reading";
+import { chartReaders, type Gap, useCommunication } from "./reading";
 import { SendText } from "./SendText";
 
 /** How many lines at first, and how many more each time. */
 const first = 12;
 const step = 30;
 const title = "Communication";
-/** Any one of them lets somebody read the chart's phones and notes. */
-const chartReaders = ["FamilyModule", "ChartModule", "AccountModule", "AppointmentsModule", "TPModule"] as const;
 
 export function Communication({ number }: PageProps) {
   // Nothing of one patient is left for the next.

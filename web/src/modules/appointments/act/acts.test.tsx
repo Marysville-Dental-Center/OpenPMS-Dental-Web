@@ -352,6 +352,45 @@ test("a quick hand pulls a card off the pinboard, though it never moved on it", 
   await settle();
 });
 
+test("the practice's confirmation text from the menu, and its status with it", async () => {
+  practice.instead.set("/comm/texts", ({ name }) =>
+    name.startsWith("GET") ? undefined : { status: 201, body: { State: "Sent", ErrorCode: null } },
+  );
+  practice.instead.set("/comm/texts/Check", () => ({
+    status: 200,
+    body: { Allowed: true, Code: null, NeedsQuietHoursConfirmation: false, RemainingToday: 200 },
+  }));
+  const AptNum = await start("2027-04-15");
+  // Left message. One that is confirmed would stay so.
+  made.confirm(AptNum, 506);
+  await menu(AptNum, "Send Confirmation Text");
+  const panel = await screen.findByRole("complementary", { name: /^Text to / });
+  const send = await within(panel).findByRole("button", { name: /^Send/ });
+  await waitFor(() => expect(send.getAttribute("aria-disabled")).toBeNull());
+  expect(practice.saves("/comm/texts")).toHaveLength(0);
+  await expectNoAxeFaults();
+  fireEvent.click(send);
+  await waitFor(() => expect(practice.saves("/ConfirmMany")).toHaveLength(1));
+  expect(practice.saves("/comm/texts")).toHaveLength(1);
+  expect(practice.saves("/ConfirmMany")[0]?.body).toMatchObject({ AptNums: [AptNum], Source: "ScheduleMessage" });
+  await settle();
+});
+
+test("who can't get a text at all is named with the reason, at a late hour too", async () => {
+  practice.instead.set("/comm/texts/Check", () => ({
+    status: 200,
+    body: { Allowed: false, Code: "opted_out", NeedsQuietHoursConfirmation: true, RemainingToday: 200 },
+  }));
+  const AptNum = await start("2027-04-16");
+  await menu(AptNum, "Send Confirmation Text");
+  const panel = await screen.findByRole("complementary", { name: /^Text to / });
+  await within(panel).findByText("Left out: 1");
+  expect(panel.textContent).toContain("Wants no such messages any more");
+  fireEvent.click(within(panel).getByRole("button", { name: /^Send/ }));
+  await settle();
+  expect(practice.saves("/comm/texts")).toHaveLength(0);
+});
+
 // ---- On paper ----------------------------------------------------------------------------------------------------------------------------
 
 /** The menu of the first scheduled appointment of the day, and there an entry of Print. */

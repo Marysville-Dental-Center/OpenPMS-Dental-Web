@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The menu of an appointment in the order of the Windows app. What can't be done says why, in its place.
-import { later } from "../../../app/later";
 import type { Blocked } from "../../../ui/Button";
 import type { MenuEntries, MenuEntry, MenuMore } from "../../../ui/Menu";
 import { type Paper, want } from "./asked";
 import { type Kind, kindText, type Next, type Subject } from "./rules";
 import type { Acts } from "./useActs";
-
-const laterEntry = (text: string): MenuEntry => ({ text, why: later, onSelect: () => {} });
 
 const places: readonly { value: Next; text: string }[] = [
   { value: "Unscheduled", text: "Send to Unscheduled List" },
@@ -41,6 +38,7 @@ interface Ways {
   onAppointments: () => void;
   onTasks: () => void;
   onText: () => void;
+  onConfirmText: () => void;
   /** The right to send texts. */
   texting: Blocked;
 }
@@ -48,7 +46,7 @@ interface Ways {
 export function menuOf(
   one: Subject,
   { blocked, kinds }: Acts,
-  { onAppointments, onTasks, onText, texting }: Ways,
+  { onAppointments, onTasks, onText, onConfirmText, texting }: Ways,
 ): MenuEntries {
   const broken = { text: "Break Appointment", ...blocked("break", one) };
   const isAsap = one.Priority === "ASAP";
@@ -84,6 +82,6 @@ export function menuOf(
     { text: "Appointment Tasks", onSelect: onTasks },
     "line",
     { text: "Send Text", ...texting, onSelect: onText },
-    laterEntry("Send Confirmation Text"),
+    { text: "Send Confirmation Text", ...texting, onSelect: onConfirmText },
   ];
 }

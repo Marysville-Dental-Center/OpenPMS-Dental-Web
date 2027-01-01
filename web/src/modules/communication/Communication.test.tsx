@@ -454,3 +454,48 @@ test("when opening is refused or fails, nothing else of the patient is asked; Re
   press("Retry");
   await screen.findByText(/Text OK: Yes/);
 });
+
+// ---- Beside another page -----------------------------------------------------------------------------------------------------------------
+
+const panel = () => document.querySelector<HTMLElement>("[data-panel]");
+const openPanel = async () => {
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "Message" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Text" }));
+  await waitFor(() => expect(panel()?.querySelector("textarea")).toBeTruthy());
+  return within(panel() as HTMLElement);
+};
+
+test("from the patient's header: what was sent closes the panel, and what was written isn't lost unasked", async () => {
+  const box = await openPanel();
+  await expectNoAxeFaults();
+  expect(box.getByRole("button", { name: "Send" }).getAttribute("aria-disabled")).toBe("true");
+  fireEvent.change(box.getByLabelText("Text"), { target: { value: "You can come at 8." } });
+  fireEvent.click(box.getByRole("button", { name: "Cancel" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Stay" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  fireEvent.click(box.getByRole("button", { name: "Send" }));
+  await screen.findByText("Text sent");
+  await waitFor(() => expect(panel()).toBeNull());
+  expect(sent().map(({ body }) => body)).toEqual([{ ContactNum: 301, Body: "You can come at 8." }]);
+});
+
+test("there, a text that nobody knows the outcome of stays, and one of today is told before", async () => {
+  answers["/comm/texts"] = { Items: [{ ...text, Direction: "Outbound", State: "Unknown" }], Next: null };
+  sends = [{ status: 201, body: { ...text, State: "Unknown" } }];
+  const box = await openPanel();
+  await box.findByText(/may have arrived or not: no answer came/);
+  fireEvent.change(box.getByLabelText("Text"), { target: { value: "Hello" } });
+  fireEvent.click(box.getByRole("button", { name: "Send" }));
+  await box.findByText(/The text service didn't answer, so the text may have gone/);
+  expect(panel()).toBeTruthy();
+});
+
+test("there, who replied STOP gets none", async () => {
+  answers["/comm/texts/Check"] = { Allowed: false, Code: "opted_out" };
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "Message" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Text" }));
+  await waitFor(() => expect(panel()?.textContent).toContain("They replied STOP"));
+  expect(within(panel() as HTMLElement).queryByRole("button", { name: "Send" })).toBeNull();
+});

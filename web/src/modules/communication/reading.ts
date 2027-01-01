@@ -26,9 +26,11 @@ import {
   withNotes,
 } from "./line";
 
+/** Any one of them lets somebody read the chart's phones and notes. */
+export const chartReaders = ["FamilyModule", "ChartModule", "AccountModule", "AppointmentsModule", "TPModule"] as const;
 /** Any one of them is enough. */
 const allowedBy = {
-  Commlogs: ["FamilyModule", "ChartModule", "AccountModule", "AppointmentsModule", "TPModule"],
+  Commlogs: chartReaders,
   "Calls, faxes and notes": ["CommContacts"],
   Texts: ["TextMessageView"],
   "E-mails": ["EmailSend", "ChartModule"],

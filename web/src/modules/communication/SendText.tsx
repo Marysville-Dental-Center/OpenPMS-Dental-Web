@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A text to the patient: to the contact of the CRM that is linked to them, else to the mobile number of their chart.
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import type { Schemas } from "../../api/types";
 import { useApi } from "../../app/data";
 import { useTell } from "../../app/notice";
@@ -21,6 +21,22 @@ import { isQuietHours, longest, refusalOf, verdictOf } from "./sending";
 
 type Contact = Schemas["CommContact"];
 
+/** What stands around it: a card of a page, or a panel with the buttons in its foot. */
+export type TextShell = (parts: {
+  fields: ReactNode;
+  /** Not there while none can be sent. */
+  buttons: ReactNode;
+  isUnsaved: boolean;
+}) => ReactNode;
+const inCard: TextShell = ({ fields, buttons }) => (
+  <Card title="Send a text" icon="text">
+    <div className={styles.fields}>
+      {fields}
+      {buttons && <div className={styles.buttons}>{buttons}</div>}
+    </div>
+  </Card>
+);
+
 export function SendText({
   PatNum,
   patient,
@@ -29,6 +45,7 @@ export function SendText({
   contact,
   onContact,
   onSent,
+  shell = inCard,
 }: {
   PatNum: number;
   patient: { name: string; phone: string; isTextOk: string | undefined };
@@ -38,6 +55,7 @@ export function SendText({
   contact: Contact | undefined;
   onContact: (ContactNum: number) => void;
   onSent: (text: Schemas["CommText"]) => void;
+  shell?: TextShell;
 }) {
   const rights = useRights();
   const blocked = rights.missing("TextMessageSend");
@@ -121,75 +139,73 @@ export function SendText({
   };
 
   const to = contact ? `${contact.DisplayName ?? patient.name}, ${phoneText(contact.Phone)}` : patient.name;
-  return (
-    <Card title="Send a text" icon="text">
-      {isBlocked ? (
-        <Locked {...blocked} />
-      ) : !isReady ? (
-        <Loading />
+  const isOn = !isBlocked && isReady;
+  const fields = isBlocked ? (
+    <Locked {...blocked} />
+  ) : !isReady ? (
+    <Loading />
+  ) : (
+    <>
+      {contacts.length > 1 && contact ? (
+        <ChoiceField
+          label="To"
+          value={contact.ContactNum}
+          choices={contacts.map((one) => ({
+            value: one.ContactNum,
+            text: `${one.DisplayName ?? ""}, ${phoneText(one.Phone)}`,
+          }))}
+          onChange={onContact}
+        />
       ) : (
-        <div className={styles.fields}>
-          {contacts.length > 1 && contact ? (
-            <ChoiceField
-              label="To"
-              value={contact.ContactNum}
-              choices={contacts.map((one) => ({
-                value: one.ContactNum,
-                text: `${one.DisplayName ?? ""}, ${phoneText(one.Phone)}`,
-              }))}
-              onChange={onContact}
-            />
-          ) : (
-            <p>
-              <span className={styles.quiet}>To </span>
-              {contact ? to : [to, patient.phone].filter(Boolean).join(", ")}
-            </p>
-          )}
-          {stop ? (
-            <Bar kind="info">{stop}</Bar>
-          ) : (
-            <>
-              <NoteField
-                label="Text"
-                rows={4}
-                value={words}
-                fault={isLong ? `At most ${longest.toLocaleString("en-US")} characters.` : undefined}
-                readOnly={isSaving}
-                onChange={setWords}
-              />
-              <p className={styles.quiet}>
-                {[
-                  `${count.toLocaleString("en-US")} ${count === 1 ? "character" : "characters"}`,
-                  patient.isTextOk && `Text OK: ${patient.isTextOk}`,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-                <br />
-                Keep health details out of texts: they are not private.
-              </p>
-              {about && <p className={styles.quiet}>{about}</p>}
-            </>
-          )}
-          {message && (
-            <Bar kind="danger" onClose={() => setMessage(null)}>
-              {message}
-            </Bar>
-          )}
-          {!stop && (
-            <div className={styles.buttons}>
-              <Button
-                kind="primary"
-                busy={isSaving}
-                {...(!words.trim() && { why: "Write something first." })}
-                onPress={() => void send()}
-              >
-                {isSaving ? "Sending" : "Send"}
-              </Button>
-              <Button why="Not here yet: use the Windows app.">Template</Button>
-            </div>
-          )}
-        </div>
+        <p>
+          <span className={styles.quiet}>To </span>
+          {contact ? to : [to, patient.phone].filter(Boolean).join(", ")}
+        </p>
       )}
-    </Card>
+      {stop ? (
+        <Bar kind="info">{stop}</Bar>
+      ) : (
+        <>
+          <NoteField
+            label="Text"
+            rows={4}
+            value={words}
+            fault={isLong ? `At most ${longest.toLocaleString("en-US")} characters.` : undefined}
+            readOnly={isSaving}
+            onChange={setWords}
+          />
+          <p className={styles.quiet}>
+            {[
+              `${count.toLocaleString("en-US")} ${count === 1 ? "character" : "characters"}`,
+              patient.isTextOk && `Text OK: ${patient.isTextOk}`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            <br />
+            Keep health details out of texts: they are not private.
+          </p>
+          {about && <p className={styles.quiet}>{about}</p>}
+        </>
+      )}
+      {message && (
+        <Bar kind="danger" onClose={() => setMessage(null)}>
+          {message}
+        </Bar>
+      )}
+    </>
   );
+  const buttons = isOn && !stop && (
+    <>
+      <Button
+        kind="primary"
+        busy={isSaving}
+        {...(!words.trim() && { why: "Write something first." })}
+        onPress={() => void send()}
+      >
+        {isSaving ? "Sending" : "Send"}
+      </Button>
+      <Button why="Not here yet: use the Windows app.">Template</Button>
+    </>
+  );
+  return shell({ fields, buttons, isUnsaved: words.trim() !== "" });
 }

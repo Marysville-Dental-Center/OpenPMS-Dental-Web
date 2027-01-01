@@ -43,7 +43,12 @@ async function each<T>(all: readonly T[], run: (one: T) => Promise<void>, most =
   await Promise.all(Array.from({ length: most }, work));
 }
 
-export function useReach(lists: ReachLists, whoOf: (PatNum: number) => Who | undefined, isGrouped: boolean) {
+export function useReach(
+  lists: ReachLists,
+  whoOf: (PatNum: number) => Who | undefined,
+  isGrouped: boolean,
+  Source: "ConfirmationListMessage" | "ScheduleMessage" = "ConfirmationListMessage",
+) {
   const memory = useQueryClient();
   const today = useToday();
   const tell = useTell();
@@ -84,7 +89,7 @@ export function useReach(lists: ReachLists, whoOf: (PatNum: number) => Who | und
     await each(messages, async (message) => {
       const { data } = await read("checkCommTextRecipient", { Body: { PatNum: message.PatNum } });
       if (data.NeedsQuietHoursConfirmation) isQuiet = true;
-      if (!data.Allowed && !data.NeedsQuietHoursConfirmation)
+      if (!data.Allowed && data.Code !== "quiet_hours")
         left.push({ key: keyOf(message), name: message.name, why: reasonText(data.Code) });
     });
     return { left, isQuiet };
@@ -114,7 +119,7 @@ export function useReach(lists: ReachLists, whoOf: (PatNum: number) => Who | und
     );
     if (open.length > 0) {
       const AptNums = open.map((row) => row.AptNum);
-      const marked = await marking.save({ Body: { AptNums, Confirmed: status, Source: "ConfirmationListMessage" } });
+      const marked = await marking.save({ Body: { AptNums, Confirmed: status, Source } });
       if (!marked.ok) return unmarked;
     }
     const others = rows.find((row) => row.Confirmed !== status && !open.includes(row));
@@ -180,24 +185,13 @@ export function useReach(lists: ReachLists, whoOf: (PatNum: number) => Who | und
     return new Set(messages.filter((one) => isUnsure(one) || texts.has(addressKey(one.to))).map(keyOf));
   };
 
-  const reach = async (way: Way, marked: readonly Row[], all: readonly Row[]) => {
-    const rows = marked.length > 0 ? marked : usualFor(way, all, whoOf, isGrouped, lists.Prefs);
-    const { noun } = wayWords[way];
-    if (rows.length === 0) {
-      tell({
-        kind: "info",
-        text:
-          way === "text"
-            ? "All patients of text message type have been sent confirmations."
-            : "Confirmations have been sent to all patients of email type who also have an email address entered.",
-      });
-      return;
-    }
+  const panelFor = (way: Way, rows: readonly Row[]) => {
     const { messages, left } = messagesFor(way, rows, whoOf, isGrouped, nameOf, lists.Prefs);
     const byKey = new Map(messages.map((message) => [keyOf(message), message]));
     const hasFamilies = messages.some((message) => message.isFamily);
     const at = (key: string) => byKey.get(key) as Message;
-    await open(
+    const { noun } = wayWords[way];
+    return (
       <ReachPanel
         noun={noun}
         receivers={messages.map((message) => ({
@@ -226,11 +220,25 @@ export function useReach(lists: ReachLists, whoOf: (PatNum: number) => Who | und
             void logging.save({ Body: { Lines: [{ Kind: "EmailsSent", List: "Confirmation", Count: sent }] } });
         }}
         onClose={close}
-      />,
-      { name: `reach ${way} ${rows.map((row) => row.AptNum).join()}` },
+      />
     );
   };
-  return { reach, whyNot };
+
+  const reach = async (way: Way, marked: readonly Row[], all: readonly Row[]) => {
+    const rows = marked.length > 0 ? marked : usualFor(way, all, whoOf, isGrouped, lists.Prefs);
+    if (rows.length === 0) {
+      tell({
+        kind: "info",
+        text:
+          way === "text"
+            ? "All patients of text message type have been sent confirmations."
+            : "Confirmations have been sent to all patients of email type who also have an email address entered.",
+      });
+      return;
+    }
+    await open(panelFor(way, rows), { name: `reach ${way} ${rows.map((row) => row.AptNum).join()}` });
+  };
+  return { reach, panelFor, whyNot };
 }
 
 const keyOf = ({ AptNums }: Message) => AptNums.join();
