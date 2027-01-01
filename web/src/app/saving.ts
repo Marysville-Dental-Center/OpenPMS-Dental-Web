@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// One way to save, for all pages: the version that was read, a key so that nothing is saved twice, and the screen as it is afterwards.
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { type Answer, ApiError, ask } from "../api/client";
+import type { Operations, Schemas } from "../api/types";
+import type { Kept } from "./data";
+
+type Name = keyof Operations;
+type Inputs<N extends Name> = Omit<Operations[N], "Answer">;
+
+/** A read whose answer is on the screen, by the same name and inputs as in `useApi`. */
+export interface Screen<N extends Name = Name> {
+  name: N;
+  inputs: Inputs<N>;
+}
+
+/** As the header `Openpms-Screen` wants it: every input written as a query. */
+export function screenText({ name, inputs }: Screen): string {
+  const { Path, Query, Body } = inputs as Record<string, Record<string, unknown> | undefined>;
+  const words = Object.entries({ ...Path, ...Query, ...Body })
+    .filter(([, value]) => value !== undefined && value !== null)
+    .map(([field, value]) => `${field}=${[value].flat().map(String).map(encodeURIComponent).join(",")}`);
+  return [name, words.join("&")].filter(Boolean).join("?");
+}
+
+interface ScreenResult {
+  Operation: string;
+  Result: "There" | "LeftOut" | "NotAllowed" | "Failed";
+  Body?: unknown;
+  ETag?: string;
+  AsOf?: string;
+}
+
+/** Puts the screen that came with a save in its place, or has it read again. */
+async function takeScreen(memory: QueryClient, { name, inputs }: Screen, result: ScreenResult | undefined) {
+  const queryKey = [name, inputs];
+  if (result?.Result !== "There" || result.Operation !== name) {
+    // Not waited for: what was saved is saved.
+    void memory.invalidateQueries({ queryKey, exact: true });
+    return;
+  }
+  // A read that is on its way may be from before the save.
+  await memory.cancelQueries({ queryKey, exact: true });
+  memory.setQueryData<Kept<unknown>>(queryKey, {
+    data: result.Body,
+    etag: result.ETag ?? null,
+    notModified: false,
+    asOf: result.AsOf ?? null,
+  });
+}
+
+/**
+ * The key of a save. The same save sent again, because no answer came, has the same one, and the API does it only once. Another text, or
+ * the same after a plain no, is another save.
+ */
+export class SaveKeys {
+  #last: { text: string; key: string } | null = null;
+
+  for(name: Name, inputs: object): string {
+    const text = `${name} ${JSON.stringify(inputs)}`;
+    if (this.#last?.text !== text) this.#last = { text, key: crypto.randomUUID() };
+    return this.#last.key;
+  }
+
+  /** It was answered: done, or refused. */
+  settled(): void {
+    this.#last = null;
+  }
+}
+
+/** Whether nobody knows if it was saved. Then the page says so and shows the record; it never sends it again by itself. */
+export const isInDoubt = (error: unknown): boolean =>
+  error instanceof ApiError ? error.code === "save_in_doubt" : error instanceof TypeError;
+
+export interface SaveOptions {
+  /** The `ETag` with which the record was read. */
+  etag?: string | null | undefined;
+  /** What is on the screen and shall be right after the save. The first comes with the save's answer; the others are read again. */
+  screens?: readonly Screen[];
+}
+
+export type Saved<N extends Name> =
+  { ok: true; data: Operations[N]["Answer"]; etag: string | null } | { ok: false; error: unknown };
+
+/**
+ * `const { save, isSaving } = useSave("confirmAppointment")`, then `await save({ Path, Body }, { etag, screens })`. It never throws: what
+ * went wrong is in the answer, for `troubleOf`.
+ */
+export function useSave<N extends Name>(
+  name: N,
+): { save: (inputs: Inputs<N>, options?: SaveOptions) => Promise<Saved<N>>; isSaving: boolean } {
+  const memory = useQueryClient();
+  const [running, setRunning] = useState(0);
+  const keys = useRef(new SaveKeys());
+  const isHere = useRef(true);
+  useEffect(() => {
+    isHere.current = true;
+    return () => {
+      isHere.current = false;
+    };
+  }, []);
+
+  const send = useCallback(
+    async (inputs: Inputs<N>, { etag, screens = [] }: SaveOptions = {}): Promise<Saved<N>> => {
+      const [first, ...others] = screens;
+      setRunning((count) => count + 1);
+      try {
+        const answer: Answer<Operations[N]["Answer"]> = await (
+          ask as (name: N, inputs: Inputs<N>, options: object) => Promise<Answer<Operations[N]["Answer"]>>
+        )(name, inputs, {
+          idempotencyKey: keys.current.for(name, { inputs, etag }),
+          ...(etag && { ifMatch: etag }),
+          ...(first && { screen: screenText(first) }),
+        });
+        keys.current.settled();
+        const result = (answer.data as { Screen?: ScreenResult } | undefined)?.Screen;
+        if (first) await takeScreen(memory, first, result);
+        for (const one of others) void memory.invalidateQueries({ queryKey: [one.name, one.inputs], exact: true });
+        return { ok: true, data: answer.data, etag: answer.etag };
+      } catch (error) {
+        if (!isInDoubt(error) && !(error instanceof ApiError && error.status >= 500)) keys.current.settled();
+        return { ok: false, error };
+      } finally {
+        if (isHere.current) setRunning((count) => count - 1);
+      }
+    },
+    [memory, name],
+  );
+  // A second click before the answer is no second save.
+  const sent = useRef<{ text: string; answer: Promise<Saved<N>> } | null>(null);
+  const save = useCallback(
+    (inputs: Inputs<N>, options?: SaveOptions) => {
+      const text = JSON.stringify([inputs, options?.etag]);
+      if (sent.current?.text === text) return sent.current.answer;
+      const answer = send(inputs, options).finally(() => {
+        if (sent.current?.answer === answer) sent.current = null;
+      });
+      sent.current = { text, answer };
+      return answer;
+    },
+    [send],
+  );
+  return { save, isSaving: running > 0 };
+}
+
+export type Question = NonNullable<Schemas["Problem"]["question"]>;
+/** What the API wants to know before it saves: ask, then save again with the answer. */
+export const questionOf = (error: unknown): Question | undefined =>
+  error instanceof ApiError && error.code === "question" ? error.problem.question : undefined;

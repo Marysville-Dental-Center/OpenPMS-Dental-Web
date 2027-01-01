@@ -11,6 +11,7 @@ import {
 import { Suspense } from "react";
 import { Loading } from "../ui/States";
 import { pageParts } from "./built";
+import { PracticeTime } from "./clock";
 import { MenuPage } from "./MenuPage";
 import { NoPage, NotBuilt, Where } from "./NotBuilt";
 import { SidePanelProvider } from "./panel";
@@ -21,11 +22,13 @@ import { Wrong } from "./Wrong";
 
 const root = createRootRoute({
   component: () => (
-    <SidePanelProvider>
-      <PatientProvider>
-        <Shell />
-      </PatientProvider>
-    </SidePanelProvider>
+    <PracticeTime>
+      <SidePanelProvider>
+        <PatientProvider>
+          <Shell />
+        </PatientProvider>
+      </SidePanelProvider>
+    </PracticeTime>
   ),
   notFoundComponent: NoPage,
 });

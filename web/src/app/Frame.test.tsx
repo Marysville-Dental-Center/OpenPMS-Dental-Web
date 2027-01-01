@@ -64,6 +64,7 @@ async function serve(
     );
     return say(200, { Items: fits, HasMore: false, ServerDateTime: "2027-01-12T10:00:00Z" });
   }
+  if (name === "GET /api/v1/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
   return say(204);
 }
 

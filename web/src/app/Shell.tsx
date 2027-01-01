@@ -48,9 +48,11 @@ function useLive() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: one stream for each sign-in
   useEffect(() => {
     let isNew = true;
+    let series: string | null = null;
     const close = openLive({
       connected: setConnected,
-      position: () => {
+      position: (now) => {
+        series = now.Series;
         // What was read before the stream began may have changed in between.
         if (isNew)
           void memory.invalidateQueries({
@@ -58,7 +60,7 @@ function useLive() {
           });
         isNew = false;
       },
-      change: (event) => takeChange(memory, event),
+      change: (event) => takeChange(memory, event, series),
       reset: () => void memory.invalidateQueries(),
       version: ({ Version }) => setVersion(Version),
       session: (now) => {
