@@ -151,6 +151,10 @@ export const lists = {
       ["Lunch", "8492aa"],
       ["Emergencies", "c0262d"],
     ]),
+    ...defs("RecallUnschedStatus", 601, [
+      ["Call in January", "ffffff"],
+      ["Left message", "ffffff"],
+    ]),
     ...defs("ApptConfirmed", statuses.unconfirmed, [
       ["Unconfirmed", "c0262d"],
       ["Confirmed", "1d5bdb"],
@@ -207,6 +211,8 @@ export const lists = {
     ApptProvbarShowOnOps: "0",
     BrokenApptProcedure: "3",
     BrokenApptCommLog: "1",
+    UnschedDaysPast: "365",
+    UnschedDaysFuture: "-1",
   }).map(([PrefName, ValueString]) => ({ PrefName, ValueString })),
   ProcedureCodes: codes.map(([ProcCode, Descript], index) => ({
     CodeNum: index + 1,
@@ -647,6 +653,78 @@ export function move(AptNum, { AptDateTime, Op, Answers = {}, ...others }, etag)
     });
   if (Answers.specialty === "No") return no(409, "cancelled", "Nothing was moved.");
   return { one: put(found, next) };
+}
+
+// ---- Who waits for a time ----
+
+const reasons = [601, 602, null, null];
+const waiting = [];
+/** Made once, when somebody looks: some were broken, some never had a time, some are planned. */
+function makeWaiting(patients) {
+  if (waiting.length > 0) return;
+  const today = now().day;
+  const back = (count) => new Date(Date.parse(`${today}T00:00:00Z`) - count * 86_400_000).toISOString().slice(0, 10);
+  for (let index = 0; index < 40; index++) {
+    const patient = patients[(index * 7 + 30) % patients.length];
+    const code = index % 5;
+    const day = back(3 + index * 4);
+    waiting.push({
+      AptNum: 7000 + index,
+      PatNum: patient.PatNum,
+      AptDateTime: index % 6 === 5 ? null : at(day, 540 + (index % 5) * 60),
+      AptStatus: index % 3 === 2 ? "Planned" : index % 4 === 1 ? "Broken" : "UnschedList",
+      UnschedStatus: reasons[index % 4],
+      Priority: index % 7 === 3 ? "ASAP" : "Normal",
+      Pattern: "X".repeat([6, 12, 8, 18][index % 4]),
+      ProcDescript: codes[code][1],
+      Note: ["", "Mornings are best.", "", "Wants to be called an hour before.", "Call the father."][index % 5],
+      ProvNum: (index % 2) + 1,
+      ProvHyg: index % 5 === 0 ? 3 : null,
+      IsHygiene: index % 5 === 0,
+      ClinicNum: null,
+      HasCompletedProcedures: index === 8,
+      ETag: `"w${index}"`,
+      Op: null,
+      Confirmed: statuses.unconfirmed,
+    });
+  }
+}
+
+export function worklist({ List, IncludeBroken, DateFrom, DateTo, ProvNum, Limit = 1000, Order }, patients) {
+  makeWaiting(patients);
+  const dayIs = ({ AptDateTime }) => AptDateTime?.slice(0, 10) ?? "";
+  const fits = (one) =>
+    (List === "Asap"
+      ? one.Priority === "ASAP"
+      : List === "Planned"
+        ? one.AptStatus === "Planned"
+        : one.AptStatus === "UnschedList" || (String(IncludeBroken) === "true" && one.AptStatus === "Broken")) &&
+    (!DateFrom || dayIs(one) >= DateFrom) &&
+    (!DateTo || dayIs(one) <= DateTo) &&
+    (!ProvNum || (one.IsHygiene ? one.ProvHyg : one.ProvNum) === Number(ProvNum));
+  const whoOf = (one) => patients.find(({ PatNum }) => PatNum === one.PatNum);
+  const by = {
+    Name: (one) => `${whoOf(one).LName}, ${whoOf(one).FName}`,
+    Status: (one) => `${one.UnschedStatus ?? ""} ${dayIs(one)}`,
+  }[Order];
+  const all = waiting.filter(fits).toSorted((one, other) => (by ?? dayIs)(one).localeCompare((by ?? dayIs)(other)));
+  const Items = all.slice(0, Number(Limit));
+  const PatNums = [...new Set(Items.map((one) => one.PatNum))];
+  return {
+    Items,
+    Patients: PatNums.map((number) => {
+      const { PatNum, LName, FName, MiddleI, Preferred, PatStatus = "Patient" } = whoOf({ PatNum: number });
+      return { PatNum, LName, FName, MiddleI, Preferred, PatStatus, IsScheduleRestricted: PatNum % 41 === 0 };
+    }),
+    Count: all.length,
+    Next: null,
+    Covers: { PatNums },
+  };
+}
+export const waitingOne = (AptNum) => waiting.find((one) => one.AptNum === AptNum);
+export function dropWaiting(AptNum) {
+  const index = waiting.findIndex((one) => one.AptNum === AptNum);
+  return index < 0 ? undefined : waiting.splice(index, 1)[0];
 }
 
 /** The first free time of each day in the first two operatories, for as many days as are asked for. */

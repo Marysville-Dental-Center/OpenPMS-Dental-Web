@@ -16,7 +16,12 @@ export const rights = [
 ];
 export const lists = book.lists;
 export const owns = Object.keys(book.lists);
-export const looks = ["/appointments/book", "/appointments/book?show=week", "/appointments/book?show=list"];
+export const looks = [
+  "/appointments/book",
+  "/appointments/book?show=week",
+  "/appointments/book?show=list",
+  "/appointments/worklist",
+];
 const page = "/appointments/book";
 /** One of a quarter to ten and later, as what opens at it needs room below. */
 const one = `[...document.querySelectorAll("[data-appointment]")].filter((one) => one.offsetWidth > 80)[3]`;
@@ -123,6 +128,10 @@ export function begin({ patients, change, screen }) {
       const { Appointment, Screen } = placed(book.resize(AptNum, body, request.headers["if-match"]), request);
       return { ...Appointment, Screen };
     },
+    "GET /appointments/Worklist": ({ session, query }) => {
+      needs(session, "AppointmentsModule");
+      return book.worklist(Object.fromEntries(query), patients);
+    },
     "POST /appointments/SearchOpenings": ({ body }) => book.openings(body, patients),
     "POST /appointments/{}/Break": ({ session, body, request, nums: [AptNum] }) => {
       needs(session, "AppointmentEdit");
@@ -141,12 +150,17 @@ export function begin({ patients, change, screen }) {
     },
     "POST /appointments/SetPriority": ({ session, body: { AptNums, Priority }, request }) => {
       needs(session, "AppointmentEdit");
+      const waiting = AptNums.flatMap((AptNum) => book.waitingOne(AptNum) ?? []);
+      for (const one of waiting) one.Priority = Priority;
       const all = AptNums.flatMap((AptNum) => book.change(AptNum, { Priority }) ?? []);
+      if (waiting.length > 0) return { AptNums: waiting.map((one) => one.AptNum) };
       if (all.length === 0) throw gone();
       return { AptNums: all.map((one) => one.AptNum), ...changed(all[0], request) };
     },
     "POST /appointments/Remove": ({ session, body: { AptNums }, request }) => {
-      needs(session, "AppointmentDelete");
+      needs(session, "AppointmentDelete", "AppointmentEdit");
+      const waiting = AptNums.flatMap((AptNum) => book.dropWaiting(AptNum) ?? []);
+      if (waiting.length > 0) return { AptNums: waiting.map((one) => one.AptNum), ProcNumsCompleted: [] };
       const all = AptNums.flatMap((AptNum) => book.remove(AptNum) ?? []);
       return { AptNums: all.map((one) => one.AptNum), ProcNumsCompleted: [], ...(all[0] && changed(all[0], request)) };
     },

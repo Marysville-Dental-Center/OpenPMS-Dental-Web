@@ -261,6 +261,7 @@ GET	/referencedata	getReferenceData	read
 GET	/reportruns/{RunId}	getReportRun	read
 GET	/rxpats/{RxNum}	getRxPat	read
 GET	/rxpats/{RxNum}/EditData	getRxPatEdit	read
+GET	/scheduling/releases/{ReleaseNum}	getSchedulingRelease	read
 GET	/settings/values	getSettingValues	read
 GET	/sheets/{SheetNum}	getSheet	read
 GET	/sheetdefs/{SheetDefNum}/Whole	getSheetDefWhole	read
@@ -291,6 +292,7 @@ POST	/procedurelogs/{ProcNum}/Invalidate	invalidateProcedure	save
 POST	/comm/contacts/{ContactNum}/LinkPatient	linkCommContactPatient	save
 GET	/allergydefs	listAllergyDefs	read
 GET	/appointmentrules	listAppointmentRules	read
+GET	/appointments/Worklist	listAppointmentWorklist	read
 GET	/automations/ToRun	listAutomationsToRun	read
 GET	/cdspermissions	listCDSPermissions	read
 GET	/cardtransactions	listCardTransactions	read
@@ -363,6 +365,8 @@ GET	/rxdefs/{RxDefNum}/AlertMatches	listRxAlertMatches	read
 GET	/rxdefs	listRxDefs	read
 GET	/rxnorms	listRxNorms	read
 GET	/rxpats	listRxPats	read
+GET	/scheduling/releases	listSchedulingReleases	read
+GET	/sites	listSites	read
 GET	/snomeds	listSnomeds	read
 GET	/workflow/statementmailings	listStatementMailings	read
 GET	/tasklists/Counts	listTaskListCounts	read
@@ -560,6 +564,7 @@ POST	/procedurelogs/EditAll	updateProcedures	save
 PUT	/recalltypes/{RecallTypeNum}	updateRecallType	save
 POST	/repeatcharges/ChangeAmounts	updateRepeatChargeAmounts	save
 PUT	/rxpats/{RxNum}	updateRxPat	save
+PUT	/scheduling/releases/{ReleaseNum}	updateSchedulingRelease	save
 PUT	/settings/values	updateSettingValues	save
 POST	/statements/UpdateMany	updateStatements	save
 PUT	/tasks/{TaskNum}	updateTask	save

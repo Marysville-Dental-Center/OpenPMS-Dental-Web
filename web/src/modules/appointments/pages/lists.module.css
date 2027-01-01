@@ -1,0 +1,20 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The working lists: title row, and a list as high as its rows that takes no more than the room that is left */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  min-height: 0;
+  padding: 0 var(--page-side) var(--space-4);
+}
+
+.list {
+  display: flex;
+  flex: 0 1 auto;
+  min-height: 11rem;
+}
+
+.list[aria-busy="true"] {
+  opacity: 0.55;
+}

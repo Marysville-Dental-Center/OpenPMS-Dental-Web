@@ -261,6 +261,7 @@ getReferenceData
 getReportRun
 getRxPat
 getRxPatEdit
+getSchedulingRelease
 getSettingValues
 getSheet
 getSheetDefWhole
@@ -291,6 +292,7 @@ invalidateProcedure
 linkCommContactPatient
 listAllergyDefs
 listAppointmentRules
+listAppointmentWorklist
 listAutomationsToRun
 listCDSPermissions
 listCardTransactions
@@ -363,6 +365,8 @@ listRxAlertMatches
 listRxDefs
 listRxNorms
 listRxPats
+listSchedulingReleases
+listSites
 listSnomeds
 listStatementMailings
 listTaskListCounts
@@ -560,6 +564,7 @@ updateProcedures
 updateRecallType
 updateRepeatChargeAmounts
 updateRxPat
+updateSchedulingRelease
 updateSettingValues
 updateStatements
 updateTask
