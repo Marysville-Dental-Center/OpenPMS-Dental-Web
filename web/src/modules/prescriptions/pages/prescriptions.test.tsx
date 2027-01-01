@@ -425,6 +425,19 @@ test("where each prescription needs a template, there is no blank one, and the p
   expect(of("POST /rxpats")).toHaveLength(0);
 });
 
+test("a template without an RxNorm says so, and who may change it gets to the templates without leaving the prescription", async () => {
+  const more = { Prefs: [{ PrefName: "ShowFeatureEhr", ValueString: "1" }] };
+  open("/patients/912/prescriptions", { user: { EmployeeNum: null, ProvNum: 2 }, more });
+  await list();
+  await press("New Rx");
+  const edit = await filled("New Rx");
+  await click(await edit.findByRole("combobox", { name: "Drug" }));
+  await click(edit.getByRole("option", { name: /Sample rinse/ }));
+  expect(await edit.findByText(/is missing an RxNorm/)).toBeTruthy();
+  const link = edit.getByRole("link", { name: /Edit RxNorm in Rx Template/ });
+  expect([link.getAttribute("href"), link.getAttribute("target")]).toEqual(["/setup/chart/prescriptions", "_blank"]);
+});
+
 test("the monitoring service: its window first, one question at a click, and the address stays nowhere", async () => {
   const { opened, replace } = otherWindow();
   const { of } = open("/patients/912/prescriptions");

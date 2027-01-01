@@ -396,8 +396,18 @@ function Edit({
             The alerts of this template couldn't be read.
           </Bar>
         ) : null}
-        {isEhr && template && !rx && !template.RxCui && (
-          <Bar kind="warning">
+        {isEhr && template && !rx && !rxNormOf(template, templates) && (
+          <Bar
+            kind="warning"
+            actions={
+              // Beside this page, so that what is typed here stays.
+              rights.may("RxEdit") && (
+                <Link to="/setup/chart/prescriptions" target="_blank" rel="noopener">
+                  Edit RxNorm in Rx Template
+                </Link>
+              )
+            }
+          >
             The selected prescription is missing an RxNorm. Prescriptions without RxNorms cannot be exported in EHR
             documents.
           </Bar>
@@ -545,6 +555,10 @@ const blockedOf = (blocked: Parameters<typeof blockedText>[0]) => {
   const why = blockedText(blocked);
   return why ? { why } : {};
 };
+
+/** As the list has it now: the template may have got one since it was chosen. */
+const rxNormOf = (chosen: Template, templates: readonly Template[]) =>
+  (templates.find((one) => one.RxDefNum === chosen.RxDefNum) ?? chosen).RxCui;
 
 function hintOf(isStored: boolean, count: number, template: Template | null, isEhr: boolean): string | undefined {
   if (isStored) return undefined;
