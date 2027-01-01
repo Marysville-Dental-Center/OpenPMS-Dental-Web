@@ -1,0 +1,441 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.page {
+  /* What is only read out stands within it, and doesn't make the window longer */
+  position: relative;
+  padding: 0 var(--page-side) var(--space-4);
+}
+
+.parts {
+  display: grid;
+  grid-template-columns: 13.75rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+/* Beside the panel there is room for the tasks only; the lists stand above them, folded */
+.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---- The lists at the left ---- */
+
+.lists {
+  display: grid;
+  gap: 1px;
+  padding: var(--space-3) 0.375rem;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+}
+
+.heading {
+  display: block;
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  border-radius: var(--corner-field);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: var(--bold);
+  text-decoration: none;
+}
+
+.heading[aria-current] {
+  background: var(--accent-subtle);
+  color: var(--text-on-face);
+}
+
+.noList {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  padding: 0 var(--space-3);
+}
+
+.level {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.twig {
+  position: relative;
+}
+
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control);
+  padding: var(--space-1) var(--space-3) var(--space-1) calc(var(--space-3) + var(--depth, 0) * 1rem);
+  border-radius: var(--corner-field);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.listRow:hover {
+  background: var(--row-hover);
+}
+
+.listRow[aria-current] {
+  background: var(--accent-subtle);
+  color: var(--text-on-face);
+  font-weight: var(--bold);
+}
+
+.count {
+  color: var(--text-secondary);
+}
+
+.listName {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* In the place before the name, so that names stand below each other with and without it */
+.twist {
+  position: absolute;
+  top: 0;
+  left: calc(var(--depth) * 1rem - 0.5rem);
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: var(--control);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.twist svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.above > summary,
+.fold > summary {
+  display: list-item;
+  min-height: var(--control);
+  padding: calc((var(--control) - 1lh) / 2) var(--space-3);
+  border-radius: var(--corner-field);
+  cursor: pointer;
+}
+
+.fold > summary:hover {
+  background: var(--row-hover);
+}
+
+/* ---- The tasks ---- */
+
+.rows {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-3) 0.875rem;
+  border-left: 4px solid var(--priority, transparent);
+}
+
+.row + .row {
+  border-top: 1px solid var(--gridline);
+}
+
+.row:hover {
+  background-color: var(--row-hover);
+}
+
+.here,
+.here:hover {
+  background-color: var(--accent-subtle);
+}
+
+.tick {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0.125rem 0 0;
+  accent-color: var(--accent);
+}
+
+.ofList {
+  align-items: center;
+}
+
+.title {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.title:hover {
+  text-decoration: underline;
+}
+
+.new {
+  font-weight: var(--bold);
+}
+
+.done {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+
+.dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: 0.375rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.quiet {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin-top: 0.125rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.short {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.fewer {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.aside {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  max-width: 13rem;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1) var(--space-2);
+}
+
+.more {
+  flex: none;
+  margin: -0.375rem -0.5rem -0.375rem -0.25rem;
+}
+
+.foot {
+  padding: var(--space-2) 0;
+}
+
+/* ---- In a panel ---- */
+
+.about {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--corner-field);
+  background: var(--accent-subtle);
+}
+
+.about > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.notes {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notes > li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--stroke);
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.found mark {
+  background: transparent;
+  color: inherit;
+  font-weight: var(--bold);
+  text-decoration: underline;
+}
+
+/* ---- The page of one task ---- */
+
+.task {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 23.25rem;
+  align-items: start;
+  gap: var(--space-3) var(--space-4);
+}
+
+.column {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+@media (max-width: 62rem) {
+  .task {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A list within a panel */
+.choices {
+  display: flex;
+  height: 20rem;
+}
+
+.time {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ticks legend {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.blocks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blocks .blocks {
+  padding-left: var(--space-6);
+}
+
+/* The name of the open list, with those above it */
+.way {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-height: var(--control);
+  padding-bottom: var(--space-2);
+}
+
+.up {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.up::after {
+  margin-left: var(--space-2);
+  color: var(--text-secondary);
+  content: "/";
+}
+
+.picks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pick {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--corner-field);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pick:hover {
+  background: var(--row-hover);
+}
+
+.search {
+  display: grid;
+  grid-template-columns: 20rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.fields {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  background: var(--surface-raised);
+}
+
+@media (max-width: 62rem) {
+  .search {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

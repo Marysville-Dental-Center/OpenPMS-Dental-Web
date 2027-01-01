@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import * as book from "../src/modules/appointments/made-up/day.mjs";
 import { begin as beginBilling, lists as billingLists, Refusal } from "../src/modules/billing/made-up/billing.mjs";
+import * as taskLists from "../src/modules/tasks/made-up/tasks.mjs";
 import { withPeople } from "./people.mjs";
 import { displayReports } from "./reports.mjs";
 import { treatmentPlanAnswers } from "./treatment-plans.mjs";
@@ -61,11 +62,14 @@ const others = Array.from({ length: 400 }, (_, index) => {
 /** Beside many who only fill the lists, those whom every page knows. */
 const patients = withPeople(others, today);
 
+/** What the tasks ask for. */
+const ofTasks = ["TaskEdit", "TaskDelete", "TaskNoteEdit", "TaskListCreate"];
 const users = [
   {
     UserNum: 1,
     UserName: "Fran Dummy",
     has: [
+      ...ofTasks,
       "AppointmentsModule",
       "AppointmentEdit",
       "ApptConfirmStatusEdit",
@@ -94,6 +98,7 @@ const users = [
       "AppointmentResize",
       "TPModule",
       "ArchivedPatientSelect",
+      ...ofTasks,
     ],
   },
   { UserNum: 3, UserName: "No Rights", has: ["AppointmentsModule"] },
@@ -240,22 +245,46 @@ function placed({ one, refusal }, request) {
 }
 const gone = () => new Problem(404, "not_found", "No such appointment");
 
+const tasks = taskLists.makeTasks({ today, patients });
+/** As the routes below: a refusal is a Problem, and each save is told to everybody. */
+const taskRoutes = Object.fromEntries(
+  Object.entries(tasks.routes).map(([name, route]) => [
+    name,
+    ({ user: { UserNum } }, given, answer, request, number) => {
+      try {
+        const body = route(UserNum, given, number, request.headers["if-match"]);
+        const etag = tasks.etagOf(name, number);
+        if (etag) answer.setHeader("ETag", etag);
+        return body;
+      } catch (error) {
+        throw error.code ? new Problem(error.status, error.code, error.message, error.more) : error;
+      }
+    },
+  ]),
+);
+
 /** The view of the appointment book that each user had last. */
 const lastViews = new Map();
 const routes = {
+  ...taskRoutes,
   /** The lists of all made-up parts together. What only another part has is hidden where one chooses. */
   "GET /api/v1/referencedata": (session, { Lists = "" }) => {
     const [, others] = patterns.find(([one]) => one.test("GET /api/v1/referencedata"));
     const { Items } = others(session, new URLSearchParams({ Lists }));
+    const ofTasks = taskLists.referenceData(Lists.split(","));
     return {
       Items: book.referenceData(Lists.split(",")).map((one, at) => ({
         ...one,
+        // Of two rows for the same user the first counts.
         Rows: [
           ...one.Rows,
+          ...ofTasks[at].Rows,
           ...Items[at].Rows.map((row) => ({ IsHidden: one.Name === "Providers", ...row })),
           ...(billingLists[one.Name] ?? []),
           ...(one.Name === "DisplayReports" ? displayReports : []),
-        ],
+        ].filter(
+          (row, index, all) => !row.UserNum || all.findIndex(({ UserNum }) => UserNum === row.UserNum) === index,
+        ),
       })),
       ServerDateTime: new Date().toISOString(),
     };

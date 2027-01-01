@@ -3,10 +3,10 @@
 import { defsOf, isPrefOn } from "../../app/lists";
 import { nameOf } from "../../app/patient";
 import { fromArgb } from "../../ui/colors";
-import { monthName, shortDate } from "../../ui/dates";
+import { type Day, monthName, shortDate } from "../../ui/dates";
 import { type ListRow, type Note, type Practice, type Reference, type Tab, type TaskRow, userName } from "./answers";
 import { named } from "./names";
-import { dayAndTime, dayOf } from "./times";
+import { dayAndTime, dayOf, shortTime } from "./times";
 
 /** From this length on a collapsed row shows only the beginning. */
 const longest = 250;
@@ -44,7 +44,9 @@ export const listWords = ({ TaskList, Above, NewCount, IsArchived, IsBlocked }: 
 export interface NoteWords {
   number: number;
   author: string;
+  /** As short as it can be; `exact` has day and time. */
   time: string;
+  exact: string;
   text: string;
 }
 
@@ -57,6 +59,7 @@ export interface TaskWords {
   list: string;
   dated: string;
   time: string;
+  exact: string;
   /** "" where the text names the writer itself. */
   author: string;
   isDone: boolean;
@@ -79,12 +82,13 @@ export const noteWords = (
   { TaskNoteNum = 0, UserNum, DateTimeNote, Note = "" }: Note,
   users: Practice["Userods"],
   references: readonly Reference[],
-  how?: { isShort: boolean },
+  today: Day,
 ): NoteWords => ({
   number: TaskNoteNum,
   author: userName(users, UserNum),
-  time: dayAndTime(DateTimeNote),
-  text: named(Note, references, how).text,
+  time: shortTime(DateTimeNote, today),
+  exact: dayAndTime(DateTimeNote),
+  text: named(Note, references, { isShort: true }).text,
 });
 
 /** "Demo, Ines 1/12/2027 10:30 AM Crown, call before" */
@@ -105,7 +109,7 @@ export function taskWords(
   tab: Tab,
   { Prefs, Defs, Userods }: Pick<Practice, "Prefs" | "Defs" | "Userods">,
   references: readonly Reference[],
-  isOpen: boolean,
+  { today, isOpen }: { today: Day; isOpen: boolean },
 ): TaskWords {
   const { Task, TaskListDescript, IsUnread, HasAttachments, Notes, NoteCount } = row;
   const { Descript = "", DescriptOverride = "", DateType } = Task;
@@ -115,7 +119,7 @@ export function taskWords(
   const category = isPrefOn(Prefs, "TaskCategoryShow") ? defOf("TaskCategories", Task.Category) : undefined;
   const full = named(DescriptOverride || Descript, references, { isShort: true }).text;
   // Words of its own stand for the whole task, its notes too.
-  const notes = DescriptOverride ? [] : Notes.map((one) => noteWords(one, Userods, references, { isShort: true }));
+  const notes = DescriptOverride ? [] : Notes.map((one) => noteWords(one, Userods, references, today));
   const isCut = full.length > longest;
   return {
     number: Task.TaskNum ?? 0,
@@ -123,7 +127,8 @@ export function taskWords(
     about: aboutWords(row),
     list: ["New", "Open", "Patient"].includes(tab) ? (TaskListDescript ?? "") : "",
     dated: ["User", "Main", "Reminders"].includes(tab) ? datedFor(Task.DateTask, DateType) : "",
-    time: dayAndTime(Task.DateTimeEntry),
+    time: shortTime(Task.DateTimeEntry, today),
+    exact: dayAndTime(Task.DateTimeEntry),
     author: Descript.startsWith("==") ? "" : userName(Userods, Task.UserNum),
     isDone: Task.TaskStatus === "Done",
     done: Task.TaskStatus === "Done" ? shortDate(dayOf(Task.DateTimeFinished)) : "",
@@ -131,7 +136,8 @@ export function taskWords(
       Task.TaskStatus !== "Done" && (isPrefOn(Prefs, "TasksNewTrackedByUser") ? IsUnread : Task.TaskStatus === "New"),
     isReadOnly: Task.IsReadOnly === true,
     hasAttachments: HasAttachments,
-    priority: priority?.ItemName ?? "",
+    // The usual one says nothing.
+    priority: priority && priority.ItemValue !== "D" ? priority.ItemName : "",
     color: fromArgb(priority?.ItemColor ?? 0),
     category: category?.ItemName ?? "",
     categoryColor: fromArgb(category?.ItemColor ?? 0),

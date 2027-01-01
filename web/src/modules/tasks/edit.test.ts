@@ -8,6 +8,7 @@ import {
   copyText,
   draftOf,
   faultOf,
+  isUnchanged,
   newBody,
   prioritiesOf,
   replyTo,
@@ -17,7 +18,7 @@ import {
   withNew,
   withText,
 } from "./edit";
-import { editing, note, practice } from "./invented";
+import { editing, note, practice, task } from "./invented";
 import { dayAndTime } from "./times";
 
 const how = { isByUser: true, usesRepeating: false };
@@ -182,4 +183,10 @@ test("the text of Copy", () => {
   expect(copyText(data, "Demo, Ines", user, dayAndTime)).toBe(
     `Tasknum #900 - Patnum #7\r\n1/12/2027 8:55 AM - Demo, Ines - F. Draft - Ask about claim of 1/4/2027\r\n${"-".repeat(50)}\r\n==R. Muster - 1/12/2027 9:10 AM - Done so`,
   );
+});
+
+test("a version of its own after a note isn't somebody else's change", () => {
+  const shown = task({ SecDateTEdit: "2027-01-12T09:00:00-08:00" });
+  expect(isUnchanged(shown, { ...shown, SecDateTEdit: "2027-01-12T09:10:00-08:00" })).toBe(true);
+  expect(isUnchanged(shown, { ...shown, Descript: "Theirs" })).toBe(false);
 });

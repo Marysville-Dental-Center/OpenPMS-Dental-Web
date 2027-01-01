@@ -300,3 +300,23 @@ export function copyText(
     `\r\n${line}\r\n==${nameOf(UserNum)} - ${timeText(DateTimeNote)} - ${shown(Note)}`;
   return `${number}${patient}\r\n${first}${Notes.map(note).join("")}`;
 }
+
+/** An attachment is a text, or a document of the patient; its name is always needed. */
+export function attachmentFault({
+  description,
+  text,
+  hasDocument,
+}: {
+  description: string;
+  text: string;
+  hasDocument: boolean;
+}): string | null {
+  if (!description.trim()) return "Description field cannot be empty.";
+  return hasDocument || text.trim() ? null : "Text field cannot be empty if no document is linked.";
+}
+
+/** Whether a task is still as one has it before one, whatever its version says: a note of one's own may give it another. */
+export const isUnchanged = (shown: Task, now: Task): boolean =>
+  (Object.keys(shown) as (keyof Task)[]).every(
+    (name) => name === "SecDateTEdit" || !(name in now) || JSON.stringify(shown[name]) === JSON.stringify(now[name]),
+  );

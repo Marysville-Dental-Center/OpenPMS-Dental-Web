@@ -6,7 +6,7 @@ import { aboutWords, earlierNotes, findLists, listWords, shownOf, taskWords } fr
 
 const ines = { IsGone: false, PatNum: 7, LName: "Demo", FName: "Ines", Preferred: "", MiddleI: "" };
 const words = (task: Task, more: Partial<TaskRow> = {}, isOpen = false) =>
-  taskWords(taskRow(task, more), "Main", practice, [], isOpen);
+  taskWords(taskRow(task, more), "Main", practice, [], { today: "2027-01-13", isOpen });
 
 test("a list", () => {
   const row = listRow(
@@ -49,7 +49,8 @@ test("whom a task is about", () => {
 test("a task", () => {
   expect(words({ PriorityDefNum: 11 }, { IsUnread: true })).toMatchObject({
     author: "F. Draft",
-    time: "1/12/2027 8:55 AM",
+    time: "Yesterday",
+    exact: "1/12/2027 8:55 AM",
     priority: "Urgent",
     color: "#ff0000",
     category: "",
@@ -66,7 +67,9 @@ test("a task", () => {
   // The text names the writer itself.
   expect(words({ Descript: "==R. Muster: call" }).author).toBe("");
   const shared = withPrefs({ TaskCategoryShow: "1" });
-  expect(taskWords(taskRow({ TaskStatus: "New", Category: 21 }), "New", shared, [], false)).toMatchObject({
+  expect(
+    taskWords(taskRow({ TaskStatus: "New", Category: 21 }), "New", shared, [], { today: "2027-01-12", isOpen: false }),
+  ).toMatchObject({
     isNew: true,
     category: "Laboratory",
     list: "Inbox of R. Muster",
@@ -78,7 +81,9 @@ test("a collapsed row shows the beginning and the last note", () => {
   const Notes = [note(1, 2, "First"), note(2, 1, "Second")];
   const closed = words({ Descript: long }, { Notes, NoteCount: 5 });
   expect(closed.text).toBe(`${"a".repeat(250)}(...)`);
-  expect(closed.notes).toEqual([{ number: 2, author: "R. Muster", time: "1/12/2027 9:10 AM", text: "Second" }]);
+  expect(closed.notes).toEqual([
+    { number: 2, author: "R. Muster", time: "Yesterday", exact: "1/12/2027 9:10 AM", text: "Second" },
+  ]);
   expect(closed).toMatchObject({ isLong: true, noteCount: 5 });
   const open = words({ Descript: long }, { Notes, NoteCount: 5 }, true);
   expect(open.text).toBe(long);
