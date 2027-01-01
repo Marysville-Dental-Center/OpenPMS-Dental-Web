@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 620" width="1280" height="620" font-family="Segoe UI, Arial, sans-serif" role="img">
+<title>Wireframe: a claim as one page with sections</title>
+<rect x="0" y="0" width="1280" height="620" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+<rect x="0" y="0" width="1280" height="44" rx="0" fill="#f1f5f9" stroke="#cbd5e1"/>
+<rect x="12" y="9" width="300" height="26" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+<text x="22" y="27" xml:space="preserve" font-size="13" fill="#1f2937" font-weight="600" text-anchor="start">Sample, Anna  ·  41  ·  #912</text>
+<text x="304" y="27" xml:space="preserve" font-size="11" fill="#6b7280" text-anchor="end">Follows</text>
+<rect x="320" y="9" width="104" height="26" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+<text x="372.0" y="26" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="middle">Select Patient</text>
+<rect x="440" y="9" width="250" height="26" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+<text x="450" y="27" xml:space="preserve" font-size="12" fill="#6b7280" text-anchor="start">Patients, pages, settings</text>
+<text x="682" y="27" xml:space="preserve" font-size="11" fill="#6b7280" text-anchor="end">Ctrl+K</text>
+<text x="716" y="27" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="start">Setup</text>
+<text x="774" y="27" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="start">Lists</text>
+<text x="832" y="27" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="start">Reports</text>
+<text x="890" y="27" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="start">Tools</text>
+<text x="948" y="27" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="start">Help</text>
+<text x="1266" y="27" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="end">Tasks 3   Alerts 1   Jordan</text>
+<rect x="0" y="44" width="104" height="576" rx="0" fill="#f1f5f9" stroke="#cbd5e1"/>
+<text x="52" y="76" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="middle">Appointments</text>
+<text x="52" y="116" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="middle">Family</text>
+<rect x="6" y="136" width="92" height="32" rx="4" fill="#dbeafe" stroke="#93c5fd"/>
+<text x="52" y="156" xml:space="preserve" font-size="11" fill="#1f2937" font-weight="600" text-anchor="middle">Account</text>
+<text x="52" y="196" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="middle">Treatment Plan</text>
+<text x="52" y="236" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="middle">Chart</text>
+<text x="52" y="276" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="middle">Imaging</text>
+<text x="52" y="316" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="middle">Manage</text>
+<text x="120" y="72" xml:space="preserve" font-size="12" fill="#1d4ed8" text-anchor="start">Account  /  Claim 4471</text>
+<text x="120" y="100" xml:space="preserve" font-size="18" fill="#1f2937" font-weight="600" text-anchor="start">Claim 4471, primary, January 12, 2027</text>
+<text x="120" y="120" xml:space="preserve" font-size="12" fill="#6b7280" text-anchor="start">Example Dental Plan   ·   1,240.00   ·   Not sent</text>
+<rect x="1016" y="76" width="76" height="26" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+<text x="1054.0" y="93" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="middle">Preview</text>
+<rect x="1100" y="76" width="76" height="26" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+<text x="1138.0" y="93" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="middle">Print</text>
+<rect x="1184" y="76" width="80" height="26" rx="4" fill="#1d4ed8" stroke="#1d4ed8"/>
+<text x="1224.0" y="93" xml:space="preserve" font-size="12" fill="#ffffff" font-weight="600" text-anchor="middle">Send</text>
+<rect x="120" y="134" width="1144" height="34" rx="4" fill="#fef3c7" stroke="#f59e0b"/>
+<text x="132" y="156" xml:space="preserve" font-size="13" fill="#92400e" text-anchor="start">1 thing is missing before this can go: the date of the previous crown on #3.   Go to the field</text>
+<text x="132" y="204" xml:space="preserve" font-size="13" fill="#1f2937" text-anchor="start">Overview</text>
+<text x="270" y="204" xml:space="preserve" font-size="12" fill="#6b7280" text-anchor="end"></text>
+<rect x="120" y="218" width="160" height="30" rx="4" fill="#dbeafe" stroke="#93c5fd"/>
+<text x="132" y="238" xml:space="preserve" font-size="13" fill="#1f2937" font-weight="600" text-anchor="start">Procedures</text>
+<text x="270" y="238" xml:space="preserve" font-size="12" fill="#6b7280" text-anchor="end">1</text>
+<text x="132" y="272" xml:space="preserve" font-size="13" fill="#1f2937" text-anchor="start">Payments</text>
+<text x="270" y="272" xml:space="preserve" font-size="12" fill="#6b7280" text-anchor="end">0</text>
+<text x="132" y="306" xml:space="preserve" font-size="13" fill="#1f2937" text-anchor="start">Attachments</text>
+<text x="270" y="306" xml:space="preserve" font-size="12" fill="#6b7280" text-anchor="end">2</text>
+<text x="132" y="340" xml:space="preserve" font-size="13" fill="#1f2937" text-anchor="start">Providers</text>
+<text x="270" y="340" xml:space="preserve" font-size="12" fill="#6b7280" text-anchor="end"></text>
+<text x="132" y="374" xml:space="preserve" font-size="13" fill="#1f2937" text-anchor="start">Status history</text>
+<text x="270" y="374" xml:space="preserve" font-size="12" fill="#6b7280" text-anchor="end">3</text>
+<text x="132" y="408" xml:space="preserve" font-size="13" fill="#1f2937" text-anchor="start">Forms and notes</text>
+<text x="270" y="408" xml:space="preserve" font-size="12" fill="#6b7280" text-anchor="end"></text>
+<text x="132" y="452" xml:space="preserve" font-size="11" fill="#6b7280" text-anchor="start">In the Windows app:</text>
+<text x="132" y="468" xml:space="preserve" font-size="11" fill="#6b7280" text-anchor="start">Edit Claim and the</text>
+<text x="132" y="484" xml:space="preserve" font-size="11" fill="#6b7280" text-anchor="start">windows behind it</text>
+<rect x="296" y="184" width="968" height="190" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+<text x="312" y="208" xml:space="preserve" font-size="15" fill="#1f2937" font-weight="600" text-anchor="start">Procedures</text>
+<text x="312" y="234" xml:space="preserve" font-size="12" fill="#6b7280" text-anchor="start">Date</text>
+<text x="400" y="234" xml:space="preserve" font-size="12" fill="#6b7280" text-anchor="start">Tooth</text>
+<text x="460" y="234" xml:space="preserve" font-size="12" fill="#6b7280" text-anchor="start">Procedure</text>
+<text x="760" y="234" xml:space="preserve" font-size="12" fill="#6b7280" text-anchor="start">Fee</text>
+<text x="850" y="234" xml:space="preserve" font-size="12" fill="#6b7280" text-anchor="start">Estimate</text>
+<text x="940" y="234" xml:space="preserve" font-size="12" fill="#6b7280" text-anchor="start">Write-off</text>
+<text x="1030" y="234" xml:space="preserve" font-size="12" fill="#6b7280" text-anchor="start">Paid</text>
+<text x="1110" y="234" xml:space="preserve" font-size="12" fill="#6b7280" text-anchor="start">Patient</text>
+<line x1="312" y1="242" x2="1248" y2="242" stroke="#cbd5e1"/>
+<text x="312" y="264" xml:space="preserve" font-size="13" fill="#1f2937" text-anchor="start">1/12/2027</text>
+<text x="400" y="264" xml:space="preserve" font-size="13" fill="#1f2937" text-anchor="start">3</text>
+<text x="460" y="264" xml:space="preserve" font-size="13" fill="#1f2937" text-anchor="start">Crown, porcelain</text>
+<text x="760" y="264" xml:space="preserve" font-size="13" fill="#1f2937" text-anchor="start">1,240.00</text>
+<text x="850" y="264" xml:space="preserve" font-size="13" fill="#1f2937" text-anchor="start">620.00</text>
+<text x="940" y="264" xml:space="preserve" font-size="13" fill="#1f2937" text-anchor="start">140.00</text>
+<text x="1030" y="264" xml:space="preserve" font-size="13" fill="#1f2937" text-anchor="start"></text>
+<text x="1110" y="264" xml:space="preserve" font-size="13" fill="#1f2937" text-anchor="start">480.00</text>
+<rect x="312" y="276" width="936" height="84" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+<text x="324" y="296" xml:space="preserve" font-size="12" fill="#1f2937" font-weight="600" text-anchor="start">Opened in place: estimate and overrides</text>
+<text x="324" y="318" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="start">Covered 50 %     Deductible 0.00     Override  [          ]     Previous crown  [  date missing  ]</text>
+<text x="324" y="342" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="start">Initial placement  ( )     Replacement  (x)</text>
+<rect x="296" y="388" width="476" height="212" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+<text x="312" y="412" xml:space="preserve" font-size="15" fill="#1f2937" font-weight="600" text-anchor="start">Attachments</text>
+<rect x="312" y="426" width="138" height="96" rx="4" fill="#e2e8f0" stroke="#cbd5e1"/>
+<text x="381" y="542" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="middle">X-ray #3, 1/5/2027</text>
+<rect x="462" y="426" width="138" height="96" rx="4" fill="#e2e8f0" stroke="#cbd5e1"/>
+<text x="531" y="542" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="middle">Photo, 1/12/2027</text>
+<rect x="612" y="426" width="138" height="96" rx="4" fill="#ffffff" stroke="#94a3b8" stroke-dasharray="5 4"/>
+<text x="681" y="478" xml:space="preserve" font-size="12" fill="#6b7280" text-anchor="middle">Drop or paste</text>
+<rect x="788" y="388" width="476" height="212" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+<text x="804" y="412" xml:space="preserve" font-size="15" fill="#1f2937" font-weight="600" text-anchor="start">Status history</text>
+<text x="804" y="438" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="start">1/12  2:10 PM   Made from the account</text>
+<text x="804" y="460" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="start">1/12  2:10 PM   Checked: 1 thing missing</text>
+<text x="804" y="482" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="start">Waiting to be sent</text>
+<text x="804" y="540" xml:space="preserve" font-size="12" fill="#1d4ed8" text-anchor="start">See also:  Account   Insurance plan   Patient&#x27;s insurance</text>
+</svg>

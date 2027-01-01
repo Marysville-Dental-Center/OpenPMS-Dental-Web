@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" font-family="Segoe UI, Arial, sans-serif" role="img">
+<title>Wireframe: the appointment book with the panel of one appointment</title>
+<rect x="0" y="0" width="1280" height="640" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+<rect x="0" y="0" width="1280" height="44" rx="0" fill="#f1f5f9" stroke="#cbd5e1"/>
+<rect x="12" y="9" width="300" height="26" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+<text x="22" y="27" xml:space="preserve" font-size="13" fill="#1f2937" font-weight="600" text-anchor="start">Sample, Anna  ·  41  ·  #912</text>
+<text x="304" y="27" xml:space="preserve" font-size="11" fill="#6b7280" text-anchor="end">Follows</text>
+<rect x="320" y="9" width="104" height="26" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+<text x="372.0" y="26" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="middle">Select Patient</text>
+<rect x="440" y="9" width="250" height="26" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+<text x="450" y="27" xml:space="preserve" font-size="12" fill="#6b7280" text-anchor="start">Patients, pages, settings</text>
+<text x="682" y="27" xml:space="preserve" font-size="11" fill="#6b7280" text-anchor="end">Ctrl+K</text>
+<text x="716" y="27" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="start">Setup</text>
+<text x="774" y="27" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="start">Lists</text>
+<text x="832" y="27" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="start">Reports</text>
+<text x="890" y="27" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="start">Tools</text>
+<text x="948" y="27" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="start">Help</text>
+<text x="1266" y="27" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="end">Tasks 3   Alerts 1   Jordan</text>
+<rect x="0" y="44" width="104" height="596" rx="0" fill="#f1f5f9" stroke="#cbd5e1"/>
+<rect x="6" y="56" width="92" height="32" rx="4" fill="#dbeafe" stroke="#93c5fd"/>
+<text x="52" y="76" xml:space="preserve" font-size="11" fill="#1f2937" font-weight="600" text-anchor="middle">Appointments</text>
+<text x="52" y="116" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="middle">Family</text>
+<text x="52" y="156" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="middle">Account</text>
+<text x="52" y="196" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="middle">Treatment Plan</text>
+<text x="52" y="236" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="middle">Chart</text>
+<text x="52" y="276" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="middle">Imaging</text>
+<text x="52" y="316" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="middle">Manage</text>
+<rect x="116" y="54" width="26" height="26" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+<text x="129.0" y="71" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="middle">&lt;</text>
+<rect x="146" y="54" width="56" height="26" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+<text x="174.0" y="71" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="middle">Today</text>
+<rect x="206" y="54" width="26" height="26" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+<text x="219.0" y="71" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="middle">&gt;</text>
+<rect x="250" y="54" width="44" height="26" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+<text x="272.0" y="71" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="middle">Day</text>
+<rect x="298" y="54" width="50" height="26" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+<text x="323.0" y="71" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="middle">Week</text>
+<text x="366" y="72" xml:space="preserve" font-size="15" fill="#1f2937" font-weight="600" text-anchor="start">Tuesday, January 12, 2027</text>
+<rect x="584" y="54" width="116" height="26" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+<text x="642.0" y="71" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="middle">View: Front (F1)</text>
+<rect x="708" y="54" width="92" height="26" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+<text x="754.0" y="71" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="middle">Find a time</text>
+<rect x="808" y="54" width="60" height="26" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+<text x="838.0" y="71" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="middle">Print</text>
+<rect x="152" y="92" width="180" height="24" rx="0" fill="#f1f5f9" stroke="#cbd5e1"/>
+<text x="242.0" y="108" xml:space="preserve" font-size="12" fill="#1f2937" font-weight="600" text-anchor="middle">Op 1  Dr. Gray</text>
+<rect x="152" y="116" width="180" height="480" rx="0" fill="#ffffff" stroke="#cbd5e1"/>
+<rect x="332" y="92" width="180" height="24" rx="0" fill="#f1f5f9" stroke="#cbd5e1"/>
+<text x="422.0" y="108" xml:space="preserve" font-size="12" fill="#1f2937" font-weight="600" text-anchor="middle">Op 2  Dr. Gray</text>
+<rect x="332" y="116" width="180" height="480" rx="0" fill="#ffffff" stroke="#cbd5e1"/>
+<rect x="512" y="92" width="180" height="24" rx="0" fill="#f1f5f9" stroke="#cbd5e1"/>
+<text x="602.0" y="108" xml:space="preserve" font-size="12" fill="#1f2937" font-weight="600" text-anchor="middle">Hyg 1  Riley</text>
+<rect x="512" y="116" width="180" height="480" rx="0" fill="#ffffff" stroke="#cbd5e1"/>
+<rect x="692" y="92" width="180" height="24" rx="0" fill="#f1f5f9" stroke="#cbd5e1"/>
+<text x="782.0" y="108" xml:space="preserve" font-size="12" fill="#1f2937" font-weight="600" text-anchor="middle">Hyg 2  Sam</text>
+<rect x="692" y="116" width="180" height="480" rx="0" fill="#ffffff" stroke="#cbd5e1"/>
+<text x="146" y="129" xml:space="preserve" font-size="11" fill="#6b7280" text-anchor="end">8:00</text>
+<line x1="152" y1="116" x2="872" y2="116" stroke="#e2e8f0"/>
+<line x1="152" y1="146" x2="872" y2="146" stroke="#e2e8f0"/>
+<text x="146" y="189" xml:space="preserve" font-size="11" fill="#6b7280" text-anchor="end">9:00</text>
+<line x1="152" y1="176" x2="872" y2="176" stroke="#e2e8f0"/>
+<line x1="152" y1="206" x2="872" y2="206" stroke="#e2e8f0"/>
+<text x="146" y="249" xml:space="preserve" font-size="11" fill="#6b7280" text-anchor="end">10:00</text>
+<line x1="152" y1="236" x2="872" y2="236" stroke="#e2e8f0"/>
+<line x1="152" y1="266" x2="872" y2="266" stroke="#e2e8f0"/>
+<text x="146" y="309" xml:space="preserve" font-size="11" fill="#6b7280" text-anchor="end">11:00</text>
+<line x1="152" y1="296" x2="872" y2="296" stroke="#e2e8f0"/>
+<line x1="152" y1="326" x2="872" y2="326" stroke="#e2e8f0"/>
+<text x="146" y="369" xml:space="preserve" font-size="11" fill="#6b7280" text-anchor="end">12:00</text>
+<line x1="152" y1="356" x2="872" y2="356" stroke="#e2e8f0"/>
+<line x1="152" y1="386" x2="872" y2="386" stroke="#e2e8f0"/>
+<text x="146" y="429" xml:space="preserve" font-size="11" fill="#6b7280" text-anchor="end">1:00</text>
+<line x1="152" y1="416" x2="872" y2="416" stroke="#e2e8f0"/>
+<line x1="152" y1="446" x2="872" y2="446" stroke="#e2e8f0"/>
+<text x="146" y="489" xml:space="preserve" font-size="11" fill="#6b7280" text-anchor="end">2:00</text>
+<line x1="152" y1="476" x2="872" y2="476" stroke="#e2e8f0"/>
+<line x1="152" y1="506" x2="872" y2="506" stroke="#e2e8f0"/>
+<text x="146" y="549" xml:space="preserve" font-size="11" fill="#6b7280" text-anchor="end">3:00</text>
+<line x1="152" y1="536" x2="872" y2="536" stroke="#e2e8f0"/>
+<line x1="152" y1="566" x2="872" y2="566" stroke="#e2e8f0"/>
+<rect x="155" y="118" width="174" height="86" rx="4" fill="#fde68a" stroke="#1d4ed8"/>
+<text x="162" y="134" xml:space="preserve" font-size="11" fill="#1f2937" font-weight="600" text-anchor="start">Sample, Anna</text>
+<text x="162" y="149" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="start">Crown prep #3</text>
+<text x="162" y="164" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="start">Here 7:52</text>
+<text x="162" y="179" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="start">Production 1,240</text>
+<rect x="155" y="238" width="174" height="56" rx="4" fill="#bbf7d0" stroke="#64748b"/>
+<text x="162" y="254" xml:space="preserve" font-size="11" fill="#1f2937" font-weight="600" text-anchor="start">Example, Ben</text>
+<text x="162" y="269" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="start">Filling #14 MO</text>
+<rect x="335" y="148" width="174" height="56" rx="4" fill="#bfdbfe" stroke="#64748b"/>
+<text x="342" y="164" xml:space="preserve" font-size="11" fill="#1f2937" font-weight="600" text-anchor="start">Test, Carla</text>
+<text x="342" y="179" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="start">Exam, new patient</text>
+<rect x="335" y="268" width="174" height="116" rx="4" fill="#bbf7d0" stroke="#64748b"/>
+<text x="342" y="284" xml:space="preserve" font-size="11" fill="#1f2937" font-weight="600" text-anchor="start">Muster, Dan</text>
+<text x="342" y="299" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="start">Root canal #30</text>
+<text x="342" y="314" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="start">Confirmed</text>
+<rect x="515" y="118" width="174" height="56" rx="4" fill="#bbf7d0" stroke="#64748b"/>
+<text x="522" y="134" xml:space="preserve" font-size="11" fill="#1f2937" font-weight="600" text-anchor="start">Demo, Eva</text>
+<text x="522" y="149" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="start">Cleaning</text>
+<rect x="515" y="178" width="174" height="56" rx="4" fill="#e9d5ff" stroke="#64748b"/>
+<text x="522" y="194" xml:space="preserve" font-size="11" fill="#1f2937" font-weight="600" text-anchor="start">Trial, Finn</text>
+<text x="522" y="209" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="start">Perio maintenance</text>
+<rect x="695" y="148" width="174" height="56" rx="4" fill="#bbf7d0" stroke="#64748b"/>
+<text x="702" y="164" xml:space="preserve" font-size="11" fill="#1f2937" font-weight="600" text-anchor="start">Model, Gina</text>
+<text x="702" y="179" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="start">Cleaning, child</text>
+<rect x="695" y="358" width="174" height="56" rx="4" fill="#e5e7eb" stroke="#64748b" stroke-dasharray="5 4"/>
+<text x="702" y="374" xml:space="preserve" font-size="11" fill="#1f2937" font-weight="600" text-anchor="start">Lunch</text>
+<text x="702" y="389" xml:space="preserve" font-size="11" fill="#1f2937" text-anchor="start">Blockout</text>
+<rect x="884" y="44" width="396" height="596" rx="0" fill="#ffffff" stroke="#94a3b8"/>
+<text x="900" y="72" xml:space="preserve" font-size="16" fill="#1f2937" font-weight="600" text-anchor="start">Sample, Anna</text>
+<text x="900" y="92" xml:space="preserve" font-size="12" fill="#6b7280" text-anchor="start">8:00 to 9:30, Op 1, Dr. Gray</text>
+<text x="1264" y="72" xml:space="preserve" font-size="12" fill="#1d4ed8" text-anchor="end">Open as page    x</text>
+<rect x="900" y="106" width="86" height="26" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+<text x="943.0" y="123" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="middle">Confirmed</text>
+<rect x="992" y="106" width="86" height="26" rx="4" fill="#1d4ed8" stroke="#1d4ed8"/>
+<text x="1035.0" y="123" xml:space="preserve" font-size="12" fill="#ffffff" font-weight="600" text-anchor="middle">Arrived</text>
+<rect x="1084" y="106" width="86" height="26" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+<text x="1127.0" y="123" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="middle">In chair</text>
+<rect x="1176" y="106" width="86" height="26" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+<text x="1219.0" y="123" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="middle">Checked out</text>
+<text x="900" y="152" xml:space="preserve" font-size="13" fill="#1f2937" font-weight="600" text-anchor="start">Needs attention</text>
+<text x="900" y="172" xml:space="preserve" font-size="12" fill="#b45309" text-anchor="start">Medical history is 14 months old     Send form</text>
+<text x="900" y="191" xml:space="preserve" font-size="12" fill="#b45309" text-anchor="start">Balance 86.00 from November     Payment</text>
+<line x1="900" y1="214" x2="1264" y2="214" stroke="#cbd5e1"/>
+<text x="900" y="234" xml:space="preserve" font-size="13" fill="#1f2937" font-weight="600" text-anchor="start">Procedures</text>
+<text x="900" y="254" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="start">#3  Crown prep     1,240.00</text>
+<text x="900" y="273" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="start">Add from treatment plan (2 planned)</text>
+<line x1="900" y1="296" x2="1264" y2="296" stroke="#cbd5e1"/>
+<text x="900" y="316" xml:space="preserve" font-size="13" fill="#1f2937" font-weight="600" text-anchor="start">Insurance</text>
+<text x="900" y="336" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="start">Checked today, 1,100.00 left this year</text>
+<line x1="900" y1="359" x2="1264" y2="359" stroke="#cbd5e1"/>
+<text x="900" y="379" xml:space="preserve" font-size="13" fill="#1f2937" font-weight="600" text-anchor="start">Lab</text>
+<text x="900" y="399" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="start">Crown from the laboratory, due January 20</text>
+<line x1="900" y1="422" x2="1264" y2="422" stroke="#cbd5e1"/>
+<text x="900" y="442" xml:space="preserve" font-size="13" fill="#1f2937" font-weight="600" text-anchor="start">Note</text>
+<text x="900" y="462" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="start">Prefers mornings. Bring the shade guide.</text>
+<line x1="900" y1="485" x2="1264" y2="485" stroke="#cbd5e1"/>
+<text x="900" y="560" xml:space="preserve" font-size="12" fill="#1d4ed8" text-anchor="start">Go to:  Chart   Account   Family   Images</text>
+<rect x="900" y="594" width="80" height="26" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+<text x="940.0" y="611" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="middle">Break</text>
+<rect x="988" y="594" width="92" height="26" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+<text x="1034.0" y="611" xml:space="preserve" font-size="12" fill="#1f2937" text-anchor="middle">Pinboard (P)</text>
+<rect x="1190" y="594" width="74" height="26" rx="4" fill="#1d4ed8" stroke="#1d4ed8"/>
+<text x="1227.0" y="611" xml:space="preserve" font-size="12" fill="#ffffff" font-weight="600" text-anchor="middle">Save</text>
+</svg>

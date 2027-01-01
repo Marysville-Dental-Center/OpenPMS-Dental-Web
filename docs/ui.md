@@ -1,0 +1,308 @@
+# How the web app looks and works
+
+**What this is.** The interaction design of the Open PMS web app: how one moves around, finds things, works with lists, the appointment book
+and the chart, and how somebody who knows Open Dental feels at home. How it is built is in [design.md](design.md). Every window with its new
+place is in [parity.md](parity.md).
+
+**Status.** Design, 2026-12-31. Nothing is built. All names and numbers in the pictures are invented.
+
+## Contents
+
+1. [The leading idea](#the-leading-idea)
+2. [The frame](#the-frame)
+3. [Finding things](#finding-things)
+4. [Pages, panels, dialogs](#pages-panels-dialogs)
+5. [Addresses](#addresses)
+6. [Several windows and monitors](#several-windows-and-monitors)
+7. [The appointment book](#the-appointment-book)
+8. [The chart](#the-chart)
+9. [Lists and tables](#lists-and-tables)
+10. [Keyboard](#keyboard)
+11. [Five everyday tasks](#five-everyday-tasks)
+12. [Where the web way differs most](#where-the-web-way-differs-most)
+13. [For someone who comes from Open Dental](#for-someone-who-comes-from-open-dental)
+14. [On a tablet](#on-a-tablet)
+
+## The leading idea
+
+The owner, 2026-12-31: *"It shouldn't just copy the windows screens as-is. It should navigates like a web app, but somebody familiar with od
+can still easily find things and low learning curve."* ("od" is Open Dental.)
+
+| It is a web app | It is familiar |
+|---|---|
+| Every patient, appointment, claim and report has an address. Back, forward, tabs and bookmarks work | The modules have their names and their order: Appointments, Family, Account, Treatment Plan, Chart, Imaging, Manage |
+| Pages and side panels, edited in place. Few windows on top of windows | Open Dental's words: Account, Chart, Treatment Plan, Recall, Claim, Adjustment, Pinboard, Operatory |
+| One search for patients, pages, settings and reports | The same colors and statuses in the appointment book, the same drawing of teeth |
+| Links from each record to the ones it belongs to | The selected patient stays selected from module to module |
+| Lists remember how somebody likes them | The same menus (Setup, Lists, Reports, Tools) with the same order inside |
+
+**When the two pull apart:** the place and the word stay as in Open Dental; the way of working becomes the web's.
+
+## The frame
+
+![The appointment book in its frame, with the panel of one appointment](images/wire-appointments.svg)
+
+| Part | What |
+|---|---|
+| **Top bar** | The selected patient (name, age, picture, balance mark, alerts), **Select Patient**, search, menus, tasks, alerts, the signed-in person |
+| **Module bar, left** | The seven modules, then CRM where a practice uses it. Can be narrowed to icons |
+| **Page** | One module or record. Its own toolbar stands where the Windows app has it, with the same names |
+| **Side panel, right** | What one does *to* the thing on the page: an appointment, a payment, a commlog. The page stays in view and alive |
+| **Menus** | Setup, Lists, Reports, Tools, Help. Each opens a page with sections and a filter, not a cascade |
+
+The bar with the patient looks the same on every page, so one always sees whose record it is.
+
+### The patient
+
+- **Select Patient** opens with `Ctrl+P` or `F2` as a panel, with the cursor in the field. One types part of a name, a birth date, a phone
+  number, a patient number or a claim number in one field. The fields of the old window (Last Name, First Name, Phone, Address and so on) open
+  below with **More fields**. Arrow keys and Enter choose.
+- Recent patients and the family stand first. Patients of today's schedule are marked.
+- **Changing the module keeps the patient.** From `/patients/912/account`, a click on Chart leads to `/patients/912/chart`.
+- **Popups, restrictions and alerts** show as a bar under the patient, and as a question before the first thing one does where the practice
+  set it so.
+
+## Finding things
+
+One search, `Ctrl+K`, from everywhere.
+
+| One types | One gets |
+|---|---|
+| `samp` | Patients whose name fits, and pages with that word |
+| `operatories` | *Setup > Appointments > Operatories*, and a line with its old menu path |
+| `edit claim` | "Claims are pages now. Open one from the Account, or from Insurance > Claims", with both links |
+| `aging` | The Aging report, and Tools > Aging |
+| `claim 4471` | That claim |
+
+**How old names keep working.** The tables behind [parity.md](parity.md) have the old menu path and the old window title of every place. The
+search reads the same tables. So whatever somebody remembers from Open Dental leads to the new place.
+
+**Where was this?** Each page has in its **?** menu: what it was called in the Windows app, where it was opened, what moved, and its keys.
+During the first weeks a practice can show this as a line at the top of each page; each person can turn it off.
+
+**Saved lists.** Each list (Recall, Claims, Tasks, a report) keeps its filters in the address and can be saved under a name: "My recalls, over 6
+months". Saved lists stand at the top of their module. A bookmark in the browser works as well.
+
+## Pages, panels, dialogs
+
+![A claim as one page with sections](images/wire-claim.svg)
+
+In the Windows app a window opens on a window on a window: Account, Edit Claim, the procedure's estimate, its override, and back. Here:
+
+| Form | For | Examples |
+|---|---|---|
+| **Page** | A record people come back to, send a link to, or need the whole width for | Claim, Insurance plan, Chart, Report |
+| **Section of a page** | What used to be a window opened from that record only | Claim > Payments, Claim > Attachments, Family > Referrals |
+| **Side panel** | A short task during which the page must stay visible | Appointment, Payment, Adjustment, Commlog, Task |
+| **In place** | One or a few values | A status, a note, a due date, a row of a setup list |
+| **Dialog** | A question before something that can't be undone, or that needs an answer now | Delete, Break appointment |
+
+**Rules**
+
+1. Never two panels on top of each other. A panel can turn into its page (**Open as page**), and a page has one panel at most.
+2. A dialog never opens another dialog.
+3. **Save** is at the same place everywhere: top right of a page, bottom right of a panel, and `Ctrl+S`. A status is saved at once, with
+   **Undo** for ten seconds where the API can take it back.
+4. Leaving with unsaved text asks once. Typed text survives a lost connection and a log-off ([design.md](design.md#3-sign-in-and-sessions)).
+5. What belongs together is on one page with sections. A list of sections at the left shows what is filled and what is missing.
+
+How many windows became how many places is counted in [parity.md](parity.md#totals).
+
+## Addresses
+
+| Address | What |
+|---|---|
+| `/appointments/book?date=2027-01-12&view=3` | A day in one view |
+| `/patients/912/account` | A patient's Account |
+| `/claims/4471` | A claim |
+| `/reports/aging?asOf=2026-12-31` | A report with its choices. A heavy one runs when **Run** is pressed |
+| `/setup/appointments/operatories` | A setting |
+
+- Numbers only, never a name. An address is of no use without signing in and the right to the record.
+- **Back** goes to where one was, with the same scroll position and filter. Closing a panel is not a step; opening a page is.
+- `Ctrl`+click or the middle button opens a second tab, as everywhere on the web.
+- Somebody without the right gets a page that says which permission is needed.
+
+## Several windows and monitors
+
+| | How |
+|---|---|
+| Two modules side by side | The module's **...** menu: **Show on the right side**. Which module stands beside which is remembered for each person |
+| A module on the second monitor | **Open in its own window**, or drag the tab out |
+| Who follows whom | A window shows **Follows** or **Stays on this patient** in its patient bar. One opened from the menu follows the selected patient; one opened with `Ctrl`+click stays |
+| Not mistaking the patient | A window that stays has a colored bar with a pin. Each window always shows name, age and picture |
+| An X-ray full screen on the other monitor | The viewer's **Show on second monitor** |
+
+Following works among the windows of one browser on one computer. The Windows app and the web app don't follow each other.
+
+## The appointment book
+
+What stays: columns by operatory or provider, time down the side, the practice's views, colors and lines on an appointment, blockouts,
+production, the pinboard, the waiting room, the day's notes.
+
+| To do | How | In the Windows app |
+|---|---|---|
+| Look at another day | The buttons for day, week and month, the small calendar, arrow keys, `T` for today | The same buttons |
+| Look at an appointment | Click: the panel opens with procedures, balance, insurance, forms, alerts | Click selects; the rest is in other modules |
+| Change a status | Click in the panel, or right-click | The list at the right |
+| Move | Drag. The box shows time and operatory while moving. Or `M`, arrow keys, Enter | Drag |
+| Longer, shorter | Drag the lower edge, or `+` and `-` | Drag |
+| Move to another week | Drag onto **Pinboard**, or `P`; go there; drop | The same |
+| Make a new one | Click on a free time, or **Schedule** from Treatment Plan, Recall, Chart | Make Appt |
+| Find a time | **Find a time** beside the book; openings are marked in the book itself | Search |
+| On a tablet | Tap; long press and move; the panel comes from below | |
+
+**Unasked news** (a colleague moves something) slides into place. What somebody holds with the mouse at that moment isn't moved.
+
+**No right to move?** The cursor says so before one drags, not after.
+
+## The chart
+
+- The same parts in the same places: tooth chart top left, progress notes below, entering treatment at the right, tabs for planned work.
+- **Entering by mouse** stays: status, tooth, surfaces, button.
+- **Entering by typing** is new: one line, `3 mo comp`, Enter. Tooth, surfaces, and a practice's own button name or a code. What was understood
+  shows while one types. It is the quick way at a keyboard, and nobody has to use it.
+- **Touch:** a tooth is tapped and grows; surfaces are large fields around it.
+- The tooth chart can be made large, switched to primary or mixed teeth, and played back by date.
+- Progress notes: one list, filtered by the chart views. A note opens in place, signed notes show their signature. Nothing typed is lost when one
+  goes to another patient; it is kept as a draft as long as one is signed in.
+- **Perio:** typing advances by itself in the order the practice chose.
+
+## Lists and tables
+
+One grid for all lists, because a practice program is mostly lists.
+
+- Dense rows (24 pixels at the front desk, 44 on touch). The head stays in view. Columns can be moved, widened, hidden; this is remembered for the
+  person.
+- Arrow keys move, Enter opens, Space selects, `Shift` selects a range, `Ctrl+C` copies as a table. Typing jumps to the row.
+- Sort by clicking a head; filters above the list, kept in the address.
+- Sums at the foot come from the API.
+- **Export** and **Print** at the same place in each list, if one has the right.
+
+## Keyboard
+
+Familiar keys stay where the browser lets them be.
+
+| Key | Does | In the Windows app |
+|---|---|---|
+| `F1` to `F12` | In Appointments: the practice's views in their order. In Chart: the chart views | The same |
+| `Ctrl+P` | Select Patient | The same. Printing is at the **Print** button |
+| `F2` outside Appointments and Chart | Select Patient | |
+| `Ctrl+K` | Search | |
+| `Alt+1` to `Alt+8` | The modules, from top to bottom | |
+| `Ctrl+S` | Save | |
+| `Ctrl+Enter` | Save and close | |
+| `Esc` | Close the panel; asks when something is unsaved | |
+| `Ctrl+Alt+L` | Lock, or switch user on a shared computer | |
+| `?` | The keys of this page | |
+| `T`, `+`, `-`, `M`, `P` | In the appointment book, see above | |
+
+- Keys without `Ctrl` or `Alt` work only when no field has the cursor.
+- **What can't stay:** `Ctrl+X` opened a patient's referrals; in a browser it must cut text. Referrals are in Family and in the search. Keys a browser
+  keeps for itself (`Ctrl+N`, `Ctrl+T`, `Ctrl+W`) are not used. `F5` shows the fifth view in the appointment book and the chart; `Ctrl+R` always
+  reloads.
+- **To be tried** in each browser (spike 5): whether all twelve function keys can be had. The views are also in the toolbar and in the search.
+- The **?** page lets a person change keys.
+
+## Five everyday tasks
+
+How one counts: each click, each key command, each value typed is one step. The Windows counts are read from its source, not watched with people;
+the test with real people checks both.
+
+| Task | Windows app | Web app |
+|---|---|---|
+| 1. Check a patient in | 2 | 2 |
+| 2. Make the next appointment from a treatment plan, two procedures | 7 | 5 |
+| 3. Enter a payment, with a receipt | 5 | 4 |
+| 4. Make and send a claim | 2 | 2 |
+| 5. Chart one finding of an exam | 5 | 5, or 2 typed |
+
+**1. Check a patient in** (the appointment book is open)
+
+| Windows app | Web app |
+|---|---|
+| 1. Click the appointment | 1. Click the appointment. The panel opens: forms still missing, balance, insurance, alerts |
+| 2. Click *Arrived* in the list at the right | 2. Click **Arrived** |
+| To see the balance: click Account, and back | Seen already |
+
+**2. Make the next appointment from a treatment plan** (Treatment Plan is open)
+
+| Windows app | Web app |
+|---|---|
+| 1. Click Appointments | 1. Select the first procedure |
+| 2. Click Make Appt | 2. Select the second |
+| 3. and 4. In Edit Appointment select the two procedures | 3. Click **Schedule**. The appointment book opens beside, openings of the right length marked |
+| 5. Click Save; the appointment is on the pinboard | 4. Click a time |
+| 6. Go to the date | 5. Click **Save** |
+| 7. Drag it to its time | |
+
+The way over the pinboard works too, for those who like it.
+
+**3. Enter a payment** (Account is open)
+
+| Windows app | Web app |
+|---|---|
+| 1. Click Payment | 1. Click **Payment**. The panel opens, the account stays in view |
+| 2. Choose the type | 2. Choose the type |
+| 3. Type the amount | 3. Type the amount. What it pays shows at once |
+| 4. Click Print Receipt | 4. Click **Save and print receipt** |
+| 5. Click Save | |
+
+**4. Make and send a claim** (Account is open, the work is complete)
+
+| Windows app | Web app |
+|---|---|
+| 1. Click New Claim | 1. Click **New Claim**. The claim opens as a page; what is missing stands at the top, each with a link to its field |
+| 2. Click Send | 2. Click **Send** |
+
+Many at once: Manage > Send Claims > **Send all ready**, 3 steps.
+
+**5. Chart an exam, one finding** (Chart is open)
+
+| Windows app | Web app by mouse | Web app by typing |
+|---|---|---|
+| 1. Choose the status, for example Existing Other | 1. The same | 1. Type `eo 3 mo comp` |
+| 2. Click tooth 3 | 2. The same | 2. Enter |
+| 3. and 4. Click M and O | 3. and 4. The same | |
+| 5. Click the button of the procedure | 5. The same | |
+
+The status stays chosen, so a second finding takes one step less.
+
+**The rule:** no everyday task may take more steps than in the Windows app. The five are run as tests in every release, with their steps
+counted.
+
+## Where the web way differs most
+
+![From the treatment plan to an appointment, side by side](images/wire-schedule-from-plan.svg)
+
+| Before | Now |
+|---|---|
+| Treatment Plan, then Appointments, then the pinboard | Plan and book side by side; the plan's procedures travel along |
+| Edit Claim with tabs and windows behind them | One page with sections; each section has its address |
+| Setup as many windows | Setup as pages with one look: a list, and the chosen row beside it |
+| Reports: a window for the choices, a window for the result | One page: choices above, result below |
+| Tasks in a part of the main window | A panel that stays beside any page, and a page of its own |
+| Messages that one has to close | A bar that says it and goes away by itself, unless one must act |
+
+## For someone who comes from Open Dental
+
+1. **First sign-in:** a tour of five stops (patient, modules, search, panels, where was this?), two minutes, can be skipped and called again.
+2. **The search knows the old names.**
+3. **"In the Windows app"** lines on each page while a practice wants them.
+4. **Same order, same words.** Renaming something needs a reason written down in [decisions.md](decisions.md).
+5. **What isn't built yet** still stands in its place in the menu, marked "In the Windows app", with the old path. So nobody searches in vain.
+6. **No surprise:** a page isn't rearranged between versions without a line "What changed here".
+
+**Checked with real people.** Before a phase is called done, somebody who knows Open Dental and has never seen the web app does the phase's tasks
+without help. What is written down: done or not, time, wrong turns, words they looked for. How: [plan.md](plan.md#the-test-with-real-people).
+
+## On a tablet
+
+- The same addresses and pages; the module bar goes to the bottom, panels come from below, targets are 44 pixels.
+- Made for chairside first: today's patients, chart, perio, images, signing, medical history, photos with the tablet's camera.
+- Wide lists show the most important columns, the rest opens per row.
+- What shows when the mouse rests on something is also reachable with a tap.
+
+## Related
+
+[design.md](design.md) · [parity.md](parity.md) · [plan.md](plan.md) · [decisions.md](decisions.md) · [obstacles.md](obstacles.md)
