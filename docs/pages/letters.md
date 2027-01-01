@@ -103,7 +103,6 @@ so.
 | Save PDF Copy, and printing a merged letter at once | Nothing makes a PDF from a Word file yet |
 | Edit Template | In Word, on the computer that has the folder |
 | Quick letters | They belong to Setup > Forms and Notes > Letters, where their list is |
-| A letter to many of more than one page | The page draws one page for each |
 | `.doc` templates | Save them as `.docx` once |
 
 [form-fill.md](form-fill.md) · [chart.md](chart.md) · [communication.md](communication.md) · [parity.md](../parity.md) · [ui.md](../ui.md)

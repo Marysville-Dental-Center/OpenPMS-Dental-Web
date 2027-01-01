@@ -46,8 +46,6 @@ test("a field of the referral has its own name in a template", () => {
   expect(nameInTemplate("LName")).toBe("LName");
 });
 
-/** Each letter as wide as half its size. */
-const widthOf = (text: string, { size }: { size: number }) => (text.length * size * 100) / 72 / 2;
 const label = (FieldValue: string): Filled =>
   ({
     Sheet: { FontSize: 12 },
@@ -55,7 +53,11 @@ const label = (FieldValue: string): Filled =>
   }) as unknown as Filled;
 test("a name that is too long for its label is written smaller, and then on another line", () => {
   const short = label("Ines Demo");
-  expect(fitted(short, widthOf).Fields[0]).toBe(short.Fields[0]);
-  expect(fitted(label("x".repeat(45)), widthOf).Fields[0]).toMatchObject({ FontSize: 9.5, GrowthBehavior: "None" });
-  expect(fitted(label("x ".repeat(60)), widthOf).Fields[0]).toMatchObject({ FontSize: 7, GrowthBehavior: "DownLocal" });
+  expect(fitted(short).Fields[0]).toBe(short.Fields[0]);
+  const long = fitted(label("Maximiliana-Theodora Featherstone of Sampletown")).Fields[0];
+  expect(long?.GrowthBehavior).toBe("None");
+  expect(long?.FontSize).toBeLessThan(12);
+  expect(long?.FontSize).toBeGreaterThan(7);
+  const longest = fitted(label("Maximiliana-Theodora Featherstone of Sampletown ".repeat(3))).Fields[0];
+  expect(longest).toMatchObject({ FontSize: 7, GrowthBehavior: "DownLocal" });
 });

@@ -18,7 +18,6 @@ import { NotPrinted, usePrintSheets } from "../sheets/usePrintSheets";
 import { type Layout, layoutLists, letterLayouts } from "./layouts";
 import styles from "./Many.module.css";
 import { atOnce, emptyIn, inParts, type Letter, type LetterFor, type Sheet, storedOf, whyNotPrinted } from "./many";
-import { measured } from "./measure";
 
 export type { LetterFor } from "./many";
 
@@ -117,7 +116,7 @@ function ManyPanel({ people, kind, onDone, onClose }: LettersForMany & { onClose
   const why = (PatNum: number): string | undefined => {
     const letter = letters.get(PatNum);
     if (!letter) return undefined;
-    if ("sheet" in letter) return whyNotPrinted(letter.sheet, measured);
+    if ("sheet" in letter) return whyNotPrinted(letter.sheet);
     return "error" in letter ? wordsFor(letter.error) : "This patient is no longer there.";
   };
   const isFilled = step !== "choosing" && step !== "filling";

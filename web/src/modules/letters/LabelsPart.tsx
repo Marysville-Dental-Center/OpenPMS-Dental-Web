@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ask } from "../../api/client";
 import { useApi } from "../../app/data";
 import { emptyIn } from "../../app/letters/many";
-import { measured } from "../../app/letters/measure";
 import { useLists } from "../../app/lists";
 import { useSave } from "../../app/saving";
 import { type Filled, isText } from "../../app/sheets/drawing";
@@ -113,7 +112,7 @@ function Preview({
     const stop = new AbortController();
     setTrouble("");
     ask("fillSheet", { Body: fill.current }, { signal: stop.signal }).then(
-      ({ data }) => !stop.signal.aborted && setFilled(fitted(data, measured)),
+      ({ data }) => !stop.signal.aborted && setFilled(fitted(data)),
       (error: unknown) => !stop.signal.aborted && setTrouble(wordsFor(error)),
     );
     return () => stop.abort();

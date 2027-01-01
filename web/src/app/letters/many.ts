@@ -3,7 +3,6 @@
 // FormRpTreatmentFinder in the Windows app.
 import type { Operations, Schemas } from "../../api/types";
 import { type Filled, undrawn } from "../sheets/drawing";
-import { bottomOf, type Measure } from "./measure";
 
 export interface LetterFor {
   PatNum: number;
@@ -30,15 +29,10 @@ export function emptyIn({ Fields }: Filled): readonly string[] {
   });
   return [...new Set(names)];
 }
-/** Why a letter can't go on paper here. Nothing of one is ever cut off. */
-export function whyNotPrinted(sheet: Filled, widthOf: Measure): string | undefined {
-  const [first] = undrawn(sheet.Fields);
-  if (first) return `The layout has a ${first}, which the web app can't print yet.`;
-  const { Width = 850, Height = 1100, IsLandscape } = sheet.Sheet;
-  const height = IsLandscape ? Width : Height;
-  return bottomOf(sheet, widthOf) > height
-    ? "The letter needs more than one page, which the web app can't print yet."
-    : undefined;
+/** Why a letter can't go on paper here. Half a letter is none. */
+export function whyNotPrinted({ Fields }: Filled): string | undefined {
+  const [first] = undrawn(Fields);
+  return first && `The layout has a ${first}, which the web app can't print yet.`;
 }
 
 type NewSheets = Operations["createSheets"]["Body"];

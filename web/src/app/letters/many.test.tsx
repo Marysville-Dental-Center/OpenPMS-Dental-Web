@@ -2,9 +2,7 @@
 // Letters to many: what is kept is what was printed, one that fails holds up no other one, and a lost answer makes none twice.
 import { expect, test } from "vitest";
 import { emptyIn, inParts, type Sheet, storedOf, whyNotPrinted } from "./many";
-import { bottomOf } from "./measure";
 
-const widthOf = (text: string, { size }: { size: number }) => (text.length * size * 100) / 72 / 2;
 const sheet = (Fields: object[], more = {}): Sheet =>
   ({ Sheet: { Width: 850, Height: 1100, FontSize: 10, ...more }, Fields, Grids: [] }) as unknown as Sheet;
 const text = (FieldValue: string, more = {}) => ({
@@ -28,15 +26,9 @@ test("what has nothing for this patient, and a word in brackets that nobody knew
   expect(emptyIn(one)).toEqual(["[nickname]", "recall due", "city state zip"]);
 });
 
-test("a letter that needs a second page isn't printed, as it would be cut off", () => {
-  expect(whyNotPrinted(sheet([text("short")]), widthOf)).toBeUndefined();
-  expect(whyNotPrinted(sheet([text("one line\n".repeat(90))]), widthOf)).toMatch(/more than one page/);
-  expect(whyNotPrinted(sheet([{ FieldType: "SigBox" }]), widthOf)).toMatch(/signature box/);
-  // A long text wraps in its place, and pushes down what is below.
-  const long = sheet([text("words ".repeat(300)), text("below", { YPos: 80 })]);
-  expect(bottomOf(long, widthOf)).toBeGreaterThan(
-    bottomOf(sheet([text("words"), text("below", { YPos: 80 })]), widthOf),
-  );
+test("a letter with something that can't be drawn isn't printed", () => {
+  expect(whyNotPrinted(sheet([text("short")]))).toBeUndefined();
+  expect(whyNotPrinted(sheet([{ FieldType: "SigBox" }]))).toMatch(/signature box/);
 });
 
 test("what is kept is the sheet that was printed, without numbers", () => {
