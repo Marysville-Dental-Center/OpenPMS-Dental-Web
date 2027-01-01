@@ -35,6 +35,10 @@
   }
 }
 
+.due {
+  margin-bottom: var(--space-3);
+}
+
 .sheet {
   display: grid;
   gap: var(--space-4);

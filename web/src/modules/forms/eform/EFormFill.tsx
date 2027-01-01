@@ -24,6 +24,7 @@ import { MenuButton } from "../../../ui/Menu";
 import type { Stroke } from "../../../ui/SignatureBox";
 import { listOf } from "../reading";
 import { AddPerson } from "./AddPerson";
+import { ByItself } from "./ByItself";
 import {
   boxOf,
   type Draft,
@@ -44,7 +45,7 @@ import { FormFields } from "./FormFields";
 import type { Family } from "./family";
 import { HandedEForm } from "./HandedEForm";
 import { passOn } from "./handed";
-import { canImportByItself, whyNoPaper } from "./later";
+import { whyNoPaper } from "./later";
 import { MoveDialog } from "./MoveDialog";
 import { usePaging } from "./paging";
 import { type Field, faultsIn, hiddenIn, pagesOf, unseenIn, widthsOf } from "./rules";
@@ -91,9 +92,12 @@ export function EFormFill({
   /** `given`: the patient has pressed Done, and it is saved. */
   const [hand, setHand] = useState<"here" | "given" | null>(isToHand ? "here" : null);
   const [isHalfDone, setHalfDone] = useState(false);
+  /** Some answers go into the chart by themselves, and nobody has asked for it yet. */
+  const [isDue, setDue] = useState(false);
   const saves = useEFormSaves();
   const remove = useSave("deleteEForm");
   const parts = useApi("getCapabilities", {}).data?.data.Parts ?? [];
+  const importsByItself = hasFeature(parts, "/eforms", "ImportsByItself");
 
   const { EFormNum, fields, head: before, isMinor, isUnfinished } = opened;
   const { answers, head } = draft;
@@ -180,11 +184,10 @@ export function EFormFill({
     setDraft(draftOf(next));
     setTold(false);
     setHalfDone(false);
-    if (whole.IsAutoImportDue && !canImportByItself)
-      tell({
-        kind: "warning",
-        text: "Some answers of this form belong in the chart. That doesn't happen by itself here yet: import the form in the Windows app.",
-      });
+    // 1.0.0 says so too, and takes nothing over by itself: then a person does it. Where it does, the list of forms asks for it.
+    if (whole.IsAutoImportDue && !importsByItself)
+      tell({ kind: "warning", text: "Some answers of this form belong in the chart: press Import at the form." });
+    if (whole.IsAutoImportDue) setDue(true);
   };
   const close = (stored: Stored | "same") => {
     if (stored !== "same") {
@@ -306,6 +309,18 @@ export function EFormFill({
           ‹ Forms
         </Link>
       </PageHead>
+      {/* After a patient has given it in: the staff has the page again, and asks in their own name. */}
+      {isDue && importsByItself && hand === null && !isLeaving && EFormNum !== null && (
+        <div className={styles.due}>
+          <ByItself
+            PatNum={before.PatNum}
+            EFormNum={EFormNum}
+            Description={before.Description}
+            onImport={() => history.push(`${list}?Import=${EFormNum}&Is=eForm`)}
+            onClose={() => setDue(false)}
+          />
+        </div>
+      )}
       <div className={styles.columns}>
         <div className={styles.main}>
           {message?.is === "open" && (

@@ -48,6 +48,23 @@ export const insuranceItems = (list: string): readonly string[] => {
 export const insuranceChoice = (answer: string): 0 | 1 | 2 =>
   answer === "New" ? 1 : /^Ins(?:Sub|Pending)Num: *[1-9]\d*$/.test(answer) ? 2 : 0;
 
+/** 1 and 2 for the first and the second insurance, 0 for one that names no place. */
+export const ordinalOf = (link: string): 0 | 1 | 2 =>
+  link === "ins1PlanFromList" ? 1 : link === "ins2PlanFromList" ? 2 : 0;
+/** The questions about a new insurance: those that hang on the choice; where none does, the ones for that place of the insurance. */
+export function insuranceChildren(choice: Field, fields: readonly Field[]): readonly Field[] {
+  const label = englishLabel(choice).slice(0, 255);
+  const hanging = label ? fields.filter((one) => one !== choice && one.ConditionalParent === label) : [];
+  if (hanging.length > 0) return hanging;
+  const place = ordinalOf(choice.DbLink);
+  const isOfPlace = new RegExp(`^ins${place}[A-Za-z]+$`);
+  return place === 0
+    ? []
+    : fields.filter(
+        (one) => one !== choice && ["TextField", "RadioButtons"].includes(one.FieldType) && isOfPlace.test(one.DbLink),
+      );
+}
+
 // ---- What shows --------------------------------------------------------------------------------------------------------------------------
 
 /** A date as somebody has typed it. */
@@ -245,7 +262,7 @@ export function personLabel(label: string): string {
 // ---- What is missing ------------------------------------------------------------------------------------------------------------------------
 
 /** What a field is called, for a person. */
-export function nameOf({ FieldType, ValueLabel }: Field): string {
+export function nameOf({ FieldType, ValueLabel }: Pick<Field, "FieldType" | "ValueLabel">): string {
   if (FieldType === "MedicationList") return medicationWords(ValueLabel).title;
   if (FieldType === "PatientList") return personLabel(ValueLabel);
   return textOfLabel(ValueLabel) || (FieldType === "SigBox" ? "Signature" : "");

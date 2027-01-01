@@ -22,7 +22,20 @@ type PatientBody = NonNullable<Body["Patient"]>;
 type Health = Required<Pick<NonNullable<Body["Health"]>, "Allergies" | "Problems" | "Medications">>;
 
 /** How the value is changed: typed, chosen from a few, or looked up. "shown": it is there to be compared, and isn't taken over here. */
-export type Kind = "text" | "phone" | "date" | "choice" | "yes-no" | "medication" | "referral" | "family" | "shown";
+export type Kind =
+  | "text"
+  | "phone"
+  | "date"
+  | "choice"
+  | "yes-no"
+  | "medication"
+  | "referral"
+  | "family"
+  | "shown"
+  /** Of an eForm. It does what stands in it, or nothing. */
+  | "act"
+  /** Of an eForm. How the patient is related to who has the insurance. */
+  | "relation";
 export interface Choice {
   value: string;
   text: string;
@@ -53,7 +66,19 @@ export interface Row {
   masked?: "SSN" | "Birthdate" | undefined;
   /** The entry of the chart that the line is about. */
   entry?: number | null;
+  /** Of an eForm: what is sent when it is ticked. */
+  does?: Does | undefined;
+  /** Of an eForm: why a value can't be taken. */
+  check?: ((value: string) => string | undefined) | undefined;
 }
+type HealthItems = NonNullable<Body["Health"]>;
+export type Does =
+  | { to: "Allergies"; item: NonNullable<HealthItems["Allergies"]>[number] }
+  | { to: "Problems"; item: NonNullable<HealthItems["Problems"]>[number] }
+  | { to: "Medications"; item: NonNullable<HealthItems["Medications"]>[number] }
+  | { to: "Insurance"; item: Omit<Schemas["InsPendingToCreate"], "Relationship"> }
+  | { to: "PatField"; item: NonNullable<Body["PatFields"]>[number] }
+  | { to: "Vital"; item: Exclude<keyof NonNullable<HealthItems["Vitals"]>, "DateTaken"> };
 
 /** What somebody has changed, by the key of the line. */
 export type Edits = Readonly<Record<string, { value?: string; isTicked?: boolean | undefined }>>;
@@ -147,7 +172,7 @@ const line = (key: string, section: string, name: string, kind: Kind, now: strin
   };
 };
 
-function patientRows({ sheet, chart, lists, region, today }: Around, form: Answers): Row[] {
+export function patientRows({ sheet, chart, lists, region, today }: Around, form: Answers): Row[] {
   const { Patient, Note } = chart;
   const rows: Row[] = [];
   const text = (
@@ -300,7 +325,7 @@ const shown = (key: string, section: string, name: string, now: string, given: s
 // ---- Insurance -------------------------------------------------------------------------------------------------------------------------
 
 /** What the patient says of it, or what was read from the picture of the card, beside the coverage of that place. */
-function insuranceRows({ chart }: Around, form: Answers): Row[] {
+export function insuranceRows({ chart }: Around, form: Answers): Row[] {
   return ([1, 2] as const).flatMap((place) => {
     const section = `Insurance Policy ${place}`;
     const has = chart.Coverages[place - 1];
@@ -520,7 +545,7 @@ function healthRows(around: Around, form: Answers): Row[] {
 // ---- All of them, with what somebody has changed ----------------------------------------------------------------------------------------
 
 /** The line as it stands now that somebody has changed it. */
-function edited(row: Row, edit: Edits[string] | undefined, around: Around): Row {
+export function edited(row: Row, edit: Edits[string] | undefined, around: Around): Row {
   const { value = row.value } = edit ?? {};
   const isOther = edit?.value !== undefined;
   // What is changed by hand is meant; the rest of what stood at the line was about the form's own answer.
@@ -530,21 +555,24 @@ function edited(row: Row, edit: Edits[string] | undefined, around: Around): Row 
         value,
         valueText: wordsOf(row, value, around),
         why: undefined,
-        fault: undefined,
+        fault: row.check?.(value),
+        ...(row.check && { hint: row.check(value) }),
         isTicked: value !== row.now || Boolean(row.masked),
       }
     : row;
   const isPicked = now.kind === "medication" || now.kind === "referral";
   const why =
-    isPicked && !value
-      ? (row.why ?? noAnswer)
-      : now.kind === "yes-no" && !value
-        ? noAnswer
-        : now.kind === "yes-no" && value === "N" && now.entry === null
-          ? nothingToChange
-          : now.kind === "choice" && !value
-            ? noAnswer
-            : now.why;
+    now.kind === "relation"
+      ? (row.why ?? (value ? undefined : "Choose first how the patient is related to the subscriber."))
+      : isPicked && !value
+        ? (row.why ?? noAnswer)
+        : now.kind === "yes-no" && !value
+          ? noAnswer
+          : now.kind === "yes-no" && value === "N" && now.entry === null
+            ? nothingToChange
+            : now.kind === "choice" && !value
+              ? noAnswer
+              : now.why;
   const isTicked = !why && (edit?.isTicked ?? now.isTicked);
   return { ...now, why, isTicked, ...(now.kind === "family" && { valueText: isTicked ? "Yes" : "No" }) };
 }
@@ -566,8 +594,11 @@ export const isNew = (row: Row): boolean => row.isTicked && (row.kind !== "famil
 const noteFields = new Set(["ICEName", "ICEPhone"]);
 const addressKeys = new Set(addressFields);
 
-/** One save for all of it. `isDone`: nothing of the form is left for later. */
-export function bodyOf(SheetNum: number, rows: readonly Row[], around: Around, { isDone }: { isDone: boolean }): Body {
+/** What of the patient's record is sent, also the one source who sent them. */
+export function patientPart(
+  rows: readonly Row[],
+  around: Around,
+): Pick<Body, "Patient" | "Note" | "IsAddressSameForFamily" | "ReferralNum"> {
   const ticked = rows.filter(isNew);
   const fields = (of: (row: Row) => boolean) =>
     Object.fromEntries(
@@ -579,14 +610,21 @@ export function bodyOf(SheetNum: number, rows: readonly Row[], around: Around, {
   const referral = ticked.find(({ kind }) => kind === "referral");
   const family = rows.find(({ kind }) => kind === "family");
   const toFamily = family?.isTicked && (isNew(family) || ticked.some(({ key }) => addressKeys.has(key)));
-  const health = healthOf(ticked, around);
   return {
-    Source: "Sheet",
-    SheetNum,
     ...(Object.keys(Patient).length > 0 && { Patient }),
     ...(Object.keys(Note).length > 0 && { Note }),
     ...(toFamily && { IsAddressSameForFamily: true }),
     ...(referral && { ReferralNum: Number(referral.value) }),
+  };
+}
+
+/** One save for all of it. `isDone`: nothing of the form is left for later. */
+export function bodyOf(SheetNum: number, rows: readonly Row[], around: Around, { isDone }: { isDone: boolean }): Body {
+  const health = healthOf(rows.filter(isNew), around);
+  return {
+    Source: "Sheet",
+    SheetNum,
+    ...patientPart(rows, around),
     ...(health && { Health: health }),
     ...(isDone && { IsImported: true }),
   };

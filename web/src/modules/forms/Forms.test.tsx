@@ -167,7 +167,7 @@ test("the list after the opening, the filter, and what one chose is kept", async
   );
 });
 
-test("Import leads to the answers of a sheet, and an eForm's waits for the Windows app", async () => {
+test("Import leads to the answers of a sheet, and to those of an eForm", async () => {
   forms.push({ ...forms[0], SheetNum: 6, Description: "Sent in", ShowInTerminal: 0, DateTimeSubmitted: at } as never);
   try {
     await open();
@@ -175,7 +175,7 @@ test("Import leads to the answers of a sheet, and an eForm's waits for the Windo
       within((await screen.findByText(text)).closest("[role=row]") as HTMLElement).getByRole("button", {
         name: "Import",
       });
-    expect((await importOf("Registration")).getAttribute("aria-disabled")).toBe("true");
+    expect((await importOf("Registration")).getAttribute("aria-disabled")).toBeNull();
     fireEvent.click(await importOf("Sent in"));
     await waitFor(() => expect(location.search).toBe("?Import=6"));
     await screen.findByRole("heading", { level: 1, name: "Import" });

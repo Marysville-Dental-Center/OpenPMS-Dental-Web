@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A patient's sheets, eForms and scanned forms (docs/pages/patient-forms.md).
 import { useRouter } from "@tanstack/react-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAddress } from "../../app/address";
 import type { PageProps } from "../../app/built";
 import { useApi } from "../../app/data";
@@ -22,9 +22,11 @@ import { Segments } from "../../ui/Segments";
 import { Empty, Failed, Loading } from "../../ui/States";
 import { AddEForm } from "./AddEForm";
 import { AddSheet } from "./AddSheet";
+import { ByItself } from "./eform/ByItself";
 import styles from "./Forms.module.css";
+import { ImportEForm } from "./import/ImportEForm";
 import { ImportSheet } from "./import/ImportSheet";
-import { later, notYet } from "./later";
+import { later } from "./later";
 import {
   addressOf,
   awaitsImport,
@@ -87,17 +89,28 @@ function OfPatient({ PatNum }: { PatNum: number }) {
   // Who may open the patient may read the forms too: the permissions of the one are among those of the other.
   const answer = useApi("getPatientForms", listOf(PatNum).inputs, { isOn: opening.isOpen });
   const { lists } = useLists("Defs");
-  const rows = answer.data?.data.Forms;
+  const rows: readonly FormRow[] | undefined = answer.data?.data.Forms;
+  // Each is asked about once. What came of it stays, though the list says then that nothing is due any more.
+  const [asked, setAsked] = useState<readonly FormRow[]>([]);
+  const begun = useRef(new Set<number>());
+  useEffect(() => {
+    const due = (rows ?? []).filter(
+      ({ IsImportDue, EFormNum }) => IsImportDue && EFormNum && !begun.current.has(EFormNum),
+    );
+    for (const { EFormNum = 0 } of due) begun.current.add(EFormNum);
+    if (due.length > 0) setAsked((all) => [...all, ...due]);
+  }, [rows]);
   const shown = useMemo(() => shownOf(rows ?? [], view), [rows, view]);
 
   const [address, setAddress] = useAddress();
-  const SheetNum = /^[1-9]\d{0,15}$/.test(address.Import ?? "") ? Number(address.Import) : null;
+  const Import = /^[1-9]\d{0,15}$/.test(address.Import ?? "") ? Number(address.Import) : null;
   const importOf = useCallback(
-    (Import: number | undefined) => setAddress({ Import: Import?.toString() }),
+    ({ SheetNum, EFormNum }: Pick<FormRow, "SheetNum" | "EFormNum">) =>
+      setAddress({ Import: String(SheetNum || EFormNum), Is: SheetNum ? undefined : "eForm" }),
     [setAddress],
   );
   // Back doesn't lead to an import that is done.
-  const endImport = () => setAddress({ Import: undefined }, { replace: true });
+  const endImport = () => setAddress({ Import: undefined, Is: undefined }, { replace: true });
 
   const go = (to: string) => history.push(to);
   const columns = useMemo((): readonly Column<FormRow>[] => {
@@ -170,9 +183,7 @@ function OfPatient({ PatNum }: { PatNum: number }) {
         show: (row) =>
           awaitsImport(row) && (
             <span className={styles.inRow}>
-              <Button why={row.SheetNum ? undefined : notYet} onPress={() => importOf(row.SheetNum)}>
-                Import
-              </Button>
+              <Button onPress={() => importOf(row)}>Import</Button>
             </span>
           ),
       },
@@ -186,8 +197,8 @@ function OfPatient({ PatNum }: { PatNum: number }) {
       { text: "Open", icon: "open", keys: "Enter", why: whyNotOpen(row), onSelect: () => go(addressOf(row, PatNum)) },
       {
         text: "Import",
-        why: whyNoImport(row) ?? (row.SheetNum ? undefined : notYet),
-        onSelect: () => importOf(row.SheetNum),
+        why: whyNoImport(row),
+        onSelect: () => importOf(row),
       },
       "line",
       { text: "Pre-Fill", why: whyNoCopy(row) ?? later("form-fill"), onSelect: () => go(from("prefill")) },
@@ -197,8 +208,12 @@ function OfPatient({ PatNum }: { PatNum: number }) {
   const error = opening.error ?? (rows ? null : answer.error);
   const trouble = error ? troubleOf(error) : null;
   const refusal = opening.blocked ? blockedOpening(opening.blocked) : refusedText(error);
-  if (SheetNum && opening.isOpen)
-    return <ImportSheet key={SheetNum} PatNum={PatNum} SheetNum={SheetNum} onClose={endImport} />;
+  if (Import && opening.isOpen)
+    return address.Is === "eForm" ? (
+      <ImportEForm key={`eform ${Import}`} PatNum={PatNum} EFormNum={Import} onClose={endImport} />
+    ) : (
+      <ImportSheet key={Import} PatNum={PatNum} SheetNum={Import} onClose={endImport} />
+    );
   return (
     <div className={styles.page}>
       <PageHead
@@ -280,17 +295,33 @@ function OfPatient({ PatNum }: { PatNum: number }) {
           <p>{trouble.text}</p>
         </Failed>
       ) : rows ? (
-        <div className={styles.list}>
-          <Grid
-            label="Forms of the patient"
-            rows={shown}
-            columns={columns}
-            rowKey={keyOf}
-            onOpen={(row) => !whyNotOpen(row) && go(addressOf(row, PatNum))}
-            menu={menu}
-            empty={rows.length > 0 ? `No ${view.show} here.` : "This patient has no forms yet."}
-          />
-        </div>
+        <>
+          {asked.length > 0 && (
+            <div className={styles.asked}>
+              {asked.map(({ EFormNum = 0, Description }) => (
+                <ByItself
+                  key={EFormNum}
+                  PatNum={PatNum}
+                  EFormNum={EFormNum}
+                  Description={Description}
+                  onImport={() => importOf({ EFormNum })}
+                  onClose={() => setAsked((all) => all.filter((one) => one.EFormNum !== EFormNum))}
+                />
+              ))}
+            </div>
+          )}
+          <div className={styles.list}>
+            <Grid
+              label="Forms of the patient"
+              rows={shown}
+              columns={columns}
+              rowKey={keyOf}
+              onOpen={(row) => !whyNotOpen(row) && go(addressOf(row, PatNum))}
+              menu={menu}
+              empty={rows.length > 0 ? `No ${view.show} here.` : "This patient has no forms yet."}
+            />
+          </div>
+        </>
       ) : (
         <Loading />
       )}

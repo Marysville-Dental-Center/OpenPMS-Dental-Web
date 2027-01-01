@@ -254,6 +254,7 @@ export function formsAnswers(change, refuse) {
     DateTEdited: moment("2026-12-29T19:48"),
     DateTimeSubmitted: moment("2026-12-29T19:48"),
     Status: "Filled",
+    IsImportDue: true,
   });
   other("e762", {
     PatNum: 912,
@@ -306,6 +307,14 @@ export function formsAnswers(change, refuse) {
           Status: form.Status,
         });
       tell(type, "eform", EFormNum, PatNum);
+    },
+    /** What becomes of an eForm's row by an import. */
+    markEForm: (EFormNum, changes) => {
+      const row = others.get(`e${EFormNum}`);
+      if (!row) throw refuse(404, "not_found", "There is no such eForm");
+      others.set(`e${EFormNum}`, { ...row, ...changes });
+      tell("eform.updated", "eform", EFormNum, row.PatNum);
+      return row;
     },
     tell: (type, { SheetNum, PatNum }) => tell(type, "sheet", SheetNum, PatNum),
   };

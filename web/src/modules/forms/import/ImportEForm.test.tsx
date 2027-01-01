@@ -1,0 +1,344 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// An eForm in the import window, and what goes into the chart by itself: what is sent, what is said, and what happens when an answer is lost.
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { setSession } from "../../../api/client";
+import { Frame } from "../../../app/Frame";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { type Wait, waitWords, wentIn } from "../eform/waits";
+
+giveSizes();
+
+const session = {
+  SessionId: "s1",
+  CsrfToken: "secret",
+  User: { UserNum: 1, UserName: "Fran Dummy" },
+  EndsAt: "2030-01-12T22:00:00Z",
+  IdleMinutes: 20,
+  Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
+  Version: "0",
+};
+const person = (PatNum: number, FName: string) => ({
+  PatNum,
+  LName: "Demo",
+  FName,
+  MiddleI: "",
+  Preferred: "",
+  PatStatus: "Patient",
+});
+const startOf = () => ({
+  PatNum: 912,
+  Patient: {
+    ...person(912, "Ines"),
+    Gender: "Female",
+    Position: "Married",
+    SSN: "",
+    WkPhone: "",
+    WirelessPhone: "",
+    Email: "ines@example.com",
+    PreferContactMethod: "None",
+    PreferConfirmMethod: "None",
+    PreferRecallMethod: "None",
+    StudentStatus: "",
+    Address: "",
+    Address2: "",
+    City: "",
+    State: "",
+    Zip: "",
+    HmPhone: "",
+  },
+  Note: { ICEName: "", ICEPhone: "" },
+  IsAddressSameForFamily: true,
+  Members: [person(912, "Ines"), person(911, "Jon")],
+  OtherPatients: [],
+  Coverages: [],
+  InsPendings: [] as object[],
+  InsuranceCards: [],
+  Allergies: [
+    {
+      AllergyNum: 1,
+      AllergyDefNum: 1,
+      Description: "Made-up pills",
+      Reaction: "",
+      IsActive: true,
+      DateTStamp: "2026-11-02T09:00:00-08:00",
+    },
+  ],
+  Problems: [],
+  Medications: [],
+  ReferredFrom: null,
+  PatFields: [],
+  Vitalsign: null,
+  Covers: { PatNums: [912] },
+});
+const field = (EFormFieldNum: number, FieldType: string, ValueLabel: string, ValueString: string, more = {}) => ({
+  EFormFieldNum,
+  FieldType,
+  ValueLabel,
+  ValueString,
+  ...more,
+});
+const under = { ConditionalParent: "First insurance", ConditionalValue: "New" };
+const formOf = () => ({
+  EForm: {
+    EFormNum: 761,
+    PatNum: 912,
+    Description: "Registration",
+    Status: "None",
+    DateTimeShown: "2026-12-29T10:00:00-08:00",
+  },
+  Fields: [
+    field(1, "TextField", "E-mail", "ines.demo@example.com", { DbLink: "Email" }),
+    field(2, "CheckBox", "Pills", "", { DbLink: "allergy:Made-up pills" }),
+    field(3, "InsPick", "First insurance", "New", { DbLink: "ins1PlanFromList" }),
+    field(4, "RadioButtons", "Relationship", "Spouse", { DbLink: "ins1Relat", ...under }),
+    field(5, "PatientList", '{"Label":"Subscriber"}', "911", under),
+    field(6, "TextField", "Carrier", "Made-up Dental", { DbLink: "ins1CarrierName", ...under }),
+    field(7, "TextField", "ID", "EX-4711", { DbLink: "ins1SubscriberID", ...under }),
+  ],
+  Signatures: [],
+  IsAutoImportDue: false,
+  IsUnfinished: false,
+  IsMinor: false,
+});
+
+type Fate = "lost" | [status: number, code: string] | object;
+let form: ReturnType<typeof formOf>;
+let chart: ReturnType<typeof startOf>;
+let row: object;
+/** What becomes of the saves, by the end of their address, one after the other. */
+let fates: { [path: string]: Fate[] };
+let asked: { method: string; path: string; body: Record<string, unknown> | undefined; key: string | null }[];
+const saves = () => asked.filter(({ path }) => /ImportForm$|^\/inspendings$/.test(path));
+
+async function serve(address: string, { method = "GET", body, headers }: RequestInit = {}) {
+  const say = (status: number, answer: unknown) =>
+    new Response(JSON.stringify(answer), { status, headers: { "Content-Type": "application/json" } });
+  const { pathname, searchParams } = new URL(address, "http://x");
+  const path = pathname.replace("/api/v1", "");
+  const sent = body ? JSON.parse(String(body)) : undefined;
+  asked.push({ method, path, body: sent, key: new Headers(headers).get("Idempotency-Key") });
+  const fate = fates[path]?.shift();
+  if (fate === "lost") throw new TypeError("Failed to fetch");
+  if (Array.isArray(fate)) {
+    const [status, code] = fate;
+    return say(status, { type: "about:blank", title: "It went wrong", status, code });
+  }
+  if (fate) return say(200, fate);
+  if (path === "/app/session") return say(200, session);
+  if (path === "/auth/me") return say(200, { Permissions: [{ PermType: "AccountModule" }] });
+  if (path === "/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
+  if (path === "/patients/Search") return say(200, { Items: [person(912, "Ines")], HasMore: false });
+  if (path === "/referencedata")
+    return say(200, {
+      Items: (searchParams.get("Lists") ?? "").split(",").map((Name) => ({ Name, Version: "1", Rows: [] })),
+      ServerDateTime: new Date().toISOString(),
+    });
+  if (path === "/accountmodules/912") return say(200, {});
+  if (path === "/patients/912/Forms") return say(200, { PatNum: 912, Forms: [row], Covers: { PatNums: [912] } });
+  if (path === "/patients/912/FormImport") return say(200, chart);
+  if (path === "/patients/912/InsPlansToChoose")
+    return say(200, {
+      PatNum: 912,
+      PatPlans: [],
+      InsSubs: [],
+      InsPendings: [],
+      Family: [person(911, "Jon"), person(912, "Ines")],
+    });
+  if (path === "/allergydefs") return say(200, { Items: [{ Description: "Made-up pills" }] });
+  if (path === "/eforms/761/Whole") return say(200, form);
+  if (path === "/inspendings") return say(201, { InsPendingNum: 7 });
+  if (path === "/patients/912/ImportForm")
+    return say(200, { PatNum: 912, Changed: [], IsEmailLeftOut: false, IsReferralAttached: false, MembersChanged: [] });
+  return say(404, { type: "about:blank", title: "None", status: 404, code: "not_found" });
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2027-01-12T17:05:30Z") });
+  form = formOf();
+  chart = startOf();
+  row = {
+    EFormNum: 761,
+    DateTime: "2026-12-29T10:00:00-08:00",
+    DateTEdited: null,
+    Description: "Registration",
+    Status: "Filled",
+  };
+  fates = {};
+  asked = [];
+  vi.stubGlobal("fetch", serve);
+  vi.stubGlobal(
+    "EventSource",
+    class {
+      addEventListener() {}
+      close() {}
+    },
+  );
+});
+afterEach(() => {
+  act(() => setSession(null));
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const openAt = (address: string) => {
+  history.replaceState(null, "", address);
+  render(<Frame />);
+};
+const open = async () => {
+  openAt("/patients/912/forms?Import=761&Is=eForm");
+  return await screen.findByRole("table");
+};
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const lineOf = (name: string) => screen.getByRole("rowheader", { name }).closest("tr") as HTMLElement;
+const isTicked = (name: string) => within(lineOf(name)).getByRole<HTMLInputElement>("checkbox").checked;
+const atList = () => waitFor(() => expect(location.search).toBe(""));
+const pending = {
+  PatNum: 912,
+  PatNumSubscriber: 911,
+  Ordinal: 1,
+  CarrierName: "Made-up Dental",
+  SubscriberID: "EX4711",
+  Relationship: "Spouse",
+  EFormNum: 761,
+};
+const rest = {
+  Source: "EForm",
+  EFormNum: 761,
+  Patient: { Email: "ines.demo@example.com" },
+  Health: { Allergies: [{ Do: "Stop", AllergyNum: 1 }] },
+  IsImported: true,
+};
+
+test("its lines beside the chart; the insurance goes first, then all the rest in one save", async () => {
+  await open();
+  expect(within(lineOf("Made-up pills")).getByText("Make inactive")).toBeTruthy();
+  expect([isTicked("E-mail"), isTicked("Made-up pills"), isTicked("First insurance")]).toEqual([true, true, true]);
+  await expectNoAxeFaults();
+  press("Import 3 answers");
+  await atList();
+  expect(saves().map(({ path, body }) => [path, body])).toEqual([
+    ["/inspendings", pending],
+    ["/patients/912/ImportForm", rest],
+  ]);
+});
+
+test("an insurance without an answer goes again as it was, with its key, before anything else", async () => {
+  fates = { "/inspendings": ["lost"] };
+  await open();
+  press("Import 3 answers");
+  await screen.findByText(/hasn't answered/);
+  expect(saves()).toHaveLength(1);
+  press("Retry");
+  await atList();
+  const [first, again, last] = saves();
+  expect([again?.key, again?.body]).toEqual([first?.key, first?.body]);
+  expect(last?.path).toBe("/patients/912/ImportForm");
+  expect(saves()).toHaveLength(3);
+});
+
+test("one that the patient has already is as good as added; one that is refused stops the rest", async () => {
+  fates = { "/inspendings": [[409, "already_there"]] };
+  await open();
+  press("Import 3 answers");
+  await atList();
+  expect(saves()).toHaveLength(2);
+  cleanup();
+  asked = [];
+  fates = { "/inspendings": [[422, "validation_failed"]] };
+  await open();
+  press("Import 3 answers");
+  await screen.findByText(/First insurance was not added, and the rest waits/);
+  expect(saves()).toHaveLength(1);
+});
+
+test("a form that is still being filled can't be imported, nor one of somebody else", async () => {
+  form = { ...form, IsUnfinished: true };
+  openAt("/patients/912/forms?Import=761&Is=eForm");
+  await screen.findByText("This eForm is still being filled");
+  cleanup();
+  form = { ...formOf(), EForm: { ...formOf().EForm, PatNum: 911 } };
+  openAt("/patients/912/forms?Import=761&Is=eForm");
+  await screen.findByText("This patient has no such eForm");
+});
+
+// ---- By itself ----
+
+const Waits: Wait[] = [
+  { EFormFieldNum: 1, Reason: "would_overwrite" },
+  { Reason: "not_on_form", Name: "Made-up pills" },
+  { EFormFieldNum: 7, Reason: "something_new" },
+  { EFormFieldNum: 2, Reason: "by_hand" },
+  { EFormFieldNum: 3, Reason: "by_hand" },
+];
+const byItself = {
+  PatNum: 912,
+  Filled: ["HmPhone"],
+  Added: [{ Kind: "Allergy", Name: "Made-up latex" }],
+  Waits,
+  IsImported: false,
+  IsRepeated: false,
+};
+
+test("what is due is asked for once, without a value, and what waits is named, each with its reason", async () => {
+  row = { ...row, IsImportDue: true };
+  fates = { "/patients/912/ImportForm": [byItself] };
+  openAt("/patients/912/forms");
+  await screen.findByText(/Went into the chart by itself: filled Home Phone; added Made-up latex \(allergy\)\./);
+  expect(saves().map(({ body }) => body)).toEqual([{ Source: "EFormAuto", EFormNum: 761, FromForm: true }]);
+  screen.getByText(/The chart has Made-up pills, and the patient's list on the form doesn't\. Ask the patient\./);
+  await screen.findByText("E-mail: the chart has something else.");
+  screen.getByText("ID: please look at this answer.");
+  screen.getByText(/2 answers aren't set to go in by itself/);
+  await expectNoAxeFaults();
+  fireEvent.click(screen.getAllByRole("button", { name: "Import" })[0] as HTMLElement);
+  await waitFor(() => expect(location.search).toBe("?Import=761&Is=eForm"));
+});
+
+test("nothing is asked where nothing is due, and a lost answer is asked for again with the same key", async () => {
+  openAt("/patients/912/forms");
+  await screen.findByText("Registration");
+  expect(saves()).toEqual([]);
+  cleanup();
+  row = { ...row, IsImportDue: true };
+  fates = { "/patients/912/ImportForm": ["lost", { ...byItself, Waits: [], IsImported: true }] };
+  openAt("/patients/912/forms");
+  await screen.findByText(/hasn't answered whether its answers went into the chart/);
+  press("Retry");
+  await screen.findByText(/Went into the chart by itself/);
+  const [first, again] = saves();
+  expect([again?.key, again?.body]).toEqual([first?.key, first?.body]);
+});
+
+test("somebody else was faster: nothing is said; without the right it says so, and the form waits", async () => {
+  row = { ...row, IsImportDue: true };
+  fates = { "/patients/912/ImportForm": [[409, "import_not_due"]] };
+  openAt("/patients/912/forms");
+  await waitFor(() => expect(saves()).toHaveLength(1));
+  await screen.findByText("Registration");
+  expect(screen.queryByText(/into the chart/)).toBeNull();
+  cleanup();
+  fates = { "/patients/912/ImportForm": [[403, "forbidden"]] };
+  openAt("/patients/912/forms");
+  await screen.findByText(/nothing went into the chart by itself/);
+});
+
+test("every reason has words of its own, and no answer vanishes", () => {
+  const all = (
+    "would_overwrite differs would_make_inactive none_while_active none_and_named newer_in_chart other not_in_list almost_in_list " +
+    "email_on_other_chart unreadable insurance_incomplete insurance_gone medication belongs_together"
+  ).split(" ");
+  const { others } = waitWords(
+    all.map((Reason) => ({ Reason, Name: "X" })),
+    () => "",
+  );
+  expect(new Set(others).size).toBe(all.length);
+  for (const one of others) expect(one).not.toMatch(/please look at this answer/);
+  const unknown = waitWords([{ Reason: "never_heard_of" }, { Reason: "by_hand" }], () => "");
+  expect(unknown.others).toEqual(["An answer: please look at this answer."]);
+  expect(unknown.byHand).toMatch(/^One answer isn't/);
+  const nothing = { Filled: [], Added: [], Waits: [], IsImported: false };
+  expect(wentIn({ ...nothing, IsRepeated: false })).toBe("Nothing went into the chart by itself.");
+  expect(wentIn({ ...nothing, IsRepeated: true })).toMatch(/there already/);
+});

@@ -7,6 +7,8 @@ import type { MarkKind } from "../../ui/Mark";
 export type FormRow = Schemas["PatientFormRow"] & {
   /** With the server after 1.0.0. Of an eForm: a patient is to fill it, and nobody has given it in yet. */
   IsUnfinished?: boolean;
+  /** Where the server lists `ImportsByItself` on `/eforms`: some answers go into the chart by themselves, and nobody has asked for it yet. */
+  IsImportDue?: boolean;
 };
 export type Kind = "Sheet" | "eForm" | "Document";
 

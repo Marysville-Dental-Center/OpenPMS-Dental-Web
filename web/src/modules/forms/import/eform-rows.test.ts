@@ -1,0 +1,538 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The lines of an eForm in the import window: what is ticked at the start, what waits for a person, and what is sent.
+import { expect, test } from "vitest";
+import { openedOf } from "../eform/draft";
+import { type AroundEForm, bodyOfEForm, matchMedications, pendingOf, rowsOfEForm, vitalIn } from "./eform-rows";
+import { type Chart, changedSince, type Edits, isNew } from "./rows";
+
+type Given = Parameters<typeof openedOf>[0]["Fields"];
+const shownAt = "2026-12-29T10:00:00-08:00";
+/** Before the form, and after it. */
+const [before, after] = ["2026-11-02T09:00:00-08:00", "2026-12-30T09:00:00-08:00"];
+
+const allergy = (AllergyNum: number, Description: string, more: Partial<Chart["Allergies"][number]> = {}) => ({
+  AllergyNum,
+  AllergyDefNum: 1,
+  Description,
+  Reaction: "",
+  IsActive: true,
+  DateTStamp: before,
+  ...more,
+});
+const medication = (MedicationPatNum: number, MedName: string, PatNote = "", DateTStamp = before) => ({
+  MedicationPatNum,
+  MedicationNum: 51,
+  MedName,
+  GenericName: null,
+  PatNote,
+  DateStart: null,
+  DateStop: null,
+  RxCui: null,
+  IsActive: true,
+  DateTStamp,
+});
+const person = (PatNum: number, FName: string) => ({
+  PatNum,
+  FName,
+  LName: "Demo",
+  MiddleI: "",
+  Preferred: "",
+  PatStatus: "Patient" as const,
+});
+const chartOf = (more: Partial<Chart> = {}): Chart =>
+  ({
+    PatNum: 912,
+    Patient: {
+      PatStatus: "Patient",
+      LName: "Demo",
+      FName: "Ines",
+      MiddleI: "",
+      Preferred: "",
+      Gender: "Female",
+      Position: "Single",
+      Birthdate: "1979-03-14",
+      SSN: "xxx-xx-6789",
+      WkPhone: "",
+      WirelessPhone: "(503)555-0142",
+      Email: "ines@example.com",
+      PreferContactMethod: "None",
+      PreferConfirmMethod: "None",
+      PreferRecallMethod: "None",
+      StudentStatus: "",
+      Address: "",
+      Address2: "",
+      City: "",
+      State: "",
+      Zip: "",
+      HmPhone: "",
+    },
+    Note: { ICEName: "", ICEPhone: "" },
+    IsAddressSameForFamily: true,
+    Members: [person(912, "Ines"), person(911, "Jon")],
+    OtherPatients: [],
+    Coverages: [],
+    InsPendings: [],
+    InsuranceCards: [],
+    Allergies: [],
+    Problems: [],
+    Medications: [],
+    ReferredFrom: null,
+    PatFields: [],
+    Vitalsign: null,
+    Covers: { PatNums: [912] },
+    ...more,
+  }) as Chart;
+
+const aroundOf = (
+  fields: Given,
+  chart: Partial<Chart> = {},
+  { hidden = [], ...more }: Partial<Omit<AroundEForm, "hidden">> & { hidden?: number[] } = {},
+): AroundEForm => ({
+  sheet: { SheetType: "PatientForm", IsWebForm: false },
+  fields: [],
+  chart: chartOf(chart),
+  lists: {
+    Referrals: [
+      { ReferralNum: 31, FName: "Carla", MName: "", LName: "Sample", IsHidden: false },
+      { ReferralNum: 32, FName: "Two", MName: "", LName: "Alike", IsHidden: false },
+      { ReferralNum: 33, FName: "Two", MName: "", LName: "Alike", IsHidden: false },
+    ],
+    Medications: [{ MedicationNum: 51, MedName: "Samplium", GenericNum: 51, IsHidden: false }],
+    allergies: ["Made-up latex", "Made-up pills"],
+    DiseaseDefs: [{ DiseaseName: "Made-up asthma", IsHidden: false }],
+  },
+  region: "en-US",
+  today: "2026-12-31",
+  form: { EFormNum: 761, PatNum: 912, Status: "None", DateTimeShown: shownAt },
+  given: openedOf({ EForm: {}, Fields: fields, Signatures: [], IsAutoImportDue: false }, null).fields,
+  hidden: new Set(hidden.map(String)),
+  takenOn: "2026-12-29",
+  family: {
+    people: [
+      { PatNum: 911, name: "Jon Demo" },
+      { PatNum: 912, name: "Ines Demo" },
+    ],
+    insurances: [],
+  },
+  picked: new Map(),
+  patFields: { defs: [], items: [] },
+  asOther: { allergies: true, problems: true },
+  ...more,
+});
+let last = 0;
+const field = (
+  FieldType: NonNullable<Given[number]["FieldType"]>,
+  DbLink: string,
+  ValueString: string,
+  more: Partial<Given[number]> = {},
+) => ({
+  EFormFieldNum: ++last,
+  FieldType,
+  DbLink,
+  ValueString,
+  ValueLabel: DbLink,
+  ...more,
+});
+const text = (link: string, value: string, more = {}) => field("TextField", link, value, more);
+const box = (link: string, value: string, more = {}) => field("CheckBox", link, value, more);
+const yesNo = (link: string, value: string, more = {}) => field("RadioButtons", link, value, more);
+
+/** Each line in short: its name, what it does, and whether it is ticked. */
+const short = (around: AroundEForm, edits: Edits = {}) =>
+  rowsOfEForm(around, edits).map(({ name, valueText, isTicked }) => [name, valueText, isTicked]);
+const sent = (around: AroundEForm, edits: Edits = {}) =>
+  bodyOfEForm(rowsOfEForm(around, edits), around, { isDone: true });
+
+test("the patient's own: what differs is ticked, what is empty takes nothing away, and a masked number is no answer", () => {
+  const around = aroundOf([
+    text("FName", "Ines"),
+    text("Email", "ines.demo@example.com"),
+    text("WirelessPhone", ""),
+    field("DateField", "Birthdate", "03/14/1979"),
+    yesNo("Position", "Married"),
+    yesNo("StudentStatus", "F"),
+    text("SSN", "xxx-xx-6789"),
+    text("ICEName", "Jon Demo"),
+    text("referredFrom", "carla sample"),
+  ]);
+  expect(
+    rowsOfEForm(around)
+      .filter(isNew)
+      .map(({ name, valueText }) => [name, valueText]),
+  ).toEqual([
+    ["Position", "Married"],
+    ["E-mail", "ines.demo@example.com"],
+    ["Referred From", "Carla Sample"],
+    ["Student Status", "Full-time"],
+    ["ICE Name", "Jon Demo"],
+  ]);
+  expect(sent(around)).toEqual({
+    Source: "EForm",
+    EFormNum: 761,
+    Patient: { Email: "ines.demo@example.com", Position: "Married", StudentStatus: "F" },
+    Note: { ICEName: "Jon Demo" },
+    ReferralNum: 31,
+    IsImported: true,
+  });
+});
+
+test("of two sources of one name somebody chooses", () => {
+  const [row] = rowsOfEForm(aroundOf([text("referredFrom", "Two Alike")]));
+  expect(row).toMatchObject({ isTicked: false, why: "Choose the source first." });
+});
+
+test("a hidden answer is offered, named as hidden and not ticked; the question that shows counts before it", () => {
+  const hiddenOne = text("Email", "old@example.com");
+  const pills = box("allergy:Made-up pills", "X");
+  const around = aroundOf(
+    [hiddenOne, pills, box("allergy:Made-up latex", "")],
+    {},
+    { hidden: [hiddenOne.EFormFieldNum, pills.EFormFieldNum] },
+  );
+  const rows = rowsOfEForm(around);
+  expect(rows.map(({ name, isTicked }) => [name, isTicked])).toEqual([
+    ["E-mail", false],
+    ["Made-up pills", false],
+  ]);
+  for (const { hint } of rows) expect(hint).toMatch(/doesn't show this question any more/);
+  // Somebody may still tick it.
+  expect(sent(around, { Email: { isTicked: true } }).Patient).toEqual({ Email: "old@example.com" });
+  const both = aroundOf([hiddenOne, text("Email", "new@example.com")], {}, { hidden: [hiddenOne.EFormFieldNum] });
+  expect(rowsOfEForm(both).map(({ value, isTicked }) => [value, isTicked])).toEqual([["new@example.com", true]]);
+});
+
+test("boxes: one that is checked adds, and one that isn't stops only what the patient was shown there", () => {
+  const Allergies = [
+    allergy(1, "Made-up pills"),
+    allergy(2, "Made-up latex", { DateTStamp: after }),
+    allergy(3, "Made-up dust"),
+  ];
+  const fields = [box("allergy:Made-up pills", ""), box("allergy:Made-up latex", ""), box("allergy:Made-up gold", "X")];
+  const around = aroundOf(fields, { Allergies });
+  expect(short(around)).toEqual([
+    ["Made-up pills", "Make inactive", true],
+    ["Made-up latex", "Make inactive", false],
+    ["Made-up dust", "", false],
+    ["Made-up gold", "Add", true],
+  ]);
+  expect(sent(around).Health).toEqual({
+    Allergies: [
+      { Do: "Stop", AllergyNum: 1 },
+      { Do: "Add", Name: "Made-up gold", Unlisted: "Definition" },
+    ],
+  });
+  // Filled on another device: nobody knows what it showed.
+  const filled = { ...around, form: { ...around.form, Status: "Filled" } };
+  expect(short(filled)[0]).toEqual(["Made-up pills", "Make inactive", false]);
+});
+
+test("Yes and No: a No stops, no answer changes nothing, and nobody guesses which Other is meant", () => {
+  const Allergies = [
+    allergy(1, "Made-up pills"),
+    allergy(2, "Made-up latex"),
+    allergy(3, "Other", { Reaction: "Dust" }),
+    allergy(4, "Other", { Reaction: "Gold" }),
+    allergy(5, "Made-up dye", { DateTStamp: after }),
+  ];
+  const fields = [
+    yesNo("allergy:Made-up pills", "N"),
+    yesNo("allergy:Made-up latex", ""),
+    yesNo("allergy:Other", "N"),
+    yesNo("allergy:Made-up dye", "N"),
+  ];
+  // A No is an answer, wherever the form was filled.
+  const around = aroundOf(
+    fields,
+    { Allergies },
+    { form: { EFormNum: 761, PatNum: 912, Status: "Filled", DateTimeShown: shownAt } },
+  );
+  expect(short(around)).toEqual([
+    ["Made-up pills", "Make inactive", true],
+    ["Made-up latex", "", false],
+    ["Other - Dust", "Make inactive", false],
+    ["Other - Gold", "Make inactive", false],
+    ["Made-up dye", "Make inactive", false],
+  ]);
+});
+
+test("None names each active one, and not what came after the form; None beside a name stops nothing", () => {
+  const Allergies = [allergy(1, "Made-up pills"), allergy(2, "Made-up latex", { DateTStamp: after })];
+  const none = box("allergiesNone", "X");
+  expect(short(aroundOf([none], { Allergies }))).toEqual([
+    ["Made-up pills", "Make inactive", true],
+    ["Made-up latex", "Make inactive", false],
+  ]);
+  const both = rowsOfEForm(aroundOf([none, text("allergiesOther", "Made-up gold")], { Allergies }));
+  expect(both.map(({ name, isTicked }) => [name, isTicked])).toEqual([
+    ["Made-up pills", false],
+    ["Made-up latex", false],
+    ["Made-up gold", true],
+  ]);
+  for (const { hint } of both) expect(hint).toMatch(/"None".*ask the patient/);
+});
+
+test("typed names: what the chart has isn't added again, what it has and the form lacks is asked about, and never ticked", () => {
+  const Allergies = [
+    allergy(1, "Made-up pills"),
+    allergy(2, "Other", { Reaction: "Dust" }),
+    allergy(3, "Made-up dye"),
+    allergy(4, "Made-up one, with a comma"),
+  ];
+  const typed = text("allergiesOther", "made-up PILLS, dust, Made-up latex, Gold, gold");
+  const rows = rowsOfEForm(aroundOf([typed], { Allergies }));
+  expect(rows.map(({ name, valueText, isTicked }) => [name, valueText, isTicked])).toEqual([
+    ["Made-up pills", "", false],
+    ["Other - Dust", "", false],
+    ["Made-up dye", "Make inactive", false],
+    ["Made-up one, with a comma", "", false],
+    ["Made-up latex", "Add", true],
+    ["Gold", "Add", true],
+  ]);
+  expect(rows[2]?.hint).toMatch(/Ask the patient/);
+  expect(rows[5]?.hint).toMatch(/added as "Other"/);
+  // The practice doesn't want that by itself: it is offered.
+  const strict = aroundOf([typed], { Allergies }, { asOther: { allergies: false, problems: true } });
+  expect(short(strict).slice(-2)).toEqual([
+    ["Made-up latex", "Add", true],
+    ["Gold", "Add", false],
+  ]);
+});
+
+test("a name typed beside its own box: the box counts, unless it was typed in another spelling", () => {
+  const Allergies = [allergy(1, "Made-up pills")];
+  const empty = box("allergy:Made-up pills", "");
+  expect(short(aroundOf([empty, text("allergiesOther", "Made-up pills")], { Allergies }))).toEqual([
+    ["Made-up pills", "Make inactive", true],
+  ]);
+  expect(short(aroundOf([empty, text("allergiesOther", "made-up pills")], { Allergies }))).toEqual([
+    ["Made-up pills", "", false],
+  ]);
+  const checked = box("allergy:Made-up gold", "X");
+  expect(short(aroundOf([checked, text("allergiesOther", "made-up gold")]))).toEqual([["Made-up gold", "Add", true]]);
+});
+
+test("problems go the same way, by their own numbers", () => {
+  const Problems = [
+    {
+      DiseaseNum: 7,
+      DiseaseDefNum: 53,
+      Description: "Made-up asthma",
+      PatNote: "",
+      ProbStatus: "Active" as const,
+      IsActive: true,
+      DateTStamp: before,
+    },
+  ];
+  const around = aroundOf([yesNo("problem:Made-up asthma", "N"), text("problemsOther", "Made-up cough")], { Problems });
+  expect(sent(around).Health).toEqual({
+    Problems: [
+      { Do: "Stop", DiseaseNum: 7 },
+      { Do: "Add", Name: "Made-up cough", Unlisted: "Other" },
+    ],
+  });
+});
+
+// ---- Medications ----
+
+const list = (lines: [string, string][], layout: object = {}) =>
+  field("MedicationList", "", JSON.stringify(lines.map(([MedName, StrengthFreq]) => ({ MedName, StrengthFreq }))), {
+    ValueLabel: JSON.stringify(layout),
+  });
+
+test("each line of the list goes with one medication: the same strength first, and what is left over is new, once", () => {
+  const ofPatient = [
+    { name: "Samplium", note: "5 mg" },
+    { name: "samplium", note: "10 mg" },
+  ];
+  const line = (MedName: string, StrengthFreq: string) => ({ MedName, StrengthFreq });
+  const { matches, added } = matchMedications(ofPatient, [
+    line("Samplium", "10 mg"),
+    line("Samplium", "20 mg"),
+    line("Testol", "1"),
+    line("testol", "2"),
+    line(" ", "3"),
+  ]);
+  expect(matches.map(({ strengths }) => strengths)).toEqual([["20 mg"], ["10 mg"]]);
+  expect(added).toEqual([{ name: "Testol", strengths: ["1", "2"], isOnForm: true }]);
+});
+
+test("what the list lacks is stopped only if the patient was shown it, and a list that was never filled says nothing", () => {
+  const Medications = [
+    medication(1, "Samplium", "one a day"),
+    medication(2, "Testol", "", after),
+    medication(3, "Demorin"),
+  ];
+  const around = aroundOf(
+    [
+      list([
+        ["Demorin", ""],
+        ["Inventol", "5 mg"],
+      ]),
+    ],
+    { Medications },
+  );
+  expect(short(around)).toEqual([
+    ["Samplium", "Make inactive", true],
+    ["Testol", "Make inactive", false],
+    ["Demorin", "", false],
+    ["Inventol", "Add", true],
+  ]);
+  expect(sent(around).Health).toEqual({
+    Medications: [
+      { Do: "Stop", MedicationPatNum: 1 },
+      { Do: "Add", Name: "Inventol" },
+    ],
+  });
+  expect(short(aroundOf([list([], { PrefillCol1: false })], { Medications }))[0]).toEqual([
+    "Samplium",
+    "Make inactive",
+    false,
+  ]);
+  const never = field("MedicationList", "", "");
+  expect(short(aroundOf([never], { Medications })).every(([, does]) => does === "")).toBe(true);
+});
+
+test("a strength goes into the note once, however often the form is imported", () => {
+  const layout = { ImportCol2AppendDate: true };
+  const form = list([["Samplium", "10 mg"]], layout);
+  const first = aroundOf([form], { Medications: [medication(1, "Samplium", "one a day")] });
+  const Text = "one a day\r\n12/31/2026-10 mg";
+  expect(sent(first).Health).toEqual({ Medications: [{ Do: "SetNote", MedicationPatNum: 1, Text }] });
+  // Another day, and the chart has what was imported.
+  const again = aroundOf([form], { Medications: [medication(1, "Samplium", Text)] }, { today: "2027-01-04" });
+  expect(sent(again)).not.toHaveProperty("Health");
+  // What the form was filled with and nobody changed is no news either.
+  const same = aroundOf([form], { Medications: [medication(1, "Samplium", "10 mg")] });
+  expect(sent(same)).not.toHaveProperty("Health");
+  const over = list([["Samplium", "10 mg"]], { ImportCol2Overwrite: true });
+  expect(sent(aroundOf([over], { Medications: [medication(1, "Samplium", "one a day")] })).Health).toEqual({
+    Medications: [{ Do: "SetNote", MedicationPatNum: 1, Text: "10 mg" }],
+  });
+});
+
+// ---- Insurance ----
+
+const choice = (answer: string) => field("InsPick", "ins1PlanFromList", answer, { ValueLabel: "First insurance" });
+const under = { ConditionalParent: "First insurance", ConditionalValue: "New" };
+
+test("a new insurance waits with what hangs on the choice; without a relationship somebody chooses it first", () => {
+  const fields = [
+    choice("New"),
+    field("PatientList", "", "911", under),
+    text("ins1CarrierName", "Made-up Dental", under),
+    text("ins1SubscriberID", "EX 47-11", under),
+  ];
+  const around = aroundOf(fields);
+  const [row] = rowsOfEForm(around);
+  expect(row).toMatchObject({
+    kind: "relation",
+    isTicked: false,
+    given: "Made-up Dental, subscriber: Jon Demo, ID: EX 47-11",
+  });
+  expect(row?.choices?.some(({ value }) => value === "Self")).toBe(false);
+  const edits = { [row?.key ?? ""]: { value: "Spouse" } };
+  expect(pendingOf(rowsOfEForm(around, edits)).map(({ body }) => body)).toEqual([
+    {
+      PatNum: 912,
+      PatNumSubscriber: 911,
+      Ordinal: 1,
+      CarrierName: "Made-up Dental",
+      SubscriberID: "EX4711",
+      EFormNum: 761,
+      Relationship: "Spouse",
+    },
+  ]);
+  expect(sent(around, edits)).toEqual({ Source: "EForm", EFormNum: 761, IsImported: true });
+});
+
+test("an insurance that lacks something, is there already or is gone can't be ticked, and says why", () => {
+  const hintOf = (fields: Given, chart: Partial<Chart> = {}, more = {}) => {
+    const [row] = rowsOfEForm(aroundOf(fields, chart, more));
+    expect(row).toMatchObject({ kind: "shown", isTicked: false });
+    return row?.hint;
+  };
+  const self = yesNo("ins1Relat", "Self", under);
+  expect(hintOf([choice("New"), self])).toMatch(/subscriber ID is blank/);
+  expect(hintOf([choice("New"), text("ins1CarrierName", "Made-up Dental", under)])).toMatch(/No subscriber/);
+  expect(hintOf([choice("InsSubNum:12")])).toMatch(/isn't there any more/);
+  const picked = new Map([
+    ["InsSubNum:12", { PatNumSubscriber: 911, CarrierName: "Made-up Dental", SubscriberID: "EX1", GroupNum: "G7" }],
+  ]);
+  const waiting = { PatNumSubscriber: 911, CarrierName: "made-up dental", SubscriberID: "ex-1" };
+  expect(hintOf([choice("InsSubNum:12")], { InsPendings: [waiting] }, { picked })).toMatch(/waits already/);
+  const [row] = rowsOfEForm(aroundOf([choice("InsSubNum:12")], {}, { picked }));
+  expect(row?.does?.item).toMatchObject({ PatNumSubscriber: 911, GroupNum: "G7", SubscriberID: "EX1" });
+});
+
+// ---- Vital signs and patient fields ----
+
+test.each([
+  ["Height", `5'10"`, 70],
+  ["Height", "5 ft 10 in", 70],
+  ["Height", "64 inches", 64],
+  ["Height", "5'14", "not a number"],
+  ["Weight", "160 lbs", 160],
+  ["Weight", "70,5", 70.5],
+  ["BpSystolic", "120 mmHg", 120],
+  ["BpSystolic", "12", "outside 50 to 300"],
+  ["Pulse", "72.5", "not a whole number"],
+  ["Pulse", "fast", "not a number"],
+] as const)("%s: %s", (name, typed, read) => expect(vitalIn(name, typed)).toBe(read));
+
+test("vital signs are one record of the form's day; what can't be read waits until somebody corrects it", () => {
+  const around = aroundOf([text("vitalBpSystolic", "80"), text("vitalBpDiastolic", "120"), text("vitalPulse", "fast")]);
+  expect(short(around)).toEqual([
+    ["BP Systolic", "80", false],
+    ["BP Diastolic", "120", true],
+    ["Pulse", "fast", false],
+  ]);
+  const edits = { "vital BpSystolic": { value: "130" }, "vital Pulse": { value: "72" } };
+  expect(sent(around, edits).Health).toEqual({
+    Vitals: { DateTaken: "2026-12-29", BpSystolic: 130, BpDiastolic: 120, Pulse: 72 },
+  });
+  expect(rowsOfEForm(around, { "vital Pulse": { value: "slow" } })[2]).toMatchObject({
+    isTicked: true,
+    fault: "It can't be taken: not a number.",
+  });
+});
+
+test("patient fields by their kind; a box that isn't checked takes nothing away by itself", () => {
+  const defs = [
+    { PatFieldDefNum: 1, FieldName: "Made-up hobby", FieldType: "Text" as const },
+    { PatFieldDefNum: 2, FieldName: "Made-up member", FieldType: "Checkbox" as const },
+    { PatFieldDefNum: 3, FieldName: "Made-up color", FieldType: "PickList" as const },
+    { PatFieldDefNum: 4, FieldName: "Made-up fee", FieldType: "Currency" as const },
+  ];
+  const items = [{ PatFieldDefNum: 3, Name: "Blue" }];
+  const around = aroundOf(
+    [
+      text("PatField:Made-up hobby", "Chess"),
+      box("PatField:Made-up member", ""),
+      yesNo("PatField:Made-up color", "blue"),
+      text("PatField:Made-up fee", "12.5"),
+      text("PatField:Gone", "x"),
+    ],
+    { PatFields: [{ PatFieldNum: 1, FieldName: "Made-up member", FieldValue: "1" }] },
+    { patFields: { defs, items } },
+  );
+  expect(short(around)).toEqual([
+    ["Made-up hobby", "Chess", true],
+    ["Made-up member", "Not checked", false],
+    ["Made-up color", "Blue", true],
+    ["Made-up fee", "12.50", true],
+    ["Gone", "", false],
+  ]);
+  expect(sent(around, { "field made-up member": { isTicked: true } }).PatFields).toEqual([
+    { FieldName: "Made-up hobby", FieldValue: "Chess" },
+    { FieldName: "Made-up member", FieldValue: "" },
+    { FieldName: "Made-up color", FieldValue: "Blue" },
+    { FieldName: "Made-up fee", FieldValue: "12.50" },
+  ]);
+});
+
+test("what a colleague has changed meanwhile is found, also an allergy that is no longer active", () => {
+  const fields = [box("allergiesNone", "X")];
+  const mine = rowsOfEForm(aroundOf(fields, { Allergies: [allergy(1, "Made-up pills"), allergy(2, "Made-up dye")] }));
+  const now = rowsOfEForm(aroundOf(fields, { Allergies: [allergy(1, "Made-up pills")] }));
+  expect(changedSince(mine, now).map(({ name }) => name)).toEqual(["Made-up dye"]);
+});

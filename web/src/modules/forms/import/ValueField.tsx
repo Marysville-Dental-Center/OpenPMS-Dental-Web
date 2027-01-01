@@ -76,7 +76,7 @@ export function ValueField({
         !event.currentTarget.contains(event.relatedTarget) && (kind === "text" || kind === "phone") && done()
       }
     >
-      {kind === "choice" || kind === "yes-no" ? (
+      {kind === "choice" || kind === "yes-no" || kind === "relation" ? (
         <ChoiceField
           {...labels}
           value={row.value || null}

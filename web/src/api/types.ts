@@ -802,7 +802,9 @@ export interface Schemas {
   InsFilingCodeUpdate: { Descript?: string; EclaimCode?: string; ItemOrder?: number; GroupType?: number | null; ExcludeOtherCoverageOnPriClaims?: boolean };
   InsPending: { InsPendingNum?: number; PatNum?: number | null; PatNumSubscriber?: number | null; Ordinal?: number; Relationship?: Schemas["Relat"]; GroupNum?: string; GroupName?: string; Employer?: string; SubscriberID?: string; Phone?: string; CarrierName?: string };
   InsPendingConvertResult: { CarrierNum: number; PlanNum: number; InsSubNum: number; IsCarrierCreated?: boolean; IsPlanCreated?: boolean; IsInsSubCreated?: boolean; PatPlanNums: Array<number>; PatNumsChanged?: Array<number>; Notes?: Array<string> };
+  InsPendingCreate: { PatNum: number | null; PatNumSubscriber?: number | null; Ordinal?: number; Relationship?: Schemas["Relat"]; GroupNum?: string; GroupName?: string; Employer?: string; SubscriberID?: string; Phone?: string; CarrierName?: string };
   InsPendingToChoose: { InsPendingNum: number; PatNum: number; Ordinal: number; CarrierName: string; PatNumSubscriber: number; SubscriberName: Schemas["PatientNames"] | null; SubscriberID: string };
+  InsPendingToCreate: (Schemas["InsPendingCreate"]) & ({ EFormNum?: number });
   InsPendingUpdate: { PatNum?: number | null; PatNumSubscriber?: number | null; Ordinal?: number; Relationship?: Schemas["Relat"]; GroupNum?: string; GroupName?: string; Employer?: string; SubscriberID?: string; Phone?: string; CarrierName?: string };
   InsPlan: { PlanNum?: number; GroupName?: string; GroupNum?: string; PlanNote?: string; FeeSched?: number | null; PlanType?: string; ClaimFormNum?: number | null; UseAltCode?: boolean; ClaimsUseUCR?: boolean; CopayFeeSched?: number | null; EmployerNum?: number | null; CarrierNum?: number | null; AllowedFeeSched?: number | null; TrojanID?: string; DivisionNo?: string; IsMedical?: boolean; FilingCode?: number | null; DentaideCardSequence?: number; ShowBaseUnits?: boolean; CodeSubstNone?: boolean; IsHidden?: boolean; MonthRenew?: number; FilingCodeSubtype?: number | null; CanadianPlanFlag?: string; CanadianDiagnosticCode?: string; CanadianInstitutionCode?: string; RxBIN?: string; CobRule?: Schemas["EnumCobRule"]; SopCode?: string; SecUserNumEntry?: number | null; SecDateEntry?: string | null; SecDateTEdit?: string | null; HideFromVerifyList?: boolean; OrthoType?: Schemas["OrthoClaimType"]; OrthoAutoProcFreq?: Schemas["OrthoAutoProcFrequency"]; OrthoAutoProcCodeNumOverride?: number; OrthoAutoFeeBilled?: number; OrthoAutoClaimDaysWait?: number; BillingType?: number | null; HasPpoSubstWriteoffs?: boolean; ExclusionFeeRule?: Schemas["ExclusionRule"]; ManualFeeSchedNum?: number | null; IsBlueBookEnabled?: boolean; InsPlansZeroWriteOffsOnAnnualMaxOverride?: Schemas["YN"]; InsPlansZeroWriteOffsOnFreqOrAgingOverride?: Schemas["YN"]; PerVisitPatAmount?: number; PerVisitInsAmount?: number };
   InsPlanBenefitNotes: { InsSubNum: number | null; BenefitNotes: string };
@@ -2049,6 +2051,7 @@ export interface Operations {
   createIncomeTransfer: { Body: { PatNum: number; DateAsOf?: string; ClinicNum?: number; Logic: "Rigorous" | "Fifo" | "ClaimReceived"; ClaimNum?: number; PreviewOnly?: boolean; ExceptPayNum?: number | null; Basis?: string }; Answer: Schemas["IncomeTransferMade"] };
   createInsFilingCode: { Body: Schemas["InsFilingCodeCreate"]; Answer: Schemas["InsFilingCode"] };
   createInsFilingCodeSubtype: { Body: Schemas["InsFilingCodeSubtypeCreate"]; Answer: Schemas["InsFilingCodeSubtype"] };
+  createInsPending: { Body: Schemas["InsPendingToCreate"]; Answer: Schemas["InsPending"] };
   createInsuranceAdjustment: { Body: { PatNum: number; PlanNum: number; InsSubNum: number; InsEditLog?: boolean; ProcDate?: string; InsPayAmt?: number; DedApplied?: number }; Answer: Schemas["ClaimProc"] };
   createIntervention: { Body: Schemas["InterventionCreate"]; Answer: Schemas["Intervention"] };
   createLanguageForeign: { Body: Schemas["LanguageForeignCreate"]; Answer: Schemas["LanguageForeign"] };
@@ -3414,6 +3417,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createIncomeTransfer: ["POST", "/payments/IncomeTransfer"],
   createInsFilingCode: ["POST", "/insfilingcodes"],
   createInsFilingCodeSubtype: ["POST", "/insfilingcodesubtypes"],
+  createInsPending: ["POST", "/inspendings"],
   createInsuranceAdjustment: ["POST", "/claimprocs/Adjustment"],
   createIntervention: ["POST", "/interventions"],
   createLanguageForeign: ["POST", "/languageforeigns"],

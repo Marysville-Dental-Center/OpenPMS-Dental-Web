@@ -153,6 +153,7 @@ createImagingDevice
 createIncomeTransfer
 createInsFilingCode
 createInsFilingCodeSubtype
+createInsPending
 createInsuranceAdjustment
 createIntervention
 createLanguageForeign

@@ -153,6 +153,7 @@ POST	/imagingdevices	createImagingDevice	save
 POST	/payments/IncomeTransfer	createIncomeTransfer	save
 POST	/insfilingcodes	createInsFilingCode	save
 POST	/insfilingcodesubtypes	createInsFilingCodeSubtype	save
+POST	/inspendings	createInsPending	save
 POST	/claimprocs/Adjustment	createInsuranceAdjustment	save
 POST	/interventions	createIntervention	save
 POST	/languageforeigns	createLanguageForeign	save

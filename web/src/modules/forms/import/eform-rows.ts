@@ -1,0 +1,870 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// What a filled eForm says beside what the chart has, line by line, in the import window. Patient, emergency contact and referral go as those of a
+// sheet; allergies, problems, medications, insurance, vital signs and patient fields are an eForm's own. After the eForm parts of FormSheetImport and
+// HealthImportMatch of the Windows app. Nobody can undo an import: so what a line does stands in it, and what is in doubt isn't ticked.
+import type { Schemas } from "../../../api/types";
+import { type Day, parts, readDate, shortDate } from "../../../ui/dates";
+import type { Family } from "../eform/family";
+import { type Field, insuranceChildren, medicationsIn, nameOf, ordinalOf } from "../eform/rules";
+import { hintFor, isSameName } from "./alike";
+import type { Answers } from "./reading-form";
+import {
+  type Around,
+  type Choice,
+  type Edits,
+  edited,
+  insuranceRows,
+  isNew,
+  patientPart,
+  patientRows,
+  type Row,
+  referralName,
+} from "./rows";
+
+type Body = Schemas["PatientFormImport"];
+type Health = NonNullable<Body["Health"]>;
+type Pending = Schemas["InsPendingToCreate"];
+
+/** An insurance that was picked on the form, with what its record has. */
+export interface Picked {
+  PatNumSubscriber: number | null;
+  CarrierName: string;
+  SubscriberID: string;
+  GroupName?: string | undefined;
+  GroupNum?: string | undefined;
+  Employer?: string | undefined;
+  Phone?: string | undefined;
+}
+export interface AroundEForm extends Around {
+  form: { EFormNum: number; PatNum: number; Status: string; DateTimeShown: string | null };
+  given: readonly Field[];
+  /** The keys of what doesn't show on the form with these answers. */
+  hidden: ReadonlySet<string>;
+  /** The day of its vital signs: when it was given in, else its own. */
+  takenOn: Day;
+  family: Family;
+  /** By the answer, "InsSubNum:12". One that is missing is gone. */
+  picked: ReadonlyMap<string, Picked>;
+  patFields: {
+    defs: readonly Schemas["PatFieldDef"][];
+    items: readonly Schemas["PatFieldPickItem"][];
+  };
+  /** What the practice's list doesn't have is added as "Other". */
+  asOther: { allergies: boolean; problems: boolean };
+}
+
+const hiddenWords = "The form doesn't show this question any more, because of another answer.";
+
+/** Of several questions about the same the one that shows and has an answer counts, then one that shows. */
+function pick({ hidden }: AroundEForm, fields: readonly Field[]): Field | undefined {
+  const shown = fields.filter(({ key }) => !hidden.has(key));
+  return shown.find(({ ValueString }) => ValueString.trim()) ?? shown[0] ?? fields[0];
+}
+const linked = (around: AroundEForm, link: string, ...types: readonly Field["FieldType"][]): Field | undefined =>
+  pick(
+    around,
+    around.given.filter((one) => one.DbLink === link && types.includes(one.FieldType)),
+  );
+/** A hidden answer is offered and never ticked at the start. A hidden question without an answer asks nothing. */
+function marked(around: AroundEForm, field: Field | undefined, row: Row): Row[] {
+  if (!field || !around.hidden.has(field.key)) return [row];
+  return field.ValueString.trim() ? [{ ...row, isTicked: false, hint: hiddenWords }] : [];
+}
+
+// ---- The patient -----------------------------------------------------------------------------------------------------------------------
+
+const answersIn = (around: AroundEForm): Answers => ({
+  has: (...names) => around.given.some(({ DbLink }) => names.includes(DbLink)),
+  typed: (name) => linked(around, name, "TextField", "DateField")?.ValueString.trim() ?? null,
+  ticked: (name) => linked(around, name, "RadioButtons", "CheckBox")?.ValueString ?? null,
+  isTicked: (name) => linked(around, name, "CheckBox")?.ValueString === "X",
+  startingWith: () => [],
+  isTransfer: false,
+});
+const anyKind = ["TextField", "DateField", "RadioButtons", "CheckBox"] as const;
+
+function personRows(around: AroundEForm, said: Answers): Row[] {
+  const sources = around.lists.Referrals.filter(({ IsHidden }) => !IsHidden);
+  const rows = patientRows(around, said).map((row): Row => {
+    if (row.kind !== "referral" || !row.given) return row;
+    // The one source of that name. Of several nobody can tell.
+    const named = sources.filter((one) => isSameName(referralName(one), row.given));
+    const [only] = named;
+    if (!only || named.length > 1) return row;
+    return { ...row, value: String(only.ReferralNum), valueText: referralName(only), isTicked: true, why: undefined };
+  });
+  return rows.flatMap((row) => {
+    const link = row.key === "family" ? "addressAndHmPhoneIsSameEntireFamily" : row.key;
+    const field = linked(around, link, ...anyKind) ?? linked(around, "StateNoValidation", ...anyKind);
+    return marked(around, field, row);
+  });
+}
+
+// ---- Allergies and problems --------------------------------------------------------------------------------------------------------------
+
+interface Entry {
+  number: number;
+  name: string;
+  /** What tells two of the same name apart, and what an "Other" one is called. */
+  text: string;
+  changedAt: string | null | undefined;
+}
+interface Group {
+  list: "Allergies" | "Problems";
+  boxes: string;
+  typed: string;
+  none: string;
+  asOther: boolean;
+  active: readonly Entry[];
+  stopped: readonly Entry[];
+  listed: readonly string[];
+  stop: (number: number) => Row["does"];
+  add: (Name: string, Unlisted: Schemas["HealthImportUnlisted"]) => Row["does"];
+}
+
+const isOther = ({ name }: Pick<Entry, "name">) => isSameName(name, "Other");
+const calledOf = (one: Entry) => (isOther(one) ? `Other - ${one.text}` : one.name);
+const plainText = (text: string) => text.replaceAll("\r\n", "\n").trim().toLowerCase();
+
+/** An entry that came, or was changed, after the form. The form keeps its time without the seconds. */
+function isNewer({ form }: AroundEForm, changedAt: string | null | undefined): boolean {
+  if (!form.DateTimeShown || !changedAt) return false;
+  return Date.parse(changedAt) >= Date.parse(form.DateTimeShown) + 60_000;
+}
+/** Whether the patient is known to have seen it on the form. One that was filled on another device doesn't say what it showed. */
+const wasShown = (around: AroundEForm, changedAt: string | null | undefined): boolean =>
+  around.form.Status === "None" && Boolean(changedAt) && !isNewer(around, changedAt);
+
+const whichOne = "The patient has several of this name: choose which one is meant.";
+const newerWords = "It was entered or changed in the chart after the form.";
+const noneToo = 'The form says "None" as well: ask the patient.';
+const askFirst =
+  "The chart has it, and the patient's list on the form doesn't. Ask the patient: until then nothing is changed.";
+
+const entryRow = (group: Pick<Group, "list">, entry: Entry, given: string | null): Row => ({
+  key: `${group.list} ${entry.number}`,
+  section: group.list,
+  name: calledOf(entry),
+  kind: "shown",
+  now: "Y",
+  nowText: "Yes",
+  given,
+  value: "",
+  valueText: "",
+  isTicked: false,
+  entry: entry.number,
+});
+const acting = (row: Row, valueText: string, does: Row["does"], isTicked: boolean, hint?: string): Row => ({
+  ...row,
+  kind: "act",
+  value: valueText,
+  valueText,
+  does,
+  isTicked,
+  hint,
+});
+
+const splitTyped = (text: string) =>
+  text
+    .split(",")
+    .map((one) => one.trim())
+    .filter(Boolean);
+const has = (names: readonly string[], name: string) => names.some((one) => isSameName(one, name));
+
+function namedRows(around: AroundEForm, group: Group): Row[] {
+  const { given } = around;
+  const ofGroup = given.filter(({ DbLink }) => DbLink.startsWith(group.boxes));
+  const boxNames = [...new Set(ofGroup.map(({ DbLink }) => DbLink.slice(group.boxes.length)))];
+  const boxes = boxNames.flatMap((name) => {
+    const field = pick(
+      around,
+      ofGroup.filter(({ DbLink }) => DbLink.slice(group.boxes.length) === name),
+    );
+    if (!field) return [];
+    const isYes = field.ValueString === "X" || field.ValueString === "Y";
+    // No answer to Yes or No says nothing. A box that isn't checked does, when the patient saw the check mark.
+    const isEmpty = !isYes && field.FieldType === "RadioButtons" && field.ValueString !== "N";
+    return [{ name, field, isYes, isEmpty, isNo: field.ValueString === "N" }];
+  });
+  const typedField = linked(around, group.typed, "TextField");
+  const noneField = linked(around, group.none, "CheckBox");
+  if (boxes.length === 0 && !typedField && !noneField) return [];
+
+  const typed = splitTyped(typedField?.ValueString ?? "");
+  const named = [...boxes.filter(({ isYes }) => isYes).map(({ name }) => name), ...typed];
+  const saysNone = noneField?.ValueString === "X";
+  // What the form names counts then, and "None" stops nothing.
+  const saysBoth = saysNone && named.length > 0;
+  const isNamed = (entry: Entry) => has(named, entry.name) || (isOther(entry) && has(named, entry.text));
+
+  const ofEntry = (entry: Entry): Row[] => {
+    const row = entryRow(group, entry, isNamed(entry) ? "Yes" : null);
+    const stop = (field: Field | undefined, said: string, isTicked: boolean, hint?: string) =>
+      marked(
+        around,
+        field && { ...field, ValueString: field.ValueString || "-" },
+        acting({ ...row, given: said }, "Make inactive", group.stop(entry.number), isTicked, hint),
+      );
+    const isLater = isNewer(around, entry.changedAt);
+    if (saysNone && !saysBoth) return stop(noneField, "None", !isLater, isLater ? newerWords : undefined);
+    const box = boxes.find(({ name }) => isSameName(name, entry.name));
+    const isTypedToo = typed.some((one) => !boxNames.includes(one) && isSameName(one, entry.name));
+    if (box && !box.isYes && !box.isEmpty && !isTypedToo) {
+      const same = group.active.filter(({ name }) => isSameName(name, entry.name));
+      const isUnknown = isOther(entry) && new Set(same.map(({ text }) => plainText(text))).size > 1;
+      if (isUnknown) return stop(box.field, box.isNo ? "No" : "Not checked", false, whichOne);
+      if (box.isNo) return stop(box.field, "No", !isLater, isLater ? newerWords : undefined);
+      const isSeen = wasShown(around, entry.changedAt);
+      return stop(box.field, "Not checked", isSeen, isSeen ? undefined : isLater ? newerWords : askFirst);
+    }
+    if (box && !box.isEmpty) return [row];
+    if (saysBoth && !isNamed(entry))
+      return stop(noneField, "None", false, `The form says "None", and names others: ask the patient.`);
+    if (!typedField || box || isNamed(entry)) return [box ? { ...row, given: row.given ?? "" } : row];
+    // The box holds names between commas, so one with a comma in it was never there.
+    const own = isOther(entry) ? entry.text : entry.name;
+    if (!own.trim() || own.includes(",")) return [row];
+    return stop({ ...typedField, ValueString: "-" }, "Not on the form", false, isLater ? newerWords : askFirst);
+  };
+
+  const names = {
+    active: group.active.map((one) => (isOther(one) ? one.text : one.name)),
+    stopped: group.stopped.map((one) => (isOther(one) ? one.text : one.name)),
+    listed: group.listed,
+    isMedication: false,
+  };
+  const add = (field: Field | undefined, name: string, Unlisted: "Definition" | "Other"): Row[] => {
+    const isUnlisted = Unlisted === "Other" && !has(group.listed, name);
+    const hints = [
+      isUnlisted && `The practice's list doesn't have it: it is added as "Other".`,
+      hintFor(name, names),
+      saysBoth && noneToo,
+    ].filter(Boolean);
+    const row: Row = {
+      ...entryRow(group, { number: 0, name, text: "", changedAt: null }, "Yes"),
+      key: `${group.list} add ${name.toLowerCase()}`,
+      name,
+      now: "",
+      nowText: "",
+      entry: null,
+    };
+    const isTicked = !isUnlisted || group.asOther;
+    return marked(around, field, acting(row, "Add", group.add(name, Unlisted), isTicked, hints.join(" ") || undefined));
+  };
+  const ofChart = (name: string) => group.active.some((one) => isSameName(one.name, name));
+  const fromBoxes = boxes.filter(({ name, isYes }) => isYes && !ofChart(name));
+  const fromText = typed.filter(
+    (name, at) =>
+      // The box of that name counts, and not what was typed as well.
+      !boxNames.includes(name) &&
+      !boxes.some((box) => box.isYes && isSameName(box.name, name)) &&
+      !ofChart(name) &&
+      !(!has(group.listed, name) && group.active.some((one) => isOther(one) && isSameName(one.text, name))) &&
+      typed.findIndex((one) => isSameName(one, name)) === at,
+  );
+  return [
+    ...group.active.flatMap(ofEntry),
+    ...fromBoxes.flatMap(({ field, name }) => add(field, name, "Definition")),
+    ...fromText.flatMap((name) => add(typedField, name, "Other")),
+  ];
+}
+
+function groupsOf({ chart, lists, asOther }: AroundEForm): readonly Group[] {
+  const allergies = chart.Allergies.map((one) => ({
+    number: one.AllergyNum,
+    name: one.Description ?? "",
+    text: one.Reaction,
+    changedAt: one.DateTStamp,
+    isActive: one.IsActive,
+  }));
+  const problems = chart.Problems.map((one) => ({
+    number: one.DiseaseNum,
+    name: one.Description ?? "",
+    text: one.PatNote,
+    changedAt: one.DateTStamp,
+    isActive: one.IsActive,
+  }));
+  return [
+    {
+      list: "Allergies",
+      boxes: "allergy:",
+      typed: "allergiesOther",
+      none: "allergiesNone",
+      asOther: asOther.allergies,
+      active: allergies.filter(({ isActive }) => isActive),
+      stopped: allergies.filter(({ isActive }) => !isActive),
+      listed: lists.allergies,
+      stop: (AllergyNum) => ({ to: "Allergies", item: { Do: "Stop", AllergyNum } }),
+      add: (Name, Unlisted) => ({ to: "Allergies", item: { Do: "Add", Name, Unlisted } }),
+    },
+    {
+      list: "Problems",
+      boxes: "problem:",
+      typed: "problemsOther",
+      none: "problemsNone",
+      asOther: asOther.problems,
+      active: problems.filter(({ isActive }) => isActive),
+      stopped: problems.filter(({ isActive }) => !isActive),
+      listed: lists.DiseaseDefs.filter(({ IsHidden }) => !IsHidden).map(({ DiseaseName }) => DiseaseName ?? ""),
+      stop: (DiseaseNum) => ({ to: "Problems", item: { Do: "Stop", DiseaseNum } }),
+      add: (Name, Unlisted) => ({ to: "Problems", item: { Do: "Add", Name, Unlisted } }),
+    },
+  ];
+}
+
+// ---- Medications -------------------------------------------------------------------------------------------------------------------------
+
+/** What the layout of the list, kept in its label, says about the import. */
+function medicationRules(label: string) {
+  let all: Record<string, unknown> = {};
+  try {
+    all = Object(JSON.parse(label));
+  } catch {
+    // A label that is no JSON is the title alone.
+  }
+  const isOn = (name: string) => all[name] === true;
+  const isOver = isOn("ImportCol2Overwrite");
+  const isAdded = isOn("ImportCol2Append");
+  const isDated = !isOver && !isAdded;
+  return {
+    isPrefilled: all.PrefillCol1 !== false,
+    isImported: all.ImportCol1 !== false,
+    hasStrength: isOver || isAdded || isOn("ImportCol2OverwriteDate") || isOn("ImportCol2AppendDate"),
+    isDated,
+    isAppended: !isOver && !(isDated && isOn("ImportCol2OverwriteDate")),
+  };
+}
+/** The list was filled, maybe with nothing. A text, or none at all, doesn't say what the patient left out. */
+const isList = (text: string): boolean => {
+  try {
+    return Array.isArray(JSON.parse(text));
+  } catch {
+    return false;
+  }
+};
+
+interface Match {
+  name: string;
+  strengths: string[];
+  isOnForm: boolean;
+}
+/**
+ * Which lines of the form are about which of the patient's medications. A line goes with the one of its name that has the same strength, else with the
+ * first of its name that has no line yet. What is left over is new, each name once.
+ */
+export function matchMedications(
+  ofPatient: readonly { name: string; note: string }[],
+  onForm: readonly { MedName: string; StrengthFreq: string }[],
+): { matches: readonly Match[]; added: readonly Match[] } {
+  const matches = ofPatient.map((): Match => ({ name: "", strengths: [], isOnForm: false }));
+  const added: Match[] = [];
+  const take = (match: Match, { MedName, StrengthFreq }: (typeof onForm)[number]) => {
+    if (!match.isOnForm) Object.assign(match, { name: MedName.trim(), isOnForm: true });
+    if (StrengthFreq.trim() && !has(match.strengths, StrengthFreq)) match.strengths.push(StrengthFreq.trim());
+  };
+  let left = onForm.filter(({ MedName }) => MedName.trim());
+  for (const isSame of [true, false])
+    left = left.filter((line) => {
+      const match = matches.find(
+        (one, at) =>
+          !one.isOnForm &&
+          isSameName(ofPatient[at]?.name, line.MedName) &&
+          (!isSame || plainText(ofPatient[at]?.note ?? "") === plainText(line.StrengthFreq)),
+      );
+      if (match) take(match, line);
+      return !match;
+    });
+  for (const line of left) {
+    const at = ofPatient.findIndex(({ name }) => isSameName(name, line.MedName));
+    let match = at >= 0 ? matches[at] : added.find(({ name }) => isSameName(name, line.MedName));
+    if (!match) {
+      match = { name: "", strengths: [], isOnForm: false };
+      added.push(match);
+    }
+    take(match, line);
+  }
+  return { matches, added };
+}
+
+/** A line of a note, with or without the day in front that an import puts there: a strength that is there already isn't put there twice. */
+const isInNote = (note: string, strength: string): boolean =>
+  note
+    .split(/\r?\n/)
+    .some((line) => [line, line.replace(/^\d+[/.-]\d+[/.-]\d+-/, "")].some((one) => isSameName(one, strength)));
+
+/** The chart keeps no longer name. All of it goes into the note then. */
+const longestName = 255;
+
+function medicationRows(around: AroundEForm): Row[] {
+  const field = pick(
+    around,
+    around.given.filter(({ FieldType }) => FieldType === "MedicationList"),
+  );
+  if (!field) return [];
+  const rules = medicationRules(field.ValueLabel);
+  const ofChart = around.chart.Medications.map((one) => ({
+    number: one.MedicationPatNum,
+    name: one.MedName,
+    text: one.PatNote,
+    changedAt: one.DateTStamp,
+    isActive: one.IsActive,
+  }));
+  const active = ofChart.filter(({ isActive }) => isActive);
+  const lines = medicationsIn(field.ValueString);
+  const { matches, added } = matchMedications(
+    active.map(({ name, text }) => ({ name, note: text })),
+    lines,
+  );
+  const group = { list: "Medications" as const };
+  const withText = (text: string) => (text ? `Yes (${text.replaceAll(/\r?\n/g, "; ")})` : "Yes");
+  const before = rules.isDated ? `${shortDate(around.today)}-` : "";
+
+  const ofEntry = (entry: (typeof active)[number], at: number): Row[] => {
+    const match = matches[at] as Match;
+    const row: Row = {
+      ...entryRow(group as never, entry, match.isOnForm ? withText(match.strengths.join("; ")) : null),
+      name: entry.name || "A medication without a name",
+      // Its note is what an answer may change.
+      now: entry.text,
+      nowText: withText(entry.text),
+    };
+    if (match.isOnForm) {
+      const fresh = match.strengths.filter((one) => !isInNote(entry.text, one));
+      const isAlready =
+        fresh.length === 0 && (rules.isAppended || entry.text.split(/\r?\n/).length <= match.strengths.length);
+      if (!rules.hasStrength || !rules.isImported || isAlready) return [row];
+      const text = (rules.isAppended ? fresh : match.strengths).map((one) => before + one);
+      const Text = [rules.isAppended && entry.text, ...text].filter(Boolean).join("\r\n");
+      return marked(
+        around,
+        field,
+        acting(
+          row,
+          `${rules.isAppended ? "Add to the note" : "Replace the note"}: ${text.join("; ")}`,
+          { to: "Medications", item: { Do: "SetNote", MedicationPatNum: entry.number, Text } },
+          true,
+        ),
+      );
+    }
+    if (!isList(field.ValueString) || !entry.name.trim()) return [row];
+    const isNameThere = has(
+      lines.map(({ MedName }) => MedName),
+      entry.name,
+    );
+    const isSeen = rules.isPrefilled && wasShown(around, entry.changedAt);
+    return marked(
+      around,
+      field,
+      acting(
+        { ...row, given: isNameThere ? "Another one of this name" : "Not on the form" },
+        "Make inactive",
+        { to: "Medications", item: { Do: "Stop", MedicationPatNum: entry.number } },
+        !isNameThere && isSeen && rules.isImported,
+        isNameThere ? whichOne : isSeen ? undefined : isNewer(around, entry.changedAt) ? newerWords : askFirst,
+      ),
+    );
+  };
+  const names = {
+    active: active.map(({ name }) => name),
+    stopped: ofChart.filter(({ isActive }) => !isActive).map(({ name }) => name),
+    listed: around.lists.Medications.filter(({ IsHidden }) => !IsHidden).map(({ MedName }) => MedName ?? ""),
+    isMedication: true,
+  };
+  const ofNew = ({ name, strengths }: Match): Row[] => {
+    const isLong = name.length > longestName;
+    const Text = [isLong && name, ...(rules.hasStrength ? strengths : [])].filter(Boolean).join("\r\n");
+    const Name = isLong ? `${name.slice(0, longestName - 3)}...` : name;
+    const hint = [!rules.isImported && "This form is set not to import medications.", hintFor(name, names)].filter(
+      Boolean,
+    );
+    return marked(
+      around,
+      field,
+      acting(
+        {
+          ...entryRow(group as never, { number: 0, name, text: "", changedAt: null }, withText(strengths.join("; "))),
+          key: `Medications add ${name.toLowerCase()}`,
+          name,
+          now: "",
+          nowText: "",
+          entry: null,
+        },
+        Text && !isLong ? `Add: ${Text.replaceAll("\r\n", "; ")}` : "Add",
+        { to: "Medications", item: { Do: "Add", Name, ...(Text && { Text }) } },
+        rules.isImported,
+        hint.join(" ") || undefined,
+      ),
+    );
+  };
+  return [...active.flatMap(ofEntry), ...added.flatMap(ofNew)];
+}
+
+// ---- Insurance that waits ------------------------------------------------------------------------------------------------------------------
+
+const relations: readonly Choice[] = [
+  { value: "Self", text: "Self" },
+  { value: "Spouse", text: "Spouse" },
+  { value: "Child", text: "Child" },
+  { value: "Employee", text: "Employee" },
+  { value: "HandicapDep", text: "Handicapped dependent" },
+  { value: "SignifOther", text: "Significant other" },
+  { value: "InjuredPlaintiff", text: "Injured plaintiff" },
+  { value: "LifePartner", text: "Life partner" },
+  { value: "Dependent", text: "Dependent" },
+];
+const plainNumber = (text: string) => text.replace(/[- ]/g, "").toLowerCase();
+
+function pickedRows(around: AroundEForm): Row[] {
+  const { given, hidden, chart, form, family } = around;
+  return given
+    .filter(({ FieldType }) => FieldType === "InsPick")
+    .flatMap((field): Row[] => {
+      const Ordinal = ordinalOf(field.DbLink);
+      const own = chart.Coverages[Ordinal - 1];
+      const row = (said: string): Row => ({
+        key: `insurance ${field.key}`,
+        section: "Pending Insurance",
+        name: nameOf(field) || "Insurance",
+        kind: "shown",
+        now: "",
+        nowText: own?.CarrierName ?? "",
+        given: said,
+        value: "",
+        valueText: "",
+        isTicked: false,
+      });
+      const answer = field.ValueString;
+      if (!answer || answer === "None") return hidden.has(field.key) ? [] : [row("None")];
+      const nameIn = (PatNum: number | null) => family.people.find((one) => one.PatNum === PatNum)?.name ?? "";
+      let from: Picked | undefined;
+      let relation = "";
+      if (answer === "New") {
+        const children = insuranceChildren(field, given).filter(({ key }) => !hidden.has(key));
+        const saidOf = (what: string) =>
+          children.find(({ DbLink }) => /^ins[12]/.test(DbLink) && DbLink.slice(4) === what)?.ValueString.trim() ?? "";
+        relation = relations.some(({ value }) => value === saidOf("Relat")) ? saidOf("Relat") : "";
+        const typed = saidOf("SubscriberNameF");
+        const alike = typed
+          ? family.people.filter(({ name }) => isSameName(name, typed) || isSameName(name.split(" ")[0], typed))
+          : [];
+        const chosen = Number(children.find(({ FieldType }) => FieldType === "PatientList")?.ValueString) || null;
+        const PatNumSubscriber =
+          chosen ?? (relation === "Self" ? form.PatNum : alike.length === 1 ? (alike[0]?.PatNum ?? null) : null);
+        from = {
+          PatNumSubscriber,
+          CarrierName: saidOf("CarrierName"),
+          SubscriberID: saidOf("SubscriberID"),
+          GroupName: saidOf("GroupName"),
+          GroupNum: saidOf("GroupNum"),
+          Employer: saidOf("EmployerName"),
+          Phone: saidOf("CarrierPhone"),
+        };
+      } else from = around.picked.get(answer);
+      if (!from) return [{ ...row("Existing"), hint: "The insurance that was picked isn't there any more." }];
+      const { PatNumSubscriber, CarrierName, SubscriberID, ...others } = from;
+      const subscriber = nameIn(PatNumSubscriber);
+      const said = [
+        CarrierName || "A new insurance",
+        subscriber && `subscriber: ${subscriber}`,
+        SubscriberID && `ID: ${SubscriberID}`,
+      ];
+      const shown = row(said.filter(Boolean).join(", "));
+      const InsSubNum = Number(/^InsSubNum:(\d+)$/.exec(answer)?.[1]);
+      if (InsSubNum && chart.Coverages.some((one) => one.InsSubNum === InsSubNum))
+        return [{ ...shown, hint: "The patient has this insurance already." }];
+      const isThere = chart.InsPendings.some(
+        (one) =>
+          one.PatNumSubscriber === PatNumSubscriber &&
+          plainNumber(one.SubscriberID ?? "") === plainNumber(SubscriberID) &&
+          isSameName(one.CarrierName, CarrierName),
+      );
+      if (isThere) return [{ ...shown, hint: "It waits already among the pending insurance of the patient." }];
+      if (!PatNumSubscriber || !subscriber)
+        return [
+          {
+            ...shown,
+            hint: PatNumSubscriber ? "The subscriber isn't in the patient's family." : "No subscriber was picked.",
+          },
+        ];
+      if (!plainNumber(SubscriberID)) return [{ ...shown, hint: "The subscriber ID is blank, so it can't be added." }];
+      const isOwn = PatNumSubscriber === form.PatNum;
+      // Who has it from somebody else isn't "Self", and who has it from himself is nothing else.
+      const value = isOwn ? "Self" : relation === "Self" ? "" : relation;
+      const body: Omit<Pending, "Relationship"> = {
+        PatNum: form.PatNum,
+        PatNumSubscriber,
+        Ordinal,
+        CarrierName,
+        SubscriberID: SubscriberID.replace(/[- ]/g, ""),
+        ...Object.fromEntries(Object.entries(others).filter(([, text]) => text)),
+        EFormNum: form.EFormNum,
+      };
+      return marked(around, field, {
+        ...shown,
+        kind: "relation",
+        choices: relations.filter((one) => (one.value === "Self") === isOwn),
+        value,
+        valueText: relations.find((one) => one.value === value)?.text ?? "",
+        isTicked: value !== "",
+        does: { to: "Insurance", item: body },
+      });
+    });
+}
+/** What is ticked, each a save of its own. */
+export const pendingOf = (rows: readonly Row[]): readonly { row: Row; body: Pending }[] =>
+  rows.flatMap((row) =>
+    row.isTicked && row.does?.to === "Insurance"
+      ? [{ row, body: { ...row.does.item, Relationship: row.value as Schemas["Relat"] } }]
+      : [],
+  );
+
+// ---- Vital signs and patient fields --------------------------------------------------------------------------------------------------------
+
+type VitalName = "Height" | "Weight" | "BpSystolic" | "BpDiastolic" | "Pulse";
+const vitals: readonly {
+  name: VitalName;
+  text: string;
+  least: number;
+  most: number;
+  unit: RegExp;
+  isWhole: boolean;
+}[] = [
+  { name: "Height", text: "Height (in)", least: 10, most: 108, unit: /(?:inches|inch|in\.?|"|'')$/, isWhole: false },
+  { name: "Weight", text: "Weight (lb)", least: 1, most: 1500, unit: /(?:pounds?|lbs?\.?|#)$/, isWhole: false },
+  { name: "BpSystolic", text: "BP Systolic", least: 50, most: 300, unit: /mm ?hg$/, isWhole: true },
+  { name: "BpDiastolic", text: "BP Diastolic", least: 20, most: 200, unit: /mm ?hg$/, isWhole: true },
+  { name: "Pulse", text: "Pulse", least: 20, most: 300, unit: /(?:bpm|beats per minute|\/min)$/, isWhole: true },
+];
+const numberIn = (text: string): number | null =>
+  /^\d+(?:[.,]\d+)?$/.test(text.trim()) ? Number(text.trim().replace(",", ".")) : null;
+const feet = /^(\d+(?:[.,]\d+)?)\s*(?:'|ft\.?|feet|foot)\s*(?:(\d+(?:[.,]\d+)?)\s*(?:"|''|in\.?|inch|inches)?)?$/;
+
+/** As a patient writes it: 5'10", 160 lbs, 72 bpm. A text says why it can't be taken. */
+export function vitalIn(name: VitalName, typed: string): number | string {
+  const text = typed.trim().toLowerCase();
+  const rule = vitals.find((one) => one.name === name);
+  if (!rule) return "not a number";
+  const inFeet = name === "Height" ? feet.exec(text) : null;
+  const inches = inFeet?.[2] ? numberIn(inFeet[2]) : 0;
+  const value = inFeet
+    ? inches === null || inches >= 12
+      ? null
+      : (numberIn(inFeet[1] ?? "") ?? 0) * 12 + inches
+    : numberIn(text.replace(rule.unit, ""));
+  if (value === null) return "not a number";
+  if (rule.isWhole && !Number.isInteger(value)) return "not a whole number";
+  return value < rule.least || value > rule.most ? `outside ${rule.least} to ${rule.most}` : value;
+}
+const faultOf = (name: VitalName) => (typed: string) => {
+  const read = vitalIn(name, typed);
+  return typeof read === "string" ? `It can't be taken: ${read}.` : undefined;
+};
+
+/** A new measurement, also when it is the same as the last one. */
+function vitalRows(around: AroundEForm): Row[] {
+  const last = around.chart.Vitalsign;
+  return vitals.flatMap(({ name, text }): Row[] => {
+    const fields = around.given.filter((one) => one.DbLink === `vital${name}` && one.FieldType === "TextField");
+    const shown = fields.filter(({ key, ValueString }) => !around.hidden.has(key) && ValueString.trim());
+    // Of two that are answered the later one counts.
+    const field = shown.at(-1) ?? fields.findLast(({ ValueString }) => ValueString.trim());
+    if (!field) return [];
+    const given = field.ValueString.trim();
+    const read = vitalIn(name, given);
+    const fault = faultOf(name)(given);
+    const before = last?.[name];
+    const nowText = before ? `${before} (${shortDate(last.DateTaken?.slice(0, 10))})` : "";
+    return marked(around, field, {
+      key: `vital ${name}`,
+      section: `Vital Signs, taken ${shortDate(around.takenOn)}`,
+      name: text,
+      kind: "text",
+      now: nowText,
+      nowText,
+      given,
+      value: typeof read === "number" ? String(read) : given,
+      valueText: typeof read === "number" ? String(read) : given,
+      isTicked: !fault,
+      hint: fault,
+      check: faultOf(name),
+      does: { to: "Vital", item: name },
+    });
+  });
+}
+
+const fitting: Partial<Record<Field["FieldType"], readonly string[]>> = {
+  TextField: ["Text", "Currency"],
+  DateField: ["Date"],
+  CheckBox: ["Checkbox"],
+  RadioButtons: ["PickList"],
+};
+const moneyIn = (text: string): number | null => {
+  const plain = text.replace(/[$,\s]/g, "");
+  return /^-?\d+(?:\.\d+)?$/.test(plain) ? Number(plain) : null;
+};
+const boxChoices: readonly Choice[] = [
+  { value: "1", text: "Checked" },
+  { value: "0", text: "Not checked" },
+];
+
+function patFieldRows(around: AroundEForm): Row[] {
+  const { given, chart, patFields, today } = around;
+  const start = "PatField:";
+  const links = [...new Set(given.map(({ DbLink }) => DbLink).filter((link) => link.startsWith(start)))];
+  return links.flatMap((link): Row[] => {
+    const field = linked(around, link, "TextField", "DateField", "CheckBox", "RadioButtons");
+    if (!field) return [];
+    const name = link.slice(start.length);
+    const def =
+      patFields.defs.find((one) => one.FieldName === name) ??
+      patFields.defs.find((one) => isSameName(one.FieldName, name));
+    const row: Row = {
+      key: `field ${name.toLowerCase()}`,
+      section: "Patient Fields",
+      name: def?.FieldName ?? name,
+      kind: "shown",
+      now: "",
+      nowText: "",
+      given: field.ValueString,
+      value: "",
+      valueText: "",
+      isTicked: false,
+    };
+    const type = def?.FieldType ?? "";
+    if (!def || def.IsHidden || !fitting[field.FieldType]?.includes(type))
+      return marked(around, field, { ...row, hint: "The practice has no such patient field any more." });
+    const now = chart.PatFields.find((one) => isSameName(one.FieldName, def.FieldName))?.FieldValue ?? "";
+    const said = field.ValueString.trim();
+    const does: Row["does"] = { to: "PatField", item: { FieldName: def.FieldName ?? name, FieldValue: "" } };
+    if (type === "Checkbox") {
+      const [is, was] = [said === "X" ? "1" : "0", now === "1" ? "1" : "0"];
+      const text = (value: string) => boxChoices.find((one) => one.value === value)?.text ?? "";
+      // A box that isn't checked takes nothing away by itself.
+      const line = {
+        ...row,
+        kind: "choice" as const,
+        choices: boxChoices,
+        now: was,
+        nowText: text(was),
+        given: text(is),
+      };
+      return marked(around, field, {
+        ...line,
+        value: is,
+        valueText: text(is),
+        isTicked: is === "1" && was === "0",
+        does,
+      });
+    }
+    if (type === "PickList") {
+      if (!said) return [];
+      const items = patFields.items
+        .filter((one) => one.PatFieldDefNum === def.PatFieldDefNum)
+        .map(({ Name = "" }) => Name);
+      const item = items.find((one) => one === said) ?? items.find((one) => isSameName(one, said));
+      const choices = items.map((value) => ({ value, text: value }));
+      const value = item ?? now;
+      const line = { ...row, kind: "choice" as const, choices, now, nowText: now, value, valueText: value, does };
+      const hint = item ? undefined : "It is none of the choices that the practice has.";
+      return marked(around, field, { ...line, isTicked: value !== now, hint });
+    }
+    const check =
+      type === "Currency"
+        ? (text: string) => (text && moneyIn(text) === null ? "It can't be taken: not a number." : undefined)
+        : type === "Date"
+          ? (text: string) => (text && !readDate(text, today).value ? "It can't be taken: not a date." : undefined)
+          : undefined;
+    const isSame =
+      type === "Currency"
+        ? moneyIn(said) === moneyIn(now)
+        : type === "Date"
+          ? readDate(said, today).value === readDate(now, today).value
+          : said === now;
+    const fault = check?.(said);
+    const value = said && !isSame ? (type === "Currency" && !fault ? (moneyIn(said) ?? 0).toFixed(2) : said) : now;
+    const line = { ...row, kind: "text" as const, now, nowText: now, given: said, value, valueText: value, does };
+    return marked(around, field, { ...line, isTicked: value !== now && !fault, hint: fault, check });
+  });
+}
+
+// ---- All of them, and what is sent ---------------------------------------------------------------------------------------------------------
+
+export function rowsOfEForm(around: AroundEForm, edits: Edits = {}): Row[] {
+  const said = answersIn(around);
+  const picks = around.given.filter(({ FieldType }) => FieldType === "InsPick").map(({ DbLink }) => ordinalOf(DbLink));
+  // Where a place of the insurance is picked, its questions belong to what is picked.
+  const typedInsurance = insuranceRows(around, said)
+    .filter(({ key }) => !picks.some((one) => one === Number(key[3])))
+    .flatMap((row) => marked(around, linked(around, row.key, ...anyKind), row));
+  const rows = [
+    ...personRows(around, said),
+    ...typedInsurance,
+    ...groupsOf(around)
+      .slice(0, 1)
+      .flatMap((group) => namedRows(around, group)),
+    ...medicationRows(around),
+    ...groupsOf(around)
+      .slice(1)
+      .flatMap((group) => namedRows(around, group)),
+    ...pickedRows(around),
+    ...patFieldRows(around),
+    ...vitalRows(around),
+  ].map((row) => edited(row, edits[row.key], around));
+  const pressure = (name: string) =>
+    rows.find(({ key, isTicked, fault }) => key === `vital ${name}` && isTicked && !fault);
+  const [upper, lower] = [pressure("BpSystolic"), pressure("BpDiastolic")];
+  const fault = "It can't be taken: not higher than the diastolic value.";
+  if (
+    !upper ||
+    !lower ||
+    (vitalIn("BpSystolic", upper.value) as number) > (vitalIn("BpDiastolic", lower.value) as number)
+  )
+    return rows;
+  // Without a tick at the start, and a fault where somebody has set it.
+  const isMeant = edits[upper.key] !== undefined;
+  return rows.map((row) =>
+    row === upper ? { ...row, hint: fault, ...(isMeant ? { fault } : { isTicked: false }) } : row,
+  );
+}
+
+/** One save for all but the insurance. What is stopped comes before what is added. */
+export function bodyOfEForm(rows: readonly Row[], around: AroundEForm, { isDone }: { isDone: boolean }): Body {
+  const health: Required<Pick<Health, "Allergies" | "Problems" | "Medications">> = {
+    Allergies: [],
+    Problems: [],
+    Medications: [],
+  };
+  const PatFields: NonNullable<Body["PatFields"]> = [];
+  const Vitals: NonNullable<Health["Vitals"]> = { DateTaken: around.takenOn };
+  const ticked = rows.filter(isNew);
+  const isStop = ({ does }: Row) =>
+    Number(typeof does?.item === "object" && "Do" in does.item && does.item.Do === "Stop");
+  for (const { does, value, kind, choices } of [...ticked].sort((one, other) => isStop(other) - isStop(one))) {
+    if (does?.to === "Allergies") health.Allergies.push(does.item);
+    else if (does?.to === "Problems") health.Problems.push(does.item);
+    else if (does?.to === "Medications") health.Medications.push(does.item);
+    else if (does?.to === "Vital") Vitals[does.item] = vitalIn(does.item, value) as number;
+    else if (does?.to === "PatField")
+      PatFields.push({
+        ...does.item,
+        FieldValue: kind === "choice" && choices === boxChoices && value === "0" ? "" : value,
+      });
+  }
+  const hasVitals = Object.keys(Vitals).length > 1;
+  const Health = {
+    ...Object.fromEntries(Object.entries(health).filter(([, items]) => items.length > 0)),
+    ...(hasVitals && { Vitals }),
+  };
+  return {
+    Source: "EForm",
+    EFormNum: around.form.EFormNum,
+    ...patientPart(rows, around),
+    ...(PatFields.length > 0 && { PatFields }),
+    ...(Object.keys(Health).length > 0 && { Health }),
+    ...(isDone && { IsImported: true }),
+  };
+}
+
+/** Its vital signs are of the day when it was given in, else of its own day. */
+export const takenOn = (submitted: Day | undefined, shown: Day | undefined, today: Day): Day =>
+  [submitted, shown].find((day) => day && parts(day).year > 1880) ?? today;

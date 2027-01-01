@@ -3,8 +3,30 @@
 import { people } from "../../../../dev/people.mjs";
 import { refuse } from "../../../../dev/world.mjs";
 
+/** What an import by itself comes to, with some of the reasons why an answer waits. */
+const byItself = {
+  PatNum: 912,
+  Filled: ["ICEName"],
+  Added: [{ Kind: "Allergy", Name: "Made-up latex" }],
+  Waits: [
+    { EFormFieldNum: null, Reason: "not_on_form", Name: "Made-up pills", AllergyNum: 1 },
+    { EFormFieldNum: null, Reason: "medication", Name: "Samplium", MedicationPatNum: 1 },
+    { EFormFieldNum: null, Reason: "by_hand" },
+  ],
+  IsImported: false,
+  IsRepeated: false,
+};
+/** An entry that an import adds. */
+const added = (key, { Name, Text = "" }, at) => ({
+  [key]: 900 + at,
+  ...(key === "MedicationPatNum" ? { MedName: Name, GenericName: null } : { Description: Name }),
+  PatNote: Text,
+  Reaction: "",
+  IsActive: true,
+});
+
 /** `store` is that of forms.mjs. */
-export function importAnswers({ sheets, tell }) {
+export function importAnswers({ sheets, tell, markEForm }) {
   const saved = new Map();
   const start = (PatNum) => {
     const person = people.find((one) => one.PatNum === PatNum);
@@ -97,23 +119,40 @@ export function importAnswers({ sheets, tell }) {
 
   return {
     "GET /patients/{}/FormImport": ({ nums: [PatNum], query }) => {
-      const one = sheetOf(PatNum, query.get("SheetNum"));
       const chart = chartOf(PatNum);
+      if (query.get("EFormNum")) return chart;
+      const one = sheetOf(PatNum, query.get("SheetNum"));
       const number = said(one, "SSN");
       return { ...chart, ...(number && { SSNDiffers: number.slice(-4) !== chart.Patient.SSN.slice(-4) }) };
     },
+    "POST /inspendings": ({ given: { EFormNum: _, ...entry } }) => {
+      const chart = chartOf(entry.PatNum);
+      const isSame = (one) => one.SubscriberID === entry.SubscriberID && one.CarrierName === entry.CarrierName;
+      if (chart.InsPendings.some(isSame)) throw refuse(409, "already_there", "The patient has the same one already");
+      const made = { InsPendingNum: 7700 + chart.InsPendings.length, ...entry };
+      saved.set(entry.PatNum, { ...chart, InsPendings: [...chart.InsPendings, made] });
+      return made;
+    },
     "POST /patients/{}/ImportForm": ({ nums: [PatNum], given }) => {
-      const one = sheetOf(PatNum, given.SheetNum);
+      if (given.FromForm) {
+        const { IsImportDue } = markEForm(given.EFormNum, { IsImportDue: false });
+        if (!IsImportDue) throw refuse(409, "import_not_due", "Nothing of this form is to be imported by itself");
+        return byItself;
+      }
+      const one = given.SheetNum ? sheetOf(PatNum, given.SheetNum) : null;
       const chart = chartOf(PatNum);
       const { Patient = {}, Note = {}, Health } = given;
       if (people.some((other) => other.PatNum !== PatNum && Patient.Email && other.Email === Patient.Email))
         throw refuse(409, "email_taken", "Another patient has this e-mail address");
       const SSN = Patient.SSN === undefined ? chart.Patient.SSN : Patient.SSN && `xxx-xx-${Patient.SSN.slice(-4)}`;
       const set = (rows, key, sent = []) =>
-        rows.map((row) => {
-          const change = sent.find((item) => item[key] === row[key]);
-          return change ? { ...row, IsActive: change.Do === "Reactivate" } : row;
-        });
+        rows
+          .map((row) => {
+            const change = sent.find((item) => item[key] === row[key]);
+            if (change?.Do === "SetNote") return { ...row, PatNote: change.Text };
+            return change ? { ...row, IsActive: change.Do === "Reactivate" } : row;
+          })
+          .concat(sent.filter((item) => item.Name).map((item, at) => added(key, item, rows.length + at)));
       saved.set(PatNum, {
         ...chart,
         Patient: { ...chart.Patient, ...Patient, SSN },
@@ -122,8 +161,11 @@ export function importAnswers({ sheets, tell }) {
         Problems: set(chart.Problems, "DiseaseNum", Health?.Problems),
         Medications: set(chart.Medications, "MedicationPatNum", Health?.Medications),
       });
-      if (given.IsImported) one.isImported = true;
-      tell("sheet.updated", one.Sheet);
+      if (!one) markEForm(given.EFormNum, { ...(given.IsImported && { IsImported: true }) });
+      else {
+        if (given.IsImported) one.isImported = true;
+        tell("sheet.updated", one.Sheet);
+      }
       return {
         PatNum,
         Changed: [...Object.keys(Patient), ...Object.keys(Note)],
