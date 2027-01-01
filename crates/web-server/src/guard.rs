@@ -61,6 +61,10 @@ pub async fn around(State(app): State<Arc<App>>, mut request: Request, next: Nex
         Refusal::new(StatusCode::MISDIRECTED_REQUEST, "unknown_name", "This server isn't known by that name.").into_response()
     };
     let done = answer.extensions_mut().remove::<Done>();
+    // What can't be read is refused before anybody here sees it, with a line of plain text. The page reads one form only.
+    if path.starts_with("/app/") && answer.status().is_client_error() && !is_json(&answer) {
+        answer = Refusal::new(answer.status(), "bad_request", "The server can't read what the page sent.").into_response();
+    }
     let headers = answer.headers_mut();
     for (name, value) in ALWAYS {
         headers.insert(name, HeaderValue::from_static(value));
@@ -88,6 +92,11 @@ pub async fn around(State(app): State<Arc<App>>, mut request: Request, next: Nex
         log::line(&line);
     }
     answer
+}
+
+/// Whether an answer has the form of a `Problem`, or of anything else that the page reads.
+fn is_json(answer: &Response) -> bool {
+    text(answer.headers(), "content-type").is_some_and(|kind| kind.starts_with("application/") && kind.contains("json"))
 }
 
 fn text<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {

@@ -152,6 +152,7 @@ passed on as they are. The web server's own:
 | 401 | `not_signed_in` | Covers the screen, asks for sign-in, keeps what was typed |
 | 401 | `session_ended`, with `EndedReason` | The same, and says why: the API's reasons, or `Restarted` when the web server was stopped |
 | 403 | `in_hand` | The browser was given to a patient. Says "Please give this back to our staff" |
+| 400, 405, 415, 422 | `bad_request` | The server can't read what the page sent: a fault of the page, or an open page that is older than the server |
 | 403 | `csrf_failed` | Loads `/app/session` once and tries again; then says so |
 | 404 | `operation_not_allowed` | A fault of ours |
 | 409 | `another_user` | This tab belongs to somebody who was signed in before. It covers itself |

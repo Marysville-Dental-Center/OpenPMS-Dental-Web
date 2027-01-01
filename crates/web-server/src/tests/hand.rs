@@ -249,6 +249,10 @@ async fn only_what_the_page_may_ask_is_handed_over() {
     ] {
         assert_eq!(code(trial.hand_over(body).await).await, is(400, "not_to_hand_over"), "{body}");
     }
+    // Of another form altogether, and no JSON: refused in the one form that the page reads.
+    for (body, status) in [(r#"{"Save":{"Method":"POST","Address":"/treatplans/4/Sign"}}"#, 422), ("{", 400)] {
+        assert_eq!(code(trial.hand_over(body).await).await, is(status, "bad_request"), "{body}");
+    }
     assert_eq!(trial.ask(Method::GET, "/api/v1/auth/me", |_| ()).await.status(), StatusCode::OK, "it isn't in hand");
     assert_eq!(trial.windows("a=b").await, (true, StatusCode::OK), "nor is its address");
 }
