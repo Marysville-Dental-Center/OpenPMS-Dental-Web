@@ -2,7 +2,16 @@
 import { expect, test } from "vitest";
 import type { BenefitLists } from "../plan/benefits";
 import type { Benefit } from "../plan/draft";
-import { againstIt, effectOf, excludesWhat, ownedBy, takenOver } from "./rule";
+import {
+  againstIt,
+  type CodeLists,
+  effectOf,
+  excludesWhat,
+  ownedBy,
+  takenOver,
+  widerAgainst,
+  widerWords,
+} from "./rule";
 
 const lists = {
   CovCats: ["General", "Restorative", "Crowns"].map((EbenefitCat, at) => ({
@@ -114,6 +123,44 @@ test("Excluded and a percentage for the same work stand against each other, what
   expect(againstIt(all, [{ ...excluded, CovCatNum: 1 }], lists)).toHaveLength(1);
   // For single teeth only: the percentage holds for the others.
   expect(againstIt(fillings, [{ ...excluded, ToothRange: "2,15" }], lists)).toEqual([]);
+});
+
+test("Excluded wins over a percentage for a part of its work, and nothing is said where the codes don't tell", () => {
+  const codes = {
+    ...lists,
+    CovSpans: [
+      { CovCatNum: 1, FromCode: "EX000", ToCode: "EX999" },
+      { CovCatNum: 2, FromCode: "EX200", ToCode: "EX299" },
+      { CovCatNum: 3, FromCode: "EX270", ToCode: "EX279" },
+    ],
+    ProcedureCodes: ["EX100", "EX210", "EX220", "EX271"].map((ProcCode, at) => ({ CodeNum: at + 1, ProcCode })),
+    CodeGroups: ["EX210-EX219,ex220", "EX100-EX210", "EX210-EX2", ""].map((ProcCodes, at) => ({
+      CodeGroupNum: at + 1,
+      ProcCodes,
+      GroupName: `Group ${at + 1}`,
+    })),
+  } as unknown as CodeLists;
+  const excluded: Benefit = { BenefitType: "Exclusions", CoverageLevel: "None", CovCatNum: 2 };
+  const percent = (work: Partial<Benefit>) => plan({ Percent: 50, ...work });
+  const crowns = percent({ CovCatNum: 3 });
+  const one = percent({ CodeNum: 2 });
+  const group = percent({ CodeGroupNum: 1 });
+  const all = [fillings, crowns, one, group, percent({ CodeNum: 1 }), percent({ CovCatNum: 1 }), deductible];
+  expect(widerAgainst(excluded, all, codes)).toEqual([crowns, one, group]);
+  for (const part of [crowns, one, group]) expect(widerAgainst(part, [excluded, fillings], codes)).toEqual([excluded]);
+  // A group over the edge, one that can't be read, an empty one, and a code that the practice doesn't have.
+  const unclear = [{ CodeGroupNum: 2 }, { CodeGroupNum: 3 }, { CodeGroupNum: 4 }, { CodeNum: 77 }, { CovCatNum: 8 }];
+  expect(widerAgainst(excluded, unclear.map(percent), codes)).toEqual([]);
+  expect(widerAgainst({ ...excluded, CovCatNum: 0, CodeGroupNum: 3 }, all, codes)).toEqual([]);
+  // For single teeth, and without the ranges of the categories.
+  expect(widerAgainst({ ...excluded, ToothRange: "2" }, all, codes)).toEqual([]);
+  expect(widerAgainst(excluded, all, { ...codes, CovSpans: [] })).toEqual([]);
+  const broken = { CovSpanNum: 9, CovCatNum: 2, FromCode: "EX299", ToCode: "EX200" };
+  expect(widerAgainst(excluded, all, { ...codes, CovSpans: [...codes.CovSpans, broken] })).toEqual([]);
+  expect(widerWords(excluded, [], [], codes)).toBeUndefined();
+  expect(widerWords(excluded, [group], [one], codes)).toMatch(
+    /in the plan: Group 1 50%; in the answer: EX210 50%\. Excluded wins/,
+  );
 });
 
 test("a dependent's line is for that patient alone, unless it is the family's", () => {

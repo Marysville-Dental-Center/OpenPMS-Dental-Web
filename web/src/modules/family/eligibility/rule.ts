@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What becomes of a plan when a line of a payer's answer is taken over. The Windows app only adds, so the old line stays beside the new one, and
 // two lines for one thing make estimates wrong. Here the one line of the same thing takes the new value.
-import { type BenefitLists, categoryNum } from "../plan/benefits";
+import type { ListRows } from "../../../app/lists";
+import { type BenefitLists, categoryNum, subjectOf } from "../plan/benefits";
 import type { Benefit } from "../plan/draft";
 
 /**
@@ -53,23 +54,110 @@ export type Effect =
   /** The plan has none, or several with other values (`now`); `near`: what it has that is nearly the same. */
   | { kind: "adds"; now: readonly Benefit[]; near: readonly Benefit[] };
 
+const sideOf = ({ BenefitType, Percent, ToothRange, CovCatNum, CodeNum, CodeGroupNum }: Benefit) =>
+  BenefitType === "Exclusions" && !ToothRange?.trim() && (CovCatNum || CodeNum || CodeGroupNum)
+    ? "excluded"
+    : BenefitType === "CoInsurance" && typeof Percent === "number"
+      ? "percentage"
+      : null;
+
 /**
  * A percentage and "Excluded" for the same work are two kinds of benefit, so both can stand in a plan. An estimate goes by Excluded then, whatever
  * the percentage, the period or the persons (`Benefits.IsExcluded`). Here is what stands on the other side of this one. An exclusion for single
  * teeth leaves the percentage in force for the others, and one without any kind of work is looked at by no estimate, so these aren't meant.
  */
 export function againstIt(one: Benefit, benefits: readonly Benefit[], lists: BenefitLists): Benefit[] {
-  const sideOf = ({ BenefitType, Percent, ToothRange, CovCatNum, CodeNum, CodeGroupNum }: Benefit) =>
-    BenefitType === "Exclusions" && !ToothRange?.trim() && (CovCatNum || CodeNum || CodeGroupNum)
-      ? "excluded"
-      : BenefitType === "CoInsurance" && typeof Percent === "number"
-        ? "percentage"
-        : null;
   const workOf = ({ CovCatNum, CodeNum, CodeGroupNum }: Benefit) =>
     thingOf({ BenefitType: "Exclusions", CovCatNum, CodeNum, CodeGroupNum } as Benefit, lists);
   const side = sideOf(one);
   if (!side) return [];
   return benefits.filter((other) => ![null, side].includes(sideOf(other)) && workOf(other) === workOf(one));
+}
+
+export interface CodeLists extends BenefitLists {
+  CovSpans: readonly ListRows["CovSpans"][];
+  ProcedureCodes: readonly ListRows["ProcedureCodes"][];
+}
+
+/** The codes of a group: "EX001,EX003-EX009", both ends with the same letters and as many digits. Null: something in it is neither a range nor a code. */
+function codesOfGroup(ProcCodes: string, all: readonly string[]): string[] | null {
+  const entries = ProcCodes.toUpperCase()
+    .split(",")
+    .map((one) => one.trim())
+    .filter(Boolean);
+  const found: string[] = [];
+  for (const entry of entries) {
+    const [, letters = "", from = "", lettersTo, to = ""] = /^([A-Z]*)(\d+)-([A-Z]*)(\d+)$/.exec(entry) ?? [];
+    if (from && letters === lettersTo && from.length === to.length) {
+      const hasShape = (code: string) =>
+        code.length === letters.length + from.length && /^\d+$/.test(code.slice(letters.length));
+      found.push(...all.filter((code) => hasShape(code) && letters + from <= code && code <= letters + to));
+    } else if (all.includes(entry)) found.push(entry);
+    else return null;
+  }
+  return found;
+}
+
+/** Which of the practice's codes it is about. Null where that can't be told. */
+function codesOf(one: Benefit, { CovSpans, CodeGroups, ProcedureCodes }: CodeLists): readonly string[] | null {
+  const all = ProcedureCodes.map((row) => row.ProcCode.toUpperCase());
+  let codes: readonly string[] | null;
+  if (one.CodeNum)
+    codes = ProcedureCodes.filter((row) => row.CodeNum === one.CodeNum).map((row) => row.ProcCode.toUpperCase());
+  else if (one.CodeGroupNum)
+    codes = codesOfGroup(CodeGroups.find((row) => row.CodeGroupNum === one.CodeGroupNum)?.ProcCodes ?? "", all);
+  else {
+    const spans = CovSpans.filter((row) => row.CovCatNum === one.CovCatNum);
+    if (spans.some(({ FromCode, ToCode }) => !FromCode || !ToCode || FromCode > ToCode)) return null;
+    codes = all.filter((code) => spans.some(({ FromCode, ToCode }) => FromCode <= code && code <= ToCode));
+  }
+  return codes?.length ? codes : null;
+}
+
+/**
+ * An exclusion wins over a percentage for a part of its work too: over one for a single code or a smaller category, which would go before the wider
+ * one among percentages. What stands so on the other side of this one. A percentage for more than what is excluded keeps its worth for the
+ * rest, so that isn't meant, and neither is what can't be told from the codes.
+ */
+export function widerAgainst(one: Benefit, benefits: readonly Benefit[], lists: CodeLists): Benefit[] {
+  const side = sideOf(one);
+  const others = benefits.filter((other) => ![null, side].includes(sideOf(other)));
+  if (!side || others.length === 0) return [];
+  const same = againstIt(one, others, lists);
+  const mine = codesOf(one, lists);
+  if (!mine) return [];
+  return others.filter((other) => {
+    const its = same.includes(other) ? null : codesOf(other, lists);
+    if (!its) return false;
+    const [excluded, percentage] = side === "excluded" ? [mine, its] : [its, mine];
+    return percentage.every((code) => excluded.includes(code));
+  });
+}
+
+/** What is said of those. */
+export function widerWords(
+  one: Benefit,
+  inPlan: readonly Benefit[],
+  inAnswer: readonly Benefit[],
+  lists: CodeLists,
+): string | undefined {
+  const all = [...inPlan, ...inAnswer];
+  if (all.length === 0) return undefined;
+  const nameOf = (row: Benefit) => subjectOf(row, lists, lists.ProcedureCodes);
+  const wins = "Excluded wins there too, though the percentage is for less work: nothing from the insurance for it.";
+  const named = (rows: readonly Benefit[]) =>
+    [...new Set(rows.map((row) => (sideOf(row) === "excluded" ? nameOf(row) : `${nameOf(row)} ${row.Percent}%`)))].join(
+      ", ",
+    );
+  const places = [
+    inPlan.length > 0 && `in the plan: ${named(inPlan)}`,
+    inAnswer.length > 0 && `in the answer: ${named(inAnswer)}`,
+  ]
+    .filter(Boolean)
+    .join("; ");
+  return sideOf(one) === "excluded"
+    ? `There are percentages for a part of this work, ${places}. ${wins}`
+    : `More work is excluded, and this is a part of it, ${places}. ${wins}`;
 }
 
 /** What is said of it before one saves. `when`: both are in the plan now, will be after the save, or only the answer has both so far. */

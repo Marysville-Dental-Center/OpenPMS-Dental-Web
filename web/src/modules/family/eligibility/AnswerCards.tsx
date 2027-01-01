@@ -6,7 +6,7 @@ import type { Schemas } from "../../../api/types";
 import { changedElsewhere, useBegun } from "../../../app/begun";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
-import { isPrefOn } from "../../../app/lists";
+import { isPrefOn, useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useUnsaved } from "../../../app/panel";
 import { addressFor } from "../../../app/places";
@@ -41,6 +41,8 @@ import {
   ownedBy,
   takenOver,
   thingOf,
+  widerAgainst,
+  widerWords,
 } from "./rule";
 import { benefitWords } from "./words";
 import { masked, messageOf } from "./x12";
@@ -91,13 +93,16 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
     return found && masked(found, { birthdate: !may("PatientDOBView"), ssn: !may("PatientSSNView") });
   }, [ack.MessageText, may]);
   const read = useMemo(() => (message ? answerOf(message) : null), [message]);
+  const { lists: spans } = useLists("CovSpans");
   const names = useMemo(
     () => ({
       CovCats: lists.all("CovCats"),
       CodeGroups: lists.all("CodeGroups"),
       ProcedureCodes: lists.all("ProcedureCodes"),
+      // Until they are there, and when they can't be read, nothing is said of what lies inside what.
+      CovSpans: spans?.CovSpans ?? [],
     }),
-    [lists],
+    [lists, spans],
   );
   const readings = useMemo(
     () => (message && read ? read.lines.map((line) => readingOf(line, message, options, names)) : []),
@@ -180,6 +185,21 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
             : null,
     );
     const wide = excludesWhat(benefit, names);
+    const reach =
+      wide === "general"
+        ? "Estimates take this for all work in the category General: the insurance pays nothing for any of it."
+        : wide === "nothing"
+          ? "It names no kind of work, so no estimate looks at it."
+          : widerWords(
+              benefit,
+              widerAgainst(benefit, now.Benefits, names),
+              widerAgainst(benefit, ofAnswer, names),
+              names,
+            );
+    const several =
+      many.length > 0
+        ? "The plan has several lines for this, so it is added. Put them right on the plan's page."
+        : nearly;
     const before = effect.kind === "adds" ? many : [effect.now];
     const after = effect.kind === "adds" ? [benefit] : [changedTo(effect.now, benefit)];
     benefitRows.push({
@@ -190,15 +210,7 @@ export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists,
       canTake: !isSame,
       before: [...before, ...stays].map(benefitWords).join("; ") || "Nothing",
       after: isSame ? "As in the plan" : [...after, ...stays].map(benefitWords).join("; "),
-      hint: both
-        ? [both, nearly].filter(Boolean).join(" ")
-        : wide
-          ? wide === "general"
-            ? "Estimates take this for all work in the category General: the insurance pays nothing for any of it."
-            : "It names no kind of work, so no estimate looks at it."
-          : many.length > 0
-            ? "The plan has several lines for this, so it is added. Put them right on the plan's page."
-            : nearly,
+      hint: [both, reach, several].filter(Boolean).join(" ") || undefined,
     });
   }
   const dates = dateLines(answer.BenefitAnswer?.SubscriberDates ?? [], now.InsSub ?? {}, about, today);

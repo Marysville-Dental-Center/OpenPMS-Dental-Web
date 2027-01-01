@@ -14,8 +14,11 @@ vi.setConfig({ testTimeout: 20_000 });
 const first =
   "General Diagnostic DiagnosticXRay RoutinePreventive Restorative Endodontics Periodontics OralSurgery Crowns";
 const categories = `${first} Orthodontics Prosthodontics MaxillofacialProsth Accident Adjunctive`.split(" ");
+/** The ranges of the categories, where a test is about them. */
+let spans: { CovCatNum: number; FromCode: string; ToCode: string }[] = [];
 const listRows = (clearinghouse: string) =>
   rowsOf({
+    CovSpans: spans as never,
     prefs: { EasyNoClinics: "1", InsurancePlansShared: "1", ClearinghouseDefaultEligibility: clearinghouse },
     CovCats: categories.map((EbenefitCat, at) => ({
       CovCatNum: at + 1,
@@ -144,6 +147,7 @@ const benefits = [
 ];
 const request = { EtransNum: 70, Etype: "BenefitInquiry270", Note: "", PatNum: null, PatientName: null };
 beforeEach(() => {
+  spans = [];
   asked = [];
   others = {};
   clearinghouse = "23";
@@ -392,6 +396,24 @@ test("a percentage for work that the plan excludes, or that the same answer excl
     expect((await line(one)).textContent).toContain(
       "If you save both, both stand in the plan. Estimates take Excluded",
     );
+});
+
+test("a category that is excluded names the percentages inside it, and the other way round", async () => {
+  // Restorative has the code of the plan's own percentage; Crowns has nothing that the practice uses.
+  spans = [{ CovCatNum: 5, FromCode: "EX000", ToCode: "EX099" }];
+  const exam = { BenefitNum: 4, BenefitType: "CoInsurance", CodeNum: 31, Percent: 100 };
+  plan = { ...plan, Benefits: [{ BenefitNum: 6, BenefitType: "Exclusions", CovCatNum: 9 }, exam] };
+  message = answerText("EB*I*IND*25~EB*I*IND*26~");
+  open();
+  await waitFor(async () =>
+    expect((await line(/Restorative/)).textContent).toContain(
+      "There are percentages for a part of this work, in the plan: EX001-Exam 100%. Excluded wins there too",
+    ),
+  );
+  expect((await line(/Endodontics/)).textContent).not.toContain("Excluded wins");
+  await press("Select all");
+  expect((await box(/Restorative/)).checked).toBe(false);
+  expect((await box(/Endodontics/)).checked).toBe(true);
 });
 
 test("what the plan has already, both of it, is said too", async () => {
