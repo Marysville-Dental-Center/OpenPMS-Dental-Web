@@ -34,11 +34,15 @@ Only a **new** entry, and only where the practice wants it (`CommLogAutoSave`): 
 - **What was saved by itself is there only for good after Save.** Who closes the panel, opens another one or goes to another page is asked, and the entry is deleted (`AutosaveDiscarded`). If that fails, a message says that it is still in the chart.
 - **It stays** when nobody could be asked: the browser was closed, the computer went off, the session ended. So nothing written is lost. Logging off is such a case too, [for now](#not-done-yet).
 - **It was refused, or the web server has no way to the API** (`api_unreachable`: it was certainly not done): the panel says why, and tries again ten seconds later.
-- **No answer came** (none at all, `save_in_doubt`, any other 5xx): nothing goes out by itself any more. What one wrote stays, and the panel says "Not saved yet. The server hasn't
-  answered." with **Retry**. Retry and Save send the very same request with the same `Idempotency-Key`, so nothing is entered twice, and after it what was written since. Then
-  it saves by itself again.
-- **Who leaves then** is asked as always. Nothing is sent, also no deletion, and a message says that the entry may still be in the chart.
-- One constant in `entry.ts`, `goesOnInDoubt`, lets it go on by itself instead, with the same key.
+- **No answer came to what it saved by itself** (none at all, `save_in_doubt`, any other 5xx): ten seconds later the very same request goes once more by itself, with the same
+  `Idempotency-Key`, so that nothing is entered twice, and after it what was written since (owner, 2027-01-01, [decisions](../decisions.md)). Until then the panel says "Not saved yet.
+  The server hasn't answered. It is sent again by itself."
+- **No answer came to that one either, or to what somebody pressed:** nothing goes out by itself any more. What one wrote stays, and the panel says "Not saved yet. The server hasn't
+  answered." with **Retry**. Retry and Save send the very same request with its key, and after it what was written since. Then it saves by itself again.
+- **Who leaves after the first lost answer** is asked as always. If the entry itself was under way, the very same goes once more, as only its answer says which entry it is, and that one
+  is deleted.
+- **Who leaves while it waits for a person** is asked too. Nothing is sent, also no deletion, and a message says that the entry may still be in the chart. The same message comes when
+  leaving brings the second lost answer.
 
 ## Operations
 

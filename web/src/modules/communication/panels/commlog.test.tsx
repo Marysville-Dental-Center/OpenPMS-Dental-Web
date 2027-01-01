@@ -311,26 +311,62 @@ test("what couldn't be saved says so, and is tried again", async () => {
   expect(within(panel).queryByText(/Not saved yet/)).toBeNull();
 });
 
-test("no answer: it stops, and Retry sends the same with the same key, then what was written since", async () => {
+test("no answer once: the same goes again by itself with the same key, then what was written since", async () => {
   const { panel, note } = await open("New");
   lost = 1;
   write(note, "Asked");
   await wait(10);
-  await within(panel).findByText(/Not saved yet\. The server hasn't answered\./);
+  await within(panel).findByText("Not saved yet. The server hasn't answered. It is sent again by itself.");
+  expect(within(panel).queryByRole("button", { name: "Retry" })).toBeNull();
+  await expectNoAxeFaults(panel);
+  write(note, "Asked to move.");
+  await wait(10);
+  await within(panel).findByText(/Last at/);
+  expect(within(panel).queryByText(/Not saved yet/)).toBeNull();
+  const [first, again, since, ...others] = saves();
+  expect(first?.key).toBeTruthy();
+  expect(again).toEqual(first);
+  expect(since).toMatchObject({ method: "PUT", body: { Note: "Asked to move.", OfNewEntry: "Autosave" } });
+  expect(since?.key).not.toBe(first?.key);
+  expect(others).toEqual([]);
+});
+
+test("no answer, and the note was emptied meanwhile: the same goes again all the same", async () => {
+  const { panel, note } = await open("New");
+  lost = 1;
+  write(note, "Asked");
+  await wait(10);
+  await within(panel).findByText(/It is sent again by itself/);
+  write(note, "");
+  await wait(10);
+  await waitFor(() => expect(within(panel).queryByText(/Not saved yet/)).toBeNull());
+  const [first, again] = saves();
+  expect(again).toEqual(first);
+});
+
+test("no answer twice: it stops, and Retry sends the same with the same key, then what was written since", async () => {
+  const { panel, note } = await open("New");
+  lost = 2;
+  write(note, "Asked");
+  await wait(10);
+  await within(panel).findByText(/It is sent again by itself/);
+  await wait(10);
+  await within(panel).findByText(/may be in the chart already/);
+  expect(within(panel).queryByText(/It is sent again by itself/)).toBeNull();
   write(note, "Asked to move.");
   await wait(20);
-  expect(saves()).toHaveLength(1);
+  expect(saves()).toHaveLength(2);
   await expectNoAxeFaults(panel);
   press("Retry");
   await within(panel).findByText(/Last at/);
   expect(within(panel).queryByText(/Not saved yet/)).toBeNull();
-  const [first, again, since] = saves();
+  const [first, second, third, since] = saves();
   expect(first?.key).toBeTruthy();
-  expect(again).toEqual(first);
+  expect([second, third]).toEqual([first, first]);
   expect(since).toMatchObject({ method: "PUT", body: { Note: "Asked to move.", OfNewEntry: "Autosave" } });
   write(note, "Asked to move it.");
   await wait(10);
-  await waitFor(() => expect(saves()).toHaveLength(4));
+  await waitFor(() => expect(saves()).toHaveLength(5));
 });
 
 test("no answer to Save: it stays open with what one wrote, and Retry ends as Save does", async () => {
@@ -349,10 +385,28 @@ test("no answer to Save: it stays open with what one wrote, and Retry ends as Sa
   expect(others).toEqual([]);
 });
 
-test("left while the answer is missing: it asks, sends nothing, and says that it may be in the chart", async () => {
+test("left after one lost answer: it asks, finds the entry by sending the same again, and deletes it", async () => {
   const { panel, note } = await open("New");
   lost = 1;
   write(note, "Asked");
+  await wait(10);
+  await within(panel).findByText(/It is sent again by itself/);
+  press("Close");
+  fireEvent.click(await screen.findByRole("button", { name: "Leave without saving" }));
+  await isGone();
+  await waitFor(() => expect(saves().at(-1)?.path).toBe("/commlogs/7?Reason=AutosaveDiscarded"));
+  const [first, again, ...others] = saves();
+  expect(again).toEqual(first);
+  expect(others).toHaveLength(1);
+  expect(row).toBeNull();
+});
+
+test("left while it waits for a person: it asks, sends nothing, and says that it may be in the chart", async () => {
+  const { panel, note } = await open("New");
+  lost = 2;
+  write(note, "Asked");
+  await wait(10);
+  await within(panel).findByText(/It is sent again by itself/);
   await wait(10);
   await within(panel).findByText(/may be in the chart already/);
   expect(within(panel).queryByText(/it is deleted again/)).toBeNull();
@@ -361,7 +415,7 @@ test("left while the answer is missing: it asks, sends nothing, and says that it
   await isGone();
   await screen.findByText(/It may still be in the chart\. Look at the patient's commlogs\./);
   await wait(20);
-  expect(saves()).toHaveLength(1);
+  expect(saves()).toHaveLength(2);
 });
 
 test("the practice may want type, mode and direction chosen each time", async () => {

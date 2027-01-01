@@ -137,44 +137,70 @@ test("closed without Save it is deleted, also when one save is still on its way"
   expect(asked).toEqual([]);
 });
 
-test("a lost answer stops it: nothing goes by itself, also not what waited behind it, until a person sends it again", async () => {
+test("what was saved by itself and got no answer goes once more by itself, as the very same, and then what was written since", async () => {
   for (const error of [lost, refused(504, "save_in_doubt"), refused(500, "internal")]) {
-    table.clear();
-    asked = [];
-    trouble = [{ error, arrives: true }];
-    const entry = newOne();
-    const first = entry.save(write("One"), "Autosave");
-    const waiting = entry.save(write("One two"), "Autosave");
-    expect(await first).toEqual({ ok: false, error, isOpen: true });
-    expect(await waiting).toEqual({ ok: false, error, isOpen: true });
-    await entry.save(write("One two"), "Autosave");
-    expect(entry.openAs).toBe("Autosave");
-    expect(asked).toHaveLength(1);
-    // Retry: the same, then what was written since, and then by itself again.
-    expect(await entry.save(write("One two"), "Autosave", {}, true)).toEqual({ ok: true });
-    expect(await entry.save(write("One two three"), "Autosave")).toEqual({ ok: true });
-    expect(asked[1]).toEqual(asked[0]);
-    expect(asked.slice(2).map(([what, { Note, OfNewEntry }]) => [what, Note, OfNewEntry])).toEqual([
-      ["update", "One two", "Autosave"],
-      ["update", "One two three", "Autosave"],
-    ]);
+    for (const arrives of [true, false]) {
+      table.clear();
+      asked = [];
+      trouble = [{ error, arrives }];
+      const entry = newOne();
+      const first = entry.save(write("One"), "Autosave");
+      const waiting = entry.save(write("One two"), "Autosave");
+      expect(await first).toEqual({ ok: false, error, goesAgain: true });
+      expect(await waiting).toEqual({ ok: true });
+      expect(asked[1]).toEqual(asked[0]);
+      expect(asked.slice(2).map(([what, { Note, OfNewEntry }]) => [what, Note, OfNewEntry])).toEqual([
+        ["update", "One two", "Autosave"],
+      ]);
+      expect(notes()).toEqual(["One two"]);
+    }
   }
 });
 
-test("a change whose answer was lost stops it too, and the very same goes again", async () => {
+test("no answer to that one either: nothing goes by itself any more, until a person sends it again", async () => {
+  const error = refused(504, "save_in_doubt");
+  trouble = [{ error, arrives: true }, { error }];
   const entry = newOne();
   await entry.save(write("One"), "Autosave");
-  trouble = [{ error: lost }, { error: lost }];
-  await entry.save(write("Two"), "Autosave");
-  await entry.save(write("Three"), "Autosave");
+  expect(await entry.save(write("One two"), "Autosave")).toEqual({ ok: false, error, isOpen: true });
+  expect(await entry.save(write("One two"), "Autosave")).toEqual({ ok: false, error, isOpen: true });
   expect(asked).toHaveLength(2);
-  // No answer again: still the same one.
+  expect(entry.openAs).toBe("Autosave");
+  // Retry: the same, then what was written since, and then by itself again, with a repeat of its own.
+  expect(await entry.save(write("One two"), "Autosave", {}, true)).toEqual({ ok: true });
+  expect(asked[1]).toEqual(asked[0]);
+  expect(asked[2]).toEqual(asked[0]);
+  trouble = [{ error }];
+  expect(await entry.save(write("Three"), "Autosave")).toEqual({ ok: false, error, goesAgain: true });
+  expect(await entry.save(write("Three"), "Autosave")).toEqual({ ok: true });
+  expect(notes()).toEqual(["Three"]);
+});
+
+test("a change without an answer goes again as the very same too", async () => {
+  const entry = newOne();
+  await entry.save(write("One"), "Autosave");
+  trouble = [{ error: lost }, { error: lost }, { error: lost }];
+  await entry.save(write("Two"), "Autosave");
+  expect(await entry.save(write("Three"), "Autosave")).toMatchObject({ isOpen: true });
+  expect(asked).toHaveLength(3);
+  // A person sends it, and no answer again: it still waits for a person.
   expect(await entry.save(write("Three"), "Autosave", {}, true)).toMatchObject({ isOpen: true });
+  await entry.save(write("Three"), "Autosave");
+  expect(asked).toHaveLength(4);
   expect(await entry.save(null, "Autosave", {}, true)).toEqual({ ok: true });
-  expect(asked.slice(1).map(([, { Note }]) => Note)).toEqual(["Two", "Two", "Two"]);
+  expect(asked.slice(1).map(([, { Note }]) => Note)).toEqual(["Two", "Two", "Two", "Two"]);
   expect(entry.openAs).toBeNull();
   await entry.save(write("Three"), "Save");
   expect(notes()).toEqual(["Three"]);
+});
+
+test("what a person pressed never goes again by itself", async () => {
+  trouble = [{ error: lost, arrives: true }];
+  const entry = newOne();
+  expect(await entry.save(write("One"), "Save")).toEqual({ ok: false, error: lost, isOpen: true });
+  expect(await entry.save(write("One two"), "Autosave")).toEqual({ ok: false, error: lost, isOpen: true });
+  expect(await entry.discard()).toEqual({ ok: false, error: lost, isOpen: true });
+  expect(asked).toHaveLength(1);
 });
 
 test("a refusal doesn't stop it", async () => {
@@ -195,30 +221,41 @@ test("without a way to the server nothing was done, so it goes on by itself", as
   expect(table.get(7)).toMatchObject({ Note: "One, two" });
 });
 
-test("closed while an answer is missing nothing is sent", async () => {
-  trouble = [{ error: lost, arrives: true }];
-  const entry = newOne();
-  await entry.save(write("One"), "Autosave");
-  expect(await entry.discard()).toMatchObject({ ok: false, isOpen: true });
-  expect(asked).toHaveLength(1);
+test("closed while an answer is missing: the entry goes once more, and what is there then is deleted", async () => {
+  for (const arrives of [true, false]) {
+    asked = [];
+    trouble = [{ error: lost, arrives }];
+    const entry = newOne();
+    await entry.save(write("One"), "Autosave");
+    expect(await entry.discard()).toEqual({ ok: true });
+    expect(asked.map(([what]) => what)).toEqual(["create", "create", "remove"]);
+    expect(asked[1]).toEqual(asked[0]);
+    expect(table.size).toBe(0);
+  }
 });
 
-test("where it may go on by itself, it does, and when it is closed too", async () => {
+test("closed while the answer to a change is missing: the entry is known, and deleted", async () => {
+  const entry = newOne();
+  await entry.save(write("One"), "Autosave");
   trouble = [{ error: lost, arrives: true }];
-  const entry = new Entry(wire, zone, { PatNum: 912 }, true);
-  expect(await entry.save(write("One"), "Autosave")).toEqual({ ok: false, error: lost });
-  expect(await entry.save(write("One two"), "Autosave")).toEqual({ ok: true });
-  expect(asked.map(([what, { Note }]) => [what, Note])).toEqual([
-    ["create", "One"],
-    ["create", "One"],
-    ["update", "One two"],
-  ]);
-  table.clear();
-  trouble = [{ error: lost, arrives: true }];
-  const closed = new Entry(wire, zone, { PatNum: 912 }, true);
-  await closed.save(write("One"), "Autosave");
-  expect(await closed.discard()).toEqual({ ok: true });
+  await entry.save(write("Two"), "Autosave");
+  expect(await entry.discard()).toEqual({ ok: true });
+  expect(asked.map(([what]) => what)).toEqual(["create", "update", "remove"]);
   expect(table.size).toBe(0);
+});
+
+test("closed after the second loss, or with a second loss: nothing more is sent, and one is told", async () => {
+  trouble = [{ error: lost, arrives: true }, { error: lost }];
+  const waiting = newOne();
+  await waiting.save(write("One"), "Autosave");
+  await waiting.save(write("One"), "Autosave");
+  expect(await waiting.discard()).toEqual({ ok: false, error: lost, isOpen: true });
+  expect(asked).toHaveLength(2);
+  trouble = [{ error: lost, arrives: true }, { error: lost }];
+  const closed = newOne();
+  await closed.save(write("One"), "Autosave");
+  expect(await closed.discard()).toEqual({ ok: false, error: lost, isOpen: true });
+  expect(asked).toHaveLength(4);
 });
 
 test("another signature than the one that got no answer goes after it", async () => {

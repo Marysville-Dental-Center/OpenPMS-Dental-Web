@@ -113,7 +113,7 @@ export function CommlogForm({
   const [both, setBoth] = useState<readonly string[]>([]);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [notSaved, setNotSaved] = useState<string | null>(null);
-  /** No answer came to a save. Nothing goes out by itself until Retry or Save has found out. */
+  /** No answer came to a save, also not when it went again. Nothing goes out by itself until Retry or Save has found out. */
   const [isOpen, setOpen] = useState(false);
   const [isRetrying, setRetrying] = useState(false);
   const [busy, setBusy] = useState<"saving" | "deleting" | null>(null);
@@ -169,15 +169,20 @@ export function CommlogForm({
   const [me] = useState(() => currentSession()?.User.UserNum);
   const isStillMe = () => currentSession()?.User.UserNum === me;
   const saveItself = async () => {
-    if (!savesItself || busy || hasFaults || why !== undefined || !isStillMe()) return;
+    if (!savesItself || busy || why !== undefined || !isStillMe()) return;
+    // One without an answer goes again whatever stands here now.
+    const isWaiting = entry.openAs !== null;
+    if (hasFaults && !isWaiting) return;
     // Nothing is entered before something was written.
-    if (entry.saved ? isSame(entry.saved, draft) : !draft.note.trim()) return;
-    sayOf(await entry.save(draft, "Autosave"));
+    if (!isWaiting && (entry.saved ? isSame(entry.saved, draft) : !draft.note.trim())) return;
+    sayOf(await entry.save(hasFaults ? null : draft, "Autosave"));
   };
   const sayOf = (outcome: Outcome) => {
     setOpen(!outcome.ok && outcome.isOpen === true);
     if (outcome.ok) setSavedAt(Date.now());
-    setNotSaved(outcome.ok || outcome.isOpen ? null : wrongWith(outcome));
+    if (outcome.ok || outcome.isOpen) setNotSaved(null);
+    else
+      setNotSaved(outcome.goesAgain ? "The server hasn't answered. It is sent again by itself." : wrongWith(outcome));
   };
   const tick = useRef(saveItself);
   tick.current = saveItself;

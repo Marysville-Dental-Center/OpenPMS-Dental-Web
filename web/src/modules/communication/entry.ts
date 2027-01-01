@@ -32,16 +32,11 @@ export interface Signing {
 export type Outcome =
   | { ok: true }
   /**
-   * `theirs`: somebody else changed it meanwhile; the next save goes over that. `isOpen`: nobody knows whether it was saved, and nothing goes
-   * out any more until somebody presses Retry or Save.
+   * `theirs`: somebody else changed it meanwhile; the next save goes over that. `goesAgain`: no answer came to what was saved by itself; the
+   * very same goes once more by itself. `isOpen`: nobody knows whether it was saved, and nothing goes out any more until somebody presses
+   * Retry or Save.
    */
-  | { ok: false; error: unknown; theirs?: Draft; isOpen?: true };
-
-/**
- * Whether a save that got no answer is sent again by itself, with its key, at the next tick and when one leaves. No: the page repeats no save
- * in doubt, a person does.
- */
-const goesOnInDoubt = false;
+  | { ok: false; error: unknown; theirs?: Draft; goesAgain?: true; isOpen?: true };
 
 type How = "Autosave" | "Save";
 const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : undefined);
@@ -49,6 +44,13 @@ const isGone = (error: unknown) => error instanceof ApiError && error.status ===
 /** Whether it may have arrived all the same. Without a way to the server it certainly has not (docs/web-server.md). */
 const isOpen = (error: unknown) =>
   isInDoubt(error) || (error instanceof ApiError && error.status >= 500 && error.code !== "api_unreachable");
+
+/** A request to which no answer came. */
+interface Open extends Sent {
+  error: unknown;
+  /** It went out more than once. */
+  isRepeated: boolean;
+}
 
 /** A request as it went out. `to`: the entry that it changes; null for the one that enters it. */
 interface Sent {
@@ -63,7 +65,7 @@ export class Entry {
   /** What was last sent and answered: the text as it was typed, as the API may store it with a card number masked. */
   #stored: { number: number; etag: string | null; draft: Draft } | null;
   /** The save of which nobody knows whether it arrived. It goes again as it was and with its key, so that nothing is entered twice. */
-  #open: (Sent & { error: unknown }) | null = null;
+  #open: Open | null = null;
   /** Somebody pressed Save. From then on it stays. */
   #isKept = false;
   #last: Promise<unknown> = Promise.resolve();
@@ -73,7 +75,6 @@ export class Entry {
     readonly wire: Wire,
     readonly zone: Zone,
     of: { PatNum: number } | Stored,
-    readonly goesOn: boolean = goesOnInDoubt,
   ) {
     this.#isNew = "PatNum" in of;
     this.#stored = "PatNum" in of ? null : this.#taken(of);
@@ -107,16 +108,16 @@ export class Entry {
   }
 
   /**
-   * `isByPerson`: with Save, and with Retry. Then a save that is still open goes first, and after it what was written since; without a `draft`
-   * only that one.
+   * A save that is still open goes first, and after it what was written since; without a `draft` only that one. What was saved by itself goes
+   * again by itself, once. Anything else waits for a person. `isByPerson`: with Save, and with Retry.
    */
   save(draft: Draft | null, how: How, signing: Signing = {}, isByPerson = how === "Save"): Promise<Outcome> {
     return this.#next(async () => {
       const open = this.#open;
       if (open) {
         // Here and not where it is called: this one may have waited behind the one that got no answer.
-        if (!isByPerson && !this.goesOn) return this.#failed(open.error);
-        const outcome = await this.#send(open);
+        if (!isByPerson && !this.#goesAgain) return this.#failed(open.error);
+        const outcome = await this.#send(open, true);
         if (!outcome.ok) return outcome;
         const { drawn, isCleared } = open.signing;
         const isAll =
@@ -132,8 +133,13 @@ export class Entry {
     });
   }
 
+  /** Whether the open save may go once more without a person. Never one that somebody pressed. */
+  get #goesAgain(): boolean {
+    return this.#open?.how === "Autosave" && !this.#open.isRepeated;
+  }
+
   #failed(error: unknown): Outcome {
-    return { ok: false, error, ...(this.#open && !this.goesOn && { isOpen: true }) };
+    return { ok: false, error, ...(this.#open && (this.#goesAgain ? { goesAgain: true } : { isOpen: true })) };
   }
 
   #add(draft: Draft, how: How, signing: Signing): Promise<Outcome> {
@@ -164,7 +170,7 @@ export class Entry {
     return this.#send({ to: { number, etag }, body, draft, how, signing });
   }
 
-  async #send(sent: Sent): Promise<Outcome> {
+  async #send(sent: Sent, isRepeated = false): Promise<Outcome> {
     const { to, draft, how, signing } = sent;
     let last = sent;
     let answer = to
@@ -176,7 +182,7 @@ export class Entry {
       last = { ...sent, body };
       answer = await this.wire.update(to.number, body, to.etag);
     }
-    this.#open = !answer.ok && isOpen(answer.error) ? { ...last, error: answer.error } : null;
+    this.#open = !answer.ok && isOpen(answer.error) ? { ...last, error: answer.error, isRepeated } : null;
     if (answer.ok) {
       this.#stored = { number: to?.number ?? answer.data.CommlogNum ?? 0, etag: answer.etag, draft };
       return this.#done(how);
@@ -197,16 +203,17 @@ export class Entry {
   }
 
   /**
-   * Closed without Save: what was saved by itself is deleted. An entry that was there before stays as it is. While a save is open nothing is
-   * sent: whoever leaves then is told that it may be in the chart.
+   * Closed without Save: what was saved by itself is deleted. An entry that was there before stays as it is. One that was entered by itself and
+   * got no answer goes once more, as only its answer says which entry to delete. While a save waits for a person nothing is sent: whoever
+   * leaves then is told that it may be in the chart.
    */
   discard(): Promise<Outcome> {
     return this.#next(async () => {
       if (!this.#isNew || this.#isKept) return { ok: true };
       const open = this.#open;
-      if (open && !this.goesOn) return this.#failed(open.error);
+      if (open && !this.#goesAgain) return this.#failed(open.error);
       if (open && !open.to) {
-        const outcome = await this.#send(open);
+        const outcome = await this.#send(open, true);
         if (!outcome.ok) return outcome;
       }
       if (!this.#stored) return { ok: true };
