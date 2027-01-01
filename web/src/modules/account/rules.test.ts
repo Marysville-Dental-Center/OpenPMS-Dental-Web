@@ -31,6 +31,7 @@ import {
 } from "./ledger-rows";
 import { Linked } from "./linked";
 import { members, superFamily } from "./members";
+import { openingOfCommunication } from "./opening";
 import { orthoCasesShown, orthoShown, timeBetween } from "./ortho";
 import { patientInformation } from "./patient-information";
 import { type PayPlan, payPlanColumns, payPlansShown } from "./pay-plans";
@@ -607,6 +608,15 @@ describe("the Communications Log", () => {
       "",
       "",
     ]);
+  });
+
+  test("a commlog and an e-mail open beside the account, a sheet on its page; the old questionnaire isn't there yet", () => {
+    const of = (Type: "Commlog" | "Email" | "Sheet" | "Questionnaire") =>
+      openingOfCommunication({ Type, Number: 4, PatNum: 913, DateTime: null });
+    expect(of("Commlog").panel).toEqual({ id: "commlog", CommlogNum: 4 });
+    expect(of("Email").panel).toEqual({ id: "email-compose", EmailMessageNum: 4 });
+    expect(of("Sheet").address).toBe("/forms/4?PatNum=913");
+    expect(of("Questionnaire")).toEqual({ name: "Questionnaire" });
   });
 });
 

@@ -677,7 +677,7 @@ Until its phase a button stands in its place and says that it comes later.
 | 30 | > Limited (Custom) | Statement menu |
 | 31 | > More Options | Statement menu |
 | 32 | > Service Date View Window | [`service-dates`](service-dates.md) in a tab of its own |
-| 33 | Buttons of program links | **...** Which can run: Q4 |
+| 33 | Buttons of program links | **...** One with a web address opens in a tab of its own, for this patient; a program says that it opens only from the Windows app (Q4) |
 | 34 | Right click: Add Adjustment | Same: right click or **...** of a procedure |
 | 35 | Right click: Refund | Same: of a payment |
 | 36 | Refund (work not performed) | In `payment` |
@@ -718,7 +718,7 @@ Until its phase a button stands in its place and says that it comes later.
 | 71 | Click on Ins Rem (Canada): Insurance Remaining | `patient-insurance` |
 | 72 | Double click in Payment Plans | Same |
 | 73 | Double click in Repeat Charges | Same |
-| 74 | Double click in Communications Log | Same |
+| 74 | Double click in Communications Log | Same: a commlog and an e-mail beside the page, a sheet on its page |
 | 75 | Double click in Patient Information | Patient field in place; else `family` |
 | 76 | Tab Hidden Splits, double click | A list below the ledger, while there are some |
 | 77 | Tab Ortho Cases, double click | A list below the ledger; opens `ortho-case` |

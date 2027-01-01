@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What one can do here, as a list and not as buttons: where each action stands is the page's matter. The names and their order are those of
 // Open PMS. Each says why it can't be done here yet, unless the page does it (`Doing`); what else speaks against it goes before.
+import { webAddress } from "../../app/program-links";
 import type { Permission, Rights } from "../../app/rights";
 import { type Blocked, blockedText } from "../../ui/Button";
 import type { MenuEntry } from "../../ui/Menu";
@@ -43,6 +44,23 @@ const action = (id: string, name: string, more: Partial<Action> = {}): Action =>
   ...more,
 });
 
+/** The buttons that the practice has put on the toolbar for its program links; those that are turned off aren't there. */
+const programsOf = (lists: Lists) =>
+  lists.all("ToolButItems").flatMap((one) => {
+    const program = lists.find("Programs", "ProgramNum", one.ProgramNum);
+    return one.ToolBar === "AccountModule" && program?.Enabled ? [{ ...one, program }] : [];
+  });
+const programId = ({ ToolButItemNum }: { ToolButItemNum: number }) => `program ${ToolButItemNum}`;
+
+/** What opens from here as well: those with a web address, for this patient. */
+export const programRuns = (lists: Lists, PatNum: number): Doing =>
+  Object.fromEntries(
+    programsOf(lists).map((one) => {
+      const address = webAddress(one.program, PatNum);
+      return [programId(one), address ? () => void window.open(address, "_blank", "noopener,noreferrer") : undefined];
+    }),
+  );
+
 /** `isWholeFamily`: Entire Family is chosen, and not the list of the super family. */
 export function pageActions(lists: Lists, { isWholeFamily }: { isWholeFamily: boolean }): readonly Action[] {
   const has = (program: string) => lists.find("Programs", "ProgName", program)?.Enabled === true;
@@ -51,7 +69,6 @@ export function pageActions(lists: Lists, { isWholeFamily }: { isWholeFamily: bo
     ...(isWholeFamily && { notNow: "Not while Entire Family is chosen: choose a patient first." }),
   };
   const charges = lists.defs("AccountQuickCharge").filter((one) => !one.IsHidden);
-  const programs = lists.all("ToolButItems").filter((one) => one.ToolBar === "AccountModule");
   return [
     action("payment", "Payment", {
       short: "Take payment",
@@ -117,12 +134,7 @@ export function pageActions(lists: Lists, { isWholeFamily }: { isWholeFamily: bo
         action("service-date-window", "Service Date View Window"),
       ],
     }),
-    ...programs
-      .filter((one) => lists.find("Programs", "ProgramNum", one.ProgramNum)?.Enabled)
-      .map((one) => {
-        const isWeb = /^https?:/i.test(lists.find("Programs", "ProgramNum", one.ProgramNum)?.Path ?? "");
-        return action(`program ${one.ToolButItemNum}`, one.ButtonText, isWeb ? {} : { notYet: onlyThere });
-      }),
+    ...programsOf(lists).map((one) => action(programId(one), one.ButtonText, { notYet: onlyThere })),
     action("cards", "Credit Card Manage", { short: "Cards" }),
   ];
 }

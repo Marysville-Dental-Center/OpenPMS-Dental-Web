@@ -19,7 +19,8 @@ export interface Opening {
     | { id: "procedure"; ProcNum: number }
     | { id: "adjustment"; AdjNum: number }
     | { id: "statement"; StatementNum: number }
-    | { id: "commlog"; CommlogNum: number };
+    | { id: "commlog"; CommlogNum: number }
+    | { id: "email-compose"; EmailMessageNum: number };
   address?: string;
 }
 
@@ -43,11 +44,18 @@ export function openingOf({ Procedure, Adjustment, Payment, Claim, InsPayment, P
   return PayPlan ? openingOfPlan(PayPlan) : { name: "Statement" };
 }
 
-const ofCommunication = { Email: "Email", Questionnaire: "Questionnaire", Sheet: "Sheet" };
-export const openingOfCommunication = ({ Type, Number: number }: CommRow): Opening =>
-  Type === "Commlog"
-    ? { name: "Commlog", panel: { id: "commlog", CommlogNum: number } }
-    : { name: ofCommunication[Type] };
+export function openingOfCommunication({ Type, Number: number, PatNum }: CommRow): Opening {
+  switch (Type) {
+    case "Commlog":
+      return { name: Type, panel: { id: "commlog", CommlogNum: number } };
+    case "Email":
+      return { name: Type, panel: { id: "email-compose", EmailMessageNum: number } };
+    case "Sheet":
+      return { name: Type, address: `/forms/${number}?PatNum=${PatNum}` };
+    case "Questionnaire":
+      return { name: Type };
+  }
+}
 
 export function useOpening(): (opening: Opening | null) => void {
   const tell = useTell();
@@ -68,6 +76,8 @@ export function useOpening(): (opening: Opening | null) => void {
       else if (panel.id === "procedure") void openPanel("procedure", { ProcNum: panel.ProcNum });
       else if (panel.id === "adjustment") void openPanel("adjustment", { AdjNum: panel.AdjNum });
       else if (panel.id === "statement") void openPanel("statement", { StatementNum: panel.StatementNum });
+      else if (panel.id === "email-compose")
+        void openPanel("email-compose", { EmailMessageNum: panel.EmailMessageNum });
       else void openPanel("commlog", { CommlogNum: panel.CommlogNum });
     },
     [tell, openPanel, router, missing],

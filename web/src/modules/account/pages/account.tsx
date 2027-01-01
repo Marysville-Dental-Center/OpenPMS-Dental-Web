@@ -18,7 +18,7 @@ import { PageHead } from "../../../ui/Card";
 import { Empty, Failed, Loading } from "../../../ui/States";
 import styles from "../Account.module.css";
 import { AutoOrtho } from "../AutoOrtho";
-import { orthoAction, pageActions } from "../actions";
+import { orthoAction, pageActions, programRuns } from "../actions";
 import { useAdjust } from "../adjustment/useAdjust";
 import { Balances } from "../Balances";
 import { CommLog } from "../CommLog";
@@ -274,6 +274,7 @@ function Shown({
               "sales-tax": () => void addTax(),
               ...Object.fromEntries(charges),
               ...ofPlans,
+              ...programRuns(lists, PatNum),
               statement: statements.make("statement"),
               walkout: statements.make("walkout"),
               email: statements.make("email"),

@@ -873,6 +873,28 @@ test("what is selected by date of service goes along with the actions of the pag
   expect(begun()[1]).toEqual({ PatNum: "912" });
 });
 
+test("a program link with a web address opens for this patient; a program says where it opens", async () => {
+  const link = (ProgramNum: number, ProgName: string, Path: string) => ({ ProgramNum, ProgName, Path, Enabled: true });
+  const button = (ProgramNum: number, ButtonText: string) => ({
+    ...{ ToolButItemNum: ProgramNum, ProgramNum, ButtonText },
+    ToolBar: "AccountModule",
+  });
+  rows = {
+    ...rows,
+    Programs: [link(1, "", "https://viewer.example.com/?id=[PatNum]"), link(2, "Viewer", "C:\\viewer.exe")],
+    ToolButItems: [button(1, "Web Viewer"), button(2, "Viewer")],
+  } as never;
+  const opened = vi.spyOn(window, "open").mockReturnValue(null);
+  open("/patients/912/account");
+  await ledger();
+  fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+  const other = await screen.findByRole("menuitem", { name: /^Viewer/ });
+  expect(other.textContent).toContain("Opens only from the Windows app");
+  fireEvent.click(screen.getByRole("menuitem", { name: "Web Viewer" }));
+  expect(opened).toHaveBeenCalledWith("https://viewer.example.com/?id=912", "_blank", "noopener,noreferrer");
+  opened.mockRestore();
+});
+
 test("a payment opens with Enter, and its refund from More actions", async () => {
   granted = ["AccountModule", "PaymentCreate"];
   const paid = {
