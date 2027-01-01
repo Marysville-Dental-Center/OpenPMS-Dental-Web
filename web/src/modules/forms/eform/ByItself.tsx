@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Asks the API to take over what goes into the chart by itself, once, in the name of who is signed in, and says what came of it. Nothing of it is
 // worked out here (docs/pages/eform-fill.md).
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError } from "../../../api/client";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ApiError, currentSession, onSession } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { troubleOf } from "../../../app/problems";
@@ -61,12 +61,15 @@ export function ByItself({
     const { title, text } = troubleOf(error);
     return setState({ is: "refused", text: [title, text].filter(Boolean).join(". ") });
   }, [save, PatNum, EFormNum]);
+  // After a patient has given a form in, the page is there before anybody has signed in again: then it waits for who does.
+  const now = useSyncExternalStore(onSession, currentSession);
+  const isOfStaff = now !== null && !now.InHand;
   const hasBegun = useRef(false);
   useEffect(() => {
-    if (hasBegun.current) return;
+    if (hasBegun.current || !isOfStaff) return;
     hasBegun.current = true;
     void ask();
-  }, [ask]);
+  }, [ask, isOfStaff]);
 
   const waits = state.is === "done" ? state.done.Waits : [];
   // What the form calls a question, where the answer names none.

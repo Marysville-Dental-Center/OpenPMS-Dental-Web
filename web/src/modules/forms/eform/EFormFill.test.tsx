@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../../api/client";
 import { Frame } from "../../../app/Frame";
+import { backWithStaff } from "../../../app/hand";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import { eFormAnswers } from "../made-up/eforms.mjs";
 
@@ -420,6 +421,37 @@ test("a patient sees the questions and nothing of the practice, reads nothing, a
     [],
   );
   await screen.findByText("Thank you. Please give this back to our staff.");
+});
+
+test("what goes into the chart by itself is asked for only once somebody of the staff has signed in again", async () => {
+  features = [...features, "ImportsByItself"];
+  const own = answer;
+  answer = (request) => {
+    if (request.path === "/patients/912/ImportForm") return { body: { Filled: ["Email"], IsImported: true } };
+    const made = own(request);
+    const isSaved = request.path === "/eforms/Save" && made?.body;
+    return isSaved ? { ...made, body: { ...(made.body as object), IsAutoImportDue: true } } : made;
+  };
+  await open(stored);
+  await handOver();
+  const frame = handed();
+  await press("Next page", frame);
+  await press("Next page", frame);
+  await tick("I have no allergies *", frame);
+  await tick("None", frame);
+  await draw(screen.getByRole("dialog", { name: "Registration and insurance" }));
+  await press("Done", frame);
+  await screen.findByText("Thank you. Please give this back to our staff.");
+  await waitFor(() => expect(wasAsked("/app/signout")).toBe(1));
+  // Nobody is signed in: it would be refused, and nobody would ask again.
+  await act(async () => void (await new Promise((done) => setTimeout(done, 50))));
+  expect(wasAsked("/patients/912/ImportForm")).toBe(0);
+  act(() => {
+    backWithStaff();
+    setSession({ ...session, CanHandOver: true });
+  });
+  await waitFor(() => expect(wasAsked("/patients/912/ImportForm")).toBe(1));
+  expect(await screen.findByText(/^Registration and insurance\. /)).toBeTruthy();
 });
 
 test("a new form is stored first, though what is required is missing, and goes on under its number", async () => {
