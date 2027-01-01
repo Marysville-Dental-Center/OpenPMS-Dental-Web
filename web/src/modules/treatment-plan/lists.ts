@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The practice's lists, as far as this page looks something up in them.
+import { type Lists as AppLists, defsOf, isPrefOn, type ListRows, prefOf } from "../../app/lists";
+import { fromArgb } from "../../ui/colors";
+import type { Numbering } from "../../ui/tooth-chart/teeth";
+
+export const listNames = [
+  "Carriers",
+  "Clinics",
+  "Defs",
+  "DisplayFields",
+  "Prefs",
+  "ProcedureCodes",
+  "Programs",
+  "Providers",
+  "SheetDefs",
+  "ToolButItems",
+  "Userods",
+] as const;
+
+export type Code = ListRows["ProcedureCodes"];
+
+export interface Priority {
+  DefNum: number;
+  name: string;
+  /** #rrggbb, when the practice chose one. */
+  color: string | undefined;
+  isHidden: boolean;
+  /** Its place among the priorities. */
+  order: number;
+}
+
+/** A column that the practice chose, in its order. */
+export interface Field {
+  name: string;
+  /** What the practice calls it, or "". */
+  title: string;
+  width: number;
+}
+
+export interface Lists {
+  priorities: ReadonlyMap<number, Priority>;
+  prognosis: (DefNum: number | null) => string;
+  diagnosis: (DefNum: number | null) => string;
+  code: (CodeNum: number) => Code | undefined;
+  provider: (ProvNum: number | null | undefined) => string;
+  clinic: (ClinicNum: number | null | undefined) => string;
+  carrier: (CarrierNum: number | null) => string | undefined;
+  user: (UserNum: number | null | undefined) => string | undefined;
+  /** None: the practice has chosen nothing. */
+  fields: readonly Field[];
+  /** The words on the buttons of other programs. */
+  links: readonly string[];
+  /** The practice's consent forms. */
+  consents: readonly string[];
+  numbering: Numbering;
+  isCanada: boolean;
+  /** Estimates can be shown as of another day. */
+  checksFrequency: boolean;
+  hidesInsurance: boolean;
+  hidesPublicHealth: boolean;
+  isMedical: boolean;
+  showsCompleted: boolean;
+  /** Numbers say nothing about the order in which something was entered. */
+  hasRandomNumbers: boolean;
+}
+
+const numberings: readonly Numbering[] = ["universal", "fdi", "haderup", "palmer"];
+
+/** A row by its number; none for no number. */
+function finder<Row>(rows: readonly Row[], key: (row: Row) => number) {
+  const found = new Map(rows.map((row) => [key(row), row]));
+  return (number: number | null | undefined) => (number ? found.get(number) : undefined);
+}
+
+export function listsOf(all: AppLists<(typeof listNames)[number]>): Lists {
+  const defs = finder(all.Defs, (def) => def.DefNum);
+  const providers = finder(all.Providers, (provider) => provider.ProvNum);
+  const clinics = finder(all.Clinics, (clinic) => clinic.ClinicNum);
+  const carriers = finder(all.Carriers, (carrier) => carrier.CarrierNum);
+  const users = finder(all.Userods, (user) => user.UserNum);
+  const programs = finder(all.Programs, (program) => program.ProgramNum);
+  const isOn = (name: string) => isPrefOn(all.Prefs, name);
+  return {
+    priorities: new Map(
+      defsOf(all.Defs, "TxPriorities", { withHidden: true }).map((def, order) => {
+        const color = fromArgb(def.ItemColor);
+        // White is how a definition says that it has none.
+        const shown = color === "#ffffff" ? undefined : color;
+        return [def.DefNum, { DefNum: def.DefNum, name: def.ItemName, color: shown, isHidden: def.IsHidden, order }];
+      }),
+    ),
+    prognosis: (number) => defs(number)?.ItemName ?? "",
+    diagnosis: (number) => defs(number)?.ItemValue ?? "",
+    code: finder(all.ProcedureCodes, (code) => code.CodeNum),
+    provider: (number) => providers(number)?.Abbr ?? "",
+    clinic: (number) => clinics(number)?.Abbr ?? "",
+    carrier: (number) => carriers(number)?.CarrierName,
+    user: (number) => users(number)?.UserName,
+    fields: all.DisplayFields.filter((field) => field.Category === "TreatmentPlanModule")
+      .sort((one, other) => one.ItemOrder - other.ItemOrder)
+      .map((field) => ({ name: field.InternalName, title: field.Description, width: field.ColumnWidth })),
+    links: all.ToolButItems.filter(
+      (item) => item.ToolBar === "TreatmentPlanModule" && programs(item.ProgramNum)?.Enabled,
+    ).map((item) => item.ButtonText),
+    consents: all.SheetDefs.filter((sheet) => sheet.SheetType === "Consent").map((sheet) => sheet.Description),
+    numbering: numberings[Number(prefOf(all.Prefs, "UseInternationalToothNumbers"))] ?? "universal",
+    isCanada: prefOf(all.Prefs, "LanguageAndRegion").endsWith("CA"),
+    checksFrequency: isOn("InsChecksFrequency"),
+    hidesInsurance: isOn("EasyHideInsurance"),
+    hidesPublicHealth: isOn("EasyHidePublicHealth"),
+    isMedical: isOn("PracticeIsMedicalOnly"),
+    showsCompleted: isOn("TreatPlanShowCompleted"),
+    hasRandomNumbers: isOn("RandomPrimaryKeys"),
+  };
+}

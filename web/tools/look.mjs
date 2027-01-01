@@ -23,6 +23,10 @@ const widths = [
 ];
 const addresses = [
   "/patients/912/account",
+  "/patients/912/treatment-plan",
+  "/patients/913/treatment-plan",
+  "/patients/914/treatment-plan",
+  "/patients/915/treatment-plan",
   "/appointments/book",
   "/setup",
   "/tools",
