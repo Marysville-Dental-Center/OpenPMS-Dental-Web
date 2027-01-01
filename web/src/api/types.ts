@@ -375,6 +375,7 @@ export interface Schemas {
   FamilyRelationship: "Parent" | "Sibling" | "Offspring";
   FeeLookupResult: { CodeNum: number; Amount: number; FeeSched: number; FeeNum?: number | null; Source?: "Plan" | "Patient" | "Provider" | "Given"; UcrAmount?: number | null };
   FieldError: { field: string; code: string; message?: string };
+  FormBoxSignature: { Strokes?: Schemas["TreatPlanStrokes"]; BoxWidth?: number; BoxHeight?: number; Digital?: boolean; DigitalAt?: string; Device?: { Signature: string; KeySha256: string }; SignerUserNum?: number | null; SignerByDomain?: boolean; Clear?: boolean };
   FormsDueItem: { EFormDefNum: number; Description: string; FormType?: "PatientForm" | "MedicalHistory" | "Consent"; IsDue: boolean; Reason: Schemas["FormsDueReason"]; RuleNum?: number | null; RequiredBeforeVisit?: boolean; LastCompleted?: string | null; NextDue?: string | null; LastEFormNum?: number | null; OpenFormNum?: number | null; ProcNums?: Array<number>; Teeth?: Array<string>; Blocked?: "guardian_required" | "staff_required" | null };
   FormsDueReason: "Once" | "FirstTime" | "EachVisit" | "Interval" | "TreatmentPlanned" | "DiscountPlan" | "Unsigned" | "UpToDate" | "NeverAgain" | "Age" | "NotConfigured";
   FunctionalStatus: "Problem" | "CognitiveResult" | "CognitiveProblem" | "FunctionalResult" | "FunctionalProblem";
@@ -527,6 +528,8 @@ export interface Schemas {
   PatientEditWindow: (Schemas["PatientEdit"]) & ({ RaceNames: Array<{ CdcrecCode: string; Description: string; HeirarchicalCode: string }>; Family: Schemas["PatientFamily"]; MemberFacts: Array<Schemas["PatientMemberFacts"]>; OtherPatients: Array<Schemas["PatientNames"]>; RefAttaches: Array<Schemas["RefAttach"]>; Covers: Schemas["Covers"] });
   PatientFamily: { Guarantor: number; SuperFamily?: number | null; Members: Array<Schemas["Patient"]>; SuperFamilyGuarantors?: Array<Schemas["PatientSimple"]> };
   PatientFieldShown: { SSN?: string; Birthdate?: string };
+  PatientFormRow: { SheetNum?: number; EFormNum?: number; DocNum?: number; DateTime: string | null; Description: string; DateTEdited: string | null; DateTimeSubmitted?: string | null; SheetType?: Schemas["SheetTypeEnum"]; ShowInTerminal?: number; IsWebForm?: boolean; Status?: Schemas["EnumEFormStatus"]; IsImported?: boolean; DocCategory?: number | null; IsSigned?: boolean };
+  PatientForms: { PatNum: number; Forms: Array<Schemas["PatientFormRow"]>; Covers: Schemas["Covers"] };
   PatientGender: "Male" | "Female" | "Unknown" | "Other";
   PatientGrade: "Unknown" | "First" | "Second" | "Third" | "Fourth" | "Fifth" | "Sixth" | "Seventh" | "Eighth" | "Ninth" | "Tenth" | "Eleventh" | "Twelfth" | "PrenatalWIC" | "PreK" | "Kindergarten" | "Other";
   PatientMemberFacts: { PatNum: number; AgeYears: number | null; AgeMonths: number | null; IsMerged: boolean; Specialty?: number | null };
@@ -642,6 +645,7 @@ export interface Schemas {
   RecordReference: { Kind: Schemas["RecordKind"]; Num: number; Text: string; Name?: string; Withheld?: boolean; Short?: string; Subject?: string; PatNum?: number; IsGone?: boolean };
   RecordUseKind: "Patients" | "Allergies" | "Subscribers" | "ReferredTo" | "ReferredFrom" | "Custom" | "PlansFeeSched" | "PlansCopay" | "PlansAllowed" | "PlansManual" | "Plans" | "Recalls" | "Entries" | "FutureAppointments";
   RecordUses: { Uses: Array<{ Use: Schemas["RecordUseKind"]; Count: number; CountElsewhere?: number; Items: Array<(Schemas["PatientNames"]) & ({ Times: number; CarrierName?: string })>; HasMore: boolean }>; FieldNames?: Array<{ FieldName: string; Count: number }> };
+  RecordsForSheet: { PatNum: number; Procedures?: Array<{ ProcNum: number; ProcDate: string | null; ProcStatus: Schemas["ProcStatOfRow"]; IsInProcess: boolean; CodeNum: number; ProcCode: string; Description: string; ToothNum: string; Surf: string; IsLingualClassV: boolean; ProcFee: number }>; Appointments?: Array<{ AptNum: number; AptStatus: Schemas["ApptStatus"]; AptDateTime: string | null; NextAptNum: number | null; ProvNum: number | null; ClinicNum: number | null; Minutes: number; ProcDescript: string; Note: string; ItemOrderPlanned?: number; IsPlannedDone?: boolean }>; Covers: Schemas["Covers"] };
   RefAttach: { RefAttachNum?: number; ReferralNum?: number | null; PatNum?: number | null; ItemOrder?: number; RefDate?: string | null; RefType?: Schemas["ReferralType"]; RefToStatus?: Schemas["ReferralToStatus"]; Note?: string; IsTransitionOfCare?: boolean; ProcNum?: number | null; DateProcComplete?: string | null; ProvNum?: number | null; DateTStamp?: string | null };
   ReferenceList: { Name: string; Version: string; Rows?: Array<Record<string, unknown>> };
   ReferenceListName: "AccountingAutoPays" | "Accounts" | "AlertCategories" | "AlertCategoryLinks" | "AppointmentRules" | "AppointmentTypes" | "ApptFieldDefs" | "ApptViewItems" | "ApptViews" | "AutoCodeConds" | "AutoCodeItems" | "AutoCodes" | "AutoNoteControls" | "AutoNotes" | "AutomationConditions" | "Automations" | "CanadianNetworks" | "Carriers" | "ChartViews" | "ClaimFormItems" | "ClaimForms" | "Clearinghouses" | "ClinicPrefs" | "Clinics" | "CodeGroups" | "Computers" | "Counties" | "CovCats" | "CovSpans" | "Defs" | "DictCustoms" | "DiseaseDefs" | "DisplayFields" | "DisplayReports" | "DrugManufacturers" | "DrugUnits" | "EFormDefs" | "EFormFieldDefs" | "EFormImportRules" | "Ebills" | "ElectIDs" | "EmailAddresses" | "EmailAutographs" | "EmailTemplates" | "Employees" | "Employers" | "FeeScheds" | "FieldDefLinks" | "ForkSettings" | "GroupPermissions" | "HL7DefFields" | "HL7DefMessages" | "HL7DefSegments" | "HL7Defs" | "ICD9s" | "ImagingDevices" | "InsFilingCodeSubtypes" | "InsFilingCodes" | "LanguageForeigns" | "LanguagePats" | "Lans" | "LetterMergeFields" | "LetterMerges" | "Letters" | "Medications" | "MountDefs" | "MountItemDefGuides" | "MountItemDefs" | "Operatories" | "OrthoChartTabLinks" | "OrthoChartTabs" | "OrthoHardwareSpecs" | "OrthoRxs" | "PatFieldDefs" | "PatFieldPickItems" | "PayPeriods" | "Pharmacies" | "Prefs" | "PrefsOfJobs" | "Printers" | "ProcApptColors" | "ProcButtonItems" | "ProcButtons" | "ProcCodeNotes" | "ProcMultiVisits" | "ProcedureCodes" | "ProgramProperties" | "Programs" | "ProviderClinicLinks" | "ProviderErxs" | "ProviderIdents" | "Providers" | "QuickPasteCats" | "QuickPasteNotes" | "RecallTriggers" | "RecallTypes" | "Referrals" | "ReplicationServers" | "RequiredFieldConditions" | "RequiredFields" | "SchoolClasses" | "SchoolCourses" | "SheetDefs" | "SheetFieldDefs" | "SigButDefs" | "SigElementDefs" | "Sites" | "Sops" | "StateAbbrs" | "TimeCardRules" | "ToolButItems" | "UpdateHistories" | "UserClinics" | "UserGroupAttaches" | "UserGroups" | "UserOdPrefs" | "Userods" | "VaccineDefs" | "WikiListHeaderWidths" | "WikiPages" | "ZipCodes";
@@ -698,11 +702,14 @@ export interface Schemas {
   SheetField: { SheetFieldNum?: number; SheetNum?: number | null; FieldType?: Schemas["SheetFieldType"]; FieldName?: string; FieldValue?: string; FontSize?: number; FontName?: string; FontIsBold?: boolean; XPos?: number; YPos?: number; Width?: number; Height?: number; GrowthBehavior?: Schemas["GrowthBehaviorEnum"]; RadioButtonValue?: string; RadioButtonGroup?: string; IsRequired?: boolean; TabOrder?: number; ReportableName?: string; TextAlign?: "Left" | "Center" | "Right"; IsLocked?: boolean; ItemColor?: number; DateTimeSig?: string | null; TabOrderMobile?: number; UiLabelMobile?: string; UiLabelMobileRadioButton?: string; SheetFieldDefNum?: number | null; CanElectronicallySign?: boolean; IsSigProvRestricted?: boolean; UserSigned?: number | null };
   SheetFieldDef: { SheetFieldDefNum?: number; SheetDefNum?: number | null; FieldType?: Schemas["SheetFieldType"]; FieldName?: string; FieldValue?: string; FontSize?: number; FontName?: string; FontIsBold?: boolean; XPos?: number; YPos?: number; Width?: number; Height?: number; GrowthBehavior?: Schemas["GrowthBehaviorEnum"]; RadioButtonValue?: string; RadioButtonGroup?: string; IsRequired?: boolean; TabOrder?: number; ReportableName?: string; TextAlign?: "Left" | "Center" | "Right"; IsPaymentOption?: boolean; IsLocked?: boolean; ItemColor?: number; TabOrderMobile?: number; UiLabelMobile?: string; UiLabelMobileRadioButton?: string; LayoutMode?: Schemas["SheetFieldLayoutMode"]; Language?: string; CanElectronicallySign?: boolean; IsSigProvRestricted?: boolean };
   SheetFieldLayoutMode: "Default" | "TreatPlan" | "Ecw" | "EcwTreatPlan" | "Orion" | "OrionTreatPlan" | "MedicalPractice" | "MedicalPracticeTreatPlan";
+  SheetFieldSave: (Schemas["SheetFieldUpdate"]) & ({ SheetFieldNum?: number | null; FieldType?: Schemas["SheetFieldType"]; Signature?: Schemas["FormBoxSignature"] });
   SheetFieldType: "OutputText" | "InputField" | "StaticText" | "Parameter" | "Image" | "Drawing" | "Line" | "Rectangle" | "CheckBox" | "SigBox" | "PatImage" | "Special" | "Grid" | "ComboBox" | "ScreenChart" | "MobileHeader" | "SigBoxPractice" | "MobileStaticText";
+  SheetFieldUpdate: { FieldName?: string; FieldValue?: string; FontSize?: number; FontName?: string; FontIsBold?: boolean; XPos?: number; YPos?: number; Width?: number; Height?: number; GrowthBehavior?: Schemas["GrowthBehaviorEnum"]; RadioButtonValue?: string; RadioButtonGroup?: string; IsRequired?: boolean; TabOrder?: number; ReportableName?: string; TextAlign?: "Left" | "Center" | "Right"; IsLocked?: boolean; ItemColor?: number; DateTimeSig?: string | null; TabOrderMobile?: number; UiLabelMobile?: string; UiLabelMobileRadioButton?: string; SheetFieldDefNum?: number | null; CanElectronicallySign?: boolean; IsSigProvRestricted?: boolean; UserSigned?: number | null };
   SheetFill: { SheetDefNum?: number; BuiltIn?: "LabelPatientMail" | "LabelPatientLFAddress" | "LabelPatientLFChartNumber" | "LabelPatientLFPatNum" | "LabelPatientRadiograph" | "LabelText" | "LabelCarrier" | "LabelReferral" | "LabelAppointment" | "ReferralSlip" | "ReferralLetter" | "Rx" | "RxMulti" | "RxInstruction" | "Consent" | "PatientLetter" | "PatientLetterTxFinder" | "PatientRegistration" | "FinancialAgreement" | "HIPAA" | "COVID19" | "RoutingSlip" | "MedicalHist" | "LabSlip" | "ExamSheet" | "Screening" | "MedLabResults"; PatNum?: number; AptNum?: number; ProcNums?: Array<number>; TreatmentPlanProcNums?: Array<number>; ReferralNum?: number; ProvNum?: number; RxNums?: Array<number>; LabCaseNum?: number; CarrierNum?: number; ScreenGroupNum?: number; MedLabNum?: number; Text?: string; ClinicNum?: number | null; FromSheetNum?: number };
   SheetFilled: { Sheet: Schemas["Sheet"]; Fields: Array<Schemas["SheetField"]>; Grids: Array<Schemas["SheetGrid"]> };
   SheetGrid: { FieldName: "ProcsWithFee" | "ProcsNoFee" | "ReferralLetterProceduresCompleted"; Rows: Array<{ ProcNum: number; ProcDate: string | null; ProvAbbr?: string; ProcCode: string; Descript: string; ToothNum: string; Surf: string; ProcFee?: number; Note?: string }> };
   SheetTypeEnum: "LabelPatient" | "LabelCarrier" | "LabelReferral" | "ReferralSlip" | "LabelAppointment" | "Rx" | "Consent" | "PatientLetter" | "ReferralLetter" | "PatientForm" | "RoutingSlip" | "MedicalHistory" | "LabSlip" | "ExamSheet" | "DepositSlip" | "Statement" | "MedLabResults" | "TreatmentPlan" | "Screening" | "PaymentPlan" | "RxMulti" | "ERA" | "ERAGridHeader" | "RxInstruction" | "PatientDashboard" | "PatientDashboardWidget" | "ChartModule" | "None" | "Check";
+  SheetUpdate: { SheetType?: Schemas["SheetTypeEnum"]; PatNum?: number | null; DateTimeSheet?: string | null; FontSize?: number; FontName?: string; Width?: number; Height?: number; IsLandscape?: boolean; InternalNote?: string; Description?: string; ShowInTerminal?: number; IsWebForm?: boolean; IsMultiPage?: boolean; IsDeleted?: boolean; SheetDefNum?: number | null; DocNum?: number | null; ClinicNum?: number | null; DateTSheetEdited?: string | null; HasMobileLayout?: boolean; RevID?: number; WebFormSheetID?: number | null; DateTimeSubmitted?: string | null };
   Snomed: { SnomedNum?: number; SnomedCode?: string; Description?: string };
   SnomedAllergy: "None" | "AllergyToSubstance" | "DrugAllergy" | "DrugIntolerance" | "FoodAllergy" | "FoodIntolerance" | "AdverseReactions" | "AdverseReactionsToDrug" | "AdverseReactionsToFood" | "AdverseReactionsToSubstance";
   SnomedList: { Items: Array<Schemas["Snomed"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
@@ -921,6 +928,7 @@ export interface Operations {
   createProviderUsers: { Body: { UserGroupNums: Array<number>; Items: Array<{ ProvNum: number; PasswordHash?: Schemas["UserodPasswordHash"]; IsStrong?: boolean }> }; Answer: Schemas["ProviderUsersCreated"] };
   createRecallType: { Body: Schemas["RecallTypeCreate"]; Answer: Schemas["RecallType"] };
   createRxPat: { Body: Schemas["RxPatNew"]; Answer: Schemas["RxPat"] };
+  createSheets: { Body: { Sheets: Array<{ Sheet: Schemas["SheetUpdate"]; Fields: Array<Schemas["SheetFieldSave"]>; ToKiosk?: boolean }> }; Answer: { SheetNums: Array<number> } };
   createTask: { Body: Schemas["TaskNew"]; Answer: Schemas["TaskSaved"] };
   createTaskAttachment: { Body: Schemas["TaskAttachmentCreate"]; Answer: Schemas["TaskAttachment"] };
   createTaskList: { Body: Schemas["TaskListCreate"]; Answer: Schemas["TaskListSaved"] };
@@ -1054,6 +1062,7 @@ export interface Operations {
   getPatient: { Path: { PatNum: number }; Query?: { Parts?: Array<"MessageFacts">; ForPrint?: boolean }; Answer: Schemas["Patient"] };
   getPatientAppointments: { Path: { PatNum: number }; Query?: { WithOpenTasks?: boolean }; Answer: Schemas["PatientAppointments"] };
   getPatientEdit: { Path: { PatNum: number }; Answer: Schemas["PatientEditWindow"] };
+  getPatientForms: { Path: { PatNum: number }; Answer: Schemas["PatientForms"] };
   getPatientInsuranceSummary: { Query: { PatNum: number; AsOf?: string }; Answer: Schemas["PatPlanSummary"] };
   getPayorType: { Path: { PayorTypeNum: number }; Answer: Schemas["PayorType"] };
   getPerioChart: { Path: { PatNum: number }; Answer: Schemas["PerioChart"] };
@@ -1066,6 +1075,7 @@ export interface Operations {
   getRecallSynchProgress: { Answer: Schemas["RecallSynchProgress"] };
   getRecallType: { Path: { RecallTypeNum: number }; Answer: Schemas["RecallType"] };
   getRecordAuditTrail: { Query: { Kind: "Appointment" | "Prescription" | "ChartLetter" | "OrthoChart" | "Document" | "ProcedureCode" | "EhrMeasureEvent"; PatNum?: number; Key?: number; After?: string; Limit?: number }; Answer: Schemas["AuditTrailLines"] };
+  getRecordsForSheet: { Path: { PatNum: number }; Query?: { Parts?: Array<"Procedures" | "Appointments"> }; Answer: Schemas["RecordsForSheet"] };
   getReferenceData: { Query?: { Lists?: Array<Schemas["ReferenceListName"]>; Have?: Array<string> }; Answer: Schemas["ReferenceLists"] };
   getReportRun: { Path: { RunId: string }; Query?: { Wait?: number }; Answer: Schemas["ReportRun"] };
   getRxPat: { Path: { RxNum: number }; Answer: Schemas["RxPat"] };
@@ -1397,6 +1407,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createProviderUsers: ["POST", "/userods/CreateForProviders"],
   createRecallType: ["POST", "/recalltypes"],
   createRxPat: ["POST", "/rxpats"],
+  createSheets: ["POST", "/sheets/SaveNew"],
   createTask: ["POST", "/tasks"],
   createTaskAttachment: ["POST", "/taskattachments"],
   createTaskList: ["POST", "/tasklists"],
@@ -1530,6 +1541,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getPatient: ["GET", "/patients/{PatNum}"],
   getPatientAppointments: ["GET", "/patients/{PatNum}/AppointmentsShown"],
   getPatientEdit: ["GET", "/patients/{PatNum}/Edit"],
+  getPatientForms: ["GET", "/patients/{PatNum}/Forms"],
   getPatientInsuranceSummary: ["GET", "/patplans/Summary"],
   getPayorType: ["GET", "/payortypes/{PayorTypeNum}"],
   getPerioChart: ["GET", "/patients/{PatNum}/PerioChart"],
@@ -1542,6 +1554,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getRecallSynchProgress: ["GET", "/recalls/SynchAll"],
   getRecallType: ["GET", "/recalltypes/{RecallTypeNum}"],
   getRecordAuditTrail: ["GET", "/audit/trail/Record"],
+  getRecordsForSheet: ["GET", "/patients/{PatNum}/RecordsForSheet"],
   getReferenceData: ["GET", "/referencedata"],
   getReportRun: ["GET", "/reportruns/{RunId}"],
   getRxPat: ["GET", "/rxpats/{RxNum}"],

@@ -68,6 +68,7 @@ POST	/procedurelogs/Batch	createProcedures	save
 POST	/userods/CreateForProviders	createProviderUsers	save
 POST	/recalltypes	createRecallType	save
 POST	/rxpats	createRxPat	save
+POST	/sheets/SaveNew	createSheets	save
 POST	/tasks	createTask	save
 POST	/taskattachments	createTaskAttachment	save
 POST	/tasklists	createTaskList	save
@@ -201,6 +202,7 @@ GET	/patrestrictions/{PatRestrictionNum}	getPatRestriction	read
 GET	/patients/{PatNum}	getPatient	read
 GET	/patients/{PatNum}/AppointmentsShown	getPatientAppointments	read
 GET	/patients/{PatNum}/Edit	getPatientEdit	read
+GET	/patients/{PatNum}/Forms	getPatientForms	read
 GET	/patplans/Summary	getPatientInsuranceSummary	read
 GET	/payortypes/{PayorTypeNum}	getPayorType	read
 GET	/patients/{PatNum}/PerioChart	getPerioChart	read
@@ -213,6 +215,7 @@ GET	/providers/{ProvNum}/Whole	getProviderWhole	read
 GET	/recalls/SynchAll	getRecallSynchProgress	read
 GET	/recalltypes/{RecallTypeNum}	getRecallType	read
 GET	/audit/trail/Record	getRecordAuditTrail	read
+GET	/patients/{PatNum}/RecordsForSheet	getRecordsForSheet	read
 GET	/referencedata	getReferenceData	read
 GET	/reportruns/{RunId}	getReportRun	read
 GET	/rxpats/{RxNum}	getRxPat	read

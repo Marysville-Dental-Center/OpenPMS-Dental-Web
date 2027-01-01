@@ -68,6 +68,7 @@ createProcedures
 createProviderUsers
 createRecallType
 createRxPat
+createSheets
 createTask
 createTaskAttachment
 createTaskList
@@ -201,6 +202,7 @@ getPatRestriction
 getPatient
 getPatientAppointments
 getPatientEdit
+getPatientForms
 getPatientInsuranceSummary
 getPayorType
 getPerioChart
@@ -213,6 +215,7 @@ getProviderWhole
 getRecallSynchProgress
 getRecallType
 getRecordAuditTrail
+getRecordsForSheet
 getReferenceData
 getReportRun
 getRxPat

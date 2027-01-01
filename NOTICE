@@ -208,6 +208,18 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       from OpenPmsDentalBusiness/TableTypes/EmailMessage.cs (GetAutomatedTypes)
       and OpenPmsDentalBusiness/Data Interface/Commlogs.cs (IsAutomated)
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+  web/src/modules/forms/list.ts
+    the words of the status, what can be imported or copied, the order, and how
+    the view is kept
+      from OpenPmsDentalBusiness/EForms/PatientFormsList.cs, the fork's own part,
+      AGPL-3.0-or-later
+  web/src/modules/forms/layouts.ts and records.ts
+    which layouts are offered, which of them ask for procedures or an
+    appointment (layouts.ts), and how a surface is written (records.ts)
+      from WpfControlsOD/Frms/FrmSheetPicker.xaml.cs, SheetDefs.cs in
+      OpenPmsDentalBusiness/Data Interface/, SheetUtilL.cs in
+      OpenPmsDental/SheetFramework/, and Tooth.cs
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
 
 When more code, tooth models or other files are taken over from Open PMS - Dental,
 they are named here, with their place and their license: Open Dental's part is
