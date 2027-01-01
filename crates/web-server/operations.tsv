@@ -9,6 +9,7 @@ POST	/etranss/{EtransNum}/AttachClaim	attachEraClaim	save
 POST	/etranss/{EtransNum}/AutoProcess	autoProcessEra	save
 POST	/appointments/{AptNum}/Break	breakAppointment	save
 POST	/clearinghouse/mailings/{MailingNum}/Cancel	cancelClearinghouseMailing	save
+POST	/claims/{ClaimNum}/CancelNew	cancelNewClaim	save
 POST	/patients/{PatNum}/CancelNew	cancelNewPatient	save
 POST	/reportruns/{RunId}/Cancel	cancelReportRun	save
 POST	/workflow/runs/{RunNum}/Cancel	cancelWorkflowRun	save
@@ -29,6 +30,7 @@ POST	/appointmenttypes	createAppointmentType	save
 POST	/apptfielddefs	createApptFieldDef	save
 POST	/workflow/statements/Create	createBillingStatements	save
 POST	/claimpayments	createClaimPayment	save
+POST	/claimpayments/Batch	createClaimPaymentBatch	save
 POST	/claims/FromProcedures	createClaimsFromProcedures	save
 POST	/commlogs	createCommlog	save
 POST	/commlogs/Batch	createCommlogs	save
@@ -125,6 +127,7 @@ GET	/statements/BillingList	getBillingList	read
 GET	/capabilities	getCapabilities	read
 GET	/chartmodules/{PatNum}	getChartModule	read
 GET	/chartviews/{ChartViewNum}/Whole	getChartViewWhole	read
+GET	/claims/{ClaimNum}/Edit	getClaimEdit	read
 GET	/claims/History	getClaimHistory	read
 GET	/claimpayments/{ClaimPaymentNum}/Edit	getClaimPaymentEdit	read
 GET	/claims/Owner	getClaimsOwner	read
@@ -199,6 +202,7 @@ GET	/appointmentrules	listAppointmentRules	read
 GET	/automations/ToRun	listAutomationsToRun	read
 GET	/cdspermissions	listCDSPermissions	read
 GET	/cdcrecs	listCdcrecs	read
+GET	/claimprocs	listClaimProcs	read
 GET	/claims/SeatHolds	listClaimSeatHolds	read
 GET	/clearinghouse/deliveries	listClearinghouseDeliveries	read
 GET	/clearinghouse/interventions	listClearinghouseInterventions	read
@@ -256,6 +260,7 @@ POST	/documents/{DocNum}/Prepare	prepareDocumentImage	save
 POST	/etranss/{EtransNum}/PreviewClaim	previewEraClaim	save
 GET	/clearinghouse/mailings/Print	printClearinghouseMailings	read
 POST	/patients/RebuildPhoneIndex	rebuildPatientPhoneIndex	save
+POST	/claims/{ClaimNum}/ReceivePayment	receiveClaimPayment	save
 POST	/etranss/{EtransNum}/ReceiveClaim	receiveEraClaim	save
 POST	/tasks/RefreshDated	refreshDatedTasks	save
 POST	/claims/{ClaimNum}/ReleaseSeatHold	releaseClaimSeatHold	save
@@ -264,6 +269,7 @@ POST	/apptfielddefs/Reorder	reorderApptFieldDefs	save
 PUT	/appointmenttypes	replaceAppointmentTypes	save
 PUT	/operatories	replaceOperatorys	save
 POST	/treatplans/ReplaceNotes	replaceTreatPlanNotes	save
+POST	/claims/{ClaimNum}/Resend	resendClaim	save
 POST	/appointments/{AptNum}/Resize	resizeAppointment	save
 POST	/clearinghouse/interventions/{InterventionNum}/Respond	respondClearinghouseIntervention	save
 POST	/claims/{ClaimNum}/Retry	retryClaim	save
@@ -272,6 +278,7 @@ POST	/alertcategories/{AlertCategoryNum}/Save	saveAlertCategory	save
 POST	/appointments/SaveEdit	saveAppointmentEdit	save
 POST	/chartviews/Save	saveChartView	save
 POST	/deposits/Save	saveDeposit	save
+POST	/claims/{ClaimNum}/Save	saveClaimEdit	save
 POST	/documents/Adjustments	saveImageAdjustments	save
 POST	/chartmodules/{PatNum}/MedicalHistory	saveMedicalHistory	save
 POST	/patients/{PatNum}/Save	savePatientEdit	save
@@ -312,6 +319,7 @@ POST	/rxpats/ErxConsent	shareErxMedicationHistory	save
 POST	/patients/{PatNum}/ShowField	showPatientField	save
 POST	/procedurelogs/SignNotes	signProcedureNotes	save
 POST	/treatplans/{TreatPlanNum}/Sign	signTreatPlan	save
+POST	/claims/{ClaimNum}/Split	splitClaim	save
 POST	/etranss/{EtransNum}/SplitClaim	splitEraClaim	save
 POST	/mounts/{MountNum}/Split	splitMount	save
 POST	/patients/Start	startPatient	save

@@ -7,7 +7,7 @@ import type { PageProps } from "../../../app/built";
 import { useSidePanel } from "../../../app/panel";
 import { usePatient } from "../../../app/patient";
 import { troubleOf } from "../../../app/problems";
-import { permissionName } from "../../../app/rights";
+import { permissionName, useRights } from "../../../app/rights";
 import { SelectPatient } from "../../../app/SelectPatient";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
@@ -15,7 +15,7 @@ import { CheckField } from "../../../ui/Field";
 import { Empty, Failed, Loading } from "../../../ui/States";
 import styles from "../Account.module.css";
 import { AutoOrtho } from "../AutoOrtho";
-import { pageActions } from "../actions";
+import { buttonsOf, pageActions } from "../actions";
 import { Balances } from "../Balances";
 import { CommLog } from "../CommLog";
 import { DateFilter } from "../DateFilter";
@@ -133,6 +133,7 @@ function Shown({
   const { answer } = account;
   const { PatNum, IsFamily } = answer;
   const { select } = usePatient();
+  const { missing } = useRights();
   const people = useMemo(() => peopleOf(answer), [answer]);
   const [payPlans, setPayPlans] = useState(none);
   const isSuper = view.isSuper && hasSuperFamily(answer, lists);
@@ -155,11 +156,9 @@ function Shown({
     <div className={styles.page}>
       <header className={styles.head}>
         <h1>Account</h1>
-        {actions
-          .filter((one) => one.isMain)
-          .map((one) => (
-            <ActionButton key={one.id} action={one} />
-          ))}
+        {buttonsOf(actions, missing).map((one) => (
+          <ActionButton key={one.id} action={one} />
+        ))}
         <ActionMenu title="More actions" actions={actions} />
       </header>
       {trouble && (

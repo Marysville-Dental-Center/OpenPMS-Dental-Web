@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// For tests only: a made-up claim of two fillings. Everything in it is invented.
+import type { ClaimProc, Data } from "./claim-rows";
+
+export const row = (ClaimProcNum: number, ProcNum: number, more: Partial<ClaimProc> = {}): ClaimProc => ({
+  ClaimProcNum,
+  ProcNum,
+  ClaimNum: 14,
+  PatNum: 1,
+  ProvNum: 91,
+  PlanNum: 61,
+  InsSubNum: 71,
+  CodeSent: "EX001",
+  Status: "NotReceived",
+  LineNumber: ClaimProcNum,
+  ProcDate: "2026-12-16",
+  DateCP: "2026-12-16",
+  AllowedOverride: -1,
+  ClaimPaymentNum: 0,
+  SecDateTEdit: `2026-12-16T09:00:0${ClaimProcNum}Z`,
+  ...more,
+});
+
+type Claim = Data["Claim"];
+/** 64.25 with 51.40 expected, and 95.00 with 76.00. */
+export const dataOf = ({
+  claim = {},
+  ...more
+}: Omit<Partial<Data>, "Claim"> & { claim?: Partial<Claim> } = {}): Data => ({
+  ClaimNum: 14,
+  PatNum: 1,
+  Claim: {
+    ClaimNum: 14,
+    PatNum: 1,
+    ClaimType: "P",
+    ClaimStatus: "S",
+    PlanNum: 61,
+    InsSubNum: 71,
+    DateService: "2026-12-16",
+    DateSent: "2026-12-16",
+    DateSentOrig: "2026-12-16",
+    CorrectionType: "Original",
+    SecDateEntry: "2026-12-16T09:00:00Z",
+    ETag: '"c1"',
+    ...claim,
+  } as Claim,
+  PreparedClaimIdentifier: "1/14",
+  IsPreparedClaimIdentifierWithheld: false,
+  IsPlanGone: false,
+  ConditionCodes: null,
+  ValueCodes: [],
+  Attachments: [],
+  People: [],
+  PatPlans: [{ PatPlanNum: 1, InsSubNum: 71, Ordinal: 1 }],
+  InvalidPatPlans: [],
+  InsSubs: [],
+  InsPlans: [{ PlanNum: 61, PlanType: "", CarrierNum: 1 }],
+  ClaimProcs: [
+    row(1, 11, { FeeBilled: 64.25, InsPayEst: 51.4 }),
+    row(2, 12, { FeeBilled: 95, InsPayEst: 76, CodeSent: "EX002" }),
+  ],
+  OtherClaimProcs: [],
+  Procedures: [
+    { ProcNum: 11, CodeNum: 1, ProcFee: 64.25, ToothNum: "30", UnitQty: 1 },
+    { ProcNum: 12, CodeNum: 2, ProcFee: 95, ToothNum: "31", UnitQty: 1 },
+  ],
+  Totals: {
+    FeeBilled: 159.25,
+    DedApplied: 0,
+    AllowedOverride: 0,
+    InsPayEst: 127.4,
+    InsPayAmt: 0,
+    WriteOff: 0,
+    PatPortion: 159.25,
+  },
+  Payments: [],
+  Trackings: [],
+  Sending: {
+    ClearinghouseNum: 1,
+    HqClearinghouseNum: 1,
+    CommBridge: null,
+    Eformat: null,
+    IsAttachmentSendAllowed: false,
+    NoSendElect: "SendElect",
+    Ordinal: 1,
+    CanSendElect: true,
+    UnconfirmedSend: null,
+  },
+  Delivery: null,
+  DeliveryState: "NotThroughApi",
+  EraEtransNums: [],
+  HasPreAuthEob: false,
+  MissingTeeth: [],
+  ExtractedTeeth: [],
+  Covers: { PatNums: [1] } as Data["Covers"],
+  ...more,
+});

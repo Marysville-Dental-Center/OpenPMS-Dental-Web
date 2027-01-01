@@ -26,7 +26,7 @@ export interface Action {
 export type Actions = readonly (Action | "line")[];
 
 const later = "Not here yet: use the Windows app.";
-const needsHelper = "Not here yet: starting a program on the computer needs the helper.";
+const ofComputer = "The web app opens no program of the computer: open it there, or use the Windows app.";
 
 const action = (id: string, name: string, more: Partial<Action> = {}): Action => ({
   id,
@@ -105,7 +105,7 @@ export function pageActions(lists: Lists, { isWholeFamily }: { isWholeFamily: bo
     }),
     ...programs
       .filter((one) => lists.find("Programs", "ProgramNum", one.ProgramNum)?.Enabled)
-      .map((one) => action(`program ${one.ToolButItemNum}`, one.ButtonText, { notYet: needsHelper })),
+      .map((one) => action(`program ${one.ToolButItemNum}`, one.ButtonText, { notYet: ofComputer })),
     action("cards", "Credit Card Manage", { short: "Cards" }),
   ];
 }
@@ -188,6 +188,10 @@ export function stateOf({ needs, notNow, notYet }: Checked, missing: Rights["mis
   if (notNow) return { kind: "notNow", why: notNow };
   return notYet ? { kind: "notYet", why: notYet } : { kind: "can" };
 }
+
+/** What stands as a button: the main ones that one may do. Without the permission it stands only under "...", which names the permission. */
+export const buttonsOf = (actions: readonly Action[], missing: Rights["missing"]): readonly Action[] =>
+  actions.filter((one) => one.isMain && stateOf(one, missing).kind !== "missing");
 
 /** The same for a button or an entry of a menu. */
 export function blockOf(one: Checked, missing: Rights["missing"]): Blocked {

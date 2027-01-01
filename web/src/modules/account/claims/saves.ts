@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The saves of claims: each with the version that was read and a key of its own, its questions asked in the API's words, and the account or
+// the claim on the screen as it is afterwards. None of them is sent again by itself: one whose answer was lost is in doubt, and the page says so.
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
+import type { Operations, Schemas } from "../../../api/types";
+import { useSaveAsking } from "../../../app/questions";
+import { type Screen, useSave } from "../../../app/saving";
+import { recalculateBody } from "./claim-save";
+import { batchBody } from "./finalize";
+import type { Making } from "./making";
+
+type Shown = "getAccountModule" | "getClaimEdit";
+
+/** What is on the screen and the save answers with, the first of them. Older rows of the account follow it by themselves. */
+export const screensOf = (memory: QueryClient, ...names: readonly Shown[]): Screen[] =>
+  names.flatMap((name) =>
+    memory
+      .getQueryCache()
+      .findAll({ queryKey: [name], type: "active" })
+      .map(({ queryKey }) => ({ name, inputs: queryKey[1] }) as Screen)
+      .filter(({ inputs }) => {
+        const { Query = {} } = inputs as { Query?: object };
+        return !("EntriesBefore" in Query || "CommLogBefore" in Query);
+      }),
+  );
+
+export function useNewClaims() {
+  const memory = useQueryClient();
+  const asking = useSaveAsking();
+  const { save: create } = useSave("createClaimsFromProcedures");
+  const { save: cancel } = useSave("cancelNewClaim");
+  return useMemo(() => {
+    const screens = () => screensOf(memory, "getAccountModule", "getClaimEdit");
+    return {
+      /** `cancelled` in the error: somebody decided against it, and nothing was made. */
+      create: async (Body: Operations["createClaimsFromProcedures"]["Body"]) =>
+        (await asking((Answers) => create({ Body: { ...Body, Answers } }, { screens: screens() }))).saved,
+      /** Takes back a claim that nobody saved. */
+      cancel: (ClaimNum: number, etag: string) =>
+        cancel({ Path: { ClaimNum } }, { etag, screens: screensOf(memory, "getAccountModule") }),
+    };
+  }, [memory, asking, create, cancel]);
+}
+
+/** Of one claim as it was read, with its version. */
+export function useClaimSaves({ ClaimNum, ETag }: { ClaimNum: number; ETag: string }) {
+  const memory = useQueryClient();
+  const asking = useSaveAsking();
+  const { save } = useSave("saveClaimEdit");
+  const { save: send } = useSave("sendClaims");
+  const { save: resend } = useSave("resendClaim");
+  const { save: receive } = useSave("receiveClaimPayment");
+  const { save: split } = useSave("splitClaim");
+  const { save: remove } = useSave("deleteClaimWithProcedures");
+  const { save: track } = useSave("updateClaimsCustomTracking");
+  const { save: batch } = useSave("createClaimPaymentBatch");
+  const { save: writeCheck } = useSave("updateClaimPayment");
+  const { save: dropCheck } = useSave("deleteClaimPayment");
+  const { save: finish } = useSave("finalizeClaimPaymentDates");
+  return useMemo(() => {
+    const Path = { ClaimNum };
+    const options = (...names: readonly Shown[]) => ({
+      screens: screensOf(memory, ...(names.length > 0 ? names : (["getClaimEdit", "getAccountModule"] as const))),
+    });
+    const ofClaim = () => ({ etag: ETag, ...options() });
+    const saveClaim = async (body: Schemas["ClaimEditSave"]) =>
+      (await asking((Answers) => save({ Path, Body: { ...body, Answers } }, ofClaim()))).saved;
+    return {
+      save: saveClaim,
+      recalculate: () => saveClaim(recalculateBody),
+      send: async () =>
+        (await asking((Answers) => send({ Body: { ClaimNums: [ClaimNum], Context: "EditClaim", Answers } }, options())))
+          .saved,
+      resend: async (AsReplacement: boolean) =>
+        (await asking((Answers) => resend({ Path, Body: { AsReplacement, Answers } }, ofClaim()))).saved,
+      receive: async (body: Schemas["ClaimPaymentEntry"]) =>
+        (await asking((Answers) => receive({ Path, Body: { ...body, Answers } }, ofClaim()))).saved,
+      split: (ProcNums: number[]) => split({ Path, Body: { ProcNums } }, options()),
+      /** The claim's own page closes, so only the account is read again. */
+      remove: () => remove({ Path, Query: { Context: "EditClaim" } }, { etag: ETag, ...options("getAccountModule") }),
+      track: (Body: Omit<Operations["updateClaimsCustomTracking"]["Body"], "ClaimNums">) =>
+        track({ Body: { ClaimNums: [ClaimNum], ...Body } }, options("getClaimEdit")),
+      /** Makes the insurance payment, which is not finished until its check is saved. */
+      finalize: (isThisClaimOnly: boolean) => batch({ Body: batchBody(ClaimNum, { isThisClaimOnly }) }, options()),
+      saveCheck: (ClaimPaymentNum: number, Body: Schemas["ClaimPaymentUpdate"], etag: string) =>
+        writeCheck({ Path: { ClaimPaymentNum }, Body }, { etag, ...options() }),
+      /** After the check was saved: the day on which insurance paid. */
+      finish: (ClaimPaymentNum: number, isThisClaimOnly: boolean) =>
+        finish({ Path: { ClaimPaymentNum }, Body: isThisClaimOnly ? { OnlyClaimNum: ClaimNum } : {} }, options()),
+      /** A new payment that one doesn't keep. */
+      dropCheck: (ClaimPaymentNum: number, etag: string) =>
+        dropCheck({ Path: { ClaimPaymentNum }, Query: { DeleteEobs: true } }, { etag, ...options() }),
+    };
+  }, [
+    ClaimNum,
+    ETag,
+    memory,
+    asking,
+    save,
+    send,
+    resend,
+    receive,
+    split,
+    remove,
+    track,
+    batch,
+    writeCheck,
+    dropCheck,
+    finish,
+  ]);
+}
+
+/** What New Claim still has to do goes from the account to the page of the claim and back. It is gone when the page is loaded anew. */
+const kept = new WeakMap<QueryClient, Making>();
+export const keepMaking = (memory: QueryClient, making: Making): void => void kept.set(memory, making);
+export const forgetMaking = (memory: QueryClient): void => void kept.delete(memory);
+/** Only while this claim is one of those that wait to be looked at: then its page is that of a new claim. */
+export function makingWith(memory: QueryClient, ClaimNum: number): Making | undefined {
+  const making = kept.get(memory);
+  return making?.waiting.includes(ClaimNum) ? making : undefined;
+}

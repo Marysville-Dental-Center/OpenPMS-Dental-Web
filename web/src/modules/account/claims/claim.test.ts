@@ -1,0 +1,426 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { describe, expect, test } from "vitest";
+import { type Permission, permissionName } from "../../../app/rights";
+import { listsOf } from "../testing";
+import {
+  beginPayment,
+  changeLine,
+  compare,
+  type Mode,
+  moveDeductible,
+  type Payment,
+  patientOf,
+  paymentBody,
+  paymentFault,
+  paymentTotals,
+  writeOffUnpaid,
+} from "./claim-payment";
+import { claimRows, storedTotals, totalsOf } from "./claim-rows";
+import { type Edit, recalculateBody, saveBody, saveFault, saveQuestions } from "./claim-save";
+import { claimBlocks, deleteQuestion, mainAction, splitProcedures, statusChoices, steps } from "./claim-state";
+import { batchBody, checkBody } from "./finalize";
+import { dataOf, row } from "./testing";
+
+const today = "2026-12-31";
+const lists = listsOf();
+const received = { Status: "Received", InsPayAmt: 51.4, FeeBilled: 64.25, InsPayEst: 51.4 } as const;
+
+describe("the list", () => {
+  test("a row in words, and the sums of the API", () => {
+    const data = dataOf();
+    const rows = claimRows(data, lists);
+    expect(rows[0]).toMatchObject({
+      number: "1",
+      date: "12/16/2026",
+      provider: "GRAY",
+      code: "EX001",
+      tooth: "30",
+      description: "Made-up filling",
+      fee: 6425,
+      billed: 6425,
+      allowed: null,
+      insEst: 5140,
+      patient: 6425,
+      status: "NotRec",
+      isPaid: false,
+    });
+    expect(storedTotals(data, rows)).toMatchObject({ fee: 15925, billed: 15925, insEst: 12740, patient: 15925 });
+    expect(totalsOf(rows)).toEqual(storedTotals(data, rows));
+  });
+
+  test("a payment that is on no check, one as a total, and a supplemental one", () => {
+    const ClaimProcs = [
+      row(1, 11, received),
+      row(2, 11, { Status: "Supplemental", InsPayAmt: 5, ClaimPaymentNum: 8 }),
+      row(3, 0, { Status: "Received", DateCP: "2026-12-30" }),
+      row(4, 12, { IsOverpay: true }),
+      row(5, 12, { Status: "Supplemental", IsTransfer: true }),
+    ];
+    const rows = claimRows(dataOf({ ClaimProcs }), lists);
+    expect(rows.map(({ date }) => date)).toEqual(["Not Final", "12/16/2026", "12/30/2026", "12/16/2026", "12/16/2026"]);
+    expect(rows.map(({ status }) => status)).toEqual(["Recd", "Supp", "Recd", "PndSup", "Txfr"]);
+    expect(rows[2]?.description).toBe("Total Payment");
+    // The fee counts once.
+    expect(rows[1]?.patient).toBe(-500);
+    expect(rows[1]?.isPaid).toBe(true);
+  });
+
+  test("units count", () => {
+    const Procedures = [{ ProcNum: 11, CodeNum: 1, ProcFee: 10, UnitQty: 2, BaseUnits: 1 }];
+    expect(claimRows(dataOf({ Procedures, ClaimProcs: [row(1, 11)] }), lists)[0]?.fee).toBe(3000);
+  });
+});
+
+describe("how far it is", () => {
+  const at = (ClaimStatus: string, more = {}) => dataOf({ claim: { ClaimStatus, ...more } });
+  const blocksOf = (data = dataOf(), granted: readonly Permission[] = [], how = {}, prefs = {}) =>
+    claimBlocks(
+      data,
+      listsOf({ prefs }),
+      { missing: (one) => (granted.includes(one) ? {} : { needs: permissionName(one) }) },
+      { today, ...how },
+    );
+  const all: readonly Permission[] = ["ClaimSend", "ClaimSentEdit", "PreAuthSentEdit", "InsPayCreate", "ClaimDelete"];
+  const open = (data: ReturnType<typeof dataOf>, how = {}, prefs = {}) =>
+    Object.entries(blocksOf(data, all, how, prefs)).flatMap(([name, { needs, why }]) => (needs || why ? [] : name));
+
+  test("three steps, and why it waits", () => {
+    expect(steps(at("H")).map(({ name, state }) => [name, state])).toEqual([
+      ["Hold Until Prior Received", "now"],
+      ["Sent", "open"],
+      ["Received", "open"],
+    ]);
+    expect(steps(at("R", { DateReceived: "2026-12-31" })).map(({ day, state }) => [day, state])).toEqual([
+      ["", "done"],
+      ["12/16/2026", "done"],
+      ["12/31/2026", "now"],
+    ]);
+    expect([at("W"), at("S"), at("R")].map(mainAction)).toEqual(["send", "pay", null]);
+  });
+
+  test("what can be done with a sent claim, a received one, a new one and a preauthorization", () => {
+    expect(open(at("S"))).toEqual(["save", "resend", "byTotal", "byProcedure", "recalculate", "split", "delete"]);
+    const ofReceived = dataOf({ claim: { ClaimStatus: "R" }, ClaimProcs: [row(1, 11, received)] });
+    expect(open(ofReceived)).toContain("supplemental");
+    expect(open(ofReceived)).toContain("finalize");
+    expect(open(ofReceived)).not.toContain("delete");
+    expect(open(at("W"), { isNew: true })).toEqual(["save", "send", "recalculate", "split", "delete"]);
+    expect(open(at("S", { ClaimType: "PreAuth" }))).toEqual(["save", "resend", "byProcedure", "recalculate", "delete"]);
+  });
+
+  test("a plan decides how payments are entered", () => {
+    const of = (PlanType: string) => dataOf({ InsPlans: [{ PlanNum: 61, PlanType }] });
+    expect(open(of("p"))).not.toContain("byTotal");
+    expect(open(of("c"))).not.toContain("byProcedure");
+  });
+
+  test("each says which permission is missing", () => {
+    expect(blocksOf().resend).toEqual({ needs: permissionName("ClaimSend") });
+    expect(blocksOf().save).toEqual({ needs: permissionName("ClaimSentEdit") });
+    expect(blocksOf(at("W")).save).toEqual({});
+    expect(blocksOf().byProcedure).toEqual({ needs: permissionName("InsPayCreate") });
+    expect(blocksOf(at("S", { ClaimType: "PreAuth" })).byProcedure).toEqual({
+      needs: permissionName("PreAuthSentEdit"),
+    });
+  });
+
+  test("a claim that waits for its seat isn't sent, and a dropped plan isn't computed again", () => {
+    const held = at("U", { SeatHold: { State: "Waiting" } as never });
+    expect(blocksOf(held, all).send.why).toMatch(/waits/);
+    expect(blocksOf(dataOf({ PatPlans: [] }), all).recalculate.why).toMatch(/dropped/);
+  });
+
+  test("a primary claim is held for no other, unless the practice wants it", () => {
+    const has = (data = dataOf(), prefs = {}) =>
+      statusChoices(data, listsOf({ prefs })).some(({ value }) => value === "H");
+    expect(has()).toBe(false);
+    expect(has(at("H"))).toBe(true);
+    expect(has(at("S", { ClaimType: "S" }))).toBe(true);
+    expect(has(dataOf(), { PriClaimAllowSetToHoldUntilPriReceived: "1" })).toBe(true);
+  });
+
+  test("before it is deleted", () => {
+    expect(deleteQuestion(dataOf(), lists)).toBe("Delete Claim?");
+    expect(deleteQuestion(dataOf({ EraEtransNums: [5] }), lists)).toMatch(
+      /^This claim is attached to at least one ERA/,
+    );
+    expect(deleteQuestion(at("S", { ClaimType: "PreAuth" }), lists)).toBe("Delete PreAuthorization?");
+  });
+
+  test("a part of it goes to a claim of its own", () => {
+    const data = dataOf();
+    const [one, other] = data.ClaimProcs;
+    if (!one || !other) throw new Error();
+    expect(splitProcedures(data, [one])).toEqual({ ProcNums: [11] });
+    expect(splitProcedures(data, [])).toHaveProperty("refusal");
+    expect(splitProcedures(data, [one, other])).toHaveProperty("refusal");
+    expect(splitProcedures(data, [{ ...one, InsPayAmt: 1 }])).toHaveProperty("refusal");
+    expect(splitProcedures(data, [{ ...one, ProcNum: 0 }])).toHaveProperty("refusal");
+  });
+});
+
+describe("saving a claim", () => {
+  const body = (edit: Edit, data = dataOf(), isNew = false) => saveBody(data, edit, { today, isNew });
+
+  test("only what was changed is sent, and nothing when nothing was", () => {
+    expect(body({ ClaimNote: "", PlaceService: undefined as never, DateSent: "2026-12-16" })).toBeUndefined();
+    expect(body({ ClaimNote: "Made up", DateSent: "2026-12-16", OrigRefNum: "EX77" })).toEqual({
+      Claim: { ClaimNote: "Made up" },
+      OrigRefNum: "EX77",
+    });
+    expect(body({ DateReceived: null }, dataOf({ claim: { DateReceived: "2026-12-30" } }))).toEqual({
+      Claim: { DateReceived: null },
+    });
+    expect(body({ IsOrtho: true }, dataOf({ claim: { IsOrtho: false } }))).toEqual({ Claim: { IsOrtho: true } });
+  });
+
+  test("a new claim is saved also without a change", () => {
+    expect(body({}, dataOf(), true)).toEqual({ Claim: {}, IsNew: true });
+  });
+
+  test("sent for the first time by hand", () => {
+    const data = dataOf({ claim: { ClaimStatus: "W", DateSentOrig: null } });
+    expect(body({ ClaimStatus: "S" }, data)).toEqual({ Claim: { ClaimStatus: "S", DateSentOrig: today } });
+  });
+
+  test("received with all its procedures, each with its version", () => {
+    const ClaimProcs = [row(1, 11), row(2, 12, { Status: "Received" }), row(3, 12, { IsOverpay: true })];
+    expect(body({ ClaimStatus: "R" }, dataOf({ ClaimProcs }))).toEqual({
+      Claim: { ClaimStatus: "R", DateReceived: today },
+      ClaimProcs: [{ ClaimProcNum: 1, SecDateTEdit: "2026-12-16T09:00:01Z", Status: "Received", DateCP: today }],
+    });
+  });
+
+  test("another clinic is that of its rows too", () => {
+    const saved = body({ ClinicNum: 5 });
+    expect(saved?.Claim).toEqual({ ClinicNum: 5 });
+    expect(saved?.ClaimProcs?.map(({ ClaimProcNum, ClinicNum }) => [ClaimProcNum, ClinicNum])).toEqual([
+      [1, 5],
+      [2, 5],
+    ]);
+  });
+
+  test("Recalculate changes nothing else", () => {
+    expect(recalculateBody).toEqual({ Claim: {}, Recalculate: true });
+  });
+
+  test("what has to be put right", () => {
+    const fault = (edit: Edit, prefs = {}, data = dataOf()) => saveFault(data, edit, listsOf({ prefs }));
+    expect(fault({})).toBeUndefined();
+    expect(fault({ DateService: null })).toBe("Please enter a date of service");
+    expect(fault({ DateSent: null })).toBe("Please enter date sent.");
+    expect(fault({ ClaimStatus: "I" })).toMatch(/^Cannot change status/);
+    expect(fault({ UniformBillType: "999", CorrectionType: "Replacement" })).toMatch(/^Correction type/);
+    const addp = dataOf({ InsPlans: [{ PlanNum: 61, GroupName: "Made-up ADDP" }] });
+    expect(fault({}, { ClaimsValidateACN: "1" }, addp)).toMatch(/ACN number/);
+    expect(fault({ ClaimNote: "ACN12345" }, { ClaimsValidateACN: "1" }, addp)).toBeUndefined();
+  });
+
+  test("what is asked before", () => {
+    const asked = (edit: Edit, data = dataOf(), prefs = {}) => saveQuestions(data, edit, listsOf({ prefs }));
+    expect(asked({})).toEqual([]);
+    expect(asked({ ClaimStatus: "R" })).toEqual(["All items will be marked received. Continue?"]);
+    expect(asked({ ClaimStatus: "R" }, dataOf(), { ClaimFinalizeWarning: "1" })).toHaveLength(2);
+    expect(asked({}, dataOf({ ClaimProcs: [row(1, 11, received)] }))[0]).toMatch(/marked received/);
+  });
+});
+
+describe("a payment", () => {
+  const begin = (mode: Mode, data = dataOf(), how: Parameters<typeof beginPayment>[3] = {}, prefs = {}): Payment => {
+    const begun = beginPayment(mode, data, listsOf({ prefs }), how);
+    if ("refusal" in begun) throw new Error(begun.refusal);
+    return begun.payment;
+  };
+  const refusal = (...of: Parameters<typeof beginPayment>) => {
+    const begun = beginPayment(...of);
+    return "refusal" in begun ? begun.refusal : undefined;
+  };
+  const split = { ClaimPayByTotalSplitsAuto: "1" };
+  const paid = ({ lines }: Payment) => lines.map(({ insPay }) => insPay);
+
+  test("by procedure: it begins with what is expected", () => {
+    const payment = begin("ByProcedure");
+    expect(paid(payment)).toEqual([5140, 7600]);
+    expect(payment.lines.map(patientOf)).toEqual([1285, 1900]);
+    expect(paymentTotals(payment)).toMatchObject({ billed: 15925, insPay: 12740, patient: 3185 });
+    expect(compare(dataOf(), payment)).toEqual({
+      expected: 12740,
+      entered: 12740,
+      difference: 0,
+      patientExpected: 3185,
+      patientAfter: 3185,
+    });
+    expect(paymentBody(payment, lists)).toEqual({
+      Mode: "ByProcedure",
+      Procedures: [
+        {
+          ClaimProcNum: 1,
+          InsPayAmt: 51.4,
+          WriteOff: 0,
+          DedApplied: 0,
+          AllowedOverride: -1,
+          Remarks: "",
+          PayPlanNum: 0,
+          SecDateTEdit: "2026-12-16T09:00:01Z",
+        },
+        expect.objectContaining({ ClaimProcNum: 2, InsPayAmt: 76 }),
+      ],
+    });
+  });
+
+  test("only what is selected, and nothing that is received or on a check", () => {
+    const data = dataOf();
+    expect(begin("ByProcedure", data, { chosen: data.ClaimProcs.slice(1) }).lines.map(({ key }) => key)).toEqual(["2"]);
+    const one = (more: Parameters<typeof row>[2]) => dataOf({ ClaimProcs: [row(1, 11, more)] });
+    expect(refusal("ByProcedure", one({ Status: "Received", ClaimPaymentNum: 3 }), lists)).toMatch(/already been paid/);
+    expect(refusal("ByProcedure", one({ Status: "Received" }), lists)).toMatch(/already received/);
+    expect(refusal("ByProcedure", one({ IsOverpay: true }), lists)).toMatch(/already been paid/);
+    expect(refusal("ByProcedure", data, lists, { chosen: [row(9, 0)] })).toBe("You can only select procedures.");
+    expect(refusal("ByProcedure", data, lists, { chosen: [row(9, 11, { ClaimPaymentNum: 3 })] })).toMatch(/checks/);
+  });
+
+  test("as a total: one row beside the procedures", () => {
+    const data = dataOf({ ClaimProcs: [row(1, 11, { DedApplied: 10, InsPayEst: 41.4, WriteOff: 2 }), row(2, 12)] });
+    const payment = begin("ByTotal", data);
+    expect(payment.lines).toMatchObject([{ kind: "Total", insPay: 4140, deduct: 1000 }]);
+    const body = paymentBody(changeLine(payment, "total", { insPay: 4000, remarks: "Made up" }), lists, today);
+    expect(body).toEqual({
+      Mode: "ByTotal",
+      InsPayAmt: 40,
+      WriteOff: 0,
+      DedApplied: 10,
+      DateCP: today,
+      Procedures: [
+        {
+          ClaimProcNum: 0,
+          RowKey: "total",
+          NewRow: "Total",
+          InsPayAmt: 40,
+          WriteOff: 0,
+          DedApplied: 10,
+          AllowedOverride: -1,
+          Remarks: "Made up",
+          PayPlanNum: 0,
+          ClaimPaymentTracking: 0,
+        },
+      ],
+    });
+    expect(compare(data, payment)).toMatchObject({ expected: 4140, patientExpected: 11585, patientAfter: 11585 });
+  });
+
+  test("a total that is spread: up to the estimates, then up to the fees, the rest on the first", () => {
+    const of = (total: number) => paid(begin("ByTotal", dataOf(), { total }, split));
+    expect(of(12000)).toEqual([5140, 6860]);
+    expect(of(13000)).toEqual([5400, 7600]);
+    expect(of(15925)).toEqual([6425, 9500]);
+    expect(of(16000)).toEqual([6500, 9500]);
+    expect(of(0)).toEqual([0, 0]);
+    const body = paymentBody(begin("ByTotal", dataOf(), { total: 12000 }, split), lists, today);
+    expect(body).not.toHaveProperty("InsPayAmt");
+    expect(body.Procedures?.map((one) => one.InsPayAmt)).toEqual([51.4, 68.6]);
+    expect(refusal("ByTotal", dataOf(), listsOf({ prefs: split }), { total: -1 })).toMatch(/greater than or equal/);
+    // Capitation is never spread.
+    const cap = dataOf({ ClaimProcs: [row(1, 11, { Status: "CapClaim" })] });
+    expect(begin("ByTotal", cap, { total: 500 }, split).lines[0]?.kind).toBe("Total");
+  });
+
+  test("a supplemental payment follows a received row and begins with nothing", () => {
+    const one = row(1, 11, { ...received, Remarks: "Before" });
+    const data = dataOf({ ClaimProcs: [one, row(2, 12)] });
+    const payment = changeLine(begin("Supplemental", data, { chosen: [one] }), "supp-1", { insPay: 500 });
+    expect(payment.lines.map(patientOf)).toEqual([-500]);
+    expect(compare(data, payment)).toBeUndefined();
+    expect(paymentBody(payment, lists).Procedures).toEqual([
+      {
+        ClaimProcNum: 0,
+        RowKey: "supp-1",
+        NewRow: "Supplemental",
+        FromClaimProcNum: 1,
+        InsPayAmt: 5,
+        WriteOff: 0,
+        DedApplied: 0,
+        AllowedOverride: -1,
+        Remarks: "",
+        PayPlanNum: 0,
+        ClaimPaymentTracking: 0,
+        SecDateTEdit: "2026-12-16T09:00:01Z",
+      },
+    ]);
+    expect(refusal("Supplemental", data, lists)).toMatch(/highlight procedures first/);
+    expect(refusal("Supplemental", data, lists, { chosen: data.ClaimProcs })).toMatch(/must be status received/);
+    const total = row(3, 0, { Status: "Received" });
+    expect(refusal("Supplemental", data, lists, { chosen: [total] })).toMatch(/click 'As Total' again/);
+  });
+
+  test("the answer to a preauthorization: estimates, and no money", () => {
+    const ClaimProcs = [row(1, 11, { Status: "Preauth", InsPayEst: 10 })];
+    const data = dataOf({ claim: { ClaimType: "PreAuth" }, ClaimProcs });
+    const payment = changeLine(begin("ByProcedure", data), "1", { insEst: 5500 });
+    const [sent] = paymentBody(payment, lists).Procedures ?? [];
+    expect(sent).toMatchObject({ Status: "Preauth", InsPayEst: 55, InsPayAmt: 0 });
+    expect(sent).not.toHaveProperty("PayPlanNum");
+  });
+
+  test("the deductible goes to one procedure, and the payments follow", () => {
+    const ClaimProcs = [
+      row(1, 11, { FeeBilled: 64.25, InsPayEst: 41.4, DedApplied: 10 }),
+      row(2, 12, { FeeBilled: 95, InsPayEst: 76 }),
+    ];
+    const payment = begin("ByProcedure", dataOf({ ClaimProcs }));
+    const moved = moveDeductible(payment, "2");
+    expect(moved?.lines.map(({ deduct, insPay, insEst }) => [deduct, insPay, insEst])).toEqual([
+      [0, 5140, 5140],
+      [1000, 6600, 6600],
+    ]);
+    // The estimates are changed with it, so they are sent.
+    expect(moved && paymentBody(moved, lists).Procedures?.map(({ InsPayEst }) => InsPayEst)).toEqual([51.4, 66]);
+    expect(moveDeductible(payment, "1")?.lines).toEqual(payment.lines);
+    expect(moveDeductible(begin("ByProcedure"), "1")).toBeUndefined();
+  });
+
+  test("Write Off Unpaid: for all, or for one", () => {
+    const payment = begin("ByProcedure");
+    expect(writeOffUnpaid(payment).lines.map(({ writeOff }) => writeOff)).toEqual([1285, 1900]);
+    expect(writeOffUnpaid(payment).lines.map(patientOf)).toEqual([0, 0]);
+    expect(writeOffUnpaid(payment, "2").lines.map(({ writeOff }) => writeOff)).toEqual([0, 1900]);
+  });
+
+  test("an insurance payment plan: the only one is taken, among several one chooses", () => {
+    const withPlans = (...numbers: number[]) =>
+      dataOf({ PaymentEntry: { PayPlans: numbers.map((PayPlanNum) => ({ PayPlanNum })), BlueBookClaimProcNums: [] } });
+    expect(begin("ByProcedure", withPlans(5)).PayPlanNum).toBe(5);
+    const several = begin("ByProcedure", withPlans(5, 6));
+    expect(paymentFault(several)).toMatch(/Choose the insurance payment plan/);
+    expect(paymentFault(several, true)).toBeUndefined();
+    expect(paymentFault({ ...several, PayPlanNum: 6 })).toBeUndefined();
+    expect(paymentBody({ ...several, PayPlanNum: 6 }, lists).Procedures?.every((one) => one.PayPlanNum === 6)).toBe(
+      true,
+    );
+  });
+
+  test("a write-off below nothing only with a supplemental payment", () => {
+    const payment = changeLine(begin("ByProcedure"), "1", { writeOff: -100 });
+    expect(paymentFault(payment)).toBe("Only supplemental payments can have a negative write-off.");
+  });
+
+  test("the tracking goes along only where the practice shows it", () => {
+    const shown = listsOf({ prefs: { ClaimEditShowPayTracking: "1" } });
+    const payment = changeLine(begin("ByProcedure"), "1", { tracking: 7 });
+    expect(paymentBody(payment, shown).Procedures?.[0]?.ClaimPaymentTracking).toBe(7);
+    expect(paymentBody(payment, lists).Procedures?.[0]).not.toHaveProperty("ClaimPaymentTracking");
+  });
+});
+
+test("the check behind it: this claim or all that waits, and finished when its amount fits", () => {
+  expect(batchBody(14, { isThisClaimOnly: true })).toEqual({
+    FinalizeClaimNum: 14,
+    ThisClaimOnly: true,
+    Source: "EditClaim",
+  });
+  const stored = { CheckAmt: 127.4, CheckNum: "", IsPartial: true, CheckDate: today, Note: "" };
+  expect(checkBody(stored, { CheckAmt: 127.4, CheckNum: "88213", Note: "" }, 127.4)).toEqual({
+    CheckNum: "88213",
+    IsPartial: false,
+  });
+  expect(checkBody(stored, { CheckAmt: 100 }, 127.4)).toEqual({ CheckAmt: 100 });
+});

@@ -2,7 +2,7 @@
 // The rules of the lists, by the cases of docs/pages/account.md, part 8.
 import { describe, expect, test } from "vitest";
 import type { Permission } from "../../app/rights";
-import { asMenu, autoOrthoActions, entryActions, orthoCaseActions, pageActions, stateOf } from "./actions";
+import { asMenu, autoOrthoActions, buttonsOf, entryActions, orthoCaseActions, pageActions, stateOf } from "./actions";
 import { balances, estimatesTable, leftOfPrimary, remaining, unearnedTable } from "./balances";
 import { type CommRow, commColumns, commShown, noteShown, timeShown } from "./comm-log";
 import { claimState, description, type Entry, type Told } from "./entry-words";
@@ -825,7 +825,10 @@ describe("actions", () => {
     expect(new Set(states(false))).toEqual(new Set(["notYet"]));
   });
 
-  test("what one may not do stays in the menu with the permission", () => {
+  test("what one may not do is no button, and stays in the menu with the permission", () => {
+    const actions = page().map((one) => ({ ...one, isMain: one.name === "New Claim" }));
+    expect(buttonsOf(actions, without()).map(({ name }) => name)).toEqual(["New Claim"]);
+    expect(buttonsOf(actions, without("ClaimView"))).toEqual([]);
     const entries = asMenu(page(), without("ClaimView"));
     expect(entries.find((one) => one !== "line" && one.text === "New Claim")).toMatchObject({ needs: "ClaimView" });
   });

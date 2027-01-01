@@ -7,6 +7,8 @@
 //   916  nothing at all
 //   917  5,000 entries, which come in parts
 //   911  archived (Front Desk may not see them), 929 deleted, 930 no answer; the user "No Rights" may not open the module
+import { claimAnswers } from "./pretend-claims.mjs";
+
 const today = new Date();
 /** So many days, months and years from now. */
 const day = (days = 0, months = 0, years = 0) =>
@@ -34,6 +36,7 @@ const lists = {
     OrthoEnabled: "1",
     OrthoBandingCodes: "EX010",
     PayPlansVersion: "2",
+    ClearinghouseDefaultDent: "1",
     SalesTaxProcCode: "EX009",
     ShowIncomeTransferManager: "1",
     BillingUseBillingCycleDay: "1",
@@ -624,5 +627,11 @@ export function accountAnswers(patients, refuse) {
       /^GET \/api\/v1\/accountmodules\/(\d+)$/,
       ({ user }, query, number) => answerOf(Number(number), query, patients, user.has, refuse),
     ],
+    ...claimAnswers({
+      entries: ofSamples,
+      plansOf: (PatNum) => own[PatNum]?.Insurance?.find((one) => one.PatNum === PatNum)?.Items ?? [],
+      codes: lists.ProcedureCodes,
+      refuse,
+    }),
   ];
 }

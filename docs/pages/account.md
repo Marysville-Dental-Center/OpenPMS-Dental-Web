@@ -278,7 +278,7 @@ records (`:298`).
 | Apply Sales Tax, Installment Plan, statements, overrides in Auto Ortho, Make Active | `AccountModule` | [5.2](#52-saves-of-this-place) |
 | Fam Urgent Fin Note, Family Financial Notes | `AccountModule` | `updatePatient`, `updatePatientNote` (A4) |
 
-A missing permission doesn't hide a button; it says which one is needed. The panels ask for their own besides.
+A missing permission doesn't hide an action: it stands under "…" with the name of the permission that is needed, and nowhere as a button. The panels ask for their own besides.
 
 ### 2.2 Before any button
 
@@ -326,7 +326,7 @@ answer shown has such procedures.
 6. Canada, more than 7: "Only the first 7 procedures will be automatically selected." (or "…will be selected."), "You will need to create another claim for the remaining procedures."
 7. The same insurance twice on a procedure: "Procedures with multiple claimprocs for the same insurance found:" *count and list* "The above procedures need to have the duplicate claimprocs deleted before creating a claim."
    Then Primary: "The patient does not have any dental insurance plans."; Secondary: "Patient does not have secondary insurance."
-8. **Other** asks for plan and relationship first.
+8. **Other** asks for plan and relationship first. What comes after that is in [Claim](claim.md).
 9. Questions of `createClaimsFromProcedures` (409 `question`): each is asked in the API's words and the request sent again with `Answers`. So for procedures without a fee (preference `ClaimZeroDollarProcBehavior`), a medical claim's EOB, the next
    insurance. Refusals (422 `claim_not_made`) are shown in the API's words.
 10. Which claims are made, and when (`ClaimL.cs:728`, `:702`):

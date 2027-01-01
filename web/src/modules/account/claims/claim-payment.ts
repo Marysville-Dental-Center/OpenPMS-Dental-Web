@@ -1,0 +1,287 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Enter Payment on a claim: as a total, by procedure, a supplemental payment, and the estimates of a preauthorization. It says with what the
+// fields begin, adds up what is typed, and makes what `receiveClaimPayment` is sent. What becomes of it is the API's.
+import type { Schemas } from "../../../api/types";
+import type { Day } from "../../../ui/dates";
+import { type Cents, toDollars } from "../../../ui/money";
+import type { Lists } from "../lists";
+import { cents } from "../words";
+import {
+  type Amounts,
+  amountsOf,
+  type ClaimProc,
+  type Data,
+  feeOf,
+  patientPart,
+  type Totals,
+  totalsOf,
+} from "./claim-rows";
+
+type Entry = Schemas["ClaimPaymentEntry"];
+type EntryRow = NonNullable<Entry["Procedures"]>[number];
+export type Mode = "ByTotal" | "ByProcedure" | "Supplemental";
+
+/** One row while it is typed. */
+export interface PayLine extends Omit<Amounts, "billed"> {
+  key: string;
+  /** The stored row, or the one that a new row follows. A total has none. */
+  of: ClaimProc;
+  kind: "stored" | "Total" | "Supplemental";
+  billed: Cents;
+  fee: Cents;
+  /** As it was read, to send only what was changed. */
+  insEstBefore: Cents;
+  remarks: string;
+  tracking: number;
+}
+
+export interface Payment {
+  mode: Mode;
+  isPreAuth: boolean;
+  lines: readonly PayLine[];
+  /** The insurance payment plan that it is paid on; 0 for none. */
+  PayPlanNum: number;
+  /** Several plans fit: somebody has to choose. */
+  payPlans: readonly Schemas["PayPlan"][];
+}
+type Begun = { payment: Payment } | { refusal: string };
+
+const isOfProcedure = ({ ProcNum }: ClaimProc): boolean => Boolean(ProcNum);
+
+const line = (of: ClaimProc, data: Data, more: Partial<PayLine> = {}): PayLine => {
+  const amounts = amountsOf(of);
+  return {
+    key: String(of.ClaimProcNum),
+    of,
+    kind: "stored",
+    ...amounts,
+    fee: feeOf(data.Procedures.find((one) => of.ProcNum && one.ProcNum === of.ProcNum)),
+    insEstBefore: amounts.insEst,
+    remarks: of.Remarks ?? "",
+    tracking: of.ClaimPaymentTracking ?? 0,
+    ...more,
+  };
+};
+
+/** The practice has totals spread over the procedures. */
+export const isSpread = ({ ClaimProcs }: Data, lists: Lists): boolean =>
+  lists.isOn("ClaimPayByTotalSplitsAuto") && !ClaimProcs.some((one) => one.Status === "CapClaim");
+
+/**
+ * A total over the procedures, as the Windows app does it: each gets what is missing to its estimate, in order; what is left fills them up to
+ * their fees; and what is left then goes to the first.
+ */
+export function spread(lines: readonly PayLine[], total: Cents, data: Data): readonly PayLine[] {
+  const isOpen = (one: PayLine) => one.of.Status === "NotReceived" && isOfProcedure(one.of);
+  const before = (one: PayLine) =>
+    lines
+      .filter(({ of }) => of.Status === "Supplemental" && of.LineNumber === one.of.LineNumber)
+      .reduce((all, other) => all + other.insPay, 0);
+  let left = total;
+  const paid = new Map(lines.filter(isOpen).map((one) => [one.key, one.insPay]));
+  const fill = (limitOf: (one: PayLine) => Cents) => {
+    for (const one of lines.filter(isOpen)) {
+      const now = paid.get(one.key) ?? 0;
+      const part = Math.min(left, Math.max(0, limitOf(one) - now - before(one)));
+      paid.set(one.key, now + part);
+      left -= part;
+    }
+  };
+  fill(({ billed, insEst }) => Math.min(billed, insEst));
+  fill(({ of }) => cents(data.Procedures.find((one) => one.ProcNum === of.ProcNum)?.ProcFee));
+  const [first] = paid.keys();
+  if (first !== undefined && left > 0) paid.set(first, (paid.get(first) ?? 0) + left);
+  return lines.map((one) => ({ ...one, insPay: paid.get(one.key) ?? one.insPay }));
+}
+
+/** What a payment begins with. `chosen`: the rows that are selected; `total`: the amount of the check, where it is spread. */
+export function beginPayment(
+  mode: Mode,
+  data: Data,
+  lists: Lists,
+  { chosen = [], total = 0 }: { chosen?: readonly ClaimProc[]; total?: Cents } = {},
+): Begun {
+  const { Claim, ClaimProcs, PaymentEntry } = data;
+  const isPreAuth = Claim.ClaimType === "PreAuth";
+  const payPlans = PaymentEntry?.PayPlans ?? [];
+  const begun = (lines: readonly PayLine[]): Begun => ({
+    payment: {
+      mode,
+      isPreAuth,
+      lines,
+      payPlans: isPreAuth ? [] : payPlans,
+      PayPlanNum: !isPreAuth && payPlans.length === 1 ? (payPlans[0]?.PayPlanNum ?? 0) : 0,
+    },
+  });
+
+  if (mode === "Supplemental") {
+    if (chosen.length === 0)
+      return {
+        refusal:
+          "This is only for additional payments on procedures already marked received. Please highlight procedures first.",
+      };
+    if (chosen.some((one) => one.Status !== "Received"))
+      return { refusal: "All selected procedures must be status received." };
+    if (!chosen.every(isOfProcedure))
+      return {
+        refusal:
+          "Select the procedures that you want to enter a supplemental payment for. If you want to make a supplemental payment on a payment previously entered as total, click 'As Total' again.",
+      };
+    const nothing = { billed: 0, deduct: 0, insEst: 0, insEstBefore: 0, insPay: 0, writeOff: 0, remarks: "" };
+    return begun(
+      chosen.map((of) =>
+        line(of, data, { ...nothing, key: `supp-${of.ClaimProcNum}`, kind: "Supplemental", tracking: 0 }),
+      ),
+    );
+  }
+
+  const open = ClaimProcs.filter((one) => one.Status === "NotReceived");
+  if (mode === "ByTotal" && !isSpread(data, lists)) {
+    const counted = open.filter((one) => isOfProcedure(one) && !one.IsOverpay).map(amountsOf);
+    const sum = (name: "deduct" | "insEst") => counted.reduce((all, one) => all + one[name], 0);
+    const amounts = { billed: 0, deduct: sum("deduct"), insPay: sum("insEst"), insEst: 0, insEstBefore: 0 };
+    return begun([line({}, data, { ...amounts, key: "total", kind: "Total" })]);
+  }
+  if (mode === "ByTotal") {
+    if (total < 0) return { refusal: "Please enter a value greater than or equal to 0." };
+    const lines = ClaimProcs.filter((one) => one.Status === "NotReceived" || one.Status === "Supplemental");
+    if (lines.length === 0) return { refusal: "There are no procedures to be paid on this claim." };
+    return begun(
+      spread(
+        lines.map((one) => line(one, data)),
+        total,
+        data,
+      ),
+    );
+  }
+
+  const usable = (rows: readonly ClaimProc[]) => rows.filter((one) => !one.IsOverpay);
+  const unpaid = ClaimProcs.filter((one) => !one.ClaimPaymentNum);
+  const rows = [chosen, open.filter(isOfProcedure), unpaid.filter(isOfProcedure)].find((one) => one.length > 0) ?? [];
+  const lines = usable(rows);
+  if (lines.length === 0) return { refusal: "All procedures in the list have already been paid." };
+  if (!lines.every(isOfProcedure)) return { refusal: "You can only select procedures." };
+  if (lines.some((one) => one.ClaimPaymentNum))
+    return { refusal: "Procedures that are attached to checks cannot be included." };
+  const done: readonly ClaimProc["Status"][] = ["Received", "Supplemental", "CapComplete"];
+  if (lines.some((one) => done.includes(one.Status)))
+    return { refusal: "Procedures that are already received cannot be included." };
+  // What is expected stands there already, to be confirmed or changed.
+  const isPaid = !isPreAuth && Claim.ClaimType !== "Cap";
+  return begun(lines.map((one) => line(one, data, isPaid ? { insPay: cents(one.InsPayEst) } : {})));
+}
+
+/** Typed into one row. */
+export const changeLine = (
+  payment: Payment,
+  key: string,
+  change: Partial<Pick<PayLine, "deduct" | "allowed" | "insEst" | "insPay" | "writeOff" | "remarks" | "tracking">>,
+): Payment => ({
+  ...payment,
+  lines: payment.lines.map((one) => (one.key === key ? { ...one, ...change } : one)),
+});
+
+/** Deductible: that of all rows goes to one, and the payments follow it. Nothing when there is none. */
+export function moveDeductible(payment: Payment, key: string): Payment | undefined {
+  const all = payment.lines.reduce((sum, { deduct }) => sum + Math.max(0, deduct), 0);
+  if (all === 0) return undefined;
+  return {
+    ...payment,
+    lines: payment.lines.map((one) => {
+      const taken = Math.max(0, one.deduct) - (one.key === key ? all : 0);
+      return {
+        ...one,
+        deduct: one.deduct - taken,
+        insEst: one.insEst + taken,
+        insPay: one.insPay + taken,
+      };
+    }),
+  };
+}
+
+/** Write Off Unpaid: what is left of each fee. With a `key` of that row alone. */
+export const writeOffUnpaid = (payment: Payment, key?: string): Payment => ({
+  ...payment,
+  lines: payment.lines.map((one) =>
+    key === undefined || one.key === key ? { ...one, writeOff: one.fee - one.deduct - one.insPay } : one,
+  ),
+});
+
+const statusOf = ({ kind, of }: PayLine): ClaimProc["Status"] => (kind === "Supplemental" ? "Supplemental" : of.Status);
+/** Pat Resp of a row, with what is typed. */
+export const patientOf = (one: PayLine): Cents => patientPart({ Status: statusOf(one) }, one.fee, one);
+
+/** Sums of what is typed. */
+export function paymentTotals({ lines }: Payment): Totals {
+  return totalsOf(lines.map((one) => ({ ...one, of: { ...one.of, Status: statusOf(one) } })));
+}
+
+/**
+ * Compare with the EOB: what was expected of insurance and of the patient for these procedures, and what it is with this payment. Nothing for
+ * a supplemental payment, as nothing was expected.
+ */
+export function compare(data: Data, { mode, lines }: Payment) {
+  if (mode === "Supplemental") return undefined;
+  const isTotal = lines.some(({ kind }) => kind === "Total");
+  const rows = (isTotal ? data.ClaimProcs : lines.map(({ of }) => of))
+    .filter((one) => one.Status === "NotReceived" && !one.IsOverpay)
+    .map((of) => line(of, data));
+  const sum = (of: readonly PayLine[], name: "fee" | "insEst" | "insPay" | "writeOff") =>
+    of.reduce((all, one) => all + one[name], 0);
+  const [fees, expected, entered] = [sum(rows, "fee"), sum(rows, "insEst"), sum(lines, "insPay")];
+  const before = sum(rows, "writeOff");
+  // A total stands beside the procedures, which keep their write-offs.
+  const writeOff = sum(lines, "writeOff") + (isTotal ? before : 0);
+  return {
+    expected,
+    entered,
+    difference: entered - expected,
+    patientExpected: fees - expected - before,
+    patientAfter: fees - entered - writeOff,
+  };
+}
+
+/** What has to be put right first. The other rules are the API's, which says them in the same words. */
+export function paymentFault({ lines, payPlans, PayPlanNum }: Payment, hasChosenPlan = false): string | undefined {
+  if (lines.some((one) => one.writeOff < 0 && one.kind !== "Supplemental"))
+    return "Only supplemental payments can have a negative write-off.";
+  if (payPlans.length > 1 && !PayPlanNum && !hasChosenPlan)
+    return "Choose the insurance payment plan that is paid, or that it is none.";
+  return undefined;
+}
+
+/** What is sent. `DateCP`: the day of the payment, for a total; for the others it is today. */
+export function paymentBody({ mode, isPreAuth, lines, PayPlanNum }: Payment, lists: Lists, DateCP?: Day): Entry {
+  const showsTracking = lists.isOn("ClaimEditShowPayTracking");
+  const Procedures = lines.map((one): EntryRow => {
+    const { of, kind } = one;
+    const isNew = kind !== "stored";
+    const follows = kind === "Supplemental" ? { FromClaimProcNum: of.ClaimProcNum ?? 0 } : {};
+    return {
+      ClaimProcNum: isNew ? 0 : (of.ClaimProcNum ?? 0),
+      ...(isNew && { RowKey: one.key, NewRow: kind, ...follows }),
+      ...(isPreAuth && { Status: "Preauth" as const }),
+      ...((isPreAuth || one.insEst !== one.insEstBefore) && { InsPayEst: toDollars(one.insEst) }),
+      InsPayAmt: toDollars(one.insPay),
+      WriteOff: toDollars(one.writeOff),
+      DedApplied: toDollars(one.deduct),
+      AllowedOverride: one.allowed === null ? -1 : toDollars(one.allowed),
+      Remarks: one.remarks,
+      ...(!isPreAuth && { PayPlanNum }),
+      ...((showsTracking || isNew) && { ClaimPaymentTracking: one.tracking }),
+      ...(of.SecDateTEdit && { SecDateTEdit: of.SecDateTEdit }),
+    };
+  });
+  const [total] = lines;
+  const isTotal = mode === "ByTotal" && total?.kind === "Total";
+  return {
+    Mode: mode,
+    ...(isTotal && {
+      InsPayAmt: toDollars(total.insPay),
+      WriteOff: toDollars(total.writeOff),
+      DedApplied: toDollars(total.deduct),
+      ...(DateCP && { DateCP }),
+    }),
+    Procedures,
+  };
+}

@@ -9,6 +9,7 @@ attachEraClaim
 autoProcessEra
 breakAppointment
 cancelClearinghouseMailing
+cancelNewClaim
 cancelNewPatient
 cancelReportRun
 cancelWorkflowRun
@@ -29,6 +30,7 @@ createAppointmentType
 createApptFieldDef
 createBillingStatements
 createClaimPayment
+createClaimPaymentBatch
 createClaimsFromProcedures
 createCommlog
 createCommlogs
@@ -125,6 +127,7 @@ getBillingList
 getCapabilities
 getChartModule
 getChartViewWhole
+getClaimEdit
 getClaimHistory
 getClaimPaymentEdit
 getClaimsOwner
@@ -199,6 +202,7 @@ listAppointmentRules
 listAutomationsToRun
 listCDSPermissions
 listCdcrecs
+listClaimProcs
 listClaimSeatHolds
 listClearinghouseDeliveries
 listClearinghouseInterventions
@@ -256,6 +260,7 @@ prepareDocumentImage
 previewEraClaim
 printClearinghouseMailings
 rebuildPatientPhoneIndex
+receiveClaimPayment
 receiveEraClaim
 refreshDatedTasks
 releaseClaimSeatHold
@@ -264,6 +269,7 @@ reorderApptFieldDefs
 replaceAppointmentTypes
 replaceOperatorys
 replaceTreatPlanNotes
+resendClaim
 resizeAppointment
 respondClearinghouseIntervention
 retryClaim
@@ -272,6 +278,7 @@ saveAlertCategory
 saveAppointmentEdit
 saveChartView
 saveDeposit
+saveClaimEdit
 saveImageAdjustments
 saveMedicalHistory
 savePatientEdit
@@ -312,6 +319,7 @@ shareErxMedicationHistory
 showPatientField
 signProcedureNotes
 signTreatPlan
+splitClaim
 splitEraClaim
 splitMount
 startPatient
