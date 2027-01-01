@@ -116,6 +116,7 @@ export const looks = [
   "/setup/advanced/scheduled-processes",
   "/setup/advanced/show-features",
   "/setup/advanced/ssh-host-keys",
+  "/setup/this-computer",
   "/setup/cards",
   "/setup/dictation",
   "/setup/dictation?view=words",
