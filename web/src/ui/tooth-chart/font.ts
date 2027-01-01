@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Derived from the Windows program: the fonts in SparksToothChart/Wpf3D/ToothSceneBuilder.cs, ToothScene.cs (see NOTICE).
 
 /**
- * The letters on the chart. The Windows program asks Windows for Arial of a certain height of the line and a certain mean width, and places
- * text by the sizes it gets. Here the same sizes are reckoned from Arial's own measures, so that the places come out the same on every
- * computer; the drawing then fits what the browser draws to `textWidth`. Windows rounds each letter to whole pixels, and so does this.
+ * The letters on the chart: the app's own font, Figtree. Where each text stands is reckoned from its measures (half bold), without a
+ * browser; the drawing then fits what the browser draws to `textWidth`, also while the font isn't there yet.
  */
 export type ChartFont = {
   /** From the top of the line to its foot, in pixels. */
@@ -13,47 +11,34 @@ export type ChartFont = {
   readonly ascent: number;
   /** The size that a browser calls the font size. */
   readonly size: number;
-  /** The same for the width: letters are narrowed or widened by `across / size`. */
+  /** Letters are narrowed to this part where there is little room. */
   readonly across: number;
 };
 
-export const fontFamily = 'Arial, "Liberation Sans", Helvetica, sans-serif';
+export const fontWeight = 600;
+export const fontFamily = 'Figtree, "Segoe UI", system-ui, sans-serif';
 
-/** Of Arial, as parts of the font size: the heights above and below the line, and the mean width of a letter. */
-const ascentPart = 0.905;
-const descentPart = 0.212;
-const meanWidthPart = 0.4414;
+/** As parts of the font size. A line here ends where the letters do, so that what stands in it is in its middle. */
+const ascentPart = 0.9;
+const descentPart = 0.22;
+/** How high a number is. */
+export const figureHeight = 0.71;
 
-/** `meanWidth` 0 leaves the letters as wide as they are. */
-export function chartFont(height: number, meanWidth: number): ChartFont {
-  // The largest size whose line isn't higher than asked for.
-  let size = Math.max(1, Math.floor(height));
-  while (size > 1 && lineHeight(size) > height) size--;
-  return {
-    height: lineHeight(size),
-    ascent: Math.round(ascentPart * size),
-    size,
-    across: meanWidth > 0 ? meanWidth / meanWidthPart : size,
-  };
+export function chartFont(size: number, across = 1): ChartFont {
+  return { height: (ascentPart + descentPart) * size, ascent: ascentPart * size, size, across };
 }
 
-function lineHeight(size: number): number {
-  return Math.round(ascentPart * size) + Math.round(descentPart * size);
-}
-
-/** Arial's widths from the space to the tilde, in thousandths of the font size. */
+/** Figtree's widths from the space to the tilde, in thousandths of the font size. */
 const widths = [
-  278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556,
-  556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833,
-  722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556,
-  556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334,
-  260, 334, 584,
+  241, 307, 376, 630, 558, 802, 646, 227, 370, 370, 485, 629, 245, 411, 232, 415, 645, 419, 571, 551, 628, 578, 574,
+  548, 613, 574, 282, 287, 629, 629, 629, 509, 991, 699, 612, 723, 695, 590, 550, 750, 750, 282, 537, 644, 530, 853,
+  774, 783, 594, 785, 637, 610, 572, 705, 711, 975, 653, 630, 635, 336, 415, 336, 569, 436, 247, 524, 592, 544, 591,
+  551, 384, 596, 565, 250, 282, 517, 236, 864, 564, 581, 597, 586, 363, 466, 393, 564, 542, 815, 512, 556, 483, 391,
+  257, 391, 628,
 ];
 
 export function textWidth(font: ChartFont, text: string): number {
   let sum = 0;
-  for (const letter of text) {
-    sum += Math.round(((widths[letter.charCodeAt(0) - 32] ?? 556) / 1000) * font.across);
-  }
+  for (const letter of text) sum += ((widths[letter.charCodeAt(0) - 32] ?? 600) / 1000) * font.size * font.across;
   return sum;
 }

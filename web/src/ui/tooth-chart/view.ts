@@ -26,10 +26,12 @@ export type View = {
   /** Where the chart proper begins, when there is more room at its sides or above it. */
   readonly left: number;
   readonly top: number;
+  /** How many pixels of the screen one of CSS is. */
+  readonly density: number;
 };
 
 /** ToothChartData.SizeControl, with its rounding to whole pixels. */
-export function viewOf(width: number, height: number): View {
+export function viewOf(width: number, height: number, density = 1): View {
   const isWide = shownWidth / width < shownHeight / height;
   const targetWidth = isWide ? Math.trunc((drawingWidth / drawingHeight) * height) : width;
   const targetHeight = isWide ? height : Math.trunc((drawingHeight / drawingWidth) * width);
@@ -40,6 +42,7 @@ export function viewOf(width: number, height: number): View {
     ratio: targetWidth / drawingWidth,
     left: isWide ? Math.trunc((width - targetWidth) / 2) : 0,
     top: isWide ? 0 : Math.trunc((height - targetHeight) / 2),
+    density,
   };
 }
 

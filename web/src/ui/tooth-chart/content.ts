@@ -32,12 +32,12 @@ export type ChartColors = {
   readonly selectedBack: Color;
 };
 
-/** The colors of the Windows program before a practice has chosen its own (ToothChartData). */
+/** Where nobody has chosen others: the card itself, and the app's own blue (ui/tokens.css). */
 export const usualColors: ChartColors = {
-  background: "#969198",
-  text: "#ffffff",
-  selectedText: "#ff0000",
-  selectedBack: "#ffffff",
+  background: "#ffffff",
+  text: "#14213d",
+  selectedText: "#ffffff",
+  selectedBack: "#1d5bdb",
 };
 
 /** What the Windows program keeps as the "tooth initials" of a patient. */

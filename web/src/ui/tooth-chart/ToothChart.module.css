@@ -14,6 +14,32 @@
   user-select: none;
 }
 
+.room {
+  position: relative;
+}
+
+/* What is on a tooth, in words: not everybody can tell red from green. The list of teeth says the same to who can't see it */
+.says {
+  position: absolute;
+  z-index: 1;
+  max-width: min(20rem, 60%);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-field);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font-size: var(--text-small);
+  pointer-events: none;
+}
+
+.side {
+  margin: var(--space-1) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  text-align: center;
+}
+
 /* With a tool every way of the finger is a stroke. */
 .picture[data-tool] {
   touch-action: none;

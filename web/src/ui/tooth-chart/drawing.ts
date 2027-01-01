@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { fontFamily, fontWeight } from "./font";
 import { type Hit, hitAt } from "./hit";
 import { loadModels } from "./loadModels";
 import type { Models } from "./models";
-import { drawOverlay } from "./overlay";
+import { drawGround, drawOverlay } from "./overlay";
 import { buildScene, type Scene, type SceneInput } from "./scene";
 import type { ToothId } from "./teeth";
 import { type Point, toDrawing, toMm, type View, viewOf } from "./view";
@@ -25,13 +26,15 @@ export type DrawingEvents = {
   readonly onDrawn: (report: DrawReport) => void;
 };
 
-/** Two canvases in `host`, one for the teeth and one over it for lines and letters, and all that keeps them up to date. */
+/** Three canvases in `host`, one for the teeth, under it one for the ground and what is selected, over it one for lines and letters, and all that keeps them up to date. */
 export class ChartDrawing {
+  private readonly groundCanvas: HTMLCanvasElement;
   private readonly teethCanvas: HTMLCanvasElement;
   private readonly flatCanvas: HTMLCanvasElement;
   private readonly stopWatching: () => void;
   private gl: WebGL2RenderingContext | null = null;
   private flat: CanvasRenderingContext2D | null = null;
+  private ground: CanvasRenderingContext2D | null = null;
   private painter: TeethPainter | null = null;
   private models: Models | null = null;
   private view: View | null = null;
@@ -45,23 +48,30 @@ export class ChartDrawing {
     private readonly host: HTMLElement,
     private readonly events: DrawingEvents,
   ) {
+    this.groundCanvas = addCanvas(host);
     this.teethCanvas = addCanvas(host);
     this.flatCanvas = addCanvas(host);
     this.stopWatching = watchSize(host, (width, height) => {
-      this.view = width > 0 && height > 0 ? viewOf(width, height) : null;
+      this.view = width > 0 && height > 0 ? viewOf(width, height, width / (host.clientWidth || width)) : null;
       this.draw();
     });
     // Smooth edges come from drawing finer (TeethPainter), and the depth is kept there too.
-    const options: WebGLContextAttributes = { alpha: false, antialias: false, depth: false, stencil: false };
+    const options: WebGLContextAttributes = { antialias: false, depth: false, stencil: false };
     this.gl = this.teethCanvas.getContext("webgl2", options);
     this.flat = this.flatCanvas.getContext("2d");
-    if (!this.gl || !this.flat) {
+    this.ground = this.groundCanvas.getContext("2d");
+    if (!this.gl || !this.flat || !this.ground) {
       events.onStatus("noWebGl");
       return;
     }
     this.teethCanvas.addEventListener("webglcontextlost", this.onLost);
     this.teethCanvas.addEventListener("webglcontextrestored", this.onRestored);
     events.onStatus("loading");
+    // The numbers are drawn at once, and again when the app's font is there.
+    document.fonts?.load(`${fontWeight} 16px ${fontFamily}`, "1").then(
+      () => this.draw(),
+      () => {},
+    );
     loadModels().then(
       (models) => {
         if (this.hasEnded) return;
@@ -123,6 +133,7 @@ export class ChartDrawing {
     this.teethCanvas.removeEventListener("webglcontextrestored", this.onRestored);
     // A browser has few of these for all pages together, and would wait until it clears away by itself.
     this.gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    this.groundCanvas.remove();
     this.teethCanvas.remove();
     this.flatCanvas.remove();
   }
@@ -151,16 +162,18 @@ export class ChartDrawing {
   private readonly onRestored = () => this.begin();
 
   private draw() {
-    if (!this.painter || !this.flat || !this.models || !this.view || !this.shown) return;
+    if (this.hasEnded || !this.painter || !this.flat || !this.ground || !this.models || !this.view || !this.shown)
+      return;
     const start = performance.now();
     const scene = buildScene({ ...this.shown, view: this.view }, this.models, this.scene);
     const hasDrawnTeeth = scene.hasNewSolid || !this.isPictureGood;
-    for (const canvas of [this.teethCanvas, this.flatCanvas]) {
+    for (const canvas of [this.groundCanvas, this.teethCanvas, this.flatCanvas]) {
       // Setting the size empties the canvas, even if it is the same.
       if (canvas.width !== this.view.width) canvas.width = this.view.width;
       if (canvas.height !== this.view.height) canvas.height = this.view.height;
     }
     if (hasDrawnTeeth) this.painter.draw(scene);
+    drawGround(this.ground, scene);
     drawOverlay(this.flat, scene.flat);
     this.scene = scene;
     this.isPictureGood = true;

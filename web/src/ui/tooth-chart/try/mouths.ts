@@ -118,7 +118,7 @@ export const fillingsAndCanals: Mouth = {
       { kind: "buildup", tooth: "30", ...planned },
       { kind: "watch", tooth: "15", ...planned },
     ],
-    labels: [{ text: "cold: 19", color: "#ffffff", at: { x: 8, y: 288 } }],
+    labels: [{ text: "cold: 19", color: "#000000", at: { x: 8, y: 288 } }],
     drawings: [
       {
         color: "#c60000",
@@ -158,19 +158,80 @@ export const movedTeeth: Mouth = {
   },
 };
 
-export const mouths: readonly Mouth[] = [mixedTeeth, missingTeeth, crownsAndBridge, fillingsAndCanals, movedTeeth];
+const silver: Color = "#b4b4b4";
+const upperArch = ["4", "5", "6", "7", "8", "9", "10", "11", "12", "13"] as const;
+const lowerArch = ["20", "21", "22", "23", "24", "25", "26", "27", "28", "29"] as const;
 
-/** The same as the picture docs/screenshots/tooth-chart.png in the repository of the Windows program, to lay beside it: 926 by 858. */
-export const likeWindowsPicture: ChartContent = {
-  teeth: (["1", "16", "17", "32"] as const).map((tooth) => ({ kind: "missing", tooth })),
-  treatments: [
-    { kind: "sealant", tooth: "2", color: "#c60000" },
-    { kind: "crown", tooth: "3", color: "#0000c0" },
-    { kind: "filling", tooth: "14", surfaces: "MOD", color: "#0000c0" },
-    { kind: "rootCanal", tooth: "19", color: "#c60000" },
-    { kind: "extraction", tooth: "30", color: "#c60000" },
-  ],
-  colors: { text: "#000000", background: "#969199" },
+export const orthoTeeth: Mouth = {
+  name: "Ortho: brackets and wires",
+  content: {
+    isOrtho: true,
+    teeth: [{ kind: "moved", tooth: "7", rotate: 20, shiftO: -2 }],
+    treatments: [
+      ...onEach([...upperArch, ...lowerArch], (tooth) => ({ kind: "bracket", tooth, color: silver })),
+      { kind: "crown", tooth: "30", ...done },
+    ],
+    wires: [upperArch, lowerArch].flatMap((arch) => [
+      ...arch.map((tooth) => ({ kind: "inBracket", tooth, color: silver }) as const),
+      ...arch.slice(1).map((to, index) => ({ kind: "wire", from: arch[index] ?? to, to, color: "#5f6b7a" }) as const),
+    ]),
+  },
 };
 
-export const selectedInWindowsPicture: readonly ToothId[] = ["3", "19"];
+/** A practice may choose any color, also those that teeth and ground have. */
+export const unusualColors: Mouth = {
+  name: "White, black, yellow and pink",
+  content: {
+    treatments: [
+      ...(["#ffffff", "#000000", "#ffff00", "#ffc0cb"] as const).flatMap((color, index): Treatment[] => {
+        const at = (from: number) => `${from + index}` as ToothId;
+        return [
+          { kind: "crown", tooth: at(2), color },
+          { kind: "filling", tooth: at(12), surfaces: "MODV", color },
+          { kind: "rootCanal", tooth: at(18), color },
+          { kind: "buildup", tooth: at(18), color },
+          { kind: "sealant", tooth: at(28), color },
+        ];
+      }),
+    ],
+  },
+};
+
+/** Fillings at the neck, on the cheek's side and on the tongue's. And L beside it: on lower premolars a bar. */
+export const atTheNeck: Mouth = {
+  name: "Class V on both sides, and L",
+  content: {
+    treatments: [
+      ...onEach(["2", "3", "4", "5", "6", "7", "8"], (tooth) => ({
+        kind: "filling",
+        tooth,
+        surfaces: "VL5",
+        ...planned,
+      })),
+      ...onEach(["9", "11", "12", "13", "14", "15"], (tooth) => ({ kind: "filling", tooth, surfaces: "L", ...done })),
+      ...onEach(["25", "27", "28", "29", "30", "31"], (tooth) => ({
+        kind: "filling",
+        tooth,
+        surfaces: "VL5",
+        ...done,
+      })),
+      ...onEach(["18", "19", "20", "21", "22", "24"], (tooth) => ({
+        kind: "filling",
+        tooth,
+        surfaces: "L",
+        ...planned,
+      })),
+    ],
+  },
+};
+
+export const mouths: readonly Mouth[] = [
+  mixedTeeth,
+  missingTeeth,
+  crownsAndBridge,
+  fillingsAndCanals,
+  movedTeeth,
+  orthoTeeth,
+  unusualColors,
+  atTheNeck,
+];

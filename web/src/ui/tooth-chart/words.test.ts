@@ -23,7 +23,7 @@ test("says of each tooth what is drawn on it", () => {
 
 test("leaves out nothing that is drawn", () => {
   for (const { name, content } of mouths) {
-    const drawn = [...(content.teeth ?? []), ...(content.treatments ?? [])].length;
+    const drawn = [...(content.teeth ?? []), ...(content.treatments ?? []), ...(content.wires ?? [])].length;
     expect(
       chartWords(content).flatMap((tooth) => tooth.says),
       name,

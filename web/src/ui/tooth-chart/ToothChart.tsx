@@ -16,11 +16,13 @@ import {
   type Press,
   press,
   toggled,
+  toothAt,
 } from "./selecting";
 import styles from "./ToothChart.module.css";
 import { ToothChartWords } from "./ToothChartWords";
-import { hasSurface, type ToothId, toothLabel } from "./teeth";
+import { hasSurface, isRightSide, isUpper, type ToothId, toothLabel, xOf } from "./teeth";
 import { type ChartTool, colorRadius, type Draft, drawingNear, eraserRadius, textPlace, withDraft } from "./tools";
+import { shownWidth } from "./view";
 import { chartWords, toothName } from "./words";
 
 export type ToothChartProps = {
@@ -30,12 +32,29 @@ export type ToothChartProps = {
   readonly onSelect: (teeth: readonly ToothId[]) => void;
   /** A single tooth was clicked, and this surface of it. It comes after `onSelect`. By keyboard: the letter of the surface. */
   readonly onToothClick?: (hit: Hit) => void;
+  /** The outer rows are seen from the tongue, mirrored: each tooth keeps its place, and mesial its side. What was drawn by hand is hidden then. */
+  readonly isFromTongue?: boolean;
   /** What a press does instead of selecting. */
   readonly tool?: ChartTool | undefined;
   readonly label?: string;
   /** For measuring: after each time something was drawn. */
   readonly onDrawn?: (report: DrawReport) => void;
 };
+
+/** How long the mouse rests on a tooth, and a finger stays on it, until its words show, in milliseconds. */
+const restingTime = 450;
+const holdingTime = 500;
+
+/** Beside the numbers, on the other jaw's side, so that the tooth itself stays in view. */
+function placeOfWords(tooth: ToothId, teeth: ArrangedTeeth) {
+  const shift = teeth.get(tooth)?.shiftM ?? 0;
+  const across = 50 + ((xOf(tooth) + (isRightSide(tooth) ? shift : -shift)) / shownWidth) * 100;
+  const isLeft = across < 50;
+  return {
+    ...(isLeft ? { left: `${Math.max(0, across - 4)}%` } : { right: `${Math.max(0, 96 - across)}%` }),
+    ...(isUpper(tooth) ? { top: "50.5%" } : { bottom: "50.5%" }),
+  };
+}
 
 /** Why there is no drawing. */
 const reasons: Readonly<Record<Exclude<DrawingStatus, "loading" | "drawn">, string>> = {
@@ -45,11 +64,11 @@ const reasons: Readonly<Record<Exclude<DrawingStatus, "loading" | "drawn">, stri
 };
 
 /**
- * The tooth chart as in the Windows program. It asks no server for anything but its models, and decides nothing about treatments: `content`
+ * The tooth chart. It asks no server for anything but its models, and decides nothing about treatments: `content`
  * says what is drawn where in which color.
  */
 export function ToothChart(props: ToothChartProps) {
-  const { content, selected, label = "Tooth chart" } = props;
+  const { content, selected, label = "Tooth chart", isFromTongue = false } = props;
   const teeth = useMemo(() => arrangeTeeth(content), [content]);
   const host = useRef<HTMLDivElement>(null);
   const drawing = useRef<ChartDrawing | null>(null);
@@ -60,6 +79,9 @@ export function ToothChart(props: ToothChartProps) {
   const [pressed, setPressed] = useState<readonly ToothId[] | null>(null);
   const [active, setActive] = useState<ToothId>("1");
   const [focused, setFocused] = useState<ToothId | null>(null);
+  const [hovered, setHovered] = useState<ToothId | null>(null);
+  /** The tooth whose words show: the mouse rests on it, or a finger has pressed it for long. */
+  const [asked, setAsked] = useState<ToothId | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const group = useId();
   const shownSelection = pressed ?? selected;
@@ -85,12 +107,20 @@ export function ToothChart(props: ToothChartProps) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: the drawing of a new attempt knows nothing yet
   useLayoutEffect(() => {
     const shown = draft ? withDraft(content, draft) : content;
-    drawing.current?.show({ content: shown, teeth, selected: new Set(shownSelection), focused });
-  }, [content, draft, teeth, shownSelection, focused, attempt]);
+    drawing.current?.show({ content: shown, teeth, selected: new Set(shownSelection), focused, hovered, isFromTongue });
+  }, [content, draft, teeth, shownSelection, focused, hovered, isFromTongue, attempt]);
+
+  useEffect(() => {
+    setAsked(null);
+    if (!hovered) return;
+    const resting = setTimeout(() => setAsked(hovered), restingTime);
+    return () => clearTimeout(resting);
+  }, [hovered]);
 
   useEffect(() => {
     const element = host.current;
     if (!element) return;
+    let holding: ReturnType<typeof setTimeout> | undefined;
     let current: Press | null = null;
     let using: Using | null = null;
     const down = (event: PointerEvent) => {
@@ -104,15 +134,29 @@ export function ToothChart(props: ToothChartProps) {
       }
       current = press(latest.current.teeth, latest.current.props.selected, point.mm);
       setPressed(current.selected);
+      setAsked(null);
+      if (event.pointerType === "mouse") return;
+      // A finger that stays asks for the words, and selects nothing.
+      const { tooth } = current;
+      holding = setTimeout(() => {
+        cancel();
+        setAsked(tooth);
+      }, holdingTime);
     };
     const move = (event: PointerEvent) => {
       using?.move(event);
       const point = current && drawing.current?.pointAt(event.clientX, event.clientY);
+      if (!current && !using && event.pointerType === "mouse" && !latest.current.props.tool) {
+        const at = drawing.current?.pointAt(event.clientX, event.clientY);
+        setHovered(at ? toothAt(latest.current.teeth, at.mm) : null);
+      }
       if (!current || !point) return;
       current = movePress(latest.current.teeth, current, point.mm);
+      if (current.hasMoved) clearTimeout(holding);
       setPressed(current.selected);
     };
     const up = (event: PointerEvent) => {
+      clearTimeout(holding);
       using?.up();
       using = null;
       const ended = current;
@@ -128,7 +172,13 @@ export function ToothChart(props: ToothChartProps) {
       const hit = drawing.current?.hitAt(point.pixel);
       onToothClick?.({ tooth: ended.tooth, surface: hit?.tooth === ended.tooth ? hit.surface : null });
     };
+    const leave = () => setHovered(null);
+    // On a tablet the browser's own menu would come up under the finger.
+    const noMenu = (event: Event) => {
+      if (holding !== undefined) event.preventDefault();
+    };
     const cancel = () => {
+      clearTimeout(holding);
       using = null;
       setDraft(null);
       current = null;
@@ -138,11 +188,16 @@ export function ToothChart(props: ToothChartProps) {
     element.addEventListener("pointermove", move);
     element.addEventListener("pointerup", up);
     element.addEventListener("pointercancel", cancel);
+    element.addEventListener("pointerleave", leave);
+    element.addEventListener("contextmenu", noMenu);
     return () => {
       element.removeEventListener("pointerdown", down);
       element.removeEventListener("pointermove", move);
       element.removeEventListener("pointerup", up);
       element.removeEventListener("pointercancel", cancel);
+      element.removeEventListener("pointerleave", leave);
+      element.removeEventListener("contextmenu", noMenu);
+      clearTimeout(holding);
     };
   }, []);
 
@@ -150,6 +205,7 @@ export function ToothChart(props: ToothChartProps) {
   const reachable = numbers.includes(active) ? active : numbers[0];
   const says = new Map(chartWords(content).map((words) => [words.tooth, words.says.join("; ")]));
 
+  const told = asked ?? focused;
   const onKeyDown = (event: KeyboardEvent, tooth: ToothId) => {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     const next = nextTooth(teeth, tooth, event.key);
@@ -172,11 +228,22 @@ export function ToothChart(props: ToothChartProps) {
   return (
     <section aria-label={label} className={styles.chart}>
       <div
-        className={`${isFramed ? styles.framed : ""} ${content.isOrtho ? styles.ortho : ""}`}
+        className={`${styles.room} ${isFramed ? styles.framed : ""} ${content.isOrtho ? styles.ortho : ""}`}
         style={isFramed ? { backgroundColor: ground } : undefined}
       >
         <div ref={host} className={hasDrawing ? styles.picture : styles.away} data-tool={props.tool?.kind} />
+        {hasDrawing && told && says.has(told) && (
+          <div aria-hidden="true" className={styles.says} style={placeOfWords(told, teeth)}>
+            {`${toothName(told, content)}: ${says.get(told)}`}
+          </div>
+        )}
       </div>
+      {hasDrawing && isFromTongue && (
+        <p role="status" className={styles.side}>
+          Seen from the tongue side
+          {[...(content.drawings ?? []), ...(content.labels ?? [])].length > 0 && ". Drawings and text are hidden"}
+        </p>
+      )}
       {!hasDrawing && (
         <>
           <p role="status">{reasons[status]}</p>

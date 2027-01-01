@@ -10,13 +10,41 @@ import { createRoot } from "react-dom/client";
 import type { ChartContent } from "../content";
 import type { DrawReport } from "../drawing";
 import type { Hit } from "../hit";
+import "../../fonts.css";
 import { ToothChart } from "../ToothChart";
 import { ToothChartWords } from "../ToothChartWords";
-import type { ToothId } from "../teeth";
-import { likeWindowsPicture, mouths, selectedInWindowsPicture } from "./mouths";
+import { isToothId, type ToothId } from "../teeth";
+import { type Mouth, mouths } from "./mouths";
 import styles from "./page.module.css";
 
 const changes = 30;
+
+/**
+ * For one chart alone: ?mouth=3&width=700&ground=969198&letters=ffffff&selected=3,19, and &tongue for the other side. `mouth` counts from 0, as they stand in mouths.ts.
+ */
+const asked = new URLSearchParams(window.location.search);
+
+function Alone({ mouth }: { readonly mouth: Mouth }) {
+  const [selected, setSelected] = useState<readonly ToothId[]>(() =>
+    (asked.get("selected")?.split(",") ?? []).filter(isToothId),
+  );
+  const colors = {
+    ...mouth.content.colors,
+    ...(asked.has("ground") && { background: `#${asked.get("ground")}` as const }),
+    ...(asked.has("letters") && { text: `#${asked.get("letters")}` as const }),
+  };
+  return (
+    <div style={{ width: Number(asked.get("width") ?? 700) }}>
+      <ToothChart
+        isFromTongue={asked.has("tongue")}
+        content={{ ...mouth.content, colors }}
+        selected={selected}
+        onSelect={setSelected}
+        label={mouth.name}
+      />
+    </div>
+  );
+}
 
 function Page() {
   const [width, setWidth] = useState(500);
@@ -41,7 +69,6 @@ function Page() {
         {mouths.map(({ name, content }) => (
           <OneMouth key={name} name={name} content={content} width={width} />
         ))}
-        <Comparison />
       </div>
     </main>
   );
@@ -115,19 +142,6 @@ function OneMouth({ name, content, width }: OneMouthProps) {
   );
 }
 
-/** The chart as in the picture of the Windows program, at the picture's size on a screen without zoom. */
-function Comparison() {
-  const [selected, setSelected] = useState(selectedInWindowsPicture);
-  return (
-    <article style={{ width: 926 / window.devicePixelRatio }}>
-      <h2>To lay beside docs/screenshots/tooth-chart.png of the Windows program</h2>
-      <div className={styles.picture}>
-        <ToothChart content={likeWindowsPicture} selected={selected} onSelect={setSelected} label="Comparison" />
-      </div>
-    </article>
-  );
-}
-
 function summary(times: readonly number[]): string {
   const sorted = [...times].sort((a, b) => a - b);
   const middle = sorted[Math.floor(sorted.length / 2)] ?? 0;
@@ -148,8 +162,5 @@ function loseGraphicsCard(box: HTMLElement | null) {
 
 const root = document.getElementById("root");
 if (!root) throw new Error("index.html has no element with the id root");
-createRoot(root).render(
-  <StrictMode>
-    <Page />
-  </StrictMode>,
-);
+const alone = asked.has("mouth") ? mouths[Number(asked.get("mouth"))] : undefined;
+createRoot(root).render(<StrictMode>{alone ? <Alone mouth={alone} /> : <Page />}</StrictMode>);

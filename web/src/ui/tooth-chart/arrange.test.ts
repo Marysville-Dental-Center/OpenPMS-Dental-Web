@@ -75,23 +75,30 @@ test("a filling paints its surfaces, and a later one paints over it", () => {
     },
     "8",
   );
+  const first = { color: readColor(red), as: "filling" };
+  const later = { color: readColor(blue), as: "filling" };
   expect(tooth.paint).toEqual({
-    M: readColor(blue),
-    MF: readColor(blue),
-    I: readColor(red),
-    IF: readColor(red),
-    L: readColor(red),
+    ...{ M: later, MLV: later, MLV2: later, MF: later },
+    ...{ I: first, IF: first, L: first, LLV: first, LLV2: first },
   });
 });
 
-test("L5 is the band at the gum line; only on lower first premolars does L paint it too", () => {
+test("L5 is the band at the gum line; what was cut from L, M and D belongs to both", () => {
   const painted = (tooth: ToothId, surfaces: string) =>
     Object.keys(toothIn({ treatments: [{ kind: "filling", tooth, surfaces, color: red }] }, tooth).paint);
-  expect(painted("30", "L5")).toEqual(["LV"]);
-  expect(painted("30", "L")).toEqual(["L"]);
-  expect(painted("28", "L")).toEqual(["L", "LV"]);
-  expect(painted("21", "L")).toEqual(["L", "LV"]);
+  expect(painted("30", "L5")).toEqual(["LV", "LLV", "MLV", "DLV", "LV2", "LLV2", "MLV2", "DLV2"]);
+  expect(painted("30", "L")).toEqual(["L", "LLV", "LLV2"]);
+  expect(painted("8", "MD")).toEqual(["M", "MLV", "MLV2", "MF", "D", "DLV", "DLV2", "DF"]);
   expect(readSurfaces("ML5?D")).toEqual(["M", "L5", "D"]);
+});
+
+test("seen from the tongue L5 is half as high, and what L paints is the same", () => {
+  const painted = (surfaces: string) =>
+    Object.keys(toothIn({ treatments: [{ kind: "filling", tooth: "3", surfaces, color: red }] }, "3").paintFromTongue);
+  expect(painted("L5")).toEqual(["LV", "LLV", "MLV", "DLV"]);
+  expect(painted("L")).toEqual(["L", "LLV", "LLV2"]);
+  const crown = toothIn({ treatments: [{ kind: "crown", tooth: "3", color: red }] }, "3");
+  expect(crown.paintFromTongue).toEqual(crown.paint);
 });
 
 test("a part of a bridge is a pontic only where the tooth is gone", () => {

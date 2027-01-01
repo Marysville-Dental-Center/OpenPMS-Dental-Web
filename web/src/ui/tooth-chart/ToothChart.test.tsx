@@ -86,7 +86,7 @@ describe("where it can", () => {
     await act(async () => {});
     expect(reports.at(-1)?.rebuilt).toHaveLength(52);
     const draws = calls.get("drawElements") ?? 0;
-    expect(draws).toBeGreaterThan(500);
+    expect(draws).toBeGreaterThan(200);
 
     rerender(chart(fillingsAndCanals.content, ["3"]));
     expect(reports.at(-1)).toMatchObject({ rebuilt: [], hasDrawnTeeth: false });
@@ -95,7 +95,9 @@ describe("where it can", () => {
     const treatments = [...(fillingsAndCanals.content.treatments ?? [])].slice(1); // the first is on tooth 2
     rerender(chart({ ...fillingsAndCanals.content, treatments }));
     expect(reports.at(-1)).toMatchObject({ rebuilt: ["2"], hasDrawnTeeth: true });
-    expect(calls.get("bufferData")).toBe(2);
+    expect((calls.get("drawElements") ?? 0) - draws).toBeLessThan(draws / 4);
+    // The models: two. The canals: one for each of the two pictures.
+    expect(calls.get("bufferData")).toBe(4);
   });
 
   test("a click gives the tooth and its surface; moving on with the button pressed selects several", async () => {
@@ -115,10 +117,10 @@ describe("where it can", () => {
       pointerId: 1,
     });
 
-    fireEvent.pointerDown(picture, at(-41.5, 13));
+    fireEvent.pointerDown(picture, at(-41.5, 15));
     expect(onSelect).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Tooth 3" }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.pointerUp(picture, at(-41.5, 13));
+    fireEvent.pointerUp(picture, at(-41.5, 15));
     expect(onSelect).toHaveBeenLastCalledWith(["5", "3"]);
     expect(onToothClick).toHaveBeenLastCalledWith({ tooth: "3", surface: "O" });
 
@@ -153,6 +155,67 @@ describe("where it can", () => {
     await findNothingWrong(container);
   });
 
+  test("the words of a tooth come by resting the mouse, by a long press, and with the keyboard", async () => {
+    vi.useFakeTimers();
+    try {
+      const onSelect = vi.fn();
+      const { container } = render(<ToothChart content={missingTeeth.content} selected={[]} onSelect={onSelect} />);
+      await act(async () => {});
+      const picture = container.querySelector("canvas")?.parentElement;
+      if (!picture) throw new Error("no picture");
+      const scale = 500 / 130;
+      const at = (x: number, y: number, pointerType: string) => ({
+        clientX: 250 + x * scale,
+        clientY: 187.5 - y * scale,
+        button: 0,
+        pointerId: 1,
+        pointerType,
+      });
+      const words = "Tooth 3: missing; implant (done); crown (done)";
+      const wait = (time: number) => act(() => vi.advanceTimersByTime(time));
+
+      fireEvent.pointerMove(picture, at(-41.5, 13, "mouse"));
+      wait(200);
+      expect(screen.queryByText(words)).toBeNull();
+      wait(300);
+      expect(screen.getByText(words)).toBeTruthy();
+      fireEvent.pointerLeave(picture, at(-41.5, 13, "mouse"));
+      expect(screen.queryByText(words)).toBeNull();
+
+      // A finger that stays asks, and selects nothing.
+      fireEvent.pointerDown(picture, at(-41.5, 13, "touch"));
+      wait(600);
+      fireEvent.pointerUp(picture, at(-41.5, 13, "touch"));
+      expect(screen.getByText(words)).toBeTruthy();
+      expect(onSelect).not.toHaveBeenCalled();
+      fireEvent.pointerDown(picture, at(-41.5, 13, "touch"));
+      fireEvent.pointerUp(picture, at(-41.5, 13, "touch"));
+      wait(600);
+      expect(screen.queryByText(words)).toBeNull();
+      expect(onSelect).toHaveBeenCalledWith(["3"]);
+
+      act(() => screen.getByRole("button", { name: words }).focus());
+      expect(screen.getByText(words)).toBeTruthy();
+      vi.useRealTimers();
+      await findNothingWrong(container);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("from the tongue a line says so, and that drawings are hidden where there are any", async () => {
+    const chart = (content: typeof missingTeeth.content, isFromTongue: boolean) => (
+      <ToothChart content={content} selected={[]} onSelect={nothing} isFromTongue={isFromTongue} />
+    );
+    const { rerender } = render(chart(missingTeeth.content, true));
+    await act(async () => {});
+    expect(screen.getByRole("status").textContent).toBe("Seen from the tongue side");
+    rerender(chart(fillingsAndCanals.content, true));
+    expect(screen.getByRole("status").textContent).toBe("Seen from the tongue side. Drawings and text are hidden");
+    rerender(chart(fillingsAndCanals.content, false));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   test("when the graphics card is taken away the words stand in, until the teeth are drawn again", async () => {
     const reports: DrawReport[] = [];
     const { container } = render(
@@ -164,7 +227,8 @@ describe("where it can", () => {
       />,
     );
     await act(async () => {});
-    const canvas = container.querySelector("canvas");
+    // The first is the ground.
+    const canvas = container.querySelectorAll("canvas")[1];
     if (!canvas) throw new Error("no canvas");
     const lost = new Event("webglcontextlost", { cancelable: true });
     act(() => void canvas.dispatchEvent(lost));
@@ -183,6 +247,6 @@ describe("where it can", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await act(async () => {});
     expect(screen.queryByRole("status")).toBeNull();
-    expect(calls.get("drawElements")).toBeGreaterThan(300);
+    expect(calls.get("drawElements")).toBeGreaterThan(50);
   });
 });

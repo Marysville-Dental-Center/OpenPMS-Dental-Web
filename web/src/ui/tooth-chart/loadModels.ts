@@ -17,5 +17,7 @@ export function loadModels(): Promise<Models> {
 async function fetchModels(): Promise<Models> {
   const answer = await fetch(teethUrl);
   if (!answer.ok) throw new Error(`The tooth models could not be loaded: ${answer.status}`);
-  return readModels(await answer.arrayBuffer());
+  if (!answer.body) throw new Error("The tooth models are empty");
+  // The file is packed itself, as not every server packs what it sends.
+  return readModels(await new Response(answer.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
 }

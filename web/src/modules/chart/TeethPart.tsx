@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The tooth chart with the slider of its days, and the line of text below it.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSession } from "../../app/session";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
@@ -31,6 +31,8 @@ const legend = [
   ["Referred", 4],
   ["Condition", 16],
 ] as const;
+
+const whyNoSide = "Choose the pointer on the tab Draw first. What is drawn belongs to the normal view.";
 
 export function TeethPart({
   chart,
@@ -71,6 +73,9 @@ export function TeethPart({
   const { User } = useSession().session;
   const [chosenDay, setDay] = useState<Day | null>(null);
   const [showsWords, setShowsWords] = useState(false);
+  const [isTongueSide, setTongueSide] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another patient, and a tool to draw with, bring the normal view back
+  useEffect(() => setTongueSide(false), [chart.PatNum, tool]);
   const shown = useMemo(() => rowsOnTeeth(rows, filter, lists, planned), [rows, filter, lists, planned]);
   const days = useMemo(() => daysOf(shown, today), [shown, today]);
   const day = chosenDay && days.includes(chosenDay) ? chosenDay : today;
@@ -103,6 +108,11 @@ export function TeethPart({
               {`${teeth.length > 1 ? "Teeth" : "Tooth"} ${chosen}`}
             </Button>
           )}
+          {isLarge && (
+            <Button onPress={() => setTongueSide(!isTongueSide)} {...(tool && { why: whyNoSide })}>
+              {isTongueSide ? "Front side" : "Tongue side"}
+            </Button>
+          )}
           <Button onPress={onLarge}>{isLarge ? "Back to the Chart" : "Large"}</Button>
           <MenuButton
             icon="more"
@@ -112,6 +122,12 @@ export function TeethPart({
                 text: "The same in words",
                 isChecked: showsWords,
                 onSelect: () => setShowsWords(!showsWords),
+              },
+              {
+                text: "Tongue side",
+                isChecked: isTongueSide,
+                onSelect: () => setTongueSide(!isTongueSide),
+                why: tool && whyNoSide,
               },
               {
                 text: "Large, in its own window",
@@ -143,7 +159,14 @@ export function TeethPart({
         // The same elements in both sizes, so that the drawing goes on and doesn't begin anew.
         <div className={isLarge ? styles.roomLarge : styles.room}>
           <div className={isLarge ? styles.teethLarge : styles.teeth}>
-            <ToothChart label="Teeth" content={shownContent} tool={tool} selected={teeth} onSelect={select} />
+            <ToothChart
+              label="Teeth"
+              content={shownContent}
+              tool={tool}
+              isFromTongue={isTongueSide && !tool}
+              selected={teeth}
+              onSelect={select}
+            />
           </div>
         </div>
       )}

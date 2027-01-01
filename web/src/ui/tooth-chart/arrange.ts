@@ -12,17 +12,12 @@ import {
   type Treatment,
 } from "./content";
 import type { GroupName } from "./models";
-import {
-  isPrimary,
-  type PermanentTooth,
-  placeOf,
-  primaryOf,
-  shapeOf,
-  type ToothId,
-  teethInDrawingOrder,
-} from "./teeth";
+import { isPrimary, type PermanentTooth, placeOf, primaryOf, type ToothId, teethInDrawingOrder } from "./teeth";
 
 export type Rgb = { readonly r: number; readonly g: number; readonly b: number };
+
+/** What lies on a part of a tooth: in which color, and made how. */
+export type Paint = { readonly color: Rgb; readonly as: "filling" | "crown" | "veneer" };
 
 /** One tooth with all that is to be drawn on it. A color that is null: there is no such thing on this tooth. */
 type Working = {
@@ -38,7 +33,9 @@ type Working = {
   shiftO: number;
   shiftB: number;
   /** The colors of the parts that aren't as nature made them. */
-  paint: { [name in GroupName]?: Rgb };
+  paint: { [name in GroupName]?: Paint };
+  /** The same for the row that is seen from the tongue. There nothing hides the band at the gum line, and L5 is half as high. */
+  paintFromTongue: { [name in GroupName]?: Paint };
   isRootHidden: boolean;
   isCrown: boolean;
   isPontic: boolean;
@@ -56,16 +53,6 @@ type Working = {
 
 export type ArrangedTooth = Readonly<Working>;
 export type ArrangedTeeth = ReadonlyMap<ToothId, ArrangedTooth>;
-
-/** ToothGraphic.SetDefaultColors. */
-export const rootColor: Rgb = { r: 250, g: 245, b: 223 };
-export const enamelColor: Rgb = { r: 250, g: 250, b: 240 };
-
-/**
- * The lower first premolars: their L reaches the gum line, so the lingual band was cut out of L, and a filling on L paints it too.
- * tools/tooth_models.py finds them; a test compares.
- */
-export const shapesWithBandFromL: ReadonlySet<string> = new Set(["28"]);
 
 export function readColor(color: Color): Rgb {
   if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error(`Not a color of the form #c60000: ${color}`);
@@ -110,6 +97,7 @@ function untouched(id: ToothId): Working {
     shiftO: 0,
     shiftB: 0,
     paint: {},
+    paintFromTongue: {},
     isRootHidden: false,
     isCrown: false,
     isPontic: false,
@@ -172,7 +160,7 @@ function treat(tooth: Working, treatment: Treatment, states: readonly ToothState
   const color = readColor(treatment.color);
   switch (treatment.kind) {
     case "filling":
-      paintSurfaces(tooth, treatment.surfaces, color);
+      paintSurfaces(tooth, treatment.surfaces, { color, as: "filling" });
       return;
     case "crown":
       tooth.isCrown = true;
@@ -193,8 +181,8 @@ function treat(tooth: Working, treatment: Treatment, states: readonly ToothState
     }
     case "veneer":
       // ToothChartWrapper.SetVeneer
-      paintSurfaces(tooth, "BFV", color);
-      paint(tooth, color, "enamelF", "DF", "MF", "IF");
+      paintSurfaces(tooth, "BFV", { color, as: "veneer" });
+      paint(tooth, { color, as: "veneer" }, "enamelF", "DF", "MF", "IF");
       return;
     case "text":
       if (treatment.text === "W") tooth.watch = color;
@@ -211,15 +199,17 @@ function treat(tooth: Working, treatment: Treatment, states: readonly ToothState
 /** ToothChartWrapper.SetCrown, SetPontic: the whole crown in one color. Where no tooth is, its root isn't drawn either. */
 function paintCrown(tooth: Working, color: Rgb) {
   if (!tooth.isVisible) tooth.isRootHidden = true;
-  paintSurfaces(tooth, "MODBLFIV", color);
-  paint(tooth, color, "enamel", "LV", "enamelF");
+  paintSurfaces(tooth, "MODBLFIV", { color, as: "crown" });
+  paint(tooth, { color, as: "crown" }, "enamel", "LV", "LV2", "enamelF");
 }
 
 /** ToothGraphic.SetSurfaceColors. */
-function paintSurfaces(tooth: Working, text: string, color: Rgb) {
+function paintSurfaces(tooth: Working, text: string, look: Paint) {
   for (const surface of readSurfaces(text)) {
-    paint(tooth, color, ...groupsOfSurface[surface]);
-    if (surface === "L" && shapesWithBandFromL.has(shapeOf(tooth.id).shape)) paint(tooth, color, "LV");
+    const names = groupsOfSurface[surface];
+    for (const name of names) tooth.paint[name] = look;
+    const fromTongue = surface === "L5" ? names.filter((name) => !name.endsWith("2")) : names;
+    for (const name of fromTongue) tooth.paintFromTongue[name] = look;
   }
 }
 
@@ -233,21 +223,24 @@ export function readSurfaces(text: string): Surface[] {
   return found;
 }
 
-/** The parts of a model that a filling on the surface paints. */
+/** The parts of a model that a filling on the surface paints. A click on a part that two have means the first of them (content.ts, `surfaces`). */
 export const groupsOfSurface: Readonly<Record<Surface, readonly GroupName[]>> = {
-  M: ["M", "MF"],
+  M: ["M", "MLV", "MLV2", "MF"],
   O: ["O"],
-  D: ["D", "DF"],
+  D: ["D", "DLV", "DLV2", "DF"],
   B: ["B"],
-  L: ["L"],
+  L: ["L", "LLV", "LLV2"],
   F: ["F"],
   I: ["I", "IF"],
   V: ["V"],
-  L5: ["LV"],
+  L5: ["LV", "LLV", "MLV", "DLV", "LV2", "LLV2", "MLV2", "DLV2"],
 };
 
-function paint(tooth: Working, color: Rgb, ...names: readonly GroupName[]) {
-  for (const name of names) tooth.paint[name] = color;
+function paint(tooth: Working, look: Paint, ...names: readonly GroupName[]) {
+  for (const name of names) {
+    tooth.paint[name] = look;
+    tooth.paintFromTongue[name] = look;
+  }
 }
 
 /** ShiftO below -10 (ToothSceneBuilder.GetGroupColor): the tooth still waits in the bone and is drawn pale. */

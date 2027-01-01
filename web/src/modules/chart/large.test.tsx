@@ -77,6 +77,21 @@ describe("on the page", () => {
     );
   });
 
+  test("Tongue side turns the large teeth and back, and a tool to draw with brings the normal view", async () => {
+    await openChart(server);
+    expect(screen.queryByRole("button", { name: "Tongue side" })).toBeNull();
+    fireEvent.click(button("Large"));
+    fireEvent.click(button("Tongue side"));
+    fireEvent.click(button("Front side"));
+    fireEvent.click(button("Tongue side"));
+    await expectNoAxeFaults();
+    fireEvent.click(screen.getByRole("radio", { name: "Draw" }));
+    fireEvent.click(button("Pen"));
+    await waitFor(() => expect(button("Tongue side").getAttribute("aria-disabled")).toBe("true"));
+    fireEvent.click(button("Pointer"));
+    expect(button("Tongue side").getAttribute("aria-disabled")).not.toBe("true");
+  });
+
   test("Play begins with the first day and ends with today; a hand on the slider stops it", async () => {
     await openChart(server);
     expect(slider().getAttribute("aria-valuetext")).toBe("01/12/2027");

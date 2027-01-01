@@ -2,48 +2,46 @@
 // Derived from Open Dental and the Windows program: the 2D layer in SparksToothChart/Wpf3D/ToothSceneBuilder.cs and ToothScene.cs (see NOTICE).
 
 import type { Rgb } from "./arrange";
-import { type ChartFont, textWidth } from "./font";
+import type { ChartFont } from "./font";
 import type { Matrix, Point3 } from "./matrix";
-import { type Point, toPixels, toTextPixels, type View } from "./view";
+import { type Point, toPixels, type View } from "./view";
 
 /**
  * What lies flat over the teeth, in one color, without light and shadow: lines, fields, letters. In pixels from the top left. `what` says
  * in words what it is, for tests and messages, as in the Windows program.
  */
-export type FlatItem =
-  /** All polygons of one item run clockwise and are filled as one, so that overlapping ones leave no holes. */
-  | {
-      readonly kind: "shape";
-      readonly what: string;
-      readonly color: Rgb;
-      readonly polygons: readonly (readonly Point[])[];
-    }
-  /** `x` and `y`: the top left of the line of text. */
-  | {
-      readonly kind: "text";
-      readonly what: string;
-      readonly color: Rgb;
-      readonly text: string;
-      readonly font: ChartFont;
-      readonly x: number;
-      readonly y: number;
-      readonly width: number;
-    };
+export type FlatItem = Look &
+  (
+    | /** All polygons of one item run clockwise and are filled as one, so that overlapping ones leave no holes. */ {
+        readonly kind: "shape";
+        readonly polygons: readonly (readonly Point[])[];
+      }
+    | /** A field with round corners. */ (Box & {
+        readonly kind: "field";
+        readonly radius: number;
+        readonly line?: Line;
+      })
+    /** `x` and `y`: the top left of the line of text. */
+    | {
+        readonly kind: "text";
+        readonly text: string;
+        readonly font: ChartFont;
+        readonly x: number;
+        readonly y: number;
+        readonly width: number;
+      }
+  );
 
-/** AddText: a point in mm becomes the top left of the text, on whole pixels. */
-export function textItem(
-  view: View,
-  matrix: Matrix,
-  at: Point3,
-  text: string,
-  font: ChartFont,
-  color: Rgb,
-  what: string,
-): FlatItem {
-  const pixel = toTextPixels(view, matrix, at.x, at.y, at.z);
-  const width = textWidth(font, text);
-  return { kind: "text", what, color, text, font, x: Math.ceil(pixel.x), y: Math.floor(pixel.y), width };
-}
+type Look = {
+  readonly what: string;
+  readonly color: Rgb;
+  /** 1 where nothing is said. */
+  readonly opacity?: number;
+  /** An edge in the color of the ground, so that it can be read over teeth and roots. */
+  readonly halo?: { readonly color: Rgb; readonly width: number } | undefined;
+};
+type Box = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+type Line = { readonly color: Rgb; readonly width: number; readonly opacity: number };
 
 /** AddLineList: each pair of points becomes a bar `width` mm wide. */
 export function linesItem(
@@ -99,26 +97,6 @@ function along(from: Point3, to: Point3, part: number): Point3 {
     y: from.y + (to.y - from.y) * part,
     z: from.z + (to.z - from.z) * part,
   };
-}
-
-/** In mm; `bottom` is the lower edge. */
-export type Field = {
-  readonly left: number;
-  readonly bottom: number;
-  readonly width: number;
-  readonly height: number;
-};
-
-/** AddRectangle. */
-export function fieldItem(view: View, matrix: Matrix, field: Field, color: Rgb, what: string): FlatItem[] {
-  const { left, bottom, width, height } = field;
-  const corners = [
-    { x: left, y: bottom + height },
-    { x: left + width, y: bottom + height },
-    { x: left + width, y: bottom },
-    { x: left, y: bottom },
-  ];
-  return shapeItem([corners.map((corner) => toPixels(view, matrix, corner.x, corner.y, 0))], color, what);
 }
 
 /** CreatePolygons: upright rectangles snap to whole pixels, so that they are crisp. One that covers no pixel's middle is left out. */

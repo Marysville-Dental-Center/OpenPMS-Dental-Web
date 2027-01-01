@@ -21,7 +21,7 @@ means decided on that day.
 | 11 | [No saving while offline](#11-saving-while-offline) | Proposed |
 | 12 | [Forms as PDF from the server, lists and labels drawn by the browser; printed by the browser or the server](#paper) | Proposed |
 | 13 | [X-rays: small first, then every pixel](#13-x-rays) | Proposed |
-| 14 | [Tooth chart with the same models](#14-tooth-chart) | Proposed |
+| 14 | [Tooth chart with the same models, looking like real teeth](#14-tooth-chart) | Owner |
 | 15 | [Appointment book from page elements](#15-appointment-book) | Proposed |
 | 16 | [Setup pages from descriptions](#16-setup-pages) | Proposed |
 | 17 | [Beside the Windows app, the front desk first](#17-how-it-comes-into-use) | Owner |
@@ -104,7 +104,7 @@ Few, widely used, looked after, and with licenses that fit. Versions are those o
 | Icons | Our own drawings, lines in a square of 18 (`web/src/ui/icons.data.ts`) | | About fifty are needed, in one hand with the theme; an image library has thousands | Lucide, ISC; Fluent UI System Icons, MIT: the pictures of the Windows app |
 | Dates | Days without a time: a few functions of our own (`web/src/ui/dates.ts`). Times: Temporal with its polyfill, when the first page needs it (not in use yet) | 1.0, MIT | Right with time zones; becomes part of the browser | date-fns, Luxon |
 | The practice's clock in the web server | jiff, with the system's own list of time zones (tzdata) | 1.1, MIT or Unlicense | The API says its own time in UTC and names the practice's zone, and the web server writes times into X-rays and days on papers. Right with the change of clocks; looked after by the author of Rust's own library for patterns | chrono with chrono-tz, MIT: brings its own list, which is as old as the program |
-| Tooth chart | WebGL2 of our own (`web/src/ui/tooth-chart`), no library | | One still picture of 32 teeth under fixed light: little is needed, and it comes out as in the Windows app | three.js 0.188, MIT: not needed for it. Babylon.js |
+| Tooth chart | WebGL2 of our own (`web/src/ui/tooth-chart`), no library | | One still picture of 32 teeth under fixed light: little is needed | three.js 0.188, MIT: not needed for it. Babylon.js |
 | PDF on screen | PDF.js | 6.5, Apache-2.0 | The same viewer in every browser, no download bar | The browser's own |
 | Tests | Vitest, Testing Library, Playwright, axe-core, MSW | 5.1, 16.3, 1.66, 4.14 (MPL-2.0), 3.0 | Each the usual one for its job | |
 | Checks of style | Biome | 2.6, MIT or Apache-2.0 | One fast tool | ESLint with Prettier |
@@ -254,9 +254,21 @@ Chosen: the first three, by computer and kind of paper. What is left without a g
 
 ## 14. Tooth chart
 
+**Owner, 2027-01-01:** *"Webapp tooth chart looks out dated. Improve it. Make it look realistic. It doesn't need to match the windows app"*. Gums around the necks
+were tried and shown; the owner chose them from two pictures, and on the same day decided: *"remove the gum in the tooth chart for the webapp"*. So:
+
+- **The same:** what is drawn on which tooth, in the practice's color; the places of teeth and numbers; what a click means.
+- **No gums**, nowhere in the web app's chart, and no switch for them. The roots stand free, with a clear line and a soft shade at the neck.
+- **Its own:** the look. The models are refined, enamel, root, ceramic and metal are reckoned in the browser, and the numbers stand in the app's font. Nothing for it is
+  downloaded: no pictures, no library.
+- **No mark is added for planned, completed or existing.** Their colors say it, as the practice has chosen them, and the words of a tooth come by resting the mouse, by a long press
+  and with the keyboard. Red beside green is hard to tell apart for who sees these two alike: another color can be chosen in the practice's settings.
+
+How the ways were weighed before:
+
 | Option | For | Against | Changing later |
 |---|---|---|---|
-| **The Windows app's models, drawn with WebGL** | Looks the same (spike 6); prints from the screen | Needs WebGL | Medium: the rules of what is colored are apart |
+| **The Windows app's models, drawn with WebGL** | The teeth and surfaces that staff know (spike 6); prints from the screen | Needs WebGL | Medium: the rules of what is colored are apart |
 | Flat drawing in SVG | Fast, easy to read out, prints well | Another look | A list in words takes its place where nothing can be drawn |
 | Pictures made on the server | The same everywhere | Each click waits for the server | |
 
@@ -502,6 +514,7 @@ Of 2027-01-01:
 | While somebody writes a commlog, it is saved by itself every ten seconds. If no answer comes, may the page send the same save once more by itself? | *"Yes, send it again (Recommended)"* | It goes as the very same, with its key, so that the API does it once. Every other save in doubt waits for a person |
 | Should Lock ask for the password on a computer that signs in with the Windows account? | *"No, one click is fine"* | As it is: Lock hides the page, and one click with the Windows account opens it again |
 | May daycare be left out of the web app? | *"Yes, and remove it from Windows too"* | [23](#23-the-rarely-used-areas) |
+| The tooth chart with gums, or the teeth alone? | *"With gums (Recommended)"*, and later that day: *"remove the gum in the tooth chart for the webapp"* | The teeth alone: [14](#14-tooth-chart) |
 
 ## Open questions for the owner
 

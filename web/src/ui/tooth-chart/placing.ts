@@ -2,7 +2,7 @@
 // Derived from Open Dental and the Windows program: the movements in SparksToothChart/Wpf3D/ToothSceneBuilder.cs (see NOTICE).
 
 import type { ArrangedTooth } from "./arrange";
-import { inOrder, type Matrix, shift, turnX, turnY, turnZ } from "./matrix";
+import { inOrder, type Matrix, shift, stretch, turnX, turnY, turnZ, unmoved } from "./matrix";
 import { cornerPoint, type GroupName, type Models } from "./models";
 import { facialY, isFront, isRightSide, isUpper, occlusalY, shapeOf, type ToothId, xOf } from "./teeth";
 
@@ -28,9 +28,15 @@ export function facialRow(id: ToothId, isOrtho: boolean): number {
   return facialY(id) + (isUpper(id) ? -closer : closer);
 }
 
+/** How the two outer rows stand. `isFromTongue`: seen from the other side and mirrored, so that each tooth keeps its place and mesial its side. */
+export type Rows = { readonly isOrtho: boolean; readonly isFromTongue: boolean };
+
+const toTongue = stretch(1, 1, -1);
+
 /** GetFacialWorld: from the model to its place in the row seen from the cheek. */
-export function facialPlace(tooth: ArrangedTooth, isOrtho: boolean): Matrix {
-  return inOrder(ownTurn(tooth), ownShift(tooth), shift(xOf(tooth.id), facialRow(tooth.id, isOrtho), 0));
+export function facialPlace(tooth: ArrangedTooth, { isOrtho, isFromTongue }: Rows): Matrix {
+  const side = isFromTongue ? toTongue : unmoved;
+  return inOrder(ownTurn(tooth), ownShift(tooth), side, shift(xOf(tooth.id), facialRow(tooth.id, isOrtho), 0));
 }
 
 /** GetOcclusalRotation: the chewing side is turned to the front, but not quite, so that the tooth is seen a little from the side. */
@@ -91,7 +97,7 @@ function bracketOnModel(models: Models, id: ToothId): { readonly y: number; read
 }
 
 /** GetBracketWorld: the bracket goes along with all movements of its tooth. */
-export function bracketPlace(tooth: ArrangedTooth, models: Models, isOrtho: boolean): Matrix {
+export function bracketPlace(tooth: ArrangedTooth, models: Models, rows: Rows): Matrix {
   const { y, z } = bracketOnModel(models, tooth.id);
-  return inOrder(shift(0, y, z), facialPlace(tooth, isOrtho));
+  return inOrder(shift(0, y, z), facialPlace(tooth, rows));
 }

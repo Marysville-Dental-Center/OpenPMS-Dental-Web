@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { arrangeTeeth } from "./arrange";
+import { arrangeTeeth, readColor } from "./arrange";
 import type { ChartContent, Treatment } from "./content";
-import { materialOf } from "./light";
 import { buildScene, type Scene } from "./scene";
-import { type ToothId, teethInDrawingOrder } from "./teeth";
+import { type ToothId, teethInDrawingOrder, xOf } from "./teeth";
 import { testModels } from "./testModels";
-import { fillingsAndCanals, likeWindowsPicture, mixedTeeth, mouths, selectedInWindowsPicture } from "./try/mouths";
+import { fillingsAndCanals, mixedTeeth, mouths } from "./try/mouths";
 import { viewOf } from "./view";
 
 type Options = {
@@ -14,16 +13,19 @@ type Options = {
   readonly before?: Scene;
   readonly width?: number;
   readonly height?: number;
+  readonly density?: number;
   readonly focused?: ToothId;
+  readonly isFromTongue?: boolean;
 };
 
 function sceneOf(content: ChartContent, options: Options = {}): Scene {
   const input = {
     content,
     teeth: arrangeTeeth(content),
-    view: viewOf(options.width ?? 410, options.height ?? 307),
+    view: viewOf(options.width ?? 410, options.height ?? 307, options.density),
     selected: new Set(options.selected),
     focused: options.focused ?? null,
+    isFromTongue: options.isFromTongue ?? false,
   };
   return buildScene(input, testModels, options.before ?? null);
 }
@@ -66,38 +68,35 @@ test("another size builds all teeth anew", () => {
   expect(sceneOf({}, { before, width: 820, height: 614 }).rebuilt).toHaveLength(52);
 });
 
-test("lines and numbers lie over each other in the order of the Windows program", () => {
+test("lines and numbers lie over each other in this order, and what is in a tooth under them", () => {
   const color = "#c60000";
-  const names = flatNames(
-    sceneOf(
-      {
-        treatments: [
-          { kind: "buildup", tooth: "3", color },
-          { kind: "rootCanal", tooth: "3", color },
-          { kind: "extraction", tooth: "3", color },
-          { kind: "sealant", tooth: "3", color },
-          { kind: "watch", tooth: "3", color },
-          { kind: "text", tooth: "4", text: "abc", color },
-        ],
-        drawings: [
-          {
-            color,
-            points: [
-              { x: 1, y: 1 },
-              { x: 9, y: 9 },
-            ],
-          },
-        ],
-        labels: [{ text: "note", color, at: { x: 5, y: 5 } }],
-      },
-      { selected: ["1"] },
-    ),
+  const scene = sceneOf(
+    {
+      treatments: [
+        { kind: "buildup", tooth: "3", color },
+        { kind: "rootCanal", tooth: "3", color },
+        { kind: "extraction", tooth: "3", color },
+        { kind: "sealant", tooth: "3", color },
+        { kind: "watch", tooth: "3", color },
+        { kind: "text", tooth: "4", text: "abc", color },
+      ],
+      drawings: [
+        {
+          color,
+          points: [
+            { x: 1, y: 1 },
+            { x: 9, y: 9 },
+          ],
+        },
+      ],
+      labels: [{ text: "note", color, at: { x: 5, y: 5 } }],
+    },
+    { selected: ["1"] },
   );
+  const names = flatNames(scene);
   const firsts = [...new Set(names)].filter((name) => !/^number (?!1$)/.test(name));
   expect(firsts).toEqual([
     "big X of 3",
-    "root canal of 3",
-    "build-up of 3",
     "sealant of 3",
     "watch of 3",
     "text of 4",
@@ -107,38 +106,83 @@ test("lines and numbers lie over each other in the order of the Windows program"
     "number 1",
     "label 0",
   ]);
+  expect(new Set(scene.canals.map((canal) => canal.what))).toEqual(new Set(["root canal of 3"]));
+  expect(scene.posts.map((post) => post.what)).toEqual(["build-up of 3"]);
+  expect(scene.under.map((item) => item.what)).toEqual(["column of 1"]);
 });
 
-test("numbers, fields and the middle line stand where the picture of the Windows program has them", () => {
-  // Read from docs/screenshots/tooth-chart.png of its repository, 926 by 858 pixels.
-  const scene = sceneOf(likeWindowsPicture, { selected: selectedInWindowsPicture, width: 926, height: 858 });
-  const corners = (what: string) => {
-    const item = scene.flat.find((one) => one.what === what);
-    const points = item?.kind === "shape" ? item.polygons.flat() : [];
-    const across = points.map((point) => point.x);
-    const down = points.map((point) => point.y);
-    return [Math.min(...across), Math.min(...down), Math.max(...across), Math.max(...down)];
-  };
-  expect(corners("field of 3")).toEqual([162, 407, 174, 424]);
-  expect(corners("field of 19")).toEqual([711, 435, 736, 452]);
-  expect(corners("center line")).toEqual([0, 428, 926, 431]);
+test("numbers stand in the middle of their columns, near the line, and large enough to be read", () => {
+  for (const [width, density] of [
+    [272, 1],
+    [336, 1],
+    [672, 2],
+    [1280, 1],
+  ] as const) {
+    const scene = sceneOf({ teeth: [{ kind: "primary", tooth: "4" }] }, { width, height: width * 0.75, density });
+    const view = viewOf(width, width * 0.75, density);
+    const inCss = view.scale / density;
+    const numbers = scene.flat.flatMap((item) => (item.kind === "text" ? [item] : []));
+    for (const [tooth, isPermanent] of [
+      ["3", true],
+      ["25", true],
+      ["A", false],
+    ] as const) {
+      const number = numbers.find((item) => item.what === `number ${tooth}`);
+      if (!number) throw new Error(`no number ${tooth}`);
+      const middle = (number.x + number.width / 2 - width / 2) / view.scale;
+      const shift = tooth === "A" ? -0.5 : tooth === "3" ? -1 : 0;
+      expect(Math.abs(middle - xOf(tooth) - shift), tooth).toBeLessThan(0.05);
+      // A click is for a primary tooth further out than 5.1 mm (selecting.ts).
+      const line =
+        Math.abs(number.y + number.font.ascent - (0.71 * number.font.size) / 2 - view.height / 2) / view.scale;
+      if (isPermanent) expect(line, tooth).toBeLessThan(4.4);
+      else expect(line, tooth).toBeGreaterThan(5.1);
+      expect(number.font.size / density, `${tooth} at ${width}`).toBeGreaterThanOrEqual(11);
+      // 25 and 26 stand in columns of 5 mm.
+      if (tooth === "25") expect(number.width / density).toBeLessThan(4.5 * inCss);
+    }
+  }
 });
 
-test("what shines how much", () => {
-  const scene = sceneOf({ treatments: [{ kind: "crown", tooth: "3", color: "#c60000" }] });
-  const shine = (tooth: ToothId, group: string) =>
-    scene.solid.find((item) => item.tooth === tooth && item.group === group)?.shine;
-  expect([shine("3", "enamel"), shine("3", "root"), shine("2", "enamel"), shine("2", "root")]).toEqual([
-    1, 0.1, 0.4, 0.1,
-  ]);
-  // Light from the front gives back the whole color: 0.4 without a lamp and 0.6 from it.
-  const { ambient, diffuse } = materialOf({ r: 250, g: 0, b: 0 }, 0.4, true);
-  expect(ambient[0] + diffuse[0]).toBeCloseTo(250 / 255, 2);
-  expect(materialOf({ r: 198, g: 0, b: 0 }, 1, false)).toEqual({
-    ambient: [198 / 255, 0, 0],
-    diffuse: [0, 0, 0],
-    specular: 0,
+test("what each part is made of, and where a border is seen", () => {
+  const scene = sceneOf({
+    treatments: [
+      { kind: "crown", tooth: "3", color: "#c60000" },
+      { kind: "filling", tooth: "2", surfaces: "MO", color: "#c60000" },
+      { kind: "rootCanal", tooth: "2", color: "#c60000" },
+      { kind: "sealant", tooth: "5", color: "#c60000" },
+    ],
   });
+  const part = (tooth: ToothId, group: string) => {
+    const item = scene.solid.find((one) => one.tooth === tooth && one.group === group);
+    const next = testModels.shapes.get(tooth)?.groups.find((one) => one.name === group)?.next ?? [];
+    return { ...item, seen: next.filter((_, place) => item?.borders[place] !== 0) };
+  };
+  expect([part("3", "enamel").material, part("3", "root").material]).toEqual(["ceramic", "root"]);
+  expect([part("2", "M").material, part("2", "B").material]).toEqual(["filling", "enamel"]);
+  expect([part("2", "root").isGlass, part("3", "root").isGlass]).toEqual([true, false]);
+  expect([part("5", "O").film, part("2", "O").film]).toEqual([readColor("#c60000"), null]);
+  // A filling on M and O is one piece, and a crown ends at the root.
+  expect(part("2", "O").seen).toContain("enamel");
+  expect(part("2", "O").seen).not.toContain("M");
+  expect(part("3", "enamel").seen).toEqual(["root"]);
+});
+
+test("from the tongue each tooth keeps its place, the chewing side stays, and what was drawn by hand is left out", () => {
+  const [front, back] = [false, true].map((isFromTongue) => sceneOf(fillingsAndCanals.content, { isFromTongue }));
+  if (!front || !back) throw new Error("no scene");
+  const itemsOf = (scene: Scene, what: string) => scene.solid.filter((item) => item.what === what);
+  for (const [index, item] of itemsOf(back, "3 facial").entries()) {
+    const other = itemsOf(front, "3 facial")[index]?.matrix;
+    // Mesial stays toward the middle: only near and far are exchanged.
+    expect([item.matrix.xx, item.matrix.tx, item.matrix.ty]).toEqual([other?.xx, other?.tx, other?.ty]);
+    expect(item.matrix.zz).toBe(-(other?.zz ?? 0));
+  }
+  expect(itemsOf(back, "3 occlusal")).toEqual(itemsOf(front, "3 occlusal"));
+  expect(back.canals.map(({ what }) => what)).toEqual(front.canals.map(({ what }) => what));
+  expect(flatNames(front)).toEqual(expect.arrayContaining(["drawing 0", "label 0", "watch of 15"]));
+  expect(flatNames(back)).toContain("watch of 15");
+  expect(flatNames(back).filter((name) => /^(drawing|label)/.test(name))).toEqual([]);
 });
 
 test("a space maintainer spans the empty places side by side, and never a tooth", () => {
@@ -190,7 +234,7 @@ test("all made-up mouths can be built, in all sizes", () => {
     ] as const) {
       const scene = sceneOf(content, { width, height });
       const numbers = scene.flat.flatMap((item) =>
-        item.kind === "text" ? { x: item.x, y: item.y } : item.polygons.flat(),
+        item.kind === "shape" ? item.polygons.flat() : { x: item.x, y: item.y },
       );
       expect(JSON.stringify(numbers), name).not.toContain("null"); // what NaN and infinity become
     }

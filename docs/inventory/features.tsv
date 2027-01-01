@@ -16,3 +16,5 @@ A rule of decision support can lose one condition without being deleted	2027-01-
 The rules that hold for a patient now can be read at any time	2027-01-01	pages/decision-support.md#differs-from-the-windows-on-purpose	decision-support	-	yes
 Screenings of patients begin without the findings of the one before	2027-01-01	pages/public-health.md#differs-from-the-windows-on-purpose	public-health	-	yes
 The notes of an evaluation	2027-01-01	pages/dental-school.md#differs-from-the-windows-on-purpose	dental-school	-	yes
+The teeth seen from the tongue's side	2026-12-31	pages/chart.md	tooth-chart	FormToothChartingBig	yes
+The tooth chart tilted, turned and made larger	2026-12-31	pages/chart.md	tooth-chart	FormToothChartingBig	-

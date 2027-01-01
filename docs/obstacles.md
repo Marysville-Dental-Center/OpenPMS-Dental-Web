@@ -232,7 +232,8 @@ It is open all day, on large screens, and every stutter is felt.
 
 ## 12. Tooth chart
 
-It is recognized in a second by those who know it. A chart that looks foreign won't be trusted.
+It is recognized in a second by those who know it. A chart on which teeth, numbers or colors stand elsewhere won't be trusted. Its look is its own since 2027-01-01
+([decisions](decisions.md#14-tooth-chart)); what stands where isn't.
 
 **Noticed early by:** spike 6; pictures of 30 made-up mouths from both apps side by side, judged by a dentist.
 

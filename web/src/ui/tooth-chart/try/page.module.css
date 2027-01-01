@@ -8,8 +8,3 @@
   font-family: sans-serif;
   font-size: 13px;
 }
-
-/* The picture of the Windows program has other sides than the chart usually has. */
-.picture section > div:first-child {
-  aspect-ratio: 926 / 858;
-}
