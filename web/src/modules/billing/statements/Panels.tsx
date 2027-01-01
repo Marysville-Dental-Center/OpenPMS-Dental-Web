@@ -6,7 +6,7 @@ import type { Schemas } from "../../../api/types";
 import { useApi } from "../../../app/data";
 import { useTell } from "../../../app/notice";
 import { useSidePanel, useUnsaved } from "../../../app/panel";
-import { isInDoubt, useSave } from "../../../app/saving";
+import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { Card, Facts } from "../../../ui/Card";
@@ -23,13 +23,10 @@ import { PrintBatch } from "./PrintBatch";
 import * as rules from "./run";
 import { goesOn, useRun } from "./useRun";
 
-const notKnown =
-  "No answer came, so it isn't known what was sent. Look again asks for the same once more: nothing goes out twice.";
-
 /** Starts at once, and stays until it is closed. The run goes on without it. */
 export function Sending({ rows, onDone }: { rows: readonly Row[]; onDone: () => void }) {
   const { close } = useSidePanel();
-  const { save } = useSave("sendStatements");
+  const { save } = useSave("sendStatements", { record: "the statements" });
   const { run, follow, stop } = useRun();
   const [ended, setEnded] = useState<readonly rules.Run[]>([]);
   /** What is open: nothing yet, all of it is known, or nobody knows how the part at hand went. */
@@ -45,7 +42,6 @@ export function Sending({ rows, onDone }: { rows: readonly Row[]; onDone: () => 
     try {
       for (let StatementNums = parts[at.current.part]; StatementNums; StatementNums = parts[at.current.part]) {
         if (!at.current.run) {
-          // After a lost answer it goes with the same key, so that the server tells of the same run.
           const started = await save({ Body: { StatementNums: [...StatementNums] } });
           if (!started.ok) throw started.error;
           at.current.run = started.data;
@@ -57,8 +53,9 @@ export function Sending({ rows, onDone }: { rows: readonly Row[]; onDone: () => 
         if (done.State === "Cancelled") break;
       }
     } catch (error) {
-      if (at.current.run || isInDoubt(error)) {
-        setWrong(at.current.run ? `${wordsFor(error)} ${goesOn}` : notKnown);
+      // It began, and only how far it is can't be read.
+      if (at.current.run) {
+        setWrong(`${wordsFor(error)} ${goesOn}`);
         setState("unknown");
         return;
       }

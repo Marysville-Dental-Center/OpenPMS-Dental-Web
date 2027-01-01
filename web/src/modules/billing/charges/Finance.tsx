@@ -8,6 +8,7 @@ import { CheckField, RadioField, TextField } from "../../../ui/Field";
 import { MoneyField } from "../../../ui/MoneyField";
 import styles from "../Billing.module.css";
 import type { Words } from "../lists";
+import type { WrongFields } from "../wrongFields";
 import type { FinanceForm } from "./forms";
 import { firstFinance } from "./forms";
 import { ProviderField, TypesField } from "./parts";
@@ -28,13 +29,19 @@ export function useFinanceForm(words: Words) {
 export function Finance({
   words,
   form,
+  fields,
   onChange,
 }: {
   words: Words;
   form: FinanceForm;
+  fields: WrongFields;
   onChange: (form: FinanceForm) => void;
 }) {
   const set = (more: Partial<FinanceForm>) => onChange({ ...form, ...more });
+  const put = (more: Partial<FinanceForm>, why: string | null) => {
+    fields.note(Object.keys(more)[0] ?? "", why);
+    set(more);
+  };
   const isFinance = form.kind === "Finance";
   const types = words.defs("BillingTypes").map(({ num, name }) => ({ value: num, text: name }));
   const check = (
@@ -51,7 +58,11 @@ export function Finance({
             { value: "Finance", text: "Finance Charge" },
             { value: "Billing", text: "Billing Charge" },
           ]}
-          onChange={(kind) => set({ kind })}
+          onChange={(kind) => {
+            // Each kind has amounts of its own.
+            fields.clear("apr", "atLeast", "onlyIfOver", "amount");
+            set({ kind });
+          }}
         />
         <div className={styles.fields}>
           <DateField label="Date of new charges" value={form.date} onChange={(date) => set({ date })} />
@@ -70,14 +81,14 @@ export function Finance({
                 min={-most}
                 max={most}
                 value={form.atLeast}
-                onChange={(atLeast) => set({ atLeast })}
+                onChange={(atLeast, why) => put({ atLeast }, why)}
               />
               <MoneyField
                 label="Only if over"
                 min={-most}
                 max={most}
                 value={form.onlyIfOver}
-                onChange={(onlyIfOver) => set({ onlyIfOver })}
+                onChange={(onlyIfOver, why) => put({ onlyIfOver }, why)}
               />
             </>
           ) : (
@@ -86,7 +97,7 @@ export function Finance({
               min={-most}
               max={most}
               value={form.amount}
-              onChange={(amount) => set({ amount })}
+              onChange={(amount, why) => put({ amount }, why)}
             />
           )}
           <ProviderField
@@ -120,14 +131,14 @@ export function Finance({
           <DateField
             label="Exclude accounts not billed since"
             value={form.notBilledSince}
-            onChange={(notBilledSince) => set({ notBilledSince })}
+            onChange={(notBilledSince, why) => put({ notBilledSince }, why)}
           />
           <MoneyField
             label="Exclude if balance is less than"
             min={-most}
             max={most}
             value={form.lessThan}
-            onChange={(lessThan) => set({ lessThan })}
+            onChange={(lessThan, why) => put({ lessThan }, why)}
           />
         </div>
         <div className={styles.checks}>

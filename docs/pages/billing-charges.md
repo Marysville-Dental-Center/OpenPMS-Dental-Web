@@ -27,6 +27,7 @@ Charges for many accounts at once, each kind with its run. The windows are `Form
 |---|---|
 | Open the page | Aging runs first, unless it was done today. Until it is over, and when it failed, nothing can be run |
 | Run | The page checks the fields, then asks with the settings of the run |
+| A field that can't be read | Nothing runs, and no amounts are changed: an empty field means no limit, or everybody. A billing charge needs its amount |
 | Charged less than 25 days ago, a very low APR | The server asks |
 | Undo | Asks with the day. A charge with a payment or on a payment plan stays, and its patient is listed |
 | Go On | Makes the charges that are missing, with the settings of the first run. Nobody is charged twice |

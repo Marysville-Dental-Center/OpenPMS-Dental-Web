@@ -20,6 +20,7 @@ import styles from "../Billing.module.css";
 import { Table } from "../eras/EraClaimDetails";
 import type { Words } from "../lists";
 import { useGo, wordsFor } from "../parts";
+import { fixFirst, useWrongFields } from "../wrongFields";
 import { prefOfStored, type Stored } from "./billingDefaults";
 import { Defaults } from "./Defaults";
 import * as rules from "./options";
@@ -60,6 +61,7 @@ function Choices({ words, lists }: { words: Words; lists: Lists }) {
   const tell = useTell();
   const { open } = useSidePanel();
   const { run, follow, stop } = useRun();
+  const fields = useWrongFields();
 
   /** Another clinic has other defaults. What was chosen of the days and of who stands together stays. */
   const choose = (clinics: readonly number[]) => {
@@ -74,8 +76,8 @@ function Choices({ words, lists }: { words: Words; lists: Lists }) {
   const create = async () => {
     const found = rules.faultOf(options);
     setFault(found);
-    setWrong(null);
-    if (found) return;
+    setWrong(fields.isAny() ? fixFirst : null);
+    if (found || fields.isAny()) return;
     setCreating(true);
     let isRunning = false;
     try {
@@ -204,7 +206,10 @@ function Choices({ words, lists }: { words: Words; lists: Lists }) {
               label="Not billed since"
               hint="Empty: today"
               value={options.notBilledSince}
-              onChange={(notBilledSince) => set({ notBilledSince })}
+              onChange={(notBilledSince, why) => {
+                fields.note("notBilledSince", why);
+                set({ notBilledSince });
+              }}
             />
             <TextField
               label="Exclude if Balance is less than"
@@ -265,20 +270,29 @@ function Choices({ words, lists }: { words: Words; lists: Lists }) {
             label="Days"
             value={chosenDays === null ? all : String(chosenDays ?? "")}
             segments={days}
-            onChange={(value) => setOptions(rules.lastDays(options, today, value === all ? null : Number(value)))}
+            onChange={(value) => {
+              fields.clear("from", "to");
+              setOptions(rules.lastDays(options, today, value === all ? null : Number(value)));
+            }}
           />
           <div className={styles.fields}>
             <DateField
               label="Start Date"
               value={options.from}
               readOnly={options.sinceZero}
-              onChange={(from) => set({ from })}
+              onChange={(from, why) => {
+                fields.note("from", why);
+                set({ from });
+              }}
             />
             <DateField
               label="End Date"
               value={options.to}
               readOnly={options.sinceZero}
-              onChange={(to) => set({ to })}
+              onChange={(to, why) => {
+                fields.note("to", why);
+                set({ to });
+              }}
             />
           </div>
           {family("intermingled", "Intermingle family members")}

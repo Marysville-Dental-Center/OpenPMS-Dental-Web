@@ -2,6 +2,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { Refusal } from "../made-up/billing.mjs";
 import { open } from "../testing";
 
 giveSizes();
@@ -39,7 +40,7 @@ test("one button sends all that wait, and afterwards it says what went, what did
   await waitFor(() => expect(screen.queryByText("Blank, Otto")).toBeNull());
 });
 
-test("an answer that is lost is no result: the marks stay, and the same send is asked for again", async () => {
+test("an answer that is lost is no result: the very same send goes again", async () => {
   let tries = 0;
   const { of } = open("/billing/statements", {
     has,
@@ -54,14 +55,35 @@ test("an answer that is lost is no result: the marks stay, and the same send is 
   press("Send 1 statement");
   press("Send", await dialog());
   const panel = await screen.findByRole("complementary", { name: "1 statement" });
-  await within(panel).findByText(/No answer came, so it isn't known what was sent/);
+  await screen.findByText(/No answer came, so the statements may be sent already/);
   expect(within(panel).queryByText(/0 sent/)).toBeNull();
-  screen.getByRole("button", { name: "Send 1 statement" });
-  press("Look again", panel);
+  press("Send again", await dialog());
   await within(panel).findByText(/\d+ sent, \d+ to print/);
   const keys = of("POST /workflow/statements/Send").map(({ headers }) => headers.get("Idempotency-Key"));
   expect(keys).toHaveLength(2);
   expect(keys[1]).toBe(keys[0]);
+});
+
+test("a send that began and can't be followed is looked at again, not sent again", async () => {
+  let isAway = true;
+  const { of } = open("/billing/statements", {
+    has,
+    instead: ({ name }) => {
+      if (isAway && name.startsWith("GET /workflow/statementruns/")) throw new Refusal(503, "unavailable", "Away");
+      return undefined;
+    },
+  });
+  await list();
+  mark("Demo, Jon");
+  press("Send 1 statement");
+  press("Send", await dialog());
+  const panel = await screen.findByRole("complementary", { name: "1 statement" });
+  await within(panel).findByText(/The run goes on/, {}, { timeout: 8_000 });
+  expect(within(panel).queryByText(/0 sent/)).toBeNull();
+  isAway = false;
+  press("Look again", panel);
+  await within(panel).findByText(/\d+ sent, \d+ to print/, {}, { timeout: 8_000 });
+  expect(of("POST /workflow/statements/Send")).toHaveLength(1);
 });
 
 test("a print batch says when it was made in the practice's time", async () => {
@@ -146,6 +168,18 @@ test("a list is made with the practice's defaults, and the new email statements 
   });
   press("Not now", await dialog());
   await screen.findByText("Trial, Nora");
+});
+
+test("a mistyped date of Billing Options makes no list: empty would be the whole history", async () => {
+  const { of } = open("/billing/statements?view=options", { has });
+  const from = await screen.findByLabelText("Start Date");
+  fireEvent.change(from, { target: { value: "13/45/2026" } });
+  press("Create List");
+  await screen.findByText("Please fix data entry errors first.");
+  expect(of("POST /workflow/statements/Create")).toHaveLength(0);
+  fireEvent.click(screen.getByRole("radio", { name: "90" }));
+  press("Create List");
+  await waitFor(() => expect(of("POST /workflow/statements/Create")).toHaveLength(1));
 });
 
 test("when no account fits, the choices stay", async () => {

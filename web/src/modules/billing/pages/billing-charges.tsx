@@ -21,10 +21,11 @@ import { LastRun } from "../charges/parts";
 import { Repeating } from "../charges/Repeating";
 import { RunCard } from "../charges/RunCard";
 import { isLate, nameOf, type Run, stoppedRuns } from "../charges/run";
-import { maybeDeleted, useChargeRun } from "../charges/useChargeRun";
+import { useChargeRun } from "../charges/useChargeRun";
 import { useWords, type Words } from "../lists";
 import { Trouble } from "../parts";
 import { useAging } from "../useAging";
+import { fixFirst, useWrongFields } from "../wrongFields";
 
 export default function BillingCharges() {
   const { words, error, refetch } = useWords();
@@ -36,6 +37,7 @@ export default function BillingCharges() {
 
 type View = "finance" | "late" | "repeating";
 const alertsAsked = { Query: { Kind: "NeedsPerson" as const, ForCaller: true, Limit: 1000 } };
+const undoing = { record: "the charges", words: { done: "undone", again: "Undo again" } };
 const noAdjustmentType = (kind: string) =>
   `No ${kind} charge adjustment type has been set. Go to Setup, Preferences, Account - General, Adjustments to fix this.`;
 
@@ -53,6 +55,7 @@ function Charges({ words }: { words: Words }) {
 
   const [finance, setFinance] = useFinanceForm(words);
   const [late, setLate] = useLateForm(words);
+  const fields = useWrongFields();
   const [runsAging, setRunsAging] = useState(() => words.isOn("RepeatingChargesRunAging"));
   const aging = useAging(() => {}, { isOn: view !== "repeating" && !setupOff.needs });
   const charge = useChargeRun();
@@ -77,9 +80,9 @@ function Charges({ words }: { words: Words }) {
   const [waiting] = stoppedRuns(alerts.data?.data.Items ?? []).filter((num) => num !== shown);
 
   const runFinance = useSave("runFinanceCharges", { hasOwnRule: true }).save;
-  const undoFinance = useSave("undoFinanceCharges").save;
+  const undoFinance = useSave("undoFinanceCharges", undoing).save;
   const runLate = useSave("runLateCharges", { hasOwnRule: true }).save;
-  const undoLate = useSave("undoLateCharges").save;
+  const undoLate = useSave("undoLateCharges", undoing).save;
   const runRepeating = useSave("runRepeatingCharges", { hasOwnRule: true }).save;
   const [wrong, setWrong] = useState<string | null>(null);
   const mayBeLater = words.isOn("FutureTransDatesAllowed");
@@ -99,6 +102,7 @@ function Charges({ words }: { words: Words }) {
       });
       return;
     }
+    if (fields.isAny()) return setWrong(fixFirst);
     const fault =
       view === "late" ? forms.lateFault(late, today, mayBeLater) : forms.financeFault(finance, today, mayBeLater);
     if (fault) return setWrong(fault);
@@ -135,7 +139,7 @@ function Charges({ words }: { words: Words }) {
       return kind === "Late"
         ? undoLate({ Body: { ChargeDate: day } })
         : undoFinance({ Body: { Kind: kind, ChargeDate: day } });
-    }, maybeDeleted);
+    });
   const undoRun = (run: Run) =>
     void undo(isLate(run) ? "Late" : (run.Kind ?? "Finance"), run.ChargeDate ?? "", nameOf(run));
   const goOn = (run: Run) =>
@@ -184,6 +188,7 @@ function Charges({ words }: { words: Words }) {
             ...(hasRepeating ? [{ value: "repeating" as const, text: "Repeating Charges" }] : []),
           ]}
           onChange={(next: View) => {
+            fields.clear();
             setWrong(null);
             setAddress({ view: next === "repeating" ? next : undefined });
           }}
@@ -213,9 +218,9 @@ function Charges({ words }: { words: Words }) {
       ) : (
         <div className={styles.sides}>
           {view === "late" ? (
-            <Late words={words} form={late} onChange={setLate} />
+            <Late words={words} form={late} fields={fields} onChange={setLate} />
           ) : (
-            <Finance words={words} form={finance} onChange={setFinance} />
+            <Finance words={words} form={finance} fields={fields} onChange={setFinance} />
           )}
           <LastRun
             day={day}

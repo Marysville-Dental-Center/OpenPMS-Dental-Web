@@ -23,6 +23,7 @@ Saved cards and bank accounts that are due, their charging, and what was charged
 
 | To do | Rule |
 |---|---|
+| A mistyped date in the filter | Nothing is charged until it is right or blank: the list would go by another date than the one that stands there |
 | Charge | The button says how many marked cards and how much. The steps are below |
 | Stop | After the card at which it is. Cards not reached are not charged |
 | Settle one in doubt | It was charged, with the processor's transaction number; or it was not |

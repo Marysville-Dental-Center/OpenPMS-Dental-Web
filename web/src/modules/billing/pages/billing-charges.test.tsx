@@ -70,11 +70,14 @@ test("without an answer nobody starts it a second time from here", async () => {
   expect(of(finance)).toHaveLength(1);
 });
 
-test("an undo whose answer is lost says so of the undo, without the card of an earlier run", async () => {
+test("an undo whose answer is lost goes again as the very same", async () => {
+  let tries = 0;
   const { of } = open("/billing/charges", {
     has,
     instead: ({ name }) => {
-      if (name === `${finance}/Undo`) throw new TypeError("lost");
+      if (name !== `${finance}/Undo` || tries > 0) return undefined;
+      tries += 1;
+      throw new TypeError("lost");
     },
   });
   await ready();
@@ -83,9 +86,12 @@ test("an undo whose answer is lost says so of the undo, without the card of an e
   await screen.findByText("Charges made: 14, $96.40.", {}, slow);
   press("Undo finance charges");
   await answer(/Undo all finance charges/, "Undo");
-  await screen.findByText(/No answer came, so the charges may be being deleted now/);
+  await screen.findByText(/No answer came, so the charges may be undone already/);
+  press("Undo again", await screen.findByRole("dialog"));
+  await screen.findByText("Charges deleted: 13.", {}, slow);
   expect(screen.queryByText("Charges made: 14, $96.40.")).toBeNull();
-  expect(of(`${finance}/Undo`)).toHaveLength(1);
+  const keys = of(`${finance}/Undo`).map(({ headers }) => headers.get("Idempotency-Key"));
+  expect(keys).toEqual([keys[0], keys[0]]);
 });
 
 test("Show Features: late charges stand in place of finance charges, and repeating charges can be hidden", async () => {
@@ -127,6 +133,37 @@ test("late charges that can't run say why, and ask nothing", async () => {
   await screen.findByText("The maximum charge must be greater than or equal to the minimum charge.");
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(of(late)).toHaveLength(0);
+});
+
+test("a mistyped limit or date runs nothing, and a billing charge needs its amount", async () => {
+  const { of } = open("/billing/charges", { has });
+  await ready();
+  for (const name of ["Exclude if balance is less than", "Exclude accounts not billed since", "Charge at least"]) {
+    const field = screen.getByLabelText(name);
+    fireEvent.change(field, { target: { value: "1x" } });
+    press("Run");
+    await screen.findByText("Please fix data entry errors first.");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.change(field, { target: { value: "" } });
+  }
+  fireEvent.click(screen.getByRole("radio", { name: "Billing Charge" }));
+  const amount = screen.getAllByLabelText("Billing Charge").find((one) => one.getAttribute("type") !== "radio");
+  fireEvent.change(amount as HTMLElement, { target: { value: "" } });
+  press("Run");
+  await screen.findByText("Please enter the amount of the billing charge.");
+  expect(of(finance)).toHaveLength(0);
+});
+
+test("a mistyped start date changes no amounts: blank means everybody", async () => {
+  const { of } = open("/billing/charges?view=repeating", { has });
+  await ready();
+  fireEvent.change(screen.getByLabelText("Procedure Code"), { target: { value: "EX003" } });
+  fireEvent.change(screen.getByLabelText("Current Charge Amount"), { target: { value: "32" } });
+  fireEvent.change(screen.getByLabelText("New Charge Amount"), { target: { value: "34" } });
+  fireEvent.change(screen.getByLabelText("Start Date"), { target: { value: "13/45/2026" } });
+  press("Update");
+  await screen.findByText("Please fix data entry errors first.");
+  expect(of("POST /repeatcharges/ChangeAmounts")).toHaveLength(0);
 });
 
 test("repeating charges run, and many amounts are changed only after one sees whose", async () => {

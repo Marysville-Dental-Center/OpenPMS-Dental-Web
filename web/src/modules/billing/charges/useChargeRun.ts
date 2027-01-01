@@ -20,8 +20,6 @@ const pause = (milliseconds: number) => new Promise((done) => setTimeout(done, m
 const most = 20;
 const notAnswering =
   "The server is not answering. The run goes on there: look at the accounts, or open this page again.";
-export const maybeDeleted =
-  "No answer came, so the charges may be being deleted now. Look at the accounts before you start again.";
 const maybeMade = "No answer came, so the charges may be being made now. Look at the accounts before you start again.";
 
 export interface ChargeRun {
@@ -30,11 +28,8 @@ export interface ChargeRun {
   isBusy: boolean;
   isStopping: boolean;
   wrong: string | null;
-  /**
-   * `steps` asks what has to be asked and sends; null: somebody said no. Nothing happens while another is under way. `maybe`: what it says
-   * when nobody knows whether this one began.
-   */
-  begin: (steps: () => Promise<Saved<Start> | null>, maybe?: string) => Promise<Run | null>;
+  /** `steps` asks what has to be asked and sends; null: somebody said no. Nothing happens while another is under way. */
+  begin: (steps: () => Promise<Saved<Start> | null>) => Promise<Run | null>;
   /** Shows a run that is there already. */
   watch: (RunNum: number) => Promise<void>;
   stop: () => Promise<void>;
@@ -105,7 +100,7 @@ export function useChargeRun(maybe = maybeMade): ChargeRun {
   }, []);
 
   const begin: ChargeRun["begin"] = useCallback(
-    (steps, maybeThis = maybe) =>
+    (steps) =>
       alone(async () => {
         const saved = await steps();
         if (!saved) return null;
@@ -119,7 +114,7 @@ export function useChargeRun(maybe = maybeMade): ChargeRun {
           setRun(await read(before));
           return null;
         }
-        setWrong(isInDoubt(saved.error) ? maybeThis : wordsFor(saved.error));
+        setWrong(isInDoubt(saved.error) ? maybe : wordsFor(saved.error));
         return null;
       }),
     [alone, follow, read, maybe],

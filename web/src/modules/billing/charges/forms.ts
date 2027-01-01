@@ -4,6 +4,7 @@ import type { Schemas } from "../../../api/types";
 import { type Day, shortDate } from "../../../ui/dates";
 import { type Cents, dollars, showMoney } from "../../../ui/money";
 import type { Change } from "../statements/options";
+import { fixFirst } from "../wrongFields";
 
 type Pref = (name: string) => string;
 const dayOf = (text: string): Day | null =>
@@ -79,7 +80,6 @@ export function firstFinance(pref: Pref, billingTypes: readonly number[], today:
   };
 }
 
-const fixFirst = "Please fix data entry errors first.";
 const inFuture = "Adjustments cannot be made for future dates.";
 /** What keeps it from running. Null: nothing. */
 export function financeFault(form: FinanceForm, today: Day, mayBeLater: boolean): string | null {
@@ -87,6 +87,8 @@ export function financeFault(form: FinanceForm, today: Day, mayBeLater: boolean)
   if (!form.date || (form.kind === "Finance" && !(apr >= 0 && apr <= 100))) return fixFirst;
   if (form.excludeInsPending && !/^\d{0,5}$/.test(form.days.trim())) return fixFirst;
   if (form.date > today && !mayBeLater) return inFuture;
+  // Else every account gets a charge of 0.00.
+  if (form.kind === "Billing" && form.amount === null) return "Please enter the amount of the billing charge.";
   return form.billingTypes.size === 0 ? "Please select at least one billing type first." : null;
 }
 

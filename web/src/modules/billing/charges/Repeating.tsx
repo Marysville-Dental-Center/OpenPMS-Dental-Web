@@ -18,6 +18,7 @@ import { MoneyField } from "../../../ui/MoneyField";
 import styles from "../Billing.module.css";
 import { Table } from "../eras/EraClaimDetails";
 import { wordsFor } from "../parts";
+import { fixFirst, useWrongFields } from "../wrongFields";
 import { firstMany, type ManyForm, manyBody, manyFault, manyFile, manyQuestion } from "./forms";
 
 export function Repeating({
@@ -66,6 +67,7 @@ function ManyAmounts() {
   const [wrong, setWrong] = useState<string | null>(null);
   const [changed, setChanged] = useState<{ form: ManyForm; rows: Changed } | null>(null);
   const isRunning = useRef(false);
+  const fields = useWrongFields();
   const today = useToday();
   const set = (more: Partial<ManyForm>) => setForm({ ...form, ...more });
 
@@ -73,6 +75,7 @@ function ManyAmounts() {
     if (isRunning.current) return;
     setWrong(null);
     setChanged(null);
+    if (fields.isAny()) return setWrong(fixFirst);
     const fault = manyFault(form, (code) => lists?.ProcedureCodes.some(({ ProcCode }) => ProcCode === code) ?? false);
     if (fault) return setWrong(fault);
     isRunning.current = true;
@@ -139,7 +142,10 @@ function ManyAmounts() {
               label="Start Date"
               hint="On or after this date; blank for all"
               value={form.startFrom}
-              onChange={(startFrom) => set({ startFrom })}
+              onChange={(startFrom, why) => {
+                fields.note("startFrom", why);
+                set({ startFrom });
+              }}
             />
             <PatientField
               label="Super Family Head"

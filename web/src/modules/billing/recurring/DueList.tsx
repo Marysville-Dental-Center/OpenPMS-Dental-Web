@@ -24,6 +24,7 @@ import type { Words } from "../lists";
 import { paperEntry } from "../paper";
 import { Foot, Trouble, useGoToAccount } from "../parts";
 import type { useAll } from "../useAll";
+import { useWrongFields } from "../wrongFields";
 import * as rules from "./due";
 import { useSettle } from "./useSettle";
 
@@ -67,6 +68,7 @@ export function DueList({
   const [told, setTold] = useState<readonly string[]>([]);
   const run = useSave("runRecurringCharges", { hasOwnRule: true }).save;
   const isAsking = useRef(false);
+  const fields = useWrongFields();
 
   const shown = useMemo(() => (items ?? []).filter((due) => rules.isShown(due, filter)), [items, filter]);
   const keysFor = (next: rules.Filter) =>
@@ -138,6 +140,11 @@ export function DueList({
 
   const start = () => {
     if (isAsking.current) return Promise.resolve(null);
+    // The list still goes by the date before: nobody would see by which one the cards are charged.
+    if (fields.isAny()) {
+      setTold(["Please enter a valid date in the 'Date Filter', or leave it blank."]);
+      return Promise.resolve(null);
+    }
     isAsking.current = true;
     setTold([]);
     return charge
@@ -253,9 +260,19 @@ export function DueList({
         <DateField
           label="Due on or after"
           value={filter.from}
-          onChange={(from, why) => !why && setFilter({ ...filter, from })}
+          onChange={(from, why) => {
+            fields.note("from", why);
+            if (!why) setFilter({ ...filter, from });
+          }}
         />
-        <Button onPress={() => setFilter({ ...filter, from: today })}>Today</Button>
+        <Button
+          onPress={() => {
+            fields.clear("from");
+            setFilter({ ...filter, from: today });
+          }}
+        >
+          Today
+        </Button>
         <CheckField
           label="Show Inactive Charges"
           checked={filter.hasInactive}

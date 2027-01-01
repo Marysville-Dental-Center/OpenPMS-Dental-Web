@@ -44,6 +44,20 @@ test("one in doubt is settled first, then it says how many cards and how much, a
   expect(of("POST /workflow/billingcharges/recurringcharges/61/Resolve")[0]?.body).toEqual({ Outcome: "NotCharged" });
 });
 
+test("a mistyped date in the filter charges nothing: the list would be another one than the date says", async () => {
+  const { of } = open("/billing/recurring-cards", { has });
+  await list();
+  const from = screen.getByLabelText("Due on or after");
+  fireEvent.change(from, { target: { value: "13/45/2026" } });
+  press(/^Charge 7 cards/);
+  await screen.findByText("Please enter a valid date in the 'Date Filter', or leave it blank.");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.change(from, { target: { value: "" } });
+  press(/^Charge 7 cards/);
+  await answer(/Was this card charged/, "Cancel");
+  expect(of(charge)).toHaveLength(0);
+});
+
 test("one that was charged needs the processor's number, and is not charged again", async () => {
   const { of } = open("/billing/recurring-cards", { has });
   await list();

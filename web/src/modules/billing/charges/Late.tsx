@@ -14,6 +14,7 @@ import { MoneyField } from "../../../ui/MoneyField";
 import styles from "../Billing.module.css";
 import type { Words } from "../lists";
 import { wordsFor } from "../parts";
+import { fixFirst, type WrongFields } from "../wrongFields";
 import { firstLate, type LateForm, lateDefaults } from "./forms";
 import { ProviderField, TypesField } from "./parts";
 
@@ -34,14 +35,29 @@ export function useLateForm(words: Words) {
   return useState<LateForm>(() => firstLate(words.pref, new Set(types.map(({ value }) => value)), today));
 }
 
-export function Late({ words, form, onChange }: { words: Words; form: LateForm; onChange: (form: LateForm) => void }) {
+export function Late({
+  words,
+  form,
+  fields,
+  onChange,
+}: {
+  words: Words;
+  form: LateForm;
+  fields: WrongFields;
+  onChange: (form: LateForm) => void;
+}) {
   const set = (more: Partial<LateForm>) => onChange({ ...form, ...more });
+  const put = (more: Partial<LateForm>, why: string | null) => {
+    fields.note(Object.keys(more)[0] ?? "", why);
+    set(more);
+  };
   const { lists } = useLists("Prefs");
   const types = useLateTypes(words);
   const tell = useTell();
   const { save, isSaving } = useSave("savePreferences");
   const [wrong, setWrong] = useState<string | null>(null);
   const saveDefaults = async () => {
+    if (fields.isAny()) return setWrong(fixFirst);
     setWrong(null);
     const made = lateDefaults(form, lists?.Prefs ?? []);
     if ("fault" in made) return setWrong(made.fault);
@@ -76,10 +92,22 @@ export function Late({ words, form, onChange }: { words: Words; form: LateForm; 
           </Bar>
         )}
         <div className={styles.fields}>
-          <DateField label="Date of new charges" value={form.date} onChange={(date) => set({ date })} />
+          <DateField label="Date of new charges" value={form.date} onChange={(date, why) => put({ date }, why)} />
           {number("percent", "Percentage (% fee on amt due)")}
-          <MoneyField label="Minimum charge" min={0} max={most} value={form.min} onChange={(min) => set({ min })} />
-          <MoneyField label="Maximum charge" min={0} max={most} value={form.max} onChange={(max) => set({ max })} />
+          <MoneyField
+            label="Minimum charge"
+            min={0}
+            max={most}
+            value={form.min}
+            onChange={(min, why) => put({ min }, why)}
+          />
+          <MoneyField
+            label="Maximum charge"
+            min={0}
+            max={most}
+            value={form.max}
+            onChange={(max, why) => put({ max }, why)}
+          />
           {number("from", "Statements sent between, days ago")}
           {number("to", "and, days ago")}
           <ProviderField
@@ -103,7 +131,7 @@ export function Late({ words, form, onChange }: { words: Words; form: LateForm; 
             min={1}
             max={most}
             value={form.lessThan}
-            onChange={(lessThan) => set({ lessThan })}
+            onChange={(lessThan, why) => put({ lessThan }, why)}
           />
         </div>
         <CheckField
