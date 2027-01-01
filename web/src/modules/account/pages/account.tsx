@@ -15,6 +15,7 @@ import { SelectPatient } from "../../../app/SelectPatient";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
+import { useToday } from "../../../ui/dates";
 import { Empty, Failed, Loading } from "../../../ui/States";
 import styles from "../Account.module.css";
 import { AutoOrtho } from "../AutoOrtho";
@@ -48,6 +49,7 @@ import { codesIn } from "../quick/quick";
 import { useQuickProcs } from "../quick/useQuickProcs";
 import { RepeatCharges } from "../RepeatCharges";
 import { NewRepeat, StoredRepeat } from "../repeating/EditRepeat";
+import { firstBillingDay } from "../repeating/repeating";
 import { ServiceDates } from "../ServiceDates";
 import { useStatements } from "../statements/useStatements";
 import { useView } from "../view";
@@ -172,11 +174,18 @@ function Shown({
   const { open, close } = useSidePanel();
   const who = nameLF(people.get(PatNum));
   const adjust = useAdjust(PatNum, who);
+  const today = useToday();
   const repeat = (RepeatChargeNum?: number) => {
-    const day = lists.isOn("BillingUseBillingCycleDay") ? Math.max(billingDay ?? 1, 1) : null;
-    const given = { PatNum, who, billingDay: day, lists, onClose: close };
+    const day = Math.max(billingDay ?? 1, 1);
+    const inUse = (one: number) => (lists.isOn("BillingUseBillingCycleDay") ? one : null);
+    const given = { PatNum, who, lists, onClose: close };
+    const first = firstBillingDay(day, answer.RepeatCharges, { PatNum, today });
     void open(
-      RepeatChargeNum ? <StoredRepeat {...given} RepeatChargeNum={RepeatChargeNum} /> : <NewRepeat {...given} />,
+      RepeatChargeNum ? (
+        <StoredRepeat {...given} billingDay={inUse(day)} RepeatChargeNum={RepeatChargeNum} />
+      ) : (
+        <NewRepeat {...given} billingDay={inUse(first)} />
+      ),
       { name: `repeating charge ${RepeatChargeNum ?? "new"}` },
     );
   };

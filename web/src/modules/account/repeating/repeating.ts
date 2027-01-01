@@ -82,6 +82,17 @@ export function repeatFaults(
   };
 }
 
+/** The billing day that a new charge begins with. With a patient's first one that runs, it is the day of today, as in the Windows app. */
+export function firstBillingDay(
+  stored: number,
+  charges: readonly RepeatCharge[] = [],
+  { PatNum, today }: { PatNum: number; today: Day },
+): number {
+  const runs = (one: RepeatCharge) =>
+    one.PatNum === PatNum && one.DateStart && one.DateStart <= today && (!one.DateStop || one.DateStop >= today);
+  return charges.some(runs) ? stored : Number(today.slice(8, 10));
+}
+
 const sameTypes = (one: ReadonlySet<number>, other: ReadonlySet<number>) =>
   one.size === other.size && [...one].every((type) => other.has(type));
 

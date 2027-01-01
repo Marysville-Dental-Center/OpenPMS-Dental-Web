@@ -2,7 +2,16 @@
 // Repeating charges: which codes can be one, what has to be right, and that a save sends only what was changed.
 import { expect, test } from "vitest";
 import { listsOf } from "../testing";
-import { codeChoices, nowBody, partOf, repeatBody, repeatFaults, repeatFields, repeatWords } from "./repeating";
+import {
+  codeChoices,
+  firstBillingDay,
+  nowBody,
+  partOf,
+  repeatBody,
+  repeatFaults,
+  repeatFields,
+  repeatWords,
+} from "./repeating";
 
 const stored = {
   RepeatChargeNum: 5,
@@ -60,6 +69,15 @@ test("a stored one sends what was changed, a new one everything", () => {
     BillingCycleDay: 15,
   });
   expect(nowBody(before)).toMatchObject({ ChargeAmt: 15, UnearnedTypes: [41, 42] });
+});
+
+test("the first charge that runs brings the day of today as billing day; with another one the patient's stays", () => {
+  const first = (...charges: object[]) => firstBillingDay(3, charges as never, { PatNum: 1, today: "2027-01-12" });
+  expect(first()).toBe(12);
+  expect(first({ PatNum: 1, DateStart: "2026-10-01", DateStop: null })).toBe(3);
+  expect(first({ PatNum: 1, DateStart: "2026-10-01", DateStop: "2027-01-12" })).toBe(3);
+  expect(first({ PatNum: 1, DateStart: "2026-10-01", DateStop: "2027-01-11" })).toBe(12);
+  expect(first({ PatNum: 1, DateStart: "2027-02-01" }, { PatNum: 2, DateStart: "2026-10-01" })).toBe(12);
 });
 
 test("a sentence says what will happen", () => {

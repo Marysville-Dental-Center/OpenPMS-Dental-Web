@@ -16,7 +16,7 @@ It needs `AccountModule`; **Manual** needs `ProcComplCreate` by today.
 |---|---|---|
 | Open | `getRepeatCharge` | With the version |
 | Save | `saveRepeatCharge`, version | A stored one sends what was changed. The API asks when the start is after the stop. It charges nothing: the run does ([Charges](billing-charges.md)) |
-| Billing Cycle Day | In the same save | The patient's, and only where the practice bills by it (`BillingUseBillingCycleDay`). Left alone it isn't sent; the API sets it with a patient's first charge |
+| Billing Cycle Day | In the same save | The patient's, and only where the practice bills by it (`BillingUseBillingCycleDay`). A new charge sends it as it stands: for a patient without one that runs, it begins with the day of today. Of a stored one it is sent when it was changed |
 | Manual | `addRepeatChargeNow` | After a question: one completed procedure of today, as the fields stand. The stored charge doesn't change |
 | Delete | `deleteRepeatCharge`, version | After a question. The procedures that it made stay |
 
