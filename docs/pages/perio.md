@@ -6,7 +6,7 @@ Read from the Windows app at 87620d5e0d, version 1.0.4. Files: **CP** = `OpenPms
 with `AutoSave` and `VoiceCharting`; `FormPerioEdit`, `FormPerioGraphical`, `FormPerioSetup`; the rules in `PerioMeasures`, `PerioExams`, `PerioAutoSave`, `PerioSaves`.
 
 **Status.** Built: the chart with everything around it, in `web/src/modules/perio`. Not yet, and marked "In the Windows app" under "…": the drawing of the graphical chart
-(the shared tooth chart can't draw it yet), Save to Images, Voice Charting. Each mark has a shape of its own beside its color, on the page and on paper, as in the Windows app
+(the shared tooth chart can't draw it yet) and Voice Charting. Each mark has a shape of its own beside its color, on the page and on paper, as in the Windows app
 (plaque a block, calculus two, bleeding a drop, suppuration a ring), so that one knows them without their colors.
 
 | File | What |
@@ -20,6 +20,7 @@ with `AutoSave` and `VoiceCharting`; `FormPerioEdit`, `FormPerioGraphical`, `For
 | `opening.ts` | The patient's chart is opened first |
 | `usePerio.ts`, `actions.ts` | All requests; what can be done, and why not |
 | `view.ts`, `PerioGrid.tsx` | What is drawn, and the chart itself |
+| `picture.ts`, `filing.ts` | Save to Images: the chart as a picture of one size, whatever the window is, and how it is filed |
 | `Perio.tsx`, `Cards.tsx`, `Panels.tsx` | The page, what stands beside the chart, Edit Perio Date and Numbers in red |
 
 ## What it shows

@@ -2,8 +2,10 @@
 // The perio chart of a patient (docs/pages/perio.md). One types into it as into the old window: numbers, B, S, P, C, and it goes on by itself.
 import { useRouter } from "@tanstack/react-router";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { ask as askApi } from "../../api/client";
 import type { PageProps } from "../../app/built";
 import { useDensity } from "../../app/density";
+import { prefOf, useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
 import { useSidePanel, useUnsaved } from "../../app/panel";
 import { useOpenPaper } from "../../app/paper";
@@ -26,6 +28,7 @@ import { bindingsOf, spaceBar } from "./keys";
 import { EditPerioDate, RedPanel } from "./Panels";
 import styles from "./Perio.module.css";
 import { PerioGrid } from "./PerioGrid";
+import { type Content, NoPicture, pictureOf, pngOf } from "./picture";
 import { placeName } from "./places";
 import type { Settings } from "./settings";
 import { type Done, type Perio as Everything, usePerio } from "./usePerio";
@@ -42,6 +45,7 @@ const built: ReadonlySet<ActionName> = new Set([
   "Undo",
   "Count Teeth",
   "Print",
+  "Save to Images",
   "Numbers in red",
   "Setup",
 ]);
@@ -206,6 +210,32 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
       log: [{ Kind: "PerioChart", PerioExamNum }],
     });
   };
+  const { lists: names } = useLists("Clinics", "Prefs");
+  const isFiling = useRef(false);
+  /** A picture of the chart as it shows, with the day on which it is made. What was typed is saved first. */
+  const saveImage = async () => {
+    if (isFiling.current || !(await keeper.save())) return;
+    const shownNow = latest.current;
+    if (!shownNow || !names) return;
+    isFiling.current = true;
+    try {
+      // The birth date is whole on it, as on paper. The server enters that in the log.
+      const { data } = await askApi("getPatient", { Path: { PatNum: perio.PatNum }, Query: { ForPrint: true } });
+      const clinic = names.Clinics.find((one) => one.ClinicNum === data.ClinicNum)?.Description;
+      const name = [data.Title, data.FName, data.MiddleI, data.LName].filter(Boolean).join(" ");
+      const born = data.Birthdate ? ` (DOB: ${shortDate(data.Birthdate)})` : "";
+      const heading = [clinic || prefOf(names.Prefs, "PracticeTitle") || "", `${name}${born}`, shortDate(today)];
+      say(
+        await perio.saveToImages(await pngOf(pictureOf({ ...shownNow, heading }))),
+        "The perio chart is saved to Images.",
+      );
+    } catch (error) {
+      if (error instanceof NoPicture) tell({ kind: "danger", text: error.message });
+      else say({ ok: false, error });
+    } finally {
+      isFiling.current = false;
+    }
+  };
   const run: Partial<Record<ActionName, () => void>> = {
     Add: () => void perio.add("New").then(say),
     Copy: () =>
@@ -234,6 +264,7 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
     Undo: () => act({ do: "undo" }),
     "Count Teeth": openRed,
     Print: () => void print(),
+    "Save to Images": () => void saveImage(),
     "Numbers in red": openRed,
     Setup: () => router.history.push("/setup/chart/perio"),
   };
@@ -299,6 +330,10 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
     const of = (isUpper: boolean) => teethOf(isUpper, skipped ?? [], implants, settings.numbering);
     return { upper: of(true), lower: of(false) };
   }, [all, skipped, settings]);
+
+  /** For the picture, as it is when the exam is saved. */
+  const latest = useRef<Omit<Content, "heading"> | null>(null);
+  latest.current = shown && { rows: shown, ...jaws, colors: settings.colors };
 
   return (
     <>

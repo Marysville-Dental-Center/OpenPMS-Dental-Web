@@ -294,3 +294,24 @@ test("Delete Exam takes nothing that a colleague has entered while the question 
   );
   await waitFor(() => expect(known.exams).toHaveLength(1));
 });
+
+test("Save to Images: what was typed is saved first, then a picture with the whole birth date goes to the tooth charts", async () => {
+  const words: string[] = [];
+  // Stands for the canvas, which there is none of here.
+  const pen = new Proxy({} as Record<string, unknown>, {
+    get: (_, name) => (name === "fillText" ? (text: string) => words.push(text) : () => {}),
+    set: () => true,
+  });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(pen as never);
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((done) => done(new Blob(["made up"])));
+  await open();
+  key("7");
+  await choose(/^Save to Images/);
+  expect(await screen.findByText("The perio chart is saved to Images.")).toBeTruthy();
+  const sent = saves().map(({ address }) => address.replace("/api/v1", ""));
+  expect(sent.slice(0, 3)).toEqual(["/perioexams/2/Measures", "/documents/Files", "/documents"]);
+  expect(saves()[2]?.body).toMatchObject({ PatNum: 912, DocCategory: 131, ImgType: "Photo", Origin: "PerioChart" });
+  expect(words).toContain("Ines Demo (DOB: 03/14/1979)");
+  expect(words).toContain("7");
+  vi.restoreAllMocks();
+});

@@ -111,6 +111,8 @@ function answer(one: Asked): Response | Promise<Response> {
   if (address.startsWith("/app/papers/PerioExams/"))
     return new Response("%PDF-1.4 made up", { headers: { "Content-Type": "application/pdf" } });
   if (address.startsWith("/api/v1/perioexams")) return save(one);
+  if (address.startsWith("/api/v1/patients/912?ForPrint=true"))
+    return json({ PatNum: 912, FName: "Ines", LName: "Demo", Birthdate: "1979-03-14", ClinicNum: null });
   if (address === "/api/v1/documents/Files") return json({ PatNum: 912, FileName: "perio.png", Sha256: "00" });
   return method === "GET" ? problem(404, "not_found") : new Response(null, { status: 204 });
 }

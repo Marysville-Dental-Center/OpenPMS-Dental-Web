@@ -137,7 +137,8 @@
 
 /* Room for the marks above the numbers */
 .chart .probing > td {
-  padding-top: 2px;
+  padding-top: calc(var(--perio-row, 16px) * 0.28);
+  line-height: 1;
 }
 
 /* 12, or +2, in the same narrow place */
@@ -197,7 +198,7 @@
   display: flex;
   justify-content: center;
   gap: 4%;
-  height: max(5px, 30%);
+  height: calc(var(--perio-row, 16px) * 0.27);
   /* A light color, such as yellow, stays apart from the white */
   filter: drop-shadow(0 0 0.5px var(--text)) drop-shadow(0 0 0.5px var(--text));
 }
