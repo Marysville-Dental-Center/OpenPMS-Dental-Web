@@ -128,6 +128,7 @@ test("a merged letter says before what is missing, and is kept in the images wit
   await choose("Letters", "Welcome");
   await shows(/as nothing is known: Salutation\./);
   await shows(/in the setup doesn't: Nobody\./);
+  await shows(/link to the data of an earlier merge. The letter is made without it./);
   await shows(/Your next visit is at 9:00 AM/);
   await expectNoAxeFaults(document.body);
   await press("Word File");

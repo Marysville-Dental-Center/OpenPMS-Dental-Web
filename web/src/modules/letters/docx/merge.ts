@@ -30,6 +30,8 @@ export interface Template {
   parts: readonly Part[];
   /** In the order in which they stand there, each once. */
   fields: readonly Wanted[];
+  /** Links to outside that the letter won't have: the source of the data of an earlier merge, the template below this one. */
+  takenOff: readonly ("data source" | "template")[];
 }
 
 /** What may hold text with fields in it. */
@@ -63,7 +65,9 @@ function checkName(name: string): void {
     );
   if (!/\.(?:docx|dotx)$/i.test(name)) throw new NotTaken("The template is not a Word file in the .docx format.");
 }
-function checkParts(parts: readonly Part[]): void {
+/** What is left out of the letter. */
+function checkParts(parts: readonly Part[]): Template["takenOff"] {
+  const takenOff = new Set<Template["takenOff"][number]>();
   if (!parts.some(({ name }) => name.toLowerCase() === main))
     throw new NotTaken("The template is not a Word file in the .docx format.");
   for (const { name, bytes } of parts) {
@@ -77,9 +81,12 @@ function checkParts(parts: readonly Part[]): void {
     for (const relation of allNamed(read(textOf(bytes)).root, "Relationship")) {
       const target = attributeOf(relation, "Target") ?? "";
       const isExternal = attributeOf(relation, "TargetMode")?.toLowerCase() === "external" || isOutside(target);
-      if (isExternal && !isTakenOff(relation)) throw outside(target);
+      if (!isExternal) continue;
+      if (!isTakenOff(relation)) throw outside(target);
+      takenOff.add(/attachedTemplate$/i.test(attributeOf(relation, "Type") ?? "") ? "template" : "data source");
     }
   }
+  return [...takenOff].toSorted();
 }
 
 // ---- Fields --------------------------------------------------------------------------------------------------------------------------
@@ -259,7 +266,7 @@ function runOf(text: string, look: Element | undefined, w: string): Element[] {
 export async function openTemplate(file: Uint8Array<ArrayBuffer>, name: string): Promise<Template> {
   checkName(name);
   const parts = await unzipped(file);
-  checkParts(parts);
+  const takenOff = checkParts(parts);
   const fields = new Map<string, Wanted>();
   for (const part of parts.filter((one) => isText(one.name))) {
     for (const { instruction } of fieldsIn(read(textOf(part.bytes)))) {
@@ -269,7 +276,7 @@ export async function openTemplate(file: Uint8Array<ArrayBuffer>, name: string):
       fields.set(key, { name: before?.name ?? instruction.name, hasPicture });
     }
   }
-  return { parts, fields: [...fields.values()] };
+  return { parts, fields: [...fields.values()], takenOff };
 }
 
 const types = {

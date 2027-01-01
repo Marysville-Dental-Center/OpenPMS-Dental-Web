@@ -43,7 +43,7 @@ Read from the Windows app at 6db79b093: `FormOpenDental` (Letter, Label and thei
 - Refused, with words: `.doc`, `.docm`; macros, other files inside, links to outside; a field that isn't a merge field, such as IF or INCLUDETEXT; a field that
   isn't whole; a file that isn't a Word file, has entities in its XML, more than 1,000 parts or more than 60 million bytes.
 - Left as they are: fields that Word counts out by itself, such as the number of the page.
-- Taken off: the data source of the template's last merge, and the template on which it was made.
+- Taken off, and the page says so: the link to the data of the template's last merge, and the one to the template on which it was made.
 - A field is found in the text, in tables, headers, footers and notes, also where Word has spread it over several runs. Its value looks as the field did.
 - The same letter is the same file, byte for byte. So one that is sent again after a lost answer is known.
 - The name of the file that is downloaded is the letter's. It has no patient's name.

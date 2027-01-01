@@ -162,6 +162,10 @@ interface Merged {
   lines: readonly string[];
   isCovered: boolean;
 }
+const links = {
+  "data source": "the data of an earlier merge",
+  template: "the template on which it was made",
+} as const;
 const listed = (names: readonly string[]) => names.join(", ");
 
 function Ready({
@@ -306,6 +310,11 @@ function Ready({
           ]
             .filter(Boolean)
             .join(" ")}
+        </Bar>
+      )}
+      {template.takenOff.length > 0 && (
+        <Bar kind="info">
+          {`The template has a link to ${template.takenOff.map((one) => links[one]).join(" and to ")}. The letter is made without it.`}
         </Bar>
       )}
       {plain.length > 0 && (

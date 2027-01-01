@@ -80,7 +80,9 @@ test("what the letter doesn't name is known before, and so is a form of its own 
 });
 
 test("the source of the data and the template below it are taken off, and a template becomes a letter", async () => {
-  const { partOf } = await merge({ body: paragraph(words("Made up")), isTemplate: true });
+  const { partOf, template } = await merge({ body: paragraph(words("Made up")), isTemplate: true });
+  // And that is known, so that the page says it.
+  expect(template.takenOff).toEqual(["data source", "template"]);
   expect(partOf("word/settings.xml")).not.toMatch(/mailMerge|attachedTemplate/);
   expect(partOf("word/settings.xml")).toContain("w:zoom");
   expect(partOf("word/_rels/settings.xml.rels")).not.toMatch(/External|Made-up/);
