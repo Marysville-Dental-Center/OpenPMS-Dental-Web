@@ -42,6 +42,8 @@ export const lists = {
   Programs: [
     { ProgramNum: 71, ProgName: "Transworld", ProgDesc: "Transworld", Enabled: true },
     { ProgramNum: 72, ProgName: "PayConnect", ProgDesc: "PayConnect", Enabled: true },
+    { ProgramNum: 73, ProgName: "CareCredit", ProgDesc: "CareCredit", Enabled: true },
+    { ProgramNum: 74, ProgName: "Xcharge", ProgDesc: "X-Charge", Enabled: false },
   ],
   ProgramProperties: [
     ["SelectedServices", "0,1,2"],

@@ -1,10 +1,12 @@
 # Card Transactions (`card-transactions`)
 
-**Address** `/billing/card-transactions`, all of some days `?view=all`, one save that stopped `?save=…` · **size** M · **phase** 5 ·
+**Address** `/billing/card-transactions`, all of some days `?view=all`, one save that stopped `?save=…`,
+`?view=online`, `?view=carecredit`, `?view=xcharge` · **size** M · **phase** 5 ·
 [parity.md](../parity.md#manage)
 
 Every card that was run, at the desk, in the patient portal or by a recurring charge, and what somebody has to settle. The windows are
-`FormCardTransactions`, `FormCardTransactionSettle` and the patient portal's `FormXWebTransactions`.
+`FormCardTransactions`, `FormCardTransactionSettle`, the patient portal's `FormXWebTransactions`, and, each as a view, `FormOnlinePayments`,
+`FormCareCreditTransactions` and `FormXChargeReconcile`.
 
 ## What it shows
 
@@ -16,6 +18,16 @@ Every card that was run, at the desk, in the patient portal or by a recurring ch
 | The card below the list | What happened, where to look for it, and what to do | `FormCardTransactions` |
 | The card | Its brand and last four digits, never more | |
 | Filters | Card company, clinics, patient; for All also days and status | `FormCardTransactions` |
+
+### The other views
+
+CareCredit and X-Charge show only where the practice uses them.
+
+| View | What it shows | Read in |
+|---|---|---|
+| Online Payments | What patients paid online: at first those that wait, of the last 30 days. By status, source and clinic | `FormOnlinePayments` |
+| CareCredit | Transactions; the QuickScreens of the batch by state; its errors, with or without the acknowledged ones | `FormCareCreditTransactions` |
+| X-Charge | Transactions without a payment, payments without a transaction, batch totals that differ, and all of both | `FormXChargeReconcile` |
 
 ## What staff do
 
@@ -36,6 +48,15 @@ Every card that was run, at the desk, in the patient portal or by a recurring ch
 | A save that stopped: finish it? | The server does what is missing, or leaves the account as it is |
 | Is it the same one, or are there two? | When another one was entered since |
 
+In the other views:
+
+| To do | Rule |
+|---|---|
+| Open Payment | In the payment itself staff mark it as processed. Online Payments need `PaymentCreate` for today |
+| Reprocess | The marked batches that expired are asked for once more |
+| Acknowledge | The marked errors. It says how many may not be tried again, as the merchant is closed |
+| Import Transactions | The report of X-Charge, read on this computer; of a card's number only the last four digits are sent. A line that is not as X-Charge writes it refuses the file. The same file can be imported again. Needs `Accounting`, as the whole view |
+
 When an account has a payment already that may be this charge, the page shows it and asks whether it is this one. Without an answer of the server the page
 says that it may be settled by now, and does not send it again by itself.
 
@@ -46,6 +67,15 @@ says that it may be settled by now, and does not send it again by itself.
 | The lists | `listCardTransactions`, `listLedgerSaves`, `listPortalPayments` |
 | Settle | `settleCardTransaction`, `resolveRecurringChargeInDoubt`, `settleLedgerSave` |
 | The payments to choose from | `listPayments` |
+| Online Payments | `listOnlinePayments` |
+| CareCredit | `listCareCreditResponses`, `reprocessCareCreditBatches`, `acknowledgeCareCreditErrors` |
+| X-Charge | `listXChargeDifferences`, `importXChargeTransactions` |
+
+**Differs from the windows, on purpose**
+
+| What | Why |
+|---|---|
+| X-Charge's five reports are one list with a choice | Each row leads to the account or the payment |
 
 **Keys:** arrows move, Enter opens the account.
 
@@ -56,7 +86,8 @@ says that it may be settled by now, and does not send it again by itself.
 | What | Why |
 |---|---|
 | Void and Return of a portal payment | With the payment by card. Until then in the Windows app |
-| CareCredit, Online Payments, X-Charge Reconcile | In the Windows app for now. They are views of this page where a practice uses them |
+| Process Refund in CareCredit, and the full text of an error | With the payment by card. Until then in the Windows app |
+| Printing the lists of X-Charge | In the Windows app for now |
 | An answer that a computer keeps | The server asks the card company for the web page, so no computer has one |
 
 ## Related

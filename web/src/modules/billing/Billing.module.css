@@ -344,3 +344,9 @@
   padding: 0 0 var(--space-1);
   font-weight: var(--bold);
 }
+
+/* Boxes to tick, one below the other: each is as high as a finger already. */
+.checks {
+  display: grid;
+  justify-items: start;
+}

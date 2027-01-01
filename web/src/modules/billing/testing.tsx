@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // For tests only: the whole frame with the made-up practice of made-up/, and what the page asked it.
 import { act, cleanup, render } from "@testing-library/react";
-import { vi } from "vitest";
+import { afterEach, vi } from "vitest";
 import { Frame } from "../../app/Frame";
 import { begin, lists, Refusal } from "./made-up/billing.mjs";
 import { patientAnswers } from "./made-up/members.mjs";
 
 export const today = "2026-12-31";
+// Else a timer of the page can go off when the test has ended.
+afterEach(cleanup);
 
 export interface Asked {
   name: string;

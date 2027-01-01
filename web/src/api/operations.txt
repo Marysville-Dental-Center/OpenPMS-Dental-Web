@@ -1,3 +1,4 @@
+acknowledgeCareCreditErrors
 acknowledgeEras
 addFamily
 applyProcedureCodeImport
@@ -276,6 +277,7 @@ groupProcMultiVisits
 handleCommInboxContact
 hideUnusedFeeScheds
 importInsPlanMember
+importXChargeTransactions
 invalidateProcedure
 linkCommContactPatient
 listAllergyDefs
@@ -283,6 +285,7 @@ listAppointmentRules
 listAutomationsToRun
 listCDSPermissions
 listCardTransactions
+listCareCreditResponses
 listCdcrecs
 listChartLetters
 listClaimProcs
@@ -327,6 +330,7 @@ listLabTurnarounds
 listLaboratories
 listLedgerSaves
 listLoincs
+listOnlinePayments
 listOrthoAutoClaims
 listOutstandingClaims
 listPatRestrictions
@@ -361,6 +365,7 @@ listUserods
 listWorkflowAlerts
 listWorkflowPredeterminations
 listWorkflowTemplates
+listXChargeDifferences
 lockAllAppointmentTimes
 logAuditLines
 logPrinting
@@ -410,6 +415,7 @@ replaceAppointmentTypes
 replaceOperatorys
 replacePatientRaces
 replaceTreatPlanNotes
+reprocessCareCreditBatches
 requestPdmpReport
 resendClaim
 resizeAppointment

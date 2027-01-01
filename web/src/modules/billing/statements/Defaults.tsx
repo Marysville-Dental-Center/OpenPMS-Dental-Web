@@ -162,15 +162,17 @@ function Form({
             readOnly={noBilling !== undefined}
             onChange={(to) => set("BillingDefaultsLastDays", to)}
           />
-          {check("BillingDefaultsIntermingle", "Intermingle family members", noBilling)}
-          {check("BillingDefaultsSinglePatient", "Single patient only", noBilling)}
-          {check("BillingShowTransSinceBalZero", "Show all transactions since zero or negative balance", noSetup)}
-          <CheckField
-            label="Print inserter barcode on statements"
-            checked={rules.settingValue(stored, draft, rules.barcodeKey) === "1"}
-            readOnly={noBilling !== undefined}
-            onChange={(is) => setSetting(rules.barcodeKey, is ? "1" : "0")}
-          />
+          <div className={styles.checks}>
+            {check("BillingDefaultsIntermingle", "Intermingle family members", noBilling)}
+            {check("BillingDefaultsSinglePatient", "Single patient only", noBilling)}
+            {check("BillingShowTransSinceBalZero", "Show all transactions since zero or negative balance", noSetup)}
+            <CheckField
+              label="Print inserter barcode on statements"
+              checked={rules.settingValue(stored, draft, rules.barcodeKey) === "1"}
+              readOnly={noBilling !== undefined}
+              onChange={(is) => setSetting(rules.barcodeKey, is ? "1" : "0")}
+            />
+          </div>
         </fieldset>
         <fieldset className={styles.part}>
           <legend>Send new statements by themselves</legend>

@@ -310,9 +310,14 @@ function Preview({ file: { name, members, plans, matches }, onClose }: { file: F
       {shown.length > 0 && (
         <>
           <Card title="Options">
-            {check("doesDrop", "Drop all existing patient plans when importing new plans")}
-            {check("createsEmployers", "Automatically create new employers when importing plans for unknown employers")}
-            {check("createsPatients", "Automatically create new patients when importing plans for unknown patients")}
+            <div className={styles.checks}>
+              {check("doesDrop", "Drop all existing patient plans when importing new plans")}
+              {check(
+                "createsEmployers",
+                "Automatically create new employers when importing plans for unknown employers",
+              )}
+              {check("createsPatients", "Automatically create new patients when importing plans for unknown patients")}
+            </div>
           </Card>
           <div className={styles.list} aria-busy={progress !== null}>
             <Grid

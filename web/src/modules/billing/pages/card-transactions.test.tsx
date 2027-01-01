@@ -117,3 +117,58 @@ test("who may not make payments can't settle a card", async () => {
   press("Settle");
   expect(screen.queryByRole("complementary", { name: "Settle Card Transaction" })).toBeNull();
 });
+
+test("online payments that wait, and each opens its payment", async () => {
+  const { of } = open("/billing/card-transactions?view=online", { has });
+  const grid = await screen.findByRole("grid", { name: "Online payments" });
+  within(grid).getByText("Demo, Ines");
+  expect(within(grid).queryByText("Test, Gina")).toBeNull();
+  await expectNoAxeFaults();
+  const [asked] = of("GET /payments/Online");
+  expect(asked?.query.get("DateFrom")).toBe("2026-12-01");
+  expect(asked?.query.get("ProcessStatuses")).toBe("OnlinePending");
+  fireEvent.doubleClick(within(grid).getByText("Demo, Ines"));
+  await waitFor(() => expect(location.pathname).toBe("/payments/7201"));
+});
+
+test("CareCredit: an expired batch is put back, and errors are acknowledged", async () => {
+  const { of } = open("/billing/card-transactions?view=carecredit", { has });
+  await screen.findByText("Model, Carla");
+  fireEvent.change(screen.getByLabelText("Show"), { target: { value: "1" } });
+  const row = (await screen.findByText("Dummy, Paul")).closest('[role="row"]') as HTMLElement;
+  fireEvent.click(row.querySelector("[data-check]") as HTMLElement, { detail: 1 });
+  fireEvent.click(screen.getByRole("button", { name: "Reprocess" }));
+  await screen.findByText("Expired batches reprocessed.");
+  expect(of("POST /carecredit/responses/Reprocess")[0]?.body).toEqual({ CareCreditWebResponseNums: [4] });
+  fireEvent.change(screen.getByLabelText("Show"), { target: { value: "2" } });
+  const error = (await screen.findByText("Made-up error")).closest('[role="row"]') as HTMLElement;
+  await expectNoAxeFaults();
+  fireEvent.click(error.querySelector("[data-check]") as HTMLElement, { detail: 1 });
+  fireEvent.click(screen.getByRole("button", { name: "Acknowledge" }));
+  await screen.findByText(/^Errors acknowledged\. 1 transactions not allowed to retry/);
+});
+
+test("the report of X-Charge is taken in, without the numbers of the cards", async () => {
+  const { of } = open("/billing/card-transactions?view=xcharge", { has: [...has, "Accounting"] });
+  await screen.findByText("Example, Eva");
+  await expectNoAxeFaults();
+  const line =
+    "CCPurchase,$100.00,Swiped,PAT821,0,FRONT,$200.00,000,0130,VISA,0000000000000042,12,2,T1,12/31/2026,08:10:05";
+  const give = (text: string) =>
+    fireEvent.change(screen.getByLabelText("Transaction report of X-Charge"), {
+      target: { files: [new File([text], "report.txt")] },
+    });
+  give("CCPurchase,abc,Swiped,PAT821,0,FRONT,$200.00,000,0130,VISA,1,12,2,T1,12/31/2026,08:10:05");
+  await screen.findByText(/Line 1 is not as X-Charge writes it/);
+  expect(of("POST /xchargetransactions/Import")).toHaveLength(0);
+  give(`${line}\n${",".repeat(16)}\n`);
+  await screen.findByText("Done. 1 transactions added, 0 replaced.");
+  expect(of("POST /xchargetransactions/Import")[0]?.body.Rows).toEqual([
+    expect.objectContaining({
+      Amount: 100,
+      PatNum: 821,
+      CreditCardNum: "XXXXXXXXXXXX0042",
+      TransactionDateTime: "2026-12-31T08:10:05-08:00",
+    }),
+  ]);
+});

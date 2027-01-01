@@ -130,20 +130,22 @@ export function Finance({
             onChange={(lessThan) => set({ lessThan })}
           />
         </div>
-        {check("excludeInactive", "Exclude inactive families")}
-        {check("excludeBadAddresses", "Exclude bad addresses (no zip code)")}
-        {check("excludeInsPending", "Exclude if insurance pending")}
-        {form.excludeInsPending && (
-          <TextField
-            label="Pending for so many days or less"
-            letters={6}
-            inputMode="numeric"
-            value={form.days}
-            onChange={(days) => set({ days })}
-          />
-        )}
-        {check("ignoreInPerson", "Ignore walkout (In person) Statements")}
-        {check("excludeWithoutTil", "Exclude accounts (guarantor) without Truth in Lending")}
+        <div className={styles.checks}>
+          {check("excludeInactive", "Exclude inactive families")}
+          {check("excludeBadAddresses", "Exclude bad addresses (no zip code)")}
+          {check("excludeInsPending", "Exclude if insurance pending")}
+          {form.excludeInsPending && (
+            <TextField
+              label="Pending for so many days or less"
+              letters={6}
+              inputMode="numeric"
+              value={form.days}
+              onChange={(days) => set({ days })}
+            />
+          )}
+          {check("ignoreInPerson", "Ignore walkout (In person) Statements")}
+          {check("excludeWithoutTil", "Exclude accounts (guarantor) without Truth in Lending")}
+        </div>
       </Card>
     </div>
   );

@@ -14,13 +14,14 @@ const envelope = (kind, body) =>
     line("IEA", "1", "000000001"),
   ].join("\n");
 
-const member = (relation, id, last, first, birth, gender, ssn, covered, more = []) => [
+const member = (relation, id, last, first, birth, gender, ssn, covered, more = [], after = []) => [
   line("INS", relation === "18" ? "Y" : "N", relation, "021", "", "A", "", "", "FT"),
   line("REF", "0F", id),
   line("REF", "1L", "G-100"),
   line("NM1", "IL", "1", last, first, "", "", "", ...(ssn ? ["34", ssn] : [])),
   ...more,
   line("DMG", "D8", birth, gender),
+  ...after,
   ...covered.flatMap(([code, from, to]) => [
     line("HD", code, "", "DEN", "SAMPLE PLAN"),
     ...(from ? [line("DTP", "348", "D8", from)] : []),
@@ -42,12 +43,23 @@ export const memberFile = envelope("BE", [
   ]),
   ...member("19", "TEST0912", "Demo", "Leo", "20140602", "M", "", begins),
   ...member("18", "TEST0440", "Model", "Carla", "19650217", "F", "000000440", [["002", "", "20261231"]]),
-  ...member("18", "TEST0821", "Example", "Eva", "19720430", "F", "000000821", begins, [
-    line("NM1", "36", "2", "Sample Employer"),
-    line("PER", "EP", "", "TE", "5555550100"),
-    line("N3", "2 Sample Street"),
-    line("N4", "Sampletown", "WA", "00000"),
-  ]),
+  ...member(
+    "18",
+    "TEST0821",
+    "Example",
+    "Eva",
+    "19720430",
+    "F",
+    "000000821",
+    begins,
+    [],
+    [
+      line("NM1", "36", "2", "Sample Employer"),
+      line("PER", "EP", "", "TE", "5555550100"),
+      line("N3", "2 Sample Street"),
+      line("N4", "Sampletown", "WA", "00000"),
+    ],
+  ),
   ...member("18", "TEST0663", "Mock", "Hugo", "19590521", "M", "000000663", begins),
 ]);
 /** X12 too, but an answer to a claim. */

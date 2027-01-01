@@ -10,29 +10,36 @@ import { useRights } from "../../../app/rights";
 import { narrow, upright, useMedia } from "../../../app/useMedia";
 import { Bar } from "../../../ui/Bar";
 import { type Blocked, Button } from "../../../ui/Button";
-import { Card, PageHead } from "../../../ui/Card";
+import { Card } from "../../../ui/Card";
 import { useToday } from "../../../ui/dates";
 import { ChoiceField } from "../../../ui/Field";
 import type { Column } from "../../../ui/grid/arrange";
 import { Grid } from "../../../ui/grid/Grid";
 import { Status } from "../../../ui/Mark";
-import { MenuButton, type MenuEntries } from "../../../ui/Menu";
+import type { MenuEntries } from "../../../ui/Menu";
 import { PickManyField } from "../../../ui/PickField";
-import { Segments } from "../../../ui/Segments";
 import { Loading } from "../../../ui/States";
 import styles from "../Billing.module.css";
+import { CardHead } from "../cards/CardHead";
+import { CareCredit } from "../cards/CareCredit";
 import * as rules from "../cards/list";
+import { Online } from "../cards/Online";
 import { SettlePanel } from "../cards/SettlePanel";
+import { XCharge } from "../cards/XCharge";
 import { useWords, type Words } from "../lists";
 import { Days, laterEntry, Needs, Trouble, useGo, useGoToAccount } from "../parts";
 
 export default function CardTransactions() {
   const { missing } = useRights();
   const { needs } = missing("AccountModule");
+  const [{ view }] = useAddress();
   const { words, error, refetch } = useWords();
   if (needs) return <Needs title="Card Transactions" permission={String(needs)} />;
   if (error) return <Trouble error={error} onRetry={refetch} />;
   if (!words) return <Loading />;
+  if (view === "online") return <Online words={words} />;
+  if (view === "carecredit") return <CareCredit words={words} />;
+  if (view === "xcharge") return <XCharge />;
   return <Transactions words={words} />;
 }
 
@@ -45,7 +52,7 @@ function Transactions({ words }: { words: Words }) {
   const tell = useTell();
   const { open } = useSidePanel();
   const { missing } = useRights();
-  const [{ view, save: saveShown }, setAddress] = useAddress();
+  const [{ view, save: saveShown }] = useAddress();
   const [filter, setFilter] = useState<Omit<rules.Filter, "isToSettle">>({
     status: "All",
     company: null,
@@ -224,27 +231,11 @@ function Transactions({ words }: { words: Words }) {
   const told = row && rules.toldOf(row, names);
   return (
     <div className={styles.page}>
-      <PageHead
-        title="Card Transactions"
-        actions={
-          <MenuButton icon="more" iconOnly entries={[{ text: "Refresh", onSelect: refresh }]}>
-            More in Card Transactions
-          </MenuButton>
-        }
-      >
-        <Segments
-          label="View"
-          value={isAll ? "all" : "settle"}
-          segments={[
-            { value: "settle", text: settled ? `To settle ${settled.toSettle}` : "To settle" },
-            { value: "all", text: "All" },
-          ]}
-          onChange={(next) => {
-            setChosen(null);
-            setAddress({ view: next, save: undefined });
-          }}
-        />
-      </PageHead>
+      <CardHead
+        view={isAll ? "all" : "settle"}
+        {...(settled && { count: settled.toSettle })}
+        entries={[{ text: "Refresh", onSelect: refresh }]}
+      />
       <div className={styles.filters}>
         {isAll && (
           <>

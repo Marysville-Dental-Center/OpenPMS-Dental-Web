@@ -145,6 +145,99 @@ export function cardAnswers(today, Refusal) {
       Next: null,
       Covers: { PatNums: [821] },
     }),
+    "GET /payments/Online": ({ query }) => {
+      const wanted = query.getAll("ProcessStatuses").flatMap((one) => one.split(","));
+      const Items = [
+        [7201, 912, 50, "OnlinePending", "Paid in the portal"],
+        [7202, 821, 100, "OnlinePending", ""],
+        [7203, 533, 46, "OnlineProcessed", "Paid on the page of a statement"],
+      ]
+        .map(([PayNum, PatNum, PayAmt, ProcessStatus, PayNote]) => ({
+          PayNum,
+          PatNum,
+          PatientName: people.find((one) => one.PatNum === PatNum) ?? null,
+          ClinicNum: null,
+          PayDate: before(today, 2),
+          PayAmt,
+          PayType: null,
+          PayNote,
+          PaymentSource: "PayConnectPortal",
+          ProcessStatus,
+        }))
+        .filter(({ ProcessStatus }) => wanted.length === 0 || wanted.includes(ProcessStatus));
+      return { Items, Count: Items.length, Offset: 0, Next: null, Covers: { PatNums: [] } };
+    },
+    "GET /carecredit/responses": ({ query }) => {
+      const row = (CareCreditWebResponseNum, PatNum, ProcessingStatus, more = {}) => ({
+        CareCreditWebResponseNum,
+        PatNum,
+        PatientName: people.find((one) => one.PatNum === PatNum) ?? null,
+        PayNum: 0,
+        ClinicNum: 0,
+        ProcessingStatus,
+        ServiceType: "Batch",
+        TransType: "None",
+        RefNumber: `REF${CareCreditWebResponseNum}`,
+        DateTimeEntry: at(1, "09:00"),
+        DateTimeOfStatus: at(0, "02:00"),
+        IsMerchantClosed: false,
+        ...more,
+      });
+      const bought = { ServiceType: "Prefill", DateTimeCompleted: at(0, "08:20") };
+      const Items = {
+        Approved: [
+          row(1, 440, "Completed", { ...bought, TransType: "Purchase", Amount: 400, PayNum: 7301 }),
+          row(2, 105, "Completed", { ...bought, TransType: "Refund", Amount: -60, PayNum: 7302 }),
+        ],
+        BatchScreens: [row(3, 912, "PreApproved"), row(4, 667, "ExpiredBatch"), row(5, 533, "AccountNotFoundQS")],
+        BatchErrors: [
+          row(6, 663, "BatchError", { ErrorDescription: "Made-up error", DateTimeLastError: at(0, "02:00") }),
+        ],
+      }[query.get("View")];
+      return { Items, TotalCount: Items.length, Covers: { PatNums: [] } };
+    },
+    "POST /carecredit/responses/Acknowledge": ({ body }) => ({
+      Changed: body.CareCreditWebResponseNums.length,
+      Unchanged: 0,
+      SkippedMerchantClosed: 1,
+    }),
+    "POST /carecredit/responses/Reprocess": ({ body }) => ({
+      Changed: body.CareCreditWebResponseNums.length,
+      Unchanged: 0,
+    }),
+    "GET /xchargetransactions/Differences": () => {
+      const row = (XChargeTransactionNum, PatNum, Amount) => ({
+        XChargeTransactionNum,
+        TransactionDateTime: at(0, "08:10"),
+        TransType: "CCPurchase",
+        ClerkID: "FRONT",
+        ItemNum: String(XChargeTransactionNum),
+        PatNum,
+        CreditCardNum: "XXXXXXXXXXXX0042",
+        Expiration: "0130",
+        Result: "0",
+        Amount,
+        BatchTotal: 200,
+      });
+      const pay = (PayNum, PatNum, PayAmt) => ({
+        PayNum,
+        PatNum,
+        DateEntry: today,
+        PayDate: today,
+        PayNote: "Made up",
+        PayAmt,
+      });
+      return {
+        Rows: [row(1, 912, 50), row(2, 821, 100)],
+        Payments: [pay(7201, 912, 50), pay(7203, 533, 46)],
+        RowsWithoutPayment: [row(2, 821, 100)],
+        PaymentsWithoutRow: [pay(7203, 533, 46)],
+        Batches: [{ BatchNum: "12", Total: 200, Sum: 150, Difference: 50 }],
+        Patients: people,
+        Covers: { PatNums: [] },
+      };
+    },
+    "POST /xchargetransactions/Import": ({ body }) => ({ Added: body.Rows.length, Replaced: 0, Unchanged: 0 }),
     "GET /payments": ({ query }) => {
       const some = payments.filter(({ PatNum }) => PatNum === Number(query.get("PatNum")));
       return { Items: some, Count: some.length, Offset: 0, Next: null, ServerDateTime: at(0, "09:08") };

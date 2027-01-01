@@ -174,7 +174,7 @@ export function History({
         <Loading>Loading the history</Loading>
       ) : (
         <>
-          <div className={styles.sides}>
+          <div className={row ? styles.sides : undefined}>
             <div className={styles.inCard} aria-busy={answer.isPlaceholderData}>
               <Grid
                 label="Messages to and from the agency"

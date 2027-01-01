@@ -1,3 +1,4 @@
+POST	/carecredit/responses/Acknowledge	acknowledgeCareCreditErrors	save
 POST	/etranss/AcknowledgeEras	acknowledgeEras	save
 POST	/patients/AddFamily	addFamily	save
 POST	/procedurecodes/ApplyImport	applyProcedureCodeImport	save
@@ -276,6 +277,7 @@ POST	/procmultivisits/Group	groupProcMultiVisits	save
 POST	/comm/inbox/{ContactNum}/Handle	handleCommInboxContact	save
 POST	/feescheds/HideUnused	hideUnusedFeeScheds	save
 POST	/insplans/ImportMember	importInsPlanMember	save
+POST	/xchargetransactions/Import	importXChargeTransactions	save
 POST	/procedurelogs/{ProcNum}/Invalidate	invalidateProcedure	save
 POST	/comm/contacts/{ContactNum}/LinkPatient	linkCommContactPatient	save
 GET	/allergydefs	listAllergyDefs	read
@@ -283,6 +285,7 @@ GET	/appointmentrules	listAppointmentRules	read
 GET	/automations/ToRun	listAutomationsToRun	read
 GET	/cdspermissions	listCDSPermissions	read
 GET	/cardtransactions	listCardTransactions	read
+GET	/carecredit/responses	listCareCreditResponses	read
 GET	/cdcrecs	listCdcrecs	read
 GET	/documents/ChartLetters	listChartLetters	read
 GET	/claimprocs	listClaimProcs	read
@@ -327,6 +330,7 @@ GET	/labturnarounds	listLabTurnarounds	read
 GET	/laboratories	listLaboratories	read
 GET	/ledgersaves	listLedgerSaves	read
 GET	/loincs	listLoincs	read
+GET	/payments/Online	listOnlinePayments	read
 GET	/patplans/OrthoDue	listOrthoAutoClaims	read
 GET	/claims/Outstanding	listOutstandingClaims	read
 GET	/patrestrictions	listPatRestrictions	read
@@ -361,6 +365,7 @@ GET	/userods	listUserods	read
 GET	/workflow/alerts	listWorkflowAlerts	read
 GET	/workflow/predeterminations	listWorkflowPredeterminations	read
 GET	/workflow/templates	listWorkflowTemplates	read
+GET	/xchargetransactions/Differences	listXChargeDifferences	read
 POST	/appointments/LockTimes	lockAllAppointmentTimes	save
 POST	/audit/trail/Lines	logAuditLines	save
 POST	/audit/trail/Printing	logPrinting	save
@@ -410,6 +415,7 @@ PUT	/appointmenttypes	replaceAppointmentTypes	save
 PUT	/operatories	replaceOperatorys	save
 POST	/patientraces/Replace	replacePatientRaces	save
 POST	/treatplans/ReplaceNotes	replaceTreatPlanNotes	save
+POST	/carecredit/responses/Reprocess	reprocessCareCreditBatches	save
 POST	/rxpats/PdmpReport	requestPdmpReport	save
 POST	/claims/{ClaimNum}/Resend	resendClaim	save
 POST	/appointments/{AptNum}/Resize	resizeAppointment	save

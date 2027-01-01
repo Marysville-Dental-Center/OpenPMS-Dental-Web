@@ -125,7 +125,12 @@ export function AccountList({
             sortBy: (one) => one.DateTimeSuspended,
           };
         case "Service Type":
-          return { ...more, width: 110, text: (one) => serviceText(one.ServiceType) };
+          return {
+            ...more,
+            ...(isUpright && { isExtra: true }),
+            width: 110,
+            text: (one) => serviceText(one.ServiceType),
+          };
         case "Last Transaction":
           return { ...more, width: 190, grow: 1, text: lastMessage, sortBy: (one) => one.LastTransDateTime };
         default:
