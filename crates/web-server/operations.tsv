@@ -919,6 +919,7 @@ GET	/procedurelogs	listProcedures	read
 GET	/refattaches/ProcTrack	listProceduresReferred	read
 GET	/providerclinics	listProviderClinics	read
 GET	/providers/{ProvNum}/OpenClaims	listProviderOpenClaims	read
+GET	/procedurelogs/RadiologyOrders	listRadiologyOrders	read
 GET	/reactivations/List	listReactivationList	read
 GET	/recalls/List	listRecallList	read
 GET	/recalls/Reminders	listRecallReminders	read
@@ -1260,6 +1261,7 @@ PUT	/perioexams/{PerioExamNum}/SkippedTeeth	setPerioExamSkippedTeeth	save
 POST	/appointments/Planned/Done	setPlannedAppointmentsDone	save
 POST	/programs/{ProgramNum}/SetHiddenClinics	setProgramLinkHiddenClinics	save
 POST	/providererxs/SetEnabled	setProviderErxEnabled	save
+POST	/procedurelogs/Cpoe	setProceduresCpoe	save
 PUT	/quickpastecats	setQuickPasteNotes	save
 POST	/reactivations/SetStatus	setReactivationStatus	save
 POST	/recalls/SetStatus	setRecallStatuses	save

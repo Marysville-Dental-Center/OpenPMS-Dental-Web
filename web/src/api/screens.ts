@@ -270,6 +270,7 @@ export const SCREENS: { readonly [name: string]: readonly string[] } = {
   setPendingSupplementalClaimProc: ["getAccountModule", "getClaimEdit"],
   setPerioExamSkippedTeeth: ["getPerioChart"],
   setPlannedAppointmentsDone: ["getChartModule", "getPatientAppointments"],
+  setProceduresCpoe: ["getChartModule"],
   setReactivationStatus: ["listReactivationList"],
   setRecallStatuses: ["getFamilyModule", "listRecallList"],
   setSupplyOnHand: ["getSupplyStock", "listSuppliesShown"],

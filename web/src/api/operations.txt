@@ -919,6 +919,7 @@ listProcedures
 listProceduresReferred
 listProviderClinics
 listProviderOpenClaims
+listRadiologyOrders
 listReactivationList
 listRecallList
 listRecallReminders
@@ -1260,6 +1261,7 @@ setPerioExamSkippedTeeth
 setPlannedAppointmentsDone
 setProgramLinkHiddenClinics
 setProviderErxEnabled
+setProceduresCpoe
 setQuickPasteNotes
 setReactivationStatus
 setRecallStatuses

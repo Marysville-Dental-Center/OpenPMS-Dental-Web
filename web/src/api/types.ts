@@ -1336,6 +1336,7 @@ export interface Schemas {
   ProcedureNoteSigned: { Signature: string; SigIsTopaz: boolean; IsValid: boolean | null };
   ProcedureReferred: (Schemas["RefAttach"]) & ({ ETag: string; LName: string; FName: string; MiddleI: string; Preferred: string; CodeNum: number; ReferralLName: string; ReferralFName: string; ReferralMName: string });
   ProcedureUpdate: { PatNum?: number | null; AptNum?: number | null; ProcDate?: string | null; ProcFee?: number; Surf?: string; ToothNum?: string; ToothRange?: string; Priority?: number | null; ProcStatus?: Schemas["ProcStat"]; ProvNum?: number | null; Dx?: number | null; PlannedAptNum?: number | null; PlaceService?: Schemas["PlaceOfService"]; Prosthesis?: string; DateOriginalProsth?: string | null; ClaimNote?: string; ClinicNum?: number | null; MedicalCode?: string; DiagnosticCode?: string; IsPrincDiag?: boolean; ProcNumLab?: number | null; BillingTypeOne?: number | null; BillingTypeTwo?: number | null; CodeNum?: number | null; CodeMod1?: string; CodeMod2?: string; CodeMod3?: string; CodeMod4?: string; RevCode?: string; UnitQty?: number; BaseUnits?: number; StartTime?: number; StopTime?: number; DateTP?: string | null; SiteNum?: number | null; HideGraphics?: boolean; CanadianTypeCodes?: string; ProcTime?: string; ProcTimeEnd?: string; Prognosis?: number | null; DrugUnit?: Schemas["EnumProcDrugUnit"]; DrugQty?: number; UnitQtyType?: Schemas["ProcUnitQtyType"]; BillingNote?: string; DiagnosticCode2?: string; DiagnosticCode3?: string; DiagnosticCode4?: string; Discount?: number; SnomedBodySite?: string; ProvOrderOverride?: number | null; IsDateProsthEst?: boolean; IcdVersion?: number; IsCpoe?: boolean; OrderingReferralNum?: number | null; Urgency?: Schemas["ProcUrgency"]; NoBillIns?: boolean; IsLingualClassV?: boolean | null };
+  ProceduresApproved: { ProcNums: Array<number> };
   ProceduresDeleted: { Deleted: Array<number>; Skipped: Array<{ ProcNum: number; Reason: "Completed" | "OrthoCase" | "NotAllowed" | "Preauth" | "Payments" | "Refused"; Detail: string }>; AptNumsDeleted: Array<number> };
   ProceduresLocked: { Locked: number };
   ProceduresMaintenanceCheckName: "DatesNoZeros" | "GroupNoteWithInvalidAptNum" | "GroupNoteWithInvalidProcStatus" | "ProcedurecodeCategoryNotSet" | "ProcedurecodeFixDuplicateProcedureCodes" | "ProcedurecodeInvalidPaintType" | "ProcedurecodeInvalidProvNum" | "ProcedurelogAttachedToApptWithProcStatusDeleted" | "ProcedurelogAttachedToWrongApptDate" | "ProcedurelogAttachedToWrongAppts" | "ProcedurelogBaseUnitsZero" | "ProcedurelogCodeNumInvalid" | "ProcedurelogFixInvalidToothranges" | "ProcedurelogLabAttachedToDeletedProc" | "ProcedurelogToothNums" | "ProcedurelogUnitQtyZero" | "ProcedurelogWithInvalidAptNum" | "ProcedurelogWithInvalidClinicNum" | "ProcedurelogWithInvalidProvNum" | "SpecialCharactersInNotes" | "TablesWithClinicNumNegative" | "ProcedurecodeCodeHasSeparator" | "ProcedurelogDeletedWithAttachedIncome" | "ProcedurelogNotCompletedAttachedToReceivedClaimprocOrPaySplitOrAdj" | "ProcedurelogProvNumMissing";
@@ -1373,6 +1374,8 @@ export interface Schemas {
   QuickPasteNote: { QuickPasteNoteNum?: number; QuickPasteCatNum?: number | null; ItemOrder?: number; Note?: string; Abbreviation?: string };
   QuickPasteWholeList: { Items: Array<(Schemas["QuickPasteCat"]) & ({ Notes: Array<Schemas["QuickPasteNote"]> })> };
   QuickPasteWholeListUpdate: { Items: Array<{ QuickPasteCatNum?: number | null; Description: string; DefaultForTypes: string; Notes: Array<{ QuickPasteNoteNum?: number | null; Note: string; Abbreviation: string }> }> };
+  RadiologyOrder: { ProcNum: number; ETag: string; PatNum: number; LName: string; FName: string; MiddleI: string; Preferred: string; CodeNum: number; AptNum: number; AptDateTime: string };
+  RadiologyOrders: { ProvNum: number | null; Items: Array<Schemas["RadiologyOrder"]>; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
   Reactivation: { ReactivationNum?: number; PatNum?: number | null; ReactivationStatus?: number | null; ReactivationNote?: string; DoNotContact?: boolean };
   ReactivationCreate: { PatNum: number | null; ReactivationStatus?: number | null; ReactivationNote?: string; DoNotContact?: boolean };
   ReactivationList: { Items: Array<Schemas["Reactivation"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
@@ -2924,6 +2927,7 @@ export interface Operations {
   listProceduresReferred: { Query: { DateFrom: string; DateTo: string; WithCompleted?: boolean; Offset?: number; Limit?: number; Opened?: boolean }; Answer: Schemas["ProceduresReferred"] };
   listProviderClinics: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; ProvNum?: number; ClinicNums?: Array<number>; ProvNums?: Array<number> }; Answer: Schemas["ProviderClinicList"] };
   listProviderOpenClaims: { Path: { ProvNum: number }; Query?: { Offset?: number; Limit?: number }; Answer: Schemas["ProviderOpenClaims"] };
+  listRadiologyOrders: { Answer: Schemas["RadiologyOrders"] };
   listReactivationList: { Query?: { DateLastSeenFrom?: string; DateLastSeenBefore?: string; ProvNum?: number; ClinicNum?: number; SiteNum?: number; BillingType?: number; NumContacts?: number; IncludeInactive?: boolean; IncludeDoNotContact?: boolean; GroupByFamily?: boolean; Order?: "LastSeen" | "Name" | "BillingType" | "LastContact"; PatNums?: Array<number>; Parts?: Array<"Addresses">; Offset?: number; Limit?: number }; Answer: Schemas["ReactivationListRowList"] };
   listRecallList: { Query?: { DateStart?: string; DateEnd?: string; ProvNum?: number; ClinicNum?: number; SiteNum?: number; RecallTypeNums?: Array<number>; Priority?: Schemas["RecallPriority"]; NumReminders?: number; CodeFrom?: string; CodeTo?: string; IncludeReminded?: boolean; IncludeScheduled?: boolean; ConflictingTypesOnly?: boolean; GroupByFamily?: boolean; Order?: "DueDate" | "Name" | "BillingType"; RecallNums?: Array<number>; Parts?: Array<"Addresses">; Offset?: number; Limit?: number }; Answer: Schemas["RecallListRowList"] };
   listRecallReminders: { Query?: { DateFrom?: string; DateTo?: string; ClinicNums?: Array<number>; Offset?: number; Limit?: number }; Answer: Schemas["RecallReminderList"] };
@@ -3265,6 +3269,7 @@ export interface Operations {
   setPlannedAppointmentsDone: { Body: { PatNum: number; IsDone: boolean }; Answer: { AptNums: Array<number> } };
   setProgramLinkHiddenClinics: { Path: { ProgramNum: number }; Body: { ClinicNums: Array<number> }; Answer: undefined };
   setProviderErxEnabled: { Body: { NationalProviderID: string; IsEnabled: boolean; ErxType: Schemas["ErxOption"] }; Answer: Schemas["ProviderErx"] };
+  setProceduresCpoe: { Body: { ProcNums: Array<number>; Source?: "RadiologyOrders" | "EditProcedure" }; Answer: Schemas["ProceduresApproved"] };
   setQuickPasteNotes: { Query?: { Confirm?: Array<"abbreviation_in_use"> }; Body: Schemas["QuickPasteWholeListUpdate"]; Answer: Schemas["QuickPasteWholeList"] };
   setReactivationStatus: { Body: { PatNums: Array<number>; ReactivationStatus: number | null }; Answer: Schemas["ReactivationList"] };
   setRecallStatuses: { Body: { RecallNums: Array<number>; RecallStatus: number | null }; Answer: Schemas["RecallStatusResult"] };
@@ -4397,6 +4402,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listProceduresReferred: ["GET", "/refattaches/ProcTrack"],
   listProviderClinics: ["GET", "/providerclinics"],
   listProviderOpenClaims: ["GET", "/providers/{ProvNum}/OpenClaims"],
+  listRadiologyOrders: ["GET", "/procedurelogs/RadiologyOrders"],
   listReactivationList: ["GET", "/reactivations/List"],
   listRecallList: ["GET", "/recalls/List"],
   listRecallReminders: ["GET", "/recalls/Reminders"],
@@ -4738,6 +4744,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setPlannedAppointmentsDone: ["POST", "/appointments/Planned/Done"],
   setProgramLinkHiddenClinics: ["POST", "/programs/{ProgramNum}/SetHiddenClinics"],
   setProviderErxEnabled: ["POST", "/providererxs/SetEnabled"],
+  setProceduresCpoe: ["POST", "/procedurelogs/Cpoe"],
   setQuickPasteNotes: ["PUT", "/quickpastecats"],
   setReactivationStatus: ["POST", "/reactivations/SetStatus"],
   setRecallStatuses: ["POST", "/recalls/SetStatus"],
