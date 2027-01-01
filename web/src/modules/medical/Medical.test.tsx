@@ -56,12 +56,13 @@ test("the chart is opened first, then everything stands on one page", async () =
   expect(within(allergies).getAllByRole("row")).toHaveLength(3);
   expect(allergies.textContent).toContain("Rash, 04/02/2018");
   const names = screen.getAllByRole("heading", { level: 2 }).map((one) => one.textContent);
+  // What is urgent comes first, for those who hear the page and where there is one column.
   expect(names).toEqual([
+    "Medical Info",
     "Allergies",
     "Medications",
     "Problems",
     "Family Health History",
-    "Medical Info",
     "Vital Signs",
     "Tobacco Use",
   ]);

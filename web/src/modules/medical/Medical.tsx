@@ -307,7 +307,36 @@ function Page({ medical }: { medical: Ready }) {
         }
       />
       <div className={styles.body}>
-        <div className={styles.column}>
+        <div className={styles.info}>
+          <Card
+            title="Medical Info"
+            isFlush
+            actions={
+              <Button icon="edit" onPress={() => show(<InfoPanel PatNum={PatNum} />, "medical info")}>
+                Edit
+              </Button>
+            }
+          >
+            <dl className={styles.notes}>
+              {notes.map(({ name, text, isUrgent }) => (
+                <div key={name}>
+                  <dt>{name}</dt>
+                  <dd className={isUrgent && text ? styles.urgent : undefined}>
+                    {text || <span className={styles.quiet}>Nothing entered</span>}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className={styles.foot}>
+              <CheckField
+                label="Premedicate (PAC or other)"
+                checked={premed ?? Patient.Premed}
+                onChange={(is) => void changePremed(is)}
+              />
+            </div>
+          </Card>
+        </div>
+        <div className={`${styles.column} ${styles.lists}`}>
           <ListCard
             title="Allergies"
             head="Allergy"
@@ -455,34 +484,7 @@ function Page({ medical }: { medical: Ready }) {
             />
           )}
         </div>
-        <div className={styles.column}>
-          <Card
-            title="Medical Info"
-            isFlush
-            actions={
-              <Button icon="edit" onPress={() => show(<InfoPanel PatNum={PatNum} />, "medical info")}>
-                Edit
-              </Button>
-            }
-          >
-            <dl className={styles.notes}>
-              {notes.map(({ name, text, isUrgent }) => (
-                <div key={name}>
-                  <dt>{name}</dt>
-                  <dd className={isUrgent && text ? styles.urgent : undefined}>
-                    {text || <span className={styles.quiet}>Nothing entered</span>}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <div className={styles.foot}>
-              <CheckField
-                label="Premedicate (PAC or other)"
-                checked={premed ?? Patient.Premed}
-                onChange={(is) => void changePremed(is)}
-              />
-            </div>
-          </Card>
+        <div className={`${styles.column} ${styles.rest}`}>
           <ListCard
             title="Vital Signs"
             head="Date"

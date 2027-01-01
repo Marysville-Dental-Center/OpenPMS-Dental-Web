@@ -32,6 +32,7 @@ Medication Reconcile, Print Medications, Print Medical. Not there at all yet: di
 
 - **Family Health History and Tobacco Use** are there only with the practice's setting for the quality measures (`ShowFeatureEhr`), as in the old window.
 - **A medication is active** as long as its stop date is empty, today or later.
+- **Where there is one column**, on a tablet and beside a panel, Medical Info comes first, so that what is urgent is in view at once. No alert is ever cut off.
 - **Long lists** show eight rows, vital signs five, and **Show all**.
 - **BMI** is pounds times 703 by inches squared, with one decimal. Overweight, Underweight and the BMI Percentile are the API's.
 
