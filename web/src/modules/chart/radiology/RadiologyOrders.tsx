@@ -30,6 +30,8 @@ type Order = Schemas["RadiologyOrder"];
 const keyOf = (order: Order) => order.ProcNum;
 const counted = (count: number) => (count === 1 ? "1 radiology order" : `${count} radiology orders`);
 const none: readonly Order[] = [];
+/** For a save without an answer. */
+const approving = { record: "this", words: { done: "approved", again: "Approve again" } };
 
 export function RadiologyOrders() {
   const router = useRouter();
@@ -40,7 +42,7 @@ export function RadiologyOrders() {
   const ask = useAsk();
   const { lists, error: listsError, refetch: readLists } = useLists("ProcedureCodes", "Providers");
   const answer = useApi("listRadiologyOrders", {});
-  const { save, isSaving } = useSave("setProceduresCpoe");
+  const { save, isSaving } = useSave("setProceduresCpoe", approving);
   const [marked, setMarked] = useState<ReadonlySet<number>>(new Set());
 
   const orders = answer.data?.data.Items ?? none;
@@ -57,14 +59,14 @@ export function RadiologyOrders() {
         text: ({ AptDateTime }) => shortDate(inPractice(AptDateTime).day),
         sortBy: ({ AptDateTime }) => Date.parse(AptDateTime),
       },
-      { id: "Name", head: "Name", width: 130, grow: 1, text: nameOf },
+      { id: "Name", head: "Name", width: 180, grow: 1, text: nameOf },
       { id: "Code", head: "Code", width: 70, text: ({ CodeNum }) => codes.get(CodeNum)?.ProcCode ?? "" },
       { id: "Abbr", head: "Abbr", width: 76, text: ({ CodeNum }) => codes.get(CodeNum)?.AbbrDesc ?? "" },
       {
         id: "Description",
         head: "Description",
         width: 130,
-        grow: 2,
+        grow: 1,
         isWrapped: true,
         text: ({ CodeNum }) => codes.get(CodeNum)?.Descript ?? "",
       },
@@ -83,7 +85,7 @@ export function RadiologyOrders() {
     }
     const { title, text } = troubleOf(saved.error);
     tell({ kind: "danger", text: [title, text].filter(Boolean).join(". ") });
-    // It may have been saved all the same, or others were quicker.
+    // Others may have been quicker.
     void answer.refetch();
   };
   const approveAll = async () => {

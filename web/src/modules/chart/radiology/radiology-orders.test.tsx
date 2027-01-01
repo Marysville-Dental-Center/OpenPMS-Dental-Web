@@ -191,18 +191,20 @@ test("a refusal is told, and the orders stay selected", async () => {
   expect(line(/Annie/).getAttribute("aria-selected")).toBe("true");
 });
 
-test("after a lost answer nothing is sent again by itself, and the same has the same key", async () => {
+test("after a lost answer only the same goes again, and with its key", async () => {
   refusal = "lost";
   open();
   await list();
   press(line(/Annie/));
   fireEvent.click(button("Approve Selected"));
-  expect(await screen.findByText(/It may have been saved/)).toBeTruthy();
+  const dialog = await screen.findByRole("dialog", { name: "Approve again?" });
+  expect(dialog.textContent).toContain("No answer came, so this may be approved already.");
   expect(sent).toHaveLength(1);
   refusal = undefined;
-  fireEvent.click(button("Approve Selected"));
-  await waitFor(() => expect(sent).toHaveLength(2));
-  expect(sent[1]?.key).toBe(sent[0]?.key);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Approve again" }));
+  await waitFor(() => expect(screen.queryByRole("row", { name: /Annie/ })).toBeNull());
+  expect(sent).toHaveLength(2);
+  expect(sent[1]).toEqual(sent[0]);
 });
 
 test("See Chart and See Family open the patient, each with its permission", async () => {

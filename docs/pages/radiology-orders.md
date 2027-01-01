@@ -19,7 +19,7 @@ entered as an order. Which these are says the API; the page adds nothing and lea
 - **Approving can't be taken back:** the API marks an order and never takes the mark away.
 - **Who may approve:** a provider who enters orders in the computer. The API refuses anybody else, and the page shows its words; the orders stay selected.
 - **What a colleague approves, moves or deletes** leaves the list by itself.
-- **A lost answer:** the page says that it may have been saved and reads the list again. It sends nothing again by itself; the same pressed once more has the same `Idempotency-Key`.
+- **A lost answer:** the page is closed under "Approve again?", which sends the very same with its `Idempotency-Key`. Nothing goes again by itself.
 
 **Operations**
 
