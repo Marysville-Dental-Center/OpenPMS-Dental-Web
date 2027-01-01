@@ -125,8 +125,34 @@ test("only what the web server itself wants to be sent again is sent again", asy
   await file;
   expect(fetch).toHaveBeenCalledTimes(2);
 
-  fetch.mockReset().mockImplementation(async () => refused(502, "save_in_doubt"));
-  await expect(api("arriveAppointment", { Path: { AptNum: 7 } } as never)).rejects.toMatchObject({ after: null });
+  // A save is never repeated here, whoever says what.
+  for (const [status, code] of [
+    [502, "save_in_doubt"],
+    [503, "busy"],
+    [503, "send_again"],
+  ] as const) {
+    fetch.mockReset().mockImplementation(async () => refused(status, code, "30"));
+    const save = api("arriveAppointment", { Path: { AptNum: 7 } } as never);
+    await expect(save).rejects.toMatchObject({ code, after: 30 });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  }
+});
+
+test("nothing is sent again in the name of somebody else", async () => {
+  vi.useFakeTimers();
+  setSession(SESSION);
+  const problem = { type: "about:blank", title: "", status: 503, code: "send_again" };
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
+    .mockImplementation(async () => Response.json(problem, { status: 503, headers: { "Retry-After": "1" } }));
+  vi.stubGlobal("fetch", fetch);
+  const file = expect(api("uploadDocumentFile", { Body: new FormData() })).rejects.toMatchObject({
+    code: "send_again",
+  });
+  await vi.advanceTimersByTimeAsync(500);
+  setSession({ ...SESSION, SessionId: "s2", User: { UserNum: 4, UserName: "Anna" } });
+  await vi.advanceTimersByTimeAsync(10_000);
+  await file;
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 

@@ -115,7 +115,7 @@ const PATIENT = 5;
 
 /**
  * Two refusals of the web server say that nothing was done and that the same request will do: `send_again`, when a file came with a token that was too old, and
- * `busy`, when too many pictures are under way. Nothing else is ever sent twice here.
+ * `busy`, when too many pictures are under way. Nothing else is ever sent twice here. The API's own `busy` goes to the page: that may be about a save.
  */
 async function send(
   method: string,
@@ -124,14 +124,19 @@ async function send(
   options: Options,
   csrf: string | undefined,
 ): Promise<Response> {
+  const began = session;
   for (let tries = 1; ; tries++) {
     try {
       return await once(method, address, body, options, csrf);
     } catch (error) {
-      const code = error instanceof ApiError ? error.code : undefined;
-      if (!(code === "send_again" && tries === 1) && !(code === "busy" && tries <= PATIENT)) throw error;
-      await new Promise((go) => setTimeout(go, ((error as ApiError).after ?? 1) * 1000));
+      if (!(error instanceof ApiError)) throw error;
+      const isFile = error.code === "send_again" && body instanceof FormData && tries === 1;
+      const isPicture = error.code === "busy" && address.startsWith("/app/images/") && tries <= PATIENT;
+      if (!isFile && !isPicture) throw error;
+      await new Promise((go) => setTimeout(go, (error.after ?? 1) * 1000));
       options.signal?.throwIfAborted();
+      // Never in the name of somebody else, who may have signed in meanwhile.
+      if (session !== began) throw error;
     }
   }
 }
