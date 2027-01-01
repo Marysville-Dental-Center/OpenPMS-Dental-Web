@@ -10,7 +10,7 @@ import { useTell } from "../../app/notice";
 import { useUnsaved } from "../../app/panel";
 import { troubleOf } from "../../app/problems";
 import { isInDoubt } from "../../app/saving";
-import { type Incoming, useBring } from "./bring";
+import { type Doubt, type Incoming, useBring } from "./bring";
 import type { Definition } from "./categories";
 import { type Checked, check, type Given, readStore, type Store } from "./incoming";
 import { type Beside, useBeside } from "./useBeside";
@@ -22,8 +22,7 @@ export type FileState =
   | { is: "here" | "waiting" | "going" | "taken" }
   /** `wrong`: why it couldn't be taken back. */
   | { is: "there"; docNum: number; wrong?: string; isTaking?: boolean }
-  /** `isLost`: nobody knows whether it is there. */
-  | { is: "failed"; error: unknown; isLost: boolean };
+  | { is: "failed"; error: unknown; doubt: Doubt | undefined };
 
 /** What the panel shows of it. */
 export type Shown =
@@ -71,7 +70,7 @@ export interface Batch extends Beside {
 }
 
 export const isOnWay = ({ is }: FileState): boolean => is === "waiting" || is === "going";
-export const isToRetry = (state: FileState): boolean => state.is === "failed" && !state.isLost;
+export const isToRetry = (state: FileState): boolean => state.is === "failed" && state.doubt !== "unknown";
 /** Those that can go, by their places. */
 export const good = (files: readonly Checked[]): number[] => files.flatMap(({ fault }, at) => (fault ? [] : [at]));
 export const filesWords = (count: number): string => (count === 1 ? "1 file" : `${count} files`);
@@ -154,12 +153,7 @@ export function useImport(patNum: number): (order: Order) => Batch | null {
       if (!incoming) return put(at, { is: "here" });
       put(at, { is: "going" });
       const made = await bring(incoming);
-      put(
-        at,
-        made.ok
-          ? { is: "there", docNum: made.docNum }
-          : { is: "failed", error: made.error, isLost: isInDoubt(made.error) },
-      );
+      put(at, made.ok ? { is: "there", docNum: made.docNum } : { is: "failed", error: made.error, doubt: made.doubt });
     };
     const nextOne = () => (now.is === "read" ? now.states.findIndex(({ is }) => is === "waiting") : -1);
     /** One after the other, also those that are asked for again meanwhile. */
@@ -198,7 +192,7 @@ export function useImport(patNum: number): (order: Order) => Batch | null {
       const what =
         state.is === "there"
           ? `${name} was added to the images of ${who.current}.`
-          : state.is === "failed" && state.isLost
+          : state.is === "failed" && state.doubt === "unknown"
             ? `Nobody knows whether ${name} was added to the images of ${who.current}. Look there.`
             : `${name} was not added to the images of ${who.current}.`;
       const others = left > 0 ? ` ${filesWords(left)} after it ${left === 1 ? "was" : "were"} not sent.` : "";

@@ -24,7 +24,15 @@ export interface Incoming {
   /** An empty slot. The image then belongs to the mount and has its category. */
   slot?: { mountNum: number; mountItemNum: number };
 }
-export type Brought = { ok: true; docNum: number } | { ok: false; error: unknown };
+/**
+ * Whether it is there when no answer came. `no answer`: it isn't known whether the file arrived, but nothing is recorded, and trying again is
+ * safe with the same `FileKey`. `unknown`: perhaps it is recorded, and nothing of it may go again.
+ */
+export type Doubt = "no answer" | "unknown";
+export type Brought = { ok: true; docNum: number } | { ok: false; error: unknown; doubt?: Doubt | undefined };
+
+export const NO_ANSWER =
+  "It isn't known whether the file arrived. It isn't among the images yet, and trying again is safe: it goes in only once.";
 
 /** As the name ends, with its dot; nothing for one without, or with one that the API doesn't take (`Extension` of `uploadDocumentFile`). */
 export const endingOf = (name: string): string => /\.[^.\\/:*?"<>|]{0,19}[^.\\/:*?"<>|\s]$/.exec(name)?.[0] ?? "";
@@ -103,7 +111,7 @@ export function useBring() {
     if (currentSession() !== trip.session) return { ok: false, error: anotherUser() };
     if (!trip.stored) {
       const stored = await upload({ Body: trip.form });
-      if (!stored.ok) return stored;
+      if (!stored.ok) return { ...stored, doubt: isInDoubt(stored.error) ? "no answer" : undefined };
       trip.stored = stored.data;
     }
     if (currentSession() !== trip.session) return { ok: false, error: anotherUser() };
@@ -123,12 +131,12 @@ export function useBring() {
     const made = await create({ Body: trip.record }, { screens: [shown] });
     if (!made.ok) {
       trip.isInDoubt = isInDoubt(made.error);
-      return made;
+      return { ...made, doubt: trip.isInDoubt ? "unknown" : undefined };
     }
     // It is there only with its number.
     if (!made.data.DocNum) {
       trip.isInDoubt = true;
-      return { ok: false, error: fault("save_in_doubt", "No number came back", "") };
+      return { ok: false, error: fault("save_in_doubt", "No number came back", ""), doubt: "unknown" };
     }
     trips.current.delete(incoming);
     return { ok: true, docNum: made.data.DocNum };

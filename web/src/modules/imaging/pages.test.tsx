@@ -45,6 +45,8 @@ const patients = [912, 913, 920].map((PatNum) => ({
   Birthdate: `1985-03-${PatNum - 900}`,
   MayOpen: true,
 }));
+/** Of each file that was given, also of one that was refused. */
+const fileKeys: string[] = [];
 /** What the server says to an address in place of the usual: a status and code, or a promise to wait for. */
 const instead = new Map<string, { status: number; code: string } | Promise<void>>();
 const asked: string[] = [];
@@ -147,11 +149,12 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
     return json(200, { Items: taskSearch.Items, HasMore: false });
   }
   if (/popups/i.test(url.pathname)) return json(200, { Items: [] });
+  // Of a form with a file what stands beside the file.
+  const sentText = body instanceof FormData ? await (body.get("Document") as Blob).text() : String(body ?? "{}");
+  if (body instanceof FormData) fileKeys.push(JSON.parse(sentText).FileKey);
   const other = instead.get(url.pathname);
   if (other instanceof Promise) await other;
   else if (other) return json(other.status, { type: "about:blank", title: "No", ...other });
-  // Of a form with a file what stands beside the file.
-  const sentText = body instanceof FormData ? await (body.get("Document") as Blob).text() : String(body ?? "{}");
   const made = await saveAnswer(method, url, sentText, given);
   if (made) return made;
   const answer = imagesAnswer(method, url, patients);
@@ -185,6 +188,7 @@ class Stream extends EventTarget {
 
 beforeEach(() => {
   instead.clear();
+  fileKeys.length = 0;
   deleted.clear();
   permissions = [{ PermType: "ImageExport" }];
   asked.length = 0;
@@ -2172,6 +2176,21 @@ test("when nobody knows whether a form was added, it isn't sent again and its fi
   expect(sent("POST /documents/Files/Discard")).toEqual([]);
 });
 
+test("a form whose upload was lost can be tried again, with the same key", async () => {
+  start("/patients/912/images?document=912006");
+  await tree();
+  const box = await forms();
+  instead.set("/api/v1/documents/Files", { status: 504, code: "save_in_doubt" });
+  fireEvent.click(box.getByRole("button", { name: "Medical history.pdf" }));
+  expect((await box.findByText("The form was not added.")).parentElement?.textContent).toMatch(/trying again is safe/);
+  expect(sent("POST /documents")).toEqual([]);
+  instead.clear();
+  fireEvent.click(box.getByRole("button", { name: "Try again" }));
+  await inPanel("Item Info");
+  expect(fileKeys).toEqual([fileKeys[0], fileKeys[0]]);
+  expect(sent("POST /documents")).toHaveLength(1);
+});
+
 // ---- Import ----------------------------------------------------------------------------------------------------------------------------
 
 const mayCreate = [{ PermType: "ImageCreate" }, { PermType: "ImageEdit" }];
@@ -2345,6 +2364,31 @@ test("when nobody knows whether a file is there, it isn't sent again, its file s
   await waitFor(() => expect(panel()).toBeNull());
   expect(asked.filter((one) => one === "POST /api/v1/documents")).toHaveLength(2);
   expect(sent("POST /documents/Files/Discard")).toEqual([]);
+});
+
+test("a file whose upload was lost can be tried again with the same key, and only when somebody asks for it", async () => {
+  await startImports();
+  await pick(fileOf("One.pdf"), fileOf("Two.pdf"));
+  const box = await inPlainPanel("Import");
+  instead.set("/api/v1/documents/Files", { status: 504, code: "save_in_doubt" });
+  fireEvent.click(await box.findByRole("button", { name: "Import 2 files" }));
+  await box.findByText("0 of 2 are there, 2 failed");
+  expect(lines()[0]).toMatch(/Not known.*It isn't known whether the file arrived\..*trying again is safe/);
+  expect(fileKeys).toHaveLength(2);
+  expect(sent("POST /documents")).toEqual([]);
+
+  // Then it arrives, but of its record no answer comes: from there on nothing of it goes again.
+  instead.clear();
+  instead.set("/api/v1/documents", { status: 504, code: "save_in_doubt" });
+  fireEvent.click(box.getByRole("button", { name: "Try again: One.pdf" }));
+  await box.findByText(/^Nobody knows whether it is there/);
+  expect(box.queryByRole("button", { name: "Try again: One.pdf" })).toBeNull();
+  expect(fileKeys).toEqual([fileKeys[0], fileKeys[1], fileKeys[0]]);
+
+  // Who gives up: only the file is taken back of which it is known that nothing is recorded.
+  closePanel();
+  await pressIn(/^Stop importing\?$/, "Stop importing");
+  await waitFor(() => expect(sent("POST /documents/Files/Discard")).toEqual([{ FileKey: fileKeys[1] }]));
 });
 
 test("who leaves the page while files go is asked; the one on its way stays with its patient, and no other is sent", async () => {

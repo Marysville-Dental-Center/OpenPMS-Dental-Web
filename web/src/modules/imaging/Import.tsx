@@ -11,6 +11,7 @@ import { Status } from "../../ui/Mark";
 import { Panel } from "../../ui/Panel";
 import { PickField } from "../../ui/PickField";
 import { Failed, Loading } from "../../ui/States";
+import { NO_ANSWER } from "./bring";
 import type { Definition } from "./categories";
 import styles from "./Import.module.css";
 import { sizeWords } from "./Item";
@@ -178,22 +179,24 @@ function FileLine({
   onInfo: (docNum: number) => void;
   onTakeBack: () => void;
 }) {
-  const isLost = state.is === "failed" && state.isLost;
-  const trouble = state.is === "failed" && !isLost ? troubleOf(state.error) : null;
+  const doubt = state.is === "failed" ? state.doubt : undefined;
+  const trouble = state.is === "failed" && !doubt ? troubleOf(state.error) : null;
   const status = fault
     ? (["Can't go", "danger"] as const)
-    : isLost
+    : doubt
       ? (["Not known", "danger"] as const)
       : words[state.is];
   const why =
     fault ??
-    (isLost
+    (doubt === "unknown"
       ? "Nobody knows whether it is there. Look in the list before you import it again."
-      : trouble
-        ? [trouble.title, trouble.text].filter(Boolean).join(". ")
-        : state.is === "there"
-          ? state.wrong
-          : undefined);
+      : doubt
+        ? NO_ANSWER
+        : trouble
+          ? [trouble.title, trouble.text].filter(Boolean).join(". ")
+          : state.is === "there"
+            ? state.wrong
+            : undefined);
   const about = [
     kind,
     sizeWords(file.size),
@@ -207,7 +210,7 @@ function FileLine({
       {status && <Status kind={status[1]}>{status[0]}</Status>}
       <p className={styles.about}>{about.filter(Boolean).join(" · ")}</p>
       {why && <p className={styles.why}>{why}</p>}
-      {trouble && (
+      {isToRetry(state) && (
         <span className={styles.acts}>
           <Button aria={{ "aria-label": `Try again: ${file.name}` }} onPress={onAgain}>
             Try again

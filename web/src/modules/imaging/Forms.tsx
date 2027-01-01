@@ -5,12 +5,11 @@ import { ApiError, api, ask, currentSession } from "../../api/client";
 import { useTell } from "../../app/notice";
 import { useSidePanel } from "../../app/panel";
 import { troubleOf } from "../../app/problems";
-import { isInDoubt } from "../../app/saving";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { Panel } from "../../ui/Panel";
 import { Empty, Failed, Loading } from "../../ui/States";
-import { type Incoming, useBring } from "./bring";
+import { type Doubt, type Incoming, NO_ANSWER, useBring } from "./bring";
 import type { Definition } from "./categories";
 import styles from "./Forms.module.css";
 import { useLoaded } from "./useLoaded";
@@ -37,7 +36,7 @@ export function FormsPanel({
   );
   const { bring, forget } = useBring();
   const [adding, setAdding] = useState<string | null>(null);
-  const [failed, setFailed] = useState<{ name: string; error: unknown } | null>(null);
+  const [failed, setFailed] = useState<{ name: string; error: unknown; doubt?: Doubt | undefined } | null>(null);
   /** The one that was begun, until it is there. */
   const begun = useRef<Incoming | null>(null);
   const isHere = useRef(true);
@@ -57,6 +56,12 @@ export function FormsPanel({
     };
   }, []);
 
+  const notAdded = (name: string, error: unknown, doubt?: Doubt) => {
+    if (isHere.current) return setFailed({ name, error, doubt });
+    giveUp();
+    const said = doubt === "unknown" ? "Nobody knows whether it was added" : "It was not added";
+    tell({ kind: "danger", text: `"${name}": ${said} to the images of ${who}.` });
+  };
   const add = async (name: string) => {
     if (!category || isBusy.current) return;
     isBusy.current = true;
@@ -72,23 +77,22 @@ export function FormsPanel({
         begun.current = { file, name, patNum, category: category.DefNum, imageType: "Document", origin: "ImagesForm" };
       }
       const made = await bring(begun.current);
-      if (!made.ok) throw made.error;
+      if (!made.ok) {
+        if (currentSession() === began) notAdded(name, made.error, made.doubt);
+        return;
+      }
       begun.current = null;
       if (isHere.current) onAdded(made.docNum, { name, who });
       else tell({ kind: "done", text: `"${name}" was added to the images of ${who}.` });
     } catch (error) {
-      if (currentSession() !== began) return;
-      if (isHere.current) return setFailed({ name, error });
-      giveUp();
-      const said = isInDoubt(error) ? "Nobody knows whether it was added" : "It was not added";
-      tell({ kind: "danger", text: `"${name}": ${said} to the images of ${who}.` });
+      if (currentSession() === began) notAdded(name, error);
     } finally {
       isBusy.current = false;
       setAdding(null);
     }
   };
   const trouble = failed && troubleOf(failed.error);
-  const doubt = failed !== null && isInDoubt(failed.error);
+  const isLost = failed?.doubt === "unknown";
   return (
     <Panel
       title="Forms"
@@ -96,11 +100,11 @@ export function FormsPanel({
       onClose={close}
       message={
         trouble && (
-          <Bar kind="danger" actions={!doubt && <Button onPress={() => void add(failed.name)}>Try again</Button>}>
+          <Bar kind="danger" actions={!isLost && <Button onPress={() => void add(failed.name)}>Try again</Button>}>
             <strong>
-              {doubt ? "Nobody knows whether the form was added. Look in the list first." : "The form was not added."}
+              {isLost ? "Nobody knows whether the form was added. Look in the list first." : "The form was not added."}
             </strong>{" "}
-            {[trouble.title, trouble.text].filter(Boolean).join(". ")}
+            {failed?.doubt === "no answer" ? NO_ANSWER : [trouble.title, trouble.text].filter(Boolean).join(". ")}
           </Bar>
         )
       }
