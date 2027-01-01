@@ -2,7 +2,7 @@
 
 **Address** `/patients/{PatNum}/overview`, where `/patients/{PatNum}` leads too · **size** M · a page of its own in the web app: it takes the place of no window, and the seven modules keep their names beside it.
 
-**Status.** 2027-01-01. Built (`web/src/modules/overview`), against made-up answers; not yet tried with the API's trial server. What it [leaves out](#one-read-for-the-page) waits for the
+**Status.** 2027-01-01. Built (`web/src/modules/overview`), against made-up answers, and walked with the trial server of 1.0.0 on 2027-01-01. What it [leaves out](#one-read-for-the-page) waits for the
 API. The panels and pages it leads to open where they are built, and say where to find them in the Windows app where not.
 
 ## What it shows

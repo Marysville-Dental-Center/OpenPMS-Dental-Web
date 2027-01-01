@@ -309,6 +309,14 @@ test("a question of the API is asked, and the save goes on with the answer", asy
   expect(await screen.findByText(/One appointment was not updated\./)).toBeTruthy();
 });
 
+test("a carrier's phone number gets its brackets while one types, as in the Windows app", async () => {
+  open();
+  await type("Phone", "2065550144");
+  expect((await field("Phone")).value).toBe("(206)555-0144");
+  await press("Save");
+  expect((await saved())?.body).toMatchObject({ Carrier: { Phone: "(206)555-0144" } });
+});
+
 test("somebody else's change meanwhile keeps what was typed", async () => {
   let version = 1;
   others["GET /insplans/5/Edit"] = (say) =>

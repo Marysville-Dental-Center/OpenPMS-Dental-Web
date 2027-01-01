@@ -60,6 +60,21 @@ const names: Readonly<Record<string, string>> = {
   PatID: "Optional Patient ID",
   Ordinal: "Order",
   FeeSched: "Fee Schedule",
+  DateDue: "Actual Due Date",
+  interval: "Recall Interval",
+  RecallTypeNum: "Type",
+  RecallStatus: "Status",
+  isAsap: "Schedule ASAP",
+  IsDisabled: "Always Disabled",
+  DisableUntilBalance: "Until balance is below",
+  ReferralNum: "Name",
+  RefType: "Referral Type",
+  RefDate: "Date",
+  RefToStatus: "Status",
+  DateProcComplete: "Date Proc Completed",
+  ProvNum: "Referring Provider",
+  IsTransitionOfCare: "Transition of Care",
+  ElectID: "Electronic ID",
 };
 
 /** What both have changed, each in another way: the name of the field, and theirs where it is words or a day. */

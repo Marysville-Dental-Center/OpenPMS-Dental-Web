@@ -11,6 +11,7 @@ import { CheckField, ChoiceField, Fields, NoteField, TextField } from "../../../
 import { MoneyField } from "../../../ui/MoneyField";
 import { toCents, toDollars } from "../../../ui/money";
 import { PickField } from "../../../ui/PickField";
+import { phoneText } from "../../../ui/phone";
 import { beginning } from "../edit/choices";
 import { Suggestions } from "../edit/EditField";
 import {
@@ -158,7 +159,9 @@ export function CarrierCard({ form }: { form: PlanForm }) {
       {...{ label, maxLength, hint }}
       readOnly={!mayType}
       value={Carrier[name]}
-      onChange={(value) => change((now) => ({ ...now, Carrier: { ...now.Carrier, [name]: value } }))}
+      onChange={(value) =>
+        change((now) => ({ ...now, Carrier: { ...now.Carrier, [name]: name === "Phone" ? phoneText(value) : value } }))
+      }
     />
   );
   const offered = lists.Carriers.filter((one) => !one.IsHidden);
