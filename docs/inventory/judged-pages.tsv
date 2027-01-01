@@ -42,6 +42,7 @@ referrals-patient	(section of Family)	Referrals of a patient	Family	2	2	S	Referr
 commlog	(panel)	Commlog	Family	2	2	M	Write and read communication items	
 communication	/patients/{PatNum}/communication	Communication	Family	2	7	M	Calls, texts, e-mail, letters and commlog of a patient in one line	3
 email-compose	(panel)	E-mail	Family	2	2	M	Write, template, attach, send	
+email-address	(panel)	E-mail address	Setup	2	2	S	One address with its server, sign-in and certificates, beside the page that uses it	
 text-message	(panel)	Text message	Family	2	2	S	Send a text, with templates and consent	
 email	/email	E-mail inbox	Family	6	6	L	The practice's mailboxes	
 letters	(panel)	Letters and labels	Family	2	2	M	Quick letter, letter merge, labels	

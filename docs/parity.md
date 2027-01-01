@@ -28,7 +28,7 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 | Windows in the source of the Windows app | 1083 |
 | of them that get a place in the web app | 988 |
 | of them that fall away | 95 |
-| **Places in the web app** (pages, panels, parts with a title) | 177 |
+| **Places in the web app** (pages, panels, parts with a title) | 178 |
 | Entries of menus, toolbars and right-click menus | 631 |
 | of them found by hand, as the script can't see them | 8 |
 | Groups of entries | 17 |
@@ -85,13 +85,13 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 |---|---|---|---|---|---|---|---|---|---|
 | 0 Foundation | 6 | 3 | 0 | 1 | 2 | 42 | 39 | 2 | 1 |
 | 1 Look | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2 Front desk's day | 36 | 31 | 4 | 18 | 9 | 99 | 63 | 21 | 15 |
+| 2 Front desk's day | 37 | 32 | 5 | 18 | 9 | 99 | 63 | 21 | 15 |
 | 3 Chairside | 13 | 13 | 2 | 4 | 7 | 47 | 29 | 12 | 6 |
 | 4 Images | 7 | 9 | 2 | 3 | 4 | 35 | 19 | 13 | 3 |
 | 5 Insurance and billing | 30 | 33 | 7 | 15 | 11 | 135 | 55 | 50 | 30 |
 | 6 Running the office | 41 | 56 | 13 | 26 | 17 | 387 | 247 | 111 | 29 |
 | 7 Specialties | 27 | 32 | 3 | 17 | 12 | 243 | 177 | 54 | 12 |
-| **All** | **177** | **177** | **31** | **84** | **62** | **988** | **629** | **263** | **96** |
+| **All** | **178** | **178** | **32** | **84** | **62** | **988** | **629** | **263** | **96** |
 <!-- /generated -->
 
 **By area**
@@ -104,6 +104,7 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 | Chart | 97 | 16 |
 | Appointments | 37 | 12 |
 | Family | 91 | 21 |
+| Setup | 288 | 33 |
 | Account | 56 | 14 |
 | Treatment Plan | 7 | 3 |
 | Imaging | 34 | 8 |
@@ -111,7 +112,6 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 | Reports | 78 | 6 |
 | CRM | 8 | 2 |
 | Lists | 57 | 13 |
-| Setup | 288 | 32 |
 | Tools | 22 | 5 |
 <!-- /generated -->
 
@@ -202,6 +202,44 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Fill a form | `/forms/{SheetNum}` | Fill, sign, print a sheet or eForm | L | 2 | 3 | 8 |
 | Tasks | `/tasks` | Lists, inbox, reminders, search | L | 2 | 2 | 7 |
 | Task | `/tasks/{TaskNum}` | One task with notes, attachments, history; as panel or page | M | 2 | 2 | 5 |
+
+### Setup
+
+| Place | Address | What it does | Size | First in | Complete in | Windows it takes in |
+|---|---|---|---|---|---|---|
+| E-mail address | (panel) | One address with its server, sign-in and certificates, beside the page that uses it | S | 2 | 2 | 0 |
+| Setup | `/setup` | All settings on one page with a search, grouped as the old menu | M | 6 | 6 | 0 |
+| Preferences | `/setup/preferences/{Page}` | The practice's single choices, by module | L | 6 | 6 | 6 |
+| Definitions | `/setup/definitions/{Category}` | Lists of types, colors and categories | M | 6 | 6 | 4 |
+| Display fields | `/setup/display-fields` | Columns of the grids, ortho chart tabs | M | 6 | 6 | 7 |
+| Practice | `/setup/practice` | Name, address, providers by default | S | 6 | 6 | 1 |
+| Setup of appointments | `/setup/appointments/{Page}` | Operatories, views, types, rules, fields, confirmations, recall, reactivation | L | 6 | 6 | 23 |
+| Online scheduling | `/setup/appointments/online` | Rule sets for booking online | M | 6 | 6 | 2 |
+| Setup of insurance | `/setup/insurance/{Page}` | Claim forms, clearinghouses, categories, filing codes, blue book, payer IDs, predeterminations | L | 6 | 6 | 17 |
+| Claim form editor | `/setup/insurance/claim-forms/{ClaimFormNum}` | Place of each field on the form | L | 7 | 7 | 2 |
+| Setup of patients | `/setup/patients/{Page}` | Patient fields, required fields | M | 6 | 6 | 6 |
+| Fee schedules | `/setup/fees` | Fee schedules, groups, tools, import and export of fees | L | 6 | 6 | 8 |
+| Setup of accounts | `/setup/account/{Page}` | Allocations, templates of payment plans, dunning, billing defaults | M | 6 | 6 | 8 |
+| Setup of card processors | `/setup/cards` | Accounts of the processors, terminals | M | 5 | 5 | 8 |
+| Setup of the chart | `/setup/chart/{Page}` | Procedure buttons, auto codes, code groups, perio, ortho, prescriptions | L | 6 | 6 | 18 |
+| Auto notes and quick paste | `/setup/notes` | Texts and prompts for notes | M | 3 | 6 | 9 |
+| Setup of imaging | `/setup/imaging/{Page}` | Categories, mounts, devices, shared sensor settings | M | 4 | 6 | 4 |
+| Mount editor | `/setup/imaging/mounts/{MountDefNum}` | Layout of a mount | M | 4 | 4 | 3 |
+| Setup of the office | `/setup/manage/{Page}` | Automation, e-mail accounts and templates, inventory, messages, tasks, time cards, reports | L | 6 | 6 | 26 |
+| Setup of the CRM | `/setup/crm` | Lines, texts, greetings and reasons of the CRM | S | 7 | 7 | 1 |
+| Sheets, eForms and letters | `/setup/forms` | Lists of forms and letter templates, rules when due | M | 6 | 6 | 13 |
+| Sheet editor | `/setup/forms/sheets/{SheetDefNum}` | Layout of a sheet | L | 7 | 7 | 18 |
+| eForm editor | `/setup/forms/eforms/{EFormDefNum}` | Fields of an eForm | L | 7 | 7 | 15 |
+| Security | `/setup/security` | Users, groups, permissions, lock date, badges, links to Windows accounts | L | 6 | 6 | 12 |
+| Shared devices | `/setup/devices` | Tablets and kiosks of the front desk, paired computers and their helpers | M | 6 | 6 | 5 |
+| This computer | `/setup/this-computer` | Density, shared or own, printers by kind of paper, scanners it may use, camera, sensor, helper | M | 2 | 4 | 7 |
+| Program links | `/setup/program-links` | Other programs and their settings | L | 6 | 6 | 21 |
+| Setup of dictation | `/setup/dictation` | Devices, words, reviewers | M | 7 | 7 | 4 |
+| Setup of EHR | `/setup/ehr` | Triggers, education material, vaccines, provider keys | M | 7 | 7 | 21 |
+| Advanced setup | `/setup/advanced/{Page}` | Features, scheduled processes, host keys, HIE, HL7 | M | 6 | 7 | 7 |
+| HL7 | `/setup/hl7` | Definitions and messages | L | 7 | 7 | 7 |
+| Setup wizard | `/setup/wizard` | First setup of a practice, step by step | M | 7 | 7 | 2 |
+| Language translation | `/setup/translation` | Texts for patients in other languages | M | 7 | 7 | 3 |
 
 ### Account
 
@@ -315,43 +353,6 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Pharmacies | `/lists/pharmacies` | Pharmacies | S | 3 | 6 | 2 |
 | Sites, counties, zip codes, states | `/lists/places` | Small lists | S | 6 | 6 | 9 |
 | Laboratories | `/lists/laboratories` | Laboratories and turnaround | S | 3 | 6 | 3 |
-
-### Setup
-
-| Place | Address | What it does | Size | First in | Complete in | Windows it takes in |
-|---|---|---|---|---|---|---|
-| Setup | `/setup` | All settings on one page with a search, grouped as the old menu | M | 6 | 6 | 0 |
-| Preferences | `/setup/preferences/{Page}` | The practice's single choices, by module | L | 6 | 6 | 6 |
-| Definitions | `/setup/definitions/{Category}` | Lists of types, colors and categories | M | 6 | 6 | 4 |
-| Display fields | `/setup/display-fields` | Columns of the grids, ortho chart tabs | M | 6 | 6 | 7 |
-| Practice | `/setup/practice` | Name, address, providers by default | S | 6 | 6 | 1 |
-| Setup of appointments | `/setup/appointments/{Page}` | Operatories, views, types, rules, fields, confirmations, recall, reactivation | L | 6 | 6 | 23 |
-| Online scheduling | `/setup/appointments/online` | Rule sets for booking online | M | 6 | 6 | 2 |
-| Setup of insurance | `/setup/insurance/{Page}` | Claim forms, clearinghouses, categories, filing codes, blue book, payer IDs, predeterminations | L | 6 | 6 | 17 |
-| Claim form editor | `/setup/insurance/claim-forms/{ClaimFormNum}` | Place of each field on the form | L | 7 | 7 | 2 |
-| Setup of patients | `/setup/patients/{Page}` | Patient fields, required fields | M | 6 | 6 | 6 |
-| Fee schedules | `/setup/fees` | Fee schedules, groups, tools, import and export of fees | L | 6 | 6 | 8 |
-| Setup of accounts | `/setup/account/{Page}` | Allocations, templates of payment plans, dunning, billing defaults | M | 6 | 6 | 8 |
-| Setup of card processors | `/setup/cards` | Accounts of the processors, terminals | M | 5 | 5 | 8 |
-| Setup of the chart | `/setup/chart/{Page}` | Procedure buttons, auto codes, code groups, perio, ortho, prescriptions | L | 6 | 6 | 18 |
-| Auto notes and quick paste | `/setup/notes` | Texts and prompts for notes | M | 3 | 6 | 9 |
-| Setup of imaging | `/setup/imaging/{Page}` | Categories, mounts, devices, shared sensor settings | M | 4 | 6 | 4 |
-| Mount editor | `/setup/imaging/mounts/{MountDefNum}` | Layout of a mount | M | 4 | 4 | 3 |
-| Setup of the office | `/setup/manage/{Page}` | Automation, e-mail accounts and templates, inventory, messages, tasks, time cards, reports | L | 6 | 6 | 26 |
-| Setup of the CRM | `/setup/crm` | Lines, texts, greetings and reasons of the CRM | S | 7 | 7 | 1 |
-| Sheets, eForms and letters | `/setup/forms` | Lists of forms and letter templates, rules when due | M | 6 | 6 | 13 |
-| Sheet editor | `/setup/forms/sheets/{SheetDefNum}` | Layout of a sheet | L | 7 | 7 | 18 |
-| eForm editor | `/setup/forms/eforms/{EFormDefNum}` | Fields of an eForm | L | 7 | 7 | 15 |
-| Security | `/setup/security` | Users, groups, permissions, lock date, badges, links to Windows accounts | L | 6 | 6 | 12 |
-| Shared devices | `/setup/devices` | Tablets and kiosks of the front desk, paired computers and their helpers | M | 6 | 6 | 5 |
-| This computer | `/setup/this-computer` | Density, shared or own, printers by kind of paper, scanners it may use, camera, sensor, helper | M | 2 | 4 | 7 |
-| Program links | `/setup/program-links` | Other programs and their settings | L | 6 | 6 | 21 |
-| Setup of dictation | `/setup/dictation` | Devices, words, reviewers | M | 7 | 7 | 4 |
-| Setup of EHR | `/setup/ehr` | Triggers, education material, vaccines, provider keys | M | 7 | 7 | 21 |
-| Advanced setup | `/setup/advanced/{Page}` | Features, scheduled processes, host keys, HIE, HL7 | M | 6 | 7 | 7 |
-| HL7 | `/setup/hl7` | Definitions and messages | L | 7 | 7 | 7 |
-| Setup wizard | `/setup/wizard` | First setup of a practice, step by step | M | 7 | 7 | 2 |
-| Language translation | `/setup/translation` | Texts for patients in other languages | M | 7 | 7 | 3 |
 
 ### Tools
 

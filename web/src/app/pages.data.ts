@@ -46,6 +46,7 @@ export const pages: readonly (readonly string[])[] = [
   ["commlog","(panel)","Commlog","Family","Write and read communication items"],
   ["communication","/patients/{PatNum}/communication","Communication","Family","Calls, texts, e-mail, letters and commlog of a patient in one line"],
   ["email-compose","(panel)","E-mail","Family","Write, template, attach, send"],
+  ["email-address","(panel)","E-mail address","Setup","One address with its server, sign-in and certificates, beside the page that uses it"],
   ["text-message","(panel)","Text message","Family","Send a text, with templates and consent"],
   ["email","/email","E-mail inbox","Family","The practice's mailboxes"],
   ["letters","(panel)","Letters and labels","Family","Quick letter, letter merge, labels"],
