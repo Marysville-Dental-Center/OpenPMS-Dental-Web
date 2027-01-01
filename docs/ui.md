@@ -207,7 +207,7 @@ Familiar keys stay where the browser lets them be.
 ## Five everyday tasks
 
 How one counts: each click, each key command, each value typed is one step. The Windows counts are read from its source, not watched with people;
-the test with real people checks both.
+the [owner's test](plan.md#the-test-with-the-owner) checks both.
 
 | Task | Windows app | Web app |
 |---|---|---|
@@ -293,8 +293,9 @@ counted.
 5. **What isn't built yet** still stands in its place in the menu, marked "In the Windows app", with the old path. So nobody searches in vain.
 6. **No surprise:** a page isn't rearranged between versions without a line "What changed here".
 
-**Checked with real people.** Before a phase is called done, somebody who knows Open Dental and has never seen the web app does the phase's tasks
-without help. What is written down: done or not, time, wrong turns, words they looked for. How: [plan.md](plan.md#the-test-with-real-people).
+**Checked by the owner.** Before a phase is called done, the owner does ten everyday tasks of it without help. What is written down: done or not, time, wrong
+turns, where the owner stopped to look, words that were searched for. What this leaves open and how it is made up for:
+[plan.md](plan.md#the-test-with-the-owner).
 
 ## On a tablet
 

@@ -3,7 +3,8 @@
 **What this is.** In which order the Open PMS web app is built, what can be used after each phase, how one knows that a phase has reached parity,
 and how several people or helpers work at the same time. What is in each phase, place by place, is in [parity.md](parity.md#the-places).
 
-**Status.** 2026-12-31. Nothing is built. Building begins after the owner has read the design.
+**Status.** 2026-12-31. The repository has a skeleton that builds and does nothing yet. Two pieces are built now, by the owner's word: the
+[first slice](#the-smallest-first-slice) and the [helper](helper.md).
 
 ## The idea of the order
 
@@ -22,10 +23,10 @@ Numbers are from [parity.md](parity.md#by-phase-and-size). *Windows covered* cou
 | **1 Look** | Everybody who wants to look something up, also on a tablet | 0 (21 to look at) | 0 | 4 % |
 | **2 Front desk's day** | The front desk | 28 | 99 | 14 % |
 | **3 Chairside** | Hygienists, assistants, dentists, but for taking images | 13 | 48 | 19 % |
-| **4 Images** | The operatory completely | 9 | 37 | 23 % |
-| **5 Insurance and billing** | The billing office | 33 | 140 | 38 % |
-| **6 Running the office** | The office manager | 55 | 384 | 77 % |
-| **7 Specialties** | EHR, CRM, school, ortho, public health | 30 | 223 | 100 % |
+| **4 Images** | The operatory completely | 9 | 35 | 23 % |
+| **5 Insurance and billing** | The billing office | 32 | 135 | 36 % |
+| **6 Running the office** | The office manager | 56 | 387 | 76 % |
+| **7 Specialties** | EHR, CRM, school, ortho, public health, daycare, Canada, several practices | 32 | 242 | 100 % |
 
 The share by windows looks small at first. It is the wrong measure for use: the windows of phases 2 and 3 are those open all day, and those of
 phase 6 are mostly small setup windows.
@@ -36,11 +37,12 @@ flowchart LR
   S1["Spike 1<br/>sign-in"] --> P0["0 Foundation"]
   P0 --> P1["1 Look"]
   P1 --> P2["2 Front desk's day"]
-  S3["Spike 3<br/>paper"] --> P2
+  S3["Spikes 3, 8<br/>paper, scanner, printers"] --> P2
   P2 --> P3["3 Chairside"]
   S67["Spikes 6, 7<br/>tooth chart, signature"] --> P3
   P3 --> P4["4 Images"]
-  S24["Spikes 2, 4<br/>X-rays, helper"] --> P4
+  S2["Spike 2<br/>X-rays on the screen"] --> P4
+  S4["Spike 4<br/>helper, already begun"] --> P4
   P2 --> P5["5 Insurance and billing"]
   P2 --> P6["6 Running the office"]
   P3 --> P7["7 Specialties"]
@@ -57,7 +59,7 @@ after it stands on it.
 
 | Piece | What | Size |
 |---|---|---|
-| Repository | Workspace, build, checks, tests on GitHub, license files once decided | S |
+| Repository | Workspace, build, checks, tests on GitHub, license | S |
 | Web server | Sessions, sign-in (three ways), passing on, list of operations, events, security headers, logs, `check` | L |
 | Types and events | Generated from the specification: types, which event touches which screen | M |
 | Shared parts | Colors, sizes, buttons, fields, dates, money, panels, bars, **the grid** | L |
@@ -80,15 +82,18 @@ pictures; the speed goals hold with 30 simulated people.
 ## Phase 2: Front desk's day
 
 **Usable for:** schedule and everything about appointments, check-in, confirmations, recall, patients and families, insurance of a patient, payments by cash, check and saved or
-hosted card, statements of one patient, commlog, tasks, texts and e-mail to a patient, forms, clocking in and out.
+hosted card, statements of one patient, scanning insurance cards and papers, commlog, tasks, texts and e-mail to a patient, forms, clocking in and out.
 
-**Needs:** spike 3; operations G3 to G5 help but aren't needed.
+**Needs:** spikes 3 and 8; a preference for the scanners and printers in the network (G10); operations G3 to G5 help but aren't needed.
 
 **Parity is measured by:** tasks 1 to 3 of the [five everyday tasks](ui.md#five-everyday-tasks) and 25 more from the front desk's day, each done in both apps on
-the same data; records and audit lines compared. Two people from a front desk work with it for two weeks and go back to the Windows app only for what
+the same data; records and audit lines compared. Those the owner chooses work with it for two weeks and go back to the Windows app only for what
 this page says isn't there.
 
-**Not yet:** card terminals at the desk and printing without a dialog. They come with the helper; until then the Windows app does them.
+**With nothing installed on the front desk's computers:** scanners in the network, labels and receipts on printers in the network, and ordinary paper
+without the dialog where the practice sets the browser's policy. The next day's schedule is printed each evening.
+
+**Not yet:** card terminals that are driven by a program on the computer (phase 5). Until then the Windows app does them.
 
 ## Phase 3: Chairside
 
@@ -101,9 +106,24 @@ chart not slower than before.
 
 ## Phase 4: Images and the helper
 
-**Usable for:** mounts, full viewer, taking X-rays and photos, scanning, silent printing and labels, starting other programs, the copy of the schedule on the computer.
+**Usable for:** mounts, full viewer, taking X-rays with a sensor, photos with the intraoral camera, images out of a watched folder.
 
-**Needs:** spikes 2 and 4; a list of the devices at the practices that take part; the question about medical devices answered
+**The helper takes X-rays and nothing else.** So this phase needs of it only:
+
+| Piece | Size | Needs a sensor? |
+|---|---|---|
+| Protocol and pairing, connection outward | M | No |
+| The locked store, and unfiled images | M | No |
+| The job: arm, receive, file, next slot, retake, end | L | No: a stand-in sensor |
+| TWAIN, with a part for 32-bit drivers | L | The sample source, then one real sensor |
+| Setup, signed update | M | No |
+
+The first four are begun now ([helper.md](helper.md#in-which-order-it-is-built)), ahead of the phase, as they depend on no page. What the page needs for
+them (mount, slots, live pictures) is the rest of phase 4. Left out of the helper compared with the first plan: scanners, printing, the copy of the
+schedule, the camera, watched folders. Other jobs may be added later without a new program: card terminals (phase 5), other programs, buttons of
+cameras and microphones (phase 6).
+
+**Needs:** spikes 2 and 4; a list of the sensors at the practices that take part; the questions about medical devices and about patents answered
 ([obstacles.md](obstacles.md#18-licenses-and-rules-for-health-software)).
 
 **Parity is measured by:** a full-mouth series taken in both apps with the same source; no image lost when server, network or helper stop in the middle; images equal point by point.
@@ -112,7 +132,7 @@ chart not slower than before.
 
 **Usable for:** plans and benefits, claims from making to paying, batch payments, ERAs, attachments, billing, payment plans, collections, card transactions, deposits.
 
-**Needs:** phase 2. Each processor's own page for cards looked at before.
+**Needs:** phase 2; for card terminals with a program on the computer one more job in the helper. Each processor's own page for cards looked at before.
 
 **Parity is measured by:** a made-up month of claims and payments worked through in both apps: the same balances, aging, claim files and paper to the cent. Task 4.
 
@@ -127,8 +147,37 @@ chart not slower than before.
 
 ## Phase 7: Specialties
 
-EHR, ortho chart in full, CRM and phone, medical labs, dental school, public health, daycare, HL7, editors for sheets, eForms and claim forms, translation. **Each is a
-project of its own and is begun when a practice needs it.** Until then its place says "In the Windows app".
+The rarely used areas. The owner, 2026-12-31: *"Build all of them in order."* So this phase is part of the plan like the others, and has an order of
+its own. Each step is a project that can be used when it is done; until then its place says "In the Windows app".
+
+<!-- generated:steps -->
+
+| Step | Part | Places | Windows | Size |
+|---|---|---|---|---|
+| 1 | Editors and languages | Claim form editor, Sheet editor, eForm editor, Language translation | 38 | 27 |
+| 2 | Chairside, the rest | Radiology orders to approve, Electronic prescriptions, Ortho chart, Dictation and visit notes, Setup of dictation | 19 | 23 |
+| 3 | Patients, CRM and phone | Communication, Postcards, Patient dashboards, CRM, Phone, Setup of the CRM | 14 | 26 |
+| 4 | Front office, the rest | Import of plans (834), Kiosk, Setup wizard | 6 | 9 |
+| 5 | Exchange with other systems | Medical labs, Code systems, Advanced setup, HL7 | 39 | 17 |
+| 6 | EHR | Clinical decision support, EHR, Reports with a file, Setup of EHR | 68 | 17 |
+| 7 | Public health and dental school | Screening chart, Public health screening, Dental school | 25 | 12 |
+| 8 | Daycare | Daycare | 14 | 3 |
+| 9 | Canadian claims | Canadian claims | 4 | 8 |
+| 10 | Central Manager | Central Manager | 15 | 8 |
+<!-- /generated -->
+
+**Why this order**
+
+| Rule | What it puts where |
+|---|---|
+| What the most practices use comes first | Every practice has its own forms (1); nearly every one has an ortho patient, a prescription, a phone (2, 3) |
+| What others stand on comes before them | Codes and messages to other systems (5) come before the EHR (6), which uses both |
+| What one kind of practice needs comes after what all need | Public clinics and schools (7), daycare (8), Canada (9) |
+| What needs several practices on the web app comes last | Central Manager (10): there must be practices to look at |
+
+The steps follow one another, two at a time where they don't meet (1 with 2, 3 with 4, 7 with 8). If a practice waits for a later step, the owner can
+move it up; only 5 before 6 is fixed. Steps 8 and 9 need [additions to the API](parity.md#operations-that-are-missing) first (G8, G11), so these are
+ordered when the step before begins.
 
 **Parity is measured by:** the same way, one after the other.
 
@@ -138,13 +187,17 @@ The Windows app is needed only for what is marked so in [parity.md](parity.md). 
 
 ## The smallest first slice
 
-**One line through everything:** sign in, choose a patient, see the appointment book of one day, change an appointment's status to *Arrived*, and see that change in a second
+**It is built now.** The owner, 2026-12-31: *"Now, alongside (Recommended)."* First spikes 5 and 1, then this. It runs against the API's trial server only.
+Where computers are shared, the tests of the server's release go first.
+
+**One line through everything:** sign in, find and choose a patient, see the appointment book of one day, change an appointment's status to *Arrived*, and see that change in a second
 browser without doing anything there.
 
 | It shows | Operations |
 |---|---|
 | Sign-in and the session | `createAuthSession`, `getAuthMe` |
 | Lists in memory | `getReferenceData` |
+| Finding a patient | `searchPatients` |
 | A large read, drawn | `getAppointmentPeriod` |
 | A save with its version, answered with the new day | `getAppointmentEdit`, `saveAppointmentEdit` with `Openpms-Screen` |
 | Live changes | `streamEvents` |
@@ -160,6 +213,12 @@ It is thrown together from the first pieces of phase 0 and spike 5, size M. It i
 4. Open it in two browsers, as two users. Set an appointment to *Arrived* in one, watch the other.
 5. Sign in as the user without rights: each button says which permission is missing.
 
+## New features on the way
+
+The owner, 2026-12-31: *"Always into both."* So while this plan runs, what is new in the Windows app is added here to the place it belongs to, and is built with
+that place; where the place is complete, it is built here at once. What is new here is built in the Windows app. What this asks for and costs:
+[decisions.md](decisions.md#18-new-features-while-both-exist). Once a week `tools/parity.py` shows what one of them lacks.
+
 ## Working in parallel
 
 **What makes it possible**
@@ -171,6 +230,21 @@ It is thrown together from the first pieces of phase 0 and spike 5, size M. It i
 | The contract exists | The API is specified, so a page can be built with made-up answers before anything else is there |
 | One table of places | Each place has one line in `docs/inventory/judged-pages.tsv`. Who works on it has it alone |
 
+### Who has which folder
+
+Since 2026-12-31. Each folder is changed only by the one who has it. Others ask.
+
+| Who | Folders | What |
+|---|---|---|
+| **Server** | `crates/web-server` (but not its `helper_*.rs`), `crates/api-client`, `web/src/api`, `docs/web-server.md`, the scripts that generate from the specification | Sessions, sign-in, passing on, events, headers, logs; spikes 5 and 1; the types |
+| **Page** | `web/src/ui`, `web/src/app`, `docs/ui.md` | Shared parts, the grid, the frame, search with old names. At first with made-up answers |
+| **Helper** | `crates/helper`, `crates/helper-protocol`, `crates/web-server/src/helper_*.rs` | Pieces 1 to 6 of [helper.md](helper.md#in-which-order-it-is-built). *Server* only mounts its part of the web server |
+| Nobody yet | `crates/paper`, `crates/scanning`, `web/src/modules` | Modules begin when the shared parts stand. The first slice's pages are made by *Server* and *Page* together |
+| Coordinator | All other documents, `docs/inventory`, the files in the top folder, `.github` | What concerns all; reads and pushes |
+
+*Server* and *Page* meet in [web-server.md](web-server.md) and nowhere else. A new library is a line in [decisions.md](decisions.md#building-blocks) first, and goes in with its lock file in a
+commit of its own, so that two lock files don't meet. Rust is compiled and tested by GitHub for each push; on a shared computer only when the running server is needed.
+
 **Who can work at the same time**
 
 | Phase | Lines of work that don't meet |
@@ -179,7 +253,7 @@ It is thrown together from the first pieces of phase 0 and spike 5, size M. It i
 | 1 | Appointments · Family and Account · Treatment Plan and Chart · Images |
 | 2 | Appointment book · patient and family · payments and statements · messages, tasks, forms · paper |
 | 3 and 5 | Chart · perio and medical · treatment plans · claims · batch payments and ERAs · billing |
-| 4 | Viewer · helper |
+| 4 | Viewer · taking X-rays (page and helper) |
 | 6 | Setup in three parts · reports · manage |
 
 Three lines at a time is a good number: more need more looking after than they bring.
@@ -194,28 +268,54 @@ Three lines at a time is a good number: more need more looking after than they b
 6. Compare with the Windows app on the same data.
 7. Somebody else reads it against step 1. Then the place is marked complete.
 
-## The test with real people
+## The test with the owner
 
-At the end of phases 1 to 6.
+At the end of phases 1 to 7. The owner, 2026-12-31, on who tries it out: *"You only"*, which means the owner alone.
 
 | | |
 |---|---|
-| Who | Two people who know Open Dental and have never seen the web app; for phases 2, 3 and 5 from that kind of work |
-| What | Ten tasks of the phase, on the made-up practice, without help. "Anna Sample is at the desk. Check her in and take her 86 dollars." |
-| Written down | Done or not; time; wrong turns; the words they searched for. No recording without asking |
+| Who | The owner, about an hour |
+| What | The list below, on the made-up practice, without help |
+| Written down | For each task: done or not, the time, wrong turns, and **where the owner stopped to look**, with the words that were searched for |
 | Good enough | Nine of ten tasks done without help; no everyday task slower than in the Windows app on the second try |
-| If not | What stopped them is changed and tried with somebody else before the phase is done |
+| If not | What stopped the owner is changed and tried again before the phase is done |
 
-An hour for each person. What they searched for and didn't find is added to the search the same day.
+**What that leaves open.** The owner knows the plans, so finds things that somebody who has never seen them may not. And one person doesn't do everybody's
+work: a hygienist's or a biller's day isn't tried by those who live it. This is made up for in part:
+
+| Instead | How |
+|---|---|
+| **A written list of everyday tasks with the time each takes** | Made once in the Windows app and then at the end of each phase here, so that numbers are compared and not memories. It names tasks as staff would say them, never the page |
+| **The notes of where the owner stopped to look** | Each stop is a fault of the page until shown otherwise. It is changed, or its old name is added to the search, the same day |
+| Steps are counted by a script | For each task, clicks and keys in both apps ([ui.md](ui.md#five-everyday-tasks)) |
+| Two weeks of real work | Phases 2, 3 and 5 aren't done before they have been worked with; by whom is the owner's choice. What they ask in that time is written down like the stops above. That is where the others are heard |
+
+**The list**, begun here and made longer with each phase:
+
+| | Task, as it is said | Phase | Windows app | Web app |
+|---|---|---|---|---|
+| 1 | "Who is next in room 2, and has the insurance been checked?" | 1 | | |
+| 2 | "Somebody calls from 555-0134. Who is it, and what do they owe?" | 1 | | |
+| 3 | "Anna Sample is at the desk. Check her in and take her 86 dollars." | 2 | | |
+| 4 | "Mr. Sample can't come on Tuesday. Find him another time with the same hygienist." | 2 | | |
+| 5 | "A new patient, with this insurance card." | 2 | | |
+| 6 | "Print the walkout for the family." | 2 | | |
+| 7 | "Chart today's exam and the treatment the dentist names." | 3 | | |
+| 8 | "Do the perio chart." | 3 | | |
+| 9 | "Take four bitewings." | 4 | | |
+| 10 | "A check from the insurance for three patients." | 5 | | |
+
+Times are filled in when they are measured.
 
 ## Risks of the plan
 
-The full list with ways around is in [obstacles.md](obstacles.md). The three that can stop the plan:
+The full list with ways around is in [obstacles.md](obstacles.md). The four that can stop the plan:
 
 | Risk | Sign | What then |
 |---|---|---|
 | The foundation takes too long | No slice to click after the first pieces | Cut the shared parts to what the slice needs |
 | People try it and go back | After the two weeks of phase 2 they open the Windows app | Stop adding, find out why, change it. Phase 3 waits |
+| New features come faster than old ones are built | The size that is open grows from week to week | The owner decides: add less, or take longer |
 | The API and the app move apart | A page waits for an operation | The page is built with what there is, in two requests; the addition comes later |
 
 ## Size of it all
@@ -229,14 +329,16 @@ Relative sizes, for comparing phases with each other. S counts 1, M counts 3, L 
 | 2 Front desk's day | 28 places | 116 | 15 % |
 | 3 Chairside | 13 places | 70 | 9 % |
 | 4 Images and the helper | 9 places | 43 | 6 % |
-| 5 Insurance and billing | 33 places | 147 | 19 % |
-| 6 Running the office | 55 places | 219 | 29 % |
-| 7 Specialties | 30 places | 134 | 18 % |
-| **All** | | **763** | **100 %** |
+| 5 Insurance and billing | 32 places | 139 | 18 % |
+| 6 Running the office | 56 places | 227 | 29 % |
+| 7 Specialties | 32 places | 150 | 19 % |
+| **All** | | **779** | **100 %** |
+
+New features that come meanwhile aren't in it.
 
 So the front desk and the operatory work with about a third of the whole. Phase 6 is the largest and the one the setup page builder makes
 smaller.
 
 ## Related
 
-[design.md](design.md) · [ui.md](ui.md) · [parity.md](parity.md) · [decisions.md](decisions.md) · [obstacles.md](obstacles.md)
+[design.md](design.md) · [helper.md](helper.md) · [ui.md](ui.md) · [parity.md](parity.md) · [decisions.md](decisions.md) · [obstacles.md](obstacles.md)

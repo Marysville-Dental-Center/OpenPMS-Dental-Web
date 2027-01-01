@@ -2,12 +2,13 @@
 """Joins what was derived from the source with what people judged, and writes the parity tables.
 
 Reads  docs/inventory/derived-windows.tsv, derived-entries.tsv   made by tools/inventory.py
-       docs/inventory/judged-pages.tsv, judged-windows.tsv, judged-entries.tsv   written by hand
+       docs/inventory/judged-pages.tsv, judged-windows.tsv, judged-entries.tsv, features.tsv   written by hand
 Writes docs/parity-windows.tsv, docs/parity-entries.tsv
-       the parts of docs/parity.md between "generated" marks
+       the parts of docs/parity.md and docs/plan.md between "generated" marks
 
-Fails when a window or a menu entry has no place, a place is unknown, or a document names an operation that the specification
-does not have (with --spec), or links to something that is not there.
+Fails when a window or a menu entry has no place, a place is unknown, a place of phase 7 has no step, a new feature has no description,
+or a document names an operation that the specification does not have (with --spec), or links to something that is not there.
+It doesn't fail when one program lacks a new feature that the other has: it names it, here and in docs/parity.md.
 
 Run: python3 tools/parity.py [--spec ../OpenPMS-Dental-API]
 """
@@ -24,12 +25,17 @@ DOCS, INV = ROOT / "docs", ROOT / "docs" / "inventory"
 FORMS = {
     "page": "Page", "section": "Section of a page", "panel": "Side panel", "inline": "Edited in place", "picker": "Picker in a field",
     "dialog": "Dialog", "report": "Choices of a report", "setup": "Setup page or a part of one", "shared": "Shared part",
-    "helper": "Needs the helper", "windows": "Counted apart, stays as it is", "gone": "Falls away",
+    "helper": "Needs the helper", "gone": "Falls away",
 }
-NOT_BUILT = {"gone", "windows"}
+NOT_BUILT = {"gone"}
 PHASES = {"0": "Foundation", "1": "Look", "2": "Front desk's day", "3": "Chairside", "4": "Images", "5": "Insurance and billing",
           "6": "Running the office", "7": "Specialties"}
-NO_PLACE = {"gone", "server-tool", "central", "windows-app"}
+NO_PLACE = {"gone", "server-tool", "windows-app"}
+# Phase 7 has an order of its own: column Step of judged-pages.tsv.
+STEPS = {"1": "Editors and languages", "2": "Chairside, the rest", "3": "Patients, CRM and phone", "4": "Front office, the rest",
+         "5": "Exchange with other systems", "6": "EHR", "7": "Public health and dental school", "8": "Daycare", "9": "Canadian claims",
+         "10": "Central Manager"}
+POINTS = {"S": 1, "M": 3, "L": 8}
 
 
 def read(path):
@@ -111,7 +117,6 @@ def main():
         ["Windows in the source of the Windows app", len(windows)],
         ["of them that get a place in the web app", len(built)],
         ["of them that fall away", by_form["gone"]],
-        ["of them that are counted apart (Central Manager and two diagnostic windows of another program)", by_form["windows"]],
         ["**Places in the web app** (pages, panels, parts with a title)", len(real)],
         ["Entries of menus, toolbars and right-click menus", sum(1 for e in entries if e["Note"] != "group")],
         ["Groups of entries", sum(1 for e in entries if e["Note"] == "group")],
@@ -122,7 +127,7 @@ def main():
     for w in windows:
         if w["_form"] == "gone":
             why[w["Why"].split(":")[0]] += 1
-    names = {"not in use in the Windows app": "Not in use in the Windows app", "server": "Work of the server's administrator, done on the server",
+    names = {"not in use in the Windows app": "Not in use in the Windows app", "server": "Work of an administrator, done on the server",
              "mechanics": "Windows mechanics: the browser or the server does it", "test": "Programmers' test windows",
              "ended": "Ends in the Windows app too (wiki, queries in SQL, report files)"}
     parts["gone"] = table(["Why", "Windows"], [[names.get(k, k), n] for k, n in why.most_common()])
@@ -138,6 +143,40 @@ def main():
     areas = list(dict.fromkeys(p["Area"] for p in pages.values()))
     inarea = Counter(pages[w["_page"]]["Area"] for w in built)
     parts["areas"] = table(["Area", "Windows", "Places"], [[a, inarea[a], sum(1 for p in real.values() if p["Area"] == a)] for a in areas])
+
+    for i, p in real.items():
+        if (p["Parity"] == "7") != (p["Step"] in STEPS):
+            faults.append(f"place {i}: a place that is complete in phase 7 has a step from 1 to {len(STEPS)}, no other place has one")
+    rows = []
+    for n, name in STEPS.items():
+        mine = [(i, p) for i, p in real.items() if p["Step"] == n]
+        rows.append([n, name, ", ".join(p["Title"] for _, p in mine), sum(1 for w in built if w["_page"] in {i for i, _ in mine}),
+                     sum(POINTS[p["Size"]] for _, p in mine)])
+    parts["steps"] = table(["Step", "Part", "Places", "Windows", "Size"], rows)
+
+    points = {ph: sum(POINTS[p["Size"]] for p in real.values() if p["Parity"] == ph) for ph in PHASES}
+    print("size of the places by phase:", " ".join(f"{ph}:{n}" for ph, n in points.items()), "all:", sum(points.values()))
+
+    features, lacks = read(INV / "features.tsv"), []
+    for f in features:
+        if f["Place"] not in real:
+            faults.append(f"feature '{f['Feature']}': unknown place {f['Place']}")
+            continue
+        if not re.match(r"https://\S+$", f["Description"]) and not (DOCS / f["Description"].partition("#")[0]).is_file():
+            faults.append(f"feature '{f['Feature']}': no description at '{f['Description']}'")
+        for c in f["WindowsApp"].split():
+            if c != "-" and c not in {w["Class"] for w in derived}:
+                faults.append(f"feature '{f['Feature']}': no window {c} in the Windows app")
+        if f["WebApp"] not in ("yes", "-"):
+            faults.append(f"feature '{f['Feature']}': column WebApp is yes or -")
+        for column, program in (("WindowsApp", "Windows app"), ("WebApp", "Web app")):
+            if f[column] == "-":
+                lacks.append([program, f["Feature"], f["Since"], pages[f["Place"]]["Title"], pages[f["Place"]]["Parity"]])
+    for l in lacks:
+        print(f"  {l[0]} lacks: {l[1]} (since {l[2]}, place {l[3]}, phase {l[4]})")
+    parts["features"] = f"New features written down: {len(features)}. In both programs: {len(features) - len({l[1] for l in lacks})}.\n"
+    if lacks:
+        parts["features"] += "\n" + table(["Lacks it", "Feature", "Since", "Place", "Phase"], lacks)
 
     with_ops = [w for w in built if w["Operations"]]
     parts["operations"] = table(["", "Number"], [
@@ -165,15 +204,15 @@ def main():
         out.append(f"<details>\n<summary><b>{where}</b> ({len(rows)})</summary>\n\n" + table(["In the Windows app", "In the web app", "Address"], rows) + "\n\n</details>\n")
     parts["entries"] = "\n".join(out)
 
-    doc = DOCS / "parity.md"
-    if doc.exists():
-        text = doc.read_text(encoding="utf-8")
-        for name, body in parts.items():
-            mark = re.compile(rf"(<!-- generated:{name} -->\n).*?(<!-- /generated -->)", re.S)
-            if not mark.search(text):
-                faults.append(f"docs/parity.md has no place for '{name}'")
-            text = mark.sub(lambda m: m.group(1) + "\n" + body + "\n" + m.group(2), text)
-        doc.write_text(text, encoding="utf-8")
+    texts = {name: (DOCS / name).read_text(encoding="utf-8") for name in ("parity.md", "plan.md")}
+    for name, body in parts.items():
+        mark = re.compile(rf"(<!-- generated:{name} -->\n).*?(<!-- /generated -->)", re.S)
+        if sum(len(mark.findall(text)) for text in texts.values()) != 1:
+            faults.append(f"docs/parity.md and docs/plan.md don't have exactly one place for '{name}'")
+        for doc, text in texts.items():
+            texts[doc] = mark.sub(lambda m: m.group(1) + "\n" + body + "\n" + m.group(2), text)
+    for doc, text in texts.items():
+        (DOCS / doc).write_text(text, encoding="utf-8")
 
     faults += check_documents(args.spec)
     print(f"{len(windows)} windows, {len(built)} with a place, {len(real)} places, {len(menu)} menu rows")

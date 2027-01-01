@@ -52,10 +52,10 @@ Main menu	Setup > Chart > EHR	Setup > Chart > EHR	/setup/ehr
 Main menu	Setup > Chart > Laboratories	Lists > Laboratories; also linked in Setup > Chart	/lists/laboratories
 Main menu	Setup > Chart > Procedure Buttons	Setup > Chart > Procedure Buttons	/setup/chart/{Page}
 Main menu	Setup > Imaging	Group of entries, the same group	
-Main menu	Setup > Imaging > Camera	Setup > Imaging > Camera (local helper)	/setup/imaging/{Page}
+Main menu	Setup > Imaging > Camera	Setup > Imaging > Camera	/setup/imaging/{Page}
 Main menu	Setup > Imaging > Devices	Setup > Imaging > Devices	/setup/imaging/{Page}
 Main menu	Setup > Imaging > Mounts	Setup > Imaging > Mounts	/setup/imaging/{Page}
-Main menu	Setup > Imaging > Scanning	Setup > Imaging > Scanning (local helper)	/setup/imaging/{Page}
+Main menu	Setup > Imaging > Scanning	Setup > Imaging > Scanning: scanners in the network, by address	/setup/imaging/{Page}
 Main menu	Setup > Manage	Group of entries, the same group	
 Main menu	Setup > Manage > Automation	Setup > Manage > Automation	/setup/manage/{Page}
 Main menu	Setup > Manage > E-mail	Setup > Manage > E-mail	/setup/manage/{Page}
@@ -434,7 +434,7 @@ Account: context menu	Add Adjustment	Right-click or ... menu of a procedure > Ad
 Account: context menu	Refund	Right-click or ... menu of a payment > Refund	/payments/{PayNum}
 Account: context menu	Edit Charge	Right-click or ... menu of a plan charge > Edit Charge	/payment-plans/{PayPlanNum}
 Account: context menu	Delete Charge	Right-click or ... menu of a plan charge > Delete Charge	/payment-plans/{PayPlanNum}
-Account: context menu	Snip Attachment for DentalXChange	Claim's ... menu > Attachments > Snip, with helper or paste	(panel of Claim)
+Account: context menu	Snip Attachment for DentalXChange	Claim's ... menu > Attachments > Snip: Windows+Shift+S, then paste	(panel of Claim)
 Account: context menu	Select Attachment for DentalXChange	Claim's ... menu > Attachments > Select from Imaging	(panel of Claim)
 Account: context menu	Paste Attachment(s) for DentalXChange	Claim's ... menu > Attachments > Paste	(panel of Claim)
 Account: context menu	View Sent Attachments for DentalXChange	Claim's ... menu > Attachments > View Sent	(panel of Claim)
@@ -587,10 +587,10 @@ Imaging: context menu	Print	Right-click or ... menu of an item > Print	/patients
 Imaging: context menu	Delete	Right-click or ... menu of an item; key Delete	/patients/{PatNum}/images
 Imaging: context menu	Info	Click Info; beside the image	(panel)
 Imaging: context menu	Find Tasks	Right-click or ... menu of an item > Find Tasks	/tasks
-Imaging: button	Go To	Import Automatically > Go To: opens the folder (local helper)	(part of Imaging)
-Imaging: button	Start	Import Automatically > Start (local helper)	(part of Imaging)
-Imaging: button	Close	Import Automatically > Close (local helper)	(part of Imaging)
-Imaging: button	Change	Import Automatically > Change the folder (local helper)	(part of Imaging)
+Imaging: button	Go To	Import Automatically: the name of the folder is shown; a browser can't open it in Windows	(part of Imaging)
+Imaging: button	Start	Import Automatically > Start	(part of Imaging)
+Imaging: button	Close	Import Automatically > Close	(part of Imaging)
+Imaging: button	Change	Import Automatically > Change the folder	(part of Imaging)
 Imaging: button	Layers	Button Layers beside the Pearl findings	/images/{DocNum}
 Imaging: context menu	Print All in Category	Right-click or ... menu of a category > Print All	/patients/{PatNum}/images
 Imaging: toolbar	Print	Button Print	/patients/{PatNum}/images
@@ -601,8 +601,8 @@ Imaging: toolbar	Teeth	Button Teeth, also in the item's info	(panel)
 Imaging: toolbar	Sign	Button Sign, also in the item's info	(panel)
 Imaging: toolbar	Scan:	Label	(part of Imaging)
 Imaging: toolbar	Mount / Acquire	Button Mount / Acquire (local helper)	/patients/{PatNum}/capture
-Imaging: toolbar	Camera	Button Camera (local helper)	/patients/{PatNum}/capture
-Imaging: context menu	Import Automatically	Arrow at Import > Import Automatically (local helper)	(part of Imaging)
+Imaging: toolbar	Camera	Button Camera	/patients/{PatNum}/capture
+Imaging: context menu	Import Automatically	Arrow at Import > Import Automatically (Chrome and Edge)	(part of Imaging)
 Imaging: toolbar	Import	Button Import, or drop files on the page	(part of Imaging)
 Imaging: context menu	Move to Patient...	Right-click or ... menu of an item > Move to Patient	/patients/{PatNum}/images
 Imaging: context menu	Export TIFF	Arrow at Export > Export TIFF	/patients/{PatNum}/images
@@ -612,9 +612,9 @@ Imaging: context menu	Copy without drawings	Arrow at Copy > Copy without drawing
 Imaging: toolbar	Copy	Button Copy; also Ctrl+C	/patients/{PatNum}/images
 Imaging: toolbar	Paste	Button Paste; also Ctrl+V	(part of Imaging)
 Imaging: toolbar	Forms	Button Forms with its list of blank forms	/patients/{PatNum}/images
-Imaging: context menu	Quick photos	Arrow at Camera > Quick photos (local helper)	/patients/{PatNum}/capture
-Imaging: context menu	Unsaved photos	Arrow at Camera > Unsaved photos (local helper)	/images/unassigned
-Imaging: context menu	Video window (single photos)...	Arrow at Camera > Single photos (local helper)	/patients/{PatNum}/capture
+Imaging: context menu	Quick photos	Arrow at Camera > Quick photos	/patients/{PatNum}/capture
+Imaging: context menu	Unsaved photos	Arrow at Camera > Unsaved photos	/images/unassigned
+Imaging: context menu	Video window (single photos)...	Arrow at Camera > Single photos	/patients/{PatNum}/capture
 Manage: button	ERAs	Manage > ERAs	/insurance/eras
 Manage: button	Import Ins Plans	Manage > Import Ins Plans	/insurance/plan-import
 Manage: button	Emails	Manage > Emails	/email

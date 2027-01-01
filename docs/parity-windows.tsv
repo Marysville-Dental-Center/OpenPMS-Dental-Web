@@ -59,15 +59,15 @@ FormBillingDefaults	Billing Defaults	Default billing filters, statement notes, m
 FormBillingOptions	Billing Options	Choose whose statements to create: dates, balances, billing types, messages	1	Billing	/billing	Section of a page	L	5		createBillingStatements listDunnings listInstallmentPlans setClinicPrefs getStatementRun savePreferences updateAccountAging updateFamiliesAging cancelWorkflowRun getProgramStatus
 FormBillingTypeMerge	Merge Billing Types	Move all patients of one billing type to another	1	Merge	/tools/merge/{Kind}	Section of a page	S	6		mergeDefinitions hideDefinition updateDefinition
 FormBlockoutCutCopyPaste	Blockout Cut-Copy-Paste	Copy, paste, repeat or clear a day's or week's blockouts	1	Appointment book	/appointments/book	Side panel	M	2		clearBlockouts copyBlockouts
-FormCCDPrint	Carrier Response	Read and print a Canadian carrier's answer, dentist's or patient's copy	2	Transmission	/insurance/messages/{EtransNum}	Section of a page	L	5		createDocument getInsPlan getInsSub listPatPlans listProcedures uploadDocumentFile discardDocumentFile listBenefits listDocuments ensurePatientImageFolder getProgramStatus
+FormCCDPrint	Carrier Response	Read and print a Canadian carrier's answer, dentist's or patient's copy	2	Canadian claims	/insurance/canada	Section of a page	L	7		createDocument getInsPlan getInsSub listPatPlans listProcedures uploadDocumentFile discardDocumentFile listBenefits listDocuments ensurePatientImageFolder getProgramStatus
 FormCDSILabResult	Clinical Decision Support Lab	Set the lab result that triggers a decision support alert	1	Setup of EHR	/setup/ehr	Edited in place	S	7		listUcums
 FormCDSIntervention	CDS Intervention	Read decision support alerts for a patient, open their sources	5	Clinical decision support	(panel)	Side panel	S	7		listCDSPermissions listEhrTriggers matchEhrTriggers listAllergies listAllergyDefs listDiseases listEhrLabs listMedicationPats
 FormCDSSetup	Clinical Decision Support Setup	Choose which users see which kinds of decision support	1	Setup of EHR	/setup/ehr	Setup page or a part of one	S	7		listCDSPermissions saveCdsPermissions
 FormCalendar	Choose Date	Pick a date from a calendar	1	Shared parts	(parts)	Shared part	S	0		
-FormCameraSettings	Space in the main window takes a photo	Choose camera, picture size, buttons and keys for this computer	1	This computer	/setup/this-computer	Needs the helper	M	4	mechanics: the camera is attached to this computer	
-FormCanadaOutstandingTransactions	Outstanding Transactions Request (ROT)	Ask a Canadian network or carrier for outstanding answers	1	Send Claims	/insurance/claims	Dialog	S	5		getInsSub listClearinghouses
-FormCanadaPaymentReconciliation	Payment Reconciliation Request	Ask a Canadian carrier for the payments of a date	1	Send Claims	/insurance/claims	Dialog	S	5		listClearinghouses
-FormCanadaSummaryReconciliation	Summary Reconciliation Request	Ask a Canadian carrier or network for a day's summary	1	Send Claims	/insurance/claims	Dialog	S	5		listClearinghouses
+FormCameraSettings	Space in the main window takes a photo	Choose camera, picture size, buttons and keys for this computer	1	This computer	/setup/this-computer	Setup page or a part of one	M	4	the browser chooses the camera and its picture size	
+FormCanadaOutstandingTransactions	Outstanding Transactions Request (ROT)	Ask a Canadian network or carrier for outstanding answers	1	Canadian claims	/insurance/canada	Section of a page	S	7		getInsSub listClearinghouses
+FormCanadaPaymentReconciliation	Payment Reconciliation Request	Ask a Canadian carrier for the payments of a date	1	Canadian claims	/insurance/canada	Section of a page	S	7		listClearinghouses
+FormCanadaSummaryReconciliation	Summary Reconciliation Request	Ask a Canadian carrier or network for a day's summary	1	Canadian claims	/insurance/canada	Section of a page	S	7		listClearinghouses
 FormCardTransactionSettle	Settle Card Transaction	Say whether a transaction in doubt was charged, and record it	5	Card transactions	/billing/card-transactions	Side panel	M	5		deleteDeposit getCreditCard saveDeposit getPayment
 FormCardTransactions	Card Transactions	All card transactions by date, patient, company; void, return, settle	2	Card transactions	/billing/card-transactions	Page	M	5		deleteDeposit getCardTransaction getPayment listPortalPayments saveDeposit listCardTransactions listLedgerSaves
 FormCardWait	Card	Wait for the terminal; stop waiting and choose what happens if approved	2	Card payment	(panel)	Section of a page	S	5		
@@ -80,26 +80,26 @@ FormCarrierEdit	Edit Carrier	Name, address, phone, payer ID and claim options of
 FormCarriers	Carriers	Search, add, combine and pick insurance carriers	8	Insurance carriers	/lists/carriers	Page	M	5		listCarriersShown combineCarriers importCanadianCarriers savePreferences callPhoneNumber
 FormCdsTriggerEdit	CDS Trigger Edit	Define a trigger: problems, medications, labs, vitals; its message and source	1	Setup of EHR	/setup/ehr	Setup page or a part of one	M	7		createEhrTrigger listAllergyDefs listCDSPermissions updateEhrTrigger listCvxs
 FormCdsTriggers	CDS Triggers	List decision support triggers, add and edit	2	Setup of EHR	/setup/ehr	Setup page or a part of one	S	7		createEhrMeasureEvent listCDSPermissions listEhrTriggers
-FormCentralChooseDatabase	Choose Database	Choose the Central Manager's own database	1	Central Manager	(none)	Counted apart, stays as it is	S	7	a program of its own for several databases, counted apart	
-FormCentralConnectionEdit	Edit Connection	Edit how one practice database is reached	1	Central Manager	(none)	Counted apart, stays as it is	S	7	a program of its own for several databases, counted apart	
-FormCentralConnectionGroupEdit	Connection Group Edit	Put practice databases into a group	1	Central Manager	(none)	Counted apart, stays as it is	S	7	a program of its own for several databases, counted apart	
-FormCentralConnectionGroups	Connection Groups	List groups of practice databases	1	Central Manager	(none)	Counted apart, stays as it is	S	7	a program of its own for several databases, counted apart	
-FormCentralConnections	Connections	List practice databases, add, order, choose some	3	Central Manager	(none)	Counted apart, stays as it is	S	7	a program of its own for several databases, counted apart	
-FormCentralGroupPermEdit	Group Permission Edit	Limit a group's permission by date or days	1	Central Manager	(none)	Counted apart, stays as it is	S	7	a program of its own for several databases, counted apart	
-FormCentralLogOn	Log On	Sign in to the Central Manager	1	Central Manager	(none)	Counted apart, stays as it is	S	7	a program of its own for several databases, counted apart	
-FormCentralManager	Central Enterprise Management Tool (CEMT)	See all practice databases, their state, open one, run tools	1	Central Manager	(none)	Counted apart, stays as it is	L	7	a program of its own for several databases, counted apart	savePreferences
+FormCentralChooseDatabase	Choose Database	Choose the Central Manager's own database	1	Falls away	(none)	Falls away	-	0	mechanics: the web server knows the practices	
+FormCentralConnectionEdit	Edit Connection	Edit how one practice database is reached	1	Central Manager	/central	Side panel	S	7		
+FormCentralConnectionGroupEdit	Connection Group Edit	Put practice databases into a group	1	Central Manager	/central	Edited in place	S	7		
+FormCentralConnectionGroups	Connection Groups	List groups of practice databases	1	Central Manager	/central	Section of a page	S	7		
+FormCentralConnections	Connections	List practice databases, add, order, choose some	3	Central Manager	/central	Section of a page	S	7		
+FormCentralGroupPermEdit	Group Permission Edit	Limit a group's permission by date or days	1	Central Manager	/central	Edited in place	S	7		
+FormCentralLogOn	Log On	Sign in to the Central Manager	1	Central Manager	/central	Shared part	S	7	the same sign-in as everywhere	
+FormCentralManager	Central Enterprise Management Tool (CEMT)	See all practice databases, their state, open one, run tools	1	Central Manager	/central	Page	L	7		savePreferences
 FormCentralPasswordChange	Change Password	Change the Central Manager's password	0	Falls away	(none)	Falls away	-	0	not in use in the Windows app	
 FormCentralPasswordCheck	Central Manager	Ask for the Central Manager's password	0	Falls away	(none)	Falls away	-	0	not in use in the Windows app	
-FormCentralPatientSearch	Search Patients	Find a patient in all practice databases	1	Central Manager	(none)	Counted apart, stays as it is	M	7	a program of its own for several databases, counted apart	
-FormCentralPatientTransfer	Patient Transfer	Copy patients from one practice database to others	1	Central Manager	(none)	Counted apart, stays as it is	M	7	a program of its own for several databases, counted apart	getInsPlan getInsSub getPatientNote listPatPlans listRefAttachs
-FormCentralProdInc	Production and Income Report	Production and income of several practice databases together	1	Central Manager	(none)	Counted apart, stays as it is	M	7	a program of its own for several databases, counted apart	
-FormCentralReportSetup	Report Setup	Choose which groups may run which reports	2	Central Manager	(none)	Counted apart, stays as it is	S	7	a program of its own for several databases, counted apart	
-FormCentralSecurity	Central Manager User Setup	Edit central users, groups, permissions and lock date; sync them	1	Central Manager	(none)	Counted apart, stays as it is	M	7	a program of its own for several databases, counted apart	
-FormCentralUserEdit	User Edit	Edit a central user: name, groups, password, hidden	1	Central Manager	(none)	Counted apart, stays as it is	S	7	a program of its own for several databases, counted apart	
-FormCentralUserGroupEdit	User Group Edit	Rename or delete a central user group	2	Central Manager	(none)	Counted apart, stays as it is	S	7	a program of its own for several databases, counted apart	createUserGroup deleteUserGroup updateUserGroup getUserGroup
+FormCentralPatientSearch	Search Patients	Find a patient in all practice databases	1	Central Manager	/central	Section of a page	M	7		
+FormCentralPatientTransfer	Patient Transfer	Copy patients from one practice database to others	1	Central Manager	/central	Side panel	M	7		getInsPlan getInsSub getPatientNote listPatPlans listRefAttachs
+FormCentralProdInc	Production and Income Report	Production and income of several practice databases together	1	Central Manager	/central	Choices of a report	M	7		
+FormCentralReportSetup	Report Setup	Choose which groups may run which reports	2	Central Manager	/central	Section of a page	S	7		
+FormCentralSecurity	Central Manager User Setup	Edit central users, groups, permissions and lock date; sync them	1	Central Manager	/central	Section of a page	M	7		
+FormCentralUserEdit	User Edit	Edit a central user: name, groups, password, hidden	1	Central Manager	/central	Side panel	S	7		
+FormCentralUserGroupEdit	User Group Edit	Rename or delete a central user group	2	Central Manager	/central	Edited in place	S	7		createUserGroup deleteUserGroup updateUserGroup getUserGroup
 FormCentralUserGroups	User Groups	List central user groups	0	Falls away	(none)	Falls away	-	0	not in use in the Windows app	
-FormCentralUserPasswordEdit	Change Password	Set a central user's password	3	Central Manager	(none)	Counted apart, stays as it is	S	7	a program of its own for several databases, counted apart	
-FormCentralUserSettings	User Settings	Choices of the signed-in central user	1	Central Manager	(none)	Counted apart, stays as it is	S	7	a program of its own for several databases, counted apart	
+FormCentralUserPasswordEdit	Change Password	Set a central user's password	3	Falls away	(none)	Falls away	-	0	mechanics: staff sign in with their Windows account	
+FormCentralUserSettings	User Settings	Choices of the signed-in central user	1	Central Manager	/central	Section of a page	S	7		
 FormCertEmployee	Employee Certification	Record the date and note when an employee completed a certification	1	Certifications	/certifications	Edited in place	S	6		createCertEmployee updateCertEmployee
 FormCertificationEdit	Certification Edit	Name, category and wiki page of one certification	1	Certifications	/certifications	Setup page or a part of one	S	6		createCert listCerts updateCert listCertEmployees
 FormCertificationSetup	Certification Setup	List of certifications by category, in the order wanted	1	Certifications	/certifications	Setup page or a part of one	S	6		getCert listCerts reorderCerts updateCert
@@ -111,7 +111,7 @@ FormChooseDatabase	Choose Database	Choose database server, name and user	1	Falls
 FormClaimAttachHistory	Attachment History	Attachments already sent with a claim: view and check status	2	Claim attachments	(panel of Claim)	Section of a page	S	5		ensurePatientImageFolder getClaimsToSend getDocumentFile getInsPlan listToothInitials getInsSub getPatientNote listClearinghouses listPatPlans listProcedures
 FormClaimAttachPasteDXC	Paste Attachment	Paste or drop images, describe them, and send them with a claim	2	Claim attachments	(panel of Claim)	Section of a page	M	5		createDocument uploadDocumentFile discardDocumentFile getClaimsToSend getInsPlan listDocuments listToothInitials ensurePatientImageFolder getInsSub getPatientNote listClearinghouses listPatPlans listProcedures
 FormClaimAttachPasteDXCItem	Edit Attachment Item	Title, type and date of one pasted attachment	1	Claim attachments	(panel of Claim)	Edited in place	S	5		
-FormClaimAttachSnipDXC	Image Info	Snip a picture from the screen, describe it, send with the claim	2	Claim attachments	(panel of Claim)	Needs the helper	M	5	mechanics: snipping another program's window needs the computer; pasting works in the browser	createDocument uploadDocumentFile discardDocumentFile getClaimsToSend getInsPlan listDocuments listToothInitials ensurePatientImageFolder getInsSub getPatientNote listClearinghouses listPatPlans listProcedures
+FormClaimAttachSnipDXC	Image Info	Snip a picture from the screen, describe it, send with the claim	2	Claim attachments	(panel of Claim)	Side panel	S	5	Windows makes the picture (Windows+Shift+S), the page takes it with paste	createDocument uploadDocumentFile discardDocumentFile getClaimsToSend getInsPlan listDocuments listToothInitials ensurePatientImageFolder getInsSub getPatientNote listClearinghouses listPatPlans listProcedures
 FormClaimAttachment	Claim Attachments	Gather images and a narrative for a claim and send them	1	Claim attachments	(panel of Claim)	Side panel	M	5		createDocument uploadDocumentFile discardDocumentFile ensurePatientImageFolder getClaimsToSend getInsSub listDocuments getInsPlan
 FormClaimAttachmentItemEdit	Image Info	Title, type, date and orientation of one image for a claim	1	Claim attachments	(panel of Claim)	Edited in place	S	5		
 FormClaimCreate	Create New Claim	Choose the insurance plan and relationship for a new claim	1	Claim	/claims/{ClaimNum}	Picker in a field	S	5		getInsPlan getInsPlansToChoose getInsSub listPatPlans
@@ -206,8 +206,8 @@ FormDunningSetup	Dunning Msg Setup	List of messages for overdue statements, with
 FormEClinicalWorks	eClinicalWorks Setup	Set up the link with eClinicalWorks: mode, folders, options	1	Program links	/setup/program-links	Setup page or a part of one	M	6		
 FormEHR	EHR	See a patient's measures and open summaries, orders, vaccines, encounters	1	EHR	/patients/{PatNum}/ehr	Page	M	7		getMedicationPat listRefAttachs listAllergies listDiseases listEhrLabImages listEhrLabs listEhrMeasureEvents listEhrProvKeys listEhrTriggers listFamilyHealths listMedicationPats listVitalsigns listEhrLabResults listLabPanels listLabResults listMedicalOrders listPatientRaces listProcNotes listProcedures listRxPats
 FormEbillSetup	Electronic Billing	Vendor, sign-in, addresses and card choices for electronic statements, by clinic	3	Setup of accounts	/setup/account/{Page}	Setup page or a part of one	M	6		listEbills createEbill deleteEbill getEbill savePreferences updateEbill
-FormEcwDiag	eClinical Works Diagnostic	Check the link with eClinicalWorks for known problems	1	Program links	/setup/program-links	Counted apart, stays as it is	M	6	server: it reads the other program's own database directly	
-FormEcwDiagAdv	eClinical Works Diagnostic	Look into tables of the eClinicalWorks link	1	Program links	/setup/program-links	Counted apart, stays as it is	S	6	server: it reads the other program's own database directly	
+FormEcwDiag	eClinical Works Diagnostic	Check the link with eClinicalWorks for known problems	1	Falls away	(none)	Falls away	-	0	server: it reads the other program's own database directly	
+FormEcwDiagAdv	eClinical Works Diagnostic	Look into tables of the eClinicalWorks link	1	Falls away	(none)	Falls away	-	0	server: it reads the other program's own database directly	
 FormEdgeExpressPayPage	Card Entry	The processor's own page where the card number is typed	2	Card payment	(panel)	Side panel	M	5		
 FormEdgeExpressSetup	Global Payments V1 Setup	Accounts, terminals and choices of Global Payments V1 by clinic	2	Setup of card processors	/setup/cards	Setup page or a part of one	M	5		getCapabilities setSystemProgramLinkCredentials
 FormEdgeExpressTrans	Global Payments V1 Transaction Types	Choose sale, return or void, terminal or typed card, signature, receipt	1	Card payment	(panel)	Needs the helper	M	5	mechanics: the terminal choice speaks to the processor's program on the computer	
@@ -345,7 +345,7 @@ FormHL7MsgEdit	HL7 Message Edit	Read one HL7 message, write a note	1	HL7	/setup/
 FormHL7Msgs	HL7 Messages	List HL7 messages by date, patient and status	1	HL7	/setup/hl7	Section of a page	S	7		getHL7Msg listHL7Msgs getPatient listPatients
 FormHcpcs	HCPCS	Search HCPCS codes and pick one	3	Code systems	/lists/code-systems	Picker in a field	S	7		
 FormHieSetup	HIE Setup	Set clinics' export of summaries for a health information exchange	1	Advanced setup	/setup/advanced/{Page}	Setup page or a part of one	S	7		listHieClinics
-FormHouseCalls	House Calls	Export a date range of appointments for the House Calls program	0	Confirmations	/appointments/confirmations	Needs the helper	S	2	local files: the other program reads the file from a folder on the computer	getPatient listAppointments
+FormHouseCalls	House Calls	Export a date range of appointments for the House Calls program	0	Confirmations	/appointments/confirmations	Dialog	S	2	the list is a file that the browser saves into the folder the other program reads	getPatient listAppointments
 FormIcd10s	ICD10	Search ICD-10 codes and pick one	8	Code systems	/lists/code-systems	Picker in a field	S	7		
 FormIcd9s	ICD9s	Search ICD-9 codes and pick one	9	Code systems	/lists/code-systems	Picker in a field	S	7		
 FormImageCatMerge	Merge Image Categories	Merge one image category into another	1	Merge	/tools/merge/{Kind}	Section of a page	S	6		mergeDefinitions hideDefinition updateDefinition updateProgramSettings
@@ -361,7 +361,7 @@ FormImageViewer	Image	View one image large, zoom, adjust, step to the next	3	Ima
 FormImages	Images	View, scan, import, print the EOBs of a payment	4	Image viewer	/images/{DocNum}	Section of a page	M	4		getClaimPayment deleteEhrAmendmentFile getEhrAmendmentFile getEobAttach saveEhrAmendmentFile attachEob deleteEobAttach getEobFile listEobAttaches logAuditLines updateEhrAmendment
 FormImagingDeviceEdit	Edit Imaging Device	Edit a device: type, computer, driver name, options	1	Setup of imaging	/setup/imaging/{Page}	Setup page or a part of one	S	6		createImagingDevice updateImagingDevice
 FormImagingDevices	Imaging Devices	List imaging devices in order, add standard mounts	1	Setup of imaging	/setup/imaging/{Page}	Setup page or a part of one	S	6		reorderImagingDevices updateImagingDevice
-FormImagingSetup	Scanning Setup	Set scanning: source, resolution, color, compression, default windowing	2	This computer	/setup/this-computer	Needs the helper	M	4	mechanics: the scanner is attached to this computer	savePreferences
+FormImagingSetup	Scanning Setup	Set scanning: source, resolution, color, compression, default windowing	2	This computer	/setup/this-computer	Setup page or a part of one	M	4	scanners in the network, by address; no scanner on USB	savePreferences
 FormIncomeTransferManage	Income Transfer Manager	Propose and save transfers between providers, procedures and unearned income	1	Income transfer	/patients/{PatNum}/income-transfer	Page	L	5		createIncomeTransfer listPayments getAccountCharges updateFamiliesAging deleteDeposit saveDeposit getAdjustment getPayment getProgramStatus listAdjustments listPayPlanCharges listPayPlanLinks listPayPlans updateAccountAging
 FormInfobutton	InfoButton Portal	Ask a knowledge service about a problem, medication or lab result	4	Clinical decision support	(panel)	Side panel	M	7		getAllergyDef getPatient getPatientForProgramLink listOIDInternals
 FormInnoDb	Convert Database Storage Engine	Convert the storage engine of database tables	1	Server tools	(none)	Falls away	-	0	server: done by the administrator on the database server	
@@ -532,8 +532,8 @@ FormPrintImage	Print Settings	Set page and margins, print or export a graph	1	Gr
 FormPrintPreview	Print Preview	Preview pages before printing, choose pages	1	Shared parts	(parts)	Shared part	S	0		
 FormPrintSettings	Print Settings	Set page, margins and title, print or export a graph	1	Graphic reports	/reports/graphs	Shared part	S	6		
 FormPrintTrojan	Print Report	Print plans changed or ended after a Trojan import	0	Insurance plans	/insurance/plans	Choices of a report	S	5		
-FormPrinterEdit	Edit Printer	Choose a printer for one kind of printout	1	This computer	/setup/this-computer	Needs the helper	S	4	mechanics: printers of this computer	setPrinter
-FormPrinterSetup	Printer Setup	Choose printers by kind of printout, or one for all	1	This computer	/setup/this-computer	Needs the helper	M	4	mechanics: printers of this computer	setPrinter useSimplePrinterSetup
+FormPrinterEdit	Edit Printer	Choose a printer for one kind of printout	1	This computer	/setup/this-computer	Setup page or a part of one	S	4		setPrinter
+FormPrinterSetup	Printer Setup	Choose printers by kind of printout, or one for all	1	This computer	/setup/this-computer	Setup page or a part of one	M	4		setPrinter useSimplePrinterSetup
 FormPrntScrn	Prnt Scrn Tool	Print or save a picture of the screen	1	Falls away	(none)	Falls away	-	0	mechanics: the computer's own screenshot, pasted into Imaging	
 FormProcApptColorEdit	Edit Proc Appt Color	Edit a code range, its color and previous date	1	Setup of appointments	/setup/appointments/{Page}	Edited in place	S	6		createProcApptColor updateProcApptColor
 FormProcApptColors	Proc Appt Colors	List colors for procedures shown on appointments	1	Setup of appointments	/setup/appointments/{Page}	Setup page or a part of one	S	6		
@@ -826,7 +826,7 @@ FormTreatPlanAddProcs	Add Procedures to Active Treatment Plan	Type several proce
 FormTreatPlanCurEdit	Current Treatment Plan - {Active}	Edit active or inactive plan: heading, note, which procedures belong	2	Treatment Plan	/patients/{PatNum}/treatment-plan	Side panel	M	3		createTreatPlan getAppointment getTreatPlanEdit saveTreatPlanEdit deleteTreatPlan getClaim getProcedure listProcedures updateMultiVisitClaims
 FormTreatPlanEdit	Edit Treatment Plan	Edit a saved plan: heading, date, note, presenter, signature, document	1	Treatment Plan	/patients/{PatNum}/treatment-plan	Side panel	S	3		getTreatPlan updateTreatPlan deleteTreatPlan ensurePatientImageFolder getDocumentFile
 FormTreatmentPlanDiscount	Treatment Plan Discount	Give a percentage discount on treatment planned procedures	1	Treatment Plan	/patients/{PatNum}/treatment-plan	Dialog	S	3		getProcedure listOrthoCases listOrthoProcLinks
-FormTrophyNamePick	Select Folder	Match the patient to a folder of Trophy, or new	0	Local helper	(program)	Needs the helper	S	5	mechanics: folders of the imaging program on this computer	
+FormTrophyNamePick	Select Folder	Match the patient to a folder of Trophy, or new	0	Helper	(program)	Needs the helper	S	6	mechanics: folders of the imaging program on this computer	
 FormTsiHistory	TSI Message History	Messages exchanged with the collection agency, by patient and date	1	Collections	/collections	Section of a page	M	5		getTransworldMessage listTransworldHistory getPatient listPatients
 FormTxtMsgEdit	Text Message	Write and send a text to a patient, with replacement fields	3	Text message	(panel)	Side panel	S	2		createCommlogs
 FormUcums	Unified Code for Units of Measure	Search units of measure and pick one	1	Code systems	/lists/code-systems	Picker in a field	S	7		listUcums
@@ -846,7 +846,7 @@ FormUspsAddressSetup	USPS address validation setup	Keys for checking postal addr
 FormVaccineDefEdit	Vaccine Definition Edit	Edit a vaccine: code, name, manufacturer	1	Setup of EHR	/setup/ehr	Edited in place	S	7		createVaccineDef updateVaccineDef
 FormVaccineDefSetup	Vaccine Definition Setup	List vaccines	1	Setup of EHR	/setup/ehr	Setup page or a part of one	S	7		
 FormVaccineObsEdit	Edit Vaccine Observation	Edit one observation of a vaccine: question, value, date	1	EHR	/patients/{PatNum}/ehr	Edited in place	S	7		listUcums
-FormVideo	Video Capture	Take single photos with the intraoral camera	0	Take X-rays and photos	/patients/{PatNum}/capture	Needs the helper	M	4	mechanics: camera and its button are attached to this computer	
+FormVideo	Video Capture	Take single photos with the intraoral camera	0	Take X-rays and photos	/patients/{PatNum}/capture	Section of a page	M	4	the camera works in the browser; only its button needs the helper	
 FormVitalsignEdit2014	Edit Vital Sign	Enter vital signs: height, weight, blood pressure, pulse, follow-up	1	Medical	/patients/{PatNum}/medical	Side panel	M	3		getDisease getEhrNotPerformed getVitalsign listCDSPermissions listDiseases listInterventions listMedicationPats saveVitalsign createDisease deleteEhrNotPerformed getPatient getPatientForProgramLink listEhrTriggers listAllergies listAllergyDefs listEhrLabs matchEhrTriggers
 FormWaitingRoom	Waiting Room	See who waits and for how long; also in its own window	1	Appointment book	/appointments/book	Section of a page	S	2		getWaitingRoom
 FormWarnToCloseComputers	Warning	Warning to close the program on other computers	1	Falls away	(none)	Falls away	-	0	not in use in the Windows app	
@@ -901,9 +901,9 @@ FrmBackupReminder	Backup Reminder	Answer how backups are made, kept and proved	1
 FrmBadgeEdit	Edit Badge ID	Give a user a badge number	1	Security	/setup/security	Edited in place	S	6		
 FrmBasicTemplate	Module Form Def Edit	Empty template window	0	Falls away	(none)	Falls away	-	0	mechanics: a building block for programmers	
 FrmBencoSetup	Benco Practice Management Setup	Turn on the Benco link, choose its toolbars and button	1	Program links	/setup/program-links	Setup page or a part of one	S	6		
-FrmCameraSettingsControls	Camera Picture Settings	Set the camera's brightness, focus, exposure and more	1	This computer	/setup/this-computer	Needs the helper	S	4	mechanics: the camera's driver is on this computer	
+FrmCameraSettingsControls	Camera Picture Settings	Set the camera's brightness, focus, exposure and more	1	This computer	/setup/this-computer	Setup page or a part of one	S	4	as far as the browser can set them; the rest in the camera's own program	
 FrmCaptureImageWindow	X-ray	Show the last X-ray large while taking a series	1	Take X-rays and photos	/patients/{PatNum}/capture	Section of a page	S	4		
-FrmCaptureLearn	Camera Learn	Teach which camera button takes, retakes or ends	2	This computer	/setup/this-computer	Needs the helper	M	4	mechanics: the camera's button is read on this computer	
+FrmCaptureLearn	Camera Learn	Teach which camera button takes, retakes or ends	2	Helper	(program)	Needs the helper	M	6	mechanics: the camera's button is read on this computer	
 FrmCaptureQuarantine	Unassigned Captures	Assign captures without a sure patient, recover recent ones	0	Unassigned captures	/images/unassigned	Needs the helper	M	4	mechanics: images kept on the computer that took them	
 FrmCaptureSession	X-ray Capture	Take a series of X-rays into a mount, retake, skip	1	Take X-rays and photos	/patients/{PatNum}/capture	Needs the helper	L	4	mechanics: the sensor is attached to this computer	ensurePatientImageFolder getDocumentThumbnail getMountThumbnail saveDocumentThumbnail getDocumentFile
 FrmCaptureSettings	Capture Settings	Set this computer's sensor, waiting times and picture processing	0	This computer	/setup/this-computer	Needs the helper	M	4	mechanics: settings of this computer's sensor	
@@ -942,7 +942,7 @@ FrmDecimalSettings	Currency Decimal Settings	Set decimal digits of amounts on th
 FrmDictation	Dictation	Dictate, follow the words, check the draft, put it in	2	Dictation and visit notes	(panel)	Side panel	L	7		
 FrmDictationAssistantEdit	Who May Review	Choose whose dictations a user may review	1	Setup of dictation	/setup/dictation	Edited in place	S	7		
 FrmDictationDeviceEdit	Provider's Device	Edit a provider's microphone and what its buttons do	1	Setup of dictation	/setup/dictation	Edited in place	S	7		
-FrmDictationPressButton	Press the Button	Press a device's button so that it is learned	1	This computer	/setup/this-computer	Needs the helper	S	4	mechanics: buttons of a device near this computer	
+FrmDictationPressButton	Press the Button	Press a device's button so that it is learned	1	Helper	(program)	Needs the helper	S	6	mechanics: buttons of a device near this computer	
 FrmDictationSetup	Dictation Setup	Set devices, reviewers, words, codes and practice choices for dictation	1	Setup of dictation	/setup/dictation	Page	L	7		
 FrmDictationWordEdit	Code for a Kind of Work	Choose the code for a spoken kind of work	1	Setup of dictation	/setup/dictation	Edited in place	S	7		
 FrmDiseaseEdit	Edit Problem	Edit a patient's problem: dates, status, note	2	Medical	/patients/{PatNum}/medical	Edited in place	S	3		createDisease updateDisease listVitalsigns convertPatientAllergy convertPatientProblem listDiseases

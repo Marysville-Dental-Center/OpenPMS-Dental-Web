@@ -10,12 +10,12 @@ the [spikes](#spikes): small try-outs that answer a question before much is buil
 | | Obstacle | Likely | Bad | Way taken |
 |---|---|---|---|---|
 | 1 | [The size: an app half done for years](#1-the-size-an-app-half-done-for-years) | high | high | Phases that are useful alone; setup pages from descriptions |
-| 2 | [Devices and local programs](#2-devices-and-local-programs) | high | high | A helper that calls out |
-| 3 | [Parity while the Windows app changes](#3-parity-while-the-windows-app-changes) | high | middle | A script, and a rule by area |
+| 2 | [Devices and local programs](#2-devices-and-local-programs) | high | high | A helper for sensors only; the server scans and prints |
+| 3 | [Parity while the Windows app changes](#3-parity-while-the-windows-app-changes) | high | middle | Always into both, rules in the API, a script |
 | 4 | [Security of a web app with health data](#4-security-of-a-web-app-with-health-data) | middle | high | Small target, office network, outside review |
 | 5 | [X-rays: quality, size, speed](#5-x-rays-quality-size-speed) | middle | high | Small first, then every pixel |
 | 6 | [Paper that matches](#6-paper-that-matches) | high | middle | PDF on the server |
-| 7 | [Learning curve](#7-learning-curve) | middle | high | Old names and places, tests with people |
+| 7 | [Learning curve](#7-learning-curve) | middle | high | Old names and places, the owner's test |
 | 8 | [Sign-in and rights on shared computers](#8-sign-in-and-rights-on-shared-computers) | middle | high | Two kinds of workstation |
 | 9 | [Both apps on the same data](#9-both-apps-on-the-same-data) | middle | middle | One API, versions of records |
 | 10 | [Operations shaped for the Windows app](#10-operations-shaped-for-the-windows-app) | middle | middle | Screen reads, parts, few additions |
@@ -46,23 +46,32 @@ enough to work with, while the Windows app has to be kept as well.
 
 **Also:** setup and lists are about a third of all windows and nearly all alike, so one kind of page described by a few lines covers most of them
 ([decisions.md](decisions.md#16-setup-pages)). Setup is rarely used: until phase 6 it stays in the Windows app without hurting anybody's day.
-A phase isn't called done before its people have worked with it for two weeks.
+A phase in which people work isn't called done before it has been worked with for two weeks.
 
 ## 2. Devices and local programs
 
-Sensors, scanners, label printers, card terminals and other programs can't be reached from a page.
+A page can't reach an X-ray sensor, a scanner, a second printer or another program. Each program installed on a computer has to be paired, updated and
+explained.
 
-**Noticed early by:** spike 4; a list of each practice's devices before phase 4.
+**Noticed early by:** spikes 4 and 8; a list of each practice's devices before phases 2 and 4.
 
 | Way | For | Against |
 |---|---|---|
-| The page calls a program on the same computer | Quick | Browser rules, permission questions, an open door |
-| A desktop program around the page | Full access | A second Windows app |
-| **A helper that calls out to the web server** | Every browser, no door, prints for tablets too | Pairing; images take the way over the server |
+| One helper for everything | One answer for all devices | On nearly every desk; large |
+| A bought product ("web TWAIN") | Quick | Also a program on each computer, with a door on `localhost`; costs; closed |
+| The page calls a program of ours on the same computer | Quick | Browser rules, permission questions, an open door |
+| **Scanners and printers in the network through the web server; a helper that calls out only where there is a sensor** | Most computers need nothing but a browser | Scanners must speak eSCL, label printers must be in the network |
 | Keep these jobs in the Windows app for good | No work | The Windows app never goes |
 
-**What can still hurt:** a device whose software exists only for the Windows app's way of working; drivers for 32 bit only. The helper then starts a
-small 32-bit part of its own for that device. What can't be made to work is named in the list of devices and stays with the Windows app.
+**What can still hurt**
+
+| | Way |
+|---|---|
+| A sensor whose software exists only for 32 bit | The helper starts a small 32-bit part for it ([helper.md](helper.md#drivers-of-32-bit)) |
+| A sensor that doesn't keep to TWAIN | It is named in the list of devices and stays with the Windows app until its way is known |
+| A practice's scanner is on USB, or speaks only WSD | Not supported. Its own program saves a file, which is uploaded; or the camera. The guide says before the start which words to look for when buying one |
+| A scanner promises more than it does (both sides, feeder) | **Test** in Setup shows it; what it can't do isn't offered |
+| A label printer on USB | Print dialog, or that computer's default printer |
 
 ## 3. Parity while the Windows app changes
 
@@ -73,10 +82,14 @@ The goal moves: the Windows app gets new windows and rules while this one is bui
 | Way | For | Against |
 |---|---|---|
 | Freeze the Windows app | The goal stands still | The practice waits |
-| Follow everything at once | Always equal | Double work |
-| **By area: new things go where the area lives** | Done once | Needs discipline |
+| By area: new things go where the area lives | Done once | The programs drift apart, people need both |
+| **Always into both** (the owner, 2026-12-31) | Always equal | Screens made twice |
 
-Rules (estimates, aging, statuses) don't drift, because both apps ask the API for them. Only what a screen shows can differ.
+What makes it bearable: one description, rules in the API, and a list that shows what one program lacks
+([decisions.md](decisions.md#18-new-features-while-both-exist)).
+
+**What can still hurt:** new things are added faster than old ones are built. Then the open size in [parity.md](parity.md#by-phase-and-size) grows from
+week to week. That is a number to show the owner, who decides whether to add less or to wait longer.
 
 ## 4. Security of a web app with health data
 
@@ -122,13 +135,17 @@ Claim forms have boxes, labels have edges, practices have designed their own for
 | PDF by the API | One for all clients | Work elsewhere first |
 
 **What can still hurt:** line breaks. A word more on a line moves the rest. So the letter widths must be equal, and the rule for breaking lines is taken
-from the Windows app and tested with long texts. Without a helper there is a print dialog each time, which is felt at a busy front desk.
+from the Windows app and tested with long texts.
+
+**The print dialog** each time is felt at a busy front desk. It goes away with a policy of the browser for the computer's default printer, and with
+printers in the network that the web server prints to ([design.md](design.md#10-printing-and-pdf)). Both are tried in spike 8. What stays: a second
+printer on USB.
 
 ## 7. Learning curve
 
 Staff know their screens by heart. A better screen that is different is worse for some weeks.
 
-**Noticed early by:** the test with people at the end of each phase; counted steps of the five everyday tasks; searches that found nothing (only the
+**Noticed early by:** the owner's test at the end of each phase, and where the owner stopped to look ([plan.md](plan.md#the-test-with-the-owner)); counted steps of the five everyday tasks; searches that found nothing (only the
 count of them, and the words only if they are names of pages).
 
 | Way | For | Against |
@@ -222,9 +239,9 @@ The Windows app has the same dependence on the API. But a web page can't even be
 |---|---|---|
 | A second server | Goes on by itself | Cost and care; the database is still one |
 | Work offline in the browser | No dependence | Patient data in each browser, conflicts afterwards |
-| **Open pages stay readable, typed text stays, copies of the schedule on server and helper, paper** | Covers what an office needs for an hour | No new saves |
+| **Open pages stay readable, typed text stays, a copy of the schedule on the server, paper each evening** | Covers what an office needs for an hour | No new saves |
 
-Web server and API on one computer fail together. So the copy that helps in the worst case is the helper's, and paper.
+Web server and API on one computer fail together. So what helps in the worst case is paper, and the Windows app's copy as long as that is installed.
 
 ## 14. Browsers: differences, updates, leaks
 
@@ -255,7 +272,7 @@ Signed notes, treatment plans and forms must stay valid in both apps. The signat
 | Keep a picture of the signature only | Easy | Nobody can tell whether the text was changed afterwards |
 | **The same form as today, with the key from the API (`getProcedureNoteSignatureKey` and its sisters)** | Valid in both apps | Must be exact to the letter, also for line ends and blanks |
 
-Signing with the finger, a pen or a mouse works in every browser; the pad on USB needs the helper.
+Signing with the finger, a pen or a mouse works in every browser. A pad on USB would need the helper, later if at all.
 
 ## 16. Card payments
 
@@ -287,14 +304,15 @@ The appointment book and the chart get a list beside the picture that says the s
 
 | Question | Way |
 |---|---|
-| May code and tooth models from the Windows app be used here? | Yes, if this repository is under AGPL-3.0-or-later, with a `NOTICE` ([decisions.md](decisions.md#21-license)) |
+| May code and tooth models from the Windows app be used here? | Yes: this repository is under AGPL-3.0-or-later, and its `NOTICE` names each part ([decisions.md](decisions.md#21-license)) |
 | May each library be used? | A list with licenses, checked in the build; what isn't on the list stops it |
 | Names and texts of procedure codes | Belong to their owner. The repository and its tests have none; they come from the practice's own data |
 | Windows fonts on a Linux server | Not shipped; free ones with equal widths |
+| Patents on taking dental images in a web app | There is a United States patent, [US 10,673,922 B2](https://patents.google.com/patent/US10673922B2/en), "Cloud based 2D dental imaging system with HTML web browser acquisition", granted 2020-06-02. Whether it or another one matters for this app is **a question for a patent attorney, answered before phase 4 is built**. This document has no opinion on it |
 | Is a program that shows X-rays a medical device? | In the United States, programs that only store and show images are treated differently from ones that help to find disease. **To be confirmed by someone who knows** before the app is offered to other practices. Until then the viewer does what the Windows app's viewer does and no more; findings of other services are shown as theirs |
 | Privacy rules (HIPAA) | The app gives what a practice needs for it: own accounts, audit trail, log-off, encryption on the way. The practice's own duties stay its own |
 
-**Noticed early by:** the check in the build; the question asked before phase 4.
+**Noticed early by:** the check in the build; both questions, medical device and patents, asked before phase 4.
 
 ## 19. Support and updates at other practices
 
@@ -349,14 +367,17 @@ A spike is a small try-out that is thrown away. Each answers one question. They 
 | **1** | Can people sign in with their Windows account without typing? | A ticket from Chrome, Edge and Firefox is accepted; without one the form comes; a wrong clock is explained; HTTP/2 doesn't get in the way | One page, a test domain of two virtual machines. Size S | Phase 0 ends |
 | **2** | Are 16-bit X-rays fast and right in a browser? | Ten made-up images of all kinds look the same as in the Windows app, opened within a second, brightness moves without stutter, also on a tablet | One page with one image, no sign-in. Size M | Phase 3 ends |
 | **3** | Does our paper match? | One statement, one claim form, one label, laid over the Windows app's: nothing off by more than half a millimeter; same line breaks | A command that makes three PDFs. Size M | Phase 2 |
-| **4** | Can the helper take an image? | From a click in the page to an image filed in the trial server, with two different TWAIN sources; pulling the cable loses nothing | One window-less program with one job. Size M | Phase 4 |
+| **4** | Can the helper take an X-ray? | From a click in the page to an image filed in the trial server, with one sensor source: first the TWAIN Working Group's sample source, later one real sensor; stopping anything in the middle loses nothing | The helper with its one job. Size M | Phase 4 |
 | **5** | Is an appointment book from page elements fast enough? | 30 columns, 400 appointments, dragging at 60 frames on an ordinary office computer; which function keys each browser gives us | One page with made-up data. Size S | Phase 1 |
 | **6** | Does the tooth chart look the same? | The Windows app's models in the browser; five made-up mouths side by side; under 50 ms for a change | One page. Size M | Phase 3 |
 | **7** | Is a signature valid in both apps? | Signed here and checked there, both ways, with notes that have line breaks and special characters | One page with a box, on the trial server. Size S | Phase 3 |
 
-**Order:** 5 and 1 first, as the frame depends on them; 3 next, as it is needed for the first phase in which people work; 2, 6, 7; 4 last.
+| **8** | Do scanning and printing work with nothing on the computer? | Ten sheets, both sides, from a scanner in the network by its address, over HTTPS with its own certificate; a PDF printed from Chrome and Edge without the dialog; a label on a printer in the network, its size right | A command that scans and prints, and one page. Size S | Phase 2 |
+
+**Order:** 5 and 1 first, as the frame depends on them; 3 and 8 next, as they are needed for the first phase in which people work; 2, 6, 7. Spike 4 runs
+beside them, as the owner has asked for the helper and it depends on no other part.
 What a spike shows is written into this file, and the question is taken out.
 
 ## Related
 
-[design.md](design.md) · [ui.md](ui.md) · [parity.md](parity.md) · [plan.md](plan.md) · [decisions.md](decisions.md)
+[design.md](design.md) · [helper.md](helper.md) · [ui.md](ui.md) · [parity.md](parity.md) · [plan.md](plan.md) · [decisions.md](decisions.md)

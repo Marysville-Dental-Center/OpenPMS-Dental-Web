@@ -1,7 +1,7 @@
 # Decisions
 
 **What this is.** The choices behind the Open PMS web app: what was weighed, what speaks for and against, and what it costs to change one's
-mind later. At the end stand the [questions for the owner](#open-questions-for-the-owner).
+mind later. At the end stand the [owner's answers](#the-owners-answers) and the [questions for the owner](#open-questions-for-the-owner).
 
 **Status.** 2026-12-31. *Owner* means the owner decided. *Proposed* means decided in this design and open to a word from the owner.
 
@@ -15,20 +15,23 @@ mind later. At the end stand the [questions for the owner](#open-questions-for-t
 | 6 | [Building blocks](#building-blocks) | Proposed |
 | 7 | [Sign-in with the Windows account, three ways](#7-sign-in) | Owner, ways proposed |
 | 8 | [Sessions in memory only](#8-sessions) | Proposed |
-| 9 | [A helper that calls out](#the-helper) | Proposed |
-| 10 | [Copy of the schedule](#copy-of-the-schedule) | Proposed |
+| 9 | [A helper for X-ray sensors, that calls out](#the-helper) | Owner, ways proposed |
+| 10 | [Copy of the schedule on the server, and a printout](#copy-of-the-schedule) | Owner |
 | 11 | [No saving while offline](#11-saving-while-offline) | Proposed |
-| 12 | [Paper as PDF from the server](#paper) | Proposed |
+| 12 | [Paper as PDF from the server; printed by the browser or the server](#paper) | Proposed |
 | 13 | [X-rays: small first, then every pixel](#13-x-rays) | Proposed |
 | 14 | [Tooth chart with the same models](#14-tooth-chart) | Proposed |
 | 15 | [Appointment book from page elements](#15-appointment-book) | Proposed |
 | 16 | [Setup pages from descriptions](#16-setup-pages) | Proposed |
-| 17 | [Beside the Windows app, area by area](#17-how-it-comes-into-use) | Proposed |
-| 18 | [New features while both apps exist](#18-new-features-while-both-exist) | Proposed |
-| 19 | [Only in the office network at first](#19-reach) | Proposed |
+| 17 | [Beside the Windows app, the front desk first](#17-how-it-comes-into-use) | Owner |
+| 18 | [New features always into both apps](#18-new-features-while-both-exist) | Owner |
+| 19 | [Only in the office and over VPN](#19-reach) | Owner |
 | 20 | [Browsers](#20-browsers) | Proposed |
-| 21 | [License](#21-license) | Proposed |
-| 22 | [What isn't built](#22-what-isnt-built) | Proposed |
+| 21 | [License: AGPL-3.0-or-later](#21-license) | Decided 2026-12-31 |
+| 22 | [What isn't built](#22-what-isnt-built) | Proposed; scanners on USB: Owner |
+| 23 | [The rarely used areas, all of them, in order](#23-the-rarely-used-areas) | Owner |
+| 24 | [Scanners in the network, asked by the web server](#24-scanning-documents) | Owner, way proposed |
+| 25 | [The first screens now, alongside the plan](#25-when-the-real-screens-begin) | Owner |
 
 ## 1. Rust and React
 
@@ -101,6 +104,7 @@ Few, widely used, looked after, and with licenses that fit. Versions are those o
 | Directory | ldap3 | 0.12, MIT or Apache-2.0 | The usual one | |
 | Images | image; dicom-object; jpeg2k | 0.25, 0.10, 0.11, MIT or Apache-2.0 | Cover the formats that are stored | |
 | PDF | Typst as a library | 0.15, Apache-2.0 | Text that flows and fields at fixed places from one tool | See [Paper](#paper) |
+| Printers in the network | ipp, to the server's print system | 8.0, MIT or Apache-2.0 | Speaks the language of printers and of CUPS | Starting `lp` as a program |
 
 **Rules for adding one:** it does something we'd do worse; more than one person looks after it; the license fits AGPL-3.0-or-later; it is written
 here with its reason. MPL-2.0 (axe-core) is used in tests only.
@@ -131,28 +135,37 @@ Fixed by the owner for all clients: staff sign in to their client, with Windows 
 
 ## The helper
 
-**How page and devices meet**
+The owner, 2026-12-31: *"Yes, build the small helper program for windows."*
+
+**What it is for.** X-ray sensors. Such a sensor is a USB device that works only with its maker's driver, and no browser can speak to one. The owner asked
+whether there is a TWAIN for browsers: no browser can use TWAIN by itself. What is sold under that name installs a service on each computer, so it is a
+helper too, bought from somebody else. Scanning documents and printing need none ([24](#24-scanning-documents), [Paper](#paper)).
+
+**How page and sensor meet**
 
 | Option | For | Against | Changing later |
 |---|---|---|---|
-| The page calls a program on `localhost` | Common, quick to build | The browser asks for permission and its rules change ([Chrome's](https://developer.chrome.com/blog/local-network-access)); an open door on each computer; certificates for `localhost`; the tablet can't print at the desk | Medium |
+| A bought product ("web TWAIN", by Dynamsoft and others) | Much is done; knows many devices | Installs [a service on each computer](https://www.dynamsoft.com/web-twain/docs/indepth/deployment/service.html) that the page reaches on `localhost`, so it has the next line's faults as well; costs for each practice; closed source beside an AGPL program; X-ray rules (nothing lost, right patient) would still be ours to build | Medium |
+| The page calls a program of ours on `localhost` | Common, quick to build | The browser asks for permission and its rules change ([Chrome's](https://developer.chrome.com/blog/local-network-access)); an open door on each computer; certificates for `localhost` | Medium |
 | A browser extension with a program behind it | No open door | One extension for each browser and store; still a program to install | Medium |
-| The page inside a desktop program (Tauri, Electron) | Full access to devices | A second Windows app to install and update; ordinary browsers still have no devices | High |
-| The browser's own ways to USB and serial devices | Nothing to install | Only Chrome and Edge; sensors and scanners don't speak to them | |
-| **A helper that calls out to the web server** | No open door, no permission, works with every browser; any browser can print at any desk | Images go through the server; needs pairing | Small: only the helper's connection |
+| The page inside a desktop program (Tauri, Electron) | Full access to devices | A second Windows app to install and update; ordinary browsers still have no sensor | High |
+| The browser's own ways to USB and serial devices | Nothing to install | Only Chrome and Edge; a sensor needs its maker's driver, which a page can't use | |
+| **A helper that calls out to the web server** | No open door, no permission, works with every browser | Images go through the server; needs pairing | Small: only the helper's connection |
 
 **What it is written in**
 
 | Option | For | Against |
 |---|---|---|
-| **Rust, all of it** | One language; small; no runtime to install; shares the protocol with the server | TWAIN is written anew |
-| .NET, with the capture code of the Windows app | That code knows many scanners and sensors already | A second language and toolchain; a large installation |
+| **Rust, all of it** | One language; small; no runtime to install; shares the protocol with the server | TWAIN is written anew, with what the Windows app's code knows about sensors |
+| .NET, with the capture code of the Windows app | That code is tried with sensors | A second language and toolchain; a large installation |
 | Rust, with the Windows app's capture as a program of its own behind it | Both strengths | Two programs to sign and update |
 
-Chosen: Rust, and spike 4 decides. If TWAIN with the first two devices isn't solid within the spike, the third option is taken. The protocol
-between page and helper is the same in all three, so the page doesn't notice.
+Chosen: Rust, and spike 4 decides. If TWAIN with one sensor source isn't solid within the spike, the third option is taken. The protocol between page
+and helper is the same in all three, so the page doesn't notice. The design: [helper.md](helper.md).
 
 ## Copy of the schedule
+
+The owner, 2026-12-31: *"Server copy + printout (Recommended)."*
 
 What is at hand when the server is away. The Windows app keeps a locked copy on each computer, which only the same Windows user can open.
 
@@ -160,10 +173,12 @@ What is at hand when the server is away. The Windows app keeps a locked copy on 
 |---|---|---|---|
 | None, or paper only | Nothing to protect | The front desk is blind, or reads yesterday's paper | Small |
 | **A: The web server keeps one** | Well protected; works on tablets too | Doesn't help when the network or this server is away | Small |
+| **B: The web server prints the next day each evening** | Works when everything is away | Paper must be locked away; yesterday's state | Small |
 | In the browser's storage, encrypted | Works without the server, on any device | The key must lie beside it, as a browser has no safe place tied to the person; whoever uses that Windows account can open it; the browser may delete it at any time | Small |
-| **B: The helper keeps one** | As safe as the Windows app's copy; works without the server | Only on Windows computers with the helper | Small |
+| C: A small program on the computer keeps one | As safe as the Windows app's copy; works without the server | The front desk needs it most and has no helper, as that is for computers with a sensor. It would be installed there for this alone | Small |
 
-Chosen: A in phase 2, B in phase 4, the Windows app's copy in between, and a printed day for the worst case.
+Chosen: A for short outages of the API or the database, and B, tomorrow's schedule, which can print each evening, for when the network or the whole
+server is down. Both come in phase 2. Nothing about patients is kept in the browser. C isn't built.
 
 ## 11. Saving while offline
 
@@ -171,7 +186,7 @@ Chosen: A in phase 2, B in phase 4, the Windows app's copy in between, and a pri
 |---|---|---|
 | Keep saves and send them later | Work goes on | Two truths about one account; a payment may be entered twice; conflicts come hours later to somebody else |
 | **Nothing is saved; typed text stays on the screen** | What is saved is saved | Work waits |
-| Only X-rays just taken are kept and filed later | A patient isn't exposed twice | Needs the helper |
+| Only X-rays just taken are kept and filed later | A patient isn't exposed twice | The helper must keep them safely |
 
 Chosen: the second, with the third as its one exception. Changing later: possible for single things, such as a note.
 
@@ -185,6 +200,17 @@ Chosen: the second, with the third as its one exception. Changing later: possibl
 | The API makes all PDFs, as it does for statements | One drawing for every client | Work on the API side; each client waits for it | Small: statements are done so already |
 
 Chosen: the third, and wherever the API has a PDF, the API's is used. If a second client needs the same drawing, it moves to the API.
+
+**How the PDF gets to the printer.** The owner, 2026-12-31: *"Browser can print."*
+
+| Option | For | Against | Changing later |
+|---|---|---|---|
+| **The browser, with its dialog** | Works everywhere, all printers of the computer | A click more each time | Small |
+| **The browser without its dialog**, by the policy `SilentPrintingEnabled` ([Edge](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/silentprintingenabled), [Chrome](https://github.com/chromium/chromium/blob/main/components/policy/resources/templates/policy_definitions/Miscellaneous/SilentPrintingEnabled.yaml), both from version 144) | No click | Always the default printer with its default settings, for all websites; the practice's administrator sets it | Small |
+| **The web server, to printers in the network** | Labels, trays, another desk, tablets | The printer must be in the network | Small |
+| A helper on each computer | Also a second printer on USB | One more program on every desk, for one rare case | Small |
+
+Chosen: the first three, by computer and kind of paper. What is left without a good way is a second printer on USB: it keeps the dialog.
 
 ## 13. X-rays
 
@@ -229,19 +255,44 @@ Setup and lists are about a third of all windows. Most of them are the same: a l
 | **Area by area, beside the Windows app, on the same data** | Useful after the second phase; problems show early | Two apps for a time; some people need both | |
 | A new app only for new things | Small | Never reaches parity | |
 
+The owner, 2026-12-31, on what should be usable first: *"Front desk (Recommended)."* So after the foundation and a first phase in which one can only
+look, the front desk's day is the first area in which people work.
+
 It works because both apps use the same API: the same rules, the same conflicts, the same live changes, the same audit trail.
 
 ## 18. New features while both exist
 
+The owner, 2026-12-31: *"Always into both."*
+
 | Option | For | Against |
 |---|---|---|
-| Everything new in both | No difference | Double work for years |
+| **Everything new in both** | No difference; nobody has to know which program has what; a person can change over on any day | The screen is made twice, for as long as both programs exist |
 | The Windows app stands still | Parity gets easier | The practice waits |
-| **By area: until an area is complete here, new things go into the Windows app and are added to the list; after that they go into the web app, and into the Windows app only if somebody there needs them** | Work is done once, mostly | The rule must be kept |
+| By area: where an area is complete here, new things go here only | Work is done once, mostly | The programs drift apart; people need both |
 
-The script of [parity.md](parity.md#how-this-was-made-and-how-far-to-trust-it) shows each new window of the Windows app that has no place here yet.
+**What it asks for**
+
+| Rule | So that |
+|---|---|
+| A feature counts as done when both programs have it | Nobody calls half of it done |
+| One description for both: what it does, its words, its rights, its settings. It stands in the repository where the feature is built first, and the other links to it | Both do the same |
+| Its rules, sums and checks go into the API | Only the screens are made twice |
+| A feature in an area that the web app doesn't have yet is added to that area's place here, and built with it. It stays open until then | The web app doesn't get single screens in the middle of nothing |
+| `tools/parity.py` shows what one program lacks ([parity.md](parity.md#new-features-and-which-program-lacks-one)) | It isn't forgotten |
+
+**What it costs, honestly**
+
+- Description, rules, API and their tests are made once. Screen, texts, help and the screen's tests are made twice, in two languages (C# and
+  TypeScript). How much more that is isn't known; a guess is half as much again for a feature that is mostly rules, and nearly double for one that
+  is mostly screen. The first ten are measured and the guess is replaced.
+- A feature is done only as fast as the slower program gets it. One may have it some weeks before the other.
+- Each new feature in the Windows app makes the web app's remaining work larger. If more is added than is built, parity moves away. The size of what is
+  open is in the table of [parity.md](parity.md#by-phase-and-size) each week, so one sees it.
+- It ends only when one of the programs ends.
 
 ## 19. Reach
+
+The owner, 2026-12-31: *"Office and VPN only (Recommended)."*
 
 | Option | For | Against | Changing later |
 |---|---|---|---|
@@ -250,10 +301,14 @@ The script of [parity.md](parity.md#how-this-was-made-and-how-far-to-trust-it) s
 
 ## 20. Browsers
 
-Chrome and Edge in full, Firefox and Safari without what the helper does beside the computer, each the current version and the one before.
+Chrome and Edge in full, Firefox and Safari without printing that skips the dialog and without watched folders, each the current version and the one
+before.
 Against "Chrome only": tablets and Macs. Against "all and old ones": each old browser costs in every page. Changing later: small.
 
 ## 21. License
+
+The owner, 2026-12-31: *"For both of the repos, add the basic repo structure with license."* The license follows the recommendation that stood here: AGPL,
+version 3 or later. Its text is in [LICENSE](../LICENSE).
 
 | | License | Source |
 |---|---|---|
@@ -267,8 +322,8 @@ Against "Chrome only": tablets and Macs. Against "all and old ones": each old br
 | GPL-3.0-or-later | Known | Changed versions run as a service needn't be shared, and this *is* a service | |
 | MIT or Apache-2.0 | Most used by others | Nothing could be taken over from the Windows app | |
 
-With it come a `NOTICE` that says which parts come from Open Dental's GPL code, and a page *About* with a link to the source, which the AGPL asks
-for. Until the owner decides, the repository has no license, which means: nobody else may use it yet.
+With it come a [NOTICE](../NOTICE) that says which parts come from Open Dental's GPL code (so far none), and later a page *About* with a link to the
+source, which the AGPL asks for.
 
 ## 22. What isn't built
 
@@ -279,48 +334,80 @@ for. Until the owner decides, the repository has no license, which means: nobody
 | Updater, choice of the database, graphics settings, scaling | Mechanics of a Windows program |
 | Services, replication, conversion of the database | Work of the administrator on the server |
 | Plug-ins | Programs in the Windows app's own language can't run here. Program links stay. A way to add things to the web app is a design of its own, if ever asked for |
-| Central Manager | A program of its own for several databases. Looked at in phase 7 |
+| Scanning from document scanners on USB | The owner, 2026-12-31: *"USB scanners: don't need to support it."* Scanners in the network, the camera and files take their place ([24](#24-scanning-documents)) |
+| The two windows that examine the link to eClinicalWorks | They read that program's own database. An administrator does that on its server |
+
+## 23. The rarely used areas
+
+Daycare, dental school, public health screening, the EHR windows, Canadian claims, the Central Manager for several databases, and the rest of phase 7.
+
+The owner, 2026-12-31: *"Build all of them in order."*
+
+| Option | For | Against |
+|---|---|---|
+| Each when a practice asks | No work for nothing | "Not yet" may stay forever; parity is never reached |
+| **All, in an order of their own** | Parity is reached and can be shown | About a fifth of the whole work, for areas that few use |
+
+The order with its reasons: [plan.md](plan.md#phase-7-specialties). They still come last, as each of them is used by few.
+
+## 24. Scanning documents
+
+The owner, 2026-12-31: *"Is there a twain for browser? Can you research?"*, and later: *"USB scanners: don't need to support it."*
+
+| Option | For | Against | Changing later |
+|---|---|---|---|
+| Through a helper with TWAIN | Scanners on USB too | A program on each desk that scans | Medium |
+| **The web server asks scanners in the network (eSCL)** | Nothing on any computer; tablets scan too; one published protocol, no drivers | Only scanners that speak it; the server must reach them | Small |
+| The scanner sends by mail or into a folder | Every scanner can | Nobody knows which patient; pages lie around | |
+| **Camera, or a file** | Always there | Slow for many pages | Needed anyway |
+
+**With what the web server speaks eSCL**
+
+| Option | For | Against |
+|---|---|---|
+| **A small part of our own** ([`crates/scanning`](../crates/scanning)) | Five kinds of request; we decide about certificates, limits and time | Each maker's oddities must be learned |
+| The libraries on crates.io (`escl` 0.3, `escl-scan` 0.1) | Exist | Young, few users |
+| [sane-airscan](https://github.com/alexpevzner/sane-airscan) through SANE | Tried with 207 devices, speaks WSD too; GPL 2 or later with an exception, which fits | A package more on the server; made for one person at one computer; certificates, limits and time would be its own matter, not ours |
+
+Chosen: our own, with sane-airscan's list and source as the teacher of oddities. Should spike 8 show that these cost too much, sane-airscan takes its
+place behind the same interface.
+
+It comes in **phase 2**, because insurance cards and papers are scanned at the front desk.
+
+## 25. When the real screens begin
+
+The owner, 2026-12-31: *"Now, alongside (Recommended)."*
+
+| Option | For | Against |
+|---|---|---|
+| After other work on the system is done | One thing at a time | Nothing to click for long; faults of the design show late |
+| **Now, alongside** | Sign-in, patient search and the day's schedule can be clicked early, and show whether the design holds | Shares computers and attention with other work |
+
+So [the smallest first slice](plan.md#the-smallest-first-slice) is built now, with spikes 5 and 1 before it. Where computers are shared, the tests of the
+server's release always go first.
+
+## The owner's answers
+
+All of 2026-12-31, in the owner's words.
+
+| Question | Answer | What follows |
+|---|---|---|
+| What should be usable first? | *"Front desk (Recommended)"* | Phase 2 is the front desk's day ([17](#17-how-it-comes-into-use)) |
+| Where do new features go while both programs exist? | *"Always into both"* | [18](#18-new-features-while-both-exist) |
+| May rarely used areas wait until a practice asks? | *"Build all of them in order"* | [23](#23-the-rarely-used-areas) |
+| Is a small extra program on computers with devices all right? | *"Is there a twain for browser? Can you research? Browser can print"*, then *"Yes, build the small helper program for windows"* | [The helper](#the-helper), [Paper](#paper) |
+| Scanners on USB | *"USB scanners: don't need to support it"* | [22](#22-what-isnt-built), [24](#24-scanning-documents) |
+| What should be at hand when the server is down? | *"Server copy + printout (Recommended)"* | [Copy of the schedule](#copy-of-the-schedule) |
+| Reachable from outside? | *"Office and VPN only (Recommended)"* | [19](#19-reach) |
+| Who tries it out at the end of each phase? | *"You only"*, the card's words for: the owner alone | [plan.md](plan.md#the-test-with-the-owner) |
+| When do the real screens begin? | *"Now, alongside (Recommended)"* | [25](#25-when-the-real-screens-begin) |
+| License | *"For both of the repos, add the basic repo structure with license"* | [21](#21-license) |
 
 ## Open questions for the owner
 
-Each has a recommendation. The design goes on with it until the owner says otherwise.
-
-**1. What should be usable first?**
-The front desk's day (schedule, check-in, patients, payments), or the operatory (chart, perio, images on a tablet)?
-*Recommended: the front desk's day.* It is used all day by several people, needs no devices, and everything later builds on it. Before that, in phase
-1, everybody can already look things up from any computer or tablet.
-
-**2. How long do both programs live side by side, and where do new features go?**
-Building everything takes long. During that time the practice has two programs on the same data.
-*Recommended: area by area. An area that is complete in the web app gets its new features there only. The Windows program stays as long as anybody
-needs it.*
-
-**3. Is a small extra program on computers with X-ray sensors, scanners and label printers all right?**
-A browser can't reach them by itself. The program is installed once, updates itself, and has no screen of its own except a small window.
-*Recommended: yes, from phase 4 on. Until then these things stay in the Windows program.*
-
-**4. What should be at hand when the server is down?**
-The Windows program keeps a locked copy of today's and the next working day's schedule on each computer. A browser can't keep one as safely.
-*Recommended: the web server keeps a copy for short troubles, the small extra program keeps one on its computers, and the next day's schedule can be
-printed each evening. Nothing is kept in the browser.*
-
-**5. Should the web app be reachable from outside the office?**
-*Recommended: no, only in the office and over VPN. Opening it to the internet needs a second factor at sign-in and an independent security check
-first.*
-
-**6. Which license?**
-It says what others may do with the program.
-*Recommended: the same as the Windows program's own part and the API, AGPL version 3 or later. Others may use and change it, and must share their
-changes.*
-
-**7. May rarely used areas wait until a practice asks for them?**
-Daycare, dental school, public health screening, the older EHR windows, Canadian claims, the manager for several databases.
-*Recommended: yes. They stay listed as open, so the web app says honestly "not yet" instead of pretending parity.*
-
-**8. Who tries it out?**
-At the end of each phase someone who knows Open Dental and hasn't seen the web app does ten tasks, about an hour.
-*Recommended: two people for each phase, one from the front desk, one from the back.*
+None at the moment: all that stood here were answered on 2026-12-31. Two questions are for others: whether the image viewer is a medical device, and the one for
+a patent attorney, both before phase 4 ([obstacles.md](obstacles.md#18-licenses-and-rules-for-health-software)).
 
 ## Related
 
-[design.md](design.md) · [ui.md](ui.md) · [parity.md](parity.md) · [plan.md](plan.md) · [obstacles.md](obstacles.md)
+[design.md](design.md) · [helper.md](helper.md) · [ui.md](ui.md) · [parity.md](parity.md) · [plan.md](plan.md) · [obstacles.md](obstacles.md)

@@ -15,7 +15,8 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 3. [The places](#the-places)
 4. [Every menu entry, old and new](#every-menu-entry-old-and-new)
 5. [Operations that are missing](#operations-that-are-missing)
-6. [How this was made, and how far to trust it](#how-this-was-made-and-how-far-to-trust-it)
+6. [New features, and which program lacks one](#new-features-and-which-program-lacks-one)
+7. [How this was made, and how far to trust it](#how-this-was-made-and-how-far-to-trust-it)
 
 ## Totals
 
@@ -24,10 +25,9 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 |  | Number |
 |---|---|
 | Windows in the source of the Windows app | 1083 |
-| of them that get a place in the web app | 973 |
-| of them that fall away | 91 |
-| of them that are counted apart (Central Manager and two diagnostic windows of another program) | 19 |
-| **Places in the web app** (pages, panels, parts with a title) | 171 |
+| of them that get a place in the web app | 988 |
+| of them that fall away | 95 |
+| **Places in the web app** (pages, panels, parts with a title) | 173 |
 | Entries of menus, toolbars and right-click menus | 623 |
 | Groups of entries | 17 |
 | Controls with a screen of their own inside windows, counted with their window | 140 |
@@ -39,18 +39,17 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 
 | What becomes of a window | Windows |
 |---|---|
-| Page | 101 |
-| Section of a page | 164 |
-| Side panel | 129 |
-| Edited in place | 191 |
+| Page | 102 |
+| Section of a page | 174 |
+| Side panel | 133 |
+| Edited in place | 194 |
 | Picker in a field | 57 |
-| Dialog | 59 |
-| Choices of a report | 67 |
-| Setup page or a part of one | 153 |
-| Shared part | 33 |
-| Needs the helper | 19 |
-| Counted apart, stays as it is | 19 |
-| Falls away | 91 |
+| Dialog | 57 |
+| Choices of a report | 68 |
+| Setup page or a part of one | 158 |
+| Shared part | 34 |
+| Needs the helper | 11 |
+| Falls away | 95 |
 <!-- /generated -->
 
 **Why windows fall away**
@@ -61,10 +60,14 @@ windows become one page with sections ([ui.md](ui.md#pages-panels-dialogs)). Not
 |---|---|
 | Not in use in the Windows app | 32 |
 | Ends in the Windows app too (wiki, queries in SQL, report files) | 23 |
-| Windows mechanics: the browser or the server does it | 19 |
-| Work of the server's administrator, done on the server | 10 |
+| Windows mechanics: the browser or the server does it | 21 |
+| Work of an administrator, done on the server | 12 |
 | Programmers' test windows | 7 |
 <!-- /generated -->
+
+**Not supported, and so not parity:** document scanners that are attached to a computer by USB (the owner, 2026-12-31: *"USB scanners: don't need to
+support it"*). Scanners in the network, a tablet's or phone's camera, and files take their place
+([design.md](design.md#94-scanning-documents)).
 
 The list of every window, with what it does, its old and new place, its size and the operations it uses, is
 [parity-windows.tsv](parity-windows.tsv). GitHub shows it as a table with a search field.
@@ -82,11 +85,11 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 | 1 Look | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2 Front desk's day | 35 | 28 | 4 | 16 | 8 | 99 | 63 | 21 | 15 |
 | 3 Chairside | 13 | 13 | 2 | 4 | 7 | 48 | 30 | 12 | 6 |
-| 4 Images | 7 | 9 | 2 | 3 | 4 | 37 | 20 | 14 | 3 |
-| 5 Insurance and billing | 29 | 33 | 6 | 15 | 12 | 140 | 58 | 51 | 31 |
-| 6 Running the office | 41 | 55 | 13 | 26 | 16 | 384 | 245 | 110 | 29 |
-| 7 Specialties | 25 | 30 | 3 | 17 | 10 | 223 | 163 | 50 | 10 |
-| **All** | **171** | **171** | **30** | **82** | **59** | **973** | **618** | **260** | **95** |
+| 4 Images | 7 | 9 | 2 | 3 | 4 | 35 | 19 | 13 | 3 |
+| 5 Insurance and billing | 29 | 32 | 6 | 15 | 11 | 135 | 55 | 50 | 30 |
+| 6 Running the office | 41 | 56 | 13 | 26 | 17 | 387 | 247 | 111 | 29 |
+| 7 Specialties | 27 | 32 | 3 | 17 | 12 | 242 | 176 | 54 | 12 |
+| **All** | **173** | **173** | **30** | **82** | **61** | **988** | **629** | **263** | **96** |
 <!-- /generated -->
 
 **By area**
@@ -95,18 +98,18 @@ work for one helper, M some such pieces, L a piece that is cut up before it is b
 
 | Area | Windows | Places |
 |---|---|---|
-| Shell | 59 | 10 |
+| Shell | 76 | 11 |
 | Chart | 97 | 16 |
 | Appointments | 37 | 12 |
 | Family | 91 | 20 |
 | Account | 56 | 14 |
 | Treatment Plan | 7 | 3 |
 | Imaging | 34 | 8 |
-| Manage | 137 | 30 |
+| Manage | 137 | 31 |
 | Reports | 78 | 6 |
 | CRM | 8 | 2 |
 | Lists | 57 | 13 |
-| Setup | 290 | 32 |
+| Setup | 288 | 32 |
 | Tools | 22 | 5 |
 <!-- /generated -->
 
@@ -129,7 +132,8 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | My settings | `/me` | The user's own settings, e-mail signature, PIN for shared devices, keys, windows | M | 0 | 6 | 5 |
 | About | `/about` | Versions, licenses, what the server serves, measures of speed for support | S | 0 | 6 | 5 |
 | Shared parts | (parts) | Pickers, dates, messages, progress, notes with auto notes and quick paste, signature, print preview | L | 0 | 0 | 36 |
-| Local helper | (program) | The small program on a Windows computer for devices, printers and local programs | L | 4 | 5 | 1 |
+| Helper | (program) | The small program on a Windows computer: X-ray sensors first, then card terminals, other programs and buttons | L | 4 | 6 | 3 |
+| Central Manager | `/central` | Several practices: their state, patients, users and figures together | L | 7 | 7 | 15 |
 
 ### Chart
 
@@ -229,8 +233,8 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Image viewer | `/images/{DocNum}` | One image or mount, enhance, draw, measure, compare; own window on a second monitor | L | 1 | 4 | 11 |
 | Mounts | (part of the viewer) | Create, fill, rearrange, regroup | L | 4 | 4 | 4 |
 | Item info | (panel) | Category, date, teeth, provider, signature | S | 4 | 4 | 4 |
-| Import, paste, scan | (part of Imaging) | Files, clipboard, tablet camera, scanner through the helper | M | 2 | 4 | 0 |
-| Take X-rays and photos | `/patients/{PatNum}/capture` | Sensor and intraoral camera through the helper, series into a mount | L | 4 | 4 | 4 |
+| Import, paste, scan | (part of Imaging) | Files, clipboard, camera, scanners in the network, a folder that is watched | M | 2 | 4 | 0 |
+| Take X-rays and photos | `/patients/{PatNum}/capture` | Sensor through the helper, camera through the browser, series into a mount | L | 4 | 4 | 4 |
 | Unassigned captures | `/images/unassigned` | Images whose patient is in doubt | S | 4 | 4 | 1 |
 | Claim attachments | (panel of Claim) | Choose, snip, annotate and send images with a claim | M | 5 | 5 | 9 |
 
@@ -239,8 +243,9 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | Place | Address | What it does | Size | First in | Complete in | Windows it takes in |
 |---|---|---|---|---|---|---|
 | Manage | `/manage` | The day's buttons with their counts, time clock, messages | M | 1 | 6 | 0 |
-| Send Claims | `/insurance/claims` | Claims waiting and sent, validate, print, history of transmissions | L | 5 | 5 | 7 |
-| Transmission | `/insurance/messages/{EtransNum}` | One message to or from a payer, raw and readable | M | 5 | 5 | 3 |
+| Send Claims | `/insurance/claims` | Claims waiting and sent, validate, print, history of transmissions | L | 5 | 5 | 4 |
+| Transmission | `/insurance/messages/{EtransNum}` | One message to or from a payer, raw and readable | M | 5 | 5 | 2 |
+| Canadian claims | `/insurance/canada` | Messages with the Canadian claims networks: answers, outstanding ones, payments and sums of a day | L | 7 | 7 | 4 |
 | Batch insurance | `/insurance/payments` | Insurance payments with their claims | L | 5 | 5 | 3 |
 | ERAs | `/insurance/eras` | Electronic remittances and their posting | L | 5 | 5 | 8 |
 | Import of plans (834) | `/insurance/plan-import` | Members' file of an employer or payer | M | 7 | 7 | 2 |
@@ -333,7 +338,7 @@ An address in `code` is a page. *(panel)* stands beside a page, *(part of ...)* 
 | eForm editor | `/setup/forms/eforms/{EFormDefNum}` | Fields of an eForm | L | 7 | 7 | 15 |
 | Security | `/setup/security` | Users, groups, permissions, lock date, badges, links to Windows accounts | L | 6 | 6 | 12 |
 | Shared devices | `/setup/devices` | Tablets and kiosks of the front desk, paired computers and their helpers | M | 6 | 6 | 5 |
-| This computer | `/setup/this-computer` | Density, shared or own, printers by kind of paper, scanner, camera, sensor, helper | M | 2 | 4 | 9 |
+| This computer | `/setup/this-computer` | Density, shared or own, printers by kind of paper, scanners it may use, camera, sensor, helper | M | 2 | 4 | 7 |
 | Program links | `/setup/program-links` | Other programs and their settings | L | 6 | 6 | 21 |
 | Setup of dictation | `/setup/dictation` | Devices, words, reviewers | M | 7 | 7 | 4 |
 | Setup of EHR | `/setup/ehr` | Triggers, education material, vaccines, provider keys | M | 7 | 7 | 21 |
@@ -419,10 +424,10 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | Setup > Chart > Laboratories | Lists > Laboratories; also linked in Setup > Chart | `/lists/laboratories` |
 | Setup > Chart > Procedure Buttons | Setup > Chart > Procedure Buttons | `/setup/chart/{Page}` |
 | Setup > Imaging | Group of entries, the same group |  |
-| Setup > Imaging > Camera | Setup > Imaging > Camera (local helper) | `/setup/imaging/{Page}` |
+| Setup > Imaging > Camera | Setup > Imaging > Camera | `/setup/imaging/{Page}` |
 | Setup > Imaging > Devices | Setup > Imaging > Devices | `/setup/imaging/{Page}` |
 | Setup > Imaging > Mounts | Setup > Imaging > Mounts | `/setup/imaging/{Page}` |
-| Setup > Imaging > Scanning | Setup > Imaging > Scanning (local helper) | `/setup/imaging/{Page}` |
+| Setup > Imaging > Scanning | Setup > Imaging > Scanning: scanners in the network, by address | `/setup/imaging/{Page}` |
 | Setup > Manage | Group of entries, the same group |  |
 | Setup > Manage > Automation | Setup > Manage > Automation | `/setup/manage/{Page}` |
 | Setup > Manage > E-mail | Setup > Manage > E-mail | `/setup/manage/{Page}` |
@@ -858,7 +863,7 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | Refund | Right-click or ... menu of a payment > Refund | `/payments/{PayNum}` |
 | Edit Charge | Right-click or ... menu of a plan charge > Edit Charge | `/payment-plans/{PayPlanNum}` |
 | Delete Charge | Right-click or ... menu of a plan charge > Delete Charge | `/payment-plans/{PayPlanNum}` |
-| Snip Attachment for DentalXChange | Claim's ... menu > Attachments > Snip, with helper or paste | (panel of Claim) |
+| Snip Attachment for DentalXChange | Claim's ... menu > Attachments > Snip: Windows+Shift+S, then paste | (panel of Claim) |
 | Select Attachment for DentalXChange | Claim's ... menu > Attachments > Select from Imaging | (panel of Claim) |
 | Paste Attachment(s) for DentalXChange | Claim's ... menu > Attachments > Paste | (panel of Claim) |
 | View Sent Attachments for DentalXChange | Claim's ... menu > Attachments > View Sent | (panel of Claim) |
@@ -1086,7 +1091,7 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | Sign | Button Sign, also in the item's info | (panel) |
 | Scan: | Label | (part of Imaging) |
 | Mount / Acquire | Button Mount / Acquire (local helper) | `/patients/{PatNum}/capture` |
-| Camera | Button Camera (local helper) | `/patients/{PatNum}/capture` |
+| Camera | Button Camera | `/patients/{PatNum}/capture` |
 | Import | Button Import, or drop files on the page | (part of Imaging) |
 | Export | Button Export | `/patients/{PatNum}/images` |
 | Copy | Button Copy; also Ctrl+C | `/patients/{PatNum}/images` |
@@ -1105,14 +1110,14 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | Info | Click Info; beside the image | (panel) |
 | Find Tasks | Right-click or ... menu of an item > Find Tasks | `/tasks` |
 | Print All in Category | Right-click or ... menu of a category > Print All | `/patients/{PatNum}/images` |
-| Import Automatically | Arrow at Import > Import Automatically (local helper) | (part of Imaging) |
+| Import Automatically | Arrow at Import > Import Automatically (Chrome and Edge) | (part of Imaging) |
 | Move to Patient... | Right-click or ... menu of an item > Move to Patient | `/patients/{PatNum}/images` |
 | Export TIFF | Arrow at Export > Export TIFF | `/patients/{PatNum}/images` |
 | Copy | Arrow at Copy > Copy; also Ctrl+C | `/patients/{PatNum}/images` |
 | Copy without drawings | Arrow at Copy > Copy without drawings | `/patients/{PatNum}/images` |
-| Quick photos | Arrow at Camera > Quick photos (local helper) | `/patients/{PatNum}/capture` |
-| Unsaved photos | Arrow at Camera > Unsaved photos (local helper) | `/images/unassigned` |
-| Video window (single photos)... | Arrow at Camera > Single photos (local helper) | `/patients/{PatNum}/capture` |
+| Quick photos | Arrow at Camera > Quick photos | `/patients/{PatNum}/capture` |
+| Unsaved photos | Arrow at Camera > Unsaved photos | `/images/unassigned` |
+| Video window (single photos)... | Arrow at Camera > Single photos | `/patients/{PatNum}/capture` |
 
 </details>
 
@@ -1121,10 +1126,10 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 
 | In the Windows app | In the web app | Address |
 |---|---|---|
-| Go To | Import Automatically > Go To: opens the folder (local helper) | (part of Imaging) |
-| Start | Import Automatically > Start (local helper) | (part of Imaging) |
-| Close | Import Automatically > Close (local helper) | (part of Imaging) |
-| Change | Import Automatically > Change the folder (local helper) | (part of Imaging) |
+| Go To | Import Automatically: the name of the folder is shown; a browser can't open it in Windows | (part of Imaging) |
+| Start | Import Automatically > Start | (part of Imaging) |
+| Close | Import Automatically > Close | (part of Imaging) |
+| Change | Import Automatically > Change the folder | (part of Imaging) |
 | Layers | Button Layers beside the Pearl findings | `/images/{DocNum}` |
 
 </details>
@@ -1177,14 +1182,14 @@ screen, one action for a whole save. A new operation comes last. What is left:
 | G5 | A file was exported: a line in the audit trail | `logPrinting` knows *Printed* and *Previewed* | A third `Action`, *Exported* | A value | 2 |
 | G6 | Small pictures of X-rays when the web server stands far from the files | `getDocumentFile` gives the whole file; the web server makes it smaller | Nothing at first. If measuring shows a need: the longest side as a parameter | A parameter | 4 |
 | G7 | The web server asks for the names of the sign-in page and finds a badge | `getSignInScreen` and `findAuthDirectoryUsers` are for the practice's own program on its workstations | The web server is registered the same way, and the description says so | Text | 0 |
+| G10 | The scanners and printers in the network: name, address, the mark of its certificate, which computers use it | `setPrinter` keeps a printer's name for a computer and a kind of paper; the computers' settings know only what is attached to them | One more preference with the list, saved with `savePreferences` | A value | 2 |
 | G8 | Daycare: children, parents, rooms, their log | Nothing | Plain table operations for five tables, generated like the others | 5 tables | 7 |
 | G9 | Accounts at a dental laboratory for sending cases | Nothing | Plain table operations for one table | 1 table | 7 |
+| G11 | Canadian claims: sending, asking, reading the answer | `listCanadianNetworks`, `importCanadianCarriers`; the messages themselves are made by the Windows app | The messages are made and read in the API, as for the other claims: an action to send one and a read of its answer, designed when its turn comes | Rules of its own | 7, step 9 |
+| G12 | Central Manager: several practices at once | Each practice's API knows only its own practice | Nothing in the API: the web server asks the API of each practice, each with its own sign-in. To be checked in the design of step 10 | None so far | 7, step 10 |
 
-**In numbers:** 6 small additions to operations that exist (G1 to G6, one of them only if needed), 1 change of a description (G7), 6 tables with
-plain operations (G8, G9). **No new operation with rules of its own is known to be needed.**
-
-**Not counted:** requests to the Canadian claims network, and the diagnostic windows of eClinicalWorks. They are looked at when a practice
-needs them; until then they stay with the Windows app.
+**In numbers:** 7 small additions to what exists (G1 to G6 and G10, one of them only if needed), 1 change of a description (G7), 6 tables with
+plain operations (G8, G9), and the messages of the Canadian claims networks (G11). **Only G11 needs new operations with rules of their own.**
 
 **Still to be checked, page by page.** Each page's design begins with a list of what it shows and saves beside the operations it uses. For the
 windows whose operations couldn't be read from the source, that is the first real check:
@@ -1193,14 +1198,31 @@ windows whose operations couldn't be read from the source, that is the first rea
 
 |  | Number |
 |---|---|
-| Windows with a place whose operations could be read from the source | 610 |
-| Windows with a place without one | 363 |
+| Windows with a place whose operations could be read from the source | 613 |
+| Windows with a place without one | 375 |
 | Different operations reached from all windows | 1090 |
 <!-- /generated -->
 
 Seen from the other side: of the 464 tables in the source of the Windows app, 352 have operations named after them. The other 112 belong mostly to
 services the Windows app no longer offers, to its own upkeep, or are written by operations with another name; G8 and G9 are the ones found
 among them that a page needs.
+
+## New features, and which program lacks one
+
+What is new in one program is built in the other too ([decisions.md](decisions.md#18-new-features-while-both-exist)). Two checks show what is
+still missing:
+
+- **The Windows app has it, the web app doesn't.** The source of the Windows app is read anew. A window or menu entry without a place stops the
+  script until it has one, with its size and phase. So nothing new can be forgotten here.
+- **Either has it, the other doesn't.** Each new feature gets a line in `docs/inventory/features.tsv`: what it is, since when, the link to its one
+  description, its place, the window in the Windows app, and whether the web app has it. This catches what has no window of its own, and everything
+  that is built in the web app first.
+
+<!-- generated:features -->
+
+New features written down: 0. In both programs: 0.
+
+<!-- /generated -->
 
 ## How this was made, and how far to trust it
 
@@ -1224,8 +1246,8 @@ python3 tools/parity.py --spec ../OpenPMS-Dental-API
 ```
 
 The second script names every window and entry that has no place yet. Places are given in `docs/inventory/judged-windows.tsv` and
-`judged-entries.tsv`, new places in `judged-pages.tsv`.
+`judged-entries.tsv`, new places in `judged-pages.tsv`, new features in `features.tsv`.
 
 ## Related
 
-[design.md](design.md) · [ui.md](ui.md) · [plan.md](plan.md) · [decisions.md](decisions.md) · [obstacles.md](obstacles.md)
+[design.md](design.md) · [helper.md](helper.md) · [ui.md](ui.md) · [plan.md](plan.md) · [decisions.md](decisions.md) · [obstacles.md](obstacles.md)

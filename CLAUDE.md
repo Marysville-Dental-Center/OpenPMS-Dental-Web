@@ -1,19 +1,26 @@
 # OpenPMS-Dental-Web: working notes for Claude
 
-The web app version of Open PMS - Dental: a Rust web server and a React page, over the OpenPMS API. **Status: design; no application code yet.** Nothing is
-built before the owner has read the design and said so.
+The web app version of Open PMS - Dental: a Rust web server and a React page, over the OpenPMS API. **Status: a skeleton.** Built now, by the owner's word of
+2026-12-31: the first slice (`docs/plan.md`, "The smallest first slice") and the helper (`docs/helper.md`). Nothing else before the owner says so.
+Who has which folder: `docs/plan.md`, "Who has which folder". Change only your own.
 
-**Read first:** `README.md`, then `docs/design.md`. For a page: its line in `docs/parity.md`, `docs/ui.md`, and the window's source in the Windows app.
+**Read first:** `README.md`, then `docs/design.md`. For the helper: `docs/helper.md`. For what page and web server say to each other:
+`docs/web-server.md`. For a page: its line in `docs/parity.md`, `docs/ui.md`, and the window's source in the Windows app.
 
 ## Before every commit
 
 ```sh
 python3 tools/parity.py --spec ../OpenPMS-Dental-API   # no line may begin with FAULT
+python3 tools/check_imports.py
+cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo test --workspace --locked
+cd web && npm run check
 ```
 
-It checks that every window and menu entry has a place, that every operation a document names exists, and that links lead somewhere. Never edit
-the parts of `docs/parity.md` between `generated` marks or the two `docs/parity-*.tsv`: change `docs/inventory/judged-*.tsv` and run it again.
-`derived-*.tsv` come from `tools/inventory.py`.
+GitHub runs the same (`.github/workflows/checks.yml`) and compiles the Rust part, so on a shared computer compile only when you need the running server.
+
+`parity.py` checks that every window and menu entry has a place, that every operation a document names exists, and that links lead somewhere. Never edit the parts of
+`docs/parity.md` and `docs/plan.md` between `generated` marks or the two `docs/parity-*.tsv`: change `docs/inventory/judged-*.tsv` and run it again. `derived-*.tsv`
+come from `tools/inventory.py`.
 
 ## This repository is public
 
@@ -41,6 +48,11 @@ the parts of `docs/parity.md` between `generated` marks or the two `docs/parity-
   silently: each old function has a named place.
 - **Before building a page, read the whole window it replaces** in the Windows app, and write down what it shows, checks, asks and saves. Work in the order of
   `docs/plan.md`, "Working in parallel".
+- **New features always into both programs** (owner, 2026-12-31). One description for both; rules, sums and checks go into the API, so that only the screens are
+  made twice; a feature is done when both have it. Each gets a line in `docs/inventory/features.tsv`; `tools/parity.py` names what one program lacks.
+- **Nothing is installed on a computer without a sensor.** Scanners and printers in the network are the web server's work. No scanners on USB (owner,
+  2026-12-31). The helper takes X-rays; another job for it needs a decision.
+- **Nothing about patients is kept in the browser**, also not for outages (owner, 2026-12-31).
 - **No everyday task takes more steps than before.**
 - A module imports only from `app`, `ui` and `api`. What two modules need goes there, through whoever looks after the shared parts.
 - A missing permission doesn't hide a button; the button says which permission is needed.
@@ -51,7 +63,7 @@ the parts of `docs/parity.md` between `generated` marks or the two `docs/parity-
 
 ## Dependencies
 
-Only what `docs/decisions.md` lists. Adding one needs a line there: what for, why this one, license, who looks after it. It must fit
+Only what `docs/decisions.md` lists, in exact versions (`Cargo.lock`, `web/package-lock.json`), without install scripts (`npm ci --ignore-scripts`). Adding one needs a line there: what for, why this one, license, who looks after it. It must fit
 AGPL-3.0-or-later.
 
 ## Tests

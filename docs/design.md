@@ -15,7 +15,7 @@ number; the spikes are listed in [obstacles.md](obstacles.md#spikes).
 | API | The OpenPMS API, the service every client talks to ([OpenPMS-Dental-API](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-API)) |
 | Web server | The Rust program of this repository. It serves the pages and talks to the API |
 | Page | The React program in the browser |
-| Helper | A small program on a Windows computer for what a browser can't do ([section 11](#11-devices-and-the-helper)) |
+| Helper | A small program on a Windows computer with an X-ray sensor ([section 11](#11-devices-and-the-helper)) |
 | Operation | One request the API answers, named as in its specification, for example `getFamilyModule` |
 
 ## Contents
@@ -46,7 +46,7 @@ number; the spikes are listed in [obstacles.md](obstacles.md#spikes).
 | | Goal | How it is checked |
 |---|---|---|
 | G1 | **Everything the Windows app does can be done here.** What counts is what a person can do, not the number of windows | Every window and menu entry has a place in [parity.md](parity.md); a script fails when one has none |
-| G2 | **It works like a web app and is easy for someone who knows Open Dental.** Addresses, back, tabs and search; the module names, words, colors and main keys stay | The five everyday tasks of [ui.md](ui.md#five-everyday-tasks) take no more steps than before; a short test with real people |
+| G2 | **It works like a web app and is easy for someone who knows Open Dental.** Addresses, back, tabs and search; the module names, words, colors and main keys stay | The five everyday tasks of [ui.md](ui.md#five-everyday-tasks) take no more steps than before; the [test at the end of each phase](plan.md#the-test-with-the-owner) |
 | G3 | **No client touches the database.** The browser talks to the web server, the web server talks to the API | The web server has no database driver; a test looks for one |
 | G4 | **Fast.** A screen is there before one waits for it, and shows a colleague's change by itself | The budgets of [section 14](#14-speed), measured in every release |
 | G5 | **Patient data leaves no traces** in the browser, in addresses or in logs | [Section 16](#16-patient-data-where-it-is-and-where-it-never-is); tests that read the logs and the browser's storage |
@@ -61,10 +61,11 @@ Not goals: an app for patients, one hosted installation for many practices, work
 flowchart LR
   subgraph PC["Any computer or tablet"]
     B["Browser<br/>React page"]
-    H["Helper<br/>(Windows, optional)"]
-    D["Sensor, scanner,<br/>printers, programs"]
+    H["Helper<br/>(Windows, only where<br/>there is a sensor)"]
+    D["X-ray sensor"]
     H --- D
   end
+  N["Scanners and printers<br/>in the network"]
   subgraph SRV["The practice's server"]
     W["Web server (Rust)<br/>pages, sessions, images, PDF"]
     A["OpenPMS API"]
@@ -73,9 +74,10 @@ flowchart LR
   end
   DIR["The practice's directory<br/>(Windows accounts)"]
   B -- "HTTPS, cookie" --> W
-  H -- "HTTPS, its own certificate,<br/>always outward" --> W
+  H -- "HTTPS, its own key,<br/>always outward" --> W
   W -- "mutual TLS,<br/>the user's token" --> A
   W -- "who is this?" --> DIR
+  W -- "scan, print" --> N
 ```
 
 **The browser never talks to the API.** Four reasons:
@@ -96,7 +98,8 @@ The price is one more program in the path. On a local network it adds a few mill
 | Passes requests on | `/api/v1/...` goes to the API as it is, with the user's token, if the operation is on the list of operations the page uses |
 | Live updates | Reads the API's event stream and passes it to the tabs |
 | Pictures | Makes sizes and decodes what browsers can't show |
-| Paper | Makes PDFs |
+| Paper | Makes PDFs; sends them to printers in the network ([section 10](#10-printing-and-pdf)) |
+| Scanning | Asks scanners in the network for pages ([section 9.4](#94-scanning-documents)) |
 | Helper | The meeting point of page and helper |
 
 **It decides nothing about patients or money.** Rules, figures and permissions are the API's. When the page needs a figure the API doesn't
@@ -114,7 +117,7 @@ writes a second layer of 2,500 operations.
 | Size and time | Limits per kind of request; uploads are passed through as a stream, never held whole in memory |
 | Answers | `Cache-Control: no-store` is set, whatever the API says |
 
-Requests that are the web server's own stand under `/app/...`: session, events, pictures, paper, helper.
+Requests that are the web server's own stand under `/app/...`: session, events, pictures, paper, scanning, helper.
 
 ### 2.3 Parts of the page
 
@@ -324,7 +327,8 @@ No error is only a color. No error window must be clicked away, except before so
 | The API | The web server still answers. The copy of the schedule is offered | "Open PMS can't reach its server" and **Schedule copy** |
 | The directory | Open sessions go on | Only on the sign-in page |
 | The event stream | Everything, but changes of others don't show by themselves | "Changes may not show. Reload" |
-| The helper | All but its devices | The device's button says so, with the steps to start it |
+| The helper | All but the sensor | The button for X-rays says so, with the steps to start it |
+| A scanner or printer in the network | All else. Upload and the camera take the scanner's place, the print dialog the printer's | Its name and what it answers: out of paper, cover open, no answer |
 
 Nothing is saved later by itself. A queue of saves, sent when the server is back, would write old values over new ones, and nobody would
 know whether a payment was taken. The one exception is X-rays just taken ([section 11.3](#113-taking-x-rays)).
@@ -337,9 +341,11 @@ has no key store tied to the Windows user, and its storage may be cleared. So, i
 | | Who keeps it | Helps when | Protected by | When it comes |
 |---|---|---|---|---|
 | **A** | The web server, encrypted, renewed every 15 minutes | The API or the database is away | The server's key store; only for a session that was open before | Phase 2 |
-| **B** | The helper, on computers that have one | The server or the network is away | The Windows user's own key; opened in the helper's own small window | Phase 4; until then the Windows app's copy serves |
-| **C** | Paper: the next day's schedule printed each evening to a chosen printer | Everything is away | A locked drawer | With B |
+| **B** | Paper: the web server prints the next day's schedule each evening to a chosen printer in the network | Everything is away | A locked drawer | Phase 2 |
+| Until the Windows app goes | Its own copy on each computer | The server or the network is away | The Windows user's own key | There already |
 | Not done | The browser's own storage | | Nothing a practice could rely on. If ever wanted, it is a decision of its own ([decisions.md](decisions.md#copy-of-the-schedule)) | |
+
+Decided by the owner on 2026-12-31 ([decisions.md](decisions.md#copy-of-the-schedule)). The printout is off until the practice chooses a printer and a time.
 
 All copies are read only, hold at most the days the practice's settings say (`ScheduleCopyOn`, `ScheduleCopyMinutes`,
 `ScheduleCopyDaysAhead`), are deleted after their last day, and each opening is told to the audit trail when the API is back.
@@ -364,7 +370,7 @@ All copies are read only, hold at most the days the practice's settings say (`Sc
 - **Large series** (18 images and more): the mount opens with small pictures; the full ones are fetched one ahead of the person.
 - The web server keeps small pictures in memory for a while, never on disk. Each request still asks the API whether this person may see the
   image; only the work of making it smaller is saved.
-- Three-dimensional scans open in their own program through the helper.
+- Three-dimensional scans open in their own program: by its web-style link where it has one, later through the helper.
 
 **Spike 2** proves quality and speed with 16-bit images.
 
@@ -373,8 +379,66 @@ All copies are read only, hold at most the days the practice's settings say (`Sc
 PDFs open in a viewer inside the page. Office files and unknown kinds are only offered as a download. Nothing that could run is shown:
 the API answers such files as downloads, and the web server adds `nosniff` and a closed sandbox.
 
-Uploads: drag onto the page, paste, choose, or scan through the helper. The file goes to the API with a key made once
+Uploads: drag onto the page, paste, choose, or scan ([section 9.4](#94-scanning-documents)). The file goes to the API with a key made once
 (`uploadDocumentFile`), so a broken upload can be repeated without a second copy; then it is recorded (`createDocument`).
+
+### 9.3 A folder that is watched
+
+Some programs put their pictures into a folder. In Chrome and Edge the page can read a folder that the person has chosen, as long as the page is open
+([File System Access](https://developer.chrome.com/docs/capabilities/web-apis/file-system-access)). That does what **Import Automatically** does in
+the Windows app. The browser may ask for permission again on another day. Firefox and Safari don't have it; there one uploads.
+
+### 9.4 Scanning documents
+
+**The web server scans, not the computer.** Many scanners and printers with a scanner in the network speak **eSCL**, also called AirScan or AirPrint
+scanning: a few requests over HTTP, with answers in XML, and no driver. Its description is
+[published by the Mopria Alliance](https://mopria.org/specifications). So nothing is installed on any computer, and a tablet can scan too.
+
+| Way | For |
+|---|---|
+| **A scanner in the network** | Insurance cards, letters, forms with many pages |
+| The camera of a tablet or phone | One page, a card, away from the desk |
+| A file | Everything else, also what a scanner's own program has saved |
+| Not supported | A scanner attached to a computer by USB. The owner, 2026-12-31: *"USB scanners: don't need to support it"* |
+
+**How a scan goes**
+
+```mermaid
+sequenceDiagram
+  participant P as Page
+  participant W as Web server
+  participant S as Scanner
+  P->>W: what can this scanner do?
+  W->>S: ScannerCapabilities, ScannerStatus
+  P->>W: scan: feeder, both sides, 300 dpi, gray
+  W->>S: new scan job
+  loop until there is no more page
+    W->>S: next page
+    S-->>W: one page
+    W-->>P: small picture of the page
+  end
+  P->>W: file it: patient, category, pages in this order
+  W->>W: one PDF, filed with the API
+```
+
+- **Set up by address.** Setup has a list of scanners: name, address, which computers offer it first. Nothing searches the network. **Test** in
+  Setup asks the scanner what it can do and scans one page.
+- **Feeder and both sides** are offered when the scanner says it has them. Some scanners say so wrongly or deliver only the front sides; Test shows it.
+- **Pages are shown before they are filed.** One can turn, move, drop and add pages. Until then they are in the web server's memory only and are gone
+  after 15 minutes.
+- **HTTPS where the scanner has it.** Scanners make their own certificates, which nobody has signed. So Setup shows the certificate's mark once, and
+  from then on only that certificate is accepted. Where a scanner speaks only HTTP, Setup says that pages cross the office's network unlocked.
+- **A scanner that asks for a name and password** gets those from Setup; they are kept in the server's key store. A code that is typed at the
+  scanner itself is not supported at first. Whether scanners ask for one over eSCL is not verified.
+- **The page can't name an address.** It names a scanner from the list. Otherwise the web server could be used to reach other machines.
+- **Busy** is said with the scanner's name. A job that was left is ended, so that the next person can scan.
+
+**Which scanners.** The open source program [sane-airscan](https://github.com/alexpevzner/sane-airscan) keeps a list of tried devices: 207, of them 138
+with eSCL, mostly office printers with a scanner. Of the seven on it that are only scanners, four speak eSCL (two of them only over USB) and three
+only WSD, a protocol of Windows. For the common desktop sheet scanners of other makers nothing could be found out; many are attached by USB. So before buying one, the words
+*AirPrint scanning* or *eSCL* must be in its description. WSD is not planned.
+
+**Spike 8** proves it with one scanner.
 
 ## 10. Printing and PDF
 
@@ -386,7 +450,7 @@ printing the web page.
 | 1. Fill | The API fills the layout: `fillSheet`, `fillClaimForms`, `getStatementPdf`, the rows of a report |
 | 2. Draw | The web server draws a PDF from it, with the positions the layout says. Statements and receipts come as PDF from the API and aren't drawn again |
 | 3. Show | The PDF opens in the page's viewer |
-| 4. Print | The browser's print dialog; or, with a helper, straight to the printer set for this kind of paper at this computer |
+| 4. Print | One of the two ways below |
 | 5. Note | `logPrinting` tells the audit trail |
 
 - **Drawing** uses one library, Typst, for running text and for placed fields. Alternatives: [decisions.md](decisions.md#paper).
@@ -396,75 +460,89 @@ printing the web page.
 - **The tooth chart on paper** is drawn by the browser and sent along. A PDF made without a browser uses the flat chart.
 - **Letters from Word templates** are filled by the web server when they are `.docx`; the result is a Word file to open or a PDF. Older `.doc`
   templates have to be saved as `.docx` once.
-- **Every browser prints everywhere.** Helpers are connected to the web server, so a tablet can print a walkout at the front desk's printer.
-- **Labels and receipts** need a helper to go without a dialog. Without one they print through the dialog, page size set in the PDF.
 - **Which printer** is set per computer and kind of paper, in the records the API already has (`listPrinters`, `setPrinter`).
 
-**Spike 3** proves it with one statement, one claim form and one label, laid over the Windows app's paper.
+**Two ways to the printer, neither with a program on the computer**
+
+| | The browser prints | The web server prints |
+|---|---|---|
+| To | The printers of this computer | Printers in the network |
+| How | The print dialog. Or without it: the browser's policy `SilentPrintingEnabled` | The print system of the server, which knows the printers and their drivers (CUPS, over IPP) |
+| Good for | The ordinary sheet at one's own desk | Labels, receipts, another tray, another desk, a tablet, the evening's schedule |
+| Against | With the policy there is no choice left: always the computer's default printer with its default settings, for every website | The printer must be in the network; the server's administrator adds it once |
+
+**The policy** is set by the practice's administrator, for each computer or for all. It exists in
+[Edge on Windows and macOS from version 144](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/silentprintingenabled) and in
+Chrome's [own list of policies](https://github.com/chromium/chromium/blob/main/components/policy/resources/templates/policy_definitions/Miscellaneous/SilentPrintingEnabled.yaml),
+there for all desktop systems and ChromeOS from version 144. Firefox and Safari aren't covered.
+
+**What is asked of a helper then?** Looked at one by one:
+
+| Need | Without a helper |
+|---|---|
+| One printer, no dialog | Policy |
+| Labels on a second printer | The label printer in the network. If it hangs on USB: the dialog, or that computer's default printer is the label printer |
+| Another tray | Printer in the network, tray set for the kind of paper. Else the dialog |
+| At another desk, from a tablet | Printer in the network |
+| A printer on USB at another desk | Not possible |
+
+So **printing needs no helper.** What is left over, a second printer on USB, keeps the print dialog.
+
+- The choice in the page is honest: a printer that this computer can't reach isn't offered.
+- The network's printers get patient data. They are reached locked (IPPS) where they can.
+
+**Spike 3** proves the paper with one statement, one claim form and one label, laid over the Windows app's. **Spike 8** proves both ways to the printer.
 
 ## 11. Devices and the helper
 
-### 11.1 What a browser can't do
+### 11.1 What works without a program on the computer
 
-| Need | In the browser alone | With the helper | Until the helper is there |
+| Need | In the browser and the web server | What is left for the helper | Until then |
 |---|---|---|---|
-| X-ray sensor (TWAIN) | No | Yes | Windows app |
-| Document scanner | No; a tablet's camera can take a page | Yes | Camera, upload, or Windows app |
-| Intraoral camera | Yes, as a normal camera; its button often not | Yes, with button | Browser |
-| Silent printing, labels, receipts | No; a dialog each time | Yes | Print dialog |
-| Card terminal at the desk | Only those driven over the internet through the API | Yes, for those with a program on the computer | Windows app |
+| **X-ray sensor** | **No.** A device on USB with its maker's driver | **Its reason to be**, phase 4 | Windows app |
+| Document scanner | Yes, in the network ([section 9.4](#94-scanning-documents)) | Nothing. On USB: not supported | |
+| Printing | Yes ([section 10](#10-printing-and-pdf)) | Nothing | |
+| Intraoral camera | Yes, as a normal camera. Its button only if it types a key | The button, phase 6 | A click or a key |
+| A folder that is watched | Chrome and Edge, while the page is open ([section 9.3](#93-a-folder-that-is-watched)) | Nothing | |
+| A file for another program | The browser saves it into the folder that is set there | Nothing | |
+| Picture of another program's window | Windows+Shift+S, then paste | Nothing | |
+| Card terminal at the desk | Those driven over the internet through the API | Those with a program on the computer, phase 5 | Windows app |
 | Typing a card number | **Never into our page.** The processor's own page opens, or a saved card is used | | |
-| Signature pad on USB | Mostly not. Finger, pen or mouse on the screen works | Yes | Sign on a tablet or touch screen |
-| Opening other programs with the patient (imaging, 3D) | Only those that register a web-style link | Yes | Windows app |
-| A folder that is watched, a file written into a fixed folder | No; upload and download by hand | Yes | By hand, or Windows app |
-| Accounting program on the computer | No | Yes, phase 7 | Windows app |
-| Picture of another program's window | Paste after Windows+Shift+S | | |
+| Opening other programs with the patient (imaging, 3D) | Those that register a web-style link | The others, phase 6 | Windows app |
+| Signature pad on USB | Mostly not. Finger, pen or mouse on the screen works | Perhaps, phase 6 | Sign on a tablet or touch screen |
+| Accounting program on the computer | No | Phase 6 | Windows app |
 | Badge reader | Yes: it types like a keyboard | | |
-| Phone calls (softphone) | Possible in principle (WebRTC), if the phone system offers it | Yes, in phase 7 | Desk phone; the page shows who is calling |
-| Dictation microphone | Yes | Its button | Browser |
+| Phone calls (softphone) | Possible in principle (WebRTC), if the phone system offers it | Nothing known, phase 7 | Desk phone; the page shows who is calling |
+| Dictation microphone | Yes | Its button, phase 6 | Browser |
 
 ### 11.2 The helper
 
-One small Windows program, installed once per computer that has devices.
+**One small Windows program for computers with an X-ray sensor.** The owner, 2026-12-31: *"Yes, build the small helper program for windows."* It is
+designed on a page of its own: [helper.md](helper.md). In short:
 
-- **It calls the web server, not the other way round.** It opens one connection outward and waits. The page talks only to the web server. So no
-  port is open on the computer, no browser permission for local programs is needed, and it works with every browser.
-- **Pairing, once per computer.** The helper shows a code; someone with the Setup permission types it in the web app. The helper then has its
-  own key in Windows' key store, and the browser of that computer gets a mark that says which helper is beside it. The mark holds no patient
-  data.
-- **It does only what a signed-in person asks**, from a fixed list of jobs. Devices obey only the browser beside them. Printing may come from
-  another computer if the practice allows that printer for it. The helper can't read the practice's data by itself.
-- **Programs it may start** are those in the practice's program links, chosen in Setup, never a path sent by a page.
-- It is signed, updates itself from the practice's own web server, and shows in the tray whether it is connected.
+- **It calls the web server, not the other way round.** No port is open on the computer, no browser permission for local programs is needed, and it
+  works with every browser.
+- **Paired once per computer** with a code that someone with the Setup permission types into the web app.
+- **It does only what the person at the browser beside it asks**, from a fixed list of jobs. In phase 4 the list is: take X-rays.
+- **It is signed and updates itself** from the practice's own web server.
 
 Why not let the page talk to a program on `localhost`? Chrome asks the person for permission when a website reaches into the local network or
 computer ([Local Network Access](https://developer.chrome.com/blog/local-network-access)), rules differ by browser and change, and any
-website could try the same door. The full comparison, and what the helper is written in: [decisions.md](decisions.md#the-helper).
+website could try the same door. Products called "web TWAIN" work that way. The full comparison, and what the helper is written in:
+[decisions.md](decisions.md#the-helper).
 
 ### 11.3 Taking X-rays
 
-```mermaid
-sequenceDiagram
-  participant P as Page
-  participant W as Web server
-  participant H as Helper
-  participant S as Sensor (TWAIN)
-  P->>W: take FMX, slot 1, patient 912
-  W->>H: job: arm this sensor
-  H->>S: open and wait
-  S-->>H: image, 16 bit
-  H->>H: lock a copy on disk
-  H->>W: the image
-  W->>W: file it with the API (fileCapture)
-  W-->>P: picture in slot 1, next slot armed
-  W-->>H: filed: delete the copy
-```
+The person chooses mount and slot and clicks **Take X-rays**. The web server tells the helper beside that browser to arm the sensor, for this patient
+and this slot. Each image goes from the sensor to the helper, from there to the web server, and is filed with the API (`uploadDocumentFile`,
+`fileCapture`). The page shows it in its slot and the next one is armed.
 
-- **An X-ray is never lost.** The patient was exposed for it. The helper keeps each image, encrypted, on the computer until the API has filed
-  it. Images left over are listed under **Unassigned captures**.
-- Which patient and slot an image belongs to is fixed when the sensor is armed, not when the image arrives.
-- The sensor's own software stays in its own process. The helper speaks only TWAIN, and for cameras the standard camera interface.
-- **Spike 4** proves one TWAIN source from click to filed image.
+- **An X-ray is never lost.** The patient was exposed for it. The helper keeps each image, encrypted, on the computer until the API has filed it.
+  Images left over are listed under **Unassigned captures**.
+- **Which patient and slot an image belongs to** is fixed when the sensor is armed, not when the image arrives.
+- **Spike 4** proves one sensor source from click to filed image.
+
+Everything else, with the failures one by one: [helper.md](helper.md).
 
 ## 12. Drawn screens: schedule, tooth chart, perio
 
@@ -492,8 +570,8 @@ without any drawing, tested with examples from the Windows app.
   without loss. Every page is checked by axe-core in the tests; the appointment book and the chart also by hand with a screen reader.
 - **Words** are American English. They stand in one place per module, so a translation is possible later. Patients' languages on forms and
   letters come from the practice's own translations, as now.
-- **Browsers.** Full: Chrome and Edge, the current version and the one before. Without helper functions beside the computer: Firefox and
-  Safari on Mac and iPad, the current version and the one before. Older ones get a page that says so.
+- **Browsers.** Full: Chrome and Edge, the current version and the one before. Without printing that skips the dialog and without
+  watched folders: Firefox and Safari, the current version and the one before. Older ones get a page that says so.
 
 ## 14. Speed
 
@@ -552,8 +630,8 @@ frame-ancestors 'none'; require-trusted-types-for 'script'
 Nothing is loaded from other servers: no fonts, no counting, no error service. Outside pages that are part of the work (electronic
 prescriptions, patient financing, card entry) open in their own tab at an address the API gives.
 
-**Only inside the office.** The first versions are meant for the office network and VPN. Opening it to the internet needs a second factor and
-a review of its own; setup says so and has no switch for it ([decisions.md](decisions.md#open-questions-for-the-owner)).
+**Only inside the office.** The first versions are meant for the office network and VPN. Opening it to the internet would need a second
+factor and a review of its own; setup says so and has no switch for it ([decisions.md](decisions.md#19-reach)).
 
 **Before the first real use:** a review by someone who didn't write it, against the OWASP Application Security Verification Standard, level 2.
 
@@ -568,10 +646,11 @@ a review of its own; setup says so and has no switch for it ([decisions.md](deci
 | Title of the tab | Module and number, "Account 912", because browsers keep titles in their history. The name stands in the page |
 | The browser's own memory for typed text | Turned off for all fields (`autocomplete="off"`). The setup guide lists browser settings for a practice: no cloud spell checking, no cloud translation, no syncing of history, no unknown extensions |
 | Downloads and exports | Only where the person asks for a file and has the right. The page says that the file now lies on the computer |
-| The web server's memory | While a request runs; small pictures for some minutes |
+| The web server's memory | While a request runs; small pictures for some minutes; scanned pages until they are filed, 15 minutes at most |
 | The web server's disk | Only the encrypted copy of the schedule ([section 8.3](#83-the-schedule-while-the-server-is-away)) |
 | Logs and measurements | Never. Addresses are logged by their pattern: `/patients/{PatNum}/account` |
-| The helper's disk | X-rays not filed yet and the schedule's copy, encrypted with the Windows user's key |
+| The helper's disk | X-rays not filed yet, encrypted with a key of that computer ([helper.md](helper.md#the-locked-store)) |
+| Scanners and printers in the network | What passes through them. Jobs are deleted after printing; the page names a scanner that speaks without encryption |
 
 What is kept in the browser: which computer this is, its density, light or dark. Nothing else.
 
@@ -586,7 +665,8 @@ API's user settings (`setUserOdPrefs`).
 |---|---|
 | On the server | One program file, one service, one settings file. Linux, 64 bit, beside the API or on a computer of its own |
 | Needs | The API in a version that has the operations of the modules in use; a name and a certificate for HTTPS that the office's computers trust; for sign-in without a question a service account in the directory |
-| On computers | Nothing but a browser. The helper where there are devices |
+| On computers | Nothing but a browser. The helper where there is an X-ray sensor |
+| In the network | Scanners that speak eSCL; printers for labels and other trays |
 
 `openpms-web check` looks at all of it before the first start and says in plain words what is missing: the certificate, the clock, the
 directory, the API and its version, the fonts.
@@ -628,7 +708,7 @@ Each error shown to a person has the request number, so support can find it. Not
 | Speed | The budgets of section 14 | The same, with 30 simulated people |
 | Paper and pictures | PDFs and X-rays against those of the Windows app | Compared point by point, with allowed differences listed |
 | **Parity** | The same task done in both apps on the same data; then the records and the audit lines are compared | A script for each page before it is called done |
-| People | A short test with someone who knows Open Dental and has never seen the web app | [plan.md](plan.md#the-test-with-real-people) |
+| By hand | The owner does ten everyday tasks at the end of each phase, without help | [plan.md](plan.md#the-test-with-the-owner) |
 
 The API's trial server is a copy of the API with a made-up practice, for trying clients
 ([described in the Windows app's repository](https://github.com/Marysville-Dental-Center/OpenPMS-Dental/blob/main/docs/specs/api-trial.md)). For tests there,
@@ -643,16 +723,17 @@ Cargo.toml            Rust workspace
 crates/
   web-server/         the program: pages, sessions, passing on, events
   api-client/         mutual TLS, tokens, the generated list of operations
-  imaging/            decoding, sizes, DICOM
-  paper/              PDF from filled layouts
+  paper/              PDF from filled layouts, printers in the network
+  scanning/           scanners in the network (eSCL)
   helper-protocol/    the jobs, shared by server and helper
   helper/             the Windows helper
+  imaging/            decoding, sizes, DICOM                       (comes with phase 1)
 web/
   src/app/            frame, addresses, session, search, selected patient
   src/ui/             the shared parts; no patient words in here
   src/api/            generated types, queries, events
   src/modules/        appointments, family, account, treatment-plan, chart, imaging, manage, reports, crm, setup, ...
-  e2e/                Playwright
+  e2e/                Playwright                                   (comes with the first journey)
 tools/                scripts: inventory, parity, checks
 docs/
 ```

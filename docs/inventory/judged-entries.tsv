@@ -303,7 +303,7 @@ Account: context menu	Add Adjustment	adjustment	Right-click or ... menu of a pro
 Account: context menu	Refund	payment	Right-click or ... menu of a payment > Refund
 Account: context menu	Edit Charge	payment-plan	Right-click or ... menu of a plan charge > Edit Charge
 Account: context menu	Delete Charge	payment-plan	Right-click or ... menu of a plan charge > Delete Charge
-Account: context menu	Snip Attachment for DentalXChange	claim-attachments	Claim's ... menu > Attachments > Snip, with helper or paste
+Account: context menu	Snip Attachment for DentalXChange	claim-attachments	Claim's ... menu > Attachments > Snip: Windows+Shift+S, then paste
 Account: context menu	Select Attachment for DentalXChange	claim-attachments	Claim's ... menu > Attachments > Select from Imaging
 Account: context menu	Paste Attachment(s) for DentalXChange	claim-attachments	Claim's ... menu > Attachments > Paste
 Account: context menu	View Sent Attachments for DentalXChange	claim-attachments	Claim's ... menu > Attachments > View Sent
@@ -386,10 +386,10 @@ Main menu	Setup > Chart > Dictation	setup-dictation	Setup > Chart > Dictation
 Main menu	Setup > Chart > EHR	setup-ehr	Setup > Chart > EHR
 Main menu	Setup > Chart > Laboratories	laboratories	Lists > Laboratories; also linked in Setup > Chart
 Main menu	Setup > Chart > Procedure Buttons	setup-chart	Setup > Chart > Procedure Buttons
-Main menu	Setup > Imaging > Camera	setup-imaging	Setup > Imaging > Camera (local helper)
+Main menu	Setup > Imaging > Camera	setup-imaging	Setup > Imaging > Camera
 Main menu	Setup > Imaging > Devices	setup-imaging	Setup > Imaging > Devices
 Main menu	Setup > Imaging > Mounts	setup-imaging	Setup > Imaging > Mounts
-Main menu	Setup > Imaging > Scanning	setup-imaging	Setup > Imaging > Scanning (local helper)
+Main menu	Setup > Imaging > Scanning	setup-imaging	Setup > Imaging > Scanning: scanners in the network, by address
 Main menu	Setup > Manage > Automation	setup-manage	Setup > Manage > Automation
 Main menu	Setup > Manage > E-mail	setup-manage	Setup > Manage > E-mail
 Main menu	Setup > Manage > Inventory	setup-manage	Setup > Manage > Inventory
@@ -594,10 +594,10 @@ Imaging: context menu	Print	images	Right-click or ... menu of an item > Print
 Imaging: context menu	Delete	images	Right-click or ... menu of an item; key Delete
 Imaging: context menu	Info	image-info	Click Info; beside the image
 Imaging: context menu	Find Tasks	tasks	Right-click or ... menu of an item > Find Tasks
-Imaging: button	Go To	image-import	Import Automatically > Go To: opens the folder (local helper)
-Imaging: button	Start	image-import	Import Automatically > Start (local helper)
-Imaging: button	Close	image-import	Import Automatically > Close (local helper)
-Imaging: button	Change	image-import	Import Automatically > Change the folder (local helper)
+Imaging: button	Go To	image-import	Import Automatically: the name of the folder is shown; a browser can't open it in Windows
+Imaging: button	Start	image-import	Import Automatically > Start
+Imaging: button	Close	image-import	Import Automatically > Close
+Imaging: button	Change	image-import	Import Automatically > Change the folder
 Imaging: button	Layers	viewer	Button Layers beside the Pearl findings
 Imaging: context menu	Print All in Category	images	Right-click or ... menu of a category > Print All
 Imaging: toolbar	Print	images	Button Print
@@ -608,8 +608,8 @@ Imaging: toolbar	Teeth	image-info	Button Teeth, also in the item's info
 Imaging: toolbar	Sign	image-info	Button Sign, also in the item's info
 Imaging: toolbar	Scan:	image-import	Label
 Imaging: toolbar	Mount / Acquire	capture	Button Mount / Acquire (local helper)
-Imaging: toolbar	Camera	capture	Button Camera (local helper)
-Imaging: context menu	Import Automatically	image-import	Arrow at Import > Import Automatically (local helper)
+Imaging: toolbar	Camera	capture	Button Camera
+Imaging: context menu	Import Automatically	image-import	Arrow at Import > Import Automatically (Chrome and Edge)
 Imaging: toolbar	Import	image-import	Button Import, or drop files on the page
 Imaging: context menu	Move to Patient...	images	Right-click or ... menu of an item > Move to Patient
 Imaging: context menu	Export TIFF	images	Arrow at Export > Export TIFF
@@ -619,6 +619,6 @@ Imaging: context menu	Copy without drawings	images	Arrow at Copy > Copy without 
 Imaging: toolbar	Copy	images	Button Copy; also Ctrl+C
 Imaging: toolbar	Paste	image-import	Button Paste; also Ctrl+V
 Imaging: toolbar	Forms	images	Button Forms with its list of blank forms
-Imaging: context menu	Quick photos	capture	Arrow at Camera > Quick photos (local helper)
-Imaging: context menu	Unsaved photos	unassigned-images	Arrow at Camera > Unsaved photos (local helper)
-Imaging: context menu	Video window (single photos)...	capture	Arrow at Camera > Single photos (local helper)
+Imaging: context menu	Quick photos	capture	Arrow at Camera > Quick photos
+Imaging: context menu	Unsaved photos	unassigned-images	Arrow at Camera > Unsaved photos
+Imaging: context menu	Video window (single photos)...	capture	Arrow at Camera > Single photos

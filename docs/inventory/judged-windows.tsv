@@ -72,7 +72,7 @@ FormFieldDefLink	setup-patients	setup	S		Hide chosen appointment or patient fiel
 FormFormPatEdit	patient-forms	section	S		Read or delete a patient's old questionnaire answers
 FormGmailApiSetup	program-links	setup	S		Enter the practice's own Google application for Gmail mailboxes
 FormGuardianEdit	gone	gone	-	not in use in the Windows app	Edit a family relationship
-FormHouseCalls	confirmations	helper	S	local files: the other program reads the file from a folder on the computer	Export a date range of appointments for the House Calls program
+FormHouseCalls	confirmations	dialog	S	the list is a file that the browser saves into the folder the other program reads	Export a date range of appointments for the House Calls program
 FormInsBenefitNotes	insurance-plan	inline	S		Read or edit long benefit notes
 FormInsBenefits	insurance-plan	section	L		Maximums, deductibles, percentages, frequencies, limits and waiting periods of a plan
 FormInsBlueBookRuleEdit	setup-insurance	inline	S		Set how far back a blue book rule looks
@@ -358,10 +358,10 @@ FormBilling	billing	page	L		Created statements: review, edit, print, e-mail, tex
 FormBillingDefaults	setup-account	setup	M		Default billing filters, statement notes, messages and ways of sending
 FormBillingOptions	billing	section	L		Choose whose statements to create: dates, balances, billing types, messages
 FormBillingTypeMerge	merge	section	S		Move all patients of one billing type to another
-FormCCDPrint	claim-message	section	L		Read and print a Canadian carrier's answer, dentist's or patient's copy
-FormCanadaOutstandingTransactions	claims-send	dialog	S		Ask a Canadian network or carrier for outstanding answers
-FormCanadaPaymentReconciliation	claims-send	dialog	S		Ask a Canadian carrier for the payments of a date
-FormCanadaSummaryReconciliation	claims-send	dialog	S		Ask a Canadian carrier or network for a day's summary
+FormCCDPrint	canada-claims	section	L		Read and print a Canadian carrier's answer, dentist's or patient's copy
+FormCanadaOutstandingTransactions	canada-claims	section	S		Ask a Canadian network or carrier for outstanding answers
+FormCanadaPaymentReconciliation	canada-claims	section	S		Ask a Canadian carrier for the payments of a date
+FormCanadaSummaryReconciliation	canada-claims	section	S		Ask a Canadian carrier or network for a day's summary
 FormCardTransactionSettle	card-transactions	panel	M		Say whether a transaction in doubt was charged, and record it
 FormCardTransactions	card-transactions	page	M		All card transactions by date, patient, company; void, return, settle
 FormCardWait	card-entry	section	S		Wait for the terminal; stop waiting and choose what happens if approved
@@ -377,7 +377,7 @@ FormChargeRun	billing-charges	section	S		Go on with or undo a run of charges not
 FormClaimAttachHistory	claim-attachments	section	S		Attachments already sent with a claim: view and check status
 FormClaimAttachPasteDXC	claim-attachments	section	M		Paste or drop images, describe them, and send them with a claim
 FormClaimAttachPasteDXCItem	claim-attachments	inline	S		Title, type and date of one pasted attachment
-FormClaimAttachSnipDXC	claim-attachments	helper	M	mechanics: snipping another program's window needs the computer; pasting works in the browser	Snip a picture from the screen, describe it, send with the claim
+FormClaimAttachSnipDXC	claim-attachments	panel	S	Windows makes the picture (Windows+Shift+S), the page takes it with paste	Snip a picture from the screen, describe it, send with the claim
 FormClaimAttachment	claim-attachments	panel	M		Gather images and a narrative for a claim and send them
 FormClaimAttachmentItemEdit	claim-attachments	inline	S		Title, type, date and orientation of one image for a claim
 FormClaimCreate	claim	picker	S		Choose the insurance plan and relationship for a new claim
@@ -667,29 +667,29 @@ FormBackup	backup	page	M		See the last backup, start one, remove old log entries
 FormCDSILabResult	setup-ehr	inline	S		Set the lab result that triggers a decision support alert
 FormCDSIntervention	decision-support	panel	S		Read decision support alerts for a patient, open their sources
 FormCDSSetup	setup-ehr	setup	S		Choose which users see which kinds of decision support
-FormCameraSettings	this-computer	helper	M	mechanics: the camera is attached to this computer	Choose camera, picture size, buttons and keys for this computer
+FormCameraSettings	this-computer	setup	M	the browser chooses the camera and its picture size	Choose camera, picture size, buttons and keys for this computer
 FormCdsTriggerEdit	setup-ehr	setup	M		Define a trigger: problems, medications, labs, vitals; its message and source
 FormCdsTriggers	setup-ehr	setup	S		List decision support triggers, add and edit
-FormCentralChooseDatabase	central	windows	S	a program of its own for several databases, counted apart	Choose the Central Manager's own database
-FormCentralConnectionEdit	central	windows	S	a program of its own for several databases, counted apart	Edit how one practice database is reached
-FormCentralConnectionGroupEdit	central	windows	S	a program of its own for several databases, counted apart	Put practice databases into a group
-FormCentralConnectionGroups	central	windows	S	a program of its own for several databases, counted apart	List groups of practice databases
-FormCentralConnections	central	windows	S	a program of its own for several databases, counted apart	List practice databases, add, order, choose some
-FormCentralGroupPermEdit	central	windows	S	a program of its own for several databases, counted apart	Limit a group's permission by date or days
-FormCentralLogOn	central	windows	S	a program of its own for several databases, counted apart	Sign in to the Central Manager
-FormCentralManager	central	windows	L	a program of its own for several databases, counted apart	See all practice databases, their state, open one, run tools
+FormCentralChooseDatabase	gone	gone	-	mechanics: the web server knows the practices	Choose the Central Manager's own database
+FormCentralConnectionEdit	central	panel	S		Edit how one practice database is reached
+FormCentralConnectionGroupEdit	central	inline	S		Put practice databases into a group
+FormCentralConnectionGroups	central	section	S		List groups of practice databases
+FormCentralConnections	central	section	S		List practice databases, add, order, choose some
+FormCentralGroupPermEdit	central	inline	S		Limit a group's permission by date or days
+FormCentralLogOn	central	shared	S	the same sign-in as everywhere	Sign in to the Central Manager
+FormCentralManager	central	page	L		See all practice databases, their state, open one, run tools
 FormCentralPasswordChange	gone	gone	-	not in use in the Windows app	Change the Central Manager's password
 FormCentralPasswordCheck	gone	gone	-	not in use in the Windows app	Ask for the Central Manager's password
-FormCentralPatientSearch	central	windows	M	a program of its own for several databases, counted apart	Find a patient in all practice databases
-FormCentralPatientTransfer	central	windows	M	a program of its own for several databases, counted apart	Copy patients from one practice database to others
-FormCentralProdInc	central	windows	M	a program of its own for several databases, counted apart	Production and income of several practice databases together
-FormCentralReportSetup	central	windows	S	a program of its own for several databases, counted apart	Choose which groups may run which reports
-FormCentralSecurity	central	windows	M	a program of its own for several databases, counted apart	Edit central users, groups, permissions and lock date; sync them
-FormCentralUserEdit	central	windows	S	a program of its own for several databases, counted apart	Edit a central user: name, groups, password, hidden
-FormCentralUserGroupEdit	central	windows	S	a program of its own for several databases, counted apart	Rename or delete a central user group
+FormCentralPatientSearch	central	section	M		Find a patient in all practice databases
+FormCentralPatientTransfer	central	panel	M		Copy patients from one practice database to others
+FormCentralProdInc	central	report	M		Production and income of several practice databases together
+FormCentralReportSetup	central	section	S		Choose which groups may run which reports
+FormCentralSecurity	central	section	M		Edit central users, groups, permissions and lock date; sync them
+FormCentralUserEdit	central	panel	S		Edit a central user: name, groups, password, hidden
+FormCentralUserGroupEdit	central	inline	S		Rename or delete a central user group
 FormCentralUserGroups	gone	gone	-	not in use in the Windows app	List central user groups
-FormCentralUserPasswordEdit	central	windows	S	a program of its own for several databases, counted apart	Set a central user's password
-FormCentralUserSettings	central	windows	S	a program of its own for several databases, counted apart	Choices of the signed-in central user
+FormCentralUserPasswordEdit	gone	gone	-	mechanics: staff sign in with their Windows account	Set a central user's password
+FormCentralUserSettings	central	section	S		Choices of the signed-in central user
 FormChartView	progress-notes	panel	M		Define a chart view: what shows, which columns, which dates
 FormChartViewDateFilter	progress-notes	inline	S		Limit notes to a date range
 FormChooseDatabase	gone	gone	-	mechanics: the browser opens one address, the server knows its database	Choose database server, name and user
@@ -727,8 +727,8 @@ FormDrugManufacturerSetup	setup-ehr	setup	S		List vaccine manufacturers
 FormDrugUnitSetup	setup-ehr	setup	S		List units of drug amounts
 FormEClinicalWorks	program-links	setup	M		Set up the link with eClinicalWorks: mode, folders, options
 FormEHR	ehr	page	M		See a patient's measures and open summaries, orders, vaccines, encounters
-FormEcwDiag	program-links	windows	M	server: it reads the other program's own database directly	Check the link with eClinicalWorks for known problems
-FormEcwDiagAdv	program-links	windows	S	server: it reads the other program's own database directly	Look into tables of the eClinicalWorks link
+FormEcwDiag	gone	gone	-	server: it reads the other program's own database directly	Check the link with eClinicalWorks for known problems
+FormEcwDiagAdv	gone	gone	-	server: it reads the other program's own database directly	Look into tables of the eClinicalWorks link
 FormEditTestModeOverrides	gone	gone	-	test: values for a test database	Override settings while testing
 FormEduResourceEdit	setup-ehr	inline	S		Set when an education link is offered, and its address
 FormEduResourceSetup	setup-ehr	setup	S		List education links by problem, medication, lab result
@@ -828,7 +828,7 @@ FormImageViewer	viewer	page	L		View one image large, zoom, adjust, step to the n
 FormImages	viewer	section	M		View, scan, import, print the EOBs of a payment
 FormImagingDeviceEdit	setup-imaging	setup	S		Edit a device: type, computer, driver name, options
 FormImagingDevices	setup-imaging	setup	S		List imaging devices in order, add standard mounts
-FormImagingSetup	this-computer	helper	M	mechanics: the scanner is attached to this computer	Set scanning: source, resolution, color, compression, default windowing
+FormImagingSetup	this-computer	setup	M	scanners in the network, by address; no scanner on USB	Set scanning: source, resolution, color, compression, default windowing
 FormInfobutton	decision-support	panel	M		Ask a knowledge service about a problem, medication or lab result
 FormInnoDb	server-tool	gone	-	server: done by the administrator on the database server	Convert the storage engine of database tables
 FormLabCaseEdit	lab-case	page	L		Edit a lab case: dates, laboratory, instructions, slip, online order
@@ -898,8 +898,8 @@ FormPrintImage	graphs	shared	S		Set page and margins, print or export a graph
 FormPrintPreview	shared	shared	S		Preview pages before printing, choose pages
 FormPrintSettings	graphs	shared	S		Set page, margins and title, print or export a graph
 FormPrintTrojan	insurance-plans	report	S		Print plans changed or ended after a Trojan import
-FormPrinterEdit	this-computer	helper	S	mechanics: printers of this computer	Choose a printer for one kind of printout
-FormPrinterSetup	this-computer	helper	M	mechanics: printers of this computer	Choose printers by kind of printout, or one for all
+FormPrinterEdit	this-computer	setup	S		Choose a printer for one kind of printout
+FormPrinterSetup	this-computer	setup	M		Choose printers by kind of printout, or one for all
 FormPrntScrn	gone	gone	-	mechanics: the computer's own screenshot, pasted into Imaging	Print or save a picture of the screen
 FormProcApptColorEdit	setup-appointments	inline	S		Edit a code range, its color and previous date
 FormProcApptColors	setup-appointments	setup	S		List colors for procedures shown on appointments
@@ -1015,7 +1015,7 @@ FormUserPrefAdditional	security	inline	S		Edit a user's DoseSpot IDs by clinic
 FormVaccineDefEdit	setup-ehr	inline	S		Edit a vaccine: code, name, manufacturer
 FormVaccineDefSetup	setup-ehr	setup	S		List vaccines
 FormVaccineObsEdit	ehr	inline	S		Edit one observation of a vaccine: question, value, date
-FormVideo	capture	helper	M	mechanics: camera and its button are attached to this computer	Take single photos with the intraoral camera
+FormVideo	capture	section	M	the camera works in the browser; only its button needs the helper	Take single photos with the intraoral camera
 FormVitalsignEdit2014	medical	panel	M		Enter vital signs: height, weight, blood pressure, pulse, follow-up
 FormWarnToCloseComputers	gone	gone	-	not in use in the Windows app	Warning to close the program on other computers
 FormWebBrowserPrefs	preferences	inline	S		Read more about a setting
@@ -1026,16 +1026,16 @@ FormXDRSetup	program-links	setup	S		Set up the link with XDR by clinic
 FrmAftercareKeep	dictation	dialog	S		Keep an edited aftercare text for chosen procedure codes
 FrmAtoZFoldersCreate	server-tool	gone	-	server: image folders are made on the server	Create the folder for images and documents
 FrmBencoSetup	program-links	setup	S		Turn on the Benco link, choose its toolbars and button
-FrmCameraSettingsControls	this-computer	helper	S	mechanics: the camera's driver is on this computer	Set the camera's brightness, focus, exposure and more
+FrmCameraSettingsControls	this-computer	setup	S	as far as the browser can set them; the rest in the camera's own program	Set the camera's brightness, focus, exposure and more
 FrmCaptureImageWindow	capture	section	S		Show the last X-ray large while taking a series
-FrmCaptureLearn	this-computer	helper	M	mechanics: the camera's button is read on this computer	Teach which camera button takes, retakes or ends
+FrmCaptureLearn	helper	helper	M	mechanics: the camera's button is read on this computer	Teach which camera button takes, retakes or ends
 FrmCaptureQuarantine	unassigned-images	helper	M	mechanics: images kept on the computer that took them	Assign captures without a sure patient, recover recent ones
 FrmCaptureSession	capture	helper	L	mechanics: the sensor is attached to this computer	Take a series of X-rays into a mount, retake, skip
 FrmCaptureSettings	this-computer	helper	M	mechanics: settings of this computer's sensor	Set this computer's sensor, waiting times and picture processing
 FrmDictation	dictation	panel	L		Dictate, follow the words, check the draft, put it in
 FrmDictationAssistantEdit	setup-dictation	inline	S		Choose whose dictations a user may review
 FrmDictationDeviceEdit	setup-dictation	inline	S		Edit a provider's microphone and what its buttons do
-FrmDictationPressButton	this-computer	helper	S	mechanics: buttons of a device near this computer	Press a device's button so that it is learned
+FrmDictationPressButton	helper	helper	S	mechanics: buttons of a device near this computer	Press a device's button so that it is learned
 FrmDictationSetup	setup-dictation	page	L		Set devices, reviewers, words, codes and practice choices for dictation
 FrmDictationWordEdit	setup-dictation	inline	S		Choose the code for a spoken kind of work
 FrmDiseaseEdit	medical	inline	S		Edit a patient's problem: dates, status, note
