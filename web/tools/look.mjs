@@ -337,8 +337,22 @@ const sideways = `[...document.querySelectorAll("*")]
   .filter((one) => one === document.documentElement || ["auto", "scroll"].includes(getComputedStyle(one).overflowX))
   .map((one) => one.tagName + "." + one.className + ": " + one.scrollWidth + " in " + one.clientWidth)`;
 const axe = readFileSync(`${root}node_modules/axe-core/axe.min.js`, "utf8");
-const axeFaults = `axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"] })
-  .then(({ violations }) => violations.flatMap((fault) => fault.nodes.map((node) => fault.id + ": " + node.html.slice(0, 200))))`;
+/** How large a button is can't be measured while a popup lies over a part of it: that one is closed, and then the whole button is there. */
+const axeFaults = `axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"] }).then(({ violations }) => {
+  const popups = [...document.querySelectorAll("[class*=_over_] > *")];
+  const isBelow = (one) => {
+    const own = one.getBoundingClientRect();
+    return popups.some((popup) => {
+      const { left, right, top, bottom } = popup.getBoundingClientRect();
+      return !popup.contains(one) && own.left < right && own.right > left && own.top < bottom && own.bottom > top;
+    });
+  };
+  return violations.flatMap(({ id, nodes }) =>
+    nodes
+      .filter(({ target: [found] }) => id !== "target-size" || !isBelow(document.querySelector(found)))
+      .map(({ html }) => id + ": " + html.slice(0, 200)),
+  );
+})`;
 
 /** A patient's popups lie over the upper right of the page. They are looked at once, at the first address. */
 const closePopups = `(async () => {
