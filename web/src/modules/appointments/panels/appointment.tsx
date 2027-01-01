@@ -176,8 +176,7 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
             iconOnly
             entries={menuOf(subject, acts, {
               onAppointments: () => router.history.push(`/patients/${patient.PatNum}/appointments`),
-              onTasks: () =>
-                void openAny(<TasksPanel one={subject} />, { name: `tasks ${AptNum}`, comesBack: true }),
+              onTasks: () => void openAny(<TasksPanel one={subject} />, { name: `tasks ${AptNum}`, comesBack: true }),
               onText: () => void openPanel("text-message", { PatNum: patient.PatNum }),
               texting: missing("TextMessageSend"),
             })}

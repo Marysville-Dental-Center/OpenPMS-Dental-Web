@@ -38,7 +38,11 @@ interface Ways {
   texting: Blocked;
 }
 
-export function menuOf(one: Subject, { blocked, kinds }: Acts, { onAppointments, onTasks, onText, texting }: Ways): MenuEntries {
+export function menuOf(
+  one: Subject,
+  { blocked, kinds }: Acts,
+  { onAppointments, onTasks, onText, texting }: Ways,
+): MenuEntries {
   const broken = { text: "Break Appointment", ...blocked("break", one) };
   const isAsap = one.Priority === "ASAP";
   const print: MenuMore = {

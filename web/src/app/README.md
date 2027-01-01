@@ -31,6 +31,7 @@ The frame around every page: addresses, session, search, the selected patient. I
 | `picking/` | Choosing treatment before it is entered, for the Chart and the Treatment Plan. `readTyped` reads teeth, areas and surfaces as staff type them, `readSurfaces` a word of surfaces; `catalogOf` and `findChoices` find a code or a button by what is typed; `SurfacesField`, `RangeField` and `ToothField` are fields for a place. `server.ts` has what `createProcedures` takes as picks, and `hasFeature`. `askingOf` turns its refusal into one panel, `<Questions practice={…} send={…}>`, which asks for all that lacks; with `editor` an entry can be opened as a whole |
 | `useForm({ stored, check, send, readAgain })` in `form.ts` | A record that somebody edits: what is typed, faults at their fields, and a colleague's change beside one's own. It asks before anything is lost |
 | `<Inside id="appointment-tasks" AptNum={…} />` in `Inside.tsx` | A part of another module within the page, from its folder `inside` |
+| `asCsv`, `asText`, `keep` in `exports.ts` | A list as a file for a spreadsheet. What was exported is a line in the audit trail (`logAuditLines`) |
 
 **For a patient's hands** (`InHand`) the web server holds the session, so the button needs `{...handOverBlocked(session)}`. `saves` names what the
 patient may do, one of them and once, and `reads` what the children read. It ends after 30 minutes at the latest. Everything else that the page below asks by itself waits until the staff is back.

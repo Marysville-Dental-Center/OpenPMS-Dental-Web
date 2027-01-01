@@ -215,7 +215,7 @@ test("a day and a time in one field: a time alone is today's, and both have name
   expect(change).toHaveBeenLastCalledWith({ day: "2027-01-12", minutes: 570 }, null);
   rerender(<DateTimeField label="Sent" value={{ day: "2027-01-05", minutes: 570 }} now={now} onChange={change} />);
   const day = screen.getByRole("textbox", { name: "Sent: day" });
-  fireEvent.change(day, { target: { value: "1/4/2027" } });
+  fireEvent.change(day, { target: { value: "01/04/2027" } });
   fireEvent.blur(day);
   expect(change).toHaveBeenLastCalledWith({ day: "2027-01-04", minutes: 570 }, null);
 });

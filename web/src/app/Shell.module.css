@@ -285,7 +285,8 @@
     display: block;
   }
 
-  .way .count {
+  .way .count,
+  .way[aria-current] .count {
     position: absolute;
     top: 0.25rem;
     left: calc(50% + 0.5rem);
