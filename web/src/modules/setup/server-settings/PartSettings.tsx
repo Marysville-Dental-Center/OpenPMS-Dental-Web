@@ -216,8 +216,13 @@ function Ready({
     const blocked = needs ? missing(needs) : {};
     return blocked.needs || blocked.why ? `You need the permission "${permissionName(needs ?? "")}".` : undefined;
   };
+  const settable = entries.filter(canSet);
+  // Said once, where it is the same for all of them.
+  const [first] = settable;
+  const isLocked = first !== undefined && settable.every((entry) => whyNot(entry) !== undefined);
   return (
     <>
+      {isLocked && <p className={styles.quiet}>You may look at it only.</p>}
       <div className={look.groups}>
         {groupsOf(entries).map((group) => (
           <Card key={group.title} title={group.title} level={3}>
@@ -232,6 +237,7 @@ function Ready({
                     was={changed.includes(entry) ? wordsOf(entry, stored, records.nameOf) : undefined}
                     words={wordsOf(entry, stored, records.nameOf)}
                     why={whyNot(entry)}
+                    isSaid={isLocked && canSet(entry)}
                     fault={faultOf(entry)}
                     records={records}
                     onChange={(next) => {
@@ -274,15 +280,19 @@ interface OneProps {
   was: string | undefined;
   words: string;
   why: string | undefined;
+  /** That stands over the page already. */
+  isSaid: boolean;
   fault: string | undefined;
   records: Records;
   onChange: (typed: Typed) => void;
 }
 
 function One(props: OneProps) {
-  const { entry, was, why } = props;
+  const { entry, was, why, isSaid } = props;
   const isBlock = ["TextList", "Weekdays", "ReferenceList"].includes(entry.Type) && !why;
-  const hint = [why, entry.Description, was === undefined ? "" : `Was: ${was}`].filter(Boolean).join(" ") || undefined;
+  const hint =
+    [isSaid ? "" : why, entry.Description, was === undefined ? "" : `Was: ${was}`].filter(Boolean).join(" ") ||
+    undefined;
   return (
     <div className={`${look.setting} ${was === undefined ? "" : look.changed} ${isBlock ? look.block : ""}`}>
       <Control {...props} hint={hint} />
@@ -315,7 +325,7 @@ function Control({
     );
   switch (Type) {
     case "Boolean":
-      return <SwitchField label={label} hint={hint} why={why && hint} checked={typed === true} onChange={onChange} />;
+      return <SwitchField label={label} hint={hint} why={why} checked={typed === true} onChange={onChange} />;
     case "Choice":
       return (
         <ChoiceField

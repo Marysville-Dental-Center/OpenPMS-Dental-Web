@@ -96,4 +96,5 @@ test("without the right the settings can be read", async () => {
   const amber = await screen.findByLabelText<HTMLInputElement>(/waiting contact amber/);
   expect(amber.readOnly).toBe(true);
   expect(amber.value).toBe("20 minutes");
+  expect(screen.getAllByText(/may look at it only/)).toHaveLength(1);
 });

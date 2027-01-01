@@ -14,6 +14,7 @@ import { Empty } from "../../../ui/States";
 import { useSaid } from "../asking";
 import { EditList } from "../EditList";
 import { ListPage } from "../ListPage";
+import lists from "../lists/Lists.module.css";
 import { countText, has } from "../lists/rules";
 import { cultures } from "../preferences/languages";
 import { RecordPanel } from "../RecordPanel";
@@ -152,7 +153,7 @@ export function Translations() {
         </>
       }
     >
-      <div className={styles.line}>
+      <div className={lists.sieve}>
         <PickField
           label="Language"
           value={culture}
