@@ -22,7 +22,7 @@ const key = () => ({ idempotencyKey: crypto.randomUUID(), background: true });
 export function useHold(
   ClaimNum: number,
   { isWanted, onTaken }: { isWanted: boolean; onTaken: () => void },
-): { hold: Hold; take: () => void; release: () => Promise<unknown> } {
+): { hold: Hold; take: () => void; release: (asked: Holder) => Promise<unknown> } {
   // The name by which others read it. All pages of one person at one computer share a hold.
   const ComputerName = `Web, ${currentSession()?.Workstation.Name ?? "a browser"}`;
   const [hold, setHold] = useState<Hold>({ is: "open" });
@@ -103,9 +103,12 @@ export function useHold(
     hold,
     /** Edit now: the claim is read anew, as the other one may have changed it. */
     take: () => void take().then((isMine) => isMine && taken.current()),
-    release: async () => {
-      if (now.current.is !== "theirs") return;
-      await ask("releaseClaimEditLock", { Path: { ClaimNum } }, { idempotencyKey: crypto.randomUUID() });
+    /** `asked`: whose hold the question was about. Another one's, taken since, stays. */
+    release: async (asked: Holder) => {
+      const { data } = await ask("getClaimEditLock", { Path: { ClaimNum } });
+      if (data.Holder && data.Holder.LockNum !== asked.LockNum) return setHold({ is: "theirs", holder: data.Holder });
+      if (data.Holder)
+        await ask("releaseClaimEditLock", { Path: { ClaimNum } }, { idempotencyKey: crypto.randomUUID() });
       await take().then((isMine) => isMine && taken.current());
     },
   };

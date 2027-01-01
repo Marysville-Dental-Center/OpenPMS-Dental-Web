@@ -117,7 +117,7 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   if (path.endsWith("EditLock")) {
     holds.push(path.slice("/claims/14/".length));
     const Holder = holder && {
-      LockNum: 3,
+      LockNum: holder === "Dr. Example" ? 3 : 4,
       UserNum: 9,
       UserName: holder,
       ComputerName: "FRONT-2",
@@ -791,6 +791,19 @@ test("a claim that somebody else has open is only shown, until they close it", a
   cleanup();
   await waitFor(() => expect(holds.at(-1)).toBe("GiveBackEditLock"));
   vi.useRealTimers();
+});
+
+test("Release is for the one that the question named: who has taken the claim since keeps it", async () => {
+  granted = [...all, "SecurityAdmin"];
+  holder = "Dr. Example";
+  open();
+  await list();
+  fireEvent.click(await screen.findByRole("button", { name: "Release" }));
+  const dialog = await screen.findByRole("dialog", { name: "Take the claim from Dr. Example?" });
+  holder = "Pat Model";
+  fireEvent.click(within(dialog).getByRole("button", { name: "Release" }));
+  await screen.findByText(/^Pat Model has this claim open/);
+  expect(holds).not.toContain("ReleaseEditLock");
 });
 
 test("who may not change the claim keeps nobody else from it", async () => {

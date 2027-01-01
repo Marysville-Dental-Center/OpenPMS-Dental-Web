@@ -12,6 +12,7 @@ import { useUnsaved } from "../../../app/panel";
 import { isCancelled } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
 import { isInDoubt } from "../../../app/saving";
+import { isSameVersion } from "../../../app/version";
 import { Bar } from "../../../ui/Bar";
 import { type Blocked, Button, blockedText } from "../../../ui/Button";
 import { Card, PageHead } from "../../../ui/Card";
@@ -243,6 +244,15 @@ export function PlanForm({
     const text = `The charge of ${currency(due)} on ${day} is deleted. The payments to come take its amount, so the plan lasts longer.`;
     if (!(await ask({ title: "Delete this charge?", text, yes: "Delete", isDanger: true }))) return;
     await during("other", async () => {
+      try {
+        if (WholeETag && !isSameVersion(await saves.versionOf(PayPlanNum), WholeETag)) {
+          saves.reread();
+          const changed = "Someone else changed this plan while the question stood here. No charge was deleted.";
+          return setMessage({ texts: [changed], isDoubt: false });
+        }
+      } catch (error) {
+        return failed(error);
+      }
       const gone = await saves.removeCharges(PayPlanChargeNums);
       if (!gone.ok) return failed(gone.error);
       if (gone.data.NotDeleted.length > 0)

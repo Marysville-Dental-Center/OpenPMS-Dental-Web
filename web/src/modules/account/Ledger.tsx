@@ -60,6 +60,8 @@ export interface LedgerProps {
   /** Add Adjustment, for these. */
   onAdjust: (entries: readonly Entry[]) => void;
   onRefund: (entries: readonly Entry[]) => void;
+  /** Service Date View Window; nothing until its page is there. */
+  onServiceWindow: (() => void) | undefined;
 }
 
 export function Ledger({
@@ -75,6 +77,7 @@ export function Ledger({
   dates,
   onAdjust,
   onRefund,
+  onServiceWindow,
   hasBreakdown,
   onBreakdown,
   ClaimNum,
@@ -158,6 +161,7 @@ export function Ledger({
     const chosenEntries = some.flatMap(({ entry }) => entry ?? []);
     return asMenu(entryActions(chosenEntries, lists), missing, {
       "service-date-view": onServiceDates,
+      "service-date-window": onServiceWindow,
       // Of several procedures it is Add Multiple, which isn't here yet.
       "add-adjustment": chosenEntries.length > 1 ? undefined : () => onAdjust(chosenEntries),
       refund: () => onRefund(chosenEntries),

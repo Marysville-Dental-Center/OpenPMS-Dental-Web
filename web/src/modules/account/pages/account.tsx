@@ -8,6 +8,7 @@ import { ApiError } from "../../../api/client";
 import type { PageProps } from "../../../app/built";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
+import { isBuilt } from "../../../app/places";
 import { troubleOf } from "../../../app/problems";
 import { permissionName } from "../../../app/rights";
 import { SelectPatient } from "../../../app/SelectPatient";
@@ -229,6 +230,10 @@ function Shown({
     "patient-plan": () => router.history.push(`/payment-plans/new?patient=${PatNum}`),
     "installment-plan": () => installment(),
   };
+  const serviceDates = `/patients/${PatNum}/service-dates${IsFamily ? "?family=1" : ""}`;
+  const serviceWindow = isBuilt("service-dates")
+    ? () => void window.open(serviceDates, "_blank", "noopener")
+    : undefined;
   const ofLedger = {
     entries: account.entries,
     forward: answer.BalanceForward,
@@ -241,6 +246,7 @@ function Shown({
     onlyPatNum: IsFamily ? null : PatNum,
     onAdjust: adjust,
     onRefund: payment.refund,
+    onServiceWindow: serviceWindow,
     dates: <DateFilter from={view.from} to={view.to} onChange={setDates} />,
   };
   return (
@@ -271,6 +277,7 @@ function Shown({
               limited: () => statements.limited(marked.current),
               "limited-custom": () => statements.custom(marked.current),
               "more-options": statements.make("more-options"),
+              "service-date-window": serviceWindow,
               "new-claim": make("New"),
               "claim-primary": make("Primary"),
               "claim-secondary": make("Secondary"),

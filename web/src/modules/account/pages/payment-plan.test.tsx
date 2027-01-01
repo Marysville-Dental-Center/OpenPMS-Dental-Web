@@ -306,6 +306,18 @@ test("a charge without a payment is deleted after a question", async () => {
   await waitFor(() => expect(sent[0]?.body).toEqual({ PayPlanChargeNums: [71] }));
 });
 
+test("a colleague changes the plan while the question stands: no charge is deleted", async () => {
+  window = storedPlan({ Splits: [] });
+  open();
+  await schedule();
+  await choose(/^More: 12\/20\/2026/, "Delete Charge");
+  await screen.findByRole("dialog");
+  window = { ...window, WholeETag: '"w2"' } as typeof window;
+  await answer("Delete");
+  await screen.findByText(/^Someone else changed this plan while the question stood here/);
+  expect(sent).toEqual([]);
+});
+
 test("Delete leads back to the account", async () => {
   window = storedPlan();
   const history = open();

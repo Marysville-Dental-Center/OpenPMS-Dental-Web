@@ -224,6 +224,15 @@ function Form({
     )
       return;
     await during(async () => {
+      // The API takes no version there, so the page compares: what is deleted is what the question was about.
+      if (!isSameVersion(await saves.versionOf(StatementNum), stored.ETag)) {
+        saves.reread();
+        setMessage({
+          text: "Someone else changed this statement while the question stood here. Nothing was deleted. Look at it, then delete it if it still can go.",
+          isDoubt: false,
+        });
+        return false;
+      }
       const gone = await saves.remove(StatementNum);
       if (!gone.ok) return failed(gone.error);
       if (gone.data.NotDeleted.length > 0) {

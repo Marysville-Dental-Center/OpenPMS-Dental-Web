@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../api/client";
 import type { Schemas } from "../../api/types";
 import { Frame } from "../../app/Frame";
+import type * as Places from "../../app/places";
 import { upright } from "../../app/useMedia";
 import { shortDate } from "../../ui/dates";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
@@ -28,6 +29,16 @@ const session = {
   Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
   Version: "0",
 };
+
+/** As if the page of the Service Date View Window were there. */
+const isThere = vi.hoisted(() => ({ window: false }));
+vi.mock("../../app/places", async (original) => {
+  const places = await original<typeof Places>();
+  return {
+    ...places,
+    isBuilt: (id: string) => (id === "service-dates" ? isThere.window : places.isBuilt(id)),
+  };
+});
 
 type Say = (status: number, body?: unknown) => Response;
 /** What the module's own request answers. */
@@ -323,6 +334,28 @@ test("there the account by date of service keeps what is still open in view, wit
   expect(heads).not.toContain("Prov");
   expect(heads).not.toContain("Patient");
   media.mockRestore();
+});
+
+test("Service Date View Window leads to its page once that is there, with the patient or the family as chosen here", async () => {
+  const opened = vi.spyOn(window, "open").mockReturnValue(null);
+  const entry = async () => {
+    await ledger();
+    fireEvent.click(screen.getByRole("button", { name: "More for Statement" }));
+    return screen.findByRole("menuitem", { name: /Service Date View Window/ });
+  };
+  open("/patients/912/account?family=1");
+  expect((await entry()).getAttribute("aria-disabled")).toBe("true");
+  cleanup();
+  isThere.window = true;
+  open("/patients/912/account?family=1");
+  fireEvent.click(await entry());
+  expect(opened.mock.calls[0]?.[0]).toBe("/patients/912/service-dates?family=1");
+  cleanup();
+  open("/patients/912/account");
+  fireEvent.click(await entry());
+  expect(opened.mock.calls[1]?.[0]).toBe("/patients/912/service-dates");
+  opened.mockRestore();
+  isThere.window = false;
 });
 
 test("notes keep their lines, whichever way these end", async () => {

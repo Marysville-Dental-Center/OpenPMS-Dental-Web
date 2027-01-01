@@ -75,11 +75,13 @@ const transaction = (more: object) => ({
   ...more,
 });
 
+let version: string;
+
 async function serve(address: string, { method = "GET", body, headers }: RequestInit = {}) {
   const say = (status: number, answer?: unknown) =>
     new Response(answer === undefined ? null : JSON.stringify(answer), {
       status,
-      headers: { "Content-Type": "application/json", ETag: '"x1"' },
+      headers: { "Content-Type": "application/json", ETag: version },
     });
   const url = new URL(address, "http://x");
   const path = url.pathname.replace("/api/v1", "");
@@ -131,6 +133,7 @@ class Stream extends EventTarget {
 }
 
 beforeEach(() => {
+  version = '"x1"';
   granted = ["AccountModule", "PaymentCreate"];
   programs = [{ ProgramNum: 1, ProgName: "PayConnect", Enabled: true }];
   cards = [
@@ -252,6 +255,16 @@ test("a card that is deleted: what the card company keeps is said before", async
   await inDialog("Delete");
   await waitFor(() => expect(names()).toEqual(["DELETE /creditcards/8"]));
   expect(sent[0]?.etag).toBe('"x1"');
+});
+
+test("a colleague changes the card while the question stands: the delete goes with the version that was asked about", async () => {
+  open();
+  await choose(/^More for •••• 0177/, "Delete");
+  await screen.findByRole("dialog");
+  version = '"x2"';
+  refusals["DELETE /creditcards/8"] = [{ status: 412, code: "changed" }];
+  await inDialog("Delete");
+  await waitFor(() => expect(sent).toMatchObject([{ name: "DELETE /creditcards/8", etag: '"x1"' }]));
 });
 
 test("the card company is asked first; when nobody can tell, a person decides", async () => {

@@ -3,6 +3,7 @@
 // is afterwards. None is sent again by itself; one whose answer was lost is in doubt, and the page says so.
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { ask } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { useSaveAsking } from "../../../app/questions";
 import { screensNow, useSave } from "../../../app/saving";
@@ -35,6 +36,9 @@ export function usePlanSaves() {
         then(await takeOff({ Path: { PayPlanNum }, Body: { PayPlanLinkNums } }, options(etag))),
       remove: (PayPlanNum: number, etag: string) =>
         remove({ Path: { PayPlanNum } }, { ...options(etag), deletes: screensNow(memory, ["getPayPlanEdit"]) }),
+      /** For what the API takes without a version. */
+      versionOf: async (PayPlanNum: number): Promise<string | null> =>
+        (await ask("getPayPlanEdit", { Path: { PayPlanNum } })).data.WholeETag,
       removeCharges: async (PayPlanChargeNums: readonly number[]) =>
         then(await removeCharges({ Body: { PayPlanChargeNums: [...PayPlanChargeNums] } }, options())),
       /** What is due by today and not charged yet, when the plan is opened. */

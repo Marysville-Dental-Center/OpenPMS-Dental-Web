@@ -311,6 +311,17 @@ test("an e-mail that may have gone keeps its statement; one that can't go takes 
   }
 });
 
+test("a colleague changes the statement while the question stands: it is not deleted", async () => {
+  show(<StatementPanel StatementNum={5} onClose={() => {}} />);
+  await screen.findByRole("button", { name: "Delete" });
+  press("Delete");
+  const dialog = await screen.findByRole("dialog", { name: "Delete this statement?" });
+  version = 2;
+  fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+  await screen.findByText(/^Someone else changed this statement while the question stood here\. Nothing was deleted/);
+  expect(names()).not.toContain("POST /statements/Delete");
+});
+
 test("one that is gone says so", async () => {
   isGone = true;
   show(<StatementPanel StatementNum={5} onClose={() => {}} />);

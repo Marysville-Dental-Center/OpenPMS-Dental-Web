@@ -43,12 +43,23 @@ export function ServiceDates({
   dates,
   onAdjust,
   onRefund,
+  onServiceWindow,
   hasDetails,
   onDetails,
   onLedger,
 }: Pick<
   LedgerProps,
-  "entries" | "forward" | "hasOlder" | "isOther" | "lists" | "people" | "about" | "dates" | "onAdjust" | "onRefund"
+  | "entries"
+  | "forward"
+  | "hasOlder"
+  | "isOther"
+  | "lists"
+  | "people"
+  | "about"
+  | "dates"
+  | "onAdjust"
+  | "onRefund"
+  | "onServiceWindow"
 > & {
   /** Nothing as long as the answer with them is on its way. */
   items: readonly ServiceItem[] | undefined;
@@ -101,6 +112,7 @@ export function ServiceDates({
     const chosenEntries = entryRowsOf(keys, rows, ledger).flatMap(({ entry }) => entry ?? []);
     return asMenu(entryActions(chosenEntries, lists, { isByServiceDate: true }), missing, {
       "service-date-view": onLedger,
+      "service-date-window": onServiceWindow,
       "add-adjustment": chosenEntries.length > 1 ? undefined : () => onAdjust(chosenEntries),
       refund: () => onRefund(chosenEntries),
     });

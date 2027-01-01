@@ -626,6 +626,7 @@ The address carries the view: `/patients/912/account?family=1&from=2027-01-01&to
 - **Auto Ortho and Ortho Cases** show for a patient who has something in them, when the practice uses them. For the others **... > Ortho** shows them.
 - **Dialog:** the questions of 2.3. A payment opens on [its own page](payment.md). **Panel beside the page:** adjustment, statement, installment plan, commlog; the page then divides itself by the room that is left.
   **Picker:** Select Procedure.
+- **Deleting** goes with the version that the question was asked about. Where the API takes none, for statements, a plan's charges and the release of a claim, the page compares before it sends.
 - **A note is saved when its field is left**, or with **Save**, and **Cancel** leaves it as it was. Before that the page reads what is stored: another text than the one that somebody began with is shown, and only **Save mine** puts one's own in its place. What is typed is kept as text until then ([design.md](../design.md#3-sign-in-and-sessions)). It never stands in the browser's storage.
 
 | Phase | What |
@@ -637,7 +638,7 @@ The address carries the view: `/patients/912/account?family=1&from=2027-01-01&to
 Until its phase a button stands in its place and says that it comes later.
 
 **Built:** all but the following. **Not here yet**, each says so where it stands: Insurance Payment Plan, Add Multiple, Edit Charge and Delete Charge of a payment plan,
-Service Date View Window, Get CareCredit Self-Service Link, the entries for attachments in the menu of a claim's row, and quick notes in the two notes.
+Service Date View Window (its entries open `/patients/912/service-dates` in a tab of its own as soon as that page is there), Get CareCredit Self-Service Link, the entries for attachments in the menu of a claim's row, and quick notes in the two notes.
 
 ## 7. Where each old function went
 

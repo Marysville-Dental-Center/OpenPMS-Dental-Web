@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Somebody else has the claim open: who, and how one gets it.
+
+import type { Schemas } from "../../../api/types";
 import { useTell } from "../../../app/notice";
 import { useRights } from "../../../app/rights";
 import { Bar } from "../../../ui/Bar";
@@ -22,7 +24,7 @@ export function HoldBar({
 }: {
   hold: Exclude<Hold, { is: "open" | "mine" }>;
   onTake: () => void;
-  onRelease: () => Promise<unknown>;
+  onRelease: (asked: Schemas["ClaimEditLockHolder"]) => Promise<unknown>;
 }) {
   const ask = useAsk();
   const tell = useTell();
@@ -50,7 +52,7 @@ export function HoldBar({
     });
     if (!isSure) return;
     try {
-      await onRelease();
+      await onRelease(hold.holder);
     } catch (error) {
       tell({ kind: "danger", text: wordsOf(error) });
     }

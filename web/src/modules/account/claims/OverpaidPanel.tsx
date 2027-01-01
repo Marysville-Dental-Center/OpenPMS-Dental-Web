@@ -72,6 +72,11 @@ function Form({ data, lists, onClose }: { data: Data; lists: Lists; onClose: () 
     setMessage(null);
     setSaving(true);
     try {
+      // Before what stands there now is looked at, so that whoever is faster after that look is heard too.
+      const versions = new Map<number, string | null>();
+      for (const { is, ClaimProcNum } of steps)
+        if (is === "delete")
+          versions.set(ClaimProcNum, (await askApi("getClaimProc", { Path: { ClaimProcNum } })).etag);
       const now = (await askApi("getClaimEdit", { Path: { ClaimNum: data.ClaimNum } })).data;
       const isOther = (one: Pending) => {
         const was = begun.current.get(one.of.ProcNum ?? 0);
@@ -90,7 +95,7 @@ function Form({ data, lists, onClose }: { data: Data; lists: Lists; onClose: () 
       for (const step of steps) {
         const Path = { ClaimProcNum: step.ClaimProcNum };
         if (step.is === "delete") {
-          const { etag } = await askApi("getClaimProc", { Path });
+          const etag = versions.get(step.ClaimProcNum);
           const gone = await remove({ Path, Query: { Context } }, { ...(etag && { etag }), ...screens() });
           if (!gone.ok) return failed(gone.error);
         } else {

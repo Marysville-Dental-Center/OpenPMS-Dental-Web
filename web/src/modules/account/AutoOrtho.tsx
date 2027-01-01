@@ -37,6 +37,7 @@ export function AutoOrtho({ answer, lists }: { answer: Schemas["AccountModule"];
   const today = useToday();
   const { missing } = useRights();
   const rows = useMemo(() => autoOrthoRows(answer, lists, today), [answer, lists, today]);
+  const version = answer.ETags?.find((one) => one.Resource === "patientnotes" && one.Key === PatNum)?.ETag;
   const treatment = () =>
     void open(<TreatmentPanel PatNum={PatNum} lists={lists} onClose={close} />, { name: `ortho info ${PatNum}` });
   const setDefault = async (saving: Promise<AnySaved | { ok: false; error: unknown }>, done: string) => {
@@ -46,13 +47,13 @@ export function AutoOrtho({ answer, lists }: { answer: Schemas["AccountModule"];
   const doing = {
     "placement-default": () =>
       void setDefault(
-        saves.noteNow(PatNum, { DateOrthoPlacementOverride: null }),
+        saves.noteNow(PatNum, { DateOrthoPlacementOverride: null }, version),
         "The day of the first ortho procedure counts.",
       ),
     "placement-override": treatment,
     "months-default": () =>
       void setDefault(
-        saves.noteNow(PatNum, { OrthoMonthsTreatOverride: defaultMonths(lists) }),
+        saves.noteNow(PatNum, { OrthoMonthsTreatOverride: defaultMonths(lists) }, version),
         `The treatment takes ${defaultMonths(lists)} months.`,
       ),
     "months-override": treatment,

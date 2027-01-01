@@ -22,11 +22,11 @@ export function useAutoOrthoSaves() {
     };
     return {
       note,
-      /** Default, which asks for nothing: whatever stands there now. */
-      noteNow: async (PatNum: number, Body: Operations["updatePatientNote"]["Body"]) => {
+      /** Default, which takes away what stands there: `shown` is the version that the account shows. */
+      noteNow: async (PatNum: number, Body: Operations["updatePatientNote"]["Body"], shown: string | undefined) => {
         try {
-          const { etag } = await ask("getPatientNote", { Path: { PatNum } });
-          return await note(PatNum, Body, etag ?? undefined);
+          const etag = shown ?? (await ask("getPatientNote", { Path: { PatNum } })).etag ?? undefined;
+          return await note(PatNum, Body, etag);
         } catch (error) {
           return { ok: false as const, error };
         }

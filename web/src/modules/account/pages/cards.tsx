@@ -160,6 +160,8 @@ function Shown({
         });
         return false;
       }
+      // The card that the question is about, and not what it is once somebody has answered.
+      const etag = known ?? (await etagOf(card));
       const isSure = await ask({
         title: "Delete this credit card?",
         text: [
@@ -172,7 +174,6 @@ function Shown({
         isDanger: true,
       });
       if (!isSure) return false;
-      const etag = known ?? (await etagOf(card));
       const done = () => {
         tell({ kind: "done", text: "The card was deleted." });
         return true;
@@ -214,13 +215,14 @@ function Shown({
         onSelect={(to) => {
           close();
           void doing(async () => {
+            const etag = await etagOf(card);
             const isSure = await ask({
               title: "Move this credit card?",
               text: `${cardText(card)} goes to patient ${to}. It can't be charged for ${who || "this patient"} any more.`,
               yes: "Move",
             });
             if (!isSure) return false;
-            const moved = await saves.move(card.CreditCardNum, to, await etagOf(card));
+            const moved = await saves.move(card.CreditCardNum, to, etag);
             if (moved.ok) tell({ kind: "done", text: "Credit card moved successfully." });
             return moved.ok || failed(moved.error);
           });
