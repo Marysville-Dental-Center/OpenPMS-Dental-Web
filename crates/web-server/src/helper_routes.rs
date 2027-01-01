@@ -3,8 +3,9 @@
 
 use crate::helper_hub::{Do, Hub, Limits, Now, ToPage};
 use crate::helper_pairing::Book;
+use crate::listen::Certified;
 use axum::{
-    Router,
+    Extension, Router,
     body::Body,
     extract::{
         Path, State, WebSocketUpgrade,
@@ -70,8 +71,6 @@ struct Inside {
 pub struct Meeting<A> {
     inside: Mutex<Inside>,
     around: A,
-    /// The SHA-256 of this server's certificate, which each helper signs for.
-    certificate: [u8; 32],
     book: PathBuf,
     began: Instant,
 }
@@ -103,10 +102,10 @@ fn random() -> [u8; 32] {
 
 impl<A: Around> Meeting<A> {
     /// Has to be called inside tokio, as the clock begins to run.
-    pub fn new(around: A, certificate: [u8; 32], book: PathBuf, limits: Limits) -> io::Result<Arc<Self>> {
+    pub fn new(around: A, book: PathBuf, limits: Limits) -> io::Result<Arc<Self>> {
         let hub = Hub::new(read_book(&book)?, limits, random);
         let inside = Mutex::new(Inside { hub, out: HashMap::new(), files: HashMap::new() });
-        let meeting = Arc::new(Self { inside, around, certificate, book, began: Instant::now() });
+        let meeting = Arc::new(Self { inside, around, book, began: Instant::now() });
         let weak = Arc::downgrade(&meeting);
         tokio::spawn(async move {
             let mut clock = interval(Duration::from_secs(1));
@@ -196,10 +195,11 @@ impl<A: Around> Meeting<A> {
         files.retain(|key, (ticket, _)| hub.asks(*key, ticket));
     }
 
-    fn connected(self: &Arc<Self>) -> (u64, Receiver<Out>) {
+    /// The SHA-256 is that of the certificate this connection was made to, which the helper signs for.
+    fn connected(self: &Arc<Self>, certificate: [u8; 32]) -> (u64, Receiver<Out>) {
         let (out, messages) = mpsc::channel(WAITING);
         let mut inside = self.inside();
-        let (connection, todo) = inside.hub.connected(self.certificate, self.now());
+        let (connection, todo) = inside.hub.connected(certificate, self.now());
         inside.out.insert(connection, out);
         self.act(&mut inside, todo);
         (connection, messages)
@@ -226,12 +226,17 @@ impl<A: Around> Meeting<A> {
     }
 }
 
-async fn connect<A: Around>(State(meeting): State<Arc<Meeting<A>>>, upgrade: WebSocketUpgrade) -> Response {
-    upgrade.max_message_size(MAX_MESSAGE).max_frame_size(MAX_MESSAGE).on_upgrade(|socket| serve(meeting, socket))
+/// Without HTTPS there is no [`Certified`], and no connection.
+async fn connect<A: Around>(
+    State(meeting): State<Arc<Meeting<A>>>,
+    Extension(Certified(certificate)): Extension<Certified>,
+    upgrade: WebSocketUpgrade,
+) -> Response {
+    upgrade.max_message_size(MAX_MESSAGE).max_frame_size(MAX_MESSAGE).on_upgrade(move |socket| serve(meeting, certificate, socket))
 }
 
-async fn serve<A: Around>(meeting: Arc<Meeting<A>>, mut socket: WebSocket) {
-    let (connection, mut out) = meeting.connected();
+async fn serve<A: Around>(meeting: Arc<Meeting<A>>, certificate: [u8; 32], mut socket: WebSocket) {
+    let (connection, mut out) = meeting.connected(certificate);
     loop {
         tokio::select! {
             out = out.recv() => {

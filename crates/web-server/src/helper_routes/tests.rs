@@ -3,7 +3,7 @@
 use super::*;
 use crate::helper_hub::Wanted;
 use crate::helper_pairing::Known;
-use axum::serve::Listener;
+use crate::listen::{self, Certificate};
 use helper::{
     link::{self, Action, Link, Signer},
     net::{Command, Server, run},
@@ -14,8 +14,8 @@ use ring::{
     rand::SystemRandom,
     signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, KeyPair},
 };
-use rustls::{ClientConfig, RootCertStore, ServerConfig, pki_types::PrivateKeyDer};
-use std::{net::SocketAddr, sync::atomic::AtomicUsize};
+use rustls::{ClientConfig, RootCertStore};
+use std::{future::pending, sync::atomic::AtomicUsize};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpSocket, TcpStream},
@@ -25,7 +25,6 @@ use tokio::{
     },
     time::sleep,
 };
-use tokio_rustls::{TlsAcceptor, server::TlsStream};
 
 const SECOND: Duration = Duration::from_secs(1);
 
@@ -105,26 +104,6 @@ impl Around for Made {
     }
 }
 
-struct Tls(TcpListener, TlsAcceptor);
-
-impl Listener for Tls {
-    type Io = TlsStream<TcpStream>;
-    type Addr = SocketAddr;
-
-    async fn accept(&mut self) -> (Self::Io, Self::Addr) {
-        loop {
-            let Ok((stream, from)) = self.0.accept().await else { continue };
-            // One that never says anything would hold up the others; the real server takes them side by side.
-            if let Ok(Ok(stream)) = timeout(SECOND / 2, self.1.accept(stream)).await {
-                return (stream, from);
-            }
-        }
-    }
-    fn local_addr(&self) -> io::Result<Self::Addr> {
-        self.0.local_addr()
-    }
-}
-
 /// What goes through the line between helper and server: everything, nothing though it stands, or it is cut.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Line {
@@ -155,6 +134,9 @@ struct World {
     made: Made,
     line: watch::Sender<Line>,
     server: Server,
+    certificate: Arc<Certificate>,
+    /// The one that comes after it.
+    second: Own,
     dir: PathBuf,
 }
 
@@ -164,29 +146,45 @@ impl Drop for World {
     }
 }
 
+/// A certificate for "localhost" and its key.
+struct Own(rcgen::CertifiedKey<rcgen::KeyPair>);
+
+impl Own {
+    fn new() -> Self {
+        Self(rcgen::generate_simple_self_signed(vec!["localhost".into()]).expect("a certificate"))
+    }
+
+    fn write(&self, dir: &FilePath) -> [PathBuf; 2] {
+        let files = [dir.join("certificate.pem"), dir.join("key.pem")];
+        fs::write(&files[0], self.0.cert.pem()).expect("the test's own folder");
+        fs::write(&files[1], self.0.signing_key.serialize_pem()).expect("the test's own folder");
+        files
+    }
+}
+
+/// A helper on a computer that trusts these.
+fn trusting(all: &[&Own]) -> Arc<ClientConfig> {
+    let mut trusted = RootCertStore::empty();
+    for own in all {
+        trusted.add(own.0.cert.der().clone()).expect("a certificate");
+    }
+    let config = ClientConfig::builder_with_provider(api_client::provider()).with_safe_default_protocol_versions().expect("TLS 1.3");
+    Arc::new(config.with_root_certificates(trusted).with_no_client_auth())
+}
+
 impl World {
     async fn new() -> Self {
-        let made = rcgen::generate_simple_self_signed(vec!["localhost".into()]).expect("a certificate");
-        let (certificate, key) = (made.cert.der().clone(), PrivateKeyDer::Pkcs8(made.signing_key.serialize_der().into()));
-        #[expect(deprecated, reason = "as in api-client: one library for the mathematics in all parts")]
-        let way = Arc::new(rustls::crypto::ring::default_provider());
-        let here = ServerConfig::builder_with_provider(Arc::clone(&way)).with_safe_default_protocol_versions().expect("TLS 1.3");
-        let here = here.with_no_client_auth().with_single_cert(vec![certificate.clone()], key).expect("the key fits");
-        let mut trusted = RootCertStore::empty();
-        trusted.add(certificate.clone()).expect("a certificate");
-        let there = ClientConfig::builder_with_provider(way).with_safe_default_protocol_versions().expect("TLS 1.3");
-        let there = there.with_root_certificates(trusted).with_no_client_auth();
-
         let dir = std::env::temp_dir().join(format!("helper-routes-{}", random()[..8].iter().map(|b| format!("{b:02x}")).collect::<String>()));
         fs::create_dir(&dir).expect("a folder of the test's own");
-        let mut hash = [0; 32];
-        hash.copy_from_slice(digest(&SHA256, &certificate).as_ref());
+        let (first, second) = (Own::new(), Own::new());
+        let [chain, private] = first.write(&dir);
+        let certificate = Certificate::read(chain, private).expect("they fit together");
         let made = Made { answers: Arc::new(watch::Sender::new(true)), ..Made::default() };
-        let meeting = Meeting::new(made.clone(), hash, dir.join("helpers.json"), short().0).expect("no pairings yet");
+        let meeting = Meeting::new(made.clone(), dir.join("helpers.json"), short().0).expect("no pairings yet");
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
         let behind = listener.local_addr().expect("an address");
         let routes = meeting.routes();
-        tokio::spawn(async move { axum::serve(Tls(listener, TlsAcceptor::from(Arc::new(here))), routes).await });
+        tokio::spawn(listen::serve(listener, routes, Some(Arc::clone(&certificate)), pending()));
 
         let (line, seen) = watch::channel(Line::Whole);
         let front = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
@@ -199,7 +197,7 @@ impl World {
                 tokio::spawn(carry(c, b, seen.clone()));
             }
         });
-        Self { meeting, made, line, server: Server { host: "localhost".into(), port, tls: Arc::new(there) }, dir }
+        Self { meeting, made, line, server: Server { host: "localhost".into(), port, tls: trusting(&[&first, &second]) }, certificate, second, dir }
     }
 
     /// A helper that is paired, and a browser beside it with the mark "mark".
@@ -529,4 +527,20 @@ fn a_file_of_pairings_that_cant_be_read_is_never_written_over() {
     write_book(&path, &book).expect("written");
     assert_eq!(read_book(&path).expect("whole"), book);
     fs::remove_dir_all(&dir).expect("removed");
+}
+
+#[tokio::test]
+async fn a_helper_comes_back_after_the_certificate_was_renewed_without_a_restart() {
+    let (world, key) = (World::new().await, Pair::new());
+    let number = world.paired(&key);
+    let mut helper = Runs::new(&world.server, &key, Some(number));
+    helper.up().await;
+    world.second.write(&world.dir);
+    world.certificate.look();
+    world.line.send_replace(Line::Cut);
+    world.line.send_replace(Line::Whole);
+    helper.up().await;
+    // And it is the new one that is shown now.
+    let only_new = Server { tls: trusting(&[&world.second]), ..world.server.clone() };
+    Runs::new(&only_new, &key, Some(number)).up().await;
 }

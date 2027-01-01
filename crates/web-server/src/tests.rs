@@ -2,7 +2,9 @@
 //! The whole server against a made-up API.
 
 use crate::{
-    App, routes,
+    App, door,
+    helper_hub::Do,
+    routes,
     sign_in::{Shown, Tickets, Ways},
 };
 use api_client::{Api, Issued, Limits, SignInUser};
@@ -15,6 +17,11 @@ use axum::{
     routing::{any, get, post},
 };
 use futures_util::StreamExt;
+use helper_protocol::{FromHelper, FromServer, proof_of_key};
+use ring::{
+    rand::SystemRandom,
+    signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, KeyPair},
+};
 use serde_json::{Value, json};
 use std::{
     net::SocketAddr,
@@ -40,6 +47,8 @@ struct Asked {
     attempts: Attempts,
     /// Sessions that were opened: the user, and how they were checked.
     opened: Opened,
+    /// The user may set up computers.
+    may_set_up: bool,
 }
 
 type Attempts = Vec<(String, bool)>;
@@ -143,6 +152,11 @@ fn ways() -> Ways {
     }
 }
 
+async fn me(State(made): State<Made>) -> Json<Value> {
+    let may = made.lock().expect("no test panics while it holds this").may_set_up;
+    Json(json!({ "Permissions": [{ "PermType": "ImageCreate" }, { "PermType": if may { "Setup" } else { "ChartModule" } }] }))
+}
+
 /// Takes a file and says how long it was.
 async fn file(State(made): State<Made>, headers: HeaderMap, content: Body) -> Response {
     if made.lock().expect("no test panics while it holds this").stale {
@@ -153,6 +167,8 @@ async fn file(State(made): State<Made>, headers: HeaderMap, content: Body) -> Re
 }
 
 struct Trial {
+    /// The door for helpers; only its own test has one.
+    door: Router,
     app: Arc<App>,
     made: Made,
     cookie: String,
@@ -169,6 +185,7 @@ async fn signed_in() -> Trial {
         .route("/api/v1/auth/directory/Users", post(directory_users))
         .route("/api/v1/auth/directory/Attempts", post(directory_attempt))
         .route("/api/v1/auth/sessions", post(open_session))
+        .route("/api/v1/auth/me", get(me))
         .route("/api/v1/documents/Files", post(file))
         .route("/api/v1/events", get(|| async { ([(header::CONTENT_TYPE, "text/event-stream")], EVENTS) }))
         .fallback(any(anything))
@@ -181,7 +198,14 @@ async fn signed_in() -> Trial {
     let issued: Issued = serde_json::from_value(tokens(0)).expect("as the API writes it");
     let user = SignInUser { user_num: 3, user_name: "Front Desk".into() };
     let session = app.sessions.add(crate::sessions::Session::new(user, "192.0.2.7".into(), &issued), &app.api);
-    Trial { cookie: format!("other=1; __Host-session={}", session.cookie()), session: session.id.clone(), csrf: session.csrf.clone(), app, made }
+    Trial {
+        door: Router::new(),
+        cookie: format!("other=1; __Host-session={}", session.cookie()),
+        session: session.id.clone(),
+        csrf: session.csrf.clone(),
+        app,
+        made,
+    }
 }
 
 impl Trial {
@@ -203,7 +227,7 @@ impl Trial {
     async fn send(&self, mut request: Request<Body>, change: impl FnOnce(&mut HeaderMap)) -> Response {
         change(request.headers_mut());
         request.extensions_mut().insert(ConnectInfo(SocketAddr::from(([192, 0, 2, 9], 5000))));
-        routes(&self.app).oneshot(request).await.expect("an answer")
+        routes(&self.app, self.door.clone()).oneshot(request).await.expect("an answer")
     }
 
     fn requests(&self) -> Vec<(String, String, String, Vec<String>)> {
@@ -348,7 +372,7 @@ async fn too_much_is_refused_and_the_rest_is_the_page() {
     ] {
         request.headers_mut().insert(name, value.parse().expect("a value"));
     }
-    assert_eq!(code(routes(&trial.app).oneshot(request).await.expect("an answer")).await, is(413, "too_large"));
+    assert_eq!(code(routes(&trial.app, Router::new()).oneshot(request).await.expect("an answer")).await, is(413, "too_large"));
     let health = trial.ask(Method::GET, "/healthz", |headers| drop(headers.insert("host", "127.0.0.1".parse().expect("a value")))).await;
     assert_eq!(health.status(), StatusCode::OK);
     assert_eq!(trial.ask(Method::POST, "/patients/912/account", |_| ()).await.status(), StatusCode::METHOD_NOT_ALLOWED);
@@ -447,7 +471,7 @@ impl Trial {
             .extension(ConnectInfo(SocketAddr::from(([192, 0, 2, 9], 5000))))
             .body(Body::from(typed.to_string()))
             .expect("a valid request");
-        routes(&self.app).oneshot(request).await.expect("an answer")
+        routes(&self.app, self.door.clone()).oneshot(request).await.expect("an answer")
     }
 
     /// The browser asks for a sign-in with the Windows account, and shows this.
@@ -577,7 +601,7 @@ async fn over_http_2_the_name_stands_in_the_address() {
     for (name, status) in [("pms.example.com", StatusCode::OK), ("evil.example.net", StatusCode::MISDIRECTED_REQUEST)] {
         let request =
             Request::get(format!("https://{name}/app/session")).header("cookie", &trial.cookie).body(Body::empty()).expect("a valid request");
-        assert_eq!(routes(&trial.app).oneshot(request).await.expect("an answer").status(), status, "{name}");
+        assert_eq!(routes(&trial.app, Router::new()).oneshot(request).await.expect("an answer").status(), status, "{name}");
     }
 }
 
@@ -603,4 +627,56 @@ async fn a_file_goes_through_whole_and_is_asked_for_again_when_the_token_was_too
     trial.made.lock().expect("no test panics while it holds this").stale = true;
     assert_eq!(code(trial.send(request(), |_| ()).await).await, is(503, "send_again"));
     assert_eq!(trial.send(request(), |_| ()).await.status(), StatusCode::OK, "there is a new token now");
+}
+
+#[tokio::test]
+async fn a_helper_is_paired_by_its_code_and_removed_by_who_may_set_up() {
+    let way = &ECDSA_P256_SHA256_FIXED_SIGNING;
+    let random = SystemRandom::new();
+    let key = EcdsaKeyPair::from_pkcs8(way, EcdsaKeyPair::generate_pkcs8(way, &random).expect("a key").as_ref(), &random).expect("the key");
+    let dir = std::env::temp_dir().join(format!("door-{}", crate::sessions::random::<8>()));
+    std::fs::create_dir(&dir).expect("a folder of the test's own");
+
+    let mut trial = signed_in().await;
+    let meeting = door::open(dir.join("helpers.json")).expect("no pairings yet");
+    trial.door = door::routes(&trial.app, &meeting);
+    // A helper shows its code.
+    let code_shown = meeting.with(|hub, now| {
+        let certificate = [7; 32];
+        let (connection, todo) = hub.connected(certificate, now);
+        let [Do::Say(_, FromServer::Hello { random: sent, .. })] = &todo[..] else { panic!("a greeting: {todo:?}") };
+        let public = key.public_key().as_ref().to_vec();
+        let signature = key.sign(&random, &proof_of_key(sent, &certificate, &public)).expect("signed").as_ref().to_vec();
+        let pair = FromHelper::Pair { versions: vec![1], program: "0.1.0".into(), computer: "ROOM-3".into(), key: public, signature };
+        let todo = hub.heard(connection, &pair.write(), now);
+        let [Do::Say(_, FromServer::Code { code, .. })] = &todo[..] else { panic!("a code: {todo:?}") };
+        (code.clone(), vec![])
+    });
+    let type_it = |code: &str| {
+        let request = Request::post("/app/helper/pair")
+            .header("host", "pms.example.com")
+            .header("cookie", &trial.cookie)
+            .header("sec-fetch-site", "same-origin")
+            .header("openpms-session", &trial.session)
+            .header("openpms-csrf", &trial.csrf)
+            .header("content-type", "application/json");
+        trial.send(request.body(Body::from(json!({ "Code": code }).to_string())).expect("a valid request"), |_| ())
+    };
+    assert_eq!(code(type_it(&code_shown).await).await, is(403, "permission_denied"));
+    trial.made.lock().expect("no test panics while it holds this").may_set_up = true;
+    assert_eq!(code(type_it("AAAAAAAA").await).await, is(422, "wrong_code"));
+    let answer = type_it(&code_shown).await;
+    let cookie = answer.headers()["set-cookie"].to_str().expect("text").to_owned();
+    assert!(cookie.starts_with("__Host-computer=") && cookie.contains("; Secure; HttpOnly; SameSite=Strict"), "{cookie}");
+    assert_eq!(content(answer).await, json!({ "Number": 1 }));
+
+    // Only the browser with the mark has a helper beside it.
+    let mark = cookie.split(';').next().expect("the cookie itself");
+    let both = format!("{}; {mark}", trial.cookie).parse::<axum::http::HeaderValue>().expect("a value");
+    let beside = async || content(trial.ask(Method::GET, "/app/helper", |headers| drop(headers.insert("cookie", both.clone()))).await).await;
+    assert_eq!(beside().await, json!({ "Helper": { "Number": 1, "Computer": "ROOM-3" } }));
+    assert_eq!(content(trial.ask(Method::GET, "/app/helper", |_| ()).await).await, json!({ "Helper": null }));
+    assert_eq!(trial.ask(Method::DELETE, "/app/helpers/1", |_| ()).await.status(), StatusCode::NO_CONTENT);
+    assert_eq!(beside().await, json!({ "Helper": null }));
+    std::fs::remove_dir_all(dir).expect("the test's own folder");
 }

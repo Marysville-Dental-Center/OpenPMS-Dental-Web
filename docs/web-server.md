@@ -127,6 +127,23 @@ Made by the web server from the file that `getDocumentFile` gives for the person
 - `SheetNum`, `SheetDefNum`, `PatNum` and `For` are passed on to `getDocumentFile`, where they say why somebody may see the image.
 - 415 `no_picture`: the file is none that can be shown. `getDocumentFile` still gives it. The API's own errors come through (`file_missing`, `store_unavailable`).
 
+## The helper beside a browser
+
+What it is: [helper.md](helper.md). Only in builds with the feature `helper`, until the page can use it; in others these addresses answer 404.
+
+| Request | With | Answer |
+|---|---|---|
+| `GET /app/helper` | | `{ "Helper": { "Number": 7, "Computer": "ROOM-3" } }`, or `null`: none was paired with this browser |
+| `POST /app/helper/pair` | `{ "Code": "ABCD2345" }`, as the helper's window shows it; small letters, spaces and hyphens don't matter | `{ "Number": 7 }`, and the browser's mark as a cookie that scripts can't read. 422 `wrong_code` |
+| `DELETE /app/helpers/{Number}` | | 204, also when there is no such helper |
+
+Pairing and removing need the permission `Setup`; the web server asks the API. Else 403 `permission_denied`.
+
+**Not built yet:** the list of all helpers, and taking X-rays. An image that a helper still holds stays there; the answer to it is "a person must look".
+
+Helpers themselves come to `/helper/...`, only with HTTPS. What they sign belongs to the certificate that their connection was made to, so a renewed certificate needs
+no restart and no new pairing.
+
 ## Live changes
 
 `GET /app/events?Session=<SessionId>`, a stream for `EventSource`, one for each browser window.
@@ -159,6 +176,7 @@ Everything is given in the environment. There is no settings file yet.
 | `OPENPMS_DIRECTORY_DOMAIN` | The domain's short name, as before the `\` in `EXAMPLE\anna` |
 | `OPENPMS_DIRECTORY_AUTHORITY` | File (PEM) of the authority that the directory's certificate comes from |
 | `OPENPMS_KERBEROS_REALM` | For the Windows account without typing: the domain as Kerberos writes it, `EXAMPLE.COM`. `KRB5_KTNAME` names the key table with the key of `HTTP/<first of OPENPMS_WEB_NAMES>`. Only in a program built with `--features kerberos` |
+| `OPENPMS_WEB_HELPERS` | Only in a program built with the feature `helper`: the file with the pairings of helpers, which the server writes. Without it no helper can come in. Needs HTTPS |
 
 **Against the API's trial server:** build the page (`npm run build` in `web`), then `cargo run -p web-server --features trial`. Only with `trial` can one sign in, by choosing one of the
 made-up users, without a password. Such a program says so when it starts, and is never given to anybody.

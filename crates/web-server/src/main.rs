@@ -4,11 +4,14 @@
 mod guard;
 mod listen;
 // Not in the program that is given out until the page and the helper can use it.
-#[cfg(test)]
+#[cfg(any(test, feature = "helper"))]
+mod door;
+#[cfg(any(test, feature = "helper"))]
+#[cfg_attr(not(test), expect(dead_code, reason = "no series is begun yet"))]
 mod helper_hub;
-#[cfg(test)]
+#[cfg(any(test, feature = "helper"))]
 mod helper_pairing;
-#[cfg(test)]
+#[cfg(any(test, feature = "helper"))]
 mod helper_routes;
 mod live;
 mod log;
@@ -53,14 +56,16 @@ impl App {
     }
 }
 
-fn routes(app: &Arc<App>) -> Router {
+/// `more` is the door for helpers, where there is one.
+fn routes(app: &Arc<App>, more: Router) -> Router {
     Router::new()
         .route("/healthz", get(|| async { "ok" }))
         .merge(own::routes())
         .route("/api/{*path}", any(pass_on::pass_on))
         .fallback_service(get(page::serve))
-        .layer(middleware::from_fn_with_state(Arc::clone(app), guard::around))
         .with_state(Arc::clone(app))
+        .merge(more)
+        .layer(middleware::from_fn_with_state(Arc::clone(app), guard::around))
 }
 
 #[tokio::main]
@@ -73,7 +78,14 @@ async fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
     if cfg!(feature = "trial") {
         println!("TEST BUILD: whoever opens the page can sign in as anybody. Only for the API's trial server.");
     }
-    listen::serve(listener, routes(&app), settings.https, stop(app)).await;
+    #[cfg(feature = "helper")]
+    let more = match settings.helpers {
+        Some(book) => door::routes(&app, &door::open(book)?),
+        None => Router::new(),
+    };
+    #[cfg(not(feature = "helper"))]
+    let more = Router::new();
+    listen::serve(listener, routes(&app, more), settings.https, stop(app)).await;
     Ok(())
 }
 

@@ -8,6 +8,7 @@ use hyper_util::{
     rt::{TokioExecutor, TokioIo, TokioTimer},
     server::conn::auto,
 };
+use ring::digest::{SHA256, digest};
 use rustls::{
     ServerConfig,
     pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject},
@@ -72,11 +73,19 @@ impl Drop for Place {
     }
 }
 
+/// The SHA-256 of the certificate that this connection was made to; each of its requests has it. A helper signs for the one it was shown, and that may be
+/// another than the one that is in use now.
+#[derive(Clone, Copy)]
+#[cfg_attr(not(any(test, feature = "helper")), expect(dead_code, reason = "only helpers ask for it"))]
+pub struct Certified(pub [u8; 32]);
+
+type Loaded = (Arc<ServerConfig>, Certified);
+
 /// The server's certificate, read again when its files change, so that a renewed one needs no restart.
 pub struct Certificate {
     chain: PathBuf,
     key: PathBuf,
-    now: RwLock<(Arc<ServerConfig>, [Option<SystemTime>; 2])>,
+    now: RwLock<(Loaded, [Option<SystemTime>; 2])>,
 }
 
 impl Certificate {
@@ -86,19 +95,19 @@ impl Certificate {
         Ok(Arc::new(Self { chain, key, now }))
     }
 
-    fn config(&self) -> Arc<ServerConfig> {
-        Arc::clone(&self.now.read().unwrap_or_else(PoisonError::into_inner).0)
+    fn loaded(&self) -> Loaded {
+        self.now.read().unwrap_or_else(PoisonError::into_inner).0.clone()
     }
 
     /// Takes changed files, if they fit together. Otherwise the old certificate stays, and the log says why.
-    fn look(&self) {
+    pub fn look(&self) {
         let changed = [changed(&self.chain), changed(&self.key)];
         if self.now.read().unwrap_or_else(PoisonError::into_inner).1 == changed {
             return;
         }
         match load(&self.chain, &self.key) {
-            Ok(config) => {
-                *self.now.write().unwrap_or_else(PoisonError::into_inner) = (config, changed);
+            Ok(loaded) => {
+                *self.now.write().unwrap_or_else(PoisonError::into_inner) = (loaded, changed);
                 log::note("certificate", "a new one is in use");
             }
             Err(error) => log::note("certificate", &format!("the changed files can't be used: {error}")),
@@ -117,9 +126,11 @@ fn changed(file: &Path) -> Option<SystemTime> {
     fs::metadata(file).and_then(|about| about.modified()).ok()
 }
 
-fn load(chain: &Path, key: &Path) -> Result<Arc<ServerConfig>, Fault> {
+fn load(chain: &Path, key: &Path) -> Result<Loaded, Fault> {
     let named = |file: &Path, error: &dyn Error| format!("{}: {error}", file.display());
     let certificates = CertificateDer::pem_file_iter(chain).and_then(Iterator::collect::<Result<Vec<_>, _>>).map_err(|e| named(chain, &e))?;
+    let mut shown = [0; 32];
+    shown.copy_from_slice(digest(&SHA256, certificates.first().ok_or_else(|| format!("{}: no certificate in it", chain.display()))?).as_ref());
     let private = PrivateKeyDer::from_pem_file(key).map_err(|e| named(key, &e))?;
     let mut config = ServerConfig::builder_with_provider(api_client::provider())
         .with_safe_default_protocol_versions()?
@@ -127,7 +138,7 @@ fn load(chain: &Path, key: &Path) -> Result<Arc<ServerConfig>, Fault> {
         .with_single_cert(certificates, private)
         .map_err(|e| named(chain, &e))?;
     config.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
-    Ok(Arc::new(config))
+    Ok((Arc::new(config), Certified(shown)))
 }
 
 /// Answers until `stop` is done, then lets what has begun come to its end for some seconds.
@@ -165,11 +176,12 @@ pub async fn serve(listener: TcpListener, routes: Router, certificate: Option<Ar
         tokio::spawn(async move {
             let _place = place;
             match certificate {
-                None => answer(stream, from, false, routes, ending).await,
+                None => answer(stream, from, None, false, routes, ending).await,
                 Some(certificate) => {
-                    if let Ok(Ok(stream)) = timeout(HANDSHAKE, TlsAcceptor::from(certificate.config()).accept(stream)).await {
+                    let (config, shown) = certificate.loaded();
+                    if let Ok(Ok(stream)) = timeout(HANDSHAKE, TlsAcceptor::from(config).accept(stream)).await {
                         let is_http2 = stream.get_ref().1.alpn_protocol() == Some(b"h2");
-                        answer(stream, from, is_http2, routes, ending).await;
+                        answer(stream, from, Some(shown), is_http2, routes, ending).await;
                     }
                 }
             }
@@ -183,12 +195,16 @@ pub async fn serve(listener: TcpListener, routes: Router, certificate: Option<Ar
 async fn answer(
     stream: impl AsyncRead + AsyncWrite + Unpin + Send + 'static,
     from: SocketAddr,
+    shown: Option<Certified>,
     is_http2: bool,
     routes: Router,
     mut ending: watch::Receiver<bool>,
 ) {
     let service = service_fn(move |mut request: Request<Incoming>| {
         request.extensions_mut().insert(ConnectInfo(from));
+        if let Some(shown) = shown {
+            request.extensions_mut().insert(shown);
+        }
         routes.clone().call(request.map(Body::new))
     });
     let server = auto::Builder::new(TokioExecutor::new());

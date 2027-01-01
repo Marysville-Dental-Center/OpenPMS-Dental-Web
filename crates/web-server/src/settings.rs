@@ -19,6 +19,9 @@ pub struct Settings {
     pub names: Vec<String>,
     pub https: Option<Arc<Certificate>>,
     pub ways: Ways,
+    /// The file with the pairings of helpers. Without it none can come in.
+    #[cfg(feature = "helper")]
+    pub helpers: Option<PathBuf>,
     /// `https://name:port`
     pub api: String,
     pub authority: PathBuf,
@@ -50,7 +53,15 @@ impl Settings {
         let names: Vec<_> = names.split(',').map(|name| name.trim().to_ascii_lowercase()).collect();
         let host = names.first().and_then(|name| name.split(':').next()).unwrap_or_default();
         let ways = Ways { directory: directory()?, tickets: tickets(host)?, ..Ways::default() };
+        #[cfg(feature = "helper")]
+        let helpers = given("OPENPMS_WEB_HELPERS").map(PathBuf::from);
+        #[cfg(feature = "helper")]
+        if helpers.is_some() && https.is_none() {
+            return Err("OPENPMS_WEB_HELPERS needs HTTPS: a helper checks the server's certificate.".into());
+        }
         Ok(Self {
+            #[cfg(feature = "helper")]
+            helpers,
             listen,
             https,
             ways,

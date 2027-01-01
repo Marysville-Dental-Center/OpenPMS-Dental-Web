@@ -152,6 +152,25 @@ impl Api {
         self.json(Request::new(Full::default()), "/auth/signinscreen", None).await
     }
 
+    /// The names of the permissions that the user of this token has.
+    ///
+    /// # Errors
+    /// When the API can't be asked or says no.
+    pub async fn permissions(&self, token: &str) -> Result<Vec<String>, Failure> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "PascalCase")]
+        struct Me {
+            permissions: Vec<Permission>,
+        }
+        #[derive(Deserialize)]
+        #[serde(rename_all = "PascalCase")]
+        struct Permission {
+            perm_type: String,
+        }
+        let me: Me = self.json(Request::new(Full::default()), "/auth/me", Some(token)).await?;
+        Ok(me.permissions.into_iter().map(|one| one.perm_type).collect())
+    }
+
     /// The users that a Windows account belongs to. `account` is what was typed.
     ///
     /// # Errors

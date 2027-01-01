@@ -13,6 +13,8 @@ publish.workspace = true
 trial = []
 # Signing in with the browser's Kerberos ticket. Needs the system's Kerberos library to build: libkrb5-dev and clang.
 kerberos = ["windows-sign-in/kerberos"]
+# The door for the helpers that take X-rays (docs/helper.md). Until the page can use it.
+helper = []
 
 [lints]
 workspace = true
