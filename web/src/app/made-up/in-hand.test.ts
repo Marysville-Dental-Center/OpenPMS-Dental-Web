@@ -10,21 +10,23 @@ const list = [
 ]
   .map((line) => line.join("\t"))
   .join("\n");
-const Save = { Method: "POST", Address: "/treatplans/4/Sign" };
+const save = (number: number) => ({ Method: "POST", Address: `/treatplans/${number}/Sign` });
+const Saves = [save(4), save(6)];
 const Reads = ["/documents/7/File?Attachment=false"];
 
-test("only one save and reads of the page are handed over", () => {
-  expect(handOf({ Save, Reads }, list)).not.toBeNull();
+test("only saves and reads of the page are handed over", () => {
+  expect(handOf({ Saves, Reads }, list)).not.toBeNull();
   expect(handOf({ Reads }, list)).toBeNull();
+  expect(handOf({ Saves: [1, 2, 3, 4, 5, 6].map(save) }, list)).toBeNull();
   // A read in the place of the save, a save among the reads, and what the page doesn't know.
-  expect(handOf({ Save: { Method: "POST", Address: "/patients/Search" } }, list)).toBeNull();
-  expect(handOf({ Save, Reads: ["/treatplans/4/Sign"] }, list)).toBeNull();
-  expect(handOf({ Save, Reads: ["/nothing/4"] }, list)).toBeNull();
-  expect(handOf({ Save, Reads: Array<string>(21).fill("/documents/7/File") }, list)).toBeNull();
+  expect(handOf({ Saves: [save(4), { Method: "POST", Address: "/patients/Search" }] }, list)).toBeNull();
+  expect(handOf({ Saves, Reads: ["/treatplans/4/Sign"] }, list)).toBeNull();
+  expect(handOf({ Saves, Reads: ["/nothing/4"] }, list)).toBeNull();
+  expect(handOf({ Saves, Reads: Array<string>(21).fill("/documents/7/File") }, list)).toBeNull();
 });
 
 test("in hand it answers just these, and the way back", () => {
-  const hand = handOf({ Save, Reads }, list);
+  const hand = handOf({ Saves, Reads }, list);
   if (!hand) throw new Error("It wasn't handed over");
   const answers = (name: string, headers = {}) => isInHandsOf(hand, name, headers);
   expect(answers("POST /api/v1/treatplans/4/Sign")).toBe(true);
@@ -33,8 +35,9 @@ test("in hand it answers just these, and the way back", () => {
   expect(answers("POST /api/v1/treatplans/5/Sign")).toBe(false);
   expect(answers("GET /api/v1/documents/7/File?Attachment=false")).toBe(true);
   expect(answers("GET /api/v1/documents/7/File")).toBe(false);
-  expect(answers("POST /app/signout")).toBe(true);
-  for (const name of ["GET /app/events", "POST /app/active", "GET /app/signin/windows", "POST /app/hand"])
+  expect(answers("POST /api/v1/treatplans/6/Sign")).toBe(true);
+  for (const name of ["POST /app/signout", "POST /app/active"]) expect(answers(name)).toBe(true);
+  for (const name of ["GET /app/events", "GET /app/signin/windows", "POST /app/hand"])
     expect(answers(name)).toBe(false);
-  expect(isInHandsOf({ ...hand, save: null }, "POST /api/v1/treatplans/4/Sign", {})).toBe(false);
+  expect(isInHandsOf({ ...hand, saves: new Set<string>() }, "POST /api/v1/treatplans/4/Sign", {})).toBe(false);
 });

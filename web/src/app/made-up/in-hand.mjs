@@ -11,20 +11,22 @@ const always = new Set([
   "POST /app/signin",
   "POST /app/signin/trial",
   "POST /app/signout",
+  "POST /app/active",
 ]);
 
 /** `list` is the text of operations.tsv. Gives null for what isn't to be handed over. */
-export function handOf({ Save, Reads = [] }, list) {
+export function handOf({ Saves = [], Reads = [] }, list) {
   const operations = list
     .split(/\r?\n/)
     .map((line) => line.split("\t"))
     .filter((line) => line.length >= 4);
   const kindOf = (Method, Address) =>
     operations.find(([method, path]) => method === Method && pattern(path).test(Address.split("?")[0]))?.[3];
-  if (!Save || kindOf(Save.Method, Save.Address) !== "save" || Reads.length > 20) return null;
+  if (Saves.length < 1 || Saves.length > 5 || Reads.length > 20) return null;
+  if (Saves.some(({ Method, Address }) => kindOf(Method, Address) !== "save")) return null;
   if (Reads.some((address) => !kindOf("GET", address))) return null;
   return {
-    save: `${Save.Method} /api/v1${Save.Address}`,
+    saves: new Set(Saves.map(({ Method, Address }) => `${Method} /api/v1${Address}`)),
     reads: new Set(Reads.map((address) => `GET /api/v1${address}`)),
   };
 }
@@ -34,5 +36,5 @@ export function isInHandsOf(hand, name, headers) {
   if (always.has(name.split("?")[0]) || hand.reads.has(name)) return true;
   // For the patient alone: nothing of the staff's page comes with it, and nobody else signs.
   const isAlone = !["openpms-screen", "openpms-sign-as", "openpms-sign-as-2"].some((one) => headers[one]);
-  return name === hand.save && isAlone;
+  return hand.saves.has(name) && isAlone;
 }

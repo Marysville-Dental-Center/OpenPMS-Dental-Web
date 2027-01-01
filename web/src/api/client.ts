@@ -301,25 +301,30 @@ export type Named = {
   [N in keyof Operations]: { Operation: N } & Omit<Operations[N], "Answer" | "Body">;
 }[keyof Operations];
 
+/** So many saves the web server takes. */
+export const mostHanded = 5;
+export type HandedSaves = readonly [Named, ...Named[]];
+
 /**
- * A patient gets it, for this one save and these reads (docs/web-server.md). Once this is done the web server answers nothing else any more, and
- * the session never is an ordinary one again: somebody of the staff signs in. When it throws, nothing was handed over.
+ * A patient gets it, for one of these saves and for these reads (docs/web-server.md): the first save that is done closes the others, and one in
+ * doubt leaves only itself open. Once this is done the web server answers nothing else any more, and the session never is an ordinary one again:
+ * somebody of the staff signs in. When it throws, nothing was handed over.
  */
-export async function handOver(save: Named, reads: readonly Named[] = []): Promise<void> {
+export async function handOver(saves: HandedSaves, reads: readonly Named[] = []): Promise<void> {
   const before = session;
   const of = ({ Operation, ...inputs }: Named) => {
     const address = (addressOf as (name: keyof Operations, inputs: object) => string)(Operation, inputs);
     return { Method: PATHS[Operation][0], Address: address };
   };
   const api = ({ Method, Address }: ReturnType<typeof of>) => ({ Method, Address: Address.slice("/api/v1".length) });
-  const [Save, Reads] = [of(save), reads.map(of)];
+  const [Saves, Reads] = [saves.map(of), reads.map(of)];
   const now = await own<Session>(
     "POST",
     "hand",
-    { Save: api(Save), Reads: Reads.map((one) => api(one).Address) },
+    { Saves: Saves.map(api), Reads: Reads.map((one) => api(one).Address) },
     before?.CsrfToken,
   );
-  handed = new Set([Save, ...Reads].map(({ Method, Address }) => `${Method} ${Address}`));
+  handed = new Set([...Saves, ...Reads].map(({ Method, Address }) => `${Method} ${Address}`));
   // The stream may have said it already. Somebody who signed in meanwhile stays.
   if (session?.SessionId === before?.SessionId) setSession(now);
 }
@@ -330,9 +335,7 @@ export async function signOut(): Promise<void> {
 }
 
 /** Somebody typed, clicked or touched. The caller sends it at most once a minute. */
-export const stillActive = async (): Promise<void> => {
-  if (!session?.InHand) await own("POST", "active", undefined, session?.CsrfToken);
-};
+export const stillActive = (): Promise<void> => own("POST", "active", undefined, session?.CsrfToken);
 
 /** Why somebody may see an image that isn't the chart's own, as `getDocumentFile` describes it. */
 export type ImageReason = Omit<NonNullable<Operations["getDocumentFile"]["Query"]>, "Attachment">;

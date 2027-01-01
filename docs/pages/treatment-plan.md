@@ -600,10 +600,14 @@ Address: `/treatment-plans/5522/sign`, the place `treatment-sign`. `?copy=1` sho
 | Save, `Ctrl+S` | Both boxes in one save, with the version that was read and the patient's sum as it was shown |
 
 - **On this screen** the patient signs with the mouse, a pen or a finger. Nothing has to be handed over for it.
-- **Hand to patient** is for a tablet: the patient sees the plan in plain words, what it costs them, what else was offered, and the place to sign. It is open only where
-  the web server holds the session meanwhile. The patient signs the plan that the staff has opened; to choose another one they give the tablet back.
+- **Hand to patient** is for a tablet: the patient sees the plans in plain words, what each costs them, and the place to sign. It is open only where
+  the web server holds the session meanwhile. The staff says before among which plans the patient chooses: at first all
+  saved ones that are neither signed nor declined, the opened one first, five at most. Another choice clears what was drawn. That the signature says no to the other
+  offers stands above the box.
 - **A signature belongs to what was shown.** If the plan's rows, amounts or note change while somebody signs, what was drawn is taken away, and the page says so.
-- **After a refusal** in the patient's hands nothing is sent again: the patient is asked to give the tablet back, and the staff reads why.
+- **After a refusal** in the patient's hands nothing is sent again: the patient is asked to give the tablet back, and the staff reads why. Only when nobody knows whether
+  it was signed, the patient can send just the same once more.
+- **After 30 minutes** at the latest it ends. Five minutes before, a line says so.
 
 **Key:** `Ctrl+S` saves the signatures.
 

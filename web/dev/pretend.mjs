@@ -321,8 +321,8 @@ const server = createServer(async (request, answer) => {
     const number = /^GET \/patients\/(\d+)$/.exec(asked.name)?.[1];
     if (number) made ??= { body: last["GET /patients/{}"](Number(number)) };
     if (!made) throw refuse(404, "operation_not_allowed", "Not on the list");
-    // Once, and then not again.
-    if (session?.hand?.save === name) session.hand.save = null;
+    // One of them and once: the first that is done closes all.
+    if (session?.hand?.saves.has(name)) session.hand.saves.clear();
     const headers = { ...(made.etag && { ETag: made.etag }), ...made.headers };
     for (const [header, value] of Object.entries(headers)) answer.setHeader(header, value);
     if (made.bytes !== undefined) {

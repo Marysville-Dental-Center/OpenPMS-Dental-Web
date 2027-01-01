@@ -160,7 +160,8 @@
   background: var(--accent-subtle);
 }
 
-.optionList input {
+.optionList input,
+.option input {
   flex: none;
   width: var(--icon);
   height: var(--icon);
@@ -186,16 +187,6 @@
   color: var(--text-secondary);
 }
 
-.others {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.others h2 {
-  margin: 0;
-  font-size: var(--text-large);
-}
-
 .options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
@@ -215,6 +206,24 @@
 
 .own {
   border: 2px solid var(--accent);
+}
+
+.pick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control);
+  cursor: pointer;
+}
+
+.pick strong {
+  font-size: var(--text-large);
+}
+
+.offers {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
 }
 
 .option dl {

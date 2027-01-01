@@ -107,10 +107,12 @@ export function OptionList({
           <span>
             <strong>{headingOf({ plan })}</strong>
             <small>
-              {`${at === 0 ? "This one. " : ""}${rows.length === 1 ? "1 procedure" : `${rows.length} procedures`}`}
+              {plan.IsRowsLeftOut
+                ? "Open it to see its procedures"
+                : `${at === 0 ? "This one. " : ""}${rows.length === 1 ? "1 procedure" : `${rows.length} procedures`}`}
             </small>
           </span>
-          <strong>{`$${showMoney(estimate.patient)}`}</strong>
+          {!plan.IsRowsLeftOut && <strong>{`$${showMoney(estimate.patient)}`}</strong>}
         </label>
       ))}
     </fieldset>

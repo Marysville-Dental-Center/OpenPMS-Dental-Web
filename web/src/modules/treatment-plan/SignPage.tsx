@@ -3,7 +3,7 @@
 // or the tablet goes to the patient.
 import { useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { Answer } from "../../api/client";
+import type { Answer, HandedSaves, Named } from "../../api/client";
 import type { Operations } from "../../api/types";
 import { useAddress } from "../../app/address";
 import type { PageProps } from "../../app/built";
@@ -31,6 +31,7 @@ import { estimateOf, payerOf } from "./estimate";
 import { HandedPlan, headingOf, type Option } from "./HandedPlan";
 import { KeptCopy } from "./KeptCopy";
 import type { Lists } from "./lists";
+import { canBeOffered, type Offered, OfferForm } from "./OfferForm";
 import { PlanSheet } from "./PlanSheet";
 import { dayOf } from "./plans";
 import { gone, Read, Trouble } from "./Read";
@@ -39,7 +40,7 @@ import { rowsOf, sumOf } from "./rows";
 import styles from "./Sign.module.css";
 import { BoxCard, OptionList } from "./SignBoxes";
 import { timeOf } from "./scheduled";
-import type { NotDone } from "./sending";
+import { type NotDone, versionOf } from "./sending";
 import {
   type BoxDraft,
   choiceNote,
@@ -127,6 +128,11 @@ const signedAbout = (isSigned: boolean, name: string | undefined, moment: string
   if (!isSigned) return undefined;
   const when = moment ? ` on ${shortDate(dayOf(moment))} at ${timeOf(moment)}` : "";
   return `Signed${name ? ` by ${name}` : ""}${when}`;
+};
+
+const savesOf = ([own, ...others]: Offered): HandedSaves => {
+  const save = ({ plan: { TreatPlanNum } }: Option): Named => ({ Operation: "signTreatPlan", Path: { TreatPlanNum } });
+  return [save(own), ...others.map(save)];
 };
 
 const unsigned = { strokes: [], isElectronic: false };
@@ -247,19 +253,31 @@ function Sign({
 
   // ---- In the patient's hands ----
 
-  const [isHanded, setHanded] = useState(false);
-  const [after, setAfter] = useState<ReturnType<typeof signedLines> | null>(null);
-  const signHanded: Parameters<typeof HandedPlan>[0]["onSign"] = async ({ strokes, name }) => {
-    const Patient = { ...emptyBox(stored.SignatureText), strokes, ...(name && { name }) };
-    const Practice = emptyBox(stored.SignaturePracticeText);
-    const signed = signBody(stored, own.estimate.patient, { Patient, Practice }, ClinicNum);
-    const done = await sign(TreatPlanNum, signed ?? {}, { etag: read.etag });
-    if (done.is === "done") setAfter(done.data);
+  const [isAsking, setAsking] = useState(false);
+  /** What the patient has to choose from. Null: nobody has it. */
+  const [offered, setOffered] = useState<Offered | null>(null);
+  const [after, setAfter] = useState<(ReturnType<typeof signedLines> & { number: number; heading: string }) | null>(
+    null,
+  );
+  const signHanded: Parameters<typeof HandedPlan>[0]["onSign"] = async (option, { strokes, name }) => {
+    const number = option.plan.TreatPlanNum;
+    const isOpened = number === TreatPlanNum;
+    // Another option has no signature yet, and so no words beside one.
+    const before: Partial<Stored> = isOpened ? stored : {};
+    const Patient = { ...emptyBox(before.SignatureText), strokes, ...(name && { name }) };
+    const Practice = emptyBox(before.SignaturePracticeText);
+    const signed = signBody(before, option.estimate.patient, { Patient, Practice }, ClinicNum);
+    const etag = isOpened ? read.etag : versionOf(screen, "treatplans", number);
+    const done = await sign(number, signed ?? {}, { etag });
+    if (done.is === "done") {
+      setAfter({ ...done.data, number, heading: headingOf(option) });
+      setTrouble(null);
+    }
     // Nobody of the staff saw it: it stands on the page when they are back.
     else setTrouble(done);
     return done;
   };
-  const onBack = useCallback(() => setHanded(false), []);
+  const onBack = useCallback(() => setOffered(null), []);
   const handBlocked = plan.IsSignedByPatient
     ? { why: "The patient has signed this plan." }
     : rules.Patient.isForProviders
@@ -287,7 +305,10 @@ function Sign({
         actions={
           <>
             {isOpen && !right && (
-              <Button {...handBlocked} onPress={() => setHanded(true)}>
+              <Button
+                {...handBlocked}
+                onPress={() => (canBeOffered(options).length > 1 ? setAsking(true) : setOffered([own]))}
+              >
                 Hand to patient
               </Button>
             )}
@@ -305,7 +326,16 @@ function Sign({
         <Link to={back}>{patient}</Link>
       </PageHead>
       {after && (
-        <Bar kind={after.kind} onClose={() => setAfter(null)}>
+        <Bar
+          kind={after.kind}
+          onClose={() => setAfter(null)}
+          actions={
+            after.number !== TreatPlanNum && (
+              <Button onPress={() => router.history.push(`/treatment-plans/${after.number}/sign`)}>Show it</Button>
+            )
+          }
+        >
+          {after.number !== TreatPlanNum && <p>{`The patient chose ${after.heading}.`}</p>}
           {after.lines.map((line) => (
             <p key={line}>{line}</p>
           ))}
@@ -357,17 +387,28 @@ function Sign({
           )}
         </div>
       )}
-      {isHanded && (
+      {isAsking && (
+        <OfferForm
+          options={options}
+          onHand={(next) => {
+            setAsking(false);
+            setOffered(next);
+          }}
+          onClose={() => setAsking(false)}
+        />
+      )}
+      {offered && (
         <InHand
-          title="Your treatment plan"
+          title={offered.length > 1 ? "Which treatment do you choose?" : "Your treatment plan"}
           practice={lists.practiceTitle}
           about={`${patient} · ${shortDate(reading.today)}`}
-          save={{ Operation: "signTreatPlan", Path: { TreatPlanNum } }}
+          saves={savesOf(offered)}
           isDone={after !== null}
           onBack={onBack}
         >
           <HandedPlan
-            options={options}
+            options={offered}
+            declinesOthers={options.length > 1}
             label={rules.Patient.label}
             hasName={rules.Patient.hasName}
             onSign={signHanded}

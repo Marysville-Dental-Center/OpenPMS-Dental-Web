@@ -102,7 +102,8 @@ export function SessionGate({ children }: { children: ReactNode }) {
   /** What the web server says counts as much as what this browser knows. */
   const isOfPatient = hand === "here" || hand === "elsewhere" || (isHeld && hand === null);
   const isCovered = owner !== null && (!isMine || (isOfPatient && hand !== "here"));
-  useSigns(isMine && !isOfPatient);
+  // Whoever touches it, a patient too.
+  useSigns(isMine && !isCovered);
 
   // Somebody may have signed in meanwhile in another tab.
   useEffect(() => {

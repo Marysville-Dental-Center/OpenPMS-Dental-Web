@@ -48,13 +48,13 @@ let canHandOver = true;
 /** The session: with the staff, with the patient, or ended. */
 let held: "no" | "yes" | "ended" = "no";
 let lists = listsAnswer(layout, [], boxes());
-let onSign: () => Reply = () => [200, { DeclinedTreatPlanNums: [], ChangedTreatPlanNums: [] }];
+let onSign: () => Reply | "lost" = () => [200, { DeclinedTreatPlanNums: [], ChangedTreatPlanNums: [] }];
 
 const row = (number: number, PatAmt: number, Descript: string) =>
   savedAnswer(number, { FeeAmt: 200, PatAmt, Descript });
 const no = (status: number, code: string): Reply => [status, { type: "", title: "", status, code }];
 
-function answer({ method, address }: Asked): Reply {
+function answer({ method, address }: Asked): Reply | "lost" {
   const [path = ""] = address.split("?");
   if (path === "/app/signin" && method === "GET") return [200, { Ways: ["Form"], IsNameTyped: true, Users: [] }];
   if (path === "/app/signin") {
@@ -67,7 +67,7 @@ function answer({ method, address }: Asked): Reply {
   }
   if (held === "ended") return no(401, "not_signed_in");
   if (path === "/app/session") return [200, { ...session, CanHandOver: canHandOver, InHand: held === "yes" }];
-  if (held === "yes" && !(method === "POST" && path === "/api/v1/treatplans/4/Sign")) return no(403, "in_hand");
+  if (held === "yes" && !(method === "POST" && path.endsWith("/Sign"))) return no(403, "in_hand");
   if (path === "/app/hand") {
     held = "yes";
     return [200, { ...session, CanHandOver: true, InHand: true }];
@@ -83,7 +83,14 @@ function answer({ method, address }: Asked): Reply {
     return [
       200,
       {
-        ...screenAnswer(912, { TreatPlans: plans }),
+        ...screenAnswer(912, {
+          TreatPlans: plans,
+          ETags: plans.map((one) => ({
+            Resource: "treatplans",
+            Key: one.TreatPlanNum,
+            ETag: `"p${one.TreatPlanNum}"`,
+          })),
+        }),
         Patient: { PatNum: 912, LName: "Demo", FName: "Ines", PatStatus: "Patient" },
       },
     ];
@@ -126,7 +133,9 @@ beforeEach(() => {
     asked.push(one);
     if (/documents\/\d+\/File/.test(address))
       return new Response("%PDF-1.4 made up", { headers: { "Content-Type": "application/pdf" } });
-    const [status, body] = answer(one);
+    const reply = answer(one);
+    if (reply === "lost") throw new TypeError("no answer");
+    const [status, body] = reply;
     return new Response(body === undefined ? null : JSON.stringify(body), {
       status,
       headers: { "Content-Type": "application/json", ETag: '"v1"' },
@@ -236,36 +245,84 @@ test("a refusal says why, and nothing is lost of what was drawn", async () => {
   expect(location.pathname).toBe("/treatment-plans/4/sign");
 });
 
+const choice = "Which treatment do you choose?";
 const hand = async () => {
   await open();
   press("Hand to patient");
-  await screen.findByRole("heading", { name: "Your treatment plan" });
+  press("Hand over");
+  await screen.findByRole("heading", { name: choice });
 };
+const saves = (...numbers: number[]) => ({
+  Saves: numbers.map((one) => ({ Method: "POST", Address: `/treatplans/${one}/Sign` })),
+  Reads: [],
+});
+const handed = () => asked.find(({ address }) => address === "/app/hand")?.body;
+const pick = (name: RegExp) => fireEvent.click(screen.getByRole("radio", { name }));
 
-test("in the patient's hands: one plan to sign, the others to compare, and the session ends with the signature", async () => {
+test("the patient chooses between the options and signs the one chosen, with its own version", async () => {
+  onSign = () => [200, { DeclinedTreatPlanNums: [4], ChangedTreatPlanNums: [] }];
+  plans = plans.map((one) => ({ ...one, Note: `Note of ${one.Heading}` }));
   await hand();
-  expect(asked.find(({ address }) => address === "/app/hand")?.body).toEqual({
-    Save: { Method: "POST", Address: "/treatplans/4/Sign" },
-    Reads: [],
-  });
+  expect(handed()).toEqual(saves(4, 5));
   const dialog = within(screen.getByRole("dialog"));
   expect(dialog.getByRole("region", { name: "Crown on 14" }).textContent).toContain("You pay$80.00");
-  expect(dialog.getByRole("region", { name: "Filling on 14" })).toBeTruthy();
-  expect(dialog.getByText(/the other is marked as declined. To choose another one, give this back/)).toBeTruthy();
+  expect(dialog.getByText(/When you sign, we note that you don't want our other offers/)).toBeTruthy();
+  expect(dialog.getByText("Note of Crown on 14")).toBeTruthy();
   await expectNoAxeFaults();
+  draw("Patient sign here");
+  // What was signed was signed for the other one.
+  pick(/Filling on 14/);
+  expect(dialog.getByText(/^For: Filling on 14, \$30.00/)).toBeTruthy();
+  expect(dialog.getByText("Note of Filling on 14")).toBeTruthy();
+  expect(screen.getByRole("button", { name: /^Sign/ }).getAttribute("aria-disabled")).toBe("true");
   const before = asked.length;
   draw("Patient sign here");
   press("Sign");
   await screen.findByText(giveBack);
-  // The signature, the end of the session, and what the sign-in asks. Nothing else went out.
+  // The signature, the end of the session, and what the sign-in asks. Nothing else went out but that somebody is there.
   const since = asked.slice(before).map(({ method, address }) => `${method} ${address}`);
-  expect(since).toEqual(["POST /api/v1/treatplans/4/Sign", "POST /app/signout", "GET /app/signin"]);
-  expect(signs()[0]?.headers.get("Openpms-Screen")).toBeNull();
-  expect(signs()[0]?.headers.get("Openpms-Sign-As")).toBeNull();
-  expect(signs()[0]?.body).toEqual({ Patient: strokes, ExpectedPatAmt: 80, ClinicNum: 0 });
+  expect(since.filter((one) => one !== "POST /app/active")).toEqual([
+    "POST /api/v1/treatplans/5/Sign",
+    "POST /app/signout",
+    "GET /app/signin",
+  ]);
+  const { headers, body } = signs()[0] as Asked;
+  expect(headers.get("If-Match")).toBe('"p5"');
+  expect(headers.get("Openpms-Screen")).toBeNull();
+  expect(headers.get("Openpms-Sign-As")).toBeNull();
+  expect(body).toEqual({ Patient: strokes, ExpectedPatAmt: 30, ClinicNum: 0 });
   await signIn();
-  await screen.findByText(/Declined: Filling on 14/);
-  expect(screen.getByRole("heading", { level: 1, name: "Sign TP" })).toBeTruthy();
+  await screen.findByText("The patient chose Filling on 14.");
+  press("Show it");
+  await waitFor(() => expect(location.pathname).toBe("/treatment-plans/5/sign"));
+});
+
+test("the staff says among which plans: five at most, the open one always", async () => {
+  plans = [4, 5, 6, 7, 8, 9].map((number) =>
+    planAnswer(number, "Saved", `Plan ${number}`, { SavedRows: [row(number * 10, number, "Sample crown")] }),
+  );
+  await open();
+  press("Hand to patient");
+  const box = (number: number) =>
+    screen.getByRole("checkbox", { name: new RegExp(`Plan ${number}`) }) as HTMLInputElement;
+  expect([4, 5, 6, 7, 8, 9].map((number) => box(number).checked)).toEqual([true, true, true, true, true, false]);
+  expect([box(4).disabled, box(9).disabled]).toEqual([true, true]);
+  await expectNoAxeFaults();
+  for (const number of [5, 6, 7]) fireEvent.click(box(number));
+  fireEvent.click(box(9));
+  press("Hand over");
+  await screen.findByRole("heading", { name: choice });
+  expect(handed()).toEqual(saves(4, 8, 9));
+});
+
+test("one plan alone is handed over at once", async () => {
+  plans = plans.slice(0, 1);
+  await open();
+  press("Hand to patient");
+  await screen.findByRole("heading", { name: "Your treatment plan" });
+  expect(handed()).toEqual(saves(4));
+  expect(screen.queryByRole("radio")).toBeNull();
+  expect(screen.queryByText(/our other offers/)).toBeNull();
 });
 
 test("a refusal in the patient's hands: give it back, and nothing is sent again", async () => {
@@ -282,6 +339,24 @@ test("a refusal in the patient's hands: give it back, and nothing is sent again"
   await signIn();
   // The staff reads what it was.
   await waitFor(() => expect(within(screen.getByRole("main")).getByRole("alert")).toBeTruthy());
+});
+
+test("when nobody knows whether it was signed, just the same can be sent once more, and nothing else", async () => {
+  onSign = () => "lost";
+  await hand();
+  draw("Patient sign here");
+  press("Sign");
+  await screen.findByText(/We don't know whether your signature was saved. Press Sign once more/);
+  expect(signs()).toHaveLength(1);
+  const other = screen.getByRole("radio", { name: /Filling on 14/ }) as HTMLInputElement;
+  expect(other.disabled).toBe(true);
+  expect((within(screen.getByRole("dialog")).getByRole("textbox") as HTMLInputElement).readOnly).toBe(true);
+  onSign = () => [200, { DeclinedTreatPlanNums: [5], ChangedTreatPlanNums: [] }];
+  press("Sign");
+  await screen.findByText(giveBack);
+  const [first, second] = signs();
+  expect(second?.headers.get("Idempotency-Key")).toBe(first?.headers.get("Idempotency-Key"));
+  expect(second?.body).toEqual(first?.body);
 });
 
 test("a signed plan shows the copy that was kept, and the audit trail has it", async () => {

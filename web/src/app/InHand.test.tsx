@@ -4,7 +4,7 @@ import { createRootRoute, createRoute, createRouter, Outlet, RouterProvider } fr
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { ask, currentSession, setSession, stillActive } from "../api/client";
+import { ask, currentSession, setSession } from "../api/client";
 import { AskProvider, useAsk } from "../ui/Dialog";
 import { useKeys } from "../ui/keys";
 import { expectNoAxeFaults } from "../ui/testing";
@@ -103,7 +103,10 @@ function Plan() {
           title="Your treatment plan"
           practice="Example Dental Practice"
           about="Demo, Ines"
-          save={{ Operation: "signTreatPlan", Path: { TreatPlanNum: 4 } }}
+          saves={[
+            { Operation: "signTreatPlan", Path: { TreatPlanNum: 4 } },
+            { Operation: "signTreatPlan", Path: { TreatPlanNum: 6 } },
+          ]}
           reads={[{ Operation: "getDocumentFile", Path: { DocNum: 7 } }]}
           isDone={isDone}
           onBack={() => setHanded(false)}
@@ -198,7 +201,32 @@ test("nothing shows before the web server holds it", async () => {
   await act(async () => go());
   await screen.findByRole("heading", { name: "Your treatment plan" });
   expect(staff()).toBeNull();
-  expect(bodies).toEqual([{ Save: { Method: "POST", Address: "/treatplans/4/Sign" }, Reads: ["/documents/7/File"] }]);
+  expect(bodies).toEqual([
+    {
+      Saves: [4, 6].map((one) => ({ Method: "POST", Address: `/treatplans/${one}/Sign` })),
+      Reads: ["/documents/7/File"],
+    },
+  ]);
+});
+
+test("a touch keeps it awake; after 25 minutes it says so, and after 30 it goes back to the staff", async () => {
+  await hand();
+  fireEvent.keyDown(document.body, { key: "a" });
+  await waitFor(() => expect(asked).toContain("POST /app/active"));
+  const began = Date.now();
+  const clock = vi.spyOn(Date, "now");
+  const after = (minutes: number) => {
+    clock.mockReturnValue(began + minutes * 60_000);
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  };
+  after(24);
+  expect(screen.queryByText(/Please finish within five minutes/)).toBeNull();
+  after(26);
+  expect(screen.getByText(/Please finish within five minutes/)).toBeTruthy();
+  after(31);
+  clock.mockRestore();
+  await screen.findByText(words);
+  expect(asked).toContain("POST /app/signout");
 });
 
 test("when the web server says no, nothing is handed over and the staff reads why", async () => {
@@ -224,7 +252,6 @@ test("what the page asks by itself rests so long, and is answered when the staff
   // A save doesn't wait: it would come when nobody thinks of it any more.
   const other = ask("signTreatPlan", { Path: { TreatPlanNum: 5 }, Body: {} } as never, { idempotencyKey: "k" });
   await expect(other).rejects.toMatchObject({ code: "in_hand" });
-  await stillActive();
   expect(asked).toEqual(["POST /api/v1/treatplans/5/Sign"]);
   expect(screen.getByRole("heading", { name: "Your treatment plan" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Give back" }));

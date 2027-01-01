@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // "Hand to patient" and "Give back": as long as this is there, the browser shows what is in it and nothing else of Open PMS, in no tab. The
-// way back is a sign-in of the staff. The web server holds the session meanwhile: it answers the one save that the
-// patient is to do and the reads that were named with it, and nothing else. All that a page reads by itself rests so long (api/client.ts).
+// way back is a sign-in of the staff. The web server holds the session meanwhile: it answers one of the saves
+// that the patient may do and the reads that were named with them, and nothing else. All that a page reads by itself rests so long (api/client.ts).
 import { useBlocker } from "@tanstack/react-router";
 import { type ReactNode, type Ref, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ApiError, handOver, type Named, readSession, type Session } from "../api/client";
+import { ApiError, type HandedSaves, handOver, type Named, readSession, type Session } from "../api/client";
+import { Bar } from "../ui/Bar";
 import { type Blocked, Button } from "../ui/Button";
 import { type KeyBinding, useKeys } from "../ui/keys";
 import { asking, take, useHand } from "./hand";
@@ -16,6 +17,11 @@ import { useSession } from "./session";
 
 const noKeys: readonly KeyBinding[] = [];
 
+/** The web server ends it then, whatever is done with it. */
+const longest = 30 * 60_000;
+/** So long before that the patient reads it. */
+const warned = 5 * 60_000;
+
 export interface HandFrameProps {
   /** What it is, for those who hear the page: "Your treatment plan". */
   title: string;
@@ -24,6 +30,8 @@ export interface HandFrameProps {
   about?: string | undefined;
   onBack: () => void;
   children: ReactNode;
+  /** One friendly line above everything. */
+  notice?: string | undefined;
 }
 
 /** How it looks. By itself it holds nobody. */
@@ -33,6 +41,7 @@ export function HandFrame({
   about,
   onBack,
   children,
+  notice,
   box,
 }: HandFrameProps & { box?: Ref<HTMLDialogElement> }) {
   const id = useId();
@@ -52,6 +61,7 @@ export function HandFrame({
         </Button>
       </header>
       <div className={styles.body}>
+        <div role="status">{notice && <Bar kind="info">{notice}</Bar>}</div>
         <h1 id={id}>{title}</h1>
         {children}
       </div>
@@ -83,7 +93,7 @@ export function InHand(props: InHandProps) {
     const stop = asking();
     // Asked once, also where React looks twice.
     asked.current ??= canHold
-      ? handOver(last.current.save, last.current.reads)
+      ? handOver(last.current.saves, last.current.reads)
       : Promise.reject(new Error("The web server can't hold it."));
     asked.current.then(
       () => isHere && setHeld(true),
@@ -107,14 +117,38 @@ export function InHand(props: InHandProps) {
 }
 
 export interface InHandProps extends HandFrameProps {
-  /** What the patient may do, once: `{ Operation: "signTreatPlan", Path: { TreatPlanNum } }`. */
-  save: Named;
+  /** What the patient may do, one of these and once: `[{ Operation: "signTreatPlan", Path: { TreatPlanNum } }]`. Five at most (`mostHanded`). */
+  saves: HandedSaves;
   /** What the children read, just as they ask it: twenty at most. All else they show is given to them. */
   reads?: readonly Named[];
   isDone?: boolean;
 }
 
-function Held({ isDone = false, onBack, save: _, reads: __, ...frame }: InHandProps) {
+const lateWords = "Please finish within five minutes. If you need more time, our staff will gladly open this again.";
+
+/** True in the last minutes. By the clock and not by counting, as a tablet that sleeps counts nothing. */
+function useIsLate(onEnd: () => void): boolean {
+  const [isLate, setLate] = useState(false);
+  const end = useRef(onEnd);
+  end.current = onEnd;
+  useEffect(() => {
+    const began = Date.now();
+    const look = () => {
+      const gone = Date.now() - began;
+      setLate(gone >= longest - warned);
+      if (gone >= longest) end.current();
+    };
+    const timer = setInterval(look, 5_000);
+    document.addEventListener("visibilitychange", look);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", look);
+    };
+  }, []);
+  return isLate;
+}
+
+function Held({ isDone = false, onBack, saves: _, reads: __, ...frame }: InHandProps) {
   const { giveBack } = useSession();
   const box = useRef<HTMLDialogElement>(null);
   const isBack = useRef(false);
@@ -143,6 +177,7 @@ function Held({ isDone = false, onBack, save: _, reads: __, ...frame }: InHandPr
   useEffect(() => {
     if (isDone) back.current();
   }, [isDone]);
+  const isLate = useIsLate(() => back.current());
   // The session ended by itself, and somebody of the staff has signed in since, here or in another tab: nobody holds it any more.
   const hand = useHand();
   const wasHeld = useRef(false);
@@ -154,5 +189,8 @@ function Held({ isDone = false, onBack, save: _, reads: __, ...frame }: InHandPr
     }
   }, [hand, onBack]);
   // Beside the page and not in it: all of the page is hidden meanwhile, also what may come up over it.
-  return createPortal(<HandFrame {...frame} box={box} onBack={() => back.current()} />, document.body);
+  return createPortal(
+    <HandFrame {...frame} notice={isLate ? lateWords : undefined} box={box} onBack={() => back.current()} />,
+    document.body,
+  );
 }
