@@ -1,0 +1,44 @@
+Open PMS - Dental for the web
+=============================
+
+Copyright (C) 2026 and later years, Open PMS - Dental contributors.
+
+Licensed under the GNU Affero General Public License, version 3 or (at your
+option) any later version (AGPL-3.0-or-later). The full text is in LICENSE.
+
+Origin
+------
+This is the web app version of Open PMS - Dental
+(https://github.com/Marysville-Dental-Center/OpenPMS-Dental), a Windows
+program that is a fork of Open Dental (c) Open Dental Software, Inc. and
+contributors. It is not affiliated with or endorsed by Open Dental Software,
+Inc. "Open Dental" is a name of Open Dental Software, Inc. and is used here
+only to say where things come from.
+
+What is taken over from others
+------------------------------
+Nothing so far. The code of this repository is written for it. The documents
+name windows, menu entries and operations of Open PMS - Dental, to say what
+becomes of each.
+
+When code, tooth models or other files are taken over from Open PMS - Dental,
+they are named here, with their place and their license: Open Dental's part is
+under the GNU General Public License, version 2 or (at your option) any later
+version, and is used here under version 3; the fork's own part is under the
+GNU Affero General Public License, version 3 or later. Their copyright lines
+and license notices stay as they are.
+
+Third-party components
+----------------------
+Libraries keep their own licenses. Cargo.lock and web/package-lock.json name
+each with its version; deny.toml lists the licenses that are allowed for the
+Rust part. A release comes with the list of everything that is in it and the
+license texts.
+
+Use over a network
+------------------
+Who changes this program and lets others use it over a network must offer
+them the source of the changed version (section 13 of the license).
+
+This program comes with ABSOLUTELY NO WARRANTY, to the extent permitted by
+law. See sections 15 and 16 of LICENSE.
