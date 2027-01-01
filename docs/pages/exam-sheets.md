@@ -3,7 +3,8 @@
 **Address** `/patients/{PatNum}/exam-sheets` · **size** S · [parity.md](../parity.md#chart) · the window Exam Sheets (`FormExamSheets`), read at
 [OpenPMS-Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental) `08423b383`.
 
-**Status.** 2027-01-01. Built (`web/src/modules/forms/exams`), with its tests, against made-up answers; not yet tried with the API's trial server.
+**Status.** 2027-01-01. Built (`web/src/modules/forms/exams`), with its tests, and tried with the API's trial server: adding, a save
+without an answer, opening, deleting, the list and the preview in a second window, and a person without the permission.
 
 A patient's exams on sheets, under the tab Chart. They are no part of the list [Forms](patient-forms.md), as in the Windows app, and are filled, signed, printed and deleted on [the page of all forms](form-fill.md): there
 is no second way to fill a sheet.

@@ -11,7 +11,8 @@
 .both {
   display: grid;
   flex: 0 1 auto;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  /* All of the list shows, and the paper takes what is left. */
+  grid-template-columns: minmax(34rem, 1fr) minmax(0, 1fr);
   gap: var(--space-4);
   min-height: 0;
 }
