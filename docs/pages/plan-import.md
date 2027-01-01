@@ -67,7 +67,7 @@ Who was not imported stays in the list, so that it can be tried again. A second 
 
 | What | Why |
 |---|---|
-| No folder with its list of files, and no archive | One chooses the file |
+| No folder with its list of files (`Ins834ImportPath`), and no archive | One chooses the file |
 | The file is not written again without those who were imported | They leave the list on the page |
 | The question says how many | So that one sees it before |
 

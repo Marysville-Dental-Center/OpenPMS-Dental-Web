@@ -16,4 +16,5 @@ Name, addresses, defaults and bank of the practice: `FormPractice`. A page of se
 
 **Operations:** `listPreferences`, `savePreferences`. Right: `Setup`.
 
-Bank routing and address are only for Switzerland.
+**Left out:** the routing and the address of the bank (`BankRouting`, `BankAddress`), which the window shows in Switzerland only. Nothing reads them any more: they stood on an
+older printed statement, and today's comes from a layout of the practice.
