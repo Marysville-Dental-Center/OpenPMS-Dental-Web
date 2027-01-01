@@ -214,6 +214,47 @@
   outline-offset: -1px;
 }
 
+/* The lower edge, where one takes it to make it longer or shorter. */
+.edge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: min(6px, 30%);
+  cursor: ns-resize;
+}
+
+.pale {
+  opacity: 0.45;
+}
+
+/* What is held: where it would be. */
+.held {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--from) * var(--minute));
+  right: 0.5rem;
+  left: 0;
+  height: calc(var(--length) * var(--minute));
+  padding: 0 3px;
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--surface-raised) 75%, transparent);
+  color: var(--text);
+  font-weight: var(--bold);
+  pointer-events: none;
+}
+
+.move,
+.move * {
+  cursor: grabbing;
+}
+
+.length,
+.length * {
+  cursor: ns-resize;
+}
+
 .box:focus-visible {
   z-index: 1;
   outline: 3px solid var(--text);

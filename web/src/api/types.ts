@@ -134,6 +134,7 @@ export interface Operations {
   listUserodApptViews: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; UserNum?: number; ApptViewNum?: number }; Answer: Schemas["UserodApptViewList"] };
   listWorkflowPredeterminations: { Query: { PatNum: number; ProcNum?: Array<number> }; Answer: Schemas["WorkflowPredeterminationList"] };
   moveAppointment: { Path: { AptNum: number }; Body: { AptDateTime: string; Op: number; ProvNum?: number | null; ProvHyg?: number | null; Pattern?: string; DateTimeAskedToArrive?: string | null; Source?: "Schedule" | "Pinboard"; FitPlace?: boolean; Broken?: Schemas["AppointmentBroken"]; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
+  resizeAppointment: { Path: { AptNum: number }; Body: { Pattern: string }; Answer: Schemas["Appointment"] };
   saveAppointmentEdit: { Body: { AptNum?: number | null; Appointment: Schemas["AppointmentUpdate"]; ProcNums: Array<number>; InsPlan1?: number | null; InsPlan2?: number | null; LabCaseNums?: Array<number>; Broken?: Schemas["AppointmentBroken"]; Then?: "Stay" | "Unscheduled" | "Pinboard"; FitPlace?: boolean; FitFrom?: "Schedule" | "Chart"; IsDraft?: boolean; IsPinned?: boolean; IsNew?: boolean; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   searchPatients: { Body: Schemas["PatientSearch"]; Answer: Schemas["PatientSearchResult"] };
   setUserApptView: { Body: { ApptViewNum: number | null; ClinicNum?: number | null }; Answer: Schemas["UserodApptView"] };
@@ -157,6 +158,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listUserodApptViews: ["GET", "/userodapptviews"],
   listWorkflowPredeterminations: ["GET", "/workflow/predeterminations"],
   moveAppointment: ["POST", "/appointments/{AptNum}/Move"],
+  resizeAppointment: ["POST", "/appointments/{AptNum}/Resize"],
   saveAppointmentEdit: ["POST", "/appointments/SaveEdit"],
   searchPatients: ["POST", "/patients/Search"],
   setUserApptView: ["POST", "/userodapptviews/Set"],

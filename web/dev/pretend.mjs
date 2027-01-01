@@ -59,7 +59,14 @@ const users = [
   {
     UserNum: 1,
     UserName: "Front Desk",
-    has: ["AppointmentsModule", "AppointmentEdit", "ApptConfirmStatusEdit", "AppointmentMove", "TPModule"],
+    has: [
+      "AppointmentsModule",
+      "AppointmentEdit",
+      "ApptConfirmStatusEdit",
+      "AppointmentMove",
+      "AppointmentResize",
+      "TPModule",
+    ],
   },
   {
     UserNum: 2,
@@ -69,6 +76,7 @@ const users = [
       "AppointmentEdit",
       "ApptConfirmStatusEdit",
       "AppointmentMove",
+      "AppointmentResize",
       "TPModule",
       "ArchivedPatientSelect",
     ],
@@ -204,6 +212,17 @@ function changed(one, request) {
   const Body = book.period(Object.fromEntries(new URLSearchParams(query)), patients);
   return { Screen: { Operation, Result: "There", Body, AsOf: `${series}.${eventNum}` } };
 }
+function placed({ one, refusal }, request) {
+  if (refusal) throw new Problem(refusal.status, refusal.code, refusal.title, { question: refusal.question });
+  return {
+    Appointment: book.plain(one),
+    Placement: "Kept",
+    PlacementReason: null,
+    DeletedAptNums: [],
+    Warnings: [],
+    ...changed(one, request),
+  };
+}
 const gone = () => new Problem(404, "not_found", "No such appointment");
 
 /** The view of the appointment book that each user had last. */
@@ -237,6 +256,15 @@ const routes = {
     // As the real one: no ETag with it. The day beside it has one for each appointment.
     return { ...book.plain(one), ...changed(one, request) };
   },
+  "POST /api/v1/appointments/{}/Move": (session, body, _answer, request, AptNum) => {
+    needs(session, "AppointmentMove");
+    return placed(book.move(AptNum, body, request.headers["if-match"]), request);
+  },
+  "POST /api/v1/appointments/{}/Resize": (session, body, _answer, request, AptNum) => {
+    needs(session, "AppointmentResize");
+    const { Appointment, Screen } = placed(book.resize(AptNum, body, request.headers["if-match"]), request);
+    return { ...Appointment, Screen };
+  },
   "POST /api/v1/appointments/SaveEdit": (session, { AptNum, Appointment }, _answer, request) => {
     needs(session, "AppointmentEdit");
     const found = book.appointment(AptNum);
@@ -244,14 +272,7 @@ const routes = {
     if (request.headers["if-match"] !== found.one.ETag)
       throw new Problem(412, "precondition_failed", "Changed by somebody else");
     const one = book.saveEdit(AptNum, Appointment);
-    return {
-      Appointment: book.plain(one),
-      Placement: "Kept",
-      PlacementReason: null,
-      DeletedAptNums: [],
-      Warnings: [],
-      ...changed(one, request),
-    };
+    return placed({ one }, request);
   },
   "GET /app/signin": () => ({
     Ways: ["Trial"],

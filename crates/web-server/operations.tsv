@@ -13,6 +13,7 @@ GET	/appointments/WaitingRoom	getWaitingRoom	read
 GET	/userodapptviews	listUserodApptViews	read
 GET	/workflow/predeterminations	listWorkflowPredeterminations	read
 POST	/appointments/{AptNum}/Move	moveAppointment	save
+POST	/appointments/{AptNum}/Resize	resizeAppointment	save
 POST	/appointments/SaveEdit	saveAppointmentEdit	save
 POST	/patients/Search	searchPatients	read
 POST	/userodapptviews/Set	setUserApptView	save

@@ -13,6 +13,7 @@ getWaitingRoom
 listUserodApptViews
 listWorkflowPredeterminations
 moveAppointment
+resizeAppointment
 saveAppointmentEdit
 searchPatients
 setUserApptView

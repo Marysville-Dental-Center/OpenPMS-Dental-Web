@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // For the tests that use the made-up day.
+type Result = { one: Changed; refusal?: undefined } | { one?: undefined; refusal: { status: number; code: string } };
 interface Changed {
+  Op: number;
+  Pattern: string;
+  ProvNum: number;
+  ProvHyg: number | null;
+  DateTimeAskedToArrive: string | null;
+  CodeNums: number[];
   AptNum: number;
   PatNum: number;
   AptDateTime: string;
@@ -17,3 +24,5 @@ export function edit(AptNum: number, patients: readonly object[]): object | unde
 export function confirm(AptNum: number, Confirmed: number): Changed | undefined;
 export function saveEdit(AptNum: number, changes: object): Changed;
 export function plain(one: object): object;
+export function move(AptNum: number, body: object, etag: string | null): Result;
+export function resize(AptNum: number, body: object, etag: string | null): Result;

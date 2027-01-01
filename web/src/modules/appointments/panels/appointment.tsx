@@ -78,7 +78,8 @@ function One({ AptNum, onClose }: { AptNum: number; onClose: () => void }) {
   const needed = missing("ApptConfirmStatusEdit");
   const set = (number: number) => {
     const status = statuses.of(number);
-    if (status && number !== appointment.Confirmed) void setStatus({ ...appointment, AptNum }, status, name);
+    if (status && number !== appointment.Confirmed)
+      void setStatus({ ...appointment, AptNum, hasProcedures: window.Procedures.length > 0 }, status, name);
   };
   return (
     <Panel

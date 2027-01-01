@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import { ask } from "../../api/client";
 import type { Schemas } from "../../api/types";
-import { defsOf, useLists } from "../../app/lists";
+import { defsOf, isPrefOn, useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
@@ -22,8 +22,10 @@ export interface Status {
 type Before = Pick<
   Schemas["Appointment"],
   "AptNum" | "Confirmed" | "DateTimeArrived" | "DateTimeSeated" | "DateTimeDismissed"
->;
+> & { hasProcedures: boolean };
 const times = ["DateTimeArrived", "DateTimeSeated", "DateTimeDismissed"] as const;
+
+const none: readonly never[] = [];
 
 /** The same version in a header and in a body may differ in its quotes. */
 const bare = (etag: string): string => etag.replace(/^W\/|"/g, "");
@@ -52,6 +54,7 @@ export function useSetStatus(): (before: Before, status: Status, name: string) =
   const tell = useTell();
   const statuses = useStatuses();
   const { may } = useRights();
+  const prefs = useLists("Prefs").lists?.Prefs ?? none;
   const { save: confirm } = useSave("confirmAppointment");
   const { save: saveEdit } = useSave("saveAppointmentEdit");
 
@@ -112,9 +115,11 @@ export function useSetStatus(): (before: Before, status: Status, name: string) =
       };
       // Without the right to edit, the time that was filled in can't be taken away again. Without a version nobody could tell whether somebody
       // else has changed the appointment since.
-      const canUndo = version !== null && was !== status.number && (isStamped || !was ? may("AppointmentEdit") : true);
+      // And that save wants a procedure, where the practice wants one on each appointment.
+      const byEdit = may("AppointmentEdit") && (before.hasProcedures || !isPrefOn(prefs, "ApptsRequireProc"));
+      const canUndo = version !== null && was !== status.number && (isStamped || !was ? byEdit : true);
       tell({ kind: "done", text: `${name}: ${status.name}`, ...(canUndo && { undo: () => void undo() }) });
     },
-    [memory, tell, statuses, may, confirm, saveEdit],
+    [memory, tell, statuses, may, prefs, confirm, saveEdit],
   );
 }

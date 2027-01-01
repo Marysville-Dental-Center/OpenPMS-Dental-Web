@@ -1,0 +1,253 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Taking hold of an appointment, by mouse or by key, to move it or to make it longer or shorter. Only an outline moves; the appointment
+// stays where it is until the API has said yes.
+import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lengthWithin, startWithin } from "../move/rules";
+import { type Appointment, lengthOf, minutesOf } from "./answers";
+
+export type Kind = "move" | "length";
+
+export interface Held {
+  appointment: Appointment;
+  kind: Kind;
+  operatory: number;
+  start: number;
+  length: number;
+  by: "mouse" | "key";
+  /** It was let go: a question is open, or the save is on its way. */
+  isWaiting: boolean;
+}
+
+interface Pressed {
+  appointment: Appointment;
+  kind: Kind;
+  x: number;
+  y: number;
+  /** How far below the upper edge it was taken. */
+  grip: number;
+  isHeld: boolean;
+}
+
+/** So far the mouse moves before it is more than a click, in pixels. */
+const slack = 7;
+/** So near an edge the book scrolls along. */
+const edge = 32;
+
+export interface HoldOptions {
+  step: number;
+  /** From left to right, those one may put something on. */
+  operatories: readonly number[];
+  /** Why this one may not be moved or changed. */
+  whyNot: (appointment: Appointment, kind: Kind) => string | null;
+  onRefused: (why: string) => void;
+  onDrop: (held: Held) => Promise<void>;
+}
+
+const isMoved = ({ appointment, operatory, start, length }: Held): boolean =>
+  operatory !== appointment.Op || start !== minutesOf(appointment.AptDateTime) || length !== lengthOf(appointment);
+
+export function useHold(options: HoldOptions) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const [held, setHeld] = useState<Held | null>(null);
+  // `held` is changed by change() alone, at once: a key can come before the next picture is drawn.
+  const now = useRef({ ...options, held });
+  now.current = { ...options, held: now.current.held };
+  const pressed = useRef<Pressed | null>(null);
+  const pointer = useRef({ x: 0, y: 0 });
+  const frame = useRef(0);
+  const wasDragged = useRef(false);
+
+  const change = useCallback((next: Held | null) => {
+    now.current.held = next;
+    setHeld(next);
+  }, []);
+  const stop = useCallback(() => {
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    pressed.current = null;
+  }, []);
+  const cancel = useCallback(() => {
+    stop();
+    if (!now.current.held?.isWaiting) change(null);
+  }, [change, stop]);
+
+  const drop = useCallback(async () => {
+    const { held: last, onDrop } = now.current;
+    stop();
+    if (!last || last.isWaiting) return;
+    if (!isMoved(last)) {
+      change(null);
+      return;
+    }
+    change({ ...last, isWaiting: true });
+    try {
+      await onDrop(last);
+    } finally {
+      change(null);
+    }
+  }, [change, stop]);
+
+  const take = useCallback(
+    (appointment: Appointment, kind: Kind, by: Held["by"]): Held => ({
+      appointment,
+      kind,
+      operatory: appointment.Op ?? 0,
+      start: minutesOf(appointment.AptDateTime),
+      length: lengthOf(appointment),
+      by,
+      isWaiting: false,
+    }),
+    [],
+  );
+
+  /** By key or from the menu: then the arrow keys move it. `steps` is how much longer it is from the start. */
+  const begin = useCallback(
+    (appointment: Appointment, kind: Kind, steps = 0) => {
+      const { held: last, whyNot, onRefused, step } = now.current;
+      if (last) return;
+      const why = whyNot(appointment, kind);
+      if (why) {
+        onRefused(why);
+        return;
+      }
+      scroller.current?.querySelector<HTMLElement>(`[data-appointment="${appointment.AptNum}"]`)?.focus();
+      const next = take(appointment, kind, "key");
+      change(steps === 0 ? next : { ...next, length: lengthWithin(next.length + steps * step, next.start, step) });
+    },
+    [change, take],
+  );
+
+  /** Where the outline is for the place of the pointer. */
+  const follow = useCallback(() => {
+    const { held: last, step, operatories } = now.current;
+    const from = pressed.current;
+    if (!last || !from || !scroller.current) return;
+    const columns = [...scroller.current.querySelectorAll<HTMLElement>("[data-operatory]")]
+      .map((element) => ({
+        number: Number(element.getAttribute("data-operatory")),
+        box: element.getBoundingClientRect(),
+      }))
+      .filter((one) => operatories.includes(one.number));
+    const { x, y } = pointer.current;
+    const own = columns.find((one) => one.number === last.operatory);
+    const column =
+      last.kind === "length" ? own : (columns.find(({ box }) => x >= box.left && x < box.right) ?? own ?? columns[0]);
+    if (!column || column.box.height === 0) return;
+    const minutes = (height: number) => ((height - column.box.top) / column.box.height) * 24 * 60;
+    const next =
+      last.kind === "move"
+        ? { ...last, operatory: column.number, start: startWithin(minutes(y - from.grip), last.length, step) }
+        : { ...last, length: lengthWithin(Math.round(minutes(y) / step) * step - last.start, last.start, step) };
+    if (next.operatory !== last.operatory || next.start !== last.start || next.length !== last.length) change(next);
+  }, [change]);
+
+  /** At an edge the book goes along as long as the pointer is there. */
+  const scroll = useCallback(() => {
+    frame.current = 0;
+    const element = scroller.current;
+    if (!element || !pressed.current?.isHeld) return;
+    const box = element.getBoundingClientRect();
+    const head = element.querySelector<HTMLElement>("h2")?.offsetHeight ?? 0;
+    const { x, y } = pointer.current;
+    const beyond = (at: number, from: number, to: number) =>
+      at < from + edge ? Math.max(at - from - edge, -edge) : at > to - edge ? Math.min(at - to + edge, edge) : 0;
+    const down = beyond(y, box.top + head, box.bottom);
+    const right = pressed.current.kind === "move" ? beyond(x, box.left, box.right) : 0;
+    if (down === 0 && right === 0) return;
+    element.scrollBy(right / 3, down / 3);
+    follow();
+    frame.current = requestAnimationFrame(scroll);
+  }, [follow]);
+
+  const handlers = useMemo(
+    () => ({
+      onPointerDown: (event: PointerEvent, appointment: Appointment | undefined) => {
+        // A finger scrolls. What it can do instead stands in docs/ui.md.
+        if (event.button !== 0 || event.pointerType === "touch" || !appointment || now.current.held) return;
+        const target = event.target as Element;
+        const box = target.closest("[data-appointment]")?.getBoundingClientRect();
+        pressed.current = {
+          appointment,
+          kind: target.closest("[data-edge]") ? "length" : "move",
+          x: event.clientX,
+          y: event.clientY,
+          grip: event.clientY - (box?.top ?? event.clientY),
+          isHeld: false,
+        };
+      },
+      onPointerMove: (event: PointerEvent) => {
+        const from = pressed.current;
+        if (!from) return;
+        // The button was let go outside of the window.
+        if (event.buttons === 0) {
+          cancel();
+          return;
+        }
+        pointer.current = { x: event.clientX, y: event.clientY };
+        if (!from.isHeld) {
+          const isFar =
+            Math.abs(event.clientY - from.y) >= (from.kind === "length" ? 3 : slack) ||
+            (from.kind === "move" && Math.abs(event.clientX - from.x) >= slack);
+          if (!isFar) return;
+          wasDragged.current = true;
+          const why = now.current.whyNot(from.appointment, from.kind);
+          if (why) {
+            pressed.current = null;
+            now.current.onRefused(why);
+            return;
+          }
+          from.isHeld = true;
+          scroller.current?.setPointerCapture?.(event.pointerId);
+          change(take(from.appointment, from.kind, "mouse"));
+        }
+        follow();
+        if (!frame.current) frame.current = requestAnimationFrame(scroll);
+      },
+      onPointerUp: () => {
+        const isHeld = pressed.current?.isHeld;
+        pressed.current = null;
+        if (isHeld) void drop();
+        // The click that follows is none.
+        setTimeout(() => {
+          wasDragged.current = false;
+        });
+      },
+      onPointerCancel: cancel,
+    }),
+    [cancel, change, drop, follow, scroll, take],
+  );
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const { held: last, step, operatories } = now.current;
+      if (!last || last.isWaiting || event.ctrlKey || event.altKey || event.metaKey) return;
+      // Nothing else hears a key meanwhile: another day would pull the book away from under it.
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.key === "Escape" || event.key === "Tab") cancel();
+      else if (last.by === "key" && event.key === "Enter") void drop();
+      else if (last.by === "key") {
+        const down = { ArrowDown: 1, "+": 1, ArrowUp: -1, "-": -1 }[event.key] ?? 0;
+        const right = { ArrowRight: 1, ArrowLeft: -1 }[event.key] ?? 0;
+        if (down === 0 && right === 0) return;
+        change(
+          last.kind === "length"
+            ? { ...last, length: lengthWithin(last.length + down * step, last.start, step) }
+            : {
+                ...last,
+                start: down === 0 ? last.start : startWithin(last.start + down * step, last.length, step),
+                operatory: operatories[operatories.indexOf(last.operatory) + right] ?? last.operatory,
+              },
+        );
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [cancel, change, drop]);
+
+  useEffect(() => stop, [stop]);
+
+  const isDragged = useCallback(() => wasDragged.current, []);
+  return { held, scroller, begin, cancel, handlers, isDragged };
+}
+export type Hold = ReturnType<typeof useHold>;

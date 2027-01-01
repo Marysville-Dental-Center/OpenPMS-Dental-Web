@@ -265,12 +265,18 @@ The production of the day and of an operatory is added up in the page from `Prod
 
 - One question at a time, as a small dialog over the book, with the box still at its new place in outline. No puts it back.
 - The parts 2, 3 and 4 of a move (time to arrive, provider, length) are asked in **one** dialog, each with its tick, and only if one applies.
+- **By mouse**: after 7 pixels an outline goes along, the appointment stays where it is until the API has said yes; at an edge the book scrolls. Escape lets go. A
+  finger scrolls and drags nothing. **By key**: `M`, or `+` and `-`; then the arrow keys, Enter, or Escape. Meanwhile no other key does anything.
+- Somebody else moved or changed it while it was held: nothing is sent, and the page says so.
+- **Undo of a move** sends the old time, operatory, and what else this move changed (providers, length, time to arrive), and answers the questions so that nothing
+  more changes. There is none if the status changed with it, or if fees or the patient's status were changed at a question. One thing it can't bring back: a move
+  gives all attached procedures that aren't complete the appointment's provider, also one that had another before.
 - A move, a length, a status and a provider can be taken back for ten seconds: the page sends the old values with the new version. A move that broke the appointment, or completed or deleted
   something, can't; there is no **Undo** then.
 - The list beside the drawing ([design.md](../design.md#12-drawn-screens-schedule-tooth-chart-perio)): the day as a table by time and operatory, with the same menu.
 - **One click on a status**, in the panel or by right click: `confirmAppointment` with `Source` `Schedule`, as the list of the Windows app does. The API stamps the
   time that the practice has tied to the status. **Undo** sends `confirmAppointment` with the old status, or `saveAppointmentEdit` with the old status and times where
-  a time was stamped, which needs `AppointmentEdit`. The version for it is in the day that comes
+  a time was stamped, which needs `AppointmentEdit`, and a procedure where the practice wants one on each appointment (`ApptsRequireProc`). The version for it is in the day that comes
   with the save (`Openpms-Screen`), as the answer of the save itself has none; without it there is no Undo. It does nothing if the appointment was changed since.
   Otherwise `saveAppointmentEdit` belongs to the panel Edit Appointment.
 - **A view that is gone is never asked for**, and the view "none" is named to the API as 0: without an operatory the answer has no appointments, and a full day would

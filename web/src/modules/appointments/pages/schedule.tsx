@@ -13,12 +13,14 @@ import { Menu, type MenuEntries } from "../../../ui/Menu";
 import type { Point } from "../../../ui/popover";
 import { Empty, Failed, Loading } from "../../../ui/States";
 import { type Appointment, type Block, bookLists, type Patient, type Period } from "../book/answers";
-import { Book, useInView } from "../book/Book";
+import { Book, stepOf, useInView } from "../book/Book";
 import { DateBar } from "../book/DateBar";
 import { DayList } from "../book/DayList";
 import { nameIn } from "../book/facts";
 import { useShownAppointment } from "../book/selected";
+import { type Kind, useHold } from "../book/useHold";
 import { viewFor, viewsOf } from "../book/view";
+import { useMover } from "../move/useMover";
 import { useSetStatus, useStatuses } from "../status";
 import { hasNone, none, useView } from "../useView";
 import styles from "./schedule.module.css";
@@ -134,7 +136,25 @@ function OneDay({
   const { select } = usePatient();
   const openPanel = useOpenPanel();
   const selected = useShownAppointment();
-  const menuOf = useMenu(patients);
+  const statusesOf = useMenu(patients);
+  const step = stepOf(lists);
+  const { question, ...mover } = useMover({ appointments, patients, blocks, lists, step });
+  const notShown = (period.OperatoriesNotShown ?? nothing) as readonly number[];
+  const hold = useHold({
+    step,
+    operatories: view.operatories.map((one) => one.OperatoryNum).filter((number) => !notShown.includes(number)),
+    ...mover,
+  });
+  const menuOf = (appointment: Appointment): MenuEntries => {
+    const entry = (text: string, keys: string, kind: Kind) => {
+      const why = mover.whyNot(appointment, kind);
+      return { text, keys, onSelect: () => hold.begin(appointment, kind), ...(why && { why }) };
+    };
+    return [
+      ...statusesOf(appointment),
+      ...(isList ? [] : ["line" as const, entry("Move", "M", "move"), entry("Change length", "+", "length")]),
+    ];
+  };
   const [menu, setMenu] = useState<{ appointment: Appointment; at: Point } | null>(null);
   useInView(selected);
 
@@ -158,6 +178,7 @@ function OneDay({
     );
   return (
     <>
+      {question}
       {isList ? (
         <DayList
           label={label}
@@ -178,7 +199,8 @@ function OneDay({
           appointments={appointments}
           patients={patients}
           blocks={blocks}
-          notShown={period.OperatoriesNotShown ?? nothing}
+          notShown={notShown}
+          hold={hold}
           selected={selected}
           onOpen={(one) => void open(one)}
           onMenu={(appointment, at) => setMenu({ appointment, at })}
@@ -205,7 +227,12 @@ function useMenu(patients: ReadonlyMap<number, Patient>): (appointment: Appointm
     statuses.all.map((status) => ({
       text: status.name,
       isChecked: status.number === appointment.Confirmed,
-      onSelect: () => void setStatus(appointment, status, nameIn(patients.get(appointment.PatNum ?? 0))),
+      onSelect: () =>
+        void setStatus(
+          { ...appointment, hasProcedures: appointment.CodeNums.length > 0 },
+          status,
+          nameIn(patients.get(appointment.PatNum ?? 0)),
+        ),
       ...missing("ApptConfirmStatusEdit"),
     }));
 }

@@ -207,7 +207,11 @@ const lists = {
     ProcCode,
     Descript,
     AbbrDesc: Descript,
+    IsHygiene: index === 0,
+    ProcTime: ["/XX/", "X", "/", "/XX/", "/XXXX/"][index],
   })),
+  // The second doctor takes longer for a filling.
+  ProcCodeNotes: [{ ProcCodeNoteNum: 1, CodeNum: 4, ProvNum: 2, Note: "", ProcTime: "/XXX/", ProcStatus: null }],
 };
 
 export const referenceData = (names) => names.map((Name) => ({ Name, Version: "1", Rows: lists[Name] ?? [] }));
@@ -403,7 +407,7 @@ const patientIn = (one) => ({
   PreferConfirmMethod: "None",
   PreferContactMethod: "None",
   PreferRecallMethod: "None",
-  AskToArriveEarly: 0,
+  AskToArriveEarly: one.PatNum % 7 === 0 ? 10 : 0,
   IsSchedulingRestricted: false,
   Language: "",
   Ward: "",
@@ -526,3 +530,48 @@ const more = [
   "ApptFields",
 ];
 export const plain = (one) => Object.fromEntries(Object.entries(one).filter(([name]) => !more.includes(name)));
+
+const no = (status, code, title, more = {}) => ({ refusal: { status, code, title, ...more } });
+const startOf = (one) => Number(one.AptDateTime.slice(11, 13)) * 60 + Number(one.AptDateTime.slice(14, 16));
+const endOf = (one) => startOf(one) + one.Pattern.length * 5;
+const overlap = (one, other) => startOf(one) < endOf(other) && startOf(other) < endOf(one);
+/** What stands in this operatory at the same time, other than itself. */
+const inTheWay = (next, day) =>
+  days.get(day).find((one) => one.AptNum !== next.AptNum && one.Op === next.Op && overlap(one, next));
+const lunch = { AptDateTime: "2000-01-01T12:00:00", Pattern: "X".repeat(12) };
+
+/** Within one day. In "Consult" it asks something, as the real one does for several reasons. */
+export function move(AptNum, { AptDateTime, Op, Answers = {}, ...others }, etag) {
+  const found = byNumber.get(AptNum);
+  if (!found) return no(404, "not_found", "No such appointment");
+  if (etag !== found.one.ETag) return no(412, "precondition_failed", "Changed by somebody else");
+  const next = { ...found.one, AptDateTime, Op };
+  for (const name of ["ProvNum", "ProvHyg", "Pattern", "DateTimeAskedToArrive"])
+    if (name in others) next[name] = others[name] || null;
+  if (overlap(next, lunch)) return no(409, "blockout", "Appointment overlaps existing appointment or blockout.");
+  if (inTheWay(next, found.day)) return no(409, "slot_taken", "Appointment overlaps existing appointment or blockout.");
+  if (Op === 6 && Op !== found.one.Op && !Answers.specialty)
+    return no(409, "question", "A question", {
+      question: {
+        code: "specialty",
+        text: "The patient's specialty is another one. Do you want to continue?",
+        choices: [
+          { value: "Yes", label: "Yes" },
+          { value: "No", label: "No" },
+        ],
+      },
+    });
+  if (Answers.specialty === "No") return no(409, "cancelled", "Nothing was moved.");
+  return { one: put(found, next) };
+}
+
+/** Cut where the next one begins. */
+export function resize(AptNum, { Pattern }, etag) {
+  const found = byNumber.get(AptNum);
+  if (!found) return no(404, "not_found", "No such appointment");
+  if (etag !== found.one.ETag) return no(412, "precondition_failed", "Changed by somebody else");
+  const next = { ...found.one, Pattern };
+  while (next.Pattern.length > 1 && (inTheWay(next, found.day) || overlap(next, lunch)))
+    next.Pattern = next.Pattern.slice(0, -1);
+  return { one: put(found, { Pattern: next.Pattern }) };
+}

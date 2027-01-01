@@ -95,6 +95,13 @@ async function serve(
     const one = made.confirm(AptNum, sent.Confirmed);
     return one ? say(saved(one, headers.get("Openpms-Screen"))) : say(undefined, { status: 404 });
   }
+  if (/\/(Move|Resize)$/.test(pathname)) {
+    const isMove = pathname.endsWith("/Move");
+    const { one, refusal } = (isMove ? made.move : made.resize)(AptNum, sent, headers.get("If-Match"));
+    if (refusal) return say(refusal, { status: refusal.status });
+    const { Screen, ...Appointment } = saved(one, headers.get("Openpms-Screen"));
+    return say(isMove ? { Appointment, Placement: "Kept", Warnings: [], Screen } : { ...Appointment, Screen });
+  }
   if (pathname.endsWith("/SaveEdit")) {
     const before = made.appointment(sent.AptNum)?.one;
     if (headers.get("If-Match") !== before?.ETag)
@@ -119,7 +126,7 @@ class Stream extends EventTarget {
 
 beforeEach(() => {
   cleanup();
-  has = ["AppointmentsModule", "AppointmentEdit", "ApptConfirmStatusEdit"];
+  has = ["AppointmentsModule", "AppointmentEdit", "ApptConfirmStatusEdit", "AppointmentMove", "AppointmentResize"];
   mine = [];
   isBroken = false;
   hasScreen = true;
@@ -308,4 +315,162 @@ test("without a version there is no way back", async () => {
   expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   // The day is read again instead.
   await waitFor(() => expect(box(AptNum)?.getAttribute("aria-label")).toContain("; Arrived; "));
+});
+
+// ---- Moving, and longer or shorter ----
+
+const fields = ["AptDateTime", "Op", "ProvNum", "ProvHyg", "Pattern", "DateTimeAskedToArrive"] as const;
+const placeNow = (AptNum: number) => {
+  const one = made.appointment(AptNum)?.one;
+  if (!one) throw new Error("no such appointment");
+  return Object.fromEntries(fields.map((name) => [name, one[name]]));
+};
+const key = async (...names: string[]) => {
+  for (const name of names)
+    await act(async () => void fireEvent.keyDown(document.activeElement ?? document.body, { key: name }));
+};
+/** One of a doctor, in the afternoon of another day for each test. */
+async function takeOne(onDay: string, Op = 1) {
+  history.replaceState(null, "", `/appointments/book?date=${onDay}`);
+  render(<Frame />);
+  await screen.findByRole("region", { name: /^Appointments on / });
+  const all = made.period({ DateFrom: onDay, DateTo: onDay }, patients).Appointments;
+  const one = all.filter((other) => other.Op === Op && other.AptDateTime.slice(11, 13) >= "13").at(-1);
+  if (!one) throw new Error("nothing in the afternoon");
+  act(() => box(one.AptNum)?.focus());
+  return one.AptNum;
+}
+const moves = () => asked.filter((one) => one.name.endsWith("/Move"));
+
+test("moving by key: nothing is sent before the question, and Undo puts everything back", async () => {
+  const AptNum = await takeOne("2027-01-13");
+  const before = placeNow(AptNum);
+  await key("m", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown");
+  await key(...Array.from({ length: 24 }, () => "ArrowDown"));
+  expect(screen.getByText(/^\d+:\d\d PM, Op 1$/)).toBeTruthy();
+  // It stays where it is, and the day too.
+  expect(placeNow(AptNum)).toEqual(before);
+  await key("ArrowRight", "ArrowRight", "ArrowLeft", "ArrowLeft", "Enter");
+  const dialog = await screen.findByRole("dialog", { name: "Move Appointment?" });
+  expect(moves()).toHaveLength(0);
+  await expectNoAxeFaults();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Move" }));
+  const undo = await screen.findByRole("button", { name: "Undo" });
+  expect(placeNow(AptNum).AptDateTime).not.toBe(before.AptDateTime);
+  expect(moves()[0]?.headers.get("If-Match")).toBeTruthy();
+  expect(moves()[0]?.headers.get("Idempotency-Key")).toBeTruthy();
+  expect(location.search).toBe("?date=2027-01-13");
+  fireEvent.click(undo);
+  await screen.findByText(/: back at \d+:\d\d PM, Op 1$/);
+  expect(placeNow(AptNum)).toEqual(before);
+});
+
+test("another operatory brings its provider and the length for them, all asked in one place", async () => {
+  const AptNum = await takeOne("2027-01-14");
+  const one = made.appointment(AptNum)?.one;
+  const before = placeNow(AptNum);
+  await key("m", ...Array.from({ length: 30 }, () => "ArrowDown"), "ArrowRight", "ArrowRight", "Enter");
+  const dialog = await screen.findByRole("dialog", { name: "Move Appointment?" });
+  expect(within(dialog).getByRole("checkbox", { name: "Change provider to LAKE" })).toHaveProperty("checked", true);
+  if (one?.CodeNums.includes(4))
+    await within(dialog).findByRole("checkbox", {
+      name: /^Change length for new provider: \d+ instead of \d+ minutes$/,
+    });
+  await waitFor(() =>
+    expect(within(dialog).getByRole("button", { name: "Move" }).getAttribute("aria-disabled")).not.toBe("true"),
+  );
+  fireEvent.click(within(dialog).getByRole("button", { name: "Move" }));
+  const undo = await screen.findByRole("button", { name: "Undo" });
+  expect(placeNow(AptNum)).toMatchObject({ Op: 3, ProvNum: 2 });
+  fireEvent.click(undo);
+  await screen.findByText(/: back at /);
+  expect(placeNow(AptNum)).toEqual(before);
+});
+
+test("a question of the API is asked, and No moves nothing and says nothing", async () => {
+  const AptNum = await takeOne("2027-01-15");
+  const before = placeNow(AptNum);
+  const toConsult = [
+    "m",
+    ...Array.from({ length: 30 }, () => "ArrowDown"),
+    ...Array.from({ length: 5 }, () => "ArrowRight"),
+  ];
+  await key(...toConsult, "Enter");
+  const move = async () => {
+    const button = within(await screen.findByRole("dialog", { name: "Move Appointment?" })).getByRole("button", {
+      name: "Move",
+    });
+    await waitFor(() => expect(button.getAttribute("aria-disabled")).not.toBe("true"));
+    fireEvent.click(button);
+    return screen.findByRole("dialog", { name: "One question" });
+  };
+  fireEvent.click(within(await move()).getByRole("button", { name: "No" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(moves()).toHaveLength(2));
+  expect(placeNow(AptNum)).toEqual(before);
+  expect(screen.queryByText(/stays as it was/)).toBeNull();
+
+  act(() => box(AptNum)?.focus());
+  await waitFor(() => expect(document.querySelector("[class*=pale]")).toBeNull());
+  await key(...toConsult, "Enter");
+  fireEvent.click(within(await move()).getByRole("button", { name: "Yes" }));
+  await screen.findByText(/, Consult$/, { selector: "[role=status] *" });
+  expect(moves().at(-1)?.body).toMatchObject({ Op: 6, Answers: { specialty: "Yes" } });
+});
+
+test("a place that is taken: it stays, with the reason, and Escape is no move at all", async () => {
+  const AptNum = await takeOne("2027-01-18");
+  const before = placeNow(AptNum);
+  await key("m", "ArrowUp", "Escape");
+  expect(document.querySelector("[class*=pale]")).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  const start =
+    Number(String(before.AptDateTime).slice(11, 13)) * 60 + Number(String(before.AptDateTime).slice(14, 16));
+  await key("m", ...Array.from({ length: (start - 720) / 10 }, () => "ArrowUp"), "Enter");
+  const dialog = await screen.findByRole("dialog", { name: "Move Appointment?" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Move" }));
+  await screen.findByText(/stays as it was: Appointment overlaps existing appointment or blockout\./);
+  expect(placeNow(AptNum)).toEqual(before);
+});
+
+test("somebody else moved it while it was held: nothing is sent", async () => {
+  const AptNum = await takeOne("2027-01-19");
+  await key("m", "ArrowDown");
+  const one = made.appointment(AptNum)?.one;
+  made.confirm(AptNum, 502);
+  made.confirm(AptNum, 504);
+  eventNum += 1;
+  Stream.last?.say("position", { Series: "a", EventNum: eventNum - 1 });
+  Stream.last?.say("change", {
+    EventNum: eventNum,
+    Type: "appointment.updated",
+    PatNum: one?.PatNum,
+    Days: ["2027-01-19"],
+  });
+  await waitFor(() => expect(box(AptNum)?.getAttribute("aria-label")).toContain("; Seated; "));
+  await key("Enter");
+  await screen.findByText(/^This appointment was moved or changed on another computer/);
+  expect(moves()).toHaveLength(0);
+});
+
+test("longer and shorter by key, without a question, and back", async () => {
+  const AptNum = await takeOne("2027-01-20");
+  const { Pattern } = placeNow(AptNum);
+  await key("-", "Enter");
+  const undo = await screen.findByRole("button", { name: "Undo" });
+  expect(placeNow(AptNum).Pattern).toBe(String(Pattern).slice(0, -2));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.click(undo);
+  await screen.findByText(/ minutes again$/);
+  expect(placeNow(AptNum).Pattern).toBe(Pattern);
+});
+
+test("without the right nothing can be taken, and it says which one is missing", async () => {
+  has = ["AppointmentsModule"];
+  await takeOne("2027-01-21");
+  await key("m");
+  await screen.findByText('You need the permission "Appointment Move".');
+  expect(document.querySelector("[class*=pale]")).toBeNull();
+  await key("+");
+  await screen.findByText('You need the permission "Appointment Resize".');
 });

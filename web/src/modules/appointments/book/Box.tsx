@@ -22,6 +22,8 @@ export interface BoxProps {
   isSelected: boolean;
   /** One of them is reached with Tab, the others with the arrow keys. */
   isTabStop: boolean;
+  /** An outline of it is being moved. */
+  isHeld: boolean;
 }
 
 /** These stand on their color, the other letters in it. */
@@ -55,7 +57,7 @@ export function sentence({ appointment, patient, lists }: Pick<BoxProps, "appoin
 }
 
 export const Box = memo(function Box(props: BoxProps) {
-  const { appointment, patient, lists, view, colors, step, at, of, isSelected, isTabStop } = props;
+  const { appointment, patient, lists, view, colors, step, at, of, isSelected, isTabStop, isHeld } = props;
   const length = lengthOf(appointment);
   const about = { appointment, patient, lists, isLate: props.isLate };
   const ground = groundOf(appointment, { colors, lists, view, late: props.isLate });
@@ -70,7 +72,7 @@ export const Box = memo(function Box(props: BoxProps) {
     <button
       type="button"
       data-appointment={appointment.AptNum}
-      className={`${styles.box} ${isSelected ? styles.selected : ""}`}
+      className={`${styles.box} ${isSelected ? styles.selected : ""} ${isHeld ? styles.pale : ""}`}
       aria-label={sentence(props)}
       aria-pressed={isSelected}
       tabIndex={isTabStop ? 0 : -1}
@@ -107,6 +109,7 @@ export const Box = memo(function Box(props: BoxProps) {
         {marks("LR")}
         {appointment.AptStatus === "Broken" && <Cross />}
       </span>
+      <span className={styles.edge} data-edge />
     </button>
   );
 });

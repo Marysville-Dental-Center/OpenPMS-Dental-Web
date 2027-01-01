@@ -176,7 +176,7 @@ next, Enter opens it, the menu key has its statuses. **As a list** shows the sam
 **Arrived with one click**, in the panel or by a right click. The API stamps the time where the practice has tied it to the status. **Undo** shows for ten
 seconds; it does nothing if somebody else has changed the appointment since. Where the time was filled in, it needs the right to edit appointments.
 
-**Here now:** one day as the practice's views show it, and the status. **Not yet:** the week, moving, lengths, blockouts to change, the pinboard, the side column
+**Here now:** one day as the practice's views show it, the status, moving within the day and lengths, by mouse and by key, with Undo. **Not yet:** the week, blockouts to change, the pinboard, the side column
 (waiting room, production, staff, lab), the card when the mouse rests, second copies for the other provider, the marks of preauthorizations and of the payer's
 history, and the choice of a clinic. The book opens with the view that the person used last, on any computer.
 
