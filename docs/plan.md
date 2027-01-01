@@ -244,7 +244,11 @@ Since 2026-12-31. Each folder is changed only by the one who has it. Others ask.
 | **Scanning** | `crates/scanning` | Spike 8, the part in the network |
 | **Image viewer** | `web/src/ui/image-viewer` | Spike 2 |
 | **Tooth chart** | `web/src/ui/tooth-chart` | Spike 6 |
-| Nobody yet | The other folders of `web/src/modules` | Modules begin when the shared parts stand |
+| **Family and Account** | `web/src/modules/family`, `web/src/modules/account` | Phase 1, one after the other |
+| **Treatment Plan and Chart** | `web/src/modules/treatment-plan`, `web/src/modules/chart` | Phase 1, one after the other |
+| **Images** | `web/src/modules/images`, `crates/pixels` | Phase 1; decoding on the server |
+| **Descriptions** | `docs/pages`, each file by who has its module | What the Windows app does there, the operations, and the page, before it is built |
+| Nobody yet | The other folders of `web/src/modules` | |
 | Coordinator | All other documents, `docs/inventory`, the files in the top folder, `.github` | What concerns all; reads and pushes |
 
 *Server* and *Page* meet in [web-server.md](web-server.md) and nowhere else. A new library is a line in [decisions.md](decisions.md#building-blocks) first, and goes in with its lock file in a

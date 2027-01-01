@@ -3,8 +3,9 @@
 The web app version of [Open PMS - Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental), a practice management program for dental offices: schedule,
 patients, accounts, treatment plans, charts, images, insurance, reports and setup, in a browser on any computer or tablet of the practice.
 
-**Status (2026-12-31): designed, and begun.** The repository has a skeleton that builds and does nothing yet. Next come a first piece to click
-(sign in, find a patient, see the day) and the helper for X-ray sensors. Nothing here can be used in a practice.
+**Status (2026-12-31): designed, and begun.** There are a web server with sessions, a page with menus, search and
+Select Patient, a tooth chart, and a viewer for X-rays. They work with made-up answers or the API's trial server. Most places still say where they are in the
+Windows app. Nothing here can be used in a practice.
 
 ![Wireframe of the appointment book, with invented patients](docs/images/wire-appointments.svg)
 
@@ -28,6 +29,7 @@ patients, accounts, treatment plans, charts, images, insurance, reports and setu
 | [Design](docs/design.md) | How it is built: sign-in, data, live changes, outages, images, paper, devices, security, speed, tests |
 | [How it looks and works](docs/ui.md) | Navigation, search, pages and panels, appointment book, chart, keys, five everyday tasks old and new |
 | [Web server](docs/web-server.md) | The contract between page and web server: addresses, session, errors, live changes |
+| [Pages](docs/pages) | One file for each place: what the Windows app shows, checks, asks and saves there, and the page that takes its place |
 | [Image viewer](docs/image-viewer.md) | X-rays at full depth: the rules for their grays, the form in which pixels are sent, what was measured |
 | [Helper](docs/helper.md) | The small Windows program beside an X-ray sensor: what it does, and what happens when something fails |
 | [Parity](docs/parity.md) | Every window and menu entry of the Windows app with its new place, size and phase; what the API still lacks |

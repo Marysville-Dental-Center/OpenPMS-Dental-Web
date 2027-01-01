@@ -60,9 +60,9 @@ somebody else has changed since is refused (412) with "An image was changed on a
 
 | One does | Permission | It asks or says | Saved with | In the log |
 |---|---|---|---|---|
-| Move to another slot; if that is taken, the two change places | Mount rule | | `placeMountImage` `MoveToSlot` | No, but for a crop |
+| Move to another slot; if that is taken, the two change places | Mount rule | | `placeMountImage` `MoveToSlot` | A crop |
 | Adjust: move the picture in its slot | Mount rule | | `updateDocument` `Adjust` | Yes |
-| Unmount, Remount | Mount rule | Remount: into the chosen slot, else the first free one; "Please select an item in the mount first." | `placeMountImage` `Unmount`, `Remount` | No |
+| Unmount, Remount | Mount rule | Remount: into the chosen slot, else the first free one; "Please select an item in the mount first." | `placeMountImage` `Unmount`, `Remount` | |
 | Put a single image into a slot or beside | Image rule, for the image that leaves the slot too | Why one can't go in: another patient's, in a mount already, no image | `dropImageIntoMount` | Each image |
 | Save as Single Image | Image rule | "Save this image as a single image? The mount keeps an empty slot." | `takeImageOutOfMount` | Yes |
 | Split into Single Images | Image rule for each | "Split the mount ... into N single images? An empty mount without a note or drawings of its own is then deleted." | `splitMount` | Each image, and the mount |
