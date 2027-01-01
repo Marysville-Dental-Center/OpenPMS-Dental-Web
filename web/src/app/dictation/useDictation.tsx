@@ -38,7 +38,7 @@ export function useDictation(note: DictatedNote): {
   const { record: isOffered } = useDictationCan();
   const blocked = useWhyNotRecord();
   const [isOpen, setOpen] = useState(false);
-  const { open, close } = useSidePanel();
+  const { open } = useSidePanel();
   const { accept } = useJobEnds();
   const inserts = useRef<Insert[]>([]);
   const before = useRef("");
@@ -65,7 +65,7 @@ export function useDictation(note: DictatedNote): {
     isInPanel
       ? setOpen(true)
       : // What is typed on the page stays as it is.
-        void open(panelWith(close), { name: `dictation ${placeKey(PatNum, place)}`, keepsPage: true });
+        void open(panelWith, { name: `dictation ${placeKey(PatNum, place)}`, keepsPage: true });
   const saved = useCallback(
     (now: string) => {
       const done = acceptedOf(inserts.current, before.current, now);

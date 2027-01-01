@@ -78,8 +78,8 @@ function Begun({ lists, ...given }: ImageBringProps & { lists: Lists }) {
       const order = { given: named, into, isAtOnce: false, byContent: true };
       batch = importer({ ...order, onAlone: nothing, onLast: nothing, onTakenBack: nothing });
       if (!batch) return;
-      // It stands in the page and not in the panel beside it, so a panel that opens there takes nothing from it.
-      batch.isShown = true;
+      // It stands in the page and not in the panel beside it, so it counts as open as long as it is here, and a panel that opens there takes nothing from it.
+      batch.panels += 1;
       setBegan({ batch, files });
       batch.begin();
     });

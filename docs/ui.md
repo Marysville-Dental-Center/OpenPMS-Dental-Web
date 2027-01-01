@@ -116,7 +116,8 @@ In the Windows app a window opens on a window on a window: Account, Edit Claim, 
 **Rules**
 
 1. Never two panels on top of each other. A panel can turn into its page (**Open as page**), and a page has one panel at most.
-   It closes with its page. A panel that was opened from another one leads back to it.
+   It closes with its page. A panel that was opened from another one leads back to it. That one stays below it meanwhile, out of sight, with what was typed in it,
+   and the cursor goes back to where it was. Only who goes to another page, or opens something else in the place of both, is asked about it.
 2. A dialog never opens another dialog.
 3. **Save** is at the same place everywhere: top right of a page, first at the left in the foot of a panel or dialog, and `Ctrl+S`. **Cancel** stands beside it, **Delete** at the right. In a panel
    it saves and closes, by the button as by the keys; one in which there is more to do afterwards says so (`onSave` answers `"stays"`). A status is saved at once, with

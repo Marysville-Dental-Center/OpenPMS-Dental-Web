@@ -112,7 +112,7 @@ export function SupplyPanel({
           <>
             <Button
               onPress={() =>
-                void open(<StockPanel SupplyNum={SupplyNum} screens={screens} onClose={onClose} />, {
+                void open((close) => <StockPanel SupplyNum={SupplyNum} screens={screens} onClose={close} />, {
                   name: `stock ${SupplyNum}`,
                   comesBack: true,
                 })

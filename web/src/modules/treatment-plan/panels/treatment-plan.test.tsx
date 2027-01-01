@@ -16,7 +16,7 @@ giveSizes();
 // Without the page around it there is nothing that it could leave.
 vi.mock("../../../app/panel", () => ({
   useUnsaved: () => {},
-  useIsInPanel: () => true,
+  useOwnPanel: () => 1,
   useSidePanel: () => ({ open: async () => true }),
 }));
 afterEach(() => {

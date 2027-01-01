@@ -59,7 +59,7 @@ export function useNoteEdit({
   /** Dictation takes the panel's place then, and stands beside the page otherwise. */
   isInPanel?: boolean;
 }) {
-  const { open, close } = useSidePanel();
+  const { open } = useSidePanel();
   const { User } = useSession().session;
   const rights = useRights();
   const { drafts, all } = useDrafts();
@@ -140,18 +140,20 @@ export function useNoteEdit({
     const now = drafts.of(ProcNum);
     if (!now) return;
     void open(
-      <MergePanel
-        live={live}
-        begun={now.begun.note}
-        mine={now.text}
-        theirs={theirs}
-        mayChange={whyNotType({ ...facts, signers: theirs.signers }, isAudit, User.UserNum, rights)}
-        // Saved once more by somebody, the panel opens anew with that.
-        onChoose={async (merging) => {
-          if (await save(merging, theirs)) close();
-        }}
-        onClose={close}
-      />,
+      (close) => (
+        <MergePanel
+          live={live}
+          begun={now.begun.note}
+          mine={now.text}
+          theirs={theirs}
+          mayChange={whyNotType({ ...facts, signers: theirs.signers }, isAudit, User.UserNum, rights)}
+          // Saved once more by somebody, the panel opens anew with that.
+          onChoose={async (merging) => {
+            if (await save(merging, theirs)) close();
+          }}
+          onClose={close}
+        />
+      ),
       { name: `merge ${ProcNum} ${theirs.ProcNoteNum}`, comesBack: true },
     );
   };

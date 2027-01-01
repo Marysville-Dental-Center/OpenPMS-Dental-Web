@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRootRoute, createRouter, Outlet, RouterProvider } from "@tanstack/react-router";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { beforeEach, expect, test, vi } from "vitest";
+import { type ReactNode, useState } from "react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { ApiError } from "../api/client";
 import { AskProvider } from "../ui/Dialog";
 import { TextField } from "../ui/Field";
 import { Panel } from "../ui/Panel";
 import { expectNoAxeFaults } from "../ui/testing";
 import { PartMissing, Parts, pageParts, panelParts } from "./built";
+import { newMemory, takeChange, useApi } from "./data";
+import { useForm } from "./form";
 import { SidePanelProvider, useSidePanel, useUnsaved } from "./panel";
 import { useOpenPanel } from "./panels";
 import { placeOf } from "./places";
@@ -22,12 +26,13 @@ beforeEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
+afterEach(() => vi.unstubAllGlobals());
 
-function Form({ title, isUnsaved = false }: { title: string; isUnsaved?: boolean }) {
+function Form({ title, isUnsaved = false, onClose }: { title: string; isUnsaved?: boolean; onClose?: () => void }) {
   const { close } = useSidePanel();
   useUnsaved(isUnsaved);
   return (
-    <Panel title={title} onClose={close}>
+    <Panel title={title} onClose={onClose ?? close}>
       <TextField label="Note" value="" onChange={() => {}} />
     </Panel>
   );
@@ -60,6 +65,105 @@ function Ends({ meanwhile }: { meanwhile: (side: ReturnType<typeof useSidePanel>
   return (
     <Panel title="Ends" onSave={save} onClose={side.close}>
       Nothing
+    </Panel>
+  );
+}
+
+let saves: string[] = [];
+/** A form that keeps in itself what is typed. */
+function Typing({ title }: { title: string }) {
+  const { open, close, mayLeave } = useSidePanel();
+  const [text, setText] = useState("");
+  useUnsaved(text !== "");
+  const save = () => {
+    saves.push(title);
+    return Promise.resolve(false);
+  };
+  const to = (next: string) => void open(<Typing title={next} />, { name: next, comesBack: true });
+  return (
+    <Panel title={title} isUnsaved={text !== ""} onSave={save} onClose={close}>
+      <TextField label={`Note of ${title}`} value={text} onChange={setText} />
+      {["Lower", "Upper", "Highest"].map((next) => (
+        <button key={next} type="button" onClick={() => to(next)}>
+          {`To ${next}`}
+        </button>
+      ))}
+      <button
+        type="button"
+        onClick={() => {
+          may = mayLeave();
+        }}
+      >
+        Something else here
+      </button>
+    </Panel>
+  );
+}
+
+let answer: () => void = () => {};
+/** It deletes something, and closes when the answer is there. */
+function Deletes({ stays = false }: { stays?: boolean }) {
+  const { open, close } = useSidePanel();
+  const erase = () =>
+    void new Promise<void>((done) => {
+      answer = done;
+    }).then(close);
+  return (
+    <Panel title="Deletes" onClose={close}>
+      <button type="button" onClick={erase}>
+        Delete
+      </button>
+      <button type="button" onClick={() => void open(<Typing title="Upper" />, { comesBack: true, staysOpen: stays })}>
+        To Upper
+      </button>
+      <button
+        type="button"
+        onClick={() => void open((done) => <Form title="Handed" onClose={done} />, { comesBack: true })}
+      >
+        To one that gets its close
+      </button>
+    </Panel>
+  );
+}
+
+let memory: QueryClient;
+let source = { LName: "Example", Note: "", version: '"1"' };
+const sent: (string | undefined)[] = [];
+
+/** A record that is read, and its form, which hears of changes as every form does. */
+function Source() {
+  const read = useApi("getReferral", { Path: { ReferralNum: 4581 } }, { old: { types: ["referral.*"] } });
+  const now = read.data;
+  if (!now) return null;
+  const storedOf = ({ data, etag }: typeof now) => ({
+    fields: { LName: data.LName ?? "", Note: data.Note ?? "" },
+    etag: etag ?? undefined,
+  });
+  const readAgain = async () => {
+    const { data } = await read.refetch();
+    return data && storedOf(data);
+  };
+  return <SourceForm stored={storedOf(now)} readAgain={readAgain} />;
+}
+type SourceFields = Pick<typeof source, "LName" | "Note">;
+function SourceForm({ stored, readAgain }: Pick<Parameters<typeof useForm<SourceFields>>[0], "stored" | "readAgain">) {
+  const { open, close } = useSidePanel();
+  const form = useForm<SourceFields>({
+    ...{ stored, readAgain, isNew: false, check: () => ({}) },
+    send: async (_mine, _changes, etag) => {
+      sent.push(etag);
+      const problem = { type: "", title: "Changed", status: 412, code: "changed" };
+      return { ok: false, error: new ApiError(problem, null) };
+    },
+  });
+  return (
+    <Panel title="Source" isUnsaved={form.isUnsaved} onSave={form.save} onClose={close}>
+      <p role="alert">{form.trouble}</p>
+      <TextField label="Last Name" value={form.mine.LName} onChange={form.take("LName")} />
+      <TextField label="Source's note" value={form.mine.Note} onChange={form.take("Note")} />
+      <button type="button" onClick={() => void open(<Form title="Over it" />, { comesBack: true })}>
+        To what is over it
+      </button>
     </Panel>
   );
 }
@@ -170,6 +274,175 @@ test("one that stays goes along to the next page, and is there again when one ov
   await heading("Staying");
   press("Close");
   await waitFor(() => expect(screen.queryByRole("heading", { name: "Staying" })).toBeNull());
+});
+
+test("a panel over another one: what was typed below stays, out of sight and reach, and one comes back to where one was", async () => {
+  saves = [];
+  const router = await start();
+  extra = <Typing title="Lower" />;
+  press("extra");
+  await heading("Lower");
+  const field = screen.getByLabelText<HTMLInputElement>("Note of Lower");
+  fireEvent.change(field, { target: { value: "typed" } });
+  const button = screen.getByRole("button", { name: "To Upper" });
+  act(() => button.focus());
+  press("To Upper");
+  await heading("Upper");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  // Nobody sees it, and neither the keyboard nor a screen reader gets there.
+  const lower = field.closest("aside");
+  expect(lower?.hidden).toBe(true);
+  expect(lower?.hasAttribute("inert")).toBe(true);
+  expect(screen.getAllByRole("complementary")).toHaveLength(1);
+  expect(document.querySelectorAll("[data-panel]")).toHaveLength(1);
+  await expectNoAxeFaults();
+  // The keys are those of the one that shows.
+  fireEvent.keyDown(document.body, { key: "s", ctrlKey: true });
+  await waitFor(() => expect(saves).toEqual(["Upper"]));
+  // Nothing of this panel is unsaved; the page as a whole has something.
+  press("Something else here");
+  await expect(may).resolves.toBe(true);
+  fireEvent.change(screen.getByLabelText("Note of Upper"), { target: { value: "more" } });
+  press("Something else here");
+  fireEvent.click(await screen.findByRole("button", { name: "Stay" }));
+  await expect(may).resolves.toBe(false);
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  fireEvent.click(await screen.findByRole("button", { name: "Leave without saving" }));
+  await heading("Lower");
+  expect(screen.getByLabelText("Note of Lower")).toBe(field);
+  expect([field.value, lower?.hidden, lower?.hasAttribute("inert")]).toEqual(["typed", false, false]);
+  await waitFor(() => expect(document.activeElement).toBe(button));
+  fireEvent.keyDown(document.body, { key: "s", ctrlKey: true });
+  await waitFor(() => expect(saves).toEqual(["Upper", "Lower"]));
+  // One that takes their place asks for all of them.
+  press("To Upper");
+  await heading("Upper");
+  press("first");
+  fireEvent.click(await screen.findByRole("button", { name: "Stay" }));
+  await heading("Upper");
+  // Another page takes them all.
+  await act(() => router.navigate({ to: "/two" as never }));
+  await waitFor(() => expect(document.querySelector("aside")).toBeNull());
+});
+
+test("one that closes after an answer closes itself, and not the one that was opened over it meanwhile", async () => {
+  await start();
+  extra = <Deletes />;
+  press("extra");
+  await heading("Deletes");
+  press("Delete");
+  press("To Upper");
+  await heading("Upper");
+  const field = screen.getByLabelText<HTMLInputElement>("Note of Upper");
+  fireEvent.change(field, { target: { value: "typed" } });
+  await act(async () => answer());
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await heading("Upper");
+  expect(screen.getByLabelText("Note of Upper")).toBe(field);
+  expect(field.value).toBe("typed");
+  expect(document.querySelectorAll("aside")).toHaveLength(1);
+});
+
+test("who opens a panel over one's own hands it what closes that one", async () => {
+  await start();
+  extra = <Deletes />;
+  press("extra");
+  await heading("Deletes");
+  press("To one that gets its close");
+  await heading("Handed");
+  press("Close");
+  await heading("Deletes");
+  expect(screen.queryByRole("heading", { name: "Handed" })).toBeNull();
+});
+
+test("one that stays from page to page doesn't keep those below it, which belong to the page before", async () => {
+  const router = await start();
+  extra = <Deletes stays />;
+  press("extra");
+  await heading("Deletes");
+  press("To Upper");
+  await heading("Upper");
+  await act(() => router.navigate({ to: "/two" as never }));
+  await waitFor(() => expect(document.querySelectorAll("aside")).toHaveLength(1));
+  press("Close");
+  await waitFor(() => expect(document.querySelector("aside")).toBeNull());
+});
+
+test("what is open further below isn't opened a second time: one goes back to it", async () => {
+  await start();
+  extra = <Typing title="Lower" />;
+  press("extra");
+  await heading("Lower");
+  // The first one has no name here, as a page may give none. From the second on they have.
+  press("To Upper");
+  await heading("Upper");
+  const upper = screen.getByLabelText<HTMLInputElement>("Note of Upper");
+  fireEvent.change(upper, { target: { value: "typed" } });
+  press("To Highest");
+  await heading("Highest");
+  fireEvent.change(screen.getByLabelText("Note of Highest"), { target: { value: "more" } });
+  press("To Upper");
+  // What is above it goes, and is asked about.
+  fireEvent.click(await screen.findByRole("button", { name: "Stay" }));
+  await heading("Highest");
+  press("To Upper");
+  fireEvent.click(await screen.findByRole("button", { name: "Leave without saving" }));
+  await heading("Upper");
+  expect(screen.getByLabelText("Note of Upper")).toBe(upper);
+  expect(upper.value).toBe("typed");
+  expect(screen.queryByLabelText("Note of Highest")).toBeNull();
+});
+
+test("a record that changes while another panel is over its form: one comes back to what is stored, and what was typed is never saved over it unseen", async () => {
+  memory = newMemory();
+  source = { LName: "Example", Note: "", version: '"1"' };
+  sent.length = 0;
+  let reads = 0;
+  vi.stubGlobal("fetch", async () => {
+    reads += 1;
+    const { version, ...row } = source;
+    const headers = { "Content-Type": "application/json", ETag: version };
+    return new Response(JSON.stringify({ ReferralNum: 4581, ...row }), { headers });
+  });
+  const someoneNames = async (LName: string, version: string) => {
+    const before = reads;
+    source = { ...source, LName, version };
+    const event = { EventNum: 8, Type: "referral.updated", ServerDateTime: "2027-01-12T10:00:00Z" };
+    await act(async () => takeChange(memory, event));
+    await waitFor(() => expect(reads).toBe(before + 1));
+  };
+  await start();
+  extra = (
+    <QueryClientProvider client={memory}>
+      <Source />
+    </QueryClientProvider>
+  );
+  press("extra");
+  await heading("Source");
+  const name = screen.getByLabelText<HTMLInputElement>("Last Name");
+  const note = screen.getByLabelText<HTMLInputElement>("Source's note");
+
+  // Nothing is typed: it shows what is stored now.
+  press("To what is over it");
+  await heading("Over it");
+  await someoneNames("Sample", '"2"');
+  await waitFor(() => expect(name.value).toBe("Sample"));
+  press("Close");
+  await heading("Source");
+  expect(screen.getByLabelText("Last Name")).toBe(name);
+
+  // Something is typed: it stays, goes with the version on which it was begun, and the form says that somebody was faster.
+  fireEvent.change(note, { target: { value: "typed" } });
+  press("To what is over it");
+  await heading("Over it");
+  await someoneNames("Pattern", '"3"');
+  press("Close");
+  await heading("Source");
+  expect([name.value, note.value]).toEqual(["Sample", "typed"]);
+  fireEvent.keyDown(document.body, { key: "s", ctrlKey: true });
+  await screen.findByText(/^Someone else changed this just now\. What you typed still stands here/);
+  expect(sent).toEqual(['"2"']);
+  expect([name.value, note.value]).toEqual(["Pattern", "typed"]);
 });
 
 test("what a module has is at a place that exists", () => {

@@ -4,7 +4,6 @@
 import { useLocation, useRouter } from "@tanstack/react-router";
 import {
   createContext,
-  Fragment,
   type ReactNode,
   use,
   useCallback,
@@ -14,6 +13,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { CoveredBy } from "../ui/covered";
 import { useAsk } from "../ui/Dialog";
 import { PanelEnd } from "../ui/Panel";
 import { WrongFields, WrongFieldsOf } from "../ui/wrong";
@@ -21,7 +21,10 @@ import { WrongFields, WrongFieldsOf } from "../ui/wrong";
 export interface Opening {
   /** What it shows: "procedure 4471". Opening the same again leaves it as it is, with what was typed. */
   name?: string;
-  /** When it closes, the panel from before opens again: a procedure opened from an appointment. */
+  /**
+   * It opens over the panel that is there, as a procedure does from an appointment. That one stays below, out of sight, with what was typed in
+   * it, and shows again when this one closes. So nobody is asked about it. Is the one that opens there already, further below, one goes back to it.
+   */
   comesBack?: boolean;
   /** It belongs to the form on the page, as one split does to a payment: what isn't saved there stays, and nobody is asked about it. */
   keepsPage?: boolean;
@@ -33,39 +36,61 @@ interface SidePanel {
   /** What is open. */
   panel: ReactNode;
   /**
-   * Opens a panel in place of the one that is there. Asks first when something in that one isn't saved. It belongs to the page: on another
-   * one it closes. Who wants both goes to the page first and opens the panel then.
+   * Opens a panel in place of the one that is there and those below it. Asks first when something in them isn't saved. It belongs to the page:
+   * on another one it closes. Who wants both goes to the page first and opens the panel then.
+   *
+   * From a panel a function opens another one, and hands it what closes that one: `open((close) => <StockPanel onClose={close} />)`. The `close`
+   * that one has there oneself closes one's own.
    */
-  open: (panel: ReactNode, opening?: Opening) => Promise<boolean>;
+  open: (panel: ReactNode | ((close: () => void) => ReactNode), opening?: Opening) => Promise<boolean>;
+  /** In a panel: closes that one, also when another one was opened over it meanwhile. On the page: closes the one that shows. */
   close: () => void;
+  /** Closes that one, wherever it stands. */
+  closePanel: (panel: number) => void;
   /** Whether something anywhere on the page isn't saved. */
   isUnsaved: () => boolean;
-  /** Asks, if something isn't saved, whether to leave it. Going `to` an address within a form's own pages leaves nothing. */
+  /**
+   * Asks, if something isn't saved, whether to leave it. Going `to` an address leaves all there is, but for a form's own pages. Without an
+   * address, and in a panel, only what is in this panel is left.
+   */
   mayLeave: (to?: string) => Promise<boolean>;
   note: (form: object, isUnsaved: boolean, at?: Place) => void;
-  /** Leaves what isn't saved, without a question: closes the panel, or goes back from the page. Who calls it has asked. */
-  giveUp: (isInPanel: boolean) => void;
+  /** `mayLeave` without an address, for that panel. Null: everything there is. */
+  mayLeavePanel: (panel: number | null) => Promise<boolean>;
+  /** Leaves what isn't saved, without a question: closes that panel, or goes back from the page (null). Who calls it has asked. */
+  giveUp: (panel: number | null) => void;
 }
 interface Place {
   within?: string | undefined;
-  /** The form is in the panel, not on the page. */
-  isInPanel?: boolean;
+  /** The panel in which the form is. Without one it is on the page. */
+  panel?: number | null;
   /** It was sent, and no answer came (doubt.tsx). */
   isInDoubt?: boolean;
 }
 
 const Context = createContext<SidePanel | null>(null);
-const InPanel = createContext(false);
-/** Whether this stands in the panel, and not on the page. */
-export const useIsInPanel = (): boolean => use(InPanel);
+const InPanel = createContext<number | null>(null);
+/** The panel in which this stands. Null: on the page. */
+export const useOwnPanel = (): number | null => use(InPanel);
 
 export function useSidePanel(): SidePanel {
   const panel = use(Context);
   if (!panel) throw new Error("useSidePanel needs a SidePanelProvider around it");
-  return panel;
+  const own = use(InPanel);
+  return useMemo(
+    () =>
+      own === null
+        ? panel
+        : {
+            ...panel,
+            close: () => panel.closePanel(own),
+            mayLeave: (to) => (to === undefined ? panel.mayLeavePanel(own) : panel.mayLeave(to)),
+          },
+    [panel, own],
+  );
 }
 
-/** `mayLeave` for what may also stand where there is no frame any more, because the frame itself failed. */
+/** Whether all there is may be left. Also where there is no frame any more, because the frame itself failed. */
 export function useMayLeave(): () => Promise<boolean> {
   return use(Context)?.mayLeave ?? (() => Promise.resolve(true));
 }
@@ -76,24 +101,31 @@ export function useMayLeave(): () => Promise<boolean> {
  */
 export function useUnsaved(isUnsaved: boolean, { within }: { within?: string } = {}): void {
   const { note } = useSidePanel();
-  const isInPanel = use(InPanel);
+  const panel = use(InPanel);
   const form = useRef({});
   useLayoutEffect(() => {
     const own = form.current;
-    note(own, isUnsaved, { within, isInPanel });
+    note(own, isUnsaved, { within, panel });
     return () => note(own, false);
-  }, [isUnsaved, note, within, isInPanel]);
+  }, [isUnsaved, note, within, panel]);
 }
 
-/** Without that one, wherever it stands. */
+/** Without that one, wherever it stands. One that is gone already changes nothing. */
 const without = (shown: Shown | null, number: number): Shown | null =>
   shown === null || shown.number === number
     ? (shown?.before ?? null)
     : { ...shown, before: without(shown.before, number) };
 
-/** The first one that may be there on this page. */
-const onPage = (shown: Shown, path: string): Shown | null =>
-  shown.path === null || shown.path === path ? shown : shown.before && onPage(shown.before, path);
+/** All of them, the one that shows last. */
+const stackOf = (shown: Shown | null): readonly Shown[] => (shown ? [...stackOf(shown.before), shown] : []);
+
+/** Those that may be there on this page. */
+const onPage = (shown: Shown | null, path: string): Shown | null => {
+  if (shown === null) return null;
+  const before = onPage(shown.before, path);
+  if (shown.path !== null && shown.path !== path) return before;
+  return before === shown.before ? shown : { ...shown, before };
+};
 
 const isWithin = (to: string, within: string | undefined): boolean =>
   within !== undefined && (to === within || to.startsWith(`${within}/`));
@@ -150,61 +182,96 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
     (to?: string) => mayLose(({ within }) => to === undefined || !isWithin(to, within)),
     [mayLose],
   );
+  const mayLeavePanel = useCallback(
+    (panel: number | null) => mayLose((place) => panel === null || place.panel === panel),
+    [mayLose],
+  );
   const note = useCallback((form: object, is: boolean, at: Place = {}) => {
     if (is) forms.current.set(form, at);
     else forms.current.delete(form);
   }, []);
+  /** At once: who saves, closes and goes on to another page isn't asked about a form that is done. */
+  const forget = useCallback((isDone: (place: Place) => boolean) => {
+    for (const [form, place] of forms.current) if (isDone(place)) forms.current.delete(form);
+  }, []);
+  const closePanel = useCallback(
+    (number: number) => {
+      forget(({ panel }) => panel === number);
+      show(without(now.current, number));
+    },
+    [forget, show],
+  );
   const close = useCallback(() => {
-    // At once: who saves, closes and goes on to another page isn't asked about a form that is done.
-    for (const [form, { isInPanel }] of forms.current) if (isInPanel) forms.current.delete(form);
-    show(now.current?.before ?? null);
-  }, [show]);
+    if (now.current) closePanel(now.current.number);
+  }, [closePanel]);
   const open = useCallback(
-    async (panel: ReactNode, { name, comesBack, keepsPage, staysOpen }: Opening = {}) => {
+    async (
+      given: ReactNode | ((close: () => void) => ReactNode),
+      { name, comesBack, keepsPage, staysOpen }: Opening = {},
+    ) => {
       if (name !== undefined && name === now.current?.name) return true;
-      if (!(await mayLose(({ isInPanel }) => isInPanel || !keepsPage))) return false;
+      const below = comesBack && name !== undefined && stackOf(now.current).find((one) => one.name === name);
+      if (below) {
+        const over = stackOf(now.current).filter(({ number }) => number > below.number);
+        const isOver = (place: Place) => over.some(({ number }) => number === place.panel);
+        if (!(await mayLose(isOver))) return false;
+        forget(isOver);
+        show(below);
+        return true;
+      }
+      if (!(await mayLose(({ panel: own = null }) => (own === null ? !keepsPage : !comesBack)))) return false;
       const before = comesBack ? now.current : null;
       count.current += 1;
       const number = count.current;
       const mayEnd = () => {
         if (now.current?.number === number) return true;
-        show(without(now.current, number));
+        closePanel(number);
         return false;
       };
       const inPanel = new WrongFields();
       fields.current.set(number, inPanel);
       const inside = (
-        <Fragment key={number}>
-          <PanelEnd value={mayEnd}>
-            <InPanel value>
-              <WrongFieldsOf value={inPanel}>{panel}</WrongFieldsOf>
-            </InPanel>
-          </PanelEnd>
-        </Fragment>
+        <PanelEnd value={mayEnd}>
+          <InPanel value={number}>
+            <WrongFieldsOf value={inPanel}>
+              {typeof given === "function" ? given(() => closePanel(number)) : given}
+            </WrongFieldsOf>
+          </InPanel>
+        </PanelEnd>
       );
       show({ number, panel: inside, name, before, path: staysOpen ? null : router.history.location.pathname });
       return true;
     },
-    [mayLose, router, show],
+    [mayLose, router, show, forget, closePanel],
   );
   const giveUp = useCallback(
-    (isInPanel: boolean) => {
-      for (const [form, place] of forms.current) if (!isInPanel || place.isInPanel) forms.current.delete(form);
-      if (isInPanel) close();
-      else if (router.history.canGoBack()) router.history.back();
+    (panel: number | null) => {
+      if (panel !== null) return closePanel(panel);
+      forget(() => true);
+      if (router.history.canGoBack()) router.history.back();
       else router.history.push("/");
     },
-    [close, router],
+    [closePanel, forget, router],
   );
   useEffect(() => {
     const there = now.current;
-    const stays = there && onPage(there, path);
+    const stays = onPage(there, path);
     if (stays !== there) show(stays);
   }, [path, show]);
-  const panel = shown?.panel ?? null;
+  // Those below stay in the page, each at its place, so that what is typed in them stays too.
+  const panel = useMemo(
+    () =>
+      shown &&
+      stackOf(shown).map((one) => (
+        <CoveredBy key={one.number} value={one !== shown}>
+          {one.panel}
+        </CoveredBy>
+      )),
+    [shown],
+  );
   const value = useMemo(
-    () => ({ panel, open, close, isUnsaved, mayLeave, note, giveUp }),
-    [panel, open, close, isUnsaved, mayLeave, note, giveUp],
+    () => ({ panel, open, close, closePanel, isUnsaved, mayLeave, mayLeavePanel, note, giveUp }),
+    [panel, open, close, closePanel, isUnsaved, mayLeave, mayLeavePanel, note, giveUp],
   );
   return (
     <Context value={value}>

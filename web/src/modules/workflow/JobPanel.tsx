@@ -347,7 +347,7 @@ function NewJob({
   const [trouble, setTrouble] = useState<string>();
   const { save, isSaving } = useSave("createWorkflowJob");
   const { refetch } = useJobs(false);
-  const { open, close } = useSidePanel();
+  const { open } = useSidePanel();
   const tell = useTell();
   useUnsaved(form.isChanged && !isSaving);
   const done = async (): Promise<boolean> => {
@@ -378,7 +378,7 @@ function NewJob({
     });
     const { JobNum } = saved.data;
     onClose();
-    void open(<JobPanel key={JobNum} JobNum={JobNum} startsWith="form" onClose={close} />, {
+    void open((close) => <JobPanel key={JobNum} JobNum={JobNum} startsWith="form" onClose={close} />, {
       name: `workflow job ${JobNum} `,
     });
     return true;

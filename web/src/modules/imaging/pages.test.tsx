@@ -3092,6 +3092,12 @@ test("Find Tasks names the tasks that have the document attached", async () => {
   expect(box.getByText(/Front desk \/ Insurance · 05\/13\/2026/)).toBeTruthy();
   expect(taskSearch.asked).toMatchObject({ TaskNums: [502], IncludeDone: true });
   await expectNoAxeFaults();
+  // Back from a task it reads once more: the task may be another one by then.
+  fireEvent.click(box.getByRole("button", { name: "Ask for the card" }));
+  await waitFor(() => expect(screen.queryByRole("heading", { name: "Find Tasks" })).toBeNull());
+  taskSearch.Items = [{ ...task, Descript: "The card is here", DateTimeEntry: null, Notes: [] }];
+  closePanel();
+  await (await inPlainPanel("Find Tasks")).findByRole("button", { name: "The card is here" });
   taskSearch.Items = before;
   fireEvent.contextMenu(item(/Periapical/));
   await chooseRead(/^Find Tasks/);

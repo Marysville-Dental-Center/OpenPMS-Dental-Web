@@ -289,8 +289,7 @@ export function useImport(patNum: number): (order: Order) => Batch | null {
       layout,
       isSeveral: given.length > 1,
       isAtOnce,
-      isShown: false,
-      goesAside: false,
+      panels: 0,
       shown: () => now,
       subscribe: (listener) => {
         listeners.add(listener);
@@ -323,7 +322,7 @@ export function useImport(patNum: number): (order: Order) => Batch | null {
           ? "Nobody knows whether it was taken back. Look in the list."
           : `It wasn't taken back. ${title}. ${text}`.trim();
         put(at, { is: "there", docNum, wrong });
-        if ((isLeft || !own.isShown) && currentSession() === session)
+        if ((isLeft || own.panels === 0) && currentSession() === session)
           tell({ kind: "danger", text: `"${incomingOf(at)?.name}", images of ${who.current}: ${wrong}` });
       },
       leave: () => {

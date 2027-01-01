@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Which appointment the panel shows, so that the book can mark it.
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useIsCovered } from "../../../ui/covered";
 
 let shown: number | null = null;
 const listeners = new Set<() => void>();
@@ -39,12 +40,14 @@ export function useMoves(move: (AptNum: number) => void): void {
 /** Nothing where the panel stands beside another page than the book. */
 export const useMove = (): ((AptNum: number) => void) | null => useSyncExternalStore(listen, () => mover);
 
-/** For the panel: this appointment is open, as long as the panel is there. */
+/** For the panel: this appointment is open, as long as the panel shows. Below another one it waits, and is marked again when it comes back. */
 export function useShows(number: number): void {
+  const isCovered = useIsCovered();
   useEffect(() => {
+    if (isCovered) return;
     set(number);
     return () => {
       if (shown === number) set(null);
     };
-  }, [number]);
+  }, [number, isCovered]);
 }

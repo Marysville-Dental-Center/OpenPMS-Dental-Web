@@ -13,6 +13,7 @@ import {
 import { createPortal } from "react-dom";
 import { Bar } from "./Bar";
 import { Button } from "./Button";
+import { useIsCovered } from "./covered";
 import { useAsk } from "./Dialog";
 import { useKeys } from "./keys";
 import styles from "./Panel.module.css";
@@ -125,6 +126,19 @@ export function Panel({
     };
   }, []);
 
+  // Below another panel it stays as it is, out of sight and reach. When it shows again one goes on where one was in it.
+  const isCovered = useIsCovered();
+  const lastIn = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!isCovered) return;
+    return () => {
+      const now = document.activeElement;
+      if (now !== null && now !== document.body) return;
+      const last = lastIn.current;
+      (last?.isConnected ? last : heading.current)?.focus();
+    };
+  }, [isCovered]);
+
   const close = async () => {
     const leave =
       !isUnsaved ||
@@ -181,7 +195,12 @@ export function Panel({
   const Tag = isCard ? "section" : "aside";
   const panel = (
     <Tag
-      data-panel=""
+      data-panel={isCovered ? undefined : ""}
+      hidden={isCovered}
+      inert={isCovered}
+      onFocus={({ target }) => {
+        lastIn.current = target as HTMLElement;
+      }}
       className={`${styles.panel} ${isWide ? styles.wide : ""} ${isNarrow ? styles.narrow : ""} ${isCard ? styles.card : ""}`}
       aria-labelledby={id}
     >
@@ -208,7 +227,7 @@ export function Panel({
         {children}
       </div>
       {(buttons || onSave) && (
-        <footer className={styles.foot} data-foot="">
+        <footer className={styles.foot} data-foot={isCovered ? undefined : ""}>
           {onSave && (
             <>
               <Button kind="primary" busy={isSaving ?? false} onPress={() => void save()}>

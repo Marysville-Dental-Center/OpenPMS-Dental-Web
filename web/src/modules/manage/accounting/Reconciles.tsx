@@ -62,20 +62,22 @@ const reconcileColumns: readonly Column<Reconcile>[] = [
 ];
 
 export function ReconcilesPanel({ AccountNum, onDone, onClose }: Props) {
-  const { open, close } = useSidePanel();
+  const { open } = useSidePanel();
   const edit = useRights().missing("AccountingEdit");
   const answer = useApi("listReconcilesShown", { Query: { AccountNum, Last: true, Limit: 1000 } });
   const rows = useMemo(() => [...(answer.data?.data.Items ?? [])].reverse(), [answer.data]);
   const show = (ReconcileNum: number | null) =>
     void open(
-      <ReconcilePanel
-        AccountNum={AccountNum}
-        ReconcileNum={ReconcileNum}
-        onDone={async () => {
-          await Promise.all([answer.refetch(), onDone()]);
-        }}
-        onClose={close}
-      />,
+      (close) => (
+        <ReconcilePanel
+          AccountNum={AccountNum}
+          ReconcileNum={ReconcileNum}
+          onDone={async () => {
+            await Promise.all([answer.refetch(), onDone()]);
+          }}
+          onClose={close}
+        />
+      ),
       { name: `reconcile ${ReconcileNum ?? `new ${AccountNum}`}`, comesBack: true },
     );
   const trouble = answer.error ? troubleOf(answer.error) : null;

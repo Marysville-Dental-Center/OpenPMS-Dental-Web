@@ -8,7 +8,7 @@ import { type Answer, ask, sendOwn } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { readAgain, useApi } from "../../../app/data";
 import { type Held, useHolding } from "../../../app/doubt";
-import { useIsInPanel } from "../../../app/panel";
+import { useOwnPanel } from "../../../app/panel";
 import { hasFeature } from "../../../app/picking/server";
 import { isForThisTry, mayBeDone, SaveKeys, textOf } from "../../../app/saving";
 
@@ -229,7 +229,7 @@ export function useSaveShares(patNum: number): {
 } {
   const memory = useQueryClient();
   const hold = useHolding();
-  const isInPanel = useIsInPanel();
+  const panel = useOwnPanel();
   const keys = useRef(new SaveKeys());
   const running = useRef<Promise<Saved> | null>(null);
   const [isSaving, setSaving] = useState(false);
@@ -250,7 +250,7 @@ export function useSaveShares(patNum: number): {
           } catch (error) {
             keys.current.failed(all, error);
             if (!hold || !(mayBeDone(error) || (waits && isForThisTry(error)))) return { ok: false, error };
-            waits ??= hold({ record: "it", done: "saved", again: "Save again" }, isInPanel);
+            waits ??= hold({ record: "it", done: "saved", again: "Save again" }, panel);
             if (!(await waits.wait(error))) return { ok: false, error };
           }
         }
@@ -258,7 +258,7 @@ export function useSaveShares(patNum: number): {
         waits?.end();
       }
     },
-    [memory, patNum, hold, isInPanel],
+    [memory, patNum, hold, panel],
   );
   const save = useCallback(
     (items: readonly Item[], notify = true) => {

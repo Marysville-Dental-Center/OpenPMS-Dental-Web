@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The keys of whatever is on the screen, in one place, so that the page of keys (?) can list them and no two parts quarrel.
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useIsCovered } from "./covered";
 
 export interface KeyBinding {
   /** As it is written for people: "Ctrl+S", "F2", "Alt+1", "?", "T". */
@@ -61,19 +62,21 @@ function onKeyDown(event: KeyboardEvent) {
 
 /**
  * The keys of a part, as long as it is on the screen. What came last is asked first. `closed`: nothing below hears a key. `below`: the keys
- * of the frame, which any page may use for something else.
+ * of the frame, which any page may use for something else. In a panel below another one there are none.
  */
 export function useKeys(bindings: readonly KeyBinding[], place?: "closed" | "below"): void {
   const isClosed = place === "closed";
   const isBelow = place === "below";
+  const isOff = useIsCovered();
   const layer = useRef<Layer>({ bindings, isClosed });
   layer.current.bindings = bindings;
   layer.current.isClosed = isClosed;
   useEffect(() => {
+    if (isOff) return;
     const own = layer.current;
     change(isBelow ? [own, ...layers] : [...layers, own]);
     return () => change(layers.filter((other) => other !== own));
-  }, [isBelow]);
+  }, [isBelow, isOff]);
 }
 
 /** All keys that work now, the nearest first. */

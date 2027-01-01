@@ -15,7 +15,7 @@ export interface Way extends Blocked {
 }
 
 export function useDoing(refetch: () => Promise<void>) {
-  const { open: openPanel, close } = useSidePanel();
+  const { open: openPanel } = useSidePanel();
   const { missing } = useRights();
   const actions = useAlertActions(refetch);
   const busy = actions.isBusy;
@@ -23,12 +23,12 @@ export function useDoing(refetch: () => Promise<void>) {
   const details = (one: Line) => {
     // Reading what it says in full is reading it, where the alert has more to say than its line.
     if (isProgram(one) && one.isNew && one.of.Actions?.includes("ShowItemValue")) void actions.read([one]);
-    void openPanel(<AlertPanel of={one.key} onClose={close} />, { name: `alert ${one.key}` });
+    void openPanel((close) => <AlertPanel of={one.key} onClose={close} />, { name: `alert ${one.key}` });
   };
   const settle = (how: "acknowledge" | "resolve", lines: readonly Line[]) => {
     const own = lines.filter(isWorkflow).filter((one) => how === "resolve" || one.isNew);
     if (own.length > 0)
-      void openPanel(<SettlePanel how={how} lines={own} onClose={close} />, {
+      void openPanel((close) => <SettlePanel how={how} lines={own} onClose={close} />, {
         name: `${how} ${own.map(({ key }) => key).join()}`,
       });
   };

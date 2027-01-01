@@ -287,15 +287,16 @@ test("Ctrl+Enter saves and closes it once, so the panel from before is there aga
   prefs = {};
   await open("Old");
   press("Within");
+  // The one from before is still there below it, hidden.
+  const field = () => within(screen.getByRole("complementary")).getByLabelText<HTMLTextAreaElement>("Note");
   const note = await waitFor(() => {
-    const field = screen.getByLabelText("Note") as HTMLTextAreaElement;
-    expect(field.value).toBe("");
-    return field;
+    expect(field().value).toBe("");
+    return field();
   });
   write(note, "Asked");
   fireEvent.keyDown(note, { key: "Enter", ctrlKey: true });
   await waitFor(() => expect(saves().map(({ method }) => method)).toEqual(["POST"]));
-  await waitFor(() => expect((screen.getByLabelText("Note") as HTMLTextAreaElement).value).not.toBe("Asked"));
+  await waitFor(() => expect(field().value).not.toBe("Asked"));
   await screen.findByRole("button", { name: "Delete" });
 });
 

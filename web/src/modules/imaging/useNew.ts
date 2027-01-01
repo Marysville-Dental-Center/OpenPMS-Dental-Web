@@ -64,7 +64,7 @@ export function useNew(patNum: number): (made: Made) => Promise<void> {
     };
     const failed = (error: unknown) => {
       own.keep();
-      if (own.isShown) return { error };
+      if (own.panels > 0) return { error };
       if (currentSession() !== began) return null;
       const { title, text } = troubleOf(error);
       tell({
@@ -78,8 +78,7 @@ export function useNew(patNum: number): (made: Made) => Promise<void> {
     const own: IsNew = {
       word,
       is: "new",
-      isShown: false,
-      goesAside: false,
+      panels: 0,
       keep: () => {
         own.is = "kept";
         settle();

@@ -65,18 +65,20 @@ function Value({ one, facility }: { one: AptObservation; facility: string }) {
 
 export function ObservationsOfVisit({ onClose, ...visit }: Visit & { onClose: () => void }) {
   const { AptNum, PatNum, ClinicNum } = visit;
-  const { open, close } = useSidePanel();
+  const { open } = useSidePanel();
   const answer = useApi("listEhrAptObses", { Query: { AptNum, Limit: 1000 } }, { old });
   const facility = useFacility(ClinicNum);
   const openOne = (EhrAptObsNum: number | null) =>
     void open(
-      <ObservationPanel
-        AptNum={AptNum}
-        EhrAptObsNum={EhrAptObsNum}
-        facility={facility}
-        onChanged={() => void answer.refetch({ cancelRefetch: false })}
-        onClose={close}
-      />,
+      (close) => (
+        <ObservationPanel
+          AptNum={AptNum}
+          EhrAptObsNum={EhrAptObsNum}
+          facility={facility}
+          onChanged={() => void answer.refetch({ cancelRefetch: false })}
+          onClose={close}
+        />
+      ),
       { name: `observation ${EhrAptObsNum ?? "new"} of ${PatNum}`, comesBack: true, keepsPage: true },
     );
   return (

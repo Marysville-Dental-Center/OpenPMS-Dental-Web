@@ -7,6 +7,7 @@ import { useSidePanel } from "../../app/panel";
 import { useOpenPanel } from "../../app/panels";
 import { troubleOf } from "../../app/problems";
 import { Button } from "../../ui/Button";
+import { useIsCovered } from "../../ui/covered";
 import { shortDate } from "../../ui/dates";
 import { Mark } from "../../ui/Mark";
 import { Panel } from "../../ui/Panel";
@@ -32,7 +33,8 @@ function FindTasks({ docNum, name }: { docNum: number; name: string }) {
   const openPanel = useOpenPanel();
   const inPractice = useInPractice();
   const dayOf = (at: string | null | undefined) => (at ? shortDate(inPractice(at).day) : "");
-  const tasks = useLoaded((signal) => tasksOf(docNum, signal), "");
+  // Once more when one comes back from a task, which may be done or gone by then.
+  const tasks = useLoaded((signal) => tasksOf(docNum, signal), useIsCovered() ? "below" : "", { keepsLast: true });
   const trouble = tasks.is === "failed" ? troubleOf(tasks.error) : null;
   return (
     <Panel title="Find Tasks" about={`Tasks with ${name} attached`} onClose={close}>

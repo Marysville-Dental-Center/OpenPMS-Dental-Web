@@ -38,7 +38,8 @@ export interface Held {
 
 interface Shown {
   words: DoubtWords;
-  isInPanel: boolean;
+  /** The panel in which it was saved. Null: on the page. */
+  panel: number | null;
   /** Whether the first try was answered, with a fault. */
   isAnswered: boolean;
   /** Of the last try. */
@@ -47,13 +48,13 @@ interface Shown {
   isSending: boolean;
 }
 
-const Context = createContext<((words: DoubtWords, isInPanel: boolean) => Held) | null>(null);
+const Context = createContext<((words: DoubtWords, panel: number | null) => Held) | null>(null);
 
 /** Null where there is no page around it: then the save gives its error back. */
 export const useHolding = () => use(Context);
 
 export function DoubtProvider({ children }: { children: ReactNode }) {
-  const { note, mayLeave, giveUp } = useSidePanel();
+  const { note, mayLeavePanel, giveUp } = useSidePanel();
   const [all, setAll] = useState<ReadonlyMap<object, Shown>>(new Map());
   const now = useRef(all);
   const put = useCallback((key: object, shown: Shown | null) => {
@@ -64,7 +65,7 @@ export function DoubtProvider({ children }: { children: ReactNode }) {
     setAll(next);
   }, []);
   const hold = useCallback(
-    (words: DoubtWords, isInPanel: boolean): Held => {
+    (words: DoubtWords, panel: number | null): Held => {
       const key = {};
       let isAnswered: boolean | undefined;
       const end = () => {
@@ -76,9 +77,9 @@ export function DoubtProvider({ children }: { children: ReactNode }) {
       };
       const wait = (error: unknown) =>
         new Promise<boolean>((resolve) => {
-          note(key, true, { isInPanel, isInDoubt: true });
+          note(key, true, { panel, isInDoubt: true });
           isAnswered ??= !isPlain(error) && (error as ApiError).status >= 500;
-          put(key, { words, isInPanel, isAnswered, error, answer: resolve, isSending: false });
+          put(key, { words, panel, isAnswered, error, answer: resolve, isSending: false });
         });
       return { wait, end };
     },
@@ -97,12 +98,12 @@ export function DoubtProvider({ children }: { children: ReactNode }) {
             first[1].answer(true);
           }}
           onLeave={async () => {
-            if (!(await mayLeave())) return;
+            if (!(await mayLeavePanel(first[1].panel))) return;
             // It may have been answered while the warning stood there.
             if (!now.current.has(first[0])) return;
             note(first[0], false);
             put(first[0], null);
-            giveUp(first[1].isInPanel);
+            giveUp(first[1].panel);
             first[1].answer(false);
           }}
         />
@@ -112,7 +113,7 @@ export function DoubtProvider({ children }: { children: ReactNode }) {
 }
 
 function Question({ shown, onAgain, onLeave }: { shown: Shown; onAgain: () => void; onLeave: () => void }) {
-  const { words, error, isInPanel, isAnswered, isSending } = shown;
+  const { words, error, panel, isAnswered, isSending } = shown;
   const why = useMemo(() => (isPlain(error) ? null : troubleOf(error)), [error]);
   return (
     <Dialog
@@ -124,7 +125,7 @@ function Question({ shown, onAgain, onLeave }: { shown: Shown; onAgain: () => vo
             {words.again}
           </Button>
           <Button {...(isSending && { why: "One moment." })} onPress={onLeave}>
-            {isInPanel ? "Close the panel" : "Leave the page"}
+            {panel !== null ? "Close the panel" : "Leave the page"}
           </Button>
         </>
       }

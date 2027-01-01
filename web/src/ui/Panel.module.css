@@ -11,6 +11,11 @@
   animation: come var(--motion) ease-out;
 }
 
+/* Another one is open over it */
+.panel[hidden] {
+  display: none;
+}
+
 @keyframes come {
   from {
     opacity: 0;

@@ -9,7 +9,7 @@ import { useApi } from "../../app/data";
 import { useForm } from "../../app/form";
 import { useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
-import { useMayLeave, useUnsaved } from "../../app/panel";
+import { useSidePanel, useUnsaved } from "../../app/panel";
 import { useOpenPanel } from "../../app/panels";
 import { useRights } from "../../app/rights";
 import { useSave } from "../../app/saving";
@@ -110,7 +110,7 @@ function Shown({
 }) {
   const { DocNum, PatNum } = letter;
   const askFirst = useAsk();
-  const mayLeave = useMayLeave();
+  const { mayLeave } = useSidePanel();
   const name = usePatientName(PatNum);
   const tell = useTell();
   const openPanel = useOpenPanel();

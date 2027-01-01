@@ -312,15 +312,12 @@ function OfImage({
     else isNew?.leave();
     close();
   };
-  const openTrail = async () => {
-    if (over) over.goesAside = true;
-    const isOpen = await openPanel(
+  const openTrail = () =>
+    openPanel(
       "audit",
       { Kind: "Document", Key: DocNum, about: whenWords(stored.DateCreated) },
       { comesBack: true, keepsPage: over !== undefined },
     );
-    if (over && !isOpen) over.goesAside = false;
-  };
 
   const slot = Place && (Place.ItemOrder > 0 ? `Slot ${Place.ItemOrder}` : "Unmounted image");
   return (

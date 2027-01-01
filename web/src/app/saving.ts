@@ -8,7 +8,7 @@ import type { Operations, Schemas } from "../api/types";
 import { useWrongFields } from "../ui/wrong";
 import { holdReads, isNewer, leave, readAgain } from "./data";
 import { type DoubtWords, type Held, useHolding, wordsOf } from "./doubt";
-import { useIsInPanel } from "./panel";
+import { useOwnPanel } from "./panel";
 import { namedBeside } from "./recordNames";
 
 type Name = keyof Operations;
@@ -231,7 +231,7 @@ export function useSave<N extends Name>(
   const isHere = useRef(true);
   const fields = useWrongFields();
   const hold = useHolding();
-  const isInPanel = useIsInPanel();
+  const panel = useOwnPanel();
   const held = useRef(new Set<Held>());
   useEffect(() => {
     isHere.current = true;
@@ -335,7 +335,7 @@ export function useSave<N extends Name>(
           isOld = true;
           if (!waits) {
             const { record, words } = spoken.current;
-            waits = asks({ ...wordsOf(name, record), ...words }, isInPanel);
+            waits = asks({ ...wordsOf(name, record), ...words }, panel);
             held.current.add(waits);
           }
           if (!(await waits.wait(error))) return saved;
@@ -348,7 +348,7 @@ export function useSave<N extends Name>(
         if (isHere.current) setRunning((count) => count - 1);
       }
     },
-    [name, sendOnce, foundOut, hold, hasOwnRule, isInPanel],
+    [name, sendOnce, foundOut, hold, hasOwnRule, panel],
   );
   // A second click before the answer is no second save.
   const sent = useRef<{ text: string; answer: Promise<Saved<N>> } | null>(null);
