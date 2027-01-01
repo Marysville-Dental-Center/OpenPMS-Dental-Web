@@ -9,7 +9,7 @@ import { Button } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
 import { CheckField, TextField } from "../../../ui/Field";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
-import { useWrongFields } from "../../../ui/wrong";
+import { ifRead, useWrongFields } from "../../../ui/wrong";
 import styles from "./inbox.module.css";
 import { type Box, isNothing, type Left, type Search } from "./question";
 import { everySource, groups, isEverySource, type Source } from "./rows";
@@ -91,8 +91,8 @@ export function Filters({
                 onChange={(PatNum) => set({ PatNum })}
               />
             </div>
-            <DateField label="From" value={draft.from} onChange={(from) => set({ from })} />
-            <DateField label="To" value={draft.to} onChange={(to) => set({ to })} />
+            <DateField label="From" value={draft.from} onChange={ifRead((from) => set({ from }))} />
+            <DateField label="To" value={draft.to} onChange={ifRead((to) => set({ to }))} />
             <CheckField
               label="With attachments"
               checked={draft.hasAttachments}
