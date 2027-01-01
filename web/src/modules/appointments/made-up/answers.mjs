@@ -103,7 +103,10 @@ export const opened = [
     steps: [
       ...pinned,
       `(() => {
-        const button = [...document.querySelectorAll("button")].find((each) => /^Find a time$|pinboard: 1$/.test(each.textContent.trim()) && !each.ariaDisabled);
+        const all = [...document.querySelectorAll("button")].filter((each) => !each.ariaDisabled);
+        // Without room for it the pinboard is opened first, once.
+        const button = all.find((each) => each.textContent.trim() === "Find a time") ??
+          all.find((each) => /pinboard: 1$/.test(each.textContent.trim()) && each.ariaPressed !== "true");
         if (!document.querySelector("[data-opening]")) button?.click();
         return Boolean(document.querySelector("[data-opening]"));
       })()`,
