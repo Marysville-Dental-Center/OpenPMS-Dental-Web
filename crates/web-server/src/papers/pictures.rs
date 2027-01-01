@@ -33,10 +33,17 @@ pub enum Wanted {
 pub struct Pictures {
     /// Somebody has chosen a paper without its pictures, and the page has said so before.
     pub are_left_out: bool,
-    /// None: the store hasn't the file. Then the place stays empty, as in the Windows app.
+    /// None: the store hasn't the file, or a damaged one.
     pub found: HashMap<Wanted, Option<Picture>>,
     pub tooth_chart: Option<Picture>,
     pub legend: Option<Content>,
+}
+
+impl Pictures {
+    /// Whether this one should be here and isn't in the store.
+    pub fn lacks(&self, wanted: Option<Wanted>) -> bool {
+        !self.are_left_out && wanted.is_some_and(|wanted| matches!(self.found.get(&wanted), Some(None)))
+    }
 }
 
 /// Of `getDocumentView`: what is done with an image before it is shown.
@@ -123,7 +130,10 @@ async fn file(app: &App, session: &Session, wanted: &Wanted, needed: &Needed<'_>
             format!("/practicefiles/File?Folder=SheetImages&Name={}{clinic}", escaped(name))
         }
         Wanted::Document(number) => {
-            let view = whole(pass_on::read(app, session, &format!("/documents/{number}/View{reason}"), None).await?).await?;
+            let view = match whole(pass_on::read(app, session, &format!("/documents/{number}/View{reason}"), None).await?).await {
+                Err(Failure::Refused(problem)) if problem.code == "not_found" => return Ok(None),
+                view => view?,
+            };
             let view: View = serde_json::from_slice(&view).map_err(|_| Failure::Unreadable)?;
             if !view.is_plain() {
                 let title = "An image on this sheet is turned, cropped or changed, which the web app can't print yet. The Windows app can.";
@@ -134,11 +144,7 @@ async fn file(app: &App, session: &Session, wanted: &Wanted, needed: &Needed<'_>
     };
     match whole(pass_on::read(app, session, &address, None).await?).await {
         Ok(file) => Ok(Some(file)),
-        // A new sheet has an empty place then, as in the Windows app. Of a stored one somebody must know that it lacks something.
-        Err(Failure::Refused(problem)) if problem.code == "file_missing" && needed.stored.is_some() => {
-            Err(unable("paper_picture", "A picture on this sheet isn't in the practice's store any more."))
-        }
-        Err(Failure::Refused(problem)) if problem.code == "file_missing" => Ok(None),
+        Err(Failure::Refused(problem)) if matches!(problem.code.as_str(), "file_missing" | "file_damaged") => Ok(None),
         Err(failure) => Err(failure.into()),
     }
 }

@@ -397,6 +397,9 @@ impl FilledSheet {
         // `Sheets.SheetTypeIsSinglePage`, of the kinds that are filled.
         let one_page =
             ["LabelPatient", "LabelCarrier", "LabelReferral", "LabelAppointment", "Rx", "DepositSlip"].contains(&sheet.sheet_type.as_str());
+        // Then what is on its page is what was signed.
+        let is_signed =
+            signatures.iter().any(|one| one.is_signed) || fields.iter().any(|field| field.field_type == "SigBox" && field.field_value.len() > 1);
         let mut drawn = Vec::with_capacity(fields.len());
         for field in fields {
             let content = match field.field_type.as_str() {
@@ -424,6 +427,10 @@ impl FilledSheet {
                     }
                     // Also an empty one is there, as it goes to the next page when it has no room.
                     Some(Content::Signature(parts))
+                }
+                "Image" | "PatImage" if pictures.lacks(field.picture()) && (is_signed || field.field_type == "PatImage") => {
+                    drawn.extend(field.missing());
+                    None
                 }
                 "Image" | "PatImage" | "Special" => field.shown(pictures)?,
                 _ => field.paper(&sheet.font_name, &sheet.sheet_type)?,
@@ -474,6 +481,27 @@ impl Filled {
             Field { x: 0, y: 0, width: self.width, height: self.height, growth: Growth::None, content: Content::Rectangle(Color::BLACK) },
             Field { x: 2, y: 2, width: self.width, height: self.height, growth: Growth::None, content: words },
         ]
+    }
+
+    /// In the place of a picture that isn't in the store any more, or is damaged (`SheetDrawingJob.DrawFieldPicture`). Otherwise nobody could tell from the page. A
+    /// logo on a sheet that nobody has signed just leaves its place empty.
+    fn missing(&self) -> [Field; 2] {
+        let words = Content::Text {
+            text: "This picture is missing.".into(),
+            font: Font::new("Arial", 8.25),
+            align: Align::Left,
+            color: Color::BLACK,
+            whole: None,
+        };
+        let place = |inside: i32, content| Field {
+            x: self.x_pos + inside,
+            y: self.y_pos + inside,
+            width: (self.width - 2 * inside).max(1),
+            height: (self.height - 2 * inside).max(1),
+            growth: Growth::None,
+            content,
+        };
+        [place(0, Content::Rectangle(Color::BLACK)), place(2, words)]
     }
 
     /// What it shows; None: nothing.

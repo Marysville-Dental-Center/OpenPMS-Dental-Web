@@ -348,11 +348,11 @@ the places of the Windows app's print. Nothing is kept on the server.
   the line `Previewed`.
 
 - **Pictures on a layout,** such as the practice's logo, come from the API (`getPracticeFile`), the clinic's own where it has one; an image of the patient's from `getDocumentFile`. Each is read
-  by `crates/pixels` first: PNG or JPEG, 16 million points at most for all of a paper. A file that the practice doesn't have leaves its place empty, as in the Windows app.
+  by `crates/pixels` first: PNG or JPEG, 16 million points at most for all of a paper. A patient's picture that is gone or damaged leaves a frame
+  with "This picture is missing.", and so does any on a signed sheet, as in the Windows app since 1.0.4. A logo on a sheet that nobody has signed leaves its place empty.
 - **Without its pictures** a claim, a deposit slip or a sheet is made with `Pictures=false` in the address. The page says so before, and a person chooses it; it never happens by itself.
 - **A stored sheet** is printed as it is stored. A signature is drawn with its day, and with the signer's name where a user signed. One that no longer fits what stands on the sheet is an empty box
-  above these lines, as in the Windows app. Refused are a signature that the server doesn't give as it is drawn (before the version after 1.0.0, and a signature pad's at all times), a picture that
-  isn't in the store any more, 409 `sheet_deleted`, and 409 `sheet_filed` with the `DocNum` of the PDF that was made of it, which is then its paper.
+  above these lines, as in the Windows app. Refused are a signature that the server doesn't give as it is drawn (before the version after 1.0.0, and a signature pad's at all times), 409 `sheet_deleted`, and 409 `sheet_filed` with the `DocNum` of the PDF that was made of it, which is then its paper.
 - **No text of a sheet ends without a word. This is a knowing difference from the Windows app,** where a field that doesn't grow cuts what has no room: the directions of a prescription, an allergy, a sentence of a consent.
   If the field of the layout is too small, it grows and moves down what it meets. If then it or anything else would leave the paper, there is none: 422 `paper_no_room`, and its words name the field.
   Labels and deposit slips are as the Windows app prints them.

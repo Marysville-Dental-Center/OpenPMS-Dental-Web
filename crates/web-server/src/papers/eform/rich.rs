@@ -13,40 +13,94 @@ pub const NORMAL: f64 = 11.5;
 const DEEPEST: usize = 60;
 const MOST: usize = 50_000;
 
-/// The paragraphs of a text. None: it can't be read, or it has something that isn't text, such as a picture.
+/// Why there are no paragraphs.
+enum Why {
+    /// It is no such document.
+    Unreadable,
+    /// It has something that isn't text, such as a picture.
+    Other,
+}
+
+/// The paragraphs of a text. One that is no such document shows its plain words, as in the Windows app (`EFormFields.DeserializeFlowDocument`). None: it has something
+/// that isn't text, such as a picture.
 pub fn paragraphs(text: &str) -> Option<Vec<Paragraph>> {
-    if !text.trim_start().starts_with('<') {
-        // Words without any format, as a form from elsewhere can have them.
-        let words = Words { text: text.to_owned(), look: Look::plain(NORMAL) };
-        return Some(if text.is_empty() { Vec::new() } else { vec![Paragraph { words: vec![words], ..Paragraph::default() }] });
+    if text.trim().is_empty() {
+        return Some(Vec::new());
     }
+    // Earlier versions wrote a patient's words into it as they are, such as an address with "&" in it.
+    let document = text.trim_start().starts_with("<FlowDocument");
+    for text in document.then(|| [text.to_owned(), escaped(text)]).into_iter().flatten() {
+        match read(&text) {
+            Ok(paragraphs) => return Some(paragraphs),
+            Err(Why::Other) => return None,
+            Err(Why::Unreadable) => {}
+        }
+    }
+    let words = Words { text: if document { plain(text) } else { text.to_owned() }, look: Look::plain(NORMAL) };
+    Some(vec![Paragraph { words: vec![words], ..Paragraph::default() }])
+}
+
+/// With `&amp;` for each `&` that begins nothing.
+fn escaped(text: &str) -> String {
+    let mut made = String::with_capacity(text.len());
+    for (at, part) in text.split('&').enumerate() {
+        if at > 0 {
+            let name = part.split_once(';').map_or("", |(name, _)| name);
+            let digits = |text: &str, base: u32| !text.is_empty() && text.chars().all(|c| c.is_digit(base));
+            let is_known = matches!(name, "amp" | "lt" | "gt" | "quot" | "apos")
+                || name.strip_prefix("#x").is_some_and(|code| digits(code, 16))
+                || name.strip_prefix('#').is_some_and(|code| digits(code, 10));
+            made.push_str(if is_known { "&" } else { "&amp;" });
+        }
+        made.push_str(part);
+    }
+    made
+}
+
+/// What is left without the tags.
+fn plain(text: &str) -> String {
+    let mut made = String::with_capacity(text.len());
+    for part in text.split('<') {
+        let (tag, words) = part.split_once('>').unwrap_or(("", part));
+        if (tag.starts_with("/Paragraph") || tag.starts_with("LineBreak")) && !made.is_empty() {
+            made.push('\n');
+        }
+        made.push_str(words);
+    }
+    for (name, letter) in [("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&apos;", "'"), ("&amp;", "&")] {
+        made = made.replace(name, letter);
+    }
+    made.trim().to_owned()
+}
+
+fn read(text: &str) -> Result<Vec<Paragraph>, Why> {
     let mut reader = Reader::from_str(text);
     reader.config_mut().expand_empty_elements = true;
     let mut made = Made::default();
     let mut count = 0;
     loop {
-        match reader.read_event().ok()? {
+        match reader.read_event().map_err(|_| Why::Unreadable)? {
             Event::Start(start) => {
                 count += 1;
                 if count > MOST || made.open.len() > DEEPEST {
-                    return None;
+                    return Err(Why::Unreadable);
                 }
                 made.write();
-                made.begin(&start)?;
+                made.begin(&start).ok_or(Why::Other)?;
             }
             Event::End(_) => {
                 made.write();
-                made.end()?;
+                made.end().ok_or(Why::Unreadable)?;
             }
             Event::Text(text) => made.text.push_str(&text),
             Event::CData(text) => made.text.push_str(&text),
-            Event::GeneralRef(reference) => made.text.push(character(&reference)?),
-            Event::DocType(_) => return None,
+            Event::GeneralRef(reference) => made.text.push(character(&reference).ok_or(Why::Unreadable)?),
+            Event::DocType(_) => return Err(Why::Unreadable),
             Event::Decl(_) | Event::PI(_) | Event::Comment(_) | Event::Empty(_) => {}
             Event::Eof => break,
         }
     }
-    made.open.is_empty().then_some(made.paragraphs)
+    if made.open.is_empty() { Ok(made.paragraphs) } else { Err(Why::Unreadable) }
 }
 
 fn character(reference: &BytesRef<'_>) -> Option<char> {
@@ -288,13 +342,18 @@ mod tests {
 
     #[test]
     fn what_is_no_text_is_not_left_out_silently() {
-        for xml in [
-            "<FlowDocument><Table/></FlowDocument>",
-            "<FlowDocument><Paragraph><InlineUIContainer/></Paragraph></FlowDocument>",
-            "<FlowDocument><Paragraph>",
-            "<!DOCTYPE a [<!ENTITY x \"y\">]><FlowDocument><Paragraph>&x;</Paragraph></FlowDocument>",
-        ] {
+        for xml in ["<FlowDocument><Table/></FlowDocument>", "<FlowDocument><Paragraph><InlineUIContainer/></Paragraph></FlowDocument>"] {
             assert!(paragraphs(xml).is_none(), "{xml}");
         }
+    }
+
+    #[test]
+    fn what_cannot_be_read_shows_its_plain_words() {
+        assert_eq!(text("<FlowDocument><Paragraph>1 Invented Lane & Sons</Paragraph></FlowDocument>"), ["1 Invented Lane & Sons"]);
+        assert_eq!(text("<FlowDocument><Paragraph>A &amp; B & C &#38; D</Paragraph></FlowDocument>"), ["A & B & C & D"]);
+        assert_eq!(text("<FlowDocument><Paragraph>One</Paragraph><Paragraph>two &amp; <Run>three"), ["One\ntwo & three"]);
+        assert_eq!(text("Less < than"), ["Less < than"]);
+        let own = "<!DOCTYPE a [<!ENTITY x \"y\">]><FlowDocument><Paragraph>&x;</Paragraph></FlowDocument>";
+        assert_eq!(text(own), [own], "nothing of it is looked up");
     }
 }

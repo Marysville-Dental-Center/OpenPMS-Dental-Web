@@ -406,12 +406,13 @@ async fn stored(Path(number): Path<u32>, headers: HeaderMap) -> Response {
     }
 }
 
-/// How a document looks: 1 as in the made-up API's state, 4 without filters, and the others nobody may see.
+/// How a document looks: 1 as in the made-up API's state, 4 without filters, 99 is gone, and the others nobody may see.
 async fn view(State(made): State<Made>, Path(number): Path<u32>) -> Response {
     let is_inverted = made.lock().expect("no test panics while it holds this").is_inverted;
     let filters = json!({ "DocNum": 1, "Gamma": 1.0, "Sharpen": 0, "Smooth": "Off", "IsAutoContrast": false, "IsInverted": is_inverted });
     let filters = if number == 1 { filters } else { Value::Null };
     match number {
+        99 => (StatusCode::NOT_FOUND, Json(json!({ "title": "No", "status": 404, "code": "not_found" }))).into_response(),
         1 | 4 | 5 => Json(json!({ "Document": { "DocNum": number, "WindowingMin": 0, "WindowingMax": 0 }, "Adjustments": filters })).into_response(),
         _ => (StatusCode::FORBIDDEN, Json(json!({ "title": "No", "status": 403, "code": "permission_denied" }))).into_response(),
     }

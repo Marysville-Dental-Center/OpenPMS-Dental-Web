@@ -434,14 +434,39 @@ async fn what_a_stored_sheet_lacks_is_said() {
         (changed(&|sheet| sheet["Sheet"]["IsDeleted"] = json!(true)), 409, "sheet_deleted"),
         (changed(&|sheet| sheet["Sheet"]["DocNum"] = json!(4021)), 409, "sheet_filed"),
         (changed(&|sheet| sheet["Sheet"]["SheetType"] = json!("PaymentPlan")), 422, "paper_layout"),
-        (changed(&add(field("Image", "gone.png", "", [1, 1, 9, 9]))), 422, "paper_picture"),
         (changed(&add(field("ScreenChart", "", "1;2", [1, 1, 9, 9]))), 422, "paper_picture"),
     ] {
         trial.says("/sheets/5/Whole", sheet);
         assert_eq!(code(trial.paper("/app/papers/Sheets/5", None).await).await, is(status, why));
     }
-    trial.says("/sheets/5/Whole", changed(&add(field("Image", "gone.png", "", [1, 1, 9, 9]))));
-    assert_eq!(read(trial.paper("/app/papers/Sheets/5?Pictures=false", None).await).await.0.len(), 1, "a person has chosen so");
+}
+
+#[tokio::test]
+async fn a_picture_that_is_gone_leaves_a_word_where_it_matters() {
+    let trial = signed_in().await;
+    let gone = || field("Image", "gone.png", "", [25, 500, 300, 100]);
+    let of_patient = || field("PatImage", "", "99", [25, 500, 300, 100]);
+    let has_word = async |fields: &[Value]| {
+        trial.says("/sheets/Fill", sheet("Consent", [850, 1100], false, fields));
+        let answer = trial.sheet(&json!({ "SheetDefNum": 5, "PatNum": 912 })).await;
+        assert_eq!(answer.status(), StatusCode::OK);
+        let pdf = Document::load_mem(&to_bytes(answer.into_body(), usize::MAX).await.expect("a whole file")).expect("a PDF");
+        pdf.extract_text(&[1]).expect("its text").replace(char::is_whitespace, "").contains("Thispictureismissing.")
+    };
+    assert!(!has_word(&[gone()]).await, "a logo on a sheet that nobody has signed");
+    assert!(has_word(&[of_patient()]).await, "the patient's own picture");
+    // Signed: what is on its page is what was signed.
+    let mut signed = stored(&json!({ "IsSigned": true, "Valid": false }));
+    signed["Fields"].as_array_mut().expect("fields").push(gone());
+    trial.says("/sheets/5/Whole", signed);
+    let text = async |address: &str| {
+        let answer = trial.paper(address, None).await;
+        assert_eq!(answer.status(), StatusCode::OK);
+        let pdf = Document::load_mem(&to_bytes(answer.into_body(), usize::MAX).await.expect("a whole file")).expect("a PDF");
+        pdf.extract_text(&[1]).expect("its text").replace(char::is_whitespace, "")
+    };
+    assert!(text("/app/papers/Sheets/5").await.contains("Thispictureismissing."));
+    assert!(!text("/app/papers/Sheets/5?Pictures=false").await.contains("missing"), "a person has chosen so");
 }
 
 #[tokio::test]
