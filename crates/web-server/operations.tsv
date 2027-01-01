@@ -6,6 +6,7 @@ POST	/patients/AddFamily	addFamily	save
 POST	/orthohardwares/Add	addOrthoHardwares	save
 POST	/supplyorders/{SupplyOrderNum}/AddItems	addSupplyOrderItems	save
 POST	/supplies/{SupplyNum}/Adjust	adjustSupplyStock	save
+POST	/requiredfields/Add	addRequiredFields	save
 POST	/procedurecodes/ApplyImport	applyProcedureCodeImport	save
 POST	/recalltypes/{RecallTypeNum}/ApplyInterval	applyRecallTypeInterval	save
 POST	/tasklists/{TaskListNum}/Archive	archiveTaskList	save
@@ -225,6 +226,7 @@ DELETE	/mounts/{MountNum}	deleteMount	save
 POST	/securitylogs/DeleteOld	deleteOldSecurityLogs	save
 POST	/orthohardwares/Delete	deleteOrthoHardwares	save
 DELETE	/patfields/{PatFieldNum}	deletePatField	save
+DELETE	/patfielddefs/{PatFieldDefNum}	deletePatFieldDef	save
 DELETE	/patrestrictions/{PatRestrictionNum}	deletePatRestriction	save
 DELETE	/payortypes/{PayorTypeNum}	deletePayorType	save
 POST	/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/DeletePending	deletePendingRecurringCharge	save
@@ -287,6 +289,7 @@ GET	/alertcategories/{AlertCategoryNum}	getAlertCategory	read
 GET	/appointmenttypes/All	getAllAppointmentTypes	read
 GET	/codegroups/All	getAllCodeGroups	read
 GET	/diseasedefs/All	getAllDiseaseDefs	read
+GET	/fielddeflinks/All	getAllFieldDefLinks	read
 GET	/operatories/All	getAllOperatorys	read
 GET	/quickpastecats/All	getAllQuickPasteNotes	read
 GET	/allergydefs/{AllergyDefNum}	getAllergyDef	read
@@ -409,6 +412,7 @@ GET	/patientnotes/{PatNum}/OrthoLock	getOrthoChartLock	read
 GET	/patients/{PatNum}/OrthoChart	getOrthoChartWindow	read
 GET	/orthohardwares/{OrthoHardwareNum}	getOrthoHardware	read
 GET	/patfields/{PatFieldNum}	getPatField	read
+GET	/patfielddefs/{PatFieldDefNum}/Whole	getPatFieldDefWhole	read
 GET	/patrestrictions/{PatRestrictionNum}	getPatRestriction	read
 GET	/patients/{PatNum}	getPatient	read
 GET	/patients/{PatNum}/AppointmentsShown	getPatientAppointments	read
@@ -446,6 +450,7 @@ GET	/referencedata	getReferenceData	read
 GET	/referrals/{ReferralNum}	getReferral	read
 GET	/referrals/{ReferralNum}/Whole	getReferralWhole	read
 GET	/reportruns/{RunId}	getReportRun	read
+GET	/requiredfields/{RequiredFieldNum}/Conditions/{ConditionType}	getRequiredFieldConditions	read
 GET	/rxpats/{RxNum}	getRxPat	read
 GET	/rxpats/{RxNum}/EditData	getRxPatEdit	read
 GET	/schedules/{ScheduleNum}/Block	getScheduleBlock	read
@@ -688,6 +693,7 @@ POST	/operatories/Merge	mergeOperatories	save
 POST	/patients/Merge	mergePatients	save
 POST	/providers/Merge	mergeProviders	save
 POST	/referrals/Merge	mergeReferrals	save
+POST	/patfielddefs/{PatFieldDefNum}/MergePickItems	mergePatFieldPickItems	save
 POST	/appointments/{AptNum}/Move	moveAppointment	save
 POST	/schedules/{ScheduleNum}/Move	moveBlockout	save
 POST	/documents/MoveToPatient	moveImagesToPatient	save
@@ -723,6 +729,7 @@ POST	/patients/ReformatPhoneNumbers	reformatPhoneNumbers	save
 POST	/tasks/RefreshDated	refreshDatedTasks	save
 POST	/rxpats/ErxRefresh	refreshErx	save
 POST	/claims/{ClaimNum}/ReleaseSeatHold	releaseClaimSeatHold	save
+POST	/requiredfields/Remove	removeRequiredFields	save
 POST	/comm/inbox/items/{InboxItemNum}/Reopen	reopenCommInboxItem	save
 POST	/tasks/{TaskNum}/Reopen	reopenTask	save
 POST	/apptfielddefs/Reorder	reorderApptFieldDefs	save
@@ -731,6 +738,7 @@ POST	/clinics/Reorder	reorderClinics	save
 POST	/covcats/Reorder	reorderCovCats	save
 POST	/feescheds/Reorder	reorderFeeScheds	save
 POST	/insfilingcodes/Reorder	reorderInsFilingCodes	save
+POST	/patfielddefs/Reorder	reorderPatFieldDefs	save
 POST	/appointments/Planned/Reorder	reorderPlannedAppointments	save
 POST	/procbuttons/Reorder	reorderProcButtons	save
 POST	/providers/Reorder	reorderProviders	save
@@ -741,6 +749,7 @@ PUT	/appointmenttypes	replaceAppointmentTypes	save
 PUT	/codegroups	replaceCodeGroups	save
 PUT	/diseasedefs	replaceDiseaseDefs	save
 POST	/databasemaintenances/NullTexts	replaceNullTexts	save
+PUT	/fielddeflinks	replaceFieldDefLinks	save
 PUT	/operatories	replaceOperatorys	save
 POST	/patientraces/Replace	replacePatientRaces	save
 POST	/treatplans/ReplaceNotes	replaceTreatPlanNotes	save
@@ -803,6 +812,7 @@ POST	/labcases/Save	saveLabCase	save
 POST	/laboratories/Save	saveLaboratory	save
 POST	/chartmodules/{PatNum}/MedicalHistory	saveMedicalHistory	save
 POST	/orthocharts/Save	saveOrthoChart	save
+POST	/patfielddefs/Save	savePatFieldDef	save
 POST	/patients/{PatNum}/Save	savePatientEdit	save
 PUT	/perioexams/{PerioExamNum}/Measures	savePerioExam	save
 POST	/pharmacies/Save	savePharmacy	save
@@ -862,6 +872,7 @@ POST	/reactivations/SetStatus	setReactivationStatus	save
 POST	/recalls/SetStatus	setRecallStatuses	save
 POST	/recalltypes/{RecallTypeNum}/Triggers	setRecallTypeTriggers	save
 POST	/supplies/{SupplyNum}/SetOnHand	setSupplyOnHand	save
+PUT	/requiredfields/{RequiredFieldNum}/Conditions/{ConditionType}	setRequiredFieldConditions	save
 POST	/toothinitials/SetMarks	setToothMarks	save
 POST	/treatplans/Priorities	setTreatPlanPriorities	save
 POST	/userodapptviews/Set	setUserApptView	save

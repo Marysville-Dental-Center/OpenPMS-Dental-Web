@@ -10,6 +10,7 @@ import { makeFees } from "./fees.mjs";
 import { makeManage } from "./manage.mjs";
 import { makeInsurance } from "./insurance.mjs";
 import { makeNotes } from "./notes.mjs";
+import { makePatients } from "./patients.mjs";
 import { preferences } from "./preferences.mjs";
 import { makeProviders } from "./providers.mjs";
 import { makeSecurity } from "./security.mjs";
@@ -378,6 +379,7 @@ export function makeSetup() {
     ...makeNotes({ lists, refuse, check, touch, table }),
     ...makeViews({ lists, refuse, check, touch }),
     ...makeClinical({ lists, refuse, check, touch, table }),
+    ...makePatients({ lists, table, check, touch }),
     ...makeInsurance({ lists, table, refuse, check, touch, etagAt }),
     ...makeAccount({ lists, table }),
     ...makeSmall({ lists, refuse, check, touch, table, etagAt }),

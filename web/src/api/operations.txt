@@ -6,6 +6,7 @@ addFamily
 addOrthoHardwares
 addSupplyOrderItems
 adjustSupplyStock
+addRequiredFields
 applyProcedureCodeImport
 applyRecallTypeInterval
 archiveTaskList
@@ -225,6 +226,7 @@ deleteMount
 deleteOldSecurityLogs
 deleteOrthoHardwares
 deletePatField
+deletePatFieldDef
 deletePatRestriction
 deletePayorType
 deletePendingRecurringCharge
@@ -287,6 +289,7 @@ getAlertCategory
 getAllAppointmentTypes
 getAllCodeGroups
 getAllDiseaseDefs
+getAllFieldDefLinks
 getAllOperatorys
 getAllQuickPasteNotes
 getAllergyDef
@@ -409,6 +412,7 @@ getOrthoChartLock
 getOrthoChartWindow
 getOrthoHardware
 getPatField
+getPatFieldDefWhole
 getPatRestriction
 getPatient
 getPatientAppointments
@@ -446,6 +450,7 @@ getReferenceData
 getReferral
 getReferralWhole
 getReportRun
+getRequiredFieldConditions
 getRxPat
 getRxPatEdit
 getScheduleBlock
@@ -688,6 +693,7 @@ mergeOperatories
 mergePatients
 mergeProviders
 mergeReferrals
+mergePatFieldPickItems
 moveAppointment
 moveBlockout
 moveImagesToPatient
@@ -723,6 +729,7 @@ reformatPhoneNumbers
 refreshDatedTasks
 refreshErx
 releaseClaimSeatHold
+removeRequiredFields
 reopenCommInboxItem
 reopenTask
 reorderApptFieldDefs
@@ -731,6 +738,7 @@ reorderClinics
 reorderCovCats
 reorderFeeScheds
 reorderInsFilingCodes
+reorderPatFieldDefs
 reorderPlannedAppointments
 reorderProcButtons
 reorderProviders
@@ -741,6 +749,7 @@ replaceAppointmentTypes
 replaceCodeGroups
 replaceDiseaseDefs
 replaceNullTexts
+replaceFieldDefLinks
 replaceOperatorys
 replacePatientRaces
 replaceTreatPlanNotes
@@ -803,6 +812,7 @@ saveLabCase
 saveLaboratory
 saveMedicalHistory
 saveOrthoChart
+savePatFieldDef
 savePatientEdit
 savePerioExam
 savePharmacy
@@ -862,6 +872,7 @@ setReactivationStatus
 setRecallStatuses
 setRecallTypeTriggers
 setSupplyOnHand
+setRequiredFieldConditions
 setToothMarks
 setTreatPlanPriorities
 setUserApptView

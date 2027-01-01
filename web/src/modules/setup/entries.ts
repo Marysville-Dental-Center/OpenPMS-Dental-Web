@@ -54,6 +54,7 @@ export const pagesHere: Readonly<Record<string, readonly string[]>> = {
     "payer-ids",
     "predeterminations",
   ],
+  "setup-patients": ["field-display", "patient-field-defs", "required-fields"],
   "setup-chart": ["auto-codes", "code-groups", "procedure-buttons"],
 };
 
@@ -85,6 +86,13 @@ const beside: Readonly<Record<string, readonly Entry[]>> = {
       name: "Clearinghouse Payers",
       area: "Family / Insurance",
       address: "/setup/insurance/clearinghouse-payers",
+      elsewhere: null,
+      isBuilt: true,
+    },
+    {
+      name: "Field Display",
+      area: "Family / Insurance",
+      address: "/setup/patients/field-display",
       elsewhere: null,
       isBuilt: true,
     },

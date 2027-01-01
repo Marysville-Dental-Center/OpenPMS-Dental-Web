@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Appointment Field Defs (FormApptFieldDefs.cs, FrmApptFieldDefEdit): what the practice writes down at each appointment besides its note.
 import type { Schemas } from "../../api/types";
+import { Link } from "../../app/Link";
 import { type ListRows, useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
 import { useSidePanel } from "../../app/panel";
@@ -145,6 +146,7 @@ export function ApptFieldDefs() {
       onRetry={refetch}
       allowed={allowed}
       onAdd={() => edit()}
+      actions={<Link to="/setup/patients/field-display">Field Display</Link>}
     >
       {rows.length === 0 ? (
         <Empty title="There are no fields yet" />
