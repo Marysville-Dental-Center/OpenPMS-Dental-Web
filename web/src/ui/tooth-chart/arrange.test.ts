@@ -50,9 +50,9 @@ test("primary teeth are set first, so that one can be missing whatever the order
   expect(toothIn(content, "A").isVisible).toBe(false);
 });
 
-test("21 moves J, as in the Windows program", () => {
+test("21 moves L, the primary tooth in its place", () => {
   const content: ChartContent = { teeth: [{ kind: "primary", tooth: "21" }] };
-  expect([toothIn(content, "J").shiftM, toothIn(content, "L").shiftM]).toEqual([0.5, 0]);
+  expect([toothIn(content, "J").shiftM, toothIn(content, "L").shiftM]).toEqual([0, 0.5]);
 });
 
 test("movements add up", () => {

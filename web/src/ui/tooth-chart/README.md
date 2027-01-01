@@ -39,4 +39,4 @@ statuses. The page that uses it says what is on which tooth and in which color.
 **Not drawn:** the graphical perio chart. **Not there:** the tools that draw on the chart (pen, eraser, moving and recoloring texts); stored drawings
 and texts are shown.
 
-Where each part comes from: [NOTICE](../../../../../NOTICE).
+Where each part comes from: [NOTICE](../../../../NOTICE).

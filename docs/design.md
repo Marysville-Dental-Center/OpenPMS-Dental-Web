@@ -549,7 +549,7 @@ Everything else, with the failures one by one: [helper.md](helper.md).
 | Screen | How it is drawn | Why |
 |---|---|---|
 | **Appointment book** | Normal page elements, placed by time and column. Only columns in view are drawn. Dragging moves a copy and asks the API at the drop (`moveAppointment`) | A day has some hundreds of boxes, which browsers draw easily; elements can be read by screen readers and tested. **Spike 5** with 30 columns and 400 appointments; if it stutters, the boxes go on a canvas |
-| **Tooth chart** | three.js with the same tooth models and the same straight-on view as the Windows app; a flat chart in SVG as the other choice and for weak computers | It must be recognized at a glance. **Spike 6** |
+| **Tooth chart** | WebGL without a library (`web/src/ui/tooth-chart`), with the same tooth models, light and straight-on view as the Windows app; where nothing can be drawn, a list that says the same in words | It must be recognized at a glance. [Spike 6](obstacles.md#what-spike-6-showed-2026-12-31): it does |
 | **Perio chart** | The numbers as a grid of our own, the graph in SVG | Typing speed counts most |
 | **Ortho chart, growth charts, graphs** | SVG | Few shapes |
 

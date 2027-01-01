@@ -154,9 +154,9 @@ function setPrimary(teeth: ReadonlyMap<ToothId, Working>, id: PermanentTooth) {
   for (const [moved, shiftM] of roomFor.get(id) ?? []) moveBy(teeth, moved, { shiftM });
 }
 
-/** 21 moves J and not L, as in the Windows program. It looks like a slip there, but the chart has to look the same. */
+/** What moves when a primary tooth is shown, to make room. 21 makes room for L, which stands in its place (the Windows app moves J). */
 const roomFor = new Map<PermanentTooth, readonly (readonly [ToothId, number])[]>([
-  ["21", [["J", 0.5]]],
+  ["21", [["L", 0.5]]],
   ["28", [["S", 0.5]]],
   ["4", roomForMolars("A", -0.5, ["1", "2", "3"], -1)],
   ["13", roomForMolars("J", -0.5, ["14", "15", "16"], -1)],

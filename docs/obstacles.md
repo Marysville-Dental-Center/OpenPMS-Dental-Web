@@ -405,6 +405,19 @@ appointment had its name and up to eight lines, its stripe of times and color, a
 So `F1` to `F12` can be the views, as in the Windows app. Keys that only an installed app gets are not used, as the keys would differ from computer to computer. `Ctrl+R` is left to the
 browser on purpose. Windows itself keeps some keys (`Alt+F4`, those with the Windows key); that and Edge are looked at with the first slice.
 
+### What spike 6 showed (2026-12-31)
+
+**The tooth chart looks the same, drawn by the browser without a library.**
+
+- Looked at in Chromium on Linux with an Intel graphics processor, beside the picture of the chart in the Windows app's documents: no difference seen in teeth, colors, lines and
+  numbers. Five made-up mouths are drawn; a click finds the right tooth and surface; when the graphics processor is taken away, the same is said in words, and the chart comes back
+  with it.
+- The chart's own work for a change is under 1 ms. The whole change, waiting for the graphics processor included, took about 50 ms in the middle and up to 455 ms, on a computer that
+  was compiling and with six charts on one page. **The goal of 50 ms is not shown yet**; it is measured again on a quiet computer.
+- Not compared with a picture of the Windows app: implants, pontics, moved and unerupted teeth, orthodontics. They follow from its source alone, and a dentist should judge them.
+- Not tried: touch, Safari, a screen reader, zoom. Not built: the perio chart in pictures, and the tools that draw on the chart.
+- The room that is made for primary tooth L beside 21 is given to L; the Windows app moves J.
+
 ## Related
 
 [design.md](design.md) · [helper.md](helper.md) · [ui.md](ui.md) · [parity.md](parity.md) · [plan.md](plan.md) · [decisions.md](decisions.md)

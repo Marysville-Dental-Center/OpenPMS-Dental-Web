@@ -93,7 +93,7 @@ Few, widely used, looked after, and with licenses that fit. Versions are those o
 | Style | CSS modules, CSS variables | built in | Nothing to learn, nothing that runs in the browser, fits a strict security policy | Tailwind (MIT): fine too, but a second language in each line |
 | Icons | Fluent UI System Icons | 1.1, MIT | The same pictures as in the Windows app. The outlines in use stand in `web/src/ui/icons.data.ts`, not the package with its 22,000 files | Lucide, ISC |
 | Dates | Days without a time: a few functions of our own (`web/src/ui/dates.ts`). Times: Temporal with its polyfill, when the first page needs it (not in use yet) | 1.0, MIT | Right with time zones; becomes part of the browser | date-fns, Luxon |
-| Tooth chart | three.js | 0.188, MIT | The usual 3D library; loads the same models | Babylon.js; own WebGL |
+| Tooth chart | WebGL2 of our own (`web/src/ui/tooth-chart`), no library | | One still picture of 32 teeth under fixed light: little is needed, and it comes out as in the Windows app | three.js 0.188, MIT: not needed for it. Babylon.js |
 | PDF on screen | PDF.js | 6.5, Apache-2.0 | The same viewer in every browser, no download bar | The browser's own |
 | Tests | Vitest, Testing Library, Playwright, axe-core, MSW | 5.1, 16.3, 1.66, 4.14 (MPL-2.0), 3.0 | Each the usual one for its job | |
 | Checks of style | Biome | 2.6, MIT or Apache-2.0 | One fast tool | ESLint with Prettier |
@@ -225,8 +225,8 @@ Chosen: the first three, by computer and kind of paper. What is left without a g
 
 | Option | For | Against | Changing later |
 |---|---|---|---|
-| **three.js with the Windows app's models** | Looks the same; prints from the screen | Needs WebGL; 32 teeth have to draw fast | Medium: the rules of what is colored are apart |
-| Flat drawing in SVG | Fast, easy to read out, prints well | Another look | Needed anyway as the second choice |
+| **The Windows app's models, drawn with WebGL** | Looks the same (spike 6); prints from the screen | Needs WebGL | Medium: the rules of what is colored are apart |
+| Flat drawing in SVG | Fast, easy to read out, prints well | Another look | A list in words takes its place where nothing can be drawn |
 | Pictures made on the server | The same everywhere | Each click waits for the server | |
 
 ## 15. Appointment book
