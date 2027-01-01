@@ -144,6 +144,7 @@ export default function Schedule() {
     blocks: (period?.Schedules ?? nothing) as readonly Block[],
     lists,
     view: number ?? none,
+    shown: view?.operatories ?? nothing,
     notShown: (period?.OperatoriesNotShown ?? nothing) as readonly number[],
   });
   const blockouts = view && { text: "Blockouts", entries: atBlockouts.menuOf(day, view.operatories) };

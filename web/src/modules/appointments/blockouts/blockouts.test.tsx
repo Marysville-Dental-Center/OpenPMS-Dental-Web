@@ -65,8 +65,8 @@ afterEach(() => {
   practice.end();
 });
 /** Each test has a day of its own, as what is saved stays in the made-up practice. */
-const start = async (date: string) => {
-  history.replaceState(null, "", `/appointments/book?date=${date}`);
+const start = async (date: string, more = "") => {
+  history.replaceState(null, "", `/appointments/book?date=${date}${more}`);
   render(<Frame />);
   await screen.findByRole("region", { name: /^Appointments on / });
   await waitFor(() => expect(document.querySelector("[data-blockout]")).not.toBeNull());
@@ -250,25 +250,120 @@ test("Clear Day takes the whole day where clinics are turned off", async () => {
   await settle();
 });
 
-test("dragged to another time and operatory, longer by its edge, and back", async () => {
-  await start("2027-06-08");
+test("one that is also in operatories of another view: Cut and Delete name these, and a paste doesn't take its place", async () => {
+  practice.set({ ReplaceExistingBlockout: "1" });
+  // This view has the two hygiene rooms only.
+  await start("2027-06-11", "&view=2");
+  fireEvent.click(entry(await rightClick(4, 12 * 60 + 10), /^Cut Blockout/));
+  let question = await screen.findByRole("dialog");
+  expect(question.textContent).toContain("Cut Blockout?");
+  expect(question.textContent).toContain(
+    "This blockout is also in operatories that this view does not show: Op 1, Op 2, Op 3, Consult. Cut takes it out of those too, and Paste puts it in one operatory only.",
+  );
+  fireEvent.click(within(question).getByRole("button", { name: "Cancel" }));
+  await settle();
+  expect(practice.saves("/DeleteBlockout")).toEqual([]);
+  fireEvent.click(entry(await rightClick(4, 12 * 60 + 10), /^Delete Blockout/));
+  question = await screen.findByRole("dialog");
+  expect(question.textContent).toContain("Op 1, Op 2, Op 3, Consult. Delete takes it out of those too.");
+  fireEvent.click(within(question).getByRole("button", { name: "Cancel" }));
+  await settle();
+  // An hour from half past eleven would take the place of Lunch in every room.
+  fireEvent.click(entry(await rightClick(4, 12 * 60 + 10), /^Copy Blockout/));
+  await screen.findByText(/^Lunch is copied/);
+  fireEvent.click(entry(await rightClick(4, 11 * 60 + 30), /^Paste Blockout/));
+  await screen.findByText(
+    "A blockout in the way is also in operatories that this view does not show: Op 1, Op 2, Op 3, Consult. Nothing was pasted.",
+  );
+  expect(practice.saves("/schedules/Blockout")).toEqual([]);
+  await settle();
+});
+
+test("Replace Existing is ticked at first and says what it does; it needs the right to delete too", async () => {
+  await start("2027-06-22", "&view=1");
+  let panel = await openCopyPanel();
+  const box = () => within(panel).getByRole("checkbox", { name: "Replace Existing" }) as HTMLInputElement;
+  expect(box().checked).toBe(true);
+  within(panel).getByText("The blockouts already there on these days are deleted, without another question.");
+  fireEvent.click(within(panel).getByRole("button", { name: "Copy Day" }));
+  fireEvent.click(screen.getByRole("button", { name: / back$/ }));
+  const paste = () => within(panel).getByRole("button", { name: /^Paste/ });
+  practice.instead.set("/CopyBlockouts", () => ({
+    status: 409,
+    body: { type: "", title: "Refused", status: 409, code: "blockout_outside_view", OperatoryNums: [6, 3] },
+  }));
+  await waitFor(() => expect(paste().getAttribute("aria-disabled")).toBeNull());
+  fireEvent.click(paste());
+  await within(panel).findByText(
+    "A blockout in the way is also in operatories that this view does not show: Op 3, Consult. Replace only deletes blockouts in the operatories of this view. Nothing was pasted.",
+  );
+  expect(practice.saves("/CopyBlockouts")[0]?.body).toMatchObject({ ReplaceExisting: true });
+  await settle();
+  cleanup();
+
+  practice.has = ["AppointmentsModule", "BlockoutAdd", "BlockoutsFlagged"];
+  await start("2027-06-23");
+  panel = await openCopyPanel();
+  expect([box().checked, box().disabled]).toEqual([false, true]);
+  expect(box().closest("section")?.textContent).toMatch(/You need the permission "Blockout Delete"/);
+  await settle();
+});
+
+test("who may only delete opens the panel for its Clear Day", async () => {
+  practice.has = ["AppointmentsModule", "BlockoutDelete"];
+  await start("2027-06-16");
+  const panel = await openCopyPanel();
+  const isOff = (name: RegExp) => within(panel).getByRole("button", { name }).getAttribute("aria-disabled");
+  expect(isOff(/^Copy Day/)).toBe("true");
+  await waitFor(() => expect(isOff(/^Clear Day/)).toBeNull());
+  await settle();
+});
+
+test("an old time of Online Scheduling for the ASAP list can be deleted, and only where there is one", async () => {
+  const slot = made.saveBlockout(null, {
+    SchedDate: "2027-06-17",
+    SchedType: "WebSchedASAP",
+    StartTime: "09:00:00",
+    StopTime: "10:00:00",
+    OperatoryNums: [5],
+  });
+  await start("2027-06-17");
+  const name = /^Delete Online Scheduling ASAP Blockout/;
+  expect(within(await rightClick(5, 11 * 60)).queryByRole("menuitem", { name })).toBeNull();
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+  fireEvent.click(entry(await rightClick(5, 9 * 60 + 30), name));
+  const question = await screen.findByRole("dialog");
+  expect(question.textContent).toContain("This could cause messages to not be sent. Are you sure?");
+  fireEvent.click(within(question).getByRole("button", { name: "Delete" }));
+  await screen.findByText("The Online Scheduling ASAP Blockout is deleted");
+  expect(practice.saves(`/${slot?.ScheduleNum}/DeleteBlockout`)[0]?.body).toEqual({ Source: "Delete" });
+  await settle();
+});
+
+/** Each operatory has a hundred pixels, each minute one. */
+const placeColumns = () => {
   for (const column of document.querySelectorAll<HTMLElement>("[data-operatory]")) {
     const left = (Number(column.dataset.operatory) - 1) * 100;
     column.getBoundingClientRect = () =>
       ({ top: 0, bottom: 1440, height: 1440, left, right: left + 100, width: 100 }) as DOMRect;
   }
+};
+const drag = (target: Element, [fromX, fromY]: [number, number], [toX, toY]: [number, number]) => {
+  const how = { pointerType: "mouse", button: 0, buttons: 1, pointerId: 1 };
+  fireEvent.pointerDown(target, { ...how, clientX: fromX, clientY: fromY });
+  fireEvent.pointerMove(target, { ...how, clientX: toX, clientY: toY });
+  fireEvent.pointerUp(target, { ...how, buttons: 0, clientX: toX, clientY: toY });
+};
+
+test("dragged to another time and operatory, longer by its edge, and back", async () => {
+  await start("2027-06-08");
+  placeColumns();
   const emergency = () => {
     const one = [...document.querySelectorAll<HTMLElement>("[data-blockout]")].find((each) =>
       each.textContent?.includes("Emergencies"),
     ) as HTMLElement;
     one.getBoundingClientRect = () => ({ top: 840, bottom: 900, height: 60, left: 500, width: 100 }) as DOMRect;
     return one;
-  };
-  const drag = (target: Element, [fromX, fromY]: [number, number], [toX, toY]: [number, number]) => {
-    const how = { pointerType: "mouse", button: 0, buttons: 1, pointerId: 1 };
-    fireEvent.pointerDown(target, { ...how, clientX: fromX, clientY: fromY });
-    fireEvent.pointerMove(target, { ...how, clientX: toX, clientY: toY });
-    fireEvent.pointerUp(target, { ...how, buttons: 0, clientX: toX, clientY: toY });
   };
   drag(emergency(), [550, 850], [450, 970]);
   await screen.findByText("Emergencies: 4:00 PM, Hygiene 2");
@@ -284,5 +379,39 @@ test("dragged to another time and operatory, longer by its edge, and back", asyn
   drag(emergency().querySelector("[data-edge]") as Element, [450, 1019], [450, 1050]);
   await screen.findByText("Emergencies: until 5:30 PM");
   expect(practice.saves("/Move")[1]?.body).toEqual({ Kind: "Resize", StopTime: "17:30:00", Answers: {} });
+  await settle();
+});
+
+test("dragged over one that is also in operatories of another view: the question names these", async () => {
+  practice.set({ ReplaceExistingBlockout: "1" });
+  const day = "2027-06-18";
+  const own = made.saveBlockout(null, {
+    SchedDate: day,
+    BlockoutType: 451,
+    StartTime: "15:00:00",
+    StopTime: "16:00:00",
+    OperatoryNums: [5],
+    Note: "Mine",
+  });
+  await start(day, "&view=2");
+  placeColumns();
+  const mine = () => {
+    const one = [...document.querySelectorAll<HTMLElement>("[data-blockout]")].find((each) =>
+      each.textContent?.includes("Mine"),
+    ) as HTMLElement;
+    one.getBoundingClientRect = () => ({ top: 900, bottom: 960, height: 60, left: 400, width: 100 }) as DOMRect;
+    return one;
+  };
+  drag(mine(), [450, 910], [450, 740]);
+  let question = await screen.findByRole("dialog");
+  expect(question.textContent).toContain("does not show: Op 1, Op 2, Op 3, Consult. It is deleted there too.");
+  fireEvent.click(within(question).getByRole("button", { name: "Cancel" }));
+  await settle();
+  expect(practice.saves("/Move")).toEqual([]);
+  drag(mine(), [450, 910], [450, 740]);
+  question = await screen.findByRole("dialog");
+  fireEvent.click(within(question).getByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(practice.saves(`/${own?.ScheduleNum}/Move`)).toHaveLength(1));
+  expect(practice.saves("/Move")[0]?.body).toMatchObject({ Kind: "Move", Answers: { BlockoutReplace: "Yes" } });
   await settle();
 });

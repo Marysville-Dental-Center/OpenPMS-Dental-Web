@@ -471,8 +471,7 @@ function blocksOf(day) {
     ...blockouts.get(day),
   ];
 }
-export const blockout = (number) =>
-  [...blockouts.values()].flat().find((one) => one.ScheduleNum === number && one.SchedType === "Blockout");
+export const blockout = (number) => [...blockouts.values()].flat().find((one) => one.ScheduleNum === number);
 const isInTheWay = (one) => (other) =>
   other.ScheduleNum !== one.ScheduleNum &&
   other.StartTime < one.StopTime &&

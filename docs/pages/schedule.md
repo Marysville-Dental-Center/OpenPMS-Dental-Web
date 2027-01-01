@@ -187,10 +187,13 @@ date. For a family, whoever is left out is named with the reason: restricted, re
 | Operatories not listed | A blockout that is also in an operatory that isn't shown here stays in it | `FormScheduleBlockEdit:87–88`, `FormScheduleBlockEdit:167` |
 | Move, longer, shorter | Drag it, or its lower edge. Rounded, never shorter than one step; not past midnight, not onto an operatory it covers, not into another clinic | `BlockoutMove:64–97` |
 | Cut, copy, paste | Paste at the time clicked; not past midnight. A type marked "don't copy" can't be cut or copied | `ControlAppt:2693–2737`, `BlockoutPerms` |
+| Also in operatories that the view doesn't show | Cut and Delete name these and ask. A paste doesn't take the place of such a one, and says where it is. One that is dragged over it asks, with the names | `BlockoutsOutsideView` |
+| Delete Online Scheduling ASAP Blockout | In the menu where there is one. Nothing makes them any more. Needs `BlockoutDelete` | `ControlAppt:2430–2442` |
 | Overlap | Refused; with `ReplaceExistingBlockout` and a type that blocks, asks to delete those in the way, which needs the right to delete each | `FormScheduleBlockEdit:181–193`, `ControlAppt.Blockouts:55–62` |
 | It would newly cover appointments, or leave out some that belong in it | Asks, with how many and when | `BlockoutMove:149–184` |
 | Clear for the day | One operatory, or one clinic, which the question names; all of them only in a practice without clinics. Says that it may take some that this view doesn't show, and how many stayed because of a missing right | `ControlAppt:2497`, `FormBlockoutCutCopyPaste:58–94` |
-| Copy a day or a week | The week from Monday, with or without the weekend; paste once or repeat; replace or not; not onto itself; weekends only when ticked. Only the operatories of this view | `FormBlockoutCutCopyPaste:132–230` |
+| Copy a day or a week | The week from Monday, with or without the weekend; paste once or repeat; **Replace Existing** is ticked at first, and deletes what is there without another question; not onto itself; weekends only when ticked. Only the operatories of this view | `FormBlockoutCutCopyPaste:132–230` |
+| Who may do it | Copy and paste with the right to add, Clear Day with the right to delete; either opens the panel. Replace Existing needs both | `BlockoutPerms:163–175` |
 | Edit Blockout Types | Leads to the setup; `DefEdit` | `ControlAppt:412–514` |
 
 **Built:** the old menu at a right click on any time without an appointment, in the old order; each entry says why it can't be used. A click on a blockout opens it beside the book. Under **…**,

@@ -13,7 +13,7 @@ import { type Blocked, blockedText } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
 import { type Day, longDate, timeText } from "../../../ui/dates";
 import type { MenuEntries, MenuEntry } from "../../../ui/Menu";
-import { type Block, type BookLists, bookLists, minutesOf } from "../book/answers";
+import { type Block, type BookLists, bookLists, minutesOf, type Operatory } from "../book/answers";
 import { stepOf } from "../book/Book";
 import type { Held } from "../book/useHold";
 import { screensOf } from "../saved";
@@ -21,12 +21,15 @@ import { BlockoutPanel, NewBlockoutPanel } from "./BlockoutPanel";
 import { CopyPanel } from "./CopyPanel";
 import {
   type Action,
+  asapSlotAt,
   blockoutsAt,
+  blocksScheduling,
   clinicName,
   clinicsOf,
   hourFrom,
   isNeverCopied,
   keep,
+  outsideOf,
   type Spot,
   timeOf,
   typeOf,
@@ -34,6 +37,7 @@ import {
   useCopied,
   whyNone,
   whyNot,
+  whyNotOpen,
 } from "./rules";
 
 const midnight = 24 * 60;
@@ -90,11 +94,13 @@ export interface BlockoutsOptions {
   /** Not yet while they are read: then there is nothing to do. */
   lists: BookLists | undefined;
   view: number;
+  /** The operatories that it shows. */
+  shown: readonly Operatory[];
   /** Operatories in which this person sees nothing. */
   notShown: readonly number[];
 }
 
-export function useBlockouts({ blocks, lists: given, view, notShown }: BlockoutsOptions) {
+export function useBlockouts({ blocks, lists: given, view, shown, notShown }: BlockoutsOptions) {
   const memory = useQueryClient();
   const tell = useTell();
   const ask = useAsk();
@@ -133,12 +139,21 @@ export function useBlockouts({ blocks, lists: given, view, notShown }: Blockouts
     tell({ kind: "done", text: `${nameOf(one)} is copied. Paste it from the menu of a free time.` });
   };
   const remove = async (one: Block, Source: "Cut" | "Delete") => {
+    const isCut = Source === "Cut";
+    const outside = outsideOf([one], shown, lists.Operatories);
+    const gone = isCut
+      ? "Cut takes it out of those too, and Paste puts it in one operatory only."
+      : "Delete takes it out of those too.";
+    const where =
+      outside.length === 0
+        ? "It is deleted in all of its operatories."
+        : `This blockout is also in operatories that this view does not show: ${outside.join(", ")}. ${gone}`;
     const isSure =
-      Source === "Cut" ||
+      (isCut && outside.length === 0) ||
       (await ask({
-        title: "Delete Blockout?",
-        text: `${nameOf(one)}, ${timeText(minutesOf(one.StartTime))}. It is deleted in all of its operatories.`,
-        yes: "Delete",
+        title: isCut ? "Cut Blockout?" : "Delete Blockout?",
+        text: `${nameOf(one)}, ${timeText(minutesOf(one.StartTime))}. ${where}`,
+        yes: isCut ? "Cut" : "Delete",
         isDanger: true,
       }));
     if (!isSure) return;
@@ -156,12 +171,60 @@ export function useBlockouts({ blocks, lists: given, view, notShown }: Blockouts
       text: `${nameOf(one)} is ${Source === "Cut" ? "cut. Paste it from the menu of a free time." : "deleted"}`,
     });
   };
+  const removeSlot = async (one: Block) => {
+    const isSure = await ask({
+      title: "Delete Online Scheduling ASAP Blockout?",
+      text: "This could cause messages to not be sent. Are you sure?",
+      yes: "Delete",
+      isDanger: true,
+    });
+    if (!isSure) return;
+    const saved = await deleting.save(
+      { Path: { ScheduleNum: one.ScheduleNum }, Body: { Source: "Delete" } },
+      { etag: one.ETag, screens: screensOf(memory) },
+    );
+    if (saved.ok) tell({ kind: "done", text: "The Online Scheduling ASAP Blockout is deleted" });
+    else refused(saved.error);
+  };
+  /**
+   * Where the practice lets a new one take the place of others, these are deleted in all of their operatories. The server asks about that, but
+   * doesn't know what is shown here.
+   */
+  const outsideInTheWay = (
+    one: Pick<Block, "BlockoutType"> & { ScheduleNum?: number },
+    to: { day: Day; start: number; stop: number; operatories: readonly number[] },
+  ): string | null => {
+    if (!isPrefOn(lists.Prefs, "ReplaceExistingBlockout") || !blocksScheduling(typeOf(lists, one.BlockoutType)))
+      return null;
+    const names = outsideOf(
+      blocks.filter(
+        (other) =>
+          other.SchedType === "Blockout" &&
+          other.ScheduleNum !== one.ScheduleNum &&
+          other.SchedDate === to.day &&
+          other.OperatoryNums.some((number) => to.operatories.includes(number)) &&
+          minutesOf(other.StartTime) < to.stop &&
+          to.start < minutesOf(other.StopTime),
+      ),
+      shown,
+      lists.Operatories,
+    ).join(", ");
+    return names && `A blockout in the way is also in operatories that this view does not show: ${names}.`;
+  };
   const paste = async ({ day, operatory, minutes }: Spot) => {
     if (!copied) return;
     const start = Math.floor(minutes / step) * step;
     const stop = start + lengthOf(copied);
     if (stop >= midnight) {
       tell({ kind: "warning", text: "This Blockout would go past midnight." });
+      return;
+    }
+    const outside = outsideInTheWay(
+      { BlockoutType: copied.BlockoutType },
+      { day, start, stop, operatories: [operatory] },
+    );
+    if (outside) {
+      tell({ kind: "warning", text: `${outside} Nothing was pasted.` });
       return;
     }
     const Body = {
@@ -193,13 +256,31 @@ export function useBlockouts({ blocks, lists: given, view, notShown }: Blockouts
     const ofLength = (StopTime: string) => ({ Kind: "Resize" as const, StopTime });
     const isLength = to.kind === "length";
     const Path = { ScheduleNum: one.ScheduleNum };
+    const outside = outsideInTheWay(one, {
+      day: to.day,
+      start: to.start,
+      stop: to.start + to.length,
+      operatories: isLength
+        ? one.OperatoryNums
+        : one.OperatoryNums.map((number) => (number === from ? to.operatory : number)),
+    });
+    if (outside) {
+      const isAgreed = await ask({
+        title: "Delete the blockouts in the way?",
+        text: `${outside} It is deleted there too. Moving this blockout will cause blockouts to overlap. Continuing will delete the existing blockout(s). Continue?`,
+        yes: "Delete",
+        isDanger: true,
+      });
+      if (!isAgreed) return;
+    }
+    const agreed = outside ? { BlockoutReplace: "Yes" as const } : {};
     const { saved, answers } = await saveAsking<"moveBlockout">((Answers) =>
       moving.save(
         {
           Path,
           Body: {
             ...(isLength ? ofLength(timeOf(to.start + to.length)) : ofPlace(to.day, to.start, to.operatory, from)),
-            Answers,
+            Answers: { ...Answers, ...agreed },
           },
         },
         { etag: one.ETag, screens: screensOf(memory) },
@@ -226,7 +307,7 @@ export function useBlockouts({ blocks, lists: given, view, notShown }: Blockouts
       kind: "done",
       text: `${nameOf(one)}: ${isLength ? `until ${timeText(to.start + to.length)}` : `${timeText(to.start)}, ${opName(to.operatory)}`}`,
       // What was deleted for it wouldn't come back.
-      ...(Object.keys(answers).length === 0 && saved.etag && { undo: () => void undo() }),
+      ...(!outside && Object.keys(answers).length === 0 && saved.etag && { undo: () => void undo() }),
     });
   };
 
@@ -250,7 +331,7 @@ export function useBlockouts({ blocks, lists: given, view, notShown }: Blockouts
   };
   const copyEntry: MenuEntry = {
     text: "Blockout Cut-Copy-Paste",
-    ...whyNone("add", missing),
+    ...whyNotOpen(missing),
     onSelect: () => void open(<CopyPanel view={view} clearing={clearing} />, { name: "blockouts copy" }),
   };
   const clearEntry = (day: Day, ClinicNum: number): MenuEntry => {
@@ -265,6 +346,7 @@ export function useBlockouts({ blocks, lists: given, view, notShown }: Blockouts
   const menuAt = (spot: Spot): MenuEntries => {
     const all = blockoutsAt(blocks, spot);
     const [one] = all;
+    const slot = asapSlotAt(blocks, spot);
     const op = opName(spot.operatory);
     const { start } = hourFrom(spot.minutes, step);
     const pasting: Blocked = !copied
@@ -286,6 +368,16 @@ export function useBlockouts({ blocks, lists: given, view, notShown }: Blockouts
         onSelect: () => void paste(spot),
       },
       { text: "Delete Blockout", ...ofOne(one, "delete"), onSelect: () => one && void remove(one, "Delete") },
+      // Nothing makes them any more; an old one can be taken away.
+      ...(slot
+        ? [
+            {
+              text: "Delete Online Scheduling ASAP Blockout",
+              ...missing("BlockoutDelete"),
+              onSelect: () => void removeSlot(slot),
+            },
+          ]
+        : []),
       "line",
       { text: "Add Blockout", note: `${timeText(start)}, ${op}`, ...adding, onSelect: () => add(spot) },
       copyEntry,

@@ -2,6 +2,7 @@
 // The blockouts of a day or a week, copied to other days (FormBlockoutCutCopyPaste.cs). It stands beside the book while one goes to the day.
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { ApiError } from "../../../api/client";
 import { useAddress } from "../../../app/address";
 import { wordsFor } from "../../../app/form";
 import { isPrefOn, useLists } from "../../../app/lists";
@@ -10,7 +11,7 @@ import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
-import { Button } from "../../../ui/Button";
+import { Button, blockedText } from "../../../ui/Button";
 import { dayWords, shortDate, useToday, weekday } from "../../../ui/dates";
 import { CheckField, TextField } from "../../../ui/Field";
 import { Panel, Section } from "../../../ui/Panel";
@@ -18,7 +19,20 @@ import { bookLists } from "../book/answers";
 import { viewFor } from "../book/view";
 import { screensOf } from "../saved";
 import styles from "./Blockouts.module.css";
-import { clinicName, clinicsOf, keep, lastDay, mondayOf, useCopied, weekFrom, whyNone, whyNotPaste } from "./rules";
+import {
+  clinicName,
+  clinicsOf,
+  isFree,
+  keep,
+  lastDay,
+  mondayOf,
+  outsideOf,
+  useCopied,
+  weekFrom,
+  whyNone,
+  whyNotPaste,
+  whyNotReplace,
+} from "./rules";
 import type { Clearing } from "./useBlockouts";
 
 const most = 1250;
@@ -39,15 +53,15 @@ export function CopyPanel({ view: first, clearing }: { view: number; clearing: C
   // What was copied in another view is in other operatories.
   const days = copied?.view === view ? copied : null;
   const [hasWeekend, setWeekend] = useState(weekday(day) === 0 || weekday(day) === 6);
-  const [isReplacing, setReplacing] = useState(false);
+  const [isReplacing, setReplacing] = useState(true);
   const [typed, setTyped] = useState("1");
   const [trouble, setTrouble] = useState("");
   const times = /^\d{1,4}$/.test(typed.trim()) ? Number(typed) : 0;
   const isRight = times >= 1 && times <= most;
   const isWeek = days !== null && days.from !== days.to;
   const adding = whyNone("add", missing);
-  const replacing = whyNone("delete", missing);
-  const mayReplace = !replacing.needs && !replacing.why;
+  const replacing = whyNotReplace(missing);
+  const replaces = isReplacing && isFree(replacing);
 
   /** Whose day is cleared: of each clinic that the view shows, or of the practice without clinics. */
   const clinics = useMemo(
@@ -61,6 +75,13 @@ export function CopyPanel({ view: first, clearing }: { view: number; clearing: C
     [lists, view],
   );
   const mayClear = lists ? whyNone("delete", missing) : { why: "The clinics are still being read." };
+
+  const wordsOf = (error: unknown): string => {
+    const outside = error instanceof ApiError && error.code === "blockout_outside_view" && error.problem.OperatoryNums;
+    if (!outside || !lists) return wordsFor(error);
+    const names = outsideOf([{ OperatoryNums: outside }], [], lists.Operatories).join(", ");
+    return `A blockout in the way is also in operatories that this view does not show: ${names}. Replace only deletes blockouts in the operatories of this view. Nothing was pasted.`;
+  };
 
   const copy = (next: { from: string; to: string }) => {
     keep({ days: { ...next, view } });
@@ -78,13 +99,13 @@ export function CopyPanel({ view: first, clearing }: { view: number; clearing: C
           DateTo: day,
           Repeat,
           IncludeWeekends: hasWeekend,
-          ReplaceExisting: isReplacing,
+          ReplaceExisting: replaces,
         },
       },
       { screens: screensOf(memory) },
     );
     if (!saved.ok) {
-      setTrouble(wordsFor(saved.error));
+      setTrouble(wordsOf(saved.error));
       return;
     }
     const last = lastDay(days, day, Repeat, hasWeekend);
@@ -127,12 +148,13 @@ export function CopyPanel({ view: first, clearing }: { view: number; clearing: C
             ? `Into the week from ${shortDate(mondayOf(day))}, which the book shows`
             : `Into ${shortDate(day)}, which the book shows`}
         </p>
-        <CheckField
-          label="Replace Existing"
-          checked={isReplacing && mayReplace}
-          readOnly={!mayReplace}
-          onChange={setReplacing}
-        />
+        <CheckField label="Replace Existing" checked={replaces} readOnly={!isFree(replacing)} onChange={setReplacing} />
+        <p className={styles.quiet}>
+          {blockedText(replacing) ??
+            (replaces
+              ? "The blockouts already there on these days are deleted, without another question."
+              : "Nothing is pasted if a blockout is in the way.")}
+        </p>
         <CheckField label="Include Weekends" checked={hasWeekend} onChange={setWeekend} />
         <div className={styles.row}>
           <Button kind="primary" busy={copying.isSaving} onPress={() => void paste(1)} {...blockedFor(1)}>

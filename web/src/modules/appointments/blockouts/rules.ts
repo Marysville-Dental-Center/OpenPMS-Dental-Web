@@ -26,7 +26,13 @@ export function whyNone(action: Action, missing: Missing): Blocked {
   const flagged = missing("BlockoutsFlagged");
   return flagged.needs || flagged.why ? missing(unflagged[action]) : {};
 }
-const isFree = ({ needs, why }: Blocked) => !needs && !why;
+export const isFree = ({ needs, why }: Blocked) => !needs && !why;
+/** To paste over what is there: who pastes the plain types deletes those too (BlockoutPerms.CanReplaceOnPaste). */
+export const whyNotReplace = (missing: Missing): Blocked =>
+  missing(isFree(missing(unflagged.add)) ? unflagged.delete : "BlockoutsFlagged");
+/** The panel copies, pastes and clears: who may do one of it can open it. */
+export const whyNotOpen = (missing: Missing): Blocked =>
+  isFree(whyNone("delete", missing)) ? {} : whyNone("add", missing);
 
 export const typeOf = (lists: Lists<"Defs">, number: number | null | undefined): Type | undefined =>
   defsOf(lists.Defs, "BlockoutTypes", { withHidden: true }).find((one) => one.DefNum === number);
@@ -49,6 +55,31 @@ export const blockoutsAt = (blocks: readonly Block[], { day, operatory, minutes 
       minutesOf(one.StartTime) <= minutes &&
       minutes < minutesOf(one.StopTime),
   );
+
+/** A time that Online Scheduling once offered to patients on the ASAP list. */
+export const asapSlotAt = (blocks: readonly Block[], { day, operatory, minutes }: Spot): Block | undefined =>
+  blocks.find(
+    (one) =>
+      one.SchedType === "WebSchedASAP" &&
+      one.SchedDate === day &&
+      one.OperatoryNums.includes(operatory) &&
+      minutesOf(one.StartTime) <= minutes &&
+      minutes < minutesOf(one.StopTime),
+  );
+
+/** The operatories of these blockouts that the view doesn't show, by name, in the order of the book (BlockoutsOutsideView.GetOpNames). */
+export function outsideOf(
+  some: readonly Pick<Block, "OperatoryNums">[],
+  shown: readonly Operatory[],
+  all: readonly Operatory[],
+): readonly string[] {
+  const here = new Set(shown.map((one) => one.OperatoryNum));
+  const theirs = new Set(some.flatMap((one) => one.OperatoryNums));
+  return all
+    .filter((one) => theirs.has(one.OperatoryNum) && !here.has(one.OperatoryNum))
+    .toSorted((one, other) => one.ItemOrder - other.ItemOrder)
+    .map((one) => one.OpName);
+}
 
 /** The clinics of these operatories, in their order; 0 is headquarters. */
 export const clinicsOf = (operatories: readonly Pick<Operatory, "ClinicNum">[]): readonly number[] => [
