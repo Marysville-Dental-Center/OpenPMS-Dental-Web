@@ -3,7 +3,7 @@
 Part of [the viewer](viewer.md) and of [Imaging](images.md): a mount as it lies there, and, from phase 4 on, filling, rearranging and regrouping it.
 
 **Status.** 2027-01-01. The Windows app's windows are read (at `87620d5e0d`, version 1.0.4). Built, in `web/src/modules/imaging`: how a mount is shown (`MountLayout.tsx`, `layout.ts`), and what is done
-with the images in its slots (`Mounted.tsx`, `useDragging.ts`, `changes/`). Group into Mount makes a new one (`GroupIntoMount.tsx`, `changes/group.ts`). Not built: taking an X-ray into a slot or again, Edit Layout, drawing anew (what is drawn shows).
+with the images in its slots (`Mounted.tsx`, `useDragging.ts`, `changes/`). Group into Mount makes a new one (`GroupIntoMount.tsx`, `changes/group.ts`). Not built: taking an X-ray into a slot or again, Edit Layout, Text, Pen, Polygon and Change Color under Draw (what is drawn shows).
 
 **Read for it:** `User Controls/ControlImageDisplay*.cs` (seven files), `UnmountedBar.xaml.cs`, `Imaging/MountHelper.cs`, `MountRegroup.cs`, `MountSlotPlaces.cs`, `ImageTeeth.cs`,
 `FrmMountGroup`, `FrmMountItemEdit`, `FrmMountLayoutEdit`, `FrmDocumentSizeMount`, `ControlImages.MountDrop.cs`, `ControlImages.Regroup.cs`.
@@ -34,6 +34,8 @@ beside black.
 **Images beside the mount** stand in a row, all of each picture, the right way around and without its crop, with their description below.
 
 **Drawings** on a mount are in the mount's pixels. An image's own drawings don't show in the mount; findings of the image analysis do, inside their slot. They lie over the slots, also of an image that is opened large, on paper and in a file. The small picture in the list is without them.
+**Draw** above the sheet has the same tools as [the viewer](viewer.md#what-it-checks-asks-and-saves), with the mount's color and the mount's scale. While a tool is chosen, clicks are for it and not for the slots; **Pan** or `Esc` ends that. Only the mount's own drawings are changed there, and
+findings where they show.
 
 **Moving around.** Arrow left and right go by number, up and down to the slot above or below, `Home` and `End` to the ends. `Enter` or a double click opens the image in the viewer. An empty
 slot can be chosen, as that is where a new image goes.
@@ -158,7 +160,6 @@ the page shows the names of the fields as they are stored, and in place of the b
 ## Not done, not tried
 
 - Not here: Retake X-ray, Edit Layout, zoom of the mount but for Fit 1.
-- Nothing can be drawn on a mount yet, or changed of what is drawn.
 - Shown in Chromium with made-up pictures, looked at, and checked with axe; dragged there with a mouse and with a made-up finger. Not beside the Windows app on the same mount, not on a tablet, not in another browser.
 - Text: the letters of another font break their lines elsewhere.
 

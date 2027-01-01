@@ -3,7 +3,7 @@
 `/images/{DocNum}`, and the same inside [Imaging](images.md): one image large, or a [mount](mount.md); brightness, filters, drawing, measuring, comparing.
 
 **Status.** 2027-01-01. The Windows app's windows are read (at `87620d5e0d`, version 1.0.4). Built for phase 1: the page (`web/src/modules/imaging/pages/viewer.tsx`) around the part that shows one gray image
-([image-viewer.md](../image-viewer.md)). Built of phase 4: **Enhance** (`Enhance.tsx`, `useEnhance.ts`), with presets; **Crop, Flip, -90, +90, 180** (`DocumentPicture.tsx`) and **Size/Rotation** (`SizeRotation.tsx`).
+([image-viewer.md](../image-viewer.md)). Built of phase 4: **Enhance** (`Enhance.tsx`, `useEnhance.ts`), with presets; **Draw** with Line, Edit Points, Measure, Set Scale and Eraser (`drawing/useDrawing.tsx`, `drawing/DrawBar.tsx`); **Crop, Flip, -90, +90, 180** (`DocumentPicture.tsx`) and **Size/Rotation** (`SizeRotation.tsx`).
 
 **Read for it:** `FormImageViewer.cs`, `ControlImageEnhance.cs`, `FormImageEnhance.cs`, `FormImageFloat.cs`, `WindowImageFloatWindows`, `ControlImageDisplay*.cs`, `ControlImageDock.cs`,
 `FrmDocumentSize`, `FrmImageDrawEdit`, `FormImageDrawColor`, `FrmImageFilter`, `FrmImageScale`, `FrmPearlLayers`, `FormImages.cs`, `ImageSignaturePermissions.cs`.
@@ -41,7 +41,7 @@ say which permission is missing.
 | Size/Rotation | Image rule | Flipped, degrees (of a single image also parts of one), Reset of the crop or of all; in a slot Zoom, Fit, 100% Pix, Expand Fill | `updateDocument` `Size` | Yes |
 | Text, Pen, Line, Polygon, Edit Points, Eraser, Change Color | Image rule | "Text is required." A finding of the image analysis can't be erased singly | `createImageDraw`, `updateImageDraw`, `deleteImageDraw`, when the pen is let go | No |
 | Set Scale | Image rule | Known length of a line that one clicks, or pixels for each unit; decimals; unit | The same, one scale for each image or mount | No |
-| Measure | Image rule to keep it, none to look | "A scale must be set before using measure." A single image without one takes the practice's (`ImagingDefaultScaleValue`), and the line below it says so | As a text, if one wants | No |
+| Measure | Image rule to keep it, none to look | "Draw a line before using measure.", "A scale must be set before using measure." Whose scale it is stands beside each length | As a text, if one wants. With the first **Measure** under Draw the practice's scale is stored too: below | No |
 | Color of the next drawing, Filter (drawings shown or not), Layers | | | Not stored: for this session | |
 | Delete annotations | Image rule | "Delete annotations for the currently selected ...?" | `deleteImageAnalysis` | As the API says |
 
@@ -82,6 +82,22 @@ One that has none yet gets its first ones from who opens it: [the first window](
   turned in another way meanwhile, the fields follow. Of an image that is in no slot of its mount it isn't offered.
 - **Print, Export, Copy** (`Ctrl+C`) and **Download** stand in the **...** menu too ([Imaging](images.md#what-it-checks-asks-and-saves)).
 - **A crop of an old version** is stored anew with today's numbers (`prepareDocumentImage`) before anything else of it changes.
+
+**How Draw works**
+
+- **Draw** opens its tools above the image, in place of the other buttons, and the color and a sentence below them. `Esc` gives up the line that is begun, then the tool, then closes Draw. Each line, point or
+  deletion is saved at once; it shows meanwhile, and nothing is done to it until the answer is there. `Ctrl+Z` and `Ctrl+Y` go through them together with the turns and Enhance.
+- **By keyboard:** with a tool chosen, the arrows move a cross on the image (`Shift`: ten points of the screen), and `Enter` is the click. In **Edit Points** `Enter` takes hold of a point and lets it go. **Fingers:** one draws, two zoom.
+- **Line:** two clicks or one drag. Begun at the last point of a line, it goes on with that line.
+- **Edit Points:** a point is dragged, or a place between two, which makes a new one. `Shift` and a click removes a point, and so does a click while **Remove** is on. A finding of the image analysis keeps its last points.
+- **Measure:** pointing at a line gives the length of all its parts, a click keeps it there, **Write** puts it on the image as a text. Everybody may look; to write needs the right to draw.
+- **Whose scale counts:** of a single image its own, and without one the practice's usual one (`ImagingDefaultScaleValue`). On a mount only the mount's, also for one of its images that is opened large. Without a scale no length is told,
+  and the **Measure** above the image says "pixels".
+- **The first Measure under Draw** of a single image that has a line and no scale stores the practice's usual one with it, as the Windows app does, so that the image is measured the same when the practice changes its own. Only for who may draw, only by that press, and it is
+  no step of `Ctrl+Z`. What the image has is read before: a scale that somebody has set meanwhile stays and counts. When it can't be stored, one measures all the same and is told.
+- **Set Scale:** a click on a line of known length, its length, and **Calculate**; or the number typed. One scale for each image or mount, the new one in place of the old.
+- **The color** is that of the next drawing. It stays from image to image until the person signs out; on a mount it begins with the mount's.
+- **An image of a mount** isn't drawn on: the button says so, and the drawing is done in the mount.
 
 **When a save is refused** the image goes back to how it is stored, and the reason shows. When somebody else changed the image meanwhile, it is read again and says so. What was typed stays.
 
@@ -151,11 +167,11 @@ The rules of [Imaging](images.md#whose-image-it-is), and:
 
 ## Not done, not tried
 
-- Drawing and layers: the rules, the saves and the way back are written and tested (`web/src/modules/imaging/changes`), and no button uses them yet. What is drawn shows (`web/src/modules/imaging/drawing`).
+- Of Draw: Text, Pen, Polygon, Change Color and Filter; and the layers. The rules, the saves and the way back are written and tested (`web/src/modules/imaging/changes`), and no button uses them yet. What is drawn shows (`web/src/modules/imaging/drawing`).
 - **Color photos** come from the web server with their brightness, contrast and filters, at most 4096 points long (`Full` with `Colors`, [web-server.md](../web-server.md#pictures)): one request for either kind, and the answer's type says which it is. Of a larger one the page
   says how large it is; its zoom, its size and its crop are those of the real one. What the page still has isn't sent again while the server says that it is the same. Not the file itself: it lacks these,
   and a browser would turn it as the camera says, which the record does already. They are turned, cropped, made larger, smaller and moved
-  like an X-ray (`ZoomView` in `web/src/ui/image-viewer`), also beside the list. **Measure** stays above them, off, and says that it is for gray images.
+  like an X-ray (`ZoomView` in `web/src/ui/image-viewer`), also beside the list. **Measure** stays above them, off, and says how one measures here: with a line, under **Draw**.
 - The small pictures below, **Show on second monitor**, layers, the other image of a pair, the state of an image analysis.
 - How findings of the image analysis were drawn in the Windows app was read only as far as a mount needs it.
 - The sending of images to the service, and the routines that print EOBs, were not read.

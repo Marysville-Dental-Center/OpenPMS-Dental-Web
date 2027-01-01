@@ -28,6 +28,7 @@ import {
   zoomedAt,
 } from "./geometry";
 import { ARROWS, type ScreenSize, watchSize } from "./onScreen";
+import { type Hand, STILL, useHand } from "./useHand";
 
 /** Two points are set with it. The words are for who doesn't see them. */
 export type Tool = {
@@ -52,9 +53,6 @@ export type PictureActs = {
 /** In pixels of the picture. */
 type Marks = { points: Point[]; cursor: Point };
 
-/** Movement that is still a click or a tap, in CSS pixels. */
-const STILL = 4;
-
 export function useStage<E extends HTMLElement, Name extends string>(
   stage: RefObject<E | null>,
   size: Size,
@@ -63,6 +61,8 @@ export function useStage<E extends HTMLElement, Name extends string>(
   /** Dragging with the right button: how far from where it began, in CSS pixels. */
   onRight?: (is: "begun" | "moving" | "done", x: number, y: number) => void,
   { onMenu, onOpen }: PictureActs = {},
+  /** A tool of the page's own, in place of those here. */
+  hand?: Hand,
 ) {
   const [view, setView] = useState<ScreenSize>({ width: 0, height: 0, ratio: 1 });
   const [look, setLook] = useState<Look>(WHOLE);
@@ -161,6 +161,13 @@ export function useStage<E extends HTMLElement, Name extends string>(
     );
   }
 
+  const held = useHand(hand, size, matrix.scale / view.ratio, stage);
+  const hasHand = hand !== undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: as the page takes up its tool
+  useEffect(() => {
+    if (hasHand && chosen) end("");
+  }, [hasHand]);
+
   // --- Mouse, pen, fingers
   const pointers = useRef(new Map<number, Point>());
   const drag = useRef<{ clientX: number; clientY: number; button: number; moved: boolean } | null>(null);
@@ -172,11 +179,13 @@ export function useStage<E extends HTMLElement, Name extends string>(
     // A second finger makes it a zoom, never the end of a line.
     if (pointers.current.size > 1) {
       if (drag.current) drag.current.button = 1;
+      held.cancel();
       return;
     }
     drag.current = { clientX: event.clientX, clientY: event.clientY, button: event.button, moved: false };
     if (event.button === 2) onRight?.("begun", 0, 0);
     if (marks && event.button === 0 && marks.points.length !== 1) setPoint(markAt(at));
+    if (event.button === 0) held.down(event, toPicture(matrix, at));
   }
   function onPointerMove(event: PointerEvent<E>) {
     const at = pointIn(event);
@@ -189,13 +198,14 @@ export function useStage<E extends HTMLElement, Name extends string>(
     }
     if (marks && drag.current?.button !== 2) setMarks({ ...marks, cursor: markAt(at) });
     const now = drag.current;
+    if (!now || now.button === 0) held.move(event, toPicture(matrix, at));
     if (!last || !now) return;
     const x = event.clientX - now.clientX;
     const y = event.clientY - now.clientY;
     if (!now.moved && Math.abs(x) <= STILL && Math.abs(y) <= STILL) return;
     now.moved = true;
     if (now.button === 2) onRight?.("moving", x, y);
-    else if (!marks) panBy(at.x - last.x, at.y - last.y);
+    else if (!marks && !(hand && now.button === 0)) panBy(at.x - last.x, at.y - last.y);
   }
   function onPointerUp(event: PointerEvent<E>) {
     pointers.current.delete(event.pointerId);
@@ -204,6 +214,7 @@ export function useStage<E extends HTMLElement, Name extends string>(
     drag.current = null;
     if (now.button === 2 && now.moved) onRight?.("done", event.clientX - now.clientX, event.clientY - now.clientY);
     else if (now.button === 2 && event.type === "pointerup") openMenu(event.clientX, event.clientY);
+    if (now.button === 0) held.up(event, toPicture(matrix, pointIn(event)));
     // Drawn in one go, or with one click for each point.
     const first = marks?.points.length === 1 ? marks.points[0] : undefined;
     if (now.button === 0 && first) {
@@ -227,7 +238,15 @@ export function useStage<E extends HTMLElement, Name extends string>(
   function onKeyDown(event: KeyboardEvent) {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     const arrow = ARROWS[event.key];
-    if (marks && arrow) moveCursor(arrow.x * (event.shiftKey ? 10 : 1), arrow.y * (event.shiftKey ? 10 : 1));
+    const middle = toPicture(matrix, { x: space.width / 2, y: space.height / 2 });
+    const words = held.key(event, middle, (by) => {
+      // The arrows go where they point on the screen, as above.
+      const origin = toPicture(matrix, { x: 0, y: 0 });
+      const step = toPicture(matrix, { x: by.x * matrix.scale, y: by.y * matrix.scale });
+      return { x: step.x - origin.x, y: step.y - origin.y };
+    });
+    if (words !== null) say(words);
+    else if (marks && arrow) moveCursor(arrow.x * (event.shiftKey ? 10 : 1), arrow.y * (event.shiftKey ? 10 : 1));
     else if (marks && (event.key === "Enter" || event.key === " ")) setPoint(marks.cursor);
     else if (marks && event.key === "Escape") end();
     // Left and Right alone belong to the page: in the Windows app they go to the next image of a mount.
@@ -264,6 +283,8 @@ export function useStage<E extends HTMLElement, Name extends string>(
     clear: () => setMarks((old) => old && { ...old, points: [] }),
     /** `second` is where the pointer is, until it is set. */
     marks: marks && hasSize ? { first, second, cursor: marks.cursor } : null,
+    /** Where the keys have gone with the page's tool. */
+    cross: hasSize ? held.cross : null,
     /** From the picture to CSS pixels of the view. */
     inCss,
     events: {
@@ -273,7 +294,7 @@ export function useStage<E extends HTMLElement, Name extends string>(
       onPointerUp,
       onPointerCancel: onPointerUp,
       onContextMenu,
-      onDoubleClick: () => void (tool === null && onOpen?.()),
+      onDoubleClick: () => void (tool === null && !hand && onOpen?.()),
     },
   };
 }

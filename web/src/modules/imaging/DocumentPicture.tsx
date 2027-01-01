@@ -13,7 +13,6 @@ import type { Turning } from "../../ui/image-viewer/Controls";
 import type { Point } from "../../ui/image-viewer/geometry";
 import { ImageViewer } from "../../ui/image-viewer/ImageViewer";
 import type { ViewerImage } from "../../ui/image-viewer/image";
-import { spacingOfScale } from "../../ui/image-viewer/measure";
 import { onPicture } from "../../ui/image-viewer/onPicture";
 import type { PictureActs } from "../../ui/image-viewer/useStage";
 import { ZoomView } from "../../ui/image-viewer/ZoomView";
@@ -21,19 +20,21 @@ import { useKeys } from "../../ui/keys";
 import { Menu, type MenuEntries } from "../../ui/Menu";
 import { Empty, Failed } from "../../ui/States";
 import { dayOf } from "./categories";
+import { FIRST_COLOR, groundFor } from "./changes/drawings";
 import { AT_FIRST } from "./changes/layers";
 import { crop, flip, isRectangle, type Lie, lieOf, rotate } from "./changes/lie";
 import { drawnFilters, isDicom } from "./changes/look";
 import styles from "./DocumentPicture.module.css";
-import { Drawings, drawnWords } from "./drawing/Drawings";
+import { FROM, scaleOnImage } from "./drawing/scale";
 import { drawnOnImage, hiddenByMount } from "./drawing/shownHere";
-import { useHidden } from "./drawing/useHidden";
+import { useDrawing } from "./drawing/useDrawing";
 import { MountWords, useMountOf } from "./drawing/useMountOf";
 import { needsWindow } from "./firstWindows";
 import { useOpened } from "./full";
 import { lieInViewer, type Size } from "./layout";
 import type { MountPicture } from "./MountLayout";
 import { LARGEST, loadSmaller } from "./pictures";
+import { remember, remembered } from "./remembered";
 import { Still, Taken } from "./Still";
 import { useAids } from "./useAids";
 import type { Enhancing } from "./useEnhance";
@@ -140,7 +141,7 @@ function Color({ picture, ...props }: Shown & { picture: MountPicture }) {
   const { acts, menu } = usePictureMenu(props, turning);
   const tell = useTell();
   const aids = useAids();
-  const { drawn, words, below } = useDrawn(view, picture);
+  const { drawn, words, below, draw } = useDraw(view, enhancing, picture);
   const why = blockedText(enhancing.blocked);
   const noDrag = `Dragging with the right button is for gray images. Of a picture in color, change brightness and contrast with the sliders of Enhance${isSmall ? ": open it large" : ""}.`;
   return (
@@ -151,12 +152,13 @@ function Color({ picture, ...props }: Shown & { picture: MountPicture }) {
         label={label}
         turning={isSmall ? undefined : turning}
         readOnlyReason={why}
-        whyNoMeasure="Measure is for gray images. This picture is in color."
+        whyNoMeasure="Between two points one measures gray images. In a picture in color, press Draw, draw a line, and press Measure there."
         onRightDrag={() => tell({ kind: "info", text: why ?? noDrag })}
         acts={acts}
         aids={aids}
         filters={drawnFilters(enhancing.look.filters)}
         drawn={drawn}
+        draw={draw}
       >
         <Taken picture={picture} />
       </ZoomView>
@@ -167,22 +169,41 @@ function Color({ picture, ...props }: Shown & { picture: MountPicture }) {
   );
 }
 
-/** What is drawn on the image, and for who doesn't see it in words. */
-function useDrawn(view: View, size: Size) {
+/** What is drawn on the image, and the tools for it. */
+function useDraw(view: View, enhancing: Enhancing, size: Size) {
+  const { Document: document, Place } = view;
+  const { DocNum: docNum = 0 } = document;
   const of = useMountOf(view);
   const { mount } = of;
-  const hidden = useHidden();
   const { width, height } = size;
-  const drawings = useMemo(() => drawnOnImage(view, mount, { width, height }, AT_FIRST), [view, mount, width, height]);
-  const lie = lieInViewer(view.Document, size);
-  return {
-    drawn:
-      drawings.length > 0
-        ? (zoom: number) => <Drawings drawings={drawings} size={size} zoom={zoom} lie={lie} />
+  const shown = useMemo(() => drawnOnImage(view, mount, { width, height }, AT_FIRST), [view, mount, width, height]);
+  const { lists } = useLists("Prefs");
+  const usual = lists ? prefOf(lists.Prefs, "ImagingDefaultScaleValue") : "";
+  const scale = useMemo(() => scaleOnImage(view, mount, { width, height }, usual), [view, mount, width, height, usual]);
+  const [color, setColor] = useState(() => remembered().drawColor ?? FIRST_COLOR);
+  const { turn, flipped } = lieInViewer(document, size);
+  const lie = useMemo(() => ({ turn, flipped }), [turn, flipped]);
+  const drawing = useDrawing({
+    stored: view.Drawings,
+    shown,
+    size,
+    lie,
+    on: { DocNum: docNum },
+    scale,
+    keepUsual: () => enhancing.keepUsualScale(docNum, usual),
+    colors: { color, ground: groundFor(color) },
+    onColor: (next) => {
+      remember({ drawColor: next });
+      setColor(next);
+    },
+    blocked: enhancing.blocked,
+    why:
+      Place && Place.ItemOrder > 0
+        ? "On an image of a mount one draws in the mount itself: press The whole mount, and there Draw."
         : undefined,
-    words: drawnWords(drawings, hidden),
-    below: <MountWords {...of} />,
-  };
+    save: enhancing.draw,
+  });
+  return { ...drawing, scale, below: <MountWords {...of} /> };
 }
 
 const TURNS = {
@@ -245,7 +266,7 @@ function Gray({ image, ...props }: Shown & { image: ViewerImage }) {
   const { filters } = look;
   const aids = useAids();
   const filtered = useMemo(() => drawnFilters(filters), [filters]);
-  const { drawn, words, below } = useDrawn(view, image);
+  const { drawn, words, below, draw, scale } = useDraw(view, enhancing, image);
   useKeys([{ keys: "O", does: "The image without what Enhance does, until the next click", run: toggleOriginal }]);
 
   const { DocNum: docNum = 0 } = view.Document;
@@ -259,16 +280,10 @@ function Gray({ image, ...props }: Shown & { image: ViewerImage }) {
 
   const turning = useTurning(view, enhancing, image);
   const { acts, menu } = usePictureMenu(props, turning);
-  const ownScale = view.Drawings.find((drawing) => drawing.DrawType === "ScaleValue")?.DrawingSegment;
-  const { lists } = useLists("Prefs");
-  // ControlImageDisplay.cs, ToolBarMeasure_Click: only for a single image. That of a mount was set when the mount was made.
-  const usual = view.Place || !lists ? "" : prefOf(lists.Prefs, "ImagingDefaultScaleValue");
-  const scale = ownScale ?? usual;
   const shown = useMemo((): ViewerImage => {
     // Only a scale that somebody has set counts. A file's own is measured at the sensor and not at the tooth.
     const { spacing: _, ...pixels } = image;
-    const spacing = spacingOfScale(scale);
-    return spacing ? { ...pixels, spacing } : pixels;
+    return scale ? { ...pixels, spacing: scale.spacing } : pixels;
   }, [image, scale]);
   return (
     <div className={styles.picture}>
@@ -289,8 +304,9 @@ function Gray({ image, ...props }: Shown & { image: ViewerImage }) {
           onWindow={(window, isSettled) => void choose({ window, filters }, isSettled)}
           acts={acts}
           aids={aids}
-          scaleWords={ownScale === undefined ? "measured by the practice's usual scale" : undefined}
+          scaleWords={scale ? FROM[scale.from] : undefined}
           drawn={drawn}
+          draw={draw}
         />
         <p className="only-read">{words}</p>
         {menu}

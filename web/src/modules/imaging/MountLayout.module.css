@@ -52,6 +52,30 @@
   pointer-events: none;
 }
 
+.drawn[data-hand="true"] {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.drawn:focus-visible {
+  outline: 3px solid var(--picture-chosen);
+}
+
+/* As thick at each size of the mount */
+.cross,
+.crossEdge {
+  fill: none;
+  stroke: var(--picture-line);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.crossEdge {
+  stroke: var(--picture-edge);
+  stroke-width: 5px;
+}
+
 .slot {
   position: absolute;
   overflow: hidden;

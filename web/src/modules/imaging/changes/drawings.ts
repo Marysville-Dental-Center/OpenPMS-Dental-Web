@@ -73,6 +73,14 @@ export const isClear = (argb: number): boolean => argb >>> 24 === 0;
 /** As the API has a color, from "#a9c6ff". */
 export const toArgb = (color: string): number => 0xff00_0000 | Number.parseInt(color.slice(1), 16) | 0;
 
+/** Of the first drawing on an image by itself: light enough for an X-ray, as `--picture-line`. On a mount it is the mount's. */
+export const FIRST_COLOR = toArgb("#a9c6ff");
+/** Behind a text of this color, so that it can be read on any image. */
+export function groundFor(color: number): number {
+  const light = ((color >> 16) & 255) * 0.3 + ((color >> 8) & 255) * 0.59 + (color & 255) * 0.11;
+  return toArgb(light > 127 ? "#000000" : "#ffffff");
+}
+
 // ---- The scale, one for each image or mount ---------------------------------------------------------------------------------------------
 
 export interface Scale {

@@ -2,7 +2,18 @@
 
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { type AidsInUse, enlarged, enlargedClip, type Paint, within } from "./aids";
-import { CropMarks, Cross, cropTool, OnPicture, Overlay, Pill, type Turning, ZoomPill, zoomOf } from "./Controls";
+import {
+  CropMarks,
+  Cross,
+  cropTool,
+  HandCross,
+  OnPicture,
+  Overlay,
+  Pill,
+  type Turning,
+  ZoomPill,
+  zoomOf,
+} from "./Controls";
 import { curveOf, type Filters, filterWords, NO_FILTERS } from "./filters";
 import { between, lieWords, type Orientation, type Point } from "./geometry";
 import styles from "./ImageViewer.module.css";
@@ -11,6 +22,7 @@ import { lengthText } from "./measure";
 import { AidButtons, Aids } from "./PointerAids";
 import { createRenderer, DrawingFailed, type Renderer } from "./renderer";
 import { useFiltered } from "./useFiltered";
+import type { DrawPart } from "./useHand";
 import { type PictureActs, useStage } from "./useStage";
 import {
   clampWindowing,
@@ -40,7 +52,8 @@ export type ImageViewerProps = {
   acts?: PictureActs | undefined;
   /** The magnifying glass and the spot, when the page has keys for them. */
   aids?: AidsInUse | undefined;
-  /** Where the scale of `image.spacing` comes from, when it was not set on this picture. */
+  draw?: DrawPart | undefined;
+  /** Whose scale `image.spacing` is: "the image's scale". It stands beside each length. */
   scaleWords?: string | undefined;
   /** What is drawn on it, as SVG in its pixels. `zoom`: so many points of the screen are one of them. */
   drawn?: ((zoom: number) => ReactNode) | undefined;
@@ -66,6 +79,7 @@ export function ImageViewer(props: ImageViewerProps) {
     acts,
     aids,
     scaleWords,
+    draw,
     drawn: drawOn,
   } = props;
   const ids = useId();
@@ -155,6 +169,8 @@ export function ImageViewer(props: ImageViewerProps) {
   }
 
   const onPicture = ({ x, y }: Point): Point => ({ x: between(0, x, image.width), y: between(0, y, image.height) });
+  const lengthOf = (one: Point, other: Point) =>
+    [lengthText(one, other, image.spacing), image.spacing && scaleWords].filter(Boolean).join(", by ");
   const dragged = useRef(levels);
   const stage = useStage(
     canvasRef,
@@ -166,7 +182,7 @@ export function ImageViewer(props: ImageViewerProps) {
         begins: "Measure: set both ends with a click, or with the arrow keys and Enter. Esc ends it.",
         ends: "Measuring ended",
         hold: onPicture,
-        between: (one, other) => `Length ${lengthText(one, other, image.spacing)}`,
+        between: (one, other) => `Length ${lengthOf(one, other)}`,
       },
     },
     // ControlImageDisplay.cs, RightDrag: sideways is contrast, up and down brightness.
@@ -175,6 +191,7 @@ export function ImageViewer(props: ImageViewerProps) {
       else setLevels(draggedLevels(dragged.current, x, y), is === "done");
     },
     acts,
+    draw?.hand,
   );
   const afterCrop = (isDone: boolean) => (isDone ? stage.end("Cropped") : stage.clear());
   const { view, hasSize, matrix, clip, percent, marks, inCss } = stage;
@@ -205,7 +222,7 @@ export function ImageViewer(props: ImageViewerProps) {
     ...(isBehind && !message ? ["filters on their way"] : []),
     ...lieWords(settings),
     ...(image.photometric === "MONOCHROME1" ? ["stored as a negative"] : []),
-    image.spacing ? scaleWords : "scale not known",
+    image.spacing ? scaleWords && `measured by ${scaleWords}` : "scale not known",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -218,6 +235,7 @@ export function ImageViewer(props: ImageViewerProps) {
           turning={turning}
           why={readOnlyReason ?? (message || undefined)}
           isWhyKnown={readOnlyReason === undefined}
+          draw={message ? undefined : draw}
         >
           <button
             type="button"
@@ -232,7 +250,7 @@ export function ImageViewer(props: ImageViewerProps) {
         {/* biome-ignore lint/a11y/noInteractiveElementToNoninteractiveRole: it has keys of its own, and "application" lets them through */}
         <canvas
           ref={canvasRef}
-          className={stage.tool ? styles.measuring : styles.picture}
+          className={stage.tool || draw?.hand ? styles.measuring : styles.picture}
           role="application"
           aria-label={label}
           aria-roledescription="X-ray image"
@@ -246,6 +264,7 @@ export function ImageViewer(props: ImageViewerProps) {
           </OnPicture>
         )}
         {!message && <CropMarks stage={stage} />}
+        {!message && <HandCross stage={stage} />}
         {!message && stage.tool === "Measure" && marks && (
           <Overlay view={view}>
             {marks.first && marks.second && (
@@ -253,7 +272,7 @@ export function ImageViewer(props: ImageViewerProps) {
                 from={inCss(marks.first)}
                 to={inCss(marks.second)}
                 isLeft={inCss(marks.second).x < view.width / view.ratio / 2}
-                text={lengthText(marks.first, marks.second, image.spacing)}
+                text={lengthOf(marks.first, marks.second)}
               />
             )}
             <Cross at={inCss(marks.cursor)} />

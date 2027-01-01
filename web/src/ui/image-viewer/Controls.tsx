@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The buttons beside an X-ray and a photo, and the rectangle of a crop.
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { fromCenter, type Orientation, onShown, type Point, type Size, ZOOM_STEP } from "./geometry";
 import styles from "./ImageViewer.module.css";
+import type { DrawPart } from "./useHand";
 import type { Tool, useStage, Zoom } from "./useStage";
 
 /** What the buttons for turning and cropping do. The page saves it, and the picture then comes back with its new `turn`, `flipped` and `crop`. */
@@ -93,6 +94,7 @@ export function Pill<Name extends string>({
   why,
   isWhyKnown = false,
   missing,
+  draw,
   children,
 }: {
   stage: Pick<Stage<Name | "Crop">, "tool" | "begin" | "end" | "say">;
@@ -102,10 +104,11 @@ export function Pill<Name extends string>({
   isWhyKnown?: boolean;
   /** A tool that this kind of picture doesn't have, and why. Its button stays, so that nobody looks for it. */
   missing?: { name: string; why: string } | undefined;
+  draw?: DrawPart | undefined;
   /** More buttons, behind a line. */
   children?: ReactNode;
 }) {
-  const [asked, setAsked] = useState<"Crop" | "missing" | null>(null);
+  const [asked, setAsked] = useState<"Crop" | "missing" | "Draw" | null>(null);
   const whyNoCrop = why ?? turning?.whyNoCrop;
   const words =
     asked === "missing"
@@ -113,8 +116,9 @@ export function Pill<Name extends string>({
       : isWhyKnown && why !== undefined
         ? undefined
         : (why ?? (asked === "Crop" ? whyNoCrop : undefined));
+  if (draw?.isOpen) return draw.bar();
   return (
-    <PillBar words={words}>
+    <PillBar words={asked === "Draw" ? draw?.why : words}>
       {turning && (
         <PillButton
           pressed={stage.tool === "Crop"}
@@ -142,7 +146,20 @@ export function Pill<Name extends string>({
           onAsk={stage.say}
         />
       )}
-      {(missing || children) && <hr />}
+      {(missing || children || draw) && <hr />}
+      {draw && (
+        <DrawButton
+          draw={draw}
+          onOpen={() => {
+            if (stage.tool !== null) stage.end("");
+            setAsked(null);
+          }}
+          onAsk={(reason) => {
+            setAsked("Draw");
+            stage.say(reason);
+          }}
+        />
+      )}
       {missing && (
         <PillButton
           why={missing.why}
@@ -157,6 +174,38 @@ export function Pill<Name extends string>({
       )}
       {children}
     </PillBar>
+  );
+}
+
+/** Opens Draw. It is gone meanwhile, and has the keys again when Draw is closed by its own button. */
+export function DrawButton({
+  draw: { onOpen: open, why, wasOpen },
+  onOpen,
+  onAsk,
+}: {
+  draw: DrawPart;
+  /** What else ends now. */
+  onOpen: () => void;
+  onAsk?: ((why: string) => void) | undefined;
+}) {
+  const place = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    // Not when somebody is elsewhere by now, as on the picture itself.
+    if (wasOpen && document.activeElement === document.body) place.current?.querySelector("button")?.focus();
+  }, [wasOpen]);
+  return (
+    <span ref={place}>
+      <PillButton
+        why={why}
+        onPress={() => {
+          onOpen();
+          open();
+        }}
+        onAsk={onAsk}
+      >
+        Draw
+      </PillButton>
+    </span>
   );
 }
 
@@ -227,6 +276,21 @@ export function CropMarks({
       {box && <rect className={styles.line} {...box} />}
       <Cross at={inCss(marks.cursor)} />
     </Overlay>
+  );
+}
+
+/** Where the keys have gone with a tool of the page. */
+export function HandCross({
+  stage: { cross, view, inCss },
+}: {
+  stage: Pick<Stage<string>, "cross" | "view" | "inCss">;
+}) {
+  return (
+    cross && (
+      <Overlay view={view}>
+        <Cross at={inCss(cross)} />
+      </Overlay>
+    )
   );
 }
 

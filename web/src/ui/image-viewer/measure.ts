@@ -15,7 +15,7 @@ export function spacingOfScale(scaleValue: string): Spacing | null {
     x: 1 / pixelsPerUnit,
     y: 1 / pixelsPerUnit,
     unit: parts.length === 3 ? (parts[2] ?? "") : "",
-    decimals: Number.isInteger(decimals) && decimals >= 0 && decimals <= 10 ? decimals : 0,
+    decimals: Number.isInteger(decimals) && decimals >= 0 && decimals <= 20 ? decimals : 0,
   };
 }
 

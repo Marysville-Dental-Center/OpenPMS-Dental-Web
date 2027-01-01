@@ -272,6 +272,14 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       PictureTextMask.cs, and Misc/MessageTextShown.cs (MaskByPattern) and
       MessageTextShown.Own.cs (MaskOwnNumbers), the fork's own part,
       AGPL-3.0-or-later
+  web/src/modules/imaging/drawing/useDrawing.tsx, DrawBar.tsx and scale.ts
+    lines are drawn, changed, measured and erased on an image or a mount, and
+    its scale is set, written anew
+      from OpenPmsDental/User Controls/ControlImageDisplay.cs
+      (panelMain_MouseDown, panelMain_MouseMove, panelMain_MouseUp,
+      ToolBarMeasure_Click, ToolBarSetScale_Click, CalcLengthLine) and
+      WpfControlsOD/Frms/FrmImageScale.xaml.cs
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
   web/src/modules/imaging/keep.ts
     what is open and how wide the list is stay for the person, written anew
       from WpfControlsOD/UI/Controls/ImagingModule/ImageSelector.xaml.cs

@@ -2,11 +2,12 @@
 
 import { type ReactNode, useId, useRef } from "react";
 import { type AidsInUse, paintOf } from "./aids";
-import { CropMarks, cropTool, OnPicture, Pill, type Turning, ZoomPill, zoomOf } from "./Controls";
+import { CropMarks, cropTool, HandCross, OnPicture, Pill, type Turning, ZoomPill, zoomOf } from "./Controls";
 import { type Filters, filterWords, NO_FILTERS } from "./filters";
 import { lieWords, type Orientation, type Size } from "./geometry";
 import styles from "./ImageViewer.module.css";
 import { AidButtons, Aids } from "./PointerAids";
+import type { DrawPart } from "./useHand";
 import { type PictureActs, useStage } from "./useStage";
 
 /**
@@ -25,6 +26,7 @@ export function ZoomView({
   acts,
   aids,
   filters = NO_FILTERS,
+  draw,
   drawn,
   children,
 }: {
@@ -42,6 +44,7 @@ export function ZoomView({
   aids?: AidsInUse | undefined;
   /** What the picture has in it already. Said below it, as of an X-ray. */
   filters?: Filters | undefined;
+  draw?: DrawPart | undefined;
   /** What is drawn on it, as SVG in its pixels. `zoom`: so many points of the screen are one of them. */
   drawn?: ((zoom: number) => ReactNode) | undefined;
   children: ReactNode;
@@ -56,6 +59,7 @@ export function ZoomView({
     { Crop: cropTool(size, lie, (one, other) => void turning?.onCrop(one, other).then(afterCrop)) },
     (is) => is === "done" && onRightDrag?.(),
     acts,
+    draw?.hand,
   );
   const afterCrop = (isDone: boolean) => (isDone ? stage.end("Cropped") : stage.clear());
   const { view, clip } = stage;
@@ -67,13 +71,14 @@ export function ZoomView({
           stage={stage}
           turning={turning}
           why={readOnlyReason}
+          draw={draw}
           missing={whyNoMeasure === undefined ? undefined : { name: "Measure", why: whyNoMeasure }}
         />
       )}
       <div ref={around} className={styles.stage}>
         <div
           ref={element}
-          className={stage.tool ? styles.measuring : styles.picture}
+          className={stage.tool || draw?.hand ? styles.measuring : styles.picture}
           role="application"
           aria-label={label}
           aria-roledescription="Photo"
@@ -90,6 +95,7 @@ export function ZoomView({
           )}
         </div>
         <CropMarks stage={stage} />
+        <HandCross stage={stage} />
         {aids && (
           <Aids
             host={around}

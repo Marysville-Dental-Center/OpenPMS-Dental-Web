@@ -13,6 +13,8 @@ interface Remembered {
   width: number | null;
   /** The magnifying glass and the spotlight. */
   aids: Pick<AidsInUse, "magnifier" | "hasSpot" | "radius">;
+  /** The color of the next drawing on an image. */
+  drawColor: number | null;
 }
 
 const nothing: Omit<Remembered, "session"> = {
@@ -20,6 +22,7 @@ const nothing: Omit<Remembered, "session"> = {
   opened: new Map(),
   width: null,
   aids: { magnifier: 0, hasSpot: false, radius: SPOT_RADIUS },
+  drawColor: null,
 };
 let kept: Remembered = { session: undefined, ...nothing };
 

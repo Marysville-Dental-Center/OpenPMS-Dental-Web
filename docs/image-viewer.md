@@ -33,7 +33,7 @@ below of a DICOM file, a PNG or a JPEG, and the web server sends it.
 - **100%** is one pixel of the image on one pixel of the screen, and then nothing is mixed, unless the image is turned by another angle than a quarter.
 - **It says in words** when WebGL 2 is missing, when the graphics card was reset (the image comes back by itself), when an image is too large for the device or
   isn't complete.
-- **A length** is given in the unit of the scale. Without a scale it says "pixels", and the line under the image says "scale not known". A page that gives a scale which wasn't set on this picture says where it comes from (`scaleWords`). `spacingOfScale` reads the
+- **A length** is given in the unit of the scale. Without a scale it says "pixels", and the line under the image says "scale not known". The page says whose scale it is (`scaleWords`, "the image's scale"), and that stands beside each length. `spacingOfScale` reads the
   scale as the Windows app stores it.
 
 **The magnifier and the spotlight** (`aids`, in `aids.ts` and `PointerAids.tsx`): the page says which are on and has their keys; the viewer draws them at the pointer. The magnifier is drawn anew from the full picture, so it shows more and not only
@@ -41,6 +41,9 @@ larger. The spotlight spreads what it shows so that the darkest and the lightest
 
 `ZoomView` is for pictures in color: the same buttons, keys, wheel and fingers, turns and crops, without WebGL. It gets the picture as SVG, as it was taken, and lays it. What it doesn't have it says: `whyNoMeasure` is the reason at the button Measure, and `onRightDrag` hears that somebody dragged with the right button, which changes nothing here. What both do on the screen is in `useStage.ts`, their buttons in
 `Controls.tsx`.
+
+**Draw** (`draw`, for both viewers, in `useHand.ts`): the page gives the tool in use and its bar. The viewer tells the tool where mouse, pen, finger or keys are, in pixels of the picture and never outside of it, and shows the cross for the keys. A second
+finger ends what was begun and zooms, the middle button moves the picture, and a double click opens nothing meanwhile. While Draw is open its bar stands in place of the other buttons.
 
 **What is stored as drawn** isn't the viewer's: the page gives it as SVG in the pixels of the picture (`drawn`, for `ImageViewer` and `ZoomView`), and the viewer lays it over the picture, with the same turn, flip, crop and zoom. The magnifier
 shows the picture without it.

@@ -1,0 +1,44 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.part {
+  flex: none;
+  background: var(--picture-ground);
+  color: var(--picture-text);
+}
+
+.below {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1) var(--space-3);
+  padding: 0 var(--space-3) var(--space-2);
+}
+
+/* As high with two lines as with one: else the picture would move under the pointer when other words come. */
+.below p {
+  flex: 1 1 12rem;
+  /* Beside the color and not below it, for as long as there is any room */
+  max-width: 30rem;
+  align-content: center;
+  min-height: 2lh;
+  margin: 0;
+}
+
+.scale {
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.scale form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.scale p {
+  margin: var(--space-2) 0 0;
+  text-align: center;
+}

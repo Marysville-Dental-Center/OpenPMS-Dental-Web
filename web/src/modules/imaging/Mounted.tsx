@@ -10,21 +10,23 @@ import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
 import { type Blocked, Button, blockedText } from "../../ui/Button";
 import { useAsk } from "../../ui/Dialog";
-import { PillBar, PillButton, TurnButtons } from "../../ui/image-viewer/Controls";
+import { DrawButton, PillBar, PillButton, TurnButtons } from "../../ui/image-viewer/Controls";
 import type { Point } from "../../ui/image-viewer/geometry";
 import { onPicture } from "../../ui/image-viewer/onPicture";
 import { AidButtons } from "../../ui/image-viewer/PointerAids";
 import { useKeys } from "../../ui/keys";
 import { Menu, MenuButton, type MenuEntries, type MenuEntry } from "../../ui/Menu";
 import type { ImageRow, MountedDocument } from "./answers";
+import { CLEAR, FIRST_COLOR } from "./changes/drawings";
 import { AT_FIRST } from "./changes/layers";
 import { adjust, flip, type Lie, lieOf, rotate } from "./changes/lie";
 import * as mounts from "./changes/mounts";
 import { NOT_YET, toDelete, toEdit, toEditMount, toRetake } from "./changes/rights";
 import { useChanges } from "./changes/useChanges";
 import { readWhole } from "./changes/whole";
-import { Drawings, drawnWords } from "./drawing/Drawings";
+import { scaleOnMount } from "./drawing/scale";
 import { drawnOnMount } from "./drawing/shownHere";
+import { useDrawing } from "./drawing/useDrawing";
 import { useHidden } from "./drawing/useHidden";
 import { useFindTasks } from "./FindTasks";
 import { useInfo } from "./Info";
@@ -108,6 +110,8 @@ function OpenMount({
   const [isOne, setOne] = useState(false);
   const [isAdjusting, setAdjusting] = useState(false);
   const [isSizing, setSizing] = useState(false);
+  /** Of the next drawing. At first it is the mount's. */
+  const [color, setColor] = useState<number | null>(null);
   const [menu, setMenu] = useState<{ place: Place; at: Point; isMoving: boolean } | null>(null);
   /** Why the button that somebody has just pressed can't be used. */
   const [said, say] = useState<{ why: string; of: number | null } | null>(null);
@@ -268,6 +272,7 @@ function OpenMount({
     void changes.lie(image.DocNum, (from) => (how === "Flip" ? flip(from) : rotate(from, how, true)), words, size);
   };
   const beginAdjust = () => {
+    draw.onClose();
     say(null);
     setDone(null);
     flushSync(() => setAdjusting(true));
@@ -289,6 +294,27 @@ function OpenMount({
   };
   const onAsk = (why: string) => say({ why, of: chosen });
   const aids = useAids();
+  const sheet = { width: mount.Mount.Width ?? 0, height: mount.Mount.Height ?? 0 };
+  const {
+    draw,
+    drawn,
+    words: drawnWords,
+  } = useDrawing({
+    stored: stored.Drawings,
+    shown: drawings,
+    size: sheet,
+    on: { MountNum: mountNum },
+    scale: scaleOnMount(stored.Drawings),
+    colors: { color: color ?? (mount.Mount.ColorFore || FIRST_COLOR), ground: mount.Mount.ColorTextBack || CLEAR },
+    onColor: setColor,
+    // The day of the mount counts, and a signed image in it, as the drawing lies over all of them.
+    blocked: toEditMount(
+      missing,
+      mount.Mount,
+      mount.Documents.map(({ Document }) => Document),
+    ),
+    save: changes.draw,
+  });
   useKeys(isAdjusting ? [{ keys: "Esc", does: "End Adjust", run: endAdjust }] : []);
 
   const out = useOut(patNum);
@@ -398,6 +424,17 @@ function OpenMount({
   useKeys(useEntryKeys(isOnNothing ? [nothingToDelete] : ofChosen));
   useCopyKey(ofChosen);
   const { canUndo, canRedo } = changes;
+  const fit = (
+    <PillButton
+      pressed={isOne}
+      why={inSlot || isOne ? undefined : "Choose a slot of the mount first."}
+      onPress={fitOne}
+      onAsk={onAsk}
+    >
+      Fit 1
+    </PillButton>
+  );
+
   return (
     <div className={styles.item}>
       {head &&
@@ -427,32 +464,31 @@ function OpenMount({
         )}
       <div className={styles.parts}>
         <div ref={box} className={`${styles.mount} ${onPicture}`}>
-          <PillBar words={said && said.of === chosen ? said.why : undefined}>
-            <PillButton pressed={!isAdjusting} onPress={endAdjust}>
-              Pan
-            </PillButton>
-            <PillButton pressed={isAdjusting} why={mayMove([])} onPress={beginAdjust} onAsk={onAsk}>
-              Adjust
-            </PillButton>
-            <PillButton
-              pressed={isOne}
-              why={inSlot || isOne ? undefined : "Choose a slot of the mount first."}
-              onPress={fitOne}
-              onAsk={onAsk}
-            >
-              Fit 1
-            </PillButton>
-            <hr />
-            <TurnButtons onTurn={turn} why={whyNoImage ?? blockedText(mayLie)} onAsk={onAsk} />
-            <hr />
-            <MoreOfSlot
-              why={choice ? undefined : "Choose a slot of the mount first."}
-              onAsk={onAsk}
-              onMenu={(at) => choice && setMenu({ place: choice, at, isMoving: false })}
-            />
-            <hr />
-            <AidButtons aids={aids} />
-          </PillBar>
+          {draw.isOpen ? (
+            draw.bar(fit, said && said.of === chosen ? said.why : undefined)
+          ) : (
+            <PillBar words={said && said.of === chosen ? said.why : undefined}>
+              <PillButton pressed={!isAdjusting} onPress={endAdjust}>
+                Pan
+              </PillButton>
+              <PillButton pressed={isAdjusting} why={mayMove([])} onPress={beginAdjust} onAsk={onAsk}>
+                Adjust
+              </PillButton>
+              {fit}
+              <hr />
+              <TurnButtons onTurn={turn} why={whyNoImage ?? blockedText(mayLie)} onAsk={onAsk} />
+              <hr />
+              <MoreOfSlot
+                why={choice ? undefined : "Choose a slot of the mount first."}
+                onAsk={onAsk}
+                onMenu={(at) => choice && setMenu({ place: choice, at, isMoving: false })}
+              />
+              <hr />
+              <DrawButton draw={draw} onOpen={() => isAdjusting && endAdjust()} />
+              <hr />
+              <AidButtons aids={aids} />
+            </PillBar>
+          )}
           <div className={styles.layout} aria-busy={changes.isSaving}>
             <MountLayout
               patNum={patNum}
@@ -478,17 +514,8 @@ function OpenMount({
               aids={aids}
               hidden={hidden}
               incoming={incoming}
-              drawn={
-                drawings.length > 0
-                  ? (zoom) => (
-                      <Drawings
-                        drawings={drawings}
-                        size={{ width: mount.Mount.Width ?? 0, height: mount.Mount.Height ?? 0 }}
-                        zoom={zoom}
-                      />
-                    )
-                  : undefined
-              }
+              drawn={drawn}
+              hand={draw.hand}
               changing={{
                 isAdjusting,
                 whyNot,
@@ -503,7 +530,7 @@ function OpenMount({
                 onMenu: (place, at) => setMenu({ place, at, isMoving: false }),
               }}
             />
-            <p className="only-read">{drawnWords(drawings, hidden)}</p>
+            <p className="only-read">{drawnWords}</p>
           </div>
         </div>
         {isSizing && inSlot && image && size && (

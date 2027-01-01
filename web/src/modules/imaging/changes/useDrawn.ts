@@ -2,14 +2,19 @@
 // Saves what is drawn.
 import { useCallback, useRef } from "react";
 import { ask } from "../../../api/client";
-import type { Operations } from "../../../api/types";
+import type { Operations, Schemas } from "../../../api/types";
 import { type Saved, useSave } from "../../../app/saving";
-import type { Draft, Drawing, NewDrawing } from "./drawings";
+import { type Draft, type Drawing, type NewDrawing, scaleIn } from "./drawings";
 import type { Outcome } from "./steps";
 import { isGone, isOld, type Turns } from "./useTurns";
 
+/** Kept now, or somebody has set one meanwhile, which counts then. */
+export type KeptScale = "kept" | "another" | "refused";
+
 export function useDrawn({ memory, view, inTurn, refused, doStep, forget }: Turns) {
   const { save: addDrawing } = useSave("createImageDraw");
+  /** After a lost answer the image is read again, which says whether it has a scale. */
+  const { save: addScale } = useSave("createImageDraw", { hasOwnRule: true, isAside: true });
   const { save: changeDrawing } = useSave("updateImageDraw");
   const { save: eraseDrawing } = useSave("deleteImageDraw");
   const { save: saveNoFindings } = useSave("deleteImageAnalysis");
@@ -129,8 +134,40 @@ export function useDrawn({ memory, view, inTurn, refused, doStep, forget }: Turn
     [forget, inTurn, memory, refused, saveNoFindings, view],
   );
 
-  return { draw, deleteFindings };
+  /**
+   * Who measures the first time on an image without a scale of its own stores the practice's usual one with it, so that the image is measured the
+   * same when that changes. It isn't a step that one takes back. A second scale would take the place of the first, so what the image has now is
+   * read before, and one that somebody has set stays.
+   */
+  const keepUsualScale = useCallback(
+    (docNum: number, scale: string) =>
+      inTurn(async (): Promise<KeptScale> => {
+        if (scaleIn(memory.drawings())) return "another";
+        try {
+          const { data } = await ask("getDocumentView", { Path: { DocNum: docNum } });
+          if (hasScale(data)) {
+            memory.putDrawings(() => [...data.Drawings]);
+            return "another";
+          }
+        } catch {
+          return "refused";
+        }
+        const saved = await addScale({ Body: { DocNum: docNum, DrawType: "ScaleValue", DrawingSegment: scale } });
+        if (saved.ok) {
+          memory.putDrawings((all) => [...all.filter((one) => one.DrawType !== "ScaleValue"), saved.data]);
+          return "kept";
+        }
+        // Somebody may have been faster, or the answer was lost: what is stored now counts.
+        await memory.readAgain();
+        return scaleIn(memory.drawings()) ? "another" : "refused";
+      }),
+    [addScale, inTurn, memory],
+  );
+
+  return { draw, deleteFindings, keepUsualScale };
 }
+
+const hasScale = ({ Drawings }: Schemas["DocumentView"]) => scaleIn(Drawings) !== undefined;
 
 /** What is compared, and sent for a drawing that comes back. */
 const shapeOf = ({ DrawingSegment, DrawText, ColorDraw }: Partial<Drawing>): Partial<Drawing> => ({

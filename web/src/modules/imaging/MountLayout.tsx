@@ -3,6 +3,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
+  type PointerEvent,
   type ReactNode,
   useEffect,
   useMemo,
@@ -15,6 +16,7 @@ import type { Point } from "../../ui/image-viewer/geometry";
 import { onPicture } from "../../ui/image-viewer/onPicture";
 import { ARROWS, watchSize } from "../../ui/image-viewer/onScreen";
 import { Aids } from "../../ui/image-viewer/PointerAids";
+import { type Hand, useHand } from "../../ui/image-viewer/useHand";
 import { Failed } from "../../ui/States";
 import type { MountAnswer, MountedDocument } from "./answers";
 import { hasFilters } from "./changes/look";
@@ -59,6 +61,8 @@ export interface MountLayoutProps {
   drawn?: ((zoom: number) => ReactNode) | undefined;
   /** What the person may not see in the texts. */
   hidden: Hidden;
+  /** A tool that draws on the mount. As long as there is one, the slots aren't used. */
+  hand?: Hand | undefined;
 }
 
 export interface Changing extends Dragging {
@@ -124,6 +128,7 @@ function Layout({
   changing,
   drawn,
   hidden,
+  hand,
 }: MountLayoutProps) {
   const around = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -190,7 +195,11 @@ function Layout({
               onPointer={close.onPointer}
             />
           )}
-          {drawn && <OnSheet size={{ width: Width, height: Height }}>{drawn}</OnSheet>}
+          {(drawn || hand) && (
+            <OnSheet size={{ width: Width, height: Height }} hand={hand} label={Description || "Mount"}>
+              {drawn ?? (() => null)}
+            </OnSheet>
+          )}
         </div>
         {aids && (
           <Aids
@@ -235,20 +244,81 @@ function Layout({
   );
 }
 
-/** Over the whole mount, in its pixels. */
-function OnSheet({ size, children }: { size: Size; children: (zoom: number) => ReactNode }) {
+/** Over the whole mount, in its pixels. With a tool it gets the pointer and the keys in place of the slots. */
+function OnSheet({
+  size,
+  hand,
+  label,
+  children,
+}: {
+  size: Size;
+  hand: Hand | undefined;
+  label: string;
+  children: (zoom: number) => ReactNode;
+}) {
   const sheet = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
-  const { width } = size;
+  const [said, say] = useState("");
+  const { width, height } = size;
   useEffect(
     () => (sheet.current ? watchSize(sheet.current, (now) => setZoom(now.width / now.ratio / width || 1)) : undefined),
     [width],
   );
+  const held = useHand(hand, size, zoom, sheet);
+  const fingers = useRef(new Set<number>());
+  const pointIn = (event: PointerEvent): Point => {
+    const box = event.currentTarget.getBoundingClientRect();
+    return {
+      x: ((event.clientX - box.left) * width) / (box.width || width),
+      y: ((event.clientY - box.top) * height) / (box.height || height),
+    };
+  };
+  const { cross } = held;
+  const arm = 12 / zoom;
+  const lines = cross && `M${cross.x - arm} ${cross.y}h${2 * arm}M${cross.x} ${cross.y - arm}v${2 * arm}`;
+  const events = hand && {
+    role: "application",
+    tabIndex: 0,
+    "aria-label": `Draw on ${label}`,
+    "aria-roledescription": "Mount",
+    onPointerDown: (event: PointerEvent) => {
+      event.currentTarget.setPointerCapture(event.pointerId);
+      fingers.current.add(event.pointerId);
+      if (fingers.current.size > 1) held.cancel();
+      else if (event.button === 0) held.down(event, pointIn(event));
+    },
+    onPointerMove: (event: PointerEvent) => held.move(event, pointIn(event)),
+    onPointerUp: (event: PointerEvent) => {
+      fingers.current.delete(event.pointerId);
+      held.up(event, pointIn(event));
+    },
+    onPointerCancel: (event: PointerEvent) => {
+      fingers.current.delete(event.pointerId);
+      held.up(event, pointIn(event));
+    },
+    onKeyDown: (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.altKey || event.metaKey) return;
+      const words = held.key(event, { x: width / 2, y: height / 2 }, ({ x, y }) => ({ x: x / zoom, y: y / zoom }));
+      if (words === null) return;
+      say(words);
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    // "Save image as" would put the picture on this computer's disk, and nobody would know.
+    onContextMenu: (event: MouseEvent) => event.preventDefault(),
+  };
   return (
-    <div ref={sheet} className={styles.drawn}>
-      <svg className={styles.fill} viewBox={`0 0 ${width} ${size.height}`} aria-hidden="true">
+    <div ref={sheet} className={styles.drawn} data-hand={hand !== undefined} {...events}>
+      <svg className={styles.fill} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
         {children(zoom)}
+        {lines && <path className={styles.crossEdge} d={lines} />}
+        {lines && <path className={styles.cross} d={lines} />}
       </svg>
+      {hand && (
+        <p role="status" className="only-read">
+          {said}
+        </p>
+      )}
     </div>
   );
 }
@@ -303,7 +373,10 @@ function aloneOf({ Xpos = 0, Ypos = 0, Width = 0, Height = 0 }: Place["slot"], m
 }
 
 interface PlacesProps
-  extends Omit<MountLayoutProps, "mount" | "changing" | "isOne" | "aids" | "done" | "incoming" | "drawn" | "hidden">,
+  extends Omit<
+      MountLayoutProps,
+      "mount" | "changing" | "isOne" | "aids" | "done" | "incoming" | "drawn" | "hidden" | "hand"
+    >,
     Omit<ReturnType<typeof useDragging>, "drag"> {
   mount: MountAnswer;
   changing: Changing | undefined;

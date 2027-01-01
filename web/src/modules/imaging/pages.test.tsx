@@ -89,7 +89,10 @@ const answers = begin({ patients, change: () => {} });
 /** Saves, and what only they need, as the made-up web server answers them. */
 async function saveAnswer(method: string, url: URL, text: string, sent: Headers): Promise<Response | undefined> {
   const name = `${method} ${url.pathname.replace("/api/v1", "")}`;
-  if (method === "GET" && !/imageadjustpresets|mountdefs|practicefiles|taskattachments|documents.Store/.test(name))
+  if (
+    method === "GET" &&
+    !/imageadjustpresets|mountdefs|practicefiles|taskattachments|documents.Store|imagedraws/.test(name)
+  )
     return undefined;
   const given = JSON.parse(text);
   const headers = new Headers({ "Content-Type": "application/json" });
@@ -473,7 +476,7 @@ test("a picture in color has no gray tools and says why; a change of its look le
   const stage = screen.getByRole("application", { name: /^Smile, front/ });
   stage.setPointerCapture = () => {};
   press("Measure");
-  expect(screen.getAllByText("Measure is for gray images. This picture is in color.").length).toBeGreaterThan(1);
+  expect(screen.getAllByText(/^Between two points one measures gray images\./).length).toBeGreaterThan(1);
   const right = (clientX: number) => ({ pointerId: 1, button: 2, clientX, clientY: 10 });
   fireEvent.pointerDown(stage, right(10));
   fireEvent.pointerMove(stage, right(90));
@@ -1163,7 +1166,7 @@ test("flipped and rotated it is saved at once, and Ctrl+Z takes one after the ot
   undo();
   await facts(/turned 270° clockwise · flipped/);
   undo();
-  await facts(/turned 90° clockwise · scale/);
+  await facts(/turned 90° clockwise · measured by the mount's scale/);
   undo();
   await facts(/^((?!turned).)*$/);
   expect(turns().at(-1)).toEqual({ DegreesRotated: 0, Reason: "RotateLeft" });
@@ -1199,7 +1202,7 @@ test("a right click on the image beside the list turns it or does what its menu 
   await expectNoAxeFaults(menu);
 });
 
-test("a single X-ray without a scale is measured by the practice's usual one, and says so; one in a mount isn't", async () => {
+test("whose scale it is stands beside each length: the image's, the practice's usual one, or that of the mount", async () => {
   const usual = { PrefNum: 3, PrefName: "ImagingDefaultScaleValue", ValueString: "10 1 mm" };
   madeUpLists.Prefs.push(usual);
   try {
@@ -1210,14 +1213,16 @@ test("a single X-ray without a scale is measured by the practice's usual one, an
     fireEvent.keyDown(picture, { key: "Enter" });
     for (let i = 0; i < 2; i++) fireEvent.keyDown(picture, { key: "ArrowRight", shiftKey: true });
     fireEvent.keyDown(picture, { key: "Enter" });
-    await screen.findByText(/^Length [\d.]+ mm$/);
+    await screen.findByText(/^Length [\d.]+ mm, by the practice's usual scale$/);
+    // To look at it stores nothing.
+    expect(saves).toEqual([]);
     cleanup();
     // Its own goes first.
     start("/images/912001");
-    await facts(/zoom \d+%((?!scale).)*$/);
+    await facts(/measured by the image's scale/);
     cleanup();
     start("/images/912705");
-    await facts(/scale not known/);
+    await facts(/measured by the mount's scale/);
   } finally {
     madeUpLists.Prefs.splice(madeUpLists.Prefs.indexOf(usual), 1);
   }
@@ -3171,4 +3176,296 @@ test("Find Tasks names the tasks that have the document attached", async () => {
   fireEvent.contextMenu(await screen.findByRole("option", { name: /^Slot 5/ }));
   await chooseRead(/^Find Tasks/);
   await screen.findByRole("heading", { name: "No task has it attached" });
+});
+
+// ---- Draw --------------------------------------------------------------------------------------------------------------------------------
+
+const picture = () => screen.getByRole("application");
+/** In pixels of the picture, as nothing has a size here. */
+const pointer = (is: "Down" | "Move" | "Up", [clientX, clientY]: [number, number], more = {}) =>
+  fireEvent[`pointer${is}`](picture(), { pointerId: 1, button: 0, clientX, clientY, ...more });
+const clickOn = (at: [number, number], more = {}) => {
+  pointer("Down", at, more);
+  pointer("Up", at, more);
+};
+const dragOver = (from: [number, number], to: [number, number]) => {
+  pointer("Down", from);
+  pointer("Move", to);
+  pointer("Up", to);
+};
+const openDraw = async (address = "/images/912001") => {
+  permissions = mayEdit;
+  start(address);
+  await screen.findByRole("application", {}, { timeout: 10_000 });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Draw" })).toBeTruthy());
+  press("Draw");
+};
+const ofDraw = () => within(screen.getByRole("group", { name: "Draw" }));
+const pressDraw = (name: string) => fireEvent.click(ofDraw().getByRole("button", { name }));
+const lineWords = (words: string) => waitFor(() => expect(main().textContent).toContain(words));
+const strokes = () => saves.filter(({ what }) => what.includes("imagedraws"));
+
+test("Draw, Line: two clicks or one drag, each saved once, goes on from its last point, and can be taken back", async () => {
+  await openDraw();
+  await lineWords("Drawn on it: 1 line.");
+  await expectNoAxeFaults();
+  pressDraw("Line");
+  clickOn([100, 100]);
+  pointer("Move", [200, 100]);
+  // It shows while it isn't stored.
+  await lineWords("Drawn on it: 2 lines.");
+  expect(strokes()).toEqual([]);
+  clickOn([300, 100]);
+  await waitFor(() => expect(strokes()).toHaveLength(1));
+  expect(strokes()[0]).toMatchObject({
+    what: "POST /imagedraws",
+    body: { DocNum: 912001, DrawType: "Line", DrawingSegment: "100,100;300,100" },
+  });
+  await waitFor(() => expect(screen.getByRole("main").querySelector("[aria-busy=true]")).toBeNull());
+  // From its last point it goes on.
+  await act(() => new Promise((done) => setTimeout(done, 50)));
+  dragOver([301, 101], [300, 200]);
+  await waitFor(() => expect(strokes()).toHaveLength(2));
+  expect(strokes()[1]?.what).toMatch(/^PUT /);
+  expect(strokes()[1]?.body).toEqual({ DrawingSegment: "100,100;300,100;300,200" });
+  await lineWords("Drawn on it: 2 lines.");
+  undo();
+  await waitFor(() => expect(strokes()[2]?.body).toEqual({ DrawingSegment: "100,100;300,100" }));
+  undo();
+  await lineWords("Drawn on it: 1 line.");
+  // Esc gives up the line, then the tool, then Draw, and then the page.
+  clickOn([10, 300]);
+  await lineWords("Drawn on it: 2 lines.");
+  const esc = () => fireEvent.keyDown(document.body, { key: "Escape" });
+  esc();
+  await lineWords("Drawn on it: 1 line.");
+  expect(ofDraw().getByRole("button", { name: "Line" }).getAttribute("aria-pressed")).toBe("true");
+  esc();
+  expect(ofDraw().getByRole("button", { name: "Line" }).getAttribute("aria-pressed")).toBe("false");
+  esc();
+  expect(screen.queryByRole("group", { name: "Draw" })).toBeNull();
+  expect(location.pathname).toBe("/images/912001");
+});
+
+test("Draw works by the keys alone, and a second finger is a zoom and no line", async () => {
+  await openDraw();
+  pressDraw("Line");
+  const key = (name: string, more = {}) => fireEvent.keyDown(picture(), { key: name, ...more });
+  key("Enter");
+  for (let i = 0; i < 3; i++) key("ArrowRight", { shiftKey: true });
+  key("Enter");
+  await waitFor(() => expect(strokes()).toHaveLength(1));
+  const numbers = String(strokes()[0]?.body.DrawingSegment).split(/[,;]/).map(Number);
+  expect([(numbers[2] ?? 0) - (numbers[0] ?? 0), (numbers[3] ?? 0) - (numbers[1] ?? 0)]).toEqual([30, 0]);
+  pointer("Down", [50, 50], { pointerType: "touch" });
+  pointer("Down", [90, 90], { pointerType: "touch", pointerId: 2 });
+  pointer("Up", [90, 90], { pointerType: "touch", pointerId: 2 });
+  pointer("Up", [60, 60], { pointerType: "touch" });
+  await act(() => new Promise((done) => setTimeout(done, 50)));
+  expect(strokes()).toHaveLength(1);
+});
+
+test("Edit Points moves, adds and removes a point, and the eraser takes a line away but no finding", async () => {
+  await openDraw();
+  await lineWords("Drawn on it: 1 line.");
+  pressDraw("Edit Points");
+  dragOver([90, 90], [200, 90]);
+  await waitFor(() => expect(strokes()[0]?.body).toEqual({ DrawingSegment: "10,10;200,90" }));
+  await act(() => new Promise((done) => setTimeout(done, 50)));
+  dragOver([105, 50], [100, 300]);
+  await waitFor(() => expect(strokes()[1]?.body).toEqual({ DrawingSegment: "10,10;100,300;200,90" }));
+  await act(() => new Promise((done) => setTimeout(done, 50)));
+  clickOn([100, 300], { shiftKey: true });
+  await waitFor(() => expect(strokes()[2]?.body).toEqual({ DrawingSegment: "10,10;200,90" }));
+  await act(() => new Promise((done) => setTimeout(done, 50)));
+  pressDraw("Eraser");
+  dragOver([300, 300], [105, 50]);
+  await waitFor(() => expect(strokes()[3]?.what).toMatch(/^DELETE /));
+  await waitFor(() => expect(main().textContent).not.toContain("Drawn on it"));
+  expect(main().textContent).toContain("Found by the image analysis");
+});
+
+test("Measure tells the length of a line and whose scale it is, and writes it on the image if one wants", async () => {
+  await openDraw();
+  await lineWords("Drawn on it: 1 line.");
+  pressDraw("Measure");
+  pointer("Move", [50, 50]);
+  const words = await ofDraw().findByText(/, by the image's scale$/);
+  const length = words.textContent?.replace(", by the image's scale", "");
+  clickOn([50, 50]);
+  pointer("Move", [500, 500]);
+  pressDraw("Write it here");
+  await waitFor(() => expect(strokes()).toHaveLength(1));
+  expect(strokes()[0]?.body).toMatchObject({ DrawType: "Text", DrawText: `67,54;${length}`, FontSize: 9 });
+});
+
+test("without a line or a scale nothing is measured, and no number is told", async () => {
+  await openDraw("/images/912002");
+  pressDraw("Measure");
+  await ofDraw().findByText("Draw a line before using measure.");
+  dragOver([10, 10], [110, 10]);
+  await waitFor(() => expect(strokes()).toHaveLength(1));
+  await act(() => new Promise((done) => setTimeout(done, 50)));
+  pressDraw("Measure");
+  await ofDraw().findByText("A scale must be set before using measure.");
+  // From a line whose length one knows.
+  pressDraw("Set Scale");
+  clickOn([50, 10]);
+  const words = await ofDraw().findByText(/^The line is [\d.]+ pixels long$/);
+  const each = String(Number((Number(/[\d.]+/.exec(words.textContent ?? "")?.[0]) / 20).toPrecision(7)));
+  fireEvent.change(ofDraw().getByLabelText("Known length"), { target: { value: "20" } });
+  pressDraw("Calculate");
+  expect((ofDraw().getByLabelText("Pixels per mm") as HTMLInputElement).value).toBe(each);
+  await expectNoAxeFaults();
+  pressDraw("Save scale");
+  await waitFor(() =>
+    expect(strokes()[1]?.body).toEqual({ DocNum: 912002, DrawType: "ScaleValue", DrawingSegment: `${each} 1 mm` }),
+  );
+  await act(() => new Promise((done) => setTimeout(done, 50)));
+  pressDraw("Measure");
+  pointer("Move", [50, 10]);
+  await ofDraw().findByText("20.0 mm, by the image's scale");
+});
+
+test("the first Measure keeps the practice's usual scale with the image, and one that is there by then counts", async () => {
+  const usual = { PrefNum: 3, PrefName: "ImagingDefaultScaleValue", ValueString: "10 1 mm" };
+  madeUpLists.Prefs.push(usual);
+  const withLine = async () => {
+    await openDraw("/images/912002");
+    pressDraw("Line");
+    dragOver([10, 10], [110, 10]);
+    await waitFor(() => expect(strokes()).toHaveLength(1));
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+  };
+  const scales = () => strokes().filter(({ body }) => body.DrawType === "ScaleValue");
+  try {
+    // To look and to turn stores none.
+    await withLine();
+    expect(scales()).toEqual([]);
+    pressDraw("Measure");
+    await waitFor(() => expect(scales()).toHaveLength(1));
+    expect(scales()[0]?.body).toEqual({ DocNum: 912002, DrawType: "ScaleValue", DrawingSegment: "10 1 mm" });
+    pointer("Move", [50, 10]);
+    const long = Number.parseFloat((await ofDraw().findByText(/^\d+\.\d mm, by the image's scale$/)).textContent ?? "");
+    pressDraw("Measure");
+    pressDraw("Measure");
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+    expect(scales()).toHaveLength(1);
+
+    // A colleague has set one a moment before, and the page hasn't heard of it.
+    cleanup();
+    forgetSaves();
+    saves.length = 0;
+    await withLine();
+    await saveAnswer(
+      "POST",
+      new URL("http://x/api/v1/imagedraws"),
+      JSON.stringify({ DocNum: 912002, DrawType: "ScaleValue", DrawingSegment: "20 1 mm" }),
+      new Headers(),
+    );
+    saves.length = 0;
+    pressDraw("Measure");
+    pointer("Move", [50, 10]);
+    await ofDraw().findByText(`${(long / 2).toFixed(1)} mm, by the image's scale`);
+    expect(saves).toEqual([]);
+
+    // It can't be kept: one measures all the same, and hears it.
+    cleanup();
+    forgetSaves();
+    await withLine();
+    instead.set("/api/v1/imagedraws", { status: 503, code: "save_in_doubt" });
+    pressDraw("Measure");
+    await ofDraw().findByText(/couldn't be kept with the image/);
+    const count = asked.filter((one) => one === "POST /api/v1/imagedraws").length;
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+    expect(asked.filter((one) => one === "POST /api/v1/imagedraws")).toHaveLength(count);
+    pointer("Move", [50, 10]);
+    await ofDraw().findByText(new RegExp(`^${long.toFixed(1)} mm, by the practice's usual scale`));
+
+    // Who may not draw measures with it, and nothing is stored.
+    cleanup();
+    instead.clear();
+    permissions = [];
+    start("/images/912002");
+    await screen.findByRole("application");
+    await lineWords("Drawn on it: 1 line.");
+    saves.length = 0;
+    press("Draw");
+    expect(ofDraw().getByRole("button", { name: "Line" }).getAttribute("aria-disabled")).toBe("true");
+    pressDraw("Measure");
+    pointer("Move", [50, 10]);
+    await ofDraw().findByText(new RegExp(`^${long.toFixed(1)} mm, by the practice's usual scale`));
+    expect(saves).toEqual([]);
+  } finally {
+    madeUpLists.Prefs.splice(madeUpLists.Prefs.indexOf(usual), 1);
+  }
+}, 30_000);
+
+test("a line that a colleague has moved meanwhile isn't changed or erased, and a lost answer isn't sent again", async () => {
+  await openDraw();
+  await lineWords("Drawn on it: 1 line.");
+  const number = 91_200_102;
+  const before = await saveAnswer("GET", new URL(`http://x/api/v1/imagedraws/${number}`), "{}", new Headers());
+  await saveAnswer(
+    "PUT",
+    new URL(`http://x/api/v1/imagedraws/${number}`),
+    JSON.stringify({ DrawingSegment: "10,10;90,95" }),
+    new Headers({ "If-Match": before?.headers.get("ETag") ?? "" }),
+  );
+  saves.length = 0;
+  pressDraw("Eraser");
+  clickOn([50, 50]);
+  await screen.findByText(/make your change again/);
+  expect(saves).toEqual([]);
+  // The line is there again, as the colleague has made it.
+  await lineWords("Drawn on it: 1 line.");
+  await waitFor(() =>
+    expect(main().querySelector("polyline")?.getAttribute("points") ?? "10,10 90,95").toBe("10,10 90,95"),
+  );
+
+  instead.set("/api/v1/imagedraws", { status: 502, code: "save_in_doubt" });
+  pressDraw("Line");
+  dragOver([300, 300], [400, 300]);
+  // The page asks, and sends only the very same once more.
+  await screen.findByRole("heading", { name: "Save again?" });
+  expect(asked.filter((one) => one === "POST /api/v1/imagedraws")).toHaveLength(1);
+  instead.clear();
+  press("Save again");
+  await waitFor(() => expect(strokes()).toHaveLength(1));
+  await lineWords("Drawn on it: 2 lines.");
+});
+
+test("an image in a slot sends one to the mount, and on the mount a line is the mount's", async () => {
+  permissions = mayEdit;
+  start("/images/912702");
+  await screen.findByText("Image 2 of 16");
+  await screen.findByRole("application");
+  const button = await screen.findByRole("button", { name: "Draw" });
+  expect(button.getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(button);
+  await screen.findAllByText(/press The whole mount, and there Draw/);
+  cleanup();
+
+  start("/patients/912/images?mount=912");
+  await tree();
+  await screen.findByRole("option", { name: /^Slot 1,/ });
+  press("Draw");
+  await expectNoAxeFaults();
+  pressDraw("Line");
+  dragOver([700, 300], [800, 300]);
+  await waitFor(() => expect(strokes()).toHaveLength(1));
+  // In the color of the mount.
+  expect(strokes()[0]?.body).toEqual({
+    MountNum: 912,
+    DrawType: "Line",
+    ColorDraw: -1,
+    DrawingSegment: "700,300;800,300",
+  });
+  await expectNoAxeFaults();
+  await act(() => new Promise((done) => setTimeout(done, 50)));
+  pressDraw("Measure");
+  pointer("Move", [750, 300]);
+  await ofDraw().findByText("10.0 mm, by the mount's scale");
+  press("Pan");
+  expect(screen.queryByRole("application")).toBeNull();
 });
