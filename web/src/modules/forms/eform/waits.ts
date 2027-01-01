@@ -45,7 +45,9 @@ const kinds: Readonly<Record<string, string>> = {
 /** What is in the chart now, in one sentence. */
 export function wentIn({ Filled, Added, IsRepeated }: ByItself): string {
   const filled = Filled.map((one) => fieldNames[one] ?? one).join(", ");
-  const added = Added.map(({ Kind, Name }) => `${Name} (${kinds[Kind] ?? Kind})`).join(", ");
+  const added = Added.map(({ Kind, Name }) => (Name ? `${Name} (${kinds[Kind] ?? Kind})` : (kinds[Kind] ?? Kind))).join(
+    ", ",
+  );
   const parts = [filled && `filled ${filled}`, added && `added ${added}`].filter(Boolean).join("; ");
   if (parts) return `Went into the chart by itself: ${parts}.`;
   return IsRepeated ? "What goes into the chart by itself is there already." : "Nothing went into the chart by itself.";
@@ -59,14 +61,14 @@ const reasons: Readonly<Record<string, (it: string) => string>> = {
   none_while_active: (it) => `${it}: the form says "None", and the chart has it.`,
   none_and_named: (it) => `${it}: the form says "None" as well. Ask the patient.`,
   newer_in_chart: (it) => `${it}: it was entered or changed in the chart after the form.`,
-  other: (it) => `${it}: the patient has several of this name. Choose which one is meant.`,
+  other: (it) => `${it}: the form says "Other", and not what. Ask the patient.`,
   not_in_list: (it) => `${it}: the practice's list doesn't have it.`,
   almost_in_list: (it) => `${it}: it looks almost like another name that the chart or the list has.`,
   email_on_other_chart: (it) => `${it}: another patient has this e-mail address.`,
   unreadable: (it) => `${it}: it can't be read.`,
   insurance_incomplete: (it) => `${it}: something of the insurance is missing.`,
   insurance_gone: (it) => `${it}: the insurance that was picked isn't there any more.`,
-  medication: (it) => `${it}: medications are always looked at by a person.`,
+  medication: (it) => `${it}: the chart doesn't have this medication, or has it with another strength.`,
   belongs_together: (it) =>
     `${it}: an address and an emergency contact are taken as a whole, and a part of it differs.`,
 };

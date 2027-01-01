@@ -354,4 +354,8 @@ test("every reason has words of its own, and no answer vanishes", () => {
   const nothing = { Filled: [], Added: [], Waits: [], IsImported: false };
   expect(wentIn({ ...nothing, IsRepeated: false })).toBe("Nothing went into the chart by itself.");
   expect(wentIn({ ...nothing, IsRepeated: true })).toMatch(/there already/);
+  // An insurance without a carrier is added too.
+  expect(wentIn({ ...nothing, Added: [{ Kind: "InsPending", Name: "" }], IsRepeated: false })).toBe(
+    "Went into the chart by itself: added pending insurance.",
+  );
 });
