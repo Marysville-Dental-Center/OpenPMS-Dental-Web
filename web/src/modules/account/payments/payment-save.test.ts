@@ -23,12 +23,21 @@ const fields = (more: Partial<Fields> = {}): Fields => ({ ...newFields(today, li
 const splits = propose({ amount: 5000, payer, charges: owed }, lists);
 
 test("a new payment begins today with the first type", () => {
-  expect(newFields(today, lists, 3)).toMatchObject({ PayDate: today, PayType: 21, amount: 0, ClinicNum: 3, isTransfer: false });
+  expect(newFields(today, lists, 3)).toMatchObject({
+    PayDate: today,
+    PayType: 21,
+    amount: 0,
+    ClinicNum: 3,
+    isTransfer: false,
+  });
   expect(storedFields({ PayType: 0, PayAmt: 0, PayDate: today }).isTransfer).toBe(true);
 });
 
 test("what is left becomes Unearned; a transfer and too many splits stay as they are", () => {
-  expect(withRest(fields({ amount: 6000 }), splits, payer, lists).at(-1)).toMatchObject({ amount: 1000, UnearnedType: 41 });
+  expect(withRest(fields({ amount: 6000 }), splits, payer, lists).at(-1)).toMatchObject({
+    amount: 1000,
+    UnearnedType: 41,
+  });
   expect(withRest(fields(), splits, payer, lists)).toBe(splits);
   expect(withRest(fields({ amount: 100 }), splits, payer, lists)).toBe(splits);
   expect(withRest(fields({ amount: 0, isTransfer: true }), splits, payer, lists)).toBe(splits);
@@ -64,7 +73,9 @@ test("a new payment is sent without a number and without splits of nothing", () 
 
 test("a stored one names itself and each of its splits; a transfer has no type", () => {
   const Payment = { PayNum: 7, PatNum: 2, PayAmt: 10, PayType: 21, PayDate: today };
-  const stored = storedSplits([{ SplitNum: 70, SplitAmt: 10, PatNum: 1, ProcNum: 11, PayPlanNum: 15, PayPlanDebitType: "Principal" }]);
+  const stored = storedSplits([
+    { SplitNum: 70, SplitAmt: 10, PatNum: 1, ProcNum: 11, PayPlanNum: 15, PayPlanDebitType: "Principal" },
+  ]);
   const body = paymentBody(windowOf({ Payment }), storedFields(Payment), stored);
   expect(body).toMatchObject({ PayNum: 7, PatNum: 2, PayAmt: 10 });
   expect(body.Splits[0]).toMatchObject({ SplitNum: 70, PayPlanNum: 15, PayPlanDebitType: "Principal" });
@@ -120,7 +131,8 @@ test("after this payment: what it takes off the family, and not what goes to som
 
 test("after a save the family's balance, when the account came with the answer", () => {
   const Body = { IsFamily: true, Aging: { EstBal: 12.5 } };
-  const saved = (more: object) => balanceSaved({ Screen: { Result: "There", Operation: "getAccountModule", Body, ...more } }, lists);
+  const saved = (more: object) =>
+    balanceSaved({ Screen: { Result: "There", Operation: "getAccountModule", Body, ...more } }, lists);
   expect(saved({})).toBe("=Est Bal is now 12.50.");
   expect(saved({ Result: "Failed" })).toBe("");
   expect(saved({ Body: { ...Body, IsFamily: false } })).toBe("");

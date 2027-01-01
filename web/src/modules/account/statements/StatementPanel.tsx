@@ -133,7 +133,8 @@ function Form({
     let etag = stored.ETag;
     const isArchived = needsNewDocument(stored, all);
     if (isArchived) {
-      if (!(await ask({ title: "Change the statement?", text: newDocumentQuestion, yes: "Change", isCareful: true }))) return false;
+      if (!(await ask({ title: "Change the statement?", text: newDocumentQuestion, yes: "Change", isCareful: true })))
+        return false;
       const cleared = await saves.clear(StatementNum);
       if (!cleared.ok) return failed(cleared.error);
       etag = cleared.etag;
@@ -182,7 +183,10 @@ function Form({
     onClose();
   };
   const remove = async () => {
-    if (!(await ask({ title: "Delete this statement?", text: "Delete this statement?", yes: "Delete", isDanger: true }))) return;
+    if (
+      !(await ask({ title: "Delete this statement?", text: "Delete this statement?", yes: "Delete", isDanger: true }))
+    )
+      return;
     await during(async () => {
       const gone = await saves.remove(StatementNum);
       if (!gone.ok) return failed(gone.error);
@@ -259,7 +263,12 @@ function Form({
         <div className={styles.options}>
           <div className={styles.field}>
             <span aria-hidden="true">Mode</span>
-            <Segments label="Mode" value={now.Mode_ ?? "InPerson"} segments={modes} onChange={(Mode_) => change({ Mode_ })} />
+            <Segments
+              label="Mode"
+              value={now.Mode_ ?? "InPerson"}
+              segments={modes}
+              onChange={(Mode_) => change({ Mode_ })}
+            />
           </div>
           <Fields>
             <DateField
@@ -317,7 +326,12 @@ function Form({
             </div>
           </Section>
           <NoteField label="Note" rows={3} value={now.Note ?? ""} onChange={(Note) => change({ Note })} />
-          <NoteField label="Bold Note" rows={2} value={now.NoteBold ?? ""} onChange={(NoteBold) => change({ NoteBold })} />
+          <NoteField
+            label="Bold Note"
+            rows={2}
+            value={now.NoteBold ?? ""}
+            onChange={(NoteBold) => change({ NoteBold })}
+          />
           <Fields>
             <DateField
               label="Date"
@@ -332,7 +346,11 @@ function Form({
           {box("Sent", "IsSent")}
           {stored.DocNum && (
             <p className={styles.quiet}>
-              {["The archived copy", window.Document?.DateCreated && `of ${shortDate(window.Document.DateCreated.slice(0, 10))}`, "is shown."]
+              {[
+                "The archived copy",
+                window.Document?.DateCreated && `of ${shortDate(window.Document.DateCreated.slice(0, 10))}`,
+                "is shown.",
+              ]
                 .filter(Boolean)
                 .join(" ")}
             </p>

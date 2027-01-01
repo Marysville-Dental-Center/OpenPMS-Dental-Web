@@ -26,7 +26,10 @@ export function planAnswers({ entries, patients, codes, plansOf, all, refuse, ch
   const versions = new Map();
   const today = () => new Date().toLocaleDateString("en-CA");
   const tagOf = (number) => `"l${versions.get(number) ?? 1}"`;
-  const figuresOf = (number) => all().flat().find((one) => one.PayPlanNum === number);
+  const figuresOf = (number) =>
+    all()
+      .flat()
+      .find((one) => one.PayPlanNum === number);
   const moneyOf = (number) => entries.filter((one) => one.Payment?.PayPlanNum === number && one.Credit);
 
   function stored(text) {
@@ -65,7 +68,19 @@ export function planAnswers({ entries, patients, codes, plansOf, all, refuse, ch
         PlanCategory: figures.PlanCategory ?? null,
         SheetDefNum: null,
       },
-      links: [{ PayPlanLinkNum: number * 10, LinkType: "Procedure", FKey: number * 100, only: null, CodeNum: 502, ToothNum: "2", Amount: figures.Principal, Date: figures.Date, ProcStatus: "C" }],
+      links: [
+        {
+          PayPlanLinkNum: number * 10,
+          LinkType: "Procedure",
+          FKey: number * 100,
+          only: null,
+          CodeNum: 502,
+          ToothNum: "2",
+          Amount: figures.Principal,
+          Date: figures.Date,
+          ProcStatus: "C",
+        },
+      ],
       charges,
       isSigned: number === 3501,
     };
@@ -144,7 +159,18 @@ export function planAnswers({ entries, patients, codes, plansOf, all, refuse, ch
   }
 
   const person = ({ PatNum, LName, FName, Guarantor, PatStatus }) => ({
-    PatNum, LName, FName, MiddleI: "", Preferred: "", Guarantor, PriProv: 91, ClinicNum: null, PatStatus, IsInFamily: true, IsInSuperFamily: false, IsMerged: false,
+    PatNum,
+    LName,
+    FName,
+    MiddleI: "",
+    Preferred: "",
+    Guarantor,
+    PriProv: 91,
+    ClinicNum: null,
+    PatStatus,
+    IsInFamily: true,
+    IsInSuperFamily: false,
+    IsMerged: false,
   });
   function familyOf(PatNum) {
     const one = patients.find((other) => other.PatNum === PatNum);
@@ -198,12 +224,20 @@ export function planAnswers({ entries, patients, codes, plansOf, all, refuse, ch
       Covers: { PatNums: [made.plan.PatNum] },
     };
   }
-  const wholeOf = (made) => ({ PayPlan: made.plan, Charges: made.charges.map(full(made)), Links: [], AmountPaid: 0, IsUnfinished: false, LedgerSaveNum: ++last });
+  const wholeOf = (made) => ({
+    PayPlan: made.plan,
+    Charges: made.charges.map(full(made)),
+    Links: [],
+    AmountPaid: 0,
+    IsUnfinished: false,
+    LedgerSaveNum: ++last,
+  });
   const may = (user, name) => {
     if (!user.has.includes(name)) throw refuse(403, "permission_denied", "Not authorized", { Permissions: [name] });
   };
   const check = (request, number) => {
-    if (request.headers["if-match"] !== tagOf(number)) throw refuse(412, "precondition_failed", "Somebody else changed it");
+    if (request.headers["if-match"] !== tagOf(number))
+      throw refuse(412, "precondition_failed", "Somebody else changed it");
   };
 
   /** Procedures and adjustments of one patient that are on no plan. */
@@ -212,8 +246,16 @@ export function planAnswers({ entries, patients, codes, plansOf, all, refuse, ch
     return entries
       .filter((one) => one.PatNum === PatNum && one.Charge && (one.Procedure || one.Adjustment))
       .map((one) => {
-        const on = one.Procedure ? { Type: "Procedure", ProcNum: one.Procedure.ProcNum } : { Type: "Adjustment", AdjNum: one.Adjustment.AdjNum, AdjType: one.Adjustment.AdjType };
-        const paid = one.Procedure ? sum(entries.filter((other) => other.Credit && other.ProcNums?.includes(on.ProcNum)).map((other) => other.Credit)) : 0;
+        const on = one.Procedure
+          ? { Type: "Procedure", ProcNum: one.Procedure.ProcNum }
+          : { Type: "Adjustment", AdjNum: one.Adjustment.AdjNum, AdjType: one.Adjustment.AdjType };
+        const paid = one.Procedure
+          ? sum(
+              entries
+                .filter((other) => other.Credit && other.ProcNums?.includes(on.ProcNum))
+                .map((other) => other.Credit),
+            )
+          : 0;
         const Left = cents(one.Charge - paid);
         return {
           ...on,
@@ -235,7 +277,14 @@ export function planAnswers({ entries, patients, codes, plansOf, all, refuse, ch
               Surf: one.Procedure.Surf ?? "",
               Descript: codes.find((code) => code.CodeNum === one.Procedure.CodeNum)?.Descript ?? "",
               Fee: one.Charge,
-              Tax: 0, WriteOff: 0, WriteOffEst: 0, InsPaid: 0, InsEst: 0, Adjusted: 0, PatientPaid: paid, IsOrthoLinked: false,
+              Tax: 0,
+              WriteOff: 0,
+              WriteOffEst: 0,
+              InsPaid: 0,
+              InsEst: 0,
+              Adjusted: 0,
+              PatientPaid: paid,
+              IsOrthoLinked: false,
             },
           }),
         };
@@ -249,10 +298,29 @@ export function planAnswers({ entries, patients, codes, plansOf, all, refuse, ch
       /^GET \/api\/v1\/payplans\/NewEdit$/,
       (_, query) => {
         const PatNum = Number(query.get("PatNum"));
-        const lists = Object.fromEntries(["Charges", "Links", "Splits", "Payments", "InsurancePayments", "Production", "Projected"].map((name) => [name, []]));
+        const lists = Object.fromEntries(
+          ["Charges", "Links", "Splits", "Payments", "InsurancePayments", "Production", "Projected"].map((name) => [
+            name,
+            [],
+          ]),
+        );
         return {
-          PatNum, Type: null, PayPlan: null, WholeETag: null, ...lists, IsUnfinished: false, Figures: null, InsurancePlan: null, ChargesDue: false,
-          OrthoCaseNum: null, Signature: null, ProvNum: 91, ClinicNum: null, IsGuarantorInCollections: false, Patients: familyOf(PatNum), Covers: { PatNums: [PatNum] },
+          PatNum,
+          Type: null,
+          PayPlan: null,
+          WholeETag: null,
+          ...lists,
+          IsUnfinished: false,
+          Figures: null,
+          InsurancePlan: null,
+          ChargesDue: false,
+          OrthoCaseNum: null,
+          Signature: null,
+          ProvNum: 91,
+          ClinicNum: null,
+          IsGuarantorInCollections: false,
+          Patients: familyOf(PatNum),
+          Covers: { PatNums: [PatNum] },
         };
       },
     ],
@@ -260,8 +328,34 @@ export function planAnswers({ entries, patients, codes, plansOf, all, refuse, ch
       /^GET \/api\/v1\/payplantemplates$/,
       () => ({
         Items: [
-          { PayPlanTemplateNum: 1, PayPlanTemplateName: "Four months", APR: 0, InterestDelay: 0, PayAmt: 0, NumberOfPayments: 4, ChargeFrequency: "Monthly", DownPayment: 0, DynamicPayPlanTPOption: "AwaitComplete", Note: "", IsHidden: false, SheetDefNum: null },
-          { PayPlanTemplateNum: 2, PayPlanTemplateName: "A year with interest", APR: 6, InterestDelay: 3, PayAmt: 0, NumberOfPayments: 12, ChargeFrequency: "Monthly", DownPayment: 50, DynamicPayPlanTPOption: "TreatAsComplete", Note: "", IsHidden: false, SheetDefNum: null },
+          {
+            PayPlanTemplateNum: 1,
+            PayPlanTemplateName: "Four months",
+            APR: 0,
+            InterestDelay: 0,
+            PayAmt: 0,
+            NumberOfPayments: 4,
+            ChargeFrequency: "Monthly",
+            DownPayment: 0,
+            DynamicPayPlanTPOption: "AwaitComplete",
+            Note: "",
+            IsHidden: false,
+            SheetDefNum: null,
+          },
+          {
+            PayPlanTemplateNum: 2,
+            PayPlanTemplateName: "A year with interest",
+            APR: 6,
+            InterestDelay: 3,
+            PayAmt: 0,
+            NumberOfPayments: 12,
+            ChargeFrequency: "Monthly",
+            DownPayment: 50,
+            DynamicPayPlanTPOption: "TreatAsComplete",
+            Note: "",
+            IsHidden: false,
+            SheetDefNum: null,
+          },
         ],
         Next: null,
       }),
@@ -271,7 +365,21 @@ export function planAnswers({ entries, patients, codes, plansOf, all, refuse, ch
       (_, __, text) => {
         const PatNum = Number(text);
         const Patients = familyOf(PatNum);
-        return { PatNum, Scope: "Patient", IsTransfer: true, Charges: openOf(PatNum), SettledLeftOut: 0, Credits: [], ClaimPaysAsTotal: [], Unearned: [], Problems: [], CanTransfer: null, CanTransferFifo: null, Patients, Covers: { PatNums: [PatNum] } };
+        return {
+          PatNum,
+          Scope: "Patient",
+          IsTransfer: true,
+          Charges: openOf(PatNum),
+          SettledLeftOut: 0,
+          Credits: [],
+          ClaimPaysAsTotal: [],
+          Unearned: [],
+          Problems: [],
+          CanTransfer: null,
+          CanTransferFifo: null,
+          Patients,
+          Covers: { PatNums: [PatNum] },
+        };
       },
     ],
     [
@@ -287,10 +395,23 @@ export function planAnswers({ entries, patients, codes, plansOf, all, refuse, ch
           const only = link.AmountOverride || null;
           const own = before?.links.find((one) => one.PayPlanLinkNum === link.PayPlanLinkNum);
           if (own) return { ...own, only };
-          const one = known.find((other) => other.Type === link.LinkType && (other.ProcNum ?? other.AdjNum) === link.FKey);
+          const one = known.find(
+            (other) => other.Type === link.LinkType && (other.ProcNum ?? other.AdjNum) === link.FKey,
+          );
           if (!one) throw refuse(409, "on_other_plan", "It is on another plan already.");
           const { ProcStatus, CodeNum, ToothNum } = one.Procedure ?? {};
-          return { PayPlanLinkNum: ++last, LinkType: link.LinkType, FKey: link.FKey, only, Amount: one.LeftAttached, Date: one.Date, AdjType: one.AdjType, ProcStatus, CodeNum, ToothNum };
+          return {
+            PayPlanLinkNum: ++last,
+            LinkType: link.LinkType,
+            FKey: link.FKey,
+            only,
+            Amount: one.LeftAttached,
+            Date: one.Date,
+            AdjType: one.AdjType,
+            ProcStatus,
+            CodeNum,
+            ToothNum,
+          };
         });
         const number = PayPlanNum ?? ++last;
         const made = before ?? { charges: [], isSigned: false, plan: { PayPlanNum: number, IsDynamic: true } };
@@ -299,17 +420,35 @@ export function planAnswers({ entries, patients, codes, plansOf, all, refuse, ch
         Object.assign(made.plan, terms, {
           PlanCategory: body.PlanCategory || null,
           NumberOfPayments: 0,
-          PayAmt: NumberOfPayments > 0 ? Math.ceil((left * (1 + (body.APR / 1200) * ((NumberOfPayments + 1) / 2)) * 100) / NumberOfPayments) / 100 : PayAmt,
+          PayAmt:
+            NumberOfPayments > 0
+              ? Math.ceil((left * (1 + (body.APR / 1200) * ((NumberOfPayments + 1) / 2)) * 100) / NumberOfPayments) /
+                100
+              : PayAmt,
           IsClosed: Close === true || (IsClosed ?? made.plan.IsClosed ?? false),
         });
         if (!before) {
-          if (body.DownPayment > 0) made.charges.push({ PayPlanChargeNum: ++last, ChargeDate: today(), Principal: body.DownPayment, Interest: 0, IsDownPayment: true });
+          if (body.DownPayment > 0)
+            made.charges.push({
+              PayPlanChargeNum: ++last,
+              ChargeDate: today(),
+              Principal: body.DownPayment,
+              Interest: 0,
+              IsDownPayment: true,
+            });
           kept.set(number, made);
           plansOf(body.PatNum).push({ Type: "Dynamic", PayPlanNum: number, PatNum: body.PatNum });
         }
         if (Close) {
           const rest = cents(principalOf(made) - sum(made.charges.map((one) => one.Principal)));
-          if (rest > 0) made.charges.push({ PayPlanChargeNum: ++last, ChargeDate: today(), Principal: rest, Interest: 0, IsDownPayment: false });
+          if (rest > 0)
+            made.charges.push({
+              PayPlanChargeNum: ++last,
+              ChargeDate: today(),
+              Principal: rest,
+              Interest: 0,
+              IsDownPayment: false,
+            });
         }
         settle(made);
         return wholeOf(made);
@@ -347,7 +486,11 @@ export function planAnswers({ entries, patients, codes, plansOf, all, refuse, ch
         const number = made.plan.PayPlanNum;
         check(request, number);
         if (splitsOf(made).length > 0)
-          throw refuse(409, "has_payments", "Not allowed to delete a payment plan with payments attached. Take them off first.");
+          throw refuse(
+            409,
+            "has_payments",
+            "Not allowed to delete a payment plan with payments attached. Take them off first.",
+          );
         for (const list of all()) {
           const at = list.findIndex((one) => one.PayPlanNum === number);
           if (at >= 0) list.splice(at, 1);

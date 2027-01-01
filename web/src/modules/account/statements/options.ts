@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The panel of one statement: its days, its boxes, and what a save sends.
-import type { Schemas } from "../../../api/types";
+import type { Operations, Schemas } from "../../../api/types";
 import { addDays, type Day } from "../../../ui/dates";
 
 type Statement = Schemas["Statement"];
@@ -71,16 +71,26 @@ export const newDocumentQuestion =
   "Warning. This will immediately delete the archived copy of the statement. Continue anyway?";
 
 /** Takes back a statement that was made and not kept. */
-export const takeBackBody = (StatementNum: number) =>
-  ({ StatementNums: [StatementNum], Documents: "Cancelled", From: "AccountModule" }) as const;
-export const deleteBody = (StatementNum: number) =>
-  ({ StatementNums: [StatementNum], Documents: "WhenPermitted", From: "StatementWindow" }) as const;
+type Deleting = Operations["deleteStatements"]["Body"];
+export const takeBackBody = (StatementNum: number): Deleting => ({
+  StatementNums: [StatementNum],
+  Documents: "Cancelled",
+  From: "AccountModule",
+});
+export const deleteBody = (StatementNum: number): Deleting => ({
+  StatementNums: [StatementNum],
+  Documents: "WhenPermitted",
+  From: "StatementWindow",
+});
 
 type Preview = Schemas["StatementEmailPreview"];
 type Text = Pick<Preview, "ToAddress" | "Subject" | "BodyText">;
 
 /** Why it can't go from here. */
-export function emailFault({ IsSenderReady, EmailAddressNum, HtmlType }: Preview, { ToAddress }: Text): string | undefined {
+export function emailFault(
+  { IsSenderReady, EmailAddressNum, HtmlType }: Preview,
+  { ToAddress }: Text,
+): string | undefined {
   if (!IsSenderReady || !EmailAddressNum) return "No e-mail address is set up to send from.";
   // The client would have to turn the practice's own markup into a page, and this one can't yet.
   if (HtmlType === "Html") return "Its text has formatting. Send it from the Windows app for now.";

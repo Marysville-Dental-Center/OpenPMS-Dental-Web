@@ -31,7 +31,7 @@ import { Defaults } from "./Defaults";
 import * as list from "./list";
 import { Batches, EditStatements, Sending } from "./Panels";
 import * as runs from "./run";
-import { useStatementPaper } from "./usePaper";
+import { useStatementPaper } from "./useStatementPaper";
 
 const rowKey = ({ StatementNum }: list.Row) => StatementNum;
 const nothing: readonly never[] = [];

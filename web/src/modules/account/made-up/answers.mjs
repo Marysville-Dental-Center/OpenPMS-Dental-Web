@@ -13,6 +13,7 @@ export const rights = [
   "ProcCompleteAddAdj",
   "ClaimSentEdit",
   "UpdateCustomTracking",
+  "InsWriteOffEdit",
   "PaymentCreate",
   "PaymentEdit",
   "PayPlanEdit",
@@ -32,6 +33,20 @@ export const looks = [
   "/payments/2201",
   "/payment-plans/new?patient=912",
   "/payment-plans/3501",
+];
+
+/** One step: presses what has these words, in the page, a panel or an open menu, and is true once it was there. */
+const press = (words) => `(() => {
+  const found = [...document.querySelectorAll("main button, [data-panel] button, [role=menuitem]")]
+    .find((one) => one.textContent.trim().startsWith(${JSON.stringify(words)}) && one.offsetParent);
+  found?.click();
+  return Boolean(found);
+})()`;
+const panel = (what) => `document.querySelector("[data-panel] ${what}") !== null`;
+export const opened = [
+  { name: "Account: Edit Claim", address: "/claims/3102", steps: [press("Edit"), panel("select")] },
+  { name: "Account: a claim on paper", address: "/claims/3102", steps: [press("Print"), panel("iframe")] },
+  { name: "Account: Add Status", address: "/claims/3102", steps: [press("Add"), panel("textarea")] },
 ];
 
 export const begin = ({ patients, change }) => patterns(accountAnswers(patients, refuse, change));

@@ -2,6 +2,7 @@
 // Limited Statement Select: the entries of a limited statement, ticked one by one. What belongs to an entry is ticked with it.
 import { useMemo, useState } from "react";
 import { troubleOf } from "../../../app/problems";
+import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
 import { type Day, useToday } from "../../../ui/dates";
@@ -11,7 +12,6 @@ import type { Key } from "../../../ui/grid/select";
 import { Panel } from "../../../ui/Panel";
 import { Segments } from "../../../ui/Segments";
 import { Failed, Loading } from "../../../ui/States";
-import { Bar } from "../../../ui/Bar";
 import { useAccount } from "../data";
 import type { Entry } from "../entry-words";
 import { type LedgerRow, ledgerColumns, ledgerRows, toldBy } from "../ledger-rows";
@@ -19,12 +19,29 @@ import { Linked } from "../linked";
 import { useOptions } from "../options";
 import type { View } from "../view";
 import { peopleOf } from "../words";
-import { customBody, type Making, proceduresOfToday, type Scope, selectable, type TransactionType, transactionTypes } from "./make";
+import {
+  customBody,
+  type Making,
+  proceduresOfToday,
+  type Scope,
+  selectable,
+  type TransactionType,
+  transactionTypes,
+} from "./make";
 import styles from "./Statements.module.css";
 
 const ofFamily: View = { isFamily: true, isSuper: false, from: null, to: null, ClaimNum: null };
 const rowKey = (row: LedgerRow) => row.key;
-const shown: ReadonlySet<string> = new Set(["Date", "Patient", "Prov", "Code", "Tth", "Description", "Charges", "Credits"]);
+const shown: ReadonlySet<string> = new Set([
+  "Date",
+  "Patient",
+  "Prov",
+  "Code",
+  "Tth",
+  "Description",
+  "Charges",
+  "Credits",
+]);
 const plain = { forward: null, hasOlder: false };
 const keysOf = (entries: readonly Entry[]) => new Set<Key>(ledgerRows(entries, plain).map(rowKey));
 
@@ -46,7 +63,9 @@ export function SelectEntries({
   const { lists, account, trouble } = useAccount(PatNum, ofFamily, useOptions().optionsOf);
   const [from, setFrom] = useState<Day | null>(null);
   const [to, setTo] = useState<Day | null>(null);
-  const [scope, setScope] = useState<Scope>(() => (selected.some((one) => one.PatNum !== PatNum) ? "Family" : "Patient"));
+  const [scope, setScope] = useState<Scope>(() =>
+    selected.some((one) => one.PatNum !== PatNum) ? "Family" : "Patient",
+  );
   const [types, setTypes] = useState<ReadonlySet<TransactionType>>(() => new Set(transactionTypes));
   const [ticked, setTicked] = useState<ReadonlySet<Key> | null>(selected.length > 0 ? () => keysOf(selected) : null);
   const [refusal, setRefusal] = useState<string | null>(null);

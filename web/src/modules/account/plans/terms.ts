@@ -124,7 +124,11 @@ export function withTemplate(terms: Terms, of: Schemas["PayPlanTemplate"], { isS
     SheetDefNum: of.SheetDefNum ?? 0,
   };
 }
-export const templateQuestion = (terms: Terms, of: Schemas["PayPlanTemplate"], isStored: boolean): string | undefined =>
+export const templateQuestion = (
+  terms: Terms,
+  of: Schemas["PayPlanTemplate"],
+  isStored: boolean,
+): string | undefined =>
   isStored && terms.downPayment !== cents(of.DownPayment)
     ? "You cannot change the downpayment. Would you like to apply everything else from the template?"
     : undefined;

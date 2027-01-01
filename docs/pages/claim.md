@@ -20,6 +20,8 @@ What is missing stands under [Not built](#not-built).
 | `finalize.ts` | The insurance payment (check) behind it |
 | `saves.ts` | All saves, with version, key and questions |
 | `claim-facts.ts` | What the cards say |
+| `useHold.ts`, `HoldBar.tsx` | Who has the claim open |
+| `useClaimPaper.ts` | The claim on its form |
 | `useNewClaim.tsx`, `useFreshClaim.ts` | New Claim from the account, and the new claim on its page |
 
 ## The page
@@ -36,6 +38,14 @@ What is missing stands under [Not built](#not-built).
 **Enter Payment** begins by procedure with what is expected, or as a total for a capitation plan. After Save the panel **Finalize Payment** opens for the check, unless the practice does that for all claims at once
 (`ClaimPaymentBatchOnly`). **Later** leaves the amounts without one. Save there makes the insurance payment, writes the check, then the day on which insurance paid. When a step after the first fails, Save goes
 on from it, and Later takes the payment back.
+
+**Print** and **Preview** show the claim on its form, filled in from today's records, in the [viewer](../web-server.md#papers); of a claim that was sent the page says so, with the day, and where the payer may have it already, that too.
+After Print it asks whether the claim printed: with Yes it counts as sent today (`markClaimsPrinted`). Both need `ClaimSend`.
+
+**View EOB** leads to the insurance payment and its EOB, **View ERA** to the ERA, **History** to what was sent last; an insurance payment opens with a double click. Of several EOBs or ERAs one chooses.
+
+**One person at a time.** Who may change the claim holds it while the page is open (`takeClaimEditLock`, `keepClaimEditLock`, `giveBackClaimEditLock`). For others the page shows it, says who has it since when, and looks again; once it is
+free, **Edit now** takes it, never the page by itself. With `SecurityAdmin` there is **Release**, after a question. Without an answer of the server the claim opens as without a hold, and `If-Match` guards each save.
 
 **A new claim** opens on its page with a bar: **Save** keeps it, **Cancel** takes it back. Then the next new claim opens, or the claims of the other plans are made, and one is back in the account. Nothing else can be done with it before. Who
 goes to another page is asked; the claim then stays as the API made it. After the page is loaded anew it is a claim like any other, and the claims of the other plans are made with Secondary.
@@ -84,13 +94,16 @@ Every save goes with an `Idempotency-Key`. "Version" is the `If-Match` of the cl
 | Recalculate Estimates | `saveClaimEdit`, version | `Recalculate`, and no field |
 | Send | `sendClaims` | The claim, `Context` `EditClaim` |
 | Resend | `resendClaim`, version | `AsReplacement` |
-| Enter Payment | `receiveClaimPayment`, version | The amounts of each row with its `SecDateTEdit`; `InsPayEst` only where it was changed. As Total: one new row, or the amount spread over the procedures with `ClaimPayByTotalSplitsAuto`. Supplemental: a new row for each chosen procedure |
+| Enter Payment | `receiveClaimPayment`, the version at which one began to enter it | The amounts of each row with its `SecDateTEdit`; `InsPayEst` only where it was changed. As Total: one new row, or the amount spread over the procedures with `ClaimPayByTotalSplitsAuto`. Supplemental: a new row for each chosen procedure |
 | Split | `splitClaim` | The procedures that go to a claim of their own |
 | Status History, Add | `updateClaimsCustomTracking` | Status, error, note |
 | Delete | `deleteClaimWithProcedures`, version | `Context` `EditClaim` |
 | Finalize Payment | `createClaimPaymentBatch`, then `updateClaimPayment` with its version, then `finalizeClaimPaymentDates` | This claim only, or all that wait. Cancel takes the new payment back: `deleteClaimPayment` |
 
-**Questions** of the API (409 `question`) are asked in its words, and the same is sent again with the answers. **A lost answer** (`save_in_doubt`) is shown and never sent again by the page.
+**Questions** of the API (409 `question`) are asked in its words, and the same is sent again with the answers. **A lost answer** (`save_in_doubt`) is shown and never sent again by the page. A payment that
+somebody sends again without a change is the same save, with the same key and version, so it is entered once; also when the claim on the screen has changed by then. The same goes for the check.
+
+Write-offs are changed with `InsWriteOffEdit`, by the day on which the oldest of the procedures was entered.
 
 **Spreading a total** is the one thing that is worked out here, as the Windows app does it in its window before anything is saved: each procedure gets what is missing to its estimate, in order; the rest fills them up to their
 fees; and what is left then goes to the first. It stands in the fields, and somebody confirms or changes it.
@@ -100,8 +113,8 @@ fees; and what is left then goes to the first. It stands in the fields, and some
 | | |
 |---|---|
 | The panel for a new claim that another module opens (`openPanel("claim", …)`), and a preauthorization from the treatment plan | With the treatment plan |
-| Attachments, View EOB, the history, ERA, labels, the preview and print of a claim; Ins Overpaid and Ins Underpaid | Later; the buttons say so |
-| Editing one procedure of the claim, an insurance payment that is there, the medical part (UB04), the Canadian part, Place of Service, Crown, Bridge, or Denture, Narrative | Later |
+| Attachments, labels, the EOB of a preauthorization, Ins Overpaid and Ins Underpaid | Later; the buttons say so |
+| Editing one procedure of the claim, the medical part (UB04), the Canadian part, Place of Service, Crown, Bridge, or Denture, Narrative | Later |
 | Canada: paying lab fees with their procedure | With the claims for Canada |
 | The income transfer after a claim was received | With Income Transfer |
-| Who has the claim open | `takeClaimEditLock` needs the computer's name ([G15](../parity.md#operations-that-are-missing)). The page never sends one: the web server will fill it in. Until then a claim opens without a hold, as the operation allows, and `If-Match` guards each save. What is lost: the server's own sending doesn't wait for a claim that is open in the web app |
+| A name for the browser's window in the hold | The hold goes by the address of the computer, with "Web" before it ([G15](../parity.md#operations-that-are-missing)). Two pages of one person at one computer share it |

@@ -3,10 +3,8 @@
 import { useCallback } from "react";
 import { ask as askApi } from "../../../api/client";
 import { useTell } from "../../../app/notice";
-import { useSidePanel } from "../../../app/panel";
 import { useOpenPaper } from "../../../app/paper";
 import { useSave } from "../../../app/saving";
-import { AskedPaper } from "../AskedPaper";
 import { wordsFor } from "../parts";
 import { paperOf } from "./paperOf";
 
@@ -17,7 +15,6 @@ export function useStatementPaper({
   onSent: () => void;
   onWrong: (text: string) => void;
 }): (StatementNum: number) => Promise<void> {
-  const { open } = useSidePanel();
   const openPaper = useOpenPaper();
   const tell = useTell();
   const file = useSave("createStatementDocument").save;
@@ -60,21 +57,23 @@ export function useStatementPaper({
       try {
         const { data: statement } = await askApi("getStatement", { Path: { StatementNum } });
         const { paper, note } = paperOf(StatementNum, statement);
-        const all = { paper, note, title: "Statement", log: [{ Kind: "Statement" as const, StatementNum }] };
-        if (statement.IsSent) return openPaper(all);
-        await open(
-          <AskedPaper
-            {...all}
-            question="Did the statement print? Then it is filed in the patient's documents, and counts as sent."
-            yes="Yes, mark as sent"
-            onYes={() => send(StatementNum)}
-          />,
-          { name: `statement on paper ${StatementNum}`, comesBack: true, keepsPage: true },
-        );
+        openPaper({
+          paper,
+          note,
+          title: "Statement",
+          log: [{ Kind: "Statement", StatementNum }],
+          ...(!statement.IsSent && {
+            asks: {
+              question: "Did the statement print? Then it is filed in the patient's documents, and counts as sent.",
+              yes: "Yes, mark as sent",
+              onYes: () => send(StatementNum),
+            },
+          }),
+        });
       } catch (error) {
         onWrong(wordsFor(error));
       }
     },
-    [open, openPaper, onWrong, send],
+    [openPaper, onWrong, send],
   );
 }

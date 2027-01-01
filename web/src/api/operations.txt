@@ -151,14 +151,13 @@ createSheets
 createSigMessage
 createSite
 createStateAbbr
+createStatement
 createStatementDocument
+createStatementInvoice
 createSupplier
 createSupplyNeeded
 createSupplyOrder
 createSupplyOrders
-createStatement
-createStatementDocument
-createStatementInvoice
 createTask
 createTaskAttachment
 createTaskList
@@ -307,9 +306,8 @@ findOrCreateMedication
 finishTask
 getAccountCharges
 getAccountModule
-getAgingRunProgress
-getAlertCategory
 getAdjustmentEdit
+getAgingRunProgress
 getAlertCategory
 getAllAppointmentTypes
 getAllCodeGroups
@@ -342,6 +340,7 @@ getChartViewWhole
 getClaimEdit
 getClaimForm
 getClaimFormWhole
+getClaimEditLock
 getClaimHistory
 getClaimPaymentEdit
 getClaimsOwner
@@ -430,12 +429,12 @@ getMountDefWhole
 getMountThumbnail
 getMountView
 getMyTasks
-getNewAppointmentEdit
 getNewAdjustmentEdit
+getNewAppointmentEdit
 getNewDepositEdit
-getNewRxPatEdit
 getNewPayPlanEdit
 getNewPaymentEdit
+getNewRxPatEdit
 getNextChartNumber
 getOperatory
 getOrthoChartLock
@@ -536,6 +535,7 @@ getWorkflowJob
 getWorkflowSending
 getWorkflowTemplate
 getZipCode
+giveBackClaimEditLock
 groupImagesIntoMount
 groupProcMultiVisits
 handleCommInboxContact
@@ -549,6 +549,7 @@ importPdmpCertificate
 importXChargeTransactions
 invalidateProcedure
 issueDynamicPayPlanCharges
+keepClaimEditLock
 linkCommContactPatient
 listAllergyDefs
 listAppointmentRules
@@ -607,6 +608,7 @@ listEmployers
 listEncounters
 listEobAttaches
 listEquipments
+listEtrans
 listFamilyPopups
 listFeeSchedGroups
 listFeeSchedNotes
@@ -649,6 +651,7 @@ listPayPeriods
 listPayPlanTemplates
 listPayments
 listPayPlanTemplates
+listPayments
 listPayorTypes
 listPharmClinics
 listPopups
@@ -757,8 +760,8 @@ postSupplyCount
 prepareDocumentImage
 previewClaimEstimates
 previewEraClaim
-previewWorkflowJob
 previewStatementEmail
+previewWorkflowJob
 previewWorkflowTemplate
 printClearinghouseMailings
 printRxPats
@@ -777,6 +780,7 @@ refreshDatedTasks
 refreshErx
 registerErxClinic
 refundPayment
+releaseClaimEditLock
 releaseClaimSeatHold
 removeRequiredFields
 removePayPlanProduction
@@ -858,11 +862,11 @@ saveClearinghouse
 saveClinic
 saveDeposit
 saveDocumentThumbnail
+saveDynamicPayPlan
 saveEhrAmendmentFile
 saveEhrLab
 saveFeeSchedGroup
 saveFees
-saveDynamicPayPlan
 saveImageAdjustments
 saveInsBlueBookRules
 saveLabCase
@@ -963,6 +967,7 @@ startFeeToolRun
 startPatient
 synchAllRecalls
 synchronizeTreatPlans
+takeClaimEditLock
 takeImageOutOfMount
 testErxClinic
 testPdmpSetup

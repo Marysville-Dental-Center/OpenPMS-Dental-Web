@@ -34,7 +34,10 @@ export const countOf = (filter: Filter): number =>
 /** What this payment is on always shows. */
 export function filtered(rows: readonly ChargeRow[], filter: Filter): readonly ChargeRow[] {
   const { from, to, PatNum, ProvNum, ClinicNum, least, most } = filter;
-  const codes = filter.codes.toUpperCase().split(/[\s,]+/).filter(Boolean);
+  const codes = filter.codes
+    .toUpperCase()
+    .split(/[\s,]+/)
+    .filter(Boolean);
   return rows.filter(({ charge, code, open, here }) => {
     if (here !== 0) return true;
     const day = charge.Date ?? "";
@@ -80,7 +83,10 @@ export function grouped(
     const clinic = by === "ClinicAndProvider" && (lists.clinic(charge.ClinicNum)?.Abbr ?? "Unassigned");
     return {
       key,
-      name: by === "None" ? "" : [provider || "No provider", clinic, nameOf(charge.PatNum)].filter(Boolean).join(" \u00b7 "),
+      name:
+        by === "None"
+          ? ""
+          : [provider || "No provider", clinic, nameOf(charge.PatNum)].filter(Boolean).join(" \u00b7 "),
       rows: members,
       open: members.reduce((all, one) => all + one.open, 0),
       here: members.reduce((all, one) => all + one.here, 0),

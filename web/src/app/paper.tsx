@@ -18,6 +18,14 @@ import { troubleOf } from "./problems";
 /** What was printed, by numbers: `{ Kind: "Statement", StatementNum }`. */
 export type PrintEntry = Omit<Operations["logPrinting"]["Body"], "Action">;
 
+export interface Asking {
+  /** "Did the claim print? Then it counts as sent." */
+  question: string;
+  yes: string;
+  /** What is wrong, or null when it is done. */
+  onYes: () => Promise<string | null>;
+}
+
 export interface PaperProps {
   /** What was sent, filed or signed is shown as it was then. Where it can only be drawn from what stands there now, `note` says so. */
   paper: Paper;
@@ -38,6 +46,8 @@ export interface PaperProps {
   note?: string | undefined;
   /** After each press of Print: the page asks whether the paper came out, where something depends on it. */
   onPrint?: (() => void) | undefined;
+  /** After Print: whether it came out, where something counts as sent then. Only the person knows it. In the panel alone. */
+  asks?: Asking | undefined;
   /** `missing("…")`, where printing needs a permission of its own. */
   print?: Blocked | undefined;
   /** Only where the Windows app saves it as a file too. The name is nobody's. */
@@ -60,10 +70,66 @@ export function useOpenPaper(): (opening: PaperProps) => void {
 }
 
 function PaperPanel(props: PaperProps) {
+  const { title, asks, onPrint } = props;
   const { close } = useSidePanel();
+  const [isAsked, setAsked] = useState(false);
+  const [isSaving, setSaving] = useState(false);
+  const [wrong, setWrong] = useState<string | null>(null);
+  const answer = async () => {
+    if (!asks) return;
+    setSaving(true);
+    setWrong(null);
+    try {
+      const fault = await asks.onYes();
+      if (fault) setWrong(fault);
+      else close();
+    } finally {
+      setSaving(false);
+    }
+  };
+  const no = () => {
+    setAsked(false);
+    setWrong(null);
+  };
   return (
-    <Panel title={props.title} isWide onClose={close}>
-      <PaperView {...props} />
+    <Panel
+      title={title}
+      isWide
+      onClose={close}
+      // Unanswered, what was printed could go out a second time.
+      isUnsaved={isAsked}
+      message={
+        wrong && (
+          <Bar kind="danger">
+            <span className={styles.words}>{wrong}</span>
+          </Bar>
+        )
+      }
+    >
+      <div className={styles.paper}>
+        {asks && isAsked && (
+          <Bar
+            kind="info"
+            actions={
+              <>
+                <Button kind="primary" busy={isSaving} onPress={() => void answer()}>
+                  {asks.yes}
+                </Button>
+                <Button onPress={no}>No</Button>
+              </>
+            }
+          >
+            {asks.question}
+          </Bar>
+        )}
+        <PaperView
+          {...props}
+          onPrint={() => {
+            if (asks) setAsked(true);
+            onPrint?.();
+          }}
+        />
+      </div>
     </Panel>
   );
 }

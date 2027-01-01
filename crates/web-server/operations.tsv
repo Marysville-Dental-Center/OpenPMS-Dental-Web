@@ -151,14 +151,13 @@ POST	/sheets/SaveNew	createSheets	save
 POST	/sigmessages	createSigMessage	save
 POST	/sites	createSite	save
 POST	/stateabbrs	createStateAbbr	save
+POST	/statements	createStatement	save
 POST	/statements/{StatementNum}/Document	createStatementDocument	save
+POST	/statements/Invoice	createStatementInvoice	save
 POST	/suppliers	createSupplier	save
 POST	/supplyneededs	createSupplyNeeded	save
 POST	/supplyorders	createSupplyOrder	save
 POST	/supplyorders/CreateMany	createSupplyOrders	save
-POST	/statements	createStatement	save
-POST	/statements/{StatementNum}/Document	createStatementDocument	save
-POST	/statements/Invoice	createStatementInvoice	save
 POST	/tasks	createTask	save
 POST	/taskattachments	createTaskAttachment	save
 POST	/tasklists	createTaskList	save
@@ -307,9 +306,8 @@ POST	/medications/FindOrCreate	findOrCreateMedication	save
 POST	/tasks/{TaskNum}/Done	finishTask	save
 GET	/accountmodules/{PatNum}/Charges	getAccountCharges	read
 GET	/accountmodules/{PatNum}	getAccountModule	read
-GET	/accountmodules/RunAging	getAgingRunProgress	read
-GET	/alertcategories/{AlertCategoryNum}	getAlertCategory	read
 GET	/adjustments/{AdjNum}/Edit	getAdjustmentEdit	read
+GET	/accountmodules/RunAging	getAgingRunProgress	read
 GET	/alertcategories/{AlertCategoryNum}	getAlertCategory	read
 GET	/appointmenttypes/All	getAllAppointmentTypes	read
 GET	/codegroups/All	getAllCodeGroups	read
@@ -342,6 +340,7 @@ GET	/chartviews/{ChartViewNum}/Whole	getChartViewWhole	read
 GET	/claims/{ClaimNum}/Edit	getClaimEdit	read
 GET	/claimforms/{ClaimFormNum}	getClaimForm	read
 GET	/claimforms/{ClaimFormNum}/Whole	getClaimFormWhole	read
+GET	/claims/{ClaimNum}/EditLock	getClaimEditLock	read
 GET	/claims/History	getClaimHistory	read
 GET	/claimpayments/{ClaimPaymentNum}/Edit	getClaimPaymentEdit	read
 GET	/claims/Owner	getClaimsOwner	read
@@ -430,12 +429,12 @@ GET	/mountdefs/{MountDefNum}/Whole	getMountDefWhole	read
 GET	/mounts/{MountNum}/Thumbnail	getMountThumbnail	read
 GET	/mounts/{MountNum}/View	getMountView	read
 GET	/tasks/Mine	getMyTasks	read
-GET	/appointments/NewEdit	getNewAppointmentEdit	read
 GET	/adjustments/NewEdit	getNewAdjustmentEdit	read
+GET	/appointments/NewEdit	getNewAppointmentEdit	read
 GET	/deposits/NewEdit	getNewDepositEdit	read
-GET	/rxpats/NewEditData	getNewRxPatEdit	read
 GET	/payplans/NewEdit	getNewPayPlanEdit	read
 GET	/payments/NewEdit	getNewPaymentEdit	read
+GET	/rxpats/NewEditData	getNewRxPatEdit	read
 GET	/patients/NextChartNumber	getNextChartNumber	read
 GET	/operatories/{OperatoryNum}	getOperatory	read
 GET	/patientnotes/{PatNum}/OrthoLock	getOrthoChartLock	read
@@ -536,6 +535,7 @@ GET	/workflow/jobs/{JobNum}	getWorkflowJob	read
 GET	/workflow/sending	getWorkflowSending	read
 GET	/workflow/templates/{TemplateNum}	getWorkflowTemplate	read
 GET	/zipcodes/{ZipCodeNum}	getZipCode	read
+POST	/claims/{ClaimNum}/GiveBackEditLock	giveBackClaimEditLock	save	ComputerName
 POST	/mounts/Group	groupImagesIntoMount	save
 POST	/procmultivisits/Group	groupProcMultiVisits	save
 POST	/comm/inbox/{ContactNum}/Handle	handleCommInboxContact	save
@@ -549,6 +549,7 @@ POST	/programs/PdmpCertificate	importPdmpCertificate	save
 POST	/xchargetransactions/Import	importXChargeTransactions	save
 POST	/procedurelogs/{ProcNum}/Invalidate	invalidateProcedure	save
 POST	/payplans/{PayPlanNum}/IssueCharges	issueDynamicPayPlanCharges	save
+POST	/claims/{ClaimNum}/KeepEditLock	keepClaimEditLock	save	ComputerName
 POST	/comm/contacts/{ContactNum}/LinkPatient	linkCommContactPatient	save
 GET	/allergydefs	listAllergyDefs	read
 GET	/appointmentrules	listAppointmentRules	read
@@ -607,6 +608,7 @@ GET	/employers	listEmployers	read
 GET	/encounters	listEncounters	read
 GET	/eobattaches	listEobAttaches	read
 GET	/equipments	listEquipments	read
+GET	/etranss	listEtrans	read
 GET	/popups/ByFamily	listFamilyPopups	read
 GET	/feeschedgroups	listFeeSchedGroups	read
 GET	/feeschednotes	listFeeSchedNotes	read
@@ -649,6 +651,7 @@ GET	/payperiods	listPayPeriods	read
 GET	/payplantemplates	listPayPlanTemplates	read
 GET	/payments	listPayments	read
 GET	/payplantemplates	listPayPlanTemplates	read
+GET	/payments	listPayments	read
 GET	/payortypes	listPayorTypes	read
 GET	/pharmclinics	listPharmClinics	read
 GET	/popups	listPopups	read
@@ -757,8 +760,8 @@ POST	/supplycounts/{SupplyCountNum}/Post	postSupplyCount	save
 POST	/documents/{DocNum}/Prepare	prepareDocumentImage	save
 POST	/claimprocs/Preview	previewClaimEstimates	save
 POST	/etranss/{EtransNum}/PreviewClaim	previewEraClaim	save
-POST	/workflow/jobs/{JobNum}/Preview	previewWorkflowJob	save
 GET	/statements/{StatementNum}/EmailPreview	previewStatementEmail	read
+POST	/workflow/jobs/{JobNum}/Preview	previewWorkflowJob	save
 POST	/workflow/templates/{TemplateNum}/Preview	previewWorkflowTemplate	save
 GET	/clearinghouse/mailings/Print	printClearinghouseMailings	read
 POST	/rxpats/Print	printRxPats	save
@@ -777,6 +780,7 @@ POST	/tasks/RefreshDated	refreshDatedTasks	save
 POST	/rxpats/ErxRefresh	refreshErx	save
 POST	/rxpats/ErxClinic	registerErxClinic	save
 POST	/payments/{PayNum}/Refund	refundPayment	save
+POST	/claims/{ClaimNum}/ReleaseEditLock	releaseClaimEditLock	save
 POST	/claims/{ClaimNum}/ReleaseSeatHold	releaseClaimSeatHold	save
 POST	/requiredfields/Remove	removeRequiredFields	save
 POST	/payplans/{PayPlanNum}/RemoveProduction	removePayPlanProduction	save
@@ -858,11 +862,11 @@ POST	/clearinghouses/Save	saveClearinghouse	save
 POST	/clinics/Save	saveClinic	save
 POST	/deposits/Save	saveDeposit	save
 PUT	/documents/{DocNum}/Thumbnail	saveDocumentThumbnail	save
+POST	/payplans/SaveDynamic	saveDynamicPayPlan	save
 POST	/ehramendments/{EhrAmendmentNum}/File	saveEhrAmendmentFile	file
 POST	/ehrlabs/Save	saveEhrLab	save
 POST	/feeschedgroups/Save	saveFeeSchedGroup	save
 POST	/fees/Save	saveFees	save
-POST	/payplans/SaveDynamic	saveDynamicPayPlan	save
 POST	/documents/Adjustments	saveImageAdjustments	save
 POST	/insbluebookrules/Save	saveInsBlueBookRules	save
 POST	/labcases/Save	saveLabCase	save
@@ -963,6 +967,7 @@ POST	/fees/ToolRuns	startFeeToolRun	save
 POST	/patients/Start	startPatient	save
 POST	/recalls/SynchAll	synchAllRecalls	save
 POST	/treatplans/Synchronize	synchronizeTreatPlans	save
+POST	/claims/{ClaimNum}/TakeEditLock	takeClaimEditLock	save	ComputerName
 POST	/mounts/{MountNum}/TakeOut	takeImageOutOfMount	save
 POST	/rxpats/ErxClinicTest	testErxClinic	save
 POST	/programs/PdmpSetupTest	testPdmpSetup	save

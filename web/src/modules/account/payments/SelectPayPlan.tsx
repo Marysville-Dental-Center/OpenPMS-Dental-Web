@@ -36,7 +36,11 @@ export function SelectPayPlan({
       buttons={
         <>
           <Button onPress={() => onChoose(0)}>None</Button>
-          <Button kind="primary" {...(!now && { why: "There is no plan to choose." })} onPress={() => now && onChoose(now.key)}>
+          <Button
+            kind="primary"
+            {...(!now && { why: "There is no plan to choose." })}
+            onPress={() => now && onChoose(now.key)}
+          >
             OK
           </Button>
         </>

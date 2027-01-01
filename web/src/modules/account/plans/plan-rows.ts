@@ -47,7 +47,9 @@ export function scheduleRows(
   const { Charges, Projected, Splits, InsurancePayments } = window;
   const all = [...Charges.filter((one) => one.ChargeType !== "Credit"), ...Projected];
   const days = [...new Set(all.map((one) => one.ChargeDate ?? ""))].sort();
-  const counted = days.filter((day) => all.some((one) => (one.ChargeDate ?? "") === day && !one.IsDownPayment && !one.IsOffset));
+  const counted = days.filter((day) =>
+    all.some((one) => (one.ChargeDate ?? "") === day && !one.IsDownPayment && !one.IsOffset),
+  );
   const paidOn = (numbers: readonly number[]) =>
     Splits.filter((one) => one.PayPlanChargeNum && numbers.includes(one.PayPlanChargeNum));
   const rowOf = (day: Day, charges: readonly Charge[], key: string): Omit<PlanRow, "balance"> => {
@@ -99,7 +101,9 @@ export function scheduleRows(
       money(`split ${one.SplitNum}`, one.DatePay ?? "", cents(one.SplitAmt)),
     ),
     ...InsurancePayments.map((one, at) => money(`insurance ${at}`, one.DateCP ?? "", cents(one.InsPayAmt))),
-  ].sort((one, other) => (one.day < other.day ? -1 : one.day > other.day ? 1 : Number(one.isPayment) - Number(other.isPayment)));
+  ].sort((one, other) =>
+    one.day < other.day ? -1 : one.day > other.day ? 1 : Number(one.isPayment) - Number(other.isPayment),
+  );
   let balance = 0;
   return rows.map((row) => {
     balance += row.due - row.payment;
@@ -189,7 +193,8 @@ export function addableRows(
 ): readonly ProductionRow[] {
   return charges.flatMap((charge): ProductionRow[] => {
     const { Type, ProcNum, AdjNum, Procedure, AmountOriginal, LeftAttached } = charge;
-    if (charge.PatNum !== PatNum || cents(LeftAttached) === 0 || (Type !== "Procedure" && Type !== "Adjustment")) return [];
+    if (charge.PatNum !== PatNum || cents(LeftAttached) === 0 || (Type !== "Procedure" && Type !== "Adjustment"))
+      return [];
     const isProcedure = Type === "Procedure";
     // A discount that is on no procedure is no production.
     if (!isProcedure && !ProcNum && AmountOriginal < 0) return [];

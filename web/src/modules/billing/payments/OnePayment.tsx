@@ -68,7 +68,7 @@ function Shown({
 }) {
   const { ClaimPaymentNum, ClaimPayment, HasEob, Deposit } = payment;
   const settings = useSettings(words);
-  const [{ enter }, setAddress] = useAddress();
+  const [{ enter, eob }, setAddress] = useAddress();
   const { open } = useSidePanel();
   const { missing } = useRights();
   const ask = useAsk();
@@ -205,6 +205,18 @@ function Shown({
     today: settings.today,
     isFutureAllowed: settings.allowFutureInsPayments || settings.futureTransDatesAllowed,
   });
+  const showEobs = () =>
+    void open(<Eobs ClaimPaymentNum={ClaimPaymentNum} day={day} onChanged={() => void reread()} />, {
+      name: `EOB ${ClaimPaymentNum}`,
+    });
+  // From a claim one comes here to see the EOB itself.
+  const latestEobs = useRef(showEobs);
+  latestEobs.current = showEobs;
+  useEffect(() => {
+    if (!eob) return;
+    setAddress({ eob: undefined }, { replace: true });
+    latestEobs.current();
+  }, [eob, setAddress]);
   const off = useMemo(() => new Set(payment.Claims.map(({ ClaimNum }) => ClaimNum)), [payment.Claims]);
   return (
     <div className={`${styles.page} ${styles.long}`}>
@@ -212,15 +224,7 @@ function Shown({
         title={`Insurance payment, ${ClaimPayment.CarrierName || "no carrier"}`}
         actions={
           <>
-            <Button
-              onPress={() =>
-                void open(<Eobs ClaimPaymentNum={ClaimPaymentNum} day={day} onChanged={() => void reread()} />, {
-                  name: `EOB ${ClaimPaymentNum}`,
-                })
-              }
-            >
-              {HasEob ? "View EOB" : "Add EOB"}
-            </Button>
+            <Button onPress={showEobs}>{HasEob ? "View EOB" : "Add EOB"}</Button>
             {!isLocked && (
               <Button
                 kind="primary"

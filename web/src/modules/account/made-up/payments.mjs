@@ -43,7 +43,19 @@ export function paymentAnswers({ entries, patients, codes, plansOf, refuse, chan
     if (!first) throw refuse(404, "not_found", "No such payment");
     const { PatNum, PayAmt, PayType = null, CheckNum = "", PayNote = "" } = first.Payment;
     return {
-      Payment: { PayNum, PatNum, PayAmt, PayType, PayDate: first.Date, CheckNum, BankBranch: "", PayNote, DateEntry: first.Date, ClinicNum: null, PaymentSource: "None" },
+      Payment: {
+        PayNum,
+        PatNum,
+        PayAmt,
+        PayType,
+        PayDate: first.Date,
+        CheckNum,
+        BankBranch: "",
+        PayNote,
+        DateEntry: first.Date,
+        ClinicNum: null,
+        PaymentSource: "None",
+      },
       Splits: rows
         .filter((one) => one.Credit)
         .map((one, index) => ({
@@ -71,7 +83,11 @@ export function paymentAnswers({ entries, patients, codes, plansOf, refuse, chan
     const ours = entries.filter((one) => numbers.includes(one.PatNum));
     const paidHere = (name, number) => sum(Splits.filter((one) => one[name] === number).map((one) => one.SplitAmt));
     const adjusted = (ProcNum) =>
-      sum(ours.filter((one) => one.Adjustment && one.ProcNums?.includes(ProcNum)).map((one) => (one.Charge ?? 0) - (one.Credit ?? 0)));
+      sum(
+        ours
+          .filter((one) => one.Adjustment && one.ProcNums?.includes(ProcNum))
+          .map((one) => (one.Charge ?? 0) - (one.Credit ?? 0)),
+      );
     const charge = (one, Left, more) => ({
       Date: one.Date,
       PatNum: one.PatNum,
@@ -108,12 +124,18 @@ export function paymentAnswers({ entries, patients, codes, plansOf, refuse, chan
     const ahead = [
       ...unearned.map((one) => [one.PatNum, one.Credit, one.Date]),
       ...[...written.values()].flatMap((one) =>
-        one.Splits.filter((split) => split.UnearnedType && numbers.includes(split.PatNum)).map((split) => [split.PatNum, split.SplitAmt, split.DatePay]),
+        one.Splits.filter((split) => split.UnearnedType && numbers.includes(split.PatNum)).map((split) => [
+          split.PatNum,
+          split.SplitAmt,
+          split.DatePay,
+        ]),
       ),
     ];
-    const Amount = cents(sum(ahead.map(([, amount]) => amount)) - sum(Splits.filter((one) => one.UnearnedType).map((one) => one.SplitAmt)));
-    const source = (PatNumOf, amount, Date, index) => ({
-      ...charge({ Date, PatNum: PatNumOf, ProvNum: null, Charge: -amount }, -amount, {}),
+    const Amount = cents(
+      sum(ahead.map(([, amount]) => amount)) - sum(Splits.filter((one) => one.UnearnedType).map((one) => one.SplitAmt)),
+    );
+    const source = (PatNumOf, amount, day, index) => ({
+      ...charge({ Date: day, PatNum: PatNumOf, ProvNum: null, Charge: -amount }, -amount, {}),
       Type: "PaySplit",
       SplitNum: 1 + index,
       UnearnedType: prepayment,
@@ -222,7 +244,8 @@ export function paymentAnswers({ entries, patients, codes, plansOf, refuse, chan
       throw refuse(403, "permission_denied", "Not authorized", { Permissions: permissions });
   };
   const isSeen = ({ request }, number) => {
-    if (request.headers["if-match"] !== tagOf(number)) throw refuse(412, "precondition_failed", "Somebody else changed it");
+    if (request.headers["if-match"] !== tagOf(number))
+      throw refuse(412, "precondition_failed", "Somebody else changed it");
   };
   const tell = (what, { PayNum, PatNum }) =>
     change({ Type: `payment.${what}`, Resource: "payments", Key: PayNum, PatNum });

@@ -185,6 +185,20 @@
   min-width: 7.5rem;
 }
 
+/* On a tablet held upright: the words of a row, below its amounts. They have their labels then. */
+.below {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+}
+
+@container (max-width: 66rem) {
+  .typed .words {
+    min-width: 6.5rem;
+  }
+}
+
 .typed tfoot th,
 .typed tfoot td {
   background: var(--surface-subtle);

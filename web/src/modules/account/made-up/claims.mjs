@@ -320,6 +320,12 @@ export function claimAnswers({ entries, plansOf, codes, refuse }) {
     [/^POST \/api\/v1\/claims\/CustomTracking$/, (_, body) => track(body)],
     [/^POST \/api\/v1\/claims\/Send$/, (_, body) => send(body)],
     [/^POST \/api\/v1\/claims\/(\d+)\/Delete$/, (_, _query, number) => drop(number)],
+    // Nobody else ever has one open here.
+    [
+      /^POST \/api\/v1\/claims\/(\d+)\/(?:Take|Keep|GiveBack)EditLock$/,
+      (_, _body, number) => ({ ClaimNum: Number(number), Holder: null, KeepSeconds: 60, FreeMinutes: 5, IsMine: true }),
+    ],
+    [/^POST \/api\/v1\/claims\/Printed$/, () => undefined],
     [/^POST \/api\/v1\/claims\/(\d+)\/CancelNew$/, (_, _query, number) => drop(number)],
     [/^POST \/api\/v1\/claims\/(\d+)\/Save$/, (_, body, number) => save(number, body)],
     [/^POST \/api\/v1\/claims\/(\d+)\/ReceivePayment$/, (_, body, number) => receive(number, body)],

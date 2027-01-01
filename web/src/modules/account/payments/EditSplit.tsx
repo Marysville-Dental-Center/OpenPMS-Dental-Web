@@ -56,10 +56,13 @@ export function EditSplit({
   const charge = rows.find((one) => isOn(split, one.charge));
 
   const save = async () => {
-    const wrong = fault ? "Please fix data entry errors first." : splitFault(split, window.AccountCharges.Charges, lists);
+    const wrong = fault
+      ? "Please fix data entry errors first."
+      : splitFault(split, window.AccountCharges.Charges, lists);
     if (wrong) {
       // What the practice doesn't want as a rule can be done all the same, and the log says so.
-      const isUnusual = split.UnearnedType && split.ProcNum && isEnforced(lists) && !fault && !split.AdjNum && !split.PayPlanNum;
+      const isUnusual =
+        split.UnearnedType && split.ProcNum && isEnforced(lists) && !fault && !split.AdjNum && !split.PayPlanNum;
       if (!isUnusual || !(await ask({ title: "Edit Anyway?", text: wrong, yes: "Edit Anyway", isCareful: true }))) {
         setMessage(wrong);
         return false;
@@ -89,7 +92,8 @@ export function EditSplit({
     setAttaching(false);
     setMessage(null);
   };
-  const detach = () => change({ ProcNum: 0, AdjNum: 0, PayPlanNum: 0, PayPlanChargeNum: 0, PayPlanDebitType: "Unknown" });
+  const detach = () =>
+    change({ ProcNum: 0, AdjNum: 0, PayPlanNum: 0, PayPlanChargeNum: 0, PayPlanDebitType: "Unknown" });
   const people = window.Patients.filter((one) => !one.IsMerged || one.PatNum === split.PatNum);
 
   return (
@@ -177,18 +181,16 @@ export function EditSplit({
           onChange={(isOn) => void plan(isOn)}
         />
         {isAttaching ? (
-          <Card
-            title="Attach"
-            level={3}
-            actions={<Button onPress={() => setAttaching(false)}>Cancel Attach</Button>}
-          >
+          <Card title="Attach" level={3} actions={<Button onPress={() => setAttaching(false)}>Cancel Attach</Button>}>
             <Choices rows={rows} PatNum={split.PatNum} onChoose={attachTo} />
           </Card>
         ) : charge ? (
           <Attached
             row={charge}
             amount={split.amount}
-            other={others.filter((one) => one.key !== split.key && isOn(one, charge.charge)).reduce((all, one) => all + one.amount, 0)}
+            other={others
+              .filter((one) => one.key !== split.key && isOn(one, charge.charge))
+              .reduce((all, one) => all + one.amount, 0)}
             lists={lists}
             onDetach={detach}
           />
@@ -272,7 +274,9 @@ function Attached({
   return (
     <Card title={names[charge.Type]} level={3} actions={<Button onPress={onDetach}>Detach</Button>}>
       <dl className={styles.figures}>
-        {facts.filter(([, text]) => text).map(([name, text]) => [<dt key={name}>{name}</dt>, <dd key={`${name} text`}>{text}</dd>])}
+        {facts
+          .filter(([, text]) => text)
+          .map(([name, text]) => [<dt key={name}>{name}</dt>, <dd key={`${name} text`}>{text}</dd>])}
       </dl>
       <dl className={`${styles.figures} ${styles.sum}`}>
         {figures.map(([name, one]) => [<dt key={name}>{name}</dt>, <dd key={`${name} amount`}>{showMoney(one)}</dd>])}

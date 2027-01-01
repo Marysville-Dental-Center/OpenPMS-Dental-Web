@@ -51,7 +51,11 @@ export function allocate(
     if (part <= 0) continue;
     const UnearnedType = Number(lists.text("PrepaymentUnearnedType")) || 0;
     const none = { ProvNum: 0, ClinicNum: 0, ProcNum: 0, AdjNum: 0, PayPlanNum: 0, PayPlanChargeNum: 0 };
-    move({ ...splitOn(charge, part, lists), ...none, PatNum: charge.PatNum, PayPlanDebitType: "Unknown", UnearnedType }, charge, part);
+    move(
+      { ...splitOn(charge, part, lists), ...none, PatNum: charge.PatNum, PayPlanDebitType: "Unknown", UnearnedType },
+      charge,
+      part,
+    );
   }
   return splits;
 }

@@ -45,7 +45,9 @@ export function TermsFields({
   onChange: (more: Partial<Terms>) => void;
   onWrong: (field: string, fault: string | null) => void;
 }) {
-  const categories = lists.defs("PayPlanCategories").filter((one) => !one.IsHidden || one.DefNum === terms.PlanCategory);
+  const categories = lists
+    .defs("PayPlanCategories")
+    .filter((one) => !one.IsHidden || one.DefNum === terms.PlanCategory);
   const day = (field: "PayPlanDate" | "DatePayPlanStart") => (value: string | null, fault: string | null) => {
     onWrong(field, fault);
     if (fault === null) onChange({ [field]: value ?? "" });
@@ -60,7 +62,13 @@ export function TermsFields({
           readOnly={terms.isLocked}
           onChange={day("PayPlanDate")}
         />
-        <TextField label="Total Principal Amount" align="right" value={showMoney(principal)} readOnly onChange={() => {}} />
+        <TextField
+          label="Total Principal Amount"
+          align="right"
+          value={showMoney(principal)}
+          readOnly
+          onChange={() => {}}
+        />
         <DateField
           label="Date of First Payment"
           required
@@ -136,7 +144,10 @@ export function TermsFields({
         <ChoiceField
           label="Category"
           value={terms.PlanCategory}
-          choices={[{ value: 0, text: "None" }, ...categories.map((one) => ({ value: one.DefNum, text: one.ItemName }))]}
+          choices={[
+            { value: 0, text: "None" },
+            ...categories.map((one) => ({ value: one.DefNum, text: one.ItemName })),
+          ]}
           onChange={(PlanCategory) => onChange({ PlanCategory })}
         />
         <div className={styles.note}>

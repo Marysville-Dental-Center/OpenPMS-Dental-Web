@@ -179,7 +179,7 @@ function Form({
             />
           )}
         </Fields>
-        <Section title="General">
+        <Section title="Accident, numbers and note">
           <Fields>
             <ChoiceField
               label="Employment Related"
@@ -214,7 +214,7 @@ function Form({
             procedures change with them.
           </p>
         </Section>
-        <Section title="Misc">
+        <Section title="Correction and identifiers">
           <Fields>
             <ChoiceField
               label="Correction Type"

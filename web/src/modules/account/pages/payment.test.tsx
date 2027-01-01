@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The page of a payment: what an amount pays, what each step changes on the screen, and what Save sends. Nothing here reaches a card.
 import { QueryClientProvider } from "@tanstack/react-query";
-import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider, useParams } from "@tanstack/react-router";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+  useParams,
+} from "@tanstack/react-router";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../../api/client";
@@ -15,7 +22,7 @@ import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
 import type { Making } from "../claims/making";
 import { keepMaking } from "../claims/saves";
 import { keepChosen } from "../payments/saves";
-import { work, windowOf } from "../payments/testing";
+import { windowOf, work } from "../payments/testing";
 import { accountOf, rowsOf } from "../testing";
 import Payment from "./payment";
 
@@ -65,10 +72,11 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   const url = new URL(address, "http://x");
   const path = url.pathname.replace("/api/v1", "");
   if (path === "/app/session") return say(200, session);
-  if (path === "/auth/me") return say(200, { User: { UserNum: 1 }, Permissions: granted.map((PermType) => ({ PermType })) });
+  if (path === "/auth/me")
+    return say(200, { User: { UserNum: 1 }, Permissions: granted.map((PermType) => ({ PermType })) });
   if (path === "/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
   if (path === "/referencedata") {
-    const rows = { ...rowsOf({ prefs }), Programs: programs } as Record<string, unknown[]>;
+    const rows = { ...rowsOf({ prefs }), Programs: programs } as unknown as Record<string, unknown[]>;
     return say(200, {
       Items: (url.searchParams.get("Lists") ?? "")
         .split(",")
@@ -145,7 +153,11 @@ function open(address = "/payments/new?patient=1", first: readonly string[] = []
       </PracticeTime>
     ),
   });
-  const account = createRoute({ getParentRoute: () => root, path: "/patients/1/account", component: () => <p>Account of 1</p> });
+  const account = createRoute({
+    getParentRoute: () => root,
+    path: "/patients/1/account",
+    component: () => <p>Account of 1</p>,
+  });
   const history = createMemoryHistory({ initialEntries: [address] });
   const router = createRouter({ routeTree: root.addChildren([page, account]), history });
   render(
@@ -170,9 +182,14 @@ const part = (name: RegExp) => screen.getByLabelText(name) as HTMLInputElement;
 const filling = /^This payment, EX001 tooth 19 09\/15\/2026/;
 const adjustment = /^This payment, Adjust 11\/05\/2026/;
 const splitsOf = (at = 0) =>
-  (sent[at]?.body?.["Splits"] as { ProcNum: number | null; AdjNum: number | null; UnearnedType: number | null; SplitAmt: number }[]).map(
-    (one) => [one.ProcNum ?? one.AdjNum ?? `unearned ${one.UnearnedType}`, one.SplitAmt],
-  );
+  (
+    ((sent[at]?.body ?? {}) as { Splits?: unknown }).Splits as {
+      ProcNum: number | null;
+      AdjNum: number | null;
+      UnearnedType: number | null;
+      SplitAmt: number;
+    }[]
+  ).map((one) => [one.ProcNum ?? one.AdjNum ?? `unearned ${one.UnearnedType}`, one.SplitAmt]);
 
 test("an amount pays the oldest first, and Save sends the payment with its splits", async () => {
   const history = open();

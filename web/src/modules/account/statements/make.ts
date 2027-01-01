@@ -24,7 +24,10 @@ export interface About {
 }
 
 /** From which day the button's statement goes; without a day it has everything, or the API finds the day since when something is owed. */
-function firstDay({ today, from, balance }: About, lists: Lists): Pick<NewStatement, "DateRangeFrom" | "IsSinceBalZero"> {
+function firstDay(
+  { today, from, balance }: About,
+  lists: Lists,
+): Pick<NewStatement, "DateRangeFrom" | "IsSinceBalZero"> {
   if (from) return { DateRangeFrom: from };
   if (lists.isOn("BillingShowTransSinceBalZero") && cents(balance) > 0) return { IsSinceBalZero: true };
   const days = Number(lists.text("BillingDefaultsLastDays")) || 0;
@@ -91,8 +94,7 @@ export function invoiceBody(
   const isItem = (one: Entry) => Boolean(one.Procedure || one.Adjustment) || isPlanCharge(one);
   const found = shown.filter((one) => isOf(one, PatNum, today) && isItem(one) && !invoiceOf(one));
   const chosen = selected.length > 0 ? selected : found;
-  if (chosen.length === 0)
-    return { refusal: "Please select procedures, adjustments or payment plan charges first." };
+  if (chosen.length === 0) return { refusal: "Please select procedures, adjustments or payment plan charges first." };
   if (chosen.some((one) => !one.Procedure && !one.Adjustment && !one.PayPlan))
     return { refusal: "You can only select procedures, payment plan charges or adjustments." };
   for (const one of chosen) {

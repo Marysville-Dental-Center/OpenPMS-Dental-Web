@@ -18,7 +18,10 @@ export function usePlanSaves() {
   const { save: removeCharges } = useSave("deletePayPlanCharges");
   const { save: issue } = useSave("issueDynamicPayPlanCharges");
   return useMemo(() => {
-    const options = (etag?: string | null) => ({ ...(etag && { etag }), screens: screensOf(memory, "getAccountModule") });
+    const options = (etag?: string | null) => ({
+      ...(etag && { etag }),
+      screens: screensOf(memory, "getAccountModule"),
+    });
     const reread = () => void memory.invalidateQueries({ queryKey: ["getPayPlanEdit"] });
     const then = <Saved extends { ok: boolean }>(saved: Saved): Saved => {
       if (saved.ok) reread();

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Production: what a payment plan is for. What can go on it has a box; what is stored on it already goes only with Remove, as its charges go too.
 import { useMemo } from "react";
+import { narrow, useMedia } from "../../../app/useMedia";
 import { type Blocked, Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { CheckField, RadioField } from "../../../ui/Field";
@@ -40,6 +41,7 @@ export function Production({
   onClose?: () => void;
 }) {
   const chosen = useMemo(() => new Map(items.map((one) => [itemKey(one), one])), [items]);
+  const isNarrow = useMedia(narrow);
   const isLocked = Boolean(blocked.why || blocked.needs);
   const change = (key: string, only: Cents | null) =>
     onItems(items.map((one) => (itemKey(one) === key ? { ...one, only } : one)));
@@ -52,12 +54,12 @@ export function Production({
               <th scope="col">
                 <span className="only-read">On the plan</span>
               </th>
-              {["Date", "Prov", "Status", "Type"].map((one) => (
+              {["Date", ...(isNarrow ? [] : ["Prov"]), "Status", "Type"].map((one) => (
                 <th key={one} scope="col">
                   {one}
                 </th>
               ))}
-              {["Amount Original", "Amount Unpaid", "Amount Override"].map((one) => (
+              {[...(isNarrow ? [] : ["Amount Original"]), "Amount Unpaid", "Amount Override"].map((one) => (
                 <th key={one} scope="col" className={styles.amount}>
                   {one}
                 </th>
@@ -90,10 +92,10 @@ export function Production({
                     )}
                   </td>
                   <td>{row.date}</td>
-                  <td>{row.provider}</td>
+                  {!isNarrow && <td>{row.provider}</td>}
                   <td>{row.status}</td>
                   <td className={own.wraps}>{row.text}</td>
-                  <td className={styles.amount}>{showMoney(row.original)}</td>
+                  {!isNarrow && <td className={styles.amount}>{showMoney(row.original)}</td>}
                   <td className={styles.amount}>{showMoney(row.item.amount)}</td>
                   <td className={styles.field}>
                     {item && (
@@ -114,7 +116,7 @@ export function Production({
             })}
             {rows.length === 0 && !isComing && (
               <tr>
-                <td className={styles.none} colSpan={8}>
+                <td className={styles.none} colSpan={isNarrow ? 6 : 8}>
                   Nothing of this patient is open. A plan can also be made for an amount alone.
                 </td>
               </tr>

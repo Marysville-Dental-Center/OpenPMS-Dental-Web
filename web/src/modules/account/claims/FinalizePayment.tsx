@@ -79,9 +79,19 @@ function Form({
   const isChanged = Boolean(CheckNum || BankBranch || Note || DateIssued || made || typed !== undefined);
   useUnsaved(isChanged);
 
+  /** It could not be taken back: then Later leaves it, and says where it is. */
+  const [stays, setStays] = useState(false);
+
   const failed = (error: unknown) => {
     setSaving(false);
-    setMessage({ text: wordsOf(error), isDoubt: isInDoubt(error) });
+    const isDoubt = isInDoubt(error);
+    setMessage({
+      // The same save has the same key, so a second try finishes the first one and makes no second check.
+      text: isDoubt
+        ? "No answer came, so this may be saved already. Press Save again without a change: it is done only once."
+        : wordsOf(error),
+      isDoubt,
+    });
     return false;
   };
   const save = async () => {
@@ -116,10 +126,18 @@ function Form({
   const later = async () => {
     // With Ctrl+Enter the panel closes after Save has.
     if (isSaving || isDone.current) return;
-    if (made && !isWritten) {
+    if (made && !isWritten && !stays) {
       setSaving(true);
       const dropped = await saves.dropCheck(made.payment.ClaimPaymentNum ?? 0, made.etag);
-      if (!dropped.ok) return void failed(dropped.error);
+      if (!dropped.ok) {
+        setSaving(false);
+        setStays(true);
+        setMessage({
+          text: `The insurance payment could not be taken back. ${wordsOf(dropped.error)} Press Later once more to leave it: it then stands in Batch Insurance.`,
+          isDoubt: true,
+        });
+        return;
+      }
     }
     isDone.current = true;
     onClose();

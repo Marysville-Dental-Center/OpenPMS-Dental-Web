@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Enter Payment, in the place of the claim's procedures: as a total, by procedure, or a supplemental payment. What the fields begin with and
 // what is sent stand in claim-payment.ts; what becomes of it is the API's.
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useUnsaved } from "../../../app/panel";
+import { useRights } from "../../../app/rights";
 import type { Saved } from "../../../app/saving";
 import { toothShown } from "../../../app/teeth";
+import { narrow, upright, useMedia } from "../../../app/useMedia";
 import { Bar } from "../../../ui/Bar";
 import { type Blocked, Button, blockedText } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
@@ -63,6 +65,10 @@ export function EnterPayment({
 }) {
   const today = useToday();
   const ask = useAsk();
+  // Of the oldest entry of these procedures, as the window asks it.
+  const entered = data.Procedures.flatMap(({ DateEntryC }) => DateEntryC ?? []).toSorted()[0];
+  const writeOffOff = useRights().missing("InsWriteOffEdit", entered ? { day: entered.slice(0, 10) } : {});
+  const isWriteOffOff = Boolean(writeOffOff.needs || writeOffOff.why);
   const [payment, setPayment] = useState(first);
   const [begun, setBegun] = useState(first);
   const [total, setTotal] = useState<Cents | null>(null);
@@ -127,6 +133,9 @@ export function EnterPayment({
     if (await ask({ title, text, yes: "Write off" })) setPayment((now) => writeOffUnpaid(now));
   };
 
+  // Where there is little room, what is typed stays in view; on a tablet held upright the words stand below the amounts.
+  const isNarrow = useMedia(narrow);
+  const isUpright = useMedia(upright);
   const table = useRef<HTMLTableElement>(null);
   const { mode } = begun;
   // One begins with the amount that the insurance paid. With each way to enter it anew.
@@ -148,6 +157,7 @@ export function EnterPayment({
         label={`${label}, ${nameOf(one, data, lists)}`}
         labelHidden
         value={one[name]}
+        readOnly={name === "writeOff" && isWriteOffOff}
         onChange={(value, fault) => {
           note(`${one.key} ${name}`, fault);
           // An empty field is nothing; only Allowed may have none.
@@ -239,14 +249,14 @@ export function EnterPayment({
             <caption className="only-read">{isPreAuth ? "Estimates by procedure" : "Payment by procedure"}</caption>
             <thead>
               <tr>
-                {["#", "Prov", "Code", "Tth", "Description"].map((head) => (
+                {["#", ...(isNarrow ? [] : ["Prov"]), "Code", "Tth", "Description"].map((head) => (
                   <th key={head} scope="col">
                     {head}
                   </th>
                 ))}
                 {[
                   "Fee",
-                  "Billed to Ins",
+                  ...(isNarrow ? [] : ["Billed to Ins"]),
                   "Deduct",
                   "Allowed",
                   isPreAuth ? "Ins Est" : "Ins Pay",
@@ -257,61 +267,80 @@ export function EnterPayment({
                     {head}
                   </th>
                 ))}
-                {showsTracking && <th scope="col">Pay Tracking</th>}
-                <th scope="col">Remarks</th>
+                {showsTracking && !isUpright && <th scope="col">Pay Tracking</th>}
+                {!isUpright && <th scope="col">Remarks</th>}
               </tr>
             </thead>
             <tbody>
               {payment.lines.map((one) => {
                 const row = rowOf(one.of, data, lists, one.key);
-                return (
+                const tracking = (
+                  <ChoiceField
+                    label={`Pay Tracking, ${nameOf(one, data, lists)}`}
+                    labelHidden={!isUpright}
+                    value={one.tracking}
+                    choices={[
+                      { value: 0, text: "None" },
+                      ...trackings.map(({ DefNum, ItemName }) => ({ value: DefNum, text: ItemName })),
+                    ]}
+                    onChange={(tracking) => setPayment((now) => changeLine(now, one.key, { tracking }))}
+                  />
+                );
+                const remarks = (
+                  <TextField
+                    label={`Remarks, ${nameOf(one, data, lists)}`}
+                    labelHidden={!isUpright}
+                    value={one.remarks}
+                    onChange={(remarks) => setPayment((now) => changeLine(now, one.key, { remarks }))}
+                  />
+                );
+                const line = (
                   <tr key={one.key} data-chosen={one.key === key} onFocus={() => setKey(one.key)}>
                     <td>{one.kind === "Total" ? "" : row.number}</td>
-                    <td>{row.provider}</td>
+                    {!isNarrow && <td>{row.provider}</td>}
                     <td>{row.code}</td>
                     <td>{toothShown(row.procedure?.ToothNum ?? "", lists.numbering)}</td>
                     <td>{one.kind === "Total" ? "Total Payment" : row.description}</td>
                     <td className={styles.amount}>{showMoney(one.fee)}</td>
-                    <td className={styles.amount}>{showMoney(one.billed)}</td>
+                    {!isNarrow && <td className={styles.amount}>{showMoney(one.billed)}</td>}
                     {field(one, "deduct", "Deduct")}
                     {field(one, "allowed", "Allowed")}
                     {isPreAuth ? field(one, "insEst", "Ins Est") : field(one, "insPay", "Ins Pay")}
                     {field(one, "writeOff", "Write-off")}
                     {showsPatient && <td className={styles.amount}>{showMoney(patientOf(one))}</td>}
-                    {showsTracking && (
-                      <td className={styles.words}>
-                        <ChoiceField
-                          label={`Pay Tracking, ${nameOf(one, data, lists)}`}
-                          labelHidden
-                          value={one.tracking}
-                          choices={[
-                            { value: 0, text: "None" },
-                            ...trackings.map(({ DefNum, ItemName }) => ({ value: DefNum, text: ItemName })),
-                          ]}
-                          onChange={(tracking) => setPayment((now) => changeLine(now, one.key, { tracking }))}
-                        />
-                      </td>
+                    {!isUpright && (
+                      <>
+                        {showsTracking && <td className={styles.words}>{tracking}</td>}
+                        <td className={styles.words}>{remarks}</td>
+                      </>
                     )}
-                    <td className={styles.words}>
-                      <TextField
-                        label={`Remarks, ${nameOf(one, data, lists)}`}
-                        labelHidden
-                        value={one.remarks}
-                        onChange={(remarks) => setPayment((now) => changeLine(now, one.key, { remarks }))}
-                      />
-                    </td>
                   </tr>
+                );
+                if (!isUpright) return line;
+                return (
+                  <Fragment key={one.key}>
+                    {line}
+                    <tr data-chosen={one.key === key} onFocus={() => setKey(one.key)}>
+                      <td />
+                      <td colSpan={showsPatient ? 9 : 8}>
+                        <div className={styles.below}>
+                          {remarks}
+                          {showsTracking && tracking}
+                        </div>
+                      </td>
+                    </tr>
+                  </Fragment>
                 );
               })}
             </tbody>
             <tfoot>
               <tr>
-                <th scope="row" colSpan={5}>
+                <th scope="row" colSpan={isNarrow ? 4 : 5}>
                   Totals
                 </th>
                 {[
                   totals.fee,
-                  totals.billed,
+                  ...(isNarrow ? [] : [totals.billed]),
                   totals.deduct,
                   totals.allowed,
                   isPreAuth ? totals.insEst : totals.insPay,
@@ -323,8 +352,8 @@ export function EnterPayment({
                     {showMoney(amount)}
                   </td>
                 ))}
-                {showsTracking && <td />}
-                <td />
+                {showsTracking && !isUpright && <td />}
+                {!isUpright && <td />}
               </tr>
             </tfoot>
           </table>
@@ -346,7 +375,9 @@ export function EnterPayment({
           >
             Deductible
           </Button>
-          <Button onPress={() => void writeOff()}>Write-off</Button>
+          <Button onPress={() => void writeOff()} {...writeOffOff}>
+            Write-off
+          </Button>
           <p className={styles.quiet}>Deductible: on the marked procedure. Write-off: all unpaid amounts.</p>
           <div className={styles.end}>
             <Button onPress={onClose}>Cancel</Button>

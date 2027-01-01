@@ -51,6 +51,7 @@ export function useClaimSaves({ ClaimNum, ETag }: { ClaimNum: number; ETag: stri
   const { save: send } = useSave("sendClaims");
   const { save: resend } = useSave("resendClaim");
   const { save: receive } = useSave("receiveClaimPayment");
+  const { save: mark } = useSave("markClaimsPrinted");
   const { save: split } = useSave("splitClaim");
   const { save: remove } = useSave("deleteClaimWithProcedures");
   const { save: track } = useSave("updateClaimsCustomTracking");
@@ -76,6 +77,9 @@ export function useClaimSaves({ ClaimNum, ETag }: { ClaimNum: number; ETag: stri
         (await asking((Answers) => resend({ Path, Body: { AsReplacement, Answers } }, ofClaim()))).saved,
       receive: async (body: Schemas["ClaimPaymentEntry"]) =>
         (await asking((Answers) => receive({ Path, Body: { ...body, Answers } }, ofClaim()))).saved,
+      /** Its paper came out: it counts as sent. */
+      printed: async () =>
+        (await asking((Answers) => mark({ Body: { ClaimNums: [ClaimNum], Answers } }, options()))).saved,
       split: (ProcNums: number[]) => split({ Path, Body: { ProcNums } }, options()),
       /** The claim's own page closes, so only the account is read again. */
       remove: () => remove({ Path, Query: { Context: "EditClaim" } }, { etag: ETag, ...options("getAccountModule") }),
@@ -101,6 +105,7 @@ export function useClaimSaves({ ClaimNum, ETag }: { ClaimNum: number; ETag: stri
     send,
     resend,
     receive,
+    mark,
     split,
     remove,
     track,

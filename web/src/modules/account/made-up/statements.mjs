@@ -194,7 +194,13 @@ export function statementAnswers({ entries, patients, codes, refuse, change }) {
     [
       /^POST \/api\/v1\/statements\/Invoice$/,
       (_, { PatNum }) =>
-        make({ PatNum, IsInvoice: true, HidePayment: true, SinglePatient: true, Note: "Payment is due within 30 days." }),
+        make({
+          PatNum,
+          IsInvoice: true,
+          HidePayment: true,
+          SinglePatient: true,
+          Note: "Payment is due within 30 days.",
+        }),
     ],
     [
       /^POST \/api\/v1\/statements\/Limited$/,

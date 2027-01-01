@@ -477,6 +477,7 @@ export async function api<Name extends keyof Operations>(
 /** What a page holds for its user alone, and gives back. Nothing that somebody typed is ever among these. */
 type Held = {
   setOrthoChartLock: { Path: { PatNum: number }; Body: { Holder: "Free" } };
+  giveBackClaimEditLock: { Path: { ClaimNum: number }; Body: { ComputerName: string } };
 };
 
 /**

@@ -88,10 +88,14 @@ export function claimBlocks(
   data: Data,
   lists: Lists,
   { missing }: Pick<Rights, "missing">,
-  { isNew = false, today }: { isNew?: boolean; today: string },
+  {
+    isNew = false,
+    today,
+    heldBy,
+  }: { isNew?: boolean; today: string /** Why it is only shown. */; heldBy?: string | undefined },
 ): Record<ClaimAction, Blocked> {
   const { Claim, ClaimProcs, PatPlans, InsPlans } = data;
-  const edit = editBlock(data, { missing });
+  const edit = heldBy ? { why: heldBy } : editBlock(data, { missing });
   const isPreAuth = Claim.ClaimType === "PreAuth";
   const planType = InsPlans.find((one) => one.PlanNum === Claim.PlanNum)?.PlanType;
   const isHeld = because(Claim.SeatHold?.State === "Waiting", "It waits for the day on which the work is seated.");
@@ -106,8 +110,18 @@ export function claimBlocks(
   const isDropped = !PatPlans.some((one) => one.InsSubNum === Claim.InsSubNum);
   return {
     save: edit,
-    send: first(missing("ClaimSend"), isHeld, because(isOut(data), "It was sent already: use Resend.")),
-    resend: first(missing("ClaimSend"), isHeld, because(!isOut(data), "It was not sent yet.")),
+    send: first(
+      missing("ClaimSend"),
+      because(heldBy !== undefined, heldBy ?? ""),
+      isHeld,
+      because(isOut(data), "It was sent already: use Resend."),
+    ),
+    resend: first(
+      missing("ClaimSend"),
+      because(heldBy !== undefined, heldBy ?? ""),
+      isHeld,
+      because(!isOut(data), "It was not sent yet."),
+    ),
     byTotal: first(
       pay,
       because(isPreAuth, "PreAuthorizations can only be entered by procedure."),
@@ -125,6 +139,7 @@ export function claimBlocks(
     ),
     finalize: first(
       missing("InsPayCreate"),
+      because(heldBy !== undefined, heldBy ?? ""),
       because(isPreAuth, "A preauthorization has no payment."),
       because(Claim.ClaimStatus === "I", "Cannot Finalize Payment with status Hold for In Process."),
       because(lists.isOn("ClaimPaymentBatchOnly"), "Please use Batch Insurance in Manage Module to Finalize Payments."),

@@ -44,7 +44,9 @@ test("what was selected goes first, then the one who pays", () => {
     [11, 715],
   ]);
   const ofBen = { ...payer, PatNum: 2 };
-  expect(short(propose({ amount: 2000, payer: ofBen, charges: owed, prefersPayer: true }, lists))[0]).toEqual([13, 1285]);
+  expect(short(propose({ amount: 2000, payer: ofBen, charges: owed, prefersPayer: true }, lists))[0]).toEqual([
+    13, 1285,
+  ]);
 });
 
 test("nothing is proposed for nothing, for money given back, and where the practice splits by hand", () => {
@@ -61,7 +63,9 @@ test("no credit pays a plan's charge for planned work by itself", () => {
 test("the list: what is left before this payment, what it takes, what is left then", () => {
   const splits = propose({ amount: 5000, payer, charges: owed }, lists);
   const rows = chargeRows(owed, splits, lists);
-  expect(rows.map(({ code, tooth, type, original, open, here, left }) => [code, tooth, type, original, open, here, left])).toEqual([
+  expect(
+    rows.map(({ code, tooth, type, original, open, here, left }) => [code, tooth, type, original, open, here, left]),
+  ).toEqual([
     ["EX001", "19", "Procedure", 32000, 3880, 3880, 0],
     ["Adjust", "", "Adjustment", 1435, 1435, 1120, 315],
     ["EX001", "19", "Procedure", 32000, 1285, 0, 1285],
@@ -144,7 +148,14 @@ test("Edit Payment Split: what can't be", () => {
 });
 
 test("payment plans: one is taken, several are shown, a closed one is asked about", () => {
-  const plan = { Type: "Patient" as const, PayPlanNum: 15, PatNum: 1, Date: "2026-02-10", IsClosed: false, TotalCost: 840 };
+  const plan = {
+    Type: "Patient" as const,
+    PayPlanNum: 15,
+    PatNum: 1,
+    Date: "2026-02-10",
+    IsClosed: false,
+    TotalCost: 840,
+  };
   const closed = { ...plan, PayPlanNum: 16, IsClosed: true };
   expect(attach([])).toBe("none");
   expect(attach([plan, closed])).toBe("choose");

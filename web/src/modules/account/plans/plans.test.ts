@@ -132,7 +132,9 @@ describe("the schedule", () => {
   const lists = listsOf();
   test("each charge with what was paid on it, and the running balance", () => {
     const rows = scheduleRows(storedPlan(), lists, { today });
-    expect(rows.map(({ description, due, payment, balance, isToCome }) => [description, due, payment, balance, isToCome])).toEqual([
+    expect(
+      rows.map(({ description, due, payment, balance, isToCome }) => [description, due, payment, balance, isToCome]),
+    ).toEqual([
       ["Payment 1 of 3", 10_000, 10_000, 0, false],
       ["Payment 2 of 3", 10_000, 0, 10_000, true],
       ["Payment 3 of 3", 10_000, 0, 20_000, true],

@@ -14,7 +14,7 @@ import { isCancelled } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
 import { isInDoubt } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
-import { type Blocked, blockedText, Button } from "../../../ui/Button";
+import { type Blocked, Button, blockedText } from "../../../ui/Button";
 import { Card, PageHead } from "../../../ui/Card";
 import { DateField } from "../../../ui/DateField";
 import { useAsk } from "../../../ui/Dialog";
@@ -40,7 +40,6 @@ import styles from "./Payment.module.css";
 import {
   balanceSaved,
   deleteQuestion,
-  type Fields as Typed,
   leftToSplit,
   newFields,
   paymentBlocks,
@@ -48,6 +47,7 @@ import {
   paymentFault,
   paymentTypes,
   storedFields,
+  type Fields as Typed,
   withRest,
 } from "./payment-save";
 import { Refund } from "./Refund";
@@ -126,7 +126,10 @@ export function PaymentForm({
   const [begunFields] = useState<Typed>(() =>
     stored
       ? storedFields(stored)
-      : { ...newFields(today, lists, people.get(PatNum)?.ClinicNum ?? 0), ...(isAllocating && { isTransfer: true, PayType: 0 }) },
+      : {
+          ...newFields(today, lists, people.get(PatNum)?.ClinicNum ?? 0),
+          ...(isAllocating && { isTransfer: true, PayType: 0 }),
+        },
   );
   const [begunSplits] = useState(() => storedSplits(begun.Splits));
   const [fields, setFields] = useState(begunFields);
@@ -174,10 +177,7 @@ export function PaymentForm({
 
   const isChanged =
     end === null &&
-    (fields !== begunFields ||
-      splits !== begunSplits ||
-      payerNum !== (stored?.PatNum ?? PatNum) ||
-      wrong.size > 0) &&
+    (fields !== begunFields || splits !== begunSplits || payerNum !== (stored?.PatNum ?? PatNum) || wrong.size > 0) &&
     // A new one that begins empty has nothing yet.
     (stored !== null || splits.length > 0 || fields !== begunFields || wrong.size > 0);
   useUnsaved(isChanged);
@@ -221,7 +221,10 @@ export function PaymentForm({
     if (!isPaid) return setSplits(which.reduce((all, one) => payCharge(one.charge, 0, all, lists), splits));
     const next = payRows(which, fields.amount, splits, lists);
     if (next.length > splits.length) return setSplits(next);
-    setMessage({ text: "Nothing is left to split. Enter a larger amount, or take it off another charge.", isDoubt: false });
+    setMessage({
+      text: "Nothing is left to split. Enter a larger amount, or take it off another charge.",
+      isDoubt: false,
+    });
   };
   const payPart = (row: ChargeRow, amount: Cents, fault: string | null) => {
     note(row.key, fault);
@@ -254,7 +257,9 @@ export function PaymentForm({
     const isOld = error instanceof ApiError && error.status === 412;
     const text = isOld
       ? "Someone else changed this payment meanwhile. What you typed is not saved."
-      : wordsOf(error);
+      : isInDoubt(error)
+        ? "No answer came, so the payment may be saved already. Press Save again without a change: it is saved only once. Or look at the account first."
+        : wordsOf(error);
     return { text, isDoubt: isInDoubt(error) };
   };
   const save = async () => {
@@ -267,7 +272,9 @@ export function PaymentForm({
     if (fault) return setMessage({ text: fault, isDoubt: false });
     setMessage(null);
     setBusy("save");
-    const body = paymentBody({ PatNum: payerNum, Payment: stored }, fields, all, { isFromCollections: source === "Agency" });
+    const body = paymentBody({ PatNum: payerNum, Payment: stored }, fields, all, {
+      isFromCollections: source === "Agency",
+    });
     const saved = await saves.save(body, begun.WholeETag);
     if (!saved.ok) {
       setBusy(null);
@@ -276,7 +283,11 @@ export function PaymentForm({
     const { Payment, AccountingTransactionSkipped } = saved.data;
     tell({
       kind: AccountingTransactionSkipped ? "info" : "done",
-      text: ["Payment saved.", balanceSaved(saved.data, lists), AccountingTransactionSkipped && "Its accounting transaction was not made."]
+      text: [
+        "Payment saved.",
+        balanceSaved(saved.data, lists),
+        AccountingTransactionSkipped && "Its accounting transaction was not made.",
+      ]
         .filter(Boolean)
         .join(" "),
     });
@@ -298,7 +309,11 @@ export function PaymentForm({
   const leave = async () => {
     if (!making) return router.history.push(account);
     if (busy) return;
-    if (isChanged && !(await ask({ title: "Leave without allocating?", text: "What you chose here is lost.", yes: "Leave" }))) return;
+    if (
+      isChanged &&
+      !(await ask({ title: "Leave without allocating?", text: "What you chose here is lost.", yes: "Leave" }))
+    )
+      return;
     setBusy("leave");
     const address = await goOn(making);
     setBusy(null);
@@ -506,60 +521,60 @@ export function PaymentForm({
       </div>
       <div className={styles.columns}>
         <SplitList
-            rows={rows}
-            free={free}
-            splits={splits}
-            lists={lists}
-            people={window.Patients.map((one) => one.PatNum)}
-            nameOf={nameOf}
-            isLocked={isLocked}
-            isAllocating={isAllocating}
-            attachedOnly={attachedOnly}
-            onAttachedOnly={setAttachedOnly}
-            isSuper={isSuper}
-            onSuper={window.HasSuperFamily ? onSuper : undefined}
-            onPay={pay}
-            onAmount={payPart}
-            onEdit={(split) => setEditing({ split, isNew: false })}
-            onDelete={drop}
-            foot={
-              <div className={styles.foot}>
-                {!isAllocating && (
+          rows={rows}
+          free={free}
+          splits={splits}
+          lists={lists}
+          people={window.Patients.map((one) => one.PatNum)}
+          nameOf={nameOf}
+          isLocked={isLocked}
+          isAllocating={isAllocating}
+          attachedOnly={attachedOnly}
+          onAttachedOnly={setAttachedOnly}
+          isSuper={isSuper}
+          onSuper={window.HasSuperFamily ? onSuper : undefined}
+          onPay={pay}
+          onAmount={payPart}
+          onEdit={(split) => setEditing({ split, isNew: false })}
+          onDelete={drop}
+          foot={
+            <div className={styles.foot}>
+              {!isAllocating && (
+                <>
+                  <Button
+                    icon="add"
+                    {...blocks.addSplit}
+                    onPress={() => setEditing({ split: freeSplit(payer, Math.max(0, left), lists), isNew: true })}
+                  >
+                    Add Split
+                  </Button>
+                  <Button
+                    {...(splits.length === 0 ? { why: "There are none." } : isLocked ? blocks.changeAmount : {})}
+                    onPress={() => setSplits([])}
+                  >
+                    Delete All
+                  </Button>
+                </>
+              )}
+              <p className={styles.rest}>
+                {isAllocating ? (
                   <>
-                    <Button
-                      icon="add"
-                      {...blocks.addSplit}
-                      onPress={() => setEditing({ split: freeSplit(payer, Math.max(0, left), lists), isNew: true })}
-                    >
-                      Add Split
-                    </Button>
-                    <Button
-                      {...(splits.length === 0 ? { why: "There are none." } : isLocked ? blocks.changeAmount : {})}
-                      onPress={() => setSplits([])}
-                    >
-                      Delete All
-                    </Button>
+                    Unearned <strong>{showMoney(unearned)}</strong>, allocated{" "}
+                    <strong>{showMoney(splits.reduce((all, one) => all + Math.max(0, one.amount), 0))}</strong>
+                  </>
+                ) : left < 0 ? (
+                  <>
+                    The splits are <strong>{showMoney(-left)}</strong> more than the payment.
+                  </>
+                ) : (
+                  <>
+                    Left to split <strong>{showMoney(left)}</strong>
+                    {!isTransfer && `, the rest would become ${restName(payer, lists)}`}
                   </>
                 )}
-                <p className={styles.rest}>
-                  {isAllocating ? (
-                    <>
-                      Unearned <strong>{showMoney(unearned)}</strong>, allocated{" "}
-                      <strong>{showMoney(splits.reduce((all, one) => all + Math.max(0, one.amount), 0))}</strong>
-                    </>
-                  ) : left < 0 ? (
-                    <>
-                      The splits are <strong>{showMoney(-left)}</strong> more than the payment.
-                    </>
-                  ) : (
-                    <>
-                      Left to split <strong>{showMoney(left)}</strong>
-                      {!isTransfer && `, the rest would become ${restName(payer, lists)}`}
-                    </>
-                  )}
-                </p>
-              </div>
-            }
+              </p>
+            </div>
+          }
         />
         <div className={styles.side}>
           <PanelPlace />
@@ -572,7 +587,9 @@ export function PaymentForm({
           />
           <Card title="Deposit">
             <p className={styles.quiet}>
-              {begun.Deposit ? `On the deposit of ${date(begun.Deposit.DateDeposit) || "no date"}.` : "Not attached to a deposit yet."}
+              {begun.Deposit
+                ? `On the deposit of ${date(begun.Deposit.DateDeposit) || "no date"}.`
+                : "Not attached to a deposit yet."}
             </p>
             {begun.Accounting && (
               <p className={styles.quiet}>

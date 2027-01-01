@@ -4,7 +4,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { ApiError } from "../../../api/client";
+import { ApiError, ask as askApi } from "../../../api/client";
 import { useAddress } from "../../../app/address";
 import type { PageProps } from "../../../app/built";
 import { Link } from "../../../app/Link";
@@ -20,7 +20,7 @@ import { Bar } from "../../../ui/Bar";
 import { type Blocked, Button } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
 import { useAsk, useChoose } from "../../../ui/Dialog";
-import { useToday } from "../../../ui/dates";
+import { shortDate, useToday } from "../../../ui/dates";
 import type { Key } from "../../../ui/grid/select";
 import { Icon } from "../../../ui/Icon";
 import { Mark } from "../../../ui/Mark";
@@ -37,10 +37,13 @@ import { claimBlocks, deleteQuestion, mainAction, splitProcedures, typeText } fr
 import { EditClaim } from "../claims/EditClaim";
 import { EnterPayment, modeNames } from "../claims/EnterPayment";
 import { FinalizePayment, wordsOf } from "../claims/FinalizePayment";
+import { HoldBar } from "../claims/HoldBar";
 import { useClaim } from "../claims/OfClaim";
 import { makingWith, useClaimSaves } from "../claims/saves";
 import { Underpaid } from "../claims/Underpaid";
+import { useClaimPaper } from "../claims/useClaimPaper";
 import { useFreshClaim } from "../claims/useFreshClaim";
+import { useHold } from "../claims/useHold";
 import type { Lists } from "../lists";
 
 export default function Claim({ number = 0 }: PageProps) {
@@ -84,6 +87,24 @@ const Plain = ({ children }: { children: ReactNode }) => (
 );
 
 const modeOf = { ByTotal: "byTotal", ByProcedure: "byProcedure", Supplemental: "supplemental" } as const;
+/** What went out to a payer. */
+const sentKinds: ReadonlySet<string> = new Set([
+  "Claim_CA",
+  "ClaimCOB_CA",
+  "Predeterm_CA",
+  "ClaimReversal_CA",
+  "ClaimSent",
+  "Claim_Ramq",
+  "ClaimPrinted",
+]);
+/** What is said when a payment could not be entered. */
+const payFault = (error: unknown): string => {
+  if (isInDoubt(error))
+    return "No answer came, so the payment may be entered already. Press Save Payment again without a change: it is entered only once. Or press Cancel and look at the procedures.";
+  if (error instanceof ApiError && error.status === 412)
+    return "This claim was changed meanwhile, perhaps by this payment itself. Press Cancel, look at the procedures, and enter the payment again if it isn't there.";
+  return wordsOf(error);
+};
 const isOff = ({ needs, why }: Blocked) => Boolean(needs || why);
 
 type Outcome = { ok: true } | { ok: false; error: unknown };
@@ -98,23 +119,36 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
   const ask = useAsk();
   const choose = useChoose();
   const { open, close } = useSidePanel();
+  const isNewNow = makingWith(memory, ClaimNum) !== undefined;
+  const mayChange = !isOff(claimBlocks(data, lists, rights, { today, isNew: isNewNow }).save);
+  const reread = () => void memory.invalidateQueries({ queryKey: ["getClaimEdit"] });
+  const { hold, take, release } = useHold(ClaimNum, { isWanted: mayChange, onTaken: reread });
+  const heldBy =
+    hold.is === "theirs" || hold.is === "free"
+      ? `${hold.holder.UserName || "Somebody else"} has this claim open.`
+      : hold.is === "lost"
+        ? "This claim is no longer yours to change."
+        : undefined;
   const saves = useClaimSaves({ ClaimNum, ETag: Claim.ETag });
   const rows = useMemo(() => claimRows(data, lists), [data, lists]);
   const [selected, setSelected] = useState<ReadonlySet<Key>>(new Set());
   const chosen = rows.filter((row) => selected.has(row.key)).map(({ of }) => of);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
-  const blocks = claimBlocks(data, lists, rights, { today, isNew: makingWith(memory, ClaimNum) !== undefined });
+  const blocks = claimBlocks(data, lists, rights, { today, isNew: isNewNow, heldBy });
   const isPreAuth = Claim.ClaimType === "PreAuth";
   // By procedure, as the amounts of most EOBs are; as a total where that is the only way.
   const usual: Mode = isOff(blocks.byProcedure) && !isOff(blocks.byTotal) ? "ByTotal" : "ByProcedure";
   // From the account one comes here to enter a payment: then that is open already.
   const [{ enter }, setAddress] = useAddress();
-  const [payment, setPayment] = useState<Payment | null>(() => {
+  // With the claim as it was when one began: a payment is never entered on a claim that is another one by now, and the same payment sent
+  // again after a lost answer is the same save, so that it is entered once.
+  const [payment, setPayment] = useState<{ first: Payment; data: Data } | null>(() => {
     if (enter !== "payment" || isOff(blocks[modeOf[usual]])) return null;
     const begun = beginPayment(usual, data, lists);
-    return "payment" in begun ? begun.payment : null;
+    return "payment" in begun ? { first: begun.payment, data } : null;
   });
+  const paying = useClaimSaves({ ClaimNum, ETag: payment?.data.Claim.ETag ?? Claim.ETag });
   const endPayment = () => {
     setPayment(null);
     if (enter) setAddress({ enter: undefined }, { replace: true });
@@ -150,7 +184,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
     const begun = beginPayment(mode, data, lists, { chosen });
     if ("refusal" in begun) return tell({ kind: "info", text: begun.refusal });
     setMessage(null);
-    setPayment(begun.payment);
+    setPayment({ first: begun.payment, data });
   };
   const finalize = (isAfterEntry: boolean) =>
     void open(<FinalizePayment ClaimNum={ClaimNum} isAfterEntry={isAfterEntry} onClose={close} />, {
@@ -169,6 +203,43 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
 
   // A claim that New Claim made just now: it is kept with Save, or taken back. Then come the claims of the other plans.
   const fresh = useFreshClaim(data, lists);
+  const paper = useClaimPaper(data, saves);
+  const paperOff = fresh.isNew
+    ? { why: "Save the new claim first." }
+    : heldBy
+      ? { why: heldBy }
+      : rights.missing("ClaimSend");
+  /** What was sent last, and the payer's answer to it. */
+  const history = async () => {
+    try {
+      const { data: found } = await askApi("listEtrans", { Query: { ClaimNum, Limit: 1000 } });
+      const last = found.Items.filter(({ Etype }) => sentKinds.has(Etype ?? ""))
+        .toSorted((one, other) => (one.DateTimeTrans ?? "").localeCompare(other.DateTimeTrans ?? ""))
+        .at(-1);
+      if (last?.EtransNum) router.history.push(`/insurance/messages/${last.EtransNum}`);
+      else tell({ kind: "info", text: "No history found of sent e-claim." });
+    } catch (error) {
+      failed(error);
+    }
+  };
+  /** One of several, as the day and the amount tell them apart. */
+  const viewOne = async (
+    title: string,
+    all: readonly { value: string; label: string }[],
+    go: (value: string) => void,
+  ) => {
+    const [only, ...others] = all;
+    if (!only) return;
+    const value = others.length === 0 ? only.value : await choose({ title, text: "Which one?", choices: [...all] });
+    if (value !== null) go(value);
+  };
+  const eobs = data.Payments.filter(({ HasEob }) => HasEob).map(({ ClaimPaymentNum, CheckDate, InsPayAmt }) => ({
+    value: String(ClaimPaymentNum),
+    label: [shortDate(CheckDate), dollars(InsPayAmt)].filter(Boolean).join(", "),
+  }));
+  const openPaid = (ClaimPaymentNum: number | string, more = "") =>
+    router.history.push(`/insurance/payments?payment=${ClaimPaymentNum}${more}`);
+  const eras = data.EraEtransNums.map((num, at) => ({ value: String(num), label: `ERA ${at + 1}` }));
   const edit = () =>
     void open(<EditClaim ClaimNum={ClaimNum} isNew={fresh.isNew} onSaved={fresh.onSaved} onClose={close} />, {
       name: `edit claim ${ClaimNum}`,
@@ -215,13 +286,15 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
     notYet("Ins Underpaid"),
     { text: "Finalize Payment", onSelect: () => finalize(false), ...blocks.finalize },
     "line",
-    data.EraEtransNums.length > 0
-      ? notYet("View ERA")
-      : { text: "View ERA", onSelect: () => {}, why: "No ERA came for this claim." },
+    {
+      text: "View ERA",
+      onSelect: () => void viewOne("View ERA", eras, (num) => router.history.push(`/insurance/eras?era=${num}`)),
+      ...(eras.length === 0 && { why: "No ERA came for this claim." }),
+    },
     "line",
     notYet("Label"),
-    notYet("Preview"),
-    notYet("History"),
+    { text: "Preview", onSelect: paper, ...paperOff },
+    { text: "History", onSelect: () => void history() },
     "line",
     { text: "Delete", onSelect: () => void remove(), isDanger: true, ...blocks.delete },
   ];
@@ -247,7 +320,7 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
             </>
           ) : (
             <>
-              <Button icon="print" why={later}>
+              <Button icon="print" onPress={paper} {...paperOff}>
                 Print
               </Button>
               {main !== "send" && !payment && (
@@ -297,18 +370,21 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
           {message.text}
         </Bar>
       )}
+      {(hold.is === "theirs" || hold.is === "free" || hold.is === "lost") && (
+        <HoldBar hold={hold} onTake={take} onRelease={release} />
+      )}
       <ClaimHead data={data} lists={lists} edit={editButton("Claim")} />
       {payment ? (
         <EnterPayment
-          data={data}
+          data={payment.data}
           lists={lists}
-          first={payment}
+          first={payment.first}
           blocks={{ ByTotal: blocks.byTotal, ByProcedure: blocks.byProcedure, Supplemental: blocks.supplemental }}
           chosen={chosen}
           onClose={endPayment}
           onSave={async (body) => {
-            const saved = await saves.receive(body);
-            if (!saved.ok) return isCancelled(saved.error) ? { saved } : { saved, text: wordsOf(saved.error) };
+            const saved = await paying.receive(body);
+            if (!saved.ok) return isCancelled(saved.error) ? { saved } : { saved, text: payFault(saved.error) };
             endPayment();
             tell({ kind: "done", text: isPreAuth ? "The estimates were saved." : "The payment was saved." });
             // Right after the amounts comes the check. Where the practice does that for all claims at once, it waits for Batch Insurance.
@@ -351,7 +427,21 @@ function Shown({ data, lists }: { data: Data; lists: Lists }) {
             </Button>
           }
         />
-        <Payments data={data} lists={lists} actions={<Button why={later}>View EOB</Button>}>
+        <Payments
+          data={data}
+          lists={lists}
+          onOpen={openPaid}
+          actions={
+            <Button
+              onPress={() => void viewOne("View EOB", eobs, (num) => openPaid(num, "&eob=1"))}
+              {...(isPreAuth && data.HasPreAuthEob
+                ? { why: later }
+                : eobs.length === 0 && { why: "There are no EOBs for this claim." })}
+            >
+              View EOB
+            </Button>
+          }
+        >
           <Underpaid
             text={Claim.ReasonUnderPaid ?? ""}
             blocked={fresh.isNew ? { why: "Save the claim first." } : blocks.save}

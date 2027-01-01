@@ -8,7 +8,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../../api/client";
 import { PracticeTime } from "../../../app/clock";
@@ -43,6 +43,7 @@ const all = [
   "InsPayCreate",
   "InsPayEdit",
   "UpdateCustomTracking",
+  "InsWriteOffEdit",
 ];
 let granted: string[];
 let prefs: Record<string, string>;
@@ -50,6 +51,9 @@ let claim: Data;
 let sent: { name: string; body: Record<string, unknown> | undefined; etag: string | null; key: string | null }[];
 /** What a save answers instead, by its path. */
 let refusals: Record<string, { status: number; code: string }>;
+/** Who has the claim open, and what was asked about it. */
+let holder: string | null;
+let holds: string[];
 const saves = () => sent.map(({ name, body }) => [name, body]);
 
 async function serve(address: string, { method = "GET", body, headers }: RequestInit = {}) {
@@ -87,6 +91,31 @@ async function serve(address: string, { method = "GET", body, headers }: Request
     });
   }
   if (path === "/claims/14/Edit") return say(200, claim);
+  if (path === "/app/papers/Claims") return new Response("%PDF-1.7 made up");
+  if (path === "/etranss") {
+    const one = (EtransNum: number, Etype: string, day: string) => ({
+      EtransNum,
+      Etype,
+      DateTimeTrans: `${day}T08:00:00-08:00`,
+    });
+    const Items = [
+      one(81, "ClaimSent", "2027-01-02"),
+      one(82, "ClaimSent", "2027-01-08"),
+      one(83, "ClaimStatus_277", "2027-01-09"),
+    ];
+    return say(200, { Items, Next: null });
+  }
+  if (path.endsWith("EditLock")) {
+    holds.push(path.slice("/claims/14/".length));
+    const Holder = holder && {
+      LockNum: 3,
+      UserNum: 9,
+      UserName: holder,
+      ComputerName: "FRONT-2",
+      DateTimeTaken: "2027-01-12T08:30:00-08:00",
+    };
+    return say(200, { ClaimNum: 14, Holder, KeepSeconds: 30, FreeMinutes: 5, IsMine: !holder });
+  }
   if (method === "GET") return say(204);
   const given = new Headers(headers);
   const name = `${method} ${path}`;
@@ -97,6 +126,7 @@ async function serve(address: string, { method = "GET", body, headers }: Request
     key: given.get("Idempotency-Key"),
   });
   const refusal = refusals[name];
+  if (refusal?.status === 0) throw new TypeError("Failed to fetch");
   if (refusal) return say(refusal.status, { type: "about:blank", title: "Refused", ...refusal });
   if (path === "/claims/14/ReceivePayment") {
     const paid = { Status: "Received" as const, ClaimPaymentNum: null };
@@ -121,6 +151,8 @@ beforeEach(() => {
   claim = dataOf();
   sent = [];
   refusals = {};
+  holder = null;
+  holds = [];
   vi.stubGlobal("fetch", vi.fn(serve));
   vi.stubGlobal("EventSource", Stream);
   setSession(session as never);
@@ -174,7 +206,7 @@ function open(address = "/claims/14", making?: Making) {
       <RouterProvider router={router as never} />
     </QueryClientProvider>,
   );
-  return router;
+  return Object.assign(router, { invalidateQueries: memory.invalidateQueries.bind(memory) });
 }
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const type = (field: HTMLElement, value: string) => {
@@ -444,4 +476,110 @@ test("a new claim that can't be saved stays, and says why", async () => {
   await waitFor(() => expect(screen.queryByText(/^This claim was made just now/)).toBe(null));
   expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
   expect(saves()).toHaveLength(1);
+});
+
+test("a payment whose answer was lost is the same save when it is sent again, also when the claim has changed by then", async () => {
+  prefs = { ...prefs, ClaimPayByTotalSplitsAuto: "0" };
+  refusals = { "POST /claims/14/ReceivePayment": { status: 0, code: "" } };
+  const memory = open("/claims/14?enter=payment");
+  await screen.findByRole("table", { name: "Payment by procedure" });
+  press("Save Payment");
+  await screen.findByText(/^No answer came, so the payment may be entered already/);
+  // It was entered, and the page hears of it.
+  claim = dataOf({ claim: { ETag: '"c2"' } });
+  await act(() => memory.invalidateQueries({ queryKey: ["getClaimEdit"] }));
+  refusals = {};
+  press("Save Payment");
+  await waitFor(() => expect(sent).toHaveLength(2));
+  expect(sent[1]?.key).toBe(sent[0]?.key);
+  expect(sent[1]?.etag).toBe('"c1"');
+  expect(sent[1]?.body).toEqual(sent[0]?.body);
+});
+
+test("a claim that somebody else has open is only shown, until they close it", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["setInterval", "clearInterval"] });
+  holder = "Dr. Example";
+  open();
+  await list();
+  await screen.findByText(/^Dr\. Example has this claim open since 8:30 AM \(FRONT-2\)/);
+  const why = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-disabled");
+  expect([why("Enter Payment"), why("Resend"), why("Recalculate Estimates")]).toEqual(["true", "true", "true"]);
+  await expectNoAxeFaults();
+  holder = null;
+  await act(async () => void vi.advanceTimersByTime(30_000));
+  await screen.findByText("Dr. Example has closed this claim.");
+  // Not by itself: two who wait would race.
+  expect(holds).toEqual(["TakeEditLock", "EditLock"]);
+  press("Edit now");
+  await waitFor(() => expect(screen.queryByText(/has closed this claim/)).toBe(null));
+  expect(why("Enter Payment")).not.toBe("true");
+  cleanup();
+  await waitFor(() => expect(holds.at(-1)).toBe("GiveBackEditLock"));
+  vi.useRealTimers();
+});
+
+test("who may not change the claim keeps nobody else from it", async () => {
+  granted = all.filter((one) => one !== "ClaimSentEdit");
+  open();
+  await list();
+  // Who may not change it doesn't keep others from it.
+  expect(holds).toEqual([]);
+});
+
+test("who may not edit write-offs reads them in a payment", async () => {
+  granted = all.filter((one) => one !== "InsWriteOffEdit");
+  open("/claims/14?enter=payment");
+  const table = await screen.findByRole("table", { name: "Payment by procedure" });
+  const field = (name: RegExp) => within(table).getByRole("textbox", { name }) as HTMLInputElement;
+  expect(field(/^Write-off, EX001/).readOnly).toBe(true);
+  expect(field(/^Ins Pay, EX001/).readOnly).toBe(false);
+  expect(screen.getByRole("button", { name: "Write-off" }).getAttribute("aria-disabled")).toBe("true");
+});
+
+test("the claim on its form: it says what it shows, and counts as sent once somebody says that it printed", async () => {
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:made-up");
+  vi.spyOn(URL, "revokeObjectURL").mockReturnValue();
+  open();
+  await list();
+  press("Print");
+  const panel = await screen.findByRole("complementary", { name: "Claim" });
+  await within(panel).findByTitle("Claim on paper");
+  within(panel).getByText(/^Filled in from today's records\. It may differ from what was sent on/);
+  vi.spyOn(HTMLIFrameElement.prototype, "contentWindow", "get").mockReturnValue({
+    focus: () => {},
+    print: () => {},
+  } as unknown as Window);
+  fireEvent.click(within(panel).getByRole("button", { name: "Print" }));
+  fireEvent.click(await within(panel).findByRole("button", { name: "Yes, mark as sent" }));
+  await screen.findByText("The claim is marked as sent.");
+  const logged = (name: string) => saves().flatMap(([one, body]) => (one === name ? [body] : []));
+  expect(logged("POST /claims/Printed")).toMatchObject([{ ClaimNums: [14] }]);
+  expect(logged("POST /claims/14/LogForm")).toMatchObject([{ Kind: "Previewed" }, { Kind: "PrintedFromPreview" }]);
+  expect(logged("POST /audit/trail/Printing")).toMatchObject([
+    { Kind: "Claim", ClaimNum: 14, Action: "Previewed" },
+    { Kind: "Claim", ClaimNum: 14, Action: "Printed" },
+  ]);
+  vi.restoreAllMocks();
+});
+
+test("History leads to what was sent last, and EOB and payment to their page", async () => {
+  const paid = {
+    ClaimPaymentNum: 70,
+    CheckDate: "2027-01-10",
+    PayType: 6,
+    InsPayAmt: 127.4,
+    CheckNum: "1",
+    BankBranch: "",
+    Note: "",
+  };
+  claim = { ...dataOf({ claim: { ClaimStatus: "R" } }), Payments: [{ ...paid, IsPartial: false, HasEob: true }] };
+  const first = open();
+  await list();
+  press("View EOB");
+  await waitFor(() => expect(first.history.location.href).toBe("/insurance/payments?payment=70&eob=1"));
+  cleanup();
+  const second = open();
+  await list();
+  await choose(/^History/);
+  await waitFor(() => expect(second.history.location.href).toBe("/insurance/messages/82"));
 });

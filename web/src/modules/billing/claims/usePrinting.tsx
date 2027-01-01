@@ -4,11 +4,10 @@ import { useCallback, useState } from "react";
 import { ask as askApi, mostClaims } from "../../../api/client";
 import { useInPractice } from "../../../app/clock";
 import { useTell } from "../../../app/notice";
-import { useSidePanel } from "../../../app/panel";
+import { useOpenPaper } from "../../../app/paper";
 import { isCancelled, useSaveAsking } from "../../../app/questions";
 import { isInDoubt, useSave } from "../../../app/saving";
 import { useAsk } from "../../../ui/Dialog";
-import { AskedPaper } from "../AskedPaper";
 import styles from "../Billing.module.css";
 import { wordsFor } from "../parts";
 import { countText, type Left, notMarked, type Warned, warnedOf } from "./print";
@@ -27,7 +26,7 @@ export function usePrinting({
   onPrinted: (ClaimNums: readonly number[]) => void;
   setWrong: (wrong: string | null) => void;
 }): { isLooking: boolean; print: (chosen: Chosen) => Promise<void>; preview: (claim: Claim) => Promise<void> } {
-  const { open } = useSidePanel();
+  const openPaper = useOpenPaper();
   const ask = useAsk();
   const tell = useTell();
   const zoned = useInPractice();
@@ -94,32 +93,29 @@ export function usePrinting({
       const ClaimNums = claims.map(({ ClaimNum }) => ClaimNum);
       const isOne = claims.length === 1;
       const done = new Set<number>();
-      void open(
-        <AskedPaper
-          paper={{ Claims: ClaimNums }}
-          title={isOne ? "Claim" : countText(claims.length)}
-          log={ClaimNums.map((ClaimNum) => ({ Kind: isPreview ? "Claim" : "MultipleClaims", ClaimNum }))}
-          note={note}
-          {...(why && { print: { why } })}
-          {...(isPreview && {
-            onPrint: () => {
-              for (const ClaimNum of ClaimNums) // Each press of Print is an act of its own.
-                void logForm(
-                  { Path: { ClaimNum }, Body: { Kind: "PrintedFromPreview" } },
-                  { act: crypto.randomUUID() },
-                );
-            },
-          })}
-          question={
-            isOne ? "Did the claim print? Then it counts as sent." : "Did every claim print? Then they count as sent."
-          }
-          yes="Yes, mark as sent"
-          onYes={() => mark(claims, done)}
-        />,
-        { name: `claims on paper ${ClaimNums.join(" ")}`, comesBack: true, keepsPage: true },
-      );
+      openPaper({
+        paper: { Claims: ClaimNums },
+        title: isOne ? "Claim" : countText(claims.length),
+        log: ClaimNums.map((ClaimNum) => ({ Kind: isPreview ? "Claim" : "MultipleClaims", ClaimNum })),
+        note,
+        ...(why && { print: { why } }),
+        ...(isPreview && {
+          onPrint: () => {
+            // Each press of Print is an act of its own.
+            for (const ClaimNum of ClaimNums)
+              void logForm({ Path: { ClaimNum }, Body: { Kind: "PrintedFromPreview" } }, { act: crypto.randomUUID() });
+          },
+        }),
+        asks: {
+          question: isOne
+            ? "Did the claim print? Then it counts as sent."
+            : "Did every claim print? Then they count as sent.",
+          yes: "Yes, mark as sent",
+          onYes: () => mark(claims, done),
+        },
+      });
     },
-    [open, mark, logForm],
+    [openPaper, mark, logForm],
   );
 
   const print = useCallback(

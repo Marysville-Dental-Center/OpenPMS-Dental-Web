@@ -3,3 +3,8 @@
   gap: var(--space-2);
   min-width: 0;
 }
+
+/* What goes over several lines. */
+.words {
+  white-space: pre-line;
+}

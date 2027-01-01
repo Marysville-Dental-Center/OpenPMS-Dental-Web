@@ -700,7 +700,13 @@ test("by date of service: read with the next answer, kept for the person, and ba
 
 test("a payment opens with Enter, and its refund from More actions", async () => {
   granted = ["AccountModule", "PaymentCreate"];
-  const paid = { Type: "Payment", PatNum: 912, Date: day, Credit: 40, Payment: { PayNum: 7, PatNum: 912, PayAmt: 40, PayType: 21 } };
+  const paid = {
+    Type: "Payment",
+    PatNum: 912,
+    Date: day,
+    Credit: 40,
+    Payment: { PayNum: 7, PatNum: 912, PayAmt: 40, PayType: 21 },
+  };
   module = (PatNum, say, query) => say(200, account(PatNum, query, { Entries: [paid as never] }));
   open("/patients/912/account");
   const grid = await ledger();

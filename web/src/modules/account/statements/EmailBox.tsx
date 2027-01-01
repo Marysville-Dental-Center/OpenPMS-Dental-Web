@@ -72,7 +72,11 @@ function Message({
   const saves = useStatementSaves();
   // What came first stays while it is read again: somebody may be changing it.
   const [preview] = useState(first);
-  const [text, setText] = useState({ ToAddress: preview.ToAddress, Subject: preview.Subject, BodyText: preview.BodyText });
+  const [text, setText] = useState({
+    ToAddress: preview.ToAddress,
+    Subject: preview.Subject,
+    BodyText: preview.BodyText,
+  });
   const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
   const [isSending, setSending] = useState(false);
   const blocked = why ?? emailFault(preview, text);

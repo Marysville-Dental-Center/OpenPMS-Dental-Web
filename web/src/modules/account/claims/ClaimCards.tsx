@@ -173,13 +173,29 @@ const paidColumns: readonly Column<Paid>[] = [
 const paidKey = (row: Paid) => row.key;
 
 /** `children`: below the payments. */
-export function Payments({ data, lists, actions, children }: Given & { actions: ReactNode; children: ReactNode }) {
+export function Payments({
+  data,
+  lists,
+  actions,
+  onOpen,
+  children,
+}: Given & {
+  actions: ReactNode /** The insurance payment itself. */;
+  onOpen: (ClaimPaymentNum: number) => void;
+  children: ReactNode;
+}) {
   const rows = useMemo(() => paymentRows(data, lists), [data, lists]);
   return (
     <Part title="Insurance Payments" actions={actions}>
       {rows.length > 0 ? (
         <List>
-          <Grid label="Insurance Payments" rows={rows} columns={paidColumns} rowKey={paidKey} />
+          <Grid
+            label="Insurance Payments"
+            rows={rows}
+            columns={paidColumns}
+            rowKey={paidKey}
+            onOpen={(row) => onOpen(row.key)}
+          />
         </List>
       ) : (
         <div className={styles.padded}>

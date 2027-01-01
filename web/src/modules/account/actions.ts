@@ -147,7 +147,10 @@ export function entryActions(
       needs: "ProcCompleteAddAdj",
       ...(entries.some(({ Procedure }) => !Procedure) && { notNow: "You can only select procedures." }),
     }),
-    action("refund", "Refund", { needs: "PaymentCreate", ...(payments.size !== 1 && { notNow: "Select exactly one payment." }) }),
+    action("refund", "Refund", {
+      needs: "PaymentCreate",
+      ...(payments.size !== 1 && { notNow: "Select exactly one payment." }),
+    }),
     ...(entries.length === 1 && charges.length === 1
       ? [
           action("edit-charge", "Edit Charge", {

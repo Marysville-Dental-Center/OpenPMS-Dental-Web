@@ -30,7 +30,7 @@ Whoever may open the list may open a payment.
 | Detach | Asks; the claim is outstanding again |
 | Save | Off until the claims come to the amount. Then the payment is locked, and claims of a further insurance are named, unless `PromptForSecondaryClaim` asks for them elsewhere |
 | A locked payment | `InsPayEdit` for its date. Another amount is asked about, and makes the payment partial again |
-| EOB | Look at it, add a file, delete it. A file whose answer was lost is asked about before it is added again, and is there only once |
+| EOB | Look at it (also from the claim), add a file, delete it. A file whose answer was lost is asked about before it is added again, and is there only once |
 | Delete | Asks. Not with an EOB, and not on a deposit. One that was just made from a claim or an ERA goes with its EOBs |
 | Go to Account | On a claim's row |
 

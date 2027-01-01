@@ -13,7 +13,7 @@ import { isCancelled } from "../../../app/questions";
 import { useRights } from "../../../app/rights";
 import { isInDoubt } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
-import { type Blocked, blockedText, Button } from "../../../ui/Button";
+import { type Blocked, Button, blockedText } from "../../../ui/Button";
 import { Card, PageHead } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
 import { useToday } from "../../../ui/dates";
@@ -190,8 +190,7 @@ export function PlanForm({
 
   const send = (more: { Close?: true; IsClosed?: false } = {}) =>
     during("save", async () => {
-      const faults =
-        wrong.size > 0 ? ["Please fix data entry errors."] : termsFaults(terms, items, lists, { today });
+      const faults = wrong.size > 0 ? ["Please fix data entry errors."] : termsFaults(terms, items, lists, { today });
       // Opening it again changes nothing else, so its old terms don't matter.
       if (faults.length > 0 && more.IsClosed !== false) return setMessage({ texts: faults, isDoubt: false });
       const saved = await saves.save({ ...planBody({ PatNum, stored }, terms, items), ...more }, WholeETag);
@@ -204,7 +203,11 @@ export function PlanForm({
       await send({ Close: true });
   };
   const remove = async () => {
-    if (!WholeETag || !(await ask({ title: "Delete payment plan?", text: deletePlanQuestion, yes: "Delete", isDanger: true }))) return;
+    if (
+      !WholeETag ||
+      !(await ask({ title: "Delete payment plan?", text: deletePlanQuestion, yes: "Delete", isDanger: true }))
+    )
+      return;
     await during("other", async () => {
       const gone = await saves.remove(PayPlanNum, WholeETag);
       if (!gone.ok) return failed(gone.error);
@@ -213,13 +216,16 @@ export function PlanForm({
     });
   };
   const takeOff = async ({ item, text }: ProductionRow) => {
-    if (!WholeETag || !(await ask({ title: `Remove ${text}?`, text: removeQuestion, yes: "Remove", isDanger: true }))) return;
+    if (!WholeETag || !(await ask({ title: `Remove ${text}?`, text: removeQuestion, yes: "Remove", isDanger: true })))
+      return;
     await during("other", async () => {
       const gone = await saves.takeOff(PayPlanNum, [item.PayPlanLinkNum], WholeETag);
       if (!gone.ok) return failed(gone.error);
       if (gone.data.NotRemoved.length > 0)
         setMessage({
-          texts: ["Some production was not able to be removed due to having patient payments attached. Remove those first."],
+          texts: [
+            "Some production was not able to be removed due to having patient payments attached. Remove those first.",
+          ],
           isDoubt: false,
         });
     });
@@ -267,7 +273,12 @@ export function PlanForm({
           },
         ]
       : []),
-    { text: "Delete", onSelect: () => void remove(), isDanger: true, ...firstOf(edit, unsaved, isClosed && { why: "The plan is closed. Reopen it first." }) },
+    {
+      text: "Delete",
+      onSelect: () => void remove(),
+      isDanger: true,
+      ...firstOf(edit, unsaved, isClosed && { why: "The plan is closed. Reopen it first." }),
+    },
   ];
   const shownTerms: readonly (readonly [string, string])[] = [
     ["Date of Agreement", date(terms.PayPlanDate)],
@@ -275,7 +286,9 @@ export function PlanForm({
     ["Date of First Payment", date(terms.DatePayPlanStart)],
     ["Down Payment", showMoney(terms.downPayment)],
     ["APR", String(terms.APR)],
-    ...(terms.APR > 0 && terms.DateInterestStart ? [["Interest Start Date", date(terms.DateInterestStart)] as const] : []),
+    ...(terms.APR > 0 && terms.DateInterestStart
+      ? [["Interest Start Date", date(terms.DateInterestStart)] as const]
+      : []),
     ["Payment Amount", showMoney(terms.payment)],
     ...(terms.NumberOfPayments > 0 ? [["Number of Payments", String(terms.NumberOfPayments)] as const] : []),
     ...(isDynamic
@@ -285,7 +298,12 @@ export function PlanForm({
   const facts: readonly (readonly [string, string])[] = [
     ["Patient", nameOf(PatNum)],
     window.InsurancePlan
-      ? ["Insurance Plan", [!window.InsurancePlan.IsOfFamily && "(other fam)", window.InsurancePlan.CarrierName].filter(Boolean).join(" ")]
+      ? [
+          "Insurance Plan",
+          [!window.InsurancePlan.IsOfFamily && "(other fam)", window.InsurancePlan.CarrierName]
+            .filter(Boolean)
+            .join(" "),
+        ]
       : ["Guarantor", nameOf(terms.Guarantor)],
     ["Category", terms.PlanCategory ? lists.defName(terms.PlanCategory) : "None"],
     ...(terms.Note ? [["Note", terms.Note] as const] : []),
@@ -304,7 +322,9 @@ export function PlanForm({
         setItems(next);
       }}
       onWrong={note}
-      onRemove={(row) => (isChanged ? setMessage({ texts: ["Save the plan first."], isDoubt: false }) : void takeOff(row))}
+      onRemove={(row) =>
+        isChanged ? setMessage({ texts: ["Save the plan first."], isDoubt: false }) : void takeOff(row)
+      }
       blocked={noProduction}
       {...(stored && { onClose: () => setChoosing(false) })}
     />
@@ -325,12 +345,14 @@ export function PlanForm({
         terms={terms}
         principal={principalOf(items)}
         held={{ downPayment: stored !== null, firstPayment: hasCharges, guarantor: hasCharges || isPaid }}
-        people={window.Patients.filter((one) => (one.IsInFamily && !one.IsMerged) || one.PatNum === terms.Guarantor).map((one) => ({
+        people={window.Patients.filter(
+          (one) => (one.IsInFamily && !one.IsMerged) || one.PatNum === terms.Guarantor,
+        ).map((one) => ({
           value: one.PatNum,
           text: nameOf(one.PatNum),
         }))}
         lists={lists}
-        unlock={begunTerms.isLocked ? (blockedText(noUnlock)) : undefined}
+        unlock={begunTerms.isLocked ? blockedText(noUnlock) : undefined}
         onChange={change}
         onWrong={note}
       />
@@ -379,7 +401,11 @@ export function PlanForm({
           <Icon name="left" />
           <span className="only-read">Back to the account</span>
         </Link>
-        {stored ? <Mark kind={isClosed ? "plain" : "good"}>{isClosed ? "Closed" : "Active"}</Mark> : <Mark kind="accent">New</Mark>}
+        {stored ? (
+          <Mark kind={isClosed ? "plain" : "good"}>{isClosed ? "Closed" : "Active"}</Mark>
+        ) : (
+          <Mark kind="accent">New</Mark>
+        )}
         {window.Type && kinds[window.Type] && <Mark>{kinds[window.Type] ?? ""}</Mark>}
         {stored && window.Type !== "Insurance" && (
           <Mark kind={window.Signature?.Valid === false ? "attention" : "plain"}>{signature}</Mark>
@@ -392,8 +418,14 @@ export function PlanForm({
         </Bar>
       )}
       {!stored && isOff(noSave) && <Bar kind="info">{blockedText(noSave) ?? ""}</Bar>}
-      {isLate && <Bar kind="warning">What is due by today could not be charged now. It is charged tonight, or when the plan is opened again.</Bar>}
-      {begun.IsUnfinished && <Bar kind="warning">A save of this plan isn't finished yet. Until then nothing is charged on it.</Bar>}
+      {isLate && (
+        <Bar kind="warning">
+          What is due by today could not be charged now. It is charged tonight, or when the plan is opened again.
+        </Bar>
+      )}
+      {begun.IsUnfinished && (
+        <Bar kind="warning">A save of this plan isn't finished yet. Until then nothing is charged on it.</Bar>
+      )}
       {Figures?.IsOvercharged && <Bar kind="warning">More was charged than this plan may charge.</Bar>}
       {message && (
         <Bar kind={message.isDoubt ? "warning" : "danger"} onClose={() => setMessage(null)}>
@@ -488,7 +520,9 @@ export function PlanForm({
                     <div>
                       <p>{row.text}</p>
                       <p className={styles.quiet}>
-                        {[row.date, row.provider, row.status === "Treatment Planned" && row.status].filter(Boolean).join(" · ")}
+                        {[row.date, row.provider, row.status === "Treatment Planned" && row.status]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </p>
                     </div>
                     <strong>{showMoney(only ?? row.item.amount)}</strong>

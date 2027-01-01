@@ -28,10 +28,7 @@ export function Schedule({
 }) {
   const [isUngrouped, setUngrouped] = useState(false);
   const [hidesPast, setHidesPast] = useState(false);
-  const rows = useMemo(
-    () => scheduleRows(window, lists, { today, isUngrouped }),
-    [window, lists, today, isUngrouped],
-  );
+  const rows = useMemo(() => scheduleRows(window, lists, { today, isUngrouped }), [window, lists, today, isUngrouped]);
   const totals = currentTotals(rows);
   const shown = hidesPast ? toCome(rows) : rows;
   const money = (value: Cents, hasNone = false) => <td className={styles.amount}>{hasNone ? "" : showMoney(value)}</td>;

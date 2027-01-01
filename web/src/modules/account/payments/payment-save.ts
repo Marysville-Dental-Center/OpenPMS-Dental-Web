@@ -198,7 +198,8 @@ export function afterPayment(
 }
 
 /** After a save: the family's balance, where the account came with the answer. The names as in `AfterPayment`. */
-export function balanceSaved({ Screen }: { Screen?: unknown }, lists: Lists): string {
+export function balanceSaved(saved: object, lists: Lists): string {
+  const { Screen } = saved as { Screen?: unknown };
   const { Result, Operation, Body } = (Screen ?? {}) as {
     Result?: string;
     Operation?: string;

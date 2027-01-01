@@ -2,6 +2,7 @@
 // Splits: what is owed, and beside each charge what this payment takes of it. A check mark pays it, an amount pays a part. Below stand the splits
 // that are on no charge.
 import { Fragment, type ReactNode, useState } from "react";
+import { narrow, useMedia } from "../../../app/useMedia";
 import { Button } from "../../../ui/Button";
 import { Card } from "../../../ui/Card";
 import { DateField } from "../../../ui/DateField";
@@ -13,10 +14,15 @@ import { PickField } from "../../../ui/PickField";
 import { Segments } from "../../../ui/Segments";
 import type { Lists } from "../lists";
 import styles from "./Payment.module.css";
-import { countOf, type Filter, filtered, type GroupBy, type Group, grouped, noFilter } from "./rows";
+import { countOf, type Filter, filtered, type Group, type GroupBy, grouped, noFilter } from "./rows";
 import { type ChargeRow, isOn, outstanding, planned, type Split } from "./splits";
 
-const typeNames = { Procedure: "Procedure", Adjustment: "Adjustment", PayPlanCharge: "Payment Plan", PaySplit: "Split" };
+const typeNames = {
+  Procedure: "Procedure",
+  Adjustment: "Adjustment",
+  PayPlanCharge: "Payment Plan",
+  PaySplit: "Split",
+};
 
 export function SplitList({
   rows,
@@ -67,7 +73,9 @@ export function SplitList({
   const shown = filtered(tab === "Outstanding" ? outstanding(rows) : planned(rows), filter);
   const groups = grouped(shown, by, lists, nameOf);
   const count = countOf(filter) + Number(attachedOnly && !isAllocating) + Number(isSuper);
-  const columns = lists.hasClinics ? 12 : 11;
+  // Where there is little room, what tells two charges apart stays, and what this payment does.
+  const isNarrow = useMedia(narrow);
+  const columns = (lists.hasClinics ? 12 : 11) - (isNarrow ? 3 : 0);
   const groupNames: readonly { value: GroupBy; text: string }[] = [
     { value: "None", text: "None" },
     { value: "Provider", text: "Provider" },
@@ -106,12 +114,16 @@ export function SplitList({
         </td>
         <td>{one.date || "None"}</td>
         <td>{nameOf(one.PatNum)}</td>
-        <td>{one.provider}</td>
+        {!isNarrow && <td>{one.provider}</td>}
         {lists.hasClinics && <td>{lists.clinic(one.charge.ClinicNum)?.Abbr ?? "Unassigned"}</td>}
-        <td>{one.code}</td>
+        <td>{one.code || (isNarrow ? typeNames[one.charge.Type] : "")}</td>
         <td>{one.tooth}</td>
-        <td>{typeNames[one.charge.Type]}</td>
-        <td className={styles.amount}>{showMoney(one.original)}</td>
+        {!isNarrow && (
+          <>
+            <td>{typeNames[one.charge.Type]}</td>
+            <td className={styles.amount}>{showMoney(one.original)}</td>
+          </>
+        )}
         <td className={styles.amount}>{showMoney(one.open)}</td>
         <td className={styles.field}>
           <MoneyField
@@ -122,7 +134,12 @@ export function SplitList({
             onChange={(amount, fault) => onAmount(one, amount ?? 0, fault)}
           />
         </td>
-        <td className={styles.more}>{more(splits.filter((split) => isOn(split, one.charge)), name)}</td>
+        <td className={styles.more}>
+          {more(
+            splits.filter((split) => isOn(split, one.charge)),
+            name,
+          )}
+        </td>
       </tr>
     );
   };
@@ -152,23 +169,27 @@ export function SplitList({
       isFlush
       actions={
         <>
-        <Segments
-          label="Splits"
-          value={tab}
-          segments={[
-            { value: "Outstanding", text: "Outstanding" },
-            { value: "TreatPlan", text: "Treat Plan" },
-          ]}
-          onChange={setTab}
-        />
-        <MenuButton
-          entries={groupNames.map(({ value, text }) => ({ text, isChecked: value === by, onSelect: () => setBy(value) }))}
-        >
-          {`Group By: ${groupNames.find((one) => one.value === by)?.text ?? ""}`}
-        </MenuButton>
-        <Button pressed={showsFilter} onPress={() => setShowsFilter(!showsFilter)}>
-          {count > 0 ? `Filter (${count})` : "Filter"}
-        </Button>
+          <Segments
+            label="Splits"
+            value={tab}
+            segments={[
+              { value: "Outstanding", text: "Outstanding" },
+              { value: "TreatPlan", text: "Treat Plan" },
+            ]}
+            onChange={setTab}
+          />
+          <MenuButton
+            entries={groupNames.map(({ value, text }) => ({
+              text,
+              isChecked: value === by,
+              onSelect: () => setBy(value),
+            }))}
+          >
+            {`Group By: ${groupNames.find((one) => one.value === by)?.text ?? ""}`}
+          </MenuButton>
+          <Button pressed={showsFilter} onPress={() => setShowsFilter(!showsFilter)}>
+            {count > 0 ? `Filter (${count})` : "Filter"}
+          </Button>
         </>
       }
     >
@@ -209,7 +230,11 @@ export function SplitList({
               />
             )}
             <TextField label="Code" value={filter.codes} onChange={(codes) => change({ codes })} />
-            <MoneyField label="AmtEnd from" value={filter.least} onChange={(least, fault) => !fault && change({ least })} />
+            <MoneyField
+              label="AmtEnd from"
+              value={filter.least}
+              onChange={(least, fault) => !fault && change({ least })}
+            />
             <MoneyField label="AmtEnd to" value={filter.most} onChange={(most, fault) => !fault && change({ most })} />
           </Fields>
           <div className={styles.tools}>
@@ -225,18 +250,28 @@ export function SplitList({
       )}
       <div className={styles.scroll}>
         <table className={styles.list}>
-          <caption className="only-read">{tab === "Outstanding" ? "Outstanding charges" : "Treatment planned procedures"}</caption>
+          <caption className="only-read">
+            {tab === "Outstanding" ? "Outstanding charges" : "Treatment planned procedures"}
+          </caption>
           <thead>
             <tr>
               <th scope="col">
                 <span className="only-read">Pay</span>
               </th>
-              {["Date", "Patient", "Prov", ...(lists.hasClinics ? ["Clinic"] : []), "Code", "Tth", "Type"].map((head) => (
+              {[
+                "Date",
+                "Patient",
+                ...(isNarrow ? [] : ["Prov"]),
+                ...(lists.hasClinics ? ["Clinic"] : []),
+                "Code",
+                "Tth",
+                ...(isNarrow ? [] : ["Type"]),
+              ].map((head) => (
                 <th key={head} scope="col">
                   {head}
                 </th>
               ))}
-              {["AmtOrig", "AmtEnd", "This payment"].map((head) => (
+              {[...(isNarrow ? [] : ["AmtOrig"]), "AmtEnd", "This payment"].map((head) => (
                 <th key={head} scope="col" className={styles.amount}>
                   {head}
                 </th>
@@ -271,9 +306,9 @@ export function SplitList({
                   <td />
                   <td />
                   <td>{nameOf(one.PatNum)}</td>
-                  <td>{lists.provider(one.ProvNum)}</td>
+                  {!isNarrow && <td>{lists.provider(one.ProvNum)}</td>}
                   {lists.hasClinics && <td>{lists.clinic(one.ClinicNum)?.Abbr ?? "Unassigned"}</td>}
-                  <td colSpan={5}>{one.UnearnedType ? `Unearned (${name})` : name}</td>
+                  <td colSpan={isNarrow ? 3 : 5}>{one.UnearnedType ? `Unearned (${name})` : name}</td>
                   <td className={styles.amount}>{showMoney(one.amount)}</td>
                   <td className={styles.more}>{more([one], name)}</td>
                 </tr>

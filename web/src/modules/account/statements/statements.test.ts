@@ -127,7 +127,10 @@ describe("its panel", () => {
     const from = periods.map((one) => periodEdit(one, day).DateRangeFrom);
     expect(from).toEqual([day, "2027-01-23", "2026-12-09", null]);
     expect(periodEdit({ days: 0 }, day).ShowTransSinceBalZero).toBe(false);
-    expect(withBox({ Intermingled: true }, "SinglePatient", true)).toEqual({ Intermingled: false, SinglePatient: true });
+    expect(withBox({ Intermingled: true }, "SinglePatient", true)).toEqual({
+      Intermingled: false,
+      SinglePatient: true,
+    });
     expect(withBox({ Intermingled: true }, "SinglePatient", false)).toEqual({
       Intermingled: true,
       SinglePatient: false,

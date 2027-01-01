@@ -76,6 +76,8 @@ const patterns = [...places.values()]
     pattern: new RegExp(
       `^${place.address
         .replace(/\/\{(Page|Tool|Kind|Category|Report)\}/g, "(?:/([a-z0-9-]+))?")
+        // A record that isn't stored yet has a word in the place of its number: /payments/new.
+        .replace(/\{\w+\}$/, "(\\d+|new)")
         .replace(/\{\w+\}/g, "(\\d+)")}/?$`,
     ),
   }))

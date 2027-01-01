@@ -15,7 +15,11 @@ export function usePaymentWindow(which: Which, isOn: boolean) {
   const isStored = "PayNum" in which;
   const PayNum = isStored ? which.PayNum : 0;
   const PatNum = isStored ? 0 : which.PatNum;
-  const stored = useApi("getPaymentEdit", { Path: { PayNum }, Query: { Scope } }, { isOn: isOn && isStored, keepsLast: true });
+  const stored = useApi(
+    "getPaymentEdit",
+    { Path: { PayNum }, Query: { Scope } },
+    { isOn: isOn && isStored, keepsLast: true },
+  );
   const fresh = useApi(
     "getNewPaymentEdit",
     { Query: { PatNum, Scope, IsTransfer: !isStored && which.isTransfer } },

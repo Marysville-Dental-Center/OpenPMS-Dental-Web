@@ -49,14 +49,16 @@ export function useStatements({
   const ofEntries =
     (kind: "invoice" | "limited") =>
     (selected: readonly Entry[]): void => {
-      if (kind === "invoice" && selected.length === 0 && hasSuperBilling)
-        return tell({ kind: "info", text: `Invoice of the super family: ${later} Or select the entries first.` });
+      if (kind === "invoice" && selected.length === 0 && hasSuperBilling) {
+        tell({ kind: "info", text: `Invoice of the super family: ${later} Or select the entries first.` });
+        return;
+      }
       const made =
         kind === "invoice"
           ? { kind, of: invoiceBody(selected, entries, about, lists) }
           : { kind, of: limitedBody(selected, entries, about, lists) };
-      if ("refusal" in made.of) return tell({ kind: "info", text: made.of.refusal });
-      show({ kind: made.kind, body: made.of.body } as Making);
+      if ("refusal" in made.of) tell({ kind: "info", text: made.of.refusal });
+      else show({ kind: made.kind, body: made.of.body } as Making);
     };
   const custom = (selected: readonly Entry[]) =>
     void open(<SelectEntries {...{ PatNum, guarantor, selected }} onChoose={show} onClose={close} />, {

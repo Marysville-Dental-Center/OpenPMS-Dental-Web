@@ -22,10 +22,6 @@ export interface Schemas {
   AccountPerson: (Schemas["PatientNames"]) & ({ Guarantor: number; PriProv: number | null; ClinicNum: number | null; PatStatus: Schemas["PatientStatus"]; IsInFamily: boolean; IsInSuperFamily: boolean; IsMerged: boolean });
   AccountingMaintenanceCheckName: "DatesNoZeros" | "JournalEntryInvalidAccountNum" | "JournalEntryInvalidTransactionNum" | "TransactionsNotBalanced";
   AccountingMaintenanceCheckResult: { Check: Schemas["AccountingMaintenanceCheckName"]; Mode: "Check" | "Breakdown" | "Fix"; NumberFound: number; Log: string };
-  Adjustment: { AdjNum?: number; AdjDate?: string | null; AdjAmt?: number; PatNum?: number | null; AdjType?: number | null; ProvNum?: number | null; AdjNote?: string; ProcDate?: string | null; ProcNum?: number | null; DateEntry?: string | null; ClinicNum?: number | null; StatementNum?: number | null; SecUserNumEntry?: number | null; SecDateTEdit?: string | null; TaxTransID?: number };
-  AlertCategory: { AlertCategoryNum?: number; IsHQCategory?: boolean; InternalName?: string; Description?: string };
-  AlertType: "Generic" | "OnlinePaymentsPending" | "VoiceMailMonitor" | "RadiologyProcedures" | "CallbackRequested" | "WebSchedNewPat" | "WebSchedNewPatApptCreated" | "NumberBarredFromTexting" | "MaxConnectionsMonitor" | "WebSchedASAPApptCreated" | "AsteriskServerMonitor" | "MultipleEConnectors" | "EConnectorDown" | "EConnectorError" | "DoseSpotProviderRegistered" | "DoseSpotClinicRegistered" | "WebSchedRecallApptCreated" | "ClinicsChanged" | "ClinicsChangedInternal" | "MultipleOpenDentalServices" | "OpenDentalServiceDown" | "WebMailReceived" | "EconnectorEmailTooManySendFails" | "SupplementalBackups" | "EConnectorMySqlTime" | "CareCreditBatchError" | "PatientArrival" | "EmailSecure" | "WebSchedExistingPatApptCreated" | "CloudAlertWithinLimit" | "WebFormsReady" | "PushHubDown" | "Update" | "ReplicationMonitor" | "WebSchedRecallsNotSending" | "TenDlc" | "AddToCalendar" | "EConnectorRedistributableMissing" | "SMSThread" | "SignatureCleared" | "Pearl" | "BetterDiagnostics" | "MessageToPayTag" | "MassEmailUpload" | "MassEmailReceipt" | "HQNotification" | "TreatmentPlanImagesFolderInaccesible" | "PaymentPlanImagesFolderInaccesible" | "CannotCreateOrAccessPatientFolder" | "DefaultEmailNotSet" | "PaySuite" | "EServiceListenerError" | "MariaDbFullBackupError" | "MariaDbIncrementalBackupError" | "EConnectorCritical" | "MaintenanceDueSoon" | "MaintenanceOverdue" | "InventoryLowStock" | "InventoryExpiring" | "PredeterminationNotSent";
-  AccountPerson: (Schemas["PatientNames"]) & ({ Guarantor: number; PriProv: number | null; ClinicNum: number | null; PatStatus: Schemas["PatientStatus"]; IsInFamily: boolean; IsInSuperFamily: boolean; IsMerged: boolean });
   AdjustedProcedure: { ProcNum: number; ProcDate: string | null; ProcStatus: Schemas["ProcStatOfRow"]; ProvNum: number | null; ClinicNum: number | null; CodeNum: number; ToothNum: string; Surf: string; Fee: number; WriteOff: number; InsPaid: number; InsEst: number; Adjusted: number; PatientPaid: number; PatientPortion: number };
   Adjustment: { AdjNum?: number; AdjDate?: string | null; AdjAmt?: number; PatNum?: number | null; AdjType?: number | null; ProvNum?: number | null; AdjNote?: string; ProcDate?: string | null; ProcNum?: number | null; DateEntry?: string | null; ClinicNum?: number | null; StatementNum?: number | null; SecUserNumEntry?: number | null; SecDateTEdit?: string | null; TaxTransID?: number };
   AdjustmentCreate: { AdjDate: string | null; AdjAmt: number; PatNum: number | null; AdjType: number | null; ProvNum?: number | null; AdjNote?: string; ProcDate?: string | null; ProcNum?: number | null; ClinicNum?: number | null; StatementNum?: number | null; TaxTransID?: number };
@@ -125,7 +121,6 @@ export interface Schemas {
   AutomationConditionSave: { AutomationConditionNum?: number | null; CompareField?: Schemas["AutoCondField"]; Comparison?: Schemas["AutoCondComparison"]; CompareString?: string };
   AutomationSave: { AutomationNum?: number | null; Description?: string; Autotrigger?: Schemas["EnumAutomationTrigger"]; ProcCodes?: string; AutoAction?: Schemas["AutomationAction"]; SheetDefNum?: number | null; CommType?: number | null; MessageContent?: string; AppointmentTypeNum?: number | null; PatStatus?: Schemas["PatientStatus"]; Conditions: Array<Schemas["AutomationConditionSave"]> };
   AutomationWhole: (Schemas["Automation"]) & ({ Conditions?: Array<Schemas["AutomationCondition"]> });
-  AutoCommStatus: "Undefined" | "DoNotSend" | "SendNotAttempted" | "SendSuccessful" | "SendFailed" | "SentAwaitingReceipt";
   AutomationsToRun: { Items: Array<{ AutomationNum: number; ReferralNum: number | null }> };
   Benefit: { BenefitNum?: number; PlanNum?: number | null; PatPlanNum?: number | null; CovCatNum?: number | null; BenefitType?: Schemas["InsBenefitType"]; Percent?: number; MonetaryAmt?: number; TimePeriod?: Schemas["BenefitTimePeriod"]; QuantityQualifier?: Schemas["BenefitQuantity"]; Quantity?: number; CodeNum?: number | null; CoverageLevel?: Schemas["BenefitCoverageLevel"]; SecDateTEntry?: string | null; SecDateTEdit?: string | null; CodeGroupNum?: number | null; TreatArea?: Schemas["TreatmentArea"]; ToothRange?: string; YearlyMaximum?: Schemas["BenefitYearlyMaximum"] };
   BenefitCoverageLevel: "None" | "Individual" | "Family";
@@ -178,6 +173,10 @@ export interface Schemas {
   ClaimCorrectionType: "Original" | "Replacement" | "Void";
   ClaimCreateResult: { Claims: Array<Schemas["Claim"]>; Messages?: Array<string>; ErrorText?: string | null; ErrorTitle?: string | null; SeatHeldClaimNums?: Array<number> };
   ClaimEditData: { ClaimNum: number; PatNum: number; Claim: (Schemas["Claim"]) & ({ ETag: string }); PreparedClaimIdentifier: string | null; IsPreparedClaimIdentifierWithheld: boolean; IsPlanGone: boolean; ConditionCodes: Schemas["ClaimCondCodeLog"] | null; ValueCodes: Array<Schemas["ClaimValCodeLog"]>; Attachments: Array<(Schemas["ClaimAttach"]) & ({ ImgType: "Document" | "Radiograph" | "Photo" | "File" | "Attachment" | null })>; People: Array<Schemas["ClaimWindowPerson"]>; PatPlans: Array<Schemas["PatPlan"]>; InvalidPatPlans: Array<Schemas["PatPlanInvalid"]>; InsSubs: Array<Schemas["InsSub"]>; InsPlans: Array<Schemas["InsPlan"]>; ClaimProcs: Array<Schemas["ClaimProc"]>; OtherClaimProcs: Array<Schemas["ClaimProc"]>; Procedures: Array<Schemas["Procedure"]>; Totals: Schemas["ClaimEditTotals"]; Payments: Array<{ ClaimPaymentNum: number; CheckDate: string | null; PayType: number | null; InsPayAmt: number; CheckNum: string; BankBranch: string; Note: string; IsPartial: boolean; HasEob: boolean }>; Trackings: Array<Schemas["ClaimTracking"]>; Sending: Schemas["ClaimEditSending"]; Delivery: Schemas["ClearinghouseDelivery"] | null; DeliveryState: "NotThroughApi" | "Known" | "NotFound" | "Unknown"; EraEtransNums: Array<number>; HasPreAuthEob: boolean; MissingTeeth: Array<string>; ExtractedTeeth: Array<{ ToothNum: string; ProcDate: string | null }>; PaymentEntry?: { PayPlans: Array<Schemas["PayPlan"]>; BlueBookClaimProcNums: Array<number> }; OrthoBanding?: { ClaimNum: number | null }; SeatProcedures?: Array<{ ProcNum: number; ProcDate: string | null; CodeNum: number | null; ToothNum: string; ToothRange: string; ProvNum: number | null }>; ProcedureNotes?: Array<{ ProcNum: number; IsGroupNote: boolean; ProcDate: string | null; Note: string; UserNum: number | null; EntryDateTime: string | null }>; MedicalEob?: { DentalClaims: Array<{ ClaimNum: number; DateService: string | null; CarrierName: string }>; EobAttaches: Array<{ EobAttachNum: number; FileName: string }> }; Covers: Schemas["Covers"] };
+  ClaimEditLock: { ClaimNum: number; Holder: Schemas["ClaimEditLockHolder"] | null; KeepSeconds: number; FreeMinutes: number };
+  ClaimEditLockAnswer: (Schemas["ClaimEditLock"]) & ({ IsMine: boolean });
+  ClaimEditLockHolder: { LockNum: number; UserNum: number; UserName: string; ComputerName: string; DateTimeTaken: string };
+  ClaimEditLockRequest: { ComputerName: string };
   ClaimEditPart: "PaymentEntry" | "OrthoBanding" | "SeatProcedures" | "MedicalEob" | "ProcedureNotes";
   ClaimEditSave: { Claim: Schemas["ClaimUpdate"]; ClaimProcs?: Array<(Schemas["ClaimProcUpdate"]) & ({ ClaimProcNum: number; SecDateTEdit?: string | null })>; Attachments?: Array<{ DisplayedFileName?: string; ActualFileName: string; ImageReferenceId?: number; ImgType?: "Document" | "Radiograph" | "Photo" | "File" | "Attachment" | null }> | null; ValueCodes?: Array<{ ClaimField?: string; ValCode: string; ValAmount?: number; Ordinal?: number }> | null; ConditionCodes?: Record<string, string> | null; CorrectionType?: Schemas["ClaimCorrectionType"]; ClaimIdentifier?: string; OrigRefNum?: string; AttachedImages?: number; AttachedModels?: number; Recalculate?: boolean; IsNew?: boolean; Answers?: Schemas["ClaimAnswers"] };
   ClaimEditSending: { ClearinghouseNum: number | null; HqClearinghouseNum: number | null; CommBridge: Schemas["ClearinghouseBridge"] | null; Eformat: Schemas["ElectronicClaimFormat"] | null; IsAttachmentSendAllowed: boolean; NoSendElect: Schemas["NoSendElectType"]; Ordinal: number; CanSendElect: boolean; UnconfirmedSend: string | null; HasIcd9?: boolean };
@@ -505,7 +504,6 @@ export interface Schemas {
   EmailAttachSource: { DisplayedFileName: string; ActualFileName?: string | null; DocNum?: number | null };
   EmailContacts: { Items: Array<{ Address: string; NumMessages: number }>; HasMore: boolean; ServerDateTime: Schemas["ServerDateTime"] };
   EmailContactsQuery: { EmailAddressNum: number; Text?: string | null; Offset?: number | null; Limit?: number | null };
-  EmailAttachSource: { DisplayedFileName: string; ActualFileName?: string | null; DocNum?: number | null };
   EmailMessage: { EmailMessageNum?: number; PatNum?: number | null; ToAddress?: string; FromAddress?: string; Subject?: string; BodyText?: string; MsgDateTime?: string | null; SentOrReceived?: Schemas["EmailSentOrReceived"]; RecipientAddress?: string; RawEmailIn?: string; PatNumSubj?: number | null; CcAddress?: string; BccAddress?: string; HideIn?: Array<Schemas["HideInFlags"]>; AptNum?: number | null; UserNum?: number | null; HtmlType?: Schemas["EmailType"]; SecDateTEntry?: string | null; SecDateTEdit?: string | null; MsgType?: Schemas["EmailMessageSource"]; FailReason?: string; IsSendInDoubt?: boolean };
   EmailMessageCreate: { PatNum?: number | null; ToAddress?: string; FromAddress?: string; Subject?: string; BodyText?: string; MsgDateTime?: string | null; SentOrReceived: Schemas["EmailSentOrReceived"]; RecipientAddress?: string; PatNumSubj?: number | null; CcAddress?: string; BccAddress?: string; HideIn?: Array<Schemas["HideInFlags"]>; AptNum?: number | null; UserNum?: number | null; HtmlType?: Schemas["EmailType"]; MsgType?: Schemas["EmailMessageSource"]; FailReason?: string };
   EmailMessageList: { Items: Array<Schemas["EmailMessage"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
@@ -515,7 +513,6 @@ export interface Schemas {
   EmailMessageWithAttachments: (Schemas["EmailMessageCreate"]) & ({ Attachments?: Array<Schemas["EmailAttachSource"]> });
   EmailPurpose: "Individual" | "Recall" | "Confirmation" | "Reminder" | "General" | "Statement" | "PaymentFailure";
   EmailRecipientCheck: { Items: Array<{ PatNum: number; Address?: string | null; Allowed: boolean; Reason: "None" | "OptedOut" | "DoNotContact" | "NoAddress" | "InvalidAddress" }> };
-  EmailPurpose: "Individual" | "Recall" | "Confirmation" | "Reminder" | "General" | "Statement" | "PaymentFailure";
   EmailSentOrReceived: "Neither" | "Sent" | "Received" | "Read" | "WebMailReceived" | "WebMailRecdRead" | "WebMailSent" | "WebMailSentRead" | "SentDirect" | "ReceivedEncrypted" | "ReceivedDirect" | "ReadDirect" | "AckDirectProcessed" | "AckDirectNotSent" | "SecureEmailSent" | "SecureEmailReceivedUnread" | "SecureEmailReceivedRead" | "SendFailed";
   EmailType: "Regular" | "Html" | "RawHtml";
   Employee: { EmployeeNum?: number; LName?: string; FName?: string; MiddleI?: string; IsHidden?: boolean; ClockStatus?: string; PhoneExt?: number; PayrollID?: string; WirelessPhone?: string; EmailWork?: string; EmailPersonal?: string; IsFurloughed?: boolean; IsWorkingHome?: boolean; ReportsTo?: number | null; Title?: number | null };
@@ -594,6 +591,7 @@ export interface Schemas {
   Etrans835: { Etrans835Num?: number; EtransNum?: number | null; PayerName?: string; TransRefNum?: string; InsPaid?: number; ControlId?: string; PaymentMethodCode?: string; PatientName?: string; Status?: Schemas["X835Status"]; AutoProcessed?: Schemas["X835AutoProcessed"]; IsApproved?: boolean };
   EtransBenefitAnswer: { SubscriberDates: Array<{ Qualifier: string; DateFrom: string | null; DateTo: string | null }>; IsGroupNumMatch: boolean | null };
   EtransEdit: { Etrans: Schemas["EtransWithText"]; Ack: Schemas["EtransWithText"] | null; Claim: { ClaimNum: number; DateService: string | null; CarrierName: string } | null; IsClaimGone: boolean; HasErasNotListed: boolean; BenefitAnswer: Schemas["EtransBenefitAnswer"] | null; Covers: Schemas["Covers"] };
+  EtransList: { Items: Array<Schemas["Etrans"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   EtransMessageText: { EtransMessageTextNum?: number; MessageText?: string };
   EtransType: "ClaimSent" | "ClaimPrinted" | "Claim_CA" | "Claim_Ren" | "ClaimAck_CA" | "ClaimEOB_CA" | "Eligibility_CA" | "EligResponse_CA" | "ClaimReversal_CA" | "Predeterm_CA" | "RequestOutstand_CA" | "RequestSumm_CA" | "RequestPay_CA" | "ClaimCOB_CA" | "ReverseResponse_CA" | "PredetermAck_CA" | "PredetermEOB_CA" | "OutstandingAck_CA" | "EmailResponse_CA" | "PaymentResponse_CA" | "SummaryResponse_CA" | "Acknowledge_997" | "StatusNotify_277" | "TextReport" | "BenefitInquiry270" | "BenefitResponse271" | "AckError" | "ERA_835" | "Acknowledge_999" | "Ack_Interchange" | "Claim_Ramq" | "ItransNcpl" | "HTML" | "DXCAttachments" | "Attachment_CA" | "AttachmentAck_CA" | "Claim_XConnect" | "ClaimAck_XConnect";
   EtransWithText: (Schemas["Etrans"]) & ({ ETag: string; MessageText: string });
@@ -984,17 +982,14 @@ export interface Schemas {
   PayPlanTemplate: { PayPlanTemplateNum?: number; PayPlanTemplateName?: string; ClinicNum?: number | null; APR?: number; InterestDelay?: number; PayAmt?: number; NumberOfPayments?: number; ChargeFrequency?: Schemas["PayPlanFrequency"]; DownPayment?: number; DynamicPayPlanTPOption?: Schemas["DynamicPayPlanTPOptions"]; Note?: string; IsHidden?: boolean; SheetDefNum?: number | null };
   PayPlanTemplateList: { Items: Array<Schemas["PayPlanTemplate"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   PayPlanWhole: { PayPlan: Schemas["PayPlan"]; Charges: Array<Schemas["PayPlanCharge"]>; Links: Array<Schemas["PayPlanLink"]>; AmountPaid: number; IsUnfinished: boolean };
+  PayPlansClosed: { NextAfterPayPlanNum: number | null; PayPlanNums: Array<number>; Skipped: Array<{ PayPlanNum: number; Reason: "Busy" | "Unfinished" }> };
   PayPlansOffset: { Offset: Array<(Schemas["PayPlanItem"]) & ({ PayPlanChargeNum: number; Principal: number })>; NotOffset: Array<(Schemas["PayPlanItem"]) & ({ Reason: "NotOvercharged" | "NotOnPlan" | "Busy" | "Unfinished" })> };
-  PaySplit: { SplitNum?: number; SplitAmt?: number; PatNum?: number | null; ProcDate?: string | null; PayNum?: number | null; IsDiscount?: boolean; DiscountType?: number; ProvNum?: number | null; PayPlanNum?: number | null; DatePay?: string | null; ProcNum?: number | null; DateEntry?: string | null; UnearnedType?: number | null; ClinicNum?: number | null; SecUserNumEntry?: number | null; SecDateTEdit?: string | null; FSplitNum?: number; AdjNum?: number | null; PayPlanChargeNum?: number | null; PayPlanDebitType?: Schemas["PayPlanDebitTypes"] };
-  Payment: { PayNum?: number; PayType?: number | null; PayDate?: string | null; PayAmt?: number; CheckNum?: string; BankBranch?: string; PayNote?: string; IsSplit?: boolean; PatNum?: number | null; ClinicNum?: number | null; DateEntry?: string | null; DepositNum?: number | null; Receipt?: string; IsRecurringCC?: boolean; SecUserNumEntry?: number | null; SecDateTEdit?: string | null; PaymentSource?: Schemas["CreditCardSource"]; ProcessStatus?: Schemas["ProcessStat"]; RecurringChargeDate?: string | null; ExternalId?: string; PaymentStatus?: Schemas["PaymentStatus"]; IsCcCompleted?: boolean; MerchantFee?: number };
-  PaymentList: { Items: Array<Schemas["Payment"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"]; Covers?: Schemas["Covers"] };
-  PaymentSchedule: "Monthly" | "MonthlyDayOfWeek" | "Weekly" | "BiWeekly" | "Quarterly";
-  PaymentStatus: "None" | "PaySimpleAchPosted" | "PaySimpleAchSettled" | "PaySimpleAchFailed";
   PaySplit: { SplitNum?: number; SplitAmt?: number; PatNum?: number | null; ProcDate?: string | null; PayNum?: number | null; IsDiscount?: boolean; DiscountType?: number; ProvNum?: number | null; PayPlanNum?: number | null; DatePay?: string | null; ProcNum?: number | null; DateEntry?: string | null; UnearnedType?: number | null; ClinicNum?: number | null; SecUserNumEntry?: number | null; SecDateTEdit?: string | null; FSplitNum?: number; AdjNum?: number | null; PayPlanChargeNum?: number | null; PayPlanDebitType?: Schemas["PayPlanDebitTypes"] };
   Payment: { PayNum?: number; PayType?: number | null; PayDate?: string | null; PayAmt?: number; CheckNum?: string; BankBranch?: string; PayNote?: string; IsSplit?: boolean; PatNum?: number | null; ClinicNum?: number | null; DateEntry?: string | null; DepositNum?: number | null; Receipt?: string; IsRecurringCC?: boolean; SecUserNumEntry?: number | null; SecDateTEdit?: string | null; PaymentSource?: Schemas["CreditCardSource"]; ProcessStatus?: Schemas["ProcessStat"]; RecurringChargeDate?: string | null; ExternalId?: string; PaymentStatus?: Schemas["PaymentStatus"]; IsCcCompleted?: boolean; MerchantFee?: number };
   PaymentDraft: { PayNum?: number | null; PatNum: number; PayDate: string; PayType?: number | null; ClinicNum?: number | null; Splits: Array<Schemas["PaymentDraftSplit"]>; DepositAccountNum?: number | null; IsRecurringCharge?: boolean; RecurringChargeDate?: string | null; CreditCardNum?: number | null; IsFromCollections?: boolean; PlanOverpayment?: "Principal" | "Prepayment"; PayNote?: string };
   PaymentDraftSplit: { SplitNum?: number | null; PatNum: number; SplitAmt: number; ProvNum?: number | null; ClinicNum?: number | null; ProcNum?: number | null; AdjNum?: number | null; PayPlanNum?: number | null; PayPlanChargeNum?: number | null; PayPlanDebitType?: Schemas["PayPlanDebitTypes"]; UnearnedType?: number | null; IsEditAnyway?: boolean };
   PaymentEditWindow: { PatNum: number; Payment: Schemas["Payment"] | null; WholeETag: string | null; Splits: Array<Schemas["PaySplit"]>; CardTransactions: Array<Schemas["CardTransaction"]>; OnlineTransaction: Schemas["PaymentOnlineTransaction"] | null; NumbersToVoid?: Array<string>; RecurringChargeNum: number | null; Deposit: { DepositNum: number; DateDeposit: string | null; Amount: number } | null; Accounting: { TransactionNum: number; AccountNum: number | null; DateDisplayed: string | null; Amount: number; IsReconciled: boolean; IsPast48Hours: boolean } | null; Patients: Array<Schemas["AccountPerson"]>; HasSuperFamily: boolean; PayPlans: Array<Schemas["AccountPayPlan"]>; CreditCards: Array<Schemas["SavedCard"]>; AccountCharges: Schemas["AccountCharges"]; Covers: Schemas["Covers"] };
+  PaymentList: { Items: Array<Schemas["Payment"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"]; Covers?: Schemas["Covers"] };
   PaymentOnlineTransaction: { Processor: "XWeb" | "PayConnect" | "CareCredit"; Number: number; TransType: string; Amount: number; DateTimeEntry: string | null; ReferenceNumber?: string; IsFromPortal: boolean; ClinicNum: number | null };
   PaymentSave: (Schemas["PaymentDraft"]) & ({ PayAmt: number; CheckNum?: string; BankBranch?: string; PayNote?: string; MerchantFee?: number; IsProcessed?: boolean; PaymentSource?: Schemas["CreditCardSource"]; ExternalId?: string; IsCcCompleted?: boolean; Receipt?: string; ProcessStatus?: Schemas["ProcessStat"]; CardTransactionNum?: number; Answers?: Record<string, "Yes" | "No"> });
   PaymentSaved: (Schemas["PaymentWhole"]) & ({ TransferPayNums?: Array<number>; Guarantors?: Array<number>; AccountingTransactionSkipped?: boolean; LedgerSaveNum: number });
@@ -1294,7 +1289,6 @@ export interface Schemas {
   StateAbbr: { StateAbbrNum?: number; Description?: string; Abbr?: string; MedicaidIDLength?: number };
   StateAbbrCreate: { Description: string; Abbr: string; MedicaidIDLength?: number };
   StateAbbrUpdate: { Description?: string; Abbr?: string; MedicaidIDLength?: number };
-  Statement: { StatementNum?: number; PatNum?: number | null; SuperFamily?: number | null; DateSent?: string | null; DateRangeFrom?: string | null; DateRangeTo?: string | null; Note?: string; NoteBold?: string; Mode_?: Schemas["StatementMode"]; HidePayment?: boolean; SinglePatient?: boolean; Intermingled?: boolean; IsSent?: boolean; DocNum?: number | null; DateTStamp?: string | null; IsReceipt?: boolean; IsInvoice?: boolean; IsInvoiceCopy?: boolean; EmailSubject?: string; EmailBody?: string; IsBalValid?: boolean; InsEst?: number; BalTotal?: number; StatementType?: Schemas["StmtType"]; SmsSendStatus?: Schemas["AutoCommStatus"]; LimitedCustomFamily?: Schemas["EnumLimitedCustomFamily"]; ShowTransSinceBalZero?: boolean; IsServiceDateView?: boolean };
   Statement: { StatementNum?: number; PatNum?: number | null; SuperFamily?: number | null; DateSent?: string | null; DateRangeFrom?: string | null; DateRangeTo?: string | null; Note?: string; NoteBold?: string; Mode_?: Schemas["StatementMode"]; HidePayment?: boolean; SinglePatient?: boolean; Intermingled?: boolean; IsSent?: boolean; DocNum?: number | null; DateTStamp?: string | null; IsReceipt?: boolean; IsInvoice?: boolean; IsInvoiceCopy?: boolean; EmailSubject?: string; EmailBody?: string; IsBalValid?: boolean; InsEst?: number; BalTotal?: number; StatementType?: Schemas["StmtType"]; SmsSendStatus?: Schemas["AutoCommStatus"]; LimitedCustomFamily?: Schemas["EnumLimitedCustomFamily"]; ShowTransSinceBalZero?: boolean; IsServiceDateView?: boolean };
   StatementChange: (Schemas["StatementUpdate"]) & ({ IsSinceBalZero?: boolean });
   StatementCreate: { PatNum: number | null; SuperFamily?: number | null; DateSent?: string | null; DateRangeFrom?: string | null; DateRangeTo?: string | null; Note?: string; NoteBold?: string; Mode_?: Schemas["StatementMode"]; HidePayment?: boolean; SinglePatient?: boolean; Intermingled?: boolean; IsSent?: boolean; DocNum?: number | null; IsReceipt?: boolean; IsInvoice?: boolean; IsInvoiceCopy?: boolean; EmailSubject?: string; EmailBody?: string; StatementType?: Schemas["StmtType"]; SmsSendStatus?: Schemas["AutoCommStatus"]; LimitedCustomFamily?: Schemas["EnumLimitedCustomFamily"]; ShowTransSinceBalZero?: boolean; IsServiceDateView?: boolean };
@@ -1778,14 +1772,13 @@ export interface Operations {
   createSigMessage: { Body: Schemas["SigMessageCreate"]; Answer: Schemas["SigMessage"] };
   createSite: { Body: Schemas["SiteCreate"]; Answer: Schemas["Site"] };
   createStateAbbr: { Body: Schemas["StateAbbrCreate"]; Answer: Schemas["StateAbbr"] };
+  createStatement: { Body: Schemas["StatementNew"]; Answer: Schemas["Statement"] };
   createStatementDocument: { Path: { StatementNum: number }; Body: { IncludePatientLastName?: boolean; ExcludeTransfers?: boolean }; Answer: Schemas["Statement"] };
+  createStatementInvoice: { Body: { PatNum: number; SuperFamily?: number | null; ProcNums?: Array<number>; AdjNums?: Array<number>; PayPlanChargeNums?: Array<number>; IsServiceDateView?: boolean }; Answer: Schemas["Statement"] };
   createSupplier: { Body: Schemas["SupplierNew"]; Answer: Schemas["Supplier"] };
   createSupplyNeeded: { Body: Schemas["SupplyNeededCreate"]; Answer: Schemas["SupplyNeeded"] };
   createSupplyOrder: { Body: Schemas["SupplyOrderCreate"]; Answer: Schemas["SupplyOrder"] };
   createSupplyOrders: { Body: { SupplyNums: Array<number>; FromOrderQty?: boolean }; Answer: Schemas["SupplyOrdersCreated"] };
-  createStatement: { Body: Schemas["StatementNew"]; Answer: Schemas["Statement"] };
-  createStatementDocument: { Path: { StatementNum: number }; Body: { IncludePatientLastName?: boolean; ExcludeTransfers?: boolean }; Answer: Schemas["Statement"] };
-  createStatementInvoice: { Body: { PatNum: number; SuperFamily?: number | null; ProcNums?: Array<number>; AdjNums?: Array<number>; PayPlanChargeNums?: Array<number>; IsServiceDateView?: boolean }; Answer: Schemas["Statement"] };
   createTask: { Body: Schemas["TaskNew"]; Answer: Schemas["TaskSaved"] };
   createTaskAttachment: { Body: Schemas["TaskAttachmentCreate"]; Answer: Schemas["TaskAttachment"] };
   createTaskList: { Body: Schemas["TaskListCreate"]; Answer: Schemas["TaskListSaved"] };
@@ -1934,9 +1927,8 @@ export interface Operations {
   finishTask: { Path: { TaskNum: number }; Body: {  }; Answer: Schemas["TaskSaved"] };
   getAccountCharges: { Path: { PatNum: number }; Query?: { Scope?: "Patient" | "Family" | "SuperFamily"; Transfer?: boolean; AsOf?: string; Planned?: boolean; ExceptPayNum?: number; Offsetting?: boolean; InsuranceOverpaid?: boolean; Invoices?: boolean; Unattached?: boolean }; Answer: Schemas["AccountCharges"] };
   getAccountModule: { Path: { PatNum: number }; Query?: { IsFamily?: boolean; DateFrom?: string; DateTo?: string; EntriesBefore?: string; CommLogBefore?: string; Entries?: boolean; Parts?: Array<Schemas["AccountModulePart"]> }; Answer: Schemas["AccountModule"] };
-  getAgingRunProgress: { Answer: Schemas["AccountModuleAgingRun"] };
-  getAlertCategory: { Path: { AlertCategoryNum: number }; Answer: Schemas["AlertCategory"] };
   getAdjustmentEdit: { Path: { AdjNum: number }; Query?: { ProcNum?: number }; Answer: Schemas["AdjustmentEditWindow"] };
+  getAgingRunProgress: { Answer: Schemas["AccountModuleAgingRun"] };
   getAlertCategory: { Path: { AlertCategoryNum: number }; Answer: Schemas["AlertCategory"] };
   getAllAppointmentTypes: { Answer: Schemas["AppointmentTypeWholeList"] };
   getAllCodeGroups: { Answer: Schemas["CodeGroupWholeList"] };
@@ -1969,6 +1961,7 @@ export interface Operations {
   getClaimEdit: { Path: { ClaimNum: number }; Query?: { Parts?: Array<Schemas["ClaimEditPart"]> }; Answer: Schemas["ClaimEditData"] };
   getClaimForm: { Path: { ClaimFormNum: number }; Answer: Schemas["ClaimForm"] };
   getClaimFormWhole: { Path: { ClaimFormNum: number }; Answer: Schemas["ClaimFormWhole"] };
+  getClaimEditLock: { Path: { ClaimNum: number }; Answer: Schemas["ClaimEditLock"] };
   getClaimHistory: { Query: { DateFrom: string; DateTo: string; Types?: Array<Schemas["EtransType"]>; ItemsBefore?: string }; Answer: Schemas["ClaimHistory"] };
   getClaimPaymentEdit: { Path: { ClaimPaymentNum: number }; Query?: { Parts?: Array<Schemas["ClaimPaymentEditPart"]> }; Answer: Schemas["ClaimPaymentEditData"] };
   getClaimsOwner: { Answer: Schemas["ClaimsOwner"] };
@@ -2057,12 +2050,12 @@ export interface Operations {
   getMountThumbnail: { Path: { MountNum: number }; Query?: { For?: Schemas["ImageChosenFor"]; PatNum?: number; SheetNum?: number; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
   getMountView: { Path: { MountNum: number }; Query?: { SheetNum?: number; SheetDefNum?: number; PatNum?: number; For?: Schemas["ImageChosenFor"]; TaskNum?: number; ClaimNum?: number }; Answer: Schemas["MountView"] };
   getMyTasks: { Query?: { TaskNums?: Array<number>; ClinicNum?: number }; Answer: Schemas["MyTaskList"] };
-  getNewAppointmentEdit: { Query: { PatNum: number; AptStatus: Schemas["ApptStatus"]; AptDate?: string; Parts?: Array<"Comms" | "Balances" | "EstPatientPortion"> }; Answer: Schemas["AppointmentEditWindow"] };
   getNewAdjustmentEdit: { Query: { PatNum: number; ProcNum?: number }; Answer: Schemas["AdjustmentEditWindow"] };
+  getNewAppointmentEdit: { Query: { PatNum: number; AptStatus: Schemas["ApptStatus"]; AptDate?: string; Parts?: Array<"Comms" | "Balances" | "EstPatientPortion"> }; Answer: Schemas["AppointmentEditWindow"] };
   getNewDepositEdit: { Query: { DateFrom: string; ClinicNum?: number; DepositNum?: number; PayTypes?: Array<number>; InsPayTypes?: Array<number> }; Answer: Schemas["NewDepositEdit"] };
-  getNewRxPatEdit: { Query: { PatNum: number }; Answer: Schemas["RxPatEditWindow"] };
   getNewPayPlanEdit: { Query: { PatNum: number }; Answer: Schemas["PayPlanEditWindow"] };
   getNewPaymentEdit: { Query: { PatNum: number; Scope?: "Family" | "SuperFamily"; IsTransfer?: boolean }; Answer: Schemas["PaymentEditWindow"] };
+  getNewRxPatEdit: { Query: { PatNum: number }; Answer: Schemas["RxPatEditWindow"] };
   getNextChartNumber: { Answer: { ChartNumber: string } };
   getOperatory: { Path: { OperatoryNum: number }; Answer: Schemas["Operatory"] };
   getOrthoChartLock: { Path: { PatNum: number }; Answer: Schemas["OrthoChartLock"] };
@@ -2163,6 +2156,7 @@ export interface Operations {
   getWorkflowSending: { Answer: Schemas["WorkflowSending"] };
   getWorkflowTemplate: { Path: { TemplateNum: number }; Answer: Schemas["WorkflowTemplate"] };
   getZipCode: { Path: { ZipCodeNum: number }; Answer: Schemas["ZipCode"] };
+  giveBackClaimEditLock: { Path: { ClaimNum: number }; Body: Omit<Schemas["ClaimEditLockRequest"], "ComputerName">; Answer: Schemas["ClaimEditLockAnswer"] };
   groupImagesIntoMount: { Body: { PatNum: number; MountDefNum?: number | null; GridColumns?: number | null; DocCategory: number; DateCreated: string; Description?: string; Slots: Array<Schemas["ImageSeen"] | null>; Unmounted?: Array<Schemas["ImageSeen"]> }; Answer: Schemas["Mount"] };
   groupProcMultiVisits: { Body: Schemas["ProcMultiVisitProcs"]; Answer: Schemas["ProcMultiVisitGroup"] };
   handleCommInboxContact: { Path: { ContactNum: number }; Body: { InboxItemNums: Array<number>; Note: string; SeenAt: string; ReadAt?: string }; Answer: Schemas["CommInboxItemList"] };
@@ -2176,6 +2170,7 @@ export interface Operations {
   importXChargeTransactions: { Body: { Rows: Array<Schemas["XChargeReportRow"]> }; Answer: Schemas["XChargeRowsImported"] };
   invalidateProcedure: { Path: { ProcNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   issueDynamicPayPlanCharges: { Path: { PayPlanNum: number }; Answer: Schemas["PayPlan"] };
+  keepClaimEditLock: { Path: { ClaimNum: number }; Body: Omit<Schemas["ClaimEditLockRequest"], "ComputerName">; Answer: Schemas["ClaimEditLockAnswer"] };
   linkCommContactPatient: { Path: { ContactNum: number }; Body: { PatNum: number; SetGuarantor?: boolean }; Answer: Schemas["CommContact"] };
   listAllergyDefs: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; Description?: string; IsHidden?: boolean; MedicationNum?: number }; Answer: Schemas["AllergyDefList"] };
   listAppointmentRules: { Query?: { Offset?: number; Limit?: number; IsEnabled?: boolean }; Answer: Schemas["AppointmentRuleList"] };
@@ -2234,6 +2229,7 @@ export interface Operations {
   listEncounters: { Query?: { Offset?: number; Limit?: number; PatNum?: number; ProvNum?: number; DateStart?: string; DateEnd?: string }; Answer: Schemas["EncounterList"] };
   listEobAttaches: { Query?: { Offset?: number; Limit?: number; ClaimPaymentNum?: number; ClaimNumPreAuth?: number }; Answer: Schemas["EobAttachList"] };
   listEquipments: { Query?: { Offset?: number; Limit?: number; SerialNumber?: string; Status?: string; ProvNumCheckedOut?: number }; Answer: Schemas["EquipmentList"] };
+  listEtrans: { Query?: { Offset?: number; Limit?: number; PatNum?: number; ClaimNum?: number; CarrierNum?: number; PlanNum?: number; InsSubNum?: number; Etype?: Schemas["EtransType"]; BatchNumber?: number; ClearingHouseNum?: number; AckEtransNum?: number; DateFrom?: string; DateTo?: string; ClaimNums?: Array<number>; EtransNums?: Array<number>; OfficeSequenceNumber?: number }; Answer: Schemas["EtransList"] };
   listFamilyPopups: { Query: { PatNum: number; WithArchived?: boolean }; Answer: Schemas["FamilyPopups"] };
   listFeeSchedGroups: { Query?: { Offset?: number; Limit?: number; FeeSchedNum?: number }; Answer: Schemas["FeeSchedGroupList"] };
   listFeeSchedNotes: { Query?: { Offset?: number; Limit?: number; FeeSchedNum?: number }; Answer: Schemas["FeeSchedNoteList"] };
@@ -2276,6 +2272,7 @@ export interface Operations {
   listPayPlanTemplates: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; IsHidden?: boolean }; Answer: Schemas["PayPlanTemplateList"] };
   listPayments: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; PatNum?: number; PayType?: number; DepositNum?: number; PaymentSource?: Schemas["CreditCardSource"]; ProcessStatus?: Schemas["ProcessStat"]; ExternalId?: string; SecDateTEdit?: string; PayDateFrom?: string; PayDateTo?: string; DateEntryFrom?: string; Unattached?: boolean; PayNums?: Array<number>; PatNums?: Array<number>; ClinicNums?: Array<number>; PayTypes?: Array<number>; ProcessStatuses?: Array<Schemas["ProcessStat"]> }; Answer: Schemas["PaymentList"] };
   listPayPlanTemplates: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; IsHidden?: boolean }; Answer: Schemas["PayPlanTemplateList"] };
+  listPayments: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; PatNum?: number; PayType?: number; DepositNum?: number; PaymentSource?: Schemas["CreditCardSource"]; ProcessStatus?: Schemas["ProcessStat"]; ExternalId?: string; SecDateTEdit?: string; PayDateFrom?: string; PayDateTo?: string; DateEntryFrom?: string; Unattached?: boolean; PayNums?: Array<number>; PatNums?: Array<number>; ClinicNums?: Array<number>; PayTypes?: Array<number>; ProcessStatuses?: Array<Schemas["ProcessStat"]> }; Answer: Schemas["PaymentList"] };
   listPayorTypes: { Query?: { Offset?: number; Limit?: number; PatNum?: number; SopCode?: string }; Answer: Schemas["PayorTypeList"] };
   listPharmClinics: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; PharmacyNum?: number }; Answer: Schemas["PharmClinicList"] };
   listPopups: { Query?: { Offset?: number; Limit?: number; PatNum?: number; IsArchived?: boolean; PopupNumArchive?: number; IncludeFamily?: boolean; ActiveOnly?: boolean }; Answer: Schemas["PopupList"] };
@@ -2384,8 +2381,8 @@ export interface Operations {
   prepareDocumentImage: { Path: { DocNum: number }; Body: { Size?: { PixelWidth: number; PixelHeight: number }; Window?: { WindowingMin: number; WindowingMax: number }; Crop?: { CropX: number; CropY: number; CropW: number; CropH: number } }; Answer: Schemas["Document"] };
   previewClaimEstimates: { Body: Schemas["ClaimEstimatePreviewRequest"]; Answer: Schemas["ClaimEstimatePreview"] };
   previewEraClaim: { Path: { EtransNum: number }; Body: { ClpSegmentIndex: number; ClaimNum: number; Answers?: Schemas["ClaimAnswers"] }; Answer: Schemas["EraClaimPreview"] };
-  previewWorkflowJob: { Path: { JobNum: number }; Query?: { Offset?: number; Limit?: number }; Body?: Schemas["WorkflowPreviewRequest"]; Answer: Schemas["WorkflowPreview"] };
   previewStatementEmail: { Path: { StatementNum: number }; Query?: { ExcludeTransfers?: boolean; IncludeAutograph?: boolean }; Answer: Schemas["StatementEmailPreview"] };
+  previewWorkflowJob: { Path: { JobNum: number }; Query?: { Offset?: number; Limit?: number }; Body?: Schemas["WorkflowPreviewRequest"]; Answer: Schemas["WorkflowPreview"] };
   previewWorkflowTemplate: { Path: { TemplateNum: number }; Body?: Schemas["WorkflowTemplatePreviewRequest"]; Answer: Schemas["WorkflowTemplatePreview"] };
   printClearinghouseMailings: { Query?: { MailingNums?: Array<number>; Labels?: "Packet" | "Sheet" | "None" }; Answer: Blob };
   printRxPats: { Body: { RxNums: Array<number> }; Answer: { Items: Array<Schemas["RxPat"]>; Skipped: Array<number> } };
@@ -2404,6 +2401,7 @@ export interface Operations {
   refreshErx: { Body: { PatNum: number; ClinicNum: number; IsForced?: boolean }; Answer: Schemas["ErxRefreshed"] };
   registerErxClinic: { Body: { ClinicNum: number }; Answer: undefined };
   refundPayment: { Path: { PayNum: number }; Body: { PayAmt?: number; PayType?: number; PayDate?: string; CheckNum?: string; BankBranch?: string; MerchantFee?: number; PayNote?: string; Splits?: Array<Schemas["PaymentDraftSplit"]>; DepositAccountNum?: number | null; Adjustments?: Array<Schemas["AdjustmentCreate"]>; Answers?: Record<string, "Yes" | "No"> }; Answer: Schemas["Payment"] };
+  releaseClaimEditLock: { Path: { ClaimNum: number }; Answer: { Released: Schemas["ClaimEditLockHolder"] | null } };
   releaseClaimSeatHold: { Path: { ClaimNum: number }; Body: { On: "Seat" | "PrepDate"; SeatProcNum?: number | null; ProcNums?: Array<number> | null }; Answer: Schemas["ClaimSeatHoldReleaseResult"] };
   removeRequiredFields: { Body: { RequiredFieldNums: Array<number> }; Answer: undefined };
   removePayPlanProduction: { Path: { PayPlanNum: number }; Body: { PayPlanLinkNums: Array<number> }; Answer: Schemas["PayPlanProductionRemoved"] };
@@ -2485,11 +2483,11 @@ export interface Operations {
   saveClinic: { Body: Schemas["ClinicSaveRequest"]; Answer: { ClinicNum: number } };
   saveDeposit: { Body: Schemas["DepositSave"]; Answer: Schemas["DepositSaved"] };
   saveDocumentThumbnail: { Path: { DocNum: number }; Body: { Picture: string }; Answer: undefined };
+  saveDynamicPayPlan: { Body: Schemas["PayPlanDynamicSave"]; Answer: Schemas["PayPlanSaved"] };
   saveEhrAmendmentFile: { Path: { EhrAmendmentNum: number }; Body: FormData; Answer: Schemas["EhrAmendment"] };
   saveEhrLab: { Body: Schemas["EhrLabSave"]; Answer: Schemas["EhrLabSaved"] };
   saveFeeSchedGroup: { Body: { FeeSchedGroupNum?: number | null; Description: string; FeeSchedNum: number; ClinicNums: Array<number>; CopyFromClinicNum?: number | null }; Answer: Schemas["FeeSchedGroup"] };
   saveFees: { Body: { Fees: Array<{ FeeNum?: number | null; SecDateTEdit?: string | null; Amount: number | null; FeeSched?: number; CodeNum?: number; ClinicNum?: number; ProvNum?: number; DateEffective?: string | null }> }; Answer: Schemas["FeesSaved"] };
-  saveDynamicPayPlan: { Body: Schemas["PayPlanDynamicSave"]; Answer: Schemas["PayPlanSaved"] };
   saveImageAdjustments: { Body: { Items: Array<Schemas["ImageAdjustment"]> }; Answer: Schemas["ImageAdjustmentsSaved"] };
   saveInsBlueBookRules: { Body: { Rules: Array<{ InsBlueBookRuleNum: number; LimitType: Schemas["InsBlueBookRuleLimitType"]; LimitValue: number }>; AllowedFeeSchedsAutomate: "None" | "LegacyBlueBook" | "BlueBook"; InsBlueBookUcrFeePercent: number; InsBlueBookUsePlanNumOverride?: boolean; InsBlueBookAllowedFeeMethod?: number; InsBlueBookAnonShareEnable?: "Off" | "OffNoPrompt" | "On"; GenerateAllowedFeeScheds?: boolean }; Answer: Schemas["InsBlueBookSaved"] };
   saveLabCase: { Body: Schemas["LabCaseSave"]; Answer: Schemas["LabCaseWhole"] };
@@ -2590,6 +2588,7 @@ export interface Operations {
   startPatient: { Body: { From: "SelectPatient" | "FamilyModule"; JoinPatNum?: number; LName?: string; FName?: string; Birthdate?: string | null; ClinicNum?: number | null; PriProv?: number | null }; Answer: Schemas["Patient"] };
   synchAllRecalls: { Answer: Schemas["RecallSynchProgress"] };
   synchronizeTreatPlans: { Body: { PatNum: number; StoreEstimates?: boolean; SortByTooth?: boolean | null }; Answer: Schemas["TreatPlansInStep"] };
+  takeClaimEditLock: { Path: { ClaimNum: number }; Body: Omit<Schemas["ClaimEditLockRequest"], "ComputerName">; Answer: Schemas["ClaimEditLockAnswer"] };
   takeImageOutOfMount: { Path: { MountNum: number }; Body: { Document: Schemas["ImageSeen"] }; Answer: Schemas["MountImagesPlaced"] };
   testErxClinic: { Body: { ClinicNum: number; Environment?: "Production" | "Staging"; SubscriptionKey?: string; ClinicId?: string; ClinicKey?: string }; Answer: Schemas["ErxClinicTested"] };
   testPdmpSetup: { Body: { ProgName: "PDMP" | "Bamboo"; ClinicNum: number }; Answer: Schemas["PdmpSetupTested"] };
@@ -2871,14 +2870,13 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createSigMessage: ["POST", "/sigmessages"],
   createSite: ["POST", "/sites"],
   createStateAbbr: ["POST", "/stateabbrs"],
+  createStatement: ["POST", "/statements"],
   createStatementDocument: ["POST", "/statements/{StatementNum}/Document"],
+  createStatementInvoice: ["POST", "/statements/Invoice"],
   createSupplier: ["POST", "/suppliers"],
   createSupplyNeeded: ["POST", "/supplyneededs"],
   createSupplyOrder: ["POST", "/supplyorders"],
   createSupplyOrders: ["POST", "/supplyorders/CreateMany"],
-  createStatement: ["POST", "/statements"],
-  createStatementDocument: ["POST", "/statements/{StatementNum}/Document"],
-  createStatementInvoice: ["POST", "/statements/Invoice"],
   createTask: ["POST", "/tasks"],
   createTaskAttachment: ["POST", "/taskattachments"],
   createTaskList: ["POST", "/tasklists"],
@@ -3027,9 +3025,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   finishTask: ["POST", "/tasks/{TaskNum}/Done"],
   getAccountCharges: ["GET", "/accountmodules/{PatNum}/Charges"],
   getAccountModule: ["GET", "/accountmodules/{PatNum}"],
-  getAgingRunProgress: ["GET", "/accountmodules/RunAging"],
-  getAlertCategory: ["GET", "/alertcategories/{AlertCategoryNum}"],
   getAdjustmentEdit: ["GET", "/adjustments/{AdjNum}/Edit"],
+  getAgingRunProgress: ["GET", "/accountmodules/RunAging"],
   getAlertCategory: ["GET", "/alertcategories/{AlertCategoryNum}"],
   getAllAppointmentTypes: ["GET", "/appointmenttypes/All"],
   getAllCodeGroups: ["GET", "/codegroups/All"],
@@ -3062,6 +3059,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getClaimEdit: ["GET", "/claims/{ClaimNum}/Edit"],
   getClaimForm: ["GET", "/claimforms/{ClaimFormNum}"],
   getClaimFormWhole: ["GET", "/claimforms/{ClaimFormNum}/Whole"],
+  getClaimEditLock: ["GET", "/claims/{ClaimNum}/EditLock"],
   getClaimHistory: ["GET", "/claims/History"],
   getClaimPaymentEdit: ["GET", "/claimpayments/{ClaimPaymentNum}/Edit"],
   getClaimsOwner: ["GET", "/claims/Owner"],
@@ -3150,12 +3148,12 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getMountThumbnail: ["GET", "/mounts/{MountNum}/Thumbnail"],
   getMountView: ["GET", "/mounts/{MountNum}/View"],
   getMyTasks: ["GET", "/tasks/Mine"],
-  getNewAppointmentEdit: ["GET", "/appointments/NewEdit"],
   getNewAdjustmentEdit: ["GET", "/adjustments/NewEdit"],
+  getNewAppointmentEdit: ["GET", "/appointments/NewEdit"],
   getNewDepositEdit: ["GET", "/deposits/NewEdit"],
-  getNewRxPatEdit: ["GET", "/rxpats/NewEditData"],
   getNewPayPlanEdit: ["GET", "/payplans/NewEdit"],
   getNewPaymentEdit: ["GET", "/payments/NewEdit"],
+  getNewRxPatEdit: ["GET", "/rxpats/NewEditData"],
   getNextChartNumber: ["GET", "/patients/NextChartNumber"],
   getOperatory: ["GET", "/operatories/{OperatoryNum}"],
   getOrthoChartLock: ["GET", "/patientnotes/{PatNum}/OrthoLock"],
@@ -3256,6 +3254,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getWorkflowSending: ["GET", "/workflow/sending"],
   getWorkflowTemplate: ["GET", "/workflow/templates/{TemplateNum}"],
   getZipCode: ["GET", "/zipcodes/{ZipCodeNum}"],
+  giveBackClaimEditLock: ["POST", "/claims/{ClaimNum}/GiveBackEditLock"],
   groupImagesIntoMount: ["POST", "/mounts/Group"],
   groupProcMultiVisits: ["POST", "/procmultivisits/Group"],
   handleCommInboxContact: ["POST", "/comm/inbox/{ContactNum}/Handle"],
@@ -3269,6 +3268,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   importXChargeTransactions: ["POST", "/xchargetransactions/Import"],
   invalidateProcedure: ["POST", "/procedurelogs/{ProcNum}/Invalidate"],
   issueDynamicPayPlanCharges: ["POST", "/payplans/{PayPlanNum}/IssueCharges"],
+  keepClaimEditLock: ["POST", "/claims/{ClaimNum}/KeepEditLock"],
   linkCommContactPatient: ["POST", "/comm/contacts/{ContactNum}/LinkPatient"],
   listAllergyDefs: ["GET", "/allergydefs"],
   listAppointmentRules: ["GET", "/appointmentrules"],
@@ -3327,6 +3327,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listEncounters: ["GET", "/encounters"],
   listEobAttaches: ["GET", "/eobattaches"],
   listEquipments: ["GET", "/equipments"],
+  listEtrans: ["GET", "/etranss"],
   listFamilyPopups: ["GET", "/popups/ByFamily"],
   listFeeSchedGroups: ["GET", "/feeschedgroups"],
   listFeeSchedNotes: ["GET", "/feeschednotes"],
@@ -3369,6 +3370,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listPayPlanTemplates: ["GET", "/payplantemplates"],
   listPayments: ["GET", "/payments"],
   listPayPlanTemplates: ["GET", "/payplantemplates"],
+  listPayments: ["GET", "/payments"],
   listPayorTypes: ["GET", "/payortypes"],
   listPharmClinics: ["GET", "/pharmclinics"],
   listPopups: ["GET", "/popups"],
@@ -3477,8 +3479,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   prepareDocumentImage: ["POST", "/documents/{DocNum}/Prepare"],
   previewClaimEstimates: ["POST", "/claimprocs/Preview"],
   previewEraClaim: ["POST", "/etranss/{EtransNum}/PreviewClaim"],
-  previewWorkflowJob: ["POST", "/workflow/jobs/{JobNum}/Preview"],
   previewStatementEmail: ["GET", "/statements/{StatementNum}/EmailPreview"],
+  previewWorkflowJob: ["POST", "/workflow/jobs/{JobNum}/Preview"],
   previewWorkflowTemplate: ["POST", "/workflow/templates/{TemplateNum}/Preview"],
   printClearinghouseMailings: ["GET", "/clearinghouse/mailings/Print"],
   printRxPats: ["POST", "/rxpats/Print"],
@@ -3497,6 +3499,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   refreshErx: ["POST", "/rxpats/ErxRefresh"],
   registerErxClinic: ["POST", "/rxpats/ErxClinic"],
   refundPayment: ["POST", "/payments/{PayNum}/Refund"],
+  releaseClaimEditLock: ["POST", "/claims/{ClaimNum}/ReleaseEditLock"],
   releaseClaimSeatHold: ["POST", "/claims/{ClaimNum}/ReleaseSeatHold"],
   removeRequiredFields: ["POST", "/requiredfields/Remove"],
   removePayPlanProduction: ["POST", "/payplans/{PayPlanNum}/RemoveProduction"],
@@ -3578,11 +3581,11 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveClinic: ["POST", "/clinics/Save"],
   saveDeposit: ["POST", "/deposits/Save"],
   saveDocumentThumbnail: ["PUT", "/documents/{DocNum}/Thumbnail"],
+  saveDynamicPayPlan: ["POST", "/payplans/SaveDynamic"],
   saveEhrAmendmentFile: ["POST", "/ehramendments/{EhrAmendmentNum}/File"],
   saveEhrLab: ["POST", "/ehrlabs/Save"],
   saveFeeSchedGroup: ["POST", "/feeschedgroups/Save"],
   saveFees: ["POST", "/fees/Save"],
-  saveDynamicPayPlan: ["POST", "/payplans/SaveDynamic"],
   saveImageAdjustments: ["POST", "/documents/Adjustments"],
   saveInsBlueBookRules: ["POST", "/insbluebookrules/Save"],
   saveLabCase: ["POST", "/labcases/Save"],
@@ -3683,6 +3686,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   startPatient: ["POST", "/patients/Start"],
   synchAllRecalls: ["POST", "/recalls/SynchAll"],
   synchronizeTreatPlans: ["POST", "/treatplans/Synchronize"],
+  takeClaimEditLock: ["POST", "/claims/{ClaimNum}/TakeEditLock"],
   takeImageOutOfMount: ["POST", "/mounts/{MountNum}/TakeOut"],
   testErxClinic: ["POST", "/rxpats/ErxClinicTest"],
   testPdmpSetup: ["POST", "/programs/PdmpSetupTest"],

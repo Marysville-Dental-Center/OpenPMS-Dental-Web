@@ -59,6 +59,7 @@ test("an address is known again, the nearest place first", () => {
   expect(placeAt("/appointments/55")).toMatchObject({ place: { id: "appointment" }, number: 55 });
   expect(placeAt("/reports/graphs")?.place.id).toBe("graphs");
   expect(placeAt("/patients/912/chart")).toMatchObject({ place: { id: "chart" }, number: 912 });
+  expect(placeAt("/payments/new")).toMatchObject({ place: { id: "payment" }, page: "new", number: undefined });
   expect(placeAt("/patients/Sample/chart")).toBeUndefined();
   const path = "/setup/appointments/operatories";
   const found = placeAt(path);
