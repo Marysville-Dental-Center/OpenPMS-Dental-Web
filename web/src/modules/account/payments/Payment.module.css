@@ -133,6 +133,11 @@
   min-width: 6rem;
 }
 
+/* As wide as its column, and not as its letters would want. */
+.list .field input {
+  width: 100%;
+}
+
 .list .more {
   width: 2.5rem;
   text-align: right;
