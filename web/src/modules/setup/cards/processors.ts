@@ -12,8 +12,15 @@ interface Common {
   name: string;
   text: string;
   hint?: string;
-  /** One for all clinics. */
+  /** One for all clinics: changed by those who see all clinics, but for what `isForAnybody` says. */
   isOfPractice?: boolean;
+  isForAnybody?: boolean;
+  /** Changed only with the permission for keys, though it is none. */
+  isLikeKey?: boolean;
+  /** Without clinics it isn't there. */
+  isWithClinics?: boolean;
+  /** What is to be known about what stands there. */
+  noteOf?: (value: string) => string | undefined;
   /** With these a clinic is its own customer of the processor. */
   isOfAccount?: boolean;
   /** What is wrong with it. Blank is looked at by `faultOf`. */
@@ -24,10 +31,11 @@ export type Field =
   /** Never shown, only typed anew. */
   | (Common & { kind: "secret" })
   | (Common & { kind: "switch"; isOnWithout?: boolean })
-  | (Common & { kind: "choice"; choices: readonly (readonly [value: string, text: string])[] })
+  /** Without a value the first one counts; with `mustBeChosen` none does. */
+  | (Common & { kind: "choice"; choices: readonly (readonly [value: string, text: string])[]; mustBeChosen?: boolean })
   /** A definition of the payment types. */
   | (Common & { kind: "payType" })
-  | (Common & { kind: "patField" });
+  | (Common & { kind: "patField"; type: Schemas["PatFieldType"] });
 
 /** Reads a setting as it stands on the page, for the clinic that is looked at. A secret is "set" or blank. */
 export type Now = (name: string) => string;
@@ -48,6 +56,8 @@ export interface Processor {
   sandbox?: string;
   /** What the server calls the credentials when they are tested as typed. */
   tested?: Readonly<Record<string, string>>;
+  /** Written to all clinics that are seen whenever something is saved, where the setting is there with another value. */
+  written?: readonly [name: string, value: string];
   /** What has to be there when it is on. `hasClinics`: each clinic may be without. */
   faultOf: (now: Now, hasClinics: boolean) => string | null;
 }
@@ -99,6 +109,7 @@ const xWebFault = (now: Now, web: string, key: string, terminal: string, type: s
   if (!has[2]) return "Terminal ID must be 8 digits.";
   return isNone(now(type)) ? "Please select a payment type first." : null;
 };
+const daysAhead = ["2", "3", "4"];
 const isNone = (value: string): boolean => value === "" || value === "0";
 
 export const processors: readonly Processor[] = [
@@ -158,8 +169,8 @@ export const processors: readonly Processor[] = [
         text: "Return mode",
         hint: "How the Windows app notices that the card page is done",
         choices: [
-          ["Embedded", "Embedded"],
-          ["Loopback", "Loopback"],
+          ["Embedded", "In the program (default)"],
+          ["Loopback", "Local listener on the computer (127.0.0.1)"],
         ],
       },
       {
@@ -168,6 +179,10 @@ export const processors: readonly Processor[] = [
         text: "Return URL",
         hint: "Blank uses the built-in address",
         letters: 28,
+        pattern: [
+          /^(https:\/\/[^\s/#]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)(\/[^\s#]*)?$/i,
+          "The return URL must be a full https address, without “#”.",
+        ],
       },
       {
         kind: "switch",
@@ -190,6 +205,8 @@ export const processors: readonly Processor[] = [
     canTest: true,
     sandbox: "PayConnect2 Use Sandbox",
     tested: { "API Key": "ApiKey", "API Secret": "Secret" },
+    // Its first version is gone: a clinic that still has it couldn't take payments.
+    written: ["Program Version", "2"],
     fields: [
       { kind: "secret", name: "API Key", text: "API key", isOfPractice: true },
       { kind: "secret", name: "API Secret", text: "Secret", isOfAccount: true },
@@ -198,6 +215,7 @@ export const processors: readonly Processor[] = [
         kind: "choice",
         name: "DefaultProcessingMethod",
         text: "Default Processing Method",
+        mustBeChosen: true,
         choices: [
           ["0", "Web Service"],
           ["1", "Terminal"],
@@ -217,11 +235,15 @@ export const processors: readonly Processor[] = [
         text: "Use sandbox",
         hint: "Transactions are tests and nothing is charged; for all clinics",
         isOfPractice: true,
+        isLikeKey: true,
       },
     ],
     faultOf: (now, hasClinics) => {
       if (!now("API Key")) return "Please enter the API key first.";
-      if (!now("API Secret")) return hasClinics ? null : "Please enter a Secret first.";
+      if (!now("API Secret") && !hasClinics) return "Please enter a Secret first.";
+      if (!now("API Secret") && now("TerminalProcessingEnabled") !== "1") return null;
+      if (!["0", "1"].includes(now("DefaultProcessingMethod")))
+        return "Please select a default processing method type first.";
       return isNone(now("PaymentType")) ? "Please select a payment type first." : null;
     },
   },
@@ -248,13 +270,13 @@ export const processors: readonly Processor[] = [
       payType("PaySimple Payment Type ACH", "Payment Type ACH"),
       receipts("PaySimplePrintReceipt"),
       noSaving("PaySimplePreventSavingNewCC"),
-      { kind: "switch", name: "PaySimpleIsOnlinePaymentsEnabled", text: "Allow online payments" },
       {
         kind: "switch",
         name: "PaySimpleAchStatusCheck",
         text: "Check ACH payment statuses every hour",
         hint: "For all clinics",
         isOfPractice: true,
+        isForAnybody: true,
         isOnWithout: true,
       },
     ],
@@ -303,13 +325,17 @@ export const processors: readonly Processor[] = [
         name: "CareCreditMerchantNumber",
         text: "Merchant Number",
         letters: 18,
-        pattern: [/^\d{16}$/, "Merchant Number must be a valid 16-digit number."],
+        // One with an "x" before it has been closed.
+        pattern: [/^x?\d{16}$/i, "Merchant Number must be a valid 16-digit number."],
+        noteOf: (value) => (/^x/i.test(value) ? "This merchant number has been closed. Enter a new one." : undefined),
       },
       {
         kind: "switch",
         name: "CareCreditIsMerchantNumberByProv",
         text: "Merchant number by provider",
         isOfPractice: true,
+        isForAnybody: true,
+        isWithClinics: true,
       },
       payType("CareCreditPaymentType"),
       {
@@ -324,32 +350,45 @@ export const processors: readonly Processor[] = [
         ],
       },
       {
-        kind: "text",
+        kind: "choice",
         name: "CareCreditQSBatchDays",
         text: "Days ahead to check for pre-approvals",
-        letters: 5,
-        pattern: [/^\d{1,3}$/, "Number of days out Batch Quickscreen Setting required."],
+        mustBeChosen: true,
+        choices: daysAhead.map((one) => [one, one] as const),
       },
-      { kind: "patField", name: "CareCreditPatField", text: "Pre-Approval Status Patient Field", isOfPractice: true },
       {
         kind: "patField",
+        type: "CareCreditStatus",
+        name: "CareCreditPatField",
+        text: "Pre-Approval Status Patient Field",
+        isOfPractice: true,
+        isForAnybody: true,
+      },
+      {
+        kind: "patField",
+        type: "CareCreditPreApprovalAmt",
         name: "CareCreditPatFieldPreApprovalAmt",
         text: "Pre-Approval Amount Patient Field",
         isOfPractice: true,
+        isForAnybody: true,
       },
       {
         kind: "patField",
+        type: "CareCreditAvailableCredit",
         name: "CareCreditPatFieldAvailableCredit",
         text: "Available Credit Patient Field",
         isOfPractice: true,
+        isForAnybody: true,
       },
     ],
     faultOf: (now, hasClinics) => {
-      const isByProvider = now("CareCreditIsMerchantNumberByProv") === "1";
-      if (!now("CareCreditMerchantNumber") && !isByProvider && !hasClinics)
-        return "Merchant Number must be a valid 16-digit number.";
-      if (isNone(now("QSBatchEnabled"))) return null;
-      if (!now("CareCreditQSBatchDays")) return "Number of days out Batch Quickscreen Setting required.";
+      const number = now("CareCreditMerchantNumber");
+      const isByProvider = hasClinics && now("CareCreditIsMerchantNumberByProv") === "1";
+      if (!number && !isByProvider && !hasClinics) return "Merchant Number must be a valid 16-digit number.";
+      if (!number && !isByProvider) return null;
+      if (isNone(now("CareCreditPaymentType"))) return "Please select a payment type first.";
+      if (!isNone(now("QSBatchEnabled")) && !daysAhead.includes(now("CareCreditQSBatchDays")))
+        return "Number of days out Batch Quickscreen Setting required.";
       return isNone(now("CareCreditPatField")) ? "Approval Status Patient Field is required." : null;
     },
   },
@@ -437,6 +476,14 @@ export function changesOf(
   }
   return { Properties, Secrets };
 }
+
+/** `written`, for these clinics. */
+export const writtenTo = (whole: Whole, { written }: Processor, clinics: readonly number[]): readonly Save[] =>
+  (whole.Properties ?? []).flatMap(({ PropertyDesc, ClinicNum, Value }) =>
+    written && PropertyDesc === written[0] && Value !== written[1] && clinics.includes(ClinicNum)
+      ? [{ PropertyDesc, ClinicNum, Value: written[1] }]
+      : [],
+  );
 
 /** The first thing that is wrong, of the clinics that somebody looked at. */
 export function faultIn(

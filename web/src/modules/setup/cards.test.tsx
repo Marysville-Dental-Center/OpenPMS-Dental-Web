@@ -12,7 +12,9 @@ import {
   processors,
   storedOf,
   type Whole,
+  writtenTo,
 } from "./cards/processors";
+import { madeClinics } from "./made-up/clinics.mjs";
 import { openAt } from "./testing";
 
 const processor = (id: string) => {
@@ -58,9 +60,18 @@ test("each has what it needs before it is on", () => {
   expect(fault("PayConnect", {}, whole(secret("API Key", true)))).toMatch(/Secret/);
   // One that is saved counts, though nobody is told it.
   const saved = whole(secret("API Key", true), secret("API Secret", true), plain("PaymentType", "5"));
-  expect(fault("PayConnect", {}, saved)).toBeNull();
+  expect(fault("PayConnect", {}, saved)).toMatch(/default processing method/);
+  expect(fault("PayConnect", { "0|DefaultProcessingMethod": "1" }, saved)).toBeNull();
   expect(fault("PayConnect", { "0|API Secret": "" }, saved)).toMatch(/Secret/);
+  for (const url of ["http://pay.example.com", "pay.example.com", "https://pay.example.com/#done"])
+    expect(fault("EdgeExpress", { "0|EdgeExpressReturnUrl": url })).toMatch(/full https address/);
+  for (const url of ["https://pay.example.com/done?a=1", "http://127.0.0.1:8080/done"])
+    expect(fault("EdgeExpress", { "0|EdgeExpressReturnUrl": url })).toBeNull();
+  const care = { "0|CareCreditMerchantNumber": "x1234567890123456", "0|CareCreditPaymentType": "5" };
   expect(fault("CareCredit", { "0|CareCreditMerchantNumber": "12" })).toMatch(/16-digit/);
+  expect(fault("CareCredit", care)).toMatch(/Approval Status/);
+  expect(fault("CareCredit", { ...care, "0|CareCreditPatField": "7", "0|QSBatchEnabled": "1" })).toMatch(/days out/);
+  expect(fault("CareCredit", { ...care, "0|CareCreditPatField": "7" })).toBeNull();
 });
 
 test("a clinic without a row of its own shows the practice's", () => {
@@ -145,6 +156,46 @@ test("online payments go from one processor to another after a question", async 
       TurnOffOnlinePayments: [{ ProgramNum: 7002, ClinicNum: 0 }],
     }),
   );
+});
+
+test("what is for all clinics is changed by those who see all clinics", async () => {
+  const clinic = madeClinics[0]?.ClinicNum ?? 0;
+  const { last } = openAt("/setup/cards", {
+    has: all,
+    clinics: { Enabled: true, IsRestricted: true, ClinicNums: [clinic] },
+    lists: { Clinics: madeClinics, Prefs: [{ PrefName: "EasyNoClinics", ValueString: "0" }] },
+  });
+  const enabled = await screen.findByRole("switch", { name: /^Enabled \(affects all clinics\)/ });
+  for (const one of [enabled, screen.getByRole("switch", { name: /^Use the sandbox/ })]) {
+    const was = one.getAttribute("aria-checked");
+    fireEvent.click(one);
+    expect(one.getAttribute("aria-checked")).toBe(was);
+  }
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getAllByText(/Only users without clinic restrictions can change it/)).toHaveLength(2);
+  // What is the clinic's own is open, and so is the turning on of one that is off.
+  fireEvent.click(screen.getByRole("switch", { name: "Print receipts by default" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(last("POST /api/v1/programs/Save")?.body).toEqual({
+      ProgramNum: 7001,
+      Properties: [{ PropertyDesc: "GlobalPaymentsV2PrintReceipt", ClinicNum: clinic, Value: "1" }],
+    }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "PaySimple" }));
+  await screen.findByRole("heading", { name: "PaySimple Setup" });
+  for (const name of [/^Enabled \(affects/, /^Check ACH payment statuses/]) {
+    const one = await screen.findByRole("switch", { name });
+    const was = one.getAttribute("aria-checked");
+    fireEvent.click(one);
+    await waitFor(() => expect(one.getAttribute("aria-checked")).not.toBe(was));
+  }
+});
+
+test("a clinic that still has PayConnect's first version gets the second", () => {
+  const of = whole(plain("Program Version", "1"), plain("Program Version", "2", 1), plain("Program Version", "1", 2));
+  const rows = writtenTo(of, processor("PayConnect"), [0, 1]);
+  expect(rows).toEqual([{ PropertyDesc: "Program Version", ClinicNum: 0, Value: "2" }]);
 });
 
 test("a terminal is tried, and those of the processor are fetched", async () => {

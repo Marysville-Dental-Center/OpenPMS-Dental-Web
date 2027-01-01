@@ -35,6 +35,7 @@ import {
   processors,
   storedOf,
   type Whole,
+  writtenTo,
 } from "./processors";
 import { Terminals } from "./Terminals";
 
@@ -145,6 +146,10 @@ function Settings({
   const ask = useAsk();
   const hasClinics = !isPrefOn(lists.Prefs, "EasyNoClinics");
   const own = useClinics(lists);
+  const ofAll =
+    hasClinics && own?.isRestricted
+      ? "It is for all clinics. Only users without clinic restrictions can change it."
+      : undefined;
   // The practice's own settings are for those who aren't limited to some clinics.
   const clinics = [
     ...(hasClinics && own?.isRestricted ? [] : [{ clinic: 0, name: hasClinics ? "Practice" : "" }]),
@@ -163,6 +168,14 @@ function Settings({
   const count = Properties.length + Secrets.length + (isNowOn === program.Enabled ? 0 : 1);
   useUnsaved(count > 0);
   const secrets = missing("ManageHighSecurityProgProperties");
+  const fields = processor.fields.filter(({ isWithClinics }) => hasClinics || !isWithClinics);
+  /** Why somebody can't change it. */
+  const whyNot = ({ kind, isLikeKey, isOfPractice, isForAnybody }: Field): string | undefined =>
+    (kind === "secret" || isLikeKey) && secrets.needs
+      ? "You need the permission to manage high security program properties."
+      : isOfPractice && !isForAnybody
+        ? ofAll
+        : undefined;
   const put = (field: Field, value: string | null) => {
     const { [keyOf(field, clinic)]: _, ...others } = draft;
     setDraft(value === null ? others : { ...others, [keyOf(field, clinic)]: value });
@@ -231,13 +244,18 @@ function Settings({
     }
     const TurnOffOnlinePayments = await othersOnline();
     if (!TurnOffOnlinePayments) return;
+    const written = writtenTo(
+      whole,
+      processor,
+      clinics.map((one) => one.clinic),
+    );
     const sent = await save(
       {
         Body: {
           ProgramNum: program.ProgramNum,
           ...(TurnOffOnlinePayments.length > 0 && { TurnOffOnlinePayments }),
           ...(isNowOn !== program.Enabled && { Enabled: isNowOn }),
-          ...(Properties.length > 0 && { Properties: [...Properties] }),
+          ...(Properties.length + written.length > 0 && { Properties: [...Properties, ...written] }),
           ...(Secrets.length > 0 && { Secrets: [...Secrets] }),
         },
       },
@@ -314,17 +332,19 @@ function Settings({
             <SwitchField
               label={hasClinics ? "Enabled (affects all clinics)" : "Enabled"}
               checked={isNowOn}
+              // Turning it on is for anybody, turning it off for all clinics isn't.
+              why={program.Enabled ? ofAll : undefined}
               onChange={(next) => void turnOn(next)}
             />
           </div>
-          {processor.fields.map((field) => (
+          {fields.map((field) => (
             <Setting
               key={field.name}
               field={field}
               typed={draft[keyOf(field, clinic)]}
               stored={storedOf(whole, field, clinic)}
               lists={lists}
-              secretsNeed={secrets.needs ? "You need the permission to manage high security program properties." : ""}
+              why={whyNot(field)}
               isOfAll={hasClinics && field.isOfPractice === true}
               onChange={(value) => put(field, value)}
             />
@@ -367,7 +387,7 @@ function Setting({
   typed,
   stored,
   lists,
-  secretsNeed,
+  why,
   isOfAll,
   onChange,
 }: {
@@ -375,14 +395,16 @@ function Setting({
   typed: string | undefined;
   stored: string;
   lists: Given;
-  secretsNeed: string;
+  /** Why it can't be changed. */
+  why: string | undefined;
   isOfAll: boolean;
   /** `null`: as it is stored. */
   onChange: (value: string | null) => void;
 }) {
   const value = typed ?? stored;
   const isChanged = typed !== undefined && (field.kind === "secret" || typed.trim() !== stored);
-  const hint = [field.hint, isOfAll ? "For all clinics" : ""].filter(Boolean).join(". ") || undefined;
+  const hint =
+    [field.noteOf?.(value), field.hint, isOfAll ? "For all clinics" : ""].filter(Boolean).join(". ") || undefined;
   return <div className={`${look.setting} ${isChanged ? look.changed : ""}`}>{control()}</div>;
 
   function control() {
@@ -390,21 +412,31 @@ function Setting({
       case "switch": {
         const now = value === "" ? (field.isOnWithout ?? false) : value !== "0";
         return (
-          <SwitchField label={field.text} hint={hint} checked={now} onChange={(next) => onChange(next ? "1" : "0")} />
+          <SwitchField
+            label={field.text}
+            hint={hint}
+            why={why}
+            checked={now}
+            onChange={(next) => onChange(next ? "1" : "0")}
+          />
         );
       }
       case "secret":
-        return <Secret {...{ field, typed, stored, hint, secretsNeed, onChange }} />;
-      case "choice":
+        return <Secret {...{ field, typed, stored, hint, why, onChange }} />;
+      case "choice": {
+        const first = field.mustBeChosen ? null : (field.choices[0]?.[0] ?? null);
+        const shown = field.choices.some(([one]) => one === value) ? value : first;
         return (
           <ChoiceField
             label={field.text}
             hint={hint}
-            value={field.choices.some(([one]) => one === value) ? value : (field.choices[0]?.[0] ?? null)}
+            value={shown}
+            none="None"
             choices={field.choices.map(([one, text]) => ({ value: one, text }))}
             onChange={onChange}
           />
         );
+      }
       case "payType":
         return (
           <ChoiceField
@@ -427,7 +459,8 @@ function Setting({
             choices={[
               { value: 0, text: "None" },
               ...lists.PatFieldDefs.filter(
-                ({ IsHidden, PatFieldDefNum }) => !IsHidden || PatFieldDefNum === Number(value),
+                ({ IsHidden, FieldType, PatFieldDefNum }) =>
+                  (!IsHidden && FieldType === field.type) || PatFieldDefNum === Number(value),
               ).map(({ PatFieldDefNum, FieldName }) => ({ value: PatFieldDefNum, text: FieldName })),
             ]}
             onChange={(next) => onChange(String(next))}
@@ -446,14 +479,14 @@ function Secret({
   typed,
   stored,
   hint,
-  secretsNeed,
+  why,
   onChange,
 }: {
   field: Field;
   typed: string | undefined;
   stored: string;
   hint: string | undefined;
-  secretsNeed: string;
+  why: string | undefined;
   onChange: (value: string | null) => void;
 }) {
   const state =
@@ -466,14 +499,14 @@ function Secret({
     <>
       <TextField
         label={field.text}
-        hint={[state, hint, secretsNeed].filter(Boolean).join(" ")}
+        hint={[state, hint, why].filter(Boolean).join(" ")}
         type="password"
         letters={24}
-        readOnly={secretsNeed !== ""}
+        readOnly={why !== undefined}
         value={typed ?? ""}
         onChange={(next) => onChange(next || null)}
       />
-      {stored && typed === undefined && !secretsNeed && (
+      {stored && typed === undefined && !why && (
         // Below its field, not beside it: as a part of the field it would take the place of the words.
         <span>
           <Button kind="link" onPress={() => onChange("")}>{`Take away the ${field.text}`}</Button>
