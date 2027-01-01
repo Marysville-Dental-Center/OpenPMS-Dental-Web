@@ -12,6 +12,20 @@ import { closeChart, openChart, PatNum, TestServer } from "../testServer";
 giveSizes();
 
 const said = "Crown on tooth 30 in two weeks. Call Ben about the payment. Send her to Dr. Model.";
+/** What the line of the appointment opens it with. Its own fields and its Save are tested in modules/appointments. */
+const opened = vi.hoisted(() => ({ with: null as null | { onMade?: () => void } }));
+vi.mock("../../../app/panels", async (original) => {
+  const all = await original<typeof import("../../../app/panels")>();
+  const useOpenPanel: typeof all.useOpenPanel = () => {
+    const open = all.useOpenPanel();
+    return async (id, inputs, how) => {
+      if (id !== "appointment") return open(id, inputs, how);
+      opened.with = inputs as typeof opened.with;
+      return true;
+    };
+  };
+  return { ...all, useOpenPanel };
+});
 /** In its place: a list that is written out already. */
 vi.mock("../../../app/dictation/DictationPanel", () => ({
   DictationPanel: ({ place, list, onClose }: DictationProps) => {
@@ -60,6 +74,7 @@ beforeEach(() => {
     step("Appointment", "Crown on 30", "Crown on tooth 30", {
       ProcCodes: [makeLists().code(codes.crown)?.ProcCode],
       When: "in two weeks",
+      ProvNum: 1,
     }),
     step("Task", "Call Ben about the payment", "Call Ben about the payment"),
     step("Referral", "Implant on 30", "Send her to Dr. Model.", { ProvNum: 2, When: "next week" }),
@@ -100,11 +115,14 @@ test("each line opens what it is about, nothing is made by itself, and its words
   appointment.getByText(/^With #30 /);
   await expectNoAxeFaults();
   await click(appointment.getByRole("button", { name: "New Planned Appointment..." }));
-  await waitFor(() => expect(server.asked.some(({ path }) => path === "/appointments/NewEdit")).toBe(true));
+  expect(opened.with).toMatchObject({
+    ...{ PatNum, IsPlanned: true, ProcNums: [12], ProvNum: 1, Note: "Crown on 30\nWhen: in two weeks" },
+  });
   expect(server.saves.map(({ path }) => path)).toEqual(["/speech/jobs/77/Drafts"]);
-  await click(screen.getAllByRole("button", { name: "Close" }).at(-1) as HTMLElement);
-  const box = (await waitFor(() => panel().getAllByRole("checkbox", { name: "It is done" })))[0] as HTMLElement;
-  await click(box);
+  const ticks = () => panel().getAllByRole("checkbox", { name: "It is done" }) as HTMLInputElement[];
+  await act(async () => opened.with?.onMade?.());
+  // Its own Save has made it, so its line is done.
+  await waitFor(() => expect(ticks().map((one) => one.checked)).toEqual([true, false, false]));
   await click(panel().getByRole("button", { name: "Done" }));
   const question = within(await screen.findByRole("dialog"));
   question.getByText(/^2 steps are not done\./);

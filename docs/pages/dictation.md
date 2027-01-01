@@ -112,12 +112,12 @@ when it is to be, and what to look at: a code or a provider that isn't the pract
 
 | Line | What opens | With |
 |---|---|---|
-| Appointment | A new planned appointment | The planned procedures that have the codes, are on the teeth or in the quadrant that were said, and are on no appointment. Its note is copied by hand |
+| Appointment | A new planned appointment | The planned procedures that have the codes, are on the teeth or in the quadrant that were said, and are on no appointment. In its fields stand the provider, what to do as its note, and when in the words said |
 | Task | A new task of the patient | The text, and when in the words said |
 | Referral | The patient's referrals, a new one to somebody | The note, the provider, and whom: only one whose name was said for sure, else a person chooses |
 | Prescription | Nothing | "Prescriptions are not dictated: use New Rx." One that the draft left out is listed too |
 
-A task or a referral that was saved marks its line as done; a person can mark each. **Done** says how many aren't, then the text and the recording are deleted.
+What was saved marks its line as done; a person can mark each, as what was made elsewhere. **Done** says how many aren't, then the text and the recording are deleted.
 
 ## What waits
 

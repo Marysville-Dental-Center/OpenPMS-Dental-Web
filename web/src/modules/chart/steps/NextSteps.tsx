@@ -101,25 +101,17 @@ function Lines({ job, PatNum, patient, lists, rows, onClose }: Given & { lists: 
     const how = { comesBack: true } as const;
     const onMade = () => mark(step.key, true);
     const Note = noteOf(step, saidOn);
+    const Prov = step.ProvNum ? { ProvNum: step.ProvNum } : {};
     if (step.kind === "Appointment") {
       const ProcNums = proceduresFor(step, transcript, rows, numbering).map((one) => one.ObjectNum);
-      return void openPanel("appointment", { PatNum, IsPlanned: true, ProcNums }, how);
+      return void openPanel("appointment", { PatNum, IsPlanned: true, ProcNums, Note, ...Prov, onMade }, how);
     }
     if (step.kind === "Task") return void openPanel("task", { PatNum, Descript: Note, onMade }, how);
     const heard = step.quotes.map(({ at, length }) => transcript.slice(at, at + length)).join(" ");
     const ReferralNum = referralSaid(`${step.text} ${heard}`, lists.referrals);
-    const start = { ReferralNum, Note, ...(step.ProvNum && { ProvNum: step.ProvNum }) };
+    const start = { ReferralNum, Note, ...Prov };
     void openPanel("referrals-patient", { PatNum, start, onMade }, how);
   };
-  const copy = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      tell({ kind: "done", text: "Copied." });
-    } catch {
-      tell({ kind: "danger", text: "The text could not be copied. Select it, and copy it with the keyboard." });
-    }
-  };
-
   /** Its words have served: they and the recording are deleted. */
   const finish = async () => {
     const isSure =
@@ -175,7 +167,8 @@ function Lines({ job, PatNum, patient, lists, rows, onClose }: Given & { lists: 
             const heard = step.quotes.map(({ at, length }) => transcript.slice(at, at + length)).filter(Boolean);
             const marks = [
               ...step.marks,
-              ...(step.kind === "Appointment" ? countsOf(step.CodeNums, found, lists) : []),
+              // Once it is made its procedures are on an appointment.
+              ...(step.kind === "Appointment" && !isDone ? countsOf(step.CodeNums, found, lists) : []),
               ...(saidOn && step.when ? [`Dictated on ${shortDate(saidOn)}: when it is to be counts from then.`] : []),
             ];
             const { name, open } = names[step.kind];
@@ -221,9 +214,6 @@ function Lines({ job, PatNum, patient, lists, rows, onClose }: Given & { lists: 
                     <Button kind={isDone ? "plain" : "primary"} onPress={() => show(step)}>
                       {`${open}...`}
                     </Button>
-                    {step.kind === "Appointment" && (
-                      <Button onPress={() => void copy(noteOf(step, saidOn))}>Copy for Its Note</Button>
-                    )}
                     <CheckField label="It is done" checked={isDone} onChange={(is) => mark(step.key, is)} />
                   </div>
                 )}
