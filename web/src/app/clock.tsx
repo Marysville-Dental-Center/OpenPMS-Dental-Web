@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The practice's time. The API writes each time with the practice's offset, so day and time stand in the text; only "now" needs the zone.
-import { createContext, type ReactNode, use, useCallback, useEffect, useMemo, useState } from "react";
+import { createContext, type ReactNode, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Day, Today } from "../ui/dates";
 import { Failed, Loading } from "../ui/States";
 import { useApi } from "./data";
@@ -112,7 +112,10 @@ export function PracticeTime({ children }: { children: ReactNode }) {
   const zone = lastZone;
   // By this computer's zone "today" could be another day, and a page would ask for that one.
   // The copy of the schedule is for the time when the server is away, and has its own day and time.
-  if (zone === undefined && location.pathname === "/offline" && !isPending) return children;
+  // Once it is open it stays so: what stands in it may ask the same again, and would be taken away with each question.
+  const isAway = useRef(false);
+  if (!isPending) isAway.current = error !== null;
+  if (zone === undefined && location.pathname === "/offline" && (!isPending || isAway.current)) return children;
   if (zone === undefined) {
     if (!data && !error) return <Loading />;
     const trouble = error ? troubleOf(error) : null;
