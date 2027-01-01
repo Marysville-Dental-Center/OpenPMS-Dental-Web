@@ -94,6 +94,9 @@ copies their group to the other members and names them in `MembersChanged`.
 
 `startPatient` makes the patient with the status Deleted; the window shows Patient. Save finishes it with `IsNew`, and the new patient is the selected one. However it
 closes without a save, by Cancel, Esc or another page, `cancelNewPatient` takes it back. Choosing another clinic offers the usual billing type of that clinic.
+Somebody new begins in the clinic one works in. Who is kept to clinics chooses among those; the clinic that the patient has stays in the list.
+Without `PatientEdit` the page and the window name that permission and ask for nothing. A patient who is deleted, or whom nobody knows, can't be edited: "Selected patient has been deleted by another workstation."
+
 
 ## Add family
 

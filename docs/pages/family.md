@@ -18,7 +18,7 @@ Where the web app does something else, the text says what the web app does; "que
 | No answer | "The patient cannot be shown now.", the reason, "Open PMS keeps trying. The patient shows here as soon as there is an answer." Tries again by itself | CF.Reads |
 | 404, or the patient has the status Deleted | "Selected patient has been deleted by another workstation." The patient leaves the recent list; nobody is selected | CF.Reads `PatientIsGone` |
 | 403 `patient_archived` (archived patient, no `ArchivedPatientSelect`) | Nobody is selected; the message names the missing permission (question 11) | CF.Reads |
-| Without `FamilyModule` | The module doesn't open; the refusal names the permission | `FormOpenDental.cs` `IsModuleAuthorized` |
+| Without `FamilyModule` | The module doesn't open; the refusal names the permission. Nothing of the patient is asked for | `FormOpenDental.cs` `IsModuleAuthorized` |
 | An HL7 interface whose `ShowDemographics` is `Hide`, or eClinicalWorks in tight mode | A different, reduced module: only the patient's fee schedule (question 2) | `User Controls/ContrFamilyEcw.cs` |
 | Popups of the patient | Come with the same answer (`PopUps`); `popups` shows them | CF 695 |
 
@@ -299,7 +299,7 @@ The three answers about the head of another super family:
 | Edit Patient Field Checkbox | One box | On: "1". Off: the value is deleted |
 | Edit Patient Field Pick List | List in `ItemOrder`, without hidden items, but with the patient's own; "Clear" | Leaving a hidden value, by choosing another one **or by Clear**: "You will not be able to revert this change because the previous value is hidden.  Continue?" OK/Cancel |
 | Payor Types | "This shows the history of the patient's payor types and the date ranges that each were used." Columns Date Start 70, Date End 70 (the next one's start; the last: "Current"), SOP Code 70, Description 250, Note 100. Button Add; double click edits | |
-| Edit Payor Type | Payor Type ("code - description"), Start Date, Note; Save, Delete | "Please fix data entry errors first.", "Please enter a date.", "Please select an Sop Code.", "There is already a payor type with the selected start date.  Either change the date of this payor type or edit the existing payor type with this date.", "Delete entry?" |
+| Edit Payor Type | Payor Type ("code - description"), Start Date, Note; Save, Delete | "Please fix data entry errors first.", "Please enter a date.", "Please select an Sop Code.", "There is already a payor type with the selected start date.  Either change the date of this payor type or edit the existing payor type with this date.", "Delete entry?". What a colleague changed meanwhile is taken over, what one types stays, and one saves again |
 | Select Family Member | The family's names; "Other" goes to `patient-select`; OK | "Please select a patient first." Opened from `patient-edit`, `insurance-plan` and the guardians in `family-changes`, never from Family itself |
 
 ## 3. What it saves

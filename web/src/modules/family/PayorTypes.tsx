@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The history of the patient's payor types, and the panel in which one is added or changed.
 import { useCallback, useMemo, useState } from "react";
+import { ApiError } from "../../api/client";
 import type { Schemas } from "../../api/types";
 import { useApi } from "../../app/data";
+import { type Stored, useForm } from "../../app/form";
 import { useSidePanel } from "../../app/panel";
 import { troubleOf } from "../../app/problems";
 import { type Screen, useSave } from "../../app/saving";
@@ -22,7 +24,7 @@ import type { CardActions } from "./card-actions";
 import type { OnScreen } from "./data";
 import styles from "./Family.module.css";
 import type { Lists } from "./lists";
-import { checkPayorType, type PayorTypeDraft, type PayorTypeRow, payorTypeRows } from "./payor-types";
+import { checkPayorType, type PayorTypeRow, payorTypeRows } from "./payor-types";
 
 type PayorType = Schemas["PayorType"];
 
@@ -50,62 +52,76 @@ interface Given {
   onScreen: OnScreen;
 }
 
+interface Kept {
+  DateStart: Day | null;
+  SopCode: string;
+  Note: string;
+}
+const storedOf = ({ DateStart, SopCode, Note }: PayorType, etag: string | null | undefined): Stored<Kept> => ({
+  fields: { DateStart: DateStart ?? null, SopCode: SopCode ?? "", Note: Note ?? "" },
+  etag: etag ?? undefined,
+});
+
 /** One that is there, with the version that was read; or a new one. */
 function Form({
   PatNum,
   lists,
   onScreen,
   others,
-  now,
-  etag,
+  PayorTypeNum,
+  stored,
+  readAgain,
   onClose,
-}: Given & { others: readonly PayorType[]; now?: PayorType; etag?: string | null; onClose: () => void }) {
+}: Given & {
+  others: readonly PayorType[];
+  PayorTypeNum?: number;
+  stored: Stored<Kept>;
+  readAgain: () => Promise<Stored<Kept> | null | undefined>;
+  onClose: () => void;
+}) {
   const today = useToday();
   const ask = useAsk();
   const create = useSave("createPayorType");
   const update = useSave("updatePayorType");
   const remove = useSave("deletePayorType");
-  const [before] = useState<PayorTypeDraft>(() => ({
-    ...(now?.PayorTypeNum && { PayorTypeNum: now.PayorTypeNum }),
-    start: shortDate(now ? now.DateStart : today),
-    SopCode: now?.SopCode ?? "",
-    Note: now?.Note ?? "",
-  }));
-  const [draft, setDraft] = useState(before);
-  const [day, setDay] = useState<Day | null>(now ? (now.DateStart ?? null) : today);
-  const [fault, setFault] = useState<string | null>(null);
-  const change = (changes: Partial<PayorTypeDraft>) => {
-    setFault(null);
-    setDraft((one) => ({ ...one, ...changes }));
-  };
-  const list = listOf(PatNum);
-  const options = { etag, screens: [onScreen.screen, list] as readonly Screen[] };
-  const tellFault = (error: unknown) => {
-    const { title, text } = troubleOf(error);
-    setFault([title, text].filter(Boolean).join(". "));
-  };
-  const { PayorTypeNum } = before;
+  /** What is no date yet is no empty one either. */
+  const [isNoDate, setNoDate] = useState(false);
+  const optionsOf = (etag: string | undefined) => ({
+    etag,
+    screens: [onScreen.screen, listOf(PatNum)] as readonly Screen[],
+  });
+  const { mine, trouble, say, isUnsaved, isSaving, ...form } = useForm<Kept>({
+    stored,
+    isNew: PayorTypeNum === undefined,
+    check: () => ({}),
+    send: async ({ DateStart, ...mine }, _, etag) => {
+      if (!DateStart) return null;
+      const Body = { ...mine, DateStart };
+      return PayorTypeNum === undefined
+        ? await create.save({ Body: { PatNum, ...Body } }, optionsOf(etag))
+        : await update.save({ Path: { PayorTypeNum }, Body }, optionsOf(etag));
+    },
+    readAgain,
+  });
   const save = async () => {
-    const checked = checkPayorType(draft, others, today);
+    const { DateStart, SopCode, Note } = mine;
+    const draft = { start: isNoDate ? "?" : shortDate(DateStart), SopCode, Note };
+    const checked = checkPayorType({ ...draft, ...(PayorTypeNum && { PayorTypeNum }) }, others, today);
     if ("fault" in checked) {
-      setFault(checked.fault);
+      say(checked.fault);
       return false;
     }
-    const saved =
-      PayorTypeNum === undefined
-        ? await create.save({ Body: { PatNum, ...checked.body } }, options)
-        : await update.save({ Path: { PayorTypeNum }, Body: checked.body }, options);
-    if (saved.ok) onClose();
-    else tellFault(saved.error);
-    return saved.ok;
+    const isSaved = await form.save();
+    if (isSaved) onClose();
+    return isSaved;
   };
   const deleteIt = async () => {
     if (PayorTypeNum === undefined) return;
     const question = { title: "Delete entry?", text: "The history then goes on without it.", yes: "Delete" };
     if (!(await ask({ ...question, isDanger: true }))) return;
-    const gone = await remove.save({ Path: { PayorTypeNum } }, options);
-    if (gone.ok) onClose();
-    else tellFault(gone.error);
+    const remover = (_: Partial<Kept>, etag: string | undefined) =>
+      remove.save({ Path: { PayorTypeNum } }, optionsOf(etag));
+    if (await form.sendWith(remover, { isAnyway: true })) onClose();
   };
   const sops = lists.all("Sops").map(({ SopCode, Description }) => ({
     value: SopCode,
@@ -116,9 +132,9 @@ function Form({
       title={PayorTypeNum === undefined ? "Add payor type" : "Edit payor type"}
       onClose={onClose}
       onSave={save}
-      isSaving={create.isSaving || update.isSaving || remove.isSaving}
-      isUnsaved={JSON.stringify(draft) !== JSON.stringify(before)}
-      message={fault && <Bar kind="danger">{fault}</Bar>}
+      isSaving={isSaving}
+      isUnsaved={isUnsaved || isNoDate}
+      message={trouble && <Bar kind="danger">{trouble}</Bar>}
       buttons={
         PayorTypeNum !== undefined && (
           <Button kind="danger" icon="delete" onPress={() => void deleteIt()}>
@@ -130,33 +146,43 @@ function Form({
       <Fields>
         <ChoiceField
           label="Payor Type"
-          value={draft.SopCode}
-          onChange={(SopCode) => change({ SopCode })}
+          value={mine.SopCode}
+          onChange={(SopCode) => form.set({ SopCode })}
           choices={sops}
-          none={draft.SopCode}
+          none={mine.SopCode}
           required
         />
         <DateField
           label="Start Date"
-          value={day}
-          onChange={(value, wrong) => {
-            setDay(value);
-            // What is no date yet is no empty one either.
-            change({ start: wrong === null ? shortDate(value) : "?" });
+          value={mine.DateStart}
+          onChange={(DateStart, wrong) => {
+            form.set({ DateStart });
+            setNoDate(wrong !== null);
           }}
           required
         />
-        <NoteField label="Note" value={draft.Note} onChange={(Note) => change({ Note })} />
+        <NoteField label="Note" value={mine.Note} onChange={(Note) => form.set({ Note })} />
       </Fields>
     </Panel>
   );
+}
+
+/** It begins today. */
+function Add(given: Given & { others: readonly PayorType[]; onClose: () => void }) {
+  const stored = { fields: { DateStart: useToday(), SopCode: "", Note: "" }, etag: undefined };
+  return <Form {...given} stored={stored} readAgain={async () => undefined} />;
 }
 
 /** Reads the one to be changed anew, for its newest version. */
 function Edit(given: Given & { others: readonly PayorType[]; PayorTypeNum: number; onClose: () => void }) {
   const { PayorTypeNum, onClose } = given;
   const read = useApi("getPayorType", { Path: { PayorTypeNum } }, { old });
-  if (read.data) return <Form key={read.data.etag ?? ""} {...given} now={read.data.data} etag={read.data.etag} />;
+  const readAgain = async () => {
+    const { data, error } = await read.refetch();
+    if (error instanceof ApiError && error.status === 404) return null;
+    return error || !data ? undefined : storedOf(data.data, data.etag);
+  };
+  if (read.data) return <Form {...given} stored={storedOf(read.data.data, read.data.etag)} readAgain={readAgain} />;
   return (
     <Panel title="Edit payor type" onClose={onClose}>
       {read.isError ? (
@@ -191,7 +217,7 @@ export function PayorTypes({ actions, ...given }: Given & { actions: CardActions
     [open, close, PatNum, lists, given.onScreen, others],
   );
   const add = () =>
-    void open(<Form {...given} others={others ?? []} onClose={close} />, { name: `new payor type of ${PatNum}` });
+    void open(<Add {...given} others={others ?? []} onClose={close} />, { name: `new payor type of ${PatNum}` });
   return (
     <Card
       title="Payor types"

@@ -386,6 +386,44 @@ test("a payor type opens by double click, and is deleted only after a question, 
   expect(deleted()[0]?.headers.get("If-Match")).toBe('"one"');
 });
 
+test("a colleague's change of a payor type leaves what one types, and nothing of theirs is written over unseen", async () => {
+  const row = (Note: string) => ({ PayorTypeNum: 1, PatNum: 912, DateStart: "2019-04-02", SopCode: "EX002", Note });
+  let now = row("");
+  let etag = '"one"';
+  const answer = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ETag: etag } });
+  const puts = () => asked.filter(({ name }) => name === "PUT /api/v1/payortypes/1");
+  others["GET /api/v1/payortypes"] = (say) => say(200, { Items: [now] });
+  others["GET /api/v1/payortypes/1"] = () => answer(200, now);
+  others["PUT /api/v1/payortypes/1"] = () => {
+    if (puts().at(-1)?.headers.get("If-Match") === etag) return answer(200, now);
+    const title = "It changed since you read it";
+    return answer(412, { ...problem(412, "precondition_failed"), type: "/problems/precondition-failed", title });
+  };
+  open("/patients/912/family");
+  const list = await card("Payor types");
+  fireEvent.doubleClick(await within(list).findByText("Self-pay"));
+  const note = await screen.findByRole("textbox", { name: "Note" });
+  const panel = screen.getByRole("complementary", { name: "Edit payor type" });
+  fireEvent.change(note, { target: { value: "Mine" } });
+  now = { ...row(""), DateStart: "2019-05-01" };
+  etag = '"two"';
+  Stream.last?.say("change", { EventNum: 9, Type: "payortype.updated", PatNum: 912, Objects: [], Data: {} });
+  await pause();
+  const typed = () => (within(panel).getByRole("textbox", { name: "Note" }) as HTMLTextAreaElement).value;
+  expect(typed()).toBe("Mine");
+  const save = () => fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
+  save();
+  expect(await within(panel).findByText(/Someone else changed this just now/)).toBeTruthy();
+  expect(typed()).toBe("Mine");
+  save();
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Edit payor type" })).toBeNull());
+  expect(puts().map(({ body }) => body)).toEqual([
+    { DateStart: "2019-04-02", SopCode: "EX002", Note: "Mine" },
+    { DateStart: "2019-05-01", SopCode: "EX002", Note: "Mine" },
+  ]);
+});
+
 test("insurance that can't be read leaves the rest of the page as it is, and Retry reads it", async () => {
   let isAway = true;
   const item = {
