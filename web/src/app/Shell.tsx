@@ -17,6 +17,7 @@ import { ClinicMenu } from "./clinicHere";
 import { useCounts } from "./counts";
 import { Dictations } from "./Dictations";
 import { takeChange, takePosition } from "./data";
+import { useDensity } from "./density";
 import { NewMenu, PersonMenu } from "./HeaderMenus";
 import { tellHearers } from "./hear";
 import { KeysPanel } from "./KeysPanel";
@@ -37,12 +38,13 @@ import {
   openingOf,
   placeAt,
 } from "./places";
+import { RoomProvider, room, useMeasuredRoom } from "./room";
 import { Search } from "./Search";
 import { loadSelectPatient, SelectPatient } from "./SelectPatient";
 import styles from "./Shell.module.css";
 import { useSession } from "./session";
 import { useBelowTitle } from "./useBelowTitle";
-import { narrow, upright, useMedia } from "./useMedia";
+import { narrow, phone, upright, useMedia } from "./useMedia";
 import { useScroll } from "./useScroll";
 import { useShownWhose } from "./whose";
 
@@ -214,6 +216,9 @@ export function Shell() {
   const { isConnected, isEnding, version, stay } = useLive();
   const isNarrow = useMedia(narrow);
   const isUpright = useMedia(upright);
+  const isPhone = useMedia(phone);
+  const top = useRef<HTMLElement>(null);
+  const space = useMeasuredRoom(top, isPhone ? room.least : isNarrow ? room.little : room.whole, useDensity());
   const isScrolled = useIsScrolled(main, path);
   const whose = useShownWhose();
   const inAddress = /^\/patients\/(\d+)(\/|$)/.exec(path)?.[1];
@@ -286,30 +291,32 @@ export function Shell() {
       <a href="#page" className={styles.skip}>
         Skip to the page
       </a>
-      <header className={styles.top}>
-        <Link to="/" className={styles.brand} aria-label="Open PMS">
-          <Tooth />
-          <span className={styles.brandName}>Open PMS</span>
-        </Link>
-        {!isUpright && <Ways now={now} addressOf={addressOf} onGo={go} few={isNarrow ? 3 : undefined} />}
-        <Search ref={search} />
-        <NewMenu isNarrow={isNarrow} />
-        <div className={styles.side}>
-          <ClinicMenu />
-          <Dictations />
-          <Bell />
-          <Link
-            to="/setup"
-            className={styles.part}
-            aria-label="Setup"
-            title="Setup"
-            aria-current={/^\/(setup|lists|tools)(\/|$)/.test(path) ? "page" : undefined}
-          >
-            <Icon name="settings" />
+      <RoomProvider value={space}>
+        <header ref={top} className={styles.top} data-room={space}>
+          <Link to="/" className={styles.brand} aria-label="Open PMS">
+            <Tooth />
+            <span className={styles.brandName}>Open PMS</span>
           </Link>
-          <PersonMenu onHelp={help} />
-        </div>
-      </header>
+          {!isUpright && <Ways now={now} addressOf={addressOf} onGo={go} few={space >= room.little ? 3 : undefined} />}
+          <Search ref={search} />
+          <NewMenu isNarrow={space >= room.little} />
+          <div className={styles.side}>
+            <ClinicMenu />
+            <Dictations />
+            <Bell />
+            <Link
+              to="/setup"
+              className={styles.part}
+              aria-label="Setup"
+              title="Setup"
+              aria-current={/^\/(setup|lists|tools)(\/|$)/.test(path) ? "page" : undefined}
+            >
+              <Icon name="settings" />
+            </Link>
+            <PersonMenu onHelp={help} />
+          </div>
+        </header>
+      </RoomProvider>
       {isUpright && <Ways now={now} addressOf={addressOf} onGo={go} />}
       {ofPatient && (
         <PatientHeader

@@ -45,7 +45,7 @@ can still easily find things and low learning curve."* ("od" is Open Dental.)
 
 | Part | What |
 |---|---|
-| **Header** | **Appointments, Patients, Tasks, Billing, Reports, CRM**, the search, **New** (an appointment, a payment, a task, a note for the selected patient), alerts, the gear with **Setup, Lists and Tools**, and the person's letters: clock in and out, **Manage**, settings, switch user, help, log off. Where there is little room some of it is behind **More**; on a tablet held upright the six stand at the foot |
+| **Header** | **Appointments, Patients, Tasks, Billing, Reports, CRM**, the search, **New** (an appointment, a payment, a task, a note for the selected patient), alerts, the gear with **Setup, Lists and Tools**, and the person's letters: clock in and out, **Manage**, settings, switch user, help, log off. Where there is little room it gives way in this order: the program's name, the words of **Dictations** and the end of a clinic's long name; the word **New**, and the later ways go behind **More**; then the clinic and the dictations go into the person's menu. It is measured, so it holds for any clinic's name (`app/room.ts`). On a tablet held upright the six stand at the foot |
 | **The patient's header** | On each page of a patient: name, age, birth date, phone, number, status (picture, allergies and popups to come), **Call, Message, Add note, Schedule**, and the seven tabs **Overview, Family, Account, Treatment Plan, Chart, Imaging, Forms**: the old modules with their names and in their order. It is one line in Chart and Imaging and when the page is scrolled |
 | **Another patient** | The arrow beside the name, or `Ctrl+P` anywhere. On pages that aren't a patient's the selected one stands below **Patients** in the header, one click away |
 | **Page** | One module or record. Its own toolbar stands where the Windows app has it, with the same names |
@@ -62,7 +62,7 @@ Only a list with many columns scrolls sideways, and only in itself. `npm run loo
 
 ### The clinic one works in
 
-With clinics the header has the clinic one works in, and the way to another (on a phone the person's menu has both): one's own, and **Headquarters** for who isn't kept to some. One begins where the practice wants it
+With clinics the header has the clinic one works in, and the way to another (without room for it the person's menu has both): one's own, and **Headquarters** for who isn't kept to some. One begins where the practice wants it
 (`ClinicTrackLast`): where one was last; or where somebody was last in this browser, else in the clinic of the computer; or in one's own clinic. The views of the appointment book, one's tasks
 and somebody new follow it. `useClinicHere()` of `app/clinicHere.tsx` is the only place that says which it is; 0 is the headquarters, and what a practice without clinics has. As money is booked
 by it, it is never guessed: until it is known it is `undefined`, nothing begins that goes by it, and when it can't be read the header says so, with **Retry**.

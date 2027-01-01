@@ -6,9 +6,9 @@ import { MenuButton, type MenuEntries } from "../ui/Menu";
 import { clinicsOf } from "./clinics";
 import { useApi } from "./data";
 import { prefOf, useLists } from "./lists";
+import { room, useRoom } from "./room";
 import { useSave } from "./saving";
 import { useSession } from "./session";
-import { phone, useMedia } from "./useMedia";
 
 interface Here {
   /** `undefined` until it is known. */
@@ -139,23 +139,25 @@ function useClinicEntries(): { name: string; entries: MenuEntries } {
   };
 }
 
-/** So many letters of a long name stand in the header; the button's label and the menu have all of it. */
-const most = 18;
+/** So many letters of a long name stand in the header, and so many with less room; the button's label and the menu have all of it. */
+const most = { whole: 18, less: 12 };
 
-/** In the header. On a phone there is no room for it: it stands in the person's menu then. */
+/** In the header. Without room for it, it stands in the person's menu. */
 export function ClinicMenu() {
   const { name, entries } = useClinicEntries();
-  if (useMedia(phone) || !name) return null;
+  const space = useRoom();
+  if (space === room.least || !name) return null;
+  const letters = space === room.whole ? most.whole : most.less;
   return (
     <MenuButton kind="onHeader" label={`Clinic: ${name}`} entries={entries}>
-      {name.length > most ? `${name.slice(0, most - 1).trimEnd()}…` : name}
+      {name.length > letters ? `${name.slice(0, letters - 1).trimEnd()}…` : name}
     </MenuButton>
   );
 }
 
-/** For the person's menu, on a phone. */
-export function useClinicOnPhone(): { name: string; entry: MenuEntries[number] | undefined } {
+/** For the person's menu, without room for it in the header. */
+export function useClinicInMenu(): { name: string; entry: MenuEntries[number] | undefined } {
   const { name, entries } = useClinicEntries();
-  const isHere = useMedia(phone) && name !== "";
+  const isHere = useRoom() === room.least && name !== "";
   return isHere ? { name, entry: { text: "Clinic", note: name, entries } } : { name: "", entry: undefined };
 }

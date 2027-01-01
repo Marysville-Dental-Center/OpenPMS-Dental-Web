@@ -33,7 +33,7 @@ export function Search({ ref }: { ref: Ref<HTMLInputElement> }) {
   const box = useRef<HTMLElement>(null);
   const isWanted = isOpen && text.trim().length > 1;
   return (
-    <search ref={box} className={styles.search}>
+    <search ref={box} className={styles.search} data-search="">
       <Icon name="search" />
       <Field ref={ref} text={text} isWanted={isWanted} anchor={box} onType={setText} onOpen={setOpen} />
       <span className={styles.keys}>Ctrl K</span>

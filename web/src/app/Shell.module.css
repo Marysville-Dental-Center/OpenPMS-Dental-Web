@@ -230,15 +230,13 @@
   font-family: var(--font);
 }
 
-/* No room for all of it: the name goes, and "More" has what doesn't fit */
-@media (max-width: 68.75rem) {
-  .brand {
-    margin-right: 0.25rem;
-  }
+/* No room for all of it (room.ts): the program's name goes first */
+.top:not([data-room="0"]) .brand {
+  margin-right: 0.25rem;
+}
 
-  .brandName {
-    display: none;
-  }
+.top:not([data-room="0"]) .brandName {
+  display: none;
 }
 
 /* A tablet held upright: the ways below, where the thumbs are */

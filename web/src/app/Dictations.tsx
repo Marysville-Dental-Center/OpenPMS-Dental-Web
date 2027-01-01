@@ -7,7 +7,7 @@ import { Icon } from "../ui/Icon";
 import type { MenuEntry } from "../ui/Menu";
 import styles from "./Dictations.module.css";
 import { useOpenPanel } from "./panels";
-import { phone, useMedia } from "./useMedia";
+import { room, useRoom } from "./room";
 
 let waiting: number | null = null;
 const listeners = new Set<() => void>();
@@ -40,16 +40,12 @@ function useWaiting(): { shown: string; text: string; open: () => void } | null 
   };
 }
 
-/** Here all the ways stand beside it, and the words would leave the search no room: a tablet held across, a small desk. */
-const tight = "(min-width: 52.0625rem) and (max-width: 85rem)";
-
-/** In the header's row; on a phone there is no room for it. */
+/** In the header's row: in words, as a picture with the number, or not at all, as there is room. */
 export function Dictations() {
   const now = useWaiting();
-  const isPhone = useMedia(phone);
-  const isTight = useMedia(tight);
-  if (!now || isPhone) return null;
-  if (!isTight)
+  const space = useRoom();
+  if (!now || space === room.least) return null;
+  if (space === room.whole)
     return (
       <Button kind="onHeader" onPress={now.open}>
         {now.text}
@@ -63,9 +59,9 @@ export function Dictations() {
   );
 }
 
-/** On a phone: in the person's menu. */
-export function useDictationsOnPhone(): readonly MenuEntry[] {
+/** Without room for it in the header: in the person's menu. */
+export function useDictationsInMenu(): readonly MenuEntry[] {
   const now = useWaiting();
-  const isPhone = useMedia(phone);
-  return now && isPhone ? [{ text: now.text, icon: "microphone", onSelect: now.open }] : [];
+  const space = useRoom();
+  return now && space === room.least ? [{ text: now.text, icon: "microphone", onSelect: now.open }] : [];
 }

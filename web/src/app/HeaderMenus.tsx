@@ -5,8 +5,8 @@ import { useRef, useState } from "react";
 import { Face } from "../ui/Mark";
 import { Menu, MenuButton, type MenuEntries } from "../ui/Menu";
 import { panelParts } from "./built";
-import { useClinicOnPhone } from "./clinicHere";
-import { useDictationsOnPhone } from "./Dictations";
+import { useClinicInMenu } from "./clinicHere";
+import { useDictationsInMenu } from "./Dictations";
 import { type Density, setDensity, useDensity } from "./density";
 import { useSidePanel } from "./panel";
 import { useOpenPanel } from "./panels";
@@ -80,10 +80,10 @@ export function PersonMenu({ onHelp }: { onHelp: () => void }) {
   const clock = () =>
     panelParts.ids.includes("time-clock") ? void openPanel("time-clock", {}) : go("/where/time-clock")();
   const name = session.User.UserName;
-  const clinic = useClinicOnPhone();
+  const clinic = useClinicInMenu();
   const entries: MenuEntries = [
     ...(clinic.entry ? [clinic.entry, "line" as const] : []),
-    ...useDictationsOnPhone(),
+    ...useDictationsInMenu(),
     { text: "Clock In, Clock Out", icon: "clock", onSelect: clock },
     { text: "Manage", icon: "manage", onSelect: go("/manage") },
     "line",
