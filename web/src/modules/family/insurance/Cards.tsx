@@ -12,6 +12,7 @@ import { Mark, type MarkKind, Meter } from "../../../ui/Mark";
 import { MenuButton } from "../../../ui/Menu";
 import { Nothing } from "../../../ui/States";
 import type { PlanCard } from "../coverage";
+import { unfinishedText } from "../plan/endings";
 import { Value } from "../Value";
 import { type Coverage, dayOrNever, type Line } from "./coverages";
 import { faultSentence, faultText } from "./FamilyPanel";
@@ -93,6 +94,8 @@ export interface CoverageDoing {
   remaining: () => void;
   plan: (coverage: Coverage) => void;
   drop: (coverage: Coverage) => void;
+  /** What was begun and never saved. */
+  remove: (coverage: Coverage) => void;
 }
 
 /** With `isWhole` everything of the coverage is in its card, because another one stands beside it. */
@@ -107,7 +110,23 @@ export function CoverageCard({
   isWhole: boolean;
   hasAmounts: boolean;
 }) {
-  const { title, marks, facts } = coverage;
+  const { title, marks, facts, isUnfinished } = coverage;
+  if (isUnfinished)
+    return (
+      <Card
+        title={title}
+        icon="insurance"
+        actions={
+          <>
+            <Marks marks={marks} />
+            <Button onPress={() => doing.plan(coverage)}>Go on</Button>
+            <Button onPress={() => doing.remove(coverage)}>Remove</Button>
+          </>
+        }
+      >
+        <p>{unfinishedText} Go on with it, or remove it: as it stands, estimates count with an empty plan.</p>
+      </Card>
+    );
   return (
     <Card
       title={title}

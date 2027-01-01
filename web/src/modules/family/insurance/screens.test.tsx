@@ -489,15 +489,36 @@ test("without Insurance Plan Edit pending insurance can be read, and its buttons
   expect(sent("POST /inspendings/5/Convert")).toEqual([]);
 });
 
-test("a new plan is made for the subscriber, and its page opens with what was chosen", async () => {
-  others["POST /patplans/Add"] = (say) => say(200, { Plan: { PlanNum: 40 }, PatPlan: { PatPlanNum: 41 } });
+test("the page of a new plan opens with what was chosen, and nothing is stored for it", async () => {
   open();
   await press("Add insurance");
   await pick(/New plan/);
   await press("Save");
-  await waitFor(() => expect(window.location.pathname + window.location.search).toBe("/insurance/plans/40?patplan=41"));
-  expect(sent("POST /patplans/Add")[0]?.body).toEqual({ PatNum: 912, Subscriber: 912 });
+  await waitFor(() =>
+    expect(window.location.pathname + window.location.search).toBe(
+      "/insurance/plans/new?patient=912&subscriber=912&relation=Self&order=1",
+    ),
+  );
+  expect(sent("POST /patplans/Add")).toEqual([]);
   expect(sent("POST /insplans/Save")).toEqual([]);
+});
+
+test("what was begun and never saved is no primary insurance: it says so, and can be finished or removed", async () => {
+  const begun = { ...item(1, ""), InsPlan: { PlanNum: 1, GroupName: "", CarrierNum: null }, Carrier: {} };
+  own = insured(begun);
+  others["GET /insplans/1/Edit"] = (say) =>
+    say(200, { Plan: { PlanNum: 1 }, PatPlan: begun.PatPlan, OtherSubscriptionCount: 0, Adjustments: [], Covers: {} });
+  others["POST /patplans/1/CancelNew"] = (say) => say(200, {});
+  open();
+  const shown = within(await card("Insurance that was not finished"));
+  expect(shown.getByText("Not finished")).toBeTruthy();
+  expect(shown.queryByText("Primary")).toBeNull();
+  await expectNoAxeFaults(document.body);
+  fireEvent.click(shown.getByRole("button", { name: "Remove" }));
+  fireEvent.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: "Remove" }));
+  await waitFor(() => expect(sent("POST /patplans/1/CancelNew").map((one) => one.body)).toEqual([{ IsNewPlan: true }]));
+  fireEvent.click(shown.getByRole("button", { name: "Go on" }));
+  await waitFor(() => expect(window.location.pathname + window.location.search).toBe("/insurance/plans/1?patplan=1"));
 });
 
 test("Open plan leads to its page, and Drop takes the coverage away after a question", async () => {

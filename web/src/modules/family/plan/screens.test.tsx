@@ -1031,3 +1031,204 @@ test("the history and the changes of the coverage open beside the plan, and what
   await waitFor(() => expect(screen.queryByRole("heading", { name: "Insurance history" })).toBeNull());
   expect((await field("Group Num")).value).toBe("1002");
 });
+
+// ---- A new plan: nothing is stored before its first save ----
+
+const fresh = "/insurance/plans/new?patient=912&subscriber=913&relation=Child&order=1";
+const row = {
+  BenefitType: "CoInsurance",
+  CoverageLevel: "None",
+  CovCatNum: 1,
+  Percent: 80,
+  TimePeriod: "CalendarYear",
+};
+const empty = { Plan: { PlanNum: 40 }, Carrier: null, EmployerName: "", OtherSubscriptionCount: 0 };
+/** What the API makes for it: the numbers, and the practice's own benefits. */
+const madeEdit = () =>
+  editOf({
+    ...empty,
+    Benefits: [
+      {
+        BenefitNum: 71,
+        ...row,
+        Quantity: 0,
+        QuantityQualifier: "None",
+        ToothRange: "",
+        TreatArea: "None",
+        IsPatientOwn: false,
+      },
+    ],
+    InsSub: { InsSubNum: 43, PlanNum: 40, Subscriber: 913, SubscriberID: "", AssignBen: true, ReleaseInfo: true },
+    PatPlan: { PatPlanNum: 41, PatNum: 912, Ordinal: 1, Relationship: "Self", IsPending: false, PatID: "" },
+  });
+const beginNew = (address = fresh) => {
+  rows.CovCats = [
+    { CovCatNum: 1, Description: "Basic", DefaultPercent: 80, CovOrder: 0, IsHidden: false, EbenefitCat: "None" },
+    { CovCatNum: 2, Description: "Old", DefaultPercent: 50, CovOrder: 1, IsHidden: true, EbenefitCat: "None" },
+  ] as never;
+  others["GET /patients/913/Family"] = (say) => say(200, { Guarantor: 912, SuperFamily: null, Members: members });
+  others["POST /patplans/Add"] = (say) => say(200, madeEdit(), '"made"');
+  others["POST /patplans/41/CancelNew"] = (say) => say(200, {});
+  const savedEdit = { ...madeEdit(), Plan: planOf(40, "Brand New Group"), Carrier: carriers[0] };
+  others["GET /insplans/40/Edit"] = (say) => say(200, savedEdit);
+  others["POST /insplans/Save"] = (say) =>
+    say(200, { Edit: savedEdit, Written: "Update", PatNumsRecomputed: [912], SetBillingType: null, Warnings: [] });
+  open(address);
+};
+const fillNew = async () => {
+  await typeCarrier("Brand New");
+  await type(/^Subscriber ID/, "SI-9");
+};
+const writes = () => asked.filter((one) => /^(POST|PUT|DELETE) \/(patplans|insplans|inssubs)/.test(one.name));
+const where = () => window.location.pathname + window.location.search;
+
+test("a new plan's page writes nothing, and a page loaded anew is the same empty one", async () => {
+  beginNew();
+  expect(await screen.findByRole("heading", { name: "New plan", level: 1 })).toBeTruthy();
+  expect(((await field(/^Relationship to Subscriber/)) as unknown as HTMLSelectElement).value).toBeTruthy();
+  await type("Group Name", "Typed");
+  cleanup();
+  open(where());
+  expect(await screen.findByRole("heading", { name: "New plan", level: 1 })).toBeTruthy();
+  expect((await field("Group Name")).value).toBe("");
+  await press("Benefits");
+  expect((await screen.findAllByText(/80/)).length).toBeGreaterThan(0);
+  await press("Audit Trail");
+  expect(await screen.findByText("Nothing is stored yet.")).toBeTruthy();
+  await expectNoAxeFaults(document.body);
+  fireEvent.click(await screen.findByRole("link", { name: "Insurance of Anna Sample" }));
+  await waitFor(() => expect(window.location.pathname).toBe("/patients/912/insurance"));
+  expect(writes()).toEqual([]);
+});
+
+test("the first save of a new plan makes it and fills it, and its page goes on at its own address", async () => {
+  beginNew();
+  await fillNew();
+  await press("Save");
+  await waitFor(() => expect(where()).toBe("/insurance/plans/40?patplan=41"));
+  expect(writes().map((one) => one.name)).toEqual(["POST /patplans/Add", "POST /insplans/Save"]);
+  expect(sent("POST /patplans/Add")[0]?.body).toEqual({ PatNum: 912, Subscriber: 913 });
+  const [{ body, headers } = { body: {}, headers: new Headers() }] = sent("POST /insplans/Save");
+  expect(headers.get("If-Match")).toBe('"made"');
+  expect(body).toMatchObject({
+    PlanNum: 40,
+    PatPlanNum: 41,
+    IsNewPlan: true,
+    IsNewPatPlan: true,
+    Carrier: { CarrierName: "Brand New" },
+    InsSub: { SubscriberID: "SI-9" },
+    PatPlan: { Relationship: "Child" },
+  });
+  // The practice's benefits stand there already, with their numbers.
+  expect(body).not.toHaveProperty("Benefits");
+  fireEvent.click(await screen.findByRole("link", { name: "Insurance of Anna Sample" }));
+  await waitFor(() => expect(window.location.pathname).toBe("/patients/912/insurance"));
+  expect(sent("POST /patplans/41/CancelNew")).toEqual([]);
+});
+
+test("a new plan that can't be saved goes again at once, and what was typed stays", async () => {
+  beginNew();
+  const save = others["POST /insplans/Save"] as NonNullable<(typeof others)[string]>;
+  others["POST /insplans/Save"] = (say) => say(422, { title: "Not this one", status: 422, code: "invalid" });
+  await fillNew();
+  await press("Save");
+  expect(await screen.findByText(/Not this one/)).toBeTruthy();
+  expect(sent("POST /patplans/41/CancelNew").map((one) => one.body)).toEqual([{ IsNewPlan: true }]);
+  expect((await carrier()).value).toBe("Brand New");
+  expect(window.location.pathname).toBe("/insurance/plans/new");
+  others["POST /insplans/Save"] = save;
+  await press("Save");
+  await waitFor(() => expect(where()).toBe("/insurance/plans/40?patplan=41"));
+  expect(sent("POST /patplans/Add")).toHaveLength(2);
+  expect(sent("POST /patplans/41/CancelNew")).toHaveLength(1);
+});
+
+test("while a question about a new plan stands, no empty plan is with the patient", async () => {
+  beginNew();
+  const save = others["POST /insplans/Save"] as NonNullable<(typeof others)[string]>;
+  others["POST /insplans/Save"] = (say, body) =>
+    (body?.Answers as Record<string, string>)?.hidden_fee_sched
+      ? save(say)
+      : say(409, {
+          title: "One question",
+          status: 409,
+          code: "question",
+          question: {
+            code: "hidden_fee_sched",
+            text: "The fee schedule is hidden. Keep it?",
+            choices: [
+              { value: "Yes", label: "Yes" },
+              { value: "No", label: "No" },
+            ],
+          },
+        });
+  await fillNew();
+  await press("Save");
+  expect(await screen.findByText("The fee schedule is hidden. Keep it?")).toBeTruthy();
+  expect(writes().at(-1)?.name).toBe("POST /patplans/41/CancelNew");
+  await answer("Yes");
+  await waitFor(() => expect(where()).toBe("/insurance/plans/40?patplan=41"));
+  expect((await saved(2)).body).toMatchObject({ Answers: { hidden_fee_sched: "Yes" } });
+});
+
+test("a new plan whose save got no answer is neither made twice nor taken back", async () => {
+  beginNew();
+  others["POST /insplans/Save"] = lost;
+  await fillNew();
+  await press("Save");
+  expect(await screen.findByText(/It may have been saved/)).toBeTruthy();
+  await press("Save");
+  const second = await saved(2);
+  expect(second.body).toEqual(sent("POST /insplans/Save")[0]?.body);
+  expect(second.headers.get("Idempotency-Key")).toBe(sent("POST /insplans/Save")[0]?.headers.get("Idempotency-Key"));
+  expect(sent("POST /patplans/Add")).toHaveLength(1);
+  fireEvent.click(await screen.findByRole("link", { name: "Insurance of Anna Sample" }));
+  await answer("Leave without saving");
+  expect(await screen.findByText(/Nobody knows yet whether the new insurance was saved/)).toBeTruthy();
+  expect(sent("POST /patplans/41/CancelNew")).toEqual([]);
+});
+
+test("a plan picked for a new one is used as it is, and only the save writes", async () => {
+  beginNew();
+  const picked = { ...editOf({ InsSub: null, PatPlan: null, Patient: null, Subscriber: null, SubscriberFamily: [] }) };
+  others["GET /insplans/6/Edit"] = (say) => say(200, { ...picked, Plan: planOf(6, "Sample Shared") }, '"picked"');
+  others["GET /insplans/Shown"] = (say) =>
+    say(200, { Items: [{ ...carriers[1], PlanNum: 6, GroupName: "Sample Shared" }], Count: 1 });
+  await press("Pick From List");
+  fireEvent.pointerDown(await screen.findByText("Sample Shared"), { pointerType: "mouse", button: 0 });
+  await press("Use this plan");
+  expect(await screen.findByRole("heading", { name: "Sample Shared", level: 1 })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Anna Sample", level: 2 })).toBeTruthy();
+  await type(/^Subscriber ID/, "SI-9");
+  expect(writes()).toEqual([]);
+  await press("Save");
+  expect((await saved()).body).toMatchObject({ PlanNum: 6, PatPlanNum: 41, IsNewPlan: true, IsNewPatPlan: true });
+  expect(sent("GET /insplans/6/Edit").at(-1)?.query.get("PatPlanNum")).toBe("41");
+});
+
+test("what was begun and never saved is said, and can be finished or removed", async () => {
+  edit = editOf({ ...empty, Plan: { PlanNum: 5 } });
+  open();
+  expect(await screen.findByText(/This insurance was begun and never saved/)).toBeTruthy();
+  await typeCarrier("Brand New");
+  await type(/^Subscriber ID/, "SI-9");
+  await press("Save");
+  expect((await saved()).body).toMatchObject({ IsNewPlan: true, IsNewPatPlan: true });
+  cleanup();
+  others["POST /patplans/9/CancelNew"] = (say) => say(200, {});
+  open();
+  await press("Remove");
+  await answer("Remove");
+  await waitFor(() => expect(window.location.pathname).toBe("/patients/912/insurance"));
+  expect(sent("POST /patplans/9/CancelNew").map((one) => one.body)).toEqual([{ IsNewPlan: true }]);
+});
+
+test("what somebody has finished while the question stood is not removed", async () => {
+  edit = editOf({ ...empty, Plan: { PlanNum: 5 } });
+  open();
+  await press("Remove");
+  edit = editOf({ OtherSubscriptionCount: 0 });
+  await answer("Remove");
+  expect(await screen.findByText(/It was finished meanwhile/)).toBeTruthy();
+  expect(sent("POST /patplans/9/CancelNew")).toEqual([]);
+});

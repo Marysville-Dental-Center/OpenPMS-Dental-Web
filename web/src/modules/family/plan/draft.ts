@@ -48,14 +48,18 @@ export interface Draft {
 
 /** What was opened. */
 export interface Opened {
+  /** 0: nothing is stored yet. */
   PlanNum: number;
   /** The coverage of a patient, or nobody's: then it is the plan from the list of plans. */
   PatPlanNum: number | null;
-  /** The plan was made for this patient a moment ago and is empty. */
+  /** The plan is being made for this patient, and nobody has it yet. */
   isNewPlan: boolean;
-  /** The coverage was made a moment ago. */
+  /** The coverage is being made, and its first save finishes it. */
   isNewCoverage: boolean;
 }
+
+/** Somebody is covered by what is open, or will be with the first save. */
+export const isCovered = ({ PatPlanNum, isNewCoverage }: Opened): boolean => PatPlanNum !== null || isNewCoverage;
 
 const real = (day: Day | null | undefined): Day | null => (day && day >= "1880" ? day : null);
 
@@ -308,7 +312,7 @@ export function faultOf(
     return "When plan flag is set to A, institution code must be set and must be 6 characters or less in length.";
   if (hasSub && !Sub.SubscriberID.trim()) return "Subscriber ID not allowed to be blank.";
   if (!Carrier.CarrierName.trim()) return "Carrier not allowed to be blank.";
-  if (opened.PatPlanNum !== null && !Pat.Relationship) return "Relationship to Subscriber is not allowed to be blank.";
+  if (isCovered(opened) && !Pat.Relationship) return "Relationship to Subscriber is not allowed to be blank.";
   if (isFixed && !Plan.CopayFeeSched)
     return "Fixed Benefit insurance plans require a Fixed Benefit Amounts fee schedule to be selected.";
   if (Plan.CopayFeeSched && isFixed !== isFixedSchedule(Plan.CopayFeeSched, schedules))

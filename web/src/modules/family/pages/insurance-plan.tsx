@@ -15,24 +15,28 @@ import { useRights } from "../../../app/rights";
 import { useWhose } from "../../../app/whose";
 import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
-import { PageHead } from "../../../ui/Card";
+import { Card, PageHead } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
 import { RadioField } from "../../../ui/Field";
 import { useKeys } from "../../../ui/keys";
 import { Mark } from "../../../ui/Mark";
 import { MenuButton } from "../../../ui/Menu";
-import { Empty, Failed, Loading } from "../../../ui/States";
+import { Empty, Failed, Loading, Nothing } from "../../../ui/States";
+import { useFamily } from "../data";
 import { useFamilyScreen } from "../edit/usePatientForm";
 import { Adjustments } from "../insurance/Adjustments";
 import { faultText } from "../insurance/FamilyPanel";
 import { HistoryPanel } from "../insurance/HistoryPanel";
 import { CoverageChanges } from "../insurance/PlansForFamily";
+import { NotAuthorized } from "../lock";
 import { AuditTrail } from "../plan/AuditTrail";
 import { BenefitNotes } from "../plan/BenefitNotes";
 import { BenefitsSection } from "../plan/BenefitsSection";
 import { CoverageCard, NoteCard, VerifiedFields } from "../plan/CoverageCards";
-import { useDeletePlan, useDropCoverage } from "../plan/endings";
-import { besideIn, isFinished, madeNow, planAddress } from "../plan/opened";
+import { isCovered } from "../plan/draft";
+import { unfinishedText, useDeletePlan, useDropCoverage, useRemoveUnfinished } from "../plan/endings";
+import { type Fresh, freshEdit, freshIn } from "../plan/fresh";
+import { besideIn, isFinished, type Made, madeNow, planAddress } from "../plan/opened";
 import { PickPlan } from "../plan/PickPlan";
 import styles from "../plan/Plan.module.css";
 import {
@@ -52,12 +56,21 @@ import { nameFL } from "../words";
 
 const title = "Insurance plan";
 
-export default function InsurancePlanPage({ number }: PageProps) {
+export default function InsurancePlanPage({ number, page }: PageProps) {
   const search = useLocation({ select: (location) => location.searchStr });
   const beside = besideIn(search);
+  const fresh = page === "new" ? freshIn(search) : null;
   const familyScreen = useFamilyScreen();
   // Here, as the plan may get another address with the save.
   const automations = useAutomations({ screens: familyScreen, readAgain: () => {} });
+  const onBillingType = (PatNum: number) => void automations.run(PatNum, [{ Trigger: "BillingTypeSet" }]);
+  if (fresh)
+    return (
+      <div className={styles.whole}>
+        <ReadingFresh key={search} {...{ fresh, onBillingType }} />
+        {automations.dialog}
+      </div>
+    );
   if (!number)
     return (
       <div className={styles.whole}>
@@ -73,7 +86,7 @@ export default function InsurancePlanPage({ number }: PageProps) {
         key={`${number} ${beside.PatPlanNum} ${beside.InsSubNum}`}
         PlanNum={number}
         beside={beside}
-        onBillingType={(PatNum) => void automations.run(PatNum, [{ Trigger: "BillingTypeSet" }])}
+        onBillingType={onBillingType}
       />
       {automations.dialog}
     </div>
@@ -115,6 +128,64 @@ function Reading({ PlanNum, beside, onBillingType }: Which) {
   );
 }
 
+/** A new plan: who is to be covered is read, and nothing is stored before the first save. */
+function ReadingFresh({ fresh, onBillingType }: { fresh: Fresh; onBillingType: Which["onBillingType"] }) {
+  const { PatNum, Subscriber } = fresh;
+  const { lists, error, refetch } = usePlanLists();
+  const { answer, lock, trouble } = useFamily(PatNum, { isBeside: true });
+  const own = useApi("getPatientFamily", { Path: { PatNum: Subscriber } });
+  useWhose(PatNum, "family");
+  const patient = answer?.Family.Members.find((one) => one.PatNum === PatNum);
+  const isReady = lists && answer && own.data && patient;
+  // As it was when the page was opened: what is typed since stands over it.
+  const [read, setRead] = useState<Read | null>(null);
+  if (isReady && !read) {
+    const data = freshEdit(fresh, { patient, family: own.data.data.Members, ...lists });
+    setRead({ data, etag: null });
+  }
+  if (answer?.DiscountPlanSub)
+    return (
+      <>
+        <PageHead title={title} />
+        <Empty title="Cannot add insurance if patient has a discount plan.">
+          <p>Drop the discount plan first.</p>
+        </Empty>
+      </>
+    );
+  if (isReady && read) {
+    const count = answer.Insurance?.find((one) => one.PatNum === PatNum)?.Items.length ?? 0;
+    return (
+      <Plan
+        {...{ lists, fresh, read, onBillingType }}
+        given={{ Relationship: fresh.Relationship, Ordinal: Math.min(fresh.Ordinal, count + 1) }}
+        beside={besideIn("")}
+        isNow
+        isOld={false}
+      />
+    );
+  }
+  const fault = error ?? trouble?.error ?? own.error;
+  const retry = () => {
+    refetch();
+    trouble?.again();
+    void own.refetch();
+  };
+  return (
+    <>
+      <PageHead title={title} />
+      {lock ? (
+        <NotAuthorized lock={lock} />
+      ) : fault ? (
+        <Failed title="A new plan cannot be made now." onRetry={retry}>
+          <p>{faultText(fault)}</p>
+        </Failed>
+      ) : (
+        <Loading />
+      )}
+    </>
+  );
+}
+
 const sections = [
   "Plan",
   "Benefits",
@@ -134,13 +205,23 @@ interface Shown extends Omit<Which, "PlanNum"> {
   isNow: boolean;
   /** It couldn't be read again. */
   isOld: boolean;
+  /** Nothing of it is stored yet; and what was chosen before its page opened. */
+  fresh?: Fresh;
+  given?: Made["given"];
 }
 
-function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
+function Plan({ read, beside, lists, onBillingType, isNow, isOld, fresh, given }: Shown) {
   // As it was when the page was opened: once saved it is a coverage as any other.
-  const [made, setMade] = useState(() => madeNow(beside.PatPlanNum));
-  const form = usePlan({ read, beside, made, lists });
-  const { edit, opened, draft, fault, isUnsaved } = form;
+  const [begun, setBegun] = useState(
+    (): Made =>
+      fresh ? { isNewPlan: true, isNewCoverage: true, ...(given && { given }) } : madeNow(beside.PatPlanNum),
+  );
+  const form = usePlan({ read, beside, made: begun, lists, ...(fresh && { fresh }) });
+  const { edit, opened, draft, fault, isUnsaved, isFresh } = form;
+  /** It is being added: here, or by somebody who has never saved it. */
+  const made = opened;
+  const isLeftOver = opened.isNewCoverage && !begun.isNewCoverage;
+  useTakeBack(form.made);
   const { missing } = useRights();
   const ask = useAsk();
   const { open, close } = useSidePanel();
@@ -150,6 +231,7 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
   const familyScreen = useFamilyScreen();
   const { drop, isSaving: isDropping } = useDropCoverage(familyScreen);
   const { deleteIt, isSaving: isDeleting } = useDeletePlan();
+  const { remove, isSaving: isRemoving } = useRemoveUnfinished(familyScreen);
   const [at, setAt] = useState<Section>("Plan");
   const [isPicking, setPicking] = useState(false);
   const goTo = useGoTo(isUnsaved);
@@ -170,7 +252,7 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
     if (stop) faultAt.current?.scrollIntoView?.({ block: "nearest" });
     if (!saved) return;
     if (opened.PatPlanNum !== null) isFinished(opened.PatPlanNum);
-    setMade({ isNewPlan: false, isNewCoverage: false });
+    setBegun({ isNewPlan: false, isNewCoverage: false });
     const billing = lists.Defs.find((one) => one.DefNum === saved.SetBillingType)?.ItemName;
     const told = [
       saved.Written === "InsertCopy" && "Saved. This subscriber has a plan of their own now.",
@@ -180,7 +262,8 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
     tell({ kind: saved.Warnings.length > 0 ? "warning" : "done", text: told.join("\n") || "Saved." });
     const PlanNum = saved.Edit.Plan.PlanNum ?? opened.PlanNum;
     if (saved.SetBillingType && PatNum !== null) onBillingType(PatNum);
-    if (PlanNum !== read.data.Plan.PlanNum) goTo(planAddress(PlanNum, beside), { isInstead: true });
+    const at = fresh ? { PatPlanNum: saved.Edit.PatPlan?.PatPlanNum ?? null } : beside;
+    if (PlanNum !== read.data.Plan.PlanNum) goTo(planAddress(PlanNum, at), { isInstead: true });
   };
   const leaveAfter = (trouble: string | undefined, text: string) => {
     if (trouble === "") return;
@@ -200,12 +283,15 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
   /** A new one that is given up goes by itself when the page is left, unless it may be saved already. */
   const giveUp = () => goTo(back);
   const isInDoubt = () => madeNow(opened.PatPlanNum).isInDoubt === true;
+  const removeIt = async () => leaveAfter(await remove(opened), "Removed.");
   const dropIt = async () => {
+    if (isLeftOver) return removeIt();
     if ((made.isNewCoverage && !isInDoubt()) || !edit.PatPlan) return giveUp();
     const hasCarrier = Boolean(edit.Carrier);
     leaveAfter(await drop({ PatPlan: edit.PatPlan, title: name, hasCarrier }), "Dropped.");
   };
   const deletePlan = async () => {
+    if (isLeftOver) return removeIt();
     if (made.isNewPlan && !isInDoubt()) return giveUp();
     leaveAfter(await deleteIt(edit), "Deleted.");
   };
@@ -243,7 +329,9 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
     InsSubNum: edit.InsSub?.InsSubNum ?? 0,
   };
 
-  // A new insurance that is left without saving is taken back, so there would be nothing to ask about.
+  /** What belongs to a stored coverage. */
+  const notYet = isFresh ? { why: "Save this insurance first." } : {};
+  // Until it is saved there is nothing to ask about.
   const askable = made.isNewCoverage
     ? { why: "Save this insurance first." }
     : !eligibility && { why: "Open the plan from a patient: a payer is asked about one patient's insurance." };
@@ -292,8 +380,20 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
       </PageHead>
       <div ref={faultAt}>
         {fault && <Bar kind="danger">{fault}</Bar>}
-        {(isDropping || isDeleting) && <Bar kind="info">One moment...</Bar>}
+        {(isDropping || isDeleting || isRemoving) && <Bar kind="info">One moment...</Bar>}
         {form.isForMany && <ForMany />}
+        {isLeftOver && (
+          <Bar
+            kind="warning"
+            actions={
+              <Button kind="subtle" onPress={() => void removeIt()}>
+                Remove
+              </Button>
+            }
+          >
+            {unfinishedText} Fill it in and save it, or remove it.
+          </Bar>
+        )}
       </div>
       {isPicking ? (
         <div className={`${styles.page} ${styles.isPicking}`}>
@@ -358,7 +458,8 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
             {at === "Other Ins Info" && <OtherInfoCard form={form} />}
             {at === "Ortho" && <OrthoCard form={form} />}
             {at === "Subst Codes" && <SubstCodesCard form={form} readOnly={mayNotEdit} />}
-            {at === "Audit Trail" && <AuditTrail PlanNum={opened.PlanNum} />}
+            {at === "Audit Trail" &&
+              (isFresh ? <Nothing>Nothing is stored yet.</Nothing> : <AuditTrail PlanNum={opened.PlanNum} />)}
             {at === "Subscribers" && <SubscribersCard form={form} />}
           </div>
           {!isWide && (
@@ -368,12 +469,17 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
                   <CoverageCard
                     form={form}
                     entries={[
-                      ...(PatNum === null || opened.PatPlanNum === null
+                      ...(PatNum === null || !isCovered(opened)
                         ? []
                         : [
-                            { text: "Insurance history", onSelect: () => openHistory(PatNum, coverage.InsSubNum) },
+                            {
+                              text: "Insurance history",
+                              ...notYet,
+                              onSelect: () => openHistory(PatNum, coverage.InsSubNum),
+                            },
                             {
                               text: "Changes of this coverage",
+                              ...notYet,
                               onSelect: () =>
                                 void open(<CoverageChanges coverage={{ ...coverage, title: name }} onClose={close} />, {
                                   keepsPage: true,
@@ -397,7 +503,7 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
                         text: "Drop",
                         isDanger: true,
                         onSelect: () => void dropIt(),
-                        ...(opened.PatPlanNum === null && {
+                        ...(!isCovered(opened) && {
                           why: "The plan was not opened from a patient who is covered by it.",
                         }),
                       },
@@ -407,7 +513,13 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
                 </>
               )}
               <VerifiedFields form={form} />
-              {PatNum !== null && edit.InsSub && <Adjustments isCard PatNum={PatNum} coverage={coverage} />}
+              {isFresh ? (
+                <Card title="Adjustments" icon="account">
+                  <Nothing>Save this insurance first.</Nothing>
+                </Card>
+              ) : (
+                PatNum !== null && edit.InsSub && <Adjustments isCard PatNum={PatNum} coverage={coverage} />
+              )}
             </div>
           )}
         </div>

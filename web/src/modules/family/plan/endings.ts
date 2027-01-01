@@ -7,6 +7,7 @@ import { useAsk } from "../../../ui/Dialog";
 import { useAsShown } from "../deleting";
 import { useFamilyScreen } from "../edit/usePatientForm";
 import { faultText } from "../insurance/FamilyPanel";
+import { isUnfinished } from "./fresh";
 
 /** Nothing: it is done. An empty text: somebody answered No. Else what was in the way. */
 type Ended = string | undefined;
@@ -91,4 +92,28 @@ export function useDeletePlan() {
     }
   };
   return { deleteIt, isSaving: removePlan.isSaving || removeSub.isSaving };
+}
+
+export const unfinishedText =
+  "This insurance was begun and never saved. Somebody may have closed the browser, or may be entering it right now.";
+
+/** What somebody began and never saved goes as with Cancel in the Windows app: the coverage, and the empty plan that was made for it. */
+export function useRemoveUnfinished(screens: () => readonly Screen[]) {
+  const ask = useAsk();
+  const { save, isSaving } = useSave("cancelNewInsPlanEdit");
+  const remove = async ({ PlanNum, PatPlanNum }: { PlanNum: number; PatPlanNum: number | null }): Promise<Ended> => {
+    if (PatPlanNum === null) return undefined;
+    const question = { title: "Remove what was not finished?", text: unfinishedText, yes: "Remove", isDanger: true };
+    if (!(await ask(question))) return "";
+    try {
+      // Read after the answer: whoever was at it may have saved it while the question stood.
+      const now = (await read("getInsPlanEdit", { Path: { PlanNum }, Query: { PatPlanNum } })).data;
+      if (!isUnfinished(now)) return "It was finished meanwhile, so it was left as it is.";
+      const gone = await save({ Path: { PatPlanNum }, Body: { IsNewPlan: true } }, { screens: screens() });
+      return gone.ok || isGone(gone.error) ? undefined : faultText(gone.error);
+    } catch (error) {
+      return isGone(error) ? undefined : faultText(error);
+    }
+  };
+  return { remove, isSaving };
 }

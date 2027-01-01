@@ -2,7 +2,7 @@
 // A patient's insurance in full: each coverage with its plan, its benefits and its history. Amounts are the API's own.
 import type { Schemas } from "../../../api/types";
 import { type Day, shortDate } from "../../../ui/dates";
-import { leftOf, marks, type PlanCard } from "../coverage";
+import { isBegun, leftOf, marks, type PlanCard, unfinished } from "../coverage";
 import { insuranceTable, type PlanRow } from "../insurance-rows";
 import type { Lists } from "../lists";
 import { amount } from "../words";
@@ -24,6 +24,8 @@ export interface Coverage {
   title: string;
   /** Without one somebody is probably making it right now. */
   hasCarrier: boolean;
+  /** Begun and never saved: to be finished, or removed. */
+  isUnfinished: boolean;
   marks: readonly string[];
   facts: readonly Line[];
   /** "Calendar Year" or when the service year begins. */
@@ -80,6 +82,7 @@ export function coveragesOf(
         value: row.values[column] ?? "",
         ...(row.isNote && { isAlert: true }),
       }));
+    const isUnfinished = isBegun({ InsPlan, Carrier });
     const benefits = lines(isBenefit).filter((one) => one.value);
     const item = items?.find((one) => one.PatPlan.PatPlanNum === PatPlanNum);
     return {
@@ -87,9 +90,14 @@ export function coveragesOf(
       PatPlanNum,
       PlanNum: InsPlan.PlanNum ?? 0,
       InsSubNum: InsSub.InsSubNum ?? 0,
-      title: InsPlan.GroupName || Carrier.CarrierName || "",
+      title: InsPlan.GroupName || Carrier.CarrierName || (isUnfinished ? unfinished.title : ""),
       hasCarrier: Boolean(Carrier.CarrierNum),
-      marks: [names[at] ?? "", PatPlan.IsPending ? "Pending" : "", item?.IsTerminated ? "Ended" : ""].filter(Boolean),
+      isUnfinished,
+      marks: [
+        isUnfinished ? unfinished.mark : (names[at] ?? ""),
+        PatPlan.IsPending ? "Pending" : "",
+        item?.IsTerminated ? "Ended" : "",
+      ].filter(Boolean),
       facts: lines((row) => !isBenefit(row) && !isHistory(row) && !apart.has(row.key)),
       period: rows.find((row) => row.key === "Benefit Period")?.values[column] ?? "",
       figures: benefits.filter((one) => isFigure(one.value)),

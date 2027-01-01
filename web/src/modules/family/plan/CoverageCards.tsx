@@ -18,7 +18,7 @@ import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { relationship } from "../coverage";
 import { faultText } from "../insurance/FamilyPanel";
 import { date, nameFL } from "../words";
-import type { Draft } from "./draft";
+import { type Draft, isCovered } from "./draft";
 import styles from "./Plan.module.css";
 import type { PlanForm } from "./usePlan";
 
@@ -62,7 +62,7 @@ export function CoverageCard({ form, entries }: { form: PlanForm; entries: MenuE
       name: "Effective Dates",
       value: (Sub.DateEffective || Sub.DateTerm) && `${date(Sub.DateEffective) || "–"} to ${date(Sub.DateTerm) || "–"}`,
     },
-    ...(opened.PatPlanNum === null
+    ...(!isCovered(opened)
       ? []
       : [
           { name: "Relationship", value: Pat.Relationship ? relationship(Pat.Relationship) : "" },
@@ -123,7 +123,7 @@ function CoverageFields({ form }: { form: PlanForm }) {
         {day("DateEffective", "Effective from")}
         {day("DateTerm", "Effective to")}
       </Fields>
-      {opened.PatPlanNum !== null && (
+      {isCovered(opened) && (
         <>
           <Fields>
             <ChoiceField
@@ -177,16 +177,19 @@ function SubscriberField({ form }: { form: PlanForm }) {
   const InsSubNum = edit.InsSub?.InsSubNum ?? 0;
   const begin = async () => {
     setTrouble(null);
-    setReading(true);
     let reason = "";
-    try {
-      const use = (await read("getInsSubUse", { Path: { InsSubNum } })).data;
-      if (use.StopsChange) reason = inUse(use);
-    } catch (error) {
+    // What isn't stored yet is used by nobody.
+    if (InsSubNum) {
+      setReading(true);
+      try {
+        const use = (await read("getInsSubUse", { Path: { InsSubNum } })).data;
+        if (use.StopsChange) reason = inUse(use);
+      } catch (error) {
+        setReading(false);
+        return setTrouble(faultText(error));
+      }
       setReading(false);
-      return setTrouble(faultText(error));
     }
-    setReading(false);
     if (reason && !isPrefOn(lists.Prefs, "SubscriberAllowChangeAlways"))
       return setTrouble(`Not allowed to change. ${reason}`);
     const text = [
@@ -306,7 +309,7 @@ export function VerifiedFields({ form }: { form: PlanForm }) {
   return (
     <Card title="Last verified" icon="done">
       <div className={styles.stack}>
-        {opened.PatPlanNum !== null && field("DateEligibilityVerified", "Eligibility Last Verified")}
+        {isCovered(opened) && field("DateEligibilityVerified", "Eligibility Last Verified")}
         {field("DateBenefitsVerified", "Benefits Last Verified")}
         <CheckField
           label="Don't Verify"

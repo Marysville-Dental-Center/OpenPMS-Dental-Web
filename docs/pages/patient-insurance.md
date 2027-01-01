@@ -36,6 +36,7 @@ It reads what Family reads (`getFamilyModule`), and the amounts beside it (`getP
   those of [Family, part 1](family.md#1-what-it-shows).
 - **What is left** is the API's `RemainingAfterPending`: what was paid and what is pending are taken off, as in the Windows app under Remaining.
 - **Last verified** has a day for the eligibility and one for the benefits. "Now" writes today and needs `InsuranceVerification`.
+- A coverage that was begun and never saved has a card with **Go on** and **Remove** instead: see [A new plan](insurance-plan.md#a-new-plan).
 - Each card's `...` has its history and the changes of this coverage.
 
 The buttons are those of Family's Insurance card and do the same there (`useInsurance.tsx`).
@@ -49,7 +50,9 @@ One panel in place of four windows:
 3. Relationship, when the patient isn't the subscriber. It begins empty.
 4. Order. The usual is after the other coverage; what comes behind it moves down.
 
-Save first adds the coverage (`addPatientInsurance`) and then saves relationship and order (`saveInsPlanEdit`). When the second is refused, the coverage is taken back
+**New plan** opens the page of the plan, and nothing is stored before [its first Save](insurance-plan.md#a-new-plan).
+
+With one of the subscriber's plans Save first adds the coverage (`addPatientInsurance`) and then saves relationship and order (`saveInsPlanEdit`). When the second is refused, the coverage is taken back
 (`cancelNewInsPlanEdit`), and the form stays as it was typed. When the answer is lost it may be complete, so it stays: Save once more goes on with the same coverage, and adds none. Just before the first step the page reads what the patient has, so that a plan that a colleague has added meanwhile isn't there twice.
 
 ## Insurance remaining

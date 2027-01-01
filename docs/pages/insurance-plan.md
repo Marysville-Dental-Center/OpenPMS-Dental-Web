@@ -38,7 +38,7 @@ At the left the sections, in the middle the chosen one, at the right the patient
 - **Carrier**: typing offers those of the practice that begin so; one of them fills all the fields. Without "Carrier Create" or "Carrier Edit" one can only be picked, and the card names what is missing.
 - **PPO Fixed Benefit** and a fee schedule of fixed benefits go together: one without the other is refused before anything is sent, in the words of the Windows app. What the plan has stands in the list in any case.
 - **Electronic ID** says below the field whose it is, or that no payer in the list has it.
-- **Request benefits** leads to [Eligibility](eligibility.md) of the patient, with this coverage chosen; unsaved changes are asked about first. It is off without a coverage, and for new insurance until it is saved: left unsaved, that is taken back.
+- **Request benefits** leads to [Eligibility](eligibility.md) of the patient, with this coverage chosen; unsaved changes are asked about first. It is off without a coverage, and for new insurance until it is saved.
 - **Pick From List**: another plan of the practice instead of this one; who is covered and by which ID stays. **Blank Plan** begins an empty one. Nothing is stored before Save.
 - **Edit** beside the patient: ID, dates, relationship, order, assignment, release. **Change** of the subscriber is refused while there are claims, unless the practice allows it always (`SubscriberAllowChangeAlways`). It offers the subscriber's family, and under **More patients** anybody.
 - **Drop** ends the coverage and keeps the plan. **Delete** takes the subscription when others are on the plan, else the plan. Both ask, and lead back to the patient's insurance. Both go with the version that was there when one was asked: what a colleague has changed since then is not taken along.
@@ -81,15 +81,24 @@ Drop and Delete go with the version of what stands on the screen (`deleting.ts`)
 
 ## A new plan
 
-Add insurance makes it and opens its page, which begins as the practice wants new plans: `InsDefaultPPOpercent`, `InsDefaultCobRule`, `InsDefaultShowUCRonClaims`, `InsDefaultAssignBen`, `DefaultClaimForm`. Who leaves the
-page without saving gets told that it was taken back, as with Cancel in the Windows app.
+Add insurance opens its page, `/insurance/plans/new?patient=…&subscriber=…&relation=…&order=…`, and **nothing is stored before the first Save** (`plan/fresh.ts`). So a page that is loaded anew, closed or left leaves nothing with the
+patient. In the Windows app the empty plan is written before its window opens and deleted with Cancel. The page begins with the same: the percentages of the categories (`DefaultPercent`), no deductible for diagnostic and preventive
+work, the subscriber's employer and Medicaid ID, and what the practice wants of new plans: `InsDefaultPPOpercent`, `InsDefaultCobRule`, `InsDefaultShowUCRonClaims`, `InsDefaultAssignBen`, `DefaultClaimForm`. Insurance history,
+adjustments, changes and the audit trail belong to what is stored, and open after the first Save.
+
+Save makes the plan with the coverage (`addPatientInsurance`), fills it at once (`saveInsPlanEdit`) and goes to its own address. What is refused goes again at once (`cancelNewInsPlanEdit`), also before a question is asked, and what was
+typed stays on the page. Only where no answer comes does it stay, as it may be saved: the next Save goes on with the same one.
+
+**What was begun and never saved** is a coverage whose plan has no carrier: neither program saves one without. It can be left by a computer that stops between the two steps of a save, by an older version of this page, or stand there while
+somebody fills in the window of the Windows app. It isn't called Primary; the patient's insurance, Family and Overview say "Not finished". **Go on** opens the page, whose Save finishes it. **Remove** asks, looks again whether somebody has
+finished it meanwhile, and takes the coverage and the empty plan away. Nothing is removed by itself, as somebody may be at it.
 
 Without "Insurance Plan Edit" the plan can be read, and the patient's part and the subscriber's can still be saved.
 
 ## Operations
 
 `getInsPlanEdit`, `saveInsPlanEdit`, `listAutomationsToRun`, `addPatientInsurance`, `cancelNewInsPlanEdit`, `listInsPlansShown`, `listInsPlanSubscribers`, `getInsSubUse`, and for dropping and deleting `getPatPlan`, `deletePatPlan`, `getInsSub`,
-`deleteInsSub`, `getInsPlan`, `deleteInsPlan`, `listInsPlanChanges`, `getInsPlanBenefitNotes`.
+`deleteInsSub`, `getInsPlan`, `deleteInsPlan`, `listInsPlanChanges`, `getInsPlanBenefitNotes`; for a new plan also `getFamilyModule` and `getPatientFamily`.
 
 ## Not here yet
 
@@ -106,6 +115,7 @@ Without "Insurance Plan Edit" the plan can be read, and the patient's part and t
 | One window with everything | Sections, and the patient always beside them |
 | An unknown electronic ID is asked about while saving | Said below the field |
 | Drop goes at once | One question |
+| A new plan is stored before its window opens | With the first Save |
 | Search IDs opens one of two lists of payers | One search in both: the practice's payer IDs, and the clearinghouse's payers for who may see claims |
 | Label prints the carrier's label at once | The patient's labels open, with the carriers among them |
 | Ortho opens the patient's ortho setup | Ortho setup leads to Auto Ortho in the Account, where it is |

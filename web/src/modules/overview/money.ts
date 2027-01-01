@@ -59,14 +59,16 @@ export function coverageFacts({ Items }: Insurance): readonly CoverageFacts[] {
     .map((one) => {
       const { AnnualMax, RemainingAfterPending, Deductible, DeductibleRemaining, PatPlan, InsPlan, InsSub } = one;
       const ordinal = PatPlan.Ordinal ?? 0;
+      // No window saves a plan without a carrier: it was begun and never saved.
+      const isBegun = !InsPlan.CarrierNum && !one.Carrier?.CarrierName;
       const ended = one.IsTerminated && `Ended ${shortDate(InsSub.DateTerm)}`.trim();
       const hasMaximum = typeof AnnualMax === "number" && typeof RemainingAfterPending === "number";
       const hasDeductible = typeof Deductible === "number" && typeof DeductibleRemaining === "number";
       return {
         PatPlanNum: PatPlan.PatPlanNum ?? 0,
-        order: orders[ordinal - 1] ?? `Insurance ${ordinal}`,
-        name: [one.Carrier?.CarrierName, InsPlan.GroupName].filter(Boolean).join(", "),
-        state: ended || (PatPlan.IsPending ? "Pending" : ""),
+        order: isBegun ? "" : (orders[ordinal - 1] ?? `Insurance ${ordinal}`),
+        name: [one.Carrier?.CarrierName, InsPlan.GroupName].filter(Boolean).join(", ") || (isBegun ? "Insurance" : ""),
+        state: isBegun ? "Not finished" : ended || (PatPlan.IsPending ? "Pending" : ""),
         maximum: hasMaximum
           ? {
               left: wholeDollars(RemainingAfterPending),

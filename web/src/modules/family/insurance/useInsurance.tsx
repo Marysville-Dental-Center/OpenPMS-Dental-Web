@@ -4,7 +4,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
 import type { Doing } from "../Actions";
-import { useDropCoverage } from "../plan/endings";
+import { useDropCoverage, useRemoveUnfinished } from "../plan/endings";
 import { planAddress } from "../plan/opened";
 import { AddInsurance } from "./AddInsurance";
 import type { Coverage } from "./coverages";
@@ -22,6 +22,7 @@ export function useInsurance({ answer, onScreen }: Omit<Given, "onClose" | "list
   const { drop } = useDropDiscountPlan(onScreen);
   const router = useRouter();
   const { drop: dropCoverage } = useDropCoverage(() => [onScreen.screen]);
+  const { remove } = useRemoveUnfinished(() => [onScreen.screen]);
   const given = { PatNum, onClose: close };
   const dropIt = async () => {
     if (!sub) return;
@@ -44,6 +45,13 @@ export function useInsurance({ answer, onScreen }: Omit<Given, "onClose" | "list
         tell({ kind: "danger", text: trouble });
         onScreen.reread();
       } else if (trouble === undefined) tell({ kind: "done", text: "Dropped." });
+    },
+    remove: async (coverage: Coverage) => {
+      const trouble = await remove(coverage);
+      if (trouble) {
+        tell({ kind: "danger", text: trouble });
+        onScreen.reread();
+      } else if (trouble === undefined) tell({ kind: "done", text: "Removed." });
     },
     remaining: () => void open(<RemainingPanel {...given} />, { name: "insurance remaining" }),
     history: ({ InsSubNum }: Coverage) =>

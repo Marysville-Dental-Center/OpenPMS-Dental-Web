@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A coverage that was made to be filled in goes again when somebody leaves the page without saving it, as with Cancel in the Windows app.
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useTell } from "../../../app/notice";
 import { useSave } from "../../../app/saving";
 import { useFamilyScreen } from "../edit/usePatientForm";
 import { faultText } from "../insurance/FamilyPanel";
 import { isFinished, madeNow } from "./opened";
 
-/** `gone`: what is said then. */
+/** `PatPlanNum`: `null` as long as none was made. `gone`: what is said then. */
 export function useTakeBack(
   PatPlanNum: number | null,
   gone = "The new insurance was not saved, so it was taken back.",
@@ -18,7 +18,8 @@ export function useTakeBack(
   const tell = useTell();
   const memory = useQueryClient();
   const isHere = useRef(false);
-  const [{ isNewPlan, isNewCoverage }] = useState(() => madeNow(PatPlanNum));
+  // As it was when this page had it: what another page notes later is not for this one.
+  const { isNewPlan, isNewCoverage } = useMemo(() => madeNow(PatPlanNum), [PatPlanNum]);
   const takeBack = async () => {
     // Saved meanwhile: then it is no new one any more.
     if (PatPlanNum === null || !isNewCoverage || !madeNow(PatPlanNum).isNewCoverage) return;

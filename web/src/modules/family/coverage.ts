@@ -36,6 +36,12 @@ export function marks(items: readonly Pick<Item, "InsPlan">[]): readonly string[
   });
 }
 
+/** Instead of a name, and of a place among the others. */
+export const unfinished = { title: "Insurance that was not finished", mark: "Not finished" };
+/** It was begun and never saved: no window saves a plan without a carrier. */
+export const isBegun = ({ InsPlan, Carrier }: { InsPlan: Item["InsPlan"]; Carrier?: Item["Carrier"] }): boolean =>
+  !InsPlan.CarrierNum && !Carrier?.CarrierName;
+
 /** $1,050, and $1,050.50 where there are cents, as on Overview. */
 const short = (dollars: number): string => amount(dollars).replace(/\.00$/, "");
 
@@ -64,9 +70,13 @@ export function coverageCards(items: readonly Item[]): readonly PlanCard[] {
     const left = leftOf(item);
     return {
       key: `coverage ${PatPlan.PatPlanNum}`,
-      title: InsPlan.GroupName || carrier,
+      title: InsPlan.GroupName || carrier || (isBegun(item) ? unfinished.title : ""),
       about: InsPlan.GroupName ? carrier : "",
-      marks: [names[at] ?? "", PatPlan.IsPending ? "Pending" : "", item.IsTerminated ? "Ended" : ""].filter(Boolean),
+      marks: [
+        isBegun(item) ? unfinished.mark : (names[at] ?? ""),
+        PatPlan.IsPending ? "Pending" : "",
+        item.IsTerminated ? "Ended" : "",
+      ].filter(Boolean),
       ...(left && { left }),
       rows: filled([
         { label: "Subscriber", value: item.Subscriber ? nameFL(item.Subscriber) : (item.SubscriberName ?? "") },

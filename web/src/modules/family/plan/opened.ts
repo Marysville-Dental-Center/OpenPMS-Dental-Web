@@ -2,7 +2,7 @@
 // Where a plan is opened, and which coverages were made a moment ago and have to be finished or taken back.
 import type { Draft, Opened } from "./draft";
 
-/** Only numbers stand in an address: the plan, and the coverage or the subscription it is opened from. */
+/** Only numbers stand in an address: the plan, and the coverage or the subscription it is opened from. A new one has its own (fresh.ts). */
 export function planAddress(
   PlanNum: number,
   from: { PatPlanNum?: number | null; InsSubNum?: number | null } = {},
@@ -31,8 +31,8 @@ const made = new Map<number, Made>();
 const old: Made = { isNewPlan: false, isNewCoverage: false };
 
 /**
- * It is in memory and not in the address: who opens the address of a coverage later must not take it back by leaving. After the page was
- * loaded anew the coverage is one as any other.
+ * It is in memory and not in the address: who opens the address of a coverage later must not take it back by leaving. Of a plan that was
+ * never saved the plan itself tells it (`isUnfinished`), also after the page was loaded anew.
  */
 export const noteMade = (PatPlanNum: number, about: Omit<Made, "isNewCoverage">): void => {
   made.set(PatPlanNum, { ...about, isNewCoverage: true });

@@ -167,6 +167,7 @@ test("a coverage: what is left after what is pending, and the deductible", () =>
       covered(1),
       covered(3, {
         Carrier: null,
+        InsPlan: { GroupName: "Sample PPO", CarrierNum: 9 },
         Deductible: null,
         DeductibleRemaining: null,
         IsTerminated: true,
@@ -191,6 +192,13 @@ test("a coverage: what is left after what is pending, and the deductible", () =>
     maximum: { used: 1 },
     deductible: null,
   });
+});
+
+test("insurance that was begun and never saved is not called Primary", () => {
+  const [first] = coverageFacts(
+    insuranceAnswer(covered(1, { Carrier: null, InsPlan: { PlanNum: 4, CarrierNum: null } })),
+  );
+  expect(first).toMatchObject({ order: "", name: "Insurance", state: "Not finished" });
 });
 
 test("an answer of an older server without what is left of the deductible says nothing about it", () => {
