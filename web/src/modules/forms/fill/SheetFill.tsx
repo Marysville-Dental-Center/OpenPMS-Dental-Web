@@ -1,0 +1,644 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// One sheet: its paper to fill and to sign, the card beside it, and what can be done with it. After FormSheetFillEdit of the Windows app.
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { AutoNotePanel } from "../../../app/AutoNote";
+import { hasPrompts, insertAt } from "../../../app/autoNotes";
+import { handOverBlocked, InHand } from "../../../app/InHand";
+import { Link } from "../../../app/Link";
+import { type Lists, prefOf } from "../../../app/lists";
+import { useTell } from "../../../app/notice";
+import { PatientField } from "../../../app/PatientField";
+import { useSidePanel, useUnsaved } from "../../../app/panel";
+import { troubleOf } from "../../../app/problems";
+import { useRights } from "../../../app/rights";
+import { useSave } from "../../../app/saving";
+import { useSession } from "../../../app/session";
+import { Bar } from "../../../ui/Bar";
+import { Button, blockedText } from "../../../ui/Button";
+import { PageHead } from "../../../ui/Card";
+import { Dialog, useAsk } from "../../../ui/Dialog";
+import { MenuButton, type MenuEntries } from "../../../ui/Menu";
+import { notYet } from "../later";
+import { listOf } from "../reading";
+import { momentText } from "../records";
+import {
+  boxOf,
+  type Draft,
+  draftOf,
+  type Fault,
+  type Head,
+  type How,
+  isChanged,
+  isGivenIn,
+  isKeptAsPdf,
+  isLocked,
+  isOfPractice,
+  isSigned,
+  missingIn,
+  type Opened,
+  openedOf,
+  type Signing,
+  withFields,
+  wrongState,
+} from "./draft";
+import styles from "./Fill.module.css";
+import { HandedSheet, handedPrefix } from "./HandedSheet";
+import { handOver, type Next } from "./handed";
+import { readsOf } from "./Pictures";
+import { boxNameOf, type Field, paperOf, smaller } from "./paper";
+import { SheetCard } from "./SheetCard";
+import { SheetPaper, type Tool } from "./SheetPaper";
+import { SignField } from "./SignField";
+import { type Stored, useSheetSaves } from "./saves";
+
+/** So many pictures a patient's page may read (`InHand`). */
+const mostPictures = 20;
+const signedText = "This form is signed. Unlock it first; its signatures are then cleared.";
+
+export function SheetFill({
+  start,
+  lists,
+  isMadeHere = start.SheetNum === null,
+  next = null,
+}: {
+  start: Opened;
+  lists: Lists<"AutoNotes" | "Prefs" | "SheetDefs" | "Userods">;
+  /** Who has just made a sheet here goes on with it, whatever they may do with others. */
+  isMadeHere?: boolean;
+  /** For what it was saved a moment ago. */
+  next?: Next;
+}) {
+  const { history } = useRouter();
+  const memory = useQueryClient();
+  const { session } = useSession();
+  const { User } = session;
+  const rights = useRights();
+  const tell = useTell();
+  const question = useAsk();
+  const side = useSidePanel();
+  const [opened, setOpened] = useState(start);
+  const [draft, setDraft] = useState<Draft>(() => draftOf(start));
+  const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set());
+  const [tool, setTool] = useState<Tool>("type");
+  const [areTextsOpen, setTextsOpen] = useState(false);
+  const [isMoving, setMoving] = useState(false);
+  /** One more with each save. */
+  const [count, setCount] = useState(0);
+  const [isLeaving, setLeaving] = useState(false);
+  /** `given`: the patient has pressed Done, and it is saved. */
+  const [hand, setHand] = useState<"here" | "given" | null>(null);
+  /** The patient gave it back without that. */
+  const [isHalfDone, setHalfDone] = useState(false);
+  const notes = useMemo(() => new Map(lists.AutoNotes.map((one) => [one.AutoNoteNum, one.MainText])), [lists]);
+  const saves = useSheetSaves(User.UserNum, notes);
+  const remove = useSave("deleteSheet");
+  const logs = useSave("logAuditLines");
+  const text = useRef<{ key: string; at: number | null } | null>(null);
+
+  const { sheet, SheetNum } = opened;
+  const { head, fields } = draft;
+  const isNew = SheetNum === null;
+  const list = opened.head.PatNum ? `/patients/${opened.head.PatNum}/forms` : null;
+  const layout = lists.SheetDefs.find((one) => one.SheetDefNum === sheet.SheetDefNum);
+  const isLimited = !layout || layout.BypassGlobalLock === "NeverBypass";
+  const day = opened.head.DateTimeSheet.slice(0, 10) || undefined;
+  const about = isLimited ? { day } : {};
+  const missing = isMadeHere ? {} : rights.missing("SheetEdit", about);
+  const whyNot = blockedText(missing);
+  const isBusy = saves.isSaving || remove.isSaving;
+  const isDoubt = saves.isOpen;
+  const isShut = whyNot !== undefined || isBusy || isDoubt;
+  const isPaperLocked = isShut || isLocked(opened, draft);
+  const isExam = sheet.SheetType === "ExamSheet";
+  const unsaved = isChanged(opened, draft);
+  useUnsaved(unsaved || isDoubt);
+  /** For what comes back from a panel, which was opened when it may have been another way. */
+  const isShutNow = useRef(isPaperLocked);
+  isShutNow.current = isPaperLocked;
+
+  const paper = useMemo(() => paperOf(sheet), [sheet]);
+  const isProvider = (UserNum: number) => Boolean(lists.Userods.find((one) => one.UserNum === UserNum)?.ProvNum);
+  const userName = (UserNum: number | null | undefined) =>
+    lists.Userods.find((one) => one.UserNum === UserNum)?.UserName;
+
+  // The first field that the layout names has the keyboard, but not on a sheet that opens locked.
+  // Before the page shows: what somebody does next has the cursor.
+  const isFirst = useRef(!isPaperLocked);
+  useLayoutEffect(() => {
+    if (!isFirst.current) return;
+    isFirst.current = false;
+    const first = start.fields
+      .filter(({ TabOrder }) => TabOrder)
+      .sort((one, other) => (one.TabOrder ?? 0) - (other.TabOrder ?? 0))[0];
+    if (first?.FieldType === "InputField")
+      document.getElementById(`field-${first.key}`)?.focus({ preventScroll: true });
+  }, [start]);
+
+  /** What was signed here just now stood for the values as they were. */
+  const noteChange = () => {
+    const isSignedHere = [...draft.signing.values()].some(
+      ({ strokes, isElectronic }) => strokes.length > 0 || isElectronic,
+    );
+    if (isSignedHere)
+      saves.say("Something was changed after the signature, so the signature is gone. Sign again.", "info");
+  };
+  const change = (next: readonly Field[]) => {
+    if (isPaperLocked) return;
+    noteChange();
+    setDraft((before) => withFields(before, next));
+  };
+  const put = (key: string, words: (before: string) => string) => {
+    noteChange();
+    setDraft((before) =>
+      withFields(
+        before,
+        before.fields.map((one) => (one.key === key ? { ...one, FieldValue: words(one.FieldValue) } : one)),
+      ),
+    );
+  };
+  const changeHead = (changes: Partial<Head>) =>
+    setDraft((before) => ({ ...before, head: { ...before.head, ...changes } }));
+  const sign = (key: string, signing: Signing | null) => {
+    if (signing && saves.message?.is === "said") saves.say(null);
+    setDraft((before) => {
+      if (!signing && !before.signing.has(key)) return before;
+      const next = new Map(before.signing);
+      if (signing) next.set(key, signing);
+      else next.delete(key);
+      return { ...before, signing: next };
+    });
+  };
+
+  const compose = (key: string, words?: string) =>
+    void side.open(
+      <AutoNotePanel
+        text={words}
+        procedures={null}
+        onInsert={(found) => {
+          if (isShutNow.current) {
+            tell({ kind: "warning", text: "The sheet can't be changed just now, so nothing was inserted." });
+            return;
+          }
+          const at = text.current?.key === key ? text.current.at : null;
+          put(key, (before) => (words === undefined ? insertAt(before, found, at) : found));
+          side.close();
+        }}
+        onClose={side.close}
+      />,
+      { name: `auto note ${key}`, keepsPage: true },
+    );
+  const autoNote = () => {
+    const field = fields.find(({ key }) => key === text.current?.key);
+    if (!field) return saves.say("Put the cursor into a field first, then choose Auto Note.");
+    compose(field.key, hasPrompts(field.FieldValue) ? field.FieldValue : undefined);
+  };
+
+  const pointAt = ({ key, text: words }: Fault) => {
+    saves.say(words);
+    const place = document.getElementById(`${hand ? handedPrefix : "field"}-${key}`);
+    (place?.matches("input, select, textarea") ? place : place?.querySelector("button"))?.focus();
+  };
+  /** It is stored: the page goes on with what the API has now. */
+  const take = ({ whole, etag }: Stored): Opened => {
+    const next = openedOf(whole, etag, notes);
+    setOpened(next);
+    setDraft(draftOf(next));
+    setHalfDone(false);
+    setCount((before) => before + 1);
+    if (opened.SheetNum === null && opened.from) {
+      const { from } = opened;
+      const line = {
+        Kind: "SheetCopied" as const,
+        SheetNum: from.SheetNum,
+        ...(from.IsPreFill && { IsPreFill: true }),
+      };
+      void logs.save({ Body: { Lines: [line] } }).then((entered) => {
+        if (!entered.ok)
+          tell({
+            kind: "warning",
+            text: "The form is saved, but the audit trail doesn't say from which it was copied.",
+          });
+      });
+    }
+    return next;
+  };
+  /** After a save that stays here. A sheet that was new goes on at the address with its number. True: with what is still to be done. */
+  const stay = (stored: Stored, then: Next = null): boolean => {
+    const next = take(stored);
+    if (opened.SheetNum !== null || next.SheetNum === null) return false;
+    handOver(memory, { opened: next, next: then });
+    const { PatNum } = next.head;
+    const address = `/forms/${next.SheetNum}${PatNum ? `?PatNum=${PatNum}` : ""}`;
+    history.replace(address, undefined, { ignoreBlocker: true });
+    return true;
+  };
+  // It goes once nothing of this page is unsaved any more. What a panel beside it has is still asked about.
+  const isReady = isLeaving && !unsaved && !isDoubt;
+  useEffect(() => {
+    if (!isReady) return;
+    setLeaving(false);
+    if (list) history.push(list);
+    else history.back();
+  }, [isReady, list, history]);
+
+  const check = (how: How): boolean => {
+    saves.say(null);
+    if (isNew && side.panel !== null) {
+      // With its first save the sheet gets an address of its own, and there the panel is gone.
+      saves.say("Finish or close the panel at the side first.");
+      return false;
+    }
+    if (wrong.size > 0) {
+      saves.say("Please fix data entry errors first.");
+      return false;
+    }
+    const fault =
+      (how.RequiredSkipped ? null : missingIn(opened, draft, how.InKiosk)) ??
+      (how.ToKiosk ? null : wrongState(opened, draft));
+    if (fault) pointAt(fault);
+    return !fault;
+  };
+  /** What comes after the save, also when its answer came only with Retry. */
+  const after = useRef<(stored: Stored | "same") => void>(() => {});
+  const saveThen = async (how: How, next: (stored: Stored | "same") => void) => {
+    if (isBusy || !check(how)) return;
+    after.current = next;
+    const stored = await saves.save(opened, draft, how);
+    if (stored) next(stored);
+  };
+  const close = (word: string) => (stored: Stored | "same") => {
+    if (stored !== "same") {
+      take(stored);
+      tell({ kind: "done", text: word });
+    }
+    setLeaving(true);
+  };
+  const save = () =>
+    saveThen({}, (stored) => {
+      // One goes on with an examination while it is being done.
+      if (!isExam) return close("Saved")(stored);
+      if (stored === "same") return;
+      stay(stored);
+      tell({ kind: "done", text: "Saved" });
+    });
+  // ---- In the patient's hands ----
+
+  const handNow = () => {
+    saves.say(null);
+    setHalfDone(false);
+    // A patient changes nothing that is signed.
+    setDraft((before) => ({ ...before, isUnlocked: false }));
+    setHand("here");
+  };
+  /** What the staff has done so far is saved first: what the patient does comes back as a save of its own, or not at all. */
+  const giveAway = (stored: Stored | "same") => {
+    if (stored === "same" || !stay(stored, "hand")) handNow();
+  };
+  const giveIn = async () => {
+    if (isBusy) return;
+    if (isDoubt) {
+      const found = await saves.retry();
+      if (!found) return;
+      take(found);
+    } else {
+      if (!check({ InKiosk: true })) return;
+      // What is still missing then is what the practice signs.
+      // When the answer comes only to the staff's Retry.
+      after.current = (late) => {
+        if (late !== "same") take(late);
+        tell({ kind: "done", text: "Saved" });
+      };
+      const skips = missingIn(opened, draft) ? { RequiredSkipped: true as const } : {};
+      const stored = await saves.save(opened, draft, { InKiosk: true, ...skips });
+      if (!stored) return;
+      if (stored !== "same") take(stored);
+    }
+    setHand("given");
+  };
+  const isLeft = useRef(false);
+  isLeft.current = unsaved && !isDoubt;
+  const wasGiven = hand === "given";
+  const onBack = useCallback(() => {
+    setHand(null);
+    if (wasGiven) tell({ kind: "done", text: "The patient has filled it in, and it is saved." });
+    else setHalfDone(isLeft.current);
+  }, [wasGiven, tell]);
+
+  const first = useRef(next);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the page begins
+  useEffect(() => {
+    const then = first.current;
+    first.current = null;
+    if (then === "hand") handNow();
+  }, []);
+
+  const erase = async () => {
+    if (SheetNum === null) return;
+    const isYes = await question({
+      title: "Delete this sheet?",
+      text:
+        opened.head.ShowInTerminal > 0
+          ? "It waits in the kiosk: somebody may be filling it there right now. It is taken out of the patient's forms."
+          : "It is taken out of the patient's forms.",
+      yes: "Delete",
+      isDanger: true,
+    });
+    if (!isYes) return;
+    const done = await remove.save(
+      { Path: { SheetNum } },
+      { etag: opened.etag, screens: opened.head.PatNum ? [listOf(opened.head.PatNum)] : [] },
+    );
+    if (done.ok) {
+      setDraft(draftOf(opened));
+      tell({ kind: "done", text: "Deleted" });
+      setLeaving(true);
+      return;
+    }
+    const { title, text: words } = troubleOf(done.error);
+    saves.say(`${title}. ${words}`);
+  };
+
+  const boxOfSigning = (field: Field, isInHand = false) => {
+    const state = boxOf(opened, draft, field.key);
+    const ofOthers = isInHand && isOfPractice(field) ? "Our staff signs here" : undefined;
+    const by = userName(field.UserSigned);
+    return (
+      <SignField
+        rules={{
+          name: boxNameOf(field, opened.fields),
+          allowsElectronic: field.CanElectronicallySign ?? false,
+          isForProviders: field.IsSigProvRestricted ?? false,
+          isInHand,
+          empty: ofOthers,
+        }}
+        state={state}
+        stored={["Signed", momentText(field.DateTimeSig), by && `By: ${by}`].filter(Boolean).join(" ")}
+        why={
+          ofOthers ??
+          whyNot ??
+          (isShut ? "It is being saved." : isPaperLocked && state.is === "stored" ? signedText : undefined)
+        }
+        isProvider={isProvider}
+        count={count}
+        onSign={(signing) => sign(field.key, signing)}
+      />
+    );
+  };
+
+  const whyNoDelete = isDoubt
+    ? { why: "Retry first." }
+    : isNew
+      ? { why: "It isn't saved yet." }
+      : head.PatNum
+        ? rights.missing("SheetDelete", about)
+        : {};
+  const letter = isKeptAsPdf(opened) ? notYet : undefined;
+  const whySave = letter ?? whyNot ?? (isDoubt ? "Retry first." : undefined);
+  const unlock = () => setDraft((before) => ({ ...before, isUnlocked: true }));
+  const onPaper = { why: isPaperLocked ? (whyNot ?? signedText) : undefined };
+  const menu: MenuEntries = [
+    { text: "Auto Note", ...onPaper, onSelect: autoNote },
+    {
+      text: "Change printed texts",
+      isChecked: areTextsOpen,
+      ...onPaper,
+      onSelect: () => setTextsOpen(!areTextsOpen),
+    },
+    { text: "Pen", isChecked: tool === "pen", ...onPaper, onSelect: () => setTool(tool === "pen" ? "type" : "pen") },
+    {
+      text: "Eraser Tool",
+      isChecked: tool === "eraser",
+      ...onPaper,
+      onSelect: () => setTool(tool === "eraser" ? "type" : "eraser"),
+    },
+    {
+      text: "Reduce Font Size",
+      why: isNew ? "Save it first." : isShut ? (whyNot ?? "It is being saved.") : undefined,
+      onSelect: () => setDraft((before) => ({ ...before, fields: smaller(before.fields) })),
+    },
+    "line",
+    { text: "Email", why: notYet, onSelect: () => {} },
+    { text: "Create PDF", why: notYet, onSelect: () => {} },
+    { text: "Change Pat", why: isNew ? "Save it first." : whySave, onSelect: () => setMoving(true) },
+    "line",
+    opened.head.IsDeleted
+      ? { text: "UnDelete", why: whySave, onSelect: () => changeHead({ IsDeleted: false }) }
+      : { text: "Delete", isDanger: true, ...whyNoDelete, onSelect: () => void erase() },
+  ];
+
+  const isSignedNow = isSigned(opened);
+  const isOfPatient = ({ FieldType, ...field }: Field) =>
+    FieldType === "SigBox" && !isOfPractice({ FieldType, ...field });
+  const isForPatient = head.PatNum !== null && !isExam && (isGivenIn(sheet) || fields.some(isOfPatient));
+  const reads = useMemo(() => readsOf(opened, opened.fields), [opened]);
+  const whyNoHand =
+    whySave ??
+    (opened.head.IsDeleted
+      ? "This sheet is deleted."
+      : isSignedNow && !fields.some((one) => isOfPatient(one) && boxOf(opened, draft, one.key).is === "empty")
+        ? "It is signed already."
+        : reads.length > mostPictures
+          ? "It has too many pictures for that. Fill it in on this screen."
+          : handOverBlocked(session).why);
+  return (
+    <div className={styles.page}>
+      <PageHead
+        title={head.Description || "Sheet"}
+        actions={
+          <>
+            {isForPatient && (
+              <Button
+                why={whyNoHand}
+                busy={isBusy}
+                onPress={() => void (unsaved || isNew ? saveThen({ RequiredSkipped: true }, giveAway) : handNow())}
+              >
+                Hand to patient
+              </Button>
+            )}
+            <Button
+              why={whySave}
+              busy={isBusy}
+              onPress={() => void saveThen({ RequiredSkipped: true, ToKiosk: true }, close("The form is in the kiosk"))}
+            >
+              To Kiosk
+            </Button>
+            <Button icon="print" why={notYet}>
+              Print
+            </Button>
+            {isExam && (
+              <Button why={whySave} busy={isBusy} onPress={() => void saveThen({}, close("Saved"))}>
+                Save & Close
+              </Button>
+            )}
+            <Button kind="primary" why={whySave} busy={isBusy} onPress={() => void save()}>
+              Save
+            </Button>
+            <MenuButton icon="more" iconOnly entries={menu}>
+              More
+            </MenuButton>
+          </>
+        }
+      >
+        {list && (
+          <Link to={list} className={styles.back}>
+            ‹ Forms
+          </Link>
+        )}
+      </PageHead>
+      <div className={styles.columns}>
+        <div className={styles.main}>
+          {saves.message && (
+            <Bar
+              kind={saves.message.is === "said" ? saves.message.kind : "danger"}
+              {...(saves.message.is === "open"
+                ? {
+                    actions: (
+                      <Button
+                        busy={saves.isSaving}
+                        onPress={() => void saves.retry().then((stored) => stored && after.current(stored))}
+                      >
+                        Retry
+                      </Button>
+                    ),
+                  }
+                : saves.message.is === "look"
+                  ? {
+                      actions: (
+                        <>
+                          {list && (
+                            <Button onPress={() => window.open(list, "_blank", "noopener")}>
+                              Forms in a new window
+                            </Button>
+                          )}
+                          <Button onPress={saves.isNotThere}>It isn't there</Button>
+                        </>
+                      ),
+                    }
+                  : { onClose: () => saves.say(null) })}
+            >
+              {saves.message.text}
+            </Bar>
+          )}
+          {opened.head.IsDeleted && (
+            <Bar kind="warning">
+              {head.IsDeleted ? "This sheet is deleted." : "This sheet is taken back with the next save."}
+            </Bar>
+          )}
+          {isHalfDone && (
+            <Bar kind="warning" onClose={() => setHalfDone(false)}>
+              The patient gave this back without Done, so it isn't saved yet. Look at it, then save it.
+            </Bar>
+          )}
+          {whyNot && <Bar kind="info">{`This sheet can only be read. ${whyNot}`}</Bar>}
+          {isSignedNow && !whyNot && (
+            <Bar kind="info" actions={!draft.isUnlocked && <Button onPress={unlock}>Unlock</Button>}>
+              Signed. A change removes the signature.
+            </Bar>
+          )}
+          <SheetPaper
+            opened={opened}
+            fields={fields}
+            paper={paper}
+            isLocked={isPaperLocked}
+            areTextsOpen={areTextsOpen}
+            tool={tool}
+            box={(field) => boxOfSigning(field)}
+            onChange={change}
+            onText={(key, at) => {
+              text.current = { key, at };
+            }}
+            onPrompt={(key) => {
+              const field = fields.find((one) => one.key === key);
+              if (field && !isPaperLocked && hasPrompts(field.FieldValue)) compose(key, field.FieldValue);
+            }}
+          />
+        </div>
+        <div className={styles.side}>
+          <SheetCard
+            head={head}
+            isGivenIn={isGivenIn(sheet)}
+            readOnly={isShut}
+            onChange={changeHead}
+            onWrong={(name, isWrong) =>
+              setWrong((before) => {
+                const next = new Set(before);
+                if (isWrong) next.add(name);
+                else next.delete(name);
+                return next;
+              })
+            }
+          />
+          {!isPaperLocked && <p className={styles.hint}>Tab goes to the next field.</p>}
+        </div>
+      </div>
+      {hand && (
+        <InHand
+          title={head.Description || "Your form"}
+          practice={prefOf(lists.Prefs, "PracticeTitle")}
+          saves={[{ Operation: "saveSheet" }]}
+          reads={reads}
+          isDone={wasGiven}
+          onBack={onBack}
+        >
+          <HandedSheet
+            opened={opened}
+            fields={fields}
+            paper={paper}
+            isLocked={isPaperLocked}
+            isBusy={isBusy}
+            message={saves.message}
+            box={(field) => boxOfSigning(field, true)}
+            onChange={change}
+            onDone={() => void giveIn()}
+          />
+        </InHand>
+      )}
+      {isMoving && (
+        <MoveDialog
+          PatNum={head.PatNum}
+          onChoose={(PatNum) => {
+            changeHead({ PatNum });
+            setMoving(false);
+            saves.say(null);
+            tell({ kind: "info", text: "The sheet goes to the other patient when you save." });
+          }}
+          onClose={() => setMoving(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function MoveDialog({
+  PatNum,
+  onChoose,
+  onClose,
+}: {
+  PatNum: number | null;
+  onChoose: (PatNum: number) => void;
+  onClose: () => void;
+}) {
+  const [chosen, setChosen] = useState<number | null>(null);
+  return (
+    <Dialog
+      title="Change Pat"
+      onClose={onClose}
+      buttons={
+        <>
+          <Button
+            kind="primary"
+            why={chosen === null || chosen === PatNum ? "Choose another patient first." : undefined}
+            onPress={() => chosen !== null && onChoose(chosen)}
+          >
+            Move the sheet
+          </Button>
+          <Button onPress={onClose}>Cancel</Button>
+        </>
+      }
+    >
+      <PatientField label="Patient" value={chosen} onChange={setChosen} />
+    </Dialog>
+  );
+}

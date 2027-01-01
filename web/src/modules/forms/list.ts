@@ -18,7 +18,8 @@ export function keyOf(row: FormRow): string {
 /** Where a click on the row leads. */
 export function addressOf(row: FormRow, PatNum: number): string {
   if (row.DocNum) return `/patients/${PatNum}/images?document=${row.DocNum}`;
-  return row.SheetNum ? `/forms/${row.SheetNum}` : `/forms/${row.EFormNum}?Is=eForm`;
+  // With the patient in the address the page opens the record before it reads anything of the form.
+  return row.SheetNum ? `/forms/${row.SheetNum}?PatNum=${PatNum}` : `/forms/${row.EFormNum}?Is=eForm&PatNum=${PatNum}`;
 }
 
 // ---- Status ------------------------------------------------------------------------------------------------------------------------

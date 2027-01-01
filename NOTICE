@@ -285,6 +285,22 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
     the view is kept
       from OpenPmsDentalBusiness/EForms/PatientFormsList.cs, the fork's own part,
       AGPL-3.0-or-later
+  web/src/modules/forms/fill/paper.ts and SheetPaper.tsx
+    the pages of a sheet, what grows with its text and moves what is below,
+    check boxes that belong together, lists, drawings by pen, the tables of
+    procedures, and how each field shows
+      from OpenPmsDentalBusiness/SheetFramework/SheetUtil.cs,
+      OpenPmsDentalBusiness/Data Interface/Sheets.cs and SheetFields.cs, and
+      OpenPmsDental/Forms/FormSheetFillEdit.cs
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+  web/src/modules/forms/fill/draft.ts, SheetFill.tsx and SignField.tsx
+    what must be filled, what locks a signed sheet, who may sign in a box, and
+    the words for all of it
+      from OpenPmsDental/Forms/FormSheetFillEdit.cs
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+    what a save sends, and that somebody else may sign
+      from SheetSaves.cs and SheetSignatureSigners.cs, the fork's own part,
+      AGPL-3.0-or-later
   web/src/modules/forms/layouts.ts and records.ts
     which layouts are offered, which of them ask for procedures or an
     appointment (layouts.ts), and how a surface is written (records.ts)

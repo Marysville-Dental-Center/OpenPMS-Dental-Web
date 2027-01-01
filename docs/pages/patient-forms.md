@@ -23,7 +23,7 @@ A patient's sheets (patient forms, medical histories; consents where the practic
 
 | Old | New |
 |---|---|
-| Double click | Double click, Enter, or **Open**: the sheet or eForm on [its page](../parity.md), a scanned form in [Imaging](images.md) |
+| Double click | Double click, Enter, or **Open**: the sheet or eForm on [its page](form-fill.md), a scanned form in [Imaging](images.md) |
 | Add Sheet | A panel with the practice's forms; **Fill here**, or **To Kiosk** |
 | Add eForm | A panel; the chosen one opens on its page |
 | Pre-Fill, Copy | In the row's menu. For sheets only |
@@ -55,5 +55,5 @@ Layouts, their fields, eForms and the image categories come with the practice's 
 | | Why |
 |---|---|
 | Import | Comes next. Until then its button says "Use the Windows app" |
-| Filling, Pre-Fill and Copy | Come with the page that [fills a form](../parity.md) |
+| Filling eForms | Not here yet: their [page](form-fill.md) says so |
 | Kiosk, Setup | With their own pages |

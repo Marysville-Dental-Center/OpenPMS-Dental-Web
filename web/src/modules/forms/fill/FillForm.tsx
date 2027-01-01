@@ -1,0 +1,201 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Fills a form: a stored one, a new one from its layout, or one copied from another (docs/pages/form-fill.md). The patient is opened first.
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { ask } from "../../../api/client";
+import { useAddress } from "../../../app/address";
+import type { PageProps } from "../../../app/built";
+import { useInPractice, useTimeAt } from "../../../app/clock";
+import { useLists } from "../../../app/lists";
+import { anyModule, blockedOpening, useOpening } from "../../../app/opening";
+import { troubleOf } from "../../../app/problems";
+import { useWhose } from "../../../app/whose";
+import { PageHead } from "../../../ui/Card";
+import { Empty, Failed, Loading } from "../../../ui/States";
+import { notYet } from "../later";
+import { refusedText } from "../reading";
+import { patientIn, type Wanted, wantedIn } from "./address";
+import { type AutoNotes, copyOf, newSheet, type Opened, openedOf } from "./draft";
+import styles from "./Fill.module.css";
+import { forget, type Handed, handedOver } from "./handed";
+import { SheetFill } from "./SheetFill";
+
+const title = "Fill a form";
+
+function Words({ heading, children }: { heading: string; children?: ReactNode }) {
+  return (
+    <div className={styles.page}>
+      <PageHead title={title} />
+      <Empty title={heading}>{children}</Empty>
+    </div>
+  );
+}
+
+export function FillForm({ number }: PageProps) {
+  const [address] = useAddress();
+  const wanted = wantedIn(number, address);
+  if (!wanted)
+    return (
+      <Words heading="No form is chosen">
+        <p>Open one from the patient's Forms.</p>
+      </Words>
+    );
+  const PatNum = patientIn(address);
+  return <Form key={JSON.stringify([wanted, PatNum])} wanted={wanted} PatNum={PatNum} />;
+}
+
+interface Given {
+  wanted: NonNullable<Wanted>;
+}
+
+/** A new sheet that was saved a moment ago and goes on under its number: nobody has left it, so nobody opens it again. */
+function Form({ PatNum, wanted }: Given & { PatNum: number | null }) {
+  const memory = useQueryClient();
+  const [handed] = useState(() => (wanted.is === "sheet" ? handedOver(memory, wanted.SheetNum) : null));
+  useEffect(() => forget(memory), [memory]);
+  if (handed) return <GoesOn {...handed} />;
+  return <Whose PatNum={PatNum} wanted={wanted} />;
+}
+
+function GoesOn({ opened, next }: Handed) {
+  const { lists, error, refetch } = useLists(...needed);
+  useWhose(opened.head.PatNum, "patient-forms");
+  if (error) return <Refused error={error} onRetry={refetch} />;
+  return lists ? <SheetFill start={opened} lists={lists} isMadeHere next={next} /> : <Loading />;
+}
+
+const needed = ["AutoNotes", "Prefs", "SheetDefs", "Userods"] as const;
+
+/** Reads something once, and again only when somebody asks for it: what one types on must not change below the hands. */
+function useOnce<T>(load: ((signal: AbortSignal) => Promise<T>) | null) {
+  const [state, setState] = useState<{ value: T } | { error: unknown } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const now = useRef(load);
+  now.current = load;
+  const isOn = load !== null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another attempt is another read
+  useEffect(() => {
+    if (!isOn) return;
+    const stop = new AbortController();
+    setState(null);
+    now.current?.(stop.signal).then(
+      (value) => !stop.signal.aborted && setState({ value }),
+      (error: unknown) => !stop.signal.aborted && setState({ error }),
+    );
+    return () => stop.abort();
+  }, [isOn, attempt]);
+  return {
+    value: state && "value" in state ? state.value : null,
+    error: state && "error" in state ? state.error : null,
+    retry: () => setAttempt((count) => count + 1),
+  };
+}
+
+function Refused({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const refusal = refusedText(error);
+  if (refusal) return <Words heading={refusal.title}>{<p>{refusal.text}</p>}</Words>;
+  const trouble = troubleOf(error);
+  return (
+    <div className={styles.page}>
+      <PageHead title={title} />
+      <Failed title={trouble.title} request={trouble.request} onRetry={onRetry}>
+        <p>{trouble.text}</p>
+      </Failed>
+    </div>
+  );
+}
+
+/** Without the patient in the address, as in an old link, the form itself says whose it is. Nothing of it shows before the patient is open. */
+function Whose({ PatNum, wanted }: Given & { PatNum: number | null }) {
+  const SheetNum = wanted.is === "sheet" ? wanted.SheetNum : 0;
+  const isAsked = PatNum === null && SheetNum > 0;
+  const { value, error, retry } = useOnce(
+    isAsked ? async (signal) => (await ask("getSheet", { Path: { SheetNum } }, { signal })).data : null,
+  );
+  if (PatNum !== null) return <OfPatient PatNum={PatNum} wanted={wanted} />;
+  if (error) return <Refused error={error} onRetry={retry} />;
+  if (!value) return <Loading />;
+  // A label of a carrier is nobody's.
+  return value.PatNum ? <OfPatient PatNum={value.PatNum} wanted={wanted} /> : <Start PatNum={null} wanted={wanted} />;
+}
+
+function OfPatient({ PatNum, ...given }: Given & { PatNum: number }) {
+  const { isOpen, blocked, error, retry } = useOpening(PatNum, anyModule);
+  useWhose(PatNum, "patient-forms");
+  if (blocked) {
+    const { title, text } = blockedOpening(blocked);
+    return (
+      <Words heading={title}>
+        <p>{text}</p>
+      </Words>
+    );
+  }
+  if (error) return <Refused error={error} onRetry={retry} />;
+  return isOpen ? <Start PatNum={PatNum} {...given} /> : <Loading />;
+}
+
+/** What the page begins with. */
+async function begin(
+  wanted: NonNullable<Wanted>,
+  now: string,
+  notes: AutoNotes,
+  layouts: readonly { SheetDefNum: number }[],
+  signal: AbortSignal,
+): Promise<Opened> {
+  const whole = async (SheetNum: number) => ask("getSheetWhole", { Path: { SheetNum } }, { signal });
+  const fill = async (Body: Parameters<typeof ask<"fillSheet">>[1]["Body"]) =>
+    newSheet((await ask("fillSheet", { Body }, { signal })).data, notes);
+  if (wanted.is === "sheet") {
+    const { data, etag } = await whole(wanted.SheetNum);
+    return openedOf(data, etag, notes);
+  }
+  if (wanted.is === "new sheet") return fill(wanted.fill);
+  if (wanted.is !== "copied sheet") throw new Error("An eForm is no sheet");
+  const { data } = await whole(wanted.SheetNum);
+  if (!wanted.isPreFill) return copyOf(data, now, notes);
+  const { SheetDefNum, PatNum } = data.Sheet;
+  if (!SheetDefNum || !PatNum || !layouts.some((one) => one.SheetDefNum === SheetDefNum)) throw new NoLayout();
+  const opened = await fill({ SheetDefNum, PatNum, FromSheetNum: wanted.SheetNum });
+  return { ...opened, from: { SheetNum: wanted.SheetNum, IsPreFill: true } };
+}
+
+/** The layout from which the earlier form was made isn't there any more. */
+class NoLayout extends Error {}
+
+function Start({ PatNum, wanted }: Given & { PatNum: number | null }) {
+  const { lists, error: listError, refetch } = useLists(...needed);
+  const at = useTimeAt();
+  const inPractice = useInPractice();
+  const { history } = useRouter();
+  const isForm = wanted.is !== "eForm" && wanted.is !== "new eForm";
+  const { value, error, retry } = useOnce(
+    isForm && lists
+      ? (signal) => {
+          const { day, minutes } = inPractice(Date.now());
+          const notes = new Map(lists.AutoNotes.map((one) => [one.AutoNoteNum, one.MainText]));
+          return begin(wanted, at(day, minutes), notes, lists.SheetDefs, signal);
+        }
+      : null,
+  );
+  /** The address names another patient than the form does: then that one is opened, before anything of it shows. */
+  const other = value?.SheetNum && value.head.PatNum && value.head.PatNum !== PatNum ? value : null;
+  useEffect(() => {
+    if (other) history.replace(`/forms/${other.SheetNum}?PatNum=${other.head.PatNum}`);
+  }, [other, history]);
+  if (!isForm)
+    return (
+      <Words heading="eForms can't be filled here yet">
+        <p>{notYet}</p>
+      </Words>
+    );
+  if (error instanceof NoLayout)
+    return (
+      <Words heading="The layout of this form is gone">
+        <p>So it can't be filled anew. Copy takes over its answers as they are.</p>
+      </Words>
+    );
+  if (error ?? listError) return <Refused error={error ?? listError} onRetry={error ? retry : refetch} />;
+  if (!value || !lists || other) return <Loading>Reading the form</Loading>;
+  return <SheetFill start={value} lists={lists} />;
+}

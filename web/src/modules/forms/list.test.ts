@@ -28,8 +28,8 @@ test("the three kinds number their records by themselves and lead to their own p
   const rows = [sheet(), eForm(), row({ DocNum: 5 })];
   expect(new Set(rows.map(keyOf)).size).toBe(3);
   expect(rows.map((one) => addressOf(one, 912))).toEqual([
-    "/forms/5",
-    "/forms/5?Is=eForm",
+    "/forms/5?PatNum=912",
+    "/forms/5?Is=eForm&PatNum=912",
     "/patients/912/images?document=5",
   ]);
 });

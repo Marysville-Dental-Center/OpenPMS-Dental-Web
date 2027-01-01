@@ -297,6 +297,7 @@ GET	/settings/values	getSettingValues	read
 GET	/settings/catalog	getSettingsCatalog	read
 GET	/sheets/{SheetNum}	getSheet	read
 GET	/sheetdefs/{SheetDefNum}/Whole	getSheetDefWhole	read
+GET	/sheets/{SheetNum}/Whole	getSheetWhole	read
 GET	/workflow/statementmailings/{MailingNum}/document	getStatementMailingDocument	read
 GET	/workflow/statementruns/{RunNum}	getStatementRun	read
 GET	/workflow/statementruns/{RunNum}/files/{FileNum}	getStatementRunFile	read
@@ -517,6 +518,7 @@ POST	/preferences/Save	savePreferences	save
 POST	/procedurelogs/{ProcNum}/Save	saveProcedure	save
 POST	/procedurelogs/{ProcNum}/Note	saveProcedureNote	save
 POST	/providers/Save	saveProvider	save
+POST	/sheets/Save	saveSheet	save
 POST	/treatplans/{TreatPlanNum}/Save	saveTreatPlan	save
 POST	/treatplans/{TreatPlanNum}/Edit	saveTreatPlanEdit	save
 POST	/userods/Save	saveUserod	save

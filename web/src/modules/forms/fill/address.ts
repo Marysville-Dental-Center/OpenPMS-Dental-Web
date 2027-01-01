@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// What the address of the page names: numbers only. `/forms/7812?PatNum=912` is a stored form; `/forms/0?...` a new one, by its layout or by
+// the form that it is copied from.
+import type { Schemas } from "../../../api/types";
+import type { InAddress } from "../../../app/address";
+
+const numberIn = (text: string | undefined): number | null =>
+  text && /^[1-9]\d{0,17}$/.test(text) && Number.isSafeInteger(Number(text)) ? Number(text) : null;
+
+export type Wanted =
+  | { is: "sheet"; SheetNum: number }
+  | { is: "new sheet"; fill: Schemas["SheetFill"] }
+  | { is: "copied sheet"; SheetNum: number; isPreFill: boolean }
+  | { is: "eForm"; EFormNum: number }
+  | { is: "new eForm"; EFormDefNum: number }
+  | null;
+
+/** Whose form it is, where the address says so; of a stored one the form itself knows better. */
+export const patientIn = ({ PatNum }: InAddress): number | null => numberIn(PatNum);
+
+export function wantedIn(number: number | undefined, address: InAddress): Wanted {
+  if (number) return address.Is === "eForm" ? { is: "eForm", EFormNum: number } : { is: "sheet", SheetNum: number };
+  const PatNum = patientIn(address);
+  if (!PatNum) return null;
+  const from = numberIn(address.From);
+  if (from) return { is: "copied sheet", SheetNum: from, isPreFill: address.How === "prefill" };
+  const EFormDefNum = numberIn(address.EFormDefNum);
+  if (address.Is === "eForm") return EFormDefNum ? { is: "new eForm", EFormDefNum } : null;
+  const SheetDefNum = numberIn(address.SheetDefNum);
+  const BuiltIn = /^[A-Za-z0-9]+$/.test(address.BuiltIn ?? "") ? address.BuiltIn : undefined;
+  if (!SheetDefNum && !BuiltIn) return null;
+  const AptNum = numberIn(address.AptNum);
+  const ProcNums = address.ProcNums?.split(".").flatMap((one) => numberIn(one) ?? []);
+  return {
+    is: "new sheet",
+    fill: {
+      // The API says so when it knows none of that name.
+      ...(SheetDefNum ? { SheetDefNum } : { BuiltIn: BuiltIn as NonNullable<Schemas["SheetFill"]["BuiltIn"]> }),
+      PatNum,
+      ...(AptNum && { AptNum }),
+      ...(ProcNums && { ProcNums }),
+    },
+  };
+}

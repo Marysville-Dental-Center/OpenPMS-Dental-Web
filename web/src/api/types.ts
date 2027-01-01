@@ -860,10 +860,13 @@ export interface Schemas {
   SheetFill: { SheetDefNum?: number; BuiltIn?: "LabelPatientMail" | "LabelPatientLFAddress" | "LabelPatientLFChartNumber" | "LabelPatientLFPatNum" | "LabelPatientRadiograph" | "LabelText" | "LabelCarrier" | "LabelReferral" | "LabelAppointment" | "ReferralSlip" | "ReferralLetter" | "Rx" | "RxMulti" | "RxInstruction" | "Consent" | "PatientLetter" | "PatientLetterTxFinder" | "PatientRegistration" | "FinancialAgreement" | "HIPAA" | "COVID19" | "RoutingSlip" | "MedicalHist" | "LabSlip" | "ExamSheet" | "Screening" | "MedLabResults"; PatNum?: number; AptNum?: number; ProcNums?: Array<number>; TreatmentPlanProcNums?: Array<number>; ReferralNum?: number; ProvNum?: number; RxNums?: Array<number>; LabCaseNum?: number; CarrierNum?: number; ScreenGroupNum?: number; MedLabNum?: number; Text?: string; ClinicNum?: number | null; FromSheetNum?: number };
   SheetFilled: { Sheet: Schemas["Sheet"]; Fields: Array<Schemas["SheetField"]>; Grids: Array<Schemas["SheetGrid"]> };
   SheetGrid: { FieldName: "ProcsWithFee" | "ProcsNoFee" | "ReferralLetterProceduresCompleted"; Rows: Array<{ ProcNum: number; ProcDate: string | null; ProvAbbr?: string; ProcCode: string; Descript: string; ToothNum: string; Surf: string; ProcFee?: number; Note?: string }> };
+  SheetSave: { SheetNum?: number | null; Sheet: Schemas["SheetUpdate"]; Fields?: Array<Schemas["SheetFieldSave"]>; ClearSignatures?: boolean; RequiredSkipped?: boolean; ToKiosk?: boolean; InKiosk?: boolean };
+  SheetSignatureState: { SheetFieldNum: number; IsSigned: boolean; Valid: boolean | null };
   SheetTypeEnum: "LabelPatient" | "LabelCarrier" | "LabelReferral" | "ReferralSlip" | "LabelAppointment" | "Rx" | "Consent" | "PatientLetter" | "ReferralLetter" | "PatientForm" | "RoutingSlip" | "MedicalHistory" | "LabSlip" | "ExamSheet" | "DepositSlip" | "Statement" | "MedLabResults" | "TreatmentPlan" | "Screening" | "PaymentPlan" | "RxMulti" | "ERA" | "ERAGridHeader" | "RxInstruction" | "PatientDashboard" | "PatientDashboardWidget" | "ChartModule" | "None" | "Check";
   SheetUpdate: { SheetType?: Schemas["SheetTypeEnum"]; PatNum?: number | null; DateTimeSheet?: string | null; FontSize?: number; FontName?: string; Width?: number; Height?: number; IsLandscape?: boolean; InternalNote?: string; Description?: string; ShowInTerminal?: number; IsWebForm?: boolean; IsMultiPage?: boolean; IsDeleted?: boolean; SheetDefNum?: number | null; DocNum?: number | null; ClinicNum?: number | null; DateTSheetEdited?: string | null; HasMobileLayout?: boolean; RevID?: number; WebFormSheetID?: number | null; DateTimeSubmitted?: string | null };
   SheetsFill: { SheetDefNum?: number; BuiltIn?: "LabelPatientMail" | "LabelPatientLFAddress" | "LabelPatientLFChartNumber" | "LabelPatientLFPatNum" | "LabelPatientRadiograph" | "LabelText" | "LabelCarrier" | "LabelAppointment" | "Consent" | "PatientLetter" | "PatientLetterTxFinder" | "PatientRegistration" | "FinancialAgreement" | "HIPAA" | "COVID19" | "RoutingSlip" | "MedicalHist" | "ExamSheet"; AptNums?: Array<number>; CarrierNums?: Array<number>; PatNums?: Array<number>; ClinicNum?: number | null };
   SheetsFilled: { Sheets: Array<{ RecordNum: number; Sheet: Schemas["Sheet"]; Fields: Array<Schemas["SheetField"]>; Grids: Array<Schemas["SheetGrid"]> }>; LeftOut: Array<number> };
+  SheetWhole: { Sheet: Schemas["Sheet"]; Fields: Array<Schemas["SheetField"]>; Signatures: Array<Schemas["SheetSignatureState"]>; Grids?: Array<Schemas["SheetGrid"]>; Pictures?: Array<{ SheetFieldNum: number; DocNum?: number; MountNum?: number; Version?: string }>; LaboratoryEmail?: string };
   Site: { SiteNum?: number; Description?: string; Note?: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string; ProvNum?: number | null; PlaceService?: Schemas["PlaceOfService"] };
   SiteList: { Items: Array<Schemas["Site"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   Snomed: { SnomedNum?: number; SnomedCode?: string; Description?: string };
@@ -1385,6 +1388,7 @@ export interface Operations {
   getSettingsCatalog: { Query?: { Part?: Schemas["SystemSettingsPart"] }; Answer: Schemas["SystemSettingList"] };
   getSheet: { Path: { SheetNum: number }; Answer: Schemas["Sheet"] };
   getSheetDefWhole: { Path: { SheetDefNum: number }; Answer: Schemas["SheetDefWhole"] };
+  getSheetWhole: { Path: { SheetNum: number }; Answer: Schemas["SheetWhole"] };
   getStatementMailingDocument: { Path: { MailingNum: number }; Query?: { StatementNums?: Array<number> }; Answer: Blob };
   getStatementRun: { Path: { RunNum: number }; Answer: Schemas["WorkflowStatementRun"] };
   getStatementRunFile: { Path: { RunNum: number; FileNum: number }; Answer: Blob };
@@ -1605,6 +1609,7 @@ export interface Operations {
   saveProcedure: { Path: { ProcNum: number }; Body: { Procedure?: Schemas["ProcedureUpdate"]; Note?: string; ProcNoteNumSeen?: number; MergeChoice?: Schemas["ProcNoteMergeChoice"]; ProcNoteNumMerged?: number; NoteMerged?: string; ConfirmSignaturesCleared?: boolean; Signature?: Schemas["ProcNoteSignature"]; IsLocked?: boolean; NoBillIns?: boolean; IsNoBillInsOwnOnly?: boolean; LabFees?: Array<number>; IsQuickAdd?: boolean; IsFeeTyped?: boolean; ClaimNumsSeen?: Array<number>; Answers?: Schemas["ProcedureAnswers"] }; Answer: Schemas["Procedure"] };
   saveProcedureNote: { Path: { ProcNum: number }; Body: { Note: string; AppendNote?: boolean; ProcNoteNumSeen?: number; MergeChoice?: Schemas["ProcNoteMergeChoice"]; ProcNoteNumMerged?: number; NoteMerged?: string; ConfirmSignaturesCleared?: boolean; Signature?: Schemas["ProcNoteSignature"]; DeviceSignature?: Schemas["ProcNoteDeviceSignature"]; AppendedAt?: string }; Answer: Schemas["ProcNoteSaved"] };
   saveProvider: { Body: Schemas["ProviderSaveRequest"]; Answer: Schemas["ProviderSaved"] };
+  saveSheet: { Body: Schemas["SheetSave"]; Answer: Schemas["SheetWhole"] };
   saveTreatPlan: { Path: { TreatPlanNum: number }; Body: { Heading?: string; UserNumPresenter?: number | null; ProcNums?: Array<number>; Rows?: Array<Schemas["TreatPlanRowShown"]>; ExpectedPatAmt?: number; DocNum?: number | null; DateTP?: string }; Answer: Schemas["TreatPlan"] };
   saveTreatPlanEdit: { Path: { TreatPlanNum: number }; Body: { Heading?: string; Note?: string; TPType?: Schemas["TreatPlanType"]; MakeActive?: boolean; ProcNums: Array<number> }; Answer: Schemas["TreatPlan"] };
   saveUserod: { Body: Schemas["UserodSaveRequest"]; Answer: Schemas["UserodSaved"] };
@@ -2039,6 +2044,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getSettingsCatalog: ["GET", "/settings/catalog"],
   getSheet: ["GET", "/sheets/{SheetNum}"],
   getSheetDefWhole: ["GET", "/sheetdefs/{SheetDefNum}/Whole"],
+  getSheetWhole: ["GET", "/sheets/{SheetNum}/Whole"],
   getStatementMailingDocument: ["GET", "/workflow/statementmailings/{MailingNum}/document"],
   getStatementRun: ["GET", "/workflow/statementruns/{RunNum}"],
   getStatementRunFile: ["GET", "/workflow/statementruns/{RunNum}/files/{FileNum}"],
@@ -2259,6 +2265,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   saveProcedure: ["POST", "/procedurelogs/{ProcNum}/Save"],
   saveProcedureNote: ["POST", "/procedurelogs/{ProcNum}/Note"],
   saveProvider: ["POST", "/providers/Save"],
+  saveSheet: ["POST", "/sheets/Save"],
   saveTreatPlan: ["POST", "/treatplans/{TreatPlanNum}/Save"],
   saveTreatPlanEdit: ["POST", "/treatplans/{TreatPlanNum}/Edit"],
   saveUserod: ["POST", "/userods/Save"],

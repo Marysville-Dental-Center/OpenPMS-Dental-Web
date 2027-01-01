@@ -1,0 +1,108 @@
+# Fill a form (`form-fill`)
+
+**Address** `/forms/{SheetNum}` · **size** L · the windows Fill Sheet (`FormSheetFillEdit`) with Output Format (`FormSheetOutputFormat`) and the patient's image on a sheet (`FormSheetFieldEditPatImage`), and Fill Out eForm (`FrmEFormFillEdit`).
+
+**Status.** 2027-01-01. Sheets are built (`web/src/modules/forms/fill`), against made-up answers; not yet tried with the API's trial server. An eForm isn't here yet: the page says so. What else is missing is under [Left out](#left-out).
+
+## Addresses
+
+Numbers only. They come from [Forms](patient-forms.md), which also asks for procedures and appointment before.
+
+| Address | What opens |
+|---|---|
+| `/forms/{SheetNum}?PatNum=` | A stored sheet. Without the patient, or with another one, the sheet says whose it is |
+| `/forms/0?PatNum=&SheetDefNum=` | A new one from a layout of the practice, or with `BuiltIn=` from a built-in one; with `ProcNums=` and `AptNum=` what it is about |
+| `/forms/0?PatNum=&From=&How=copy` | A copy of another sheet, with its answers, of today |
+| `/forms/0?PatNum=&From=&How=prefill` | Its layout filled anew, with what the patient answered there |
+
+The patient is [opened first](communication.md#operations), and nothing of the sheet shows before. A new sheet is stored only with Save, and goes on at its own number then.
+
+## The paper
+
+The sheet stands on its paper as the layout has it: every field at its place, as wide as there is room.
+
+| Field | What one does |
+|---|---|
+| Text to fill | Type. A field that may grow gets higher and moves what is below, as on paper |
+| Check box | Tick. Of those that belong together one at most is ticked |
+| List | Choose |
+| Signature | Opens a larger box: sign by mouse, finger or pen; **Sign electronically** where the layout allows it. In a box for staff **Change User** lets somebody else sign in for it alone. A box for providers takes only a user who is linked to one |
+| Printed text | Behind "…", **Change printed texts** |
+| Picture of the layout, image of the patient, table of procedures | They show |
+
+**Tab** goes in the order of the layout, then to what it doesn't name, from top to bottom. The first field has the cursor.
+
+**Beside the paper:** Description, Date time, Submitted (of forms that a patient gives in), Show Order In Kiosk, Internal Note.
+
+## What one does
+
+| Old | New |
+|---|---|
+| OK | **Save**: saves and goes back to Forms. An examination stays open; **Save & Close** leaves it |
+| To Kiosk | The same |
+| Fill it in the kiosk | **Hand to patient**: the patient fills it on this tablet, see [below](#in-a-patients-hands) |
+| Print | Not here yet; the button says so. See [Left out](#left-out) |
+| Unlock | At the top of a signed sheet |
+| Auto Note, Pen, Eraser Tool, Reduce Font Size, Change Pat, Delete, UnDelete | Behind "…" |
+
+- **A signed sheet is locked**, as the signature stands for every value in it. After **Unlock** the first change removes its signatures; who changes nothing leaves them. Description, dates, note and kiosk can be changed without.
+- **What was signed just now** goes when a field is changed after it, and the page says so. So what somebody signed is exactly what is saved.
+- **What the layout requires** is asked for with Save, and not for the kiosk.
+
+## Saving
+
+One save for the whole sheet, with only what has changed.
+
+- **Changed by somebody else meanwhile:** the page asks before it overwrites that. Then everything is saved as it shows here, and not only what was typed here: a signature
+  stands for what its signer saw.
+- **No answer came**, or `save_in_doubt`: what one typed stays, nothing can be changed, and **Retry** sends the very same with the same `Idempotency-Key`. While the server is away
+  it stays so, and nothing else can be saved beside it.
+- **When nobody can say it any more**, as the session ended meanwhile or the server no longer has its answer: of a new sheet the page says to look in the patient's Forms, and goes
+  on once somebody says that it isn't there. A stored one has its version, so the next save asks before it overwrites anything.
+- **Refused:** the page says why, and everything stays.
+- **Leaving** asks when something isn't saved, also in a panel beside the page.
+
+## In a patient's hands
+
+**Hand to patient** is there for what a patient gives in and for whatever has a box that they may sign. What the staff has done so far is saved first. Then the browser shows
+the paper and nothing else of Open PMS ([design.md](../design.md#3-sign-in-and-sessions)).
+
+- The patient fills the fields and signs by hand, with **Done** at the end. It saves with `InKiosk`, so the API takes no signature by a button and clears none. The session ends
+  with it, and somebody of the staff signs in.
+- What is signed already can't be changed there; an empty box can still be signed. Boxes for the practice and for providers say "Our staff signs here", and nobody asks the
+  patient for them.
+- **Given back without Done:** what the patient typed is still on the page when the same person signs in again, and the page says that it isn't saved.
+- **When it can't be saved**, the patient reads only to give it back; the staff reads why.
+- A form with more than 20 pictures can't be handed over. The button says so.
+
+## Operations
+
+| Operation | For | Permission |
+|---|---|---|
+| `getAccountModule`, else `getFamilyModule`, else `getChartModule` | [Opening the patient](communication.md#operations) | The first that the person has |
+| `getSheetWhole`; `getSheet` when the address names no patient | A stored sheet | Any module's; Family's or Chart's |
+| `fillSheet` | A new one, and Pre-Fill | Any module's |
+| `saveSheet` | Save, To Kiosk, Done of a patient, Change Pat, UnDelete | A new one: anybody. A stored one: `SheetEdit` with its limit by the date, unless its layout passes that; who has just made it here goes on without |
+| `deleteSheet` | **Delete**, after a question | `SheetDelete` |
+| `getPracticeFile`, `getDocumentFile` | Pictures of the layout and of the patient; kept nowhere | As the sheet |
+| `logAuditLines` | From which sheet it was copied | Anybody |
+
+Without `SheetEdit` a sheet can be read, and the page names what is missing.
+
+**With keys:** everything on the paper by Tab, the space bar and the arrows; the pen and the eraser need a mouse, a finger or a pen, as does drawing a signature.
+
+## Left out
+
+| | Why |
+|---|---|
+| eForms | Not here yet; the Windows app fills them |
+| Print, Email, Create PDF, and the copy in the patient's images | They need a PDF of the sheet as it is stored and signed, which the web server is to make. `fillSheet` fills a new one from the records and can't take its place. The button and the entries say so |
+| A new referral letter with a tooth chart or a table of procedures | The Windows app keeps it as a PDF. Its Save says so |
+| Tooth charts, mounts, and tables other than those of procedures | Their place on the paper says so. They stay as they are when the sheet is saved |
+| Changing, adding, turning or cutting an image of the patient | It comes with [Imaging](images.md) |
+| Choosing another layout at Pre-Fill | On purpose for now: it fills the same layout |
+| Signature pads | They come with [the helper](../helper.md) |
+
+## Related
+
+[patient-forms.md](patient-forms.md) · [commlog.md](commlog.md) · [images.md](images.md)

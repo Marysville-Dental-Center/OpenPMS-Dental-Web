@@ -297,6 +297,7 @@ getSettingValues
 getSettingsCatalog
 getSheet
 getSheetDefWhole
+getSheetWhole
 getStatementMailingDocument
 getStatementRun
 getStatementRunFile
@@ -517,6 +518,7 @@ savePreferences
 saveProcedure
 saveProcedureNote
 saveProvider
+saveSheet
 saveTreatPlan
 saveTreatPlanEdit
 saveUserod

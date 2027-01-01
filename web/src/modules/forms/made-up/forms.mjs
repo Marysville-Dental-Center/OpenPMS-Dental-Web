@@ -71,6 +71,9 @@ const appointments = {
   ],
 };
 
+/** Two of the sheets that are there at the start. */
+export const startNumbers = { signed: 7702, inQueue: 7703 };
+
 export function formsAnswers(change, refuse) {
   /** By their numbers. The version goes into the ETag. */
   const sheets = new Map();
@@ -159,8 +162,7 @@ export function formsAnswers(change, refuse) {
     [...sheets.values()].filter(({ Sheet }) => Sheet.PatNum === PatNum && !Sheet.IsDeleted && Sheet.ShowInTerminal > 0);
   const lastInQueue = (PatNum) => Math.max(0, ...queueOf(PatNum).map(({ Sheet }) => Sheet.ShowInTerminal));
 
-  function keep({ Sheet, Fields }, more = {}) {
-    const SheetNum = next();
+  function keep({ Sheet, Fields }, more = {}, SheetNum = next()) {
     const now = moment("2026-12-31T10:00");
     const one = {
       Sheet: { ...Sheet, ...more, SheetNum, DateTSheetEdited: now },
@@ -173,19 +175,44 @@ export function formsAnswers(change, refuse) {
   }
 
   // What is there at the start
-  const start = (PatNum, number, when, more, isImported = false) => {
+  const start = (SheetNum, number, when, more, { isImported = false, said = {}, isSigned = false } = {}) => {
     const { def, fields } = layouts.find((one) => one.def.SheetDefNum === number);
-    const one = keep(filled(PatNum, def, fields), {
-      DateTimeSheet: moment(when),
-      DateTSheetEdited: moment(when),
-      ...more,
-    });
+    const { Sheet, Fields } = filled(912, def, fields);
+    const answer = (field) => {
+      const { FieldType, ReportableName, RadioButtonGroup } = field;
+      if (FieldType === "SigBox" && isSigned) return { ...field, FieldValue: "0signed", DateTimeSig: moment(when) };
+      if (FieldType === "CheckBox")
+        return said[RadioButtonGroup] === ReportableName ? { ...field, FieldValue: "X" } : field;
+      return said[ReportableName] && !RadioButtonGroup ? { ...field, FieldValue: said[ReportableName] } : field;
+    };
+    const one = keep(
+      { Sheet, Fields: Fields.map(answer) },
+      { DateTimeSheet: moment(when), DateTSheetEdited: moment(when), ...more },
+      SheetNum,
+    );
     one.isImported = isImported;
   };
-  start(912, 702, "2019-04-02T10:15", { DateTimeSubmitted: moment("2019-04-02T10:15") }, true);
-  start(912, 701, "2025-11-18T09:02", { DateTimeSubmitted: moment("2025-11-18T09:02") }, true);
-  start(912, 701, "2026-12-31T09:00", { ShowInTerminal: 1 });
-  start(912, 71, "2026-12-31T09:00", { ShowInTerminal: 2 });
+  const said = {
+    Physician: "Dr. Model",
+    "Physician's phone": "555-0199",
+    Medications: "sample drops, in the evening",
+    Allergies: "made-up pills",
+    Care: "Yes",
+    Change: "No",
+    Premed: "Yes",
+    Smoke: "No",
+  };
+  start(7701, 702, "2019-04-02T10:15", { DateTimeSubmitted: moment("2019-04-02T10:15") }, { isImported: true });
+  start(
+    startNumbers.signed,
+    701,
+    "2025-11-18T09:02",
+    { DateTimeSubmitted: moment("2025-11-18T09:02") },
+    { isImported: true, said, isSigned: true },
+  );
+  const inKiosk = { ShowInTerminal: 1, InternalNote: "Ask about the drops" };
+  start(startNumbers.inQueue, 701, "2026-12-31T09:00", inKiosk, { said });
+  start(7704, 71, "2026-12-31T09:00", { ShowInTerminal: 2 });
   const other = (key, row) => others.set(key, row);
   other("e761", {
     PatNum: 912,
@@ -228,7 +255,14 @@ export function formsAnswers(change, refuse) {
   });
   const tell = (Type, EntityType, EntityNum, PatNum) => change({ Type, EntityType, EntityNum, PatNum });
 
-  return {
+  const store = {
+    sheets,
+    keep,
+    gridsOf,
+    lastInQueue,
+    tell: (type, { SheetNum, PatNum }) => tell(type, "sheet", SheetNum, PatNum),
+  };
+  const answers = {
     "GET /patients/{}/Forms": ({ nums: [PatNum] }) => ({
       PatNum,
       Forms: [
@@ -261,4 +295,5 @@ export function formsAnswers(change, refuse) {
       return { SheetNums };
     },
   };
+  return { store, answers };
 }

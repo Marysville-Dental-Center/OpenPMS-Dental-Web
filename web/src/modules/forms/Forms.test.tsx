@@ -7,8 +7,6 @@ import { Frame } from "../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 
 giveSizes();
-// As it is when the page that fills a form is there.
-vi.mock("./later", () => ({ notYet: "Not here yet: use the Windows app.", later: () => undefined }));
 
 const session = {
   SessionId: "s1",
