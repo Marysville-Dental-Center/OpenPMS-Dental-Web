@@ -85,7 +85,8 @@ The rules of [Imaging](images.md#whose-image-it-is), and:
 - When the patient changes, a window that follows is emptied before it asks for anything.
 - The other image of a pair opens only if it is the same patient's. `IsPairOfAnotherPatient` is said in words, without the image.
 
-- **The patient comes from the image.** The page reads whose image it is, selects that patient, and has the opening entered in the log; only then does anything of it show.
+- **The patient comes from the image.** The page reads whose image it is, selects that patient, and has the opening entered in the log; only then does anything of it show. If the
+  patient's list is still in memory, the frame shows it while the opening is on its way; the image itself waits for the server in any case. Going on within a mount is no new opening.
 - **Another patient is selected meanwhile,** here or in another window: the image goes at once, and the page says so, with a button that selects its patient again.
 - **A window that begins with an image** (a second tab, a bookmark) stays on its patient, with the pin and the colored bar. It neither leads other windows to that patient nor goes along.
 

@@ -156,7 +156,7 @@ The page must never show one patient's image as another's. So it was decided:
 - Every save but the line in the log for a download, and every button for one. So the page doesn't look for files that were put into the patient's folder outside of the program (`adoptPatientFiles`).
 - **Videos and other files** aren't opened: the page says to use the Windows app. They can be downloaded. A video needs `media-src blob:` in the security policy.
   A file that is still in its note isn't shown either.
-- The web server doesn't make the smaller pictures yet, and reads no DICOM file ([web-server.md](../web-server.md#pictures)). Until then mounts and photos show only against the made-up answers.
+- The web server reads no DICOM file yet ([web-server.md](../web-server.md#pictures)): such an X-ray says that it can't be shown.
 - The width of the list is the one of the Windows app and can't be changed here. Several items can't be chosen. No right-click menu yet.
 - A signature is said in words, not drawn. One from a signature pad can't be checked here.
 - Tried in Chromium at 1280, 1024 and 820 pixels with made-up answers, by keyboard and with axe. Not in another browser, not on a real tablet, not against the API's trial server, and not

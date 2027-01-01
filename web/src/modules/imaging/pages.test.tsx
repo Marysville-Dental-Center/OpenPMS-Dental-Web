@@ -376,3 +376,25 @@ test("who may not export an image of that day can't download it, and hears why",
   fireEvent.click(button);
   expect(asked.some((one) => one.startsWith("POST /api/v1/audit"))).toBe(false);
 });
+
+test("the patient is opened once by the list, once by the viewer, and not by each step in a mount", async () => {
+  const openings = () => asked.filter((one) => one.includes("/imagesmodules/")).length;
+  start("/patients/912/images?document=912001");
+  await tree();
+  expect(openings()).toBe(1);
+  fireEvent.click(await screen.findByRole("link", { name: "Open by itself" }));
+  await screen.findByRole("heading", { level: 1, name: "Bitewing right" }, { timeout: 5000 });
+  await waitFor(() => expect(openings()).toBe(2));
+  cleanup();
+  asked.length = 0;
+  start("/images/912705");
+  await screen.findByText("Image 5 of 16", {}, { timeout: 5000 });
+  for (const number of [6, 7]) {
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    await screen.findByRole("application", { name: new RegExp(`^Full mouth ${number}`) });
+  }
+  expect(openings()).toBe(1);
+  fireEvent.click(screen.getByRole("link", { name: "The whole mount" }));
+  await tree();
+  await waitFor(() => expect(openings()).toBe(2));
+});

@@ -30,7 +30,12 @@ function OnePatient({ patNum }: { patNum: number }) {
   return (
     <div className={styles.page}>
       <h1 className="only-read">Imaging</h1>
-      <Query name="getImagesModule" inputs={{ Path: { PatNum: patNum }, Query: { Parts: ["List"] } }} patNum={patNum}>
+      <Query
+        name="getImagesModule"
+        inputs={{ Path: { PatNum: patNum }, Query: { Parts: ["List"] } }}
+        patNum={patNum}
+        isOpening
+      >
         {(module) => <WithLists>{(lists) => <Checked patNum={patNum} module={module} lists={lists} />}</WithLists>}
       </Query>
     </div>

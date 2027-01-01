@@ -2,7 +2,7 @@
 // The place "Image viewer" (docs/pages/viewer.md): one image by itself, and the others of its mount by the keys Left and Right.
 import { useQuery } from "@tanstack/react-query";
 import { useCanGoBack, useRouter } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import type { Schemas } from "../../../api/types";
 import type { PageProps } from "../../../app/built";
 import { Link } from "../../../app/Link";
@@ -26,9 +26,16 @@ import { teethWords } from "../teeth";
 import { WithLists } from "../WithLists";
 import styles from "./viewer.module.css";
 
+/** The image to which somebody has just gone within a mount. Each has a page of its own, but the patient was opened with the first. */
+let steppedTo: number | null = null;
+
 export default function Viewer({ number: docNum }: PageProps) {
   const { PatNum, setFollows } = usePatient();
   const [isAlone] = useState(PatNum === null);
+  const isStep = useRef(steppedTo !== null && steppedTo === docNum);
+  useEffect(() => {
+    steppedTo = null;
+  }, []);
   // A window that begins with an image shows its patient, and neither leads the other windows to them nor goes along with those.
   useEffect(() => {
     if (isAlone) setFollows(false);
@@ -38,7 +45,7 @@ export default function Viewer({ number: docNum }: PageProps) {
     <Query key={docNum} name="getDocumentView" inputs={{ Path: { DocNum: docNum } }}>
       {(view) =>
         view.Document.DocNum === docNum && view.Document.PatNum ? (
-          <OfPatient view={view} patNum={view.Document.PatNum} />
+          <OfPatient view={view} patNum={view.Document.PatNum} isStep={isStep} />
         ) : (
           <Empty title="This image has no patient">
             <p>It isn't shown here.</p>
@@ -50,7 +57,15 @@ export default function Viewer({ number: docNum }: PageProps) {
 }
 
 /** Nothing of an image shows before the patient's bar shows its patient, and nothing any more once it shows another one. */
-function OfPatient({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }) {
+function OfPatient({
+  view,
+  patNum,
+  isStep,
+}: {
+  view: Schemas["DocumentView"];
+  patNum: number;
+  isStep: RefObject<boolean>;
+}) {
   const { PatNum: selected, select } = usePatient();
   const { open } = useSidePanel();
   const [isTaken, setTaken] = useState(false);
@@ -72,11 +87,29 @@ function OfPatient({ view, patNum }: { view: Schemas["DocumentView"]; patNum: nu
     <div className={styles.whole}>
       {/* The frame shows it only at an address with the patient in it, and no image stands without a name above it. */}
       <PatientHeader PatNum={patNum} isScrolled={false} onSelectPatient={() => void open(<SelectPatient />)} />
-      {/* This enters the opening in the patient's log, also for who comes by a link. Without it nothing shows. */}
-      <Query name="getImagesModule" inputs={{ Path: { PatNum: patNum }, Query: { Parts: ["List"] } }} patNum={patNum}>
-        {() => <One view={view} patNum={patNum} />}
-      </Query>
+      <Entered patNum={patNum} isStep={isStep}>
+        <One view={view} patNum={patNum} />
+      </Entered>
     </div>
+  );
+}
+
+/** This enters the opening in the patient's log, also for who comes by a link. Without it nothing shows. */
+function Entered({ patNum, isStep, children }: { patNum: number; isStep: RefObject<boolean>; children: ReactNode }) {
+  const [isOpening] = useState(!isStep.current);
+  useEffect(() => {
+    // With another patient in between it is an opening again.
+    isStep.current = false;
+  }, [isStep]);
+  return (
+    <Query
+      name="getImagesModule"
+      inputs={{ Path: { PatNum: patNum }, Query: { Parts: ["List"] } }}
+      patNum={patNum}
+      isOpening={isOpening}
+    >
+      {() => children}
+    </Query>
   );
 }
 
@@ -138,7 +171,9 @@ function InMount({
   const go = (by: number) => {
     const next = at < 0 ? undefined : inSlots[at + by];
     // In place of this address, so that Back leads out of the mount and not through all of it.
-    if (next) router.history.replace(`/images/${next}`);
+    if (!next) return;
+    steppedTo = next;
+    router.history.replace(`/images/${next}`);
   };
   useKeys([
     { keys: "ArrowLeft", does: "The image before in the mount", run: () => go(-1) },
