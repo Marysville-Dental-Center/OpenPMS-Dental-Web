@@ -5,8 +5,7 @@
 All lab cases by the day of the visit, the one that is open, and the laboratories (`laboratories`, `/lists/laboratories`). Files as [with the book](schedule.md#where-the-rules-were-read).
 
 **Status.** Built in `web/src/modules/lab-cases`: the list with its steps, one case as a page and as a panel, choosing one for an appointment, the laboratories with their turnaround.
-Not yet, and marked "In the Windows app": sending to a laboratory and asking there for the status. Not there at all yet:
-*From Procedures* at the teeth of a product.
+Not yet, and marked "In the Windows app": sending to a laboratory and asking there for the status.
 
 | File | What |
 |---|---|
@@ -14,6 +13,7 @@ Not yet, and marked "In the Windows app": sending to a laboratory and asking the
 | `useCase.ts`, `form.ts`, `useActs.tsx` | What is read, typed and sent; what becomes of a save; slip and Delete |
 | `LabCases.tsx` | The list |
 | `CaseBody.tsx`, `LabCasePage.tsx`, `LabCasePanel.tsx` | One case, on its page and beside others; Select Lab Case |
+| `visitTeeth.ts` | The teeth of the visit's procedures, for a product |
 | `DictatedOrder.tsx`, `dictated.ts` | What was dictated, read before any of it is in the fields |
 | `Laboratories.tsx` | The laboratories |
 
@@ -37,6 +37,7 @@ Not yet, and marked "In the Windows app": sending to a laboratory and asking the
 | Due | Typed, or from the laboratory's turnaround, which counts working days | `FormLabCaseEdit:283–311` |
 | Instructions, fee, invoice | Text and an amount; instructions can be dictated | `FormLabCaseEdit:458`, `FormLabCaseEdit.Dictated:1–4` |
 | New Slip | The case is saved first; then a slip on the laboratory's own layout, else the program's, opens filled on the page [Fill a form](form-fill.md), which prints it and keeps it with the case. **Edit Slip** opens the one that is there, as it was stored | `FormLabCaseEdit:344–379` |
+| Teeth of a product | A new one begins with those of the procedures of its visit; **From Procedures** puts them there again | `LabCaseProducts:91–166` |
 | Delete | Asked | `FormLabCaseEdit:382–396` |
 | Patient gone | To look at or delete only | `FormLabCaseEdit:82` |
 | Choose one for a visit | The patient's cases that aren't attached yet, or a new one | `FormLabCaseSelect:37–174` |

@@ -124,6 +124,34 @@ test("one case: a step with Now, the due date by turnaround, Detach, and only th
   expect(of("POST /labcases/Save")[1]?.headers.get("If-Match")).toBe('"c2"');
 });
 
+test("a new product begins with the teeth of the visit, and From Procedures brings them back", async () => {
+  const Items = [
+    { ProcNum: 1, ToothNum: "14", ProcStatus: "TP" },
+    { ProcNum: 2, ToothRange: "8,9,10", ProcStatus: "C" },
+    { ProcNum: 3, ToothNum: "3", ProcStatus: "D" },
+  ];
+  const { of } = open("/lab-cases/1", {
+    instead: ({ name }) => (name === "GET /procedurelogs" ? { Items, Offset: 0, Limit: 1000 } : undefined),
+  });
+  await press("Add product", within(await screen.findByRole("region", { name: "Products" })));
+  const teeth = screen.getByLabelText("Teeth") as HTMLInputElement;
+  await waitFor(() => expect(teeth.value).toBe("8-10,14"));
+  expect(of("GET /procedurelogs")[0]?.query.get("AptNum")).toBe("7001");
+  type(teeth, "14");
+  await press("From Procedures");
+  expect(teeth.value).toBe("8-10,14");
+});
+
+test("where the visit has no teeth, From Procedures says so, and what was typed stays", async () => {
+  open("/lab-cases/1", { instead: ({ name }) => (name === "GET /procedurelogs" ? { Items: [] } : undefined) });
+  await press("Add product", within(await screen.findByRole("region", { name: "Products" })));
+  const teeth = screen.getByLabelText("Teeth") as HTMLInputElement;
+  type(teeth, "30");
+  await press("From Procedures");
+  expect(await screen.findByText("The lab case's appointment has no procedures with teeth.")).toBeTruthy();
+  expect(teeth.value).toBe("30");
+});
+
 test("a product that was added isn't added again by the next save", async () => {
   const { of } = open("/lab-cases/1");
   await press("Add product", within(await screen.findByRole("region", { name: "Products" })));

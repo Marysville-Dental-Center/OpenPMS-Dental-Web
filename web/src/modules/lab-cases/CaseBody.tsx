@@ -29,6 +29,7 @@ import {
 } from "./cases";
 import styles from "./LabCase.module.css";
 import { type Case, useTurnarounds } from "./useCase";
+import { useVisitTeeth } from "./visitTeeth";
 
 function Part({
   title,
@@ -379,7 +380,14 @@ function Products({ one, isPanel }: { one: Case; isPanel: boolean }) {
       {mine.Products.length === 0 && at === null && <p className={styles.quiet}>No products are entered.</p>}
       {at !== null && (
         <div ref={heading}>
-          <ProductForm key={at} first={mine.Products[at] ?? emptyProduct} onCancel={() => setAt(null)} onDone={put} />
+          <ProductForm
+            key={at}
+            first={mine.Products[at] ?? emptyProduct}
+            isNew={at >= mine.Products.length}
+            visit={mine}
+            onCancel={() => setAt(null)}
+            onDone={put}
+          />
         </div>
       )}
     </Part>
@@ -388,15 +396,37 @@ function Products({ one, isPanel }: { one: Case; isPanel: boolean }) {
 
 function ProductForm({
   first,
+  isNew,
+  visit,
   onDone,
   onCancel,
 }: {
   first: Product;
+  isNew: boolean;
+  visit: { AptNum: number | null; PlannedAptNum: number | null };
   onDone: (product: Product) => void;
   onCancel: () => void;
 }) {
   const [mine, setMine] = useState(first);
   const [fault, setFault] = useState("");
+  const { teeth, error, retry } = useVisitTeeth(visit, true);
+  // A new one begins with the teeth of its visit, unless somebody has typed some meanwhile.
+  const isFilled = useRef(!isNew);
+  useEffect(() => {
+    if (isFilled.current || teeth === undefined) return;
+    isFilled.current = true;
+    setMine((now) => (now.ToothRange ? now : { ...now, ToothRange: teeth }));
+  }, [teeth]);
+  const fromProcedures = () => {
+    if (error) {
+      retry();
+      setFault(`The procedures of the visit couldn't be read. ${wordsFor(error)}`);
+    } else if (!teeth) setFault("The lab case's appointment has no procedures with teeth.");
+    else {
+      setFault("");
+      setMine({ ...mine, ToothRange: teeth });
+    }
+  };
   const field = (name: "Material" | "Shade" | "ToothRange" | "Notes", label: string) => (
     <TextField
       label={label}
@@ -422,6 +452,13 @@ function ProductForm({
       {fault && <p role="alert">{fault}</p>}
       <div className={styles.line}>
         <Button onPress={done}>Take over</Button>
+        <Button
+          kind="subtle"
+          {...(teeth === undefined && !error && { why: "The procedures are being read." })}
+          onPress={fromProcedures}
+        >
+          From Procedures
+        </Button>
         <Button kind="subtle" onPress={onCancel}>
           Cancel
         </Button>
@@ -566,6 +603,12 @@ function SentOnline({ online, isPanel }: { online: Online; isPanel: boolean }) {
         <strong>{status}</strong>
         <p className={styles.quiet}>{`Glidewell${account ? `, account ${account}` : ""}`}</p>
       </div>
+      {Sent.OrderStatus === "Initialized" && (
+        <p>{`Take the scan on the ${scannerNames[Sent.Scanner]} scanner and pick this case there.`}</p>
+      )}
+      {Sent.OutboundTrackingNumber && !isOpen && (
+        <p className={styles.quiet}>{[Sent.OutboundCarrier, Sent.OutboundTrackingNumber].filter(Boolean).join(" ")}</p>
+      )}
       {isOpen && (
         <Facts
           facts={[
