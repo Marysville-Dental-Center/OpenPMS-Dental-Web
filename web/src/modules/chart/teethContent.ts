@@ -31,12 +31,16 @@ export function rowsOnTeeth(
 }
 
 /**
- * The steps of the slider: each day on which one of these was planned, entered or done, and today, which is the last one. A visit that is still
- * to come changes nothing on the teeth.
+ * The steps of the slider: each day on which one of these was planned, entered or done, and today. The day of a visit that is still to come is none:
+ * nothing on the teeth changes on it. Something that is planned as of a later day is one.
  */
 export function daysOf(rows: readonly ProcedureRow[], today: Day): readonly Day[] {
-  const days = rows.flatMap((row) => [row.Procedure.DateTP, row.Procedure.DateEntryC, row.Date]);
-  const known = days.filter((day) => day !== undefined && day !== null && day <= today);
+  const days = rows.flatMap((row) => [
+    row.Procedure.DateTP,
+    row.Procedure.DateEntryC,
+    row.Date && row.Date <= today ? row.Date : null,
+  ]);
+  const known = days.filter((day) => day !== undefined && day !== null);
   return [...new Set([...known, today])].toSorted() as Day[];
 }
 

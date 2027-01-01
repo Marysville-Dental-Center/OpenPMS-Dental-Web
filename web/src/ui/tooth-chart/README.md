@@ -30,6 +30,7 @@ statuses. The page that uses it says what is on which tooth and in which color.
 | `hit.ts`, `selecting.ts`                                       | Which surface and which tooth a click means; the arrow keys                |
 | `words.ts`                                                     | The same in words                                                          |
 | `webgl.ts`, `overlay.ts`, `drawing.ts`, `ToothChart.tsx`       | The drawing. All above it runs without a browser                           |
+| `picture.ts`                                                   | The chart as a picture of one size, to be kept                             |
 | `teeth.bin`                                                    | The models, made by `tools/tooth_models.py`                                |
 | `try/`                                                         | Five made-up mouths, and a page to look at them. Not part of what is built |
 

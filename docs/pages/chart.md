@@ -586,7 +586,7 @@ An opening is entered in the audit trail by the API. So a patient's Chart is nev
 | `setUserOdPrefs` | POST `/userodprefs/Set` | Yes |
 | `showPatientField` | POST `/patients/{PatNum}/ShowField` | Yes |
 | `logPrinting` | POST `/audit/trail/Printing` | Yes |
-| `uploadDocumentFile`, `createDocument` | POST `/documents/Files`, `/documents` | Yes |
+| `uploadDocumentFile`, `createDocument`, `discardDocumentFile` | POST `/documents/Files`, `/documents`, `/documents/Files/Discard` | Yes |
 | `listAutomationsToRun` | GET `/automations/ToRun` | Yes |
 | `addOrthoHardwares`, `setOrthoHardwaresHidden`, `deleteOrthoHardwares` | POST `/orthohardwares/Add`, `/SetHidden`, `/Delete` | Yes |
 | `updateOrthoHardware` | PUT `/orthohardwares/{OrthoHardwareNum}` | As a row |
@@ -726,7 +726,8 @@ A comma with a space goes on to the next tooth, so that each can have its own su
 
 ### The teeth through time
 
-Under the teeth the slider has one step for each day on which one of the shown procedures was planned, entered or done, and today. On an earlier day the line below it
+Under the teeth the slider has one step for each day on which one of the shown procedures was planned, entered or done, and today. The day of a
+visit that is still to come is no step: it changes nothing on the teeth. On an earlier day the line below it
 says what that day brought: "Planned: 14 Sample crown. Completed: 3 MO Sample filling". **Play** goes through the days from the first to today, or on from the day that one
 looks at, each for a quarter of a second to one second, so that all of it takes about twelve seconds. **Stop**, or a hand on the slider, ends it there. It asks the API for nothing:
 what the teeth were like follows from the rows that are there ([which procedures](#tooth-chart)).
@@ -829,6 +830,10 @@ What is different from the drawing, and what isn't there:
 |---|---|
 | Entering treatment | The line, the six statuses, surfaces, date, diagnosis, prognosis, priority, quick buttons, the practice's buttons, Procedure List, and the panel that asks for what lacks. It needs a server that makes the entries itself (C1); the page asks for that. Where it isn't, the line says so before anybody types, and field, statuses and buttons are closed; all that is no entering stays open there. Not there: one's own buttons, the six pictures of a new patient, the reminder of preauthorizations (C3) |
 | Automations | After entering as completed, Set Complete, and completing an appointment: messages, commlogs, restricting the patient's scheduling or allowing it again, the patient's status. `listAutomationsToRun` says which. Forms and letters to fill in or print are named in words until the forms are here. A status for a patient who still has appointments in the future stays as it is, and that is said |
+| The practice's ground | The teeth stand on the color that the practice has chosen for the chart, in a framed field of its own; where that is white, or none, on the card. A letter or a number that couldn't be read on it is black or white |
+| Save to Images | In the menu of the tooth chart: the teeth as they show, with what is drawn on them and nothing selected, 1,230 by 921 points, as a PNG in the category for tooth charts. Without the file's name or its contents saying whose it is. On an earlier day of the slider the description says which. The same picture sent again, after an answer that was lost, is the same file; a file that couldn't be recorded is taken back (`discardDocumentFile`) |
+| Printing | The routing slip of an appointment, from its row: filled from what the records say now, by the practice's first layout for it. Progress notes, the day for the hospital and letters not yet |
+| The list beside a panel | The columns grow narrower together as far as they may, and the row that the panel is about stays in sight |
 | Missing/Primary, Movements | All of it. The field of a movement that was typed stays when another movement is changed by its button |
 | Planned Appts | Adding, deleting, the order, Done, Show Completed, Scheduling and the lab case. The question for a planned appointment when the Chart is left: it comes before the page is left, and after Yes one goes on. **Pinboard** puts the marked ones on that of the appointment book and goes there, with the checks of the Windows app; one without an appointment stays planned, and a new one is made from it |
 | Draw | All of it, beside the small tooth chart. What is drawn shows at once and is stored one after the other; what is refused goes away again, and that is said. With the large teeth too |
@@ -836,7 +841,7 @@ What is different from the drawing, and what isn't there:
 | Notes | Group notes: new, typed, changed, locked, made invalid, added to; two people in one note. Signing: several notes at once, the one or two boxes of a group note, and what is added to a locked one. **Change User** lets a second person sign in for it, as soon as the web server can; until then it says so. Signing on a signature pad stays in the Windows app. **Auto Note** and **Edit Auto Note** at each of them, with the shared composer ([app](../../web/src/app/README.md)). Dictation and printing come with their shared parts |
 | Edit Procedure | From a row, and for one that isn't entered yet from the questions: [procedure.md](procedure.md) |
 | Chart views | New, changed, moved, deleted, with boxes, dates and columns |
-| The large tooth chart | The same page with other parts in view: the drawing goes on, and the list keeps what is typed in it and how far it is scrolled. In a window of its own (`/chart/teeth`) it is an opening of the patient. Not there: Save to Images and Print |
+| The large tooth chart | The same page with other parts in view: the drawing goes on, and the list keeps what is typed in it and how far it is scrolled. In a window of its own (`/chart/teeth`) it is an opening of the patient. |
 | Medical, not dental | By the practice's preference only. A clinic's own mark waits for the choice of a clinic in the frame |
 | Strip of pictures | Opens Imaging and not yet the picture itself |
 | Tab Ortho | What hardware there is of an exam day, Show Graphics and Show Hidden for the teeth, and a button for each tab of the [ortho chart](ortho-chart.md), where all of it is changed |

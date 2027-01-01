@@ -97,6 +97,13 @@ test("the slider: each day something was planned, entered or done, and today", (
   ]);
 });
 
+test("the day of a visit to come is no step, what is planned as of a later day is one", () => {
+  const visit = procedure(codes.crown, "TP", { DateTP: "2026-12-11" }, { Date: "2027-02-04" });
+  expect(daysOf([visit], today)).toEqual(["2026-12-11", today]);
+  const later = procedure(codes.crown, "TP", { DateTP: "2027-03-01" }, { Date: "2027-03-01" });
+  expect(daysOf([visit, later], today)).toEqual(["2026-12-11", today, "2027-03-01"]);
+});
+
 test("as it was on an earlier day", () => {
   const dates = { ToothNum: "3", DateTP: "2026-01-05", DateEntryC: "2026-03-01" };
   const noteOn = (day: string, status: "C" | "EO") =>
