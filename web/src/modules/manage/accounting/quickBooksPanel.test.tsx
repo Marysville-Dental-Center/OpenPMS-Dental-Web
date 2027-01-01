@@ -152,7 +152,7 @@ const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const bodies = (name: string) => sent.filter((one) => one.name === name).map(({ body }) => body);
 
-test("the accounts come from Intuit by their numbers, and only what was changed is saved", async () => {
+test("the accounts come from Intuit by their numbers, and only what was changed is saved, a new name there too", async () => {
   start();
   await screen.findByText(/^Connected to Sample Dental \(valid until /);
   // Renamed there meanwhile.
@@ -169,7 +169,10 @@ test("the accounts come from Intuit by their numbers, and only what was changed 
   expect(sent[0]?.ifMatch).toBeTruthy();
   expect(sent[0]?.body).toEqual({
     ProgramNum: 55,
-    Properties: [{ PropertyDesc: "Income Accounts", Value: "Services,79" }],
+    Properties: [
+      { PropertyDesc: "Deposit Accounts", Value: "Bank:Main,35" },
+      { PropertyDesc: "Income Accounts", Value: "Services,79" },
+    ],
   });
 });
 

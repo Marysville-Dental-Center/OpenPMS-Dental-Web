@@ -190,9 +190,23 @@ function Setup({
       });
     return true;
   };
+  /** What was renamed at Intuit is stored by its new name (FormQuickBooksOnlineSetup.FillListBoxesWithAccounts). */
+  const renamed = (now: Draft): Draft => {
+    const by = (all: readonly AtIntuit[], there: Lists["DepositAccounts"] = []) =>
+      all.map((one) => {
+        const found = there.find(({ ID, IsStorable }) => ID === one.id && IsStorable);
+        return found ? { ...one, name: found.Name } : one;
+      });
+    return {
+      ...now,
+      deposits: by(now.deposits, offered?.DepositAccounts),
+      income: by(now.income, offered?.IncomeAccounts),
+      classes: by(now.classes, offered?.Classes),
+    };
+  };
   /** `null`: it isn't saved, and why was said. */
   const store = async (): Promise<Whole | null> => {
-    const [before, now] = [settingsOf(first), settingsOf(draft)];
+    const [before, now] = [settingsOf(first), settingsOf(renamed(draft))];
     const isOtherKey = now.Environment !== before.Environment || now["Client ID"] !== before["Client ID"];
     let version = began.etag;
     if (isOtherKey && hasConnection) {
