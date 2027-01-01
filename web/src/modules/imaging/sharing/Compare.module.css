@@ -1,0 +1,93 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.compare {
+  min-width: 0;
+}
+
+/* Above the picture, so that neither the line nor the knob ever covers them */
+.labels {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: 0.375rem;
+  font-weight: var(--bold);
+}
+
+.labels span:last-child {
+  text-align: right;
+}
+
+.box {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--corner-field);
+  background: var(--drawn-line);
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.box:has(input:focus-visible) {
+  outline: var(--focus);
+  outline-offset: 2px;
+}
+
+/* Both lie in the very same place, in the same size */
+.side {
+  position: absolute;
+  inset: 0;
+}
+
+.side img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.before {
+  clip-path: inset(0 calc(100% - var(--at)) 0 0);
+}
+
+.line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--at);
+  width: 4px;
+  margin-left: -2px;
+  background: var(--drawn-paper);
+  outline: 1px solid var(--drawn-line);
+  pointer-events: none;
+}
+
+.knob {
+  position: absolute;
+  bottom: 0.625rem;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 2px solid var(--text);
+  border-radius: 50%;
+  background: var(--drawn-paper);
+  color: var(--text);
+  translate: -50% 0;
+}
+
+.box input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.none {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--drawn-paper);
+}

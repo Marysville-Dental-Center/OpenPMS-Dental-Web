@@ -2,6 +2,7 @@
 // Imaging for the made-up web server (dev/world.mjs).
 import { needs, refuse, routes } from "../../../../dev/world.mjs";
 import { imagesAnswer, lists, savesOf } from "./images.mjs";
+import { beginSharing, drawnSide } from "./sharing.mjs";
 
 export { lists };
 export const rights = [
@@ -11,9 +12,14 @@ export const rights = [
   "ImageDelete",
   "SignedImageEdit",
   "ImageAdjustPresets",
+  "ImageShare",
 ];
+/** With a later server: before and afters that make themselves, and sharing with the patient. */
+export const features = [["/imageshares", "ImageShares"]];
 export const without = { "Dr. Example": rights };
 export const looks = [
+  "/patients/912/images",
+  "/patients/912/images?comparison=41",
   "/patients/912/images?mount=912",
   "/patients/912/images?document=912001",
   "/images/912001",
@@ -46,10 +52,31 @@ export function begin(world) {
     "POST /audit/trail/Printing": () => undefined,
     "POST /userodprefs/Set": () => undefined,
   });
+  const sharing = beginSharing(patients);
   return (asked) => {
+    const drawn = sharingAnswer(sharing, asked, patients);
+    if (drawn) return drawn;
     const made = imagesAnswer(asked.method, asked.url, patients);
     if (made === null) throw refuse(404, "not_found", "There is no such image");
     if (made?.refused) throw refuse(made.refused, made.code, made.title);
     return made ? (made.bytes ? made : { body: made }) : others(asked);
   };
+}
+
+/** What the later server has beside the others; undefined for all else. */
+function sharingAnswer(sharing, { method, url, session, body }, patients) {
+  const query = url.searchParams;
+  if (method === "POST" && url.pathname === "/api/v1/imageshares/Save")
+    return { body: sharing.save(body, (right) => needs(session, right), refuse) };
+  if (method !== "GET") return undefined;
+  const [, kind, number] = /^\/api\/v1\/(imagesmodules|documents)\/(\d+)(?:\/File)?$/.exec(url.pathname) ?? [];
+  if (kind === "documents" && query.has("Drawn")) {
+    const frame = query.get("Frame")?.split(",").map(Number);
+    const picture = drawnSide(Number(number), { frame, longest: Number(query.get("Longest") ?? 1280) });
+    return picture && { bytes: Buffer.from(picture), type: "image/svg+xml" };
+  }
+  const parts = kind === "imagesmodules" && sharing.parts(Number(number), query);
+  if (!parts) return undefined;
+  const { Images: _, ...module } = imagesAnswer(method, url, patients) ?? {};
+  return { body: { ...module, ...parts } };
 }

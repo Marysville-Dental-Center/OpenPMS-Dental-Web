@@ -41,6 +41,7 @@ import { remember, remembered } from "../remembered";
 import { type Chosen, Selector } from "../Selector";
 import severalStyles from "../Several.module.css";
 import { countOf, SeveralHead } from "../SeveralHead";
+import { BeforeAfter } from "../sharing/BeforeAfter";
 import { useSmallPictures } from "../small";
 import { byRow, hasOwnPage, useEntries, useSeveralEntries } from "../useEntries";
 import { type FileGoal, useFileDrop } from "../useFileDrop";
@@ -74,14 +75,16 @@ function OnePatient({ patNum }: { patNum: number }) {
           </>
         }
       />
-      <Query
-        name="getImagesModule"
-        inputs={{ Path: { PatNum: patNum }, Query: { Parts: ["List"] } }}
-        patNum={patNum}
-        isOpening
-      >
-        {(module) => <WithLists>{(lists) => <Checked {...{ patNum, module, lists, head }} />}</WithLists>}
-      </Query>
+      <BeforeAfter patNum={patNum}>
+        <Query
+          name="getImagesModule"
+          inputs={{ Path: { PatNum: patNum }, Query: { Parts: ["List"] } }}
+          patNum={patNum}
+          isOpening
+        >
+          {(module) => <WithLists>{(lists) => <Checked {...{ patNum, module, lists, head }} />}</WithLists>}
+        </Query>
+      </BeforeAfter>
     </div>
   );
 }

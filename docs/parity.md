@@ -1357,7 +1357,7 @@ still missing:
 
 <!-- generated:features -->
 
-New features written down: 27. In both programs: 2.
+New features written down: 28. In both programs: 2.
 
 | Lacks it | Feature | Since | Place | Phase |
 |---|---|---|---|---|
@@ -1388,6 +1388,7 @@ New features written down: 27. In both programs: 2.
 | Windows app | What a colleague has changed in the same field is named, with theirs | 2027-01-01 | Insurance plan | 5 |
 | Windows app | Files that came with an e-mail go to a patient's images in one step | 2027-01-01 | E-mail inbox | 6 |
 | Web app | Files that came with an e-mail go to a patient's images in one step | 2027-01-01 | E-mail inbox | 6 |
+| Windows app | Before and afters that make themselves, shared with the patient by one press | 2027-01-01 | Imaging | 4 |
 <!-- /generated -->
 
 ## Known differences
