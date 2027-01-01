@@ -31,9 +31,15 @@ const everything: ReadonlySet<ActionName> = new Set([
   "Set Priority",
   "Withdraw Predetermination...",
 ]);
-const lacking = (...permissions: Permission[]): Situation["rights"] => ({
-  missing: (permission) => (permissions.includes(permission) ? { needs: permission } : {}),
+const withAny = (missing: Situation["rights"]["missing"]): Situation["rights"] => ({
+  missing,
+  missingAny: (several) => {
+    const all = several.map((one) => missing(one));
+    return all.every(({ needs, why: reason }) => needs || reason) ? { needs: several } : {};
+  },
 });
+const lacking = (...permissions: Permission[]) =>
+  withAny((permission) => (permissions.includes(permission) ? { needs: permission } : {}));
 const at = (state: keyof typeof plans, more: Partial<Situation> = {}): Situation => ({
   plan: plans[state],
   hasActive: state !== "none",
@@ -81,7 +87,7 @@ test("New TP stands at the end of the plans, and under the rest only when it can
   expect(names(arrange(at("none")).atPlans)).toEqual(["New TP"]);
   const { atPlans, more } = arrange(at("active", { rights: lacking("TPModule", "ChartModule") }));
   expect(atPlans).toEqual([]);
-  expect(more.find(({ name }) => name === "New TP")?.needs).toBe("TPModule");
+  expect(more.find(({ name }) => name === "New TP")?.needs).toEqual(["TPModule", "ChartModule"]);
 });
 
 test("as long as nothing is built no button is filled, and everything says where it is", () => {
@@ -112,12 +118,10 @@ test("one of several permissions is enough, and a day goes along where it counts
   const days: (string | undefined)[] = [];
   arrange(
     at("saved", {
-      rights: {
-        missing: (permission, about) => {
-          if (permission === "TreatPlanSign") days.push(about?.day);
-          return {};
-        },
-      },
+      rights: withAny((permission, about) => {
+        if (permission === "TreatPlanSign") days.push(about?.day);
+        return {};
+      }),
     }),
   );
   expect(days).toEqual(["2026-06-14"]);
@@ -186,7 +190,7 @@ test("what stands in the way of Save TP and Plan Appt is said, and the kind of d
     if (permission === "AdjustmentCreate") asked.push(about);
     return {};
   };
-  arrange(at("active", { discountType: 77, rights: { missing } }));
+  arrange(at("active", { discountType: 77, rights: withAny(missing) }));
   expect(asked).toEqual([{ day: "2026-12-31", key: 77 }]);
 });
 
@@ -196,7 +200,10 @@ test("a saved plan's priorities need the right to edit it, those of a current on
   const rights = lacking("TreatPlanEdit");
   expect(needs({ ...at("saved", { selected: 1, rights }), plan: unsigned })).toBe("TreatPlanEdit");
   expect(needs(at("active", { selected: 1, rights }))).toBeUndefined();
-  expect(needs(at("active", { selected: 1, rights: lacking("TPModule", "ChartModule") }))).toBe("TPModule");
+  expect(needs(at("active", { selected: 1, rights: lacking("TPModule", "ChartModule") }))).toEqual([
+    "TPModule",
+    "ChartModule",
+  ]);
 });
 
 test("the panel of a current plan: the active one is neither made active nor deleted", () => {
@@ -209,7 +216,9 @@ test("the panel of a current plan: the active one is neither made active nor del
   expect(unassigned.save.why).toContain("Make it active first");
   expect(unassigned.makeActive).toEqual({});
   expect(currentPlanActions({ ...plain, isNew: true }, lacking()).remove.why).toContain("isn't saved yet");
-  expect(currentPlanActions(plain, lacking("TPModule", "ChartModule")).save).toEqual({ needs: "TPModule" });
+  expect(currentPlanActions(plain, lacking("TPModule", "ChartModule")).save).toEqual({
+    needs: ["TPModule", "ChartModule"],
+  });
 });
 
 test("the panel of a saved plan, field by field", () => {

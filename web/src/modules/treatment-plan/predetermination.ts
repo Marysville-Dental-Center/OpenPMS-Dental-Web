@@ -9,6 +9,7 @@ import { toCents } from "../../ui/money";
 import { isSaved, type Plan, type PlannedRow, type Predetermination } from "./answers";
 import type { Lists } from "./lists";
 import { dayOf } from "./plans";
+import { predeterminationsOf } from "./reading";
 import { type Outcome, useSend } from "./sending";
 import { toothShown } from "./teeth";
 
@@ -271,7 +272,7 @@ type List = Operations["listWorkflowPredeterminations"]["Answer"];
 export function useDecide(PatNum: number) {
   const memory = useQueryClient();
   const { send, isSaving } = useSend("decideWorkflowPredeterminations", PatNum);
-  const queryKey = ["listWorkflowPredeterminations", PatNum];
+  const queryKey = ["listWorkflowPredeterminations", predeterminationsOf(PatNum)];
   const decide = async (Decision: Decision, ProcNums: readonly number[]): Promise<Outcome<unknown>> => {
     const done = await send({ Body: { PatNum, ProcNums: [...ProcNums], Decision } });
     if (done.is !== "done") {

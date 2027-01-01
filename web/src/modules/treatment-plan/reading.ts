@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the page and its panels read, and what they say when it can't be read.
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef } from "react";
-import { ApiError, ask } from "../../api/client";
+import { useEffect, useMemo, useState } from "react";
+import { ApiError } from "../../api/client";
 import type { Operations } from "../../api/types";
 import { useApi } from "../../app/data";
 import { useLists as useAppLists } from "../../app/lists";
 import { troubleOf } from "../../app/problems";
 import { permissionName } from "../../app/rights";
 import { type Day, useToday } from "../../ui/dates";
-import type { Decided, Plan, Predetermination, Screen } from "./answers";
+import type { Plan, Predetermination, Screen } from "./answers";
 import { type Lists, listNames, listsOf } from "./lists";
 
 /** What this page looks up in the practice's lists. */
@@ -32,8 +31,6 @@ export interface Reading {
   isOld: boolean;
   /** Today in the practice. */
   today: Day;
-  /** When it was read, or read again. */
-  readAt: number;
   error: unknown;
   retry: () => void;
 }
@@ -55,13 +52,20 @@ export function useScreen(
     ...(isBeside ? { isReread: true } : { opens: PatNum }),
   });
   const screen = answer.data?.data;
+  const { refetch } = answer;
+  // After midnight what was read is as of yesterday.
+  const [day, setDay] = useState(today);
+  useEffect(() => {
+    if (day === today) return;
+    setDay(today);
+    if (isOn && asOf === null) void refetch();
+  }, [day, today, isOn, asOf, refetch]);
   // The answer before is kept on the screen while another day is read, but never while another patient is.
   const isOwn = screen?.PatNum === PatNum;
   return {
     screen: isOwn ? screen : undefined,
     isOld: isOwn && answer.isPlaceholderData,
     today,
-    readAt: answer.dataUpdatedAt,
     error: answer.error,
     retry: () => void answer.refetch(),
   };
@@ -102,32 +106,18 @@ export function usePlanRows(
  */
 export function usePredeterminations(
   PatNum: number,
-  isOn: boolean,
-  readAt: number,
+  isOn = true,
 ): { states: ReadonlyMap<number, Predetermination> | undefined; error: unknown; retry: () => void } {
-  const { data, error, refetch } = useQuery({
-    queryKey: ["listWorkflowPredeterminations", PatNum],
-    enabled: isOn,
-    // The specification names no events for this operation. A decision has one of its own; that a claim went out or was answered makes the
-    // patient's screen old, and with it this.
-    meta: { types: ["workflow.predetermination.updated"] },
-    queryFn: ({ signal }) => ask("listWorkflowPredeterminations", { Query: { PatNum } }, { signal, background: true }),
+  const { data, error, refetch } = useApi("listWorkflowPredeterminations", predeterminationsOf(PatNum), {
+    isOn,
+    isReread: true,
+    old: { types: ["workflow.predetermination.*", "claim.*", "claimproc.*", "procedure.*", "treatplan.*"], PatNum },
   });
-  const last = useRef(readAt);
-  useEffect(() => {
-    if (last.current === readAt) return;
-    last.current = readAt;
-    if (isOn) void refetch();
-  }, [readAt, isOn, refetch]);
   const states = useMemo(() => data && new Map(data.data.Items.map((one) => [one.ProcNum, one])), [data]);
   return { states, error, retry: () => void refetch() };
 }
-
-/** Only where each is. */
-export function useDecided(PatNum: number, isOn: boolean, readAt: number): ReadonlyMap<number, Decided> | undefined {
-  const { states } = usePredeterminations(PatNum, isOn, readAt);
-  return useMemo(() => states && new Map([...states].map(([ProcNum, one]) => [ProcNum, one.State])), [states]);
-}
+/** How they are asked for, for who puts an answer in their place. */
+export const predeterminationsOf = (PatNum: number) => ({ Query: { PatNum } });
 
 export interface Refusal {
   title: string;

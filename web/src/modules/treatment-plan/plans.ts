@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The plans of a patient, the benefits, and the two lists of a plan's panel: what is shown of each.
+// The plans of a patient, and the two lists of a plan's panel: what is shown of each.
 import type { Day } from "../../ui/dates";
-import { type Cents, toCents } from "../../ui/money";
-import type { BenefitsLeft, EditProcedure, EditWindow, Plan, Screen } from "./answers";
+import type { EditProcedure, EditWindow, Plan } from "./answers";
 import type { Lists } from "./lists";
 import { compareNumbers, orderOf, withLabsBelow } from "./rows";
 import { areaShown, placeOfTooth, toothShown } from "./teeth";
@@ -14,83 +13,11 @@ export const dayOf = (moment: string | null | undefined): Day | null => moment?.
 export const chosenPlan = (plans: readonly Plan[], number: number | null): Plan | undefined =>
   plans.find((plan) => plan.TreatPlanNum === number) ?? plans[0];
 
-export interface PlanColumns {
-  /** One of the plans was declined. */
-  hasDeclined: boolean;
-  /** One has somebody responsible. */
-  hasResponsible: boolean;
-}
-
-export const planColumns = (plans: readonly Plan[]): PlanColumns => ({
-  hasDeclined: plans.some((plan) => plan.DateTDeclined !== null),
-  hasResponsible: plans.some((plan) => plan.ResponsParty !== null),
-});
-
 /** The heading of the plan that the patient signed instead. Empty when it is gone. */
 export const chosenInstead = (plan: Plan, plans: readonly Plan[]): string =>
   plan.TreatPlanNumChosen === null
     ? ""
     : (plans.find((other) => other.TreatPlanNum === plan.TreatPlanNumChosen)?.Heading ?? "");
-
-// ---- Benefits ---------------------------------------------------------------------------------------------------------------------
-
-export interface BenefitLine {
-  name: string;
-  /** Of the first and the second insurance. null: there is no such amount. */
-  amounts: readonly (Cents | null)[];
-}
-export interface BenefitBox {
-  title: string;
-  heads: readonly string[];
-  lines: readonly BenefitLine[];
-}
-
-const cents = (amount: number | null | undefined): Cents | null => (amount == null ? null : toCents(amount));
-
-/** The boxes at the right: those of insurance, also for somebody without any, or that of the discount plan. */
-export function benefitsOf(screen: Screen): readonly BenefitBox[] {
-  const { Summary, DiscountPlan, DiscountPlanSub } = screen;
-  if (DiscountPlanSub) {
-    // Nothing used is 0; null is a day on which the patient doesn't have the plan.
-    const used = cents(Summary?.DiscountPlanUsed);
-    const max = used === null || DiscountPlan?.AnnualMax === -1 ? null : cents(DiscountPlan?.AnnualMax);
-    return [
-      {
-        title: "Discount Plan",
-        heads: [],
-        lines: [
-          { name: "Annual Max", amounts: [max] },
-          { name: "Adj Used", amounts: [used] },
-          { name: "Adj Remaining", amounts: [max === null || used === null ? null : max - used] },
-        ],
-      },
-    ];
-  }
-  const line = (name: string, field: Exclude<keyof BenefitsLeft, "PatPlanNum">): BenefitLine => ({
-    name,
-    amounts: [0, 1].map((at) => cents(Summary?.Coverages[at]?.[field])),
-  });
-  const heads = ["Primary", "Secondary"];
-  return [
-    {
-      title: "Family Insurance",
-      heads,
-      lines: [line("Annual Max", "FamilyAnnualMax"), line("Deductible", "FamilyDeductible")],
-    },
-    {
-      title: "Individual Insurance",
-      heads,
-      lines: [
-        line("Annual Max", "AnnualMax"),
-        line("Deductible", "Deductible"),
-        line("Ded Remaining", "DeductibleRemaining"),
-        line("Ins Used", "InsUsed"),
-        line("Pending", "PendingInsEst"),
-        line("Remaining", "Remaining"),
-      ],
-    },
-  ];
-}
 
 // ---- The panel of a plan ----------------------------------------------------------------------------------------------------------
 
@@ -138,12 +65,15 @@ function planProcedure(row: EditProcedure, lists: Lists, unassigned: number | nu
 export function procedureLists(
   window: EditWindow,
   lists: Lists,
+  /** Those that are on it, as one has changed it without saving yet. */
+  on?: ReadonlySet<number>,
 ): { isOn: readonly PlanProcedure[]; isAvailable: readonly PlanProcedure[] } {
   const plan = window.TreatPlan;
   const isOnPlan = (row: EditProcedure) =>
-    row.TreatPlanNums.includes(plan?.TreatPlanNum ?? 0) ||
-    // All that has an appointment belongs to the active plan.
-    (plan?.TPStatus === "Active" && (row.AptNum !== null || row.PlannedAptNum !== null));
+    on?.has(row.ProcNum) ??
+    (row.TreatPlanNums.includes(plan?.TreatPlanNum ?? 0) ||
+      // All that has an appointment belongs to the active plan.
+      (plan?.TPStatus === "Active" && (row.AptNum !== null || row.PlannedAptNum !== null)));
   const codeOf = (row: EditProcedure) => lists.code(row.CodeNum)?.ProcCode ?? "";
   const rows = withLabsBelow(
     window.Procedures,

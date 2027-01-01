@@ -1,20 +1,30 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The panel of a plan, also for other modules. They know its number only, so it finds out itself what kind of plan it is.
 import { useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "@tanstack/react-router";
 import type { Answer } from "../../../api/client";
+import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
 import type { PanelProps } from "../../../app/panels";
 import { Panel } from "../../../ui/Panel";
 import { isSaved, type Screen } from "../answers";
-import { CurrentPlanPanel, gone, Read, SavedPlanPanel } from "../PlanPanels";
+import { CurrentPlanPanel } from "../CurrentPlanPanel";
+import { gone, Read } from "../Read";
+import { SavedPlanPanel } from "../SavedPlanPanel";
 
 export default function TreatmentPlanPanel({ inputs, onClose }: PanelProps<"treatment-plan">) {
   if ("TreatPlanNum" in inputs) return <OfPlan TreatPlanNum={inputs.TreatPlanNum} onClose={onClose} />;
-  return (
-    <Panel title="New TP" onClose={onClose}>
-      <p>Not here yet: use the Windows app. There it is the button New TP in Treatment Plan.</p>
-    </Panel>
-  );
+  return <NewPlan PatNum={inputs.PatNum} onClose={onClose} />;
+}
+
+function NewPlan({ PatNum, onClose }: { PatNum: number; onClose: () => void }) {
+  const [, setAddress] = useAddress();
+  const path = useLocation({ select: (location) => location.pathname });
+  // On the page of the plans the new one is the one that shows then.
+  const show = (TreatPlanNum: number) => {
+    if (path.endsWith("/treatment-plan")) setAddress({ plan: String(TreatPlanNum) }, { replace: true });
+  };
+  return <CurrentPlanPanel PatNum={PatNum} TreatPlanNum={null} onCreated={show} onClose={onClose} />;
 }
 
 function OfPlan({ TreatPlanNum, onClose }: { TreatPlanNum: number; onClose: () => void }) {

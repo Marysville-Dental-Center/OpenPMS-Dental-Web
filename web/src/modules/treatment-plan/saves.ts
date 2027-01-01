@@ -2,7 +2,7 @@
 // The saves of the page and its panels: what is asked before, what is sent, and what is said afterwards. What a save couldn't do is said
 // where one is, with the words of `sending.ts`; nothing here decides what is allowed.
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { type Answer, ApiError, ask } from "../../api/client";
 import { useTell } from "../../app/notice";
 import { useAsk } from "../../ui/Dialog";
@@ -328,13 +328,14 @@ const signedMeanwhile = () =>
 
 /**
  * Brings the plans in step, once for each opening: the API makes and orders them, and stores the estimates of the active one. Only as of today,
- * for it stores those of today. Whatever becomes of it, the page shows what the API answers.
+ * for it stores those of today. Whatever becomes of it, the page shows what the API answers. Gives back why the estimates could not be stored.
  */
 export function useInStep(
   PatNum: number,
   screen: Pick<Screen, "PatNum" | "IsInStep" | "AsOf"> | undefined,
   today: string,
-) {
+): string | null {
+  const [problem, setProblem] = useState<{ PatNum: number; text: string } | null>(null);
   const { send } = useSend("synchronizeTreatPlans", PatNum);
   const last = useRef<number | null>(null);
   const isRead = screen?.PatNum === PatNum;
@@ -344,6 +345,9 @@ export function useInStep(
     last.current = null;
     if (!isDue) return;
     last.current = PatNum;
-    void send({ Body: { PatNum, StoreEstimates: true } });
+    void send({ Body: { PatNum, StoreEstimates: true } }).then((done) => {
+      if (done.is === "done" && done.data.EstimatesProblem) setProblem({ PatNum, text: done.data.EstimatesProblem });
+    });
   }, [isRead, isDue, PatNum, send]);
+  return problem?.PatNum === PatNum ? problem.text : null;
 }

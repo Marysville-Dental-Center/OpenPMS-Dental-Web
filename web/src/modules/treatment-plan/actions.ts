@@ -69,7 +69,7 @@ export interface Situation {
   rows: number;
   selected: number;
   today: Day;
-  rights: Pick<Rights, "missing">;
+  rights: Pick<Rights, "missing" | "missingAny">;
   /** Why the plan can't be saved as it shows (`savedOtherwise`). */
   whyNotSaved?: string | undefined;
   /** One of the selected procedures is on a planned appointment (`plannedAlready`). */
@@ -164,12 +164,7 @@ function blocked(name: ActionName, situation: Situation): Blocked {
   if (name === "Sign TP") return rights.missing("TreatPlanSign", ofPlan);
   if (name === "Discount") return rights.missing("AdjustmentCreate", { day: today, key: discountType ?? undefined });
   if (name === "Set Priority" && plan?.TPStatus === "Saved") return rights.missing("TreatPlanEdit", ofPlan);
-  return oneOf(rights, needed[name] ?? []);
-}
-/** Any one of them is enough. */
-function oneOf(rights: Pick<Rights, "missing">, permissions: readonly Permission[]): Blocked {
-  const missing = permissions.map((permission) => rights.missing(permission));
-  return missing.some(isFree) ? {} : (missing[0] ?? {});
+  return needed[name] ? rights.missingAny(needed[name]) : {};
 }
 const isFree = ({ needs, why }: Blocked) => !needs && !why;
 
@@ -272,9 +267,9 @@ export function selectionActions(situation: Situation): Pick<Arranged, "others" 
 /** The buttons of the panel of an active, inactive or new plan. */
 export function currentPlanActions(
   { isActive, isNew, isUnassigned }: { isActive: boolean; isNew: boolean; isUnassigned: boolean },
-  rights: Pick<Rights, "missing">,
+  rights: Pick<Rights, "missing" | "missingAny">,
 ): Record<"save" | "makeActive" | "remove", Blocked> {
-  const own = oneOf(rights, ["TPModule", "ChartModule"]);
+  const own = rights.missingAny(["TPModule", "ChartModule"]);
   return {
     save:
       isUnassigned && !isActive
@@ -294,7 +289,7 @@ export function currentPlanActions(
 /** What can be done in the panel of a saved plan, field by field. */
 export function savedPlanActions(
   { DateTP, isSigned, isLocked }: { DateTP: string | null | undefined; isSigned: boolean; isLocked: boolean },
-  rights: Pick<Rights, "missing">,
+  rights: Pick<Rights, "missing" | "missingAny">,
 ): Record<"fields" | "heading" | "presenter" | "clearSignature" | "remove", Blocked> {
   const edit = rights.missing("TreatPlanEdit", { day: DateTP ?? undefined });
   const locked = { why: "The plan is signed. Nothing can be changed until the signature is cleared." };

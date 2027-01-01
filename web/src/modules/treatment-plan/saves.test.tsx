@@ -304,8 +304,11 @@ test("a current plan is read right before it is saved, and when that can't be do
 
 test("the plans are brought in step once for an opening, and only as of today", async () => {
   shown = { ...shown, IsInStep: false };
-  answer = ({ path }) => (path === "/treatplans/Synchronize" ? withScreen({ Changed: true }, shown) : undefined);
-  const { rerender } = renderHook(({ today }) => useInStep(912, useScreen(912, null).screen, today), {
+  answer = ({ path }) =>
+    path === "/treatplans/Synchronize"
+      ? withScreen({ Changed: true, EstimatesProblem: "No estimate." }, shown)
+      : undefined;
+  const { rerender, result } = renderHook(({ today }) => useInStep(912, useScreen(912, null).screen, today), {
     wrapper,
     initialProps: { today: "2026-12-30" },
   });
@@ -314,6 +317,7 @@ test("the plans are brought in step once for an opening, and only as of today", 
   rerender({ today: "2026-12-31" });
   await waitFor(() => expect(saves()).toHaveLength(1));
   expect(saves()[0]?.body).toEqual({ PatNum: 912, StoreEstimates: true });
+  await waitFor(() => expect(result.current).toBe("No estimate."));
   // It still says that it isn't in step: it is not tried again and again.
   await act(async () => rerender({ today: "2026-12-31" }));
   expect(saves()).toHaveLength(1);
@@ -329,7 +333,7 @@ test("what was decided stands at once; what went out meanwhile is read again", a
       : path === "/workflow/predeterminations"
         ? list(state(1, "Sent"))
         : undefined;
-  const result = await onPage(() => ({ list: usePredeterminations(912, true, 0), ...useDecide(912) }));
+  const result = await onPage(() => ({ list: usePredeterminations(912), ...useDecide(912) }));
   await waitFor(() => expect(result.current.use.list.states?.size).toBe(1));
   await act(async () => void (await result.current.use.decide("Yes", [2])));
   expect(saves()[0]?.body).toEqual({ PatNum: 912, ProcNums: [2], Decision: "Yes" });

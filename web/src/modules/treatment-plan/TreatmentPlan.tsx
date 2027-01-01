@@ -1,35 +1,54 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The module Treatment Plan (docs/pages/treatment-plan.md): what is planned for a patient, what it costs, and who is expected to pay it.
-// It only shows. What changes something stands in its place and says that it is in the Windows app.
-import { useRouter } from "@tanstack/react-router";
-import { useMemo, useState, useSyncExternalStore } from "react";
+// The module Treatment Plan (docs/pages/treatment-plan.md): what is planned for a patient, what it costs, who is expected to pay it, and
+// what can be done with it.
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useAddress } from "../../app/address";
 import type { PageProps } from "../../app/built";
-import { useDensity } from "../../app/density";
 import { useSidePanel } from "../../app/panel";
 import { useOpenPanel } from "../../app/panels";
+import { nameOf } from "../../app/patient";
+import { useRights } from "../../app/rights";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { type Day, readDate, shortDate } from "../../ui/dates";
-import { ChoiceField, NoteField } from "../../ui/Field";
+import type { Arrangement } from "../../ui/grid/arrange";
 import type { Key } from "../../ui/grid/select";
-import { MenuButton } from "../../ui/Menu";
-import { Section } from "../../ui/Panel";
+import { useKeys } from "../../ui/keys";
+import { MenuButton, type MenuEntries, type MenuEntry } from "../../ui/Menu";
+import { showMoney } from "../../ui/money";
+import { Segments } from "../../ui/Segments";
 import { Empty, Failed, Loading } from "../../ui/States";
-import { isSaved, type Plan, type PreAuth, type Screen } from "./answers";
-import { boxesThere, type Coverages, firstShow, opened, planClicked, shownFor, switched } from "./boxes";
-import { chosenFields, hasBothFees, hasTaxColumn, shownFields } from "./fields";
+import {
+  type Action,
+  type ActionName,
+  arrange,
+  builtByNow,
+  notHere,
+  rowActions,
+  type Situation,
+  savedPlanActions,
+  selectionActions,
+} from "./actions";
+import { isSaved, type PreAuth, type Screen } from "./answers";
+import { BenefitsCard, EstimateCard, NoteCard, PreAuthsCard } from "./Cards";
+import { columnChoices, partsOfRow } from "./choices";
+import { estimateOf, payerOf } from "./estimate";
+import { DiscountForm, HeadingForm } from "./Forms";
+import { chosenFields, hasBothFees, hasTaxColumn } from "./fields";
+import { groupsOf, noPriority } from "./groups";
 import { useKept } from "./kept";
-import { Later, laterEntry } from "./Later";
 import type { Lists } from "./lists";
-import { Plans, PreAuths } from "./PlanLists";
 import { Procedures } from "./Procedures";
 import { chosenPlan } from "./plans";
-import { type Reading, refusalOf, useDecided, useLists, usePlanRows, useScreen } from "./reading";
+import { decisionForAll, kindOf, type PredetMark, predetMark, useDecide } from "./predetermination";
+import { type Reading, refusalOf, useLists, usePlanRows, usePredeterminations, useScreen } from "./reading";
+import { labCase, planAppointment, plannedAlready, savedHeading, savedOtherwise } from "./requests";
 import { type ProcedureRow, rowsOf, sumOf, together } from "./rows";
 import { SavedRowPanel } from "./SavedRowPanel";
-import { AsOf, Benefits, orders, ShowBoxes, SortField } from "./Side";
-import { Priorities, RowButtons, settable, Toolbar, ToolMenu } from "./Toolbar";
+import { useInStep, usePlanSaves, useReport, useRowSaves } from "./saves";
+import { appointmentsOf, scheduleOf, useAppointments } from "./scheduled";
+import { planChoices } from "./segments";
+import { versionOf } from "./sending";
 import styles from "./TreatmentPlan.module.css";
 
 // ---- The address ------------------------------------------------------------------------------------------------------------------
@@ -61,7 +80,7 @@ export function TreatmentPlan({ number }: PageProps) {
   );
 }
 
-/** For those who hear the page. Everybody else sees it in the bar at the side. */
+/** For those who hear the page. Everybody else sees it in the tabs of the patient. */
 const Name = () => <h1 className="only-read">Treatment Plan</h1>;
 
 function OfPatient({ PatNum }: { PatNum: number }) {
@@ -102,7 +121,7 @@ function OfPatient({ PatNum }: { PatNum: number }) {
     <>
       <Name />
       {refusal && (
-        <Bar kind="danger" actions={<Button onPress={reading.retry}>Try again</Button>}>
+        <Bar kind="danger" actions={<Button onPress={reading.retry}>Retry</Button>}>
           {refusal.title}. What you see may have changed since.
         </Bar>
       )}
@@ -113,21 +132,9 @@ function OfPatient({ PatNum }: { PatNum: number }) {
 
 // ---- The page ---------------------------------------------------------------------------------------------------------------------
 
-const upright = "(max-width: 52rem)";
-function useIsTablet(): boolean {
-  const isUpright = useSyncExternalStore(
-    (listener) => {
-      const query = window.matchMedia(upright);
-      query.addEventListener("change", listener);
-      return () => query.removeEventListener("change", listener);
-    },
-    () => window.matchMedia(upright).matches,
-  );
-  return useDensity() === "touch" || isUpright;
-}
-
 const nobody: ReadonlySet<Key> = new Set();
-const nothing = () => {};
+/** The key that decides the predeterminations of the selected rows. In the Windows app it was Space, which selects here. */
+const predetKey = "Alt+P";
 
 function Everything({
   screen,
@@ -143,44 +150,66 @@ function Everything({
   address: ReturnType<typeof usePlace>;
 }) {
   const { PatNum } = screen;
-  const router = useRouter();
-  const isTablet = useIsTablet();
-  const { panel, open, close } = useSidePanel();
+  const { today } = reading;
+  const rights = useRights();
+  const { open, close } = useSidePanel();
   const openPanel = useOpenPanel();
-  const coverages: Coverages = {
-    hasInsurance: screen.PatPlans.length > 0,
-    hasDiscountPlan: screen.DiscountPlanSub !== null,
-    isInsuranceHidden: lists.hidesInsurance,
-  };
-  // The rule runs once for each opening of a patient, and not again when somebody else changes something.
-  const [kept, keep] = useKept((before) => opened(before ?? firstShow(lists.showsCompleted), coverages));
-  const { show } = kept;
+  const report = useReport();
+  const rowSaves = useRowSaves(PatNum);
+  const planSaves = usePlanSaves(PatNum);
+  const { decide } = useDecide(PatNum);
+  const notStored = useInStep(PatNum, reading.isOld ? undefined : screen, today);
+
+  const [kept, keep] = useKept();
   const byTooth = kept.byTooth ?? screen.IsSortedByTooth;
+  const hasInsurance = screen.PatPlans.length > 0 && !lists.hidesInsurance;
+  const isLimited = kept.isLimited || !hasInsurance;
+
+  // ---- What shows ----
 
   const { plan, isReading, error, retry } = usePlanRows(PatNum, asOf, chosenPlan(screen.TreatPlans, address.plan));
+  const isCurrent = plan !== undefined && !isSaved(plan);
   const fields = useMemo(() => chosenFields(lists.fields), [lists]);
-  const { limits } = show.boxes;
-  const wantsPreAuth = plan?.Rows?.some((row) => row.PreAuthNeed !== null) ?? false;
-  const decided = useDecided(PatNum, wantsPreAuth, reading.readAt);
+  const parts = useMemo(() => partsOfRow(lists.fields), [lists]);
   const rows = useMemo((): readonly ProcedureRow[] => {
     if (!plan) return [];
-    const how = { decided, isLimited: limits, hasTaxColumn: hasTaxColumn(fields), hasBothFees: hasBothFees(fields) };
-    return rowsOf(screen, plan, lists, how, byTooth);
-  }, [screen, plan, lists, fields, limits, byTooth, decided]);
+    return rowsOf(
+      screen,
+      plan,
+      lists,
+      { isLimited, hasTaxColumn: hasTaxColumn(fields), hasBothFees: hasBothFees(fields) },
+      byTooth,
+    );
+  }, [screen, plan, lists, fields, isLimited, byTooth]);
   const sum = useMemo(() => sumOf(rows), [rows]);
-
-  // A click on a plan shows the columns that it has amounts for, as soon as its rows are there.
-  const [clicked, setClicked] = useState<number | null>(null);
-  if (plan && clicked === plan.TreatPlanNum && !isReading) {
-    setClicked(null);
-    keep({ show: planClicked(show, sum, coverages) });
-  }
-  const boxes = shownFor(show, sum);
-  const { fees, insurance, discount } = boxes;
+  const groups = useMemo(() => groupsOf(rows, lists), [rows, lists]);
+  const payer = plan ? payerOf(screen, plan, sum, lists.hidesInsurance) : null;
   const columns = useMemo(
-    () => shownFields(fields, plan?.TPType ?? "Insurance", { fees, insurance, discount }),
-    [fields, plan?.TPType, fees, insurance, discount],
+    () =>
+      columnChoices(lists.fields, payer, {
+        shown: kept.columns.shown ?? {},
+        ...(kept.columns.order && { order: kept.columns.order }),
+      }),
+    [lists, payer, kept.columns],
   );
+
+  const appointments = useAppointments(PatNum, plan);
+  const stored = useMemo(() => (plan ? appointmentsOf(plan) : new Map()), [plan]);
+  const schedules = useMemo(
+    () => new Map(groups.map((group) => [group.key, scheduleOf(PatNum, group.rows, stored, appointments, today)])),
+    [groups, PatNum, stored, appointments, today],
+  );
+
+  const { states } = usePredeterminations(PatNum, screen.TreatPlans.length > 0);
+  const marks = useMemo((): ReadonlyMap<number, PredetMark> => {
+    const found = (isCurrent ? (plan.Rows ?? []) : []).flatMap((row) => {
+      const mark = predetMark(row.PreAuthNeed, states?.get(row.ProcNum));
+      return mark ? [[row.ProcNum, mark] as const] : [];
+    });
+    return new Map(found);
+  }, [isCurrent, plan, states]);
+
+  // ---- What is selected ----
 
   const [chosen, setChosen] = useState<ReadonlySet<Key>>(nobody);
   // A row that somebody else has taken away isn't selected any more.
@@ -188,239 +217,369 @@ function Everything({
     () => new Set<Key>(rows.filter((row) => chosen.has(row.key)).map((row) => row.key)),
     [rows, chosen],
   );
-  const [preAuth, setPreAuth] = useState<ReadonlySet<Key>>(nobody);
+  const selectedRows = useMemo(() => rows.filter((row) => selected.has(row.key)), [rows, selected]);
+  const [preAuth, setPreAuth] = useState<number | null>(null);
+  const choosePreAuth = (one: PreAuth) => {
+    setPreAuth(one.ClaimNum);
+    // A saved plan has copies, which no preauthorization knows.
+    if (!isCurrent) return;
+    setChosen(
+      together(rows, nobody, new Set<Key>(rows.filter((row) => one.ProcNums.includes(row.key)).map((row) => row.key))),
+    );
+  };
+
+  // ---- What is done ----
+
+  const [form, setForm] = useState<
+    { is: "discount"; rows: readonly ProcedureRow[] } | { is: "heading"; rows: readonly ProcedureRow[] } | null
+  >(null);
+  const commitNote = useRef<(() => Promise<boolean>) | null>(null);
+  const register = useCallback((commit: (() => Promise<boolean>) | null) => {
+    commitNote.current = commit;
+  }, []);
 
   const choosePlan = (TreatPlanNum: number) => {
-    setPreAuth(nobody);
-    setClicked(TreatPlanNum);
+    setPreAuth(null);
     if (TreatPlanNum === plan?.TreatPlanNum) return;
     setChosen(nobody);
     address.choosePlan(TreatPlanNum);
   };
-  const openPlan = ({ TreatPlanNum }: Plan) => void openPanel("treatment-plan", { TreatPlanNum });
+  const openPlan = () => plan && void openPanel("treatment-plan", { TreatPlanNum: plan.TreatPlanNum });
   const openRow = ({ key }: ProcedureRow) => {
     if (!plan) return;
-    if (!isSaved(plan)) {
-      void openPanel("procedure", { ProcNum: key });
-      return;
+    if (isCurrent) void openPanel("procedure", { ProcNum: key });
+    else
+      void open(
+        <SavedRowPanel {...{ PatNum, asOf, TreatPlanNum: plan.TreatPlanNum, ProcTPNum: key }} onClose={close} />,
+        { name: `row ${key}` },
+      );
+  };
+  const openVisit = useCallback((AptNum: number) => void openPanel("appointment", { AptNum }), [openPanel]);
+  const savePlan = async (these: readonly ProcedureRow[], heading: string) => {
+    if (!plan) return;
+    const done = await rowSaves.savePlan(plan, these, heading);
+    if (done.is === "done") choosePlan(done.data);
+    else report(done);
+  };
+
+  const situation = (these: readonly ProcedureRow[]): Situation => ({
+    plan,
+    hasActive: screen.TreatPlans.some((one) => one.TPStatus === "Active"),
+    rows: rows.length,
+    selected: these.length,
+    today,
+    rights,
+    whyNotSaved: savedOtherwise(screen, today, isLimited),
+    isPlanned: plan !== undefined && plannedAlready(plan, these),
+    discountType: lists.discountType,
+    built: builtByNow,
+  });
+
+  const run = async (name: ActionName, these: readonly ProcedureRow[]): Promise<void> => {
+    if (name === "New TP") return void openPanel("treatment-plan", { PatNum });
+    if (name === "Lab Case") return void openPanel("lab-case", labCase(PatNum, these));
+    if (!plan) return;
+    // Without any selected it is for all.
+    const some = these.length > 0 ? these : rows;
+    if (name === "Open") {
+      if (these[0]) openRow(these[0]);
+      else openPlan();
+    } else if (name === "Discount") setForm({ is: "discount", rows: some });
+    else if (name === "Update Fees") await rowSaves.updateFees(plan, () => address.chooseDay(null));
+    else if (name === "Save TP") {
+      if (commitNote.current && !(await commitNote.current())) return;
+      if (lists.asksHeading) setForm({ is: "heading", rows: some });
+      else await savePlan(some, plan.Heading);
+    } else if (name === "Delete") {
+      const isGone = await (isCurrent ? rowSaves.deleteProcedures(plan, these) : rowSaves.deleteRows(screen, these));
+      if (isGone) setChosen(nobody);
+    } else if (name === "Plan Appt") void openPanel("appointment", planAppointment(PatNum, these));
+    else if (name === "Schedule") {
+      const { visits, toSchedule } = scheduleOf(PatNum, these, stored, appointments, today);
+      if (toSchedule) void openPanel("appointment", toSchedule);
+      else if (visits[0]) openVisit(visits[0].AptNum);
     }
-    const { TreatPlanNum } = plan;
-    void open(<SavedRowPanel {...{ PatNum, asOf, TreatPlanNum, ProcTPNum: key }} onClose={close} />, {
-      name: `row ${key}`,
+  };
+  const entry = (action: Action, these: readonly ProcedureRow[]): MenuEntry => ({
+    text: action.name,
+    onSelect: () => void run(action.name, these),
+    ...(action.keys && { keys: action.keys }),
+    ...(action.needs && { needs: action.needs }),
+    ...(action.why && { why: action.why }),
+    ...(action.name === "Delete" && { isDanger: true }),
+  });
+  const button = (action: Action, these: readonly ProcedureRow[], isFirst = false) => (
+    <Button key={action.name} kind={isFirst ? "primary" : "plain"} onPress={() => void run(action.name, these)}>
+      {action.name}
+    </Button>
+  );
+
+  /** Set Priority: the practice's names, without those that are hidden. */
+  const priorities = (these: readonly ProcedureRow[], say: (name: string) => string = (name) => name): MenuEntry[] => {
+    const same = new Set(these.map((row) => row.Priority));
+    const one = (Priority: number | null, name: string): MenuEntry => ({
+      text: say(name),
+      ...(same.size === 1 && same.has(Priority) && { isChecked: true }),
+      onSelect: () => plan && void rowSaves.setPriority(plan, these, Priority, name),
     });
+    const shown = [...lists.priorities.values()].filter((priority) => !priority.isHidden);
+    return [one(null, noPriority), ...shown.map(({ DefNum, name }) => one(DefNum, name))];
   };
-  const choosePreAuth = (one: PreAuth) => {
-    setPreAuth(new Set([one.ClaimNum]));
-    // A saved plan has copies, which no preauthorization knows.
-    if (!plan || isSaved(plan)) return;
-    const numbers = new Set<Key>(rows.filter((row) => one.ProcNums.includes(row.key)).map((row) => row.key));
-    setChosen(together(rows, nobody, numbers));
-  };
-
-  const procedures = (
-    <Procedures
-      // Its columns, sorting and opened rows belong to one kind of screen.
-      key={isTablet ? "tablet" : "desk"}
-      rows={rows}
-      fields={columns}
-      boxes={boxes}
-      lists={lists}
-      selected={selected}
-      onSelect={(now) => {
-        setPreAuth(nobody);
-        setChosen(together(rows, selected, now));
-      }}
-      onOpen={openRow}
-      menu={(these) => [
-        {
-          text: "Open",
-          icon: "open",
-          keys: "Enter",
-          why: these.length === 1 ? undefined : "Select one procedure.",
-          onSelect: () => these[0] && openRow(these[0]),
-        },
-        "line",
-        laterEntry("Set Priority"),
-        laterEntry("Delete", "Delete"),
-        laterEntry("Withdraw Predetermination..."),
-      ]}
-      isTablet={isTablet}
-      empty={
-        isReading ? (
-          <Loading>Reading the procedures of this plan</Loading>
-        ) : plan ? (
-          "No procedures on this plan."
-        ) : (
-          <>
-            This patient has no treatment plan.
-            {!screen.IsInStep &&
-              " If treatment was planned, the plan is made when Treatment Plan is opened in the Windows app."}
-          </>
-        )
-      }
-    />
-  );
-  const note = (
-    <NoteField
-      label="Note"
-      labelHidden={isTablet}
-      value={plan?.Note ?? ""}
-      onChange={nothing}
-      rows={isTablet ? 6 : 3}
-      readOnly
-    />
-  );
-  const preAuths = (
-    <PreAuths
-      preAuths={screen.PreAuths ?? []}
-      lists={lists}
-      selected={preAuth}
-      onSelect={choosePreAuth}
-      onOpen={(one) => router.history.push(`/claims/${one.ClaimNum}`)}
-    />
-  );
-  const day = (
-    <AsOf
-      day={screen.AsOf === reading.today || reading.isOld ? (asOf ?? reading.today) : screen.AsOf}
-      today={reading.today}
-      isReading={reading.isOld}
-      lists={lists}
-      onDay={address.chooseDay}
-    />
-  );
-  const choices = {
-    boxes,
-    onSwitch: (box: keyof typeof boxes, isOn: boolean) => keep({ show: switched(show, box, isOn) }),
-    coverages,
-    isMedical: lists.isMedical,
-    isOff: !plan,
-  };
-  const unread = error ? refusalOf(error) : null;
-  const failed = unread && (
-    <Bar kind="danger" actions={<Button onPress={retry}>Try again</Button>}>
-      {`The procedures of this plan couldn't be read. ${unread.title}`}
-    </Bar>
-  );
-  const count = selected.size > 0 && `${selected.size} selected`;
-
-  if (isTablet)
-    return (
-      <div className={styles.tablet}>
-        <div className={styles.line}>
-          <ChoiceField
-            label="Treatment plan"
-            labelHidden
-            value={plan?.TreatPlanNum ?? null}
-            choices={screen.TreatPlans.map((one) => ({ value: one.TreatPlanNum, text: planWords(one) }))}
-            none="No treatment plans"
-            onChange={choosePlan}
-            readOnly={!plan}
-          />
-          <Button why={plan ? undefined : "There is no plan."} onPress={() => plan && openPlan(plan)}>
-            Open
-          </Button>
-          <Later icon="add">New TP</Later>
-          <ToolMenu lists={lists} />
-        </div>
-        <div className={styles.line}>
-          {day}
-          <span className={styles.space} />
-          <MenuButton
-            why={plan ? undefined : "There is no plan."}
-            entries={boxesThere(coverages, lists.isMedical).map(([box, text]) => ({
-              text,
-              isChecked: boxes[box],
-              onSelect: () => choices.onSwitch(box, !boxes[box]),
-            }))}
-          >
-            Show
-          </MenuButton>
-          {!lists.hasRandomNumbers && (
-            <MenuButton
-              why={plan ? undefined : "There is no plan."}
-              entries={orders.map(({ value, text }) => ({
-                text,
-                isChecked: byTooth === (value === 1),
-                onSelect: () => keep({ byTooth: value === 1 }),
-              }))}
-            >
-              Sort
-            </MenuButton>
-          )}
-        </div>
-        {failed}
-        {procedures}
-        {(
-          [
-            ["Note", note],
-            ["Benefits", <Benefits key="benefits" screen={screen} />],
-            [
-              `Pre Authorizations (${screen.PreAuths?.length ?? 0})`,
-              <div key="list" className={styles.list}>
-                {preAuths}
-              </div>,
-            ],
-          ] as const
-        ).map(([title, content]) => (
-          <details key={title} className={styles.fold}>
-            <summary>{title}</summary>
-            {content}
-          </details>
-        ))}
-        {count && (
-          <section className={styles.selection} aria-label="Selected procedures">
-            <output>{count}</output>
-            <MenuButton entries={settable(lists).map(({ name }) => laterEntry(name))}>Priority</MenuButton>
-            <RowButtons />
-          </section>
-        )}
-      </div>
+  const rowMenu = (these: readonly ProcedureRow[]): MenuEntries => {
+    const only = these.length === 1 ? these[0] : undefined;
+    const state = only?.ProcNum ? states?.get(only.ProcNum)?.State : undefined;
+    return rowActions(situation(these), state).flatMap(
+      (action): MenuEntries =>
+        action.name === "Set Priority" && !action.why && !action.needs
+          ? ["line", ...priorities(these, (name) => `Set Priority: ${name}`), "line"]
+          : [entry(action, these)],
     );
+  };
+  const barOf = (these: readonly ProcedureRow[]) => {
+    const { others, more } = selectionActions(situation(these));
+    return (
+      <>
+        <strong>{`Patient $${showMoney(sumOf(these).patient)}`}</strong>
+        {others.map((action) =>
+          action.name === "Set Priority" ? (
+            <MenuButton key={action.name} entries={priorities(these)}>
+              Set Priority
+            </MenuButton>
+          ) : (
+            button(action, these)
+          ),
+        )}
+        <MenuButton icon="more" iconOnly entries={more.map((action) => entry(action, these))}>
+          More for the selected procedures
+        </MenuButton>
+      </>
+    );
+  };
+
+  const { first, others, atList, atPlans, more } = arrange(situation(selectedRows));
+  const scheduling = rowActions({ ...situation([]), selected: 1, isPlanned: false }).find(
+    ({ name }) => name === "Schedule",
+  );
+  const canSchedule = isCurrent && scheduling !== undefined && !scheduling.why && !scheduling.needs;
+  const onSchedule = useCallback(
+    (inputs: Parameters<typeof openPanel<"appointment">>[1]) => void openPanel("appointment", inputs),
+    [openPanel],
+  );
+
+  const mayDecide = rights.may("PredeterminationDecide");
+  const decideSelected = async () => {
+    if (!isCurrent || !mayDecide) return;
+    const numbers = new Set(selectedRows.map((row) => row.ProcNum));
+    const these = (plan.Rows ?? []).filter((row) => numbers.has(row.ProcNum) && !row.ProcNumLab);
+    const next = decisionForAll(
+      these.map((row) => ({ ProcNum: row.ProcNum, kind: kindOf(row.PreAuthNeed, states?.get(row.ProcNum)) })),
+    );
+    if (!next) return;
+    const done = await decide(next.Decision, next.ProcNums);
+    if (done.is !== "done") report(done);
+  };
+  const remove = rowActions(situation(selectedRows)).find(({ name }) => name === "Delete");
+  useKeys([
+    {
+      keys: "Delete",
+      does: "Delete the selected procedures",
+      run: () => {
+        if (remove && !remove.why && !remove.needs && selectedRows.length > 0) void run("Delete", selectedRows);
+      },
+    },
+    {
+      keys: predetKey,
+      does: "Predetermination for the selected procedures: yes or no",
+      run: () => void decideSelected(),
+    },
+  ]);
+
+  // ---- The parts ----
+
+  const choices = planChoices(screen.TreatPlans, nameOf);
+  const own = choices.plans.find((one) => one.TreatPlanNum === plan?.TreatPlanNum);
+  const arrangeColumns = (next: Arrangement) => keep({ columns: next });
+  const noteBlocked = !plan
+    ? { why: "There is no treatment plan yet." }
+    : isCurrent
+      ? rights.missingAny(["TPModule", "ChartModule"])
+      : savedPlanActions(
+          {
+            DateTP: plan.DateTP,
+            isSigned: plan.IsSignedByPatient || plan.IsSignedByPractice,
+            isLocked: plan.IsSignedByPatient || plan.IsSignedByPractice,
+          },
+          rights,
+        ).fields;
+  const unread = error ? refusalOf(error) : null;
+  const provided = useMemo(() => new Map(rows.map((row) => [row.key, shortDate(row.date)])), [rows]);
+  const dateOf = useCallback((row: ProcedureRow) => provided.get(row.key) ?? "", [provided]);
 
   return (
-    <div className={`${styles.page} ${panel !== null ? styles.beside : ""}`}>
-      <Toolbar lists={lists} />
-      <Plans plans={screen.TreatPlans} chosen={plan?.TreatPlanNum} onChoose={choosePlan} onOpen={openPlan} />
-      <section className={styles.preAuths} aria-labelledby="pre-authorizations">
-        <div className={styles.line}>
-          <h2 id="pre-authorizations">Pre Authorizations</h2>
+    <div className={styles.page}>
+      <div className={styles.planBar}>
+        {plan && own && (
+          // biome-ignore lint/a11y/noStaticElementInteractions: as in the old list, a double click opens the plan; "..." has the same
+          <div onDoubleClick={openPlan} role="presentation">
+            <Segments
+              label="Treatment plans"
+              value={plan.TreatPlanNum}
+              segments={choices.plans.map(({ TreatPlanNum, title, mark }) => ({
+                value: TreatPlanNum,
+                text: mark === "signed" ? `${title} ✓ signed` : mark ? `${title} · ${mark}` : title,
+              }))}
+              onChange={choosePlan}
+            />
+          </div>
+        )}
+        <div className={styles.actions}>
+          {atPlans.map((action) => button(action, []))}
+          {atList.map((action) => button(action, []))}
+          <MenuButton
+            entries={[
+              ...(lists.hasRandomNumbers
+                ? []
+                : (
+                    [
+                      ["Tooth", true],
+                      ["Order Entered", false],
+                    ] as const
+                  ).map(([name, is]) => ({
+                    text: `Sort by ${name}`,
+                    isChecked: byTooth === is,
+                    onSelect: () => keep({ byTooth: is }),
+                  }))),
+              "line",
+              ...columns.map(({ id, title, isShown }) => ({
+                text: title,
+                isChecked: isShown,
+                onSelect: () =>
+                  keep({ columns: { ...kept.columns, shown: { ...kept.columns.shown, [id]: !isShown } } }),
+              })),
+              "line",
+              { text: "Subtotals, Totals", isChecked: kept.hasSums, onSelect: () => keep({ hasSums: !kept.hasSums }) },
+            ]}
+          >
+            Columns
+          </MenuButton>
         </div>
-        {preAuths}
-      </section>
-      <section className={styles.main} aria-labelledby="this-plan">
-        <div className={styles.line}>
-          <h2 id="this-plan">{plan ? plan.Heading || "Procedures" : "Procedures"}</h2>
-          <output className={styles.quiet}>{count}</output>
-          <span className={styles.space} />
-          {day}
-        </div>
-        <div className={styles.line}>
-          <RowButtons />
-        </div>
-        {failed}
-        {procedures}
-        {note}
-      </section>
-      <div className={styles.side}>
-        <Section title="Set Priority">
-          <Priorities lists={lists} />
-        </Section>
-        <Section title="Show">
-          <ShowBoxes {...choices} />
-          {!lists.hasRandomNumbers && (
-            <SortField byTooth={byTooth} onChange={(next) => keep({ byTooth: next })} isOff={!plan} />
-          )}
-        </Section>
-        <Section title="Benefits">
-          <Benefits screen={screen} />
-        </Section>
       </div>
+      <div className={styles.columns}>
+        <div className={styles.main}>
+          {own && !isCurrent && <p className={styles.quiet}>{own.about}</p>}
+          {notStored && <Bar kind="warning">{notStored}</Bar>}
+          {unread && (
+            <Bar kind="danger" actions={<Button onPress={retry}>Retry</Button>}>
+              {`The procedures of this plan couldn't be read. ${unread.title}`}
+            </Bar>
+          )}
+          <Procedures
+            groups={groups}
+            schedules={schedules}
+            sum={sum}
+            columns={columns}
+            parts={parts}
+            payer={payer}
+            hasSums={kept.hasSums}
+            marks={marks}
+            dateOf={dateOf}
+            arrangement={kept.columns}
+            onArrange={arrangeColumns}
+            selected={selected}
+            onSelect={(now) => {
+              setPreAuth(null);
+              setChosen(together(rows, selected, now));
+            }}
+            onOpen={openRow}
+            menu={rowMenu}
+            actions={barOf}
+            onSchedule={canSchedule ? onSchedule : undefined}
+            onVisit={openVisit}
+            empty={
+              isReading ? (
+                <Loading>Reading the procedures of this plan</Loading>
+              ) : plan ? (
+                "No procedures on this plan."
+              ) : (
+                "This patient has no treatment plan."
+              )
+            }
+          />
+          {plan && (
+            <NoteCard
+              key={plan.TreatPlanNum}
+              plan={plan}
+              etag={versionOf(screen, "treatplans", plan.TreatPlanNum)}
+              blocked={noteBlocked}
+              saveNote={planSaves.saveNote}
+              register={register}
+            />
+          )}
+        </div>
+        <div className={styles.side}>
+          <EstimateCard
+            estimate={plan ? estimateOf(rows, sum, { plan, payer, isLimited, asOf: screen.AsOf, today }) : null}
+            basis={
+              isCurrent
+                ? {
+                    day: screen.AsOf === today || reading.isOld ? (asOf ?? today) : screen.AsOf,
+                    today,
+                    isReading: reading.isOld,
+                    hasDay: lists.checksFrequency,
+                    onDay: address.chooseDay,
+                    isLimited,
+                    hasLimits: hasInsurance,
+                    onLimits: (next) => keep({ isLimited: next }),
+                  }
+                : null
+            }
+          >
+            {first && button(first, selectedRows, true)}
+            {others.map((action) => button(action, selectedRows))}
+            <MenuButton
+              icon="more"
+              iconOnly
+              entries={[
+                ...more.map((action) =>
+                  action.name === "Open" ? { text: "Open", onSelect: openPlan } : entry(action, selectedRows),
+                ),
+                ...(lists.links.length > 0 ? (["line"] as const) : []),
+                ...lists.links.map((text) => ({ text, why: notHere, onSelect: () => {} })),
+              ]}
+            >
+              More for this plan
+            </MenuButton>
+          </EstimateCard>
+          <BenefitsCard screen={screen} />
+          <PreAuthsCard
+            preAuths={screen.PreAuths ?? []}
+            marks={marks}
+            lists={lists}
+            chosen={preAuth}
+            onChoose={choosePreAuth}
+            onPanel={() => void openPanel("predetermination", { PatNum, TreatPlanNum: plan?.TreatPlanNum ?? null })}
+          />
+        </div>
+      </div>
+      {form?.is === "discount" && plan && (
+        <DiscountForm
+          plan={plan}
+          rows={form.rows}
+          percent={lists.discountPercent}
+          onSave={async (percent) => {
+            const done = await rowSaves.discount(plan, form.rows, percent);
+            if (done.is !== "done") report(done);
+          }}
+          onClose={() => setForm(null)}
+        />
+      )}
+      {form?.is === "heading" && plan && (
+        <HeadingForm
+          heading={savedHeading(plan.Heading, screen.TreatPlans)}
+          onSave={(heading) => void savePlan(form.rows, heading)}
+          onClose={() => setForm(null)}
+        />
+      )}
     </div>
   );
-}
-
-/** "Saved 12/14/2026: Crown option" */
-function planWords(plan: Plan): string {
-  const day = isSaved(plan) && plan.DateTP ? ` ${shortDate(plan.DateTP)}` : "";
-  return `${plan.TPStatus}${day}: ${plan.Heading}${plan.IsSignedByPatient ? " (signed)" : ""}`;
 }

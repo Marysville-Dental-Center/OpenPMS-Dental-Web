@@ -2,7 +2,7 @@
 // The amounts are worked out by hand from docs/pages/treatment-plan.md.
 import { expect, test } from "vitest";
 import { coverage, insured, listsFor, planAnswer, plannedAnswer, savedAnswer, screenAnswer } from "./invented";
-import { type How, inChosenOrder, plannedRow, rowsOf, sumOf, together, withSubtotals } from "./rows";
+import { type How, inChosenOrder, plannedRow, rowsOf, sumOf, together } from "./rows";
 
 const lists = listsFor();
 const usual: How = { isLimited: true, hasTaxColumn: false, hasBothFees: false };
@@ -121,30 +121,6 @@ test("a limit of the program's own is said shortly, and its amount is 0 with and
   expect(plannedRow(both, row, lists, usual).description).toBe("Sample filling - Frequency Limitation");
 });
 
-test("a preauthorization is wanted until the provider has declined it or it went out", () => {
-  const marks = (decided: How["decided"]) =>
-    [1, 2, 3, 4, 5, 6].map(
-      (number) =>
-        plannedRow(both, plannedAnswer(number, { PreAuthNeed: "Practice" }), lists, { ...usual, decided }).preAuth,
-    );
-  const needed = "needed";
-  // Nobody knows, or nothing is decided.
-  expect(marks(undefined)).toEqual([needed, needed, needed, needed, needed, needed]);
-  expect(marks(new Map())).toEqual([needed, needed, needed, needed, needed, needed]);
-  const states = ["Waiting", "Declined", "Sent", "Answered", "Lapsed"] as const;
-  expect(marks(new Map(states.map((state, at) => [at + 1, state])))).toEqual([
-    "onItsWay",
-    null,
-    null,
-    null,
-    null,
-    needed,
-  ]);
-  // Nobody wants one.
-  const row = plannedAnswer(1, { PreAuthNeed: null });
-  expect(plannedRow(both, row, lists, { ...usual, decided: new Map([[1, "Waiting"]]) }).preAuth).toBeNull();
-});
-
 test("letters for the appointment", () => {
   const letter = (more: Parameters<typeof plannedAnswer>[1]) =>
     plannedRow(nobodyPays, plannedAnswer(1, more), lists, usual).appointment;
@@ -195,7 +171,7 @@ test("the order: priority, then tooth if chosen, then day, then number; none las
   expect(order(false, false)).toEqual([1, 2, 3, 4, 5, 6, 7]);
 });
 
-test("subtotals below each priority, and what isn't billed doesn't count as allowed", () => {
+test("sums, in which what isn't billed doesn't count as allowed", () => {
   const plan = planAnswer(5, "Active", "Active", {
     Rows: [
       plannedAnswer(1, { Priority: 11, FeeAmt: 200, FeeAllowed: 150, PatAmt: 50.5 }),
@@ -204,17 +180,7 @@ test("subtotals below each priority, and what isn't billed doesn't count as allo
     ],
   });
   const rows = rowsOf(both, plan, lists, usual);
-  const shown = withSubtotals(rows);
-  expect(shown.map((row) => [row.isSum, row.Priority, row.fee, row.allowed, row.patient])).toEqual([
-    [false, 11, 20000, 15000, 5050],
-    [false, 11, 10010, null, 10010],
-    [true, 11, 30010, 15000, 15060],
-    [false, null, 20, 20, 0],
-    [true, null, 20, 20, 0],
-  ]);
-  expect(new Set(shown.map((row) => row.key)).size).toBe(5);
   expect(sumOf(rows)).toMatchObject({ fee: 30030, allowed: 15020, patient: 15060 });
-  expect(withSubtotals([])).toEqual([]);
 });
 
 test("a lab procedure and its own are selected together", () => {

@@ -3,15 +3,15 @@
 import type { Operations } from "../../api/types";
 import { useApi } from "../../app/data";
 import type { PanelInputs } from "../../app/panels";
-import { type Day, shortDate } from "../../ui/dates";
+import { type Day, shortDate, timeText } from "../../ui/dates";
 import type { Plan, PlannedRow, SavedRow } from "./answers";
 
 type Shown = Operations["getPatientAppointments"]["Answer"]["Items"][number];
 
-/** 10:00 AM */
-function timeOf(moment: string): string {
+/** 10:00 AM, of a moment with the practice's offset. */
+export function timeOf(moment: string): string {
   const [hour = 0, minute = 0] = moment.slice(11, 16).split(":").map(Number);
-  return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
+  return timeText(hour * 60 + minute);
 }
 
 export interface Visit {

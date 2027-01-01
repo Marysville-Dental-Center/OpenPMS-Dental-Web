@@ -4,15 +4,7 @@
 import { shortDate } from "../../ui/dates";
 import type { Key } from "../../ui/grid/select";
 import { type Cents, showMoney, toCents } from "../../ui/money";
-import {
-  type Coverage,
-  type Decided,
-  isSaved,
-  type Plan,
-  type PlannedRow,
-  type SavedRow,
-  type Screen,
-} from "./answers";
+import { type Coverage, isSaved, type Plan, type PlannedRow, type SavedRow, type Screen } from "./answers";
 import type { Lists } from "./lists";
 import { areaShown, placeOfTooth, rangeShown, toothShown } from "./teeth";
 
@@ -33,7 +25,6 @@ export interface Amounts {
 }
 
 export interface ProcedureRow extends Amounts {
-  isSum: false;
   /** The procedure's number; of a saved plan, that of the row. */
   key: number;
   ProcNum: number | null;
@@ -52,8 +43,6 @@ export interface ProcedureRow extends Amounts {
   limit: string;
   /** The whole sentence of each insurance that pays nothing because of a frequency limit. */
   why: string;
-  /** A preauthorization is wanted, and there is none; or the provider has asked for one that isn't sent yet. */
-  preAuth: "needed" | "onItsWay" | null;
   abbreviation: string;
   prognosis: string;
   diagnosis: string;
@@ -62,15 +51,6 @@ export interface ProcedureRow extends Amounts {
   date: string | null;
   appointment: "" | "X" | "U" | "P";
 }
-
-/** Below each group of one priority. */
-export interface SumRow extends Amounts {
-  isSum: true;
-  key: Key;
-  Priority: number | null;
-}
-
-export type ShownRow = ProcedureRow | SumRow;
 
 const nothing: Amounts = {
   fee: 0,
@@ -122,21 +102,11 @@ function coverageOf(screen: Screen, row: PlannedRow, at: 0 | 1): Coverage | unde
   );
 }
 
-/** Without a decision it is needed as before. One the provider declined, or that went out, isn't needed any more. */
-function preAuthOf(row: PlannedRow, decided: How["decided"]): ProcedureRow["preAuth"] {
-  if (row.PreAuthNeed === null) return null;
-  const state = decided?.get(row.ProcNum);
-  if (state === undefined) return "needed";
-  return state === "Waiting" ? "onItsWay" : null;
-}
-
 export interface How {
   /** The box "Use Ins Max and Deduct". */
   isLimited: boolean;
   /** Whether the practice has a column for the tax. Otherwise the description says it. */
   hasTaxColumn: boolean;
-  /** Where the predetermination of a procedure is, if it has one. Left out while nobody knows. */
-  decided?: ReadonlyMap<number, Decided> | undefined;
   /** Whether the practice shows both the fee and the fee without insurance. Then what lies between them counts as discount. */
   hasBothFees: boolean;
 }
@@ -193,7 +163,6 @@ export function plannedRow(screen: Screen, row: PlannedRow, lists: Lists, how: H
   const aboveFee = how.hasBothFees && isPercentage ? Math.max(standard - fee, 0) : 0;
   const code = lists.code(row.CodeNum);
   return {
-    isSum: false,
     key: row.ProcNum,
     ProcNum: row.ProcNum,
     ownerNum: row.ProcNumLab,
@@ -214,7 +183,6 @@ export function plannedRow(screen: Screen, row: PlannedRow, lists: Lists, how: H
             )
             .filter(Boolean)
             .join("\n"),
-    preAuth: preAuthOf(row, how.decided),
     abbreviation: code?.AbbrDesc ?? "",
     prognosis: lists.prognosis(row.Prognosis),
     diagnosis: lists.diagnosis(row.Dx),
@@ -239,7 +207,6 @@ export function savedRow(row: SavedRow, lists: Lists): ProcedureRow {
   const cents = (amount: number | undefined) => toCents(amount ?? 0);
   const [name = "", ...facts] = (row.Descript ?? "").split(/\r?\n/);
   return {
-    isSum: false,
     key: row.ProcTPNum ?? 0,
     ProcNum: row.ProcNumOrig ?? null,
     ownerNum: row.ProcNumLab,
@@ -255,7 +222,6 @@ export function savedRow(row: SavedRow, lists: Lists): ProcedureRow {
     // It stands in the stored text.
     limit: "",
     why: "",
-    preAuth: null,
     abbreviation: row.ProcAbbr ?? "",
     prognosis: row.Prognosis ?? "",
     diagnosis: row.Dx ?? "",
@@ -324,20 +290,6 @@ export function inChosenOrder(
 export function rowsOf(screen: Screen, plan: Plan, lists: Lists, how: How, byTooth = screen.IsSortedByTooth) {
   if (isSaved(plan)) return (plan.SavedRows ?? []).map((row) => savedRow(row, lists));
   return inChosenOrder(screen, plan.Rows ?? [], lists, byTooth).map((row) => plannedRow(screen, row, lists, how));
-}
-
-/** With a subtotal below each group of rows that follow each other with one priority. */
-export function withSubtotals(rows: readonly ProcedureRow[]): readonly ShownRow[] {
-  const shown: ShownRow[] = [];
-  let group: ProcedureRow[] = [];
-  rows.forEach((row, at) => {
-    shown.push(row);
-    group.push(row);
-    if (rows[at + 1]?.Priority === row.Priority) return;
-    shown.push({ ...sumOf(group), isSum: true, key: `subtotal ${row.key}`, Priority: row.Priority });
-    group = [];
-  });
-  return shown;
 }
 
 /**

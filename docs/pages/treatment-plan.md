@@ -3,7 +3,8 @@
 **What this is.** The plan of one place of the web app, `treatment-plan` in [judged-pages.tsv](../inventory/judged-pages.tsv): what the window of the Windows app
 shows, checks, asks and saves, which operations it takes, and how the page is made. Steps 1 to 3 of [the order of work](../plan.md#working-in-parallel).
 
-**Status.** 2026-12-31, written from the source, nothing built. Read at [OpenPMS-Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental) `08423b383` and
+**Status.** Written from the source on 2026-12-31. Built since 2027-01-01: the page in the web app's own look, its panels, and the saves but for those that
+[wait](#what-waits). Read at [OpenPMS-Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental) `08423b383` and
 the [API's specification](https://github.com/Marysville-Dental-Center/OpenPMS-Dental-API) `3e7ade59`. What was not read stands [at the end](#not-read-and-not-sure).
 
 **Names of files** are those of the Windows app: *CT* is `OpenPmsDental/Main Modules/ControlTreat.cs`, *CT.Reads* its part `ControlTreat.Reads.cs` and so on; *TPM*
@@ -37,7 +38,20 @@ preauthorization, or paper.
 | **3** | Everything that changes something: priorities, note, New TP, the plan panels, Save TP, Delete, Discount, Update Fees, Add Procs, planned appointments, Print TP and Email TP. Complete then |
 | **5** | The neighbor [`predetermination`](#neighbors): the button PreAuthorization and the column Predet |
 
-Until its phase a button stands in its place and says "In the Windows app".
+What isn't built yet stands under "..." with the words "In the Windows app".
+
+### What waits
+
+| What | For |
+|---|---|
+| Add Procs | The entries, which the API makes (C1 of [chart.md](chart.md#what-is-missing)). The teeth that one types are read already (`typing.ts`) |
+| Print TP, Email TP, Sign TP | The paper of a plan (T1). The rules and the save of a signature are there (`signing.ts`, `paper.ts`) |
+| Save TP as of another day, or without maximum and deductible | T2. Until then it says what to change first |
+| PreAuthorization | Edit Claim, in which what was made is looked at and sent. The save is there (`saves.ts`) |
+| Create Preauth Now, asking again after an estimate lapsed | T4 |
+| Withdraw | The panel of a task, with a choice of its list |
+| Plan + Release | The appointment's panel, opened at its part Scheduling |
+| View of a signed document; picking the responsible party | The viewer, and Select Patient as a field |
 
 ### Neighbors
 
@@ -525,84 +539,54 @@ else of this page is there. Only the neighbor `predetermination` needs a new ope
 Address: `/patients/912/treatment-plan?plan=5531&asOf=2027-01-12`. Without `plan` the first one; `asOf` only where the practice checks frequencies. Title of the tab:
 "Treatment Plan 912". Boxes, sort order and selected rows are not in the address.
 
-**Wide screen**
-
 ```text
-+-patient bar (the frame's) ----------------------------------------------------------------------------+
-| PreAuthorization  Discount  Update Fees  Lab Case  Consent v  Print TP  Email TP  Sign TP  Add Procs  |
-| the practice's program links                                                                          |
-+-Treatment Plans ---------------------------------------------------------+-Pre Authorizations --------+
-| Date        Status   Heading                  Signed          [New TP]   | Date Sent   Carrier  St.   |
-|             Active   Active Treatment Plan                               | 12/02/2026  Sample   R     |
-| 12/14/2026  Saved    Crown option             X                          |                            |
-+-Active Treatment Plan ---------------------------------------------------+-Set Priority --------------+
-| Estimates as of [12/31/2026]                                2 selected   | [no priority] [1] [2]      |
-| [Save TP] [Delete] [Plan Appt] [Plan + Release] [Schedule]               | [Next visit] [Wait]        |
-|                                                                          | +- Show                    |
-| Priority Tth Surf Code   Description      Fee Pri Ins Discount      Pat  | [x] Use Ins Max and Deduct |
-| 1        3   MO   EX001  Sample filling 200.00  120.00    30.00    50.00 | [x] Fees  [x] Ins Est ...  |
-|                          Subtotal       200.00  120.00    30.00    50.00 | Sort by: Tooth | Entered   |
-| 2        14       EX002  Sample crown   900.00  400.00   100.00   400.00 | +- Benefits                |
-|                          Subtotal       900.00  400.00   100.00   400.00 |             Pri      Sec   |
-|                          Total        1,100.00  520.00   130.00   450.00 | Family     ...             |
-+-Note --------------------------------------------------------------------+----------------------------+
-| ...                                                                      | Individual ...             |
-+--------------------------------------------------------------------------+----------------------------+
++-the patient's header and tabs (the frame's) -----------------------------------------------------------+
+| ( Active Treatment Plan | With a splint | Crown on 14 )                       [New TP] [Columns v]     |
+| Tth  Procedure                                  Fee Insurance  Patient | Estimate                      |
+|      * 1  2 procedures  1/14/2027, 10:00 AM  410.00    275.00    75.00 | Fee, Insurance, Discount      |
+| 3    Sample filling                          230.00    140.00    60.00 | Patient              $532.00  |
+|      EX001 - MO - Pri Deduct Applied: $50.00                           | As of today ...  Change       |
+| 19   Sample filling  PreAuth on its way      180.00    135.00    15.00 | [Save TP]  [...]              |
+|      * Next  1 procedure         [Schedule]  120.00     48.00    72.00 | Benefits                      |
+| -    Sample cleaning                         120.00     48.00    72.00 | Pre Authorizations            |
+| Note  ...                                                              |                               |
+|          ( 2 selected  Patient $87.00  Set Priority v  Plan Appt  Schedule  ...  x )                   |
++--------------------------------------------------------------------------------------------------------+
 ```
 
-A panel opens over the right column; the plans, the procedures and the note stay in view.
+Beside a panel and on a tablet held upright the cards stand below the procedures.
 
-**Tablet**
-
-```text
-| patient bar                          |
-| [Active Treatment Plan v]   [New TP] |   plans as one choice field
-| As of ...        Show v     Sort v   |
-| [ ] 1  #3 MO  Sample filling   50.00 |   priority, tooth, description, Pat; a tap on the arrow
-| [ ] 2  #14    Sample crown    400.00 |   opens the other columns below the row
-|        Total                  450.00 |
-| > Note   > Benefits   > Pre Authorizations      sections, closed at first
-| 2 selected: Priority v  Schedule  Save TP  ...  |   at the bottom, when rows are ticked
-```
-
-| Part of the page | Shared part |
+| Part of the page | How |
 |---|---|
-| Plans, procedures, preauthorizations, the two lists of a plan | `Grid`. Procedures with `menu` and `onOpen`; boxes to tick come by themselves on touch |
-| Toolbar, buttons | `Button`, `MenuButton`; `needs` for the permission, `why` for "Select the active plan first" |
-| Set Priority | Buttons that are always in view, so that it stays at two steps: rows, then priority. In the definitions' colors (`colors.ts`). Also in the right-click menu |
-| Show, sort, day, note | `CheckField`, `ChoiceField`, `DateField`, `NoteField` |
-| A current plan, a saved plan, a saved row, Add Procs, insurance remaining | `Panel` with `Section`. The plan's panel needs width for two lists: below each other, each with a filter, and the buttons **Add** and **Take off** |
-| Discount, the name of Save TP, the questions | `Dialog`, `useAsk` |
-| Loading, nobody, failures, "not in step" | `Loading`, `Empty`, `Failed`, `Bar` |
-| Keys | `useKeys`: `Delete`, `Ctrl+S` in a panel, `Ctrl+Enter` |
-
-**Asked of whoever looks after the shared parts**
-
-1. `Grid`: rows that are no records (Subtotal, Total): not selectable, not counted, not moved by sorting. A click on a column's head must either be off for this grid
-   or sort within a priority only.
-2. `Grid`: a text for one cell that shows when the mouse rests on it or on a tap (the whole frequency sentence).
-3. Columns from the practice's *Display Fields*, with what one person arranges on top of it (G1 of [parity.md](../parity.md#operations-that-are-missing)).
-4. `NoteField` with date, quick notes and auto notes.
+| Plans | Segments, a menu from six on. A double click, or Open under "...", opens the plan's panel. Status, day, signatures and who is responsible stand in a line below a saved plan |
+| Procedures | One `Grid`. Each priority begins with a row of its own: the practice's color as a dot, its name, its sums, and the day of its appointment, or **Schedule** for what has none |
+| A row | The name with its marks (Done, Sub, X, U, P, PreAuth ...); below it code, surfaces and what is to be known of the estimate. Its menu has the old buttons, with each priority in it |
+| Several rows | The bar at the foot: their sum, Set Priority, Plan Appt, Schedule, the rest under "..." |
+| Columns | Fee, Insurance and Patient first; the others of the practice's *Display Fields* in the menu, with the order and the sums. A last row has the totals when another column than the three shows |
+| Estimate | How fee, insurance and discount lead to the patient's part. Where they don't, it says so, and the API's amount stands. **Change** has *Estimates as of* and *Use Ins Max and Deduct* |
+| Benefits | What is left; **Show all** has every amount of the old boxes |
+| Note | Changed in place, saved when one leaves it, and before Save TP |
 
 **How it behaves where the web differs**
 
-- **Schedule** is new ([ui.md](../ui.md#five-everyday-tasks), task 2): the appointment book opens beside with the selected procedures. Plan Appt stays for a visit
-  without a day.
-- **Nothing waits for `synchronizeTreatPlans`.** The page shows the answer, then sends it once in the background if `IsInStep` is false, the day is today and the
-  phase allows saving. Until its answer is there the buttons that change something wait. If it says why it couldn't, a `Bar` above the plans says it.
+- **Schedule** is new ([ui.md](../ui.md#five-everyday-tasks), task 2). Procedures that are on an unscheduled or planned appointment already open that one, so that
+  there is no second. Plan Appt stays for a visit without a day.
+- **Nothing waits for `synchronizeTreatPlans`.** The page shows the answer, and sends it once for each opening if `IsInStep` is false and the day is today. If the
+  estimates couldn't be stored, a line above the procedures says why.
 - **Deleting a plan or a saved row asks first**, as nothing brings it back.
-- **Priority** is saved at once, with **Undo** for ten seconds: the same operation with the priorities from before.
-- **The note** is saved when one leaves it, and says "Saved".
-- **Save TP** keeps the practice's order, also when somebody has sorted the list another way.
-- **No selection means all** for Discount and Save TP, as before. The dialog says it: "All 7 procedures of this plan".
-- **"Estimates as of" begins with today for each patient.**
-- **Another patient's plan can't be changed by mistake:** each save names the plan and patient that the page shows.
+- **Priority** is saved at once, with **Undo** for ten seconds: the priorities from before, but not where somebody has set another one since.
+- **The note.** If somebody else has changed something else of the plan, both stay. If it was the note, both are shown, and one chooses.
+- **A current plan's panel** works the same way: heading, note and type are compared each for itself.
+- **No selection means all** for Discount and Save TP, as before. The dialog of the discount says for how many it is, and what it comes to. That amount is only to look
+  at: the API works out what is stored.
+- **A lost answer** is said as such, and what there is now is read. No save is sent again by the page.
+- **"Estimates as of" begins with today for each patient.** With or without the maximum, order, columns and sums stay as somebody left them until they sign out.
 
 ## Where each old function went
 
 | Old function | New place |
 |---|---|
-| **Toolbar** PreAuthorization | The same button; `predetermination`, phase 5 |
+| **Toolbar** PreAuthorization | Under "..." as all of the toolbar, in the old order; `predetermination`, phase 5 |
 | Discount | The same button, a dialog |
 | Update Fees | The same button, with its question |
 | LabCase | Button Lab Case; `lab-case` |
@@ -611,16 +595,16 @@ A panel opens over the right column; the plans, the procedures and the note stay
 | Email TP | The same button; `email-compose` with the PDF |
 | Sign TP | The same button; `treatment-sign` |
 | Add Procs | The same button, a panel |
-| Program links | The same place in the toolbar |
-| **Buttons** New TP | The same, above the plans; the panel of a plan |
-| Save TP | The same, above the procedures |
-| Delete | The same, and in the right-click menu |
+| Program links | At the end of "..." |
+| **Buttons** New TP | The same, beside the plans; the panel of a plan |
+| Save TP | The filled button in the card Estimate |
+| Delete | Under "...", in the menu of a row, in the bar of several rows, and the key |
 | Refresh | Left out: the page keeps itself current, and another day loads at once |
 | Plan Appt | The same |
 | Plan + Release | The same; opens `appointment` at its part Scheduling |
 | Ins Rem | Link **Insurance remaining** at Benefits, for everybody: the page needs no country for it. The panel is `patient-insurance`'s |
 | **Plans** click | The same |
-| Double click | The same, Enter, or **Edit** in the menu: the panel |
+| Double click | The same, or Open under "...": the panel |
 | **Procedures** click, `Ctrl`, `Shift`, drag over rows | The same |
 | A click on a Canadian lab procedure or its own selects all that belong together | The same |
 | Double click, active or inactive plan | `procedure`, as a panel; afterwards plan and row are selected as before |
@@ -629,21 +613,21 @@ A panel opens over the right column; the plans, the procedures and the note stay
 | Right click: copy cell, copy rows | The grid's own: `Ctrl+C` copies as a table |
 | Mouse rests on the description or Predet | The same; on a tablet a tap |
 | `Delete` key | The same |
-| `Space` on Predet | `predetermination`. In the web's grid Space selects, so it needs another key there |
+| `Space` on Predet | `Alt+P` for the selected procedures, as Space selects here; or the boxes in the panel Predeterminations |
 | **Preauthorizations** click selects its procedures | The same |
 | Double click | `claim` |
 | Right click: four entries for attachments | `claim-attachments` |
-| **Set Priority** click | Buttons at the right, the right-click menu, on a tablet the bar at the bottom |
-| **Tab Show** all seven boxes | Section Show at the right, same names and same rules. *Graphical Completed Tx* there too, with "on paper" |
-| The question whether the rule shall stop for the session | Left out ([decided](#decided)): a box that somebody switched stays as it is until they sign out |
-| **Tab Sort by** | Below Show; as long as the page lives |
+| **Set Priority** click | The menu of a row, and the bar at the foot for several |
+| **Tab Show** all seven boxes | *Use Ins Max and Deduct* under **Change** in the card Estimate; fees, insurance, discount, subtotals and totals in the menu Columns. *Graphical Completed Tx* comes with the paper, the only place where it shows something |
+| The rule that switches the boxes, and its question | Left out ([decided](#decided)): the three columns are always there, and insurance goes by the plan. What somebody has chosen stays until they sign out |
+| **Tab Sort by** | In the menu Columns, until one signs out |
 | **Tab Printing**, classic view | Left out ([decided](#decided)): such plans print with the practice's layout |
-| **Estimates as of** | The same, above the procedures, and in the address |
-| **Family, Individual, Discount Plan** boxes | Section Benefits |
+| **Estimates as of** | Under **Change** in the card Estimate, and in the address |
+| **Family, Individual, Discount Plan** boxes | The card Benefits, all of it with **Show all** |
 | **Note**, with right-click menu | The same field; its menu is the shared note field's |
 | **A current plan** heading, note, type | The panel's fields |
-| Arrows left and right | **Add**, **Take off**; a double click or Enter does the same |
-| Go To Appointment, Go To Planned Appointment | Right-click menu and a link in the column Apt; `appointment` |
+| Arrows left and right | **Add** and **Take Off** in each row, and in the bar for several |
+| Go To Appointment, Go To Planned Appointment | The menu of a row; `appointment` |
 | Make Active Treatment Plan | Button in the panel, saved with Save |
 | Delete, Save | The panel's |
 | **A saved plan** date, heading, note | The panel's fields |
@@ -669,7 +653,7 @@ On 2026-12-31.
 | 1 | What Save TP sends | `ProcNums` with `ExpectedPatAmt`, and two new members: without the maximum, and `AsOf` (T2). Not `Rows` |
 | 2 | Who fills the paper | The API: `fillSheet` with the kind Treatment Plan (T1), for `treatment-sign` as well |
 | 3 | The classic view, for plans saved before version 17.1 | Left out. Such plans print with the practice's layout, or from the Windows app as long as it is there |
-| 4 | The boxes' rule | The question about the session goes. A box switched by hand stays for that person until they sign out |
+| 4 | The boxes' rule | The question about the session goes, and with the new look the rule too. What somebody has chosen stays for them until they sign out |
 | 5 | eCW: the step at Save TP that ends in a message to another program | Says "In the Windows app" until a practice asks for it |
 | 6 | When the copy of a printed plan is filed | With **Print** in the viewer and with sending the e-mail, not with looking |
 | 7 | `synchronizeTreatPlans` in phase 1 | Not sent. The rows are right without it |
@@ -677,7 +661,7 @@ On 2026-12-31.
 
 ## Open questions
 
-One, for phase 1: what does `getTreatPlanModule` answer for a patient whose first plan is still to be made, when `synchronizeTreatPlans` isn't sent? There are planned
+One: what does `getTreatPlanModule` answer for a patient whose first plan is still to be made, before `synchronizeTreatPlans` was sent? There are planned
 procedures, but no plan to show them in. The specification doesn't say. To be looked at on the trial server.
 
 ## Not read, and not sure

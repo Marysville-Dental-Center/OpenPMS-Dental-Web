@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Which columns the procedures have: those that the practice chose, without what doesn't fit the plan and what the boxes take away
-// (FillMainDisplay of the Windows app).
-import type { Schemas } from "../../api/types";
-import type { Boxes } from "./boxes";
+// Which columns the procedures have: those that the practice chose, and how wide they are at least.
 import type { Field } from "./lists";
 
 /** What shows unless the practice chose otherwise, and how wide. */
@@ -56,21 +53,3 @@ export function chosenFields(fields: readonly Field[]): readonly Field[] {
 const has = (fields: readonly Field[], name: string) => fields.some((field) => field.name === name);
 export const hasTaxColumn = (fields: readonly Field[]): boolean => has(fields, "Tax Est");
 export const hasBothFees = (fields: readonly Field[]): boolean => has(fields, "Cat% UCR") && has(fields, "Fee");
-
-/** By the type of the plan and not by what the patient has now: so an old saved plan keeps its columns. */
-export function shownFields(
-  fields: readonly Field[],
-  type: Schemas["TreatPlanType"],
-  boxes: Pick<Boxes, "fees" | "insurance" | "discount">,
-): readonly Field[] {
-  const isThere: Readonly<Record<string, boolean>> = {
-    Fee: boxes.fees,
-    Allowed: boxes.insurance && type === "Insurance",
-    "Pri Ins": boxes.insurance && type === "Insurance",
-    "Sec Ins": boxes.insurance && type === "Insurance",
-    DPlan: boxes.insurance && type === "Discount",
-    Discount: boxes.discount,
-    Pat: boxes.insurance || boxes.discount || hasTaxColumn(fields),
-  };
-  return fields.filter(({ name }) => isThere[name] ?? true);
-}

@@ -47,6 +47,8 @@ export interface Lists {
   clinic: (ClinicNum: number | null | undefined) => string;
   carrier: (CarrierNum: number | null) => string | undefined;
   user: (UserNum: number | null | undefined) => string | undefined;
+  /** Whom one can choose as presenter. */
+  users: readonly { UserNum: number; UserName: string }[];
   /** None: the practice has chosen nothing. */
   fields: readonly Field[];
   /** The words on the buttons of other programs. */
@@ -107,6 +109,9 @@ export function listsOf(all: AppLists<(typeof listNames)[number]>): Lists {
     clinic: (number) => clinics(number)?.Abbr ?? "",
     carrier: (number) => carriers(number)?.CarrierName,
     user: (number) => users(number)?.UserName,
+    users: all.Userods.filter((user) => !user.IsHidden)
+      .map(({ UserNum, UserName }) => ({ UserNum, UserName }))
+      .sort((one, other) => one.UserName.localeCompare(other.UserName)),
     fields: all.DisplayFields.filter((field) => field.Category === "TreatmentPlanModule")
       .sort((one, other) => one.ItemOrder - other.ItemOrder)
       .map((field) => ({ name: field.InternalName, title: field.Description, width: field.ColumnWidth })),

@@ -3,32 +3,13 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../api/client";
+import { noteServerTime } from "../../app/clock";
 import { Frame } from "../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../ui/testing";
 import type { EditWindow, Screen } from "./answers";
 import { coverage, insured, listsAnswer, planAnswer, plannedAnswer, savedAnswer, screenAnswer } from "./invented";
 
 giveSizes();
-
-/** How wide everything is. A list has room for all its columns unless a test says otherwise. */
-let wide = 1200;
-Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => wide });
-const watched = new Set<(entries: []) => void>();
-class Resizes {
-  constructor(readonly tell: (entries: []) => void) {}
-  observe() {
-    watched.add(this.tell);
-  }
-  unobserve() {}
-  disconnect() {
-    watched.delete(this.tell);
-  }
-}
-const resize = (width: number) =>
-  act(() => {
-    wide = width;
-    for (const tell of [...watched]) tell([]);
-  });
 
 // ---- A web server that knows only what these tests need ---------------------------------------------------------------------------
 
@@ -128,6 +109,16 @@ const saved40 = {
   Document: { DocNum: 5, Description: "June", IsFileThere: false },
 };
 
+const rightsOfAll = [
+  "TPModule",
+  "TreatPlanEdit",
+  "TreatPlanSign",
+  "AdjustmentCreate",
+  "ProcDelete",
+  "AppointmentCreate",
+];
+const me = (...has: string[]) => ({ Permissions: has.map((PermType) => ({ PermType })) });
+
 interface Refused {
   status: number;
   code: string;
@@ -136,22 +127,25 @@ interface Refused {
 type Answers = Record<string, unknown>;
 let answers: Answers = {};
 let refused: Refused | null = null;
-const asked: { method: string; address: string; headers: Headers }[] = [];
+const asked: { method: string; address: string; headers: Headers; body: unknown }[] = [];
 
-async function serve(address: string, { method = "GET", headers }: { method?: string; headers: Headers }) {
+async function serve(
+  address: string,
+  { method = "GET", headers, body }: { method?: string; headers: Headers; body?: string },
+) {
   const say = (status: number, answer?: unknown) =>
     new Response(answer === undefined ? null : JSON.stringify(answer), {
       status,
       headers: { "Content-Type": "application/json" },
     });
-  asked.push({ method, address, headers });
+  asked.push({ method, address, headers, body: body && JSON.parse(body) });
   if (address === "/app/session") return say(200, session);
   if (address === "/api/v1/patients/Search") return say(200, { Items: people, HasMore: false, ServerDateTime: "" });
   const [path = "", query = ""] = address.split("?");
   if (refused && path.includes("/treat")) return say(refused.status, { type: "about:blank", title: "No", ...refused });
   const wanted = new URLSearchParams(query);
   const key = [path, wanted.get("AsOf"), wanted.get("TreatPlanNum")].filter(Boolean).join(" ");
-  const answer = answers[key];
+  const answer = answers[method === "GET" ? key : `${method} ${path}`];
   return answer === undefined
     ? say(404, { type: "about:blank", title: "", status: 404, code: "not_found" })
     : say(200, answer);
@@ -171,10 +165,12 @@ class Stream extends EventTarget {
 
 const screens = "/api/v1/treatplanmodules/";
 beforeEach(() => {
+  noteServerTime("2026-12-31T20:00:00Z");
   refused = null;
   asked.length = 0;
   answers = {
     "/api/v1/referencedata": listsAnswer({ InsChecksFrequency: "1" }),
+    "/api/v1/auth/me": me(...rightsOfAll),
     "/api/v1/capabilities": { TimeZone: "America/Los_Angeles" },
     [`${screens}912`]: anna(),
     [`${screens}913`]: screenAnswer(913),
@@ -183,7 +179,6 @@ beforeEach(() => {
   };
   vi.stubGlobal("fetch", serve);
   vi.stubGlobal("EventSource", Stream);
-  wide = 1200;
 });
 afterEach(() => {
   cleanup();
@@ -191,6 +186,7 @@ afterEach(() => {
   localStorage.clear();
   window.name = "";
   delete document.documentElement.dataset.density;
+  noteServerTime(new Date().toISOString());
   vi.unstubAllGlobals();
 });
 
@@ -201,132 +197,204 @@ const open = async (address = "/patients/912/treatment-plan") => {
   render(<Frame />);
   await screen.findByRole("heading", { level: 1, name: "Treatment Plan" });
 };
-const grid = (name: string) => screen.getByRole("grid", { name });
-const texts = (name: string) =>
+const grid = (name = "Procedures") => screen.getByRole("grid", { name });
+const texts = (name = "Procedures") =>
   within(grid(name))
     .getAllByRole("row")
     .map((row) => [...row.children].map((cell) => cell.textContent));
-const heads = () => texts("Procedures")[0];
-/** One column of the procedures, with subtotals and the total. */
+const heads = () => texts()[0];
+/** One column of the procedures: each group begins with its sum. */
 const column = (head: string) => {
   const at = heads()?.indexOf(head) ?? -1;
-  return texts("Procedures")
+  return texts()
     .slice(1)
     .map((row) => row[at]);
 };
 const key = (name: string, more = {}) =>
   fireEvent.keyDown(document.activeElement ?? document.body, { key: name, ...more });
-const box = (name: string) => screen.getByRole("checkbox", { name }) as HTMLInputElement;
-const selected = () => within(grid("Procedures")).queryAllByRole("row", { selected: true }).length;
-const mouse = (name: string, text: string) =>
-  fireEvent.pointerDown(within(grid(name)).getByText(text), { pointerType: "mouse", button: 0 });
+const main = () => within(screen.getByRole("main"));
+const press = (name: string | RegExp) => fireEvent.click(main().getByRole("button", { name }));
+const choose = (name: string | RegExp) =>
+  fireEvent.click(
+    screen.getAllByRole("menu").flatMap((menu) =>
+      within(menu)
+        .getAllByText(name)
+        .map((text) => text.closest("button") as HTMLElement),
+    )[0] as HTMLElement,
+  );
+const plan = (name: string | RegExp) => fireEvent.click(screen.getByRole("radio", { name }));
+const selected = () => within(grid()).queryAllByRole("row", { selected: true }).length;
+const mouse = (text: string | RegExp, more = {}) =>
+  fireEvent.pointerDown(within(grid()).getByText(text), { pointerType: "mouse", button: 0, ...more });
+/** The panel, once it has read what it shows: until then another one stands in its place. */
+const panelWith = async (name: string, role: string, what: string) => {
+  const panel = () => within(screen.getByRole("complementary", { name }));
+  await waitFor(() => panel().getByRole(role, { name: what }));
+  return panel();
+};
 const reads = () => asked.filter(({ address }) => address.startsWith(screens));
+const saves = () =>
+  asked.filter(
+    ({ method, address }) => method !== "GET" && address.startsWith("/api/v1/") && !address.endsWith("/Search"),
+  );
+const card = (name: string) => within(screen.getByRole("region", { name }));
 
-test("a journey: the amounts, another plan, its panel, a row, and back, by keys alone", async () => {
+test("a journey: the estimate, a saved plan, its panel and a row of it", async () => {
   await open();
   expect(document.title).toBe("Treatment Plan 912");
-  expect(heads()).toEqual(
-    ["Done", "Priority", "Tth", "Surf", "Code", "Sub", "Description"].concat([
-      "Fee",
-      "Allowed",
-      "Pri Ins",
-      "Sec Ins",
-      "Discount",
-      "Pat",
-    ]),
-  );
-  expect(column("Description")).toEqual([
-    "Sample filling\nPri Deduct Applied: $50.00",
-    "Subtotal",
-    "[PreAuth] Cap - Frequency limit 1 per 5 years",
-    "Subtotal",
-    "Total",
+  expect(heads()).toEqual(["Tth", "Procedure", "Fee", "Insurance", "Patient"]);
+  // Each group by its priority's own name, with what it comes to.
+  expect(column("Procedure")).toEqual([
+    expect.stringMatching(/^11 procedure/),
+    "Sample fillingEX001 · MO · Pri Deduct Applied: $50.00",
+    expect.stringMatching(/^21 procedure/),
+    "CapPreAuthEX002 · Frequency limit 1 per 5 years",
   ]);
-  expect(column("Pat")).toEqual(["80.00", "80.00", "900.00", "900.00", "980.00"]);
-  expect(column("Pri Ins")).toEqual(["120.00", "120.00", "0.00", "0.00", "120.00"]);
+  expect(column("Patient")).toEqual(["80.00", "80.00", "900.00", "900.00"]);
+  expect(column("Insurance")).toEqual(["120.00", "120.00", "0.00", "0.00"]);
+  const estimate = card("Estimate");
+  expect(estimate.getByText("$980.00")).toBeTruthy();
+  expect(estimate.getByText("As of today, with maximum and deductible")).toBeTruthy();
   await expectNoAxeFaults();
 
-  // Down to the saved plan: what it had then, and its own columns.
-  grid("Treatment Plans").focus();
-  key("End");
-  await screen.findByRole("heading", { level: 2, name: "Shown in June" });
+  plan(/Shown in June/);
+  await waitFor(() => expect(column("Procedure")[1]).toContain("As it was"));
   expect(location.search).toBe("?plan=40");
-  expect(column("Description")).toEqual(["As it was", "Subtotal", "Total"]);
-  expect(column("Done")[0]).toBe("X");
+  expect(screen.getByText(/^Saved, 6\/14\/2026, signed by the patient/)).toBeTruthy();
+  expect(card("Estimate").getByText("As saved on 6/14/2026")).toBeTruthy();
 
-  key("Enter");
-  const panel = await screen.findByRole("complementary", { name: "Shown in June" });
-  await within(panel).findByText("June (Unreachable File)");
-  expect((within(panel).getByLabelText("Patient") as HTMLInputElement).value).toBe("Anna Sample, 6/14/2026");
-  expect((within(panel).getByLabelText("Presenter") as HTMLInputElement).value).toBe("Dr. Example");
-  expect(within(panel).queryByRole("button", { name: "Save" })).toBeNull();
+  fireEvent.doubleClick(screen.getByRole("radio", { name: /Shown in June/ }));
+  const panel = await panelWith("Edit Treatment Plan", "button", "Delete");
+  expect(panel.getByText(/^Signed by the patient, Anna Sample, on 6\/14\/2026 at 8:30 PM/)).toBeTruthy();
+  expect(panel.getByText("June (Unreachable File)")).toBeTruthy();
+  expect((panel.getByLabelText("Heading") as HTMLInputElement).readOnly).toBe(true);
+  expect(panel.queryByRole("button", { name: "Save" })).toBeNull();
   await expectNoAxeFaults();
   key("Escape");
   await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
-  expect(document.activeElement).toBe(grid("Treatment Plans"));
 
-  grid("Procedures").focus();
+  grid().focus();
   key("ArrowDown");
   key("Enter");
-  const row = await screen.findByRole("complementary", { name: "Treatment Plan Procedure" });
-  expect(within(row).getByText("Not allowed to edit signed Treatment Plan Procedures.")).toBeTruthy();
+  const row = await screen.findByRole("complementary", { name: "Edit Treatment Plan Procedure" });
+  expect(
+    within(row).getByText("Not allowed to edit signed Treatment Plan Procedures.", { selector: "aside > div *" }),
+  ).toBeTruthy();
   expect((within(row).getByLabelText("Description") as HTMLTextAreaElement).value).toBe("As it was");
   await expectNoAxeFaults();
-
   // One opening of the patient, and nothing was sent that changes something.
   expect(reads()).toHaveLength(1);
-  const sent = asked.filter(({ method }) => method !== "GET").map(({ address }) => address);
-  expect(new Set(sent)).toEqual(new Set(["/api/v1/patients/Search", "/app/active"]));
+  expect(saves()).toEqual([]);
 });
 
-test("the panel of a current plan has its procedures", async () => {
-  await open();
-  fireEvent.doubleClick(within(grid("Treatment Plans")).getAllByText("Active Treatment Plan")[0] as HTMLElement);
-  const panel = await screen.findByRole("complementary", { name: "Active Treatment Plan" });
-  await within(panel).findByRole("grid", { name: "Treatment Planned Procedures" });
-  expect(texts("Treatment Planned Procedures").slice(1)).toEqual([
-    ["TP", "3", "MO", "EX001", "Sample filling", "1", ""],
-    ["TP", "14", "", "EX002", "Cap", "1", ""],
+test("clearing a signature is saved with Save, and only that is sent", async () => {
+  answers["PUT /api/v1/treatplans/40"] = { ...saved40, Signature: "" };
+  await open("/patients/912/treatment-plan?plan=40");
+  fireEvent.doubleClick(screen.getByRole("radio", { name: /Shown in June/ }));
+  const panel = await panelWith("Edit Treatment Plan", "button", "Delete");
+  const remove = () => panel.getByRole("button", { name: "Delete" });
+  expect(remove().getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(panel.getByRole("button", { name: "Clear Signature" }));
+  expect(panel.getByText("The signature is cleared when you save.")).toBeTruthy();
+  expect(remove().getAttribute("aria-disabled")).toBe("true");
+  fireEvent.change(panel.getByLabelText("Heading"), { target: { value: "Shown again" } });
+  fireEvent.click(panel.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  expect(saves().map(({ body }) => body)).toEqual([{ ClearSignatures: true, Heading: "Shown again" }]);
+});
+
+test("the panel of a current plan: what one takes off and puts on goes with Save, into the plan as it is then", async () => {
+  const other = { ...filling, ProcNum: 9, CodeNum: 2, ToothNum: "30" };
+  answers["/api/v1/patients/912/TreatPlanEdit 51"] = {
+    ...window50,
+    TreatPlan: { ...window50.TreatPlan, TreatPlanNum: 51, TPStatus: "Inactive", Heading: "Another way" },
+    Procedures: [
+      { ...filling, PlannedAptStatus: null, TreatPlanNums: [51] },
+      { ...other, PlannedAptStatus: null, TreatPlanNums: [50] },
+    ],
+  };
+  answers["POST /api/v1/treatplans/51/Edit"] = {};
+  await open("/patients/912/treatment-plan?plan=51");
+  press("More for this plan");
+  choose("Open");
+  const panel = await panelWith("Current Treatment Plan", "button", "Delete");
+  expect(texts("Treatment Planned Procedures")[1]?.slice(0, 7)).toEqual([
+    "TP",
+    "3",
+    "MO",
+    "EX001",
+    "Sample filling",
+    "1",
+    "",
   ]);
-  fireEvent.change(within(panel).getByRole("searchbox", { name: "Filter Treatment Planned Procedures" }), {
-    target: { value: "cap" },
-  });
-  expect(texts("Treatment Planned Procedures")).toHaveLength(2);
   await expectNoAxeFaults();
+  fireEvent.click(panel.getByRole("button", { name: "Add" }));
+  fireEvent.click(panel.getAllByRole("button", { name: "Take Off" })[0] as HTMLElement);
+  expect(panel.getByText("1 on this plan")).toBeTruthy();
+  fireEvent.click(panel.getByRole("button", { name: "Make Active Treatment Plan" }));
+  // A name of one's own stays.
+  expect((panel.getByLabelText("Heading") as HTMLInputElement).value).toBe("Another way");
+  expect(saves()).toEqual([]);
+  fireEvent.click(panel.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+  expect(saves().map(({ body, headers }) => [body, headers.get("If-Match")])).toEqual([
+    [{ MakeActive: true, ProcNums: [9] }, "1"],
+  ]);
+});
+
+test("a new plan shows as soon as it is made", async () => {
+  answers["/api/v1/patients/912/TreatPlanEdit"] = { ...window50, TreatPlan: null, TreatPlanETag: null };
+  answers["POST /api/v1/treatplans"] = { TreatPlanNum: 51 };
+  await open();
+  press("New TP");
+  const panel = await panelWith("New TP", "button", "Make Active Treatment Plan");
+  expect((panel.getByLabelText("Heading") as HTMLInputElement).value).toBe("Inactive Treatment Plan");
+  fireEvent.change(panel.getByLabelText("Heading"), { target: { value: "" } });
+  expect(panel.getByText("Header name cannot be empty.")).toBeTruthy();
+  fireEvent.change(panel.getByLabelText("Heading"), { target: { value: "Another way" } });
+  fireEvent.click(panel.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(location.search).toBe("?plan=51"));
+  expect(saves().map(({ body }) => body)).toMatchObject([{ PatNum: 912, Heading: "Another way", ProcNums: [] }]);
 });
 
 test("a procedure of a current plan opens the panel of its place, and the whole reason shows from its menu", async () => {
   await open();
-  const cell = within(grid("Procedures")).getByText(/Cap - Frequency limit/);
+  const cell = within(grid()).getByText("Cap");
   fireEvent.contextMenu(cell);
-  fireEvent.click(screen.getByRole("menuitem", { name: "More about Description" }));
+  choose("More about Procedure");
   expect(screen.getByText("Primary: Frequency limit 1 per 5 years, last 3/4/2025, per the payer")).toBeTruthy();
   fireEvent.doubleClick(cell);
   await screen.findByRole("complementary", { name: "Procedure" });
 });
 
-test("the boxes change amounts and columns, and stay for the next patient", async () => {
+test("columns, sums and the maximum are as somebody has chosen them, also for the next patient", async () => {
   await open();
-  fireEvent.click(box("Use Ins Max and Deduct"));
-  expect(column("Pat")).toEqual(["40.00", "40.00", "900.00", "900.00", "940.00"]);
-  expect(column("Description")[0]).toBe("Sample filling");
-  fireEvent.click(box("Insurance Estimates"));
-  expect(heads()).not.toContain("Pri Ins");
-  fireEvent.click(box("Subtotals"));
-  fireEvent.click(box("Totals"));
-  expect(column("Fee")).toEqual(["230.00", "1,000.00"]);
-  fireEvent.click(box("Fees"));
-  fireEvent.click(box("Fees"));
-  // By hand it was switched off, so Fees doesn't bring it back.
-  expect(box("Insurance Estimates").checked).toBe(false);
-  expect(box("Totals").checked).toBe(true);
+  const toggle = (name: string) => {
+    press("Columns");
+    choose(name);
+  };
+  toggle("Discount");
+  toggle("Fee");
+  expect(heads()).toEqual(["Tth", "Procedure", "Insurance", "Discount", "Patient"]);
+  // The card adds up the usual three; of another one the sum stands in a last row.
+  expect(column("Discount")).toEqual(["30.00", "30.00", "100.00", "100.00", "130.00"]);
+  toggle("Subtotals, Totals");
+  expect(column("Patient")).toEqual(["", "80.00", "", "900.00"]);
+  press("Change");
+  fireEvent.click(screen.getByRole("checkbox", { name: "Use Ins Max and Deduct" }));
+  expect(column("Patient")).toEqual(["", "40.00", "", "900.00"]);
+  expect(card("Estimate").getByText("As of today, without maximum and deductible")).toBeTruthy();
+  // Nobody signs other amounts than those shown, and only the usual ones can be saved yet.
+  expect(main().queryByRole("button", { name: "Save TP" })).toBeNull();
+  press("More for this plan");
+  expect(within(screen.getByRole("menu")).getByText(/Turn them on under Change first/)).toBeTruthy();
+  key("Escape");
 
   act(() => history.pushState(null, "", "/patients/913/treatment-plan"));
-  await screen.findByText("No treatment plans.");
+  await screen.findByText("This patient has no treatment plan.");
   act(() => history.pushState(null, "", "/patients/912/treatment-plan"));
-  await waitFor(() => expect(column("Fee")).toHaveLength(5));
-  expect(box("Insurance Estimates").checked).toBe(false);
-  expect(box("Use Ins Max and Deduct").checked).toBe(false);
+  await waitFor(() => expect(column("Patient")).toEqual(["", "40.00", "", "900.00"]));
+  expect(heads()).toContain("Discount");
 });
 
 test("a head sorts within a priority only, and Tooth within it too", async () => {
@@ -337,15 +405,13 @@ test("a head sorts within a priority only, and Tooth within it too", async () =>
   ];
   answers[`${screens}912`] = anna({ TreatPlans: [planAnswer(50, "Active", "Active", { Rows: rows })] });
   await open();
-  fireEvent.click(box("Subtotals"));
-  fireEvent.click(box("Totals"));
-  expect(column("Tth")).toEqual(["9", "2", "1"]);
-  fireEvent.change(screen.getByLabelText("Sort by priority, then"), { target: { value: "0" } });
-  expect(column("Tth")).toEqual(["2", "9", "1"]);
+  expect(column("Tth")).toEqual(["", "9", "2", "", "1"]);
+  press("Columns");
+  choose("Sort by Tooth");
+  expect(column("Tth")).toEqual(["", "2", "9", "", "1"]);
   const fee = screen.getByRole("button", { name: "Fee" });
   fireEvent.click(fee);
-  fireEvent.click(fee);
-  expect(column("Fee")).toEqual(["2.00", "1.00", "3.00"]);
+  expect(column("Fee")).toEqual(["3.00", "1.00", "2.00", "3.00", "3.00"]);
 });
 
 test("another day is asked for and stands in the address, and is no second opening of the patient", async () => {
@@ -354,15 +420,16 @@ test("another day is asked for and stands in the address, and is no second openi
     TreatPlans: [planAnswer(50, "Active", "Next year", { Rows: [] })],
   });
   await open();
+  press("Change");
   const day = screen.getByLabelText("Estimates as of") as HTMLInputElement;
   expect(day.value).toBe("12/31/2026");
   fireEvent.change(day, { target: { value: "2/1/2027" } });
   fireEvent.keyDown(day, { key: "Enter" });
-  await screen.findByRole("heading", { level: 2, name: "Next year" });
+  await screen.findByRole("radio", { name: "Next year" });
   expect(location.search).toBe("?asOf=2027-02-01");
   expect(reads().map(({ headers }) => headers.get("Openpms-Background"))).toEqual([null, "reread"]);
-  fireEvent.click(screen.getByRole("button", { name: "Today" }));
-  await screen.findByRole("heading", { level: 2, name: "Active Treatment Plan" });
+  press("Today");
+  await screen.findByRole("radio", { name: "Active Treatment Plan" });
   expect(location.search).toBe("");
   expect(reads()).toHaveLength(2);
 });
@@ -370,6 +437,7 @@ test("another day is asked for and stands in the address, and is no second openi
 test("where the practice doesn't check frequencies there is no day, also not from an address", async () => {
   answers["/api/v1/referencedata"] = listsAnswer();
   await open("/patients/912/treatment-plan?asOf=2027-02-01");
+  press("Change");
   expect(screen.queryByLabelText("Estimates as of")).toBeNull();
   expect(reads().map(({ address }) => address)).toEqual([expect.not.stringContaining("AsOf")]);
 });
@@ -383,30 +451,156 @@ test("rows that the first answer left out come when their plan is chosen", async
     TreatPlans: [planAnswer(50, "Active", "First", left), planAnswer(51, "Inactive", "Second", { Rows: [crown] })],
   });
   await open();
-  mouse("Treatment Plans", "Second");
-  await within(grid("Procedures")).findByText(/Cap/);
-  expect(column("Fee")).toEqual(["1,000.00", "1,000.00", "1,000.00"]);
+  plan("Second");
+  await within(grid()).findByText("Cap");
+  expect(column("Fee")).toEqual(["1,000.00", "1,000.00"]);
   expect(reads().at(-1)?.headers.get("Openpms-Background")).toBe("reread");
-  mouse("Treatment Plans", "First");
-  await waitFor(() => expect(column("Fee")).toEqual(["230.00", "230.00", "230.00"]));
+  plan("First");
+  await waitFor(() => expect(column("Fee")).toEqual(["230.00", "230.00"]));
+});
+
+test("a group has its day, or Schedule for what has none", async () => {
+  const booked = { ...filling, AptNum: 70, AptStatus: "Scheduled" as const };
+  answers[`${screens}912`] = anna({ TreatPlans: [planAnswer(50, "Active", "Active", { Rows: [booked, crown] })] });
+  answers["/api/v1/patients/912/AppointmentsShown"] = {
+    Patient: { PatNum: 912 },
+    Items: [{ AptNum: 70, AptDateTime: "2027-01-14T10:00:00-08:00" }],
+  };
+  await open();
+  await screen.findByRole("button", { name: "1/14/2027, 10:00 AM" });
+  expect(
+    within(grid())
+      .getAllByRole("button", { name: /^Schedule/ })
+      .map((one) => one.textContent),
+  ).toEqual(["Schedule 2"]);
+  fireEvent.click(within(grid()).getByRole("button", { name: "Schedule 2" }));
+  await screen.findByRole("complementary");
+  expect(selected()).toBe(0);
+});
+
+test("who may not schedule has no button at the groups, and the name of the right under the rest", async () => {
+  answers["/api/v1/auth/me"] = me("TPModule");
+  await open();
+  await waitFor(() => expect(within(grid()).queryByRole("button", { name: /^Schedule/ })).toBeNull());
+  mouse("Cap");
+  press("More for this plan");
+  expect(screen.getAllByText(/You need the permission "Appointment Create"/).length).toBeGreaterThan(0);
+});
+
+test("several rows have a bar: their sum, a priority at once, and Undo", async () => {
+  answers["POST /api/v1/treatplans/Priorities"] = {};
+  await open();
+  mouse("Sample filling");
+  mouse("Cap", { ctrlKey: true });
+  const bar = card("Selected rows");
+  expect(bar.getByText("2 selected")).toBeTruthy();
+  expect(bar.getByText("Patient $980.00")).toBeTruthy();
+  await expectNoAxeFaults();
+  answers[`${screens}912`] = anna({
+    TreatPlans: [planAnswer(50, "Active", "Active Treatment Plan", { Rows: [filling, { ...crown, Priority: 11 }] })],
+  });
+  fireEvent.click(bar.getByRole("button", { name: "Set Priority" }));
+  choose("1");
+  await screen.findByText("1 procedure: 1");
+  await waitFor(() => expect(column("Procedure")).toHaveLength(3));
+  expect(saves()[0]?.body).toEqual({ PatNum: 912, Priority: 11, Plans: [{ TreatPlanNum: 50, ProcNums: [2] }] });
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+  await waitFor(() => expect(saves()).toHaveLength(2));
+  expect(saves()[1]?.body).toMatchObject({ Priority: 12 });
+});
+
+test("a hidden priority can't be set any more, and the menu of a row has all of the old one", async () => {
+  await open();
+  fireEvent.contextMenu(within(grid()).getByText("Cap"));
+  const words = [...screen.getByRole("menu").querySelectorAll("[role^=menuitem]")].map((one) => one.textContent);
+  expect(words.slice(0, 4)).toEqual(["OpenEnter", "Set Priority: no priority", "Set Priority: 1", "Set Priority: 2"]);
+  expect(words.join()).not.toContain("Old");
+  expect(words.join()).toMatch(
+    /PreAuthorization In the Windows app.*Discount.*Lab Case.*Consent.*Delete.*Plan Appt.*Schedule/,
+  );
+});
+
+test("a discount says what it comes to, for all when none is selected", async () => {
+  answers["POST /api/v1/procedurelogs/Discount"] = { Items: [], Warnings: [] };
+  answers["/api/v1/referencedata"] = listsAnswer({ TreatPlanDiscountPercent: "10" });
+  await open();
+  press("More for this plan");
+  choose("Discount");
+  const dialog = within(screen.getByRole("dialog"));
+  expect(dialog.getByText("10% of $1,230.00 is $123.00 off for 2 procedures.")).toBeTruthy();
+  fireEvent.change(dialog.getByLabelText("Percent"), { target: { value: "ten" } });
+  fireEvent.click(dialog.getByRole("button", { name: "Save" }));
+  expect(dialog.getByText(/Percent is invalid/)).toBeTruthy();
+  expect(saves()).toEqual([]);
+  fireEvent.change(dialog.getByLabelText("Percent"), { target: { value: "0" } });
+  expect(dialog.getByText("The discounts of 2 procedures are cleared.")).toBeTruthy();
+  fireEvent.click(dialog.getByRole("button", { name: "Save" }));
+  await screen.findByText("Discounts cleared");
+  expect(saves()[0]?.body).toMatchObject({ ProcNums: [1, 2], Percent: 0 });
+});
+
+test("Save TP asks for the heading where the practice wants it, saves the note first, and shows the new plan", async () => {
+  answers["/api/v1/referencedata"] = listsAnswer({ TreatPlanPromptSave: "1" });
+  answers["PUT /api/v1/treatplans/50"] = {};
+  answers["POST /api/v1/treatplans/50/Save"] = { TreatPlanNum: 40 };
+  await open();
+  press("Edit Note");
+  fireEvent.change(screen.getByLabelText("Note"), { target: { value: "Evenings are best." } });
+  press("Save TP");
+  const dialog = within(await screen.findByRole("dialog"));
+  expect((dialog.getByLabelText("Heading") as HTMLInputElement).value).toBe("Active Treatment Plan");
+  fireEvent.click(dialog.getByRole("button", { name: "Save TP" }));
+  await waitFor(() => expect(location.search).toBe("?plan=40"));
+  expect(saves().map(({ method, body }) => [method, body])).toEqual([
+    ["PUT", { Note: "Evenings are best." }],
+    ["POST", { Heading: "Active Treatment Plan", ProcNums: [1, 2], ExpectedPatAmt: 980 }],
+  ]);
+});
+
+test("the note is saved when one leaves its field, and nothing is sent when it is as before", async () => {
+  answers["PUT /api/v1/treatplans/50"] = {};
+  await open();
+  press("Edit Note");
+  const field = () => screen.getByLabelText("Note") as HTMLTextAreaElement;
+  expect(document.activeElement).toBe(field());
+  const leave = () => act(() => screen.getByRole("button", { name: "New TP" }).focus());
+  vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  leave();
+  await screen.findByRole("button", { name: "Edit Note" });
+  expect(saves()).toEqual([]);
+  press("Edit Note");
+  fireEvent.change(field(), { target: { value: "Evenings are best." } });
+  leave();
+  await screen.findByRole("button", { name: "Edit Note" });
+  expect(saves().map(({ body }) => body)).toEqual([{ Note: "Evenings are best." }]);
+});
+
+test("a note that can't be saved stays in its field, and holds up what wants to save the plan", async () => {
+  await open();
+  press("Edit Note");
+  fireEvent.change(screen.getByLabelText("Note"), { target: { value: "Mine" } });
+  press("Save TP");
+  await screen.findByRole("alert");
+  expect((screen.getByLabelText("Note") as HTMLTextAreaElement).value).toBe("Mine");
+  expect(saves().every(({ method }) => method === "PUT")).toBe(true);
 });
 
 test("a click on a preauthorization selects its procedures, and a click on a procedure leaves it", async () => {
   await open();
-  mouse("Pre Authorizations", "Sample Insurance");
+  const one = () => card("Pre Authorizations").getByRole("button", { name: "12/2/2026" });
+  fireEvent.click(one());
   expect(selected()).toBe(1);
-  expect(screen.getByText("1 selected")).toBeTruthy();
-  expect(within(grid("Procedures")).getByRole("row", { selected: true }).textContent).toContain("Cap");
-  mouse("Procedures", "3");
-  expect(within(grid("Pre Authorizations")).queryByRole("row", { selected: true })).toBeNull();
+  expect(within(grid()).getByRole("row", { selected: true }).textContent).toContain("Cap");
+  expect(one().getAttribute("aria-pressed")).toBe("true");
+  mouse("Sample filling");
+  expect(one().getAttribute("aria-pressed")).toBe("false");
 });
 
-test("what changes elsewhere shows by itself; plan, selection and boxes stay", async () => {
+test("what changes elsewhere shows by itself; plan, selection and columns stay", async () => {
   await open("/patients/912/treatment-plan?plan=51");
   Stream.last?.say("position", { Series: "a", EventNum: 1 });
   await waitFor(() => expect(reads()).toHaveLength(2));
-  fireEvent.click(box("Totals"));
-  mouse("Procedures", "14");
+  mouse("Cap");
   const change = (EventNum: number, Type: string, PatNum: number) =>
     Stream.last?.say("change", { EventNum, Type, PatNum, ServerDateTime: "" });
   change(2, "procedure.updated", 555);
@@ -418,77 +612,32 @@ test("what changes elsewhere shows by itself; plan, selection and boxes stay", a
   expect(reads()).toHaveLength(3);
   expect(reads().at(-1)?.headers.get("Openpms-Background")).toBe("true");
   expect(selected()).toBe(1);
-  expect(box("Totals").checked).toBe(false);
 
   // The plan is gone: the first takes its place.
   answers[`${screens}912`] = anna({ TreatPlans: [planAnswer(50, "Active", "First", { Rows: [filling] })] });
   change(4, "treatplan.deleted", 912);
-  await screen.findByRole("heading", { level: 2, name: "First" });
-  expect(screen.queryByText("1 selected")).toBeNull();
+  await waitFor(() => expect(column("Fee")).toEqual(["230.00", "230.00"]));
+  expect(selected()).toBe(0);
 });
 
 test("an open panel of a plan that somebody deletes says so and keeps what it shows", async () => {
   await open();
-  fireEvent.doubleClick(within(grid("Treatment Plans")).getAllByText("Active Treatment Plan")[0] as HTMLElement);
-  const panel = await screen.findByRole("complementary");
-  await within(panel).findByRole("grid", { name: "Available Procedures" });
+  fireEvent.doubleClick(screen.getByRole("radio", { name: "Active Treatment Plan" }));
+  const panel = await panelWith("Current Treatment Plan", "button", "Delete");
   delete answers["/api/v1/patients/912/TreatPlanEdit 50"];
   Stream.last?.say("change", { EventNum: 9, Type: "treatplan.deleted", PatNum: 912, ServerDateTime: "" });
-  await within(panel).findByText("This treatment plan was deleted by someone else.");
-  expect(within(panel).getByRole("grid", { name: "Available Procedures" })).toBeTruthy();
+  await panel.findByText("This treatment plan was deleted by someone else.");
+  expect(panel.getByRole("grid", { name: "Available Procedures" })).toBeTruthy();
 });
 
 test("the panel goes with its patient", async () => {
   await open();
-  fireEvent.doubleClick(within(grid("Procedures")).getByText(/Cap/));
+  fireEvent.doubleClick(within(grid()).getByText("Cap"));
   await screen.findByRole("complementary");
   act(() => history.pushState(null, "", "/patients/913/treatment-plan"));
-  await screen.findByText("No treatment plans.");
+  await screen.findByText("This patient has no treatment plan.");
   expect(screen.queryByRole("complementary")).toBeNull();
   await expectNoAxeFaults();
-});
-
-test("what changes something stands in its place and says where it is", async () => {
-  await open();
-  const buttons = [
-    "PreAuthorization",
-    "Update Fees",
-    "Sign TP",
-    "New TP",
-    "Save TP",
-    "Plan + Release",
-    "Schedule",
-    "Made Up",
-  ];
-  for (const name of [...buttons, "no priority"]) {
-    const button = within(screen.getByRole("main")).getByRole("button", { name });
-    expect(button.getAttribute("aria-disabled")).toBe("true");
-    expect(document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
-      "In the Windows app.",
-    );
-  }
-  // A hidden priority can't be set any more, and other programs show only while they are switched on.
-  for (const name of ["Old", "Switched Off"]) expect(screen.queryByRole("button", { name })).toBeNull();
-  expect((screen.getByLabelText("Note") as HTMLTextAreaElement).readOnly).toBe(true);
-  fireEvent.contextMenu(within(grid("Procedures")).getByText(/Cap/));
-  const menu = screen.getByRole("menu");
-  expect(
-    within(menu)
-      .getByRole("menuitem", { name: /Set Priority/ })
-      .getAttribute("aria-disabled"),
-  ).toBe("true");
-  expect(within(menu).getByRole("menuitem", { name: "More about Description" })).toBeTruthy();
-  await expectNoAxeFaults();
-});
-
-test("a patient without plans, and one whose plan is still to be made", async () => {
-  await open("/patients/913/treatment-plan");
-  expect(screen.getByText("This patient has no treatment plan.")).toBeTruthy();
-  expect(box("Fees").disabled).toBe(true);
-  cleanup();
-  answers[`${screens}913`] = screenAnswer(913, { IsInStep: false });
-  await open("/patients/913/treatment-plan");
-  expect(screen.getByText(/the plan is made when Treatment Plan is opened in the Windows app/)).toBeTruthy();
 });
 
 test.each([
@@ -516,7 +665,7 @@ test("when it can't be read again, what was read stays and says so; when it may 
   refused = { status: 500, code: "internal" };
   again();
   await screen.findByText(/What you see may have changed since/);
-  expect(grid("Procedures")).toBeTruthy();
+  expect(grid()).toBeTruthy();
   refused = { status: 403, code: "permission_denied", Permissions: ["TPModule"] };
   again();
   await screen.findByText('You need the permission "TreatmentPlan Module".');
@@ -533,117 +682,85 @@ test("a deleted patient, and no patient", async () => {
   expect(screen.getByRole("heading", { name: "No patient is selected" })).toBeTruthy();
 });
 
-test("on a tablet the plans are one field, and an arrow opens the other columns of a row", async () => {
-  localStorage.setItem("openpms-density", "touch");
-  document.documentElement.dataset.density = "touch";
-  await open();
-  expect(heads()).toEqual(["", "Priority", "Tth", "Description", "Pat", "More"]);
-  expect(column("Tth").slice(0, 3)).toEqual(["#3 MO", "", "#14"]);
-  const [arrow] = screen.getAllByRole("button", { name: "The other columns" });
-  fireEvent.click(arrow as HTMLElement);
-  expect(
-    screen.getByText("Code EX001 · Fee 230.00 · Allowed 200.00 · Pri Ins 120.00 · Sec Ins 0.00 · Discount 30.00"),
-  ).toBeTruthy();
-  expect(selected()).toBe(0);
-  fireEvent.click(box("Select all"));
-  expect(within(screen.getByRole("region", { name: "Selected procedures" })).getByText("2 selected")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Show" }));
-  fireEvent.click(screen.getByRole("menuitemradio", { name: "Subtotals" }));
-  expect(column("Pat")).toEqual(["80.00", "900.00", "980.00"]);
-  await expectNoAxeFaults();
-  fireEvent.change(screen.getByLabelText("Treatment plan"), { target: { value: "2" } });
-  await waitFor(() => expect(column("Description")).toEqual(["As it was", "Total"]));
+const predeterminations = "/api/v1/workflow/predeterminations";
+const decided = (states: Record<number, string>, more = {}) => ({
+  Items: Object.entries(states).map(([ProcNum, State]) => ({
+    ProcNum: Number(ProcNum),
+    PatNum: 912,
+    State,
+    Decision: State === "Declined" ? "No" : "Yes",
+    ...more,
+  })),
+  Next: null,
+  ServerDateTime: "",
 });
 
-test("where Pat has no room, Done and Sub make it, the row still says what they said, and they come back", async () => {
-  vi.stubGlobal("ResizeObserver", Resizes);
-  const copy = savedAnswer(7, { Descript: "As it was", FeeAmt: 90, PatAmt: 90, IsDone: true, HasSubstCode: true });
-  const plain = savedAnswer(8, { Descript: "Another", FeeAmt: 10, PatAmt: 10 });
-  const plan = planAnswer(40, "Saved", "Shown in June", { DateTP: "2026-06-14", SavedRows: [copy, plain] });
-  answers[`${screens}912`] = anna({ TreatPlans: [plan] });
-  await open();
-  const all = heads();
-  expect(all?.slice(0, 1)).toEqual(["Done"]);
-  expect(column("Description")[0]).toBe("As it was");
-
-  resize(700);
-  expect(heads()).toEqual(all?.filter((head) => head !== "Done" && head !== "Sub"));
-  const [told, other] = column("Description");
-  expect(told).toContain("Done: the procedure is complete.");
-  expect(told).toContain("Sub: one of the patient's plans pays another code for this one.");
-  expect(other).toBe("Another");
-  // For the eye it is in the hint.
-  fireEvent.contextMenu(within(grid("Procedures")).getByText(/As it was/));
-  fireEvent.click(screen.getByRole("menuitem", { name: "More about Description" }));
-  expect(screen.getAllByText(/Done: the procedure is complete\./)).toHaveLength(2);
-  await expectNoAxeFaults();
-
-  // Somebody wants Sub all the same: then it stays, and the row needn't say it.
-  fireEvent.contextMenu(screen.getByRole("button", { name: "Code" }));
-  fireEvent.click(screen.getByRole("menuitem", { name: "Show Sub" }));
-  expect(heads()).toEqual(all?.filter((head) => head !== "Done"));
-  expect(column("Description")[0]).not.toContain("Sub:");
-
-  resize(1200);
-  expect(heads()).toEqual(all);
-  expect(column("Description")[0]).toBe("As it was");
-});
-
-test("the provider's decision takes the mark away or says that it is on its way", async () => {
+test("the marks say where each predetermination is, and change by themselves", async () => {
   const wants = [2, 3, 4].map((ProcNum) => ({ ...crown, ProcNum }));
   answers[`${screens}912`] = anna({ TreatPlans: [planAnswer(50, "Active", "Crowns", { Rows: wants })] });
-  const decided = (states: Record<number, string>) => ({
-    Items: Object.entries(states).map(([ProcNum, State]) => ({ ProcNum: Number(ProcNum), PatNum: 912, State })),
-    Next: null,
-    ServerDateTime: "",
-  });
   const marks = () =>
-    column("Description")
-      .filter((text) => text?.includes("Cap"))
-      .map((text) => /^\[.*?\]/.exec(text ?? "")?.[0] ?? "");
-  answers["/api/v1/workflow/predeterminations"] = decided({ 3: "Waiting", 4: "Declined" });
+    column("Procedure")
+      .slice(1)
+      .map((text) => /PreAuth.*?(?=EX)/.exec(text ?? "")?.[0] ?? "");
+  answers[predeterminations] = decided({ 3: "Waiting", 4: "Declined" });
   await open();
-  await waitFor(() => expect(marks()).toEqual(["[PreAuth]", "[PreAuth on its way]", ""]));
+  await waitFor(() => expect(marks()).toEqual(["PreAuth", "PreAuth on its way", ""]));
   await expectNoAxeFaults();
-  // A decision elsewhere shows by itself, and so does a claim that went out.
-  answers["/api/v1/workflow/predeterminations"] = decided({ 2: "Declined", 3: "Waiting", 4: "Declined" });
-  Stream.last?.say("change", {
-    EventNum: 7,
-    Type: "workflow.predetermination.updated",
-    PatNum: 912,
-    ServerDateTime: "",
-  });
-  await waitFor(() => expect(marks()).toEqual(["", "[PreAuth on its way]", ""]));
-  answers["/api/v1/workflow/predeterminations"] = decided({ 2: "Declined", 3: "Sent", 4: "Declined" });
-  Stream.last?.say("change", { EventNum: 8, Type: "claim.updated", PatNum: 912, ServerDateTime: "" });
-  await waitFor(() => expect(marks()).toEqual(["", "", ""]));
+  const say = (EventNum: number, Type: string) =>
+    Stream.last?.say("change", { EventNum, Type, PatNum: 912, ServerDateTime: "" });
+  answers[predeterminations] = decided({ 2: "Declined", 3: "Waiting", 4: "Declined" });
+  say(7, "workflow.predetermination.updated");
+  await waitFor(() => expect(marks()).toEqual(["", "PreAuth on its way", ""]));
+  answers[predeterminations] = decided({ 2: "Declined", 3: "Sent", 4: "Answered" });
+  say(8, "claim.updated");
+  await waitFor(() => expect(marks()).toEqual(["", "PreAuth sent", "PreAuth answered"]));
 });
 
-test("who may not read the decisions sees the marks as before, and no error; without a mark nobody asks", async () => {
-  const asks = () => asked.filter(({ address }) => address.includes("/workflow/")).length;
+test("who may not read the decisions sees the marks as before, and no error", async () => {
   // Nothing is under that address here: it is refused.
   await open();
-  await waitFor(() => expect(asks()).toBe(1));
-  expect(column("Description")[2]).toContain("[PreAuth] Cap");
+  await waitFor(() => expect(asked.some(({ address }) => address.startsWith(predeterminations))).toBe(true));
+  expect(column("Procedure")[3]).toContain("CapPreAuth");
   expect(screen.queryByRole("alert")).toBeNull();
-  cleanup();
-  answers[`${screens}912`] = anna({ TreatPlans: [planAnswer(50, "Active", "No crown", { Rows: [filling] })] });
+});
+
+test("the panel of predeterminations: one switch for each, and what the payer said", async () => {
+  answers["/api/v1/auth/me"] = me(...rightsOfAll, "PredeterminationDecide");
+  answers[predeterminations] = decided(
+    { 1: "Answered" },
+    { PlanPays: 660, PatientPays: 340, DateLapses: "2027-06-10" },
+  );
+  answers[`POST ${predeterminations}/Decide`] = decided({ 2: "Waiting" });
   await open();
-  expect(asks()).toBe(1);
+  press("Predeterminations");
+  const panel = await panelWith("Predeterminations", "checkbox", "14 Cap");
+  const crownBox = panel.getByRole("checkbox", { name: "14 Cap" }) as HTMLInputElement;
+  expect(panel.getByText("EX002 · the carrier's list names it")).toBeTruthy();
+  expect(panel.getByText("$660.00")).toBeTruthy();
+  expect(panel.getByText("Lapses on 6/10/2027")).toBeTruthy();
+  await expectNoAxeFaults();
+  fireEvent.click(crownBox);
+  await waitFor(() => expect(crownBox.checked).toBe(true));
+  expect(saves()[0]?.body).toEqual({ PatNum: 912, ProcNums: [2], Decision: "Yes" });
+  // The page says it at once too.
+  expect(column("Procedure")[3]).toContain("PreAuth on its way");
+});
+
+test("who may not decide sees everything and is told which right is missing", async () => {
+  answers[predeterminations] = decided({});
+  await open();
+  press("Predeterminations");
+  const panel = await panelWith("Predeterminations", "checkbox", "14 Cap");
+  await panel.findByText('You need the permission "Predetermination Decision".');
+  expect((panel.getByRole("checkbox", { name: "14 Cap" }) as HTMLInputElement).disabled).toBe(true);
 });
 
 test("another patient begins with today", async () => {
   answers[`${screens}912 2027-02-01`] = anna({ AsOf: "2027-02-01" });
   await open("/patients/912/treatment-plan?asOf=2027-02-01");
-  const day = () => (screen.getByLabelText("Estimates as of") as HTMLInputElement).value;
-  expect(day()).toBe("2/1/2027");
-  fireEvent.click(screen.getByRole("button", { name: "Select Patient" }));
-  const panel = await screen.findByRole("complementary", { name: "Select Patient" });
-  fireEvent.change(within(panel).getByRole("searchbox"), { target: { value: "ben" } });
-  fireEvent.doubleClick(await within(panel).findByText("Ben"));
-  await screen.findByText("No treatment plans.");
-  expect(location.href).toMatch(/\/patients\/913\/treatment-plan$/);
-  expect(day()).toBe("12/31/2026");
+  expect(card("Estimate").getByText("As of 2/1/2027, with maximum and deductible")).toBeTruthy();
+  act(() => history.pushState(null, "", "/patients/913/treatment-plan"));
+  await screen.findByText("This patient has no treatment plan.");
   expect(reads().at(-1)?.address).not.toContain("AsOf");
 });
 
@@ -660,8 +777,8 @@ test("each time that somebody opens the patient the API hears of it, also when t
   expect(reads()).toHaveLength(2);
 
   // The panel of a row reads the same, and opens nobody.
-  mouse("Treatment Plans", "Shown in June");
-  fireEvent.doubleClick(await within(grid("Procedures")).findByText("As it was"));
-  await screen.findByRole("complementary", { name: "Treatment Plan Procedure" });
+  plan(/Shown in June/);
+  fireEvent.doubleClick(await within(grid()).findByText("As it was"));
+  await screen.findByRole("complementary", { name: "Edit Treatment Plan Procedure" });
   expect(openings()).toBe(2);
 });
