@@ -75,11 +75,17 @@ test("each paper has its address", async () => {
   await readPaper({ Statement: 8, Fresh: true, ExcludeTransfers: false });
   await readPaper({ PerioExam: 3, Previous: false });
   await readPaper({ Sheet: { PatNum: 9 } });
+  await readPaper({ StoredSheet: 77 });
+  await readPaper({ StoredSheet: 77, Pictures: false });
+  await readPaper({ Claims: [71], Pictures: false });
   expect(asked.map(({ name }) => name)).toEqual([
     "GET /app/papers/Claims?ClaimNum=71&ClaimNum=72",
     "GET /app/papers/Statements/8?Fresh=true&ExcludeTransfers=false",
     "GET /app/papers/PerioExams/3?Previous=false",
     "POST /app/papers/Sheets",
+    "GET /app/papers/Sheets/77",
+    "GET /app/papers/Sheets/77?Pictures=false",
+    "GET /app/papers/Claims?ClaimNum=71&Pictures=false",
   ]);
   expect(asked[3]?.body).toEqual({ PatNum: 9 });
 });
@@ -160,4 +166,43 @@ test("where the web server enters that it was shown, only each press of Print is
   expect(print).toHaveBeenCalled();
   await waitFor(() => expect(trail()).toHaveLength(1));
   expect(trail()[0]?.body).toMatchObject({ Action: "Printed" });
+});
+
+const sheet: PaperProps = { paper: { StoredSheet: 77 }, title: "Consent", log: [{ Kind: "Sheet", SheetNum: 77 }] };
+test.each(["sheet_filed", "treat_plan_signed"])("%s: the file that was kept is the paper", async (code) => {
+  answerWith = ({ name }) =>
+    name.includes("/app/papers/")
+      ? refusal(409, code, { DocNum: 501 })
+      : name.includes("/File")
+        ? pdf()
+        : new Response(null, { status: 204 });
+  show(sheet);
+  await shown("Consent");
+  screen.getByText("This is the PDF that was filed.");
+  expect(asked.some(({ name }) => /documents\/501\//.test(name))).toBe(true);
+});
+
+test("a signed plan without a copy, and a deleted sheet, say so", async () => {
+  answerWith = () => refusal(409, "treat_plan_signed", { title: "The plan is signed, and has no copy." });
+  show(sheet);
+  await screen.findByText("The plan is signed, and has no copy.");
+  expect(asked).toHaveLength(1);
+});
+
+test("a picture that can't be drawn: a person chooses the paper without it, and it says so", async () => {
+  answerWith = ({ name }) =>
+    !name.includes("/app/papers/")
+      ? new Response(null, { status: 204 })
+      : name.includes("Pictures=false")
+        ? pdf()
+        : refusal(422, "paper_picture", { title: "A picture can't be drawn." });
+  show(sheet);
+  await screen.findByText("A picture can't be drawn.");
+  expect(asked).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Show it without its pictures" }));
+  await shown("Consent");
+  screen.getByText("This paper is without its pictures.");
+  await waitFor(() =>
+    expect(trail().map(({ body }) => body)).toEqual([{ Kind: "Sheet", SheetNum: 77, Action: "Previewed" }]),
+  );
 });

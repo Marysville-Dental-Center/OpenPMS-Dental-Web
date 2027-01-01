@@ -363,12 +363,15 @@ export type ImageReason = Omit<NonNullable<Operations["getDocumentFile"]["Query"
 /** The most claims in one PDF. */
 export const mostClaims = 100;
 /** The papers that the web server draws from what the API has filled (docs/web-server.md, "Papers"). */
+/** `Pictures: false` only once a person has chosen it, where the server can't draw one of them. */
 export type Paper =
   /** One after the other in one PDF. */
-  | { Claims: readonly number[] }
+  | { Claims: readonly number[]; Pictures?: boolean }
   | { Statement: number; Fresh?: boolean; IncludePatientLastName?: boolean; ExcludeTransfers?: boolean }
-  | { Deposit: number }
+  | { Deposit: number; Pictures?: boolean }
   | { PerioExam: number; Previous?: boolean; PreviousProbing?: boolean }
+  /** A sheet that is stored, as it was filled and signed. */
+  | { StoredSheet: number; Pictures?: boolean }
   /** A new sheet that nobody has typed into: what `fillSheet` takes. It can have a text of somebody's, so it goes in the body. */
   | { Sheet: object }
   /** The progress notes, or the day report for the hospital: the rows as the page shows them. The server reads them again and compares. */
@@ -389,10 +392,12 @@ export async function readPaper(paper: Paper, options: Options = {}): Promise<Bl
   if ("Claims" in paper) {
     address = "Claims";
     for (const ClaimNum of paper.Claims) query.append("ClaimNum", String(ClaimNum));
+    if (paper.Pictures === false) query.set("Pictures", "false");
   } else if ("Statement" in paper) {
     const { Statement, ...choices } = paper;
     address = at("Statements", Statement, choices);
-  } else if ("Deposit" in paper) address = at("Deposits", paper.Deposit, {});
+  } else if ("Deposit" in paper) address = at("Deposits", paper.Deposit, { Pictures: paper.Pictures });
+  else if ("StoredSheet" in paper) address = at("Sheets", paper.StoredSheet, { Pictures: paper.Pictures });
   else {
     const { PerioExam, ...choices } = paper;
     address = at("PerioExams", PerioExam, choices);

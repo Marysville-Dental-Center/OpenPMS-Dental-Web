@@ -2,7 +2,7 @@
 // A file for the page to show: a signed plan, a statement. It comes with the page's own request, as a plain link would lack its headers, and
 // stays in no memory beside the part that shows it.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ask, type Paper, readPaper } from "../api/client";
+import { ApiError, ask, type Paper, readPaper } from "../api/client";
 import type { Operations } from "../api/types";
 
 /** The operations that answer a file. */
@@ -28,7 +28,30 @@ export function useFile<N extends FileOperation>(name: N, inputs: Omit<Operation
 
 /** The same for a paper that the web server draws: `usePaper({ Claims: [71, 72] })`. To show and print one: `useOpenPaper` in paper.tsx. */
 export const usePaper = (paper: Paper | null): ReadFile =>
-  useBlob(paper, (given, signal) => readPaper(given, { signal }));
+  useBlob(paper, (given, signal) => readWholePaper(given, { signal }));
+
+/** A paper as a PDF. Where a file was kept of it, that one is the paper (`isFiled`). */
+export async function readWholePaper(paper: Paper, options: { signal?: AbortSignal } = {}): Promise<Blob> {
+  try {
+    return await readPaper(paper, options);
+  } catch (error) {
+    const DocNum = filedAs(error);
+    if (DocNum === undefined) throw error;
+    const { data } = await ask("getDocumentFile", { Path: { DocNum } }, options);
+    filed.add(data);
+    return data;
+  }
+}
+
+/** A sheet whose PDF was filed, and a signed treatment plan: the file is the paper, and none is drawn anew. */
+function filedAs(error: unknown): number | undefined {
+  if (!(error instanceof ApiError) || !["sheet_filed", "treat_plan_signed"].includes(error.code)) return undefined;
+  const { DocNum } = error.problem as { DocNum?: unknown };
+  return typeof DocNum === "number" ? DocNum : undefined;
+}
+const filed = new WeakSet<Blob>();
+/** Whether this is the file that was kept, and not one that was drawn now. */
+export const isFiled = (file: Blob): boolean => filed.has(file);
 
 function useBlob<T extends object>(
   inputs: T | null,

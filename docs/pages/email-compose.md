@@ -17,7 +17,7 @@
 `Attach` is a list of either
 
 - **an image of the patient**, `{ name, DocNum }`. The API copies its file; or
-- **a paper that the web server makes**, `{ name, paper: { kind: "TreatmentPlan", TreatPlanNum } }` or `{ name, paper: { kind: "Statement", StatementNum } }`. The panel has it made
+- **a paper that the web server makes**, `{ name, paper: { kind: "Statement", StatementNum } }`, `{ kind: "Sheet", SheetNum }` (as it is stored, or the PDF that was filed of it), or `{ kind: "TreatmentPlan", TreatPlanNum }`. The panel has it made
   as it opens, gives it to the API (`uploadEmailAttach`), and attaches it under `name`. Nothing is sent or saved before that, and **Show** in its menu shows it. One that fails is named above the
   message with the reason and **Retry**, and Send asks whether the message shall go without it.
   - **A statement** is the filed one, else as it is drawn now. That it was sent is for the statement's own panel to save.
@@ -81,6 +81,7 @@ State, From, To, CC, BCC, who sent it, the text and the attachments. A received 
 | `deleteEmailMessage` | **Delete**, after a question | `EmailSend`; for any but a draft also `EmailMessageDelete`, with its limit by the date |
 | `getEmailMessage` (without the message as it came), `listEmailAttaches`, `getEmailAttachFile` | A stored message; again after `emailmessage.*` | `EmailSend` or `ChartModule` |
 | `uploadEmailAttach` | A file from this computer, and a paper | `EmailSend` |
+| The web server's `GET /app/papers/Sheets/{SheetNum}` ([Papers](../web-server.md#papers)) | A stored sheet | As its page |
 | The web server's `GET /app/papers/Statements/{StatementNum}` ([Papers](../web-server.md#papers)) | A statement | `AccountModule` or `Billing` |
 | `getImagesToChoose`, `getDocumentThumbnail`, both with `For=Email` | Images of the patient | `EmailSend` |
 | `listEmailContacts` | Addresses of the mailbox | Only for a mailbox that one may read |

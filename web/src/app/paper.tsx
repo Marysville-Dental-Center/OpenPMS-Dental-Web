@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A paper that the web server draws: to look at and to print, beside the page (docs/design.md, 10). The PDF is in the memory of the page only, and
 // is gone with the panel.
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, ask, type Paper } from "../api/client";
 import type { Operations } from "../api/types";
 import { Bar } from "../ui/Bar";
@@ -9,7 +9,7 @@ import { type Blocked, Button } from "../ui/Button";
 import { Panel } from "../ui/Panel";
 import { PdfViewer } from "../ui/PdfViewer";
 import { Failed, Loading } from "../ui/States";
-import { usePaper } from "./files";
+import { isFiled, usePaper } from "./files";
 import { useTell } from "./notice";
 import { useSidePanel } from "./panel";
 import styles from "./paper.module.css";
@@ -70,7 +70,7 @@ function PaperPanel(props: PaperProps) {
 
 /** The paper itself, where a page or a panel of one's own has more around it. */
 export function PaperView({
-  paper,
+  paper: wanted,
   title,
   log,
   isPreviewEntered = false,
@@ -81,6 +81,8 @@ export function PaperView({
   print,
   save,
 }: PaperProps) {
+  const [isBare, setBare] = useState(false);
+  const paper = useMemo((): Paper => (isBare ? { ...wanted, Pictures: false } : wanted), [wanted, isBare]);
   const { file, error, isReading, retry } = usePaper(paper);
   const { enter, left, isEntering } = useTrail();
   const place = useRef<HTMLDivElement>(null);
@@ -114,9 +116,11 @@ export function PaperView({
     if (own) return own;
     const { title: what, text, request } = troubleOf(error);
     const claim = error instanceof ApiError ? error.problem.ClaimNum : undefined;
+    const isOfPicture = error instanceof ApiError && error.code === "paper_picture";
     return (
       <Failed title={what} request={request} onRetry={retry}>
         <p>{[typeof claim === "number" && `Claim ${claim}.`, text].filter(Boolean).join(" ")}</p>
+        {isOfPicture && canBeBare(paper) && <Button onPress={() => setBare(true)}>Show it without its pictures</Button>}
       </Failed>
     );
   }
@@ -127,6 +131,8 @@ export function PaperView({
   return (
     <div ref={place} className={styles.paper}>
       {note && <Bar kind="info">{note}</Bar>}
+      {isBare && <Bar kind="warning">This paper is without its pictures.</Bar>}
+      {isFiled(file) && <Bar kind="info">This is the PDF that was filed.</Bar>}
       {left.length > 0 && (
         <Bar
           kind="warning"
@@ -143,6 +149,10 @@ export function PaperView({
     </div>
   );
 }
+
+/** Whether it can be made without them, and isn't yet. */
+const canBeBare = (paper: Paper): boolean =>
+  ("Claims" in paper || "Deposit" in paper || "StoredSheet" in paper) && paper.Pictures !== false;
 
 const buttonIn = (place: HTMLElement, text: string): HTMLButtonElement | undefined =>
   [...place.querySelectorAll("button")].find((one) => one.textContent?.trim() === text);

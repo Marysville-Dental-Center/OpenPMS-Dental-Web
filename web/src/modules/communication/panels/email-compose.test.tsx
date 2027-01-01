@@ -490,6 +490,13 @@ test("a statement is made as the panel opens and goes along; until then nothing 
   expect(sentOnes()[0]?.body?.Attachments).toEqual([{ DisplayedFileName: "Statement.pdf", ActualFileName: "b/77" }]);
 });
 
+test("a stored sheet goes along as it is stored", async () => {
+  papers = ["%PDF-1.4 made up"];
+  await open({ PatNum: 912, Attach: [{ name: "Consent.pdf", paper: { kind: "Sheet", SheetNum: 77 } }] });
+  await screen.findByRole("button", { name: "Consent.pdf" });
+  expect(asked.some(({ path }) => path === "/app/papers/Sheets/77")).toBe(true);
+});
+
 test("closing asks nothing for a paper that nobody has added by hand", async () => {
   await open(statement);
   await screen.findByRole("button", { name: "Statement.pdf" });

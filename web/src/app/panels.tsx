@@ -13,13 +13,17 @@ import { Wrong } from "./Wrong";
 
 /**
  * Something that goes along with an e-mail, and the name that its reader sees: an image of the patient, or a paper that the web server makes.
- * Papers aren't built yet: the panel says so and sends without (docs/pages/email-compose.md).
+ * The paper of a treatment plan isn't made there yet: the panel says so and sends without (docs/pages/email-compose.md).
  */
 export type EmailAttach =
   | { name: string; DocNum: number }
   | {
       name: string;
-      paper: { kind: "TreatmentPlan"; TreatPlanNum: number } | { kind: "Statement"; StatementNum: number };
+      paper:
+        | { kind: "TreatmentPlan"; TreatPlanNum: number }
+        | { kind: "Statement"; StatementNum: number }
+        /** As it is stored: filled, signed, or the PDF that was filed of it. */
+        | { kind: "Sheet"; SheetNum: number };
     };
 
 /**

@@ -2,8 +2,9 @@
 // Papers that somebody wants to send: each is made as the panel opens, and given to the practice's e-mail attachments under its name. One that
 // fails is named with its reason, and can be tried again.
 import { useEffect, useRef, useState } from "react";
-import { ApiError, type Paper, readPaper } from "../../../api/client";
+import { ApiError, type Paper } from "../../../api/client";
 import type { Operations } from "../../../api/types";
+import { readWholePaper } from "../../../app/files";
 import type { EmailAttach } from "../../../app/panels";
 import type { Saved } from "../../../app/saving";
 import { attachForm, kindOf } from "./images";
@@ -20,7 +21,11 @@ export const papersIn = (attach: readonly EmailAttach[]): readonly PaperAttach[]
  */
 export const paperOf = ({ paper }: PaperAttach): Paper | null =>
   // The one that is filed, else as it is drawn now.
-  paper.kind === "Statement" ? { Statement: paper.StatementNum } : null;
+  paper.kind === "Statement"
+    ? { Statement: paper.StatementNum }
+    : paper.kind === "Sheet"
+      ? { StoredSheet: paper.SheetNum }
+      : null;
 
 export type Making =
   | { is: "waiting"; attach: PaperAttach }
@@ -65,7 +70,7 @@ export function usePapers({
     const stop = new AbortController();
     const become = (next: Making) => setAll((before) => before.map((one) => (one.attach === first ? next : one)));
     const run = async () => {
-      const file = await readPaper(paper, { signal: stop.signal });
+      const file = await readWholePaper(paper, { signal: stop.signal });
       if ((await kindOf(file)) !== "pdf") throw new ApiError(noPdf, null);
       const Body = await attachForm(new File([file], first.name, { type: "application/pdf" }));
       if (stop.signal.aborted) return;
