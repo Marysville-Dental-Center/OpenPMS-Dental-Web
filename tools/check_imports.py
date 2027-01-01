@@ -43,7 +43,7 @@ def main():
                 continue
             to = (file.parent / target).resolve()
             if not to.is_relative_to(src):
-                if str(file.relative_to(src)) == "app/licenses.ts" and re.fullmatch(r"\.\./\.\./\.\./(NOTICE|LICENSE[\w.-]*)\?raw", target):
+                if file.relative_to(src).as_posix() == "app/licenses.ts" and re.fullmatch(r"\.\./\.\./\.\./(NOTICE|LICENSE[\w.-]*)\?raw", target):
                     continue
                 faults.append(f"{file.relative_to(src)}: {target} leads out of src")
                 continue
