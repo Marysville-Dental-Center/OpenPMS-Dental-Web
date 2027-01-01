@@ -293,9 +293,9 @@ export function FixedPlanForm({
   const clinics = lists.all("Clinics").filter((one) => !one.IsHidden || one.ClinicNum === mine.ClinicNum);
   const categories = lists.defs("PayPlanCategories").filter((one) => !one.IsHidden || one.DefNum === mine.PlanCategory);
   const hasPayments = begun.Splits.length > 0;
-  const amount = (field: string, take: (value: Cents) => void) => (value: Cents | null, fault: string | null) => {
+  const take = (field: string, act: (value: Cents) => void) => (value: Cents | null, fault: string | null) => {
     note(field, fault);
-    if (fault === null) take(value ?? 0);
+    if (fault === null) act(value ?? 0);
   };
   const more: MenuEntries = [
     {
@@ -442,7 +442,7 @@ export function FixedPlanForm({
                 label="Tx Completed Amt"
                 value={mine.completed}
                 readOnly={isHeld || !isInsurance}
-                onChange={amount("completed", (completed) => change({ completed }))}
+                onChange={take("completed", (completed) => change({ completed }))}
               />
               <ChoiceField
                 label="Category"
@@ -496,7 +496,7 @@ export function FixedPlanForm({
                 label="Total Amount"
                 value={terms.total}
                 readOnly={isHeld}
-                onChange={amount("total", (total) => changeTerms({ total }))}
+                onChange={take("total", (total) => changeTerms({ total }))}
               />
               <DateField
                 label="Date of First Payment"
@@ -513,7 +513,7 @@ export function FixedPlanForm({
                 min={0}
                 value={terms.downPayment}
                 readOnly={isHeld || hasBegun}
-                onChange={amount("down", (downPayment) => changeTerms({ downPayment }))}
+                onChange={take("down", (downPayment) => changeTerms({ downPayment }))}
               />
               <NumberField
                 label="APR (for example 0 or 18)"
@@ -551,7 +551,7 @@ export function FixedPlanForm({
                 min={0}
                 value={terms.payment || null}
                 readOnly={isHeld}
-                onChange={amount("payment", (payment) => changeTerms({ payment, ...(payment > 0 && { count: 0 }) }))}
+                onChange={take("payment", (payment) => changeTerms({ payment, ...(payment > 0 && { count: 0 }) }))}
               />
               <ChoiceField
                 label="Charge Frequency"

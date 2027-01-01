@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { useUnsaved } from "../../../app/panel";
 import { DateField } from "../../../ui/DateField";
-import { Fields, NoteField } from "../../../ui/Field";
+import { Fields, NoteField, TextField } from "../../../ui/Field";
 import { MoneyField } from "../../../ui/MoneyField";
+import { showMoney } from "../../../ui/money";
 import { Panel } from "../../../ui/Panel";
 import { chargeFaults } from "./charge";
 import type { Draft } from "./fixed";
@@ -73,7 +74,9 @@ export function DraftCharge({
             setWrong((now) => ({ ...now, principal: fault }));
           }}
         />
-        {draft.principal >= 0 && <MoneyField label="Interest" value={draft.interest} readOnly onChange={() => {}} />}
+        {draft.principal >= 0 && (
+          <TextField label="Interest" align="right" value={showMoney(draft.interest)} readOnly onChange={() => {}} />
+        )}
       </Fields>
       <NoteField label="Note" value={Note} fault={wasTried ? faults.Note : null} onChange={setNote} />
     </Panel>
