@@ -7,7 +7,7 @@ import { type Address, addressOf, type Checked, checked, notChecked, prepare } f
 import type { Draft, Field } from "./draft";
 import { isOn } from "./lists";
 import { appointmentsGone, consentNote, optOutNote, refusalOf } from "./refusals";
-import { tickedHere } from "./same";
+import { sentBoxes, tickedHere } from "./same";
 import { type Said, saveOf } from "./save";
 import { type Answered, type Editing, nextStep, withAddress } from "./steps";
 
@@ -18,6 +18,7 @@ export interface Tools {
   /** Yes takes the recommended address, No keeps the typed one, and closing it goes back to the window. */
   compare: (typed: Address, recommended: Address, note: string) => Promise<"Yes" | "No" | "back">;
   checkAddress: (body: Address) => Answer<"checkPostalAddress">;
+  nameOf: (PatNum: number) => string;
   /** Who has values of their own that the boxes "Same for entire family" would replace: a line for each. */
   own: (body: Schemas["PatientEditSave"]) => Promise<readonly string[]>;
   /** With the `ETag` of the last answer. */
@@ -123,7 +124,14 @@ async function finish(
   { data: answer, etag }: { data: Schemas["PatientEdit"]; etag: string | null },
   tools: Tools,
 ): Promise<readonly string[]> {
-  const notes = [optOutNote(answer.OptOutText)];
+  // Only a newer server says it: whom a box left as they are, since they have something else.
+  const { MembersNotChanged = [] } = answer as { MembersNotChanged?: readonly number[] };
+  const boxes = sentBoxes(before, now);
+  const kept = MembersNotChanged.map(tools.nameOf).join(", ");
+  const notes = [
+    optOutNote(answer.OptOutText),
+    kept ? `Kept as it was: ${kept}${boxes.length === 1 ? `, ${boxes[0]}` : ""}` : undefined,
+  ];
   if (AptNums.length > 0) {
     const gone = await tools.deleteAppointments(appointmentsGone(AptNums));
     if (!gone.ok) {

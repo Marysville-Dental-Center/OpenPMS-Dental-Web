@@ -56,6 +56,10 @@ export function boxesToSend(before: Draft, now: Draft): Boxes {
 export const tickedHere = (before: Draft, sent: Boxes): Boxes =>
   Object.fromEntries(Object.entries(sent).filter(([box, is]) => is && !before.Same[box as Box]));
 
+/** What goes along, by the names on the form. */
+export const sentBoxes = (before: Draft, now: Draft): readonly string[] =>
+  (Object.entries(boxesToSend(before, now)) as [Box, boolean][]).flatMap(([box, is]) => (is ? [boxNames[box]] : []));
+
 /** Boxes that are no longer ticked after a colleague's save, as they stand on the form. */
 export const unticked = (before: Draft, now: Draft): readonly string[] =>
   (Object.keys(copied) as Box[]).filter((box) => before.Same[box] && !now.Same[box]).map((box) => boxNames[box]);

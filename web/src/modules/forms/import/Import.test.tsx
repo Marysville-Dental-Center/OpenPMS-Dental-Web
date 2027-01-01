@@ -71,6 +71,7 @@ const colleague = (Type: string) => {
 };
 const saves = () => asked.filter(({ path }) => path === "/patients/912/ImportForm");
 
+let kept: { MembersNotChanged?: number[] };
 async function serve(
   address: string,
   { method = "GET", body, headers }: { method?: string; body?: string; headers?: HeadersInit } = {},
@@ -119,6 +120,7 @@ async function serve(
         IsEmailLeftOut: false,
         IsReferralAttached: false,
         MembersChanged: [],
+        ...kept,
       });
     return say(fate, { type: "about:blank", title: "It went wrong", status: fate, code });
   }
@@ -130,6 +132,7 @@ beforeEach(() => {
   fields = [input("Email", "ines.demo@example.com"), input("WirelessPhone", "5035550142"), input("SSN", "")];
   chart = startOf();
   fates = [];
+  kept = {};
   code = "validation";
   asked = [];
   vi.stubGlobal("fetch", serve);
@@ -282,4 +285,13 @@ test("a form with nothing new is marked as imported", async () => {
   press("Mark as imported");
   await atList();
   expect(saves()[0]?.body).toEqual({ Source: "Sheet", SheetNum: 7, IsImported: true });
+});
+
+test("who of the family kept an address of their own is named, where the server says so", async () => {
+  chart = { ...chart, Members: [...chart.Members, { ...person, PatNum: 913, FName: "Ben" }] };
+  kept = { MembersNotChanged: [913, 999] };
+  await open();
+  press("Import 1 answer");
+  await atList();
+  expect(await screen.findByText(/^Imported\. Kept as it was: Ben \w+, #999, Address$/)).toBeTruthy();
 });

@@ -181,6 +181,10 @@ export function usePatientForm({
     isBusy.current = true;
     setRunning(true);
     let hasStale = false;
+    const nameOf = (number: number) => {
+      const one = [...answer.Family.Members, ...answer.OtherPatients].find((row) => row.PatNum === number);
+      return one ? nameFL(one) : `#${number}`;
+    };
     const tools: Tools = {
       ask: async ({ title = "Save patient?", ...question }) => {
         const isYes = await ask({ title, ...question, text: inLines(question.text) });
@@ -200,22 +204,14 @@ export function usePatientForm({
         });
         return chosen === "Yes" || chosen === "No" ? chosen : "back";
       },
+      nameOf,
       checkAddress: (Body) => address.save({ Body }),
       own: async ({ SameForFamily = {}, Patient: next = {} }) => {
         // The super family's members come without their addresses.
         const lines = SameForFamily.AddressSuperFamily ? ["Somebody in the super family has another address."] : [];
-        try {
-          const { Members } = (
-            await read("getFamilyModule", { Path: { PatNum }, Query: { Parts: ["PatRestrictions"] } })
-          ).data.Family;
-          const given = { shown: answer.Patient, next: next as Partial<Schemas["Patient"]>, members: Members };
-          for (const one of ownValues(SameForFamily, given))
-            lines.push(`${nameFL(Members.find((row) => row.PatNum === one.PatNum) ?? {})}: ${one.what.join(", ")}`);
-        } catch (error) {
-          // Who may not see Family hears of it without the names.
-          if (!(error instanceof ApiError && error.status === 403)) throw error;
-          if (lines.length === 0) lines.push("Somebody in the family has something else.");
-        }
+        const { Members } = (await read("getPatientEdit", { Path: { PatNum } })).data.Family;
+        const given = { shown: answer.Patient, next: next as Partial<Schemas["Patient"]>, members: Members };
+        for (const one of ownValues(SameForFamily, given)) lines.push(`${nameOf(one.PatNum)}: ${one.what.join(", ")}`);
         return lines;
       },
       save: async (Body, ofAnswer) => {

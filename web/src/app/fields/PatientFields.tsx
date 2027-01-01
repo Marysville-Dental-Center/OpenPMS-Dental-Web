@@ -58,8 +58,9 @@ export function PatientFields({ rows, ...shared }: Shared & { rows: readonly Pat
 function Row({ def, shown, PatNum, stored, items, etagOf, screens, onOld }: Shared & { def: Def; shown: string }) {
   const today = useToday();
   const ask = useAsk();
-  const create = useSave("createPatField");
-  const update = useSave("updatePatField");
+  // Each field is a save of its own: a date beside it that can't be read keeps nothing back.
+  const create = useSave("createPatField", { isAside: true });
+  const update = useSave("updatePatField", { isAside: true });
   const remove = useSave("deletePatField");
   const own = stored.find((one) => one.FieldName === def.FieldName);
   const before = own?.FieldValue ?? "";

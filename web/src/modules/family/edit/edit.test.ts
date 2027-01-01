@@ -561,6 +561,7 @@ function toolsOf(replies: readonly boolean[], more: Partial<Tools> = {}) {
     },
     compare: async () => "Yes",
     checkAddress: async () => ({ ok: false, error: new TypeError("away") }),
+    nameOf: (PatNum) => `Sample ${PatNum}`,
     own: async () => [],
     save: async (body) => {
       seen.push(body);
@@ -760,4 +761,18 @@ test("before a box replaces what somebody else has, it is asked; Back saves noth
   const quiet = toolsOf([], { own });
   expect((await runSave(ticked, opened, quiet.tools)).kind).toBe("saved");
   expect(quiet.seen).toEqual([{ Patient: { Address: "9 Sample Road" }, SameForFamily: { Address: true } }]);
+});
+
+test("whom a box left as they are is named after the save, where the server says so", async () => {
+  const data = { ...windowOf(), MembersNotChanged: [913, 914] };
+  const save = async () => ({ ok: true, etag: '"2"', data }) as const;
+  const { tools } = toolsOf([], { save });
+  const one = { Same: { Address: true } };
+  expect(await runSave(editingOf(one), opened, tools)).toMatchObject({
+    notes: ["Kept as it was: Sample 913, Sample 914, Address"],
+  });
+  const two = { Same: { Address: true, Phones: true } };
+  expect(await runSave(editingOf(two), opened, tools)).toMatchObject({
+    notes: ["Kept as it was: Sample 913, Sample 914"],
+  });
 });

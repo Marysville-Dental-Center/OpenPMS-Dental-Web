@@ -654,8 +654,8 @@ test("a box that opened ticked isn't copied with another change, and is no longe
 });
 
 test("before a box that somebody ticks replaces what a member has, the member is named", async () => {
-  window912 = { ...window912, SameForFamily: { Address: false } };
-  members[1] = person(913, "Ben", { Address: "12 Own Street" });
+  const Members = [window912.Patient, person(913, "Ben", { Address: "12 Own Street" })];
+  window912 = { ...window912, SameForFamily: { Address: false }, Family: { ...window912.Family, Members } };
   await edit();
   fireEvent.click(screen.getAllByRole("checkbox", { name: /^Same for entire family/ })[0] as HTMLElement);
   press("Save");
@@ -665,5 +665,4 @@ test("before a box that somebody ticks replaces what a member has, the member is
   pressIn(question, "Replace");
   await waitFor(() => expect(sent("POST /patients/912/Save")).toHaveLength(1));
   expect(sent("POST /patients/912/Save")[0]?.body).toMatchObject({ SameForFamily: { Address: true } });
-  members[1] = person(913, "Ben");
 });

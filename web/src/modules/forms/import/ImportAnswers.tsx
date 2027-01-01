@@ -26,6 +26,16 @@ import { ValueField } from "./ValueField";
 
 const title = "Import";
 
+/** Who of the family has an address of their own and kept it. Only a newer server says it. */
+function keptBy(answer: object, members: Around["chart"]["Members"]): string {
+  const { MembersNotChanged = [] } = answer as { MembersNotChanged?: readonly number[] };
+  const names = MembersNotChanged.map((number) => {
+    const one = members.find(({ PatNum }) => PatNum === number);
+    return one ? `${one.FName} ${one.LName}` : `#${number}`;
+  });
+  return names.length > 0 ? `Kept as it was: ${names.join(", ")}, Address` : "";
+}
+
 export function Shell({
   about,
   actions,
@@ -168,7 +178,10 @@ export function ImportAnswers<A extends Around>({
     if (answer.ok) {
       lost.current = null;
       const leftOut = answer.data.Health?.NotImported ?? [];
-      if (leftOut.length > 0) tell({ kind: "warning", text: `Imported, but for: ${leftOut.join(" ")}` });
+      const kept = keptBy(answer.data, around.chart.Members);
+      if (leftOut.length > 0)
+        tell({ kind: "warning", text: [`Imported, but for: ${leftOut.join(" ")}`, kept].filter(Boolean).join("\n") });
+      else if (kept) tell({ kind: "warning", text: `Imported. ${kept}` });
       else tell({ kind: "done", text: "Imported" });
       return onClose();
     }
