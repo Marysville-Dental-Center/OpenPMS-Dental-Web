@@ -44,7 +44,7 @@ export function entries(count: number): readonly Entry[] {
       text: isCredit
         ? `${kind} ${1000 + next(9000)}`
         : `${kind} ${pick(["upper left", "lower right", "both sides"], next(31))}`,
-      provider: pick(["Dr. Gray", "Riley", "Sam"], next(41)),
+      provider: pick(["Dr. Example", "Riley", "Sam"], next(41)),
       charge: isCredit ? 0 : amount,
       credit: isCredit ? amount : 0,
       balance,

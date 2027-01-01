@@ -5,23 +5,23 @@
 
 .fields {
   display: grid;
-  gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem var(--space-4);
 }
 
-/* Labels at the left, where there is room for them */
 @container (min-width: 22rem) {
-  .fields .field {
-    grid-template-columns: 8.5rem minmax(0, 1fr);
+  .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .fields .label {
-    padding-top: calc((var(--control) - 1lh) / 2);
-    text-align: right;
+  .wide {
+    grid-column: 1 / -1;
   }
 }
 
 .label {
   color: var(--text-secondary);
+  font-size: var(--text-small);
 }
 
 .control {
@@ -31,12 +31,17 @@
 }
 
 .line {
-  display: inline-flex;
-  gap: 2px;
+  display: flex;
+  width: 100%;
   max-width: 100%;
 }
 
-.line:not(:has([style*="width"])) {
+/* As many letters wide as is said; in Fields as wide as its column */
+.line:has([style*="--letters"]) {
+  width: auto;
+}
+
+.fields .line:has([style*="--letters"]) {
   width: 100%;
 }
 
@@ -48,6 +53,19 @@
   border: 1px solid var(--stroke-strong);
   border-radius: var(--corner-field);
   background: var(--surface-raised);
+}
+
+/* The arrow of all lists, drawn with two lines */
+.select {
+  padding-right: 2rem;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--text-secondary) 50%) right 0.9375rem center / 0.3125rem 0.3125rem
+    no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--text-secondary) 50%) right 0.625rem center / 0.3125rem 0.3125rem
+    no-repeat,
+    var(--surface-raised);
+  appearance: none;
+  text-overflow: ellipsis;
 }
 
 .input:hover {
@@ -64,7 +82,7 @@
 input.input:read-only,
 textarea.input:read-only,
 select.input:disabled {
-  background: var(--surface-subtle);
+  background-color: var(--surface-subtle);
   color: var(--text);
   opacity: 1;
 }
@@ -76,6 +94,28 @@ select.input:disabled {
 .input::placeholder {
   color: var(--text-secondary);
   opacity: 1;
+}
+
+/* The button of a calendar lies within the field */
+.line > .input + * {
+  flex: none;
+  margin-left: calc(-1 * var(--control));
+}
+
+.line > .input:not(:last-child) {
+  padding-right: var(--control);
+}
+
+.input[style*="--letters"] {
+  width: calc(var(--letters) * 1ch + 1.25rem);
+}
+
+.input[style*="--letters"]:not(:last-child) {
+  width: calc(var(--letters) * 1ch + 1.25rem + var(--control));
+}
+
+.fields .input[style*="--letters"] {
+  width: 100%;
 }
 
 .right {

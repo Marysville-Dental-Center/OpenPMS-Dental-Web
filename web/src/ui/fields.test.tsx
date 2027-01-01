@@ -1,0 +1,185 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The fields whose lists open below them.
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { type ComponentProps, useState } from "react";
+import { beforeEach, expect, test, vi } from "vitest";
+import { ColorField } from "./ColorField";
+import { DateField } from "./DateField";
+import { PickField, PickManyField } from "./PickField";
+import { TimeField } from "./TimeField";
+import { expectNoAxeFaults } from "./testing";
+import { readTime, timeFrom, timeTo } from "./times";
+
+beforeEach(cleanup);
+
+const providers = [
+  { value: 1, short: "EXAM", text: "Dr. Example", about: "Dentist", color: "#2f74e0" },
+  { value: 2, short: "MUST", text: "R. Muster", about: "Hygienist" },
+  { value: 3, short: "OLD", text: "Dr. Trial", isHidden: true },
+];
+const change = vi.fn();
+beforeEach(() => void change.mockClear());
+
+function One(props: Partial<ComponentProps<typeof PickField<number>>>) {
+  const [value, setValue] = useState<number | null>(1);
+  return (
+    <PickField
+      label="Provider"
+      choices={providers}
+      value={value}
+      onChange={(next) => {
+        change(next);
+        setValue(next);
+      }}
+      {...props}
+    />
+  );
+}
+const field = () => screen.getByRole("combobox", { name: "Provider" });
+const names = () => screen.getAllByRole("option").map((one) => one.textContent);
+const key = (name: string) => fireEvent.keyDown(document.activeElement ?? document.body, { key: name });
+
+test("one of a list: by mouse, by arrow and by letter; the hidden ones on demand", async () => {
+  render(<One canBeNone showHidden="Show all" me={2} />);
+  expect(field().textContent).toBe("Dr. Example");
+  fireEvent.click(field());
+  expect(names()).toEqual(["EXAMDr. ExampleDentist", "MUSTR. MusterHygienist"]);
+  await expectNoAxeFaults();
+  key("ArrowDown");
+  key("Enter");
+  expect(field().textContent).toBe("R. Muster");
+  expect(document.activeElement).toBe(field());
+  expect(screen.queryByRole("listbox")).toBeNull();
+
+  key("e");
+  key("Enter");
+  expect(change).toHaveBeenLastCalledWith(1);
+  key("ArrowDown");
+  fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+  fireEvent.click(screen.getByRole("option", { name: /Trial/ }));
+  expect(change).toHaveBeenLastCalledWith(3);
+  key("ArrowDown");
+  fireEvent.click(screen.getByRole("button", { name: "Select me" }));
+  expect(change).toHaveBeenLastCalledWith(2);
+  key("ArrowDown");
+  fireEvent.click(screen.getByRole("button", { name: "None" }));
+  expect(change).toHaveBeenLastCalledWith(null);
+  key("ArrowDown");
+  key("Escape");
+  expect(screen.queryByRole("listbox")).toBeNull();
+});
+
+test("who may only read doesn't open it", () => {
+  render(<One readOnly />);
+  fireEvent.click(field());
+  key("ArrowDown");
+  expect(screen.queryByRole("listbox")).toBeNull();
+});
+
+const carriers = Array.from({ length: 12 }, (_, value) => ({
+  value,
+  text: value < 3 ? `Sample Dental ${value}` : `Other ${value}`,
+}));
+function Many() {
+  const [values, setValues] = useState<ReadonlySet<number>>(new Set([11]));
+  return (
+    <PickManyField
+      label="Carriers"
+      choices={carriers}
+      values={values}
+      onChange={setValues}
+      things="carriers"
+      none="All carriers"
+    />
+  );
+}
+
+test("several of a long list: with a search, and all that were found at once", async () => {
+  render(<Many />);
+  const carriersField = () => screen.getByRole("combobox", { name: "Carriers" });
+  expect(carriersField().textContent).toBe("Other 11");
+  fireEvent.click(carriersField());
+  const search = screen.getByRole("combobox", { name: "Search Carriers" });
+  expect(document.activeElement).toBe(search);
+  fireEvent.change(search, { target: { value: "den" } });
+  expect(names()).toHaveLength(3);
+  expect(screen.getByText("3 of 12")).toBeTruthy();
+  await expectNoAxeFaults();
+  key("Enter");
+  expect(carriersField().textContent).toBe("2 carriers");
+  fireEvent.click(screen.getByRole("button", { name: "All 3" }));
+  expect(carriersField().textContent).toBe("4 carriers");
+  fireEvent.change(search, { target: { value: "nobody" } });
+  expect(screen.getByText("Nothing found.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "None" }));
+  expect(carriersField().textContent).toBe("All carriers");
+});
+
+test.each([
+  ["930", 570],
+  ["9:30", 570],
+  ["2p", 840],
+  ["2", 840],
+  ["12", 720],
+  ["12a", 0],
+  ["7", 420],
+  ["630", 1110],
+  ["0630", 390],
+  ["14:15", 855],
+  ["11:05 PM", 1385],
+  ["5:00 p.m.", 1020],
+  ["", null],
+])("the time %s", (text, minutes) => expect(readTime(text)).toEqual({ value: minutes, fault: null }));
+test.each(["25", "9:75", "13p", "0a", "soon"])("%s is no time", (text) =>
+  expect(readTime(text).fault).toBe("Invalid time."),
+);
+test("times as the API writes them", () => {
+  expect(timeFrom("2027-01-11T09:30:00")).toBe(570);
+  expect(timeFrom("")).toBeNull();
+  expect(timeTo(570)).toBe("09:30:00");
+});
+
+test("a time is typed, or chosen from the list", async () => {
+  render(<TimeField label="Time" value={570} now={552} onChange={change} />);
+  const time = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Time" });
+  expect(time().value).toBe("9:30 AM");
+  time().focus();
+  fireEvent.change(time(), { target: { value: "945" } });
+  expect(change).toHaveBeenLastCalledWith(585, null);
+  fireEvent.keyDown(time(), { key: "ArrowDown", altKey: true });
+  const list = screen.getByRole("listbox", { name: "Times for Time" });
+  expect(document.activeElement).toBe(list);
+  await expectNoAxeFaults();
+  fireEvent.click(screen.getByRole("option", { name: /9:12 AM/ }));
+  expect(change).toHaveBeenLastCalledWith(552, null);
+  expect(document.activeElement).toBe(time());
+});
+
+test("the calendar goes to a far month by its name, and a date that may be missing can be cleared", async () => {
+  render(<DateField label="Birthdate" value="2027-01-12" onChange={change} />);
+  fireEvent.click(screen.getByRole("button", { name: "Calendar for Birthdate" }));
+  fireEvent.click(screen.getByRole("button", { name: "January 2027" }));
+  fireEvent.click(screen.getByRole("button", { name: "Earlier years" }));
+  fireEvent.click(screen.getByRole("button", { name: "2018" }));
+  await expectNoAxeFaults();
+  fireEvent.click(screen.getByRole("button", { name: "May" }));
+  fireEvent.click(screen.getByRole("button", { name: "Wednesday, May 9, 2018" }));
+  expect(change).toHaveBeenLastCalledWith("2018-05-09", null);
+  fireEvent.click(screen.getByRole("button", { name: "Calendar for Birthdate" }));
+  fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+  expect(change).toHaveBeenLastCalledWith(null, null);
+});
+
+test("a color by its name or its number", async () => {
+  render(<ColorField label="Color" value="#d9822b" onChange={change} />);
+  fireEvent.click(screen.getByRole("button", { name: "Color" }));
+  expect(screen.getByRole("button", { name: "Orange", pressed: true })).toBe(document.activeElement);
+  await expectNoAxeFaults();
+  fireEvent.click(screen.getByRole("button", { name: "Blue" }));
+  expect(change).toHaveBeenLastCalledWith("#2f74e0");
+  change.mockClear();
+  fireEvent.change(screen.getByRole("textbox", { name: "Hex" }), { target: { value: "#12" } });
+  expect(change).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByRole("textbox", { name: "Hex" }), { target: { value: "1A7A45" } });
+  expect(change).toHaveBeenLastCalledWith("#1a7a45");
+});

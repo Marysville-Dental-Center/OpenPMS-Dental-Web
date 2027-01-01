@@ -1,0 +1,64 @@
+.field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.field svg {
+  margin-left: auto;
+  color: var(--text-secondary);
+}
+
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  vertical-align: -0.1875rem;
+}
+
+.field .dot {
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+.box {
+  padding: var(--space-3);
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(6, 2.125rem);
+  gap: var(--space-2);
+}
+
+.swatches button {
+  height: 1.625rem;
+  padding: 0;
+  border: 2px solid var(--surface-raised);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.swatches button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.line input {
+  width: 6rem;
+  color: var(--text);
+  font-size: var(--text-body);
+}

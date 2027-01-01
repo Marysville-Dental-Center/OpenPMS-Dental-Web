@@ -16,7 +16,7 @@ import { makesOld, openLive } from "./live";
 const SESSION: Session = {
   SessionId: "s1",
   CsrfToken: "c1",
-  User: { UserNum: 3, UserName: "Front Desk" },
+  User: { UserNum: 3, UserName: "Fran Dummy" },
   EndsAt: "2026-12-31T22:10:00Z",
   IdleMinutes: 20,
   Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },

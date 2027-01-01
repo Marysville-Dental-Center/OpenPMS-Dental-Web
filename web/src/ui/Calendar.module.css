@@ -1,22 +1,47 @@
 .calendar {
   display: grid;
-  justify-items: center;
-  width: max-content;
+  gap: var(--space-1);
+  width: 17.5rem;
+  padding: var(--space-1);
 }
 
 .head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  width: 100%;
 }
 
 .month {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2rem;
+  margin-right: auto;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--corner-field);
+  background: transparent;
   font-weight: var(--bold);
+  cursor: pointer;
+}
+
+.month svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.name {
+  flex: 1;
+  padding: 0 var(--space-2);
 }
 
 .calendar table {
+  width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.calendar table[hidden] {
+  display: none;
 }
 
 .calendar th {
@@ -31,15 +56,16 @@
 }
 
 .day {
-  width: calc(var(--control) + 0.25rem);
-  height: var(--control);
+  width: 100%;
+  min-height: calc(var(--control) - 0.5rem);
   padding: 0;
-  border: 1px solid transparent;
-  border-radius: var(--corner-round);
+  border: 1.5px solid transparent;
+  border-radius: 8px;
   background: transparent;
   cursor: pointer;
 }
 
+.month:hover,
 .day:hover {
   background: var(--subtle-hover);
 }
@@ -50,10 +76,50 @@
 
 .today {
   border-color: var(--accent);
-  font-weight: var(--bold);
 }
 
 .day[aria-pressed="true"] {
   background: var(--accent);
   color: var(--text-on-accent);
+  font-weight: var(--bold);
+}
+
+.far {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.many {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin: var(--space-1) -0.625rem -0.25rem;
+  padding: var(--space-2) 1rem var(--space-1);
+  border-top: 1px solid var(--stroke);
+}
+
+.foot button {
+  min-height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-weight: var(--bold);
+  cursor: pointer;
+}
+
+.foot button:hover {
+  text-decoration: underline;
+}
+
+.foot span {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
 }

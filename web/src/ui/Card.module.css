@@ -36,6 +36,8 @@
 }
 
 .flush {
+  --list-line: 0;
+  --list-corner: 0;
   gap: 0;
   padding: 0;
   overflow: hidden;

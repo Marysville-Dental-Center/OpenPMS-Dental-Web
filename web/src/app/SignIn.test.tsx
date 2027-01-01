@@ -7,14 +7,14 @@ import { SignIn } from "./SignIn";
 
 const asked: { name: string; body: unknown }[] = [];
 let answers: Record<string, [status: number, body: unknown]>;
-const session = { SessionId: "s", CsrfToken: "c", User: { UserNum: 3, UserName: "Front Desk" } };
+const session = { SessionId: "s", CsrfToken: "c", User: { UserNum: 3, UserName: "Fran Dummy" } };
 const ways = (...Ways: string[]) => [200, { Ways, IsNameTyped: true, Users: [] }] as [number, unknown];
 const no = (status: number, code: string, more = {}) =>
   [status, { type: "", title: "", status, code, ...more }] as [number, unknown];
 const several = no(409, "several_users", {
   Users: [
-    { UserNum: 3, UserName: "Front Desk" },
-    { UserNum: 4, UserName: "Dr. Gray" },
+    { UserNum: 3, UserName: "Fran Dummy" },
+    { UserNum: 4, UserName: "Dr. Example" },
   ],
 });
 
@@ -81,11 +81,11 @@ test("of several users one is chosen, and the password is sent again only then",
   start();
   await fill();
   await press("Sign in");
-  await screen.findByRole("button", { name: "Dr. Gray" });
+  await screen.findByRole("button", { name: "Dr. Example" });
   await expectNoAxeFaults();
   expect(screen.queryByLabelText("Password")).toBeNull();
   answers["POST /app/signin"] = [200, session];
-  await press("Dr. Gray");
+  await press("Dr. Example");
   await waitFor(() => expect(signedIn).toHaveBeenCalledOnce());
   expect(asked.at(-1)?.body).toEqual({ UserName: "frontdesk", Password: "invented", UserNum: 4 });
 });
@@ -101,7 +101,7 @@ test("several users of the Windows account, and none of them chosen: the form is
   await press("None of these");
   expect((await screen.findByLabelText<HTMLInputElement>("Password")).value).toBe("");
   await press(windows);
-  await press("Dr. Gray");
+  await press("Dr. Example");
   await waitFor(() => expect(signedIn).toHaveBeenCalledOnce());
 });
 

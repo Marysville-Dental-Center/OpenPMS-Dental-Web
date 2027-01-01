@@ -59,7 +59,7 @@ async function serve(
         ...(method === "GET" && { "Openpms-As-Of": `a.${eventNum}` }),
       },
     });
-  const User = { UserNum: 1, UserName: "Front Desk" };
+  const User = { UserNum: 1, UserName: "Fran Dummy" };
   if (pathname === "/app/session")
     return say({
       SessionId: "s1",

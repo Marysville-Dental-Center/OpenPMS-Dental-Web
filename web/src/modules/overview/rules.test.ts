@@ -256,7 +256,7 @@ test("a commlog says how and which way, its type, its first line and who wrote i
     ["Note", "Commlog", ""],
     ["Note", "In person", ""],
   ]);
-  expect(rows[0]).toMatchObject({ who: "Front Desk", at: { day: "2026-12-29", minutes: 970 } });
+  expect(rows[0]).toMatchObject({ who: "Fran Dummy", at: { day: "2026-12-29", minutes: 970 } });
 });
 
 test("e-mails and forms come from the account: not its commlogs, not the family's, not what is hidden there", () => {
@@ -428,7 +428,7 @@ test("open tasks, the oldest first, reminders for later at the end", () => {
   );
   expect(rows.map(({ TaskNum, title, about }) => [TaskNum, title, about])).toEqual([
     [3, "Second line counts", "Task Dec 14"],
-    [1, "Copy the new insurance card", "Task from Front Desk, 8:52 AM"],
-    [2, "Ask again", "Task from Front Desk · reminder for Jan 12, 2027"],
+    [1, "Copy the new insurance card", "Task from Fran Dummy, 8:52 AM"],
+    [2, "Ask again", "Task from Fran Dummy · reminder for Jan 12, 2027"],
   ]);
 });

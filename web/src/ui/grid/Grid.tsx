@@ -54,6 +54,8 @@ import { useRowHeight, useTouch } from "./useRowHeight";
 export interface RowLook extends Look {
   /** A darker line below, where a group of rows ends. */
   isLast?: boolean | undefined;
+  /** #rrggbb: a color of the practice as a strip at the row's left edge, where it says whose or what kind and isn't to fill the row. */
+  strip?: string | undefined;
 }
 
 /** What a page may ask of a grid that stands: `const list = useRef<GridHandle>(null)`, `handle={list}`. */
@@ -660,12 +662,14 @@ function PlainRow<Row>(props: RowProps<Row>) {
         isSelected && styles.selected,
         isActive && styles.active,
         look?.isLast && styles.last,
+        look?.strip && styles.stripped,
         height === undefined && styles.varied,
       ]
         .filter(Boolean)
         .join(" ")}
       style={{ transform: `translateY(${top}px)`, height, ...colorsOf(look, isSelected) }}
     >
+      {look?.strip && <span className={styles.strip} style={{ backgroundColor: look.strip }} aria-hidden="true" />}
       {hasCheck && (
         // biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: as above
         <div role="gridcell" aria-colindex={1} data-check="" className={styles.check}>

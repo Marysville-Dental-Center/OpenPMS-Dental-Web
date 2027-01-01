@@ -86,8 +86,8 @@ const lists = {
   ],
   ToolButItems: [{ ToolButItemNum: 81, ProgramNum: 61, ToolBar: "TreatmentPlanModule", ButtonText: "Made Up" }],
   Userods: [
-    { UserNum: 1, UserName: "Front Desk" },
-    { UserNum: 2, UserName: "Dr. Gray" },
+    { UserNum: 1, UserName: "Fran Dummy" },
+    { UserNum: 2, UserName: "Dr. Example" },
   ],
 };
 
@@ -520,7 +520,7 @@ const wholePlan = (one, PatNum) => ({
   Signature: one.IsSignedByPatient ? "made up" : "",
   SignaturePractice: one.IsSignedByPractice ? "made up" : "",
   SignatureText: one.IsSignedByPatient ? "Gina Sample" : "",
-  SignaturePracticeText: one.IsSignedByPractice ? "Dr. Gray" : "",
+  SignaturePracticeText: one.IsSignedByPractice ? "Dr. Example" : "",
   DateTSigned: one.IsSignedByPatient ? `${one.DateTP}T10:20:00-08:00` : null,
   DateTPracticeSigned: one.IsSignedByPractice ? `${one.DateTP}T10:25:00-08:00` : null,
   DateTDeclined: one.DateTDeclined,

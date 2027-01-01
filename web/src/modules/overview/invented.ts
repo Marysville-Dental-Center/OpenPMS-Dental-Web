@@ -44,7 +44,7 @@ const rows = (prefs: Readonly<Record<string, string>>) => ({
     { ProvNum: 7, Abbr: "Dr. Example" },
     { ProvNum: 8, Abbr: "R. Muster" },
   ],
-  Userods: [{ UserNum: 3, UserName: "Front Desk" }],
+  Userods: [{ UserNum: 3, UserName: "Fran Dummy" }],
 });
 
 export const listsAnswer = (prefs: Readonly<Record<string, string>> = {}): Schemas["ReferenceLists"] => ({

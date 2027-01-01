@@ -64,7 +64,7 @@ export function listsAnswer(
       { ProgramNum: 2, ToolBar: "TreatmentPlanModule", ButtonText: "Switched Off" },
       { ProgramNum: 1, ToolBar: "ChartModule", ButtonText: "Elsewhere" },
     ],
-    Userods: [{ UserNum: 2, UserName: "Dr. Gray" }],
+    Userods: [{ UserNum: 2, UserName: "Dr. Example" }],
   };
   return {
     Items: Object.entries(rows).map(([Name, Rows]) => ({ Name, Version: "1", Rows })),

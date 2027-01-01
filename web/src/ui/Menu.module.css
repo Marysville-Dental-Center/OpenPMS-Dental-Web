@@ -66,3 +66,23 @@
   font-size: var(--text-small);
   font-weight: var(--bold);
 }
+
+.split {
+  display: inline-flex;
+}
+
+/* The left part, also where it stands in the wrap that says why it is blocked */
+.split > :first-child:is(button),
+.split > :first-child > button {
+  padding-right: 0.625rem;
+  border-right-width: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* A line between the two in the color of the letters */
+.split > :nth-child(2) > button {
+  border-left: 1px solid color-mix(in srgb, currentcolor 30%, transparent);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}

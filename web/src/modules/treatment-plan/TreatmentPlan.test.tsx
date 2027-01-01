@@ -35,7 +35,7 @@ const resize = (width: number) =>
 const session = {
   SessionId: "s1",
   CsrfToken: "secret",
-  User: { UserNum: 1, UserName: "Front Desk" },
+  User: { UserNum: 1, UserName: "Fran Dummy" },
   EndsAt: "2027-01-12T22:00:00Z",
   IdleMinutes: 20,
   Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
@@ -258,7 +258,7 @@ test("a journey: the amounts, another plan, its panel, a row, and back, by keys 
   const panel = await screen.findByRole("complementary", { name: "Shown in June" });
   await within(panel).findByText("June (Unreachable File)");
   expect((within(panel).getByLabelText("Patient") as HTMLInputElement).value).toBe("Anna Sample, 6/14/2026");
-  expect((within(panel).getByLabelText("Presenter") as HTMLInputElement).value).toBe("Dr. Gray");
+  expect((within(panel).getByLabelText("Presenter") as HTMLInputElement).value).toBe("Dr. Example");
   expect(within(panel).queryByRole("button", { name: "Save" })).toBeNull();
   await expectNoAxeFaults();
   key("Escape");

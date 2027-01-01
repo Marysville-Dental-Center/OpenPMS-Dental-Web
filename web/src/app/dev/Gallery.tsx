@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
 import { Card, Facts, PageHead } from "../../ui/Card";
+import { ColorField } from "../../ui/ColorField";
 import { DateField } from "../../ui/DateField";
 import { AskProvider, useAsk } from "../../ui/Dialog";
 import { CheckField, ChoiceField, Fields, NoteField, TextField } from "../../ui/Field";
@@ -12,12 +13,14 @@ import { Grid } from "../../ui/grid/Grid";
 import { Icon, type IconName } from "../../ui/Icon";
 import { lines as icons } from "../../ui/icons.data";
 import { Face, Mark, Meter, Status, Tile } from "../../ui/Mark";
-import { MenuButton } from "../../ui/Menu";
+import { MenuButton, SplitButton } from "../../ui/Menu";
 import { MoneyField } from "../../ui/MoneyField";
 import { Panel, Section } from "../../ui/Panel";
+import { PickField, PickManyField } from "../../ui/PickField";
 import { Segments } from "../../ui/Segments";
 import { Empty, Failed, Loading } from "../../ui/States";
 import { Tabs } from "../../ui/Tabs";
+import { TimeField } from "../../ui/TimeField";
 import styles from "./Gallery.module.css";
 
 export function Gallery() {
@@ -118,6 +121,10 @@ function Buttons() {
         >
           Statement
         </MenuButton>
+        <SplitButton entries={[{ text: "Medical", onSelect: () => {} }]}>New Claim</SplitButton>
+        <SplitButton kind="primary" entries={[{ text: "Refund", onSelect: () => {} }]}>
+          Take payment
+        </SplitButton>
       </div>
     </Group>
   );
@@ -232,11 +239,25 @@ function Plan() {
   );
 }
 
+const providers = [
+  { value: 1, short: "EXAM", text: "Dr. Example", about: "Dentist", color: "#2f74e0" },
+  { value: 2, short: "SAMP", text: "Dr. Sample", about: "Dentist", color: "#d9822b" },
+  { value: 3, short: "MUST", text: "R. Muster", about: "Hygienist", color: "#2a9d67" },
+  { value: 4, short: "OLD", text: "Dr. Trial", about: "Dentist", color: "#8492aa", isHidden: true },
+];
+const carriers = ["Example", "Sample", "Model", "Pattern", "Test", "Trial", "Draft", "Specimen", "Dummy", "Muster"].map(
+  (name, value) => ({ value, text: `${name} Dental Plan` }),
+);
+
 function Payment() {
   const [amount, setAmount] = useState<number | null>(8600);
   const [day, setDay] = useState<string | null>("2027-01-12");
   const [type, setType] = useState<number | null>(1);
   const [note, setNote] = useState("");
+  const [time, setTime] = useState<number | null>(570);
+  const [provider, setProvider] = useState<number | null>(1);
+  const [chosen, setChosen] = useState<ReadonlySet<number>>(new Set([1, 3]));
+  const [color, setColor] = useState("#d9822b");
   const [number, setNumber] = useState("1042");
   return (
     <Panel
@@ -262,6 +283,24 @@ function Payment() {
               { value: 3, text: "Credit Card" },
             ]}
           />
+          <TimeField label="Time" value={time} now={552} onChange={setTime} />
+          <PickField
+            label="Provider"
+            value={provider}
+            onChange={setProvider}
+            choices={providers}
+            canBeNone
+            showHidden="Show all"
+          />
+          <PickManyField
+            label="Carriers"
+            values={chosen}
+            onChange={setChosen}
+            choices={carriers}
+            things="carriers"
+            none="All carriers"
+          />
+          <ColorField label="Color" value={color} onChange={setColor} />
           <MoneyField label="Amount" value={amount} min={1} onChange={setAmount} required />
           <TextField label="Check number" value={number} onChange={setNumber} letters={12} />
           <TextField label="Entered by" value="Jordan" onChange={() => {}} readOnly letters={12} />

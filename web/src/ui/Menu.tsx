@@ -152,3 +152,47 @@ export function MenuButton({
     </>
   );
 }
+
+/**
+ * Two buttons in one: the words do the usual thing, the arrow opens the other ways to do it. Each is reached with Tab by itself; arrow down
+ * on the words opens the menu too. `entries` may be used although the usual thing is blocked.
+ */
+export function SplitButton({
+  entries,
+  children,
+  menuLabel,
+  ...button
+}: Omit<ButtonProps, "ref" | "aria" | "children" | "iconAfter" | "iconOnly" | "pressed"> & {
+  entries: MenuEntries;
+  children: string;
+  /** What the arrow is called: "Other claims". Without it "More: New Claim". */
+  menuLabel?: string;
+}) {
+  const [isOpen, setOpen] = useState(false);
+  const at = useRef<HTMLButtonElement>(null);
+  const label = menuLabel ?? `More: ${children}`;
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: the two buttons in it have the focus
+    <span
+      className={styles.split}
+      onKeyDown={(event) => {
+        if (event.key !== "ArrowDown" || isOpen) return;
+        event.preventDefault();
+        setOpen(true);
+      }}
+    >
+      <Button {...button}>{children}</Button>
+      <Button
+        ref={at}
+        kind={button.kind ?? "plain"}
+        icon="down"
+        iconOnly
+        aria={{ "aria-haspopup": "menu", "aria-expanded": isOpen }}
+        onPress={() => setOpen(!isOpen)}
+      >
+        {label}
+      </Button>
+      {isOpen && <Menu label={label} entries={entries} at={at} onClose={() => setOpen(false)} />}
+    </span>
+  );
+}

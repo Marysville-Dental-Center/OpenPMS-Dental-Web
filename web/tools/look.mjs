@@ -7,6 +7,7 @@
 //   - another window of the same browser follows the selected patient, and one that was opened at a patient stays
 //
 //   npm run look              CHROME=/path/to/chrome where it isn't found by itself
+//   LOOK_PORT=5391 npm run look   beside another one on the same computer
 //   npm run look -- pictures  puts a picture of each page into the folder `pictures`
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -15,6 +16,8 @@ import { createServer } from "vite";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const pictures = process.argv[2];
+/** This one and the two after it. Another one where somebody else looks on the same computer. */
+const port = Number(process.env.LOOK_PORT ?? 5291);
 const widths = [
   [1280, 800, "comfortable"],
   [1024, 768, "compact"],
@@ -48,15 +51,15 @@ const chrome =
   );
 if (!chrome) throw new Error("No Chrome or Chromium is installed. Say where it is: CHROME=/path/to/chrome");
 
-const pretend = spawn(process.execPath, [`${root}dev/pretend.mjs`, "5292"], { stdio: "inherit" });
-process.env.OPENPMS_SERVER = "http://127.0.0.1:5292";
+const pretend = spawn(process.execPath, [`${root}dev/pretend.mjs`, String(port + 1)], { stdio: "inherit" });
+process.env.OPENPMS_SERVER = `http://127.0.0.1:${port + 1}`;
 const vite = await createServer({
   root,
-  server: { host: "127.0.0.1", port: 5291, strictPort: true },
+  server: { host: "127.0.0.1", port, strictPort: true },
   logLevel: "error",
 });
 await vite.listen();
-const site = "http://127.0.0.1:5291";
+const site = `http://127.0.0.1:${port}`;
 
 mkdirSync(`${root}node_modules`, { recursive: true });
 const folder = mkdtempSync(`${root}node_modules/look-`);
@@ -64,7 +67,7 @@ const browser = spawn(
   chrome,
   [
     "--headless=new",
-    "--remote-debugging-port=9399",
+    `--remote-debugging-port=${port + 2}`,
     `--user-data-dir=${folder}`,
     "--no-first-run",
     "--force-device-scale-factor=1",
@@ -86,7 +89,7 @@ async function end() {
 
 /** A tab of the browser, by the protocol of its developer tools. */
 async function tab(address) {
-  const answer = await fetch(`http://127.0.0.1:9399/json/new?${address}`, { method: "PUT" });
+  const answer = await fetch(`http://127.0.0.1:${port + 2}/json/new?${address}`, { method: "PUT" });
   const socket = new WebSocket((await answer.json()).webSocketDebuggerUrl);
   await new Promise((done, fail) => {
     socket.onopen = done;
@@ -166,7 +169,7 @@ try {
   if (pictures) mkdirSync(pictures, { recursive: true });
   for (let count = 0; count < 300; count++) {
     if (
-      await fetch("http://127.0.0.1:9399/json").then(
+      await fetch(`http://127.0.0.1:${port + 2}/json`).then(
         () => true,
         () => false,
       )
@@ -180,9 +183,9 @@ try {
     await page.size(width, height);
     if (at === 0) {
       await page.send("Page.navigate", { url: site });
-      await page.until(press("Front Desk").replace("found?.click();", ""));
+      await page.until(press("Fran Dummy").replace("found?.click();", ""));
       await check(page, `sign in, ${size}`);
-      await page.run(press("Front Desk"));
+      await page.run(press("Fran Dummy"));
       await page.until(`document.querySelector("main h1") && !document.querySelector("form")`);
     }
     await page.run(`localStorage.setItem("openpms-density", "${density}")`);

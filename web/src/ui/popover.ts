@@ -12,7 +12,8 @@ export interface Point {
  */
 export function usePopover(
   at: RefObject<HTMLElement | null> | Point,
-  close: () => void,
+  /** Gets what was clicked, or nothing when the window changed its size. */
+  close: (target?: Node) => void,
 ): RefObject<HTMLDivElement | null> {
   const box = useRef<HTMLDivElement>(null);
   const last = useRef({ at, close });
@@ -37,7 +38,7 @@ export function usePopover(
       const target = event.target as Node;
       const from = last.current.at;
       const isAnchor = !("x" in from) && from.current?.contains(target);
-      if (!box.current?.contains(target) && !isAnchor) last.current.close();
+      if (!box.current?.contains(target) && !isAnchor) last.current.close(target);
     };
     const closeNow = () => last.current.close();
     document.addEventListener("pointerdown", away, true);

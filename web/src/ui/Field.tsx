@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { type HTMLAttributes, type KeyboardEvent, type ReactNode, type Ref, useId } from "react";
+import { type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode, type Ref, useId } from "react";
 import styles from "./Field.module.css";
 
 export interface FieldProps {
@@ -11,6 +11,8 @@ export interface FieldProps {
   required?: boolean | undefined;
   /** For a field whose label would only repeat what stands beside it. It is still read out. */
   labelHidden?: boolean | undefined;
+  /** In `Fields`, as wide as both columns. */
+  isWide?: boolean | undefined;
 }
 
 /** What ties a control to its label, its hint and its fault, for those who hear the page. */
@@ -28,12 +30,13 @@ export function Field({
   hint,
   required,
   labelHidden,
+  isWide,
   children,
 }: FieldProps & { children: (ties: Ties) => ReactNode }) {
   const id = useId();
   const told = [fault && `${id}-fault`, hint && `${id}-hint`].filter(Boolean).join(" ");
   return (
-    <div className={styles.field}>
+    <div className={`${styles.field} ${isWide ? styles.wide : ""}`}>
       <label htmlFor={id} className={labelHidden ? "only-read" : styles.label}>
         {label}
         {required && <span aria-hidden="true"> *</span>}
@@ -60,7 +63,7 @@ export function Field({
   );
 }
 
-/** Fields below each other, their labels at the left as in the Windows app. */
+/** Fields in two columns where there is room, each with its label above it. */
 export function Fields({ children }: { children: ReactNode }) {
   return <div className={styles.fields}>{children}</div>;
 }
@@ -107,7 +110,7 @@ export function TextField(props: TextFieldProps) {
             ref={ref}
             type={type}
             className={`${styles.input} ${align === "right" ? styles.right : ""}`}
-            style={letters ? { width: `calc(${letters}ch + 1rem)` } : undefined}
+            style={letters ? ({ "--letters": letters } as CSSProperties) : undefined}
             value={value}
             maxLength={maxLength}
             readOnly={readOnly}
@@ -137,7 +140,7 @@ export interface NoteFieldProps extends FieldProps {
 /** Text of several lines. */
 export function NoteField(props: NoteFieldProps) {
   return (
-    <Field {...props}>
+    <Field isWide {...props}>
       {(ties) => (
         <textarea
           {...ties}
@@ -172,7 +175,7 @@ export function ChoiceField<T extends string | number>(props: ChoiceFieldProps<T
       {(ties) => (
         <select
           {...ties}
-          className={styles.input}
+          className={`${styles.input} ${styles.select}`}
           disabled={readOnly}
           value={at}
           onChange={(event) => {

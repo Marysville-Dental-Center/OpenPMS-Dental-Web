@@ -62,7 +62,7 @@ const patients = withPeople(others, today);
 const users = [
   {
     UserNum: 1,
-    UserName: "Front Desk",
+    UserName: "Fran Dummy",
     has: [
       "AppointmentsModule",
       "AppointmentEdit",
@@ -74,7 +74,7 @@ const users = [
   },
   {
     UserNum: 2,
-    UserName: "Dr. Gray",
+    UserName: "Dr. Example",
     has: [
       "AppointmentsModule",
       "AppointmentEdit",

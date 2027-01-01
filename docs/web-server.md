@@ -37,7 +37,7 @@ which makes the types of the page and the web server's list. What isn't on it is
 {
   "SessionId": "f3c1...",
   "CsrfToken": "9a77...",
-  "User": { "UserNum": 3, "UserName": "Front Desk" },
+  "User": { "UserNum": 3, "UserName": "Fran Dummy" },
   "EndsAt": "2026-12-31T22:10:00Z",
   "IdleMinutes": 20,
   "Workstation": { "Name": "FRONT-1", "IsShared": false, "HasHelper": false },

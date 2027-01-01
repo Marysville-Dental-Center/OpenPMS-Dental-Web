@@ -13,8 +13,8 @@ const people = [
   { PatNum: 914, LName: "Example", FName: "Carla", PatStatus: "Patient", Guarantor: 914, MayOpen: false },
 ];
 const users = [
-  { UserNum: 1, UserName: "Front Desk" },
-  { UserNum: 2, UserName: "Dr. Gray" },
+  { UserNum: 1, UserName: "Fran Dummy" },
+  { UserNum: 2, UserName: "Dr. Example" },
 ];
 
 /** A web server that knows only what these tests need. */
@@ -207,7 +207,7 @@ test("locking covers the page and ends the session; the same person finds everyt
   expect(within(cover).getByText("Locked.")).toBeTruthy();
   expect(field.closest("[hidden]")).not.toBeNull();
   await waitFor(() => expect(asked.some(({ name }) => name === "POST /app/signout")).toBe(true));
-  fireEvent.click(await within(cover).findByRole("button", { name: "Front Desk" }));
+  fireEvent.click(await within(cover).findByRole("button", { name: "Fran Dummy" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(field.closest("[hidden]")).toBeNull();
   expect((field as HTMLInputElement).value).toBe("half a na");
@@ -219,10 +219,10 @@ test("another person begins with a clean page", async () => {
   await screen.findByRole("complementary");
   key("l", { ctrlKey: true, altKey: true });
   const cover = await screen.findByRole("dialog", { name: "Sign in" });
-  fireEvent.click(await within(cover).findByRole("button", { name: "Dr. Gray" }));
+  fireEvent.click(await within(cover).findByRole("button", { name: "Dr. Example" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(screen.queryByRole("complementary")).toBeNull();
-  await screen.findByRole("button", { name: "Dr. Gray" });
+  await screen.findByRole("button", { name: "Dr. Example" });
 });
 
 test("the end of the session is announced and explained", async () => {

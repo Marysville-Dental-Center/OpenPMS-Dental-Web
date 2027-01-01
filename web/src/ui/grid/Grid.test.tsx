@@ -432,3 +432,9 @@ test("it can begin at its end, be told where to go, and keeps its place when row
   act(() => handle.current?.toEnd());
   expect(screen.getByRole("gridcell", { name: "Row 199" })).toBeTruthy();
 });
+
+test("a color of the practice stands as a strip at the row's edge", () => {
+  render(<List rowLook={(row) => (row.name === "Trial" ? { strip: "#2a9d67" } : undefined)} />);
+  const strips = [...document.querySelectorAll<HTMLElement>("[data-row] > span[aria-hidden]")];
+  expect(strips.map((one) => one.parentElement?.dataset.row)).toEqual(["2"]);
+});

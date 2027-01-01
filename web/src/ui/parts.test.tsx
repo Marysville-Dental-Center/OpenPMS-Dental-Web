@@ -11,7 +11,7 @@ import { dayWords, Today, timeText } from "./dates";
 import { CheckField, ChoiceField, Fields, NoteField, TextField } from "./Field";
 import { useKeys } from "./keys";
 import { Meter } from "./Mark";
-import { MenuButton } from "./Menu";
+import { MenuButton, SplitButton } from "./Menu";
 import { MoneyField } from "./MoneyField";
 import { dollars } from "./money";
 import { Panel, Section } from "./Panel";
@@ -344,4 +344,25 @@ test("days and times in words", () => {
   expect(timeText(0)).toBe("12:00 AM");
   expect(timeText(13 * 60 + 5)).toBe("1:05 PM");
   expect(dollars(-86)).toBe("-$86.00");
+});
+
+test("a button in two parts: the words do the usual thing, the arrow has the others", async () => {
+  const usual = vi.fn();
+  const other = vi.fn();
+  render(
+    <SplitButton onPress={usual} entries={[{ text: "Secondary", onSelect: other }]}>
+      New Claim
+    </SplitButton>,
+  );
+  const button = screen.getByRole("button", { name: "New Claim" });
+  fireEvent.click(button);
+  expect(usual).toHaveBeenCalledTimes(1);
+  await expectNoAxeFaults();
+  button.focus();
+  fireEvent.keyDown(button, { key: "ArrowDown" });
+  fireEvent.click(screen.getByRole("menuitem", { name: "Secondary" }));
+  expect(other).toHaveBeenCalledTimes(1);
+  expect(document.activeElement).toBe(button);
+  fireEvent.click(screen.getByRole("button", { name: "More: New Claim" }));
+  expect(screen.getByRole("menu", { name: "More: New Claim" })).toBeTruthy();
 });

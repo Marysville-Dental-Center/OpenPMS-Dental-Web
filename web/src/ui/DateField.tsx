@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { type KeyboardEvent, useRef, useState } from "react";
+import { type KeyboardEvent, type RefObject, useRef, useState } from "react";
 import { Button } from "./Button";
 import { Calendar } from "./Calendar";
 import { addDays, type Day, readDate, shortDate, useToday } from "./dates";
@@ -52,7 +52,7 @@ export function DateField({ value, onChange, onDone, fault, readOnly = false, ..
     onDone?.(typed.value);
   };
 
-  const choose = (day: Day) => {
+  const choose = (day: Day | null) => {
     setOpen(false);
     setLeft(true);
     take(shortDate(day));
@@ -111,9 +111,12 @@ export function DateField({ value, onChange, onDone, fault, readOnly = false, ..
       {isOpen && (
         <CalendarBox
           label={`Calendar for ${rest.label}`}
-          at={button}
+          at={input}
+          button={button}
           day={typed.value}
           onChoose={choose}
+          onClear={rest.required ? undefined : () => choose(null)}
+          onLeave={() => setOpen(false)}
           onClose={() => {
             setOpen(false);
             input.current?.focus();
@@ -126,12 +129,16 @@ export function DateField({ value, onChange, onDone, fault, readOnly = false, ..
 
 function CalendarBox(props: {
   label: string;
-  at: React.RefObject<HTMLElement | null>;
+  at: RefObject<HTMLElement | null>;
+  /** It opens and closes the box itself. */
+  button: RefObject<HTMLElement | null>;
   day: Day | null;
   onChoose: (day: Day) => void;
+  onClear: (() => void) | undefined;
+  onLeave: () => void;
   onClose: () => void;
 }) {
-  const box = usePopover(props.at, props.onClose);
+  const box = usePopover(props.at, (target) => !props.button.current?.contains(target ?? null) && props.onLeave());
   return (
     <div
       ref={box}
@@ -146,7 +153,7 @@ function CalendarBox(props: {
         props.onClose();
       }}
     >
-      <Calendar day={props.day} onChoose={props.onChoose} focus />
+      <Calendar day={props.day} onChoose={props.onChoose} onClear={props.onClear} focus />
     </div>
   );
 }
