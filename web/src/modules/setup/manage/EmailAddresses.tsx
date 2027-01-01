@@ -39,7 +39,7 @@ import {
   stateText,
   stored,
   withUnread,
-} from "./email";
+} from "./emailRules";
 import { PreferencePage } from "./PreferencePage";
 import { emailPage } from "./pages";
 

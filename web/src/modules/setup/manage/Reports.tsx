@@ -29,7 +29,7 @@ import {
   placesChanged,
   type Report,
   toggled,
-} from "./reports";
+} from "./reportRules";
 
 type View = "reports" | "misc";
 const views: readonly { value: View; text: string }[] = [

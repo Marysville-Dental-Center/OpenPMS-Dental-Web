@@ -13,7 +13,7 @@ import {
   type Draft,
   fieldsFor,
 } from "./manage/automation";
-import { inCategories, ownName, placesChanged, type Report, toggled } from "./manage/reports";
+import { inCategories, ownName, placesChanged, type Report, toggled } from "./manage/reportRules";
 import {
   hoursIn,
   type Making,
@@ -25,7 +25,7 @@ import {
   type Rule,
   ruleFault,
   rulesAtOdds,
-} from "./manage/timeCards";
+} from "./manage/timeRules";
 import { openAt } from "./testing";
 
 const codes = [{ ProcCode: "EX001", Descript: "Example", LaymanTerm: "" }] as Code[];

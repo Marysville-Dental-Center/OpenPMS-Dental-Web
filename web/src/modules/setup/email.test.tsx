@@ -16,7 +16,7 @@ import {
   stored,
   templateFault,
   withUnread,
-} from "./manage/email";
+} from "./manage/emailRules";
 import { openAt } from "./testing";
 
 const draft = (more: Partial<AddressDraft>): AddressDraft => ({

@@ -21,7 +21,7 @@ import { RecordPanel } from "../RecordPanel";
 import styles from "../Setup.module.css";
 import { changed, type Table, useTable } from "../table";
 import { attachForm, download } from "./bytes";
-import { putIn, type Template, type TemplateDraft, type TemplateFile, templateFault } from "./email";
+import { putIn, type Template, type TemplateDraft, type TemplateFile, templateFault } from "./emailRules";
 import { replacements } from "./replacements.data";
 
 const templates: Table<"EmailTemplateNum"> = {

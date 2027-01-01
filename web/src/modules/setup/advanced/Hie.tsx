@@ -16,7 +16,7 @@ import { TimeField } from "../../../ui/TimeField";
 import { faultText } from "../asking";
 import { EditList } from "../EditList";
 import { ListPage } from "../ListPage";
-import { hmsOf, minutesIn } from "../manage/timeCards";
+import { hmsOf, minutesIn } from "../manage/timeRules";
 import { RecordPanel } from "../RecordPanel";
 
 type Hie = Required<Schemas["HieClinic"]>;

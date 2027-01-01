@@ -42,7 +42,7 @@ import {
   type RuleDraft,
   ruleFault,
   rulesAtOdds,
-} from "./timeCards";
+} from "./timeRules";
 
 type PayPeriod = ListRows["PayPeriods"];
 type Given = Lists<"PayPeriods" | "TimeCardRules" | "Employees" | "Prefs">;
