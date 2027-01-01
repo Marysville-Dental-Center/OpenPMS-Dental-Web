@@ -149,8 +149,6 @@ function EditNote({
       ({ Note }) => Note === first.Note,
     ).catch((error: unknown) => say(error));
     if (!now) return;
-    if (now.data.Note !== first.Note)
-      return setFault("Someone else has changed this note just now. Close and open it again.");
     const saved = await erase.save({ Path, ...(KeepDone && { Query: { KeepDone } }) }, { etag: now.etag, screens });
     if (saved.ok) end();
     else say(saved.error);

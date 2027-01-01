@@ -68,7 +68,7 @@ test("marked claims go alone, and a claim that somebody else sent meanwhile is s
   mark("Demo, Leo");
   press("Send 2 E-Claims");
   await screen.findByText(
-    /the claim of Leo Demo was sent already\. Nothing was sent\. The other claims are still marked\./,
+    /The claim of Leo Demo was sent already\. Nothing was sent\. The other claims are still marked\./,
   );
   press("Send 1 E-Claim");
   await screen.findByText(/^1 claim sent\./);

@@ -28,8 +28,12 @@ export default defineConfig(({ mode }) => {
   const server = loadEnv(mode, ".", "OPENPMS_").OPENPMS_SERVER ?? "http://127.0.0.1:5272";
   return {
     plugins: [react(), partsOfFrame],
-    // What the web server would stop is to stop here too.
-    server: { proxy: { "/app/": server, "/api/": server }, headers: headersOfDevelopment() },
+    // What the web server would stop is to stop here too. The license texts are beside this folder (app/licenses.ts).
+    server: {
+      proxy: { "/app/": server, "/api/": server },
+      headers: headersOfDevelopment(),
+      fs: { allow: [".."] },
+    },
     // Nothing is written into the page itself, so that the security policy can forbid inline scripts and styles.
     build: { assetsInlineLimit: 0, modulePreload: { polyfill: false } },
     // The colors are checked for contrast, so the tests get to see them.

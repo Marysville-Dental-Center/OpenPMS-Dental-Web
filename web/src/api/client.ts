@@ -237,7 +237,8 @@ async function once(
   const problem = await answer.json().catch(() => null);
   const error = new ApiError(
     typeof problem?.code === "string"
-      ? problem
+      ? // What came says it, whatever stands in it or is missing there.
+        { ...problem, status: answer.status, title: problem.title ?? "The server refused it and didn't say why." }
       : {
           type: "about:blank",
           title: "The server gave an answer that the page can't read.",

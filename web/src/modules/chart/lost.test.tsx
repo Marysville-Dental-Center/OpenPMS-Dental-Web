@@ -216,9 +216,13 @@ describe.each(wrappers)("$name", ({ path, hook, save }) => {
     server.answer(path, what === "lost" ? "lost" : server.refuse(what), { status: 404, body: { code: "not_found" } });
     const { result } = open(hook);
     await act(async () => void (await save(result.current)));
-    await waitFor(() => expect(said()).not.toBe(""));
+    const isDeletion = path.startsWith("DELETE ");
+    // One that is done says so, or its line is gone.
+    if (!isDeletion) await waitFor(() => expect(said()).not.toBe(""));
     expect(said()).not.toMatch(/nothing was saved/i);
-    await act(async () => void (await save(result.current)));
+    expect(said()).not.toContain("undefined");
+    // What became of a deletion the page has found out by itself by then, with the very same request.
+    if (!isDeletion) await act(async () => void (await save(result.current)));
     await waitFor(() => expect(server.saves).toHaveLength(2));
     expect(server.saves.map((one) => `${one.method} ${one.path}`)).toEqual([path, path]);
     expect(keys()[0]).toBeTruthy();

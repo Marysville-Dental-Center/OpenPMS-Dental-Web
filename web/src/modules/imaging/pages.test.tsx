@@ -1433,7 +1433,7 @@ test("a whole mount goes with each image that somebody saw in it", async () => {
   );
 });
 
-test("a delete that nobody knows of is said and never sent again, and a refusal too", async () => {
+test("a delete of which nobody can find out what became is said, and a refusal too", async () => {
   permissions = mayAll;
   start("/patients/912/images?document=912002");
   await tree();
@@ -1444,13 +1444,14 @@ test("a delete that nobody knows of is said and never sent again, and a refusal 
   };
   instead.set("/api/v1/documents/912002", { status: 503, code: "save_in_doubt" });
   await remove();
-  await screen.findByText(/^It may have been deleted/);
-  expect(sent()).toBe(1);
+  // The very same request went twice more, to find out (app/saving.ts).
+  await screen.findByText(/^It may have been deleted/, {}, { timeout: 10_000 });
+  expect(sent()).toBe(3);
   instead.set("/api/v1/documents/912002", { status: 409, code: "on_a_sheet" });
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   await remove();
   await screen.findByText(/^Not deleted\. No/);
-  expect(sent()).toBe(2);
+  expect(sent()).toBe(4);
   expect(item(/Periapical/)).toBeTruthy();
 });
 
@@ -1835,10 +1836,11 @@ test("after a delete that is in doubt nothing more is sent, and each that is lef
     instead.set(`/api/v1/documents/${number}`, { status: 503, code: "save_in_doubt" });
   press("Delete");
   await pressIn(/^Permanently delete these 3/, "Delete");
-  const left = (await screen.findByRole("alert")).textContent ?? "";
+  const left = (await screen.findByRole("alert", {}, { timeout: 10_000 })).textContent ?? "";
   expect(left).toContain("it may have been deleted: the answer was lost");
   expect(left.match(/nothing was sent after that/g)).toHaveLength(2);
-  expect(asked.filter((one) => one.startsWith("DELETE"))).toHaveLength(1);
+  // Only the first one: it went twice more, to find out what became of it.
+  expect(new Set(asked.filter((one) => one.startsWith("DELETE"))).size).toBe(1);
   expect(chosenNames()).toHaveLength(3);
 });
 
@@ -2248,8 +2250,10 @@ test("a new form that couldn't be taken back after the page was left: said with 
     instead.set(`/api/v1/documents/${number}`, refusal);
     asked.length = 0;
     await leavePage("Leave without saving");
-    expect((await screen.findByText(words)).textContent).toContain("the images of Sample, P912, born 03/12/1985");
-    expect(deletes()).toEqual([`DELETE /api/v1/documents/${number}`]);
+    expect((await screen.findByText(words, {}, { timeout: 10_000 })).textContent).toContain(
+      "the images of Sample, P912, born 03/12/1985",
+    );
+    expect([...new Set(deletes())]).toEqual([`DELETE /api/v1/documents/${number}`]);
     cleanup();
   }
 });
