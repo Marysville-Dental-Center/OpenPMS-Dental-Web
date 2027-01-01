@@ -7,7 +7,7 @@ use crate::{
     door,
     hand::{Hands, Time},
     helper_file,
-    helper_hub::{Do, Wanted},
+    helper_hub::{Do, Recorded, Wanted},
     helper_pairing::Known,
     helper_routes::Around,
     helper_start::{self, Ready},
@@ -94,6 +94,8 @@ pub struct Asked {
     is_garbled: bool,
     /// The next answer of this address breaks off on its way.
     pub breaks: Option<&'static str>,
+    /// The description of document 9001, and how often one was saved.
+    described: (String, u32),
     /// The user may do with images what their names say.
     images: Vec<&'static str>,
     /// Files that were given: the beginning of the request up to its second empty line, and what came after.
@@ -478,6 +480,24 @@ async fn capture(State(made): State<Made>, Json(body): Json<Value>) -> Response 
     (StatusCode::CREATED, Json(json!({ "CaptureKey": body["CaptureKey"], "Document": { "DocNum": 9001, "PatNum": patient } }))).into_response()
 }
 
+/// Document 9001, which is the one that was filed last.
+async fn about(State(made): State<Made>) -> Response {
+    let asked = made.lock().expect("no test panics while it holds this");
+    let version = format!("\"v{}\"", asked.described.1);
+    ([(header::ETAG, version)], Json(json!({ "DocNum": 9001, "Description": asked.described.0 }))).into_response()
+}
+
+/// Gives it a description, as the user who has made it may.
+async fn describe(State(made): State<Made>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
+    let mut asked = made.lock().expect("no test panics while it holds this");
+    assert_eq!((body["Reason"].as_str(), headers["if-match"].to_str().ok()), (Some("ItemInfo"), Some(&format!("\"v{}\"", asked.described.1)[..])));
+    if asked.says.contains_key("describe") {
+        return (StatusCode::FORBIDDEN, Json(json!({ "title": "No", "status": 403, "code": "permission_denied" }))).into_response();
+    }
+    asked.described = (body["Description"].as_str().unwrap_or_default().to_owned(), asked.described.1 + 1);
+    broken(&mut asked, "Describe").unwrap_or_else(|| Json(json!({ "DocNum": 9001 })).into_response())
+}
+
 /// Writes that an image was discarded.
 async fn discarded(State(made): State<Made>, Json(body): Json<Value>) -> Response {
     let mut asked = made.lock().expect("no test panics while it holds this");
@@ -572,6 +592,7 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
         .route("/api/v1/sheetdefs/{number}/Whole", get(said))
         .route("/api/v1/preferences", get(said))
         .route("/api/v1/workflow/statements/{number}/pdf", get(statement))
+        .route("/api/v1/documents/{number}", get(about).put(describe))
         .route("/api/v1/documents/{number}/File", get(stored))
         .route("/api/v1/documents/{number}/View", get(view))
         .route("/api/v1/events", get(|| async { ([(header::CONTENT_TYPE, "text/event-stream")], EVENTS) }))
@@ -1456,15 +1477,66 @@ async fn a_series_begins_as_the_api_has_it_and_its_images_go_into_the_chart() {
     let (mut image, files) = helper_file::tests::image(8, vec![0, 50, 100, 150, 200, 250, 30, 60]);
     image.series = Some(series);
     let file = async |image: &helper_protocol::Image, session: &str| door.taking.file(image.clone(), files.clone(), session.to_owned()).await;
-    assert_eq!(file(&image, &trial.session).await, Ok(9001));
+    assert_eq!(file(&image, &trial.session).await, Ok(9001.into()));
     // Its patient was merged meanwhile: it goes into the chart that was kept.
     trial.made.lock().expect("no test panics while it holds this").is_merged = true;
-    assert_eq!(file(&image, &trial.session).await, Ok(9001));
+    assert_eq!(file(&image, &trial.session).await, Ok(9001.into()));
     let filed = trial.made.lock().expect("no test panics while it holds this").filed.clone();
     assert_eq!(
         filed.iter().map(|(patient, slot, _)| (patient.clone(), slot.clone())).collect::<Vec<_>>(),
         [(json!(912), json!(702)), (json!(913), json!(702))]
     );
+
+    // Rows of the next one are missing. It goes into its slot too, and is named incomplete right after that.
+    trial.made.lock().expect("no test panics while it holds this").is_merged = false;
+    let next = helper_protocol::Slot { item: 703, number: 2, bits: 8 };
+    let mut part = helper_protocol::Image { image: helper_protocol::ImageKey::from_random([8; 16]), slot: Some(next), ..image.clone() };
+    (part.samples.height, part.samples.rows) = (Some(4), 2);
+    let lacking = Ok(Recorded { document: 9001, lacks_word: true });
+    trial.made.lock().expect("no test panics while it holds this").says.insert("describe".into(), Value::Null);
+    assert_eq!(file(&part, &trial.session).await, lacking, "it is in the chart, whether that says it or not");
+    {
+        let mut made = trial.made.lock().expect("no test panics while it holds this");
+        assert_eq!(made.described, (String::new(), 0));
+        made.says.remove("describe");
+    }
+    trial.made.lock().expect("no test panics while it holds this").breaks = Some("Describe");
+    assert_eq!(file(&part, &trial.session).await, Ok(9001.into()), "the answer was lost, and the chart asked once more");
+    {
+        let mut made = trial.made.lock().expect("no test panics while it holds this");
+        assert_eq!(made.described, ("Incomplete image".into(), 1), "asked again it is found, and not saved twice");
+        let sent = made.sent.last().expect("filed");
+        assert_eq!((&sent["MountItemNum"], &sent["Description"]), (&json!(703), &Value::Null));
+        assert!(sent["LogText"].as_str().is_some_and(|text| text.contains("incomplete (2 of 4 rows missing), target slot 2")), "{sent}");
+        // Somebody has written there: that stays.
+        made.described.0 = "Looked at".into();
+    }
+    assert_eq!(file(&part, &trial.session).await, Ok(9001.into()));
+    // Where the API takes it with the image, there is no second save.
+    {
+        let mut made = trial.made.lock().expect("no test panics while it holds this");
+        assert_eq!(made.described, ("Looked at".into(), 1));
+        let parts = json!([{ "Resources": [{ "Path": "/speech/recordings", "Operations": ["listSpeechRecordings"] }] }]);
+        made.says.insert("/capabilities".into(), json!({ "TimeZone": "America/Los_Angeles", "Parts": parts }));
+        made.described = (String::new(), 7);
+    }
+    assert_eq!(file(&part, &trial.session).await, Ok(9001.into()));
+    {
+        let mut made = trial.made.lock().expect("no test panics while it holds this");
+        assert_eq!((&made.sent.last().expect("filed")["Description"], &made.described.1), (&json!("Incomplete image"), &7));
+        // Nobody knows what it takes: nothing is sent, as the same key must bring the same.
+        made.breaks = Some("Capabilities");
+    }
+    let sent = trial.made.lock().expect("no test panics while it holds this").sent.len();
+    assert_eq!(file(&part, &trial.session).await, Err(NotFiled::Later));
+    assert_eq!(trial.made.lock().expect("no test panics while it holds this").sent.len(), sent);
+    // Its slot was taken by somebody: it waits for a person, and is no other slot's.
+    trial.made.lock().expect("no test panics while it holds this").refuses = Some("slot_taken");
+    assert_eq!(file(&part, &trial.session).await, Err(NotFiled::Person));
+    {
+        let mut made = trial.made.lock().expect("no test panics while it holds this");
+        made.filed.truncate(2);
+    }
 
     // Not in another's name, not for another patient, not without a place, and not after the session.
     assert_eq!(file(&image, "another").await, Err(NotFiled::Person));
@@ -1553,7 +1625,7 @@ async fn an_image_that_waits_is_looked_at_and_filed_by_a_person_or_discarded() {
     assert_eq!((&plan["To"], &plan["Why"], &plan["MountItemNum"]), (&json!("Slot"), &json!("InChart"), &json!(702)));
     let answer = with_file("Assign", json!({ "To": "Slot" })).await;
     made().is_in_slot = false;
-    assert_eq!(content(answer).await, json!({ "DocNum": 9001, "PatNum": 912 }));
+    assert_eq!(content(answer).await, json!({ "DocNum": 9001, "PatNum": 912, "LacksWord": false }));
     let sent = made().sent.last().cloned().expect("filed");
     assert_eq!((&sent["MountItemNum"], &sent["Extra"], &sent["Recovery"]["Kind"]), (&json!(702), &Value::Null, &json!("Assigned")));
     assert_eq!(sent["Recovery"]["TakenByUserNum"], 7);

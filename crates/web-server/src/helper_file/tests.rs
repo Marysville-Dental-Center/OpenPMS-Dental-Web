@@ -65,7 +65,7 @@ pub fn image(bits: u8, bytes: Vec<u8>) -> (Image, Files) {
 #[test]
 fn an_image_of_8_bits_is_one_file_in_its_slot() {
     let (image, files) = image(8, vec![0, 50, 100, 150, 200, 250, 30, 60]);
-    let made = make(&image, &files, &order(), None, &key(image.image, 0)).expect("made");
+    let made = make(&image, &files, &order(), None, &key(image.image, 0), false).expect("made");
     let c = &made.capture;
     assert_eq!(c.capture_key, image.image.to_string(), "the helper's own key");
     let again = [key(image.image, 1), key(image.image, 1), key(image.image, 2)];
@@ -83,18 +83,18 @@ fn an_image_of_8_bits_is_one_file_in_its_slot() {
 
     // Sent again it is the same file. For another patient it is another.
     let key = key(image.image, 0);
-    assert_eq!(make(&image, &files, &order(), None, &key).expect("made").files[0].about.file_key, about.file_key);
+    assert_eq!(make(&image, &files, &order(), None, &key, false).expect("made").files[0].about.file_key, about.file_key);
     let others = Order { patient: 913, ..order() };
-    assert_ne!(make(&image, &files, &others, None, &key).expect("made").files[0].about.file_key, about.file_key);
+    assert_ne!(make(&image, &files, &others, None, &key, false).expect("made").files[0].about.file_key, about.file_key);
 }
 
 #[test]
 fn more_bits_than_can_be_named_wait_for_a_person() {
     let (image, files) = image(16, [1000u16, 2000, 3000, 4000, 5000, 6000, 7000, 8000].iter().flat_map(|v| v.to_le_bytes()).collect());
-    assert!(matches!(make(&image, &files, &order(), None, "k"), Err(NotWritten::Place(_))), "without the name of its study no file is made");
+    assert!(matches!(make(&image, &files, &order(), None, "k", false), Err(NotWritten::Place(_))), "without the name of its study no file is made");
     let created = practice_time(AT, &pacific());
     let named = Order { study: Some(pixels::Mount { key: [9; 16], created, is_flipped: false }), ..order() };
-    let made = make(&image, &files, &named, None, "k").expect("made");
+    let made = make(&image, &files, &named, None, "k", false).expect("made");
     assert_eq!(made.files[0].about.extension, ".dcm");
     assert!(made.capture.images[0].windowing_max > 0, "it is shown through its window");
 }
@@ -105,7 +105,7 @@ fn what_the_source_says_is_told_and_cannot_break_the_line() {
     let said = r#"{"schema":"capture-metadata/1","manufacturer":"Made \"up\"\nX","captureId":"c-7","acquiredAt":"2027-01-01T09:29:58-08:00"}"#;
     files.push((Role::Description, said.as_bytes().to_vec()));
     let source = Source::read(said).expect("read");
-    let c = make(&image, &files, &order(), None, "k").expect("made").capture;
+    let c = make(&image, &files, &order(), None, "k", false).expect("made").capture;
     assert_eq!(c.capture_id, source.capture_id);
     assert_eq!(c.date_created, "2027-01-01T09:29:58-08:00", "the sensor's clock");
     assert!(c.log_text.contains("captureId \"c-7\"") && !c.log_text.contains('\n'), "{}", c.log_text);
@@ -125,19 +125,61 @@ fn an_image_says_what_the_clock_showed_when_it_was_taken() {
     let (mut image, files) = image(16, vec![0; 16]);
     image.taken_at = crate::utc::read("2027-01-12T00:30:00Z").expect("a time");
     let study = pixels::Mount { key: [9; 16], created: practice_time(image.taken_at, &pacific()), is_flipped: false };
-    let made = make(&image, &files, &Order { study: Some(study), ..order() }, None, "k").expect("made");
+    let made = make(&image, &files, &Order { study: Some(study), ..order() }, None, "k", false).expect("made");
     let has = |text: &[u8]| made.files[0].content.windows(text.len()).any(|one| one == text);
     assert!(has(b"20270111") && has(b"163000") && !has(b"20270112"));
 }
 
 #[test]
-fn a_slot_of_another_mount_and_missing_rows_make_no_file() {
+fn a_slot_of_another_mount_makes_no_file() {
     let (mut other, files) = image(8, vec![0; 8]);
     other.slot = Some(Slot { item: 999, number: 1, bits: 8 });
-    assert!(make(&other, &files, &order(), None, "k").is_err());
+    assert!(make(&other, &files, &order(), None, "k", false).is_err());
+}
+
+#[test]
+fn an_image_with_rows_missing_is_filed_in_its_slot_and_named_so() {
     let (mut cut, files) = image(8, vec![0; 4]);
     cut.samples.rows = 1;
-    assert_eq!(make(&cut, &files, &order(), None, "k").expect_err("no"), NotWritten::Incomplete);
+    let made = make(&cut, &files, &order(), None, "k", false).expect("made");
+    assert_eq!((made.capture.mount_item_num, made.lacks_word), (Some(702), true));
+    // An API that doesn't take one for an image in a slot would refuse the image.
+    assert_eq!(made.capture.description, "");
+    let in_one = make(&cut, &files, &order(), None, "k", true).expect("made");
+    assert_eq!((&in_one.capture.description[..], in_one.lacks_word), ("Incomplete image", false));
+    assert!(made.capture.log_text.contains("incomplete (1 of 2 rows missing), target slot 1"), "{}", made.capture.log_text);
+    cut.samples.height = None;
+    let made = make(&cut, &files, &order(), None, "k", false).expect("made");
+    assert!(made.lacks_word && made.capture.log_text.contains("incomplete (unknown number of rows missing)"));
+
+    // By itself, and beside the mount, the description goes with it, after its own.
+    let (mount, slot) = (std::mem::take(&mut cut.mount), std::mem::take(&mut cut.slot));
+    let single = Order { mount: None, slots: HashMap::new(), ..order() };
+    let made = make(&cut, &files, &single, None, "k", false).expect("made");
+    assert_eq!((&made.capture.description[..], made.lacks_word), ("Incomplete image", false));
+    (cut.mount, cut.slot) = (mount, slot);
+    let recovery =
+        |kind| Recovery { kind, pat_num_from: None, reason: None, received_at: String::new(), taken_by_user_num: None, text: String::new() };
+    let of = |to, is_recovered, kind| Chosen { to, is_recovered, is_part_enough: true, recovery: recovery(kind) };
+    let beside = of(To::Beside(Some(702)), true, "Assigned");
+    assert_eq!(
+        make(&cut, &files, &order(), Some(&beside), "k", false).expect("made").capture.description,
+        "Recovered: Slot 1 (teeth 2,3,4) - Incomplete image"
+    );
+    let unknown = of(To::Beside(None), true, "Assigned");
+    assert_eq!(
+        make(&cut, &files, &order(), Some(&unknown), "k", false).expect("made").capture.description,
+        "Recovered: slot unknown - Incomplete image"
+    );
+    let others = of(To::Single, false, REASSIGNED);
+    assert_eq!(make(&cut, &files, &single, Some(&others), "k", false).expect("made").capture.description, "Reassigned capture - Incomplete image");
+    // Nobody has said that they know.
+    let unseen = Chosen { is_part_enough: false, ..others };
+    assert_eq!(make(&cut, &files, &single, Some(&unseen), "k", false).expect_err("no"), NotWritten::Incomplete);
+    // A whole one is named as before.
+    let (whole, files) = image(8, vec![0; 8]);
+    let made = make(&whole, &files, &order(), None, "k", false).expect("made");
+    assert!(!made.lacks_word && !made.capture.log_text.contains("incomplete"));
 }
 
 #[test]

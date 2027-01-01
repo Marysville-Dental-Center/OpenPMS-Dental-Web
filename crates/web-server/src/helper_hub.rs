@@ -94,11 +94,29 @@ pub enum ToPage {
     /// all, when nobody thought so any more, its state follows.
     Over,
     /// An image is on the computer with the sensor and goes its way.
-    Arrived(ImageKey, Option<Slot>),
+    Arrived(ImageKey, Option<Slot>, Missing),
     /// An image for this slot waits for a person. The slot isn't empty, or it would be exposed again.
-    Waits(ImageKey, Option<Slot>),
-    Filed(ImageKey, Option<Slot>, u64),
+    Waits(ImageKey, Option<Slot>, Missing),
+    /// It is in the chart, as this document.
+    Filed(ImageKey, Option<Slot>, Missing, Recorded),
 }
+
+/// What has become of an image in the chart.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Recorded {
+    pub document: u64,
+    /// It is incomplete, and its description couldn't be made to say so.
+    pub lacks_word: bool,
+}
+
+impl From<u64> for Recorded {
+    fn from(document: u64) -> Self {
+        Self { document, lacks_word: false }
+    }
+}
+
+/// So many rows of the image never came. None: nobody knows.
+pub type Missing = Option<u32>;
 
 /// Why no series begins.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -643,17 +661,16 @@ impl Hub {
     }
 
     /// The session in whose name this image may be filed by itself: the person who began its series is still signed in, and all that the helper says of it
-    /// is what was ordered.
+    /// is what was ordered. Also with rows missing: it is filed in its slot and named so, as in the Windows app.
     fn session_for(&self, image: &Image, helper: u64) -> Option<String> {
         let s = self.series.get(&image.series?).filter(|s| s.helper == helper)?;
-        let is_whole = image.samples.height == Some(image.samples.rows);
         let is_ordered = image.patient.is_some() && (image.patient, image.mount, image.user) == (s.patient, s.mount, Some(s.user));
-        let fits = !image.is_unassigned && is_whole && is_ordered;
+        let fits = !image.is_unassigned && is_ordered;
         s.session.clone().filter(|_| fits)
     }
 
     fn image(&mut self, helper: u64, image: Image, now: Now) {
-        let (key, series, slot) = (image.image, image.series, image.slot);
+        let (key, series, slot, missing) = (image.image, image.series, image.slot, image.samples.missing());
         if self.images.get(&key).is_some_and(|held| held.helper != helper || held.is == Filing::Running) {
             // It has connected anew while the API is asked; the answer comes. Another helper can't have it.
             return;
@@ -663,8 +680,8 @@ impl Hub {
         }
         let is_by_itself = self.session_for(&image, helper).is_some();
         let (is, page) = match is_by_itself {
-            true => (Filing::Due(now.at), ToPage::Arrived(key, slot)),
-            false => (Filing::Person, ToPage::Waits(key, slot)),
+            true => (Filing::Due(now.at), ToPage::Arrived(key, slot, missing)),
+            false => (Filing::Person, ToPage::Waits(key, slot, missing)),
         };
         self.images.insert(key, Held { helper, image, is });
         self.tell(series, page);
@@ -771,16 +788,16 @@ impl Hub {
     }
 
     /// The API's answer: the number of the document that has the image, or why there is none.
-    pub fn filed(&mut self, key: ImageKey, answer: Result<u64, NotFiled>, now: Now) -> Vec<Do> {
+    pub fn filed(&mut self, key: ImageKey, answer: Result<Recorded, NotFiled>, now: Now) -> Vec<Do> {
         if self.images.get(&key).is_none_or(|held| held.is != Filing::Running) {
             return vec![];
         }
         match answer {
-            Ok(document) => {
+            Ok(recorded) => {
                 if let Some(Held { helper, image, .. }) = self.images.remove(&key) {
                     // Is the helper away, it offers the image again, and the API answers with the same document, as the image's key is the same.
-                    self.say_to(helper, FromServer::Filed { image: key, document }, now.at);
-                    self.tell(image.series, ToPage::Filed(key, image.slot, document));
+                    self.say_to(helper, FromServer::Filed { image: key, document: recorded.document }, now.at);
+                    self.tell(image.series, ToPage::Filed(key, image.slot, image.samples.missing(), recorded));
                 }
             }
             Err(why) => self.not_filed(key, why, now.at),
@@ -864,12 +881,12 @@ impl Hub {
     fn not_filed(&mut self, key: ImageKey, why: NotFiled, at: Duration) {
         let Some(held) = self.images.get_mut(&key) else { return };
         held.is = if why == NotFiled::Person { Filing::Person } else { Filing::Due(at + self.limits.again) };
-        let (helper, series, slot) = (held.helper, held.image.series, held.image.slot);
+        let (helper, series, slot, missing) = (held.helper, held.image.series, held.image.slot, held.image.samples.missing());
         if !self.say_to(helper, FromServer::NotFiled { image: key, why }, at) {
             self.images.remove(&key);
         }
         if why == NotFiled::Person {
-            self.tell(series, ToPage::Waits(key, slot));
+            self.tell(series, ToPage::Waits(key, slot, missing));
         }
     }
 }

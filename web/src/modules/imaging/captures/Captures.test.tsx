@@ -338,6 +338,17 @@ test("one that is in another chart already: it says in whose", async () => {
   );
 });
 
+test("an incomplete image went into its slot, and the chart lacks the words: it says so", async () => {
+  instead = [["POST Assign", () => json(200, { DocNum: 5, PatNum: 912, LacksWord: true })]];
+  open();
+  await choose(5);
+  await isOn("Assign to Demo, Ines");
+  fireEvent.click(button("Assign to Demo, Ines"));
+  await screen.findByText(
+    /^The image is in the chart of Demo, Ines\. It is incomplete\. .*type "Incomplete image" there/,
+  );
+});
+
 test("a merged patient: it says who was kept", async () => {
   instead = [["POST Assign", () => json(200, { DocNum: 5, PatNum: 105 })]];
   open();

@@ -72,10 +72,15 @@ export const isEnded = (now: Now | null): boolean => now !== null && now.Is !== 
 export const isCutOff = ({ link, hasHelper, now }: Told): boolean =>
   !isEnded(now) && (link === "broken" || hasHelper === false);
 
-/** An image that has just come into the chart. Not one that is told once more when the stream opens anew. */
-export const isJustFiled = (before: Told, { is, ...more }: Heard): boolean => {
-  if (is !== "line" || !before.isNow) return false;
+/** An image of which rows are missing, or nobody knows. */
+export const isPart = ({ MissingRows }: ImageLine): boolean => MissingRows !== 0;
+
+/** What is heard when this line comes. Nothing, if it is told once more when the stream opens anew. */
+export const soundOf = (before: Told, { is, ...more }: Heard): "filed" | "incomplete" | null => {
+  if (is !== "line" || !before.isNow) return null;
   const { line } = more as { line: SeriesLine };
-  if (line.Is !== "Image" || line.State !== "Filed") return false;
-  return before.images.find(({ Image }) => Image === line.Image)?.State !== "Filed";
+  if (line.Is !== "Image" || before.images.find(({ Image }) => Image === line.Image)?.State === line.State) return null;
+  // One that couldn't be filed by itself is heard too, as nobody may expose again.
+  if (isPart(line)) return line.State === "Arrived" ? null : "incomplete";
+  return line.State === "Filed" ? "filed" : null;
 };

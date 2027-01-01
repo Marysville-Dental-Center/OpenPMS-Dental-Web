@@ -395,12 +395,17 @@ pub fn shown(app: &App, session: &Session) -> Value {
     shown
 }
 
+/// Whether `getCapabilities` names this at one of its resources. `list`: `Features` or `Operations`.
+pub fn is_listed(said: &Value, list: &str, name: &str) -> bool {
+    let all = |of: &Value, name: &str| of[name].as_array().cloned().unwrap_or_default();
+    all(said, "Parts").iter().flat_map(|part| all(part, "Resources")).flat_map(|one| all(&one, list)).any(|one| one == name)
+}
+
 /// Whether the API says that it has this.
 async fn has_feature(app: &App, session: &Session, feature: &str) -> Result<bool, Failure> {
     let api = &app.api;
     let said: Value = session.ask(api, |token| async move { api.get(&token, "/capabilities").await }).await?;
-    let all = |of: &Value, name: &str| of[name].as_array().cloned().unwrap_or_default();
-    Ok(all(&said, "Parts").iter().flat_map(|part| all(part, "Resources")).flat_map(|one| all(&one, "Features")).any(|one| one == feature))
+    Ok(is_listed(&said, "Features", feature))
 }
 
 /// From now on a patient has it. There is no way to take it back or to change it, but the end of the session.

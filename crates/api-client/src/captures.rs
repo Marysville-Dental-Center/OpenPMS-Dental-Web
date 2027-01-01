@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! X-rays on their way into the chart, and what is written into the audit trail beside them.
 
-use crate::{Api, Failure, Problem, post, read};
+use crate::{Api, Failure, Problem, post, read, read_json};
 use bytes::{BufMut, Bytes, BytesMut};
 use http::{HeaderValue, Method, Request, header};
 use http_body_util::Full;
@@ -177,6 +177,13 @@ impl CapturesFound {
     }
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Described {
+    #[serde(default)]
+    description: String,
+}
+
 impl Answer {
     /// Where the image with this key is. On this number the only other copy is deleted.
     fn filed(&self, key: &str) -> Option<Filed> {
@@ -265,6 +272,27 @@ impl Api {
         let items: Vec<_> = keys.iter().map(|key| json!({ "CaptureKey": key })).collect();
         let found: CapturesFound = self.find(token, "/documents/Captures/Find", &json!({ "Items": items })).await?;
         Ok(found.in_chart())
+    }
+
+    /// Gives a document a description if it has none. Asked again it finds its own, and changes nothing.
+    ///
+    /// # Errors
+    /// When the API can't be asked or says no, as it does (412) when somebody changes the document in that moment. Then it may be asked again.
+    pub async fn describe_document(&self, token: &str, document: u64, description: &str) -> Result<(), Failure> {
+        let path = format!("/documents/{document}");
+        let answer = self.send(Request::new(Full::<Bytes>::default()), &path, Some(token)).await?;
+        let version = answer.headers().get(header::ETAG).cloned();
+        let now: Described = read_json(answer).await?;
+        if !now.description.trim().is_empty() {
+            return Ok(());
+        }
+        // Who has just made it may fill in its details with the right to make it.
+        let mut request = post(&json!({ "Reason": "ItemInfo", "Description": description }))?;
+        *request.method_mut() = Method::PUT;
+        request.headers_mut().insert(header::IF_MATCH, version.ok_or(Failure::Unreadable)?);
+        let answer = self.send(request, &path, Some(token)).await?;
+        let status = answer.status();
+        if status.is_success() { Ok(()) } else { Err(Failure::Refused(Problem::read(status, &read(answer).await?))) }
     }
 
     /// Writes that somebody discards an image that was never filed. Only then may its file go. `patient`: whose session it was, if that is known.

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import type { SeriesLine, StateLine } from "../../../api/helper";
-import { endWaits, failed, image, ready, slot, state } from "./testing";
-import { type Heard, hear, isCutOff, isJustFiled, nothingTold, type Told } from "./told";
-import { saidOf, whyNotNow } from "./words";
+import type { ImageLine, SeriesLine, StateLine } from "../../../api/helper";
+import { endWaits, failed, image, ready, state } from "./testing";
+import { type Heard, hear, isCutOff, nothingTold, soundOf, type Told } from "./told";
+import { incompleteWords, saidOf, whyNotNow } from "./words";
 
 const line = (line: SeriesLine): Heard => ({ is: "line", line });
 const opened: Heard = { is: "opened" };
@@ -81,11 +81,11 @@ test.each([
     ["End it; an image it holds may be lost"],
   ],
   [
-    "incomplete",
-    failed("Incomplete", exposed),
-    "Do not expose again yet.",
-    "The image is incomplete.",
-    ["Go on without it"],
+    "incomplete, and the source may hold the whole one",
+    failed("Incomplete", { ...held, CanAskAgain: true }),
+    "Do not expose.",
+    "The image is incomplete, and the sensor's software may still hold the whole one.",
+    ["Ask for the image again", "Go on"],
   ],
   [
     "handed over again",
@@ -205,14 +205,33 @@ test("of each image the last word counts", () => {
   expect(told.images.map(({ Image, State }) => `${Image} ${State}`)).toEqual(["image 1 Filed", "image 2 Arrived"]);
 });
 
-test("a sound only for one that has just been filed", () => {
+test("a sound only for one that has just been filed, and another one where rows are missing", () => {
   const told = after(opened, line(ready()), line(image(1, "Arrived")));
-  expect(isJustFiled(told, line(image(1, "Filed")))).toBe(true);
-  expect(isJustFiled(hear(told, line(image(1, "Filed"))), line(image(1, "Filed")))).toBe(false);
-  expect(isJustFiled(told, line(image(1, "Waits")))).toBe(false);
+  expect(soundOf(told, line(image(1, "Filed")))).toBe("filed");
+  expect(soundOf(hear(told, line(image(1, "Filed"))), line(image(1, "Filed")))).toBeNull();
+  expect(soundOf(told, line(image(1, "Waits")))).toBeNull();
+  for (const missing of [210, null]) {
+    const part = (State: ImageLine["State"]) => line(image(1, State, undefined, missing));
+    expect(soundOf(told, part("Arrived"))).toBeNull();
+    expect(soundOf(told, part("Filed"))).toBe("incomplete");
+    expect(soundOf(told, part("Waits"))).toBe("incomplete");
+    expect(soundOf(hear(told, part("Filed")), part("Filed"))).toBeNull();
+  }
   // All is told once more when the stream opens, the images before the state.
-  expect(isJustFiled(after(opened), line(image(1, "Filed")))).toBe(false);
-  expect(slot(1).Number).toBe(1);
+  expect(soundOf(after(opened), line(image(1, "Filed")))).toBeNull();
+});
+
+test("what an incomplete image says", () => {
+  const of = (missing: number | null) =>
+    Object.values(incompleteWords(image(3, "Filed", undefined, missing))).join(" ");
+  expect(of(210)).toBe(
+    "Do not expose slot 3 again before the dentist has looked at it. The image is incomplete: 210 rows are missing.",
+  );
+  expect(of(1)).toContain("1 row is missing.");
+  expect(of(null)).toContain("nobody knows how many rows are missing.");
+  expect(incompleteWords({ ...image(3, "Filed"), Slot: null }).first).toBe(
+    "Do not expose again before the dentist has looked at it.",
+  );
 });
 
 test("a slot says that an image may be held for it until one has come, also after somebody has gone on", () => {

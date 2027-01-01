@@ -597,8 +597,8 @@ impl Image {
         self.length.saturating_add(self.display.map_or(0, |d| d.length))
     }
 
-    /// Not as many rows came as were announced, or nobody knows how many there should be. Such an image is kept and shown as incomplete, and never
-    /// fills a slot by itself.
+    /// Not as many rows came as were announced, or nobody knows how many there should be. Such an image is kept, and named as
+    /// incomplete wherever it is shown.
     pub fn is_incomplete(&self) -> bool {
         // With gaps there are fewer rows than announced, or they don't pass the check.
         self.height != Some(self.rows)

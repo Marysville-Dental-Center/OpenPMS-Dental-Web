@@ -507,6 +507,55 @@ test("no connection: the past in the past, and nothing can be pressed; then it g
   screen.getByText("Receiving the image");
 });
 
+test("an incomplete image lies in its slot and is named so, the series goes on, and the next one lands in the next slot", async () => {
+  filled = new Map([[706, 5006]]);
+  const now = await running(image(6, "Filed", undefined, 210), ready());
+  await screen.findByText("Do not expose slot 6 again before the dentist has looked at it.");
+  screen.getByText(/The image is incomplete: 210 rows are missing/, { selector: "[role=alert] *" });
+  await waitFor(() => expect(place(6).getAttribute("aria-label")).toBe("Slot 6, taken, Incomplete"));
+  expect(place(7).getAttribute("aria-label")).toContain("Next image");
+  expect(isOff(button("Skip"))).toBe(false);
+  await expectNoAxeFaults();
+
+  filled.set(707, 5007);
+  now.say(image(7, "Arrived"), ready(false, { Take: 8, Slot: slot(8), Next: [slot(9)] }), image(7, "Filed"));
+  await waitFor(() => expect(place(7).getAttribute("aria-label")).toMatch(/^Slot 7, taken(?!.*Incomplete)/));
+  screen.getByText("Do not expose slot 6 again before the dentist has looked at it.");
+
+  // A second exposure is asked about first.
+  fireEvent.click(place(6));
+  await press("Retake");
+  const box = within(await screen.findByRole("dialog", { name: "Retake slot 6?" }));
+  fireEvent.click(box.getByRole("button", { name: "Cancel" }));
+  expect(sent("/Place")).toHaveLength(0);
+  await press("Retake");
+  const again = within(await screen.findByRole("dialog", { name: "Retake slot 6?" }));
+  fireEvent.click(again.getByRole("button", { name: "Retake" }));
+  await waitFor(() =>
+    expect(sent("/Place")[0]?.body).toMatchObject({ Gesture: "Unmount", Document: { DocNum: 5006 } }),
+  );
+  await waitFor(() => expect(screen.queryByText(/before the dentist has looked/)).toBeNull());
+});
+
+test("the chart lacks the words for an incomplete image: it is filed all the same, and the page says where to type them", async () => {
+  filled = new Map([[706, 5006]]);
+  await running({ ...image(6, "Filed", undefined, 210), LacksWord: true } as SeriesLine, ready());
+  const notice = await screen.findByText(/It is in the chart, but its description doesn't say so/, {
+    selector: "[role=alert] *",
+  });
+  expect(notice.textContent).toContain('type "Incomplete image" there, in Item Info.');
+  await waitFor(() => expect(place(6).getAttribute("aria-label")).toBe("Slot 6, taken, Incomplete"));
+  expect(place(7).getAttribute("aria-label")).toContain("Next image");
+  expect(screen.queryByText(/Unassigned Captures\./)).toBeNull();
+});
+
+test("an incomplete image whose slot somebody has taken waits, and says both", async () => {
+  await running(image(8, "Waits", undefined, null), ready(false, { Next: [] }));
+  screen.getByText("Do not expose slot 8 again before the dentist has looked at it.");
+  screen.getByText(/nobody knows how many rows are missing/);
+  screen.getByText("An image for slot 8 waits under Unassigned Captures.");
+});
+
 test("an image that waits keeps its slot from being taken again, and leads to where it waits", async () => {
   await running(image(8, "Waits"), ready(false, { Next: [] }));
   screen.getByText("An image for slot 8 waits under Unassigned Captures.");

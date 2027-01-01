@@ -17,7 +17,7 @@ export interface Decision {
 }
 
 export type Outcome =
-  | { is: "Filed"; PatNum: number; DocNum: number }
+  | { is: "Filed"; PatNum: number; DocNum: number; LacksWord: boolean }
   | { is: "Discarded" }
   | { is: "Elsewhere"; PatNum: number; DocNum: number }
   /** It doesn't wait any more, somebody else has it just now, or its computer is away. */

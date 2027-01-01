@@ -553,13 +553,13 @@ fn a_break_is_shown_and_ends_nothing() {
 fn filed_is_said_only_with_the_number_of_the_apis_document() {
     let (mut bench, id, series) = Bench::running();
     let todo = bench.hear(id, &arrived(1, series), 2);
-    assert_eq!(told(todo.clone()), [ToPage::Arrived(key(1), Some(slot(1)))]);
+    assert_eq!(told(todo.clone()), [ToPage::Arrived(key(1), Some(slot(1)), Some(0))]);
     let todo = bench.upload(&todo, key(1), 3);
     assert_eq!(todo, [Do::File(Box::new(image(1, Some(series))), "s".into())], "and nothing to the helper yet");
-    let todo = bench.hub.filed(key(1), Ok(4711), at(4));
+    let todo = bench.hub.filed(key(1), Ok(4711.into()), at(4));
     assert_eq!(said(&todo, id), [FromServer::Filed { image: key(1), document: 4711 }]);
-    assert_eq!(told(todo), [ToPage::Filed(key(1), Some(slot(1)), 4711)]);
-    assert_eq!(bench.hub.filed(key(1), Ok(4712), at(5)), [], "an answer nobody waits for");
+    assert_eq!(told(todo), [ToPage::Filed(key(1), Some(slot(1)), Some(0), 4711.into())]);
+    assert_eq!(bench.hub.filed(key(1), Ok(4712.into()), at(5)), [], "an answer nobody waits for");
 }
 
 #[test]
@@ -571,13 +571,13 @@ fn a_break_between_the_upload_and_the_filing_loses_nothing() {
     // It is back before the API has answered, and offers the image: not a second time to the API.
     let id = bench.connect(1, 4);
     assert_eq!(bench.hear(id, &waiting(vec![image(1, Some(series))]), 4), []);
-    assert_eq!(said(&bench.hub.filed(key(1), Ok(4711), at(5)), id), [FromServer::Filed { image: key(1), document: 4711 }]);
+    assert_eq!(said(&bench.hub.filed(key(1), Ok(4711.into()), at(5)), id), [FromServer::Filed { image: key(1), document: 4711 }]);
 
     // The API answers while it is away: it offers the image again, and that is filed again, which the API answers with the same document.
     let todo = bench.hear(id, &arrived(2, series), 6);
     bench.upload(&todo, key(2), 7);
     bench.hub.closed(id);
-    let todo = bench.hub.filed(key(2), Ok(4712), at(8));
+    let todo = bench.hub.filed(key(2), Ok(4712.into()), at(8));
     assert!(!todo.iter().any(|d| matches!(d, Do::Say(..))));
     let id = bench.connect(1, 9);
     let todo = bench.hear(id, &waiting(vec![image(2, Some(series))]), 9);
@@ -636,7 +636,7 @@ fn an_image_whose_filing_failed_stays_and_is_tried_again_or_waits() {
     bench.upload(&todo, key(1), 35);
     let todo = bench.hub.filed(key(1), Err(NotFiled::Person), at(36));
     assert_eq!(said(&todo, id), [FromServer::NotFiled { image: key(1), why: NotFiled::Person }]);
-    assert_eq!(told(todo), [ToPage::Waits(key(1), Some(slot(1)))]);
+    assert_eq!(told(todo), [ToPage::Waits(key(1), Some(slot(1)), Some(0))]);
     bench.hear(id, &FromHelper::Alive, 200);
     assert!(Bench::ticket(&bench.hub.tick(at(200)), key(1)).is_none());
 }
@@ -645,7 +645,6 @@ fn an_image_whose_filing_failed_stays_and_is_tried_again_or_waits() {
 fn only_what_was_ordered_goes_into_the_chart_by_itself() {
     let (mut bench, id, series) = Bench::running();
     let right = image(1, Some(series));
-    let samples = &right.samples;
     let wrong = [
         Image { is_unassigned: true, ..right.clone() },
         Image { patient: Some(913), ..right.clone() },
@@ -654,9 +653,6 @@ fn only_what_was_ordered_goes_into_the_chart_by_itself() {
         Image { user: Some(4), ..right.clone() },
         Image { series: Some(SeriesKey::from_random([1; 16])), ..right.clone() },
         Image { series: None, ..right.clone() },
-        // Rows are missing, whatever the helper says of it.
-        Image { samples: helper_protocol::Samples { height: Some(2), ..samples.clone() }, ..right.clone() },
-        Image { samples: helper_protocol::Samples { height: None, ..samples.clone() }, ..right.clone() },
     ];
     for (i, image) in wrong.into_iter().enumerate() {
         let todo = bench.hear(id, &FromHelper::Image(Box::new(Image { image: key(i as u8 + 10), ..image })), 2);
@@ -670,6 +666,27 @@ fn only_what_was_ordered_goes_into_the_chart_by_itself() {
     let other = bench.connect(2, 5);
     assert_eq!(bench.hear(other, &arrived(1, series), 5), []);
     assert!(matches!(bench.upload(&todo, key(1), 6)[..], [Do::File(..)]));
+}
+
+#[test]
+fn an_image_with_rows_missing_goes_into_its_slot_by_itself_and_the_page_hears_of_it() {
+    // One row of two came; or nobody knows how many there are.
+    for (height, missing) in [(Some(2), Some(1)), (None, None)] {
+        let (mut bench, id, series) = Bench::running();
+        let mut part = image(1, Some(series));
+        part.samples.height = height;
+        let todo = bench.hear(id, &FromHelper::Image(Box::new(part.clone())), 2);
+        assert_eq!(told(todo.clone()), [ToPage::Arrived(key(1), Some(slot(1)), missing)]);
+        let todo = bench.upload(&todo, key(1), 3);
+        assert_eq!(todo, [Do::File(Box::new(part), "s".into())], "and nothing to the helper before its document has a number");
+        let todo = bench.hub.filed(key(1), Ok(4711.into()), at(4));
+        assert_eq!(said(&todo, id), [FromServer::Filed { image: key(1), document: 4711 }]);
+        assert_eq!(told(todo), [ToPage::Filed(key(1), Some(slot(1)), missing, 4711.into())]);
+        // The next one is the next slot's.
+        let next = Image { slot: Some(slot(2)), ..image(2, Some(series)) };
+        let todo = bench.hear(id, &FromHelper::Image(Box::new(next)), 5);
+        assert_eq!(told(todo), [ToPage::Arrived(key(2), Some(slot(2)), Some(0))]);
+    }
 }
 
 #[test]
@@ -688,7 +705,7 @@ fn what_isnt_filed_when_the_person_signs_out_waits() {
     let todo = bench.hear(id, &arrived(1, series), 2);
     bench.upload(&todo, key(1), 3);
     bench.hub.signed_out("s", at(3));
-    assert_eq!(said(&bench.hub.filed(key(1), Ok(9), at(4)), id), [FromServer::Filed { image: key(1), document: 9 }]);
+    assert_eq!(said(&bench.hub.filed(key(1), Ok(9.into()), at(4)), id), [FromServer::Filed { image: key(1), document: 9 }]);
 }
 
 #[test]
@@ -702,7 +719,7 @@ fn one_image_at_a_time_from_each_helper_and_the_oldest_first() {
     let theirs = bench.hear(other, &arrived(9, second), 2);
     assert!(Bench::ticket(&theirs, key(9)).is_some(), "one helper doesn't wait for another");
     bench.upload(&todo, key(2), 3);
-    let todo = bench.hub.filed(key(2), Ok(1), at(4));
+    let todo = bench.hub.filed(key(2), Ok(1.into()), at(4));
     assert!(Bench::ticket(&todo, key(3)).is_some() && Bench::ticket(&todo, key(4)).is_none());
     // It has lost the next one; the one after it isn't held up.
     let todo = bench.hear(id, &FromHelper::Gone { image: key(3) }, 5);

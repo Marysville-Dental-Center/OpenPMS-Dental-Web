@@ -22,6 +22,8 @@ mod helper_routes;
 #[cfg(any(test, feature = "helper"))]
 mod helper_start;
 #[cfg(any(test, feature = "helper"))]
+mod helper_stripes;
+#[cfg(any(test, feature = "helper"))]
 mod helper_waiting;
 mod live;
 mod log;

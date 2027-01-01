@@ -12,6 +12,7 @@ import type { PatientRow } from "../../../app/patient";
 import { troubleOf } from "../../../app/problems";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
+import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
@@ -28,13 +29,13 @@ import { only, skip, takeLast, takeNext } from "./order";
 import { Singles } from "./Singles";
 import { StateCard } from "./StateCard";
 import { type SlotNow, slotsNow, teethOf } from "./slots";
-import { sound } from "./sound";
+import { type Sound, sound } from "./sound";
 import styles from "./Taking.module.css";
-import { isEnded } from "./told";
+import { isEnded, isPart } from "./told";
 import { useRetakes } from "./useRetakes";
 import { useSeries } from "./useSeries";
 import { Whose } from "./Whose";
-import { saidOf, type Way, whyNotNow } from "./words";
+import { incompleteWords, saidOf, type Way, whyNotNow } from "./words";
 
 interface RunningProps {
   series: string;
@@ -62,12 +63,12 @@ export function Running({ series, of, patient, lists, about, onOver }: RunningPr
   const { save: saveDocument, isSaving: isTurning } = useSave("updateDocument");
 
   const [chosen, setChosen] = useState<number | null>(null);
-  const onFiled = useCallback(() => {
-    sound();
+  const onSound = useCallback((which: Sound) => {
+    sound(which);
     // The newest one shows again, whatever somebody has looked at since.
     setChosen(null);
   }, []);
-  const now = useSeries(series, onFiled);
+  const now = useSeries(series, onSound);
   const { told, press, isBusy, trouble } = now;
   const latest = useRef(told);
   latest.current = told;
@@ -145,14 +146,36 @@ export function Running({ series, of, patient, lists, about, onOver }: RunningPr
     if (isNow && last?.Is === "State") void press(takeNext(last, slot.number));
   };
 
+  // Also once the series is over: until it lies there no more, or somebody leaves the page.
+  const incomplete = told.images.filter(
+    (one) => isPart(one) && (slots.find(({ number }) => number === one.Slot?.MountItemNum)?.isPart ?? true),
+  );
+  const onRetake = async (slot: SlotNow) => {
+    const there = view && image && imageIn(view, image.Document.DocNum ?? 0);
+    if (!there) return;
+    const may =
+      !slot.isPart ||
+      (await ask({
+        title: `Retake slot ${slot.order}?`,
+        text: "Its image is incomplete, and may do as it is. Has the dentist looked at it?",
+        yes: "Retake",
+        isCareful: true,
+      }));
+    if (may) void retakes.retake(slot, there);
+  };
+
   // The image that shows large: what somebody has chosen, or the newest.
   const lastLine = told.images.at(-1);
   const single = useSingle(PatNum, MountNum === null && lastLine?.State === "Filed" ? lastLine.DocNum : null);
   const shownSlot = slots.find((one) => one.number === (chosen ?? lastLine?.Slot?.MountItemNum));
   const image = MountNum === null ? single : (shownSlot?.image ?? null);
+  const shownLine =
+    MountNum === null ? lastLine : incomplete.find((one) => one.Slot?.MountItemNum === shownSlot?.number);
   const isFiledNow = image !== null;
   const aboutImage = isFiledNow
-    ? "Filed"
+    ? shownLine && isPart(shownLine)
+      ? `Filed. ${incompleteWords(shownLine).words}`
+      : "Filed"
     : lastLine && (lastLine.State === "Waits" || shownSlot?.is === "waits")
       ? "It waits under Unassigned Captures: a person must look at it first"
       : lastLine && shownSlot?.is !== "empty"
@@ -271,6 +294,14 @@ export function Running({ series, of, patient, lists, about, onOver }: RunningPr
         </div>
         <div className={styles.side}>
           <StateCard said={said} trouble={trouble} isBusy={isBusy} onWay={onWay} patNum={PatNum} actions={actions}>
+            {incomplete.map((one) => {
+              const { first, words } = incompleteWords(one);
+              return (
+                <Bar key={one.Image} kind="danger">
+                  <strong>{first}</strong> {words}
+                </Bar>
+              );
+            })}
             {next?.is === "filled" && state?.State === "Ready" && (
               <p>
                 <strong>{`Slot ${next.order} has an image already.`}</strong> Press Skip, unless it is to be taken a
@@ -331,10 +362,7 @@ export function Running({ series, of, patient, lists, about, onOver }: RunningPr
                     {...(whyNoOrder
                       ? { why: whyNoOrder }
                       : toRetake(missing, view.Mount, image.Document as Schemas["Document"]))}
-                    onPress={() => {
-                      const there = imageIn(view, image.Document.DocNum ?? 0);
-                      if (there) void retakes.retake(shownSlot, there);
-                    }}
+                    onPress={() => void onRetake(shownSlot)}
                   >
                     Retake
                   </Button>

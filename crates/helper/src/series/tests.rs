@@ -441,20 +441,34 @@ fn an_image_that_may_still_be_in_the_source_is_asked_for_without_an_exposure() {
 }
 
 #[test]
-fn an_image_with_rows_missing_is_kept_and_looked_at() {
+fn an_image_with_rows_missing_goes_into_its_slot_and_the_next_one_into_the_next() {
     for height in [Some(11), None] {
-        rows_missing(Samples { height, ..arrived(1).samples });
+        let mut b = Bench::ready(2, false);
+        b.sensor(rows_missing(1, 1, height));
+        assert!(takes(&b.ended(1, WhyEnded::Delivered, 1, false)).is_empty(), "not before it is on the disk");
+        assert!(takes(&b.stored(1)) == [2] && b.slot() == Some(2), "the series goes on");
+        assert_eq!((b.held(1).slot, b.held(1).is_unassigned), (Some(slot(1)), false));
+        assert_eq!(b.noted(), [], "there is an image of that exposure");
+        b.expose(2, 2);
+        b.stored(2);
+        assert_eq!((b.held(2).slot, b.held(2).is_unassigned), (Some(slot(2)), false));
     }
 }
 
-fn rows_missing(samples: Samples) {
+#[test]
+fn a_source_that_may_hold_the_whole_image_is_looked_at_before_the_next_slot() {
     let mut b = Bench::ready(2, false);
-    b.sensor(Sensor::Image(1, Arrived { samples, ..arrived(1) }));
+    b.sensor(rows_missing(1, 1, Some(11)));
     b.stored(1);
-    assert!(takes(&b.ended(1, WhyEnded::Delivered, 1, false)).is_empty());
-    assert_eq!(failed(b.is()), (Failure::Incomplete, [true, false, true]));
-    assert_eq!((b.held(1).slot, b.held(1).is_unassigned), (Some(slot(1)), true));
-    assert!(takes(&b.again(Again::GoOn)) == [2] && b.slot() == Some(1));
+    assert!(takes(&b.ended(1, WhyEnded::TransferFailed, 1, true)).is_empty());
+    assert_eq!(failed(b.is()), (Failure::Incomplete, [true, true, true]));
+    assert_eq!((b.held(1).slot, b.held(1).is_unassigned), (Some(slot(1)), false), "what came is filed meanwhile");
+    // The slot has an image, so it isn't taken again by itself.
+    assert!(takes(&b.again(Again::GoOn)) == [2] && b.slot() == Some(2));
+}
+
+fn rows_missing(take: u64, image: u8, height: Option<u32>) -> Sensor {
+    Sensor::Image(take, Arrived { samples: Samples { height, ..arrived(image).samples }, ..arrived(image) })
 }
 
 #[test]

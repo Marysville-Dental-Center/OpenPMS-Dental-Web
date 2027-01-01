@@ -6,7 +6,7 @@ use crate::helper_hub::NoStart;
 use helper::{
     run::{self, Buttons, Computer, Line as Connection, Setup, Started, View},
     series::Person,
-    stand_in::{NoLock, Opening, Pace, StandIn, Taking},
+    stand_in::{Exposure, NoLock, Opening, Pace, StandIn, Taking},
     store::{Disk, Folder, Store},
 };
 use helper_protocol::{Again, Device, Failure, Mount, Slot, Tested, pipe::WhyEnded};
@@ -351,7 +351,7 @@ struct Found {
     filed: Vec<(Image, Vec<u8>)>,
     held: Vec<(Image, Vec<u8>)>,
     notes: Vec<Note>,
-    exposures: Vec<helper::stand_in::Exposure>,
+    exposures: Vec<Exposure>,
     log: Vec<String>,
 }
 
@@ -361,7 +361,16 @@ impl Found {
         let mut slots = BTreeMap::new();
         for (image, bytes) in &self.filed {
             assert!(!image.is_unassigned, "nobody has looked at it");
-            assert_eq!(*bytes, self.exposures[of(bytes)].picture, "point by point what the sensor gave");
+            // With rows missing it is filed too, and those that came are the sensor's.
+            let Exposure { picture, taking, .. } = &self.exposures[of(bytes)];
+            let is_whole = image.samples.missing() == Some(0);
+            let row = image.samples.width as usize;
+            let is_zero = |y: usize| bytes[y * row..][..row].iter().all(|byte| *byte == 0);
+            // One whose bytes were changed on the way counts as incomplete as well: nobody knows which are wrong.
+            let is_missing = |y: usize| !is_whole && (is_zero(y) || *taking == Taking::Damaged);
+            assert!(if is_whole { bytes.len() == picture.len() } else { bytes.len() <= picture.len() });
+            let differs = (0..bytes.len() / row).find(|y| !is_missing(*y) && bytes[y * row..][..row] != picture[y * row..][..row]);
+            assert_eq!(differs, None, "point by point what the sensor gave");
             let other = slots.insert((image.series, image.slot.expect("a slot").number), image.image);
             assert_eq!(other, None, "one image for a slot: {:#?}", self.filed.iter().map(|(i, b)| (i, of(b))).collect::<Vec<_>>());
             assert_eq!((image.patient, image.mount), (Some(912), Some(55)));
@@ -442,8 +451,10 @@ async fn each_way_in_which_a_take_can_go_wrong() {
             Taking::DiesInExtra => (vec![1, 2], 3, vec![What::PartEnded]),
             Taking::Nothing(WhyEnded::ClosedWithReason) | Taking::DiesReady => (vec![1, 2], 0, noted.clone()),
             Taking::Nothing(_) => (vec![1, 2], 0, vec![]),
-            // The same once more, which a person has to look at; and then the slot was taken anew.
-            Taking::Short | Taking::Gap | Taking::Damaged | Taking::DiesInImage => (vec![1, 2], 2, noted.clone()),
+            // It goes into its slot as it came, and the next one into the next.
+            Taking::Short | Taking::Gap => (vec![1, 2], 0, vec![]),
+            // The same. The source may hold the whole one, which comes once more, and a person has to look at that.
+            Taking::Damaged | Taking::DiesInImage => (vec![1, 2], 1, vec![What::PartEnded]),
             Taking::Lost(_) | Taking::DiesExposed | Taking::Raves | Taking::Hangs | Taking::DriverHangs => (vec![1, 2], 1, noted.clone()),
             Taking::Extra | Taking::WhileStored => (vec![1, 2], 1, vec![]),
             // The one that is here may be either of the two, so both are asked for once more, and the note stays.

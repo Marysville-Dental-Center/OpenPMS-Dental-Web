@@ -409,7 +409,7 @@ pub enum Failure {
     Closed,
     /// The image was under way and didn't arrive.
     Broken,
-    /// The image is here, with rows missing.
+    /// The image is here, with rows missing, and the source may still hold the whole one. Without that the series goes on.
     Incomplete,
     /// An image was offered that can't be read with certainty. The next ones are asked for with 8 bits.
     Unreadable,
@@ -495,8 +495,8 @@ pub struct Image {
     pub mount: Option<u64>,
     /// The slot it was taken for.
     pub slot: Option<Slot>,
-    /// It came after the end, or more came than were asked for, or rows are missing, or it was handed over again. Somebody must look; it never goes
-    /// into a slot by itself. The page says at once that an image for the slot waits, else the slot looks empty and is exposed again.
+    /// It came after the end, or more came than were asked for, or it was handed over again. Somebody must look; it never goes into a slot by
+    /// itself. One with rows missing isn't among them: it goes into its slot, named as incomplete. The page says at once that an image for the slot waits, else the slot looks empty and is exposed again.
     pub is_unassigned: bool,
     /// The user who took it.
     pub user: Option<u64>,
@@ -537,6 +537,13 @@ pub struct Samples {
     pub per_meter: Option<[u32; 2]>,
     /// The size of the source's own picture for display, if it gave one.
     pub display: Option<[u32; 2]>,
+}
+
+impl Samples {
+    /// So many rows never came: 0 of a whole image. None: nobody knows, as the sensor never said how many there are.
+    pub fn missing(&self) -> Option<u32> {
+        self.height.map(|height| height.saturating_sub(self.rows))
+    }
 }
 
 /// A file of an image, as it is given over: each time the same bytes.

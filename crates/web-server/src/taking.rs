@@ -4,7 +4,7 @@
 
 use crate::{
     App, helper_file,
-    helper_hub::ToPage,
+    helper_hub::{Missing, Recorded, ToPage},
     helper_routes::{Around, Files, Meeting},
     helper_start::{NotReady, Order, Ready},
     log,
@@ -118,14 +118,14 @@ impl Taking {
 
 impl Around for Arc<Taking> {
     /// Only for the one who took it, while they are signed in, and as it was ordered. On the number of a document the helper deletes its copy.
-    fn file(&self, image: Image, files: Files, session: String) -> Answer<'_, Result<u64, NotFiled>> {
+    fn file(&self, image: Image, files: Files, session: String) -> Answer<'_, Result<Recorded, NotFiled>> {
         Box::pin(async move {
             let order = image.series.and_then(|series| self.orders().get(&series).cloned());
             let order = order.filter(|(of, _)| *of == session).map(|(_, order)| order);
             let fits = |order: &Order| (image.patient, image.device, image.mount) == (Some(order.patient), order.device, order.mount);
             let order = order.filter(fits).filter(|order| image.slot.is_some() == order.mount.is_some() && !image.is_unassigned);
             let (Some(order), Some(session)) = (order, self.session(&session)) else { return Err(NotFiled::Person) };
-            helper_file::file(&self.app.api, &session, image, files, order).await
+            helper_file::file(&self.app, &session, image, files, order).await
         })
     }
 
@@ -176,8 +176,12 @@ fn name(variant: impl std::fmt::Debug) -> String {
 
 /// What the page is told, and under which name the last of its kind is kept.
 fn shown(what: &ToPage) -> (String, Value) {
-    let image = |image: &helper_protocol::ImageKey, place: &Option<Slot>, state: &str, document: Option<u64>| {
-        let line = json!({ "Is": "Image", "Image": image, "Slot": place.as_ref().map(slot), "State": state, "DocNum": document });
+    let image = |image: &helper_protocol::ImageKey, place: &Option<Slot>, missing: &Missing, state: &str, recorded: Option<Recorded>| {
+        let place = place.as_ref().map(slot);
+        let mut line = json!({ "Is": "Image", "Image": image, "Slot": place, "State": state, "MissingRows": missing });
+        if let Some(Recorded { document, lacks_word }) = recorded {
+            (line["DocNum"], line["LacksWord"]) = (document.into(), lacks_word.into());
+        }
         (format!("image {image}"), line)
     };
     match what {
@@ -185,9 +189,9 @@ fn shown(what: &ToPage) -> (String, Value) {
         ToPage::NotBegun(why) => ("state".into(), json!({ "Is": "NotBegun", "Why": name(why) })),
         // In the place of the last state: a window that opens later hears only this.
         ToPage::Over => ("state".into(), json!({ "Is": "Over" })),
-        ToPage::Arrived(key, place) => image(key, place, "Arrived", None),
-        ToPage::Waits(key, place) => image(key, place, "Waits", None),
-        ToPage::Filed(key, place, document) => image(key, place, "Filed", Some(*document)),
+        ToPage::Arrived(key, place, missing) => image(key, place, missing, "Arrived", None),
+        ToPage::Waits(key, place, missing) => image(key, place, missing, "Waits", None),
+        ToPage::Filed(key, place, missing, recorded) => image(key, place, missing, "Filed", Some(*recorded)),
         ToPage::State(state) => {
             let mut line = json!({
                 "Is": "State",
@@ -380,6 +384,14 @@ mod tests {
         let state = State { series: None, no: 1, take: 3, slot: Some(place), next: vec![place], is: failed, is_test_due: false };
         let (kind, line) = shown(&ToPage::State(state));
         assert_eq!(kind, "state");
+        // Of the image itself too, as the helper goes on.
+        let key = helper_protocol::ImageKey::from_random([5; 16]);
+        let (kind, filed) = shown(&ToPage::Filed(key, Some(place), Some(210), Recorded { document: 9001, lacks_word: true }));
+        assert_eq!(
+            (kind, &filed["State"], &filed["MissingRows"], &filed["DocNum"], &filed["LacksWord"]),
+            (format!("image {key}"), &json!("Filed"), &json!(210), &json!(9001), &json!(true))
+        );
+        assert_eq!(shown(&ToPage::Waits(key, None, None)).1["MissingRows"], Value::Null, "nobody knows");
         assert_eq!(
             line,
             json!({

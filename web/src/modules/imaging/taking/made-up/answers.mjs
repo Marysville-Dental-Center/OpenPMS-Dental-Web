@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A helper that isn't one, for the made-up web server (dev/world.mjs): it goes through a series by itself, as if somebody took an X-ray every few
-// seconds. In slot 2 the image gets lost once on its way, so that one sees what is said then. No sensor is behind it, and the pictures are drawn.
+// seconds. In slot 2 the image gets lost once on its way, and that of slot 3 comes with rows missing, so that one
+// sees what is said then. No sensor is behind it, and the pictures are drawn.
 import { needs, refuse } from "../../../../../dev/world.mjs";
 import { savesOf } from "../../made-up/images.mjs";
 
@@ -36,6 +37,14 @@ export const opened = [
     name: "An X-ray may be held",
     address: "/patients/911/capture",
     steps: [...started, `/may still hold/.test(document.querySelector("[role=alert]")?.textContent)`],
+  },
+  {
+    name: "An X-ray is incomplete",
+    address: "/patients/911/capture",
+    steps: [
+      ...started,
+      `/before the dentist has looked/.test(document.querySelector("main")?.textContent) || (${press("Go on without it")}, false)`,
+    ],
   },
 ];
 
@@ -150,11 +159,20 @@ export function begin(world) {
       state({ State: "Storing" });
       after(pace.Storing, () => {
         count += 1;
-        const one = { Is: "Image", Image: String(count).padStart(32, "0"), Slot: now.slot, State: "Arrived" };
+        const one = {
+          Is: "Image",
+          Image: String(count).padStart(32, "0"),
+          Slot: now.slot,
+          State: "Arrived",
+          MissingRows: now.slot?.Number === 3 ? 210 : 0,
+        };
         now.images.push(one);
         say(one);
         const { of, slot: at } = now;
-        setTimeout(() => now && image(one, { State: "Filed", DocNum: file(of, at) }), pace.filing).unref?.();
+        setTimeout(
+          () => now && image(one, { State: "Filed", DocNum: file(of, at), LacksWord: false }),
+          pace.filing,
+        ).unref?.();
         take();
       });
     });

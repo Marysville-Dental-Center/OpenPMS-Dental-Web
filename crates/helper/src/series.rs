@@ -201,7 +201,7 @@ struct Take {
     /// The source took "disabling is safe" for it.
     is_safe: bool,
     is_stopped: bool,
-    /// Its image came, whole.
+    /// Its image came, also one with rows missing.
     is_used: bool,
     /// What still comes is looked at by a person.
     is_left: bool,
@@ -653,7 +653,7 @@ impl Machine {
             mount: start.and_then(|s| s.mount.as_ref()).map(|m| m.mount),
             // Kept also when a person has to look: it says what the image may be.
             slot: take.as_ref().and_then(|t| t.slot),
-            is_unassigned: !is_its_own || is_incomplete,
+            is_unassigned: !is_its_own,
             user: start.map(|s| s.user),
             provider: start.and_then(|s| s.provider),
             device: start.map(|s| s.device.device),
@@ -666,7 +666,8 @@ impl Machine {
             take.is_coming = false;
         }
         if let Some(take) = take.as_mut().filter(|_| is_its_own) {
-            take.is_used = !is_incomplete;
+            // With rows missing too: it is filed in its slot and named so, and the next slot is the next one's.
+            take.is_used = true;
             take.is_incomplete = is_incomplete;
         }
         self.todo.push(Action::Store(Box::new(image.clone())));
@@ -702,9 +703,9 @@ impl Machine {
         let trouble = if take.is_again {
             let why = if ended.images > 0 { Failure::HandedOver } else { why };
             Some(Trouble { why, code, may_be_exposed: true, may_hold: ended.may_hold })
-        } else if take.is_incomplete {
-            Some(Trouble { why: Failure::Incomplete, code, may_be_exposed: true, may_hold: ended.may_hold })
         } else if take.is_used {
+            // The source may still have the whole one.
+            let why = if take.is_incomplete { Failure::Incomplete } else { why };
             ended.may_hold.then_some(Trouble { why, code, may_be_exposed: true, may_hold: true })
         } else if ended.why == WhyEnded::Stopped && !may_be_exposed {
             None
@@ -718,7 +719,7 @@ impl Machine {
         // more was announced, may still be held, or went wrong: of two exposures the first may be safe, and the second nowhere.
         let is_bad = matches!(ended.why, WhyEnded::TransferFailed | WhyEnded::LayoutUnusable | WhyEnded::SourceGone | WhyEnded::Error);
         let is_one_missing = ended.may_hold || take.is_coming || is_bad;
-        if (!take.is_used && !take.is_incomplete) || is_one_missing {
+        if !take.is_used || is_one_missing {
             take.mark = None;
             match mark {
                 Some(mark) if may_be_exposed || is_one_missing => self.note_becomes(mark, what, code, now),

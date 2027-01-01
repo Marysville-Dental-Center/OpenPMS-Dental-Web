@@ -90,9 +90,16 @@ export type StateLine = {
 );
 
 /** `Waits`: a person must look at it, and its slot isn't empty. */
-export type ImageLine = { Is: "Image"; Image: string; Slot: Slot | null } & (
+export type ImageLine = {
+  Is: "Image";
+  Image: string;
+  Slot: Slot | null;
+  /** So many rows never came: 0 of a whole image. Null: nobody knows. An incomplete one goes into its slot too. */
+  MissingRows: number | null;
+} & (
   | { State: "Arrived" | "Waits" }
-  | { State: "Filed"; DocNum: number }
+  /** LacksWord: it is incomplete, and its description in the chart doesn't say so. */
+  | { State: "Filed"; DocNum: number; LacksWord: boolean }
 );
 
 export type SeriesLine =

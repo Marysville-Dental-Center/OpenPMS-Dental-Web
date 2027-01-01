@@ -95,7 +95,7 @@ export async function readCapturePlan(image: string, options: { signal?: AbortSi
 export async function decideCapture(
   image: string,
   { way, given }: CaptureWay,
-): Promise<{ DocNum: number; PatNum: number } | null> {
+): Promise<{ DocNum: number; PatNum: number; LacksWord: boolean } | null> {
   const answer = await send("POST", at(image, way), given, {}, currentSession()?.CsrfToken);
   return answer.status === 204 ? null : answer.json();
 }

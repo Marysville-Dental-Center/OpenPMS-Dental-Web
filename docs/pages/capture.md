@@ -43,7 +43,13 @@ Single images stand one after the other.
 | Arrow keys | From slot to slot |
 | Leave the page | It asks. Half a minute after the last page that shows the series is gone, the helper ends it |
 
-An image that comes into the chart is heard as a short sound. A slot whose image is on its way, or waits under [Unassigned Captures](unassigned-images.md), isn't empty and can't be taken.
+An image that comes into the chart is heard as a short sound.
+
+**An incomplete image** lies in its slot like the others, and the series goes on ([helper.md](../helper.md#an-incomplete-image)). It is heard as two low tones, and its slot says "Incomplete". Under the words about
+the sensor stands "Do not expose slot 3 again before the dentist has looked at it", with how many rows are missing, as long as it lies there. If its description
+couldn't be made to say "Incomplete image", that stands there too, and where to type it. **Retake** asks first whether the dentist has looked at it.
+
+A slot whose image is on its way, or waits under [Unassigned Captures](unassigned-images.md), isn't empty and can't be taken.
 
 **The words** for each state are those of [helper.md](../helper.md#what-the-person-sees), and stand in `words.ts`. Three rules:
 

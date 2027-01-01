@@ -6,8 +6,8 @@ use crate::{
     App,
     door::{Door, Shared, noted},
     guard, helper_device,
-    helper_file::{self, Chosen, REASSIGNED, To, Unfiled, give, half},
-    helper_hub::Waiting,
+    helper_file::{self, Chosen, Given, REASSIGNED, To, Unfiled, give, half},
+    helper_hub::{Recorded, Waiting},
     helper_start::{Device, MountView, Order, of_device, study},
     log, pictures,
     practice::{self, Zone},
@@ -15,7 +15,7 @@ use crate::{
     sessions::Session,
     utc::utc,
 };
-use api_client::{Failure, Filed, InChart, Recovery};
+use api_client::{Failure, InChart, Recovery};
 use axum::{
     Json, Router,
     extract::{Path, RawQuery, State},
@@ -88,18 +88,13 @@ fn shown(one: &Waiting) -> Value {
         "Width": s.width,
         "Height": whole(image),
         "Bits": s.bits_per_sample,
-        "MissingRows": missing(image),
+        "MissingRows": image.samples.missing(),
     })
 }
 
 /// The rows of the picture, with those that are missing in between.
 fn whole(image: &Image) -> u32 {
     image.samples.gaps.iter().fold(image.samples.rows, |all, [_, missing]| all.saturating_add(*missing))
-}
-
-/// So many rows never came. None: nobody knows, as the sensor never said how many there are.
-fn missing(image: &Image) -> Option<u32> {
-    image.samples.height.map(|height| height.saturating_sub(image.samples.rows))
 }
 
 async fn list(State(door): Shared, headers: HeaderMap) -> Result<Response, Refusal> {
@@ -297,7 +292,7 @@ async fn planned(State(door): Shared, Path(image): Path<String>, headers: Header
 
 /// What became of it, for the helper.
 enum Became {
-    Filed(u64),
+    Filed(Recorded),
     Discarded,
     Waits,
 }
@@ -316,7 +311,7 @@ async fn alone(door: &Arc<Door>, key: ImageKey, work: impl Future<Output = Answe
         let (became, answer) = tokio::spawn(work).await.unwrap_or_else(|_| (Became::Waits, Err(failed())));
         door.point.with(|hub, now| {
             let todo = match became {
-                Became::Filed(document) => hub.filed(key, Ok(document), now),
+                Became::Filed(recorded) => hub.filed(key, Ok(recorded), now),
                 Became::Discarded => hub.discarded(key, now),
                 Became::Waits => hub.given_back(key, now),
             };
@@ -341,7 +336,7 @@ fn words(image: &Image, computer: &str) -> String {
         None if image.mount.is_some() => text += ", for a mount, slot unknown",
         None => {}
     }
-    match missing(image) {
+    match image.samples.missing() {
         Some(0) => {}
         Some(rows) => text += &format!(", {rows} rows are missing"),
         None => text += ", it isn't known whether rows are missing",
@@ -351,12 +346,12 @@ fn words(image: &Image, computer: &str) -> String {
 
 /// Rows are missing, and nobody has said that they know. None: nobody knows, which the page says too.
 fn is_part(image: &Image) -> bool {
-    missing(image) != Some(0) || !image.samples.gaps.is_empty()
+    image.samples.missing() != Some(0) || !image.samples.gaps.is_empty()
 }
 
 fn incomplete(image: &Image) -> Refusal {
     Refusal::new(StatusCode::CONFLICT, "incomplete", "Rows of this image are missing. Look at it, and say that it is to be filed as it is.")
-        .with("MissingRows", missing(image))
+        .with("MissingRows", image.samples.missing())
 }
 
 fn no_category() -> Refusal {
@@ -365,15 +360,16 @@ fn no_category() -> Refusal {
 
 /// Files it, and says it in both directions.
 async fn filed(door: Arc<Door>, session: Arc<Session>, image: Arc<(Image, crate::helper_routes::Files)>, order: Order, chosen: Chosen) -> Answered {
-    match give(&door.app.api, &session, image, order, Some(chosen)).await {
-        Ok((Filed { document, patient }, asked)) if patient == asked => {
-            (Became::Filed(document), Ok(json!({ "DocNum": document, "PatNum": patient })))
+    match give(&door.app, &session, image, order, Some(chosen)).await {
+        Ok(Given { recorded, patient, asked }) if patient == asked => {
+            let said = json!({ "DocNum": recorded.document, "PatNum": patient, "LacksWord": recorded.lacks_word });
+            (Became::Filed(recorded), Ok(said))
         }
         // An answer was lost, or it was moved since. It is in a chart, so it waits no more; but not where this person thinks.
-        Ok((Filed { document, patient }, _)) => {
+        Ok(Given { recorded, patient, .. }) => {
             let refusal =
                 Refusal::new(StatusCode::CONFLICT, "filed_elsewhere", "This image is in the chart of another patient already. Move it there.");
-            (Became::Filed(document), Err(refusal.with("PatNum", Some(patient)).with("DocNum", Some(document))))
+            (Became::Filed(recorded), Err(refusal.with("PatNum", Some(patient)).with("DocNum", Some(recorded.document))))
         }
         // Without its answer it may be in the chart. The helper keeps it, and the same once more finds out.
         Err(Unfiled::Api(failure)) => (Became::Waits, Err(Refusal::of_save(failure))),
@@ -429,8 +425,8 @@ async fn assign(State(door): Shared, Path(image): Path<String>, headers: HeaderM
         study: mount.and_then(|view| study(&view.mount)),
         slots: slots.collect::<HashMap<_, _>>(),
     };
-    let description = if looked.plan.why.is_some() && !matches!(to, To::Slot(_)) { "Recovered" } else { "" };
-    let chosen = Chosen { to, description: description.into(), is_part_enough: asked.as_it_is, recovery: recovery(&image, &computer, None) };
+    let is_recovered = looked.plan.why.is_some() && !matches!(to, To::Slot(_));
+    let chosen = Chosen { to, is_recovered, is_part_enough: asked.as_it_is, recovery: recovery(&image, &computer, None) };
     let shown = door.point.show(image.image).await.ok_or_else(gone)?;
     let answer = alone(&door, image.image, filed(Arc::clone(&door), Arc::clone(&session), shown, order, chosen)).await?;
     Ok(noted(Json(answer), "captures: assign", &session))
@@ -497,7 +493,7 @@ async fn reassign(State(door): Shared, Path(image): Path<String>, headers: Heade
         slots: HashMap::new(),
     };
     let recovery = recovery(&image, &computer, Some(reason));
-    let chosen = Chosen { to: To::Single, description: String::new(), is_part_enough: asked.as_it_is, recovery };
+    let chosen = Chosen { to: To::Single, is_recovered: false, is_part_enough: asked.as_it_is, recovery };
     let shown = door.point.show(image.image).await.ok_or_else(gone)?;
     let answer = alone(&door, image.image, filed(Arc::clone(&door), Arc::clone(&session), shown, order, chosen)).await?;
     Ok(noted(Json(answer), "captures: reassign", &session))

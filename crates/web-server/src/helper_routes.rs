@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! The network around the [`Hub`]: the helpers' connections, their uploads, the clock, and the file with the pairings. It decides nothing.
 
-use crate::helper_hub::{Do, Hub, Limits, Now, ToPage};
+use crate::helper_hub::{Do, Hub, Limits, Now, Recorded, ToPage};
 use crate::helper_pairing::Book;
 use crate::listen::Certified;
 use axum::{
@@ -49,7 +49,7 @@ type Answer<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 /// What the meeting point needs of the rest of the web server.
 pub trait Around: Send + Sync + 'static {
     /// Makes the file and gives it to the API, in the name of this session. The number comes from the API's answer and from nowhere else.
-    fn file(&self, image: Image, files: Files, session: String) -> Answer<'_, Result<u64, NotFiled>>;
+    fn file(&self, image: Image, files: Files, session: String) -> Answer<'_, Result<Recorded, NotFiled>>;
     /// Writes the note into the audit trail. `false`: it isn't in it, or nobody knows.
     fn log(&self, note: Note, session: String) -> Answer<'_, bool>;
     /// For the windows of this session that show this series.

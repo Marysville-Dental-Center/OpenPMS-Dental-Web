@@ -250,7 +250,7 @@ It also ends when the person is signed out. Each event is called `helper`. Who o
 | `NotBegun` | `Why`: `Busy`, `TooLate`, `DiskFull` |
 | `Over` | The series is over: nothing more is exposed. Images of it may still be on their way, and come as `Image`. Only the helper's word makes it so. If the connection goes before the helper has said that the series began, nobody knows whether it did: the page hears `Helper` with `false`, and `Over` or a `State` once the helper is back |
 | `State` | `State`, `Take`, `Slot` and `Next` (`MountItemNum`, `Number`, `Bits`), `IsTestDue`. `State` is `Opening`, `Ready` (with `SaysSo`: only then the page may say "ready"), `Receiving`, `Storing`, `AllTaken`, `EndWaits` (with `WasAsked`), `Stopping` or `Failed` (with `Why`, `Code`, `MayBeExposed`, `MayHold`, `CanAskAgain`). What each means: [helper.md](helper.md#taking-x-rays) |
-| `Image` | `Image`, `Slot`, `State`: `Arrived`, `Filed` (with `DocNum`), or `Waits`: a person must look, and the slot must not look empty |
+| `Image` | `Image`, `Slot`, `MissingRows` (0 of a whole image; `null`: nobody knows), `State`: `Arrived`, `Filed` (with `DocNum`, and `LacksWord`: it is incomplete, and its description couldn't be made to say so), or `Waits`: a person must look, and the slot must not look empty |
 
 **Before a series begins** the web server asks the API, in the name of who is signed in, for the patient, the sensor with its settings, the mount and its category. An image that
 can't be filed afterwards is an exposure too many, so all of it is looked at first:
@@ -269,7 +269,8 @@ can't be filed afterwards is an exposure too many, so all of it is looked at fir
 **Filing.** An image goes into the chart by itself only if it is of a series that this session has begun, for the patient, mount and sensor of that series, and has its slot. Anything else waits for a
 person. The web server makes the file, gives it to the API (`uploadDocumentFile`) and files it with one call (`fileCapture`). Its `CaptureKey` is the key that the helper gave the
 image when it arrived, so an image that is sent again is filed once. When the API can't be asked (no connection, 408, 429, 502 to 504) the same is tried again by itself. If the
-patient was merged into another, it is filed for the one who was kept. Any other refusal needs a person, and the helper keeps its copy.
+patient was merged into another, it is filed for the one who was kept. Any other refusal needs a person, and the helper keeps its copy. One with rows missing goes the same way, and is then
+named incomplete ([helper.md](helper.md#an-incomplete-image)).
 
 **Not built yet:** filing a picture for display beside its original as a pair (until then the sensor isn't asked for one, so nothing is left out unseen), a second exposure for a slot that has an image,
 and the teeth of single images.

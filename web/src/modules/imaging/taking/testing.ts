@@ -21,11 +21,17 @@ export const failed = (Why: string, more: object = {}): StateLine =>
     CanAskAgain: false,
     ...more,
   }) as StateLine;
-export const image = (number: number, State: ImageLine["State"], Image = `image ${number}`): ImageLine =>
+export const image = (
+  number: number,
+  State: ImageLine["State"],
+  Image = `image ${number}`,
+  MissingRows: number | null = 0,
+): ImageLine =>
   ({
     Is: "Image",
     Image,
     Slot: slot(number),
     State,
-    ...(State === "Filed" && { DocNum: 5000 + number }),
+    MissingRows,
+    ...(State === "Filed" && { DocNum: 5000 + number, LacksWord: false }),
   }) as ImageLine;

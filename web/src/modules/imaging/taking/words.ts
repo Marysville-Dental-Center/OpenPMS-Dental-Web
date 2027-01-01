@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the page says at each word of the helper (docs/helper.md, "What the person sees"). Each failure after which an exposure may have been begins
 // with "Do not expose", as the first thing that people do is to repeat it. "Ready" stands here once, for the sensor that says so itself.
-import type { Failure, StateLine } from "../../../api/helper";
+import type { Failure, ImageLine, StateLine } from "../../../api/helper";
 import type { Told } from "./told";
 
 export type Way = "SameImage" | "GoOn" | "EndPart";
@@ -124,11 +124,18 @@ function failed(state: Extract<StateLine, { State: "Failed" }>, { slot, isFilled
       links: ["waiting"],
     });
   if (Why === "Incomplete")
-    return say(key, "The image is incomplete.", {
-      first: `${again} yet.`,
-      more: ["It is kept, and waits under Unassigned Captures. Look at it there: it may do as it is.", without],
-      ways: [on],
-      links: ["waiting"],
+    return say(key, "The image is incomplete, and the sensor's software may still hold the whole one.", {
+      first: never,
+      more: [
+        ...(CanAskAgain
+          ? []
+          : [
+              "Look for it in the sensor's own software on this computer. If it is there, save it there and import it here.",
+            ]),
+        `What came is kept${slot === null ? "" : ` and goes into slot ${slot}`}, so nothing is exposed again by itself.`,
+      ],
+      ways: [...(CanAskAgain ? [ask] : []), { ...goOn, words: "Go on" }],
+      links: CanAskAgain ? [] : ["import"],
     });
   if (MayHold)
     return CanAskAgain
@@ -191,6 +198,25 @@ function inState(state: StateLine, where: Where): Said {
   return say(`${key} ${(state as { State: string }).State}`, "Look at the helper's window on this computer.", {
     first: never,
   });
+}
+
+/** The image is in the chart, and only this is missing there. */
+export const lacksWord =
+  'It is in the chart, but its description doesn\'t say so: type "Incomplete image" there, in Item Info.';
+
+/** Of an image with rows missing, as the Windows app says it. It stays until somebody has done something about it. */
+export function incompleteWords(line: ImageLine): { first: string; words: string } {
+  const { Slot, MissingRows } = line;
+  const many =
+    MissingRows === null
+      ? "nobody knows how many rows are"
+      : MissingRows === 1
+        ? "1 row is"
+        : `${MissingRows} rows are`;
+  return {
+    first: `Do not expose ${Slot ? `slot ${Slot.Number} ` : ""}again before the dentist has looked at it.`,
+    words: `The image is incomplete: ${many} missing.${line.State === "Filed" && line.LacksWord ? ` ${lacksWord}` : ""}`,
+  };
 }
 
 /** What was so when the connection broke, as the past. Never "ready". */

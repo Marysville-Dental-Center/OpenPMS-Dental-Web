@@ -4,9 +4,12 @@
 //! made of the image's own.
 
 use crate::{
+    App,
+    hand::is_listed,
+    helper_hub::Recorded,
     helper_routes::{Files, Shown},
     helper_start::Order,
-    log,
+    helper_stripes, log,
     practice::Zone,
     sessions::{Session, random},
     utc::utc,
@@ -16,7 +19,29 @@ use axum::body::Bytes;
 use helper_protocol::{Image, ImageKey, NotFiled, Role, pipe};
 use pixels::{Display, Format, Local, NotWritten, Place, Source, Written};
 use ring::digest::{SHA256, digest};
-use std::sync::Arc;
+use serde_json::Value;
+use std::{borrow::Cow, sync::Arc};
+
+/// The description of an image whose rows didn't all come, alone or after its own. Translated from the Windows app's RadiographSavePlanner.
+pub const INCOMPLETE: &str = "Incomplete image";
+
+/// Its description, as the Windows app's `GetDescription` has it.
+fn described(own: &str, is_incomplete: bool) -> String {
+    match own.trim() {
+        _ if !is_incomplete => own.to_owned(),
+        "" => INCOMPLETE.to_owned(),
+        own => format!("{own} - {INCOMPLETE}"),
+    }
+}
+
+/// The description of an image that doesn't go where it was taken for. Translated from the Windows app's `GetRecoveredLabel` and `GetSlotLabel`.
+fn recovered(slot: Option<&pixels::Slot>) -> String {
+    match slot.map(|slot| (slot.order, slot.teeth.trim())) {
+        None => "Recovered: slot unknown".into(),
+        Some((order, "")) => format!("Recovered: Slot {order}"),
+        Some((order, teeth)) => format!("Recovered: Slot {order} (teeth {teeth})"),
+    }
+}
 
 /// The kind of a [`Recovery`] for another patient.
 pub const REASSIGNED: &str = "Reassigned";
@@ -32,6 +57,8 @@ struct Ready {
 /// All that is sent for an image.
 #[derive(Debug)]
 struct Made {
+    /// It goes into a slot, and the API takes no description with it: its document is to be named incomplete after that.
+    lacks_word: bool,
     files: Vec<Ready>,
     capture: Capture,
 }
@@ -41,9 +68,9 @@ struct Made {
 pub struct Chosen {
     /// It goes there only if nobody has to guess: a person has looked at it.
     pub to: To,
-    /// For an image without a slot.
-    pub description: String,
-    /// It has fewer rows than it should, and the person knows.
+    /// It doesn't go where it was taken for: its description says so.
+    pub is_recovered: bool,
+    /// Should it have fewer rows than it should, the person knows.
     pub is_part_enough: bool,
     pub recovery: Recovery,
 }
@@ -94,14 +121,17 @@ pub fn half(of: &[u8]) -> String {
     uuid(key)
 }
 
-/// Makes the files. It takes the processor for a moment, so it isn't done beside other work.
-fn make(image: &Image, files: &Files, order: &Order, chosen: Option<&Chosen>, key: &str) -> Result<Made, NotWritten> {
+/// Makes the files. `takes_word`: the API takes a description with an image for a slot. It takes the processor for a moment, so it isn't done beside other work.
+fn make(image: &Image, files: &Files, order: &Order, chosen: Option<&Chosen>, key: &str, takes_word: bool) -> Result<Made, NotWritten> {
     let of = |role: Role| files.iter().find(|(one, _)| *one == role).map(|(_, bytes)| &bytes[..]);
     let mut samples = samples(image);
-    if chosen.is_some_and(|chosen| chosen.is_part_enough) {
-        samples.rows = samples.gaps.iter().fold(samples.rows, |all, [_, missing]| all.saturating_add(*missing));
-        (samples.height, samples.gaps) = (Some(samples.rows), vec![]);
-    }
+    let is_incomplete = image.samples.missing() != Some(0);
+    // By itself too: it goes into its slot and is named incomplete.
+    let came = of(Role::Picture).unwrap_or_default();
+    let bytes = match chosen {
+        Some(chosen) if !chosen.is_part_enough => Cow::Borrowed(came),
+        _ => helper_stripes::filled(&mut samples, came),
+    };
     let source = of(Role::Description).and_then(|text| Source::read(&String::from_utf8_lossy(text))).unwrap_or_default();
     let item = chosen.map_or_else(|| image.slot.map(|slot| slot.item), |chosen| chosen.to.item());
     let slot = item.map(|item| order.slots.get(&item).cloned().ok_or(NotWritten::Place("the slot isn't in the mount")));
@@ -111,7 +141,7 @@ fn make(image: &Image, files: &Files, order: &Order, chosen: Option<&Chosen>, ke
     let place = order.study.zip(slot.clone()).map(|(mount, slot)| Place { mount, slot });
     let capture = pixels::Capture {
         samples: &samples,
-        bytes: of(Role::Picture).unwrap_or_default(),
+        bytes: &bytes,
         turning: order.turning,
         image: *image.image.bytes(),
         series,
@@ -131,6 +161,7 @@ fn make(image: &Image, files: &Files, order: &Order, chosen: Option<&Chosen>, ke
     };
     let mut ready = ready(key, order, file, &taken_at);
     let to = chosen.map(|chosen| chosen.to);
+    let of_slot = slot.clone();
     let place = match (slot, to) {
         (Some(slot), Some(To::Beside(_))) => format!("beside the mount, for slot {}", slot.order),
         (Some(slot), _) => format!("slot {}", slot.order),
@@ -140,14 +171,24 @@ fn make(image: &Image, files: &Files, order: &Order, chosen: Option<&Chosen>, ke
     if let Some(chosen) = chosen.filter(|chosen| chosen.recovery.kind == REASSIGNED) {
         ready.about.reassign = Some(Reassign { received_at: chosen.recovery.received_at.clone() });
     }
+    let is_in_slot = item.is_some() && !matches!(to, Some(To::Beside(_)));
+    let lacks_word = is_in_slot && is_incomplete && !takes_word;
+    let own = match chosen {
+        Some(chosen) if chosen.is_recovered && !is_in_slot => recovered(of_slot.as_ref()),
+        // Of a whole one the API says it by itself.
+        Some(chosen) if is_incomplete && chosen.recovery.kind == REASSIGNED => "Reassigned capture".into(),
+        _ => String::new(),
+    };
+    let description = if lacks_word { String::new() } else { described(&own, is_incomplete) };
     Ok(Made {
+        lacks_word,
         capture: Capture {
             capture_key: key.to_owned(),
             pat_num: order.patient,
             mount_num: order.mount.filter(|_| to != Some(To::Single)),
             mount_item_num: item,
             extra: matches!(to, Some(To::Beside(_))),
-            description: chosen.map(|chosen| chosen.description.clone()).unwrap_or_default(),
+            description,
             images: vec![ready.as_filed.clone()],
             date_created: taken_at,
             prov_num: order.provider,
@@ -259,6 +300,11 @@ fn sentence(image: &Image, order: &Order, source: &Source, place: &str) -> Strin
         parts.push("turned or flipped by the sensor's software".into());
     }
     parts.push(format!("{}-bit", image.samples.bits_per_sample));
+    match image.samples.missing() {
+        Some(0) => {}
+        Some(rows) => parts.push(format!("incomplete ({rows} of {} rows missing)", image.samples.height.unwrap_or_default())),
+        None => parts.push("incomplete (unknown number of rows missing)".into()),
+    }
     parts.push(format!("target {place}"));
     if !image.is_time_sure {
         parts.push("time by that computer's own clock".into());
@@ -275,27 +321,43 @@ pub enum Unfiled {
 }
 
 /// Files it in the name of this session, as it was ordered.
-pub async fn file(api: &Api, session: &Session, image: Image, files: Files, order: Order) -> Result<u64, NotFiled> {
-    give(api, session, Arc::new((image, files)), order, None).await.map(|(filed, _)| filed.document).map_err(|unfiled| match unfiled {
+pub async fn file(app: &App, session: &Session, image: Image, files: Files, order: Order) -> Result<Recorded, NotFiled> {
+    give(app, session, Arc::new((image, files)), order, None).await.map(|given| given.recorded).map_err(|unfiled| match unfiled {
         Unfiled::NotWritten(_) => NotFiled::Person,
         Unfiled::Api(failure) => why(&failure),
     })
 }
 
-/// Files it in the name of this session, as it was ordered or as a person has chosen. The second number is that of the patient it was filed for: another than
-/// the order's, if that one was merged. If the document is of a third one, it was filed before.
-pub async fn give(api: &Api, session: &Session, shown: Shown, mut order: Order, chosen: Option<Chosen>) -> Result<(Filed, u64), Unfiled> {
+/// Where an image is now.
+pub struct Given {
+    pub recorded: Recorded,
+    /// Whose chart it is in.
+    pub patient: u64,
+    /// For whom it was filed: another than the order's patient, if that one was merged. Is it in a third one's chart, it was filed before.
+    pub asked: u64,
+}
+
+/// Files it in the name of this session, as it was ordered or as a person has chosen.
+pub async fn give(app: &App, session: &Session, shown: Shown, mut order: Order, chosen: Option<Chosen>) -> Result<Given, Unfiled> {
+    let api = &app.api;
+    // Of a whole one nothing is to be said.
+    let takes_word = shown.0.samples.missing() != Some(0) && takes_word(api, session).await.map_err(Unfiled::Api)?;
     let chosen = Arc::new(chosen);
     let (mut is_first, mut again) = (true, 0);
     loop {
         let (shown, for_this, chosen_now) = (Arc::clone(&shown), order.clone(), Arc::clone(&chosen));
-        let made = tokio::task::spawn_blocking(move || make(&shown.0, &shown.1, &for_this, (*chosen_now).as_ref(), &key(shown.0.image, again)));
+        let made =
+            tokio::task::spawn_blocking(move || make(&shown.0, &shown.1, &for_this, (*chosen_now).as_ref(), &key(shown.0.image, again), takes_word));
         let made = made.await.unwrap_or(Err(NotWritten::Failed)).map_err(|not_written| {
             log::note("helper", &format!("no file is made of an image: {not_written}"));
             Unfiled::NotWritten(not_written)
         })?;
         let failure = match send(api, session, &made).await {
-            Ok(filed) => return Ok((filed, order.patient)),
+            Ok(filed) => {
+                let Filed { document, patient } = filed;
+                let lacks_word = made.lacks_word && patient == order.patient && !name_incomplete(api, session, document).await;
+                return Ok(Given { recorded: Recorded { document, lacks_word }, patient, asked: order.patient });
+            }
             Err(failure) => failure,
         };
         log::note("helper", &format!("an image isn't filed: {failure}"));
@@ -307,6 +369,31 @@ pub async fn give(api: &Api, session: &Session, shown: Shown, mut order: Order, 
             None => return Err(Unfiled::Api(failure)),
         }
     }
+}
+
+/// Whether the API takes a description with an image for a slot. It does from the version that serves `listSpeechRecordings`; one before it refuses the image.
+async fn takes_word(api: &Api, session: &Session) -> Result<bool, Failure> {
+    match session.ask(api, |token| async move { api.get_by_itself::<Value>(&token, "/capabilities").await }).await {
+        Ok(said) => Ok(is_listed(&said, "Operations", "listSpeechRecordings")),
+        // Tried again later, as the filing would be: what goes under one key must be the same each time.
+        Err(failure) if why(&failure) == NotFiled::Later => Err(failure),
+        Err(_) => Ok(false),
+    }
+}
+
+/// Gives the document its description, and says whether it has one now. Nothing is written over what stands there. The image is in the chart either way, so
+/// this never holds it up: the audit trail says that rows are missing, and the page that the chart doesn't.
+async fn name_incomplete(api: &Api, session: &Session, document: u64) -> bool {
+    // After a lost answer once more: it reads first, and finds what it has written.
+    for _ in 0..2 {
+        let done = session.ask(api, |token| async move { api.describe_document(&token, document, INCOMPLETE).await }).await;
+        let Err(failure) = done else { return true };
+        log::note("helper", &format!("an incomplete image isn't named so: {failure}"));
+        if why(&failure) != NotFiled::Later {
+            break;
+        }
+    }
+    false
 }
 
 async fn send(api: &Api, session: &Session, made: &Made) -> Result<Filed, Failure> {
@@ -331,12 +418,12 @@ async fn send(api: &Api, session: &Session, made: &Made) -> Result<Filed, Failur
     answer
 }
 
-/// Whether it is tried again by itself. When in doubt a person looks; the helper keeps the image either way.
+/// Whether it is tried again by itself. 412: only its description was changed by somebody in that moment. When in doubt a person looks; the helper keeps the image either way.
 fn why(failure: &Failure) -> NotFiled {
     match failure {
         // Perhaps it was filed. Sent again it is answered with the same document.
         Failure::Unreachable | Failure::Broken | Failure::TimedOut => NotFiled::Later,
-        Failure::Refused(problem) if matches!(problem.status, 408 | 429 | 502..=504) || problem.code == "record_busy" => NotFiled::Later,
+        Failure::Refused(problem) if matches!(problem.status, 408 | 412 | 429 | 502..=504) || problem.code == "record_busy" => NotFiled::Later,
         Failure::Refused(_) | Failure::Unreadable => NotFiled::Person,
     }
 }

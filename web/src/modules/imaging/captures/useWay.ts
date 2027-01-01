@@ -6,6 +6,7 @@ import { planIn } from "../../../api/captures";
 import { ask } from "../../../api/client";
 import { useTell } from "../../../app/notice";
 import { nameOf } from "../../../app/patient";
+import { lacksWord } from "../taking/words";
 import { useDecisions } from "./deciding";
 import { refusalWords, wayWords } from "./words";
 
@@ -59,7 +60,9 @@ export function useWay(capture: Capture): (sent: CaptureWay, name: string) => Pr
           const isKept = outcome.PatNum !== asked;
           const whose = isKept ? await nameFor(outcome.PatNum) : name;
           const merged = isKept ? `${name} was merged into another chart. ` : "";
-          tell({ kind: "done", text: `${merged}The image is in the chart of ${whose}.` });
+          const text = `${merged}The image is in the chart of ${whose}.`;
+          if (outcome.LacksWord) tell({ kind: "warning", text: `${text} It is incomplete. ${lacksWord}` });
+          else tell({ kind: "done", text });
           return { isOver: true };
         }
         case "Discarded":

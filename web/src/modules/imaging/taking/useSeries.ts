@@ -4,7 +4,8 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
 import { type Order, openSeries, order } from "../../../api/helper";
 import { became } from "./order";
-import { type Heard, hear, isJustFiled, nothingTold, type Told } from "./told";
+import type { Sound } from "./sound";
+import { type Heard, hear, nothingTold, soundOf, type Told } from "./told";
 
 /** So long a button rests after it was pressed: a second click that comes by itself must not be a second order. End twice means more than once. */
 const REST = 1_500;
@@ -25,14 +26,21 @@ export interface Series {
   forget: () => void;
 }
 
-export function useSeries(series: string, onFiled: (slot: number | null) => void): Series {
+export function useSeries(series: string, onSound: (which: Sound) => void): Series {
   const [told, dispatch] = useReducer(hear, nothingTold);
   const [isResting, setResting] = useState(false);
   const [waiting, setWaiting] = useState<Extract<Order, { does: "target" }> | null>(null);
   const [trouble, setTrouble] = useState<Series["trouble"]>(null);
-  const last = useRef({ told, onFiled });
-  last.current.onFiled = onFiled;
+  const last = useRef({ told, onSound });
+  last.current.onSound = onSound;
   const isUnderWay = useRef(false);
+  const isHere = useRef(true);
+  useEffect(() => {
+    isHere.current = true;
+    return () => {
+      isHere.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     last.current.told = nothingTold;
@@ -40,8 +48,8 @@ export function useSeries(series: string, onFiled: (slot: number | null) => void
       const before = last.current.told;
       last.current.told = hear(before, heard);
       dispatch(heard);
-      if (isJustFiled(before, heard) && heard.is === "line" && heard.line.Is === "Image")
-        last.current.onFiled(heard.line.Slot?.MountItemNum ?? null);
+      const which = soundOf(before, heard);
+      if (which) last.current.onSound(which);
     };
     return openSeries(series, {
       opened: () => take({ is: "opened" }),
@@ -90,7 +98,7 @@ export function useSeries(series: string, onFiled: (slot: number | null) => void
       } finally {
         void rested.then(() => {
           isUnderWay.current = false;
-          setResting(false);
+          if (isHere.current) setResting(false);
         });
       }
     },

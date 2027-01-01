@@ -255,7 +255,7 @@ computer as a signed-in person: whatever the helper can open, such a program can
 ## Images that couldn't be filed
 
 An image goes into the chart by itself only as long as the person who started the series is signed in at this computer. The API asks for that. And only if it is
-what was ordered: the web server compares patient, mount and user with the series it has started itself, and sees whether all rows are there. Otherwise it waits under
+what was ordered: the web server compares patient, mount and user with the series it has started itself. Otherwise it waits under
 **Unassigned captures**, on the Imaging page and as a count at the sign-in page of that computer.
 
 | Case | What happens |
@@ -277,6 +277,20 @@ what was ordered: the web server compares patient, mount and user with the serie
 
 It keeps its key when it is filed, so an answer that got lost doesn't make two documents: the API answers with the one that is there. The list shows the
 images of all helpers that are connected, and says which computers aren't. After 7 days the count turns into a warning for the office manager.
+
+### An incomplete image
+
+An exposure was made for it, and it may do as it is. So it goes the way of every other image, as in the Windows app since version 1.0.4:
+
+- **Into the slot it was taken for**, and the next image into the next slot. By itself only for who began the series, as above.
+- Its description is "Incomplete image"; after another one, such as "Recovered: Slot 3 - Incomplete image". The line in the audit trail says how many rows are missing: "incomplete (210 of 1300 rows missing)".
+- In the picture **slanted stripes** stand where rows are missing: in the gaps, and below as far as the sensor had announced. Nothing in an X-ray looks like them, where black could be taken for a part of it.
+- The page says that nobody exposes the slot again before the dentist has looked at it, and asks before a **Retake**.
+- The API takes the description together with the image, in one save, from the version on whose `getCapabilities` lists speech recordings. To one before it the web server gives it right after the filing (`updateDocument`), and writes
+  over none that is there. If that fails, the image is filed all the same and the series goes on. The page says that the chart lacks the words, and nobody is asked to expose again for that.
+
+If its slot can't be given any more (the mount is gone, somebody has filled it), it waits under Unassigned captures like any other, and the page says both. There a person must say that it is
+wanted as it is.
 
 ## What the person sees
 
@@ -302,7 +316,8 @@ log.
 | Not stored | "**Do not expose.** The image couldn't be saved", **Try again**. **Give it up** stands only in the helper's own window, as the image is then gone; the page says so |
 | The sensor's software doesn't answer | "**Do not expose.** The sensor's software doesn't answer", said again every 30 seconds, and **End it; an image it holds may be lost** |
 | An image came after a stop, or one more than asked for | "An image for slot 3 waits", at once and on the slot itself: it isn't in the slot, and the slot isn't empty either |
-| Rows are missing, or the image came over the pipe damaged | "**Do not expose again yet**. The image is incomplete". It is kept |
+| Rows are missing, or the image came over the pipe damaged | It is filed [in its slot](#an-incomplete-image), with another sound, and the series goes on. Beside what the sensor does: "**Do not expose slot 3 again before the dentist has looked at it.** The image is incomplete: 210 rows are missing" |
+| The same, and the sensor's software may still hold the whole image | "**Do not expose.** The image is incomplete, and the sensor's software may still hold the whole one", with **Ask for the image again** if it can hand it over, and **Go on** |
 | The sensor is unplugged or offline while it is waited for, if the source reports it | "The sensor isn't there", until the source says anything else: some never say that it is back |
 | The sensor handed earlier images over again, after **Ask for the image again** | "**Do not expose again yet.** The sensor's software has handed earlier images over again", with the way to the unassigned ones and **Go on without it** |
 | No connection, in the page | "No connection", and what was heard last as the past, never as "ready". A "do not expose" stays. Nothing can be pressed until the helper has said anew how things stand |
@@ -372,7 +387,7 @@ proof of most of them, above all of stops, refusals and 32 bit.
 | The description of **each** image is read, and the image is taken as it says | One image of a series may be different |
 | More than 8 bits, and packed, compressed or with several samples in a point: end the transfer, say that it can't be read, take 8 bits from then on. Never guess | |
 | Each piece is checked against the memory it is written to; rows may be padded, pieces may be tiles. Width, height and bytes have limits before memory is taken | What a source says about a size isn't proof |
-| **Rows are counted.** An image is complete only if as many came as were announced, before it or, if the source didn't know then, after its last piece. Each piece is checked by its own length, also a short last one. If some are missing in the middle, their place stays, filled with 0, and the gap is said: closed up, the picture below would be moved. Anything else is incomplete: it is kept and shown as such, and never fills a slot by itself | Filled up with black it would look like a good one |
+| **Rows are counted.** An image is complete only if as many came as were announced, before it or, if the source didn't know then, after its last piece. Each piece is checked by its own length, also a short last one. If some are missing in the middle, their place stays, filled with 0, and the gap is said: closed up, the picture below would be moved. Anything else is incomplete: it is kept, and [named so](#an-incomplete-image) wherever it goes | Filled up with black it would look like a good one |
 | A native image lies from the bottom up, with a table of grays. The sensor part turns its rows to run from the top, takes a table from white to black as "the highest is black", and looks any other table up. So "as the source gave it" holds for a native image after that, and for memory transfer as it is | Everybody behind it then knows one layout |
 | Before a handle is read, Windows is asked how much of it is readable | The manager's memory doesn't tell |
 | The extra information and the picture for display are read before "got it". If that picture is unusable, the X-ray is kept without it | Afterwards it is gone |

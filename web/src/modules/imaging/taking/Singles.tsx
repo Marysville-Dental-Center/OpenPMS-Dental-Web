@@ -4,6 +4,7 @@ import type { ImageLine } from "../../../api/helper";
 import { onPicture } from "../../../ui/image-viewer/onPicture";
 import { Picture, useSingle } from "./Large";
 import styles from "./Taking.module.css";
+import { isPart } from "./told";
 
 export function Singles({ patNum, images }: { patNum: number; images: readonly ImageLine[] }) {
   return (
@@ -29,7 +30,10 @@ function One({ patNum, line, number }: { patNum: number; line: ImageLine; number
     <>
       <span className={styles.order}>{number}</span>
       {image ? (
-        <Picture image={image} label={`Image ${number}`} longest={640} />
+        <>
+          <Picture image={image} label={`Image ${number}`} longest={640} />
+          {isPart(line) && <span className={styles.tag}>Incomplete</span>}
+        </>
       ) : (
         <span className={styles.tag}>{line.State === "Waits" ? "It waits for a person" : "Filing"}</span>
       )}

@@ -84,7 +84,7 @@ fn one_less(count: &AtomicUsize) -> bool {
 }
 
 impl Around for Made {
-    fn file(&self, image: Image, files: Files, session: String) -> Answer<'_, Result<u64, NotFiled>> {
+    fn file(&self, image: Image, files: Files, session: String) -> Answer<'_, Result<Recorded, NotFiled>> {
         Box::pin(async move {
             assert!(!one_less(&self.panics), "as a fault in the code would");
             if one_less(&self.away) {
@@ -100,7 +100,7 @@ impl Around for Made {
                 place as u64 + 100
             };
             let _ = self.answers.subscribe().wait_for(|answers| *answers).await;
-            Ok(number)
+            Ok(number.into())
         })
     }
     fn log(&self, note: Note, session: String) -> Answer<'_, bool> {
@@ -373,7 +373,7 @@ async fn from_the_code_to_the_filed_image() {
         let [(filed, files, session)] = &filed[..] else { panic!("one image") };
         assert!((*filed, &files[..], session.as_str()) == (image.image, &[(Role::Picture, samples)][..], "s"), "the same bytes");
     }
-    world.until(|w| w.told().contains(&ToPage::Filed(image.image, None, 100))).await;
+    world.until(|w| w.told().contains(&ToPage::Filed(image.image, None, Some(0), 100.into()))).await;
     assert!(world.meeting.inside().files.is_empty());
 
     let note = NoteKey::from_random([1; 16]);
@@ -495,7 +495,7 @@ async fn a_cut_between_the_upload_and_the_apis_answer_files_it_once() {
     // The API's answer comes while there is nobody to tell it to.
     world.until(|w| w.meeting.inside().out.is_empty()).await;
     world.made.answers.send_replace(true);
-    world.until(|w| w.told().contains(&ToPage::Filed(image.image, None, 100))).await;
+    world.until(|w| w.told().contains(&ToPage::Filed(image.image, None, Some(0), 100.into()))).await;
     world.line.send_replace(Line::Whole);
     helper.up().await;
     helper.say(FromHelper::Waiting { images: vec![image.clone()], notes: vec![], more: false }).await;

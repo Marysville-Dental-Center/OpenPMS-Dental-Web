@@ -86,8 +86,9 @@ struct World {
     /// What happens now is a person's doing, or Windows'.
     is_wished: bool,
     is_kind: bool,
-    /// How often what was tried: takes after a failure, images asked for again, sources left enabled, parts ended by a person, power cuts.
-    seen: [u32; 5],
+    /// How often what was tried: takes after a failure, images asked for again, sources left enabled, parts ended by a person, power cuts,
+    /// images with rows missing in their slot.
+    seen: [u32; 6],
 }
 
 impl World {
@@ -115,7 +116,7 @@ impl World {
             has_looked: true,
             is_wished: false,
             is_kind: false,
-            seen: [0; 5],
+            seen: [0; 6],
         }
     }
 
@@ -227,7 +228,8 @@ impl World {
                 if !image.is_unassigned {
                     // It may come twice, when the first writing failed.
                     assert_eq!(*self.filled.entry(image.take).or_insert(image.image), image.image, "one image for a take");
-                    assert_eq!(image.samples.height, Some(image.samples.rows), "only a whole one");
+                    // Also with rows missing it has its slot, which then is taken as any other's.
+                    self.seen[5] += u32::from(image.samples.missing() != Some(0));
                     // Ordered once more already, before its image came.
                     let is_next = |slot: &Slot| self.machine.run.as_ref().is_some_and(|r| r.next.contains(slot));
                     self.taken.extend(image.slot.filter(|slot| !is_next(slot)).map(|slot| slot.number));
@@ -470,7 +472,7 @@ impl World {
 
 #[test]
 fn no_order_of_events_loses_an_image_or_gives_it_to_another() {
-    let (mut images, mut released, mut lost, mut seen) = (0, 0, 0, [0; 5]);
+    let (mut images, mut released, mut lost, mut seen) = (0, 0, 0, [0; 6]);
     let seeds = std::env::var("HELPER_ORDERS").ok().and_then(|n| n.parse().ok()).unwrap_or(4000);
     for seed in 0..seeds {
         let _named = Seed(seed);
