@@ -28,3 +28,5 @@ export function move(AptNum: number, body: object, etag: string | null): Result;
 export function resize(AptNum: number, body: object, etag: string | null): Result;
 export function saveWhole(body: object, patients: readonly object[], etag: string | null): object | undefined;
 export function isNow(AptNum: number, etag: string | null): boolean;
+export const lists: { Operatories: { OperatoryNum: number; ClinicNum: number | null }[]; Clinics?: object[] };
+export function saveBlockout(number: number | null, fields: object): { ScheduleNum: number } | null;

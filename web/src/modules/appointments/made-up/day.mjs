@@ -515,6 +515,23 @@ export function dropBlockouts(day, isGone) {
     blockouts.get(day).filter((one) => !isGone(one)),
   );
 }
+/** Off one operatory, off those of a clinic (0: headquarters'), or the whole day's. One that is left in none is gone. */
+export function clearBlockouts(day, { OperatoryNum, ClinicNum }) {
+  blocksOf(day);
+  const isCleared = (number) =>
+    OperatoryNum
+      ? number === OperatoryNum
+      : ClinicNum === undefined ||
+        ClinicNum === null ||
+        (lists.Operatories.find((one) => one.OperatoryNum === number)?.ClinicNum ?? 0) === ClinicNum;
+  blockouts.set(
+    day,
+    blockouts
+      .get(day)
+      .map((one) => ({ ...one, OperatoryNums: one.OperatoryNums.filter((number) => !isCleared(number)) }))
+      .filter((one) => one.OperatoryNums.length > 0),
+  );
+}
 export function copyBlockouts({ DateStart, DateTo, ReplaceExisting }) {
   blocksOf(DateStart);
   blocksOf(DateTo);

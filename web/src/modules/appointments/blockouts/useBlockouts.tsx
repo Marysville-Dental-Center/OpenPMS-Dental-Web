@@ -22,6 +22,8 @@ import { CopyPanel } from "./CopyPanel";
 import {
   type Action,
   blockoutsAt,
+  clinicName,
+  clinicsOf,
   hourFrom,
   isNeverCopied,
   keep,
@@ -68,8 +70,8 @@ export function useClearing() {
   const outside = "This may include blockouts not shown in the current appointment view.";
   return {
     ofDay: (day: Day) => clear("Clear all blockouts for day?", `${longDate(day)}. ${outside}`, { SchedDate: day }),
-    ofClinic: (day: Day, ClinicNum: number) =>
-      clear("Clear all blockouts for day for this clinic?", `${longDate(day)}. ${outside}`, {
+    ofClinic: (day: Day, ClinicNum: number, name: string) =>
+      clear(`Clear all blockouts for day for clinic: ${name}?`, `${longDate(day)}. ${outside}`, {
         SchedDate: day,
         ClinicNum,
       }),
@@ -251,14 +253,14 @@ export function useBlockouts({ blocks, lists: given, view, notShown }: Blockouts
     ...whyNone("add", missing),
     onSelect: () => void open(<CopyPanel view={view} clearing={clearing} />, { name: "blockouts copy" }),
   };
-  const clearEntry = (day: Day, ClinicNum: number | null): MenuEntry => ({
-    text: `Clear All Blockouts for Day${hasClinics ? ", Clinic only" : ""}`,
-    ...whyNone("delete", missing),
-    ...(hasClinics && {
-      note: more?.Clinics.find((one) => one.ClinicNum === ClinicNum)?.Abbr ?? "Headquarters",
-    }),
-    onSelect: () => void (hasClinics ? clearing.ofClinic(day, ClinicNum ?? 0) : clearing.ofDay(day)),
-  });
+  const clearEntry = (day: Day, ClinicNum: number): MenuEntry => {
+    const text = `Clear All Blockouts for Day${hasClinics ? ", Clinic only" : ""}`;
+    const right = whyNone("delete", missing);
+    if (!hasClinics) return { text, ...right, onSelect: () => void clearing.ofDay(day) };
+    if (!more) return { text, why: "The clinics are still being read.", onSelect: () => {} };
+    const name = clinicName(ClinicNum, more);
+    return { text, note: name, ...right, onSelect: () => void clearing.ofClinic(day, ClinicNum, name) };
+  };
 
   const menuAt = (spot: Spot): MenuEntries => {
     const all = blockoutsAt(blocks, spot);
@@ -288,7 +290,7 @@ export function useBlockouts({ blocks, lists: given, view, notShown }: Blockouts
       { text: "Add Blockout", note: `${timeText(start)}, ${op}`, ...adding, onSelect: () => add(spot) },
       copyEntry,
       "line",
-      clearEntry(spot.day, lists.Operatories.find((each) => each.OperatoryNum === spot.operatory)?.ClinicNum ?? null),
+      clearEntry(spot.day, lists.Operatories.find((each) => each.OperatoryNum === spot.operatory)?.ClinicNum ?? 0),
       {
         text: "Clear All Blockouts for Day, Op only",
         note: op,
@@ -326,7 +328,7 @@ export function useBlockouts({ blocks, lists: given, view, notShown }: Blockouts
         onSelect: () => edit(one),
       })),
       ...(ofDay.length > 0 ? (["line"] as const) : []),
-      clearEntry(day, first?.ClinicNum ?? null),
+      ...(hasClinics ? clinicsOf(operatories) : [0]).map((ClinicNum) => clearEntry(day, ClinicNum)),
       typesEntry,
     ];
   };

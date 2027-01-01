@@ -189,7 +189,7 @@ date. For a family, whoever is left out is named with the reason: restricted, re
 | Cut, copy, paste | Paste at the time clicked; not past midnight. A type marked "don't copy" can't be cut or copied | `ControlAppt:2693–2737`, `BlockoutPerms` |
 | Overlap | Refused; with `ReplaceExistingBlockout` and a type that blocks, asks to delete those in the way, which needs the right to delete each | `FormScheduleBlockEdit:181–193`, `ControlAppt.Blockouts:55–62` |
 | It would newly cover appointments, or leave out some that belong in it | Asks, with how many and when | `BlockoutMove:149–184` |
-| Clear for the day | All, one operatory, or one clinic. Says that it may take some that this view doesn't show, and how many stayed because of a missing right | `ControlAppt:2497`, `FormBlockoutCutCopyPaste:58–94` |
+| Clear for the day | One operatory, or one clinic, which the question names; all of them only in a practice without clinics. Says that it may take some that this view doesn't show, and how many stayed because of a missing right | `ControlAppt:2497`, `FormBlockoutCutCopyPaste:58–94` |
 | Copy a day or a week | The week from Monday, with or without the weekend; paste once or repeat; replace or not; not onto itself; weekends only when ticked. Only the operatories of this view | `FormBlockoutCutCopyPaste:132–230` |
 | Edit Blockout Types | Leads to the setup; `DefEdit` | `ControlAppt:412–514` |
 

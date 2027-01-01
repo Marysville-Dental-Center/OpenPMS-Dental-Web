@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The blockouts of a day or a week, copied to other days (FormBlockoutCutCopyPaste.cs). It stands beside the book while one goes to the day.
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { wordsFor } from "../../../app/form";
+import { isPrefOn, useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
@@ -13,9 +14,11 @@ import { Button } from "../../../ui/Button";
 import { dayWords, shortDate, useToday, weekday } from "../../../ui/dates";
 import { CheckField, TextField } from "../../../ui/Field";
 import { Panel, Section } from "../../../ui/Panel";
+import { bookLists } from "../book/answers";
+import { viewFor } from "../book/view";
 import { screensOf } from "../saved";
 import styles from "./Blockouts.module.css";
-import { keep, lastDay, mondayOf, useCopied, weekFrom, whyNone, whyNotPaste } from "./rules";
+import { clinicName, clinicsOf, keep, lastDay, mondayOf, useCopied, weekFrom, whyNone, whyNotPaste } from "./rules";
 import type { Clearing } from "./useBlockouts";
 
 const most = 1250;
@@ -28,6 +31,7 @@ export function CopyPanel({ view: first, clearing }: { view: number; clearing: C
   const [address] = useAddress();
   const { close } = useSidePanel();
   const { missing } = useRights();
+  const { lists } = useLists(...bookLists, "Clinics");
   const copying = useSave("copyBlockouts");
   const day = isDay(address.date) ? address.date : today;
   const view = /^\d+$/.test(address.view ?? "") ? Number(address.view) : first;
@@ -44,6 +48,19 @@ export function CopyPanel({ view: first, clearing }: { view: number; clearing: C
   const adding = whyNone("add", missing);
   const replacing = whyNone("delete", missing);
   const mayReplace = !replacing.needs && !replacing.why;
+
+  /** Whose day is cleared: of each clinic that the view shows, or of the practice without clinics. */
+  const clinics = useMemo(
+    () =>
+      !lists || isPrefOn(lists.Prefs, "EasyNoClinics")
+        ? null
+        : clinicsOf(viewFor(view, lists, [], true).operatories).map((ClinicNum) => ({
+            ClinicNum,
+            name: clinicName(ClinicNum, lists),
+          })),
+    [lists, view],
+  );
+  const mayClear = lists ? whyNone("delete", missing) : { why: "The clinics are still being read." };
 
   const copy = (next: { from: string; to: string }) => {
     keep({ days: { ...next, view } });
@@ -146,9 +163,17 @@ export function CopyPanel({ view: first, clearing }: { view: number; clearing: C
       <Section title="Clear">
         <p className={styles.quiet}>This may take blockouts that this view does not show. It asks first.</p>
         <div className={styles.row}>
-          <Button onPress={() => void clearing.ofDay(day)} {...whyNone("delete", missing)}>
-            Clear Day
-          </Button>
+          {clinics ? (
+            clinics.map(({ ClinicNum, name }) => (
+              <Button key={ClinicNum} onPress={() => void clearing.ofClinic(day, ClinicNum, name)} {...mayClear}>
+                {`Clear Day, ${name}`}
+              </Button>
+            ))
+          ) : (
+            <Button onPress={() => void clearing.ofDay(day)} {...mayClear}>
+              Clear Day
+            </Button>
+          )}
         </div>
       </Section>
     </Panel>

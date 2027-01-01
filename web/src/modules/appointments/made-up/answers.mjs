@@ -276,9 +276,9 @@ export function begin({ patients, change, screen }) {
       return { ...one, ...ofDay(one.SchedDate, request) };
     },
     "POST /schedules/{}/LogBlockoutCopied": () => undefined,
-    "POST /schedules/ClearBlockouts": ({ session, body: { SchedDate, OperatoryNum }, request }) => {
+    "POST /schedules/ClearBlockouts": ({ session, body: { SchedDate, ...where }, request }) => {
       needs(session, "BlockoutDelete");
-      book.dropBlockouts(SchedDate, (one) => !OperatoryNum || one.OperatoryNums.includes(OperatoryNum));
+      book.clearBlockouts(SchedDate, where);
       return { CountCleared: 1, CountSkipped: 0, ...ofDay(SchedDate, request) };
     },
     "POST /schedules/CopyBlockouts": ({ session, body, request }) => {

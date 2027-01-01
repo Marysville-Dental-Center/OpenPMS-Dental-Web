@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Frame } from "../../../app/Frame";
 import type { Rights } from "../../../app/rights";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import * as made from "../made-up/day.mjs";
 import { Practice, Stream, settle } from "../testing";
 import { hourFrom, keep, lastDay, timeOf, weekFrom, whyNone, whyNot, whyNotPaste } from "./rules";
 
@@ -165,6 +166,87 @@ test("without the mouse: every blockout of the day, and a day copied to another"
     DateEnd: "2027-06-04",
     Repeat: 1,
   });
+  await settle();
+});
+
+/** North has the first two operatories, South the next three, and the last one is headquarters'. Each has a blockout of its own on the day. */
+const withClinics = (day: string) => {
+  made.lists.Clinics = ["North", "South"].map((Abbr, at) => ({
+    ClinicNum: at + 1,
+    Abbr,
+    Description: Abbr,
+    ItemOrder: at,
+    IsHidden: false,
+  }));
+  for (const one of made.lists.Operatories) one.ClinicNum = one.OperatoryNum < 3 ? 1 : one.OperatoryNum < 6 ? 2 : null;
+  for (const [Note, OperatoryNum] of [
+    ["of North", 1],
+    ["of South", 3],
+    ["of headquarters", 6],
+  ] as const)
+    made.saveBlockout(null, {
+      SchedDate: day,
+      BlockoutType: 452,
+      StartTime: "10:00:00",
+      StopTime: "11:00:00",
+      OperatoryNums: [OperatoryNum],
+      Note,
+    });
+};
+afterEach(() => {
+  delete made.lists.Clinics;
+  for (const one of made.lists.Operatories) one.ClinicNum = null;
+});
+/** Whose blockouts the book shows. */
+const left = () => {
+  const text = [...document.querySelectorAll("[data-blockout]")].map((one) => one.textContent ?? "").join(" ");
+  return ["of North", "of South", "of headquarters"].filter((one) => text.includes(one));
+};
+const openCopyPanel = async () => {
+  fireEvent.click(screen.getByRole("button", { name: "More for the appointment book" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Blockouts/ }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Blockout Cut-Copy-Paste/ }));
+  return await panelOf("Blockout Cut-Copy-Paste");
+};
+
+test("Clear Day takes the blockouts of one clinic, which the question names, and leaves those of the others", async () => {
+  practice.set({ EasyNoClinics: "0" });
+  withClinics("2027-06-09");
+  await start("2027-06-09");
+  const panel = await openCopyPanel();
+  await waitFor(() => expect(left()).toEqual(["of North", "of South", "of headquarters"]));
+  const clear = async (name: string) => {
+    fireEvent.click(await within(panel).findByRole("button", { name: `Clear Day, ${name}` }));
+    const question = await screen.findByRole("dialog");
+    expect(question.textContent).toContain(`Clear all blockouts for day for clinic: ${name}?`);
+    expect(question.textContent).toContain("This may include blockouts not shown in the current appointment view.");
+    fireEvent.click(within(question).getByRole("button", { name: "Clear" }));
+  };
+  await clear("South");
+  await waitFor(() => expect(left()).toEqual(["of North", "of headquarters"]));
+  await clear("Headquarters");
+  await waitFor(() => expect(left()).toEqual(["of North"]));
+  expect(practice.saves("/ClearBlockouts").map((one) => one.body)).toEqual([
+    { SchedDate: "2027-06-09", ClinicNum: 2 },
+    { SchedDate: "2027-06-09", ClinicNum: 0 },
+  ]);
+  await settle();
+});
+
+test("Clear Day takes the whole day where clinics are turned off", async () => {
+  practice.set({ EasyNoClinics: "1" });
+  withClinics("2027-06-10");
+  await start("2027-06-10");
+  const panel = await openCopyPanel();
+  const clear = within(panel).getByRole("button", { name: /^Clear Day/ });
+  await waitFor(() => expect(clear.getAttribute("aria-disabled")).toBeNull());
+  await waitFor(() => expect(left()).toHaveLength(3));
+  fireEvent.click(within(panel).getByRole("button", { name: "Clear Day" }));
+  const question = await screen.findByRole("dialog");
+  expect(question.textContent).toContain("Clear all blockouts for day?");
+  fireEvent.click(within(question).getByRole("button", { name: "Clear" }));
+  await waitFor(() => expect(left()).toEqual([]));
+  expect(practice.saves("/ClearBlockouts").map((one) => one.body)).toEqual([{ SchedDate: "2027-06-10" }]);
   await settle();
 });
 

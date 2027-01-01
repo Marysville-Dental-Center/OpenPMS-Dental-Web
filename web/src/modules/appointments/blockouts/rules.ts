@@ -5,7 +5,7 @@ import { defsOf, type ListRows, type Lists } from "../../../app/lists";
 import type { Rights } from "../../../app/rights";
 import type { Blocked } from "../../../ui/Button";
 import { addDays, type Day, weekday } from "../../../ui/dates";
-import { type Block, minutesOf } from "../book/answers";
+import { type Block, minutesOf, type Operatory } from "../book/answers";
 
 export type Action = "add" | "edit" | "delete";
 const unflagged = { add: "BlockoutAdd", edit: "Blockouts", delete: "BlockoutDelete" } as const;
@@ -49,6 +49,17 @@ export const blockoutsAt = (blocks: readonly Block[], { day, operatory, minutes 
       minutesOf(one.StartTime) <= minutes &&
       minutes < minutesOf(one.StopTime),
   );
+
+/** The clinics of these operatories, in their order; 0 is headquarters. */
+export const clinicsOf = (operatories: readonly Pick<Operatory, "ClinicNum">[]): readonly number[] => [
+  ...new Set(operatories.map((one) => one.ClinicNum ?? 0)),
+];
+
+/** As a question names it. One that isn't in the list is never called headquarters. */
+export const clinicName = (ClinicNum: number, { Clinics }: Lists<"Clinics">): string =>
+  ClinicNum === 0
+    ? "Headquarters"
+    : (Clinics.find((one) => one.ClinicNum === ClinicNum)?.Abbr ?? `Clinic ${ClinicNum}`);
 
 const lastMinute = 23 * 60 + 59;
 /** One hour from there on; in the last hour of the day that hour. */
