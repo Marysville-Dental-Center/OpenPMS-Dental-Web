@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The view "History": what was sent in some days, and what came back.
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useApi } from "../../../app/data";
 import { useTell } from "../../../app/notice";
+import { daysOnPaper, usePrintList } from "../../../app/PrintList";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { narrow, upright, useMedia } from "../../../app/useMedia";
@@ -11,7 +12,7 @@ import { Button } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
 import { useToday } from "../../../ui/dates";
 import type { Column } from "../../../ui/grid/arrange";
-import { Grid } from "../../../ui/grid/Grid";
+import { Grid, type GridHandle } from "../../../ui/grid/Grid";
 import { type MarkKind, Status } from "../../../ui/Mark";
 import { MenuButton, type MenuEntries } from "../../../ui/Menu";
 import { Loading } from "../../../ui/States";
@@ -85,7 +86,16 @@ export const WeekSums = ({ week: { sent, accepted, waiting, rejected } }: { week
   </>
 );
 
-export function Sent({ words, isCanada }: { words: Words; isCanada: boolean }) {
+export function Sent({
+  words,
+  isCanada,
+  head,
+}: {
+  words: Words;
+  isCanada: boolean;
+  /** The title row of the page, with these buttons. */
+  head: (actions: ReactNode) => ReactNode;
+}) {
   const today = useToday();
   const [question, setQuestion] = useState<Question>(() => firstQuestion(today, isCanada));
   const [patient, setPatient] = useState("");
@@ -102,6 +112,23 @@ export function Sent({ words, isCanada }: { words: Words; isCanada: boolean }) {
   const { missing } = useRights();
   const go = useGo();
   const goToAccount = useGoToAccount();
+  const grid = useRef<GridHandle>(null);
+  const { print, isSaving: isPrinting, paper } = usePrintList();
+  const wanted = patient.trim();
+  const kinds = question.Types ?? kindsOf(isCanada);
+  const printList = () =>
+    print({
+      grid,
+      log: { Kind: "ClaimHistory" },
+      title: "Claim History",
+      about: [
+        daysOnPaper(question.DateFrom ?? null, question.DateTo ?? null),
+        ...(kinds.length < kindsOf(isCanada).length ? [`Type: ${kinds.map(kindText).join(", ")}`] : []),
+        ...(wanted ? [`Patient: ${wanted}`] : []),
+        ...(older.hasOlder ? ["There are older ones in these days that aren't on this list."] : []),
+      ],
+      isAcross: true,
+    });
   const open = (one: Row) =>
     go(opensEra(one) ? `/insurance/eras?era=${one.EtransNum}` : `/insurance/messages/${one.EtransNum}`);
   const menu = (items: readonly Row[]): MenuEntries => {
@@ -125,6 +152,29 @@ export function Sent({ words, isCanada }: { words: Words; isCanada: boolean }) {
   };
   return (
     <>
+      {paper}
+      {head(
+        <>
+          <Button
+            icon="print"
+            busy={isPrinting}
+            onPress={() => void printList()}
+            why={answer.data && !answer.isPlaceholderData ? undefined : "The list is still being read."}
+          >
+            Print List
+          </Button>
+          <MenuButton
+            icon="more"
+            iconOnly
+            entries={[
+              { text: "Outstanding Claims", onSelect: () => go("/reports/outstanding-insurance-claims") },
+              { text: "Refresh", onSelect: () => void answer.refetch() },
+            ]}
+          >
+            More for the history
+          </MenuButton>
+        </>,
+      )}
       <div className={styles.filters}>
         <Days
           from={question.DateFrom}
@@ -133,7 +183,7 @@ export function Sent({ words, isCanada }: { words: Words; isCanada: boolean }) {
         />
         <Kinds
           all={kindsOf(isCanada)}
-          chosen={question.Types ?? kindsOf(isCanada)}
+          chosen={kinds}
           onChoose={(Types) => setQuestion({ ...question, Types: [...Types] })}
         />
         <Find label="Patient" value={patient} onChange={setPatient} />
@@ -151,6 +201,7 @@ export function Sent({ words, isCanada }: { words: Words; isCanada: boolean }) {
         <>
           <div className={styles.list} aria-busy={answer.isPlaceholderData}>
             <Grid
+              handle={grid}
               label="Sent claims and answers"
               rows={rows}
               columns={columns}

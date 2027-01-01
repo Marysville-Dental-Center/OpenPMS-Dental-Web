@@ -63,14 +63,11 @@ test.each([
   [0, "Unassigned"],
 ])("Send Claims begins with the claims of the clinic one works in (%i)", async (worksIn, shown) => {
   open("/insurance/claims", { has, worksIn });
-  const menu = await screen.findByRole("button", { name: shown });
-  fireEvent.click(menu);
-  const entries = within(await screen.findByRole("menu")).getAllByRole("menuitemradio");
-  expect(entries.map(({ textContent }) => textContent?.replace(/ \(\d+\)$/, ""))).toEqual([
-    "All clinics",
-    "Unassigned",
-    "North",
-    "South",
-  ]);
-  expect(entries.filter((one) => one.getAttribute("aria-checked") === "true")).toHaveLength(1);
+  const field = await screen.findByLabelText("Clinics");
+  const withoutCount = (one: Element) => one.textContent?.replace(/ \(\d+\)$/, "");
+  expect(withoutCount(field)).toBe(shown);
+  fireEvent.click(field);
+  const entries = within(await screen.findByRole("listbox")).getAllByRole("option");
+  expect(entries.map(withoutCount)).toEqual(["Unassigned", "North", "South"]);
+  expect(entries.filter((one) => one.getAttribute("aria-selected") === "true")).toHaveLength(1);
 });

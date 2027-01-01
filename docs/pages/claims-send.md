@@ -12,7 +12,7 @@ are `FormXConnectValidation` and `FormEdsValidation`, the reports `FormClaimRepo
 | A claim that waits | Date of service, patient, carrier, clinic, provider, dental or medical, clearinghouse or "Paper", warnings, missing info, the coverage's place, codes | `FormClaimsSend:361` |
 | Missing info, warnings | Known only for a claim that was checked. What was found goes when the claim changes. With `ClaimsSendWindowValidatesOnLoad` all are checked when the page opens; else when they are sent, or with **Validate** | `FormClaimsSend:361`, `FormClaimsSend:1033` |
 | A claim on its way | It says since when, by whom and from which computer. It is neither sent nor printed until what became of it is known | `FormClaimsSend:824` |
-| Filters | Clinics (at first the one worked in, at the headquarters "Unassigned"), custom tracking (when there are any), carrier, provider, code: a part of the word is enough | `FormClaimsSend:178`, `:492` |
+| Filters | Clinics, one or several, each with how many wait (at first the one worked in, at the headquarters "Unassigned"), custom tracking (when there are any), carrier, provider, code: a part of the word is enough | `FormClaimsSend:178`, `:492` |
 | Next Unsent | The next clinic with claims, and after the last one again the first | `FormClaimsSend:1219` |
 | History | From and to, kinds; the last seven days at first; the newest 1,000, older ones on demand | `FormClaimsSend:1261`, `FormClaimsSend:1287` |
 
@@ -31,6 +31,7 @@ are `FormXConnectValidation` and `FormEdsValidation`, the reports `FormClaimRepo
 | Labels | A label for each marked claim with its carrier's address, on the practice's first layout for it. Without one marked there are none | `FormClaimsSend:723`, `LabelSingle:138` |
 | Delete a claim | `ClaimDelete`; only one without procedures | `FormClaimsSend:307` |
 | Undo | In the history: claims together, anything else one at a time; asks | `FormClaimsSend:1435` |
+| Print List | The history as it stands, across the paper: the days, the kinds and the patient looked for stand above, and that there are older ones when not all were read. The audit trail has it first | `FormClaimsSend:1476` |
 | Open | An insurance payment opens with [the ERAs](../parity.md#manage), anything else as [a message](claim-message.md) | `FormClaimsSend:1509` |
 | Go to Account | From both lists | `FormClaimsSend:343`, `FormClaimsSend:1490` |
 
@@ -43,7 +44,7 @@ are `FormXConnectValidation` and `FormEdsValidation`, the reports `FormClaimRepo
 | Print | `listClearinghouseDeliveries`, `markClaimsPrinted`, `logPrinting`, `logClaimFormOutput` |
 | What became of a send | `settleLegacyClaimSend` |
 | Delete | `deleteClaimWithProcedures` |
-| The history | `getClaimHistory`, `undoClaimSends` |
+| The history | `getClaimHistory`, `undoClaimSends`, `logPrinting` |
 
 ## The page
 
@@ -54,7 +55,7 @@ are `FormXConnectValidation` and `FormEdsValidation`, the reports `FormClaimRepo
 - The problems stand in a panel at the right, beside the list: **Send 4, with the warning**, **Send only the 3**, **Close**.
 - An answer that was lost is never followed by a second send. The page says so, and the history shows what went.
 - Beside Send stands **Validate Claims**. **Print**, **Labels**, **Blank Form**, **Claims held**, **Outstanding Claims**, **Procs Not Billed** and
-  **Refresh** are under `…`.
+  **Refresh** are under `…`. In the history **Print List** stands there, and **Outstanding Claims** and **Refresh** under `…`.
 - On a small screen what a claim lacks stays in view. How it is sent is in the menu of a column's head.
 
 **Import Report File**, under `…`, is for a practice whose claims go out through a clearinghouse of its own (`FormClaimReports`):

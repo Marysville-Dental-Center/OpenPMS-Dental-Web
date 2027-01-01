@@ -15,6 +15,7 @@ import { useToday } from "../../../ui/dates";
 import type { Key } from "../../../ui/grid/select";
 import { Status } from "../../../ui/Mark";
 import { MenuButton } from "../../../ui/Menu";
+import { PickManyField } from "../../../ui/PickField";
 import styles from "../Billing.module.css";
 import { clinicsAtFirst, type Words } from "../lists";
 import { Find, Foot, useGo, wordsFor } from "../parts";
@@ -213,24 +214,17 @@ function Filters({
     <div className={styles.filters}>
       {hasClinics && (
         <>
-          <MenuButton
-            entries={[
-              {
-                text: "All clinics",
-                isChecked: !filter.clinics?.length,
-                onSelect: () => onFilter({ ...filter, clinics: [] }),
-              },
-              ...words.clinicChoices.map(({ value, text }) => ({
-                text: `${text} (${byClinic.get(value) ?? 0})`,
-                isChecked: filter.clinics?.includes(value) ?? false,
-                onSelect: () => onFilter({ ...filter, clinics: [value] }),
-              })),
-            ]}
-          >
-            {filter.clinics?.length
-              ? filter.clinics.map((num) => words.clinic(num) || "Unassigned").join(", ")
-              : "All clinics"}
-          </MenuButton>
+          <PickManyField
+            label="Clinics"
+            things="clinics"
+            none="All clinics"
+            choices={words.clinicChoices.map(({ value, text }) => ({
+              value,
+              text: `${text} (${byClinic.get(value) ?? 0})`,
+            }))}
+            values={new Set(filter.clinics)}
+            onChange={(clinics) => onFilter({ ...filter, clinics: [...clinics] })}
+          />
           <Button
             onPress={() => next !== undefined && onFilter({ ...filter, clinics: [next] })}
             why={next === undefined ? "No other clinic has claims that wait." : undefined}

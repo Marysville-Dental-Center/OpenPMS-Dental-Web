@@ -53,16 +53,19 @@ function Views({ words }: { words: Words }) {
   );
   return (
     <div className={styles.page}>
-      {!isHistory && toSend ? toSend : head(null)}
       {isHistory ? (
-        <Sent words={words} isCanada={isCanada} />
+        <Sent words={words} isCanada={isCanada} head={head} />
       ) : (
-        !claims &&
-        (answer.error ? (
-          <Trouble error={answer.error} onRetry={() => void answer.refetch()} />
-        ) : (
-          <Loading>Loading the claims</Loading>
-        ))
+        toSend || (
+          <>
+            {head(null)}
+            {answer.error ? (
+              <Trouble error={answer.error} onRetry={() => void answer.refetch()} />
+            ) : (
+              <Loading>Loading the claims</Loading>
+            )}
+          </>
+        )
       )}
     </div>
   );

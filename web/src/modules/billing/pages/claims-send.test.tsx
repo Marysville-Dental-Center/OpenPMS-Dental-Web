@@ -110,6 +110,36 @@ test("the history shows what came back, and a claim goes back to waiting", async
   expect(of("POST /etranss/UndoClaimSend")[0]?.body).toEqual({ EtransNums: [8010] });
 });
 
+test("Print List: the history as it stands, and the audit trail says it first", async () => {
+  const printed = vi.fn();
+  vi.stubGlobal("print", printed);
+  const { of } = open(`${address}?view=history`, { has });
+  await list("Sent claims and answers");
+  fireEvent.change(screen.getByLabelText("Patient"), { target: { value: "sketch" } });
+  press("Print List");
+  await waitFor(() => expect(printed).toHaveBeenCalled());
+  expect(of("POST /audit/trail/Printing")[0]?.body).toEqual({ Kind: "ClaimHistory", Action: "Previewed" });
+  const paper = document.querySelector("[data-paper]") as HTMLElement;
+  within(paper).getByText("Claim History");
+  within(paper).getByText("12/24/2026 to 12/31/2026");
+  within(paper).getByText("Patient: sketch");
+  expect(within(paper).queryByText("Specimen, Finn")).toBeNull();
+  window.dispatchEvent(new Event("afterprint"));
+  press("More for the history");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Refresh" }));
+  await waitFor(() => expect(of("GET /claims/History").length).toBeGreaterThan(1));
+});
+
+test("claims of several clinics together", async () => {
+  open(address, { has, worksIn: 0 });
+  await list();
+  fireEvent.click(screen.getByRole("combobox", { name: /^Clinics/ }));
+  const choices = await screen.findByRole("listbox");
+  fireEvent.click(within(choices).getByRole("option", { name: /^North/ }));
+  fireEvent.click(within(choices).getByRole("option", { name: /^South/ }));
+  expect(screen.getByRole("combobox", { name: /^Clinics/ }).textContent).toBe("3 clinics");
+});
+
 /** Presses Print once the paper is there. */
 const printPaper = async (title: string) => {
   const panel = await screen.findByRole("complementary", { name: title });
