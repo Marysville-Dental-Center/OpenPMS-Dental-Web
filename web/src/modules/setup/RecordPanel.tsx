@@ -188,7 +188,9 @@ export function RecordPanel<Draft extends object>({
         group.isBeside ? (
           <Fields key={group.fields[0]?.label}>{group.fields.map(draw)}</Fields>
         ) : (
-          <div key={group.fields[0]?.label}>{group.fields.map(draw)}</div>
+          <div key={group.fields[0]?.label} className={styles.fields}>
+            {group.fields.map(draw)}
+          </div>
         ),
       )}
       {children}

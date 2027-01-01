@@ -144,7 +144,9 @@ export const employeeName = ({ Employees }: Pick<People, "Employees">, number: n
 };
 export const providerName = ({ Providers }: Pick<People, "Providers">, number: number | null): string => {
   const one = Providers.find(({ ProvNum }) => ProvNum === number);
-  return one ? `${one.Abbr} - ${one.LName}, ${one.FName}${one.IsHidden ? " (hidden)" : ""}` : "";
+  return one
+    ? `${one.Abbr} - ${[one.LName, one.FName].filter(Boolean).join(", ")}${one.IsHidden ? " (hidden)" : ""}`
+    : "";
 };
 
 export interface Sieve {

@@ -322,6 +322,11 @@ button.word:hover {
 
 /* ---- In a panel ---- */
 
+.fields {
+  display: grid;
+  gap: var(--space-3);
+}
+
 .line {
   display: flex;
   flex-wrap: wrap;
@@ -407,7 +412,7 @@ button.word:hover {
   list-style: none;
 }
 
-.some li > span {
+.some li > span:first-child {
   flex: 1;
   overflow-wrap: anywhere;
 }

@@ -129,7 +129,7 @@
 }
 
 a.part {
-  padding-left: var(--space-5);
+  padding-left: 1.75rem;
 }
 
 .count {

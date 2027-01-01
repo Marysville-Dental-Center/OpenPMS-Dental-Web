@@ -24,12 +24,13 @@ export const Groups = ({ groups, settings }: { groups: readonly Group[]; setting
 
 export function Rows({ group: { hint, rows }, settings }: { group: Group; settings: Settings }) {
   return (
-    <>
+    // One thing in the card, so that its lines lie close together.
+    <div>
       {hint && <p className={styles.hint}>{hint}</p>}
       {rows.map((row) =>
         row.kind === "way" ? <To key={row.text} {...row} /> : <Choice key={row.name} row={row} settings={settings} />,
       )}
-    </>
+    </div>
   );
 }
 
