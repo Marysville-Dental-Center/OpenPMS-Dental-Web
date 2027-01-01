@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The sheet as it will be, as wide as the panel */
+.preview {
+  overflow: hidden;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-field);
+  background: var(--surface-subtle);
+  container-type: inline-size;
+}
+
+.sheet {
+  transform-origin: 0 0;
+}
+
+.turn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.quiet {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}

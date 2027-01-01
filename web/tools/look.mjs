@@ -328,6 +328,10 @@ const apart = `(async () => {
   }
   return found;
 })()`;
+/** In the picture of a paper what warns somebody (`data-whole`) ends within its box. The picture itself may lie further down in a panel. */
+const cutOnPaper = `[...document.querySelectorAll("[data-page] [data-whole]")]
+  .filter((one) => one.getBoundingClientRect().bottom > one.parentElement.getBoundingClientRect().bottom + 0.5)
+  .map((one) => one.textContent)`;
 const sideways = `[...document.querySelectorAll("*")]
   .filter((one) => one.scrollWidth > one.clientWidth + 1 && !/grid$/.test(one.role ?? "") && !one.matches("[data-scrolls-sideways]"))
   .filter((one) => one === document.documentElement || ["auto", "scroll"].includes(getComputedStyle(one).overflowX))
@@ -464,6 +468,7 @@ try {
       // Each is tried until it is true.
       for (const step of steps) await page.until(step);
       await check(page, `${name}, ${size}`);
+      for (const words of await page.run(cutOnPaper)) faults.push(`${name}, ${size}: cut off on paper: ${words}`);
     }
     if (width === 820 && (!only || isWanted("on a phone"))) {
       await onPhone(page);

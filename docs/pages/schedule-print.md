@@ -20,7 +20,14 @@ The slips of a day are the report "Routing Slips" and have its right.
 
 **Built:** under **Print** in an appointment's menu: label, card, card for the family, and routing slip, by the practice's first own layout or the one that everybody has
 (`web/src/modules/appointments/act/Printing.tsx`). The audit trail has its entry before the print window opens. A card needs a visit after today; without one nothing is printed. Its commlog
-is written when somebody says that the card came out well; the old program wrote it in any case. **Not yet:** the book on paper, and slips for the view shown.
+is written when somebody says that the card came out well; the old program wrote it in any case. 
+
+**The book** is **Print the schedule** in the menu of the book, in `paper/`: the day or the week as it is shown, by the view's operatories and its facts. It begins with the practice's settings;
+what somebody changes stays as long as the window is open, and nobody is asked to save it. Pages are divided as before: so many operatories beside each other, and as many whole hours as the
+letters leave room for. The panel shows each page small. The browser draws it, not the web server, so it prints at once. Routing slips for the view that is shown are in the same panel.
+A medical alert stands on the paper as a whole; where the box is too small for it, **(!)** stands before the name.
+
+Differently: with less color or gray, complete visits have a light ground in place of hatching, and the bars of the providers and the second column of times are left out.
 
 ## Operations
 

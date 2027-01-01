@@ -61,6 +61,18 @@ const toMail = (kind) => `(() => {
 })()`;
 export const opened = [
   { name: "Postcards to those who are due", address: "/appointments/recall", steps: [toMail("Postcards")] },
+  {
+    name: "The book on paper",
+    address: page,
+    steps: [
+      `(() => {
+        if (document.querySelector("[data-panel] [data-page]")) return true;
+        const entry = [...document.querySelectorAll("[role=menuitem]")].find((each) => each.textContent.trim() === "Print the schedule");
+        (entry ?? [...document.querySelectorAll("main button")].find((each) => each.textContent.trim() === "More for the appointment book"))?.click();
+        return false;
+      })()`,
+    ],
+  },
   { name: "Labels for the confirmations", address: "/appointments/confirmations", steps: [toMail("Labels")] },
   {
     name: "Before the texts go out",

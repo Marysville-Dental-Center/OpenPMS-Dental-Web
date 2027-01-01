@@ -50,6 +50,7 @@ import { daysShown, weekOf } from "../book/week";
 import { type Opening, useTakes } from "../find/finding";
 import { roomFor } from "../find/room";
 import { useMover } from "../move/useMover";
+import { PrintPanel } from "../paper/PrintPanel";
 import { useMaking } from "../patient/useMaking";
 import { DaySide } from "../side/DaySide";
 import { Pinboard, usePinned } from "../side/Pinboard";
@@ -134,6 +135,7 @@ export default function Schedule() {
   const pins = usePins();
   const router = useRouter();
   const openPanel = useOpenPanel();
+  const panel = useSidePanel();
   const [isSide, setSide] = useState(false);
   const atBlockouts = useBlockouts({
     blocks: (period?.Schedules ?? nothing) as readonly Block[],
@@ -177,7 +179,28 @@ export default function Schedule() {
         entries={[
           { text: "Make Recall", why: later, onSelect: () => {} },
           ...(blockouts ? [blockouts] : []),
-          { text: "Print the schedule", why: later, onSelect: () => {} },
+          {
+            text: "Print the schedule",
+            icon: "print",
+            ...(!lists || !period || !view || isOld
+              ? { why: "The day is still being read." }
+              : view.operatories.length === 0
+                ? { why: "There must be at least one operatory showing in order to Print Appointments." }
+                : {}),
+            onSelect: () =>
+              lists &&
+              period &&
+              view &&
+              void panel.open(
+                <PrintPanel
+                  days={shownWeek ?? [day]}
+                  {...{ view, lists, period }}
+                  step={stepOf(lists)}
+                  onClose={panel.close}
+                />,
+                { name: "print the book" },
+              ),
+          },
         ]}
       >
         More for the appointment book
