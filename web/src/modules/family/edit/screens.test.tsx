@@ -1,0 +1,417 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Edit patient and Add family as a person meets them: typing, saving, what is asked on the way, and somebody new who is given up again.
+
+import { QueryClientProvider } from "@tanstack/react-query";
+import { createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { setSession } from "../../../api/client";
+import type { Schemas } from "../../../api/types";
+import { newMemory } from "../../../app/data";
+import { Frame } from "../../../app/Frame";
+import { NoticeProvider } from "../../../app/notice";
+import { SidePanelProvider } from "../../../app/panel";
+import { AskProvider } from "../../../ui/Dialog";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import "../pages/family";
+import "../pages/patient-edit";
+import "../panels/patient-edit";
+import { familyOf, person, rowsOf } from "../testing";
+import { AddFamily } from "./AddFamily";
+import { editLists, windowOf } from "./testing";
+
+giveSizes();
+vi.setConfig({ testTimeout: 20_000 });
+
+const given = {
+  prefs: { PriProvDefaultToSelectProv: "0", EasyNoClinics: "1", EasyHidePublicHealth: "1", EasyHideHospitals: "1" },
+  Defs: [
+    { DefNum: 40, Category: "BillingTypes", ItemName: "Standard", ItemOrder: 0 },
+    { DefNum: 41, Category: "BillingTypes", ItemName: "Example", ItemOrder: 1 },
+  ],
+  Providers: [{ ProvNum: 3, Abbr: "EXAM", LName: "Example", FName: "", ItemOrder: 0 }],
+  RequiredFields: [{ RequiredFieldNum: 1, FieldType: "PatientInfo", FieldName: "WirelessPhone" }],
+  ZipCodes: [
+    { ZipCodeNum: 1, ZipCodeDigits: "97000", City: "Sampletown", State: "OR", IsFrequent: true },
+    { ZipCodeNum: 2, ZipCodeDigits: "97002", City: "Demo Falls", State: "OR" },
+    { ZipCodeNum: 3, ZipCodeDigits: "97002", City: "Muster Creek", State: "OR" },
+  ],
+  Carriers: [{ CarrierNum: 7, CarrierName: "Sample Insurance", Phone: "(503)555-0119" }],
+} as const;
+let rows: ReturnType<typeof rowsOf>;
+let granted: string[];
+let window912: Schemas["PatientEditWindow"];
+let etag: string;
+let asked: { name: string; body?: Record<string, unknown>; headers: Headers }[] = [];
+type Say = (status: number, body?: unknown) => Response;
+/** What a request answers, before all the usual. */
+let others: Record<string, (say: Say) => Response>;
+
+const members = [person(912, "Anna", { Birthdate: "1980-05-02" }), person(913, "Ben")];
+const session = {
+  SessionId: "s1",
+  CsrfToken: "secret",
+  User: { UserNum: 1, UserName: "Front Desk" },
+  EndsAt: "2027-03-10T22:00:00Z",
+  IdleMinutes: 20,
+  Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
+  Version: "0",
+};
+
+async function serve(address: string, { method = "GET", body, headers: sent }: RequestInit & { body?: string }) {
+  const url = new URL(address, "http://x");
+  const name = `${method} ${url.pathname.replace("/api/v1", "")}`;
+  asked.push({ name, headers: new Headers(sent), ...(body && { body: JSON.parse(body) }) });
+  const say: Say = (status, answer) =>
+    new Response(answer === undefined ? null : JSON.stringify(answer), {
+      status,
+      headers: { "Content-Type": "application/json", ETag: etag },
+    });
+  const other = others[name];
+  if (other) return other(say);
+  if (name === "GET /app/session") return say(200, session);
+  if (name === "GET /capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
+  if (name === "GET /auth/me") return say(200, { Permissions: granted.map((PermType) => ({ PermType })) });
+  if (name === "GET /referencedata")
+    return say(200, {
+      Items: (url.searchParams.get("Lists") ?? "")
+        .split(",")
+        .map((Name) => ({ Name, Version: "1", Rows: rows[Name as keyof typeof rows] ?? [] })),
+      ServerDateTime: new Date().toISOString(),
+    });
+  if (name === "GET /patplans/Summary") return say(200, { PatNum: 912, Items: [] });
+  if (name === "GET /payortypes") return say(200, { Items: [] });
+  if (name === "POST /patients/Search") return say(200, { Items: [], HasMore: false });
+  const shown = /familymodules\/(\d+)$/.exec(name)?.[1];
+  if (shown) return say(200, familyOf({ PatNum: Number(shown) }, [...members, person(1300, "Kim")]));
+  if (/^GET \/patients\/\d+\/Edit$/.test(name)) return say(200, window912);
+  if (/^POST \/patients\/\d+\/Save$/.test(name)) return say(200, window912);
+  if (name === "POST /patients/Start") return say(200, { PatNum: 1300 });
+  return say(204);
+}
+
+class Stream extends EventTarget {
+  close() {}
+}
+
+beforeEach(() => {
+  asked = [];
+  others = {};
+  rows = rowsOf(given);
+  granted = ["FamilyModule", "PatientEdit", "PatientBillingEdit", "PatPriProvEdit", "PatientSSNView", "PatientDOBView"];
+  window912 = windowOf({}, { WirelessPhone: "(503)555-0101", SSN: "xxxxx0001" });
+  etag = '"1"';
+  vi.stubGlobal("fetch", serve);
+  vi.stubGlobal("EventSource", Stream);
+  setSession(null);
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const sent = (name: string) => asked.filter((one) => one.name === name);
+const open = (address: string) => {
+  window.history.replaceState(null, "", address);
+  render(<Frame />);
+};
+const field = (label: RegExp | string, at = 0) => screen.getAllByLabelText(label)[at] as HTMLInputElement;
+const type = (label: RegExp | string, value: string, at = 0) =>
+  fireEvent.change(field(label, at), { target: { value } });
+const press = (name: RegExp | string) => fireEvent.click(screen.getByRole("button", { name }));
+const pressIn = (dialog: HTMLElement, name: string) => fireEvent.click(within(dialog).getByRole("button", { name }));
+const formIsThere = () => screen.findByRole("navigation", { name: "Sections" });
+/** From the button on the page of the family. */
+async function edit() {
+  open("/patients/912/family");
+  fireEvent.click(await screen.findByRole("button", { name: "Edit patient" }));
+  await formIsThere();
+}
+const problem = (status: number, code: string, more = {}) => ({ title: "No", status, code, ...more });
+
+test("one edits the patient beside the family: only what was changed is sent, with the version that was read", async () => {
+  await edit();
+  await expectNoAxeFaults();
+  type(/^Preferred Name/, "annie");
+  type(/^Work Phone/, "5035550161");
+  fireEvent.keyDown(document.body, { key: "s", ctrlKey: true });
+  await waitFor(() => expect(screen.queryByRole("navigation", { name: "Sections" })).toBeNull());
+  const [save, ...more] = sent("POST /patients/912/Save");
+  expect(more).toEqual([]);
+  expect(save?.body).toEqual({
+    Patient: { Preferred: "annie", WkPhone: "(503)555-0161" },
+    SameForFamily: {},
+  });
+  expect(save?.headers.get("If-Match")).toBe('"1"');
+  expect(save?.headers.get("Openpms-Screen")).toMatch(/^getFamilyModule\?PatNum=912&/);
+  expect(window.location.pathname).toBe("/patients/912/family");
+});
+
+test("what is required and missing is asked about; who goes back sees which field it is, and is in it", async () => {
+  await edit();
+  expect(field(/^Wireless Phone/).getAttribute("aria-required")).toBe("true");
+  type(/^Wireless Phone/, "");
+  expect(screen.queryByText("Text box cannot be blank.")).toBeNull();
+  press("Save");
+  pressIn(await screen.findByRole("dialog"), "Cancel");
+  expect(await screen.findByText("Text box cannot be blank.")).toBeTruthy();
+  await waitFor(() => expect(document.activeElement).toBe(field(/^Wireless Phone/)));
+  expect(sent("POST /patients/912/Save")).toEqual([]);
+  press("Save");
+  pressIn(await screen.findByRole("dialog"), "OK");
+  await waitFor(() => expect(sent("POST /patients/912/Save")).toHaveLength(1));
+  expect(sent("POST /patients/912/Save")[0]?.body).toMatchObject({ SavedWithRequiredFieldsMissing: true });
+});
+
+test("a fault is said at the top and at its field, and nobody leaves what isn't saved without being asked", async () => {
+  await edit();
+  type(/^Last Name/, "");
+  press("Save");
+  expect((await screen.findByRole("alert")).textContent).toContain("Last Name must be entered.");
+  await waitFor(() => expect(document.activeElement).toBe(field(/^Last Name/)));
+  press("Cancel");
+  pressIn(await screen.findByRole("dialog"), "Stay");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(field(/^Last Name/).value).toBe("");
+  press("Cancel");
+  pressIn(await screen.findByRole("dialog"), "Leave without saving");
+  await waitFor(() => expect(screen.queryByRole("navigation", { name: "Sections" })).toBeNull());
+});
+
+test("a colleague has saved meanwhile: what was typed stays, and it says what both have changed", async () => {
+  await edit();
+  type(/^City/, "Exampleville");
+  type(/^Preferred Name/, "Annie");
+  others["POST /patients/912/Save"] = (say) => say(412, problem(412, "precondition_failed"));
+  window912 = windowOf({}, { WirelessPhone: "(503)555-0101", SSN: "xxxxx0001", City: "Sampletown", Title: "Dr." });
+  etag = '"2"';
+  press("Save");
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toContain("Both of you changed: City.");
+  expect(field(/^City/).value).toBe("Exampleville");
+  expect(field(/^Preferred Name/).value).toBe("Annie");
+  expect(field(/^Title/).value).toBe("Dr.");
+  others = {};
+  press("Save");
+  await waitFor(() => expect(sent("POST /patients/912/Save")).toHaveLength(2));
+  const [, again] = sent("POST /patients/912/Save");
+  expect(again?.headers.get("If-Match")).toBe('"2"');
+  expect(again?.body).toMatchObject({ Patient: { City: "Exampleville", Preferred: "Annie" } });
+});
+
+test("View shows the number once somebody asks, and what was only looked at isn't sent", async () => {
+  others["POST /patients/912/ShowField"] = (say) => say(200, { SSN: "900000001" });
+  await edit();
+  expect(field("SS#").readOnly).toBe(true);
+  // The card of the family beside it has one of its own.
+  fireEvent.click(screen.getByRole("button", { name: "View the number" }));
+  await waitFor(() => expect(field("SS#").value).toBe("900-00-0001"));
+  expect(sent("POST /patients/912/ShowField")[0]?.body).toEqual({ Field: "SSN", Place: "PatientEdit" });
+  expect(field("SS#").readOnly).toBe(false);
+  press("Save");
+  await waitFor(() => expect(sent("POST /patients/912/Save")).toHaveLength(1));
+  expect(sent("POST /patients/912/Save")[0]?.body).toEqual({ SameForFamily: {} });
+});
+
+test("a zip code brings its town; of several one chooses, and a new one can be added to the list", async () => {
+  others["POST /zipcodes"] = (say) => say(201, { ZipCodeNum: 4 });
+  await edit();
+  type(/^City/, "");
+  type(/^ST/, "");
+  type("Zip", "97002");
+  fireEvent.blur(field("Zip"));
+  pressIn(await screen.findByRole("dialog"), "97002 Muster Creek, OR");
+  await waitFor(() => expect(field(/^City/).value).toBe("Muster Creek"));
+  type(/^City/, "");
+  type(/^ST/, "");
+  type("Zip", "97009");
+  fireEvent.blur(field("Zip"));
+  fireEvent.click(await screen.findByLabelText("Used Frequently"));
+  press("Add to the list");
+  expect(await screen.findByText("City,State, or Zip Cannot be left blank")).toBeTruthy();
+  expect(sent("POST /zipcodes")).toEqual([]);
+  type(/^City/, "Modelton");
+  type(/^ST/, "or");
+  press("Add to the list");
+  await waitFor(() =>
+    expect(sent("POST /zipcodes")[0]?.body).toEqual({
+      ZipCodeDigits: "97009",
+      City: "Modelton",
+      State: "OR",
+      IsFrequent: true,
+    }),
+  );
+  await waitFor(() => expect(screen.queryByLabelText("Used Frequently")).toBeNull());
+});
+
+test("family relationships are changed in place, and one that isn't finished isn't saved", async () => {
+  await edit();
+  const own = screen.getByRole("region", { name: "Family relationships" });
+  fireEvent.click(within(own).getByRole("button", { name: "Add" }));
+  press("Save");
+  expect((await screen.findAllByText("Please select a family member."))[0]).toBeTruthy();
+  expect(sent("POST /patients/912/Save")).toEqual([]);
+  fireEvent.click(within(own).getByLabelText("Family member"));
+  fireEvent.click(await screen.findByRole("option", { name: /Ben/ }));
+  const choice = within(own).getByRole("option", { name: "Child" }) as HTMLOptionElement;
+  fireEvent.change(within(own).getByLabelText("Relationship"), { target: { value: choice.value } });
+  press("Save");
+  await waitFor(() => expect(sent("POST /patients/912/Save")).toHaveLength(1));
+  expect(sent("POST /patients/912/Save")[0]?.body?.Guardians).toEqual([
+    { PatNumChild: 912, PatNumGuardian: 913, Relationship: "Child", IsGuardian: false },
+  ]);
+});
+
+test("a new member is started once, saved as new, and is the selected patient then", async () => {
+  window912 = windowOf({}, { PatNum: 1300, PatStatus: "Deleted", FName: "", WirelessPhone: "(503)555-0101" });
+  open("/patients/912/family");
+  const family = await screen.findByRole("region", { name: "Family members" });
+  fireEvent.click(within(family).getByRole("button", { name: "Add" }));
+  await formIsThere();
+  expect(sent("POST /patients/Start").map((one) => one.body)).toEqual([{ From: "FamilyModule", JoinPatNum: 912 }]);
+  type(/^First Name/, "kim");
+  press("Save");
+  await waitFor(() => expect(window.location.pathname).toBe("/patients/1300/family"));
+  expect(sent("POST /patients/1300/Save")[0]?.body).toMatchObject({
+    IsNew: true,
+    Patient: { FName: "kim" },
+  });
+  await act(() => new Promise((done) => setTimeout(done, 50)));
+  expect(sent("POST /patients/1300/CancelNew")).toEqual([]);
+  expect(window.location.href + document.title).not.toMatch(/kim|sample/i);
+});
+
+test("a new member whom nobody saves is given up, once", async () => {
+  window912 = windowOf({}, { PatNum: 1300, PatStatus: "Deleted", FName: "" });
+  open("/patients/912/family");
+  const family = await screen.findByRole("region", { name: "Family members" });
+  fireEvent.click(within(family).getByRole("button", { name: "Add" }));
+  await formIsThere();
+  press("Cancel");
+  await waitFor(() => expect(sent("POST /patients/1300/CancelNew")).toHaveLength(1));
+  await act(() => new Promise((done) => setTimeout(done, 50)));
+  expect(sent("POST /patients/1300/CancelNew")).toHaveLength(1);
+  expect(window.location.pathname).toBe("/patients/912/family");
+});
+
+test("as a page it does the same, and Cancel leads to the family", async () => {
+  open("/patients/912/edit");
+  await formIsThere();
+  expect(screen.getByRole("heading", { level: 1, name: "Edit patient" })).toBeTruthy();
+  await expectNoAxeFaults();
+  type(/^City/, "Exampleville");
+  press("Cancel");
+  // Asked once, not once more by the frame.
+  pressIn(await screen.findByRole("dialog"), "Leave without saving");
+  await waitFor(() => expect(window.location.pathname).toBe("/patients/912/family"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(sent("POST /patients/912/Save")).toEqual([]);
+});
+
+test("after a save the page leads to the family without a question", async () => {
+  open("/patients/912/edit");
+  await formIsThere();
+  type(/^City/, "Exampleville");
+  press("Save");
+  await waitFor(() => expect(window.location.pathname).toBe("/patients/912/family"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(sent("POST /patients/912/Save")).toHaveLength(1);
+});
+
+test("without a billing type that isn't hidden nobody is edited or started", async () => {
+  rows = rowsOf({ ...given, Defs: [] });
+  open("/patients/912/family");
+  const family = await screen.findByRole("region", { name: "Family members" });
+  fireEvent.click(within(family).getByRole("button", { name: "Add" }));
+  expect(await screen.findByText(/All billing types have been hidden/)).toBeTruthy();
+  expect(sent("POST /patients/Start")).toEqual([]);
+});
+
+// ---- Add family: by its component, as the frame has its address later ----
+
+const saved = vi.fn();
+function openAddFamily() {
+  const lists = editLists({ ...given, prefs: given.prefs } as never);
+  const root = createRootRoute({
+    component: () => (
+      <SidePanelProvider>
+        <NoticeProvider>
+          <main>
+            <AddFamily lists={lists} carriers={given.Carriers as never} onCancel={() => {}} onSaved={saved} />
+          </main>
+        </NoticeProvider>
+      </SidePanelProvider>
+    ),
+  });
+  render(
+    <QueryClientProvider client={newMemory()}>
+      <AskProvider>
+        <RouterProvider router={createRouter({ routeTree: root })} />
+      </AskProvider>
+    </QueryClientProvider>,
+  );
+  return screen.findByRole("group", { name: "Guarantor" });
+}
+
+test("a family of two with its insurance is added in one save each, and its guarantor is told", async () => {
+  saved.mockClear();
+  others["POST /patients/AddFamily"] = (say) =>
+    say(200, { Guarantor: 1301, Members: [{ PatNum: 1301 }, { PatNum: 1302 }] });
+  others["POST /patplans/Cover"] = (say) => say(200, {});
+  await openAddFamily();
+  await expectNoAxeFaults();
+  type(/^Last Name/, "test");
+  type(/^First Name/, "Kim");
+  type(/^First Name/, "Lou", 1);
+  // The name of the first line goes along, and so does the telephone number.
+  expect(field(/^Last Name/, 1).value).toBe("test");
+  type(/^Wireless Phone/, "5035550171");
+  expect(field(/^Wireless Phone/, 1).value).toBe("(503)555-0171");
+  type("Subscriber ID", "SI-006120");
+  type("Carrier", "sam");
+  press("Sample Insurance");
+  expect(field("Phone").value).toBe("(503)555-0119");
+  press("Save");
+  expect((await screen.findByRole("alert")).textContent).toContain("Subscriber, Subscriber ID, and Carrier are all");
+  expect(sent("POST /patients/AddFamily")).toEqual([]);
+  fireEvent.click(screen.getByLabelText("Subscriber"));
+  fireEvent.click(await screen.findByRole("option", { name: "Kim test" }));
+  fireEvent.click(screen.getByLabelText("For"));
+  fireEvent.click(await screen.findByRole("button", { name: "All 2" }));
+  await expectNoAxeFaults();
+  press("Save");
+  await waitFor(() => expect(saved).toHaveBeenCalledWith(1301));
+  expect(sent("POST /patients/AddFamily")[0]?.body).toMatchObject({
+    Members: [
+      { LName: "test", FName: "Kim", Position: "Married" },
+      { LName: "test", FName: "Lou" },
+    ],
+  });
+  expect(sent("POST /patplans/Cover")[0]?.body).toMatchObject({
+    Subscriber: 1301,
+    SubscriberID: "SI-006120",
+    NewPlan: { CarrierNum: 7 },
+    Patients: [
+      { PatNum: 1301, Relationship: "Self" },
+      { PatNum: 1302, Relationship: "Spouse" },
+    ],
+  });
+});
+
+test("the other fields of a member open below the line, and a provider of the first line is everybody's", async () => {
+  granted = [];
+  await openAddFamily();
+  press("More fields for member 2");
+  const second = screen.getByRole("group", { name: "2" });
+  expect(within(second).getByLabelText("Billing Type").textContent).toContain("Standard");
+  fireEvent.click(screen.getAllByLabelText("Billing Type").at(-1) as HTMLElement);
+  fireEvent.click(await screen.findByRole("option", { name: /Example/ }));
+  expect(within(second).getByLabelText("Billing Type").textContent).toContain("Example");
+  press("Child");
+  press("Child");
+  expect(screen.getByRole("group", { name: "Child 3" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Child" })).toBeNull();
+  // Without the permission Save says which one it needs.
+  await waitFor(() => expect(screen.getByRole("button", { name: /^Save/ }).getAttribute("aria-disabled")).toBe("true"));
+  await expectNoAxeFaults();
+});

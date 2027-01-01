@@ -3,10 +3,12 @@
 Id `patient-edit`, address `/patients/{PatNum}/edit`, phase 2, size L. Parts and words as in [ui.md](../ui.md); what is around it stands in [Family](family.md).
 
 Read from the Windows app: `Forms/FormPatientEdit*.cs`, `Frms/FrmPatientAddAll`, `FrmGuardianEdit`, `FrmAddressCompare`, `Misc/OptOutTextL.cs`. The rules are
-functions in `web/src/modules/family/edit`, each file with its tests beside it. The screens come after them.
+functions in `web/src/modules/family/edit`, each file with its tests beside it; the screens stand there too. **Add family** is a place of its own:
+Id `add-family`, address `/patients/add-family`, size M.
 
 ## Contents
 
+- [Where it opens](#where-it-opens)
 - [What it shows](#what-it-shows)
 - [While one types](#while-one-types)
 - [What Save checks and asks](#what-save-checks-and-asks)
@@ -17,7 +19,24 @@ functions in `web/src/modules/family/edit`, each file with its tests beside it. 
 - [Operations](#operations)
 - [Where it does something else](#where-it-does-something-else)
 
+## Where it opens
+
+A wide panel beside the page one is at, and the same form as a page for a bookmark or a second window. Other modules open the panel with
+`openPanel("patient-edit", …)`:
+
+| Given | For |
+| --- | --- |
+| `{ PatNum }` | Somebody who is there |
+| `{ JoinPatNum }` | A new member of that patient's family |
+| `{ isNew: true, LName, FName, Birthdate, ClinicNum }` | A new patient, with what was typed in the search. It stays in memory and stands in no address and no title |
+
+It reads the patient anew each time. What colleagues change while it is open doesn't touch what somebody types; a save that is refused for it (412) reads the patient
+again, puts what was typed on top, and names the fields that both have changed. Ctrl+S saves, Esc closes, and what isn't saved is asked about once.
+
 ## What it shows
+
+The names of the sections stand at the top and lead to each. Fields stand in four columns, in two or one where there is less room. What can't be changed can be read and says
+why.
 
 Eight sections (`sections.ts`): Name, Address and phone, Billing and providers, Relationships, Emergency, Public health, Hospitals, Other. Save and Cancel stand
 below. A field that the practice requires has an asterisk.
@@ -38,7 +57,12 @@ SSN and birth date come masked or not at all. **View** shows them (`showPatientF
 ## While one types
 
 `typing.ts`: an SSN of nine digits gets its dashes in America, a capital at the start of names and addresses, states in capitals, telephone
-numbers as (503)555-0101 in America and Canada. Leaving the ZIP code fills city and state when both are empty; with several towns it asks which, and a code that isn't in the list can be added. Of the races, declined and other stand alone.
+numbers as (503)555-0101 in America and Canada. Leaving the ZIP code fills city and state when both are empty; with several towns it asks which, and a code that
+isn't in the list can be added with the city and state that are typed (`createZipCode`). The arrow in the field has the codes that are used often. Of the races,
+declined and other stand alone; with `ShowFeatureEhr` the whole list of the CDC takes the place of the short one (`listCdcrecs`).
+
+Employers that begin with what is typed show below the field. **Auto** gives the next chart number, **Now** the time of the practice, **Map** opens the address in a new
+tab, where the practice has maps on. The responsible party can be any patient.
 
 **Relationships** (`relationships.ts`) are those of the whole family and are saved with the patient. Defaults replaces them all, after a question when there are any:
 each child gets the eldest woman and the eldest man of the family, both ways.
@@ -68,10 +92,13 @@ copies their group to the other members and names them in `MembersChanged`.
 
 ## A new patient
 
-`startPatient` makes the patient with the status Deleted; the window shows Patient. Save finishes it with `IsNew`, Cancel takes it back with `cancelNewPatient`. Choosing
-another clinic offers the usual billing type of that clinic.
+`startPatient` makes the patient with the status Deleted; the window shows Patient. Save finishes it with `IsNew`, and the new patient is the selected one. However it
+closes without a save, by Cancel, Esc or another page, `cancelNewPatient` takes it back. Choosing another clinic offers the usual billing type of that clinic.
 
 ## Add family
+
+Three lines at first, each more with **Child**. Below each line open its other fields: e-mail address, SS#, status, and the billing that is usually everybody's. The second
+insurance has a card of its own. Nothing is made before Save, which then shows the family.
 
 `add-family.ts`. Up to five lines, the first one the guarantor. The last name and the wireless phone of the first line go to the others with a first name as long as they
 have no other; provider, billing type, clinic and the insurance box go to all. The e-mail address never does: each patient has another one, or none. A condition of a
@@ -95,7 +122,7 @@ the lines. An insurance that fails is told by the name of its carrier: "The fami
 
 ## Operations
 
-Reading: `getPatientEdit`, the practice's lists. Saving: `savePatientEdit`, `startPatient`, `cancelNewPatient`, `addFamily`, `coverPatients`. On the way: `showPatientField`,
+Reading: `getPatientEdit`, `listCdcrecs`, the practice's lists. Saving: `savePatientEdit`, `startPatient`, `cancelNewPatient`, `addFamily`, `coverPatients`. On the way: `showPatientField`,
 `checkPostalAddress`, `createZipCode`, `getNextChartNumber`, `deleteAppointments`, `shareErxMedicationHistory`. Nothing is missing.
 
 ## Where it does something else
@@ -103,4 +130,8 @@ Reading: `getPatientEdit`, the practice's lists. Saving: `savePatientEdit`, `sta
 - Nothing that isn't shown is required by the page: Clinic without clinics, and the Medicaid fields where the practice hides them. The API still decides: if it requires
   such a field, the page says so as with any other refusal.
 - In Add family a clinic is required of the lines that have a name, and not of empty ones.
+- Employers and carriers that begin with what is typed show at once; new names are made by the save, as in the Windows app.
+- Add family has no age beside the birth date, and no country.
+- Not here yet: changing Referred From in Edit patient (with `referrals-patient`), and in Add family **Pick From List** (with `insurance-plan`) and **Comm**
+  (with `commlog`).
 - The same question of the API is asked once. If it comes again after a yes, the window stays open.
