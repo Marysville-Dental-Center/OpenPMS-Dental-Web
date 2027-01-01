@@ -644,6 +644,31 @@ test("Add Procs: a better code is asked about and goes back with the entries; wh
   expect(panel().queryByText("The code is hidden.")).toBeNull();
 });
 
+test("Add Procs where the practice requires the recommended code: who doesn't take it hears why nothing was added", async () => {
+  answers["/api/v1/referencedata"] = listsAnswer({ ProcEditRequireAutoCodes: "1" });
+  const panel = await openAdding();
+  fireEvent.click(panel().getByRole("button", { name: /Cap quick/ }));
+  fireEvent.change(panel().getByRole("textbox", { name: "Tooth of EX002, row 1" }), { target: { value: "12" } });
+  const before = globalThis.fetch;
+  vi.stubGlobal("fetch", async (address: string, init: never) => {
+    const real = await before(address, init);
+    if (!address.endsWith("/procedurelogs/Batch")) return real;
+    const question = { code: "auto_code", text: "EX003 is better.", choices: [] };
+    const Entries = [{ Pick: 0, CodeNum: 2, ToothNum: "12" }];
+    const body = { type: "", title: "", status: 409, code: "question", question, CodeNum: 3, Entry: 0, Entries };
+    return new Response(JSON.stringify(body), { status: 409, headers: { "Content-Type": "application/json" } });
+  });
+  fireEvent.click(panel().getByRole("button", { name: "Add to Plan" }));
+  await screen.findByRole("button", { name: "Yes, EX003" });
+  expect(screen.queryByRole("button", { name: "No" })).toBeNull();
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+  await waitFor(() =>
+    expect(panel().getByText(/requires the recommended code in place of EX002\. Take it/)).toBeTruthy(),
+  );
+  expect((panel().getByRole("textbox", { name: "Tooth of EX002, row 1" }) as HTMLInputElement).value).toBe("12");
+  expect(saves()).toHaveLength(1);
+});
+
 test("without the server's feature Add Procs says so and sends nothing", async () => {
   answers["/api/v1/auth/me"] = me(...rightsOfAll, "ChartModule");
   await open();

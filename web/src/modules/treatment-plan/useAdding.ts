@@ -77,8 +77,19 @@ export function useAdding(PatNum: number, lists: Lists) {
           ],
           usual: "Yes",
         });
-        // Nothing is entered as long as it isn't answered.
-        if (answer !== "Yes" && answer !== "No") return { is: "not", rows: nobody, trouble: null };
+        // Nothing is entered as long as it isn't answered. Where the practice leaves no choice, it is said what one can do.
+        if (answer !== "Yes" && answer !== "No") {
+          const own = lists.code(problem.Entries[at]?.CodeNum ?? 0)?.ProcCode;
+          const text = `The practice requires the recommended code${own ? ` in place of ${own}` : ""}. Take it, or remove that row and add the others.`;
+          const why: NotDone = {
+            ...notDone(error),
+            is: "refused",
+            title: "Nothing was added",
+            text,
+            request: undefined,
+          };
+          return { is: "not", rows: nobody, trouble: lists.needsAutoCode ? why : null };
+        }
         Entries = problem.Entries.map((entry, place) => (place === at ? { ...entry, AutoCode: answer } : entry));
         continue;
       }
