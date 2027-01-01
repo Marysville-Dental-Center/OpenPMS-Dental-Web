@@ -156,7 +156,7 @@ export const makeReference = ({ prefs = {}, ...more }: Given = {}): Schemas["Ref
     Prefs: Object.entries(prefs).map(([PrefName, ValueString]) => ({ PrefName, ValueString })),
     ...more,
   }).map(([Name, Rows]) => ({ Name, Version: "1", Rows: Rows as Record<string, unknown>[] })),
-  ServerDateTime: `${today}T08:00:00`,
+  ServerDateTime: `${today}T08:00:00-08:00`,
 });
 export const makeLists = (given?: Given) =>
   readLists(
