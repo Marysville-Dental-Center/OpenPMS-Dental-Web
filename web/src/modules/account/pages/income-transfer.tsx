@@ -293,7 +293,7 @@ function Shown({
             </List>
           </div>
         </Card>
-        <Transfers charges={charges} onOpen={(PayNum) => router.history.push(`/payments/${PayNum}`)} />
+        <Transfers charges={charges} lists={lists} onOpen={(PayNum) => router.history.push(`/payments/${PayNum}`)} />
       </div>
     </>,
     <>
@@ -350,24 +350,25 @@ interface Made {
 }
 
 /** Payments of nothing and without a type: each is a transfer, and opens as the payment that it is. */
-function Transfers({ charges, onOpen }: { charges: Charges; onOpen: (PayNum: number) => void }) {
+function Transfers({ charges, lists, onOpen }: { charges: Charges; lists: Lists; onOpen: (PayNum: number) => void }) {
   const family = charges.Patients.filter(({ IsInFamily }) => IsInFamily).map(({ PatNum }) => PatNum);
   const Query = { PatNums: family.length > 0 ? family : [charges.PatNum], PayType: 0, Limit: 1000 };
   const answer = useApi("listPayments", { Query });
   const rows = useMemo(
     (): Made[] =>
       (answer.data?.data.Items ?? [])
-        .map(({ PayNum = 0, PayDate, PatNum }) => ({
+        .map(({ PayNum = 0, PayDate, PatNum, ClinicNum }) => ({
           PayNum,
           day: PayDate ?? "",
           who: nameLF(charges.Patients.find((one) => one.PatNum === PatNum)),
-          clinic: "",
+          clinic: lists.clinic(ClinicNum)?.Abbr ?? "",
         }))
         .toSorted((one, other) => other.day.localeCompare(one.day) || other.PayNum - one.PayNum),
-    [answer.data, charges.Patients],
+    [answer.data, charges.Patients, lists],
   );
   const columns: readonly Column<Made>[] = [
     { id: "date", head: "Date", width: 88, text: ({ day }) => date(day), sortBy: ({ day }) => day },
+    ...(lists.hasClinics ? [{ id: "clinic", head: "Clinic", width: 80, text: ({ clinic }: Made) => clinic }] : []),
     { id: "who", head: "Paid By", width: 120, grow: 1, text: ({ who }) => who },
   ];
   return (

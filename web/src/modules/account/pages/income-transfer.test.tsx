@@ -62,7 +62,10 @@ async function serve(address: string, { method = "GET", body, headers }: Request
     return say(200, { User: { UserNum: 1 }, Permissions: granted.map((PermType) => ({ PermType })) });
   if (path === "/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
   if (path === "/referencedata") {
-    const rows = rowsOf({ prefs }) as unknown as Record<string, unknown[]>;
+    const rows = rowsOf({ prefs, Clinics: [{ ClinicNum: 4, Abbr: "North" }] as never }) as unknown as Record<
+      string,
+      unknown[]
+    >;
     return say(200, {
       Items: (url.searchParams.get("Lists") ?? "")
         .split(",")
@@ -72,7 +75,11 @@ async function serve(address: string, { method = "GET", body, headers }: Request
   }
   if (path === "/accountmodules/1/Charges") return say(200, charges);
   if (path === "/payments")
-    return say(200, { Items: [{ PayNum: 70, PatNum: 1, PayDate: "2026-06-30" }], Next: null, ServerDateTime: "" });
+    return say(200, {
+      Items: [{ PayNum: 70, PatNum: 1, PayDate: "2026-06-30", ClinicNum: 4 }],
+      Next: null,
+      ServerDateTime: "",
+    });
   if (method === "GET") return say(204);
   const given = JSON.parse(String(body)) as Record<string, unknown>;
   const name = path === "/claimprocs/TransferPayAsTotal" ? "fix" : given.PreviewOnly ? "preview" : "transfer";
@@ -228,4 +235,15 @@ test("a double click opens the transfer as the payment that it is", async () => 
   const list = screen.getByRole("grid", { name: "Existing Transfers" });
   fireEvent.doubleClick(await within(list).findByText(/Sample/));
   await waitFor(() => expect(history.location.pathname).toBe("/payments/70"));
+});
+
+test("the clinic of a transfer shows where the practice has clinics", async () => {
+  await open();
+  const list = () => screen.getByRole("grid", { name: "Existing Transfers" });
+  await within(list()).findByText(/Sample/);
+  expect(within(list()).queryByText("North")).toBeNull();
+  cleanup();
+  prefs = { ...prefs, EasyNoClinics: "0" };
+  await open();
+  expect(await within(list()).findByText("North")).toBeTruthy();
 });

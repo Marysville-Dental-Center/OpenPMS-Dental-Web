@@ -19,7 +19,7 @@ that it belongs to. Nobody is charged, and what the family owes stays the same.
 |---|---|
 | As of | The day of the transfer, and the last day that counts. At first today |
 | Provider/Family Balances | By patient, provider and clinic what is owed, what is paid, and the rest. A group that comes to nothing isn't there. **Show Breakdown** adds the entries of each group |
-| Existing Transfers | Payments of 0.00 without a type, of everybody in the family. Double click opens one as the payment that it is |
+| Existing Transfers | Payments of 0.00 without a type, of everybody in the family, with the clinic where the practice has clinics. Double click opens one as the payment that it is |
 | Transfer | By what is attached to what |
 | Transfer FIFO (under **...**) | The whole credit onto the oldest charges. Not where the practice enforces rigorous accounting fully |
 
