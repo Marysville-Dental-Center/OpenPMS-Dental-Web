@@ -114,6 +114,23 @@ export function makeEForms({ lists, refuse, check, touch }) {
       lists.lastEFormSaved = `eformdefs ${number}`;
       return structuredClone(now);
     },
+    "POST /api/v1/eformdefs/SaveNew": (_user, { EFormDefs }) => ({
+      Items: EFormDefs.map(({ EFormDef, Fields }) => {
+        const taken = new Set([...all.values()].map((each) => each.EFormDef.Description.toLowerCase()));
+        let Description = EFormDef.Description;
+        for (let at = 2; taken.has(Description.toLowerCase()); at += 1) Description = `${EFormDef.Description} (${at})`;
+        if (Fields.some((each, at) => each.FieldType === "PageBreak" && Fields[at + 1]?.FieldType === "PageBreak"))
+          throw refuse(422, "page_breaks", "Two page breaks follow each other");
+        next += 1;
+        const EFormDefNum = next;
+        const rows = Fields.map((given, ItemOrder) => {
+          next += 1;
+          return { EFormFieldDefNum: next, Translations: [], ...given, EFormDefNum, ItemOrder };
+        });
+        all.set(EFormDefNum, { EFormDef: { RevID: 1, ...EFormDef, Description, EFormDefNum }, Fields: rows });
+        return { EFormDefNum, Description };
+      }),
+    }),
     /** What the page can't see beforehand: patients are asked to sign the notice. */
     "DELETE /api/v1/eformdefs/{}": (_user, _given, number, ifMatch) => {
       one(number);

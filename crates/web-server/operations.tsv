@@ -134,6 +134,7 @@ POST	/documents	createDocument	save
 POST	/drugmanufacturers	createDrugManufacturer	save
 POST	/drugunits	createDrugUnit	save
 POST	/dunnings	createDunning	save
+POST	/eformdefs/SaveNew	createEFormDefs	save
 POST	/ebills	createEbill	save
 POST	/eduresources	createEduResource	save
 POST	/ehramendments	createEhrAmendment	save

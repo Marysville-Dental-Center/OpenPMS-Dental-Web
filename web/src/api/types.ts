@@ -2152,6 +2152,7 @@ export interface Operations {
   createDrugManufacturer: { Body: Schemas["DrugManufacturerCreate"]; Answer: Schemas["DrugManufacturer"] };
   createDrugUnit: { Body: Schemas["DrugUnitCreate"]; Answer: Schemas["DrugUnit"] };
   createDunning: { Body: Schemas["DunningCreate"]; Answer: Schemas["Dunning"] };
+  createEFormDefs: { Body: { OnlyIfNone?: boolean; EFormDefs: Array<{ EFormDef: Schemas["EFormDefUpdate"]; Fields: Array<Schemas["EFormFieldDefSave"]>; FileName?: string }> }; Answer: { Items: Array<{ EFormDefNum: number; Description: string }> } };
   createEbill: { Body: Schemas["EbillCreate"]; Answer: Schemas["Ebill"] };
   createEduResource: { Body: Schemas["EduResourceCreate"]; Answer: Schemas["EduResource"] };
   createEhrAmendment: { Body: Schemas["EhrAmendmentCreate"]; Answer: Schemas["EhrAmendment"] };
@@ -3634,6 +3635,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createDrugManufacturer: ["POST", "/drugmanufacturers"],
   createDrugUnit: ["POST", "/drugunits"],
   createDunning: ["POST", "/dunnings"],
+  createEFormDefs: ["POST", "/eformdefs/SaveNew"],
   createEbill: ["POST", "/ebills"],
   createEduResource: ["POST", "/eduresources"],
   createEhrAmendment: ["POST", "/ehramendments"],

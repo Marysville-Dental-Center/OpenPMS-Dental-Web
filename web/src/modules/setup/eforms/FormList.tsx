@@ -4,6 +4,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { ask as read } from "../../../api/client";
 import { useApi } from "../../../app/data";
+import { keep } from "../../../app/exports";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useSidePanel } from "../../../app/panel";
@@ -12,6 +13,7 @@ import { type Saved, useSave } from "../../../app/saving";
 import { faultText, useListsAgain } from "../asking";
 import { Rows } from "../lists/Rows";
 import { RecordPanel } from "../RecordPanel";
+import styles from "./EForms.module.css";
 import {
   addressOf,
   blank,
@@ -27,6 +29,8 @@ import {
 } from "./eforms";
 import { ForAll } from "./ForAll";
 import { FormPanel } from "./FormPanel";
+import { toXml } from "./file";
+import { useImport } from "./useImport";
 
 const where = "Setup > Forms and Notes";
 
@@ -35,6 +39,16 @@ export function EForms() {
   const { missing } = useRights();
   const copying = useCopy();
   const { history } = useRouter();
+  const importing = useImport(missing("Setup"));
+  const tell = useTell();
+  const write = async (def: Def) => {
+    try {
+      const { data } = await read("getEFormDefWhole", { Path: { EFormDefNum: def.EFormDefNum } });
+      keep(`${nameOf(def)}.xml`, toXml(data), "application/xml", { isBare: true });
+    } catch (error) {
+      tell({ kind: "danger", text: faultText(error) });
+    }
+  };
   const rows = useMemo(() => lists && inOrder(lists.EFormDefs), [lists]);
   // A server without rules, or one that doesn't give them, has the list all the same.
   const rules = useApi("listFormsRules", { Query: { Limit: 1000 } }, { old: { types: ["forms.rule.*"] } });
@@ -56,6 +70,8 @@ export function EForms() {
         error={error}
         onRetry={refetch}
         allowed={missing("Setup")}
+        actions={importing.button}
+        sieve={importing.note && <div className={styles.note}>{importing.note}</div>}
         rowKey={({ EFormDefNum }) => EFormDefNum}
         nameOf={nameOf}
         wordsOf={({ Description, FormType }) => [Description, typeName(FormType)]}
@@ -72,6 +88,7 @@ export function EForms() {
             ...missing("Setup"),
             onSelect: () => void copying.copy(def),
           },
+          { text: "Export", onSelect: () => void write(def) },
         ]}
         panelOf={(def) =>
           def ? <FormPanel def={def} due={due(def)} isDueUnread={Boolean(rules.error)} {...copying} /> : <NewForm />

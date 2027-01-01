@@ -134,6 +134,7 @@ createDocument
 createDrugManufacturer
 createDrugUnit
 createDunning
+createEFormDefs
 createEbill
 createEduResource
 createEhrAmendment
