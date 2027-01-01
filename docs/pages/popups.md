@@ -27,6 +27,8 @@ Read from the Windows app at 87620d5e0 (release 1.0.4).
 | Delete | It can be seen with **Show Deleted**, so nobody is asked |
 | A task: Open, Done, Later | Done has **Undo**. Later only takes the card away |
 
+**Popups of automations** (`PopUp`, `PopUpThenDisable10Min`) show where the automation runs, from `app/automations`. They are no popups of the patient, so the panel doesn't list them.
+
 ## Operations
 
 `listFamilyPopups`, `listPopups` for the audit trail, `createPopup`, `updatePopup`; `getPatient` for whether there is a super family. For tasks `getMyTasks`, `logTaskAction`, `updateTask`, and the
@@ -37,5 +39,4 @@ event `task.popup`.
 | What | Why |
 |---|---|
 | Disabling for some minutes on all computers | A popup has one time in the database, from which on it is disabled for good. With the server after 1.0.0, if it is wanted |
-| Popups of automations | They come with the automations |
 | The sound before anybody has clicked in the page | The browser doesn't allow it |
