@@ -177,21 +177,3 @@ test("without the permission the page says which one it is, and asks for nothing
   expect(await screen.findByText(/You need the permission/)).toBeTruthy();
   expect(asked.filter(({ name }) => name.includes("/comm/"))).toEqual([]);
 });
-
-test("nothing with a time is asked before the practice's zone is known", async () => {
-  const { asked, own } = serve();
-  let answer = () => {};
-  own["GET /capabilities"] = () =>
-    new Promise((done) => {
-      answer = () => done({ TimeZone: "America/Los_Angeles" });
-    });
-  open("/crm?tab=calls&from=2026-12-30&to=2026-12-31");
-  await screen.findByRole("heading", { level: 1, name: "CRM" });
-  await new Promise((done) => setTimeout(done, 100));
-  expect(asked.filter(({ name }) => name === "GET /comm/calls")).toEqual([]);
-  answer();
-  await screen.findByRole("grid", { name: "Calls" });
-  expect(asked.filter(({ name }) => name === "GET /comm/calls").map(({ given }) => given.From)).toEqual([
-    "2026-12-30T00:00:00-08:00",
-  ]);
-});

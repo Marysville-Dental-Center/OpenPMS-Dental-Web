@@ -39,9 +39,6 @@ export function nowIn(timeZone: string | undefined, at = Date.now() + ahead): No
 
 const Zone = createContext<string | undefined>(undefined);
 
-/** Whether the practice's zone is known. Before it is, days and times are this computer's: a page that asks by them waits. */
-export const useIsZoned = (): boolean => use(Zone) !== undefined;
-
 /** Now in the practice, anew each minute. Only for what shows the time: it draws again each time. */
 export function useNow(): Now {
   const zone = use(Zone);
