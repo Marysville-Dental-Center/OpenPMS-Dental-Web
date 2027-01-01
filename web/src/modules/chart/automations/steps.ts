@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// What the practice has set up to happen by itself when a procedure or an appointment is completed (Automations.Trigger in the Windows app). The
+// API says which of them are to run, as it knows their conditions; here is what each does, and the words for what can't be done here.
+import type { Schemas } from "../../../api/types";
+import type { ListRows } from "../../../app/lists";
+import { later } from "../Later";
+import type { Lists } from "../lists";
+
+export type Automation = ListRows["Automations"];
+export type Trigger = Schemas["EnumAutomationTrigger"];
+
+export interface Step {
+  Trigger: Trigger;
+  /** Of the completed procedures. */
+  ProcCodes?: readonly string[];
+}
+
+const codesOf = ({ ProcCodes }: Automation): readonly string[] =>
+  ProcCodes.split(",")
+    .map((code) => code.trim())
+    .filter(Boolean);
+
+/** Whether it is worth asking: most practices have no automation for a step, and then nothing is asked. */
+export function mayRun(automations: readonly Automation[], { Trigger, ProcCodes }: Step): boolean {
+  const all = automations.filter((one) => one.Autotrigger === Trigger);
+  if (Trigger !== "ProcedureComplete") return all.length > 0;
+  return all.some((one) => codesOf(one).some((code) => ProcCodes?.includes(code)));
+}
+
+export type Doing =
+  | { kind: "say"; text: string }
+  /** Said once, and not again for this patient in the next ten minutes. */
+  | { kind: "sayOnce"; text: string }
+  | { kind: "commlog"; CommType: number | null; Note: string }
+  | { kind: "restrict"; is: boolean }
+  | { kind: "status"; PatStatus: Schemas["PatientStatus"] }
+  | { kind: "nothing" };
+
+/** `formName`: of the form that it shows or prints. */
+export function doingOf(automation: Automation, lists: Pick<Lists, "form">): Doing {
+  const { AutoAction, MessageContent, CommType, PatStatus, SheetDefNum, Description } = automation;
+  const form = lists.form(SheetDefNum)?.Description;
+  const toDo = (what: string): Doing => ({
+    kind: "say",
+    text: `${Description ? `${Description}: ` : ""}${what}${form ? ` "${form}"` : ""}. ${later}`,
+  });
+  switch (AutoAction) {
+    case "PopUp":
+      return { kind: "say", text: MessageContent };
+    case "PopUpThenDisable10Min":
+      return { kind: "sayOnce", text: MessageContent };
+    case "CreateCommlog":
+      return { kind: "commlog", CommType, Note: MessageContent };
+    case "PatRestrictApptSchedTrue":
+      return { kind: "restrict", is: true };
+    case "PatRestrictApptSchedFalse":
+      return { kind: "restrict", is: false };
+    case "ChangePatStatus":
+      return { kind: "status", PatStatus };
+    case "PrintPatientLetter":
+      return toDo("print the letter");
+    case "PrintReferralLetter":
+      return toDo("print the letter to who referred the patient");
+    case "ShowExamSheet":
+      return toDo("fill in the exam sheet");
+    case "ShowConsentForm":
+      return toDo("have the consent form signed");
+    case "SetApptASAP":
+    case "SetApptType":
+      // As in the Windows app: these steps name no appointment.
+      return { kind: "say", text: `${Description ? `${Description}: ` : ""}Invalid appointment for automation.` };
+    default:
+      return { kind: "nothing" };
+  }
+}
+
+/** Ten minutes of quiet, for each automation and patient. */
+export class Quiet {
+  readonly #until = new Map<string, number>();
+  /** Whether it may be said now; from then on it is quiet. */
+  take(AutomationNum: number, PatNum: number, now: number): boolean {
+    const key = `${AutomationNum} ${PatNum}`;
+    if ((this.#until.get(key) ?? 0) > now) return false;
+    this.#until.set(key, now + 10 * 60_000);
+    return true;
+  }
+}

@@ -17,10 +17,12 @@ coverPatients
 createBillingStatements
 createClaimPayment
 createClaimsFromProcedures
+createCommlog
 createDocument
 createImageAdjustPreset
 createImageDraw
 createPatField
+createPatRestriction
 createPayorType
 createPerioExam
 createPopup
@@ -44,6 +46,7 @@ deleteImageAdjustPreset
 deleteImageAnalysis
 deleteImageDraw
 deletePatField
+deletePatRestriction
 deletePayorType
 deletePerioExam
 deleteProcTP
@@ -102,6 +105,7 @@ getMountThumbnail
 getMountView
 getMyTasks
 getNextChartNumber
+getPatRestriction
 getPatient
 getPatientAppointments
 getPatientEdit
@@ -128,6 +132,7 @@ getTreatPlanEdit
 getTreatPlanModule
 getWaitingRoom
 groupProcMultiVisits
+listAutomationsToRun
 listClaimSeatHolds
 listClearinghouseDeliveries
 listClearinghouseInterventions
@@ -142,6 +147,7 @@ listImageAdjustPresets
 listInsurancePayments
 listLabCases
 listOutstandingClaims
+listPatRestrictions
 listPayorTypes
 listPopups
 listStatementMailings
@@ -189,6 +195,7 @@ sendClearinghouseDelivery
 sendStatements
 setChartViewOrder
 setClaimPaymentRowOrder
+setPatientStatus
 setPerioExamSkippedTeeth
 setTreatPlanPriorities
 setUserApptView

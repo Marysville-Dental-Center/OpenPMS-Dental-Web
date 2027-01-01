@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import type { Schemas } from "../../../api/types";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { codes, makeChart, PatNum, procedure } from "../testing";
+import { closeChart, openChart, TestServer } from "../testServer";
+import { type Automation, doingOf, mayRun, Quiet } from "./steps";
+
+giveSizes();
+
+const automation = (more: Partial<Automation>): Automation => ({
+  AutomationNum: 1,
+  Description: "",
+  Autotrigger: "ProcedureComplete",
+  ProcCodes: "EX002, EX005",
+  AutoAction: "PopUp",
+  SheetDefNum: null,
+  CommType: null,
+  MessageContent: "",
+  AptStatus: "None",
+  AppointmentTypeNum: null,
+  PatStatus: "Patient",
+  ...more,
+});
+
+test("it is asked only where an automation is set up for the step, and for procedures with one of its codes", () => {
+  const all = [automation({})];
+  expect(mayRun(all, { Trigger: "ProcedureComplete", ProcCodes: ["EX001", "EX005"] })).toBe(true);
+  expect(mayRun(all, { Trigger: "ProcedureComplete", ProcCodes: ["EX001"] })).toBe(false);
+  expect(mayRun(all, { Trigger: "ProcedureComplete" })).toBe(false);
+  expect(mayRun(all, { Trigger: "ApptComplete" })).toBe(false);
+  expect(mayRun([automation({ Autotrigger: "ApptComplete", ProcCodes: "" })], { Trigger: "ApptComplete" })).toBe(true);
+});
+
+test("what can't be done here is said, and not left out", () => {
+  const form = { Description: "Made-up consent" };
+  const lists = { form: (number: number | null | undefined) => (number ? form : undefined) } as Parameters<
+    typeof doingOf
+  >[1];
+  const textOf = (more: Partial<Automation>) => {
+    const doing = doingOf(automation(more), lists);
+    return doing.kind === "say" ? doing.text : doing.kind;
+  };
+  expect(textOf({ AutoAction: "ShowConsentForm", SheetDefNum: 7, Description: "After a crown" })).toBe(
+    'After a crown: have the consent form signed "Made-up consent". Not here yet: use the Windows app.',
+  );
+  expect(textOf({ AutoAction: "SetApptASAP" })).toBe("Invalid appointment for automation.");
+  expect(textOf({ AutoAction: "PopUp", MessageContent: "Look" })).toBe("Look");
+  // It is about prescriptions, and none was written.
+  expect(textOf({ AutoAction: "PrintRxInstruction" })).toBe("nothing");
+});
+
+test("a message can be quiet for ten minutes, for this patient", () => {
+  const quiet = new Quiet();
+  expect(quiet.take(1, 912, 0)).toBe(true);
+  expect(quiet.take(1, 912, 9 * 60_000)).toBe(false);
+  expect(quiet.take(1, 913, 9 * 60_000)).toBe(true);
+  expect(quiet.take(1, 912, 10 * 60_000)).toBe(true);
+});
+
+// ---- Through the page ------------------------------------------------------------------------------------------------------------------
+
+let server: TestServer;
+beforeEach(() => {
+  server = new TestServer();
+  const rights = ["ProcComplCreate", "ProcCompleteStatusEdit"];
+  server.permissions = rights.map((PermType) => ({ PermType }) as Partial<Schemas["AuthPermission"]>);
+  server.chart = makeChart({ ProgressNotes: [procedure(codes.crown, "TP", {}, { ObjectNum: 12 })] });
+  server.answer("POST /procedurelogs/ChangeStatus", { body: { Items: [{ CodeNum: codes.crown }], Warnings: [] } });
+});
+afterEach(closeChart);
+
+const setComplete = async () => {
+  await openChart(server);
+  fireEvent.contextMenu(within(screen.getByRole("treegrid")).getByText("Treatment 2"));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Set Complete" }));
+  await screen.findByText("Set Complete: 1 procedure.");
+};
+const asked = () => server.asked.filter(({ path }) => path === "/automations/ToRun");
+
+test("after Set Complete: a message to read, then a commlog to save; what the API doesn't name doesn't happen", async () => {
+  server.lists = {
+    Automations: [
+      automation({ AutomationNum: 1, MessageContent: "Give the made-up leaflet." }),
+      automation({ AutomationNum: 2, MessageContent: "Its condition isn't met." }),
+      automation({ AutomationNum: 3, AutoAction: "CreateCommlog", MessageContent: "Crown was placed." }),
+    ],
+  };
+  server.answer("GET /automations/ToRun", {
+    body: { Items: [1, 3].map((AutomationNum) => ({ AutomationNum, ReferralNum: null })) },
+  });
+  server.answer("POST /commlogs", { status: 201, body: {} });
+  await setComplete();
+  const said = await screen.findByRole("dialog", { name: "Automation" });
+  expect(said.textContent).toContain("Give the made-up leaflet.");
+  expect(said.textContent).not.toContain("condition");
+  await expectNoAxeFaults(said);
+  fireEvent.click(within(said).getByRole("button", { name: "OK" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Save the commlog" }));
+  await waitFor(() => expect(server.saves).toHaveLength(2));
+  expect(server.saves[1]?.body).toMatchObject({ PatNum, Note: "Crown was placed.", Mode_: "None" });
+  expect(asked().map(({ query }) => query.get("ProcCodes"))).toEqual(["EX002"]);
+});
+
+test("without an automation for it nothing is asked", async () => {
+  server.lists = { Automations: [automation({ ProcCodes: "EX001" })] };
+  await setComplete();
+  expect(asked()).toEqual([]);
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("who may not restrict scheduling: it is skipped, with its line in the audit trail", async () => {
+  server.lists = { Automations: [automation({ AutoAction: "PatRestrictApptSchedTrue" })] };
+  server.answer("GET /automations/ToRun", { body: { Items: [{ AutomationNum: 1, ReferralNum: null }] } });
+  await setComplete();
+  await waitFor(() => expect(server.saves).toHaveLength(2));
+  expect(server.saves[1]).toMatchObject({
+    path: "/audit/trail/Lines",
+    body: { Lines: [{ Kind: "PatientSchedulingBlocked", PatNum, Change: "Restrict" }] },
+  });
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("when the API can't say what is to run, that is said, and the procedure stays complete", async () => {
+  server.lists = { Automations: [automation({})] };
+  server.answer("GET /automations/ToRun", server.refuse("internal", {}, 500));
+  await setComplete();
+  const said = await screen.findByRole("dialog", { name: "Automation" });
+  expect(said.textContent).toContain("What the practice has set up to happen by itself");
+});

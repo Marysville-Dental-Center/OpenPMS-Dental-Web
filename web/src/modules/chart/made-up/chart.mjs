@@ -241,6 +241,21 @@ const provNum = (Abbr) => providers.find((one) => one.Abbr === Abbr).ProvNum;
 
 export const chartLists = {
   Providers: providers,
+  Automations: [
+    {
+      AutomationNum: 131,
+      Description: "After a crown",
+      Autotrigger: "ProcedureComplete",
+      ProcCodes: "EX002",
+      AutoAction: "PopUp",
+      SheetDefNum: null,
+      CommType: null,
+      MessageContent: "Made-up message: give the leaflet about crowns.",
+      AptStatus: "None",
+      AppointmentTypeNum: null,
+      PatStatus: "Patient",
+    },
+  ],
   ProcButtons: procButtons.map(({ of, ...one }) => one),
   Defs: defs,
   ProcedureCodes: procedureCodes,
@@ -1035,7 +1050,7 @@ function savesOf(refuse, change) {
             { Date: Common.DateTP ?? from(0), ProvNum: provNum("EXAM") },
           );
           chart.ProgressNotes.push(row);
-          return { ProcNum: row.ObjectNum };
+          return { ProcNum: row.ObjectNum, CodeNum: row.Procedure.CodeNum };
         });
         inOrder(chart.ProgressNotes);
         touch({ PatNum }, "procedure.created");
@@ -1051,7 +1066,10 @@ function savesOf(refuse, change) {
             row.Procedure.ProcStatus = ProcStatus;
             row.Date = ProcDate ?? from(0);
           });
-        return { Items: ProcNums.map((ProcNum) => ({ ProcNum })), Warnings: [] };
+        return {
+          Items: ProcNums.map((ProcNum) => ({ ProcNum, CodeNum: find(ProcNum).row.Procedure.CodeNum })),
+          Warnings: [],
+        };
       },
     ],
     [
@@ -1189,6 +1207,15 @@ const picture = (number) => `<svg xmlns="http://www.w3.org/2000/svg" width="120"
 /** [address, answer(session, query, number in the address)], for dev/pretend.mjs. */
 export function chartAnswers(patients, refuse, file, change) {
   return [
+    [
+      /^GET \/api\/v1\/automations\/ToRun$/,
+      (_session, query) => ({
+        Items: chartLists.Automations.filter(
+          (one) =>
+            one.Autotrigger === query.get("Trigger") && query.get("ProcCodes")?.split(",").includes(one.ProcCodes),
+        ).map(({ AutomationNum }) => ({ AutomationNum, ReferralNum: null })),
+      }),
+    ],
     ...savesOf(refuse, change),
     [
       /^GET \/api\/v1\/chartmodules\/(\d+)$/,

@@ -11,6 +11,8 @@ import { MenuButton, type MenuEntries } from "../../ui/Menu";
 import { EditAllPanel } from "./acts/EditAllPanel";
 import { useActs } from "./acts/useActs";
 import { VisitsPanel } from "./acts/VisitsPanel";
+import type { Step } from "./automations/steps";
+import { codesOf } from "./enter/useEntering";
 import { later } from "./Later";
 import type { Lists } from "./lists";
 import type { Live } from "./live";
@@ -46,6 +48,7 @@ export function useRowActs({
   shown,
   day,
   onOpen,
+  onCompleted,
   onGone,
 }: {
   live: Live;
@@ -56,6 +59,8 @@ export function useRowActs({
   /** The date that is chosen in Enter Treatment. Null: today. */
   day: Day | null;
   onOpen: (line: Line) => void;
+  /** Something was completed: what the practice has set up for that happens now. */
+  onCompleted: (steps: readonly Step[]) => void;
   /** The marked rows may not be there any more. */
   onGone: () => void;
 }) {
@@ -87,9 +92,18 @@ export function useRowActs({
         show(<VisitsPanel live={live} keys={keys} isAudit={isAudit} />, "visits");
         break;
       case "setComplete":
-        if (line?.row.ObjectType === "Appointment") await acts.completeAppointment(line);
-        else if (line?.row.ObjectType === "Task") await acts.finishTask(line);
-        else await acts.setStatus(lines, "C", day);
+        if (line?.row.ObjectType === "Appointment") {
+          // All that is on it, as before, also what was completed already.
+          const on = [...live.get().lines.values()].flatMap(({ row }) =>
+            row.Procedure?.AptNum === line.row.ObjectNum ? [row.Procedure] : [],
+          );
+          if (await acts.completeAppointment(line))
+            onCompleted([{ Trigger: "ApptComplete" }, { Trigger: "ProcedureComplete", ProcCodes: codesOf(on, lists) }]);
+        } else if (line?.row.ObjectType === "Task") await acts.finishTask(line);
+        else {
+          const completed = await acts.setStatus(lines, "C", day);
+          if (completed) onCompleted([{ Trigger: "ProcedureComplete", ProcCodes: codesOf(completed, lists) }]);
+        }
         break;
       case "setExistingCurrent":
         await acts.setStatus(lines, "EC", day);

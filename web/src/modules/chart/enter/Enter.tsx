@@ -27,6 +27,8 @@ export interface EnterProps {
   /** The teeth that are selected in the tooth chart. */
   teeth: readonly ToothId[];
   onTeeth: (teeth: readonly ToothId[]) => void;
+  /** Codes of what was entered as completed. */
+  onCompleted: (codes: readonly string[]) => void;
   /** The teeth that the line names, for the tooth chart to mark. None: those selected count. */
   onTyped: (teeth: readonly ToothId[]) => void;
   chosen: Chosen;
@@ -38,7 +40,17 @@ export interface EnterProps {
 }
 
 /** All that stands in the tab, and what each of it does. */
-function useEnter({ PatNum, lists, quicks, teeth, onTeeth, chosen, onChosen, plans = noPlans }: EnterProps) {
+function useEnter({
+  PatNum,
+  lists,
+  quicks,
+  teeth,
+  onTeeth,
+  chosen,
+  onChosen,
+  onCompleted,
+  plans = noPlans,
+}: EnterProps) {
   const today = useToday();
   const { open, close } = useSidePanel();
   const entering = useEntering(PatNum, lists);
@@ -64,17 +76,21 @@ function useEnter({ PatNum, lists, quicks, teeth, onTeeth, chosen, onChosen, pla
     onTeeth([]);
     onChosen(afterEntering(chosen));
   };
+  const entered = (codes: readonly string[]) => {
+    clear();
+    if (codes.length > 0) onCompleted(codes);
+  };
   const enter = async (picks: readonly Picked[], common: Common, what: string) => {
-    const entered = await entering.enter(picks, common, plans);
-    if (entered.kind === "entered") clear();
-    if (entered.kind !== "asked") return;
+    const answer = await entering.enter(picks, common, plans);
+    if (answer.kind === "entered") entered(answer.codes);
+    if (answer.kind !== "asked") return;
     void open(
       <Questions
         lists={lists}
         what={what}
-        start={entered.asking}
+        start={answer.asking}
         send={(asking) => entering.enterAnswered(asking, plans)}
-        onEntered={clear}
+        onEntered={entered}
         onClose={close}
       />,
       { name: `questions ${PatNum}` },

@@ -34,8 +34,12 @@ export function useActs() {
   const grouping = useSave("groupProcMultiVisits");
   const ungrouping = useSave("ungroupProcMultiVisits");
 
-  /** All or none. `day`: the one that is chosen in Enter Treatment, for what is on no appointment. */
-  const setStatus = async (lines: readonly Line[], ProcStatus: NewStatus, day: Day | null): Promise<boolean> => {
+  /** All or none; the answer has the procedures as they are now. `day`: the one that is chosen in Enter Treatment, for what is on no appointment. */
+  const setStatus = async (
+    lines: readonly Line[],
+    ProcStatus: NewStatus,
+    day: Day | null,
+  ): Promise<readonly Schemas["Procedure"][] | null> => {
     const { saved } = await saveAsking<"changeProcedureStatuses">((Answers) =>
       statuses.save(
         {
@@ -53,10 +57,10 @@ export function useActs() {
     );
     if (!saved.ok) {
       refused(statusWords[ProcStatus], saved.error);
-      return false;
+      return null;
     }
     done(`${statusWords[ProcStatus]}: ${counted(saved.data.Items.length, "procedure")}.`, saved.data.Warnings);
-    return true;
+    return saved.data.Items;
   };
 
   /** The one Set Complete of an appointment, as in the schedule. */

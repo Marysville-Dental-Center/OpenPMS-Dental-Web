@@ -25,6 +25,7 @@ const names = [
   "ProcedureCodes",
   "Providers",
   "Referrals",
+  "SheetDefs",
   "Sops",
   "UserOdPrefs",
   "Userods",
@@ -42,6 +43,7 @@ export function readLists(rows: Given) {
   const codes = byNumber(rows.ProcedureCodes, (one) => one.CodeNum);
   const providers = byNumber(rows.Providers, (one) => one.ProvNum);
   const users = byNumber(rows.Userods, (one) => one.UserNum);
+  const forms = byNumber(rows.SheetDefs, (one) => one.SheetDefNum);
   const clinics = byNumber(rows.Clinics, (one) => one.ClinicNum);
   const pharmacies = byNumber(rows.Pharmacies, (one) => one.PharmacyNum);
   const medications = byNumber(rows.Medications, (one) => one.MedicationNum);
@@ -65,6 +67,7 @@ export function readLists(rows: Given) {
     buttons: inOrder(rows.ProcButtons),
     provider: (number: number | null | undefined) => at(providers, number),
     /** Those that one can still choose, in the practice's order. */
+    form: (number: number | null | undefined) => at(forms, number),
     providers: inOrder(rows.Providers).filter((one) => !one.IsHidden),
     clinics: inOrder(rows.Clinics).filter((one) => !one.IsHidden),
     user: (number: number | null | undefined) => at(users, number),

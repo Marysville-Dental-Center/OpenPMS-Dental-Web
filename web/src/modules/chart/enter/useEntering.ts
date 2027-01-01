@@ -15,7 +15,8 @@ import { type Common, canPick, type EnterBody, type EntryStatus, type Picked } f
 
 /** What came of a request. */
 export type Entered =
-  | { kind: "entered"; procNums: readonly number[] }
+  /** `codes`: of what was entered as completed. */
+  | { kind: "entered"; codes: readonly string[] }
   /** Something has to be answered first. */
   | { kind: "asked"; asking: Asking }
   | { kind: "not" };
@@ -23,6 +24,10 @@ export type Entered =
 export const notThere = "This needs a newer server of Open PMS. Until then, treatment is entered in the Windows app.";
 export const completeIsOff =
   "Set the procedure complete by setting the appointment complete. Setup > Preferences > Chart can allow it here.";
+
+/** The codes of procedures, for what happens by itself when they are completed. */
+export const codesOf = (procedures: readonly { CodeNum?: number | null }[], lists: Lists): readonly string[] =>
+  procedures.flatMap(({ CodeNum }) => lists.code(CodeNum)?.ProcCode ?? []);
 
 /** Why nothing can be entered with this status and day, as far as it is known beforehand. The API decides. */
 export function whyNotEnter(
@@ -69,14 +74,15 @@ export function useEntering(PatNum: number, lists: Lists) {
       if (saved.ok) {
         const { Items, Warnings } = saved.data;
         done(`Entered: ${counted(Items.length, "procedure")}.`, Warnings);
-        return { kind: "entered", procNums: Items.flatMap(({ ProcNum }) => ProcNum ?? []) };
+        const isCompleted = body.Common.ProcStatus === "C";
+        return { kind: "entered", codes: isCompleted ? codesOf(Items, lists) : [] };
       }
       const asking = askingOf(saved.error, { picks: body.Picks, common: body.Common, before });
       if (asking) return { kind: "asked", asking };
       refused("Enter Treatment", saved.error);
       return { kind: "not" };
     },
-    [ask, save, screens, done, refused],
+    [ask, save, screens, done, refused, lists],
   );
 
   const base = useCallback(

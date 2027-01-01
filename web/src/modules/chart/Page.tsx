@@ -13,6 +13,7 @@ import type { Key } from "../../ui/grid/select";
 import { useKeys } from "../../ui/keys";
 import { MenuButton } from "../../ui/Menu";
 import type { ToothId } from "../../ui/tooth-chart";
+import { useAutomations } from "./automations/useAutomations";
 import styles from "./Chart.module.css";
 import { columnsOf } from "./columns";
 import { Enter } from "./enter/Enter";
@@ -143,6 +144,7 @@ export function Everything({
     line.isGroupNote
       ? acts.openGroupNote(line)
       : void open(<RowPanel live={live} line={line.key} />, { name: `chart ${line.key}` });
+  const automations = useAutomations(chart.PatNum, lists);
   const acts = useRowActs({
     live,
     lists,
@@ -151,6 +153,7 @@ export function Everything({
     shown: lines,
     day: chosen.day,
     onOpen: openRow,
+    onCompleted: (steps) => void automations.run(steps),
     onGone: () => setMarked(noKeys),
   });
   const { all: drafts } = useDrafts();
@@ -213,6 +216,7 @@ export function Everything({
 
   return (
     <div className={styles.frame}>
+      {automations.dialog}
       <div className={styles.page}>
         <PageHead
           title="Chart"
@@ -265,6 +269,7 @@ export function Everything({
                   teeth={teeth}
                   onTeeth={setTeeth}
                   onTyped={setTeethTyped}
+                  onCompleted={(ProcCodes) => void automations.run([{ Trigger: "ProcedureComplete", ProcCodes }])}
                   chosen={chosen}
                   onChosen={(next) => keep({ entry: { of: chart.PatNum, chosen: next } })}
                   {...(showsPlans && { plans: [...chosenPlans].map(Number) })}

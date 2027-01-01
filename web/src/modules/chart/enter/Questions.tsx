@@ -64,7 +64,7 @@ export function Questions({
   what: string;
   start: Asking;
   send: (asking: Asking) => Promise<Entered>;
-  onEntered: () => void;
+  onEntered: (codes: readonly string[]) => void;
   onClose: () => void;
 }) {
   const [asking, setAsking] = useState(start);
@@ -84,8 +84,8 @@ export function Questions({
     setSaving(false);
     if (entered.kind === "asked") setAsking(entered.asking);
     if (entered.kind !== "entered") return;
-    onEntered();
     onClose();
+    onEntered(entered.codes);
   };
   const leave = (at: number) => {
     const next = leftOut(asking, at);

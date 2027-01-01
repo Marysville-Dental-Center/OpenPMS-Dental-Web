@@ -17,10 +17,12 @@ POST	/patplans/Cover	coverPatients	save
 POST	/workflow/statements/Create	createBillingStatements	save
 POST	/claimpayments	createClaimPayment	save
 POST	/claims/FromProcedures	createClaimsFromProcedures	save
+POST	/commlogs	createCommlog	save
 POST	/documents	createDocument	save
 POST	/imageadjustpresets	createImageAdjustPreset	save
 POST	/imagedraws	createImageDraw	save
 POST	/patfields	createPatField	save
+POST	/patrestrictions	createPatRestriction	save
 POST	/payortypes	createPayorType	save
 POST	/perioexams	createPerioExam	save
 POST	/popups	createPopup	save
@@ -44,6 +46,7 @@ DELETE	/imageadjustpresets/{ImageAdjustPresetNum}	deleteImageAdjustPreset	save
 DELETE	/documents/{DocNum}/Analysis	deleteImageAnalysis	save
 DELETE	/imagedraws/{ImageDrawNum}	deleteImageDraw	save
 DELETE	/patfields/{PatFieldNum}	deletePatField	save
+DELETE	/patrestrictions/{PatRestrictionNum}	deletePatRestriction	save
 DELETE	/payortypes/{PayorTypeNum}	deletePayorType	save
 DELETE	/perioexams/{PerioExamNum}	deletePerioExam	save
 DELETE	/proctps/{ProcTPNum}	deleteProcTP	save
@@ -102,6 +105,7 @@ GET	/mounts/{MountNum}/Thumbnail	getMountThumbnail	read
 GET	/mounts/{MountNum}/View	getMountView	read
 GET	/tasks/Mine	getMyTasks	read
 GET	/patients/NextChartNumber	getNextChartNumber	read
+GET	/patrestrictions/{PatRestrictionNum}	getPatRestriction	read
 GET	/patients/{PatNum}	getPatient	read
 GET	/patients/{PatNum}/AppointmentsShown	getPatientAppointments	read
 GET	/patients/{PatNum}/Edit	getPatientEdit	read
@@ -128,6 +132,7 @@ GET	/patients/{PatNum}/TreatPlanEdit	getTreatPlanEdit	read
 GET	/treatplanmodules/{PatNum}	getTreatPlanModule	read
 GET	/appointments/WaitingRoom	getWaitingRoom	read
 POST	/procmultivisits/Group	groupProcMultiVisits	save
+GET	/automations/ToRun	listAutomationsToRun	read
 GET	/claims/SeatHolds	listClaimSeatHolds	read
 GET	/clearinghouse/deliveries	listClearinghouseDeliveries	read
 GET	/clearinghouse/interventions	listClearinghouseInterventions	read
@@ -142,6 +147,7 @@ GET	/imageadjustpresets	listImageAdjustPresets	read
 GET	/claimpayments/List	listInsurancePayments	read
 GET	/labcases	listLabCases	read
 GET	/claims/Outstanding	listOutstandingClaims	read
+GET	/patrestrictions	listPatRestrictions	read
 GET	/payortypes	listPayorTypes	read
 GET	/popups	listPopups	read
 GET	/workflow/statementmailings	listStatementMailings	read
@@ -189,6 +195,7 @@ POST	/clearinghouse/deliveries/{DeliveryNum}/Send	sendClearinghouseDelivery	save
 POST	/workflow/statements/Send	sendStatements	save
 POST	/chartviews/SetOrder	setChartViewOrder	save
 POST	/claimpayments/{ClaimPaymentNum}/PaymentRows	setClaimPaymentRowOrder	save
+POST	/patients/{PatNum}/SetStatus	setPatientStatus	save
 PUT	/perioexams/{PerioExamNum}/SkippedTeeth	setPerioExamSkippedTeeth	save
 POST	/treatplans/Priorities	setTreatPlanPriorities	save
 POST	/userodapptviews/Set	setUserApptView	save

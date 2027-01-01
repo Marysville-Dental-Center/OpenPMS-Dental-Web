@@ -131,7 +131,16 @@ const rows = {
 
 const empty = Object.fromEntries(
   ["ChartViews", "Clinics", "DiseaseDefs", "DisplayFields", "FieldDefLinks", "ForkSettings", "Medications"]
-    .concat(["OrthoHardwareSpecs", "PatFieldDefs", "ProcButtons", "Referrals", "Sops", "UserOdPrefs"])
+    .concat([
+      "OrthoHardwareSpecs",
+      "PatFieldDefs",
+      "ProcButtons",
+      "Referrals",
+      "SheetDefs",
+      "Automations",
+      "Sops",
+      "UserOdPrefs",
+    ])
     .map((name) => [name, []]),
 );
 
