@@ -2,6 +2,7 @@
 /web/node_modules/
 /web/dist/
 /web/coverage/
+/web/tsconfig.tsbuildinfo
 __pycache__/
 # Settings and keys of a server that runs here
 .env

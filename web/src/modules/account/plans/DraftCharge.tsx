@@ -8,7 +8,7 @@ import { MoneyField } from "../../../ui/MoneyField";
 import { showMoney } from "../../../ui/money";
 import { Panel } from "../../../ui/Panel";
 import { chargeFaults } from "./charge";
-import type { Draft } from "./fixed";
+import { type Draft, isAdjustment } from "./fixed";
 
 export function DraftCharge({
   draft,
@@ -74,7 +74,7 @@ export function DraftCharge({
             setWrong((now) => ({ ...now, principal: fault }));
           }}
         />
-        {draft.principal >= 0 && (
+        {!isAdjustment(draft) && (
           <TextField label="Interest" align="right" value={showMoney(draft.interest)} readOnly onChange={() => {}} />
         )}
       </Fields>

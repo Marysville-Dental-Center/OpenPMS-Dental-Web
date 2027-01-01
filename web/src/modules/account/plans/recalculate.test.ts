@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Recalculate and the negative adjustment, on a made-up plan of 300.00 in three payments of 100.00; the amounts are worked out by hand.
 import { describe, expect, test } from "vitest";
-import type { Draft, FixedTerms } from "./fixed";
+import { type Draft, type FixedTerms, takenOff } from "./fixed";
 import { adjusted, adjustmentFault, balanceOf, recalculated, recalculateFault } from "./recalculate";
 
 const today = "2027-01-15";
@@ -42,6 +42,20 @@ describe("Recalculate", () => {
     const now = recalculated(three, terms(), paid(25000), prepay, today);
     expect(told(now).slice(2)).toEqual(["2027-02-01 0 0 Prepaid", "2027-03-01 5000 0"]);
     expect(now.reduce((all, one) => all + one.principal, 0)).toBe(30000);
+  });
+  test("more was paid than the principal that is left, while interest is open: no more is charged than the plan has", () => {
+    const sum = (all: readonly Draft[]) => all.reduce((of, one) => of + one.principal, 0);
+    const all = [
+      charge(1, "2027-01-01", 10000),
+      charge(2, "2027-02-01", 10000, 3000),
+      charge(3, "2027-03-01", 10000, 3000),
+    ];
+    const onPrincipal = recalculated(all, terms(), paid(35000), principal, today);
+    expect(told(onPrincipal).slice(1)).toEqual(["2027-01-15 20000 0 Recalculated based on pay on principal"]);
+    const ahead = recalculated(all, terms(), paid(35000), { isPrepay: true, isInterestAnew: false }, today);
+    expect(sum(ahead)).toBe(30000);
+    const last = ahead.at(-1);
+    expect([(last?.principal ?? 0) < 0, last?.interest]).toEqual([true, 0]);
   });
   test("paid on principal, the charges to come stay as large and the plan ends sooner", () => {
     const now = recalculated(three, terms({ count: 0, payment: 10000 }), paid(20000), principal, today);
@@ -111,6 +125,12 @@ describe("the negative adjustment", () => {
       ["2027-03-01", -6000],
       ["2027-02-01", -2000],
     ]);
+  });
+  test("a charge paid ahead but for a part of its interest is none, and keeps it", () => {
+    const odd = charge(2, "2027-02-01", -50, 120);
+    const now = adjusted([charge(1, "2027-01-01", 10000), odd, charge(3, "2027-03-01", 20050)], 4000, today);
+    expect(now).toContain(odd);
+    expect(takenOff(now)).toBe(-4000);
   });
   test("no more than is still to be paid, with the interest until today", () => {
     const all = [charge(1, "2027-01-01", 10000, 100), charge(2, "2027-02-01", 10000, 50)];

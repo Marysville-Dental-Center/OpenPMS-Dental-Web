@@ -3,7 +3,7 @@
 // CreatePayPlanAdjustments). The API takes every charge as it is sent, so their arithmetic is the page's, to the cent.
 import type { Day } from "../../../ui/dates";
 import { type Cents, showMoney, toDollars } from "../../../ui/money";
-import { type Draft, type FixedTerms, nextNum, rateOf, rounded } from "./fixed";
+import { type Draft, type FixedTerms, isAdjustment, nextNum, rateOf, rounded } from "./fixed";
 import { periodDay } from "./terms";
 
 /** What was paid on the plan. */
@@ -39,7 +39,8 @@ const mostCharges = 2000;
 
 /**
  * The charges until today stay, and those to come are made anew from what is left. What was paid above the charges until today gets a charge of
- * its own today; what is still owed of them counts for the interest of the next one.
+ * its own today; what is still owed of them counts for the interest of the next one. The principal of all charges is always the plan's: what was paid
+ * beyond it stays a credit on the plan.
  */
 export function recalculated(
   charges: readonly Draft[],
@@ -79,7 +80,8 @@ export function recalculated(
 
   let over = sum(payments.filter((one) => one.day <= today).map((one) => one.amount));
   over -= sum(past.map((one) => one.principal + one.interest));
-  const extra = over > 0 ? over : 0;
+  // That charge is principal, so it is no more than is left. With a prepayment the last charge makes up for it, where there is one to come.
+  const extra = Math.max(0, isPrepay && principal > 0 ? over : Math.min(over, principal));
   if (!isPrepay && over > 0) {
     principal -= over;
     over = 0;
@@ -125,16 +127,15 @@ export function recalculated(
     }
     if (interest === 0) sharing--;
     const isLast = (remaining > 0 && added.length === remaining - 1) || left + interest <= payment;
-    if (left < applied) {
-      // More was paid ahead than is left: the last one gives it back.
+    const isEnd = isLast || left < applied;
+    if (isEnd) {
+      // What is paid ahead and not used yet is in the charge of today already. Where that is more than is left, this one gives it back.
       own = left - ahead;
-      interest = 0;
-    } else if (isLast) {
-      own = left - applied;
-      if (!isInterestAnew && hasInterest(day)) interest = interestLeft;
+      if (own < 0) interest = 0;
+      else if (!isInterestAnew && hasInterest(day)) interest = interestLeft;
     }
     ahead -= applied;
-    left = left < applied ? 0 : left - applied - own;
+    left = isEnd ? 0 : left - applied - own;
     interestLeft -= interest;
     added.push(make(day, { principal: own, interest, Note }));
   }
@@ -168,7 +169,7 @@ export function adjustmentFault(amount: Cents | null, balance: Cents): string | 
  * already are laid out anew with it where they no longer fit.
  */
 export function adjusted(charges: readonly Draft[], amount: Cents, today: Day): readonly Draft[] {
-  const isOfComing = (one: Draft) => one.principal < 0 && one.day > today;
+  const isOfComing = (one: Draft) => isAdjustment(one) && one.day > today;
   const before = charges.filter(isOfComing);
   const result = charges.filter((one) => !isOfComing(one));
   let rest = amount - sum(before.map((one) => one.principal));

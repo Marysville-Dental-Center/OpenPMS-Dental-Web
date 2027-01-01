@@ -290,12 +290,10 @@ export const noteWith = (
   }: Record<"today" | "day" | "total" | "APR" | "cost", string> & { adjustment?: string | undefined },
 ): string =>
   `${before}${today} - Date of Agreement: ${day}, Total Amount: ${total}, APR: ${APR}, Total Cost of Loan: ${cost}${adjustment ? `, Adjustment: ${adjustment}` : ""}`;
+/** Something taken off the schedule. A charge that is paid ahead but for a part of its interest has less than no principal too, and that interest. */
+export const isAdjustment = ({ principal, interest }: Draft): boolean => principal < 0 && interest === 0;
 /** What was taken off the schedule, 0 or below. */
-export const takenOff = (charges: readonly Draft[]): Cents =>
-  sum(
-    charges.filter((one) => one.principal < 0),
-    "principal",
-  );
+export const takenOff = (charges: readonly Draft[]): Cents => sum(charges.filter(isAdjustment), "principal");
 
 /** The plan as it would be with these charges, for the list that shows them. */
 export const shownWith = (window: Window, { charges }: Fixed): Window => ({
