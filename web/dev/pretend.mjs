@@ -192,7 +192,21 @@ function screen(request, name, read) {
 }
 
 /** Where one chooses a provider only those of the appointment book stand, and of two rows with the same key the first counts. */
+/**
+ * Some parts have codes of their own, only to name what they show. Where another part has the same code with its area, that is the one to
+ * choose: the double stands in a hidden category.
+ */
+const doubles = { DefNum: 9999, Category: "ProcCodeCats", ItemName: "Doubles", ItemOrder: 99, IsHidden: true };
+function withoutDoubles(rows) {
+  const whole = new Set(rows.filter((row) => row.TreatArea).map((row) => row.ProcCode));
+  return rows.map((row) => (!row.TreatArea && whole.has(row.ProcCode) ? { ...row, ProcCat: doubles.DefNum } : row));
+}
+
 function rowsOf(name) {
+  if (name === "Defs") return [...madeUp(name), doubles];
+  return name === "ProcedureCodes" ? withoutDoubles(madeUp(name)) : madeUp(name);
+}
+function madeUp(name) {
   const seen = new Set();
   const isFirst = (row, at) => {
     const key =
@@ -263,7 +277,15 @@ const routes = {
     Version: "0.0.0",
     ApiVersion: "1.0",
     TimeZone: "America/Los_Angeles",
-    Parts: [{ Name: "patient", Resources: [{ Path: "/procedurelogs", Since: "1.0", Features: ["ProcedurePicks"] }] }],
+    Parts: [
+      {
+        Name: "patient",
+        Resources: [
+          { Path: "/procedurelogs", Since: "1.0", Features: ["ProcedurePicks"] },
+          { Path: "/treatplans", Since: "1.0", Features: ["SaveAsShown"] },
+        ],
+      },
+    ],
     Limits: {},
   }),
   "POST /api/v1/patients/Search": (_, body) => searchPatients(body),

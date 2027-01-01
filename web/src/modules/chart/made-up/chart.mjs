@@ -1154,7 +1154,9 @@ function savesOf(refuse, change) {
     ],
     [
       /^POST \/api\/v1\/procedurelogs\/Batch$/,
-      (session, { PatNum, Picks, Common, Entries }) => {
+      (session, { PatNum, Picks, Common, Entries, Source }) => {
+        // Treatment Plan has its own plans.
+        if (Source === "TreatmentPlan") return pass;
         needs(session, Common.ProcStatus === "C" ? "ProcComplCreate" : "ChartModule");
         const entries = Entries ?? entriesOf(Picks);
         const Lacking = entries.flatMap(lackingOf);
