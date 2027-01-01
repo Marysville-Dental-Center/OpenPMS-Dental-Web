@@ -96,8 +96,10 @@ const ofAccounting = [
 ] as const;
 
 export interface Entry {
-  /** The report's own name, which never changes. */
+  /** The report's own name, which never changes. An old list can have it twice, under two names of the practice's. */
   id: string;
+  /** Of this row alone. */
+  key: string;
   /** As the practice calls it. */
   name: string;
   group: string;
@@ -157,6 +159,7 @@ export function groupsOf(lists: Needed, { missing }: Pick<Rights, "missing">): r
         return {
           // A list that is filled by hand may lack the name; the number is always there.
           id: one.InternalName || `#${one.DisplayReportNum}`,
+          key: `#${one.DisplayReportNum}`,
           name: one.Description,
           group: title,
           slug,
@@ -173,6 +176,7 @@ export function groupsOf(lists: Needed, { missing }: Pick<Rights, "missing">): r
     const own = ownInLists.map(
       ({ id, name, slug, ...one }): Entry => ({
         id,
+        key: id,
         name,
         slug,
         group: title,
@@ -189,6 +193,7 @@ export function groupsOf(lists: Needed, { missing }: Pick<Rights, "missing">): r
       ? [
           {
             id: "EhrPatientList",
+            key: "EhrPatientList",
             name: "Patient List",
             group: "EHR",
             slug: "patient-list",
@@ -197,6 +202,7 @@ export function groupsOf(lists: Needed, { missing }: Pick<Rights, "missing">): r
           },
           {
             id: "EhrPatientExport",
+            key: "EhrPatientExport",
             name: "EHR Patient Export",
             group: "EHR",
             slug: "ehr-patient-export",
@@ -213,6 +219,7 @@ export function groupsOf(lists: Needed, { missing }: Pick<Rights, "missing">): r
       ? []
       : ofAccounting.map(({ slug, name }) => ({
           id: slug,
+          key: slug,
           name,
           group: "Accounting",
           slug,

@@ -97,9 +97,9 @@ const callColumns = (around: Around): readonly Column<Call>[] => [
   { id: "started", head: "Started", width: 150, text: ({ DateTimeStart }) => momentText(DateTimeStart, around) },
   { id: "way", head: "In/Out", width: 60, text: ({ Direction }) => directionText(Direction) },
   { id: "number", head: "Number", width: 120, text: ({ Phone }) => phoneText(Phone) },
-  { id: "caller", head: "Caller", width: 130, grow: 2, text: ({ ContactName }) => oneLine(ContactName, 200) },
+  { id: "caller", head: "Caller", width: 120, grow: 2, text: ({ ContactName }) => oneLine(ContactName, 200) },
   { id: "callerId", head: "Caller ID", width: 110, grow: 1, text: ({ CallerName }) => oneLine(CallerName, 100) },
-  { id: "outcome", head: "Outcome", width: 140, grow: 1, text: outcomeText },
+  { id: "outcome", head: "Outcome", width: 130, grow: 1, text: outcomeText },
   { id: "duration", head: "Duration", width: 76, align: "right", text: ({ Duration }) => durationText(Duration) },
   {
     id: "by",

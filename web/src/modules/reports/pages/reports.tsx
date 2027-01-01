@@ -156,7 +156,7 @@ function All({
     <Card key={title} title={title}>
       <ul className={styles.entries}>
         {entries.map((one) => (
-          <li key={one.id}>
+          <li key={one.key}>
             <Name entry={one} addressOf={addressOf} />
             {one.isFavorite && <Star />}
           </li>
@@ -220,7 +220,7 @@ function Favorites({ entries, isFiltered, addressOf }: Shown & { entries: readon
       </thead>
       <tbody>
         {entries.map((one) => (
-          <tr key={one.id}>
+          <tr key={one.key}>
             <td>
               <span className={styles.name}>
                 <Star />

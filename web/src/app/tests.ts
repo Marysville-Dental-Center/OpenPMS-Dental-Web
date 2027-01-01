@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Before every test file. A test waits for what it looks for; a computer that is busy with something else makes no test fail.
 import { cleanup, configure } from "@testing-library/react";
-import { afterEach, beforeEach } from "vitest";
+import { afterEach, beforeEach, expect } from "vitest";
 
 configure({ asyncUtilTimeout: 8_000 });
 // No page stays behind with its timers when the file is done, also where a test has no cleanup of its own.
@@ -10,9 +10,16 @@ afterEach(cleanup);
 // A list with two rows of one key: the grid keeps them apart, but selecting, opening and deleting still mean both. So that is a fault of the page,
 // and its test is red, also where it looked at something else.
 const told: string[] = [];
+// React says it of two children with one key, and then draws one of them twice or not at all. Modules that are free of it stay so.
+const isStrict = () => /\/modules\/(crm|reports|setup|workflow)\//.test(expect.getState().testPath ?? "");
 const write = console.error;
 console.error = (...words: unknown[]) => {
-  if (typeof words[0] === "string" && words[0].endsWith("has rows with the same key.")) told.push(words[0]);
+  const [text, key] = words;
+  if (typeof text === "string") {
+    if (text.endsWith("has rows with the same key.")) told.push(text);
+    if (text.startsWith("Encountered two children with the same key") && isStrict())
+      told.push(`Two children have the same key: ${key}`);
+  }
   write(...words);
 };
 beforeEach(() => void told.splice(0));

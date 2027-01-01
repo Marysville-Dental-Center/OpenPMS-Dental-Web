@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { beforeEach, expect, test } from "vitest";
 import { Frame } from "../../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { displayReports } from "../invented";
 import { refuse, serve } from "../testing";
 
 giveSizes();
@@ -37,6 +38,23 @@ test("all reports in their groups, each opening with today", async () => {
   // An entry with days of its own takes no period along.
   expect((await report("This Month")).getAttribute("href")).toBe("/reports/this-month");
   await expectNoAxeFaults();
+});
+
+test("a report that an old list has twice stands there twice, in the groups and among the favorites", async () => {
+  const twice = { ...displayReports[3], DisplayReportNum: 99, Description: "Payments of the day" } as object;
+  const star = (row: object) => ({ ...row, IsVisibleInSubMenu: true });
+  const rows = { DisplayReports: [...displayReports, twice].map(star) };
+  serve(
+    () => granted,
+    () => ({}),
+    rows,
+  );
+  await start();
+  expect(await report("Payments")).toBeTruthy();
+  expect(await report("Payments of the day")).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio", { name: "Favorites" }));
+  const favorites = await screen.findByRole("table", { name: "Favorites" });
+  expect(within(favorites).getAllByRole("link", { name: /^Payments/ })).toHaveLength(2);
 });
 
 test("the period goes along, stays in the address, and Today takes it out again", async () => {
