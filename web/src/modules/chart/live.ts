@@ -6,6 +6,7 @@ import type { Lists } from "./lists";
 import type { Line } from "./rows";
 
 export interface Now {
+  PatNum: number;
   lines: ReadonlyMap<string, Line>;
   lists: Lists;
   treatment: string;

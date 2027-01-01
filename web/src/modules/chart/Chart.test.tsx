@@ -262,3 +262,21 @@ test("who leaves the Chart and comes back opens it again; the older rows and ano
   await screen.findByRole("grid", { name: "Treatment Plans" });
   expect(openings()).toHaveLength(2);
 });
+
+test("alerts stand there whole; where they have no room, a red button says how many and opens them", async () => {
+  const MedUrgNote = "Made-up alert that must not be overlooked";
+  const answer = makeChart({ ProgressNotes: [done] });
+  const Members = answer.Family.Members.map((one) => ({ ...one, MedUrgNote, Premed: true }));
+  chart = () => ({ ...answer, Family: { ...answer.Family, Members } });
+  await start();
+  const alerts = () => [...document.querySelectorAll("[data-alert] strong")].map((one) => one.textContent);
+  expect(alerts()).toContain(MedUrgNote);
+  cleanup();
+  // A box in which nothing has room.
+  const height = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(10_000);
+  await start();
+  expect(alerts()).toEqual([]);
+  fireEvent.click(screen.getAllByRole("button", { name: "2 alerts" })[0] as HTMLElement);
+  expect((await screen.findByRole("complementary", { name: "Patient Info" })).textContent).toContain(MedUrgNote);
+  height.mockRestore();
+});

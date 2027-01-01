@@ -874,10 +874,38 @@ const fewRows = () => ({
   PatientNote: { Treatment: "", Medical: "", Service: "", Pronoun: "None" },
 });
 
+/** Long alerts and many of them, which nobody may miss a word of. */
+const warned = () => ({
+  ...fewRows(),
+  PatientNote: {
+    Treatment:
+      "Made-up treatment note that is long enough to need several lines, so that one sees how it gives way to the alerts.",
+    Medical: "",
+    Service: "",
+    Pronoun: "None",
+  },
+  Allergies: ["Made-up pills", "Sample numbing with a rather long name", "Example pollen", "Trial latex"].map(
+    (Description, index) => ({ AllergyNum: 10 + index, AllergyDefNum: 1, Description, Reaction: "" }),
+  ),
+  patient: {
+    Premed: true,
+    MedUrgNote:
+      "Made-up alert: gets dizzy when lying flat, wants to be told before each step, and carries a made-up spray in the left pocket.",
+  },
+});
+/** More than any head of a page can hold. */
+const warnedOften = () => {
+  const chart = warned();
+  return { ...chart, patient: { ...chart.patient, MedUrgNote: `${chart.patient.MedUrgNote} `.repeat(6).trim() } };
+};
+
 const made = new Map();
 const chartOf = (number) => {
   if (!made.has(number)) {
-    const make = { 901: () => ({}), 912: ines, 920: muchTreatment, 930: manyRows, 935: child }[number] ?? fewRows;
+    const make =
+      { 901: () => ({}), 912: ines, 920: muchTreatment, 904: warned, 905: warnedOften, 930: manyRows, 935: child }[
+        number
+      ] ?? fewRows;
     const chart = make();
     made.set(number, { ...chart, ProgressNotes: inOrder(chart.ProgressNotes ?? []) });
   }

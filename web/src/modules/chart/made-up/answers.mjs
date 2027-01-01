@@ -22,6 +22,8 @@ export const without = { "Fran Dummy": ["ChartViewsEdit", "GroupNoteEditSigned",
 export const looks = [
   "/patients/912/chart",
   "/patients/901/chart",
+  "/patients/904/chart",
+  "/patients/905/chart",
   "/patients/911/chart",
   "/patients/920/chart",
   "/patients/920/chart/teeth",

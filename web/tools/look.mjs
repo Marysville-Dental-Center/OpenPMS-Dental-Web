@@ -157,6 +157,40 @@ const promises = {
     })()`,
   ],
 };
+/**
+ * What warns somebody of something (`data-alert`) stands there whole, at any size: not cut off at its right, and not by a box around it. Also
+ * with a panel beside the page.
+ */
+const cutAlerts = `(async () => {
+  const cut = () =>
+    [...document.querySelectorAll("[data-alert]")]
+      .filter((one) => one.offsetParent)
+      .filter((one) => {
+        const own = one.getBoundingClientRect();
+        if (one.scrollWidth > one.clientWidth + 1) return true;
+        for (let box = one.parentElement; box; box = box.parentElement) {
+          const { overflowX, overflowY, textOverflow } = getComputedStyle(box);
+          const around = box.getBoundingClientRect();
+          if (overflowY !== "visible" && box.scrollTop === 0 && own.top < around.top - 1) return true;
+          if (textOverflow === "ellipsis" && box.scrollWidth > box.clientWidth) return true;
+          if (overflowX === "hidden" && own.right > around.right + 1) return true;
+          if (overflowY === "hidden" && own.bottom > around.bottom + 1) return true;
+        }
+        return false;
+      })
+      .map((one) => one.textContent);
+  const found = cut();
+  const opens = [...document.querySelectorAll("main button")].find(
+    (one) => one.offsetParent && ["Show all", "Patient Info"].includes(one.textContent.trim()),
+  );
+  if (!document.querySelector("[data-alert]") || !opens) return found;
+  opens.click();
+  await new Promise((done) => setTimeout(done, 400));
+  found.push(...cut().map((one) => one + " (beside a panel)"));
+  [...document.querySelectorAll("aside button")].find((one) => one.textContent.trim() === "Close")?.click();
+  await new Promise((done) => setTimeout(done, 400));
+  return found;
+})()`;
 const sideways = `[...document.querySelectorAll("*")]
   .filter((one) => one.scrollWidth > one.clientWidth + 1 && !/grid$/.test(one.role ?? ""))
   .filter((one) => one === document.documentElement || ["auto", "scroll"].includes(getComputedStyle(one).overflowX))
@@ -219,6 +253,7 @@ try {
       );
       if (address !== addresses[0]) await page.run(closePopups);
       await check(page, `${address}, ${size}`);
+      for (const words of await page.run(cutAlerts)) faults.push(`${address}, ${size}: an alert is cut off: ${words}`);
       if (density !== "touch")
         for (const promise of promises[address] ?? [])
           if (!(await page.run(promise))) faults.push(`${address}, ${size}: not as promised: ${promise}`);

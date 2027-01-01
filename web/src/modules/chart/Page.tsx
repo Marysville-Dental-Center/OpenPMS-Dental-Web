@@ -39,7 +39,7 @@ import { currentPlans, plansMarked, proceduresOn } from "./plans";
 import { RowPanel } from "./RowPanel";
 import type { useChart } from "./reading";
 import type { Chart as Answer, Line } from "./rows";
-import { PatientInfo, SideLine, TreatmentNote } from "./Side";
+import { Side, SideLine } from "./Side";
 import { filterOf, limitsOf, listName, partsOfPage, showingOf, showsAutomatic, statusOf, viewKeys } from "./showing";
 import { TeethPart } from "./TeethPart";
 import { numberingOf } from "./teeth";
@@ -141,7 +141,10 @@ export function Everything({
     () => (lists.isOn("EasyHideClinical") ? null : factsOf(chart, lists, today)),
     [chart, lists, today],
   );
-  const now = useMemo(() => ({ lines: byKey, lists, treatment, facts }), [byKey, lists, treatment, facts]);
+  const now = useMemo(
+    () => ({ PatNum: chart.PatNum, lines: byKey, lists, treatment, facts }),
+    [chart.PatNum, byKey, lists, treatment, facts],
+  );
   const [live] = useState(() => new Live(now));
   useEffect(() => live.set(now), [live, now]);
   const chosen = chosenFor(kept.entry, chart.PatNum, lists.isOn("AutoResetTPEntryStatus"));
@@ -243,6 +246,7 @@ export function Everything({
                 entries={[
                   laterEntry("Print"),
                   { text: "Lab Case", onSelect: () => void openPanel("lab-case", { PatNum: chart.PatNum }) },
+                  { text: "Medical", onSelect: () => router.history.push(`/patients/${PatNum}/medical`) },
                   laterEntry("Consent"),
                   laterEntry("Exam Sheet"),
                   laterEntry("Rx Manage"),
@@ -259,7 +263,7 @@ export function Everything({
             </>
           }
         >
-          <SideLine note={treatment} facts={facts} live={live} />
+          <SideLine note={treatment} facts={facts} live={live} isAlone={kept.isNotesOnly} />
         </PageHead>
         {trouble}
         {!kept.isNotesOnly && (
@@ -305,10 +309,7 @@ export function Everything({
                 />
               )}
             </section>
-            <div className={styles.side}>
-              <TreatmentNote note={treatment} />
-              {facts && <PatientInfo facts={facts} live={live} />}
-            </div>
+            <Side note={treatment} facts={facts} live={live} />
           </div>
         )}
         <section ref={notes} className={styles.notes} aria-label={showsPlans ? "Treatment Plans" : "Progress Notes"}>

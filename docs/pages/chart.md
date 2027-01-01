@@ -640,8 +640,10 @@ Address `/patients/{PatNum}/chart`. `/chart/teeth` is the same page with the too
 - **Teeth above, notes below, both in view.** The upper row has one height (at most 330 pixels at 1280 and more), whatever stands in it: the buttons scroll by
   themselves, and diagnosis, prognosis and priority stand behind a button until one of them is chosen. The list has the rest and scrolls, not the page. A button above
   it gives it the whole page. `npm run look` holds the height and that the list begins in view.
-- **Patient Info in short:** what one must not overlook in red, then how much else there is. **Show all** has every field that the practice has chosen, and the whole
-  treatment note, in a panel. Where there is less width, both stand in one line beside the title.
+- **Patient Info in short:** what warns in red, then how much else there is. **Show all** has every field that the practice has chosen, and the whole treatment note, in a
+  panel, with the way to Medical. Where there is less width, the alerts stand in the head of the page and two buttons open the rest.
+- **An alert is never cut off:** premedication, the urgent medical note and allergies stand there whole, in as many lines as it takes. The treatment note gives way first;
+  where even that isn't enough, a red button says how many alerts there are and opens them. `npm run look` measures it at every size, also beside a panel.
 - **Filters stand above the list** and no longer in a tab: the views with their keys, dates and boxes as menus, the search. **Several at once...** in the menu of the
   boxes opens all of it in a panel, also the dates from and to. The chosen view and dates are in the address (numbers only), the search is not.
 - **Treatment Plans** is a switch above the list, in place of a box in Enter Treatment. Where "Is TP View" is off for a view it isn't shown.
