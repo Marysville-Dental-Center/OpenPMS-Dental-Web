@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { type CopiedRow, setSession } from "../../../api/client";
 import { Frame } from "../../../app/Frame";
@@ -107,11 +107,14 @@ const session = {
 const ReadAt = "2027-01-11T10:42:03-08:00";
 let asked: string[] = [];
 let hasCopy = true;
+/** What the web server says of it; null: nothing answers. */
+let isBack: boolean | null = false;
 const print = vi.fn();
 
 beforeEach(() => {
   asked = [];
   hasCopy = true;
+  isBack = false;
   print.mockClear();
   vi.stubGlobal("print", print);
   vi.useFakeTimers({ toFake: ["Date"], now: Date.parse(ReadAt) + 35 * 60_000 });
@@ -141,6 +144,10 @@ beforeEach(() => {
     asked.push(`${method} ${address}`);
     const say = (status: number, body?: object) => new Response(body ? JSON.stringify(body) : null, { status });
     if (address === "/app/session") return say(200, session);
+    if (address === "/app/schedule-copy/Back") {
+      if (isBack === null) throw new TypeError("Failed to fetch");
+      return say(200, { IsBack: isBack });
+    }
     if (address.startsWith("/app/schedule-copy") && !hasCopy)
       return say(404, { code: "no_copy", title: "", status: 404 });
     if (address === "/app/schedule-copy") return say(200, { ReadAt, Days: Object.keys(days) });
@@ -164,6 +171,11 @@ const names = () =>
     .slice(1)
     .map((one) => within(one).getAllByRole("gridcell")[3]?.textContent?.split("\n")[0]);
 
+const look = "GET /app/schedule-copy/Back";
+const looks = () => asked.filter((one) => one === look).length;
+/** The time of the page, and not of the whole test. */
+const later = (seconds: number) => act(() => vi.advanceTimersByTimeAsync(seconds * 1000));
+
 test("it is there while the API answers nothing at all, in the order one chooses", async () => {
   render(<Frame />);
   expect(await screen.findByText(/Copy of Monday, January 11, 2027, 10:42 AM/)).toBeTruthy();
@@ -184,7 +196,7 @@ test("a printing is written down before the print window opens", async () => {
   await screen.findByRole("grid", { name: "Copy of the schedule" });
   fireEvent.click(await screen.findByRole("button", { name: "Print" }));
   await waitFor(() => expect(print).toHaveBeenCalledOnce());
-  expect(asked.at(-1)).toBe("POST /app/schedule-copy/2027-01-11/printed");
+  expect(asked.filter((one) => one !== look).at(-1)).toBe("POST /app/schedule-copy/2027-01-11/printed");
   const paper = document.querySelector("[data-paper]")?.textContent ?? "";
   expect(paper).toContain("Copy of the schedule: Monday, January 11, 2027");
   expect(paper).toContain("For reading only.");
@@ -194,4 +206,51 @@ test("without a copy it says so, and why", async () => {
   hasCopy = false;
   render(<Frame />);
   expect(await screen.findByText("There is no copy of your schedule")).toBeTruthy();
+});
+
+test("when the schedule is back the line on top says so, and all else stays as it was", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: Date.parse(ReadAt) + 35 * 60_000 });
+  render(<Frame />);
+  await screen.findByRole("grid", { name: "Copy of the schedule" });
+  fireEvent.change(await screen.findByRole("textbox", { name: "Find a name" }), { target: { value: "ada" } });
+  await waitFor(() => expect(names()).toEqual(["Sample, Ada"]));
+  expect(screen.getByText(/^\s*For reading only/)).toBeTruthy();
+  expect(looks()).toBe(1);
+
+  // Nothing answers: nothing changes, and it goes on asking.
+  isBack = null;
+  await later(31);
+  expect(looks()).toBe(2);
+  expect(screen.getByText(/^\s*For reading only/)).toBeTruthy();
+  expect(names()).toEqual(["Sample, Ada"]);
+
+  isBack = true;
+  await later(31);
+  expect(await screen.findByText(/The schedule is back\. Enter there what you wrote down\./)).toBeTruthy();
+  expect(screen.queryByText(/^\s*For reading only/)).toBeNull();
+  expect(screen.getByRole("link", { name: "To the schedule" })).toBeTruthy();
+  expect(names()).toEqual(["Sample, Ada"]);
+  expect((screen.getByRole("textbox", { name: "Find a name" }) as HTMLInputElement).value).toBe("ada");
+  const before = asked.length;
+  isBack = false;
+  await later(120);
+  expect(asked).toHaveLength(before);
+  expect(screen.getByText(/The schedule is back/)).toBeTruthy();
+  expect(asked.filter((one) => one.endsWith("2027-01-11"))).toHaveLength(1);
+});
+
+test("a page that nobody sees doesn't ask whether it is back", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: Date.parse(ReadAt) + 35 * 60_000 });
+  render(<Frame />);
+  await screen.findByRole("grid", { name: "Copy of the schedule" });
+  await waitFor(() => expect(looks()).toBe(1));
+  const seen = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+  act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  await later(120);
+  expect(looks()).toBe(1);
+  seen.mockReturnValue("visible");
+  act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  await later(31);
+  expect(looks()).toBe(2);
+  seen.mockRestore();
 });

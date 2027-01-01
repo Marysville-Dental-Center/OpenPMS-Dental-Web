@@ -16,11 +16,13 @@ use crate::{
 use api_client::{CopyUse, Failure};
 use axum::{
     Json, Router,
+    body::Bytes,
     extract::{Path, State},
-    http::{HeaderMap, Method, StatusCode},
+    http::{HeaderMap, Method, Request, StatusCode},
     response::{IntoResponse, Response},
     routing::{get, post},
 };
+use http_body_util::Full;
 use kept::{Kept, Untold};
 use made::{Copy, Made};
 use serde_json::json;
@@ -31,7 +33,7 @@ use std::{
     sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::{Duration, Instant},
 };
-use tokio::time::sleep;
+use tokio::time::{sleep, timeout};
 
 /// Between two looks whether something is due.
 const LOOK: Duration = Duration::from_secs(20);
@@ -45,6 +47,10 @@ const REFUSED: Duration = Duration::from_secs(12 * 60 * 60);
 const ONE_USE: i64 = 10 * 60 * 1000;
 /// After this time anybody who is signed in tells it.
 const OTHERS_TELL: i64 = 7 * 24 * 60 * 60 * 1000;
+/// So long one answer whether the API is there holds for everybody who has a copy open.
+const HEARD: Duration = Duration::from_secs(15);
+/// The page asks again by itself, so it isn't kept waiting for long.
+const PATIENCE: Duration = Duration::from_secs(5);
 /// So many patients the API takes in one use.
 const MOST_PATIENTS: usize = 500;
 
@@ -68,6 +74,8 @@ pub struct Copies {
     looked: Mutex<HashMap<(i64, String, String), i64>>,
     /// When a use may be told again that the API has refused.
     refused: Mutex<HashMap<String, Instant>>,
+    /// When the API was asked last whether it is there, and whether it was. While one asks, the others wait for the same answer.
+    heard: tokio::sync::Mutex<Option<(Instant, bool)>>,
 }
 
 /// What the server knows of a person's copy.
@@ -85,7 +93,14 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 impl Copies {
     pub fn none() -> Self {
-        Self { kept: None, end_with_session: false, of: Mutex::default(), looked: Mutex::default(), refused: Mutex::default() }
+        Self {
+            kept: None,
+            end_with_session: false,
+            of: Mutex::default(),
+            looked: Mutex::default(),
+            refused: Mutex::default(),
+            heard: tokio::sync::Mutex::default(),
+        }
     }
 
     pub fn open(place: Place) -> io::Result<Self> {
@@ -107,6 +122,20 @@ impl Copies {
     fn copy(&self, user: i64) -> Option<Copy> {
         let file = lock(&self.of).get(&user).filter(|mine| mine.ends > utc::now())?.file.clone()?;
         self.kept.as_ref()?.copy(&file).filter(|copy| copy.user_num == user)
+    }
+
+    /// Whether the API answers and reaches its database. In the server's own name: nobody has to be signed in for it, and it names nobody.
+    async fn is_back(&self, app: &App) -> bool {
+        let mut heard = self.heard.lock().await;
+        if let Some((at, is)) = *heard
+            && at.elapsed() < HEARD
+        {
+            return is;
+        }
+        let asked = app.api.send(Request::new(Full::<Bytes>::default()), "/health", None);
+        let is = matches!(timeout(PATIENCE, asked).await, Ok(Ok(answer)) if answer.status().is_success());
+        *heard = Some((Instant::now(), is));
+        is
     }
 
     fn throw_away(&self, user: i64) {
@@ -271,6 +300,7 @@ type Shared = State<Arc<App>>;
 pub fn routes() -> Router<Arc<App>> {
     Router::new()
         .route("/app/schedule-copy", get(what_is_there))
+        .route("/app/schedule-copy/Back", get(back))
         .route("/app/schedule-copy/{day}", get(day))
         .route("/app/schedule-copy/{day}/printed", post(printed))
 }
@@ -296,6 +326,13 @@ async fn what_is_there(State(app): Shared, headers: HeaderMap) -> Result<Respons
     let (session, copy) = mine(&app, &Method::GET, &headers)?;
     let days: Vec<_> = copy.days.iter().map(|day| &day.date).collect();
     Ok(answered(Json(json!({ "ReadAt": copy.read_at, "Days": days })).into_response(), "copy of the schedule: its days", &session))
+}
+
+/// Asked now and then by a page that shows a copy, until it is so. That doesn't keep the session alive.
+async fn back(State(app): Shared, headers: HeaderMap) -> Result<Response, Refusal> {
+    let session = guard::from_page(&app, &Method::GET, &headers)?;
+    let is = app.copies.is_back(&app).await;
+    Ok(answered(Json(json!({ "IsBack": is })).into_response(), "copy of the schedule: whether the API is back", &session))
 }
 
 async fn day(State(app): Shared, Path(date): Path<String>, headers: HeaderMap) -> Result<Response, Refusal> {

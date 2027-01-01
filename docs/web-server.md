@@ -596,6 +596,7 @@ signed in, in their name and by itself (`Openpms-Background`): 20 seconds after 
 | Request | Answer |
 |---|---|
 | `GET /app/schedule-copy` | `{ "ReadAt": "2027-01-11T10:42:03-08:00", "Days": ["2027-01-11", "2027-01-12"] }`. 404 `no_copy`: this person has none |
+| `GET /app/schedule-copy/Back` | `{ "IsBack": true }` when the API answers `getHealth` with 200, so its database too. The web server asks in its own name, at most every 15 seconds for everybody together, and waits 5 seconds. It names nobody and doesn't keep the session alive |
 | `GET /app/schedule-copy/{Day}` | `ReadAt`, `Date`, `Rows`, and `NotShown`: operatories that this person may not see. That it was looked at is written down first |
 | `POST /app/schedule-copy/{Day}/printed` | 204. Before the browser's print window opens |
 

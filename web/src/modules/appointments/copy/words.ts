@@ -88,5 +88,6 @@ export function agoOf(ReadAt: string, now: number): string {
 export const copyOf = (ReadAt: string): string =>
   `Copy of ${longDate(dayOf(ReadAt))}, ${timeText(minutesOf(ReadAt.slice(11, 16)))}`;
 
+export const isBackText = "The schedule is back. Enter there what you wrote down.";
 export const advice =
   "For reading only. What was changed since is not in it. Write down what you change, and enter it when the schedule is back.";

@@ -80,6 +80,7 @@ export function begin({ patients, today }) {
   return ({ method, path }) => {
     const [, day, printed] = /^\/app\/schedule-copy(?:\/([\d-]+))?(\/printed)?$/.exec(path) ?? [null];
     if (!path.startsWith("/app/schedule-copy")) return undefined;
+    if (path === "/app/schedule-copy/Back") return { body: { IsBack: false } };
     if (day === undefined) return { body: { ReadAt, Days } };
     if (!Days.includes(day)) throw refuse(404, "no_copy", "There is no copy of your schedule.");
     if (printed) return method === "POST" ? { body: undefined } : undefined;

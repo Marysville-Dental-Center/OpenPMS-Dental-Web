@@ -452,6 +452,9 @@ export const readCopy = (): Promise<{ ReadAt: string; Days: string[] }> => own("
 /** Each look is told to the audit trail, when it can be reached again. */
 export const readCopiedDay = (day: string): Promise<CopiedDay> => own("GET", `schedule-copy/${day}`);
 
+/** Whether the API answers again. The web server looks by itself: nothing is asked in somebody's name, and nothing of a patient. */
+export const isCopyOver = (): Promise<{ IsBack: boolean }> => own("GET", "schedule-copy/Back");
+
 /** Before the print window opens. */
 export const copyPrinted = (day: string): Promise<void> =>
   own("POST", `schedule-copy/${day}/printed`, undefined, session?.CsrfToken);

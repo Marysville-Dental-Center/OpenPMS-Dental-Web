@@ -25,7 +25,7 @@ Not in it: insurance, amounts, the chart, pictures, addresses.
 |---|---|---|
 | Made | After signing in, then every 15 minutes (`ScheduleCopyMinutes`, 5 to 240), at once on a new day | `ScheduleCopyKeeper:17–31`, `ScheduleCopyKeeper:131` |
 | Offered | In the book, when the API is away. Never after a refusal | `ScheduleCopyKeeper:354`, `ControlAppt.Reads:225` |
-| Back again | The line on top says so, with a button to the schedule. It doesn't close by itself: somebody may be on the phone with it | `FormScheduleCopy:86–99` |
+| Back again | The line on top says so: "The schedule is back. Enter there what you wrote down.", with the way to the schedule. Asked every 30 seconds while the page is seen, until it is so. It doesn't close by itself, and its rows stay: somebody may be on the phone with it | `FormScheduleCopy:86–99` |
 | Each look at a day, each printing | Is told to the audit trail when the API is back, once | `FormScheduleCopy:80–83`, `FormScheduleCopy:143–147`, `ScheduleCopyStore:185–203` |
 | Thrown away | After its last day; when the right, the setting or the person is another | `ScheduleCopyKeeper:131`, `ScheduleCopyStore:110` |
 
@@ -84,7 +84,8 @@ with `logScheduleCopyUse`, by the person's next session, and after 7 days by any
 
 | Request | Answer |
 |---|---|
-| `GET /app/schedule-copy` | The days that there are, when the copy was read, and whether the API is back. 404 `no_copy` |
+| `GET /app/schedule-copy` | The days that there are, and when the copy was read. 404 `no_copy` |
+| `GET /app/schedule-copy/Back` | Whether the API is back |
 | `GET /app/schedule-copy/{Day}` | The rows of a day. That it was opened is written down first |
 | `POST /app/schedule-copy/{Day}/printed` | 204. Before the print dialog opens |
 

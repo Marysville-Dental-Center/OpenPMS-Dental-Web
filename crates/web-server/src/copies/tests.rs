@@ -89,6 +89,11 @@ async fn answer(Of(made): Of<Api>, Query(query): Query<HashMap<String, String>>,
                 { "Name": "Providers", "Rows": [{ "ProvNum": 3, "Abbr": "DOC" }, { "ProvNum": 5, "Abbr": "HYG" }] },
             ] })
         }
+        "/health" => {
+            assert!(!head.headers.contains_key("authorization"), "nobody's name");
+            let status = made.answers.pop().unwrap_or(200);
+            return (StatusCode::from_u16(status).expect("a status"), Json(json!({ "Status": "Up" }))).into_response();
+        }
         "/appointments/Period" => period(&made, &query["DateFrom"], &query["DateTo"]),
         "/appointments/LogScheduleCopyUse" => {
             let key = head.headers["idempotency-key"].to_str().expect("text").to_owned();
@@ -260,6 +265,28 @@ async fn it_is_there_while_the_api_is_away_and_after_a_restart() {
     assert!(app.copies.copy(3).is_some() && app.copies.copy(4).is_none(), "nobody has another one's");
     assert!(Copies::open(place(&practice.folder, "two", false)).expect("a folder").copy(3).is_none());
     assert!(!file.exists());
+}
+
+#[tokio::test]
+async fn it_says_whether_the_api_is_back() {
+    let asks = |practice: &Practice| practice.made(|made| made.asked.iter().filter(|one| one.starts_with("/api/v1/health")).count());
+    // The API is there and its database isn't: not back. One answer holds for everybody for a while.
+    let practice = practice(|made| made.answers = vec![503], false).await;
+    for _ in 0..3 {
+        assert_eq!(content(practice.get("/app/schedule-copy/Back").await).await, json!({ "IsBack": false }));
+    }
+    assert_eq!(asks(&practice), 1);
+    let long_ago = Instant::now().checked_sub(HEARD).expect("the computer runs longer than that");
+    *practice.trial.app.copies.heard.lock().await = Some((long_ago, false));
+    assert_eq!(content(practice.get("/app/schedule-copy/Back").await).await, json!({ "IsBack": true }));
+    assert_eq!(asks(&practice), 2);
+
+    // Nothing answers at all.
+    let nobody = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
+    let address = format!("http://{}", nobody.local_addr().expect("an address"));
+    drop(nobody);
+    let away = before_with(|app| app.api = short(&address)).await;
+    assert_eq!(content(away.ask(Method::GET, "/app/schedule-copy/Back", |_| ()).await).await, json!({ "IsBack": false }));
 }
 
 #[tokio::test]

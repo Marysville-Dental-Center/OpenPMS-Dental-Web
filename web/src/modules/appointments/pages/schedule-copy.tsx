@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ApiError, type CopiedRow, copyPrinted, readCopiedDay, readCopy } from "../../../api/client";
+import { ApiError, type CopiedRow, copyPrinted, isCopyOver, readCopiedDay, readCopy } from "../../../api/client";
 import { NotRead } from "../../../app/NotRead";
 import { useTell } from "../../../app/notice";
 import { Paper } from "../../../app/PrintList";
@@ -23,6 +23,7 @@ import {
   agoOf,
   copyOf,
   isAlert,
+  isBackText,
   leftOut,
   medicalOf,
   minutesOf,
@@ -105,6 +106,25 @@ function useAgo(ReadAt: string): string {
   return agoOf(ReadAt, now);
 }
 
+/** Between two looks whether the schedule is back. */
+const every = 30_000;
+
+/**
+ * Once it is back it stays so here. The page with its rows stays as it is, as somebody may be on the phone with it. Without an answer nothing
+ * is said; a page that nobody sees doesn't ask.
+ */
+function useIsBack(): boolean {
+  const { data } = useQuery({
+    queryKey: ["schedule-copy", "is back"],
+    queryFn: isCopyOver,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchInterval: ({ state }) => (state.data?.IsBack ? false : every),
+  });
+  return data?.IsBack ?? false;
+}
+
 export default function ScheduleCopy() {
   const copy = useQuery({ queryKey: ["schedule-copy"], queryFn: readCopy, ...fresh });
   if (copy.error instanceof ApiError && copy.error.code === "no_copy")
@@ -134,6 +154,7 @@ function Days({ ReadAt, Days: days, onOld }: { ReadAt: string; Days: string[]; o
   const grid = useRef<GridHandle>(null);
   const tell = useTell();
   const ago = useAgo(ReadAt);
+  const isBack = useIsBack();
   const answer = useQuery({ queryKey: ["schedule-copy", ReadAt, day], queryFn: () => readCopiedDay(day), ...fresh });
   const isOld = answer.data !== undefined && answer.data.ReadAt !== ReadAt;
   useEffect(() => {
@@ -184,8 +205,8 @@ function Days({ ReadAt, Days: days, onOld }: { ReadAt: string; Days: string[]; o
           />
         )}
       </PageHead>
-      <Bar kind="warning" actions={<Link to="/appointments/book">To the schedule</Link>}>
-        <strong>{`${copyOf(ReadAt)}, ${ago}.`}</strong> {advice}
+      <Bar kind={isBack ? "info" : "warning"} actions={<Link to="/appointments/book">To the schedule</Link>}>
+        <strong>{`${copyOf(ReadAt)}, ${ago}.`}</strong> {isBack ? isBackText : advice}
       </Bar>
       <div className={styles.tools}>
         <Segments<Order>
