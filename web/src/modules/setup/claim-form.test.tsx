@@ -161,3 +161,14 @@ test("a new one has no number, and opens under the one it gets", async () => {
   expect(last("POST /api/v1/claimforms/Save")?.body).not.toHaveProperty("ClaimFormNum");
   await screen.findByText(/> Own form$/);
 });
+
+test("as printed: the web server's drawing, which is noted as a print", async () => {
+  const { last, asked } = openAt(address);
+  fireEvent.click(await screen.findByRole("radio", { name: "As printed" }));
+  await waitFor(() => expect(asked.some(({ name }) => name === "GET /app/papers/ClaimForms/{}")).toBe(true));
+  expect(last("POST /api/v1/claimforms/Save")).toBeUndefined();
+  // One that isn't saved yet has no paper.
+  openAt("/setup/insurance/claim-forms/0");
+  await screen.findByRole("radio", { name: "With a claim" });
+  expect(screen.queryByRole("radio", { name: "As printed" })).toBeNull();
+});

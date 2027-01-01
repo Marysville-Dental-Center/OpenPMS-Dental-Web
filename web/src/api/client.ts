@@ -374,6 +374,8 @@ export type Paper =
   | { StoredSheet: number; Pictures?: boolean }
   /** A layout of the practice's, with the name of each field in its place. */
   | { SheetDef: number }
+  /** A claim form of the practice's, with the name of each item in its place. */
+  | { ClaimForm: number }
   /** A new sheet that nobody has typed into: what `fillSheet` takes. It can have a text of somebody's, so it goes in the body. */
   | { Sheet: object }
   /** The progress notes, or the day report for the hospital: the rows as the page shows them. The server reads them again and compares. */
@@ -401,6 +403,7 @@ export async function readPaper(paper: Paper, options: Options = {}): Promise<Bl
   } else if ("Deposit" in paper) address = at("Deposits", paper.Deposit, { Pictures: paper.Pictures });
   else if ("StoredSheet" in paper) address = at("Sheets", paper.StoredSheet, { Pictures: paper.Pictures });
   else if ("SheetDef" in paper) address = at("SheetDefs", paper.SheetDef, {});
+  else if ("ClaimForm" in paper) address = at("ClaimForms", paper.ClaimForm, {});
   else {
     const { PerioExam, ...choices } = paper;
     address = at("PerioExams", PerioExam, choices);

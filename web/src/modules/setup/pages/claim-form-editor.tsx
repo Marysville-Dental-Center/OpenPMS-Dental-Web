@@ -6,6 +6,7 @@ import type { PageProps } from "../../../app/built";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { useUnsaved } from "../../../app/panel";
+import { PaperView } from "../../../app/paper";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
 import { Button } from "../../../ui/Button";
@@ -22,6 +23,7 @@ import { Sheet } from "../claim-form/Sheet";
 import { usePrintForm } from "../claim-form/usePrintForm";
 
 const list = "/setup/insurance/claim-forms";
+type View = "fields" | "claim" | "paper";
 /** Those that the web server prints in their own widths. */
 const fonts = ["Arial", "Times New Roman", "Courier New"];
 
@@ -50,7 +52,7 @@ function Editor({ number, first, firstEtag }: { number: number; first: Form; fir
   const [etag, setEtag] = useState(firstEtag);
   const [form, setForm] = useState(first);
   const [marked, setMarked] = useState<readonly number[]>([]);
-  const [isFilled, setFilled] = useState(false);
+  const [view, setView] = useState<View>("fields");
   const [typed, setTyped] = useState("");
   const [fault, setFault] = useState<string | null>(null);
   const [next, setNext] = useState<string | null>(null);
@@ -59,6 +61,7 @@ function Editor({ number, first, firstEtag }: { number: number; first: Form; fir
   const { history } = useRouter();
   const again = useListsAgain();
   const { print, paper } = usePrintForm(number);
+  const isFilled = view === "claim";
   const readOnly = !may("Setup");
   const isChanged = !next && JSON.stringify(form) !== JSON.stringify(start);
   useUnsaved(isChanged);
@@ -130,12 +133,13 @@ function Editor({ number, first, firstEtag }: { number: number; first: Form; fir
       >
         <Segments
           label="What the form shows"
-          value={isFilled ? 1 : 0}
+          value={view}
           segments={[
-            { value: 0, text: "Fields" },
-            { value: 1, text: "With a claim" },
+            { value: "fields", text: "Fields" },
+            { value: "claim", text: "With a claim" },
+            ...(number > 0 ? [{ value: "paper" as const, text: "As printed" }] : []),
           ]}
-          onChange={(next) => setFilled(next === 1)}
+          onChange={setView}
         />
       </PageHead>
       {fault && <p role="alert">{fault}</p>}
@@ -168,7 +172,7 @@ function Editor({ number, first, firstEtag }: { number: number; first: Form; fir
                 const added = withNew(form);
                 put(added.form);
                 setMarked([added.key]);
-                setFilled(false);
+                setView("fields");
               }}
             >
               Add
@@ -176,25 +180,41 @@ function Editor({ number, first, firstEtag }: { number: number; first: Form; fir
           )}
         </Card>
         <section aria-label="The form" className={styles.middle}>
-          <Sheet
-            form={form}
-            marked={marked}
-            isFilled={isFilled}
-            readOnly={readOnly}
-            onMark={setMarked}
-            onChange={(next) => {
-              setForm(next);
-              setFault(null);
-            }}
-          />
-          <p className={styles.note}>
-            {isFilled
-              ? "An invented claim, without the lines of a form that is bought printed."
-              : "Drag what is marked, or move it with the arrow keys, with Shift by 10. With Ctrl one marks several. 100 are one inch."}
-          </p>
+          {view === "paper" ? (
+            <PaperView
+              key={etag}
+              paper={{ ClaimForm: number }}
+              title="Claim form"
+              log={[{ Kind: "ClaimForm", ClaimFormNum: number }]}
+              note={
+                isChanged
+                  ? "This is the form as it is stored. What you have changed shows once it is saved."
+                  : "Drawn as a claim is printed, with the name of each field in its place."
+              }
+            />
+          ) : (
+            <>
+              <Sheet
+                form={form}
+                marked={marked}
+                isFilled={isFilled}
+                readOnly={readOnly}
+                onMark={setMarked}
+                onChange={(next) => {
+                  setForm(next);
+                  setFault(null);
+                }}
+              />
+              <p className={styles.note}>
+                {isFilled
+                  ? "An invented claim, without the lines of a form that is bought printed."
+                  : "Drag what is marked, or move it with the arrow keys, with Shift by 10. With Ctrl one marks several. 100 are one inch."}
+              </p>
+            </>
+          )}
         </section>
         <div className={styles.stack}>
-          {items.length > 0 && !isFilled && (
+          {items.length > 0 && view === "fields" && (
             <Selected key={marked.join(" ")} items={items} readOnly={readOnly} onChange={putItems} onRemove={remove} />
           )}
           <FormCard form={form} readOnly={readOnly} onChange={put} />
