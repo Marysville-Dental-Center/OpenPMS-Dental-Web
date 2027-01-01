@@ -1,0 +1,175 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The page of one contact.
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, test } from "vitest";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { open, serve } from "../testing";
+
+giveSizes();
+beforeEach(cleanup);
+
+const all = ["CommContacts", "TextMessageView", "TextMessageSend", "PatientEdit", "CommlogEdit"];
+const press = (name: string, at: HTMLElement = document.body) =>
+  fireEvent.click(within(at).getByRole("button", { name }));
+const type = (label: string | RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const history = () => screen.findByRole("list", { name: "History" });
+const line = (text: string | RegExp) => screen.getByText(text).closest("li") as HTMLElement;
+const panel = (name: string) => screen.findByRole("complementary", { name });
+
+test("who it is, how far along, and everything that was", async () => {
+  serve(all);
+  open("/crm?contact=83");
+  expect(await screen.findByRole("heading", { level: 1, name: "Nils Sample" })).toBeTruthy();
+  expect(screen.getByText("(503) 555-0183 · Also: (503) 555-0139 · In the inbox: Voicemail")).toBeTruthy();
+  expect(within(await history()).getAllByRole("listitem")).toHaveLength(7);
+  expect(screen.getByText(/I am looking for a dentist/)).toBeTruthy();
+  expect(await screen.findByText(/^Fran: Thanks for calling!.*Delivered/)).toBeTruthy();
+  expect(within(line("Lena, edited: No answer, try again in the morning.")).getByText("Call out")).toBeTruthy();
+  await expectNoAxeFaults();
+});
+
+test("a text is sent once, and stands in the history", async () => {
+  const { own, refuse, saves } = serve(all);
+  open("/crm?contact=83");
+  await history();
+  await screen.findByRole("button", { name: "Template" });
+  press("Template");
+  // Without a chart a template with a patient's details can't be filled in.
+  expect(screen.getByRole("menuitem", { name: /Next visit/ }).getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(screen.getByRole("menuitem", { name: "Good time to call?" }));
+  expect((screen.getByLabelText("Text") as HTMLTextAreaElement).value).toBe("When may we call you?");
+  own["POST /comm/texts"] = () => refuse(409, "quiet_hours", "Quiet hours");
+  press("Send text");
+  await screen.findByRole("button", { name: "Send anyway" });
+  expect((screen.getByLabelText("Text") as HTMLTextAreaElement).value).toBe("When may we call you?");
+  delete own["POST /comm/texts"];
+  own["GET /comm/texts/Check"] = () => ({ Allowed: true, NeedsQuietHoursConfirmation: true });
+  press("Send anyway");
+  expect(await screen.findByText(/^Sent at/)).toBeTruthy();
+  expect(saves().map(({ given }) => given)).toEqual([
+    { ContactNum: 83, Body: "When may we call you?" },
+    { ContactNum: 83, Body: "When may we call you?", AllowQuietHours: true },
+  ]);
+  expect(await screen.findByText("Fran: When may we call you?")).toBeTruthy();
+});
+
+test("somebody who replied STOP gets no text", async () => {
+  const { own } = serve(all);
+  own["GET /comm/texts/Check"] = () => ({ Allowed: false, Code: "opted_out" });
+  open("/crm?contact=83");
+  expect(await screen.findByText(/They replied STOP/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Send text" })).toBeNull();
+});
+
+test("a note goes to the call that waits for one, and can be changed later", async () => {
+  const { saves } = serve(all);
+  open("/crm?contact=47");
+  await history();
+  expect(screen.getByText(/No note yet for the call answered at 8:12 AM/)).toBeTruthy();
+  press("Save note");
+  expect(screen.getByText("Write the note first.")).toBeTruthy();
+  type("Write a note", "Wants a cleaning.");
+  press("Save note");
+  expect(await screen.findByText("Fran: Wants a cleaning.")).toBeTruthy();
+  expect(saves()).toEqual([
+    { name: "POST /comm/notes", given: { ContactNum: 47, Body: "Wants a cleaning.", CallNum: 44 } },
+  ]);
+  await waitFor(() => expect(screen.queryByText(/No note yet for the call/)).toBeNull());
+  press("Edit", line("Fran: Wants a cleaning."));
+  const field = (await screen.findByLabelText("The note")) as HTMLTextAreaElement;
+  expect(field.value).toBe("Wants a cleaning.");
+  await expectNoAxeFaults();
+  fireEvent.change(field, { target: { value: "Wants a cleaning on a Friday." } });
+  fireEvent.keyDown(field, { key: "Enter", ctrlKey: true });
+  expect(await screen.findByText("Fran, edited: Wants a cleaning on a Friday.")).toBeTruthy();
+});
+
+test("Not going ahead asks why, and the one it is assigned to saves by itself", async () => {
+  const { saves } = serve(all);
+  open("/crm?contact=83");
+  await history();
+  press("Status: Lead");
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "Not going ahead" }));
+  const why = screen.getByLabelText("Why") as HTMLSelectElement;
+  const option = [...why.options].find(({ text }) => text.endsWith("Cost"));
+  fireEvent.change(why, { target: { value: option?.value } });
+  expect(await screen.findByRole("button", { name: "Status: Not going ahead" })).toBeTruthy();
+  press("Assigned to: Fran");
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "Lena" }));
+  await waitFor(() => expect(saves()).toHaveLength(2));
+  expect(saves()).toEqual([
+    { name: "POST /comm/contacts/83/Classify", given: { Stage: "Lost", LostReason: "Cost" } },
+    { name: "PUT /comm/contacts/83", given: { AssignedUserNum: 2 } },
+  ]);
+});
+
+test("details: what is wrong is said, and only what changed is saved", async () => {
+  const { saves } = serve(all);
+  open("/crm?contact=83");
+  await history();
+  type("Email", "nils");
+  press("Save details");
+  expect(screen.getByText(/needs one @ and a domain/)).toBeTruthy();
+  expect(saves()).toEqual([]);
+  type("Email", "nils@example.com");
+  press("Save details");
+  expect(await screen.findByText("Saved")).toBeTruthy();
+  expect(saves()).toEqual([{ name: "PUT /comm/contacts/83", given: { Email: "nils@example.com" } }]);
+});
+
+test("a chart that is there is linked, and a new one only after a question", async () => {
+  const { saves } = serve(all);
+  open("/crm?contact=83");
+  await history();
+  press("Add to Open PMS...");
+  const beside = await panel("Add to Open PMS");
+  expect(await within(beside).findByText("Demo, Ines")).toBeTruthy();
+  await expectNoAxeFaults();
+  press("Create a new chart", beside);
+  press("Cancel", await screen.findByRole("dialog"));
+  expect(saves()).toEqual([]);
+  press("Link to this chart", beside);
+  await waitFor(() => expect(location.pathname).toMatch(/^\/patients\/912/));
+  expect(saves()).toEqual([{ name: "POST /comm/contacts/83/LinkPatient", given: { PatNum: 912, SetGuarantor: true } }]);
+});
+
+test("another contact goes into this one", async () => {
+  const { saves } = serve(all);
+  open("/crm?contact=83");
+  await history();
+  press("Merge...");
+  const beside = await panel("Merge a contact into this one");
+  fireEvent.change(within(beside).getByLabelText("Name or number"), { target: { value: "olga" } });
+  press("Search", beside);
+  fireEvent.click(await within(beside).findByRole("button", { name: "Merge" }));
+  press("Merge", await screen.findByRole("dialog"));
+  await waitFor(() => expect(saves()).toHaveLength(1));
+  expect(saves()[0]).toEqual({ name: "POST /comm/contacts/83/Merge", given: { FromContactNum: 64 } });
+  expect(await screen.findByText(/Also: \(503\) 555-0139, \(503\) 555-0164/)).toBeTruthy();
+});
+
+test("those who hid their number have no details, no text and no chart", async () => {
+  serve(all);
+  open("/crm?contact=90");
+  await history();
+  expect(screen.getByRole("heading", { level: 1, name: "(no caller ID)" })).toBeTruthy();
+  expect(screen.queryByText("Send a text")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Add to Open PMS..." })).toBeNull();
+  press("Status: New");
+  expect(screen.getAllByRole("menuitemradio").map(({ textContent }) => textContent)).toEqual([
+    "New",
+    "Spam",
+    "Business",
+  ]);
+  await expectNoAxeFaults();
+});
+
+test("without the permission for texts their words stay hidden", async () => {
+  const { asked } = serve(["CommContacts"]);
+  open("/crm?contact=83");
+  await history();
+  expect(screen.getByText(/Texts are hidden/)).toBeTruthy();
+  expect(screen.queryByText("Send a text")).toBeNull();
+  expect(asked.filter(({ name }) => name.startsWith("GET /comm/texts"))).toEqual([]);
+});
