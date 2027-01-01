@@ -236,6 +236,10 @@ const beginnings = [
   ["Medication", "This patient is taking the following medications: "],
 ] as const;
 
+/** Never left out, also when nobody gave it a name. */
+const nameOfAlert = ({ Name }: Alert): string =>
+  Name === null ? "one that is gone" : Name?.trim() || "one without a name";
+
 /**
  * What the practice's list says about this drug and this patient, a sentence each. An alert has its own words, or those of the old window.
  * Only of medications the practice can leave out the lesser ones.
@@ -244,7 +248,7 @@ export function alertWords(alerts: readonly Alert[], isHighOnly: boolean): reado
   const shown = alerts.filter((one) => one.Kind !== "Medication" || !isHighOnly || one.IsHighSignificance);
   const plain = shown.filter((one) => one.NotificationMsg === "");
   const sentences = beginnings.flatMap(([kind, beginning]) => {
-    const names = new Set(plain.filter((one) => one.Kind === kind).map((one) => one.Name ?? "one that is gone"));
+    const names = new Set(plain.filter((one) => one.Kind === kind).map(nameOfAlert));
     return names.size > 0 ? [`${beginning}${[...names].join(", ")}.`] : [];
   });
   return [...sentences, ...new Set(shown.map((one) => one.NotificationMsg).filter(Boolean))];

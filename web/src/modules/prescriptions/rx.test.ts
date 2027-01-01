@@ -169,6 +169,13 @@ test("the alerts in words: each thing once, and all of them", () => {
   expect(alertWords(all, true)).toContain("This patient is taking the following medications: Samplicol.");
   expect(alertWords(all, true)).toContain("This patient has the following allergies: made-up pills.");
   expect(alertWords([], false)).toEqual([]);
+  // What nobody gave a name, and what is gone from the list, is said all the same.
+  const nameless = all
+    .filter(({ Kind }) => Kind === "Allergy")
+    .map((one) => ({ ...one, Name: "", NotificationMsg: "" }));
+  expect(alertWords([...nameless, ...nameless.map((one) => ({ ...one, Name: null }))], false)).toEqual([
+    "This patient has the following allergies: one without a name, one that is gone.",
+  ]);
 });
 
 test("which layout: the clinic's, the practice's, or the one that everybody has", () => {
