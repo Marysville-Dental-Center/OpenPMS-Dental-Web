@@ -25,6 +25,9 @@ import { ListHead } from "./ListHead";
 import { LongSegments } from "./LongSegments";
 import type { ChartView, Lists } from "./lists";
 import { Live } from "./live";
+import { MissingTab } from "./marks/MissingTab";
+import { MovementsTab } from "./marks/MovementsTab";
+import type { Mark } from "./marks/marks";
 import { Notes } from "./Notes";
 import { draftsText, useDrafts } from "./note/drafts";
 import { NoteInRow } from "./note/NoteText";
@@ -39,6 +42,7 @@ import type { Chart as Answer, Line } from "./rows";
 import { PatientInfo, SideLine, TreatmentNote } from "./Side";
 import { filterOf, limitsOf, listName, partsOfPage, showingOf, showsAutomatic, statusOf, viewKeys } from "./showing";
 import { TeethPart } from "./TeethPart";
+import { numberingOf } from "./teeth";
 import { useLater, useLines } from "./useLines";
 import { useRowActs } from "./useRowActs";
 import { useNarrow, useStays } from "./useStays";
@@ -66,6 +70,7 @@ function useMatches(wanted: string): boolean {
 
 const noKeys: ReadonlySet<Key> = new Set();
 const noNumbers: ReadonlySet<number> = new Set();
+const noMarks: readonly Mark[] = [];
 const noTeeth: readonly ToothId[] = [];
 const noQuicks: readonly QuickButton[] = [];
 
@@ -201,6 +206,12 @@ export function Everything({
       </div>
     );
 
+  const marking = {
+    PatNum,
+    marks: chart.ToothInitials ?? noMarks,
+    numbering: numberingOf(lists.pref("UseInternationalToothNumbers")),
+    teeth,
+  };
   const { isPlain } = limits;
   const tabs: readonly (readonly [Tab, string])[] = [
     ...partsOfPage(lists, limits, countPlanned(chart.PlannedAppts ?? [])),
@@ -276,8 +287,8 @@ export function Everything({
                   isPlain={isPlain}
                 />
               )}
-              {tab === "missing" && <LaterPart>Missing, hidden and primary teeth are set here.</LaterPart>}
-              {tab === "movements" && <LaterPart>Teeth are shifted, turned and tipped here.</LaterPart>}
+              {tab === "missing" && <MissingTab {...marking} onTeeth={setTeeth} />}
+              {tab === "movements" && <MovementsTab {...marking} />}
               {tab === "draw" && <LaterPart>Here one draws and writes on the tooth chart.</LaterPart>}
               {tab === "ortho" && (
                 <LaterPart>

@@ -197,6 +197,7 @@ POST	/chartviews/SetOrder	setChartViewOrder	save
 POST	/claimpayments/{ClaimPaymentNum}/PaymentRows	setClaimPaymentRowOrder	save
 POST	/patients/{PatNum}/SetStatus	setPatientStatus	save
 PUT	/perioexams/{PerioExamNum}/SkippedTeeth	setPerioExamSkippedTeeth	save
+POST	/toothinitials/SetMarks	setToothMarks	save
 POST	/treatplans/Priorities	setTreatPlanPriorities	save
 POST	/userodapptviews/Set	setUserApptView	save
 POST	/userodprefs/Set	setUserOdPrefs	save

@@ -458,6 +458,8 @@ export interface Schemas {
   ToothChartDrawn: { Procedures: Array<{ ProcNum: number; ProcDate: string | null; CodeNum: number; ProcStatus: Schemas["ProcStatOfRow"]; ToothNum: string; ToothRange: string; Surf: string; IsLingualClassV: boolean; ProvNum: number | null; HideGraphics: boolean }>; ToothInitials: Array<Schemas["ToothInitial"]>; OrthoHardwares: Array<Schemas["OrthoHardware"]> };
   ToothInitial: { ToothInitialNum?: number; PatNum?: number | null; ToothNum?: string; InitialType?: Schemas["ToothInitialType"]; Movement?: number; DrawingSegment?: string; ColorDraw?: number; SecDateTEntry?: string | null; SecDateTEdit?: string | null; DrawText?: string };
   ToothInitialType: "Missing" | "Hidden" | "Primary" | "ShiftM" | "ShiftO" | "ShiftB" | "Rotate" | "TipM" | "TipB" | "Drawing" | "Text";
+  ToothMarkType: "Missing" | "Hidden" | "Primary" | "ShiftM" | "ShiftO" | "ShiftB" | "Rotate" | "TipM" | "TipB";
+  ToothMarks: { Items: Array<Schemas["ToothInitial"]> };
   TreatPlan: { TreatPlanNum?: number; PatNum?: number | null; DateTP?: string | null; Heading?: string; Note?: string; Signature?: string; SigIsTopaz?: boolean; ResponsParty?: number | null; DocNum?: number | null; TPStatus?: Schemas["TreatPlanStatus"]; SecUserNumEntry?: number | null; SecDateEntry?: string | null; SecDateTEdit?: string | null; UserNumPresenter?: number | null; TPType?: Schemas["TreatPlanType"]; SignaturePractice?: string; DateTSigned?: string | null; DateTPracticeSigned?: string | null; SignatureText?: string; SignaturePracticeText?: string; MobileAppDeviceNum?: number | null; DateTDeclined?: string | null; TreatPlanNumChosen?: number | null; ResponsPartyName?: Schemas["PatientNames"] | null; Document?: { DocNum: number; Description: string; IsFileThere: boolean | null } | null };
   TreatPlanBrief: { TreatPlanNum: number; TPStatus: Schemas["TreatPlanStatus"]; Heading: string; Note: string };
   TreatPlanChange: (Schemas["TreatPlanUpdate"]) & ({ ClearSignatures?: boolean });
@@ -715,6 +717,7 @@ export interface Operations {
   setClaimPaymentRowOrder: { Path: { ClaimPaymentNum: number }; Body: { Rows: Array<{ ClaimNum: number; PaymentRow: number }> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   setPatientStatus: { Path: { PatNum: number }; Body: { PatStatus: Schemas["PatientStatus"]; Reason: "OtherAppointments" | "NewAppointment" | "AppointmentMoved" | "Automation" | "AppointmentForDeleted"; DeleteFutureAppointments?: boolean }; Answer: Schemas["Patient"] };
   setPerioExamSkippedTeeth: { Path: { PerioExamNum: number }; Body: { ToothNums: Array<number> }; Answer: Schemas["PerioExamWhole"] };
+  setToothMarks: { Body: { PatNum: number; IsDictated?: boolean; ClearTypes?: Array<Schemas["ToothMarkType"]>; Changes?: Array<{ ToothNum: string; InitialType: Schemas["ToothMarkType"]; Do: "Set" | "Add" | "Clear"; Movement?: number }> }; Answer: Schemas["ToothMarks"] };
   setTreatPlanPriorities: { Body: { PatNum: number; Priority?: number | null; Plans: Array<{ TreatPlanNum: number; ProcNums: Array<number> }> }; Answer: Schemas["TreatPlansInStep"] };
   setUserApptView: { Body: { ApptViewNum: number | null; ClinicNum?: number | null }; Answer: Schemas["UserodApptView"] };
   setUserOdPrefs: { Body: { UserNum?: number | null; Items: Array<{ FkeyType: Schemas["UserOdFkeyType"]; Fkey?: number; ClinicNum?: number | null; ValueString: string | null }> }; Answer: undefined };
@@ -957,6 +960,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setClaimPaymentRowOrder: ["POST", "/claimpayments/{ClaimPaymentNum}/PaymentRows"],
   setPatientStatus: ["POST", "/patients/{PatNum}/SetStatus"],
   setPerioExamSkippedTeeth: ["PUT", "/perioexams/{PerioExamNum}/SkippedTeeth"],
+  setToothMarks: ["POST", "/toothinitials/SetMarks"],
   setTreatPlanPriorities: ["POST", "/treatplans/Priorities"],
   setUserApptView: ["POST", "/userodapptviews/Set"],
   setUserOdPrefs: ["POST", "/userodprefs/Set"],

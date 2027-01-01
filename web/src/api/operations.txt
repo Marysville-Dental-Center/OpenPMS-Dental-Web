@@ -197,6 +197,7 @@ setChartViewOrder
 setClaimPaymentRowOrder
 setPatientStatus
 setPerioExamSkippedTeeth
+setToothMarks
 setTreatPlanPriorities
 setUserApptView
 setUserOdPrefs

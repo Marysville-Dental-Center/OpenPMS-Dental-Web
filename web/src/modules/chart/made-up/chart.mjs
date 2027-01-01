@@ -1058,6 +1058,27 @@ function savesOf(refuse, change) {
       },
     ],
     [
+      /^POST \/api\/v1\/toothinitials\/SetMarks$/,
+      (session, { PatNum, ClearTypes = [], Changes = [] }) => {
+        needs(session, "ChartModule");
+        const chart = chartOf(PatNum);
+        let marks = (chart.ToothInitials ?? []).filter((one) => !ClearTypes.includes(one.InitialType));
+        for (const { ToothNum, InitialType, Do, Movement = 0 } of Changes) {
+          const isIt = (one) => one.InitialType === InitialType && one.ToothNum === ToothNum;
+          const now = marks.find(isIt)?.Movement ?? 0;
+          marks = marks.filter((one) => !isIt(one));
+          const by = Do === "Add" ? now + Movement : Movement;
+          const isMovement = !["Missing", "Hidden", "Primary"].includes(InitialType);
+          if (Do === "Clear" || (isMovement && by === 0)) continue;
+          last += 1;
+          marks.push({ ToothInitialNum: last, InitialType, ToothNum, Movement: by });
+        }
+        chart.ToothInitials = marks;
+        touch({ PatNum }, "toothinitial.updated");
+        return { Items: marks };
+      },
+    ],
+    [
       /^POST \/api\/v1\/procedurelogs\/ChangeStatus$/,
       (session, { ProcNums, ProcStatus, ProcDate }) => {
         needs(session, "ProcComplCreate");

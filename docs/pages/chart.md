@@ -4,8 +4,8 @@
 the window of the Windows app shows, checks, asks and saves; the operations; the page; where each old function goes. Steps 1 to 3 of
 [the order of work](../plan.md#working-in-parallel).
 
-**Status.** 2027-01-01. In `web/src/modules/chart`: the page to look at, entering treatment, and the progress notes with what is done with them. Missing and primary
-teeth, movements, drawing, planned appointments and signing come next. [What there is](#what-is-built).
+**Status.** 2027-01-01. In `web/src/modules/chart`: the page to look at, entering treatment, the progress notes with what is done with them, missing and primary
+teeth, and movements. Planned appointments, drawing, the teeth through time and signing come next. [What there is](#what-is-built).
 
 **Read from** the Windows app at `08423b3832` and the API's specification at `3e7ade59`. Names like `FillProgNotes` are methods of `ControlChart`
 (`OpenPmsDental/Main Modules/ControlChart.cs` and its parts `ControlChart.*.cs`), unless another class is named. What was not read: [the end](#what-was-not-read).
@@ -818,6 +818,7 @@ What is different from the drawing, and what isn't there:
 |---|---|
 | Entering treatment | The line, the six statuses, surfaces, date, diagnosis, prognosis, priority, quick buttons, the practice's buttons, Procedure List, and the panel that asks for what lacks. It needs a server that makes the entries itself (C1); the page asks for that and says so where it isn't there. Not there: one's own buttons, the six pictures of a new patient, Edit Procedure for a code that one doesn't want to change, the reminder of preauthorizations (C3) |
 | Automations | After entering as completed, Set Complete, and completing an appointment: messages, commlogs, restricting the patient's scheduling or allowing it again, the patient's status. `listAutomationsToRun` says which. Forms and letters to fill in or print are named in words until the forms are here. A status for a patient who still has appointments in the future stays as it is, and that is said |
+| Missing/Primary, Movements | All of it. The field of a movement that was typed stays when another movement is changed by its button |
 | Statuses, deleting, Edit All | Set Complete for procedures, an appointment or a task; Existing Current and Other; Delete; Edit All; visits that belong together. What is open after a procedure was completed isn't asked for yet |
 | Notes | Group notes: new, typed, changed, locked, made invalid, added to; two people in one note. Sign Note says what will be signed and why not; the box to sign in, auto notes, dictation and printing come with their shared parts |
 | Chart views | New, changed, moved, deleted, with boxes, dates and columns |
