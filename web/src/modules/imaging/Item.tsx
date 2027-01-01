@@ -85,7 +85,7 @@ export function DocumentContent({
   );
 }
 
-const sizeWords = (bytes: number) =>
+export const sizeWords = (bytes: number) =>
   bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`;
 
 /** In the browser's own view. */

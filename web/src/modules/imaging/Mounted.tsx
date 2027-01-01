@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The mount that is open, and what can be done with the images in its slots (docs/pages/mount.md): each change is saved by itself and can be
 // taken back. After the Windows app (ControlImageDisplay.cs, UnmountedBar.xaml.cs).
-import { useMemo, useRef, useState } from "react";
+import { type RefObject, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import type { Schemas } from "../../api/types";
 import { useTell } from "../../app/notice";
+import { useSidePanel } from "../../app/panel";
+import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
 import { Bar } from "../../ui/Bar";
 import { type Blocked, Button, blockedText } from "../../ui/Button";
@@ -13,30 +15,41 @@ import { PillBar, PillButton, TurnButtons } from "../../ui/image-viewer/Controls
 import type { Point } from "../../ui/image-viewer/geometry";
 import { onPicture } from "../../ui/image-viewer/onPicture";
 import { useKeys } from "../../ui/keys";
-import { Menu, MenuButton, type MenuEntries } from "../../ui/Menu";
-import type { MountedDocument } from "./answers";
+import { Menu, MenuButton, type MenuEntries, type MenuEntry } from "../../ui/Menu";
+import type { ImageRow, MountedDocument } from "./answers";
 import { adjust, flip, type Lie, lieOf, rotate } from "./changes/lie";
 import * as mounts from "./changes/mounts";
-import { toDelete, toEdit, toEditMount, toRetake } from "./changes/rights";
+import { NOT_YET, toDelete, toEdit, toEditMount, toRetake } from "./changes/rights";
 import { useChanges } from "./changes/useChanges";
+import { readWhole, seenOf } from "./changes/whole";
+import { useInfo } from "./Info";
 import { NotHere } from "./Item";
 import { cropOf, type Place, partsOf, type Size } from "./layout";
 import styles from "./Mounted.module.css";
 import { type Changing, MountLayout } from "./MountLayout";
+import { PutInSlot } from "./PutInSlot";
 import { loadSmaller } from "./pictures";
 import { Query } from "./Query";
 import { SizeRotation } from "./SizeRotation";
 import { teethWords } from "./teeth";
+import type { Target } from "./useDragging";
+import { byRow, useEntryKeys } from "./useEntries";
+import type { Receiver } from "./useListDrag";
 
 interface ChosenMountProps {
   patNum: number;
   mountNum: number;
   toothNumbers: number;
   onOpen: (docNum: number) => void;
-  /** The mount is gone. One of its images, which stand in the list now. */
-  onSplit: (docNum: number) => void;
   /** Where its menu stands. */
   head: HTMLElement | null;
+  /** What can be done with the mount as a whole (`useEntries`). */
+  entries: MenuEntries;
+  hasTeeth: boolean;
+  /** Gets what the mount does with an image that comes from the list. */
+  receiver: RefObject<Receiver | null>;
+  /** Somebody drags one, and where it is now. */
+  incoming: { over: Target | undefined } | null;
 }
 
 /** With a `key` for each mount. */
@@ -65,8 +78,11 @@ function OpenMount({
   mountNum,
   toothNumbers,
   onOpen,
-  onSplit,
   head,
+  entries,
+  hasTeeth,
+  receiver,
+  incoming,
 }: ChosenMountProps & { mount: Schemas["MountView"] }) {
   const tell = useTell();
   const ask = useAsk();
@@ -132,6 +148,49 @@ function OpenMount({
     goTo(to ?? from);
   };
 
+  // ---- From the list ------------------------------------------------------------------------------------------------------------------
+
+  const openInfo = useInfo(patNum);
+  const { open: openPanel } = useSidePanel();
+  const willPut: Receiver["willDo"] = (row, to) => {
+    if (to !== null && !places.some(({ slot }) => slot.MountItemNum === to)) return null;
+    const there = to === null ? undefined : mounts.imageAt(mount, to)?.Document;
+    // By the day of each image, and not by that of the mount.
+    const why = blockedText(byRow(missing, "ImageEdit", row)) ?? (there && blockedText(toEdit(missing, there)));
+    const words = `To ${mounts.placeWords(mount, to)}${there ? "; the image there goes to the unmounted images" : ""}`;
+    return { words: why ?? words, isBlocked: why !== undefined };
+  };
+  const put: Receiver["put"] = async (row, to) => {
+    const will = willPut(row, to);
+    if (!will) return;
+    if (will.isBlocked) return tell({ kind: "warning", text: will.words });
+    setDone(null);
+    const docNum = row.DocNum ?? 0;
+    const whole = await readWhole(row).catch((error: unknown) => {
+      const { title, text } = troubleOf(error);
+      tell({ kind: "danger", text: `Nothing was moved. ${title}. ${text}`.trim() });
+      return null;
+    });
+    if (whole?.is !== "image") return;
+    if (whole.view.Document.PatNum !== patNum || whole.view.Place)
+      return tell({ kind: "warning", text: "It was moved elsewhere meanwhile. Nothing was done." });
+    if ((await changes.drop(seenOf(whole.view), to)) === null) return;
+    const where = mounts.placeWords(mount, to);
+    const isTaken = to !== null && mounts.imageAt(mount, to) !== undefined;
+    const words = `Moved from the list to ${where}.${isTaken ? " The image that was there is unmounted" : ""}`;
+    setDone({ words, docNum, to });
+    goTo(to);
+  };
+  useImperativeHandle(receiver, () => ({ willDo: willPut, put: (row, to) => void put(row, to) }));
+  const choosePut = (slot: number) => {
+    const isTaken = mounts.imageAt(mount, slot) !== undefined;
+    const onPut = (row: ImageRow) => receiver.current?.put(row, slot);
+    void openPanel(
+      <PutInSlot patNum={patNum} place={mounts.placeWords(mount, slot)} isTaken={isTaken} onPut={onPut} />,
+      { name: `put into ${mountNum} ${slot}` },
+    );
+  };
+
   // ---- Out of the mount ----------------------------------------------------------------------------------------------------------------
 
   const nameOf = ({ Description }: MountedDocument) => (Description ? `"${Description}"` : "This image");
@@ -146,21 +205,13 @@ function OpenMount({
   };
   const remove = async (document: MountedDocument) => {
     const hasPair = Boolean(mounts.imageIn(stored, document.DocNum ?? 0)?.Pair);
-    const text = `${nameOf(document)} and its file will be gone for good.${hasPair ? " The other image of its pair goes with it." : ""}`;
-    const title = "Permanently delete this image?";
+    const at = places.find(({ slot }) => slot.MountItemNum === document.MountItemNum)?.slot;
+    const text = `${nameOf(document)} and its file will be gone for good.${hasPair ? " The other image of its pair goes with it." : ""}${at ? ` Slot ${at.ItemOrder} stays, and is empty then.` : ""}`;
+    const title = at ? "Delete this image from within the mount?" : "Permanently delete this image?";
     if (!(await ask({ title, text, yes: "Delete", isDanger: true }))) return;
     if ((await changes.remove(document.DocNum ?? 0)) === null) return;
     tell({ kind: "done", text: "Deleted" });
-    goTo(null);
-  };
-  const split = async () => {
-    const question = mounts.splitQuestion(mount);
-    if (!(await ask({ ...question, yes: "Split into Single Images" }))) return;
-    const data = await changes.split();
-    if (!data) return;
-    tell({ kind: "done", text: mounts.splitWords(data) });
-    const [first] = data.DocNums;
-    if (data.MountDeleted && first) onSplit(first);
+    goTo(at?.MountItemNum ?? null);
   };
 
   // ---- The chosen one ------------------------------------------------------------------------------------------------------------------
@@ -209,13 +260,30 @@ function OpenMount({
   const entriesOf = ({ slot, document }: Place): MenuEntries => {
     const isIn = (slot.ItemOrder ?? 0) > 0;
     const one = { text: "Fit 1", isChecked: isOne, onSelect: fitOne };
-    if (!document?.DocNum || document.PatNum !== patNum) return isIn ? [one] : [];
+    const putting = {
+      text: document ? "Put another image here..." : "Put an image here...",
+      onSelect: () => choosePut(slot.MountItemNum ?? 0),
+    };
+    if (!document?.DocNum) return isIn ? [putting, one] : [];
+    if (document.PatNum !== patNum) return isIn ? [one] : [];
     const { DocNum } = document;
     const moving: Blocked = toEditMount(missing, mount.Mount, [document]);
     const retaking = toRetake(missing, mount.Mount, document);
     const open = { text: "Open", keys: "Enter", onSelect: () => onOpen(DocNum) };
+    const info: MenuEntry[] = [
+      { text: "Info", keys: "Alt+Enter", onSelect: () => openInfo({ docNum: DocNum }) },
+      ...(hasTeeth ? [{ text: "Teeth", keys: "T", onSelect: () => openInfo({ docNum: DocNum }, "teeth") }] : []),
+    ];
+    const deleting: MenuEntry = {
+      text: "Delete",
+      icon: "delete",
+      keys: "Del",
+      isDanger: true,
+      ...toDelete(missing, document),
+      onSelect: () => void remove(document),
+    };
     const toSlot = {
-      text: "Move to slot…",
+      text: "Move to slot...",
       ...moving,
       onSelect: () => menu && setMenu({ ...menu, isMoving: true }),
     };
@@ -226,9 +294,11 @@ function OpenMount({
     };
     if (!isIn) {
       const free = mounts.firstFree(mount);
-      const why = free === null ? 'No slot is free. "Move to slot…" puts it in place of another.' : undefined;
+      const why = free === null ? 'No slot is free. "Move to slot..." puts it in place of another.' : undefined;
       return [
         open,
+        ...info,
+        "line",
         {
           text: free === null ? "Remount" : `Remount into ${mounts.placeWords(mount, free)}`,
           ...(blockedText(moving) ? moving : { why }),
@@ -237,24 +307,23 @@ function OpenMount({
         toSlot,
         single,
         "line",
-        {
-          text: "Delete",
-          icon: "delete",
-          isDanger: true,
-          ...toDelete(missing, document),
-          onSelect: () => void remove(document),
-        },
+        deleting,
       ];
     }
     return [
       open,
+      ...info,
+      "line",
       toSlot,
+      putting,
       { text: "Adjust", ...moving, isChecked: isAdjusting, onSelect: isAdjusting ? endAdjust : beginAdjust },
       one,
       { text: "Size/Rotation", why: sizes.has(DocNum) ? undefined : "The image isn't here yet.", onSelect: toSize },
       { text: "Unmount", ...moving, onSelect: () => void moveTo(DocNum, null) },
       { text: "Retake X-ray", ...(blockedText(retaking) ? retaking : { why: NOT_YET }), onSelect: () => {} },
       single,
+      "line",
+      deleting,
     ];
   };
   const slotsFor = ({ DocNum = 0 }: MountedDocument): MenuEntries =>
@@ -270,10 +339,8 @@ function OpenMount({
       };
     });
 
-  const splitting =
-    mount.Documents.length === 0
-      ? { why: "The mount holds no image." }
-      : (mount.Documents.map(({ Document }) => toEdit(missing, Document)).find(blockedText) ?? {});
+  // Of the chosen image, as in the Windows app. Without one they are those of the whole mount (ItemHead).
+  useKeys(useEntryKeys(choice && image ? entriesOf(choice) : []));
   const { canUndo, canRedo } = changes;
   return (
     <div className={styles.item}>
@@ -294,7 +361,7 @@ function OpenMount({
                   why: canRedo ? undefined : "Nothing was taken back.",
                 },
                 "line",
-                { text: "Split into Single Images", ...splitting, onSelect: () => void split() },
+                ...entries,
               ]}
             >
               More for this mount
@@ -356,6 +423,7 @@ function OpenMount({
               }}
               teethWords={(numbers) => teethWords(numbers, toothNumbers)}
               isOne={isOne}
+              incoming={incoming}
               changing={{
                 isAdjusting,
                 whyNot,
@@ -399,8 +467,6 @@ function OpenMount({
     </div>
   );
 }
-
-export const NOT_YET = "Not here yet: use the Windows app.";
 
 const titleOf = ({ slot, document }: Place) =>
   (slot.ItemOrder ?? 0) > 0 ? `Slot ${slot.ItemOrder}` : document?.Description || "Unmounted image";

@@ -5,23 +5,26 @@ import { useApi } from "../../app/data";
 import { useLists } from "../../app/lists";
 import { Button } from "../../ui/Button";
 import { shortDate } from "../../ui/dates";
+import { useKeys } from "../../ui/keys";
 import { MenuButton, type MenuEntries, type MenuEntry } from "../../ui/Menu";
-import { fileKindOf, type ImageRow, kindOf } from "./answers";
+import { type ImageRow, kindOf } from "./answers";
 import { dayOf } from "./categories";
 import { useDownload } from "./Download";
+import { useInfo } from "./Info";
 import styles from "./Item.module.css";
-
-/** A mount shows large already, and another file has no page of its own. */
-export const hasOwnPage = (row: ImageRow): boolean => row.MountNum === undefined && fileKindOf(row) === "picture";
+import { hasOwnPage, useEntryKeys } from "./useEntries";
 
 export function ItemHead({
   row,
   patNum,
+  entries,
   onOpen,
   actions,
 }: {
   row: ImageRow;
   patNum: number;
+  /** `useEntries`. Those of a mount stand in its own menu, below what was done in it. */
+  entries: MenuEntries;
   onOpen: (row: ImageRow) => void;
   /** Gets the place where the item below puts buttons of its own. */
   actions: (place: HTMLElement | null) => void;
@@ -31,6 +34,9 @@ export function ItemHead({
   // What the page below reads anyway. Nothing is asked for here.
   const mount = useApi("getMountView", { Path: { MountNum } }, shown).data?.data;
   const view = useApi("getDocumentView", { Path: { DocNum } }, shown).data?.data;
+  const openInfo = useInfo(patNum);
+  // Before the mount below: the keys of its chosen slot go first.
+  useKeys(useEntryKeys(entries));
   const providers = useLists("Providers").lists?.Providers;
   const provNum = mount?.Mount.ProvNum ?? view?.Document.ProvNum;
   const about = [
@@ -44,8 +50,15 @@ export function ItemHead({
       <p className={styles.about}>{about.filter(Boolean).join(" · ")}</p>
       <div className={styles.actions}>
         {hasOwnPage(row) && <Button onPress={() => onOpen(row)}>Open large</Button>}
-        {view?.Document.PatNum === patNum && <MoreOf view={view} />}
+        <Button onPress={() => openInfo(row.MountNum === undefined ? { docNum: DocNum } : { mountNum: MountNum })}>
+          Info
+        </Button>
         <span ref={actions} className={styles.own} />
+        {row.MountNum === undefined && (
+          <MenuButton icon="more" iconOnly entries={entries}>
+            More for this image
+          </MenuButton>
+        )}
       </div>
     </header>
   );
@@ -54,19 +67,33 @@ export function ItemHead({
 const countWords = ({ Documents }: Schemas["MountView"]) =>
   Documents.length === 1 ? "1 image" : `${Documents.length} images`;
 
-/** The menu of an image. */
-export function MoreOf({ view, first = [] }: { view: Schemas["DocumentView"]; first?: readonly MenuEntry[] }) {
+/** The menu of an image that has a page of its own. */
+export function MoreOf({
+  view,
+  patNum,
+  hasTeeth,
+  first,
+}: {
+  view: Schemas["DocumentView"];
+  patNum: number;
+  hasTeeth: boolean;
+  first: readonly MenuEntry[];
+}) {
   const download = useDownload(view);
-  const entries: MenuEntries = [
-    ...first,
-    ...(first.length > 0 && download ? (["line"] as const) : []),
-    ...(download ? [download] : []),
+  const openInfo = useInfo(patNum);
+  const { DocNum: docNum = 0 } = view.Document;
+  const own: MenuEntry[] = [
+    { text: "Info", keys: "Alt+Enter", onSelect: () => openInfo({ docNum }) },
+    ...(hasTeeth ? [{ text: "Teeth", keys: "T", onSelect: () => openInfo({ docNum }, "teeth") }] : []),
   ];
+  useKeys(useEntryKeys(own));
   return (
-    entries.length > 0 && (
-      <MenuButton icon="more" iconOnly entries={entries}>
-        More for this image
-      </MenuButton>
-    )
+    <MenuButton
+      icon="more"
+      iconOnly
+      entries={[...first, ...(first.length > 0 ? (["line"] as const) : []), ...own, ...(download ? [download] : [])]}
+    >
+      More for this image
+    </MenuButton>
   );
 }

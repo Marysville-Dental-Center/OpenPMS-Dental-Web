@@ -5,8 +5,8 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
 import { useTell } from "../../../app/notice";
 import { troubleOf } from "../../../app/problems";
-import { isInDoubt, type Screen } from "../../../app/saving";
-import { Memory, type Opened, viewOf } from "./shown";
+import { isInDoubt } from "../../../app/saving";
+import { listOf, Memory, type Opened, viewOf } from "./shown";
 import { go, NO_STEPS, type Step, withStep } from "./steps";
 
 const OLD =
@@ -24,12 +24,10 @@ export function useTurns(opened: Opened) {
   const tell = useTell();
   const name = JSON.stringify(opened);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the same image or mount is the same, whoever made the object.
-  const { memory, view, list } = useMemo(() => {
-    // As the pages read it.
-    const inputs = { Path: { PatNum: opened.patNum }, Query: { Parts: ["List" as const] } };
-    const list: Screen = { name: "getImagesModule", inputs };
-    return { memory: new Memory(client, opened), view: viewOf(opened), list };
-  }, [client, name]);
+  const { memory, view, list } = useMemo(
+    () => ({ memory: new Memory(client, opened), view: viewOf(opened), list: listOf(opened.patNum) }),
+    [client, name],
+  );
   const [steps, setSteps] = useState(NO_STEPS);
   const latest = useRef(steps);
   const keep = useCallback((next: typeof steps) => {

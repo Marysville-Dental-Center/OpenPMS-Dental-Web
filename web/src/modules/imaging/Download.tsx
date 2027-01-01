@@ -11,12 +11,13 @@ import { fileKindOf } from "./answers";
 import { dayOf } from "./categories";
 
 /** Gives somebody the file as it is stored. It leaves the program by this, so it stands in the log before anything is given out. */
-export function useDownload(view: Schemas["DocumentView"]): MenuEntry | null {
-  const { Document: document, Place } = view;
+export function useDownload(view: Schemas["DocumentView"] | undefined): MenuEntry | null {
   const { missing } = useRights();
   const { save: enter } = useSave("logAuditLines");
   const tell = useTell();
   const [isBusy, setBusy] = useState(false);
+  if (!view) return null;
+  const { Document: document, Place } = view;
   const kind = fileKindOf(document);
   if (kind === "none" || view.IsNoteFile) return null;
 

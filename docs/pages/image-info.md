@@ -2,15 +2,16 @@
 
 The panel beside an image or a mount: what it is, when, of which teeth, by whom; its note and signature. Part of [Imaging](images.md).
 
-**Status.** 2026-12-31. The Windows app's windows are read (at `08423b383`): `FrmDocInfo`, `FrmMountEdit`, `FrmDocSign`, `FormToothPicker`, and `ImageSignaturePermissions.cs`, `ImageTeeth.cs`. Nothing is
-built; phase 4.
+**Status.** 2027-01-01. The Windows app's windows are read (at `08423b383`): `FrmDocInfo`, `FrmMountEdit`, `FrmDocSign`, `FormToothPicker`, and `ImageSignaturePermissions.cs`, `ImageTeeth.cs`. Built,
+in `web/src/modules/imaging` (`Info.tsx`, `ToothPicker.tsx`, `teeth.ts`, `changes/info.ts`): the details of an image and of a mount, and the teeth. Not built: writing a note and signing, which
+stand below the image to read, and the Audit Trail. Against made-up answers so far.
 
 ## What it shows
 
 | | An image or file | A mount |
 |---|---|---|
 | Category | Yes; a hidden one only if the item is in it, with "(hidden)". Not for an image in a mount: it has the mount's | Yes |
-| Date, Time | With seconds | With seconds, though the field shows minutes |
+| Date, Time | To the minute. The seconds that are stored stay as long as the minute isn't changed | The same |
 | Provider | None, or one of the clinic's | The same |
 | Description | Yes | Yes |
 | Type | Document, Radiograph, Photo, File, Attachment | |
@@ -36,6 +37,8 @@ built; phase 4.
 - **The button that can't be used says why.**
 - **A later date**, in words: "Not allowed to future date this image", both dates, and the permission `ImageDelete`.
 - **Somebody else changed it meanwhile** (412): what was typed stays, what is stored shows beside it, and one saves again.
+- **Only what was changed is sent.** Teeth alone are a save of their own, as in the Windows app, and so they are when the slot gets them too: then details and teeth are two saves, one after the other. If the
+  second fails, the panel says so and keeps the teeth.
 - **Signing:** drawing with mouse, pen or finger first; a signature pad later.
 - **Only a single document is signed**, or one in a mount when the API takes it; never a mount.
 
@@ -49,7 +52,7 @@ field to type in. The teeth of the slot are underlined. Stored in American numbe
 
 ## How the panel is divided
 
-Title: date and description. Sections: **Details**, **Teeth**, **Note and signature**; at the bottom left **Audit Trail**, at the right **Save**. Of an image in a mount the line below the title says which
+Title: date and description. Sections: the details, **Teeth**, and later **Note and signature**; at the bottom left **Audit Trail**, at the right **Save**. Of an image in a mount the line below the title says which
 slot, with a link to the mount's own details.
 
 ## Where each old function went
@@ -68,7 +71,12 @@ slot, with a link to the mount's own details.
 
 ## Not done, not tried
 
-Nothing is built. Chart letters' properties were not read. What a signature pad needs in a browser isn't known.
+- Note and signature, **Audit Trail**, **Edit Layout**. The buttons of the last two stand there and say that they are in the Windows app.
+- `ImageCreate` is enough for what one made oneself within the hour. The page doesn't know who made an image, so with
+  `ImageCreate` it lets one of today be changed and the API decides.
+- All providers are offered, not only those of the patient's clinic. Whether teeth are shown goes by the practice's setting (medical only), not by that of one clinic.
+- Dragging over the teeth with a finger wasn't tried. Chart letters' properties were not read.
+- What a signature pad needs in a browser isn't known.
 
 ## Related
 

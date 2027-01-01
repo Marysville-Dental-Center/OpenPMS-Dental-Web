@@ -22,6 +22,8 @@ const patients = [912, 913, 920].map((PatNum) => ({
   FName: `P${PatNum}`,
   PatStatus: "Patient",
   Age: 41,
+  Birthdate: `1985-03-${PatNum - 900}`,
+  MayOpen: true,
 }));
 /** What the server says to an address in place of the usual: a status and code, or a promise to wait for. */
 const instead = new Map<string, { status: number; code: string } | Promise<void>>();
@@ -84,8 +86,9 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
       Version: "0",
     });
   if (url.pathname === "/api/v1/patients/Search") {
-    const wanted: number[] = JSON.parse(String(body ?? "{}")).PatNums ?? [];
-    return json(200, { Items: patients.filter((one) => wanted.includes(one.PatNum)), HasMore: false });
+    // Who types finds them all.
+    const wanted: number[] | undefined = JSON.parse(String(body ?? "{}")).PatNums;
+    return json(200, { Items: patients.filter((one) => wanted?.includes(one.PatNum) ?? true), HasMore: false });
   }
   if (url.pathname === "/api/v1/auth/me") return json(200, { Permissions: permissions });
   if (url.pathname === "/api/v1/capabilities") return json(200, { TimeZone: "America/Los_Angeles" });
@@ -93,6 +96,7 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
     const names = url.searchParams.get("Lists")?.split(",") ?? [];
     return json(200, withImageLists({ Items: names.map((Name) => ({ Name, Version: "1", Rows: [] })) }));
   }
+  if (/popups/i.test(url.pathname)) return json(200, { Items: [] });
   const other = instead.get(url.pathname);
   if (other instanceof Promise) await other;
   else if (other) return json(other.status, { type: "about:blank", title: "No", ...other });
@@ -912,4 +916,339 @@ test("without the right nothing moves, and it is said what is needed", async () 
   for (const name of [/^Move to slot/, /^Unmount/, /^Save as Single Image/, /^Retake X-ray/])
     expect((await screen.findByRole("menuitem", { name })).getAttribute("aria-disabled")).toBe("true");
   expect(places()).toEqual([]);
+});
+
+// ---- Whole images and mounts, and their details ----------------------------------------------------------------------------------------
+
+const pressIn = async (question: RegExp, name: string) => {
+  const box = (await screen.findByRole("heading", { name: question })).parentElement as HTMLElement;
+  const words = box.textContent;
+  fireEvent.click(within(box).getByRole("button", { name }));
+  return words;
+};
+const panel = () => document.querySelector<HTMLElement>("[data-panel]") as HTMLElement;
+const inPanel = async (title: string) => {
+  await waitFor(() => expect(panel()?.querySelector("h2")?.textContent).toBe(title), { timeout: 5000 });
+  await waitFor(() => expect(panel().querySelector("input, [role=tree]")).toBeTruthy(), { timeout: 5000 });
+  return within(panel());
+};
+const isOff = (entry: HTMLElement) => entry.getAttribute("aria-disabled") === "true";
+
+test("one menu by right click in the list and in the strip, by the menu key, and at the image", async () => {
+  permissions = [...mayAll, { PermType: "ImageExport" }];
+  start("/patients/912/images?document=912001");
+  await tree();
+  const names = async () => {
+    await waitFor(() => expect(screen.queryByText("The file isn't read yet.")).toBeNull(), { timeout: 5000 });
+    const menu = screen.getByRole("menu");
+    const found = within(menu)
+      .getAllByRole("menuitem")
+      .map((one) => one.textContent);
+    await expectNoAxeFaults();
+    fireEvent.keyDown(menu, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    return found;
+  };
+  const all = ["Open largeEnter", "InfoAlt+Enter", "TeethT", "Download", "Move to Patient...", "DeleteDel"];
+  fireEvent.contextMenu(item(/Periapical/), { clientX: 50, clientY: 60 });
+  expect(item(/Periapical/).getAttribute("aria-selected")).toBe("true");
+  expect(await names()).toEqual(all);
+  const strip = screen.getByRole("listbox", { name: "X-rays" });
+  fireEvent.contextMenu(within(strip).getByRole("option", { name: /Bitewing right/ }), { clientX: 5, clientY: 6 });
+  expect(item(/Bitewing right/).getAttribute("aria-selected")).toBe("true");
+  expect(await names()).toEqual(all);
+  // As Chromium reports the menu key: by no button, and in the middle of what has the focus.
+  const byKey = { button: -1, clientX: 156, clientY: 508 };
+  for (const focused of [screen.getByRole("tree"), strip]) {
+    fireEvent.contextMenu(focused, byKey);
+    expect(await names()).toEqual(all);
+  }
+  // A right click beside the items is none on the chosen one.
+  fireEvent.contextMenu(screen.getByRole("tree"), { button: 2, clientX: 156, clientY: 508 });
+  expect(screen.queryByRole("menu")).toBeNull();
+  press("More for this image");
+  expect(await names()).toEqual(all);
+  fireEvent.contextMenu(item(/Full mouth/));
+  const split = await screen.findByRole("menuitem", { name: /^Split/ });
+  await waitFor(() => expect(isOff(split)).toBe(false), { timeout: 5000 });
+  expect(screen.queryByRole("menuitem", { name: /^Teeth/ })).toBeNull();
+});
+
+test("an image is deleted after a question that names it, and the one above is chosen", async () => {
+  permissions = mayAll;
+  start("/patients/912/images?document=912002");
+  await tree();
+  await screen.findByRole("heading", { name: /^Periapical/ });
+  fireEvent.keyDown(screen.getByRole("tree"), { key: "Delete" });
+  const words = await pressIn(/^Permanently delete this image/, "Cancel");
+  expect(words).toContain('"Periapical, cropped and turned" of 03/03/2026');
+  expect(saves).toEqual([]);
+  await waitFor(() => expect(screen.queryByRole("heading", { name: /^Permanently/ })).toBeNull());
+  await waitFor(() => {
+    fireEvent.keyDown(screen.getByRole("tree"), { key: "Delete" });
+    expect(screen.getByRole("heading", { name: /^Permanently/ })).toBeTruthy();
+  });
+  await pressIn(/^Permanently delete this image/, "Delete");
+  await waitFor(() => expect(screen.queryByRole("treeitem", { name: /Periapical/ })).toBeNull(), { timeout: 5000 });
+  expect(saves.map(({ what }) => what)).toEqual(["DELETE /documents/912002"]);
+  expect(screen.getAllByRole("treeitem", { selected: true })).toHaveLength(1);
+});
+
+test("a whole mount goes with each image that somebody saw in it", async () => {
+  permissions = mayAll;
+  await openMount();
+  press("More for this mount");
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^Delete/ }));
+  const words = await pressIn(/^Delete the entire mount and all images/, "Delete");
+  expect(words).toContain('"Full mouth" of 05/14/2026 with its 17 images');
+  await waitFor(() => expect(screen.queryByRole("treeitem", { name: /Full mouth/ })).toBeNull(), { timeout: 5000 });
+  expect(saves.map(({ what }) => what)).toEqual(["DELETE /mounts/912"]);
+});
+
+test("a delete that nobody knows of is said and never sent again, and a refusal too", async () => {
+  permissions = mayAll;
+  start("/patients/912/images?document=912002");
+  await tree();
+  const sent = () => asked.filter((one) => one === "DELETE /api/v1/documents/912002").length;
+  const remove = async () => {
+    await choose(item(/Periapical/), /^Delete/);
+    await pressIn(/^Permanently/, "Delete");
+  };
+  instead.set("/api/v1/documents/912002", { status: 503, code: "save_in_doubt" });
+  await remove();
+  await screen.findByText(/^It may have been deleted/);
+  expect(sent()).toBe(1);
+  instead.set("/api/v1/documents/912002", { status: 409, code: "on_a_sheet" });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await remove();
+  await screen.findByText(/^Not deleted\. No/);
+  expect(sent()).toBe(2);
+  expect(item(/Periapical/)).toBeTruthy();
+});
+
+test("to another patient: the question has both, and nothing of it stays with the first", async () => {
+  permissions = mayAll;
+  start("/patients/912/images?document=912002");
+  await tree();
+  await screen.findByRole("heading", { name: /^Periapical/ });
+  await choose(item(/Periapical/), /^Move to Patient/);
+  await waitFor(() => expect(panel()).toBeTruthy());
+  const box = within(panel());
+  await box.findByText("Sample, P912, born 03/12/1985, #912");
+  expect(isOff(box.getByRole("button", { name: "Move..." }))).toBe(true);
+  const pick = async (name: RegExp) => {
+    fireEvent.click(box.getByRole("combobox", { name: /^To/ }));
+    fireEvent.change(await screen.findByRole("combobox", { name: /^Search To/ }), { target: { value: "sample" } });
+    fireEvent.click(await screen.findByRole("option", { name }, { timeout: 5000 }));
+  };
+  await pick(/P912/);
+  await box.findByText("This is the same patient.", { selector: "p" });
+  expect(isOff(box.getByRole("button", { name: "Move..." }))).toBe(true);
+  await pick(/P913/);
+  await box.findByText("Born 03/13/1985");
+  await expectNoAxeFaults();
+  fireEvent.click(box.getByRole("button", { name: "Move..." }));
+  const words = await pressIn(/^Move this image to the other patient/, "Move to Patient");
+  expect(words).toContain("Sample, P912, born 03/12/1985, #912");
+  expect(words).toContain("Sample, P913, born 03/13/1985, #913");
+  await waitFor(() => expect(location.pathname).toBe("/patients/913/images"), { timeout: 5000 });
+  expect(saves).toEqual([
+    {
+      what: "POST /documents/MoveToPatient",
+      body: { PatNum: 913, Documents: [{ DocNum: 912002, ETag: expect.any(String) }] },
+    },
+  ]);
+  await screen.findByRole("heading", { name: /^Periapical/ }, { timeout: 5000 });
+  expect(location.search).toBe("?document=912002");
+  // Back at the first one it isn't there, not even until the list is read again.
+  instead.set("/api/v1/imagesmodules/912", new Promise(() => {}));
+  await selectElsewhere(912);
+  await waitFor(() => expect(location.pathname).toBe("/patients/912/images"));
+  await tree();
+  press("Expand All");
+  expect(item(/Bitewing right/)).toBeTruthy();
+  expect(screen.queryByText(/Periapical/)).toBeNull();
+});
+
+test("the details: only what was changed is saved, and a later date needs a right", async () => {
+  permissions = mayEdit;
+  start("/patients/912/images?document=912001");
+  await tree();
+  await screen.findByRole("heading", { name: /^Bitewing right/ });
+  fireEvent.keyDown(document.body, { key: "Enter", altKey: true });
+  const box = await inPanel("Item Info");
+  await expectNoAxeFaults();
+  const field = (name: RegExp) => box.getByRole<HTMLInputElement>("textbox", { name });
+  fireEvent.change(field(/^Description/), { target: { value: "Bitewing, right side" } });
+  fireEvent.change(field(/^Date/), { target: { value: "02/03/2026" } });
+  await box.findByText(/^Not allowed to future date this image from 02\/02\/2026.*"Image Delete"/);
+  fireEvent.click(box.getByRole("button", { name: "Save" }));
+  expect(saves).toEqual([]);
+  fireEvent.change(field(/^Date/), { target: { value: "01/03/2026" } });
+  fireEvent.click(box.getByRole("button", { name: "Save" }));
+  await screen.findByRole("heading", { level: 2, name: "Bitewing, right side" }, { timeout: 5000 });
+  expect(turns()).toEqual([
+    { Description: "Bitewing, right side", DateCreated: "2026-01-03T10:01:00-08:00", Reason: "ItemInfo" },
+  ]);
+  await waitFor(() => expect(item(/01\/03\/2026|01\/03\/26/)).toBeTruthy());
+});
+
+test("teeth by T, with the arrow keys, by a group and typed", async () => {
+  permissions = mayEdit;
+  start("/patients/912/images?document=912002");
+  await tree();
+  await screen.findByRole("heading", { name: /^Periapical/ });
+  fireEvent.keyDown(document.body, { key: "t" });
+  const box = await inPanel("Item Info");
+  const tooth = (name: string) => box.getByRole("button", { name: `Tooth ${name}` });
+  await waitFor(() => expect(document.activeElement).toBe(tooth("14")));
+  fireEvent.click(tooth("14"));
+  fireEvent.keyDown(tooth("14"), { key: "ArrowLeft" });
+  expect(document.activeElement).toBe(tooth("13"));
+  fireEvent.keyDown(tooth("13"), { key: "ArrowDown" });
+  expect(document.activeElement).toBe(tooth("J"));
+  fireEvent.click(tooth("J"));
+  const typed = box.getByRole<HTMLInputElement>("textbox", { name: /^Tooth Numbers/ });
+  expect(typed.value).toBe("J");
+  fireEvent.change(typed, { target: { value: "3-5, x" } });
+  fireEvent.blur(typed);
+  await box.findByText("X is not a valid tooth number.");
+  fireEvent.click(box.getByRole("button", { name: "Save" }));
+  expect(saves).toEqual([]);
+  fireEvent.change(typed, { target: { value: "3-5" } });
+  expect(tooth("4").getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(box.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(turns()).toEqual([{ ToothNumbers: "3,4,5", Reason: "Teeth" }]));
+});
+
+test("what was typed stays when a colleague was faster, and their value stands beside it", async () => {
+  permissions = mayEdit;
+  start("/patients/912/images?document=912002");
+  await tree();
+  await screen.findByRole("heading", { name: /^Periapical/ });
+  fireEvent.keyDown(document.body, { key: "Enter", altKey: true });
+  const box = await inPanel("Item Info");
+  const field = () => box.getByRole<HTMLInputElement>("textbox", { name: /^Description/ });
+  fireEvent.change(field(), { target: { value: "Mine" } });
+  const other = { "If-Match": '"912002-0"' };
+  const body = JSON.stringify({ Description: "Theirs", Reason: "ItemInfo" });
+  await serve("http://localhost/api/v1/documents/912002", { method: "PUT", body, headers: other });
+  fireEvent.click(box.getByRole("button", { name: "Save" }));
+  await box.findByText("Changed by someone else. Stored now: Theirs", {}, { timeout: 5000 });
+  await box.findByText(/What you typed is still here/);
+  expect(field().value).toBe("Mine");
+  fireEvent.click(box.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(turns().at(-1)).toEqual({ Description: "Mine", Reason: "ItemInfo" }), { timeout: 5000 });
+  expect(turns()).toHaveLength(2);
+});
+
+test("teeth of an image in a slot, and with them those of the slot", async () => {
+  permissions = mayAll;
+  await openMount();
+  await choose(slot(5), /^Teeth/);
+  const box = await inPanel("Item Info");
+  expect(panel().textContent).toContain("Slot 5 of Full mouth");
+  expect(box.queryByRole("combobox", { name: /^Category/ })).toBeNull();
+  fireEvent.click(box.getByRole("button", { name: "Tooth 20" }));
+  fireEvent.click(box.getByRole("checkbox", { name: /^Also change this slot's teeth/ }));
+  await expectNoAxeFaults();
+  fireEvent.click(box.getByRole("button", { name: "Save" }));
+  await waitFor(
+    () =>
+      expect(turns()).toEqual([{ ToothNumbers: expect.stringContaining("20"), Reason: "Teeth", SlotTeethToo: true }]),
+    { timeout: 5000 },
+  );
+  await holds(5, "20");
+});
+
+test("the details of a mount", async () => {
+  permissions = mayAll;
+  await openMount();
+  press("Info");
+  const box = await inPanel("Mount Information");
+  await expectNoAxeFaults();
+  fireEvent.change(box.getByRole("textbox", { name: "Note" }), { target: { value: "Recall" } });
+  fireEvent.click(box.getByRole("checkbox", { name: "Flip on Acquire" }));
+  fireEvent.click(box.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(saves).toEqual([
+      { what: "PUT /mounts/912", body: { Note: "Recall", FlipOnAcquire: true, Reason: "MountInfo" } },
+    ]),
+  );
+});
+
+test("an image of the list is dragged into a slot, and the one that was there goes beside the mount", async () => {
+  permissions = mayAll;
+  await openMount();
+  const row = () => item(/Periapical/);
+  drag(row(), slot(4), { dropped: false });
+  expect(screen.getByText("To slot 4; the image there goes to the unmounted images")).toBeTruthy();
+  expect(slot(4).getAttribute("data-over")).toBe("true");
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  fireEvent.pointerUp(row(), { pointerId: 1, clientX: 60, clientY: 40 });
+  fireEvent.click(row());
+  expect(screen.queryByText(/^To slot 4/)).toBeNull();
+  // Still the mount, and not the image that was dragged.
+  expect(screen.getByRole("listbox", { name: "Full mouth" })).toBeTruthy();
+
+  drag(row(), slot(17));
+  await holds(17, "Periapical");
+  expect(screen.queryByRole("treeitem", { name: /Periapical/ })).toBeNull();
+  drag(item(/Bitewing right/), slot(4));
+  await holds(4, "Bitewing right");
+  const beside = screen.getByRole("region", { name: "Unmounted" });
+  await within(beside).findByRole("option", { name: /Full mouth 4/ });
+  expect(places()).toEqual([
+    { Document: { DocNum: 912002, ETag: expect.any(String) }, MountItemNum: 17, InSlot: null },
+    {
+      Document: { DocNum: 912001, ETag: expect.any(String) },
+      MountItemNum: 4,
+      InSlot: { DocNum: 912704, ETag: expect.any(String) },
+    },
+  ]);
+  // A mount isn't dragged into itself.
+  drag(item(/Full mouth/), slot(18));
+  expect(places()).toHaveLength(2);
+});
+
+test("into a slot without a mouse: from the slot's menu, out of a list of what fits", async () => {
+  permissions = mayAll;
+  await openMount();
+  await choose(slot(17), /^Put an image here/);
+  const box = await inPanel("Put an image into slot 17");
+  expect(isOff(box.getByRole("button", { name: "Put into slot 17" }))).toBe(true);
+  expect(box.queryByRole("treeitem", { name: /Consent|Full mouth|Film/ })).toBeNull();
+  await expectNoAxeFaults();
+  fireEvent.click(box.getByRole("treeitem", { name: /Smile/ }));
+  fireEvent.click(box.getByRole("button", { name: "Put into slot 17" }));
+  await holds(17, "Smile");
+  await waitFor(() => expect(document.activeElement).toBe(slot(17)));
+});
+
+test("Delete takes the chosen slot's image and leaves the slot", async () => {
+  permissions = mayAll;
+  await openMount();
+  fireEvent.click(slot(6));
+  fireEvent.keyDown(slot(6), { key: "Delete" });
+  const words = await pressIn(/^Delete this image from within the mount/, "Delete");
+  expect(words).toContain("Slot 6 stays");
+  await holds(6, "empty");
+  expect(saves.at(-1)?.what).toBe("DELETE /documents/912706");
+});
+
+test("without the right the entries stay and say what is needed, and the details are to read", async () => {
+  permissions = [];
+  start("/patients/912/images?document=912001");
+  await tree();
+  await screen.findByRole("heading", { name: /^Bitewing right/ });
+  fireEvent.contextMenu(item(/Bitewing right/));
+  for (const name of [/^Move to Patient/, /^Delete/])
+    expect(isOff(await screen.findByRole("menuitem", { name }))).toBe(true);
+  fireEvent.click(screen.getByRole("menuitem", { name: /^Info/ }));
+  const box = await inPanel("Item Info");
+  expect(panel().textContent).toContain('To read only. You need the permission "Image Edit".');
+  expect(box.queryByRole("button", { name: "Save" })).toBeNull();
+  expect(isOff(box.getByRole("button", { name: "Tooth 1" }))).toBe(true);
+  fireEvent.keyDown(document.body, { key: "Delete" });
+  expect(saves).toEqual([]);
 });

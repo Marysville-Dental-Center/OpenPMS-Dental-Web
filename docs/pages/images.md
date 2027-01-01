@@ -4,7 +4,7 @@
 delete. Its parts: [the viewer](viewer.md), [mounts](mount.md), [an item's details](image-info.md), [new images](image-import.md).
 
 **Status.** 2027-01-01. The Windows app's windows are read (at `08423b383`). Built for phase 1, in `web/src/modules/imaging`: the page, with the list, the strip, the chosen image, mount or
-PDF, note and signature, in the look of the design. Camera, Import and Mount / Acquire stand there and say that they are in the Windows app. The images of a mount can be moved, turned and taken out ([mounts](mount.md)); of the list itself nothing is changed here yet. Against made-up answers so far. What is still missing stands [below](#not-done-not-tried).
+PDF, note and signature, in the look of the design; and what one does to a whole item: the menu of list and strip, Info, Teeth, Delete, Move to Patient. Camera, Import and Mount / Acquire stand there and say that they are in the Windows app. The images of a mount can be moved, turned and taken out ([mounts](mount.md)). Against made-up answers so far. What is still missing stands [below](#not-done-not-tried).
 
 **Read for it:** `Main Modules/ControlImages*.cs` (nine files), `ImageSelector.xaml.cs`, `WindowingSlider`, `ZoomSlider`, `Forms/FormImagePickerPatient*.cs`, `Api/Images/ImagesCalls.cs`.
 Of `Imaging/ImageStore.cs` only the parts that file, move and delete.
@@ -52,10 +52,18 @@ What the security log says is written by the API with the save.
 | Download | `ImageExport` by date | The file as it is stored, of any kind. Of an image it says that brightness, turning, crop and drawings aren't in it | `logAuditLines` `ImageExported`, then `getDocumentFile` with `Attachment`. Without the line in the log no file is given out | 1 |
 | Export, Export TIFF | `ImageExport` by date | TIFF only of an image that is one | `logAuditLines` `ImageExported`, before the file is given out | 4 |
 | Copy, Copy without drawings | | | `logAuditLines` `ImageCopied`, before it is copied | 4 |
-| Delete | `ImageDelete` by date; signed: `SignedImageEdit` too | Asks, and says when the other image of a 16-bit pair goes along. Refused while a sheet, a task or a laboratory order has it | `deleteDocument`; `deleteMount` with `WithImages` | 4 |
-| Move to Patient... | `ImageDelete` by date; signed: `SignedImageEdit` too | Not to the same patient; not while a task, a laboratory order, a sheet, a statement or a saved treatment plan has it. Asks, and says what goes along: a whole mount, the other image of a pair | `moveImagesToPatient`, which enters it in the log of both patients | 4 |
+| Delete | `ImageDelete` by date; signed: `SignedImageEdit` too | Asks with description and day, and says when it is signed and when the other image of a 16-bit pair goes along; of a mount, how many images go. Refused while a sheet, a task or a laboratory order has it. Then the item above it is chosen | `deleteDocument`; `deleteMount` with `WithImages`, the images that were seen in it | 4, built |
+| Move to Patient... | `ImageDelete` by date; signed: `SignedImageEdit` too | Not to the same patient; not while a task, a laboratory order, a sheet, a statement or a saved treatment plan has it. Asks, and says what goes along: a whole mount, the other image of a pair | `moveImagesToPatient`, which enters it in the log of both patients | 4, built |
 | Forms | `ImagingModule` | Without any: says how blank forms get into the list | `getPracticeFile`, then as a [new image](image-import.md) with `Origin` `ImagesForm`. Its details open; Cancel there takes it back | 4 |
 | Find Tasks | | | `listTaskAttachments` | 4 |
+
+**Delete and Move to Patient can't be taken back.** Right before the question the item is read from the server, so the question names what is there now, and the save goes with that
+version. If somebody changed it since, nothing is done. When no answer comes, the page says that it may have been deleted or moved, reads the list again, and never sends it a
+second time by itself.
+
+**Move to Patient** opens beside the image. The other patient is found with the same search as everywhere, by name, birth date, phone or number, and stands there with the birth date; this
+selects nobody. The question names both patients with birth date and number. Afterwards the page goes to the item at the other patient, as the Windows app does, and nothing of it stays in what the page
+remembers of the first one: not its row, its details, its pictures, nor a mount that held it.
 
 **The picker** (`FormImagePickerPatient`, for a sheet, an e-mail, a task) is the same list with one image beside it and OK. Here a panel with the strip. What the caller can't take
 (a mount) can't be chosen and says why. Its list is `getImagesToChoose`, which also decides who may choose for what. It saves nothing.
@@ -79,7 +87,7 @@ What the security log says is written by the API with the save.
 ```
  Imaging                                                           Camera  Import  Mount / Acquire
 ╭────────────────╮ ╭───────────────────────────────────────────────────────────────────────────────╮
-│ Expand All ... │ │ Full mouth   11/20/2026 · provider · 17 images               Open large  ...  │
+│ Expand All ... │ │ Full mouth   11/20/2026 · provider · 17 images         Open large  Info  ...  │
 │ > Forms      2 │ ├───────────────────────────────────────────────────────────────────────────────┤
 │ v X-rays     3 │ │ Small pictures of the chosen category                                         │
 │   1/12: Bite.. │ ├───────────────────────────────────────────────────────────────────────────────┤
@@ -90,7 +98,12 @@ What the security log says is written by the API with the save.
 ```
 
 The image beside the list has the buttons for its size and no others; brightness (but for dragging with the right button, which saves), turning and measuring are in the viewer (**Open large**, double click or `Enter`). A mount shows whole,
-as large as there is room, with buttons and a menu for its slots ([mounts](mount.md)). Download is in the image's menu.
+as large as there is room, with buttons and a menu for its slots ([mounts](mount.md)). Info stands above the image.
+
+**One menu** for an item: a right click in the list or the strip, the menu key, or **...** above the image. Who opens it on an item chooses that one, so that the menu is always for what shows. In it, as far as it fits the item: Open large, Info,
+Teeth, Download, Split into Single Images | Move to Patient..., Delete. Keys for the chosen item: `Alt+Enter`, `T`, `Delete`; in an open mount they are for the image of the chosen slot, and without one for the mount.
+
+**From the list into a mount:** while a mount is open, a single image is dragged from the list or the strip onto a slot ([mounts](mount.md#what-one-does-with-it)).
 
 On a tablet held upright the list is away until **List** is pressed, and the strip is how one goes from image to image.
 
@@ -137,7 +150,7 @@ The page must never show one patient's image as another's. So it was decided:
 | Drag onto the mount that shows | The same ([mounts](mount.md)) |
 | Files dropped onto a category | The same ([new images](image-import.md)) |
 | Drag out to another program | **Export** |
-| Right click: Print, Delete, Info, Find Tasks, Split into Single Images, Group into Mount... | The same menu, also at **...** and with the menu key. The last two: [mounts](mount.md) |
+| Right click: Print, Delete, Info, Find Tasks, Split into Single Images, Group into Mount... | The same menu, also at **...** and with the menu key. Print, Find Tasks and Group into Mount aren't built yet |
 | Print, with Print All in Category; Delete | The same; key Delete |
 | Info, Teeth, Sign | [An item's details](image-info.md) |
 | Enhance, and the two sliders | [Viewer](viewer.md) |
@@ -154,11 +167,11 @@ The page must never show one patient's image as another's. So it was decided:
 
 ## Not done, not tried
 
-- Every button that saves, but the download, which writes its line in the log, and what is done in a mount. So the page doesn't look for files that were put into the patient's folder outside of the program (`adoptPatientFiles`).
+- Move to another category by dragging (**Category** in Info does it), several items at once, Group into Mount, Print, Export, Copy, Forms, Find Tasks, and keeping what is opened. Nor does the page look for files that were put into the patient's folder outside of the program (`adoptPatientFiles`).
 - **Videos and other files** aren't opened: the page says to use the Windows app. They can be downloaded. A video needs `media-src blob:` in the security policy.
   A file that is still in its note isn't shown either.
 - The web server reads no DICOM file yet ([web-server.md](../web-server.md#pictures)): such an X-ray says that it can't be shown.
-- The width of the list is the one of the Windows app and can't be changed here. Several items can't be chosen. No right-click menu yet but on the images of a mount.
+- The width of the list is the one of the Windows app and can't be changed here.
 - A signature is said in words, not drawn. One from a signature pad can't be checked here.
 - Tried in Chromium at 1280, 1024 and 820 pixels with made-up answers, by keyboard and with axe. Not in another browser, not on a real tablet, not against the API's trial server, and not
   compared with the Windows app on the same data.

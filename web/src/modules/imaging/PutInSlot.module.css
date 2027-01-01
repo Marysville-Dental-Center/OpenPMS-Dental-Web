@@ -1,0 +1,5 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The list makes only the lines near the view, so it needs a height of its own */
+.list {
+  height: min(36rem, 60vh);
+}

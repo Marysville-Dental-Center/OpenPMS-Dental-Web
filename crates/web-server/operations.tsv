@@ -122,6 +122,7 @@ DELETE	/interventions/{InterventionNum}	deleteIntervention	save
 DELETE	/labcases/{LabCaseNum}	deleteLabCase	save
 DELETE	/laboratories/{LaboratoryNum}	deleteLaboratory	save
 DELETE	/medicationpats/{MedicationPatNum}	deleteMedicationPat	save
+DELETE	/mounts/{MountNum}	deleteMount	save
 DELETE	/patfields/{PatFieldNum}	deletePatField	save
 DELETE	/patrestrictions/{PatRestrictionNum}	deletePatRestriction	save
 DELETE	/payortypes/{PayorTypeNum}	deletePayorType	save
@@ -384,6 +385,7 @@ POST	/comm/contacts/{ContactNum}/Merge	mergeCommContacts	save
 POST	/definitions/Merge	mergeDefinitions	save
 POST	/operatories/Merge	mergeOperatories	save
 POST	/appointments/{AptNum}/Move	moveAppointment	save
+POST	/documents/MoveToPatient	moveImagesToPatient	save
 POST	/patients/MoveToProvider	movePatientsToProvider	save
 POST	/tasklists/{TaskListNum}/Move	moveTaskList	save
 POST	/payplans/OffsetOvercharged	offsetOverchargedPayPlans	save
@@ -528,6 +530,7 @@ PUT	/imagedraws/{ImageDrawNum}	updateImageDraw	save
 PUT	/interventions/{InterventionNum}	updateIntervention	save
 PUT	/medications/{MedicationNum}	updateMedication	save
 PUT	/medicationpats/{MedicationPatNum}	updateMedicationPat	save
+PUT	/mounts/{MountNum}	updateMount	save
 PUT	/operatories/{OperatoryNum}	updateOperatory	save
 POST	/operatories/{OperatoryNum}/UpdateProviders	updateOperatoryAppointmentProviders	save
 PUT	/patfields/{PatFieldNum}	updatePatField	save

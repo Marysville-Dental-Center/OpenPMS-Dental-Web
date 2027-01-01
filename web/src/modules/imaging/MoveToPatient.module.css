@@ -1,0 +1,32 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.both {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+/* In the question, between what is moved and what goes along */
+p + .both {
+  margin: var(--space-3) 0;
+}
+
+.both dt {
+  color: var(--text-secondary);
+}
+
+.both dd {
+  margin: 0;
+  font-weight: var(--bold);
+  overflow-wrap: anywhere;
+}
+
+.person {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+}

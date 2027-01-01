@@ -16,6 +16,12 @@ export const viewOf = (opened: Opened): Screen =>
     ? { name: "getDocumentView", inputs: { Path: { DocNum: opened.docNum } } }
     : { name: "getMountView", inputs: { Path: { MountNum: opened.mountNum } } };
 
+/** The patient's list, as the pages read it. */
+export const listOf = (patNum: number): Screen => ({
+  name: "getImagesModule",
+  inputs: { Path: { PatNum: patNum }, Query: { Parts: ["List"] } },
+});
+
 type View = Schemas["DocumentView"] | Schemas["MountView"];
 const isMount = (view: View): view is Schemas["MountView"] => "Documents" in view;
 

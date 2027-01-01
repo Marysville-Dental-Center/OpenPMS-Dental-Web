@@ -1,0 +1,57 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.picker {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* Sixteen side by side, however narrow the panel is */
+.chart {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 0.1875rem;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.tooth {
+  position: relative;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent-subtle);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.tooth:hover {
+  background: var(--row-hover);
+}
+
+.tooth[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--text-on-accent);
+  font-weight: var(--bold);
+}
+
+.tooth[aria-disabled="true"] {
+  cursor: default;
+}
+
+/* The slot's own teeth */
+.tooth[data-slot="true"]::after {
+  content: "";
+  position: absolute;
+  right: 0.25rem;
+  bottom: 0.125rem;
+  left: 0.25rem;
+  border-bottom: 2px solid currentcolor;
+}

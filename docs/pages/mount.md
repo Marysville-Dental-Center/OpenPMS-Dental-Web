@@ -50,11 +50,17 @@ that can't be used stays, can be reached, and says why when it is pressed: no sl
 | Fit 1 | The chosen slot fills 95% of the view, as in the Windows app, with a larger picture. Here it stays so until the button is pressed again, and goes along to the next slot |
 | Flip, -90, +90, 180 | As in [the viewer](viewer.md). A quarter turn also exchanges the crop's width and height |
 
-**Menu of a slot:** Open, Move to slot..., Adjust, Fit 1, Size/Rotation, Unmount, Retake X-ray, Save as Single Image. **Of an unmounted image:** Open, Remount into the first free slot, which it
-names, Move to slot..., Save as Single Image, Delete. **Move to slot...** is the way without a mouse: a list of the slots, with teeth and which are empty. **Size/Rotation** opens beside the
+**Menu of a slot:** Open, Info, Teeth | Move to slot..., Put another image here..., Adjust, Fit 1, Size/Rotation, Unmount, Retake X-ray, Save as Single Image | Delete. An empty slot has Put an image here... and
+Fit 1. **Of an unmounted image:** Open, Info, Teeth | Remount into the first free slot, which it names, Move to slot..., Save as Single Image, Delete. Info and Teeth: [an item's details](image-info.md). **Move to slot...** is the way without a mouse: a list of the slots, with teeth and which are empty. **Size/Rotation** opens beside the
 mount and goes along to the slot that is chosen.
 
-**Above it all:** **Undo**, and in the mount's menu Redo and Split into Single Images. Each change is saved at once by itself. `Ctrl+Z` and `Ctrl+Y` go through the moves, Adjust and turns, as long
+**From the list into a slot:** an image, photo or scanned page that is in no mount is dragged from the list or the strip onto a slot, or onto **Unmounted** to belong to the mount without a slot. Beside the
+pointer stands what will happen: "To slot 4; the image there goes to the unmounted images", or why not. `Esc` ends it. Without a mouse, and with a finger: **Put an image here...** in the slot's menu,
+with a list of what fits. `Ctrl+Z` doesn't take this back; **Save as Single Image** does.
+
+**Delete** of an image in a slot asks and leaves the slot empty.
+
+**Above it all:** **Undo**, **Info**, and in the mount's menu Redo, Info, Split into Single Images, Move to Patient... and Delete ([Imaging](images.md#what-it-checks-asks-and-saves)). Each change is saved at once by itself. `Ctrl+Z` and `Ctrl+Y` go through the moves, Adjust and turns, as long
 as the mount is open. An image that comes back into its slot gets its crop and teeth again. Save as Single Image, Split and Delete ask before, as nothing takes them back; what was done before
 them can't be taken back any more either.
 
@@ -95,7 +101,7 @@ somebody else has changed since is refused (412) with "An image was changed on a
 | Group into Mount... | `ImageCreate`, and the image rule for each | Layout or a grid with its columns; order by hand, by teeth or by date; category, description, date; how many go beside the mount | `groupImagesIntoMount` | The mount, and each image |
 | Size and Rotation of an image in its slot | Image rule | Flipped, degrees, zoom (100 is all of it); Fit, 100%, Fill. "Remove crop before attempting to change rotation." | `updateDocument` `Size` | Yes |
 | Edit Layout: slots and texts, their place, size, order, teeth, rotation | Mount rule | A slot with an image isn't deleted. A text needs a font size. Rotation is 0, 90, 180 or 270. Nothing above or left of the mount | `saveMount`, all in one save | One line |
-| Delete an image beside the mount | `ImageDelete` by date; signed: `SignedImageEdit` too | "Permanently delete the image selected below?" | `deleteDocument` | Yes |
+| Delete an image beside the mount, or in a slot | `ImageDelete` by date; signed: `SignedImageEdit` too | "Permanently delete this image?"; in a slot "Delete this image from within the mount?", and that the slot stays | `deleteDocument` | Yes |
 | Retake X-ray | `ImageCreate`, and the mount rule | Before the capture begins: `CheckOnly` | `retakeMountImage` | Yes |
 
 **Teeth:** an image takes the teeth of its new slot. If that has none, it keeps teeth of its own and drops those that its old slot gave it. The API does this.
@@ -131,8 +137,7 @@ the page shows the names of the fields as they are stored.
 
 ## Not done, not tried
 
-- Not here: Retake X-ray, Group into Mount, Edit Layout, a single image from the list into a slot (`dropImageIntoMount` is written and tested, nothing uses it), teeth and information in the
-  menu, "Adjusted", zoom of the mount but for Fit 1.
+- Not here: Retake X-ray, Group into Mount, Edit Layout, "Adjusted", zoom of the mount but for Fit 1.
 - Drawings and findings on a mount don't show; a line above it says so, with their number.
 - Shown in Chromium with made-up pictures, looked at, and checked with axe; dragged there with a mouse and with a made-up finger. Not beside the Windows app on the same mount, not on a tablet, not in another browser.
 - Text: the letters of another font break their lines elsewhere.

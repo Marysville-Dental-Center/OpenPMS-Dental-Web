@@ -4,10 +4,15 @@ import { needs, refuse, routes } from "../../../../dev/world.mjs";
 import { imagesAnswer, lists, savesOf } from "./images.mjs";
 
 export { lists };
-export const rights = ["ImageExport", "ImageEdit", "ImageCreate", "ImageDelete", "ImageAdjustPresets"];
-export const without = {
-  "Dr. Example": ["ImageExport", "ImageEdit", "ImageCreate", "ImageDelete", "ImageAdjustPresets"],
-};
+export const rights = [
+  "ImageExport",
+  "ImageEdit",
+  "ImageCreate",
+  "ImageDelete",
+  "SignedImageEdit",
+  "ImageAdjustPresets",
+];
+export const without = { "Dr. Example": rights };
 export const looks = [
   "/patients/912/images?mount=912",
   "/patients/912/images?document=912001",

@@ -446,6 +446,8 @@ export interface Schemas {
   ImagesModule: { PatNum: number; Family: Schemas["PatientFamily"]; MemberFacts: Array<Schemas["PatientMemberFacts"]>; Images?: Array<Schemas["ImagesModuleRow"]>; MountedImages?: Array<Schemas["MountedImageRow"]>; Capture?: { ProvNumRadiograph: number | null }; Chosen?: { Document?: Schemas["DocumentView"]; Mount?: Schemas["MountView"] } | null; ETags: Array<{ Resource: "patients"; Key: number; ETag: string }>; Covers: Schemas["Covers"] };
   ImagesModulePart: "List" | "Mounted" | "Capture";
   ImagesModuleRow: { DocNum?: number; MountNum?: number; DocCategory: number | null; Description: string; DateCreated: string | null; ImgType?: Schemas["ImageType"]; FileName?: string; IsSigned?: boolean; HasSmallPicture?: boolean; SmallPictureVersion?: string; MountItemNum?: number; IsChartLetter?: boolean; ToothNumbers?: string };
+  ImagesMove: { PatNum: number; Documents?: Array<Schemas["ImageSeen"]>; Mount?: { MountNum: number; ETag: string; Documents: Array<Schemas["ImageSeen"]> }; Partners?: Array<Schemas["ImageSeen"]> };
+  ImagesMoved: { DocNums: Array<number>; MountNum?: number | null; FilesLeft: number };
   InsBenefitType: "ActiveCoverage" | "CoInsurance" | "Deductible" | "CoPayment" | "Exclusions" | "Limitations" | "WaitingPeriod";
   InsPending: { InsPendingNum?: number; PatNum?: number | null; PatNumSubscriber?: number | null; Ordinal?: number; Relationship?: Schemas["Relat"]; GroupNum?: string; GroupName?: string; Employer?: string; SubscriberID?: string; Phone?: string; CarrierName?: string };
   InsPendingToChoose: { InsPendingNum: number; PatNum: number; Ordinal: number; CarrierName: string; PatNumSubscriber: number; SubscriberName: Schemas["PatientNames"] | null; SubscriberID: string };
@@ -514,11 +516,13 @@ export interface Schemas {
   MessageProcedure: { ProcNum: number; ProcDate: string | null; ProcCode: string; Descript: string };
   MessageReferral: { ReferralNum: number; IsDoctor: boolean; FName: string; LName: string; Telephone: string; Address: string; Address2: string; City: string; ST: string; Zip: string };
   Mount: { MountNum?: number; PatNum?: number | null; DocCategory?: number | null; DateCreated?: string | null; Description?: string; Note?: string; Width?: number; Height?: number; ColorBack?: number; ProvNum?: number | null; ColorFore?: number; ColorTextBack?: number; FlipOnAcquire?: boolean; AdjModeAfterSeries?: boolean };
+  MountChange: (Schemas["MountUpdate"]) & ({ Reason?: "MountInfo" | "Category" });
   MountImagePlace: { Gesture: "MoveToSlot" | "Unmount" | "Remount"; Document: Schemas["ImageSeen"]; MountItemNum?: number; InSlot?: Schemas["ImageSeen"] | null; Crop?: { CropX: number; CropY: number; CropW: number; CropH: number } };
   MountImagesPlaced: { MountNum: number; Documents: Array<Schemas["Document"]>; Items?: Array<Schemas["MountItem"]> };
   MountItem: { MountItemNum?: number; MountNum?: number | null; Xpos?: number; Ypos?: number; ItemOrder?: number; Width?: number; Height?: number; RotateOnAcquire?: number; ToothNumbers?: string; TextShowing?: string; FontSize?: number };
   MountItemGuide: { MountItemGuideNum?: number; MountItemNum?: number | null; GuideLabel?: string; IsMirror?: boolean; SlotKind?: Schemas["MountSlotKind"] };
   MountSlotKind: "Radiograph" | "Intraoral" | "Extraoral";
+  MountUpdate: { PatNum?: number | null; DocCategory?: number | null; DateCreated?: string | null; Description?: string; Note?: string; Width?: number; Height?: number; ColorBack?: number; ProvNum?: number | null; ColorFore?: number; ColorTextBack?: number; FlipOnAcquire?: boolean; AdjModeAfterSeries?: boolean };
   MountView: { Mount: Schemas["Mount"]; ETag: string; Items: Array<Schemas["MountItem"]>; Guides: Array<Schemas["MountItemGuide"]>; Documents: Array<Schemas["DocumentShown"]>; Drawings: Array<Schemas["ImageDrawingShown"]>; Covers: Schemas["Covers"] };
   MountedImageRow: { DocNum: number; MountNum: number; MountItemNum: number; ItemOrder: number; DocCategory: number | null; Description: string; DateCreated: string | null; ImgType: Schemas["ImageType"]; FileName: string; IsSigned?: boolean; HasSmallPicture?: boolean; SmallPictureVersion?: string };
   MyTask: { Task: Schemas["Task"]; TaskETag: string; IsUnread: boolean; IsNew: boolean; LastNoteUserNum: number | null; IsListBlocked: boolean; IsListArchived: boolean; TaskListDescript?: string | null; About?: Schemas["TaskAbout"] | null };
@@ -1097,6 +1101,7 @@ export interface Operations {
   deleteLabCase: { Path: { LabCaseNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteLaboratory: { Path: { LaboratoryNum: number }; Answer: undefined };
   deleteMedicationPat: { Path: { MedicationPatNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteMount: { Path: { MountNum: number }; Query?: { WithImages?: Array<number> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deletePatField: { Path: { PatFieldNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deletePatRestriction: { Path: { PatRestrictionNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deletePayorType: { Path: { PayorTypeNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -1359,6 +1364,7 @@ export interface Operations {
   mergeDefinitions: { Query?: { Confirm?: Array<"task_attachment_category"> }; Body: { DefNumFrom: number; DefNumInto: number }; Answer: undefined };
   mergeOperatories: { Body: { OperatoryNumInto: number; OperatoryNums: Array<number>; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["OperatoriesMerged"] };
   moveAppointment: { Path: { AptNum: number }; Body: { AptDateTime: string; Op: number; ProvNum?: number | null; ProvHyg?: number | null; Pattern?: string; DateTimeAskedToArrive?: string | null; Source?: "Schedule" | "Pinboard"; FitPlace?: boolean; Broken?: Schemas["AppointmentBroken"]; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
+  moveImagesToPatient: { Body: Schemas["ImagesMove"]; Answer: Schemas["ImagesMoved"] };
   movePatientsToProvider: { Body: { From: Array<number>; To: number | null; Kind: "Primary" | "Secondary" }; Answer: Schemas["PatientsChanged"] };
   moveTaskList: { Path: { TaskListNum: number }; Body: Schemas["TaskListMove"]; Answer: Schemas["TaskListSaved"] };
   offsetOverchargedPayPlans: { Body: { Items: Array<Schemas["PayPlanItem"]> }; Answer: Schemas["PayPlansOffset"] };
@@ -1503,6 +1509,7 @@ export interface Operations {
   updateIntervention: { Path: { InterventionNum: number }; Body: Schemas["InterventionUpdate"]; Answer: Schemas["Intervention"] };
   updateMedication: { Path: { MedicationNum: number }; Body: Schemas["MedicationUpdate"]; Answer: Schemas["Medication"] };
   updateMedicationPat: { Path: { MedicationPatNum: number }; Body: Schemas["MedicationPatUpdate"]; Answer: Schemas["MedicationPat"] };
+  updateMount: { Path: { MountNum: number }; Body: Schemas["MountChange"]; Answer: Schemas["Mount"] };
   updateOperatory: { Path: { OperatoryNum: number }; Body: Schemas["OperatoryUpdate"]; Answer: Schemas["Operatory"] };
   updateOperatoryAppointmentProviders: { Path: { OperatoryNum: number }; Body: { Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["OperatoryProvidersUpdated"] };
   updatePatField: { Path: { PatFieldNum: number }; Body: Schemas["PatFieldUpdate"]; Answer: Schemas["PatField"] };
@@ -1661,6 +1668,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteLabCase: ["DELETE", "/labcases/{LabCaseNum}"],
   deleteLaboratory: ["DELETE", "/laboratories/{LaboratoryNum}"],
   deleteMedicationPat: ["DELETE", "/medicationpats/{MedicationPatNum}"],
+  deleteMount: ["DELETE", "/mounts/{MountNum}"],
   deletePatField: ["DELETE", "/patfields/{PatFieldNum}"],
   deletePatRestriction: ["DELETE", "/patrestrictions/{PatRestrictionNum}"],
   deletePayorType: ["DELETE", "/payortypes/{PayorTypeNum}"],
@@ -1923,6 +1931,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   mergeDefinitions: ["POST", "/definitions/Merge"],
   mergeOperatories: ["POST", "/operatories/Merge"],
   moveAppointment: ["POST", "/appointments/{AptNum}/Move"],
+  moveImagesToPatient: ["POST", "/documents/MoveToPatient"],
   movePatientsToProvider: ["POST", "/patients/MoveToProvider"],
   moveTaskList: ["POST", "/tasklists/{TaskListNum}/Move"],
   offsetOverchargedPayPlans: ["POST", "/payplans/OffsetOvercharged"],
@@ -2067,6 +2076,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateIntervention: ["PUT", "/interventions/{InterventionNum}"],
   updateMedication: ["PUT", "/medications/{MedicationNum}"],
   updateMedicationPat: ["PUT", "/medicationpats/{MedicationPatNum}"],
+  updateMount: ["PUT", "/mounts/{MountNum}"],
   updateOperatory: ["PUT", "/operatories/{OperatoryNum}"],
   updateOperatoryAppointmentProviders: ["POST", "/operatories/{OperatoryNum}/UpdateProviders"],
   updatePatField: ["PUT", "/patfields/{PatFieldNum}"],

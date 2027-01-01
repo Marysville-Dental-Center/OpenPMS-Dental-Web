@@ -7,7 +7,7 @@ import { flushSync } from "react-dom";
 import type { Schemas } from "../../../api/types";
 import type { PageProps } from "../../../app/built";
 import { useApi } from "../../../app/data";
-import { prefOf, useLists } from "../../../app/lists";
+import { isPrefOn, prefOf, useLists } from "../../../app/lists";
 import { PatientHeader } from "../../../app/PatientHeader";
 import { useSidePanel } from "../../../app/panel";
 import { usePatient } from "../../../app/patient";
@@ -194,7 +194,12 @@ function One({ view, patNum }: { view: Schemas["DocumentView"]; patNum: number }
               </Button>
             )}
             <Button onPress={() => router.history.push(list)}>{Place ? "The whole mount" : "All images"}</Button>
-            <MoreOf view={view} first={canEnhance ? first : []} />
+            <MoreOf
+              view={view}
+              patNum={patNum}
+              hasTeeth={!lists || !isPrefOn(lists.Prefs, "PracticeIsMedicalOnly")}
+              first={canEnhance ? first : []}
+            />
           </>
         }
       >

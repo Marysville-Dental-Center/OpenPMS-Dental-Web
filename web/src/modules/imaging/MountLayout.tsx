@@ -8,6 +8,7 @@ import { Failed } from "../../ui/States";
 import { type MountAnswer, type MountedDocument, wordsOf } from "./answers";
 import { type Place, partsOf, placeBeyond, placeInSlot, type Size } from "./layout";
 import styles from "./MountLayout.module.css";
+import { menuPlace } from "./menuPlace";
 import { usePicture } from "./picture";
 import { type Drag, type Dragging, dropAt, type Target, useDragging } from "./useDragging";
 
@@ -35,6 +36,8 @@ export interface MountLayoutProps {
   isOne?: boolean;
   /** What was just done. */
   done?: string;
+  /** Somebody drags an image of the list, and where it is now: `useListDrag`. */
+  incoming?: { over: Target | undefined } | null;
   /** What can be done with the images. Without it they are only looked at. */
   changing?: Changing;
 }
@@ -72,6 +75,7 @@ function Layout({
   teethWords,
   isOne = false,
   done = "",
+  incoming = null,
   changing,
 }: MountLayoutProps) {
   const around = useRef<HTMLDivElement>(null);
@@ -89,12 +93,14 @@ function Layout({
     mount,
     changing,
     drag,
+    over: incoming?.over,
     eventsOf,
     isClick,
   };
   const choice = [...places, ...beside].find((place) => place.slot.MountItemNum === chosen);
   const one = isOne && choice && places.includes(choice) ? choice.slot : null;
   const isFromSlot = drag !== null && places.some((place) => place.document?.DocNum === drag.docNum);
+  const isOverOut = isFromSlot ? drag.over === null : incoming?.over === null;
   const full = places.filter((place) => place.hidden > 0).map((place) => `Slot ${place.slot.ItemOrder}`);
   return (
     <div ref={around} className={`${styles.around} ${onPicture}`}>
@@ -146,12 +152,7 @@ function Layout({
             : "These pictures are small: a double click opens one to read it")}
       </p>
       {beside.length > 0 && (
-        <section
-          className={styles.beside}
-          aria-label="Unmounted"
-          data-over={isFromSlot && drag.over === null}
-          {...dropAt(null)}
-        >
+        <section className={styles.beside} aria-label="Unmounted" data-over={isOverOut} {...dropAt(null)}>
           <h3>Unmounted</h3>
           <Places {...common} places={beside} label="Unmounted images" className={styles.row} back={back} />
           {changing && (
@@ -161,9 +162,11 @@ function Layout({
           )}
         </section>
       )}
-      {beside.length === 0 && isFromSlot && (
-        <p className={styles.out} data-over={drag.over === null} {...dropAt(null)}>
-          Unmounted: drop it here to take it out of its slot
+      {beside.length === 0 && (isFromSlot || incoming) && (
+        <p className={styles.out} data-over={isOverOut} {...dropAt(null)}>
+          {isFromSlot
+            ? "Unmounted: drop it here to take it out of its slot"
+            : "Unmounted: drop it here to have it in this mount and in no slot"}
         </p>
       )}
       {full.length > 0 && (
@@ -224,11 +227,13 @@ function aloneOf({ Xpos = 0, Ypos = 0, Width = 0, Height = 0 }: Place["slot"], m
 }
 
 interface PlacesProps
-  extends Omit<MountLayoutProps, "mount" | "changing" | "isOne" | "done">,
+  extends Omit<MountLayoutProps, "mount" | "changing" | "isOne" | "done" | "incoming">,
     Omit<ReturnType<typeof useDragging>, "drag"> {
   mount: MountAnswer;
   changing: Changing | undefined;
   drag: Drag | null;
+  /** Where an image of the list is now. */
+  over: Target | undefined;
   /** The slot that shows alone. */
   large?: number | null;
   places: readonly Place[];
@@ -254,6 +259,7 @@ function Places({
   large = null,
   changing,
   drag,
+  over,
   eventsOf,
   isClick,
 }: PlacesProps) {
@@ -302,10 +308,7 @@ function Places({
     event.preventDefault();
     if (!changing) return;
     if (place.slot.MountItemNum !== chosen) onChoose(place.slot.MountItemNum ?? null);
-    // The menu key has no place of its own.
-    const box = event.currentTarget.getBoundingClientRect();
-    const byMouse = event.clientX !== 0 || event.clientY !== 0;
-    changing.onMenu(place, byMouse ? { x: event.clientX, y: event.clientY } : { x: box.left, y: box.bottom });
+    changing.onMenu(place, menuPlace(event, event.currentTarget));
   };
 
   // The places stay where they are, so the chosen one is brought into view only in the row, which can be longer than the page is wide.
@@ -338,7 +341,9 @@ function Places({
             tabIndex={isChosen || (at < 0 && index === 0) ? 0 : -1}
             className={isBeside ? styles.unmounted : styles.slot}
             style={isBeside ? undefined : boxOf(slot, mount.Mount)}
-            data-over={drag !== null && drag.docNum !== docNum && !isBeside && drag.over === slot.MountItemNum}
+            data-over={
+              !isBeside && (drag === null ? over : drag.docNum === docNum ? undefined : drag.over) === slot.MountItemNum
+            }
             data-carried={drag !== null && drag.docNum === docNum}
             data-hand={changing && docNum ? (changing.isAdjusting && !isBeside ? "adjust" : "move") : undefined}
             {...(isBeside ? {} : dropAt(slot.MountItemNum ?? null))}

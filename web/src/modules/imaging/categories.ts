@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The list at the left: which categories there are, and what is in each. After the Windows app's ImageSelector and Documents.RefreshForPatient.
-import { defsOf, type Lists as PracticeLists, prefOf } from "../../app/lists";
+import { defsOf, isPrefOn, type Lists as PracticeLists, prefOf } from "../../app/lists";
 import type { ImageRow } from "./answers";
 
 export interface Category {
@@ -19,6 +19,8 @@ export interface Lists {
   isNewestFirst: boolean;
   /** What UseInternationalToothNumbers says. */
   toothNumbers: number;
+  /** Not in a practice that is medical only. */
+  hasTeeth: boolean;
   /** The categories that this person has open in the Windows app. */
   opened: ReadonlySet<number>;
   /** How wide the list is for this person, in pixels; null: as the page likes. */
@@ -39,6 +41,7 @@ export function listsOf({ Defs, Prefs, UserOdPrefs }: PracticeLists<"Defs" | "Pr
     categories: defsOf(Defs, "ImageCats", { withHidden: true }),
     isNewestFirst: /^(1|true)$/i.test(prefOf(Prefs, "ImagingOrderDescending")),
     toothNumbers: Number(prefOf(Prefs, "UseInternationalToothNumbers")) || 0,
+    hasTeeth: !isPrefOn(Prefs, "PracticeIsMedicalOnly"),
     opened: new Set(own("ImageCategoryExpanded").map((row) => row.Fkey)),
     width: width > 0 ? width : null,
   };

@@ -2,23 +2,31 @@
 // The place "Imaging" (docs/pages/images.md): a patient's images under their categories, the chosen one beside them.
 import { useRouter } from "@tanstack/react-router";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Schemas } from "../../../api/types";
 import { type InAddress, useAddress } from "../../../app/address";
 import type { PageProps } from "../../../app/built";
 import { usePatient } from "../../../app/patient";
 import { Button } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
+import type { Point } from "../../../ui/image-viewer/geometry";
+import { Menu } from "../../../ui/Menu";
 import { Empty, Loading } from "../../../ui/States";
 import { type ImageRow, keyOf } from "../answers";
 import { categoriesOf, type Lists } from "../categories";
+import { NOT_YET } from "../changes/rights";
+import { nameOfRow } from "../changes/whole";
 import { ChosenDocument, NotHere } from "../Item";
-import { hasOwnPage, ItemHead } from "../ItemHead";
-import { ChosenMount, NOT_YET } from "../Mounted";
+import { ItemHead } from "../ItemHead";
+import { ChosenMount } from "../Mounted";
 import { PictureStrip } from "../PictureStrip";
 import { loadSmallOf } from "../pictures";
 import { Query } from "../Query";
 import { remember, remembered } from "../remembered";
 import { type Chosen, Selector } from "../Selector";
+import { hasOwnPage, useEntries } from "../useEntries";
+import { type Receiver, useListDrag } from "../useListDrag";
+import { useWhole } from "../useWhole";
 import { WithLists } from "../WithLists";
 import styles from "./images.module.css";
 
@@ -186,6 +194,30 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
   const open = (one: ImageRow) => {
     if (one.DocNum !== undefined && hasOwnPage(one)) openDocument(one.DocNum);
   };
+
+  // ---- What can be done with the chosen one --------------------------------------------------------------------------------------------
+
+  const acts = useWhole(patNum, {
+    onGone: (gone) => {
+      // The one above it in the list, as in the Windows app; but not for who has chosen another one meanwhile.
+      const now = latest.current;
+      const key = keyOf(gone);
+      if (!(now.chosen && "item" in now.chosen && now.chosen.item === key)) return;
+      const from = now.categories.find((one) => one.rows.some((r) => keyOf(r) === key));
+      const above = from?.rows[from.rows.findIndex((r) => keyOf(r) === key) - 1];
+      flushSync(() => choose(above ? { item: keyOf(above) } : { category: from?.number ?? 0 }));
+    },
+    onSplit: (docNum) => choose({ item: `document ${docNum}` }),
+  });
+  const latest = useRef({ chosen, categories });
+  latest.current = { chosen, categories };
+  const entries = useEntries({ row, patNum, hasTeeth: lists.hasTeeth, acts, onOpen: open });
+  const [menu, setMenu] = useState<Point | null>(null);
+  // Who opens the menu of a row chooses it, so that what it names is what shows.
+  const onMenu = (_: ImageRow, at: Point) => setMenu(at);
+  const receiver = useRef<Receiver | null>(null);
+  const { over, isDragging, ghost, eventsOf } = useListDrag(receiver);
+  const incoming = useMemo(() => (isDragging ? { over } : null), [isDragging, over]);
   const all = categories.map((one) => one.number);
 
   return (
@@ -213,6 +245,8 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
             chosen={chosen}
             onChoose={choose}
             onOpen={open}
+            onMenu={onMenu}
+            dragOf={eventsOf}
             loadPicture={loadSmallOf}
           />
         </div>
@@ -223,7 +257,7 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
             List
           </Button>
         </div>
-        {row && <ItemHead row={row} patNum={patNum} onOpen={open} actions={setActions} />}
+        {row && <ItemHead row={row} patNum={patNum} entries={entries} onOpen={open} actions={setActions} />}
         {category && (
           <PictureStrip
             key={category.number}
@@ -233,6 +267,8 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
             chosen={item}
             onChoose={(one) => choose({ item: keyOf(one) })}
             onOpen={open}
+            onMenu={onMenu}
+            dragOf={eventsOf}
             loadPicture={loadSmallOf}
           />
         )}
@@ -252,14 +288,29 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
               mountNum={row.MountNum}
               toothNumbers={lists.toothNumbers}
               onOpen={openDocument}
-              onSplit={(docNum) => choose({ item: `document ${docNum}` })}
               head={actions}
+              entries={entries}
+              hasTeeth={lists.hasTeeth}
+              receiver={receiver}
+              incoming={incoming}
             />
           ) : (
             <ChosenDocument key={item} patNum={patNum} docNum={row.DocNum ?? 0} />
           )}
         </div>
       </div>
+      {menu && row && (
+        <Menu
+          // Another row: made anew, at its own place.
+          key={`${item} ${menu.x} ${menu.y}`}
+          label="What to do with it"
+          head={nameOfRow(row)}
+          entries={entries}
+          at={menu}
+          onClose={() => setMenu(null)}
+        />
+      )}
+      {ghost}
     </div>
   );
 }

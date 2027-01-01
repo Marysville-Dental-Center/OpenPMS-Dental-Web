@@ -162,6 +162,30 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       OpenPmsDentalBusiness/Imaging/MountRegroup.cs (Remount) and
       ControlImageDisplay.cs (menuPanelMain_OpeningRetake), the fork's own part,
       AGPL-3.0-or-later
+  web/src/modules/imaging/Info.tsx and changes/info.ts beside it
+    the details of an image and of a mount, and what is checked before they are
+    saved, written anew
+      from WpfControlsOD/Frms/FrmDocInfo.xaml.cs and FrmMountEdit.xaml.cs beside
+      it (butSave_Click)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+  web/src/modules/imaging/teeth.ts and ToothPicker.tsx
+    choosing teeth by hand and as typed text, written anew
+      from OpenPmsDentalBusiness/Logic/Tooth.cs (ParseRange, ToOrdinal)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later, and
+      from OpenPmsDental/Forms/FormToothPicker.cs (ApplyDrag, butQuick_Click)
+      and OpenPmsDentalBusiness/Imaging/ImageTeeth.cs (JoinTeeth, SplitTeeth),
+      the fork's own part, AGPL-3.0-or-later
+  web/src/modules/imaging/changes/whole.ts, useWhole.tsx and MoveToPatient.tsx
+    deleting an image or a mount, and moving it to another patient, written anew
+      from OpenPmsDental/User Controls/ControlImageDisplay.cs
+      (ToolBarDelete_Click, DeleteDocument) and
+      OpenPmsDental/Main Modules/ControlImages.cs (ToolBarMoveToPatient_Click)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+  web/src/modules/imaging/useListDrag.tsx
+    an image of the list goes into a slot, written anew
+      from OpenPmsDental/Main Modules/ControlImages.MountDrop.cs (DropIntoMount)
+      and OpenPmsDentalBusiness/Imaging/MountRegroup.cs (GetDropRefusal), the
+      fork's own part, AGPL-3.0-or-later
 
   crates/pixels/src/jpeg.rs (check, next_marker)
       from CheckStream, CheckFrameHeader and FindMarker in

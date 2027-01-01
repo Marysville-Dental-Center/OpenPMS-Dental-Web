@@ -6,6 +6,8 @@ import type { Permission, Rights } from "../../../app/rights";
 import type { Blocked } from "../../../ui/Button";
 import { dayOf } from "../categories";
 
+export const NOT_YET = "Not here yet: use the Windows app.";
+
 type Document = Schemas["Document"];
 type Missing = Rights["missing"];
 type Dated = Pick<Document, "DateCreated">;
@@ -26,12 +28,25 @@ function both(missing: Missing, permission: Permission, dated: Dated, documents:
 export const toEdit = (missing: Missing, document: Document): Blocked =>
   both(missing, "ImageEdit", document, [document]);
 
+/**
+ * To change its details. Of one that somebody made in the last hour the right to make it is enough. Who made it only the API knows, so for one
+ * of today it is asked.
+ */
+export const toDescribe = (missing: Missing, document: Document, today: string): Blocked =>
+  dayOf(document) === today && !isSigned(document) && !isBlocked(missing("ImageCreate"))
+    ? {}
+    : toEdit(missing, document);
+
 /** To move images in a mount or to draw on it: the day of the mount counts, and each image that is concerned. */
 export const toEditMount = (missing: Missing, mount: Dated, documents: readonly Document[]): Blocked =>
   both(missing, "ImageEdit", mount, documents);
 
 export const toDelete = (missing: Missing, document: Document): Blocked =>
   both(missing, "ImageDelete", document, [document]);
+
+/** A whole mount: its own day counts, and each signed image in it. An empty one is nobody's loss. */
+export const toDeleteMount = (missing: Missing, mount: Dated, documents: readonly Document[]): Blocked =>
+  documents.length === 0 ? {} : both(missing, "ImageDelete", mount, documents);
 
 /** The new image needs a right of its own, and the old one is moved out of its slot. */
 export function toRetake(missing: Missing, mount: Dated, document: Document): Blocked {

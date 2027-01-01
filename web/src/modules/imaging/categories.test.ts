@@ -13,6 +13,7 @@ const lists: Lists = {
   ],
   isNewestFirst: false,
   toothNumbers: 0,
+  hasTeeth: true,
   opened: new Set(),
   width: null,
 };

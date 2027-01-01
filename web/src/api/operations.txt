@@ -122,6 +122,7 @@ deleteIntervention
 deleteLabCase
 deleteLaboratory
 deleteMedicationPat
+deleteMount
 deletePatField
 deletePatRestriction
 deletePayorType
@@ -384,6 +385,7 @@ mergeCommContacts
 mergeDefinitions
 mergeOperatories
 moveAppointment
+moveImagesToPatient
 movePatientsToProvider
 moveTaskList
 offsetOverchargedPayPlans
@@ -528,6 +530,7 @@ updateImageDraw
 updateIntervention
 updateMedication
 updateMedicationPat
+updateMount
 updateOperatory
 updateOperatoryAppointmentProviders
 updatePatField

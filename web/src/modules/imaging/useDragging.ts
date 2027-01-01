@@ -5,11 +5,18 @@ import { type PointerEvent, type RefObject, useEffect, useRef, useState } from "
 import type { Point } from "../../ui/image-viewer/geometry";
 
 /** Movement that is still a click or a tap, in CSS pixels. */
-const STILL = 5;
+export const STILL = 5;
 
 /** Where an image can be dropped: a slot, or null for the unmounted images. An element says it with `data-drop`. */
 export type Target = number | null;
 export const dropAt = (target: Target) => ({ "data-drop": target ?? "" });
+
+/** What is at a point of the window. Undefined: no such place. */
+export function targetAt({ x, y }: Point, around: Element = document.body): Target | undefined {
+  const element = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-drop]");
+  if (!element || !around.contains(element)) return undefined;
+  return element.dataset.drop ? Number(element.dataset.drop) : null;
+}
 
 export interface Drag {
   docNum: number;
@@ -54,11 +61,7 @@ export function useDragging(around: RefObject<HTMLElement | null>, dragging: Dra
     return () => window.removeEventListener("keydown", stop, true);
   }, [drag]);
 
-  const targetAt = ({ x, y }: Point): Target | undefined => {
-    const element = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-drop]");
-    if (!element || !around.current?.contains(element)) return undefined;
-    return element.dataset.drop ? Number(element.dataset.drop) : null;
-  };
+  const placeAt = (at: Point) => (around.current ? targetAt(at, around.current) : undefined);
 
   /** `slotWidth`: in the mount's pixels, for an image in a slot. */
   const eventsOf = (docNum: number, slotWidth: number | null) => ({
@@ -92,7 +95,7 @@ export function useDragging(around: RefObject<HTMLElement | null>, dragging: Dra
       setDrag((before) => ({
         docNum,
         at,
-        over: targetAt(at),
+        over: placeAt(at),
         picture: before?.picture ?? element.querySelector("svg")?.cloneNode(true) ?? null,
         size: before?.size ?? { width: box.width, height: box.height },
       }));
@@ -104,7 +107,7 @@ export function useDragging(around: RefObject<HTMLElement | null>, dragging: Dra
       setDrag(null);
       if (!dragging || one.is !== "moving") return;
       if (dragging.isAdjusting && slotWidth !== null) return dragging.onAdjusted();
-      const to = targetAt({ x: event.clientX, y: event.clientY });
+      const to = placeAt({ x: event.clientX, y: event.clientY });
       if (to !== undefined) dragging.onDrop(docNum, to);
     },
     onPointerCancel() {

@@ -148,7 +148,7 @@ The rules of [Imaging](images.md#whose-image-it-is), and:
 - **Color photos** come from the web server with their brightness, contrast and filters, at most 4096 points long; of a larger one the page says so. Not the file itself: it lacks these,
   and a browser would turn it as the camera says, which the record does already. They are turned, cropped, made larger, smaller and moved
   like an X-ray (`ZoomView` in `web/src/ui/image-viewer`).
-- The small pictures below, the keys `T`, `M`, `S`, **Show on second monitor**, layers, the other image of a pair, the state of an image analysis.
+- The small pictures below, the keys `M`, `S`, **Show on second monitor**, layers, the other image of a pair, the state of an image analysis.
 - How findings of the image analysis were drawn in the Windows app was read only as far as a mount needs it.
 - The sending of images to the service, and the routines that print EOBs, were not read.
 

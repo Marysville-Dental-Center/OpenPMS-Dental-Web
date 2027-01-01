@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// What can be done with an image or a mount of the list: one menu for a right click in the list and in the strip, and at "..." above the image.
+// After the Windows app's ImageSelector.xaml.cs (its right-click menu) and the buttons of ControlImages.cs.
+import type { Schemas } from "../../api/types";
+import { useApi } from "../../app/data";
+import { useTell } from "../../app/notice";
+import type { Permission, Rights } from "../../app/rights";
+import { useRights } from "../../app/rights";
+import { type Blocked, blockedText } from "../../ui/Button";
+import type { KeyBinding } from "../../ui/keys";
+import type { MenuEntries, MenuEntry } from "../../ui/Menu";
+import { fileKindOf, type ImageRow } from "./answers";
+import { dayOf } from "./categories";
+import { toDelete, toDeleteMount, toEdit } from "./changes/rights";
+import { useDownload } from "./Download";
+import { useInfo } from "./Info";
+import type { WholeActs } from "./useWhole";
+
+/** A mount shows large already, and another file has no page of its own. */
+export const hasOwnPage = (row: ImageRow): boolean => row.MountNum === undefined && fileKindOf(row) === "picture";
+
+/** As far as the list knows it, until the image or mount itself is read. */
+export function byRow(missing: Rights["missing"], permission: Permission, row: ImageRow): Blocked {
+  const first = missing(permission, { day: dayOf(row) || undefined });
+  return blockedText(first) || !row.IsSigned ? first : missing("SignedImageEdit");
+}
+
+/** The keys of the entries that have one, as `useKeys` takes them. One that can't be used says why. In a panel they mean nothing. */
+export function useEntryKeys(entries: MenuEntries): KeyBinding[] {
+  const tell = useTell();
+  return entries.flatMap((entry) => {
+    if (typeof entry !== "object" || !("onSelect" in entry) || !entry.keys || entry.keys === "Enter") return [];
+    const why = blockedText(entry);
+    const run = () => {
+      if (document.activeElement?.closest("[data-panel]")) return;
+      if (why) tell({ kind: "warning", text: why });
+      else entry.onSelect();
+    };
+    return [{ keys: entry.keys === "Del" ? "Delete" : entry.keys, does: entry.text, run }];
+  });
+}
+
+/** Nothing for no row. What the page reads anyway is used; nothing is asked for here. */
+export function useEntries({
+  row,
+  patNum,
+  hasTeeth,
+  acts,
+  onOpen,
+}: {
+  row: ImageRow | undefined;
+  patNum: number;
+  hasTeeth: boolean;
+  acts: WholeActs;
+  onOpen: (row: ImageRow) => void;
+}): MenuEntries {
+  const { missing } = useRights();
+  const { DocNum = 0, MountNum = 0 } = row ?? {};
+  const shown = { shown: { PatNums: [patNum] }, isOn: false };
+  const mount = useApi("getMountView", { Path: { MountNum } }, shown).data?.data;
+  const read = useApi("getDocumentView", { Path: { DocNum } }, shown).data?.data;
+  const view = read?.Document.PatNum === patNum ? read : undefined;
+  const download = useDownload(view);
+  const openInfo = useInfo(patNum);
+  if (!row) return [];
+
+  const isMount = row.MountNum !== undefined;
+  const documents: Schemas["Document"][] = mount?.Documents.map(({ Document }) => Document) ?? [];
+  const deleting =
+    isMount && mount
+      ? toDeleteMount(missing, mount.Mount, documents)
+      : view
+        ? toDelete(missing, view.Document)
+        : byRow(missing, "ImageDelete", row);
+  const gone: Blocked = blockedText(deleting) ? deleting : acts.isBusy ? { why: "One thing at a time." } : {};
+  const splitting: Blocked = !mount
+    ? { why: "The mount isn't read yet." }
+    : documents.length === 0
+      ? { why: "The mount holds no image." }
+      : (documents.map((one) => toEdit(missing, one)).find(blockedText) ?? {});
+  const notRead: MenuEntry = { text: "Download", why: "The file isn't read yet.", onSelect: () => {} };
+  return [
+    ...(hasOwnPage(row) ? [{ text: "Open large", keys: "Enter", onSelect: () => onOpen(row) }] : []),
+    {
+      text: "Info",
+      keys: "Alt+Enter",
+      onSelect: () => openInfo(isMount ? { mountNum: MountNum } : { docNum: DocNum }),
+    },
+    ...(!isMount && hasTeeth
+      ? [{ text: "Teeth", keys: "T", onSelect: () => openInfo({ docNum: DocNum }, "teeth") }]
+      : []),
+    ...(download ? [download] : !isMount && !view && row.FileName ? [notRead] : []),
+    ...(isMount ? [{ text: "Split into Single Images", ...splitting, onSelect: () => acts.split(row) }] : []),
+    "line",
+    { text: "Move to Patient...", ...gone, onSelect: () => acts.move(row) },
+    { text: "Delete", icon: "delete", keys: "Del", isDanger: true, ...gone, onSelect: () => acts.remove(row) },
+  ];
+}

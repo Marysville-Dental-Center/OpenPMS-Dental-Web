@@ -3,11 +3,14 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { type KeyboardEvent, type MouseEvent, useCallback, useEffect, useId, useRef } from "react";
 import { shortDate } from "../../ui/dates";
 import { remInPixels } from "../../ui/grid/useRowHeight";
+import type { Point } from "../../ui/image-viewer/geometry";
 import { Empty } from "../../ui/States";
 import { type ImageRow, keyOf, kindOf } from "./answers";
 import { dayOf } from "./categories";
+import { isByKey, menuPlace } from "./menuPlace";
 import styles from "./PictureStrip.module.css";
 import { type LoadPicture, usePicture } from "./picture";
+import type { DragEvents } from "./useListDrag";
 
 export interface PictureStripProps {
   /** Whose images these are. For another patient the strip is made anew, and what was asked for before shows nowhere. */
@@ -22,7 +25,9 @@ export interface PictureStripProps {
   /** Double click or Enter. */
   onOpen: (row: ImageRow) => void;
   /** Right click, Shift+F10 or the menu key, and where the menu is to stand. */
-  onMenu?: (row: ImageRow, at: { x: number; y: number }) => void;
+  onMenu?: (row: ImageRow, at: Point) => void;
+  /** An item can be dragged from here. */
+  dragOf?: (row: ImageRow) => DragEvents;
   /** Asks for the small picture as the API keeps it: cropped, turned and with its brightness already. */
   loadPicture: (row: ImageRow, signal: AbortSignal) => Promise<Blob | null>;
 }
@@ -35,7 +40,7 @@ export function PictureStrip(props: PictureStripProps) {
   return <Strip key={props.patNum} {...props} />;
 }
 
-function Strip({ label, rows, chosen, onChoose, onOpen, onMenu, loadPicture }: PictureStripProps) {
+function Strip({ label, rows, chosen, onChoose, onOpen, onMenu, dragOf, loadPicture }: PictureStripProps) {
   const id = useId();
   const list = useRef<HTMLDivElement>(null);
   const at = rows.findIndex((row) => keyOf(row) === chosen);
@@ -80,14 +85,12 @@ function Strip({ label, rows, chosen, onChoose, onOpen, onMenu, loadPicture }: P
     if (row && to !== at) onChoose(row);
   };
 
-  const openMenu = (row: ImageRow, event: MouseEvent<HTMLElement>) => {
-    if (!onMenu) return;
+  const openMenu = (row: ImageRow | undefined, event: MouseEvent, element: Element | null) => {
+    if (!onMenu || !row || !element) return;
     event.preventDefault();
+    event.stopPropagation();
     if (keyOf(row) !== chosen) onChoose(row);
-    // The menu key has no place of its own.
-    const box = event.currentTarget.getBoundingClientRect();
-    const byMouse = event.clientX !== 0 || event.clientY !== 0;
-    onMenu(row, byMouse ? { x: event.clientX, y: event.clientY } : { x: box.left, y: box.bottom });
+    onMenu(row, menuPlace(event, element));
   };
 
   const items = virtual.getVirtualItems();
@@ -101,6 +104,10 @@ function Strip({ label, rows, chosen, onChoose, onOpen, onMenu, loadPicture }: P
       aria-activedescendant={items.some((item) => item.index === at) ? `${id}-${at}` : undefined}
       className={styles.strip}
       onKeyDown={onKeyDown}
+      // The menu key is heard by the strip, which has the focus.
+      onContextMenu={(event) => {
+        if (isByKey(event)) openMenu(rows[at], event, document.getElementById(`${id}-${at}`));
+      }}
     >
       <div
         role="presentation"
@@ -126,7 +133,8 @@ function Strip({ label, rows, chosen, onChoose, onOpen, onMenu, loadPicture }: P
                 if (!isChosen) onChoose(row);
               }}
               onDoubleClick={() => onOpen(row)}
-              onContextMenu={(event) => openMenu(row, event)}
+              onContextMenu={(event) => openMenu(row, event, event.currentTarget)}
+              {...dragOf?.(row)}
             >
               <RowPicture row={row} loadPicture={loadPicture} />
               <span className={styles.words}>{row.Description || "No description"}</span>
