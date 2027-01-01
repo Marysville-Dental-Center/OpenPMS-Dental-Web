@@ -129,7 +129,7 @@ struct Room {
 
 impl Room {
     async fn new(openings: impl FnMut() -> Opening + Send + 'static, takings: impl FnMut() -> Taking + Send + 'static) -> Self {
-        let (world, key) = (World::new().await, Pair::new());
+        let (world, key) = (World::with(SILENT).await, Pair::new());
         let number = world.paired(&key);
         let pace = Pace { beat: MS * 50, exposure: MS * 60, stall: MS * 900 };
         let window = Window { is: Is::Idle, line: Connection::Away, since: Instant::now() };
@@ -177,7 +177,7 @@ impl Room {
             helper: Some(self.number),
             program: "0.1.0".into(),
             computer: "ROOM-3".into(),
-            limits: short().1,
+            limits: short(SILENT).1,
             times,
             unused: SECOND * 1800,
             pulse: MS * 50,

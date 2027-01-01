@@ -30,13 +30,17 @@ mod whole_way;
 
 const SECOND: Duration = Duration::from_secs(1);
 
-/// As it is, and short enough for a test.
-fn short() -> (Limits, link::Limits) {
+/// As it is, and short enough for a test. The helper of these tests, [`Runs`], says nothing again after a new connection as the real one does, so
+/// that a silence that only a busy computer makes would end the test: where no silence is meant, it is long.
+fn short(silence: Duration) -> (Limits, link::Limits) {
     let ms = Duration::from_millis;
-    let here = Limits { alive: ms(300), silence: ms(1500), again: ms(200), upload: SECOND * 5, ..Limits::default() };
-    let there = link::Limits { connect: ms(700), greeting: SECOND * 2, alive: ms(300), silence: ms(1500), again: vec![ms(50)] };
+    let here = Limits { alive: ms(300), silence, again: ms(200), upload: SECOND * 5, ..Limits::default() };
+    let there = link::Limits { connect: ms(700), greeting: SECOND * 2, alive: ms(300), silence, again: vec![ms(50)] };
     (here, there)
 }
+
+const SILENT: Duration = Duration::from_millis(1500);
+const PATIENT: Duration = Duration::from_secs(20);
 
 /// A helper's key. Two helpers can be one computer: the same key for a second connection.
 #[derive(Clone)]
@@ -184,13 +188,17 @@ fn trusting(all: &[&Own]) -> Arc<ClientConfig> {
 
 impl World {
     async fn new() -> Self {
+        Self::with(PATIENT).await
+    }
+
+    async fn with(silence: Duration) -> Self {
         let dir = std::env::temp_dir().join(format!("helper-routes-{}", random()[..8].iter().map(|b| format!("{b:02x}")).collect::<String>()));
         fs::create_dir(&dir).expect("a folder of the test's own");
         let (first, second) = (Own::new(), Own::new());
         let [chain, private] = first.write(&dir);
         let certificate = Certificate::read(chain, private).expect("they fit together");
         let made = Made { answers: Arc::new(watch::Sender::new(true)), ..Made::default() };
-        let meeting = Meeting::new(made.clone(), dir.join("helpers.json"), short().0).expect("no pairings yet");
+        let meeting = Meeting::new(made.clone(), dir.join("helpers.json"), short(silence).0).expect("no pairings yet");
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
         let behind = listener.local_addr().expect("an address");
         let routes = meeting.routes();
@@ -256,9 +264,13 @@ struct Runs(Sender<Command>, UnboundedReceiver<Action>);
 
 impl Runs {
     fn new(server: &Server, key: &Pair, helper: Option<u64>) -> Self {
+        Self::with(server, key, helper, PATIENT)
+    }
+
+    fn with(server: &Server, key: &Pair, helper: Option<u64>, silence: Duration) -> Self {
         let (commands, inbox) = mpsc::channel(8);
         let (tell, actions) = unbounded_channel();
-        let link = Link::new(key.clone(), helper, "0.1.0".into(), "ROOM-3".into(), short().1);
+        let link = Link::new(key.clone(), helper, "0.1.0".into(), "ROOM-3".into(), short(silence).1);
         let server = server.clone();
         tokio::spawn(async move {
             let tell = |action| drop(tell.send(action));
@@ -386,9 +398,13 @@ async fn from_the_code_to_the_filed_image() {
 
 /// A helper that is up, with a series that runs.
 async fn running() -> (World, Runs, SeriesKey) {
-    let (world, key) = (World::new().await, Pair::new());
+    running_with(PATIENT).await
+}
+
+async fn running_with(silence: Duration) -> (World, Runs, SeriesKey) {
+    let (world, key) = (World::with(silence).await, Pair::new());
     let number = world.paired(&key);
-    let mut helper = Runs::new(&world.server, &key, Some(number));
+    let mut helper = Runs::with(&world.server, &key, Some(number), silence);
     helper.up().await;
     let series = world.start();
     helper.say(runs(series)).await;
@@ -444,7 +460,7 @@ async fn a_server_with_another_certificate_hears_nothing() {
 
 #[tokio::test]
 async fn a_line_that_falls_silent_is_noticed_at_both_ends_and_the_images_wait() {
-    let (world, mut helper, series) = running().await;
+    let (world, mut helper, series) = running_with(SILENT).await;
     world.line.send_replace(Line::Frozen);
     // Nobody is told anything by the network: no end, no error.
     helper.next(|a| (*a == Action::Log("the server is silent")).then_some(())).await;
