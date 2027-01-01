@@ -13,7 +13,8 @@ WINDOWS: C:/Windows/Fonts. Only what stands in such files is counted; kerning is
 
 A font that is in none of the folders keeps the numbers that the file has of it. So two computers can each give what they have, one after the other. The
 file says of each font where its numbers are from. Heights are never taken from a Windows font as proved: families of equal widths can differ in them.
---check is skipped for what lacks, and says so; with --all that is a fault.
+--check is skipped for what lacks, and says so; with --all that is a fault. Where the numbers are those of a Windows font, it compares the characters
+that both fonts have.
 """
 import argparse
 import json
@@ -292,10 +293,14 @@ def main():
             for name in ("em", "ascent", "descent", "pitch"):
                 if one[name] != real[name]:
                     wrong.append(f"{spoken(real)}: {name} is {real[name]}, and not {one[name]}")
-            codes = sorted(one["widths"].keys() | real["widths"].keys())
+            is_own = one["from"] == real["family"]
+            codes = sorted(one["widths"].keys() | real["widths"].keys() if is_own else one["widths"].keys() & real["widths"].keys())
             off = [f"U+{code:04X} {real['widths'].get(code)}" for code in codes if one["widths"].get(code) != real["widths"].get(code)]
             if off:
                 wrong.append(f"{spoken(real)}: {len(off)} characters have another width: {listed(off)}")
+            if not is_own:
+                only = (len(one["widths"].keys() - real["widths"].keys()), len(real["widths"].keys() - one["widths"].keys()))
+                print(f"{spoken(real)}: the file has the numbers of {one['from']}. {len(codes)} characters compared, {only[0]} are only there, {only[1]} only here")
         if wrong:
             fault("\n  ".join(["web/src/app/font-measures.data.ts", *wrong]))
         if lacking:

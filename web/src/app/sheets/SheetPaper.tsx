@@ -1,16 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The filled layouts as the printer gets them, each on a page of its own. It is there only while the browser prints. A layout counts in
-// hundredths of an inch.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+// The filled layouts as the printer gets them, each page on paper of its own. It is there only while the browser prints. Where each line of a text stands
+// comes from `measure.ts`, as on the web server's papers: the browser breaks nothing. A layout counts in hundredths of an inch.
+import { useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { fromArgb } from "../../ui/colors";
-import { type Filled, grown, isText, type SheetField } from "./drawing";
+import { matches } from "../font-measures.data";
+import { type Filled, layoutOf, type SheetField } from "./drawing";
+import { type OnPage, pagesOf } from "./measure";
 import styles from "./SheetPaper.module.css";
 
-/** What the browser takes for an inch, whatever the screen has. */
-const dots = 96;
 const inches = (hundredths = 0) => `${hundredths / 100}in`;
 const colorOf = ({ ItemColor }: SheetField) => (ItemColor ? fromArgb(ItemColor) : undefined);
+/** The font that was measured, or the one of Windows whose letters are as wide. */
+const familyOf = (drawn: string) =>
+  [drawn, ...matches.flatMap(([named, other]) => (other === drawn ? [named] : []))]
+    .map((name) => `"${name}"`)
+    .join(", ");
 
 /** `pictures`: by the name that the field has. `onReady`: all is in its place, and the printer can have it. */
 export function SheetPaper({
@@ -23,22 +28,19 @@ export function SheetPaper({
   onReady: () => void;
 }) {
   const paper = useRef<HTMLDivElement>(null);
-  const [placed, setPlaced] = useState<readonly (readonly SheetField[])[] | null>(null);
-  useLayoutEffect(() => {
-    const all = [...(paper.current?.children ?? [])];
-    setPlaced(
-      sheets.map(({ Fields }, at) =>
-        grown(Fields, (field) => {
-          const shown = all[at]?.querySelector<HTMLElement>(`[data-field="${Fields.indexOf(field)}"]`);
-          return ((shown?.scrollHeight ?? 0) * 100) / dots;
-        }),
-      ),
-    );
-  }, [sheets]);
+  const pages = useMemo(
+    () =>
+      sheets.flatMap((sheet) => {
+        const layout = layoutOf(sheet);
+        // Here nothing is cut off: a label with a long address shows all of it, also below its place.
+        return pagesOf(layout, { spills: true }).map(({ fields }) => ({ ...layout, sheet: sheet.Sheet, fields }));
+      }),
+    [sheets],
+  );
   const ready = useRef(onReady);
   ready.current = onReady;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: other pages have other pictures
   useEffect(() => {
-    if (!placed) return;
     let isHere = true;
     // A picture that can't be shown doesn't keep the paper waiting.
     const images = [...(paper.current?.querySelectorAll("img") ?? [])].map((one) => one.decode?.().catch(() => {}));
@@ -46,52 +48,30 @@ export function SheetPaper({
     return () => {
       isHere = false;
     };
-  }, [placed]);
+  }, [pages]);
   return createPortal(
     <div ref={paper} className={styles.paper} data-paper="" aria-hidden="true">
-      {sheets.map(({ Sheet, Fields }, at) => {
-        const { Width = 850, Height = 1100, IsLandscape } = Sheet;
-        const [width, height] = IsLandscape ? [Height, Width] : [Width, Height];
-        const shown = placed?.[at] ?? Fields;
-        return (
-          <div
+      {pages.map(({ sheet, width, height, fields }, at) => (
+        <div
+          // biome-ignore lint/suspicious/noArrayIndexKey: they are drawn once
+          key={at}
+          className={`${styles.sheet} ${isCard(width, height) ? styles.card : sheet.IsLandscape ? styles.across : ""}`}
+          style={{ width: inches(width), height: inches(height) }}
+        >
+          {fields.map(({ key, x, y, width: wide, height: high }, index) => {
+            const picture = key.FieldType === "Image" ? pictures.get(key.FieldName ?? "") : undefined;
+            const place = { left: inches(x), top: inches(y), width: inches(wide), height: inches(high) };
             // biome-ignore lint/suspicious/noArrayIndexKey: they are drawn once
-            key={at}
-            className={`${styles.sheet} ${isCard(width, height) ? styles.card : IsLandscape ? styles.across : ""}`}
-            style={{ width: inches(width), height: inches(height) }}
-          >
-            <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
-              <path d={shown.flatMap((field) => pathOf(field) ?? []).join("")} />
-            </svg>
-            {shown.map((field, index) => {
-              const place = { left: inches(field.XPos), top: inches(field.YPos), width: inches(field.Width) };
-              if (isText(field))
-                return (
-                  <p
-                    // biome-ignore lint/suspicious/noArrayIndexKey: they are drawn once
-                    key={index}
-                    data-field={index}
-                    style={{
-                      ...place,
-                      color: colorOf(field),
-                      fontFamily: `"${field.FontName || Sheet.FontName || "Arial"}", Arial, sans-serif`,
-                      fontSize: `${field.FontSize || Sheet.FontSize || 9}pt`,
-                      fontWeight: field.FontIsBold ? 700 : 400,
-                      textAlign: field.TextAlign?.toLowerCase() as "left" | "center" | "right" | undefined,
-                    }}
-                  >
-                    {field.FieldValue}
-                  </p>
-                );
-              const picture = field.FieldType === "Image" ? pictures.get(field.FieldName ?? "") : undefined;
-              return picture ? (
-                // biome-ignore lint/suspicious/noArrayIndexKey: they are drawn once
-                <img key={index} src={picture} alt="" style={{ ...place, height: inches(field.Height) }} />
-              ) : null;
-            })}
-          </div>
-        );
-      })}
+            return picture ? <img key={index} src={picture} alt="" style={place} /> : null;
+          })}
+          <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+            {fields.map((field, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: they are drawn once
+              <Drawn key={index} field={field} />
+            ))}
+          </svg>
+        </div>
+      ))}
     </div>,
     document.body,
   );
@@ -100,11 +80,34 @@ export function SheetPaper({
 /** A postcard is a paper of its own, 7 by 5 inches. */
 const isCard = (width: number, height: number) => width === 700 && height === 500;
 
-/** Lines, frames and crosses, all in one drawing. */
-function pathOf({ FieldType, FieldValue, XPos = 0, YPos = 0, Width = 0, Height = 0 }: SheetField): string | undefined {
-  if (FieldType === "Line") return `M${XPos} ${YPos}l${Width} ${Height}`;
-  if (FieldType === "Rectangle") return `M${XPos} ${YPos}h${Width}v${Height}h${-Width}z`;
-  if (FieldType === "CheckBox" && FieldValue === "X")
-    return `M${XPos} ${YPos}l${Width} ${Height}M${XPos + Width} ${YPos}l${-Width} ${Height}`;
-  return undefined;
+function Drawn({ field }: { field: OnPage<SheetField> }) {
+  const { key, x, y, width, height, content, pieces, letters } = field;
+  const color = colorOf(key);
+  if (content.kind === "line") {
+    const isFrame = key.FieldType === "Rectangle";
+    const path = isFrame ? `M${x} ${y}h${width}v${height}h${-width}z` : `M${x} ${y}l${width} ${height}`;
+    return <path d={path} style={{ stroke: color }} />;
+  }
+  if (content.kind === "cross")
+    return <path className={styles.cross} d={`M${x} ${y}l${width} ${height}M${x + width} ${y}l${-width} ${height}`} />;
+  if (content.kind !== "text" || !letters) return null;
+  return pieces.map((piece, at) => (
+    <text
+      // biome-ignore lint/suspicious/noArrayIndexKey: they are drawn once
+      key={at}
+      x={piece.x}
+      y={piece.baseline}
+      // Also where a computer has neither font: the line is as long as it was measured.
+      textLength={piece.width || undefined}
+      lengthAdjust="spacingAndGlyphs"
+      style={{
+        fill: color,
+        fontFamily: familyOf(letters.family),
+        fontSize: `${letters.size}px`,
+        fontWeight: content.font.isBold ? 700 : 400,
+      }}
+    >
+      {piece.text}
+    </text>
+  ));
 }

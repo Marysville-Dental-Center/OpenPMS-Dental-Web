@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { expect, test } from "vitest";
-import { grown, type SheetField, undrawn } from "../../app/sheets/drawing";
+import { layoutOf, type SheetField, undrawn } from "../../app/sheets/drawing";
+import { pagesOf } from "../../app/sheets/measure";
 import { newsOf } from "./ErxPanel";
 import {
   type Alert,
@@ -197,43 +198,34 @@ test("which layout: the clinic's, the practice's, or the one that everybody has"
   expect(inBatches([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
 });
 
-test("a text that grows pushes down what it would run into, and nothing beside it", () => {
-  const at = (XPos: number, YPos: number, GrowthBehavior: SheetField["GrowthBehavior"] = "None"): SheetField => ({
-    FieldType: "OutputText",
-    XPos,
-    YPos,
-    Width: 100,
-    Height: 10,
-    GrowthBehavior,
-  });
-  const tops = (how: SheetField["GrowthBehavior"]) =>
-    grown([at(0, 0, how), at(0, 15), at(0, 26), at(0, 90), at(200, 15), at(200, 40)], (field) =>
-      field.XPos === 0 && field.YPos === 0 ? 20 : 10,
-    )
-      .toSorted((one, other) => (one.XPos ?? 0) - (other.XPos ?? 0) || (one.YPos ?? 0) - (other.YPos ?? 0))
-      .map((one) => one.YPos);
-  // What stands in the same row goes along.
-  expect(tops("DownLocal")).toEqual([0, 25, 36, 90, 25, 40]);
-  expect(tops("DownGlobal")).toEqual([0, 25, 36, 100, 25, 50]);
-  expect(tops("None")).toEqual([0, 15, 26, 90, 15, 40]);
-});
-
 test("directions are never cut off on paper, also where the layout gives them a fixed place", () => {
-  const line = (FieldName: string, YPos: number): SheetField => ({
+  const line = (FieldName: string, YPos: number, FieldValue: string): SheetField => ({
     FieldType: "OutputText",
     FieldName,
+    FieldValue,
+    FontName: "Arial",
+    FontSize: 9,
     XPos: 0,
     YPos,
     Width: 100,
     Height: 28,
     GrowthBehavior: "None",
   });
-  const tops = (first: string) => {
-    const { Fields } = neverCut({ Sheet: {}, Fields: [line(first, 0), line("prov.nameFL", 30)] });
-    return grown(Fields, (field) => (field.YPos === 0 ? 60 : 14)).map((one) => one.YPos);
+  const made = (first: string) => {
+    const Fields = [line(first, 0, "one\ntwo\nthree\nfour"), line("prov.nameFL", 30, "below")];
+    const fields = pagesOf(layoutOf(neverCut({ Sheet: {}, Fields })))[0]?.fields ?? [];
+    return fields.map(({ y, pieces }) => [y, pieces.length]);
   };
-  for (const name of ["Drug", "Sig", "Sig4", "Disp2", "PatientInstruction"]) expect(tops(name)).toEqual([0, 62]);
-  expect(tops("clinic.address")).toEqual([0, 30]);
+  // Four lines are 56 high, in print 59: 31 more than the place has.
+  for (const name of ["Drug", "Sig", "Sig4", "Disp2", "PatientInstruction"])
+    expect(made(name)).toEqual([
+      [0, 4],
+      [61, 1],
+    ]);
+  expect(made("clinic.address")).toEqual([
+    [0, 3],
+    [30, 1],
+  ]);
 });
 
 test("a layout with something that can't be drawn here isn't printed in half", () => {

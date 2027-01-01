@@ -1,0 +1,1423 @@
+{
+  "about": "What crates/paper and web/src/app/sheets/measure.ts must both make of these layouts, to a hundredth of an inch. Written by crates/paper/tests/cases.rs: never change what is under pages by hand. Places are in hundredths of an inch. waits: who can't do a case yet.",
+  "cases": [
+    {
+      "fields": [
+        {
+          "font": "Arial",
+          "height": 20,
+          "size": 10,
+          "text": "Sample Wave, 0123456789 (EX001) & more: \"AVATAR\" fi ffl",
+          "width": 600,
+          "x": 50,
+          "y": 40
+        },
+        {
+          "bold": true,
+          "font": "Arial",
+          "height": 20,
+          "size": 10,
+          "text": "Sample Wave, 0123456789 (EX001) & more: \"AVATAR\" fi ffl",
+          "width": 600,
+          "x": 50,
+          "y": 70
+        },
+        {
+          "font": "Times New Roman",
+          "height": 20,
+          "size": 10,
+          "text": "Sample Wave, 0123456789 (EX001) & more: \"AVATAR\" fi ffl",
+          "width": 600,
+          "x": 50,
+          "y": 100
+        },
+        {
+          "bold": true,
+          "font": "Times New Roman",
+          "height": 20,
+          "size": 10,
+          "text": "Sample Wave, 0123456789 (EX001) & more: \"AVATAR\" fi ffl",
+          "width": 600,
+          "x": 50,
+          "y": 130
+        },
+        {
+          "font": "Courier New",
+          "height": 20,
+          "size": 10,
+          "text": "Sample Wave, 0123456789 (EX001) & more: \"AVATAR\" fi ffl",
+          "width": 600,
+          "x": 50,
+          "y": 160
+        },
+        {
+          "bold": true,
+          "font": "Courier New",
+          "height": 20,
+          "size": 10,
+          "text": "Sample Wave, 0123456789 (EX001) & more: \"AVATAR\" fi ffl",
+          "width": 600,
+          "x": 50,
+          "y": 190
+        },
+        {
+          "font": "Microsoft Sans Serif",
+          "height": 20,
+          "size": 10,
+          "text": "Sample Wave, 0123456789 (EX001) & more: \"AVATAR\" fi ffl",
+          "width": 600,
+          "x": 50,
+          "y": 220
+        },
+        {
+          "bold": true,
+          "font": "Microsoft Sans Serif",
+          "height": 20,
+          "size": 10,
+          "text": "Sample Wave, 0123456789 (EX001) & more: \"AVATAR\" fi ffl",
+          "width": 600,
+          "x": 50,
+          "y": 250
+        }
+      ],
+      "height": 1100,
+      "name": "every font, regular and bold",
+      "pages": [
+        [
+          "text 52.3148 52.5732 13.8889 whole: Sample Wave, 0123456789 (EX001) & more: \"AVATAR\" fi ffl",
+          "text 52.3148 82.5732 13.8889 whole: Sample Wave, 0123456789 (EX001) & more: \"AVATAR\" fi ffl",
+          "text 52.3148 112.3766 13.8889 whole: Sample Wave, 0123456789 (EX001) & more: \"AVATAR\" fi ffl",
+          "text 52.3148 142.3766 13.8889 whole: Sample Wave, 0123456789 (EX001) & more: \"AVATAR\" fi ffl",
+          "text 52.3148 171.5628 13.8889 whole: Sample Wave, 0123456789 (EX001) & more: \"AVATAR\" fi ffl",
+          "text 52.3148 201.5628 13.8889 whole: Sample Wave, 0123456789 (EX001) & more: \"AVATAR\" fi ffl",
+          "text 52.3148 232.8038 13.8889 whole: Sample Wave, 0123456789 (EX001) & more: \"AVATAR\" fi ffl",
+          "text 52.3148 262.8038 13.8889 whole: Sample Wave, 0123456789 (EX001) & more: \"AVATAR\" fi ffl"
+        ]
+      ],
+      "width": 850
+    },
+    {
+      "fields": [
+        {
+          "font": "Calibri",
+          "height": 20,
+          "size": 11,
+          "text": "Sample Wave, 0123456789 (EX001) & more: \"AVATAR\" fi ffl",
+          "width": 600,
+          "x": 50,
+          "y": 40
+        },
+        {
+          "bold": true,
+          "font": "Calibri",
+          "height": 20,
+          "size": 11,
+          "text": "Sample Wave, 0123456789 (EX001) & more: \"AVATAR\" fi ffl",
+          "width": 600,
+          "x": 50,
+          "y": 70
+        }
+      ],
+      "font": "Carlito",
+      "height": 1100,
+      "name": "Calibri, regular and bold",
+      "pages": [
+        [
+          "text 52.5463 54.5467 15.2778 whole: Sample Wave, 0123456789 (EX001) & more: \"AVATAR\" fi ffl",
+          "text 52.5463 84.5467 15.2778 whole: Sample Wave, 0123456789 (EX001) & more: \"AVATAR\" fi ffl"
+        ]
+      ],
+      "width": 850
+    },
+    {
+      "fields": [
+        {
+          "font": "Arial",
+          "height": 120,
+          "size": 9,
+          "text": "The made-up paragraph is long enough to be broken into several lines, so that one sees where each of them ends and what stands on the next.",
+          "width": 300,
+          "x": 50,
+          "y": 50
+        },
+        {
+          "align": "Center",
+          "font": "Arial",
+          "height": 120,
+          "size": 10,
+          "text": "The made-up paragraph is long enough to be broken into several lines, so that one sees where each of them ends and what stands on the next.",
+          "width": 250,
+          "x": 400,
+          "y": 50
+        },
+        {
+          "align": "Right",
+          "font": "Microsoft Sans Serif",
+          "height": 120,
+          "size": 8.5,
+          "text": "The made-up paragraph is long enough to be broken into several lines, so that one sees where each of them ends and what stands on the next.",
+          "width": 275,
+          "x": 50,
+          "y": 250
+        }
+      ],
+      "height": 1100,
+      "name": "a paragraph at the left, in the middle and at the right",
+      "pages": [
+        [
+          "text 52.0833 61.3159 12.5000 whole: The made-up paragraph is long enough to be broken",
+          "text 52.0833 75.6897 12.5000 whole: into several lines, so that one sees where each of them",
+          "text 52.0833 90.0635 12.5000 whole: ends and what stands on the next.",
+          "text 408.0009 62.5732 13.8889 whole: The made-up paragraph is long enough",
+          "text 413.0329 78.5441 13.8889 whole: to be broken into several lines, so that",
+          "text 408.3908 94.5150 13.8889 whole: one sees where each of them ends and",
+          "text 454.7199 110.4858 13.8889 whole: what stands on the next.",
+          "text 57.7202 260.8832 11.8056 whole: The made-up paragraph is long enough to be broken",
+          "text 75.4688 274.2452 11.8056 whole: into several lines, so that one sees where each of",
+          "text 124.6740 287.6072 11.8056 whole: them ends and what stands on the next."
+        ]
+      ],
+      "width": 850
+    },
+    {
+      "fields": [
+        {
+          "font": "Arial",
+          "height": 80,
+          "size": 9,
+          "text": "short Sampleexampletestdummymockdemotrialinventedwords end",
+          "width": 100,
+          "x": 50,
+          "y": 50
+        }
+      ],
+      "height": 1100,
+      "name": "a word that is longer than its line",
+      "pages": [
+        [
+          "text 52.0833 61.3159 12.5000 whole: short",
+          "text 52.0833 75.6897 12.5000 whole: Sampleexamplet",
+          "text 52.0833 90.0635 12.5000 whole: estdummymockd",
+          "text 52.0833 104.4373 12.5000 whole: emotrialinvented",
+          "text 52.0833 118.8110 12.5000 whole: words end"
+        ]
+      ],
+      "width": 850
+    },
+    {
+      "fields": [
+        {
+          "font": "Arial",
+          "height": 200,
+          "size": 9,
+          "text": "Name\tDay\tAmount\nA\t1/2/2027\t10.00\r\n\r\nAfter an empty line\n\n\rlast",
+          "width": 400,
+          "x": 50,
+          "y": 50
+        }
+      ],
+      "height": 1100,
+      "name": "tabs, empty lines and each kind of line end",
+      "pages": [
+        [
+          "text 52.0833 61.3159 12.5000 whole: Name",
+          "text 102.0833 61.3159 12.5000 whole: Day",
+          "text 152.0833 61.3159 12.5000 whole: Amount",
+          "text 52.0833 75.6897 12.5000 whole: A",
+          "text 102.0833 75.6897 12.5000 whole: 1/2/2027",
+          "text 152.0833 75.6897 12.5000 whole: 10.00",
+          "text 52.0833 104.4373 12.5000 whole: After an empty line",
+          "text 52.0833 147.5586 12.5000 whole: last"
+        ]
+      ],
+      "width": 850
+    },
+    {
+      "fields": [
+        {
+          "font": "Arial",
+          "height": 100,
+          "size": 9,
+          "text": "one two three      four well-known follow-up 555-0100 a - b",
+          "width": 110,
+          "x": 50,
+          "y": 50
+        }
+      ],
+      "height": 1100,
+      "name": "spaces at the end of a line, and hyphens",
+      "pages": [
+        [
+          "text 52.0833 61.3159 12.5000 whole: one two three",
+          "text 52.0833 75.6897 12.5000 whole: four well-known",
+          "text 52.0833 90.0635 12.5000 whole: follow-up 555-0100",
+          "text 52.0833 104.4373 12.5000 whole: a - b"
+        ]
+      ],
+      "width": 850
+    },
+    {
+      "fields": [
+        {
+          "font": "Arial",
+          "height": 60,
+          "size": 9,
+          "text": "José Åke Müller “quoted” – 5 € ½ ×, señora Ñandú",
+          "width": 200,
+          "x": 50,
+          "y": 50
+        }
+      ],
+      "height": 1100,
+      "name": "letters outside ASCII",
+      "pages": [
+        [
+          "text 52.0833 61.3159 12.5000 whole: José Åke Müller “quoted” – 5 € ½ ×,",
+          "text 52.0833 75.6897 12.5000 whole: señora Ñandú"
+        ]
+      ],
+      "width": 850
+    },
+    {
+      "fields": [
+        {
+          "font": "Arial",
+          "height": 30,
+          "size": 9,
+          "text": "The made-up paragraph is long enough to be broken into several lines, so that one sees where each of them ends and what stands on the next.",
+          "width": 200,
+          "x": 50,
+          "y": 50
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "The made-up paragraph is long enough to be broken into several lines, so that one sees where each of them ends and what stands on the next.",
+          "width": 200,
+          "x": 300,
+          "y": 50
+        }
+      ],
+      "height": 1100,
+      "name": "too long for its field: the last line is filled to the last letter",
+      "pages": [
+        [
+          "text 52.0833 61.3159 12.5000 whole: The made-up paragraph is long",
+          "text 52.0833 75.6897 12.5000 whole: enough to be broken into several",
+          "text 52.0833 90.0635 12.5000 cut: lines, so that one sees where each o",
+          "text 302.0833 61.3159 12.5000 whole: The made-up paragraph is long",
+          "text 302.0833 75.6897 12.5000 cut: enough to be broken into several lin"
+        ]
+      ],
+      "width": 850
+    },
+    {
+      "fields": [
+        {
+          "font": "Arial",
+          "height": 18,
+          "size": 9,
+          "text": "first\nsecond\nthird",
+          "width": 200,
+          "x": 50,
+          "y": 50
+        },
+        {
+          "font": "Arial",
+          "height": 30,
+          "size": 9,
+          "text": "first\nsecond\nthird",
+          "width": 200,
+          "x": 300,
+          "y": 50
+        }
+      ],
+      "height": 1100,
+      "name": "the foot of a field cuts a line",
+      "pages": [
+        [
+          "text 52.0833 61.3159 12.5000 whole: first",
+          "text 52.0833 75.6897 12.5000 cut: second",
+          "text 302.0833 61.3159 12.5000 whole: first",
+          "text 302.0833 75.6897 12.5000 whole: second",
+          "text 302.0833 90.0635 12.5000 cut: third"
+        ]
+      ],
+      "width": 850
+    },
+    {
+      "fields": [
+        {
+          "font": "Arial",
+          "growth": "DownGlobal",
+          "height": 15,
+          "size": 9,
+          "text": "One line",
+          "width": 300,
+          "x": 50,
+          "y": 50
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "below",
+          "width": 300,
+          "x": 50,
+          "y": 70
+        },
+        {
+          "font": "Arial",
+          "growth": "DownGlobal",
+          "height": 31,
+          "size": 9,
+          "text": "Two lines\nof it",
+          "width": 300,
+          "x": 50,
+          "y": 100
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "far below",
+          "width": 300,
+          "x": 50,
+          "y": 140
+        }
+      ],
+      "height": 1100,
+      "name": "a text a little higher than its field on paper only",
+      "pages": [
+        [
+          "text 52.0833 61.3159 12.5000 whole: One line",
+          "text 52.0833 82.3159 12.5000 whole: below",
+          "text 52.0833 112.3159 12.5000 whole: Two lines",
+          "text 52.0833 126.6897 12.5000 whole: of it",
+          "text 52.0833 152.3159 12.5000 whole: far below"
+        ]
+      ],
+      "width": 850
+    },
+    {
+      "fields": [
+        {
+          "font": "Arial",
+          "growth": "DownLocal",
+          "height": 15,
+          "size": 9,
+          "text": "The made-up paragraph is long enough to be broken into several lines, so that one sees where each of them ends and what stands on the next.",
+          "width": 200,
+          "x": 50,
+          "y": 50
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "touched",
+          "width": 200,
+          "x": 50,
+          "y": 70
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "beside it",
+          "width": 200,
+          "x": 300,
+          "y": 70
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "touched by what stands beside",
+          "width": 200,
+          "x": 300,
+          "y": 90
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "free",
+          "width": 200,
+          "x": 50,
+          "y": 200
+        },
+        {
+          "height": 0,
+          "kind": "line",
+          "width": 200,
+          "x": 50,
+          "y": 88
+        },
+        {
+          "height": 300,
+          "kind": "line",
+          "width": 0,
+          "x": 600,
+          "y": 50
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "far",
+          "width": 100,
+          "x": 600,
+          "y": 90
+        }
+      ],
+      "height": 1100,
+      "name": "grows and moves what it touches, what that touches, and what stands beside",
+      "pages": [
+        [
+          "line 600.0000 50.0000 600.0000 350.0000",
+          "line 50.0000 146.0000 250.0000 146.0000",
+          "text 52.0833 61.3159 12.5000 whole: The made-up paragraph is long",
+          "text 52.0833 75.6897 12.5000 whole: enough to be broken into several",
+          "text 52.0833 90.0635 12.5000 whole: lines, so that one sees where each",
+          "text 52.0833 104.4373 12.5000 whole: of them ends and what stands on",
+          "text 52.0833 118.8110 12.5000 whole: the next.",
+          "text 52.0833 139.3159 12.5000 whole: touched",
+          "text 302.0833 139.3159 12.5000 whole: beside it",
+          "text 302.0833 159.3159 12.5000 whole: touched by what stands beside",
+          "text 602.0833 159.3159 12.5000 whole: far",
+          "text 52.0833 211.3159 12.5000 whole: free"
+        ]
+      ],
+      "width": 850
+    },
+    {
+      "fields": [
+        {
+          "font": "Arial",
+          "growth": "DownGlobal",
+          "height": 15,
+          "size": 9,
+          "text": "The made-up paragraph is long enough to be broken into several lines, so that one sees where each of them ends and what stands on the next.",
+          "width": 200,
+          "x": 50,
+          "y": 50
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "above",
+          "width": 200,
+          "x": 400,
+          "y": 40
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "at the same height",
+          "width": 200,
+          "x": 400,
+          "y": 50
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "below",
+          "width": 200,
+          "x": 400,
+          "y": 51
+        },
+        {
+          "height": 10,
+          "kind": "line",
+          "width": 300,
+          "x": 50,
+          "y": 300
+        }
+      ],
+      "height": 1100,
+      "name": "grows and moves everything below",
+      "pages": [
+        [
+          "line 50.0000 358.0000 350.0000 368.0000",
+          "text 402.0833 51.3159 12.5000 whole: above",
+          "text 52.0833 61.3159 12.5000 whole: The made-up paragraph is long",
+          "text 52.0833 75.6897 12.5000 whole: enough to be broken into several",
+          "text 52.0833 90.0635 12.5000 whole: lines, so that one sees where each",
+          "text 52.0833 104.4373 12.5000 whole: of them ends and what stands on",
+          "text 52.0833 118.8110 12.5000 whole: the next.",
+          "text 402.0833 61.3159 12.5000 whole: at the same height",
+          "text 402.0833 120.3159 12.5000 whole: below"
+        ]
+      ],
+      "width": 850
+    },
+    {
+      "fields": [
+        {
+          "font": "Arial",
+          "growth": "DownLocal",
+          "height": 15,
+          "size": 9,
+          "text": "The made-up paragraph is long enough to be broken into several lines, so that one sees where each of them ends and what stands on the next.",
+          "width": 150,
+          "x": 50,
+          "y": 50
+        },
+        {
+          "font": "Arial",
+          "growth": "DownGlobal",
+          "height": 15,
+          "size": 8,
+          "text": "The made-up paragraph is long enough to be broken into several lines, so that one sees where each of them ends and what stands on the next.",
+          "width": 150,
+          "x": 220,
+          "y": 60
+        },
+        {
+          "font": "Arial",
+          "growth": "DownLocal",
+          "height": 15,
+          "size": 9,
+          "text": "The made-up paragraph is long enough to be broken into several lines, so that one sees where each of them ends and what stands on the next.",
+          "width": 150,
+          "x": 50,
+          "y": 90
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "end",
+          "width": 320,
+          "x": 50,
+          "y": 120
+        },
+        {
+          "font": "Arial",
+          "growth": "DownGlobal",
+          "height": 15,
+          "size": 9,
+          "text": "far end",
+          "width": 320,
+          "x": 50,
+          "y": 400
+        }
+      ],
+      "height": 1100,
+      "name": "several that grow",
+      "pages": [
+        [
+          "text 52.0833 61.3159 12.5000 whole: The made-up paragraph is",
+          "text 52.0833 75.6897 12.5000 whole: long enough to be broken",
+          "text 52.0833 90.0635 12.5000 whole: into several lines, so that",
+          "text 52.0833 104.4373 12.5000 whole: one sees where each of",
+          "text 52.0833 118.8110 12.5000 whole: them ends and what",
+          "text 52.0833 133.1848 12.5000 whole: stands on the next.",
+          "text 221.8519 70.0586 11.1111 whole: The made-up paragraph is",
+          "text 221.8519 82.8353 11.1111 whole: long enough to be broken into",
+          "text 221.8519 95.6120 11.1111 whole: several lines, so that one sees",
+          "text 221.8519 108.3887 11.1111 whole: where each of them ends and",
+          "text 221.8519 121.1654 11.1111 whole: what stands on the next.",
+          "text 52.0833 224.3159 12.5000 whole: The made-up paragraph is",
+          "text 52.0833 238.6897 12.5000 whole: long enough to be broken",
+          "text 52.0833 253.0635 12.5000 whole: into several lines, so that",
+          "text 52.0833 267.4373 12.5000 whole: one sees where each of",
+          "text 52.0833 281.8110 12.5000 whole: them ends and what",
+          "text 52.0833 296.1848 12.5000 whole: stands on the next.",
+          "text 52.0833 327.3159 12.5000 whole: end",
+          "text 52.0833 461.3159 12.5000 whole: far end"
+        ]
+      ],
+      "width": 850
+    },
+    {
+      "fields": [
+        {
+          "font": "Arial",
+          "growth": "DownGlobal",
+          "height": 15,
+          "size": 9,
+          "text": "Made-up line 1\nMade-up line 2\nMade-up line 3\nMade-up line 4\nMade-up line 5\nMade-up line 6\nMade-up line 7\nMade-up line 8\nMade-up line 9\nMade-up line 10\nMade-up line 11\nMade-up line 12\nMade-up line 13\nMade-up line 14\nMade-up line 15\nMade-up line 16\nMade-up line 17\nMade-up line 18\nMade-up line 19\nMade-up line 20\nMade-up line 21\nMade-up line 22\nMade-up line 23\nMade-up line 24\nMade-up line 25\nMade-up line 26\nMade-up line 27\nMade-up line 28\nMade-up line 29\nMade-up line 30\nMade-up line 31\nMade-up line 32\nMade-up line 33\nMade-up line 34\nMade-up line 35\nMade-up line 36\nMade-up line 37\nMade-up line 38\nMade-up line 39\nMade-up line 40\nMade-up line 41\nMade-up line 42\nMade-up line 43\nMade-up line 44\nMade-up line 45\nMade-up line 46\nMade-up line 47\nMade-up line 48\nMade-up line 49\nMade-up line 50\nMade-up line 51\nMade-up line 52\nMade-up line 53\nMade-up line 54\nMade-up line 55\nMade-up line 56\nMade-up line 57\nMade-up line 58\nMade-up line 59\nMade-up line 60",
+          "width": 300,
+          "x": 20,
+          "y": 20
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "below",
+          "width": 300,
+          "x": 20,
+          "y": 40
+        }
+      ],
+      "height": 108,
+      "name": "one page that is too short for its text",
+      "onePage": true,
+      "pages": [
+        [
+          "text 22.0833 31.3159 12.5000 whole: Made-up line 1",
+          "text 22.0833 45.6897 12.5000 whole: Made-up line 2",
+          "text 22.0833 60.0635 12.5000 whole: Made-up line 3",
+          "text 22.0833 74.4373 12.5000 whole: Made-up line 4",
+          "text 22.0833 88.8110 12.5000 whole: Made-up line 5",
+          "text 22.0833 103.1848 12.5000 whole: Made-up line 6",
+          "text 22.0833 117.5586 12.5000 whole: Made-up line 7",
+          "text 22.0833 131.9324 12.5000 whole: Made-up line 8",
+          "text 22.0833 146.3062 12.5000 whole: Made-up line 9",
+          "text 22.0833 160.6799 12.5000 whole: Made-up line 10",
+          "text 22.0833 175.0537 12.5000 whole: Made-up line 11",
+          "text 22.0833 189.4275 12.5000 whole: Made-up line 12",
+          "text 22.0833 203.8013 12.5000 whole: Made-up line 13",
+          "text 22.0833 218.1750 12.5000 whole: Made-up line 14",
+          "text 22.0833 232.5488 12.5000 whole: Made-up line 15",
+          "text 22.0833 246.9226 12.5000 whole: Made-up line 16",
+          "text 22.0833 261.2964 12.5000 whole: Made-up line 17",
+          "text 22.0833 275.6702 12.5000 whole: Made-up line 18",
+          "text 22.0833 290.0439 12.5000 whole: Made-up line 19",
+          "text 22.0833 304.4177 12.5000 whole: Made-up line 20",
+          "text 22.0833 318.7915 12.5000 whole: Made-up line 21",
+          "text 22.0833 333.1653 12.5000 whole: Made-up line 22",
+          "text 22.0833 347.5391 12.5000 whole: Made-up line 23",
+          "text 22.0833 361.9128 12.5000 whole: Made-up line 24",
+          "text 22.0833 376.2866 12.5000 whole: Made-up line 25",
+          "text 22.0833 390.6604 12.5000 whole: Made-up line 26",
+          "text 22.0833 405.0342 12.5000 whole: Made-up line 27",
+          "text 22.0833 419.4080 12.5000 whole: Made-up line 28",
+          "text 22.0833 433.7817 12.5000 whole: Made-up line 29",
+          "text 22.0833 448.1555 12.5000 whole: Made-up line 30",
+          "text 22.0833 462.5293 12.5000 whole: Made-up line 31",
+          "text 22.0833 476.9031 12.5000 whole: Made-up line 32",
+          "text 22.0833 491.2769 12.5000 whole: Made-up line 33",
+          "text 22.0833 505.6506 12.5000 whole: Made-up line 34",
+          "text 22.0833 520.0244 12.5000 whole: Made-up line 35",
+          "text 22.0833 534.3982 12.5000 whole: Made-up line 36",
+          "text 22.0833 548.7720 12.5000 whole: Made-up line 37",
+          "text 22.0833 563.1458 12.5000 whole: Made-up line 38",
+          "text 22.0833 577.5195 12.5000 whole: Made-up line 39",
+          "text 22.0833 591.8933 12.5000 whole: Made-up line 40",
+          "text 22.0833 606.2671 12.5000 whole: Made-up line 41",
+          "text 22.0833 620.6409 12.5000 whole: Made-up line 42",
+          "text 22.0833 635.0146 12.5000 whole: Made-up line 43",
+          "text 22.0833 649.3884 12.5000 whole: Made-up line 44",
+          "text 22.0833 663.7622 12.5000 whole: Made-up line 45",
+          "text 22.0833 678.1360 12.5000 whole: Made-up line 46",
+          "text 22.0833 692.5098 12.5000 whole: Made-up line 47",
+          "text 22.0833 706.8835 12.5000 whole: Made-up line 48",
+          "text 22.0833 721.2573 12.5000 whole: Made-up line 49",
+          "text 22.0833 735.6311 12.5000 whole: Made-up line 50",
+          "text 22.0833 750.0049 12.5000 whole: Made-up line 51",
+          "text 22.0833 764.3787 12.5000 whole: Made-up line 52",
+          "text 22.0833 778.7524 12.5000 whole: Made-up line 53",
+          "text 22.0833 793.1262 12.5000 whole: Made-up line 54",
+          "text 22.0833 807.5000 12.5000 whole: Made-up line 55",
+          "text 22.0833 821.8738 12.5000 whole: Made-up line 56",
+          "text 22.0833 836.2476 12.5000 whole: Made-up line 57",
+          "text 22.0833 850.6213 12.5000 whole: Made-up line 58",
+          "text 22.0833 864.9951 12.5000 whole: Made-up line 59",
+          "text 22.0833 879.3689 12.5000 whole: Made-up line 60",
+          "text 22.0833 899.3159 12.5000 whole: below"
+        ]
+      ],
+      "width": 346
+    },
+    {
+      "fields": [
+        {
+          "font": "Arial",
+          "growth": "DownLocal",
+          "height": 15,
+          "size": 9,
+          "text": "The made-up paragraph is long enough to be broken into several lines, so that one sees where each of them ends and what stands on the next.",
+          "width": 350,
+          "x": 700,
+          "y": 50
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "below",
+          "width": 350,
+          "x": 700,
+          "y": 80
+        }
+      ],
+      "height": 850,
+      "name": "a page that lies on its side",
+      "pages": [
+        [
+          "text 702.0833 61.3159 12.5000 whole: The made-up paragraph is long enough to be broken into",
+          "text 702.0833 75.6897 12.5000 whole: several lines, so that one sees where each of them ends and",
+          "text 702.0833 90.0635 12.5000 whole: what stands on the next.",
+          "text 702.0833 120.3159 12.5000 whole: below"
+        ]
+      ],
+      "width": 1100
+    },
+    {
+      "fields": [
+        {
+          "font": "Arial",
+          "growth": "DownGlobal",
+          "height": 15,
+          "size": 9,
+          "text": "Made-up line 1\nMade-up line 2\nMade-up line 3\nMade-up line 4\nMade-up line 5\nMade-up line 6\nMade-up line 7\nMade-up line 8\nMade-up line 9\nMade-up line 10\nMade-up line 11\nMade-up line 12",
+          "width": 300,
+          "x": 50,
+          "y": 1000
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "after it",
+          "width": 300,
+          "x": 50,
+          "y": 1030
+        },
+        {
+          "height": 0,
+          "kind": "line",
+          "width": 300,
+          "x": 50,
+          "y": 1060
+        }
+      ],
+      "height": 1100,
+      "name": "a text goes on on the next page",
+      "pages": [
+        [
+          "text 52.0833 1011.3159 12.5000 whole: Made-up line 1",
+          "text 52.0833 1025.6897 12.5000 whole: Made-up line 2"
+        ],
+        [
+          "line 50.0000 219.0000 350.0000 219.0000",
+          "text 52.0833 52.3159 12.5000 whole: Made-up line 3",
+          "text 52.0833 66.6897 12.5000 whole: Made-up line 4",
+          "text 52.0833 81.0635 12.5000 whole: Made-up line 5",
+          "text 52.0833 95.4373 12.5000 whole: Made-up line 6",
+          "text 52.0833 109.8110 12.5000 whole: Made-up line 7",
+          "text 52.0833 124.1848 12.5000 whole: Made-up line 8",
+          "text 52.0833 138.5586 12.5000 whole: Made-up line 9",
+          "text 52.0833 152.9324 12.5000 whole: Made-up line 10",
+          "text 52.0833 167.3062 12.5000 whole: Made-up line 11",
+          "text 52.0833 181.6799 12.5000 whole: Made-up line 12",
+          "text 52.0833 200.3159 12.5000 whole: after it"
+        ]
+      ],
+      "width": 850
+    },
+    {
+      "fields": [
+        {
+          "font": "Arial",
+          "growth": "DownLocal",
+          "height": 15,
+          "size": 9,
+          "text": "Made-up line 1\nMade-up line 2\nMade-up line 3\nMade-up line 4\nMade-up line 5\nMade-up line 6\nMade-up line 7\nMade-up line 8\nMade-up line 9\nMade-up line 10\nMade-up line 11\nMade-up line 12\nMade-up line 13\nMade-up line 14\nMade-up line 15\nMade-up line 16\nMade-up line 17\nMade-up line 18\nMade-up line 19\nMade-up line 20\nMade-up line 21\nMade-up line 22\nMade-up line 23\nMade-up line 24\nMade-up line 25\nMade-up line 26\nMade-up line \nThe made-up paragraph is long enough to be broken into several lines, so that one sees where each of them ends and what stands on the next.",
+          "width": 200,
+          "x": 50,
+          "y": 900
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "touched",
+          "width": 200,
+          "x": 50,
+          "y": 930
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "beside",
+          "width": 200,
+          "x": 400,
+          "y": 930
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "free",
+          "width": 200,
+          "x": 400,
+          "y": 1000
+        }
+      ],
+      "height": 1100,
+      "name": "a text goes on on the next page, and what it touches goes along",
+      "pages": [
+        [
+          "text 52.0833 911.3159 12.5000 whole: Made-up line 1",
+          "text 52.0833 925.6897 12.5000 whole: Made-up line 2",
+          "text 52.0833 940.0635 12.5000 whole: Made-up line 3",
+          "text 52.0833 954.4373 12.5000 whole: Made-up line 4",
+          "text 52.0833 968.8110 12.5000 whole: Made-up line 5",
+          "text 52.0833 983.1848 12.5000 whole: Made-up line 6",
+          "text 52.0833 997.5586 12.5000 whole: Made-up line 7",
+          "text 52.0833 1011.9324 12.5000 whole: Made-up line 8",
+          "text 52.0833 1026.3062 12.5000 whole: Made-up line 9"
+        ],
+        [
+          "text 52.0833 52.3159 12.5000 whole: Made-up line 10",
+          "text 52.0833 66.6897 12.5000 whole: Made-up line 11",
+          "text 52.0833 81.0635 12.5000 whole: Made-up line 12",
+          "text 52.0833 95.4373 12.5000 whole: Made-up line 13",
+          "text 52.0833 109.8110 12.5000 whole: Made-up line 14",
+          "text 52.0833 124.1848 12.5000 whole: Made-up line 15",
+          "text 52.0833 138.5586 12.5000 whole: Made-up line 16",
+          "text 52.0833 152.9324 12.5000 whole: Made-up line 17",
+          "text 52.0833 167.3062 12.5000 whole: Made-up line 18",
+          "text 52.0833 181.6799 12.5000 whole: Made-up line 19",
+          "text 52.0833 196.0537 12.5000 whole: Made-up line 20",
+          "text 52.0833 210.4275 12.5000 whole: Made-up line 21",
+          "text 52.0833 224.8013 12.5000 whole: Made-up line 22",
+          "text 52.0833 239.1750 12.5000 whole: Made-up line 23",
+          "text 52.0833 253.5488 12.5000 whole: Made-up line 24",
+          "text 52.0833 267.9226 12.5000 whole: Made-up line 25",
+          "text 52.0833 282.2964 12.5000 whole: Made-up line 26",
+          "text 52.0833 296.6702 12.5000 whole: Made-up line",
+          "text 52.0833 311.0439 12.5000 whole: The made-up paragraph is long",
+          "text 52.0833 325.4177 12.5000 whole: enough to be broken into several",
+          "text 52.0833 339.7915 12.5000 whole: lines, so that one sees where each",
+          "text 52.0833 354.1653 12.5000 whole: of them ends and what stands on",
+          "text 52.0833 368.5391 12.5000 whole: the next.",
+          "text 52.0833 387.3159 12.5000 whole: touched",
+          "text 402.0833 387.3159 12.5000 whole: beside",
+          "text 402.0833 457.3159 12.5000 whole: free"
+        ]
+      ],
+      "width": 850
+    },
+    {
+      "fields": [
+        {
+          "font": "Arial",
+          "growth": "DownGlobal",
+          "height": 15,
+          "size": 9,
+          "text": "Made-up line 1\nMade-up line 2\nMade-up line 3\nMade-up line 4\nMade-up line 5\nMade-up line 6\nMade-up line 7\nMade-up line 8\nMade-up line 9\nMade-up line 10\nMade-up line 11\nMade-up line 12\nMade-up line 13\nMade-up line 14\nMade-up line 15\nMade-up line 16\nMade-up line 17\nMade-up line 18\nMade-up line 19\nMade-up line 20\nMade-up line 21\nMade-up line 22\nMade-up line 23\nMade-up line 24\nMade-up line 25\nMade-up line 26\nMade-up line 27\nMade-up line 28\nMade-up line 29\nMade-up line 30\nMade-up line 31\nMade-up line 32\nMade-up line 33\nMade-up line 34\nMade-up line 35\nMade-up line 36\nMade-up line 37\nMade-up line 38\nMade-up line 39\nMade-up line 40\nMade-up line 41\nMade-up line 42\nMade-up line 43\nMade-up line 44\nMade-up line 45\nMade-up line 46\nMade-up line 47\nMade-up line 48\nMade-up line 49\nMade-up line 50\nMade-up line 51\nMade-up line 52\nMade-up line 53\nMade-up line 54\nMade-up line 55\nMade-up line 56\nMade-up line 57\nMade-up line 58\nMade-up line 59\nMade-up line 60",
+          "width": 200,
+          "x": 50,
+          "y": 300
+        },
+        {
+          "font": "Arial",
+          "height": 20,
+          "size": 14,
+          "text": "large",
+          "width": 200,
+          "x": 50,
+          "y": 360
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "after it",
+          "width": 200,
+          "x": 50,
+          "y": 390
+        }
+      ],
+      "height": 1100,
+      "name": "no line fits any more, so it begins on the next page",
+      "pages": [
+        [
+          "text 52.0833 311.3159 12.5000 whole: Made-up line 1",
+          "text 52.0833 325.6897 12.5000 whole: Made-up line 2",
+          "text 52.0833 340.0635 12.5000 whole: Made-up line 3",
+          "text 52.0833 354.4373 12.5000 whole: Made-up line 4",
+          "text 52.0833 368.8110 12.5000 whole: Made-up line 5",
+          "text 52.0833 383.1848 12.5000 whole: Made-up line 6",
+          "text 52.0833 397.5586 12.5000 whole: Made-up line 7",
+          "text 52.0833 411.9324 12.5000 whole: Made-up line 8",
+          "text 52.0833 426.3062 12.5000 whole: Made-up line 9",
+          "text 52.0833 440.6799 12.5000 whole: Made-up line 10",
+          "text 52.0833 455.0537 12.5000 whole: Made-up line 11",
+          "text 52.0833 469.4275 12.5000 whole: Made-up line 12",
+          "text 52.0833 483.8013 12.5000 whole: Made-up line 13",
+          "text 52.0833 498.1750 12.5000 whole: Made-up line 14",
+          "text 52.0833 512.5488 12.5000 whole: Made-up line 15",
+          "text 52.0833 526.9226 12.5000 whole: Made-up line 16",
+          "text 52.0833 541.2964 12.5000 whole: Made-up line 17",
+          "text 52.0833 555.6702 12.5000 whole: Made-up line 18",
+          "text 52.0833 570.0439 12.5000 whole: Made-up line 19",
+          "text 52.0833 584.4177 12.5000 whole: Made-up line 20",
+          "text 52.0833 598.7915 12.5000 whole: Made-up line 21",
+          "text 52.0833 613.1653 12.5000 whole: Made-up line 22",
+          "text 52.0833 627.5391 12.5000 whole: Made-up line 23",
+          "text 52.0833 641.9128 12.5000 whole: Made-up line 24",
+          "text 52.0833 656.2866 12.5000 whole: Made-up line 25",
+          "text 52.0833 670.6604 12.5000 whole: Made-up line 26",
+          "text 52.0833 685.0342 12.5000 whole: Made-up line 27",
+          "text 52.0833 699.4080 12.5000 whole: Made-up line 28",
+          "text 52.0833 713.7817 12.5000 whole: Made-up line 29",
+          "text 52.0833 728.1555 12.5000 whole: Made-up line 30",
+          "text 52.0833 742.5293 12.5000 whole: Made-up line 31",
+          "text 52.0833 756.9031 12.5000 whole: Made-up line 32",
+          "text 52.0833 771.2769 12.5000 whole: Made-up line 33",
+          "text 52.0833 785.6506 12.5000 whole: Made-up line 34",
+          "text 52.0833 800.0244 12.5000 whole: Made-up line 35",
+          "text 52.0833 814.3982 12.5000 whole: Made-up line 36",
+          "text 52.0833 828.7720 12.5000 whole: Made-up line 37",
+          "text 52.0833 843.1458 12.5000 whole: Made-up line 38",
+          "text 52.0833 857.5195 12.5000 whole: Made-up line 39",
+          "text 52.0833 871.8933 12.5000 whole: Made-up line 40",
+          "text 52.0833 886.2671 12.5000 whole: Made-up line 41",
+          "text 52.0833 900.6409 12.5000 whole: Made-up line 42",
+          "text 52.0833 915.0146 12.5000 whole: Made-up line 43",
+          "text 52.0833 929.3884 12.5000 whole: Made-up line 44",
+          "text 52.0833 943.7622 12.5000 whole: Made-up line 45",
+          "text 52.0833 958.1360 12.5000 whole: Made-up line 46",
+          "text 52.0833 972.5098 12.5000 whole: Made-up line 47",
+          "text 52.0833 986.8835 12.5000 whole: Made-up line 48",
+          "text 52.0833 1001.2573 12.5000 whole: Made-up line 49",
+          "text 52.0833 1015.6311 12.5000 whole: Made-up line 50",
+          "text 52.0833 1030.0049 12.5000 whole: Made-up line 51"
+        ],
+        [
+          "text 52.0833 52.3159 12.5000 whole: Made-up line 52",
+          "text 52.0833 66.6897 12.5000 whole: Made-up line 53",
+          "text 52.0833 81.0635 12.5000 whole: Made-up line 54",
+          "text 52.0833 95.4373 12.5000 whole: Made-up line 55",
+          "text 52.0833 109.8110 12.5000 whole: Made-up line 56",
+          "text 52.0833 124.1848 12.5000 whole: Made-up line 57",
+          "text 52.0833 138.5586 12.5000 whole: Made-up line 58",
+          "text 52.0833 152.9324 12.5000 whole: Made-up line 59",
+          "text 52.0833 167.3062 12.5000 whole: Made-up line 60",
+          "text 53.2407 225.6025 19.4444 cut: large",
+          "text 52.0833 249.3159 12.5000 whole: after it"
+        ]
+      ],
+      "width": 850
+    },
+    {
+      "fields": [
+        {
+          "font": "Arial",
+          "growth": "DownGlobal",
+          "height": 15,
+          "size": 9,
+          "text": "Made-up line 1\nMade-up line 2\nMade-up line 3\nMade-up line 4\nMade-up line 5\nMade-up line 6\nMade-up line 7\nMade-up line 8\nMade-up line 9\nMade-up line 10\nMade-up line 11\nMade-up line 12\nMade-up line 13\nMade-up line 14\nMade-up line 15\nMade-up line 16\nMade-up line 17\nMade-up line 18\nMade-up line 19\nMade-up line 20\nMade-up line 21\nMade-up line 22\nMade-up line 23\nMade-up line 24\nMade-up line 25\nMade-up line 26\nMade-up line 27\nMade-up line 28\nMade-up line 29\nMade-up line 30\nMade-up line 31\nMade-up line 32\nMade-up line 33\nMade-up line 34\nMade-up line 35\nMade-up line 36\nMade-up line 37\nMade-up line 38\nMade-up line 39\nMade-up line 40\nMade-up line 41\nMade-up line 42\nMade-up line 43\nMade-up line 44\nMade-up line 45\nMade-up line 46\nMade-up line 47\nMade-up line 48\nMade-up line 49\nMade-up line 50\nMade-up line 51\nMade-up line 52\nMade-up line 53\nMade-up line 54\nMade-up line 55\nMade-up line 56\nMade-up line 57\nMade-up line 58\nMade-up line 59\nMade-up line 60\nMade-up line 1\nMade-up line 2\nMade-up line 3\nMade-up line 4\nMade-up line 5\nMade-up line 6\nMade-up line 7\nMade-up line 8\nMade-up line 9\nMade-up line 10\nMade-up line 11\nMade-up line 12\nMade-up line 13\nMade-up line 14\nMade-up line 15\nMade-up line 16\nMade-up line 17\nMade-up line 18\nMade-up line 19\nMade-up line 20\nMade-up line 21\nMade-up line 22\nMade-up line 23\nMade-up line 24\nMade-up line 25\nMade-up line 26\nMade-up line 27\nMade-up line 28\nMade-up line 29\nMade-up line 30\nMade-up line 31\nMade-up line 32\nMade-up line 33\nMade-up line 34\nMade-up line 35\nMade-up line 36\nMade-up line 37\nMade-up line 38\nMade-up line 39\nMade-up line 40\nMade-up line 41\nMade-up line 42\nMade-up line 43\nMade-up line 44\nMade-up line 45\nMade-up line 46\nMade-up line 47\nMade-up line 48\nMade-up line 49\nMade-up line 50\nMade-up line 51\nMade-up line 52\nMade-up line 53\nMade-up line 54\nMade-up line 55\nMade-up line 56\nMade-up line 57\nMade-up line 58\nMade-up line 59\nMade-up line 60\nMade-up line 1\nMade-up line 2\nMade-up line 3\nMade-up line 4\nMade-up line 5\nMade-up line 6\nMade-up line 7\nMade-up line 8\nMade-up line 9\nMade-up line 10\nMade-up line 11\nMade-up line 12\nMade-up line 13\nMade-up line 14\nMade-up line 15\nMade-up line 16\nMade-up line 17\nMade-up line 18\nMade-up line 19\nMade-up line 20\nMade-up line 21\nMade-up line 22\nMade-up line 23\nMade-up line 24\nMade-up line 25\nMade-up line 26\nMade-up line 27\nMade-up line 28\nMade-up line 29\nMade-up line 30\nMade-up line 31\nMade-up line 32\nMade-up line 33\nMade-up line 34\nMade-up line 35\nMade-up line 36\nMade-up line 37\nMade-up line 38\nMade-up line 39\nMade-up line 40\nMade-up line 41\nMade-up line 42\nMade-up line 43\nMade-up line 44\nMade-up line 45\nMade-up line 46\nMade-up line 47\nMade-up line 48\nMade-up line 49\nMade-up line 50\nMade-up line 51\nMade-up line 52\nMade-up line 53\nMade-up line 54\nMade-up line 55\nMade-up line 56\nMade-up line 57\nMade-up line 58\nMade-up line 59\nMade-up line 60\nMade-up line 1\nMade-up line 2\nMade-up line 3\nMade-up line 4\nMade-up line 5\nMade-up line 6\nMade-up line 7\nMade-up line 8\nMade-up line 9\nMade-up line 10\nMade-up line 11\nMade-up line 12\nMade-up line 13\nMade-up line 14\nMade-up line 15\nMade-up line 16\nMade-up line 17\nMade-up line 18\nMade-up line 19\nMade-up line 20\nMade-up line 21\nMade-up line 22\nMade-up line 23\nMade-up line 24\nMade-up line 25\nMade-up line 26\nMade-up line 27\nMade-up line 28\nMade-up line 29\nMade-up line 30\nMade-up line 31\nMade-up line 32\nMade-up line 33\nMade-up line 34\nMade-up line 35\nMade-up line 36\nMade-up line 37\nMade-up line 38\nMade-up line 39\nMade-up line 40\nMade-up line 41\nMade-up line 42\nMade-up line 43\nMade-up line 44\nMade-up line 45\nMade-up line 46\nMade-up line 47\nMade-up line 48\nMade-up line 49\nMade-up line 50\nMade-up line 51\nMade-up line 52\nMade-up line 53\nMade-up line 54\nMade-up line 55\nMade-up line 56\nMade-up line 57\nMade-up line 58\nMade-up line 59\nMade-up line 60",
+          "width": 300,
+          "x": 50,
+          "y": 50
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "end",
+          "width": 300,
+          "x": 50,
+          "y": 70
+        }
+      ],
+      "height": 1100,
+      "name": "a text over several pages",
+      "pages": [
+        [
+          "text 52.0833 61.3159 12.5000 whole: Made-up line 1",
+          "text 52.0833 75.6897 12.5000 whole: Made-up line 2",
+          "text 52.0833 90.0635 12.5000 whole: Made-up line 3",
+          "text 52.0833 104.4373 12.5000 whole: Made-up line 4",
+          "text 52.0833 118.8110 12.5000 whole: Made-up line 5",
+          "text 52.0833 133.1848 12.5000 whole: Made-up line 6",
+          "text 52.0833 147.5586 12.5000 whole: Made-up line 7",
+          "text 52.0833 161.9324 12.5000 whole: Made-up line 8",
+          "text 52.0833 176.3062 12.5000 whole: Made-up line 9",
+          "text 52.0833 190.6799 12.5000 whole: Made-up line 10",
+          "text 52.0833 205.0537 12.5000 whole: Made-up line 11",
+          "text 52.0833 219.4275 12.5000 whole: Made-up line 12",
+          "text 52.0833 233.8013 12.5000 whole: Made-up line 13",
+          "text 52.0833 248.1750 12.5000 whole: Made-up line 14",
+          "text 52.0833 262.5488 12.5000 whole: Made-up line 15",
+          "text 52.0833 276.9226 12.5000 whole: Made-up line 16",
+          "text 52.0833 291.2964 12.5000 whole: Made-up line 17",
+          "text 52.0833 305.6702 12.5000 whole: Made-up line 18",
+          "text 52.0833 320.0439 12.5000 whole: Made-up line 19",
+          "text 52.0833 334.4177 12.5000 whole: Made-up line 20",
+          "text 52.0833 348.7915 12.5000 whole: Made-up line 21",
+          "text 52.0833 363.1653 12.5000 whole: Made-up line 22",
+          "text 52.0833 377.5391 12.5000 whole: Made-up line 23",
+          "text 52.0833 391.9128 12.5000 whole: Made-up line 24",
+          "text 52.0833 406.2866 12.5000 whole: Made-up line 25",
+          "text 52.0833 420.6604 12.5000 whole: Made-up line 26",
+          "text 52.0833 435.0342 12.5000 whole: Made-up line 27",
+          "text 52.0833 449.4080 12.5000 whole: Made-up line 28",
+          "text 52.0833 463.7817 12.5000 whole: Made-up line 29",
+          "text 52.0833 478.1555 12.5000 whole: Made-up line 30",
+          "text 52.0833 492.5293 12.5000 whole: Made-up line 31",
+          "text 52.0833 506.9031 12.5000 whole: Made-up line 32",
+          "text 52.0833 521.2769 12.5000 whole: Made-up line 33",
+          "text 52.0833 535.6506 12.5000 whole: Made-up line 34",
+          "text 52.0833 550.0244 12.5000 whole: Made-up line 35",
+          "text 52.0833 564.3982 12.5000 whole: Made-up line 36",
+          "text 52.0833 578.7720 12.5000 whole: Made-up line 37",
+          "text 52.0833 593.1458 12.5000 whole: Made-up line 38",
+          "text 52.0833 607.5195 12.5000 whole: Made-up line 39",
+          "text 52.0833 621.8933 12.5000 whole: Made-up line 40",
+          "text 52.0833 636.2671 12.5000 whole: Made-up line 41",
+          "text 52.0833 650.6409 12.5000 whole: Made-up line 42",
+          "text 52.0833 665.0146 12.5000 whole: Made-up line 43",
+          "text 52.0833 679.3884 12.5000 whole: Made-up line 44",
+          "text 52.0833 693.7622 12.5000 whole: Made-up line 45",
+          "text 52.0833 708.1360 12.5000 whole: Made-up line 46",
+          "text 52.0833 722.5098 12.5000 whole: Made-up line 47",
+          "text 52.0833 736.8835 12.5000 whole: Made-up line 48",
+          "text 52.0833 751.2573 12.5000 whole: Made-up line 49",
+          "text 52.0833 765.6311 12.5000 whole: Made-up line 50",
+          "text 52.0833 780.0049 12.5000 whole: Made-up line 51",
+          "text 52.0833 794.3787 12.5000 whole: Made-up line 52",
+          "text 52.0833 808.7524 12.5000 whole: Made-up line 53",
+          "text 52.0833 823.1262 12.5000 whole: Made-up line 54",
+          "text 52.0833 837.5000 12.5000 whole: Made-up line 55",
+          "text 52.0833 851.8738 12.5000 whole: Made-up line 56",
+          "text 52.0833 866.2476 12.5000 whole: Made-up line 57",
+          "text 52.0833 880.6213 12.5000 whole: Made-up line 58",
+          "text 52.0833 894.9951 12.5000 whole: Made-up line 59",
+          "text 52.0833 909.3689 12.5000 whole: Made-up line 60",
+          "text 52.0833 923.7427 12.5000 whole: Made-up line 1",
+          "text 52.0833 938.1165 12.5000 whole: Made-up line 2",
+          "text 52.0833 952.4902 12.5000 whole: Made-up line 3",
+          "text 52.0833 966.8640 12.5000 whole: Made-up line 4",
+          "text 52.0833 981.2378 12.5000 whole: Made-up line 5",
+          "text 52.0833 995.6116 12.5000 whole: Made-up line 6",
+          "text 52.0833 1009.9854 12.5000 whole: Made-up line 7",
+          "text 52.0833 1024.3591 12.5000 whole: Made-up line 8"
+        ],
+        [
+          "text 52.0833 52.3159 12.5000 whole: Made-up line 9",
+          "text 52.0833 66.6897 12.5000 whole: Made-up line 10",
+          "text 52.0833 81.0635 12.5000 whole: Made-up line 11",
+          "text 52.0833 95.4373 12.5000 whole: Made-up line 12",
+          "text 52.0833 109.8110 12.5000 whole: Made-up line 13",
+          "text 52.0833 124.1848 12.5000 whole: Made-up line 14",
+          "text 52.0833 138.5586 12.5000 whole: Made-up line 15",
+          "text 52.0833 152.9324 12.5000 whole: Made-up line 16",
+          "text 52.0833 167.3062 12.5000 whole: Made-up line 17",
+          "text 52.0833 181.6799 12.5000 whole: Made-up line 18",
+          "text 52.0833 196.0537 12.5000 whole: Made-up line 19",
+          "text 52.0833 210.4275 12.5000 whole: Made-up line 20",
+          "text 52.0833 224.8013 12.5000 whole: Made-up line 21",
+          "text 52.0833 239.1750 12.5000 whole: Made-up line 22",
+          "text 52.0833 253.5488 12.5000 whole: Made-up line 23",
+          "text 52.0833 267.9226 12.5000 whole: Made-up line 24",
+          "text 52.0833 282.2964 12.5000 whole: Made-up line 25",
+          "text 52.0833 296.6702 12.5000 whole: Made-up line 26",
+          "text 52.0833 311.0439 12.5000 whole: Made-up line 27",
+          "text 52.0833 325.4177 12.5000 whole: Made-up line 28",
+          "text 52.0833 339.7915 12.5000 whole: Made-up line 29",
+          "text 52.0833 354.1653 12.5000 whole: Made-up line 30",
+          "text 52.0833 368.5391 12.5000 whole: Made-up line 31",
+          "text 52.0833 382.9128 12.5000 whole: Made-up line 32",
+          "text 52.0833 397.2866 12.5000 whole: Made-up line 33",
+          "text 52.0833 411.6604 12.5000 whole: Made-up line 34",
+          "text 52.0833 426.0342 12.5000 whole: Made-up line 35",
+          "text 52.0833 440.4080 12.5000 whole: Made-up line 36",
+          "text 52.0833 454.7817 12.5000 whole: Made-up line 37",
+          "text 52.0833 469.1555 12.5000 whole: Made-up line 38",
+          "text 52.0833 483.5293 12.5000 whole: Made-up line 39",
+          "text 52.0833 497.9031 12.5000 whole: Made-up line 40",
+          "text 52.0833 512.2769 12.5000 whole: Made-up line 41",
+          "text 52.0833 526.6506 12.5000 whole: Made-up line 42",
+          "text 52.0833 541.0244 12.5000 whole: Made-up line 43",
+          "text 52.0833 555.3982 12.5000 whole: Made-up line 44",
+          "text 52.0833 569.7720 12.5000 whole: Made-up line 45",
+          "text 52.0833 584.1458 12.5000 whole: Made-up line 46",
+          "text 52.0833 598.5195 12.5000 whole: Made-up line 47",
+          "text 52.0833 612.8933 12.5000 whole: Made-up line 48",
+          "text 52.0833 627.2671 12.5000 whole: Made-up line 49",
+          "text 52.0833 641.6409 12.5000 whole: Made-up line 50",
+          "text 52.0833 656.0146 12.5000 whole: Made-up line 51",
+          "text 52.0833 670.3884 12.5000 whole: Made-up line 52",
+          "text 52.0833 684.7622 12.5000 whole: Made-up line 53",
+          "text 52.0833 699.1360 12.5000 whole: Made-up line 54",
+          "text 52.0833 713.5098 12.5000 whole: Made-up line 55",
+          "text 52.0833 727.8835 12.5000 whole: Made-up line 56",
+          "text 52.0833 742.2573 12.5000 whole: Made-up line 57",
+          "text 52.0833 756.6311 12.5000 whole: Made-up line 58",
+          "text 52.0833 771.0049 12.5000 whole: Made-up line 59",
+          "text 52.0833 785.3787 12.5000 whole: Made-up line 60",
+          "text 52.0833 799.7524 12.5000 whole: Made-up line 1",
+          "text 52.0833 814.1262 12.5000 whole: Made-up line 2",
+          "text 52.0833 828.5000 12.5000 whole: Made-up line 3",
+          "text 52.0833 842.8738 12.5000 whole: Made-up line 4",
+          "text 52.0833 857.2476 12.5000 whole: Made-up line 5",
+          "text 52.0833 871.6213 12.5000 whole: Made-up line 6",
+          "text 52.0833 885.9951 12.5000 whole: Made-up line 7",
+          "text 52.0833 900.3689 12.5000 whole: Made-up line 8",
+          "text 52.0833 914.7427 12.5000 whole: Made-up line 9",
+          "text 52.0833 929.1165 12.5000 whole: Made-up line 10",
+          "text 52.0833 943.4902 12.5000 whole: Made-up line 11",
+          "text 52.0833 957.8640 12.5000 whole: Made-up line 12",
+          "text 52.0833 972.2378 12.5000 whole: Made-up line 13",
+          "text 52.0833 986.6116 12.5000 whole: Made-up line 14",
+          "text 52.0833 1000.9854 12.5000 whole: Made-up line 15",
+          "text 52.0833 1015.3591 12.5000 whole: Made-up line 16",
+          "text 52.0833 1029.7329 12.5000 whole: Made-up line 17"
+        ],
+        [
+          "text 52.0833 52.3159 12.5000 whole: Made-up line 18",
+          "text 52.0833 66.6897 12.5000 whole: Made-up line 19",
+          "text 52.0833 81.0635 12.5000 whole: Made-up line 20",
+          "text 52.0833 95.4373 12.5000 whole: Made-up line 21",
+          "text 52.0833 109.8110 12.5000 whole: Made-up line 22",
+          "text 52.0833 124.1848 12.5000 whole: Made-up line 23",
+          "text 52.0833 138.5586 12.5000 whole: Made-up line 24",
+          "text 52.0833 152.9324 12.5000 whole: Made-up line 25",
+          "text 52.0833 167.3062 12.5000 whole: Made-up line 26",
+          "text 52.0833 181.6799 12.5000 whole: Made-up line 27",
+          "text 52.0833 196.0537 12.5000 whole: Made-up line 28",
+          "text 52.0833 210.4275 12.5000 whole: Made-up line 29",
+          "text 52.0833 224.8013 12.5000 whole: Made-up line 30",
+          "text 52.0833 239.1750 12.5000 whole: Made-up line 31",
+          "text 52.0833 253.5488 12.5000 whole: Made-up line 32",
+          "text 52.0833 267.9226 12.5000 whole: Made-up line 33",
+          "text 52.0833 282.2964 12.5000 whole: Made-up line 34",
+          "text 52.0833 296.6702 12.5000 whole: Made-up line 35",
+          "text 52.0833 311.0439 12.5000 whole: Made-up line 36",
+          "text 52.0833 325.4177 12.5000 whole: Made-up line 37",
+          "text 52.0833 339.7915 12.5000 whole: Made-up line 38",
+          "text 52.0833 354.1653 12.5000 whole: Made-up line 39",
+          "text 52.0833 368.5391 12.5000 whole: Made-up line 40",
+          "text 52.0833 382.9128 12.5000 whole: Made-up line 41",
+          "text 52.0833 397.2866 12.5000 whole: Made-up line 42",
+          "text 52.0833 411.6604 12.5000 whole: Made-up line 43",
+          "text 52.0833 426.0342 12.5000 whole: Made-up line 44",
+          "text 52.0833 440.4080 12.5000 whole: Made-up line 45",
+          "text 52.0833 454.7817 12.5000 whole: Made-up line 46",
+          "text 52.0833 469.1555 12.5000 whole: Made-up line 47",
+          "text 52.0833 483.5293 12.5000 whole: Made-up line 48",
+          "text 52.0833 497.9031 12.5000 whole: Made-up line 49",
+          "text 52.0833 512.2769 12.5000 whole: Made-up line 50",
+          "text 52.0833 526.6506 12.5000 whole: Made-up line 51",
+          "text 52.0833 541.0244 12.5000 whole: Made-up line 52",
+          "text 52.0833 555.3982 12.5000 whole: Made-up line 53",
+          "text 52.0833 569.7720 12.5000 whole: Made-up line 54",
+          "text 52.0833 584.1458 12.5000 whole: Made-up line 55",
+          "text 52.0833 598.5195 12.5000 whole: Made-up line 56",
+          "text 52.0833 612.8933 12.5000 whole: Made-up line 57",
+          "text 52.0833 627.2671 12.5000 whole: Made-up line 58",
+          "text 52.0833 641.6409 12.5000 whole: Made-up line 59",
+          "text 52.0833 656.0146 12.5000 whole: Made-up line 60",
+          "text 52.0833 670.3884 12.5000 whole: Made-up line 1",
+          "text 52.0833 684.7622 12.5000 whole: Made-up line 2",
+          "text 52.0833 699.1360 12.5000 whole: Made-up line 3",
+          "text 52.0833 713.5098 12.5000 whole: Made-up line 4",
+          "text 52.0833 727.8835 12.5000 whole: Made-up line 5",
+          "text 52.0833 742.2573 12.5000 whole: Made-up line 6",
+          "text 52.0833 756.6311 12.5000 whole: Made-up line 7",
+          "text 52.0833 771.0049 12.5000 whole: Made-up line 8",
+          "text 52.0833 785.3787 12.5000 whole: Made-up line 9",
+          "text 52.0833 799.7524 12.5000 whole: Made-up line 10",
+          "text 52.0833 814.1262 12.5000 whole: Made-up line 11",
+          "text 52.0833 828.5000 12.5000 whole: Made-up line 12",
+          "text 52.0833 842.8738 12.5000 whole: Made-up line 13",
+          "text 52.0833 857.2476 12.5000 whole: Made-up line 14",
+          "text 52.0833 871.6213 12.5000 whole: Made-up line 15",
+          "text 52.0833 885.9951 12.5000 whole: Made-up line 16",
+          "text 52.0833 900.3689 12.5000 whole: Made-up line 17",
+          "text 52.0833 914.7427 12.5000 whole: Made-up line 18",
+          "text 52.0833 929.1165 12.5000 whole: Made-up line 19",
+          "text 52.0833 943.4902 12.5000 whole: Made-up line 20",
+          "text 52.0833 957.8640 12.5000 whole: Made-up line 21",
+          "text 52.0833 972.2378 12.5000 whole: Made-up line 22",
+          "text 52.0833 986.6116 12.5000 whole: Made-up line 23",
+          "text 52.0833 1000.9854 12.5000 whole: Made-up line 24",
+          "text 52.0833 1015.3591 12.5000 whole: Made-up line 25",
+          "text 52.0833 1029.7329 12.5000 whole: Made-up line 26"
+        ],
+        [
+          "text 52.0833 52.3159 12.5000 whole: Made-up line 27",
+          "text 52.0833 66.6897 12.5000 whole: Made-up line 28",
+          "text 52.0833 81.0635 12.5000 whole: Made-up line 29",
+          "text 52.0833 95.4373 12.5000 whole: Made-up line 30",
+          "text 52.0833 109.8110 12.5000 whole: Made-up line 31",
+          "text 52.0833 124.1848 12.5000 whole: Made-up line 32",
+          "text 52.0833 138.5586 12.5000 whole: Made-up line 33",
+          "text 52.0833 152.9324 12.5000 whole: Made-up line 34",
+          "text 52.0833 167.3062 12.5000 whole: Made-up line 35",
+          "text 52.0833 181.6799 12.5000 whole: Made-up line 36",
+          "text 52.0833 196.0537 12.5000 whole: Made-up line 37",
+          "text 52.0833 210.4275 12.5000 whole: Made-up line 38",
+          "text 52.0833 224.8013 12.5000 whole: Made-up line 39",
+          "text 52.0833 239.1750 12.5000 whole: Made-up line 40",
+          "text 52.0833 253.5488 12.5000 whole: Made-up line 41",
+          "text 52.0833 267.9226 12.5000 whole: Made-up line 42",
+          "text 52.0833 282.2964 12.5000 whole: Made-up line 43",
+          "text 52.0833 296.6702 12.5000 whole: Made-up line 44",
+          "text 52.0833 311.0439 12.5000 whole: Made-up line 45",
+          "text 52.0833 325.4177 12.5000 whole: Made-up line 46",
+          "text 52.0833 339.7915 12.5000 whole: Made-up line 47",
+          "text 52.0833 354.1653 12.5000 whole: Made-up line 48",
+          "text 52.0833 368.5391 12.5000 whole: Made-up line 49",
+          "text 52.0833 382.9128 12.5000 whole: Made-up line 50",
+          "text 52.0833 397.2866 12.5000 whole: Made-up line 51",
+          "text 52.0833 411.6604 12.5000 whole: Made-up line 52",
+          "text 52.0833 426.0342 12.5000 whole: Made-up line 53",
+          "text 52.0833 440.4080 12.5000 whole: Made-up line 54",
+          "text 52.0833 454.7817 12.5000 whole: Made-up line 55",
+          "text 52.0833 469.1555 12.5000 whole: Made-up line 56",
+          "text 52.0833 483.5293 12.5000 whole: Made-up line 57",
+          "text 52.0833 497.9031 12.5000 whole: Made-up line 58",
+          "text 52.0833 512.2769 12.5000 whole: Made-up line 59",
+          "text 52.0833 526.6506 12.5000 whole: Made-up line 60",
+          "text 52.0833 560.3159 12.5000 whole: end"
+        ]
+      ],
+      "width": 850
+    },
+    {
+      "fields": [
+        {
+          "font": "Arial",
+          "height": 60,
+          "size": 9,
+          "text": "first\nsecond\nthird\nfourth",
+          "width": 300,
+          "x": 50,
+          "y": 1020
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "next page",
+          "width": 300,
+          "x": 50,
+          "y": 1120
+        }
+      ],
+      "height": 1100,
+      "name": "a fixed text that the end of a page would cut",
+      "pages": [
+        [
+          "text 52.0833 1031.3159 12.5000 whole: first"
+        ],
+        [
+          "text 52.0833 52.3159 12.5000 whole: second",
+          "text 52.0833 66.6897 12.5000 whole: third",
+          "text 52.0833 81.0635 12.5000 whole: fourth",
+          "text 52.0833 131.3159 12.5000 whole: next page"
+        ]
+      ],
+      "width": 850
+    },
+    {
+      "fields": [
+        {
+          "growth": "DownGlobal",
+          "height": 60,
+          "kind": "emptyTable",
+          "width": 400,
+          "x": 50,
+          "y": 100
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "above",
+          "width": 100,
+          "x": 50,
+          "y": 90
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "inside",
+          "width": 100,
+          "x": 50,
+          "y": 130
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "below",
+          "width": 100,
+          "x": 50,
+          "y": 180
+        },
+        {
+          "height": 0,
+          "kind": "line",
+          "width": 400,
+          "x": 50,
+          "y": 200
+        }
+      ],
+      "height": 1100,
+      "name": "a table without rows gives its room back",
+      "pages": [
+        [
+          "line 50.0000 175.0000 450.0000 175.0000",
+          "text 52.0833 101.3159 12.5000 whole: above",
+          "text 52.0833 116.3159 12.5000 whole: inside",
+          "text 52.0833 166.3159 12.5000 whole: below"
+        ]
+      ],
+      "width": 850
+    },
+    {
+      "fields": [
+        {
+          "font": "Arial",
+          "growth": "DownGlobal",
+          "height": 15,
+          "size": 9,
+          "text": "The made-up paragraph is long enough to be broken into several lines, so that one sees where each of them ends and what stands on the next.",
+          "width": 200,
+          "x": 50,
+          "y": 900
+        },
+        {
+          "height": 79,
+          "kind": "signature",
+          "width": 362,
+          "x": 50,
+          "y": 950
+        },
+        {
+          "font": "Arial",
+          "height": 15,
+          "size": 9,
+          "text": "below the signature",
+          "width": 300,
+          "x": 50,
+          "y": 1035
+        }
+      ],
+      "height": 1100,
+      "name": "a signature goes to the next page",
+      "pages": [
+        [
+          "text 52.0833 911.3159 12.5000 whole: The made-up paragraph is long",
+          "text 52.0833 925.6897 12.5000 whole: enough to be broken into several",
+          "text 52.0833 940.0635 12.5000 whole: lines, so that one sees where each",
+          "text 52.0833 954.4373 12.5000 whole: of them ends and what stands on",
+          "text 52.0833 968.8110 12.5000 whole: the next."
+        ],
+        [
+          "signature 50.0000 41.0000 412.0000 120.0000",
+          "text 52.0833 137.3159 12.5000 whole: below the signature"
+        ]
+      ],
+      "waits": "crate",
+      "width": 850
+    }
+  ]
+}

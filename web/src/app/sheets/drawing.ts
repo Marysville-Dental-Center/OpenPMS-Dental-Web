@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// A sheet that the API has filled, as it goes on paper: what can be drawn, and how a text that needs more lines than its place has pushes
-// down what is below it.
+// A sheet that the API has filled, as it goes on paper: what can be drawn, and as what it is measured.
 import type { Schemas } from "../../api/types";
+import type { Content, Growth, Layout } from "./measure";
 
 export type Filled = Pick<Schemas["SheetFilled"], "Sheet" | "Fields">;
 export type SheetField = Schemas["SheetField"];
@@ -40,35 +40,47 @@ export const undrawn = (fields: readonly SheetField[]): readonly string[] => [
   ),
 ];
 
-const topOf = (field: SheetField) => field.YPos ?? 0;
-const bottomOf = (field: SheetField) => topOf(field) + (field.Height ?? 0);
-const isBeside = (one: SheetField, other: SheetField) =>
-  (one.XPos ?? 0) < (other.XPos ?? 0) + (other.Width ?? 0) && (other.XPos ?? 0) < (one.XPos ?? 0) + (one.Width ?? 0);
+/** They are always one page and use all of it: `Sheets.SheetTypeIsSinglePage`, of the kinds that are filled. */
+const onePage: readonly (string | undefined)[] = [
+  "LabelPatient",
+  "LabelCarrier",
+  "LabelReferral",
+  "LabelAppointment",
+  "Rx",
+  "DepositSlip",
+];
 
-/** `heightOf`: what its text needs. What grows moves everything below it (`DownGlobal`), or what it would run into, and so on downwards. */
-export function grown(fields: readonly SheetField[], heightOf: (field: SheetField) => number): SheetField[] {
-  const inTurn = fields
-    .map((field) => ({ field, from: field }))
-    .toSorted((one, other) => topOf(one.field) - topOf(other.field));
-  for (const [at, one] of inTurn.entries()) {
-    const { field, from } = one;
-    const more = Math.ceil(heightOf(from)) - (field.Height ?? 0);
-    if (!isText(field) || !field.GrowthBehavior || field.GrowthBehavior === "None" || more <= 0) continue;
-    const below = inTurn.slice(at + 1).filter((other) => topOf(other.field) > topOf(field));
-    const pushing = [field];
-    const moved = below.filter(({ field: other }) => {
-      const isPushed =
-        field.GrowthBehavior === "DownGlobal" ||
-        pushing.some(
-          (upper, index) =>
-            (isBeside(upper, other) && topOf(other) <= bottomOf(upper) + more) ||
-            (index > 0 && topOf(upper) === topOf(other)),
-        );
-      if (isPushed) pushing.push(other);
-      return isPushed;
-    });
-    one.field = { ...field, Height: (field.Height ?? 0) + more };
-    for (const other of moved) other.field = { ...other.field, YPos: topOf(other.field) + more };
-  }
-  return inTurn.map(({ field }) => field);
+const contentOf = (field: SheetField, { FontName, FontSize }: Filled["Sheet"]): Content | null => {
+  if (isText(field))
+    return {
+      kind: "text",
+      text: field.FieldValue ?? "",
+      font: {
+        family: field.FontName || FontName || "Arial",
+        size: field.FontSize || FontSize || 9,
+        isBold: field.FontIsBold ?? false,
+      },
+      align: field.TextAlign ?? "Left",
+    };
+  if (field.FieldType === "Line" || field.FieldType === "Rectangle") return { kind: "line" };
+  if (field.FieldType === "CheckBox" && field.FieldValue === "X") return { kind: "cross" };
+  return field.FieldType === "Image" ? { kind: "picture" } : null;
+};
+
+const growthOf = ({ GrowthBehavior }: SheetField): Growth =>
+  GrowthBehavior === "DownLocal" || GrowthBehavior === "DownGlobal" ? GrowthBehavior : "None";
+
+/** A filled sheet as it is measured (`pagesOf`). What shows nothing isn't in it, as on the web server's paper. */
+export function layoutOf({ Sheet, Fields }: Filled): Layout<SheetField> {
+  const { SheetType, Width = 850, Height = 1100, IsLandscape } = Sheet;
+  return {
+    width: IsLandscape ? Height : Width,
+    height: IsLandscape ? Width : Height,
+    isOnePage: onePage.includes(SheetType),
+    fields: Fields.flatMap((field) => {
+      const content = contentOf(field, Sheet);
+      const { XPos: x = 0, YPos: y = 0, Width: width = 0, Height: height = 0 } = field;
+      return content ? [{ key: field, x, y, width, height, growth: growthOf(field), content }] : [];
+    }),
+  };
 }

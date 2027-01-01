@@ -64,9 +64,12 @@ test("patients from one name to another, and the paper begins at the first label
   await act(async () => press("Print"));
   await waitFor(() => expect(print).toHaveBeenCalled());
   expect(sent("POST /audit/trail/Printing")).toEqual([{ Kind: "LaserLabels", Action: "Previewed" }]);
-  const first = document.querySelector<HTMLElement>("[data-paper] p");
-  expect(first?.textContent).toBe("Ada Mockup\n66 Sample Street\nSampletown, OR   97000");
-  expect(first?.style.top).toBe("1.75in");
+  const lines = [...document.querySelectorAll("[data-paper] text")].slice(0, 3);
+  expect(lines.map((line) => line.textContent)).toEqual(["Ada Mockup", "66 Sample Street", "Sampletown, OR   97000"]);
+  // Its place begins 1.75 inches below the edge, and the letters stand on a line below that.
+  const baseline = Number(lines[0]?.getAttribute("y"));
+  expect(baseline).toBeGreaterThan(175);
+  expect(baseline).toBeLessThan(195);
   act(() => void window.dispatchEvent(new Event("afterprint")));
 });
 
