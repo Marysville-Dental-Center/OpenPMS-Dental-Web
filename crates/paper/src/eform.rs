@@ -415,6 +415,9 @@ fn widths(fields: &[FormField], all: f64) -> Vec<f64> {
             whole[at] = smaller.max(if shares[at].1 > 0.0 { least(at) } else { 0.0 });
         }
     }
+    if sum >= 100.0 && (0..fields.len()).all(|at| is_shared(&at)) {
+        fill(&mut whole, room);
+    }
     let content = |(field, whole): (&FormField, f64)| {
         let free = (room - around(field)).max(0.0);
         match field.width {
@@ -425,6 +428,39 @@ fn widths(fields: &[FormField], all: f64) -> Vec<f64> {
         }
     };
     fields.iter().zip(whole).map(content).collect()
+}
+
+/// Where the shares have no room beside each other, each line of them is filled; the last one grows as much as the one before that grew most.
+fn fill(whole: &mut [f64], room: f64) {
+    let mut lines: Vec<std::ops::Range<usize>> = Vec::new();
+    let mut wide = 0.0;
+    for (at, one) in whole.iter().enumerate() {
+        match lines.last_mut() {
+            Some(line) if wide + one <= room + 0.1 => line.end = at + 1,
+            _ => {
+                wide = 0.0;
+                lines.push(at..at + 1);
+            }
+        }
+        wide += one;
+    }
+    let count = lines.len();
+    if count < 2 {
+        return;
+    }
+    let mut most: f64 = 0.0;
+    for (number, line) in lines.into_iter().enumerate() {
+        let is_one = line.len() == 1;
+        let fields = &mut whole[line];
+        let sum: f64 = fields.iter().sum();
+        // One that is wider than the page becomes as wide as that.
+        let own = room / sum;
+        let times = if number + 1 == count && most > 0.0 && own > 1.0 { 1.0 + most } else { own };
+        fields.iter_mut().for_each(|field| *field *= times);
+        if !is_one {
+            most = most.max(own - 1.0);
+        }
+    }
 }
 
 struct Form<'a> {
@@ -834,6 +870,19 @@ mod tests {
     fn are(fields: &[FormField], all: f64, expected: &[f64]) {
         let made = widths(fields, all);
         assert!(made.len() == expected.len() && made.iter().zip(expected).all(|(one, other)| (one - other).abs() < 0.01), "{made:?}");
+    }
+
+    #[test]
+    fn shares_without_room_beside_each_other_fill_their_lines() {
+        // Each needs 250 with its margins, so two of three stand beside each other. They grow by a fifth, and so does the one below.
+        let third = || field(FieldWidth::Share(40.0, 235.0));
+        are(&[third(), third(), third()], 605.0, &[285.0, 285.0, 285.0]);
+        // None has room beside another.
+        let wide = || field(FieldWidth::Share(50.0, 400.0));
+        are(&[wide(), wide()], 605.0, &[585.0, 585.0]);
+        // Less than all: nothing grows.
+        let small = || field(FieldWidth::Share(30.0, 400.0));
+        are(&[small(), small()], 605.0, &[400.0, 400.0]);
     }
 
     #[test]

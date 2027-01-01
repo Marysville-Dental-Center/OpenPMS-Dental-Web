@@ -180,13 +180,16 @@ impl Whole {
         let mut made = Vec::new();
         for row in rows(&self.fields) {
             let mut fields = Vec::with_capacity(row.len());
+            // Percent and units don't mix in a row: what most of it has counts for all.
+            let shares = row.iter().filter(|at| self.fields[**at].is_width_percentage).count();
+            let is_shared = shares * 2 >= row.len() && shares > 0;
             for at in &row {
                 let (field, is_hidden) = (&self.fields[*at], hidden[*at]);
                 let is_full = FULL.contains(&field.field_type.as_str());
                 let space_right = if is_full { right } else { or(field.space_to_right, right) };
                 let free = width - 5.0 - space_right - 10.0;
                 fields.push(FormField {
-                    width: match (is_full, field.is_width_percentage, field.width) {
+                    width: match (is_full, is_shared, field.width) {
                         (true, ..) => FieldWidth::Free,
                         (_, true, share) => FieldWidth::Share(share, field.min_width),
                         (_, _, width) if width > 0.0 => FieldWidth::Fixed(width),
