@@ -1,0 +1,44 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps button {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.steps button[aria-current] {
+  background: var(--accent-subtle);
+  font-weight: var(--bold);
+}
+
+.number {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--accent-subtle);
+  font-size: var(--text-small);
+}
+
+.items tbody th {
+  color: var(--text);
+  font-size: inherit;
+  font-weight: var(--bold);
+}
+
+.end {
+  margin-left: auto;
+}
