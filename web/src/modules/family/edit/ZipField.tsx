@@ -11,6 +11,7 @@ import { MenuButton } from "../../../ui/Menu";
 import type { Draft } from "./draft";
 import { troubleText } from "./form";
 import { leaveZip, townOf, zipChoices } from "./typing";
+import { noTown, ZipTowns } from "./ZipTowns";
 
 type ZipCode = ListRows["ZipCodes"];
 type Town = Pick<Draft, "Zip" | "City" | "State">;
@@ -23,6 +24,8 @@ export const noZip = "Please enter a zipcode first.";
 export function useZip(now: Town, all: readonly ZipCode[], onChange: (town: Partial<Town>) => void) {
   const choose = useChoose();
   const [isAdding, setAdding] = useState(false);
+  /** The towns of this code stand below, to be changed. */
+  const [edited, setEdited] = useState("");
   const pick = async (rows: readonly ZipCode[]) => {
     const choices = rows.map((one) => ({ value: String(one.ZipCodeNum), label: nameOf(one) }));
     const chosen = await choose({ title: "Choose a zip code", text: "Several towns have this zip code.", choices });
@@ -35,7 +38,12 @@ export function useZip(now: Town, all: readonly ZipCode[], onChange: (town: Part
     if (left.kind === "choose") void pick(left.rows);
     if (left.kind === "new") setAdding(true);
   };
-  return { leave, isAdding, setAdding };
+  const edit = () => {
+    const isKnown = all.some((one) => one.ZipCodeDigits === now.Zip);
+    setAdding(!isKnown);
+    setEdited(isKnown ? now.Zip : "");
+  };
+  return { leave, isAdding, setAdding, edited, setEdited, edit };
 }
 type Zip = ReturnType<typeof useZip>;
 
@@ -44,7 +52,7 @@ export function ZipField({
   now,
   all,
   onChange,
-  zip: { leave, setAdding },
+  zip: { leave, edit },
   onFault,
   ...ties
 }: {
@@ -75,9 +83,9 @@ export function ZipField({
             ...often.map((one) => ({ text: nameOf(one), onSelect: () => onChange(townOf(one)) })),
             ...(often.length > 0 ? (["line"] as const) : []),
             {
-              text: "Add to the list",
-              icon: "add",
-              onSelect: () => (now.Zip.trim() ? setAdding(true) : onFault(noZip)),
+              text: "Edit Zip",
+              icon: "edit",
+              onSelect: () => (now.Zip.trim() ? edit() : onFault(noZip)),
             },
           ]}
         >
@@ -88,8 +96,39 @@ export function ZipField({
   );
 }
 
-/** One that nobody knows yet: with the city and state that stand in the form. */
-export function NewZip({ now: { Zip, City, State }, zip: { isAdding, setAdding } }: { now: Town; zip: Zip }) {
+/** Below the address: one that nobody knows yet, or the towns of one that the list has. */
+export function NewZip({
+  now,
+  zip,
+  all,
+  region,
+  onChange,
+}: {
+  now: Town;
+  zip: Zip;
+  all: readonly ZipCode[];
+  region: string;
+  onChange: (town: Partial<Town>) => void;
+}) {
+  if (!zip.edited) return <Adding now={now} zip={zip} />;
+  const close = () => zip.setEdited("");
+  return (
+    <ZipTowns
+      key={zip.edited}
+      zip={zip.edited}
+      all={all}
+      region={region}
+      onUse={(row) => {
+        onChange(townOf(row));
+        close();
+      }}
+      onClose={close}
+    />
+  );
+}
+
+/** With the city and state that stand in the form. */
+function Adding({ now: { Zip, City, State }, zip: { isAdding, setAdding } }: { now: Town; zip: Zip }) {
   const { save, isSaving } = useSave("createZipCode", { record: "the ZIP code" });
   const [IsFrequent, setFrequent] = useState(false);
   const [fault, setFault] = useState("");
@@ -101,7 +140,7 @@ export function NewZip({ now: { Zip, City, State }, zip: { isAdding, setAdding }
   };
   const add = async () => {
     if (!City.trim() || !State.trim()) {
-      setFault("City,State, or Zip Cannot be left blank");
+      setFault(noTown);
       return;
     }
     const added = await save({ Body: { ZipCodeDigits: Zip, City, State, IsFrequent } });

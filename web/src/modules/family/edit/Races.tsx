@@ -69,11 +69,21 @@ function AllRaces({ form }: { form: Form }) {
   const ties = tiesOf(form, "Races");
   const codes = raceCodes.rows.length > 0 ? raceCodes.rows : answer.RaceNames;
   const all = useMemo(() => {
+    const names = new Map(codes.map((one) => [one.HeirarchicalCode, one.Description]));
+    /** What it stands below in the tree, from the next one up: "R1.01.002" below "R1.01" below "R1". */
+    const above = (place: string): readonly string[] => {
+      const up = place.slice(0, place.lastIndexOf("."));
+      return place.includes(".") ? [names.get(up) ?? "", ...above(up)] : [];
+    };
     const branch = (letter: string, declined: string): readonly Code[] => [
       ...codes
         .filter(({ HeirarchicalCode: place = "" }) => place.startsWith(letter) && place !== letter)
         .toSorted((one, other) => ((one.HeirarchicalCode ?? "") < (other.HeirarchicalCode ?? "") ? -1 : 1))
-        .map(({ CdcrecCode = "", Description = "" }) => ({ value: CdcrecCode, text: Description, about: CdcrecCode })),
+        .map(({ CdcrecCode = "", Description = "", HeirarchicalCode = "" }) => ({
+          value: CdcrecCode,
+          text: Description,
+          about: [CdcrecCode, ...above(HeirarchicalCode)].filter(Boolean).join(", "),
+        })),
       { value: declined, text: "DECLINED TO SPECIFY" },
     ];
     return { races: branch("R", declinedRace), ethnicities: branch("E", declinedEthnicity) };

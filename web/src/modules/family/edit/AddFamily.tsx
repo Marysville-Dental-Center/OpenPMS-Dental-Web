@@ -420,7 +420,7 @@ function Address({ family, lists, change, tiesOf, onFault }: Shared & { onFault:
             />
           </div>
         </div>
-        <NewZip now={shared} zip={zip} />
+        <NewZip now={shared} zip={zip} all={lists.ZipCodes} region={region} onChange={put} />
       </div>
     </Card>
   );

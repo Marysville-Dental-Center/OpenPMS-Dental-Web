@@ -33,7 +33,7 @@ import {
   urgencies,
   yesNo,
 } from "./choices";
-import { type Draft, type Field, showDayTime } from "./draft";
+import { type Draft, type Field, longest, showDayTime } from "./draft";
 import styles from "./Edit.module.css";
 import { type Form, tiesOf, troubleText } from "./form";
 import { isOn } from "./lists";
@@ -307,7 +307,10 @@ function Control({ form, field, label }: { form: Form; field: Field; label: stri
         </div>
       );
     case "Email":
-      return text(field, { inputMode: "email", hint: "Several with a comma between them." });
+      return text(field, {
+        inputMode: "email",
+        hint: `Several with a comma between them. Characters remaining: ${Math.max((longest.Email ?? 0) - now.Email.length, 0)}`,
+      });
     case "HmPhone":
     case "WkPhone":
     case "WirelessPhone":

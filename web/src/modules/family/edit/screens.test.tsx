@@ -205,6 +205,24 @@ test("the whole list of races is for who has no EHR, and says so when the codes 
   expect(sent("GET /cdcrecs")).toEqual([]);
 });
 
+test("a race stands with its code and its branch, and several e-mail addresses with what is left", async () => {
+  rows = rowsOf({ ...given, prefs: { ...given.prefs, EasyHidePublicHealth: "0" } });
+  const codes = [
+    ["1002-5", "R1", "First Branch"],
+    ["1004-1", "R1.01", "Second Branch"],
+    ["1006-6", "R1.01.001", "Leaf"],
+    ["2135-2", "E1", "Example Ethnicity"],
+  ].map(([CdcrecCode, HeirarchicalCode, Description]) => ({ CdcrecCode, HeirarchicalCode, Description }));
+  others["GET /cdcrecs"] = (say) => say(200, { Items: codes, Next: null });
+  await edit();
+  fireEvent.click(field("Race"));
+  expect((await screen.findByRole("option", { name: /^Leaf/ })).textContent).toContain(
+    "1006-6, Second Branch, First Branch",
+  );
+  type("E-mail Addresses", "a@example.com,b@example.com");
+  expect(screen.getByText("Several with a comma between them. Characters remaining: 73")).toBeTruthy();
+});
+
 test("a fault is said at the top and at its field, and nobody leaves what isn't saved without being asked", async () => {
   await edit();
   type(/^Last Name/, "");
@@ -292,6 +310,100 @@ test("a zip code brings its town; of several one chooses, and a new one can be a
     }),
   );
   await waitFor(() => expect(screen.queryByLabelText("Used Frequently")).toBeNull());
+});
+
+test("Edit Zip changes and deletes the towns of a code, each as it was read for it", async () => {
+  const towns: Record<string, object> = {
+    "2": { ZipCodeNum: 2, ZipCodeDigits: "97002", City: "Demo Falls", State: "OR", IsFrequent: false },
+    // A colleague has changed it since the list was read: the question is about what is stored now.
+    "3": { ZipCodeNum: 3, ZipCodeDigits: "97002", City: "Muster Brook", State: "OR", IsFrequent: false },
+  };
+  for (const key of ["2", "3"]) {
+    others[`GET /zipcodes/${key}`] = (say) => {
+      etag = `"z${key}"`;
+      return say(200, towns[key]);
+    };
+  }
+  others["PUT /zipcodes/2"] = (say) => say(200, {});
+  others["DELETE /zipcodes/3"] = (say) => say(204);
+  await edit();
+  type(/^City/, "Typed Town");
+  type("Zip", "");
+  press("Choose Zip");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Edit Zip" }));
+  expect((await screen.findAllByText("Please enter a zipcode first."))[0]).toBeTruthy();
+  type("Zip", "97002");
+  press("Choose Zip");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Edit Zip" }));
+  const list = await screen.findByRole("region", { name: "Zip code 97002 in the list" });
+  await expectNoAxeFaults();
+  pressIn(list, "Edit Demo Falls, OR");
+  const form = await within(list).findByRole("region", { name: "Edit Zip Code" });
+  fireEvent.change(within(form).getByLabelText("City"), { target: { value: "" } });
+  pressIn(form, "Save zip code");
+  expect(within(form).getByText("City,State, or Zip Cannot be left blank")).toBeTruthy();
+  fireEvent.change(within(form).getByLabelText("City"), { target: { value: "Demo Hills" } });
+  pressIn(form, "Save zip code");
+  await waitFor(() => expect(sent("PUT /zipcodes/2")[0]?.body).toEqual({ City: "Demo Hills" }));
+  expect(sent("PUT /zipcodes/2")[0]?.headers.get("If-Match")).toBe('"z2"');
+  await waitFor(() => expect(within(list).queryByRole("region", { name: "Edit Zip Code" })).toBeNull());
+
+  pressIn(list, "Delete Muster Creek, OR");
+  const question = await screen.findByRole("dialog");
+  expect(question.textContent).toContain("97002 Muster Brook, OR goes from the list");
+  expect(sent("DELETE /zipcodes/3")).toEqual([]);
+  pressIn(question, "Delete");
+  await waitFor(() => expect(sent("DELETE /zipcodes/3")).toHaveLength(1));
+  expect(sent("DELETE /zipcodes/3")[0]?.headers.get("If-Match")).toBe('"z3"');
+
+  // What was typed for the patient is still there, until one takes a town of the list.
+  expect(field(/^City/).value).toBe("Typed Town");
+  fireEvent.click(await within(list).findByRole("button", { name: "Use Demo Falls, OR" }));
+  expect(field(/^City/).value).toBe("Demo Falls");
+  expect(screen.queryByRole("region", { name: "Zip code 97002 in the list" })).toBeNull();
+});
+
+test("a site is added from the form by who may change the setup, and the patient has it then", async () => {
+  const withSites = { ...given, prefs: { ...given.prefs, EasyHidePublicHealth: "0", ShowFeatureEhr: "1" } };
+  const old = { SiteNum: 1, Description: "Sample School", PlaceService: "School" };
+  const made = { SiteNum: 2, Description: "Demo School", PlaceService: "School" };
+  rows = rowsOf({ ...withSites, Sites: [old] } as never);
+  others["POST /sites"] = (say) => {
+    rows = rowsOf({ ...withSites, Sites: [old, made] } as never);
+    return say(201, made);
+  };
+  await edit();
+  expect(screen.getByRole("button", { name: "Add a site" }).getAttribute("aria-disabled")).toBe("true");
+  cleanup();
+  granted = [...granted, "Setup"];
+  await edit();
+  press("Add a site");
+  const form = screen.getByRole("region", { name: "Add a site" });
+  const put = (label: string, value: string) =>
+    fireEvent.change(within(form).getByLabelText(label), { target: { value } });
+  pressIn(form, "Add site");
+  expect(within(form).getByText("Description cannot be blank.")).toBeTruthy();
+  put("Description", "sample school");
+  pressIn(form, "Add site");
+  expect(within(form).getByText("The list has a site of this name already.")).toBeTruthy();
+  put("Description", "Demo School");
+  put("Place of Service", (within(form).getByRole("option", { name: "School" }) as HTMLOptionElement).value);
+  put("Zip", "97000");
+  fireEvent.blur(within(form).getByLabelText("Zip"));
+  await expectNoAxeFaults();
+  pressIn(form, "Add site");
+  await waitFor(() => expect(sent("POST /sites")).toHaveLength(1));
+  expect(sent("POST /sites")[0]?.body).toMatchObject({
+    Description: "Demo School",
+    PlaceService: "School",
+    ProvNum: null,
+    Zip: "97000",
+    City: "Sampletown",
+    State: "OR",
+  });
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Add a site" })).toBeNull());
+  press("Save");
+  await waitFor(() => expect(sent("POST /patients/912/Save")[0]?.body?.Patient).toEqual({ SiteNum: 2 }));
 });
 
 test("family relationships are changed in place, and one that isn't finished isn't saved", async () => {

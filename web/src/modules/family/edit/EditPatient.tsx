@@ -12,6 +12,7 @@ import styles from "./Edit.module.css";
 import { EditField, isBox } from "./EditField";
 import { type Form, tiesOf } from "./form";
 import { type EditLists, isOn } from "./lists";
+import { NewSite } from "./NewSite";
 import { RelationshipRows } from "./RelationshipRows";
 import { inLines } from "./said";
 import {
@@ -112,6 +113,7 @@ function Sections({
   const all = sectionsOf(answer, lists);
   const names = sectionNames.filter((name) => all[name]);
   const zip = useZip(now, lists.ZipCodes, change);
+  const [isSiteNew, setSiteNew] = useState(false);
   const id = useId();
   const idOf = (name: SectionName) => `${id}${name.replaceAll(" ", "-")}`;
   const show = ({ field, label }: FieldShown) => (
@@ -131,6 +133,17 @@ function Sections({
         <Same form={form} box="Address" />
       </>
     ),
+    "Public health": (
+      <Button
+        kind="subtle"
+        icon={isSiteNew ? "up" : "add"}
+        aria={{ "aria-expanded": isSiteNew }}
+        onPress={() => setSiteNew(!isSiteNew)}
+        {...form.missing("Setup")}
+      >
+        Add a site
+      </Button>
+    ),
     "Billing and providers": (
       <Same form={form} box="BillingAndProviders" lock={billingSameLock(answer, now, form.missing)} />
     ),
@@ -139,7 +152,7 @@ function Sections({
   const below: Partial<Record<SectionName, ReactNode>> = {
     "Address and phone": (
       <>
-        <NewZip now={now} zip={zip} />
+        <NewZip now={now} zip={zip} all={lists.ZipCodes} region={form.region} onChange={change} />
         <div className={styles.boxes}>
           {answer.SameForFamily.AddressSuperFamily !== undefined && (
             <Same form={form} box="AddressSuperFamily" label="Same for entire super family" />
@@ -149,6 +162,7 @@ function Sections({
         </div>
       </>
     ),
+    "Public health": isSiteNew && <NewSite form={form} onClose={() => setSiteNew(false)} />,
     Other: <Same form={form} box="ArriveEarly" of="Ask To Arrive Early" />,
   };
   const contents = (name: SectionName) => {

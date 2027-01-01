@@ -173,6 +173,27 @@
   font-size: var(--text-small);
 }
 
+/* ---- What is added to the practice's lists from here ---- */
+
+.towns {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner-card);
+  container-type: inline-size;
+}
+
+.towns ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.towns p {
+  margin: 0;
+}
+
 /* ---- Family relationships ---- */
 
 .relationships {
