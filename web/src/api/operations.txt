@@ -38,6 +38,7 @@ cancelNewClaim
 cancelNewInsPlanEdit
 cancelNewPatient
 cancelNewProcedure
+cancelPostcardOrder
 cancelReportRun
 cancelUnsavedAppointment
 cancelWorkflowRun
@@ -51,6 +52,7 @@ checkCommTextable
 checkEmailRecipients
 checkHieExportFolder
 checkPostalAddress
+checkPostcardRecipients
 classifyCommContact
 cleanInvalidCharacters
 cleanNotesWhiteSpace
@@ -366,6 +368,7 @@ discountProcedures
 dropDiscountPlanSub
 dropImageIntoMount
 ensureProgramLinks
+estimatePostcards
 fillSheet
 fillSheets
 finalizeClaimPaymentDates
@@ -562,6 +565,8 @@ getPaymentEdit
 getPayorType
 getPerioChart
 getPharmacyWhole
+getPostcardCheck
+getPostcards
 getPracticeFile
 getProcButtonQuick
 getProcButtonWhole
@@ -782,6 +787,7 @@ listOutstandingClaims
 listPatPlanChanges
 listPatRestrictions
 listPatientsForLabels
+listPatientsForMailing
 listPatientsForStatus
 listPayPeriods
 listPayPlanTemplates
@@ -792,6 +798,8 @@ listPharmClinics
 listPopups
 listPortalPayments
 listPracticeFiles
+listPostcardDesigns
+listPostcardOrders
 listPreferences
 listProcButtonQuicks
 listProcedures
@@ -901,6 +909,8 @@ moveTaskList
 offsetOverchargedPayPlans
 openErxPage
 openPdmpReport
+openPostcardDesign
+orderPostcards
 placeMountImage
 postSupplyCount
 prepareDocumentImage
@@ -973,6 +983,7 @@ resetComputerZoom
 resetCovCats
 resetProcButtons
 resizeAppointment
+resolvePostcardOrder
 resolveRecurringChargeInDoubt
 resolveWorkflowAlert
 respondClearinghouseIntervention

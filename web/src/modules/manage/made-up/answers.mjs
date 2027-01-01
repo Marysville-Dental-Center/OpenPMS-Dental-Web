@@ -7,6 +7,7 @@ import { types } from "./card.mjs";
 import { makeClock } from "./clock.mjs";
 import { makeMaintenance } from "./maintenance.mjs";
 import { buttons, elements, makeMessages } from "./messages.mjs";
+import { makePostcards } from "./postcards.mjs";
 import { categories, makeSupplies } from "./supplies.mjs";
 
 const two = (number) => String(number).padStart(2, "0");
@@ -23,6 +24,7 @@ const made = {
   PayPeriods: [],
   Defs: [...types, ...categories],
   ForkSettings: [],
+  Programs: [{ ProgramNum: 871, ProgName: "PostcardMania", ProgDesc: "PostcardMania", Enabled: true }],
   SigElementDefs: elements,
   SigButDefs: buttons,
 };
@@ -41,6 +43,7 @@ export const rights = [
   "Accounting",
   "AccountingCreate",
   "AccountingEdit",
+  "Advertising",
 ];
 export const lists = () => ({
   ...made,
@@ -67,6 +70,7 @@ export const looks = [
   "/maintenance?history=all",
   "/accounting",
   "/accounting?account=1",
+  "/postcards",
 ];
 const openRow = (words) =>
   `(() => { const one = [...document.querySelectorAll('[role="row"]')].find((row) => row.textContent.includes("${words}")); one?.firstElementChild.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); return Boolean(document.querySelector("aside h2")); })()`;
@@ -113,6 +117,7 @@ export function begin({ change }) {
   const alerts = makeAlerts({ now, refuse, change });
   // The names of any records are told by the module that asks for most of them.
   const { "POST /records/Names": _, ...alertRoutes } = alerts.routes;
+  const postcards = makePostcards({ now, refuse });
   const accounting = makeAccounting({ now, refuse, change });
   const maintenance = makeMaintenance({ now, refuse, change, file: (type, bytes) => new File(type, bytes) });
   // Of the settings only those of maintenance are here.
@@ -132,6 +137,7 @@ export function begin({ change }) {
         ...alertRoutes,
         ...maintenance.routes,
         ...accounting.routes,
+        ...postcards.routes,
         ...Object.fromEntries(settings),
       }).map(([name, give]) => [name, (asked) => give({ ...asked, ifMatch: asked.request.headers["if-match"] })]),
     ),

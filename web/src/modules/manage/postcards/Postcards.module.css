@@ -1,0 +1,79 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.page,
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+}
+
+.page {
+  position: relative;
+  padding: 0 var(--page-side) var(--page-side);
+  container: postcards / inline-size;
+}
+
+.halves {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.beside {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+@container postcards (max-width: 56rem) {
+  .halves,
+  .beside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  justify-content: space-between;
+}
+
+.count {
+  font-size: var(--text-title);
+}
+
+.quiet {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.address {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.warning {
+  margin: 0;
+  color: var(--warning-text);
+}
+
+.grid {
+  display: flex;
+  max-height: calc(100dvh - 14rem);
+}
+
+.orders {
+  display: flex;
+  max-height: 20rem;
+}

@@ -30,7 +30,7 @@ The API gives the schedule, when it was done, and the work days, and leaves the 
 | Flagged | A Fail, the failing answer, a number outside of its limits: then corrective actions are needed, and it is asked first. Steps that aren't ticked are asked about too | `values.ts` |
 | Files | A file that is a result, and the picture of a step, go to the server before what names them. Their names begin with the practice's time. Sent again, the same file is the same one | `files.ts` |
 | A lost answer | What was entered stays. Saved again it is the same completion | `RecordPanel.tsx` |
-| History | Of one item or all, for a year until somebody chooses other days: late by how many days, the checklist, the results, who corrected it. An attachment opens in a tab of its own; what isn't a picture or a PDF is only kept | `History.tsx` |
+| History | Of one item or all, for a year until somebody chooses other days: late by how many days, the checklist, the results, who corrected it. An attachment shows below; what isn't a picture or a PDF is only kept | `History.tsx` |
 | Correct | By who recorded it, or with `MaintenanceSetup`. The lines are those of then, with the limits of today. What isn't changed keeps its flag. It shows what it changes and asks. Nothing is ever deleted | `RecordPanel.tsx`, `values.ts` |
 | Add Item, Edit Item | With `MaintenanceSetup`: schedule, reminder, person or group, equipment, hidden, checklist with pictures, results with unit, limits, failing answer and required. Below the schedule stands when it is due next | `ItemPanel.tsx`, `setup.ts` |
 | Delete | Only an item without a completion; else it is hidden. After a question | `ItemPanel.tsx` |

@@ -38,6 +38,7 @@ POST	/claims/{ClaimNum}/CancelNew	cancelNewClaim	save
 POST	/patplans/{PatPlanNum}/CancelNew	cancelNewInsPlanEdit	save
 POST	/patients/{PatNum}/CancelNew	cancelNewPatient	save
 POST	/procedurelogs/{ProcNum}/CancelNew	cancelNewProcedure	save
+POST	/postcards/OrderCancel	cancelPostcardOrder	save
 POST	/reportruns/{RunId}/Cancel	cancelReportRun	save
 POST	/appointments/CancelUnsaved	cancelUnsavedAppointment	save
 POST	/workflow/runs/{RunNum}/Cancel	cancelWorkflowRun	save
@@ -51,6 +52,7 @@ GET	/comm/texts/Check	checkCommTextable	read
 POST	/emailmessages/CheckRecipients	checkEmailRecipients	save
 POST	/workflow/hieexport/CheckFolder	checkHieExportFolder	save
 POST	/programs/AddressCheck	checkPostalAddress	save
+POST	/postcards/Recipients	checkPostcardRecipients	read
 POST	/comm/contacts/{ContactNum}/Classify	classifyCommContact	save
 POST	/databasemaintenances/InvalidCharacters	cleanInvalidCharacters	save
 POST	/databasemaintenances/NotesWhiteSpace	cleanNotesWhiteSpace	save
@@ -366,6 +368,7 @@ POST	/procedurelogs/Discount	discountProcedures	save
 POST	/discountplansubs/{DiscountSubNum}/Drop	dropDiscountPlanSub	save
 POST	/mounts/{MountNum}/Drop	dropImageIntoMount	save
 POST	/programs/Ensure	ensureProgramLinks	save
+POST	/postcards/Estimate	estimatePostcards	save
 POST	/sheets/Fill	fillSheet	read
 POST	/sheets/FillMany	fillSheets	read
 POST	/claimpayments/{ClaimPaymentNum}/FinalizeDates	finalizeClaimPaymentDates	save
@@ -562,6 +565,8 @@ GET	/payments/{PayNum}/Edit	getPaymentEdit	read
 GET	/payortypes/{PayorTypeNum}	getPayorType	read
 GET	/patients/{PatNum}/PerioChart	getPerioChart	read
 GET	/pharmacies/{PharmacyNum}/Whole	getPharmacyWhole	read
+GET	/postcards/RecipientCheck	getPostcardCheck	read
+GET	/postcards	getPostcards	read
 GET	/practicefiles/File	getPracticeFile	read
 GET	/procbuttonquicks/{ProcButtonQuickNum}	getProcButtonQuick	read
 GET	/procbuttons/{ProcButtonNum}/Whole	getProcButtonWhole	read
@@ -782,6 +787,7 @@ GET	/claims/Outstanding	listOutstandingClaims	read
 GET	/patplans/{PatPlanNum}/Changes	listPatPlanChanges	read
 GET	/patrestrictions	listPatRestrictions	read
 POST	/patients/ForLabels	listPatientsForLabels	read
+GET	/patients/ForMailing	listPatientsForMailing	read
 GET	/patients/ForStatus	listPatientsForStatus	read
 GET	/payperiods	listPayPeriods	read
 GET	/payplantemplates	listPayPlanTemplates	read
@@ -792,6 +798,8 @@ GET	/pharmclinics	listPharmClinics	read
 GET	/popups	listPopups	read
 GET	/cardtransactions/Portal	listPortalPayments	read
 GET	/practicefiles	listPracticeFiles	read
+GET	/postcards/Designs	listPostcardDesigns	read
+GET	/postcards/Orders	listPostcardOrders	read
 GET	/preferences	listPreferences	read
 GET	/procbuttonquicks	listProcButtonQuicks	read
 GET	/procedurelogs	listProcedures	read
@@ -901,6 +909,8 @@ POST	/tasklists/{TaskListNum}/Move	moveTaskList	save
 POST	/payplans/OffsetOvercharged	offsetOverchargedPayPlans	save
 POST	/rxpats/ErxPage	openErxPage	save
 POST	/rxpats/PdmpReportOpen	openPdmpReport	save
+POST	/postcards/DesignEditor	openPostcardDesign	save
+POST	/postcards/Orders	orderPostcards	save
 POST	/mounts/{MountNum}/Place	placeMountImage	save
 POST	/supplycounts/{SupplyCountNum}/Post	postSupplyCount	save
 POST	/documents/{DocNum}/Prepare	prepareDocumentImage	save
@@ -973,6 +983,7 @@ POST	/computerprefs/{ComputerPrefNum}/ResetZoom	resetComputerZoom	save
 POST	/covcats/Reset	resetCovCats	save
 POST	/procbuttons/Reset	resetProcButtons	save
 POST	/appointments/{AptNum}/Resize	resizeAppointment	save
+POST	/postcards/OrderResolve	resolvePostcardOrder	save
 POST	/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/Resolve	resolveRecurringChargeInDoubt	save
 POST	/workflow/alerts/{AlertNum}/Resolve	resolveWorkflowAlert	save
 POST	/clearinghouse/interventions/{InterventionNum}/Respond	respondClearinghouseIntervention	save

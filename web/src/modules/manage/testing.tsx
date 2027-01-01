@@ -9,6 +9,7 @@ import { types } from "./made-up/card.mjs";
 import { makeClock } from "./made-up/clock.mjs";
 import { makeMaintenance } from "./made-up/maintenance.mjs";
 import { buttons, elements, makeMessages } from "./made-up/messages.mjs";
+import { makePostcards } from "./made-up/postcards.mjs";
 import { makeSupplies } from "./made-up/supplies.mjs";
 
 export const today = "2027-01-12";
@@ -70,6 +71,7 @@ export function openAt(address: string, given: Partial<Office> = {}) {
   const messages = makeMessages({ now, refuse });
   const store = makeSupplies({ now, refuse, isTracking: office.isTracking });
   const alerts = makeAlerts({ now, refuse });
+  const postcards = makePostcards({ now, refuse });
   const accounting = makeAccounting({ now, refuse });
   const maintenance = makeMaintenance({ now, refuse });
   const routes = Object.entries({
@@ -81,6 +83,7 @@ export function openAt(address: string, given: Partial<Office> = {}) {
     ...maintenance.settings,
     ...accounting.routes,
     ...accounting.shared,
+    ...postcards.routes,
   }).map(([name, give]) => [new RegExp(`^${name.replaceAll("{}", "(\\d+)")}$`), give] as const);
   const asked: Asked[] = [];
   const users = [
@@ -96,6 +99,7 @@ export function openAt(address: string, given: Partial<Office> = {}) {
     ForkSettings: () => store.lists.ForkSettings,
     SigElementDefs: () => elements,
     SigButDefs: () => buttons,
+    Programs: () => [{ ProgName: "PostcardMania", Enabled: true }],
     Userods: () => users,
     Providers: () => [{ ProvNum: 3, Abbr: "DrExample" }],
   };
@@ -202,6 +206,7 @@ export function openAt(address: string, given: Partial<Office> = {}) {
     alerts,
     maintenance,
     accounting,
+    postcards,
     office,
     asked,
     hear,

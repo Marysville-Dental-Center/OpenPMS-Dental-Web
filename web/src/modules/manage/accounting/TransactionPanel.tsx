@@ -21,6 +21,7 @@ import { Panel, Section } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
 import { Failed, Loading } from "../../../ui/States";
 import { useWhen } from "../alerts/useAlerts";
+import { FileView } from "../FileView";
 import { printLater } from "../later";
 import styles from "./Accounting.module.css";
 import { creditHead, debitHead } from "./ledger";
@@ -610,15 +611,6 @@ function DepositPick({ onPick }: { onPick: (num: number) => void }) {
   );
 }
 
-/** Types that a browser only shows and never runs. */
-const shownTypes: Readonly<Record<string, string>> = {
-  pdf: "application/pdf",
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  gif: "image/gif",
-  bmp: "image/bmp",
-};
 const bytesOf = (base64: string) => Uint8Array.from(atob(base64), (one) => one.charCodeAt(0));
 
 async function dataOf(file: File): Promise<string> {
@@ -646,33 +638,18 @@ function InvoiceLine({
   const input = useRef<HTMLInputElement>(null);
   const isInDatabase = isPrefOn(lists?.Prefs ?? [], "AccountingInvoiceAttachmentsSaveInDatabase");
   const name = invoice.is === "new" ? invoice.name : invoice.is === "kept" ? (whole?.InvoiceFileName ?? "") : "";
-  const show = (fileName: string, data: string, tab: Window | null) => {
-    const kind = shownTypes[fileName.split(".").at(-1)?.toLowerCase() ?? ""];
-    const made = URL.createObjectURL(new Blob([bytesOf(data)], { type: kind ?? "application/octet-stream" }));
-    setTimeout(() => URL.revokeObjectURL(made), 60_000);
-    if (kind && tab) {
-      tab.location.href = made;
-      return;
-    }
-    tab?.close();
-    const link = document.createElement("a");
-    link.href = made;
-    link.download = fileName;
-    link.click();
-  };
+  const [shown, setShown] = useState<{ name: string; file: Blob } | null>(null);
+  const show = (fileName: string, data: string) => setShown({ name: fileName, file: new Blob([bytesOf(data)]) });
   const open = async () => {
-    // Before the answer comes, or the browser takes it for a window that nobody asked for.
-    const tab = window.open("", "_blank");
-    if (invoice.is === "new") return show(invoice.name, invoice.data, tab);
+    if (shown) return setShown(null);
+    if (invoice.is === "new") return show(invoice.name, invoice.data);
     try {
       const { data } = await read("getTransactionInvoice", {
         Path: { TransactionInvoiceNum: whole?.Transaction.TransactionInvoiceNum ?? 0 },
       });
-      if (data.InvoiceData) return show(data.FileName ?? name, data.InvoiceData, tab);
-      tab?.close();
+      if (data.InvoiceData) return show(data.FileName ?? name, data.InvoiceData);
       onWrong(`It is a file on a computer of the office, which a browser can't open: ${data.FilePath}`);
     } catch (error) {
-      tab?.close();
       onWrong(
         error instanceof ApiError && error.status === 404
           ? "This invoice was deleted by another user."
@@ -682,53 +659,58 @@ function InvoiceLine({
   };
   const detach = async () => {
     const isSure = await ask({ title: "Detach invoice file?", text: "It is deleted when you save.", yes: "Detach" });
-    if (isSure) onChange({ is: "none" });
+    if (!isSure) return;
+    setShown(null);
+    onChange({ is: "none" });
   };
   return (
-    <div className={styles.source}>
-      <span>Invoice:</span>
-      <span>{name || "none"}</span>
-      {invoice.is !== "none" && (
-        <Button kind="link" onPress={() => void open()}>
-          Open
-        </Button>
-      )}
-      {!readOnly &&
-        (invoice.is === "none" ? (
-          <Button
-            kind="link"
-            why={
-              isInDatabase
-                ? undefined
-                : "This practice keeps only where the file lies, which a browser doesn't know. Attach it in the Windows app, or let the setup of accounting save invoices in the database."
-            }
-            onPress={() => input.current?.click()}
-          >
-            Attach an invoice
+    <>
+      <div className={styles.source}>
+        <span>Invoice:</span>
+        <span>{name || "none"}</span>
+        {invoice.is !== "none" && (
+          <Button kind="link" onPress={() => void open()}>
+            {shown ? "Close" : "Open"}
           </Button>
-        ) : (
-          <Button kind="link" onPress={() => void detach()}>
-            Detach the invoice
-          </Button>
-        ))}
-      <input
-        ref={input}
-        type="file"
-        hidden
-        aria-label="File of the invoice"
-        onChange={(event) => {
-          const [file] = event.target.files ?? [];
-          event.target.value = "";
-          if (!file) return;
-          void dataOf(file).then(
-            (data) =>
-              data.length > mostInvoice
-                ? onWrong("Invoice cannot be greater than about 12MB.")
-                : onChange({ is: "new", name: file.name.slice(-255), data }),
-            () => onWrong("File does not exist or cannot be read."),
-          );
-        }}
-      />
-    </div>
+        )}
+        {!readOnly &&
+          (invoice.is === "none" ? (
+            <Button
+              kind="link"
+              why={
+                isInDatabase
+                  ? undefined
+                  : "This practice keeps only where the file lies, which a browser doesn't know. Attach it in the Windows app, or let the setup of accounting save invoices in the database."
+              }
+              onPress={() => input.current?.click()}
+            >
+              Attach an invoice
+            </Button>
+          ) : (
+            <Button kind="link" onPress={() => void detach()}>
+              Detach the invoice
+            </Button>
+          ))}
+        <input
+          ref={input}
+          type="file"
+          hidden
+          aria-label="File of the invoice"
+          onChange={(event) => {
+            const [file] = event.target.files ?? [];
+            event.target.value = "";
+            if (!file) return;
+            void dataOf(file).then(
+              (data) =>
+                data.length > mostInvoice
+                  ? onWrong("Invoice cannot be greater than about 12MB.")
+                  : onChange({ is: "new", name: file.name.slice(-255), data }),
+              () => onWrong("File does not exist or cannot be read."),
+            );
+          }}
+        />
+      </div>
+      {shown && <FileView file={shown.file} name={shown.name} />}
+    </>
   );
 }

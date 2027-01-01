@@ -23,6 +23,7 @@ import { Status } from "../../../ui/Mark";
 import { MenuButton } from "../../../ui/Menu";
 import { Failed, Loading, Nothing } from "../../../ui/States";
 import { useWhen } from "../alerts/useAlerts";
+import { FileView } from "../FileView";
 import { printLater } from "../later";
 import styles from "./Maintenance.module.css";
 import { useStaff } from "./names";
@@ -193,28 +194,14 @@ export function History({ items, today, reread }: { items: readonly Item[]; toda
       />,
       { name: `correct maintenance ${key}` },
     );
+  const [shown, setShown] = useState<{ of: number; name: string; file: Blob } | null>(null);
   const openFile = async (value: Value) => {
-    // Before the answer comes, or the browser takes it for a window that nobody asked for.
-    const tab = window.open("", "_blank");
+    setShown(null);
     try {
-      const { data } = await read("getMaintRecordValueFile", {
-        Path: { MaintRecordValueNum: value.MaintRecordValueNum ?? 0 },
-      });
-      // A file that could do something in the page's name is only kept, never shown.
-      const isShown = /^(image\/(png|jpeg|gif|bmp|webp)|application\/pdf)$/.test(data.type);
-      const made = URL.createObjectURL(data);
-      setTimeout(() => URL.revokeObjectURL(made), 60_000);
-      if (isShown && tab) {
-        tab.location.href = made;
-        return;
-      }
-      tab?.close();
-      const link = document.createElement("a");
-      link.href = made;
-      link.download = value.ValueText ?? "attachment";
-      link.click();
+      const Path = { MaintRecordValueNum: value.MaintRecordValueNum ?? 0 };
+      const { data } = await read("getMaintRecordValueFile", { Path });
+      setShown({ of: value.MaintRecordNum ?? 0, name: value.ValueText ?? "attachment", file: data });
     } catch (error) {
-      tab?.close();
       tell({ kind: "danger", text: `The attached file could not be read: ${wordsFor(error)}` });
     }
   };
@@ -310,6 +297,11 @@ export function History({ items, today, reread }: { items: readonly Item[]; toda
         <Loading />
       )}
       {chosen && <Results row={chosen} onFile={(value) => void openFile(value)} />}
+      {shown && shown.of === chosen?.key && (
+        <Card title={shown.name}>
+          <FileView file={shown.file} name={shown.name} />
+        </Card>
+      )}
     </div>
   );
 }

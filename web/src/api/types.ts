@@ -1070,6 +1070,7 @@ export interface Schemas {
   PatientsChanged: { PatNums: Array<number> };
   PatientsForLabels: { Items: Array<{ PatNum: number; LName: string; FName: string; MiddleI: string; Address: string; Address2: string; City: string; State: string; Zip: string }>; HasMore: boolean; ServerDateTime: Schemas["ServerDateTime"] };
   PatientsForLabelsQuery: { PatStatuses: Array<Schemas["PatientStatus"]>; NameFrom?: string; NameTo?: string; PriProvNums?: Array<number>; ByFamily?: boolean; BirthdayFrom?: string | null; BirthdayTo?: string | null; Offset?: number; Limit?: number };
+  PatientsForMailing: { Next: Schemas["NextLink"]; Count: number; ServerDateTime: Schemas["ServerDateTime"]; Items: Array<{ PatNum: number; LName: string; FName: string; Preferred: string; Birthdate?: string | null; AgeYears: number | null; Email: string; Address: string; Address2: string; City: string; State: string; Zip: string; Country: string; PatStatus: Schemas["PatientStatus"]; PreferContactMethod: Schemas["ContactMethod"]; ClinicNum: number | null; DateLastVisit: string | null; DateNextAppointment: string | null; NextAptNum: number | null; Guarantor: number | null; GuarantorLName: string; GuarantorFName: string; GuarantorPreferred: string }> };
   PatientsForStatus: { Next: Schemas["NextLink"]; Count: number; ServerDateTime: Schemas["ServerDateTime"]; Items: Array<{ PatNum: number; LName: string; FName: string; MiddleI: string; PatStatus: Schemas["PatientStatus"]; Birthdate?: string | null; ClinicNum: number | null }> };
   PatientsMaintenanceCheckName: "BillingTypesInvalid" | "ClaimPaymentCheckAmt" | "DatesNoZeros" | "InsSubInvalidSubscriber" | "PatFieldsDeleteDuplicates" | "PatientBadGuarantor" | "PatientBadGuarantorWithAnotherGuarantor" | "PatientDeletedWithClinicNumSet" | "PatientInvalidGradeLevel" | "PatientInvalidSuperFamilyHead" | "PatientMissing" | "PatientPriProvMissing" | "PatientUnDeleteWithBalance" | "PhoneNumbersWithEmptyDigits" | "RefAttachDeleteWithInvalidReferral" | "RefAttachesWithDuplicateOrder" | "SpecialCharactersInNotes" | "TablesWithClinicNumNegative" | "PatientNoClinicSet" | "PatientPriProvHidden" | "RecallDuplicatesWarn";
   PatientsMaintenanceCheckResult: { Check: Schemas["PatientsMaintenanceCheckName"]; Mode: "Check" | "Breakdown" | "Fix"; NumberFound: number; Log: string; References?: Array<Schemas["RecordReference"]> };
@@ -1153,6 +1154,16 @@ export interface Schemas {
   PostalAddressCheck: { Result: "Found" | "NotFound" | "NotReadable" | "NotEnough"; Address: Schemas["PostalAddress"] | null; Confirmation: "Confirmed" | "UnitMissing" | "UnitNotConfirmed" | "NotConfirmed" | "Unknown" | null; Message: string | null };
   PostalAddressCheckTested: { IsAccepted: boolean; Reason: string | null };
   PostcardAccountTested: { Environment: "Sandbox" | "Production"; MoneyOnAccount: number | null };
+  PostcardAddressCheck: { CheckID: string; State: "Running" | "Done" | "Failed"; Addresses: number; Checked: number; ValidAddresses: number; InvalidAddresses: number; InvalidPatNums: Array<number>; Code: string | null };
+  PostcardDesignEditor: { DesignID: number; Url: string };
+  PostcardDesigns: { Items: Array<{ DesignID: number; Name: string | null; SizeLabel: string | null; MailClasses: Array<"FirstClass" | "Standard">; ProofFront: string | null; IsUpload: boolean; UnfilledFields: Array<string> }> };
+  PostcardEstimate: { EstimateID: string; ExpiresAt: string; Recipients: Schemas["PostcardRecipients"]; EstimatedTotal: number; LineItems: Array<{ Name: string; Quantity: number | null; Price: number | null; LineTotal: number | null }>; Environment: "Sandbox" | "Production" };
+  PostcardOrder: { PostcardOrderNum: number; State: "Sending" | "Placed" | "Refused" | "InDoubt"; Reference: string; StartedAt: string; UserNum: number; ClinicNum: number; DesignID: number; MailClass: "FirstClass" | "Standard"; MailDate: string; Recipients: number; EstimatedTotal: number; Environment: "Sandbox" | "Production"; OrderID: number | null; BatchID: number | null; Message: string | null };
+  PostcardRecipients: { Recipients: number; OutsideUS: number; IncompleteAddress: number; SharedCard: number; Check?: Schemas["PostcardAddressCheck"] };
+  PostcardRecipientsRequest: { ClinicNum: number; PatNums: Array<number>; IsOneCardPerHousehold?: boolean };
+  PostcardVendorOrder: { OrderID: number; OrderDate: string | null; Status: string | null; DesignID: number | null; BatchID: number | null; Reference: string | null; IsCancelable: boolean };
+  PostcardVendorOrders: { Items: Array<Schemas["PostcardVendorOrder"]> };
+  PostcardsState: { IsConfigured: boolean; Environment: "Sandbox" | "Production"; IsAgreementOnFile: boolean; ReturnAddress: string | null; DefaultMailClass: "FirstClass" | "Standard"; OpenOrders: Array<Schemas["PostcardOrder"]> };
   PracticeFile: { Name: string; Size: number; ModifiedAt: string | null };
   PracticeFileList: { Items: Array<Schemas["PracticeFile"]> };
   PracticeFolder: "SheetImages" | "ClaimForms" | "EmailImages" | "Wiki" | "LetterTemplates" | "Forms";
@@ -1846,6 +1857,7 @@ export interface Operations {
   cancelNewInsPlanEdit: { Path: { PatPlanNum: number }; Body: { IsNewPlan?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   cancelNewPatient: { Path: { PatNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   cancelNewProcedure: { Path: { ProcNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  cancelPostcardOrder: { Body: { ClinicNum: number; OrderID: number }; Answer: Schemas["PostcardVendorOrder"] };
   cancelReportRun: { Path: { RunId: string }; Answer: undefined };
   cancelUnsavedAppointment: { Body: { PatNum: number; AptDateTime?: string | null }; Answer: undefined };
   cancelWorkflowRun: { Path: { RunNum: number }; Answer: Schemas["WorkflowRun"] };
@@ -1859,6 +1871,7 @@ export interface Operations {
   checkEmailRecipients: { Body: { Purpose: Schemas["EmailPurpose"]; Recipients: Array<{ PatNum: number; Address?: string | null }> }; Answer: Schemas["EmailRecipientCheck"] };
   checkHieExportFolder: { Body: Schemas["WorkflowHieExportFolderCheck"]; Answer: Schemas["WorkflowHieExportFolder"] };
   checkPostalAddress: { Body: { Address: string; Address2?: string; City?: string; State?: string; Zip?: string }; Answer: Schemas["PostalAddressCheck"] };
+  checkPostcardRecipients: { Body: (Schemas["PostcardRecipientsRequest"]) & ({ IsAskingVendor?: boolean }); Answer: Schemas["PostcardRecipients"] };
   classifyCommContact: { Path: { ContactNum: number }; Body: Schemas["CommClassifyRequest"]; Answer: Schemas["CommContact"] };
   cleanInvalidCharacters: { Body: { Columns: Array<Schemas["InvalidCharactersColumn"]>; Mode: "Scan" | "Fix"; MaxPreviews?: number }; Answer: Schemas["InvalidCharactersResult"] };
   cleanNotesWhiteSpace: { Body: { Columns: Array<Schemas["WhiteSpaceColumn"]>; Mode: "Check" | "Breakdown" | "Fix"; Verbose?: boolean }; Answer: Schemas["WhiteSpaceResult"] };
@@ -2174,6 +2187,7 @@ export interface Operations {
   dropDiscountPlanSub: { Path: { DiscountSubNum: number }; Body: { SaveNote?: boolean; ForInsurance?: boolean; SubNote?: string | null }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   dropImageIntoMount: { Path: { MountNum: number }; Body: { Document: Schemas["ImageSeen"]; MountItemNum?: number | null; InSlot?: Schemas["ImageSeen"] | null }; Answer: Schemas["MountImagesPlaced"] };
   ensureProgramLinks: { Body: { ProgNames?: Array<string> }; Answer: Schemas["ProgramLinksEnsured"] };
+  estimatePostcards: { Body: (Schemas["PostcardRecipientsRequest"]) & ({ DesignID: number; MailClass: "FirstClass" | "Standard"; MailDate: string }); Answer: Schemas["PostcardEstimate"] };
   fillSheet: { Body: Schemas["SheetFill"]; Answer: Schemas["SheetFilled"] };
   fillSheets: { Body: Schemas["SheetsFill"]; Answer: Schemas["SheetsFilled"] };
   finalizeClaimPaymentDates: { Path: { ClaimPaymentNum: number }; Body: { OnlyClaimNum?: number | null }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -2370,6 +2384,8 @@ export interface Operations {
   getPayorType: { Path: { PayorTypeNum: number }; Answer: Schemas["PayorType"] };
   getPerioChart: { Path: { PatNum: number }; Answer: Schemas["PerioChart"] };
   getPharmacyWhole: { Path: { PharmacyNum: number }; Answer: Schemas["PharmacyWhole"] };
+  getPostcardCheck: { Query: { CheckID: string }; Answer: Schemas["PostcardAddressCheck"] };
+  getPostcards: { Query: { ClinicNum: number }; Answer: Schemas["PostcardsState"] };
   getPracticeFile: { Query: { Folder: Schemas["PracticeFolder"]; Name: string; ClinicNum?: number; Attachment?: boolean }; Answer: Blob };
   getProcButtonQuick: { Path: { ProcButtonQuickNum: number }; Answer: Schemas["ProcButtonQuick"] };
   getProcButtonWhole: { Path: { ProcButtonNum: number }; Answer: Schemas["ProcButtonWhole"] };
@@ -2590,6 +2606,7 @@ export interface Operations {
   listPatPlanChanges: { Path: { PatPlanNum: number }; Query?: { DateFrom?: string; DateTo?: string; Offset?: number; Limit?: number }; Answer: Schemas["PatPlanChanges"] };
   listPatRestrictions: { Query?: { Offset?: number; Limit?: number; PatNum?: number; PatRestrictType?: Schemas["PatRestrict"] }; Answer: Schemas["PatRestrictionList"] };
   listPatientsForLabels: { Body: Schemas["PatientsForLabelsQuery"]; Answer: Schemas["PatientsForLabels"] };
+  listPatientsForMailing: { Query: { PatStatuses: Array<Schemas["PatientStatus"]>; BillingTypes?: Array<number>; PreferContactMethod?: Schemas["ContactMethod"]; AgeFrom?: number; AgeTo?: number; SeenSince?: string; NotSeenSince?: string; WithoutNextAppointment?: boolean; ClinicNums?: Array<number>; Offset?: number; Limit?: number }; Answer: Schemas["PatientsForMailing"] };
   listPatientsForStatus: { Query: { PatStatus: Schemas["PatientStatus"]; Since: string; Without: Array<"TreatmentPlanned" | "Completed" | "Appointments">; ClinicNums?: Array<number>; Offset?: number; Limit?: number }; Answer: Schemas["PatientsForStatus"] };
   listPayPeriods: { Query?: { Offset?: number; Limit?: number; Date?: string }; Answer: Schemas["PayPeriodList"] };
   listPayPlanTemplates: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; IsHidden?: boolean }; Answer: Schemas["PayPlanTemplateList"] };
@@ -2600,6 +2617,8 @@ export interface Operations {
   listPopups: { Query?: { Offset?: number; Limit?: number; PatNum?: number; IsArchived?: boolean; PopupNumArchive?: number; IncludeFamily?: boolean; ActiveOnly?: boolean }; Answer: Schemas["PopupList"] };
   listPortalPayments: { Query: { DateFrom: string; DateTo: string; PatNum?: number; ClinicNums?: Array<number>; Offset?: number; Limit?: number }; Answer: Schemas["PortalPaymentList"] };
   listPracticeFiles: { Query: { Folder: Schemas["PracticeFolder"] }; Answer: Schemas["PracticeFileList"] };
+  listPostcardDesigns: { Query: { ClinicNum: number }; Answer: Schemas["PostcardDesigns"] };
+  listPostcardOrders: { Query: { ClinicNum: number; IsAllClinics?: boolean }; Answer: Schemas["PostcardVendorOrders"] };
   listPreferences: { Query?: { Offset?: number; Limit?: number; PrefName?: string; PrefNames?: Array<string> }; Answer: Schemas["PrefList"] };
   listProcButtonQuicks: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["ProcButtonQuickList"] };
   listProcedures: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; ClinicNum?: number; PatNum?: number; AptNum?: number; PlannedAptNum?: number; ProcStatus?: Schemas["ProcStat"]; ProcStatuses?: Array<Schemas["ProcStat"]>; CodeNum?: number; ProvNum?: number; ProcDate?: string; ToothNum?: string; ProcDateFrom?: string; ProcDateTo?: string; DateTPFrom?: string; DateCompleteFrom?: string; DateCompleteTo?: string; Scheduled?: boolean; HasNote?: boolean; ProcNums?: Array<number>; ProcNumLabs?: Array<number>; ClinicNums?: Array<number>; AptNums?: Array<number> }; Answer: Schemas["ProcedureList"] };
@@ -2709,6 +2728,8 @@ export interface Operations {
   offsetOverchargedPayPlans: { Body: { Items: Array<Schemas["PayPlanItem"]> }; Answer: Schemas["PayPlansOffset"] };
   openErxPage: { Body: { PatNum: number; ClinicNum: number; Page: "Patient" | "RefillsErrors"; ProvNum?: number }; Answer: Schemas["ErxPageAddress"] };
   openPdmpReport: { Body: { QueryID: string }; Answer: Schemas["PdmpReport"] };
+  openPostcardDesign: { Body: { ClinicNum: number; DesignID?: number; Name?: string; Size?: "46" | "57" | "58" | "68" | "69" | "611" }; Answer: Schemas["PostcardDesignEditor"] };
+  orderPostcards: { Body: { EstimateID: string; Confirm?: Array<"order_in_doubt"> }; Answer: Schemas["PostcardOrder"] };
   placeMountImage: { Path: { MountNum: number }; Body: Schemas["MountImagePlace"]; Answer: Schemas["MountImagesPlaced"] };
   postSupplyCount: { Path: { SupplyCountNum: number }; Body: { Reason?: string }; Answer: Schemas["SupplyCountPosted"] };
   prepareDocumentImage: { Path: { DocNum: number }; Body: { Size?: { PixelWidth: number; PixelHeight: number }; Window?: { WindowingMin: number; WindowingMax: number }; Crop?: { CropX: number; CropY: number; CropW: number; CropH: number } }; Answer: Schemas["Document"] };
@@ -2781,6 +2802,7 @@ export interface Operations {
   resetCovCats: { Answer: undefined };
   resetProcButtons: { Body: { CodeSystem: "CDT" | "CDA" }; Answer: undefined };
   resizeAppointment: { Path: { AptNum: number }; Body: { Pattern: string }; Answer: Schemas["Appointment"] };
+  resolvePostcardOrder: { Body: { PostcardOrderNum: number; Outcome: "Look" | "SendAgain" | "NotPlaced" }; Answer: Schemas["PostcardOrder"] };
   resolveRecurringChargeInDoubt: { Path: { RecurringChargeNum: number }; Body: { Outcome: "Charged" | "NotCharged"; TransactionId?: string | null }; Answer: Schemas["WorkflowRecurringChargeAttempt"] };
   resolveWorkflowAlert: { Path: { AlertNum: number }; Body?: { Note?: string }; Answer: Schemas["WorkflowAlert"] };
   respondClearinghouseIntervention: { Path: { InterventionNum: number }; Body: { Response?: string; Done?: boolean; Dismiss?: boolean }; Answer: Schemas["ClearinghouseIntervention"] };
@@ -3146,6 +3168,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   cancelNewInsPlanEdit: ["POST", "/patplans/{PatPlanNum}/CancelNew"],
   cancelNewPatient: ["POST", "/patients/{PatNum}/CancelNew"],
   cancelNewProcedure: ["POST", "/procedurelogs/{ProcNum}/CancelNew"],
+  cancelPostcardOrder: ["POST", "/postcards/OrderCancel"],
   cancelReportRun: ["POST", "/reportruns/{RunId}/Cancel"],
   cancelUnsavedAppointment: ["POST", "/appointments/CancelUnsaved"],
   cancelWorkflowRun: ["POST", "/workflow/runs/{RunNum}/Cancel"],
@@ -3159,6 +3182,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   checkEmailRecipients: ["POST", "/emailmessages/CheckRecipients"],
   checkHieExportFolder: ["POST", "/workflow/hieexport/CheckFolder"],
   checkPostalAddress: ["POST", "/programs/AddressCheck"],
+  checkPostcardRecipients: ["POST", "/postcards/Recipients"],
   classifyCommContact: ["POST", "/comm/contacts/{ContactNum}/Classify"],
   cleanInvalidCharacters: ["POST", "/databasemaintenances/InvalidCharacters"],
   cleanNotesWhiteSpace: ["POST", "/databasemaintenances/NotesWhiteSpace"],
@@ -3474,6 +3498,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   dropDiscountPlanSub: ["POST", "/discountplansubs/{DiscountSubNum}/Drop"],
   dropImageIntoMount: ["POST", "/mounts/{MountNum}/Drop"],
   ensureProgramLinks: ["POST", "/programs/Ensure"],
+  estimatePostcards: ["POST", "/postcards/Estimate"],
   fillSheet: ["POST", "/sheets/Fill"],
   fillSheets: ["POST", "/sheets/FillMany"],
   finalizeClaimPaymentDates: ["POST", "/claimpayments/{ClaimPaymentNum}/FinalizeDates"],
@@ -3670,6 +3695,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getPayorType: ["GET", "/payortypes/{PayorTypeNum}"],
   getPerioChart: ["GET", "/patients/{PatNum}/PerioChart"],
   getPharmacyWhole: ["GET", "/pharmacies/{PharmacyNum}/Whole"],
+  getPostcardCheck: ["GET", "/postcards/RecipientCheck"],
+  getPostcards: ["GET", "/postcards"],
   getPracticeFile: ["GET", "/practicefiles/File"],
   getProcButtonQuick: ["GET", "/procbuttonquicks/{ProcButtonQuickNum}"],
   getProcButtonWhole: ["GET", "/procbuttons/{ProcButtonNum}/Whole"],
@@ -3890,6 +3917,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listPatPlanChanges: ["GET", "/patplans/{PatPlanNum}/Changes"],
   listPatRestrictions: ["GET", "/patrestrictions"],
   listPatientsForLabels: ["POST", "/patients/ForLabels"],
+  listPatientsForMailing: ["GET", "/patients/ForMailing"],
   listPatientsForStatus: ["GET", "/patients/ForStatus"],
   listPayPeriods: ["GET", "/payperiods"],
   listPayPlanTemplates: ["GET", "/payplantemplates"],
@@ -3900,6 +3928,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listPopups: ["GET", "/popups"],
   listPortalPayments: ["GET", "/cardtransactions/Portal"],
   listPracticeFiles: ["GET", "/practicefiles"],
+  listPostcardDesigns: ["GET", "/postcards/Designs"],
+  listPostcardOrders: ["GET", "/postcards/Orders"],
   listPreferences: ["GET", "/preferences"],
   listProcButtonQuicks: ["GET", "/procbuttonquicks"],
   listProcedures: ["GET", "/procedurelogs"],
@@ -4009,6 +4039,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   offsetOverchargedPayPlans: ["POST", "/payplans/OffsetOvercharged"],
   openErxPage: ["POST", "/rxpats/ErxPage"],
   openPdmpReport: ["POST", "/rxpats/PdmpReportOpen"],
+  openPostcardDesign: ["POST", "/postcards/DesignEditor"],
+  orderPostcards: ["POST", "/postcards/Orders"],
   placeMountImage: ["POST", "/mounts/{MountNum}/Place"],
   postSupplyCount: ["POST", "/supplycounts/{SupplyCountNum}/Post"],
   prepareDocumentImage: ["POST", "/documents/{DocNum}/Prepare"],
@@ -4081,6 +4113,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   resetCovCats: ["POST", "/covcats/Reset"],
   resetProcButtons: ["POST", "/procbuttons/Reset"],
   resizeAppointment: ["POST", "/appointments/{AptNum}/Resize"],
+  resolvePostcardOrder: ["POST", "/postcards/OrderResolve"],
   resolveRecurringChargeInDoubt: ["POST", "/workflow/billingcharges/recurringcharges/{RecurringChargeNum}/Resolve"],
   resolveWorkflowAlert: ["POST", "/workflow/alerts/{AlertNum}/Resolve"],
   respondClearinghouseIntervention: ["POST", "/clearinghouse/interventions/{InterventionNum}/Respond"],
