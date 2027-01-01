@@ -5,6 +5,7 @@ import { useNow } from "../../../app/clock";
 import { defsOf } from "../../../app/lists";
 import { useOpenPanel } from "../../../app/panels";
 import { lettersOf, usePatient } from "../../../app/patient";
+import { Button } from "../../../ui/Button";
 import { type Day, timeText } from "../../../ui/dates";
 import { Face, Mark } from "../../../ui/Mark";
 import { dollars } from "../../../ui/money";
@@ -44,6 +45,9 @@ export function DaySide({
     period.Employees ?? nobody,
     (row) => lists.Employees.find((one) => one.EmployeeNum === row.EmployeeNum)?.FName ?? "",
   );
+  const openPanel = useOpenPanel();
+  const [clinic, ...others] = new Set(view.operatories.map((one) => one.ClinicNum));
+  const ClinicNum = others.length === 0 ? clinic : undefined;
   return (
     <>
       <WaitingRoom day={day} rows={waitingOf(period.WaitingRoom ?? nobody, view, lists)} view={view} lists={lists} />
@@ -76,8 +80,20 @@ export function DaySide({
           />
         )}
       </Part>
-      {(providers.length > 0 || employees.length > 0) && (
-        <Part title="Working this day">
+      <Part
+        title="Working this day"
+        aside={
+          <Button
+            kind="link"
+            onPress={() => void openPanel("provider-hours", { day, ...(ClinicNum && { ClinicNum }) })}
+          >
+            Hours
+          </Button>
+        }
+      >
+        {providers.length === 0 && employees.length === 0 ? (
+          <p className={styles.quiet}>Nobody works this day.</p>
+        ) : (
           <dl>
             {[...providers, ...employees].map((one) => (
               <Pair key={`${one.names.join()} ${one.key}`} name={one.names.join(", ")} note={one.note}>
@@ -85,8 +101,8 @@ export function DaySide({
               </Pair>
             ))}
           </dl>
-        </Part>
-      )}
+        )}
+      </Part>
     </>
   );
 }
@@ -126,12 +142,12 @@ function WaitingRoom({ day, rows, view, lists }: { day: Day; rows: readonly Wait
   );
 }
 
-function Part({ title, aside, children }: { title: string; aside?: string | undefined; children: ReactNode }) {
+function Part({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
     <section className={styles.part} aria-label={title}>
       <header>
         <h2>{title}</h2>
-        {aside && <span>{aside}</span>}
+        {typeof aside === "string" ? <span>{aside}</span> : aside}
       </header>
       {children}
     </section>
