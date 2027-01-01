@@ -707,7 +707,7 @@ app's search uses this table, so an old name leads to the new place. Click a lin
 | File Monitor | Gone: the browser opens no image folder; the server does | (none) |
 | Update | Help > About shows the version; the server updates the web app | `/about` |
 | About | Help > About | `/about` |
-| Dictations | Chart > ... > Dictations... | (panel) |
+| Dictations | Header > Dictations; on a phone in the person's menu | (panel) |
 
 </details>
 

@@ -573,7 +573,7 @@ Chart: context menu	Insert Auto Note...	progress-notes	Auto Note button of the n
 Chart: context menu	Open Group Note...	progress-notes	Group Note button of the note field
 Chart: context menu	Scheduling...	appointment	Right-click or ... menu of a planned appointment > Scheduling
 Chart: context menu	Visit Summary...	visit-summary	Chart > ... > Visit Summary...
-Main toolbar	Dictations	dictation	Chart > ... > Dictations...	FormOpenDentalDictation.cs
+Main toolbar	Dictations	dictation	Header > Dictations; on a phone in the person's menu	FormOpenDentalDictation.cs
 Chart: context menu	Record Visit...	dictation	Button Record Visit beside Dictate
 Chart: context menu	Add/Edit Layouts	chart	Left out: the Chart has one arrangement; Layout in its ... menu says so
 Imaging: toolbar	Fit 1	viewer	Button Fit 1 in the viewer

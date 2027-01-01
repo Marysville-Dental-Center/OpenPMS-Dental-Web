@@ -10,12 +10,12 @@ import { draftOf, draftProblem } from "./draft";
 import type { Job } from "./jobs";
 import { useDictationCan } from "./settings";
 
-const ofJobs = { old: { types: ["speech.job.*"] } };
+const ofJobs = { types: ["speech.job.*"] };
 /** The stream says when something changes. Should it be silent, it is looked at so often. */
 const lookAgain = 20_000;
 
 export function useJob(JobNum: number) {
-  const read = useApi("getSpeechJob", { Path: { JobNum } }, ofJobs);
+  const read = useApi("getSpeechJob", { Path: { JobNum } }, { old: ofJobs });
   const job = read.data?.data;
   const { refetch } = read;
   const isWaiting = job?.State === "Waiting" || job?.State === "Transcribing";
@@ -30,7 +30,7 @@ export function useJob(JobNum: number) {
 export const useTranscriber = (isOn = true) =>
   useApi("getSpeechTranscriber", {}, { isOn, old: { types: ["speech.transcriber.changed"] } }).data?.data;
 
-export const useOpenJobs = () => useApi("listSpeechJobs", { Query: { Limit: 200 } }, ofJobs);
+export const useOpenJobs = () => useApi("listSpeechJobs", { Query: { Limit: 200 } }, { old: ofJobs });
 
 type Kind = Schemas["SpeechDraftKind"];
 export interface Drafting {

@@ -6,6 +6,7 @@ import { Face } from "../ui/Mark";
 import { Menu, MenuButton, type MenuEntries } from "../ui/Menu";
 import { panelParts } from "./built";
 import { useClinicOnPhone } from "./clinicHere";
+import { useDictationsOnPhone } from "./Dictations";
 import { type Density, setDensity, useDensity } from "./density";
 import { useSidePanel } from "./panel";
 import { useOpenPanel } from "./panels";
@@ -82,6 +83,7 @@ export function PersonMenu({ onHelp }: { onHelp: () => void }) {
   const clinic = useClinicOnPhone();
   const entries: MenuEntries = [
     ...(clinic.entry ? [clinic.entry, "line" as const] : []),
+    ...useDictationsOnPhone(),
     { text: "Clock In, Clock Out", icon: "clock", onSelect: clock },
     { text: "Manage", icon: "manage", onSelect: go("/manage") },
     "line",

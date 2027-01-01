@@ -15,7 +15,7 @@ Somebody speaks a note instead of typing it, or records a visit, and reads what 
 | The text | As Dictated, Summary or Filled Template. What wasn't found in what was said is marked and listed. It can be corrected, and goes in with **Add to Note** | `Words.tsx`, `draft.ts` |
 | Record Visit | The patient's answer, once for each text of the practice. Then the announcement to read aloud, and "Did everyone agree?" | `VisitPanel.tsx`, `Consent.tsx` |
 | Review Visit Note | The sections of the draft, each with its tick or left out. A click on a sentence shows the words that it rests on. **Add to Note** comes when none is open | `VisitReview.tsx` |
-| Dictations | What waits: one's own, and those of the providers for whom one may review. Open, Retry, Throw Away. It opens from the Chart, `...` > **Dictations...**; the button of the Windows app's toolbar with the number of those that wait isn't in the header yet | `Waiting.tsx` |
+| Dictations | What waits: one's own, and those of the providers for whom one may review. Open, Retry, Throw Away. It opens from the header, **Dictations (3)**, with the number of one's own that are written out or couldn't be; on a phone that is in the person's menu. And from the Chart, `...` > **Dictations...** | `Waiting.tsx` |
 | Recording visits, for Medical | The patient's last answer, when and who asked, and **Record a New Answer** | `ConsentLine` in `Consent.tsx` |
 
 ## The recording

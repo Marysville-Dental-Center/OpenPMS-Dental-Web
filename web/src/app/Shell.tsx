@@ -15,6 +15,7 @@ import { Bell } from "./Bell";
 import { overParts } from "./built";
 import { ClinicMenu } from "./clinicHere";
 import { useCounts } from "./counts";
+import { Dictations } from "./Dictations";
 import { takeChange, takePosition } from "./data";
 import { NewMenu, PersonMenu } from "./HeaderMenus";
 import { tellHearers } from "./hear";
@@ -295,6 +296,7 @@ export function Shell() {
         <NewMenu isNarrow={isNarrow} />
         <div className={styles.side}>
           <ClinicMenu />
+          <Dictations />
           <Bell />
           <Link
             to="/setup"

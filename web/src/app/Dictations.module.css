@@ -1,0 +1,34 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* As the bell beside it */
+.short {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--header-text);
+  cursor: pointer;
+}
+
+.short:hover {
+  background: var(--header-field);
+  color: var(--header-text-strong);
+}
+
+.count {
+  position: absolute;
+  top: -0.125rem;
+  left: 50%;
+  min-width: 1.125rem;
+  padding: 0 0.25rem;
+  border-radius: var(--corner-round);
+  background: var(--header-chosen);
+  color: var(--text-on-header-chosen);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  line-height: 1.125rem;
+}
