@@ -652,11 +652,13 @@ async function zeroes({ lists, scheds }: Pick<Common, "lists" | "scheds">, today
   const codes = lists.ProcedureCodes.filter(({ ProcCat }) => shown.has(ProcCat ?? 0)).map(({ CodeNum }) => CodeNum);
   const used = new Set(lists.Providers.filter(({ IsHidden }) => !IsHidden).map(({ FeeSched }) => FeeSched));
   const own = scheds.filter(({ FeeSchedNum }) => used.has(FeeSchedNum));
+  const isTwin = (one: FeeSched) => own.filter((other) => schedName(other) === schedName(one)).length > 1;
+  const nameOf = (one: FeeSched) => `${schedName(one)}${isTwin(one) ? ` (#${one.FeeSchedNum})` : ""}`;
   try {
     const counts = await Promise.all(
       own.map(async (one) => {
         const { data } = await readAll({ FeeSched: one.FeeSchedNum, EffectiveOn: today }, undefined, false);
-        return `${countWithoutFee(codes, data, today).toLocaleString("en-US")} in ${schedName(one)}`;
+        return `${countWithoutFee(codes, data, today).toLocaleString("en-US")} in ${nameOf(one)}`;
       }),
     );
     return `${rule} Codes without a fee in the providers' fee schedules: ${counts.join(", ") || "no provider has a schedule"}. In those of insurance plans and patients there can be others.`;

@@ -197,7 +197,11 @@ export function ProcedureLock() {
     const saved = await save({ Body: { DateFrom: from.day, DateTo: to.day } });
     setEnding(
       saved.ok
-        ? { kind: "done", text: `${counted(saved.data.Locked, "procedure")} locked.` }
+        ? {
+            kind: "done",
+            // The server counts those that were locked before too.
+            text: `Locked now on these days: ${counted(saved.data.Locked, "procedure or group note", "procedures and group notes")}, with those that were locked before.`,
+          }
         : endingOf(
             saved.error,
             "Look at a procedure of these days in the Chart. To lock the same days once more, which does no harm, open this page again.",

@@ -197,6 +197,18 @@ test("a check whose break down is another area's is checked where it is fixed", 
   expect(modes("claims")).toEqual(["Check"]);
 });
 
+test("what was found for one patient isn't shown for another", async () => {
+  open("/tools/maintenance?patient=912", { has });
+  await mark("ClaimDeleteWithNoClaimProcs");
+  press("Check");
+  const found = /^ClaimDeleteWithNoClaimProcs: \d+ found/;
+  await screen.findByText(found);
+  press("All patients");
+  await waitFor(() => expect(screen.queryByText(found)).toBeNull());
+  press("Fix");
+  within(await screen.findByRole("dialog")).getByText(/isn't known, as not all of it was checked just before/);
+});
+
 test("before a fix it says what nobody would expect of it", async () => {
   open("/tools/maintenance", { has });
   await screen.findByRole("grid");

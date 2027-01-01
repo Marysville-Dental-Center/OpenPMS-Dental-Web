@@ -98,7 +98,9 @@ test("the lock: more than 7 days need another permission, and the order of the d
     ProcDateTo: "2026-12-30",
   });
   await answer("Lock");
-  await screen.findByText("23 procedures locked.");
+  await screen.findByText(
+    "Locked now on these days: 23 procedures and group notes, with those that were locked before.",
+  );
   expect(of("POST /procedurelogs/Lock")[0]?.body).toEqual({ DateFrom: "2026-12-28", DateTo: "2026-12-30" });
 });
 

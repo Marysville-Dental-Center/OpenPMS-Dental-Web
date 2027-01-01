@@ -118,7 +118,8 @@ export function usePreferences(right: Permission = "Setup", within?: string) {
   const plansThere = async (): Promise<string> => {
     try {
       const { data } = await read("listInsPlansShown", { Query: { WithHidden: true, Limit: 0 } });
-      return `There are ${data.Count.toLocaleString("en-US")}, with the hidden ones.`;
+      // That list leaves out a plan whose carrier is missing, and the change doesn't.
+      return `The list of insurance plans has ${data.Count.toLocaleString("en-US")}, with the hidden ones. A plan whose carrier is missing isn't in it, and is changed too.`;
     } catch {
       return "How many there are can't be told before.";
     }
