@@ -12,6 +12,9 @@ use rustls::{
 };
 use std::{env, error::Error, net::SocketAddr, path::PathBuf, sync::Arc};
 
+/// Where Ubuntu and Debian put Liberation and Carlito.
+const FONTS: &str = "/usr/share/fonts/truetype/liberation:/usr/share/fonts/truetype/crosextra";
+
 type Fault = Box<dyn Error + Send + Sync>;
 
 pub struct Settings {
@@ -21,6 +24,8 @@ pub struct Settings {
     pub https: Option<Arc<Certificate>>,
     pub ways: Ways,
     pub scans: Sizes,
+    /// The folders with the fonts for papers.
+    pub fonts: Vec<PathBuf>,
     /// The print system of this computer.
     pub print_system: SocketAddr,
     /// The file with the pairings of helpers. Without it none can come in.
@@ -70,6 +75,7 @@ impl Settings {
             https,
             ways,
             scans: scans(given("OPENPMS_WEB_SCAN_MB"), given("OPENPMS_WEB_SCANS_MB"))?,
+            fonts: env::split_paths(&given("OPENPMS_WEB_FONTS").unwrap_or_else(|| FONTS.into())).collect(),
             print_system: print_system(given("OPENPMS_WEB_PRINT_SYSTEM"))?,
             names,
             api: needed("OPENPMS_API_ADDRESS")?,

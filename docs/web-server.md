@@ -243,6 +243,40 @@ What may stand for an exposure without an image is written into the audit trail 
 Helpers themselves come to `/helper/...`, only with HTTPS. What they sign belongs to the certificate that their connection was made to, so a renewed certificate needs
 no restart and no new pairing.
 
+## Papers
+
+What is printed, as a PDF for the page's viewer. The API says what stands on a paper, asked with the signed-in person's token, so it decides who sees it. [`crates/paper`](../crates/paper) draws it at
+the places of the Windows app's print. Nothing is kept on the server.
+
+| Request | With | Made from |
+|---|---|---|
+| `GET /app/papers/Claims?ClaimNum=71&ClaimNum=72` | 1 to 100 claims, one after the other in one PDF | `fillClaimForms`: each claim's own form, else the one of its plan |
+| `GET /app/papers/Statements/{StatementNum}` | `Fresh`, `IncludePatientLastName`, `ExcludeTransfers`, each `true` or `false` | `getStatementPdf`. The API draws it, or has the one that was filed |
+| `GET /app/papers/Deposits/{DepositNum}` | | `getDepositWhole`, on the practice's first layout for deposit slips (by description), else on the one that comes with the program |
+| `GET /app/papers/PerioExams/{PerioExamNum}` | `Previous` and `PreviousProbing`, as the two switches of the chart; `true` if nothing is said | `getPerioChart`, with the practice's limits and colors |
+| `POST /app/papers/Sheets` | The body of `fillSheet`, as it is: the layout, and what it is about. It is a POST because such a body can have a text of somebody's, which doesn't belong in an address. It changes nothing | `fillSheet`: labels, letters, consents, routing slips, prescriptions, and the paper of a treatment plan where the API's version has it (an older one says 422 `not_filled_here`) |
+
+- **`ETag`** stands for what is on the paper. With `If-None-Match` a `GET` is answered 304 while nothing has changed; the API is asked each time. `Cache-Control: no-store`: the browser keeps nothing on a disk.
+- **A paper is whole or there is none.** What can't be drawn yet is refused, with words for the person: 422 `paper_picture` (a picture, a tooth chart, a table of chosen procedures, a signature that only the pad's own software reads), `paper_font` (a font or a
+  letter that the server lacks), `paper_layout`; 422 `claim_not_filled` with `ClaimNum` and `Reason` (`not_found`, `patient_gone`, `no_claim_form`). 503 `no_fonts`: the server has none.
+- **The audit trail.** The web server can't know whether somebody prints what the viewer shows. So the page tells the API when **Print** is pressed, and only then, once for each print:
+
+| Paper | The page calls |
+|---|---|
+| A claim | `logPrinting` with `Kind` `Claim`, or `MultipleClaims` once for each claim of several; from Edit Claim also `logClaimFormOutput`: `Previewed` when it is shown, `PrintedFromPreview` when it is printed |
+| A statement | `logPrinting` with `Kind` `Statement` |
+| A deposit slip | `logPrinting` with `Kind` `Sheet`, `Date`, `SheetDefNum` of the practice's layout or `Name` `Deposit Slip` |
+| A perio exam | `logPrinting` with `Kind` `PerioChart` and `PerioExamNum` |
+| A treatment plan | `logPrinting` with `Kind` `TreatPlan` and `TreatPlanNum` |
+| Another sheet | `logPrinting` with `Kind` `Sheet`, `Date`, `SheetDefNum` or `Name`, and `PatNum` if it is a patient's |
+
+- **The tooth chart of a treatment plan** isn't drawn yet. The page sends `ShowToothChart` false and says that the paper has none.
+
+**Not built yet:** the graphical perio chart, a blank claim form.
+
+**One knowing difference from the Windows app's print:** a margin above the enamel (+2) isn't counted among the teeth with a large margin. The Windows app counts the number as it is
+stored, 102, in the line below the chart, though it doesn't show it in red. Here both follow what is shown, as on the page's chart.
+
 ## Scanners and printers in the network
 
 **Decided on 2026-12-31. Scanning and printing are built, without the list of scanners and printers:** until that comes ([G10](parity.md)) both lists are empty. Only the test of an address asks
@@ -370,6 +404,7 @@ Everything is given in the environment. There is no settings file yet.
 | `OPENPMS_DIRECTORY_AUTHORITY` | File (PEM) of the authority that the directory's certificate comes from |
 | `OPENPMS_KERBEROS_REALM` | For the Windows account without typing: the domain as Kerberos writes it, `EXAMPLE.COM`. `KRB5_KTNAME` names the key table with the key of `HTTP/<first of OPENPMS_WEB_NAMES>`. Only in a program built with `--features kerberos` |
 | `OPENPMS_WEB_HELPERS` | Only in a program built with the feature `helper`: the file with the pairings of helpers, which the server writes. Without it no helper can come in. Needs HTTPS |
+| `OPENPMS_WEB_FONTS` | The folders with the fonts for papers, with `:` between them. If nothing is said, those of Ubuntu's packages `fonts-liberation` and `fonts-crosextra-carlito`. A practice's own fonts go into a folder that is added here |
 | `OPENPMS_WEB_PRINT_SYSTEM` | The print system (CUPS) of this computer, `127.0.0.1:631` if nothing is said |
 | `OPENPMS_WEB_SCAN_MB`, `OPENPMS_WEB_SCANS_MB` | How much one scan and all scans may hold in memory; 128 and 512 if nothing is said |
 

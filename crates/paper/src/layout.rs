@@ -17,6 +17,8 @@ const MOST_FIELDS: usize = 2_000;
 const MOST_ROWS: usize = 50_000;
 /// The most bytes of all texts of a layout.
 const MOST_TEXT: usize = 2_000_000;
+/// The most points of all drawings of a layout.
+const MOST_POINTS: usize = 200_000;
 /// The most pages of one paper. A year's statement has some ten.
 pub(crate) const MOST_PAGES: usize = 500;
 
@@ -108,6 +110,10 @@ pub struct Row {
     pub cells: Vec<String>,
     /// All cells are bold.
     pub bold: bool,
+    /// The color of its text. Black if nothing is said.
+    pub color: Option<Color>,
+    /// The line below it is black, as below a sum.
+    pub black_below: bool,
 }
 
 /// A table that is as long as its rows need.
@@ -119,7 +125,10 @@ pub struct Grid {
     pub columns: Vec<Column>,
     /// The rows.
     pub rows: Vec<Row>,
-    /// Without rows it takes no room, and what is below moves up. The Windows app does this for the payment plans of a statement.
+    /// A line of bold text over its first row, in the middle of the field.
+    pub title: Option<String>,
+    /// Without rows it takes no room, and what is below moves up. The Windows app does this for the payment plans of a statement and the benefits of a
+    /// treatment plan.
     pub may_vanish: bool,
 }
 
@@ -143,6 +152,15 @@ pub enum Content {
     Rectangle(Color),
     /// A table.
     Grid(Grid),
+    /// The two lines of a check box that is ticked.
+    Cross,
+    /// Lines that somebody has drawn, each from point to point.
+    Strokes {
+        /// The points, from the field's upper left corner.
+        strokes: Vec<Vec<(f64, f64)>>,
+        /// How thick the lines are.
+        thickness: f64,
+    },
 }
 
 /// One field of a layout.
@@ -185,7 +203,7 @@ impl Layout {
         if self.fields.len() > MOST_FIELDS {
             return wrong("it has too many fields");
         }
-        let (mut rows, mut text) = (0, 0);
+        let (mut rows, mut text, mut points) = (0, 0, 0);
         for field in &self.fields {
             if ![field.x, field.y, field.width, field.height].iter().all(|n| (-FARTHEST..=FARTHEST).contains(n)) {
                 return wrong("the place or size of a field");
@@ -199,8 +217,19 @@ impl Layout {
                     rows += grid.rows.len();
                     text += grid.rows.iter().flat_map(|row| &row.cells).map(String::len).sum::<usize>();
                 }
-                Content::Line(_) | Content::Rectangle(_) => {}
+                Content::Strokes { strokes, thickness } => {
+                    points += strokes.iter().map(Vec::len).sum::<usize>();
+                    let most = f64::from(FARTHEST);
+                    let is_near = |n: &f64| n.abs() <= most;
+                    if !strokes.iter().flatten().all(|(x, y)| is_near(x) && is_near(y)) || !(0.0..=100.0).contains(thickness) {
+                        return wrong("a drawing");
+                    }
+                }
+                Content::Line(_) | Content::Rectangle(_) | Content::Cross => {}
             }
+        }
+        if points > MOST_POINTS {
+            return wrong("a drawing has too many points");
         }
         if rows > MOST_ROWS || text > MOST_TEXT {
             return wrong("it has too much text");
@@ -215,7 +244,7 @@ impl Layout {
             match &field.content {
                 Content::Text { font, .. } => fonts.push(font.clone()),
                 Content::Grid(grid) => fonts.extend(crate::grid::fonts(grid)),
-                Content::Line(_) | Content::Rectangle(_) => {}
+                Content::Line(_) | Content::Rectangle(_) | Content::Cross | Content::Strokes { .. } => {}
             }
         }
         fonts

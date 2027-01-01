@@ -23,6 +23,8 @@ use std::{cmp::Ordering, collections::HashSet};
 const PRINT_LARGER: f64 = 1.04;
 /// The reverse, when `MeasureStringH` counts what fits on a page.
 const PRINT_ROOM: f64 = 0.96;
+/// How thick the lines of a ticked check box are (`DrawFieldCheckBox`).
+const CROSS: f64 = 1.6;
 /// More rounds than any text has pages. Only a font as high as a page would need more.
 const ROUNDS: usize = 1000;
 
@@ -55,9 +57,9 @@ pub fn pages(layout: &Layout, fonts: &Fonts) -> Result<Vec<Page>, PaperError> {
 /// What is drawn first lies lowest: lines, then grids, then text, each from top to bottom.
 fn layers(a: &Field, b: &Field) -> Ordering {
     let layer = |field: &Field| match field.content {
-        Content::Line(_) | Content::Rectangle(_) => 0,
+        Content::Line(_) | Content::Rectangle(_) | Content::Strokes { .. } => 0,
         Content::Grid(_) => 1,
-        Content::Text { .. } => 2,
+        Content::Text { .. } | Content::Cross => 2,
     };
     layer(a).cmp(&layer(b)).then(a.y.cmp(&b.y))
 }
@@ -78,7 +80,7 @@ impl Sheet<'_> {
     }
 
     fn spot(&self, field: &Field) -> grid::Spot {
-        grid::Spot { x: field.x, y: field.y, page_height: self.layout.height, margins: self.margins() }
+        grid::Spot { x: field.x, y: field.y, width: field.width, page_height: self.layout.height, margins: self.margins() }
     }
 
     /// The first part of `SheetUtil.CalculateHeights`.
@@ -93,7 +95,7 @@ impl Sheet<'_> {
             let (needed, may_vanish) = match &field.content {
                 Content::Text { .. } => (self.text_height(at, None)?, false),
                 Content::Grid(grid) => (grid::height(grid, self.spot(field), self.fonts)?, grid.may_vanish),
-                Content::Line(_) | Content::Rectangle(_) => continue,
+                Content::Line(_) | Content::Rectangle(_) | Content::Cross | Content::Strokes { .. } => continue,
             };
             // What is below makes room for the field as it is printed, but the field keeps the height that was measured.
             let printed = (f64::from(needed) * PRINT_LARGER).ceil() as i32;
@@ -319,6 +321,18 @@ impl Sheet<'_> {
             }
             Content::Line(color) => marks.push(grid::line((field.x, y), (field.x + field.width, y + field.height), *color)),
             Content::Rectangle(color) => marks.extend(grid::outline(field.x, y, field.width, field.height, *color)),
+            Content::Cross => {
+                let (left, top, right, below) = (field.x, y, field.x + field.width, y + field.height);
+                for (from, to) in [((left, top), (right, below)), ((right, top), (left, below))] {
+                    let place = |(x, y): (i32, i32)| (f64::from(x), f64::from(y));
+                    marks.push(Mark::Line { from: place(from), to: place(to), thickness: CROSS, color: Color::BLACK });
+                }
+            }
+            Content::Strokes { strokes, thickness } => {
+                let place = |(dx, dy): (f64, f64)| (f64::from(field.x) + dx, f64::from(y) + dy);
+                let lines = strokes.iter().flat_map(|stroke| stroke.windows(2));
+                marks.extend(lines.map(|two| Mark::Line { from: place(two[0]), to: place(two[1]), thickness: *thickness, color: Color::BLACK }));
+            }
             Content::Grid(grid) => grid::draw(grid, rows, self.spot(field), above, self.fonts, marks)?,
         }
         Ok(())

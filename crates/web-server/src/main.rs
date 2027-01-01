@@ -25,6 +25,7 @@ mod log;
 mod operations;
 mod own;
 mod page;
+mod papers;
 mod pass_on;
 mod pictures;
 mod prints;
@@ -64,10 +65,11 @@ struct App {
     pictures: pictures::Places,
     scans: Arc<scans::Scans>,
     prints: prints::Prints,
+    papers: papers::Desk,
 }
 
 impl App {
-    fn new(api: Api, names: Vec<String>, ways: Ways, is_https: bool, scans: scans::Scans, prints: prints::Prints) -> Arc<Self> {
+    fn new(api: Api, names: Vec<String>, ways: Ways, is_https: bool, scans: scans::Scans, prints: prints::Prints, papers: papers::Desk) -> Arc<Self> {
         Arc::new(Self {
             api,
             sessions: Arc::default(),
@@ -78,6 +80,7 @@ impl App {
             pictures: pictures::Places::new(),
             scans: Arc::new(scans),
             prints,
+            papers,
         })
     }
 }
@@ -90,6 +93,7 @@ fn routes(app: &Arc<App>, more: Router) -> Router {
         .merge(pictures::routes())
         .merge(scans::routes())
         .merge(prints::routes())
+        .merge(papers::routes())
         .route("/api/{*path}", any(pass_on::pass_on))
         .fallback_service(get(page::serve))
         .with_state(Arc::clone(app))
@@ -104,7 +108,7 @@ async fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
     // The list of scanners and printers comes with a preference of the API (docs/parity.md, G10). Until then there are none.
     let scans = scans::Scans::new(Vec::new(), settings.scans, scanning::Limits::default());
     let prints = prints::Prints::new(Vec::new(), prints::PrintSystem::new(settings.print_system));
-    let app = App::new(api, settings.names, settings.ways, settings.https.is_some(), scans, prints);
+    let app = App::new(api, settings.names, settings.ways, settings.https.is_some(), scans, prints, papers::Desk::new(&settings.fonts));
     let listener = TcpListener::bind(settings.listen).await?;
     println!("Listening on {}://{}", if app.is_https { "https" } else { "http" }, listener.local_addr()?);
     if cfg!(feature = "trial") {

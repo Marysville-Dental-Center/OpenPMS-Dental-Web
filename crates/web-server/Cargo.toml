@@ -32,6 +32,7 @@ hyper-util = { version = "0.1.23", features = ["client-legacy", "http1", "http2"
 ipp = { version = "8.0.0", default-features = false }
 rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
 helper-protocol = { path = "../helper-protocol" }
+paper = { path = "../paper" }
 pixels = { path = "../pixels" }
 ring = "0.17.14"
 scanning = { path = "../scanning" }

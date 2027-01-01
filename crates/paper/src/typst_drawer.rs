@@ -185,6 +185,17 @@ fn add_mark(out: &mut String, mark: &Mark) {
                 paint(*color)
             ),
         ),
+        Mark::Dot(area, color) => add(
+            out,
+            format_args!(
+                "#place(top + left, dx: {}, dy: {}, ellipse(width: {}, height: {}, stroke: none, fill: {}))\n",
+                points(area.x),
+                points(area.y),
+                points(area.width),
+                points(area.height),
+                paint(*color)
+            ),
+        ),
     }
 }
 

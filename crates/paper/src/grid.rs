@@ -45,6 +45,8 @@ pub(crate) struct Place {
 pub(crate) struct Spot {
     pub(crate) x: i32,
     pub(crate) y: i32,
+    /// Of the field. The table itself is as wide as its columns.
+    pub(crate) width: i32,
     pub(crate) page_height: i32,
     pub(crate) margins: Margins,
 }
@@ -69,7 +71,7 @@ pub(crate) fn fonts(grid: &Grid) -> Vec<Font> {
     if !grid.rows.is_empty() {
         fonts.push(header_font());
     }
-    if grid.rows.iter().any(|row| row.title.is_some()) {
+    if grid.title.is_some() || grid.rows.iter().any(|row| row.title.is_some()) {
         fonts.push(title_font());
     }
     fonts.dedup();
@@ -102,7 +104,7 @@ pub(crate) fn places(grid: &Grid, spot: Spot, fonts: &Fonts) -> Result<(Vec<Plac
         page_end += printable;
     }
     for (at, row) in grid.rows.iter().enumerate() {
-        let title = if row.title.is_some() { TITLE } else { 0 };
+        let title = if row.title.is_some() || at == 0 && grid.title.is_some() { TITLE } else { 0 };
         let mut header = at == 0;
         if at > 0 && row.title.is_some() {
             y += GAP;
@@ -137,7 +139,10 @@ pub(crate) fn draw(grid: &Grid, places: &[Place], spot: Spot, above: i32, fonts:
             continue;
         }
         let mut y = place.y - above;
-        if let Some(title) = &row.title {
+        if let Some(title) = grid.title.as_ref().filter(|_| at == 0) {
+            draw_middle_title(grid, title, spot, y, fonts, marks)?;
+            y += TITLE;
+        } else if let Some(title) = &row.title {
             draw_title(grid, title, spot.x, y, fonts, marks)?;
             y += TITLE;
         }
@@ -160,6 +165,16 @@ fn draw_title(grid: &Grid, title: &str, x: i32, y: i32, fonts: &Fonts, marks: &m
     let font = title_font();
     let letters = Letters::new(fonts.find_for(&font, title)?, &font, PAPER);
     letters.draw(title, area(x - TITLE_OUT, y, 0, 0), Align::Left, None, Color::BLACK, marks);
+    Ok(())
+}
+
+/// The title of a table of its own, as `DrawFieldGridHelper` prints it above the benefits of a treatment plan.
+fn draw_middle_title(grid: &Grid, title: &str, spot: Spot, y: i32, fonts: &Fonts, marks: &mut Vec<Mark>) -> Result<(), PaperError> {
+    marks.push(Mark::Fill(area(spot.x, y, width(grid), TITLE), Color::WHITE));
+    let font = title_font();
+    let letters = Letters::new(fonts.find_for(&font, title)?, &font, PAPER);
+    let begin = f64::from(spot.x) + (f64::from(spot.width) - letters.wide(title)) / 2.0;
+    letters.draw(title, Area { x: begin, ..area(spot.x, y, 0, 0) }, Align::Left, None, Color::BLACK, marks);
     Ok(())
 }
 
@@ -187,8 +202,13 @@ fn draw_row(grid: &Grid, at: usize, place: Place, x: i32, fonts: &Fonts, marks: 
     let Place { y, height, .. } = place;
     marks.push(Mark::Fill(area(x + 1, y + 1, width(grid), height - 1), Color::WHITE));
     let below = y + 1 + height;
-    let below_color = if at + 1 == grid.rows.len() { BELOW_LAST } else { BETWEEN_ROWS };
     let row = &grid.rows[at];
+    // The last row has its own line, whatever it says (`SheetDrawRow`).
+    let below_color = match row.black_below {
+        _ if at + 1 == grid.rows.len() => BELOW_LAST,
+        true => Color::BLACK,
+        false => BETWEEN_ROWS,
+    };
     let font = cell_font(grid, row);
     let printed = Font { size: font.size * CELL_SHRINK, ..font };
     let mut left = x;
@@ -201,7 +221,7 @@ fn draw_row(grid: &Grid, at: usize, place: Place, x: i32, fonts: &Fonts, marks: 
             // Right-aligned cells begin two further left and are two wider, so their right edge stays.
             let wider = if column.align == Align::Right { 2 } else { 0 };
             let spot = area(left + 1 - wider, y + 2, column.width + wider, height);
-            letters.draw(cell, spot, column.align, TABS, Color::BLACK, marks);
+            letters.draw(cell, spot, column.align, TABS, row.color.unwrap_or(Color::BLACK), marks);
         }
         left = right;
     }

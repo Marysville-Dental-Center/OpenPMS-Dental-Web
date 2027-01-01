@@ -45,7 +45,7 @@ fn columns(columns: &[(&str, i32, Align)]) -> Vec<Column> {
 }
 
 fn row(title: Option<&str>, cells: &[&str]) -> Row {
-    Row { title: title.map(str::to_owned), cells: cells.iter().map(|cell| (*cell).to_owned()).collect(), bold: false }
+    Row { title: title.map(str::to_owned), cells: cells.iter().map(|cell| (*cell).to_owned()).collect(), ..Row::default() }
 }
 
 /// A label with a name and an address, 3.46 by 1.08 inches.

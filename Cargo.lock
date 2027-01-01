@@ -4174,6 +4174,7 @@ dependencies = [
  "hyper-util",
  "ipp",
  "lopdf",
+ "paper",
  "pixels",
  "png",
  "rcgen",

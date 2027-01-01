@@ -429,7 +429,7 @@ yet,** so whether our paper matches is still open.
 - **Microsoft Sans Serif has no free font of the same widths.** Every table and label uses it. For now Liberation Sans stands in, with the line heights
   of the real font. So lines stand where they should, but right edges and line breaks can differ from Windows until the real font is there.
 - **Not tried:** a comparison with pages printed on Windows, the half millimeter above all; how Windows breaks lines at tabs and hyphens; any printer.
-- **Not built:** pictures, signature boxes, check boxes, colored rows and cells, titles and feet of other tables, other fonts for scripts that a font
+- **Not built:** pictures, tooth charts, colored backgrounds of rows, feet of tables, other fonts for scripts that a font
   lacks, text from right to left.
 - **Still to do for this spike:** the same three papers printed by the Windows app with the same content, laid over ours.
 

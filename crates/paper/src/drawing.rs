@@ -52,6 +52,8 @@ pub enum Mark {
     },
     /// A filled rectangle.
     Fill(Area, Color),
+    /// A filled ellipse, as large as the area lets it be.
+    Dot(Area, Color),
 }
 
 /// A finished page.

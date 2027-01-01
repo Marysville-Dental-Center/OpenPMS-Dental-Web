@@ -11,8 +11,8 @@
 mod reader;
 
 use paper::{
-    Align, ClaimField, ClaimForm, Color, Content, Drawer, Field, Font, Fonts, Grid, Growth, Layout, MICROSOFT_SANS_SERIF, Page, PaperError, Row,
-    StandIn, TypstDrawer, claim_pages, pages, samples,
+    Align, ClaimField, ClaimForm, Color, Content, Drawer, Field, Font, Fonts, Grid, Growth, Layout, MICROSOFT_SANS_SERIF, Mark, Page, PaperError,
+    Row, StandIn, TypstDrawer, claim_pages, pages, samples,
 };
 use reader::Text;
 use std::{env, path::PathBuf};
@@ -424,4 +424,67 @@ fn a_claim_whose_values_do_not_match_its_form_is_refused() {
     // Several pages are one PDF.
     let pages = claim_pages(&form, &[filled[0].clone(), filled[0].clone()], &fonts).expect("pages");
     assert_eq!(read(&pages, &fonts).len(), 2);
+}
+
+/// A table with a title of its own, as the benefits of a treatment plan, a ticked box and a drawing.
+#[test]
+fn sums_titles_boxes_and_drawings_stand_where_the_app_prints_them() {
+    let column = |heading: &str, width, align| paper::Column { heading: heading.to_owned(), width, align };
+    let row = |text: &str, is_sum: bool| Row {
+        cells: vec![text.to_owned(), "85.00".to_owned()],
+        bold: is_sum,
+        black_below: is_sum,
+        color: Some(Color(255, 0, 0)),
+        ..Row::default()
+    };
+    let grid = Grid {
+        title: Some("Invented Benefits".to_owned()),
+        may_vanish: true,
+        columns: vec![column("Service", 200, Align::Left), column("Fee", 80, Align::Right)],
+        rows: vec![row("One", false), row("Subtotal", true), row("Two", false)],
+        ..Grid::default()
+    };
+    let field = |[x, y, width, height]: [i32; 4], growth, content| Field { x, y, width, height, growth, content };
+    let text = Content::Text { text: "Below".to_owned(), font: Font::new("Arial", 9.0), align: Align::Left, color: Color::BLACK };
+    let layout = Layout {
+        width: 850,
+        height: 1100,
+        one_page: false,
+        fields: vec![
+            field([100, 100, 400, 20], Growth::DownGlobal, Content::Grid(grid.clone())),
+            field([100, 200, 300, 20], Growth::None, text),
+            field([50, 20, 10, 12], Growth::None, Content::Cross),
+            field(
+                [300, 20, 100, 50],
+                Growth::None,
+                Content::Strokes { strokes: vec![vec![(1.0, 2.0), (30.0, 40.0), (50.0, 5.0)], vec![(9.0, 9.0)]], thickness: 2.0 },
+            ),
+        ],
+    };
+    let fonts = fonts();
+    let made = paper::pages(&layout, &fonts).expect("a page");
+    let [page] = &made[..] else { panic!("{} pages", made.len()) };
+    let said = |wanted: &str| {
+        let found = page.marks.iter().find_map(|mark| match mark {
+            Mark::Text { text, x, baseline, color, .. } if text == wanted => Some((*x, *baseline, *color)),
+            _ => None,
+        });
+        found.unwrap_or_else(|| panic!("no {wanted}"))
+    };
+    let (title, heading, first) = (said("Invented Benefits"), said("Service"), said("One"));
+    assert!(title.0 > 200.0 && title.0 < 300.0, "in the middle of the field, which is wider than the table: {}", title.0);
+    assert!(title.1 < 118.0 && heading.1 > 118.0 && heading.1 < 133.0 && first.1 > 133.0);
+    assert_eq!((title.2, first.2), (Color::BLACK, Color(255, 0, 0)));
+    let lines = |thick: f64| {
+        let line = |mark: &Mark| match mark {
+            Mark::Line { from, to, thickness, .. } if (thickness - thick).abs() < 1e-9 => Some((*from, *to)),
+            _ => None,
+        };
+        page.marks.iter().filter_map(line).collect::<Vec<_>>()
+    };
+    assert_eq!(lines(1.6), [((50.0, 20.0), (60.0, 32.0)), ((60.0, 20.0), (50.0, 32.0))]);
+    assert_eq!(lines(2.0), [((301.0, 22.0), (330.0, 60.0)), ((330.0, 60.0), (350.0, 25.0))]);
+
+    let nothing = Layout { fields: vec![field([100, 100, 400, 20], Growth::DownGlobal, Content::Grid(Grid { rows: vec![], ..grid }))], ..layout };
+    assert!(paper::pages(&nothing, &fonts).expect("a page")[0].marks.is_empty(), "without rows there is no title either");
 }

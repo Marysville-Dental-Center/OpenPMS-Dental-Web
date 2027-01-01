@@ -1,0 +1,385 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! Papers as PDFs, to look at and to print (docs/web-server.md, "Papers"). The API says what stands on them, in the name of who is signed in, and so decides
+//! who sees it. `crates/paper` draws them at the places of the Windows app's print.
+
+mod deposit;
+mod filled;
+mod perio;
+
+use crate::{
+    App,
+    guard::{self, Done},
+    pass_on,
+    refusal::Refusal,
+    sessions::Session,
+};
+use api_client::Failure;
+use axum::{
+    Json, Router,
+    body::Bytes,
+    extract::{Path, RawQuery, State},
+    http::{HeaderMap, HeaderValue, Method, Request, StatusCode, header},
+    response::{IntoResponse, Response},
+    routing::{get, post},
+};
+use deposit::{Around, DepositWhole, LayoutWhole, built_in, day, fill};
+use filled::{ClaimForms, FilledSheet};
+use http_body_util::{BodyExt, Full, Limited};
+use hyper::body::Incoming;
+use paper::{Color, Drawer, Fonts, MICROSOFT_SANS_SERIF, Page, PaperError, StandIn, TypstDrawer, claim_pages, pages, perio_page};
+use perio::{Choices, Limits};
+use ring::digest::{Context, SHA256};
+use serde::Deserialize;
+use serde_json::{Map, Value, json};
+use std::{fmt::Write, path::PathBuf, sync::Arc};
+use tokio::{sync::Semaphore, task::spawn_blocking};
+
+/// So many papers are drawn at once. Each takes a processor and some memory for the fonts.
+const AT_ONCE: usize = 2;
+/// The largest answer that is taken from the API: a statement with its pictures.
+const LARGEST: usize = 32 << 20;
+/// The most claims in one PDF.
+const CLAIMS: usize = 100;
+/// The two boxes of the statement window, and whether it is drawn anew.
+const STATEMENT: [&str; 3] = ["Fresh", "IncludePatientLastName", "ExcludeTransfers"];
+
+/// What draws.
+pub struct Desk {
+    /// None: there is no font to draw with.
+    tools: Option<Arc<(Fonts, TypstDrawer)>>,
+    places: Semaphore,
+}
+
+impl Desk {
+    /// Reads the fonts of these folders. Without one that is there nothing can be drawn, and everything else goes on.
+    pub fn new(folders: &[PathBuf]) -> Self {
+        let there: Vec<_> = folders.iter().filter(|folder| folder.is_dir()).collect();
+        let tools = (!there.is_empty()).then(|| {
+            let fonts = Fonts::read(&there)?;
+            // No free font is as wide as this one, which every label and table uses.
+            let fonts = fonts.with_stand_in(StandIn {
+                named: "Microsoft Sans Serif".into(),
+                drawn: "Liberation Sans".into(),
+                heights: Some(MICROSOFT_SANS_SERIF),
+            });
+            let drawer = TypstDrawer::new(&fonts)?;
+            Ok::<_, PaperError>((fonts, drawer))
+        });
+        let tools = tools.transpose().unwrap_or_else(|why| {
+            println!("No papers can be drawn: {why}");
+            None
+        });
+        Self { tools: tools.map(Arc::new), places: Semaphore::new(AT_ONCE) }
+    }
+
+    async fn draw(
+        &self,
+        title: &'static str,
+        make: impl FnOnce(&Fonts) -> Result<Vec<Page>, PaperError> + Send + 'static,
+    ) -> Result<Vec<u8>, Refusal> {
+        let none = || Refusal::new(StatusCode::SERVICE_UNAVAILABLE, "no_fonts", "The server has no fonts to draw papers with.");
+        let tools = Arc::clone(self.tools.as_ref().ok_or_else(none)?);
+        // Never closed, so there is always a place in the end.
+        let _place = self.places.acquire().await;
+        let drawn = spawn_blocking(move || tools.1.pdf(title, &make(&tools.0)?)).await;
+        drawn.map_err(|_| Refusal::from(Failure::Unreadable))?.map_err(|why| {
+            let code = match why {
+                PaperError::FontsMissing(_) | PaperError::CharactersMissing { .. } | PaperError::RightToLeft => "paper_font",
+                _ => "paper_layout",
+            };
+            unable(code, &format!("{why}."))
+        })
+    }
+}
+
+/// It can't be drawn as the Windows app prints it. Then there is no paper at all, as nobody would see what is missing on it.
+fn unable(code: &'static str, title: &str) -> Refusal {
+    Refusal::new(StatusCode::UNPROCESSABLE_ENTITY, code, title)
+}
+
+fn bad(title: &str) -> Refusal {
+    Refusal::new(StatusCode::BAD_REQUEST, "bad_request", title)
+}
+
+pub fn routes() -> Router<Arc<App>> {
+    Router::new()
+        .route("/app/papers/Statements/{statement}", get(statement))
+        .route("/app/papers/Claims", get(claims))
+        .route("/app/papers/Deposits/{deposit}", get(deposit_slip))
+        .route("/app/papers/PerioExams/{exam}", get(perio_exam))
+        .route("/app/papers/Sheets", post(sheet))
+}
+
+type Shared = State<Arc<App>>;
+
+fn asks(app: &App, headers: &HeaderMap) -> Result<Arc<Session>, Refusal> {
+    let session = guard::from_page(app, &Method::GET, headers)?;
+    pass_on::touch(&session, headers);
+    Ok(session)
+}
+
+fn given(query: Option<&str>) -> impl Iterator<Item = (&str, &str)> {
+    query.unwrap_or_default().split('&').filter(|one| !one.is_empty()).map(|one| one.split_once('=').unwrap_or((one, "")))
+}
+
+fn number(text: &str) -> Result<i64, Refusal> {
+    text.parse().ok().filter(|number| *number > 0).ok_or_else(|| bad("A number in the address isn't one."))
+}
+
+async fn whole(answer: hyper::Response<Incoming>) -> Result<Bytes, Failure> {
+    if !answer.status().is_success() {
+        return Err(api_client::read_json::<Value>(answer).await.err().unwrap_or(Failure::Unreadable));
+    }
+    Ok(Limited::new(answer.into_body(), LARGEST).collect().await.map_err(|_| Failure::Broken)?.to_bytes())
+}
+
+/// Asks for what stands on a paper. It changes nothing, though it is a POST.
+async fn filled(app: &App, session: &Session, path: &str, body: &Value) -> Result<Bytes, Refusal> {
+    let body = &body.to_string();
+    let ask = |token: Arc<str>| async move {
+        let request = Request::post("/").header(header::CONTENT_TYPE, "application/json").body(Full::from(body.clone()));
+        whole(app.api.send(request.map_err(|_| Failure::Unreadable)?, path, Some(&token)).await?).await
+    };
+    Ok(session.ask(&app.api, ask).await?)
+}
+
+/// The mark of a paper: of what stands on it, and of the program that draws it.
+fn mark_of(content: &[u8]) -> HeaderValue {
+    let mut hash = Context::new(&SHA256);
+    hash.update(concat!(env!("CARGO_PKG_VERSION"), " 1 ").as_bytes());
+    hash.update(content);
+    let hex = hash.finish().as_ref().iter().take(16).fold(String::new(), |mut text, byte| {
+        let _ = write!(text, "{byte:02x}");
+        text
+    });
+    HeaderValue::try_from(format!("\"{hex}\"")).expect("hexadecimal digits")
+}
+
+fn is_held(headers: &HeaderMap, mark: &HeaderValue) -> bool {
+    headers.get(header::IF_NONE_MATCH) == Some(mark)
+}
+
+fn shown(pdf: Option<Bytes>, mark: HeaderValue, what: &'static str, session: &Session) -> Response {
+    let mut answer = match pdf {
+        Some(pdf) => ([(header::CONTENT_TYPE, "application/pdf")], pdf).into_response(),
+        None => StatusCode::NOT_MODIFIED.into_response(),
+    };
+    answer.headers_mut().insert(header::ETAG, mark);
+    answer.extensions_mut().insert(Done { what, user: Some(session.user.user_num) });
+    answer
+}
+
+/// The API draws statements itself, or has the one that was filed.
+async fn statement(State(app): Shared, Path(statement): Path<i64>, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
+    let session = asks(&app, &headers)?;
+    let mut path = format!("/workflow/statements/{statement}/pdf");
+    for (name, value) in given(query.as_deref()) {
+        if !STATEMENT.contains(&name) || !matches!(value, "true" | "false") {
+            return Err(bad("The address of a statement takes `Fresh`, `IncludePatientLastName` and `ExcludeTransfers`, each `true` or `false`."));
+        }
+        let _ = write!(path, "{}{name}={value}", if path.contains('?') { '&' } else { '?' });
+    }
+    let pdf = whole(pass_on::read(&app, &session, &path, None).await?).await?;
+    let mark = mark_of(&pdf);
+    let pdf = (!is_held(&headers, &mark)).then_some(pdf);
+    Ok(shown(pdf, mark, "statement as PDF", &session))
+}
+
+/// Claims on their forms, one after the other.
+async fn claims(State(app): Shared, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
+    let session = asks(&app, &headers)?;
+    let mut numbers = Vec::new();
+    for (name, value) in given(query.as_deref()) {
+        if name != "ClaimNum" {
+            return Err(bad("The address of claims takes `ClaimNum`, once for each claim."));
+        }
+        numbers.push(number(value)?);
+    }
+    if !(1..=CLAIMS).contains(&numbers.len()) {
+        return Err(bad("`ClaimNum` is needed, and at most 100 of them."));
+    }
+    let answer = filled(&app, &session, "/claims/FillForms", &json!({ "ClaimNums": numbers })).await?;
+    let mark = mark_of(&answer);
+    if is_held(&headers, &mark) {
+        return Ok(shown(None, mark, "claims as PDF", &session));
+    }
+    let claims = serde_json::from_slice::<ClaimForms>(&answer).map_err(|_| Failure::Unreadable)?.papers()?;
+    let make = move |fonts: &Fonts| {
+        let pages: Result<Vec<_>, _> = claims.iter().map(|(form, texts)| claim_pages(form, texts, fonts)).collect();
+        Ok(pages?.into_iter().flatten().collect())
+    };
+    let pdf = app.papers.draw("Claim", make).await?;
+    Ok(shown(Some(pdf.into()), mark, "claims as PDF", &session))
+}
+
+/// A page of a list, as the API answers it.
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct List<T> {
+    items: Vec<T>,
+    server_date_time: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct LayoutName {
+    sheet_def_num: i64,
+    description: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Preference {
+    pref_name: String,
+    #[serde(default)]
+    value_string: String,
+}
+
+/// The slip for the bank: on the practice's first layout for it, as the Windows app takes it, else on the one that comes with the program.
+async fn deposit_slip(State(app): Shared, Path(number): Path<i64>, headers: HeaderMap) -> Result<Response, Refusal> {
+    const PREFERENCES: &str = "/preferences?PrefNames=PracticeTitle&PrefNames=AccountingCashPaymentType";
+    let session = asks(&app, &headers)?;
+    let ask = async |path: &str| Ok::<_, Refusal>(whole(pass_on::read(&app, &session, path, None).await?).await?);
+    let unread = |_| Refusal::from(Failure::Unreadable);
+
+    let answer = ask(&format!("/deposits/{number}/Whole")).await?;
+    let mut layouts: List<LayoutName> = serde_json::from_slice(&ask("/sheetdefs?SheetType=DepositSlip").await?).map_err(unread)?;
+    layouts.items.sort_by_key(|one| (one.description.to_lowercase(), one.sheet_def_num));
+    let own = match layouts.items.first() {
+        Some(one) => Some(ask(&format!("/sheetdefs/{}/Whole", one.sheet_def_num)).await?),
+        None => None,
+    };
+    let said: List<Preference> = serde_json::from_slice(&ask(PREFERENCES).await?).map_err(unread)?;
+    let value = |name: &str| said.items.iter().find(|one| one.pref_name == name).map_or("", |one| one.value_string.as_str());
+    let (practice, cash) = (value("PracticeTitle"), value("AccountingCashPaymentType"));
+    let today = said.server_date_time.get(..10).unwrap_or_default();
+
+    let mark = mark_of(&[&answer, own.as_deref().unwrap_or_default(), format!("\0{practice}\0{cash}\0{today}").as_bytes()].concat());
+    if is_held(&headers, &mark) {
+        return Ok(shown(None, mark, "deposit slip as PDF", &session));
+    }
+    let deposit: DepositWhole = serde_json::from_slice(&answer).map_err(unread)?;
+    let mut layout = match own {
+        Some(own) => serde_json::from_slice::<LayoutWhole>(&own).map_err(unread)?,
+        None => built_in(),
+    };
+    layout.fields.retain(|field| field.language.is_empty());
+    let layout = fill(&deposit, layout, &Around { today, practice, cash: cash.parse().unwrap_or(0) }).layout()?;
+    let pdf = app.papers.draw("Deposit slip", move |fonts| pages(&layout, fonts)).await?;
+    Ok(shown(Some(pdf.into()), mark, "deposit slip as PDF", &session))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct ExamOf {
+    pat_num: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Named {
+    #[serde(default)]
+    title: String,
+    f_name: String,
+    #[serde(default)]
+    middle_i: String,
+    l_name: String,
+    birthdate: Option<String>,
+    clinic_num: Option<i64>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct ClinicName {
+    description: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Definition {
+    item_order: i32,
+    item_color: i32,
+}
+
+/// A perio exam beside the earlier ones, as its chart shows it.
+async fn perio_exam(State(app): Shared, Path(exam): Path<i64>, RawQuery(query): RawQuery, headers: HeaderMap) -> Result<Response, Refusal> {
+    const PREFERENCES: &str = "/preferences?PrefNames=PracticeTitle&PrefNames=PerioRedProb&PrefNames=PerioRedMGJ&PrefNames=PerioRedGing&PrefNames=PerioRedCAL\
+                               &PrefNames=PerioRedFurc&PrefNames=PerioRedMob&PrefNames=PerioRedAttGing&PrefNames=PerioRecessionInsteadOfGM\
+                               &PrefNames=UseInternationalToothNumbers";
+    let session = asks(&app, &headers)?;
+    let (mut with_previous, mut with_previous_probing) = (true, true);
+    for (name, value) in given(query.as_deref()) {
+        let value = value.parse().map_err(|_| bad("The address of a perio exam takes `true` or `false`."))?;
+        match name {
+            "Previous" => with_previous = value,
+            "PreviousProbing" => with_previous_probing = value,
+            _ => return Err(bad("The address of a perio exam takes `Previous` and `PreviousProbing`.")),
+        }
+    }
+    let ask = async |path: &str| Ok::<_, Refusal>(whole(pass_on::read(&app, &session, path, None).await?).await?);
+    let unread = |_| Refusal::from(Failure::Unreadable);
+
+    let ExamOf { pat_num } = serde_json::from_slice(&ask(&format!("/perioexams/{exam}")).await?).map_err(unread)?;
+    let chart = ask(&format!("/patients/{pat_num}/PerioChart")).await?;
+    let person: Named = serde_json::from_slice(&ask(&format!("/patients/{pat_num}")).await?).map_err(unread)?;
+    let said: List<Preference> = serde_json::from_slice(&ask(PREFERENCES).await?).map_err(unread)?;
+    let mut colors: List<Definition> = serde_json::from_slice(&ask("/definitions?Category=MiscColors").await?).map_err(unread)?;
+    let value = |name: &str| said.items.iter().find(|one| one.pref_name == name).map_or("", |one| one.value_string.trim());
+    let practice = match person.clinic_num.filter(|clinic| *clinic != 0) {
+        Some(clinic) => serde_json::from_slice::<ClinicName>(&ask(&format!("/clinics/{clinic}")).await?).map_err(unread)?.description,
+        None => value("PracticeTitle").to_owned(),
+    };
+    let today = day(said.server_date_time.get(..10));
+    let name: Vec<_> =
+        [&person.title, &person.f_name, &person.middle_i, &person.l_name].into_iter().filter(|part| !part.is_empty()).cloned().collect();
+    let birthdate =
+        person.birthdate.as_deref().filter(|date| *date >= "1880").map_or_else(String::new, |date| format!(" (DOB: {})", day(Some(date))));
+    let patient = name.join(" ") + &birthdate;
+
+    // Their places among the practice's colors, hidden ones counted, say what they are for (`DefCatMiscColors`).
+    colors.items.sort_by_key(|one| one.item_order);
+    let color = |at: usize, usual: Color| colors.items.get(at).map_or(usual, |one| filled::color_of(one.item_color));
+    let (red, orange) = (Color(240, 20, 20), Color(255, 160, 0));
+    let limit = |name: &str| value(name).parse::<i32>().ok();
+    let usual = |name: &str| limit(name).unwrap_or(0);
+    let choices = Choices {
+        limits: Limits {
+            probing: usual("PerioRedProb"),
+            mgj: usual("PerioRedMGJ"),
+            margin: usual("PerioRedGing"),
+            cal: usual("PerioRedCAL"),
+            furcation: usual("PerioRedFurc"),
+            mobility: usual("PerioRedMob"),
+            attached: limit("PerioRedAttGing"),
+        },
+        uses_recession: value("PerioRecessionInsteadOfGM") == "1",
+        numbering: usual("UseInternationalToothNumbers"),
+        colors: [color(4, red), color(5, orange), color(1, red), color(2, orange)],
+        with_previous,
+        with_previous_probing,
+    };
+    let chart = serde_json::from_slice(&chart).map_err(unread)?;
+    let gone = || Refusal::new(StatusCode::NOT_FOUND, "not_found", "This perio exam isn't there any more.");
+    let page = perio::fill(&chart, exam, &choices, [practice, patient, today]).ok_or_else(gone)?;
+    // All that decides how it looks is in the page, and all of that in this.
+    let mark = mark_of(format!("{page:?}").as_bytes());
+    if is_held(&headers, &mark) {
+        return Ok(shown(None, mark, "perio exam as PDF", &session));
+    }
+    let pdf = app.papers.draw("Perio exam", move |fonts| Ok(vec![perio_page(&page, fonts)?])).await?;
+    Ok(shown(Some(pdf.into()), mark, "perio exam as PDF", &session))
+}
+
+/// Any sheet that the API fills: labels, letters, slips, and the paper of a treatment plan. What it is about can be a text of somebody's, so it stands in the
+/// body and not in the address. It changes nothing.
+async fn sheet(State(app): Shared, headers: HeaderMap, Json(wanted): Json<Map<String, Value>>) -> Result<Response, Refusal> {
+    let session = guard::from_page(&app, &Method::POST, &headers)?;
+    pass_on::touch(&session, &headers);
+    let answer = filled(&app, &session, "/sheets/Fill", &wanted.into()).await?;
+    let layout = serde_json::from_slice::<FilledSheet>(&answer).map_err(|_| Failure::Unreadable)?.layout()?;
+    let pdf = app.papers.draw("Sheet", move |fonts| pages(&layout, fonts)).await?;
+    Ok(shown(Some(pdf.into()), mark_of(&answer), "sheet as PDF", &session))
+}
+
+#[cfg(test)]
+mod tests;

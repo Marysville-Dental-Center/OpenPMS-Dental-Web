@@ -1,0 +1,365 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! What the API has filled in, as `crates/paper` takes it. What can't be drawn yet is refused by its name: a paper that lacks something without a word would be
+//! sent.
+
+use super::unable;
+use crate::refusal::Refusal;
+use paper::{Align, ClaimField, ClaimForm, Color, Column, Content, Field, Font, Grid, Growth, Layout, Row};
+use serde::Deserialize;
+
+/// Pictures of forms that the Windows app doesn't draw either, as they are bought with the form printed on them (`ClaimFormItems.IsUnshippedBackground`).
+const PREPRINTED: [&str; 7] =
+    ["ADA2006.gif", "ADA2012.gif", "ADA2012_J430D.gif", "ADA2018_J432.gif", "ADA2019_J430.gif", "ADA2024_J430.gif", "DC-217.gif"];
+
+/// A form, and for each page a text for each of its fields.
+pub type FilledClaim = (ClaimForm, Vec<Vec<String>>);
+
+/// The answer of `fillClaimForms`.
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct ClaimForms {
+    forms: Vec<Form>,
+    claims: Vec<Claim>,
+    refused: Vec<Refused>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Form {
+    claim_form_num: i64,
+    font_name: String,
+    font_size: f64,
+    print_images: bool,
+    offset_x: i32,
+    offset_y: i32,
+    width: i32,
+    height: i32,
+    items: Vec<Item>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Item {
+    #[serde(default)]
+    image_file_name: String,
+    #[serde(default)]
+    field_name: String,
+    x_pos: f64,
+    y_pos: f64,
+    width: f64,
+    height: f64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Claim {
+    claim_form_num: Option<i64>,
+    pages: Vec<Vec<String>>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Refused {
+    claim_num: i64,
+    reason: String,
+}
+
+impl ClaimForms {
+    /// Each claim: its form, and the texts of its pages.
+    pub fn papers(self) -> Result<Vec<FilledClaim>, Refusal> {
+        if let Some(Refused { claim_num, reason }) = self.refused.into_iter().next() {
+            let title = match reason.as_str() {
+                "no_claim_form" => "This claim has no claim form, and neither has its plan.",
+                "patient_gone" => "The patient of this claim isn't there any more.",
+                _ => "This claim isn't there any more.",
+            };
+            return Err(unable("claim_not_filled", title).with("ClaimNum", Some(claim_num)).with("Reason", Some(reason)));
+        }
+        let forms = &self.forms;
+        let paper = |claim: Claim| {
+            let form = forms.iter().find(|form| Some(form.claim_form_num) == claim.claim_form_num);
+            let form = form.ok_or_else(|| unable("paper_layout", "The form of this claim didn't come with it."))?;
+            Ok((form.paper()?, claim.pages))
+        };
+        self.claims.into_iter().map(paper).collect()
+    }
+}
+
+impl Form {
+    fn paper(&self) -> Result<ClaimForm, Refusal> {
+        let has_picture = |item: &Item| !item.image_file_name.is_empty() && !PREPRINTED.contains(&item.image_file_name.as_str());
+        if self.print_images && self.items.iter().any(has_picture) {
+            let title = "This claim form has a picture, which the web app can't print yet. The Windows app can.";
+            return Err(unable("paper_picture", title));
+        }
+        // The text of a picture's item is empty, so it draws nothing.
+        let fields = self.items.iter().map(|item| ClaimField {
+            name: item.field_name.clone(),
+            x: item.x_pos,
+            y: item.y_pos,
+            width: item.width,
+            height: item.height,
+        });
+        Ok(ClaimForm {
+            font: Font::new(&self.font_name, self.font_size),
+            offset_x: self.offset_x.into(),
+            offset_y: self.offset_y.into(),
+            width: self.width.into(),
+            height: self.height.into(),
+            fields: fields.collect(),
+        })
+    }
+}
+
+/// The answer of `fillSheet`.
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct FilledSheet {
+    sheet: Sheet,
+    fields: Vec<Filled>,
+    #[serde(default)]
+    treat_plan_grids: Vec<PlanGrid>,
+    #[serde(default)]
+    treat_plan_signatures: Vec<Signature>,
+}
+
+#[derive(Clone, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct Sheet {
+    pub sheet_type: String,
+    pub width: i32,
+    pub height: i32,
+    pub is_landscape: bool,
+    #[serde(default)]
+    pub font_name: String,
+}
+
+#[derive(Clone, Default, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct Filled {
+    pub field_type: String,
+    #[serde(default)]
+    pub field_name: String,
+    #[serde(default)]
+    pub field_value: String,
+    #[serde(default)]
+    pub font_size: f64,
+    #[serde(default)]
+    pub font_name: String,
+    #[serde(default)]
+    pub font_is_bold: bool,
+    pub x_pos: i32,
+    pub y_pos: i32,
+    pub width: i32,
+    pub height: i32,
+    #[serde(default)]
+    pub growth_behavior: String,
+    #[serde(default)]
+    pub text_align: String,
+    #[serde(default)]
+    pub item_color: i32,
+    /// Of a layout: for which language the field is. Blank: for all that have none of their own.
+    #[serde(default)]
+    pub language: String,
+}
+
+/// A table of a treatment plan, in words.
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct PlanGrid {
+    field_name: String,
+    title: String,
+    columns: Vec<PlanColumn>,
+    rows: Vec<PlanRow>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct PlanColumn {
+    text: String,
+    column_width: i32,
+    is_right: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct PlanRow {
+    kind: String,
+    color: i32,
+    cells: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Signature {
+    r#box: String,
+    is_signed: bool,
+    valid: Option<bool>,
+    #[serde(default)]
+    strokes: Option<Vec<Vec<(f64, f64)>>>,
+    #[serde(default)]
+    box_width: f64,
+    #[serde(default)]
+    box_height: f64,
+    #[serde(default)]
+    text: Option<String>,
+}
+
+/// 0 is no color, which counts as black.
+pub fn color_of(argb: i32) -> Color {
+    let [_, red, green, blue] = argb.to_be_bytes();
+    Color(red, green, blue)
+}
+
+fn not_drawn(what: &str) -> Refusal {
+    unable("paper_picture", &format!("This layout has {what}, which the web app can't print yet. The Windows app can."))
+}
+
+impl FilledSheet {
+    /// One that is filled here.
+    pub fn new(sheet: Sheet, fields: Vec<Filled>) -> Self {
+        Self { sheet, fields, treat_plan_grids: Vec::new(), treat_plan_signatures: Vec::new() }
+    }
+
+    /// The text of a field. In a built-in layout a static text has its own words as a name.
+    #[cfg(test)]
+    pub fn value(&self, name: &str) -> Option<String> {
+        self.fields.iter().find(|field| field.field_name == name).map(|field| field.field_value.clone())
+    }
+
+    pub fn layout(self) -> Result<Layout, Refusal> {
+        let Self { sheet, fields, mut treat_plan_grids, treat_plan_signatures } = self;
+        // `Sheet.WidthPage` and `Sheet.HeightPage`.
+        let (width, height) = if sheet.is_landscape { (sheet.height, sheet.width) } else { (sheet.width, sheet.height) };
+        // `Sheets.SheetTypeIsSinglePage`, of the kinds that are filled.
+        let one_page =
+            ["LabelPatient", "LabelCarrier", "LabelReferral", "LabelAppointment", "Rx", "DepositSlip"].contains(&sheet.sheet_type.as_str());
+        let mut drawn = Vec::with_capacity(fields.len());
+        for field in fields {
+            let content = match field.field_type.as_str() {
+                "Grid" => {
+                    let at = treat_plan_grids.iter().position(|grid| grid.field_name == field.field_name);
+                    Some(Content::Grid(treat_plan_grids.swap_remove(at.ok_or_else(|| not_drawn("a table of procedures"))?).paper()))
+                }
+                "SigBox" | "SigBoxPractice" => {
+                    let name = if field.field_type == "SigBox" { "Patient" } else { "Practice" };
+                    match treat_plan_signatures.iter().find(|one| one.r#box == name) {
+                        Some(signature) => signature.paper(&field)?,
+                        // A new sheet isn't signed yet.
+                        None if field.field_value.is_empty() => None,
+                        None => return Err(not_drawn("a signature")),
+                    }
+                }
+                _ => field.paper(&sheet.font_name)?,
+            };
+            drawn.extend(content.map(|content| field.at(content)));
+        }
+        Ok(Layout { width, height, one_page, fields: drawn })
+    }
+}
+
+impl Filled {
+    /// What it shows; None: nothing.
+    fn paper(&self, sheet_font: &str) -> Result<Option<Content>, Refusal> {
+        let is_empty = self.field_value.is_empty();
+        Ok(Some(match self.field_type.as_str() {
+            "OutputText" | "StaticText" | "InputField" => Content::Text {
+                text: self.field_value.clone(),
+                font: Font { family: self.font_name.clone(), size: self.font_size, bold: self.font_is_bold },
+                align: match self.text_align.as_str() {
+                    "Center" => Align::Center,
+                    "Right" => Align::Right,
+                    _ => Align::Left,
+                },
+                color: color_of(self.item_color),
+            },
+            "Line" => Content::Line(color_of(self.item_color)),
+            "Rectangle" => Content::Rectangle(color_of(self.item_color)),
+            "CheckBox" if self.field_value == "X" => Content::Cross,
+            // What is chosen stands before the first semicolon, and its letters are as high as the box lets them (`DrawFieldComboBox`).
+            "ComboBox" if !is_empty && !self.field_value.starts_with(';') => Content::Text {
+                text: self.field_value.split(';').next().unwrap_or_default().into(),
+                font: Font::new(sheet_font, f64::from(self.height) * 0.58),
+                align: Align::Left,
+                color: Color::BLACK,
+            },
+            // The points count from the page's corner (`DrawFieldDrawing`).
+            "Drawing" if !is_empty => Content::Strokes { strokes: vec![self.points()?], thickness: 2.0 },
+            "Parameter" | "CheckBox" | "ComboBox" | "Drawing" | "MobileHeader" | "MobileStaticText" => return Ok(None),
+            // Nobody has chosen a picture for it.
+            "PatImage" if is_empty => return Ok(None),
+            "Image" | "PatImage" => return Err(not_drawn("a picture")),
+            "Special" => return Err(not_drawn("a tooth chart")),
+            _ => return Err(not_drawn("a field of a kind")),
+        }))
+    }
+
+    fn points(&self) -> Result<Vec<(f64, f64)>, Refusal> {
+        let point = |pair: &str| {
+            let (x, y) = pair.split_once(',')?;
+            Some((f64::from(x.trim().parse::<i32>().ok()? - self.x_pos), f64::from(y.trim().parse::<i32>().ok()? - self.y_pos)))
+        };
+        let all: Option<Vec<_>> = self.field_value.split(';').filter(|pair| !pair.is_empty()).map(point).collect();
+        all.ok_or_else(|| unable("paper_layout", "A drawing on this sheet can't be read."))
+    }
+
+    fn at(&self, content: Content) -> Field {
+        let growth = match self.growth_behavior.as_str() {
+            "DownLocal" => Growth::DownLocal,
+            "DownGlobal" => Growth::DownGlobal,
+            _ => Growth::None,
+        };
+        // An electronic signature begins in the middle of its box.
+        let down = if self.field_type.starts_with("SigBox") && matches!(content, Content::Text { .. }) { self.height / 2 } else { 0 };
+        Field { x: self.x_pos, y: self.y_pos + down, width: self.width, height: self.height - down, growth, content }
+    }
+}
+
+impl PlanGrid {
+    fn paper(self) -> Grid {
+        let column = |column: PlanColumn| Column {
+            heading: column.text,
+            width: column.column_width,
+            align: if column.is_right { Align::Right } else { Align::Left },
+        };
+        let row = |row: PlanRow| {
+            let is_sum = matches!(row.kind.as_str(), "Subtotal" | "Total");
+            Row { title: None, cells: row.cells, bold: is_sum, color: Some(color_of(row.color)), black_below: is_sum }
+        };
+        Grid {
+            font: None,
+            title: Some(self.title).filter(|title| !title.is_empty()),
+            may_vanish: self.field_name != "TreatPlanMain",
+            columns: self.columns.into_iter().map(column).collect(),
+            rows: self.rows.into_iter().map(row).collect(),
+        }
+    }
+}
+
+impl Signature {
+    /// As the picture of the signature box, which is drawn two narrower and lower than its field (`DrawFieldSigBox`).
+    fn paper(&self, field: &Filled) -> Result<Option<Content>, Refusal> {
+        match (self.is_signed, self.valid) {
+            // One that the plan has changed after is an empty box.
+            (false, _) | (_, Some(false)) => return Ok(None),
+            (true, None) => return Err(not_drawn("a signature that only the signature pad's own software can read")),
+            (true, Some(true)) => {}
+        }
+        if let Some(text) = self.text.as_ref().filter(|text| !text.is_empty()) {
+            // 8.25 points on a screen of 96 to the inch, each of which is a hundredth of an inch here.
+            return Ok(Some(Content::Text {
+                text: text.clone(),
+                font: Font::new("Microsoft Sans Serif", 8.25 * 0.96),
+                align: Align::Center,
+                color: Color::BLACK,
+            }));
+        }
+        let Some(strokes) = &self.strokes else { return Err(not_drawn("a signature of an unknown kind")) };
+        if self.box_width <= 0.0 || self.box_height <= 0.0 {
+            return Err(unable("paper_layout", "The box of a signature has no size."));
+        }
+        let (wide, high) = (f64::from(field.width - 2) / self.box_width, f64::from(field.height - 2) / self.box_height);
+        let strokes = strokes.iter().map(|stroke| stroke.iter().map(|(x, y)| (x * wide, y * high)).collect()).collect();
+        Ok(Some(Content::Strokes { strokes, thickness: 2.0 * f64::midpoint(wide, high) }))
+    }
+}

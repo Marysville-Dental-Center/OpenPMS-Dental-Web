@@ -7,6 +7,7 @@ use crate::{
     helper_pairing::Known,
     helper_routes::Around,
     helper_start::{self, Ready},
+    papers::Desk,
     prints::{PrintSystem, Prints},
     routes,
     scans::{Scans, Sizes},
@@ -31,6 +32,7 @@ use ring::{
 };
 use serde_json::{Value, json};
 use std::{
+    collections::HashMap,
     net::SocketAddr,
     sync::{Arc, Mutex, MutexGuard},
     time::Duration,
@@ -76,6 +78,10 @@ pub struct Asked {
     pub documents: Vec<(String, Value)>,
     /// The next answers to a new document, before the usual one.
     pub answers: Vec<StatusCode>,
+    /// What is answered to the questions for papers, by their address.
+    pub says: HashMap<String, Value>,
+    /// Those questions.
+    pub filled: Vec<(String, Value)>,
     /// The practice takes no files.
     pub takes_no_files: bool,
 }
@@ -188,6 +194,29 @@ fn ways() -> Ways {
     }
 }
 
+/// What stands on a paper.
+async fn fill(State(made): State<Made>, uri: Uri, Json(body): Json<Value>) -> Json<Value> {
+    let mut asked = made.lock().expect("no test panics while it holds this");
+    let path = uri.path().trim_start_matches("/api/v1").to_owned();
+    let answer = asked.says.get(&path).cloned().unwrap_or_default();
+    asked.filled.push((path, body));
+    Json(answer)
+}
+
+/// An answer to a question without a body.
+async fn said(State(made): State<Made>, uri: Uri) -> Json<Value> {
+    let asked = made.lock().expect("no test panics while it holds this");
+    Json(asked.says.get(uri.path().trim_start_matches("/api/v1")).cloned().unwrap_or_default())
+}
+
+/// Statement 5 is there.
+async fn statement(Path(number): Path<u32>, uri: Uri) -> Response {
+    if number == 5 {
+        return ([(header::CONTENT_TYPE, "application/pdf")], format!("%PDF-1.4 {}", uri.query().unwrap_or_default())).into_response();
+    }
+    (StatusCode::FORBIDDEN, Json(json!({ "title": "No", "status": 403, "code": "permission_denied" }))).into_response()
+}
+
 /// The practice's store of files.
 async fn store(State(made): State<Made>) -> Json<Value> {
     Json(
@@ -297,8 +326,14 @@ pub struct Trial {
 }
 
 /// A server with somebody signed in, and a made-up API behind it.
-async fn signed_in() -> Trial {
+pub async fn signed_in() -> Trial {
     signed_in_with(Scans::new(Vec::new(), Sizes { one: 0, all: 0 }, scanning::Limits::default())).await
+}
+
+/// With the fonts of this computer, as in the tests of `crates/paper`.
+fn desk() -> Desk {
+    let folder = std::env::var_os("OPENPMS_WEB_FONTS").unwrap_or_else(|| "/usr/share/fonts/truetype/liberation".into());
+    Desk::new(&[folder.into()])
 }
 
 fn no_printers() -> Prints {
@@ -335,6 +370,18 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
         .route("/api/v1/documents/Store", get(store))
         .route("/api/v1/documents", post(record))
         .route("/api/v1/audit/trail/Printing", post(record))
+        .route("/api/v1/claims/FillForms", post(fill))
+        .route("/api/v1/sheets/Fill", post(fill))
+        .route("/api/v1/deposits/{number}/Whole", get(said))
+        .route("/api/v1/sheetdefs", get(said))
+        .route("/api/v1/perioexams/{number}", get(said))
+        .route("/api/v1/patients/{number}", get(said))
+        .route("/api/v1/patients/{number}/PerioChart", get(said))
+        .route("/api/v1/clinics/{number}", get(said))
+        .route("/api/v1/definitions", get(said))
+        .route("/api/v1/sheetdefs/{number}/Whole", get(said))
+        .route("/api/v1/preferences", get(said))
+        .route("/api/v1/workflow/statements/{number}/pdf", get(statement))
         .route("/api/v1/documents/{number}/File", get(stored))
         .route("/api/v1/documents/{number}/View", get(view))
         .route("/api/v1/events", get(|| async { ([(header::CONTENT_TYPE, "text/event-stream")], EVENTS) }))
@@ -344,7 +391,7 @@ async fn signed_in_to(scans: Scans, prints: Prints) -> Trial {
     let address = format!("http://{}", listener.local_addr().expect("an address"));
     tokio::spawn(async move { axum::serve(listener, api).await });
 
-    let app = App::new(Api::plain(&address, SHORT), vec!["pms.example.com".into()], ways(), true, scans, prints);
+    let app = App::new(Api::plain(&address, SHORT), vec!["pms.example.com".into()], ways(), true, scans, prints, desk());
     let issued: Issued = serde_json::from_value(tokens(0)).expect("as the API writes it");
     Trial::of(app, made, &issued)
 }
@@ -563,6 +610,7 @@ async fn before(address: &str) -> Trial {
         pictures: crate::pictures::Places::new(),
         scans: Arc::clone(&trial.app.scans),
         prints: no_printers(),
+        papers: desk(),
     };
     Trial { app: Arc::new(app), ..trial }
 }
