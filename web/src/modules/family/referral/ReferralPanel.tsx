@@ -323,7 +323,7 @@ function Form({
   const { now, draft, setDraft } = form;
   const { RefAttachNum } = now;
   const ask = useAsk();
-  const create = useSave("createRefAttach");
+  const create = useSave("createRefAttach", { record: "the referral" });
   const update = useSave("updateRefAttach");
   const remove = useSave("deleteRefAttach");
   const [wrong, setWrong] = useState({ date: false, done: false });

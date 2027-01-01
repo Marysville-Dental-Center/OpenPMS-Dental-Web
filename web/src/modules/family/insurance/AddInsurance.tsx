@@ -96,7 +96,7 @@ function Form({ answer, onScreen, onClose }: Given) {
 
   const Subscriber = isSelf ? PatNum : isOther ? other : person;
   const { choices, own, plans } = usePlansOf(Subscriber);
-  const add = useSave("addPatientInsurance");
+  const add = useSave("addPatientInsurance", { record: "the insurance" });
   const finish = useSave("saveInsPlanEdit", { record: "the insurance" });
   const takeBack = useSave("cancelNewInsPlanEdit");
   const saveAsking = useSaveAsking();

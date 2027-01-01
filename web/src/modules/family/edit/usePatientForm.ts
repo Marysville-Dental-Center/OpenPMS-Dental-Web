@@ -82,7 +82,7 @@ export function usePatientForm({
   const appointments = useSave("deleteAppointments");
   const consent = useSave("shareErxMedicationHistory");
   const shown = useSave("showPatientField");
-  const source = useSave("createRefAttach");
+  const source = useSave("createRefAttach", { record: "the referral" });
 
   const { data: answer, etag } = opened;
   const { before, now } = drafts;

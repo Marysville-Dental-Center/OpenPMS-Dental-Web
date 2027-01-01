@@ -36,11 +36,14 @@ export function marks(items: readonly Pick<Item, "InsPlan">[]): readonly string[
   });
 }
 
+/** $1,050, and $1,050.50 where there are cents, as on Overview. */
+const short = (dollars: number): string => amount(dollars).replace(/\.00$/, "");
+
 /** After what was paid and what is pending, as the Windows app has it under "Remaining". */
 export function leftOf({ AnnualMax, RemainingAfterPending: Remaining }: Item): PlanCard["left"] {
   if (typeof AnnualMax !== "number" || typeof Remaining !== "number") return undefined;
   return {
-    text: `${amount(Remaining)} left of ${amount(AnnualMax)}`,
+    text: `${short(Remaining)} of ${short(AnnualMax)} left`,
     used: AnnualMax > 0 ? Math.min(1, Math.max(0, 1 - Remaining / AnnualMax)) : 1,
   };
 }

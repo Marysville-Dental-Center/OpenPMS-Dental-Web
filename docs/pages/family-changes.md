@@ -14,7 +14,7 @@ Read from the Windows app: the toolbar and the menus of `ControlFamily`, and `Fo
 | | Move to another family | The panel **Move** |
 | Super family | Add | In no super family yet: the family begins one at once. Else the panel **Add to the super family** |
 | | Remove | At once |
-| | Disband | A question |
+| | Disband | A question; where the head of the super family is gone, it says so |
 | Patient clones | Add | The panel **Add a clone** |
 | | Sync | A question, then a panel with what was changed in each chart |
 | | Break | A question; for the original it says that every link goes |

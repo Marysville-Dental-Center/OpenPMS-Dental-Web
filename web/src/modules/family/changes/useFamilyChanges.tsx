@@ -84,7 +84,10 @@ export function useFamilyChanges({ answer, lists, onScreen }: Given) {
   const leaveSuper = async () =>
     say(await leave.save({ Path: { PatNum } }, options), "This family is in no super family any more.");
   const disbandSuper = async () => {
-    const text = `Would you like to disband and remove all members in the super family of ${nameOf(Family.SuperFamily)}?`;
+    const head = nameOf(Family.SuperFamily);
+    const text = head
+      ? `Would you like to disband and remove all members in the super family of ${head}?`
+      : "The head of this super family no longer exists. Would you like to disband it and remove all its members?";
     if (!(await ask({ title: "Disband the super family?", text, yes: "Disband", isDanger: true }))) return;
     say(await disband.save({ Path: { PatNum } }, options), "The super family is disbanded.");
   };

@@ -150,7 +150,7 @@ test("one plan stands with what is left of it, its history and when it was verif
   own = insured(item(1, "Sample PPO"));
   open();
   const remaining = await card("Insurance remaining");
-  expect(await within(remaining).findByText("$1,100.00 left of $1,500.00")).toBeTruthy();
+  expect(await within(remaining).findByText("$1,100 of $1,500 left")).toBeTruthy();
   const history = await card("Insurance history");
   expect(within(history).getByText("No History")).toBeTruthy();
   const verified = await card("Last verified");

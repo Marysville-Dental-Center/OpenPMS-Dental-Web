@@ -87,8 +87,8 @@ export function AddFamily({
   const [saysMissing, setSaysMissing] = useState(false);
   const [isSaving, setSaving] = useState(false);
   const isBusy = useRef(false);
-  const add = useSave("addFamily");
-  const cover = useSave("coverPatients");
+  const add = useSave("addFamily", { record: "the family" });
+  const cover = useSave("coverPatients", { record: "the insurance" });
   useUnsaved(family !== first);
 
   const required = useMemo(() => requiredOfFamily(family, today, lists), [family, today, lists]);

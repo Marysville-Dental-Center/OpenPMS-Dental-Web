@@ -73,7 +73,7 @@ function Loaded({ answer, lists, onScreen, onClose, RecallNum }: Given & { Recal
   const more = useLists("RecallTriggers");
   const synch = useSynch(PatNum);
   const change = useSave("switchRecallType");
-  const create = useSave("createRecall");
+  const create = useSave("createRecall", { record: "the recall" });
   const { mayLeave } = useSidePanel();
   const [open, setOpen] = useState<number | null>(RecallNum ?? own[0]?.RecallNum ?? null);
   const [fault, setFault] = useState<string | null>(null);
@@ -290,7 +290,7 @@ function Form({
   const { RecallNum } = now;
   const today = useToday();
   const ask = useAsk();
-  const create = useSave("createRecall");
+  const create = useSave("createRecall", { record: "the recall" });
   const update = useSave("updateRecall");
   const remove = useSave("deleteRecall");
   const [wrong, setWrong] = useState({ due: false, until: false, balance: false });

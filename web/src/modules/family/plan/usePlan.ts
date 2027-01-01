@@ -221,6 +221,8 @@ export function usePlan({ read, beside, made, lists }: { read: Read; beside: Bes
     isBlank,
     forAll,
     setForAll,
+    /** A save that changes the plan for others too: their estimates are made anew, which can take minutes. */
+    isForMany: save.isSaving && forAll && edit.OtherSubscriptionCount > 0,
     fault,
     setFault,
     isSaving: save.isSaving,

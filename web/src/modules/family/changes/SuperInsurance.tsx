@@ -69,7 +69,7 @@ export function SuperInsurance({
   const [done, setDone] = useState<readonly number[]>([]);
   const [fault, setFault] = useState<string | null>(null);
   const [isBusy, setBusy] = useState(false);
-  const add = useSave("addSuperFamilyInsurance");
+  const add = useSave("addSuperFamilyInsurance", { record: "the insurance" });
   const tell = useTell();
   const screens = [onScreen.screen];
 

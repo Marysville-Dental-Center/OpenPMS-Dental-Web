@@ -266,6 +266,7 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
       <div ref={faultAt}>
         {fault && <Bar kind="danger">{fault}</Bar>}
         {(isDropping || isDeleting) && <Bar kind="info">One moment...</Bar>}
+        {form.isForMany && <ForMany />}
       </div>
       {isPicking ? (
         <div className={`${styles.page} ${styles.isPicking}`}>
@@ -364,3 +365,13 @@ function Plan({ read, beside, lists, onBillingType, isNow, isOld }: Shown) {
 }
 
 const counted = (count: number): string => `${count} ${count === 1 ? "subscriber" : "subscribers"}`;
+
+/** Only when it takes longer than a moment. */
+function ForMany() {
+  const [isLong, setLong] = useState(false);
+  useEffect(() => {
+    const wait = setTimeout(() => setLong(true), 1000);
+    return () => clearTimeout(wait);
+  }, []);
+  return isLong && <Bar kind="info">Changing the plan for all its subscribers. This can take some minutes...</Bar>;
+}

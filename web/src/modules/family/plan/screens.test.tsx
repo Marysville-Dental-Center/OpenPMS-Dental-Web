@@ -79,7 +79,7 @@ const editOf = (more: object = {}) => ({
 type Say = (status: number, body?: unknown, etag?: string) => Response;
 let granted: string[];
 let edit: object;
-let others: Record<string, (say: Say, body?: Record<string, unknown>) => Response>;
+let others: Record<string, (say: Say, body?: Record<string, unknown>) => Response | Promise<Response>>;
 let asked: { name: string; query: URLSearchParams; body?: Record<string, unknown>; headers: Headers }[];
 
 const session = {
@@ -203,6 +203,24 @@ test("only what was typed is saved, for all subscribers as the practice has it, 
   expect(save?.body).toEqual({ PlanNum: 5, PatPlanNum: 9, ForAll: true, Plan: { GroupNum: "1002" }, Answers: {} });
   expect(save?.headers.get("If-Match")).toBe('"1"');
   expect(await screen.findByText("Saved.")).toBeTruthy();
+});
+
+test("a save for all subscribers that takes long says what goes on", async () => {
+  let end = () => {};
+  const wait = new Promise<void>((done) => {
+    end = done;
+  });
+  others["POST /insplans/Save"] = async (say) => {
+    await wait;
+    return say(200, { Edit: editOf(), Written: "Update", PatNumsRecomputed: [], Warnings: [] });
+  };
+  open();
+  await type("Group Num", "1002");
+  await press("Save");
+  expect(await screen.findByText(/^Changing the plan for all its subscribers\./, {}, { timeout: 4000 })).toBeTruthy();
+  end();
+  expect(await screen.findByText("Saved.")).toBeTruthy();
+  expect(screen.queryByText(/^Changing the plan for all/)).toBeNull();
 });
 
 test("a plan of their own gets its address", async () => {

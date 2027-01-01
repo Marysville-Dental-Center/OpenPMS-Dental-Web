@@ -445,7 +445,7 @@ test("insurance that can't be read leaves the rest of the page as it is, and Ret
   expect(await card("Recall")).toBeTruthy();
   isAway = false;
   fireEvent.click(retry);
-  expect(await within(insurance).findByText("$1,050.00 left of $1,500.00")).toBeTruthy();
+  expect(await within(insurance).findByText("$1,050 of $1,500 left")).toBeTruthy();
   for (const mark of ["Primary", "Ended"]) expect(within(insurance).getByText(mark)).toBeTruthy();
 });
 

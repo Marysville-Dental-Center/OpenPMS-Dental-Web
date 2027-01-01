@@ -249,6 +249,17 @@ test("a super family is disbanded after a question; its head's family can't just
   expect(await screen.findByText("The super family is disbanded.")).toBeTruthy();
 });
 
+test("a super family whose head is gone says so before it is disbanded", async () => {
+  more.Family = { Guarantor: 912, SuperFamily: 99999, Members: familyOf().Family.Members };
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "More for the super family" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: /Disband/ }));
+  expect(await answer("Disband the super family?", "Cancel")).toContain(
+    "The head of this super family no longer exists. Would you like to disband it and remove all its members?",
+  );
+  expect(sent("POST /patients/912/DisbandSuperFamily")).toEqual([]);
+});
+
 test("a clone begins with the practice's provider and a specialty that is free, and is selected then", async () => {
   await open();
   others["POST /patients/912/Clone"] = (say) => say(200, person(951, "ANNA"));

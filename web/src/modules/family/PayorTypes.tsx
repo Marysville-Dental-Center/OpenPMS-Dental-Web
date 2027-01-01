@@ -81,7 +81,7 @@ function Form({
 }) {
   const today = useToday();
   const ask = useAsk();
-  const create = useSave("createPayorType");
+  const create = useSave("createPayorType", { record: "the payor type" });
   const update = useSave("updatePayorType");
   const remove = useSave("deletePayorType");
   /** What is no date yet is no empty one either. */

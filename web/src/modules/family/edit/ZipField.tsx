@@ -90,7 +90,7 @@ export function ZipField({
 
 /** One that nobody knows yet: with the city and state that stand in the form. */
 export function NewZip({ now: { Zip, City, State }, zip: { isAdding, setAdding } }: { now: Town; zip: Zip }) {
-  const { save, isSaving } = useSave("createZipCode");
+  const { save, isSaving } = useSave("createZipCode", { record: "the ZIP code" });
   const [IsFrequent, setFrequent] = useState(false);
   const [fault, setFault] = useState("");
   if (!isAdding || !Zip.trim()) return null;

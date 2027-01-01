@@ -33,7 +33,7 @@ At the left the sections, in the middle the chosen one, at the right the patient
 ## What one can do
 
 - **Save** sends only what was changed, in one request with the version that was read; the API says what follows from it. Everything it asks is asked here, and the save goes on with the answer.
-- **Change Plan for all subscribers** or **Create new Plan if needed**: shows when others are on the plan, and begins as `InsurancePlansShared` has it. A plan of their own has its own address.
+- **Change Plan for all subscribers** or **Create new Plan if needed**: shows when others are on the plan, and begins as `InsurancePlansShared` has it. A plan of their own has its own address. A save for all can take minutes, as the estimates of everybody on the plan are made anew: after a moment the page says so.
 - **Plan Type**: going to a co-pay or capitation asks before the percentages are cleared, going to PPO Fixed Benefit before all are set to 100%.
 - **Carrier**: typing offers those of the practice that begin so; one of them fills all the fields. Without "Carrier Create" or "Carrier Edit" one can only be picked, and the card names what is missing.
 - **PPO Fixed Benefit** and a fee schedule of fixed benefits go together: one without the other is refused before anything is sent, in the words of the Windows app. What the plan has stands in the list in any case.

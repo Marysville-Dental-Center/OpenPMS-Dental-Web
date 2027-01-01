@@ -136,7 +136,7 @@ function Noted({ shell, ...props }: ShellProps & { shell: Shell }) {
 
 /** The patient is made at once, so that referrals can be added; until the save nothing lists this patient. */
 function Started({ who, ...shared }: Shared & { who: Exclude<Who, { PatNum: number }> }) {
-  const start = useSave("startPatient");
+  const start = useSave("startPatient", { record: "the new patient" });
   const cancel = useSave("cancelNewPatient");
   const familyScreen = useFamilyScreen();
   const { worksIn } = useOwnClinics();
