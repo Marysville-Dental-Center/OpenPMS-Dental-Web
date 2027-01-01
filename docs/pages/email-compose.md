@@ -40,6 +40,7 @@ Read from the Windows app at 87620d5e0 (release 1.0.4).
 - **Template** replaces subject and text, after a question when something is there, and adds its attachments. Its fields (`[NameF]`, `[ApptDate]` and so on) are filled: the API tells the
   facts (`getPatient` with `MessageFacts`), and the page writes them as the Windows app does. A field that is unknown stays as it is.
 - **What one may not see isn't filled in:** `[Birthdate]` and `[SSN]` stay without `PatientDOBView` and `PatientSSNView`, and the message can't be sent with them.
+- **An address on the web goes as one typed it**, also one of the old short ones that the Windows app refused before release 1.0.4.
 - **Autograph** puts one below the text. One that has pictures or HTML can't stand in a plain text: the API adds it when the message is sent (`EmailAutographNum`), which then goes out formatted. The panel says
   so.
 
