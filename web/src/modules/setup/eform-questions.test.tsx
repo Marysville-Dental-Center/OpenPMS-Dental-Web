@@ -129,7 +129,7 @@ test("a new question with a link: its choices come with it, and what imports by 
   await pick(/“Do you smoke\?”$/);
   await press("Add");
   expect(screen.getAllByRole("menuitem").map((one) => one.textContent)).toEqual([
-    ...["Text Box", "Date Field", "Check Box", "Radio Buttons", "Signature Box"],
+    ...["Text Box", "Label", "Date Field", "Check Box", "Radio Buttons", "Signature Box"],
     ...["Medication List", "Patient List", "Ins Pick", "Page Break"],
   ]);
   await act(async () => void fireEvent.click(screen.getByRole("menuitem", { name: "Radio Buttons" })));
@@ -258,4 +258,79 @@ test("a question about insurance is added with its first free place, and with th
     PickListVis: "None|New|Existing",
     FontScale: 100,
   });
+});
+
+// ---- Labels ----
+
+/** As a browser does it: it changes what stands there, and then tells. */
+const write = (box: HTMLElement, lines: readonly string[]) =>
+  act(async () => {
+    box.replaceChildren(
+      ...lines.map((text) => {
+        const line = document.createElement("p");
+        line.textContent = text;
+        return line;
+      }),
+    );
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+
+test("the words of a label are typed with their look, aligned, and stored as the program writes them", async () => {
+  const page = await open(undefined, 754);
+  await pick(/Made-up welcome/);
+  const box = screen.getByRole("textbox", { name: "Words of the label" });
+  expect(box.querySelector("span")?.style.fontWeight).toBe("700");
+  expect(button("Bold").getAttribute("aria-pressed")).toBe("true");
+  await write(box, ["Made-up welcome to you"]);
+  await choose("Text Alignment", "Right");
+  await press("Dots");
+  await expectNoAxeFaults();
+  const fields = await saved(page);
+  expect(of(fields, 8835)).toEqual({
+    EFormFieldDefNum: 8835,
+    ValueLabel:
+      '<FlowDocument><List MarkerStyle="Disc"><ListItem><Paragraph TextAlignment="Right"><Run FontWeight="Bold">Made-up welcome to you</Run></Paragraph></ListItem></List></FlowDocument>',
+  });
+});
+
+test("a label that has more than the page can show is only looked at", async () => {
+  await open(undefined, 754);
+  await pick(/Label “\(no label\)”|Label “”|Table/);
+  expect(screen.getByText(/It has Table, which can't be shown here/)).toBeTruthy();
+  expect(screen.queryByRole("textbox", { name: "Words of the label" })).toBeNull();
+});
+
+test("a label is added, needs words, and says so until it has some", async () => {
+  const page = await open();
+  await press("Add");
+  await act(async () => void fireEvent.click(screen.getByRole("menuitem", { name: "Label" })));
+  await press("Save");
+  expect((await screen.findAllByText("The label has no words yet.")).length).toBeGreaterThan(0);
+  expect(page.last(save)).toBeUndefined();
+  await write(screen.getByRole("textbox", { name: "Words of the label" }), ["Dear [nameFL]", "welcome"]);
+  const fresh = (await saved(page)).find(({ EFormFieldDefNum }) => !EFormFieldDefNum);
+  expect(fresh?.ValueLabel).toBe(
+    '<FlowDocument><Paragraph Margin="0,0,0,0"><Run>Dear [nameFL]</Run></Paragraph><Paragraph Margin="0,0,0,0"><Run>welcome</Run></Paragraph></FlowDocument>',
+  );
+});
+
+test("pasted are words, bold, paragraphs and lists, and nothing that runs; a label has words of its own in each language", async () => {
+  const page = await open(undefined, 754);
+  await pick(/Made-up welcome/);
+  const language = screen.getByLabelText<HTMLSelectElement>("Language");
+  const spanish = [...language.options].find((one) => one.text.startsWith("Spanish"))?.value ?? "missing";
+  await typeIn(language, spanish);
+  const box = screen.getByRole("textbox", { name: "Words in Spanish" });
+  expect(box.textContent).toBe("Hola");
+  const given: Record<string, string> = {
+    "text/html": "<style>p{}</style><p>Uno <b>dos</b><img src=x></p><ol><li>tres</li></ol><script>x</script>",
+    "text/plain": "other",
+  };
+  await act(async () => void fireEvent.paste(box, { clipboardData: { getData: (kind: string) => given[kind] ?? "" } }));
+  expect([...box.children].map((line) => line.textContent)).toEqual(["Uno dos", "tresHola"]);
+  const fields = await saved(page);
+  const sent = JSON.stringify(of(fields, 8835)?.Translations);
+  expect(sent).toContain('<Run xml:space=\\"preserve\\">Uno </Run><Run FontWeight=\\"Bold\\">dos</Run>');
+  expect(sent).toContain('<List MarkerStyle=\\"Decimal\\"><ListItem>');
+  expect(sent).not.toContain("script");
 });

@@ -5,7 +5,9 @@ import { Card } from "../../../../ui/Card";
 import { NoteField, TextField } from "../../../../ui/Field";
 import type { Item } from "./draft";
 import styles from "./Editor.module.css";
-import { languageName } from "./layout";
+import type { Kinds } from "./kinds";
+import { LabelText } from "./LabelCard";
+import { languageName, textIn } from "./layout";
 import { countIn, filledUp, isTranslated, textsOf, withTexts } from "./texts";
 import type { LayoutWork } from "./useLayout";
 
@@ -13,12 +15,14 @@ export function TextsCard({
   work,
   chosen,
   language,
+  kinds,
   readOnly,
   onGo,
 }: {
   work: LayoutWork;
   chosen: readonly Item[];
   language: string;
+  kinds: Kinds;
   readOnly: boolean;
   onGo: (key: string) => void;
 }) {
@@ -35,6 +39,7 @@ export function TextsCard({
       }),
       typing ? { typing } : {},
     );
+  const isLabel = item?.field.FieldType === "Label";
   const pairs = item ? textsOf(item.field, language) : [];
   const at = items.findIndex(({ key }) => key === item?.key);
   /** From here on, and then from the beginning. */
@@ -55,55 +60,60 @@ export function TextsCard({
           ` ${same.length === 1 ? "1 has" : `${same.length} have`} the usual words, as they stand in both.`}
       </p>
       {nextMissing && <Button onPress={() => onGo(nextMissing)}>Next one that is missing</Button>}
-      {item && pairs.length > 0
-        ? pairs.map(({ name: part, usual, text }, index) => {
-            if (usual.trim() === "") return null;
-            const shared = {
-              label: `${part} in ${name}`,
-              hint: `Usual: ${usual}`,
-              value: text,
-              readOnly,
-              onChange: (value: string) =>
-                put(
-                  (field) =>
-                    withTexts(
-                      field,
-                      language,
-                      textsOf(field, language).map((one, other) => (other === index ? value : one.text)),
-                    ),
-                  `text ${item.key}`,
-                ),
-            };
-            return (
-              // biome-ignore lint/a11y/noStaticElementInteractions: it only hears that the text was left
-              <div key={part} onBlur={fillUp}>
-                {usual.length > 60 ? <NoteField kind={null} {...shared} rows={3} /> : <TextField {...shared} />}
-              </div>
-            );
-          })
-        : item && (
-            <p className={styles.quiet}>
-              {item.field.FieldType === "Label"
-                ? "The words of a label have their own look, and are still changed in the Windows app."
-                : isTranslated(item.field)
-                  ? "It has no words."
-                  : "Nothing of it is said in words."}
-            </p>
-          )}
-      {item && pairs.some(({ text }) => text !== "") && !readOnly && (
-        <Button
-          kind="subtle"
-          onPress={() =>
-            put((field) =>
-              withTexts(
-                field,
-                language,
-                pairs.map(() => ""),
-              ),
-            )
+      {item?.field.FieldType === "Label" ? (
+        <LabelText
+          key={`${item.key} ${language}`}
+          label={`Words in ${name}`}
+          // It begins with the usual words, and is stored once something of it is changed.
+          value={textIn(item.field, language) || (item.field.ValueLabel ?? "")}
+          work={work}
+          kinds={kinds}
+          readOnly={readOnly}
+          onChange={(text, isTyping) =>
+            put((field) => withTexts(field, language, [text]), isTyping ? `text ${item.key}` : undefined)
           }
-        >{`Take its ${name} texts away`}</Button>
+        />
+      ) : item && pairs.length > 0 ? (
+        pairs.map(({ name: part, usual, text }, index) => {
+          if (usual.trim() === "") return null;
+          const shared = {
+            label: `${part} in ${name}`,
+            hint: `Usual: ${usual}`,
+            value: text,
+            readOnly,
+            onChange: (value: string) =>
+              put(
+                (field) =>
+                  withTexts(
+                    field,
+                    language,
+                    textsOf(field, language).map((one, other) => (other === index ? value : one.text)),
+                  ),
+                `text ${item.key}`,
+              ),
+          };
+          return (
+            // biome-ignore lint/a11y/noStaticElementInteractions: it only hears that the text was left
+            <div key={part} onBlur={fillUp}>
+              {usual.length > 60 ? <NoteField kind={null} {...shared} rows={3} /> : <TextField {...shared} />}
+            </div>
+          );
+        })
+      ) : (
+        item && (
+          <p className={styles.quiet}>
+            {isTranslated(item.field) ? "It has no words." : "Nothing of it is said in words."}
+          </p>
+        )
       )}
+      {item &&
+        (pairs.some(({ text }) => text !== "") || Boolean(isLabel && textIn(item.field, language))) &&
+        !readOnly && (
+          <Button
+            kind="subtle"
+            onPress={() => put((field) => withTexts(field, language, isLabel ? [""] : pairs.map(() => "")))}
+          >{`Take its ${name} texts away`}</Button>
+        )}
       {!item && <p className={styles.quiet}>Choose a field: its texts stand here beside each other.</p>}
     </Card>
   );

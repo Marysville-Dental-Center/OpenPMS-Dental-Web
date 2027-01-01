@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What keeps a layout from being saved (FrmEFormDef and FrmEFormDefEdit). A fault that was there before doesn't count, unless the server refuses it.
 
+import { textOfLabel } from "../rich";
 import { minor } from "../rules";
 import { lacksValue } from "./conditions";
 import type { Def, Draft, FieldDef, Whole } from "./draft";
@@ -81,7 +82,14 @@ export function fieldFaults({ items }: Draft, base: Whole): readonly FieldFault[
       const wrong = numberFault(name, field, was);
       if (wrong) faults.push({ key, text: `${name} of “${titleOf(item)}”: ${wrong}` });
     }
-    if (labelOf(item).trim().toLowerCase() === minor.toLowerCase() && was?.ValueLabel !== field.ValueLabel)
+    if (
+      field.FieldType === "Label" &&
+      (!was || was.ValueLabel !== field.ValueLabel) &&
+      !textOfLabel(field.ValueLabel ?? "")
+    )
+      faults.push({ key, text: "The label has no words yet." });
+    const words = field.FieldType === "Label" ? textOfLabel(field.ValueLabel ?? "") : labelOf(item);
+    if (words.trim().toLowerCase() === minor.toLowerCase() && was?.ValueLabel !== field.ValueLabel)
       faults.push({
         key,
         text: `“${minor}” is the program's own word for a patient who is a minor, and can't be a label.`,

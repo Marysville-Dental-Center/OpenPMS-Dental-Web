@@ -104,10 +104,8 @@ export function ChosenCard({
           )}
         </Part>
       )}
-      {!isQuestion(field) && !isList(field) && <Facts facts={factsOf(item)} />}
-      {!isQuestion(field) && !isList(field) && field.FieldType !== "PageBreak" && (
-        <p className={styles.quiet}>What it says and asks is still changed in the Windows app.</p>
-      )}
+      {!isQuestion(field) && !isList(field) && field.FieldType !== "Label" && <Facts facts={factsOf(item)} />}
+      {!isKnown(field) && <p className={styles.quiet}>It is kept as it is, and changed in the Windows app.</p>}
     </Card>
   );
 }

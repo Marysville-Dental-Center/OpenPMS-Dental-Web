@@ -9,51 +9,83 @@ export interface Piece {
   isUnderlined: boolean;
   /** Against the usual size, which is 1. */
   size: number;
+  /** As a page has them, and only where the text has one of its own. */
+  color?: string;
+  back?: string;
 }
 export interface Block {
   align: "left" | "center" | "right" | "justify";
-  isIndented: boolean;
+  /** Of the first line, and of all of it, against the size of a letter. */
+  indent: number;
+  left: number;
   /** Of an entry of a list: "•" or "2." */
   marker?: string;
   pieces: readonly Piece[];
 }
 
 /** What counts as 100 % in such a text. */
-const usual = 11.5;
-const bolds = new Set(["SemiBold", "DemiBold", "Bold", "ExtraBold", "UltraBold", "Black", "Heavy", "ExtraBlack"]);
+export const usual = 11.5;
+export const bolds = new Set([
+  "SemiBold",
+  "DemiBold",
+  "Bold",
+  "ExtraBold",
+  "UltraBold",
+  "Black",
+  "Heavy",
+  "ExtraBlack",
+]);
 const aligns: Readonly<Record<string, Block["align"]>> = { Center: "center", Right: "right", Justify: "justify" };
 const known: Readonly<Record<string, string>> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
-const plain = (text: string): string =>
+export const plain = (text: string): string =>
   text.replace(/&(?:#x([\da-f]{1,6})|#(\d{1,7})|(\w+));/gi, (all, hex, number, name) => {
     if (name) return known[name] ?? all;
     const code = hex ? Number.parseInt(hex, 16) : Number(number);
     return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : "";
   });
 
+/** As they stand in the text, with the signs of its markup. */
+export const attributesIn = (given: string): Map<string, string> =>
+  new Map(
+    [...given.matchAll(/([\w.:]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].map(([, name = "", double, single]) => [
+      name,
+      double ?? single ?? "",
+    ]),
+  );
+
 export const isRich = (label: string): boolean => label.trimStart().startsWith("<FlowDocument");
 
 const simple = (text: string): Piece => ({ text, isBold: false, isItalic: false, isUnderlined: false, size: 1 });
 const asBlocks = (text: string): Block[] =>
-  text.split(/\r\n|\r|\n/).map((line) => ({ align: "left", isIndented: false, pieces: line ? [simple(line)] : [] }));
+  text.split(/\r\n|\r|\n/).map((line) => ({ align: "left", indent: 0, left: 0, pieces: line ? [simple(line)] : [] }));
 /** The words alone, a line for each paragraph. */
 const wordsOf = (label: string): string =>
   plain(label.replace(/<\/Paragraph>|<LineBreak\s*\/>/g, "\n").replace(/<[^>]*>/g, "")).replace(/\n+$/, "");
+
+/** "#FFFF0000" of the program as a page has it, and a name, which both write alike. */
+export const cssColor = (color: string | null | undefined): string | undefined => {
+  const [, alpha = "", digits = ""] = /^#([\da-f]{2})?([\da-f]{6})$/i.exec(color ?? "") ?? [];
+  if (digits) return `#${digits}${alpha}`.toLowerCase();
+  return color && /^[a-z]+$/i.test(color) ? color.toLowerCase() : undefined;
+};
+/** Black is the usual one, and so it is the page's, which can be dark. On a color of its own it stays black. */
+function colorsIn(fore: string | undefined, behind: string | undefined, around: Pick<Piece, "color" | "back">) {
+  const back = behind === undefined ? around.back : cssColor(behind);
+  const own = fore === undefined ? around.color : cssColor(fore);
+  const color = own && !/^(?:#000000(?:ff)?|black)$/.test(own) ? own : back && "#000000";
+  return { ...(color && { color }), ...(back && { back }) };
+}
 
 interface Look extends Omit<Piece, "text"> {
   name: string;
   keepsSpaces: boolean;
 }
 const start: Look = { name: "", isBold: false, isItalic: false, isUnderlined: false, size: 1, keepsSpaces: false };
-const token = /<(\/?)([A-Za-z][\w.]*)((?:\s+[\w.:]+\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*(\/?)>|([^<]+)|<!--[\s\S]*?-->/y;
+export const token =
+  /<(\/?)([A-Za-z][\w.]*)((?:\s+[\w.:]+\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*(\/?)>|([^<]+)|<!--[\s\S]*?-->/y;
 /** A piece of text in the look that it stands in. */
-const piece = (text: string, { isBold, isItalic, isUnderlined, size }: Look): Piece => ({
-  text,
-  isBold,
-  isItalic,
-  isUnderlined,
-  size,
-});
+const piece = (text: string, { name: _, keepsSpaces: __, ...look }: Look): Piece => ({ text, ...look });
 
 export function blocksOf(label: string): readonly Block[] {
   if (!label.trim()) return [];
@@ -106,12 +138,14 @@ function read(text: string): Block[] | null {
         name === "Underline" || (decorations === undefined ? look.isUnderlined : decorations.includes("Underline")),
       size: size > 0 ? Math.min(3, Math.max(0.5, size / usual)) : look.size,
       keepsSpaces: look.keepsSpaces || given("xml:space") === "preserve",
+      ...colorsIn(given("Foreground"), given("Background"), look),
     };
     const list = lists.at(-1);
     if (name === "Paragraph") {
       now = {
         align: aligns[given("TextAlignment") ?? ""] ?? "left",
-        isIndented: Number(given("TextIndent")) > 0,
+        indent: (Number(given("TextIndent")) || 0) / usual,
+        left: (Number(given("Margin")?.split(",")[0]) || 0) / usual,
         ...(list?.isNew && { marker: list.isNumbered ? `${list.count}.` : "•" }),
         pieces: [],
       };

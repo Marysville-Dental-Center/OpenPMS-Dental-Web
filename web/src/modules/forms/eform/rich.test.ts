@@ -10,10 +10,11 @@ test("paragraphs with their place and the look of their words", () => {
     '<Paragraph TextIndent="0" Margin="0,0,0,0" TextAlignment="Center"><Run FontWeight="Bold" FontSize="23">Made-up &amp; short</Run></Paragraph>\r\n<Paragraph TextIndent="25"><Run xml:space="preserve">Dear </Run><Italic>Ines</Italic><LineBreak /><Underline>now</Underline></Paragraph>',
   );
   expect(blocksOf(label)).toEqual([
-    { align: "center", isIndented: false, pieces: [{ ...look, text: "Made-up & short", isBold: true, size: 2 }] },
+    { align: "center", indent: 0, left: 0, pieces: [{ ...look, text: "Made-up & short", isBold: true, size: 2 }] },
     {
       align: "left",
-      isIndented: true,
+      indent: 25 / 11.5,
+      left: 0,
       pieces: [
         { ...look, text: "Dear " },
         { ...look, text: "Ines", isItalic: true },

@@ -111,11 +111,18 @@ export function FormFields(props: FieldsProps) {
 function Rich({ label }: { label: string }) {
   return (
     <div className={styles.rich}>
-      {blocksOf(label).map(({ align, isIndented, marker, pieces }, at) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: the paragraphs of one label never change their order
-        <p key={at} style={{ textAlign: align }} className={isIndented ? styles.indented : undefined}>
+      {blocksOf(label).map(({ align, indent, left, marker, pieces }, at) => (
+        <p
+          // biome-ignore lint/suspicious/noArrayIndexKey: the paragraphs of one label never change their order
+          key={at}
+          style={{
+            textAlign: align,
+            textIndent: indent ? `${indent}em` : undefined,
+            marginLeft: left ? `${left}em` : undefined,
+          }}
+        >
           {marker && <span className={styles.marker}>{marker}</span>}
-          {pieces.map(({ text, isBold, isItalic, isUnderlined, size }, index) => (
+          {pieces.map(({ text, isBold, isItalic, isUnderlined, size, color, back }, index) => (
             <span
               // biome-ignore lint/suspicious/noArrayIndexKey: as above
               key={index}
@@ -124,6 +131,8 @@ function Rich({ label }: { label: string }) {
                 fontStyle: isItalic ? "italic" : undefined,
                 textDecoration: isUnderlined ? "underline" : undefined,
                 fontSize: size === 1 ? undefined : `${size}em`,
+                color,
+                backgroundColor: back,
               }}
             >
               {text}

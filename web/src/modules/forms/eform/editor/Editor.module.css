@@ -313,3 +313,56 @@
 .clashes p {
   margin: 0 0 var(--space-1);
 }
+
+/* ---- Rich text ---- */
+
+.richField {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.richLabel {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.richBox {
+  min-height: 7rem;
+  max-height: 24rem;
+  padding: var(--space-2) var(--space-3);
+  overflow: auto;
+  border: 1px solid var(--stroke-strong);
+  border-radius: var(--corner-field);
+  background: var(--surface-raised);
+  overflow-wrap: anywhere;
+}
+
+.richBox p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.richBox .entry {
+  position: relative;
+  padding-left: 1.75em;
+}
+
+/* The mark of a list is none of the words: one can't choose or delete it */
+.richBox .entry[data-mark]::before {
+  position: absolute;
+  left: 0;
+  content: attr(data-mark);
+  text-indent: 0;
+}
+
+.isBold {
+  font-weight: var(--bold);
+}
+
+.isItalic {
+  font-style: italic;
+}
+
+.isUnderlined {
+  text-decoration: underline;
+}

@@ -167,10 +167,6 @@
   white-space: pre-wrap;
 }
 
-.indented {
-  text-indent: 2em;
-}
-
 .marker {
   display: inline-block;
   min-width: 1.75em;

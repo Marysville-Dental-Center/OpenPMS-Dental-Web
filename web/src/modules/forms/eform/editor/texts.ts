@@ -88,7 +88,7 @@ export interface Count {
   /** Whose words are those of the usual language: meant so, or never translated. */
   same: readonly string[];
 }
-/** Labels count too, though their rich text is changed in the Windows app. */
+/** Labels count too, with their rich text as a whole. */
 export function countIn(items: readonly Item[], language: string): Count {
   const count = { all: 0, missing: [] as string[], same: [] as string[] };
   for (const { key, field } of items) {

@@ -5,8 +5,8 @@
 The windows are `FrmEFormDefs` with `FrmEFormPicker` and `FrmEFormSetup`, `FrmEFormDefEdit` with `FrmEFormDef`, a window for each kind of field (`FrmEForm…Edit`), `FrmEFormFieldPicker`, `FrmEFormFieldChildren`,
 `FrmFont` and `FrmParagraph`. A *layout* is what the program calls an eForm def. An *eForm* is one that somebody fills ([eform-fill.md](eform-fill.md)).
 
-**Status.** 2027-01-01. Built are parts 1 to 5, 7 and 8, walked on the API's trial server: [the list](#the-list), but for what waits there, [files](#files), and of [the editor](#the-editor) the look, the order, [the questions](#the-fields), lists and insurance, [conditions](#conditions) and
-[texts in other languages](#languages). Choosing a [link](#links) waits for a later version of the server, and the page says so there ([E2](#what-the-api-lacks)). The rich text of labels is still changed in the Windows app, and a label is added there.
+**Status.** 2027-01-01. Built are all parts, walked on the API's trial server: [the list](#the-list), but for what waits there, [files](#files), and of [the editor](#the-editor) the look, the order, [the questions](#the-fields), [labels](#labels), lists and insurance, [conditions](#conditions) and
+[texts in other languages](#languages). Choosing a [link](#links) waits for a later version of the server, and the page says so there ([E2](#what-the-api-lacks)).
 
 ## How an eForm differs from a sheet
 
@@ -174,13 +174,16 @@ What hangs on what is the hardest to see in the old window. It names a parent by
 
 ### Labels
 
-Rich text as the program has it: bold, italic, underlined, color, background, size; paragraphs left, in the middle, right, with margins and indents; lists with dots or numbers. **Words that are filled in** stand in square brackets (`[nameFL]`) and come from a list by name.
+Rich text as the program has it, beside the form, with its looks above and below it: bold, italic, underlined, size, color, background; paragraphs left, in the middle, right, justified, with an indent, a margin and Hanging Indent; lists with dots or numbers.
+**Words that are filled in** stand in square brackets (`[nameFL]`). They are typed; the list to choose from comes with a later version of the server ([E2](#what-the-api-lacks)).
 
-- **Stored is the program's own form of text** (`FlowDocument`). `rich.ts` reads it tag by tag, and the editor writes only what `rich.ts` can read. Nothing of it ever becomes markup of the page.
-- **Something in it that the page can't show** is named, and such a label can't be changed here: it would lose that. It is saved as it was, letter by letter.
-- **One word in brackets with two formats** isn't filled in. The program warns, and one can save all the same. Here the page sets one format for the whole word, and says so.
-- **Pasted text** keeps bold, italic, underlined, lists and paragraphs, and loses everything else.
-- **A sentence that is the same in the program's answer** is proved by a test: read, written and read again it is the same text. And by labels that the Windows app has written, with invented words.
+- **Stored is the program's own form of text** (`FlowDocument`). `richText.ts` reads it tag by tag, and writes what the program's editor writes. What is written was read by the program's own reader of such texts, and came back the same. Nothing of it ever becomes markup of the page.
+- **Fonts and languages of a text** aren't offered, and go along untouched.
+- **Something in it that the page can't show** (a table, a picture, other lists, a line through a word) is named, and such a label can't be changed here: it would lose that. It is saved as it was, letter by letter.
+- **One word in brackets with two formats** isn't filled in. The program warns, and one can save all the same. Here the page sets one format for the whole word, that of its first sign, and says so.
+- **Pasted text** keeps bold, italic, underlined, lists and paragraphs, and loses everything else. It is read as data too, and no element is made of it: the web server forbids that.
+- **The browser takes the keys**, the spelling help and the keyboards that put a letter together from several. After each change the page looks for what is different, changes its own text alike and draws it again.
+- **Filling a form** shows the same colors, indents and margins.
 
 ### Languages
 
@@ -189,7 +192,7 @@ The languages are those of the preference for patients. The chosen one shows in 
 - Translated are labels, choices and the words of a medication list, a patient list and insurance. Conditions stay in English.
 - **What lacks a text** is counted at the language, "4 of 31 are missing", with the way to the next one. The patient reads the usual one there, as now. Counted too is what has the usual words in both.
 - **Of a field with several texts** each is needed, as the patient would read nothing for an empty one: when one leaves it empty, it takes the usual words.
-- **Labels** count, and their rich text comes with part 6.
+- **Labels** count, and have a rich text of their own in each language. It begins with the usual words.
 - A choice that is added, moved or deleted goes along in every language. The server takes choices off the end only, so the page sends the texts of a language in the new order itself.
 - No text may have a `|`, as the program divides by it.
 

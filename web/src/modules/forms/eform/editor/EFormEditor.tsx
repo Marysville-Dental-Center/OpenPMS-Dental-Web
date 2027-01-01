@@ -22,6 +22,7 @@ import { marksOf } from "./conditions";
 import { deletedIn, isUnsaved as isOther, type Whole } from "./draft";
 import styles from "./Editor.module.css";
 import { type Kinds, useKinds } from "./kinds";
+import { LabelCard } from "./LabelCard";
 import { isList, ListQuestion } from "./ListQuestion";
 import { isKnown, kindOf, languageName, languagesIn, titleOf } from "./layout";
 import { isForMinor, type Way } from "./order";
@@ -56,9 +57,9 @@ export function EFormEditor({ number }: { number: number }) {
   );
 }
 
-/** What the page can make, in the order of the old buttons. A label comes with its rich text. */
+/** In the order of the old buttons. */
 const made: readonly FieldType[] = [
-  ...(["TextField", "DateField", "CheckBox", "RadioButtons", "SigBox"] as const),
+  ...(["TextField", "Label", "DateField", "CheckBox", "RadioButtons", "SigBox"] as const),
   ...(["MedicationList", "PatientList", "InsPick", "PageBreak"] as const),
 ];
 function AddButton({ kinds: { kind }, desk }: { kinds: Kinds; desk: DeskWork }) {
@@ -302,6 +303,9 @@ function Opened({ work }: { work: LayoutWork }) {
         <div className={styles.side}>
           {work.fieldFaults.length > 0 && <ListCard title="To be mended" marks={work.fieldFaults} onGo={goTo} />}
           <ChosenCard desk={desk} marks={marks} onGo={goTo} />
+          {only?.field.FieldType === "Label" && (
+            <LabelCard key={only.key} work={work} item={only} kinds={kinds} readOnly={readOnly} />
+          )}
           {only && isList(only.field) && <ListQuestion key={only.key} work={work} item={only} readOnly={readOnly} />}
           {only && isQuestion(only.field) && <QuestionCard work={work} item={only} kinds={kinds} readOnly={readOnly} />}
           {only && isKnown(only.field) && only.field.FieldType !== "PageBreak" && (
@@ -309,7 +313,14 @@ function Opened({ work }: { work: LayoutWork }) {
           )}
           {!readOnly && <ConditionCard work={work} chosen={desk.chosen} />}
           {language !== "" && (
-            <TextsCard work={work} chosen={desk.chosen} language={language} readOnly={readOnly} onGo={goTo} />
+            <TextsCard
+              work={work}
+              chosen={desk.chosen}
+              language={language}
+              kinds={kinds}
+              readOnly={readOnly}
+              onGo={goTo}
+            />
           )}
           {marks.length > 0 && (
             <ListCard

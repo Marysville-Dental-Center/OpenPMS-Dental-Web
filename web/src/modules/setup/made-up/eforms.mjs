@@ -120,6 +120,17 @@ export function makeEForms({ lists, refuse, check, touch }) {
           ConditionalValue: "New",
         }),
         field(8834, "InsPick", "Secondary insurance", { PickListVis: "None|New|Existing" }),
+        field(
+          8835,
+          "Label",
+          '<FlowDocument><Paragraph TextAlignment="Center"><Run FontWeight="Bold">Made-up welcome</Run></Paragraph></FlowDocument>',
+          {
+            Translations: [
+              { Language: "spa", Translation: "<FlowDocument><Paragraph>Hola</Paragraph></FlowDocument>" },
+            ],
+          },
+        ),
+        field(8836, "Label", "<FlowDocument><Table /></FlowDocument>"),
       ]),
       form(753, "Made-up health questions", "MedicalHistory", [field(8821, "CheckBox", "Made-up question")], {
         SpaceBelowEachField: 12,
