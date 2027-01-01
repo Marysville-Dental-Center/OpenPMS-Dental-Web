@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useApi } from "../../../app/data";
 import { isPrefOn, type Lists, prefOf, useLists } from "../../../app/lists";
+import { isWorksLinked } from "../../../app/otherProgram";
 import { useUnsaved } from "../../../app/panel";
 import { useRights } from "../../../app/rights";
 import { useSave } from "../../../app/saving";
@@ -29,17 +30,12 @@ import {
 } from "./rules";
 
 function usesOf({ Prefs, Programs, ProgramProperties }: Lists<"Prefs" | "Programs" | "ProgramProperties">): Uses {
-  const ecw = Programs.find(({ ProgName, Enabled }) => ProgName === "eClinicalWorks" && Enabled);
-  const mode = ProgramProperties.find(
-    (one) => one.ProgramNum === ecw?.ProgramNum && one.PropertyDesc === "eClinicalWorksMode",
-  )?.PropertyValue;
   return {
     clinics: prefOf(Prefs, "EasyNoClinics") === "0",
     hospitals: !isPrefOn(Prefs, "EasyHideHospitals"),
     ehr: isPrefOn(Prefs, "ShowFeatureEhr"),
     medical: isPrefOn(Prefs, "PracticeIsMedicalOnly"),
-    // 1 is standalone: then it is as without the program.
-    ecw: ecw !== undefined && mode !== "1",
+    ecw: isWorksLinked({ Programs, ProgramProperties }),
   };
 }
 
