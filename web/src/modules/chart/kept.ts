@@ -17,6 +17,10 @@ export interface Kept {
   /** When somebody has changed them by hand. Null: as the view has them. */
   boxes: Boxes | null;
   dates: Dates | null;
+  /** The box Is TP View, when somebody has changed it. Null: as the view has it. */
+  isTpView: boolean | null;
+  /** Show Auto Commlogs, as chosen now; the server keeps it for the user. Null: as it is kept. */
+  isAutomatic: boolean | null;
   tab: Tab;
   showsPlans: boolean;
   /** Teeth and what one does are away, so that the list has the whole page. */
@@ -36,6 +40,8 @@ const start: Kept = {
   view: null,
   boxes: null,
   dates: null,
+  isTpView: null,
+  isAutomatic: null,
   tab: "enter",
   showsPlans: false,
   isNotesOnly: false,

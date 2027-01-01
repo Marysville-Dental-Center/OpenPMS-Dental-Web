@@ -319,6 +319,56 @@ test("Patient Info: each field leads to where it is changed, and a masked birth 
   await waitFor(() => expect(location.pathname).toBe("/patients/912/medical"));
 });
 
+test("the plans in the Chart: brought in step, a priority for marked procedures, each opens, and a new plan", async () => {
+  const plan = (Priority: number | null) => ({
+    TreatPlans: [
+      {
+        TreatPlanNum: 1,
+        TPStatus: "Active" as const,
+        Heading: "First way",
+        Note: "",
+        Rows: [{ ProcNum: 12, Priority }],
+      },
+    ],
+  });
+  server.chart = makeChart({ ProgressNotes: [planned], ...plan(null) } as never);
+  server.permissions = [...grants(), { PermType: "ChartModule" }];
+  server.answer("POST /treatplans/Synchronize", { body: { Changed: false } });
+  server.answer("POST /treatplans/Priorities", { body: { Changed: true } });
+  await openChart(server);
+  fireEvent.click(screen.getByRole("radio", { name: /^Treatment Plans/ }));
+  const grid = await screen.findByRole("grid", { name: "Procedures of the marked treatment plans" });
+  await waitFor(() => expect(bodies()).toEqual([{ PatNum }]));
+  fireEvent.pointerDown(within(grid).getByText("Treatment 2"), { pointerType: "mouse", button: 0 });
+  press("Set Priority");
+  fireEvent.click(screen.getByRole("menuitem", { name: "1" }));
+  await screen.findByText("1 procedure: 1");
+  expect(bodies()[1]).toEqual({ PatNum, Priority: 401, Plans: [{ TreatPlanNum: 1, ProcNums: [12] }] });
+  fireEvent.doubleClick(within(grid).getByText("Treatment 2"));
+  await panel("Edit Procedure");
+  press("New TP");
+  await screen.findByRole("complementary", { name: /Treatment Plan/ });
+});
+
+test("Is TP View and Show Auto Commlogs, the second for this user everywhere", async () => {
+  const automatic = another("Commlog", {
+    Note: "Made by itself",
+    Commlog: { CommType: 421, CommSource: "ApptReminder" },
+  });
+  server.chart = makeChart({ ProgressNotes: [done, automatic] });
+  await openChart(server);
+  screen.getByRole("radio", { name: /^Treatment Plans/ });
+  cell("Made by itself");
+  press("Boxes");
+  fireEvent.click(screen.getByText("Several at once..."));
+  const shows = within(await panel("What shows"));
+  fireEvent.click(shows.getByLabelText("Is TP View"));
+  await waitFor(() => expect(screen.queryByRole("radio", { name: /^Treatment Plans/ })).toBeNull());
+  fireEvent.click(shows.getByLabelText("Show Auto Commlogs"));
+  await waitFor(() => expect(within(list()).queryByText("Made by itself")).toBeNull());
+  expect(bodies()).toEqual([{ Items: [{ FkeyType: "ShowAutomatedCommlog", ValueString: "0" }] }]);
+});
+
 test("Exam Sheet leads to those of the patient", async () => {
   await openChart(server);
   fireEvent.click(screen.getByRole("button", { name: "More for the Chart" }));

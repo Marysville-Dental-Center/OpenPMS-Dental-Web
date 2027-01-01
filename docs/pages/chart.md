@@ -795,7 +795,7 @@ what the teeth were like follows from the rows that are there ([which procedures
 |---|---|
 | Chart views, F1 to F12 | Buttons above the list, the same keys |
 | Add, double click to edit, Up, Down | `...` above the list, **Edit Chart Views...**: a panel with the same |
-| All boxes, All, None | Menu **Boxes**, with the same names and the same rules between them; all at once in a panel |
+| All boxes, All, None | Menu **Boxes**, with the same names and the same rules between them; all at once in a panel, which has Is TP View and Show Auto Commlogs too. The last is kept for the user |
 | Dates with `...` | Menu **Dates** |
 | Search and its X | Field above the list |
 | "Custom View" | No view is marked, and a mark says it. A new view begins with the boxes that show |
@@ -818,7 +818,7 @@ what the teeth were like follows from the rows that are there ([which procedures
 | In the Windows app | In the web app |
 |---|---|
 | Plans: click, several, double click; New TP | The same; the double click opens the plan's panel |
-| Procedures of the plans: double click; Set Priority | The same; also dragging onto a priority |
+| Procedures of the plans: double click; Set Priority | The same; Set Priority below the list and in the menu of a row |
 | Strip: tabs, open and close, drag its edge, double click on a picture | The same; one click opens the viewer |
 | Question for a planned appointment when leaving | The same question, before the page is left |
 | Dictation tab with Listen, Dictate, Undo, Pause, Throw Away, Add to Chart, its lines and orders | Panel Dictation (phase 7) |
@@ -853,7 +853,6 @@ What is different from the drawing, and what isn't there:
 | The large tooth chart | The same page with other parts in view: the drawing goes on, and the list keeps what is typed in it and how far it is scrolled. In a window of its own (`/chart/teeth`) it is an opening of the patient. |
 | Medical, not dental | By the practice's preference only. A clinic's own mark waits for the choice of a clinic in the frame |
 | Tab Ortho | What hardware there is of an exam day, Show Graphics and Show Hidden for the teeth, and a button for each tab of the [ortho chart](ortho-chart.md), where all of it is changed |
-| Boxes Is TP View and Show Auto Commlogs | Not there. The view and the user's own setting count |
 
 ## Decided
 

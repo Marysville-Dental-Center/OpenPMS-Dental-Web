@@ -6,7 +6,7 @@ import type { Schemas } from "../../api/types";
 import { columnsOf, columnsOffered } from "./columns";
 import { type Fact, factsOf, fieldsOf, partsOf, showAge, summaryOf } from "./info";
 import { countPlanned, type Planned, plannedLines, releaseOf } from "./planned/planned";
-import { currentPlans, planLines } from "./plans";
+import { currentPlans, type PlanLine, planLines, prioritiesBody, withLabFees } from "./plans";
 import type { Chart } from "./rows";
 import { codes, linesOf, makeChart, makeLists, PatNum, placeColor, procedure, today } from "./testing";
 
@@ -307,4 +307,22 @@ test("in short: what one must not overlook, then how much else there is; never m
     rest: ["Insurance Sample PPO", "Problems 1", "Service Notes"],
   });
   expect(summaryOf(facts("Med Urgent", { value: "", isAlert: true }))).toEqual({ alerts: [], rest: [] });
+});
+
+test("a priority goes to each plan with its own procedures, and a lab fee is marked with its procedure", () => {
+  const row = (TreatPlanNum: number, ProcNum: number, Priority: number | null): PlanLine => ({
+    ...{ key: `${TreatPlanNum} ${ProcNum}`, priority: "", tooth: "", surfaces: "", code: "", description: "" },
+    on: { TreatPlanNum, ProcNum, Priority },
+  });
+  const filling = procedure(codes.filling, "TP");
+  const fee = procedure(codes.cleaning, "TP", { ProcNumLab: filling.ObjectNum });
+  const rows = [row(1, filling.ObjectNum, 5), row(1, fee.ObjectNum, null), row(2, 90, null)];
+  expect(prioritiesBody(912, rows, null)).toEqual({
+    PatNum: 912,
+    Priority: null,
+    Plans: [{ TreatPlanNum: 1, ProcNums: [filling.ObjectNum] }],
+  });
+  expect(prioritiesBody(912, rows.slice(1), null)).toBeNull();
+  const marked = withLabFees(new Set([`1 ${fee.ObjectNum}`]), rows, linesOf([filling, fee]));
+  expect([...marked].toSorted()).toEqual([`1 ${filling.ObjectNum}`, `1 ${fee.ObjectNum}`].toSorted());
 });

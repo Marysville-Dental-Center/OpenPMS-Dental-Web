@@ -12,7 +12,6 @@ import { Segments } from "../../ui/Segments";
 import styles from "./Chart.module.css";
 import { dateChoices, datesOf, ticked } from "./filters";
 import type { Kept } from "./kept";
-import { laterEntry } from "./Later";
 import type { ChartView, Lists } from "./lists";
 import type { Live } from "./live";
 import { ShowPanel } from "./ShowPanel";
@@ -59,8 +58,7 @@ export function ListHead({
   onGroupNote: () => void;
   /** The older rows couldn't be read. */
   onRetry?: () => void;
-  /** Left out as long as no server draws the paper. */
-  onPrint?: (() => void) | undefined;
+  onPrint: () => void;
 }) {
   const today = useToday();
   const { open } = useSidePanel();
@@ -70,7 +68,11 @@ export function ListHead({
   const showAll = () => void open(<ShowPanel live={live} />, { name: "chart show" });
   const editViews = () =>
     void open(
-      <ViewsPanel live={live} boxes={boxes} onSaved={(number) => keep({ view: number, boxes: null, dates: null })} />,
+      <ViewsPanel
+        live={live}
+        boxes={boxes}
+        onSaved={(number) => keep({ view: number, boxes: null, dates: null, isTpView: null })}
+      />,
       { name: "chart views" },
     );
   const boxEntries: MenuEntries = [
@@ -161,9 +163,7 @@ export function ListHead({
                     ...(boxes.audit && { why: "Not allowed in audit mode." }),
                     onSelect: onGroupNote,
                   },
-                  onPrint
-                    ? { text: "Print Progress Notes...", onSelect: onPrint }
-                    : laterEntry("Print Progress Notes..."),
+                  { text: "Print Progress Notes...", onSelect: onPrint },
                   "line",
                   { text: "Edit Chart Views...", ...missing("ChartViewsEdit"), onSelect: editViews },
                 ]}

@@ -25,6 +25,8 @@ export interface PlanLine {
   code: string;
   description: string;
   ink?: string | undefined;
+  /** Of a procedure: on which plan it is, and the definition of its priority there. */
+  on?: { TreatPlanNum: number; ProcNum: number; Priority: number | null };
 }
 
 /** White is no color for letters: black then, as in the Windows app. */
@@ -70,11 +72,33 @@ export function planLines(plans: readonly Plan[], lines: readonly Line[], lists:
         code: line.code,
         description: line.description,
         ink: inkOfPriority(priority?.ItemColor),
+        on: { TreatPlanNum: plan.TreatPlanNum, ProcNum: line.row.ObjectNum, Priority: priority?.DefNum ?? null },
       }),
     );
     if (plans.length < 2) return rows;
     return [{ ...nothing, key: `${plan.TreatPlanNum}`, heading: plan.Heading, description: plan.Heading }, ...rows];
   });
+}
+
+/** Canada: a procedure and its lab fees are marked together, whichever of them is pressed. */
+export function withLabFees(
+  marked: ReadonlySet<Key>,
+  rows: readonly PlanLine[],
+  lines: readonly Line[],
+): ReadonlySet<Key> {
+  const ownerOf = new Map(lines.map(({ row }) => [row.ObjectNum, row.Procedure?.ProcNumLab || row.ObjectNum]));
+  const family = ({ on }: PlanLine) => on && `${on.TreatPlanNum} ${ownerOf.get(on.ProcNum)}`;
+  const wanted = new Set(rows.filter((row) => marked.has(row.key)).map(family));
+  return new Set([...marked, ...rows.filter((row) => row.on && wanted.has(family(row))).map((row) => row.key)]);
+}
+
+/** What `setTreatPlanPriorities` gets: each plan with its own procedures, without those that have it already. Null: all have it. */
+export function prioritiesBody(PatNum: number, rows: readonly PlanLine[], Priority: number | null) {
+  const plans = new Map<number, number[]>();
+  for (const { on } of rows)
+    if (on && on.Priority !== Priority) plans.set(on.TreatPlanNum, [...(plans.get(on.TreatPlanNum) ?? []), on.ProcNum]);
+  if (plans.size === 0) return null;
+  return { PatNum, Priority, Plans: [...plans].map(([TreatPlanNum, ProcNums]) => ({ TreatPlanNum, ProcNums })) };
 }
 
 /** Which plans are marked: those that somebody marked, at first the one on top. */

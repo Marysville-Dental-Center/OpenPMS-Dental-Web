@@ -104,10 +104,10 @@ export function Everything({
   const { User } = useSession().session;
   const isUpright = useMatches("(max-width: 52rem)");
   const isTouch = useDensity() === "touch";
-  const { view: number, boxes: ownBoxes, dates: ownDates } = kept;
+  const { view: number, boxes: ownBoxes, dates: ownDates, isTpView } = kept;
   const showing = useMemo(
-    () => showingOf(lists, { view: number, boxes: ownBoxes, dates: ownDates }, today),
-    [lists, number, ownBoxes, ownDates, today],
+    () => showingOf(lists, { view: number, boxes: ownBoxes, dates: ownDates, isTpView }, today),
+    [lists, number, ownBoxes, ownDates, isTpView, today],
   );
   const { view, boxes } = showing;
   const limits = limitsOf(lists, showsPlans);
@@ -120,7 +120,7 @@ export function Everything({
   const [markedPlans, setMarkedPlans] = useState<ReadonlySet<Key> | null>(null);
 
   const { rows } = reading;
-  const isAutomaticShown = showsAutomatic(lists, User.UserNum);
+  const isAutomaticShown = kept.isAutomatic ?? showsAutomatic(lists, User.UserNum);
   const filter = useMemo(
     () => filterOf(showing, { teeth, showsPlans, showsAutomatic: isAutomaticShown }),
     [showing, teeth, showsPlans, isAutomaticShown],
@@ -135,7 +135,7 @@ export function Everything({
     [showsPlans, plans, chosenPlans],
   );
 
-  const setView = (next: ChartView) => keep({ view: next.ChartViewNum, boxes: null, dates: null });
+  const setView = (next: ChartView) => keep({ view: next.ChartViewNum, boxes: null, dates: null, isTpView: null });
   useKeys(
     viewKeys(lists.views).flatMap(({ view: one, keys }) =>
       keys ? [{ keys, does: `Chart view ${one.Description}`, run: () => setView(one) }] : [],
@@ -405,7 +405,14 @@ export function Everything({
             {...(reading.older === "failed" && { onRetry: reading.retryOlder })}
           />
           {showsPlans ? (
-            <Plans plans={plans} lines={all} lists={lists} marked={chosenPlans} onMark={setMarkedPlans} />
+            <Plans
+              PatNum={PatNum}
+              plans={plans}
+              lines={all}
+              lists={lists}
+              marked={chosenPlans}
+              onMark={setMarkedPlans}
+            />
           ) : (
             <div className={styles.list}>
               <Notes

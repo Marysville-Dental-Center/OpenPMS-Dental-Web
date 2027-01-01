@@ -215,6 +215,7 @@ export function NewGroupNote({ live, PatNum, lines }: { live: Live; PatNum: numb
             </Button>
           )}
           {dictation.isOffered && <Button {...dictation.button}>Dictate</Button>}
+          <ExamSheets PatNum={PatNum} />
         </div>
       </div>
       <Boxes boxes={boxes} lists={lists} />
@@ -383,6 +384,9 @@ function Open(props: OfNote & { window: GroupWindow }) {
       ) : (
         <>
           <NoteText edit={edit} onAutoNote={setAsked} />
+          <div className={styles.row}>
+            <ExamSheets PatNum={PatNum} />
+          </div>
           {fault && !edit.fault && <Bar kind="warning">{fault}</Bar>}
           <Boxes
             boxes={boxes}
@@ -409,6 +413,17 @@ function Open(props: OfNote & { window: GroupWindow }) {
     </Panel>
   );
 }
+
+/** In a tab of its own: the note stays open beside them. */
+const ExamSheets = ({ PatNum }: { PatNum: number }) => (
+  <Button
+    kind="subtle"
+    icon="open"
+    onPress={() => window.open(`/patients/${PatNum}/exam-sheets`, "_blank", "noopener")}
+  >
+    Exam Sheets
+  </Button>
+);
 
 /** What one has changed oneself. The others follow what is stored. */
 function changedOnly(before: GroupDraft, next: Omit<GroupDraft, "note">): Partial<Omit<GroupDraft, "note">> | null {

@@ -35,7 +35,12 @@ export interface Showing {
 /** What the view says, and what somebody has changed since. A view that is gone gives way to the first. */
 export function showingOf(
   lists: Lists,
-  { view: number, boxes, dates }: Pick<Kept, "view" | "boxes" | "dates">,
+  {
+    view: number,
+    boxes,
+    dates,
+    isTpView = null,
+  }: Pick<Kept, "view" | "boxes" | "dates"> & Partial<Pick<Kept, "isTpView">>,
   today: Day,
 ): Showing {
   const view = lists.views.find((one) => one.ChartViewNum === number) ?? lists.views[0];
@@ -44,8 +49,8 @@ export function showingOf(
     view,
     boxes: limitsOf(lists, false).isMedical ? { ...wanted, selectedTeeth: false } : wanted,
     dates: dates ?? datesOf(view?.DatesShowing ?? "All", today),
-    isCustom: boxes !== null || dates !== null,
-    hasPlans: view?.IsTpCharting ?? true,
+    isCustom: boxes !== null || dates !== null || isTpView !== null,
+    hasPlans: isTpView ?? view?.IsTpCharting ?? true,
   };
 }
 
