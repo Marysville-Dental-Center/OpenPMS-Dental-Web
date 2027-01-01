@@ -1,8 +1,8 @@
+acceptSpeechJob
 acceptSshHostKey
 ackSigMessageButton
 ackSigMessages
 acknowledgeCareCreditErrors
-acceptSpeechJob
 acknowledgeEras
 acknowledgeWorkflowAlert
 activateOrthoCase
@@ -197,6 +197,7 @@ createSigButDef
 createSigElementDef
 createSigMessage
 createSite
+createSpeechDraft
 createStateAbbr
 createStatement
 createStatementDocument
@@ -205,7 +206,6 @@ createSupplier
 createSupplyNeeded
 createSupplyOrder
 createSupplyOrders
-createSpeechDraft
 createTask
 createTaskAttachment
 createTaskList
@@ -381,6 +381,7 @@ disbandSuperFamily
 discardDocumentFile
 discardSupplyCount
 discardSpeechJob
+discardSupplyCount
 discountProcedures
 dropDiscountPlanSub
 dropImageIntoMount
@@ -641,14 +642,13 @@ getSigButDef
 getSigElementDef
 getSigMessage
 getSite
+getSpeechJob
 getSpeechQueue
 getSpeechTranscriber
 getSshHostKey
 getStateAbbr
 getStatement
 getStatementEdit
-getSpeechJob
-getSpeechTranscriber
 getStatementMailingDocument
 getStatementPdf
 getStatementRun
@@ -861,12 +861,11 @@ listSigMessages
 listSites
 listSnomeds
 listSops
-listSpeechDevices
-listSpeechReviewAssistants
-listSshHostKeys
 listSpeechConsents
+listSpeechDevices
 listSpeechJobs
 listSpeechReviewAssistants
+listSshHostKeys
 listStatementMailings
 listSuppliersShown
 listSupplies
@@ -970,8 +969,8 @@ recalculateDroppedPlanEstimates
 receiveClaimPayment
 receiveEraClaim
 receiveSupplies
-reformatPhoneNumbers
 recordSpeechConsent
+reformatPhoneNumbers
 refreshDatedTasks
 refreshErx
 refundPayment
@@ -1031,6 +1030,7 @@ respondClearinghouseIntervention
 restrictFamilySchedules
 resumeSupplyCount
 retryClaim
+retrySpeechJob
 revokeFrontdeskDevice
 runAccountingMaintenanceCheck
 runAging
@@ -1050,7 +1050,6 @@ runProceduresMaintenanceCheck
 runProgramLinksMaintenanceCheck
 runRecurringCharges
 runRepeatingCharges
-retrySpeechJob
 runReport
 runSecurityMaintenanceCheck
 runSetupMaintenanceCheck
