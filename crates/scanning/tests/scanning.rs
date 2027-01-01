@@ -434,6 +434,19 @@ async fn it_scans_when_the_sign_in_is_right() {
 }
 
 #[tokio::test]
+async fn neither_this_computer_nor_other_networks_are_reached() {
+    let stand_in = StandIn::new(1).await;
+    let limits = Limits { this_computer_too: false, ..limits() };
+    for address in [stand_in.address(), stand_in.address().replace("127.0.0.1", "localhost"), "http://192.0.2.20".into(), "http://0.0.0.0".into()] {
+        let entry = Entry { address: address.clone(), ..stand_in.entry(None) };
+        let scanner = Scanner::new(&entry, limits.clone()).expect("a good entry");
+        assert_eq!(scanner.capabilities().await.err(), Some(Error::NotPrivate), "{address}");
+    }
+    assert_eq!(certificate_mark(&stand_in.address().replace("http:", "https:"), &limits).await.err(), Some(Error::NotPrivate));
+    assert_eq!(stand_in.connections(), 0);
+}
+
+#[tokio::test]
 async fn name_and_password_are_refused_without_https() {
     let stand_in = StandIn::new(2).await;
     let entry = Entry { sign_in: Some(SignIn::new("example-name", "example-password")), ..stand_in.entry(None) };

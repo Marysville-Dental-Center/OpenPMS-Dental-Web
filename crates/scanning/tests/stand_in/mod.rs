@@ -313,5 +313,6 @@ pub fn limits() -> Limits {
         tries_to_start: 4,
         tries_for_page: 4,
         tries_to_end: 3,
+        this_computer_too: true,
     }
 }

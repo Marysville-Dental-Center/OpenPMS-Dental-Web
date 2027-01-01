@@ -3,9 +3,14 @@
 
 use crate::{Error, Limits, Result, address::Address};
 use ring::digest::{SHA256, digest};
-use std::{fmt, io, str::FromStr, sync::Arc};
+use std::{
+    fmt, io,
+    net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr},
+    str::FromStr,
+    sync::Arc,
+};
 use tokio::{
-    net::TcpStream,
+    net::{TcpStream, UdpSocket, lookup_host},
     time::{Instant, timeout_at},
 };
 use tokio_rustls::{
@@ -114,7 +119,37 @@ pub(crate) async fn connect(address: &Address, connector: &TlsConnector, limits:
 pub(crate) async fn reach(address: &Address, limits: &Limits) -> Result<TcpStream> {
     let end = Instant::now() + limits.connecting;
     // A scanner that is switched off doesn't answer at all, so here running out of time means that it can't be reached.
-    timeout_at(end, TcpStream::connect((address.bare_host(), address.port))).await.ok().and_then(io::Result::ok).ok_or(Error::NotReachable)
+    timeout_at(end, find(address, limits)).await.map_err(|_| Error::NotReachable)?
+}
+
+/// Looks up the name and connects to exactly what was found, if it may be a scanner. So no name can lead elsewhere between looking and connecting.
+async fn find(address: &Address, limits: &Limits) -> Result<TcpStream> {
+    let mut error = Error::NotPrivate;
+    for found in lookup_host((address.bare_host(), address.port)).await.map_err(|_| Error::NotReachable)? {
+        let may = is_private(found.ip()) && !is_own(found).await || limits.this_computer_too && found.ip().is_loopback();
+        if may {
+            match TcpStream::connect(found).await {
+                Ok(stream) => return Ok(stream),
+                Err(_) => error = Error::NotReachable,
+            }
+        }
+    }
+    Err(error)
+}
+
+/// The networks of RFC 1918 and RFC 4193. A scanner isn't anywhere else, and the web server must not be led anywhere else.
+fn is_private(ip: IpAddr) -> bool {
+    match ip.to_canonical() {
+        IpAddr::V4(ip) => ip.is_private(),
+        IpAddr::V6(ip) => ip.is_unique_local(),
+    }
+}
+
+/// Whether this computer would be talking to itself. Connecting UDP sends nothing; it only chooses the own address for the way there.
+async fn is_own(found: SocketAddr) -> bool {
+    let any: IpAddr = if found.is_ipv4() { Ipv4Addr::UNSPECIFIED.into() } else { Ipv6Addr::UNSPECIFIED.into() };
+    let Ok(socket) = UdpSocket::bind((any, 0)).await else { return false };
+    socket.connect(found).await.is_ok() && socket.local_addr().is_ok_and(|own| own.ip().to_canonical() == found.ip().to_canonical())
 }
 
 fn why(error: &io::Error) -> Error {
@@ -173,6 +208,28 @@ impl ServerCertVerifier for OneCertificate {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_private_networks_have_scanners() {
+        for ip in ["10.1.2.3", "172.16.0.1", "172.31.255.254", "192.168.1.20", "fd12::20", "::ffff:192.168.1.20"] {
+            assert!(is_private(ip.parse().expect("an address")), "{ip}");
+        }
+        for ip in [
+            "127.0.0.1",
+            "0.0.0.0",
+            "169.254.169.254",
+            "172.32.0.1",
+            "192.0.2.20",
+            "224.0.0.251",
+            "::1",
+            "::",
+            "fe80::1",
+            "2001:db8::1",
+            "::ffff:127.0.0.1",
+        ] {
+            assert!(!is_private(ip.parse().expect("an address")), "{ip}");
+        }
+    }
 
     #[test]
     fn a_mark_is_written_as_it_is_read() {

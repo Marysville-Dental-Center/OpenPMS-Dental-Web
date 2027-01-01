@@ -35,6 +35,9 @@ pub struct Limits {
     /// Tries to end a job. 3: a job that isn't ended blocks the next person, but the scanner gives up by itself at some time
     /// (not verified).
     pub tries_to_end: u32,
+    /// Whether a scanner may be on this computer itself. Only tests need that: the web server's own doors must not be reached through an address
+    /// that somebody typed.
+    pub this_computer_too: bool,
 }
 
 impl Default for Limits {
@@ -52,6 +55,7 @@ impl Default for Limits {
             tries_to_start: 10,
             tries_for_page: 30,
             tries_to_end: 3,
+            this_computer_too: false,
         }
     }
 }

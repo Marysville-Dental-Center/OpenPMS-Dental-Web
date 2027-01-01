@@ -31,6 +31,8 @@ pub enum Error {
     NoSecureConnection,
     /// Nothing answers at the address.
     NotReachable,
+    /// The address leads out of the private networks, or to this computer itself. Nothing was sent.
+    NotPrivate,
     /// The connection ended in the middle of an answer.
     ConnectionLost,
     /// The answer isn't what a scanner should say.
@@ -63,6 +65,7 @@ impl fmt::Display for Error {
             Self::CertificateNotMarked => "The scanner's certificate has not been accepted in Setup yet.",
             Self::NoSecureConnection => "A secure connection to the scanner could not be made.",
             Self::NotReachable => "The scanner can't be reached. Is it switched on?",
+            Self::NotPrivate => "The address doesn't lead to a device in the office's network, so nothing was sent.",
             Self::ConnectionLost => "The connection to the scanner was lost.",
             Self::NotUnderstood => "The scanner's answer was not understood.",
             Self::OtherAddress => "The scanner pointed to another address, which was not asked.",
