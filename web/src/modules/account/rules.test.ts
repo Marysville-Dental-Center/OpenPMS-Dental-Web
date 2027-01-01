@@ -4,6 +4,7 @@
 import { describe, expect, test } from "vitest";
 import type { Permission } from "../../app/rights";
 import { shortDate } from "../../ui/dates";
+import { fitted } from "../../ui/grid/widths";
 import {
   autoOrthoActions,
   buttonsOf,
@@ -36,7 +37,6 @@ import { type PayPlan, payPlanColumns, payPlansShown } from "./pay-plans";
 import { inTurn, repeatTitle } from "./repeat-charges";
 import { accountOf, claim, day, entry, everyKind, listsOf, payment, person, procedure } from "./testing";
 import { viewOf } from "./view";
-import { fitted } from "./widths";
 import { peopleOf } from "./words";
 
 const lists = listsOf();

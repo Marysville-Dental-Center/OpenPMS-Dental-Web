@@ -23,9 +23,11 @@ export function PageHead({
 }) {
   return (
     <header className={styles.pageHead}>
-      <h1>{title}</h1>
-      {children}
-      {about && <span className={styles.about}>{about}</span>}
+      <div className={styles.begin}>
+        <h1>{title}</h1>
+        {children}
+        {about && <span className={styles.about}>{about}</span>}
+      </div>
       {actions && <div className={styles.actions}>{actions}</div>}
     </header>
   );
@@ -56,8 +58,10 @@ export function Card({
   return (
     <section className={`${styles.card} ${isFlush ? styles.flush : ""}`} aria-labelledby={id}>
       <div className={styles.head}>
-        {icon && <Tile icon={icon} />}
-        <Heading id={id}>{title}</Heading>
+        <div className={styles.begin}>
+          {icon && <Tile icon={icon} />}
+          <Heading id={id}>{title}</Heading>
+        </div>
         {actions && <div className={styles.actions}>{actions}</div>}
       </div>
       {children}

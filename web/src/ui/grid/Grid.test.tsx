@@ -459,3 +459,24 @@ test("rows with the same key stay apart, and none of an earlier list is left on 
   expect(told.mock.calls.flat().join()).not.toContain("Encountered two children");
   told.mockRestore();
 });
+
+test("an amount has its room, also in the sum, and no cell has a class that isn't there", () => {
+  const long: readonly Column<Row>[] = [
+    { id: "name", head: "Name", width: 100, grow: 1, text: (row) => row.name },
+    { id: "amount", head: "Amount", width: 30, align: "right", text: (row) => `${row.cents}.00`, total: "-12,345.67" },
+  ];
+  const widthOf = () => Number(/([\d.]+)em$/.exec(grid().style.getPropertyValue("--columns"))?.[1]) * 12;
+  const { rerender } = render(<List columns={long} />);
+  expect(widthOf()).toBeGreaterThan(65);
+  // What somebody made narrower stays so.
+  rerender(<List columns={long} arrangement={{ widths: { amount: 30 } }} />);
+  expect(widthOf()).toBeCloseTo(30, 1);
+  expect(document.querySelectorAll('[class*="undefined"]')).toHaveLength(0);
+});
+
+test("an old record that lacks an amount breaks no list", () => {
+  const amount = { id: "amount", head: "Amount", width: 30, align: "right" as const };
+  const lacking: readonly Column<Row>[] = [{ ...amount, text: () => undefined as unknown as string }];
+  render(<List columns={lacking} />);
+  expect(screen.getAllByRole("row").length).toBeGreaterThan(5);
+});

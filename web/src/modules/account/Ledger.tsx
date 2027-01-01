@@ -7,6 +7,7 @@ import { Button } from "../../ui/Button";
 import type { Arrangement, Column } from "../../ui/grid/arrange";
 import { Grid, type GridHandle } from "../../ui/grid/Grid";
 import type { Key } from "../../ui/grid/select";
+import { fitted } from "../../ui/grid/widths";
 import { MenuButton } from "../../ui/Menu";
 import { Segments } from "../../ui/Segments";
 import { Empty } from "../../ui/States";
@@ -30,7 +31,6 @@ import { Linked } from "./linked";
 import type { Lists } from "./lists";
 import { openingOf, useOpening } from "./opening";
 import { List, Part, striped } from "./Part";
-import { fitted } from "./widths";
 import type { People } from "./words";
 
 const nobody: ReadonlySet<Key> = new Set();

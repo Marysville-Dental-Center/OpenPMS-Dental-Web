@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { readMoney, showMoney, toCents } from "./money";
+import { dollars, readMoney, showMoney, toCents } from "./money";
 
 test.each([
   ["1240", 124000],
@@ -31,4 +31,13 @@ test("amounts are shown with two digits", () => {
   expect(showMoney(null)).toBe("");
   expect(toCents(1.15)).toBe(115);
   expect(toCents(-0.29)).toBe(-29);
+});
+
+test("minus zero is zero", () => {
+  expect(Object.is(toCents(-0), 0)).toBe(true);
+  expect(Object.is(toCents(-0.001), 0)).toBe(true);
+  expect(showMoney(-0)).toBe("0.00");
+  expect(dollars(-0)).toBe("$0.00");
+  expect(dollars(-0.001)).toBe("$0.00");
+  expect(dollars(-86)).toBe("-$86.00");
 });

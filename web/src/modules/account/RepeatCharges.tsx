@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useMemo } from "react";
 import { Grid } from "../../ui/grid/Grid";
+import { fitted } from "../../ui/grid/widths";
 import type { Action } from "./actions";
 import type { Lists } from "./lists";
 import { Add, List, Part, ticked } from "./Part";
 import { inTurn, type RepeatCharge, repeatColumns, repeatTitle } from "./repeat-charges";
-import { fitted } from "./widths";
 
 const rowKey = (row: RepeatCharge) => row.RepeatChargeNum ?? 0;
 

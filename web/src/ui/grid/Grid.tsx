@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { measureElement, useVirtualizer } from "@tanstack/react-virtual";
 import {
   type ClipboardEvent,
   type CSSProperties,
@@ -51,6 +51,7 @@ import {
 } from "./select";
 import { usePlace } from "./usePlace";
 import { useRowHeight, useTouch } from "./useRowHeight";
+import { fitted } from "./widths";
 
 export interface RowLook extends Look {
   /** A darker line below, where a group of rows ends. */
@@ -143,6 +144,9 @@ function unlike(keys: readonly Key[], label: string): readonly Key[] {
   return result;
 }
 
+/** At the left where nothing else is said. */
+const sideOf = <Row,>({ align }: Column<Row>) => (align && align !== "left" ? styles[align] : "");
+
 /**
  * The one grid for all lists. Only the rows in view are drawn, so thousands are no matter. It selects, sorts, copies and colors as the
  * grids of the Windows app do.
@@ -220,6 +224,11 @@ export function Grid<Row>(props: GridProps<Row>) {
     getScrollElement: () => scroller.current,
     estimateSize: () => rowHeight,
     getItemKey: useCallback((index: number) => drawnKeys[index] ?? index, [drawnKeys]),
+    // Rounded up: half a pixel less, and the next row lies on this one's line.
+    measureElement: (element, entry, all) => {
+      const box = entry?.borderBoxSize?.[0];
+      return box ? Math.ceil(box.blockSize - 0.01) : measureElement(element, entry, all);
+    },
     overscan: 8,
     scrollMargin: edges.head,
     scrollPaddingStart: edges.head,
@@ -478,7 +487,12 @@ export function Grid<Row>(props: GridProps<Row>) {
 
   // ---- Drawing --------------------------------------------------------------------------------------------------------------------
 
-  const { columns: widths, least } = layOut(visible, arrangement, hasChecks ? checkWidth : 0);
+  // No amount is cut off.
+  const roomy = useMemo(
+    () => fitted(visible, heading ? inTurn.filter((row) => heading(row) === undefined) : inTurn),
+    [visible, inTurn, heading],
+  );
+  const { columns: widths, least } = layOut(roomy, arrangement, hasChecks ? checkWidth : 0);
   const hasFoot = visible.some((column) => column.total !== undefined);
   const items = virtual.getVirtualItems();
   const records = recordsOf(keys).length;
@@ -574,7 +588,7 @@ export function Grid<Row>(props: GridProps<Row>) {
                   key={column.id}
                   role="gridcell"
                   aria-colindex={index + (hasChecks ? 2 : 1)}
-                  className={`${styles.cell} ${styles[column.align ?? "left"]}`}
+                  className={`${styles.cell} ${sideOf(column)}`}
                 >
                   {column.total}
                 </div>
@@ -757,7 +771,7 @@ function PlainRow<Row>(props: RowProps<Row>) {
             data-column={column.id}
             data-hint={hint ? "" : undefined}
             aria-description={hint}
-            className={`${styles.cell} ${styles[column.align ?? "left"]} ${column.isWrapped ? styles.wrapped : ""} ${at === 0 && column.isFixed ? styles.fixed : ""}`}
+            className={`${styles.cell} ${sideOf(column)} ${column.isWrapped ? styles.wrapped : ""} ${at === 0 && column.isFixed ? styles.fixed : ""}`}
             style={own && colorsOf(own, isSelected, own.ground && look?.ground)}
           >
             {at === 0 && props.details && (

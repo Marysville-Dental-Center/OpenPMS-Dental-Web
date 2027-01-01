@@ -4,12 +4,12 @@ import type { Schemas } from "../../api/types";
 import { CheckField } from "../../ui/Field";
 import { Grid } from "../../ui/grid/Grid";
 import type { Key } from "../../ui/grid/select";
+import { fitted } from "../../ui/grid/widths";
 import type { Action, Doing } from "./actions";
 import type { Lists } from "./lists";
 import { openingOfPlan, useOpening } from "./opening";
 import { Add, List, Part } from "./Part";
 import { hasCompleted, payPlanColumns, payPlanKey, payPlanLook, payPlansShown } from "./pay-plans";
-import { fitted } from "./widths";
 import type { People } from "./words";
 
 /** `marked`: the plans of what is selected elsewhere, which then are selected here. */

@@ -68,7 +68,7 @@ export function Button(props: ButtonProps) {
     <button
       ref={ref}
       type={type}
-      className={`${styles.button} ${styles[kind]} ${iconOnly ? styles.iconOnly : ""}`}
+      className={`${styles.button} ${styles[kind] ?? ""} ${iconOnly ? styles.iconOnly : ""}`}
       // Not `disabled`: the button must still be reached by keyboard, to hear why it can't be used.
       aria-disabled={reason || busy ? true : undefined}
       aria-describedby={reason ? reasonId : undefined}
@@ -84,7 +84,7 @@ export function Button(props: ButtonProps) {
       {...aria}
     >
       {props.needs ? <Icon name="lock" /> : icon && <Icon name={icon} />}
-      <span className={iconOnly ? "only-read" : styles.words}>{children}</span>
+      <span className={iconOnly ? "only-read" : undefined}>{children}</span>
       {iconAfter && !iconOnly && <Icon name={iconAfter} />}
     </button>
   );

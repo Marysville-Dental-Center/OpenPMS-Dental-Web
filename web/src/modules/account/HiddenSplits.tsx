@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useMemo } from "react";
 import { Grid } from "../../ui/grid/Grid";
+import { fitted } from "../../ui/grid/widths";
 import { Mark } from "../../ui/Mark";
 import { type HiddenSplit, hiddenColumns, hiddenSplits } from "./hidden-splits";
 import type { Lists } from "./lists";
 import { openingOfPayment, useOpening } from "./opening";
 import { List, Part } from "./Part";
-import { fitted } from "./widths";
 import type { People } from "./words";
 
 const rowKey = (row: HiddenSplit) => row.SplitNum;

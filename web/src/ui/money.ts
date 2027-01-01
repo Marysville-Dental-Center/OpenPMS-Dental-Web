@@ -8,14 +8,17 @@ const format = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximu
 
 /** 1,240.00, and -86.00 for what is owed the other way */
 export function showMoney(cents: Cents | null | undefined): string {
-  return cents === null || cents === undefined ? "" : format.format(cents / 100);
+  return cents === null || cents === undefined ? "" : format.format((cents || 0) / 100);
 }
 
 /** From the API's number of dollars, with the sign: $212.40, and -$86.00 */
-export const dollars = (amount: number): string => `${amount < 0 ? "-" : ""}$${format.format(Math.abs(amount))}`;
+export function dollars(amount: number): string {
+  const cents = toCents(amount);
+  return `${cents < 0 ? "-" : ""}$${format.format(Math.abs(cents) / 100)}`;
+}
 
-/** From the API's number of dollars. */
-export const toCents = (dollars: number): Cents => Math.round(dollars * 100);
+/** From the API's number of dollars. Some of its sums are minus zero: that is zero. */
+export const toCents = (dollars: number): Cents => Math.round(dollars * 100) || 0;
 export const toDollars = (cents: Cents): number => cents / 100;
 
 /** An amount as it is typed: 1240, 1,240.50, .5, -86, $20. Nothing typed is no amount, and no fault. */

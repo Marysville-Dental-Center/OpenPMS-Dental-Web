@@ -1,10 +1,22 @@
 .pageHead {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
   min-height: 3.75rem;
   padding: var(--space-2) 0;
+}
+
+/* What can be done stands at the right; where it has no room there, it begins in its own line at the same edge as the title. */
+.begin,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .pageHead h1 {
@@ -13,14 +25,6 @@
 
 .about {
   color: var(--text-secondary);
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin-left: auto;
 }
 
 .card {
@@ -47,6 +51,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
 }
 

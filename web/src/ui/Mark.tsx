@@ -9,7 +9,7 @@ export type MarkKind = "plain" | "accent" | "good" | "attention" | "danger";
 /** One or two words on a light ground: "Premedicate", "Preauthorized". The color only repeats what the words say. */
 export function Mark({ kind = "plain", icon, children }: { kind?: MarkKind; icon?: IconName; children: string }) {
   return (
-    <span className={`${styles.mark} ${styles[kind]}`}>
+    <span className={`${styles.mark} ${styles[kind] ?? ""}`}>
       {icon && <Icon name={icon} />}
       {children}
     </span>
@@ -32,7 +32,7 @@ export function Status({
   children: string;
 }) {
   return (
-    <span className={`${styles.status} ${styles[`${kind}Dot`]} ${isMark ? styles.onWhite : ""}`}>
+    <span className={`${styles.status} ${styles[`${kind}Dot`] ?? ""} ${isMark ? styles.onWhite : ""}`}>
       <i style={color ? { backgroundColor: color } : undefined} />
       {children}
     </span>

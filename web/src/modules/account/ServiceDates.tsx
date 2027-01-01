@@ -8,6 +8,7 @@ import { CheckField } from "../../ui/Field";
 import type { Arrangement, Column } from "../../ui/grid/arrange";
 import { Grid } from "../../ui/grid/Grid";
 import type { Key } from "../../ui/grid/select";
+import { fitted } from "../../ui/grid/widths";
 import styles from "./Account.module.css";
 import { asMenu, entryActions } from "./actions";
 import type { LedgerProps } from "./Ledger";
@@ -26,7 +27,6 @@ import {
   serviceLook,
   serviceRows,
 } from "./service-dates";
-import { fitted } from "./widths";
 
 const rowKey = (row: ServiceRow) => row.key;
 

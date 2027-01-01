@@ -246,7 +246,7 @@ One grid for all lists, because a practice program is mostly lists.
 - A double click or Enter opens. Arrow keys move, `Shift` with them selects a range, Space selects, `Ctrl+A` selects all, `Ctrl+C` copies as a table. Typing
   jumps to the row.
 - **Columns:** a click on a head sorts, a second one turns it around. A drag moves the column, its right edge makes it wider, a double click on that edge
-  fits it to its longest text. The head's own menu (right click, or the menu key) has all of this and hides and shows columns. It is remembered for the person.
+  fits it to its longest text. A column of numbers is as wide as its longest one from the start, its sum too, so that no amount is cut off. The head's own menu (right click, or the menu key) has all of this and hides and shows columns. It is remembered for the person.
 - **What can be done with a row** is behind its **...** at the right, which shows when the mouse is there, and behind the right click, as before. **Several marked
   rows** bring a bar at the foot with what can be done with all of them.
 - The first column can stand still while the others are scrolled sideways.

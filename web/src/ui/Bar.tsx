@@ -38,7 +38,7 @@ export function Bar({
   const look = looks[kind];
   return (
     <div
-      className={`${styles.bar} ${styles[kind]} ${isDark ? styles.dark : ""} ${isFlat ? styles.flat : ""}`}
+      className={`${styles.bar} ${styles[kind] ?? ""} ${isDark ? styles.dark : ""} ${isFlat ? styles.flat : ""}`}
       role={kind === "danger" ? "alert" : "status"}
     >
       <Icon name={look.icon} />
