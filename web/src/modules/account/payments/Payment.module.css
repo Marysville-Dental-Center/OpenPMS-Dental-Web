@@ -1,0 +1,243 @@
+.page {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+  padding: 0 var(--page-side) var(--space-6);
+  container-type: inline-size;
+}
+
+.page > header {
+  margin-bottom: calc(-1 * var(--space-3));
+}
+
+.back {
+  display: inline-flex;
+  order: -1;
+  color: var(--text);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16.5rem;
+  align-items: start;
+  gap: 0.875rem;
+}
+
+/* Edit Payment Split needs more than the two cards. */
+.columns:has([data-panel]) {
+  grid-template-columns: minmax(0, 1fr) 22rem;
+}
+
+.side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+@container (max-width: 60rem) {
+  .columns,
+  .columns:has([data-panel]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.tools,
+.foot,
+.spread {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.tools {
+  justify-content: flex-end;
+  padding: 0 1.125rem var(--space-2);
+}
+
+.filter {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) 1.125rem;
+  border-top: 1px solid var(--stroke);
+  background: var(--surface-subtle);
+}
+
+.filter .tools {
+  padding: 0;
+}
+
+.spread {
+  justify-content: space-between;
+}
+
+.foot {
+  padding: var(--space-3) 1.125rem;
+}
+
+.rest {
+  margin: 0 0 0 auto;
+  color: var(--text-secondary);
+}
+
+.rest strong {
+  color: var(--text);
+}
+
+.scroll {
+  position: relative;
+  overflow-x: auto;
+}
+
+.list {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.list th,
+.list td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--stroke);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.list thead th {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: inherit;
+}
+
+.list th:first-child,
+.list td:first-child {
+  padding-left: 1.125rem;
+}
+
+.list .amount,
+.choices .amount {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.list .field {
+  width: 7rem;
+  min-width: 6rem;
+}
+
+.list .more {
+  width: 2.5rem;
+  text-align: right;
+}
+
+.list tr[data-chosen="true"] td {
+  background: var(--accent-subtle);
+}
+
+.list .group td,
+.list .group th {
+  background: var(--surface-subtle);
+  font-weight: var(--bold);
+}
+
+.list tfoot th,
+.list tfoot td {
+  background: var(--surface-subtle);
+  font-weight: var(--bold);
+}
+
+.list .none {
+  padding: var(--space-4) 1.125rem;
+  color: var(--text-secondary);
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.quiet {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.figures dt {
+  color: var(--text-secondary);
+}
+
+.figures dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.figures .strong {
+  color: var(--text);
+  font-weight: var(--bold);
+}
+
+.sum {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--stroke);
+}
+
+.before {
+  color: var(--text-secondary);
+}
+
+.choices {
+  max-height: 20rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--stroke);
+  border-radius: var(--corner);
+  list-style: none;
+}
+
+.choices li + li {
+  border-top: 1px solid var(--stroke);
+}
+
+.choices button {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--row);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.choices button:hover {
+  background: var(--row-hover);
+}
+
+.choices button:focus-visible {
+  outline-offset: -2px;
+}
+
+.choices small {
+  display: block;
+  color: var(--text-secondary);
+}

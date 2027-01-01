@@ -2,7 +2,9 @@
 
 Opened from [the account](account.md): what a patient pays, and which charges it pays. One enters an amount, sees at once what it pays and what is owed afterwards, and saves it, all on one page.
 
-**Status.** 2027-01-01. The Windows app's windows are read (`FormPayment`, `FormPaySplitEdit`, `FormPayPlanSelect`, `PaymentEdit`). The rules are built in `web/src/modules/account/payments`; the page follows.
+**Status.** 2027-01-01. The Windows app's windows are read (`FormPayment`, `FormPaySplitEdit`, `FormPayPlanSelect`, `PaymentEdit`). The page is `web/src/modules/account/pages/payment.tsx`; its parts and rules are in `web/src/modules/account/payments`.
+
+**Address** `/payments/{PayNum}`; `/payments/new?patient={PatNum}` for a new one, with `&allocate=1` for Allocate Unearned; `?refund=1` opens Refund. What was selected in the account comes along in memory, not in the address, and is gone when the page is loaded anew. Where the app opens a payment as a panel, as its New menu does, the panel leads to the page.
 
 | File | What it knows |
 |---|---|
@@ -10,6 +12,9 @@ Opened from [the account](account.md): what a patient pays, and which charges it
 | `rows.ts` | The filter of the list, and the groups of Group By |
 | `allocate.ts` | Allocate Unearned: which splits move the money |
 | `pay-plans.ts` | Attach to payment plan: one plan, several, a closed one |
+| `usePaymentWindow.ts`, `saves.ts` | What is read; the three saves with their keys, versions and questions |
+| `PaymentForm.tsx` | The page: the cards Payment and Splits, and beside them what is owed afterwards |
+| `SplitList.tsx`, `EditSplit.tsx`, `SelectPayPlan.tsx`, `Refund.tsx` | The list; one split beside it; which payment plan; money given back |
 | `payment-save.ts` | The fields, what has to be put right first, what is sent, and why something can't be done with a payment now |
 
 ## What an amount pays
@@ -42,3 +47,28 @@ What only the account knows is asked by the API (409 `question`): a charge that 
 | Save, change the amount | `PaymentEdit`, by the day of the payment. On a deposit the amount stays. With `SplitCreatePastLockDate` alone splits can be added, and nothing else |
 | Delete | `PaymentEdit`; not on a deposit, unless it is 0 |
 | Refund | `PaymentCreate`; not with a split below 0, nor with one on a payment plan |
+
+## On the page
+
+| Part | |
+|---|---|
+| Payment | Payment Type, Amount (one begins there), Payment Date, Paid By, Clinic, Check #, Bank-Branch, Note, Entry Date. Who paid can be chosen for a new payment; in the Windows app it is fixed. "Prefer this patient" pays the payer's own charges first |
+| The collection agency | With Transworld enabled and the guarantor in collections (`IsGuarantorInCollections` of `getNewAdjustmentEdit`; the payment's own window doesn't say it), one answers whom the money is from before Save (`IsFromCollections`) |
+| Splits | Outstanding or Treat Plan, Group By None, Provider, Clinic and Provider, and a filter. A check mark pays a charge as far as the money goes; an amount pays a part. **AmtEnd** is what is left before this payment. Below stand the splits that are on no charge |
+| Edit Payment Split | Beside the list: patient, provider, amount, unearned type, clinic, another family, payment plan, and what it is attached to, with what remains there. Its Save changes the page; nothing is stored before the page is saved |
+| After this payment | The balance of the family as the account shows it, and as the splits change it. Hidden unearned types don't count. With a split on a payment plan it says that the balance shows after Save, as it depends on `PayPlansVersion` |
+| Deposit | The deposit, the accounting entry and the recurring charge, to read |
+
+After Save a new payment stays open at its own address, with its receipt to come; Allocate Unearned leads back to the account. When somebody else has saved the payment meanwhile, what was typed stays, and one chooses when to see the newer one.
+
+Return and Void are only for a payment by card. Nothing on this page charges a card or gives money back on one.
+
+## Not here yet
+
+| | |
+|---|---|
+| Print Receipt, E-Mail Receipt | With the statements |
+| Charging a card, Return, Void; a payment link | Later, in the Windows app until then |
+| Refund (work not performed) | Later |
+| "None (Income Transfer)" for a new payment, and the Income Transfer Manager | Later. A transfer that is stored opens here |
+| The deposit account, and recurring charges | The choice of an account is left to the API's first one (`DepositAccountNum` is not sent) |

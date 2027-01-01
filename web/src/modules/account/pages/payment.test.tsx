@@ -1,0 +1,441 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The page of a payment: what an amount pays, what each step changes on the screen, and what Save sends. Nothing here reaches a card.
+import { QueryClientProvider } from "@tanstack/react-query";
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider, useParams } from "@tanstack/react-router";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { setSession } from "../../../api/client";
+import type { Schemas } from "../../../api/types";
+import { PracticeTime } from "../../../app/clock";
+import { newMemory } from "../../../app/data";
+import { NoticeProvider } from "../../../app/notice";
+import { SidePanelProvider, useSidePanel } from "../../../app/panel";
+import { AskProvider } from "../../../ui/Dialog";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { keepChosen } from "../payments/saves";
+import { work, windowOf } from "../payments/testing";
+import { accountOf, rowsOf } from "../testing";
+import Payment from "./payment";
+
+giveSizes();
+vi.setConfig({ testTimeout: 20_000 });
+
+const session = {
+  SessionId: "s1",
+  CsrfToken: "secret",
+  User: { UserNum: 1, UserName: "Fran Dummy" },
+  EndsAt: "2027-01-12T22:00:00Z",
+  IdleMinutes: 20,
+  Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
+  Version: "0",
+};
+const all = ["AccountModule", "PaymentCreate", "PaymentEdit", "SplitCreatePastLockDate"];
+type Window = Schemas["PaymentEditWindow"];
+let granted: string[];
+let prefs: Record<string, string>;
+let programs: object[];
+let window: Window;
+let sent: { name: string; body: Record<string, unknown> | undefined; etag: string | null }[];
+/** What a save answers instead, by its path: one after the other. */
+let refusals: Record<string, { status: number; code: string; [more: string]: unknown }[]>;
+let asked: string[];
+
+/** The practice's day, as the page has it. */
+const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());
+
+const stored = (more: Partial<Window> = {}): Window =>
+  windowOf({
+    WholeETag: '"w1"',
+    Payment: { PayNum: 7, PatNum: 1, PayAmt: 50, PayType: 21, PayDate: today, CheckNum: "77", DateEntry: today },
+    Splits: [
+      { SplitNum: 70, SplitAmt: 38.8, PatNum: 1, ProvNum: 91, ProcNum: 11 },
+      { SplitNum: 71, SplitAmt: 11.2, PatNum: 1, UnearnedType: 41 },
+    ],
+    ...more,
+  });
+
+async function serve(address: string, { method = "GET", body, headers }: RequestInit = {}) {
+  const say = (status: number, answer?: unknown) =>
+    new Response(answer === undefined ? null : JSON.stringify(answer), {
+      status,
+      headers: { "Content-Type": "application/json", ETag: '"x1"' },
+    });
+  const url = new URL(address, "http://x");
+  const path = url.pathname.replace("/api/v1", "");
+  if (path === "/app/session") return say(200, session);
+  if (path === "/auth/me") return say(200, { User: { UserNum: 1 }, Permissions: granted.map((PermType) => ({ PermType })) });
+  if (path === "/capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
+  if (path === "/referencedata") {
+    const rows = { ...rowsOf({ prefs }), Programs: programs } as Record<string, unknown[]>;
+    return say(200, {
+      Items: (url.searchParams.get("Lists") ?? "")
+        .split(",")
+        .map((Name) => ({ Name, Version: "1", Rows: rows[Name] ?? [] })),
+      ServerDateTime: new Date().toISOString(),
+    });
+  }
+  if (path === "/accountmodules/1") return say(200, accountOf());
+  if (path === "/payments/NewEdit" || path === "/payments/7/Edit") {
+    asked.push(`${path}${url.search}`);
+    return say(200, window);
+  }
+  if (path === "/adjustments/NewEdit") return say(200, { IsGuarantorInCollections: true });
+  if (method === "GET") return say(204);
+  const name = `${method} ${path}${url.search}`;
+  sent.push({ name, body: body ? JSON.parse(String(body)) : undefined, etag: new Headers(headers).get("If-Match") });
+  const refusal = refusals[name]?.shift();
+  if (refusal) return say(refusal.status, { type: "about:blank", title: "Refused", ...refusal });
+  if (method === "DELETE") return say(204);
+  return say(200, { Payment: { PayNum: 7 }, Splits: [], LedgerSaveNum: 1 });
+}
+
+class Stream extends EventTarget {
+  close() {}
+}
+
+beforeEach(() => {
+  granted = all;
+  prefs = { RigorousAccounting: "0", PrepaymentUnearnedType: "41", TpUnearnedType: "42", PayPlansVersion: "2" };
+  programs = [];
+  window = windowOf();
+  sent = [];
+  asked = [];
+  refusals = {};
+  vi.stubGlobal("fetch", vi.fn(serve));
+  vi.stubGlobal("EventSource", Stream);
+  setSession(session as never);
+});
+afterEach(() => {
+  cleanup();
+  setSession(null);
+  vi.unstubAllGlobals();
+});
+
+function Shown() {
+  const { panel } = useSidePanel();
+  const { which } = useParams({ strict: false }) as { which: string };
+  const number = /^\d+$/.test(which) ? Number(which) : undefined;
+  return (
+    <>
+      <Payment number={number} page={number ? undefined : which} />
+      {panel}
+    </>
+  );
+}
+
+function open(address = "/payments/new?patient=1", first: readonly string[] = []) {
+  const memory = newMemory();
+  keepChosen(memory, 1, new Set(first));
+  const root = createRootRoute();
+  const page = createRoute({
+    getParentRoute: () => root,
+    path: "/payments/$which",
+    component: () => (
+      <PracticeTime>
+        <AskProvider>
+          <NoticeProvider>
+            <SidePanelProvider>
+              <Shown />
+            </SidePanelProvider>
+          </NoticeProvider>
+        </AskProvider>
+      </PracticeTime>
+    ),
+  });
+  const account = createRoute({ getParentRoute: () => root, path: "/patients/1/account", component: () => <p>Account of 1</p> });
+  const history = createMemoryHistory({ initialEntries: [address] });
+  const router = createRouter({ routeTree: root.addChildren([page, account]), history });
+  render(
+    <QueryClientProvider client={memory}>
+      <RouterProvider router={router as never} />
+    </QueryClientProvider>,
+  );
+  return history;
+}
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+const type = (field: HTMLElement, value: string) => {
+  fireEvent.change(field, { target: { value } });
+  fireEvent.blur(field);
+};
+const choose = async (button: string | RegExp, name: string | RegExp) => {
+  press(button);
+  fireEvent.click(await screen.findByRole("menuitem", { name }));
+};
+const amount = () => screen.findByLabelText("Amount") as Promise<HTMLInputElement>;
+const list = () => screen.findByRole("table", { name: "Outstanding charges" });
+const part = (name: RegExp) => screen.getByLabelText(name) as HTMLInputElement;
+const filling = /^This payment, EX001 tooth 19 09\/15\/2026/;
+const adjustment = /^This payment, Adjust 11\/05\/2026/;
+const splitsOf = (at = 0) =>
+  (sent[at]?.body?.["Splits"] as { ProcNum: number | null; AdjNum: number | null; UnearnedType: number | null; SplitAmt: number }[]).map(
+    (one) => [one.ProcNum ?? one.AdjNum ?? `unearned ${one.UnearnedType}`, one.SplitAmt],
+  );
+
+test("an amount pays the oldest first, and Save sends the payment with its splits", async () => {
+  const history = open();
+  await waitFor(async () => expect(document.activeElement).toBe(await amount()));
+  type(await amount(), "60");
+  await waitFor(() => expect(part(filling).value).toBe("38.80"));
+  expect(part(adjustment).value).toBe("14.35");
+  type(screen.getByLabelText("Check #"), "1077");
+  await expectNoAxeFaults(document.body);
+  window = stored();
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({ name: "POST /payments/Save", etag: null });
+  expect(sent[0]?.body).toMatchObject({ PatNum: 1, PayAmt: 60, PayType: 21, PayDate: today, CheckNum: "1077" });
+  expect(splitsOf()).toEqual([
+    [11, 38.8],
+    [12, 14.35],
+    [13, 6.85],
+  ]);
+  await waitFor(() => expect(history.location.pathname).toBe("/payments/7"));
+  expect(await screen.findByText("Saved")).toBeTruthy();
+});
+
+test("what was selected in the account is paid first", async () => {
+  open(undefined, ["adjustment 12"]);
+  type(await amount(), "10");
+  await waitFor(() => expect(part(adjustment).value).toBe("10.00"));
+  expect(part(filling).value).toBe("");
+});
+
+test("after somebody changed a split nothing is proposed, and the rest becomes Unearned", async () => {
+  open();
+  type(await amount(), "20");
+  await waitFor(() => expect(part(filling).value).toBe("20.00"));
+  type(part(filling), "5");
+  expect(document.body.textContent).toContain("Left to split 15.00, the rest would become Unearned (Prepayment)");
+  type(await amount(), "30");
+  expect(part(filling).value).toBe("5.00");
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(splitsOf()).toEqual([
+    [11, 5],
+    ["unearned 41", 25],
+  ]);
+});
+
+test("the check mark pays a charge as far as the money goes, and takes it off again", async () => {
+  open();
+  type(await amount(), "20");
+  const box = () => screen.getByRole("checkbox", { name: /^Pay EX001 tooth 19 09/ }) as HTMLInputElement;
+  await waitFor(() => expect(box().checked).toBe(true));
+  fireEvent.click(box());
+  expect(part(filling).value).toBe("");
+  const other = screen.getByRole("checkbox", { name: /^Pay Adjust/ });
+  fireEvent.click(other);
+  expect(part(adjustment).value).toBe("14.35");
+  fireEvent.click(box());
+  expect(part(filling).value).toBe("5.65");
+  fireEvent.click(screen.getByRole("checkbox", { name: /^Pay EX001 tooth 19 12/ }));
+  expect(await screen.findByText(/^Nothing is left to split/)).toBeTruthy();
+});
+
+test("the list: Treat Plan, groups, and a filter", async () => {
+  open();
+  const table = await list();
+  expect(within(table).getAllByRole("row")).toHaveLength(5);
+  press(/^Group By/);
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Provider" }));
+  expect(within(table).getByRole("rowheader", { name: "GRAY \u00b7 Sample, Ben" })).toBeTruthy();
+  press("Filter");
+  type(screen.getByLabelText("Code"), "adj");
+  await waitFor(() => expect(within(table).queryByText("Procedure")).toBe(null));
+  expect(screen.getByRole("button", { name: "Filter (1)" })).toBeTruthy();
+  press("Clear");
+  fireEvent.click(screen.getByRole("radio", { name: "Treat Plan" }));
+  const planned = await screen.findByRole("table", { name: "Treatment planned procedures" });
+  expect(within(planned).getAllByText("200.00").length).toBeGreaterThan(0);
+});
+
+test("Edit Payment Split: what is left on the procedure, another amount, and off the procedure", async () => {
+  open();
+  type(await amount(), "38.80");
+  await waitFor(() => expect(part(filling).value).toBe("38.80"));
+  await choose(/^More: EX001 tooth 19 09/, "Edit Split");
+  const panel = await screen.findByRole("region", { name: "Edit Payment Split" });
+  expect(panel.textContent).toContain("Remaining$0.00");
+  type(within(panel).getByLabelText("Amount"), "30");
+  expect(panel.textContent).toContain("Remaining$8.80");
+  await expectNoAxeFaults(panel);
+  fireEvent.click(within(panel).getByRole("button", { name: "Detach" }));
+  fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
+  expect(await within(panel).findByText(/^You must attach a procedure/)).toBeTruthy();
+  fireEvent.click(within(panel).getByRole("button", { name: "Attach" }));
+  fireEvent.click(await within(panel).findByRole("button", { name: /Adjust/ }));
+  fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(part(adjustment).value).toBe("30.00"));
+  expect(part(filling).value).toBe("");
+});
+
+test("a split goes on one of several payment plans", async () => {
+  const plan = { Type: "Patient" as const, PatNum: 1, IsClosed: false, TotalCost: 840, Balance: 140, Due: 0 };
+  window = windowOf({
+    PayPlans: [
+      { ...plan, PayPlanNum: 15, Date: "2026-02-10" },
+      { ...plan, PayPlanNum: 16, Date: "2026-12-31" },
+    ],
+  });
+  open();
+  type(await amount(), "10");
+  await waitFor(() => expect(part(filling).value).toBe("10.00"));
+  press("Delete All");
+  press("Add Split");
+  const panel = await screen.findByRole("region", { name: "Edit Payment Split" });
+  fireEvent.click(within(panel).getByRole("checkbox", { name: "Attached to Payment Plan" }));
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.click(within(dialog).getByRole("radio", { name: "12/31/2026" }));
+  fireEvent.click(within(dialog).getByRole("button", { name: "OK" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBe(null));
+  fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body?.["Splits"]).toMatchObject([{ SplitAmt: 10, PayPlanNum: 16, UnearnedType: 41 }]);
+});
+
+test("the API's questions are asked in its words, and the plan's answer goes where it belongs", async () => {
+  const question = (code: string, text: string, choices: object[]) => ({
+    status: 409,
+    code: "question",
+    question: { code, text, choices },
+  });
+  refusals["POST /payments/Save"] = [
+    question("plan_overpaid", "Made-up question about a plan.", [
+      { value: "Principal", label: "Pay on principal" },
+      { value: "Prepayment", label: "Make a prepayment" },
+    ]),
+  ];
+  open();
+  type(await amount(), "10");
+  await waitFor(() => expect(part(filling).value).toBe("10.00"));
+  press("Save");
+  fireEvent.click(await screen.findByRole("button", { name: "Make a prepayment" }));
+  await waitFor(() => expect(sent).toHaveLength(2));
+  expect(sent[1]?.body).toMatchObject({ PlanOverpayment: "Prepayment", Answers: {} });
+});
+
+test("a family that is with the collection agency: one says whom the money is from", async () => {
+  programs = [{ ProgramNum: 9, ProgName: "Transworld", Enabled: true }];
+  open();
+  type(await amount(), "10");
+  await screen.findByRole("group", { name: /has been sent to TSI/ });
+  press("Save");
+  expect(await screen.findByText("Please choose whom the payment is from.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio", { name: /^No - this payment is from TSI/ }));
+  press("Save");
+  await waitFor(() => expect(sent[0]?.body).toMatchObject({ IsFromCollections: true }));
+});
+
+test("a stored payment: Save sends its number, its version and all its splits", async () => {
+  window = stored();
+  open("/payments/7");
+  expect((await amount()).value).toBe("50.00");
+  expect(within(await list()).getByText("Unearned (Prepayment)")).toBeTruthy();
+  press(/^Back to Account/);
+  cleanup();
+  open("/payments/7");
+  type(await amount(), "60");
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({ etag: '"w1"', body: { PayNum: 7, PayAmt: 60, CheckNum: "77" } });
+  expect(splitsOf()).toEqual([
+    [11, 38.8],
+    ["unearned 41", 11.2],
+    ["unearned 41", 10],
+  ]);
+});
+
+test("changed by somebody else meanwhile: what was typed stays, and one sees it", async () => {
+  window = stored();
+  open("/payments/7");
+  type(await amount(), "60");
+  refusals["POST /payments/Save"] = [{ status: 412, code: "precondition_failed" }];
+  press("Save");
+  expect(await screen.findByText(/^Someone else changed this payment meanwhile/)).toBeTruthy();
+  expect((await amount()).value).toBe("60.00");
+});
+
+test("Delete asks, and leads back to the account", async () => {
+  window = stored();
+  const history = open("/payments/7");
+  await amount();
+  await choose("More actions", "Delete");
+  const question = await screen.findByRole("dialog");
+  expect(question.textContent).toContain("This will delete the entire payment and all splits.");
+  fireEvent.click(within(question).getByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(sent).toEqual([{ name: "DELETE /payments/7", body: undefined, etag: '"w1"' }]));
+  await waitFor(() => expect(history.location.pathname).toBe("/patients/1/account"));
+});
+
+test("Refund gives back a part, as a payment of its own", async () => {
+  window = stored();
+  const history = open("/payments/7?refund=1");
+  const panel = await screen.findByRole("region", { name: "Refund" });
+  type(within(panel).getByLabelText(/^Amount to refund/), "20");
+  fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({
+    name: "POST /payments/7/Refund",
+    etag: '"w1"',
+    body: { PayAmt: 20, PayType: 21, PayDate: today },
+  });
+  await waitFor(() => expect(history.location.pathname).toBe("/patients/1/account"));
+});
+
+test("a payment by card: its amount stays, and nothing here gives it back", async () => {
+  window = stored({ CardTransactions: [{ CardTransactionNum: 1 } as Window["CardTransactions"][number]] });
+  open("/payments/7?refund=1");
+  expect((await amount()).readOnly).toBe(true);
+  expect(screen.queryByRole("region", { name: "Refund" })).toBe(null);
+  press("More actions");
+  const refund = await screen.findByRole("menuitem", { name: /^Refund/ }).catch(() => null);
+  expect((refund ?? screen.getAllByRole("menuitem", { name: /^Refund/ })[0])?.getAttribute("aria-disabled")).toBe("true");
+  expect(sent).toEqual([]);
+});
+
+test("Allocate Unearned: what one checks gets the money that was paid ahead, on a payment of nothing", async () => {
+  const given = windowOf();
+  window = {
+    ...given,
+    AccountCharges: {
+      ...given.AccountCharges,
+      IsTransfer: true,
+      Charges: [
+        { ...work(0, -25), Type: "PaySplit", SplitNum: 5, UnearnedType: 41, Left: null },
+        ...given.AccountCharges.Charges.map((one) => ({ ...one, Left: null })),
+      ],
+      Unearned: [{ UnearnedType: 41, IsHidden: false, Amount: 25 }],
+    },
+  };
+  const history = open("/payments/new?patient=1&allocate=1", ["adjustment 12"]);
+  await waitFor(() => expect(part(adjustment).value).toBe("14.35"));
+  expect(asked[0]).toContain("IsTransfer=true");
+  fireEvent.click(screen.getByRole("checkbox", { name: /^Pay EX001 tooth 19 09/ }));
+  await waitFor(() => expect(document.body.textContent).toContain("allocated 25.00"));
+  press("Save");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body).toMatchObject({ PayAmt: 0, PayType: null });
+  expect(splitsOf().map(([on, one]) => [on, one])).toEqual([
+    ["unearned 41", -25],
+    [11, 25],
+  ]);
+  await waitFor(() => expect(history.location.pathname).toBe("/patients/1/account"));
+});
+
+test("without the permission it names it, and nothing is asked for", async () => {
+  granted = ["AccountModule"];
+  open();
+  expect(await screen.findByText(/You need the permission/)).toBeTruthy();
+  expect(asked).toEqual([]);
+});
+
+test("with PaymentEdit missing a stored one is only read, but splits may be added", async () => {
+  granted = all.filter((one) => one !== "PaymentEdit");
+  window = stored();
+  open("/payments/7");
+  expect((await amount()).readOnly).toBe(true);
+  expect(part(filling).readOnly).toBe(true);
+  expect(screen.getByRole("button", { name: "Add Split" }).getAttribute("aria-disabled")).not.toBe("true");
+  expect(screen.getByRole("button", { name: "Delete All" }).getAttribute("aria-disabled")).toBe("true");
+});

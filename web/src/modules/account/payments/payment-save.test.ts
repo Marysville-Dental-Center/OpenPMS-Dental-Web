@@ -111,7 +111,7 @@ test("after this payment: what it takes off the family, and not what goes to som
     { SplitAmt: 85, PatNum: 1 },
     { SplitAmt: 20, PatNum: 9 },
   ]);
-  expect(afterPayment({ BalTotal: 212.4, EstBal: 85 }, { before, now }, (one) => one < 3)).toEqual({
+  expect(afterPayment({ BalTotal: 212.4, EstBal: 85 }, { before, now }, (one) => one.PatNum < 3)).toEqual({
     total: { before: 21240, after: 13740 },
     estimate: { before: 8500, after: 1000 },
   });

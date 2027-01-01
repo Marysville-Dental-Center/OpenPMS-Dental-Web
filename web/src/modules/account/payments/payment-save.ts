@@ -27,6 +27,13 @@ export interface Fields {
   isTransfer: boolean;
 }
 
+/** Those of the practice; a hidden one only where it is chosen already. */
+export const paymentTypes = (lists: Lists, now: number): readonly { value: number; text: string }[] =>
+  lists
+    .defs("PaymentTypes")
+    .filter((one) => !one.IsHidden || one.DefNum === now)
+    .map((one) => ({ value: one.DefNum, text: one.ItemName }));
+
 /** What a new payment begins with. */
 export const newFields = (today: Day, lists: Lists, ClinicNum: number): Fields => ({
   PayDate: today,
@@ -176,13 +183,13 @@ export function paymentBlocks(
 
 export const deleteQuestion = "This will delete the entire payment and all splits.";
 
-/** After this payment: the family's balance as the account shows it, less what the payment changes on its members. */
+/** After this payment: the family's balance as the account shows it, less what the payment changes. `counts`: of a member, and not hidden. */
 export function afterPayment(
   { BalTotal, EstBal }: Pick<Schemas["AccountModuleAging"], "BalTotal" | "EstBal">,
   { before, now }: { before: readonly Split[]; now: readonly Split[] },
-  isInFamily: (PatNum: number) => boolean,
+  counts: (split: Split) => boolean,
 ) {
-  const of = (splits: readonly Split[]) => totalOf(splits.filter((one) => isInFamily(one.PatNum)));
+  const of = (splits: readonly Split[]) => totalOf(splits.filter(counts));
   const less = of(now) - of(before);
   return {
     total: { before: cents(BalTotal), after: cents(BalTotal) - less },

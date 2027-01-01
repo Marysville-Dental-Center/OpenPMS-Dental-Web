@@ -1,0 +1,591 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// A payment on its page: what came, what it pays, what is owed afterwards. Everything is typed here first; one Save sends all of it. No card is
+// charged here.
+import { useRouter } from "@tanstack/react-router";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { ApiError } from "../../../api/client";
+import { useApi } from "../../../app/data";
+import { Link } from "../../../app/Link";
+import { later } from "../../../app/later";
+import { useTell } from "../../../app/notice";
+import { useUnsaved } from "../../../app/panel";
+import { isCancelled } from "../../../app/questions";
+import { useRights } from "../../../app/rights";
+import { isInDoubt } from "../../../app/saving";
+import { Bar } from "../../../ui/Bar";
+import { type Blocked, Button } from "../../../ui/Button";
+import { Card, PageHead } from "../../../ui/Card";
+import { DateField } from "../../../ui/DateField";
+import { useAsk } from "../../../ui/Dialog";
+import { useToday } from "../../../ui/dates";
+import { CheckField, Fields, NoteField, RadioField, TextField } from "../../../ui/Field";
+import { Icon } from "../../../ui/Icon";
+import { useKeys } from "../../../ui/keys";
+import { Mark } from "../../../ui/Mark";
+import { MenuButton, type MenuEntries, type MenuEntry } from "../../../ui/Menu";
+import { MoneyField } from "../../../ui/MoneyField";
+import { type Cents, showMoney } from "../../../ui/money";
+import { PanelPlace } from "../../../ui/Panel";
+import { PickField } from "../../../ui/PickField";
+import { wordsOf } from "../claims/FinalizePayment";
+import type { Lists } from "../lists";
+import { cents, date, nameLF } from "../words";
+import { AfterPayment } from "./AfterPayment";
+import { allocate, unearnedOf } from "./allocate";
+import { EditSplit } from "./EditSplit";
+import styles from "./Payment.module.css";
+import {
+  deleteQuestion,
+  type Fields as Typed,
+  leftToSplit,
+  newFields,
+  paymentBlocks,
+  paymentBody,
+  paymentFault,
+  paymentTypes,
+  storedFields,
+  withRest,
+} from "./payment-save";
+import { Refund } from "./Refund";
+import { SplitList } from "./SplitList";
+import { usePaymentSaves } from "./saves";
+import {
+  type ChargeRow,
+  chargeKey,
+  chargeRows,
+  freeSplit,
+  freeSplits,
+  isByHand,
+  type Payer,
+  payCharge,
+  payRows,
+  propose,
+  restName,
+  type Split,
+  storedSplits,
+} from "./splits";
+import type { PaymentWindow } from "./usePaymentWindow";
+
+const isOff = ({ needs, why }: Blocked) => Boolean(needs || why);
+
+export interface FormProps {
+  /** As it was when one began: what is saved goes with its version. */
+  begun: PaymentWindow;
+  /** As it is now: what is owed may change meanwhile. */
+  window: PaymentWindow;
+  lists: Lists;
+  /** What was selected in the account, by its `chargeKey`. */
+  first: ReadonlySet<string>;
+  /** Allocate Unearned, for a new one. */
+  isAllocating: boolean;
+  /** Somebody else has saved it since. */
+  isNewer: boolean;
+  onShowNewer: () => void;
+  onChanged: (isChanged: boolean) => void;
+  isSuper: boolean;
+  onSuper: (is: boolean) => void;
+  /** Begins with Refund. */
+  wantsRefund: boolean;
+}
+
+export function PaymentForm({
+  begun,
+  window,
+  lists,
+  first,
+  isAllocating,
+  isNewer,
+  onShowNewer,
+  onChanged,
+  isSuper,
+  onSuper,
+  wantsRefund,
+}: FormProps) {
+  const { Payment: stored, PatNum } = begun;
+  const { Charges } = window.AccountCharges;
+  const today = useToday();
+  const router = useRouter();
+  const rights = useRights();
+  const ask = useAsk();
+  const tell = useTell();
+  const saves = usePaymentSaves();
+  const account = `/patients/${PatNum}/account`;
+
+  // ---- What is typed --------------------------------------------------------------------------------------------------------------------
+
+  const people = useMemo(() => new Map(window.Patients.map((one) => [one.PatNum, one])), [window.Patients]);
+  const nameOf = (number: number) => nameLF(people.get(number)) || (number ? `Patient ${number}` : "");
+  const [begunFields] = useState<Typed>(() =>
+    stored
+      ? storedFields(stored)
+      : { ...newFields(today, lists, people.get(PatNum)?.ClinicNum ?? 0), ...(isAllocating && { isTransfer: true, PayType: 0 }) },
+  );
+  const [begunSplits] = useState(() => storedSplits(begun.Splits));
+  const [fields, setFields] = useState(begunFields);
+  const [payerNum, setPayerNum] = useState(stored?.PatNum ?? PatNum);
+  const [typedSplits, setTypedSplits] = useState<readonly Split[]>(begunSplits);
+  /** Somebody has changed a split: from then on none is proposed. */
+  const [isOwn, setOwn] = useState(stored !== null);
+  const [prefersPayer, setPrefersPayer] = useState(false);
+  /** Allocate Unearned: what each chosen charge gets at most. */
+  const [chosen, setChosen] = useState<ReadonlyMap<string, Cents>>(
+    () =>
+      new Map(
+        isAllocating
+          ? Charges.filter((one) => first.has(chargeKey(one))).map((one) => [chargeKey(one), cents(one.LeftAttached)])
+          : [],
+      ),
+  );
+  const [attachedOnly, setAttachedOnly] = useState(false);
+  const [source, setSource] = useState<"Family" | "Agency" | null>(null);
+  const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set());
+  const [editing, setEditing] = useState<{ split: Split; isNew: boolean } | null>(null);
+  const [isRefunding, setRefunding] = useState(wantsRefund);
+  const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
+  const [busy, setBusy] = useState<"save" | "delete" | null>(null);
+  /** Saved or gone, and where one goes then. */
+  const [end, setEnd] = useState<{ address: string | null } | null>(null);
+
+  const unearned = unearnedOf(window.AccountCharges);
+  const isTransfer = fields.isTransfer;
+  const splits = useMemo(
+    () => (isAllocating ? allocate(Charges, chosen, unearned, lists) : typedSplits),
+    [isAllocating, Charges, chosen, unearned, lists, typedSplits],
+  );
+  const rows = useMemo(
+    () => chargeRows(Charges, splits, lists, { attachedOnly: attachedOnly || isTransfer }),
+    [Charges, splits, lists, attachedOnly, isTransfer],
+  );
+  const free = useMemo(() => freeSplits(Charges, splits), [Charges, splits]);
+  const payerOf = (number: number): Payer => ({
+    PatNum: number,
+    ClinicNum: fields.ClinicNum,
+    ProvNum: people.get(number)?.PriProv || Number(lists.text("PracticeDefaultProv")) || 0,
+  });
+  const payer = payerOf(payerNum);
+
+  const isChanged =
+    end === null &&
+    (fields !== begunFields ||
+      splits !== begunSplits ||
+      payerNum !== (stored?.PatNum ?? PatNum) ||
+      wrong.size > 0) &&
+    // A new one that begins empty has nothing yet.
+    (stored !== null || splits.length > 0 || fields !== begunFields || wrong.size > 0);
+  useUnsaved(isChanged);
+  const say = useRef(onChanged);
+  say.current = onChanged;
+  useEffect(() => say.current(isChanged), [isChanged]);
+  useEffect(() => {
+    if (end?.address) router.history.replace(end.address);
+  }, [end, router]);
+
+  const proposeFor = (amount: Cents, by: Payer, prefers: boolean) => {
+    if (!isOwn && !isAllocating)
+      setTypedSplits(propose({ amount, payer: by, charges: Charges, first, prefersPayer: prefers }, lists));
+  };
+  const change = (more: Partial<Typed>) => setFields((now) => ({ ...now, ...more }));
+  const note = (field: string, fault: string | null) =>
+    setWrong((before) => {
+      if (before.has(field) === (fault !== null)) return before;
+      const next = new Set(before);
+      if (fault === null) next.delete(field);
+      else next.add(field);
+      return next;
+    });
+  const setSplits = (next: readonly Split[]) => {
+    setOwn(true);
+    setTypedSplits(next);
+    setMessage(null);
+  };
+
+  // ---- Splits ---------------------------------------------------------------------------------------------------------------------------
+
+  const pay = (which: readonly ChargeRow[], isPaid: boolean) => {
+    if (isAllocating)
+      return setChosen((before) => {
+        const next = new Map(before);
+        for (const one of which)
+          if (isPaid) next.set(one.key, one.open);
+          else next.delete(one.key);
+        return next;
+      });
+    if (!isPaid) return setSplits(which.reduce((all, one) => payCharge(one.charge, 0, all, lists), splits));
+    const next = payRows(which, fields.amount, splits, lists);
+    if (next.length > splits.length) return setSplits(next);
+    setMessage({ text: "Nothing is left to split. Enter a larger amount, or take it off another charge.", isDoubt: false });
+  };
+  const payPart = (row: ChargeRow, amount: Cents, fault: string | null) => {
+    note(row.key, fault);
+    if (fault !== null) return;
+    if (isAllocating) setChosen((before) => new Map(before).set(row.key, amount));
+    else setSplits(payCharge(row.charge, amount, splits, lists));
+  };
+  const drop = (split: Split) => {
+    setSplits(splits.filter((one) => one.key !== split.key));
+    setEditing(null);
+  };
+  const left = leftToSplit(fields, splits);
+
+  // ---- What one does --------------------------------------------------------------------------------------------------------------------
+
+  const blocks = paymentBlocks(begun, rights, { today });
+  const isCard =
+    begun.CardTransactions.length > 0 ||
+    begun.OnlineTransaction !== null ||
+    !["None", undefined].includes(stored?.PaymentSource);
+  const isLocked = stored ? Boolean(blocks.changeAmount.needs) : isOff(blocks.save);
+  const isAmountFixed = isLocked || isTransfer || isCard || isOff(blocks.changeAmount);
+
+  const hasAgency = lists.find("Programs", "ProgName", "Transworld")?.Enabled === true;
+  const agency = useApi("getNewAdjustmentEdit", { Query: { PatNum } }, { isOn: hasAgency && !stored && !isAllocating });
+  const asksSource = agency.data?.data.IsGuarantorInCollections === true;
+
+  const failed = (error: unknown) => {
+    if (isCancelled(error)) return null;
+    const isOld = error instanceof ApiError && error.status === 412;
+    const text = isOld
+      ? "Someone else changed this payment meanwhile. What you typed is not saved."
+      : wordsOf(error);
+    return { text, isDoubt: isInDoubt(error) };
+  };
+  const save = async () => {
+    if (busy || isOff(blocks.save)) return;
+    const all = withRest(fields, splits, payer, lists);
+    const fault =
+      (wrong.size > 0 && "Please fix data entry errors first.") ||
+      (asksSource && source === null && "Please choose whom the payment is from.") ||
+      paymentFault(fields, all, lists, { today });
+    if (fault) return setMessage({ text: fault, isDoubt: false });
+    setMessage(null);
+    setBusy("save");
+    const body = paymentBody({ PatNum: payerNum, Payment: stored }, fields, all, { isFromCollections: source === "Agency" });
+    const saved = await saves.save(body, begun.WholeETag);
+    setBusy(null);
+    if (!saved.ok) return setMessage(failed(saved.error));
+    const { Payment, AccountingTransactionSkipped } = saved.data;
+    tell({
+      kind: AccountingTransactionSkipped ? "info" : "done",
+      text: AccountingTransactionSkipped ? "Payment saved. Its accounting transaction was not made." : "Payment saved.",
+    });
+    setEnd({ address: stored ? null : isAllocating ? account : `/payments/${Payment.PayNum}` });
+  };
+  const remove = async () => {
+    if (!stored?.PayNum || !begun.WholeETag || busy) return;
+    if (!(await ask({ title: "Delete this payment?", text: deleteQuestion, yes: "Delete", isDanger: true }))) return;
+    setMessage(null);
+    setBusy("delete");
+    const gone = await saves.remove(stored.PayNum, begun.WholeETag);
+    setBusy(null);
+    if (!gone.ok) return setMessage(failed(gone.error));
+    tell({ kind: "done", text: "The payment was deleted." });
+    setEnd({ address: account });
+  };
+  useKeys([{ keys: "Ctrl+S", does: "Save", run: () => void save() }]);
+
+  const notYet = (text: string): MenuEntry => ({ text, onSelect: () => {}, why: later });
+  const ofCard = (text: string): MenuEntry => ({
+    text,
+    onSelect: () => {},
+    why: isCard ? later : "Only for a payment by card.",
+  });
+  const byCard: Blocked = isCard ? { why: "A payment by card goes back with Return or Void." } : {};
+  const unsaved: Blocked = isChanged ? { why: "Save the payment first." } : {};
+  const firstOf = (...all: readonly Blocked[]): Blocked => all.find(isOff) ?? {};
+  const more: MenuEntries = [
+    notYet("E-Mail Receipt"),
+    "line",
+    {
+      text: "Delete Splits",
+      onSelect: () => setSplits([]),
+      ...(isAllocating || splits.length === 0 ? { why: "There are none." } : isLocked ? blocks.changeAmount : {}),
+    },
+    { text: "Refund", onSelect: () => setRefunding(true), ...firstOf(byCard, blocks.refund, unsaved) },
+    notYet("Refund (work not performed)"),
+    ofCard("Return"),
+    ofCard("Void"),
+    "line",
+    { text: "Delete", onSelect: () => void remove(), isDanger: true, ...blocks.delete },
+  ];
+
+  // One begins with the amount.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!stored && !isAllocating) box.current?.querySelector<HTMLInputElement>("[data-amount] input")?.focus();
+  }, [stored, isAllocating]);
+
+  const isOpen = isChanged || !stored;
+  return (
+    <div className={styles.page}>
+      <PageHead
+        title={isAllocating ? "Allocate Unearned" : "Payment"}
+        actions={
+          <>
+            {isOpen ? (
+              <Button onPress={() => router.history.push(account)}>Cancel</Button>
+            ) : (
+              <Button onPress={() => router.history.push(account)}>Back to Account</Button>
+            )}
+            {isOpen ? (
+              <Button kind="primary" busy={busy === "save"} {...blocks.save} onPress={() => void save()}>
+                Save
+              </Button>
+            ) : (
+              <Button icon="print" why={later}>
+                Print Receipt
+              </Button>
+            )}
+            {!isAllocating && (
+              <MenuButton entries={more} icon="more" iconOnly>
+                More actions
+              </MenuButton>
+            )}
+          </>
+        }
+      >
+        <Link to={account} className={styles.back}>
+          <Icon name="left" />
+          <span className="only-read">Back to the account</span>
+        </Link>
+        {stored ? !isChanged && <Mark kind="good">Saved</Mark> : <Mark kind="accent">New</Mark>}
+      </PageHead>
+      {isNewer && (
+        <Bar kind="warning" actions={<Button onPress={onShowNewer}>Show it as it is now</Button>}>
+          Someone else changed this payment meanwhile. What you typed can't be saved any more.
+        </Bar>
+      )}
+      {message && (
+        <Bar kind={message.isDoubt ? "warning" : "danger"} onClose={() => setMessage(null)}>
+          {message.text}
+        </Bar>
+      )}
+      <div ref={box}>
+        <Card title="Payment" actions={<Quiet>{`Entry Date ${date(stored?.DateEntry ?? today)}`}</Quiet>}>
+          <div className={styles.form}>
+            {asksSource && (
+              <RadioField
+                label="The guarantor of this family has been sent to TSI for a past due balance. Is the payment you are applying directly from the debtor or guarantor?"
+                value={source}
+                choices={[
+                  { value: "Family" as const, text: "Yes - this payment is directly from the debtor/guarantor" },
+                  { value: "Agency" as const, text: "No - this payment is from TSI" },
+                ]}
+                onChange={setSource}
+              />
+            )}
+            <Fields columns={4}>
+              {isTransfer ? (
+                <TextField label="Payment Type" value="None (Income Transfer)" readOnly onChange={() => {}} />
+              ) : (
+                <PickField
+                  label="Payment Type"
+                  value={fields.PayType || null}
+                  choices={paymentTypes(lists, fields.PayType)}
+                  readOnly={isLocked}
+                  onChange={(PayType) => change({ PayType: PayType ?? 0 })}
+                />
+              )}
+              <div data-amount="">
+                <MoneyField
+                  label="Amount"
+                  value={fields.amount === 0 && !stored && !isTransfer ? null : fields.amount}
+                  readOnly={isAmountFixed}
+                  hint={blocks.changeAmount.why}
+                  onChange={(amount, fault) => {
+                    note("amount", fault);
+                    if (fault !== null) return;
+                    change({ amount: amount ?? 0 });
+                    proposeFor(amount ?? 0, payer, prefersPayer);
+                  }}
+                />
+              </div>
+              <DateField
+                label="Payment Date"
+                required
+                value={fields.PayDate || null}
+                readOnly={isLocked}
+                onChange={(PayDate, fault) => {
+                  note("day", fault);
+                  change({ PayDate: PayDate ?? "" });
+                }}
+              />
+              <PickField
+                label="Paid By"
+                value={payerNum}
+                readOnly={stored !== null || isAllocating}
+                choices={window.Patients.filter((one) => !one.IsMerged || one.PatNum === payerNum).map((one) => ({
+                  value: one.PatNum,
+                  text: nameOf(one.PatNum),
+                }))}
+                onChange={(next) => {
+                  if (!next) return;
+                  setPayerNum(next);
+                  proposeFor(fields.amount, payerOf(next), prefersPayer);
+                }}
+              />
+              {lists.hasClinics && (
+                <PickField
+                  label="Clinic"
+                  none="Unassigned"
+                  canBeNone
+                  readOnly={isLocked}
+                  value={fields.ClinicNum || null}
+                  choices={lists
+                    .all("Clinics")
+                    .filter((one) => !one.IsHidden || one.ClinicNum === fields.ClinicNum)
+                    .map((one) => ({ value: one.ClinicNum, text: one.Abbr }))}
+                  onChange={(ClinicNum) => change({ ClinicNum: ClinicNum ?? 0 })}
+                />
+              )}
+              <TextField
+                label="Check #"
+                value={fields.CheckNum}
+                readOnly={isLocked}
+                onChange={(CheckNum) => change({ CheckNum })}
+              />
+              <TextField
+                label="Bank-Branch"
+                value={fields.BankBranch}
+                readOnly={isLocked}
+                onChange={(BankBranch) => change({ BankBranch })}
+              />
+            </Fields>
+            <NoteField
+              label="Note"
+              rows={fields.PayNote.includes("\n") ? 4 : 1}
+              value={fields.PayNote}
+              readOnly={isLocked}
+              onChange={(PayNote) => change({ PayNote })}
+            />
+            {!stored && !isAllocating && window.Patients.length > 1 && !isByHand(lists) && (
+              <CheckField
+                label="Prefer this patient"
+                checked={prefersPayer}
+                readOnly={isOwn}
+                onChange={(prefers) => {
+                  setPrefersPayer(prefers);
+                  proposeFor(fields.amount, payer, prefers);
+                }}
+              />
+            )}
+          </div>
+        </Card>
+      </div>
+      <div className={styles.columns}>
+        <Card title="Splits" isFlush>
+          <SplitList
+            rows={rows}
+            free={free}
+            splits={splits}
+            lists={lists}
+            people={window.Patients.map((one) => one.PatNum)}
+            nameOf={nameOf}
+            isLocked={isLocked}
+            isAllocating={isAllocating}
+            attachedOnly={attachedOnly}
+            onAttachedOnly={setAttachedOnly}
+            isSuper={isSuper}
+            onSuper={window.HasSuperFamily ? onSuper : undefined}
+            onPay={pay}
+            onAmount={payPart}
+            onEdit={(split) => setEditing({ split, isNew: false })}
+            onDelete={drop}
+            foot={
+              <div className={styles.foot}>
+                {!isAllocating && (
+                  <>
+                    <Button
+                      icon="add"
+                      {...blocks.addSplit}
+                      onPress={() => setEditing({ split: freeSplit(payer, Math.max(0, left), lists), isNew: true })}
+                    >
+                      Add Split
+                    </Button>
+                    <Button
+                      {...(splits.length === 0 ? { why: "There are none." } : isLocked ? blocks.changeAmount : {})}
+                      onPress={() => setSplits([])}
+                    >
+                      Delete All
+                    </Button>
+                  </>
+                )}
+                <p className={styles.rest}>
+                  {isAllocating ? (
+                    <>
+                      Unearned <strong>{showMoney(unearned)}</strong>, allocated{" "}
+                      <strong>{showMoney(splits.reduce((all, one) => all + Math.max(0, one.amount), 0))}</strong>
+                    </>
+                  ) : left < 0 ? (
+                    <>
+                      The splits are <strong>{showMoney(-left)}</strong> more than the payment.
+                    </>
+                  ) : (
+                    <>
+                      Left to split <strong>{showMoney(left)}</strong>
+                      {!isTransfer && `, the rest would become ${restName(payer, lists)}`}
+                    </>
+                  )}
+                </p>
+              </div>
+            }
+          />
+        </Card>
+        <div className={styles.side}>
+          <PanelPlace />
+          <AfterPayment
+            PatNum={PatNum}
+            before={begunSplits}
+            now={splits}
+            lists={lists}
+            isInFamily={(number) => people.get(number)?.IsInFamily ?? false}
+          />
+          <Card title="Deposit">
+            <p className={styles.quiet}>
+              {begun.Deposit ? `On the deposit of ${date(begun.Deposit.DateDeposit) || "no date"}.` : "Not attached to a deposit yet."}
+            </p>
+            {begun.Accounting && (
+              <p className={styles.quiet}>
+                {`Accounting entry: ${[date(begun.Accounting.DateDisplayed), showMoney(cents(begun.Accounting.Amount))].filter(Boolean).join(", ")}.`}
+              </p>
+            )}
+            {begun.RecurringChargeNum && <p className={styles.quiet}>Made by a recurring charge.</p>}
+          </Card>
+        </div>
+      </div>
+      {editing && (
+        <EditSplit
+          key={editing.split.key}
+          split={editing.split}
+          rows={rows}
+          others={splits}
+          window={window}
+          lists={lists}
+          nameOf={nameOf}
+          onSave={(split) => {
+            setSplits(editing.isNew ? [...splits, split] : splits.map((one) => (one.key === split.key ? split : one)));
+            setEditing(null);
+          }}
+          onDelete={editing.isNew || isLocked ? undefined : () => drop(editing.split)}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {isRefunding && stored && !isOff(firstOf(byCard, blocks.refund)) && (
+        <Refund
+          amount={cents(stored.PayAmt)}
+          PayType={stored.PayType ?? 0}
+          lists={lists}
+          onClose={() => setRefunding(false)}
+          onRefund={async (body) => {
+            const back = await saves.refund(stored.PayNum ?? 0, body, begun.WholeETag ?? "");
+            if (!back.ok) return failed(back.error) ?? { text: "Nothing was refunded.", isDoubt: false };
+            tell({ kind: "done", text: "The refund was saved." });
+            setEnd({ address: account });
+            return null;
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+const Quiet = ({ children }: { children: ReactNode }) => <span className={styles.quiet}>{children}</span>;
