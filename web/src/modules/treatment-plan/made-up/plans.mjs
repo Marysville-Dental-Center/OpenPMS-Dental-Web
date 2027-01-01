@@ -58,13 +58,17 @@ const users = staff.map(({ UserName, FName, LName, Title }, index) => ({
   UserNum: index + 1,
   UserName: Title ? `${Title} ${LName}` : FName ? `${FName} ${LName}` : UserName,
   IsHidden: false,
+  ProvNum: UserName === "example" ? 11 : null,
 }));
+/** The layout of a treatment plan, with a box for each of the two who sign. */
+const layout = 73;
 
 export const treatmentPlanLists = {
   Carriers: [
     { CarrierNum: 41, CarrierName: "Sample Insurance" },
     { CarrierNum: 42, CarrierName: "Example Mutual" },
   ],
+  ClinicPrefs: [],
   Clinics: [],
   Defs: defs,
   DisplayFields: [],
@@ -77,6 +81,8 @@ export const treatmentPlanLists = {
     ["EasyHidePublicHealth", "0"],
     ["TreatPlanPromptSave", "1"],
     ["TreatPlanSaveSignedToPdf", "1"],
+    ["SheetsDefaultTreatmentPlan", String(layout)],
+    ["PracticeTitle", "Example Dental Practice"],
     ["TreatPlanDiscountPercent", "10"],
     ["TreatmentPlanNote", "Amounts are an estimate. What insurance doesn't pay is the patient's part."],
   ].map(([PrefName, ValueString], index) => ({ PrefNum: index + 1, PrefName, ValueString, Comments: "" })),
@@ -89,7 +95,19 @@ export const treatmentPlanLists = {
   SheetDefs: [
     { SheetDefNum: 71, Description: "Sample consent", SheetType: "Consent" },
     { SheetDefNum: 72, Description: "Example consent", SheetType: "Consent" },
+    { SheetDefNum: layout, Description: "Sample plan", SheetType: "TreatmentPlan" },
   ],
+  SheetFieldDefs: [
+    { FieldType: "SigBox", FieldName: "Patient", CanElectronicallySign: false },
+    { FieldType: "InputField", FieldName: "SignatureText" },
+    { FieldType: "SigBoxPractice", FieldName: "Practice", CanElectronicallySign: true },
+  ].map((field, at) => ({
+    SheetFieldDefNum: 91 + at,
+    SheetDefNum: layout,
+    IsSigProvRestricted: false,
+    Language: "",
+    ...field,
+  })),
   ToolButItems: [{ ToolButItemNum: 81, ProgramNum: 61, ToolBar: "TreatmentPlanModule", ButtonText: "Made Up" }],
   Userods: users,
 };
@@ -226,6 +244,9 @@ function plan(TreatPlanNum, TPStatus, Heading, more = {}) {
 
 // ---- The patients ----
 
+/** The made-up PDF that Imaging has of each patient. */
+const copyOf = (PatNum) => PatNum * 1000 + 5;
+
 const insurance = [
   { PatPlanNum: 31, Ordinal: 1, InsSubNum: 121, PlanNum: 21, CarrierNum: 41, PlanType: "p" },
   { PatPlanNum: 32, Ordinal: 2, InsSubNum: 122, PlanNum: 22, CarrierNum: 42, PlanType: "" },
@@ -256,7 +277,6 @@ function ofInes(PatNum, asOf) {
       pri: 120,
       priBase: 160,
       sec: 20,
-      deductible: 50,
       row: { Priority: 301, ToothNum: "3", Surf: "MO", ...booked("2027-01-14") },
     }),
     planned(7002, 1, {
@@ -317,7 +337,7 @@ function ofInes(PatNum, asOf) {
     PatPlans: insurance,
     Summary: {
       Coverages: [
-        [3000, 150, 1500, 50, 50, 1050, 127.4, 322.6],
+        [3000, 150, 1500, 50, 0, 1050, 127.4, 322.6],
         [null, null, 1000, null, null, 1000, 0, 0],
       ].map(coverageLeft),
       DiscountPlanUsed: null,
@@ -451,7 +471,7 @@ function withInsurance(PatNum, asOf) {
         DateTP: day(200),
         IsSignedByPatient: true,
         IsSignedByPractice: true,
-        DocNum: 9101,
+        DocNum: copyOf(PatNum),
         IsFileThere: true,
         UserNumPresenter: 2,
         Note: "Signed at the visit.",
@@ -626,8 +646,8 @@ const wholePlan = (one, PatNum) => ({
   SecDateEntry: one.DateTP,
   Signature: one.IsSignedByPatient ? "made up" : "",
   SignaturePractice: one.IsSignedByPractice ? "made up" : "",
-  SignatureText: one.IsSignedByPatient ? "Carla Model" : "",
-  SignaturePracticeText: one.IsSignedByPractice ? "Dr. Example" : "",
+  SignatureText: one.SignatureText ?? (one.IsSignedByPatient ? "Carla Model" : ""),
+  SignaturePracticeText: one.SignaturePracticeText ?? (one.IsSignedByPractice ? "Dr. Example" : ""),
   DateTSigned: one.IsSignedByPatient ? `${one.DateTP}T10:20:00-08:00` : null,
   DateTPracticeSigned: one.IsSignedByPractice ? `${one.DateTP}T10:25:00-08:00` : null,
   DateTDeclined: one.DateTDeclined,
@@ -926,6 +946,54 @@ export function treatmentPlanAnswers(patients, refuse) {
         });
       },
     ],
+    [
+      /^POST \/api\/v1\/treatplans\/(\d+)\/Sign$/,
+      (_, __, number, extra) => {
+        const screen = ofPlan(number);
+        return change(screen, (plans, touch) => {
+          const one = unchanged(planIn(plans, number), extra);
+          const { Patient, Practice, ExpectedPatAmt, NoCopy } = extra.given;
+          if (cents(one.SavedRows.reduce((sum, row) => sum + row.PatAmt, 0)) !== ExpectedPatAmt)
+            throw refuse(409, "plan_changed", "The amounts have changed.");
+          const sign = (box, is, text) => {
+            if (box?.Strokes || box?.Digital) one[is] = true;
+            if (box?.Clear) one[is] = false;
+            if (box?.SignatureText !== undefined) one[text] = box.SignatureText;
+          };
+          const isNew = Boolean(Patient?.Strokes);
+          sign(Patient, "IsSignedByPatient", "SignatureText");
+          sign(Practice, "IsSignedByPractice", "SignaturePracticeText");
+          touch(one);
+          if (one.IsSignedByPatient && !NoCopy)
+            Object.assign(one, { DocNum: copyOf(screen.PatNum), IsFileThere: true });
+          const others = plans.filter(
+            (other) => isNew && other !== one && other.TPStatus === "Saved" && !isSigned(other) && !other.DateTDeclined,
+          );
+          for (const other of others)
+            Object.assign(touch(other), {
+              DateTDeclined: new Date().toISOString(),
+              TreatPlanNumChosen: one.TreatPlanNum,
+            });
+          return { DeclinedTreatPlanNums: others.map((other) => other.TreatPlanNum), ChangedTreatPlanNums: [] };
+        });
+      },
+    ],
+    [
+      /^GET \/api\/v1\/patients\/(\d+)\/InsPlansToChoose$/,
+      () => ({
+        PatPlans: insurance.map(({ InsSubNum, Ordinal }) => ({ InsSubNum, Ordinal, Relationship: "Self" })),
+        InsSubs: insurance.map(({ InsSubNum, PlanNum }, at) => ({
+          InsSubNum,
+          PlanNum,
+          CarrierName: treatmentPlanLists.Carriers[at].CarrierName,
+          IsOfPatient: true,
+          IsPlanGone: false,
+          IsMedical: false,
+        })),
+      }),
+    ],
+    [/^POST \/api\/v1\/claims\/FromProcedures$/, () => ({ Claims: [{ ClaimNum: 4480 }], Messages: [], ErrorText: "" })],
+    [/^POST \/api\/v1\/audit\/trail\/Printing$/, () => undefined],
     [
       /^PUT \/api\/v1\/treatplans\/(\d+)$/,
       (_, __, number, extra) => {

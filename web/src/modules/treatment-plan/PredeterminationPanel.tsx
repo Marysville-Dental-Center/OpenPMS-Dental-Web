@@ -12,11 +12,13 @@ import { Panel, Section } from "../../ui/Panel";
 import { notHere } from "./actions";
 import type { Predetermination, Screen } from "./answers";
 import type { Lists } from "./lists";
+import { usePreAuthorizing } from "./preAuthorizing";
 import { decisionFor, type PredetRow, predetLists, useDecide } from "./predetermination";
 import { Read, Trouble } from "./Read";
 import { useLists, usePredeterminations, useScreen } from "./reading";
 import type { NotDone } from "./sending";
 import styles from "./TreatmentPlan.module.css";
+import { WithdrawForm } from "./WithdrawForm";
 
 const title = "Predeterminations";
 
@@ -70,6 +72,9 @@ function Parts({
   const rights = useRights();
   const { decide, isSaving } = useDecide(screen.PatNum);
   const [trouble, setTrouble] = useState<NotDone | null>(null);
+  const { preAuthorize, isSaving: isAsking } = usePreAuthorizing(screen.PatNum);
+  const [withdrawn, setWithdrawn] = useState<PredetRow | null>(null);
+  const withdrawnState = withdrawn && states.get(withdrawn.ProcNum);
   const [isAll, setAll] = useState(false);
   const shown = screen.TreatPlans.find((plan) => plan.TreatPlanNum === TreatPlanNum);
   const { toSend, sent, answered } = predetLists(screen.TreatPlans, shown, states, lists, today);
@@ -124,7 +129,9 @@ function Parts({
               <li key={row.ProcNum}>
                 <strong>{nameOf(row)}</strong>
                 <Mark>{row.badge}</Mark>
-                <Button why={notHere}>Withdraw</Button>
+                <Button why={needs} onPress={() => setWithdrawn(row)}>
+                  Withdraw
+                </Button>
                 <Facts row={row} />
                 <p className={styles.quiet}>{row.hint}</p>
               </li>
@@ -139,7 +146,16 @@ function Parts({
               <li key={row.ProcNum}>
                 <strong>{nameOf(row)}</strong>
                 <Mark kind={row.kind === "lapsed" ? "attention" : "good"}>{row.badge}</Mark>
-                {row.kind === "lapsed" && <Button why={notHere}>Ask again</Button>}
+                {row.kind === "lapsed" && (
+                  <Button
+                    {...rights.missing("ClaimView")}
+                    {...(!row.isPlanned && { why: "The procedure is on no current plan any more." })}
+                    busy={isAsking}
+                    onPress={() => void preAuthorize([{ ProcNum: row.ProcNum, ownerNum: null }])}
+                  >
+                    Ask again
+                  </Button>
+                )}
                 <Facts row={row} />
                 <p>
                   {row.planPays !== null && (
@@ -161,6 +177,14 @@ function Parts({
             ))}
           </ul>
         </Section>
+      )}
+      {withdrawn && withdrawnState && (
+        <WithdrawForm
+          PatNum={screen.PatNum}
+          row={withdrawn}
+          state={withdrawnState}
+          onClose={() => setWithdrawn(null)}
+        />
       )}
     </>
   );

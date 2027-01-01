@@ -6,6 +6,7 @@ import type { Numbering } from "../../ui/tooth-chart/teeth";
 
 export const listNames = [
   "Carriers",
+  "ClinicPrefs",
   "Clinics",
   "Defs",
   "DisplayFields",
@@ -14,6 +15,7 @@ export const listNames = [
   "Programs",
   "Providers",
   "SheetDefs",
+  "SheetFieldDefs",
   "ToolButItems",
   "Userods",
 ] as const;
@@ -36,6 +38,17 @@ export interface Field {
   /** What the practice calls it, or "". */
   title: string;
   width: number;
+}
+
+/** What the practice's layout of a treatment plan says of one box for a signature. */
+export interface SignBoxRules {
+  label: string;
+  /** Only somebody who is a provider may sign. */
+  isForProviders: boolean;
+  /** Who is signed in may sign by a button, without drawing. */
+  allowsElectronic: boolean;
+  /** There is a line for the name in letters. */
+  hasName: boolean;
 }
 
 export interface Lists {
@@ -75,6 +88,11 @@ export interface Lists {
   keepsSignedCopy: boolean;
   /** What a new plan has as its note. */
   planNote: string;
+  practiceTitle: string;
+  /** The boxes of the layout that a patient of this clinic signs on. Without one for the practice nobody signs for it. */
+  signBoxes: (ClinicNum: number | null | undefined) => { Patient: SignBoxRules; Practice: SignBoxRules | null };
+  /** Whether this user is a provider. */
+  isProvider: (UserNum: number) => boolean;
 }
 
 const numberings: readonly Numbering[] = ["universal", "fdi", "haderup", "palmer"];
@@ -83,6 +101,37 @@ const numberings: readonly Numbering[] = ["universal", "fdi", "haderup", "palmer
 function finder<Row>(rows: readonly Row[], key: (row: Row) => number) {
   const found = new Map(rows.map((row) => [key(row), row]));
   return (number: number | null | undefined) => (number ? found.get(number) : undefined);
+}
+
+const layoutPref = "SheetsDefaultTreatmentPlan";
+
+/** The clinic's own layout, else the practice's, else the built-in one, which has a box for the patient and nothing more. */
+function signBoxesOf(all: AppLists<(typeof listNames)[number]>): Lists["signBoxes"] {
+  return (ClinicNum) => {
+    const own = all.ClinicPrefs.find((pref) => pref.PrefName === layoutPref && pref.ClinicNum === ClinicNum);
+    const layout = Number(own ? own.ValueString : prefOf(all.Prefs, layoutPref)) || 0;
+    const fields = all.SheetFieldDefs.filter((field) => field.SheetDefNum === layout && !field.Language);
+    const rules = (kind: "SigBox" | "SigBoxPractice", name: string, usual: string): SignBoxRules | null => {
+      const field = layout ? fields.find((one) => one.FieldType === kind) : undefined;
+      if (!field) return null;
+      return {
+        label: field.FieldName ? `${field.FieldName} sign here` : usual,
+        isForProviders: field.IsSigProvRestricted,
+        allowsElectronic: field.CanElectronicallySign,
+        hasName: fields.some((one) => one.FieldName === name),
+      };
+    };
+    const label = "Please Sign Here";
+    return {
+      Patient: rules("SigBox", "SignatureText", label) ?? {
+        label,
+        isForProviders: false,
+        allowsElectronic: false,
+        hasName: false,
+      },
+      Practice: rules("SigBoxPractice", "SignaturePracticeText", "Practice Sign Here"),
+    };
+  };
 }
 
 export function listsOf(all: AppLists<(typeof listNames)[number]>): Lists {
@@ -132,5 +181,8 @@ export function listsOf(all: AppLists<(typeof listNames)[number]>): Lists {
     asksHeading: isOn("TreatPlanPromptSave"),
     keepsSignedCopy: isOn("TreatPlanSaveSignedToPdf"),
     planNote: prefOf(all.Prefs, "TreatmentPlanNote"),
+    practiceTitle: prefOf(all.Prefs, "PracticeTitle"),
+    signBoxes: signBoxesOf(all),
+    isProvider: (number) => Boolean(users(number)?.ProvNum),
   };
 }

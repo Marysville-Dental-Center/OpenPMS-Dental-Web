@@ -16,6 +16,10 @@ export const rights = [
 export const without = {
   "Fran Dummy": ["ArchivedPatientSelect", "PredeterminationDecide", "ProcTPEditFee", "TreatPlanPresenterEdit"],
 };
-export const looks = [912, 913, 914, 915].map((number) => `/patients/${number}/treatment-plan`);
+export const looks = [
+  ...[912, 913, 914, 915].map((number) => `/patients/${number}/treatment-plan`),
+  "/treatment-plans/5522/sign",
+  "/treatment-plans/5510/sign",
+];
 
 export const begin = ({ patients }) => patterns(treatmentPlanAnswers(patients, refuse));

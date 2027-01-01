@@ -163,6 +163,8 @@ export interface PredetRow {
   about: readonly string[];
   hint: string;
   isOn: boolean;
+  /** It is on a plan that isn't a saved one. */
+  isPlanned: boolean;
   /** null: it can be switched. Otherwise why not. */
   why: string | null;
   /** "Sent 12/18", "Answered", "Lapsed 12/1" */
@@ -202,7 +204,12 @@ export function predetLists(
     ...current.filter((plan) => plan.TreatPlanNum !== shown?.TreatPlanNum),
   ];
   const found = new Map<number, PredetRow>();
-  const add = (ProcNum: number, need: Need, words: Pick<PredetRow, "tooth" | "name" | "code">, where: string) => {
+  const add = (
+    ProcNum: number,
+    need: Need,
+    words: Pick<PredetRow, "tooth" | "name" | "code" | "isPlanned">,
+    where: string,
+  ) => {
     if (found.has(ProcNum)) return;
     const state = states.get(ProcNum);
     const kind = kindOf(need, state);
@@ -232,7 +239,7 @@ export function predetLists(
       add(
         row.ProcNum,
         row.PreAuthNeed,
-        { tooth: toothShown(row.ToothNum, lists.numbering), name, code: code?.ProcCode ?? "" },
+        { tooth: toothShown(row.ToothNum, lists.numbering), name, code: code?.ProcCode ?? "", isPlanned: true },
         where,
       );
     }
@@ -242,7 +249,12 @@ export function predetLists(
     for (const row of plan.SavedRows ?? []) {
       if (!row.ProcNumOrig || !states.has(row.ProcNumOrig)) continue;
       const [name = ""] = (row.Descript ?? "").split(/\r?\n/);
-      add(row.ProcNumOrig, null, { tooth: row.ToothNumTP ?? "", name, code: row.ProcCode ?? "" }, "on no plan now");
+      add(
+        row.ProcNumOrig,
+        null,
+        { tooth: row.ToothNumTP ?? "", name, code: row.ProcCode ?? "", isPlanned: false },
+        "on no plan now",
+      );
     }
   const all = [...found.values()];
   const isOpen = (row: PredetRow) => !["sent", "answered", "lapsed"].includes(row.kind);
@@ -265,6 +277,36 @@ export const withdrawText = (row: Pick<PredetRow, "code" | "tooth">, state: Pred
   `Withdraw the predetermination of ${row.code}${row.tooth && ` #${row.tooth}`} with the payer${
     state.DateSent ? ` (sent ${shortDate(dayOf(state.DateSent))})` : ""
   }, then delete preauthorization #${state.ClaimNum ?? 0} in the patient's Account (the provider asked to withdraw it in the Treatment Plan module).`;
+
+export const withdrawBody = (
+  PatNum: number,
+  TaskListNum: number,
+  Descript: string,
+): Operations["createTask"]["Body"] => ({
+  TaskListNum,
+  Descript,
+  ObjectType: "Patient",
+  KeyNum: PatNum,
+});
+
+/** The lists in which such a task can be, by their whole path; those for patients first. Lists of a day or a week, and old ones, take none. */
+export function taskLists(items: Schemas["TaskListTree"]["Items"]): { value: number; text: string }[] {
+  const all = new Map(items.map((one) => [one.TaskListNum, one]));
+  const path = (number: number): string => {
+    const names: string[] = [];
+    const seen = new Set<number>();
+    for (let one = all.get(number); one && !seen.has(one.TaskListNum); one = all.get(one.Parent ?? 0)) {
+      seen.add(one.TaskListNum);
+      names.unshift(one.Descript);
+    }
+    return names.join(" / ");
+  };
+  return items
+    .filter((one) => !one.IsArchived && one.DateType === "None" && !one.IsRepeating)
+    .map((one) => ({ value: one.TaskListNum, text: path(one.TaskListNum), isFirst: one.ObjectType === "Patient" }))
+    .sort((one, other) => Number(other.isFirst) - Number(one.isFirst) || one.text.localeCompare(other.text))
+    .map(({ value, text }) => ({ value, text }));
+}
 
 type List = Operations["listWorkflowPredeterminations"]["Answer"];
 

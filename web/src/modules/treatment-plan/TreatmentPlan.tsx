@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The module Treatment Plan (docs/pages/treatment-plan.md): what is planned for a patient, what it costs, who is expected to pay it, and
 // what can be done with it.
+import { useRouter } from "@tanstack/react-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useAddress } from "../../app/address";
 import type { PageProps } from "../../app/built";
@@ -39,7 +40,9 @@ import { groupsOf, noPriority } from "./groups";
 import { useKept } from "./kept";
 import type { Lists } from "./lists";
 import { Procedures } from "./Procedures";
+import { paperOf } from "./paper";
 import { chosenPlan } from "./plans";
+import { usePreAuthorizing } from "./preAuthorizing";
 import { decisionForAll, kindOf, type PredetMark, predetMark, useDecide } from "./predetermination";
 import { type Reading, refusalOf, useLists, usePlanRows, usePredeterminations, useScreen } from "./reading";
 import { labCase, planAppointment, plannedAlready, savedHeading, savedOtherwise } from "./requests";
@@ -50,6 +53,7 @@ import { appointmentsOf, scheduleOf, useAppointments } from "./scheduled";
 import { planChoices } from "./segments";
 import { versionOf } from "./sending";
 import styles from "./TreatmentPlan.module.css";
+import { WithdrawForm } from "./WithdrawForm";
 
 // ---- The address ------------------------------------------------------------------------------------------------------------------
 
@@ -158,6 +162,8 @@ function Everything({
   const rowSaves = useRowSaves(PatNum);
   const planSaves = usePlanSaves(PatNum);
   const { decide } = useDecide(PatNum);
+  const { preAuthorize } = usePreAuthorizing(PatNum);
+  const router = useRouter();
   const notStored = useInStep(PatNum, reading.isOld ? undefined : screen, today);
 
   const [kept, keep] = useKept();
@@ -230,9 +236,9 @@ function Everything({
 
   // ---- What is done ----
 
-  const [form, setForm] = useState<
-    { is: "discount"; rows: readonly ProcedureRow[] } | { is: "heading"; rows: readonly ProcedureRow[] } | null
-  >(null);
+  const [form, setForm] = useState<{ is: "discount" | "heading" | "withdraw"; rows: readonly ProcedureRow[] } | null>(
+    null,
+  );
   const commitNote = useRef<(() => Promise<boolean>) | null>(null);
   const register = useCallback((commit: (() => Promise<boolean>) | null) => {
     commitNote.current = commit;
@@ -273,6 +279,7 @@ function Everything({
     isPlanned: plan !== undefined && plannedAlready(plan, these),
     discountType: lists.discountType,
     built: builtByNow,
+    hasPaper: plan !== undefined && paperOf(plan, lists.keepsSignedCopy).is === "kept",
   });
 
   const run = async (name: ActionName, these: readonly ProcedureRow[]): Promise<void> => {
@@ -290,7 +297,13 @@ function Everything({
       if (commitNote.current && !(await commitNote.current())) return;
       if (lists.asksHeading) setForm({ is: "heading", rows: some });
       else await savePlan(some, plan.Heading);
-    } else if (name === "Delete") {
+    } else if (name === "Sign TP" || name === "Print TP") {
+      // The note is on what is signed.
+      if (commitNote.current && !(await commitNote.current())) return;
+      router.history.push(`/treatment-plans/${plan.TreatPlanNum}/sign${name === "Print TP" ? "?copy=1" : ""}`);
+    } else if (name === "PreAuthorization") await preAuthorize(these);
+    else if (name === "Withdraw Predetermination...") setForm({ is: "withdraw", rows: these });
+    else if (name === "Delete") {
       const isGone = await (isCurrent ? rowSaves.deleteProcedures(plan, these) : rowSaves.deleteRows(screen, these));
       if (isGone) setChosen(nobody);
     } else if (name === "Plan Appt") void openPanel("appointment", planAppointment(PatNum, these));
@@ -411,6 +424,9 @@ function Everything({
           },
           rights,
         ).fields;
+  const [toWithdraw] = form?.is === "withdraw" ? form.rows : [];
+  const sentState = states?.get(toWithdraw?.ProcNum ?? 0);
+  const withdrawn = toWithdraw && sentState ? { row: toWithdraw, state: sentState } : null;
   const unread = error ? refusalOf(error) : null;
   const provided = useMemo(() => new Map(rows.map((row) => [row.key, shortDate(row.date)])), [rows]);
   const dateOf = useCallback((row: ProcedureRow) => provided.get(row.key) ?? "", [provided]);
@@ -572,6 +588,9 @@ function Everything({
           }}
           onClose={() => setForm(null)}
         />
+      )}
+      {form?.is === "withdraw" && withdrawn && (
+        <WithdrawForm PatNum={PatNum} {...withdrawn} onClose={() => setForm(null)} />
       )}
       {form?.is === "heading" && plan && (
         <HeadingForm

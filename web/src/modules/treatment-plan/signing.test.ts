@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Signing a saved plan, the paper of a plan, and the teeth that are typed in Add Procs.
 import { expect, test } from "vitest";
-import { planAnswer, savedAnswer } from "./invented";
+import { listsFor, planAnswer, savedAnswer } from "./invented";
 import { paperOf } from "./paper";
 import {
   type BoxDraft,
@@ -42,6 +42,9 @@ test("whether a plan can be signed, and what it says when not", () => {
 test("the options are the saved plans that are neither signed nor declined", () => {
   expect(optionsOf(plans, 5).map((plan) => plan.Heading)).toEqual(["Filling on 14", "Crown on 14"]);
   expect(optionsOf(plans, 6).map((plan) => plan.Heading)).toEqual(["Before", "Crown on 14", "Filling on 14"]);
+  // What is done already is no choice any more.
+  const done = planAnswer(8, "Saved", "Done", { SavedRows: [savedAnswer(60, { IsDone: true })] });
+  expect(optionsOf([crown, done], 4)).toEqual([crown]);
   expect(choiceNote([crown])).toBe("");
   expect(choiceNote([crown, filling])).toContain("the other is marked as declined");
   expect(choiceNote([crown, filling, signed])).toContain("the others are");
@@ -63,8 +66,6 @@ const draw = (more: Partial<BoxDraft> = {}): BoxDraft => ({
     ],
     [],
   ],
-  width: 360,
-  height: 76,
   ...more,
 });
 
@@ -79,8 +80,8 @@ test("only a box in which something was done is sent, with the sum that was show
           [3, 4],
         ],
       ],
-      BoxWidth: 360,
-      BoxHeight: 76,
+      BoxWidth: 362,
+      BoxHeight: 79,
     },
     ExpectedPatAmt: 532,
     ClinicNum: 5,
@@ -92,7 +93,7 @@ test("only a box in which something was done is sent, with the sum that was show
   expect(practice({ name: "Dr. Sample" })).toEqual({ SignatureText: "Dr. Sample" });
   expect(practice({ isElectronic: true })).toEqual({ Digital: true });
   // Cleared and drawn anew is a new signature.
-  expect(practice({ ...draw(), name: "Dr. Example", isCleared: true })).toMatchObject({ BoxWidth: 360 });
+  expect(practice({ ...draw(), name: "Dr. Example", isCleared: true })).toMatchObject({ BoxWidth: 362 });
   // There was nothing to clear.
   expect(signBody(stored, 0, { ...untouched, Patient: { ...emptyBox(""), isCleared: true } }, null)).toBeNull();
 });
@@ -131,4 +132,35 @@ test("teeth are typed as one, a list or a range, in the practice's numbers", () 
     expect(readTeeth(text, "universal").fault).toContain("is no");
   expect(teeth("18, 48", "fdi")).toEqual(["1", "32"]);
   expect(teeth("3", "fdi")).toBeNull();
+});
+
+test("the layout says which boxes there are, and who may sign in them", () => {
+  const field = (SheetDefNum: number, FieldType: string, FieldName = "", more = {}) => ({
+    SheetDefNum,
+    FieldType,
+    FieldName,
+    Language: "",
+    IsSigProvRestricted: false,
+    CanElectronicallySign: false,
+    ...more,
+  });
+  const fields = [
+    field(5, "SigBox"),
+    field(5, "OutputText", "SignatureText"),
+    field(5, "SigBoxPractice", "Dentist", { IsSigProvRestricted: true, CanElectronicallySign: true }),
+    field(6, "SigBox", "Guardian"),
+  ];
+  const own = { PrefName: "SheetsDefaultTreatmentPlan", ClinicNum: 2, ValueString: "6" };
+  const lists = listsFor({ SheetsDefaultTreatmentPlan: "5" }, [], { SheetFieldDefs: fields, ClinicPrefs: [own] });
+  expect(lists.signBoxes(null)).toEqual({
+    Patient: { label: "Please Sign Here", isForProviders: false, allowsElectronic: false, hasName: true },
+    Practice: { label: "Dentist sign here", isForProviders: true, allowsElectronic: true, hasName: false },
+  });
+  expect(lists.signBoxes(2)).toMatchObject({
+    Patient: { label: "Guardian sign here", hasName: false },
+    Practice: null,
+  });
+  // The built-in layout has a box for the patient alone.
+  expect(listsFor().signBoxes(1)).toMatchObject({ Patient: { label: "Please Sign Here" }, Practice: null });
+  expect([lists.isProvider(2), lists.isProvider(1)]).toEqual([true, false]);
 });

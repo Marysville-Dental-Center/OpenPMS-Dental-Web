@@ -515,9 +515,62 @@ test("a hidden priority can't be set any more, and the menu of a row has all of 
   const words = [...screen.getByRole("menu").querySelectorAll("[role^=menuitem]")].map((one) => one.textContent);
   expect(words.slice(0, 4)).toEqual(["OpenEnter", "Set Priority: no priority", "Set Priority: 1", "Set Priority: 2"]);
   expect(words.join()).not.toContain("Old");
-  expect(words.join()).toMatch(
-    /PreAuthorization In the Windows app.*Discount.*Lab Case.*Consent.*Delete.*Plan Appt.*Schedule/,
-  );
+  expect(words.join()).toMatch(/PreAuthorization You need.*Discount.*Lab Case.*Consent.*Delete.*Plan Appt.*Schedule/);
+});
+
+test("PreAuthorization asks which insurance, and says where it waits", async () => {
+  const insurance = (InsSubNum: number, CarrierName: string) => ({
+    ...{ InsSubNum, PlanNum: InsSubNum - 100, CarrierName },
+    ...{ IsOfPatient: true, IsPlanGone: false, IsMedical: false },
+  });
+  answers["/api/v1/auth/me"] = me(...rightsOfAll, "ClaimView");
+  answers["/api/v1/patients/912/InsPlansToChoose"] = {
+    PatPlans: [121, 122].map((InsSubNum, at) => ({ InsSubNum, Ordinal: at + 1, Relationship: "Self" })),
+    InsSubs: [insurance(121, "Sample Insurance"), insurance(122, "Example Mutual")],
+  };
+  answers["POST /api/v1/claims/FromProcedures"] = { Claims: [{ ClaimNum: 77 }], Messages: [] };
+  await open();
+  fireEvent.contextMenu(within(grid()).getByText("Cap"));
+  choose("PreAuthorization");
+  fireEvent.click(await screen.findByRole("button", { name: "Example Mutual" }));
+  await screen.findByText(/waits in Send Claims/);
+  expect(saves().map(({ body }) => body)).toEqual([
+    {
+      ...{ PatNum: 912, ProcNums: [2], ClaimType: "PreAuth", PlanNum: 22, InsSubNum: 122, PatRelat: "Self" },
+      ...{ Source: "TreatPlan", Answers: {} },
+    },
+  ]);
+});
+
+test("a predetermination that went out is withdrawn by a task, in a list that one chooses", async () => {
+  const list = (TaskListNum: number, Descript: string, more = {}) => ({
+    ...{ TaskListNum, Descript, Parent: null, DateType: "None", IsRepeating: false, ObjectType: "None" },
+    ...{ IsArchived: false, ...more },
+  });
+  answers["/api/v1/auth/me"] = me(...rightsOfAll, "PredeterminationDecide");
+  answers["/api/v1/workflow/predeterminations"] = {
+    Items: [{ PatNum: 912, ProcNum: 2, State: "Sent", Decision: "Yes", ClaimNum: 77, DateSent: "2026-12-18" }],
+  };
+  answers["/api/v1/tasklists/Tree"] = {
+    Items: [
+      list(1, "Office"),
+      list(2, "Payers", { Parent: 1, ObjectType: "Patient" }),
+      list(3, "Old", { IsArchived: true }),
+      list(4, "Each Monday", { DateType: "Week" }),
+    ],
+  };
+  answers["POST /api/v1/tasks"] = { TaskNum: 5 };
+  await open();
+  await waitFor(() => {
+    fireEvent.contextMenu(within(grid()).getByText("Cap"));
+    choose("Withdraw Predetermination...");
+  });
+  const field = (await screen.findByLabelText("Task list")) as HTMLSelectElement;
+  expect([...field.options].map((one) => one.text)).toEqual(["", "Office / Payers", "Office"]);
+  fireEvent.change(field, { target: { value: field.options[1]?.value } });
+  fireEvent.click(screen.getByRole("button", { name: "Create Task" }));
+  await screen.findByText("The task is in Office / Payers");
+  expect(saves()[0]?.body).toMatchObject({ TaskListNum: 2, ObjectType: "Patient", KeyNum: 912 });
 });
 
 test("a discount says what it comes to, for all when none is selected", async () => {

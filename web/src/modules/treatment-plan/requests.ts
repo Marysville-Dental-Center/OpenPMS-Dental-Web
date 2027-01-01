@@ -237,7 +237,7 @@ export function insurancesOf(answer: ToChoose): { only: InsuranceChoice | null; 
 
 export const preAuthBody = (
   PatNum: number,
-  rows: readonly ProcedureRow[],
+  rows: readonly Pick<ProcedureRow, "ProcNum" | "ownerNum">[],
   { PlanNum, InsSubNum, relationship }: Pick<InsuranceChoice, "PlanNum" | "InsSubNum" | "relationship">,
   Answers: Record<string, string> = {},
 ): Operations["createClaimsFromProcedures"]["Body"] => ({

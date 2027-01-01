@@ -1,0 +1,379 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Sign TP (FormTPsign of the Windows app): what is signed, and beside it where the patient and the practice sign. It is signed on this screen,
+// or the tablet goes to the patient.
+import { useRouter } from "@tanstack/react-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { Answer } from "../../api/client";
+import type { Operations } from "../../api/types";
+import { useAddress } from "../../app/address";
+import type { PageProps } from "../../app/built";
+import { useApi } from "../../app/data";
+import { handOverBlocked, InHand } from "../../app/InHand";
+import { Link } from "../../app/Link";
+import { useTell } from "../../app/notice";
+import { useUnsaved } from "../../app/panel";
+import { useOpenPanel } from "../../app/panels";
+import { nameOf, usePatient } from "../../app/patient";
+import { useRights } from "../../app/rights";
+import { useSigner } from "../../app/Signer";
+import { useSession } from "../../app/session";
+import { Bar } from "../../ui/Bar";
+import { Button, blockedText } from "../../ui/Button";
+import { Card, PageHead } from "../../ui/Card";
+import { useAsk } from "../../ui/Dialog";
+import { shortDate } from "../../ui/dates";
+import { useKeys } from "../../ui/keys";
+import { MenuButton } from "../../ui/Menu";
+import { Empty, Failed, Loading } from "../../ui/States";
+import { notHere } from "./actions";
+import type { Plan, Screen } from "./answers";
+import { estimateOf, payerOf } from "./estimate";
+import { HandedPlan, headingOf, type Option } from "./HandedPlan";
+import { KeptCopy } from "./KeptCopy";
+import type { Lists } from "./lists";
+import { PlanSheet } from "./PlanSheet";
+import { dayOf } from "./plans";
+import { gone, Read, Trouble } from "./Read";
+import { type Reading, refusalOf, useLists, usePlanRows, useScreen } from "./reading";
+import { rowsOf, sumOf } from "./rows";
+import styles from "./Sign.module.css";
+import { BoxCard, OptionList } from "./SignBoxes";
+import { timeOf } from "./scheduled";
+import type { NotDone } from "./sending";
+import {
+  type BoxDraft,
+  choiceNote,
+  emptyBox,
+  optionsOf,
+  signable,
+  signBody,
+  type signedLines,
+  useSigning,
+} from "./signing";
+
+type Stored = Operations["getTreatPlan"]["Answer"];
+
+export function SignPage({ number }: PageProps) {
+  return number ? <OfPlan key={number} TreatPlanNum={number} /> : <Empty title="There is no such treatment plan" />;
+}
+
+function OfPlan({ TreatPlanNum }: { TreatPlanNum: number }) {
+  const read = useApi("getTreatPlan", { Path: { TreatPlanNum } });
+  const PatNum = read.data?.data.PatNum ?? null;
+  const { select } = usePatient();
+  useEffect(() => {
+    if (PatNum !== null) void select(PatNum);
+  }, [PatNum, select]);
+  if (!read.data || PatNum === null)
+    return (
+      <div className={styles.page}>
+        <PageHead title="Sign TP" />
+        <Read data={undefined} error={read.error} retry={() => void read.refetch()} gone={gone}>
+          {() => null}
+        </Read>
+      </div>
+    );
+  return <OfPatient PatNum={PatNum} read={read.data} />;
+}
+
+function OfPatient({ PatNum, read }: { PatNum: number; read: Answer<Stored> }) {
+  const { lists, error, retry } = useLists();
+  const reading = useScreen(PatNum, null);
+  const { screen } = reading;
+  const found = screen?.TreatPlans.find((one) => one.TreatPlanNum === read.data.TreatPlanNum);
+  const { plan, isReading, error: unread, retry: again } = usePlanRows(PatNum, null, found);
+  const trouble = reading.error ?? error ?? unread;
+  if (trouble && (!screen || !lists || unread || refusalOf(trouble).isFinal)) {
+    const { title, text, request } = refusalOf(trouble);
+    const readAgain = () => {
+      reading.retry();
+      again();
+      if (error) retry();
+    };
+    return (
+      <div className={styles.page}>
+        <PageHead title="Sign TP" />
+        <Failed title={title} request={request} onRetry={readAgain}>
+          <p>{text}</p>
+        </Failed>
+      </div>
+    );
+  }
+  if (!screen || !lists || isReading) return <Loading>Reading the treatment plan</Loading>;
+  if (!plan)
+    return (
+      <Empty title={gone}>
+        <Link to={`/patients/${PatNum}/treatment-plan`}>Treatment Plan</Link>
+      </Empty>
+    );
+  return <Sign screen={screen} reading={reading} plan={plan} read={read} lists={lists} />;
+}
+
+const how = { isLimited: true, hasTaxColumn: false, hasBothFees: false };
+
+/** A saved plan with its rows and what they come to. */
+function optionOf(screen: Screen, plan: Plan, lists: Lists, today: string): Option {
+  const rows = rowsOf(screen, plan, lists, how, false);
+  const sum = sumOf(rows);
+  const payer = payerOf(screen, plan, sum, lists.hidesInsurance);
+  return { plan, rows, estimate: estimateOf(rows, sum, { plan, payer, isLimited: true, asOf: today, today }) };
+}
+
+/** What a signature is bound to. When it is another one, nobody has signed it yet. */
+const boundTo = ({ plan, rows }: Option): string =>
+  JSON.stringify([plan.DateTP, plan.Note, rows.map((row) => [row.key, row.description, row.patient])]);
+
+const signedAbout = (isSigned: boolean, name: string | undefined, moment: string | null | undefined) => {
+  if (!isSigned) return undefined;
+  const when = moment ? ` on ${shortDate(dayOf(moment))} at ${timeOf(moment)}` : "";
+  return `Signed${name ? ` by ${name}` : ""}${when}`;
+};
+
+const unsigned = { strokes: [], isElectronic: false };
+
+function Sign({
+  screen,
+  reading,
+  plan,
+  read,
+  lists,
+}: {
+  screen: Screen;
+  reading: Reading;
+  plan: Plan;
+  read: Answer<Stored>;
+  lists: Lists;
+}) {
+  const { PatNum } = screen;
+  const { TreatPlanNum } = plan;
+  const { LName = "", FName = "", ...others } = screen.Patient;
+  const patient = nameOf({ ...others, LName, FName });
+  // The kept copy, asked for by View and Print TP.
+  const [{ copy }] = useAddress();
+  const stored = read.data;
+  const router = useRouter();
+  const rights = useRights();
+  const tell = useTell();
+  const askFirst = useAsk();
+  const openPanel = useOpenPanel();
+  const { session } = useSession();
+  const { sign, isSaving } = useSigning(PatNum, screen.TreatPlans);
+  const ClinicNum = screen.Patient.ClinicNum ?? 0;
+  const rules = useMemo(() => lists.signBoxes(ClinicNum), [lists, ClinicNum]);
+  const begin = () => ({
+    Patient: emptyBox(stored.SignatureText),
+    Practice: emptyBox(stored.SignaturePracticeText),
+  });
+  const [boxes, setBoxes] = useState(begin);
+  const change = (which: "Patient" | "Practice", next: Partial<BoxDraft>) =>
+    setBoxes((all) => ({ ...all, [which]: { ...all[which], ...next } }));
+  // Another person signs now: what was drawn here before was somebody else's.
+  const signers = {
+    Patient: useSigner(() => change("Patient", unsigned)),
+    Practice: useSigner(() => change("Practice", unsigned)),
+  };
+  const [trouble, setTrouble] = useState<NotDone | null>(null);
+
+  const options = useMemo(() => {
+    const [, ...others] = optionsOf(screen.TreatPlans, TreatPlanNum);
+    const of = (one: Plan) => optionOf(screen, one, lists, reading.today);
+    // With the rows that were read for it, when the first answer left them out.
+    return [of(plan), ...others.map(of)] as const;
+  }, [screen, plan, lists, reading.today, TreatPlanNum]);
+  const [own] = options;
+  const can = signable(plan, screen.TreatPlans, lists.keepsSignedCopy);
+  const kept = can.is === "signed" ? can.DocNum : copy && plan.IsFileThere ? plan.DocNum : null;
+  const isOpen = kept === null && (can.is === "yes" || can.is === "lost");
+
+  // Somebody has changed what is signed here while a signature was drawn: that one was for the plan as it was.
+  const bound = boundTo(own);
+  const [seen, setSeen] = useState(bound);
+  const [isNew, setNew] = useState(false);
+  if (bound !== seen) {
+    setSeen(bound);
+    if ([boxes.Patient, boxes.Practice].some((box) => box.strokes.length > 0 || box.isElectronic)) {
+      setNew(true);
+      setBoxes({ Patient: { ...boxes.Patient, ...unsigned }, Practice: { ...boxes.Practice, ...unsigned } });
+    }
+  }
+
+  const Body = isOpen ? signBody(stored, own.estimate.patient, boxes, ClinicNum) : null;
+  useUnsaved(Body !== null);
+  const back = `/patients/${PatNum}/treatment-plan?plan=${TreatPlanNum}`;
+  // It goes back once nothing is unsaved any more, so that nobody is asked about what was just saved.
+  const [isDone, setDone] = useState(false);
+  useEffect(() => {
+    if (isDone && Body === null) router.history.push(back);
+  }, [isDone, Body, back, router]);
+
+  const right = blockedText(rights.missing("TreatPlanSign", { day: plan.DateTP ?? undefined }));
+  const save = async () => {
+    if (isSaving || right || !isOpen) return;
+    if (!Body) {
+      setDone(true);
+      return;
+    }
+    // The copy and the signature are one save, so it is asked before.
+    const NoCopy =
+      can.is === "lost" &&
+      lists.keepsSignedCopy &&
+      !(await askFirst({
+        title: "Signed document",
+        text: "Cannot find saved copy of signed PDF, would you like to resave the document?",
+        yes: "Save it again",
+        no: "Sign without a copy",
+      }));
+    const done = await sign(
+      TreatPlanNum,
+      { ...Body, ...(NoCopy && { NoCopy }) },
+      {
+        etag: read.etag,
+        // Only for a box in which something was done.
+        signers: [Body.Patient && signers.Patient.signer, Body.Practice && signers.Practice.signer],
+      },
+    );
+    if (done.is !== "done") {
+      setTrouble(done);
+      return;
+    }
+    signers.Patient.used();
+    signers.Practice.used();
+    tell({ kind: done.data.kind, text: done.data.lines.join("\n") });
+    setBoxes(begin());
+    setTrouble(null);
+    setDone(true);
+  };
+  useKeys([{ keys: "Ctrl+S", does: "Save the signatures", run: () => void save() }]);
+
+  // ---- In the patient's hands ----
+
+  const [isHanded, setHanded] = useState(false);
+  const [after, setAfter] = useState<ReturnType<typeof signedLines> | null>(null);
+  const signHanded: Parameters<typeof HandedPlan>[0]["onSign"] = async ({ strokes, name }) => {
+    const Patient = { ...emptyBox(stored.SignatureText), strokes, ...(name && { name }) };
+    const Practice = emptyBox(stored.SignaturePracticeText);
+    const signed = signBody(stored, own.estimate.patient, { Patient, Practice }, ClinicNum);
+    const done = await sign(TreatPlanNum, signed ?? {}, { etag: read.etag });
+    if (done.is === "done") setAfter(done.data);
+    // Nobody of the staff saw it: it stands on the page when they are back.
+    else setTrouble(done);
+    return done;
+  };
+  const onBack = useCallback(() => setHanded(false), []);
+  const handBlocked = plan.IsSignedByPatient
+    ? { why: "The patient has signed this plan." }
+    : rules.Patient.isForProviders
+      ? { why: "On this practice's layout only a provider signs in this box." }
+      : can.is === "lost"
+        ? { why: "The signed document is lost. Sign on this screen: it asks first what is to become of it." }
+        : Body !== null
+          ? { why: "Save or clear what is signed here first." }
+          : handOverBlocked(session);
+
+  const entries = [
+    { text: "Edit Treatment Plan", onSelect: () => void openPanel("treatment-plan", { TreatPlanNum }) },
+    ...(kept !== null ? [] : [{ text: "Print TP", why: notHere, onSelect: () => {} }]),
+    ...(right ? [{ text: "Save", why: right, onSelect: () => {} }] : []),
+  ];
+  const sides = (["Patient", "Practice"] as const).flatMap((which) => {
+    const rule = rules[which];
+    return rule ? [{ which, rule }] : [];
+  });
+  return (
+    <div className={styles.page}>
+      <PageHead
+        title="Sign TP"
+        about={[headingOf(own), plan.DateTP && `saved ${shortDate(plan.DateTP)}`].filter(Boolean).join(", ")}
+        actions={
+          <>
+            {isOpen && !right && (
+              <Button {...handBlocked} onPress={() => setHanded(true)}>
+                Hand to patient
+              </Button>
+            )}
+            <MenuButton icon="more" iconOnly entries={entries}>
+              More for this plan
+            </MenuButton>
+            {isOpen && !right && (
+              <Button kind="primary" busy={isSaving} onPress={() => void save()}>
+                Save
+              </Button>
+            )}
+          </>
+        }
+      >
+        <Link to={back}>{patient}</Link>
+      </PageHead>
+      {after && (
+        <Bar kind={after.kind} onClose={() => setAfter(null)}>
+          {after.lines.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </Bar>
+      )}
+      <Trouble of={trouble} />
+      {isNew && (
+        <Bar kind="warning" onClose={() => setNew(false)}>
+          The plan was changed just now. Look at it as it is now, and sign again.
+        </Bar>
+      )}
+      {can.is === "no" && <Bar kind="info">{can.why}</Bar>}
+      {can.is === "signed" && <Bar kind="info">{can.text}</Bar>}
+      {kept !== null ? (
+        <KeptCopy DocNum={kept} TreatPlanNum={TreatPlanNum} />
+      ) : (
+        <div className={`${styles.columns} ${isOpen ? "" : styles.alone}`}>
+          <PlanSheet option={own} name={patient} screen={screen} lists={lists} />
+          {isOpen && (
+            <div className={styles.side}>
+              {options.length > 1 && (
+                <Card title="Options of this patient">
+                  <OptionList
+                    options={options}
+                    onChoose={(next) => router.history.push(`/treatment-plans/${next}/sign`)}
+                  />
+                  <p className={styles.quiet}>{choiceNote(options.map((one) => one.plan))}</p>
+                </Card>
+              )}
+              {sides.map(({ which, rule }) => (
+                <BoxCard
+                  key={which}
+                  rule={rule}
+                  box={boxes[which]}
+                  isSigned={which === "Patient" ? plan.IsSignedByPatient : plan.IsSignedByPractice}
+                  about={
+                    which === "Patient"
+                      ? signedAbout(plan.IsSignedByPatient, stored.SignatureText, stored.DateTSigned)
+                      : signedAbout(plan.IsSignedByPractice, stored.SignaturePracticeText, stored.DateTPracticeSigned)
+                  }
+                  right={right}
+                  user={session.User}
+                  isProvider={lists.isProvider}
+                  other={signers[which]}
+                  onChange={(next) => change(which, next)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {isHanded && (
+        <InHand
+          title="Your treatment plan"
+          practice={lists.practiceTitle}
+          about={`${patient} · ${shortDate(reading.today)}`}
+          save={{ Operation: "signTreatPlan", Path: { TreatPlanNum } }}
+          isDone={after !== null}
+          onBack={onBack}
+        >
+          <HandedPlan
+            options={options}
+            label={rules.Patient.label}
+            hasName={rules.Patient.hasName}
+            onSign={signHanded}
+          />
+        </InHand>
+      )}
+    </div>
+  );
+}

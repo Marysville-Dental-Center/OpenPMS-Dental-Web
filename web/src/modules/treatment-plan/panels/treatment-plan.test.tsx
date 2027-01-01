@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The panel as another module opens it: it knows the plan's number and nothing else.
 import { QueryClientProvider } from "@tanstack/react-query";
+import { createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { newMemory } from "../../../app/data";
 import { NoticeProvider } from "../../../app/notice";
+import { PatientProvider } from "../../../app/patient";
 import { AskProvider } from "../../../ui/Dialog";
 import { giveSizes } from "../../../ui/testing";
 import { listsAnswer } from "../invented";
@@ -43,13 +45,20 @@ const show = (inputs: { TreatPlanNum: number }) => {
       headers: { "Content-Type": "application/json" },
     });
   });
-  render(
-    <QueryClientProvider client={newMemory()}>
+  const root = createRootRoute({
+    component: () => (
       <NoticeProvider>
         <AskProvider>
-          <TreatmentPlanPanel inputs={inputs} onClose={() => {}} />
+          <PatientProvider>
+            <TreatmentPlanPanel inputs={inputs} onClose={() => {}} />
+          </PatientProvider>
         </AskProvider>
       </NoticeProvider>
+    ),
+  });
+  render(
+    <QueryClientProvider client={newMemory()}>
+      <RouterProvider router={createRouter({ routeTree: root }) as never} />
     </QueryClientProvider>,
   );
 };

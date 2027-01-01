@@ -28,9 +28,11 @@ const code = (CodeNum: number, Descript: string, TreatArea: string, LaymanTerm =
 export function listsAnswer(
   prefs: Readonly<Record<string, string>> = {},
   fields: readonly string[] = [],
+  more: Partial<Record<Schemas["ReferenceListName"], Record<string, unknown>[]>> = {},
 ): Schemas["ReferenceLists"] {
   const rows: Partial<Record<Schemas["ReferenceListName"], Record<string, unknown>[]>> = {
     Carriers: [{ CarrierNum: 41, CarrierName: "Sample Insurance" }],
+    ClinicPrefs: [],
     Clinics: [{ ClinicNum: 5, Abbr: "East" }],
     Defs: [
       def(11, "TxPriorities", "1", { ItemColor: -4194304 }),
@@ -59,12 +61,14 @@ export function listsAnswer(
     ],
     Providers: [{ ProvNum: 7, Abbr: "GRAY" }],
     SheetDefs: [{ Description: "Sample consent", SheetType: "Consent" }],
+    SheetFieldDefs: [],
     ToolButItems: [
       { ProgramNum: 1, ToolBar: "TreatmentPlanModule", ButtonText: "Made Up" },
       { ProgramNum: 2, ToolBar: "TreatmentPlanModule", ButtonText: "Switched Off" },
       { ProgramNum: 1, ToolBar: "ChartModule", ButtonText: "Elsewhere" },
     ],
-    Userods: [{ UserNum: 2, UserName: "Dr. Example" }],
+    Userods: [{ UserNum: 2, UserName: "Dr. Example", ProvNum: 7 }],
+    ...more,
   };
   return {
     Items: Object.entries(rows).map(([Name, Rows]) => ({ Name, Version: "1", Rows })),
@@ -207,9 +211,9 @@ export const screenAnswer = (PatNum: number, more: Partial<Screen> = {}): Screen
 });
 
 /** The lists as the app gives them to a page. */
-export const listsFor = (prefs?: Readonly<Record<string, string>>, fields?: readonly string[]): Lists =>
+export const listsFor = (...given: Parameters<typeof listsAnswer>): Lists =>
   listsOf(
-    Object.fromEntries(listsAnswer(prefs, fields).Items.map(({ Name, Rows }) => [Name, Rows])) as unknown as Parameters<
+    Object.fromEntries(listsAnswer(...given).Items.map(({ Name, Rows }) => [Name, Rows])) as unknown as Parameters<
       typeof listsOf
     >[0],
   );

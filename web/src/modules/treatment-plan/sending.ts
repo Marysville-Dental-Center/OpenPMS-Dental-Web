@@ -7,7 +7,7 @@ import { ApiError } from "../../api/client";
 import type { Operations } from "../../api/types";
 import { troubleOf } from "../../app/problems";
 import { type Answers, isCancelled, useSaveAsking } from "../../app/questions";
-import { isInDoubt, type Saved, type Screen, useSave } from "../../app/saving";
+import { isInDoubt, type Saved, type SaveOptions, type Screen, useSave } from "../../app/saving";
 
 type Name = keyof Operations;
 type Inputs<N extends Name> = Omit<Operations[N], "Answer">;
@@ -100,6 +100,8 @@ export interface Sending {
   /** The version that was read. */
   etag?: string | null | undefined;
   makes?: string;
+  /** Who signs in the first and the second box, where it is somebody else. */
+  signers?: SaveOptions["signers"];
 }
 
 /**
@@ -122,10 +124,10 @@ export function useSend<N extends Name>(
   const send = useCallback(
     async (
       inputs: Inputs<N> | ((answers: Answers) => Inputs<N>),
-      { etag, makes }: Sending = {},
+      { etag, makes, signers }: Sending = {},
     ): Promise<Outcome<Operations[N]["Answer"]>> => {
       const screens = screensOf(memory, PatNum);
-      const once = (now: Inputs<N>) => save(now, { screens, etag });
+      const once = (now: Inputs<N>) => save(now, { screens, etag, ...(signers && { signers }) });
       const saved: Saved<N> =
         typeof inputs === "function"
           ? (await saveAsking<N>((answers) => once((inputs as (answers: Answers) => Inputs<N>)(answers)))).saved

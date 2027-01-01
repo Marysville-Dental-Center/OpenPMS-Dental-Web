@@ -183,11 +183,11 @@ export function useRowSaves(PatNum: number) {
     }
   };
 
-  /** The number of the preauthorization that was made, to be looked at and sent there. */
+  /** `hasWords`: the API has said something about it, which shows. */
   const preAuthorize = async (
-    rows: readonly ProcedureRow[],
+    rows: readonly Pick<ProcedureRow, "ProcNum" | "ownerNum">[],
     insurance: Pick<InsuranceChoice, "PlanNum" | "InsSubNum" | "relationship">,
-  ): Promise<Outcome<number | null>> => {
+  ): Promise<Outcome<{ ClaimNum: number | null; hasWords: boolean }>> => {
     const done = await claims.send((answers) => ({ Body: preAuthBody(PatNum, rows, insurance, answers) }), {
       makes: "the preauthorization",
     });
@@ -195,7 +195,7 @@ export function useRowSaves(PatNum: number) {
     const { Claims, Messages = [], ErrorText } = done.data;
     const said = [...Messages, ErrorText].filter(Boolean);
     if (said.length > 0) tell({ kind: "warning", text: said.join("\n") });
-    return { ...done, data: Claims[0]?.ClaimNum ?? null };
+    return { ...done, data: { ClaimNum: Claims[0]?.ClaimNum ?? null, hasWords: said.length > 0 } };
   };
 
   return {

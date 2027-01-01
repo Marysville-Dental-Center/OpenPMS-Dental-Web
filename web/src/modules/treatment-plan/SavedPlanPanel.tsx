@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The panel of a saved plan. Once it is signed nothing of it can be changed, until the signature is cleared.
+import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import type { Answer } from "../../api/client";
 import type { Operations } from "../../api/types";
 import { useApi } from "../../app/data";
 import { useTell } from "../../app/notice";
+import { PatientField } from "../../app/PatientField";
 import { useUnsaved } from "../../app/panel";
-import { nameOf } from "../../app/patient";
 import { useRights } from "../../app/rights";
 import { Bar } from "../../ui/Bar";
 import { type Blocked, Button, blockedText } from "../../ui/Button";
@@ -14,7 +15,7 @@ import { DateField } from "../../ui/DateField";
 import { shortDate } from "../../ui/dates";
 import { ChoiceField, Fields, NoteField, TextField } from "../../ui/Field";
 import { Panel, Section } from "../../ui/Panel";
-import { notHere, savedPlanActions } from "./actions";
+import { savedPlanActions } from "./actions";
 import { isLocked, isSigned, savedDraftOf, savedFaults, savedPlanBody } from "./editing";
 import type { Lists } from "./lists";
 import { dayOf } from "./plans";
@@ -98,6 +99,7 @@ function SavedPlan({
   const rights = useRights();
   const tell = useTell();
   const saves = usePlanSaves(PatNum);
+  const router = useRouter();
   const [draft, setDraft] = useState(() => savedDraftOf(plan));
   const [dateFault, setDateFault] = useState<string | null>(null);
   const [trouble, setTrouble] = useState<NotDone | null>(null);
@@ -200,19 +202,12 @@ function SavedPlan({
           onChange={(Note) => change({ Note })}
         />
         {!lists.hidesPublicHealth && (
-          <TextField
+          <PatientField
             label="Responsible Party"
-            value={draft.ResponsParty && plan.ResponsPartyName ? nameOf(plan.ResponsPartyName) : ""}
-            readOnly
-            onChange={nothing}
-            {...(draft.ResponsParty &&
-              !isOff(may.fields) && {
-                after: (
-                  <Button kind="subtle" icon="close" iconOnly onPress={() => change({ ResponsParty: null })}>
-                    Clear Responsible Party
-                  </Button>
-                ),
-              })}
+            value={draft.ResponsParty}
+            canBeNone
+            readOnly={isOff(may.fields)}
+            onChange={(ResponsParty) => change({ ResponsParty })}
           />
         )}
         <ChoiceField
@@ -229,7 +224,13 @@ function SavedPlan({
           title="Signed Document"
           actions={
             <span className={styles.actions}>
-              <Button why={notHere}>View</Button>
+              <Button
+                {...(file?.IsFileThere === false && { why: "The file can't be reached." })}
+                {...(!file && { why: "The document is missing." })}
+                onPress={() => router.history.push(`/treatment-plans/${plan.TreatPlanNum}/sign?copy=1`)}
+              >
+                View
+              </Button>
               <Button {...may.fields} onPress={() => change({ detachesDocument: true })}>
                 Detach
               </Button>

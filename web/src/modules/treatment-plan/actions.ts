@@ -78,6 +78,8 @@ export interface Situation {
   discountType?: number | null;
   /** What this app can do already. Everything else is in the Windows app. */
   built: ReadonlySet<ActionName>;
+  /** The signed copy of this plan is kept: that can be printed, as nothing has to be drawn for it. */
+  hasPaper?: boolean;
 }
 
 const needed: Partial<Record<ActionName, readonly Permission[]>> = {
@@ -138,13 +140,15 @@ export const notHere = "In the Windows app.";
 
 /**
  * What this app can do by now. Lab Case, Plan Appt and Schedule open the panel of another place, which says itself when it isn't there yet.
- * Still missing: the paper of a plan for Print TP, Email TP and Sign TP, and the entries of Add Procs, which a later version of the API makes;
- * Edit Claim, in which a preauthorization is looked at and sent, for PreAuthorization; the consent forms.
+ * Still missing: the paper of a plan for Print TP (but for a signed copy that is kept) and Email TP, and the entries of Add Procs, which a later
+ * version of the API makes; the consent forms.
  */
 export const builtByNow: ReadonlySet<ActionName> = new Set([
+  "PreAuthorization",
   "Discount",
   "Update Fees",
   "Lab Case",
+  "Sign TP",
   "New TP",
   "Save TP",
   "Delete",
@@ -152,11 +156,13 @@ export const builtByNow: ReadonlySet<ActionName> = new Set([
   "Schedule",
   "Set Priority",
   "Open",
+  "Withdraw Predetermination...",
 ]);
 
 function blocked(name: ActionName, situation: Situation): Blocked {
   // First what no click on this page would change.
-  if (!situation.built.has(name)) return { why: notHere };
+  const isHere = situation.built.has(name) || (name === "Print TP" && situation.hasPaper);
+  if (!isHere) return { why: notHere };
   const why = obstacle(name, situation);
   if (why) return { why };
   const { plan, today, rights, discountType } = situation;
@@ -176,9 +182,11 @@ const make = (name: ActionName, situation: Situation): Action => ({
 });
 
 /** What comes next, by the state of the plan. It isn't there when it can't be done: no other takes its place. */
-function nextStep(state: PlanState, rows: number): ActionName | null {
+function nextStep(state: PlanState, rows: number, hasPaper = false): ActionName | null {
   if (state === "none") return "Add Procs";
   if (state === "active" || state === "inactive") return rows > 0 ? "Save TP" : state === "active" ? "Add Procs" : null;
+  // With its copy kept nobody signs it any more.
+  if (hasPaper) return "Print TP";
   return state === "saved" ? "Sign TP" : state === "signed" ? "Print TP" : null;
 }
 
@@ -207,7 +215,7 @@ export function arrange(situation: Situation): Arranged {
     return [action];
   };
   const state = stateOf(situation.plan);
-  const [first = null] = take(nextStep(state, situation.rows));
+  const [first = null] = take(nextStep(state, situation.rows, situation.hasPaper));
   const atList = take("Add Procs");
   const atPlans = take("New TP");
   const others = [...take("Print TP"), ...take("Email TP")];

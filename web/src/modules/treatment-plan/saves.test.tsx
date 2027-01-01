@@ -355,13 +355,19 @@ test("a signature goes with the version that was read, and says what it did to t
   shown = { ...shown, TreatPlans: [planned(), saved] };
   const result = await onPage(() => useSigning(912, shown.TreatPlans));
   answer = ({ path }) => (path === "/treatplans/4/Sign" ? json({ DeclinedTreatPlanNums: [5] }) : undefined);
+  let said: unknown;
   const Body = { Patient: { Strokes: [[[1, 2]]], BoxWidth: 360, BoxHeight: 76 }, ExpectedPatAmt: 0 };
-  await act(async () => void (await result.current.use.sign(4, Body, '"t4"')));
+  await act(
+    async () =>
+      void (await result.current.use.sign(4, Body, { etag: '"t4"' }).then((done) => {
+        said = done;
+      })),
+  );
   expect(saves()[0]?.headers.get("If-Match")).toBe('"t4"');
   expect(saves()[0]?.body).toEqual(Body);
-  expect(screen.getByText(/Declined: Filling on 14/)).toBeTruthy();
+  expect(said).toMatchObject({ is: "done", data: { kind: "done", lines: ["Signed", "Declined: Filling on 14"] } });
   answer = ({ path }) => (path === "/treatplans/4/Sign" ? no(409, "signature_changed") : undefined);
-  expect(await act(() => result.current.use.sign(4, Body, '"t4"'))).toMatchObject({
+  expect(await act(() => result.current.use.sign(4, Body, { etag: '"t4"' }))).toMatchObject({
     is: "refused",
     title: "Someone else signed or changed this plan just now",
   });
