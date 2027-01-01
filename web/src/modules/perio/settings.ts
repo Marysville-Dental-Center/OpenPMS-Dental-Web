@@ -7,6 +7,7 @@ import type { Numbering } from "../../ui/tooth-chart/teeth";
 import type { Sequence } from "./advance";
 import type { Flag } from "./chart";
 import type { Previous } from "./exams";
+import type { GraphicalColors } from "./graphical/scene";
 import type { Kind } from "./places";
 import type { Limits } from "./red";
 
@@ -34,6 +35,8 @@ export interface Settings {
   readonly numbering: Numbering;
   /** The practice's own colors of the marks. */
   readonly colors: Readonly<Record<Flag, string | undefined>>;
+  /** Those of the drawing, which the practice sets for it. */
+  readonly graphical: GraphicalColors;
   readonly provider: (ProvNum: number | null | undefined) => string;
   /** For Edit Perio Date: those that aren't hidden, and the exam's own. */
   readonly providersFor: (ProvNum: number | null | undefined) => readonly { ProvNum: number; name: string }[];
@@ -59,6 +62,7 @@ export function settingsOf(lists: PerioLists): Settings {
     const def = colors[colorAt[flag]];
     return def && fromArgb(def.ItemColor);
   };
+  const own = (name: string) => fromArgb(whole(prefOf(Prefs, name)) ?? 0) ?? "#000000";
   const name = ({ Abbr, IsHidden }: ListRows["Providers"]) => `${Abbr}${IsHidden ? " (hidden)" : ""}`;
   return {
     limits: {
@@ -79,6 +83,18 @@ export function settingsOf(lists: PerioLists): Settings {
       suppuration: color("suppuration"),
       plaque: color("plaque"),
       calculus: color("calculus"),
+    },
+    graphical: {
+      // The old window takes black where nothing is set.
+      bleeding: color("bleeding") ?? "#000000",
+      suppuration: color("suppuration") ?? "#000000",
+      probing: own("PerioColorProbing"),
+      probingRed: own("PerioColorProbingRed"),
+      margin: own("PerioColorGM"),
+      cal: own("PerioColorCAL"),
+      mgj: own("PerioColorMGJ"),
+      furcation: own("PerioColorFurcations"),
+      furcationRed: own("PerioColorFurcationsRed"),
     },
     provider: (ProvNum) => Providers.find((one) => one.ProvNum === ProvNum)?.Abbr ?? "",
     providersFor: (ProvNum) =>

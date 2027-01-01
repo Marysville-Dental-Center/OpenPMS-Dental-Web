@@ -315,3 +315,19 @@ test("Save to Images: what was typed is saved first, then a picture with the who
   expect(words).toContain("7");
   vi.restoreAllMocks();
 });
+
+test("Graphical: the drawing stands in place of the numbers, and no key goes into the exam until they are back", async () => {
+  await open();
+  await press("Graphical");
+  const drawing = await screen.findByRole("img", { name: /^The perio exam of .* as a drawing/ });
+  expect(screen.queryByRole("grid")).toBeNull();
+  expect(screen.getByRole("button", { name: "Graphical" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.queryByText("Advance Sequence")).toBeNull();
+  act(() => drawing.ownerDocument.body.focus());
+  key("7", "b");
+  await press("Graphical");
+  expect(await screen.findByRole("grid")).toBeTruthy();
+  expect(cursor()?.getAttribute("aria-label")).toBe("Probing, tooth 1, facial, distal, empty");
+  expect(saves()).toEqual([]);
+  await expectNoAxeFaults();
+});

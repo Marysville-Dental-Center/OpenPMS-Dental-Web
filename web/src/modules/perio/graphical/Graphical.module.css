@@ -1,0 +1,36 @@
+.graphical {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100%;
+  min-height: 30rem;
+}
+
+.frame {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  /* Paper, in the dark as well: the practice has chosen its colors for white */
+  background: white;
+}
+
+.canvas {
+  display: block;
+}
+
+/* As high as it is wide, where the page is scrolled */
+@container perio (max-width: 62rem) {
+  .graphical {
+    height: auto;
+    min-height: 0;
+  }
+
+  .frame {
+    flex: none;
+    aspect-ratio: 131 / 143;
+    max-height: 90dvh;
+  }
+}

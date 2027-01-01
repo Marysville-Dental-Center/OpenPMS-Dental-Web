@@ -279,3 +279,12 @@
 .teeth button[aria-pressed="true"] {
   background: var(--accent-strong);
 }
+
+/* ---- The drawing on paper: a sheet of its own, with its margins in it ---- */
+
+.paper {
+  display: block;
+  width: 8.5in;
+  /* No margin: it would push the sheet onto a second page */
+  padding: 0.5in 0.5in 0;
+}

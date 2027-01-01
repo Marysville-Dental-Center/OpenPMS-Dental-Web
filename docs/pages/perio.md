@@ -5,9 +5,9 @@ Id `perio`, address `/patients/{PatNum}/perio`, phase 3, size L. It belongs to t
 Read from the Windows app at 87620d5e0d, version 1.0.4. Files: **CP** = `OpenPmsDental/User Controls/ContrPerio.cs` with its parts `Direction` and `Voice`; **FP** = `OpenPmsDental/Forms/FormPerio.cs`
 with `AutoSave` and `VoiceCharting`; `FormPerioEdit`, `FormPerioGraphical`, `FormPerioSetup`; the rules in `PerioMeasures`, `PerioExams`, `PerioAutoSave`, `PerioSaves`.
 
-**Status.** Built: the chart with everything around it, in `web/src/modules/perio`. Not yet, and marked "In the Windows app" under "…": the drawing of the graphical chart
-(the shared tooth chart can't draw it yet) and Voice Charting. Each mark has a shape of its own beside its color, on the page and on paper, as in the Windows app
-(plaque a block, calculus two, bleeding a drop, suppuration a ring), so that one knows them without their colors.
+**Status.** Built: the chart with everything around it, and the graphical chart, in `web/src/modules/perio`. Not yet, and marked "In the Windows app" under "…":
+Voice Charting. Each mark has a shape of its own beside its color, on the page and on paper, as in the Windows app (plaque a block, calculus two, bleeding a drop, suppuration a ring), so that
+one knows them without their colors.
 
 | File | What |
 |---|---|
@@ -20,6 +20,7 @@ with `AutoSave` and `VoiceCharting`; `FormPerioEdit`, `FormPerioGraphical`, `For
 | `opening.ts` | The patient's chart is opened first |
 | `usePerio.ts`, `actions.ts` | All requests; what can be done, and why not |
 | `view.ts`, `PerioGrid.tsx` | What is drawn, and the chart itself |
+| `graphical/` | The exam as a drawing: what is drawn where (`scene.ts`), with the teeth of the shared tooth chart; on the page, on paper and for Images |
 | `picture.ts`, `filing.ts` | Save to Images: the chart as a picture of one size, whatever the window is, and how it is filed |
 | `Perio.tsx`, `Cards.tsx`, `Panels.tsx` | The page, what stands beside the chart, Edit Perio Date and Numbers in red |
 
@@ -179,7 +180,7 @@ Another exam, or Add, doesn't come before the numbers are saved. A colleague's n
 | Setup | `setup-chart` |
 | Listen, Start Voice Charting | **Voice Charting**, see below |
 | Bola AI | Only in the Windows app: it starts a program on the computer |
-| Graphical Perio Chart: Print, Save, Setup | The switch **Graphical**; the same buttons; its colors in `setup-chart` |
+| Graphical Perio Chart: Print, Save, Setup | The switch **Graphical** puts the drawing in the place of the numbers. Print and Save to Images then take the drawing. Its colors are in `setup-chart` |
 
 ## Voice
 

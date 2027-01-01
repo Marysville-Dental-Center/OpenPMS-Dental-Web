@@ -92,6 +92,9 @@ PMS - Dental added to it.
                     SparksToothChart/Wpf3D/ToothChartRenderer.cs,
                     Wpf3D/ToothScene.cs (fork)
   overlay.ts        SparksToothChart/Wpf3D/ChartLayer2D.cs (fork)
+  web/src/modules/perio/graphical/scene.ts
+                    SparksToothChart/Wpf3D/ToothSceneBuilder.cs (fork, after
+                    OD), ToothChartData.cs (OD), PerioMarkShapes.cs (fork)
 
 They were rewritten in TypeScript and Python and changed, in December 2026 and
 January 2027. The materials (shaders.ts), the canals (canal.ts) and the letters

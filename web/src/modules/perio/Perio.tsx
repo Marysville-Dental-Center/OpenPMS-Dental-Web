@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The perio chart of a patient (docs/pages/perio.md). One types into it as into the old window: numbers, B, S, P, C, and it goes on by itself.
 import { useRouter } from "@tanstack/react-router";
-import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, type RefObject, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ask as askApi } from "../../api/client";
 import type { PageProps } from "../../app/built";
 import { useDensity } from "../../app/density";
@@ -9,6 +9,7 @@ import { prefOf, useLists } from "../../app/lists";
 import { useTell } from "../../app/notice";
 import { useSidePanel, useUnsaved } from "../../app/panel";
 import { useOpenPaper } from "../../app/paper";
+import { usePrintPages } from "../../app/printPages";
 import { troubleOf } from "../../app/problems";
 import { Bar } from "../../ui/Bar";
 import { Button } from "../../ui/Button";
@@ -24,6 +25,7 @@ import { useClosing } from "./closing";
 import type { Entering } from "./entering";
 import { skipsAsked } from "./entering";
 import { numberOf } from "./exams";
+import type { Drawn } from "./graphical/scene";
 import { bindingsOf, spaceBar } from "./keys";
 import { EditPerioDate, RedPanel } from "./Panels";
 import styles from "./Perio.module.css";
@@ -44,11 +46,14 @@ const built: ReadonlySet<ActionName> = new Set([
   "SkipTeeth",
   "Undo",
   "Count Teeth",
+  "Graphical",
   "Print",
   "Save to Images",
   "Numbers in red",
   "Setup",
 ]);
+
+const Graphical = lazy(() => import("./graphical/Graphical").then((file) => ({ default: file.Graphical })));
 
 export function Perio({ number }: PageProps) {
   // Nothing of one patient is left for the next.
@@ -154,6 +159,8 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
   const sheet = useRef<HTMLDivElement>(null);
   const height = useHeight(sheet);
   const focus = useFocus(chart);
+  /** The drawing stands in the place of the numbers; nothing is typed into it. */
+  const [isGraphical, setGraphical] = useState(false);
   const toChart = () => chart.current?.focus({ preventScroll: true });
 
   // One types at once, as in the old window.
@@ -165,7 +172,7 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
 
   const bindings = useMemo(() => bindingsOf(act), [act]);
   useKeys(
-    !entering || focus === "text"
+    !entering || isGraphical || focus === "text"
       ? []
       : focus === "button"
         ? bindings.filter(({ keys }) => !moves.has(keys))
@@ -201,6 +208,7 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
   const openRed = () => void open(<RedPanel keeper={keeper} />, { name: "perio red" });
   /** The paper shows what is stored: so what was typed is saved first. */
   const print = async () => {
+    if (isGraphical) return await printDrawing();
     if (!(await keeper.save())) return;
     const PerioExamNum = keeper.now.exam && numberOf(keeper.now.exam);
     if (!PerioExamNum) return;
@@ -212,23 +220,57 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
   };
   const { lists: names } = useLists("Clinics", "Prefs");
   const isFiling = useRef(false);
-  /** A picture of the chart as it shows, with the day on which it is made. What was typed is saved first. */
-  const saveImage = async () => {
-    if (isFiling.current || !(await keeper.save())) return;
-    const shownNow = latest.current;
-    if (!shownNow || !names) return;
+  /** A picture of what shows, the numbers or the drawing. What was typed is saved first. */
+  const picture = async (): Promise<Blob | null> => {
+    if (!(await keeper.save())) return null;
+    const { shown: shownNow, drawn: drawnNow } = latest.current;
+    const examNow = keeper.now.exam;
+    if (!shownNow || !drawnNow || !examNow || !names) return null;
+    // The birth date is whole on it, as on paper. The server enters that in the log.
+    const { data } = await askApi("getPatient", { Path: { PatNum: perio.PatNum }, Query: { ForPrint: true } });
+    const clinic = names.Clinics.find((one) => one.ClinicNum === data.ClinicNum)?.Description;
+    const practice = clinic || prefOf(names.Prefs, "PracticeTitle") || "";
+    const name = [data.Title, data.FName, data.MiddleI, data.LName].filter(Boolean).join(" ");
+    const born = data.Birthdate ? `DOB: ${shortDate(data.Birthdate)}` : "";
+    if (!isGraphical) {
+      const heading = [practice, born ? `${name} (${born})` : name, shortDate(today)];
+      return await pngOf(pictureOf({ ...shownNow, heading }));
+    }
+    const { graphicalPicture } = await import("./graphical/paint");
+    // The exam's day stands nowhere else on it.
+    return await graphicalPicture(drawnNow, [practice, name, born, shortDate(examNow.ExamDate)]);
+  };
+  const saveImage = () =>
+    alone(async () => {
+      const made = await picture();
+      if (made) say(await perio.saveToImages(made), "The perio chart is saved to Images.");
+    });
+  const { print: printPages, paper } = usePrintPages();
+  const printDrawing = () =>
+    alone(async () => {
+      const made = await picture();
+      if (!made) return;
+      const address = URL.createObjectURL(made);
+      try {
+        // Decoded before, so that the print window finds it.
+        const image = new Image();
+        image.src = address;
+        await image.decode();
+        const page = <img src={address} alt="" className={styles.paper} decoding="sync" />;
+        await printPages({
+          pages: [{ key: "perio", page }],
+          log: { Kind: "GraphicalPerioChart", PatNum: perio.PatNum },
+        });
+      } finally {
+        URL.revokeObjectURL(address);
+      }
+    });
+  /** One at a time, and what goes wrong is said. */
+  const alone = async (work: () => Promise<void>) => {
+    if (isFiling.current) return;
     isFiling.current = true;
     try {
-      // The birth date is whole on it, as on paper. The server enters that in the log.
-      const { data } = await askApi("getPatient", { Path: { PatNum: perio.PatNum }, Query: { ForPrint: true } });
-      const clinic = names.Clinics.find((one) => one.ClinicNum === data.ClinicNum)?.Description;
-      const name = [data.Title, data.FName, data.MiddleI, data.LName].filter(Boolean).join(" ");
-      const born = data.Birthdate ? ` (DOB: ${shortDate(data.Birthdate)})` : "";
-      const heading = [clinic || prefOf(names.Prefs, "PracticeTitle") || "", `${name}${born}`, shortDate(today)];
-      say(
-        await perio.saveToImages(await pngOf(pictureOf({ ...shownNow, heading }))),
-        "The perio chart is saved to Images.",
-      );
+      await work();
     } catch (error) {
       if (error instanceof NoPicture) tell({ kind: "danger", text: error.message });
       else say({ ok: false, error });
@@ -265,6 +307,7 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
     "Count Teeth": openRed,
     Print: () => void print(),
     "Save to Images": () => void saveImage(),
+    Graphical: () => setGraphical(!isGraphical),
     "Numbers in red": openRed,
     Setup: () => router.history.push("/setup/chart/perio"),
   };
@@ -332,18 +375,37 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
   }, [all, skipped, settings]);
 
   /** For the picture, as it is when the exam is saved. */
-  const latest = useRef<Omit<Content, "heading"> | null>(null);
-  latest.current = shown && { rows: shown, ...jaws, colors: settings.colors };
+  const drawn = useMemo<Drawn | null>(
+    () =>
+      entering && {
+        chart: entering.chart,
+        skipped: entering.skipped,
+        implants: all?.ImplantTeeth ?? [],
+        crowns: all?.CrownTeeth ?? [],
+        limits: settings.limits,
+        usesRecession: settings.usesRecession,
+        numbering: settings.numbering,
+        colors: settings.graphical,
+      },
+    [entering, all, settings],
+  );
+  const latest = useRef<{ shown: Omit<Content, "heading"> | null; drawn: Drawn | null }>({ shown: null, drawn: null });
+  latest.current = { shown: shown && { rows: shown, ...jaws, colors: settings.colors }, drawn };
 
   return (
     <>
+      {paper}
       <PageHead
         title="Perio Chart"
-        about={<output>{[where, saved].filter(Boolean).join(" · ")}</output>}
+        about={<output>{[!isGraphical && where, saved].filter(Boolean).join(" · ")}</output>}
         actions={
           <>
             {others.map((action) => (
-              <Button key={action.name} onPress={() => press(action)}>
+              <Button
+                key={action.name}
+                onPress={() => press(action)}
+                {...(action.name === "Graphical" && { pressed: isGraphical })}
+              >
                 {action.name}
               </Button>
             ))}
@@ -397,7 +459,11 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
           {exam && <PlaqueHistory exams={exams} shown={exam} />}
         </div>
         <div ref={sheet} className={styles.sheet} style={{ "--perio-row": `${row}px` } as React.CSSProperties}>
-          {entering && shown ? (
+          {isGraphical && drawn ? (
+            <Suspense fallback={<Loading />}>
+              <Graphical drawn={drawn} name={`The perio exam of ${shortDate(exam?.ExamDate)}`} />
+            </Suspense>
+          ) : entering && shown ? (
             <PerioGrid
               ref={chart}
               entering={entering}
@@ -416,13 +482,15 @@ function Page({ perio, settings }: { perio: Everything; settings: Settings }) {
         </div>
         {entering && (
           <div className={styles.right}>
-            {isTouch && <NumberPad entering={entering} act={act} />}
-            <AdvanceSequence
-              entering={entering}
-              term={termOf(entering.chart, settings.usesRecession)}
-              onSequence={(sequence) => void perio.chooseSequence(sequence).then(say)}
-              change={change}
-            />
+            {isTouch && !isGraphical && <NumberPad entering={entering} act={act} />}
+            {!isGraphical && (
+              <AdvanceSequence
+                entering={entering}
+                term={termOf(entering.chart, settings.usesRecession)}
+                onSequence={(sequence) => void perio.chooseSequence(sequence).then(say)}
+                change={change}
+              />
+            )}
             <Index entering={entering} colors={settings.colors} act={act} />
             <NumbersInRed
               chart={entering.chart}
