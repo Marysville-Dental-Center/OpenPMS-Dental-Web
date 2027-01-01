@@ -95,8 +95,16 @@ async function serve(address: string, { method = "GET", body, headers: sent }: R
   return say(204);
 }
 
+let stream: Stream;
 class Stream extends EventTarget {
+  constructor() {
+    super();
+    stream = this;
+  }
   close() {}
+  say(event: object) {
+    this.dispatchEvent(new MessageEvent("change", { data: JSON.stringify(event) }));
+  }
 }
 
 beforeEach(() => {
@@ -722,6 +730,184 @@ test("who referred the patient is added at once, and what was typed stays", asyn
   ]);
   expect(field(/^Preferred Name/).value).toBe("Annie");
   await expectNoAxeFaults();
+  press("Save");
+  await waitFor(() => expect(sent("POST /patients/912/Save")).toHaveLength(1));
+  expect(sent("POST /patients/912/Save")[0]?.headers.get("If-Match")).toBe('"2"');
+});
+
+/** The names of the headings of the panel that shows. */
+const panelIs = (name: string) => screen.findByRole("heading", { name });
+const source = (ReferralNum: number, LName: string, more = {}) => ({
+  ...{ ReferralNum, LName, FName: "", MName: "", Title: "", BusinessName: "", Note: "", Specialty: null, PatNum: null },
+  ...{ IsDoctor: false, IsHidden: false, IsPreferred: false, ...more },
+});
+
+test("a source is found in its list, and one that is missing is added there: what was typed in the form stays", async () => {
+  granted.push("RefAttachAdd", "ReferralAdd", "ReferralEdit");
+  rows.Referrals = [source(5, "Pattern", { FName: "Dan", IsDoctor: true }), source(6, "Website")] as never;
+  const attached = (ReferralNum: number) => (say: Say) => {
+    window912 = { ...window912, RefAttaches: [{ RefAttachNum: 9, ReferralNum, RefType: "RefFrom", ItemOrder: 1 }] };
+    etag = '"2"';
+    return say(200, { RefAttachNum: 9 });
+  };
+  await edit();
+  const name = field(/^Preferred Name/);
+  type(/^Preferred Name/, "Annie");
+  press("Add who referred");
+  screen.getByRole("button", { name: "Select Referral" }).focus();
+  press("Select Referral");
+  await panelIs("Select Referral");
+  // The form waits below with everything in it.
+  expect(name.closest("aside")?.hidden).toBe(true);
+  await screen.findByText("2 results found");
+  const ok = screen.getByRole("button", { name: "OK" });
+  fireEvent.click(ok);
+  expect(ok.getAttribute("aria-disabled")).toBe("true");
+  fireEvent.change(screen.getByLabelText("Search"), { target: { value: "web" } });
+  await screen.findByText("1 results found");
+  await expectNoAxeFaults();
+  // The list is drawn anew with what was typed.
+  fireEvent.pointerDown(await screen.findByRole("gridcell", { name: "Website" }), { pointerType: "mouse", button: 0 });
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "OK" }).getAttribute("aria-disabled")).not.toBe("true"),
+  );
+  others["POST /refattaches"] = attached(6);
+  press("OK");
+  await waitFor(() => expect(field("Referred From").value).toBe("Website"));
+  expect(name.closest("aside")?.hidden).toBe(false);
+  expect(field(/^Preferred Name/)).toBe(name);
+  expect(name.value).toBe("Annie");
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add who referred" }));
+
+  // One that isn't there yet.
+  press("Add who referred");
+  press("Select Referral");
+  await panelIs("Select Referral");
+  pressIn(screen.getByRole("complementary"), "Add");
+  fireEvent.click(await screen.findByRole("button", { name: "No, somebody else" }));
+  fireEvent.change(await screen.findByLabelText(/^Last Name/, { selector: "[data-panel] *" }), {
+    target: { value: "Muster" },
+  });
+  fireEvent.click(screen.getByRole("switch", { name: "Is Doctor" }));
+  others["POST /referrals"] = (say) => {
+    rows.Referrals = [...(rows.Referrals ?? []), source(7, "Muster", { IsDoctor: true })] as never;
+    return say(200, { ReferralNum: 7 });
+  };
+  others["POST /refattaches"] = attached(7);
+  press("Save");
+  await waitFor(() => expect(sent("POST /refattaches")).toHaveLength(2));
+  expect(sent("POST /refattaches").map((one) => [one.body?.ReferralNum, one.body?.IsTransitionOfCare])).toEqual([
+    [6, false],
+    [7, true],
+  ]);
+  await formIsThere();
+  expect(name.value).toBe("Annie");
+  press("Save");
+  await waitFor(() => expect(sent("POST /patients/912/Save")).toHaveLength(1));
+  expect(sent("POST /patients/912/Save")[0]?.headers.get("If-Match")).toBe('"2"');
+});
+
+test("a patient who referred becomes a source: the server takes the number along, which the page never has", async () => {
+  granted.push("RefAttachAdd", "ReferralAdd", "ReferralEdit");
+  const carla = person(440, "Carla", { LName: "Model", HmPhone: "(503)555-0144" });
+  others["POST /patients/Search"] = (say) => say(200, { Items: [{ ...carla, MayOpen: true }], HasMore: false });
+  others["GET /patients/440"] = (say) => say(200, carla);
+  others["POST /referrals"] = (say) => say(200, { ReferralNum: 8 });
+  others["POST /refattaches"] = (say) => say(200, { RefAttachNum: 10 });
+  await edit();
+  press("Add who referred");
+  press("Select Referral");
+  await panelIs("Select Referral");
+  pressIn(screen.getByRole("complementary"), "Add");
+  fireEvent.click(await screen.findByRole("combobox", { name: "Yes, this one" }));
+  type("Search Yes, this one", "Model");
+  fireEvent.click(await screen.findByRole("option", { name: /Model/ }));
+  press("Take this patient");
+  await screen.findByText("SSN: that of the patient is taken when this is saved.");
+  await expectNoAxeFaults();
+  press("Save");
+  await waitFor(() => expect(sent("POST /refattaches")).toHaveLength(1));
+  expect(sent("POST /referrals")[0]?.body).toEqual({
+    ...{ LName: "Model", FName: "Carla", Telephone: "5035550144" },
+    ...{ PatNum: 440, SSNFromPatient: true, DuplicateOk: false },
+  });
+  expect(sent("POST /refattaches")[0]?.body).toMatchObject({ ReferralNum: 8, IsTransitionOfCare: false });
+});
+
+test("a source is deleted from its list only after a yes, and a patient who is one already is taken by Save", async () => {
+  granted.push("RefAttachAdd", "ReferralAdd", "ReferralEdit");
+  const all = [source(6, "Website"), source(8, "Model", { FName: "Carla", PatNum: 440 })];
+  rows.Referrals = all as never;
+  for (const one of all) {
+    others[`GET /referrals/${one.ReferralNum}`] = (say) => say(200, one);
+    others[`GET /referrals/${one.ReferralNum}/Whole`] = (say) =>
+      say(200, { Referral: { ...one, ETag: '"r"' }, ClinicNums: [], Commlogs: [], Covers: {} });
+  }
+  others["GET /patients/RecordUses"] = (say) => say(200, { Uses: [] });
+  others["POST /patients/Search"] = (say) =>
+    say(200, { Items: [{ ...person(440, "Carla", { LName: "Model" }), MayOpen: true }], HasMore: false });
+  others["DELETE /referrals/6"] = (say) => {
+    rows.Referrals = all.slice(1) as never;
+    return say(204);
+  };
+  others["POST /refattaches"] = (say) => say(200, { RefAttachNum: 10 });
+  await edit();
+  type(/^Preferred Name/, "Annie");
+  press("Add who referred");
+  press("Select Referral");
+  await screen.findByText("2 results found");
+  fireEvent.doubleClick(await screen.findByRole("gridcell", { name: "Website" }));
+  await panelIs("Edit Referral");
+  await pressBehind("Delete");
+  const question = await screen.findByRole("dialog", { name: "Delete this referral?" });
+  pressIn(question, "Cancel");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(sent("DELETE /referrals/6")).toHaveLength(0);
+  await pressBehind("Delete");
+  pressIn(await screen.findByRole("dialog", { name: "Delete this referral?" }), "Delete");
+  await screen.findByText("1 results found");
+  expect(sent("DELETE /referrals/6")).toHaveLength(1);
+
+  pressIn(screen.getByRole("complementary"), "Add");
+  fireEvent.click(await screen.findByRole("combobox", { name: "Yes, this one" }));
+  type("Search Yes, this one", "Model");
+  fireEvent.click(await screen.findByRole("option", { name: /Model/ }));
+  press("Take this patient");
+  await panelIs("Edit Referral");
+  await screen.findByRole("button", { name: "Delete" });
+  pressIn(screen.getByRole("complementary"), "Save");
+  await waitFor(() => expect(sent("POST /refattaches")).toHaveLength(1));
+  expect(sent("POST /refattaches")[0]?.body).toMatchObject({ ReferralNum: 8 });
+  expect(sent("PUT /referrals/8")).toHaveLength(0);
+  await formIsThere();
+  expect(field(/^Preferred Name/).value).toBe("Annie");
+});
+
+test("all referrals of the patient open from the field; what changed there is known to the form, and what was typed stays", async () => {
+  rows.Referrals = [source(5, "Pattern", { FName: "Dan", IsDoctor: true }), source(6, "Website")] as never;
+  const attach = { RefAttachNum: 9, ReferralNum: 5, RefType: "RefFrom" as const, ItemOrder: 1 };
+  window912 = { ...window912, RefAttaches: [attach] };
+  let all = [{ ...attach, PatNum: 912, RefDate: "2027-01-05", ETag: '"a"' }];
+  others["GET /patients/912/Referrals"] = (say) =>
+    say(200, { PatNum: 912, RefAttaches: all, Procedures: [], Slips: [], LastVisitProvNum: null, PriProv: null });
+  await edit();
+  expect(field("Referred From").value).toBe("Pattern, Dan (doctor)");
+  type(/^Preferred Name/, "Annie");
+  const before = sent("GET /patients/912/Edit").length;
+  press("All referrals");
+  await waitFor(() => expect(sent("GET /patients/912/Referrals")).toHaveLength(1));
+  await waitFor(() => expect(screen.queryByRole("navigation", { name: "Sections" })).toBeNull());
+  window912 = { ...window912, RefAttaches: [{ ...attach, ReferralNum: 6 }] };
+  all = all.map((one) => ({ ...one, ReferralNum: 6, ETag: '"b"' }));
+  etag = '"2"';
+  act(() =>
+    stream.say({ EventNum: 9, Type: "refattache.updated", PatNum: 912, ServerDateTime: "2027-03-10T18:00:00Z" }),
+  );
+  await waitFor(() => expect(sent("GET /patients/912/Edit").length).toBeGreaterThan(before));
+  press("Close");
+  await formIsThere();
+  await waitFor(() => expect(field("Referred From").value).toBe("Website"));
+  expect(field(/^Preferred Name/).value).toBe("Annie");
   press("Save");
   await waitFor(() => expect(sent("POST /patients/912/Save")).toHaveLength(1));
   expect(sent("POST /patients/912/Save")[0]?.headers.get("If-Match")).toBe('"2"');

@@ -159,22 +159,35 @@ export function usePatientForm({
   };
 
   /** At once, as in the Windows app: it is a record of its own, and Cancel doesn't take it back. */
-  const refer = async (ReferralNum: number): Promise<boolean> => {
+  const refer: Form["refer"] = async ({ ReferralNum, IsDoctor }) => {
     if (isBusy.current) return false;
     isBusy.current = true;
     setFault(null);
     try {
-      const IsDoctor = lists.Referrals.find((one) => one.ReferralNum === ReferralNum)?.IsDoctor ?? false;
       const Body = { PatNum, ReferralNum, RefType: "RefFrom", RefDate: today, IsTransitionOfCare: IsDoctor } as const;
       const added = await source.save({ Body }, { screens: familyScreen() });
       if (!added.ok) throw added.error;
-      const { names } = await readAgain();
-      if (names.length > 0)
-        say(`Somebody else has changed this patient meanwhile. Please look at: ${names.join(", ")}.`);
+      await takeStored();
       return true;
     } catch (error) {
       setFault({ text: troubleText(error) });
       return false;
+    } finally {
+      isBusy.current = false;
+    }
+  };
+  const takeStored = async () => {
+    const { names } = await readAgain();
+    if (names.length > 0) say(`Somebody else has changed this patient meanwhile. Please look at: ${names.join(", ")}.`);
+  };
+  /** The referrals of the patient were changed in their own panel: they are part of what Save goes by. */
+  const refresh = async () => {
+    if (isBusy.current) return;
+    isBusy.current = true;
+    try {
+      await takeStored();
+    } catch {
+      // Then Save says that it is another version.
     } finally {
       isBusy.current = false;
     }
@@ -272,6 +285,7 @@ export function usePatientForm({
     fault,
     say,
     refer,
+    refresh: () => void refresh(),
     view: (field) => void view(field),
   };
   return {

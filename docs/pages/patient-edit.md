@@ -131,12 +131,13 @@ the lines. An insurance that fails is told by the name of its carrier: "The fami
 | `PatientApptRestrict` | Appointment scheduling is restricted |
 | `PatientSSNView`, `PatientDOBView` | View |
 | `RefAttachAdd` | Referred From |
+| `ReferralAdd`, `ReferralEdit` | Adding and changing a source in Select Referral |
 | `RxCreate` | The consent for DoseSpot |
 | `Setup` | Add a site |
 
 ## Operations
 
-Reading: `getPatientEdit`, `listCdcrecs`, the practice's lists. Saving: `savePatientEdit`, `startPatient`, `cancelNewPatient`, `addFamily`, `coverPatients`, `createRefAttach`. On the way: `showPatientField`,
+Reading: `getPatientEdit`, `listCdcrecs`, the practice's lists. Saving: `savePatientEdit`, `startPatient`, `cancelNewPatient`, `addFamily`, `coverPatients`, `createRefAttach`. After a change in All referrals: `getPatientReferrals`. On the way: `showPatientField`,
 `checkPostalAddress`, `getZipCode`, `createZipCode`, `updateZipCode`, `deleteZipCode`, `createSite`, `getNextChartNumber`, `deleteAppointments`, `shareErxMedicationHistory`.
 
 ## Where it does something else
@@ -146,7 +147,9 @@ Reading: `getPatientEdit`, `listCdcrecs`, the practice's lists. Saving: `savePat
 - In Add family a clinic is required of the lines that have a name, and not of empty ones.
 - Employers and carriers that begin with what is typed show at once; new names are made by the save, as in the Windows app.
 - Add family has no age beside the birth date, and no country.
-- Referred From asks for no kind of source first: all sources stand in one list, those who are patients marked. It is added at once, as there. A patient who is no source yet is not offered.
+- Referred From has the sources in a quick list first, only the preferred ones where the practice has set that. **Select Referral** there opens the [list of the sources](referrals.md) with its
+  filters, where one is added or changed too; whether it is a patient is asked when one is added. A chosen source is added at once, as there. **All referrals** opens the referrals of the patient, for which
+  the Windows app has a double click on the field. What was typed in the form stays with both.
 - **Comm** in Add family opens the commlog of the guarantor once the family is saved, beside the family. The Windows app writes it before, without a patient.
 - The same question of the API is asked once. If it comes again after a yes, the window stays open.
 - Race and ethnicity have no window of their own. Each is a field with the whole list in the order of the tree; beside a race stand its code and what it is below in the tree. Several can be chosen,
@@ -160,5 +163,3 @@ Reading: `getPatientEdit`, `listCdcrecs`, the practice's lists. Saving: `savePat
 | Missing | Where it can be done now |
 | --- | --- |
 | A button to call at the four phone numbers | With the softphone |
-| Referred From: add or change a source, a patient who is no source yet, only the preferred ones, those of one clinic | Lists, Referrals |
-| All referrals of the patient, from the field Referred From | The card Referrals on the page Family |

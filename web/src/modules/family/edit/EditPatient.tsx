@@ -2,6 +2,8 @@
 // The form of Edit patient: its sections one below the other, and the line of their names that leads to each.
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { Schemas } from "../../../api/types";
+import { useApi } from "../../../app/data";
+import { useOpenPanel } from "../../../app/panels";
 import { Bar } from "../../../ui/Bar";
 import { type Blocked, Button, blockedText } from "../../../ui/Button";
 import { CheckField, TextField } from "../../../ui/Field";
@@ -269,21 +271,53 @@ function ReferredFrom({ form }: { form: Form }) {
   const lock = referredFromLock(answer, missing);
   const [isOpen, setOpen] = useState(false);
   const [isBusy, setBusy] = useState(false);
-  const sources = lists.Referrals.filter((one) => !one.IsHidden).map((one) => ({
+  const openPanel = useOpenPanel();
+  /** As it is when a panel over it is done. */
+  const latest = useRef(form);
+  latest.current = form;
+  const [isWatched, setWatched] = useState(false);
+  const PatNum = answer.Patient.PatNum ?? 0;
+  const attached = useApi("getPatientReferrals", { Path: { PatNum } }, { isOn: isWatched }).data?.data.RefAttaches;
+  const now = attached?.map((one) => `${one.RefAttachNum} ${one.ETag}`).join();
+  const before = useRef(now);
+  useEffect(() => {
+    if (before.current !== undefined && before.current !== now) latest.current.refresh();
+    before.current = now;
+  }, [now]);
+  const showAll = () => {
+    setWatched(true);
+    void openPanel("referrals-patient", { PatNum }, { comesBack: true, keepsPage: true });
+  };
+  const box = useRef<HTMLDivElement>(null);
+  /** What had the focus goes with the part: the button that opened it takes it. */
+  const shut = () => {
+    if (box.current?.contains(document.activeElement))
+      box.current.querySelector<HTMLElement>("[aria-expanded=true]")?.focus();
+    setOpen(false);
+  };
+  const select = () => {
+    shut();
+    const onPick = (source: Parameters<typeof form.refer>[0]) => void refer(source);
+    void openPanel("referrals", { onPick }, { comesBack: true, keepsPage: true });
+  };
+  const shown = lists.Referrals.filter(
+    (one) => !one.IsHidden && (one.IsPreferred || !isOn(lists, "ShowPreferedReferrals")),
+  );
+  const sources = shown.map((one) => ({
     value: one.ReferralNum,
     text: [[one.LName, one.FName].filter(Boolean).join(", "), one.Title].filter(Boolean).join(", ") || one.BusinessName,
     about: [one.PatNum ? "Patient" : one.IsDoctor ? "Doctor" : "", one.LName && one.BusinessName]
       .filter(Boolean)
       .join(", "),
   }));
-  const refer = async (ReferralNum: number | null) => {
-    if (ReferralNum === null) return;
+  const refer = async (source: Parameters<typeof form.refer>[0] | undefined) => {
+    if (!source) return;
     setBusy(true);
-    if (await form.refer(ReferralNum)) setOpen(false);
+    if (await latest.current.refer(source)) shut();
     setBusy(false);
   };
   return (
-    <div className={styles.half} data-field="ReferredFrom">
+    <div ref={box} className={styles.half} data-field="ReferredFrom">
       <TextField
         label="Referred From"
         value={referredFrom(answer, lists)}
@@ -313,9 +347,19 @@ function ReferredFrom({ form }: { form: Form }) {
           readOnly={isBusy}
           value={null}
           choices={sources}
-          onChange={(ReferralNum) => void refer(ReferralNum)}
+          onChange={(ReferralNum) => void refer(shown.find((one) => one.ReferralNum === ReferralNum))}
         />
       )}
+      <div className={styles.actions}>
+        {isOpen && (
+          <Button kind="subtle" busy={isBusy} onPress={select}>
+            Select Referral
+          </Button>
+        )}
+        <Button kind="subtle" onPress={showAll}>
+          All referrals
+        </Button>
+      </div>
     </div>
   );
 }

@@ -29,7 +29,9 @@ export interface Form {
   /** What is wrong, without going to the field. */
   say: (text: string, field?: Field) => void;
   /** Adds who referred the patient, at once. */
-  refer: (ReferralNum: number) => Promise<boolean>;
+  refer: (source: { ReferralNum: number; IsDoctor: boolean }) => Promise<boolean>;
+  /** Reads the patient again, after something of it was saved in a panel of its own. What was typed stays. */
+  refresh: () => void;
   /** Shows what is masked, when somebody asks for it. */
   view: (field: "SSN" | "Birthdate") => void;
 }
