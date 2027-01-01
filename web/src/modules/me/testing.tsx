@@ -44,6 +44,10 @@ const lists: Record<string, readonly object[]> = {
     { UserGroupNum: 21, Description: "Front Desk" },
     { UserGroupNum: 22, Description: "Trainees" },
   ],
+  AlertCategories: [
+    { AlertCategoryNum: 71, Description: "Everything" },
+    { AlertCategoryNum: 72, Description: "Phones and forms" },
+  ],
   Employees: [{ EmployeeNum: 11, FName: "Fran", LName: "Dummy", IsHidden: false }],
 };
 

@@ -808,6 +808,7 @@ leaveCardTransaction
 linkCommContactPatient
 listAccountChoices
 listAdjustments
+listAlertSubs
 listAllergyDefs
 listAppointmentRules
 listAppointmentWorklist
@@ -951,8 +952,8 @@ listPatientsForMailing
 listPatientsForStatus
 listPayPeriods
 listPayPlanTemplates
-listPaySimpleWebhooks
 listPayPlans
+listPaySimpleWebhooks
 listPayTerminals
 listPayments
 listPayorTypes

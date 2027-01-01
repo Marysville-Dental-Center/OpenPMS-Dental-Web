@@ -808,6 +808,7 @@ POST	/cardtransactions/{CardTransactionNum}/Leave	leaveCardTransaction	save
 POST	/comm/contacts/{ContactNum}/LinkPatient	linkCommContactPatient	save
 GET	/accounts/Choices	listAccountChoices	read
 GET	/adjustments	listAdjustments	read
+GET	/alertsubs	listAlertSubs	read
 GET	/allergydefs	listAllergyDefs	read
 GET	/appointmentrules	listAppointmentRules	read
 GET	/appointments/Worklist	listAppointmentWorklist	read
@@ -951,8 +952,8 @@ GET	/patients/ForMailing	listPatientsForMailing	read
 GET	/patients/ForStatus	listPatientsForStatus	read
 GET	/payperiods	listPayPeriods	read
 GET	/payplantemplates	listPayPlanTemplates	read
-GET	/paysimple/webhooks	listPaySimpleWebhooks	read
 GET	/payplans	listPayPlans	read
+GET	/paysimple/webhooks	listPaySimpleWebhooks	read
 GET	/payterminals	listPayTerminals	read
 GET	/payments	listPayments	read
 GET	/payortypes	listPayorTypes	read

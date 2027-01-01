@@ -32,6 +32,14 @@ export function makeMine({ UserNum, today }) {
         fork = [...fork.filter((one) => one.SettingKey !== SettingKey), { SettingKey, SettingValue }];
         return { Changed: [Setting] };
       },
+      "GET /alertsubs": () => ({
+        Items: [
+          { AlertSubNum: 1, UserNum, ClinicNum: 1, AlertCategoryNum: 72 },
+          { AlertSubNum: 2, UserNum, ClinicNum: 2, AlertCategoryNum: 72 },
+        ],
+        Next: null,
+        ServerDateTime: `${today}T09:00:00-08:00`,
+      }),
       "GET /tasksubscriptions": () => ({
         Items: [31, 32, 33, 34].map((TaskListNum) => ({
           TaskSubscriptionNum: TaskListNum,

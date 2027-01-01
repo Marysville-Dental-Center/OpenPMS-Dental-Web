@@ -41,7 +41,15 @@ export function Who() {
   const { session } = useSession();
   const { UserNum, UserName } = session.User;
   const me = useApi("getAuthMe", {});
-  const { lists, error, refetch } = useLists("Userods", "UserGroups", "Employees", "Providers", "Clinics", "Prefs");
+  const { lists, error, refetch } = useLists(
+    "Userods",
+    "UserGroups",
+    "Employees",
+    "Providers",
+    "Clinics",
+    "Prefs",
+    "AlertCategories",
+  );
   const user = lists?.Userods.find((one) => one.UserNum === UserNum);
   const inbox = useApi(
     "getTaskList",
@@ -49,6 +57,9 @@ export function Who() {
     { isOn: Boolean(user?.TaskListInBox), old: { types: ["tasklist.*"] } },
   );
   const clinics = useClinics(lists);
+  const subscribed = useApi("listAlertSubs", { Query: { UserNum, Limit: 1000 } }, { old: { types: ["alertsub.*"] } });
+  // One may have the same kind for several clinics.
+  const kinds = new Set(subscribed.data?.data.Items.map(({ AlertCategoryNum }) => AlertCategoryNum));
   if (!lists || !me.data) {
     const trouble = error ?? me.error;
     return trouble ? (
@@ -81,6 +92,17 @@ export function Who() {
             { name: "Provider", value: lists.Providers.find((one) => one.ProvNum === user?.ProvNum)?.Abbr },
             ...(clinics?.isOn ? [{ name: "Clinics", value: own }] : []),
             { name: "Task inbox", value: inbox.data?.data.Descript },
+            ...(subscribed.data
+              ? [
+                  {
+                    name: "Alerts",
+                    value:
+                      lists.AlertCategories.filter((one) => kinds.has(one.AlertCategoryNum))
+                        .map((one) => one.Description)
+                        .join(", ") || "Only those addressed to you",
+                  },
+                ]
+              : []),
           ]}
         />
         <p className={styles.quiet}>To change these, ask somebody who may open Setup, Security.</p>

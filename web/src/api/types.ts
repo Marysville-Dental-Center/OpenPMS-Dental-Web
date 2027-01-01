@@ -44,6 +44,8 @@ export interface Schemas {
   AlertCategory: { AlertCategoryNum?: number; IsHQCategory?: boolean; InternalName?: string; Description?: string };
   AlertItem: { AlertItemNum?: number; ClinicNum?: number | null; Description?: string; Type?: Schemas["AlertType"]; Severity?: Schemas["SeverityType"]; Actions?: Array<Schemas["ActionType"]>; FormToOpen?: Schemas["FormType"]; FKey?: number | null; ItemValue?: string; UserNum?: number | null; SecDateTEntry?: string | null };
   AlertItemNumList: { AlertItemNums: Array<number> };
+  AlertSub: { AlertSubNum?: number; UserNum?: number | null; ClinicNum?: number | null; Type?: Schemas["AlertType"]; AlertCategoryNum?: number | null };
+  AlertSubList: { Items: Array<Schemas["AlertSub"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
   AlertType: "Generic" | "OnlinePaymentsPending" | "VoiceMailMonitor" | "RadiologyProcedures" | "CallbackRequested" | "WebSchedNewPat" | "WebSchedNewPatApptCreated" | "NumberBarredFromTexting" | "MaxConnectionsMonitor" | "WebSchedASAPApptCreated" | "AsteriskServerMonitor" | "MultipleEConnectors" | "EConnectorDown" | "EConnectorError" | "DoseSpotProviderRegistered" | "DoseSpotClinicRegistered" | "WebSchedRecallApptCreated" | "ClinicsChanged" | "ClinicsChangedInternal" | "MultipleOpenDentalServices" | "OpenDentalServiceDown" | "WebMailReceived" | "EconnectorEmailTooManySendFails" | "SupplementalBackups" | "EConnectorMySqlTime" | "CareCreditBatchError" | "PatientArrival" | "EmailSecure" | "WebSchedExistingPatApptCreated" | "CloudAlertWithinLimit" | "WebFormsReady" | "PushHubDown" | "Update" | "ReplicationMonitor" | "WebSchedRecallsNotSending" | "TenDlc" | "AddToCalendar" | "EConnectorRedistributableMissing" | "SMSThread" | "SignatureCleared" | "Pearl" | "BetterDiagnostics" | "MessageToPayTag" | "MassEmailUpload" | "MassEmailReceipt" | "HQNotification" | "TreatmentPlanImagesFolderInaccesible" | "PaymentPlanImagesFolderInaccesible" | "CannotCreateOrAccessPatientFolder" | "DefaultEmailNotSet" | "PaySuite" | "EServiceListenerError" | "MariaDbFullBackupError" | "MariaDbIncrementalBackupError" | "EConnectorCritical" | "MaintenanceDueSoon" | "MaintenanceOverdue" | "InventoryLowStock" | "InventoryExpiring" | "PredeterminationNotSent";
   Allergy: { AllergyNum?: number; AllergyDefNum?: number | null; PatNum?: number | null; Reaction?: string; StatusIsActive?: boolean; DateTStamp?: string | null; DateAdverseReaction?: string | null; SnomedReaction?: string };
   AllergyCreate: { AllergyDefNum: number | null; PatNum: number | null; Reaction?: string; StatusIsActive?: boolean; DateAdverseReaction?: string | null; SnomedReaction?: string };
@@ -2899,6 +2901,7 @@ export interface Operations {
   linkCommContactPatient: { Path: { ContactNum: number }; Body: { PatNum: number; SetGuarantor?: boolean }; Answer: Schemas["CommContact"] };
   listAccountChoices: { Query?: { DateAsOf?: string; IncludeInactive?: boolean }; Answer: Schemas["AccountChoices"] };
   listAdjustments: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; PatNum?: number; AdjType?: number; ProcNum?: number; ProvNum?: number; StatementNum?: number; SecDateTEdit?: string; AdjDateFrom?: string; AdjDateTo?: string; AdjNums?: Array<number>; PatNums?: Array<number>; ProcNums?: Array<number>; Unattached?: boolean }; Answer: Schemas["AdjustmentList"] };
+  listAlertSubs: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; UserNum?: number; AlertCategoryNum?: number }; Answer: Schemas["AlertSubList"] };
   listAllergyDefs: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; Description?: string; IsHidden?: boolean; MedicationNum?: number }; Answer: Schemas["AllergyDefList"] };
   listAppointmentRules: { Query?: { Offset?: number; Limit?: number; IsEnabled?: boolean }; Answer: Schemas["AppointmentRuleList"] };
   listAppointmentWorklist: { Query: { List: "Unscheduled" | "Planned" | "Asap"; IncludeBroken?: boolean; AptStatuses?: Array<"Scheduled" | "UnschedList" | "Broken" | "Planned">; DateFrom?: string; DateTo?: string; ProvNum?: number; SiteNum?: number; ClinicNum?: number; CodeFrom?: string; CodeTo?: string; HasOpenRelease?: boolean; Order?: "Date" | "Status" | "Name"; Offset?: number; Limit?: number }; Answer: Schemas["AppointmentWorklist"] };
@@ -3042,8 +3045,8 @@ export interface Operations {
   listPatientsForStatus: { Query: { PatStatus: Schemas["PatientStatus"]; Since: string; Without: Array<"TreatmentPlanned" | "Completed" | "Appointments">; ClinicNums?: Array<number>; Offset?: number; Limit?: number }; Answer: Schemas["PatientsForStatus"] };
   listPayPeriods: { Query?: { Offset?: number; Limit?: number; Date?: string }; Answer: Schemas["PayPeriodList"] };
   listPayPlanTemplates: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; IsHidden?: boolean }; Answer: Schemas["PayPlanTemplateList"] };
-  listPaySimpleWebhooks: { Query: { ClinicNum: number }; Answer: Schemas["SystemPaySimpleWebhookList"] };
   listPayPlans: { Query?: { Offset?: number; Limit?: number; PatNum?: number; Guarantor?: number; PlanNum?: number; InsSubNum?: number; IsClosed?: boolean; IsDynamic?: boolean; PlanCategory?: number; ConcernsPatNums?: Array<number>; PayPlanNums?: Array<number>; PatNums?: Array<number>; IsInsurance?: boolean }; Answer: Schemas["PayPlanList"] };
+  listPaySimpleWebhooks: { Query: { ClinicNum: number }; Answer: Schemas["SystemPaySimpleWebhookList"] };
   listPayTerminals: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number }; Answer: Schemas["PayTerminalList"] };
   listPayments: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; PatNum?: number; PayType?: number; DepositNum?: number; PaymentSource?: Schemas["CreditCardSource"]; ProcessStatus?: Schemas["ProcessStat"]; ExternalId?: string; SecDateTEdit?: string; PayDateFrom?: string; PayDateTo?: string; DateEntryFrom?: string; Unattached?: boolean; PayNums?: Array<number>; PatNums?: Array<number>; ClinicNums?: Array<number>; PayTypes?: Array<number>; ProcessStatuses?: Array<Schemas["ProcessStat"]> }; Answer: Schemas["PaymentList"] };
   listPayorTypes: { Query?: { Offset?: number; Limit?: number; PatNum?: number; SopCode?: string }; Answer: Schemas["PayorTypeList"] };
@@ -4452,6 +4455,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   linkCommContactPatient: ["POST", "/comm/contacts/{ContactNum}/LinkPatient"],
   listAccountChoices: ["GET", "/accounts/Choices"],
   listAdjustments: ["GET", "/adjustments"],
+  listAlertSubs: ["GET", "/alertsubs"],
   listAllergyDefs: ["GET", "/allergydefs"],
   listAppointmentRules: ["GET", "/appointmentrules"],
   listAppointmentWorklist: ["GET", "/appointments/Worklist"],
@@ -4595,8 +4599,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listPatientsForStatus: ["GET", "/patients/ForStatus"],
   listPayPeriods: ["GET", "/payperiods"],
   listPayPlanTemplates: ["GET", "/payplantemplates"],
-  listPaySimpleWebhooks: ["GET", "/paysimple/webhooks"],
   listPayPlans: ["GET", "/payplans"],
+  listPaySimpleWebhooks: ["GET", "/paysimple/webhooks"],
   listPayTerminals: ["GET", "/payterminals"],
   listPayments: ["GET", "/payments"],
   listPayorTypes: ["GET", "/payortypes"],

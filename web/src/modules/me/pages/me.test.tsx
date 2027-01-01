@@ -21,6 +21,8 @@ const turnOn = async (name: RegExp) => {
 test("who one is here, as the practice has set it", async () => {
   open("/me");
   await screen.findByText("Front Desk");
+  // Each kind once, though it is there for two clinics.
+  await screen.findByText("Phones and forms");
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("My settings");
   expect(screen.getByRole("link", { name: "Me" }).getAttribute("aria-current")).toBe("page");
   await expectNoAxeFaults();

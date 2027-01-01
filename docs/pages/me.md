@@ -12,7 +12,7 @@ In this order. It stands, with the words whose sense was turned, in one file (`w
 
 | Part | What it is | Read in |
 |---|---|---|
-| **Me** | User name, letters in the header, user groups, employee, provider, clinics, task inbox, to read. They are set in Setup, Security | New as a page |
+| **Me** | User name, letters in the header, user groups, employee, provider, clinics, task inbox, and which alerts one gets, to read. They are set in Setup, Security | New as a page |
 | **Chart** | The color of one's own procedures in the tooth chart | `FrmUserSetting` |
 | **Logging off** | "Ask me before I log off or close the program", which only the Windows app does. There it is "Close/Log off message is suppressed"; the stored row is the same, and the switch says the opposite. After how many minutes one is logged off, to read | `FrmUserSetting` |
 | **E-mail** | One's own address and its state: whether it is signed in, whether it is downloaded and when. It opens in the panel `email-address` | `FormOpenDental`, `menuItemUserEmailAddress_Click` |
@@ -38,7 +38,7 @@ part. It is in no address, no browser storage and no log. When the answer is los
 
 ## Operations
 
-`getAuthMe`, `getTaskList`, `listTaskSubscriptions`, `setUserOdPrefs`, `updateUserProgramSetting`, `listEmailAddresses`, `getFrontdeskPinMe`, `assignFrontdeskPinMe`.
+`getAuthMe`, `getTaskList`, `listAlertSubs`, `listTaskSubscriptions`, `setUserOdPrefs`, `updateUserProgramSetting`, `listEmailAddresses`, `getFrontdeskPinMe`, `assignFrontdeskPinMe`.
 
 ## What is missing
 

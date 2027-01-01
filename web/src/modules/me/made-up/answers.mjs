@@ -34,6 +34,7 @@ const own = new Set([
   "POST /frontdesk/pins/Me/New",
   "GET /health",
   "GET /emailaddresses",
+  "GET /alertsubs",
   "POST /preferences/UpdateUserProgramSetting",
 ]);
 export function begin({ today }) {
