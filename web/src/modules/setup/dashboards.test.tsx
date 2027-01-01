@@ -111,3 +111,29 @@ test("one is deleted after a question, with the version that was read before it"
   expect(of("DELETE /sheetdefs/{}")[0]?.ifMatch).toBeTruthy();
   await waitFor(() => expect(screen.queryByText("Front desk")).toBeNull());
 });
+
+test("one from a file: what no dashboard can have is named and stays out, and the group may open it", async () => {
+  const { of, groups } = open();
+  await screen.findByRole("switch", { name: "Allowed: Hygiene" });
+  const field = (kind: string, name: string) =>
+    `<SheetFieldDef><FieldType>${kind}</FieldType><FieldName>${name}</FieldName><Width>50</Width><Height>20</Height></SheetFieldDef>`;
+  const file = (kind: string) =>
+    new File(
+      [
+        `<SheetDef><Description>Made-up from a file</Description><SheetType>${kind}</SheetType><Width>400</Width><Height>800</Height><SheetFieldDefs>${field("Grid", "ApptsGrid")}${field("InputField", "LName")}</SheetFieldDefs></SheetDef>`,
+      ],
+      "made-up.xml",
+    );
+  const give = (kind: string) =>
+    fireEvent.change(screen.getByLabelText("File of a layout"), { target: { files: [file(kind)] } });
+  give("Consent");
+  expect(await screen.findByText(/no dashboard. Import it at Sheets/)).toBeTruthy();
+  give("PatientDashboardWidget");
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog.textContent).toMatch(/No dashboard can have these, and they stay out: .*LName/);
+  await expectNoAxeFaults();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Import" }));
+  await waitFor(() => expect(of("POST /sheetdefs/Save")).toHaveLength(1));
+  expect(of("POST /sheetdefs/Save")[0]?.body?.Fields).toMatchObject([{ FieldType: "Grid", FieldName: "ApptsGrid" }]);
+  await waitFor(() => expect(groups()).toHaveLength(1));
+});

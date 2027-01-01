@@ -24,6 +24,7 @@ import { RecordPanel } from "../RecordPanel";
 import { addressOf } from "./editor/NewLayout";
 import { readBuiltIn, useBuiltIn } from "./editor/offered";
 import { usualFont } from "./editor/rules";
+import { Import, useExport } from "./Import";
 import styles from "./Sheets.module.css";
 import { copyOf, copyOfBuiltIn, type Def, nameFault, nameOf } from "./sheets";
 
@@ -65,6 +66,7 @@ export function Dashboards() {
   const erasing = useSave("deleteSheetDef");
   const granting = useSave("setItemPermissions", { hasOwnRule: true });
   const built = useBuiltIn();
+  const toFile = useExport();
   const [chosen, setChosen] = useState<number | null>(null);
   const [made, setMade] = useState<number | null>(null);
   const [isGranting, setGranting] = useState(false);
@@ -181,6 +183,9 @@ export function Dashboards() {
         error={error}
         onRetry={refetch}
         allowed={setup}
+        actions={
+          <Import dashboards={{ save: store, isSaving: making.isSaving }} onMade={(address) => history.push(address)} />
+        }
         onAdd={add}
       >
         <div className={styles.group}>
@@ -218,6 +223,7 @@ export function Dashboards() {
                     copyOf((await read("getSheetDefWhole", { Path: { SheetDefNum: def.SheetDefNum } })).data),
                   ),
               },
+              { text: "Export", onSelect: () => void toFile(def) },
               { text: "Delete", isDanger: true, ...setup, onSelect: () => void remove(def) },
             ]}
           />

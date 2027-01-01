@@ -40,6 +40,12 @@ const refused = "patientPortalCredentials";
 export const hasRefusedWord = ({ FieldValue = "" }: FieldDef): boolean =>
   FieldValue.toLowerCase().includes(`[${refused.toLowerCase()}]`);
 
+/** Whether it can stand there. Another one in a file stays out, as in the Windows app. */
+export const mayStandOnDashboard = ({ FieldType, FieldName }: FieldDef): boolean =>
+  FieldType === "Special"
+    ? own.Specials.some((one) => one.FieldName === FieldName)
+    : FieldType !== undefined && own.FieldTypes.includes(FieldType);
+
 /** `given`: what the server says of this kind, for the words in brackets. */
 export const offeredOnDashboard = ({ kind: given }: Offered): Offered => ({
   kind: {

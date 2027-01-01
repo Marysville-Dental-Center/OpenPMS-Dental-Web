@@ -136,3 +136,30 @@ test("what is no layout is refused with the reason", () => {
     "FieldType can't be “Hologram”.",
   );
 });
+
+test("a dashboard is taken where dashboards are made, without what none can have, and with this practice's pictures of patients", () => {
+  const field = (kind: string, name: string) =>
+    `<SheetFieldDef><FieldType>${kind}</FieldType><FieldName>${name}</FieldName></SheetFieldDef>`;
+  const some = [
+    field("StaticText", ""),
+    field("PatImage", "9"),
+    field("Grid", "ApptsGrid"),
+    field("Special", "familyInsurance"),
+    field("Special", "StatementInserterBarcode"),
+    field("InputField", "misc"),
+  ];
+  const file = fileOf("", some.join("")).replace("Consent", "PatientDashboardWidget");
+  expect(wrongOf(file)).toMatch(/Import it at Patient Dashboards/);
+  const found = fromFile(file, () => false, { pictures: 131 });
+  if ("wrong" in found) throw new Error(found.wrong);
+  expect(found.body.Fields.map(({ FieldType, FieldName }) => [FieldType, FieldName])).toEqual([
+    ["StaticText", ""],
+    ["PatImage", "131"],
+    ["Grid", "ApptsGrid"],
+    ["Special", "familyInsurance"],
+  ]);
+  expect(found.noPlace.map(({ FieldName }) => FieldName)).toEqual(["StatementInserterBarcode", "misc"]);
+  expect(fromFile(fileOf(""), () => false, { pictures: 1 })).toMatchObject({
+    wrong: expect.stringMatching(/at Sheets/),
+  });
+});

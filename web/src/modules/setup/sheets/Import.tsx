@@ -2,15 +2,17 @@
 // A layout from a file, and into one.
 import { useRef, useState } from "react";
 import { ask as read } from "../../../api/client";
+import type { Operations } from "../../../api/types";
 import { keep } from "../../../app/exports";
 import { useLists } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useRights } from "../../../app/rights";
-import { useSave } from "../../../app/saving";
+import { type Saved, useSave } from "../../../app/saving";
 import { Button } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
 import { faultText, useListsAgain } from "../asking";
 import { addressOf } from "./editor/NewLayout";
+import { calledOf } from "./editor/rules";
 import { asFile, fromFile, picturesOf } from "./file";
 import { type Def, kindName, languagesOf, nameOf } from "./sheets";
 
@@ -20,10 +22,17 @@ const named = (names: readonly string[]): string =>
 /** Larger than any layout is. */
 const mostBytes = 20_000_000;
 
-/** `onMade`: the address of the new layout. */
-export function Import({ onMade }: { onMade: (address: string) => void }) {
+interface Kept {
+  save: (body: Operations["saveSheetDef"]["Body"]) => Promise<Saved<"saveSheetDef">>;
+  isSaving: boolean;
+}
+
+/** `onMade`: the address of the new layout. `dashboards`: how a dashboard is stored, where one is wanted and no paper. */
+export function Import({ dashboards, onMade }: { dashboards?: Kept; onMade: (address: string) => void }) {
   const input = useRef<HTMLInputElement>(null);
-  const { save, isSaving } = useSave("saveSheetDef");
+  const own = useSave("saveSheetDef");
+  const store = dashboards?.save ?? ((Body: Parameters<Kept["save"]>[0]) => own.save({ Body }));
+  const isSaving = own.isSaving || dashboards?.isSaving === true;
   const [isReading, setReading] = useState(false);
   const { missing } = useRights();
   const { lists } = useLists("Defs");
@@ -34,22 +43,28 @@ export function Import({ onMade }: { onMade: (address: string) => void }) {
   const take = async (file: File) => {
     const refuse = (why: string) => tell({ kind: "danger", text: `${file.name} isn't imported. ${why}` });
     if (file.size > mostBytes) return refuse("It is too large for a layout.");
+    const categories = lists?.Defs.filter(({ Category }) => Category === "ImageCats") ?? [];
+    const open = categories.filter(({ IsHidden }) => !IsHidden);
+    // The one for pictures of patients has a "P" among its marks.
+    const pictures = (open.find(({ ItemValue }) => ItemValue.includes("P")) ?? open[0])?.DefNum ?? 0;
     const found = fromFile(
       await file.text(),
-      (number) => lists?.Defs.some(({ DefNum, Category }) => DefNum === number && Category === "ImageCats") ?? false,
+      (number) => categories.some(({ DefNum }) => DefNum === number),
+      dashboards && { pictures },
     );
     if ("wrong" in found) return refuse(found.wrong);
-    const { body, leftOut } = found;
+    const { body, leftOut, noPlace } = found;
     const fields = body.Fields;
-    const pictures = picturesOf(fields);
+    const files = picturesOf(fields);
     const text = [
-      `${kindName(body.SheetDef.SheetType ?? "None")} with ${fields.length} ${fields.length === 1 ? "field" : "fields"}${languagesOf(fields).length > 0 ? `, in ${languagesOf(fields).length + 1} languages` : ""}. It becomes a new layout, and changes none that you have.`,
-      pictures.length > 0 && `It needs these pictures, which don't come with the file: ${named(pictures)}.`,
+      `${kindName(body.SheetDef.SheetType ?? "None")} with ${fields.length} ${fields.length === 1 ? "field" : "fields"}${languagesOf(fields).length > 0 ? `, in ${languagesOf(fields).length + 1} languages` : ""}. It becomes a new ${dashboards ? "dashboard" : "layout"}, and changes none that you have.`,
+      files.length > 0 && `It needs these pictures, which don't come with the file: ${named(files)}.`,
+      noPlace.length > 0 && `No dashboard can have these, and they stay out: ${named(noPlace.map(calledOf))}.`,
       leftOut.length > 0 && `The file also has what can't be taken over: ${named(leftOut)}.`,
     ];
     const title = `Import “${body.SheetDef.Description || "a layout without a name"}”?`;
     if (!(await ask({ title, text: text.filter(Boolean).join(" "), yes: "Import" }))) return;
-    const saved = await save({ Body: body });
+    const saved = await store(body);
     if (!saved.ok) return refuse(faultText(saved.error));
     again("SheetDefs", "SheetFieldDefs");
     tell({ kind: "done", text: `${saved.data.SheetDef.Description} is imported.` });

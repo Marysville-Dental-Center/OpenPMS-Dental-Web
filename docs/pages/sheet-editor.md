@@ -321,6 +321,7 @@ What stands beside the pages of a patient is a layout too, of the kind `PatientD
 
 - **What can stand on one:** text, the patient's picture, the appointments, the insurance of the patient and of the family, the tooth chart and its legend, lines and frames. Each has the size that one gives it. The server's answer about a kind of sheet says nothing of these fields, so the page has this list itself (`dashboard.ts`).
 - **What it doesn't have:** pages, landscape, languages, a phone layout, the order of the Tab key, a lock date, growth, a preview. It is for the screen, and nothing is filled in.
+- **Import and Export** stand at the list of dashboards, in the same files as for sheets. What no dashboard can have is named before and stays out, and the patient's picture is of this practice's category for pictures of patients. The group that is chosen there may open the new one. A paper is refused there, and a dashboard at Sheets.
 - The words that make a user name and a password for the patient are refused, as looking at the dashboard would make them.
 
 ## Two people at one layout

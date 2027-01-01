@@ -3,6 +3,7 @@
 // and from one of the two apps to the other.
 import type { Operations, Schemas } from "../../../api/types";
 import { rootOf } from "../../../app/xml";
+import { mayStandOnDashboard } from "./editor/dashboard";
 
 type Def = Schemas["SheetDef"];
 type Field = Schemas["SheetFieldDef"];
@@ -198,6 +199,8 @@ export interface FromFile {
   body: Omit<Save, "Fields"> & { Fields: Omit<Field, "SheetFieldDefNum" | "SheetDefNum">[] };
   /** What stands in the file and can't be kept, by its names. */
   leftOut: readonly string[];
+  /** Fields that no dashboard can have. */
+  noPlace: readonly Omit<Field, "SheetFieldDefNum" | "SheetDefNum">[];
 }
 class Wrong extends Error {}
 
@@ -242,8 +245,15 @@ function rowOf(
 }
 
 const black = -16777216;
-/** `isCategory`: whether a number is an image category here. In another practice the same number is something else, or nothing. */
-export function fromFile(text: string, isCategory: (number: number) => boolean): FromFile | { wrong: string } {
+/**
+ * `isCategory`: whether a number is an image category here. In another practice the same number is something else, or nothing. `dashboard`: it is to be one,
+ * and no paper; with the category that has the practice's pictures of patients, as the picture on it is one of these.
+ */
+export function fromFile(
+  text: string,
+  isCategory: (number: number) => boolean,
+  dashboard?: { pictures: number },
+): FromFile | { wrong: string } {
   const root = rootOf(text);
   if (root?.localName !== "SheetDef") return { wrong: notOurs };
   const leftOut = new Set<string>();
@@ -251,13 +261,15 @@ export function fromFile(text: string, isCategory: (number: number) => boolean):
     const row = rowOf(root, ofLayout, leftOut) as Def;
     const { SheetDefNum: _, DateTCreated, RevID, AutoCheckSaveImageDocCategory: category, ...def } = row;
     if (!def.SheetType) return { wrong: notOurs };
-    if (def.SheetType === "PatientDashboard" || def.SheetType === "PatientDashboardWidget")
-      return { wrong: "It is a dashboard, and no layout of a sheet. Dashboard Setup of the Windows app imports it." };
+    const isOnScreen = def.SheetType === "PatientDashboard" || def.SheetType === "PatientDashboardWidget";
+    if (isOnScreen && !dashboard)
+      return { wrong: "It is a dashboard, and no layout of a sheet. Import it at Patient Dashboards." };
+    if (!isOnScreen && dashboard) return { wrong: "It is a layout of a sheet, and no dashboard. Import it at Sheets." };
     const list = [...root.children].find(({ localName }) => localName === "SheetFieldDefs");
     const fields = [...(list?.children ?? [])].filter(({ localName }) => localName === "SheetFieldDef");
     if (fields.length > mostFields) return { wrong: `It has more than ${mostFields} fields.` };
     if (category && !isCategory(category)) leftOut.add("AutoCheckSaveImageDocCategory");
-    const Fields = fields.map((one) => {
+    const read = fields.map((one) => {
       const {
         SheetFieldDefNum: __,
         SheetDefNum: ___,
@@ -272,8 +284,12 @@ export function fromFile(text: string, isCategory: (number: number) => boolean):
         FieldValue: FieldValue.replace(/\r?\n/g, "\r\n"),
         // Files from before there was a color have none, and mean black.
         ItemColor: ItemColor || black,
+        ...(dashboard && field.FieldType === "PatImage" && { FieldName: String(dashboard.pictures) }),
       };
     });
+    const [Fields, noPlace] = dashboard
+      ? [read.filter(mayStandOnDashboard), read.filter((one) => !mayStandOnDashboard(one))]
+      : [read, []];
     return {
       body: {
         SheetDef: { ...def, ...(category && isCategory(category) && { AutoCheckSaveImageDocCategory: category }) },
@@ -283,6 +299,7 @@ export function fromFile(text: string, isCategory: (number: number) => boolean):
         ...((!DateTCreated || Number(DateTCreated.slice(0, 4)) < 1880) && { IsCopyWithoutDate: true }),
       },
       leftOut: [...leftOut],
+      noPlace,
     };
   } catch (error) {
     if (error instanceof Wrong) return { wrong: error.message };
