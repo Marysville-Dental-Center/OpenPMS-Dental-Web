@@ -164,11 +164,11 @@ places and not at others, and the web app does the same:
 | In Select Patient, the search at the top, a field or a list in which one picks a patient | Yes. Who can't be opened stands there, and choosing them says why, in the words of the Windows app |
 | By an address: a link, a bookmark, a reload, a new tab | Yes, before anything of them shows, and before they are the selected patient. The same words stand in place of the page |
 | From a task, to its patient or its appointment | Yes |
-| By a claim or an image that the window was opened with | Yes, as soon as the record says whose it is, and before it shows |
+| By another record that the window was opened with: a claim, a payment, an image, a form, an appointment, a lab case, a procedure, a plan to sign, a transmission | Yes, as soon as the record says whose it is, and before it shows |
 | From a row that stands there already: a visit in the book, a recall, a report; a member of the family, the super family, a clone | No: whoever sees the row goes on with it |
 
 If nobody can say it, the page stays closed, with **Retry**. In the code a page does nothing for it: `select(PatNum)` of `usePatient` is for a row that one sees, `<ShownPatientLink>` is the link
-for it, any other address is asked about by the frame (`app/mayOpen.tsx`), and `useMayOpen()` is for what leads to a patient by itself.
+for it, any other address is asked about by the frame (`app/mayOpen.tsx`), for a record as soon as its page names the patient (`useWhose`), and `useMayOpen()` is for what leads to a patient by itself.
 
 ## Several windows and monitors
 
