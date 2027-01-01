@@ -133,6 +133,20 @@
   pointer-events: none;
 }
 
+/* It has filters, so its grays aren't those that were taken */
+.adjusted {
+  position: absolute;
+  right: 0.25rem;
+  bottom: 0.25rem;
+  padding: 0 0.375rem;
+  border-radius: 0.5rem;
+  background: var(--picture-ground);
+  color: var(--picture-text);
+  font-size: var(--text-small);
+  font-weight: var(--bold);
+  line-height: 1.25rem;
+}
+
 .fill {
   position: absolute;
   inset: 0;

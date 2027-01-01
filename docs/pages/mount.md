@@ -152,12 +152,12 @@ the page shows the names of the fields as they are stored.
 | Mount Information > Edit Layout; Edit Mount Layout; Edit Mount Item | **Edit Layout** in the mount's menu: the sheet itself, with a panel for the chosen slot. One **Save** for all |
 | Reorder All | The same: one clicks the slots in their order |
 | Double click on a text | The same, in the layout |
-| "Adjusted" on an image with filters | The same word in the slot, with the filters. Not built |
+| "Adjusted" on an image with filters | The same word in the slot; on the screen only, as there |
 | Right click on a slot | The same menu, also at **...** and with the menu key |
 
 ## Not done, not tried
 
-- Not here: Retake X-ray, Edit Layout, "Adjusted", zoom of the mount but for Fit 1.
+- Not here: Retake X-ray, Edit Layout, zoom of the mount but for Fit 1.
 - Drawings and findings on a mount don't show; a line above it says so, with their number.
 - Shown in Chromium with made-up pictures, looked at, and checked with axe; dragged there with a mouse and with a made-up finger. Not beside the Windows app on the same mount, not on a tablet, not in another browser.
 - Text: the letters of another font break their lines elsewhere.

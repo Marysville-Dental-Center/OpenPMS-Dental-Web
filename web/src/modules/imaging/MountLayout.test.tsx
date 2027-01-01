@@ -182,4 +182,6 @@ test("new filters are a new picture, although the image itself is unchanged", as
   const Documents = madeUpMount.Documents.map((one) => ({ ...one, Adjustments: { Gamma: 1.3 } }));
   rerender(<Page mount={{ ...madeUpMount, Documents }} />);
   expect(pictureIn(/Slot 1/)).toBeNull();
+  // Whoever reads it is told that it has filters.
+  expect(screen.getByRole("option", { name: /Slot 1.*, adjusted/ }).textContent).toContain("Adjusted");
 });

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { type ReactNode, useId, useRef } from "react";
 import { CropMarks, cropTool, Pill, type Turning, ZoomPill } from "./Controls";
+import { type Filters, filterWords, NO_FILTERS } from "./filters";
 import { lieWords, type Orientation, type Size } from "./geometry";
 import styles from "./ImageViewer.module.css";
 import { type PictureActs, useStage } from "./useStage";
@@ -19,6 +20,7 @@ export function ZoomView({
   whyNoMeasure,
   onRightDrag,
   acts,
+  filters = NO_FILTERS,
   children,
 }: {
   size: Size;
@@ -32,6 +34,8 @@ export function ZoomView({
   /** Somebody dragged with the right button, which changes brightness and contrast of an X-ray. Here it does nothing by itself. */
   onRightDrag?: (() => void) | undefined;
   acts?: PictureActs | undefined;
+  /** What the picture has in it already. Said below it, as of an X-ray. */
+  filters?: Filters | undefined;
   children: ReactNode;
 }) {
   const ids = useId();
@@ -93,7 +97,9 @@ export function ZoomView({
       </div>
       <div className={styles.foot}>
         <p id={`${ids}facts`} className={styles.facts}>
-          {[`${size.width} × ${size.height}`, `zoom ${stage.percent}%`, ...lieWords(lie)].join(" · ")}
+          {[`${size.width} × ${size.height}`, `zoom ${stage.percent}%`, ...filterWords(filters), ...lieWords(lie)].join(
+            " · ",
+          )}
         </p>
         <ZoomPill zoom={stage} />
       </div>

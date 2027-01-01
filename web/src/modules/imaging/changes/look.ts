@@ -49,6 +49,10 @@ export const drawnFilters = ({ Gamma, Sharpen, Smooth, IsAutoContrast, IsInverte
   isInverted: IsInverted,
 });
 
+/** More than brightness and contrast: then it doesn't show the grays as they were taken. After ControlImageDisplay.cs, IsAdjustNeutral. */
+export const hasFilters = (stored: Partial<Filters> | null | undefined): boolean =>
+  !areSameFilters(filtersOf(stored ?? {}), NO_FILTERS);
+
 const isSameWindow = (one: GrayWindow, other: GrayWindow) => one.min === other.min && one.max === other.max;
 function areSameFilters(one: Filters, other: Filters): boolean {
   return (

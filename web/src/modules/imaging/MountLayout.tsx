@@ -6,6 +6,7 @@ import { onPicture } from "../../ui/image-viewer/onPicture";
 import { ARROWS } from "../../ui/image-viewer/onScreen";
 import { Failed } from "../../ui/States";
 import { type MountAnswer, type MountedDocument, wordsOf } from "./answers";
+import { hasFilters } from "./changes/look";
 import { type Place, partsOf, placeBeyond, placeInSlot, type Size } from "./layout";
 import styles from "./MountLayout.module.css";
 import { menuPlace } from "./menuPlace";
@@ -316,6 +317,9 @@ function Places({
     if (isBeside && at >= 0) list.current?.children[at]?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [isBeside, at]);
 
+  const isAdjusted = ({ document }: Place) =>
+    hasFilters(mount.Documents.find(({ Document }) => document && Document.DocNum === document.DocNum)?.Adjustments);
+
   return (
     <div
       ref={list}
@@ -355,7 +359,10 @@ function Places({
             onDoubleClick={() => open(place)}
             onContextMenu={(event) => openMenu(place, event)}
           >
-            <span className="only-read">{nameOf(place, isBeside, isOurs(place), teethWords)}</span>
+            <span className="only-read">
+              {nameOf(place, isBeside, isOurs(place), teethWords)}
+              {isOurs(place) && isAdjusted(place) && ", adjusted"}
+            </span>
             <span className={styles.frame} style={isBeside ? { background: back } : undefined}>
               {!document ? (
                 <BigNumber size={size} order={slot.ItemOrder ?? 0} />
@@ -379,6 +386,12 @@ function Places({
               {document && !isBeside && (
                 <span className={styles.order} aria-hidden="true">
                   {slot.ItemOrder}
+                </span>
+              )}
+              {/* ControlImageDisplay.cs, DrawAdjustedTags. On the screen only, not on paper or in a file */}
+              {!isBeside && isOurs(place) && isAdjusted(place) && (
+                <span className={styles.adjusted} aria-hidden="true">
+                  Adjusted
                 </span>
               )}
             </span>

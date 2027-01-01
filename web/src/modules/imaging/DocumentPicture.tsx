@@ -145,6 +145,7 @@ function Color({ picture, ...props }: Shown & { picture: MountPicture }) {
         whyNoMeasure="Measure is for gray images. This picture is in color."
         onRightDrag={() => tell({ kind: "info", text: why ?? noDrag })}
         acts={acts}
+        filters={drawnFilters(enhancing.look.filters)}
       >
         <Taken picture={picture} />
       </ZoomView>

@@ -461,7 +461,7 @@ test("a picture in color has no gray tools and says why; a change of its look le
   letGo("Gamma");
   await waitFor(() => expect(pictures.filter((one) => one.startsWith("912003"))).toHaveLength(2));
   expect(pictures.at(-1)).toMatch(/^912003 by itself "s.+"$/);
-  expect(zoom()).toBe(before);
+  expect(zoom()).toBe(`${before} · gamma 2.00`);
   expect(screen.getByRole("application", { name: /^Smile, front/ })).toBe(stage);
 });
 
