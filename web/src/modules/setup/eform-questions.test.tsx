@@ -169,6 +169,19 @@ test("an allergy is chosen from the practice's list, and isn't saved without one
   expect(of(await saved(page), 8805)).toEqual({ EFormFieldDefNum: 8805, DbLink: `allergy:${name}` });
 });
 
+test("two boxes to sign in: the page asks whose they are, and a choice at the box says it", async () => {
+  const page = await open();
+  await pick(/“Signature”/);
+  await press("Copy");
+  await press("Paste");
+  await press(/^Two or more signature boxes, and none is the practice's/);
+  await choose("Signed by", "The practice: dentist");
+  expect(screen.queryByText(/^Two or more signature boxes/)).toBeNull();
+  expect(screen.getByLabelText<HTMLInputElement>("Reportable Name").value).toBe("form_dentist_signature");
+  const fields = await saved(page);
+  expect(fields.filter(({ ReportableName }) => ReportableName === "form_dentist_signature")).toHaveLength(1);
+});
+
 test("who may only look sees what a question is, and changes nothing", async () => {
   await open([]);
   await pick(/“How did you hear of us\?”$/);

@@ -9,7 +9,7 @@ import { Card } from "../../../../ui/Card";
 import { useChoose } from "../../../../ui/Dialog";
 import { CheckField, ChoiceField, NoteField, TextField } from "../../../../ui/Field";
 import { PickField } from "../../../../ui/PickField";
-import { hangingOn, signerUse, type useWords } from "./conditions";
+import { hangingOn, type OfPractice, practiceSigner, signerUse, type useWords } from "./conditions";
 import type { FieldDef, Item } from "./draft";
 import styles from "./Editor.module.css";
 import { type Kinds, kindFor, type Link, linkOf } from "./kinds";
@@ -27,6 +27,7 @@ import {
   withLink,
   withReportableName,
   withRows,
+  withSigner,
   withUse,
   withWords,
 } from "./question";
@@ -112,10 +113,29 @@ export function QuestionCard({ work, item, kinds, readOnly }: Props) {
           />
         )}
       </div>
-      {!isSignature && (
+      {isSignature && (
+        <ChoiceField
+          label="Signed by"
+          hint="Where patients fill forms in their own app"
+          value={practiceSigner(field) ?? ""}
+          choices={[
+            { value: "", text: "The patient, or who signs for them" },
+            { value: "dentist", text: "The practice: dentist" },
+            { value: "witness", text: "The practice: witness" },
+            { value: "staff", text: "The practice: staff" },
+          ]}
+          readOnly={readOnly}
+          onChange={(next) => put((was) => withSigner(was, next === "" ? null : (next as OfPractice)))}
+        />
+      )}
+      {(!isSignature || field.ReportableName) && (
         <TextField
           label="Reportable Name"
-          hint="For reports about answers that belong nowhere in the chart"
+          hint={
+            isSignature
+              ? "By its end the app knows who signs"
+              : "For reports about answers that belong nowhere in the chart"
+          }
           maxLength={255}
           value={field.ReportableName ?? ""}
           readOnly={readOnly}

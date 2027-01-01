@@ -18,6 +18,7 @@ import {
   withPulled,
   withReportableName,
   withRows,
+  withSigner,
   withUse,
   withWords,
 } from "./question";
@@ -149,6 +150,22 @@ test("used as the signer's name, and the name for reports, are one and the same"
   expect(withUse(signs, null).ReportableName).toBe("");
   expect(withReportableName(box, " signerrelationship ").ReportableName).toBe("SignerRelationship");
   expect(withReportableName(box, "Signer").ReportableName).toBe("Signer");
+});
+
+test("who signs in a box stands at the end of its name for reports", () => {
+  const box: FieldDef = { FieldType: "SigBox", ValueLabel: "Dentist", Translations: [] };
+  const two = (first: FieldDef) => marksOf([{ key: "a", field: first }, item("b", { FieldType: "SigBox" })]);
+  expect(two(box).map(({ key }) => key)).toEqual(["a"]);
+  expect(two(box)[0]?.text).toMatch(/^Two or more signature boxes, and none is the practice's/);
+  const dentist = withSigner(box, "dentist");
+  expect(dentist.ReportableName).toBe("form_dentist_signature");
+  expect(two(dentist)).toEqual([]);
+  expect(marksOf([{ key: "a", field: box }])).toEqual([]);
+  // The beginning of a name is the practice's own.
+  const named = { ...box, ReportableName: "Consent_Witness_Signature" };
+  expect(withSigner(named, "staff").ReportableName).toBe("Consent_staff_signature");
+  expect(withSigner(named, null).ReportableName).toBe("");
+  expect(withSigner({ ...box, ReportableName: "mine" }, null).ReportableName).toBe("mine");
 });
 
 test("a row has one kind of width, and a field is as wide as it is pulled", () => {

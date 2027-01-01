@@ -88,6 +88,13 @@ const isTwin = ({ field: one }: Item, { field: other }: Item): boolean =>
   (one.ConditionalParent ?? "") === (other.ConditionalParent ?? "") &&
   (one.ConditionalValue ?? "") === (other.ConditionalValue ?? "");
 
+/** Who of the practice signs in a box, by the end of its name for reports: that is how the patients' own app tells its boxes apart. */
+export type OfPractice = "dentist" | "witness" | "staff";
+export const practiceSigner = ({ FieldType, ReportableName = "" }: Item["field"]): OfPractice | null =>
+  FieldType === "SigBox"
+    ? ((/_(dentist|witness|staff)_signature$/.exec(ReportableName.trim().toLowerCase())?.[1] as OfPractice) ?? null)
+    : null;
+
 /** Everything that can't be meant so, each at its field. One can save all the same. */
 export function marksOf(items: readonly Item[]): readonly Mark[] {
   const marks: Mark[] = [];
@@ -115,6 +122,11 @@ export function marksOf(items: readonly Item[]): readonly Mark[] {
   };
 
   const signatures = items.filter(({ field }) => field.FieldType === "SigBox");
+  if (signatures.length > 1 && !signatures.some(({ field }) => practiceSigner(field)) && signatures[0])
+    say(
+      signatures[0],
+      "Two or more signature boxes, and none is the practice's: the patient will be asked to sign all of them. Choose at a box who signs in it.",
+    );
   const uses = new Map<Use, Item>();
   for (const item of items) {
     const { field } = item;

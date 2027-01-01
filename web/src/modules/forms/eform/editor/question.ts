@@ -3,7 +3,7 @@
 // …SigBoxEdit). A condition names its parent by the label, and the answer by its words: so what hangs on a field goes along when these change.
 import type { Schemas } from "../../../../api/types";
 import { mayLead, minor } from "../rules";
-import { choicesOf, hangingOn, signerUse } from "./conditions";
+import { choicesOf, hangingOn, type OfPractice, practiceSigner, signerUse } from "./conditions";
 import type { FieldDef, Item } from "./draft";
 import type { FieldKind, Link } from "./kinds";
 import { labelOf, sheetsOf } from "./order";
@@ -186,6 +186,15 @@ export const withReportableName = (field: FieldDef, ReportableName: string): Fie
   ...field,
   ReportableName: signerUse({ key: "", field: { ...field, ReportableName } }) ?? ReportableName,
 });
+
+/** The patient, or somebody of the practice. What stands before the end of the name stays; any other name is nobody's business here. */
+export function withSigner(field: FieldDef, who: OfPractice | null): FieldDef {
+  const name = (field.ReportableName ?? "").trim();
+  const now = practiceSigner(field);
+  if (who === null) return now ? { ...field, ReportableName: "" } : field;
+  const begins = now ? name.slice(0, -`_${now}_signature`.length) : "form";
+  return { ...field, ReportableName: `${begins}_${who}_signature` };
+}
 
 // ---- Its place -------------------------------------------------------------------------------------------------------------------------
 
