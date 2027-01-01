@@ -14,6 +14,7 @@ import { practicePage } from "./practice/page";
 import { type Infos, saidWith } from "./preferences/infos";
 import { addressOfPage, pages, securityPage } from "./preferences/pages";
 import { reminderPages } from "./reminders/pages";
+import { formsPages } from "./sheets/pages";
 
 export type Part = "Setup" | "Lists" | "Tools";
 export const parts: readonly Part[] = ["Setup", "Lists", "Tools"];
@@ -117,8 +118,15 @@ const beside: Readonly<Record<string, readonly Entry[]>> = {
       isBuilt: true,
     },
   ],
-  // In the Windows app it opens from the menu of the dashboards.
+  // In the Windows app they open from the menus of the patient's forms and of the dashboards.
   "Forms and Notes": [
+    {
+      name: "Patient Form Options",
+      area: "Forms and Notes",
+      address: "/setup/forms?view=options",
+      elsewhere: null,
+      isBuilt: true,
+    },
     {
       name: "Patient Dashboards",
       area: "Forms and Notes",
@@ -245,6 +253,7 @@ const settings: readonly Found[] = [
   })),
   ...chartPages.map(({ page, address }) => ({ page, where: `Setup > Chart > ${page.name}`, address })),
   ...accountPages.map(({ page, address }) => ({ page, where: `Setup > Account > ${page.name}`, address })),
+  ...formsPages.map(({ page, address }) => ({ page, where: `Setup > Forms and Notes > ${page.name}`, address })),
   { page: ehrPage, where: "Setup > Chart > EHR > EHR Settings", address: "/setup/ehr?view=settings" },
   ...managePages.map((one) => (one.page === featuresPage ? { ...one, right: "ShowFeatures" as const } : one)),
 ].flatMap(({ page, where, address, ...own }) =>

@@ -36,6 +36,18 @@ const made = {
   ],
 } as unknown as Whole;
 
+test("whether consents stand among a patient's forms", async () => {
+  const { last } = openAt("/setup/forms?view=options");
+  await screen.findByRole("heading", { level: 2, name: "Patient Form Options" });
+  fireEvent.click(screen.getByRole("switch", { name: /^Patient Forms window show consent forms/ }));
+  await expectNoAxeFaults();
+  fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+  await screen.findByText("The preferences are saved.");
+  expect(last("POST /api/v1/preferences/Save")?.body?.Items).toMatchObject([
+    { PrefName: "PatientFormsShowConsent", ValueString: "1" },
+  ]);
+});
+
 test("a copy has every field, also of a kind that nobody knows, and stays an old one", () => {
   const copy = copyOf(made);
   expect(copy).toEqual({

@@ -267,6 +267,12 @@ function OfPatient({ PatNum }: { PatNum: number }) {
                   onSelect: () => go("/setup/forms"),
                 },
                 {
+                  text: "Setup of options",
+                  why: later("forms-setup"),
+                  ...rights.missing("Setup"),
+                  onSelect: () => go("/setup/forms?view=options"),
+                },
+                {
                   text: "Setup of image categories",
                   why: later("definitions"),
                   ...rights.missing("DefEdit"),

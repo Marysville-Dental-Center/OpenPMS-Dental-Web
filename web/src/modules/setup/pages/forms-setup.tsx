@@ -4,9 +4,11 @@ import { useAddress } from "../../../app/address";
 import { later } from "../../../app/later";
 import { Card } from "../../../ui/Card";
 import { EForms } from "../eforms/FormList";
+import { SettingsPage } from "../preferences/SettingsPage";
 import { SetupFrame } from "../SetupFrame";
 import { Dashboards } from "../sheets/Dashboards";
 import { Layouts } from "../sheets/Layouts";
+import { patientFormsPage } from "../sheets/pages";
 
 const others: Readonly<Record<string, string>> = {
   letters: "Letters",
@@ -27,6 +29,8 @@ export default function FormsSetupPage() {
         <EForms />
       ) : view === "dashboards" ? (
         <Dashboards />
+      ) : view === "options" ? (
+        <SettingsPage page={patientFormsPage} where="Setup > Forms and Notes" />
       ) : (
         <Layouts />
       )}

@@ -27,10 +27,11 @@ test.each(finds)("$where", ({ where, address, files, words }) => {
     known.has(label) ||
     label.toLowerCase() === page ||
     /^(Add|More for|Show Hidden|Show those|Show revoked)\b/.test(label);
-  // A new field belongs into the list, or among the plain words.
-  expect(sources.flatMap(labelsOf).filter((label) => !isNamed(label))).toEqual([]);
-  // One that is gone from the page is gone from the list.
-  expect(words.filter((word) => !sources.some((source) => source.includes(word)))).toEqual([]);
+  const unknown = sources.flatMap(labelsOf).filter((label) => !isNamed(label));
+  const list = `web/src/modules/setup/finds.data.ts, under "${where}"`;
+  expect(unknown, `New fields: add them to ${list}, or to "plain" at its end if they say nothing alone`).toEqual([]);
+  const old = words.filter((word) => !sources.some((source) => source.includes(word)));
+  expect(old, `No longer on the page: take them out of ${list}`).toEqual([]);
   const entries = parts.flatMap(groupsOf).flatMap((group) => group.entries);
   const places = [...allPlaces()];
   expect(entryAt(entries, address) ?? places.find((place) => place.address === address)).toBeDefined();

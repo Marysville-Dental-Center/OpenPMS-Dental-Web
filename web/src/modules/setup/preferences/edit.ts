@@ -7,6 +7,7 @@ import { insurancePages } from "../insurance/pages";
 import { managePages } from "../manage/pages";
 import { practicePage } from "../practice/page";
 import { reminderPages } from "../reminders/pages";
+import { formsPages } from "../sheets/pages";
 import type { Infos } from "./infos";
 import { noLanguage, pages, securityPage } from "./pages";
 import { faultOf, type Group, isOn, isSame, marksIn, minutesOf, type Page, type Row, type See, words } from "./rows";
@@ -28,7 +29,9 @@ const byName = new Map(
       ...pages,
       securityPage,
       practicePage,
-      ...[...reminderPages, ...accountPages, ...insurancePages, ...chartPages, ...managePages].map(({ page }) => page),
+      ...[...reminderPages, ...accountPages, ...insurancePages, ...chartPages, ...managePages, ...formsPages].map(
+        ({ page }) => page,
+      ),
     ].flatMap(rowsOfPage),
     ...hidden,
   ].map((row) => [row.name, row]),

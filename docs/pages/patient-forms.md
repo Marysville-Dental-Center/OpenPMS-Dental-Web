@@ -87,9 +87,14 @@ Layouts, their fields, eForms and the image categories come with the practice's 
 
 **With keys:** in the list up and down, Enter opens, and the menu key opens the row's menu.
 
+## Setup
+
+Whether a patient's consents stand here too is set in Setup > Forms and Notes > Patient Form Options, `/setup/forms?view=options` (`web/src/modules/setup/sheets/pages.ts`), after
+`FrmSheetSetup`. Needs `Setup`. Here it is under `...`, beside the ways to the layouts and to the image categories.
+
 ## Left out
 
 | | Why |
 |---|---|
 | Checking an address with the post on import | In Edit Patient |
-| Kiosk, Setup | With their own pages |
+| Kiosk | With its own page |
