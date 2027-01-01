@@ -166,8 +166,20 @@ As a panel, narrow; as a page, the same sections in two columns.
 | Break, then Missed or Cancelled, then where to | **Break** opens one dialog with both choices and the fee. The eight entries of the old menu stay in the right-click menu |
 | Audit Trail, To Task List, labels, cards | `…` |
 
-**Saving.** Status, arrived, seated, dismissed and ASAP are saved at once. Everything else waits for **Save**, which shows that something is open. Questions come one at a time
-from the API; answers already given are sent again with them.
+**Saving.** In the panel the status is saved at once. On the page everything waits for **Save**, as in the old window, and the head says that something is open. Questions come one at a
+time from the API; answers already given are sent again with them.
+
+**Built** so, and differently here:
+
+- The panel beside the book is for looking and for the status; **Open** leads to the page, where all of it is changed. A new appointment opens at a right click or a double click on a free
+  time, with all its fields beside the book; without a time it goes on the pinboard. Nothing is stored before its **Save**.
+- **Complete**, **Break** and the other acts are done with the stored appointment, so they wait until what was typed is saved. The page's own status only leads back: from complete or broken to
+  scheduled.
+- With `AppointmentTypeShowPrompt` the keyboard begins at the type, in place of a window before the window.
+- Procedures are added where the server lists `NewProcedureDefaults`; before that the line says so.
+
+**Not yet:** the Scheduling tab of a planned appointment, the note about predeterminations, the payer's history, Visit Summary and Record Visit, students' requirements, syndromic observations,
+picking a lab case that is there, and plans picked for a completed appointment.
 
 ## Used daily, and hardly
 

@@ -15,10 +15,12 @@ autoProcessEra
 breakAppointment
 cancelClearinghouseMailing
 cancelFeeToolRun
+cancelNewAppointment
 cancelNewClaim
 cancelNewPatient
 cancelNewProcedure
 cancelReportRun
+cancelUnsavedAppointment
 cancelWorkflowRun
 changeAppointmentProvider
 changeInsPlansFeeSched
@@ -249,6 +251,7 @@ getMountDefWhole
 getMountThumbnail
 getMountView
 getMyTasks
+getNewAppointmentEdit
 getNewDepositEdit
 getNewRxPatEdit
 getNextChartNumber
@@ -525,6 +528,7 @@ sendStatements
 sendTransworldPlacements
 setAllInsPlans
 setAllInsSubsAssignBen
+setAppointmentField
 setAppointmentsPriority
 setChartViewOrder
 setClaimPaymentRowOrder

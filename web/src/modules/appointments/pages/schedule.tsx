@@ -5,13 +5,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useAddress } from "../../../app/address";
 import { useApi } from "../../../app/data";
 import { later } from "../../../app/later";
-import { isPrefOn, useLists } from "../../../app/lists";
+import { isPrefOn, prefOf, useLists } from "../../../app/lists";
 import { NotRead } from "../../../app/NotRead";
 import { useSidePanel } from "../../../app/panel";
 import { useOpenPanel } from "../../../app/panels";
-import { usePatient } from "../../../app/patient";
+import { nameOf, usePatient, usePatients } from "../../../app/patient";
 import { usePins } from "../../../app/pins";
 import { useRights } from "../../../app/rights";
+import { SelectPatient } from "../../../app/SelectPatient";
 import { narrow, useMedia } from "../../../app/useMedia";
 import { Button, blockedText } from "../../../ui/Button";
 import { type Day, longDate, timeText, useToday } from "../../../ui/dates";
@@ -40,8 +41,9 @@ import { Book, stepOf, useInView } from "../book/Book";
 import { DateBar, type Shape } from "../book/DateBar";
 import { DayList } from "../book/DayList";
 import { nameIn } from "../book/facts";
+import { blockoutsIn, hoursIn } from "../book/hours";
 import { useMoves, useShownAppointment } from "../book/selected";
-import { type Kind, useHold } from "../book/useHold";
+import { dayOf, type Kind, useHold } from "../book/useHold";
 import { type View, viewFor, viewsOf } from "../book/view";
 import { daysShown, weekOf } from "../book/week";
 import { type Opening, useTakes } from "../find/finding";
@@ -260,7 +262,7 @@ function Days({
       new Map([...pinned.patients, ...(period.Patients ?? nothing)].map((one): [number, Patient] => [one.PatNum, one])),
     [period.Patients, pinned.patients],
   );
-  const { select } = usePatient();
+  const { PatNum, select } = usePatient();
   const selected = useShownAppointment();
   const statusesOf = useStatusMenu(patients);
   const step = stepOf(lists);
@@ -337,6 +339,38 @@ function Days({
   };
   const [menu, setMenu] = useState<{ appointment: Appointment; at: Point } | null>(null);
   const [spot, setSpot] = useState<{ spot: Spot; at: Point } | null>(null);
+  const creating = missing("AppointmentCreate");
+  const opNameOf = (one: Spot) => view.operatories.find((each) => each.OperatoryNum === one.operatory)?.OpName ?? "";
+  /** An appointment begins on a line of the book. */
+  const atStep = (one: Spot): Spot => ({ ...one, minutes: Math.floor(one.minutes / step) * step });
+  /** So many minutes until something else begins in this operatory, or nobody works there any more. */
+  const freeAt = (one: Spot): number => {
+    const { minutes } = atStep(one);
+    const starts = appointments
+      .filter((each) => each.Op === one.operatory && dayOf(each) === one.day && minutesOf(each.AptDateTime) > minutes)
+      .map((each) => minutesOf(each.AptDateTime));
+    const unassigned = Number(prefOf(lists.Prefs, "ScheduleProvUnassigned"));
+    const operatory = view.operatories.find((each) => each.OperatoryNum === one.operatory);
+    const here = blocks.filter((each) => each.SchedDate === one.day);
+    // As long as somebody works there, and not into a blockout.
+    const ends = (operatory ? hoursIn(operatory, here, unassigned) : [])
+      .filter((each) => minutesOf(each.StartTime) <= minutes && minutesOf(each.StopTime) > minutes)
+      .map((each) => minutesOf(each.StopTime));
+    const blocked = (operatory ? blockoutsIn(operatory, here) : [])
+      .map((each) => minutesOf(each.StartTime))
+      .filter((each) => each > minutes);
+    return Math.min(...starts, ...blocked, Math.max(...ends, 0) || 24 * 60) - minutes;
+  };
+  const named = usePatients(PatNum === null ? nothing : [PatNum]).rows?.[0];
+  const patientName = named ? nameOf(named) : "";
+  const makeNew = (one: Spot, isNote = false) => {
+    const start = (number: number) =>
+      void openPanel("appointment", { PatNum: number, at: atStep(one), ...(isNote && { isNote: true }) });
+    // Nobody is selected yet: then that comes first.
+    if (PatNum === null)
+      void openAny(<SelectPatient onSelect={(number) => void select(number).then(() => start(number))} />);
+    else start(PatNum);
+  };
   useInView(selected);
   useMoves((AptNum) => {
     const one = appointments.find((other) => other.AptNum === AptNum);
@@ -395,6 +429,7 @@ function Days({
           onMenu={(appointment, at) => setMenu({ appointment, at })}
           onSpot={(spot, at) => setSpot({ spot, at })}
           onBlockout={(ScheduleNum) => blockouts.edit({ ScheduleNum })}
+          onNew={(spot) => !creating.needs && !creating.why && makeNew(spot)}
         />
       )}
       {menu && inMenu && (
@@ -407,8 +442,25 @@ function Days({
       )}
       {spot && days.includes(spot.spot.day) && (
         <Menu
-          label={`${timeText(spot.spot.minutes)}, ${view.operatories.find((one) => one.OperatoryNum === spot.spot.operatory)?.OpName ?? ""}`}
-          entries={blockouts.menuAt(spot.spot)}
+          label={`${timeText(spot.spot.minutes)}, ${opNameOf(spot.spot)}`}
+          entries={[
+            {
+              text: "New Appointment",
+              note: [patientName, `${timeText(atStep(spot.spot).minutes)}, ${opNameOf(spot.spot)}`]
+                .filter(Boolean)
+                .join(", "),
+              ...creating,
+              onSelect: () => makeNew(spot.spot),
+            },
+            { text: "New Patient Note", ...creating, onSelect: () => makeNew(spot.spot, true) },
+            {
+              text: "Who could come?",
+              note: `From the ASAP list, up to ${freeAt(spot.spot)} minutes`,
+              onSelect: () => router.history.push(`/appointments/worklist?list=asap&fits=${freeAt(spot.spot)}`),
+            },
+            "line",
+            ...blockouts.menuAt(spot.spot),
+          ]}
           at={spot.at}
           onClose={() => setSpot(null)}
         />

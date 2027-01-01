@@ -12,6 +12,10 @@ import {
   toothLabel,
 } from "../ui/tooth-chart/teeth";
 
+/** The preference UseInternationalToothNumbers. */
+export const numberingOf = (pref: string): Numbering =>
+  (["universal", "fdi", "haderup", "palmer"] as const)[Number(pref)] ?? "universal";
+
 /** 51 to 82 and AS to TS: a tooth more than there should be, beside the one it is named after. */
 function besides(tooth: string): string | null {
   const letter = /^([A-T])S$/.exec(tooth)?.[1];

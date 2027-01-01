@@ -67,6 +67,8 @@ export interface BookProps {
   /** The menu of a time at which no appointment stands. */
   onSpot: (spot: Spot, at: Point) => void;
   onBlockout: (ScheduleNum: number) => void;
+  /** A double click on a free time. */
+  onNew: (spot: Spot) => void;
   /** A click on the head of a day in the week. */
   onDay?: (day: Day) => void;
 }
@@ -169,19 +171,22 @@ export function Book(props: BookProps) {
     event.preventDefault();
     if (next) scroller.current?.querySelector<HTMLElement>(`[data-appointment="${next.AptNum}"]`)?.focus();
   };
+  /** The time at which somebody points, where the book shows anything of it. */
+  const spotAt = (event: MouseEvent): Spot | null => {
+    const column = (event.target as Element).closest<HTMLElement>("[data-operatory]");
+    const box = column?.getBoundingClientRect();
+    const operatory = Number(column?.dataset.operatory);
+    if (!column || !box?.height || notShown.includes(operatory)) return null;
+    const minutes = Math.floor(((event.clientY - box.top) / box.height) * 24 * 60);
+    return { day: column.dataset.day ?? "", operatory, minutes: Math.min(Math.max(minutes, 0), 24 * 60 - 1) };
+  };
   const onContextMenu = (event: MouseEvent) => {
     const here = at(event.target);
     if (!here) {
-      const column = (event.target as Element).closest<HTMLElement>("[data-operatory]");
-      const box = column?.getBoundingClientRect();
-      const operatory = Number(column?.dataset.operatory);
-      if (!column || !box?.height || notShown.includes(operatory)) return;
+      const spot = spotAt(event);
+      if (!spot) return;
       event.preventDefault();
-      const minutes = Math.min(
-        Math.max(Math.floor(((event.clientY - box.top) / box.height) * 24 * 60), 0),
-        24 * 60 - 1,
-      );
-      onSpot({ day: column.dataset.day ?? "", operatory, minutes }, { x: event.clientX, y: event.clientY });
+      onSpot(spot, { x: event.clientX, y: event.clientY });
       return;
     }
     event.preventDefault();
@@ -245,6 +250,11 @@ export function Book(props: BookProps) {
         const blockout = (event.target as Element).closest<HTMLElement>("[data-blockout]")?.dataset.blockout;
         if (here) onOpen(here);
         else if (blockout) props.onBlockout(Number(blockout));
+      }}
+      onDoubleClick={(event) => {
+        const isFree = !at(event.target) && !(event.target as Element).closest("[data-blockout]");
+        const spot = isFree && spotAt(event);
+        if (spot) props.onNew(spot);
       }}
       onContextMenu={onContextMenu}
       onKeyDown={onKeyDown}

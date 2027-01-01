@@ -85,7 +85,11 @@ export class Practice {
         Version: "0",
       });
     if (path === "/auth/me") return say({ User, Permissions: this.has.map((PermType) => ({ PermType })) });
-    if (path === "/capabilities") return say({ TimeZone: "America/Los_Angeles" });
+    if (path === "/capabilities")
+      return say({
+        TimeZone: "America/Los_Angeles",
+        Parts: [{ Resources: [{ Path: "/procedurelogs", Features: ["NewProcedureDefaults"] }] }],
+      });
     if (path === "/referencedata")
       return say({
         Items: referenceData((query.get("Lists") ?? "").split(",")),

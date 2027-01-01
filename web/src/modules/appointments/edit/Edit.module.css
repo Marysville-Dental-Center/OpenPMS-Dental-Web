@@ -1,0 +1,202 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 var(--page-side) var(--space-4);
+}
+
+/* Save stays in view, however long the page is. */
+.page > header {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  background: var(--surface);
+}
+
+.room {
+  container-type: inline-size;
+}
+
+/* On a page the fields beside what is done, in a panel one below the other */
+.parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.parts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+  container-type: inline-size;
+}
+
+@container (min-width: 60rem) {
+  .parts {
+    grid-template-columns: minmax(0, 2fr) minmax(20rem, 1fr);
+  }
+}
+
+.quiet,
+.none {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.none {
+  padding: var(--space-3) var(--space-4);
+}
+
+.fault {
+  margin: 0;
+  padding: 0 var(--space-4);
+  color: var(--danger);
+  font-size: var(--text-small);
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+
+/* ---- Procedures ---- */
+
+.scroll {
+  overflow-x: auto;
+}
+
+.procedures {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.procedures th {
+  padding: var(--space-1) var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: normal;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.procedures td {
+  padding: 0 var(--space-2);
+  border-top: 1px solid var(--gridline);
+}
+
+.procedures tr > :first-child {
+  width: 1%;
+  padding-left: var(--space-4);
+}
+
+.procedures tr > :last-child {
+  width: 1%;
+  padding-right: var(--space-2);
+}
+
+.procedures input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0.5rem 0;
+  accent-color: var(--accent);
+}
+
+.procedures .right {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  border-top: 1px solid var(--gridline);
+}
+
+.sum {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.sum b {
+  color: var(--text);
+  font-size: var(--text-body);
+}
+
+/* ---- The time bar ---- */
+
+.time {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.time legend {
+  padding: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.time .fault {
+  padding: 0;
+}
+
+.length {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.length span:first-child {
+  flex: 1;
+}
+
+.cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.cells button {
+  flex: 1 0 1.5rem;
+  max-width: 3rem;
+  height: var(--control);
+  padding: 0;
+  border: 1px solid var(--stroke);
+  border-radius: 4px;
+  background: var(--surface-subtle);
+  cursor: pointer;
+}
+
+.cells button:disabled {
+  cursor: default;
+}
+
+/* ---- The practice's own fields ---- */
+
+.own {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.field {
+  display: flex;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.field > :first-child {
+  flex: 1;
+  min-width: 0;
+}

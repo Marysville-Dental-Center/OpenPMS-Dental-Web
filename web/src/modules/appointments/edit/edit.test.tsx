@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { Frame } from "../../../app/Frame";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { Practice, Stream, settle } from "../testing";
+
+giveSizes();
+
+let practice: Practice;
+const all = [
+  "AppointmentsModule",
+  "AppointmentCreate",
+  "AppointmentEdit",
+  "AppointmentResize",
+  "AppointmentMove",
+  "ApptConfirmStatusEdit",
+  "ProcDelete",
+  "ChartModule",
+  "FamilyModule",
+];
+beforeEach(() => {
+  practice = new Practice(all);
+  vi.stubGlobal("fetch", practice.fetch);
+  vi.stubGlobal("EventSource", Stream);
+  Element.prototype.scrollIntoView = () => {};
+});
+afterEach(() => {
+  cleanup();
+  practice.end();
+});
+/** The number of one of a day, so that each test has its own. */
+const oneOf = async (day: string, at = 0) => {
+  const answer = await practice.fetch(`/api/v1/appointments/Period?DateFrom=${day}&DateTo=${day}`, {
+    headers: new Headers(),
+  });
+  const { Appointments } = (await answer.json()) as {
+    Appointments: { AptNum: number; AptStatus: string; CodeNums: number[] }[];
+  };
+  return Appointments.filter((one) => one.AptStatus === "Scheduled" && one.CodeNums.length > 1)[at] as {
+    AptNum: number;
+  };
+};
+const openOne = async (day: string) => {
+  const { AptNum } = await oneOf(day);
+  history.replaceState(null, "", `/appointments/${AptNum}`);
+  render(<Frame />);
+  await screen.findByRole("heading", { name: "Procedures" });
+  return AptNum;
+};
+const main = () => screen.getByRole("main");
+const press = (name: string | RegExp, at: HTMLElement = main()) =>
+  fireEvent.click(within(at).getByRole("button", { name }));
+const boxes = () => within(screen.getByRole("table")).getAllByRole<HTMLInputElement>("checkbox");
+
+test("everything waits for Save, and only what was changed goes out with the version that was read", async () => {
+  const AptNum = await openOne("2027-07-01");
+  await expectNoAxeFaults();
+  const length = () => screen.getByText(/^Length \d+ minutes/).textContent;
+  const before = length();
+  fireEvent.click(boxes().find((one) => one.checked) as HTMLInputElement);
+  await waitFor(() => expect(length()).not.toBe(before));
+  fireEvent.change(screen.getByRole("textbox", { name: "Appointment note" }), { target: { value: "Shade A2" } });
+  expect(screen.getByText("Not saved yet")).toBeTruthy();
+  // What is done with the appointment is done with the stored one.
+  expect(within(main()).getByRole("button", { name: "Break" }).getAttribute("aria-disabled")).toBe("true");
+  expect(practice.saves("/SaveEdit")).toHaveLength(0);
+  press("Save");
+  await screen.findByText(/: saved$/);
+  const [saved] = practice.saves("/SaveEdit");
+  expect(Object.keys(saved?.body.Appointment).toSorted()).toEqual(["Note", "Pattern"]);
+  expect(saved?.body).toMatchObject({ AptNum, IsNew: false, Appointment: { Note: "Shade A2" } });
+  expect(saved?.body.ProcNums).toHaveLength(boxes().filter((one) => one.checked).length);
+  expect(saved?.headers.get("If-Match")).toBeTruthy();
+  await waitFor(() => expect(screen.queryByText("Not saved yet")).toBeNull());
+  await settle();
+});
+
+test("a colleague's change meanwhile is taken over, and one's own stays and can be saved", async () => {
+  const AptNum = await openOne("2027-07-02");
+  fireEvent.change(screen.getByRole("textbox", { name: "Appointment note" }), { target: { value: "Mine" } });
+  await practice.fetch(`/api/v1/appointments/${AptNum}/Confirm`, {
+    method: "POST",
+    headers: new Headers(),
+    body: JSON.stringify({ Confirmed: 506 }),
+  });
+  press("Save");
+  await screen.findByText(/^Someone else changed this just now/);
+  expect((screen.getByRole("textbox", { name: "Appointment note" }) as HTMLTextAreaElement).value).toBe("Mine");
+  press("Save");
+  await screen.findByText(/: saved$/);
+  await settle();
+});
+
+test("one that is added is planned at once and attached with the save", async () => {
+  await openOne("2027-07-06");
+  const count = boxes().length;
+  fireEvent.click(within(main()).getByRole("combobox", { name: "Add a procedure" }));
+  const typing = await waitFor(() => {
+    const field = document.querySelector<HTMLInputElement>("main [popover] input, [popover] input");
+    expect(field).not.toBeNull();
+    return field as HTMLInputElement;
+  });
+  fireEvent.change(typing, { target: { value: "crown" } });
+  fireEvent.click((await screen.findAllByRole("option"))[0] as HTMLElement);
+  await waitFor(() => expect(boxes()).toHaveLength(count + 1));
+  expect(practice.saves("/procedurelogs/Batch")[0]?.body).toMatchObject({
+    Source: "Appointment",
+    AptDate: "2027-07-06",
+    Entries: [{ ProcStatus: "TP" }],
+  });
+  press("Save");
+  await screen.findByText(/: saved$/);
+  const before = practice.saves("/SaveEdit")[0]?.body.ProcNums;
+  expect(before.some((number: number) => number > 7_000_000_000)).toBe(true);
+  await settle();
+});
+
+test("without the right everything can be read and nothing changed", async () => {
+  practice.has = ["AppointmentsModule", "FamilyModule"];
+  await openOne("2027-07-07");
+  expect(screen.getAllByText(/You need the permission "Appointment Edit"/).length).toBeGreaterThan(0);
+  expect(boxes().every((one) => one.disabled)).toBe(true);
+  expect(within(main()).getByRole("button", { name: "Save" }).getAttribute("aria-disabled")).toBe("true");
+});
+
+test("a new one at a time of the book: nothing is stored before Save, and giving up is noted", async () => {
+  history.replaceState(null, "", "/appointments/book?date=2027-07-08&patient=912");
+  render(<Frame />);
+  await screen.findByRole("region", { name: /^Appointments on / });
+  const column = document.querySelector('[data-operatory="5"]') as HTMLElement;
+  column.getBoundingClientRect = () => ({ top: 0, height: 1440, left: 0, width: 100 }) as DOMRect;
+  const begin = async (part: string) => {
+    fireEvent.contextMenu(column, { clientX: 20, clientY: 18 * 60 + 7 });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^New Appointment/ }));
+    return (await screen.findByRole("heading", { name: part })).closest("[data-panel]") as HTMLElement;
+  };
+  // Nobody is selected yet: that comes first.
+  await begin("Select Patient");
+  const visit = document.querySelector("[data-appointment]") as HTMLElement;
+  fireEvent.click(visit);
+  await screen.findByRole("button", { name: "Open" });
+  const panel = await begin("Procedures");
+  await expectNoAxeFaults();
+  expect(panel.textContent).toContain("07/08/2027 6:00 PM, Hygiene 2");
+  press("Cancel", panel);
+  await waitFor(() => expect(practice.saves("/CancelUnsaved")).toHaveLength(1));
+  expect(practice.saves("/SaveEdit")).toHaveLength(0);
+
+  const again = await begin("Procedures");
+  fireEvent.click(within(again).getAllByRole("checkbox", { name: /Filling/ })[0] as HTMLElement);
+  press("Save", again);
+  await screen.findByText(/: the appointment is made$/);
+  const [saved] = practice.saves("/SaveEdit");
+  expect(saved?.body).toMatchObject({
+    IsNew: true,
+    FitPlace: true,
+    Appointment: { AptStatus: "Scheduled", Op: 5, AptDateTime: "2027-07-08T18:00:00-07:00" },
+  });
+  expect(saved?.body).not.toHaveProperty("AptNum");
+  expect(saved?.body.ProcNums).toHaveLength(1);
+  // Nothing was given up this time.
+  expect(practice.saves("/CancelUnsaved")).toHaveLength(1);
+  await settle();
+});

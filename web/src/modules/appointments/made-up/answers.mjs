@@ -18,6 +18,8 @@ export const rights = [
   "BlockoutAdd",
   "Blockouts",
   "BlockoutDelete",
+  "BlockoutsFlagged",
+  "ViewAppointmentAuditTrail",
   "DefEdit",
 ];
 export const lists = book.lists;
@@ -70,6 +72,19 @@ export const opened = [
       // While the page is still reading, the menu may begin anew.
       `${entry("Missed - Send")} || (${entry("Break Appointment")}, false)`,
       `document.querySelector("dialog input[inputmode=decimal]")?.value`,
+    ],
+  },
+  {
+    name: "Edit Appointment",
+    address: page,
+    steps: [
+      `(() => {
+        if (/^\\/appointments\\/\\d+$/.test(location.pathname)) return Boolean(document.querySelector("main table"));
+        const open = [...document.querySelectorAll("[data-panel] button")].find((each) => each.textContent.trim() === "Open");
+        if (open) open.click();
+        else ${one}?.click();
+        return false;
+      })()`,
     ],
   },
   {
@@ -366,13 +381,37 @@ export function begin({ patients, change, screen }) {
     "POST /commlogs/Batch": ({ body: { Items } }) => ({
       Items: Items.map((_, index) => ({ CommlogNum: 9000 + index, Created: true })),
     }),
-    "POST /appointments/SaveEdit": ({ session, body: { AptNum, Appointment }, request }) => {
-      needs(session, "AppointmentEdit");
+    "POST /appointments/SaveEdit": ({ session, body, request }) => {
+      needs(session, body.AptNum ? "AppointmentEdit" : "AppointmentCreate");
+      const one = book.saveWhole(body, patients, request.headers["if-match"]);
+      if (!one) throw gone();
+      if (one === "old") throw refuse(412, "precondition_failed", "Changed by somebody else");
+      if (one.AptDateTime) return placed({ one }, request);
+      return {
+        Appointment: book.plain(one),
+        Placement: "Kept",
+        PlacementReason: null,
+        DeletedAptNums: [],
+        ProcNumsCompleted: [],
+        ProcNumsScheduled: [],
+        ProcNumsElsewhere: [],
+        Warnings: [],
+      };
+    },
+    "POST /procedurelogs/Batch": ({ body: { PatNum, Source, Entries } }) =>
+      Source === "Appointment" ? { Items: book.plan(PatNum, Entries), Warnings: [] } : pass,
+    "POST /procedurelogs/Remove": ({ body: { ProcNums, Source } }) => {
+      if (Source !== "Appointment") return pass;
+      book.unplan(ProcNums);
+      return { Deleted: ProcNums, Skipped: [], AptNumsDeleted: [] };
+    },
+    "GET /appointments/NewEdit": ({ query }) => book.newEdit(Number(query.get("PatNum")), patients),
+    "POST /appointments/CancelUnsaved": () => undefined,
+    "POST /appointments/{}/SetField": ({ nums: [AptNum], body: { FieldValue }, request }) => {
       const found = book.appointment(AptNum);
       if (!found) throw gone();
-      if (request.headers["if-match"] !== found.one.ETag)
-        throw refuse(412, "precondition_failed", "Changed by somebody else");
-      return placed({ one: book.saveEdit(AptNum, Appointment) }, request);
+      book.setField(AptNum, FieldValue);
+      return changed(found.one, request);
     },
     "GET /userodapptviews": ({ session }) => ({
       Items: lastViews.has(session.user.UserNum) ? [lastViews.get(session.user.UserNum)] : [],

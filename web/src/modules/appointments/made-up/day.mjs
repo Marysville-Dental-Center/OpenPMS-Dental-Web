@@ -261,6 +261,9 @@ export const lists = {
     ProcCode,
     Descript,
     AbbrDesc: Descript,
+    LaymanTerm: "",
+    TreatArea: index === 3 ? "Surf" : index === 4 ? "Tooth" : "Mouth",
+    ProvNumDefault: null,
     IsHygiene: index === 0,
     ProcTime: ["/XX/", "X", "/", "/XX/", "/XXXX/", "/", "/"][index],
   })),
@@ -600,6 +603,114 @@ export function period({ DateFrom, DateTo, PinnedAptNums = "", ApptViewNum }, pa
 
 export const appointment = (AptNum) => byNumber.get(AptNum);
 
+/** What is planned for a patient, beside what is on an appointment: one filling more, and what was added in Edit Appointment. */
+const planned = new Map();
+const fields = new Map();
+export const setField = (AptNum, value) => fields.set(AptNum, value);
+const caseOf = (one) => ({
+  LabCaseNum: one.AptNum,
+  LaboratoryNum: 1,
+  Laboratory: "Example Lab",
+  ProvNum: 1,
+  Instructions: "",
+  DateTimeDue: one.AptDateTime,
+  DateTimeSent: one.AptDateTime,
+  DateTimeRecd: null,
+  DateTimeChecked: null,
+});
+let lastProc = 7_000_000_000;
+export function plan(PatNum, entries) {
+  const made = entries.map(({ CodeNum, ToothNum = "", ProvNum = 1 }, index) => ({
+    ProcNum: lastProc + index + 1,
+    PatNum,
+    AptNum: null,
+    PlannedAptNum: null,
+    CodeNum,
+    ProvNum,
+    ProcFee: codes[CodeNum - 1][2],
+    PatientPortion: codes[CodeNum - 1][2] / 2,
+    ToothNum,
+    Surf: "",
+    ProcStatus: "TP",
+    ETag: '"1"',
+    Note: "",
+    NoteUserNum: null,
+    IsNoteSigned: false,
+  }));
+  lastProc += entries.length;
+  planned.set(PatNum, [...(planned.get(PatNum) ?? []), ...made]);
+  return made;
+}
+export function unplan(ProcNums) {
+  for (const [PatNum, all] of planned)
+    planned.set(
+      PatNum,
+      all.filter((one) => !ProcNums.includes(one.ProcNum)),
+    );
+}
+const plannedFor = (PatNum) => {
+  if (!planned.has(PatNum)) plan(PatNum, [{ CodeNum: 4, ToothNum: "19" }]);
+  return planned.get(PatNum);
+};
+/** The window of a new one: what the patient has, and nothing of an appointment. */
+export function newEdit(PatNum, patients) {
+  const patient = patients.find((one) => one.PatNum === PatNum);
+  return {
+    PatInsPlan1: { PlanNum: 1, CarrierName: lists.Carriers[0].CarrierName },
+    PatInsPlan2: null,
+    HasInvalidPatPlans: false,
+    InvalidPatPlans: [],
+    Patient: {
+      ...patientIn(patient),
+      TxtMsgOk: "Unknown",
+      SiteNum: null,
+      PriProv: 1,
+      SecProv: 3,
+      ClinicNum: null,
+      PatStatus: "Patient",
+      Position: "Single",
+      Gender: "Unknown",
+      IsNewPatient: false,
+    },
+    Balances: { EstBalance: 43, FamilyBalance: 61 },
+    Procedures: plannedFor(PatNum),
+    OtherAppointments: [],
+    ApptFields: [],
+    Covers: { PatNums: [PatNum] },
+  };
+}
+/** As Edit Appointment saves it. */
+export function saveWhole({ AptNum, Appointment, ProcNums }, patients, etag) {
+  if (!AptNum) {
+    const day = Appointment.AptDateTime?.slice(0, 10) ?? null;
+    const [like] = dayOf(now().day, patients);
+    const number = 9_500_000 + byNumber.size;
+    const who = patients.find((one) => one.PatNum === Appointment.PatNum);
+    const own = plannedFor(Appointment.PatNum).filter((one) => ProcNums.includes(one.ProcNum));
+    const one = {
+      ...like,
+      LabCases: [],
+      Note: "",
+      Guarantor: who.Guarantor,
+      ...Appointment,
+      AptNum: number,
+      ETag: '"1"',
+    };
+    one.CodeNums = own.map((each) => each.CodeNum);
+    if (day) dayOf(day, patients).push(one);
+    byNumber.set(number, { one, day });
+    return one;
+  }
+  const found = byNumber.get(AptNum);
+  if (!found) return null;
+  if (etag !== found.one.ETag) return "old";
+  const own = new Set(ProcNums);
+  const CodeNums = edit(AptNum, patients)
+    .Procedures.filter((one) => own.has(one.ProcNum))
+    .map((one) => one.CodeNum);
+  return put(found, { ...Appointment, CodeNums });
+}
+
 export function edit(AptNum, patients) {
   const found = byNumber.get(AptNum);
   if (!found) return undefined;
@@ -641,9 +752,21 @@ export function edit(AptNum, patients) {
       Note: "",
       NoteUserNum: null,
       IsNoteSigned: false,
-    })),
+    })).concat(plannedFor(one.PatNum)),
     OtherAppointments: [],
-    ApptFields: [],
+    LabCases: one.AptNum % 5 === 0 ? [caseOf(one)] : [],
+    Comms: [
+      {
+        CommlogNum: 1,
+        EmailMessageNum: null,
+        DateTime: at(now().day, 540),
+        CommType: null,
+        CommSource: "User",
+        Text: "Asked for a morning. Mornings are best, and never before a holiday.",
+      },
+    ],
+    HasMoreComms: false,
+    ApptFields: [{ FieldName: "Interpreter", ApptFieldNum: null, FieldValue: fields.get(one.AptNum) ?? "" }],
     Covers: { PatNums: [one.PatNum] },
   };
 }

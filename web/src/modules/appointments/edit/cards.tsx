@@ -1,0 +1,247 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// What stands beside the fields of an appointment: money and insurance, the laboratory, the practice's own fields, and what was written and said.
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import type { Schemas } from "../../../api/types";
+import { wordsFor } from "../../../app/form";
+import { useOpenPanel } from "../../../app/panels";
+import { useRights } from "../../../app/rights";
+import { useSave } from "../../../app/saving";
+import { type Blocked, Button, blockedText } from "../../../ui/Button";
+import { Card, Facts } from "../../../ui/Card";
+import { dayWords, shortDate, timeText, useToday } from "../../../ui/dates";
+import { CheckField, ChoiceField, TextField } from "../../../ui/Field";
+import { dollars } from "../../../ui/money";
+import { ActivityRow, LinkRow, Rows } from "../../../ui/Rows";
+import { minutesOf } from "../book/answers";
+import { screensOf } from "../saved";
+import { type EditLists, isNote, numbersIn, sumsOf, type Window } from "./draft";
+import styles from "./Edit.module.css";
+import type { Edit } from "./useEdit";
+
+const ofThen = new Set<Schemas["ApptStatus"]>(["Complete", "Broken", "PtNote", "PtNoteCompleted"]);
+
+export function Money({ edit, window }: { edit: Edit; window: Window }) {
+  const { mine } = edit.form;
+  const { Balances, Procedures } = window;
+  const { fee, portion } = sumsOf(Procedures, numbersIn(mine.procedures));
+  // Of one that is done the plans that it had then, otherwise those that the patient has today.
+  const isThen = window.Appointment !== undefined && ofThen.has(window.Appointment.AptStatus ?? "None");
+  const [first, second] = isThen
+    ? [window.ApptInsPlan1, window.ApptInsPlan2]
+    : [window.PatInsPlan1, window.PatInsPlan2];
+  const isOnlyNote = isNote(mine.AptStatus);
+  return (
+    <Card title="Money and insurance" icon="account">
+      <Facts
+        facts={[
+          { name: "Balance", value: Balances && dollars(Balances.EstBalance) },
+          {
+            name: "Family Balance",
+            value: Balances && Balances.FamilyBalance !== Balances.EstBalance && dollars(Balances.FamilyBalance),
+          },
+          { name: "Fee This Appt", value: !isOnlyNote && dollars(fee) },
+          { name: "Est. Patient Portion", value: !isOnlyNote && dollars(portion) },
+          { name: "Ins Plan 1", value: first?.CarrierName || "None" },
+          { name: "Ins Plan 2", value: second?.CarrierName || "None" },
+        ]}
+      />
+      {window.HasInvalidPatPlans && (
+        <p className={styles.quiet}>A coverage of the patient isn't shown, because its plan or subscription is gone.</p>
+      )}
+    </Card>
+  );
+}
+
+type Case = NonNullable<Window["LabCases"]>[number];
+export function caseText({ DateTimeChecked, DateTimeRecd, DateTimeSent, DateTimeDue }: Case): string {
+  if (DateTimeChecked) return "Quality Checked";
+  if (DateTimeRecd) return "Received";
+  const due = DateTimeDue && `Due: ${shortDate(DateTimeDue.slice(0, 10))} ${timeText(minutesOf(DateTimeDue))}`;
+  return [DateTimeSent ? "Sent" : "Not Sent", due].filter(Boolean).join(", ");
+}
+export function Lab({ edit, window, blocked }: { edit: Edit; window: Window; blocked: Blocked }) {
+  const openPanel = useOpenPanel();
+  const { AptNum, PatNum } = edit;
+  return (
+    <Card
+      title="Lab"
+      icon="chain"
+      actions={
+        <Button
+          onPress={() => void openPanel("lab-case", { PatNum, AptNum }, { keepsPage: true })}
+          {...blocked}
+          {...(AptNum === 0 && { why: "Save the appointment first." })}
+        >
+          Add
+        </Button>
+      }
+    >
+      {(window.LabCases ?? []).length === 0 ? (
+        <p className={styles.quiet}>No lab case.</p>
+      ) : (
+        <Rows label="Lab cases">
+          {(window.LabCases ?? []).map((one) => (
+            <LinkRow
+              key={one.LabCaseNum}
+              icon="chain"
+              title={one.Laboratory || "Laboratory not known"}
+              about={caseText(one)}
+              onOpen={() => void openPanel("lab-case", { LabCaseNum: one.LabCaseNum }, { keepsPage: true })}
+            />
+          ))}
+        </Rows>
+      )}
+    </Card>
+  );
+}
+
+/** The practice's own fields. Each is saved by itself, at once, as in the Windows app. */
+export function OwnFields({ edit, window, lists }: { edit: Edit; window: Window; lists: EditLists }) {
+  const { missing } = useRights();
+  if (window.ApptFields.length === 0) return null;
+  const isStored = edit.AptNum > 0;
+  const right = missing("AppointmentEdit");
+  const why = isStored ? blockedText(right) : "Save the appointment first.";
+  return (
+    <Card title="Fields" icon="forms">
+      {why && <p className={styles.quiet}>{why}</p>}
+      <div className={styles.own}>
+        {window.ApptFields.map((one) => (
+          <OwnField
+            key={`${one.FieldName} ${one.FieldValue}`}
+            AptNum={edit.AptNum}
+            name={one.FieldName}
+            value={one.FieldValue}
+            list={lists.ApptFieldDefs.find((each) => each.FieldName === one.FieldName)}
+            readOnly={why !== undefined}
+          />
+        ))}
+      </div>
+    </Card>
+  );
+}
+function OwnField({
+  AptNum,
+  name,
+  value,
+  list,
+  readOnly,
+}: {
+  AptNum: number;
+  name: string;
+  value: string;
+  list: EditLists["ApptFieldDefs"][number] | undefined;
+  readOnly: boolean;
+}) {
+  const memory = useQueryClient();
+  const { save, isSaving } = useSave("setAppointmentField");
+  const [text, setText] = useState(value);
+  const [fault, setFault] = useState("");
+  const keep = async (FieldValue: string) => {
+    if (FieldValue === value) return;
+    const saved = await save(
+      { Path: { AptNum }, Body: { FieldName: name, FieldValue } },
+      { screens: screensOf(memory) },
+    );
+    setFault(saved.ok ? "" : wordsFor(saved.error));
+  };
+  if (list?.FieldType === "PickList") {
+    const items = list.PickList.split(/\r?\n/).filter(Boolean);
+    const all = value && !items.includes(value) ? [value, ...items] : items;
+    return (
+      <ChoiceField
+        label={name}
+        value={text}
+        readOnly={readOnly || isSaving}
+        fault={fault}
+        choices={[{ value: "", text: "None" }, ...all.map((item) => ({ value: item, text: item }))]}
+        onChange={(next) => {
+          setText(next);
+          void keep(next);
+        }}
+      />
+    );
+  }
+  return (
+    <div className={styles.field}>
+      <TextField label={name} value={text} readOnly={readOnly} fault={fault} onChange={setText} />
+      {text !== value && (
+        <Button busy={isSaving} onPress={() => void keep(text)}>
+          Save
+        </Button>
+      )}
+    </div>
+  );
+}
+
+const first = (text: string) => text.split("\n", 1)[0]?.trim() ?? "";
+export function Communication({ edit, window, lists }: { edit: Edit; window: Window; lists: EditLists }) {
+  const today = useToday();
+  const openPanel = useOpenPanel();
+  const { missing } = useRights();
+  const [hasAutomatic, setAutomatic] = useState(true);
+  const [isAll, setAll] = useState(false);
+  const isAutomatic = ({ CommType, CommSource }: NonNullable<Window["Comms"]>[number]) => {
+    const kind = lists.Defs.find((one) => one.DefNum === CommType)?.ItemValue.toUpperCase();
+    return Boolean(kind) && (CommSource !== "User" || kind === "FHIR");
+  };
+  const all = (window.Comms ?? []).filter((one) => hasAutomatic || !isAutomatic(one)).toReversed();
+  const shown = isAll ? all : all.slice(0, 8);
+  return (
+    <Card
+      title="Communication"
+      icon="chat"
+      actions={
+        <>
+          <CheckField label="Automated ones too" checked={hasAutomatic} onChange={setAutomatic} />
+          <Button
+            onPress={() => void openPanel("commlog", { PatNum: edit.PatNum }, { keepsPage: true })}
+            {...missing("CommlogCreate")}
+          >
+            Commlog
+          </Button>
+        </>
+      }
+    >
+      {all.length === 0 ? (
+        <p className={styles.quiet}>Nothing was written or said yet.</p>
+      ) : (
+        <Rows label="Communication">
+          {shown.map((one) => {
+            const day = one.DateTime?.slice(0, 10) ?? "";
+            const { CommlogNum, EmailMessageNum } = one;
+            const text = isAutomatic(one) ? first(one.Text) : one.Text;
+            return (
+              <ActivityRow
+                key={`${CommlogNum} ${EmailMessageNum}`}
+                day={day && dayWords(day, today)}
+                icon={EmailMessageNum ? "mail" : "chat"}
+                title={
+                  EmailMessageNum
+                    ? "Email"
+                    : lists.Defs.find((def) => def.DefNum === one.CommType)?.ItemName || "Commlog"
+                }
+                about={text}
+                aside={one.DateTime ? timeText(minutesOf(one.DateTime)) : undefined}
+                onOpen={() =>
+                  void (CommlogNum
+                    ? openPanel("commlog", { CommlogNum }, { keepsPage: true })
+                    : EmailMessageNum && openPanel("email-compose", { EmailMessageNum }, { keepsPage: true }))
+                }
+              />
+            );
+          })}
+        </Rows>
+      )}
+      {all.length > shown.length && (
+        <Button kind="link" onPress={() => setAll(true)}>
+          {`All ${all.length}`}
+        </Button>
+      )}
+      {window.HasMoreComms && isAll && (
+        <p className={styles.quiet}>Older ones are on the patient's page Communication.</p>
+      )}
+    </Card>
+  );
+}

@@ -7,7 +7,6 @@ import type { Answer } from "../../../api/client";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { prefOf, useLists } from "../../../app/lists";
-import { Where } from "../../../app/NotBuilt";
 import { NotRead } from "../../../app/NotRead";
 import { useSidePanel } from "../../../app/panel";
 import { type PanelProps, useOpenPanel } from "../../../app/panels";
@@ -30,16 +29,13 @@ import { TasksPanel } from "../act/TasksPanel";
 import { useActs } from "../act/useActs";
 import { hasTime, minutesOf, type Period } from "../book/answers";
 import { useMove, useShows } from "../book/selected";
+import { NewAppointment } from "../edit/NewAppointment";
 import { useSetStatus, useStatuses } from "../status";
 import styles from "./appointment.module.css";
 
 export default function AppointmentPanel({ inputs, onClose }: PanelProps<"appointment">) {
   if ("AptNum" in inputs) return <One key={inputs.AptNum} AptNum={inputs.AptNum} onClose={onClose} />;
-  return (
-    <Panel title="New appointment" onClose={onClose}>
-      <Where id="appointment" isPart />
-    </Panel>
-  );
+  return <NewAppointment key={inputs.PatNum} inputs={inputs} onClose={onClose} />;
 }
 
 const steps = [

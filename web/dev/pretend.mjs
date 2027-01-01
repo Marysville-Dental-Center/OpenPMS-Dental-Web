@@ -193,13 +193,21 @@ function screen(request, name, read) {
 
 const keys = {
   Carriers: "CarrierNum",
+  Clinics: "ClinicNum",
+  Counties: "CountyNum",
   Defs: "DefNum",
   Employees: "EmployeeNum",
+  Employers: "EmployerNum",
   Operatories: "OperatoryNum",
+  Pharmacies: "PharmacyNum",
   Prefs: "PrefName",
   ProcedureCodes: "CodeNum",
   Providers: "ProvNum",
+  Referrals: "ReferralNum",
+  Sites: "SiteNum",
+  StateAbbrs: "StateAbbrNum",
   Userods: "UserNum",
+  ZipCodes: "ZipCodeNum",
 };
 
 /**
@@ -294,7 +302,7 @@ const routes = {
       {
         Name: "patient",
         Resources: [
-          { Path: "/procedurelogs", Since: "1.0", Features: ["ProcedurePicks"] },
+          { Path: "/procedurelogs", Since: "1.0", Features: ["ProcedurePicks", "NewProcedureDefaults"] },
           { Path: "/treatplans", Since: "1.0", Features: ["SaveAsShown"] },
         ],
       },

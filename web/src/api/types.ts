@@ -1094,10 +1094,12 @@ export interface Operations {
   breakAppointment: { Path: { AptNum: number }; Body: { Broken?: Schemas["AppointmentBroken"]; Then?: "Stay" | "Unscheduled" | "Pinboard"; Note?: string; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   cancelClearinghouseMailing: { Path: { MailingNum: number }; Body?: { Reason?: string }; Answer: Schemas["ClearinghouseMailing"] };
   cancelFeeToolRun: { Path: { RunNum: number }; Answer: Schemas["FeeToolRun"] };
+  cancelNewAppointment: { Path: { AptNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   cancelNewClaim: { Path: { ClaimNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   cancelNewPatient: { Path: { PatNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   cancelNewProcedure: { Path: { ProcNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   cancelReportRun: { Path: { RunId: string }; Answer: undefined };
+  cancelUnsavedAppointment: { Body: { PatNum: number; AptDateTime?: string | null }; Answer: undefined };
   cancelWorkflowRun: { Path: { RunNum: number }; Answer: Schemas["WorkflowRun"] };
   changeAppointmentProvider: { Path: { AptNum: number }; Body: { ProvNum: number; Pattern?: string; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["Appointment"] };
   changeInsPlansFeeSched: { Body: { PlanNums: Array<number>; FeeSchedType: Schemas["FeeScheduleType"]; FeeSchedNum?: number | null; IsBlueBookEnabled?: boolean | null }; Answer: Schemas["InsPlanCount"] };
@@ -1328,6 +1330,7 @@ export interface Operations {
   getMountThumbnail: { Path: { MountNum: number }; Query?: { For?: Schemas["ImageChosenFor"]; PatNum?: number; SheetNum?: number; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
   getMountView: { Path: { MountNum: number }; Query?: { SheetNum?: number; SheetDefNum?: number; PatNum?: number; For?: Schemas["ImageChosenFor"]; TaskNum?: number; ClaimNum?: number }; Answer: Schemas["MountView"] };
   getMyTasks: { Query?: { TaskNums?: Array<number>; ClinicNum?: number }; Answer: Schemas["MyTaskList"] };
+  getNewAppointmentEdit: { Query: { PatNum: number; AptStatus: Schemas["ApptStatus"]; AptDate?: string; Parts?: Array<"Comms" | "Balances" | "EstPatientPortion"> }; Answer: Schemas["AppointmentEditWindow"] };
   getNewDepositEdit: { Query: { DateFrom: string; ClinicNum?: number; DepositNum?: number; PayTypes?: Array<number>; InsPayTypes?: Array<number> }; Answer: Schemas["NewDepositEdit"] };
   getNewRxPatEdit: { Query: { PatNum: number }; Answer: Schemas["RxPatEditWindow"] };
   getNextChartNumber: { Answer: { ChartNumber: string } };
@@ -1604,6 +1607,7 @@ export interface Operations {
   sendTransworldPlacements: { Body: Schemas["SystemTransworldPlacementRequest"]; Answer: Schemas["SystemTransworldSendResult"] };
   setAllInsPlans: { Body: { ClaimsUseUCR?: boolean; CobRule?: "Basic" | "Standard" | "CarveOut" | "SecondaryMedicaid"; PlanType?: "" | "p" }; Answer: Schemas["InsPlanCount"] };
   setAllInsSubsAssignBen: { Body: { AssignBen: boolean }; Answer: Schemas["InsPlanCount"] };
+  setAppointmentField: { Path: { AptNum: number }; Body: { FieldName: string; FieldValue: string }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   setAppointmentsPriority: { Body: { AptNums: Array<number>; Priority: Schemas["ApptPriority"]; Source?: "Schedule" | "AsapList" | "Automation"; AutomationNum?: number | null }; Answer: { AptNums: Array<number> } };
   setChartViewOrder: { Body: { ChartViewNums: Array<number>; MovedChartViewNum?: number | null }; Answer: undefined };
   setClaimPaymentRowOrder: { Path: { ClaimPaymentNum: number }; Body: { Rows: Array<{ ClaimNum: number; PaymentRow: number }> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -1735,10 +1739,12 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   breakAppointment: ["POST", "/appointments/{AptNum}/Break"],
   cancelClearinghouseMailing: ["POST", "/clearinghouse/mailings/{MailingNum}/Cancel"],
   cancelFeeToolRun: ["POST", "/fees/ToolRuns/{RunNum}/Cancel"],
+  cancelNewAppointment: ["POST", "/appointments/{AptNum}/CancelNew"],
   cancelNewClaim: ["POST", "/claims/{ClaimNum}/CancelNew"],
   cancelNewPatient: ["POST", "/patients/{PatNum}/CancelNew"],
   cancelNewProcedure: ["POST", "/procedurelogs/{ProcNum}/CancelNew"],
   cancelReportRun: ["POST", "/reportruns/{RunId}/Cancel"],
+  cancelUnsavedAppointment: ["POST", "/appointments/CancelUnsaved"],
   cancelWorkflowRun: ["POST", "/workflow/runs/{RunNum}/Cancel"],
   changeAppointmentProvider: ["POST", "/appointments/{AptNum}/ChangeProvider"],
   changeInsPlansFeeSched: ["POST", "/insplans/ChangeFeeSched"],
@@ -1969,6 +1975,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getMountThumbnail: ["GET", "/mounts/{MountNum}/Thumbnail"],
   getMountView: ["GET", "/mounts/{MountNum}/View"],
   getMyTasks: ["GET", "/tasks/Mine"],
+  getNewAppointmentEdit: ["GET", "/appointments/NewEdit"],
   getNewDepositEdit: ["GET", "/deposits/NewEdit"],
   getNewRxPatEdit: ["GET", "/rxpats/NewEditData"],
   getNextChartNumber: ["GET", "/patients/NextChartNumber"],
@@ -2245,6 +2252,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   sendTransworldPlacements: ["POST", "/transworld/placements"],
   setAllInsPlans: ["POST", "/insplans/SetAll"],
   setAllInsSubsAssignBen: ["POST", "/inssubs/SetAllAssignBen"],
+  setAppointmentField: ["POST", "/appointments/{AptNum}/SetField"],
   setAppointmentsPriority: ["POST", "/appointments/SetPriority"],
   setChartViewOrder: ["POST", "/chartviews/SetOrder"],
   setClaimPaymentRowOrder: ["POST", "/claimpayments/{ClaimPaymentNum}/PaymentRows"],

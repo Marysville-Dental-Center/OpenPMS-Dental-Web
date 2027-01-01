@@ -36,7 +36,14 @@ export interface PanelInputs {
   /** `opensAt`: where the keyboard begins, when somebody came to give it a time. */
   appointment:
     | { AptNum: number; opensAt?: "Scheduling" }
-    | { PatNum: number; IsPlanned?: boolean; ProcNums?: readonly number[] };
+    /** A new one. `at`: a time of the book; without it, it goes on the pinboard. `isNote`: a patient note in place of an appointment. */
+    | {
+        PatNum: number;
+        IsPlanned?: boolean;
+        ProcNums?: readonly number[];
+        at?: { day: string; minutes: number; operatory: number };
+        isNote?: boolean;
+      };
   /** Beside the book: a time for one that is on the pinboard. */
   "appointment-search": { AptNum: number };
   procedure: { ProcNum: number };

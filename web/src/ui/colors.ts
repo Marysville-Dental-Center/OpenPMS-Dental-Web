@@ -31,6 +31,9 @@ export function fromArgb(argb: number): string | undefined {
   return `#${(argb & 0xffffff).toString(16).padStart(6, "0")}`;
 }
 
+/** As the API gets it: with the part that says that it covers all. */
+export const toArgb = (color: string): number => 0xff00_0000 | Number.parseInt(color.replace("#", ""), 16) | 0;
+
 function luminance(color: string): number {
   const [r, g, b] = toRgb(color).map((one) => {
     const part = one / 255;

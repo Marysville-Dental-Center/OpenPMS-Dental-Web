@@ -15,10 +15,12 @@ POST	/etranss/{EtransNum}/AutoProcess	autoProcessEra	save
 POST	/appointments/{AptNum}/Break	breakAppointment	save
 POST	/clearinghouse/mailings/{MailingNum}/Cancel	cancelClearinghouseMailing	save
 POST	/fees/ToolRuns/{RunNum}/Cancel	cancelFeeToolRun	save
+POST	/appointments/{AptNum}/CancelNew	cancelNewAppointment	save
 POST	/claims/{ClaimNum}/CancelNew	cancelNewClaim	save
 POST	/patients/{PatNum}/CancelNew	cancelNewPatient	save
 POST	/procedurelogs/{ProcNum}/CancelNew	cancelNewProcedure	save
 POST	/reportruns/{RunId}/Cancel	cancelReportRun	save
+POST	/appointments/CancelUnsaved	cancelUnsavedAppointment	save
 POST	/workflow/runs/{RunNum}/Cancel	cancelWorkflowRun	save
 POST	/appointments/{AptNum}/ChangeProvider	changeAppointmentProvider	save
 POST	/insplans/ChangeFeeSched	changeInsPlansFeeSched	save
@@ -249,6 +251,7 @@ GET	/mountdefs/{MountDefNum}/Whole	getMountDefWhole	read
 GET	/mounts/{MountNum}/Thumbnail	getMountThumbnail	read
 GET	/mounts/{MountNum}/View	getMountView	read
 GET	/tasks/Mine	getMyTasks	read
+GET	/appointments/NewEdit	getNewAppointmentEdit	read
 GET	/deposits/NewEdit	getNewDepositEdit	read
 GET	/rxpats/NewEditData	getNewRxPatEdit	read
 GET	/patients/NextChartNumber	getNextChartNumber	read
@@ -525,6 +528,7 @@ POST	/workflow/statements/Send	sendStatements	save
 POST	/transworld/placements	sendTransworldPlacements	save
 POST	/insplans/SetAll	setAllInsPlans	save
 POST	/inssubs/SetAllAssignBen	setAllInsSubsAssignBen	save
+POST	/appointments/{AptNum}/SetField	setAppointmentField	save
 POST	/appointments/SetPriority	setAppointmentsPriority	save
 POST	/chartviews/SetOrder	setChartViewOrder	save
 POST	/claimpayments/{ClaimPaymentNum}/PaymentRows	setClaimPaymentRowOrder	save
