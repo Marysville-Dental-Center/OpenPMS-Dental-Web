@@ -27,7 +27,15 @@ export function Stage({ capture, pictures }: { capture: Capture; pictures: Pictu
   let inside: ReactNode;
   if (!picture) inside = <Loading>Loading the image</Loading>;
   else if (picture.address)
-    inside = <img src={picture.address} alt="The X-ray that waits" onError={() => pictures.broken(capture.Image)} />;
+    inside = (
+      <img
+        src={picture.address}
+        alt="The X-ray that waits"
+        // Not out of the browser as a file: the way out is Export, with its permission and its line in the log.
+        draggable={false}
+        onError={() => pictures.broken(capture.Image)}
+      />
+    );
   else {
     const { error } = picture;
     const code = error instanceof ApiError ? error.code : "";

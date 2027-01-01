@@ -254,7 +254,7 @@ function Small({ pictures, image }: { pictures: Pictures; image: string }) {
   const picture = usePicture(pictures, image);
   return (
     <span className={styles.small} ref={(element) => (element ? pictures.want(image) : undefined)}>
-      {picture?.address && <img src={picture.address} alt="" />}
+      {picture?.address && <img src={picture.address} alt="" draggable={false} />}
     </span>
   );
 }

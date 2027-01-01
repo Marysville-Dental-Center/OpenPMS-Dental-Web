@@ -27,7 +27,7 @@ At first the oldest is chosen. After a decision none is, so that the next click 
 | One does | Permission | It asks or says | Sent with |
 |---|---|---|---|
 | Open the page | Image Create, Image Edit or Image Delete | Without any of them nothing is asked for | `GET /app/captures`, again every 15 seconds |
-| Look at an image | | The picture comes from the helper each time and is in the page's memory only. Those of the list come one after the other, the chosen one at once | `GET /app/captures/{Image}/Small` |
+| Look at an image | | The picture comes from the helper each time and is in the page's memory only. It can't be dragged out of the browser as a file. Those of the list come one after the other, the chosen one at once | `GET /app/captures/{Image}/Small` |
 | **Assign to** the patient it was taken for | Image Create | One click. Beside it stands where it goes: into its slot, beside the mount, or as a single image, and why not into its slot. A single image needs a category | `GET .../Plan`, `POST .../Assign` with the place that was shown |
 | **Reassign...** | Image Edit, by date | A panel with the image. Nobody is filled in: one finds the patient, sees both with their birth dates, chooses category and provider, and types a reason of 1,000 letters at most | `POST .../Reassign` |
 | **Discard...** | Image Delete, by date | A panel with the image, and that this is the only copy. A reason of 600 letters at most | `POST .../Discard` |

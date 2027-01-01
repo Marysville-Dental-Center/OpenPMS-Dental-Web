@@ -155,6 +155,10 @@ test("the list says whose, when, where and why; the page gives no name away", as
   screen.getByText("ROOM-3 isn't connected:");
   screen.getByText("8 images wait");
   await waitFor(() => expect(within(card()).getByRole("img", { name: "The X-ray that waits" })).toBeTruthy());
+  await waitFor(() => expect(list.querySelector("img")).toBeTruthy());
+  // Dragged to the desktop one would leave without the permission that Export needs.
+  const pictures = [...document.querySelectorAll("img")];
+  expect(new Set(pictures.map((one) => one.getAttribute("draggable")))).toEqual(new Set(["false"]));
   await expectNoAxeFaults();
   for (const place of [document.title, location.href, JSON.stringify({ ...localStorage, ...sessionStorage })])
     expect(place).not.toMatch(/Model|Eva|1204/);
