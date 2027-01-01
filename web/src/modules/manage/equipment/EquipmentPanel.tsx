@@ -102,7 +102,11 @@ function Edit({
         !isAhead ||
         (await ask({ title: "Date is in the future", text: "Continue anyway?", yes: "Save anyway", no: "Go back" }));
       if (!isSure) return null;
-      if (one) return await update({ Path, Body: bodyOf(changes) }, { etag });
+      if (one)
+        return await update(
+          { Path, Body: bodyOf(changes) },
+          { etag, screens: [{ name: "getEquipment", inputs: { Path } }] },
+        );
       const { Description, DatePurchased } = mine;
       const Body: Schemas["EquipmentCreate"] = { ...bodyOf(mine), Description, DatePurchased };
       return await create({ Body });

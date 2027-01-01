@@ -100,6 +100,8 @@ createAutoNoteControl
 createBillingStatements
 createBlockout
 createCarrier
+createCert
+createCertEmployee
 createClaimPayment
 createClaimPaymentBatch
 createClaimsFromProcedures
@@ -227,6 +229,8 @@ deleteAutoNoteControl
 deleteAutomation
 deleteBlockout
 deleteCarrier
+deleteCert
+deleteCertEmployee
 deleteChartView
 deleteClaimForm
 deleteClaimPayment
@@ -411,6 +415,8 @@ getBillingList
 getCapabilities
 getCardTransaction
 getCarrier
+getCert
+getCertEmployee
 getChartHealthHistory
 getChartModule
 getChartViewWhole
@@ -686,6 +692,8 @@ listCardTransactions
 listCareCreditResponses
 listCarriersShown
 listCdcrecs
+listCertEmployees
+listCerts
 listChartLetters
 listClaimProcs
 listClaimSeatHolds
@@ -945,6 +953,7 @@ reopenCommInboxItem
 reopenTask
 reorderApptFieldDefs
 reorderApptViews
+reorderCerts
 reorderClinics
 reorderCovCats
 reorderFeeScheds
@@ -1190,6 +1199,8 @@ updateAutoNote
 updateAutoNoteControl
 updateBlockout
 updateCarrier
+updateCert
+updateCertEmployee
 updateClaimPayment
 updateClaimProc
 updateClaimsCustomTracking

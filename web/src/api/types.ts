@@ -168,6 +168,14 @@ export interface Schemas {
   CarriersShown: { Items: Array<Schemas["CarrierShown"]>; Count: number; Next: Schemas["NextLink"]; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
   Cdcrec: { CdcrecNum?: number; CdcrecCode?: string; HeirarchicalCode?: string; Description?: string };
   CdcrecList: { Items: Array<Schemas["Cdcrec"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  Cert: { CertNum?: number; Description?: string; WikiPageLink?: string; ItemOrder?: number; IsHidden?: boolean; CertCategoryNum?: number | null };
+  CertCreate: { Description: string; WikiPageLink?: string; ItemOrder?: number; IsHidden?: boolean; CertCategoryNum?: number | null };
+  CertEmployee: { CertEmployeeNum?: number; CertNum?: number | null; EmployeeNum?: number | null; DateCompleted?: string | null; Note?: string; UserNum?: number | null };
+  CertEmployeeCreate: { CertNum: number | null; EmployeeNum: number | null; DateCompleted: string | null; Note?: string };
+  CertEmployeeList: { Items: Array<Schemas["CertEmployee"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  CertEmployeeUpdate: { CertNum?: number | null; EmployeeNum?: number | null; DateCompleted?: string | null; Note?: string };
+  CertList: { Items: Array<Schemas["Cert"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  CertUpdate: { Description?: string; WikiPageLink?: string; ItemOrder?: number; IsHidden?: boolean; CertCategoryNum?: number | null };
   ChartLetter: { DocNum: number; PatNum: number; DateCreated: string; Description: string; ProvNum: number | null; UserNum: number | null; FileName: string; Status: Schemas["ChartLetterStatus"]; ChartLetterHash: string; IsSigned: boolean; ETag: string };
   ChartLetterStatus: "Current" | "Superseded" | "Deleted";
   ChartModule: { PatNum: number; Family: Schemas["PatientFamily"]; MemberFacts: Array<Schemas["PatientMemberFacts"]>; OtherPatients: Array<Schemas["PatientNames"]>; ProgressNotes?: Array<Schemas["ChartModuleRow"]>; NotesNext?: string | null; ProcNotes?: Array<{ ProcNum: number; Notes: Array<Schemas["ChartModuleProcNote"]> }>; ToothInitials?: Array<Schemas["ToothInitial"]>; PlannedAppts?: Array<Schemas["ChartModulePlanned"]>; Appointments?: Array<Schemas["Appointment"]>; OrthoHardwares?: Array<Schemas["OrthoHardware"]>; OrthoChartRows?: Array<(Schemas["OrthoChartRow"]) & ({ Cells: Array<Schemas["OrthoChart"]> })>; PatientNote?: Schemas["PatientNote"]; Insurance?: Array<Schemas["FamilyModuleInsurance"]>; HasInvalidPatPlans?: boolean; InvalidPatPlans?: Array<Schemas["PatPlanInvalid"]>; Benefits?: Array<Schemas["Benefit"]>; PatFields?: Array<Schemas["PatField"]>; PatRestrictions?: Array<Schemas["PatRestriction"]>; RefAttaches?: Array<Schemas["RefAttach"]>; PayorType?: Schemas["PayorType"] | null; DischargeDate?: string | null; PopUps?: Array<Schemas["Popup"]>; Specialty?: number | null; TobaccoUses?: Array<{ EhrMeasureEventNum: number; DateTEvent: string | null; Description: string; MoreInfo: string }>; BrokenAppts?: number; Allergies?: Array<{ AllergyNum: number; AllergyDefNum: number | null; Description: string | null; Reaction: string }>; Problems?: Array<{ DiseaseNum: number; DiseaseDefNum: number | null; PatNote: string }>; Medications?: Array<{ MedicationPatNum: number; MedicationNum: number | null; PatNote: string; MedDescript: string; DateStop: string | null }>; TreatPlans?: Array<(Schemas["TreatPlanBrief"]) & ({ Rows: Array<Schemas["TreatPlanRowBrief"]> })>; Images?: Array<{ DocNum?: number; MountNum?: number; MountItemNum?: number; DocCategory: number | null; Description: string; DateCreated: string | null; ImgType?: Schemas["ImageType"]; FileName?: string; IsFlipped?: boolean; DegreesRotated?: number; HasSmallPicture?: boolean; SmallPictureVersion?: string }>; ProcButtonQuicks?: Array<Schemas["ProcButtonQuick"]>; ETags: Array<{ Resource: "patients" | "patientnotes" | "patfields"; Key: number; ETag: string }>; Covers: Schemas["Covers"] };
@@ -1919,6 +1927,8 @@ export interface Operations {
   createBillingStatements: { Body: Schemas["WorkflowStatementBillingOptions"]; Answer: Schemas["WorkflowStatementRun"] };
   createBlockout: { Body: { SchedDate: string; StartTime: string; StopTime: string; BlockoutType: number; OperatoryNums: Array<number>; Note?: string; Source?: "Create" | "Paste"; Answers?: Schemas["ScheduleAnswers"] }; Answer: Schemas["ScheduleBlock"] };
   createCarrier: { Body: Schemas["CarrierCreate"]; Answer: Schemas["Carrier"] };
+  createCert: { Body: Schemas["CertCreate"]; Answer: Schemas["Cert"] };
+  createCertEmployee: { Body: Schemas["CertEmployeeCreate"]; Answer: Schemas["CertEmployee"] };
   createClaimPayment: { Body: Schemas["ClaimPaymentToCreate"]; Answer: Schemas["ClaimPayment"] };
   createClaimPaymentBatch: { Body: { FinalizeClaimNum?: number | null; ThisClaimOnly?: boolean; Source?: "EditClaim" | "UnfinalizedInsPay"; ClaimProcs?: Array<{ ClaimProcNum: number; SecDateTEdit: string }>; ClaimNums?: Array<number>; CheckAmt?: number; CheckDate?: string; CheckNum?: string; BankBranch?: string; Note?: string; CarrierName?: string; DateIssued?: string | null; ClinicNum?: number | null; PayType?: number; PayGroup?: number }; Answer: Schemas["ClaimPayment"] };
   createClaimsFromProcedures: { Body: { PatNum: number; ProcNums: Array<number>; ClaimType: "P" | "S" | "PreAuth" | "Med" | "Other"; PlanNum?: number | null; InsSubNum?: number | null; PatRelat?: string | null; HasPriClaim?: boolean; HasSecClaim?: boolean; HasTertiaryClaim?: boolean; Source?: "Account" | "TreatPlan" | "ProcNotBilled" | "OrthoAuto" | "RepeatCharge"; IsTickedByProvider?: boolean; PatPlanNum?: number | null; OrthoDateBanding?: string | null; OrthoMonthsTreat?: number | null; Step?: "Lead" | "Others"; LeadClaimNum?: number | null; PickMedicalClaim?: boolean; Answers?: Schemas["ClaimAnswers"] }; Answer: Schemas["ClaimCreateResult"] };
@@ -2046,6 +2056,8 @@ export interface Operations {
   deleteAutomation: { Path: { AutomationNum: number }; Answer: undefined };
   deleteBlockout: { Path: { ScheduleNum: number }; Body: { Source?: "Delete" | "Cut" }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteCarrier: { Path: { CarrierNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deleteCert: { Path: { CertNum: number }; Answer: undefined };
+  deleteCertEmployee: { Path: { CertEmployeeNum: number }; Answer: undefined };
   deleteChartView: { Path: { ChartViewNum: number }; Answer: undefined };
   deleteClaimForm: { Path: { ClaimFormNum: number }; Answer: undefined };
   deleteClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { DeleteEobs?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -2230,6 +2242,8 @@ export interface Operations {
   getCapabilities: { Answer: Schemas["SystemCapabilities"] };
   getCardTransaction: { Path: { CardTransactionNum: number }; Query?: { Watching?: boolean }; Answer: Schemas["CardTransaction"] };
   getCarrier: { Path: { CarrierNum: number }; Answer: Schemas["Carrier"] };
+  getCert: { Path: { CertNum: number }; Answer: Schemas["Cert"] };
+  getCertEmployee: { Path: { CertEmployeeNum: number }; Answer: Schemas["CertEmployee"] };
   getChartHealthHistory: { Path: { PatNum: number }; Query?: { IncludeInactive?: boolean }; Answer: Schemas["ChartModuleHealthHistory"] };
   getChartModule: { Path: { PatNum: number }; Query?: { Parts?: Array<Schemas["ChartModulePart"]>; Audit?: boolean; SuperFamilyCommlogs?: boolean; NotesBefore?: string }; Answer: Schemas["ChartModule"] };
   getChartViewWhole: { Path: { ChartViewNum: number }; Answer: Schemas["ChartViewWhole"] };
@@ -2505,6 +2519,8 @@ export interface Operations {
   listCareCreditResponses: { Query: { View: "Approved" | "BatchScreens" | "BatchErrors"; DateFrom: string; DateTo: string; ClinicNums?: Array<number>; PatNum?: number; Statuses?: Array<string>; IncludeAcknowledged?: boolean; Offset?: number; Limit?: number }; Answer: Schemas["SystemCareCreditResponseList"] };
   listCarriersShown: { Query?: { CarrierName?: string; ElectID?: string; Phone?: string; WithHidden?: boolean; IsCDA?: boolean; Offset?: number; Limit?: number }; Answer: Schemas["CarriersShown"] };
   listCdcrecs: { Query?: { Offset?: number; Limit?: number; CdcrecCode?: string }; Answer: Schemas["CdcrecList"] };
+  listCertEmployees: { Query?: { Offset?: number; Limit?: number; CertNum?: number; EmployeeNum?: number }; Answer: Schemas["CertEmployeeList"] };
+  listCerts: { Query?: { Offset?: number; Limit?: number; CertCategoryNum?: number; IsHidden?: boolean }; Answer: Schemas["CertList"] };
   listChartLetters: { Query: { PatNum: number; History?: boolean }; Answer: { Items: Array<Schemas["ChartLetter"]> } };
   listClaimProcs: { Query?: { Offset?: number; Limit?: number; ClinicNum?: number; PatNum?: number; ProcNum?: number; ClaimNum?: number; ClaimPaymentNum?: number; PlanNum?: number; InsSubNum?: number; Status?: Schemas["ClaimProcStatus"]; PayPlanNum?: number; SecDateTEdit?: string; ProcDateFrom?: string; ProcDateTo?: string; PatNums?: Array<number>; ProcNums?: Array<number>; ClaimNums?: Array<number>; PayPlanNums?: Array<number>; Statuses?: Array<Schemas["ClaimProcStatus"]> }; Answer: Schemas["ClaimProcList"] };
   listClaimSeatHolds: { Query?: { State?: "Waiting" | "Released"; PatNum?: number; ClinicNum?: number }; Answer: Schemas["ClaimSeatHoldList"] };
@@ -2764,6 +2780,7 @@ export interface Operations {
   reopenTask: { Path: { TaskNum: number }; Body: {  }; Answer: Schemas["TaskSaved"] };
   reorderApptFieldDefs: { Body: { Items: Array<{ ApptFieldDefNum: number; ItemOrder: number }> }; Answer: undefined };
   reorderApptViews: { Body: { Items: Array<{ ApptViewNum: number; ItemOrder: number }> }; Answer: undefined };
+  reorderCerts: { Body: { Items: Array<{ CertNum: number; ItemOrder: number }> }; Answer: undefined };
   reorderClinics: { Body: { ClinicNums: Array<number> }; Answer: undefined };
   reorderCovCats: { Body: { Items: Array<{ CovCatNum: number; CovOrder: number }> }; Answer: undefined };
   reorderFeeScheds: { Body: { Items: Array<{ FeeSchedNum: number; ItemOrder: number }> }; Answer: undefined };
@@ -3009,6 +3026,8 @@ export interface Operations {
   updateAutoNoteControl: { Path: { AutoNoteControlNum: number }; Body: Schemas["AutoNoteControlUpdate"]; Answer: Schemas["AutoNoteControl"] };
   updateBlockout: { Path: { ScheduleNum: number }; Body: { StartTime?: string; StopTime?: string; BlockoutType?: number; OperatoryNums?: Array<number>; Note?: string; Answers?: Schemas["ScheduleAnswers"] }; Answer: Schemas["ScheduleBlock"] };
   updateCarrier: { Path: { CarrierNum: number }; Body: Schemas["CarrierUpdate"]; Answer: Schemas["Carrier"] };
+  updateCert: { Path: { CertNum: number }; Body: Schemas["CertUpdate"]; Answer: Schemas["Cert"] };
+  updateCertEmployee: { Path: { CertEmployeeNum: number }; Body: Schemas["CertEmployeeUpdate"]; Answer: Schemas["CertEmployee"] };
   updateClaimPayment: { Path: { ClaimPaymentNum: number }; Query?: { Context?: "DepositEdit" }; Body: Schemas["ClaimPaymentToUpdate"]; Answer: Schemas["ClaimPayment"] };
   updateClaimProc: { Path: { ClaimProcNum: number }; Query?: { Context?: "PreauthClaimCheck" | "MarkAllReceived" | "OrthoAutoZero" | "ProcEditNoBillIns" | "ProcFieldsToRows"; InsEditLog?: boolean }; Body: Schemas["ClaimProcUpdate"]; Answer: Schemas["ClaimProc"] };
   updateClaimsCustomTracking: { Body: { ClaimNums: Array<number>; TrackingDefNum?: number; TrackingErrorDefNum?: number; Note?: string }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -3230,6 +3249,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createBillingStatements: ["POST", "/workflow/statements/Create"],
   createBlockout: ["POST", "/schedules/Blockout"],
   createCarrier: ["POST", "/carriers"],
+  createCert: ["POST", "/certs"],
+  createCertEmployee: ["POST", "/certemployees"],
   createClaimPayment: ["POST", "/claimpayments"],
   createClaimPaymentBatch: ["POST", "/claimpayments/Batch"],
   createClaimsFromProcedures: ["POST", "/claims/FromProcedures"],
@@ -3357,6 +3378,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteAutomation: ["DELETE", "/automations/{AutomationNum}"],
   deleteBlockout: ["POST", "/schedules/{ScheduleNum}/DeleteBlockout"],
   deleteCarrier: ["DELETE", "/carriers/{CarrierNum}"],
+  deleteCert: ["DELETE", "/certs/{CertNum}"],
+  deleteCertEmployee: ["DELETE", "/certemployees/{CertEmployeeNum}"],
   deleteChartView: ["DELETE", "/chartviews/{ChartViewNum}"],
   deleteClaimForm: ["DELETE", "/claimforms/{ClaimFormNum}"],
   deleteClaimPayment: ["DELETE", "/claimpayments/{ClaimPaymentNum}"],
@@ -3541,6 +3564,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getCapabilities: ["GET", "/capabilities"],
   getCardTransaction: ["GET", "/cardtransactions/{CardTransactionNum}"],
   getCarrier: ["GET", "/carriers/{CarrierNum}"],
+  getCert: ["GET", "/certs/{CertNum}"],
+  getCertEmployee: ["GET", "/certemployees/{CertEmployeeNum}"],
   getChartHealthHistory: ["GET", "/chartmodules/{PatNum}/HealthHistory"],
   getChartModule: ["GET", "/chartmodules/{PatNum}"],
   getChartViewWhole: ["GET", "/chartviews/{ChartViewNum}/Whole"],
@@ -3816,6 +3841,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listCareCreditResponses: ["GET", "/carecredit/responses"],
   listCarriersShown: ["GET", "/carriers/Shown"],
   listCdcrecs: ["GET", "/cdcrecs"],
+  listCertEmployees: ["GET", "/certemployees"],
+  listCerts: ["GET", "/certs"],
   listChartLetters: ["GET", "/documents/ChartLetters"],
   listClaimProcs: ["GET", "/claimprocs"],
   listClaimSeatHolds: ["GET", "/claims/SeatHolds"],
@@ -4075,6 +4102,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   reopenTask: ["POST", "/tasks/{TaskNum}/Reopen"],
   reorderApptFieldDefs: ["POST", "/apptfielddefs/Reorder"],
   reorderApptViews: ["POST", "/apptviews/Reorder"],
+  reorderCerts: ["POST", "/certs/Reorder"],
   reorderClinics: ["POST", "/clinics/Reorder"],
   reorderCovCats: ["POST", "/covcats/Reorder"],
   reorderFeeScheds: ["POST", "/feescheds/Reorder"],
@@ -4320,6 +4348,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateAutoNoteControl: ["PUT", "/autonotecontrols/{AutoNoteControlNum}"],
   updateBlockout: ["POST", "/schedules/{ScheduleNum}/Blockout"],
   updateCarrier: ["PUT", "/carriers/{CarrierNum}"],
+  updateCert: ["PUT", "/certs/{CertNum}"],
+  updateCertEmployee: ["PUT", "/certemployees/{CertEmployeeNum}"],
   updateClaimPayment: ["PUT", "/claimpayments/{ClaimPaymentNum}"],
   updateClaimProc: ["PUT", "/claimprocs/{ClaimProcNum}"],
   updateClaimsCustomTracking: ["POST", "/claims/CustomTracking"],

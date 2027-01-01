@@ -138,7 +138,14 @@ function Edit({
         entries: entriesFault(mine.entries, isSimpleShown),
       };
     },
-    send: (mine, _, etag) => saveIt({ Body: bodyOf(mine, first, { TransactionNum, origin }) }, { etag }),
+    send: (mine, _, etag) =>
+      saveIt(
+        { Body: bodyOf(mine, first, { TransactionNum, origin }) },
+        {
+          etag,
+          ...(TransactionNum && { screens: [{ name: "getTransactionEdit", inputs: { Path: { TransactionNum } } }] }),
+        },
+      ),
     readAgain: async () => {
       const found = await readAgain();
       return found && { fields: draftOf(found), etag: found.WholeETag };

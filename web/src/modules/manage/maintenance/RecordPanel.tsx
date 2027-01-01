@@ -216,16 +216,20 @@ function New({ whole, due, onDone, onClose }: Common & { whole: Whole; due: Day 
       setTrouble(`The attachment could not be stored: ${wordsFor(refused)}`);
       return false;
     }
-    const saved = await create({
-      Body: {
-        MaintItemNum,
-        DateDone: done,
-        DateDue: due,
-        Note: note,
-        CorrectiveActions: isFailed ? corrective.trim() : "",
-        Values: valuesOf(lines),
+    const screens = [{ name: "getMaintItemWhole" as const, inputs: { Path: { MaintItemNum } } }];
+    const saved = await create(
+      {
+        Body: {
+          MaintItemNum,
+          DateDone: done,
+          DateDue: due,
+          Note: note,
+          CorrectiveActions: isFailed ? corrective.trim() : "",
+          Values: valuesOf(lines),
+        },
       },
-    });
+      { screens },
+    );
     onDone();
     if (!saved.ok) {
       setTrouble(wordsFor(saved.error));
@@ -338,14 +342,22 @@ function Correct({
       setTrouble(`The attachment could not be stored: ${wordsFor(refused)}`);
       return false;
     }
-    const saved = await correct({
-      Path: { MaintRecordNum: record.MaintRecordNum ?? 0 },
-      Body: {
-        Note: note === before.note ? (record.Note ?? "") : note,
-        CorrectiveActions: corrective === before.corrective ? (record.CorrectiveActions ?? "") : corrective.trim(),
-        Values: valuesOf(lines),
+    const MaintRecordNum = record.MaintRecordNum ?? 0;
+    const screens = [
+      { name: "getMaintRecord" as const, inputs: { Path: { MaintRecordNum } } },
+      { name: "listMaintRecordValues" as const, inputs: { Query: { MaintRecordNum, Limit: 1000 } } },
+    ];
+    const saved = await correct(
+      {
+        Path: { MaintRecordNum },
+        Body: {
+          Note: note === before.note ? (record.Note ?? "") : note,
+          CorrectiveActions: corrective === before.corrective ? (record.CorrectiveActions ?? "") : corrective.trim(),
+          Values: valuesOf(lines),
+        },
       },
-    });
+      { screens },
+    );
     onDone();
     if (!saved.ok) {
       setTrouble(wordsFor(saved.error));

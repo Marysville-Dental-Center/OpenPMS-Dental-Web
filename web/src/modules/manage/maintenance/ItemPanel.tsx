@@ -157,7 +157,9 @@ function Edit({
         const MaintItemNum = whole.Item.MaintItemNum;
         const refused = await storePictures(MaintItemNum, mine.steps);
         if (refused !== null) return { ok: false, error: refused } as Saved<"uploadMaintFile">;
-        return await update({ Path: { MaintItemNum }, Body: bodyOf(mine) }, { etag });
+        const Path = { MaintItemNum };
+        const screens = [{ name: "getMaintItemWhole" as const, inputs: { Path } }];
+        return await update({ Path, Body: bodyOf(mine) }, { etag, screens });
       }
       const made = await create({ Body: bodyOf(mine) });
       if (!made.ok) return made;

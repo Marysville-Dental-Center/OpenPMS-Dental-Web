@@ -100,6 +100,8 @@ POST	/autonotecontrols	createAutoNoteControl	save
 POST	/workflow/statements/Create	createBillingStatements	save
 POST	/schedules/Blockout	createBlockout	save
 POST	/carriers	createCarrier	save
+POST	/certs	createCert	save
+POST	/certemployees	createCertEmployee	save
 POST	/claimpayments	createClaimPayment	save
 POST	/claimpayments/Batch	createClaimPaymentBatch	save
 POST	/claims/FromProcedures	createClaimsFromProcedures	save
@@ -227,6 +229,8 @@ DELETE	/autonotecontrols/{AutoNoteControlNum}	deleteAutoNoteControl	save
 DELETE	/automations/{AutomationNum}	deleteAutomation	save
 POST	/schedules/{ScheduleNum}/DeleteBlockout	deleteBlockout	save
 DELETE	/carriers/{CarrierNum}	deleteCarrier	save
+DELETE	/certs/{CertNum}	deleteCert	save
+DELETE	/certemployees/{CertEmployeeNum}	deleteCertEmployee	save
 DELETE	/chartviews/{ChartViewNum}	deleteChartView	save
 DELETE	/claimforms/{ClaimFormNum}	deleteClaimForm	save
 DELETE	/claimpayments/{ClaimPaymentNum}	deleteClaimPayment	save
@@ -411,6 +415,8 @@ GET	/statements/BillingList	getBillingList	read
 GET	/capabilities	getCapabilities	read
 GET	/cardtransactions/{CardTransactionNum}	getCardTransaction	read
 GET	/carriers/{CarrierNum}	getCarrier	read
+GET	/certs/{CertNum}	getCert	read
+GET	/certemployees/{CertEmployeeNum}	getCertEmployee	read
 GET	/chartmodules/{PatNum}/HealthHistory	getChartHealthHistory	read
 GET	/chartmodules/{PatNum}	getChartModule	read
 GET	/chartviews/{ChartViewNum}/Whole	getChartViewWhole	read
@@ -686,6 +692,8 @@ GET	/cardtransactions	listCardTransactions	read
 GET	/carecredit/responses	listCareCreditResponses	read
 GET	/carriers/Shown	listCarriersShown	read
 GET	/cdcrecs	listCdcrecs	read
+GET	/certemployees	listCertEmployees	read
+GET	/certs	listCerts	read
 GET	/documents/ChartLetters	listChartLetters	read
 GET	/claimprocs	listClaimProcs	read
 GET	/claims/SeatHolds	listClaimSeatHolds	read
@@ -945,6 +953,7 @@ POST	/comm/inbox/items/{InboxItemNum}/Reopen	reopenCommInboxItem	save
 POST	/tasks/{TaskNum}/Reopen	reopenTask	save
 POST	/apptfielddefs/Reorder	reorderApptFieldDefs	save
 POST	/apptviews/Reorder	reorderApptViews	save
+POST	/certs/Reorder	reorderCerts	save
 POST	/clinics/Reorder	reorderClinics	save
 POST	/covcats/Reorder	reorderCovCats	save
 POST	/feescheds/Reorder	reorderFeeScheds	save
@@ -1190,6 +1199,8 @@ PUT	/autonotes/{AutoNoteNum}	updateAutoNote	save
 PUT	/autonotecontrols/{AutoNoteControlNum}	updateAutoNoteControl	save
 POST	/schedules/{ScheduleNum}/Blockout	updateBlockout	save
 PUT	/carriers/{CarrierNum}	updateCarrier	save
+PUT	/certs/{CertNum}	updateCert	save
+PUT	/certemployees/{CertEmployeeNum}	updateCertEmployee	save
 PUT	/claimpayments/{ClaimPaymentNum}	updateClaimPayment	save
 PUT	/claimprocs/{ClaimProcNum}	updateClaimProc	save
 POST	/claims/CustomTracking	updateClaimsCustomTracking	save
