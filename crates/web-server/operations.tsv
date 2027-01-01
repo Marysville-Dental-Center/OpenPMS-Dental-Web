@@ -13,6 +13,8 @@ POST	/claims/FromProcedures	createClaimsFromProcedures	save
 POST	/documents	createDocument	save
 POST	/imageadjustpresets	createImageAdjustPreset	save
 POST	/imagedraws	createImageDraw	save
+POST	/patfields	createPatField	save
+POST	/payortypes	createPayorType	save
 POST	/perioexams	createPerioExam	save
 POST	/popups	createPopup	save
 POST	/procedurelogs/GroupNote	createProcedureGroupNote	save
@@ -31,6 +33,8 @@ POST	/etranss/{EtransNum}/DeleteEra	deleteEra	save
 DELETE	/imageadjustpresets/{ImageAdjustPresetNum}	deleteImageAdjustPreset	save
 DELETE	/documents/{DocNum}/Analysis	deleteImageAnalysis	save
 DELETE	/imagedraws/{ImageDrawNum}	deleteImageDraw	save
+DELETE	/patfields/{PatFieldNum}	deletePatField	save
+DELETE	/payortypes/{PayorTypeNum}	deletePayorType	save
 DELETE	/perioexams/{PerioExamNum}	deletePerioExam	save
 DELETE	/proctps/{ProcTPNum}	deleteProcTP	save
 DELETE	/procedurelogs/{ProcNum}/GroupNote	deleteProcedureGroupNote	save
@@ -85,6 +89,7 @@ GET	/mounts/{MountNum}/View	getMountView	read
 GET	/tasks/Mine	getMyTasks	read
 GET	/patients/{PatNum}/AppointmentsShown	getPatientAppointments	read
 GET	/patplans/Summary	getPatientInsuranceSummary	read
+GET	/payortypes/{PayorTypeNum}	getPayorType	read
 GET	/patients/{PatNum}/PerioChart	getPerioChart	read
 GET	/procedurelogs/{ProcNum}	getProcedure	read
 GET	/procedurelogs/{ProcNum}/GroupNote	getProcedureGroupNote	read
@@ -115,6 +120,7 @@ GET	/imageadjustpresets	listImageAdjustPresets	read
 GET	/claimpayments/List	listInsurancePayments	read
 GET	/labcases	listLabCases	read
 GET	/claims/Outstanding	listOutstandingClaims	read
+GET	/payortypes	listPayorTypes	read
 GET	/popups	listPopups	read
 GET	/tasklists/Counts	listTaskListCounts	read
 GET	/tasksubscriptions	listTaskSubscriptions	read
@@ -177,6 +183,8 @@ POST	/etranss/{EtransNum}/Note	updateEtransNote	save
 POST	/accountmodules/Aging	updateFamiliesAging	save
 PUT	/imageadjustpresets/{ImageAdjustPresetNum}	updateImageAdjustPreset	save
 PUT	/imagedraws/{ImageDrawNum}	updateImageDraw	save
+PUT	/patfields/{PatFieldNum}	updatePatField	save
+PUT	/payortypes/{PayorTypeNum}	updatePayorType	save
 PUT	/perioexams/{PerioExamNum}	updatePerioExam	save
 PUT	/popups/{PopupNum}	updatePopup	save
 PUT	/proctps/{ProcTPNum}	updateProcTP	save

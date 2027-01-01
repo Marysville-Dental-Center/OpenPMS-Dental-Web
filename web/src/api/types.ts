@@ -266,6 +266,8 @@ export interface Schemas {
   OutstandingClaimList: { Items: Array<Schemas["ClaimPaySplit"]>; Covers: Schemas["Covers"]; ItemsNext: string | null };
   PatConsentFlags: "None" | "ShareMedicationHistoryErx";
   PatField: { PatFieldNum?: number; PatNum?: number | null; FieldName?: string; FieldValue?: string; SecUserNumEntry?: number | null; SecDateEntry?: string | null; SecDateTEdit?: string | null };
+  PatFieldCreate: { PatNum: number | null; FieldName: string; FieldValue: string };
+  PatFieldUpdate: { FieldValue?: string };
   PatPlan: { PatPlanNum?: number; PatNum?: number | null; Ordinal?: number; IsPending?: boolean; Relationship?: Schemas["Relat"]; PatID?: string; InsSubNum?: number | null; OrthoAutoFeeBilledOverride?: number; OrthoAutoNextClaimDate?: string | null; SecDateTEntry?: string | null; SecDateTEdit?: string | null; Warnings?: Array<string> };
   PatPlanBenefitsLeft: { PatPlanNum: number; FamilyAnnualMax: number | null; FamilyDeductible: number | null; AnnualMax: number | null; Deductible: number | null; DeductibleRemaining: number | null; Remaining: number | null; PendingInsEst: number; InsUsed: number };
   PatPlanInvalid: { PatPlanNum: number; PatNum: number; InsSubNum: number; IsSubscriptionGone: boolean };
@@ -292,6 +294,9 @@ export interface Schemas {
   PatientSimple: { PatNum: number; LName: string; FName: string; MiddleI?: string; Preferred?: string; PatStatus: Schemas["PatientStatus"]; Birthdate?: string | null; Gender?: Schemas["PatientGender"]; Guarantor: number; HmPhone?: string; WkPhone?: string; WirelessPhone?: string; Email?: string; Address?: string; City?: string; State?: string; Zip?: string; ChartNumber?: string; PriProv?: number | null; ClinicNum?: number | null; TxtMsgOk?: Schemas["YN"] };
   PatientStatus: "Patient" | "NonPatient" | "Inactive" | "Archived" | "Deleted" | "Deceased" | "Prospective";
   PayorType: { PayorTypeNum?: number; PatNum?: number | null; DateStart?: string | null; SopCode?: string; Note?: string };
+  PayorTypeCreate: { PatNum: number | null; DateStart: string | null; SopCode: string; Note?: string };
+  PayorTypeList: { Items: Array<Schemas["PayorType"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  PayorTypeUpdate: { DateStart?: string | null; SopCode?: string; Note?: string };
   PerioChart: { PatNum: number; Exams: Array<(Schemas["PerioExamWhole"]) & ({ ETag: string })>; MissingTeeth: Array<string>; ImplantTeeth: Array<number>; CrownTeeth: Array<number>; Covers: Schemas["Covers"] };
   PerioExam: { PerioExamNum?: number; PatNum?: number | null; ExamDate?: string | null; ProvNum?: number | null; DateTMeasureEdit?: string | null; Note?: string };
   PerioExamCreate: { PatNum: number | null; ExamDate?: string | null; ProvNum?: number | null; Note?: string };
@@ -477,6 +482,8 @@ export interface Operations {
   createDocument: { Body: Schemas["DocumentRecord"]; Answer: Schemas["Document"] };
   createImageAdjustPreset: { Body: Schemas["ImageAdjustPresetCreate"]; Answer: Schemas["ImageAdjustPreset"] };
   createImageDraw: { Body: Schemas["ImageDrawCreate"]; Answer: Schemas["ImageDraw"] };
+  createPatField: { Body: Schemas["PatFieldCreate"]; Answer: Schemas["PatField"] };
+  createPayorType: { Body: Schemas["PayorTypeCreate"]; Answer: Schemas["PayorType"] };
   createPerioExam: { Body: Schemas["PerioExamNew"]; Answer: Schemas["PerioExamWhole"] };
   createPopup: { Body: Schemas["PopupCreate"]; Answer: Schemas["Popup"] };
   createProcedureGroupNote: { Body: Schemas["ProcedureGroupNoteNew"]; Answer: Schemas["ProcedureGroupNote"] };
@@ -495,6 +502,8 @@ export interface Operations {
   deleteImageAdjustPreset: { Path: { ImageAdjustPresetNum: number }; Answer: undefined };
   deleteImageAnalysis: { Path: { DocNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteImageDraw: { Path: { ImageDrawNum: number }; Answer: undefined };
+  deletePatField: { Path: { PatFieldNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
+  deletePayorType: { Path: { PayorTypeNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deletePerioExam: { Path: { PerioExamNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteProcTP: { Path: { ProcTPNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteProcedureGroupNote: { Path: { ProcNum: number }; Query?: { Invalidate?: boolean }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -549,6 +558,7 @@ export interface Operations {
   getMyTasks: { Query?: { TaskNums?: Array<number>; ClinicNum?: number }; Answer: Schemas["MyTaskList"] };
   getPatientAppointments: { Path: { PatNum: number }; Query?: { WithOpenTasks?: boolean }; Answer: Schemas["PatientAppointments"] };
   getPatientInsuranceSummary: { Query: { PatNum: number; AsOf?: string }; Answer: Schemas["PatPlanSummary"] };
+  getPayorType: { Path: { PayorTypeNum: number }; Answer: Schemas["PayorType"] };
   getPerioChart: { Path: { PatNum: number }; Answer: Schemas["PerioChart"] };
   getProcedure: { Path: { ProcNum: number }; Answer: Schemas["Procedure"] };
   getProcedureGroupNote: { Path: { ProcNum: number }; Answer: Schemas["ProcedureGroupNoteWindow"] };
@@ -579,6 +589,7 @@ export interface Operations {
   listInsurancePayments: { Query: { DateFrom: string; DateTo: string; ClinicNum?: number; PayGroup?: number; ItemsBefore?: string }; Answer: Schemas["InsurancePaymentList"] };
   listLabCases: { Query?: { Offset?: number; Limit?: number; DateTStamp?: string; PatNum?: number; LaboratoryNum?: number; AptNum?: number; PlannedAptNum?: number; ProvNum?: number; DueFrom?: string; DueTo?: string; Open?: boolean }; Answer: Schemas["LabCaseList"] };
   listOutstandingClaims: { Query?: { CarrierName?: string; PatName?: string; ClaimIdentifier?: string; ItemsBefore?: string }; Answer: Schemas["OutstandingClaimList"] };
+  listPayorTypes: { Query?: { Offset?: number; Limit?: number; PatNum?: number; SopCode?: string }; Answer: Schemas["PayorTypeList"] };
   listPopups: { Query?: { Offset?: number; Limit?: number; PatNum?: number; IsArchived?: boolean; PopupNumArchive?: number; IncludeFamily?: boolean; ActiveOnly?: boolean }; Answer: Schemas["PopupList"] };
   listTaskListCounts: { Query?: { Parent?: number; Trunk?: "Main" | "Subscribed" | "Repeating" | "Day" | "Week" | "Month"; Date?: string; TaskType?: "Normal" | "Reminder" | "All"; UserNum?: number; TopTaskListNum?: number; ClinicNum?: number; IncludeArchived?: boolean }; Answer: Schemas["TaskListCountList"] };
   listTaskSubscriptions: { Query?: { Offset?: number; Limit?: number; UserNum?: number; TaskListNum?: number; TaskNum?: number }; Answer: Schemas["TaskSubscriptionList"] };
@@ -641,6 +652,8 @@ export interface Operations {
   updateFamiliesAging: { Body: { PatNums: Array<number> }; Answer: Schemas["AccountModuleAgingUpdate"] };
   updateImageAdjustPreset: { Path: { ImageAdjustPresetNum: number }; Body: Schemas["ImageAdjustPresetUpdate"]; Answer: Schemas["ImageAdjustPreset"] };
   updateImageDraw: { Path: { ImageDrawNum: number }; Body: Schemas["ImageDrawUpdate"]; Answer: Schemas["ImageDraw"] };
+  updatePatField: { Path: { PatFieldNum: number }; Body: Schemas["PatFieldUpdate"]; Answer: Schemas["PatField"] };
+  updatePayorType: { Path: { PayorTypeNum: number }; Body: Schemas["PayorTypeUpdate"]; Answer: Schemas["PayorType"] };
   updatePerioExam: { Path: { PerioExamNum: number }; Body: Schemas["PerioExamUpdate"]; Answer: Schemas["PerioExam"] };
   updatePopup: { Path: { PopupNum: number }; Body: Schemas["PopupUpdate"]; Answer: Schemas["Popup"] };
   updateProcTP: { Path: { ProcTPNum: number }; Body: Schemas["ProcTPUpdate"]; Answer: Schemas["ProcTP"] };
@@ -674,6 +687,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   createDocument: ["POST", "/documents"],
   createImageAdjustPreset: ["POST", "/imageadjustpresets"],
   createImageDraw: ["POST", "/imagedraws"],
+  createPatField: ["POST", "/patfields"],
+  createPayorType: ["POST", "/payortypes"],
   createPerioExam: ["POST", "/perioexams"],
   createPopup: ["POST", "/popups"],
   createProcedureGroupNote: ["POST", "/procedurelogs/GroupNote"],
@@ -692,6 +707,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteImageAdjustPreset: ["DELETE", "/imageadjustpresets/{ImageAdjustPresetNum}"],
   deleteImageAnalysis: ["DELETE", "/documents/{DocNum}/Analysis"],
   deleteImageDraw: ["DELETE", "/imagedraws/{ImageDrawNum}"],
+  deletePatField: ["DELETE", "/patfields/{PatFieldNum}"],
+  deletePayorType: ["DELETE", "/payortypes/{PayorTypeNum}"],
   deletePerioExam: ["DELETE", "/perioexams/{PerioExamNum}"],
   deleteProcTP: ["DELETE", "/proctps/{ProcTPNum}"],
   deleteProcedureGroupNote: ["DELETE", "/procedurelogs/{ProcNum}/GroupNote"],
@@ -746,6 +763,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getMyTasks: ["GET", "/tasks/Mine"],
   getPatientAppointments: ["GET", "/patients/{PatNum}/AppointmentsShown"],
   getPatientInsuranceSummary: ["GET", "/patplans/Summary"],
+  getPayorType: ["GET", "/payortypes/{PayorTypeNum}"],
   getPerioChart: ["GET", "/patients/{PatNum}/PerioChart"],
   getProcedure: ["GET", "/procedurelogs/{ProcNum}"],
   getProcedureGroupNote: ["GET", "/procedurelogs/{ProcNum}/GroupNote"],
@@ -776,6 +794,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listInsurancePayments: ["GET", "/claimpayments/List"],
   listLabCases: ["GET", "/labcases"],
   listOutstandingClaims: ["GET", "/claims/Outstanding"],
+  listPayorTypes: ["GET", "/payortypes"],
   listPopups: ["GET", "/popups"],
   listTaskListCounts: ["GET", "/tasklists/Counts"],
   listTaskSubscriptions: ["GET", "/tasksubscriptions"],
@@ -838,6 +857,8 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   updateFamiliesAging: ["POST", "/accountmodules/Aging"],
   updateImageAdjustPreset: ["PUT", "/imageadjustpresets/{ImageAdjustPresetNum}"],
   updateImageDraw: ["PUT", "/imagedraws/{ImageDrawNum}"],
+  updatePatField: ["PUT", "/patfields/{PatFieldNum}"],
+  updatePayorType: ["PUT", "/payortypes/{PayorTypeNum}"],
   updatePerioExam: ["PUT", "/perioexams/{PerioExamNum}"],
   updatePopup: ["PUT", "/popups/{PopupNum}"],
   updateProcTP: ["PUT", "/proctps/{ProcTPNum}"],

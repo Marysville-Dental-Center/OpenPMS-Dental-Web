@@ -1,0 +1,252 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The parts of the page as it is divided now, and its two changes in place. Case numbers are those of docs/pages/family.md, part 8.
+import { expect, test } from "vitest";
+import type { Schemas } from "../../api/types";
+import { missingIn } from "../../app/rights";
+import { coverageCards } from "./coverage";
+import { changeOf, noWayBack } from "./field-changes";
+import { divide, emptyNote } from "./information";
+import { recallLines, referralLines, spokenInterval } from "./lines";
+import { type MemberActionName, memberActions, memberCards } from "./member-cards";
+import { patientRows } from "./patient-rows";
+import { checkPayorType, payorTypeRows, sameStart } from "./payor-types";
+import { familyOf, listsOf, person } from "./testing";
+
+const today = "2027-03-10";
+type Answer = Schemas["FamilyModule"];
+
+const granted = [{ PermType: "PatientEdit" }] as Schemas["AuthPermission"][];
+const may = (permission: Parameters<typeof missingIn>[1]) => missingIn(granted, permission);
+const mayNot = (permission: Parameters<typeof missingIn>[1]) => missingIn([], permission);
+
+/** What one reads beside an entry of a member's menu. */
+function said(answer: Answer, PatNum: number, name: MemberActionName, missing = may) {
+  const card = memberCards(answer, listsOf(), today).find((one) => one.PatNum === PatNum);
+  const action = card && memberActions(card, answer, missing).find((one) => one.name === name);
+  return action?.needs ?? action?.why;
+}
+
+test("a card for each member, the guarantor first, with one line about the person (1, 8)", () => {
+  const answer = familyOf({
+    Family: {
+      Guarantor: 912,
+      SuperFamily: null,
+      Members: [
+        person(913, "Ben", { Gender: "Male", Position: "Child" }),
+        person(912, "Anna", { Gender: "Female", Position: "Married" }),
+      ],
+    },
+    MemberFacts: [
+      { PatNum: 912, AgeYears: 46, AgeMonths: 10, IsMerged: false },
+      { PatNum: 913, AgeYears: 7, AgeMonths: 3, IsMerged: false },
+    ],
+  });
+  expect(memberCards(answer, listsOf(), today).map((card) => [card.fullName, card.line, card.isGuarantor])).toEqual([
+    ["Anna Sample", "46 years · Female · Married · Patient", true],
+    ["Ben Sample", "7y 3m · Male · Child · Patient", false],
+  ]);
+});
+
+test("the menu of a member says beside each entry why it can't be done (23)", () => {
+  const answer = familyOf();
+  expect(said(answer, 912, "Set Guarantor")).toBe("Anna is the guarantor already.");
+  expect(said(answer, 912, "Move to another family")).toBe("Make another member the guarantor first.");
+  expect(said(answer, 912, "Delete")).toBe("Make another member the guarantor first.");
+  expect(said(answer, 912, "Edit patient")).toBeUndefined();
+  for (const name of ["Set Guarantor", "Move to another family", "Delete"] as const)
+    expect(said(answer, 913, name)).toBeUndefined();
+});
+
+test("a guarantor who is alone, or only with members who were merged, can be moved", () => {
+  const alone = familyOf({}, [person(912, "Anna")]);
+  expect(said(alone, 912, "Move to another family")).toBeUndefined();
+  expect(said(alone, 912, "Delete")).toBeUndefined();
+  const merged = familyOf({
+    MemberFacts: [912, 913, 914].map((PatNum) => ({ PatNum, AgeYears: 9, AgeMonths: 0, IsMerged: PatNum !== 912 })),
+  });
+  expect(said(merged, 912, "Move to another family")).toBeUndefined();
+  expect(said(merged, 912, "Delete")).toBe("Make another member the guarantor first.");
+});
+
+test("the head of a super family with others can't be moved", () => {
+  const row = (PatNum: number) => ({ ...person(PatNum, "Otto"), Guarantor: PatNum, IsMerged: false }) as never;
+  const head = familyOf({ SuperFamilyMembers: [row(912), row(916)] }, [person(912, "Anna")]);
+  head.Family.SuperFamily = 912;
+  expect(said(head, 912, "Move to another family")).toBe("Remove all other members from the super family first.");
+  expect(said({ ...head, SuperFamilyMembers: [row(912)] }, 912, "Move to another family")).toBeUndefined();
+});
+
+test("without PatientEdit every entry names the permission, before any other reason (34)", () => {
+  const needs = missingIn([], "PatientEdit").needs;
+  expect(needs).toBeTruthy();
+  expect(said(familyOf(), 912, "Set Guarantor", mayNot)).toBe(needs);
+  expect(said(familyOf(), 913, "Delete", mayNot)).toBe(needs);
+});
+
+test("patient information is divided, and what is empty is counted and not lost", () => {
+  const names = ["Last", "Middle", "Address", "Address2", "City", "State", "Zip", "Hm Phone", "Referrals", "PatFields"];
+  const lists = listsOf({
+    DisplayFields: names.map(
+      (InternalName, ItemOrder) =>
+        ({ InternalName, ItemOrder, Category: "PatientInformation", Description: "" }) as const,
+    ),
+    Referrals: [
+      { ReferralNum: 1, LName: "Model", FName: "Carla" },
+      { ReferralNum: 2, LName: "Pattern", FName: "Dan" },
+    ],
+    PatFieldDefs: [{ PatFieldDefNum: 5, FieldName: "Parking", FieldType: "Text", ItemOrder: 0 }],
+  });
+  const anna = person(912, "Anna", { Address: "12 Example Street", City: "Sampletown", State: "OR", Zip: "97000" });
+  const answer = familyOf(
+    {
+      RefAttaches: [
+        { RefAttachNum: 1, ReferralNum: 1, RefType: "RefFrom" },
+        { RefAttachNum: 2, ReferralNum: 2, RefType: "RefTo" },
+      ],
+    },
+    [anna],
+  );
+  const rows = patientRows(answer, anna, lists);
+  const parts = divide(rows);
+  const words = (part: keyof typeof parts) => parts[part].map((row) => `${row.label}: ${row.value}`);
+  expect(words("contact")).toEqual([
+    "Address: 12 Example Street",
+    "City, State, Zip: Sampletown, OR 97000",
+    "Hm Phone: (503)555-0100",
+  ]);
+  expect(words("rest")).toEqual(["Patient Num: 912", "Last: Sample", "Referrals: 2, above"]);
+  expect(words("empty")).toEqual(["Address2: ", "Middle: "]);
+  expect(words("fields")).toEqual(["Parking: "]);
+  expect(emptyNote(parts.empty.length)).toBe("2 empty ones are left out");
+});
+
+test("a coverage in short: what is left is the API's number, and a medical plan isn't counted among the dental ones", () => {
+  const item = (Ordinal: number, more: Partial<Schemas["PatPlanSummaryItem"]> = {}) => ({
+    PatPlan: { PatPlanNum: Ordinal, Ordinal, Relationship: "LifePartner" as const, PatID: "" },
+    InsSub: { SubscriberID: "SI-004417" },
+    InsPlan: { GroupName: "Sample PPO", GroupNum: "1001" },
+    Carrier: { CarrierName: "Sample Insurance" },
+    Subscriber: { PatNum: 912, LName: "Demo", FName: "Jon", MiddleI: "", Preferred: "" },
+    IsTerminated: false,
+    ...more,
+  });
+  const cards = coverageCards([
+    item(3),
+    item(1, { AnnualMax: 1500, Remaining: 1050 }),
+    item(2, { InsPlan: { IsMedical: true }, AnnualMax: 1000, Remaining: -20 }),
+  ]);
+  expect(cards.map((card) => [card.mark, card.title, card.left])).toEqual([
+    ["Primary", "Sample PPO", { amount: "$1,050.00", of: "$1,500.00", share: 0.7 }],
+    ["Medical", "Sample Insurance", { amount: "-$20.00", of: "$1,000.00", share: 0 }],
+    ["Secondary", "Sample PPO", undefined],
+  ]);
+  expect(cards[0]?.rows).toEqual([
+    { label: "Subscriber", value: "Jon Demo" },
+    { label: "Subscriber ID", value: "SI-004417" },
+    { label: "Rel'ship to Sub", value: "Life Partner" },
+    { label: "Group Number", value: "1001" },
+  ]);
+});
+
+test("recall in short: the interval in words, the due day, and whether there is an appointment (3)", () => {
+  const lists = listsOf({ RecallTypes: [{ RecallTypeNum: 1, Description: "Prophy" }] });
+  const recall = { RecallNum: 7, PatNum: 912, RecallTypeNum: 1, RecallInterval: { Months: 6 } };
+  const line = (more: Schemas["Recall"]) =>
+    recallLines(familyOf({ Recalls: [{ ...recall, ...more }] }), lists, today)[0];
+  expect(line({ DateDue: "2027-03-09", DateScheduled: "2027-04-14" })).toMatchObject({
+    type: "Prophy",
+    every: "6 months",
+    due: "3/9/2027",
+    isOverdue: true,
+    scheduled: "Scheduled 4/14/2027",
+  });
+  expect(line({ DateDue: "2027-03-10" })).toMatchObject({ isOverdue: false, scheduled: "Not scheduled" });
+  expect(spokenInterval({ Years: 1, Days: 1 })).toBe("1 year 1 day");
+  expect(recallLines(familyOf({ Recalls: [{ ...recall, PatNum: 913 }] }), lists, today)).toEqual([]);
+});
+
+test("referrals in the patient's order, with the status only of one to whom the patient was referred", () => {
+  const lists = listsOf({
+    Referrals: [
+      { ReferralNum: 1, LName: "Model", FName: "Carla" },
+      { ReferralNum: 2, LName: "Pattern", FName: "Dan", Title: "Dr." },
+    ],
+  });
+  const RefAttaches: Schemas["RefAttach"][] = [
+    { RefAttachNum: 2, ReferralNum: 2, RefType: "RefTo", RefToStatus: "InTreatment", ItemOrder: 2 },
+    { RefAttachNum: 1, ReferralNum: 1, RefType: "RefFrom", RefToStatus: "Scheduled", ItemOrder: 1 },
+  ];
+  expect(referralLines(familyOf({ RefAttaches }), lists)).toEqual([
+    { RefAttachNum: 1, name: "Carla Model", kind: "Referred From", status: "" },
+    { RefAttachNum: 2, name: "Dr. Dan Pattern", kind: "Referred To", status: "In Treatment" },
+  ]);
+});
+
+const def = (FieldType: "Text" | "PickList" | "Date" | "Checkbox" | "Currency") =>
+  ({ PatFieldDefNum: 5, FieldName: "Parking", FieldType }) as const;
+const change = (type: Parameters<typeof def>[0], typed: string, before?: string, lists = listsOf()) => {
+  const stored = before === undefined ? undefined : { PatFieldNum: 31, FieldValue: before };
+  return changeOf(def(type), { PatNum: 912, stored, typed }, lists, today);
+};
+
+test("a patient field: made, changed, emptied, and nothing when it was new and stays empty (31)", () => {
+  expect(change("Text", "Level 2")).toEqual({
+    kind: "create",
+    body: { PatNum: 912, FieldName: "Parking", FieldValue: "Level 2" },
+  });
+  expect(change("Text", "Level 3", "Level 2")).toEqual({
+    kind: "update",
+    PatFieldNum: 31,
+    body: { FieldValue: "Level 3" },
+  });
+  expect(change("Text", "", "Level 2")).toEqual({ kind: "delete", PatFieldNum: 31 });
+  expect(change("Text", "")).toEqual({ kind: "none" });
+  expect(change("Text", "Level 2", "Level 2")).toEqual({ kind: "none" });
+});
+
+test("a date, an amount and a box are stored as the Windows app stores them", () => {
+  expect(change("Date", "4/2/19")).toMatchObject({ body: { FieldValue: "4/2/2019" } });
+  expect(change("Date", "soon")).toEqual({ kind: "fault", fault: "Invalid date" });
+  expect(change("Currency", "$1,240.5")).toMatchObject({ body: { FieldValue: "1240.50" } });
+  expect(change("Currency", "much")).toEqual({ kind: "fault", fault: "Invalid currency" });
+  expect(change("Currency", "25", "25")).toEqual({ kind: "none" });
+  expect(change("Checkbox", "1")).toMatchObject({ kind: "create", body: { FieldValue: "1" } });
+  expect(change("Checkbox", "", "1")).toEqual({ kind: "delete", PatFieldNum: 31 });
+});
+
+test("leaving a pick item that is hidden asks first, also by Clear (32)", () => {
+  const items = ["Friday", "Monday"].map((Name, ItemOrder) => ({
+    PatFieldPickItemNum: ItemOrder + 1,
+    PatFieldDefNum: 5,
+    Name,
+    ItemOrder,
+    IsHidden: Name === "Friday",
+  }));
+  const lists = listsOf({ PatFieldPickItems: items });
+  expect(change("PickList", "Monday", "Friday", lists)).toMatchObject({ kind: "update", asks: noWayBack });
+  expect(change("PickList", "", "Friday", lists)).toMatchObject({ kind: "delete", asks: noWayBack });
+  expect(change("PickList", "Friday", "Monday", lists)).not.toHaveProperty("asks");
+});
+
+const types: Schemas["PayorType"][] = [
+  { PayorTypeNum: 2, DateStart: "2024-01-01", SopCode: "5" },
+  { PayorTypeNum: 1, DateStart: "2019-04-02", SopCode: "81" },
+];
+
+test("payor types: the newest first, each ends where the next begins", () => {
+  const lists = listsOf({ Sops: [{ SopCode: "5", Description: "Private insurance" }] });
+  expect(payorTypeRows(types, lists).map((row) => [row.description, row.start, row.end])).toEqual([
+    ["Private insurance", "1/1/2024", "Current"],
+    ["", "4/2/2019", "1/1/2024"],
+  ]);
+});
+
+test("a payor type is checked in the order of the Windows app (33)", () => {
+  const check = (start: string, SopCode = "5", PayorTypeNum?: number) =>
+    checkPayorType({ start, SopCode, Note: "", ...(PayorTypeNum && { PayorTypeNum }) }, types, today);
+  expect(check("x", "")).toEqual({ fault: "Please fix data entry errors first." });
+  expect(check("", "")).toEqual({ fault: "Please enter a date." });
+  expect(check("1/1/2024", "")).toEqual({ fault: "Please select an Sop Code." });
+  expect(check("1/1/2024")).toEqual({ fault: sameStart });
+  expect(check("1/1/2024", "5", 2)).toEqual({ body: { DateStart: "2024-01-01", SopCode: "5", Note: "" } });
+});

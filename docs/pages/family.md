@@ -428,6 +428,7 @@ All names were found in the specification. A save marked S sends `Openpms-Screen
 | `getDocumentFile` | The picture | The bytes |
 | `showPatientField` (K) | 23, 24 | `Field` `SSN` or `Birthdate`, `Place` `FamilyModule`. Kept nowhere |
 | `listPayorTypes`, `getPayorType` | 20, 46 | The list; the single one for its `ETag` |
+| `getPatientInsuranceSummary` | Insurance in short | `Items`: the plan, the subscriber, `AnnualMax` and `Remaining` |
 | `streamEvents` | News | The types in `x-changed-by` |
 | `getAuthMe` | Permissions | Locks on buttons |
 | `getPatientForProgramLink`, `getProgramLinkToken` | 16 | Of the program links' common part |
@@ -478,25 +479,35 @@ In the order of preference of [CLAUDE.md](../../CLAUDE.md), "Few new operations"
 ## 6. How the page is divided
 
 ```text
-Patient bar (shell): name, age, alerts ... Communication, program links
-+----------------------------------------------------------------------+
-| Picture | Family members                     [Add]   row: ... menu   |
-|         | Recall                                      [Open recalls] |
-+------------------------+---------------------------------------------+
-| Patient information    | Insurance   [Add insurance] [Discount plan] |
-|   [Edit patient]       |             ... menu                        |
-|   fields, in place     |   pending | primary | secondary | other     |
-| Referrals      [Open]  +---------------------------------------------+
-| Payor types    [Open]  | Super family               ... menu         |
-|                        | Clones                     ... menu         |
-+------------------------+---------------------------------------------+
-Panel from the right, one at a time: patient-edit, recalls, referrals, payor types, an insurance place
+Patient header (shell), then the page's title: Family     [Communication] [Edit patient] ...
++------------------------------------------------------------------------------+
+| Family members                                                    [Add]  ... |
+|   a card for each member, the guarantor first, each with its own ...          |
++-------------------------+-------------------------+--------------------------+
+| Contact          [Edit] | Insurance, in short     | Recall            [Open] |
+|   address, phones,      |   [Add insurance] ...   +--------------------------+
+|   e-mail, note          |   All of insurance      | Referrals         [Open] |
++-------------------------+-------------------------+--------------------------+
+| Patient information             [Edit] ...  | Super family      [Add]  ...    |
+|   the other rows, without empty ones        | Patient clones    [Add]  ...    |
+|   Show all                                  | Patient fields, in place        |
+|                                             | Payor types       [Add]         |
++---------------------------------------------+---------------------------------+
+Panel from the right, one at a time: patient-edit, family-changes, patient-recall, referrals-patient
 ```
 
-- Each part is a section with its heading; the page scrolls as one. Insurance scrolls sideways inside its section, with the label column standing still. On a narrow window the sections stand below each other in the order patient information, family members, insurance, recall, referrals, super family, clones.
-- Patient fields are changed in place: click or Enter, type, Enter or leave. The other rows open `patient-edit`.
-- Referrals are a section of their own, as [ui.md](../ui.md) says, and also a row when the display field is in the list: both from `RefAttaches`.
-- A row's `...` menu has what its right click has. Questions are dialogs. Choosing a patient (4, 8) is the Select Patient panel in its choosing form.
+- Each part is a card with its heading; the page scrolls as one. On a narrow window the cards stand below each other in this order.
+- **Family members** (`member-cards.ts`): a card says the name, "Guarantor", age, gender, position, status and when a cleaning is due. Its `...` always has
+  Edit patient, Family relationships, Set Guarantor, Move to another family and Delete; what can't be done for this member says why beside it.
+- **Contact and Patient information** (`information.ts`) are the rows of the practice's display fields. City, state and zip are one row. An empty row is left
+  out; the card says how many there are, and Show all shows them. The referrals are only counted there, because they have a card.
+- **Insurance** (`coverage.ts`) shows each coverage in short, with what is left of the yearly maximum from `getPatientInsuranceSummary`. The page doesn't
+  work it out. Everything of part 1, Insurance Plans, is at `patient-insurance`, behind All of insurance.
+- **Recall and Referrals** (`lines.ts`): a line for each, with Scheduled or Not scheduled, and with the status of a patient who was referred out.
+- **Patient fields** (`field-changes.ts`) are changed in place: click or Enter, type, Enter saves, Esc leaves it as it was. Of the practice's fields all are
+  shown, also empty ones.
+- **Payor types** (`payor-types.ts`) are a card with the newest first, instead of a panel.
+- Questions are dialogs. Choosing a patient (4, 8) is the Select Patient panel in its choosing form.
 - Colors from the practice's definitions go through the readable-text helper; bold and the words ("X", "Disabled") carry the meaning too, never the color alone.
 
 | Phase | What |
@@ -512,7 +523,7 @@ Panel from the right, one at a time: patient-edit, recalls, referrals, payor typ
 | No. | Function | Place in the web app |
 | --- | --- | --- |
 | 1 | Add a family member | `patient-edit`: button **Add** above the family members |
-| 2 | Delete | `family`: `...` menu of the family member > **Delete** |
+| 2 | Delete | `family`: `...` of the family member > **Delete** |
 | 3 | Set Guarantor | `family-changes`: `...` menu of the family member |
 | 4 | Move | `family-changes`: `...` menu of the family member |
 | 5 | Clones: Add | `family-changes`: button in the Clones section. The section shows when the feature is on, also without a clone |
@@ -521,14 +532,14 @@ Panel from the right, one at a time: patient-edit, recalls, referrals, payor typ
 | 9, 10 | Super Family: Remove, Disband | `family-changes`: `...` menu of the Super family section; off, with the reason, for a patient in no super family |
 | 11 | Add Insurance | `patient-insurance`: button in the Insurance section |
 | 12 | Plans for Family | `patient-insurance`: `...` menu of the Insurance section |
-| 13 | Discount Plan | `patient-insurance`: button in the Insurance section |
+| 13 | Discount Plan | `patient-insurance`: `...` menu of the Insurance section |
 | 14 | Drop Discount Plan | `patient-insurance`: `...` menu of the Insurance section |
-| 15 | Communication | `communication`: button in the patient bar |
+| 15 | Communication | `communication`: button beside the page's title |
 | 16 | Program links | The same toolbar: at the top of Family, as the inventory says. Those that start a program on the computer: question 9 |
 | 17 | Oryx: User Settings | `...` beside that program link; question 9 |
 | 18, 30 | Edit Patient | `patient-edit`: button **Edit patient**, and double click or Enter on a row |
 | 19 | Referral row | `referrals-patient`: double click, and **Open** in the Referrals section |
-| 20, 46 | Payor Types | `family`: panel from the row, and its add, edit and delete in place |
+| 20, 46 | Payor Types | `family`: a card of its own, with add, edit and delete in place |
 | 21, 22 | Patient fields | `family`: in place |
 | 23, 24 | View SS#, View DOB | `family`: a button with an eye at the value, and the `...` menu. Also there when only the permission is missing, with the lock |
 | 25 | Workflow history | `workflow`: `...` menu of Patient information |

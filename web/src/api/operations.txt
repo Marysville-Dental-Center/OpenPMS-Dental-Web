@@ -13,6 +13,8 @@ createClaimsFromProcedures
 createDocument
 createImageAdjustPreset
 createImageDraw
+createPatField
+createPayorType
 createPerioExam
 createPopup
 createProcedureGroupNote
@@ -31,6 +33,8 @@ deleteEra
 deleteImageAdjustPreset
 deleteImageAnalysis
 deleteImageDraw
+deletePatField
+deletePayorType
 deletePerioExam
 deleteProcTP
 deleteProcedureGroupNote
@@ -85,6 +89,7 @@ getMountView
 getMyTasks
 getPatientAppointments
 getPatientInsuranceSummary
+getPayorType
 getPerioChart
 getProcedure
 getProcedureGroupNote
@@ -115,6 +120,7 @@ listImageAdjustPresets
 listInsurancePayments
 listLabCases
 listOutstandingClaims
+listPayorTypes
 listPopups
 listTaskListCounts
 listTaskSubscriptions
@@ -177,6 +183,8 @@ updateEtransNote
 updateFamiliesAging
 updateImageAdjustPreset
 updateImageDraw
+updatePatField
+updatePayorType
 updatePerioExam
 updatePopup
 updateProcTP
