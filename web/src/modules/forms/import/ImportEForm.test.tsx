@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setSession } from "../../../api/client";
 import { Frame } from "../../../app/Frame";
 import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
-import { type Wait, waitWords, wentIn } from "../eform/waits";
+import { fieldName, type Wait, waitWords, wentIn } from "../eform/waits";
 
 giveSizes();
 
@@ -301,7 +301,9 @@ test("what is due is asked for once, without a value, and what waits is named, e
   await screen.findByText(/Went into the chart by itself: filled Home Phone; added Made-up latex \(allergy\)\./);
   expect(saves().map(({ body }) => body)).toEqual([{ Source: "EFormAuto", EFormNum: 761, FromForm: true }]);
   screen.getByText(/The chart has Made-up pills, and the patient's list on the form doesn't\. Ask the patient\./);
-  await screen.findByText("E-mail: the chart has something else.");
+  await screen.findByText(
+    "Patient information not imported: to be compared with the chart: E-mail. Compare the two, then use Import on the form for what the chart is to have.",
+  );
   screen.getByText("ID: please look at this answer.");
   screen.getByText(/2 answers aren't set to go in by itself/);
   await expectNoAxeFaults();
@@ -358,4 +360,46 @@ test("every reason has words of its own, and no answer vanishes", () => {
   expect(wentIn({ ...nothing, Added: [{ Kind: "InsPending", Name: "" }], IsRepeated: false })).toBe(
     "Went into the chart by itself: added pending insurance.",
   );
+});
+
+test("the import window says what is to be compared, and an address as one thing", async () => {
+  const address = (EFormFieldNum: number, DbLink: string, answer: string) =>
+    field(EFormFieldNum, "TextField", DbLink, answer, { DbLink });
+  form.Fields = [
+    field(1, "TextField", "E-mail", "INES@example.com", { DbLink: "Email" }),
+    address(8, "Address", "2 Invented Road"),
+    address(9, "City", "Sampleton"),
+    address(10, "Zip", ""),
+  ];
+  chart.Patient = { ...chart.Patient, Address: "1 Made-up Street", City: "", Zip: "99999" };
+  openAt("/patients/912/forms?Import=761&Is=eForm");
+  // The city is empty in the chart, and belongs to another street. The zip that the form lacks would stay beside the new one.
+  await screen.findByText("To be compared with the chart: Address, City, Zip.");
+});
+
+test("where nothing is written over, nothing is to be compared", async () => {
+  form.Fields = [
+    field(8, "TextField", "Address", "2 Invented Road", { DbLink: "Address" }),
+    field(9, "TextField", "City", "Sampleton", { DbLink: "City" }),
+  ];
+  // The same street in other letters, and a city that the chart lacks.
+  chart.Patient = { ...chart.Patient, Address: "2  INVENTED road" };
+  openAt("/patients/912/forms?Import=761&Is=eForm");
+  expect((await screen.findAllByText("Sampleton")).length).toBeGreaterThan(0);
+  expect(screen.queryByText(/To be compared with the chart/)).toBeNull();
+});
+
+test("what waits is named as the chart calls it, and each field once", () => {
+  const { toCompare, others } = waitWords(
+    [
+      { Reason: "would_overwrite", EFormFieldNum: 8 },
+      { Reason: "belongs_together", EFormFieldNum: 9 },
+      { Reason: "belongs_together", EFormFieldNum: 9 },
+      { Reason: "newer_in_chart", Name: "Made-up pills" },
+    ],
+    (number) => fieldName(number === 8 ? "Address" : "ICEName", "Where do you live?"),
+  );
+  expect(toCompare).toMatch(/^Patient information not imported: to be compared with the chart: Address, ICE Name\. /);
+  expect(others).toHaveLength(1);
+  expect(fieldName("misc", "Where do you live?")).toBe("Where do you live?");
 });

@@ -42,6 +42,11 @@ const kinds: Readonly<Record<string, string>> = {
   Referral: "referred from",
 };
 
+const asTheyAre = ["Address", "Address2", "City", "State", "Zip", "Birthdate", "Gender", "Position"];
+/** A field of the patient as the chart calls it, and any other by what the form asks. */
+export const fieldName = (DbLink: string | undefined, label: string): string =>
+  fieldNames[DbLink ?? ""] ?? (asTheyAre.includes(DbLink ?? "") ? (DbLink ?? "") : label);
+
 /** What is in the chart now, in one sentence. */
 export function wentIn({ Filled, Added, IsRepeated }: ByItself): string {
   const filled = Filled.map((one) => fieldNames[one] ?? one).join(", ");
@@ -77,7 +82,13 @@ const isLacking = ({ Reason }: Wait) => Reason === "not_on_form";
 /** It could be imported and isn't marked for it. One sentence says how many there are. */
 const isByHand = ({ Reason }: Wait) => Reason === "by_hand";
 
+/** A field of the patient, and not an entry of a list: the chart has something else in it, or in another part of the same address or emergency contact. */
+const isToCompare = ({ Reason, Name }: Wait) =>
+  !Name?.trim() && ["would_overwrite", "differs", "belongs_together", "newer_in_chart"].includes(Reason);
+
 export interface Words {
+  /** In the words of the Windows app (EFormImport.GetNotImportedMessage). */
+  toCompare: string;
   lacking: readonly string[];
   others: readonly string[];
   byHand: string;
@@ -87,10 +98,15 @@ export function waitWords(waits: readonly Wait[], nameOf: (EFormFieldNum: number
   const it = ({ Name, EFormFieldNum }: Wait) =>
     Name?.trim() || (EFormFieldNum ? nameOf(EFormFieldNum) : "") || "An answer";
   const byHand = waits.filter(isByHand).length;
+  const compared = [...new Set(waits.filter(isToCompare).map(it))];
   return {
+    toCompare:
+      compared.length === 0
+        ? ""
+        : `Patient information not imported: to be compared with the chart: ${compared.join(", ")}. Compare the two, then use Import on the form for what the chart is to have.`,
     lacking: waits.filter(isLacking).map(it),
     others: waits
-      .filter((one) => !isLacking(one) && !isByHand(one))
+      .filter((one) => !isLacking(one) && !isByHand(one) && !isToCompare(one))
       .map((one) => reasons[one.Reason]?.(it(one)) ?? `${it(one)}: please look at this answer.`),
     byHand:
       byHand === 0

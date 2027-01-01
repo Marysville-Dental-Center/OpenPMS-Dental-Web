@@ -303,6 +303,61 @@ export function patientRows({ sheet, chart, lists, region, today }: Around, form
   return rows;
 }
 
+// ---- What is compared as one thing -------------------------------------------------------------------------------------------------------
+
+const street = ["Address", "Address2", "City", "State", "Zip"] as const;
+/** The same but for capitals, blanks and, of a number, its punctuation. */
+function isAlike(one: string, other: string, isNumber = false): boolean {
+  const simple = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase();
+  const digits = (text: string) => text.replace(/\D/g, "");
+  return (
+    simple(one) === simple(other) ||
+    (isNumber && !/[a-z]/i.test(one + other) && digits(one) !== "" && digits(one) === digits(other))
+  );
+}
+
+/**
+ * The fields of the patient that somebody has to compare before the chart's own are written over, by their names. An address is one thing, and so
+ * are an emergency contact's name and phone: where one part differs, or the chart has a street or a name that the form doesn't give, every part is
+ * named that isn't the same on both, so that no address is put together of two unseen (EFormImport.KeepWhatTheChartHas).
+ */
+export function toCompare(rows: readonly Row[], { Patient, Note }: Chart): readonly string[] {
+  const rowOf = (key: string) => rows.find((row) => row.key === key);
+  const together = (chart: readonly (readonly [key: string, name: string, now: string])[], isNumber = false) => {
+    const parts = chart.map(([key, name, now]) => {
+      const given = (rowOf(key)?.value ?? "").trim() && rowOf(key)?.given ? (rowOf(key)?.value ?? "") : "";
+      return { name, now: now.trim(), given, isSame: isAlike(now, given, isNumber && key === "ICEPhone") };
+    });
+    const [first] = parts;
+    const isAnother = Boolean(first?.now) && !first?.isSame;
+    const isNew = parts.some((one) => one.given && !one.isSame);
+    const isOther = parts.some((one) => one.given && one.now && !one.isSame);
+    return isNew && (isAnother || isOther) ? parts.filter((one) => !one.isSame).map(({ name }) => name) : [];
+  };
+  const isOne = (key: string) => (street as readonly string[]).includes(key) || key.startsWith("ICE");
+  const alone = rows.filter(
+    (row) =>
+      [personal, address].includes(row.section) &&
+      !isOne(row.key) &&
+      row.kind !== "family" &&
+      row.isTicked &&
+      (row.now || row.masked) &&
+      !["None", "Unknown"].includes(row.now) &&
+      !isAlike(row.now, row.value, row.kind === "phone"),
+  );
+  return [
+    ...alone.map(({ name }) => name),
+    ...together(street.map((key) => [key, key, String(Patient[key] ?? "")] as const)),
+    ...together(
+      [
+        ["ICEName", "ICE Name", Note.ICEName],
+        ["ICEPhone", "ICE Phone", Note.ICEPhone],
+      ],
+      true,
+    ),
+  ];
+}
+
 const addressFields = [
   ..."addressAndHmPhoneIsSameEntireFamily Address Address2 City State StateNoValidation Zip HmPhone".split(" "),
 ];

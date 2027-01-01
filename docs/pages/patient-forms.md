@@ -48,6 +48,7 @@ the chart in one save.
 - **Ticked at the start** is what differs. An answer that is empty takes nothing away: the chart's value stays until somebody empties the import value.
 - **An import value** is changed in its line: click, or Enter. Escape leaves it as it was.
 - **Who sent the patient, and medications that they typed,** are chosen from the practice's lists first.
+- **To be compared with the chart** names above the table what would be written over. An address is one thing there, and so are the name and phone of the emergency contact: when a part of it differs, every part is named that isn't the same on both.
 - **Same for entire family** is there whenever the form has an address. Ticked, the family gets the address too.
 - **Allergies, problems, medications:** Yes adds one or sets it active again, No sets it inactive. Where nobody can tell which of several a No means, none is ticked. A name that looks
   almost like one that the patient or the list has is pointed out.

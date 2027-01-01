@@ -22,7 +22,7 @@ import { wentWrong } from "../fill/saves";
 import { listOf } from "../reading";
 import { Cards } from "./Cards";
 import styles from "./Import.module.css";
-import { type Around, changedSince, type Edits, hasNewInsurance, isNew, type Row, stopsOf } from "./rows";
+import { type Around, changedSince, type Edits, hasNewInsurance, isNew, type Row, stopsOf, toCompare } from "./rows";
 import { ValueField } from "./ValueField";
 
 const title = "Import";
@@ -114,6 +114,9 @@ export function ImportAnswers<A extends Around>({
   useEffect(() => {
     seen.current ??= around.chart;
   }, [around.chart]);
+
+  // As the form came, whatever somebody has ticked since.
+  const compared = useMemo(() => toCompare(source.rowsOf(around), around.chart), [source, around]);
 
   const isOpen = message?.is === "open";
   const isBusy = isSaving || adding.isSaving || isLooking;
@@ -294,6 +297,7 @@ export function ImportAnswers<A extends Around>({
             {message.text}
           </Bar>
         )}
+        {compared.length > 0 && <Bar kind="info">{`To be compared with the chart: ${compared.join(", ")}.`}</Bar>}
         {archived && <Bar kind="info">Archived patients in the family will not be updated.</Bar>}
         {hasInsurance && (
           <Bar

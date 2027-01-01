@@ -114,6 +114,7 @@ make an allergy or a problem inactive, waits in the import window until somebody
 | An allergy or a problem that the chart doesn't have | Added by itself |
 | Where the patient was referred from, when nobody is named yet; an insurance, as an entry that waits | Added by itself |
 | A value where the chart has another one | Waits. Ticked, with both values beside each other |
+| A part of an address, or of an emergency contact, where another part of it waits | Waits with it: each of the two is one thing, also when a part of it isn't set to import by itself |
 | A "No", or a box that isn't checked, for an active allergy or problem | Waits. Ticked where the form had shown the entry |
 | "No allergies", "No problems" while there are active ones | Waits, each entry by its name |
 | A name that only looks almost like one that the patient or the practice's list has | Waits, with both names |
@@ -128,6 +129,7 @@ API reads the stored form itself. It does so once for a form, and writes the aud
 - asks for it when the list of the patient's forms says that it is due (`IsImportDue`): after Save one is there anyway. A server that doesn't say so is never asked;
 - sends the same with the same key when no answer came. Whoever asks a second time gets what waits, and nothing is done twice;
 - says what went into the chart and what waits, with the reasons in words, and leads to the import window. A reason that it doesn't know reads "please look at this answer";
+- names the fields that wait in one line, as the Windows app does: "to be compared with the chart: Address, City";
 - names first what the chart has and the patient's list on the form doesn't: one asks the patient, and nothing of it is changed;
 - works nothing of it out itself.
 

@@ -13,7 +13,7 @@ import { wentWrong } from "../fill/saves";
 import { listOf } from "../reading";
 import styles from "./EForm.module.css";
 import { nameOf } from "./rules";
-import { type ByItself as Done, waitWords, wentIn } from "./waits";
+import { type ByItself as Done, fieldName, waitWords, wentIn } from "./waits";
 
 type State =
   | { is: "asking" }
@@ -81,7 +81,10 @@ export function ByItself({
   const words = waitWords(waits, (number) => {
     const field = fields.find((one) => one.EFormFieldNum === number);
     return field
-      ? nameOf({ FieldType: field.FieldType ?? "TextField", ValueLabel: field.ValueLabel ?? "" })
+      ? fieldName(
+          field.DbLink,
+          nameOf({ FieldType: field.FieldType ?? "TextField", ValueLabel: field.ValueLabel ?? "" }),
+        )
       : "An answer";
   });
 
@@ -106,7 +109,7 @@ export function ByItself({
         {`${about}: nothing went into the chart by itself. ${state.text}`}
       </Bar>
     );
-  const { lacking, others, byHand } = words;
+  const { toCompare, lacking, others, byHand } = words;
   return (
     <Bar
       kind={waits.length > 0 ? "warning" : "done"}
@@ -120,6 +123,7 @@ export function ByItself({
             {`The chart has ${lacking.join(", ")}, and the patient's list on the form doesn't. Ask the patient. Nothing of it was changed.`}
           </strong>
         )}
+        {toCompare && <span>{toCompare}</span>}
         {others.length > 0 && (
           <div>
             These answers wait for you:
