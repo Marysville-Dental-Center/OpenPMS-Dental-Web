@@ -175,6 +175,19 @@ These aren't run by `runReport`. They look as the others do (`ListReport.tsx`), 
 | Treatment Finder (`FormRpTreatmentFinder`, here `FinderList.tsx`) | A double click opens the chart; the menu also has the family and the account. The amounts of the patient (I) and the family (F) stand in one cell; the address is only in files. **Labels** prints a sheet of 30 for the marked patients, each once |
 | Birthdays (`FormRpBirthday`, here `Birthdays.tsx`) | **Postcards**: the message with `?FName` (the preferred name, if there is one), `?AgeOrdinal` and `?Age`, how the first card reads, **Save Message** for everybody (`BirthdayPostcardMsg`), and then the cards, as many on a sheet as for recalls. Who has no address is named and gets none |
 
+## Sums that don't meet, as in the Windows app
+
+Each money report was added up once more from the tables themselves. These differ from each other by the program's own rules, and the page shows them as they come.
+
+| Report | What is odd |
+|---|---|
+| Aging of today | The balance also counts what is dated later than today; the columns by age don't. So the columns can add up to less than the balance. Of an earlier day both stop at that day |
+| Receivables Breakdown | With payment plans of version 1, work that is on a plan stays in the balance. Aging takes it out, so the two differ by those plans |
+| Custom Aging | Takes the credits of a plan's own charges, and for a dynamic plan the work that is done. Aging takes the plan's completed amount |
+| Payments | Goes by payments. A split whose payment is gone is in Production and Income and not here |
+| Provider Payroll and Net Production Detail | By the day when work was completed and money entered, insurance by the day when its payment was received. Production and Income goes by the day of the work and of the payment |
+| Encounter File | The amount paid is all that the patient ever paid with the type NOAH, not only for that visit. The copay of the Eligibility File is their last such payment, also one after the period |
+
 ## Not here yet
 
 These say so at their address, with the way in the Windows app.
