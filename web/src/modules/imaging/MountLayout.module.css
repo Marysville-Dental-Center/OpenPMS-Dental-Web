@@ -11,29 +11,39 @@
 
 .stage {
   position: relative;
-  display: grid;
   flex: 1;
-  place-items: center;
   min-height: 9rem;
   margin: var(--space-1) var(--space-4) 0;
+}
+
+/* What lies beyond it is scrolled to */
+.view {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: safe center;
   container-type: size;
+}
+
+/* With both bars from the beginning, so that the mount doesn't jump as they come */
+.view[data-larger="true"] {
+  overflow: scroll;
 }
 
 /* All of it is to be seen: as wide as there is room, or as high. What is measured inside goes by its width */
 .sheet {
   position: relative;
   overflow: hidden;
-  width: min(100cqw, 100cqh * var(--shape));
+  width: calc(min(100cqw, 100cqh * var(--shape)) * var(--zoom));
   container-type: inline-size;
 }
 
 /* One slot: what is beside it is cut off. Not "hidden", or going to a slot with the keyboard would scroll the sheet away */
-.stage[data-one="true"] {
+.view[data-one="true"] {
   overflow: clip;
-  margin-bottom: var(--space-2);
 }
 
-.stage[data-one="true"] .sheet {
+.view[data-one="true"] .sheet {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -313,8 +323,29 @@
   background: var(--picture-ground);
 }
 
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-right: var(--space-3);
+}
+
 .note {
   margin: 0;
   padding: var(--space-2) var(--space-4);
   font-size: var(--text-small);
+}
+
+/* The words break their lines before the buttons go below them */
+.foot .note {
+  flex: 1 1 16rem;
+}
+
+/* A drag moves the whole mount */
+.view[data-pan="true"] .slot {
+  cursor: grab;
+}
+
+.view[data-pan="true"]:active .slot {
+  cursor: grabbing;
 }

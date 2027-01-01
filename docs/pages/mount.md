@@ -50,6 +50,7 @@ that can't be used stays, can be reached, and says why when it is pressed: no sl
 | Pan | An image that is dragged goes to another place. Beside the pointer stands what will happen: "To slot 7", "Changes places with slot 7", "Out of its slot, to the unmounted images", or why not. `Esc` while dragging ends it. Dropped where it was or beside everything, nothing happens |
 | Adjust | The picture is moved within its slot, by dragging or with the arrow keys. It is saved when it is let go, or when the key is: one save and one step back, however long it was held. `Esc` ends Adjust |
 | Fit 1 | The chosen slot fills 95% of the view, as in the Windows app, with a larger picture. Here it stays so until the button is pressed again, and goes along to the next slot |
+| Fit, 100%, −, + | Below the sheet: the whole mount larger and smaller, also with the wheel and the keys `+` and `-`. What is at the pointer stays there. Larger than the view, it is moved by dragging, by the scroll bars or with a finger, and it gets larger pictures where the small ones show too little; a drag then moves no image to another slot, which the line below the sheet says, and **Move to slot...** still does. While one slot shows alone, − and + lead back to the whole mount. In Adjust the wheel does nothing, as in the Windows app |
 | Flip, -90, +90, 180 | As in [the viewer](viewer.md). A quarter turn also exchanges the crop's width and height |
 
 **Key O**, or **Original** in the menu of a slot: the chosen image without what Enhance does to it, with "Original" in its corner. A DICOM image keeps its window, as that is how it is read. It is on the screen only, and
@@ -148,6 +149,7 @@ the page shows the names of the fields as they are stored, and in place of the b
 | Click on a slot | The same; arrow keys |
 | Pan, and dragging an image to another slot | The same; by keyboard **Move to slot...** in its menu |
 | Adj | Button **Adjust**; arrow keys move the picture |
+| Zoom slider, wheel, dragging the mount | Fit, 100%, − and + below the sheet, the wheel, and dragging once it is larger than the view |
 | Zoom One | Button **Fit 1**, which stays on |
 | Unmount | In the image's menu, or drag it to **Unmounted** |
 | Unmounted bar: Remount, Delete, Retake, Single Image | The menu of an image under **Unmounted**. Retake is in the menu of the slot, as it is the slot's image that is taken again |
@@ -163,7 +165,7 @@ the page shows the names of the fields as they are stored, and in place of the b
 
 ## Not done, not tried
 
-- Not here: Retake X-ray, Edit Layout, zoom of the mount but for Fit 1.
+- Not here: Retake X-ray, Edit Layout.
 - Shown in Chromium with made-up pictures, looked at, and checked with axe; dragged there with a mouse and with a made-up finger. Not beside the Windows app on the same mount, not on a tablet, not in another browser.
 - Text: the letters of another font break their lines elsewhere.
 

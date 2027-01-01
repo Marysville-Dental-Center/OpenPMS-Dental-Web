@@ -14,6 +14,7 @@ import {
   clipOf,
   type Look,
   lieWords,
+  type Matrix,
   type Orientation,
   type Point,
   panned,
@@ -305,4 +306,6 @@ export function useStage<E extends HTMLElement, Name extends string>(
   };
 }
 /** What a part needs that stands beside the picture. */
-export type Zoom = Pick<ReturnType<typeof useStage>, "matrix" | "percent" | "zoomBy" | "showWhole">;
+export type Zoom = Pick<ReturnType<typeof useStage>, "percent" | "zoomBy" | "showWhole"> & {
+  matrix: Pick<Matrix, "scale">;
+};

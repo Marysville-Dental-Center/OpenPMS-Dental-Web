@@ -197,3 +197,54 @@ test("new filters are a new picture, although the image itself is unchanged", as
   // Whoever reads it is told that it has filters.
   expect(screen.getByRole("option", { name: /Slot 1.*, adjusted/ }).textContent).toContain("Adjusted");
 });
+
+test("the mount is made larger by key, wheel and button, moved by dragging, and fits again", async () => {
+  const moved = vi.fn();
+  HTMLElement.prototype.scrollBy = moved as never;
+  const dropped = vi.fn();
+  const changing = {
+    isAdjusting: false,
+    whyNot: () => undefined,
+    onBlocked: () => {},
+    onDrop: dropped,
+    onAdjust: () => {},
+    onAdjusted: () => {},
+    onMenu: () => {},
+    adjust: null,
+    willDo: () => "",
+  } as unknown as NonNullable<MountLayoutProps["changing"]>;
+  const { rerender } = render(<Page changing={changing} />);
+  const view = screen.getByRole("listbox", { name: "Bitewings" }).parentElement?.parentElement as HTMLElement;
+  const percent = () => screen.getByText(/^\d+%$/, { selector: "span" }).textContent;
+  const drag = (to: number) => {
+    const one = slot(/^Slot 1,/);
+    fireEvent.pointerDown(one, { pointerId: 1, isPrimary: true, button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(one, { pointerId: 1, clientX: to, clientY: 10 });
+    fireEvent.pointerUp(one, { pointerId: 1, clientX: to, clientY: 10 });
+  };
+  expect(view.dataset.larger).toBe("false");
+
+  fireEvent.click(slot(/^Slot 1,/));
+  expect(fireEvent.keyDown(slot(/^Slot 1,/), { key: "+", shiftKey: true })).toBe(false);
+  expect([view.dataset.larger, percent()]).toEqual(["true", "120%"]);
+  expect(fireEvent.wheel(view, { deltaY: -100 })).toBe(false);
+  expect(percent()).toBe("144%");
+  await expectNoAxeFaults();
+
+  // Now a drag moves the mount, and no image to another slot.
+  drag(60);
+  expect(moved).toHaveBeenLastCalledWith(-50, 0);
+  expect(screen.getByText(/press Fit first/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Fit" }));
+  expect([view.dataset.larger, percent()]).toEqual(["false", "100%"]);
+  moved.mockClear();
+  drag(60);
+  expect(moved).not.toHaveBeenCalled();
+
+  // In Adjust the wheel does nothing, as in the Windows app. The buttons do.
+  rerender(<Page changing={{ ...changing, isAdjusting: true }} />);
+  expect(fireEvent.wheel(view, { deltaY: -100 })).toBe(true);
+  expect(percent()).toBe("100%");
+  fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+  expect([percent(), view.dataset.pan]).toEqual(["120%", "false"]);
+});

@@ -12,7 +12,8 @@ import {
 } from "react";
 import { fromArgb } from "../../ui/colors";
 import { type AidsInUse, paintOf } from "../../ui/image-viewer/aids";
-import type { Point } from "../../ui/image-viewer/geometry";
+import { ZoomPill } from "../../ui/image-viewer/Controls";
+import { type Point, ZOOM_STEP } from "../../ui/image-viewer/geometry";
 import { onPicture } from "../../ui/image-viewer/onPicture";
 import { ARROWS, watchSize } from "../../ui/image-viewer/onScreen";
 import { Aids } from "../../ui/image-viewer/PointerAids";
@@ -28,6 +29,7 @@ import { menuPlace } from "./menuPlace";
 import { usePicture } from "./picture";
 import { SharedMark } from "./sharing/marks";
 import { type Drag, type Dragging, dropAt, type Target, useDragging } from "./useDragging";
+import { useSheetZoom } from "./useSheetZoom";
 
 /**
  * The picture of one image as the mount needs it: the whole image as it was taken, with its brightness, contrast and filters, but not turned,
@@ -51,10 +53,12 @@ export interface MountLayoutProps {
   teethWords: (stored: string) => string;
   /** Only the chosen slot shows, as large as there is room. */
   isOne?: boolean;
-  /** This image as it was taken, in place of its picture. Without `picture` the one that is there shows. */
-  original?: { docNum: number; picture: MountPicture | null; isHere: boolean } | null;
+  /** Somebody makes it larger or smaller while one slot shows alone. */
+  onLeaveOne?: () => void;
   /** The magnifying glass and the spotlight. */
   aids?: AidsInUse;
+  /** This image as it was taken, in place of its picture. Without `picture` the one that is there shows. */
+  original?: { docNum: number; picture: MountPicture | null; isHere: boolean } | null;
   /** What was just done. */
   done?: string;
   /** Somebody drags an image of the list, and where it is now: `useListDrag`. Files from outside go only into slots. */
@@ -116,6 +120,9 @@ function useCloser(isOn: boolean) {
   return { slots, onPointer };
 }
 
+/** Longest side of the small pictures, in points (pictures.ts). */
+const SMALL = 640;
+
 /** So much of the view a slot takes when it shows alone (ControlImageDisplay.cs, ToolBarZoomOne_Click). */
 const ONE = 0.95;
 
@@ -128,6 +135,7 @@ function Layout({
   loadPicture,
   teethWords,
   isOne = false,
+  onLeaveOne = () => {},
   aids,
   original = null,
   done = "",
@@ -140,6 +148,8 @@ function Layout({
 }: MountLayoutProps) {
   const around = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const view = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
   const close = useCloser(aids !== undefined && aids.magnifier > 0);
   const { drag, eventsOf, isClick } = useDragging(around, changing);
   const { places, texts, beside } = useMemo(() => partsOf(mount), [mount]);
@@ -158,85 +168,122 @@ function Layout({
     over: incoming?.over,
     eventsOf,
     isClick,
+    onZoom: (factor: number) => zooming.forPill.zoomBy(factor),
   };
   const choice = [...places, ...beside].find((place) => place.slot.MountItemNum === chosen);
   const one = isOne && choice && places.includes(choice) ? choice.slot : null;
+  const zooming = useSheetZoom({
+    view,
+    sheet,
+    size: { width: Width, height: Height },
+    alone: one && ((room) => timesAlone(one, { width: Width, height: Height }, room)),
+    onLeaveOne,
+    isBusy: hand !== undefined,
+    isAdjusting: changing?.isAdjusting === true,
+    isClick,
+  });
+  // Made larger, the small pictures show too little. Only those near the view are asked for.
+  const closer = zooming.isLarger
+    ? places
+        .filter(({ slot }) => zooming.onScreen(Math.max(slot.Width ?? 0, slot.Height ?? 0)) > SMALL)
+        .map(({ slot }) => slot.MountItemNum ?? 0)
+    : close.slots;
   const isFromSlot = drag !== null && places.some((place) => place.document?.DocNum === drag.docNum);
   const isOverOut = isFromSlot ? drag.over === null : incoming?.over === null;
   const full = places.filter((place) => place.hidden > 0).map((place) => `Slot ${place.slot.ItemOrder}`);
   return (
     <div ref={around} className={`${styles.around} ${onPicture}`}>
-      <div ref={stage} className={styles.stage} data-one={one !== null}>
+      <div ref={stage} className={styles.stage}>
         <div
-          className={styles.sheet}
-          onPointerMove={(event) => {
-            if (!onPoint || hand || drag || event.buttons !== 0) return;
-            const { clientX, clientY } = event;
-            const box = event.currentTarget.getBoundingClientRect();
-            const x = ((clientX - box.left) * Width) / (box.width || Width);
-            const y = ((clientY - box.top) * Height) / (box.height || Height);
-            onPoint({ x, y, clientX, clientY });
-          }}
-          onPointerDown={() => onPoint?.(null)}
-          onPointerLeave={() => onPoint?.(null)}
-          style={
-            {
-              aspectRatio: `${Width} / ${Height}`,
-              "--shape": Width / Height,
-              background: back,
-              ...(one && aloneOf(one, mount.Mount)),
-            } as CSSProperties
-          }
+          ref={view}
+          className={styles.view}
+          data-one={one !== null}
+          data-larger={zooming.isLarger}
+          data-pan={zooming.canPan}
+          {...zooming.events}
         >
-          {texts.map((text) => (
-            <p
-              key={text.MountItemNum}
-              className={styles.text}
-              style={{
-                ...boxOf(text, mount.Mount),
-                color: fromArgb(ColorFore) ?? "#ffffff",
-                background: isClear(ColorTextBack) ? "transparent" : fromArgb(ColorTextBack),
-                // Points of 96 to the inch, measured in the mount's pixels and not in those of the screen.
-                fontSize: inSheet(((text.FontSize ?? 0) * 96) / 72, Width),
-              }}
-            >
-              {shownSlotText(text, hidden)}
-            </p>
-          ))}
-          {places.length > 0 && (
-            <Places
-              {...common}
-              places={places}
-              label={Description || "Mount"}
-              className={styles.slots}
-              large={one?.MountItemNum == null ? close.slots : [...close.slots, one.MountItemNum]}
-              onPointer={close.onPointer}
-              original={original}
-            />
-          )}
-          {(drawn || hand) && (
-            <OnSheet size={{ width: Width, height: Height }} hand={hand} label={Description || "Mount"}>
-              {drawn ?? (() => null)}
-            </OnSheet>
-          )}
+          <div
+            ref={sheet}
+            className={styles.sheet}
+            onPointerMove={(event) => {
+              if (!onPoint || hand || drag || event.buttons !== 0) return;
+              const { clientX, clientY } = event;
+              const box = event.currentTarget.getBoundingClientRect();
+              const x = ((clientX - box.left) * Width) / (box.width || Width);
+              const y = ((clientY - box.top) * Height) / (box.height || Height);
+              onPoint({ x, y, clientX, clientY });
+            }}
+            onPointerDown={() => onPoint?.(null)}
+            onPointerLeave={() => onPoint?.(null)}
+            style={
+              {
+                aspectRatio: `${Width} / ${Height}`,
+                "--shape": Width / Height,
+                "--zoom": zooming.zoom,
+                background: back,
+                ...(one && aloneOf(one, mount.Mount)),
+              } as CSSProperties
+            }
+          >
+            {texts.map((text) => (
+              <p
+                key={text.MountItemNum}
+                className={styles.text}
+                style={{
+                  ...boxOf(text, mount.Mount),
+                  color: fromArgb(ColorFore) ?? "#ffffff",
+                  background: isClear(ColorTextBack) ? "transparent" : fromArgb(ColorTextBack),
+                  // Points of 96 to the inch, measured in the mount's pixels and not in those of the screen.
+                  fontSize: inSheet(((text.FontSize ?? 0) * 96) / 72, Width),
+                }}
+              >
+                {shownSlotText(text, hidden)}
+              </p>
+            ))}
+            {places.length > 0 && (
+              <Places
+                {...common}
+                places={places}
+                label={Description || "Mount"}
+                className={styles.slots}
+                large={one?.MountItemNum == null ? closer : [...closer, one.MountItemNum]}
+                onPointer={close.onPointer}
+                original={original}
+                canDrag={!zooming.canPan}
+                isLarger={zooming.isLarger}
+              />
+            )}
+            {(drawn || hand) && (
+              <OnSheet size={{ width: Width, height: Height }} hand={hand} label={Description || "Mount"}>
+                {drawn ?? (() => null)}
+              </OnSheet>
+            )}
+          </div>
         </div>
         {aids && (
           <Aids
             host={stage}
             aids={aids}
-            paint={(...given) => stage.current && paintOf(stage.current, devicePixelRatio)(...given)}
+            paint={(...given) =>
+              stage.current && paintOf(stage.current, devicePixelRatio, allOf(stage.current))(...given)
+            }
           />
         )}
       </div>
-      <p className={styles.note}>
-        {choice && `${nameOf(choice, beside.includes(choice), choice.document?.PatNum === patNum, teethWords)} · `}
-        {/* Always there, so that what comes into it is read out. */}
-        <strong role="status">{done}</strong>
-        {!done &&
-          (changing?.isAdjusting
-            ? "Adjust: drag a picture within its slot, or move the chosen one with the arrow keys. Esc ends it"
-            : "These pictures are small: a double click opens one to read it")}
-      </p>
+      <div className={styles.foot}>
+        <p className={styles.note}>
+          {choice && `${nameOf(choice, beside.includes(choice), choice.document?.PatNum === patNum, teethWords)} · `}
+          {/* Always there, so that what comes into it is read out. */}
+          <strong role="status">{done}</strong>
+          {!done &&
+            (changing?.isAdjusting
+              ? "Adjust: drag a picture within its slot, or move the chosen one with the arrow keys. Esc ends it"
+              : zooming.canPan
+                ? "Drag to move the mount. To move an image to another slot, press Fit first, or use its menu"
+                : "These pictures are small: a double click opens one to read it")}
+        </p>
+        <ZoomPill zoom={zooming.forPill} />
+      </div>
       {beside.length > 0 && (
         <section className={styles.beside} aria-label="Unmounted" data-over={isOverOut} {...dropAt(null)}>
           <h3>Unmounted</h3>
@@ -381,6 +428,20 @@ function boxOf(
   return { left: ofWidth(Xpos), top: ofHeight(Ypos), width: ofWidth(Width), height: ofHeight(Height) };
 }
 
+/** Nothing that lies beyond the view shows in the magnifying glass. */
+const allOf = ({ clientWidth, clientHeight }: Element) => ({
+  x: 0,
+  y: 0,
+  width: clientWidth * devicePixelRatio,
+  height: clientHeight * devicePixelRatio,
+});
+
+/** So many times as large as the mount fits is it in `aloneOf`. */
+function timesAlone({ Width = 0, Height = 0 }: Place["slot"], mount: Size, view: Size): number {
+  const fit = Math.min(view.width / mount.width, view.height / mount.height);
+  return (ONE * Math.min(view.width / Width, view.height / Height)) / fit || 1;
+}
+
 /** The sheet so large and so placed that one slot fills the view; all in parts of the view, so that nothing is measured. */
 function aloneOf({ Xpos = 0, Ypos = 0, Width = 0, Height = 0 }: Place["slot"], mount: MountAnswer["Mount"]) {
   const [width, height] = [mount.Width ?? 1, mount.Height ?? 1];
@@ -394,7 +455,17 @@ function aloneOf({ Xpos = 0, Ypos = 0, Width = 0, Height = 0 }: Place["slot"], m
 interface PlacesProps
   extends Omit<
       MountLayoutProps,
-      "mount" | "changing" | "isOne" | "aids" | "done" | "incoming" | "drawn" | "hidden" | "hand" | "onPoint"
+      | "mount"
+      | "changing"
+      | "isOne"
+      | "onLeaveOne"
+      | "aids"
+      | "done"
+      | "incoming"
+      | "drawn"
+      | "hidden"
+      | "hand"
+      | "onPoint"
     >,
     Omit<ReturnType<typeof useDragging>, "drag"> {
   mount: MountAnswer;
@@ -404,6 +475,12 @@ interface PlacesProps
   over: Target | undefined;
   /** The slots that show larger than the mount needs them: the one that shows alone, and those below the magnifying glass. */
   large?: readonly number[];
+  /** Else a drag moves the whole mount. */
+  canDrag?: boolean;
+  /** Not all of the mount is to be seen. */
+  isLarger?: boolean;
+  /** The keys + and -: the mount so many times as large. */
+  onZoom: (factor: number) => void;
   /** The pointer came onto a slot. */
   onPointer?: (slot: number) => void;
   places: readonly Place[];
@@ -428,12 +505,15 @@ function Places({
   teethWords,
   large = [],
   original = null,
+  canDrag = true,
+  isLarger = false,
   onPointer,
   changing,
   drag,
   over,
   eventsOf,
   isClick,
+  onZoom,
 }: PlacesProps) {
   const list = useRef<HTMLDivElement>(null);
   const at = places.findIndex((place) => place.slot.MountItemNum === chosen);
@@ -444,7 +524,14 @@ function Places({
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    // On many keyboards "+" is Shift with another key.
+    const factor = event.key === "+" || event.key === "=" ? ZOOM_STEP : event.key === "-" ? 1 / ZOOM_STEP : null;
+    if (factor !== null) {
+      event.preventDefault();
+      return onZoom(factor);
+    }
+    if (event.shiftKey) return;
     const now = places[at];
     const arrow = ARROWS[event.key];
     if (arrow && changing?.isAdjusting && !isBeside && now?.document?.DocNum && isOurs(now)) {
@@ -469,7 +556,9 @@ function Places({
     event.preventDefault();
     if (!to) return;
     if (to !== now) onChoose(to.slot.MountItemNum ?? null);
-    (list.current?.children[places.indexOf(to)] as HTMLElement | undefined)?.focus({ preventScroll: !isBeside });
+    (list.current?.children[places.indexOf(to)] as HTMLElement | undefined)?.focus({
+      preventScroll: !isBeside && !isLarger,
+    });
   };
   /** Once for a key that was held. */
   const onKeyUp = (event: KeyboardEvent) => {
@@ -520,9 +609,11 @@ function Places({
               !isBeside && (drag === null ? over : drag.docNum === docNum ? undefined : drag.over) === slot.MountItemNum
             }
             data-carried={drag !== null && drag.docNum === docNum}
-            data-hand={changing && docNum ? (changing.isAdjusting && !isBeside ? "adjust" : "move") : undefined}
+            data-hand={
+              changing && docNum && canDrag ? (changing.isAdjusting && !isBeside ? "adjust" : "move") : undefined
+            }
             {...(isBeside ? {} : dropAt(slot.MountItemNum ?? null))}
-            {...(docNum && changing && eventsOf(docNum, isBeside ? null : (slot.Width ?? 0)))}
+            {...(docNum && changing && canDrag && eventsOf(docNum, isBeside ? null : (slot.Width ?? 0)))}
             onClick={() => {
               if (isClick.current && !isChosen) onChoose(slot.MountItemNum ?? null);
               isClick.current = true;

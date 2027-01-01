@@ -568,6 +568,7 @@ function OpenMount({
               }}
               teethWords={(numbers) => teethWords(numbers, toothNumbers)}
               isOne={isOne}
+              onLeaveOne={() => setOne(false)}
               aids={aids}
               hidden={masks}
               incoming={incoming}
