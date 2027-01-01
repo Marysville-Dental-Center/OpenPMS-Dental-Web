@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import { open } from "../testing";
+
+giveSizes();
+const has = ["Billing", "AccountModule"];
+
+const list = () => screen.findByRole("grid", { name: "Statements" });
+const row = (patient: string) => screen.getByRole("gridcell", { name: patient }).closest('[role="row"]') as HTMLElement;
+const press = (name: string | RegExp, where: HTMLElement = document.body) =>
+  fireEvent.click(within(where).getByRole("button", { name }));
+const mark = (patient: string) =>
+  fireEvent.click(row(patient).querySelector("[data-check]") as HTMLElement, { detail: 1 });
+const dialog = () => screen.findByRole("dialog");
+
+test("one button sends all that wait, and afterwards it says what went, what did not, and what is to be printed", async () => {
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("about:blank");
+  vi.spyOn(URL, "revokeObjectURL").mockReturnValue();
+  const { of } = open("/billing", { has });
+  await list();
+  await screen.findByText("3 by mail");
+  await expectNoAxeFaults();
+  press("Send 12 statements");
+  press("Send", await dialog());
+  const panel = await screen.findByRole("complementary", { name: "12 statements" });
+  await within(panel).findByText("Sending statements: 0 of 12");
+  await within(panel).findByText("8 sent, 3 to print");
+  within(panel).getByText("Draft, Lena");
+  within(panel).getByText("No email address");
+  await expectNoAxeFaults();
+  expect(of("POST /workflow/statements/Send")[0]?.body.StatementNums).toHaveLength(12);
+  press("Print 3", panel);
+  await within(panel).findByText(/Did every statement print\?/);
+  expect(of("POST /workflow/statementmailings/71/MarkPrinted")).toHaveLength(0);
+  press("Yes, they are printed", panel);
+  await screen.findByText("The printed statements are marked as sent.");
+  await waitFor(() => expect(screen.queryByText("Blank, Otto")).toBeNull());
+});
+
+test("marked ones go alone, and electronic ones with the whole account are asked about", async () => {
+  const Options = { DateRangeFrom: null };
+  const { of } = open("/billing", {
+    has,
+    instead: ({ name, query }) =>
+      name === "GET /statements/BillingList" && query.get("Parts")
+        ? { Items: [{ StatementNum: 901, Mode_: "Electronic", Options }], Count: 1, Covers: { PatNums: [] } }
+        : undefined,
+  });
+  await list();
+  mark("Demo, Jon");
+  press("Send 1 statement");
+  press("Send", await dialog());
+  await screen.findByText(/could result in many pages/);
+  press("Cancel", await dialog());
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(of("POST /workflow/statements/Send")).toHaveLength(0);
+});
+
+test("sent ones go back to unsent, and nothing else of them changes", async () => {
+  const { of } = open("/billing", { has });
+  await list();
+  fireEvent.click(screen.getByRole("radio", { name: "Sent" }));
+  const name = await screen.findByText("Test, Gina");
+  fireEvent.doubleClick(name);
+  const panel = await screen.findByRole("complementary", { name: "Test, Gina" });
+  const status = await within(panel).findByLabelText("Status");
+  await expectNoAxeFaults();
+  fireEvent.change(status, { target: { value: "0" } });
+  press("Save", panel);
+  await screen.findByText("1 changed.");
+  expect(of("POST /statements/UpdateMany")[0]?.body).toEqual({ StatementNums: [890], Changes: { IsSent: false } });
+});
+
+test("all unsent ones are deleted only after a question", async () => {
+  const { of } = open("/billing", { has });
+  await list();
+  press("More for Billing");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete all unsent" }));
+  const asked = await dialog();
+  within(asked).getByText("12 unsent statements are deleted. What was sent stays.");
+  press("Delete", asked);
+  await screen.findByText("Unsent statements deleted: 12.");
+  expect(of("POST /statements/Delete")[0]?.body).toMatchObject({ From: "BillingList", UnsentOnly: true });
+});
+
+test("a list is made with the practice's defaults, and the new email statements are offered", async () => {
+  const { of } = open("/billing?view=options", { has, prefs: { StatementAutoSendEmail: "1" } });
+  await screen.findByRole("heading", { name: "Billing Options" });
+  await screen.findByText("Your account is 60 days past due.");
+  await expectNoAxeFaults();
+  press("Create List");
+  await screen.findByText("Send the new email statements now? (1)", {}, { timeout: 8_000 });
+  expect(of("POST /workflow/statements/Create")[0]?.body).toMatchObject({
+    DateRangeFrom: "2026-11-16",
+    ExcludeLessThan: 5,
+    LastStatementBefore: "2026-11-30",
+    Intermingled: true,
+  });
+  press("Not now", await dialog());
+  await screen.findByText("Trial, Nora");
+});
+
+test("when no account fits, the choices stay", async () => {
+  open("/billing?view=options", { has });
+  const less = await screen.findByLabelText("Exclude if Balance is less than");
+  fireEvent.change(less, { target: { value: "99999" } });
+  press("Create List");
+  await screen.findByText(/No account fits these choices/, {}, { timeout: 8_000 });
+  expect(less).toHaveProperty("value", "99999");
+});
