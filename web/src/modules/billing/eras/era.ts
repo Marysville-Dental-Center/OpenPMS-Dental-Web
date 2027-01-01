@@ -270,9 +270,8 @@ export const linesToLook = (claims: readonly EraClaim[]): string[] =>
     if (before !== null) {
       const paid = sumOf(togetherWith(claims, claim), "Paid");
       const message = paid === null ? "" : ` The payer's message says ${showMoney(paid)}.`;
-      return [
-        `${nameText(claim.Patient)}: ${showMoney(before)} was entered on this claim already, this payment isn't.${message}`,
-      ];
+      const is = enteredOf(claim) === "maybe" ? "and may be this payment" : "this payment isn't";
+      return [`${nameText(claim.Patient)}: ${showMoney(before)} was entered on this claim already, ${is}.${message}`];
     }
     const gap = notOnClaim(claims, claim);
     if (!gap) return [];
@@ -309,10 +308,17 @@ export function autoProcessOff({ AutoProcessRefusal }: Era): string | null {
   return AutoProcessRefusal ? "Something of this ERA can't be read, so its claims have to be entered by hand." : null;
 }
 
-/** Each claim is entered or detached first. And it is done once: the server would make a second insurance payment, of 0.00. */
-export function finalizeOff({ BatchRefusal, Message, Summary }: Era): string | null {
-  if (Summary?.Status === "Finalized" || Summary?.Status === "FinalizedSomeDetached")
-    return "This ERA is finalized: its insurance payment is made. Delete that payment first to make it anew.";
+/**
+ * The status says only that each claim has a row on some insurance payment, which may be one of an earlier check, and nothing of this ERA's own rows. So
+ * it closes nothing: whether everything that was entered is on a payment is read from the claims.
+ */
+export const countsAsFinalized = ({ Summary }: Era): boolean =>
+  Summary?.Status === "Finalized" || Summary?.Status === "FinalizedSomeDetached";
+export const mayBeFinalized =
+  "This ERA counts as finalized. An insurance payment for it may be there already: a second one would be of 0.00.";
+
+/** Each claim is entered or detached first. */
+export function finalizeOff({ BatchRefusal, Message }: Era): string | null {
   if (BatchRefusal === "NoPayment") return "Every claim is detached or a preauthorization, so there is no payment.";
   if (BatchRefusal === "ClaimsNotReceived") {
     const { toEnter, unmatched } = stepsOf(Message?.Claims ?? []);

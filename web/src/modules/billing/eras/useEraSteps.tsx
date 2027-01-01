@@ -26,19 +26,21 @@ import { leftLines, postedText } from "./list";
 const mostLines = 5;
 /** So many claims are read at most: mostly the first has something that is on no payment yet. */
 const mostRead = 20;
-/** Whether a new insurance payment would have nothing on it. False, too, where that isn't known: then the server decides. */
+/** Whether a new insurance payment would have nothing on it. Null where that isn't known. */
 export async function isAllOnPayments(
   claims: readonly rules.EraClaim[],
   missing: ReturnType<typeof useRights>["missing"],
-): Promise<boolean> {
+): Promise<boolean | null> {
   const nums = new Set(
     claims.flatMap(({ Claim, MatchKind }) => (Claim && MatchKind !== "Detached" ? [Claim.ClaimNum] : [])),
   );
-  if (nums.size === 0 || nums.size > mostRead || missing("ClaimView").needs) return false;
+  if (nums.size === 0) return false;
+  if (nums.size > mostRead || missing("ClaimView").needs) return null;
   for (const ClaimNum of nums) {
     const answer = await askApi("getClaimEdit", { Path: { ClaimNum } }).catch(() => null);
     const rows = answer?.data.ClaimProcs;
-    if (!rows || hasUnattached(rows)) return false;
+    if (!rows) return null;
+    if (hasUnattached(rows)) return false;
   }
   return true;
 }
@@ -134,8 +136,11 @@ export function useEraSteps({
     const reading = before(claim, ClaimNum).then((found) => {
       already = found;
     });
+    let isOfThis = false;
     const { saved, answers } = await saveAsking<"previewEraClaim", string>(
       async (Answers) => {
+        // Who has said Yes to that question is asked others after it: what stands there is this ERA's all the same.
+        isOfThis = enteredFromThis in Answers;
         const answered = await preview({
           Path,
           Body: { ClpSegmentIndex, ClaimNum, ...(Object.keys(Answers).length > 0 && { Answers }) },
@@ -144,7 +149,7 @@ export function useEraSteps({
         return answered;
       },
       // Each of its questions is whether the money is on the claim already.
-      (code) => (paidBefore.has(code) ? alreadyText(already, says, says, code === enteredFromThis) : null),
+      (code) => (paidBefore.has(code) ? alreadyText(already, says, says, isOfThis || code === enteredFromThis) : null),
     );
     if (!saved.ok) throw saved.error;
     const after = nextOf(claims, ClpSegmentIndex);
@@ -286,11 +291,17 @@ export function useEraSteps({
   const finish = (era: rules.Era) =>
     run("finalize", async () => {
       const claims = era.Message?.Claims ?? [];
-      if (await isAllOnPayments(claims, missing)) return setWrong(rules.nothingToFinalize);
+      const isAll = await isAllOnPayments(claims, missing);
+      if (isAll) return setWrong(rules.nothingToFinalize);
       const left = rules.stillToEnter(claims);
-      if (left.length > 0) {
+      const isUnsure = isAll === null && rules.countsAsFinalized(era);
+      if (left.length > 0 || isUnsure) {
         const more = left.length - mostLines;
-        const lines = [...left.slice(0, mostLines), ...(more > 0 ? [`And ${more} more.`] : [])];
+        const lines = [
+          ...(isUnsure ? [rules.mayBeFinalized] : []),
+          ...left.slice(0, mostLines),
+          ...(more > 0 ? [`And ${more} more.`] : []),
+        ];
         const text = lines.map((line) => <p key={line}>{line}</p>);
         if (!(await ask({ title: "Finalize the payment anyway?", text, yes: "Yes", no: "No", isCareful: true })))
           return;

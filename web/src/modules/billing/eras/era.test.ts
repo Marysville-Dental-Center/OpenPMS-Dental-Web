@@ -138,7 +138,9 @@ test("a claim on which this payment isn't entered says what insurance has paid o
   const line =
     "Model, Carla: 165.20 was entered on this claim already, this payment isn't. The payer's message says 183.20.";
   expect(one.linesToLook([typed])).toEqual([line]);
-  expect(one.linesToLook([{ ...typed, MayBeEntered: true }])).toEqual([line]);
+  expect(one.linesToLook([{ ...typed, MayBeEntered: true }])).toEqual([
+    "Model, Carla: 165.20 was entered on this claim already, and may be this payment. The payer's message says 183.20.",
+  ]);
   expect(one.linesToLook([{ ...typed, Sums: { ...Sums, InsPayAmt: 0 } }])).toEqual([]);
   expect(one.linesToLook([{ ...typed, IsReversal: true }])).toEqual([]);
   expect(one.linesToLook([{ ...typed, MatchKind: "Detached" }])).toEqual([]);
@@ -164,10 +166,9 @@ test("what is still to enter is said before the ERA is finalized", () => {
 
 test("a button that is off says why", () => {
   expect(one.finalizeOff(era())).toBeNull();
-  const status = (Status: string) => one.finalizeOff(era({ Summary: { Status } as never }));
-  expect(status("NotFinalized")).toBeNull();
-  expect(status("Finalized")).toMatch(/its insurance payment is made/);
-  expect(status("FinalizedSomeDetached")).toMatch(/its insurance payment is made/);
+  // Each claim has a row on some payment then, which may be an earlier check's.
+  for (const Status of ["NotFinalized", "Finalized", "FinalizedSomeDetached"])
+    expect(one.finalizeOff(era({ Summary: { Status } as never }))).toBeNull();
   const claims = message({ Claims: [entered, open, unmatched] });
   expect(one.finalizeOff(era({ BatchRefusal: "ClaimsNotReceived", Message: claims }))).toBe(
     "Enter or detach each claim first: 1 to enter, 1 without a match.",

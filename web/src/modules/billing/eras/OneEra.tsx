@@ -126,7 +126,7 @@ function useIsNothingLeft(era: rules.Era, claims: readonly rules.EraClaim[]): bo
     let isGone = false;
     if (isOpen)
       void isAllOnPayments(claims, missing).then((is) => {
-        if (!isGone) setFound({ of: claims, is });
+        if (!isGone) setFound({ of: claims, is: is === true });
       });
     return () => {
       isGone = true;

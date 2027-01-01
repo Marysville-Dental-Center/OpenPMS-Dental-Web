@@ -190,6 +190,50 @@ test("what was entered is on a payment already: there is nothing to finalize", a
   expect(of("POST /etranss/700/Finalize")).toHaveLength(0);
 });
 
+test("a claim that an earlier check has paid: the ERA counts as finalized, and its own payment can still be finalized", async () => {
+  const { of } = open(one, {
+    has,
+    instead: (asked) => {
+      const answer = received(7)(asked);
+      if (asked.name === "GET /etranss/700/Era")
+        return { ...answer, Summary: { ...era().Summary, Status: "Finalized" } };
+      if (asked.name !== "GET /claims/501/Edit") return answer;
+      const own = { Status: "Supplemental", InsPayAmt: 11, ClaimPaymentNum: null };
+      return { ...answer, ClaimProcs: [{ Status: "Received", InsPayAmt: 94.6, ClaimPaymentNum: 7 }, own] };
+    },
+  });
+  await claims();
+  const button = screen.getByRole("button", { name: "Finalize Payment" });
+  await waitFor(() => expect(of("GET /claims/501/Edit").length).toBeGreaterThan(0));
+  expect(button.getAttribute("aria-disabled")).not.toBe("true");
+  press("Finalize Payment");
+  press("Yes", await screen.findByRole("dialog"));
+  await waitFor(() => expect(of("POST /etranss/700/Finalize")).toHaveLength(1));
+});
+
+test("who enters this ERA's payment once more isn't told that the first was another ERA's", async () => {
+  const asks = (code: string) =>
+    new Refusal(409, "question", "A question", {
+      question: { code, text: `Asked: ${code}`, choices: ["Yes", "No"].map((value) => ({ value, label: value })) },
+    });
+  open(one, {
+    has,
+    instead: ({ name, body }) => {
+      if (name === "GET /claims/48809/Edit")
+        return { ClaimNum: 48809, ClaimProcs: [{ Status: "Received", InsPayAmt: 76, Etrans835AttachNum: 5 }] };
+      if (name !== "POST /etranss/700/PreviewClaim" || body.Answers?.era_supplemental) return undefined;
+      throw asks(body.Answers?.era_claim_already_entered ? "era_supplemental" : "era_claim_already_entered");
+    },
+  });
+  await claims();
+  await choose("Model, Carla", "Enter the payment");
+  press("Yes", await screen.findByRole("dialog"));
+  await screen.findByText(/Asked: era_supplemental/);
+  const words = screen.getByRole("dialog").textContent;
+  expect(words).toMatch(/76\.00 stands on this claim already\./);
+  expect(words).not.toMatch(/another ERA/);
+});
+
 test("a claim without a match is picked, and a deductible goes on the row where one types", async () => {
   const { of } = open(one, { has });
   await claims();
