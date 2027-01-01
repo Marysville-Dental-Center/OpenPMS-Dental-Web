@@ -89,6 +89,7 @@ export const looks = [
   "/setup/forms/sheets/9501",
   "/setup/forms/sheets/9504",
   "/setup/forms?view=eforms",
+  "/setup/forms/eforms/751",
   "/lists/providers",
   "/lists/contacts",
   "/lists/carriers",
