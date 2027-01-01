@@ -14,6 +14,16 @@
   user-select: none;
 }
 
+/* With a tool every way of the finger is a stroke. */
+.picture[data-tool] {
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.picture[data-tool="moveText"] {
+  cursor: move;
+}
+
 .picture canvas {
   position: absolute;
   inset: 0;

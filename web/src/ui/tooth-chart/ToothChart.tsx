@@ -19,6 +19,7 @@ import {
 import styles from "./ToothChart.module.css";
 import { ToothChartWords } from "./ToothChartWords";
 import { hasSurface, type ToothId, toothLabel } from "./teeth";
+import { type ChartTool, colorRadius, type Draft, drawingNear, eraserRadius, textPlace, withDraft } from "./tools";
 import { chartWords, toothName } from "./words";
 
 export type ToothChartProps = {
@@ -28,6 +29,8 @@ export type ToothChartProps = {
   readonly onSelect: (teeth: readonly ToothId[]) => void;
   /** A single tooth was clicked, and this surface of it. It comes after `onSelect`. By keyboard: the letter of the surface. */
   readonly onToothClick?: (hit: Hit) => void;
+  /** What a press does instead of selecting. */
+  readonly tool?: ChartTool | undefined;
   readonly label?: string;
   /** For measuring: after each time something was drawn. */
   readonly onDrawn?: (report: DrawReport) => void;
@@ -56,6 +59,7 @@ export function ToothChart(props: ToothChartProps) {
   const [pressed, setPressed] = useState<readonly ToothId[] | null>(null);
   const [active, setActive] = useState<ToothId>("1");
   const [focused, setFocused] = useState<ToothId | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
   const group = useId();
   const shownSelection = pressed ?? selected;
 
@@ -79,27 +83,37 @@ export function ToothChart(props: ToothChartProps) {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the drawing of a new attempt knows nothing yet
   useLayoutEffect(() => {
-    drawing.current?.show({ content, teeth, selected: new Set(shownSelection), focused });
-  }, [content, teeth, shownSelection, focused, attempt]);
+    const shown = draft ? withDraft(content, draft) : content;
+    drawing.current?.show({ content: shown, teeth, selected: new Set(shownSelection), focused });
+  }, [content, draft, teeth, shownSelection, focused, attempt]);
 
   useEffect(() => {
     const element = host.current;
     if (!element) return;
     let current: Press | null = null;
+    let using: Using | null = null;
     const down = (event: PointerEvent) => {
       const point = event.button === 0 ? drawing.current?.pointAt(event.clientX, event.clientY) : null;
       if (!point) return;
       element.setPointerCapture(event.pointerId);
+      const { tool, content } = latest.current.props;
+      if (tool && drawing.current) {
+        using = use(tool, content, drawing.current, event, setDraft);
+        return;
+      }
       current = press(latest.current.teeth, latest.current.props.selected, point.mm);
       setPressed(current.selected);
     };
     const move = (event: PointerEvent) => {
+      using?.move(event);
       const point = current && drawing.current?.pointAt(event.clientX, event.clientY);
       if (!current || !point) return;
       current = movePress(latest.current.teeth, current, point.mm);
       setPressed(current.selected);
     };
     const up = (event: PointerEvent) => {
+      using?.up();
+      using = null;
       const ended = current;
       if (!ended) return;
       current = null;
@@ -114,6 +128,8 @@ export function ToothChart(props: ToothChartProps) {
       onToothClick?.({ tooth: ended.tooth, surface: hit?.tooth === ended.tooth ? hit.surface : null });
     };
     const cancel = () => {
+      using = null;
+      setDraft(null);
       current = null;
       setPressed(null);
     };
@@ -151,7 +167,7 @@ export function ToothChart(props: ToothChartProps) {
   const hasDrawing = status === "drawn" || status === "loading";
   return (
     <section aria-label={label} className={styles.chart}>
-      <div ref={host} className={hasDrawing ? styles.picture : styles.away} />
+      <div ref={host} className={hasDrawing ? styles.picture : styles.away} data-tool={props.tool?.kind} />
       {!hasDrawing && (
         <>
           <p role="status">{reasons[status]}</p>
@@ -184,6 +200,92 @@ export function ToothChart(props: ToothChartProps) {
       </fieldset>
     </section>
   );
+}
+
+/** A tool from the press until it is let go. */
+interface Using {
+  move: (event: PointerEvent) => void;
+  up: () => void;
+}
+const nothing: Using = { move: () => {}, up: () => {} };
+
+function use(
+  tool: ChartTool,
+  { drawings = [], labels = [] }: ChartContent,
+  chart: ChartDrawing,
+  first: PointerEvent,
+  onDraft: (draft: Draft | null) => void,
+): Using {
+  const at = (event: PointerEvent) => chart.drawingPointAt(event.clientX, event.clientY);
+  const labelAt = () => {
+    const point = chart.pointAt(first.clientX, first.clientY);
+    const found = point && chart.labelAt(point.pixel);
+    const id = found ? labels[found.place]?.id : undefined;
+    return found && id !== undefined ? { id, at: found.at } : null;
+  };
+  switch (tool.kind) {
+    case "pen": {
+      const points = [at(first)].flatMap((point) => point ?? []);
+      return {
+        move: (event) => {
+          // A browser tells several places at once when the hand is quicker than the picture.
+          const all = event.getCoalescedEvents?.() ?? [];
+          for (const one of all.length > 0 ? all : [event]) {
+            const point = at(one);
+            const last = points.at(-1);
+            if (point && (point.x !== last?.x || point.y !== last?.y)) points.push(point);
+          }
+          onDraft({ stroke: { color: tool.color, points: [...points] } });
+        },
+        up: () => {
+          onDraft(null);
+          // A click alone is no drawing: nothing of it would be seen.
+          if (points.length > 1) tool.onStroke(points);
+        },
+      };
+    }
+    case "eraser": {
+      const erased = new Set<number>();
+      const erase = (event: PointerEvent) => {
+        const point = at(event);
+        const rest = drawings.filter(({ id }) => id !== undefined && !erased.has(id));
+        const found = point && drawingNear(rest, point, eraserRadius)?.id;
+        if (typeof found !== "number") return;
+        erased.add(found);
+        tool.onErase(found);
+      };
+      erase(first);
+      return { ...nothing, move: erase };
+    }
+    case "color": {
+      const point = at(first);
+      const found = point && drawingNear(drawings, point, colorRadius)?.id;
+      if (typeof found === "number") tool.onDrawing(found);
+      else {
+        const label = labelAt();
+        if (label) tool.onLabel(label.id);
+      }
+      return nothing;
+    }
+    case "moveText": {
+      const label = labelAt();
+      const from = at(first);
+      if (!label || !from) return nothing;
+      let to: typeof from | null = null;
+      return {
+        move: (event) => {
+          const now = at(event);
+          if (!now) return;
+          to = { x: label.at.x + now.x - from.x, y: label.at.y + now.y - from.y };
+          onDraft({ label: { id: label.id, at: to } });
+        },
+        up: () => {
+          onDraft(null);
+          if (to) tool.onMoved(label.id, textPlace(to));
+        },
+      };
+    }
+  }
 }
 
 const directions: Readonly<Record<string, Direction>> = {

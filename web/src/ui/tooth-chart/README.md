@@ -26,6 +26,7 @@ statuses. The page that uses it says what is on which tooth and in which color.
 | `teeth.ts`, `rootCanals.ts`, `font.ts`, `matrix.ts`, `view.ts` | Facts and sums: names, widths, places, numbers, letters, mm to pixels      |
 | `arrange.ts`                                                   | What is on each tooth, when everything said is put together                |
 | `placing.ts`, `scene.ts`, `flat.ts`, `light.ts`                | What is drawn where, in which color, and what lies over what               |
+| `tools.ts`                                                     | Pen, eraser, another color, moving a text                                  |
 | `hit.ts`, `selecting.ts`                                       | Which surface and which tooth a click means; the arrow keys                |
 | `words.ts`                                                     | The same in words                                                          |
 | `webgl.ts`, `overlay.ts`, `drawing.ts`, `ToothChart.tsx`       | The drawing. All above it runs without a browser                           |
@@ -36,7 +37,9 @@ statuses. The page that uses it says what is on which tooth and in which color.
 
 **To make the models again,** with a checkout of OpenPMS-Dental beside this repository: `python3 tools/tooth_models.py ../OpenPMS-Dental`.
 
-**Not drawn:** the graphical perio chart. **Not there:** the tools that draw on the chart (pen, eraser, moving and recoloring texts); stored drawings
-and texts are shown.
+**Drawing on it:** `tool` says what a press does in place of selecting: pen, eraser, another color, moving a text. The chart shows the stroke while it is
+drawn and hands it over when it is let go; the page stores it and gives it back with the content. Drawings and texts are known by their `id`.
+
+**Not drawn:** the graphical perio chart.
 
 Where each part comes from: [NOTICE](../../../../NOTICE).

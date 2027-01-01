@@ -69,6 +69,15 @@ export function toMm(view: View, pixel: Point): Point {
   };
 }
 
+/** GetPointMouseScaled: into the space of stored drawings, to a tenth, and never outside of it. */
+export function toDrawing(view: View, pixel: Point): Point {
+  const within = (value: number, most: number) => Math.min(Math.max(Math.round(value * 10) / 10, 0), most);
+  return {
+    x: within((pixel.x - view.left) / view.ratio, drawingWidth),
+    y: within((pixel.y - view.top) / view.ratio, drawingHeight),
+  };
+}
+
 /** PointDrawingPixToMm: from the space of stored drawings. */
 export function drawingToMm(view: View, point: Point): Point {
   const scale = view.ratio / view.scale;

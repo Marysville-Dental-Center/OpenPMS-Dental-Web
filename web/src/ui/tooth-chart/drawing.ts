@@ -6,7 +6,7 @@ import type { Models } from "./models";
 import { drawOverlay } from "./overlay";
 import { buildScene, type Scene, type SceneInput } from "./scene";
 import type { ToothId } from "./teeth";
-import { type Point, toMm, type View, viewOf } from "./view";
+import { type Point, toDrawing, toMm, type View, viewOf } from "./view";
 import { TeethPainter } from "./webgl";
 
 /** `noWebGl`: the browser can't draw the teeth. `lost`: the graphics card was taken away for now. `noModels`: they didn't load. */
@@ -93,6 +93,27 @@ export class ChartDrawing {
 
   hitAt(pixel: Point): Hit | null {
     return this.scene && this.models ? hitAt(this.scene, this.models, pixel) : null;
+  }
+
+  /** The same place in the space that drawings are stored in. */
+  drawingPointAt(clientX: number, clientY: number): Point | null {
+    const point = this.pointAt(clientX, clientY);
+    return point && this.view && toDrawing(this.view, point.pixel);
+  }
+
+  /** The free text there, the last one drawn first, and where its top left is seen. `place`: among `content.labels`. */
+  labelAt(pixel: Point): { readonly place: number; readonly at: Point } | null {
+    if (!this.scene || !this.view) return null;
+    for (const item of this.scene.flat.toReversed()) {
+      if (item.kind !== "text" || !item.what.startsWith("label ")) continue;
+      const isIn =
+        pixel.x >= item.x &&
+        pixel.x <= item.x + item.width &&
+        pixel.y >= item.y &&
+        pixel.y <= item.y + item.font.height;
+      if (isIn) return { place: Number(item.what.slice("label ".length)), at: toDrawing(this.view, item) };
+    }
+    return null;
   }
 
   end() {

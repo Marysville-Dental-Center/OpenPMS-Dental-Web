@@ -101,10 +101,11 @@ export type OrthoWire =
 /** In the space that drawings are stored in, whatever the size of the chart: 410 wide, 307 high, from the top left. */
 export type DrawingPoint = { readonly x: number; readonly y: number };
 
-export type Drawing = { readonly color: Color; readonly points: readonly DrawingPoint[] };
+/** `id`: how the page knows it again when somebody erases or recolors it. */
+export type Drawing = { readonly id?: number; readonly color: Color; readonly points: readonly DrawingPoint[] };
 
 /** Free text; `at` is its top left. */
-export type Label = { readonly text: string; readonly color: Color; readonly at: DrawingPoint };
+export type Label = { readonly id?: number; readonly text: string; readonly color: Color; readonly at: DrawingPoint };
 
 /** What a click can hit: the surfaces of a filling, each as it is written in `surfaces`. */
 export const surfaces = ["M", "O", "D", "B", "L", "F", "I", "V", "L5"] as const;

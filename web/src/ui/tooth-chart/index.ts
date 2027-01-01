@@ -18,3 +18,4 @@ export type { Hit } from "./hit";
 export { ToothChart, type ToothChartProps } from "./ToothChart";
 export { ToothChartWords } from "./ToothChartWords";
 export { isToothId, type Numbering, type PermanentTooth, type PrimaryTooth, type ToothId } from "./teeth";
+export type { ChartTool } from "./tools";
