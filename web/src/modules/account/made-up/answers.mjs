@@ -77,6 +77,11 @@ export const opened = [
     address: "/claims/3101",
     steps: [press("More actions"), press("Ins Overpaid"), panel("input"), still],
   },
+  {
+    name: "Account: Total Payment",
+    address: "/claims/2101",
+    steps: [press("More actions"), press("Total Payment of"), panel("input"), still],
+  },
   { name: "Account: Add Status", address: "/claims/3102", steps: [press("Add"), panel("textarea"), still] },
   {
     name: "Account: Add Adjustment",

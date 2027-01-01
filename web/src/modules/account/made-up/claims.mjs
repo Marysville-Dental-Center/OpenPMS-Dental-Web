@@ -82,6 +82,13 @@ export function claimAnswers({ entries, plansOf, codes, refuse }) {
     add({ ClaimNum, PatNum, ClaimType, DateService: on, SecDateEntry: on, DateReceived, ...sent }, ProcNums, Claim);
   }
 
+  // One of them was paid as a total beside its procedures.
+  const [oneRow] = claims.get(2101)?.rows ?? [];
+  if (oneRow) {
+    const ofTotal = { ProcNum: null, CodeSent: "", LineNumber: 0, FeeBilled: 0, InsPayEst: 0, InsPayAmt: 12.5 };
+    claims.get(2101).rows.push({ ...oneRow, ...ofTotal, ClaimProcNum: next(), Remarks: "Made up" });
+  }
+
   const get = (number) => {
     const claim = claims.get(Number(number));
     if (!claim) throw refuse(404, "not_found", "There is no such claim");
