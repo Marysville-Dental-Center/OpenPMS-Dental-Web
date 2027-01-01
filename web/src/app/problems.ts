@@ -63,6 +63,10 @@ const known: Record<string, { title: string; text: string }> = {
     title: "It may have been saved",
     text: "The answer was lost. Look at the record before you save again.",
   },
+  deletion_in_doubt: {
+    title: "It may be deleted already",
+    text: "The answer was lost, and the server can't be asked now. Look whether it is still there.",
+  },
   idempotency_in_progress: {
     title: "It is still being saved",
     text: "The first try isn't done yet. Wait a few seconds, then try the same again: it is done only once.",

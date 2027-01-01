@@ -20,6 +20,7 @@ export interface DoubtWords {
 export function wordsOf(operation: string, record = "it"): DoubtWords {
   if (/^(save|create|add|update|set|enter)/.test(operation)) return { record, done: "saved", again: "Save again" };
   if (/^send/.test(operation)) return { record, done: "sent", again: "Send again" };
+  if (/^(delete|remove|discard)/.test(operation)) return { record, done: "deleted", again: "Delete again" };
   return { record, done: "done", again: "Try again" };
 }
 

@@ -128,7 +128,7 @@ const lostAnswer = (cause: TypeError) =>
   Object.assign(new ApiError({ type: "", title: "No answer", status: 0, code: "save_in_doubt" }, null), { cause });
 
 /** The second: the first try is still running, so what becomes of it isn't known yet, and another key would do it a second time. */
-const inDoubt = new Set(["save_in_doubt", "idempotency_in_progress"]);
+const inDoubt = new Set(["save_in_doubt", "idempotency_in_progress", "deletion_in_doubt"]);
 /** Whether nobody knows if it was saved. Then the page says so and shows the record; it never sends it again by itself. */
 export const isInDoubt = (error: unknown): boolean =>
   error instanceof ApiError ? inDoubt.has(error.code) : error instanceof TypeError;
@@ -147,6 +147,14 @@ const stopsHalfway = ["save_stopped", "database_unavailable", "settings_unavaila
  */
 export const mayBeDone = (error: unknown): boolean =>
   isInDoubt(error) || (error instanceof ApiError && error.status >= 500 && !isSurelyNot(error));
+
+const isDeletion = (name: string): boolean => /^(delete|remove|discard)[A-Z]/.test(name);
+/** So long after a lost answer the page asks what became of a deletion, in milliseconds. */
+const pauses = [1000, 3000];
+const isGone = (error: unknown): boolean => error instanceof ApiError && (error.status === 404 || error.status === 410);
+/** The page couldn't find out. */
+const deletionInDoubt = (cause: unknown) =>
+  Object.assign(new ApiError({ type: "", title: "No answer", status: 0, code: "deletion_in_doubt" }, null), { cause });
 
 /** A no for that try alone. Of the first one it says nothing: nobody is signed in any more, or the server is away. */
 export const isForThisTry = (error: unknown): boolean =>
@@ -208,7 +216,9 @@ export type Saved<N extends Name> =
  *
  * A save without a version makes something new or does something, so a second one would do it twice. When nobody knows what became of it
  * (`mayBeDone`), it doesn't come back: the page is closed under a question, and the same save goes once more, until an answer is there
- * (doubt.tsx). With a version the API refuses a second one by itself.
+ * (doubt.tsx). With a version the API refuses a second one by itself. After a lost answer to a deletion the page finds out by itself: the very same
+ * request with its key and its version is answered with what became of the first, or is done now, as the person wanted it of exactly this state,
+ * or is refused, and then it surely wasn't deleted.
  */
 export function useSave<N extends Name>(
   name: N,
@@ -233,6 +243,19 @@ export function useSave<N extends Name>(
   const spoken = useRef({ record, words, isAnswer });
   spoken.current = { record, words, isAnswer };
 
+  /** What became of a deletion whose answer was lost. */
+  const foundOut = useCallback(async (again: () => Promise<Saved<N>>, first: unknown): Promise<Saved<N>> => {
+    let last = first;
+    for (const pause of pauses) {
+      await new Promise((done) => setTimeout(done, pause));
+      const saved = await again();
+      // Gone: by the first try, as it was still there when somebody wanted it deleted.
+      if (!saved.ok && isGone(saved.error)) return { ok: true, data: undefined as Operations[N]["Answer"], etag: null };
+      if (saved.ok || !(mayBeDone(saved.error) || isForThisTry(saved.error))) return saved;
+      last = saved.error;
+    }
+    return { ok: false, error: deletionInDoubt(last) };
+  }, []);
   /** Goes out once, with its key. */
   const sendOnce = useCallback(
     async (
@@ -299,6 +322,8 @@ export function useSave<N extends Name>(
           kept.current = null;
           if (saved.ok) return saved;
           const { error } = saved;
+          if (of.etag && !hasOwnRule && isDeletion(name) && mayBeDone(error))
+            return await foundOut(() => sendOnce(now.inputs, of, now.all), error);
           if (!asks || !isHere.current) return saved;
           if (error instanceof ApiError && spoken.current.isAnswer?.(error)) return saved;
           if (isOld && error instanceof ApiError && error.code === "signer_ended") {
@@ -322,7 +347,7 @@ export function useSave<N extends Name>(
         if (isHere.current) setRunning((count) => count - 1);
       }
     },
-    [name, sendOnce, hold, hasOwnRule, isInPanel],
+    [name, sendOnce, foundOut, hold, hasOwnRule, isInPanel],
   );
   // A second click before the answer is no second save.
   const sent = useRef<{ text: string; answer: Promise<Saved<N>> } | null>(null);
