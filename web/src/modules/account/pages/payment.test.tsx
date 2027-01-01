@@ -598,6 +598,36 @@ test("a card that is charged: the payment goes with it, the server writes it, an
   expect(sent.map(({ name }) => name)).toEqual(["POST /cardtransactions/Start", "POST /cardtransactions/5/Run"]);
 });
 
+test("CareCredit gets the payment as it stands, the server writes it, and nobody saves it here as well", async () => {
+  programs = [{ ProgramNum: 1, ProgName: "CareCredit", Enabled: true }];
+  const tab = { opener: {}, location: { replace: vi.fn() }, close: vi.fn() };
+  vi.spyOn(globalThis, "open").mockReturnValue(tab as never);
+  const PageUrl = "https://pages.example.com/start";
+  vi.stubGlobal("fetch", async (address: string, how: RequestInit = {}) => {
+    const was = await serve(address, how);
+    if (address.includes("/carecredit/pages"))
+      return Response.json({ CareCreditWebResponseNum: 9, PageUrl }, { status: 201 });
+    if (!address.includes("/carecredit/responses/9/Pullback")) return was;
+    return Response.json({ ProcessingStatus: "Completed", TransType: "Purchase", Amount: 10, PayNum: 7 });
+  });
+  const history = open();
+  await screen.findByLabelText("Amount");
+  type(screen.getByLabelText("Amount"), "10");
+  press("CareCredit");
+  await waitFor(() => expect(tab.location.replace).toHaveBeenCalledWith(PageUrl));
+  const result = await screen.findByRole("button", { name: "Get the result" });
+  expect(screen.getByRole("button", { name: "Save" }).getAttribute("aria-disabled")).toBe("true");
+  expect(sent[0]?.body).toMatchObject({
+    ...{ LandingPage: "PR", PatNum: 1, PurchaseAmount: 10 },
+    Payment: { PatNum: 1, Splits: [{ SplitAmt: 10 }] },
+  });
+  // The type is that of CareCredit's setup.
+  expect(sent[0]?.body?.Payment).not.toHaveProperty("PayType");
+  fireEvent.click(result);
+  await waitFor(() => expect(history.location.pathname).toBe("/payments/7"));
+  expect(sent).toHaveLength(2);
+});
+
 const isOff = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-disabled") === "true";
 const chargeTen = async () => {
   const history = open();

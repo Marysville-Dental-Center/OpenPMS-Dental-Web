@@ -2,7 +2,7 @@
 // CareCredit's pages against made-up answers. Nothing here reaches CareCredit, and it was never tried with an account there.
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { AskProvider } from "../ui/Dialog";
 import { expectNoAxeFaults } from "../ui/testing";
@@ -15,6 +15,7 @@ import { SidePanelProvider, useSidePanel } from "./panel";
 const page = "https://pages.example.com/start?session=made-up";
 let sent: { to: string; body: unknown }[];
 let refusal: { status: number; code: string; title: string } | null;
+const asked = { question: { code: "same_amount_today", text: "The same was paid today. Go on?", choices: [] } };
 let features: string[];
 let isToldOfFeatures: boolean;
 const answer = {
@@ -110,7 +111,7 @@ test("its page opens in a tab of its own, and the result is asked for when someb
   await expectNoAxeFaults();
   press("Get the result");
   await screen.findByText("CareCredit has the purchase of $120.00.");
-  expect(onDone).toHaveBeenCalledOnce();
+  expect(onDone.mock.calls).toEqual([[expect.objectContaining({ ProcessingStatus: "Completed" })]]);
   expect(pullbacks().map(({ body }) => body)).toEqual([{ ApplyResults: true }]);
 });
 
@@ -120,7 +121,7 @@ test("who closes the panel without a word has the result asked for all the same,
   await screen.findByRole("complementary", { name: "Made-up purchase" });
   press("Close");
   await waitFor(() => expect(pullbacks()).toHaveLength(1));
-  expect(onDone).not.toHaveBeenCalled();
+  expect(onDone.mock.calls).toEqual([[null]]);
 });
 
 test("a refusal closes the tab and is said; without a window there is a link", async () => {
@@ -135,6 +136,18 @@ test("a refusal closes the tab and is said; without a window there is a link", a
   press("Start");
   const link = await screen.findByRole("link", { name: "Open CareCredit's page" });
   expect([link.getAttribute("href"), link.getAttribute("rel")]).toEqual([page, "noopener noreferrer"]);
+});
+
+test("a question of the server is asked here, with the empty tab closed, and answered with a new one", async () => {
+  refusal = { status: 409, code: "question", title: "One question", ...asked };
+  await shown();
+  press("Start");
+  const dialog = await screen.findByRole("dialog");
+  expect(tab.close).toHaveBeenCalled();
+  refusal = null;
+  fireEvent.click(within(dialog).getByRole("button", { name: "Yes" }));
+  await waitFor(() => expect(tab.location.replace).toHaveBeenCalledWith(page));
+  expect(sent.at(-1)?.body).toMatchObject({ LandingPage: "PR", Answers: { same_amount_today: "Yes" } });
 });
 
 test("a refund names the purchase, and from where only to a server that takes it", async () => {

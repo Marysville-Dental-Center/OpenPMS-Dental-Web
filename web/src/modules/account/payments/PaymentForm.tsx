@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A payment on its page: what came, what it pays, what is owed afterwards. Everything is typed here first; one Save sends all of it. Who
 // charges a card instead gets the payment from the server, with the approval.
+
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, ask as askApi } from "../../../api/client";
+import { useCareCredit } from "../../../app/careCredit";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { useLists } from "../../../app/lists";
@@ -26,7 +28,7 @@ import { useKeys } from "../../../ui/keys";
 import { Mark } from "../../../ui/Mark";
 import { MenuButton, type MenuEntries, type MenuEntry } from "../../../ui/Menu";
 import { MoneyField } from "../../../ui/MoneyField";
-import { type Cents, showMoney } from "../../../ui/money";
+import { type Cents, showMoney, toDollars } from "../../../ui/money";
 import { PanelPlace } from "../../../ui/Panel";
 import { PickField } from "../../../ui/PickField";
 import { CardEntry, type Task } from "../cards/CardEntry";
@@ -182,7 +184,7 @@ export function PaymentForm({
   const [message, setMessage] = useState<{ text: string; isDoubt: boolean } | null>(null);
   /** The answer to one's own save got lost: a newer payment is then probably one's own. */
   const [isOwnChange, setOwnChange] = useState(false);
-  const [busy, setBusy] = useState<"save" | "delete" | "leave" | "email" | "ach" | null>(null);
+  const [busy, setBusy] = useState<"save" | "delete" | "leave" | "email" | "ach" | "careCredit" | null>(null);
   /** Saved or gone, and where one goes then. */
   const [end, setEnd] = useState<{ address: string | null } | null>(null);
   const [card, setCard] = useState<Task | null>(null);
@@ -594,6 +596,31 @@ export function PaymentForm({
       return "Save the note first: a card payment leaves the note of a stored payment as it is.";
     return draftOf(body, { hasChosenType: lists.isOn("PaymentsPromptForPayType") });
   };
+  const careCredit = useCareCredit();
+  const hasCareCredit = !isAllocating && lists.find("Programs", "ProgName", "CareCredit")?.Enabled === true;
+  /** Nothing of the payment is saved here: the server writes it when CareCredit has the purchase, also days later (FormPayment:455). */
+  const payByCareCredit = async () => {
+    const whole = draft();
+    if (typeof whole === "string") return setMessage({ text: whole, isDoubt: false });
+    setMessage(null);
+    setBusy("careCredit");
+    const isOpen = await careCredit.start(
+      {
+        LandingPage: "PR",
+        PatNum: whole.PatNum,
+        ClinicNum: whole.ClinicNum ?? 0,
+        ProvNum: payer.ProvNum,
+        PurchaseAmount: toDollars(fields.amount),
+        Payment: whole,
+      },
+      {
+        title: "CareCredit, purchase",
+        // Entered by hand as well it would be there twice, so this form ends either way.
+        onDone: (answer) => setEnd({ address: answer?.PayNum ? `/payments/${answer.PayNum}` : account }),
+      },
+    );
+    if (!isOpen) setBusy(null);
+  };
   const showCharged = (PayNum: number) => {
     if (PayNum === stored?.PayNum) onShowNewer();
     else setEnd({ address: `/payments/${PayNum}` });
@@ -636,12 +663,32 @@ export function PaymentForm({
               <Button onPress={() => router.history.push(account)}>Back to Account</Button>
             )}
             {isOpen ? (
-              <Button kind="primary" busy={busy === "save"} {...blocks.save} onPress={() => void save()}>
+              <Button
+                kind="primary"
+                busy={busy === "save"}
+                {...(busy === "careCredit" ? { why: "CareCredit's page is open for this payment." } : blocks.save)}
+                onPress={() => void save()}
+              >
                 Save
               </Button>
             ) : (
               <Button icon="print" {...noReceipt} onPress={openReceipt}>
                 Print Receipt
+              </Button>
+            )}
+            {hasCareCredit && (
+              <Button
+                busy={busy === "careCredit"}
+                onPress={() => void payByCareCredit()}
+                {...firstOf(
+                  blocks.save,
+                  isSecond,
+                  // Its page is opened for the payment that stands here.
+                  stored ? { why: "Enter the CareCredit purchase as a new payment." } : {},
+                  fields.amount > 0 ? {} : { why: "Enter an amount first." },
+                )}
+              >
+                CareCredit
               </Button>
             )}
             {!isAllocating && (

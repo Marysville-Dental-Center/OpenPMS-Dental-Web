@@ -42,7 +42,7 @@ export function useEraSteps({
   reread: (FindFor?: readonly number[]) => Promise<rules.Era | undefined>;
   onDeleted: () => void;
 }) {
-  const { open, close } = useSidePanel();
+  const { open } = useSidePanel();
   const ask = useAsk();
   const tell = useTell();
   const go = useGo();
@@ -168,7 +168,9 @@ export function useEraSteps({
         if (await attach(claims, claim, ClaimNum, isPicked)) await reread();
         const onSaved = (error: number) => void (error !== 0 && withError(claim));
         await open(
-          <Inside id="claim-status" {...{ ClaimNum, onSaved }} note={rules.remarksOf(claim)} onClose={close} />,
+          (close) => (
+            <Inside id="claim-status" {...{ ClaimNum, onSaved }} note={rules.remarksOf(claim)} onClose={close} />
+          ),
           { name: `claim status ${ClaimNum}` },
         );
       };

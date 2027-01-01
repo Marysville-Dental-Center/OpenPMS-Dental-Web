@@ -14,6 +14,7 @@ import { useTell } from "./notice";
 import { useSidePanel } from "./panel";
 import { hasFeature } from "./picking/server";
 import { troubleOf } from "./problems";
+import { isCancelled, useSaveAsking } from "./questions";
 import { useSave } from "./saving";
 
 export type CareCreditAsking = Operations["openCareCreditPage"]["Body"];
@@ -67,6 +68,14 @@ export function careCreditText({ ProcessingStatus, TransType, Amount = 0, ErrorD
   return { kind: "warning", text: `CareCredit didn't do it. ${ErrorDescription ?? ""}`.trim() };
 }
 
+const closeTab = (tab: Window | null) => tab?.close();
+/** The page there can't reach back to this one. */
+function leadTo(tab: Window | null, page: string): void {
+  if (!tab) return;
+  tab.opener = null;
+  tab.location.replace(page);
+}
+
 const words = (error: unknown): string => {
   const { title, text } = troubleOf(error);
   return [title, text].filter(Boolean).join(". ");
@@ -99,44 +108,56 @@ export function offerOf(status: string | undefined): Offer | null {
     : null;
 }
 
+/** With what came of it; null when somebody left without asking. */
+type OnDone = (answer: Answer | null) => void;
+
 /** `start` belongs to somebody's click: the browser opens no window otherwise. */
 export function useCareCredit(): {
-  start: (asking: CareCreditAsking, options: { title: string; onDone?: () => void }) => Promise<void>;
+  /** The answer says whether its page was opened. */
+  start: (asking: CareCreditAsking, options: { title: string; onDone?: OnDone }) => Promise<boolean>;
   /** Of a recorded purchase: CareCredit gets its amount, its patient and its number from the API. */
   refund: (
     purchase: { CareCreditWebResponseNum: number; ClinicNum: number },
     from: "TransactionList" | "Payment",
-    onDone?: () => void,
-  ) => Promise<void>;
+    onDone?: OnDone,
+  ) => Promise<boolean>;
   isOpening: boolean;
 } {
-  const { open, close } = useSidePanel();
+  const { open } = useSidePanel();
   const tell = useTell();
   const { save, isSaving } = useSave("openCareCreditPage", { record: "the request at CareCredit" });
+  const saveAsking = useSaveAsking();
   const parts = useApi("getCapabilities", {}).data?.data.Parts ?? [];
-  const start = async (asking: CareCreditAsking, { title, onDone }: { title: string; onDone?: () => void }) => {
-    // Before the answer comes, or the browser takes it for a window that nobody asked for.
-    const tab = window.open("", "_blank");
-    const saved = await save({ Body: asking });
+  const start = async (asking: CareCreditAsking, { title, onDone }: { title: string; onDone?: OnDone }) => {
+    let tab: Window | null = null;
+    const { saved } = await saveAsking(async (Answers) => {
+      // Before the answer comes, or the browser takes it for a window that nobody asked for.
+      tab = window.open("", "_blank");
+      const sent = await save({
+        Body: { ...asking, ...(Object.keys(Answers).length > 0 && { Answers: { ...asking.Answers, ...Answers } }) },
+      });
+      // A question stands on this page, and not behind an empty one.
+      if (!sent.ok) tab?.close();
+      return sent;
+    });
+    if (!saved.ok && isCancelled(saved.error)) return false;
     const page = saved.ok ? safePage(saved.data.PageUrl) : null;
     if (!saved.ok || !page) {
-      tab?.close();
+      if (saved.ok) closeTab(tab);
       tell({
         kind: "danger",
         text: saved.ok ? "The address of CareCredit's page isn't one that can be opened." : words(saved.error),
       });
-      return;
+      return false;
     }
-    if (tab) {
-      tab.opener = null;
-      tab.location.replace(page);
-    }
+    leadTo(tab, page);
     const given = { CareCreditWebResponseNum: saved.data.CareCreditWebResponseNum, title, page: tab ? null : page };
-    await open(<Waiting {...given} {...(onDone && { onDone })} onClose={close} />, {
+    await open((close) => <Waiting {...given} {...(onDone && { onDone })} onClose={close} />, {
       name: `CareCredit ${saved.data.CareCreditWebResponseNum}`,
       comesBack: true,
       keepsPage: true,
     });
+    return true;
   };
   return {
     start,
@@ -166,7 +187,7 @@ function Waiting({
   title: string;
   /** Where the browser opened no window: then a link does it. */
   page: string | null;
-  onDone?: () => void;
+  onDone?: OnDone;
   onClose: () => void;
 }) {
   const tell = useTell();
@@ -180,7 +201,9 @@ function Waiting({
   const leave = useRef(() => {});
   leave.current = () => {
     // The API's job asks again, so nobody has to hear when this one fails.
-    if (!isAsked.current) void ask();
+    if (isAsked.current) return;
+    void ask();
+    onDone?.(null);
   };
   useEffect(() => {
     let isHere = false;
@@ -200,7 +223,7 @@ function Waiting({
       return setWrong(words(saved.error));
     }
     tell(careCreditText(saved.data));
-    onDone?.();
+    onDone?.(saved.data);
     onClose();
   };
   return (

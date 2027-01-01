@@ -43,34 +43,38 @@ export function attachFault(
 
 /** The document beside the task, for whoever may open the task (`chosenFor`). */
 function useDocument({ Task: { TaskNum = 0 }, PatNum }: Pick<Editing, "Task" | "PatNum">) {
-  const { open, close } = useSidePanel();
+  const { open } = useSidePanel();
   const chosenFor = { For: "Task", TaskNum } as const;
   const beside = { comesBack: true, keepsPage: true };
   return {
     show: (DocNum: number, title: string) =>
       PatNum &&
       void open(
-        <Panel title={title} isWide onClose={close}>
-          <Inside id="image-one" {...{ PatNum, DocNum, chosenFor }} />
-        </Panel>,
+        (close) => (
+          <Panel title={title} isWide onClose={close}>
+            <Inside id="image-one" {...{ PatNum, DocNum, chosenFor }} />
+          </Panel>
+        ),
         { name: `document ${DocNum}`, ...beside },
       ),
     choose: (now: number | null, onPick: (picked: Picked) => void) =>
       PatNum &&
       void open(
-        <Panel title="Images of the patient" isWide onClose={close}>
-          <Inside
-            id="image-picker"
-            {...{ PatNum, chosenFor }}
-            now={now ? { DocNum: now } : undefined}
-            whyNot={(row) => (row.MountNum ? "A mount can't be attached to a task." : undefined)}
-            onPick={(_, { DocNum, Description, DateCreated }) => {
-              if (DocNum) onPick({ DocNum, Description, DateCreated });
-              close();
-            }}
-            onCancel={close}
-          />
-        </Panel>,
+        (close) => (
+          <Panel title="Images of the patient" isWide onClose={close}>
+            <Inside
+              id="image-picker"
+              {...{ PatNum, chosenFor }}
+              now={now ? { DocNum: now } : undefined}
+              whyNot={(row) => (row.MountNum ? "A mount can't be attached to a task." : undefined)}
+              onPick={(_, { DocNum, Description, DateCreated }) => {
+                if (DocNum) onPick({ DocNum, Description, DateCreated });
+                close();
+              }}
+              onCancel={close}
+            />
+          </Panel>
+        ),
         { name: "document for the task", ...beside },
       ),
   };

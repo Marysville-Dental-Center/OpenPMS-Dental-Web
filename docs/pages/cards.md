@@ -80,6 +80,7 @@ result**, or closing it, asks what came of it. Built against made-up answers, ne
 |---|---|
 | **Get CareCredit Self-Service Link**, in Account under Payment | The amount begins with Pat Est Bal (`ControlAccount:1372`). By the patient's provider and clinic |
 | **CareCredit**, the button that the practice has put on Account's toolbar | `FormCareCredit`: the offer where the patient is pre-approved, else the application; Lookup; Reports; Promotions with `Setup`; Transactions. Where providers have merchant numbers of their own, only those are offered, and a closed one opens nothing |
+| **CareCredit** in a new payment | CareCredit gets the payment as it stands, with its amount. Nothing is saved here: the server writes the payment when CareCredit has the purchase, also days later, so the form ends either way and nobody enters it by hand (`FormPayment:455`). Its type is that of CareCredit's setup, unless the practice wants it chosen (`PaymentsPromptForPayType`). By the payer's provider; where providers have numbers of their own and this one has none, the server says so |
 | Staff who may not send applications for patients, as in California | The server refuses it, and the page says why. The Windows app doesn't show the button there |
 
 ## Not built
@@ -90,7 +91,6 @@ result**, or closing it, asks what came of it. Built against made-up answers, ne
 | Auth, and completing one (Force); a return or void of a charge that isn't here | Windows app |
 | Saving a card on PayConnect's page without charging it | Windows app: only its own window gets the answer of that page. With a charge the card is saved |
 | A bank account or a card whose number staff type for PaySimple | Windows app |
-| CareCredit as a way to pay in the panel Card | The patient's CareCredit has a panel of its own, below |
 | Print Receipt | The receipt is on the payment. Printing it comes with the other receipts |
 | Recurring Charge History of one patient | The API lists it for the practice only: [CC Recurring](recurring-cards.md), where the page leads |
 

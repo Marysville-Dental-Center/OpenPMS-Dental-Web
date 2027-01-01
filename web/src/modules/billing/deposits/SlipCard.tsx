@@ -76,7 +76,7 @@ export function SlipCard({
   const { lists } = useLists("Accounts", "SheetDefs");
   const openPaper = useOpenPaper();
   const openPanel = useOpenPanel();
-  const { open, close } = useSidePanel();
+  const { open } = useSidePanel();
   const print = () => {
     if (!DepositNum) return;
     const title = "Deposit slip";
@@ -92,7 +92,10 @@ export function SlipCard({
   const toQuickBooks = async () => {
     if (!DepositNum) return;
     const given = { DepositNum, etag, isSent: online?.isSent ?? false, isInDoubt: online?.state === "InDoubt" };
-    await open(<QuickBooksOnline {...given} onClose={close} />, { name: `QuickBooks ${DepositNum}`, keepsPage: true });
+    await open((close) => <QuickBooksOnline {...given} onClose={close} />, {
+      name: `QuickBooks ${DepositNum}`,
+      keepsPage: true,
+    });
   };
   /** To the accountant, or whoever it is: nobody's address is known, so one types it (FormDepositEdit:887). */
   const email = async () => {
