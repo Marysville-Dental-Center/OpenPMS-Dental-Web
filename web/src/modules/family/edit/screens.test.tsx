@@ -1079,6 +1079,24 @@ test("who may not edit patients can't fill in a family in vain", async () => {
   expect(screen.queryByLabelText(/^Last Name/)).toBeNull();
 });
 
+test("where the patients come from another program no family is added, in tight mode of eClinicalWorks either", async () => {
+  const Programs = [{ ProgramNum: 4, ProgName: "eClinicalWorks", Enabled: true }];
+  const inMode = (PropertyValue: string) =>
+    rowsOf({
+      ...given,
+      Programs,
+      ProgramProperties: [{ ProgramNum: 4, PropertyDesc: "eClinicalWorksMode", PropertyValue }],
+    } as never);
+  rows = inMode("0");
+  open("/patients/add-family");
+  expect(await screen.findByText("Patients come from the other program.")).toBeTruthy();
+  expect(screen.queryByLabelText(/^Last Name/)).toBeNull();
+  await expectNoAxeFaults();
+  rows = inMode("1");
+  open("/patients/add-family");
+  await screen.findByRole("group", { name: "Guarantor" });
+});
+
 test("a box that opened ticked isn't copied with another change, and is no longer ticked once a colleague has changed a member", async () => {
   window912 = { ...window912, SameForFamily: { Address: true } };
   await edit();

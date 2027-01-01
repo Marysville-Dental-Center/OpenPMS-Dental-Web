@@ -4,6 +4,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useClinicHere } from "../../../app/clinicHere";
 import { useLists } from "../../../app/lists";
+import { comeFromElsewhere, elsewhere } from "../../../app/otherProgram";
 import { useOpenPanel } from "../../../app/panels";
 import { usePatient } from "../../../app/patient";
 import { addressFor } from "../../../app/places";
@@ -39,8 +40,15 @@ export default function AddFamilyPage() {
   }, [saved, router, openPanel]);
   // The frame asks about what isn't saved, as for every way out of a page.
   const cancel = () => router.history.push((PatNum && addressFor("family", "", PatNum)) || "/");
-  const hasBillingTypes = lists && definitions(lists, "BillingTypes", 0).length > 0;
-  if (lists && hasBillingTypes && worksIn !== undefined && !saved && lock === "")
+  // It is reached from Select Patient, and has its rule.
+  const never =
+    lists &&
+    (comeFromElsewhere(lists, "Select Patient")
+      ? elsewhere
+      : definitions(lists, "BillingTypes", 0).length === 0
+        ? noBillingTypes
+        : "");
+  if (lists && never === "" && worksIn !== undefined && !saved && lock === "")
     return (
       <AddFamily
         lists={lists}
@@ -55,9 +63,9 @@ export default function AddFamilyPage() {
       <PageHead title="Add family" />
       {lock ? (
         <NotAuthorized lock={lock} />
-      ) : lists && !hasBillingTypes ? (
+      ) : never ? (
         <Failed title="No family can be added now.">
-          <p>{noBillingTypes}</p>
+          <p>{never}</p>
         </Failed>
       ) : error ? (
         <Failed title="No family can be added now." onRetry={refetch}>
