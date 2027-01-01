@@ -21,7 +21,7 @@ import { adjust, flip, type Lie, lieOf, rotate } from "./changes/lie";
 import * as mounts from "./changes/mounts";
 import { NOT_YET, toDelete, toEdit, toEditMount, toRetake } from "./changes/rights";
 import { useChanges } from "./changes/useChanges";
-import { readWhole, seenOf } from "./changes/whole";
+import { readWhole } from "./changes/whole";
 import { useInfo } from "./Info";
 import { NotHere } from "./Item";
 import { cropOf, type Place, partsOf, type Size } from "./layout";
@@ -50,6 +50,8 @@ interface ChosenMountProps {
   receiver: RefObject<Receiver | null>;
   /** Somebody drags one, and where it is now. */
   incoming: { over: Target | undefined } | null;
+  /** Several are chosen in the list: the keys are for all of them, and not for the chosen slot. */
+  isIdle?: boolean;
 }
 
 /** With a `key` for each mount. */
@@ -83,6 +85,7 @@ function OpenMount({
   hasTeeth,
   receiver,
   incoming,
+  isIdle = false,
 }: ChosenMountProps & { mount: Schemas["MountView"] }) {
   const tell = useTell();
   const ask = useAsk();
@@ -174,7 +177,7 @@ function OpenMount({
     if (whole?.is !== "image") return;
     if (whole.view.Document.PatNum !== patNum || whole.view.Place)
       return tell({ kind: "warning", text: "It was moved elsewhere meanwhile. Nothing was done." });
-    if ((await changes.drop(seenOf(whole.view), to)) === null) return;
+    if (!(await changes.drop(whole.view, to))) return;
     const where = mounts.placeWords(mount, to);
     const isTaken = to !== null && mounts.imageAt(mount, to) !== undefined;
     const words = `Moved from the list to ${where}.${isTaken ? " The image that was there is unmounted" : ""}`;
@@ -340,7 +343,7 @@ function OpenMount({
     });
 
   // Of the chosen image, as in the Windows app. Without one they are those of the whole mount (ItemHead).
-  useKeys(useEntryKeys(choice && image ? entriesOf(choice) : []));
+  useKeys(useEntryKeys(choice && image && !isIdle ? entriesOf(choice) : []));
   const { canUndo, canRedo } = changes;
   return (
     <div className={styles.item}>

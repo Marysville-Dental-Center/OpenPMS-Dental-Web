@@ -11,7 +11,7 @@ import { go, NO_STEPS, type Step, withStep } from "./steps";
 
 const OLD =
   "Someone else changed this just now. What you see now is the new state. Look at it, then make your change again.";
-const CHANGED = "This was changed on another computer since, so nothing was taken back. You see it as it is now.";
+const CHANGED = "This was changed since, so nothing was taken back. You see it as it is now.";
 
 /** For an image that was there when the page was read and isn't any longer. */
 export const goneImage = new ApiError({ type: "", title: "", status: 412, code: "changed" }, null);

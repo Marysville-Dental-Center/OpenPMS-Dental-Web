@@ -11,7 +11,7 @@ stand below the image to read, and the Audit Trail. Against made-up answers so f
 | | An image or file | A mount |
 |---|---|---|
 | Category | Yes; a hidden one only if the item is in it, with "(hidden)". Not for an image in a mount: it has the mount's | Yes |
-| Date, Time | To the minute. The seconds that are stored stay as long as the minute isn't changed | The same |
+| Date, Time | To the second, as in the Windows app: "10:42:07 AM". Typed without seconds it is the full minute | The same |
 | Provider | None, or one of the clinic's | The same |
 | Description | Yes | Yes |
 | Type | Document, Radiograph, Photo, File, Attachment | |

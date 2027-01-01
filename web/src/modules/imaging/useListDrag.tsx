@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// An image of the list or of the strip is dragged into the mount that is open. After the Windows app's ControlImages.MountDrop.cs.
+// An item of the list or of the strip is dragged into the mount that is open, or to another category of the list. After the Windows app
+// (ControlImages.MountDrop.cs; ImageSelector.xaml.cs and ControlImages.cs, imageSelector_DraggedToCategory).
 import { type MouseEvent, type PointerEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
-import { fileKindOf, type ImageRow, keyOf } from "./answers";
+import { fileKindOf, type ImageRow } from "./answers";
 import styles from "./MountLayout.module.css";
 import { STILL, type Target, targetAt } from "./useDragging";
 
@@ -20,75 +21,127 @@ export const fitsInSlot = (row: ImageRow): boolean =>
 
 export interface DragEvents {
   onPointerDown: (event: PointerEvent<HTMLElement>) => void;
-  onPointerMove: (event: PointerEvent<HTMLElement>) => void;
-  onPointerUp: (event: PointerEvent<HTMLElement>) => void;
-  onPointerCancel: () => void;
   onClickCapture: (event: MouseEvent) => void;
 }
 
-/** `over`: for the mount, which shows where it would go. */
-export function useListDrag(receiver: RefObject<Receiver | null>): {
+/** What the list does with an item that is dropped on a category. */
+export interface Filing {
+  /** As `Receiver`. Null: nothing would change. */
+  willFile: (row: ImageRow, category: number) => { words: string; isBlocked: boolean } | null;
+  file: (row: ImageRow, category: number) => void;
+}
+
+/** A line of the list, by the category to which it belongs. */
+export const categoryAt = (number: number) => ({ "data-category": number });
+
+/** A place in the mount, or a category. */
+type Goal = { slot: Target } | { category: number };
+function goalAt(x: number, y: number): Goal | undefined {
+  const slot = targetAt({ x, y });
+  if (slot !== undefined) return { slot };
+  const line = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-category]");
+  return line ? { category: Number(line.dataset.category) } : undefined;
+}
+/** So near the upper or lower edge of the list it goes along, in CSS pixels, and so far each time. */
+const EDGE = 28;
+const STEP = 8;
+function scrollAt(x: number, y: number) {
+  const list = document.elementFromPoint(x, y)?.closest("[role=tree]");
+  if (!list) return;
+  const { top, bottom } = list.getBoundingClientRect();
+  if (y - top < EDGE) list.scrollTop -= STEP;
+  else if (bottom - y < EDGE) list.scrollTop += STEP;
+}
+const isSame = (one: Goal | undefined, other: Goal | undefined) => JSON.stringify(one) === JSON.stringify(other);
+
+/** `over`: for the mount, which shows where it would go. `category`: for the list. `isIncoming`: the mount could take it. */
+export function useListDrag(
+  receiver: RefObject<Receiver | null>,
+  filing: Filing,
+): {
   over: Target | undefined;
-  isDragging: boolean;
+  category: number | undefined;
+  isIncoming: boolean;
   ghost: ReactNode;
   eventsOf: (row: ImageRow) => DragEvents;
 } {
-  const [drag, setDrag] = useState<{ row: ImageRow; over: Target | undefined; x: number; y: number } | null>(null);
-  const now = useRef<{ pointer: number; row: ImageRow; x: number; y: number; is: "still" | "moving" | "no" }>(
-    undefined,
-  );
+  const [drag, setDrag] = useState<{ row: ImageRow; over: Goal | undefined; x: number; y: number } | null>(null);
   const ghost = useRef<HTMLDivElement>(null);
   /** The click that the browser reports after a drag chooses nothing, or the mount would go. */
   const wasDragged = useRef(false);
+  const end = useRef(() => {});
+  const latest = useRef(filing);
+  latest.current = filing;
+  useEffect(() => () => end.current(), []);
 
-  const isDragging = drag !== null;
-  useEffect(() => {
-    if (!isDragging) return;
-    const stop = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopPropagation();
-      if (now.current) now.current.is = "no";
+  const willDo = (row: ImageRow, goal: Goal | undefined) => {
+    if (!goal) return null;
+    if ("category" in goal) return latest.current.willFile(row, goal.category);
+    return fitsInSlot(row) ? (receiver.current?.willDo(row, goal.slot) ?? null) : null;
+  };
+
+  /** The window hears the rest: the list takes a line away that is scrolled out of view, also while it is dragged. */
+  const begin = (row: ImageRow, pointer: number, from: { x: number; y: number }) => {
+    end.current();
+    const heard = new AbortController();
+    const options = { capture: true, signal: heard.signal };
+    let isMoving = false;
+    const at = { ...from };
+    const show = () => {
+      const over = goalAt(at.x, at.y);
+      // The page is drawn anew only when it comes over another place.
+      if (ghost.current) Object.assign(ghost.current.style, { left: `${at.x}px`, top: `${at.y}px` });
+      setDrag((before) => (before && isSame(before.over, over) ? before : { row, over, ...at }));
+    };
+    const along = setInterval(() => {
+      if (!isMoving) return;
+      scrollAt(at.x, at.y);
+      show();
+    }, 20);
+    end.current = () => {
+      heard.abort();
+      clearInterval(along);
       setDrag(null);
     };
-    window.addEventListener("keydown", stop, true);
-    return () => window.removeEventListener("keydown", stop, true);
-  }, [isDragging]);
+    const move = (event: globalThis.PointerEvent) => {
+      if (event.pointerId !== pointer) return;
+      const [x, y] = [event.clientX, event.clientY];
+      if (!isMoving) {
+        if (Math.hypot(x - from.x, y - from.y) <= STILL) return;
+        isMoving = true;
+        wasDragged.current = true;
+      }
+      Object.assign(at, { x, y });
+      show();
+    };
+    const up = (event: globalThis.PointerEvent) => {
+      if (event.pointerId !== pointer) return;
+      end.current();
+      const goal = isMoving ? goalAt(event.clientX, event.clientY) : undefined;
+      if (!goal || !willDo(row, goal)) return;
+      if ("category" in goal) latest.current.file(row, goal.category);
+      else receiver.current?.put(row, goal.slot);
+    };
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !isMoving) return;
+      event.preventDefault();
+      event.stopPropagation();
+      end.current();
+    };
+    window.addEventListener("pointermove", move, options);
+    window.addEventListener("pointerup", up, options);
+    window.addEventListener("pointercancel", (event) => event.pointerId === pointer && end.current(), options);
+    window.addEventListener("keydown", key, options);
+  };
 
   const eventsOf = (row: ImageRow) => ({
     onPointerDown(event: PointerEvent<HTMLElement>) {
       wasDragged.current = false;
-      // A finger goes along the list. It has the slot's menu.
+      // A finger goes along the list. It has the slot's menu, and "Info" for the category. With Ctrl or Shift one chooses several.
       if (event.button !== 0 || !event.isPrimary || event.pointerType === "touch") return;
-      if (!receiver.current || !fitsInSlot(row)) return;
-      now.current = { pointer: event.pointerId, row, x: event.clientX, y: event.clientY, is: "still" };
+      if (event.ctrlKey || event.metaKey || event.shiftKey) return;
       event.currentTarget.setPointerCapture(event.pointerId);
-    },
-    onPointerMove(event: PointerEvent<HTMLElement>) {
-      const one = now.current;
-      const [x, y] = [event.clientX, event.clientY];
-      if (one?.pointer !== event.pointerId || keyOf(one.row) !== keyOf(row) || one.is === "no") return;
-      if (one.is === "still") {
-        if (Math.hypot(x - one.x, y - one.y) <= STILL) return;
-        one.is = "moving";
-        wasDragged.current = true;
-      }
-      const over = targetAt({ x, y });
-      // The page is drawn anew only when it comes over another place.
-      if (ghost.current) Object.assign(ghost.current.style, { left: `${x}px`, top: `${y}px` });
-      setDrag((before) => (before && before.over === over ? before : { row, over, x, y }));
-    },
-    onPointerUp(event: PointerEvent<HTMLElement>) {
-      const one = now.current;
-      if (one?.pointer !== event.pointerId) return;
-      now.current = undefined;
-      setDrag(null);
-      const to = one.is === "moving" ? targetAt({ x: event.clientX, y: event.clientY }) : undefined;
-      if (to !== undefined) receiver.current?.put(row, to);
-    },
-    onPointerCancel() {
-      now.current = undefined;
-      setDrag(null);
+      begin(row, event.pointerId, { x: event.clientX, y: event.clientY });
     },
     onClickCapture(event: MouseEvent) {
       if (!wasDragged.current) return;
@@ -97,10 +150,12 @@ export function useListDrag(receiver: RefObject<Receiver | null>): {
       event.stopPropagation();
     },
   });
-  const words = drag && drag.over !== undefined ? receiver.current?.willDo(drag.row, drag.over) : null;
+  const words = drag && willDo(drag.row, drag.over);
+  const isIncoming = drag !== null && fitsInSlot(drag.row);
   return {
-    over: drag?.over,
-    isDragging,
+    over: isIncoming && drag.over && "slot" in drag.over ? drag.over.slot : undefined,
+    category: words && drag?.over && "category" in drag.over ? drag.over.category : undefined,
+    isIncoming,
     eventsOf,
     ghost: drag && (
       <div ref={ghost} className={styles.ghost} style={{ left: drag.x, top: drag.y }}>

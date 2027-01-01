@@ -6,15 +6,19 @@ import { flushSync } from "react-dom";
 import type { Schemas } from "../../../api/types";
 import { type InAddress, useAddress } from "../../../app/address";
 import type { PageProps } from "../../../app/built";
+import { useTell } from "../../../app/notice";
 import { usePatient } from "../../../app/patient";
-import { Button } from "../../../ui/Button";
+import { useRights } from "../../../app/rights";
+import { Bar } from "../../../ui/Bar";
+import { Button, blockedText } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
 import type { Point } from "../../../ui/image-viewer/geometry";
-import { Menu } from "../../../ui/Menu";
+import { Menu, type MenuEntries } from "../../../ui/Menu";
 import { Empty, Loading } from "../../../ui/States";
 import { type ImageRow, keyOf } from "../answers";
 import { categoriesOf, type Lists } from "../categories";
 import { NOT_YET } from "../changes/rights";
+import { choosing, only, type Several } from "../changes/several";
 import { nameOfRow } from "../changes/whole";
 import { ChosenDocument, NotHere } from "../Item";
 import { ItemHead } from "../ItemHead";
@@ -24,8 +28,10 @@ import { loadSmallOf } from "../pictures";
 import { Query } from "../Query";
 import { remember, remembered } from "../remembered";
 import { type Chosen, Selector } from "../Selector";
-import { hasOwnPage, useEntries } from "../useEntries";
-import { type Receiver, useListDrag } from "../useListDrag";
+import severalStyles from "../Several.module.css";
+import { countOf, SeveralHead } from "../SeveralHead";
+import { byRow, hasOwnPage, useEntries, useSeveralEntries } from "../useEntries";
+import { type Filing, type Receiver, useListDrag } from "../useListDrag";
 import { useWhole } from "../useWhole";
 import { WithLists } from "../WithLists";
 import styles from "./images.module.css";
@@ -143,6 +149,7 @@ function useRested(item: string | null): string | null {
 
 function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly ImageRow[]; lists: Lists }) {
   const router = useRouter();
+  const tell = useTell();
   const categories = useMemo(() => categoriesOf(rows, lists), [rows, lists]);
   const [chosen, setChosen, writeAddress] = useChosen();
   const [changed, setChanged] = useState(() => remembered().opened);
@@ -177,8 +184,35 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
     [opened, holds],
   );
 
+  // ---- Several ---------------------------------------------------------------------------------------------------------------------------
+
+  const [several, setSeveral] = useState<Several | null>(null);
+  const [isAdding, setAdding] = useState(false);
+  // Who comes to another one by a link or the button Back has chosen only that one. What isn't in the list any more isn't chosen either.
+  const others = useMemo(
+    () => new Set(row && several?.shown === item ? rows.map(keyOf).filter((key) => several.others.has(key)) : []),
+    [rows, row, several, item],
+  );
+  const isSeveral = others.size > 0;
+  // The one that shows comes last, so that it stays there until all others are deleted.
+  const rowsOfAll = [
+    ...categories.flatMap((one) => one.rows).filter((one) => others.has(keyOf(one))),
+    ...(row ? [row] : []),
+  ];
+  const chooseMore = (key: string, how: "add" | "range", keys: readonly string[]) => {
+    const now = item === null || !row ? null : several?.shown === item ? { ...several, others } : only(item);
+    const next = choosing(now, key, how, keys);
+    setChosen({ item: next.shown });
+    setSeveral(next);
+  };
+  const chooseOne = () => {
+    setSeveral(null);
+    setAdding(false);
+  };
+
   const choose = (next: Chosen) => {
     setChosen(next);
+    setSeveral(null);
     if ("item" in next) setHasList(false);
     const at =
       "category" in next
@@ -198,26 +232,58 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
   // ---- What can be done with the chosen one --------------------------------------------------------------------------------------------
 
   const acts = useWhole(patNum, {
-    onGone: (gone) => {
-      // The one above it in the list, as in the Windows app; but not for who has chosen another one meanwhile.
+    onGone: (rows) => {
+      // Of several what is left stays chosen. Otherwise the one above it in the list, as in the Windows app; but not for who has chosen
+      // another one meanwhile.
       const now = latest.current;
-      const key = keyOf(gone);
-      if (!(now.chosen && "item" in now.chosen && now.chosen.item === key)) return;
+      const gone = new Set(rows.map(keyOf));
+      if (!(now.chosen && "item" in now.chosen)) return;
+      const key = now.chosen.item;
+      const rest = [...now.others].filter((one) => !gone.has(one));
+      if (!gone.has(key)) return setSeveral({ shown: key, others: new Set(rest), from: key });
+      const next = rest.pop();
+      if (next !== undefined)
+        return flushSync(() => {
+          choose({ item: next });
+          setSeveral({ shown: next, others: new Set(rest), from: next });
+        });
       const from = now.categories.find((one) => one.rows.some((r) => keyOf(r) === key));
-      const above = from?.rows[from.rows.findIndex((r) => keyOf(r) === key) - 1];
+      const at = from?.rows.findIndex((r) => keyOf(r) === key) ?? 0;
+      const above = from?.rows.slice(0, at).findLast((r) => !gone.has(keyOf(r)));
       flushSync(() => choose(above ? { item: keyOf(above) } : { category: from?.number ?? 0 }));
     },
     onSplit: (docNum) => choose({ item: `document ${docNum}` }),
+    onGrouped: (mountNum) => flushSync(() => choose({ item: `mount ${mountNum}` })),
   });
-  const latest = useRef({ chosen, categories });
-  latest.current = { chosen, categories };
-  const entries = useEntries({ row, patNum, hasTeeth: lists.hasTeeth, acts, onOpen: open });
+  const latest = useRef({ chosen, others, categories });
+  latest.current = { chosen, others, categories };
+  const single = useEntries({ row, patNum, hasTeeth: lists.hasTeeth, acts, onOpen: open });
+  const ofAll = useSeveralEntries(rowsOfAll, acts);
+  const entries: MenuEntries = isSeveral ? [ofAll.group, "line", ofAll.remove] : single;
   const [menu, setMenu] = useState<Point | null>(null);
   // Who opens the menu of a row chooses it, so that what it names is what shows.
   const onMenu = (_: ImageRow, at: Point) => setMenu(at);
   const receiver = useRef<Receiver | null>(null);
-  const { over, isDragging, ghost, eventsOf } = useListDrag(receiver);
-  const incoming = useMemo(() => (isDragging ? { over } : null), [isDragging, over]);
+
+  // ---- Dragged to another category -----------------------------------------------------------------------------------------------------
+
+  const { missing } = useRights();
+  const willFile: Filing["willFile"] = (one, number) => {
+    const to = lists.categories.find((category) => category.DefNum === number);
+    if (!to || one.DocCategory === number) return null;
+    const why = to.IsHidden
+      ? "This category is hidden, so nothing new can be filed in it."
+      : blockedText(byRow(missing, "ImageEdit", one));
+    return { words: why ?? `To "${to.ItemName}"`, isBlocked: why !== undefined };
+  };
+  const file: Filing["file"] = (one, number) => {
+    const will = willFile(one, number);
+    if (will?.isBlocked) return tell({ kind: "warning", text: will.words });
+    const name = lists.categories.find((category) => category.DefNum === number)?.ItemName ?? "";
+    acts.file(one, { number, name });
+  };
+  const { over, category: overCategory, isIncoming, ghost, eventsOf } = useListDrag(receiver, { willFile, file });
+  const incoming = useMemo(() => (isIncoming ? { over } : null), [isIncoming, over]);
   const all = categories.map((one) => one.number);
 
   return (
@@ -236,6 +302,16 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
           <Button kind="subtle" onPress={() => setOpened(all, false)}>
             Collapse All
           </Button>
+          <Button
+            kind="subtle"
+            pressed={isAdding}
+            onPress={() => {
+              if (isAdding) setSeveral(null);
+              setAdding(!isAdding);
+            }}
+          >
+            Choose several
+          </Button>
         </div>
         <div className={styles.tree}>
           <Selector
@@ -244,9 +320,13 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
             onOpened={(number, isOpen) => setOpened([number], isOpen)}
             chosen={chosen}
             onChoose={choose}
+            others={others}
+            onSeveral={chooseMore}
+            isAdding={isAdding}
+            over={overCategory}
             onOpen={open}
             onMenu={onMenu}
-            dragOf={eventsOf}
+            {...(!isSeveral && { dragOf: eventsOf })}
             loadPicture={loadSmallOf}
           />
         </div>
@@ -257,7 +337,22 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
             List
           </Button>
         </div>
-        {row && <ItemHead row={row} patNum={patNum} entries={entries} onOpen={open} actions={setActions} />}
+        {acts.left && (
+          <Bar kind="danger" isFlat onClose={acts.forgetLeft}>
+            <div className={severalStyles.left}>
+              {acts.left.title}
+              <ul>
+                {acts.left.lines.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          </Bar>
+        )}
+        {isSeveral && <SeveralHead rows={rowsOfAll} {...ofAll} progress={acts.progress} onOne={chooseOne} />}
+        {row && !isSeveral && (
+          <ItemHead row={row} patNum={patNum} entries={entries} onOpen={open} actions={setActions} />
+        )}
         {category && (
           <PictureStrip
             key={category.number}
@@ -265,10 +360,11 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
             label={category.name}
             rows={category.rows}
             chosen={item}
+            others={others}
             onChoose={(one) => choose({ item: keyOf(one) })}
             onOpen={open}
             onMenu={onMenu}
-            dragOf={eventsOf}
+            {...(!isSeveral && { dragOf: eventsOf })}
             loadPicture={loadSmallOf}
           />
         )}
@@ -288,8 +384,9 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
               mountNum={row.MountNum}
               toothNumbers={lists.toothNumbers}
               onOpen={openDocument}
-              head={actions}
-              entries={entries}
+              head={isSeveral ? null : actions}
+              entries={single}
+              isIdle={isSeveral}
               hasTeeth={lists.hasTeeth}
               receiver={receiver}
               incoming={incoming}
@@ -304,7 +401,7 @@ function ImagesOf({ patNum, rows, lists }: { patNum: number; rows: readonly Imag
           // Another row: made anew, at its own place.
           key={`${item} ${menu.x} ${menu.y}`}
           label="What to do with it"
-          head={nameOfRow(row)}
+          head={isSeveral ? countOf(rowsOfAll) : nameOfRow(row)}
           entries={entries}
           at={menu}
           onClose={() => setMenu(null)}

@@ -244,6 +244,7 @@ GET	/labturnarounds/{LabTurnaroundNum}/DueDate	getLabTurnaroundDueDate	read
 GET	/laboratories/{LaboratoryNum}/Whole	getLaboratoryWhole	read
 GET	/chartmodules/{PatNum}/MedicalHistory	getMedicalHistory	read
 GET	/medications/{MedicationNum}	getMedication	read
+GET	/mountdefs/{MountDefNum}/Whole	getMountDefWhole	read
 GET	/mounts/{MountNum}/Thumbnail	getMountThumbnail	read
 GET	/mounts/{MountNum}/View	getMountView	read
 GET	/tasks/Mine	getMyTasks	read
@@ -310,6 +311,7 @@ GET	/workflow/calendar	getWorkflowCalendar	read
 GET	/workflow/jobs/{JobNum}	getWorkflowJob	read
 GET	/workflow/sending	getWorkflowSending	read
 GET	/workflow/templates/{TemplateNum}	getWorkflowTemplate	read
+POST	/mounts/Group	groupImagesIntoMount	save
 POST	/procmultivisits/Group	groupProcMultiVisits	save
 POST	/comm/inbox/{ContactNum}/Handle	handleCommInboxContact	save
 POST	/feescheds/HideUnused	hideUnusedFeeScheds	save

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { changed, imageInfo, imageSaves, isClear, isLater, storedWhen, toArgb, whenWords } from "./info";
+import { changed, imageInfo, imageSaves, isClear, isLater, readSeconds, storedWhen, toArgb, whenWords } from "./info";
 
 const stored = imageInfo({
   DocCategory: 102,
@@ -30,13 +30,19 @@ test("teeth alone are a save of their own, and so they are when the slot gets th
   ]);
 });
 
-test("the seconds stay as long as the minute does", () => {
+test("the time has its seconds", () => {
   const at = stored.DateCreated;
-  expect(storedWhen({ day: "2026-06-18", minutes: 642 }, at, timeAt)).toBe(at);
-  expect(storedWhen({ day: "2026-12-18", minutes: 642 }, at, timeAt)).toBe("2026-12-18T10:42:07-08:00");
-  expect(storedWhen({ day: "2026-06-18", minutes: 643 }, at, timeAt)).toBe("2026-06-18T10:43:00-08:00");
-  expect(storedWhen({ day: null, minutes: 643 }, at, timeAt)).toBeNull();
-  expect(whenWords(at)).toMatch(/^06\/18\/2026 10:42/);
+  expect(storedWhen({ day: "2026-06-18", seconds: 38527 }, at, timeAt)).toBe(at);
+  expect(storedWhen({ day: "2026-12-18", seconds: 38527 }, at, timeAt)).toBe("2026-12-18T10:42:07-08:00");
+  expect(storedWhen({ day: "2026-06-18", seconds: 38580 }, at, timeAt)).toBe("2026-06-18T10:43:00-08:00");
+  expect(storedWhen({ day: null, seconds: 38580 }, at, timeAt)).toBeNull();
+  expect(whenWords(at)).toBe("06/18/2026 10:42:07 AM");
+  expect(["10:42:07 am", "10:42:07", "14:15:09", "2:15:09p", "930"].map((text) => readSeconds(text).value)).toEqual([
+    38527, 38527, 51309, 51309, 34200,
+  ]);
+  expect(["10:42:60", "10:42:7", "25:00:00"].map((text) => readSeconds(text).fault)).toEqual(
+    Array(3).fill("Invalid time."),
+  );
 });
 
 test("later is later as a moment, whatever the offset says", () => {

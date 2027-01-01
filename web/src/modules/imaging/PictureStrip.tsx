@@ -22,6 +22,8 @@ export interface PictureStripProps {
   /** `keyOf` the chosen row. */
   chosen: string | null;
   onChoose: (row: ImageRow) => void;
+  /** The others that are chosen with it in the list. Here one chooses one. */
+  others?: ReadonlySet<string>;
   /** Double click or Enter. */
   onOpen: (row: ImageRow) => void;
   /** Right click, Shift+F10 or the menu key, and where the menu is to stand. */
@@ -35,12 +37,24 @@ export interface PictureStripProps {
 /** An item and the gap behind it, in rem. */
 const STEP = 5.75;
 
+const NONE: ReadonlySet<string> = new Set();
+
 /** Images as small pictures in a row. Arrow keys choose, Enter opens. Only those near the view are made, however many there are. */
 export function PictureStrip(props: PictureStripProps) {
   return <Strip key={props.patNum} {...props} />;
 }
 
-function Strip({ label, rows, chosen, onChoose, onOpen, onMenu, dragOf, loadPicture }: PictureStripProps) {
+function Strip({
+  label,
+  rows,
+  chosen,
+  others = NONE,
+  onChoose,
+  onOpen,
+  onMenu,
+  dragOf,
+  loadPicture,
+}: PictureStripProps) {
   const id = useId();
   const list = useRef<HTMLDivElement>(null);
   const at = rows.findIndex((row) => keyOf(row) === chosen);
@@ -89,7 +103,7 @@ function Strip({ label, rows, chosen, onChoose, onOpen, onMenu, dragOf, loadPict
     if (!onMenu || !row || !element) return;
     event.preventDefault();
     event.stopPropagation();
-    if (keyOf(row) !== chosen) onChoose(row);
+    if (keyOf(row) !== chosen && !others.has(keyOf(row))) onChoose(row);
     onMenu(row, menuPlace(event, element));
   };
 
@@ -101,6 +115,7 @@ function Strip({ label, rows, chosen, onChoose, onOpen, onMenu, dragOf, loadPict
       tabIndex={0}
       aria-label={label}
       aria-orientation="horizontal"
+      aria-multiselectable={others.size > 0 || undefined}
       aria-activedescendant={items.some((item) => item.index === at) ? `${id}-${at}` : undefined}
       className={styles.strip}
       onKeyDown={onKeyDown}
@@ -125,12 +140,12 @@ function Strip({ label, rows, chosen, onChoose, onOpen, onMenu, dragOf, loadPict
               key={key}
               id={`${id}-${index}`}
               role="option"
-              aria-selected={isChosen}
+              aria-selected={isChosen || others.has(keyOf(row))}
               aria-setsize={rows.length}
               aria-posinset={index + 1}
               className={styles.item}
               onClick={() => {
-                if (!isChosen) onChoose(row);
+                if (!isChosen || others.size > 0) onChoose(row);
               }}
               onDoubleClick={() => onOpen(row)}
               onContextMenu={(event) => openMenu(row, event, event.currentTarget)}

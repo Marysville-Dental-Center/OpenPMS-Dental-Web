@@ -181,6 +181,25 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       (ToolBarDelete_Click, DeleteDocument) and
       OpenPmsDental/Main Modules/ControlImages.cs (ToolBarMoveToPatient_Click)
       (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+  web/src/modules/imaging/changes/several.ts and Selector.tsx
+    choosing several items with Ctrl and Shift, written anew
+      from WpfControlsOD/UI/Controls/ImagingModule/ImageSelector.xaml.cs
+      (SelectWithModifier, GetSelectedMulti), the fork's own part,
+      AGPL-3.0-or-later
+  web/src/modules/imaging/useListDrag.tsx and useWhole.tsx
+    an item goes to another category, written anew
+      from OpenPmsDental/Main Modules/ControlImages.cs
+      (imageSelector_DraggedToCategory)
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+  web/src/modules/imaging/changes/group.ts and GroupIntoMount.tsx
+    single images go together into a new mount, written anew
+      from OpenPmsDentalBusiness/Imaging/MountRegroup.cs (GetGroupRefusal,
+      GetGridColumnsDefault, PlanGridItems, GetRotatedSize, GetOrderBySlot,
+      IsByTeethDefault, GetGroupCategory, GetGroupDate),
+      WpfControlsOD/Frms/FrmMountGroup.xaml.cs (LayoutChanged,
+      FillOrderAndPreview, Move, butOK_Click) and
+      OpenPmsDental/Main Modules/ControlImages.Regroup.cs, the fork's own part,
+      AGPL-3.0-or-later
   web/src/modules/imaging/useListDrag.tsx
     an image of the list goes into a slot, written anew
       from OpenPmsDental/Main Modules/ControlImages.MountDrop.cs (DropIntoMount)

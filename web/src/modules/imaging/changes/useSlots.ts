@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Moves images in a mount.
 import { useCallback } from "react";
+import { ask } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import { useSave } from "../../../app/saving";
 import * as mounts from "./mounts";
@@ -8,6 +9,7 @@ import { inRow, type Outcome } from "./steps";
 import type { useLie } from "./useLie";
 import { goneImage, type Turns } from "./useTurns";
 
+type Shown = Schemas["DocumentShown"];
 type Result<T> = { ok: true; data: T } | { ok: false; error: unknown };
 
 export function useSlots(
@@ -16,6 +18,7 @@ export function useSlots(
 ) {
   const { save: savePlace } = useSave("placeMountImage");
   const { save: saveDrop } = useSave("dropImageIntoMount");
+  const { save: saveDocument } = useSave("updateDocument");
   const { save: saveOut } = useSave("takeImageOutOfMount");
   const { save: saveDelete } = useSave("deleteDocument");
   const place = useCallback(
@@ -85,15 +88,93 @@ export function useSlots(
       }),
     [forget, inTurn, memory, refused],
   );
-  /** An image of the list, into a slot or, without one, beside the others. */
+  /**
+   * An image of the list, into a slot or, without one, beside the others. Back: out of the mount, with what it had before, and the image that
+   * was in the slot is there again. Only while nobody has changed it or moved one of them.
+   */
   const drop = useCallback(
-    (Document: Schemas["ImageSeen"], slot: number | null) =>
-      without((path, mount) => {
-        const there = slot === null ? undefined : mounts.imageAt(mount, slot);
-        const Body = { Document, MountItemNum: slot, InSlot: there ? mounts.seen(there) : null };
-        return saveDrop({ ...path, Body }, { screens: [view, list] });
+    (before: Shown, slot: number | null) =>
+      inTurn(async () => {
+        const docNum = before.Document.DocNum ?? 0;
+        const first = memory.mount();
+        if (!first) return false;
+        const path = { Path: { MountNum: first.Mount.MountNum ?? 0 } };
+        const there = slot === null ? undefined : mounts.imageAt(first, slot);
+        const other = there?.Document.DocNum;
+        const concerned = [docNum, ...(other ? [other] : [])];
+        const places = () => mounts.placesOf(memory.mount() ?? first, concerned);
+        const put = async (image: Shown): Promise<Outcome> => {
+          const now = memory.mount();
+          const inSlot = now && slot !== null ? mounts.imageAt(now, slot) : undefined;
+          const Body = {
+            Document: mounts.seen(image),
+            MountItemNum: slot,
+            InSlot: inSlot ? mounts.seen(inSlot) : null,
+          };
+          const saved = await saveDrop({ ...path, Body }, { screens: [view, list] });
+          if (!saved.ok) return refused(saved.error);
+          if (memory.mount() === now) await memory.readAgain();
+          return "done";
+        };
+        if ((await put(before)) !== "done") return false;
+        const left = memory.image(docNum);
+        const are = places();
+        if (!left) return true;
+
+        const outAgain = async (image: Shown): Promise<Outcome> => {
+          const now = memory.mount();
+          const saved = await saveOut({ ...path, Body: { Document: mounts.seen(image) } }, { screens: [view, list] });
+          if (!saved.ok) return refused(saved.error);
+          if (memory.mount() === now) await memory.readAgain();
+          return "done";
+        };
+        const asItWas = async (): Promise<Outcome> => {
+          try {
+            const { data: now } = await ask("getDocumentView", { Path: { DocNum: docNum } });
+            if (now.Place || now.Document.PatNum !== before.Document.PatNum) return refused(goneImage);
+            const body = mounts.asBefore(before.Document, now.Document);
+            if (!body) return "done";
+            const saved = await saveDocument(
+              { Path: { DocNum: docNum }, Body: body },
+              { etag: now.ETag, screens: [list] },
+            );
+            return saved.ok ? "done" : refused(saved.error);
+          } catch (error) {
+            return refused(error);
+          }
+        };
+        addStep({
+          does: "Move from the list",
+          back: async () => {
+            const now = memory.image(docNum);
+            if (!now || !mounts.areSamePlaces(places(), are) || !mounts.isSameImage(left.Document, now.Document))
+              return "changed";
+            const repairs = async (): Promise<Outcome> => {
+              const image = there && memory.image(other ?? 0)?.Document;
+              if (!image) return "done";
+              return inRow(mounts.repairs(there.Document, image).map((one) => () => change(other ?? 0, one)));
+            };
+            return inRow([
+              () => outAgain(now),
+              asItWas,
+              ...(other && slot !== null ? [() => place({ does: "move", docNum: other, slot }), repairs] : []),
+            ]);
+          },
+          again: async () => {
+            const now = memory.mount();
+            if (!now || (slot !== null && mounts.imageAt(now, slot)?.Document.DocNum !== other)) return "changed";
+            try {
+              const { data: image } = await ask("getDocumentView", { Path: { DocNum: docNum } });
+              if (image.Place || !mounts.isSameImage(before.Document, image.Document)) return "changed";
+              return await put(image);
+            } catch (error) {
+              return refused(error);
+            }
+          },
+        });
+        return true;
       }),
-    [list, saveDrop, view, without],
+    [addStep, change, inTurn, list, memory, place, refused, saveDocument, saveDrop, saveOut, view],
   );
   /** Into the list, as an image by itself. */
   const takeOut = useCallback(

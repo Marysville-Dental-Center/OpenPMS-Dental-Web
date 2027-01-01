@@ -87,6 +87,24 @@ export function repairs(before: Shown["Document"], now: Shown["Document"]): Chan
   ];
 }
 
+/** Nobody has changed the image between the two, as far as its record says. Where it lies `placesOf` compares. */
+export function isSameImage(one: Shown["Document"], other: Shown["Document"]): boolean {
+  const [a, b] = [one, other].map((image) => ({ ...image, DateTStamp: null, MountItemNum: null })) as [object, object];
+  return Object.entries(a).every(([field, value]) => value === (b as Record<string, unknown>)[field]);
+}
+
+/** An image that leaves its mount keeps what the mount gave it. This gives it what it had before, in one save. Null: nothing is different. */
+export function asBefore(before: Shown["Document"], now: Shown["Document"]): Change | null {
+  const { DocCategory = null, Description = "", ToothNumbers = "" } = before;
+  const own = {
+    ...(Description !== (now.Description ?? "") && { Description }),
+    ...(ToothNumbers !== (now.ToothNumbers ?? "") && { ToothNumbers }),
+  };
+  const isMoved = DocCategory !== (now.DocCategory ?? null);
+  if (Object.keys(own).length > 0) return { ...own, ...(isMoved && { DocCategory }), Reason: "ItemInfo" };
+  return isMoved ? { DocCategory, Reason: "Category" } : null;
+}
+
 // ---- Words -----------------------------------------------------------------------------------------------------------------------------
 
 /** "slot 3", "the unmounted images". */

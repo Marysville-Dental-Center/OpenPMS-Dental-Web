@@ -3,7 +3,7 @@
 Part of [the viewer](viewer.md) and of [Imaging](images.md): a mount as it lies there, and, from phase 4 on, filling, rearranging and regrouping it.
 
 **Status.** 2027-01-01. The Windows app's windows are read (at `08423b383`). Built, in `web/src/modules/imaging`: how a mount is shown (`MountLayout.tsx`, `layout.ts`), and what is done
-with the images in its slots (`Mounted.tsx`, `useDragging.ts`, `changes/`). Not built: taking an X-ray into a slot or again, Group into Mount, Edit Layout, drawing.
+with the images in its slots (`Mounted.tsx`, `useDragging.ts`, `changes/`). Group into Mount makes a new one (`GroupIntoMount.tsx`, `changes/group.ts`). Not built: taking an X-ray into a slot or again, Edit Layout, drawing.
 
 **Read for it:** `User Controls/ControlImageDisplay*.cs` (seven files), `UnmountedBar.xaml.cs`, `Imaging/MountHelper.cs`, `MountRegroup.cs`, `MountSlotPlaces.cs`, `ImageTeeth.cs`,
 `FrmMountGroup`, `FrmMountItemEdit`, `FrmMountLayoutEdit`, `FrmDocumentSizeMount`, `ControlImages.MountDrop.cs`, `ControlImages.Regroup.cs`.
@@ -56,7 +56,8 @@ mount and goes along to the slot that is chosen.
 
 **From the list into a slot:** an image, photo or scanned page that is in no mount is dragged from the list or the strip onto a slot, or onto **Unmounted** to belong to the mount without a slot. Beside the
 pointer stands what will happen: "To slot 4; the image there goes to the unmounted images", or why not. `Esc` ends it. Without a mouse, and with a finger: **Put an image here...** in the slot's menu,
-with a list of what fits. `Ctrl+Z` doesn't take this back; **Save as Single Image** does.
+with a list of what fits. `Ctrl+Z` takes it out again: it stands in the list in the category it came from, with the description and teeth it had, and the image that was in the slot is back in it. That goes only
+while the image is where it was put and nobody has changed it since; otherwise the page says so and does nothing.
 
 **Delete** of an image in a slot asks and leaves the slot empty.
 
@@ -66,6 +67,23 @@ them can't be taken back any more either.
 
 **Retake X-ray** is in the menu and can't be used yet: the image goes out of its slot only when the new exposure begins, and the web app doesn't take X-rays yet. An image that was retaken stands
 under **Unmounted** as "Retake: slot 9".
+
+### Group into Mount
+
+One or several single images of the list, by their menu or the button above the image. It opens beside the page and reads each image again first.
+
+| | |
+|---|---|
+| Layout | **Grid**, or a layout of the practice. Another one also sets the description, the category and the order anew |
+| Columns | Of a grid: at first so many that it is about square. Each slot is as large as the largest image after its turn, at most 2000 pixels on the longer side |
+| Category | The one the images have in common, else that of the layout, else the first. Hidden ones aren't offered |
+| Date | That of the oldest image, with its time. Another day begins at midnight |
+| Order | **By teeth**: each image goes to the first free slot with its first tooth, the others fill up from the oldest on. **By date**: the oldest first. **By hand**: the arrows beside an image change its place with the next one. By teeth is offered only where slots and images have teeth, and is then what it begins with |
+| More images than slots | They go beside the mount, and the panel says how many |
+
+Each image keeps its own date and description, gets the category of the mount, and the teeth of its slot when it has none. Drawings made on a single image stay on that image and don't show in the mount; the panel says so
+when there are any. Afterwards the new mount is chosen. When one of the images was changed meanwhile, nothing is grouped: they are read again, the arrangement stays, and one presses the button
+once more. When no answer comes, the page says to look in the list, and doesn't send it again. To take it back, **Split into Single Images**.
 
 ### Decided, so that nobody mistakes an image
 
@@ -137,7 +155,7 @@ the page shows the names of the fields as they are stored.
 
 ## Not done, not tried
 
-- Not here: Retake X-ray, Group into Mount, Edit Layout, "Adjusted", zoom of the mount but for Fit 1.
+- Not here: Retake X-ray, Edit Layout, "Adjusted", zoom of the mount but for Fit 1.
 - Drawings and findings on a mount don't show; a line above it says so, with their number.
 - Shown in Chromium with made-up pictures, looked at, and checked with axe; dragged there with a mouse and with a made-up finger. Not beside the Windows app on the same mount, not on a tablet, not in another browser.
 - Text: the letters of another font break their lines elsewhere.

@@ -244,6 +244,7 @@ getLabTurnaroundDueDate
 getLaboratoryWhole
 getMedicalHistory
 getMedication
+getMountDefWhole
 getMountThumbnail
 getMountView
 getMyTasks
@@ -310,6 +311,7 @@ getWorkflowCalendar
 getWorkflowJob
 getWorkflowSending
 getWorkflowTemplate
+groupImagesIntoMount
 groupProcMultiVisits
 handleCommInboxContact
 hideUnusedFeeScheds

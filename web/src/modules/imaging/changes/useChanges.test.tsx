@@ -214,7 +214,7 @@ test("a colleague's change is never written over, and ends the way back", async 
   expect(now().canUndo).toBe(true);
   await waitFor(() => expect(image(61).Document.DegreesRotated).toBe(270));
   await undo(now);
-  expect(told()).toContain("on another computer since");
+  expect(told()).toContain("changed since");
   expect(now().canUndo).toBe(false);
   expect(saves).toHaveLength(2);
 });

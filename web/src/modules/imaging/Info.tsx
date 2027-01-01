@@ -20,11 +20,10 @@ import { ColorField } from "../../ui/ColorField";
 import { fromArgb } from "../../ui/colors";
 import { DateField } from "../../ui/DateField";
 import { useToday } from "../../ui/dates";
-import { CheckField, ChoiceField, Fields, NoteField, TextField } from "../../ui/Field";
+import { CheckField, ChoiceField, type FieldProps, Fields, NoteField, TextField } from "../../ui/Field";
 import { Panel, Section } from "../../ui/Panel";
 import { PickField } from "../../ui/PickField";
 import { Failed, Loading } from "../../ui/States";
-import { TimeField } from "../../ui/TimeField";
 import { dayOf, listsOf } from "./categories";
 import {
   CLEAR,
@@ -37,6 +36,8 @@ import {
   laterFault,
   type MountInfo,
   mountInfo,
+  readSeconds,
+  secondsText,
   storedWhen,
   toArgb,
   whenOf,
@@ -591,7 +592,7 @@ function When({
   const timeAt = useTimeAt();
   const [given, setGiven] = useState(value);
   const [typed, setTyped] = useState(() => whenOf(value));
-  const [wrong, setWrong] = useState<{ day?: string | null; minutes?: string | null }>({});
+  const [wrong, setWrong] = useState<{ day?: string | null; seconds?: string | null }>({});
   if (value !== given) {
     setGiven(value);
     setTyped(whenOf(value));
@@ -601,8 +602,8 @@ function When({
     setWrong(nextWrong);
     const found =
       nextWrong.day ??
-      nextWrong.minutes ??
-      (next.day === null ? "Please enter a date." : next.minutes === null ? "Please enter a time." : null);
+      nextWrong.seconds ??
+      (next.day === null ? "Please enter a date." : next.seconds === null ? "Please enter a time." : null);
     if (found !== null) return onFault(found);
     const made = storedWhen(next, stored, timeAt);
     setGiven(made);
@@ -619,14 +620,53 @@ function When({
         fault={isTried && !wrong.day && typed.day === null ? "Please enter a date." : fault}
         onChange={(day, fault) => take({ ...typed, day }, { ...wrong, day: fault })}
       />
-      <TimeField
+      <SecondsField
         label="Time"
         required
-        value={typed.minutes}
+        value={typed.seconds}
         readOnly={readOnly}
-        fault={isTried && !wrong.minutes && typed.minutes === null ? "Please enter a time." : null}
-        onChange={(minutes, fault) => take({ ...typed, minutes }, { ...wrong, minutes: fault })}
+        fault={isTried && !wrong.seconds && typed.seconds === null ? "Please enter a time." : null}
+        onChange={(seconds, fault) => take({ ...typed, seconds }, { ...wrong, seconds: fault })}
       />
     </Fields>
+  );
+}
+
+/** The shared field for a time ends at the minute. */
+function SecondsField({
+  value,
+  onChange,
+  fault,
+  ...field
+}: FieldProps & {
+  value: number | null;
+  onChange: (value: number | null, fault: string | null) => void;
+  readOnly: boolean;
+}) {
+  const show = (seconds: number | null) => (seconds === null ? "" : secondsText(seconds));
+  const [text, setText] = useState(show(value));
+  const [given, setGiven] = useState(value);
+  const [isLeft, setLeft] = useState(true);
+  const typed = readSeconds(text);
+  if (value !== given) {
+    setGiven(value);
+    if (value !== typed.value) setText(show(value));
+  }
+  return (
+    <TextField
+      {...field}
+      value={text}
+      fault={(isLeft ? typed.fault : null) ?? fault}
+      onChange={(next) => {
+        setLeft(false);
+        setText(next);
+        const read = readSeconds(next);
+        onChange(read.value, read.fault);
+      }}
+      onBlur={() => {
+        setLeft(true);
+        if (typed.fault === null) setText(show(typed.value));
+      }}
+    />
   );
 }

@@ -3,7 +3,7 @@
 // and FrmMountEdit.xaml.cs (butSave_Click of each).
 import type { Schemas } from "../../../api/types";
 import { type Day, shortDate, timeText } from "../../../ui/dates";
-import { timeFrom } from "../../../ui/times";
+import { readTime, timeFrom } from "../../../ui/times";
 
 type Document = Schemas["Document"];
 type Mount = Schemas["Mount"];
@@ -11,29 +11,48 @@ type Mount = Schemas["Mount"];
 /** Day and time apart, as they are typed. */
 export interface When {
   day: Day | null;
-  minutes: number | null;
+  /** Since midnight. */
+  seconds: number | null;
 }
 export const whenOf = (stored: string | null | undefined): When => ({
   day: stored?.slice(0, 10) || null,
-  minutes: timeFrom(stored),
+  seconds: secondsFrom(stored),
 });
+function secondsFrom(stored: string | null | undefined): number | null {
+  const minutes = timeFrom(stored);
+  return minutes === null ? null : minutes * 60 + (Number(stored?.slice(17, 19)) || 0);
+}
 
-/** `timeAt`: useTimeAt. The seconds aren't shown, and stay as long as the minute does. */
+/** 37327 is "10:22:07 AM", as the Windows app shows it. */
+export function secondsText(seconds: number): string {
+  const [time = "", half = ""] = timeText(Math.floor(seconds / 60)).split(" ");
+  return `${time}:${String(seconds % 60).padStart(2, "0")} ${half}`;
+}
+/** As `readTime`, and with seconds: 10:22:07, 10:22:07 pm. Without them it is the full minute. */
+export function readSeconds(text: string): { value: number | null; fault: string | null } {
+  const found = /^(\s*\d{1,2}:\d\d):(\d\d)(.*)$/.exec(text);
+  const { value, fault } = readTime(found ? `${found[1]}${found[3]}` : text);
+  const seconds = Number(found?.[2] ?? 0);
+  if (fault !== null || seconds > 59) return { value: null, fault: fault ?? "Invalid time." };
+  return { value: value === null ? null : value * 60 + seconds, fault: null };
+}
+
+/** `timeAt`: useTimeAt. Parts of a second stay as long as nothing else is changed. */
 export function storedWhen(
-  { day, minutes }: When,
+  { day, seconds }: When,
   before: string | null | undefined,
   timeAt: (day: Day, minutes: number) => string,
 ): string | null {
   const was = whenOf(before);
-  if (was.day === day && was.minutes === minutes) return before ?? null;
-  if (!day || minutes === null) return null;
-  const made = timeAt(day, minutes);
-  return minutes === was.minutes && before ? `${made.slice(0, 17)}${before.slice(17, 19)}${made.slice(19)}` : made;
+  if (was.day === day && was.seconds === seconds) return before ?? null;
+  if (!day || seconds === null) return null;
+  const made = timeAt(day, Math.floor(seconds / 60));
+  return `${made.slice(0, 17)}${String(seconds % 60).padStart(2, "0")}${made.slice(19)}`;
 }
 
 export const whenWords = (stored: string | null | undefined): string => {
-  const { day, minutes } = whenOf(stored);
-  return [shortDate(day), minutes === null ? "" : timeText(minutes)].filter(Boolean).join(" ");
+  const { day, seconds } = whenOf(stored);
+  return [shortDate(day), seconds === null ? "" : secondsText(seconds)].filter(Boolean).join(" ");
 };
 
 /** Otherwise somebody could make an image of long ago one of today, and delete it then. */

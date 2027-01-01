@@ -48,7 +48,7 @@ const answers = begin({ patients, change: () => {} });
 /** Saves, and what only they need, as the made-up web server answers them. */
 async function saveAnswer(method: string, url: URL, text: string, sent: Headers): Promise<Response | undefined> {
   const name = `${method} ${url.pathname.replace("/api/v1", "")}`;
-  if (method === "GET" && !name.includes("/imageadjustpresets")) return undefined;
+  if (method === "GET" && !/imageadjustpresets|mountdefs/.test(name)) return undefined;
   const given = JSON.parse(text);
   const headers = new Headers({ "Content-Type": "application/json" });
   const session = { user: { has: permissions.map(({ PermType }) => PermType) } };
@@ -949,7 +949,15 @@ test("one menu by right click in the list and in the strip, by the menu key, and
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     return found;
   };
-  const all = ["Open largeEnter", "InfoAlt+Enter", "TeethT", "Download", "Move to Patient...", "DeleteDel"];
+  const all = [
+    "Open largeEnter",
+    "InfoAlt+Enter",
+    "TeethT",
+    "Download",
+    "Group into Mount...",
+    "Move to Patient...",
+    "DeleteDel",
+  ];
   fireEvent.contextMenu(item(/Periapical/), { clientX: 50, clientY: 60 });
   expect(item(/Periapical/).getAttribute("aria-selected")).toBe("true");
   expect(await names()).toEqual(all);
@@ -1251,4 +1259,224 @@ test("without the right the entries stay and say what is needed, and the details
   expect(isOff(box.getByRole("button", { name: "Tooth 1" }))).toBe(true);
   fireEvent.keyDown(document.body, { key: "Delete" });
   expect(saves).toEqual([]);
+});
+
+test("an image out of the list goes back by Ctrl+Z, with what it had before, and so does the one that was there", async () => {
+  permissions = mayAll;
+  await openMount();
+  press("Expand All");
+  drag(item(/Smile/), slot(4));
+  await holds(4, "Smile");
+  await screen.findByRole("region", { name: "Unmounted" });
+  saves.length = 0;
+  undo();
+  await waitFor(() => expect(item(/Smile/)).toBeTruthy(), { timeout: 5000 });
+  await holds(4, "Full mouth 4");
+  expect(saves.map(({ what }) => what)).toEqual([
+    "POST /mounts/912/TakeOut",
+    "PUT /documents/912003",
+    "POST /mounts/912/Place",
+    "PUT /documents/912704",
+    "PUT /documents/912704",
+  ]);
+  // Its category is the one it came from, and the teeth of the slot are gone again.
+  expect(saves[1]?.body).toEqual({ DocCategory: 103, ToothNumbers: "", Reason: "ItemInfo" });
+  fireEvent.keyDown(document.body, { key: "y", ctrlKey: true });
+  await holds(4, "Smile");
+});
+
+test("Ctrl+Z leaves an image out of the list where it is when somebody has changed it since", async () => {
+  permissions = mayAll;
+  await openMount();
+  drag(item(/Periapical/), slot(17));
+  await holds(17, "Periapical");
+  fireEvent.keyDown(slot(17), { key: "t" });
+  const box = await inPanel("Item Info");
+  fireEvent.change(box.getByRole("textbox", { name: /^Description/ }), { target: { value: "Molar" } });
+  fireEvent.click(box.getByRole("button", { name: "Save" }));
+  await holds(17, "Molar");
+  saves.length = 0;
+  undo();
+  await screen.findByText(/changed/);
+  expect(saves).toEqual([]);
+  expect(words(17)).toContain("Molar");
+});
+
+const chosenNames = () =>
+  within(screen.getByRole("tree"))
+    .getAllByRole("treeitem", { selected: true })
+    .map((one) => /: ([^,]*)/.exec(one.textContent ?? "")?.[1]);
+
+test("several are chosen with Ctrl and Shift, by the keyboard and by tapping", async () => {
+  permissions = mayAll;
+  start("/patients/912/images?document=912001");
+  await tree();
+  press("Expand All");
+  fireEvent.click(item(/Periapical/), { ctrlKey: true });
+  fireEvent.click(item(/Smile/), { ctrlKey: true });
+  expect(screen.getByRole("heading", { name: "3 images chosen" })).toBeTruthy();
+  expect(chosenNames()).toHaveLength(3);
+  await expectNoAxeFaults();
+  // On one of them the menu is that of all, on another one its own.
+  fireEvent.contextMenu(item(/Periapical/));
+  const all = screen.getAllByRole("menuitem").map((one) => one.textContent);
+  expect(all).toEqual(["Group into Mount...", "DeleteDel"]);
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  fireEvent.click(item(/Smile/), { ctrlKey: true });
+  expect(screen.getByRole("heading", { name: "2 images chosen" })).toBeTruthy();
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(chosenNames()).toHaveLength(1);
+
+  const list = screen.getByRole("tree");
+  const first = chosenNames()[0];
+  const way = /Periapical/.test(first ?? "") ? "ArrowDown" : "ArrowUp";
+  fireEvent.keyDown(list, { key: way, shiftKey: true });
+  expect(chosenNames()).toHaveLength(2);
+  fireEvent.keyDown(list, { key: way === "ArrowUp" ? "ArrowDown" : "ArrowUp", shiftKey: true });
+  expect(chosenNames()).toEqual([first]);
+  // Ctrl goes along without choosing, and Space adds.
+  fireEvent.keyDown(list, { key: way, ctrlKey: true });
+  expect(chosenNames()).toEqual([first]);
+  fireEvent.keyDown(list, { key: " ", ctrlKey: true });
+  expect(chosenNames()).toHaveLength(2);
+  fireEvent.click(item(/Smile/));
+  expect(chosenNames()).toEqual(["Smile"]);
+
+  press("Choose several");
+  fireEvent.click(item(/Periapical/));
+  expect(chosenNames()).toHaveLength(2);
+  press("Choose several");
+  expect(chosenNames()).toHaveLength(1);
+});
+
+const severalChosen = async (...names: RegExp[]) => {
+  await tree();
+  press("Expand All");
+  for (const name of names) fireEvent.click(item(name), { ctrlKey: true });
+};
+
+test("several are deleted after one question that names each, and what was refused is named and stays chosen", async () => {
+  permissions = mayAll;
+  start("/patients/912/images?document=912001");
+  await severalChosen(/Periapical/, /Smile/);
+  instead.set("/api/v1/documents/912002", { status: 409, code: "on_a_sheet" });
+  fireEvent.keyDown(screen.getByRole("tree"), { key: "Delete" });
+  const words = await pressIn(/^Permanently delete these 3/, "Delete");
+  for (const name of [
+    '"Bitewing right" of 02/02/2026',
+    '"Periapical, cropped and turned" of 03/03/2026',
+    '"Smile, front" of',
+  ])
+    expect(words).toContain(name);
+  const left = await screen.findByRole("alert");
+  expect(left.textContent).toContain("2 were deleted.");
+  expect(left.textContent).toContain('"Periapical, cropped and turned" of 03/03/2026: Not deleted.');
+  await waitFor(() => expect(screen.queryByRole("treeitem", { name: /Smile|Bitewing right/ })).toBeNull());
+  expect(chosenNames()).toEqual(["Periapical"]);
+  expect(saves.map(({ what }) => what).sort()).toEqual(["DELETE /documents/912001", "DELETE /documents/912003"]);
+  await expectNoAxeFaults();
+  press("Close this message");
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("after a delete that is in doubt nothing more is sent, and each that is left is named", async () => {
+  permissions = mayAll;
+  start("/patients/912/images?document=912001");
+  await severalChosen(/Periapical/, /Smile/);
+  for (const number of [912001, 912002, 912003])
+    instead.set(`/api/v1/documents/${number}`, { status: 503, code: "save_in_doubt" });
+  press("Delete");
+  await pressIn(/^Permanently delete these 3/, "Delete");
+  const left = (await screen.findByRole("alert")).textContent ?? "";
+  expect(left).toContain("it may have been deleted: the answer was lost");
+  expect(left.match(/nothing was sent after that/g)).toHaveLength(2);
+  expect(asked.filter((one) => one.startsWith("DELETE"))).toHaveLength(1);
+  expect(chosenNames()).toHaveLength(3);
+});
+
+test("dragged to another category, after a question, and not to a hidden one", async () => {
+  permissions = mayAll;
+  start("/patients/912/images?document=912001");
+  await tree();
+  drag(item(/Bitewing right/), item(/^Photos/), { dropped: false });
+  expect(screen.getByText('To "Photos"')).toBeTruthy();
+  expect(item(/^Photos/).getAttribute("data-over")).toBe("true");
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  fireEvent.pointerUp(document.body, { pointerId: 1 });
+  drag(item(/Bitewing right/), item(/^X-rays/));
+  drag(item(/Bitewing right/), item(/^Old scans/));
+  await screen.findByText("This category is hidden, so nothing new can be filed in it.");
+  drag(item(/Bitewing right/), item(/^Photos/));
+  const words = await pressIn(/^Move to another category/, "Move");
+  expect(words).toContain('"Bitewing right" of 02/02/2026 goes to "Photos".');
+  await screen.findByText('Moved to "Photos"');
+  expect(saves).toEqual([{ what: "PUT /documents/912001", body: { DocCategory: 103, Reason: "Category" } }]);
+
+  // A mount goes with its images.
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  drag(item(/Full mouth/), item(/^Letters/));
+  expect(await pressIn(/^Move to another category/, "Move")).toContain("with its 17 images");
+  await waitFor(() =>
+    expect(saves[1]).toEqual({ what: "PUT /mounts/912", body: { DocCategory: 105, Reason: "Category" } }),
+  );
+});
+
+test("single images go into a new mount, in the order that was chosen", async () => {
+  permissions = mayAll;
+  start("/patients/912/images?document=912001");
+  await severalChosen(/Periapical/, /Smile/);
+  press("Group into Mount...");
+  const box = await inPanel("Group into Mount");
+  await box.findByRole("img", { name: /^The mount with 3 slots/ }, { timeout: 5000 });
+  await expectNoAxeFaults();
+  const order = () =>
+    within(box.getByRole("table"))
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => row.querySelectorAll("td")[1]?.textContent);
+  expect(order()).toEqual(["Bitewing right", "Periapical, cropped and turned", "Smile, front"]);
+  fireEvent.click(box.getByRole("button", { name: "Move Bitewing right from 1 down" }));
+  expect(order()).toEqual(["Periapical, cropped and turned", "Bitewing right", "Smile, front"]);
+  expect((document.activeElement as HTMLElement).textContent).toBe("Move Bitewing right from 2 down");
+  fireEvent.click(box.getByRole("button", { name: "Group 3 images" }));
+  await screen.findByText('Grouped 3 images into "Images"', {}, { timeout: 5000 });
+  expect(saves).toHaveLength(1);
+  const { Slots, ...body } = (saves[0]?.body ?? {}) as { Slots: { DocNum: number }[] };
+  expect(Slots.map(({ DocNum }) => DocNum)).toEqual([912002, 912001, 912003]);
+  expect(body).toEqual({
+    PatNum: 912,
+    GridColumns: 2,
+    DocCategory: 101,
+    DateCreated: "2026-02-02T10:01:00-08:00",
+    Description: "Images",
+    Unmounted: [],
+  });
+  await waitFor(() => expect(chosenNames()).toEqual(["Images"]), { timeout: 5000 });
+  expect(screen.queryByRole("treeitem", { name: /Smile/ })).toBeNull();
+});
+
+test("a layout of the practice has its own slots, and what it has no room for stands beside the mount", async () => {
+  permissions = mayAll;
+  start("/patients/912/images?document=912001");
+  await severalChosen(/Periapical/, /Smile/);
+  press("Group into Mount...");
+  const box = await inPanel("Group into Mount");
+  fireEvent.click(box.getByRole("combobox", { name: /^Layout/ }));
+  fireEvent.click(await screen.findByRole("option", { name: /^Photos, 2/ }));
+  await box.findByRole("img", { name: /^The mount with 2 slots/ }, { timeout: 5000 });
+  expect(box.getByText(/^2 images go into the mount, 1 beside it/)).toBeTruthy();
+  expect(box.queryByRole("textbox", { name: /^Columns/ })).toBeNull();
+  // Somebody else has changed one of them: it is said, and nothing is sent again.
+  instead.set("/api/v1/mounts/Group", { status: 412, code: "precondition_failed" });
+  fireEvent.click(box.getByRole("button", { name: "Group 3 images" }));
+  await box.findByText(/^One of the images was changed meanwhile/);
+  expect(asked.filter((one) => one === "POST /api/v1/mounts/Group")).toHaveLength(1);
+  instead.clear();
+  fireEvent.click(box.getByRole("button", { name: "Group 3 images" }));
+  await screen.findByText('Grouped 3 images into "Photos, 2"', {}, { timeout: 5000 });
+  expect(saves[0]?.body).toMatchObject({
+    MountDefNum: 2,
+    DocCategory: 103,
+    Unmounted: [{ DocNum: expect.any(Number) }],
+  });
 });

@@ -20,6 +20,22 @@ export const looks = [
   "/images/912705",
 ];
 
+export const opened = [
+  {
+    name: "Group into Mount",
+    address: "/patients/912/images?document=912001",
+    steps: [
+      `(() => {
+        const entry = [...document.querySelectorAll("[role=menuitem]")].find((one) => /^Group into Mount/.test(one.textContent));
+        if (entry) entry.click();
+        else [...document.querySelectorAll("main button")].find((one) => one.textContent.trim() === "More for this image")?.click();
+        return Boolean(entry);
+      })()`,
+      `document.querySelector("[data-panel] svg[role=img] image")`,
+    ],
+  },
+];
+
 export function begin(world) {
   const { patients } = world;
   const others = routes({

@@ -43,7 +43,7 @@ export function MoveToPatient({
 }: {
   patNum: number;
   row: ImageRow;
-  onGone: (row: ImageRow) => void;
+  onGone: (rows: readonly ImageRow[]) => void;
 }) {
   const memory = useQueryClient();
   const router = useRouter();
@@ -102,7 +102,7 @@ export function MoveToPatient({
       return listIsOld(memory, patNum);
     }
     const { DocNums, FilesLeft } = saved.data;
-    onGone(row);
+    onGone([row]);
     forgetImages(memory, patNum, DocNums, row.MountNum ?? null);
     listIsOld(memory, to.PatNum);
     close();

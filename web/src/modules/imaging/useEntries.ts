@@ -14,6 +14,7 @@ import { dayOf } from "./categories";
 import { toDelete, toDeleteMount, toEdit } from "./changes/rights";
 import { useDownload } from "./Download";
 import { useInfo } from "./Info";
+import { fitsInSlot } from "./useListDrag";
 import type { WholeActs } from "./useWhole";
 
 /** A mount shows large already, and another file has no page of its own. */
@@ -38,6 +39,39 @@ export function useEntryKeys(entries: MenuEntries): KeyBinding[] {
     };
     return [{ keys: entry.keys === "Del" ? "Delete" : entry.keys, does: entry.text, run }];
   });
+}
+
+/** Of several, or of the single image that is chosen. After ImageSelector.xaml.cs (its menu of several) and ControlImages.Regroup.cs. */
+function groupEntry(missing: Rights["missing"], rows: readonly ImageRow[], acts: WholeActs): MenuEntry {
+  const create = missing("ImageCreate");
+  const why = rows.every(fitsInSlot)
+    ? undefined
+    : "Select one or more single images (not mounts) to group them into a mount.";
+  const blocked: Blocked = why
+    ? { why }
+    : blockedText(create)
+      ? create
+      : (rows.map((row) => byRow(missing, "ImageEdit", row)).find(blockedText) ??
+        (acts.isBusy ? { why: "One thing at a time." } : {}));
+  return { text: "Group into Mount...", ...blocked, onSelect: () => acts.group(rows) };
+}
+
+/** What can be done with several at once. Which of them can't be deleted the question says, each by itself. */
+export function useSeveralEntries(rows: readonly ImageRow[], acts: WholeActs): { group: MenuEntry; remove: MenuEntry } {
+  const { missing } = useRights();
+  const blocked = rows.map((row) => byRow(missing, "ImageDelete", row));
+  const deleting = blocked.every(blockedText) ? (blocked[0] ?? {}) : acts.isBusy ? { why: "One thing at a time." } : {};
+  return {
+    group: groupEntry(missing, rows, acts),
+    remove: {
+      text: "Delete",
+      icon: "delete",
+      keys: "Del",
+      isDanger: true,
+      ...deleting,
+      onSelect: () => acts.removeAll(rows),
+    },
+  };
 }
 
 /** Nothing for no row. What the page reads anyway is used; nothing is asked for here. */
@@ -91,6 +125,7 @@ export function useEntries({
       : []),
     ...(download ? [download] : !isMount && !view && row.FileName ? [notRead] : []),
     ...(isMount ? [{ text: "Split into Single Images", ...splitting, onSelect: () => acts.split(row) }] : []),
+    ...(hasOwnPage(row) ? [groupEntry(missing, [row], acts)] : []),
     "line",
     { text: "Move to Patient...", ...gone, onSelect: () => acts.move(row) },
     { text: "Delete", icon: "delete", keys: "Del", isDanger: true, ...gone, onSelect: () => acts.remove(row) },

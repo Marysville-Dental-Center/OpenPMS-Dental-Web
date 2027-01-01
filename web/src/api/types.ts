@@ -545,9 +545,14 @@ export interface Schemas {
   MessageReferral: { ReferralNum: number; IsDoctor: boolean; FName: string; LName: string; Telephone: string; Address: string; Address2: string; City: string; ST: string; Zip: string };
   Mount: { MountNum?: number; PatNum?: number | null; DocCategory?: number | null; DateCreated?: string | null; Description?: string; Note?: string; Width?: number; Height?: number; ColorBack?: number; ProvNum?: number | null; ColorFore?: number; ColorTextBack?: number; FlipOnAcquire?: boolean; AdjModeAfterSeries?: boolean };
   MountChange: (Schemas["MountUpdate"]) & ({ Reason?: "MountInfo" | "Category" });
+  MountDef: { MountDefNum?: number; Description?: string; ItemOrder?: number; Width?: number; Height?: number; ColorBack?: number; ColorFore?: number; ColorTextBack?: number; ScaleValue?: string; DefaultCat?: number | null; FlipOnAcquire?: boolean; AdjModeAfterSeries?: boolean };
+  MountDefWhole: (Schemas["MountDef"]) & ({ IsPhotoMount?: boolean; Items?: Array<Schemas["MountItemDefWhole"]> });
   MountImagePlace: { Gesture: "MoveToSlot" | "Unmount" | "Remount"; Document: Schemas["ImageSeen"]; MountItemNum?: number; InSlot?: Schemas["ImageSeen"] | null; Crop?: { CropX: number; CropY: number; CropW: number; CropH: number } };
   MountImagesPlaced: { MountNum: number; Documents: Array<Schemas["Document"]>; Items?: Array<Schemas["MountItem"]> };
   MountItem: { MountItemNum?: number; MountNum?: number | null; Xpos?: number; Ypos?: number; ItemOrder?: number; Width?: number; Height?: number; RotateOnAcquire?: number; ToothNumbers?: string; TextShowing?: string; FontSize?: number };
+  MountItemDef: { MountItemDefNum?: number; MountDefNum?: number | null; Xpos?: number; Ypos?: number; Width?: number; Height?: number; ItemOrder?: number; RotateOnAcquire?: number; ToothNumbers?: string; TextShowing?: string; FontSize?: number };
+  MountItemDefGuide: { MountItemDefGuideNum?: number; MountItemDefNum?: number | null; GuideLabel?: string; IsMirror?: boolean; SlotKind?: Schemas["MountSlotKind"] };
+  MountItemDefWhole: (Schemas["MountItemDef"]) & ({ Guide?: Schemas["MountItemDefGuide"] | null });
   MountItemGuide: { MountItemGuideNum?: number; MountItemNum?: number | null; GuideLabel?: string; IsMirror?: boolean; SlotKind?: Schemas["MountSlotKind"] };
   MountSlotKind: "Radiograph" | "Intraoral" | "Extraoral";
   MountUpdate: { PatNum?: number | null; DocCategory?: number | null; DateCreated?: string | null; Description?: string; Note?: string; Width?: number; Height?: number; ColorBack?: number; ProvNum?: number | null; ColorFore?: number; ColorTextBack?: number; FlipOnAcquire?: boolean; AdjModeAfterSeries?: boolean };
@@ -1318,6 +1323,7 @@ export interface Operations {
   getLaboratoryWhole: { Path: { LaboratoryNum: number }; Answer: Schemas["LaboratoryWhole"] };
   getMedicalHistory: { Path: { PatNum: number }; Query?: { Parts?: Array<Schemas["MedicalHistoryPart"]> }; Answer: Schemas["MedicalHistory"] };
   getMedication: { Path: { MedicationNum: number }; Answer: Schemas["Medication"] };
+  getMountDefWhole: { Path: { MountDefNum: number }; Answer: Schemas["MountDefWhole"] };
   getMountThumbnail: { Path: { MountNum: number }; Query?: { For?: Schemas["ImageChosenFor"]; PatNum?: number; SheetNum?: number; TaskNum?: number; ClaimNum?: number }; Answer: Blob };
   getMountView: { Path: { MountNum: number }; Query?: { SheetNum?: number; SheetDefNum?: number; PatNum?: number; For?: Schemas["ImageChosenFor"]; TaskNum?: number; ClaimNum?: number }; Answer: Schemas["MountView"] };
   getMyTasks: { Query?: { TaskNums?: Array<number>; ClinicNum?: number }; Answer: Schemas["MyTaskList"] };
@@ -1384,6 +1390,7 @@ export interface Operations {
   getWorkflowJob: { Path: { JobNum: number }; Answer: Schemas["WorkflowJob"] };
   getWorkflowSending: { Answer: Schemas["WorkflowSending"] };
   getWorkflowTemplate: { Path: { TemplateNum: number }; Answer: Schemas["WorkflowTemplate"] };
+  groupImagesIntoMount: { Body: { PatNum: number; MountDefNum?: number | null; GridColumns?: number | null; DocCategory: number; DateCreated: string; Description?: string; Slots: Array<Schemas["ImageSeen"] | null>; Unmounted?: Array<Schemas["ImageSeen"]> }; Answer: Schemas["Mount"] };
   groupProcMultiVisits: { Body: Schemas["ProcMultiVisitProcs"]; Answer: Schemas["ProcMultiVisitGroup"] };
   handleCommInboxContact: { Path: { ContactNum: number }; Body: { InboxItemNums: Array<number>; Note: string; SeenAt: string; ReadAt?: string }; Answer: Schemas["CommInboxItemList"] };
   hideUnusedFeeScheds: { Answer: Schemas["FeeSchedCount"] };
@@ -1956,6 +1963,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getLaboratoryWhole: ["GET", "/laboratories/{LaboratoryNum}/Whole"],
   getMedicalHistory: ["GET", "/chartmodules/{PatNum}/MedicalHistory"],
   getMedication: ["GET", "/medications/{MedicationNum}"],
+  getMountDefWhole: ["GET", "/mountdefs/{MountDefNum}/Whole"],
   getMountThumbnail: ["GET", "/mounts/{MountNum}/Thumbnail"],
   getMountView: ["GET", "/mounts/{MountNum}/View"],
   getMyTasks: ["GET", "/tasks/Mine"],
@@ -2022,6 +2030,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   getWorkflowJob: ["GET", "/workflow/jobs/{JobNum}"],
   getWorkflowSending: ["GET", "/workflow/sending"],
   getWorkflowTemplate: ["GET", "/workflow/templates/{TemplateNum}"],
+  groupImagesIntoMount: ["POST", "/mounts/Group"],
   groupProcMultiVisits: ["POST", "/procmultivisits/Group"],
   handleCommInboxContact: ["POST", "/comm/inbox/{ContactNum}/Handle"],
   hideUnusedFeeScheds: ["POST", "/feescheds/HideUnused"],
