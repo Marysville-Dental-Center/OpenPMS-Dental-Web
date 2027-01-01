@@ -6,7 +6,7 @@ One page for the report windows of the Windows app: each has a window with quest
 [OpenPMS-Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental) `08423b383`.
 
 **Status.** 2027-01-01. Built, with its tests (`web/src/modules/reports`): choices, tables, sums, print, files, for the reports of `runReport` below, and the work in
-[Outstanding Insurance Claims](#outstanding-insurance-claims), [Procedures Not Billed to Insurance](#procedures-not-billed-to-insurance), Claims Not Sent and [Unfinalized Insurance Payments](#unfinalized-insurance-payments). Not built: the work that some other windows do in their list ([below](#not-here-yet)).
+[Outstanding Insurance Claims](#outstanding-insurance-claims), [Procedures Not Billed to Insurance](#procedures-not-billed-to-insurance), Claims Not Sent and [Unfinalized Insurance Payments](#unfinalized-insurance-payments), the [reports of the accounts](#reports-of-the-accounts), [Routing Slips](#routing-slips) and the [lists of one's own](#lists-of-ones-own). Not built: the work that some other windows do in their list ([below](#not-here-yet)).
 
 ## What the windows do
 
@@ -91,12 +91,49 @@ Operation: `createClaimsFromProcedures`. The tick for the grouping begins as the
 
 Operations: `createClaimPaymentBatch`, `getClaimPaymentEdit`, `deleteClaimPayment`.
 
+## Reports of the accounts
+
+Balance Sheet, General Ledger, and Profit and Loss (`FormRpAccountingBalanceSheet`, `FormRpAccountingGenLedg`, `FormRpAccountingProfitLoss`). They stand in the list of all reports for who has the permission
+Accounting.
+
+- Each begins with the last full year of the accounts, or with this one from July on, as the server has it, and not with the period of the other reports.
+- Each part of the Balance Sheet and of Profit and Loss has its sum; both sides together, and the net income, stand below. The net income of the year is a row of the equity.
+- In the General Ledger each account's name stands above its entries. The second of two accounts with one name is "Checking (2)". Since each line has the balance after it, the heads don't sort.
+
+## Routing Slips
+
+`/reports/routing-slips` (`FormRpRouting`, here `RoutingSlips.tsx`): the appointments of a day, for some providers or clinics. The page shows whose slips they are; **Print** puts a slip for each on paper.
+
+- The layout is the practice's first own one for routing slips, or else the one that every practice has.
+- `fillSheets` fills them, 200 at a time; `app/sheets` draws them, as it does prescriptions. One whose appointment is gone in the meantime is left out, and the page says so.
+- A layout with something that the app can't draw yet isn't printed, and the page says what it is.
+
+## Lists of one's own
+
+Patients - Raw, Referrals - Raw (`FormRpPatients`, `FormRpReferrals`) and the Patient List of the EHR (`FormPatListEHR2014`, `FormPatListElementEditEHR2014`, `FormPatListResultsEHR2014`). In **Choices** one sets columns
+and conditions; the rules of the conditions are in `conditions.ts`, their fields in `ConditionsEditor.tsx`.
+
+| | Rule |
+|---|---|
+| Nothing by itself | Without a column, or in the Patient List without a condition, nothing is asked for |
+| Conditions | 20 at most, and all must hold. Text contains, is or isn't; numbers and days also more and less; of a list one ticks several, and any of them will do. What is wrong is said at the condition, and nothing runs until all are right |
+| Birthdate, SSN | No column and no condition for who may not see them |
+| Columns | In the order of the old lists. The guarantor and the patient who referred somebody stand by name and not by number |
+| Patient List | Each condition has its own columns: the date of a problem, a medication or an allergic reaction, or a lab result's value and date. Gender with all ticked is only a column |
+| Lab result | The LOINC code, the kind of value, and what the value must be. Of structured numbers and texts every value counts |
+| The measures | Each Patient List that was made is counted for the EHR measures (`createEhrMeasureEvent`) |
+
+What is chosen as columns stands in the address; a condition doesn't, since it can be a patient's name.
+
+Other than in the Windows app: a condition can be changed, and not only deleted and added again; problems, medications and allergies are typed and not picked from their lists.
+
 ## Reports with a read of their own
 
-These two aren't run by `runReport`. They look as the others do (`ListReport.tsx`), and enter in the audit trail that they were opened before they read.
+These aren't run by `runReport`. They look as the others do (`ListReport.tsx`), and enter in the audit trail that they were opened before they read.
 
 | Report | |
 |---|---|
+| Supply Usage (`FormSupplyUsageReport`, here `SupplyReport.tsx`) | The month before to begin with; by item, or by procedure code with how many procedures it was used for. Used less what was put back, with the cost of each movement, and the cost of all. `getSupplyUsageReport` |
 | ERAs Automatically Processed (`FormRpEraAutoProcessed`, here `ErasReport.tsx`) | The last 7 days to begin with; by carrier, check number, result, and with or without acknowledged ones, preauthorizations and payments of $0. **Acknowledge** takes the marked ones off the list. A double click opens the ERA with its claims, which stood in the same window. `getEraAutoProcessedReport`, `acknowledgeEras` |
 | Referred Procedure Tracking (`FormReferralProcTrack`, here `ReferredReport.tsx`) | The last month to begin with; completed ones on request. A double click opens the patient's Family, where the referral is edited. `listProceduresReferred` |
 
@@ -114,10 +151,7 @@ These say so at their address, with the way in the Windows app.
 
 | What | Why |
 |---|---|
-| Patients - Raw, Referrals - Raw, the patient list of the EHR | Their fields and conditions are chosen by the user; that needs an editor of its own |
-| Routing Slips, the two files for Arizona, EHR Patient Export | They make papers or files, not a list |
-| Supply Usage | An operation of its own, not `runReport` |
-| Balance Sheet, General Ledger, Profit and Loss | With Accounting |
+| The two files for Arizona, EHR Patient Export | They make files, not a list |
 
 In the Windows app only, for now:
 

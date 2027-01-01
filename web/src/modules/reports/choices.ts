@@ -35,6 +35,9 @@ export const has = ({ Fields }: Definition, name: Schemas["ReportField"]["Name"]
 
 export const goesByAge = ({ Report }: Definition): boolean => Report === "OutstandingInsClaims";
 
+/** What is chosen there is kept by the page alone. */
+export const isOnlyHere = (option: Option): boolean => !isInAddress(option);
+
 /** A text can be a name, so it isn't in the address; conditions are more than an address can hold. */
 const isInAddress = ({ Kind }: Option): boolean => Kind !== "Text" && Kind !== "Conditions";
 
@@ -140,7 +143,7 @@ export function requestOf(
   const { range, old, asOf, clinics, provs, text, options }: Choices = opening.isFixed ? { options: {} } : choices;
   const days = opening.days?.(today) ?? range ?? (withoutDefault.has(definition.Report) ? usual : undefined);
   const chosen = Object.fromEntries(
-    Object.entries({ ...opening.options, ...options }).filter(
+    Object.entries(withNames(definition, { ...opening.options, ...options })).filter(
       ([, value]) => value !== undefined && value !== null && !isEmptyText(value),
     ),
   );
@@ -154,10 +157,27 @@ export function requestOf(
   };
 }
 
+/** Patients stand in some columns by their numbers. Then their names are asked for too. */
+const nameFields: Readonly<Record<string, string>> = {
+  Guarantor: "GuarantorFullName",
+  ReferralPatNum: "ReferralPatientFullName",
+};
+export const namedBy = (key: string): string | undefined => nameFields[key];
+function withNames({ Report }: Definition, options: Choices["options"]): Choices["options"] {
+  if (Report !== "PatientsRaw") return options;
+  const more = (all: unknown) =>
+    Array.isArray(all) ? [...new Set([...all, ...all.flatMap((one) => nameFields[one] ?? [])])] : all;
+  return { ...options, Fields: more(options.Fields), ReferralFields: more(options.ReferralFields) };
+}
+
 /** What somebody must enter before the report can be asked for, in words; nothing when it can. */
 export function missingFor({ Report }: Definition, choices: Choices): string | undefined {
   if (Report === "PatientNotes" && !choices.text?.trim()) return "Enter the words to look for in the patients' notes.";
   if (Report === "RawPopulationData" && !(choices.options.BrokenAdjTypes as unknown[] | undefined)?.length)
     return "Choose the adjustment types for broken appointments.";
+  const has = (name: string) => ((choices.options[name] as unknown[] | undefined)?.length ?? 0) > 0;
+  if ((Report === "PatientsRaw" || Report === "ReferralsRaw") && !has("Fields") && !has("ReferralFields"))
+    return "Choose at least one column.";
+  if (Report === "EhrPatientList" && !has("Where")) return "Set at least one condition.";
   return undefined;
 }

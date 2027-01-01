@@ -169,6 +169,7 @@ detachEraClaim
 discountProcedures
 dropImageIntoMount
 fillSheet
+fillSheets
 finalizeClaimPaymentDates
 finalizeEraPayment
 findCommPhoneNumber
@@ -274,8 +275,8 @@ getRecallSynchProgress
 getRecallType
 getRecallUndoCount
 getRecordAuditTrail
-getRecordsForSheet
 getRecordNames
+getRecordsForSheet
 getReferenceData
 getReportRun
 getRxPat
@@ -289,6 +290,7 @@ getSheetDefWhole
 getStatementMailingDocument
 getStatementRun
 getStatementRunFile
+getSupplyUsageReport
 getTaskAttachment
 getTaskEdit
 getTaskList

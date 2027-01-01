@@ -30,7 +30,7 @@ export function serve(granted: () => readonly object[], answers: () => Answers, 
     asked.push({ name, body: sent });
     const own = answers()[name];
     if (own) {
-      const answer = own(sent ?? {});
+      const answer = own(sent ?? Object.fromEntries(searchParams));
       return answer instanceof Response ? answer : say(answer);
     }
     if (name === "GET /app/session")

@@ -12,6 +12,7 @@ type Printed = Omit<Operations["logPrinting"]["Body"], "Action">;
 
 /** The audit trail has words of their own for these. */
 const kinds: Readonly<Record<string, Printed["Kind"]>> = {
+  EhrPatientList: "EhrPatientList2014",
   IncompleteProcNotes: "IncompleteProcNotes",
   InsurancePayPlansPastDue: "InsPayPlansPastDue",
   OutstandingInsClaims: "OutstandingInsClaims",

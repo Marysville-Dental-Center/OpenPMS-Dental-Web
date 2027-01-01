@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Reports in whose list one works, each with columns, choices and a list of its own. All others look alike (ReportView.tsx).
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { claims } from "./ClaimsList";
 import type { Choices, Definition } from "./choices";
 import type { Sheet } from "./file";
 import type { Names } from "./names";
 import { overcharged } from "./OverchargedList";
+import { ehrPatients, patientsRaw } from "./own-lists";
 import { unfinalized } from "./PaymentsList";
 import { notBilled } from "./ProcsList";
+import { routingSlips } from "./RoutingSlips";
 import type { Running } from "./run";
 
 export interface FiltersProps {
@@ -31,7 +33,10 @@ export interface Work {
   useSheets?: (running: Running, definition: Definition, names: Names) => readonly Sheet[];
   /** In place of the period and of what the run took. */
   Filters?: ComponentType<FiltersProps>;
-  List: ComponentType<ListProps>;
+  /** Left out: as every report has it. */
+  List?: ComponentType<ListProps>;
+  /** What is printed isn't the list. */
+  usePrinting?: (running: Running) => { print: () => void; paper: ReactNode };
 }
 
 export const works: Readonly<Record<string, Work>> = {
@@ -39,4 +44,7 @@ export const works: Readonly<Record<string, Work>> = {
   DynamicPayPlanOvercharged: overcharged,
   ProcsNotBilled: notBilled,
   UnfinalizedInsPay: unfinalized,
+  RoutingSlips: routingSlips,
+  PatientsRaw: patientsRaw,
+  EhrPatientList: ehrPatients,
 };

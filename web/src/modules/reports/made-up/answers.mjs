@@ -2,10 +2,19 @@
 // Reports for the made-up web server (dev/world.mjs).
 import { routes } from "../../../../dev/world.mjs";
 import { claimLists, makeClaims } from "./claims.mjs";
+import { slips, supplyUsage } from "./own-lists.mjs";
 import { displayReports } from "./reports.mjs";
 import { definitionList, payTypes, run } from "./runs.mjs";
 
-export const rights = ["Reports", "UpdateCustomTracking", "NewClaimsProcNotBilled"];
+export const rights = [
+  "Reports",
+  "UpdateCustomTracking",
+  "NewClaimsProcNotBilled",
+  "Accounting",
+  "UserQuery",
+  "ChartModule",
+  "PatientDOBView",
+];
 export const lists = {
   ...claimLists,
   DisplayReports: displayReports,
@@ -26,6 +35,15 @@ export const looks = [
   "/reports/payment-plans-overcharged",
   "/reports/referred-procedure-tracking",
   "/reports/eras-automatically-processed",
+  "/reports/balance-sheet",
+  "/reports/general-ledger",
+  "/reports/profit-and-loss",
+  "/reports/supply-usage",
+  "/reports/supply-usage?by=code",
+  "/reports/routing-slips",
+  "/reports/patients-raw?Fields=LName,FName,Guarantor,LastVisit",
+  "/reports/referrals-raw",
+  "/reports/patient-list",
 ];
 
 const before = (today, count) =>
@@ -113,6 +131,9 @@ export function begin({ today }) {
         ({ given }) => run(Report, given, today, claims),
       ]),
     ),
+    "GET /supplyledgers/UsageReport": ({ given }) => supplyUsage(given.GroupBy),
+    "POST /sheets/FillMany": ({ given }) => slips(given.AptNums),
+    "POST /ehrmeasureevents": ({ given }) => ({ EhrMeasureEventNum: 1, ...given }),
     "POST /audit/trail/Printing": () => undefined,
     ...makeEras(today),
     "GET /refattaches/ProcTrack": ({ given }) => {

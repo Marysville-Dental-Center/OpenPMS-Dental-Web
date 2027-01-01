@@ -15,7 +15,7 @@ export interface Line {
   key: string;
   /** The values in the order of the table's columns; of a line of sums by the column's key. */
   cells: readonly unknown[];
-  sums?: { title: string; of: Readonly<Record<string, number>> };
+  sums?: { title: string; of: Readonly<Record<string, number>>; isHeading?: boolean };
 }
 
 /** The number of a record that has its words in another column, or that nobody needs to read. */
@@ -43,6 +43,8 @@ const again = new Set(["PatientFullName", "GuarantorFullName"]);
 /** Only for the work in the list: how procedures go together on a claim. */
 const ofWork: Readonly<Record<string, readonly string[]>> = {
   ProcsNotBilled: ["PlaceService", "DiagnosticCodes", "Coverages", "ClaimsMade"],
+  // They stand above the entries of each account.
+  GeneralLedger: ["Description", "AcctType"],
 };
 /** What says whose number it is. */
 const saidBy: Readonly<Record<string, readonly string[]>> = {
@@ -145,6 +147,18 @@ const widths: Partial<Record<Kind, number>> = {
 /** Texts that are a few letters. */
 const narrow: Readonly<Record<string, number>> = { Surf: 56, ToothNum: 60, ProcCode: 76, State: 56, Zip: 76 };
 
+/** An account by its words. Of several with the same the second is "Checking (2)". */
+function accountNames({ Columns, Rows }: Table): (from: number, number: unknown) => string {
+  const at = Columns.findIndex(({ Key }) => Key === "Description");
+  const counts = new Map<string, number>();
+  return (from, number) => {
+    const words = String(Rows[from]?.[at] ?? "") || `#${number}`;
+    const count = (counts.get(words) ?? 0) + 1;
+    counts.set(words, count);
+    return count === 1 ? words : `${words} (${count})`;
+  };
+}
+
 /** A line for each row, and below each group one with its sums. */
 export function linesOf(table: Table, names: Names): readonly Line[] {
   const lines = (from: number, count: number): Line[] =>
@@ -153,6 +167,15 @@ export function linesOf(table: Table, names: Names): readonly Line[] {
   const column = table.Columns.find(({ Key }) => Key === table.GroupBy);
   const all: Line[] = [];
   let from = 0;
+  if (column?.Kind === "Account") {
+    const nameOf = accountNames(table);
+    for (const { Value, Count } of table.Groups) {
+      all.push({ key: `account ${from}`, cells: [], sums: { title: nameOf(from, Value), of: {}, isHeading: true } });
+      for (const line of lines(from, Count)) all.push(line);
+      from += Count;
+    }
+    return all;
+  }
   for (const { Value, Count, Sums } of table.Groups) {
     for (const line of lines(from, Count)) all.push(line);
     from += Count;
@@ -164,6 +187,8 @@ export function linesOf(table: Table, names: Names): readonly Line[] {
 }
 
 export const isSum = (line: Line): boolean => line.sums !== undefined;
+/** The name of a group above it. */
+export const headingOf = ({ sums }: Line): string | undefined => (sums?.isHeading ? sums.title : undefined);
 
 /** How somebody wants to be reached, with the number for it (RpTreatmentFinder.GetContactText of the Windows app). */
 function contactText(cell: (key: string) => unknown, names: Names): string {
@@ -230,6 +255,17 @@ const adjusts: Readonly<Record<string, Adjust>> = {
             .join(" ");
         return { ...column, width: 100, isWrapped: true, text };
       }),
+  // The last row is no account yet.
+  BalanceSheet: (columns, cellOf) =>
+    columns.map((column) =>
+      column.id === "Description"
+        ? {
+            ...column,
+            text: (line: Line) =>
+              !line.sums && cellOf(line, "IsNetIncome") ? "Net income of this year" : column.text(line),
+          }
+        : column,
+    ),
   UnfinalizedInsPay: (columns, cellOf) =>
     columns
       .filter(({ id }) => id !== "PatCount")

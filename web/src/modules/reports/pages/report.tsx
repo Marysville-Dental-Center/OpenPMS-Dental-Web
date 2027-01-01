@@ -13,11 +13,13 @@ import { type Names, useNames } from "../names";
 import { openings } from "../opens";
 import { ReferredReport } from "../ReferredReport";
 import { ReportView } from "../ReportView";
+import { SupplyReport } from "../SupplyReport";
 import styles from "./report.module.css";
 
 /** These aren't run, but read by an operation of their own. */
 const lists: Readonly<Record<string, { title: string; List: ComponentType<{ names: Names }> }>> = {
   "eras-automatically-processed": { title: "ERAs Automatically Processed", List: ErasReport },
+  "supply-usage": { title: "Supply Usage", List: SupplyReport },
   "referred-procedure-tracking": { title: "Referred Procedure Tracking", List: ReferredReport },
 };
 

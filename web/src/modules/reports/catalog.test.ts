@@ -50,7 +50,7 @@ test("the files for Arizona show only where each of their four fields is there o
 
 test("the export of the EHR shows where the practice uses the EHR", () => {
   const pref = { PrefNum: 1, PrefName: "ShowFeatureEhr", ValueString: "1", Comments: "" };
-  expect(names(groupsOf(lists([], [pref]), all)).EHR).toEqual(["EHR Patient Export"]);
+  expect(names(groupsOf(lists([], [pref]), all)).EHR).toEqual(["Patient List", "EHR Patient Export"]);
 });
 
 test("a locked report stays and says what is missing", () => {

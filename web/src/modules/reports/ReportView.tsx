@@ -19,7 +19,17 @@ import { MenuButton, type MenuEntries } from "../../ui/Menu";
 import { Segments } from "../../ui/Segments";
 import { Empty, Failed, Loading } from "../../ui/States";
 import { ChoicesPanel } from "./ChoicesPanel";
-import { type Choices, type Definition, fromAddress, has, missingFor, requestOf, toAddress } from "./choices";
+import {
+  type Choices,
+  type Definition,
+  fromAddress,
+  has,
+  isOnlyHere,
+  missingFor,
+  requestOf,
+  toAddress,
+} from "./choices";
+import { type Condition, conditionWords } from "./conditions";
 import type { Sheet } from "./file";
 import type { Names } from "./names";
 import type { Opening } from "./opens";
@@ -28,7 +38,7 @@ import { PeriodRow } from "./PeriodRow";
 import { type Range, rangeIn } from "./period";
 import styles from "./ReportView.module.css";
 import { NoReport, type Run, useRun } from "./run";
-import { columnsOf, isSum, type Line, linesOf } from "./table";
+import { columnsOf, headingOf, isSum, type Line, linesOf } from "./table";
 import { choiceWords, headOf, notes, optionName, tableName, valueName } from "./words";
 import { type Work, works } from "./work";
 
@@ -57,9 +67,17 @@ function saidOf(run: Run, definition: Definition, names: Names, hasClinics: bool
   const { Used } = run;
   const some = (all: readonly number[] | null, name: (one: number) => string, none: string) =>
     (all ?? []).map((one) => (one === 0 ? none : name(one))).join(", ");
-  const options = definition.Options.flatMap(({ Name, Kind, Default, DefaultPreference }) => {
+  const options = definition.Options.flatMap(({ Name, Kind, Default, DefaultPreference, Conditions }) => {
     const value = Used.Options[Name];
     if (Name === "View" || value === null || value === undefined || value === "") return [];
+    if (Kind === "Conditions")
+      return (value as readonly Condition[]).map((one) =>
+        conditionWords(
+          one,
+          Conditions?.find(({ Field }) => Field === one.Field),
+          names,
+        ),
+      );
     if (Kind === "YesNo") return value === true && (DefaultPreference || Default !== true) ? [optionName(Name)] : [];
     if (Kind === "Choice" && (DefaultPreference || value !== Default)) return [choiceWords(Name, String(value))];
     return [];
@@ -120,7 +138,7 @@ export function ReportView({
   const hasClinics = !isPrefOn(names.lists.Prefs, "EasyNoClinics");
 
   const take = (next: Choices, how?: { replace?: boolean }) => {
-    const isText = (name: string) => definition.Options.some((one) => one.Name === name && one.Kind === "Text");
+    const isText = (name: string) => definition.Options.some((one) => one.Name === name && isOnlyHere(one));
     setTyped({
       text: next.text,
       options: Object.fromEntries(Object.entries(next.options).filter(([name]) => isText(name))),
@@ -157,11 +175,13 @@ export function ReportView({
   const inPractice = useInPractice();
   const at = run?.DateTimeAsOf;
 
-  const { print, paper } = usePrint(printed(definition.Report), {
+  const own = work?.usePrinting?.(running);
+  const byBrowser = usePrint(printed(definition.Report), {
     title: opening.title,
     lines: [prefOf(names.lists.Prefs, "PracticeTitle"), days, ...said].filter(Boolean),
     sheets,
   });
+  const { print, paper } = own ?? byBrowser;
   const write = useWrite([opening.title, days].filter(Boolean).join(" "), sheets);
 
   return (
@@ -255,7 +275,7 @@ export function ReportView({
         <Trouble error={error} onRetry={again} />
       ) : (
         run &&
-        (work && sheets[0] ? (
+        (work?.List && sheets[0] ? (
           <div className={styles.tables} aria-busy={!isCurrent}>
             <work.List title={opening.title} sheet={sheets[0]} running={running} names={names} />
           </div>
@@ -309,6 +329,8 @@ function Trouble({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   );
 }
 
+/** With a balance in each line the order says something. */
+const keepsOrder = new Set(["GeneralLedger"]);
 /** A double click opens the claim, and in other reports the account. */
 const opensClaim = new Set(["ClaimsNotSent", "InsPendingSupplementals"]);
 /** Or the chart. */
@@ -370,6 +392,8 @@ function TableOf({
         rowKey={keyOf}
         isSum={isSum}
         rowLook={lookOf}
+        heading={headingOf}
+        keepsOrder={keepsOrder.has(report)}
         startsCompact
         {...((at >= 0 || claimAt >= 0) && {
           menu,

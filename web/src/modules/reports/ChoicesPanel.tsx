@@ -2,15 +2,18 @@
 // The questions of the old window before a report, in a panel beside it. What the last run took stands in the fields.
 import { useState } from "react";
 import { isPrefOn } from "../../app/lists";
+import { useRights } from "../../app/rights";
 import { Button } from "../../ui/Button";
 import { useToday } from "../../ui/dates";
 import { CheckField, ChoiceField, TextField } from "../../ui/Field";
 import { Panel, Section } from "../../ui/Panel";
 import styles from "./ChoicesPanel.module.css";
+import { ConditionsEditor } from "./ConditionsEditor";
 import { type Choices, type Definition, has, type Option } from "./choices";
+import { type Condition, type Draft, draftOf, isOffered, readDraft } from "./conditions";
 import type { Named, Names } from "./names";
 import { PeriodRow } from "./PeriodRow";
-import { optionName, valueName } from "./words";
+import { headOf, optionName, valueName } from "./words";
 
 const textLabels: Readonly<Record<string, string>> = {
   Capitation: "Carrier",
@@ -49,8 +52,30 @@ export function ChoicesPanel({
   const [choices, setChoices] = useState(first);
   const change = (next: Partial<Choices>) => setChoices({ ...choices, ...next });
   const today = useToday();
+  const { may } = useRights();
+  // The conditions as they are typed. They count once all of them are right.
+  const own = definition.Options.find(({ Kind }) => Kind === "Conditions");
+  const fields = own?.Conditions ?? [];
+  const [drafts, setDrafts] = useState<readonly Draft[]>(() =>
+    ((own && (choices.options[own.Name] as readonly Condition[] | undefined)) ?? []).flatMap((one, at) => {
+      const field = fields.find(({ Field }) => Field === one.Field);
+      return field ? [draftOf(one, field, at)] : [];
+    }),
+  );
+  const [hasTried, setTried] = useState(false);
+  const read = drafts.map((draft) => {
+    const field = fields.find(({ Field }) => Field === draft.field);
+    return field ? readDraft(draft, field, today) : { fault: "This field isn't there any more." };
+  });
   const done = () => {
-    onDone(choices);
+    setTried(true);
+    const conditions = read.flatMap((one) => ("condition" in one ? [one.condition] : []));
+    if (conditions.length < read.length) return;
+    onDone(
+      own
+        ? { ...choices, options: { ...choices.options, [own.Name]: conditions.length > 0 ? conditions : undefined } }
+        : choices,
+    );
     onClose();
   };
   const hasMedical = isPrefOn(names.lists.Prefs, "ShowFeatureMedicalInsurance");
@@ -90,10 +115,24 @@ export function ChoicesPanel({
             onKeyDown={({ key }) => key === "Enter" && done()}
           />
         )}
+        {own && (
+          <ConditionsEditor
+            report={definition.Report}
+            fields={fields}
+            drafts={drafts}
+            faults={hasTried ? read.map((one) => ("fault" in one ? one.fault : undefined)) : []}
+            names={names}
+            onChange={setDrafts}
+          />
+        )}
         {options.map((option) => (
           <OptionField
             key={option.Name}
-            option={option}
+            option={
+              option.Name.endsWith("Fields") && option.Values
+                ? { ...option, Values: option.Values.filter((one) => isOffered(definition.Report, one, may)) }
+                : option
+            }
             value={choices.options[option.Name] ?? used?.[option.Name] ?? option.Default}
             names={names}
             year={today.slice(0, 4)}
@@ -203,17 +242,25 @@ function OptionField({
     return (
       <fieldset className={styles.several}>
         <legend>{label}</legend>
-        {all.map((one) => (
-          <CheckField
-            key={one}
-            label={valueName(Name, one)}
-            checked={chosen.includes(one)}
-            onChange={(is) => {
-              const next = all.filter((other) => (other === one ? is : chosen.includes(other)));
-              onChange(next.length > 0 ? next : undefined);
-            }}
-          />
-        ))}
+        {all.length > 10 && (
+          <span className={styles.both}>
+            <Button onPress={() => onChange([...all])}>All</Button>
+            <Button onPress={() => onChange(undefined)}>None</Button>
+          </span>
+        )}
+        <div className={all.length > 10 ? styles.list : undefined}>
+          {all.map((one) => (
+            <CheckField
+              key={one}
+              label={Name.endsWith("Fields") ? headOf("PatientsRaw", one) : valueName(Name, one)}
+              checked={chosen.includes(one)}
+              onChange={(is) => {
+                const next = all.filter((other) => (other === one ? is : chosen.includes(other)));
+                onChange(next.length > 0 ? next : undefined);
+              }}
+            />
+          ))}
+        </div>
       </fieldset>
     );
   }

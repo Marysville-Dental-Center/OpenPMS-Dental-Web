@@ -132,6 +132,7 @@ const heads: Readonly<Record<string, string>> = {
 
 /** Where one window calls it otherwise than the others. */
 const headsOf: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  BalanceSheet: { LiabilitiesAndEquity: "Total (Equity + Liabilities)" },
   BrokenAppointments: { ProvNum: "Provider" },
   Capitation: { PatientBirthdate: "Pat DOB", Descript: "Proc Description", Fee: "Standard Fee" },
   ClaimsNotSent: { Date: "Date of Service", Amount: "Claim Fee" },
@@ -151,6 +152,7 @@ const headsOf: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   },
   NewPatients: { Production: "Production Fee" },
   PPOWriteoffs: { Fee: "Stand Fee" },
+  PatientsRaw: { PriProv: "Primary Provider", SecProv: "Secondary Provider", FeeSched: "Fee Schedule" },
   PatPortionUncollected: { AbbrDesc: "Procedure", PatPortion: "Patient" },
   PaymentPlans: { ProvNums: "Provider" },
   PresentedTreatmentProd: { Date: "Completed", DatePresented: "Presented", GrossProduction: "Gross Prod" },
@@ -186,9 +188,18 @@ const headsOf: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   UnearnedIncome: { Remaining: "Rem Amt", FamBalance: "Fam Bal", Amount: "Unearned Amt" },
 };
 
-export const headOf = (report: string, key: string): string => headsOf[report]?.[key] ?? heads[key] ?? inWords(key);
+export function headOf(report: string, key: string): string {
+  const own = headsOf[report]?.[key] ?? heads[key];
+  if (own) return own;
+  // "ReferralLName" is the referral's last name.
+  const ofReferral = /^Referral([A-Z]\w+)$/.exec(key)?.[1];
+  return (ofReferral && heads[ofReferral] && `Referral ${heads[ofReferral]}`) || inWords(key);
+}
 
 const options: Readonly<Record<string, string>> = {
+  Fields: "Columns",
+  ReferralFields: "Columns of the referral",
+  ReferralTypes: "Kinds of referrals",
   AdjTypes: "Adjustment Types",
   Age: "Age of Account",
   AgeCredits: "Age credits",
@@ -288,6 +299,15 @@ const options: Readonly<Record<string, string>> = {
 export const optionName = (name: string): string => options[name] ?? inWords(name);
 
 const values: Readonly<Record<string, string>> = {
+  // Ways to reach somebody
+  DoNotCall: "Do Not Call",
+  HmPhone: "Home Phone",
+  WkPhone: "Work Phone",
+  WirelessPh: "Cell Phone",
+  // Kinds of referrals
+  RefTo: "To",
+  RefFrom: "From",
+  RefCustom: "Custom",
   Any: "Any Balance",
   Over30: "Over 30 Days",
   Over60: "Over 60 Days",
@@ -342,6 +362,7 @@ export const choiceWords = (option: string, value: string): string =>
   said[`${option}.${value}`] ?? `${optionName(option)}: ${valueName(option, value)}`;
 
 const tables: Readonly<Record<string, string>> = {
+  "ProfitLoss.Expenses": "Expense",
   "BrokenAppointments.Appointments": "Broken Appointments",
   "MonthlyProductionGoal.Conflicts": "Schedules that overlap",
   "PatPortionUncollected.Procedures": "Procedures of the period",

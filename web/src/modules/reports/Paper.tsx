@@ -4,7 +4,7 @@
 import { createPortal } from "react-dom";
 import type { Sheet } from "./file";
 import styles from "./Paper.module.css";
-import { isSum } from "./table";
+import { headingOf, isSum } from "./table";
 
 export function Paper({
   title,
@@ -40,7 +40,8 @@ export function Paper({
             <tbody>
               {sheet.lines.map((line) => (
                 <tr key={line.key} data-sum={isSum(line) || undefined}>
-                  {sheet.columns.map(({ id, text, align }) => (
+                  {headingOf(line) !== undefined && <td colSpan={sheet.columns.length}>{headingOf(line)}</td>}
+                  {(headingOf(line) === undefined ? sheet.columns : []).map(({ id, text, align }) => (
                     <td key={id} data-right={align === "right" || undefined}>
                       {text(line)}
                     </td>

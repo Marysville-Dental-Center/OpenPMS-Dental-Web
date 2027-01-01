@@ -3,7 +3,7 @@
 import type { Lists } from "../../app/lists";
 import { isPrefOn } from "../../app/lists";
 import { type Permission, permissionName, type Rights } from "../../app/rights";
-import type { Blocked } from "../../ui/Button";
+import { type Blocked, blockedText } from "../../ui/Button";
 
 export const catalogLists = ["DisplayReports", "PatFieldDefs", "Prefs"] as const;
 type Needed = Lists<(typeof catalogLists)[number]>;
@@ -87,6 +87,12 @@ const ownInLists = [
     slug: "patients-sharing-an-email-address",
     needs: "Reports",
   },
+] as const;
+
+const ofAccounting = [
+  { slug: "balance-sheet", name: "Balance Sheet" },
+  { slug: "general-ledger", name: "General Ledger" },
+  { slug: "profit-and-loss", name: "Profit and Loss" },
 ] as const;
 
 export interface Entry {
@@ -182,6 +188,14 @@ export function groupsOf(lists: Needed, { missing }: Pick<Rights, "missing">): r
     entries: isPrefOn(lists.Prefs, "ShowFeatureEhr")
       ? [
           {
+            id: "EhrPatientList",
+            name: "Patient List",
+            group: "EHR",
+            slug: "patient-list",
+            isFavorite: false,
+            blocked: missing("ChartModule"),
+          },
+          {
             id: "EhrPatientExport",
             name: "EHR Patient Export",
             group: "EHR",
@@ -192,7 +206,21 @@ export function groupsOf(lists: Needed, { missing }: Pick<Rights, "missing">): r
         ]
       : [],
   };
-  return [...made, ehr].filter(
+  const accounting: Group = {
+    title: "Accounting",
+    // They belong to the Accounting window, so who can't open that one doesn't see them here.
+    entries: blockedText(missing("Accounting"))
+      ? []
+      : ofAccounting.map(({ slug, name }) => ({
+          id: slug,
+          name,
+          group: "Accounting",
+          slug,
+          isFavorite: false,
+          blocked: {},
+        })),
+  };
+  return [...made, accounting, ehr].filter(
     ({ title, entries }) => entries.length > 0 && (title !== "Arizona Primary Care" || usesArizona(lists)),
   );
 }
