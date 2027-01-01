@@ -566,7 +566,7 @@ fn entry(text: &str, note: &str) -> paper::ChartRow {
 }
 
 /// All texts of a page, from top to bottom.
-fn words(page: &Page) -> Vec<(f64, String)> {
+fn lines_of(page: &Page) -> Vec<(f64, String)> {
     let text = |mark: &Mark| if let Mark::Text { text, baseline, .. } = mark { Some((*baseline, text.clone())) } else { None };
     page.marks.iter().filter_map(text).collect()
 }
@@ -581,7 +581,7 @@ fn a_long_note_goes_on_and_nothing_of_it_is_lost() {
     assert!(pages.len() > 1, "{} pages", pages.len());
     let mut found = Vec::new();
     for (at, page) in pages.iter().enumerate() {
-        let words = words(page);
+        let words = lines_of(page);
         let has = |text: &str| words.iter().any(|(_, one)| one == text);
         assert!(has("Chart Progress Notes") && has("Maria Muster - 912") && has("Description") && has("Printed as shown on the screen"));
         assert!(has(&format!("Page {} / {}", at + 1, pages.len())));
@@ -597,12 +597,12 @@ fn entries_go_to_the_next_page_whole_and_the_signature_is_never_alone() {
     for count in 40..75 {
         let rows = (1..=count).map(|number| entry(&format!("entry {number}"), "")).collect();
         let pages = paper::chart_pages(&chart(rows, Some("Signature____")), &fonts).expect("pages");
-        let last = words(&pages[pages.len() - 1]);
+        let last = lines_of(&pages[pages.len() - 1]);
         assert!(
             last.iter().any(|(_, text)| text == "Signature____") && last.iter().any(|(_, text)| *text == format!("entry {count}")),
             "{count} entries"
         );
-        let all: Vec<String> = pages.iter().flat_map(words).map(|(_, text)| text).filter(|text| text.starts_with("entry ")).collect();
+        let all: Vec<String> = pages.iter().flat_map(lines_of).map(|(_, text)| text).filter(|text| text.starts_with("entry ")).collect();
         assert_eq!(all.len(), count);
     }
 }
