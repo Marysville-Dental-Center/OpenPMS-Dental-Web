@@ -415,3 +415,63 @@ test("the other fields of a member open below the line, and a provider of the fi
   await waitFor(() => expect(screen.getByRole("button", { name: /^Save/ }).getAttribute("aria-disabled")).toBe("true"));
   await expectNoAxeFaults();
 });
+
+/** Two with their names and a telephone, which is enough to be saved. */
+async function typeTwo() {
+  await openAddFamily();
+  type(/^Last Name/, "test");
+  type(/^First Name/, "Kim");
+  type(/^First Name/, "Lou", 1);
+  type(/^Wireless Phone/, "5035550171");
+}
+
+test("somebody of this name may be there already: nothing is made until one says so", async () => {
+  saved.mockClear();
+  let isTwin = true;
+  others["POST /patients/AddFamily"] = (say) =>
+    isTwin ? say(409, problem(409, "duplicate_patient")) : say(200, { Guarantor: 1301, Members: [{ PatNum: 1301 }] });
+  await typeTwo();
+  press("Save");
+  const asks = () => screen.findByRole("dialog", { name: "Potential Duplicate Patient" });
+  await asks();
+  await expectNoAxeFaults();
+  pressIn(await asks(), "Cancel");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(saved).not.toHaveBeenCalled();
+  // What was typed is still there, and the second time one is sure.
+  expect(field(/^First Name/).value).toBe("Kim");
+  press("Save");
+  const question = await asks();
+  isTwin = false;
+  pressIn(question, "OK");
+  await waitFor(() => expect(saved).toHaveBeenCalledWith(1301));
+  expect(sent("POST /patients/AddFamily").map((one) => one.body?.DuplicateOk ?? false)).toEqual([false, false, true]);
+});
+
+test("a second insurance has its own subscriber, and each is saved by itself", async () => {
+  saved.mockClear();
+  others["POST /patients/AddFamily"] = (say) =>
+    say(200, { Guarantor: 1301, Members: [{ PatNum: 1301 }, { PatNum: 1302 }] });
+  others["POST /patplans/Cover"] = (say) => say(200, {});
+  await typeTwo();
+  press("Insurance 2");
+  const fill = async (at: number, name: string, id: string) => {
+    fireEvent.click(screen.getAllByLabelText("Subscriber")[at] as HTMLElement);
+    fireEvent.click(await screen.findByRole("option", { name }));
+    type("Subscriber ID", id, at);
+    type("Carrier", "sam", at);
+    press("Sample Insurance");
+    fireEvent.click(screen.getAllByLabelText("For")[at] as HTMLElement);
+    fireEvent.click(await screen.findByRole("button", { name: "All 2" }));
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+  };
+  await fill(0, "Kim test", "SI-006120");
+  await fill(1, "Lou test", "SI-006121");
+  await expectNoAxeFaults();
+  press("Save");
+  await waitFor(() => expect(saved).toHaveBeenCalledWith(1301));
+  expect(sent("POST /patplans/Cover").map((one) => one.body)).toMatchObject([
+    { Subscriber: 1301, SubscriberID: "SI-006120", Patients: [{ PatNum: 1301 }, { PatNum: 1302 }] },
+    { Subscriber: 1302, SubscriberID: "SI-006121", Patients: [{ PatNum: 1301 }, { PatNum: 1302 }] },
+  ]);
+});
