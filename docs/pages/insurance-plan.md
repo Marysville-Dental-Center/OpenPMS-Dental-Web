@@ -3,7 +3,7 @@
 Id `insurance-plan`, address `/insurance/plans/{PlanNum}`, size L. Parts and words as in [ui.md](../ui.md); the page it is mostly opened from is
 [Patient's insurance](patient-insurance.md).
 
-Read from the Windows app: `FormInsPlan`, `FrmInsPlanSelect`. The rules are functions in `web/src/modules/family/plan/draft.ts`, with their tests beside them.
+Read from the Windows app: `FormInsPlan`, `FrmInsPlanSelect`, and for the benefits `FormInsBenefits`. The rules are functions in `web/src/modules/family/plan/draft.ts`, with their tests beside them.
 
 ## From where it is opened
 
@@ -22,6 +22,7 @@ At the left the sections, in the middle the chosen one, at the right the patient
 | Section | Content |
 | --- | --- |
 | Plan | Employer, type, group, note; the carrier with its electronic ID and address |
+| Benefits | See below; they take the place of the patient's cards too |
 | Fee schedules | The plan's own, co-pays or fixed benefits, out of network or Blue Book, amounts per visit |
 | Other Ins Info | How claims are made: form, COB rule, filing code, exclusions, write-offs |
 | Ortho | Only when the practice uses it (`OrthoEnabled`) |
@@ -40,6 +41,24 @@ At the left the sections, in the middle the chosen one, at the right the patient
 
 If a colleague has changed the plan meanwhile, the save is refused. The form then has what is stored now, with what was typed on top, and says so.
 
+## Benefits
+
+Read from `FormInsBenefits`, `FormBenefitEdit` and `FormBenefitFrequencyEdit`; the rules are in `web/src/modules/family/plan/benefits.ts`. The list of benefits is the only thing that is kept: a box reads its
+benefit from the list and writes into it, and an emptied box takes it away.
+
+| Part | Content |
+| --- | --- |
+| Benefit Year | Calendar, or a service year with its first month; every yearly benefit follows it |
+| Categories | The percentage of each, and the months to wait. **Quick %** sets one percentage for several |
+| Amounts | Yearly maximum and deductibles, for one person and the family; orthodontics |
+| Frequencies, Age Limits | A line for each code group that the practice shows there, and for each that is entered. A line without a number is none |
+| Other Benefits | What has no box, as rows. A double click or Enter opens one with everything it can say |
+
+**All rows** shows each benefit as a row. It is the only view when the boxes can't show the plan, and the page says why: two different benefits for one box, a limit for orthodontics that counts toward the yearly
+maximum, or categories that the practice doesn't have. Benefits of code groups that were retired don't show and are kept.
+
+Whether a limit counts toward the yearly maximum is chosen with the limit. A new one begins as Not decided.
+
 ## A new plan
 
 Add insurance makes it and opens its page, which begins as the practice wants new plans: `InsDefaultPPOpercent`, `InsDefaultCobRule`, `InsDefaultShowUCRonClaims`, `InsDefaultAssignBen`, `DefaultClaimForm`. Who leaves the
@@ -54,7 +73,7 @@ Without "Insurance Plan Edit" the plan can be read, and the patient's part and t
 
 ## Not here yet
 
-Benefits, Subst Codes, Audit Trail, benefit notes, Label, Request benefits (with `eligibility`), the import from other programs, and the fields for Canada.
+Subst Codes, Audit Trail, benefit notes, Label, Request benefits (with `eligibility`), the import from other programs, and the fields for Canada.
 
 ## Where it does something else
 
@@ -63,4 +82,5 @@ Benefits, Subst Codes, Audit Trail, benefit notes, Label, Request benefits (with
 | One window with everything | Sections, and the patient always beside them |
 | An unknown electronic ID is asked about while saving | Said below the field |
 | Drop goes at once | One question |
+| The benefits in a window of their own, saved with OK and then with the plan | A section, saved with the plan |
 | The list of plans is a window over the window | It takes the place of the form until one is chosen |

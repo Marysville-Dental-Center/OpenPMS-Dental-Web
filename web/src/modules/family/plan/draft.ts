@@ -4,6 +4,7 @@ import type { Operations, Schemas } from "../../../api/types";
 import type { ListRows } from "../../../app/lists";
 import { isPrefOn, prefOf } from "../../../app/lists";
 import type { Day } from "../../../ui/dates";
+import { toStore } from "./benefits";
 
 type Edit = Schemas["InsPlanEdit"];
 export type Benefit = Schemas["InsPlanEditBenefit"];
@@ -334,11 +335,17 @@ export function bodyOf(
   const isTyped = !isSame(draft.Carrier, picked ?? before.Carrier);
   const Pat = changed(draft.Pat, before.Pat);
   const Sub = changed(draft.Sub, before.Sub);
+  const isOtherYear = draft.Plan.MonthRenew !== before.Plan.MonthRenew;
+  // Untouched benefits go back as they came, even where one was entered for the other kind of year.
+  const Benefits =
+    isOtherYear || !isSame(draft.Benefits, before.Benefits)
+      ? [...toStore(draft.Benefits, draft.Plan.MonthRenew)]
+      : before.Benefits;
   const parts: Omit<Body, "PlanNum"> = {
     ...(Plan && { Plan }),
     ...((isTyped || (isBlank && !picked)) && { Carrier: draft.Carrier }),
     ...(draft.EmployerName !== before.EmployerName && { EmployerName: draft.EmployerName }),
-    ...(!isSame(draft.Benefits, before.Benefits) && { Benefits: [...draft.Benefits] }),
+    ...(!isSame(Benefits, before.Benefits) && { Benefits: [...Benefits] }),
     ...(!isSame(draft.SubstitutionLinks, before.SubstitutionLinks) && {
       SubstitutionLinks: [...draft.SubstitutionLinks],
     }),

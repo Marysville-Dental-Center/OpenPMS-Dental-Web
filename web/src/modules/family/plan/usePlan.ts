@@ -39,6 +39,8 @@ const names = [
   "InsFilingCodes",
   "InsFilingCodeSubtypes",
   "ProcedureCodes",
+  "CovCats",
+  "CodeGroups",
 ] as const;
 export type PlanLists = Lists<(typeof names)[number]>;
 export const usePlanLists = () => useLists(...names);

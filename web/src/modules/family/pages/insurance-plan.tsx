@@ -21,6 +21,7 @@ import { Empty, Failed, Loading } from "../../../ui/States";
 import { Adjustments } from "../insurance/Adjustments";
 import { faultText } from "../insurance/FamilyPanel";
 import { later } from "../later";
+import { BenefitsSection } from "../plan/Benefits";
 import { CoverageCard, NoteCard, VerifiedFields } from "../plan/CoverageCards";
 import { useDeletePlan, useDropCoverage } from "../plan/endings";
 import { useFamilyScreen } from "../edit/usePatientForm";
@@ -76,7 +77,7 @@ function Reading({ PlanNum, beside }: { PlanNum: number; beside: Beside }) {
   );
 }
 
-const sections = ["Plan", "Fee schedules", "Other Ins Info", "Ortho", "Subscribers"] as const;
+const sections = ["Plan", "Benefits", "Fee schedules", "Other Ins Info", "Ortho", "Subscribers"] as const;
 type Section = (typeof sections)[number];
 
 function Plan({ read, beside, lists }: { read: Read; beside: Beside; lists: PlanLists }) {
@@ -221,7 +222,7 @@ function Plan({ read, beside, lists }: { read: Read; beside: Beside; lists: Plan
                 </button>
               ))}
           </nav>
-          <div className={styles.middle}>
+          <div className={`${styles.middle} ${at === "Benefits" ? styles.wide : ""}`}>
             {mayNotEdit && (
               <Bar kind="info">
                 No Insurance Plan Edit permission. Patient and Subscriber Information can still be saved.
@@ -247,11 +248,13 @@ function Plan({ read, beside, lists }: { read: Read; beside: Beside; lists: Plan
                 <CarrierCard form={form} />
               </>
             )}
+            {at === "Benefits" && <BenefitsSection form={form} readOnly={mayNotEdit} />}
             {at === "Fee schedules" && <FeeSchedulesCard form={form} />}
             {at === "Other Ins Info" && <OtherInfoCard form={form} />}
             {at === "Ortho" && <OrthoCard form={form} />}
             {at === "Subscribers" && <SubscribersCard form={form} />}
           </div>
+          {at !== "Benefits" && (
           <div className={styles.side}>
             {edit.InsSub && (
               <>
@@ -274,6 +277,7 @@ function Plan({ read, beside, lists }: { read: Read; beside: Beside; lists: Plan
             <VerifiedFields form={form} />
             {PatNum !== null && edit.InsSub && <Adjustments isCard PatNum={PatNum} coverage={coverage} />}
           </div>
+          )}
         </div>
       )}
     </>

@@ -352,3 +352,110 @@ test("another subscriber is refused while there are claims", async () => {
   await press("Change");
   expect(await screen.findByText(/^Not allowed to change\. The subscriber has 2 claims and 1 electronic transaction/)).toBeTruthy();
 });
+
+const categories = [
+  "General",
+  "Diagnostic",
+  "DiagnosticXRay",
+  "RoutinePreventive",
+  "Restorative",
+  "Endodontics",
+  "Periodontics",
+  "OralSurgery",
+  "Crowns",
+  "Prosthodontics",
+  "MaxillofacialProsth",
+  "Accident",
+  "Orthodontics",
+] as const;
+const withCategories = () => {
+  rows.CovCats = categories.map((EbenefitCat, at) => ({
+    CovCatNum: at + 1,
+    Description: EbenefitCat,
+    EbenefitCat,
+    CovOrder: at,
+    IsHidden: false,
+  }));
+  const shown = { IsHidden: false, ShowInFrequency: true, ShowInAgeLimit: false };
+  rows.CodeGroups = [
+    { CodeGroupNum: 1, GroupName: "Exam", ItemOrder: 0, ...shown },
+    { CodeGroupNum: 2, GroupName: "Sealant", ItemOrder: 1, ...shown, ShowInFrequency: false, ShowInAgeLimit: true },
+  ];
+};
+const plain = { MonetaryAmt: null, Percent: null, Quantity: 0, QuantityQualifier: "None", TimePeriod: "CalendarYear" };
+const max = { ...plain, BenefitNum: 1, BenefitType: "Limitations", CoverageLevel: "Individual", MonetaryAmt: 1500 };
+const crowns = { ...plain, BenefitNum: 2, BenefitType: "CoInsurance", CoverageLevel: "None", CovCatNum: 9, Percent: 50 };
+const exclusion = { ...plain, BenefitNum: 3, BenefitType: "Exclusions", CoverageLevel: "None", CovCatNum: 12 };
+const openBenefits = async (Benefits: object[]) => {
+  withCategories();
+  edit = editOf({ Benefits });
+  open();
+  await press("Benefits");
+};
+
+test("the benefits stand in boxes, and what is typed there is saved as the whole list", async () => {
+  await openBenefits([max, crowns, exclusion]);
+  expect((await field("Annual Max, individual")).value).toBe("1,500.00");
+  expect((await field("Crowns, percent")).value).toBe("50");
+  await expectNoAxeFaults(document.body);
+  await type("Annual Max, individual", "2000");
+  await type("Crowns, months to wait", "12");
+  await type("Exam, number", "2");
+  await choose("Exam, frequency", "# Per Benefit Year");
+  await press("Save");
+  const { Benefits } = (await saved())?.body as { Benefits: object[] };
+  expect(Benefits).toHaveLength(5);
+  expect(Benefits[0]).toEqual({ ...max, MonetaryAmt: 2000 });
+  expect(Benefits.slice(1, 3)).toEqual([crowns, exclusion]);
+  expect(Benefits[3]).toMatchObject({ BenefitType: "WaitingPeriod", CovCatNum: 9, Quantity: 12 });
+  expect(Benefits[4]).toMatchObject({ CodeGroupNum: 1, Quantity: 2, TimePeriod: "CalendarYear" });
+});
+
+test("one percentage goes into several categories, and the year changes every yearly benefit", async () => {
+  await openBenefits([max]);
+  await press("Quick %");
+  await type("Quick %: Crowns, prosthodontics", "60");
+  expect((await field("Prosthodontics, percent")).value).toBe("60");
+  fireEvent.click(await screen.findByRole("radio", { name: "Service year" }));
+  await choose("Starting month", "July");
+  await press("Save");
+  const body = (await saved())?.body as { Plan: object; Benefits: { TimePeriod: string }[] };
+  expect(body.Plan).toEqual({ MonthRenew: 7 });
+  expect(body.Benefits.map((one) => one.TimePeriod)).toEqual(["ServiceYear", "ServiceYear", "ServiceYear"]);
+});
+
+test("a number that can't be keeps the save back", async () => {
+  await openBenefits([max]);
+  await type("Crowns, percent", "101");
+  expect(await screen.findByText("Must be between 0 and 100.")).toBeTruthy();
+  await press("Save");
+  expect(await screen.findByText("Please fix data entry errors first.")).toBeTruthy();
+  expect(sent("POST /insplans/Save")).toEqual([]);
+});
+
+test("a benefit without a box is opened from its row, checked, and deleted after a question", async () => {
+  await openBenefits([max, exclusion]);
+  const row = await screen.findByText("Exclusions");
+  fireEvent.doubleClick(row);
+  await type("Percent", "20");
+  await press("OK");
+  expect(await screen.findByText("Not allowed to enter a percentage unless type is CoInsurance.")).toBeTruthy();
+  await choose("Type", "CoInsurance");
+  await press("OK");
+  await waitFor(() => expect(screen.queryByRole("heading", { name: "Edit benefit" })).toBeNull());
+  // It has a box now.
+  expect((await field("Accident, percent")).value).toBe("20");
+  fireEvent.click(await screen.findByRole("radio", { name: "All rows" }));
+  fireEvent.doubleClick(await screen.findByText("Limitations"));
+  await press("Delete");
+  await answer("Delete");
+  await press("Save");
+  expect((await saved())?.body).toMatchObject({ Benefits: [{ BenefitNum: 3, BenefitType: "CoInsurance", Percent: 20 }] });
+});
+
+test("a plan that the boxes can't show has its rows, and says why", async () => {
+  await openBenefits([max, { ...max, BenefitNum: 8, MonetaryAmt: 1000 }]);
+  expect(await screen.findByText(/two different benefits for one box/)).toBeTruthy();
+  expect(screen.queryByLabelText("Annual Max, individual")).toBeNull();
+  expect(screen.getAllByText("Limitations")).toHaveLength(2);
+});
