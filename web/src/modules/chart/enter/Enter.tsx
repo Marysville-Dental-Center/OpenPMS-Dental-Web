@@ -308,7 +308,8 @@ function Buttons({
         {[{ num: quickCategory, name: "Quick Buttons" }, ...catalog.categories].map(({ num, name }) => (
           <li key={num}>
             <Button kind="subtle" pressed={num === (chosen?.num ?? quickCategory)} onPress={() => setCategory(num)}>
-              {name}
+              {/* Where it is too long for its place, it goes on after a slash and not within a word. */}
+              {name.replaceAll("/", "/\u200b")}
             </Button>
           </li>
         ))}

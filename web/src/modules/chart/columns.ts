@@ -48,7 +48,7 @@ const known: Readonly<Record<string, Known>> = {
     isUsual: true,
   },
   "Proc Code": { width: 64, tight: 50, align: "center", text: (line) => line.code, isUsual: true },
-  User: { width: 66, tight: 48, least: 62, isWrapped: true, text: (line) => line.user, isUsual: true },
+  User: { width: 66, tight: 62, least: 62, isWrapped: true, text: (line) => line.user, isUsual: true },
   Signed: { width: 62, tight: 44, isWrapped: true, text: (line) => line.signed, isUsual: true },
   Priority: { width: 48, text: (line) => line.priority },
   "Date TP": {

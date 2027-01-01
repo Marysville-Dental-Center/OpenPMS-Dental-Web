@@ -25,6 +25,7 @@ const withRoom = ([first, ...rest]: readonly Column<Line>[]): readonly Column<Li
 export function Notes({
   lines,
   columns,
+  width,
   showsNotes,
   typed,
   isAudit,
@@ -40,6 +41,8 @@ export function Notes({
 }: {
   lines: readonly Line[];
   columns: readonly Column<Line>[];
+  /** Of the list, as the columns were made for it. */
+  width: number;
   showsNotes: boolean;
   /** The group notes that are open in their rows: what they say stands in the field. */
   typed: ReadonlySet<number>;
@@ -70,6 +73,17 @@ export function Notes({
     shownName.current = name;
     list.current?.toEnd();
   }, [name]);
+  // A panel that opens for a row makes the list narrower and its rows higher: that row stays in sight.
+  const [first] = marked;
+  const markedRow = useRef(first);
+  markedRow.current = first;
+  const shownWidth = useRef(width);
+  useEffect(() => {
+    if (shownWidth.current === width) return;
+    const isKnown = shownWidth.current > 0;
+    shownWidth.current = width;
+    if (isKnown && markedRow.current !== undefined) list.current?.scrollTo(markedRow.current);
+  }, [width]);
   return (
     <Grid
       handle={list}

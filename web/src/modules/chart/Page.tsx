@@ -389,6 +389,7 @@ export function Everything({
               <Notes
                 lines={lines}
                 columns={fitting}
+                width={listWidth}
                 showsNotes={boxes.notes}
                 typed={typed}
                 isAudit={boxes.audit}
