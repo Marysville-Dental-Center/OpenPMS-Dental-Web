@@ -48,16 +48,3 @@ export function aboutOf(item: RunItem, names: Names): string {
   }
   return "";
 }
-
-/** A text with its records by name: "claim 1234" as "the claim of Sample, Alex". */
-export function named(text: string | null | undefined, references: readonly Reference[] = []): string {
-  let words = text ?? "";
-  for (const { Text, Short, Name, Withheld } of references) {
-    const name = Short ?? Name;
-    if (!Text || !name || Withheld) continue;
-    // Whole words only: "claim 12" isn't the beginning of "claim 123".
-    const exact = Text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    words = words.replace(new RegExp(`(?<![\\w])${exact}(?![\\w])`, "g"), () => name);
-  }
-  return words;
-}

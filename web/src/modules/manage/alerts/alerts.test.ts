@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The rules of the one list of alerts.
 import { expect, test } from "vitest";
+import { partsOf, textOf } from "../../../app/recordNames";
 import {
   canDelete,
   countNew,
@@ -14,7 +15,7 @@ import {
   type Workflow,
   type WorkflowLine,
 } from "./alerts";
-import { addressOf, labelled, partsOf, referencesOf, resourceOf, subjectOf, textOf, unnamed, withNames } from "./names";
+import { addressOf, labelled, referencesOf, resourceOf, subjectOf, unnamed, withNames } from "./names";
 import { programTab, programTarget, workflowTarget } from "./target";
 
 const item = (AlertItemNum: number, more: Partial<Program> = {}): Program => ({

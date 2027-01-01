@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Sending the claims that were chosen: what was found before, what goes together, and what is known afterwards.
 import { ApiError } from "../../../api/client";
+import { named } from "../../../app/recordNames";
 import { isInDoubt } from "../../../app/saving";
-import { named, namedOfProblem } from "../named";
+import { namedOfProblem } from "../named";
 import { type Check, type Checks, type Claim, checkOf, claimName, isPaper, missingOf } from "./waiting";
 
 /** One thing that the checks found, as the panel "Problems found before sending" shows it. */

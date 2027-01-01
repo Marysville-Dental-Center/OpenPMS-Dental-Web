@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The records that an alert speaks of: by name in its words, and where each of them opens (RecordNameText.cs, AlertList.GetReferences).
 import type { Schemas } from "../../../api/types";
+import type { Reference } from "../../../app/recordNames";
 
-export type Reference = Schemas["RecordReference"];
 export type Kind = Reference["Kind"];
 export interface Key {
   Kind: Kind;
@@ -83,41 +83,6 @@ export const withNames = (references: readonly Reference[], names: Names): reado
   references.map((one) =>
     one.Name || one.Withheld ? one : { ...names.get(keyText(one)), Kind: one.Kind, Num: one.Num, Text: one.Text },
   );
-
-/** A piece of a text, and the record where it is a name. */
-export interface Part {
-  text: string;
-  of?: Reference;
-}
-const isPartOfWord = (letter: string | undefined) => letter !== undefined && /[\p{L}\p{N}]/u.test(letter);
-
-/** The text with its records by name. Without a name, or when the person may not know it, the stored words stay. */
-export function partsOf(text: string, references: readonly Reference[], { isShort = false } = {}): readonly Part[] {
-  const places: { at: number; end: number; name: string; of: Reference }[] = [];
-  for (const of of references) {
-    const name = (isShort && of.Short) || of.Name;
-    if (!of.Text || !name || of.Withheld) continue;
-    for (let at = text.indexOf(of.Text); at >= 0; at = text.indexOf(of.Text, at + 1)) {
-      const end = at + of.Text.length;
-      // Whole words only: "claim 12" isn't the beginning of "claim 123".
-      if (!isPartOfWord(text[at - 1]) && !isPartOfWord(text[end])) places.push({ at, end, name, of });
-    }
-  }
-  places.sort((one, other) => one.at - other.at || other.end - one.end);
-  const parts: Part[] = [];
-  let from = 0;
-  for (const { at, end, name, of } of places) {
-    if (at < from) continue;
-    const before = text.slice(0, at);
-    if (at > from) parts.push({ text: text.slice(from, at) });
-    const isStart = /(?:^|[.\n])\s*$/.test(before);
-    parts.push({ text: isStart ? name.charAt(0).toUpperCase() + name.slice(1) : name, of });
-    from = end;
-  }
-  if (from < text.length) parts.push({ text: text.slice(from) });
-  return parts;
-}
-export const textOf = (parts: readonly Part[]): string => parts.map(({ text }) => text).join("");
 
 /** What the alert is about, where its words don't say it: "Sample, Alex, 06/10/2026, Example Dental Benefits". */
 export function subjectOf(references: readonly Reference[], shown: string): string {

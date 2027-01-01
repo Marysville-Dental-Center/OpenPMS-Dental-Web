@@ -4,10 +4,11 @@ import { useRouter } from "@tanstack/react-router";
 import { useInPractice } from "../../app/clock";
 import { usePatient } from "../../app/patient";
 import { openingOf, recordAt } from "../../app/places";
+import { named } from "../../app/recordNames";
 import type { Column } from "../../ui/grid/arrange";
 import { Grid } from "../../ui/grid/Grid";
 import { Status } from "../../ui/Mark";
-import { aboutOf, type Names, named, patientOf, useNames } from "./names";
+import { aboutOf, type Names, patientOf, useNames } from "./names";
 import styles from "./Workflow.module.css";
 import { type InPractice, momentText, outcomeMarks, type RunItem, word } from "./words";
 
@@ -100,7 +101,7 @@ export function Items({
         columns={columnsOf(names, inPractice, isOfPatient)}
         rowKey={({ RunItemNum }) => RunItemNum}
         // Below its line, over the whole width: what lacks on a claim can be very long.
-        note={({ ReasonDetail, References }) => named(ReasonDetail, References) || undefined}
+        note={({ ReasonDetail, References }) => named(ReasonDetail, References, { isShort: true }) || undefined}
         noteFrom="about"
         onOpen={(one) => void open(one)}
         menu={([one]) =>

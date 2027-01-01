@@ -2,6 +2,7 @@
 // View Details: all that an alert says, with the names of its records as links (FormAlerts.SetDetail, AlertList.GetNamedDetail).
 import { Link } from "../../../app/Link";
 import { useLists } from "../../../app/lists";
+import type { Part } from "../../../app/recordNames";
 import { Button } from "../../../ui/Button";
 import { Facts } from "../../../ui/Card";
 import { Mark } from "../../../ui/Mark";
@@ -9,7 +10,7 @@ import { Panel, Section } from "../../../ui/Panel";
 import { Nothing } from "../../../ui/States";
 import styles from "./Alerts.module.css";
 import { isProgram, isShared, type Line, readText } from "./alerts";
-import { addressOf, keyText, type Part } from "./names";
+import { addressOf, keyText } from "./names";
 import { useAlerts, useForWhom, useWhen } from "./useAlerts";
 import { useDoing } from "./useDoing";
 

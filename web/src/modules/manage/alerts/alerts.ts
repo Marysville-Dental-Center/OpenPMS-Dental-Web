@@ -2,17 +2,8 @@
 // The one list of alerts: the program's own, which each person reads for themself, and the workflow's, which are the same for everybody
 // (FormAlerts, AlertLines.cs, AlertList.cs).
 import type { Schemas } from "../../../api/types";
-import {
-  labelled,
-  type Names,
-  type Part,
-  partsOf,
-  type Reference,
-  referencesOf,
-  subjectOf,
-  textOf,
-  withNames,
-} from "./names";
+import { type Part, partsOf, type Reference, textOf } from "../../../app/recordNames";
+import { labelled, type Names, referencesOf, subjectOf, withNames } from "./names";
 import { programTab, programTarget, type Tab, type Target, workflowTarget } from "./target";
 
 export type Program = Schemas["MyAlertItem"];

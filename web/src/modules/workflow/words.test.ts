@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { ApiError } from "../../api/client";
 import type { Schemas } from "../../api/types";
-import { named } from "./names";
+import { named } from "../../app/recordNames";
 import { jobForm, saysSomething, settingsForm, trimmed } from "./schemas";
 import { countsText, faultsOf, practiceText, triggerText, willBeSetByPractice, word } from "./words";
 

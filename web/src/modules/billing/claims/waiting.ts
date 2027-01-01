@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The claims that wait to be sent: what each row says, which of them are shown, and which of them go with Send.
 import type { Schemas } from "../../../api/types";
+import { named } from "../../../app/recordNames";
 import { type Day, shortDate } from "../../../ui/dates";
 import { type Moment, momentOf, momentShort, momentText } from "../moments";
-import { named } from "../named";
 
 export type Claim = Schemas["ClaimToSend"];
 export type Check = Schemas["ClaimValidation"];
