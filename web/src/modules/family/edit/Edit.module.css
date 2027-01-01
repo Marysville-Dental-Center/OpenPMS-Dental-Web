@@ -147,8 +147,15 @@
   list-style: none;
 }
 
+.suggestions li {
+  max-width: 100%;
+}
+
+/* A long word breaks: it must not lie over what stands beside the field. */
 .suggestions button {
+  max-width: 100%;
   height: auto;
+  overflow-wrap: anywhere;
   text-align: start;
   white-space: normal;
 }
