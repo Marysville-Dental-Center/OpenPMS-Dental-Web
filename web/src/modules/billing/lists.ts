@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The practice's lists as the pages of Billing ask them: a number, and the word that staff know it by.
 import { useMemo } from "react";
+import { useClinicHere } from "../../app/clinicHere";
 import { type Clinics, useClinics } from "../../app/clinics";
 import { useInPractice } from "../../app/clock";
 import { defsOf, isPrefOn, type Lists, prefOf, useLists } from "../../app/lists";
@@ -20,6 +21,8 @@ export interface Words {
   /** Those who are not hidden, in the practice's order. */
   providers: readonly { num: number; abbr: string; name: string }[];
   hasClinics: boolean;
+  /** The clinic one works in, as chosen in the header. 0: the headquarters, or there are no clinics. */
+  here: number;
   /** Those one may choose, in the practice's order. Empty where the practice has none. */
   clinics: readonly { num: number; name: string }[];
   /** The same for a field or a filter, with "Unassigned" for those who aren't limited to some. */
@@ -30,15 +33,32 @@ export interface Words {
   pref: (preference: string) => string;
 }
 
+/**
+ * With which clinic a list or a new record begins: the one where one works. At the headquarters each window of the program has its own way: all of
+ * them, or what is of none. `null`: all.
+ */
+export const clinicAtFirst = (words: Words, atHeadquarters: "All" | "Unassigned"): number | null => {
+  if (words.here > 0) return words.here;
+  return atHeadquarters === "Unassigned" && words.hasClinics && words.clinicChoices.some(({ value }) => value === 0)
+    ? 0
+    : null;
+};
+
 /** By the number that the preference keeps. */
 const numberings: readonly Numbering[] = ["universal", "fdi", "haderup", "palmer"];
 
-function wordsOf(lists: All, own: Clinics): Words {
+function wordsOf(lists: All, own: Clinics, here: number): Words {
   const find = (rows: readonly (readonly [number, string])[]) => {
     const names = new Map(rows);
     return (number: number | null) => names.get(number ?? 0) ?? "";
   };
-  const clinics = own.isOn ? own.shown.map(({ ClinicNum, Abbr }) => ({ num: ClinicNum, name: Abbr })) : [];
+  // A hidden one is offered only to who works in it.
+  const clinics = own.isOn
+    ? own
+        .rows(here)
+        .filter(({ ClinicNum, IsHidden }) => !IsHidden || ClinicNum === here)
+        .map(({ ClinicNum, Abbr }) => ({ num: ClinicNum, name: Abbr }))
+    : [];
   return {
     provider: find(lists.Providers.map(({ ProvNum, Abbr }) => [ProvNum, Abbr])),
     // every clinic: for their names.
@@ -62,6 +82,7 @@ function wordsOf(lists: All, own: Clinics): Words {
         name: [LName, FName].filter(Boolean).join(", "),
       })),
     hasClinics: own.isOn,
+    here: own.isOn ? here : 0,
     clinics,
     clinicChoices: [
       ...(own.may(0) ? [{ value: 0, text: "Unassigned" }] : []),
@@ -77,5 +98,13 @@ export function useWords(): { words: Words | undefined; error: unknown; refetch:
   knowZone(useInPractice());
   const { lists, error, refetch } = useLists(...billingLists);
   const own = useClinics(lists);
-  return { words: useMemo(() => lists && own && wordsOf(lists, own), [lists, own]), error, refetch };
+  const here = useClinicHere();
+  return {
+    words: useMemo(
+      () => (lists && own && here !== undefined ? wordsOf(lists, own, here) : undefined),
+      [lists, own, here],
+    ),
+    error,
+    refetch,
+  };
 }

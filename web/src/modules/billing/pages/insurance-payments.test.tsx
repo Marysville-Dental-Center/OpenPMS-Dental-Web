@@ -177,3 +177,23 @@ test("a payer's card is charged for the payment that is entered, and its answer 
   within(again).getByText(/a charge is not taken back/);
   expect(of("POST /claimpayments")).toHaveLength(0);
 });
+
+test.each([
+  [4, "South"],
+  [0, "Unassigned"],
+])(
+  "a new payment begins with the clinic one works in (%i) and is saved with it; the list begins with all",
+  async (worksIn, shown) => {
+    const { of } = open(address, { has, worksIn });
+    await grid("Insurance payments");
+    expect(of("GET /claimpayments/List")[0]?.query.get("ClinicNum")).toBeNull();
+    press("Add");
+    const panel = await screen.findByRole("complementary", { name: "Add insurance payment" });
+    expect(within(panel).getByRole("combobox", { name: "Clinic" }).textContent).toContain(shown);
+    fireEvent.change(within(panel).getByLabelText(/^Amount/), { target: { value: "310" } });
+    fireEvent.change(within(panel).getByLabelText(/^Carrier Name/), { target: { value: "Sample Insurance" } });
+    press("Save", panel);
+    await waitFor(() => expect(of("POST /claimpayments")).toHaveLength(1));
+    expect(of("POST /claimpayments")[0]?.body.ClinicNum).toBe(worksIn);
+  },
+);

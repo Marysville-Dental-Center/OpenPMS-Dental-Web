@@ -26,7 +26,7 @@ Deposit slips: the old ones, the payments that a new one takes, and the slip its
 | Choose payments | All are marked at first. What one takes out stays out when the list is read anew |
 | Start Date | Kept for the next slip |
 | Types | None chosen means all. Without the payments of insurances: the box at the top of their list |
-| Clinic | Another clinic brings its bank account; what is typed elsewhere on the slip stays |
+| Clinic | At first the one worked in, at the headquarters all (`FormDepositEdit:121`). Another clinic brings its bank account; what is typed elsewhere on the slip stays |
 | Find a payment | By a part of the check number or of the amount. What is found is bold, and the list goes there |
 | Save | At least one payment. More than a slip has lines for is asked about |
 | A stored slip | Its payments and its amount stay. Date, batch, bank account info, memo and the auto deposit account may change |

@@ -196,3 +196,16 @@ test("no clear answer: a person looks there and says it, and nothing is sent aga
     QuickBooksID: "901",
   });
 });
+
+test.each([
+  [4, "4", "South"],
+  [0, null, "All clinics"],
+])(
+  "a new slip begins with the payments of the clinic one works in (%i), at the headquarters with all",
+  async (worksIn, ClinicNum, shown) => {
+    const { of } = open("/deposits", { has, worksIn });
+    await grid("Patient Payments");
+    expect(of("GET /deposits/NewEdit").map(({ query }) => query.get("ClinicNum"))).toEqual([ClinicNum]);
+    expect(screen.getByRole("combobox", { name: "Clinic" }).textContent).toContain(shown);
+  },
+);

@@ -34,12 +34,15 @@ export function open(
     instead,
     prefs = {},
     cardFeatures = [],
+    worksIn,
   }: {
     has: readonly string[];
     instead?: Instead;
     prefs?: Record<string, string>;
     /** What the server can do with cards. */
     cardFeatures?: readonly string[];
+    /** Then the practice has the clinics North (3) and South (4), and this is the one in the header; 0 is the headquarters. */
+    worksIn?: number;
   },
 ): { asked: Asked[]; of: (name: string) => Asked[] } {
   cleanup();
@@ -57,7 +60,13 @@ export function open(
       Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
       Version: "0",
     }),
-    "GET /auth/me": () => ({ User, Permissions: has.map((PermType) => ({ PermType })) }),
+    "GET /auth/me": () => ({
+      User,
+      Permissions: has.map((PermType) => ({ PermType })),
+      ...(worksIn !== undefined && {
+        Clinics: { Enabled: true, IsRestricted: false, ClinicNums: [], DefaultClinicNum: worksIn },
+      }),
+    }),
     "POST /patients/Search": () => ({
       Items: [{ PatNum: 105, LName: "Pattern", FName: "Dan", MiddleI: "", Preferred: "", Birthdate: "1953-05-20" }],
       HasMore: false,
@@ -68,7 +77,16 @@ export function open(
       Parts: [{ Resources: [{ Path: "/cardtransactions", Features: cardFeatures }] }],
     }),
     "GET /referencedata": (query) => ({
-      Items: (query.get("Lists") ?? "").split(",").map((Name) => ({ Name, Version: "1", Rows: rowsOf(Name, prefs) })),
+      Items: (query.get("Lists") ?? "").split(",").map((Name) => ({
+        Name,
+        Version: "1",
+        Rows:
+          worksIn === undefined
+            ? rowsOf(Name, prefs)
+            : Name === "Clinics"
+              ? clinics
+              : rowsOf(Name, { EasyNoClinics: "0", ...prefs }),
+      })),
       ServerDateTime: `${today}T09:08:00-08:00`,
     }),
   };
@@ -120,6 +138,10 @@ export function open(
   return { asked, of: (name) => asked.filter((one) => one.name === name) };
 }
 
+const clinics = [
+  { ClinicNum: 3, Abbr: "North", Description: "North", ItemOrder: 0, IsHidden: false },
+  { ClinicNum: 4, Abbr: "South", Description: "South", ItemOrder: 1, IsHidden: false },
+];
 const rowsOf = (name: string, prefs: Record<string, string>): readonly object[] => {
   const rows = lists[name] ?? [];
   if (name !== "Prefs") return rows;

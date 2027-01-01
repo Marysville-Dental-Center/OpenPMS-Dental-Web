@@ -15,7 +15,7 @@ import { ChoiceField } from "../../../ui/Field";
 import { PickManyField } from "../../../ui/PickField";
 import { Loading } from "../../../ui/States";
 import styles from "../Billing.module.css";
-import type { Words } from "../lists";
+import { clinicAtFirst, type Words } from "../lists";
 import { Find, Trouble, wordsFor } from "../parts";
 import { PaymentsOf } from "./Payments";
 import { SlipCard } from "./SlipCard";
@@ -47,7 +47,8 @@ export function NewSlip({
   const started = words.pref("DateDepositsStarted");
   const [question, setQuestion] = useState<Question>({
     from: isDay(started) ? started : today,
-    clinic: null,
+    // FormDepositEdit:121: at the headquarters all of them.
+    clinic: clinicAtFirst(words, "All"),
     payTypes: new Set(),
     insPayTypes: new Set(),
   });

@@ -13,7 +13,8 @@ export function useSettings(words: Words): Settings {
     () => ({
       today,
       hasClinics: words.hasClinics,
-      clinic: null,
+      // FormClaimPayList:113. That one works at the headquarters is an answer too: no clinic.
+      clinic: words.hasClinics ? words.here : null,
       types: words
         .defs("InsurancePaymentType")
         .map(({ num, value }) => ({ num, isLeftOut: value.trim().toLowerCase() === "n" })),

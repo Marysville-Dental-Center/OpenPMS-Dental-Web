@@ -9,7 +9,7 @@ Checks and transfers of insurance companies, each with the claims that it pays. 
 
 | What | Rule |
 |---|---|
-| The list | The last ten days at first, oldest first, the newest in view. Clinic and payment group; the newest 1,000, older ones on demand |
+| The list | The last ten days at first, of all clinics, oldest first, the newest in view. Clinic and payment group; the newest 1,000, older ones on demand |
 | A row | Date, type, amount, partial, carrier, group, clinic, note, whether the EOB is scanned |
 | A payment | Its data, and how much of its amount is attached |
 | Attached claims | Number, service date, clinic, status, carrier, patient, fee, payment, in the order of the EOB |
@@ -21,7 +21,7 @@ Whoever may open the list may open a payment.
 
 | To do | Rule |
 |---|---|
-| Add | `InsPayCreate`. Type, amount, date, date issued, check number, bank-branch, carrier, group, note. Then the claims are attached |
+| Add | `InsPayCreate`. Type, amount, date, date issued, check number, bank-branch, carrier, group, note. The clinic is at first the one worked in, at the headquarters "Unassigned" (`FormClaimPayList:113`). Then the claims are attached |
 | What must be there | A date, not in the future unless `AllowFutureInsPayments`; a carrier; an amount, also 0.00; a type. Fields that the practice requires are asked about |
 | Deposit | With `ShowAutoDeposit` one is made with the payment (`DepositSlips`), but not for a type that is left out of deposits |
 | Attach | The marked outstanding claims, below the others. Only what is received has an amount |

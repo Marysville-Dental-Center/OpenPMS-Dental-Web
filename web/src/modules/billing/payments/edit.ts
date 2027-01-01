@@ -25,7 +25,7 @@ export type FieldName = keyof Form;
 export interface Settings {
   today: Day;
   hasClinics: boolean;
-  /** The clinic chosen in the header. */
+  /** What a new one begins with: the clinic one works in, 0 at the headquarters. */
   clinic: number | null;
   /** In their order; `isLeftOut`: payments of this type go on no deposit. */
   types: readonly { num: number; isLeftOut: boolean }[];
