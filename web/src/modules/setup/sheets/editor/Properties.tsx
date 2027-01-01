@@ -58,7 +58,7 @@ export function Properties({ work, readOnly }: { work: LayoutWork; readOnly: boo
         </div>
         <p
           className={`${styles.wide} ${styles.quiet}`}
-        >{`Kind: ${kindName(def.SheetType as Kind)}. It never changes.${work.base.SheetDef.RevID ? ` Revision ${work.base.SheetDef.RevID}.` : ""}`}</p>
+        >{`Kind: ${kindName(def.SheetType as Kind)}. It never changes.${work.base.SheetDef.RevID !== undefined ? ` Revision ${work.base.SheetDef.RevID}.` : ""}`}</p>
         <div className={styles.wide}>
           <ChoiceField
             label="Font"
