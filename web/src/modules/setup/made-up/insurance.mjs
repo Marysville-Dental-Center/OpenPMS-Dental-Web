@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Made-up insurance categories, filing codes, rules of the blue book, claim forms and payer IDs.
+import { madeClinics } from "./clinics.mjs";
 
 export function makeInsurance({ lists, table, refuse, check, touch, etagAt }) {
   lists.Defs.push({
@@ -100,9 +101,18 @@ export function makeInsurance({ lists, table, refuse, check, touch, etagAt }) {
     EnableXConnect: false,
     ...more,
   });
+  // A clinic with a folder and nothing else of its own.
+  const [{ ClinicNum: clinicWithFolder }] = madeClinics;
+  const clinicRow = clearing(5903, "", "None", "None", {
+    ClinicNum: clinicWithFolder,
+    HqClearinghouseNum: 5901,
+    ExportPath: "C:\\Own\\",
+    LoginID: "",
+  });
   lists.Clearinghouses = [
     clearing(5901, "Example Clearing", "x837D_5010_dental", "ClaimConnect", { ExportPath: "C:\\Claims\\" }),
     clearing(5902, "Sample Exchange", "x837_5010_med_inst", "None"),
+    clinicRow,
   ];
   lists.Prefs.push(
     ...[
@@ -235,7 +245,7 @@ export function makeInsurance({ lists, table, refuse, check, touch, etagAt }) {
       HasLocationID: false,
       HasISA02: false,
       HasISA04: false,
-      Clinics: [],
+      Clinics: key === clinicRow.HqClearinghouseNum ? [{ ...clinicRow, HasPassword: false, HasLocationID: false }] : [],
     }),
     "POST /api/v1/clearinghouses/Save": (_user, { Password: _, Clinics: __, ...given }, _number, ifMatch) => {
       next += 1;

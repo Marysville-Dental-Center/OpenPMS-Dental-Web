@@ -5,6 +5,7 @@ import type { Schemas } from "../../../api/types";
 import { isPrefOn, type ListRows, prefOf } from "../../../app/lists";
 import { useTell } from "../../../app/notice";
 import { useSave } from "../../../app/saving";
+import { Bar } from "../../../ui/Bar";
 import { Button } from "../../../ui/Button";
 import { useAsk } from "../../../ui/Dialog";
 import { ChoiceField, Fields, NoteField, RadioField, SwitchField, TextField } from "../../../ui/Field";
@@ -39,7 +40,12 @@ interface Props {
   number: number | null;
   /** None where the practice has no clinics. */
   clinics: readonly ListRows["Clinics"][];
+  /** The one that the list shows. */
+  clinic: number;
+  /** Only the clinics are theirs to change, not the practice. */
+  isLimited: boolean;
   prefs: readonly ListRows["Prefs"][];
+  programs: readonly ListRows["Programs"][];
   readOnly: boolean;
   remove: (() => Promise<string | null | undefined>) | undefined;
   onClose: () => void;
@@ -74,7 +80,10 @@ function Form({
   whole,
   etag,
   clinics,
+  clinic: firstClinic,
+  isLimited,
   prefs,
+  programs,
   readOnly,
   remove,
   onClose,
@@ -85,7 +94,7 @@ function Form({
     more: { prefs: {}, DxcPartnerClient: "", DxcPartnerServiceID: "" },
   });
   const [part, setPart] = useState<Part>("signIn");
-  const [clinic, setClinic] = useState(0);
+  const [clinic, setClinic] = useState(firstClinic);
   const [senders, setSenders] = useState<Record<string, boolean>>(() => ({
     "0": first.SenderTIN !== "",
     ...Object.fromEntries(
@@ -125,8 +134,13 @@ function Form({
           text: `The clearinghouse is saved, its other settings are not. ${faultText(sent.error)}`,
         });
     }
-    const isSignIn = draft.LoginID !== first.LoginID || draft.Password !== null;
-    if (draft.CommBridge === "ClaimConnect" && isSignIn)
+    const isSignIn = [0, ...clinics.map(({ ClinicNum }) => ClinicNum)].some((one) => {
+      const now = one === 0 ? draft : clinicOf(draft, one);
+      return now.Password !== null || now.LoginID !== (one === 0 ? first : clinicOf(first, one)).LoginID;
+    });
+    const isBilledThere = prefOf(prefs, "BillingUseElectronic") === "1";
+    const isPaidThere = programs.some(({ ProgName, Enabled }) => ProgName === "PayConnect" && Enabled);
+    if (draft.CommBridge === "ClaimConnect" && isSignIn && (isBilledThere || isPaidThere))
       tell({
         kind: "done",
         text: "Saved. ClaimConnect, PayConnect, and Electronic Billing credentials are usually all changed at the same time when using DentalXChange.",
@@ -150,7 +164,8 @@ function Form({
       onClose={onClose}
       buttons={() =>
         remove &&
-        !readOnly && (
+        !readOnly &&
+        clinic === 0 && (
           <Button kind="danger" onPress={() => void erase()}>
             Delete
           </Button>
@@ -191,10 +206,8 @@ function Form({
                     value={clinic}
                     hint={isApi ? "One OpenPMS API connection serves every clinic." : undefined}
                     choices={[
-                      { value: 0, text: "Unassigned/Default" },
-                      ...clinics
-                        .filter(({ IsHidden }) => !IsHidden)
-                        .map(({ ClinicNum, Abbr }) => ({ value: ClinicNum, text: Abbr })),
+                      ...(isLimited ? [] : [{ value: 0, text: "Unassigned/Default" }]),
+                      ...clinics.map(({ ClinicNum, Abbr }) => ({ value: ClinicNum, text: Abbr })),
                     ]}
                     onChange={setClinic}
                   />
@@ -206,12 +219,19 @@ function Form({
                   </p>
                 )}
                 {part === "signIn" && (
-                  <SignIn {...given} isApi={isApi} isPractices={isPractices} hasPassword={row?.HasPassword ?? false}>
+                  <SignIn
+                    {...given}
+                    isApi={isApi}
+                    isPractices={isPractices}
+                    hasPassword={row?.HasPassword ?? false}
+                    isPasswordOfPractice={!isPractices && (whole?.HasPassword ?? false)}
+                  >
                     {!isApi && (
                       <SecretField
                         label={draft.CommBridge === "ClaimConnect" ? "API Key" : "Location ID"}
                         value={own.LocationID}
                         isKept={row?.HasLocationID ?? Boolean(row?.LocationID)}
+                        isOfPractice={!isPractices && (whole?.HasLocationID ?? Boolean(whole?.LocationID))}
                         readOnly={given.readOnly}
                         onChange={(LocationID) => setOwn({ LocationID })}
                       />
@@ -230,7 +250,12 @@ function Form({
                     isSender={senders[clinic] ?? senders["0"] ?? false}
                     onSender={(isOn) => {
                       setSenders({ ...senders, [clinic]: isOn });
-                      if (!isOn) setOwn({ SenderTIN: "", SenderName: "", SenderTelephone: "" });
+                      const { SenderTIN, SenderName, SenderTelephone } = clinic === 0 ? first : clinicOf(first, clinic);
+                      setOwn(
+                        isOn
+                          ? { SenderTIN, SenderName, SenderTelephone }
+                          : { SenderTIN: "", SenderName: "", SenderTelephone: "" },
+                      );
                     }}
                   />
                 )}
@@ -285,6 +310,8 @@ function SecretField({
   isKept,
   readOnly,
   isPassword = false,
+  isOfPractice = false,
+  maxLength = isPassword ? 100 : 255,
   onChange,
 }: {
   label: string;
@@ -292,6 +319,9 @@ function SecretField({
   isKept: boolean;
   readOnly: boolean;
   isPassword?: boolean;
+  /** Without one of its own a clinic uses what the practice has. */
+  isOfPractice?: boolean;
+  maxLength?: number;
   onChange: (value: Secret) => void;
 }) {
   const isCleared = value === "" && isKept;
@@ -300,10 +330,18 @@ function SecretField({
       <TextField
         label={label}
         {...(isPassword && { type: "password" as const })}
-        maxLength={isPassword ? 100 : 255}
+        maxLength={maxLength}
         value={value ?? ""}
         readOnly={readOnly}
-        hint={isCleared ? "Cleared when you save." : isKept ? "Saved, and never shown. Blank keeps it." : undefined}
+        hint={
+          isCleared
+            ? "Cleared when you save."
+            : isKept
+              ? "Saved, and never shown. Blank keeps it."
+              : isOfPractice && !value
+                ? "The practice's is used."
+                : undefined
+        }
         onChange={(typed) => onChange(typed || null)}
       />
       {isKept && !readOnly && !isCleared && (
@@ -332,8 +370,15 @@ function SignIn({
   isApi,
   isPractices,
   hasPassword,
+  isPasswordOfPractice,
   children,
-}: PartProps & { isApi: boolean; isPractices: boolean; hasPassword: boolean; children: ReactNode }) {
+}: PartProps & {
+  isApi: boolean;
+  isPractices: boolean;
+  hasPassword: boolean;
+  isPasswordOfPractice: boolean;
+  children: ReactNode;
+}) {
   const word = (name: "LoginID" | "ExportPath" | "ResponsePath" | "ClientProgram", label: string, hint?: string) => (
     <TextField
       label={label}
@@ -375,24 +420,36 @@ function SignIn({
           onChange={(bridge) => set(withBridge(draft, bridge))}
         />
       </Fields>
+      {draft.CommBridge === "BCBSGA" && (
+        <Bar kind="warning">
+          The BCBS Georgia dial-up connection was removed from Open PMS - Dental. Choose another Comm Bridge for this
+          clearinghouse.
+        </Bar>
+      )}
       {isApi ? (
-        <p className={setup.quiet}>The connection to the OpenPMS API needs no sign-in, no folders and no program.</p>
+        <p className={setup.quiet}>
+          Claims, reports and eligibility go through the OpenPMS API. It needs no sign-in, no folders and no program.
+        </p>
       ) : (
-        <Fields>
-          {word("LoginID", "Login ID")}
-          <SecretField
-            label="Password"
-            isPassword
-            value={own.Password}
-            isKept={hasPassword}
-            readOnly={readOnly}
-            onChange={(Password) => setOwn({ Password })}
-          />
-          {children}
-          {word("ExportPath", "Claim Export Path", "A folder as the computer that sends sees it")}
-          {word("ResponsePath", "Report Path")}
-          {word("ClientProgram", draft.CommBridge === "DentiCal" ? "SFTP Host Name" : "Launch Client Program")}
-        </Fields>
+        <>
+          <p className={setup.quiet}>Not all values are required by each clearinghouse / carrier.</p>
+          <Fields>
+            {word("LoginID", "Login ID")}
+            <SecretField
+              label="Password"
+              isPassword
+              value={own.Password}
+              isKept={hasPassword}
+              isOfPractice={isPasswordOfPractice}
+              readOnly={readOnly}
+              onChange={(Password) => setOwn({ Password })}
+            />
+            {children}
+            {word("ExportPath", "Claim Export Path", "A folder as the computer that sends sees it")}
+            {word("ResponsePath", "Report Path")}
+            {word("ClientProgram", draft.CommBridge === "DentiCal" ? "SFTP Host Name" : "Launch Client Program")}
+          </Fields>
+        </>
       )}
     </>
   );
@@ -479,6 +536,7 @@ function X12({
               label="Authorization Information (ISA02)"
               value={draft.ISA02}
               isKept={has.ISA02}
+              maxLength={10}
               readOnly={readOnly || !isPractices}
               onChange={(ISA02) => set({ ISA02 })}
             />
@@ -486,6 +544,7 @@ function X12({
               label="Security Information (ISA04)"
               value={draft.ISA04}
               isKept={has.ISA04}
+              maxLength={10}
               readOnly={readOnly || !isPractices}
               onChange={(ISA04) => set({ ISA04 })}
             />

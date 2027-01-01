@@ -62,9 +62,12 @@ export const reportsPage: Page = {
     {
       title: "Automatic Report Settings",
       rows: [
-        onOff("ClaimReportReceivedByService", "Receive Reports by Service"),
+        onOff("ClaimReportReceivedByService", "Receive Reports by Service", {
+          hint: "Turned off: Open PMS has to be started again on the computer that then receives them",
+        }),
         words("ClaimReportComputerName", "Computer To Receive Reports Automatically", {
           why: (see) => (isByService(see) ? "The service receives them." : undefined),
+          hint: "Open PMS has to be started again on that computer",
           fault: (value) =>
             ["localhost", "127.0.0.1"].includes(value.trim().toLowerCase())
               ? "Computer name to fetch new reports from cannot be localhost or 127.0.0.1 or any other loopback address."

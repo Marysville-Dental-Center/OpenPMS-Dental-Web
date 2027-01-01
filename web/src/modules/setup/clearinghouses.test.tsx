@@ -21,6 +21,7 @@ import {
   savingOf,
   withBridge,
 } from "./insurance/clearing";
+import { madeClinics } from "./made-up/clinics.mjs";
 import { openAt } from "./testing";
 
 giveSizes();
@@ -162,13 +163,45 @@ test("a clearinghouse: the password is never shown, and is replaced when one typ
   );
 });
 
+test("the clinic above the list: its folder, and the panel begins with it", async () => {
+  openAt("/setup/insurance/clearinghouses", {
+    lists: { Clinics: madeClinics, Prefs: [{ PrefName: "EasyNoClinics", ValueString: "0" }] },
+  });
+  await screen.findByRole("button", { name: "Example Clearing" });
+  const box = screen.getByLabelText<HTMLSelectElement>("Clinic");
+  const main = within(box).getByRole<HTMLOptionElement>("option", { name: "MAIN" });
+  fireEvent.change(box, { target: { value: main.value } });
+  await screen.findByText("C:\\Own\\");
+  fireEvent.click(screen.getByRole("button", { name: "Example Clearing" }));
+  const folder = await screen.findByLabelText<HTMLInputElement>(/^Claim Export Path/);
+  expect(folder.value).toBe("C:\\Own\\");
+  // The practice's sign-in holds for it.
+  expect(screen.getByLabelText<HTMLInputElement>("Login ID").value).toBe("sample-login");
+  await screen.findByText("The practice's is used.");
+  await expectNoAxeFaults();
+});
+
+test("who is limited to a clinic changes only what is that clinic's", async () => {
+  openAt("/setup/insurance/clearinghouses", {
+    lists: { Clinics: madeClinics, Prefs: [{ PrefName: "EasyNoClinics", ValueString: "0" }] },
+    clinics: { Enabled: true, IsRestricted: true, ClinicNums: [madeClinics[0]?.ClinicNum ?? 0] },
+  });
+  await screen.findByText("C:\\Own\\");
+  fireEvent.click(await screen.findByRole("button", { name: "Example Clearing" }));
+  expect((await screen.findByLabelText<HTMLInputElement>(/^Description/)).readOnly).toBe(true);
+  for (const box of screen.getAllByLabelText<HTMLSelectElement>("Clinic"))
+    expect([...box.options].map(({ text }) => text)).toEqual(["MAIN"]);
+  expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+});
+
 test("the practice's folder is changed, and then a clinic: the old folder isn't sent as the clinic's own", async () => {
   const { last } = openAt("/setup/insurance/clearinghouses", {
     lists: { Prefs: [{ PrefName: "EasyNoClinics", ValueString: "0" }] },
   });
   fireEvent.click(await screen.findByRole("button", { name: "Example Clearing" }));
-  const folder = await screen.findByLabelText<HTMLInputElement>(/^Claim Export Path/);
-  const box = within(folder.closest("form") ?? document.body).getByLabelText<HTMLSelectElement>("Clinic");
+  await screen.findByLabelText(/^Claim Export Path/);
+  // The first is the list's, the other one the panel's.
+  const box = screen.getAllByLabelText<HTMLSelectElement>("Clinic")[1] as HTMLSelectElement;
   const choose = (value: string) => fireEvent.change(box, { target: { value } });
   const north = within(box).getByRole<HTMLOptionElement>("option", { name: "North" }).value;
   choose(north);

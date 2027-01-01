@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Clearinghouses (FormClearinghouses.cs): which there are, which one is the usual one, who sends the claims, and when reports are fetched.
+import { useState } from "react";
 import { ask as askApi } from "../../../api/client";
+import { useClinics } from "../../../app/clinics";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
 import { type ListRows, prefOf, useLists } from "../../../app/lists";
@@ -11,7 +13,7 @@ import { useSave } from "../../../app/saving";
 import { Bar } from "../../../ui/Bar";
 import { Card } from "../../../ui/Card";
 import { useAsk } from "../../../ui/Dialog";
-import { SwitchField } from "../../../ui/Field";
+import { ChoiceField, SwitchField } from "../../../ui/Field";
 import { Mark } from "../../../ui/Mark";
 import { faultText, useListsAgain, useSaid, versionShown } from "../asking";
 import { EditList } from "../EditList";
@@ -32,9 +34,15 @@ const kinds = [
 ] as const;
 
 export function Clearinghouses() {
-  const { lists, error, refetch } = useLists("Clearinghouses", "Prefs", "Clinics");
+  const { lists, error, refetch } = useLists("Clearinghouses", "Prefs", "Clinics", "Programs");
   const owner = useApi("getClaimsOwner", {}, { old: { types: ["claim.owner.updated"] } });
   const settings = usePreferences("Setup");
+  const chosen = useClinics(lists);
+  const clinics = chosen?.isOn ? chosen.shown : [];
+  // Who is limited to some clinics sees what holds for one of them, and changes nothing of the practice's.
+  const isLimited = Boolean(chosen?.isOn && chosen.isRestricted);
+  const [picked, setClinic] = useState(0);
+  const clinic = picked || (isLimited ? (clinics[0]?.ClinicNum ?? 0) : 0);
   const { missing, may } = useRights();
   const { open, close } = useSidePanel();
   const erase = useSave("deleteClearinghouse");
@@ -54,13 +62,24 @@ export function Clearinghouses() {
   const dental = usual("ClearinghouseDefaultDent");
   const forMedical = usual("ClearinghouseDefaultMed");
 
+  /** As it is for the clinic that is chosen: a folder of its own is the only thing in the list that a clinic can have. */
+  const pathOf = (row: Clearinghouse) =>
+    (clinic &&
+      lists?.Clearinghouses.find(
+        (one) => one.ClinicNum === clinic && one.HqClearinghouseNum === row.ClearinghouseNum && one.ExportPath,
+      )?.ExportPath) ||
+    row.ExportPath;
+
   const edit = (row?: Clearinghouse) =>
     void open(
       <ClearinghousePanel
-        key={row?.ClearinghouseNum ?? 0}
+        key={`${row?.ClearinghouseNum ?? 0} ${clinic}`}
         number={row?.ClearinghouseNum ?? null}
-        clinics={prefOf(prefs, "EasyNoClinics") === "0" ? (lists?.Clinics ?? []) : []}
+        clinics={clinics}
+        clinic={row ? clinic : 0}
+        isLimited={Boolean(row) && isLimited}
         prefs={prefs}
+        programs={lists?.Programs ?? []}
         readOnly={!may("Setup")}
         remove={row && (() => remove(row))}
         onClose={close}
@@ -105,7 +124,7 @@ export function Clearinghouses() {
       <ListPage
         title="Clearinghouses"
         where="Setup > Family / Insurance"
-        isReady={lists !== undefined && !owner.isLoading}
+        isReady={chosen !== undefined && !owner.isLoading}
         error={error}
         onRetry={refetch}
         allowed={allowed}
@@ -118,6 +137,22 @@ export function Clearinghouses() {
         )}
         {forMedical && forMedical.Eformat !== medical && (
           <Bar kind="warning">The default medical clearinghouse should be set to a med/inst e-claim format.</Bar>
+        )}
+        <p className={setup.quiet}>
+          Every e-claim will be sent to one of the following clearinghouses or carriers. You can set a default
+          clearinghouse where most of your e-claims should be sent. For the other clearinghouses, you must add any payor
+          ID's that you want to go there. Clearinghouses get saved as they are changed.
+        </p>
+        {clinics.length > 0 && (
+          <ChoiceField
+            label="Clinic"
+            value={clinic}
+            choices={[
+              ...(isLimited ? [] : [{ value: 0, text: "Unassigned/Default" }]),
+              ...clinics.map(({ ClinicNum, Abbr }) => ({ value: ClinicNum, text: Abbr })),
+            ]}
+            onChange={setClinic}
+          />
         )}
         <EditList
           label="Clearinghouses"
@@ -140,7 +175,7 @@ export function Clearinghouses() {
                     </Mark>
                   )),
             },
-            { id: "path", head: "Export Path", kind: "show", isExtra: "wide", show: (row) => row.ExportPath },
+            { id: "path", head: "Export Path", kind: "show", isExtra: "wide", show: pathOf },
             { id: "format", head: "Format", kind: "show", isExtra: true, show: (row) => row.Eformat },
             { id: "payors", head: "Payors", kind: "show", isExtra: "wide", show: (row) => row.Payors },
           ]}
@@ -154,7 +189,7 @@ export function Clearinghouses() {
             {
               text: "Delete",
               isDanger: true,
-              ...allowed,
+              ...(isLimited ? { why: "It would be deleted for all clinics." } : allowed),
               onSelect: () => void remove(row).then((fault) => fault && tell({ kind: "danger", text: fault })),
             },
           ]}
@@ -162,6 +197,11 @@ export function Clearinghouses() {
       </ListPage>
       {owner.data && (
         <Owner isLegacy={!isOfApi} isSendingOnly={owner.data.data.SendingOnly ?? false} etag={owner.data.etag} />
+      )}
+      {!isOfApi && practice.some(({ CommBridge }) => CommBridge === "OpenPmsApi") && (
+        <p className={setup.quiet}>
+          The OpenPMS API imports its own reports; these settings are for the other clearinghouses.
+        </p>
       )}
       {settings.lists && (
         <Groups

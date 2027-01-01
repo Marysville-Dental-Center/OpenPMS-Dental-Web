@@ -21,7 +21,9 @@ Delete: not while a plan uses it, or a provider has it as the default.
 | Who sends the claims | While the API does, only its connection is in the list, and when the program fetches reports doesn't count. The server refuses a change while claims are on their way | `setClaimsOwner` |
 | X12 fields | Checked as the window does, and only for the formats x837 | `FormClearinghouseEdit.ValidateFields` |
 | A clinic | Sign-in, folders, sender and services of its own. What is the same as the practice's follows it, also when that is changed in the same edit | `Clearinghouses.OverrideFields`, `saveClearinghouse` |
+| Clinic above the list | The list shows that clinic's export folder, and the panel begins with that clinic. Who is limited to some clinics has only these, and changes nothing of the practice's | `FormClearinghouses.FillGrid` |
 | Password, Location ID, ISA02, ISA04 | Never shown. Blank keeps what is stored; Clear takes it away with the save | `getClearinghouseEdit` |
+| A new sign-in for ClaimConnect | With PayConnect turned on, or statements through DentalXChange, it says that these are usually changed too | `FormClearinghouseEdit.SaveToCache` |
 | OpenPMS API as Comm Bridge | Sets the receiver, a 5010 format and production, and needs no sign-in | `OpenPmsApiClearinghouse.ApplySetup` |
 
 ## Clearinghouse Payers
@@ -82,5 +84,6 @@ Delete: not while a plan uses it, or a provider has it as the default.
 | The forms that come with the program, and copying them | They are files of the Windows app |
 | Anonymous fee sharing | Left out of the web app by decision. What is stored stays |
 | This Computer, and making a folder that isn't there | The page doesn't know the computer's name and sees no folders |
+| The sender's telephone number put in order while one types, for the formats that aren't x837 | It is saved as it is typed |
 | The partner identity that is stored | The server doesn't tell it. A new one can be typed |
 | Moving a channel with the mouse | A button moves it one place earlier |
