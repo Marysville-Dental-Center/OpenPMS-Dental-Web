@@ -19,7 +19,6 @@ Read from the Windows app: the grid Insurance Plans and its buttons in `ControlF
 - [As a panel elsewhere](#as-a-panel-elsewhere)
 - [Operations](#operations)
 - [Where it does something else](#where-it-does-something-else)
-- [What comes later](#what-comes-later)
 
 ## The page
 
@@ -124,7 +123,4 @@ A patient has either insurance or a discount plan, never both. The button that c
 | Insurance history is opened by a double click on a row of the grid | A button that says so |
 | Dropping a discount plan asks twice | One question with three answers |
 
-## What comes later
-
-Request benefits with `eligibility`. Until then it stands in its place and says "Not here yet: use the
-Windows app."
+Request benefits leads to [Eligibility](eligibility.md). Nothing is asked before the button there.

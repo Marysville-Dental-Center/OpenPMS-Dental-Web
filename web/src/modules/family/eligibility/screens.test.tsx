@@ -1,0 +1,418 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The page Eligibility as a person meets it: asking, reading the answer, taking lines over, the note and deleting. No payer is asked here.
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { setSession } from "../../../api/client";
+import { Frame } from "../../../app/Frame";
+import { expectNoAxeFaults, giveSizes } from "../../../ui/testing";
+import "../pages/eligibility";
+import { familyOf, person, rowsOf } from "../testing";
+
+giveSizes();
+vi.setConfig({ testTimeout: 20_000 });
+
+const first =
+  "General Diagnostic DiagnosticXRay RoutinePreventive Restorative Endodontics Periodontics OralSurgery Crowns";
+const categories = `${first} Orthodontics Prosthodontics MaxillofacialProsth Accident Adjunctive`.split(" ");
+const listRows = (clearinghouse: string) =>
+  rowsOf({
+    prefs: { EasyNoClinics: "1", InsurancePlansShared: "1", ClearinghouseDefaultEligibility: clearinghouse },
+    CovCats: categories.map((EbenefitCat, at) => ({
+      CovCatNum: at + 1,
+      CovOrder: at,
+      Description: EbenefitCat,
+      EbenefitCat: EbenefitCat as "General",
+      IsHidden: false,
+    })),
+    CodeGroups: [{ CodeGroupNum: 4, CodeGroupFixed: "Prophy", ProcCodes: "EX002", GroupName: "Cleaning" }],
+    ProcedureCodes: [{ CodeNum: 31, ProcCode: "EX001", AbbrDesc: "Exam" }],
+  });
+const names = (PatNum: number, FName: string) => ({ PatNum, LName: "Sample", FName, MiddleI: "", Preferred: "" });
+
+const start = `ISA*00*${" ".repeat(10)}*00*${" ".repeat(10)}*ZZ*${"EX".padEnd(15)}*ZZ*${"EX".padEnd(15)}*261201*0900*^*00501*000000001*0*T*:~`;
+const subscriber = "ST*271*0001~HL*1**20*1~HL*2*1*21*1~HL*3*2*22*0~NM1*IL*1*SAMPLE*ANNA****MI*EX-777~";
+const answerText = (body: string) => `${start}${subscriber}${body}SE*9*0001~`;
+const usual = answerText(
+  "EB*1*IND*30~EB*A*IND*25*****0.5~EB*A*IND*36*****0.5~EB*C*IND*30***23*75~EB*C*IND*30***29*10~EB*ZZ*IND*30~" +
+    "EB*F*IND*41~DTP*304*D8*20260302~MSG*PROPHYLAXIS~",
+);
+
+type Say = (status: number, body?: unknown, etag?: string) => Response;
+type Made = Record<string, unknown>;
+let granted: string[];
+let clearinghouse: string;
+let plan: Made;
+let planTag: string;
+let message: string;
+let etrans: Made;
+let items: Made[];
+let history: Made[];
+let others: Record<string, (say: Say, body?: Made) => Response | Promise<Response>>;
+let asked: { name: string; body?: Made; headers: Headers }[];
+
+const session = {
+  SessionId: "s1",
+  CsrfToken: "secret",
+  User: { UserNum: 1, UserName: "Front Desk" },
+  EndsAt: "2027-03-10T22:00:00Z",
+  IdleMinutes: 20,
+  Workstation: { Name: "FRONT-1", IsShared: false, HasHelper: false },
+  Version: "0",
+};
+const coverage = {
+  PatPlan: { PatPlanNum: 9, PatNum: 912, Ordinal: 1, Relationship: "Self", IsPending: false, PatID: "" },
+  InsSub: {
+    InsSubNum: 3,
+    PlanNum: 5,
+    Subscriber: 912,
+    SubscriberID: "EX-777",
+    SubscNote: "Card copied",
+    DateTerm: null,
+  },
+  InsPlan: { PlanNum: 5, GroupName: "Sample PPO", GroupNum: "1001", CarrierNum: 2 },
+  Carrier: { CarrierNum: 2, CarrierName: "Test Insurance", ElectID: "EX001", IsCoinsuranceInverted: false },
+};
+
+async function serve(address: string, { method = "GET", body, headers: sent }: RequestInit & { body?: string }) {
+  const url = new URL(address, "http://x");
+  const name = `${method} ${url.pathname.replace("/api/v1", "")}`;
+  const given = body ? JSON.parse(body) : undefined;
+  asked.push({ name, headers: new Headers(sent), ...(given && { body: given }) });
+  const say: Say = (status, answer, etag = '"1"') =>
+    new Response(answer === undefined ? null : JSON.stringify(answer), {
+      status,
+      headers: { "Content-Type": "application/json", ETag: etag },
+    });
+  const wanted = new Headers(sent).get("Openpms-Screen")?.split("?")[0];
+  if (wanted && wanted !== "getFamilyModule")
+    return say(400, { title: "This save doesn't answer with that screen", status: 400, code: "bad_request" });
+  const other = others[name];
+  if (other) return other(say, given);
+  if (name === "GET /app/session") return say(200, session);
+  if (name === "GET /capabilities") return say(200, { TimeZone: "America/Los_Angeles" });
+  if (name === "GET /auth/me") return say(200, { Permissions: granted.map((PermType) => ({ PermType })) });
+  const rows = listRows(clearinghouse);
+  if (name === "GET /referencedata")
+    return say(200, {
+      Items: (url.searchParams.get("Lists") ?? "")
+        .split(",")
+        .map((Name) => ({ Name, Version: "1", Rows: rows[Name as keyof typeof rows] ?? [] })),
+      ServerDateTime: new Date().toISOString(),
+    });
+  if (name === "GET /familymodules/912")
+    return say(
+      200,
+      familyOf({ Insurance: [{ PatNum: 912, Items: [coverage] }] } as never, [person(912, "Anna"), person(913, "Ben")]),
+    );
+  if (name === "GET /insplans/5/Edit") return say(200, plan, planTag);
+  if (name === "GET /insplans/5/BenefitRequests") return say(200, { Items: items, Covers: [912] });
+  if (name === "GET /etranss/70/Edit")
+    return say(200, {
+      Etrans: etrans,
+      Ack: message ? { EtransNum: 71, Etype: "BenefitResponse271", MessageText: message, ETag: '"ack"' } : null,
+      BenefitAnswer: {
+        SubscriberDates: [{ Qualifier: "347", DateFrom: "2099-12-31", DateTo: null }],
+        IsGroupNumMatch: true,
+      },
+      Covers: [912],
+    });
+  if (name === "GET /procedurelogs/InsuranceHistory/Edit")
+    return say(200, { PatNum: 912, InsSubNum: 3, PlanNum: 5, Subscriber: null, Rows: history, Covers: [912] });
+  if (name === "POST /patients/Search") return say(200, { Items: [], HasMore: false });
+  if (name === "POST /insplans/Save")
+    return say(200, { Edit: plan, Written: "Update", PatNumsRecomputed: [912], SetBillingType: null, Warnings: [] });
+  if (name === "POST /procedurelogs/InsuranceHistory/Save") return say(200, { Warnings: [] });
+  return say(204);
+}
+
+class Stream extends EventTarget {
+  close() {}
+}
+
+const yearly = { CoverageLevel: "Individual", TimePeriod: "CalendarYear" };
+const benefits = [
+  { BenefitNum: 1, BenefitType: "CoInsurance", CoverageLevel: "None", CovCatNum: 5, Percent: 80 },
+  { BenefitNum: 2, BenefitType: "Limitations", MonetaryAmt: 1000, ...yearly },
+  { BenefitNum: 3, BenefitType: "Deductible", MonetaryAmt: 75, ...yearly },
+];
+const request = { EtransNum: 70, Etype: "BenefitInquiry270", Note: "", PatNum: null, PatientName: null };
+beforeEach(() => {
+  asked = [];
+  others = {};
+  clearinghouse = "23";
+  message = usual;
+  planTag = '"plan 1"';
+  plan = {
+    Plan: coverage.InsPlan,
+    Carrier: coverage.Carrier,
+    Benefits: benefits,
+    SubstitutionLinks: [],
+    InsSub: coverage.InsSub,
+    PatPlan: coverage.PatPlan,
+    OtherSubscriptionCount: 2,
+    OtherSubscribers: { Count: 2, Items: [], HasMore: false },
+    Subscriber: names(912, "Anna"),
+    SubscriberFamily: [names(912, "Anna")],
+    Patient: names(912, "Anna"),
+    Adjustments: [],
+    DateLastBenefitRequest: null,
+    Covers: [912],
+  };
+  etrans = {
+    EtransNum: 70,
+    Etype: "BenefitInquiry270",
+    PatNum: null,
+    PlanNum: 5,
+    InsSubNum: 3,
+    Note: "Normal 271 response.",
+    DateTimeTrans: "2026-12-01T09:00:00",
+    ETag: '"request 1"',
+    MessageText: "",
+  };
+  items = [request];
+  history = [
+    {
+      CodeGroupNum: 4,
+      Quadrant: "",
+      Description: "Cleaning",
+      HistProcCode: "EX002",
+      HasValidHistProcCode: true,
+      Dates: [{ ProcNum: 61, ProcDate: "2025-03-02", ProcStatus: "EO" }],
+    },
+  ];
+  granted = ["FamilyModule", "InsPlanEdit", "PatientDOBView", "PatientSSNView"];
+  vi.stubGlobal("fetch", serve);
+  vi.stubGlobal("EventSource", Stream);
+  setSession(null);
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const sent = (name: string) => asked.filter((one) => one.name === name);
+const open = (address = "/patients/912/eligibility") => {
+  window.history.replaceState(null, "", address);
+  render(<Frame />);
+};
+const button = (name: RegExp | string) => screen.findByRole("button", { name });
+const press = async (name: RegExp | string) => fireEvent.click(await button(name));
+const box = (name: RegExp) => screen.findByRole("checkbox", { name }) as Promise<HTMLInputElement>;
+const tick = async (name: RegExp) => fireEvent.click(await box(name));
+const line = async (name: RegExp) => (await box(name)).closest("tr") as HTMLTableRowElement;
+const planSaves = () => sent("POST /insplans/Save");
+const visitSaves = () => sent("POST /procedurelogs/InsuranceHistory/Save");
+
+test("the answer stands beside the plan with nothing ticked, and no payer was asked", async () => {
+  open();
+  const fillings = await line(/Restorative/);
+  expect(fillings.textContent).toMatch(/80%.*50%/);
+  const boxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
+  expect(boxes.some((one) => one.checked)).toBe(false);
+  // The deductible is the plan's already: it has no box.
+  expect(screen.getByText("As in the plan")).toBeTruthy();
+  expect(screen.queryByRole("checkbox", { name: /Deductible/ })).toBeNull();
+  expect(screen.getByRole("table", { name: "Left and used" }).textContent).toContain("Remaining");
+  expect(screen.getByRole("table", { name: "Not read" }).textContent).toContain("EB*ZZ*IND*30");
+  expect((await button("Save")).getAttribute("aria-disabled")).toBe("true");
+  expect(sent("POST /etranss/Eligibility")).toHaveLength(0);
+  // Who it is stands on the page and never in its address or title.
+  expect(document.title + window.location.href).not.toMatch(/Anna|Sample|EX-777/);
+  await expectNoAxeFaults(document.body);
+});
+
+test("a ticked line takes the place of the plan's one, in the version that was shown", async () => {
+  open();
+  await tick(/Restorative/);
+  await tick(/Crowns/);
+  await press("Save");
+  await waitFor(() => expect(planSaves()).toHaveLength(1));
+  const [save] = planSaves();
+  expect(save?.headers.get("If-Match")).toBe('"plan 1"');
+  expect(save?.body).toMatchObject({ PlanNum: 5, PatPlanNum: 9, ForAll: true });
+  expect(save?.body).not.toHaveProperty("InsSub");
+  const stored = save?.body?.Benefits as Made[];
+  expect(stored).toHaveLength(4);
+  expect(stored[0]).toMatchObject({ BenefitNum: 1, CovCatNum: 5, Percent: 50 });
+  expect(stored.slice(1, 3)).toEqual(benefits.slice(1));
+  expect(stored[3]).toMatchObject({ BenefitType: "CoInsurance", CovCatNum: 9, Percent: 50 });
+  expect(stored[3]).not.toHaveProperty("BenefitNum");
+  expect(visitSaves()).toHaveLength(0);
+  await waitFor(async () => expect((await box(/Restorative/)).checked).toBe(false));
+});
+
+test("a plan for this subscriber alone can be asked for, and the plan's end goes with it", async () => {
+  open();
+  await tick(/Plan End/);
+  fireEvent.click(await screen.findByRole("radio", { name: "Create new Plan if needed" }));
+  await press("Save");
+  await waitFor(() => expect(planSaves()).toHaveLength(1));
+  expect(planSaves()[0]?.body).toMatchObject({ ForAll: false, InsSub: { DateTerm: "2099-12-31" } });
+  expect(planSaves()[0]?.body).not.toHaveProperty("Benefits");
+});
+
+test("somebody else has changed the plan: nothing is written over, and the next save goes on from theirs", async () => {
+  open();
+  await tick(/Restorative/);
+  others["POST /insplans/Save"] = (say) => {
+    plan = { ...plan, Benefits: [{ ...benefits[0], Percent: 70 }, ...benefits.slice(1)] };
+    planTag = '"plan 2"';
+    delete others["POST /insplans/Save"];
+    return say(412, { title: "Changed", status: 412, code: "precondition_failed" });
+  };
+  await press("Save");
+  expect(await screen.findByText(/Somebody else has changed the plan/)).toBeTruthy();
+  await waitFor(async () => expect((await line(/Restorative/)).textContent).toMatch(/70%.*50%/));
+  await press("Save");
+  await waitFor(() => expect(planSaves()).toHaveLength(2));
+  expect(planSaves()[1]?.headers.get("If-Match")).toBe('"plan 2"');
+  expect(planSaves()[1]?.body?.Benefits).toMatchObject([{ BenefitNum: 1, Percent: 50 }, {}, {}]);
+});
+
+test("the plan is saved and the history isn't: it says so, and only the history goes again", async () => {
+  open();
+  await tick(/Restorative/);
+  await tick(/Last visit, Cleaning/);
+  others["POST /procedurelogs/InsuranceHistory/Save"] = (say) => {
+    delete others["POST /procedurelogs/InsuranceHistory/Save"];
+    return say(422, { title: "Not now", status: 422, code: "validation_failed" });
+  };
+  await press("Save");
+  expect(await screen.findByText(/The plan and the subscriber are saved/)).toBeTruthy();
+  expect((await box(/Last visit/)).checked).toBe(true);
+  await press("Save");
+  await waitFor(() => expect(visitSaves()).toHaveLength(2));
+  expect(planSaves()).toHaveLength(1);
+  expect(visitSaves()[1]?.body).toMatchObject({
+    PatNum: 912,
+    InsSubNum: 3,
+    EtransNum: 71,
+    Items: [{ CodeGroupNum: 4, Quadrant: "", ProcNum: 61, ProcDate: "2026-03-02" }],
+  });
+  await waitFor(() => expect(screen.queryByText(/The plan and the subscriber are saved/)).toBeNull());
+});
+
+test("the history has changed since the first tick: it isn't saved over", async () => {
+  open();
+  await tick(/Last visit, Cleaning/);
+  history = [{ ...history[0], Dates: [{ ProcNum: 61, ProcDate: "2025-06-01", ProcStatus: "EO" }] }];
+  await press("Save");
+  expect(await screen.findByText(/Somebody else has changed the insurance history/)).toBeTruthy();
+  expect(visitSaves()).toHaveLength(0);
+  await press("Save");
+  await waitFor(() => expect(visitSaves()).toHaveLength(1));
+});
+
+test("whose percentage it is can be turned around, and that takes the ticks of the benefits away", async () => {
+  message = answerText("EB*A*IND*25*****0.3~");
+  open();
+  expect((await line(/Restorative/)).textContent).toMatch(/80%.*70%/);
+  await tick(/Restorative/);
+  fireEvent.click(screen.getByRole("radio", { name: "the insurance's" }));
+  await waitFor(async () => expect((await line(/Restorative/)).textContent).toMatch(/80%.*30%/));
+  expect((await box(/Restorative/)).checked).toBe(false);
+});
+
+test("of two lines for the same thing only one can be ticked, and Select all leaves them alone", async () => {
+  message = answerText("EB*A*IND*25*****0.3~EB*A*IND*25*****0.4~EB*A*IND*36*****0.5~");
+  open();
+  await press("Select all");
+  expect((await box(/Crowns/)).checked).toBe(true);
+  const [one, two] = (await screen.findAllByRole("checkbox", { name: /Restorative/ })) as HTMLInputElement[];
+  expect([one?.checked, two?.checked]).toEqual([false, false]);
+  fireEvent.click(one as HTMLElement);
+  fireEvent.click(two as HTMLElement);
+  expect([one?.checked, two?.checked]).toEqual([false, true]);
+});
+
+test("an answer about somebody else of the family gives this page the family's lines only", async () => {
+  etrans = { ...etrans, PatNum: 913 };
+  items = [{ ...request, PatNum: 913, PatientName: names(913, "Ben") }];
+  message = answerText("HL*4*3*23*0~NM1*03*1*SAMPLE*BEN~EB*C*IND*30***23*25~EB*C*FAM*30***23*150~");
+  open();
+  expect(await box(/Deductible, Family/)).toBeTruthy();
+  expect(screen.queryByRole("checkbox", { name: /Deductible, Individual/ })).toBeNull();
+  expect(screen.getByText("It is for Ben Sample alone.")).toBeTruthy();
+  const theirs = screen.getByRole("link", { name: "Eligibility of Ben Sample" });
+  expect(theirs.getAttribute("href")).toBe("/patients/913/eligibility");
+  expect(sent("GET /procedurelogs/InsuranceHistory/Edit")).toHaveLength(0);
+});
+
+test("the payer refuses, or has not answered yet", async () => {
+  message = answerText("AAA*N**75*C~");
+  open();
+  expect(await screen.findByText(/Subscriber\/Insured Not Found. Please Correct and Resubmit/)).toBeTruthy();
+  cleanup();
+  message = "";
+  open();
+  expect(await screen.findByText(/has not answered yet/)).toBeTruthy();
+});
+
+test("the request names only the record, and what the server says against it stays on the page", async () => {
+  items = [];
+  others["POST /etranss/Eligibility"] = (say) =>
+    say(422, { title: "Please fix the following errors first:", detail: "Birthdate", status: 422, code: "invalid" });
+  open();
+  expect(await screen.findByText("No payer was asked yet about this insurance.")).toBeTruthy();
+  await press("Request benefits");
+  expect(await screen.findByText(/Please fix the following errors first/)).toBeTruthy();
+  others["POST /etranss/Eligibility"] = (say) => {
+    items = [request];
+    return say(200, { EtransNum: 70, AckEtransNum: 71, Pending: false });
+  };
+  await press("Request benefits");
+  expect(await line(/Restorative/)).toBeTruthy();
+  expect(sent("POST /etranss/Eligibility")).toHaveLength(2);
+  expect(sent("POST /etranss/Eligibility")[0]?.body).toEqual({ PatNum: 912, PlanNum: 5, InsSubNum: 3 });
+});
+
+test("without a clearinghouse nobody can be asked, and the page says what has to be set up", async () => {
+  clearinghouse = "0";
+  open();
+  expect((await button("Request benefits")).getAttribute("aria-disabled")).toBe("true");
+  const way = screen.getByRole("link", { name: "Clearinghouses" });
+  expect(way.getAttribute("href")).toBe("/setup/insurance/clearinghouses");
+});
+
+test("a request is deleted in the version that the question was about", async () => {
+  others["POST /etranss/70/DeleteEligibility"] = (say) => say(412, { title: "Changed", status: 412, code: "x" });
+  open();
+  await press("Delete");
+  const dialog = await screen.findByRole("dialog");
+  etrans = { ...etrans, ETag: '"request 2"', Note: "Called them" };
+  fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+  expect(await screen.findByText(/Nothing was deleted/)).toBeTruthy();
+  const gone = () => sent("POST /etranss/70/DeleteEligibility");
+  expect(gone()[0]?.headers.get("If-Match")).toBe('"request 1"');
+  others["POST /etranss/70/DeleteEligibility"] = (say) => {
+    items = [];
+    return say(204);
+  };
+  await press("Delete");
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
+  expect(await screen.findByText("No payer was asked yet about this insurance.")).toBeTruthy();
+  expect(gone()[1]?.headers.get("If-Match")).toBe('"request 2"');
+});
+
+test("the note is saved in the version in which one began to type", async () => {
+  others["POST /etranss/70/Note"] = (say, body) => {
+    etrans = { ...etrans, ...body, ETag: '"request 2"' };
+    return say(200, etrans);
+  };
+  open();
+  fireEvent.change(await screen.findByLabelText("Note"), { target: { value: "Called them" } });
+  await press("Save note");
+  await waitFor(() => expect(sent("POST /etranss/70/Note")).toHaveLength(1));
+  const [save] = sent("POST /etranss/70/Note");
+  expect(save?.body).toEqual({ Note: "Called them" });
+  expect(save?.headers.get("If-Match")).toBe('"request 1"');
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Save note" })).toBeNull());
+});
+
+test("who may not change plans can read everything and take nothing over", async () => {
+  granted = ["FamilyModule"];
+  open();
+  expect((await box(/Restorative/)).disabled).toBe(true);
+  for (const name of ["Save", "Select all", "Delete"])
+    expect((await button(name)).getAttribute("aria-disabled")).toBe("true");
+});

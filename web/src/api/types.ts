@@ -876,6 +876,8 @@ export interface Schemas {
   InsPendingUpdate: { PatNum?: number | null; PatNumSubscriber?: number | null; Ordinal?: number; Relationship?: Schemas["Relat"]; GroupNum?: string; GroupName?: string; Employer?: string; SubscriberID?: string; Phone?: string; CarrierName?: string };
   InsPlan: { PlanNum?: number; GroupName?: string; GroupNum?: string; PlanNote?: string; FeeSched?: number | null; PlanType?: string; ClaimFormNum?: number | null; UseAltCode?: boolean; ClaimsUseUCR?: boolean; CopayFeeSched?: number | null; EmployerNum?: number | null; CarrierNum?: number | null; AllowedFeeSched?: number | null; TrojanID?: string; DivisionNo?: string; IsMedical?: boolean; FilingCode?: number | null; DentaideCardSequence?: number; ShowBaseUnits?: boolean; CodeSubstNone?: boolean; IsHidden?: boolean; MonthRenew?: number; FilingCodeSubtype?: number | null; CanadianPlanFlag?: string; CanadianDiagnosticCode?: string; CanadianInstitutionCode?: string; RxBIN?: string; CobRule?: Schemas["EnumCobRule"]; SopCode?: string; SecUserNumEntry?: number | null; SecDateEntry?: string | null; SecDateTEdit?: string | null; HideFromVerifyList?: boolean; OrthoType?: Schemas["OrthoClaimType"]; OrthoAutoProcFreq?: Schemas["OrthoAutoProcFrequency"]; OrthoAutoProcCodeNumOverride?: number; OrthoAutoFeeBilled?: number; OrthoAutoClaimDaysWait?: number; BillingType?: number | null; HasPpoSubstWriteoffs?: boolean; ExclusionFeeRule?: Schemas["ExclusionRule"]; ManualFeeSchedNum?: number | null; IsBlueBookEnabled?: boolean; InsPlansZeroWriteOffsOnAnnualMaxOverride?: Schemas["YN"]; InsPlansZeroWriteOffsOnFreqOrAgingOverride?: Schemas["YN"]; PerVisitPatAmount?: number; PerVisitInsAmount?: number };
   InsPlanBenefitNotes: { InsSubNum: number | null; BenefitNotes: string };
+  InsPlanBenefitRequest: { EtransNum: number; Etype: "BenefitInquiry270" | "Eligibility_CA"; DateTimeTrans: string | null; Note: string; PatNum: number | null; PatientName: Schemas["PatientNames"] | null };
+  InsPlanBenefitRequests: { Items: Array<Schemas["InsPlanBenefitRequest"]>; Covers: Schemas["Covers"] };
   InsPlanChange: { InsEditLogNum: number | null; DateTStamp: string | null; UserNum: number | null; LogType: Schemas["InsEditLogType"]; FKey: number; ParentKey: number; Description: string; FieldName: string; OldValue: string; NewValue: string; OldName?: string; NewName?: string };
   InsPlanChanges: { Items: Array<Schemas["InsPlanChange"]>; Count: number; Next: Schemas["NextLink"]; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
   InsPlanCount: { Count: number };
@@ -2315,6 +2317,7 @@ export interface Operations {
   deleteEhrNotPerformed: { Path: { EhrNotPerformedNum: number }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   deleteEhrProvKey: { Path: { EhrProvKeyNum: number }; Answer: undefined };
   deleteEhrTrigger: { Path: { EhrTriggerNum: number }; Answer: undefined };
+  deleteEligibilityRequest: { Path: { EtransNum: number }; Answer: undefined };
   deleteEmailAddress: { Path: { EmailAddressNum: number }; Answer: undefined };
   deleteEmailAttach: { Path: { EmailAttachNum: number }; Answer: undefined };
   deleteEmailAutograph: { Path: { EmailAutographNum: number }; Answer: undefined };
@@ -2890,6 +2893,7 @@ export interface Operations {
   listIcd10s: { Query?: { Offset?: number; Limit?: number; Icd10Code?: string; Search?: string; Icd10Codes?: Array<string> }; Answer: Schemas["Icd10List"] };
   listImageAdjustPresets: { Query?: { Offset?: number; Limit?: number; IsHidden?: boolean }; Answer: Schemas["ImageAdjustPresetList"] };
   listInsBlueBookRules: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["InsBlueBookRuleList"] };
+  listInsPlanBenefitRequests: { Path: { PlanNum: number }; Query: { InsSubNum: number }; Answer: Schemas["InsPlanBenefitRequests"] };
   listInsPlanChanges: { Path: { PlanNum: number }; Query?: { DateFrom?: string; DateTo?: string; Offset?: number; Limit?: number }; Answer: Schemas["InsPlanChanges"] };
   listInsPlanSubscribers: { Path: { PlanNum: number }; Query?: { ExceptInsSubNum?: number; Offset?: number; Limit?: number }; Answer: Schemas["InsPlanSubscriberPage"] };
   listInsPlans: { Query?: { Offset?: number; Limit?: number; CarrierNum?: number; EmployerNum?: number; GroupNum?: string; PlanType?: string; IsHidden?: boolean; FeeSched?: number; SecDateTEdit?: string; PlanNums?: Array<number>; CopayFeeSched?: number; TrojanID?: string }; Answer: Schemas["InsPlanList"] };
@@ -3127,6 +3131,7 @@ export interface Operations {
   replaceSupplyProcCodes: { Body: { CodeNum: number; Items: Array<{ SupplyNum: number; Quantity: number }> }; Answer: Schemas["SupplyProcCodesSaved"] };
   replaceTreatPlanNotes: { Body: { NoteOld: string; NoteNew?: string; CountOnly?: boolean }; Answer: { Count: number } };
   reprocessCareCreditBatches: { Body: Schemas["SystemCareCreditResponseNums"]; Answer: Schemas["SystemCareCreditResponseChanges"] };
+  requestEligibility: { Body: { PatNum: number; PlanNum: number; InsSubNum: number; ClinicNum?: number | null; GroupNum?: string | null; SubscriberID?: string | null; CarrierNum?: number | null }; Answer: { EtransNum: number; AckEtransNum?: number | null; AckEtype?: string | null; Note?: string; Error?: string | null; Pending: boolean; X12?: string | null } };
   requestPdmpReport: { Body: { PatNum: number; ProgName: "PDMP" | "Bamboo"; ClinicNum: number }; Answer: Schemas["PdmpReport"] };
   resendClaim: { Path: { ClaimNum: number }; Body: { AsReplacement?: boolean; Answers?: Schemas["ClaimAnswers"] }; Answer: Schemas["Claim"] };
   resetAccountsReceivableMonths: { Answer: undefined };
@@ -3800,6 +3805,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   deleteEhrNotPerformed: ["DELETE", "/ehrnotperformeds/{EhrNotPerformedNum}"],
   deleteEhrProvKey: ["DELETE", "/ehrprovkeys/{EhrProvKeyNum}"],
   deleteEhrTrigger: ["DELETE", "/ehrtriggers/{EhrTriggerNum}"],
+  deleteEligibilityRequest: ["POST", "/etranss/{EtransNum}/DeleteEligibility"],
   deleteEmailAddress: ["DELETE", "/emailaddresses/{EmailAddressNum}"],
   deleteEmailAttach: ["DELETE", "/emailattaches/{EmailAttachNum}"],
   deleteEmailAutograph: ["DELETE", "/emailautographs/{EmailAutographNum}"],
@@ -4375,6 +4381,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listIcd10s: ["GET", "/icd10s"],
   listImageAdjustPresets: ["GET", "/imageadjustpresets"],
   listInsBlueBookRules: ["GET", "/insbluebookrules"],
+  listInsPlanBenefitRequests: ["GET", "/insplans/{PlanNum}/BenefitRequests"],
   listInsPlanChanges: ["GET", "/insplans/{PlanNum}/Changes"],
   listInsPlanSubscribers: ["GET", "/insplans/{PlanNum}/Subscribers"],
   listInsPlans: ["GET", "/insplans"],
@@ -4612,6 +4619,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   replaceSupplyProcCodes: ["POST", "/supplyproccodes/ReplaceForCode"],
   replaceTreatPlanNotes: ["POST", "/treatplans/ReplaceNotes"],
   reprocessCareCreditBatches: ["POST", "/carecredit/responses/Reprocess"],
+  requestEligibility: ["POST", "/etranss/Eligibility"],
   requestPdmpReport: ["POST", "/rxpats/PdmpReport"],
   resendClaim: ["POST", "/claims/{ClaimNum}/Resend"],
   resetAccountsReceivableMonths: ["POST", "/graphs/AccountsReceivable/Reset"],

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A patient's insurance: each plan with its benefits, what is left of them, what was done when, and what waits to be taken over.
+import { useRouter } from "@tanstack/react-router";
 import { useMemo } from "react";
 import type { PageProps } from "../../../app/built";
 import { Link } from "../../../app/Link";
@@ -19,7 +20,6 @@ import { faultSentence } from "../insurance/FamilyPanel";
 import styles from "../insurance/Insurance.module.css";
 import { useSummary } from "../insurance/RemainingPanel";
 import { useInsurance } from "../insurance/useInsurance";
-import { later } from "../later";
 import { NoPatient, OnePatient, type ShownPatient, Stale } from "../OnePatient";
 
 const title = "Insurance";
@@ -53,6 +53,8 @@ function Shown({ answer, lists, trouble, onScreen }: ShownPatient) {
   const [discount] = useMemo(() => discountCard(answer, lists, today), [answer, lists, today]);
   const { doing, ...actions } = useInsurance({ answer, onScreen });
   const family = addressFor("family", "", PatNum);
+  const eligibility = addressFor("eligibility", "", PatNum);
+  const router = useRouter();
 
   const isWhole = coverages.length > 1;
   const only = isWhole ? undefined : coverages[0];
@@ -84,7 +86,9 @@ function Shown({ answer, lists, trouble, onScreen }: ShownPatient) {
           actions={
             <Actions of={insurance} more="More for insurance" doing={doing}>
               {isWhole && <Button onPress={actions.remaining}>Insurance remaining</Button>}
-              {coverages.length > 0 && <Button {...later}>Request benefits</Button>}
+              {coverages.length > 0 && eligibility && (
+                <Button onPress={() => router.history.push(eligibility)}>Request benefits</Button>
+              )}
             </Actions>
           }
         >

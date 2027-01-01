@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Made-up answers for the patient's insurance, in the shapes of the API. What one saves is kept until this program ends.
+
 import { people } from "../../../../dev/people.mjs";
+import { eligibilityAnswers } from "./eligibility.mjs";
 
 const names = (PatNum) => {
   const one = people.find((person) => person.PatNum === PatNum);
@@ -68,6 +70,7 @@ export function insuranceAnswers({ own, plans, groups, carriers, refuse, may, wi
   };
   const all = () => Object.values(own).flatMap((one) => one.Insurance?.flatMap(({ Items }) => Items) ?? []);
   const coverageOf = (PatPlanNum) => all().find((one) => one.PatPlan.PatPlanNum === PatPlanNum);
+  const subOf = (number) => all().find((one) => one.InsSub.InsSubNum === number)?.InsSub;
   const gone = (what = "It is gone") => refuse(404, "not_found", what);
   let last = 100;
 
@@ -589,6 +592,13 @@ export function insuranceAnswers({ own, plans, groups, carriers, refuse, may, wi
         // Everybody on the plan has the same object, so a change shows with all of them.
         if (isCopied) one.InsPlan = { ...one.InsPlan, PlanNum: ++last };
         Object.assign(one.InsPlan, Plan);
+        const { Benefits } = from.given;
+        if (Benefits && PlanNum === 1)
+          benefits.splice(
+            0,
+            benefits.length,
+            ...Benefits.map((row) => ({ ...row, BenefitNum: row.BenefitNum ?? ++last })),
+          );
         if (Carrier) {
           const found = carriers.find((row) => row.CarrierName === Carrier.CarrierName);
           one.Carrier = { ...found, CarrierNum: found?.CarrierNum ?? ++last, ...Carrier };
@@ -643,6 +653,7 @@ export function insuranceAnswers({ own, plans, groups, carriers, refuse, may, wi
     ],
     read(/^GET \/api\/v1\/procedurelogs\/InsuranceHistory\/Edit$/, (_, query) => historyEdit(query)),
     [/^POST \/api\/v1\/procedurelogs\/InsuranceHistory\/Save$/, historySave],
+    ...eligibilityAnswers({ names, subscriberOf: (InsSubNum) => subOf(InsSubNum)?.Subscriber, refuse }),
     read(/^GET \/api\/v1\/patplans\/(\d+)\/Changes$/, (_, __, number) => {
       const change = (at, FieldName, OldValue, NewValue) => ({
         InsEditPatLogNum: at,

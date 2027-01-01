@@ -89,6 +89,7 @@ export const CHANGED_BY: { readonly [name: string]: readonly { readonly Types: r
   listDispSuppliesShown: [{"Types": ["dispsupply.*", "supply.*"], "By": "All"}],
   listDueRecurringCharges: [{"Types": ["recurringcharge.*", "creditcard.*", "programproperty.*"], "By": "All"}, {"Types": ["payment.*", "paysplit.*", "procedure.*", "claimproc.*", "adjustment.*", "payplan.*", "payplancharge.*", "patient.*"], "By": "PatNum"}, {"Types": ["system.screens_changed"], "By": "All"}],
   listFamilyPopups: [{"Types": ["popup.*", "patient.updated", "patient.deleted", "patient.family_changed", "system.screens_changed"], "By": "PatNum"}],
+  listInsPlanBenefitRequests: [{"Types": ["etrans.*", "inssub.*", "insplan.deleted", "system.screens_changed"], "By": "All"}, {"Types": ["patient.*"], "By": "PatNum"}],
   listInsPlanChanges: [{"Types": ["insplan.*", "benefit.*", "carrier.*", "employer.*", "insverify.*", "system.screens_changed"], "By": "All"}],
   listInsPlanSubscribers: [{"Types": ["inssub.*", "insplan.deleted", "system.screens_changed"], "By": "All"}, {"Types": ["patient.*"], "By": "PatNum"}],
   listInsPlansShown: [{"Types": ["insplan.*", "carrier.*", "employer.*", "inssub.*", "insplanpreference.*", "system.screens_changed"], "By": "All"}],

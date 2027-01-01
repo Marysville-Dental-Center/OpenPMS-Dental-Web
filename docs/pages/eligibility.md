@@ -4,7 +4,7 @@ Id `eligibility`, address `/patients/{PatNum}/eligibility`, with `?patplan={PatP
 
 Read from the Windows app 1.0.4: `FormEtrans270Edit`, `FormEtrans270EBraw`, `FormBenefitElectHistory`, `FormInsPlan` (Request, History), `X271`, `EB271`, `DTP271`, `X12HsdFrequency`, `BenefitImport`.
 
-**Status.** 2027-01-01. Drawn, not built.
+**Status.** 2027-01-01. Built. The made-up answers of the tests are all it was tried with so far: no request has gone to a payer.
 
 What the payer says about a patient's coverage: ask, read the answer, take lines of it over into the plan. Names, birth dates and member numbers stand on the page only: never in an address, a title or a log.
 
@@ -37,11 +37,12 @@ The raw text of a line opens with a click on it, each part with its meaning. The
 
 ## Taking benefits over
 
-- Each line has a box. Nothing is ticked at the start. Select all takes those that differ from the plan.
-- **Before** is what the plan has for the same thing: kind, category or code, person or family, period. **After** is the answer. The same on both sides: "As in the plan", no box.
+- Each line has a box. Nothing is ticked at the start. Select all takes those that differ from the plan and are clear: not where the answer says two values for one thing, and not where the plan has several lines for it or one that is nearly the same.
+- **Before** is what the plan has for the same thing: kind, category or code, period, person or family, the plan's or the patient's own, and what is counted. All of it has to be alike; only no category and General are the same, as in the Windows app. Where just the period, the person or the count differs, both lines would stand, so the page names the one that is nearly the same. **After** is the answer. The same on both sides: "As in the plan", no box.
 - Where the plan has one such line, it takes the new value. Where it has none, the line is added. Where it has several, the line is added and the page says so. Nothing is ever removed.
 - The subscriber's answer is the plan's. Of a dependent's answer the family's lines are the plan's, and the others are for this patient only. Those of somebody else in the family are taken over on that person's page, and the page leads there.
 - A plan that others have too asks as the plan's page does: for all subscribers, or a plan of its own if needed.
+- Two lines of the answer for the same thing with different values: only one of them can be ticked.
 - The dates are lines too, in the same way: the plan's end into the subscription, other dates into the subscriber's note, the last visits into the insurance history.
 - Save writes the plan and the subscriber in one save, and the history's dates in a second. If only the first went through, the page says which are missing.
 
@@ -53,7 +54,7 @@ The raw text of a line opens with a click on it, each part with its meaning. The
 | Dates of the history: `saveProcedureInsuranceHistory` with the answer's `EtransNum` | No version is taken: the dates are read once more before the save and compared with those at the first tick |
 | Note: `updateEtransNote` | The version when typing began |
 | Delete request and answer: `deleteEligibilityRequest` | The version about which the question was asked |
-| Request: `requestEligibility` | Nothing to overwrite. Without an answer from the server it may have gone: the page reads the history before the button can be pressed again |
+| Request: `requestEligibility` | Nothing to overwrite. Without an answer from the server it may have gone: the same question as with every other save, and a second try has the same key, so the payer is asked only once |
 
 Taking over and Delete need `InsPlanEdit`.
 
@@ -62,7 +63,7 @@ Taking over and Delete need `InsPlanEdit`.
 | State | The page says |
 | --- | --- |
 | No clearinghouse for eligibility | Nobody can be asked yet: choose one in Setup > Insurance > Clearinghouses, set it as default for eligibility, and give the carrier its electronic ID |
-| Something is missing for the request | The server's list, each with a way to where it is entered |
+| Something is missing for the request | The server's list, in its words. The plan is one click away |
 | The payer is slow | Asked at, still awaited; the answer comes into the history by itself |
 | The payer refuses | Its reason and what it asks to do, in words |
 | The connection failed | Nothing was recorded; ask again |
@@ -82,11 +83,18 @@ Taking over and Delete need `InsPlanEdit`.
 | The answer opens with every line selected that can be imported | Nothing is ticked |
 | An import only adds, and the old line stays beside the new one | The one line of the same thing takes the new value, shown before and after: two lines for one thing make estimates wrong |
 | Percentages are cut: 0.29, 0.57 and 0.58 become 28, 56 and 57 | They are rounded: 29, 57 and 58. One that isn't whole, as 12.5, is shown and not taken over |
-| A code that it doesn't know, and a pattern of how often that it has no words for, is left out or cut to what it knows | The line stands first as "Not read", with its raw text |
+| A code that it doesn't know is left out | The line stands first as "Not read", with its raw text |
+| How often (`HSD`): the parts for days, another measure and a pattern (03, 04, 07, 08) are ignored | With one of them the line is "Not read": taken over without a part of its condition, the limit would say something else than the payer |
 | Dates go into the note, the subscription and the history with the import | Each is a line to tick |
 | A plan that has ended: drop it? | Says that it has ended, and leads to Drop on the plan's page |
 | The benefits are saved with the plan's window | Saved here |
+| The clearinghouse is the one of the clinic one works in | The one of the patient's clinic |
+| The raw text shows who it is | Names and the member number are never in it: they stand on the page. Birth date and SSN by the same permissions as elsewhere |
 
 ## Not here yet
 
-Print, the page that some clearinghouses send beside the answer, and ClaimConnect's own eligibility window (`FormEligibilityResponseDisplay`).
+| What | Why |
+| --- | --- |
+| Print | The Windows app prints its grid. It comes with the printing of the other tables |
+| The page that some clearinghouses send beside the answer | It is a web page of somebody else with its own scripts, and has to be shown apart from this one |
+| ClaimConnect's own eligibility window (`FormEligibilityResponseDisplay`) | Another kind of answer than the 271, which the service doesn't give |

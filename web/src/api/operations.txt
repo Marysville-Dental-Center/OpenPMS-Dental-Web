@@ -295,6 +295,7 @@ deleteEhrMeasureEvent
 deleteEhrNotPerformed
 deleteEhrProvKey
 deleteEhrTrigger
+deleteEligibilityRequest
 deleteEmailAddress
 deleteEmailAttach
 deleteEmailAutograph
@@ -870,6 +871,7 @@ listICD9s
 listIcd10s
 listImageAdjustPresets
 listInsBlueBookRules
+listInsPlanBenefitRequests
 listInsPlanChanges
 listInsPlanSubscribers
 listInsPlans
@@ -1107,6 +1109,7 @@ replaceReqNeededs
 replaceSupplyProcCodes
 replaceTreatPlanNotes
 reprocessCareCreditBatches
+requestEligibility
 requestPdmpReport
 resendClaim
 resetAccountsReceivableMonths

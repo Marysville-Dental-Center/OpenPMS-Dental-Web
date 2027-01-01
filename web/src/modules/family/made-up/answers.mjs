@@ -39,6 +39,7 @@ export const looks = [
   "/patients/912/insurance",
   "/patients/440/insurance",
   "/patients/533/insurance",
+  "/patients/912/eligibility",
   "/insurance/plans/1?patplan=1",
 ];
 

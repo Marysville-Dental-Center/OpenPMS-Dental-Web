@@ -1,0 +1,142 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.whole {
+  position: relative;
+  padding: 0 var(--page-side) var(--space-6);
+  container-type: inline-size;
+}
+
+.page,
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+}
+
+@container (min-width: 64rem) {
+  .page {
+    grid-template-columns: minmax(0, 2.5fr) minmax(0, 1fr);
+  }
+}
+
+.quiet {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.lines {
+  white-space: pre-line;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--space-3) var(--space-6);
+}
+
+/* ---- The lines of the answer. Where there is no room for columns each line is a block. ---- */
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--stroke);
+  text-align: left;
+  vertical-align: top;
+}
+
+.raw table {
+  border-collapse: collapse;
+}
+
+.raw td,
+.raw th {
+  padding: 0 var(--space-3) 0 0;
+  border: 0;
+  font-size: var(--text-small);
+  text-align: left;
+}
+
+.raw code {
+  overflow-wrap: anywhere;
+}
+
+.table > thead th {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.table tbody th {
+  font-weight: inherit;
+}
+
+.table tr[data-ticked] > * {
+  background: var(--accent-subtle);
+}
+
+.box {
+  width: 2rem;
+}
+
+.what {
+  display: block;
+  font-weight: var(--bold);
+}
+
+@container (max-width: 44rem) {
+  .table > thead {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  .table > tbody > tr {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    border-bottom: 1px solid var(--stroke);
+  }
+
+  .table > tbody > tr > * {
+    grid-column: 2;
+    border: 0;
+  }
+
+  .table > tbody > tr > .box {
+    grid-row: 1 / span 4;
+    grid-column: 1;
+    width: auto;
+  }
+
+  .table td[data-name]::before {
+    color: var(--text-secondary);
+    content: attr(data-name) ": ";
+  }
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list button[aria-current] {
+  color: var(--accent-strong);
+  font-weight: var(--bold);
+}

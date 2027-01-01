@@ -295,6 +295,7 @@ DELETE	/ehrmeasureevents/{EhrMeasureEventNum}	deleteEhrMeasureEvent	save
 DELETE	/ehrnotperformeds/{EhrNotPerformedNum}	deleteEhrNotPerformed	save
 DELETE	/ehrprovkeys/{EhrProvKeyNum}	deleteEhrProvKey	save
 DELETE	/ehrtriggers/{EhrTriggerNum}	deleteEhrTrigger	save
+POST	/etranss/{EtransNum}/DeleteEligibility	deleteEligibilityRequest	save
 DELETE	/emailaddresses/{EmailAddressNum}	deleteEmailAddress	save
 DELETE	/emailattaches/{EmailAttachNum}	deleteEmailAttach	save
 DELETE	/emailautographs/{EmailAutographNum}	deleteEmailAutograph	save
@@ -870,6 +871,7 @@ GET	/icd9s	listICD9s	read
 GET	/icd10s	listIcd10s	read
 GET	/imageadjustpresets	listImageAdjustPresets	read
 GET	/insbluebookrules	listInsBlueBookRules	read
+GET	/insplans/{PlanNum}/BenefitRequests	listInsPlanBenefitRequests	read
 GET	/insplans/{PlanNum}/Changes	listInsPlanChanges	read
 GET	/insplans/{PlanNum}/Subscribers	listInsPlanSubscribers	read
 GET	/insplans	listInsPlans	read
@@ -1107,6 +1109,7 @@ PUT	/reqneededs	replaceReqNeededs	save
 POST	/supplyproccodes/ReplaceForCode	replaceSupplyProcCodes	save
 POST	/treatplans/ReplaceNotes	replaceTreatPlanNotes	save		1800
 POST	/carecredit/responses/Reprocess	reprocessCareCreditBatches	save
+POST	/etranss/Eligibility	requestEligibility	save
 POST	/rxpats/PdmpReport	requestPdmpReport	save
 POST	/claims/{ClaimNum}/Resend	resendClaim	save
 POST	/graphs/AccountsReceivable/Reset	resetAccountsReceivableMonths	save

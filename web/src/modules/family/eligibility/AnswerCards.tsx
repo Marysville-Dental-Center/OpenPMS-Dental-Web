@@ -1,0 +1,493 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// A payer's answer in words, each line beside what the plan has now, and the save of those that somebody ticks.
+import { useMemo, useState } from "react";
+import { ask } from "../../../api/client";
+import type { Schemas } from "../../../api/types";
+import { changedElsewhere, useBegun } from "../../../app/begun";
+import { useApi } from "../../../app/data";
+import { Link } from "../../../app/Link";
+import { isPrefOn } from "../../../app/lists";
+import { useTell } from "../../../app/notice";
+import { useUnsaved } from "../../../app/panel";
+import { addressFor } from "../../../app/places";
+import { isCancelled, useSaveAsking } from "../../../app/questions";
+import { useRights } from "../../../app/rights";
+import { useSave } from "../../../app/saving";
+import { Bar } from "../../../ui/Bar";
+import { Button } from "../../../ui/Button";
+import { Card } from "../../../ui/Card";
+import { shortDate, useToday } from "../../../ui/dates";
+import { RadioField } from "../../../ui/Field";
+import { Nothing, Unread } from "../../../ui/States";
+import { useFamilyScreen } from "../edit/usePatientForm";
+import { faultSentence, faultText } from "../insurance/FamilyPanel";
+import type { Lists } from "../lists";
+import { categoryNum } from "../plan/benefits";
+import { planAddress } from "../plan/opened";
+import { isChanged } from "../useDraft";
+import { spaced } from "../words";
+import { answerOf, type Options, type Reading, readingOf } from "./answer";
+import { services } from "./codes";
+import { dateLines, type Item, subWith, visitLines } from "./dates";
+import styles from "./Eligibility.module.css";
+import { LineTable, type Row } from "./Lines";
+import { type About, effectOf, ownedBy, takenOver, thingOf } from "./rule";
+import { benefitWords } from "./words";
+import { masked, messageOf } from "./x12";
+
+type Plan = Schemas["InsPlanEdit"];
+type Edit = Schemas["EtransEdit"];
+
+interface Props {
+  PatNum: number;
+  PatPlanNum: number;
+  /** As it is read now, with its version. */
+  plan: Plan;
+  etag: string | null;
+  readPlan: () => Promise<unknown>;
+  answer: Edit;
+  ack: Schemas["EtransWithText"];
+  about: About;
+  /** Whose answer it is, for the way to their page. */
+  aboutNum: number | null;
+  lists: Lists;
+}
+
+const needed = Object.values(services).flatMap(({ is }) => (is && is !== "None" ? [is] : []));
+const nothing: ReadonlySet<string> = new Set();
+const others =
+  "Somebody else has changed the plan meanwhile. Before and After are worked out anew: look at them, and save again.";
+
+export function AnswerOfPayer({ plan, etag, answer, ack, about, aboutNum, lists, ...props }: Props) {
+  const { PatNum, PatPlanNum, readPlan } = props;
+  const today = useToday();
+  const { may, missing } = useRights();
+  const tell = useTell();
+  const familyScreen = useFamilyScreen();
+  const saveAsking = useSaveAsking();
+  const savePlan = useSave("saveInsPlanEdit", { record: "the insurance" });
+  const saveVisits = useSave("saveProcedureInsuranceHistory", { record: "the insurance history" });
+  const [options, setOptions] = useState<Options>({
+    network: "in",
+    pays: plan.Carrier?.IsCoinsuranceInverted ? "insurance" : "patient",
+  });
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(nothing);
+  const [forAll, setForAll] = useState(() => isPrefOn(lists.all("Prefs"), "InsurancePlansShared"));
+  const [fault, setFault] = useState<string | null>(null);
+  const [hasPlanOnly, setPlanOnly] = useState(false);
+
+  const message = useMemo(() => {
+    const found = messageOf(ack.MessageText);
+    return found && masked(found, { birthdate: !may("PatientDOBView"), ssn: !may("PatientSSNView") });
+  }, [ack.MessageText, may]);
+  const read = useMemo(() => (message ? answerOf(message) : null), [message]);
+  const names = useMemo(
+    () => ({
+      CovCats: lists.all("CovCats"),
+      CodeGroups: lists.all("CodeGroups"),
+      ProcedureCodes: lists.all("ProcedureCodes"),
+    }),
+    [lists],
+  );
+  const readings = useMemo(
+    () => (message && read ? read.lines.map((line) => readingOf(line, message, options, names)) : []),
+    [message, read, options, names],
+  );
+
+  const InsSubNum = plan.InsSub?.InsSubNum ?? 0;
+  const hasVisits = (read?.lines ?? []).some((one) => one.more.some((part) => part[0] === "DTP" && part[1] === "304"));
+  const history = useApi(
+    "getProcedureInsuranceHistoryEdit",
+    { Query: { PatNum, InsSubNum } },
+    { isOn: hasVisits && about.isForPatient && InsSubNum > 0 },
+  );
+  const rows = history.data?.data.Rows;
+
+  const isOf = (kind: string) => [...ticked].some((key) => key.startsWith(kind));
+  const isPlanTicked = isOf("line ") || isOf("date ");
+  const isVisitTicked = isOf("visit ");
+  // What stood beside the lines at the first tick. A save goes with its version.
+  const begunPlan = useBegun(isPlanTicked, { plan, etag });
+  const begunVisits = useBegun(isVisitTicked, rows);
+  const now = begunPlan.from.plan;
+  useUnsaved(ticked.size > 0);
+
+  // ---- The lines with what they would do ----
+
+  const benefitRows: (Row & { thing?: string; reading: Reading })[] = [];
+  const seen = new Set<string>();
+  const isOfOther = (one: Reading) =>
+    read?.hasDependent === true && about.isDependent !== (one.line.about === "dependent");
+  for (const one of readings) {
+    if (one.group !== "benefit") continue;
+    const row = {
+      key: `line ${one.line.key}`,
+      what: one.what,
+      value: one.value,
+      notes: one.notes,
+      raw: [one.line.segment, ...one.line.more],
+      why: one.why,
+      reading: one,
+    };
+    const owned = one.benefit && ownedBy(one.benefit, about);
+    const stop = !owned
+      ? one.why
+      : read?.isOfSeveral
+        ? "This answer is about several persons, and it can't be told whose this line is."
+        : isOfOther(one)
+          ? about.isDependent
+            ? "It stands with the subscriber and not with this patient."
+            : "It stands with somebody who depends on the subscriber."
+          : "why" in owned
+            ? owned.why
+            : null;
+    if (!owned || "why" in owned || stop) {
+      benefitRows.push({ ...row, why: stop });
+      continue;
+    }
+    const { benefit } = owned;
+    const text = JSON.stringify(benefit);
+    if (seen.has(text)) {
+      benefitRows.push({ ...row, why: "A line above says the same." });
+      continue;
+    }
+    seen.add(text);
+    const effect = effectOf(benefit, now.Benefits, names);
+    const isSame = effect.kind === "same";
+    const near = effect.kind === "adds" ? effect.near : [];
+    const many = effect.kind === "adds" ? effect.now : [];
+    benefitRows.push({
+      ...row,
+      reading: { ...one, benefit },
+      thing: thingOf(benefit, names),
+      canTake: !isSame,
+      before: effect.kind === "adds" ? many.map(benefitWords).join("; ") || "Nothing" : benefitWords(effect.now),
+      after: isSame ? "As in the plan" : benefitWords(benefit),
+      hint:
+        many.length > 0
+          ? "The plan has several lines for this, so it is added. Put them right on the plan's page."
+          : near.length > 0
+            ? `It is added. Nearly the same and stays too: ${near.map(benefitWords).join("; ")}.`
+            : undefined,
+    });
+  }
+  const dates = dateLines(answer.BenefitAnswer?.SubscriberDates ?? [], now.InsSub ?? {}, about, today);
+  const visits =
+    message && read && begunVisits.from && about.isForPatient
+      ? visitLines(read.lines, message, begunVisits.from, names.CodeGroups, today)
+      : [];
+  const dateRows: readonly Row[] = [
+    ...dates.map(({ key, what, value, goes, isThere, why }) => ({
+      key,
+      what,
+      value,
+      why,
+      canTake: goes !== null && !isThere,
+      before:
+        goes?.to === "end"
+          ? `Effective To: ${goes.before ? shortDate(goes.before) : "nothing"}`
+          : goes
+            ? `Subscriber note: ${isThere ? "has it" : "without it"}`
+            : "",
+      after: !goes ? "" : isThere ? "As in the plan" : goes.to === "end" ? `Effective To: ${value}` : goes.text.trim(),
+    })),
+    ...visits.map(({ key, what, day, before, item, isThere, why }) => ({
+      key,
+      what: `Last visit, ${what}`,
+      value: shortDate(day),
+      why,
+      canTake: item !== null,
+      before: `Insurance history: ${before ? shortDate(before) : "nothing"}`,
+      after: isThere ? "As in the history" : item ? `Insurance history: ${shortDate(day)}` : "",
+    })),
+  ];
+
+  // ---- Ticks ----
+
+  /** What can have only one value: two lines of the answer that say different things of it take each other's tick away. */
+  const placeOf = (key: string): string =>
+    benefitRows.find((one) => one.key === key)?.thing ?? visits.find((one) => one.key === key)?.row ?? key;
+  const tick = (key: string, isOn: boolean) => {
+    setFault(null);
+    setTicked((all) => {
+      const rest = [...all].filter((one) => one !== key && (!isOn || placeOf(one) !== placeOf(key)));
+      return new Set(isOn ? [...rest, key] : rest);
+    });
+  };
+  const choose = (next: Partial<Options>) => {
+    setOptions((all) => ({ ...all, ...next }));
+    setTicked((all) => new Set([...all].filter((key) => !key.startsWith("line "))));
+  };
+  const counts = new Map<string, number>();
+  for (const { thing, canTake } of benefitRows) if (thing && canTake) counts.set(thing, (counts.get(thing) ?? 0) + 1);
+  const clear = benefitRows.filter((one) => one.canTake && !one.hint && counts.get(one.thing ?? "") === 1);
+  const tickAll = () => {
+    setFault(null);
+    setTicked((all) => new Set([...all, ...clear.map((one) => one.key)]));
+  };
+  const needs = missing("InsPlanEdit");
+  const isLocked = Boolean(needs.needs);
+
+  // ---- The save ----
+
+  const isSaving = savePlan.isSaving || saveVisits.isSaving;
+  const without = (kinds: readonly string[]) =>
+    setTicked((all) => new Set([...all].filter((key) => !kinds.some((kind) => key.startsWith(kind)))));
+
+  const storePlan = async (): Promise<boolean> => {
+    const taken = benefitRows.flatMap(({ key, canTake, reading }) =>
+      canTake && ticked.has(key) && reading.benefit ? [reading.benefit] : [],
+    );
+    const sub = subWith(
+      dates.filter((one) => ticked.has(one.key) && !one.isThere),
+      now.InsSub ?? {},
+    );
+    if (taken.length === 0 && !sub) return true;
+    const isForAll = forAll && now.OtherSubscriptionCount > 0;
+    const body = {
+      PlanNum: now.Plan.PlanNum ?? 0,
+      PatPlanNum,
+      ForAll: isForAll,
+      ...(taken.length > 0 && { Benefits: takenOver(taken, now.Benefits, names) }),
+      ...(sub && { InsSub: sub }),
+    };
+    const { saved } = await saveAsking((Answers) =>
+      savePlan.save({ Body: { ...body, Answers } }, { etag: begunPlan.from.etag, screens: familyScreen() }),
+    );
+    if (!saved.ok) {
+      if (isCancelled(saved.error)) return false;
+      begunPlan.refused(saved.error);
+      await readPlan();
+      setFault(isChanged(saved.error) ? others : faultText(saved.error));
+      return false;
+    }
+    // With a plan of its own the coverage is no longer on this one: the page goes on with the new one by itself.
+    if (saved.data.Written !== "InsertCopy") await readPlan();
+    without(["line ", "date "]);
+    const told = [
+      saved.data.Written === "InsertCopy" && "Saved. This subscriber has a plan of their own now.",
+      ...saved.data.Warnings,
+    ].filter(Boolean);
+    tell({ kind: saved.data.Warnings.length > 0 ? "warning" : "done", text: told.join("\n") || "Saved." });
+    return true;
+  };
+
+  const storeVisits = async (): Promise<string | null> => {
+    const Items = visits.flatMap<Item>(({ key, item }) => (item && ticked.has(key) ? [item] : []));
+    if (Items.length === 0) return null;
+    const inputs = { Query: { PatNum, InsSubNum } };
+    try {
+      // The save takes no version, so it is looked here whether somebody has changed the dates since the first tick.
+      const { data } = await ask("getProcedureInsuranceHistoryEdit", inputs);
+      if (JSON.stringify(data.Rows) !== JSON.stringify(begunVisits.from)) {
+        begunVisits.refused(changedElsewhere);
+        await history.refetch();
+        return "Somebody else has changed the insurance history meanwhile. Look at Before and After, and save again.";
+      }
+    } catch (error) {
+      return faultText(error);
+    }
+    const { saved } = await saveAsking((Answers) =>
+      saveVisits.save(
+        { Body: { PatNum, InsSubNum, EtransNum: ack.EtransNum ?? 0, Items, Answers } },
+        { screens: familyScreen() },
+      ),
+    );
+    if (!saved.ok) return isCancelled(saved.error) ? "Not saved." : faultText(saved.error);
+    await history.refetch();
+    without(["visit "]);
+    const { Warnings } = saved.data;
+    tell({ kind: Warnings.length > 0 ? "warning" : "done", text: Warnings.join("\n") || "Saved." });
+    return null;
+  };
+
+  const save = async () => {
+    setFault(null);
+    const hadPlan = isPlanTicked;
+    if (hadPlan && !(await storePlan())) return;
+    const wrong = await storeVisits();
+    setPlanOnly(wrong !== null && (hadPlan || hasPlanOnly));
+    setFault(wrong);
+  };
+
+  if (!message || !read)
+    return (
+      <Bar kind="warning">
+        This answer can't be read here. The whole message is on the page Transmission, and the plan can be changed by
+        hand.
+      </Bar>
+    );
+
+  // ---- What it says ----
+
+  const plain = (group: Reading["group"]): readonly Row[] =>
+    readings
+      .filter((one) => one.group === group)
+      .map(({ line, what, value, notes, why }) => ({
+        key: line.key,
+        what,
+        value,
+        notes,
+        why,
+        raw: [line.segment, ...line.more],
+        isOpen: group === "unread",
+      }));
+  const [coverage, left, other, unread] = [plain("coverage"), plain("left"), plain("other"), plain("unread")];
+  const lost = [...new Set(needed)].filter((one) => categoryNum(names, one) === undefined).map(spaced);
+  const isMatch = answer.BenefitAnswer?.IsGroupNumMatch;
+  const end = dates.find((one) => one.goes?.to === "end" && one.goes.day < today);
+  const canAll = clear.some((one) => !ticked.has(one.key));
+  const count = [...ticked].length;
+  const theirPage = aboutNum === null ? null : addressFor("eligibility", "", aboutNum);
+  return (
+    <>
+      {read.refusals.length > 0 && (
+        <Bar kind="danger">
+          <span className={styles.lines}>{["The payer gives no benefits.", ...read.refusals].join("\n")}</span>
+        </Bar>
+      )}
+      {unread.length > 0 && (
+        <Bar kind="warning">
+          {unread.length === 1
+            ? "One line of the answer could not be read. It stands first, as it came."
+            : `${unread.length} lines of the answer could not be read. They stand first, as they came.`}
+        </Bar>
+      )}
+      {lost.length > 0 && (
+        <Bar kind="warning">
+          {`No insurance category for ${lost.join(", ")}. Such lines can be read and not taken over. `}
+          <Link to="/setup/insurance/categories">Insurance Categories</Link>
+        </Bar>
+      )}
+      {!about.isForPatient && (
+        <Bar kind="info">
+          {`This answer is about ${about.name}. What is for them alone is taken over on their page. `}
+          {theirPage && <Link to={theirPage}>{`Eligibility of ${about.name}`}</Link>}
+        </Bar>
+      )}
+      {isMatch === false && <Bar kind="warning">The group number in the answer is not the plan's.</Bar>}
+      {end && (
+        <Bar kind="warning">
+          {`This plan has ended on ${end.value}. To drop it, `}
+          <Link to={planAddress(plan.Plan.PlanNum ?? 0, { PatPlanNum })}>open the plan</Link>.
+        </Bar>
+      )}
+      {unread.length > 0 && (
+        <Card title="Not read" icon="warning">
+          <LineTable label="Not read" rows={unread} />
+        </Card>
+      )}
+      <Card title="Coverage" icon="insurance">
+        {coverage.length > 0 ? (
+          <LineTable label="Coverage" rows={coverage} />
+        ) : (
+          <Nothing>The answer doesn't say whether the coverage is active.</Nothing>
+        )}
+      </Card>
+      {left.length > 0 && (
+        <Card title="Left and used" icon="account">
+          <LineTable label="Left and used" rows={left} />
+          <p className={styles.quiet}>
+            As the payer counts it. A plan has no place for it: use Insurance remaining for what was used elsewhere.
+          </p>
+        </Card>
+      )}
+      <Card
+        title="Benefits"
+        icon="check"
+        actions={
+          <Button
+            kind="subtle"
+            onPress={tickAll}
+            {...needs}
+            {...(!canAll && !isLocked && { why: "Nothing that is clear differs from the plan." })}
+          >
+            Select all
+          </Button>
+        }
+      >
+        <div className={styles.choices}>
+          <RadioField
+            label="Import for"
+            value={options.network}
+            choices={[
+              { value: "in", text: "In network" },
+              { value: "out", text: "Out of network" },
+            ]}
+            onChange={(network) => choose({ network })}
+          />
+          <RadioField
+            label="Percentages that the payer sends are"
+            value={options.pays}
+            choices={[
+              { value: "patient", text: "the patient's" },
+              { value: "insurance", text: "the insurance's" },
+            ]}
+            onChange={(pays) => choose({ pays })}
+          />
+        </div>
+        {benefitRows.length > 0 ? (
+          <LineTable label="Benefits" rows={benefitRows} ticked={ticked} onTick={tick} blocked={isLocked || isSaving} />
+        ) : (
+          <Nothing>The answer has no benefits for this choice.</Nothing>
+        )}
+      </Card>
+      {(dateRows.length > 0 || (hasVisits && about.isForPatient)) && (
+        <Card title="Dates" icon="clock">
+          {history.isError && (
+            <Unread onRetry={() => void history.refetch()}>
+              {`The insurance history cannot be shown now. ${faultSentence(history.error)}`}
+            </Unread>
+          )}
+          {dateRows.length > 0 && (
+            <LineTable label="Dates" rows={dateRows} ticked={ticked} onTick={tick} blocked={isLocked || isSaving} />
+          )}
+        </Card>
+      )}
+      {other.length > 0 && (
+        <Card title="Also said" icon="text">
+          <LineTable label="Also said" rows={other} />
+        </Card>
+      )}
+      <Card title="Take over into the plan" icon="done">
+        {begunPlan.isOther && !fault && <Bar kind="warning">{others}</Bar>}
+        {hasPlanOnly && (
+          <Bar kind="warning">
+            The plan and the subscriber are saved. The dates of the insurance history are not: Save sends only these.
+          </Bar>
+        )}
+        {fault && <Bar kind="danger">{fault}</Bar>}
+        {now.OtherSubscriptionCount > 0 && !isLocked && (
+          <RadioField
+            label="What a change of the plan is for"
+            value={forAll ? "all" : "new"}
+            choices={[
+              { value: "all", text: "Change Plan for all subscribers" },
+              { value: "new", text: "Create new Plan if needed" },
+            ]}
+            onChange={(value) => setForAll(value === "all")}
+          />
+        )}
+        <div className={styles.foot}>
+          <Button
+            kind="primary"
+            busy={isSaving}
+            onPress={() => void save()}
+            {...needs}
+            {...(count === 0 && !isLocked && { why: "Nothing is ticked." })}
+          >
+            Save
+          </Button>
+          {count > 0 && (
+            <>
+              <span>{count === 1 ? "1 line" : `${count} lines`}</span>
+              <Button kind="subtle" onPress={() => setTicked(nothing)}>
+                Clear
+              </Button>
+            </>
+          )}
+        </div>
+      </Card>
+    </>
+  );
+}
