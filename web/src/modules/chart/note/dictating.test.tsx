@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { DictationProps } from "../../../app/dictation/DictationPanel";
 import { giveSizes } from "../../../ui/testing";
-import { codes, makeChart, PatNum, procedure } from "../testing";
+import { codes, makeChart, PatNum, procedure, today } from "../testing";
 import { closeChart, openChart, TestServer } from "../testServer";
 
 giveSizes();
@@ -146,4 +146,30 @@ test("who may not dictate finds the button closed, with the name of the right", 
   const button = within(open).getByRole("button", { name: "Dictate" });
   await waitFor(() => expect(button.getAttribute("aria-disabled")).toBe("true"));
   expect(screen.queryByRole("complementary", { name: "Dictation" })).toBeNull();
+});
+
+test("the Chart offers to record the visit of today that the practice records, and says what of dictation waits", async () => {
+  const visit = (AptNum: number, AptDateTime: string, AppointmentTypeNum: number) => ({
+    ...{ AptNum, AptDateTime, AppointmentTypeNum, AptStatus: "Scheduled" as const },
+  });
+  server.chart = makeChart({
+    ProgressNotes: [done, group],
+    Appointments: [visit(5, `${today}T09:00:00-08:00`, 2), visit(6, `${today}T10:00:00-08:00`, 3)],
+  } as never);
+  const Values = {
+    ...{ "Speech.Enabled": true, "Speech.DraftsEnabled": true, "Speech.Ambient.Enabled": true },
+    ...{ "Speech.Ambient.ConsentText": "Made up", "Speech.Ambient.Announcement": "Made up" },
+    "Speech.Ambient.AppointmentTypes": [3],
+  };
+  server.answer("GET /settings/values", { body: { Part: "Speech", Values } });
+  await openChart(server);
+  const more = () => fireEvent.click(screen.getByRole("button", { name: "More for the Chart" }));
+  await waitFor(() => {
+    if (!screen.queryByRole("menu")) more();
+    screen.getByRole("menuitem", { name: "Record Visit..." });
+  });
+  const waiting = screen.getByRole("menuitem", { name: /^Visit Summary/ });
+  expect(waiting.textContent).toContain("In the Windows app.");
+  fireEvent.click(screen.getByRole("menuitem", { name: "Record Visit..." }));
+  await panel("Record Visit");
 });

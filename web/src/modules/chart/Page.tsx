@@ -19,6 +19,7 @@ import type { ToothId } from "../../ui/tooth-chart";
 import { useAutomations } from "./automations/useAutomations";
 import styles from "./Chart.module.css";
 import { columnsOf, fitted } from "./columns";
+import { useDictationEntries } from "./dictated";
 import { DrawTab, firstPen, toolFor } from "./draw/DrawTab";
 import { useDrawings } from "./draw/useDrawings";
 import { Enter } from "./enter/Enter";
@@ -175,6 +176,7 @@ export function Everything({
     else void open(<RowPanel live={live} line={line.key} />, { name: `chart ${line.key}` });
   };
   const automations = useAutomations(chart.PatNum);
+  const dictated = useDictationEntries(chart, today);
   useLeaving({ chart, rows, lists, today });
   const print = usePrintChart(live);
   const printNotes = () => void print({ kind: "ProgressNotes" });
@@ -292,6 +294,7 @@ export function Everything({
                 iconOnly
                 entries={[
                   { text: "Print", onSelect: printNotes },
+                  ...dictated,
                   { text: "Lab Case", onSelect: () => void openPanel("lab-case", { PatNum: chart.PatNum }) },
                   { text: "Medical", onSelect: () => router.history.push(`/patients/${PatNum}/medical`) },
                   { text: "Decision Support", onSelect: () => void openPanel("decision-support", { PatNum }) },
