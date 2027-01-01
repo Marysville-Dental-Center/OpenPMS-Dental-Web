@@ -4,6 +4,7 @@ import type { Schemas } from "../../api/types";
 import { asCsv, asText } from "./file";
 import { run } from "./made-up/runs.mjs";
 import type { Names } from "./names";
+import { printed } from "./output";
 import { columnsOf, linesOf, textOf } from "./table";
 
 const names = {
@@ -112,4 +113,9 @@ test("a file has every row, and nothing in it that a spreadsheet would run", () 
   expect(asText([sheet]).split("\r\n")[1]).toBe(`'=HYPERLINK("x")\t1,234.50`);
   // With several tables each has its name.
   expect(asCsv([sheet, { ...sheet, title: "Second" }])).toMatch(/^T\r\n[\s\S]*\r\n\r\nSecond\r\n/);
+});
+
+test("the audit trail has words of their own for some reports that are printed", () => {
+  expect(printed("TreatmentFinder")).toEqual({ Kind: "TreatmentFinderList" });
+  expect(printed("AgingAR")).toEqual({ Kind: "Report", Report: "AgingAR" });
 });

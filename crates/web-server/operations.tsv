@@ -1,3 +1,4 @@
+POST	/etranss/AcknowledgeEras	acknowledgeEras	save
 POST	/patients/AddFamily	addFamily	save
 POST	/recalltypes/{RecallTypeNum}/ApplyInterval	applyRecallTypeInterval	save
 POST	/tasklists/{TaskListNum}/Archive	archiveTaskList	save
@@ -273,6 +274,7 @@ GET	/patrestrictions	listPatRestrictions	read
 GET	/payortypes	listPayorTypes	read
 GET	/popups	listPopups	read
 GET	/procbuttonquicks	listProcButtonQuicks	read
+GET	/refattaches/ProcTrack	listProceduresReferred	read
 GET	/providers/{ProvNum}/OpenClaims	listProviderOpenClaims	read
 GET	/recalltypes	listRecallTypes	read
 GET	/patients/RecordUses	listRecordUses	read

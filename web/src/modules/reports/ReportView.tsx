@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useAddress } from "../../app/address";
 import { useInPractice } from "../../app/clock";
 import { isPrefOn, prefOf } from "../../app/lists";
-import { useTell } from "../../app/notice";
 import { useSidePanel } from "../../app/panel";
 import { usePatient } from "../../app/patient";
 import { addressFor, recordAt } from "../../app/places";
 import { troubleOf } from "../../app/problems";
 import { useRights } from "../../app/rights";
-import { useSave } from "../../app/saving";
 import { Button } from "../../ui/Button";
 import { PageHead } from "../../ui/Card";
 import { DateField } from "../../ui/DateField";
@@ -22,10 +20,10 @@ import { Segments } from "../../ui/Segments";
 import { Empty, Failed, Loading } from "../../ui/States";
 import { ChoicesPanel } from "./ChoicesPanel";
 import { type Choices, type Definition, fromAddress, has, missingFor, requestOf, toAddress } from "./choices";
-import { asCsv, asText, keep, type Sheet } from "./file";
+import type { Sheet } from "./file";
 import type { Names } from "./names";
 import type { Opening } from "./opens";
-import { Paper } from "./Paper";
+import { printed, usePrint, useWrite } from "./output";
 import { PeriodRow } from "./PeriodRow";
 import { type Range, rangeIn } from "./period";
 import styles from "./ReportView.module.css";
@@ -159,24 +157,12 @@ export function ReportView({
   const inPractice = useInPractice();
   const at = run?.DateTimeAsOf;
 
-  const { print, paper } = usePrint(definition.Report, {
+  const { print, paper } = usePrint(printed(definition.Report), {
     title: opening.title,
     lines: [prefOf(names.lists.Prefs, "PracticeTitle"), days, ...said].filter(Boolean),
     sheets,
   });
-  const tell = useTell();
-  const write = (kind: "csv" | "txt") => {
-    const name = [opening.title, days].filter(Boolean).join(" ");
-    keep(
-      `${name}.${kind}`,
-      kind === "csv" ? asCsv(sheets) : asText(sheets),
-      kind === "csv" ? "text/csv" : "text/plain",
-    );
-    tell({
-      kind: "done",
-      text: "The file is on this computer now. It can hold patients' data: delete it when you are done.",
-    });
-  };
+  const write = useWrite([opening.title, days].filter(Boolean).join(" "), sheets);
 
   return (
     <div className={styles.page}>
@@ -393,24 +379,4 @@ function TableOf({
       />
     </div>
   );
-}
-
-/** Prints by the browser. The audit trail says that somebody had the print window open: whether paper came out, only the browser knows. */
-function usePrint(Report: string, paper: Parameters<typeof Paper>[0]) {
-  const [isPrinting, setPrinting] = useState(false);
-  const { save } = useSave("logPrinting");
-  const tell = useTell();
-  useEffect(() => {
-    if (!isPrinting) return;
-    const done = () => setPrinting(false);
-    window.addEventListener("afterprint", done);
-    window.print();
-    return () => window.removeEventListener("afterprint", done);
-  }, [isPrinting]);
-  const print = async () => {
-    const noted = await save({ Body: { Kind: "Report", Report, Action: "Previewed" } });
-    if (noted.ok) setPrinting(true);
-    else tell({ kind: "danger", text: `Not printed. ${troubleOf(noted.error).title}` });
-  };
-  return { print: () => void print(), paper: isPrinting && <Paper {...paper} /> };
 }

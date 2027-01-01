@@ -91,6 +91,15 @@ Operation: `createClaimsFromProcedures`. The tick for the grouping begins as the
 
 Operations: `createClaimPaymentBatch`, `getClaimPaymentEdit`, `deleteClaimPayment`.
 
+## Reports with a read of their own
+
+These two aren't run by `runReport`. They look as the others do (`ListReport.tsx`), and enter in the audit trail that they were opened before they read.
+
+| Report | |
+|---|---|
+| ERAs Automatically Processed (`FormRpEraAutoProcessed`, here `ErasReport.tsx`) | The last 7 days to begin with; by carrier, check number, result, and with or without acknowledged ones, preauthorizations and payments of $0. **Acknowledge** takes the marked ones off the list. A double click opens the ERA with its claims, which stood in the same window. `getEraAutoProcessedReport`, `acknowledgeEras` |
+| Referred Procedure Tracking (`FormReferralProcTrack`, here `ReferredReport.tsx`) | The last month to begin with; completed ones on request. A double click opens the patient's Family, where the referral is edited. `listProceduresReferred` |
+
 ## Smaller work in a list
 
 | Report | What can be done |
@@ -107,7 +116,7 @@ These say so at their address, with the way in the Windows app.
 |---|---|
 | Patients - Raw, Referrals - Raw, the patient list of the EHR | Their fields and conditions are chosen by the user; that needs an editor of its own |
 | Routing Slips, the two files for Arizona, EHR Patient Export | They make papers or files, not a list |
-| Referred Proc Tracking, ERAs Automatically Processed, Supply Usage | Operations of their own, not `runReport` |
+| Supply Usage | An operation of its own, not `runReport` |
 | Balance Sheet, General Ledger, Profit and Loss | With Accounting |
 
 In the Windows app only, for now:

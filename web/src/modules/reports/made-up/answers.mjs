@@ -25,7 +25,82 @@ export const looks = [
   "/reports/treatment-finder",
   "/reports/payment-plans-overcharged",
   "/reports/referred-procedure-tracking",
+  "/reports/eras-automatically-processed",
 ];
+
+const before = (today, count) =>
+  new Date(Date.parse(`${today}T00:00:00Z`) - count * 86_400_000).toISOString().slice(0, 10);
+
+/** ERAs that were posted by themselves; those of the billing's made-up list open. */
+function makeEras(today) {
+  const approved = new Set([702]);
+  const era = (EtransNum, count, PatientName, AutoProcessed, InsPaid, Sums) => ({
+    EtransNum,
+    DateTimeTrans: `${before(today, count)}T04:10:00-08:00`,
+    PayerName: count % 2 ? "Example Dental Plan" : "Sample Insurance",
+    PatientName,
+    Status: "Finalized",
+    AutoProcessed,
+    InsPaid,
+    UnknownAmounts: [],
+    Unreadable: null,
+    Note: "",
+    ClinicNums: [],
+    Sums,
+  });
+  const all = [
+    era(700, 1, "(3)", "FullAutoComplete", 512.4, {
+      InsPayEst: 540,
+      InsPayAmt: 512.4,
+      WriteOffEst: 80,
+      WriteOff: 96.1,
+    }),
+    era(701, 2, "Mockup, Ada", "SemiAutoIncomplete", 98, { InsPayEst: 98, InsPayAmt: 98, WriteOffEst: 0, WriteOff: 0 }),
+    era(702, 3, "Stencil, Dan", "FullAutoComplete", 210, {
+      InsPayEst: 200,
+      InsPayAmt: 210,
+      WriteOffEst: 40,
+      WriteOff: 30,
+    }),
+  ];
+  return {
+    "GET /etrans835s/AutoProcessed": ({ given }) => ({
+      Items: all
+        .map((one) => ({ ...one, IsApproved: approved.has(one.EtransNum) }))
+        .filter((one) => !one.IsApproved || given.Acknowledged)
+        .filter((one) => !given.CarrierName || one.PayerName.toLowerCase().includes(given.CarrierName.toLowerCase())),
+      ItemsNext: null,
+    }),
+    "POST /etranss/AcknowledgeEras": ({ given }) => {
+      for (const number of given.EtransNums) approved.add(number);
+    },
+  };
+}
+
+const referred = (today, withDone) => {
+  const one = (RefAttachNum, PatNum, LName, FName, ReferralLName, CodeNum, count, more) => ({
+    RefAttachNum,
+    PatNum,
+    LName,
+    FName,
+    MiddleI: "",
+    Preferred: "",
+    ReferralLName,
+    ReferralFName: "Alex",
+    ReferralMName: "",
+    CodeNum,
+    RefDate: before(today, count),
+    DateProcComplete: null,
+    RefToStatus: "Scheduled",
+    Note: "",
+    ...more,
+  });
+  const all = [
+    one(1, 912, "Mockup", "Ada", "Specimen", 1, 20, { Note: "They call when it is done." }),
+    one(2, 915, "Stencil", "Dan", "Trial", 2, 12, { RefToStatus: "Complete", DateProcComplete: before(today, 2) }),
+  ];
+  return all.filter(({ DateProcComplete }) => withDone || !DateProcComplete);
+};
 
 export function begin({ today }) {
   const claims = makeClaims(today);
@@ -39,5 +114,10 @@ export function begin({ today }) {
       ]),
     ),
     "POST /audit/trail/Printing": () => undefined,
+    ...makeEras(today),
+    "GET /refattaches/ProcTrack": ({ given }) => {
+      const Items = referred(today, given.WithCompleted);
+      return { Items, Count: Items.length, Next: null };
+    },
   });
 }

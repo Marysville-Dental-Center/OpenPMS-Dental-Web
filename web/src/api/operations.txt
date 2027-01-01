@@ -1,3 +1,4 @@
+acknowledgeEras
 addFamily
 applyRecallTypeInterval
 archiveTaskList
@@ -273,6 +274,7 @@ listPatRestrictions
 listPayorTypes
 listPopups
 listProcButtonQuicks
+listProceduresReferred
 listProviderOpenClaims
 listRecallTypes
 listRecordUses

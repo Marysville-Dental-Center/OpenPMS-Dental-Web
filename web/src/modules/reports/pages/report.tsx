@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One report: its period and choices on top, its tables below, print and export. Every report looks like this. docs/pages/report.md.
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { PageProps } from "../../../app/built";
 import { useApi } from "../../../app/data";
 import { Link } from "../../../app/Link";
@@ -8,13 +8,23 @@ import { troubleOf } from "../../../app/problems";
 import { PageHead } from "../../../ui/Card";
 import { Empty, Failed, Loading } from "../../../ui/States";
 import type { Definition } from "../choices";
-import { useNames } from "../names";
+import { ErasReport } from "../ErasReport";
+import { type Names, useNames } from "../names";
 import { openings } from "../opens";
+import { ReferredReport } from "../ReferredReport";
 import { ReportView } from "../ReportView";
 import styles from "./report.module.css";
 
+/** These aren't run, but read by an operation of their own. */
+const lists: Readonly<Record<string, { title: string; List: ComponentType<{ names: Names }> }>> = {
+  "eras-automatically-processed": { title: "ERAs Automatically Processed", List: ErasReport },
+  "referred-procedure-tracking": { title: "Referred Procedure Tracking", List: ReferredReport },
+};
+
 export default function Report({ page = "" }: PageProps) {
   const opening = openings[page];
+  const list = lists[page];
+  if (list) return <Listed key={page} {...list} />;
   if (!opening)
     return (
       <div className={styles.page}>
@@ -28,6 +38,24 @@ export default function Report({ page = "" }: PageProps) {
       </div>
     );
   return <Known key={page} slug={page} />;
+}
+
+function Listed({ title, List }: { title: string; List: ComponentType<{ names: Names }> }) {
+  const { names, error, refetch } = useNames();
+  if (names) return <List names={names} />;
+  const trouble = error ? troubleOf(error) : undefined;
+  return (
+    <div className={styles.page}>
+      <PageHead title={title} />
+      {trouble ? (
+        <Failed title={trouble.title} request={trouble.request} onRetry={refetch}>
+          <p>{trouble.text}</p>
+        </Failed>
+      ) : (
+        <Loading>Loading the report</Loading>
+      )}
+    </div>
+  );
 }
 
 function Known({ slug }: { slug: string }) {

@@ -597,8 +597,10 @@ export interface Schemas {
   ProcedureGroupNoteWindow: (Schemas["ProcedureGroupNote"]) & ({ ETag: string; ProcStatus: Schemas["ProcStatOfRow"]; DateEntryC: string | null; AptNum: number | null; ProcGroupItemNums: Array<number>; Procedures: Array<{ ProcNum: number; ETag: string; ProcDate: string | null; CodeNum: number; ProcStatus: Schemas["ProcStatOfRow"]; ToothNum: string; ToothRange: string; Surf: string; IsLingualClassV: boolean; ProvNum: number | null; ProcFee: number; UnitQty: number; BaseUnits: number; IsLocked: boolean; MultiVisit: Schemas["ProcedureMultiVisit"] | null }>; Signed: Schemas["ProcedureNoteSigned"] | null; Signed2: Schemas["ProcedureNoteSigned"] | null; Covers: Schemas["Covers"] });
   ProcedureMultiVisit: { GroupProcMultiVisitNum: number; IsInProcess: boolean };
   ProcedureNoteSigned: { Signature: string; SigIsTopaz: boolean; IsValid: boolean | null };
+  ProcedureReferred: (Schemas["RefAttach"]) & ({ ETag: string; LName: string; FName: string; MiddleI: string; Preferred: string; CodeNum: number; ReferralLName: string; ReferralFName: string; ReferralMName: string });
   ProcedureUpdate: { PatNum?: number | null; AptNum?: number | null; ProcDate?: string | null; ProcFee?: number; Surf?: string; ToothNum?: string; ToothRange?: string; Priority?: number | null; ProcStatus?: Schemas["ProcStat"]; ProvNum?: number | null; Dx?: number | null; PlannedAptNum?: number | null; PlaceService?: Schemas["PlaceOfService"]; Prosthesis?: string; DateOriginalProsth?: string | null; ClaimNote?: string; ClinicNum?: number | null; MedicalCode?: string; DiagnosticCode?: string; IsPrincDiag?: boolean; ProcNumLab?: number | null; BillingTypeOne?: number | null; BillingTypeTwo?: number | null; CodeNum?: number | null; CodeMod1?: string; CodeMod2?: string; CodeMod3?: string; CodeMod4?: string; RevCode?: string; UnitQty?: number; BaseUnits?: number; StartTime?: number; StopTime?: number; DateTP?: string | null; SiteNum?: number | null; HideGraphics?: boolean; CanadianTypeCodes?: string; ProcTime?: string; ProcTimeEnd?: string; Prognosis?: number | null; DrugUnit?: Schemas["EnumProcDrugUnit"]; DrugQty?: number; UnitQtyType?: Schemas["ProcUnitQtyType"]; BillingNote?: string; DiagnosticCode2?: string; DiagnosticCode3?: string; DiagnosticCode4?: string; Discount?: number; SnomedBodySite?: string; ProvOrderOverride?: number | null; IsDateProsthEst?: boolean; IcdVersion?: number; IsCpoe?: boolean; OrderingReferralNum?: number | null; Urgency?: Schemas["ProcUrgency"]; NoBillIns?: boolean; IsLingualClassV?: boolean | null };
   ProceduresDeleted: { Deleted: Array<number>; Skipped: Array<{ ProcNum: number; Reason: "Completed" | "OrthoCase" | "NotAllowed" | "Preauth" | "Payments" | "Refused"; Detail: string }>; AptNumsDeleted: Array<number> };
+  ProceduresReferred: { Items: Array<Schemas["ProcedureReferred"]>; Count: number; Next: Schemas["NextLink"]; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
   ProceduresWritten: { Items: Array<Schemas["Procedure"]>; Warnings: Array<string> };
   ProcessStat: "OfficeProcessed" | "OnlineProcessed" | "OnlinePending";
   PronounPreferred: "None" | "HeHim" | "SheHer" | "TheyThem";
@@ -816,6 +818,7 @@ export interface Schemas {
 
 /** The operations that the page may use. */
 export interface Operations {
+  acknowledgeEras: { Body: { EtransNums: Array<number> }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   addFamily: { Body: { Shared?: { HmPhone?: string; Address?: string; Address2?: string; City?: string; State?: string; Zip?: string; Country?: string; AddrNote?: string }; Members: Array<Record<string, unknown>>; ReferralNum?: number | null; CommlogNum?: number | null; DuplicateOk?: boolean; SavedWithRequiredFieldsMissing?: boolean }; Answer: Schemas["PatientFamily"] };
   applyRecallTypeInterval: { Path: { RecallTypeNum: number }; Body: { IntervalBefore: Schemas["Interval"] }; Answer: { RecallsChanged: number } };
   archiveTaskList: { Path: { TaskListNum: number }; Body: {  }; Answer: Schemas["TaskListSaved"] };
@@ -1091,6 +1094,7 @@ export interface Operations {
   listPayorTypes: { Query?: { Offset?: number; Limit?: number; PatNum?: number; SopCode?: string }; Answer: Schemas["PayorTypeList"] };
   listPopups: { Query?: { Offset?: number; Limit?: number; PatNum?: number; IsArchived?: boolean; PopupNumArchive?: number; IncludeFamily?: boolean; ActiveOnly?: boolean }; Answer: Schemas["PopupList"] };
   listProcButtonQuicks: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["ProcButtonQuickList"] };
+  listProceduresReferred: { Query: { DateFrom: string; DateTo: string; WithCompleted?: boolean; Offset?: number; Limit?: number; Opened?: boolean }; Answer: Schemas["ProceduresReferred"] };
   listProviderOpenClaims: { Path: { ProvNum: number }; Query?: { Offset?: number; Limit?: number }; Answer: Schemas["ProviderOpenClaims"] };
   listRecallTypes: { Query?: { Offset?: number; Limit?: number }; Answer: Schemas["RecallTypeList"] };
   listRecordUses: { Query: { Kind: "Medication" | "Carrier" | "Employer" | "Referral" | "FeeSched" | "RecallType" | "OrthoChartField" | "Operatory"; Num?: number; FieldName?: string; Use?: Schemas["RecordUseKind"]; Offset?: number; Limit?: number }; Answer: Schemas["RecordUses"] };
@@ -1265,6 +1269,7 @@ export interface Operations {
 
 /** Method and path of each. */
 export const PATHS: { readonly [Name in keyof Operations]: readonly [method: string, path: string] } = {
+  acknowledgeEras: ["POST", "/etranss/AcknowledgeEras"],
   addFamily: ["POST", "/patients/AddFamily"],
   applyRecallTypeInterval: ["POST", "/recalltypes/{RecallTypeNum}/ApplyInterval"],
   archiveTaskList: ["POST", "/tasklists/{TaskListNum}/Archive"],
@@ -1540,6 +1545,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   listPayorTypes: ["GET", "/payortypes"],
   listPopups: ["GET", "/popups"],
   listProcButtonQuicks: ["GET", "/procbuttonquicks"],
+  listProceduresReferred: ["GET", "/refattaches/ProcTrack"],
   listProviderOpenClaims: ["GET", "/providers/{ProvNum}/OpenClaims"],
   listRecallTypes: ["GET", "/recalltypes"],
   listRecordUses: ["GET", "/patients/RecordUses"],
