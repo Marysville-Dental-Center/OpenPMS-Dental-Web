@@ -504,12 +504,13 @@ No other key of its own. In the question before deleting, Enter means Yes.
 
 ### What is missing
 
-Both are **decided** (2026-12-31) and to be built in the API before phase 3. The same rows are in [parity.md](../parity.md#operations-that-are-missing).
+All are **decided** (2026-12-31) and to be built in the API, T1 and T2 before phase 3. The same rows are in [parity.md](../parity.md#operations-that-are-missing).
 
 | | For | What there is | Decided | Kind | Phase |
 |---|---|---|---|---|---|
 | T1 | The paper of a treatment plan, here and in `treatment-sign` | `fillSheet` refuses this kind (422 `not_filled_here`) and says such paper comes from an operation of its own. There is none. `getTreatPlanModule` has the rows, the tooth chart and the signatures, but not the layout's other fields, nor the grids in words with their sums | `fillSheet` takes a `TreatmentPlan` layout with `TreatPlanNum` and the Show boxes, and fills its fields and the grids, Subtotal and Total among them | A kind of an existing one | 3 |
 | T2 | Save TP, when what is shown isn't as of today with maximum and deductible | `saveTreatPlan` with `ProcNums` saves only that. Anything else went with `Rows`, made by the client | Two more members of `saveTreatPlan`: without the maximum, and `AsOf`. The page doesn't use `Rows` | Members | 3 |
+| T3 | The mark `[PreAuth]` at a procedure whose saved plans the patient has all declined | `listWorkflowPredeterminations` lists a procedure only when the provider has decided something on it, or when it is in a preauthorization. Only then it can say `DeclinedOption` | It lists an undecided procedure too when its state is `DeclinedOption`. Until then the mark stays ([known differences](../parity.md#known-differences)) | A value | 1 |
 
 Add Procs waits for C1 of [chart.md](chart.md#what-is-missing), which takes a code or a button with teeth and surfaces; it must take several in one request. Everything
 else is there. No new operation is needed.
