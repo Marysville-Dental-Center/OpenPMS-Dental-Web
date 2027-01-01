@@ -11,7 +11,7 @@ use api_client::Failure;
 use axum::{
     body::{self, Body},
     extract::{Request, State},
-    http::{self, HeaderMap, HeaderName, StatusCode, header},
+    http::{self, HeaderMap, HeaderName, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
 use http_body_util::{Empty, Full, Limited};
