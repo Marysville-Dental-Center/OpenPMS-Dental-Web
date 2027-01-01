@@ -105,6 +105,8 @@ const isPdmpLicense = choice(
   },
 );
 
+/** A partner code that the database comes with; the server refuses it, and the window shows it as blank. */
+const notOwnCode = "1065";
 const careCreditPaths = [
   ["CareCreditTokenPath", "Token path"],
   ["CareCreditPrefillPath", "Prefill path"],
@@ -428,7 +430,9 @@ export const windows: Readonly<Record<string, Window>> = {
           choice("CareCreditEnvironment", "Environment", same("Sandbox", "Production")),
           text("CareCreditApiBaseUrl", "API base URL", { hint: "Starts with https://" }),
           text("CareCreditIhsBaseUrl", "Hosted-page base URL", { hint: "Starts with https://" }),
-          text("CareCreditPartnerCode", "Partner code", { hint: "The one that Synchrony issued the practice" }),
+          text("CareCreditPartnerCode", "Partner code", {
+            hint: `The one that Synchrony issued the practice. ${notOwnCode} comes with the database and isn't it`,
+          }),
           ...careCreditPaths.map(([name, words]) => text(name, words)),
           text("CareCreditSessionParam", "Session parameter"),
           choice("CareCreditClientAuth", "Client authentication", [
@@ -477,7 +481,7 @@ export const windows: Readonly<Record<string, Window>> = {
           /:\/\/|^\/\/|[\\\s?#]/.test(path) && `${words} must be a path under the API base URL, such as /v1/example.`
         );
       });
-      const hasCode = get(now, "CareCreditPartnerCode").trim() !== "";
+      const hasCode = !["", notOwnCode].includes(get(now, "CareCreditPartnerCode").trim());
       const code = isOn && !hasCode && "Enter the partner code Synchrony issued the practice.";
       const time = Object.values(now.draft.prefs).includes("") && "Enter the batch times.";
       return [...wrong, ...paths, code, time].find((one) => typeof one === "string") ?? null;

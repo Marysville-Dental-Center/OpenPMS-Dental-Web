@@ -205,7 +205,7 @@ test("CareCredit: its connection is whole before it is on, and the batch times g
   expect(on({})).toBeNull();
   expect(on({ CareCreditIhsBaseUrl: "" })).toBe("Hosted-page base URL is missing.");
   expect(on({ CareCreditPrefillPath: "" })).toBe("Prefill path is missing.");
-  expect(on({ CareCreditPartnerCode: "" })).toMatch(/partner code/);
+  for (const code of ["", "1065"]) expect(on({ CareCreditPartnerCode: code })).toMatch(/partner code/);
   for (const path of ["https://x.example/v1", "//x", "/a b", "/a?b"])
     expect(on({ CareCreditBatchPath: path })).toMatch(/Batch path must be a path/);
   expect(fault("CareCredit", { CareCreditApiBaseUrl: "http://api.example.com" }, { Enabled: false })).toMatch(/https/);
