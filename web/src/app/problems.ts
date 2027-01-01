@@ -88,8 +88,9 @@ const known: Record<string, { title: string; text: string }> = {
     text: "Press Ctrl+R. What isn't saved is then gone, so copy it first.",
   },
   operation_not_allowed: {
-    title: "This doesn't work here yet",
-    text: "It is a fault of this app and not yours. Use the Windows app for it.",
+    // The page is newer than its web server: for a moment at each update.
+    title: "The server is being updated",
+    text: "Try again in a moment. If it stays so, use the Windows app for it, and tell whoever looks after Open PMS.",
   },
 };
 

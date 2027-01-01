@@ -9,8 +9,9 @@ import { MenuButton } from "../ui/Menu";
 import { Tabs } from "../ui/Tabs";
 import { PatientAlerts } from "./PatientAlerts";
 import styles from "./PatientHeader.module.css";
+import { PatientPicture } from "./PatientPicture";
 import { useOpenPanel } from "./panels";
-import { lettersOf, nameOf, usePatient, usePatients } from "./patient";
+import { lettersOf, nameOf, usePatient, usePatients, usePictureOf } from "./patient";
 import { addressFor, patientTabs, placeAt, placeOf, tabAt } from "./places";
 import { narrow, useMedia } from "./useMedia";
 
@@ -39,6 +40,7 @@ export function PatientHeader({
   const tab = given ?? own;
   const { rows, isError } = usePatients([PatNum]);
   const row = rows?.[0];
+  const picture = usePictureOf(PatNum);
   const isNarrow = useMedia(narrow);
   const isSmall = isScrolled || tall.has(placeOf(tab ?? "")?.area ?? "");
   const phone = row?.WirelessPhone || row?.HmPhone || row?.WkPhone;
@@ -49,7 +51,11 @@ export function PatientHeader({
       className={`${styles.patient} ${isSmall ? styles.small : ""} ${follows ? "" : styles.stays}`}
     >
       <div className={styles.line}>
-        <Face letters={row ? lettersOf(`${row.FName} ${row.LName}`) : ""} size={isSmall ? "small" : "large"} />
+        <PatientPicture
+          DocNum={picture}
+          size={isSmall ? "smallFace" : "face"}
+          none={<Face letters={row ? lettersOf(`${row.FName} ${row.LName}`) : ""} size={isSmall ? "small" : "large"} />}
+        />
         <div className={styles.who}>
           <p className={styles.name}>
             {!follows && <Icon name="pin" />}

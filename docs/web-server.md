@@ -154,7 +154,7 @@ passed on as they are. The web server's own:
 | 403 | `in_hand` | The browser was given to a patient. Says "Please give this back to our staff" |
 | 400, 405, 415, 422 | `bad_request` | The server can't read what the page sent: a fault of the page, or an open page that is older than the server |
 | 403 | `csrf_failed` | Loads `/app/session` once and tries again; then says so |
-| 404 | `operation_not_allowed` | A fault of ours |
+| 404 | `operation_not_allowed` | A page that is newer than its web server, for a moment at each update; else a fault of ours. What a page asks by itself stays quiet then. For what somebody pressed it says that the server is being updated |
 | 409 | `another_user` | This tab belongs to somebody who was signed in before. It covers itself |
 | 413 | `too_large` | More than 2 MB in a request that isn't a file. A file's limit is the practice's (`MaxFileBytes` of `getDocumentStore`), and the API says 422 `file_too_large` |
 | 503 | `send_again` | Nothing was saved. The page sends the same file once more, with the same key |

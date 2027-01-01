@@ -11,3 +11,16 @@
   width: 2.5rem;
   height: 2.5rem;
 }
+
+/* As large as the letters that stand there otherwise (`Face` in ui/Mark) */
+.face,
+.smallFace {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+}
+
+.smallFace {
+  width: 1.875rem;
+  height: 1.875rem;
+}

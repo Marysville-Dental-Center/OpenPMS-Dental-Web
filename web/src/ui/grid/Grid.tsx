@@ -129,6 +129,21 @@ const checkWidth = 36;
 const beforeWidth = `${checkWidth / usualLetters}em`;
 
 /**
+ * Each row is drawn and measured by its key. Two with one key would share a height, and rows of an earlier list would stay on the page beside the
+ * new ones. So a second one gets a key of its own here, and whoever writes the page is told.
+ */
+function unlike(keys: readonly Key[], label: string): readonly Key[] {
+  const seen = new Map<Key, number>();
+  const result = keys.map((key) => {
+    const count = seen.get(key) ?? 0;
+    seen.set(key, count + 1);
+    return count === 0 ? key : `${key} again ${count}`;
+  });
+  if (import.meta.env.DEV && seen.size < keys.length) console.error(`The list "${label}" has rows with the same key.`);
+  return result;
+}
+
+/**
  * The one grid for all lists. Only the rows in view are drawn, so thousands are no matter. It selects, sorts, copies and colors as the
  * grids of the Windows app do.
  */
@@ -175,6 +190,7 @@ export function Grid<Row>(props: GridProps<Row>) {
   const sorting = props.isSortedOutside || props.keepsOrder ? null : arrangement.sorting;
   const inTurn = useMemo(() => sorted(rows, columns, sorting, isSum), [rows, columns, sorting, isSum]);
   const keys = useMemo<Keys>(() => inTurn.map((row) => (isSum?.(row) ? null : rowKey(row))), [inTurn, rowKey, isSum]);
+  const drawnKeys = useMemo(() => unlike(inTurn.map(rowKey), label), [inTurn, rowKey, label]);
 
   const [chosen, setChosen] = useState<Chosen>({ selected: props.selected ?? nobody, active: null, anchor: null });
   const now: Chosen = { ...chosen, selected: props.selected ?? chosen.selected };
@@ -203,13 +219,7 @@ export function Grid<Row>(props: GridProps<Row>) {
     count: inTurn.length,
     getScrollElement: () => scroller.current,
     estimateSize: () => rowHeight,
-    getItemKey: useCallback(
-      (index: number) => {
-        const row = inTurn[index];
-        return row ? rowKey(row) : index;
-      },
-      [inTurn, rowKey],
-    ),
+    getItemKey: useCallback((index: number) => drawnKeys[index] ?? index, [drawnKeys]),
     overscan: 8,
     scrollMargin: edges.head,
     scrollPaddingStart: edges.head,

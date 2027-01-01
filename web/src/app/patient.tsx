@@ -5,6 +5,7 @@ import { createContext, type ReactNode, use, useCallback, useEffect, useMemo, us
 import type { Schemas } from "../api/types";
 import { useApi } from "./data";
 import { useSidePanel } from "./panel";
+import { hasFeature } from "./picking/server";
 
 interface Selected {
   PatNum: number | null;
@@ -143,6 +144,33 @@ export function usePatients(PatNums: readonly number[]) {
     ...answer,
     rows: rows && PatNums.map((one) => rows.find((row) => row.PatNum === one)).filter((row) => row !== undefined),
   };
+}
+
+/** With the server after 1.0: the types of the specification have neither yet. */
+type WithPicture = { Picture?: { DocNum?: number } | null };
+
+/**
+ * The number of the patient's picture among the images; nothing without one, without the right to see it, and with a server that doesn't answer
+ * it. It is asked by itself, so that the name is there whatever becomes of it.
+ */
+export function usePictureOf(PatNum: number): number | undefined {
+  const parts = useApi("getCapabilities", {}).data?.data.Parts ?? [];
+  const Body = {
+    PatNums: [PatNum],
+    IncludeInactive: true,
+    IncludeArchived: true,
+    AllClinics: true,
+    Parts: ["Picture"],
+  };
+  const { data } = useApi(
+    "searchPatients",
+    { Body: Body as Schemas["PatientSearch"] },
+    {
+      shown: { PatNums: [PatNum] },
+      isOn: hasFeature(parts, "/patients", "SearchPictures"),
+    },
+  );
+  return (data?.data.Items[0] as WithPicture | undefined)?.Picture?.DocNum;
 }
 
 /** As the Windows app writes a name: Sample, 'Annie' Anna B */

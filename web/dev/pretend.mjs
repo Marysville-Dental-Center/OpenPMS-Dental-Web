@@ -151,7 +151,16 @@ const digits = (text) => text.replace(/\D/g, "");
 function searchPatients(wanted) {
   const ServerDateTime = new Date().toISOString();
   if (wanted.PatNums)
-    return { Items: patients.filter((one) => wanted.PatNums.includes(one.PatNum)), HasMore: false, ServerDateTime };
+    return {
+      Items: patients
+        .filter((one) => wanted.PatNums.includes(one.PatNum))
+        // One patient has a picture, so that both can be seen.
+        .map((one) =>
+          wanted.Parts?.includes("Picture") ? { ...one, Picture: one.PatNum === 912 ? { DocNum: 1 } : null } : one,
+        ),
+      HasMore: false,
+      ServerDateTime,
+    };
   if (wanted.ClaimNumber || wanted.SubscriberID || wanted.SSN) return { Items: [], HasMore: false, ServerDateTime };
   const fits = patients.filter(
     (one) =>
@@ -304,6 +313,7 @@ const routes = {
         Resources: [
           { Path: "/procedurelogs", Since: "1.0", Features: ["ProcedurePicks", "NewProcedureDefaults"] },
           { Path: "/treatplans", Since: "1.0", Features: ["SaveAsShown"] },
+          { Path: "/patients", Since: "1.0", Features: ["SearchPictures"] },
         ],
       },
     ],

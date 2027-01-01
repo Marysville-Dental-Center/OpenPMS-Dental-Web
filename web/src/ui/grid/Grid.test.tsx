@@ -444,3 +444,18 @@ test("a note may begin below a column", () => {
   const note = screen.getAllByRole("gridcell", { name: "Made up" })[0];
   expect(note?.getAttribute("aria-colindex")).toBe("2");
 });
+
+test("rows with the same key stay apart, and none of an earlier list is left on the page", () => {
+  const told = vi.spyOn(console, "error").mockImplementation(() => {});
+  const same = (names: readonly string[]) => names.map((name) => ({ id: 7, name, cents: 1 }));
+  const { rerender } = render(<List rows={same(["Sample", "Example", "Trial"])} />);
+  expect(shown()).toEqual(["Sample", "Example", "Trial"]);
+  rerender(<List rows={same(["Test", "Model"])} />);
+  expect(shown()).toEqual(["Test", "Model"]);
+  rerender(<List />);
+  expect(shown()).toEqual(["Sample", "Example", "Trial", "Test", "Model"]);
+  // Whoever writes the page reads it, and nobody else.
+  expect(told.mock.calls.flat().join()).toContain('The list "People" has rows with the same key.');
+  expect(told.mock.calls.flat().join()).not.toContain("Encountered two children");
+  told.mockRestore();
+});
