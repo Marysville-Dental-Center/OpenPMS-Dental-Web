@@ -1066,6 +1066,7 @@ reassignPrimaryProviders
 rebuildPatientPhoneIndex
 recalculateDroppedPlanEstimates
 receiveClaimPayment
+receiveEmailMessages
 receiveEraClaim
 receiveSupplies
 recordSpeechConsent
@@ -1232,6 +1233,7 @@ saveVitalsign
 schedulePlannedAppointment
 searchAppointmentOpenings
 searchCommContacts
+searchEmailMessages
 searchPatients
 searchTasks
 sendClaims
@@ -1261,6 +1263,7 @@ setEbillCredentials
 setEhrLabImages
 setEmailAddressPassword
 setEmailMessageAttachments
+setEmailMessageRead
 setFamilyBillingType
 setImageCategoryShownForClaimAttach
 setInsPlanPreferences

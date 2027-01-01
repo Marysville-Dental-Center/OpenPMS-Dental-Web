@@ -613,11 +613,15 @@ export interface Schemas {
   EmailMessage: { EmailMessageNum?: number; PatNum?: number | null; ToAddress?: string; FromAddress?: string; Subject?: string; BodyText?: string; MsgDateTime?: string | null; SentOrReceived?: Schemas["EmailSentOrReceived"]; RecipientAddress?: string; RawEmailIn?: string; PatNumSubj?: number | null; CcAddress?: string; BccAddress?: string; HideIn?: Array<Schemas["HideInFlags"]>; AptNum?: number | null; UserNum?: number | null; HtmlType?: Schemas["EmailType"]; SecDateTEntry?: string | null; SecDateTEdit?: string | null; MsgType?: Schemas["EmailMessageSource"]; FailReason?: string; IsSendInDoubt?: boolean };
   EmailMessageCreate: { PatNum?: number | null; ToAddress?: string; FromAddress?: string; Subject?: string; BodyText?: string; MsgDateTime?: string | null; SentOrReceived: Schemas["EmailSentOrReceived"]; RecipientAddress?: string; PatNumSubj?: number | null; CcAddress?: string; BccAddress?: string; HideIn?: Array<Schemas["HideInFlags"]>; AptNum?: number | null; UserNum?: number | null; HtmlType?: Schemas["EmailType"]; MsgType?: Schemas["EmailMessageSource"]; FailReason?: string };
   EmailMessageList: { Items: Array<Schemas["EmailMessage"]>; Next: Schemas["NextLink"]; ServerDateTime: Schemas["ServerDateTime"] };
+  EmailMessageSearch: { EmailAddressNum?: number | null; Box?: "Inbox" | "Sent" | null; Text?: string | null; Address?: string | null; PatNum?: number | null; DateStart?: string | null; DateEnd?: string | null; HasAttachments?: boolean | null; WithoutHidden?: boolean | null; WithoutFailed?: boolean | null; MsgTypes?: Array<Schemas["EmailMessageSource"]> | null; Offset?: number | null; Limit?: number | null };
+  EmailMessageSearchResult: { EmailAddressNum: number | null; EmailAddressNums: Array<number>; Items: Array<Schemas["EmailMessageSearchRow"]>; HasMore: boolean; Covers: Schemas["Covers"]; ServerDateTime: Schemas["ServerDateTime"] };
+  EmailMessageSearchRow: { EmailMessageNum: number; PatNum: number | null; PatNumSubj: number | null; PatientName: Schemas["PatientNames"] | null; FromAddress: string; ToAddress: string; RecipientAddress: string; Subject: string; BodyStart: string; MsgDateTime: string | null; SentOrReceived: Schemas["EmailSentOrReceived"]; HideIn: Array<Schemas["HideInFlags"]>; MsgType: Schemas["EmailMessageSource"]; FailReason: string; IsSendInDoubt?: boolean; Signature: "None" | "NotTrusted" | "Trusted"; ETag: string; Attachments: Array<{ EmailAttachNum: number; DisplayedFileName: string }> };
   EmailMessageSend: { EmailMessageNum?: number | null; EmailAddressNum: number; FromAddress?: string | null; ToAddress?: string | null; CcAddress?: string | null; BccAddress?: string | null; Subject?: string | null; BodyText?: string | null; HtmlType?: Schemas["EmailType"]; HtmlText?: string | null; AreImagesDownloaded?: boolean; EmailAutographNum?: number | null; PatNum?: number | null; PatNumSubj?: number | null; AptNum?: number | null; MsgType?: Schemas["EmailMessageSource"]; HideIn?: Array<Schemas["HideInFlags"]>; Attachments?: Array<Schemas["EmailAttachSource"]>; Sign?: boolean; Direct?: boolean; Purpose?: Schemas["EmailPurpose"]; Confirm?: Array<"send_in_doubt"> };
   EmailMessageSource: "Undefined" | "Legacy" | "Confirmation" | "Cryo" | "EConfirmation" | "EHR" | "EReminder" | "Forward" | "Hosting" | "JobManager" | "Manual" | "PatPortalInvite" | "PatPortalReset" | "PaymentReceipt" | "Promotion" | "Recall" | "Reply" | "Sheet" | "Statement" | "ThankYou" | "TreatmentPlan" | "Verification" | "WebMail" | "WebSchedASAP" | "WebSchedRecall" | "GeneralMessage" | "NewPatThankYou" | "MsgToPay" | "EClipboardWeb";
   EmailMessageUpdate: { PatNum?: number | null; ToAddress?: string; FromAddress?: string; Subject?: string; BodyText?: string; MsgDateTime?: string | null; SentOrReceived?: Schemas["EmailSentOrReceived"]; RecipientAddress?: string; PatNumSubj?: number | null; CcAddress?: string; BccAddress?: string; HideIn?: Array<Schemas["HideInFlags"]>; AptNum?: number | null; UserNum?: number | null; HtmlType?: Schemas["EmailType"]; MsgType?: Schemas["EmailMessageSource"]; FailReason?: string };
   EmailMessageWithAttachments: (Schemas["EmailMessageCreate"]) & ({ Attachments?: Array<Schemas["EmailAttachSource"]> });
   EmailPurpose: "Individual" | "Recall" | "Confirmation" | "Reminder" | "General" | "Statement" | "PaymentFailure";
+  EmailReceiveResult: { EmailAddressNum: number; Status: "Done" | "StillRunning" | "Failed"; Received: number; Encrypted?: number; AcksSent?: number; Error?: string | null };
   EmailRecipientCheck: { Items: Array<{ PatNum: number; Address?: string | null; Allowed: boolean; Reason: "None" | "OptedOut" | "DoNotContact" | "NoAddress" | "InvalidAddress" }> };
   EmailSentOrReceived: "Neither" | "Sent" | "Received" | "Read" | "WebMailReceived" | "WebMailRecdRead" | "WebMailSent" | "WebMailSentRead" | "SentDirect" | "ReceivedEncrypted" | "ReceivedDirect" | "ReadDirect" | "AckDirectProcessed" | "AckDirectNotSent" | "SecureEmailSent" | "SecureEmailReceivedUnread" | "SecureEmailReceivedRead" | "SendFailed";
   EmailSignIn: { EmailAddressNum: number; State: string; Status: "Pending" | "SignedIn" | "Failed" | "Expired"; AuthorizeUrl?: string | null; UserCode?: string | null; VerificationUri?: string | null; ExpiresAt: string; SignedInAs?: string | null; ReadAccessGranted?: boolean | null; Error?: string | null };
@@ -3095,6 +3099,7 @@ export interface Operations {
   rebuildPatientPhoneIndex: { Answer: undefined };
   recalculateDroppedPlanEstimates: { Body: { Mode: "Check" | "Fix"; NumberExpected?: number | null }; Answer: Schemas["DroppedPlanEstimatesResult"] };
   receiveClaimPayment: { Path: { ClaimNum: number }; Body: Schemas["ClaimPaymentEntry"]; Answer: Schemas["Claim"] };
+  receiveEmailMessages: { Body: { EmailAddressNum: number; WaitSeconds?: number }; Answer: Schemas["EmailReceiveResult"] };
   receiveEraClaim: { Path: { EtransNum: number }; Body: { ClpSegmentIndex: number; ClaimNum: number; Payment: Schemas["ClaimPaymentEntry"]; InsPayPlanNum?: number | null; IncludeWriteOffPercCoPay?: boolean | null }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
   receiveSupplies: { Body: { Lines: Array<{ SupplyOrderItemNum: number; Quantity: number; LotNumber?: string; DateExpiry?: string | null }>; Answers?: Record<string, "Yes" | "No"> }; Answer: Schemas["SupplyLedgerList"] };
   recordSpeechConsent: { Body: Schemas["SpeechConsentCreate"]; Answer: Schemas["SpeechConsent"] };
@@ -3261,6 +3266,7 @@ export interface Operations {
   schedulePlannedAppointment: { Path: { AptNum: number }; Body: { AptDateTime: string; Op: number; ProvNum?: number | null; ProvHyg?: number | null; Pattern?: string; DateTimeAskedToArrive?: string | null; Confirmed?: number | null; Note?: string; Answers?: Schemas["AppointmentAnswers"] }; Answer: Schemas["AppointmentPlaced"] };
   searchAppointmentOpenings: { Body: Schemas["AppointmentOpeningSearch"]; Answer: Schemas["AppointmentOpenings"] };
   searchCommContacts: { Body: Schemas["CommContactSearch"]; Answer: Schemas["CommContactSearchResult"] };
+  searchEmailMessages: { Body: Schemas["EmailMessageSearch"]; Answer: Schemas["EmailMessageSearchResult"] };
   searchPatients: { Body: Schemas["PatientSearch"]; Answer: Schemas["PatientSearchResult"] };
   searchTasks: { Body: Schemas["TaskSearch"]; Answer: Schemas["TaskSearchResult"] };
   sendClaims: { Body: { ClaimNums: Array<number>; Answers?: Schemas["ClaimAnswers"]; Context?: "SendClaims" | "EditClaim" }; Answer: Schemas["ClaimSendResult"] };
@@ -3290,6 +3296,7 @@ export interface Operations {
   setEhrLabImages: { Path: { EhrLabNum: number }; Body: { IsWaiting?: boolean; DocNums: Array<number> }; Answer: { EhrLabNum: number; IsWaiting: boolean; DocNums: Array<number> } };
   setEmailAddressPassword: { Path: { EmailAddressNum: number }; Body: { Password: string }; Answer: Schemas["EmailAddress"] };
   setEmailMessageAttachments: { Path: { EmailMessageNum: number }; Body: { Attachments: Array<Schemas["EmailAttachSource"]> }; Answer: Schemas["EmailMessage"] };
+  setEmailMessageRead: { Path: { EmailMessageNum: number }; Body: { Read: boolean }; Answer: Schemas["EmailMessage"] };
   setFamilyBillingType: { Path: { PatNum: number }; Body: { BillingType: number; Reason: "MarkedExcluded" | "MarkedNotExcluded" }; Answer: Schemas["PatientsChanged"] };
   setImageCategoryShownForClaimAttach: { Path: { DefNum: number }; Body: { IsShown: boolean }; Answer: undefined };
   setInsPlanPreferences: { Body: { PlanNums: Array<number>; FKeyType: Schemas["InsPlanPrefFKeyType"]; FKey: number; ValueString: string | null }; Answer: { Screen: Schemas["ScreenResult"] } | undefined };
@@ -4590,6 +4597,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   rebuildPatientPhoneIndex: ["POST", "/patients/RebuildPhoneIndex"],
   recalculateDroppedPlanEstimates: ["POST", "/databasemaintenances/DroppedPlanEstimates"],
   receiveClaimPayment: ["POST", "/claims/{ClaimNum}/ReceivePayment"],
+  receiveEmailMessages: ["POST", "/emailmessages/Receive"],
   receiveEraClaim: ["POST", "/etranss/{EtransNum}/ReceiveClaim"],
   receiveSupplies: ["POST", "/supplies/Receive"],
   recordSpeechConsent: ["POST", "/speech/consents"],
@@ -4756,6 +4764,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   schedulePlannedAppointment: ["POST", "/appointments/{AptNum}/SchedulePlanned"],
   searchAppointmentOpenings: ["POST", "/appointments/SearchOpenings"],
   searchCommContacts: ["POST", "/comm/contacts/Search"],
+  searchEmailMessages: ["POST", "/emailmessages/Search"],
   searchPatients: ["POST", "/patients/Search"],
   searchTasks: ["POST", "/tasks/Search"],
   sendClaims: ["POST", "/claims/Send"],
@@ -4785,6 +4794,7 @@ export const PATHS: { readonly [Name in keyof Operations]: readonly [method: str
   setEhrLabImages: ["POST", "/ehrlabs/{EhrLabNum}/Images"],
   setEmailAddressPassword: ["POST", "/emailaddresses/{EmailAddressNum}/Password"],
   setEmailMessageAttachments: ["POST", "/emailmessages/{EmailMessageNum}/Attachments"],
+  setEmailMessageRead: ["POST", "/emailmessages/{EmailMessageNum}/Read"],
   setFamilyBillingType: ["POST", "/patients/{PatNum}/SetFamilyBillingType"],
   setImageCategoryShownForClaimAttach: ["POST", "/definitions/{DefNum}/ShowForClaimAttach"],
   setInsPlanPreferences: ["POST", "/insplanpreferences/Set"],

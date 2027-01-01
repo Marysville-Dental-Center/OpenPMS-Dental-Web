@@ -335,6 +335,7 @@ export function communicationAnswers(patients, refuse, tell, file) {
       refuse,
       tell,
       file,
+      people,
       family: (number) => {
         const head = people.find(({ PatNum }) => PatNum === number)?.Guarantor;
         return people.filter(({ Guarantor }) => Guarantor === head);

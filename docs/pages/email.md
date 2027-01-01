@@ -5,7 +5,8 @@
 
 What the practice's addresses have received and sent: read, answer, file under a patient, hide, search. One message opens in the panel [E-mail](email-compose.md), beside the list.
 
-**Status.** 2027-01-01. Planned, not built. Read in the Windows app at `87620d5e0d`, version 1.0.4.
+**Status.** 2027-01-01. Built are both lists with the search, new mail, and the message beside them. Planned are New E-mail from here, what is done with several messages and the row's menu (marks, patient, Show in, Delete), and the
+files for a patient's images. Until then one message is answered, hidden and deleted in its panel. Read in the Windows app at `87620d5e0d`, version 1.0.4.
 
 ## What it shows
 
@@ -74,8 +75,9 @@ A row of `searchEmailMessages` has the version of its message (`ETag`), so nothi
 ## The page
 
 - The title row: the address, **New E-mail**, **Refresh**, and **Addresses** behind "…". Below it **Inbox** and **Sent**, and one row with the search: words, patient, address, days, With attachments, Hidden; in Sent also Failed and Source. Patient, address and
-  days stand behind **More fields** on a small screen.
-- The list, and the message beside it. On a tablet the message covers the list, and closing it leads back to the row.
+  days stand behind **More fields** on a small screen, and where a message beside the list leaves little room; it says how many of them are filled in.
+- The list, and the message beside it. The cursor stays in the list, so that the arrow keys go on; Enter or a double click leads into the message. A box that is ticked, a row that is marked with Ctrl, and a right click show nothing and mark
+  nothing as read. On a tablet the message covers the list, and closing it leads back to the row.
 - In the address of the page stand the box and the number of the mailbox. What is searched for doesn't.
 - Who may not read messages sees the list, and the panel names what is missing.
 
@@ -87,7 +89,7 @@ A row of `searchEmailMessages` has the version of its message (`ETag`), so nothi
 
 | What | Why |
 |---|---|
-| Who signed a message: name, authority, validity and fingerprint of the certificate, and **Trust** | The API says whether a message is signed and whether its sender is trusted, and can trust a signature (`trustEmailCorrespondent`), but doesn't say whose certificate it is. Nobody should trust what they can't see. The page shows "Signed", and "Signed, sender not trusted" |
+| Who signed a message: name, authority, validity and fingerprint of the certificate, and **Trust** | The API says whether a message is signed and whether its sender is trusted, and can trust a signature (`trustEmailCorrespondent`), but doesn't say yet whose certificate it is; a later version will. Nobody should trust what they can't see. The page shows "Signed", and "Signed, sender not trusted" |
 | A formatted message as it looks, its pictures, opening an encrypted one | [E-mail](email-compose.md#left-out) |
 | Web mail of the patient portal | The API has it in no mailbox; it shows in the patient's Communication |
 

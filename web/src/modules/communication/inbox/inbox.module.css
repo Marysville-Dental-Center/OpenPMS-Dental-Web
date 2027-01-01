@@ -1,0 +1,75 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The inbox of the practice's e-mail addresses */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100%;
+  min-height: 0;
+  padding: 0 var(--page-side) var(--space-4);
+}
+
+/* As wide as its two words */
+.boxes {
+  align-self: start;
+}
+
+.search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.patient {
+  min-width: 12rem;
+}
+
+/* What is left out of the list stands apart from what is searched for. */
+.shown {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-left: auto;
+}
+
+.grid {
+  display: flex;
+  flex: 0 1 auto;
+  min-height: 11rem;
+}
+
+/* Within a cell, whose line is as high as its row */
+.words {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 100%;
+  line-height: var(--line);
+}
+
+.words > :first-child {
+  flex: 0 1 auto;
+  min-width: min(8rem, 100%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.words > :not(:first-child) {
+  flex: none;
+}
+
+.more {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}

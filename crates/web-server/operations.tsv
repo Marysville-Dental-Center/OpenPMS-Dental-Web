@@ -1066,6 +1066,7 @@ POST	/patients/ReassignPrimaryProviders	reassignPrimaryProviders	save		1800
 POST	/patients/RebuildPhoneIndex	rebuildPatientPhoneIndex	save		1800
 POST	/databasemaintenances/DroppedPlanEstimates	recalculateDroppedPlanEstimates	save		600
 POST	/claims/{ClaimNum}/ReceivePayment	receiveClaimPayment	save
+POST	/emailmessages/Receive	receiveEmailMessages	save
 POST	/etranss/{EtransNum}/ReceiveClaim	receiveEraClaim	save
 POST	/supplies/Receive	receiveSupplies	save
 POST	/speech/consents	recordSpeechConsent	save
@@ -1232,6 +1233,7 @@ POST	/vitalsigns/Save	saveVitalsign	save
 POST	/appointments/{AptNum}/SchedulePlanned	schedulePlannedAppointment	save
 POST	/appointments/SearchOpenings	searchAppointmentOpenings	read
 POST	/comm/contacts/Search	searchCommContacts	read
+POST	/emailmessages/Search	searchEmailMessages	read
 POST	/patients/Search	searchPatients	read
 POST	/tasks/Search	searchTasks	read
 POST	/claims/Send	sendClaims	save
@@ -1261,6 +1263,7 @@ POST	/ebills/{EbillNum}/Credentials	setEbillCredentials	save
 POST	/ehrlabs/{EhrLabNum}/Images	setEhrLabImages	save
 POST	/emailaddresses/{EmailAddressNum}/Password	setEmailAddressPassword	save
 POST	/emailmessages/{EmailMessageNum}/Attachments	setEmailMessageAttachments	save
+POST	/emailmessages/{EmailMessageNum}/Read	setEmailMessageRead	save
 POST	/patients/{PatNum}/SetFamilyBillingType	setFamilyBillingType	save		1800
 POST	/definitions/{DefNum}/ShowForClaimAttach	setImageCategoryShownForClaimAttach	save
 POST	/insplanpreferences/Set	setInsPlanPreferences	save

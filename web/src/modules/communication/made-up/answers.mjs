@@ -14,7 +14,12 @@ export const rights = [
   "TextMessageSend",
   "TextMessageView",
 ];
-export const looks = [912, 1204, 105].map((number) => `/patients/${number}/communication`);
+export const looks = [
+  ...[912, 1204, 105].map((number) => `/patients/${number}/communication`),
+  "/email",
+  "/email?box=sent",
+  "/email?address=2",
+];
 
 /** Once it is there, each step is true. */
 const click = (within, words) => `(() => {
@@ -22,9 +27,21 @@ const click = (within, words) => `(() => {
   one?.click();
   return Boolean(one);
 })()`;
+/** A list takes the mouse when it goes down. */
+const pressRow = (words) => `(() => {
+  const one = [...document.querySelectorAll("[data-row]")].find((row) => row.textContent.includes(${JSON.stringify(words)}));
+  one?.querySelector("[data-column=from]")?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse", button: 0 }));
+  window.dispatchEvent(new PointerEvent("pointerup"));
+  return Boolean(one);
+})()`;
 const received = [click("main li button", "Re: Statement"), `Boolean(document.querySelector("aside section"))`];
 export const opened = [
   { name: "An e-mail that came", address: "/patients/912/communication", steps: received },
+  {
+    name: "A message beside the inbox",
+    address: "/email",
+    steps: [pressRow("Photos before the visit"), `Boolean(document.querySelector("aside section"))`],
+  },
   {
     name: "Sending on an e-mail",
     address: "/patients/912/communication",

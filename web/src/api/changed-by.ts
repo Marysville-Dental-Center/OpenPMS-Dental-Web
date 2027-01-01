@@ -120,4 +120,5 @@ export const CHANGED_BY: { readonly [name: string]: readonly { readonly Types: r
   listSupplyProcPendingsShown: [{"Types": ["supplyprocpending.*", "procedurecode.*"], "By": "All"}, {"Types": ["procedure.*", "patient.updated", "patient.deleted", "system.screens_changed"], "By": "PatNum"}],
   listTimeCardsManaged: [{"Types": ["clockevent.*", "timeadjust.*", "employee.*", "payperiod.*", "userod.*", "userclinic.*", "clinic.*"], "By": "All"}],
   listTransworldHistory: [{"Types": ["patient.updated", "patient.deleted"], "By": "PatNum"}, {"Types": ["system.screens_changed"], "By": "PatNum"}],
+  searchEmailMessages: [{"Types": ["emailmessage.*", "system.screens_changed"], "By": "EmailAddressNum"}, {"Types": ["patient.updated", "patient.deleted", "system.screens_changed"], "By": "PatNum"}, {"Types": ["emailaddress.*", "clinic.*"], "By": "All"}],
 };

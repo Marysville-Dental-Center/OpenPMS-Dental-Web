@@ -381,6 +381,19 @@ Translated from C# of Open PMS - Dental, to show and store images as it does:
       OpenPmsDental/Forms/EmailSaveL.cs and
       OpenPmsDentalBusiness/Api/Patients/MessageFactReads.cs, the fork's own
       part, AGPL-3.0-or-later
+  web/src/modules/communication/inbox/
+    what counts as unread, the kinds of message and the two groups of sources
+    (rows.ts), the columns (columns.tsx), and how an address is named and when new
+    mail is fetched (Inbox.tsx, useNewMail.ts)
+      from EmailMessages.cs (GetUnreadTypes, GetEmailSentOrReceivedDescript) and
+      EmailAddresses.cs (GetDisplayStringForComboBox) in
+      OpenPmsDentalBusiness/Data Interface,
+      OpenPmsDentalBusiness/TableTypes/EmailMessage.cs
+      (GetMsgTypesForEmailClient) and OpenPmsDental/Forms/FormEmailInbox.cs
+      (c) Open Dental Software, Inc. and contributors, GPL-2.0-or-later
+    what is asked for, and how much of it at once (question.ts)
+      from OpenPmsDental/Forms/FormEmailInbox.Reads.cs, the fork's own part,
+      AGPL-3.0-or-later
   web/src/modules/forms/list.ts
     the words of the status, what can be imported or copied, the order, and how
     the view is kept

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Made-up e-mails for the made-up web server (answers.mjs): nothing ever leaves it. A subject with "fail" in it isn't taken by the mail
-// service, and one with "doubt" may have gone. What is written is remembered until it ends.
+// service, and one with "doubt" may have gone. What is written is remembered until it ends. Refresh in the inbox of the first address brings one new
+// message, and the second address needs a sign-in.
 import { practice } from "../../../../dev/people.mjs";
 import { pass } from "../../../../dev/world.mjs";
 import { drExample, frontDesk, moment } from "../../overview/made-up/overview.mjs";
@@ -25,8 +26,8 @@ const template = (EmailTemplateNum, Description, Subject, BodyText, TemplateType
 
 export const lists = {
   EmailAddresses: [
-    address(1, { SenderAddress: `${practice.PracticeTitle} <${office}>` }),
-    address(2, { EmailUsername: "billing@example.com", CredentialState: "NeedsSignIn" }),
+    address(1, { SenderAddress: `${practice.PracticeTitle} <${office}>`, CanReceive: true }),
+    address(2, { EmailUsername: "billing@example.com", CredentialState: "NeedsSignIn", CanReceive: true }),
   ],
   EmailTemplates: [
     template(
@@ -117,6 +118,27 @@ let messages = [
     FailReason: "The mail service did not confirm the message. It may have been sent.",
     IsSendInDoubt: true,
   }),
+  // In the inbox, and of no patient yet
+  ...[
+    [805, "Received", "2026-12-30T17:42", "Photos before the visit", "finn@example.com", "Here are the photos."],
+    [806, "Received", "2026-12-30T08:15", "Crown for the case of last week", "lab@example.com", "It is on its way."],
+    [807, "Read", "2026-12-21T07:00", "News for dental practices", "news@example.com", "Much is new."],
+    [808, "ReceivedDirect", "2026-12-18T12:30", "A referral", "drtrial@example.com", "Please see this patient."],
+  ].map(([number, state, when, subject, from, text]) =>
+    message(number, state, when, subject, text, {
+      PatNum: null,
+      FromAddress: from,
+      ToAddress: office,
+      RecipientAddress: office,
+      UserNum: null,
+      ...(number === 807 && { HideIn: ["EmailInbox"] }),
+    }),
+  ),
+  message(809, "Sent", "2026-12-29T07:00", "Your appointment", "We see you on Monday.", {
+    PatNum: 1204,
+    ToAddress: "pat1204@example.com",
+    MsgType: "EReminder",
+  }),
 ];
 let attaches = [
   {
@@ -147,6 +169,19 @@ let attaches = [
     DisplayedFileName: "Directions.pdf",
     ActualFileName: "a/3.pdf",
   },
+  ...[
+    [5, 805, "photo1.jpg"],
+    [6, 805, "photo2.jpg"],
+    [7, 806, "smime.p7s"],
+    [8, 808, "Referral.pdf"],
+    [9, 808, "smime.p7s"],
+  ].map(([EmailAttachNum, EmailMessageNum, DisplayedFileName]) => ({
+    EmailAttachNum,
+    EmailMessageNum,
+    EmailTemplateNum: null,
+    DisplayedFileName,
+    ActualFileName: `a/${EmailAttachNum}`,
+  })),
 ];
 let files = 0;
 const images = [
@@ -197,8 +232,56 @@ export const factsOf = ({ PatNum }, patients) => ({
   ReferredFrom: [],
 });
 
+const received = /^(Received|Read|SecureEmailReceived)/;
+const unread = { Received: "Read", ReceivedDirect: "ReadDirect", SecureEmailReceivedUnread: "SecureEmailReceivedRead" };
+const simple = (address) => /<(.*)>/.exec(address)?.[1] ?? address;
+
+/** One row of the inbox, as searchEmailMessages gives it. */
+const rowOf = (one, ETag, people) => {
+  const Attachments = attaches.filter(({ EmailMessageNum }) => EmailMessageNum === one.EmailMessageNum);
+  const { LName, FName, PatNum } = people.find((patient) => patient.PatNum === one.PatNum) ?? {};
+  const isSigned = Attachments.some(({ DisplayedFileName }) => DisplayedFileName === "smime.p7s");
+  const { BodyText: _text, CcAddress: _cc, BccAddress: _bcc, HtmlType: _kind, UserNum: _user, ...row } = one;
+  return {
+    PatNumSubj: null,
+    BodyStart: "",
+    HideIn: [],
+    ...row,
+    Attachments: Attachments.map(({ EmailAttachNum, DisplayedFileName }) => ({ EmailAttachNum, DisplayedFileName })),
+    PatientName: PatNum ? { PatNum, LName, FName, MiddleI: "", Preferred: "" } : null,
+    Signature: !isSigned ? "None" : one.FromAddress.startsWith("lab") ? "NotTrusted" : "Trusted",
+    ETag,
+  };
+};
+
+/** What the inbox asks for: one box of one address, and what is searched for in it. */
+function searched(asked, versionOf, people) {
+  const EmailAddressNums = lists.EmailAddresses.map(({ EmailAddressNum }) => EmailAddressNum);
+  const EmailAddressNum = asked.EmailAddressNum ?? EmailAddressNums[0];
+  const { EmailUsername } = lists.EmailAddresses.find((one) => one.EmailAddressNum === EmailAddressNum) ?? {};
+  const has = (text, wanted) => !wanted || (text ?? "").toLowerCase().includes(wanted.toLowerCase());
+  const fits = messages.filter((one) => {
+    const isIn = received.test(one.SentOrReceived);
+    const day = one.MsgDateTime.slice(0, 10);
+    if (one.SentOrReceived === "Neither" || (asked.Box && isIn !== (asked.Box === "Inbox"))) return false;
+    if ((isIn ? one.RecipientAddress : simple(one.FromAddress)) !== EmailUsername) return false;
+    if (asked.WithoutHidden && one.HideIn?.includes("EmailInbox")) return false;
+    if (asked.WithoutFailed && one.SentOrReceived === "SendFailed") return false;
+    if (asked.MsgTypes && !isIn && !asked.MsgTypes.includes(one.MsgType)) return false;
+    if (asked.PatNum && asked.PatNum !== one.PatNum) return false;
+    if ((asked.DateStart && day < asked.DateStart) || (asked.DateEnd && day > asked.DateEnd)) return false;
+    if (asked.HasAttachments && !attaches.some((file) => file.EmailMessageNum === one.EmailMessageNum)) return false;
+    const addresses = [one.FromAddress, one.ToAddress, one.CcAddress, one.RecipientAddress].join(" ");
+    return has(`${one.Subject} ${one.BodyText}`, asked.Text) && has(addresses, asked.Address);
+  });
+  fits.sort((one, other) => Date.parse(other.MsgDateTime) - Date.parse(one.MsgDateTime));
+  const Items = fits.slice(0, asked.Limit ?? 100).map((one) => rowOf(one, versionOf(one), people));
+  const ServerDateTime = new Date().toISOString();
+  return { EmailAddressNum, EmailAddressNums, Items, HasMore: fits.length > Items.length, Covers: {}, ServerDateTime };
+}
+
 /** The same helpers as in communication.mjs. `family`: whom the patient belongs to, the guarantor first. */
-export function emailAnswers({ may, refuse, tell, file, family }) {
+export function emailAnswers({ may, refuse, tell, file, family, people }) {
   const list = (Items) => ({ Items, Next: null });
   const versionOf = ({ EmailMessageNum }) => String(versions.get(EmailMessageNum) ?? 1);
   const shown = (one, answer) => {
@@ -266,6 +349,40 @@ export function emailAnswers({ may, refuse, tell, file, family }) {
         HasMore: false,
         ServerDateTime: new Date().toISOString(),
       }),
+    ],
+    [/^POST \/api\/v1\/emailmessages\/Search$/, (_, asked) => searched(asked, versionOf, people)],
+    [
+      /^POST \/api\/v1\/emailmessages\/Receive$/,
+      (session, { EmailAddressNum }) => {
+        may(session, "EmailSend", "ChartModule");
+        if (EmailAddressNum !== 1) return { EmailAddressNum, Status: "Failed", Received: 0, Error: "sign_in_needed" };
+        const number = Math.max(...messages.map(({ EmailMessageNum }) => EmailMessageNum)) + 1;
+        if (messages.some(({ Subject }) => Subject === "Is there a time this week?"))
+          return { EmailAddressNum, Status: "Done", Received: 0 };
+        const one = message(number, "Received", "2026-12-31T08:50", "Is there a time this week?", "Any day is fine.", {
+          FromAddress: "Ines Demo <ines@example.com>",
+          ToAddress: office,
+          RecipientAddress: office,
+          UserNum: null,
+        });
+        messages = [one, ...messages];
+        changed(one, "received");
+        return { EmailAddressNum, Status: "Done", Received: 1 };
+      },
+    ],
+    [
+      /^POST \/api\/v1\/emailmessages\/(\d+)\/Read$/,
+      (session, { Read }, number) => {
+        may(session, "EmailSend", "ChartModule");
+        const one = found(number);
+        const next = Read
+          ? unread[one.SentOrReceived]
+          : Object.keys(unread).find((state) => unread[state] === one.SentOrReceived);
+        if (!next) return one;
+        one.SentOrReceived = next;
+        changed(one, "updated");
+        return one;
+      },
     ],
     [
       /^POST \/api\/v1\/emailmessages\/Send$/,
