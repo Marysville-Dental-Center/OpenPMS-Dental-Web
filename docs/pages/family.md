@@ -399,8 +399,8 @@ What is opened, with what, and what happens when it closes. In every case the mo
 
 | From | Place | Given |
 | --- | --- | --- |
-| 1 | `patient-edit` | The started patient, as new |
-| 18, 30 | `patient-edit` | `PatNum`. After a save the patient bar changes too, if it is still this patient |
+| 1 | `patient-edit` | `JoinPatNum`; the panel starts the patient itself |
+| 18, 30, `...` of a member > **Edit patient** | `patient-edit` | `PatNum`. After a save the patient bar changes too, if it is still this patient |
 | 19, 48 | `referrals-patient` | `PatNum` |
 | 31 | `patient-recall` | `PatNum` |
 | 11 | `patient-insurance`, then `insurance-plan` as new | Patient, subscriber, chosen subscription |

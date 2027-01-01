@@ -13,6 +13,7 @@ import { EditField, isBox } from "./EditField";
 import { type Form, tiesOf } from "./form";
 import { type EditLists, isOn } from "./lists";
 import { RelationshipRows } from "./RelationshipRows";
+import { inLines } from "./said";
 import {
   billingSameLock,
   type FieldShown,
@@ -42,12 +43,14 @@ export function EditPatient({
   isNew = false,
   onSaved,
   shell,
+  level,
 }: {
   first: Opened;
   lists: EditLists;
   isNew?: boolean;
   onSaved: (answer: Schemas["PatientEdit"], notes: readonly string[]) => void;
   shell: Shell;
+  level: 2 | 3;
 }) {
   const { form, save, saysFaults, lock, fault, ...state } = usePatientForm({ first, lists, isNew, onSaved });
   const body = useRef<HTMLDivElement>(null);
@@ -72,20 +75,20 @@ export function EditPatient({
     ...state,
     title: isNew ? "New patient" : "Edit patient",
     message: fault ? (
-      <Bar kind="danger">{[fault.title, fault.text].filter(Boolean).join(". ")}</Bar>
+      <Bar kind="danger">{inLines([fault.title, fault.text].filter(Boolean).join(". "))}</Bar>
     ) : (
       locked && <Bar kind="info">{locked}</Bar>
     ),
     ...(!locked && { onSave: saveIt }),
     children: (
       <div ref={body} className={styles.form}>
-        <Sections form={form} saysFaults={saysFaults} />
+        <Sections form={form} saysFaults={saysFaults} level={level} />
       </div>
     ),
   });
 }
 
-function Sections({ form, saysFaults }: { form: Form; saysFaults: boolean }) {
+function Sections({ form, saysFaults, level }: { form: Form; saysFaults: boolean; level: 2 | 3 }) {
   const { answer, lists, now, change, say } = form;
   const all = sectionsOf(answer, lists);
   const names = sectionNames.filter((name) => all[name]);
@@ -149,10 +152,14 @@ function Sections({ form, saysFaults }: { form: Form; saysFaults: boolean }) {
         <div key={name} id={idOf(name)} className={styles.part}>
           {name === "Relationships" ? (
             <div data-field="Guardians">
-              <RelationshipRows form={form} onFault={say} saysFault={saysFaults} />
+              <RelationshipRows form={form} onFault={say} saysFault={saysFaults} level={level} />
             </div>
           ) : (
-            <Section title={name} actions={actions[name] && <span className={styles.actions}>{actions[name]}</span>}>
+            <Section
+              title={name}
+              level={level}
+              actions={actions[name] && <span className={styles.actions}>{actions[name]}</span>}
+            >
               {contents(name)}
             </Section>
           )}
@@ -261,6 +268,8 @@ function Jump({ names, idOf }: { names: readonly SectionName[]; idOf: (name: Sec
   const place = useRef({ names, idOf });
   place.current = { names, idOf };
   const count = names.length;
+  /** Somebody has just gone to one: what passes by on the way isn't meant. */
+  const isGoing = useRef(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: anew when a section comes or goes
   useEffect(() => {
     const { names, idOf } = place.current;
@@ -273,21 +282,26 @@ function Jump({ names, idOf }: { names: readonly SectionName[]; idOf: (name: Sec
           else seen.delete(target);
         }
         const first = parts.find(({ element }) => element && seen.has(element));
-        if (first) setAt(first.name);
+        if (first && Date.now() - isGoing.current > 300) setAt(first.name);
       },
-      { rootMargin: "-20% 0px -50% 0px" },
+      // A narrow band below the names
+      { rootMargin: "-40% 0px -55% 0px" },
     );
     for (const { element } of parts) if (element) watch.observe(element);
     return () => watch.disconnect();
   }, [count]);
+  const own = useRef<HTMLElement>(null);
   const go = (name: SectionName) => {
+    isGoing.current = Date.now();
     const part = document.getElementById(idOf(name));
+    // The names stay at the top, in one row or two, and cover nothing.
+    if (part) part.style.scrollMarginTop = `${(own.current?.offsetHeight ?? 0) + 2}px`;
     part?.scrollIntoView({ block: "start" });
     part?.querySelector<HTMLElement>("input:enabled, select:enabled, textarea, button")?.focus({ preventScroll: true });
     setAt(name);
   };
   return (
-    <nav className={styles.jump} aria-label="Sections">
+    <nav ref={own} className={styles.jump} aria-label="Sections">
       {names.map((name) => (
         <button
           key={name}

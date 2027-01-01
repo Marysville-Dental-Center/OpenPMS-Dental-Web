@@ -31,7 +31,7 @@ export default function PatientEdit({ inputs, onClose }: PanelProps<"patient-edi
         props.onSave && (
           <>
             <Button onPress={() => void cancel()}>Cancel</Button>
-            <span className={styles.quiet}>* Indicates Required Field</span>
+            <span className={`${styles.quiet} ${styles.note}`}>* Indicates Required Field</span>
           </>
         )
       }

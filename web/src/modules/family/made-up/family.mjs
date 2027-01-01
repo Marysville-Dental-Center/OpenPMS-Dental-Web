@@ -10,6 +10,7 @@
 import { deflateSync } from "node:zlib";
 import { inesDemo, people } from "../../../../dev/people.mjs";
 import { coverages } from "../../overview/made-up/overview.mjs";
+import { editAnswers } from "./edit.mjs";
 
 const now = new Date();
 const plain = {
@@ -58,6 +59,7 @@ const special = new Map([
 const hidden = { SSN: "900-00-0000" };
 
 const ageOf = (Birthdate) => {
+  if (!Birthdate) return { AgeYears: null, AgeMonths: null };
   const [year, month, date] = Birthdate.split("-").map(Number);
   const months = (now.getFullYear() - year) * 12 + now.getMonth() + 1 - month - (now.getDate() < date ? 1 : 0);
   return { AgeYears: Math.floor(months / 12), AgeMonths: months % 12 };
@@ -120,9 +122,9 @@ export const lists = {
     { FeeSchedNum: 2, Description: "Sample copay", FeeSchedType: "FixedBenefit", IsHidden: false },
   ],
   Referrals: [
-    { ReferralNum: 1, LName: "Model", FName: "Carla", MName: "", Title: "", Telephone: "", DisplayNote: "" },
+    { ReferralNum: 191, LName: "Model", FName: "Carla", MName: "", Title: "", Telephone: "", DisplayNote: "" },
     {
-      ReferralNum: 2,
+      ReferralNum: 192,
       LName: "Pattern",
       FName: "Dan",
       MName: "",
@@ -333,8 +335,8 @@ const own = {
     Benefits: benefits,
     InsHistory: [{ PatPlanNum: 1, CodeGroupNum: 1, Quadrant: "", Dates: ["2026-11-12", "2026-05-14"] }],
     RefAttaches: [
-      { RefAttachNum: 1, ReferralNum: 1, RefType: "RefFrom", ItemOrder: 0, Note: "" },
-      { RefAttachNum: 2, ReferralNum: 2, RefType: "RefTo", RefToStatus: "Scheduled", ItemOrder: 1, Note: "" },
+      { RefAttachNum: 1, ReferralNum: 191, RefType: "RefFrom", ItemOrder: 0, Note: "" },
+      { RefAttachNum: 2, ReferralNum: 192, RefType: "RefTo", RefToStatus: "Scheduled", ItemOrder: 1, Note: "" },
     ],
     Clones: [
       { PatNum: 912, ...clone, Specialty: 971 },
@@ -400,11 +402,12 @@ function familyOf(PatNum, patients, has, refuse) {
   if (shown.PatStatus === "Archived") needs("ArchivedPatientSelect", "patient_archived");
   const { Guarantor, SuperFamily } = shown;
   const Members = all
-    .filter((one) => one.Guarantor === Guarantor)
+    // Who was only started, or given up again, is in no family; but the window that is open for it shows it.
+    .filter((one) => one.Guarantor === Guarantor && (one.PatStatus !== "Deleted" || one.PatNum === PatNum))
     .sort(
       (one, other) =>
         Number(other.PatNum === Guarantor) - Number(one.PatNum === Guarantor) ||
-        one.Birthdate.localeCompare(other.Birthdate),
+        (one.Birthdate ?? "9").localeCompare(other.Birthdate ?? "9"),
     );
   const fields = patFields.filter((one) => one.PatNum === PatNum);
   const [PayorType] = payorTypes
@@ -569,6 +572,25 @@ export function familyAnswers(patients, refuse) {
         return { Birthdate: patients.find((one) => one.PatNum === Number(number))?.Birthdate };
       },
     ],
+    ...editAnswers({
+      people: patients,
+      refuse,
+      may,
+      withScreen,
+      // Who may edit a patient sees the family here too.
+      familyOf: (PatNum) => {
+        const { Family, MemberFacts } = familyOf(PatNum, patients, ["FamilyModule", "ArchivedPatientSelect"], refuse);
+        return { ...Family, MemberFacts };
+      },
+      put: (PatNum, fields) => {
+        special.set(PatNum, { ...special.get(PatNum), ...fields });
+        Object.assign(
+          patients.find((one) => one.PatNum === PatNum),
+          fields,
+        );
+      },
+      referrals: (PatNum) => own[PatNum]?.RefAttaches ?? [],
+    }),
     ...saves("patfields", patFields, "PatFieldNum"),
     ...saves("payortypes", payorTypes, "PayorTypeNum"),
   ];

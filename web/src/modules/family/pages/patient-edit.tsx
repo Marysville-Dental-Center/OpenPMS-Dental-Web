@@ -2,7 +2,6 @@
 // Edit patient as a page of its own, for a bookmark or a second window. Saving and Cancel lead to the family.
 import { useRouter } from "@tanstack/react-router";
 import type { PageProps } from "../../../app/built";
-import { useSidePanel } from "../../../app/panel";
 import { addressFor } from "../../../app/places";
 import { Button } from "../../../ui/Button";
 import { PageHead } from "../../../ui/Card";
@@ -26,17 +25,15 @@ export default function PatientEditPage({ number }: PageProps) {
     <OpenPatient
       key={number}
       who={{ PatNum: number }}
+      level={2}
       shell={(props) => <Page {...props} onCancel={goToFamily} />}
       onSaved={goToFamily}
     />
   );
 }
 
+/** Its Cancel only goes to the family: the frame asks about what isn't saved, as for every way out of a page. */
 function Page({ title, message, isSaving, onSave, children, onCancel }: ShellProps & { onCancel: () => void }) {
-  const { mayLeave } = useSidePanel();
-  const cancel = async () => {
-    if (await mayLeave()) onCancel();
-  };
   useKeys(onSave ? [{ keys: "Ctrl+S", does: "Save", run: () => void onSave() }] : []);
   return (
     <div className={styles.page}>
@@ -45,7 +42,7 @@ function Page({ title, message, isSaving, onSave, children, onCancel }: ShellPro
         actions={
           <>
             {onSave && <span className={styles.quiet}>* Indicates Required Field</span>}
-            <Button onPress={() => void cancel()}>Cancel</Button>
+            <Button onPress={onCancel}>Cancel</Button>
             {onSave && (
               <Button kind="primary" busy={isSaving} onPress={() => void onSave()}>
                 {isSaving ? "Saving" : "Save"}

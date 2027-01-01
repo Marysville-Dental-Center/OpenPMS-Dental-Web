@@ -33,7 +33,6 @@
   top: -1.125rem;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--stroke);
   background: var(--surface-raised);
@@ -46,12 +45,13 @@
 
 .to {
   min-height: var(--control);
-  padding: 0 0.625rem;
+  padding: 0 0.5rem;
   border: 0;
   border-radius: var(--corner-round);
   background: none;
   color: var(--text-secondary);
   font-weight: 600;
+  font-size: var(--text-small);
   cursor: pointer;
 }
 
@@ -64,8 +64,9 @@
   color: var(--accent-strong);
 }
 
-.part {
-  scroll-margin-top: 4rem;
+/* Who goes back with Shift+Tab finds the field below the names, not behind them. */
+.part :is(input, select, textarea, button) {
+  scroll-margin-top: 8rem;
 }
 
 /* ---- Fields: one, two or four in a row ---- */
@@ -103,6 +104,21 @@
   gap: var(--space-2);
 }
 
+/* A word to press beside a field: as high as the field, below the label */
+.beside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+.beside > button {
+  margin-top: 1.25rem;
+}
+
+.note {
+  align-self: center;
+}
+
 .boxes,
 .same,
 .actions {
@@ -129,6 +145,32 @@
   list-style: none;
 }
 
+.said {
+  white-space: pre-line;
+}
+
+.compare {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.compare table {
+  border-collapse: collapse;
+}
+
+.compare th,
+.compare td {
+  padding: var(--space-1) var(--space-3) var(--space-1) 0;
+  border-bottom: 1px solid var(--stroke);
+  font-weight: inherit;
+  text-align: start;
+}
+
+.compare th {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
 /* ---- Family relationships ---- */
 
 .relationships {
@@ -149,5 +191,80 @@
 @container (min-width: 42rem) {
   .relationships li {
     grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) auto auto;
+  }
+}
+
+/* ---- Add family ---- */
+
+.sized {
+  display: grid;
+  gap: var(--space-3);
+  container-type: inline-size;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.lines {
+  display: grid;
+  gap: var(--space-2);
+  container-type: inline-size;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+}
+
+.lineName {
+  grid-column: 1 / -1;
+}
+
+.lineFields,
+.more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* As wide as a date with its button, also on a touch screen. */
+.lineFields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+}
+
+.more {
+  grid-column: 1 / -1;
+  align-items: start;
+  padding-bottom: var(--space-2);
+}
+
+@media (min-width: 70rem) {
+  .pair {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  }
+
+  .line {
+    grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  }
+
+  .lineName {
+    grid-column: auto;
+    align-self: end;
+    line-height: var(--control);
+  }
+
+  .lineFields {
+    grid-template-columns: 1.1fr 1.1fr 0.9fr 0.9fr 9.5rem 1.1fr 5.5rem;
+  }
+
+  .more {
+    grid-column: 2 / -1;
   }
 }

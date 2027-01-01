@@ -6,6 +6,7 @@ import { ApiError } from "../../../api/client";
 import type { Schemas } from "../../../api/types";
 import type { PageProps } from "../../../app/built";
 import { useSidePanel } from "../../../app/panel";
+import { useOpenPanel } from "../../../app/panels";
 import { addressFor } from "../../../app/places";
 import { troubleOf } from "../../../app/problems";
 import { permissionName, useRights } from "../../../app/rights";
@@ -116,6 +117,8 @@ function Shown({
     () => divide(patientRows(answer, patient, lists)),
     [answer, patient, lists],
   );
+  const openPanel = useOpenPanel();
+  const edit = () => void openPanel("patient-edit", { PatNum });
   const referrals = useRef<HTMLDivElement>(null);
   const shared = { answer, lists };
   const hasSuperFamily = lists.isOn("ShowFeatureSuperfamilies");
@@ -131,6 +134,7 @@ function Shown({
               of={actions.page}
               more="More for this page"
               doing={{
+                "Edit patient": edit,
                 Communication: () => router.history.push(addressFor("communication", "", PatNum) ?? "/"),
               }}
               entries={programLinks(lists, PatNum)}
@@ -146,7 +150,7 @@ function Shown({
       <MemberCards {...shared} actions={actions.members} />
       {/* The order in which one sees them is the order in which the keyboard goes through them, however many columns there are. */}
       <div className={styles.cards}>
-        <Contact rows={contact} actions={actions.contact} />
+        <Contact rows={contact} actions={actions.contact} onEdit={edit} />
         {!lists.isOn("EasyHideInsurance") && <Insurance {...shared} actions={actions.insurance} />}
         <div className={styles.side}>
           <Recall {...shared} />
@@ -159,6 +163,7 @@ function Shown({
             PatNum={PatNum}
             rows={rest}
             actions={actions.information}
+            onEdit={edit}
             onReferrals={() => referrals.current?.focus()}
           />
           {(hasSuperFamily || hasClones) && (

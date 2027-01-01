@@ -2,6 +2,7 @@
 import { useMemo } from "react";
 import type { Schemas } from "../../api/types";
 import { Link } from "../../app/Link";
+import { useOpenPanel } from "../../app/panels";
 import { lettersOf } from "../../app/patient";
 import { useRights } from "../../app/rights";
 import { Card } from "../../ui/Card";
@@ -60,9 +61,20 @@ export function MemberCards({
 }) {
   const today = useToday();
   const { missing } = useRights();
+  const openPanel = useOpenPanel();
   const members = useMemo(() => memberCards(answer, lists, today), [answer, lists, today]);
   return (
-    <Card title="Family members" icon="family" actions={<Actions of={actions} more="More for the family" />}>
+    <Card
+      title="Family members"
+      icon="family"
+      actions={
+        <Actions
+          of={actions}
+          more="More for the family"
+          doing={{ Add: () => void openPanel("patient-edit", { JoinPatNum: answer.PatNum }) }}
+        />
+      }
+    >
       <ul className={styles.members}>
         {members.map((member) => (
           <Member
@@ -70,7 +82,7 @@ export function MemberCards({
             member={member}
             menu={memberActions(member, answer, missing, lists.isElsewhere).flatMap((one) => [
               ...(begins.has(one.name) ? (["line"] as const) : []),
-              entryOf(one),
+              entryOf(one, { "Edit patient": () => void openPanel("patient-edit", { PatNum: member.PatNum }) }),
             ])}
             {...(member.isShown && lists.hasPictures && answer.Picture && { picture: answer.Picture })}
           />

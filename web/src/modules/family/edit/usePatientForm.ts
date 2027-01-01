@@ -10,13 +10,13 @@ import { type Screen, useSave } from "../../../app/saving";
 import { useAsk, useChoose } from "../../../ui/Dialog";
 import { useToday } from "../../../ui/dates";
 import { date, ssn } from "../words";
-import type { Address } from "./address";
 import { type Draft, draftOf, type Field, keepShown } from "./draft";
 import { runSave, type Tools } from "./flow";
 import { type Form, troubleText } from "./form";
 import { type EditLists, isOn, regionOf } from "./lists";
 import { checkRelationship, ofPatient } from "./relationships";
 import { aboutOf, requiredFields } from "./required";
+import { addressCompare, inLines } from "./said";
 import { clinicBillingType, labelsOf, locksOf, saveLock } from "./sections";
 import { missingQuestion } from "./steps";
 
@@ -35,9 +35,6 @@ export function useFamilyScreen(): () => readonly Screen[] {
         inputs: inputs as Omit<Operations["getFamilyModule"], "Answer">,
       }));
 }
-
-const addressText = ({ Address, Address2, City, State, Zip }: Address): string =>
-  [Address, Address2, `${City}, ${State} ${Zip}`].filter((one) => one.trim()).join("\n");
 
 /** What was typed, on top of what a colleague has saved meanwhile; and the fields that both have changed. */
 export function carry(before: Draft, now: Draft, fresh: Draft): { now: Draft; both: readonly Field[] } {
@@ -150,22 +147,15 @@ export function usePatientForm({
     let hasStale = false;
     const tools: Tools = {
       ask: async ({ title = "Save patient?", ...question }) => {
-        const isYes = await ask({ title, ...question });
+        const isYes = await ask({ title, ...question, text: inLines(question.text) });
         // Who goes back wants to see what is missing.
         if (!isYes && question.text === missingQuestion) setSaysMissing(true);
         return isYes;
       },
       compare: async (typed, recommended, note) => {
-        const text = [
-          "The United States Postal Service has recommended the following changes to the address you provided.",
-          `You typed:\n${addressText(typed)}`,
-          `Recommended:\n${addressText(recommended)}`,
-          note,
-          "Would you like to accept the changes?",
-        ];
         const chosen = await choose({
           title: "Address Compare",
-          text: text.filter(Boolean).join("\n\n"),
+          text: addressCompare(typed, recommended, note),
           choices: [
             { value: "Yes", label: "Yes" },
             { value: "No", label: "No, keep mine" },

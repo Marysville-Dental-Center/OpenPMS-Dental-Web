@@ -26,11 +26,13 @@ export function RelationshipRows({
   form,
   onFault,
   saysFault,
+  level,
 }: {
   form: Form;
   onFault: (text: string) => void;
   /** After a click on Save: each row that isn't finished says so. */
   saysFault: boolean;
+  level: 2 | 3;
 }) {
   const ask = useAsk();
   const { now, answer, change } = form;
@@ -48,6 +50,7 @@ export function RelationshipRows({
   return (
     <Section
       title="Family relationships"
+      level={level}
       actions={
         <span className={styles.actions}>
           <Button kind="subtle" onPress={() => void setDefaults()}>

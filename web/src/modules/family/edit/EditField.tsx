@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { api } from "../../../api/client";
 import { useNow } from "../../../app/clock";
 import { useTell } from "../../../app/notice";
+import { PatientField } from "../../../app/PatientField";
 import { Button } from "../../../ui/Button";
 import { DateField } from "../../../ui/DateField";
 import { readDate, shortDate, useToday } from "../../../ui/dates";
@@ -23,7 +24,6 @@ import {
   languages,
   named,
   orientations,
-  people,
   positions,
   pronouns,
   providers,
@@ -80,8 +80,21 @@ export function EditField({
 }
 
 function Control({ form, field, label }: { form: Form; field: Field; label: string }) {
-  const { now, before, lists, answer, region, change } = form;
+  const { now, before, lists, region, change } = form;
   const ties = tiesOf(form, field);
+  // Who may press View beside the field needs no words about it.
+  const canView = !form.locks[field]?.needs;
+  const withoutHint = canView ? { hint: undefined } : {};
+  /** With a word to press beside it. */
+  const beside = (control: ReactNode, button: ReactNode) =>
+    button ? (
+      <div className={styles.beside}>
+        {control}
+        {button}
+      </div>
+    ) : (
+      control
+    );
   const text = (name: Named<string>, more: Partial<Parameters<typeof TextField>[0]> = {}) => (
     <TextField
       label={label}
@@ -189,7 +202,16 @@ function Control({ form, field, label }: { form: Form; field: Field; label: stri
     case "SpecialtyDefNum":
       return row(field, definitions(lists, "ClinicSpecialty", now.SpecialtyDefNum), "Unspecified");
     case "ResponsParty":
-      return row(field, people(answer, now.ResponsParty));
+      return (
+        <PatientField
+          label={label}
+          value={now.ResponsParty || null}
+          none="None"
+          canBeNone
+          onChange={(PatNum) => change({ ResponsParty: PatNum ?? 0 })}
+          {...ties}
+        />
+      );
     case "County":
       return name(
         field,
@@ -214,8 +236,9 @@ function Control({ form, field, label }: { form: Form; field: Field; label: stri
       );
     case "Birthdate":
       if (form.locks.Birthdate)
-        return (
-          <TextField label={label} value="" onChange={() => {}} {...ties} after={<View form={form} field={field} />} />
+        return beside(
+          <TextField label={label} value="" onChange={() => {}} {...ties} {...withoutHint} />,
+          canView && <View form={form} field={field} />,
         );
       return <Day {...{ form, field, label }} />;
     case "DateFirstVisit":
@@ -223,22 +246,20 @@ function Control({ form, field, label }: { form: Form; field: Field; label: stri
     case "DischargeDate":
       return <Day {...{ form, field, label }} />;
     case "DateTimeDeceased":
-      return text(field, {
-        after: <NowButton onPress={(time) => change({ [field]: showDayTime(time) })} />,
-      });
+      return beside(text(field), <NowButton onPress={(time) => change({ [field]: showDayTime(time) })} />);
     case "SSN": {
       const leave = () => {
         const left = leaveSsn(now.SSN, before.SSN, region);
         if (left.text !== now.SSN) change({ SSN: left.text });
         if (left.fault) form.say(left.fault, field);
       };
-      return text(field, {
-        onBlur: leave,
-        ...(isSsnHidden(before) && now.SSN === before.SSN && { after: <View form={form} field={field} /> }),
-      });
+      return beside(
+        text(field, { onBlur: leave, ...withoutHint }),
+        canView && isSsnHidden(before) && <View form={form} field={field} />,
+      );
     }
     case "ChartNumber":
-      return text(field, { after: <NextChartNumber onFound={(ChartNumber) => change({ ChartNumber })} /> });
+      return beside(text(field), <NextChartNumber onFound={(ChartNumber) => change({ ChartNumber })} />);
     case "EmployerName":
       return (
         <div className={styles.field}>
@@ -326,7 +347,6 @@ export function Box({ form, field, label }: { form: Form; field: Field; label: s
 }
 
 function View({ form, field }: { form: Form; field: "SSN" | "Birthdate" }) {
-  if (form.locks[field]?.needs) return null;
   return (
     <Button kind="subtle" onPress={() => form.view(field)}>
       View

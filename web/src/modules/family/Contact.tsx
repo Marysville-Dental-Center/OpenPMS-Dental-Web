@@ -7,8 +7,20 @@ import type { InfoRow } from "./patient-rows";
 import { Value } from "./Value";
 
 /** How to reach the patient. What is empty stands with Patient information. */
-export const Contact = ({ rows, actions }: { rows: readonly InfoRow[]; actions: CardActions }) => (
-  <Card title="Contact" icon="call" actions={<Actions of={actions} more="More for the contact" />}>
+export const Contact = ({
+  rows,
+  actions,
+  onEdit,
+}: {
+  rows: readonly InfoRow[];
+  actions: CardActions;
+  onEdit: () => void;
+}) => (
+  <Card
+    title="Contact"
+    icon="call"
+    actions={<Actions of={actions} doing={{ Edit: onEdit }} more="More for the contact" />}
+  >
     {rows.length > 0 ? (
       <Facts
         facts={rows.map(({ label, value, look }) => ({ name: label, value: <Value value={value} look={look} /> }))}

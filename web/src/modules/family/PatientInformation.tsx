@@ -44,11 +44,13 @@ export function PatientInformation({
   PatNum,
   rows,
   actions,
+  onEdit,
   onReferrals,
 }: {
   PatNum: number;
   rows: readonly InfoRow[];
   actions: CardActions;
+  onEdit: () => void;
   /** Goes to the card that has them. */
   onReferrals: () => void;
 }) {
@@ -82,7 +84,10 @@ export function PatientInformation({
     ({ name }) =>
       !Object.values(masked).some((one) => one.action === name) || kinds.some((one) => masked[one].action === name),
   );
-  const doing = Object.fromEntries(kinds.map((kind) => [masked[kind].action, () => void view(kind)]));
+  const doing = {
+    Edit: onEdit,
+    ...Object.fromEntries(kinds.map((kind) => [masked[kind].action, () => void view(kind)])),
+  };
   return (
     <Card
       title="Patient information"

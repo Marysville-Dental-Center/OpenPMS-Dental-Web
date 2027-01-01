@@ -22,6 +22,8 @@ export type Who =
 
 interface Given {
   shell: Shell;
+  /** Of the headings: 3 in a panel, 2 on a page. */
+  level?: 2 | 3;
   /** After the save, when the form is gone and has nothing any more that isn't saved. */
   onSaved: (PatNum: number) => void;
 }
@@ -61,6 +63,7 @@ function Existing({
   without,
   shell,
   onSaved,
+  level = 3,
   isNew = false,
   onNowSaved,
 }: Shared & { PatNum: number; isNew?: boolean; onNowSaved?: () => void }) {
@@ -88,6 +91,7 @@ function Existing({
       first={first}
       lists={lists}
       isNew={isNew}
+      level={level}
       shell={(props) => <Noted {...props} shell={shell} />}
       onSaved={(_, notes) => {
         // What didn't go as wanted stays until somebody has read it.
