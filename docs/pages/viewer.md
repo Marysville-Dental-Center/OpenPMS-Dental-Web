@@ -1,0 +1,116 @@
+# Image viewer (`viewer`)
+
+`/images/{DocNum}`, and the same inside [Imaging](images.md): one image large, or a [mount](mount.md); brightness, filters, drawing, measuring, comparing.
+
+**Status.** 2026-12-31. The Windows app's windows are read (at `08423b383`). Built: the part that shows one gray image ([image-viewer.md](../image-viewer.md)). Not built: the page around it. In
+phase 1 it shows and changes nothing that is stored.
+
+**Read for it:** `FormImageViewer.cs`, `ControlImageEnhance.cs`, `FormImageEnhance.cs`, `FormImageFloat.cs`, `WindowImageFloatWindows`, `ControlImageDisplay*.cs`, `ControlImageDock.cs`,
+`FrmDocumentSize`, `FrmImageDrawEdit`, `FormImageDrawColor`, `FrmImageFilter`, `FrmImageScale`, `FrmPearlLayers`, `FormImages.cs`, `ImageSignaturePermissions.cs`.
+
+## What it shows
+
+| | |
+|---|---|
+| The line above | Of a mount "Image i of n"; "Taken 1/12/2027"; "Tooth: 3" or "Teeth: 3, 4" in the practice's numbering; the keys |
+| The image | Whole, at its full depth, with crop, turn, flip, brightness, contrast, filters and drawings |
+| Order in a mount | Slots with an image, by their number. Not the images beside the mount |
+| The patient | In the patient's bar, as on every page. The browser's own title has no name |
+| While the full image is on its way | The small one, and "Loading full image" |
+| Findings of the image analysis | In their colors, by layer. Until an answer comes: how far it is |
+
+**Moving around.** `Left`, `Right`: previous and next image, and it stops at the ends. `Home`: fit. `+`, `-`, wheel: zoom at the pointer. 100% is one pixel of the image on one of the screen.
+`A`: to the Enhance controls. `T`: teeth. `M`: magnifying glass (2 times, 4 times, off). `S`: spotlight. `O`: the original, until the next click. `Esc`: back to where one came from.
+While a slider or a field has the focus, the keys are its own.
+
+## What it checks, asks and saves
+
+"Image rule": `ImageEdit` with its limit against the image's date, and `SignedImageEdit` for a signed image. In a mount, drawing goes by the mount's date. Without the right the controls stay and
+say which permission is missing.
+
+| One does | Permission | It asks or says | Saved with | In the log |
+|---|---|---|---|---|
+| Brightness, contrast, gamma, sharpen, smooth, auto contrast, invert, Reset | Image rule | | `saveImageAdjustments`, when the slider is let go, not before | Old and new settings |
+| All in mount... | Image rule for each | "Give all N images of this mount these settings?" Then how many were not changed, and why. A DICOM image keeps its window | `saveImageAdjustments`, all in one call | Each image |
+| Save as preset..., Rename, Update, Delete | `ImageAdjustPresets` | Name; "Delete the preset ...?" | `createImageAdjustPreset`, `updateImageAdjustPreset`, `deleteImageAdjustPreset` | Yes |
+| Flip, Rotate Left, Rotate Right, Rotate 180 | Image rule | "Remove crop before attempting to change rotation." | `updateDocument`, `Reason` of each | Yes |
+| Crop | Image rule | "Crop to Rectangle?" Single images only | `updateDocument` `Crop` | Yes |
+| Size/Rotation | Image rule | Flipped, degrees (also parts of one), Reset of the crop or of all | `updateDocument` `Size` | Yes |
+| Text, Pen, Line, Polygon, Edit Points, Eraser, Change Color | Image rule | "Text is required." A finding of the image analysis can't be erased singly | `createImageDraw`, `updateImageDraw`, `deleteImageDraw`, when the pen is let go | No |
+| Set Scale | Image rule | Known length of a line that one clicks, or pixels for each unit; decimals; unit | The same, one scale for each image or mount | No |
+| Measure | Image rule to keep it, none to look | "A scale must be set before using measure." A single image without one takes the practice's (`ImagingDefaultScaleValue`) | As a text, if one wants | No |
+| Color of the next drawing, Filter (drawings shown or not), Layers | | | Not stored: for this session | |
+| Delete annotations | Image rule | "Delete annotations for the currently selected ...?" | `deleteImageAnalysis` | As the API says |
+
+**Presets that are always there** (window; gamma; the rest): Original (0 to 255; 1), Caries (25 to 230; 0.9; sharpen 40), Endo (0 to 255; 1.1; sharpen 30, auto contrast), Perio (0 to 255; 1.3;
+sharpen 20, smooth low). Then the practice's own.
+
+**Brightness and contrast of DICOM** are changed like those of any other image; the filters don't touch its window.
+
+**When a save is refused** the image goes back to how it is stored, and the reason shows. When somebody else changed the image meanwhile, it is read again and says so. What was typed stays.
+
+**EOBs and amendments** (`FormImages`): the files of an insurance payment, a preauthorization or an amendment are no images of the patient's folder. They get a section on the page of the payment or
+amendment, with the same viewer: print, copy, export, import, scan, paste, delete. Operations: `attachEob`, `deleteEobAttach`, `getEobFile`, `getEhrAmendmentFile`. It asks before an amendment's file
+is replaced ("This will delete your old file. Proceed?"). Deleting a payment's EOB needs `InsPayEdit` by the payment's date.
+
+## Operations
+
+Phase 1: `getDocumentView`, `getMountView`, `getDocumentFile`; `getImagesModule` opens the patient's record first, so that the opening is in the log also when somebody comes by a link. Phase 4: the
+table above, `listImageAdjustPresets`, `getImageAnalysis`, `saveImageAnalysis`, `prepareDocumentImage`, `saveDocumentThumbnail`, `saveMountThumbnail`.
+
+**Missing:** none.
+
+## How the page is divided
+
+```
+┌───────────────────────────────────────────────────────────────────────────────┐
+│ Fit  100%  -  +  | Crop Pan Flip Rotate | Draw  Measure | Enhance  Layers ... │
+├─────────────────────────────────────────────────────────────┬─────────────────┤
+│ Image 3 of 18 | Taken 1/12/2027 | Teeth: 3, 4               │ Enhance         │
+│                                                             │  presets        │
+│                                                             │  brightness ... │
+│                   the image                                 │  filters        │
+│                                                             │  Reset          │
+│                                                             │                 │
+├─────────────────────────────────────────────────────────────┴─────────────────┤
+│ Small pictures of the mount, or of the category                               │
+└───────────────────────────────────────────────────────────────────────────────┘
+```
+
+## Whose image it is
+
+The rules of [Imaging](images.md#whose-image-it-is), and:
+
+- A window of its own (**Show on second monitor**) either follows the selected patient or has the pin and the colored bar. It always shows name, age and picture of the patient.
+- When the patient changes, a window that follows is emptied before it asks for anything.
+- The other image of a pair opens only if it is the same patient's. `IsPairOfAnotherPatient` is said in words, without the image.
+
+## Where each old function went
+
+| In the Windows app | In the web app |
+|---|---|
+| Double click on an image: viewer | The same, or `Enter`; `/images/{DocNum}` |
+| Double click in the viewer: close | `Esc` or **Back**. A double click on the image is too easily made by mistake while panning |
+| Zoom slider, Fit, 100% | Buttons, wheel, keys; the number can be typed |
+| Fit 1, Adj, Unmount | [Mounts](mount.md) |
+| Crop, Pan, FlipH, -90, +90, 180, Size/Rotation | The same words as in [parity.md](../parity.md); Size/Rotation in the **...** menu, in place |
+| Enhance window, and Enhance beside the viewer | One panel |
+| Slider for brightness above the image | In Enhance; dragging with the right button as before |
+| Ctrl+Z, Ctrl+Y for Enhance | The same |
+| Draw with Color, Text, Pen, Line, Polygon, Edit Points, Measure, Set Scale, Eraser, Change Color, Filter, Close | Under **Draw**, in the same order |
+| Edit Text, Edit Color, Filter Image Drawings, Image Scale | In place, beside what is drawn |
+| Show Layers | Panel **Layers**: shown or not, pathology, other findings, parts of the tooth, each with its color |
+| Floating windows; drag the title out | **Show on second monitor**, or a tab of its own |
+| Windows menu: Left, Right, Center, quarters, Other screen | The computer's own way to place windows |
+| Dock This, Close Others, Show All | Not needed: a tab is closed or found in the browser |
+| EOB Images window | Section of the payment, the preauthorization, the amendment |
+
+## Not done, not tried
+
+- The page isn't built. What the viewer part can't do yet stands in [image-viewer.md](../image-viewer.md): color photos, filters, crop, other angles, stored drawings.
+- How findings of the image analysis were drawn in the Windows app was read only as far as a mount needs it.
+- The sending of images to the service, and the routines that print EOBs, were not read.
+
+## Related
+
+[images.md](images.md) · [mount.md](mount.md) · [image-info.md](image-info.md) · [../image-viewer.md](../image-viewer.md) · [../ui.md](../ui.md#several-windows-and-monitors)

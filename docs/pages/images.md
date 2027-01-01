@@ -1,0 +1,144 @@
+# Imaging (`images`)
+
+`/patients/{PatNum}/images`. The patient's images under their categories, the chosen one beside them, and what one does to whole items: find, print, copy, export, move,
+delete. Its parts: [the viewer](viewer.md), [mounts](mount.md), [an item's details](image-info.md), [new images](image-import.md).
+
+**Status.** 2026-12-31. The Windows app's windows are read (at `08423b383`). Built: the strip of small pictures (`web/src/modules/images/PictureStrip.tsx`). Not built: the page,
+as the frame isn't there yet. Phase 1 shows and changes nothing of the patient's; the rest comes until phase 4.
+
+**Read for it:** `Main Modules/ControlImages*.cs` (nine files), `ImageSelector.xaml.cs`, `WindowingSlider`, `ZoomSlider`, `Forms/FormImagePickerPatient*.cs`, `Api/Images/ImagesCalls.cs`.
+Of `Imaging/ImageStore.cs` only the parts that file, move and delete.
+
+## What it shows
+
+**The list.** Categories in the practice's order, each with its items.
+
+| | Rule of the Windows app |
+|---|---|
+| Categories | All that aren't hidden, empty ones too. A hidden one only if this patient has something in it, with "(hidden)" behind its name |
+| Order in a category | By day, without the time; the oldest first, or the newest first where the practice set it so (`ImagingOrderDescending`). On the same day documents before mounts, then by number |
+| A row | Picture of its kind (document, X-ray, photo, file, mount), "date: description" |
+| Left out | Images in a mount (the mount stands for them), chart letters (they are in Chart) |
+| Category that is no image category any more | Shown in the first one |
+| Small pictures in place of rows | For a category marked for it in Setup (`M` in its `ItemValue`): picture, date, description |
+| Opened and closed | Kept for each person, by category. Collapse All, Expand All. A category that opens because something in it was chosen by a link isn't kept |
+| Width of the list | Kept for each person |
+| A chosen category | Stays chosen from patient to patient |
+
+**The chosen item** is in the viewer beside the list. Below it, for a document only: its note and its signature, and "Document or note has changed since it was signed" when that is so.
+
+| What is chosen | What opens |
+|---|---|
+| Image, X-ray, mount | The viewer |
+| PDF | The browser's own PDF view, in its place |
+| Video | The browser's player, with the part that plays (`Trim`) |
+| Any other file | Its name and size, and **Download** |
+| No file in the store | "File not found" and its name. Everything else about the item still shows |
+| The note holds the file | `convertDocumentNote` makes a file of it first |
+
+## What it checks, asks and saves
+
+All checks are the API's; the page asks beforehand only so that a button can say why it can't be used. "By date" is the permission's own limit against the day of the item.
+What the security log says is written by the API with the save.
+
+| One does | Permission | It asks or says | Saved with | Phase |
+|---|---|---|---|---|
+| Open the page | `ImagingModule` | The patient was deleted, or is archived and `ArchivedPatientSelect` is missing: says so and shows nobody | `getImagesModule`, which enters the opening in the log. Then, behind the open page, `adoptPatientFiles` | 1 |
+| Choose an item | | "Document was previously deleted", "Mount was previously deleted": the list is read again | | 1 |
+| Open or close a category, width of the list | | | `setUserOdPrefs` | 1 |
+| Move to another category | `ImageEdit` by date; signed: `SignedImageEdit` too | "Move to different category?" Not into a hidden one | `updateDocument` or `updateMount`, `Reason` `Category` | 4 |
+| Print; Print All in Category | | All in Category prints images and PDFs, no mounts, and says when there are none | `logPrinting` | 4 |
+| Export, Export TIFF | `ImageExport` by date | TIFF only of an image that is one | `logAuditLines` `ImageExported`, before the file is given out | 4 |
+| Copy, Copy without drawings | | | `logAuditLines` `ImageCopied`, before it is copied | 4 |
+| Delete | `ImageDelete` by date; signed: `SignedImageEdit` too | Asks, and says when the other image of a 16-bit pair goes along. Refused while a sheet, a task or a laboratory order has it | `deleteDocument`; `deleteMount` with `WithImages` | 4 |
+| Move to Patient... | `ImageDelete` by date; signed: `SignedImageEdit` too | Not to the same patient; not while a task, a laboratory order, a sheet, a statement or a saved treatment plan has it. Asks, and says what goes along: a whole mount, the other image of a pair | `moveImagesToPatient`, which enters it in the log of both patients | 4 |
+| Forms | `ImagingModule` | Without any: says how blank forms get into the list | `getPracticeFile`, then as a [new image](image-import.md) with `Origin` `ImagesForm`. Its details open; Cancel there takes it back | 4 |
+| Find Tasks | | | `listTaskAttachments` | 4 |
+
+**The picker** (`FormImagePickerPatient`, for a sheet, an e-mail, a task) is the same list with one image beside it and OK. Here a panel with the strip. What the caller can't take
+(a mount) can't be chosen and says why. Its list is `getImagesToChoose`, which also decides who may choose for what. It saves nothing.
+
+## Operations
+
+| For | |
+|---|---|
+| The list | `getImagesModule` with `Parts=List`; with `DocNum` or `MountNum` the chosen item comes along |
+| Small pictures | `getDocumentThumbnail`, `getMountThumbnail`, for rows with `HasSmallPicture`; `If-None-Match` with `SmallPictureVersion` |
+| Small pictures that aren't there | `saveDocumentThumbnail`, `saveMountThumbnail`: whoever draws the item first gives one. Until that is built, the strip says the kind in words |
+| The chosen item | `getDocumentView`, `getMountView`, `getDocumentFile`; its signature: `getDocumentSignature` |
+| Categories, settings | `getReferenceData`, `listUserOdPrefs`, `setUserOdPrefs` |
+| All else | In the table above |
+
+**Missing:** none. To be added to `web/src/api/operations.txt` for phase 1: `adoptPatientFiles`, `getDocumentFile`, `getDocumentSignature`, `getDocumentThumbnail`, `getDocumentView`,
+`getImagesModule`, `getMountThumbnail`, `getMountView`, `listUserOdPrefs`, `setUserOdPrefs`.
+
+## How the page is divided
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Print Delete Info Enhance Teeth Sign | Scan Mount/Acquire Camera Import Export Copy Paste Forms │
+├────────────────┬────────────────────────────────────────────────────────────────────────────────┤
+│ > Forms        │ Small pictures of the chosen category                                          │
+│ v X-rays       ├────────────────────────────────────────────────────────────────────────────────┤
+│   1/12: Bite.. │                                                                                │
+│   1/12: Full.. │ The chosen item: viewer, mount, PDF, video                                     │
+│ > Photos       │                                                                                │
+│                ├────────────────────────────────────────────────────────────────────────────────┤
+│                │ Note and signature, if there are any                                           │
+└────────────────┴────────────────────────────────────────────────────────────────────────────────┘
+```
+
+On a tablet the list is a panel, and the strip is how one goes from image to image.
+
+**The strip** (`PictureStrip`) is a list of small pictures: arrows choose, `Home` and `End` go to the ends, `Enter` or a double click opens, a right click or the menu key asks for the
+menu. It gets rows and a function that asks for a picture; it knows neither addresses nor the API. Pictures are asked for when they come near the view.
+
+## Whose image it is
+
+The page must never show one patient's image as another's. So it was decided:
+
+1. **Another patient, another page.** List, strip and viewer are made anew for each `PatNum`. What was asked for before is given up, and an answer that still comes shows nowhere.
+2. **Another picture, another element.** A browser shows the old picture in an element until the new one has come. So each image, and each new version of it, has an element of its
+   own, which is empty at first.
+3. **A new file belongs to the patient for whom it was begun**, whoever is shown when it is ready. See [new images](image-import.md).
+4. **A link to an item that isn't this patient's** shows "This image is not in the patient's list", not the image. `/images/{DocNum}` takes the patient, and the patient's bar, from the item.
+5. **A picture that can't be read** leaves words in its place, never the picture before it.
+6. **Nothing of a picture is kept** once its element is gone: the browser's memory for it is given back.
+
+## Where each old function went
+
+| In the Windows app | In the web app |
+|---|---|
+| Tree of categories and items | List at the left, same order and words |
+| Collapse All, Expand All | Above the list |
+| Click on the chosen item once more: reads it anew | Not needed, as changes come by themselves. **Fit** in the viewer |
+| Ctrl or Shift and click: several items | The same in the list, for Delete and Group into Mount. The strip chooses one |
+| Double click on an image: a window of its own | `/images/{DocNum}`; with Ctrl in a second tab |
+| Double click on another kind of file | **Download** |
+| Drag to another category | The same; by keyboard **Category** in Info |
+| Drag onto the mount that shows | The same ([mounts](mount.md)) |
+| Files dropped onto a category | The same ([new images](image-import.md)) |
+| Drag out to another program | **Export** |
+| Right click: Print, Delete, Info, Find Tasks, Split into Single Images, Group into Mount... | The same menu, also at **...** and with the menu key. The last two: [mounts](mount.md) |
+| Print, with Print All in Category; Delete | The same; key Delete |
+| Info, Teeth, Sign | [An item's details](image-info.md) |
+| Enhance, and the two sliders | [Viewer](viewer.md) |
+| Scan, Import, Import Automatically, Paste | [New images](image-import.md) |
+| Mount / Acquire, Camera, Quick photos, Unsaved photos, Video window | Take X-rays and photos, Unassigned captures: places of their own, phase 4 |
+| Export, with Export TIFF; Copy, with Copy without drawings; Forms | The same |
+| Move to Patient... | In the item's menu |
+| Buttons of other programs | The same place in the toolbar |
+| Note and signature below the image | The same |
+| Panel of the image analysis below the tree | Layers in the [viewer](viewer.md) |
+| "Loading...", and a notice with Refresh when there is no answer | The states that all pages have; what was shown of the patient goes at once |
+| Keys A (Enhance), T (Teeth) | The same |
+| Ctrl+Shift+P (Camera) | To be tried, as some browsers use it themselves. The button works everywhere |
+
+## Not done, not tried
+
+- The page, the list with its categories, and every save. The strip was looked at in Chromium with made-up pictures and checked with axe; not on a tablet, not in another browser.
+- A patient with hundreds of images: the strip makes all its items at once, only their pictures wait.
+
+## Related
+
+[viewer.md](viewer.md) · [mount.md](mount.md) · [image-info.md](image-info.md) · [image-import.md](image-import.md) · [../ui.md](../ui.md) · [../parity.md](../parity.md)

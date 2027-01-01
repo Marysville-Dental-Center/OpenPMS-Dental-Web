@@ -1,0 +1,75 @@
+# An item's details (`image-info`)
+
+The panel beside an image or a mount: what it is, when, of which teeth, by whom; its note and signature. Part of [Imaging](images.md).
+
+**Status.** 2026-12-31. The Windows app's windows are read (at `08423b383`): `FrmDocInfo`, `FrmMountEdit`, `FrmDocSign`, `FormToothPicker`, and `ImageSignaturePermissions.cs`, `ImageTeeth.cs`. Nothing is
+built; phase 4.
+
+## What it shows
+
+| | An image or file | A mount |
+|---|---|---|
+| Category | Yes; a hidden one only if the item is in it, with "(hidden)". Not for an image in a mount: it has the mount's | Yes |
+| Date, Time | With seconds | With seconds, though the field shows minutes |
+| Provider | None, or one of the clinic's | The same |
+| Description | Yes | Yes |
+| Type | Document, Radiograph, Photo, File, Attachment | |
+| Tooth Numbers | In the practice's numbering | |
+| Print Heading | Yes | |
+| Note | With the signature | Yes, without one |
+| Colors | | Ground; texts and lines; ground of the texts, or clear |
+| Flip on Acquire, Adj Mode After Series | | Yes |
+| File name, file size | To read | |
+| The other image of a 16-bit pair | Where it is, and **Open** | |
+| Hint | In a mount: "This information is only for one individual mount item." | "The individual images on the mount have their own information windows." |
+
+## What it checks, asks and saves
+
+| One does | Permission | Checks, in this order | Saved with | In the log |
+|---|---|---|---|---|
+| Save an image's details | `ImageEdit` by its date; signed: `SignedImageEdit` too. Of a document that one made oneself within the hour `ImageCreate` is enough | Lengths; date and time are there and valid; a **later** date needs `ImageDelete` for the old one; teeth are teeth | `updateDocument` `ItemInfo` | Yes |
+| Save a mount's details | `ImageEdit` by the mount's date; `SignedImageEdit` if an image in it is signed | Lengths; a category; date and time; a later date as above. A new category is that of its images too | `updateMount` `MountInfo` | Yes, and each signed image that got another category |
+| Teeth | As for the details | Typed or clicked; "Also change this slot's teeth in this mount" | `updateDocument` `Teeth`, with `SlotTeethToo` | Yes |
+| Write a note, sign | Not signed yet: `ImageSignatureCreate`; signed: `SignedImageEdit`. Without a limit by date | A changed note takes the signature away unless one signs again. The API signs over the file and the note; without the file nothing is signed | `signDocument` | Added, changed, removed, or the note changed |
+| Cancel right after an import, a scan or a form | | The new item is taken back | `deleteDocument` with `Reason` `Cancelled` | Yes |
+
+- **The button that can't be used says why.**
+- **A later date**, in words: "Not allowed to future date this image", both dates, and the permission `ImageDelete`.
+- **Somebody else changed it meanwhile** (412): what was typed stays, what is stored shows beside it, and one saves again.
+- **Signing:** drawing with mouse, pen or finger first; a signature pad later.
+- **Only a single document is signed**, or one in a mount when the API takes it; never a mount.
+
+**The teeth** (`FormToothPicker`): upper teeth 1 to 16, primary A to J and T to K, lower 32 to 17. Dragging along a row chooses all in between. Buttons UR, UA, UL, LL, LA, LR for groups, Clear, and a
+field to type in. The teeth of the slot are underlined. Stored in American numbers with commas, permanent ones first, each once. By keyboard: arrows and Space, or the field.
+
+## Operations
+
+`getDocumentView`, `getMountView` (the values and their `ETag`), `getDocumentSignature`, `getRecordAuditTrail` (**Audit Trail**), `getReferenceData` (categories, providers), and the table above.
+**Missing:** none.
+
+## How the panel is divided
+
+Title: date and description. Sections: **Details**, **Teeth**, **Note and signature**; at the bottom left **Audit Trail**, at the right **Save**. Of an image in a mount the line below the title says which
+slot, with a link to the mount's own details.
+
+## Where each old function went
+
+| In the Windows app | In the web app |
+|---|---|
+| Item Info (Info, Alt+Enter) | **Info**; key Alt+Enter |
+| Mount Information | **Info** of the mount |
+| Edit Layout in it | [Mounts](mount.md) |
+| Teeth (key T) | Section Teeth; key T opens it there |
+| Signature (Sign, double click on the note) | Section Note and signature; **Sign** opens it there |
+| Open Folder, Open File | **Download**, if one has the right to export |
+| Audit Trail | The same |
+| Open, for the other image of a pair | The same, in the [viewer](viewer.md) |
+| Properties of a chart letter | Its own place in Chart |
+
+## Not done, not tried
+
+Nothing is built. Chart letters' properties were not read. What a signature pad needs in a browser isn't known.
+
+## Related
+
+[images.md](images.md) · [viewer.md](viewer.md) · [mount.md](mount.md)
