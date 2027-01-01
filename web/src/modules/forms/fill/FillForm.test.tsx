@@ -542,6 +542,13 @@ test("changed by somebody else: one is asked before it is overwritten", async ()
   expect(saves().map(({ match }) => match)).toEqual(['"1"', '"5"']);
 });
 
+test("a form that is gone isn't called a patient", async () => {
+  troubles = { "/sheets/7/Whole": [[404, "not_found"]] };
+  window.history.replaceState(null, "", "/forms/7?PatNum=912");
+  render(<Frame />);
+  await screen.findByText("There is no such form");
+});
+
 test("a refusal stays on the page with its words, and what was typed too", async () => {
   next = [[422, "state_invalid"]];
   await open();

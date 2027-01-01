@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { ask } from "../../../api/client";
+import { ApiError, ask } from "../../../api/client";
 import { useAddress } from "../../../app/address";
 import type { PageProps } from "../../../app/built";
 import { useInPractice, useTimeAt } from "../../../app/clock";
@@ -93,8 +93,11 @@ function useOnce<T>(load: ((signal: AbortSignal) => Promise<T>) | null) {
   };
 }
 
-function Refused({ error, onRetry }: { error: unknown; onRetry: () => void }) {
-  const refusal = refusedText(error);
+function Refused({ error, onRetry, isOfForm = false }: { error: unknown; onRetry: () => void; isOfForm?: boolean }) {
+  const isGone = isOfForm && error instanceof ApiError && error.status === 404;
+  const refusal = isGone
+    ? { title: "There is no such form", text: "It may have been deleted, or the number in the address is wrong." }
+    : refusedText(error);
   if (refusal) return <Words heading={refusal.title}>{<p>{refusal.text}</p>}</Words>;
   const trouble = troubleOf(error);
   return (
@@ -117,7 +120,7 @@ function Whose({ PatNum, wanted }: Given & { PatNum: number | null }) {
   if (PatNum !== null) return <OfPatient PatNum={PatNum} wanted={wanted} />;
   // A new one without a patient: somebody is screened without a name.
   if (!isAsked) return <Start PatNum={null} wanted={wanted} />;
-  if (error) return <Refused error={error} onRetry={retry} />;
+  if (error) return <Refused error={error} onRetry={retry} isOfForm />;
   if (!value) return <Loading />;
   // A label of a carrier is nobody's.
   return value.PatNum ? <OfPatient PatNum={value.PatNum} wanted={wanted} /> : <Start PatNum={null} wanted={wanted} />;
@@ -203,7 +206,7 @@ function Start({ PatNum, wanted }: Given & { PatNum: number | null }) {
         <p>So it can't be filled anew. Copy takes over its answers as they are.</p>
       </Words>
     );
-  if (error ?? listError) return <Refused error={error ?? listError} onRetry={error ? retry : refetch} />;
+  if (error ?? listError) return <Refused error={error ?? listError} onRetry={error ? retry : refetch} isOfForm />;
   if (!value || !lists || other) return <Loading>Reading the form</Loading>;
   return <SheetFill start={value} lists={lists} screening={screening} />;
 }
