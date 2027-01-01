@@ -73,9 +73,20 @@ test("who closes such a question saves nothing", async () => {
   expect(result?.saved.ok === false && isCancelled(result.saved.error)).toBe(true);
 });
 
-test("a claim that may be with the payer: the keyboard begins at No", async () => {
-  await start(payer);
-  expect(document.activeElement?.textContent).toBe("It is No");
+const look = (name: string) => screen.getByRole("button", { name }).className;
+test.each(["may_be_with_payer", "era_claim_already_entered", "era_same_payment_other_era"])(
+  "where Yes may do something a second time (%s) neither button is filled, and the keyboard begins at No",
+  async (code) => {
+    await start([code, ["Yes", "No"]]);
+    expect(document.activeElement?.textContent).toBe("It is No");
+    expect(look("It is Yes")).toBe(look("It is No"));
+  },
+);
+
+test("any other question has Yes as its filled button", async () => {
+  await start(["era_supplemental", ["Yes", "No"]]);
+  expect(document.activeElement?.textContent).not.toBe("It is No");
+  expect(look("It is Yes")).not.toBe(look("It is No"));
 });
 
 /** One save that always comes back with the same question. */

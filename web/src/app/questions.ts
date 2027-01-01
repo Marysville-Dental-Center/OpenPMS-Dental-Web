@@ -9,8 +9,12 @@ import { questionOf, type Saved } from "./saving";
 /** By the code of the question, the value of the choice. Most know only Yes and No; some have more, such as "WaitingToSend" or "Print". */
 export type Answers<Value extends string = "Yes" | "No"> = Record<string, Value>;
 
-/** Where Yes may do harm, as a claim that the payer has twice: No is the usual answer, and Enter gives it. */
-const careful: ReadonlySet<string> = new Set(["may_be_with_payer"]);
+/** Where Yes may do harm, as a claim that the payer has twice, or a payment of an insurance that is posted twice: No is the usual answer, and Enter gives it. */
+const careful: ReadonlySet<string> = new Set([
+  "may_be_with_payer",
+  "era_claim_already_entered",
+  "era_same_payment_other_era",
+]);
 
 /** More than any operation asks. It ends also when a server asks the same thing again and again. */
 const most = 20;
